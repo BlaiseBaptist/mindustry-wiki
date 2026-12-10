@@ -379,43 +379,92 @@ function sectorTree(planet) {
   if (!nodes.length) return '';
   const kids = new Map();
   for (const n of nodes) { const p = sectorParent(n); if (!kids.has(p)) kids.set(p, []); kids.get(p).push(n); }
-  const W = 164, H = 98, GX = 12, GY = 34, PAD = 8;
+  // Grid layout: every card sits on a column slot, so the gutters between columns and
+  // rows stay empty and the extra-prerequisite links can be routed through them.
+  const W = 164, H = 98, GX = 36, GY = 56, PAD = GX;
+  // Extra prerequisites, minus any already implied by another requirement (transitive reduction).
+  const reqs = new Map(nodes.map(n => { const p = sectorParent(n); return [n.content.name, { parent: p, also: n.objectives.filter(o => o.class === 'SectorComplete' && o.content && o.content.name !== p).map(o => o.content.name) }]; }));
+  const ancestors = (x, acc = new Set()) => { const r = reqs.get(x); if (!r) return acc; for (const y of [r.parent, ...r.also]) if (y && !acc.has(y)) { acc.add(y); ancestors(y, acc); } return acc; };
+  const drawn = new Map();
+  for (const [name, r] of reqs) {
+    const all = [r.parent, ...r.also].filter(Boolean);
+    drawn.set(name, r.also.filter(o => reqs.has(o) && !all.some(x => x !== o && (x === o || ancestors(x).has(o)))));
+  }
+  const edges = [...drawn].flatMap(([t, os]) => os.map(o => [o, t]));
   const pos = new Map();
   let slot = 0, maxDepth = 0;
   const place = (n, depth) => {
     maxDepth = Math.max(maxDepth, depth);
     const ch = kids.get(n.content.name) ?? [];
     ch.forEach(c => place(c, depth + 1));
-    const x = ch.length ? (pos.get(ch[0].content.name).x + pos.get(ch.at(-1).content.name).x) / 2 : slot++ * (W + GX);
-    pos.set(n.content.name, { x: x + 0, y: depth * (H + GY), n });
+    const col = ch.length ? pos.get(ch[Math.floor((ch.length - 1) / 2)].content.name).col : slot++;
+    pos.set(n.content.name, { col, depth, x: PAD + col * (W + GX), y: PAD / 2 + depth * (H + GY), n });
   };
-  (kids.get(null) ?? []).forEach(r => place(r, 0));
-  const width = Math.max(0, slot) * (W + GX) - GX + PAD * 2, height = (maxDepth + 1) * (H + GY) - GY + PAD * 2;
+  const layout = () => { pos.clear(); slot = 0; maxDepth = 0; (kids.get(null) ?? []).forEach(r => place(r, 0)); };
+  // Reorder siblings so the extra-prerequisite links stay short.
+  const cost = () => edges.reduce((t, [o, tg]) => t + Math.abs(pos.get(o).col - pos.get(tg).col) + 0.3 * Math.abs(pos.get(o).depth - pos.get(tg).depth), 0);
+  const perms = a => a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p]));
+  layout();
+  for (let pass = 0; pass < 3; pass++) for (const [k, ch] of kids) {
+    if (ch.length < 2 || ch.length > 5) continue;
+    let best = ch.slice(), bestCost = Infinity;
+    for (const p of perms(ch.slice())) { kids.set(k, p); layout(); const c = cost(); if (c < bestCost - 1e-9) { bestCost = c; best = p; } }
+    kids.set(k, best); layout();
+  }
+  const width = slot * (W + GX) - GX + PAD * 2, height = (maxDepth + 1) * (H + GY) - GY + PAD;
   const lines = [], dashed = [], cards = [];
+  // rounded orthogonal polyline
+  const route = pts => {
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [px, py] = pts[i - 1], [x, y] = pts[i], [nx, ny] = pts[i + 1];
+      const r = Math.min(7, Math.hypot(x - px, y - py) / 2, Math.hypot(nx - x, ny - y) / 2);
+      const ax = x - Math.sign(x - px) * r, ay = y - Math.sign(y - py) * r, bx = x + Math.sign(nx - x) * r, by = y + Math.sign(ny - y) * r;
+      d += `L${ax} ${ay}Q${x} ${y} ${bx} ${by}`;
+    }
+    const [lx, ly] = pts.at(-1);
+    return d + `L${lx} ${ly}`;
+  };
+  const counter = () => { const m = new Map(); return k => { const v = m.get(k) ?? 0; m.set(k, v + 1); return v; }; };
+  const exitLane = counter(), rowLane = counter(), colLane = counter(), entryLane = counter();
+  const ROW_OFFS = [10, 16, 22, 34, 40, 46]; // tree elbows run at GY/2 = 28
   for (const [name, { x, y, n }] of pos) {
-    const e = get('sector', name), f = e.fields, parent = sectorParent(n);
-    const cx = x + PAD + W / 2, top = y + PAD;
+    const parent = sectorParent(n);
+    const cx = x + W / 2, top = y;
     for (const c of kids.get(name) ?? []) {
-      const cp = pos.get(c.content.name), ccx = cp.x + PAD + W / 2, ctop = cp.y + PAD, mid = top + H + GY / 2;
-      lines.push(`<path d="M${cx} ${top + H}V${mid}H${ccx}V${ctop}"/>`);
+      const cp = pos.get(c.content.name), ccx = cp.x + W / 2;
+      lines.push(`<path d="${route([[cx, top + H], [cx, top + H + GY / 2], [ccx, top + H + GY / 2], [ccx, cp.y]])}"/>`);
     }
-    const also = n.objectives.filter(o => o.class === 'SectorComplete' && o.content && o.content.name !== parent && pos.has(o.content.name)).map(o => o.content.name);
-    for (const o of also) {
-      const q = pos.get(o), qx = q.x + PAD + W / 2, qy = q.y + PAD + H;
-      dashed.push(`<path data-from="${esc(o)}" data-to="${esc(name)}" d="M${qx} ${qy}C${qx} ${qy + 50} ${cx} ${top - 50} ${cx} ${top}"/>`);
+  }
+  for (const [name, t] of pos) {
+    t.also = reqs.get(name).also.filter(o => pos.has(o));
+    for (const o of drawn.get(name)) {
+      const q = pos.get(o);
+      const sx = q.x + W - 14 - 9 * exitLane(o), sy = q.y + H;
+      const ly = sy + ROW_OFFS[rowLane(q.depth) % ROW_OFFS.length];
+      const side = q.col > t.col ? 'R' : q.col < t.col ? 'L' : 'R';
+      const g = side === 'L' ? t.col : t.col + 1; // gutter index: left of column g
+      const gx = PAD + g * (W + GX) - GX + 8 + 5 * (colLane(g) % 5);
+      const ty = t.y + 34 + 12 * (entryLane(name + side) % 5);
+      const ex = side === 'L' ? t.x : t.x + W;
+      dashed.push(`<path data-from="${esc(o)}" data-to="${esc(name)}" marker-end="url(#arr)" d="${route([[sx, sy], [sx, ly], [gx, ly], [gx, ty], [ex, ty]])}"/>`);
     }
+  }
+  for (const [name, { x, y, n, also }] of pos) {
+    const e = get('sector', name), f = e.fields, parent = sectorParent(n);
+    const top = y;
     const mode = f.captureWave > 0 ? `${f.captureWave} waves` : 'attack';
     const diff = typeof f.difficulty === 'number' ? `<span class="diff" title="difficulty ${fmt(f.difficulty, 1)}">${'◆'.repeat(Math.max(1, Math.round(f.difficulty / 2)))}</span>` : '';
     const research = n.objectives.filter(o => o.class === 'Research' && o.content).map(o => refOf(o.content)).filter(Boolean);
     const icons = research.slice(0, 6).map(r => `<a href="${url(r)}" title="Research ${esc(r.localizedName)}"><img src="/icons/${r.type}/${r.name}.png" alt="" loading="lazy"></a>`).join('') + (research.length > 6 ? `<span class="more">+${research.length - 6}</span>` : '');
     const alsoTxt = also.length ? `<div class="also" title="Also requires clearing">+ ${also.map(o => esc(get('sector', o).localizedName)).join(', ')}</div>` : '';
-    cards.push(`<div class="scard" data-name="${esc(name)}" data-req="${esc([parent, ...also].filter(Boolean).join(' '))}" style="left:${x + PAD}px;top:${top}px;width:${W}px;height:${H}px">
+    cards.push(`<div class="scard" data-name="${esc(name)}" data-req="${esc([parent, ...also].filter(Boolean).join(' '))}" style="left:${x}px;top:${top}px;width:${W}px;height:${H}px">
 <a class="shead" href="${url(e)}">${e.hasIcon ? `<img src="/icons/sector/${e.name}.png" alt="">` : ''}<span><b>${esc(e.localizedName)}</b><small>${mode} ${diff}</small></span></a>
 ${icons ? `<div class="sres">${icons}</div>` : ''}${alsoTxt}</div>`);
   }
   return `<div class="stree-wrap"><div class="stree" style="width:${width}px;height:${height}px">
-<svg width="${width}" height="${height}"><g class="links">${lines.join('')}</g><g class="xlinks">${dashed.join('')}</g></svg>${cards.join('')}</div></div>
-<p class="muted legend">Lines show unlock order; “+” lists extra sectors that must also be cleared. Icons: research required. ◆ = difficulty. Hover a sector to highlight everything it requires.</p>`;
+<svg width="${width}" height="${height}"><defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#b8955a"/></marker></defs><g class="links">${lines.join('')}</g><g class="xlinks">${dashed.join('')}</g></svg>${cards.join('')}</div></div>
+<p class="muted legend">Solid lines: unlock order. Dashed arrows: extra sectors that must also be cleared (also listed as “+” on the card). Icons: research required. ◆ = difficulty. Hover a sector to highlight everything it requires.</p>`;
 }
 
 // ---------- list pages ----------
