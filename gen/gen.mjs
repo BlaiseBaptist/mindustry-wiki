@@ -803,7 +803,7 @@ function calcPage() {
   res.power = { name: 'Power', type: 'power', icon: '/icons/block/battery.png', url: '/block/#power', planets: [] };
   res.heat = { name: 'Heat', type: 'heat', icon: '/icons/block/electric-heater.png', url: '/block/electric-heater/', planets: ['erekir'] };
   const blocks = {};
-  for (const r of rs) { const b = get('block', r.block); blocks[r.block] = { name: b.localizedName, icon: b.hasIcon ? `/icons/block/${b.name}.png` : '', url: url(b), size: b.fields.size }; }
+  for (const r of rs) { const b = get('block', r.block); blocks[r.block] = { name: b.localizedName, icon: b.hasIcon ? `/icons/block/${b.name}.png` : '', url: url(b), size: b.fields.size, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   write('calc/data.json', JSON.stringify({ version: VERSION, resources: res, blocks, recipes: rs }));
   const body = `<h1>Production calculator</h1>
 <p class="muted">Pick what you want to make and how fast. The calculator works back through the whole production chain using the real recipe numbers from v${esc(VERSION)}: how many of each building you need, the raw resources they eat and the total power. Click a recipe to switch which building makes it; tick “supplied” for anything you'll bring in yourself.</p>
@@ -815,7 +815,7 @@ function calcPage() {
 <label class="chk"><input id="c-boost" type="checkbox"> Boost all drills <small>(water, ozone, …)</small></label>
 <label class="chk"><input id="c-selfpower" type="checkbox"> Make our own power <small>(add generators)</small></label>
 <button id="c-add" type="button">+ add another output</button>
-</div><div id="c-extra"></div><div id="c-out"></div></div>`;
+</div><div id="c-extra"></div><div id="c-compare"></div><div id="c-out"></div></div>`;
   write('calc/index.html', page({ title: 'Production calculator', crumbs: [['/', 'Home'], [null, 'Calculator']], body: body + '<script src="/assets/calc.js" defer></script>' }));
 }
 

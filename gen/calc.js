@@ -82,6 +82,49 @@
     return t;
   }
 
+  // ---- power source comparison ----
+  // Solve a self-powered generator chain for `need` power/s with a given generator recipe.
+  function solvePower(key, need) {
+    const saved = state.use.power;
+    state.use.power = key;
+    let total = need, node = null;
+    for (let i = 0; i < 40; i++) {
+      node = expand('power', total, []);
+      const next = need + totals([node]).power;
+      if (Math.abs(next - total) < 1e-6) break;
+      total = next;
+      if (total > need * 1000) { node.diverged = true; break; }
+    }
+    if (saved === undefined) delete state.use.power; else state.use.power = saved;
+    const T = totals([node]);
+    let area = 0, gens = 0, cost = {}, nb = 0;
+    for (const [b, c] of Object.entries(T.buildings)) {
+      const n = Math.ceil(c - 1e-9);
+      nb += n; area += n * (B[b].size ** 2);
+      for (const [it, a] of Object.entries(B[b].req ?? {})) cost[it] = (cost[it] ?? 0) + a * n;
+      if (b === node.recipe?.block) gens = n;
+    }
+    return { key, node, T, area, gens, nb, cost, costTotal: Object.values(cost).reduce((a, b) => a + b, 0), selfUse: T.power, gross: total };
+  }
+  let cmpSort = { col: 'area', dir: 1 };
+  function compareHtml(need) {
+    const rows = candidates('power').map(r => ({ r, ...solvePower(r.key, need) })).filter(x => x.node.recipe && !x.node.diverged);
+    const val = { gens: x => x.gens, nb: x => x.nb, area: x => x.area, cost: x => x.costTotal, self: x => x.selfUse, raw: x => Object.keys(x.T.raw).length };
+    rows.sort((a, b) => (val[cmpSort.col](a) - val[cmpSort.col](b)) * cmpSort.dir);
+    const cur = recipeFor('power');
+    const th = (col, label, title = '') => `<th data-cmp="${col}" title="${title}" class="${cmpSort.col === col ? (cmpSort.dir > 0 ? 'asc' : 'desc') : ''}">${label}</th>`;
+    const topCost = c => Object.entries(c).sort((a, b) => b[1] - a[1]).map(([it, a]) => `<span class="ci" title="${esc(R[it]?.name ?? it)}">${ic(R[it]?.icon)}${fmt(a, 0)}</span>`).join('');
+    return `<section class="cmp"><h2>Compare power sources <small class="muted">for ${fmt(need)} power/s</small></h2>
+<p class="muted small">Every generator on ${esc(state.planet || 'any planet')} supplying ${fmt(need)} power/s, including whatever its fuel chain needs (drills, pumps, crafters) and the power those use. Uses your drill-boost, recipe and “supplied” choices. Click a column to sort, a row to use it.</p>
+<table class="data cmptable"><thead><tr><th>Generator</th>${th('gens', 'Generators')}${th('nb', 'All buildings', 'Generators plus their whole fuel chain')}${th('area', 'Area', 'Tiles covered by all buildings')}${th('cost', 'Build cost', 'Total items to build everything')}${th('self', 'Self use', 'Power the fuel chain eats (already included)')}<th title="What the generators themselves burn, per second">Fuel</th><th>Notes</th></tr></thead><tbody>
+${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}"><td class="nm">${ic(B[x.r.block].icon)} ${esc(recipeLabel(x.r))}</td>
+<td class="n"><b>${x.gens}</b></td><td class="n">${x.nb}</td><td class="n">${fmt(x.area, 0)}</td>
+<td class="n"><b>${fmt(x.costTotal, 0)}</b><div class="costs">${topCost(x.cost)}</div></td>
+<td class="n">${x.selfUse > 1e-6 ? fmt(x.selfUse) : '—'}</td>
+<td>${x.node.children.map(c => `<span class="ci" title="${esc(R[c.res]?.name ?? c.res)}">${ic(R[c.res]?.icon)}${fmt(c.rate)}${R[c.res]?.type === 'liquid' ? '' : '/s'}</span>`).join('') || '<span class="muted">free</span>'}</td>
+<td class="muted small">${esc(x.r.note ?? '')}</td></tr>`).join('')}</tbody></table></section>`;
+  }
+
   function nodeHtml(n, depth = 0) {
     const opts = candidates(n.res);
     const rate = `<span class="rate">${fmt(n.rate)} <small>${unitLbl(n.res)}</small></span>`;
@@ -131,6 +174,9 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
       T = totals(nodes);
     }
     const produced = nodes.filter(n => n.res === 'power').reduce((t, n) => t + n.rate, 0);
+    const powerTarget = state.targets.filter(t => t.res === 'power').reduce((a, t) => a + t.rate, 0);
+    const cmpNeed = powerTarget || (state.selfPower ? T.power - (genNode ? totals([genNode]).power : 0) : 0);
+    $('c-compare').innerHTML = cmpNeed > 0 ? compareHtml(cmpNeed) : '';
     const bl = Object.entries(T.buildings).sort((a, b) => b[1] - a[1]);
     const raws = Object.entries(T.raw).filter(([, v]) => v > 1e-9);
     const by = Object.entries(T.by).filter(([, v]) => v > 1e-9);
@@ -160,6 +206,12 @@ ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${res
     else if (t.classList.contains('t-res')) { state.targets[+t.dataset.ti].res = t.value; render(); }
   });
   document.addEventListener('input', e => { const t = e.target; if (t.classList.contains('t-rate') && +t.value >= 0) { state.targets[+t.dataset.ti].rate = +t.value / +$('c-unit').value; writeHash(); const pos = t.selectionStart; render(); const el = document.querySelector(`.t-rate[data-ti="${t.dataset.ti}"]`); el.focus(); } });
+  document.addEventListener('click', e => {
+    const th = e.target.closest('th[data-cmp]');
+    if (th) { cmpSort = { col: th.dataset.cmp, dir: cmpSort.col === th.dataset.cmp ? -cmpSort.dir : 1 }; render(); return; }
+    const tr = e.target.closest('tr[data-usepower]');
+    if (tr && !e.target.closest('a')) { state.use.power = tr.dataset.usepower; render(); document.querySelector('#c-out h2')?.scrollIntoView({ behavior: 'smooth' }); }
+  });
   document.addEventListener('click', e => { const t = e.target; if (t.classList.contains('t-del')) { state.targets.splice(+t.dataset.ti, 1); render(); } });
   window.addEventListener('hashchange', () => { readHash(); render(); });
   readHash(); render();
