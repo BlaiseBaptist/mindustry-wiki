@@ -162,28 +162,71 @@ function bulletSummary(bl, depth = 0) {
   let s = parts.join(' · ');
   if (bl.fragBullets > 0 && bl.fragBullet && depth < 2) s += `<div class="sub">${bl.fragBullets}× frag: ${bulletSummary(bl.fragBullet, depth + 1)}</div>`;
   if (bl.intervalBullet && depth < 2) s += `<div class="sub">interval: ${bulletSummary(bl.intervalBullet, depth + 1)}</div>`;
-  for (const sp of bl.spawnBullets ?? []) if (depth < 2) s += `<div class="sub">spawns: ${bulletSummary(sp, depth + 1)}</div>`;
+  for (const sp of (bl.spawnBullets ?? []).filter(Boolean)) if (depth < 2) s += `<div class="sub">spawns: ${bulletSummary(sp, depth + 1)}</div>`;
   const su = refOf(bl.spawnUnit);
   if (su) s += `<div class="sub">launches ${chip(su)}</div>`;
   return s || '<span class="muted">no direct damage</span>';
 }
-function ammoTable(kvs) {
+// ---- bullet tables: one row per ammo/weapon, one column per property, empty columns dropped ----
+const hasFrag = bl => bl?.fragBullet && bl.fragBullets > 0;
+function bulletDamage(bl, depth = 0) { // total damage of one bullet incl. splash, frags, lightning
+  if (!bl || depth > 3) return 0;
+  let d = (bl.damage ?? 0) + (bl.splashDamage ?? 0);
+  if (bl.lightning > 0) d += bl.lightning * (bl.lightningDamage > 0 ? bl.lightningDamage : bl.damage ?? 0) * 0.5;
+  if (hasFrag(bl)) d += bl.fragBullets * bulletDamage(bl.fragBullet, depth + 1) * 0.5; // frags rarely all hit
+  return d;
+}
+function bulletTags(bl) {
+  const t = [];
+  const st = refOf(bl.status);
+  if (st && st.name !== 'none') t.push(`${chip(st)}${bl.statusDuration ? ` <span class="muted">${fmt(bl.statusDuration / 60, 1)}s</span>` : ''}`);
+  if (hasFrag(bl)) t.push(`<span class="tag" title="${esc(plain(bulletSummary(bl.fragBullet, 1).replace(/<[^>]+>/g, '')))}">${bl.fragBullets}× frag · ${fmt(bulletDamage(bl.fragBullet, 1))} dmg</span>`);
+  if (bl.lightning > 0) t.push(`<span class="tag">${bl.lightning}× lightning · ${fmt(bl.lightningDamage > 0 ? bl.lightningDamage : bl.damage)} dmg</span>`);
+  if (bl.homingPower > 0) t.push('<span class="tag">homing</span>');
+  if (bl.makeFire || bl.incendAmount > 0) t.push('<span class="tag fire">incendiary</span>');
+  if (bl.healPercent > 0) t.push(`<span class="tag heal">heals ${fmt(bl.healPercent)}%</span>`);
+  if (bl.knockback >= 1) t.push(`<span class="tag">knockback ${fmt(bl.knockback, 1)}</span>`);
+  if (bl.collidesAir === false) t.push('<span class="tag">ground only</span>');
+  if (bl.collidesGround === false && bl.collidesTiles === false) t.push('<span class="tag">air only</span>');
+  if (bl.rangeChange) t.push(`<span class="tag">${bl.rangeChange > 0 ? '+' : ''}${fmt(bl.rangeChange / 8, 1)} range</span>`);
+  if (bl.intervalBullet) t.push(`<span class="tag">emits bullets</span>`);
+  for (const sp of (bl.spawnBullets ?? []).filter(Boolean)) t.push(`<span class="tag">+ ${fmt(sp.damage)} dmg sub-bullet</span>`);
+  const su = refOf(bl.spawnUnit); if (su) t.push(`launches ${chip(su)}`);
+  return t.join(' ');
+}
+const BULLET_COLS = [
+  { label: 'Damage', title: 'Direct hit damage', get: r => r.bl.damage > 0 ? fmt(r.bl.damage) : null },
+  { label: 'Area', title: 'Splash damage · radius in blocks', get: r => r.bl.splashDamage > 0 ? `${fmt(r.bl.splashDamage)} <span class="muted">· ${fmt(r.bl.splashDamageRadius / 8, 1)}b</span>` : null },
+  { label: 'Pierce', get: r => r.bl.pierce || r.bl.pierceBuilding ? (r.bl.pierceCap > 0 ? `${r.bl.pierceCap}` : '∞') : null },
+  { label: 'Fire rate', title: 'Shots per second with this ammo', get: r => r.rate ? `${fmt(r.rate)}/s` : null },
+  { label: 'DPS', title: 'Rough damage per second: (direct + splash + half of frags/lightning) × fire rate, single target', get: r => r.rate && bulletDamage(r.bl) > 0 ? `<b>${fmt(bulletDamage(r.bl) * r.rate, 0)}</b>` : null },
+  { label: 'Vs buildings', get: r => r.bl.buildingDamageMultiplier !== undefined && r.bl.buildingDamageMultiplier !== 1 ? `${fmt(r.bl.buildingDamageMultiplier * 100, 0)}%` : null },
+  { label: 'Shots / item', get: r => r.ammo ? fmt(r.bl.ammoMultiplier ?? 1) : null },
+  { label: 'Effects', cls: 'fx', get: r => bulletTags(r.bl) || null },
+];
+function bulletTable(first, rows) {
+  const cols = BULLET_COLS.filter(c => rows.some(r => c.get(r) !== null));
+  return `<table class="data bullets"><thead><tr><th>${first}</th>${cols.map(c => `<th${c.title ? ` title="${esc(c.title)}"` : ''}>${c.label}</th>`).join('')}</tr></thead><tbody>${rows.map(r =>
+    `<tr><td class="nm">${r.name}</td>${cols.map(c => { const v = c.get(r); return `<td class="${c.cls ?? 'n'}">${v === null ? '<span class="muted">—</span>' : c.cls === 'fx' ? `<div class="fxw">${v}</div>` : v}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function ammoTable(e, kvs) {
   if (!kvs?.length) return '';
-  return `<table class="data"><thead><tr><th>Ammo</th><th>Effect</th></tr></thead><tbody>${kvs.map(kv => {
+  const base = statNum(e, 'reload');
+  return bulletTable('Ammo', kvs.map(kv => {
     const it = refOf(kv.key);
-    return `<tr><td>${it ? chip(it) : '—'}</td><td>${bulletSummary(kv.value)}</td></tr>`;
-  }).join('')}</tbody></table>`;
+    const ammo = it && (it.type === 'item' || it.type === 'liquid');
+    return { name: ammo ? chip(it) : '<span class="muted">Power</span>', bl: kv.value ?? {}, rate: base ? base * (kv.value?.reloadMultiplier ?? 1) : null, ammo: it?.type === 'item' };
+  }));
 }
 function weaponsTable(ws) {
   if (!ws?.length) return '';
   const seenW = new Set();
   const rows = ws.filter(w => w.display !== false && w.bullet).filter(w => { const k = `${w.name}|${Math.abs(w.x ?? 0)}|${w.y}|${w.reload}`; if (seenW.has(k)) return false; seenW.add(k); return true; }).map(w => {
-    const shots = w.shoot?.shots ?? 1;
-    const mult = w.mirror ? 2 : 1;
-    const perSec = w.reload > 0 ? (60 / w.reload) * shots : 0;
-    return `<tr><td>${esc(humanize((w.name || w.$class).replace(/-/g, ' ')))}${w.mirror ? ' <span class="muted">×2</span>' : ''}</td><td>${fmt(perSec)}/s${shots > 1 ? ` <span class="muted">(${shots} per shot)</span>` : ''}</td><td>${bulletSummary(w.bullet)}</td></tr>`;
+    const shots = w.shoot?.shots ?? 1, mult = w.mirror && !w.alternate ? 2 : 1;
+    const rate = w.reload > 0 ? (60 / w.reload) * shots * mult * (w.mirror && w.alternate ? 2 : 1) : null;
+    return { name: `${esc(humanize((w.name || w.$class).replace(/-/g, ' ')))}${w.mirror ? ' <span class="muted">×2</span>' : ''}`, bl: w.bullet, rate };
   });
-  return `<table class="data"><thead><tr><th>Weapon</th><th>Shots</th><th>Bullet</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  return rows.length ? bulletTable('Weapon', rows) : '';
 }
 function abilityList(abs) {
   return `<ul class="abilities">${abs.map(a => {
@@ -217,7 +260,7 @@ function renderStatValue(e, stat, sv) {
     return stacks(a[0]) + period + extra;
   }
   if (a[0]?.$ref === 'liquid' && typeof a[1] === 'number') return chip(get('liquid', a[0].name), { amount: fmt(a[1]) + (a[2] ? '/s' : '') });
-  if (stat === 'ammo' && Array.isArray(a[0])) return ammoTable(a[0]);
+  if (stat === 'ammo' && Array.isArray(a[0])) return ammoTable(e, a[0]);
   if (stat === 'weapons' && Array.isArray(a[0])) return weaponsTable(a[0]);
   if (stat === 'abilities' && Array.isArray(a[0])) return abilityList(a[0]);
   if (stat === 'immunities' && Array.isArray(a[0])) return `<span class="chips">${a[0].map(r => chip(refOf(r))).join('')}</span>`;

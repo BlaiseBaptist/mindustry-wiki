@@ -93,3 +93,9 @@ ul.tree .cost{opacity:.8;font-size:.85em}ul.tree .cost .chip{padding:0 .3rem 0 .
 .sres .more{font-size:.75em;color:var(--muted);align-self:center}
 .also{font-size:.72em;color:#c9b27a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .legend{font-size:.85em}
+table.bullets td{vertical-align:middle}table.bullets td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.bullets th{font-size:.85em;color:var(--muted);text-align:right}table.bullets th:first-child,table.bullets th:last-child{text-align:left}
+table.bullets td.fx{min-width:180px}.fxw{display:flex;flex-wrap:wrap;gap:.25rem;align-items:center}
+.tag{display:inline-block;font-size:.8em;padding:.05rem .45rem;border-radius:4px;background:#2c2c33;border:1px solid var(--line);white-space:nowrap}
+.tag.fire{color:#ffa75e;border-color:#7a4a25}.tag.heal{color:var(--good);border-color:#2f6a3a}
+section.statwrap table.stats{max-width:none}section.statwrap table.stats td table.data{margin:0}
