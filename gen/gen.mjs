@@ -476,7 +476,7 @@ function sectorTree(planet) {
     return d + `L${lx} ${ly}`;
   };
   const counter = () => { const m = new Map(); return k => { const v = m.get(k) ?? 0; m.set(k, v + 1); return v; }; };
-  const exitLane = counter(), rowLane = counter(), colLane = counter(), entryLane = counter();
+  const portLane = counter(), rowLane = counter(), colLane = counter();
   const ROW_OFFS = [10, 16, 22, 34, 40, 46]; // tree elbows run at GY/2 = 28
   for (const [name, { x, y, n }] of pos) {
     const parent = sectorParent(n);
@@ -490,14 +490,32 @@ function sectorTree(planet) {
     t.also = reqs.get(name).also.filter(o => pos.has(o));
     for (const o of drawn.get(name)) {
       const q = pos.get(o);
-      const sx = q.x + W - 14 - 9 * exitLane(o), sy = q.y + H;
-      const ly = sy + ROW_OFFS[rowLane(q.depth) % ROW_OFFS.length];
-      const side = q.col > t.col ? 'R' : q.col < t.col ? 'L' : 'R';
-      const g = side === 'L' ? t.col : t.col + 1; // gutter index: left of column g
-      const gx = PAD + g * (W + GX) - GX + 8 + 5 * (colLane(g) % 5);
-      const ty = t.y + 34 + 12 * (entryLane(name + side) % 5);
-      const ex = side === 'L' ? t.x : t.x + W;
-      dashed.push(`<path data-from="${esc(o)}" data-to="${esc(name)}" marker-end="url(#arr)" d="${route([[sx, sy], [sx, ly], [gx, ly], [gx, ty], [ex, ty]])}"/>`);
+      // Leave the prerequisite from the side facing the target and enter the target's
+      // facing side, so links never use the top/bottom edges the tree lines use.
+      const right = q.col <= t.col;            // link travels rightwards (or straight down)
+      const exitG = right ? q.col + 1 : q.col; // gutter index g = gap left of column g
+      const entryG = q.col === t.col ? q.col + 1 : right ? t.col : t.col + 1;
+      const gutterX = (g, lane) => PAD + g * (W + GX) - GX / 2 + (lane % 2 ? 1 : -1) * 5 * Math.ceil((lane % 5) / 2);
+      const port = (card, side) => card.y + H / 2 + [0, -14, 14, -28, 28][portLane(`${card.n.content.name}:${side}`) % 5];
+      const qx = right ? q.x + W : q.x, sy = port(q, right ? 'R' : 'L');
+      const tx = entryG === t.col ? t.x : t.x + W, ty = port(t, entryG === t.col ? 'L' : 'R');
+      let pts;
+      const lo = Math.min(q.col, t.col), hi = Math.max(q.col, t.col);
+      const clearRow = q.depth === t.depth && ![...pos.values()].some(c => c.depth === t.depth && c.col > lo && c.col < hi);
+      if (clearRow) {
+        const yy = t.y + H / 2;
+        pts = [[qx, yy], [tx, yy]];
+      } else if (exitG === entryG) {
+        const gx = gutterX(exitG, colLane(exitG));
+        pts = sy === ty ? [[qx, sy], [tx, ty]] : [[qx, sy], [gx, sy], [gx, ty], [tx, ty]];
+      } else {
+        // travel sideways in the row gap just above the target (below it when on the same row)
+        const gapTop = q.depth === t.depth ? t.y + H : t.y - GY;
+        const hy = gapTop + ROW_OFFS[rowLane(gapTop) % ROW_OFFS.length];
+        const g1 = gutterX(exitG, colLane(exitG)), g2 = gutterX(entryG, colLane(entryG));
+        pts = [[qx, sy], [g1, sy], [g1, hy], [g2, hy], [g2, ty], [tx, ty]];
+      }
+      dashed.push(`<path data-from="${esc(o)}" data-to="${esc(name)}" marker-end="url(#arr)" d="${route(pts)}"/>`);
     }
   }
   for (const [name, { x, y, n, also }] of pos) {
