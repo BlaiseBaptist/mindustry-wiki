@@ -50,7 +50,9 @@ const refOf = r => r && r.$ref ? get(r.$ref, r.name) : null;
 const iconExists = e => fs.existsSync(path.join(OUT, 'icons', e.type, e.name + '.png'));
 for (const e of byRef.values()) e.hasIcon = iconExists(e);
 const url = e => `/${e.type}/${e.name}/`;
-const planetsOf = e => (e.fields?.databaseTabs ?? []).map(p => p.name).filter(Boolean);
+const PLANET_ORDER = ['serpulo', 'erekir'];
+const planetRank = n => { const i = PLANET_ORDER.indexOf(n); return i < 0 ? 99 : i; };
+const planetsOf = e => (e.fields?.databaseTabs ?? []).map(p => p.name).filter(Boolean).sort((a, b) => planetRank(a) - planetRank(b));
 
 const ENV_CLASSES = ['Floor', 'Prop', 'StaticWall', 'StaticTree', 'TreeBlock', 'OreBlock', 'Cliff', 'ShallowLiquid', 'SteamVent', 'SeaBush', 'ShrubBlock', 'WobbleProp', 'TallBlock', 'AirBlock', 'SpawnBlock', 'EmptyFloor', 'OverlayFloor', 'StaticClusterWall'];
 function blockKind(b) {
@@ -64,6 +66,7 @@ const BLOCK_CATS = [
   ['environment', 'Environment'], ['special', 'Special / Hidden'],
 ];
 for (const b of C.block) b.kind = blockKind(b);
+C.planet.sort((a, b) => planetRank(a.name) - planetRank(b.name) || a.id - b.id);
 const isListed = e => !(e.type === 'block' && e.kind === 'special') && !(e.hidden && e.type !== 'block');
 
 // ---------- chips ----------
