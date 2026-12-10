@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Rebuild the wiki: fetch the latest (or $MINDUSTRY_VERSION) release, dump game data, generate the static site.
+set -euo pipefail
+cd "$(dirname "$0")"
+export PATH="/opt/homebrew/opt/openjdk@25/bin:/opt/homebrew/bin:$PATH"
+VER="${MINDUSTRY_VERSION:-$(curl -fsSL https://api.github.com/repos/Anuken/Mindustry/releases/latest | python3 -c 'import json,sys;print(json.load(sys.stdin)["tag_name"])')}"
+mkdir -p vendor build
+if [[ "$(cat vendor/VERSION 2>/dev/null)" != "$VER" ]]; then
+  echo "fetching Mindustry $VER"
+  for f in server-release.jar assets.jar; do curl -fsSL -o "vendor/$f.tmp" "https://github.com/Anuken/Mindustry/releases/download/$VER/$f" && mv "vendor/$f.tmp" "vendor/$f"; done
+  rm -rf vendor/assets && unzip -q vendor/assets.jar 'assets/*' -d vendor
+  echo "$VER" > vendor/VERSION
+fi
+if [[ -d vendor/wiki/.git ]]; then git -C vendor/wiki pull -q --ff-only || true; else git clone -q --depth 1 https://github.com/MindustryGame/wiki vendor/wiki; fi
+[[ -d node_modules/marked ]] || npm ci --silent || npm install --silent
+rm -rf build/classes build/next && mkdir -p build/classes build/next
+javac -nowarn -cp vendor/server-release.jar -d build/classes dumper/Dump.java 2>&1 | grep -v '^Note' || true
+java --enable-native-access=ALL-UNNAMED -Dicons=build/next/icons -cp build/classes:vendor/server-release.jar Dump build/data.json
+OUT=build/next node gen/gen.mjs
+# atomic-ish swap so the live site never serves a half-built tree
+rm -rf build/old; [[ -d build/site ]] && mv build/site build/old; mv build/next build/site; rm -rf build/old
+echo "built $VER at $(date)"

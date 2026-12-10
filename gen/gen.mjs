@@ -1,0 +1,516 @@
+// Static site generator for the self-hosted Mindustry wiki.
+// Input: build/data.json (from dumper/Dump.java), build/site/icons, vendor/wiki/docs (official guides).
+import fs from 'node:fs';
+import path from 'node:path';
+import { marked } from 'marked';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const DATA = process.env.DATA ?? path.join(ROOT, 'build/data.json');
+const OUT = process.env.OUT ?? path.join(ROOT, 'build/site');
+const GUIDES = process.env.GUIDES ?? path.join(ROOT, 'vendor/wiki/docs');
+
+const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
+const C = data.content;
+const VERSION = data.version;
+
+// ---------- helpers ----------
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PUA = /[\uE000-\uF8FF]/g;
+// Mindustry markup: [accent]text[] / [#hex] / [red] → spans
+function markup(s) {
+  if (!s) return '';
+  s = esc(String(s).replace(PUA, '').replace(/\\n/g, '\n'));
+  let depth = 0;
+  s = s.replace(/\[(#?[a-zA-Z0-9]*)\]/g, (m, tag) => {
+    if (tag === '') { if (depth > 0) { depth--; return '</span>'; } return ''; }
+    if (tag.startsWith('#')) { depth++; return `<span style="color:${tag.slice(0, 7)}">`; }
+    const known = ['accent', 'stat', 'lightgray', 'gray', 'red', 'green', 'yellow', 'orange', 'scarlet', 'sky', 'royal', 'coral', 'lime', 'white', 'cyan', 'pink', 'purple', 'gold', 'negstat', 'unlaunched', 'highlight', 'lightgray'];
+    if (known.includes(tag.toLowerCase())) { depth++; return `<span class="mc-${tag.toLowerCase()}">`; }
+    return m;
+  });
+  s += '</span>'.repeat(depth);
+  return s.replace(/\n/g, '<br>');
+}
+const plain = s => String(s ?? '').replace(PUA, '').replace(/\[[#a-zA-Z0-9]*\]/g, '').trim();
+function fmt(n, digits = 2) {
+  if (n === null || n === undefined) return '—';
+  if (typeof n !== 'number') return esc(n);
+  if (n >= 1e300) return '∞';
+  if (Math.abs(n) >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  return String(+n.toFixed(digits));
+}
+const humanize = s => String(s).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
+
+// ---------- index of content ----------
+const TYPE_LABEL = { item: 'Item', liquid: 'Liquid', block: 'Block', unit: 'Unit', status: 'Status Effect', weather: 'Weather', planet: 'Planet', sector: 'Sector' };
+const byRef = new Map(); // "type:name" → entry
+for (const [type, list] of Object.entries(C)) for (const e of list) { e.type = type; byRef.set(`${type}:${e.name}`, e); }
+const get = (type, name) => byRef.get(`${type}:${name}`);
+const refOf = r => r && r.$ref ? get(r.$ref, r.name) : null;
+const iconExists = e => fs.existsSync(path.join(OUT, 'icons', e.type, e.name + '.png'));
+for (const e of byRef.values()) e.hasIcon = iconExists(e);
+const url = e => `/${e.type}/${e.name}/`;
+const planetsOf = e => (e.fields?.databaseTabs ?? []).map(p => p.name).filter(Boolean);
+
+const ENV_CLASSES = ['Floor', 'Prop', 'StaticWall', 'StaticTree', 'TreeBlock', 'OreBlock', 'Cliff', 'ShallowLiquid', 'SteamVent', 'SeaBush', 'ShrubBlock', 'WobbleProp', 'TallBlock', 'AirBlock', 'SpawnBlock', 'EmptyFloor', 'OverlayFloor', 'StaticClusterWall'];
+function blockKind(b) {
+  if (b.classChain.some(c => ENV_CLASSES.includes(c))) return 'environment';
+  if (b.hidden || !(b.fields.requirements?.length)) return 'special';
+  return b.fields.category ?? 'special';
+}
+const BLOCK_CATS = [
+  ['turret', 'Turrets'], ['production', 'Production'], ['distribution', 'Distribution'], ['liquid', 'Liquids'],
+  ['power', 'Power'], ['defense', 'Defense'], ['crafting', 'Crafting'], ['units', 'Units'], ['effect', 'Effect'], ['logic', 'Logic'],
+  ['environment', 'Environment'], ['special', 'Special / Hidden'],
+];
+for (const b of C.block) b.kind = blockKind(b);
+const isListed = e => !(e.type === 'block' && e.kind === 'special') && !(e.hidden && e.type !== 'block');
+
+// ---------- chips ----------
+function chip(e, opts = {}) {
+  if (!e) return '';
+  const img = e.hasIcon ? `<img class="ic" src="/icons/${e.type}/${e.name}.png" alt="" loading="lazy">` : '';
+  const label = opts.noLabel ? '' : `<span>${esc(e.localizedName)}</span>`;
+  const amt = opts.amount !== undefined ? `<b class="amt">${opts.amount}</b>` : '';
+  return `<a class="chip" href="${url(e)}" title="${esc(e.localizedName)}">${img}${amt}${label}</a>`;
+}
+const stack = (s, opts = {}) => chip(get('item', s.item), { amount: fmt(s.amount), noLabel: opts.compact });
+const lstack = (s, perTick = true) => chip(get('liquid', s.liquid), { amount: fmt(perTick ? s.amount * 60 : s.amount) + '/s' });
+const stacks = (arr, opts) => `<span class="chips">${(arr ?? []).map(s => s.item ? stack(s, opts) : s.liquid ? lstack(s) : '').join('')}</span>`;
+
+// ---------- relations ----------
+const rel = new Map(); // key → {producedBy, consumedBy, buildMaterialFor, ammoFor, minedBy, foundIn, builtIn, upgradedFrom}
+const R = (e, k) => { if (!e) return new Set(); const key = `${e.type}:${e.name}`; if (!rel.has(key)) rel.set(key, {}); const o = rel.get(key); return (o[k] ??= new Set()); };
+function walkRefs(v, cb) {
+  if (Array.isArray(v)) return v.forEach(x => walkRefs(x, cb));
+  if (v && typeof v === 'object') {
+    if (v.$ref) return cb(get(v.$ref, v.name));
+    if (typeof v.item === 'string') cb(get('item', v.item));
+    if (typeof v.liquid === 'string') cb(get('liquid', v.liquid));
+    for (const [k, x] of Object.entries(v)) if (k !== 'item' && k !== 'liquid') walkRefs(x, cb);
+  }
+}
+const statVals = (e, stat) => e.stats.filter(s => s.stat === stat).flatMap(s => s.values);
+for (const b of C.block) {
+  for (const s of b.fields.requirements ?? []) R(get('item', s.item), 'buildMaterialFor').add(b);
+  for (const c of b.fields.consumers ?? []) walkRefs(c, r => r && r.type !== 'block' && R(r, c.booster || c.optional ? 'boosts' : 'consumedBy').add(b));
+  const outs = [b.fields.outputItem, b.fields.outputItems, b.fields.outputLiquid, b.fields.outputLiquids, b.fields.results, statVals(b, 'output').map(v => v.args)];
+  walkRefs(outs, r => r && (r.type === 'item' || r.type === 'liquid') && r !== b && R(r, 'producedBy').add(b));
+  for (const kv of b.fields.ammoTypes ?? []) { const it = refOf(kv.key); if (it) R(it, 'ammoFor').add(b); }
+  if (b.fields.itemDrop) R(refOf(b.fields.itemDrop), 'foundIn').add(b);
+  if (b.fields.liquidDrop) R(refOf(b.fields.liquidDrop), 'foundIn').add(b);
+  for (const p of b.fields.plans ?? []) { const u = refOf(p.unit); if (u) { R(u, 'builtIn').add(b); for (const s of p.requirements ?? []) R(get('item', s.item), 'consumedBy').add(b); } }
+  for (const [from, to] of b.fields.upgrades ?? []) { const t = refOf(to); if (t) { R(t, 'builtIn').add(b); R(t, 'upgradedFrom').add(refOf(from)); R(refOf(from), 'upgradesTo').add(t); } }
+}
+// drills & miners
+const oreItems = new Set([...rel.entries()].filter(([k, v]) => k.startsWith('item:') && v.foundIn?.size).map(([k]) => k.slice(5)));
+for (const b of C.block) {
+  if (!b.classChain.includes('Drill') || typeof b.fields.tier !== 'number') continue;
+  const pl = planetsOf(b);
+  for (const it of C.item) {
+    if (!oreItems.has(it.name) || it.fields.hardness > b.fields.tier) continue;
+    if ((b.fields.blockedItems ?? []).some(r => r.name === it.name)) continue;
+    if (b.fields.blockedItem?.name === it.name) continue;
+    const ip = planetsOf(it);
+    if (pl.length && ip.length && !pl.some(p => ip.includes(p))) continue;
+    R(it, 'minedBy').add(b);
+  }
+}
+for (const u of C.unit) {
+  const tier = u.fields.mineTier ?? -1;
+  if (tier < 0) continue;
+  for (const it of C.item) if (oreItems.has(it.name) && it.fields.hardness <= tier && (u.fields.mineItems ?? []).some(r => r.name === it.name)) R(it, 'minedBy').add(u);
+}
+for (const u of C.unit) for (const s of u.fields.immunities ?? []) { const st = refOf(s); if (st) R(st, 'immune').add(u); }
+// bullets applying statuses
+function walkBullets(v, cb, depth = 0) {
+  if (depth > 6 || !v || typeof v !== 'object') return;
+  if (Array.isArray(v)) return v.forEach(x => walkBullets(x, cb, depth + 1));
+  if (v.$class && /Bullet/.test(v.$class)) cb(v);
+  for (const x of Object.values(v)) walkBullets(x, cb, depth + 1);
+}
+for (const e of [...C.block, ...C.unit]) {
+  const src = e.type === 'unit' ? statVals(e, 'weapons') : e.fields.ammoTypes ?? e.fields.shootType ?? [];
+  walkBullets(src, bl => { const st = refOf(bl.status); if (st && st.name !== 'none') R(st, 'appliedBy').add(e); });
+}
+// tech tree
+const tech = new Map();
+for (const n of data.tech) { const e = refOf(n.content); if (e) tech.set(`${e.type}:${e.name}`, n); }
+const techChildren = new Map();
+for (const n of data.tech) if (n.parent) { const k = `${n.parent.$ref}:${n.parent.name}`; if (!techChildren.has(k)) techChildren.set(k, []); techChildren.get(k).push(n); }
+
+// ---------- bullets / weapons ----------
+function bulletSummary(bl, depth = 0) {
+  if (!bl) return '';
+  const parts = [];
+  const dmg = bl.damage ?? 0;
+  if (dmg) parts.push(`<b>${fmt(dmg)}</b> damage`);
+  if (bl.splashDamage) parts.push(`<b>${fmt(bl.splashDamage)}</b> area dmg ~${fmt((bl.splashDamageRadius ?? 0) / 8, 1)} blocks`);
+  if (bl.$class?.includes('Continuous') || bl.$class?.includes('Laser')) { if (bl.length) parts.push(`length ${fmt(bl.length / 8, 1)} blocks`); }
+  if (bl.pierce) parts.push(bl.pierceCap > 0 ? `pierces ${bl.pierceCap}` : 'pierces');
+  if (bl.buildingDamageMultiplier !== undefined && bl.buildingDamageMultiplier !== 1) parts.push(`${fmt(bl.buildingDamageMultiplier * 100, 0)}% building dmg`);
+  if (bl.ammoMultiplier && bl.ammoMultiplier !== 1 && depth === 0) parts.push(`${fmt(bl.ammoMultiplier)}× ammo`);
+  if (bl.reloadMultiplier && bl.reloadMultiplier !== 1) parts.push(`${fmt(bl.reloadMultiplier)}× fire rate`);
+  if (bl.homingPower > 0) parts.push('homing');
+  if (bl.knockback) parts.push(`knockback ${fmt(bl.knockback)}`);
+  if (bl.lightning > 0) parts.push(`${bl.lightning}× lightning (${fmt(bl.lightningDamage > 0 ? bl.lightningDamage : dmg)} dmg)`);
+  if (bl.healPercent > 0) parts.push(`heals ${fmt(bl.healPercent)}%`);
+  if (bl.collidesAir === false) parts.push('ground only');
+  if (bl.collidesGround === false && bl.collidesTiles === false) parts.push('air only');
+  const st = refOf(bl.status);
+  if (st && st.name !== 'none') parts.push(`inflicts ${chip(st)}`);
+  let s = parts.join(' · ');
+  if (bl.fragBullets > 0 && bl.fragBullet && depth < 2) s += `<div class="sub">${bl.fragBullets}× frag: ${bulletSummary(bl.fragBullet, depth + 1)}</div>`;
+  if (bl.intervalBullet && depth < 2) s += `<div class="sub">interval: ${bulletSummary(bl.intervalBullet, depth + 1)}</div>`;
+  for (const sp of bl.spawnBullets ?? []) if (depth < 2) s += `<div class="sub">spawns: ${bulletSummary(sp, depth + 1)}</div>`;
+  const su = refOf(bl.spawnUnit);
+  if (su) s += `<div class="sub">launches ${chip(su)}</div>`;
+  return s || '<span class="muted">no direct damage</span>';
+}
+function ammoTable(kvs) {
+  if (!kvs?.length) return '';
+  return `<table class="data"><thead><tr><th>Ammo</th><th>Effect</th></tr></thead><tbody>${kvs.map(kv => {
+    const it = refOf(kv.key);
+    return `<tr><td>${it ? chip(it) : '—'}</td><td>${bulletSummary(kv.value)}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+function weaponsTable(ws) {
+  if (!ws?.length) return '';
+  const seenW = new Set();
+  const rows = ws.filter(w => w.display !== false && w.bullet).filter(w => { const k = `${w.name}|${Math.abs(w.x ?? 0)}|${w.y}|${w.reload}`; if (seenW.has(k)) return false; seenW.add(k); return true; }).map(w => {
+    const shots = w.shoot?.shots ?? 1;
+    const mult = w.mirror ? 2 : 1;
+    const perSec = w.reload > 0 ? (60 / w.reload) * shots : 0;
+    return `<tr><td>${esc(humanize((w.name || w.$class).replace(/-/g, ' ')))}${w.mirror ? ' <span class="muted">×2</span>' : ''}</td><td>${fmt(perSec)}/s${shots > 1 ? ` <span class="muted">(${shots} per shot)</span>` : ''}</td><td>${bulletSummary(w.bullet)}</td></tr>`;
+  });
+  return `<table class="data"><thead><tr><th>Weapon</th><th>Shots</th><th>Bullet</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+}
+function abilityList(abs) {
+  return `<ul class="abilities">${abs.map(a => {
+    const name = humanize(a.$class.replace(/Ability$/, ''));
+    const keys = ['amount', 'damage', 'healPercent', 'max', 'radius', 'range', 'reload', 'regen', 'percentAmount', 'maxTargets'];
+    const d = keys.filter(k => typeof a[k] === 'number' && a[k] !== 0).map(k => `${humanize(k).toLowerCase()} ${fmt(k === 'radius' || k === 'range' ? a[k] / 8 : a[k])}${k === 'radius' || k === 'range' ? ' blocks' : ''}`);
+    const st = refOf(a.effect ?? a.status);
+    return `<li><b>${esc(name)}</b>${d.length ? ' — ' + d.join(', ') : ''}${st ? ' ' + chip(st) : ''}</li>`;
+  }).join('')}</ul>`;
+}
+
+// ---------- stat value rendering ----------
+const isUnit = v => v && typeof v === 'object' && 'unit' in v && 'label' in v;
+const isStack = v => v && typeof v === 'object' && (typeof v.item === 'string' || typeof v.liquid === 'string');
+function renderStatValue(e, stat, sv) {
+  const a = sv.args;
+  if (!a) return '';
+  if (a.length === 3 && isUnit(a[0]) && typeof a[1] === 'number') {
+    const u = a[0];
+    if (u.unit === 'percent') return `${fmt(a[1])}%`;
+    return `${fmt(a[1])} ${esc(u.label)}`;
+  }
+  if (a.length === 2 && typeof a[0] === 'number' && isUnit(a[1])) return `${fmt(a[0])} ${esc(a[1].label)}`;
+  if (a.length === 1 && typeof a[0] === 'string') return markup(a[0].startsWith('@') ? '' : a[0]);
+  if (a.length === 1 && typeof a[0] === 'boolean') return a[0] ? '<span class="yes">Yes</span>' : '<span class="no">No</span>';
+  if (Array.isArray(a[0]) && (a[0].length === 0 || isStack(a[0][0]))) {
+    const period = typeof a[1] === 'number' && a[1] > 0 ? ` <span class="muted">per ${fmt(a[1] / 60)} s</span>` : '';
+    if (a[0][0]?.liquid) return `<span class="chips">${a[0].map(s => lstack(s, true)).join('')}</span>`;
+    let extra = '';
+    if (stat === 'booster' && typeof a[3] === 'number' && typeof a[4] === 'string') extra = ` <span class="muted">${esc(a[4].replace('{0}', fmt(a[3])))}</span>`;
+    return stacks(a[0]) + period + extra;
+  }
+  if (a[0]?.$ref === 'liquid' && typeof a[1] === 'number') return chip(get('liquid', a[0].name), { amount: fmt(a[1]) + (a[2] ? '/s' : '') });
+  if (stat === 'ammo' && Array.isArray(a[0])) return ammoTable(a[0]);
+  if (stat === 'weapons' && Array.isArray(a[0])) return weaponsTable(a[0]);
+  if (stat === 'abilities' && Array.isArray(a[0])) return abilityList(a[0]);
+  if (stat === 'immunities' && Array.isArray(a[0])) return `<span class="chips">${a[0].map(r => chip(refOf(r))).join('')}</span>`;
+  if (a[0] === null && Array.isArray(a[1]) && a[1][0]?.key) { // filtered item lists: input (generators), drill tiers
+    return `<span class="chips">${a[1].map(kv => chip(refOf(kv.key))).join('')}</span>`;
+  }
+  if (stat === 'drillTier' || stat === 'mineTier') {
+    const items = [...(rel.entries())].filter(([, v]) => v.minedBy?.has(e)).map(([k]) => byRef.get(k));
+    return `<span class="chips">${items.map(i => chip(i)).join('')}</span>`;
+  }
+  if (typeof a[0] === 'boolean' && a[1]?.$class === 'Attribute') {
+    const attr = a[1].name;
+    const floors = C.block.filter(b => (b.fields.attributes ?? []).some?.(x => x.key?.name === attr));
+    return `${esc(humanize(attr))} tiles${floors.length ? ': <span class="chips">' + floors.map(f => chip(f, { noLabel: true })).join('') + '</span>' : ''}`;
+  }
+  if (stat === 'output' && a[0]?.$ref === 'block' && e.fields.results) {
+    const total = e.fields.results.reduce((t, s) => t + s.amount, 0);
+    return `<span class="chips">${e.fields.results.map(s => chip(get('item', s.item), { amount: fmt(100 * s.amount / total, 1) + '%' })).join('')}</span>`;
+  }
+  if (stat === 'output' && a[0]?.$ref === 'block' && e.fields.plans) return `<span class="chips">${e.fields.plans.map(p => chip(refOf(p.unit))).join('')}</span>`;
+  // generic fallback
+  const simple = a.filter(x => x !== null && x !== false && x !== true && !(x?.$ref === e.type && x?.name === e.name));
+  if (simple.every(x => typeof x === 'number' || typeof x === 'string' || x?.$ref)) {
+    return simple.map(x => x?.$ref ? chip(refOf(x)) : typeof x === 'number' ? fmt(x) : markup(x)).join(' ');
+  }
+  return '';
+}
+function statsBlock(e) {
+  const cats = new Map();
+  for (const s of e.stats) {
+    if (['buildCost'].includes(s.stat)) continue;
+    let html = s.stat === 'booster' ? boosterFallback(e) : '';
+    if (!html) html = s.values.map(v => renderStatValue(e, s.stat, v)).filter(Boolean).join(' ');
+    if (!html) continue;
+    if (!cats.has(s.catLabel)) cats.set(s.catLabel, []);
+    cats.get(s.catLabel).push(`<tr><th>${esc(s.label)}</th><td>${html}</td></tr>`);
+  }
+  return [...cats].map(([cat, rows]) => `<h3>${esc(cat)}</h3><table class="stats"><tbody>${rows.join('')}</tbody></table>`).join('');
+}
+function boosterFallback(e) {
+  const opt = (e.fields.consumers ?? []).filter(c => c.optional || c.booster);
+  const out = [];
+  for (const c of opt) {
+    if (c.liquid) out.push(chip(refOf(c.liquid), { amount: fmt(c.amount * 60) + '/s' }));
+    else if (c.$class === 'ConsumeCoolant' || c.$class === 'ConsumeLiquidFilter') {
+      const liqs = C.liquid.filter(l => !l.hidden && (c.$class !== 'ConsumeCoolant' || (l.fields.temperature <= (c.maxTemp ?? 0.5) && l.fields.flammability < (c.maxFlammability ?? 0.1) && !l.fields.gas)) && l.fields.coolant !== false);
+      out.push(`<span class="chips">${liqs.map(l => chip(l, { noLabel: true })).join('')}</span> <span class="muted">${fmt(c.amount * 60)}/s coolant</span>`);
+    }
+  }
+  return out.join(' ');
+}
+
+// ---------- layout ----------
+const NAV = [
+  ['/item/', 'Items'], ['/liquid/', 'Liquids'], ['/block/', 'Blocks'], ['/unit/', 'Units'], ['/status/', 'Status'],
+  ['/planet/', 'Planets'], ['/tech/', 'Tech Trees'], ['/logic/', 'Logic'], ['/guides/', 'Guides'],
+];
+function page({ title, body, crumbs = [], desc = '' }) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} · Mindustry Wiki</title><meta name="description" content="${esc(desc)}">
+<link rel="icon" href="/icons/block/core-shard.png"><link rel="stylesheet" href="/assets/style.css"></head>
+<body><header class="top"><a class="brand" href="/"><img src="/icons/block/core-shard.png" alt="">Mindustry&nbsp;Wiki</a>
+<nav>${NAV.map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}</nav>
+<div class="search"><input id="q" type="search" placeholder="Search…  ( / )" autocomplete="off"><div id="results"></div></div></header>
+<main>${crumbs.length ? `<div class="crumbs">${crumbs.map(([h, l]) => h ? `<a href="${h}">${esc(l)}</a>` : `<span>${esc(l)}</span>`).join(' › ')}</div>` : ''}${body}</main>
+<footer>Generated from Mindustry <b>${esc(VERSION)}</b> game data · guides from <a href="https://github.com/MindustryGame/wiki">MindustryGame/wiki</a> · built ${new Date().toISOString().slice(0, 10)}</footer>
+<script src="/assets/app.js" defer></script></body></html>`;
+}
+function write(rel, html) {
+  const p = path.join(OUT, rel);
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, html);
+}
+const planetBadges = e => planetsOf(e).map(p => `<span class="badge p-${p}">${esc(get('planet', p)?.localizedName ?? p)}</span>`).join('');
+
+// ---------- content pages ----------
+const relSection = (e, key, title, render = x => chip(x)) => {
+  const s = rel.get(`${e.type}:${e.name}`)?.[key];
+  if (!s?.size) return '';
+  const list = [...s].filter(Boolean).sort((a, b) => a.id - b.id);
+  return `<section><h3>${title}</h3><div class="chips">${list.map(render).join('')}</div></section>`;
+};
+function techSection(e) {
+  const n = tech.get(`${e.type}:${e.name}`);
+  const kids = techChildren.get(`${e.type}:${e.name}`) ?? [];
+  if (!n && !kids.length) return '';
+  let h = '<section><h2>Research</h2><table class="stats"><tbody>';
+  if (n?.parent) h += `<tr><th>Requires</th><td>${chip(refOf(n.parent))}</td></tr>`;
+  if (n?.requirements?.length) h += `<tr><th>Research cost</th><td>${stacks(n.requirements)}</td></tr>`;
+  const objs = (n?.objectives ?? []).filter(o => o.class !== 'Research');
+  const objHtml = o => { const c = refOf(o.content); return c ? `${esc(humanize(o.class))} ${chip(c)}` : esc(plain(o.text).replace(/\?\?\?/g, '').trim() || humanize(o.class)); };
+  if (objs.length) h += `<tr><th>Objectives</th><td>${objs.map(objHtml).join('<br>')}</td></tr>`;
+  if (kids.length) h += `<tr><th>Unlocks</th><td><div class="chips">${kids.map(k => chip(refOf(k.content))).join('')}</div></td></tr>`;
+  return h + '</tbody></table></section>';
+}
+const RAW_SKIP = new Set(['$class', 'localizedName', 'description', 'details', 'name', 'id']);
+function rawFields(e) {
+  const rows = Object.entries(e.fields).filter(([k, v]) => !RAW_SKIP.has(k) && (typeof v !== 'object' || v === null || v.$ref)).map(([k, v]) =>
+    `<tr><th>${esc(k)}</th><td>${v?.$ref ? chip(refOf(v)) || esc(v.name) : typeof v === 'number' ? fmt(v, 4) : esc(String(v))}</td></tr>`);
+  return `<details class="raw"><summary>All properties (${rows.length})</summary><table class="stats mono"><tbody>${rows.join('')}</tbody></table></details>`;
+}
+function contentPage(e) {
+  const f = e.fields;
+  const sizeClass = e.type === 'block' ? `s${Math.min(f.size ?? 1, 6)}` : '';
+  let body = `<article class="content"><div class="hero"><div class="bigicon ${sizeClass}">${e.hasIcon ? `<img src="/icons/${e.type}/${e.name}.png" alt="">` : ''}</div>
+<div><h1>${esc(e.localizedName)}</h1><div class="meta"><code>${esc(e.name)}</code> · ${TYPE_LABEL[e.type]}${e.type === 'block' ? ` · ${esc(BLOCK_CATS.find(c => c[0] === e.kind)?.[1] ?? e.kind)}` : ''} · <span class="muted">${esc(e.class)} #${e.id}</span> ${planetBadges(e)}${e.hidden ? '<span class="badge">hidden</span>' : ''}</div>
+${e.description ? `<p class="desc">${markup(e.description)}</p>` : ''}${e.details ? `<p class="details">${markup(e.details)}</p>` : ''}</div></div>`;
+  if (f.requirements?.length) {
+    const total = f.requirements.reduce((t, s) => t + s.amount, 0);
+    body += `<section><h2>Build cost</h2>${stacks(f.requirements)} <span class="muted">(${total} items)</span></section>`;
+  }
+  // structured extras
+  if (f.plans?.length) body += `<section><h2>Unit plans</h2><table class="data"><thead><tr><th>Unit</th><th>Cost</th><th>Time</th></tr></thead><tbody>${f.plans.map(p => `<tr><td>${chip(refOf(p.unit))}</td><td>${stacks(p.requirements)}</td><td>${fmt(p.time / 60)} s</td></tr>`).join('')}</tbody></table></section>`;
+  if (f.upgrades?.length) body += `<section><h2>Upgrades</h2><table class="data"><thead><tr><th>From</th><th></th><th>To</th></tr></thead><tbody>${f.upgrades.map(([a, b]) => `<tr><td>${chip(refOf(a))}</td><td>→</td><td>${chip(refOf(b))}</td></tr>`).join('')}</tbody></table>${f.constructTime ? `<p class="muted">Upgrade time: ${fmt(f.constructTime / 60)} s</p>` : ''}</section>`;
+  body += `<section class="statwrap"><h2>Stats</h2>${statsBlock(e) || '<p class="muted">No stats.</p>'}</section>`;
+  const relHtml = [
+    relSection(e, 'producedBy', 'Produced by'), relSection(e, 'minedBy', 'Mined by'), relSection(e, 'foundIn', 'Found in / on'),
+    relSection(e, 'consumedBy', 'Consumed by'), relSection(e, 'boosts', 'Optional boost for'), relSection(e, 'ammoFor', 'Ammo for'),
+    relSection(e, 'buildMaterialFor', 'Used to build'),
+    relSection(e, 'builtIn', 'Built in'), relSection(e, 'upgradedFrom', 'Upgraded from'), relSection(e, 'upgradesTo', 'Upgrades to'),
+    relSection(e, 'appliedBy', 'Applied by'), relSection(e, 'immune', 'Units immune'),
+  ].join('');
+  if (relHtml) body += `<section class="relations"><h2>Relations</h2>${relHtml}</section>`;
+  if (e.type === 'status') {
+    const opp = (f.opposites ?? []).map(r => chip(refOf(r))).join('');
+    const aff = (f.affinities ?? []).map(r => chip(refOf(r))).join('');
+    if (opp || aff) body += `<section><h2>Interactions</h2>${aff ? `<p>Reacts with: ${aff}</p>` : ''}${opp ? `<p>Cancels: ${opp}</p>` : ''}</section>`;
+  }
+  if (e.type === 'planet') {
+    const secs = C.sector.filter(s => s.fields.planet?.name === e.name);
+    if (secs.length) body += `<section><h2>Sectors</h2><div class="chips">${secs.map(s => chip(s)).join('')}</div></section>`;
+  }
+  if (e.type === 'sector' && f.planet) body += `<section><h2>Planet</h2>${chip(refOf(f.planet))}</section>`;
+  body += techSection(e);
+  body += `<section>${rawFields(e)}</section></article>`;
+  const crumbs = [['/', 'Home'], [`/${e.type}/`, TYPE_LABEL[e.type] + 's']];
+  if (e.type === 'block') crumbs.push([`/block/#${e.kind}`, BLOCK_CATS.find(c => c[0] === e.kind)?.[1] ?? e.kind]);
+  crumbs.push([null, e.localizedName]);
+  write(`${e.type}/${e.name}/index.html`, page({ title: e.localizedName, body, crumbs, desc: plain(e.description) }));
+}
+
+// ---------- list pages ----------
+const statNum = (e, stat) => { for (const v of statVals(e, stat)) { const a = v.args; if (isUnit(a[0]) && typeof a[1] === 'number') return a[1]; } return null; };
+function sortable(cols, rows) {
+  return `<table class="data sortable"><thead><tr>${cols.map(c => `<th${c.num ? ' data-num' : ''}>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(e =>
+    `<tr data-planets="${planetsOf(e).join(' ')}">${cols.map(c => { const v = c.get(e); return c.num ? `<td data-v="${v ?? ''}">${v === null || v === undefined ? '—' : fmt(v)}</td>` : `<td>${v ?? ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+}
+const nameCol = { label: 'Name', get: e => chip(e) };
+const planetCol = { label: 'Planet', get: e => planetBadges(e) };
+const planetFilter = `<div class="filter" data-target="planet">Show: <button data-p="" class="on">All</button><button data-p="serpulo">Serpulo</button><button data-p="erekir">Erekir</button></div>`;
+const grid = list => `<div class="grid">${list.map(e => `<a class="tile" data-planets="${planetsOf(e).join(' ')}" href="${url(e)}">${e.hasIcon ? `<img src="/icons/${e.type}/${e.name}.png" alt="" loading="lazy">` : ''}<span>${esc(e.localizedName)}</span></a>`).join('')}</div>`;
+
+const BLOCK_COLS = {
+  _: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Power use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, planetCol],
+  turret: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Range (blocks)', num: true, get: e => statNum(e, 'shootRange') }, { label: 'Fire rate /s', num: true, get: e => statNum(e, 'reload') }, { label: 'Air', get: e => e.fields.targetAir ? '✓' : '' }, { label: 'Ground', get: e => e.fields.targetGround ? '✓' : '' }, { label: 'Ammo', get: e => `<span class="chips">${(e.fields.ammoTypes ?? []).map(kv => chip(refOf(kv.key), { noLabel: true })).join('')}</span>` }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, planetCol],
+  production: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Tier', num: true, get: e => e.fields.tier }, { label: 'Base speed /s', num: true, get: e => statNum(e, 'drillSpeed') }, { label: 'Power /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, planetCol],
+  power: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Generation /s', num: true, get: e => statNum(e, 'basePowerGeneration') }, { label: 'Use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Capacity', num: true, get: e => statNum(e, 'powerCapacity') }, { label: 'Range', num: true, get: e => statNum(e, 'powerRange') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, planetCol],
+  defense: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'HP / tile', num: true, get: e => e.fields.health / (e.fields.size ** 2) }, { label: 'Armor', num: true, get: e => e.fields.armor }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, planetCol],
+  crafting: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Input', get: e => e.stats.filter(s => s.stat === 'input').flatMap(s => s.values).map(v => renderStatValue(e, 'input', v)).join(' ') }, { label: 'Output', get: e => e.stats.filter(s => s.stat === 'output').flatMap(s => s.values).map(v => renderStatValue(e, 'output', v)).join(' ') }, { label: 'Time (s)', num: true, get: e => statNum(e, 'productionTime') }, { label: 'Power /s', num: true, get: e => statNum(e, 'powerUse') }, planetCol],
+};
+function listPages() {
+  // items
+  write('item/index.html', page({ title: 'Items', crumbs: [['/', 'Home'], [null, 'Items']], body: `<h1>Items</h1>${planetFilter}${sortable([nameCol, { label: 'Hardness', num: true, get: e => e.fields.hardness }, { label: 'Cost', num: true, get: e => e.fields.cost }, { label: 'Flammability', num: true, get: e => e.fields.flammability }, { label: 'Explosiveness', num: true, get: e => e.fields.explosiveness }, { label: 'Radioactivity', num: true, get: e => e.fields.radioactivity }, { label: 'Charge', num: true, get: e => e.fields.charge }, planetCol], C.item.filter(isListed))}` }));
+  write('liquid/index.html', page({ title: 'Liquids', crumbs: [['/', 'Home'], [null, 'Liquids']], body: `<h1>Liquids</h1>${planetFilter}${sortable([nameCol, { label: 'Gas', get: e => e.fields.gas ? '✓' : '' }, { label: 'Temperature', num: true, get: e => e.fields.temperature }, { label: 'Heat capacity', num: true, get: e => e.fields.heatCapacity }, { label: 'Viscosity', num: true, get: e => e.fields.viscosity }, { label: 'Flammability', num: true, get: e => e.fields.flammability }, { label: 'Explosiveness', num: true, get: e => e.fields.explosiveness }, planetCol], C.liquid.filter(isListed))}` }));
+  // blocks overview + per category tables
+  let body = `<h1>Blocks</h1>${planetFilter}<p class="toc">${BLOCK_CATS.map(([k, l]) => `<a href="#${k}">${l}</a>`).join(' · ')}</p>`;
+  for (const [k, l] of BLOCK_CATS) {
+    const list = C.block.filter(b => b.kind === k);
+    if (!list.length) continue;
+    body += `<h2 id="${k}">${l} <span class="muted">(${list.length})</span></h2>`;
+    body += (k === 'environment' || k === 'special') ? grid(list) : sortable(BLOCK_COLS[k] ?? BLOCK_COLS._, list);
+  }
+  write('block/index.html', page({ title: 'Blocks', crumbs: [['/', 'Home'], [null, 'Blocks']], body }));
+  // units by tag
+  let ub = `<h1>Units</h1>${planetFilter}`;
+  const ucols = [nameCol, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Armor', num: true, get: e => e.fields.armor }, { label: 'Speed (blocks/s)', num: true, get: e => e.fields.speed * 60 / 8 }, { label: 'DPS est.', num: true, get: e => e.fields.dpsEstimate }, { label: 'Range (blocks)', num: true, get: e => e.fields.maxRange / 8 }, { label: 'Mine tier', num: true, get: e => e.fields.mineTier >= 0 ? e.fields.mineTier : null }, { label: 'Build speed', num: true, get: e => e.fields.buildSpeed > 0 ? e.fields.buildSpeed : null }, { label: 'Items', num: true, get: e => e.fields.itemCapacity }, planetCol];
+  for (const [tag, label] of [['unit-ground', 'Ground'], ['unit-air', 'Air'], ['unit-naval', 'Naval']]) {
+    const list = C.unit.filter(u => u.fields.databaseTag === tag && isListed(u));
+    ub += `<h2>${label} <span class="muted">(${list.length})</span></h2>${sortable(ucols, list)}`;
+  }
+  const other = C.unit.filter(u => !['unit-ground', 'unit-air', 'unit-naval'].includes(u.fields.databaseTag) || !isListed(u));
+  if (other.length) ub += `<h2>Other / internal</h2>${grid(other)}`;
+  write('unit/index.html', page({ title: 'Units', crumbs: [['/', 'Home'], [null, 'Units']], body: ub }));
+  write('status/index.html', page({ title: 'Status Effects', crumbs: [['/', 'Home'], [null, 'Status Effects']], body: `<h1>Status Effects</h1>${sortable([nameCol, { label: 'Damage /s', num: true, get: e => e.fields.damage ? e.fields.damage * 60 : null }, { label: 'Speed ×', num: true, get: e => e.fields.speedMultiplier }, { label: 'Damage ×', num: true, get: e => e.fields.damageMultiplier }, { label: 'Health ×', num: true, get: e => e.fields.healthMultiplier }, { label: 'Reload ×', num: true, get: e => e.fields.reloadMultiplier }, { label: 'Permanent', get: e => e.fields.permanent ? '✓' : '' }], C.status.filter(isListed))}` }));
+  write('planet/index.html', page({ title: 'Planets & Sectors', crumbs: [['/', 'Home'], [null, 'Planets']], body: `<h1>Planets</h1>${grid(C.planet)}<h2>Named sectors</h2>${grid(C.sector.filter(s => !/^sector-/.test(s.name)))}<h2>Weather</h2>${grid(C.weather)}` }));
+  for (const t of ['weather', 'sector']) write(`${t}/index.html`, page({ title: TYPE_LABEL[t], body: `<h1>${TYPE_LABEL[t]}</h1>${grid(C[t])}` }));
+}
+
+// ---------- tech tree ----------
+function techPages() {
+  const roots = data.tech.filter(n => !n.parent);
+  const renderNode = n => {
+    const e = refOf(n.content);
+    const kids = techChildren.get(`${n.content.$ref}:${n.content.name}`) ?? [];
+    return `<li>${chip(e)}${n.requirements?.length ? ` <span class="cost">${stacks(n.requirements, { compact: true })}</span>` : ''}${kids.length ? `<ul>${kids.map(renderNode).join('')}</ul>` : ''}</li>`;
+  };
+  let idx = '<h1>Tech Trees</h1><ul class="cards">';
+  for (const r of roots) {
+    const e = refOf(r.content);
+    const slug = planetsOf(e)[0] ?? r.root ?? e.name;
+    write(`tech/${slug}/index.html`, page({ title: `Tech tree: ${slug}`, crumbs: [['/', 'Home'], ['/tech/', 'Tech Trees'], [null, slug]], body: `<h1>Tech tree — ${esc(humanize(slug))}</h1><p class="muted">Research costs shown next to each node.</p><ul class="tree">${renderNode(r)}</ul>` }));
+    idx += `<li><a href="/tech/${slug}/">${e?.hasIcon ? `<img src="/icons/${e.type}/${e.name}.png" alt="">` : ''}${esc(humanize(slug))}</a></li>`;
+  }
+  write('tech/index.html', page({ title: 'Tech Trees', crumbs: [['/', 'Home'], [null, 'Tech Trees']], body: idx + '</ul>' }));
+}
+
+// ---------- logic reference ----------
+function logicPage() {
+  const L = data.logic;
+  let b = `<h1>Logic reference</h1><p>Every processor instruction in ${esc(VERSION)}, with its default text form (what you get when copying code) and in-game description.</p><p class="toc">${L.categories.map(c => `<a href="#cat-${c.name}">${esc(c.label)}</a>`).join(' · ')} · <a href="#ops">Operations</a> · <a href="#sensors">Sensors</a></p>`;
+  for (const c of L.categories) {
+    const st = L.statements.filter(s => s.category === c.name && !s.hidden);
+    if (!st.length) continue;
+    b += `<h2 id="cat-${c.name}" style="border-color:${c.color.slice(0, 7)}">${esc(c.label)}</h2><p class="muted">${esc(c.description)}</p>`;
+    for (const s of st) b += `<div class="instr" id="i-${s.key}"><h3>${esc(s.name)}${s.privileged ? ' <span class="badge">world processor only</span>' : ''}</h3><pre><code>${esc(s.example)}</code></pre><p>${markup(s.description)}</p></div>`;
+  }
+  b += `<h2 id="ops">Operations (<code>op</code>)</h2><table class="data"><thead><tr><th>Op</th><th>Symbol</th><th>Description</th></tr></thead><tbody>${L.ops.map(o => `<tr><td><code>${esc(o.name)}</code></td><td><code>${esc(o.symbol)}</code></td><td>${markup(o.description)}</td></tr>`).join('')}</tbody></table>`;
+  b += `<h2 id="sensors">Sensors &amp; controls (<code>@…</code>)</h2><table class="data"><thead><tr><th>Name</th><th>Sense</th><th>Control</th><th>Set</th><th>Params</th><th>Description</th></tr></thead><tbody>${L.sensors.map(s => `<tr><td><code>@${esc(s.name)}</code></td><td>${s.senseable ? '✓' : ''}</td><td>${s.controllable ? '✓' : ''}</td><td>${s.settable ? '✓' : ''}</td><td>${(s.params ?? []).map(p => `<code>${esc(p)}</code>`).join(' ')}</td><td>${markup(s.description)}</td></tr>`).join('')}</tbody></table>`;
+  b += `<h2>Content IDs (<code>lookup</code>)</h2>`;
+  for (const t of ['item', 'liquid', 'unit', 'block']) {
+    const list = C[t].filter(e => !e.hidden && (t !== 'block' || e.kind !== 'environment'));
+    b += `<details><summary>${TYPE_LABEL[t]}s (${list.length})</summary><table class="data"><tbody>${list.map(e => `<tr><td>${chip(e)}</td><td><code>@${esc(e.name)}</code></td></tr>`).join('')}</tbody></table></details>`;
+  }
+  write('logic/index.html', page({ title: 'Logic reference', crumbs: [['/', 'Home'], [null, 'Logic']], body: b }));
+}
+
+// ---------- guides (official wiki markdown) ----------
+function guidePages() {
+  if (!fs.existsSync(GUIDES)) return [];
+  const out = [];
+  const walk = dir => {
+    for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, f.name);
+      if (f.isDirectory()) walk(p);
+      else if (f.name.endsWith('.md')) out.push(p);
+      else if (/\.(png|gif|jpg|jpeg|webp|svg)$/i.test(f.name)) { const dest = path.join(OUT, 'guides', path.relative(GUIDES, p)); fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.copyFileSync(p, dest); }
+    }
+  };
+  walk(GUIDES);
+  const pages = out.sort().map(p => {
+    const relp = path.relative(GUIDES, p).replace(/\.md$/, '');
+    const slug = relp === 'index' ? '' : relp;
+    const md = fs.readFileSync(p, 'utf8')
+      .replace(/\$latestReleaseLink/g, `https://github.com/Anuken/Mindustry/releases/tag/v${VERSION}`)
+      .replace(/\$latestRelease/g, VERSION)
+      .replace(/\$contentTypes/g, Object.keys(TYPE_LABEL).map(t => '`' + t + '`').join(', '))
+      .replace(/\$[a-z][A-Za-z]+\b/g, m => `*(auto-generated list \`${m.slice(1)}\` — see the [official wiki](https://mindustrygame.github.io/wiki/${relp === 'index' ? '' : relp + '/'}))*`);
+    const title = (md.match(/^#\s+(.+)$/m)?.[1] ?? path.basename(relp).replace(/^\d+-/, '')).trim();
+    return { relp, slug, md, title, section: relp.includes('/') ? relp.split('/')[0] : 'general' };
+  });
+  for (const g of pages) {
+    let html = marked.parse(g.md.replace(/\]\(([^)#:]+?)\.md(#[^)]*)?\)/g, (m, link, hash = '') => `](${link}/${hash})`));
+    // images and links were relative to the md file; our page lives one dir deeper
+    html = html.replace(/(src|href)="\/wiki\//g, '$1="/guides/');
+    html = html.replace(/(src|href)="(?!https?:|\/|#|mailto:)([^"]+)"/g, (m, attr, v) => `${attr}="../${v}"`);
+    const dest = g.slug ? `guides/${g.slug}/index.html` : 'guides/about/index.html';
+    write(dest, page({ title: g.title, crumbs: [['/', 'Home'], ['/guides/', 'Guides'], [null, g.title]], body: `<article class="prose">${html}</article>` }));
+  }
+  const sections = [...new Set(pages.map(p => p.section))];
+  let idx = '<h1>Guides</h1><p>Official guides from the <a href="https://github.com/MindustryGame/wiki">MindustryGame/wiki</a> repository.</p>';
+  for (const s of sections) idx += `<h2>${esc(humanize(s))}</h2><ul>${pages.filter(p => p.section === s).map(p => `<li><a href="/guides/${p.slug || 'about'}/">${esc(p.title)}</a></li>`).join('')}</ul>`;
+  write('guides/index.html', page({ title: 'Guides', crumbs: [['/', 'Home'], [null, 'Guides']], body: idx }));
+  return pages;
+}
+
+// ---------- home + search ----------
+function home(guides) {
+  const card = (h, label, count, icon) => `<a class="card" href="${h}">${icon ? `<img src="${icon}" alt="">` : ''}<b>${label}</b><span>${count}</span></a>`;
+  const cnt = t => C[t].filter(isListed).length;
+  const body = `<section class="welcome"><h1>Mindustry Wiki</h1><p>Complete, ad-free reference generated directly from the game's own data for <b>v${esc(VERSION)}</b>: every block, unit, item, recipe and research cost, plus the official guides.</p>
+<input id="bigq" type="search" placeholder="Search blocks, units, items, logic…" autofocus></section>
+<div class="cards">${card('/item/', 'Items', cnt('item'), '/icons/item/copper.png')}${card('/liquid/', 'Liquids', cnt('liquid'), '/icons/liquid/water.png')}${card('/block/', 'Blocks', C.block.filter(b => b.kind !== 'environment' && b.kind !== 'special').length, '/icons/block/duo.png')}${card('/block/#environment', 'Environment', C.block.filter(b => b.kind === 'environment').length, '/icons/block/ore-copper.png')}${card('/unit/', 'Units', cnt('unit'), '/icons/unit/dagger.png')}${card('/status/', 'Status effects', cnt('status'), '/icons/status/burning.png')}${card('/planet/', 'Planets & sectors', C.planet.length + C.sector.length, '')}${card('/tech/', 'Tech trees', data.tech.filter(n => !n.parent).length, '/icons/block/core-foundation.png')}${card('/logic/', 'Logic reference', data.logic.statements.length + ' instr.', '/icons/block/micro-processor.png')}${card('/guides/', 'Guides', guides.length, '/icons/block/logic-display.png')}</div>
+<h2>Block categories</h2><div class="cards small">${BLOCK_CATS.filter(c => c[0] !== 'special' && c[0] !== 'environment').map(([k, l]) => { const ex = C.block.find(b => b.kind === k && b.hasIcon); return card(`/block/#${k}`, l, C.block.filter(b => b.kind === k).length, ex ? `/icons/block/${ex.name}.png` : ''); }).join('')}</div>`;
+  write('index.html', page({ title: 'Home', body }));
+  const idx = [];
+  for (const e of byRef.values()) {
+    if (e.type === 'block' && e.kind === 'special' && !e.hasIcon) continue;
+    idx.push({ n: e.localizedName, i: e.name, t: e.type === 'block' ? (BLOCK_CATS.find(c => c[0] === e.kind)?.[1] ?? 'Block') : TYPE_LABEL[e.type], u: url(e), ic: e.hasIcon ? `/icons/${e.type}/${e.name}.png` : '', h: e.hidden || (e.type === 'block' && (e.kind === 'special')) ? 1 : 0 });
+  }
+  for (const s of data.logic.statements) if (!s.hidden) idx.push({ n: s.name, i: s.key, t: 'Logic instruction', u: `/logic/#i-${s.key}`, ic: '/icons/block/micro-processor.png', h: 0 });
+  for (const g of guides) idx.push({ n: g.title, i: g.slug, t: 'Guide', u: `/guides/${g.slug || 'about'}/`, ic: '', h: 0 });
+  write('search.json', JSON.stringify(idx));
+}
+
+// ---------- run ----------
+fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
+for (const f of ['style.css', 'app.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
+let n = 0;
+for (const e of byRef.values()) { contentPage(e); n++; }
+listPages();
+techPages();
+logicPage();
+const guides = guidePages();
+home(guides);
+write('404.html', page({ title: 'Not found', body: '<h1>Not found</h1><p>Try the search box above.</p>' }));
+console.log(`generated ${n} content pages, ${guides.length} guides → ${OUT}`);
