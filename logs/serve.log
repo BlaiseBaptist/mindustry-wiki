@@ -1,8 +1,0 @@
-127.0.0.1 - - [10/Dec/2026 18:35:36] "GET /block/duo/ HTTP/1.1" 200 -
-127.0.0.1 - - [10/Dec/2026 18:35:51] "GET / HTTP/1.1" 200 -
-127.0.0.1 - - [10/Dec/2026 18:35:51] "GET /block/duo/ HTTP/1.1" 200 -
-127.0.0.1 - - [10/Dec/2026 18:35:51] "GET /search.json HTTP/1.1" 200 -
-127.0.0.1 - - [10/Dec/2026 18:35:51] "GET /icons/block/duo.png HTTP/1.1" 200 -
-127.0.0.1 - - [10/Dec/2026 18:35:51] "GET /guides/images/misc/modding-pathetic.gif HTTP/1.1" 200 -
-127.0.0.1 - - [10/Dec/2026 18:35:52] "GET /logic/ HTTP/1.1" 200 -
-127.0.0.1 - - [10/Dec/2026 18:35:52] "GET /tech/serpulo/ HTTP/1.1" 200 -

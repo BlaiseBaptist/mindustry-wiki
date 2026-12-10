@@ -73,3 +73,6 @@ ul.tree .cost{opacity:.8;font-size:.85em}ul.tree .cost .chip{padding:0 .3rem 0 .
 .mc-yellow,.mc-gold{color:#ffe66d}.mc-orange,.mc-coral{color:#ffa75e}.mc-sky,.mc-cyan{color:#7fd6ff}.mc-royal{color:#7f9dff}.mc-pink{color:#ff99c8}.mc-purple{color:#c38fff}
 .hidden-row{display:none}
 @media (max-width:720px){.hero{flex-direction:column}.search{margin-left:0;width:100%}#q{width:100%}#results{width:100%}table.stats th{width:40%}table.data{display:block;overflow-x:auto}}
+.snode{display:inline-block}.reqs{display:flex;flex-wrap:wrap;gap:.2rem .8rem;margin:.15rem 0 .1rem .2rem;font-size:.85em;color:var(--muted)}
+.reqs .chip{padding:0 .3rem 0 .1rem}.reqs .ic{width:16px;height:16px}
+ul.tree.sectors li{margin:.45rem 0}
