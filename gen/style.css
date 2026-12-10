@@ -118,3 +118,7 @@ ul.ctree .arrow{color:var(--muted)}ul.ctree .bld{display:inline-flex;align-items
 ul.ctree select.pick{padding:.2rem .4rem;font-size:.9em}.pw{color:#ffe66d;font-size:.9em}.note{font-size:.8em}
 .sup{margin-left:auto;font-size:.8em;color:var(--muted);display:flex;align-items:center;gap:.25rem;cursor:pointer}
 .small{font-size:.85em}
+.calc-controls label.chk{flex-direction:row;align-items:center;gap:.4rem;color:var(--fg);font-size:.95em;align-self:center}.chk small{color:var(--muted)}
+.boost{display:inline-flex;align-items:center;gap:.25rem;font-size:.85em;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:.1rem .4rem;cursor:pointer}
+.boost img{width:18px;height:18px}.boost.on{color:#7fd6ff;border-color:#3d6f8f;background:#1b2a35}.boost input{margin:0}
+.gen-head{margin:.8rem 0 .1rem;font-size:.9em}

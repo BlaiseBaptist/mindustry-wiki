@@ -427,13 +427,26 @@ function sectorParent(n) {
 function sectorTree(planet) {
   const nodes = data.tech.filter(n => n.content.$ref === 'sector' && get('sector', n.content.name)?.fields.planet?.name === planet);
   if (!nodes.length) return '';
+  // Layout parent: if a sector also needs a sector that itself sits below its tech-tree
+  // parent (e.g. Intersect needs Lake, both under Aegis), stack it under that one instead,
+  // so the chain reads top to bottom rather than needing a sideways link.
+  const byName = new Map(nodes.map(n => [n.content.name, n]));
+  const techDepth = x => { let d = 0; for (let p = sectorParent(byName.get(x)); p && byName.has(p); p = sectorParent(byName.get(p))) d++; return d; };
+  const under = (x, anc) => { for (let p = x; p && byName.has(p); p = sectorParent(byName.get(p))) if (p === anc) return true; return false; };
+  const secReqs = n => n.objectives.filter(o => o.class === 'SectorComplete' && o.content && byName.has(o.content.name)).map(o => o.content.name);
+  const lp = new Map();
+  for (const n of nodes) {
+    const tp = sectorParent(n);
+    const deeper = tp ? secReqs(n).filter(o => o !== tp && under(o, tp)) : [];
+    lp.set(n.content.name, deeper.length ? deeper.sort((a, b) => techDepth(b) - techDepth(a))[0] : tp);
+  }
   const kids = new Map();
-  for (const n of nodes) { const p = sectorParent(n); if (!kids.has(p)) kids.set(p, []); kids.get(p).push(n); }
+  for (const n of nodes) { const p = lp.get(n.content.name); if (!kids.has(p)) kids.set(p, []); kids.get(p).push(n); }
   // Grid layout: every card sits on a column slot, so the gutters between columns and
   // rows stay empty and the extra-prerequisite links can be routed through them.
   const W = 164, H = 98, GX = 36, GY = 56, PAD = GX;
   // Extra prerequisites, minus any already implied by another requirement (transitive reduction).
-  const reqs = new Map(nodes.map(n => { const p = sectorParent(n); return [n.content.name, { parent: p, also: n.objectives.filter(o => o.class === 'SectorComplete' && o.content && o.content.name !== p).map(o => o.content.name) }]; }));
+  const reqs = new Map(nodes.map(n => { const p = lp.get(n.content.name), tp = sectorParent(n); return [n.content.name, { parent: p, also: [...new Set([tp, ...secReqs(n)])].filter(o => o && o !== p) }]; }));
   const ancestors = (x, acc = new Set()) => { const r = reqs.get(x); if (!r) return acc; for (const y of [r.parent, ...r.also]) if (y && !acc.has(y)) { acc.add(y); ancestors(y, acc); } return acc; };
   const drawn = new Map();
   for (const [name, r] of reqs) {
@@ -519,20 +532,21 @@ function sectorTree(planet) {
     }
   }
   for (const [name, { x, y, n, also }] of pos) {
-    const e = get('sector', name), f = e.fields, parent = sectorParent(n);
+    const e = get('sector', name), f = e.fields, parent = lp.get(name);
+    const shown = drawn.get(name) ?? [];
     const top = y;
     const mode = f.captureWave > 0 ? `${f.captureWave} waves` : 'attack';
     const diff = typeof f.difficulty === 'number' ? `<span class="diff" title="difficulty ${fmt(f.difficulty, 1)}">${'◆'.repeat(Math.max(1, Math.round(f.difficulty / 2)))}</span>` : '';
     const research = n.objectives.filter(o => o.class === 'Research' && o.content).map(o => refOf(o.content)).filter(Boolean);
     const icons = research.slice(0, 6).map(r => `<a href="${url(r)}" title="Research ${esc(r.localizedName)}"><img src="/icons/${r.type}/${r.name}.png" alt="" loading="lazy"></a>`).join('') + (research.length > 6 ? `<span class="more">+${research.length - 6}</span>` : '');
-    const alsoTxt = also.length ? `<div class="also" title="Also requires clearing">+ ${also.map(o => esc(get('sector', o).localizedName)).join(', ')}</div>` : '';
+    const alsoTxt = shown.length ? `<div class="also" title="Also requires clearing">+ ${shown.map(o => esc(get('sector', o).localizedName)).join(', ')}</div>` : '';
     cards.push(`<div class="scard" data-name="${esc(name)}" data-req="${esc([parent, ...also].filter(Boolean).join(' '))}" style="left:${x}px;top:${top}px;width:${W}px;height:${H}px">
 <a class="shead" href="${url(e)}">${e.hasIcon ? `<img src="/icons/sector/${e.name}.png" alt="">` : ''}<span><b>${esc(e.localizedName)}</b><small>${mode} ${diff}</small></span></a>
 ${icons ? `<div class="sres">${icons}</div>` : ''}${alsoTxt}</div>`);
   }
   return `<div class="stree-wrap"><div class="stree" style="width:${width}px;height:${height}px">
 <svg width="${width}" height="${height}"><defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#b8955a"/></marker></defs><g class="links">${lines.join('')}</g><g class="xlinks">${dashed.join('')}</g></svg>${cards.join('')}</div></div>
-<p class="muted legend">Solid lines: unlock order. Dashed arrows: extra sectors that must also be cleared (also listed as “+” on the card). Icons: research required. ◆ = difficulty. Hover a sector to highlight everything it requires.</p>`;
+<p class="muted legend">Solid lines: unlock order. Dashed arrows: extra sectors that must also be cleared (also listed as “+” on the card; anything implied by the lines is left out). Icons: research required. ◆ = difficulty. Hover a sector to highlight everything it requires.</p>`;
 }
 
 // ---------- list pages ----------
@@ -732,7 +746,53 @@ function recipes() {
       out.push(r);
     }
   }
-  return out.map((r, i) => ({ id: i, ...r }));
+  // power generators: one recipe per fuel for generators that burn any qualifying item
+  for (const b of C.block) {
+    if (!usable(b)) continue;
+    const f = b.fields, ch = b.classChain;
+    if (!(f.powerProduction > 0) || !ch.includes('PowerGenerator')) continue;
+    const pp = f.powerProduction * 60, dur = f.itemDuration ?? 120;
+    const mk = (fuel, eff, durMult = 1) => {
+      const r = base(b, 'power');
+      r.outputs.power = pp * eff;
+      for (const c of f.consumers ?? []) {
+        if (c.optional || c.booster) continue;
+        if (c.$class === 'ConsumeItems') for (const st of c.items) r.inputs[st.item] = (r.inputs[st.item] ?? 0) + st.amount * 60 / dur;
+        else if (c.$class === 'ConsumeLiquid' && c.liquid) r.inputs[c.liquid.name] = (r.inputs[c.liquid.name] ?? 0) + c.amount * 60;
+        else if (c.$class === 'ConsumeLiquids') for (const st of c.liquids ?? []) r.inputs[st.liquid] = (r.inputs[st.liquid] ?? 0) + st.amount * 60;
+        else if (c.$class === 'ConsumePower') r.power += (c.usage ?? 0) * 60;
+      }
+      if (fuel) { r.inputs[fuel] = (r.inputs[fuel] ?? 0) + 60 / (dur * durMult); r.fuel = fuel; }
+      if (ch.includes('SolarGenerator')) r.note = 'in full sunlight';
+      else if (ch.includes('ThermalGenerator')) r.note = `at 100% ${humanize(f.attribute?.name ?? '')} (e.g. ${f.attribute?.name === 'steam' ? 'on a vent' : 'fully on hot rock'})`;
+      else if (ch.includes('NuclearReactor')) r.note = 'when kept full of fuel';
+      else if (ch.includes('VariableReactor')) r.note = 'needs heat input';
+      if (r.power) r.note = (r.note ? r.note + '; ' : '') + `uses ${fmt(r.power)}/s itself`;
+      r.key = fuel ? `${b.name}:${fuel}` : b.name;
+      out.push(r);
+    };
+    const filt = (f.consumers ?? []).find(c => ['ConsumeItemFlammable', 'ConsumeItemRadioactive', 'ConsumeItemExplosive'].includes(c.$class));
+    if (filt) {
+      const prop = { ConsumeItemFlammable: 'flammability', ConsumeItemRadioactive: 'radioactivity', ConsumeItemExplosive: 'explosiveness' }[filt.$class];
+      const min = filt.minFlammability ?? filt.minRadioactivity ?? filt.minExplosiveness ?? 0.01;
+      for (const it of C.item.filter(i => !i.hidden && (i.fields[prop] ?? 0) >= Math.max(min, 0.01))) {
+        const ip = planetsOf(it), bp = planetsOf(b); if (ip.length && bp.length && !ip.some(p => bp.includes(p))) continue;
+        const dm = (filt.itemDurationMultipliers ?? []).find(kv => kv.key?.name === it.name)?.value ?? 1;
+        mk(it.name, it.fields[prop], dm);
+      }
+    } else mk(null, 1);
+  }
+  // optional boosters (water on Serpulo drills, ozone/hydrogen/... on Erekir, graphite for the large cliff crusher)
+  for (const r of out) {
+    if (r.kind !== 'drill') continue;
+    const b = get('block', r.block);
+    const st = statVals(b, 'booster')[0]?.args;
+    const opt = (b.fields.consumers ?? []).find(c => (c.optional || c.booster) && (c.liquid || c.items));
+    if (!st || !opt) continue;
+    if (opt.liquid && typeof st[2] === 'number') r.boost = { res: opt.liquid.name, rate: opt.amount * 60, mult: st[2] };
+    else if (opt.items && typeof st[3] === 'number' && st[1] > 0) r.boost = { res: opt.items[0].item, rate: opt.items[0].amount * 60 / st[1], mult: st[3] };
+  }
+  return out.map((r, i) => ({ id: i, key: r.key ?? r.block, ...r }));
 }
 function calcPage() {
   const rs = recipes();
@@ -740,6 +800,7 @@ function calcPage() {
   const addRes = (e, type) => { res[e.name] = { name: e.localizedName, type, icon: e.hasIcon ? `/icons/${e.type}/${e.name}.png` : '', url: url(e), planets: planetsOf(e) }; };
   C.item.filter(e => !e.hidden).forEach(e => addRes(e, 'item'));
   C.liquid.filter(e => !e.hidden).forEach(e => addRes(e, 'liquid'));
+  res.power = { name: 'Power', type: 'power', icon: '/icons/block/battery.png', url: '/block/#power', planets: [] };
   res.heat = { name: 'Heat', type: 'heat', icon: '/icons/block/electric-heater.png', url: '/block/electric-heater/', planets: ['erekir'] };
   const blocks = {};
   for (const r of rs) { const b = get('block', r.block); blocks[r.block] = { name: b.localizedName, icon: b.hasIcon ? `/icons/block/${b.name}.png` : '', url: url(b), size: b.fields.size }; }
@@ -751,6 +812,8 @@ function calcPage() {
 <label class="grow">Make <select id="c-target"></select></label>
 <label>Rate <input id="c-rate" type="number" min="0" step="any" value="1"></label>
 <label><select id="c-unit"><option value="1">per second</option><option value="60">per minute</option></select></label>
+<label class="chk"><input id="c-boost" type="checkbox"> Boost all drills <small>(water, ozone, …)</small></label>
+<label class="chk"><input id="c-selfpower" type="checkbox"> Make our own power <small>(add generators)</small></label>
 <button id="c-add" type="button">+ add another output</button>
 </div><div id="c-extra"></div><div id="c-out"></div></div>`;
   write('calc/index.html', page({ title: 'Production calculator', crumbs: [['/', 'Home'], [null, 'Calculator']], body: body + '<script src="/assets/calc.js" defer></script>' }));
