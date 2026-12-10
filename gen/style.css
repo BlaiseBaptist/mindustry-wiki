@@ -73,6 +73,22 @@ ul.tree .cost{opacity:.8;font-size:.85em}ul.tree .cost .chip{padding:0 .3rem 0 .
 .mc-yellow,.mc-gold{color:#ffe66d}.mc-orange,.mc-coral{color:#ffa75e}.mc-sky,.mc-cyan{color:#7fd6ff}.mc-royal{color:#7f9dff}.mc-pink{color:#ff99c8}.mc-purple{color:#c38fff}
 .hidden-row{display:none}
 @media (max-width:720px){.hero{flex-direction:column}.search{margin-left:0;width:100%}#q{width:100%}#results{width:100%}table.stats th{width:40%}table.data{display:block;overflow-x:auto}}
-.snode{display:inline-block}.reqs{display:flex;flex-wrap:wrap;gap:.2rem .8rem;margin:.15rem 0 .1rem .2rem;font-size:.85em;color:var(--muted)}
-.reqs .chip{padding:0 .3rem 0 .1rem}.reqs .ic{width:16px;height:16px}
-ul.tree.sectors li{margin:.45rem 0}
+.stree-wrap{overflow-x:auto;padding:.5rem 1rem 1rem;width:100vw;margin-left:calc(50% - 50vw)}
+.stree{position:relative;margin:0 auto}
+.stree svg{position:absolute;inset:0;pointer-events:none}
+.stree .links path{fill:none;stroke:#4a4a54;stroke-width:2}
+.stree.hovering .links path{opacity:.35}
+.stree .xlinks path{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:6 5;opacity:0;transition:opacity .1s}
+.stree .xlinks path.hl{opacity:1}
+.scard{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.35rem .45rem;display:flex;flex-direction:column;gap:.2rem;overflow:hidden;transition:border-color .1s,box-shadow .1s}
+.scard:hover{border-color:var(--accent);z-index:2}
+.scard.req{border-color:var(--accent2);box-shadow:0 0 0 2px #f0a94a55}
+.scard.dim{opacity:.45}
+.shead{display:flex;align-items:center;gap:.5rem;color:var(--fg)}.shead:hover{text-decoration:none}.shead:hover b{color:var(--accent)}
+.shead img{width:34px;height:34px;object-fit:contain;flex:none}
+.shead span{display:flex;flex-direction:column;line-height:1.2;min-width:0}.shead b{font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shead small{color:var(--muted);font-size:.78em}.diff{color:var(--accent2);letter-spacing:-1px;font-size:.85em}
+.sres{display:flex;flex-wrap:wrap;gap:2px}.sres img{width:18px;height:18px;object-fit:contain;background:#111;border-radius:3px;padding:1px}
+.sres .more{font-size:.75em;color:var(--muted);align-self:center}
+.also{font-size:.72em;color:#c9b27a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend{font-size:.85em}

@@ -61,4 +61,18 @@
     f.querySelectorAll('button').forEach(b => b.addEventListener('click', () => apply(b.dataset.p)));
     apply(saved);
   }
+  // sector tree: highlight prerequisites on hover
+  for (const tree of document.querySelectorAll('.stree')) {
+    const cards = new Map([...tree.querySelectorAll('.scard')].map(c => [c.dataset.name, c]));
+    const chain = (name, acc = new Set()) => { const c = cards.get(name); if (!c || acc.has(name)) return acc; acc.add(name); for (const r of c.dataset.req.split(' ').filter(Boolean)) chain(r, acc); return acc; };
+    for (const c of cards.values()) {
+      c.addEventListener('mouseenter', () => {
+        const need = chain(c.dataset.name);
+        tree.classList.add('hovering');
+        for (const [n, o] of cards) { o.classList.toggle('req', need.has(n) && o !== c); o.classList.toggle('dim', !need.has(n)); }
+        tree.querySelectorAll('.xlinks path').forEach(p => p.classList.toggle('hl', p.dataset.to === c.dataset.name));
+      });
+      c.addEventListener('mouseleave', () => { tree.classList.remove('hovering'); for (const o of cards.values()) o.classList.remove('req', 'dim'); tree.querySelectorAll('.xlinks path').forEach(p => p.classList.remove('hl')); });
+    }
+  }
 })();

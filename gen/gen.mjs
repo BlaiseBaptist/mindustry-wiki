@@ -372,29 +372,50 @@ function sectorParent(n) {
   }
   return null;
 }
+// Lays the sectors out as a top-down graph (like the in-game tech tree): cards on
+// depth rows, elbow connectors to children, and dashed links for extra "also clear" prerequisites.
 function sectorTree(planet) {
   const nodes = data.tech.filter(n => n.content.$ref === 'sector' && get('sector', n.content.name)?.fields.planet?.name === planet);
   if (!nodes.length) return '';
   const kids = new Map();
   for (const n of nodes) { const p = sectorParent(n); if (!kids.has(p)) kids.set(p, []); kids.get(p).push(n); }
-  const render = n => {
-    const e = get('sector', n.content.name), f = e.fields, parent = sectorParent(n);
-    const meta = [];
-    if (f.captureWave > 0) meta.push(`survive ${f.captureWave} waves`);
-    else if (f.attackAfterWaves || f.captureWave === 0) meta.push('attack map');
-    if (typeof f.difficulty === 'number') meta.push(`difficulty ${fmt(f.difficulty, 1)}`);
-    const alsoSectors = n.objectives.filter(o => o.class === 'SectorComplete' && o.content && o.content.name !== parent).map(o => chip(refOf(o.content)));
-    const research = n.objectives.filter(o => o.class === 'Research' && o.content).map(o => chip(refOf(o.content), { noLabel: true }));
-    const other = n.objectives.filter(o => !['SectorComplete', 'Research'].includes(o.class)).map(o => esc(plain(o.text).replace(/\?\?\?/g, '').trim() || humanize(o.class)));
-    const req = [
-      alsoSectors.length ? `<span class="req">also clear ${alsoSectors.join('')}</span>` : '',
-      research.length ? `<span class="req">research <span class="chips">${research.join('')}</span></span>` : '',
-      other.length ? `<span class="req">${other.join(', ')}</span>` : '',
-    ].join('');
+  const W = 164, H = 98, GX = 12, GY = 34, PAD = 8;
+  const pos = new Map();
+  let slot = 0, maxDepth = 0;
+  const place = (n, depth) => {
+    maxDepth = Math.max(maxDepth, depth);
     const ch = kids.get(n.content.name) ?? [];
-    return `<li><div class="snode">${chip(e)}${meta.length ? ` <span class="muted">${meta.join(' · ')}</span>` : ''}${req ? `<div class="reqs">${req}</div>` : ''}</div>${ch.length ? `<ul>${ch.map(render).join('')}</ul>` : ''}</li>`;
+    ch.forEach(c => place(c, depth + 1));
+    const x = ch.length ? (pos.get(ch[0].content.name).x + pos.get(ch.at(-1).content.name).x) / 2 : slot++ * (W + GX);
+    pos.set(n.content.name, { x: x + 0, y: depth * (H + GY), n });
   };
-  return `<ul class="tree sectors">${(kids.get(null) ?? []).map(render).join('')}</ul>`;
+  (kids.get(null) ?? []).forEach(r => place(r, 0));
+  const width = Math.max(0, slot) * (W + GX) - GX + PAD * 2, height = (maxDepth + 1) * (H + GY) - GY + PAD * 2;
+  const lines = [], dashed = [], cards = [];
+  for (const [name, { x, y, n }] of pos) {
+    const e = get('sector', name), f = e.fields, parent = sectorParent(n);
+    const cx = x + PAD + W / 2, top = y + PAD;
+    for (const c of kids.get(name) ?? []) {
+      const cp = pos.get(c.content.name), ccx = cp.x + PAD + W / 2, ctop = cp.y + PAD, mid = top + H + GY / 2;
+      lines.push(`<path d="M${cx} ${top + H}V${mid}H${ccx}V${ctop}"/>`);
+    }
+    const also = n.objectives.filter(o => o.class === 'SectorComplete' && o.content && o.content.name !== parent && pos.has(o.content.name)).map(o => o.content.name);
+    for (const o of also) {
+      const q = pos.get(o), qx = q.x + PAD + W / 2, qy = q.y + PAD + H;
+      dashed.push(`<path data-from="${esc(o)}" data-to="${esc(name)}" d="M${qx} ${qy}C${qx} ${qy + 50} ${cx} ${top - 50} ${cx} ${top}"/>`);
+    }
+    const mode = f.captureWave > 0 ? `${f.captureWave} waves` : 'attack';
+    const diff = typeof f.difficulty === 'number' ? `<span class="diff" title="difficulty ${fmt(f.difficulty, 1)}">${'◆'.repeat(Math.max(1, Math.round(f.difficulty / 2)))}</span>` : '';
+    const research = n.objectives.filter(o => o.class === 'Research' && o.content).map(o => refOf(o.content)).filter(Boolean);
+    const icons = research.slice(0, 6).map(r => `<a href="${url(r)}" title="Research ${esc(r.localizedName)}"><img src="/icons/${r.type}/${r.name}.png" alt="" loading="lazy"></a>`).join('') + (research.length > 6 ? `<span class="more">+${research.length - 6}</span>` : '');
+    const alsoTxt = also.length ? `<div class="also" title="Also requires clearing">+ ${also.map(o => esc(get('sector', o).localizedName)).join(', ')}</div>` : '';
+    cards.push(`<div class="scard" data-name="${esc(name)}" data-req="${esc([parent, ...also].filter(Boolean).join(' '))}" style="left:${x + PAD}px;top:${top}px;width:${W}px;height:${H}px">
+<a class="shead" href="${url(e)}">${e.hasIcon ? `<img src="/icons/sector/${e.name}.png" alt="">` : ''}<span><b>${esc(e.localizedName)}</b><small>${mode} ${diff}</small></span></a>
+${icons ? `<div class="sres">${icons}</div>` : ''}${alsoTxt}</div>`);
+  }
+  return `<div class="stree-wrap"><div class="stree" style="width:${width}px;height:${height}px">
+<svg width="${width}" height="${height}"><g class="links">${lines.join('')}</g><g class="xlinks">${dashed.join('')}</g></svg>${cards.join('')}</div></div>
+<p class="muted legend">Lines show unlock order; “+” lists extra sectors that must also be cleared. Icons: research required. ◆ = difficulty. Hover a sector to highlight everything it requires.</p>`;
 }
 
 // ---------- list pages ----------
@@ -440,7 +461,7 @@ function listPages() {
   if (other.length) ub += `<h2>Other / internal</h2>${grid(other)}`;
   write('unit/index.html', page({ title: 'Units', crumbs: [['/', 'Home'], [null, 'Units']], body: ub }));
   write('status/index.html', page({ title: 'Status Effects', crumbs: [['/', 'Home'], [null, 'Status Effects']], body: `<h1>Status Effects</h1>${sortable([nameCol, { label: 'Damage /s', num: true, get: e => e.fields.damage ? e.fields.damage * 60 : null }, { label: 'Speed ×', num: true, get: e => e.fields.speedMultiplier }, { label: 'Damage ×', num: true, get: e => e.fields.damageMultiplier }, { label: 'Health ×', num: true, get: e => e.fields.healthMultiplier }, { label: 'Reload ×', num: true, get: e => e.fields.reloadMultiplier }, { label: 'Permanent', get: e => e.fields.permanent ? '✓' : '' }], C.status.filter(isListed))}` }));
-  write('planet/index.html', page({ title: 'Planets & Sectors', crumbs: [['/', 'Home'], [null, 'Planets']], body: `<h1>Planets</h1>${grid(C.planet)}${C.planet.map(p => { const t = sectorTree(p.name); return t ? `<h2 id="sectors-${p.name}">${esc(p.localizedName)} sectors</h2><p class="muted">Campaign progression: each sector unlocks the ones under it. Extra requirements are listed beside each sector.</p>${t}` : ''; }).join('')}${(() => { const inTree = new Set(data.tech.filter(n => n.content.$ref === 'sector').map(n => n.content.name)); const rest = C.sector.filter(s => !inTree.has(s.name) && !/^sector-/.test(s.name)); return rest.length ? `<h2>Other named sectors</h2>${grid(rest)}` : ''; })()}<h2>Weather</h2>${grid(C.weather)}` }));
+  write('planet/index.html', page({ title: 'Planets & Sectors', crumbs: [['/', 'Home'], [null, 'Planets']], body: `<h1>Planets</h1>${grid(C.planet)}${C.planet.map(p => { const t = sectorTree(p.name); return t ? `<h2 id="sectors-${p.name}">${esc(p.localizedName)} sectors</h2>${t}` : ''; }).join('')}${(() => { const inTree = new Set(data.tech.filter(n => n.content.$ref === 'sector').map(n => n.content.name)); const rest = C.sector.filter(s => !inTree.has(s.name) && !/^sector-/.test(s.name)); return rest.length ? `<h2>Other named sectors</h2>${grid(rest)}` : ''; })()}<h2>Weather</h2>${grid(C.weather)}` }));
   for (const t of ['weather', 'sector']) write(`${t}/index.html`, page({ title: TYPE_LABEL[t], body: `<h1>${TYPE_LABEL[t]}</h1>${grid(C[t])}` }));
 }
 
