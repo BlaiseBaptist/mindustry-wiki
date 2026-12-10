@@ -85,7 +85,7 @@ public class Dump implements ApplicationListener {
 
     static void val(StringBuilder b, Object o, int depth, IdentityHashMap<Object, Boolean> seen) {
         if (o == null) { b.append("null"); return; }
-        if (o instanceof Float f) { if (f.isNaN() || f.isInfinite()) b.append(f.isNaN() ? "null" : (f > 0 ? "1e999" : "-1e999")); else b.append(Strings.autoFixed(f, 4)); return; }
+        if (o instanceof Float f) { if (f.isNaN() || f.isInfinite()) b.append(f.isNaN() ? "null" : (f > 0 ? "1e999" : "-1e999")); else b.append(Float.toString(f)); return; }
         if (o instanceof Double f) { if (f.isNaN() || f.isInfinite()) b.append("null"); else b.append(f); return; }
         if (o instanceof Number || o instanceof Boolean) { b.append(o); return; }
         if (o instanceof String s) { str(b, s); return; }
@@ -96,7 +96,7 @@ public class Dump implements ApplicationListener {
             b.append("{\"$ref\":"); str(b, mc.getContentType().name()); b.append(",\"name\":"); str(b, mc.name); b.append('}'); return;
         }
         if (o instanceof ItemStack s) { b.append("{\"item\":"); str(b, s.item.name); b.append(",\"amount\":").append(s.amount).append('}'); return; }
-        if (o instanceof LiquidStack s) { b.append("{\"liquid\":"); str(b, s.liquid.name); b.append(",\"amount\":").append(Strings.autoFixed(s.amount, 5)).append('}'); return; }
+        if (o instanceof LiquidStack s) { b.append("{\"liquid\":"); str(b, s.liquid.name); b.append(",\"amount\":").append(Float.toString(s.amount)).append('}'); return; }
         if (o instanceof PayloadStack s) { b.append("{\"payload\":"); val(b, s.item, depth, seen); b.append(",\"amount\":").append(s.amount).append('}'); return; }
         if (depth <= 0 || seen.containsKey(o)) { b.append("null"); return; }
         if (o.getClass().isArray()) {
@@ -119,7 +119,7 @@ public class Dump implements ApplicationListener {
         if (o instanceof ObjectFloatMap<?> m) {
             b.append('[');
             boolean first = true;
-            for (var e : m) { if (!first) b.append(','); first = false; b.append("{\"key\":"); val(b, e.key, depth - 1, seen); b.append(",\"value\":").append(Strings.autoFixed(e.value, 4)).append('}'); }
+            for (var e : m) { if (!first) b.append(','); first = false; b.append("{\"key\":"); val(b, e.key, depth - 1, seen); b.append(",\"value\":").append(Float.toString(e.value)).append('}'); }
             b.append(']'); return;
         }
         if (o instanceof ObjectIntMap<?> m) {

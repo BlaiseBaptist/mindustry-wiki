@@ -106,7 +106,10 @@ for (const b of C.block) {
   for (const [from, to] of b.fields.upgrades ?? []) { const t = refOf(to); if (t) { R(t, 'builtIn').add(b); R(t, 'upgradedFrom').add(refOf(from)); R(refOf(from), 'upgradesTo').add(t); } }
 }
 // drills & miners
-const oreItems = new Set([...rel.entries()].filter(([k, v]) => k.startsWith('item:') && v.foundIn?.size).map(([k]) => k.slice(5)));
+// floor ores (and sand floors) feed regular drills; wall ores feed beam drills / wall crafters
+const isWallOre = b => b.fields.wallOre === true || b.classChain.includes('StaticWall');
+const oreItems = new Set(C.block.filter(b => b.fields.itemDrop && !isWallOre(b)).map(b => b.fields.itemDrop.name));
+const wallOreItems = new Set(C.block.filter(b => b.fields.itemDrop && isWallOre(b)).map(b => b.fields.itemDrop.name));
 for (const b of C.block) {
   if (!b.classChain.includes('Drill') || typeof b.fields.tier !== 'number') continue;
   const pl = planetsOf(b);
@@ -319,7 +322,7 @@ function boosterFallback(e) {
 // ---------- layout ----------
 const NAV = [
   ['/item/', 'Items'], ['/liquid/', 'Liquids'], ['/block/', 'Blocks'], ['/unit/', 'Units'], ['/status/', 'Status'],
-  ['/planet/', 'Planets'], ['/tech/', 'Tech Trees'], ['/logic/', 'Logic'], ['/guides/', 'Guides'],
+  ['/planet/', 'Planets'], ['/tech/', 'Tech Trees'], ['/logic/', 'Logic'], ['/calc/', 'Calculator'], ['/guides/', 'Guides'],
 ];
 function page({ title, body, crumbs = [], desc = '' }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -371,6 +374,7 @@ function contentPage(e) {
   let body = `<article class="content"><div class="hero"><div class="bigicon ${sizeClass}">${e.hasIcon ? `<img src="/icons/${e.type}/${e.name}.png" alt="">` : ''}</div>
 <div><h1>${esc(e.localizedName)}</h1><div class="meta"><code>${esc(e.name)}</code> · ${TYPE_LABEL[e.type]}${e.type === 'block' ? ` · ${esc(BLOCK_CATS.find(c => c[0] === e.kind)?.[1] ?? e.kind)}` : ''} · <span class="muted">${esc(e.class)} #${e.id}</span> ${planetBadges(e)}${e.hidden ? '<span class="badge">hidden</span>' : ''}</div>
 ${e.description ? `<p class="desc">${markup(e.description)}</p>` : ''}${e.details ? `<p class="details">${markup(e.details)}</p>` : ''}</div></div>`;
+  if ((e.type === 'item' || e.type === 'liquid') && !e.hidden) body += `<p><a class="btn" href="/calc/#${e.name}=1">Calculate a ${esc(e.localizedName)} production chain →</a></p>`;
   if (f.requirements?.length) {
     const total = f.requirements.reduce((t, s) => t + s.amount, 0);
     body += `<section><h2>Build cost</h2>${stacks(f.requirements)} <span class="muted">(${total} items)</span></section>`;
@@ -637,13 +641,110 @@ function guidePages() {
   return pages;
 }
 
+
+// ---------- production calculator ----------
+// Every recipe is "per building per second": inputs/outputs in items or liquid units per
+// second, power in power units per second, heat as a level that heat producers supply.
+function recipes() {
+  const out = [];
+  const usable = b => b.kind !== 'special' && b.kind !== 'environment' && !b.hidden;
+  const base = (b, kind) => ({ block: b.name, kind, planets: planetsOf(b), inputs: {}, outputs: {}, power: 0 });
+  const addConsumers = (r, b, perCraftTicks) => {
+    for (const c of b.fields.consumers ?? []) {
+      if (c.optional || c.booster) continue;
+      if (c.$class === 'ConsumeItems' && perCraftTicks) for (const st of c.items) r.inputs[st.item] = (r.inputs[st.item] ?? 0) + st.amount * 60 / perCraftTicks;
+      else if (c.$class === 'ConsumeLiquid' && c.liquid) r.inputs[c.liquid.name] = (r.inputs[c.liquid.name] ?? 0) + c.amount * 60;
+      else if (c.$class === 'ConsumeLiquids') for (const st of c.liquids ?? []) r.inputs[st.liquid] = (r.inputs[st.liquid] ?? 0) + st.amount * 60;
+      else if (c.$class === 'ConsumePower') r.power += (c.usage ?? 0) * 60;
+    }
+  };
+  const mineable = b => [...rel.entries()].filter(([, v]) => v.minedBy?.has(b)).map(([k]) => byRef.get(k)).filter(Boolean);
+  const mult = (b, it) => (b.fields.drillMultipliers ?? []).find(kv => kv.key?.name === it.name)?.value ?? 1;
+  for (const b of C.block) {
+    if (!usable(b)) continue;
+    const f = b.fields, ch = b.classChain, size = f.size ?? 1;
+    if (ch.includes('Drill')) {
+      for (const it of mineable(b)) {
+        const r = base(b, 'drill');
+        r.outputs[it.name] = 60 / (f.drillTime + (f.hardnessDrillMultiplier ?? 50) * it.fields.hardness) * size * size * mult(b, it);
+        addConsumers(r, b, null);
+        r.note = 'on a fully covered ore patch';
+        out.push(r);
+      }
+    } else if (ch.includes('BeamDrill')) {
+      for (const it of C.item.filter(i => !i.hidden && i.fields.hardness <= f.tier && wallOreItems.has(i.name))) {
+        const ip = planetsOf(it), bp = planetsOf(b); if (ip.length && bp.length && !ip.some(p => bp.includes(p))) continue;
+        const r = base(b, 'drill');
+        r.outputs[it.name] = 60 / f.drillTime * size * mult(b, it);
+        addConsumers(r, b, null);
+        r.note = 'facing a full wall of ore';
+        out.push(r);
+      }
+    } else if (ch.includes('WallCrafter') && f.output) {
+      const r = base(b, 'drill');
+      r.outputs[f.output.name] = 60 / f.drillTime * size;
+      addConsumers(r, b, null);
+      r.note = `facing ${humanize(f.attribute?.name ?? '')} walls`;
+      out.push(r);
+    } else if (ch.includes('SolidPump') && f.result) {
+      const r = base(b, 'pump');
+      r.outputs[f.result.name] = f.pumpAmount * 60 * (ch.includes('Fracker') ? 1 : 1);
+      addConsumers(r, b, ch.includes('Fracker') ? (f.itemUseTime ?? 60) : null);
+      if (f.baseEfficiency === 0) r.note = `needs ${humanize(f.attribute?.name ?? '')} tiles`;
+      out.push(r);
+    } else if (ch.includes('Pump') && f.pumpAmount) {
+      for (const [k, v] of rel) {
+        if (!k.startsWith('liquid:') || !v.foundIn?.size) continue;
+        const lp = planetsOf(get('liquid', k.slice(7))), bp = planetsOf(b); if (lp.length && bp.length && !lp.some(p => bp.includes(p))) continue;
+        const r = base(b, 'pump');
+        r.outputs[k.slice(7)] = f.pumpAmount * 60 * size * size;
+        addConsumers(r, b, null);
+        r.note = 'on a full liquid floor';
+        out.push(r);
+      }
+    } else if ((ch.includes('GenericCrafter') || ch.includes('Separator')) && f.craftTime > 0) {
+      const r = base(b, 'craft');
+      for (const st of f.outputItems ?? (f.outputItem ? [f.outputItem] : [])) r.outputs[st.item] = st.amount * 60 / f.craftTime;
+      for (const st of f.outputLiquids ?? (f.outputLiquid ? [f.outputLiquid] : [])) r.outputs[st.liquid] = st.amount * 60;
+      if (f.results?.length) { const tot = f.results.reduce((t, x) => t + x.amount, 0); for (const st of f.results) r.outputs[st.item] = st.amount / tot * 60 / f.craftTime; r.random = true; }
+      if (ch.includes('HeatProducer') && f.heatOutput > 0) r.outputs.heat = f.heatOutput;
+      if (f.heatRequirement > 0) r.inputs.heat = f.heatRequirement;
+      addConsumers(r, b, f.craftTime);
+      if (!Object.keys(r.outputs).length) continue;
+      out.push(r);
+    }
+  }
+  return out.map((r, i) => ({ id: i, ...r }));
+}
+function calcPage() {
+  const rs = recipes();
+  const res = {};
+  const addRes = (e, type) => { res[e.name] = { name: e.localizedName, type, icon: e.hasIcon ? `/icons/${e.type}/${e.name}.png` : '', url: url(e), planets: planetsOf(e) }; };
+  C.item.filter(e => !e.hidden).forEach(e => addRes(e, 'item'));
+  C.liquid.filter(e => !e.hidden).forEach(e => addRes(e, 'liquid'));
+  res.heat = { name: 'Heat', type: 'heat', icon: '/icons/block/electric-heater.png', url: '/block/electric-heater/', planets: ['erekir'] };
+  const blocks = {};
+  for (const r of rs) { const b = get('block', r.block); blocks[r.block] = { name: b.localizedName, icon: b.hasIcon ? `/icons/block/${b.name}.png` : '', url: url(b), size: b.fields.size }; }
+  write('calc/data.json', JSON.stringify({ version: VERSION, resources: res, blocks, recipes: rs }));
+  const body = `<h1>Production calculator</h1>
+<p class="muted">Pick what you want to make and how fast. The calculator works back through the whole production chain using the real recipe numbers from v${esc(VERSION)}: how many of each building you need, the raw resources they eat and the total power. Click a recipe to switch which building makes it; tick “supplied” for anything you'll bring in yourself.</p>
+<div id="calc" class="calc"><div class="calc-controls">
+<label>Planet <select id="c-planet"><option value="serpulo">Serpulo</option><option value="erekir">Erekir</option><option value="">Any</option></select></label>
+<label class="grow">Make <select id="c-target"></select></label>
+<label>Rate <input id="c-rate" type="number" min="0" step="any" value="1"></label>
+<label><select id="c-unit"><option value="1">per second</option><option value="60">per minute</option></select></label>
+<button id="c-add" type="button">+ add another output</button>
+</div><div id="c-extra"></div><div id="c-out"></div></div>`;
+  write('calc/index.html', page({ title: 'Production calculator', crumbs: [['/', 'Home'], [null, 'Calculator']], body: body + '<script src="/assets/calc.js" defer></script>' }));
+}
+
 // ---------- home + search ----------
 function home(guides) {
   const card = (h, label, count, icon) => `<a class="card" href="${h}">${icon ? `<img src="${icon}" alt="">` : ''}<b>${label}</b><span>${count}</span></a>`;
   const cnt = t => C[t].filter(isListed).length;
   const body = `<section class="welcome"><h1>Mindustry Wiki</h1><p>Complete, ad-free reference generated directly from the game's own data for <b>v${esc(VERSION)}</b>: every block, unit, item, recipe and research cost, plus the official guides.</p>
 <input id="bigq" type="search" placeholder="Search blocks, units, items, logic…" autofocus></section>
-<div class="cards">${card('/item/', 'Items', cnt('item'), '/icons/item/copper.png')}${card('/liquid/', 'Liquids', cnt('liquid'), '/icons/liquid/water.png')}${card('/block/', 'Blocks', C.block.filter(b => b.kind !== 'environment' && b.kind !== 'special').length, '/icons/block/duo.png')}${card('/block/#environment', 'Environment', C.block.filter(b => b.kind === 'environment').length, '/icons/block/ore-copper.png')}${card('/unit/', 'Units', cnt('unit'), '/icons/unit/dagger.png')}${card('/status/', 'Status effects', cnt('status'), '/icons/status/burning.png')}${card('/planet/', 'Planets & sectors', C.planet.length + C.sector.length, '')}${card('/tech/', 'Tech trees', data.tech.filter(n => !n.parent).length, '/icons/block/core-foundation.png')}${card('/logic/', 'Logic reference', data.logic.statements.length + ' instr.', '/icons/block/micro-processor.png')}${card('/guides/', 'Guides', guides.length, '/icons/block/logic-display.png')}</div>
+<div class="cards">${card('/item/', 'Items', cnt('item'), '/icons/item/copper.png')}${card('/liquid/', 'Liquids', cnt('liquid'), '/icons/liquid/water.png')}${card('/block/', 'Blocks', C.block.filter(b => b.kind !== 'environment' && b.kind !== 'special').length, '/icons/block/duo.png')}${card('/block/#environment', 'Environment', C.block.filter(b => b.kind === 'environment').length, '/icons/block/ore-copper.png')}${card('/unit/', 'Units', cnt('unit'), '/icons/unit/dagger.png')}${card('/status/', 'Status effects', cnt('status'), '/icons/status/burning.png')}${card('/planet/', 'Planets & sectors', C.planet.length + C.sector.length, '')}${card('/tech/', 'Tech trees', data.tech.filter(n => !n.parent).length, '/icons/block/core-foundation.png')}${card('/calc/', 'Calculator', 'chains', '/icons/block/silicon-smelter.png')}${card('/logic/', 'Logic reference', data.logic.statements.length + ' instr.', '/icons/block/micro-processor.png')}${card('/guides/', 'Guides', guides.length, '/icons/block/logic-display.png')}</div>
 <h2>Block categories</h2><div class="cards small">${BLOCK_CATS.filter(c => c[0] !== 'special' && c[0] !== 'environment').map(([k, l]) => { const ex = C.block.find(b => b.kind === k && b.hasIcon); return card(`/block/#${k}`, l, C.block.filter(b => b.kind === k).length, ex ? `/icons/block/${ex.name}.png` : ''); }).join('')}</div>`;
   write('index.html', page({ title: 'Home', body }));
   const idx = [];
@@ -652,18 +753,20 @@ function home(guides) {
     idx.push({ n: e.localizedName, i: e.name, t: e.type === 'block' ? (BLOCK_CATS.find(c => c[0] === e.kind)?.[1] ?? 'Block') : TYPE_LABEL[e.type], u: url(e), ic: e.hasIcon ? `/icons/${e.type}/${e.name}.png` : '', h: e.hidden || (e.type === 'block' && (e.kind === 'special')) ? 1 : 0 });
   }
   for (const s of data.logic.statements) if (!s.hidden) idx.push({ n: s.name, i: s.key, t: 'Logic instruction', u: `/logic/#i-${s.key}`, ic: '/icons/block/micro-processor.png', h: 0 });
+  idx.push({ n: 'Production calculator', i: 'calculator', t: 'Tool', u: '/calc/', ic: '/icons/block/silicon-smelter.png', h: 0 });
   for (const g of guides) idx.push({ n: g.title, i: g.slug, t: 'Guide', u: `/guides/${g.slug || 'about'}/`, ic: '', h: 0 });
   write('search.json', JSON.stringify(idx));
 }
 
 // ---------- run ----------
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-for (const f of ['style.css', 'app.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
+for (const f of ['style.css', 'app.js', 'calc.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
 let n = 0;
 for (const e of byRef.values()) { contentPage(e); n++; }
 listPages();
 techPages();
 logicPage();
+calcPage();
 const guides = guidePages();
 home(guides);
 write('404.html', page({ title: 'Not found', body: '<h1>Not found</h1><p>Try the search box above.</p>' }));

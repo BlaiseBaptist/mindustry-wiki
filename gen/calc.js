@@ -1,0 +1,125 @@
+// Production chain calculator. State lives in the URL hash so links can be shared:
+//   #silicon=2&graphite=1&p=serpulo&use.sand=pulverizer&raw=coal,sand
+(async () => {
+  const D = await fetch('/calc/data.json').then(r => r.json());
+  const R = D.resources, B = D.blocks;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = (n, d = 2) => n >= 1000 ? Math.round(n).toLocaleString() : String(+n.toFixed(d));
+  const unitLbl = r => R[r]?.type === 'heat' ? 'heat' : R[r]?.type === 'liquid' ? 'units/s' : '/s';
+  const ic = (src, cls = 'ic') => src ? `<img class="${cls}" src="${src}" alt="">` : '';
+  const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
+
+  const state = { planet: 'serpulo', targets: [], use: {}, raw: new Set() };
+  function readHash() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    state.targets = []; state.use = {}; state.raw = new Set();
+    let planetGiven = false;
+    for (const [k, v] of h) {
+      if (k === 'p') { state.planet = v; planetGiven = true; }
+      else if (k === 'raw') v.split(',').filter(Boolean).forEach(x => state.raw.add(x));
+      else if (k.startsWith('use.')) state.use[k.slice(4)] = v;
+      else if (R[k]) state.targets.push({ res: k, rate: +v || 1 });
+    }
+    if (!state.targets.length) state.targets.push({ res: 'silicon', rate: 1 });
+    if (!planetGiven) { const p = R[state.targets[0].res]?.planets ?? []; if (p.length && !p.includes(state.planet)) state.planet = p[0]; }
+  }
+  function writeHash() {
+    const h = new URLSearchParams();
+    for (const t of state.targets) h.append(t.res, +t.rate.toFixed(4));
+    h.set('p', state.planet);
+    for (const [k, v] of Object.entries(state.use)) h.set('use.' + k, v);
+    if (state.raw.size) h.set('raw', [...state.raw].join(','));
+    history.replaceState(null, '', '#' + h.toString());
+  }
+
+  const onPlanet = r => !state.planet || !r.planets.length || r.planets.includes(state.planet);
+  const resOnPlanet = r => !state.planet || !R[r].planets.length || R[r].planets.includes(state.planet);
+  const candidates = res => D.recipes.filter(r => r.outputs[res] > 0 && onPlanet(r)).sort((a, b) =>
+    (a.random ? 1 : 0) - (b.random ? 1 : 0) ||
+    Object.keys(a.inputs).length - Object.keys(b.inputs).length ||
+    (a.power > 0) - (b.power > 0) ||
+    b.outputs[res] - a.outputs[res]);
+  const recipeFor = res => { const c = candidates(res); return c.find(r => r.block === state.use[res]) ?? c[0]; };
+
+  function expand(res, rate, path = []) {
+    const node = { res, rate, children: [] };
+    if (state.raw.has(res) || path.includes(res) || path.length > 14) { node.leaf = path.includes(res) ? 'loop' : 'supplied'; return node; }
+    const r = recipeFor(res);
+    if (!r) { node.leaf = 'none'; return node; }
+    node.recipe = r;
+    node.count = rate / r.outputs[res];
+    for (const [inp, amt] of Object.entries(r.inputs)) node.children.push(expand(inp, amt * node.count, [...path, res]));
+    return node;
+  }
+  function totals(nodes) {
+    const t = { buildings: {}, raw: {}, power: 0, by: {} };
+    const walk = n => {
+      if (n.leaf) { t.raw[n.res] = (t.raw[n.res] ?? 0) + n.rate; return; }
+      const b = n.recipe.block;
+      t.buildings[b] = (t.buildings[b] ?? 0) + n.count;
+      t.power += n.recipe.power * n.count;
+      for (const [o, amt] of Object.entries(n.recipe.outputs)) if (o !== n.res) t.by[o] = (t.by[o] ?? 0) + amt * n.count;
+      n.children.forEach(walk);
+    };
+    nodes.forEach(walk);
+    return t;
+  }
+
+  function nodeHtml(n, depth = 0) {
+    const opts = candidates(n.res);
+    const rate = `<span class="rate">${fmt(n.rate)} <small>${unitLbl(n.res)}</small></span>`;
+    let right;
+    if (n.leaf === 'loop') right = '<span class="muted">(loop — supplied by the chain above)</span>';
+    else if (n.leaf === 'none') right = '<span class="muted">raw / no recipe on this planet</span>';
+    else if (n.leaf === 'supplied') right = `<span class="muted">supplied</span>`;
+    else {
+      const b = B[n.recipe.block];
+      right = `<span class="bld">${ic(b.icon)}<b>${Math.ceil(n.count - 1e-9)}×</b> <span class="muted">(${fmt(n.count)})</span></span>
+${opts.length > 1 ? `<select class="pick" data-res="${n.res}">${opts.map(o => `<option value="${o.block}"${o === n.recipe ? ' selected' : ''}>${esc(B[o.block].name)}${o.random ? ' (random output)' : ''}</option>`).join('')}</select>` : `<a href="${b.url}">${esc(b.name)}</a>`}
+${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</span>` : ''}${n.recipe.note ? `<span class="muted note">${esc(n.recipe.note)}</span>` : ''}`;
+    }
+    const sup = n.leaf === 'loop' || n.leaf === 'none' || depth === 0 ? '' : `<label class="sup" title="I'll supply this myself"><input type="checkbox" data-raw="${n.res}"${state.raw.has(n.res) ? ' checked' : ''}> supplied</label>`;
+    return `<li><div class="row">${resChip(n.res)}${rate}<span class="arrow">←</span>${right}${sup}</div>${n.children.length ? `<ul>${n.children.map(c => nodeHtml(c, depth + 1)).join('')}</ul>` : ''}</li>`;
+  }
+
+  function render() {
+    writeHash();
+    $('c-planet').value = state.planet;
+    const opts = Object.entries(R).filter(([k]) => resOnPlanet(k) && D.recipes.some(r => r.outputs[k] && onPlanet(r)));
+    const optHtml = sel => opts.map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(v.name)}</option>`).join('');
+    const [first, ...rest] = state.targets;
+    $('c-target').innerHTML = optHtml(first.res);
+    $('c-rate').value = +(first.rate * +$('c-unit').value).toFixed(4);
+    $('c-extra').innerHTML = rest.map((t, i) => `<div class="calc-controls extra"><label class="grow">and <select data-ti="${i + 1}" class="t-res">${optHtml(t.res)}</select></label><label>Rate <input type="number" min="0" step="any" class="t-rate" data-ti="${i + 1}" value="${+(t.rate * +$('c-unit').value).toFixed(4)}"></label><button type="button" class="t-del" data-ti="${i + 1}">remove</button></div>`).join('');
+    const nodes = state.targets.map(t => expand(t.res, t.rate));
+    const T = totals(nodes);
+    const bl = Object.entries(T.buildings).sort((a, b) => b[1] - a[1]);
+    const raws = Object.entries(T.raw).filter(([, v]) => v > 1e-9);
+    const by = Object.entries(T.by).filter(([, v]) => v > 1e-9);
+    $('c-out').innerHTML = `<div class="calc-sum">
+<div class="sumcard"><h3>Buildings</h3>${bl.map(([b, c]) => `<div class="sline"><a href="${B[b].url}">${ic(B[b].icon)}${esc(B[b].name)}</a><b>${Math.ceil(c - 1e-9)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
+<div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s</small></div>
+${raws.length ? `<h3>Raw inputs</h3>${raws.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${fmt(v)} <small>${unitLbl(r)}</small></b></div>`).join('')}` : ''}
+${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${fmt(v)} <small>${unitLbl(r)}</small></b></div>`).join('')}` : ''}</div></div>
+<h2>Production chain</h2><ul class="ctree">${nodes.map(n => nodeHtml(n)).join('')}</ul>
+<p class="muted small">Counts assume buildings run at 100% (drills on fully covered ore, no optional boosts). Fractional numbers in brackets show exact need; build the rounded-up count.</p>`;
+  }
+
+  // events
+  $('c-planet').addEventListener('change', e => { state.planet = e.target.value; state.targets = state.targets.filter(t => resOnPlanet(t.res)); if (!state.targets.length) state.targets.push({ res: state.planet === 'erekir' ? 'silicon' : 'silicon', rate: 1 }); render(); });
+  $('c-target').addEventListener('change', e => { state.targets[0].res = e.target.value; render(); });
+  $('c-rate').addEventListener('input', e => { const v = +e.target.value; if (v >= 0) { state.targets[0].rate = v / +$('c-unit').value; render(); $('c-rate').focus(); } });
+  $('c-unit').addEventListener('change', render);
+  $('c-add').addEventListener('click', () => { state.targets.push({ res: state.targets[0].res === 'graphite' ? 'silicon' : 'graphite', rate: 1 }); render(); });
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.classList.contains('pick')) { state.use[t.dataset.res] = t.value; render(); }
+    else if (t.dataset.raw) { t.checked ? state.raw.add(t.dataset.raw) : state.raw.delete(t.dataset.raw); render(); }
+    else if (t.classList.contains('t-res')) { state.targets[+t.dataset.ti].res = t.value; render(); }
+  });
+  document.addEventListener('input', e => { const t = e.target; if (t.classList.contains('t-rate') && +t.value >= 0) { state.targets[+t.dataset.ti].rate = +t.value / +$('c-unit').value; writeHash(); const pos = t.selectionStart; render(); const el = document.querySelector(`.t-rate[data-ti="${t.dataset.ti}"]`); el.focus(); } });
+  document.addEventListener('click', e => { const t = e.target; if (t.classList.contains('t-del')) { state.targets.splice(+t.dataset.ti, 1); render(); } });
+  window.addEventListener('hashchange', () => { readHash(); render(); });
+  readHash(); render();
+})();
