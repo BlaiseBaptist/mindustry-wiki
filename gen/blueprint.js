@@ -18,6 +18,10 @@
   const needs = s => [...keys(s.inputs), ...keys(s.liquidInputs)];
   const rate = (s, k) => s.inputs[k] ?? s.liquidInputs[k];
   const output = (s, k) => s.itemOutputs[k] ?? s.liquidOutputs[k];
+  // Payloads move at 0.7 world units/tick across half a block (4 units/tile).
+  // Reconstructors also pull the previous tier's payload in before building.
+  // Allow a tick for the handoff; material rates still use the recipe build time.
+  const unitCapacity = s => 60 / (60 / s.unitRate + Math.ceil(4 * s.size / .7) * (s.unitInput ? 2 : 1) + 1);
 
   function plan(stages, targets, primary, credits = new Set()) {
     const byKey = new Map(stages.map(s => [s.key, s]));
@@ -36,22 +40,12 @@
       if (!chain[0]?.unitConfig) return { why: `no in-factory unit factory feeds the ${res} upgrade lane` };
       unitLanes.push({ res, chain });
     }
-    // Prefer upstream lanes with an ingredient used only by that lane. Its
-    // feed paces the lane; later lanes get their share of common ingredients
-    // once the earlier lane's inventories and payload slots fill.
+    // Prefer upstream lanes with an ingredient used only by that lane. Feed
+    // still checks whether its supply can actually pace the lane.
     const laneNeeds = unitLanes.map(l => new Set(l.chain.flatMap(needs)));
-    for (const [i, l] of unitLanes.entries()) {
-      const ingredients = laneNeeds[i];
-      if (ingredients.size && [...ingredients].every(k => Object.hasOwn(targets, k))) {
-        return { why: `the ${l.res} lane needs a separate ingredient feed to pace production while its ingredients are also exported` };
-      }
-    }
     const laneScore = new Map(unitLanes.map((l, i) => [l, [...laneNeeds[i]]
       .filter(k => !Object.hasOwn(targets, k) && !laneNeeds.some((ks, j) => i !== j && ks.has(k))).length]));
     unitLanes.sort((a, b) => laneScore.get(b) - laneScore.get(a));
-    if (unitLanes.length > 1 && unitLanes.slice(0, -1).some(l => !laneScore.get(l))) {
-      return { why: 'the unit lanes share ingredients and have no separate ingredient feed to pace their outputs' };
-    }
     // A single ordinary terminal still gets the short, dedicated collection.
     // Several products (or a product used inside) can share the bus to the tail.
     const itemTargets = keys(targets).filter(k => source.get(k).itemOutputs[k]);
@@ -98,10 +92,6 @@
       return { ...s, serve, cyclic, seed, direct: s === terminal && s.itemOutputs[direct] ? direct : null, out: serve[0] ?? s.out };
     });
     if (back.size > 1) return { why: 'the item loop needs more than one return line' };
-    for (const k of keys(targets)) if (source.get(k).liquidOutputs[k] &&
-        [...order, ...unitLanes.flatMap(l => l.chain)].some(s => s.liquidInputs[k])) {
-      return { why: `requested liquid ${k} is also used inside the factory; a pipe outlet cannot prioritize its consumers` };
-    }
     for (let i = 0; i < order.length; i++) {
       const s = lines[i], items = keys(s.itemOutputs);
       s.returnItems = back.has(order[i]);
@@ -116,6 +106,19 @@
       // let the crafters pick what they need off the bus and clear the rest at EXCESS.
       s.sortOutput = items.length > 1 ? s.direct ?? (carried.length === 1 && !s.returnItems ? carried[0] : null) : null;
     }
+    // An open outlet can drain a consumer's pipe. On single-output recipes,
+    // give exports their own producer row and let the internal circuit back up.
+    for (const k of keys(targets)) if (source.get(k).liquidOutputs[k] &&
+        [...order, ...unitLanes.flatMap(l => l.chain)].some(s => s.liquidInputs[k])) {
+      const s = lines[order.indexOf(source.get(k))];
+      if (keys(s.liquidOutputs).length !== 1 || keys(s.itemOutputs).length || s.cyclic.length || credits.has(k)) {
+        return { why: `requested liquid ${k} needs separate circuits for its consumers and its outlet` };
+      }
+      const count = targets[k] / s.liquidOutputs[k];
+      s.count = Math.max(0, s.count - count);
+      s.internalLiquid = k;
+      lines.push({ ...s, key: `${s.key}:export-${k}`, count, internalLiquid: null, exportLiquid: k, serve: [] });
+    }
     return { lines, source, credits, targets, tail, unitLanes };
   }
 
@@ -127,12 +130,13 @@
     const whole = c => Math.max(1, Math.ceil(c - 1e-9));
     const st = lines.map(s => ({ ...s, run: s.count / copies, n: whole(s.count / copies) }));
     const lanes = unitLanes.map(({ res, chain }) => ({
-      res,
+      res, target: targets[res] / copies,
+      max: Math.min(...chain.map(s => s.unitRate)),
       // One direct payload path per product per copy. The calculator increases
       // copies if any tier would require a second machine.
       chain: chain.map(s => ({ ...s, run: targets[res] / copies / s.unitRate, n: 1 }))
     }));
-    const unitFits = lanes.every(l => l.chain.every(s => s.run <= 1 + 1e-9));
+    const unitFits = lanes.every(l => l.chain.every(s => l.target <= unitCapacity(s) + 1e-9));
     st.push(...lanes.flatMap(l => l.chain));
     const users = k => st.filter(s => rate(s, k) != null);
     const paced = new Set();
@@ -146,8 +150,28 @@
         return u.length === 1 || keys(targets).length > 1 && u.at(-1) === s && u.slice(0, -1).every(c => paced.has(c));
       })) paced.add(s);
     }
+    const laneFor = new Map(lanes.flatMap(l => l.chain.map(s => [s, l])));
+    const pacedLanes = new Set(lanes.filter(l => l.chain.flatMap(needs).some(k => {
+      if (Object.hasOwn(targets, k) || !users(k).every(s => laneFor.get(s) === l)) return false;
+      if (!source.has(k)) return true;
+      const p = st.find(s => s.key === source.get(k).key);
+      return paced.has(p) && !p.random && !credits.has(k) && p.serve.length === 1 &&
+        !st.some(s => s !== p && output(s, k)) &&
+        output(p, k) * p.run <= sum(users(k).map(s => rate(s, k) * s.run)) + 1e-9;
+    })));
+    const unitShare = (l, k, last) => {
+      // Count one lane as a consumer: the tiers eventually back up on payload.
+      // A priority feeder can run flat out unless an ingredient really paces it.
+      // Use recipe speed as a safe upper bound here, not the derated sizing rate.
+      if (pacedLanes.has(l) || l === laneFor.get(last) && !Object.hasOwn(targets, k)) return l.target;
+      return l.max;
+    };
+    const liquidConsumers = c => c.exportLiquid ? [] : keys(c.liquidOutputs).flatMap(users);
+    const backedUp = c => c.internalLiquid && liquidConsumers(c)
+      .every(s => paced.has(s) || pacedLanes.has(laneFor.get(s)));
     const share = (c, k, last) => {
-      const liquidUsers = keys(c.liquidOutputs).flatMap(users);
+      if (c.unit) return rate(c, k) * unitShare(laneFor.get(c), k, last) / c.unitRate;
+      const liquidUsers = liquidConsumers(c);
       const linked = Object.hasOwn(c.inputs, k) && liquidUsers.length && liquidUsers.every(s => Object.hasOwn(s.inputs, k));
       // A loop's liquid draw can be metered by one of this crafter's raw item feeds.
       const metered = c.liquidInputs[k] && c.cyclic?.includes(k) &&
@@ -155,9 +179,9 @@
       // A pipe-linked producer runs as fast as its consumers' whole buildings can drink.
       const drunk = () => Math.max(...keys(c.liquidOutputs).map(l =>
         sum([...new Set(users(l))].map(u => rate(u, l) * u.n)) / c.liquidOutputs[l]));
-      // A lane's upstream machines back up on payload, not on multiple item
-      // consumers, so all tiers use the same unit rate in the material balance.
-      return rate(c, k) * (c.unit || paced.has(c) || c === last || metered ? c.run : linked ? Math.min(c.n, Math.max(c.run, drunk())) : c.n);
+      const hasPriority = Object.hasOwn(c.inputs, k) && Object.hasOwn(targets, k);
+      return rate(c, k) * (backedUp(c) || paced.has(c) || c === last && !hasPriority || metered ?
+        c.run : linked ? Math.min(c.n, Math.max(c.run, drunk())) : c.n);
     };
     const demand = k => { const u = users(k); return sum(u.map(c => share(c, k, u.at(-1)))); };
     // Credit the tree's planned co-production when it lands upstream of every
@@ -175,7 +199,8 @@
       stable = true;
       for (const p of [...st].reverse()) {
         if (p.unit) continue;
-        const run = Math.max(p.run, ...p.serve.map(k => (demand(k) + (targets[k] ?? 0) / copies - supplemental(p, k)) / output(p, k)));
+        const run = Math.max(p.run, ...p.serve.map(k => (demand(k) +
+          (p.internalLiquid === k ? 0 : (targets[k] ?? 0) / copies) - supplemental(p, k)) / output(p, k)));
         if (run - p.run > 1e-9) stable = false;
         p.run = run;
         p.n = whole(run);
@@ -203,7 +228,8 @@
     const liquidKeys = new Set(st.flatMap(s => [...keys(s.liquidInputs), ...keys(s.liquidOutputs)]));
     const liquidRates = Object.fromEntries([...liquidKeys].map(k => [k, Math.max(demand(k),
       ...st.filter(s => s.unit).map(s => s.liquidInputs[k] ?? 0),
-      sum(st.map(s => (s.liquidOutputs[k] ?? 0) * s.n)))]));
+      ...[false, true].map(exported => sum(st.filter(s => (s.exportLiquid === k) === exported)
+        .map(s => (s.liquidOutputs[k] ?? 0) * s.n))))]));
     const liquids = Object.fromEntries([...liquidKeys].filter(k => !source.has(k) &&
       !st.some(s => s.liquidOutputs[k])).map(k => [k, demand(k)]));
     // Include the last collection in the mixed tail's transport load.
@@ -235,12 +261,24 @@
         stagedLoad = Math.max(stagedLoad, stream);
       }
     }
+    // Report minimums where whole buildings or shared priority feeds can make
+    // more than the requested rate. Dedicated limiting feeds still give exact
+    // rates, as do outputs whose full capacity matches the requested rate.
+    const atLeast = (k, asked) => {
+      const lane = lanes.find(l => l.res === k);
+      if (lane) return !pacedLanes.has(lane) && asked + 1e-9 < lane.max;
+      const p = st.find(s => s.exportLiquid === k) ?? st.find(s => s.key === source.get(k).key);
+      const used = p.exportLiquid ? 0 : sum(users(k).map(s => rate(s, k) * s.run));
+      const upper = output(p, k) * (paced.has(p) || backedUp(p) ? p.run : p.n);
+      return credits.has(k) || upper - used > asked + 1e-9;
+    };
     return { stages: [
       ...st.filter(s => !s.unit).map(s => ({ ...s, count: s.n })),
       ...lanes.map(l => ({ ...l.chain.at(-1), out: l.res, count: 1, lane: l.chain }))
     ], raw, liquids, liquidRates, load, stagedLoad, rawAt, belt, unitFits, tail,
       products: Object.fromEntries(keys(targets).map(k => [k, {
         rate: targets[k] / copies,
+        atLeast: atLeast(k, targets[k] / copies),
         kind: source.get(k).unit ? 'unit' : source.get(k).liquidOutputs[k] ? 'liquid' : 'item',
         ...(source.get(k).naval ? { naval: true } : {})
       }])),
@@ -510,11 +548,15 @@
       }
     }
     const adj = (x, y, r) => [x + dirs[r][0], y + dirs[r][1]];
-    for (const res of [...liquidsInUse].sort((a, b) => (a in liquids) - (b in liquids))) {
-      const sources = liquidOutputs.filter(c => c.l.s.liquidOutputs[res]);
-      const sinks = crafters.filter(c => c.l.s.liquidInputs[res]);
+    const circuits = [...liquidsInUse].sort((a, b) => (a in liquids) - (b in liquids)).flatMap(res =>
+      liquidOutputs.some(c => c.l.s.exportLiquid === res) ? [[res, false], [res, true]] : [[res, null]]);
+    for (const [res, exportOnly] of circuits) {
+      const sources = liquidOutputs.filter(c => c.l.s.liquidOutputs[res] &&
+        (exportOnly === null || (c.l.s.exportLiquid === res) === exportOnly));
+      const sinks = exportOnly ? [] : crafters.filter(c => c.l.s.liquidInputs[res]);
+      const sourceSet = new Set(sources);
       const foreign = new Map(liquidOutputs.map(c => [c.t, keys(c.l.s.liquidOutputs)
-        .filter(k => k !== res).map(k => c.l.s.liquidDirs[k])]));
+        .filter(k => k !== res || !sourceSet.has(c)).map(k => c.l.s.liquidDirs[k])]));
       const neighbours = (x, y) => dirs.map((_, r) => occupied.get(key(...adj(x, y, r))));
       const exposed = (x, y, ignore = null) => neighbours(x, y).some((t, r) =>
         t !== ignore && foreign.get(t)?.some(d => d == null || d === (r + 2) % 4));
@@ -595,7 +637,7 @@
         }
         throw new Error(`no conduit route for ${res}`);
       };
-      const outlet = products[res]?.kind === 'liquid';
+      const outlet = exportOnly !== false && products[res]?.kind === 'liquid';
       const reject = sources.length && !outlet && !sinks.length;
       const sinksToRoute = sinks.map(c => () => face(c).filter(p => !exposed(p.x, p.y, c.t)));
       if (outlet || reject) sinksToRoute.push(box => ports(box).filter(p => !exposed(p.x, p.y)).map(p => ({ ...p, outlet: true })));

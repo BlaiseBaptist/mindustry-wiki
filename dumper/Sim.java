@@ -14,13 +14,16 @@ import mindustry.world.*;
 import java.util.*;
 
 /** Runs a generated factory blueprint inside the real game simulation and reports its output rate.
- *  args: schematic-base64-file ports-json seconds */
+ *  args: schematic-base64-file ports-json seconds
+ *  -Dverify=true checks that outputs meet their labels and all blocks have power.
+ *  Use a long, cycle-aligned sample window for exact rates. */
 public class Sim implements ApplicationListener {
     static String[] args;
     static class Meter {
         final String name;
         final String kind;
         final double target;
+        final boolean atLeast;
         final Tile port;
         Tile out;
         Liquid liquid;
@@ -30,6 +33,7 @@ public class Sim implements ApplicationListener {
             name = spec.name;
             kind = spec.getString("kind");
             target = spec.getDouble("rate", 0);
+            atLeast = spec.getBoolean("atLeast", false);
             port = at(spec.get("at"), ox, oy);
             switch (kind) {
                 case "item" -> {
@@ -205,9 +209,18 @@ public class Sim implements ApplicationListener {
                     for (var meter : meters) meter.atHalf = meter.received;
                 }
             }
-            for (var m : meters) System.out.printf(Locale.ROOT,
-                "RESULT product=%s total=%.3f measured=%.3f rate=%.6f/s (asked %.6f/s)%n",
-                m.name, m.received, m.received - m.atHalf, (m.received - m.atHalf) * 60 / (T - half), m.target);
+            boolean verify = Boolean.getBoolean("verify");
+            int rateProblems = 0;
+            for (var m : meters) {
+                double measured = (m.received - m.atHalf) * 60 / (T - half);
+                System.out.printf(Locale.ROOT, "RESULT product=%s total=%.3f measured=%.3f rate=%.6f/s (asked %.6f/s)%n",
+                    m.name, m.received, m.received - m.atHalf, measured, m.target);
+                // Allow 2% under the target and only floating-point noise above an exact label.
+                if (verify && (measured < m.target * .98 || !m.atLeast && measured > m.target * 1.00001)) {
+                    System.out.println("rate mismatch at " + m.name + " OUT (" + (m.atLeast ? "minimum" : "exact") + ")");
+                    rateProblems++;
+                }
+            }
             for (int i = 0; i < raws.length; i++) System.out.println("fed " + raws[i] + " " + Strings.autoFixed((fed[i] - fedHalf[i]) / (float)(T - half) * 60f, 3) + "/s (asked " + Strings.autoFixed(want[i] * 60f, 3) + ")");
             for (int j = 0; j < liquids.size(); j++) {
                 var f = liquids.get(j);
@@ -237,7 +250,7 @@ public class Sim implements ApplicationListener {
             }
             System.out.println("unpowered=" + powerProblems);
             for (var e : total) System.out.println("crafter " + e.key + " x" + e.value + " unpowered=" + unpowered.get(e.key) + " idle=" + idle.get(e.key));
-            System.exit(0);
+            System.exit(verify && (meters.isEmpty() || powerProblems + rateProblems > 0) ? 2 : 0);
         } catch (Throwable t) { t.printStackTrace(); System.exit(1); }
     }
 }

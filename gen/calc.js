@@ -297,7 +297,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     return { stages: [...stages.values()], primary, credits, why: [...new Set(why)] };
   }
   const outLabel = res => `${R[res].name.toUpperCase()} OUT`;
-  const outRate = p => `${fmtFeed(p.rate * (p.kind === 'unit' ? 60 : 1))}${p.kind === 'unit' ? '/min' : p.kind === 'liquid' ? ' units/s' : '/s'}`;
+  const outRate = p => `${p.atLeast ? 'at least ' : ''}${fmtFeed(p.rate * (p.kind === 'unit' ? 60 : 1))}${p.kind === 'unit' ? '/min' : p.kind === 'liquid' ? ' units/s' : '/s'}`;
   const outMedium = p => p.kind === 'unit' ? p.naval ? 'unit exit into open water' : 'unit exit' : p.kind === 'liquid' ? 'conduit' : 'item bridge';
   async function factoryBlueprint(nodes) {
     const targets = Object.create(null);
@@ -329,6 +329,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       outputs.length && `Keep the BYPRODUCTS exits clear: ${[...new Set(outputs)].join(', ')}.`,
       ...lay.ports.seeds.map(prime),
       lay.ports.node && 'Connect one power node to your grid.',
+      stages.some(s => s.random) && 'Random recipes reach the listed rate on average.',
       needsErekir && mixedRules
     ].filter(Boolean).join(' ');
     const bytes = await Blueprint.encode(lay, { name: `${title} factory (wiki)`, description }, contentIds(), deflate);
@@ -407,7 +408,6 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       ...bp.ports.seeds.map(p => `Before starting, prime the marked loop input with ${p.amount} ${p.liquid ? 'units of ' : ''}${esc(R[p.res].name)}${p.liquid ? ' via a temporary conduit' : ' in the crafter'}.`),
       bp.ports.node && 'Connect any power node to your grid.',
       bp.random && 'Random recipes reach the listed rate on average.',
-      products.length > 1 && 'Products made by the same recipe may leave their OUT ports above the listed rate.',
       items.some(([, p]) => p.rate > Blueprint.BUS_MAX) && 'Use a phase conveyor link at any inlet above one item bridge’s capacity.',
       esc(bp.logisticsNote)
     ].filter(Boolean).join(' ') : '';
