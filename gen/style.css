@@ -129,3 +129,8 @@ table.cmptable td.nm{white-space:nowrap}table.cmptable td.nm img{width:24px;heig
 table.cmptable td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ci{display:inline-flex;align-items:center;gap:.15rem;margin:0 .35rem .1rem 0;font-size:.85em;white-space:nowrap}.ci img{width:16px;height:16px;object-fit:contain}
 .costs{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:220px;margin-left:auto;font-weight:400;color:var(--muted)}
+.fuelsort{font-weight:400;font-size:.78em;color:var(--muted);margin-top:.15rem}.fuelsort a{cursor:pointer}.fuelsort b{color:var(--accent)}.fuelsort img{width:14px;height:14px;vertical-align:middle}
+table.cmptable th.fuelth.asc::after,table.cmptable th.fuelth.desc::after{content:none}
+.fueltot{font-size:.85em;color:var(--muted);margin-bottom:.15rem}.fueltot b{color:var(--fg)}
+.sortable-res{cursor:pointer;border-radius:4px;padding:0 .2rem}.sortable-res:hover{background:#3a3a42}.sortable-res.on{background:#3b3420;outline:1px solid var(--accent2)}
+.fuelsort a.on{color:var(--accent);font-weight:700}

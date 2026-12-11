@@ -125,19 +125,28 @@
   let cmpSort = { col: 'area', dir: 1 };
   function compareHtml(need) {
     const rows = candidates('power').map(r => ({ r, ...solvePower(r.key, need) })).filter(x => x.node.recipe && !x.node.diverged);
-    const val = { gens: x => x.gens, nb: x => x.nb, area: x => x.area, cost: x => x.costTotal, self: x => x.selfUse, raw: x => Object.keys(x.T.raw).length };
-    rows.sort((a, b) => (val[cmpSort.col](a) - val[cmpSort.col](b)) * cmpSort.dir);
+    for (const x of rows) {
+      x.prim = primitives([x.node]);
+      x.items = Object.entries(x.prim).filter(([k]) => R[k]?.type === 'item').reduce((t, [, v]) => t + v, 0);
+      x.liquids = Object.entries(x.prim).filter(([k]) => R[k]?.type === 'liquid').reduce((t, [, v]) => t + v, 0);
+    }
+    const val = { gens: x => x.gens, nb: x => x.nb, area: x => x.area, cost: x => x.costTotal, self: x => x.selfUse,
+      fuel: x => x.items + x.liquids / 1000, liquid: x => x.liquids + x.items / 1000 };
+    // "res:<name>" sorts by one raw resource; options that don't use it at all come first
+    const sortVal = x => cmpSort.col.startsWith('res:') ? (x.prim[cmpSort.col.slice(4)] ?? 0) : val[cmpSort.col](x);
+    rows.sort((a, b) => (sortVal(a) - sortVal(b)) * cmpSort.dir);
     const cur = recipeFor('power');
     const th = (col, label, title = '') => `<th data-cmp="${col}" title="${title}" class="${cmpSort.col === col ? (cmpSort.dir > 0 ? 'asc' : 'desc') : ''}">${label}</th>`;
     const topCost = c => Object.entries(c).sort((a, b) => b[1] - a[1]).map(([it, a]) => `<span class="ci" title="${esc(R[it]?.name ?? it)}">${ic(R[it]?.icon)}${fmt(a, 0)}</span>`).join('');
     return `<section class="cmp"><h2>Compare power sources <small class="muted">for ${fmt(need)} power/s</small></h2>
 <p class="muted small">Every generator on ${esc(state.planet || 'any planet')} supplying ${fmt(need)} power/s, including whatever its fuel chain needs (drills, pumps, crafters) and the power those use. Uses your drill-boost, recipe and “supplied” choices. Click a column to sort, a row to use it.</p>
-<table class="data cmptable"><thead><tr><th>Generator</th>${th('gens', 'Generators')}${th('nb', 'All buildings', 'Generators plus their whole fuel chain')}${th('area', 'Area', 'Tiles covered by all buildings')}${th('cost', 'Build cost', 'Total items to build everything')}${th('self', 'Self use', 'Power the fuel chain eats (already included)')}<th title="Base resources the whole fuel chain mines or pumps, per second">Fuel (from raw)</th><th>Notes</th></tr></thead><tbody>
+<table class="data cmptable"><thead><tr><th>Generator</th>${th('gens', 'Generators')}${th('nb', 'All buildings', 'Generators plus their whole fuel chain')}${th('area', 'Area', 'Tiles covered by all buildings')}${th('cost', 'Build cost', 'Total items to build everything')}${th('self', 'Self use', 'Power the fuel chain eats (already included)')}<th class="fuelth ${cmpSort.col === 'fuel' || cmpSort.col === 'liquid' || cmpSort.col.startsWith('res:') ? (cmpSort.dir > 0 ? 'asc' : 'desc') : ''}">Fuel (from raw)
+<div class="fuelsort">sort: <a data-cmp="fuel" class="${cmpSort.col === 'fuel' ? 'on' : ''}" title="Total mined items per second">items${cmpSort.col === 'fuel' ? (cmpSort.dir > 0 ? ' ▲' : ' ▼') : ''}</a> · <a data-cmp="liquid" class="${cmpSort.col === 'liquid' ? 'on' : ''}" title="Total pumped liquid per second">liquids${cmpSort.col === 'liquid' ? (cmpSort.dir > 0 ? ' ▲' : ' ▼') : ''}</a>${cmpSort.col.startsWith('res:') ? ` · <b>${ic(R[cmpSort.col.slice(4)]?.icon)}${esc(R[cmpSort.col.slice(4)]?.name ?? '')}${cmpSort.dir > 0 ? ' ▲' : ' ▼'}</b>` : ''}<span class="muted"> · or click an icon</span></div></th><th>Notes</th></tr></thead><tbody>
 ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}"><td class="nm">${ic(B[x.r.block].icon)} ${esc(recipeLabel(x.r))}</td>
 <td class="n"><b>${x.gens}</b></td><td class="n">${x.nb}</td><td class="n">${fmt(x.area, 0)}</td>
 <td class="n"><b>${fmt(x.costTotal, 0)}</b><div class="costs">${topCost(x.cost)}</div></td>
 <td class="n">${x.selfUse > 1e-6 ? fmt(x.selfUse) : '—'}</td>
-<td>${Object.entries(primitives([x.node])).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]).map(([r2, v]) => `<span class="ci" title="${esc(R[r2]?.name ?? r2)}">${ic(R[r2]?.icon)}${fmt(v)}${R[r2]?.type === 'liquid' ? '' : '/s'}</span>`).join('') || '<span class="muted">free</span>'}</td>
+<td>${x.items > 0 ? `<div class="fueltot"><b>${fmt(x.items)}</b> items/s${x.liquids > 0 ? ` · <b>${fmt(x.liquids)}</b> liquid/s` : ''}</div>` : x.liquids > 0 ? `<div class="fueltot"><b>${fmt(x.liquids)}</b> liquid/s</div>` : ''}${Object.entries(x.prim).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]).map(([r2, v]) => `<span class="ci sortable-res${cmpSort.col === 'res:' + r2 ? ' on' : ''}" data-cmp="res:${r2}" title="Sort by ${esc(R[r2]?.name ?? r2)}">${ic(R[r2]?.icon)}${fmt(v)}${R[r2]?.type === 'liquid' ? '' : '/s'}</span>`).join('') || '<span class="muted">free</span>'}</td>
 <td class="muted small">${esc(x.r.note ?? '')}</td></tr>`).join('')}</tbody></table></section>`;
   }
 
@@ -223,8 +232,8 @@ ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${res
   });
   document.addEventListener('input', e => { const t = e.target; if (t.classList.contains('t-rate') && +t.value >= 0) { state.targets[+t.dataset.ti].rate = +t.value / +$('c-unit').value; writeHash(); const pos = t.selectionStart; render(); const el = document.querySelector(`.t-rate[data-ti="${t.dataset.ti}"]`); el.focus(); } });
   document.addEventListener('click', e => {
-    const th = e.target.closest('th[data-cmp]');
-    if (th) { cmpSort = { col: th.dataset.cmp, dir: cmpSort.col === th.dataset.cmp ? -cmpSort.dir : 1 }; render(); return; }
+    const th = e.target.closest('[data-cmp]');
+    if (th) { e.stopPropagation(); cmpSort = { col: th.dataset.cmp, dir: cmpSort.col === th.dataset.cmp ? -cmpSort.dir : 1 }; render(); return; }
     const tr = e.target.closest('tr[data-usepower]');
     if (tr && !e.target.closest('a')) { state.use.power = tr.dataset.usepower; render(); document.querySelector('#c-out h2')?.scrollIntoView({ behavior: 'smooth' }); }
   });
