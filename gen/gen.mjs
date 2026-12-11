@@ -374,7 +374,7 @@ function contentPage(e) {
   let body = `<article class="content"><div class="hero"><div class="bigicon ${sizeClass}">${e.hasIcon ? `<img src="/icons/${e.type}/${e.name}.png" alt="">` : ''}</div>
 <div><h1>${esc(e.localizedName)}</h1><div class="meta"><code>${esc(e.name)}</code> · ${TYPE_LABEL[e.type]}${e.type === 'block' ? ` · ${esc(BLOCK_CATS.find(c => c[0] === e.kind)?.[1] ?? e.kind)}` : ''} · <span class="muted">${esc(e.class)} #${e.id}</span> ${planetBadges(e)}${e.hidden ? '<span class="badge">hidden</span>' : ''}</div>
 ${e.description ? `<p class="desc">${markup(e.description)}</p>` : ''}${e.details ? `<p class="details">${markup(e.details)}</p>` : ''}</div></div>`;
-  if ((e.type === 'item' || e.type === 'liquid') && !e.hidden) body += `<p><a class="btn" href="/calc/#${e.name}=1">Calculate a ${esc(e.localizedName)} production chain →</a></p>`;
+  if ((e.type === 'item' || e.type === 'liquid' || (e.type === 'unit' && rel.get(`unit:${e.name}`)?.builtIn?.size)) && !e.hidden) body += `<p><a class="btn" href="/calc/#${e.name}=1${e.type === 'unit' ? '&u=min' : ''}">Calculate a ${esc(e.localizedName)} production chain →</a></p>`;
   if (f.requirements?.length) {
     const total = f.requirements.reduce((t, s) => t + s.amount, 0);
     body += `<section><h2>Build cost</h2>${stacks(f.requirements)} <span class="muted">(${total} items)</span></section>`;
@@ -746,6 +746,59 @@ function recipes() {
       out.push(r);
     }
   }
+  // units: factories, reconstructors (upgrade a unit), assemblers (units + payload blocks)
+  const payloadBlocks = new Set();
+  for (const b of C.block) {
+    if (!usable(b)) continue;
+    const f = b.fields, ch = b.classChain;
+    const pw = (f.consumers ?? []).filter(c => c.$class === 'ConsumePower').reduce((t, c) => t + (c.usage ?? 0) * 60, 0);
+    const liquids = r => { for (const c of f.consumers ?? []) if (c.$class === 'ConsumeLiquid' && c.liquid && !c.optional) r.inputs[c.liquid.name] = (r.inputs[c.liquid.name] ?? 0) + c.amount * 60; };
+    if (ch.includes('UnitFactory')) {
+      for (const plan of f.plans ?? []) {
+        const u = refOf(plan.unit); if (!u || plan.time <= 0) continue;
+        const r = base(b, 'unit'); r.power = pw;
+        r.outputs[u.name] = 60 / plan.time;
+        for (const st of plan.requirements ?? []) r.inputs[st.item] = (r.inputs[st.item] ?? 0) + st.amount * 60 / plan.time;
+        liquids(r); r.key = `${b.name}:${u.name}`; out.push(r);
+      }
+    } else if (ch.includes('Reconstructor') && f.constructTime > 0) {
+      const items = (f.consumers ?? []).find(c => c.$class === 'ConsumeItems')?.items ?? [];
+      for (const [from, to] of f.upgrades ?? []) {
+        const r = base(b, 'unit'); r.power = pw;
+        r.outputs[to.name] = 60 / f.constructTime;
+        r.inputs[from.name] = 60 / f.constructTime;
+        for (const st of items) r.inputs[st.item] = (r.inputs[st.item] ?? 0) + st.amount * 60 / f.constructTime;
+        liquids(r); r.key = `${b.name}:${to.name}`; out.push(r);
+      }
+    } else if (ch.includes('UnitAssembler')) {
+      (f.plans ?? []).forEach((plan, i) => {
+        const u = refOf(plan.unit); if (!u || plan.time <= 0) return;
+        const r = base(b, 'unit'); r.power = pw;
+        r.outputs[u.name] = 60 / plan.time;
+        for (const st of plan.requirements ?? []) {
+          const pl = st.payload; if (!pl) continue;
+          const id = pl.$ref === 'block' ? `blk:${pl.name}` : pl.name;
+          if (pl.$ref === 'block') payloadBlocks.add(pl.name);
+          r.inputs[id] = (r.inputs[id] ?? 0) + st.amount * 60 / plan.time;
+        }
+        liquids(r);
+        if (i > 0) r.note = `needs ${i} assembler module${i > 1 ? 's' : ''}`;
+        r.key = `${b.name}:${u.name}`; out.push(r);
+      });
+    }
+  }
+  // payload blocks for assemblers, built by (large) constructors from their build cost
+  for (const name of payloadBlocks) {
+    const pb = get('block', name); if (!pb) continue;
+    for (const k of C.block.filter(b => usable(b) && b.classChain.includes('Constructor') && (pb.fields.size ?? 1) >= (b.fields.minBlockSize ?? 1) && (pb.fields.size ?? 1) <= (b.fields.maxBlockSize ?? 99))) {
+      const r = base(k, 'payload');
+      const per = 60 * (k.fields.buildSpeed ?? 1) / (pb.fields.buildTime || 60); // blocks per second
+      r.outputs[`blk:${name}`] = per;
+      for (const st of pb.fields.requirements ?? []) r.inputs[st.item] = (r.inputs[st.item] ?? 0) + st.amount * per;
+      r.power = (k.fields.consumers ?? []).filter(c => c.$class === 'ConsumePower').reduce((t, c) => t + (c.usage ?? 0) * 60, 0);
+      r.key = `${k.name}:${name}`; out.push(r);
+    }
+  }
   // power generators: one recipe per fuel for generators that burn any qualifying item
   for (const b of C.block) {
     if (!usable(b)) continue;
@@ -800,6 +853,9 @@ function calcPage() {
   const addRes = (e, type) => { res[e.name] = { name: e.localizedName, type, icon: e.hasIcon ? `/icons/${e.type}/${e.name}.png` : '', url: url(e), planets: planetsOf(e) }; };
   C.item.filter(e => !e.hidden).forEach(e => addRes(e, 'item'));
   C.liquid.filter(e => !e.hidden).forEach(e => addRes(e, 'liquid'));
+  const usedRes = new Set(rs.flatMap(r => [...Object.keys(r.outputs), ...Object.keys(r.inputs)]));
+  for (const u of C.unit) if (usedRes.has(u.name)) addRes(u, 'unit');
+  for (const k of usedRes) if (k.startsWith('blk:')) { const b = get('block', k.slice(4)); res[k] = { name: b.localizedName, type: 'payload', icon: b.hasIcon ? `/icons/block/${b.name}.png` : '', url: url(b), planets: planetsOf(b) }; }
   res.power = { name: 'Power', type: 'power', icon: '/icons/block/battery.png', url: '/block/#power', planets: [] };
   res.heat = { name: 'Heat', type: 'heat', icon: '/icons/block/electric-heater.png', url: '/block/electric-heater/', planets: ['erekir'] };
   const blocks = {};

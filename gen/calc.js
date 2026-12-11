@@ -6,6 +6,8 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fmt = (n, d = 2) => n >= 1000 ? Math.round(n).toLocaleString() : String(+n.toFixed(d));
+  const perMin = r => R[r]?.type === 'unit' || R[r]?.type === 'payload';
+  const rateTxt = (r, v) => perMin(r) ? `${fmt(v * 60)} <small>/min</small>` : `${fmt(v)} <small>${unitLbl(r)}</small>`;
   const unitLbl = r => R[r]?.type === 'heat' ? 'heat' : R[r]?.type === 'power' ? 'power/s' : R[r]?.type === 'liquid' ? 'units/s' : '/s';
   const ic = (src, cls = 'ic') => src ? `<img class="${cls}" src="${src}" alt="">` : '';
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
@@ -23,10 +25,11 @@
       else if (k === 'gen') state.selfPower = v === '1';
       else if (k === 'u') unitMin = v === 'min';
       else if (k.startsWith('b.')) state.boost[k.slice(2)] = v === '1';
-      else if (R[k]) state.targets.push({ res: k, rate: +v || 1 });
+      else if (R[k]) state.targets.push({ res: k, rate: +v || 1 }); // in the URL's unit; converted below
     }
     if (!state.targets.length) state.targets.push({ res: 'silicon', rate: 1 });
     $('c-unit').value = unitMin ? '60' : '1';
+    if (unitMin) for (const t of state.targets) t.rate /= 60;
     if (!planetGiven) { const p = R[state.targets[0].res]?.planets ?? []; if (p.length && !p.includes(state.planet)) state.planet = p[0]; }
   }
   // Every distinct calculator setup gets its own history entry (back/forward work, and the
@@ -35,7 +38,7 @@
   let typing = false;
   function writeHash(push = true) {
     const h = new URLSearchParams();
-    for (const t of state.targets) h.append(t.res, +t.rate.toFixed(4));
+    for (const t of state.targets) h.append(t.res, +(t.rate * +$('c-unit').value).toFixed(4));
     h.set('p', state.planet);
     for (const [k, v] of Object.entries(state.use)) h.set('use.' + k, v);
     if (state.raw.size) h.set('raw', [...state.raw].join(','));
@@ -66,7 +69,7 @@
     const want = state.use[res] ?? (res === 'power' ? POWER_DEFAULT[state.planet] : null);
     return c.find(r => r.key === want) ?? c.find(r => r.block === want) ?? c[0];
   };
-  const recipeLabel = r => B[r.block].name + (r.fuel ? ` — ${R[r.fuel]?.name ?? r.fuel}` : '') + (r.random ? ' (random output)' : '');
+  const recipeLabel = r => B[r.block].name + (r.kind === 'unit' && Object.keys(r.inputs).find(k => R[k]?.type === 'unit') ? ` (from ${R[Object.keys(r.inputs).find(k => R[k]?.type === 'unit')].name})` : '') + (r.note && r.kind === 'unit' ? ` — ${r.note}` : '') + (r.fuel ? ` — ${R[r.fuel]?.name ?? r.fuel}` : '') + (r.random ? ' (random output)' : '');
 
   function expand(res, rate, path = []) {
     const node = { res, rate, children: [] };
@@ -83,7 +86,7 @@
     return node;
   }
   function totals(nodes) {
-    const t = { buildings: {}, raw: {}, power: 0, by: {} };
+    const t = { buildings: Object.create(null), raw: Object.create(null), power: 0, by: Object.create(null) }; // no prototype: a block is literally called "constructor"
     const walk = n => {
       if (n.leaf) { t.raw[n.res] = (t.raw[n.res] ?? 0) + n.rate; return; }
       const b = n.recipe.block;
@@ -98,7 +101,7 @@
 
   // Base resources a chain pulls out of the ground: everything mined/pumped, plus anything supplied.
   function primitives(nodes) {
-    const out = {};
+    const out = Object.create(null);
     const walk = n => {
       if (n.leaf || n.recipe.kind === 'drill' || n.recipe.kind === 'pump' || !Object.keys(n.recipe.inputs).length && n.recipe.kind !== 'power') {
         if (n.res !== 'power' && n.res !== 'heat') out[n.res] = (out[n.res] ?? 0) + n.rate;
@@ -126,7 +129,7 @@
     }
     if (saved === undefined) delete state.use.power; else state.use.power = saved;
     const T = totals([node]);
-    let area = 0, gens = 0, cost = {}, nb = 0;
+    let area = 0, gens = 0, cost = Object.create(null), nb = 0;
     for (const [b, c] of Object.entries(T.buildings)) {
       const n = Math.ceil(c - 1e-9);
       nb += n; area += n * (B[b].size ** 2);
@@ -165,7 +168,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
 
   function nodeHtml(n, depth = 0) {
     const opts = candidates(n.res);
-    const rate = `<span class="rate">${fmt(n.rate)} <small>${unitLbl(n.res)}</small></span>`;
+    const rate = `<span class="rate">${rateTxt(n.res, n.rate)}</span>`;
     let right;
     if (n.leaf === 'loop') right = '<span class="muted">(loop — supplied by the chain above)</span>';
     else if (n.leaf === 'none') right = '<span class="muted">raw / no recipe on this planet</span>';
@@ -192,7 +195,8 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
     $('c-selfpower-hint').textContent = onlyPower ? '(generators also power their own fuel chain)' : '(add generators)';
     $('c-selfpower').checked = state.selfPower;
     const opts = Object.entries(R).filter(([k]) => resOnPlanet(k) && D.recipes.some(r => r.outputs[k] && onPlanet(r)));
-    const optHtml = sel => opts.map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(v.name)}</option>`).join('');
+    const GROUPS = [['item', 'Items'], ['liquid', 'Liquids'], ['unit', 'Units'], ['payload', 'Payload blocks'], ['power', 'Power'], ['heat', 'Heat']];
+    const optHtml = sel => GROUPS.map(([g, label]) => { const o = opts.filter(([, v]) => v.type === g); return o.length ? `<optgroup label="${label}">${o.map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</optgroup>` : ''; }).join('');
     const [first, ...rest] = state.targets;
     $('c-target').innerHTML = optHtml(first.res);
     $('c-rate').value = +(first.rate * +$('c-unit').value).toFixed(4);
@@ -239,15 +243,20 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
 <div class="sumcard"><h3>Buildings</h3>${bl.map(([b, c]) => `<div class="sline"><a href="${B[b].url}">${ic(B[b].icon)}${esc(B[b].name)}</a><b>${Math.ceil(c - 1e-9)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>
 ${produced ? `<div class="muted">${fmt(produced)} power/s generated${genNode ? ' by the generators below' : ''}${produced - T.power > 1e-6 ? ` · <b class="yes">${fmt(produced - T.power)}/s ${powerTarget && state.selfPower ? 'net output' : 'spare'}</b>` : ''}</div>` : ''}
-${raws.length ? `<h3>Raw inputs</h3>${raws.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${fmt(v)} <small>${unitLbl(r)}</small></b></div>`).join('')}` : ''}
-${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${fmt(v)} <small>${unitLbl(r)}</small></b></div>`).join('')}` : ''}</div></div>
+${raws.length ? `<h3>Raw inputs</h3>${raws.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}
+${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}</div></div>
 <h2>Production chain</h2><ul class="ctree">${nodes.map(n => n.selfPower ? `<li class="gen-head muted">Power for everything above:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>
 <p class="muted small">Drills assume fully covered ore; boosts only where ticked. Fractional numbers in brackets show exact need; build the rounded-up count.</p>`;
   }
 
   // events
   $('c-planet').addEventListener('change', e => { state.planet = e.target.value; state.targets = state.targets.filter(t => resOnPlanet(t.res)); if (!state.targets.length) state.targets.push({ res: state.planet === 'erekir' ? 'silicon' : 'silicon', rate: 1 }); render(); });
-  $('c-target').addEventListener('change', e => { state.targets[0].res = e.target.value; render(); });
+  $('c-target').addEventListener('change', e => {
+    const wasUnit = perMin(state.targets[0].res);
+    state.targets[0].res = e.target.value;
+    if (perMin(e.target.value) && !wasUnit && $('c-unit').value === '1') { $('c-unit').value = '60'; state.targets[0].rate = 1 / 60; }
+    render();
+  });
   const typed = () => { const was = typing; typing = true; return !was; };
   $('c-rate').addEventListener('input', e => { const v = +e.target.value; if (v >= 0) { state.targets[0].rate = v / +$('c-unit').value; const first = typed(); typing = !first; render(first); typing = true; $('c-rate').focus(); } });
   document.addEventListener('focusout', e => { if (e.target.id === 'c-rate' || e.target.classList?.contains('t-rate')) typing = false; });
