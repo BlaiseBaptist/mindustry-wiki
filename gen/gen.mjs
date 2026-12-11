@@ -488,7 +488,8 @@ ${unlockInfo(e) ? `<div class="unlock">🔓 ${unlockText(unlockInfo(e))}</div>` 
   // structured extras
   if (f.plans?.length) body += `<section><h2>Unit plans</h2><table class="data"><thead><tr><th>Unit</th><th>Cost</th><th>Time</th></tr></thead><tbody>${f.plans.map(p => `<tr><td>${chip(refOf(p.unit))}</td><td>${stacks(p.requirements)}</td><td>${fmt(p.time / 60)} s</td></tr>`).join('')}</tbody></table></section>`;
   if (f.upgrades?.length) body += `<section><h2>Upgrades</h2><table class="data"><thead><tr><th>From</th><th></th><th>To</th></tr></thead><tbody>${f.upgrades.map(([a, b]) => `<tr><td>${chip(refOf(a))}</td><td>→</td><td>${chip(refOf(b))}</td></tr>`).join('')}</tbody></table>${f.constructTime ? `<p class="muted">Upgrade time: ${fmt(f.constructTime / 60)} s</p>` : ''}</section>`;
-  body += `<section class="statwrap"><h2>Stats</h2>${statsBlock(e) || '<p class="muted">No stats.</p>'}</section>`;
+  const statsHtml = statsBlock(e);
+  if (statsHtml) body += `<section class="statwrap"><h2>Stats</h2>${statsHtml}</section>`;
   const relHtml = [
     relSection(e, 'producedBy', 'Produced by'), relSection(e, 'minedBy', 'Mined by'), relSection(e, 'foundIn', 'Found in / on'),
     relSection(e, 'consumedBy', 'Consumed by'), relSection(e, 'boosts', 'Optional boost for'), relSection(e, 'ammoFor', 'Ammo for'),
@@ -661,7 +662,7 @@ ${icons ? `<div class="sres">${icons}</div>` : ''}${alsoTxt}</div>`);
 const statNum = (e, stat) => { for (const v of statVals(e, stat)) { const a = v.args; if (isUnit(a[0]) && typeof a[1] === 'number') return a[1]; } return null; };
 function sortable(cols, rows) {
   return `<table class="data sortable"><thead><tr>${cols.map(c => `<th${c.num ? ' data-num' : ''}>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(e =>
-    `<tr data-planets="${planetsOf(e).join(' ')}">${cols.map(c => { const v = c.get(e); return c.num ? `<td data-v="${v ?? ''}">${v === null || v === undefined ? '—' : fmt(v)}</td>` : `<td>${v ?? ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+    `<tr data-planets="${planetsOf(e).join(' ')}">${cols.map(c => { const v = c.get(e); return c.num ? `<td data-v="${v ?? ''}"${c.title?.(e) ? ` title="${esc(c.title(e))}"` : ''}>${v === null || v === undefined ? '—' : v === Infinity ? 'instant' : fmt(v)}</td>` : `<td>${v ?? ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
 }
 const nameCol = { label: 'Name', get: e => chip(e) };
 const planetCol = { label: 'Planet', get: e => planetBadges(e) };
@@ -669,7 +670,21 @@ const unlockCol = { label: 'Unlocks', get: e => unlockText(unlockInfo(e), true) 
 const planetFilter = `<div class="filter" data-target="planet">Show: <button data-p="" class="on">All</button><button data-p="serpulo">Serpulo</button><button data-p="erekir">Erekir</button></div>`;
 const grid = list => `<div class="grid">${list.map(e => `<a class="tile" data-planets="${planetsOf(e).join(' ')}" href="${url(e)}">${e.hasIcon ? `<img src="/icons/${e.type}/${e.name}.png" alt="" loading="lazy">` : ''}<span>${esc(e.localizedName)}</span></a>`).join('')}</div>`;
 
+// Items per second a distribution block moves. Mass drivers are amortized: a full load
+// (itemCapacity) fires once per reload, so that's the long-run rate between two drivers.
+function throughput(e) {
+  const f = e.fields;
+  if (e.class === 'MassDriver' && f.reload > 0) return f.itemCapacity * 60 / f.reload;
+  for (const st of ['itemsMoved', 'speed']) for (const v of statVals(e, st)) {
+    if (v.args[0] === 'Instant') return Infinity;
+    if (isUnit(v.args[0]) && typeof v.args[1] === 'number') return v.args[1];
+  }
+  if ((e.class === 'Router' || e.class === 'DuctRouter') && f.speed > 0) return 60 / f.speed;
+  return null;
+}
+const throughputCol = { label: 'Throughput /s', num: true, get: throughput, title: e => e.class === 'MassDriver' && e.fields.reload > 0 ? `Amortized: ${e.fields.itemCapacity} items per shot, one shot every ${fmt(e.fields.reload / 60)} s` : '' };
 const BLOCK_COLS = {
+  distribution: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, throughputCol, { label: 'Power use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   _: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Power use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   turret: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Range (blocks)', num: true, get: e => statNum(e, 'shootRange') }, { label: 'Fire rate /s', num: true, get: e => statNum(e, 'reload') }, { label: 'Air', get: e => e.fields.targetAir ? '✓' : '' }, { label: 'Ground', get: e => e.fields.targetGround ? '✓' : '' }, { label: 'Best DPS', num: true, get: e => { const d = turretDps(e); return d.length ? Math.max(...d.map(x => x.dps)) : null; } }, { label: 'DPS by ammo', get: e => `<span class="dpsammo">${turretDps(e).sort((a, b) => b.dps - a.dps).map(x => `<span class="da" title="${esc(x.label)}: ${fmt(x.dps, 0)} damage/s">${x.icon ? `<img src="${x.icon}" alt="">` : '⚡'}<b>${fmt(x.dps, 0)}</b></span>`).join('')}</span>` }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   production: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Tier', num: true, get: e => e.fields.tier }, { label: 'Base speed /s', num: true, get: e => statNum(e, 'drillSpeed') }, { label: 'Power /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
