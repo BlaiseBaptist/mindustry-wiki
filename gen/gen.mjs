@@ -1025,8 +1025,14 @@ function recipes() {
       }
     } else if ((ch.includes('GenericCrafter') || ch.includes('Separator')) && f.craftTime > 0) {
       const r = base(b, 'craft');
+      r.craftSeconds = f.craftTime / 60;
+      if (f.liquidCapacity) r.liquidCapacity = f.liquidCapacity;
       for (const st of f.outputItems ?? (f.outputItem ? [f.outputItem] : [])) r.outputs[st.item] = st.amount * 60 / f.craftTime;
-      for (const st of f.outputLiquids ?? (f.outputLiquid ? [f.outputLiquid] : [])) r.outputs[st.liquid] = st.amount * 60;
+      (f.outputLiquids ?? (f.outputLiquid ? [f.outputLiquid] : [])).forEach((st, i) => {
+        r.outputs[st.liquid] = st.amount * 60;
+        const dir = f.liquidOutputDirections?.[i];
+        if (dir >= 0) (r.liquidDirs ??= {})[st.liquid] = dir;
+      });
       if (f.results?.length) { const tot = f.results.reduce((t, x) => t + x.amount, 0); for (const st of f.results) r.outputs[st.item] = st.amount / tot * 60 / f.craftTime; r.random = true; }
       if (ch.includes('HeatProducer') && f.heatOutput > 0) r.outputs.heat = f.heatOutput;
       if (f.heatRequirement > 0) r.inputs.heat = f.heatRequirement;

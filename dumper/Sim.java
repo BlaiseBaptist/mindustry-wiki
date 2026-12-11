@@ -47,16 +47,15 @@ public class Sim implements ApplicationListener {
             JsonValue ports = spec.get("ports");
             String[] raws = spec.get("raws").asStringArray();
             float[] want = new float[raws.length], acc = new float[raws.length]; int[] fed = new int[raws.length];
+            Building[] entries = new Building[raws.length], belts = new Building[raws.length];
             float feedScale = Float.parseFloat(System.getProperty("feed", "1.25"));
-            Runnable feeder = () -> {};
-            if (raws.length > 0) {
-                Tile port = at(ports.get("input"), ox, oy);
-                Building entry = port.build;
-                Tile back = outside(port, -1);
-                // Represent the external mixed item belt. Inject at the requested rates.
-                attach(back, Blocks.conveyor, team, entry.rotation);
-                for (int i = 0; i < raws.length; i++) want[i] = spec.get("rawRates").getFloat(raws[i]) * feedScale / 60f;
-                feeder = () -> { for (int i = 0; i < raws.length; i++) { acc[i] += want[i]; Item it = Vars.content.item(raws[i]); while (acc[i] >= 1f && entry.acceptItem(back.build, it)) { entry.handleItem(back.build, it); acc[i] -= 1f; fed[i]++; } if (acc[i] > 5f) acc[i] = 5f; } };
+            for (int j = 0; j < raws.length; j++) {
+                JsonValue in = ports.get("items").get(raws[j]);
+                Tile port = at(in.get("at"), ox, oy), back = outside(port, -1);
+                entries[j] = port.build;
+                attach(back, Blocks.conveyor, team, port.build.rotation);
+                belts[j] = back.build;
+                want[j] = in.getFloat("rate") * feedScale / 60f;
             }
             var liquids = new ArrayList<LiquidFeed>();
             if (ports.has("liquids")) for (JsonValue in : ports.get("liquids")) {
@@ -66,7 +65,7 @@ public class Sim implements ApplicationListener {
             }
             if (!ports.get("excess").isNull()) attach(outside(at(ports.get("excess"), ox, oy), 1), Blocks.itemVoid, team, 0);
             if (ports.has("byproducts")) for (JsonValue exit : ports.get("byproducts")) {
-                attach(outside(at(exit.get("at"), ox, oy), 1), Blocks.itemVoid, team, 0);
+                attach(outside(at(exit.get("at"), ox, oy), 1), exit.getBoolean("liquid", false) ? Blocks.liquidVoid : Blocks.itemVoid, team, 0);
             }
             String product = spec.getString("product");
             Item item = Vars.content.item(product);
@@ -81,10 +80,24 @@ public class Sim implements ApplicationListener {
                 }
             }
             attach(out, liquid == null ? Blocks.vault : Blocks.liquidRouter, team, pd);
+            if (ports.has("seeds")) for (JsonValue seed : ports.get("seeds")) {
+                Building b = at(seed.get("craftAt"), ox, oy).build;
+                String res = seed.getString("res");
+                int amount = seed.getInt("amount");
+                if (seed.getBoolean("liquid")) b.liquids.add(Vars.content.liquid(res), amount);
+                else b.items.add(Vars.content.item(res), amount);
+            }
             // power
             if (!ports.get("node").isNull()) {
                 int nx = ox + ports.get("node").getInt(0), ny = oy + ports.get("node").getInt(1);
-                // power source: nearest empty tile to the first node, linked like a player would
+                if (ports.has("seeds")) for (JsonValue seed : ports.get("seeds")) {
+                Building b = at(seed.get("craftAt"), ox, oy).build;
+                String res = seed.getString("res");
+                int amount = seed.getInt("amount");
+                if (seed.getBoolean("liquid")) b.liquids.add(Vars.content.liquid(res), amount);
+                else b.items.add(Vars.content.item(res), amount);
+            }
+            // power source: nearest empty tile to the first node, linked like a player would
                 Tile ps = null;
                 for (int r = 1; r < 6 && ps == null; r++) for (int dx = -r; dx <= r && ps == null; dx++) for (int dy = -r; dy <= r && ps == null; dy++) { Tile t = Vars.world.tile(nx + dx, ny + dy); if (t != null && t.block() == Blocks.air) ps = t; }
                 ps.setBlock(Blocks.powerSource, team, 0); ps.build.configureAny(Vars.world.build(nx, ny).pos());
@@ -93,7 +106,16 @@ public class Sim implements ApplicationListener {
             double[] liquidFed = new double[liquids.size()];
             for (int i = 0; i < T; i++) {
                 Time.delta = 1f; Time.time += 1f; Vars.state.tick += 1;
-                feeder.run();
+                for (int j = 0; j < raws.length; j++) {
+                    acc[j] += want[j];
+                    Item it = Vars.content.item(raws[j]);
+                    while (acc[j] >= 1f && entries[j].acceptItem(belts[j], it)) {
+                        entries[j].handleItem(belts[j], it);
+                        acc[j] -= 1f;
+                        fed[j]++;
+                    }
+                    acc[j] = Math.min(5f, acc[j]);
+                }
                 for (int j = 0; j < liquids.size(); j++) {
                     var f = liquids.get(j);
                     float amount = Math.min(f.rate / 60f, f.port.block.liquidCapacity - f.port.liquids.get(f.liquid));
@@ -106,8 +128,21 @@ public class Sim implements ApplicationListener {
                 if (liquid != null) {
                     // Empty the meter so a long run doesn't back up the conduit.
                     received += out.build.liquids.get(liquid);
+                    for (Liquid other : Vars.content.liquids()) if (other != liquid && out.build.liquids.get(other) > 1e-4f) {
+                        throw new IllegalStateException("product outlet carried " + other.name + ", not just " + product);
+                    }
                     out.build.liquids.clear();
-                } else received = out.build.items.get(item);
+                } else {
+                    int batch = out.build.items.get(item);
+                    if (out.build.items.total() != batch) throw new IllegalStateException("product outlet carried another item: " + out.build.items);
+                    received += batch;
+                    out.build.items.clear();
+                }
+                for (int j = 0; j < raws.length; j++) {
+                    if (entries[j].items.total() != entries[j].items.get(Vars.content.item(raws[j]))) {
+                        throw new IllegalStateException("mixed input for " + raws[j] + ": " + entries[j].items);
+                    }
+                }
                 if (i == half - 1) { atHalf = received; fedHalf = fed.clone(); }
             }
             System.out.println("RESULT product=" + product + " total=" + Strings.autoFixed((float)received, 3) + " rate=" + Strings.autoFixed((float)((received - atHalf) / (T - half) * 60), 3) + "/s");
