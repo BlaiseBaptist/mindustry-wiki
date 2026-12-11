@@ -187,6 +187,18 @@ function bulletDamage(bl, depth = 0) { // total damage of one bullet incl. splas
   if (hasFrag(bl)) d += bl.fragBullets * bulletDamage(bl.fragBullet, depth + 1) * 0.5; // frags rarely all hit
   return d;
 }
+// Continuous beams (meltdown, sublimate, lustre, vela) hit every damageInterval ticks while on,
+// not once per reload, so their DPS is damage × hits/s × the share of time the beam is on.
+const isBeam = bl => bl?.damageInterval > 0 && (bl.continuous || /PointLaser/.test(bl.$class ?? ''));
+const beamHits = bl => 60 / bl.damageInterval;
+// LaserTurret (meltdown): fires shootDuration ticks, then cools for `reload` ticks, which only
+// counts down at coolant amount × heat capacity × coolantMultiplier per tick (no coolant, no refire).
+function laserCoolants(e) {
+  const f = e.fields, c = f.coolant;
+  if (!(f.shootDuration > 0) || !c?.amount) return [];
+  return (C.liquid ?? []).filter(l => !l.hidden && !l.fields.gas && l.fields.temperature <= (c.maxTemp ?? 1) && l.fields.flammability <= (c.maxFlammability ?? 1))
+    .map(l => ({ liquid: l, duty: f.shootDuration / (f.shootDuration + f.reload / (c.amount * l.fields.heatCapacity * (f.coolantMultiplier ?? 1))) }));
+}
 function bulletTags(bl) {
   const t = [];
   const st = refOf(bl.status);
@@ -209,10 +221,19 @@ const BULLET_COLS = [
   { label: 'Damage', title: 'Direct hit damage', get: r => r.bl.damage > 0 ? fmt(r.bl.damage) : null },
   { label: 'Area', title: 'Splash damage · radius in blocks', get: r => r.bl.splashDamage > 0 ? `${fmt(r.bl.splashDamage)} <span class="muted">· ${fmt(r.bl.splashDamageRadius / 8, 1)}b</span>` : null },
   { label: 'Pierce', get: r => r.bl.pierce || r.bl.pierceBuilding ? (r.bl.pierceCap > 0 ? `${r.bl.pierceCap}` : '∞') : null },
-  { label: 'Fire rate', title: 'Shots per second with this ammo', get: r => r.rate ? `${fmt(r.rate)}/s` : null },
-  { label: 'DPS', title: 'Rough damage per second: (direct + splash + half of frags/lightning) × fire rate, single target', get: r => r.rate && bulletDamage(r.bl) > 0 ? `<b>${fmt(bulletDamage(r.bl) * r.rate, 0)}</b>` : null },
+  { label: 'Fire rate', title: 'Shots per second with this ammo (beams: damage ticks per second while firing)', get: r => isBeam(r.bl) ? `beam · ${fmt(beamHits(r.bl))} hits/s` : r.rate ? `${fmt(r.rate)}/s` : null },
+  { label: 'DPS', title: 'Rough damage per second: (direct + splash + half of frags/lightning) × fire rate, single target. Beams: damage × hits/s while firing, then averaged over the fire/cooldown cycle', get: r => {
+    if (isBeam(r.bl)) {
+      const on = bulletDamage(r.bl) * beamHits(r.bl);
+      if (!(on > 0)) return null;
+      const avg = (r.cycles ?? []).map(x => `${fmt(on * x.duty, 0)}${x.label ? ` ${x.label}` : ''}`).join(' · ');
+      return `<b>${fmt(on, 0)}</b> <span class="muted">firing${avg ? ` · ${avg} sustained` : ''}</span>`;
+    }
+    return r.rate && bulletDamage(r.bl) > 0 ? `<b>${fmt(bulletDamage(r.bl) * r.rate, 0)}</b>` : null;
+  } },
   { label: 'Vs buildings', get: r => r.bl.buildingDamageMultiplier !== undefined && r.bl.buildingDamageMultiplier !== 1 ? `${fmt(r.bl.buildingDamageMultiplier * 100, 0)}%` : null },
-  { label: 'Shots / item', get: r => r.ammo ? fmt(r.bl.ammoMultiplier ?? 1) : null },
+  { label: 'Bullets / item', title: 'Bullets fired per item loaded (ammo multiplier ÷ ammo per shot, × shots per salvo when a salvo uses ammo once)', get: r => r.perItem ? fmt(r.perItem) : null },
+  { label: 'Dmg / item', title: 'Rough damage per item of ammo: bullet damage (as for DPS) × bullets per item. Higher = more ammo-efficient', get: r => r.perItem && !isBeam(r.bl) && bulletDamage(r.bl) > 0 ? `<b>${fmt(bulletDamage(r.bl) * r.perItem, 0)}</b>` : null },
   { label: 'Effects', cls: 'fx', get: r => bulletTags(r.bl) || null },
 ];
 function bulletTable(first, rows) {
@@ -223,12 +244,53 @@ function bulletTable(first, rows) {
 // Rough single-target DPS for each ammo a turret takes (same estimate as the ammo table).
 function turretDps(e) {
   const base = statNum(e, 'reload');
-  if (!base) return [];
   const kvs = e.fields.ammoTypes ?? (e.fields.shootType ? [{ key: null, value: e.fields.shootType }] : []);
   return kvs.map(kv => {
     const it = kv.key ? refOf(kv.key) : null, bl = kv.value ?? {};
-    return { key: it ? it.name : 'power', label: it ? it.localizedName : 'Power', icon: it?.hasIcon ? `/icons/${it.type}/${it.name}.png` : '', dps: bulletDamage(bl) * base * (bl.reloadMultiplier ?? 1) };
-  }).filter(x => x.dps > 0);
+    const row = { key: it ? it.name : 'power', label: it ? it.localizedName : 'Power', icon: it?.hasIcon ? `/icons/${it.type}/${it.name}.png` : '' };
+    if (!isBeam(bl)) return base ? [{ ...row, dps: bulletDamage(bl) * base * (bl.reloadMultiplier ?? 1) }] : [];
+    const on = bulletDamage(bl) * beamHits(bl), cool = laserCoolants(e);
+    // A laser turret needs coolant to refire, so list its sustained DPS per coolant.
+    return cool.length ? cool.map(x => ({ key: x.liquid.name, label: `${row.label} + ${x.liquid.localizedName} coolant`, icon: x.liquid.hasIcon ? `/icons/liquid/${x.liquid.name}.png` : '', dps: on * x.duty }))
+      : [{ ...row, dps: on }];
+  }).flat().filter(x => x.dps > 0);
+}
+// Coolant and overdrive data for the turret table's boost buttons (applied in app.js).
+// Coolant adds amount × heat capacity × coolantMultiplier to the reload counter each tick
+// (ReloadTurret.updateCooling), on top of the normal 1 per tick, and overdrive speeds up both.
+// Laser turrets (meltdown) already list DPS per coolant, and overdrive shortens beam and cooldown alike.
+function turretBoost(e) {
+  if (e.fields.shootDuration > 0 && e.class === 'LaserTurret') return { laser: 1 };
+  const c = e.fields.coolant, cool = {};
+  if (c?.amount) for (const name of ['water', 'cryofluid']) {
+    const l = get('liquid', name);
+    if (!l) continue;
+    const ok = c.$class === 'ConsumeCoolant' ? !l.fields.gas && l.fields.temperature <= (c.maxTemp ?? 0.5) && l.fields.flammability < (c.maxFlammability ?? 0.1) && l.fields.coolant !== false
+      : c.liquid?.name === name;
+    if (ok) cool[name] = +(c.amount * l.fields.heatCapacity * (e.fields.coolantMultiplier ?? 5)).toFixed(6);
+  }
+  // Beam turrets (lustre, sublimate) deal damage on the bullet's own timer, so overdrive doesn't raise their DPS.
+  const beam = Object.values(e.fields.ammoTypes ?? {}).map(kv => kv.value).concat(e.fields.shootType ?? []).some(bl => bl?.damageInterval > 0 && (bl.continuous || /PointLaser/.test(bl.$class ?? '')));
+  return { cool, od: e.fields.canOverdrive !== false && !beam ? 1 : 0 };
+}
+function turretBoostBar() {
+  const proj = get('block', 'overdrive-projector'), dome = get('block', 'overdrive-dome');
+  const ods = [[1, 'None']];
+  if (proj) ods.push([proj.fields.speedBoost, `${esc(proj.localizedName)} ${fmt(proj.fields.speedBoost)}×`], [proj.fields.speedBoost + proj.fields.speedBoostPhase, `+ phase fabric ${fmt(proj.fields.speedBoost + proj.fields.speedBoostPhase)}×`]);
+  if (dome) ods.push([dome.fields.speedBoost, `${esc(dome.localizedName)} ${fmt(dome.fields.speedBoost)}×`]);
+  const liq = n => { const l = get('liquid', n); return l ? `<button data-cool="${n}">${l.hasIcon ? `<img src="/icons/liquid/${n}.png" alt="">` : ''}${esc(l.localizedName)}</button>` : ''; };
+  return `<div class="tboost"><span class="grp">Coolant <button data-cool="" class="on">None</button>${liq('water')}${liq('cryofluid')}</span><span class="grp">Overdrive <button data-od="1" class="on">None</button>${ods.slice(1).map(([v, l]) => `<button data-od="${v}">${l}</button>`).join('')}</span><span class="muted">Fire rate and DPS update to match. Turrets that only take water use water when cryofluid is picked.</span></div>`;
+}
+// Bullets one item of ammo is worth: an item adds (int) ammoMultiplier ammo, each use takes
+// ammoPerShot, and a use fires the whole salvo when consumeAmmoOnce is set (else one bullet).
+function bulletsPerItem(e, bl) {
+  const f = e.fields;
+  return Math.trunc(bl?.ammoMultiplier ?? 2) / (f.ammoPerShot || 1) * (f.consumeAmmoOnce ? (f.shoot?.shots ?? 1) : 1);
+}
+// Rough damage per item for each item ammo a turret takes, best first.
+function turretDmgPerItem(e) {
+  return (e.fields.ammoTypes ?? []).map(kv => ({ it: refOf(kv.key), bl: kv.value ?? {} })).filter(x => x.it?.type === 'item' && !isBeam(x.bl))
+    .map(x => ({ label: x.it.localizedName, dmg: bulletDamage(x.bl) * bulletsPerItem(e, x.bl) })).filter(x => x.dmg > 0).sort((a, b) => b.dmg - a.dmg);
 }
 function ammoTable(e, kvs) {
   if (!kvs?.length) return '';
@@ -236,7 +298,8 @@ function ammoTable(e, kvs) {
   return bulletTable('Ammo', kvs.map(kv => {
     const it = refOf(kv.key);
     const ammo = it && (it.type === 'item' || it.type === 'liquid');
-    return { name: ammo ? chip(it) : '<span class="muted">Power</span>', bl: kv.value ?? {}, rate: base ? base * (kv.value?.reloadMultiplier ?? 1) : null, ammo: it?.type === 'item' };
+    const cycles = laserCoolants(e).map(x => ({ duty: x.duty, label: `with ${chip(x.liquid)}` }));
+    return { name: ammo ? chip(it) : '<span class="muted">Power</span>', bl: kv.value ?? {}, rate: base ? base * (kv.value?.reloadMultiplier ?? 1) : null, ammo: it?.type === 'item', perItem: it?.type === 'item' ? bulletsPerItem(e, kv.value) : null, cycles };
   }));
 }
 function weaponsTable(ws) {
@@ -245,7 +308,9 @@ function weaponsTable(ws) {
   const rows = ws.filter(w => w.display !== false && w.bullet).filter(w => { const k = `${w.name}|${Math.abs(w.x ?? 0)}|${w.y}|${w.reload}`; if (seenW.has(k)) return false; seenW.add(k); return true; }).map(w => {
     const shots = w.shoot?.shots ?? 1, mult = w.mirror && !w.alternate ? 2 : 1;
     const rate = w.reload > 0 ? (60 / w.reload) * shots * mult * (w.mirror && w.alternate ? 2 : 1) : null;
-    return { name: `${esc(humanize((w.name || w.$class).replace(/-/g, ' ')))}${w.mirror ? ' <span class="muted">×2</span>' : ''}`, bl: w.bullet, rate };
+    // Continuous weapons hold the beam for its lifetime, then reload.
+    const cycles = w.continuous && !w.alwaysContinuous && w.bullet.lifetime > 0 ? [{ duty: w.bullet.lifetime / (w.bullet.lifetime + (w.reload ?? 0)) }] : [];
+    return { name: `${esc(humanize((w.name || w.$class).replace(/-/g, ' ')))}${w.mirror ? ' <span class="muted">×2</span>' : ''}`, bl: w.bullet, rate, cycles };
   });
   return rows.length ? bulletTable('Weapon', rows) : '';
 }
@@ -660,9 +725,10 @@ ${icons ? `<div class="sres">${icons}</div>` : ''}${alsoTxt}</div>`);
 
 // ---------- list pages ----------
 const statNum = (e, stat) => { for (const v of statVals(e, stat)) { const a = v.args; if (isUnit(a[0]) && typeof a[1] === 'number') return a[1]; } return null; };
-function sortable(cols, rows) {
-  return `<table class="data sortable"><thead><tr>${cols.map(c => `<th${c.num ? ' data-num' : ''}>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(e =>
-    `<tr data-planets="${planetsOf(e).join(' ')}">${cols.map(c => { const v = c.get(e); return c.num ? `<td data-v="${v ?? ''}"${c.title?.(e) ? ` title="${esc(c.title(e))}"` : ''}>${v === null || v === undefined ? '—' : v === Infinity ? 'instant' : fmt(v)}</td>` : `<td>${v ?? ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+function sortable(cols, rows, { cls = '', rowAttrs } = {}) {
+  const tdc = c => c.cls ? ` class="${c.cls}"` : '';
+  return `<table class="data sortable${cls ? ' ' + cls : ''}"><thead><tr>${cols.map(c => `<th${c.num ? ' data-num' : ''}>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(e =>
+    `<tr data-planets="${planetsOf(e).join(' ')}"${rowAttrs ? rowAttrs(e) : ''}>${cols.map(c => { const v = c.get(e); return c.num ? `<td${tdc(c)} data-v="${v ?? ''}"${c.title?.(e) ? ` title="${esc(c.title(e))}"` : ''}>${v === null || v === undefined ? '—' : v === Infinity ? 'instant' : fmt(v)}</td>` : `<td${tdc(c)}>${v ?? ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
 }
 const nameCol = { label: 'Name', get: e => chip(e) };
 const planetCol = { label: 'Planet', get: e => planetBadges(e) };
@@ -686,7 +752,7 @@ const throughputCol = { label: 'Throughput /s', num: true, get: throughput, titl
 const BLOCK_COLS = {
   distribution: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, throughputCol, { label: 'Power use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   _: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Power use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
-  turret: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Range (blocks)', num: true, get: e => statNum(e, 'shootRange') }, { label: 'Fire rate /s', num: true, get: e => statNum(e, 'reload') }, { label: 'Air', get: e => e.fields.targetAir ? '✓' : '' }, { label: 'Ground', get: e => e.fields.targetGround ? '✓' : '' }, { label: 'Best DPS', num: true, get: e => { const d = turretDps(e); return d.length ? Math.max(...d.map(x => x.dps)) : null; } }, { label: 'DPS by ammo', get: e => `<span class="dpsammo">${turretDps(e).sort((a, b) => b.dps - a.dps).map(x => `<span class="da" role="button" tabindex="0" data-ammo="${x.key}" data-dps="${x.dps}" title="${esc(x.label)}: ${fmt(x.dps, 0)} damage/s (click to sort by ${esc(x.label)} DPS)">${x.icon ? `<img src="${x.icon}" alt="">` : '⚡'}<b>${fmt(x.dps, 0)}</b></span>`).join('')}</span>` }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
+  turret: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Range (blocks)', num: true, get: e => statNum(e, 'shootRange') }, { label: 'Fire rate /s', num: true, cls: 'tfr', get: e => statNum(e, 'reload') }, { label: 'Air', get: e => e.fields.targetAir ? '✓' : '' }, { label: 'Ground', get: e => e.fields.targetGround ? '✓' : '' }, { label: 'Best DPS', num: true, cls: 'tbest', get: e => { const d = turretDps(e); return d.length ? Math.max(...d.map(x => x.dps)) : null; } }, { label: 'Dmg / item', num: true, title: e => turretDmgPerItem(e).map(x => `${x.label}: ${fmt(x.dmg, 0)}`).join(' · ') || null, get: e => turretDmgPerItem(e)[0]?.dmg ?? null }, { label: 'DPS by ammo', get: e => `<span class="dpsammo">${turretDps(e).sort((a, b) => b.dps - a.dps).map(x => `<span class="da" role="button" tabindex="0" data-ammo="${x.key}" data-dps="${x.dps}" data-base="${x.dps}" title="${esc(x.label)}: ${fmt(x.dps, 0)} damage/s (click to sort by ${esc(x.label)} DPS)">${x.icon ? `<img src="${x.icon}" alt="">` : '⚡'}<b>${fmt(x.dps, 0)}</b></span>`).join('')}</span>` }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   production: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Tier', num: true, get: e => e.fields.tier }, { label: 'Base speed /s', num: true, get: e => statNum(e, 'drillSpeed') }, { label: 'Power /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   power: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Generation /s', num: true, get: e => statNum(e, 'basePowerGeneration') }, { label: 'Use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Capacity', num: true, get: e => statNum(e, 'powerCapacity') }, { label: 'Range', num: true, get: e => statNum(e, 'powerRange') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   defense: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'HP / tile', num: true, get: e => e.fields.health / (e.fields.size ** 2) }, { label: 'Armor', num: true, get: e => e.fields.armor }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
@@ -702,7 +768,8 @@ function listPages() {
     const list = C.block.filter(b => b.kind === k);
     if (!list.length) continue;
     body += `<h2 id="${k}">${l} <span class="muted">(${list.length})</span></h2>`;
-    body += (k === 'environment' || k === 'special') ? grid(list) : sortable(BLOCK_COLS[k] ?? BLOCK_COLS._, list);
+    if (k === 'turret') body += turretBoostBar() + sortable(BLOCK_COLS.turret, list, { cls: 'turrets', rowAttrs: e => ` data-boost="${esc(JSON.stringify(turretBoost(e)))}"` });
+    else body += (k === 'environment' || k === 'special') ? grid(list) : sortable(BLOCK_COLS[k] ?? BLOCK_COLS._, list);
   }
   write('block/index.html', page({ title: 'Blocks', crumbs: [['/', 'Home'], [null, 'Blocks']], body }));
   // units by tag

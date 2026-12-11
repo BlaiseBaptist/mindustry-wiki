@@ -69,6 +69,50 @@
     table.addEventListener('click', ev => { const d = ev.target.closest('.da[data-ammo]'); if (d) sortAmmo(d.dataset.ammo); });
     table.addEventListener('keydown', ev => { const d = ev.target.closest('.da[data-ammo]'); if (d && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); sortAmmo(d.dataset.ammo); } });
   }
+  // turret table: coolant and overdrive buttons rescale fire rate and DPS
+  for (const bar of document.querySelectorAll('.tboost')) {
+    const table = bar.nextElementSibling;
+    if (!table?.matches('table.turrets')) continue;
+    const fmt = (n, d = 2) => Math.abs(n) >= 1000 ? n.toLocaleString('en-US', { maximumFractionDigits: 0 }) : String(+n.toFixed(d));
+    const rows = [...table.tBodies[0].rows].map(r => ({ r, b: JSON.parse(r.dataset.boost || '{}'), fr: r.querySelector('.tfr'), best: r.querySelector('.tbest'), da: [...r.querySelectorAll('.da[data-base]')] }));
+    for (const x of rows) { x.fr0 = x.fr?.dataset.v === '' ? null : +x.fr?.dataset.v; x.best0 = x.best?.dataset.v === '' ? null : +x.best?.dataset.v; }
+    let st = { cool: '', od: 1 };
+    try { st = { ...st, ...JSON.parse(localStorage.getItem('turretBoost') || '{}') }; } catch {}
+    const setCell = (td, v, d) => { if (!td || v === null || isNaN(v)) return; td.dataset.v = v; td.textContent = fmt(v, d); };
+    const apply = () => {
+      bar.querySelectorAll('[data-cool]').forEach(b => b.classList.toggle('on', b.dataset.cool === st.cool));
+      bar.querySelectorAll('[data-od]').forEach(b => b.classList.toggle('on', +b.dataset.od === st.od));
+      for (const x of rows) {
+        if (x.b.laser) {
+          // meltdown: its chips are already per coolant; pick the matching one for best DPS
+          const pick = st.cool && x.da.find(d => d.dataset.ammo === st.cool);
+          setCell(x.best, pick ? +pick.dataset.base : x.best0);
+          continue;
+        }
+        const liq = st.cool && (x.b.cool?.[st.cool] !== undefined ? st.cool : x.b.cool?.water !== undefined ? 'water' : '');
+        const m = (1 + (liq ? x.b.cool[liq] : 0)) * (x.b.od ? st.od : 1);
+        const why = [liq && `${liq === 'cryofluid' ? 'cryofluid' : 'water'} cooled`, x.b.od && st.od > 1 && `${st.od}× overdrive`].filter(Boolean).join(', ');
+        x.r.title = why ? `${fmt(m)}× fire rate (${why})` : '';
+        if (x.fr0 !== null) setCell(x.fr, x.fr0 * m);
+        if (x.best0 !== null) setCell(x.best, x.best0 * m);
+        for (const d of x.da) {
+          const v = +d.dataset.base * m;
+          d.dataset.dps = v; d.querySelector('b').textContent = fmt(v, 0);
+          d.title = d.title.replace(/: [\d,.]+ damage\/s/, `: ${fmt(v, 0)} damage/s`);
+        }
+      }
+      // keep the current order key, now with the new numbers
+      const th = table.querySelector('th.asc, th.desc');
+      if (table.dataset.ammo) { const k = table.dataset.ammo; table.dataset.ammoDir = table.dataset.ammoDir === 'desc' ? 'asc' : 'desc'; table.querySelector(`.da[data-ammo="${k}"]`)?.click(); }
+      else if (th) { th.classList.toggle('asc'); th.classList.toggle('desc'); th.click(); }
+    };
+    bar.addEventListener('click', ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      if ('cool' in b.dataset) st.cool = b.dataset.cool; else st.od = +b.dataset.od;
+      localStorage.setItem('turretBoost', JSON.stringify(st)); apply();
+    });
+    apply();
+  }
   for (const f of document.querySelectorAll('.filter')) {
     const saved = localStorage.getItem('planet') ?? '';
     const apply = p => {

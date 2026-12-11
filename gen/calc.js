@@ -10,6 +10,12 @@
   const rateTxt = (r, v) => perMin(r) ? `${fmt(v * 60)} <small>/min</small>` : `${fmt(v)} <small>${unitLbl(r)}</small>`;
   const unitLbl = r => R[r]?.type === 'heat' ? 'heat' : R[r]?.type === 'power' ? 'power/s' : R[r]?.type === 'liquid' ? 'units/s' : '/s';
   const ic = (src, cls = 'ic') => src ? `<img class="${cls}" src="${src}" alt="">` : '';
+  // Building counts: round up, but forgive float noise so an exact 11 doesn't show as 12.
+  const tol = c => 1e-6 * Math.max(1, c);
+  const ceilN = c => Math.ceil(c - tol(c));
+  const isWhole = c => Math.abs(c - Math.round(c)) <= tol(c);
+  // URL numbers: 4 decimals normally, more when that would lose an exact building count.
+  const urlNum = v => { const a = +v.toFixed(4); return Math.abs(a - v) <= 1e-9 * Math.max(1, v) ? a : +v.toPrecision(10); };
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
 
   const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, view: 'list', od: '', imp: new Set() };
@@ -42,7 +48,7 @@
   let typing = false;
   function writeHash(push = true) {
     const h = new URLSearchParams();
-    for (const t of state.targets) h.append(t.res, +(t.rate * state.mul).toFixed(4));
+    for (const t of state.targets) h.append(t.res, urlNum(t.rate * state.mul));
     h.set('p', state.planet);
     for (const [k, v] of Object.entries(state.use)) h.set('use.' + k, v);
     if (state.raw.size) h.set('raw', [...state.raw].join(','));
@@ -72,6 +78,14 @@
     Object.keys(a.inputs).length - Object.keys(b.inputs).length ||
     (a.power > 0) - (b.power > 0) ||
     b.outputs[res] - a.outputs[res]);
+  // Dropdown order: keep each kind (drills, crafters, imports...) where the ranking puts it,
+  // but list same-kind options in game order (Mechanical, Pneumatic, Laser, Airblast).
+  const recipeIdx = new Map(D.recipes.map((r, i) => [r, i]));
+  const pickOrder = opts => {
+    const kindRank = new Map();
+    opts.forEach(o => { if (!kindRank.has(o.kind)) kindRank.set(o.kind, kindRank.size); });
+    return [...opts].sort((a, b) => kindRank.get(a.kind) - kindRank.get(b.kind) || recipeIdx.get(a) - recipeIdx.get(b));
+  };
   const POWER_DEFAULT = { serpulo: 'combustion-generator:coal', erekir: 'turbine-condenser' };
   // "From scrap": prefer the scrap chain (pulverizer, melter, separator, disassembler).
   const SCRAP_PREF = { sand: 'pulverizer', slag: 'melter', copper: 'separator', lead: 'separator', graphite: 'separator', titanium: 'separator', thorium: 'disassembler' };
@@ -122,7 +136,7 @@
     const walk = n => {
       if (n.leaf) { if (n.leaf !== 'byproduct') t.raw[n.res] = (t.raw[n.res] ?? 0) + n.rate; return; }
       const b = n.recipe.block;
-      t.buildings[b] = (t.buildings[b] ?? 0) + (n.recipe.kind === 'import' ? Math.ceil(n.count - 1e-9) : n.count); // a landing pad takes one item type
+      t.buildings[b] = (t.buildings[b] ?? 0) + (n.recipe.kind === 'import' ? ceilN(n.count) : n.count); // a landing pad takes one item type
       t.power += n.recipe.power * n.count;
       for (const [o, amt] of Object.entries(n.recipe.outputs)) if (o !== n.res) t.by[o] = (t.by[o] ?? 0) + amt * n.count * (n.boosted ? n.recipe.boost.mult : 1);
       n.children.forEach(walk);
@@ -166,7 +180,7 @@
     const T = totals([node]);
     let area = 0, gens = 0, cost = Object.create(null), nb = 0;
     for (const [b, c] of Object.entries(T.buildings)) {
-      const n = Math.ceil(c - 1e-9);
+      const n = ceilN(c);
       nb += n; area += n * (B[b].size ** 2);
       for (const [it, a] of Object.entries(B[b].req ?? {})) cost[it] = (cost[it] ?? 0) + a * n;
       if (b === node.recipe?.block) gens = n;
@@ -260,7 +274,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   // fallback: every building, packed by type with gaps for conveyors, for wiring by hand
   async function looseBlueprint(T) {
     const skip = new Set(D.recipes.filter(r => (r.kind === 'drill' || r.kind === 'pump') && !r.anywhere).map(r => r.block)); // need ore / liquid floor
-    const groups = Object.entries(T.buildings).filter(([b]) => !skip.has(b)).map(([b, c]) => [b, Math.ceil(c - 1e-9)]).filter(([, n]) => n > 0)
+    const groups = Object.entries(T.buildings).filter(([b]) => !skip.has(b)).map(([b, c]) => [b, ceilN(c)]).filter(([, n]) => n > 0)
       .sort((a, b) => (B[b[0]].size ?? 1) - (B[a[0]].size ?? 1));
     const od = odInfo();
     if (od) groups.push([od.block, 1]);
@@ -337,7 +351,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       else if (n.leaf === 'byproduct') bottom = '<span class="byp">♻ byproduct</span>';
       else if (n.leaf === 'loop') bottom = '<span class="muted">loop</span>';
       else if (n.leaf === 'none') bottom = '<span class="muted">raw</span>';
-      else { const b = B[n.recipe.block]; bottom = `${ic(b.icon)}<b>${Math.ceil(n.count - 1e-9)}×</b><span class="fb">${esc(b.name)}</span>${n.boosted ? `<span class="fboost" title="boosted">${ic(R[n.recipe.boost.res]?.icon)}</span>` : ''}${n.recipe.power ? `<span class="pw">⚡${fmt(n.recipe.power * n.count, 0)}</span>` : ''}`; }
+      else { const b = B[n.recipe.block]; bottom = `${ic(b.icon)}<b>${ceilN(n.count)}×</b><span class="fb">${esc(b.name)}</span>${n.boosted ? `<span class="fboost" title="boosted">${ic(R[n.recipe.boost.res]?.icon)}</span>` : ''}${n.recipe.power ? `<span class="pw">⚡${fmt(n.recipe.power * n.count, 0)}</span>` : ''}`; }
       cards.push(`<div class="fcard${it.d === 0 ? ' root' : ''}${n.leaf ? ' leaf' : ''}" style="left:${it.x}px;top:${it.y}px;width:${W}px;height:${H}px">
 <a class="ftop" href="${res.url ?? '#'}">${ic(res.icon)}<span>${esc(res.name ?? n.res)}</span><b>${rateTxt(n.res, n.rate)}</b></a><div class="fbot">${bottom}</div></div>`);
     }
@@ -355,8 +369,13 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     else if (n.leaf === 'byproduct') right = `<span class="byp" title="Made as a side output elsewhere in this chain">♻ covered by byproducts</span>`;
     else {
       const b = B[n.recipe.block];
-      right = `<span class="bld">${ic(b.icon)}<b>${Math.ceil(n.count - 1e-9)}×</b> <span class="muted">(${fmt(n.count)})</span></span>
-${opts.length > 1 ? `<select class="pick" data-res="${n.res}">${opts.map(o => `<option value="${o.key}"${o === n.recipe ? ' selected' : ''}>${esc(recipeLabel(o))}</option>`).join('')}</select>` : `<a href="${b.url}">${esc(b.name)}</a>`}
+      const N = ceilN(n.count), whole = isWhole(n.count);
+      const ti = depth === 0 && n.ti != null ? n.ti : null;
+      const cnt = ti == null ? `<b>${N}×</b>`
+        : whole ? `<span class="bstep"><button type="button" data-bti="${ti}" data-bn="${N - 1}"${N <= 1 ? ' disabled' : ''} title="One ${esc(b.name)} fewer" aria-label="one block fewer">−</button><b>${N}×</b><button type="button" data-bti="${ti}" data-bn="${N + 1}" title="One more ${esc(b.name)}" aria-label="one block more">+</button></span>`
+        : `<button type="button" class="bset" data-bti="${ti}" data-bn="${N}" title="Set the target to exactly ${N} ${esc(b.name)}"><b>${N}×</b></button>`;
+      right = `<span class="bld">${ic(b.icon)}${cnt} <span class="muted">(${fmt(n.count)})</span></span>
+${opts.length > 1 ? `<select class="pick" data-res="${n.res}">${pickOrder(opts).map(o => `<option value="${o.key}"${o === n.recipe ? ' selected' : ''}>${esc(recipeLabel(o))}</option>`).join('')}</select>` : `<a href="${b.url}">${esc(b.name)}</a>`}
 ${n.recipe.boost ? `<label class="boost${n.boosted ? ' on' : ''}" title="Boost with ${esc(R[n.recipe.boost.res]?.name ?? '')}: ${fmt(n.recipe.boost.mult)}× speed for ${fmt(n.recipe.boost.rate)} ${unitLbl(n.recipe.boost.res)} per drill"><input type="checkbox" data-boost="${n.res}"${n.boosted ? ' checked' : ''}>${ic(R[n.recipe.boost.res]?.icon)} ${fmt(n.recipe.boost.mult)}×</label>` : ''}
 ${n.recipe.kind === 'import' && n.recipe.sendRate ? `<span class="imp" title="Launch pads in other sectors have to send this much">🚀 ${fmt(n.rate / n.recipe.sendRate)} ${esc(B[n.recipe.sender]?.name ?? 'launch pad')}s sending</span>` : ''}${n.od > 1 ? `<span class="odtag" title="Overdriven">⏩ ${fmt(n.od)}×</span>` : ''}
 ${n.fromBy ? `<span class="byp" title="Made as a side output elsewhere in this chain">♻ ${fmt(perMin(n.res) ? n.fromBy * 60 : n.fromBy)} from byproducts</span>` : ''}
@@ -390,7 +409,7 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
     const ods = (D.overdrive ?? []).filter(o => !state.planet || !o.planets.length || o.planets.includes(state.planet));
     $('c-od-wrap').hidden = !ods.length;
     $('c-import-wrap').hidden = !D.recipes.some(r => r.kind === 'import' && onPlanet(r));
-    $('c-od-seg').innerHTML = `<button type="button" data-od="" class="${state.od ? '' : 'on'}">None</button>` + ods.map(o => `<button type="button" data-od="${o.key}" class="${state.od === o.key ? 'on' : ''}" title="${esc(o.name)}: ${fmt(o.mult * 100, 0)}% speed, ${fmt(o.range)} block range, ${fmt(o.power)} power/s">${ic(o.icon)}${fmt(o.mult)}×${o.phase ? ' ⚗' : ''}</button>`).join('');
+    $('c-od-seg').innerHTML = `<button type="button" data-od="" class="${state.od ? '' : 'on'}">None</button>` + ods.map(o => `<button type="button" data-od="${o.key}" class="${state.od === o.key ? 'on' : ''}" title="${esc(o.name)}: ${fmt(o.mult * 100, 0)}% speed, ${fmt(o.range)} block range, ${fmt(o.power)} power/s${o.phase ? ', burns phase fabric' : ''}">${ic(o.icon)}${o.phase ? `+${ic(R['phase-fabric']?.icon)}` : ''}${fmt(o.mult)}×</button>`).join('');
     $('c-scrap-wrap').hidden = state.planet === 'erekir';
     // When we're only making power, the same toggle means "net": generators also power
     // their own fuel chain. Unticked, the target is gross generator output.
@@ -442,7 +461,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     closePicker();
     render();
   }
-  function renderOut() {
+  function compute() {
     pool = Object.create(null);
     const onlyPower = state.targets.every(t => t.res === 'power');
     // A power target is net output: gross it up until it also covers its own fuel chain's power.
@@ -460,6 +479,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
       return node;
     };
     const nodes = state.targets.map(expandTarget);
+    nodes.forEach((n, i) => { n.ti = i; });
     let T = totals(nodes);
     let genNode = null;
     if (state.selfPower && !onlyPower && T.power > 0) {
@@ -480,6 +500,27 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
       nodes.push(genNode);
       T = totals(nodes);
     }
+    return { nodes, T, genNode, onlyPower };
+  }
+  // Pick target i's rate so its top building count comes out at exactly n. The count is
+  // affine in the rate (or close, with net power), so a few secant steps nail it.
+  function setBlocks(i, n) {
+    const t = state.targets[i];
+    const countAt = r => { t.rate = r; const c = compute().nodes[i]; return c.recipe ? c.count : NaN; };
+    let r0 = t.rate, c0 = countAt(r0);
+    if (!(c0 > 0)) { t.rate = r0; return; }
+    let r1 = r0 * n / c0;
+    for (let k = 0; k < 8; k++) {
+      const c1 = countAt(r1);
+      if (!Number.isFinite(c1) || Math.abs(c1 - n) <= 1e-9 * n) break;
+      const slope = (c1 - c0) / (r1 - r0);
+      const r2 = Number.isFinite(slope) && slope > 0 ? r1 + (n - c1) / slope : r1 * n / c1;
+      r0 = r1; c0 = c1; r1 = r2;
+    }
+    t.rate = r1;
+  }
+  function renderOut() {
+    const { nodes, T, genNode, onlyPower } = compute();
     const produced = nodes.filter(n => n.res === 'power').reduce((t, n) => t + n.rate, 0);
     const powerTarget = state.targets.filter(t => t.res === 'power').reduce((a, t) => a + t.rate, 0);
     const cmpNeed = powerTarget || (state.selfPower && !onlyPower ? T.power - (genNode ? totals([genNode]).power : 0) : 0);
@@ -489,7 +530,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     const by = Object.entries(pool).filter(([, v]) => v > 1e-9); // byproducts nobody used
     lastT = T; lastNodes = nodes;
     $('c-out').innerHTML = `<div class="calc-sum">
-<div class="sumcard"><h3>Buildings</h3>${bl.map(([b, c]) => `<div class="sline"><a href="${B[b].url}">${ic(B[b].icon)}${esc(B[b].name)}</a><b>${Math.ceil(c - 1e-9)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
+<div class="sumcard"><h3>Buildings</h3>${bl.map(([b, c]) => `<div class="sline"><a href="${B[b].url}">${ic(B[b].icon)}${esc(B[b].name)}</a><b>${ceilN(c)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>
 ${produced ? `<div class="muted">${fmt(produced)} power/s generated${genNode ? ' by the generators below' : ''}${produced - T.power > 1e-6 ? ` · <b class="yes">${fmt(produced - T.power)}/s ${powerTarget && state.selfPower ? 'net output' : 'spare'}</b>` : ''}</div>` : ''}
 ${raws.length ? `<h3>Raw inputs</h3>${raws.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}
@@ -517,6 +558,10 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map(n => 
     }
     const del = e.target.closest('.t-del');
     if (del) { state.targets.splice(+del.dataset.ti, 1); render(); }
+  });
+  $('c-out').addEventListener('click', e => {
+    const bb = e.target.closest('[data-bti]');
+    if (bb && !bb.disabled) { setBlocks(+bb.dataset.bti, +bb.dataset.bn); render(); }
   });
   $('c-targets').addEventListener('input', e => {
     const t = e.target; if (!t.classList.contains('t-rate') || !(+t.value >= 0) || t.value === '') return;

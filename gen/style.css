@@ -246,3 +246,6 @@ td.utd{padding-left:1.3rem}
 .uvia a:first-child{flex:1}
 ul.ctree .bset{background:none;border:1px dashed transparent;border-radius:4px;color:inherit;font:inherit;padding:0 .2rem;cursor:pointer}ul.ctree .bset:hover{border-color:var(--accent);color:var(--accent)}
 ul.ctree .bstep{display:inline-flex;align-items:center;gap:.15rem}ul.ctree .bstep button{width:1.4rem;height:1.4rem;line-height:1;padding:0;background:#1b1b1f;border:1px solid #333;border-radius:4px;color:var(--accent);font-size:1rem;cursor:pointer}ul.ctree .bstep button:hover:not(:disabled){background:#2a2a30}ul.ctree .bstep button:disabled{opacity:.35;cursor:default}
+.tboost{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.2rem;margin:.5rem 0}.tboost .grp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.3rem}
+.tboost button{display:inline-flex;align-items:center;gap:.25rem;background:var(--panel);border:1px solid var(--line);color:var(--fg);padding:.2rem .6rem;border-radius:5px;cursor:pointer;font:inherit}.tboost button img{width:16px;height:16px;object-fit:contain}
+.tboost button.on{border-color:var(--accent);color:var(--accent)}.tboost .muted{font-size:.85em}
