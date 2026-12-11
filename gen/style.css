@@ -180,3 +180,19 @@ table.cmptable th.fuelth.asc::after,table.cmptable th.fuelth.desc::after{content
 .pop-item:hover,.pop-item:focus-visible{border-color:var(--accent);outline:none}.pop-item.cur{background:#3a3220;border-color:#6b5a2c}
 .pop-item.first{box-shadow:inset 0 0 0 1px #6b5a2c}.pop-empty{padding:1rem}
 @media (max-width:720px){.setup-label{display:none}.tpick{min-width:0;flex:1}}
+.calcbtn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#2c2a20;border:1px solid #5a4c26;color:var(--accent);font-size:.85em;margin-left:auto}.calcbtn:hover{background:#3d3620;text-decoration:none}
+.calclinks{margin:.4rem 0 0}.calclinks a{font-size:.9em}
+.calcchip{display:inline-flex;align-items:center;gap:.35rem;background:#2c2a20;border:1px solid #5a4c26;border-radius:6px;padding:.2rem .6rem .2rem .3rem;color:var(--accent)}.calcchip img{width:22px;height:22px;object-fit:contain}.calcchip:hover{background:#3d3620;text-decoration:none}
+.utrees h2{margin-top:1.4em}.ufac h3{margin:1.2em 0 .4em}.ufac h3 a{display:inline-flex;align-items:center;gap:.5rem;color:var(--accent2)}.ufac h3 img{width:32px;height:32px}
+.uscroll{overflow-x:auto}
+table.utree{border-collapse:separate;border-spacing:0 .4rem}
+table.utree th{color:var(--muted);font-size:.78em;font-weight:600;text-align:left;padding:0 .6rem 0 1.6rem;text-transform:uppercase;letter-spacing:.04em}
+td.utd{padding:0 0 0 1.6rem;vertical-align:top;position:relative}
+td.utd:first-child{padding-left:0}
+td.utd:not(:first-child):not(.empty)::before{content:"→";position:absolute;left:.35rem;top:22px;color:#6a6a74;font-size:1.1rem}
+.ucard{width:200px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.45rem .55rem;display:flex;flex-direction:column;gap:.3rem}
+.ucard:hover{border-color:#5a5a64}
+.uhead{display:flex;align-items:center;gap:.55rem;color:var(--fg)}.uhead:hover{text-decoration:none}.uhead:hover b{color:var(--accent)}
+.uhead img{width:44px;height:44px;object-fit:contain;flex:none}.uhead span{display:flex;flex-direction:column;line-height:1.2;min-width:0}.uhead small{color:var(--muted);font-size:.78em}
+.uvia{display:flex;align-items:center;gap:.3rem;font-size:.78em}.uvia a:first-child{display:inline-flex;align-items:center;gap:.3rem;color:var(--muted);min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.uvia img{width:18px;height:18px}
+.uextra{font-size:.75em;color:#c9b27a}

@@ -377,10 +377,27 @@ function contentPage(e) {
   let body = `<article class="content"><div class="hero"><div class="bigicon ${sizeClass}">${e.hasIcon ? `<img src="/icons/${e.type}/${e.name}.png" alt="">` : ''}</div>
 <div><h1>${esc(e.localizedName)}</h1><div class="meta"><code>${esc(e.name)}</code> · ${TYPE_LABEL[e.type]}${e.type === 'block' ? ` · ${esc(BLOCK_CATS.find(c => c[0] === e.kind)?.[1] ?? e.kind)}` : ''} · <span class="muted">${esc(e.class)} #${e.id}</span> ${planetBadges(e)}${e.hidden ? '<span class="badge">hidden</span>' : ''}</div>
 ${e.description ? `<p class="desc">${markup(e.description)}</p>` : ''}${e.details ? `<p class="details">${markup(e.details)}</p>` : ''}</div></div>`;
-  if ((e.type === 'item' || e.type === 'liquid' || (e.type === 'unit' && rel.get(`unit:${e.name}`)?.builtIn?.size)) && !e.hidden) body += `<p><a class="btn" href="/calc/#${e.name}=1${e.type === 'unit' ? '&u=min' : ''}">Calculate a ${esc(e.localizedName)} production chain →</a></p>`;
+  const pl = planetsOf(e)[0];
+  const pq = pl ? `&p=${pl}` : '';
+  if (['item', 'liquid', 'unit'].includes(e.type) && !e.hidden && allRecipes().some(r => r.outputs[e.name] > 0))
+    body += `<p><a class="btn" href="${calcUrl([[e.name, 1]], (e.type === 'unit' ? '&u=min' : '') + pq)}">⚙ Calculate a ${esc(e.localizedName)} production chain →</a></p>`;
   if (f.requirements?.length) {
     const total = f.requirements.reduce((t, s) => t + s.amount, 0);
-    body += `<section><h2>Build cost</h2>${stacks(f.requirements)} <span class="muted">(${total} items)</span></section>`;
+    body += `<section><h2>Build cost</h2>${stacks(f.requirements)} <span class="muted">(${total} items)</span>
+<p class="calclinks"><a href="${calcUrl(f.requirements.map(st => [st.item, st.amount]), '&u=min' + pq)}">⚙ Calculate the materials for one ${esc(e.localizedName)} per minute</a></p></section>`;
+  }
+  if (e.type === 'block') {
+    // one link per thing this building makes, set to exactly one building's output
+    const mine = allRecipes().filter(r => r.block === e.name);
+    const links = [];
+    for (const r of mine) for (const [res, rate] of Object.entries(r.outputs)) {
+      if (res === 'heat') continue;
+      const re = res === 'power' ? null : get(res.startsWith('blk:') ? 'block' : get('item', res) ? 'item' : get('liquid', res) ? 'liquid' : 'unit', res.replace(/^blk:/, ''));
+      const per = !!(re && (re.type === 'unit' || res.startsWith('blk:')));
+      const label = res === 'power' ? `⚡ Power${r.fuel ? ` (${esc(get('item', r.fuel)?.localizedName ?? r.fuel)})` : ''}` : re ? `${re.hasIcon ? `<img src="/icons/${re.type}/${re.name}.png" alt="">` : ''}${esc(re.localizedName)}` : esc(res);
+      links.push(`<a class="calcchip" href="${calcUrl([[res, per ? rate * 60 : rate]], `${per ? '&u=min' : ''}&use.${encodeURIComponent(res)}=${encodeURIComponent(r.key)}${pq}`)}" title="Chain for one ${esc(e.localizedName)} running flat out">${label}</a>`);
+    }
+    if (links.length) body += `<section><h2>Calculate</h2><p class="muted">Open the calculator with one ${esc(e.localizedName)} running at full speed:</p><div class="chips">${links.join('')}</div></section>`;
   }
   // structured extras
   if (f.plans?.length) body += `<section><h2>Unit plans</h2><table class="data"><thead><tr><th>Unit</th><th>Cost</th><th>Time</th></tr></thead><tbody>${f.plans.map(p => `<tr><td>${chip(refOf(p.unit))}</td><td>${stacks(p.requirements)}</td><td>${fmt(p.time / 60)} s</td></tr>`).join('')}</tbody></table></section>`;
@@ -585,11 +602,11 @@ function listPages() {
   }
   write('block/index.html', page({ title: 'Blocks', crumbs: [['/', 'Home'], [null, 'Blocks']], body }));
   // units by tag
-  let ub = `<h1>Units</h1>${planetFilter}`;
+  let ub = `<h1>Units</h1>${planetFilter}<p class="muted">Every unit line from its factory up through the reconstructors (and Erekir's assemblers). Click a unit for its page, or ⚙ to open its full production chain in the calculator.</p>${unitTrees()}<h2 id="compare">Compare all units</h2>`;
   const ucols = [nameCol, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Armor', num: true, get: e => e.fields.armor }, { label: 'Speed (blocks/s)', num: true, get: e => e.fields.speed * 60 / 8 }, { label: 'DPS est.', num: true, get: e => e.fields.dpsEstimate }, { label: 'Range (blocks)', num: true, get: e => e.fields.maxRange / 8 }, { label: 'Mine tier', num: true, get: e => e.fields.mineTier >= 0 ? e.fields.mineTier : null }, { label: 'Build speed', num: true, get: e => e.fields.buildSpeed > 0 ? e.fields.buildSpeed : null }, { label: 'Items', num: true, get: e => e.fields.itemCapacity }, planetCol];
   for (const [tag, label] of [['unit-ground', 'Ground'], ['unit-air', 'Air'], ['unit-naval', 'Naval']]) {
     const list = C.unit.filter(u => u.fields.databaseTag === tag && isListed(u));
-    ub += `<h2>${label} <span class="muted">(${list.length})</span></h2>${sortable(ucols, list)}`;
+    ub += `<h3>${label} <span class="muted">(${list.length})</span></h3>${sortable(ucols, list)}`;
   }
   const other = C.unit.filter(u => !['unit-ground', 'unit-air', 'unit-naval'].includes(u.fields.databaseTag) || !isListed(u));
   if (other.length) ub += `<h2>Other / internal</h2>${grid(other)}`;
@@ -597,6 +614,53 @@ function listPages() {
   write('status/index.html', page({ title: 'Status Effects', crumbs: [['/', 'Home'], [null, 'Status Effects']], body: `<h1>Status Effects</h1>${sortable([nameCol, { label: 'Damage /s', num: true, get: e => e.fields.damage ? e.fields.damage * 60 : null }, { label: 'Speed ×', num: true, get: e => e.fields.speedMultiplier }, { label: 'Damage ×', num: true, get: e => e.fields.damageMultiplier }, { label: 'Health ×', num: true, get: e => e.fields.healthMultiplier }, { label: 'Reload ×', num: true, get: e => e.fields.reloadMultiplier }, { label: 'Permanent', get: e => e.fields.permanent ? '✓' : '' }], C.status.filter(isListed))}` }));
   write('planet/index.html', page({ title: 'Planets & Sectors', crumbs: [['/', 'Home'], [null, 'Planets']], body: `<h1>Planets</h1>${grid(C.planet)}${C.planet.map(p => { const t = sectorTree(p.name); return t ? `<h2 id="sectors-${p.name}">${esc(p.localizedName)} sectors</h2>${t}` : ''; }).join('')}${(() => { const inTree = new Set(data.tech.filter(n => n.content.$ref === 'sector').map(n => n.content.name)); const rest = C.sector.filter(s => !inTree.has(s.name) && !/^sector-/.test(s.name)); return rest.length ? `<h2>Other named sectors</h2>${grid(rest)}` : ''; })()}<h2>Weather</h2>${grid(C.weather)}` }));
   for (const t of ['weather', 'sector']) write(`${t}/index.html`, page({ title: TYPE_LABEL[t], body: `<h1>${TYPE_LABEL[t]}</h1>${grid(C[t])}` }));
+}
+
+// ---------- unit upgrade trees ----------
+const calcUrl = (targets, extra = '') => `/calc/#${targets.map(([r, v]) => `${encodeURIComponent(r)}=${+v.toFixed(4)}`).join('&')}${extra}`;
+const calcBtn = (u, title) => `<a class="calcbtn" href="${calcUrl([[u.name, 1]], `&u=min&p=${planetsOf(u)[0] ?? 'serpulo'}`)}" title="${esc(title ?? `Production chain for 1 ${u.localizedName} per minute`)}">⚙</a>`;
+function unitTrees() {
+  const rs = allRecipes().filter(r => r.kind === 'unit');
+  const kindOf = r => { const ch = get('block', r.block).classChain; return ch.includes('UnitFactory') ? 'factory' : ch.includes('Reconstructor') ? 'recon' : 'assembler'; };
+  const out = r => Object.keys(r.outputs)[0];
+  const unitIn = r => Object.keys(r.inputs).filter(k => get('unit', k));
+  const upgradeOf = new Map(), madeBy = new Map();
+  for (const r of rs) {
+    madeBy.set(out(r), r);
+    if (kindOf(r) === 'recon') upgradeOf.set(unitIn(r)[0], out(r));
+  }
+  const assembled = rs.filter(r => kindOf(r) === 'assembler');
+  const card = (name, tier) => {
+    const u = get('unit', name); if (!u) return '<td class="utd empty"></td>';
+    const r = madeBy.get(name), b = r && get('block', r.block);
+    const extra = r && kindOf(r) === 'assembler' ? unitIn(r).map(k => `${fmt(r.inputs[k] / r.outputs[name])}× ${esc(get('unit', k).localizedName)}`).join(' + ') : '';
+    return `<td class="utd"><div class="ucard"><a class="uhead" href="${url(u)}"><img src="/icons/unit/${u.name}.png" alt="" loading="lazy"><span><b>${esc(u.localizedName)}</b><small>${fmt(u.fields.health, 0)} hp${u.fields.armor ? ` · ${fmt(u.fields.armor, 0)} armor` : ''}</small></span></a>
+<div class="uvia">${b ? `<a href="${url(b)}" title="${esc(b.localizedName)}"><img src="/icons/block/${b.name}.png" alt="">${esc(b.localizedName)}</a>` : ''}${calcBtn(u)}</div>${extra ? `<div class="uextra">needs ${extra}</div>` : ''}</div></td>`;
+  };
+  let html = '';
+  const factories = [...new Set(rs.filter(r => kindOf(r) === 'factory').map(r => r.block))];
+  for (const planet of ['serpulo', 'erekir']) {
+    const fs_ = factories.filter(f => planetsOf(get('block', f)).includes(planet));
+    if (!fs_.length) continue;
+    html += `<section class="utrees" data-planets="${planet}"><h2>${esc(get('planet', planet)?.localizedName ?? planet)}</h2>`;
+    for (const f of fs_) {
+      const fb = get('block', f);
+      const lines = rs.filter(r => r.block === f).map(r => {
+        const row = [out(r)];
+        while (upgradeOf.has(row.at(-1)) && row.length < 8) row.push(upgradeOf.get(row.at(-1)));
+        // assembler units hang off the line of the unit they consume, in the tiers after it
+        for (const a of assembled) if (unitIn(a).some(k => row.includes(k))) {
+          const i = (get('block', a.block).fields.plans ?? []).findIndex(p => p.unit?.name === out(a));
+          row[3 + Math.max(0, i)] = out(a);
+        }
+        return row;
+      });
+      const tiers = Math.max(...lines.map(l => l.length));
+      html += `<div class="ufac"><h3><a href="${url(fb)}"><img src="/icons/block/${fb.name}.png" alt="">${esc(fb.localizedName)}</a></h3><div class="uscroll"><table class="utree"><thead><tr>${Array.from({ length: tiers }, (_, i) => `<th>Tier ${i + 1}</th>`).join('')}</tr></thead><tbody>${lines.map(l => `<tr>${Array.from({ length: tiers }, (_, i) => l[i] ? card(l[i], i) : '<td class="utd empty"></td>').join('')}</tr>`).join('')}</tbody></table></div></div>`;
+    }
+    html += '</section>';
+  }
+  return html;
 }
 
 // ---------- tech tree ----------
@@ -850,8 +914,10 @@ function recipes() {
   }
   return out.map((r, i) => ({ id: i, key: r.key ?? r.block, ...r }));
 }
+let _recipes = null;
+const allRecipes = () => (_recipes ??= recipes());
 function calcPage() {
-  const rs = recipes();
+  const rs = allRecipes();
   const res = {};
   const addRes = (e, type) => { res[e.name] = { name: e.localizedName, type, icon: e.hasIcon ? `/icons/${e.type}/${e.name}.png` : '', url: url(e), planets: planetsOf(e) }; };
   C.item.filter(e => !e.hidden).forEach(e => addRes(e, 'item'));
