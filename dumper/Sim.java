@@ -17,7 +17,74 @@ import java.util.*;
  *  args: schematic-base64-file ports-json seconds */
 public class Sim implements ApplicationListener {
     static String[] args;
-    static final int[] counted = {0}; static final Item[] stray = {null};
+    static class Meter {
+        final String name;
+        final String kind;
+        final double target;
+        final Tile port;
+        Tile out;
+        Liquid liquid;
+        double received, atHalf;
+
+        Meter(JsonValue spec, int ox, int oy, Team team) {
+            name = spec.name;
+            kind = spec.getString("kind");
+            target = spec.getDouble("rate", 0);
+            port = at(spec.get("at"), ox, oy);
+            switch (kind) {
+                case "item" -> {
+                    Item expected = Vars.content.item(name);
+                    // Accept every item so a misrouted item fails the test instead of hiding.
+                    var counter = new mindustry.world.blocks.sandbox.ItemVoid("sim-counter-" + name) {{
+                        buildType = () -> new ItemVoidBuild() {
+                            @Override public void handleItem(Building source, Item it) {
+                                if (it != expected) throw new IllegalStateException(name + " OUT carried " + it.name);
+                                received++;
+                            }
+                        };
+                    }};
+                    counter.init();
+                    attach(outside(port, 1), counter, team, port.build.rotation);
+                }
+                case "liquid" -> {
+                    liquid = Vars.content.liquid(name);
+                    out = outside(port, 1);
+                    attach(out, Blocks.liquidRouter, team, port.build.rotation);
+                }
+                case "unit" -> {
+                    if (spec.getBoolean("naval", false)) {
+                        // Place just the water a player must leave at the marked naval exit.
+                        Tile edge = at(spec.get("mark"), ox, oy);
+                        int dx = Geometry.d4x(port.build.rotation), dy = Geometry.d4y(port.build.rotation);
+                        for (int i = 1; i <= 5; i++) for (int j = -4; j <= 4; j++) {
+                            Vars.world.tile(edge.x + i * dx + j * dy, edge.y + i * dy + j * dx)
+                                .setFloor((mindustry.world.blocks.environment.Floor)Blocks.water);
+                        }
+                    }
+                    if (port.build.front() != null && port.build.front().tile.solid()) {
+                        throw new IllegalStateException(name + " unit OUT is blocked by " + port.build.front().block.name);
+                    }
+                }
+                default -> throw new IllegalArgumentException("unknown outlet kind " + kind);
+            }
+        }
+
+        void sampleLiquid() {
+            if (liquid == null) return;
+            received += out.build.liquids.get(liquid);
+            for (Liquid other : Vars.content.liquids()) if (other != liquid && out.build.liquids.get(other) > 1e-4f) {
+                throw new IllegalStateException(name + " OUT carried " + other.name);
+            }
+            out.build.liquids.clear();
+        }
+
+        boolean atUnitExit(Unit u) {
+            var b = port.build;
+            float d = b.block.size * Vars.tilesize / 2f;
+            return u.within(b.x + Geometry.d4x(b.rotation) * d, b.y + Geometry.d4y(b.rotation) * d, Vars.tilesize);
+        }
+    }
+
     record LiquidFeed(String name, Building source, Building port, Liquid liquid, float rate) {}
     static Tile at(JsonValue xy, int ox, int oy) {
         return Vars.world.tile(ox + xy.getInt(0), oy + xy.getInt(1));
@@ -41,7 +108,10 @@ public class Sim implements ApplicationListener {
             int secs = Integer.parseInt(args[2]);
             int ox = 30, oy = 30;
             Vars.world.loadGenerator(s.width + 80, s.height + 80, tiles -> tiles.each((x, y) -> tiles.set(x, y, new Tile(x, y, Blocks.stone, Blocks.air, Blocks.air))));
-            Vars.state.rules = new Rules(); Vars.state.rules.waves = false; Vars.state.set(GameState.State.playing);
+            Vars.state.rules = new Rules();
+            Vars.state.rules.waves = false;
+            Vars.state.rules.unitCap = 100;
+            Vars.state.set(GameState.State.playing);
             Team team = Team.sharded;
             for (var st : s.tiles) Vars.world.tile(ox + st.x, oy + st.y).setBlock(st.block, team, st.rotation);
             for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && st.config != null) b.configureAny(st.config); }
@@ -49,7 +119,7 @@ public class Sim implements ApplicationListener {
             String[] raws = spec.get("raws").asStringArray();
             float[] want = new float[raws.length], acc = new float[raws.length]; int[] fed = new int[raws.length];
             Building[] entries = new Building[raws.length], belts = new Building[raws.length];
-            float feedScale = Float.parseFloat(System.getProperty("feed", "1.25"));
+            float feedScale = Float.parseFloat(System.getProperty("feed", "1.0"));
             for (int j = 0; j < raws.length; j++) {
                 JsonValue in = ports.get("items").get(raws[j]);
                 Tile port = at(in.get("at"), ox, oy), back = outside(port, -1);
@@ -68,20 +138,10 @@ public class Sim implements ApplicationListener {
             if (ports.has("byproducts")) for (JsonValue exit : ports.get("byproducts")) {
                 attach(outside(at(exit.get("at"), ox, oy), 1), exit.getBoolean("liquid", false) ? Blocks.liquidVoid : Blocks.itemVoid, team, 0);
             }
-            String product = spec.getString("product");
-            Item item = Vars.content.item(product);
-            Liquid liquid = Vars.content.liquid(product);
-            Tile productPort = at(ports.get("product"), ox, oy);
-            int pd = productPort.build.rotation;
-            Tile out = outside(productPort, 1);
-            // items: a one-tile sink that counts the product and rejects nothing, so a stray item shows up
-            Block counter = liquid == null ? new mindustry.world.blocks.sandbox.ItemVoid("sim-product-counter"){{
-                buildType = () -> new ItemVoidBuild(){
-                    @Override public void handleItem(Building source, Item it){ if (it == item) counted[0]++; else stray[0] = it; }
-                };
-            }} : null;
-            if (counter != null) counter.init();
-            attach(out, liquid == null ? counter : Blocks.liquidRouter, team, pd);
+            var meters = new ArrayList<Meter>();
+            for (JsonValue exit : ports.get("products")) meters.add(new Meter(exit, ox, oy, team));
+            var unitMeters = meters.stream().filter(m -> m.kind.equals("unit")).toList();
+            var finished = new Seq<Unit>();
             if (ports.has("seeds")) for (JsonValue seed : ports.get("seeds")) {
                 Building b = at(seed.get("craftAt"), ox, oy).build;
                 String res = seed.getString("res");
@@ -97,7 +157,8 @@ public class Sim implements ApplicationListener {
                 for (int r = 1; r < 6 && ps == null; r++) for (int dx = -r; dx <= r && ps == null; dx++) for (int dy = -r; dy <= r && ps == null; dy++) { Tile t = Vars.world.tile(nx + dx, ny + dy); if (t != null && t.block() == Blocks.air) ps = t; }
                 ps.setBlock(Blocks.powerSource, team, 0); ps.build.configureAny(Vars.world.build(nx, ny).pos());
             }
-            int T = secs * 60, half = T / 2; double received = 0, atHalf = 0; int[] fedHalf = null;
+            // Warm up in the first half; report throughput only for the second half.
+            int T = secs * 60, half = T / 2; int[] fedHalf = null;
             double[] liquidFed = new double[liquids.size()];
             for (int i = 0; i < T; i++) {
                 Time.delta = 1f; Time.time += 1f; Vars.state.tick += 1;
@@ -120,25 +181,33 @@ public class Sim implements ApplicationListener {
                     }
                 }
                 Groups.update(); Groups.powerGraph.each(g -> g.update());
-                if (liquid != null) {
-                    // Empty the meter so a long run doesn't back up the conduit.
-                    received += out.build.liquids.get(liquid);
-                    for (Liquid other : Vars.content.liquids()) if (other != liquid && out.build.liquids.get(other) > 1e-4f) {
-                        throw new IllegalStateException("product outlet carried " + other.name + ", not just " + product);
-                    }
-                    out.build.liquids.clear();
-                } else {
-                    if (stray[0] != null) throw new IllegalStateException("product outlet carried " + stray[0].name + ", not just " + product);
-                    received += counted[0]; counted[0] = 0;
+                for (var meter : meters) meter.sampleLiquid();
+                if (!unitMeters.isEmpty()) {
+                    Groups.unit.each(u -> {
+                        for (var meter : unitMeters) if (meter.atUnitExit(u)) {
+                            if (!u.type.name.equals(meter.name)) throw new IllegalStateException(meter.name + " OUT spawned " + u.type.name);
+                            meter.received++;
+                            finished.add(u);
+                            return;
+                        }
+                        throw new IllegalStateException("unit spawned away from its marked OUT: " + u.type.name);
+                    });
+                    finished.each(Unit::remove);
+                    finished.clear();
                 }
                 for (int j = 0; j < raws.length; j++) {
                     if (entries[j].items.total() != entries[j].items.get(Vars.content.item(raws[j]))) {
                         throw new IllegalStateException("mixed input for " + raws[j] + ": " + entries[j].items);
                     }
                 }
-                if (i == half - 1) { atHalf = received; fedHalf = fed.clone(); }
+                if (i == half - 1) {
+                    fedHalf = fed.clone();
+                    for (var meter : meters) meter.atHalf = meter.received;
+                }
             }
-            System.out.println("RESULT product=" + product + " total=" + Strings.autoFixed((float)received, 3) + " rate=" + Strings.autoFixed((float)((received - atHalf) / (T - half) * 60), 3) + "/s");
+            for (var m : meters) System.out.printf(Locale.ROOT,
+                "RESULT product=%s total=%.3f measured=%.3f rate=%.6f/s (asked %.6f/s)%n",
+                m.name, m.received, m.received - m.atHalf, (m.received - m.atHalf) * 60 / (T - half), m.target);
             for (int i = 0; i < raws.length; i++) System.out.println("fed " + raws[i] + " " + Strings.autoFixed((fed[i] - fedHalf[i]) / (float)(T - half) * 60f, 3) + "/s (asked " + Strings.autoFixed(want[i] * 60f, 3) + ")");
             for (int j = 0; j < liquids.size(); j++) {
                 var f = liquids.get(j);
@@ -150,7 +219,7 @@ public class Sim implements ApplicationListener {
             for (var st : s.tiles) {
                 var b = Vars.world.build(ox + st.x, oy + st.y);
                 if (b.block.consPower != null && b.power.status < 0.99f) powerProblems++;
-                if (b instanceof mindustry.world.blocks.production.GenericCrafter.GenericCrafterBuild || b instanceof mindustry.world.blocks.production.Separator.SeparatorBuild) {
+                if (b instanceof mindustry.world.blocks.production.GenericCrafter.GenericCrafterBuild || b instanceof mindustry.world.blocks.production.Separator.SeparatorBuild || b instanceof mindustry.world.blocks.units.UnitBlock.UnitBuild) {
                     total.increment(st.block.name);
                     if (b.power != null && b.power.status < 0.99f) unpowered.increment(st.block.name);
                     if (b.efficiency < 0.5f) idle.increment(st.block.name);
@@ -160,6 +229,12 @@ public class Sim implements ApplicationListener {
             if (System.getProperty("debug") != null) for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && b.block == Blocks.powerNode) System.out.println("  node@" + st.x + "," + st.y + " cfg=" + java.util.Arrays.toString((Object[])st.config) + " links=" + b.power.links.size + " graph=" + b.power.graph.all.size); if (b != null && b.block == Blocks.powerNode && st.config instanceof arc.math.geom.Point2[] pts) for (var pt : pts) { var o = Vars.world.build(ox + st.x + pt.x, oy + st.y + pt.y); System.out.println("     -> " + pt + " " + (o == null ? "null" : o.block.name) + " valid=" + (o != null && ((mindustry.world.blocks.power.PowerNode)Blocks.powerNode).linkValid(b, o)) + " linked=" + (o != null && b.power.links.contains(o.pos()))); } }
             if (System.getProperty("debug") != null) for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && b.items != null) System.out.println("  " + st.block.name + "@" + st.x + "," + st.y + " r" + st.rotation + " " + b.items + (b.power != null ? " pw=" + b.power.status : "")); }
             if (System.getProperty("debug") != null) for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && b.liquids != null) System.out.println("  " + st.block.name + "@" + st.x + "," + st.y + " r" + st.rotation + " " + b.liquids.current() + "=" + b.liquids.currentAmount()); }
+            if (System.getProperty("debug") != null) for (var st : s.tiles) {
+                if (Vars.world.build(ox + st.x, oy + st.y) instanceof mindustry.world.blocks.units.UnitBlock.UnitBuild u) {
+                    System.out.println("  " + st.block.name + " progress=" + u.progress + " payload=" + u.payload
+                        + " front=" + (u.front() == null ? "air" : u.front().block.name) + " efficiency=" + u.efficiency);
+                }
+            }
             System.out.println("unpowered=" + powerProblems);
             for (var e : total) System.out.println("crafter " + e.key + " x" + e.value + " unpowered=" + unpowered.get(e.key) + " idle=" + idle.get(e.key));
             System.exit(0);

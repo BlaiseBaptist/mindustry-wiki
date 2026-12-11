@@ -1051,7 +1051,7 @@ function recipes() {
     if (ch.includes('UnitFactory')) {
       for (const plan of f.plans ?? []) {
         const u = refOf(plan.unit); if (!u || plan.time <= 0) continue;
-        const r = base(b, 'unit'); r.power = pw;
+        const r = base(b, 'unit'); r.power = pw; r.unitMode = 'factory';
         r.outputs[u.name] = 60 / plan.time;
         for (const st of plan.requirements ?? []) r.inputs[st.item] = (r.inputs[st.item] ?? 0) + st.amount * 60 / plan.time;
         liquids(r); r.key = `${b.name}:${u.name}`; out.push(r);
@@ -1059,7 +1059,7 @@ function recipes() {
     } else if (ch.includes('Reconstructor') && f.constructTime > 0) {
       const items = (f.consumers ?? []).find(c => c.$class === 'ConsumeItems')?.items ?? [];
       for (const [from, to] of f.upgrades ?? []) {
-        const r = base(b, 'unit'); r.power = pw;
+        const r = base(b, 'unit'); r.power = pw; r.unitMode = 'upgrade';
         r.outputs[to.name] = 60 / f.constructTime;
         r.inputs[from.name] = 60 / f.constructTime;
         for (const st of items) r.inputs[st.item] = (r.inputs[st.item] ?? 0) + st.amount * 60 / f.constructTime;
@@ -1068,7 +1068,7 @@ function recipes() {
     } else if (ch.includes('UnitAssembler')) {
       (f.plans ?? []).forEach((plan, i) => {
         const u = refOf(plan.unit); if (!u || plan.time <= 0) return;
-        const r = base(b, 'unit'); r.power = pw;
+        const r = base(b, 'unit'); r.power = pw; r.unitMode = 'assembler';
         r.outputs[u.name] = 60 / plan.time;
         for (const st of plan.requirements ?? []) {
           const pl = st.payload; if (!pl) continue;
@@ -1168,7 +1168,10 @@ function calcPage() {
   C.item.filter(e => !e.hidden).forEach(e => addRes(e, 'item'));
   C.liquid.filter(e => !e.hidden).forEach(e => addRes(e, 'liquid'));
   const usedRes = new Set(rs.flatMap(r => [...Object.keys(r.outputs), ...Object.keys(r.inputs)]));
-  for (const u of C.unit) if (usedRes.has(u.name)) addRes(u, 'unit');
+  for (const u of C.unit) if (usedRes.has(u.name)) {
+    addRes(u, 'unit');
+    res[u.name].naval = !!u.fields.naval;
+  }
   for (const k of usedRes) if (k.startsWith('blk:')) { const b = get('block', k.slice(4)); res[k] = { name: b.localizedName, type: 'payload', icon: b.hasIcon ? `/icons/block/${b.name}.png` : '', url: url(b), planets: planetsOf(b) }; }
   res.power = { name: 'Power', type: 'power', icon: '/icons/block/battery.png', url: '/block/#power', planets: [] };
   res.heat = { name: 'Heat', type: 'heat', icon: '/icons/block/electric-heater.png', url: '/block/electric-heater/', planets: ['erekir'] };
