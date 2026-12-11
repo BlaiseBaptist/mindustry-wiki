@@ -1232,7 +1232,7 @@ function blueprintsPage() {
 <div class="bp-actions"><button type="button" id="bpv-paste">Paste from clipboard</button><button type="button" id="bpv-show">Show</button><label class="bpv-file">Open .msch file<input type="file" id="bpv-file" accept=".msch,application/octet-stream"></label><span class="muted small">or drop a file here</span></div>
 <p id="bpv-err" class="bpv-err" role="alert"></p></div>
 <div id="bpv-out" hidden></div>
-<section id="bpv-lib-wrap" hidden><h2>My blueprints</h2><div id="bpv-lib" class="bpv-lib"></div></section>
+<section id="bpv-lib-wrap" hidden><h2>Blueprint library</h2><p class="muted small">Everyone who opens this page sees these. Add one with “Add to the library”; only the browser that added a blueprint can remove it.</p><div id="bpv-lib" class="bpv-lib"></div></section>
 </div>`;
   write('blueprints/index.html', page({ title: 'Blueprints', desc: 'View, check and copy Mindustry schematics', crumbs: [['/', 'Home'], [null, 'Blueprints']], body: body + `<script src="${asset('blueprints.js')}" defer></script>` }));
 }

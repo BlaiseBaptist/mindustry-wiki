@@ -16,8 +16,13 @@ release jars, plus the official guides from MindustryGame/wiki.
 
 ## Hosting
 
-- `serve.py` serves `build/site` read-only on 127.0.0.1:8747 (GET/HEAD only, no
-  directory listings, no dotfiles, security headers). Put it behind a reverse
+- `serve.py` serves `build/site` on 127.0.0.1:8747 (static files GET/HEAD only, no
+  directory listings, no dotfiles, security headers).
+- The only writable part is the shared blueprint library at `/api/blueprints`,
+  stored in `data/blueprints.json` (outside `build/`, so rebuilds keep it). Every
+  visitor sees every blueprint that has been added. The server checks that each
+  upload is a real schematic, and only the browser that added a blueprint can
+  remove it. Put it behind a reverse
   proxy or tunnel (for example Tailscale Funnel) to expose it.
 - Run `build.sh` on a schedule (cron, launchd, systemd timer) to keep the site
   current. It only re-downloads the jars when a new release is out.

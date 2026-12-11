@@ -1,5 +1,5 @@
 // Blueprint (schematic) viewer: paste a schematic string or load a .msch file, see it drawn from
-// the data itself, copy it back out, and keep a personal library in this browser (localStorage).
+// the data itself, copy it back out, and share it in the library everyone sees (stored on the server, /api/blueprints).
 //
 // Format (mindustry.game.Schematics): "msch" + version byte, then a zlib stream of Java
 // DataOutput: width, height (short); tags (ubyte count, UTF key/value pairs); block names
@@ -219,10 +219,32 @@
     if (btn) { const o = btn.dataset.label ?? btn.textContent; btn.dataset.label = o; btn.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { btn.textContent = o; }, 1500); }
   }
 
-  // ---- library (this browser only) ----
-  const KEY = 'mw-blueprints';
-  const lib = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; } };
-  const saveLib = l => { try { localStorage.setItem(KEY, JSON.stringify(l)); return true; } catch { return false; } };
+  // ---- shared library (on the server; this browser keeps delete tokens for what it shared) ----
+  const API = '/api/blueprints';
+  const OLD_KEY = 'mw-blueprints', TOK_KEY = 'mw-blueprint-tokens';
+  const tokens = () => { try { return JSON.parse(localStorage.getItem(TOK_KEY) ?? '{}'); } catch { return {}; } };
+  const setToken = (id, t) => { try { const m = tokens(); if (t) m[id] = t; else delete m[id]; localStorage.setItem(TOK_KEY, JSON.stringify(m)); } catch {} };
+  let LIB = [];
+  const lib = () => LIB;
+  async function fetchLib() {
+    try { const r = await fetch(API, { cache: 'no-store' }); if (r.ok) LIB = await r.json(); } catch {}
+    return LIB;
+  }
+  async function share(str) {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ str }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error ?? `server said ${r.status}`);
+    if (j.token) setToken(j.id, j.token);
+    return j;
+  }
+  // blueprints saved before the library was shared lived only in this browser: upload them once
+  async function migrate() {
+    let old; try { old = JSON.parse(localStorage.getItem(OLD_KEY) ?? '[]'); } catch { old = []; }
+    if (!old.length) return;
+    const left = [];
+    for (const e of old.slice().reverse()) { try { await share(e.str); } catch { left.unshift(e); } }
+    try { if (left.length) localStorage.setItem(OLD_KEY, JSON.stringify(left)); else localStorage.removeItem(OLD_KEY); } catch {}
+  }
 
   let cur = null; // { str, bytes, sc }
   function fitPx(sc, maxW, maxH = 560) { return Math.max(2, Math.min(32, Math.floor(maxW / sc.width), Math.floor(maxH / sc.height))); }
@@ -245,7 +267,7 @@
     out.innerHTML = `<div class="bp"><div class="bp-head"><b class="bpv-name">${esc(sc.name)}</b> <span class="muted">${sc.tiles.length} blocks · ${sc.width}×${sc.height} tiles${power ? ` · uses up to ${fmt(Math.round(power))} power/s` : ''}</span>
 ${sc.description ? `<p class="bpv-desc">${esc(sc.description)}</p>` : ''}${sc.labels.length ? `<div class="chips">${sc.labels.map(l => `<span class="badge">${esc(l)}</span>`).join('')}</div>` : ''}</div>
 <div class="bpv-canvas"><canvas id="bpv-cv"></canvas><div id="bpv-tip" class="bpv-tip" hidden></div></div>
-<div class="bp-actions"><button type="button" id="bpv-copy">Copy to clipboard</button><a id="bpv-dl" download="${esc(sc.name.replace(/[^\w.+-]+/g, '_') || 'blueprint')}.msch">Download .msch</a><button type="button" id="bpv-save"${inLib ? ' disabled' : ''}>${inLib ? 'In my blueprints' : 'Save to my blueprints'}</button>
+<div class="bp-actions"><button type="button" id="bpv-copy">Copy to clipboard</button><a id="bpv-dl" download="${esc(sc.name.replace(/[^\w.+-]+/g, '_') || 'blueprint')}.msch">Download .msch</a><button type="button" id="bpv-save"${inLib ? ' disabled' : ''}>${inLib ? 'In the library' : 'Add to the library'}</button>
 <label class="bpv-chk"><input type="checkbox" id="bpv-links" checked> links</label><label class="bpv-chk"><input type="checkbox" id="bpv-ov" checked> filters</label></div>
 <h3>Build cost</h3><div class="chips">${Object.entries(req).sort((a, b) => (D.items[a[0]]?.o ?? 0) - (D.items[b[0]]?.o ?? 0)).map(([k, v]) => itemChip(k, v)).join('') || '<span class="muted">nothing</span>'}</div>
 <h3>Blocks</h3><div class="chips">${Object.entries(count).sort((a, b) => b[1] - a[1]).map(([k, v]) => blockChip(k, v)).join('')}</div>
@@ -257,12 +279,11 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
     $('bpv-links').onchange = $('bpv-ov').onchange = redraw;
     $('bpv-dl').href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
     $('bpv-copy').onclick = e => copyText(cur.str, e.currentTarget);
-    $('bpv-save').onclick = e => {
-      const l = lib();
-      if (!l.some(x => x.str === cur.str)) l.unshift({ str: cur.str, name: sc.name, w: sc.width, h: sc.height, n: sc.tiles.length, added: Date.now() });
-      if (!saveLib(l)) { e.currentTarget.textContent = 'Storage full'; return; }
-      e.currentTarget.textContent = 'In my blueprints'; e.currentTarget.disabled = true;
-      renderLib();
+    $('bpv-save').onclick = async e => {
+      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Saving…';
+      try { await share(cur.str); } catch (x) { btn.disabled = false; btn.textContent = 'Add to the library'; $('bpv-err').textContent = `Couldn't save: ${x.message}`; return; }
+      btn.textContent = 'In the library';
+      await fetchLib(); renderLib();
     };
     // hover: name the block under the cursor
     const tip = $('bpv-tip');
@@ -280,11 +301,11 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
 
   async function renderLib() {
     await dataP;
-    const l = lib(), box = $('bpv-lib');
+    const l = lib(), box = $('bpv-lib'), mine = tokens();
     $('bpv-lib-wrap').hidden = !l.length;
     box.innerHTML = l.map((e, i) => `<div class="bpv-card" data-i="${i}"><button type="button" class="bpv-thumb" data-open="${i}" title="Show"><canvas></canvas></button>
 <div class="bpv-cname" title="${esc(e.name)}">${esc(e.name)}</div><div class="muted small">${e.n} blocks · ${e.w}×${e.h}</div>
-<div class="bpv-cact"><button type="button" data-copy="${i}">Copy</button><button type="button" data-del="${i}" title="Remove from my blueprints">✕</button></div></div>`).join('');
+<div class="bpv-cact"><button type="button" data-copy="${i}">Copy</button>${mine[e.id] ? `<button type="button" data-del="${i}" title="Remove from the library (you shared this one)">✕</button>` : ''}</div></div>`).join('');
     for (const card of box.querySelectorAll('.bpv-card')) {
       const e = l[+card.dataset.i];
       try { const sc = await decodeString(e.str); await draw(card.querySelector('canvas'), sc, fitPx(sc, 150, 110), { links: false, overlays: false }); } catch { card.classList.add('bad'); }
@@ -295,8 +316,15 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
     const l = lib();
     if (b.dataset.open) show(l[+b.dataset.open].str);
     else if (b.dataset.copy) copyText(l[+b.dataset.copy].str, b);
-    else if (b.dataset.del) { const [gone] = l.splice(+b.dataset.del, 1); saveLib(l); renderLib(); if (cur?.str === gone?.str) { const s = $('bpv-save'); if (s) { s.disabled = false; s.textContent = 'Save to my blueprints'; } } }
+    else if (b.dataset.del) del(l[+b.dataset.del]);
   });
+  async function del(gone) {
+    if (!gone || !confirm(`Remove "${gone.name}" from the library for everyone?`)) return;
+    const r = await fetch(`${API}/${encodeURIComponent(gone.id)}`, { method: 'DELETE', headers: { 'X-Delete-Token': tokens()[gone.id] ?? '' } }).catch(() => null);
+    if (r?.ok || r?.status === 404) setToken(gone.id);
+    await fetchLib(); renderLib();
+    if (cur?.str === gone.str && !LIB.some(x => x.str === gone.str)) { const s = $('bpv-save'); if (s) { s.disabled = false; s.textContent = 'Add to the library'; } }
+  }
 
   const ta = $('bpv-in');
   $('bpv-paste').onclick = async () => {
@@ -312,5 +340,5 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
   app.addEventListener('drop', e => { e.preventDefault(); app.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) loadFile(f); else { const t = e.dataTransfer.getData('text'); if (t) { ta.value = t; show(t); } } });
   // /blueprints/#<schematic string> opens it directly
   if (location.hash.length > 20) { const s = decodeURIComponent(location.hash.slice(1)); ta.value = s; show(s); }
-  renderLib();
+  migrate().then(fetchLib).then(renderLib);
 })(typeof window !== 'undefined' ? window : globalThis);
