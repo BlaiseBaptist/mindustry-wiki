@@ -813,7 +813,7 @@ function calcPage() {
 <label>Rate <input id="c-rate" type="number" min="0" step="any" value="1"></label>
 <label><select id="c-unit"><option value="1">per second</option><option value="60">per minute</option></select></label>
 <label class="chk"><input id="c-boost" type="checkbox"> Boost all drills <small>(water, ozone, …)</small></label>
-<label class="chk"><input id="c-selfpower" type="checkbox"> Make our own power <small>(add generators)</small></label>
+<label class="chk" id="c-selfpower-wrap"><input id="c-selfpower" type="checkbox"> Make our own power <small>(add generators)</small></label>
 <button id="c-add" type="button">+ add another output</button>
 </div><div id="c-extra"></div><div id="c-compare"></div><div id="c-out"></div></div>`;
   write('calc/index.html', page({ title: 'Production calculator', crumbs: [['/', 'Home'], [null, 'Calculator']], body: body + '<script src="/assets/calc.js" defer></script>' }));

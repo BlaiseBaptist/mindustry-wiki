@@ -134,3 +134,4 @@ table.cmptable th.fuelth.asc::after,table.cmptable th.fuelth.desc::after{content
 .fueltot{font-size:.85em;color:var(--muted);margin-bottom:.15rem}.fueltot b{color:var(--fg)}
 .sortable-res{cursor:pointer;border-radius:4px;padding:0 .2rem}.sortable-res:hover{background:#3a3a42}.sortable-res.on{background:#3b3420;outline:1px solid var(--accent2)}
 .fuelsort a.on{color:var(--accent);font-weight:700}
+[hidden]{display:none!important}

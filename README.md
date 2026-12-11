@@ -17,8 +17,13 @@ release jars, plus the official guides from MindustryGame/wiki.
 ## Hosting on blaises-mini
 
 - Source: `~/mindustry-wiki`
-- Served by Tailscale (tailnet only): `https://blaises-mini.tail2b35ba.ts.net:8447/`
-  via `tailscale serve --bg --https=8447 ~/mindustry-wiki/build/site`
+- `serve.py` serves `build/site` read-only on 127.0.0.1:8747 (GET/HEAD only, no
+  directory listings, no dotfiles, security headers) via
+  `~/Library/LaunchAgents/com.blaise.mindustry-wiki.serve.plist`.
+- Public (Tailscale Funnel): `https://blaises-mini.tail2b35ba.ts.net:10000/`
+  (`sudo tailscale funnel --bg --https=10000 http://127.0.0.1:8747`; turn off with
+  `sudo tailscale funnel --https=10000 off`)
+- Tailnet only: `https://blaises-mini.tail2b35ba.ts.net:8447/`
 - Daily rebuild: `~/Library/LaunchAgents/com.blaise.mindustry-wiki.build.plist`
   (log in `~/mindustry-wiki/logs/build.log`). It only re-downloads the jars when
   a new release is out.

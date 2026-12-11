@@ -172,6 +172,10 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
     writeHash();
     $('c-planet').value = state.planet;
     $('c-boost').checked = state.boostAll;
+    // When everything we make is power, generators already pay for their own fuel chain,
+    // so "make our own power" has nothing left to do.
+    const onlyPower = state.targets.every(t => t.res === 'power');
+    $('c-selfpower-wrap').hidden = onlyPower;
     $('c-selfpower').checked = state.selfPower;
     const opts = Object.entries(R).filter(([k]) => resOnPlanet(k) && D.recipes.some(r => r.outputs[k] && onPlanet(r)));
     const optHtml = sel => opts.map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(v.name)}</option>`).join('');
@@ -179,10 +183,22 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
     $('c-target').innerHTML = optHtml(first.res);
     $('c-rate').value = +(first.rate * +$('c-unit').value).toFixed(4);
     $('c-extra').innerHTML = rest.map((t, i) => `<div class="calc-controls extra"><label class="grow">and <select data-ti="${i + 1}" class="t-res">${optHtml(t.res)}</select></label><label>Rate <input type="number" min="0" step="any" class="t-rate" data-ti="${i + 1}" value="${+(t.rate * +$('c-unit').value).toFixed(4)}"></label><button type="button" class="t-del" data-ti="${i + 1}">remove</button></div>`).join('');
-    const nodes = state.targets.map(t => expand(t.res, t.rate));
+    // A power target is net output: gross it up until it also covers its own fuel chain's power.
+    const expandTarget = t => {
+      if (t.res !== 'power') return expand(t.res, t.rate);
+      let need = t.rate, node = null;
+      for (let i = 0; i < 40; i++) {
+        node = expand('power', need, []);
+        const next = t.rate + totals([node]).power;
+        if (Math.abs(next - need) < 1e-6 || next > t.rate * 1000) break;
+        need = next;
+      }
+      return node;
+    };
+    const nodes = state.targets.map(expandTarget);
     let T = totals(nodes);
     let genNode = null;
-    if (state.selfPower && T.power > 0) {
+    if (state.selfPower && !onlyPower && T.power > 0) {
       // generators may need power themselves (pumps, impact reactor...), so iterate to a fixed point
       const base = T.power;
       let need = base;
@@ -200,7 +216,7 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
     }
     const produced = nodes.filter(n => n.res === 'power').reduce((t, n) => t + n.rate, 0);
     const powerTarget = state.targets.filter(t => t.res === 'power').reduce((a, t) => a + t.rate, 0);
-    const cmpNeed = powerTarget || (state.selfPower ? T.power - (genNode ? totals([genNode]).power : 0) : 0);
+    const cmpNeed = powerTarget || (state.selfPower && !onlyPower ? T.power - (genNode ? totals([genNode]).power : 0) : 0);
     $('c-compare').innerHTML = cmpNeed > 0 ? compareHtml(cmpNeed) : '';
     const bl = Object.entries(T.buildings).sort((a, b) => b[1] - a[1]);
     const raws = Object.entries(primitives(nodes)).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]);
@@ -208,7 +224,7 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
     $('c-out').innerHTML = `<div class="calc-sum">
 <div class="sumcard"><h3>Buildings</h3>${bl.map(([b, c]) => `<div class="sline"><a href="${B[b].url}">${ic(B[b].icon)}${esc(B[b].name)}</a><b>${Math.ceil(c - 1e-9)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>
-${produced ? `<div class="muted">${fmt(produced)} power/s generated${genNode ? ' by the generators below' : ''}${produced - T.power > 1e-6 ? ` · <b class="yes">${fmt(produced - T.power)}/s spare</b>` : ''}</div>` : ''}
+${produced ? `<div class="muted">${fmt(produced)} power/s generated${genNode ? ' by the generators below' : ''}${produced - T.power > 1e-6 ? ` · <b class="yes">${fmt(produced - T.power)}/s ${powerTarget ? 'net output' : 'spare'}</b>` : ''}</div>` : ''}
 ${raws.length ? `<h3>Raw inputs</h3>${raws.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${fmt(v)} <small>${unitLbl(r)}</small></b></div>`).join('')}` : ''}
 ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${fmt(v)} <small>${unitLbl(r)}</small></b></div>`).join('')}` : ''}</div></div>
 <h2>Production chain</h2><ul class="ctree">${nodes.map(n => n.selfPower ? `<li class="gen-head muted">Power for everything above:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>
