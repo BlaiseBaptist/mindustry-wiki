@@ -42,9 +42,9 @@ public class Sim implements ApplicationListener {
             // player's mixed belt); a plain conveyor behind the input acts as the source
             Tile back = Vars.world.tile(bx, by); back.setBlock(Blocks.titaniumConveyor, team, dir);
             Building entry = Vars.world.build(ix, iy);
-            float[] want = new float[raws.length], acc = new float[raws.length];
-            for (int i = 0; i < raws.length; i++) want[i] = spec.get("rawRates").getFloat(raws[i]) * 1.25f / 60f;
-            feeder = () -> { for (int i = 0; i < raws.length; i++) { acc[i] += want[i]; Item it = Vars.content.item(raws[i]); while (acc[i] >= 1f && entry.acceptItem(back.build, it)) { entry.handleItem(back.build, it); acc[i] -= 1f; } if (acc[i] > 5f) acc[i] = 5f; } };
+            float[] want = new float[raws.length], acc = new float[raws.length]; int[] fed = new int[raws.length];
+            for (int i = 0; i < raws.length; i++) want[i] = spec.get("rawRates").getFloat(raws[i]) * Float.parseFloat(System.getProperty("feed", "1.25")) / 60f;
+            feeder = () -> { for (int i = 0; i < raws.length; i++) { acc[i] += want[i]; Item it = Vars.content.item(raws[i]); while (acc[i] >= 1f && entry.acceptItem(back.build, it)) { entry.handleItem(back.build, it); acc[i] -= 1f; fed[i]++; } if (acc[i] > 5f) acc[i] = 5f; } };
             // excess → void, product → vault we can count
             int ex = ox + ports.get("excess").getInt(0), ey = oy + ports.get("excess").getInt(1);
             int ed = Vars.world.build(ex, ey).rotation;
@@ -53,20 +53,23 @@ public class Sim implements ApplicationListener {
             int pd = Vars.world.build(px, py).rotation;
             Tile out = Vars.world.tile(px + Geometry.d4x(pd) * 2, py + Geometry.d4y(pd) * 2); out.setBlock(Blocks.vault, team, 0);
             // power
-            int nx = ox + ports.get("node").getInt(0), ny = oy + ports.get("node").getInt(1);
-            // power source: nearest empty tile to the first node, linked like a player would
-            Tile ps = null;
-            for (int r = 1; r < 6 && ps == null; r++) for (int dx = -r; dx <= r && ps == null; dx++) for (int dy = -r; dy <= r && ps == null; dy++) { Tile t = Vars.world.tile(nx + dx, ny + dy); if (t != null && t.block() == Blocks.air) ps = t; }
-            ps.setBlock(Blocks.powerSource, team, 0); ps.build.configureAny(Vars.world.build(nx, ny).pos());
+            if (!ports.get("node").isNull()) {
+                int nx = ox + ports.get("node").getInt(0), ny = oy + ports.get("node").getInt(1);
+                // power source: nearest empty tile to the first node, linked like a player would
+                Tile ps = null;
+                for (int r = 1; r < 6 && ps == null; r++) for (int dx = -r; dx <= r && ps == null; dx++) for (int dy = -r; dy <= r && ps == null; dy++) { Tile t = Vars.world.tile(nx + dx, ny + dy); if (t != null && t.block() == Blocks.air) ps = t; }
+                ps.setBlock(Blocks.powerSource, team, 0); ps.build.configureAny(Vars.world.build(nx, ny).pos());
+            }
             Item product = Vars.content.item(spec.getString("product"));
-            int T = secs * 60, half = T / 2; int atHalf = 0;
+            int T = secs * 60, half = T / 2; int atHalf = 0; int[] fedHalf = null;
             for (int i = 0; i < T; i++) {
                 Time.delta = 1f; Time.time += 1f; Vars.state.tick += 1;
                 feeder.run(); Groups.update(); Groups.powerGraph.each(g -> g.update());
-                if (i == half) atHalf = out.build.items.get(product);
+                if (i == half) { atHalf = out.build.items.get(product); fedHalf = fed.clone(); }
             }
             int end = out.build.items.get(product);
             System.out.println("RESULT product=" + product.name + " total=" + end + " rate=" + Strings.autoFixed((end - atHalf) / (float)(T - half) * 60f, 3) + "/s");
+            for (int i = 0; i < raws.length; i++) System.out.println("fed " + raws[i] + " " + Strings.autoFixed((fed[i] - fedHalf[i]) / (float)(T - half) * 60f, 3) + "/s (asked " + Strings.autoFixed(want[i] * 60f, 3) + ")");
             // per-crafter efficiency and vault contents
             ObjectIntMap<String> unpowered = new ObjectIntMap<>(), idle = new ObjectIntMap<>(), total = new ObjectIntMap<>();
             for (var st : s.tiles) {
