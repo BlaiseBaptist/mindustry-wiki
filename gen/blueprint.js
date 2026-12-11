@@ -29,18 +29,29 @@
     return order;
   }
 
-  // Items/s on the busiest belt for stages in bus order. Entering line i, the bus carries
-  // everything lines i.. still eat: raw inputs, plus what earlier lines made. The columns and
-  // collection belts carry less (no recipe here makes more items than it eats).
-  function busLoad(order) {
-    let max = 0;
+  // What to feed and how busy the bus gets, for stages in bus order. Crafters take what they
+  // can as items pass, so a rounded-up earlier stage would eat more of a shared raw input
+  // than planned and starve a later one. So every stage gets fed for full speed, except that
+  // the last stage eating a raw input only gets what it needs of it (which also holds that
+  // stage to its planned rate). Surplus rides on to the excess exit.
+  // Entering line i, the bus carries the raw inputs lines i.. are fed plus everything earlier
+  // lines made; columns and collection belts carry less (no recipe here makes more than it eats).
+  function feed(order) {
+    const made = new Set(order.map(s => s.out)), lastUse = {};
+    order.forEach((s, i) => { for (const k of Object.keys(s.inputs)) if (!made.has(k)) lastUse[k] = i; });
+    const run = order.map((s, i) => Object.keys(s.inputs).some(k => lastUse[k] === i) ? s.count : Math.max(1, Math.ceil(s.count - 1e-9)));
+    const raw = {};
+    order.forEach((s, i) => { for (const [k, v] of Object.entries(s.inputs)) if (!made.has(k)) raw[k] = (raw[k] ?? 0) + v * run[i]; });
+    let load = 0;
     order.forEach((_, i) => {
-      const rest = order.slice(i), later = new Set(rest.map(s => s.out)); // not made yet
       let t = 0;
-      for (const s of rest) for (const [k, v] of Object.entries(s.inputs)) if (!later.has(k)) t += v * s.count;
-      max = Math.max(max, t);
+      order.forEach((s, j) => {
+        if (j >= i) { for (const [k, v] of Object.entries(s.inputs)) if (!made.has(k)) t += v * run[j]; }
+        else t += (s.make ?? 0) * run[j];
+      });
+      load = Math.max(load, t);
     });
-    return max;
+    return { raw, load };
   }
 
   // One line per crafting stage (local coords, bus flowing +x toward the exit side):
@@ -208,6 +219,6 @@
     return all;
   }
 
-  const api = { plan, layout, busLoad, encode, BUS_MAX };
+  const api = { plan, layout, feed, encode, BUS_MAX };
   if (typeof module !== 'undefined') module.exports = api; else root.Blueprint = api;
 })(typeof window !== 'undefined' ? window : globalThis);
