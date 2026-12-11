@@ -306,47 +306,9 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     if (why.length) return { why };
     const plan = Blueprint.plan(stages, targets, primary, credits);
     if (plan.why) return { why: [plan.why] };
-    // The bus and merged item outlet can use phase conveyors to reduce copies;
-    // the per-side item collections always use regular bridges.
-    const hasItemBus = plan.tail.length > 0 || stages.some(s => Object.keys(s.inputs).length);
-    const split = copies => Blueprint.feed(plan, copies);
-    const firstFeed = split(1);
-    if (firstFeed.why) return { why: [firstFeed.why] };
-    const fits = (f, max) => !f.why && f.unitFits && Math.max(f.load, f.productBelt, ...Object.values(f.raw)) <= max + 1e-9 && f.belt <= Blueprint.BUS_MAX + 1e-9 &&
-      Object.entries(f.liquidRates).every(([k, r]) => r <= (Object.hasOwn(f.liquids, k) ? Blueprint.PIPE_MAX_EXTERNAL : Blueprint.PIPE_MAX) + 1e-9);
-    const copiesFor = max => {
-      let lo = 0, hi = 1;
-      while (!fits(split(hi), max)) {
-        if (hi >= 1e9) return null; // even a minimal set of crafters exceeds a transport limit
-        lo = hi; hi *= 2;
-      }
-      while (hi - lo > 1) {
-        const mid = Math.floor((lo + hi) / 2);
-        if (fits(split(mid), max)) hi = mid;
-        else lo = mid;
-      }
-      return hi;
-    };
-    const slow = copiesFor(Blueprint.BUS_MAX), fast = !hasItemBus || slow === 1 ? null : copiesFor(Blueprint.BUS_MAX_PHASE);
-    if (slow == null && fast == null) return { why: ['even a minimal copy exceeds the item bridge or conduit limits'] };
-    let phase = fast != null && (slow == null || fast < slow), copies = phase ? fast : slow;
-    let fed, lay;
-    for (let attempt = 0; ; attempt++) {
-      fed = split(copies);
-      if (phase && fits(fed, Blueprint.BUS_MAX)) phase = false;
-      let blocked;
-      try {
-        lay = Blueprint.layout(fed.stages, { ...fed, phase });
-        if (Math.max(lay.width, lay.height) <= Blueprint.SCHEM_MAX) break;
-        blocked = `the wiring exceeds the game's ${Blueprint.SCHEM_MAX}-tile schematic size limit`;
-      } catch (err) {
-        if (!err.message.startsWith('no conduit route for ')) throw err;
-        blocked = err.message;
-      }
-      // Fewer buildings can bring the dimensions within the cap or open a blocked pipe route.
-      if (attempt === 3 || fed.stages.every(s => s.count === 1)) return { why: [blocked] };
-      copies *= 2;
-    }
+    const factory = Blueprint.factory(plan);
+    if (factory.why) return { why: [factory.why] };
+    const { fed, lay, phase, copies } = factory;
     const title = Object.entries(lay.ports.products).map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
     const raws = Object.keys(fed.raw), rawRates = fed.raw;
     const inlet = res => `${R[res].name} IN`;

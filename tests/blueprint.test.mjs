@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const module = { exports: {} };
 vm.runInNewContext(readFileSync(new URL('../gen/blueprint.js', import.meta.url), 'utf8'), { module, TextEncoder });
-const { plan, feed, layout, encode } = module.exports;
+const { plan, feed, layout, factory, encode, BUS_MAX_PHASE } = module.exports;
 const stage = (block, out, fields) => ({
   key: block, block, out, size: 2, count: 1, inputs: {}, itemOutputs: {},
   liquidInputs: {}, liquidOutputs: {}, liquidDirs: {}, craftSeconds: 1, liquidCapacity: 10,
@@ -129,6 +129,46 @@ test('a shared product feeds the downstream crafter before either pure outlet', 
   assert.equal(ports.products.silicon.rate, 1);
   assert.equal(ports.products['surge-alloy'].rate, .5);
   assert.equal(new Set([...Object.values(ports.products).map(p => p.at.join()), ports.excess.join()]).size, 3);
+});
+
+test('joining raw inputs on their first row gives two surge factories instead of three', () => {
+  const si = stage('silicon-smelter', 'silicon', {
+    inputs: { coal: 1.5, sand: 3 }, itemOutputs: { silicon: 1.5 }
+  });
+  const surge = stage('surge-smelter', 'surge-alloy', {
+    size: 3, count: 5, inputs: { silicon: 2.4, copper: 2.4, lead: 3.2, titanium: 1.6 },
+    itemOutputs: { 'surge-alloy': .8 }
+  });
+  const p = plan([surge, { ...si, count: 8 }], { 'surge-alloy': 4 },
+    provider([[si, si.out], [surge, surge.out]]));
+  assert.ok(feed(p, 1).stagedLoad > BUS_MAX_PHASE);
+  assert.ok(feed(p, 2).load > BUS_MAX_PHASE);
+  const { lay, copies, fed } = factory(p);
+  assert.equal(copies, 2);
+  assert.equal(fed.stagedLoad, BUS_MAX_PHASE);
+  assert.equal(lay.ports.products['surge-alloy'].rate, 2);
+  assert.equal(lay.ports.items.sand.from, 'west');
+  assert.equal(lay.ports.items.copper.from, 'east');
+  assert.equal(lay.ports.items.copper.rate, 6);
+  for (const { at: [x, y] } of Object.values(lay.ports.items)) {
+    assert.ok(lay.tiles.find(t => t.x === x && t.y === y)?.config?.point);
+    assert.ok(!lay.tiles.some(t => t.config?.point && t.x + t.config.point[0] === x && t.y + t.config.point[1] === y));
+  }
+});
+
+test('an earlier rounded consumer keeps its full shared-item budget unless metered', () => {
+  const si = stage('silicon-smelter', 'silicon', {
+    count: .25, inputs: { sand: 3 }, itemOutputs: { silicon: 1 }
+  });
+  const surge = stage('surge-smelter', 'surge-alloy', {
+    count: .25, inputs: { silicon: 1, sand: 2 }, itemOutputs: { 'surge-alloy': 1 }
+  });
+  const p = () => plan([surge, si], { 'surge-alloy': .25 }, provider([[si, si.out], [surge, surge.out]]));
+  assert.equal(feed(p(), 1).raw.sand, 3.5);
+  si.liquidInputs.oil = 8;
+  const paced = feed(p(), 1);
+  assert.equal(paced.liquids.oil, 2);
+  assert.equal(paced.raw.sand, 1.25);
 });
 
 test('three products share raw inlets without rounding up a paced consumer', () => {

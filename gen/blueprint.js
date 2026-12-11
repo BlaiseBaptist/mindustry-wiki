@@ -1,7 +1,7 @@
 // Builds a working Mindustry factory schematic for a production chain.
 //
-// Single-item inlets join an internal item bus that snakes through the crafting
-// stages. Underflow gates feed the crafters; their collections join the bus at
+// Single-item inlets join an internal item bus before their first consumer (or
+// at the start of simpler layouts). Underflow gates feed crafters; collections join at
 // the turn or feed back at the inlet. Product filters separate pure OUT ports;
 // unused bus items and unwanted byproducts have other exits. Each liquid has
 // its own directed pipe network. Units travel down face-to-face payload lanes.
@@ -136,10 +136,15 @@
     st.push(...lanes.flatMap(l => l.chain));
     const users = k => st.filter(s => rate(s, k) != null);
     const paced = new Set();
-    if (keys(targets).length > 1) for (const s of st) {
+    for (const s of st) {
       if (s.unit) continue;
-      if (needs(s).some(k => !source.has(k) && users(k).at(-1) === s &&
-          users(k).slice(0, -1).every(u => paced.has(u)))) paced.add(s);
+      if (needs(s).some(k => {
+        if (source.has(k)) return false;
+        const u = users(k);
+        // An exclusive raw supply (item or liquid) caps this stage's draw on
+        // other inputs. Keep the existing pacing rule for multi-product stages.
+        return u.length === 1 || keys(targets).length > 1 && u.at(-1) === s && u.slice(0, -1).every(c => paced.has(c));
+      })) paced.add(s);
     }
     const share = (c, k, last) => {
       const liquidUsers = keys(c.liquidOutputs).flatMap(users);
@@ -203,10 +208,37 @@
       !st.some(s => s.liquidOutputs[k])).map(k => [k, demand(k)]));
     // Include the last collection in the mixed tail's transport load.
     if (tail.length) load = Math.max(load, returnLoad + sum(st.map(s => s.discardItems || s.returnItems ? 0 : itemOut(s))));
+    // A late inlet keeps its raw supply off the earlier stretches of the bus.
+    // Estimate steady-state traffic from the first use of each raw. Use the
+    // same starvation-safe inlet rates; only the bus segments they cross change.
+    // Account for every item's net change at a row: credit consumers only for
+    // their requested throughput, but charge net producers for whole buildings.
+    // Leave loops and byproduct reuse on the original layout/budget.
+    let stagedLoad = Infinity;
+    const rawAt = {};
+    if (!credits.size && st.every(s => !s.returnItems && !s.random && !s.cyclic?.length)) {
+      let stream = stagedLoad = 0;
+      for (const [row, ss] of [...st.slice(0, lines.length).map(s => [s]), ...lanes.map(l => l.chain)].entries()) {
+        // Unit tiers are laid out on one row, so their raw inputs enter together.
+        for (const k of new Set(ss.flatMap(s => keys(s.inputs)))) if (Object.hasOwn(raw, k) && !Object.hasOwn(rawAt, k)) {
+          rawAt[k] = row;
+          stream += raw[k];
+        }
+        stagedLoad = Math.max(stagedLoad, stream);
+        for (const s of ss) {
+          // Count a recipe's net item change, not both its unused ingredients
+          // and the output those same ingredients could make.
+          const produced = s.discardItems || s.direct ? 0 : s.sortOutput ? s.itemOutputs[s.sortOutput] : itemTotal(s);
+          const net = produced - sum(Object.values(s.inputs));
+          stream += net * (s.unit ? s.run : net > 0 ? s.n : s.count / copies);
+        }
+        stagedLoad = Math.max(stagedLoad, stream);
+      }
+    }
     return { stages: [
       ...st.filter(s => !s.unit).map(s => ({ ...s, count: s.n })),
       ...lanes.map(l => ({ ...l.chain.at(-1), out: l.res, count: 1, lane: l.chain }))
-    ], raw, liquids, liquidRates, load, belt, unitFits, tail,
+    ], raw, liquids, liquidRates, load, stagedLoad, rawAt, belt, unitFits, tail,
       products: Object.fromEntries(keys(targets).map(k => [k, {
         rate: targets[k] / copies,
         kind: source.get(k).unit ? 'unit' : source.get(k).liquidOutputs[k] ? 'liquid' : 'item',
@@ -220,11 +252,11 @@
   const PIPE = 'pulse-conduit', BRIDGE = 'bridge-conveyor', PHASE = 'phase-conveyor';
   const RANGE = 6, MAX_LINKS = 10; // power node laser range (tiles) and link limit
   const BUS_MAX_PHASE = 24; // a phase conveyor chain moves ≈30 items/s
-  function layout(order, { phase = false, raw = {}, liquids = {}, products = {}, tail = [] } = {}) {
+  function layout(order, { phase = false, raw = {}, inletRows = {}, liquids = {}, products = {}, tail = [] } = {}) {
     const busBlock = phase ? PHASE : BRIDGE;
     const hasBus = tail.length > 0 || order.some(s => (s.lane ?? [s]).some(t => keys(t.inputs).length));
     const hasReturn = order.some(s => s.returnItems);
-    const rawKeys = keys(raw), hasRaw = rawKeys.length > 0;
+    const rawKeys = keys(raw);
     const lines = order.map((s, k) => {
       if (s.lane) {
         const sz = Math.max(...s.lane.map(t => t.size)), span = sum(s.lane.map(t => t.size));
@@ -342,7 +374,8 @@
 
       // Both sides empty into the turn column. A dedicated final collection
       // crosses the bus without handing product to the excess port.
-      const skipBus = l.k === 0 && !hasRaw && !hasReturn && !feeds.size;
+      const here = rawKeys.filter(k => (inletRows[k] ?? 0) === l.k);
+      const skipBus = l.k === 0 && !here.length && !hasReturn && !feeds.size;
       if (l.last && l.nb && hasBus && !tail.length) reserved.add(key(X, l.busY)); // keep the horizontal crossing free
       const colYs = [...new Set([
         ...(!s.discardItems && (!s.returnItems || makeProduct) ? collections.map(c => c.y) : []), ...(hasBus && (!l.last || tail.length) && !skipBus ? [l.busY] : []),
@@ -396,24 +429,23 @@
       for (const g of G) put('underflow-gate', gx(g), l.busY, E);
       const fx = gx(G[0]) - dE;
       const first = incoming?.x === fx ? incoming : put(busBlock, fx, l.busY);
-      if (l.k === 0) {
-        const entry = s.lane && fx > -1 ? put(busBlock, -1, l.busY) : first;
-        if (entry !== first) linkB(entry, first);
+      if (incoming && incoming !== first) linkB(incoming, first);
+      if (here.length) {
+        const entry = incoming ?? (s.lane && fx > -1 ? put(busBlock, -1, l.busY) : first);
+        if (!incoming && entry !== first) linkB(entry, first);
         // Each external connection feeds only one item. Adjacent, directed
         // branches meet on a short internal trunk before the first gate.
         let downstream = entry;
-        for (const [i, res] of rawKeys.entries()) {
-          const join = rawKeys.length === 1 ? entry : put(busBlock, entry.x - 1, entry.y - i);
+        for (const [i, res] of here.entries()) {
+          const join = here.length === 1 ? entry : put(busBlock, entry.x - dE, entry.y - i);
           if (join !== downstream) linkB(join, downstream);
-          const port = reserve(put(busBlock, join.x - 1, join.y, R), -1);
+          const port = reserve(put(busBlock, join.x - dE, join.y, E), -1);
           linkB(port, join);
           items[res] = port;
           downstream = join;
         }
-        if (hasReturn) returnTo = first;
-      } else {
-        if (incoming !== first) linkB(incoming, first);
       }
+      if (l.k === 0 && hasReturn) returnTo = first;
       // When no single filter can protect a crafter's inputs, an extra
       // pass-through sorter protects the bus. The gate won't transfer from one
       // instant block (the crafter's feeder) to another (this guard), but can
@@ -456,6 +488,10 @@
     if (returnFrom) {
       const x = -5, dest = phase ? put(BRIDGE, returnTo.x, returnTo.y - 1, U) : returnTo;
       chain([returnFrom, put(BRIDGE, x, returnFrom.y), put(BRIDGE, x, dest.y), dest]);
+    }
+    for (const t of Object.values(items)) {
+      const [dx, dy] = dirs[t.rot];
+      if (occupied.has(key(t.x - dx, t.y - dy))) throw new Error('no room for an item inlet feed');
     }
     // Each liquid gets its own directed network. Start with a route from a producer
     // (or an edge inlet) to a consumer, then branch at routers and merge other producers.
@@ -671,7 +707,7 @@
     const minX = Math.min(...all.map(t => t.x - lo(t))), minY = Math.min(...all.map(t => t.y - lo(t)));
     const at = t => [t.x - minX, t.y - minY];
     const ports = {
-      items: Object.fromEntries(Object.entries(items).map(([res, t]) => [res, { at: at(t), rate: raw[res], from: 'west' }])),
+      items: Object.fromEntries(Object.entries(items).map(([res, t]) => [res, { at: at(t), rate: raw[res], from: t.rot === R ? 'west' : 'east' }])),
       products: Object.fromEntries(keys(products).map(res => {
         const { t, mark, side } = outs[res];
         return [res, { ...products[res], at: at(t), mark: at(mark ?? t), side: side ?? ['east', 'north', 'west', 'south'][t.rot] }];
@@ -717,6 +753,57 @@
     return all;
   }
 
-  const api = { plan, layout, feed, encode, BUS_MAX, BUS_MAX_PHASE, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_MAX };
+  function factory(plan) {
+    const hasBus = plan.tail.length || plan.lines.some(s => keys(s.inputs).length) ||
+      plan.unitLanes.some(l => l.chain.some(s => keys(s.inputs).length));
+    const first = feed(plan, 1);
+    const fits = (f, max, load) => !f.why && f.unitFits && Math.max(load, f.productBelt, ...Object.values(f.raw)) <= max + 1e-9 &&
+      f.belt <= BUS_MAX + 1e-9 && Object.entries(f.liquidRates).every(([k, r]) =>
+        r <= (Object.hasOwn(f.liquids, k) ? PIPE_MAX_EXTERNAL : PIPE_MAX) + 1e-9);
+    let why = first.why ?? 'even a minimal copy exceeds the item bridge or conduit limits';
+    const tryLayout = (fed, copies) => {
+      for (const phase of hasBus ? [false, true] : [false]) {
+        const max = phase ? BUS_MAX_PHASE : BUS_MAX;
+        for (const staged of [false, true]) {
+          if (!fits(fed, max, staged ? fed.stagedLoad : fed.load) ||
+              staged && !Object.values(fed.rawAt).some(row => row > 0)) continue;
+          try {
+            const lay = layout(fed.stages, { ...fed, phase, inletRows: staged ? fed.rawAt : {} });
+            if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase, copies };
+            why = `the wiring exceeds the game's ${SCHEM_MAX}-tile schematic size limit`;
+          } catch (err) {
+            if (!err.message.startsWith('no conduit route for ') &&
+                !(staged && /^no room for (?:an item inlet feed|(?:a )?(?:phase|bridge)-conveyor)/.test(err.message))) throw err;
+            why = err.message;
+          }
+        }
+      }
+    };
+    // Whole buildings make transport load nonmonotonic. Check each copy
+    // count for normal requests; use a bounded search for very large rates.
+    const scan = 64;
+    for (let copies = 1; copies <= scan; copies++) {
+      const f = tryLayout(copies === 1 ? first : feed(plan, copies), copies);
+      if (f) return f;
+    }
+    const canFit = f => fits(f, hasBus ? BUS_MAX_PHASE : BUS_MAX, Math.min(f.load, f.stagedLoad));
+    let lo = scan, hi = scan * 2;
+    while (!canFit(feed(plan, hi))) {
+      if (hi >= 1e9) return { why };
+      lo = hi; hi *= 2;
+    }
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (canFit(feed(plan, mid))) hi = mid;
+      else lo = mid;
+    }
+    for (let attempt = 0; attempt < 4; attempt++, hi *= 2) {
+      const f = tryLayout(feed(plan, hi), hi);
+      if (f) return f;
+    }
+    return { why };
+  }
+
+  const api = { plan, layout, feed, factory, encode, BUS_MAX, BUS_MAX_PHASE, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_MAX };
   if (typeof module !== 'undefined') module.exports = api; else root.Blueprint = api;
 })(typeof window !== 'undefined' ? window : globalThis);
