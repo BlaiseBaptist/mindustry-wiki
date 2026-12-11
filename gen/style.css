@@ -232,3 +232,13 @@ table.waves td{vertical-align:middle}.wave{display:flex;flex-wrap:wrap;gap:.3rem
 .wu img{width:24px;height:24px;object-fit:contain}.wu small{color:#9cc8ff;font-size:.75em}.wu.boss{border-color:#a33;background:#2a1616}.wu.boss small{color:#ff8a8a}
 table.waves td.n{width:4.5rem;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}table.waves th:nth-child(-n+2){width:4.5rem}
 .dpsammo{display:flex;flex-wrap:wrap;gap:.25rem}.da{display:inline-flex;align-items:center;gap:.2rem;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:0 .35rem 0 .15rem;font-size:.85em;font-variant-numeric:tabular-nums}.da img{width:18px;height:18px;object-fit:contain}
+.bp-how{margin:.4rem 0;font-size:.92em}.port{display:inline-block;font-size:.7em;font-weight:700;border-radius:4px;padding:0 .3rem;color:#111}.port.in{background:#7fd6ff}.port.out{background:var(--good)}.port.ex{background:#ffb86b}
+.bp-prev .port{position:absolute;z-index:2;pointer-events:none}.bp-prev{overflow:visible}
+/* unit trees: always five equal tier columns that shrink with the window */
+table.utree{width:100%;table-layout:fixed;min-width:760px}
+table.utree th,td.utd{width:20%}
+td.utd{padding-left:1.3rem}
+.ucard{width:auto;min-width:0}
+.uhead img{width:36px;height:36px}
+.uhead b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.uvia a:first-child{flex:1}
