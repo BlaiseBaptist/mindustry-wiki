@@ -14,3 +14,7 @@ erekir-mixed|silicon=3&oxide=3&raw=water&p=erekir|1200
 erekir-locus|locus=1.2&u=min&p=erekir|3000
 erekir-precept|precept=0.8&u=min&p=erekir|12000
 erekir-deep-ship|obviate=0.8&u=min&p=erekir|12000
+erekir-hydrogen-oxide|hydrogen=6&oxide=1&raw=water&p=erekir|1200
+erekir-silicon-locus|silicon=1&locus=1.2&u=min&p=erekir|12000
+erekir-locus-cleroi|locus=1.5&cleroi=1.25&u=min&p=erekir|12000
+erekir-cleroi-locus|cleroi=1.25&locus=1.5&u=min&p=erekir|12000

@@ -22,9 +22,10 @@
   const rate = (s, k) => s.inputs[k] ?? s.liquidInputs[k];
   const output = (s, k) => s.itemOutputs[k] ?? s.liquidOutputs[k];
   // Payloads move at 0.7 world units/tick across half a block (4 units/tile).
+  const payloadTicks = s => Math.ceil(4 * s.size / .7);
   // Reconstructors also pull the previous tier's payload in before building.
-  // Allow a tick for the handoff; material rates still use the recipe build time.
-  const unitCapacity = s => 60 / (60 / s.unitRate + Math.ceil(4 * s.size / .7) * (s.unitInput ? 2 : 1) + 1);
+  // Allow a tick for the handoff.
+  const unitCapacity = s => 60 / (60 / s.unitRate + payloadTicks(s) * (s.unitInput ? 2 : 1) + 1);
 
   function plan(stages, targets, primary, credits = new Set()) {
     const byKey = new Map(stages.map(s => [s.key, s]));
@@ -154,26 +155,35 @@
       })) paced.add(s);
     }
     const laneFor = new Map(lanes.flatMap(l => l.chain.map(s => [s, l])));
+    // Erekir refabricators draw liquid as soon as a payload is inside, even
+    // while moving it to the center and before upgrade progress begins.
+    const intakeScale = (s, k) => erekir && s.unitInput && s.liquidInputs[k] ? 1 + payloadTicks(s) * s.unitRate / 60 : 1;
     const pacedLanes = new Set(lanes.filter(l => l.chain.flatMap(needs).some(k => {
       if (Object.hasOwn(targets, k) || !users(k).every(s => laneFor.get(s) === l)) return false;
       if (!source.has(k)) return true;
       const p = st.find(s => s.key === source.get(k).key);
       return paced.has(p) && !p.random && !credits.has(k) && p.serve.length === 1 &&
         !st.some(s => s !== p && output(s, k)) &&
-        output(p, k) * p.run <= sum(users(k).map(s => rate(s, k) * s.run)) + 1e-9;
+        output(p, k) * p.run <= sum(users(k).map(s => rate(s, k) * s.run * intakeScale(s, k))) + 1e-9;
     })));
-    const unitShare = (l, k, last) => {
-      // Count one lane as a consumer: the tiers eventually back up on payload.
-      // A priority feeder can run flat out unless an ingredient really paces it.
-      // Use recipe speed as a safe upper bound here, not the derated sizing rate.
-      if (pacedLanes.has(l) || l === laneFor.get(last) && !Object.hasOwn(targets, k)) return l.target;
+    const unitShare = (s, k, last) => {
+      const l = laneFor.get(s);
+      if (pacedLanes.has(l)) return l.target;
+      const shared = erekir && users(k).some(s => laneFor.has(s) && laneFor.get(s) !== l);
+      if (!shared && l === laneFor.get(last) && !Object.hasOwn(targets, k)) return l.target;
+      // A shared duct can spill items past a full tier instead of holding them
+      // for its next batch. Budget for each unpaced tier's own recipe rate,
+      // not just the lane's slowest tier or the last lane's target share.
+      if (shared && s.inputs[k]) return s.unitRate;
+      // Payloads eventually back up within a lane. Use the nominal bottleneck
+      // as a safe upper bound, not its derated sizing rate.
       return l.max;
     };
     const liquidConsumers = c => c.exportLiquid ? [] : keys(c.liquidOutputs).flatMap(users);
     const backedUp = c => c.internalLiquid && liquidConsumers(c)
       .every(s => paced.has(s) || pacedLanes.has(laneFor.get(s)));
     const share = (c, k, last) => {
-      if (c.unit) return rate(c, k) * unitShare(laneFor.get(c), k, last) / c.unitRate;
+      if (c.unit) return rate(c, k) * unitShare(c, k, last) / c.unitRate * intakeScale(c, k);
       const liquidUsers = liquidConsumers(c);
       const linked = Object.hasOwn(c.inputs, k) && liquidUsers.length && liquidUsers.every(s => Object.hasOwn(s.inputs, k));
       // A loop's liquid draw can be metered by one of this crafter's raw item feeds.
@@ -325,9 +335,12 @@
       l.y0 = y;
       l.lowRow = l.nb > 0 || l.k > 0;
       l.busY = y + (l.nb > 0 ? l.sz + 2 : l.lowRow ? 1 : 0);
-      // The electrolyzer's south gas face needs room to turn a reinforced
-      // conduit before it meets the item bus running below this row.
-      l.gap = erekir && (l.k > 0 || l.n > 1) && Object.values(l.s.liquidDirs).includes(3) ? 3 : gap;
+      l.here = rawKeys.filter(k => (inletRows[k] ?? 0) === l.k);
+      l.skipBus = l.k === 0 && !l.here.length && !hasReturn && !(l.s.lane ?? [l.s]).some(s => keys(s.inputs).length);
+      // Leave room for the electrolyzer's south gas outlet to turn above the
+      // bus (even in the first row), or join the collection trunk.
+      const southClearance = l.k > 0 || l.n > 1 || hasBus && !l.skipBus;
+      l.gap = erekir && southClearance && Object.values(l.s.liquidDirs).includes(3) ? 3 : gap;
       l.topY = l.busY + l.sz + l.gap;
       y = l.topY + (l.s.sortOutput || l.s.returnItems ? 4 : keys(l.s.liquidInputs).length || keys(l.s.liquidOutputs).length ? 2 : 1);
     }
@@ -433,8 +446,7 @@
 
       // Both sides empty into the turn column. A dedicated final collection
       // crosses the bus without handing product to the excess port.
-      const here = rawKeys.filter(k => (inletRows[k] ?? 0) === l.k);
-      const skipBus = l.k === 0 && !here.length && !hasReturn && !feeds.size;
+      const { here, skipBus } = l;
       if (l.last && l.nb && hasBus && !tail.length) reserved.add(key(X, l.busY)); // keep the horizontal crossing free
       const colYs = [...new Set([
         ...(!s.discardItems && (!s.returnItems || makeProduct) ? collections.map(c => c.y) : []), ...(hasBus && (!l.last || tail.length) && !skipBus ? [l.busY] : []),
@@ -716,12 +728,12 @@
                 (p.from == null || end.r !== (p.from + 2) % 4) && (forced == null || forced === end.r)) {
               const pairs = [];
               let direction = end.r, branchable = false;
-              for (let q = allowJump ? p : null; q && !q.out; q = q.prev) {
+              for (let q = p; q && !q.out; q = q.prev) {
                 // A shared inlet must leave at least one point where a router
                 // can feed onward without reversing a conduit or mixing circuits.
                 if (!q.inlet && !q.source && !q.jump && q.from === direction &&
                     !exposed(q.x, q.y) && neighbours(q.x, q.y).every(t => t?.block !== PIPE)) branchable = true;
-                if (q.jump) pairs.push([
+                if (allowJump && q.jump) pairs.push([
                   { x: q.prev.x, y: q.prev.y, rot: q.from, to: q },
                   { x: q.x, y: q.y, rot: direction }
                 ]);

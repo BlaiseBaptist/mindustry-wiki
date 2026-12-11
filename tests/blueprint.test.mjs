@@ -422,3 +422,78 @@ test('Erekir oxide has a native pipe circuit and a separate hydrogen byproduct o
   assert.ok(lay.tiles.some(t => t.block === 'reinforced-liquid-router'));
   assert.ok(lay.tiles.every(t => t.block !== 'pulse-conduit' && t.block !== 'liquid-router'));
 });
+
+test('Erekir reserves the first electrolyzer’s south face when an item bus crosses below it', () => {
+  const el = stage('electrolyzer', 'hydrogen', {
+    size: 3, liquidInputs: { water: 10 }, liquidOutputs: { hydrogen: 6, ozone: 4 }, liquidDirs: { hydrogen: 3, ozone: 1 }
+  });
+  const ox = stage('oxidation-chamber', 'oxide', {
+    size: 3, count: 2, inputs: { beryllium: .5 }, liquidInputs: { ozone: 2 }, itemOutputs: { oxide: .5 }
+  });
+  const p = plan([el, ox], { hydrogen: 6, oxide: 1 }, provider([[el, 'hydrogen', 'ozone'], [ox, ox.out]]));
+  const { lay, copies } = factory(p, { erekir: true });
+  assert.equal(copies, 1);
+  const producer = lay.tiles.find(t => t.block === el.block);
+  const at = ([x, y]) => lay.tiles.find(t => t.x === x && t.y === y);
+  assert.match(at([producer.x, producer.y - 2]).block, /^reinforced-.*conduit$/);
+  assert.equal(at(lay.ports.products.hydrogen.at).block, 'reinforced-conduit');
+  assert.equal(lay.ports.products.hydrogen.rate, 6);
+  assert.equal(lay.ports.products.oxide.rate, 1);
+  assert.equal(lay.ports.liquids.water.rate, 10);
+});
+
+const erekirUnitStages = () => [
+  stage('silicon-arc-furnace', 'silicon', {
+    size: 3, count: 0, inputs: { graphite: 1.2, sand: 4.8 }, itemOutputs: { silicon: 4.8 }
+  }),
+  stage('tank-fabricator', 'stell', {
+    size: 3, unit: true, unitConfig: 'stell', unitRate: 1/35,
+    inputs: { silicon: 50/35, beryllium: 40/35 }
+  }),
+  stage('tank-refabricator', 'locus', {
+    size: 3, unit: true, unitInput: 'stell', unitRate: 1/30,
+    inputs: { silicon: 40/30, tungsten: 1 }, liquidInputs: { hydrogen: 3 }
+  }),
+  stage('mech-fabricator', 'merui', {
+    size: 3, unit: true, unitConfig: 'merui', unitRate: 1/40,
+    inputs: { silicon: 70/40, beryllium: 50/40 }
+  }),
+  stage('mech-refabricator', 'cleroi', {
+    size: 3, unit: true, unitInput: 'merui', unitRate: 1/45,
+    inputs: { silicon: 50/45, tungsten: 40/45 }, liquidInputs: { hydrogen: 3 }
+  })
+];
+
+test('Erekir includes refabricator intake in the exact Locus and silicon export budget', () => {
+  const stages = erekirUnitStages().slice(0, 3);
+  const p = plan(stages, { silicon: 1/60, locus: 1.2/60 }, provider(stages.map(s => [s, s.out])));
+  const { fed, lay, copies } = factory(p, { erekir: true });
+  assert.equal(copies, 1);
+  assert.ok(Math.abs(fed.liquids.hydrogen - 1.818) < 1e-9);
+  assert.equal(lay.ports.products.locus.atLeast, false);
+  assert.equal(lay.ports.products.silicon.atLeast, false);
+  assert.equal(lay.ports.products.silicon.rate, 1/60);
+  assert.equal(feed(p, 1).liquids.hydrogen, 1.8); // unchanged Serpulo planning
+});
+
+test('Erekir unpaced lanes budget shared items at each tier’s speed in either priority order', () => {
+  const stages = erekirUnitStages();
+  const primary = provider(stages.map(s => [s, s.out]));
+  const targets = [['locus', 1.5/60], ['cleroi', 1.25/60]];
+  for (const entries of [targets, [...targets].reverse()]) {
+    const p = plan(stages, Object.fromEntries(entries), primary);
+    const { fed, lay, copies } = factory(p, { erekir: true });
+    assert.equal(copies, 1);
+    assert.deepEqual([...fed.stages.filter(s => s.lane).map(s => s.out)], entries.map(([res]) => res));
+    const expected = k => stages.slice(1).reduce((sum, s) => sum + (s.inputs[k] ?? 0), 0);
+    assert.ok(Math.abs(fed.raw.sand - expected('silicon')) < 1e-9);
+    assert.ok(Math.abs(fed.raw.beryllium - expected('beryllium')) < 1e-9);
+    assert.ok(Math.abs(fed.raw.tungsten - expected('tungsten')) < 1e-9);
+    assert.ok(fed.load <= module.exports.DUCT_MAX);
+    assert.deepEqual([...Object.keys(lay.ports.liquids)], ['hydrogen']);
+    for (const [res, rate] of entries) {
+      assert.equal(lay.ports.products[res].rate, rate);
+      assert.equal(lay.ports.products[res].atLeast, true);
+    }
+  }
+});
