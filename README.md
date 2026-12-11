@@ -14,18 +14,12 @@ release jars, plus the official guides from MindustryGame/wiki.
 - `build.sh` fetches the latest Mindustry release (or `MINDUSTRY_VERSION`),
   re-dumps and regenerates, then swaps the new site in.
 
-## Hosting on blaises-mini
+## Hosting
 
-- Source: `~/mindustry-wiki`
 - `serve.py` serves `build/site` read-only on 127.0.0.1:8747 (GET/HEAD only, no
-  directory listings, no dotfiles, security headers) via
-  `~/Library/LaunchAgents/com.blaise.mindustry-wiki.serve.plist`.
-- Public (Tailscale Funnel): `https://blaises-mini.tail2b35ba.ts.net:10000/`
-  (`sudo tailscale funnel --bg --https=10000 http://127.0.0.1:8747`; turn off with
-  `sudo tailscale funnel --https=10000 off`)
-- Tailnet only: `https://blaises-mini.tail2b35ba.ts.net:8447/`
-- Daily rebuild: `~/Library/LaunchAgents/com.blaise.mindustry-wiki.build.plist`
-  (log in `~/mindustry-wiki/logs/build.log`). It only re-downloads the jars when
-  a new release is out.
+  directory listings, no dotfiles, security headers). Put it behind a reverse
+  proxy or tunnel (for example Tailscale Funnel) to expose it.
+- Run `build.sh` on a schedule (cron, launchd, systemd timer) to keep the site
+  current. It only re-downloads the jars when a new release is out.
 
-Manual rebuild: `~/mindustry-wiki/build.sh`
+Manual rebuild: `./build.sh`
