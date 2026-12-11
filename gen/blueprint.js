@@ -88,7 +88,10 @@
       // A loop's liquid draw can be metered by one of this crafter's raw item feeds.
       const metered = c.liquidInputs[k] && c.cyclic.includes(k) &&
         keys(c.inputs).some(i => !source.has(i) && users(i).at(-1) === c);
-      return rate(c, k) * (c === last || linked || metered ? c.run : c.n);
+      // A pipe-linked producer runs as fast as its consumers' whole buildings can drink.
+      const drunk = () => Math.max(...keys(c.liquidOutputs).map(l =>
+        sum([...new Set(users(l))].map(u => rate(u, l) * u.n)) / c.liquidOutputs[l]));
+      return rate(c, k) * (c === last || metered ? c.run : linked ? Math.min(c.n, Math.max(c.run, drunk())) : c.n);
     };
     const demand = k => { const u = users(k); return sum(u.map(c => share(c, k, u.at(-1)))); };
     // Credit the tree's planned co-production when it lands upstream of every

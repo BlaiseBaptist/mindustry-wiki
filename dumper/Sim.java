@@ -17,6 +17,7 @@ import java.util.*;
  *  args: schematic-base64-file ports-json seconds */
 public class Sim implements ApplicationListener {
     static String[] args;
+    static final int[] counted = {0}; static final Item[] stray = {null};
     record LiquidFeed(String name, Building source, Building port, Liquid liquid, float rate) {}
     static Tile at(JsonValue xy, int ox, int oy) {
         return Vars.world.tile(ox + xy.getInt(0), oy + xy.getInt(1));
@@ -73,13 +74,14 @@ public class Sim implements ApplicationListener {
             Tile productPort = at(ports.get("product"), ox, oy);
             int pd = productPort.build.rotation;
             Tile out = outside(productPort, 1);
-            if (liquid == null) {
-                out = Vars.world.tile(out.x + Geometry.d4x(pd), out.y + Geometry.d4y(pd));
-                for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
-                    if (Vars.world.tile(out.x + dx, out.y + dy).block() != Blocks.air) throw new IllegalArgumentException("no room for product meter");
-                }
-            }
-            attach(out, liquid == null ? Blocks.vault : Blocks.liquidRouter, team, pd);
+            // items: a one-tile sink that counts the product and rejects nothing, so a stray item shows up
+            Block counter = liquid == null ? new mindustry.world.blocks.sandbox.ItemVoid("sim-product-counter"){{
+                buildType = () -> new ItemVoidBuild(){
+                    @Override public void handleItem(Building source, Item it){ if (it == item) counted[0]++; else stray[0] = it; }
+                };
+            }} : null;
+            if (counter != null) counter.init();
+            attach(out, liquid == null ? counter : Blocks.liquidRouter, team, pd);
             if (ports.has("seeds")) for (JsonValue seed : ports.get("seeds")) {
                 Building b = at(seed.get("craftAt"), ox, oy).build;
                 String res = seed.getString("res");
@@ -90,13 +92,6 @@ public class Sim implements ApplicationListener {
             // power
             if (!ports.get("node").isNull()) {
                 int nx = ox + ports.get("node").getInt(0), ny = oy + ports.get("node").getInt(1);
-                if (ports.has("seeds")) for (JsonValue seed : ports.get("seeds")) {
-                Building b = at(seed.get("craftAt"), ox, oy).build;
-                String res = seed.getString("res");
-                int amount = seed.getInt("amount");
-                if (seed.getBoolean("liquid")) b.liquids.add(Vars.content.liquid(res), amount);
-                else b.items.add(Vars.content.item(res), amount);
-            }
             // power source: nearest empty tile to the first node, linked like a player would
                 Tile ps = null;
                 for (int r = 1; r < 6 && ps == null; r++) for (int dx = -r; dx <= r && ps == null; dx++) for (int dy = -r; dy <= r && ps == null; dy++) { Tile t = Vars.world.tile(nx + dx, ny + dy); if (t != null && t.block() == Blocks.air) ps = t; }
@@ -133,10 +128,8 @@ public class Sim implements ApplicationListener {
                     }
                     out.build.liquids.clear();
                 } else {
-                    int batch = out.build.items.get(item);
-                    if (out.build.items.total() != batch) throw new IllegalStateException("product outlet carried another item: " + out.build.items);
-                    received += batch;
-                    out.build.items.clear();
+                    if (stray[0] != null) throw new IllegalStateException("product outlet carried " + stray[0].name + ", not just " + product);
+                    received += counted[0]; counted[0] = 0;
                 }
                 for (int j = 0; j < raws.length; j++) {
                     if (entries[j].items.total() != entries[j].items.get(Vars.content.item(raws[j]))) {
