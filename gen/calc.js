@@ -12,10 +12,10 @@
   const ic = (src, cls = 'ic') => src ? `<img class="${cls}" src="${src}" alt="">` : '';
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
 
-  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, view: 'list' };
+  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, view: 'list', od: '', imp: false };
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
-    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.view = 'list';
+    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.view = 'list'; state.od = ''; state.imp = false;
     let planetGiven = false, unitMin = false;
     for (const [k, v] of h) {
       if (k === 'p') { state.planet = v; planetGiven = true; }
@@ -25,6 +25,8 @@
       else if (k === 'gen') state.selfPower = v === '1';
       else if (k === 'scrap') state.scrap = v === '1';
       else if (k === 'v') state.view = v === 'tree' ? 'tree' : 'list';
+      else if (k === 'od') state.od = v;
+      else if (k === 'imp') state.imp = v === '1';
       else if (k === 'u') unitMin = v === 'min';
       else if (k.startsWith('b.')) state.boost[k.slice(2)] = v === '1';
       else if (R[k]) state.targets.push({ res: k, rate: +v || 1 }); // in the URL's unit; converted below
@@ -48,6 +50,8 @@
     if (state.selfPower) h.set('gen', '1');
     if (state.scrap) h.set('scrap', '1');
     if (state.view === 'tree') h.set('v', 'tree');
+    if (state.od) h.set('od', state.od);
+    if (state.imp) h.set('imp', '1');
     if (state.mul === 60) h.set('u', 'min');
     for (const [k, v] of Object.entries(state.boost)) if (v !== state.boostAll) h.set('b.' + k, v ? '1' : '0');
     const hash = '#' + h.toString();
@@ -62,6 +66,7 @@
   // Pools of cryofluid only exist on a few maps, so default to making it instead of pumping it.
   const rarePump = (r, res) => r.kind === 'pump' && res === 'cryofluid' ? 1 : 0;
   const candidates = res => D.recipes.filter(r => r.outputs[res] > 0 && onPlanet(r)).sort((a, b) =>
+    (a.kind === 'import') - (b.kind === 'import') ||
     rarePump(a, res) - rarePump(b, res) ||
     (a.random ? 1 : 0) - (b.random ? 1 : 0) ||
     Object.keys(a.inputs).length - Object.keys(b.inputs).length ||
@@ -73,13 +78,19 @@
   const recipeFor = res => {
     const c = candidates(res);
     const want = state.use[res] ?? (state.scrap && SCRAP_PREF[res]) ?? (res === 'power' ? POWER_DEFAULT[state.planet] : null);
-    return c.find(r => r.key === want) ?? c.find(r => r.block === want) ?? c[0];
+    const chosen = c.find(r => r.key === want) ?? c.find(r => r.block === want) ?? c[0];
+    // "Import ores": anything we'd otherwise mine arrives by landing pad instead
+    if (state.imp && state.use[res] === undefined && chosen?.kind === 'drill') return c.find(r => r.kind === 'import') ?? chosen;
+    return chosen;
   };
   const recipeLabel = r => B[r.block].name + (r.kind === 'unit' && Object.keys(r.inputs).find(k => R[k]?.type === 'unit') ? ` (from ${R[Object.keys(r.inputs).find(k => R[k]?.type === 'unit')].name})` : '') + (r.note && r.kind === 'unit' ? ` — ${r.note}` : '') + (r.fuel ? ` — ${R[r.fuel]?.name ?? r.fuel}` : '') + (r.random ? ' (random output)' : '');
 
   // Byproducts (separator outputs, ozone from electrolyzers, ...) go into a shared pool that
   // later demand draws from before building anything new.
   let pool = Object.create(null);
+  const OD_KINDS = new Set(['craft', 'drill', 'pump', 'unit', 'payload']);
+  const odInfo = () => (D.overdrive ?? []).find(o => o.key === state.od);
+  const odMul = () => odInfo()?.mult ?? 1;
   const snapPool = () => Object.assign(Object.create(null), pool);
   function expand(res, rate, path = []) {
     const node = { res, rate, children: [] };
@@ -96,12 +107,14 @@
     if (!r) { node.leaf = 'none'; return node; }
     node.recipe = r;
     node.boosted = !!r.boost && (state.boost[res] ?? state.boostAll);
-    const mult = node.boosted ? r.boost.mult : 1;
+    // overdrive speeds the whole building up (inputs too), but not its power draw
+    node.od = OD_KINDS.has(r.kind) ? odMul() : 1;
+    const mult = (node.boosted ? r.boost.mult : 1) * node.od;
     node.count = rate / (r.outputs[res] * mult);
     for (const [o, amt] of Object.entries(r.outputs)) if (o !== res && o !== 'power') pool[o] = (pool[o] ?? 0) + amt * node.count * mult;
     const inputs = { ...r.inputs };
     if (node.boosted) inputs[r.boost.res] = (inputs[r.boost.res] ?? 0) + r.boost.rate;
-    for (const [inp, amt] of Object.entries(inputs)) node.children.push(expand(inp, amt * node.count, [...path, res]));
+    for (const [inp, amt] of Object.entries(inputs)) node.children.push(expand(inp, amt * node.count * (inp === 'heat' ? 1 : node.od), [...path, res]));
     return node;
   }
   function totals(nodes) {
@@ -109,7 +122,7 @@
     const walk = n => {
       if (n.leaf) { if (n.leaf !== 'byproduct') t.raw[n.res] = (t.raw[n.res] ?? 0) + n.rate; return; }
       const b = n.recipe.block;
-      t.buildings[b] = (t.buildings[b] ?? 0) + n.count;
+      t.buildings[b] = (t.buildings[b] ?? 0) + (n.recipe.kind === 'import' ? Math.ceil(n.count - 1e-9) : n.count); // a landing pad takes one item type
       t.power += n.recipe.power * n.count;
       for (const [o, amt] of Object.entries(n.recipe.outputs)) if (o !== n.res) t.by[o] = (t.by[o] ?? 0) + amt * n.count * (n.boosted ? n.recipe.boost.mult : 1);
       n.children.forEach(walk);
@@ -188,6 +201,69 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
 <td class="muted small">${esc(x.r.note ?? '')}</td></tr>`).join('')}</tbody></table></section>`;
   }
 
+  // ---- blueprint: a Mindustry schematic with every building the chain needs ----
+  // Drills and pumps are left out (they have to sit on ore / liquid); everything else is laid
+  // out in labelled rows with a one-tile gap for conveyors. Paste it in game and wire it up.
+  async function blueprint(T) {
+    const skip = new Set(D.recipes.filter(r => r.kind === 'drill' || r.kind === 'pump').map(r => r.block));
+    const groups = Object.entries(T.buildings).filter(([b]) => !skip.has(b)).map(([b, c]) => [b, Math.ceil(c - 1e-9)]).filter(([, n]) => n > 0)
+      .sort((a, b) => (B[b[0]].size ?? 1) - (B[a[0]].size ?? 1));
+    const od = odInfo();
+    if (od) groups.push([od.block, 1]);
+    if (!groups.length) return null;
+    // each building type is a block of copies (one-tile gaps for conveyors); blocks are
+    // shelf-packed into rows no wider than MAXW with two-tile gaps between them
+    const MAXW = 32, GAP = 2, tiles = [];
+    const rects = groups.map(([b, n]) => {
+      const sz = B[b].size ?? 1, perRow = Math.max(1, Math.min(n, Math.floor((MAXW + 1) / (sz + 1))));
+      return { b, n, sz, perRow, w: perRow * (sz + 1) - 1, h: Math.ceil(n / perRow) * (sz + 1) - 1 };
+    });
+    let sx = 0, sy = 0, shelfH = 0, width = 0;
+    for (const r of rects) {
+      if (sx > 0 && sx + r.w > MAXW) { sx = 0; sy += shelfH + GAP; shelfH = 0; }
+      for (let i = 0; i < r.n; i++) {
+        const ox = sx + (i % r.perRow) * (r.sz + 1), oy = sy + Math.floor(i / r.perRow) * (r.sz + 1);
+        tiles.push({ b: r.b, x: ox + Math.floor((r.sz - 1) / 2), oy, sz: r.sz });
+      }
+      width = Math.max(width, sx + r.w); shelfH = Math.max(shelfH, r.h); sx += r.w + GAP;
+    }
+    const height = sy + shelfH;
+    for (const t of tiles) t.y = (height - t.oy - t.sz) + Math.floor((t.sz - 1) / 2); // y grows upward in game: flip so the first group is on top
+    const names = [...new Set(tiles.map(t => t.b))];
+    const out = [];
+    const u8 = v => out.push(v & 255), u16 = v => { u8(v >> 8); u8(v); }, i32 = v => { u8(v >>> 24); u8(v >>> 16); u8(v >>> 8); u8(v); };
+    const utf = str => { const enc = new TextEncoder().encode(str); u16(enc.length); enc.forEach(u8); };
+    const title = state.targets.map(t => `${R[t.res]?.name} ${fmt(t.rate * state.mul)}${state.mul === 60 ? '/min' : '/s'}`).join(' + ');
+    const tags = [['name', `${title} (wiki)`], ['description', `Buildings for ${title}. Drills and pumps not included. From the Mindustry wiki calculator.`], ['labels', '[]']];
+    u16(width); u16(height);
+    u8(tags.length); for (const [k, v] of tags) { utf(k); utf(v); }
+    u8(names.length); names.forEach(utf);
+    i32(tiles.length);
+    for (const t of tiles) { u8(names.indexOf(t.b)); i32(((t.x & 0xffff) << 16) | (t.y & 0xffff)); u8(0); u8(0); } // block, packed pos, null config, rotation
+    const z = new Blob([new Uint8Array(out)]).stream().pipeThrough(new CompressionStream('deflate'));
+    const body = new Uint8Array(await new Response(z).arrayBuffer());
+    const all = new Uint8Array(5 + body.length);
+    all.set([0x6d, 0x73, 0x63, 0x68, 1]); all.set(body, 5);
+    let bin = ''; all.forEach(c => bin += String.fromCharCode(c));
+    return { tiles, b64: btoa(bin), bytes: all, title, count: tiles.length, width, height, skipped: Object.keys(T.buildings).filter(b => skip.has(b)) };
+  }
+  let lastT = null;
+  async function showBlueprint() {
+    const bp = await blueprint(lastT);
+    const box = $('c-bp');
+    if (!bp) { box.innerHTML = '<p class="muted">Nothing to put in a blueprint (only drills/pumps).</p>'; return; }
+    box.innerHTML = `<div class="bp"><div class="bp-head"><b>Blueprint</b> <span class="muted">${bp.count} buildings · ${bp.width}×${bp.height} tiles${bp.skipped.length ? ` · not included: ${bp.skipped.map(b => esc(B[b].name)).join(', ')}` : ''}</span></div>
+<div class="bp-prev" style="width:${bp.width * 14}px;height:${bp.height * 14}px">${bp.tiles.map(t => { const off = Math.floor((t.sz - 1) / 2); return `<img src="${B[t.b].icon}" alt="" title="${esc(B[t.b].name)}" style="left:${(t.x - off) * 14}px;top:${(bp.height - (t.y - off) - t.sz) * 14}px;width:${t.sz * 14}px;height:${t.sz * 14}px">`; }).join('')}</div>
+<textarea readonly rows="3">${bp.b64}</textarea>
+<div class="bp-actions"><button type="button" id="c-bp-copy">Copy</button><a id="c-bp-dl" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.msch">Download .msch</a><span class="muted small">In game: Schematics → Import → Import from clipboard (or file).</span></div></div>`;
+    $('c-bp-dl').href = URL.createObjectURL(new Blob([bp.bytes], { type: 'application/octet-stream' }));
+    box.querySelector('textarea').addEventListener('focus', e => e.target.select());
+    $('c-bp-copy').addEventListener('click', async e => { await navigator.clipboard.writeText(bp.b64).catch(() => {}); e.target.textContent = 'Copied ✓'; });
+  }
+  function overdriveNote() {
+    const o = odInfo(); if (!o) return '';
+    return `<p class="odnote">⏩ Everything except generators and landing pads is assumed to sit inside ${esc(o.name)} range (${fmt(o.range)} blocks, ${fmt(o.power)} power/s each${o.phase ? ', burning phase fabric' : ''}). Projectors aren't counted above.</p>`;
+  }
   // ---- tree view: raw resources on the left flowing right into what you're making ----
   function flowHtml(roots) {
     const W = 196, H = 66, GX = 64, GY = 10, PAD = 12;
@@ -237,6 +313,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       right = `<span class="bld">${ic(b.icon)}<b>${Math.ceil(n.count - 1e-9)}×</b> <span class="muted">(${fmt(n.count)})</span></span>
 ${opts.length > 1 ? `<select class="pick" data-res="${n.res}">${opts.map(o => `<option value="${o.key}"${o === n.recipe ? ' selected' : ''}>${esc(recipeLabel(o))}</option>`).join('')}</select>` : `<a href="${b.url}">${esc(b.name)}</a>`}
 ${n.recipe.boost ? `<label class="boost${n.boosted ? ' on' : ''}" title="Boost with ${esc(R[n.recipe.boost.res]?.name ?? '')}: ${fmt(n.recipe.boost.mult)}× speed for ${fmt(n.recipe.boost.rate)} ${unitLbl(n.recipe.boost.res)} per drill"><input type="checkbox" data-boost="${n.res}"${n.boosted ? ' checked' : ''}>${ic(R[n.recipe.boost.res]?.icon)} ${fmt(n.recipe.boost.mult)}×</label>` : ''}
+${n.recipe.kind === 'import' && n.recipe.sendRate ? `<span class="imp" title="Launch pads in other sectors have to send this much">🚀 ${fmt(n.rate / n.recipe.sendRate)} ${esc(B[n.recipe.sender]?.name ?? 'launch pad')}s sending</span>` : ''}${n.od > 1 ? `<span class="odtag" title="Overdriven">⏩ ${fmt(n.od)}×</span>` : ''}
 ${n.fromBy ? `<span class="byp" title="Made as a side output elsewhere in this chain">♻ ${fmt(perMin(n.res) ? n.fromBy * 60 : n.fromBy)} from byproducts</span>` : ''}
 ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</span>` : ''}${n.recipe.note ? `<span class="muted note">${esc(n.recipe.note)}</span>` : ''}`;
     }
@@ -257,6 +334,11 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
     document.querySelectorAll('#c-unit-seg button').forEach(b => b.classList.toggle('on', +b.dataset.mul === state.mul));
     $('c-boost').checked = state.boostAll;
     $('c-scrap').checked = state.scrap;
+    $('c-import').checked = state.imp;
+    const ods = (D.overdrive ?? []).filter(o => !state.planet || !o.planets.length || o.planets.includes(state.planet));
+    $('c-od-wrap').hidden = !ods.length;
+    $('c-import-wrap').hidden = !D.recipes.some(r => r.kind === 'import' && onPlanet(r));
+    $('c-od-seg').innerHTML = `<button type="button" data-od="" class="${state.od ? '' : 'on'}">None</button>` + ods.map(o => `<button type="button" data-od="${o.key}" class="${state.od === o.key ? 'on' : ''}" title="${esc(o.name)}: ${fmt(o.mult * 100, 0)}% speed, ${fmt(o.range)} block range, ${fmt(o.power)} power/s">${ic(o.icon)}${fmt(o.mult)}×${o.phase ? ' ⚗' : ''}</button>`).join('');
     $('c-scrap-wrap').hidden = state.planet === 'erekir';
     // When we're only making power, the same toggle means "net": generators also power
     // their own fuel chain. Unticked, the target is gross generator output.
@@ -344,17 +426,18 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     const produced = nodes.filter(n => n.res === 'power').reduce((t, n) => t + n.rate, 0);
     const powerTarget = state.targets.filter(t => t.res === 'power').reduce((a, t) => a + t.rate, 0);
     const cmpNeed = powerTarget || (state.selfPower && !onlyPower ? T.power - (genNode ? totals([genNode]).power : 0) : 0);
-    $('c-compare').innerHTML = cmpNeed > 0 ? compareHtml(cmpNeed) : '';
+    const cmpHtml = cmpNeed > 0 ? compareHtml(cmpNeed) : '';
     const bl = Object.entries(T.buildings).sort((a, b) => b[1] - a[1]);
     const raws = Object.entries(primitives(nodes)).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]);
     const by = Object.entries(pool).filter(([, v]) => v > 1e-9); // byproducts nobody used
+    lastT = T;
     $('c-out').innerHTML = `<div class="calc-sum">
 <div class="sumcard"><h3>Buildings</h3>${bl.map(([b, c]) => `<div class="sline"><a href="${B[b].url}">${ic(B[b].icon)}${esc(B[b].name)}</a><b>${Math.ceil(c - 1e-9)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>
 ${produced ? `<div class="muted">${fmt(produced)} power/s generated${genNode ? ' by the generators below' : ''}${produced - T.power > 1e-6 ? ` · <b class="yes">${fmt(produced - T.power)}/s ${powerTarget && state.selfPower ? 'net output' : 'spare'}</b>` : ''}</div>` : ''}
 ${raws.length ? `<h3>Raw inputs</h3>${raws.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}
 ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}</div></div>
-<div class="chain-head"><h2>Production chain</h2><div class="seg" id="c-view-seg"><button type="button" data-view="list" class="${state.view === 'tree' ? '' : 'on'}">☰ List</button><button type="button" data-view="tree" class="${state.view === 'tree' ? 'on' : ''}">⑂ Tree</button></div></div>
+<div class="bp-row"><button type="button" id="c-bp-btn" class="bp-btn">📐 Make a blueprint</button><div id="c-bp"></div></div>${cmpHtml}${overdriveNote()}<div class="chain-head"><h2>Production chain</h2><div class="seg" id="c-view-seg"><button type="button" data-view="list" class="${state.view === 'tree' ? '' : 'on'}">☰ List</button><button type="button" data-view="tree" class="${state.view === 'tree' ? 'on' : ''}">⑂ Tree</button></div></div>
 ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map(n => n.selfPower ? `<li class="gen-head muted">Power for everything above:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>`}
 <p class="muted small">Drills assume fully covered ore; boosts only where ticked. Fractional numbers in brackets show exact need; build the rounded-up count.</p>`;
   }
@@ -363,6 +446,7 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map(n => 
   const typed = () => { const was = typing; typing = true; return !was; };
   document.addEventListener('focusout', e => { if (e.target.classList?.contains('t-rate')) typing = false; });
   $('c-planet-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.planet = b.dataset.planet; state.targets = state.targets.filter(t => resOnPlanet(t.res)); if (!state.targets.length) state.targets.push({ res: 'silicon', rate: 1 }); render(); });
+  $('c-od-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.od = b.dataset.od; render(); });
   $('c-unit-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.mul = +b.dataset.mul; render(); });
   $('c-add').addEventListener('click', () => { const used = new Set(state.targets.map(t => t.res)); const next = ['graphite', 'silicon', 'metaglass', 'titanium'].find(r => !used.has(r) && resOnPlanet(r)) ?? 'silicon'; state.targets.push({ res: next, rate: 1 / state.mul }); render(); });
   $('c-targets').addEventListener('click', e => {
@@ -394,12 +478,14 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map(n => 
     const t = e.target;
     if (t.classList.contains('pick')) { state.use[t.dataset.res] = t.value; render(); }
     else if (t.dataset.boost) { state.boost[t.dataset.boost] = t.checked; render(); }
+    else if (t.id === 'c-import') { state.imp = t.checked; render(); }
     else if (t.id === 'c-scrap') { state.scrap = t.checked; render(); }
     else if (t.id === 'c-selfpower') { state.selfPower = t.checked; render(); }
     else if (t.id === 'c-boost') { state.boostAll = t.checked; state.boost = {}; render(); }
     else if (t.dataset.raw) { t.checked ? state.raw.add(t.dataset.raw) : state.raw.delete(t.dataset.raw); render(); }
   });
   document.addEventListener('click', e => {
+    if (e.target.closest('#c-bp-btn')) { showBlueprint(); return; }
     const vb = e.target.closest('#c-view-seg button');
     if (vb) { state.view = vb.dataset.view; render(); return; }
     const th = e.target.closest('[data-cmp]');

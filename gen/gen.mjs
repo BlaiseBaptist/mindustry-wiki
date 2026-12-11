@@ -929,6 +929,23 @@ function recipes() {
       }
     } else mk(null, 1);
   }
+  // imports: a landing pad takes one landing (itemCapacity items) per arrival + cooldown and
+  // needs its water charge refilled for every landing
+  for (const b of C.block.filter(b => usable(b) && b.classChain.includes('LandingPad'))) {
+    const f = b.fields, cycle = (f.arrivalDuration ?? 150) + (f.cooldownTime ?? 150);
+    const water = (f.consumers ?? []).find(c => c.$class === 'ConsumeLiquid' && c.liquid);
+    const sender = C.block.find(x => usable(x) && x.classChain.includes('LaunchPad') && planetsOf(x).some(p => planetsOf(b).includes(p)));
+    for (const it of C.item.filter(i => !i.hidden && planetsOf(i).some(p => planetsOf(b).includes(p)))) {
+      const r = base(b, 'import');
+      const perLanding = f.itemCapacity ?? 100, landingsPerSec = 60 / cycle;
+      r.outputs[it.name] = perLanding * landingsPerSec;
+      if (water) r.inputs[water.liquid.name] = water.amount * landingsPerSec;
+      if (sender) r.sendRate = (sender.fields.itemCapacity ?? 100) * 60 / (sender.fields.launchTime ?? 1800), r.sender = sender.name;
+      r.note = sender ? `fed by ${sender.localizedName}s in other sectors` : 'fed from other sectors';
+      r.key = `${b.name}:${it.name}`;
+      out.push(r);
+    }
+  }
   // optional boosters (water on Serpulo drills, ozone/hydrogen/... on Erekir, graphite for the large cliff crusher)
   for (const r of out) {
     if (r.kind !== 'drill') continue;
@@ -956,7 +973,16 @@ function calcPage() {
   res.heat = { name: 'Heat', type: 'heat', icon: '/icons/block/electric-heater.png', url: '/block/electric-heater/', planets: ['erekir'] };
   const blocks = {};
   for (const r of rs) { const b = get('block', r.block); blocks[r.block] = { name: b.localizedName, icon: b.hasIcon ? `/icons/block/${b.name}.png` : '', url: url(b), size: b.fields.size, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
-  write('calc/data.json', JSON.stringify({ version: VERSION, resources: res, blocks, recipes: rs }));
+  // overdrive projectors speed up every production building they cover
+  const overdrive = C.block.filter(b => b.kind !== 'special' && !b.hidden && b.classChain.includes('OverdriveProjector')).flatMap(b => {
+    const f = b.fields, pw = (f.consumers ?? []).filter(c => c.$class === 'ConsumePower').reduce((t, c) => t + c.usage * 60, 0);
+    const o = [{ key: b.name, block: b.name, name: b.localizedName, mult: f.speedBoost, power: pw, range: f.range / 8, planets: planetsOf(b), icon: `/icons/block/${b.name}.png` }];
+    if (f.hasBoost && f.speedBoostPhase > 0) o.push({ ...o[0], key: `${b.name}+phase`, name: `${b.localizedName} + phase`, mult: f.speedBoost + f.speedBoostPhase, range: (f.range + (f.phaseRangeBoost ?? 0)) / 8, phase: true });
+    return o;
+  });
+  for (const o of overdrive) if (!blocks[o.block]) { const b = get('block', o.block); blocks[o.block] = { name: b.localizedName, icon: o.icon, url: url(b), size: b.fields.size, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
+  for (const r of rs) if (r.sender && !blocks[r.sender]) { const b = get('block', r.sender); blocks[r.sender] = { name: b.localizedName, icon: `/icons/block/${b.name}.png`, url: url(b), size: b.fields.size, req: {} }; }
+  write('calc/data.json', JSON.stringify({ version: VERSION, resources: res, blocks, recipes: rs, overdrive }));
   const body = `<h1>Production calculator</h1>
 <p class="muted">Pick what you want to make and how fast. The calculator works back through the whole production chain using the real recipe numbers from v${esc(VERSION)}: how many of each building you need, the raw resources they eat and the total power. Click a recipe to switch which building makes it; tick “supplied” for anything you'll bring in yourself.</p>
 <div id="calc" class="calc">
@@ -967,12 +993,14 @@ function calcPage() {
     <div class="opt"><span class="opt-lbl">Planet</span><div class="seg" id="c-planet-seg"><button type="button" data-planet="serpulo"><img src="/icons/block/core-shard.png" alt="">Serpulo</button><button type="button" data-planet="erekir"><img src="/icons/block/core-bastion.png" alt="">Erekir</button><button type="button" data-planet="">Any</button></div></div>
     <div class="opt"><span class="opt-lbl">Rates</span><div class="seg" id="c-unit-seg"><button type="button" data-mul="1">per second</button><button type="button" data-mul="60">per minute</button></div></div>
     <label class="switch"><input id="c-boost" type="checkbox"><span class="track"></span><span class="sw-text">Boost all drills<small>water, ozone, …</small></span></label>
+    <div class="opt" id="c-od-wrap"><span class="opt-lbl">Overdrive</span><div class="seg" id="c-od-seg"></div></div>
+    <label class="switch" id="c-import-wrap"><input id="c-import" type="checkbox"><span class="track"></span><span class="sw-text">Import ores<small>via landing pads</small></span></label>
     <label class="switch" id="c-scrap-wrap"><input id="c-scrap" type="checkbox"><span class="track"></span><span class="sw-text">From scrap<small>pulverizers, melters, separators</small></span></label>
     <label class="switch" id="c-selfpower-wrap"><input id="c-selfpower" type="checkbox"><span class="track"></span><span class="sw-text"><span id="c-selfpower-label">Make our own power</span><small id="c-selfpower-hint">add generators</small></span></label>
   </div>
 </div>
 <div id="c-pop" class="pop" hidden><div class="pop-search"><input id="c-pop-q" type="search" placeholder="Search items, liquids, units…" autocomplete="off"></div><div id="c-pop-list" class="pop-list"></div></div>
-<div id="c-compare"></div><div id="c-out"></div></div>`;
+<div id="c-out"></div></div>`;
   write('calc/index.html', page({ title: 'Production calculator', crumbs: [['/', 'Home'], [null, 'Calculator']], body: body + `<script src="${asset('calc.js')}" defer></script>` }));
 }
 

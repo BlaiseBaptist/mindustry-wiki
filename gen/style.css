@@ -208,3 +208,11 @@ ul.abilities{margin:.2rem 0;padding-left:1.1rem}ul.abilities li{margin:.35rem 0}
 .ftop img{width:22px;height:22px;object-fit:contain;flex:none}.ftop span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ftop b{white-space:nowrap;font-size:.9em}.ftop b small{color:var(--muted);font-weight:400}
 .fbot{display:flex;align-items:center;gap:.3rem;font-size:.78em;color:var(--muted);min-width:0;white-space:nowrap}.fbot img{width:18px;height:18px;object-fit:contain}
 .fbot b{color:var(--fg)}.fbot .fb{overflow:hidden;text-overflow:ellipsis}.fbot .pw{margin-left:auto}.fboost img{width:14px;height:14px}
+.imp{color:#9cc8ff;font-size:.85em;border:1px solid #33506e;background:#18222e;border-radius:5px;padding:.05rem .4rem}
+.odtag{color:#ffb86b;font-size:.85em;border:1px solid #6b4a25;background:#2a2016;border-radius:5px;padding:.05rem .4rem}
+.odnote{background:#2a2016;border:1px solid #6b4a25;border-radius:8px;padding:.5rem .8rem;color:#ffcf9a;font-size:.9em}
+.bp-row{margin:1rem 0}.bp-btn{background:#2c2a20;border:1px solid #6b5a2c;color:var(--accent);border-radius:9px;padding:.5rem 1rem;font:inherit;cursor:pointer}.bp-btn:hover{background:#3d3620}
+.bp{margin-top:.6rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem}.bp-head{margin-bottom:.4rem}
+.bp textarea{width:100%;background:#121214;color:var(--fg);border:1px solid var(--line);border-radius:6px;font-family:var(--mono);font-size:.8em;padding:.4rem;resize:vertical}
+.bp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;margin-top:.4rem}.bp-actions button,.bp-actions a{background:#2c2a20;border:1px solid #6b5a2c;color:var(--accent);border-radius:6px;padding:.3rem .8rem;font:inherit;cursor:pointer}
+.bp-prev{position:relative;margin:.5rem 0;background:#0e0e10 repeating-linear-gradient(0deg,#1b1b1f 0 1px,transparent 1px 14px),repeating-linear-gradient(90deg,#1b1b1f 0 1px,transparent 1px 14px);border:1px solid var(--line);border-radius:6px;max-width:100%;overflow:hidden}.bp-prev img{position:absolute;image-rendering:pixelated}
