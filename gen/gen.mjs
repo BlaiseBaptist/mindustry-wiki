@@ -1226,13 +1226,13 @@ function blueprintsPage() {
   for (const t of ['item', 'liquid', 'unit', 'block', 'status']) { content[t] = {}; for (const e of C[t]) content[t][e.id] = { n: e.localizedName, i: icon(e) }; }
   write('blueprints/data.json', JSON.stringify({ version: VERSION, blocks, items, content }));
   const body = `<h1>Blueprints</h1>
-<p class="muted">Paste a schematic (in game: Schematics → pick one → Export → Copy to clipboard) or drop a <code>.msch</code> file to see what it looks like, what it costs and which blocks it uses. Copy it back out with one click: in game, Schematics → Import → Import from clipboard. Saved blueprints stay in this browser only.</p>
+<p class="muted">Paste a schematic (in game: Schematics → pick one → Export → Copy to clipboard) or drop a <code>.msch</code> file to see what it looks like, what it costs and which blocks it uses. Copy it back out with one click: in game, Schematics → Import → Import from clipboard. Add the good ones to the shared library below so everyone can use them.</p>
 <div id="bpv" class="bpv">
 <div class="bpv-in"><textarea id="bpv-in" rows="3" placeholder="Paste a schematic string here (bXNjaAF4…)" spellcheck="false" autocomplete="off"></textarea>
 <div class="bp-actions"><button type="button" id="bpv-paste">Paste from clipboard</button><button type="button" id="bpv-show">Show</button><label class="bpv-file">Open .msch file<input type="file" id="bpv-file" accept=".msch,application/octet-stream"></label><span class="muted small">or drop a file here</span></div>
 <p id="bpv-err" class="bpv-err" role="alert"></p></div>
 <div id="bpv-out" hidden></div>
-<section id="bpv-lib-wrap" hidden><h2>Blueprint library</h2><p class="muted small">Everyone who opens this page sees these. Add one with “Add to the library”; only the browser that added a blueprint can remove it.</p><div id="bpv-lib" class="bpv-lib"></div></section>
+<section id="bpv-lib-wrap"><h2>Blueprint library</h2><p class="muted small">Everyone who opens this page sees these. Add one with “Add to the library”; only the browser that added a blueprint can remove it.</p><div id="bpv-lib" class="bpv-lib"></div><p id="bpv-lib-empty" class="muted" hidden>Nothing here yet. Paste a blueprint above and add it.</p></section>
 </div>`;
   write('blueprints/index.html', page({ title: 'Blueprints', desc: 'View, check and copy Mindustry schematics', crumbs: [['/', 'Home'], [null, 'Blueprints']], body: body + `<script src="${asset('blueprints.js')}" defer></script>` }));
 }

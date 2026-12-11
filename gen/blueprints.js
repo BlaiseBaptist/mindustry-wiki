@@ -302,7 +302,7 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
   async function renderLib() {
     await dataP;
     const l = lib(), box = $('bpv-lib'), mine = tokens();
-    $('bpv-lib-wrap').hidden = !l.length;
+    $('bpv-lib-empty').hidden = !!l.length;
     box.innerHTML = l.map((e, i) => `<div class="bpv-card" data-i="${i}"><button type="button" class="bpv-thumb" data-open="${i}" title="Show"><canvas></canvas></button>
 <div class="bpv-cname" title="${esc(e.name)}">${esc(e.name)}</div><div class="muted small">${e.n} blocks · ${e.w}×${e.h}</div>
 <div class="bpv-cact"><button type="button" data-copy="${i}">Copy</button>${mine[e.id] ? `<button type="button" data-del="${i}" title="Remove from the library (you shared this one)">✕</button>` : ''}</div></div>`).join('');
