@@ -13,9 +13,14 @@ if [[ "$(cat vendor/VERSION 2>/dev/null)" != "$VER" ]]; then
 fi
 if [[ -d vendor/wiki/.git ]]; then git -C vendor/wiki pull -q --ff-only || true; else git clone -q --depth 1 https://github.com/MindustryGame/wiki vendor/wiki; fi
 [[ -d node_modules/marked ]] || npm ci --silent || npm install --silent
-rm -rf build/classes build/next && mkdir -p build/classes build/next
-javac -nowarn -cp vendor/server-release.jar -d build/classes dumper/Dump.java 2>&1 | grep -v '^Note' || true
+rm -rf build/next && mkdir -p build/classes build/next
+javac -nowarn -cp vendor/server-release.jar -d build/classes dumper/*.java 2>&1 | grep -v '^Note' || true
 java --enable-native-access=ALL-UNNAMED -Dicons=build/next/icons -cp build/classes:vendor/server-release.jar Dump build/data.json
+# generating every sector map takes a few minutes, so only redo it for a new game version
+if [[ "$(cat build/sectors.version 2>/dev/null)" != "$VER" || ! -s build/sectors.json ]]; then
+  echo "scanning sectors (ores, liquids, waves)"
+  java --enable-native-access=ALL-UNNAMED -cp build/classes:vendor/server-release.jar SectorScan build/sectors.json.tmp && mv build/sectors.json.tmp build/sectors.json && echo "$VER" > build/sectors.version
+fi
 OUT=build/next node gen/gen.mjs
 # atomic-ish swap so the live site never serves a half-built tree
 rm -rf build/old; [[ -d build/site ]] && mv build/site build/old; mv build/next build/site; rm -rf build/old

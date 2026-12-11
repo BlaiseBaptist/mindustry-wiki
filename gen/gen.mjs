@@ -11,6 +11,8 @@ const OUT = process.env.OUT ?? path.join(ROOT, 'build/site');
 const GUIDES = process.env.GUIDES ?? path.join(ROOT, 'vendor/wiki/docs');
 
 const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
+// every landable campaign sector, generated in the real game: ores, liquids and waves
+const SECTOR_SCAN = (() => { try { return JSON.parse(fs.readFileSync(process.env.SECTORS ?? path.join(path.dirname(DATA), 'sectors.json'), 'utf8')); } catch { return {}; } })();
 // Cache-busting: assets are cached by browsers, so every reference carries a content hash.
 const asset = f => `/assets/${f}?v=${crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'gen', f))).digest('hex').slice(0, 10)}`;
 const C = data.content;
@@ -498,6 +500,8 @@ ${unlockInfo(e) ? `<div class="unlock">🔓 ${unlockText(unlockInfo(e))}</div>` 
     if (rest.length) body += `<section><h2>${tree ? 'Other sectors' : 'Sectors'}</h2><div class="chips">${rest.map(s => chip(s)).join('')}</div></section>`;
   }
   if (e.type === 'sector' && f.planet) body += `<section><h2>Planet</h2>${chip(refOf(f.planet))}</section>`;
+  if (e.type === 'sector' && scanByPreset.has(e.name)) body += sectorExtras(scanByPreset.get(e.name));
+  if (e.type === 'item' || e.type === 'liquid') body += findHtml(e);
   body += techSection(e);
   body += `<section>${rawFields(e)}</section></article>`;
   const crumbs = [['/', 'Home'], [`/${e.type}/`, TYPE_LABEL[e.type] + 's']];
@@ -687,8 +691,58 @@ function listPages() {
   if (other.length) ub += `<h2>Other / internal</h2>${grid(other)}`;
   write('unit/index.html', page({ title: 'Units', crumbs: [['/', 'Home'], [null, 'Units']], body: ub }));
   write('status/index.html', page({ title: 'Status Effects', crumbs: [['/', 'Home'], [null, 'Status Effects']], body: `<h1>Status Effects</h1>${sortable([nameCol, { label: 'Damage /s', num: true, get: e => e.fields.damage ? e.fields.damage * 60 : null }, { label: 'Speed ×', num: true, get: e => e.fields.speedMultiplier }, { label: 'Damage ×', num: true, get: e => e.fields.damageMultiplier }, { label: 'Health ×', num: true, get: e => e.fields.healthMultiplier }, { label: 'Reload ×', num: true, get: e => e.fields.reloadMultiplier }, { label: 'Permanent', get: e => e.fields.permanent ? '✓' : '' }], C.status.filter(isListed))}` }));
-  write('planet/index.html', page({ title: 'Planets & Sectors', crumbs: [['/', 'Home'], [null, 'Planets']], body: `<h1>Planets</h1>${grid(C.planet)}${C.planet.map(p => { const t = sectorTree(p.name); return t ? `<h2 id="sectors-${p.name}">${esc(p.localizedName)} sectors</h2>${t}` : ''; }).join('')}${(() => { const inTree = new Set(data.tech.filter(n => n.content.$ref === 'sector').map(n => n.content.name)); const rest = C.sector.filter(s => !inTree.has(s.name) && !/^sector-/.test(s.name)); return rest.length ? `<h2>Other named sectors</h2>${grid(rest)}` : ''; })()}<h2>Weather</h2>${grid(C.weather)}` }));
+  write('planet/index.html', page({ title: 'Planets & Sectors', crumbs: [['/', 'Home'], [null, 'Planets']], body: `<h1>Planets</h1>${grid(C.planet)}${C.planet.map(p => { const t = sectorTree(p.name); return t ? `<h2 id="sectors-${p.name}">${esc(p.localizedName)} sectors</h2>${t}` : ''; }).join('')}${(() => { const inTree = new Set(data.tech.filter(n => n.content.$ref === 'sector').map(n => n.content.name)); const rest = C.sector.filter(s => !inTree.has(s.name) && !/^sector-/.test(s.name)); return rest.length ? `<h2>Other named sectors</h2>${grid(rest)}` : ''; })()}${['serpulo', 'erekir'].map(pl => { const list = scanned.filter(s => s.planet === pl); return list.length ? `<h2 id="all-${pl}">All ${esc(get('planet', pl)?.localizedName ?? pl)} sectors <span class="muted">(${list.length})</span></h2><table class="data sortable"><thead><tr><th>Sector</th><th data-num>Threat</th><th>Resources</th><th data-num>Waves</th><th>Base</th></tr></thead><tbody>${list.map(sc => `<tr><td>${sectorChip(sc)}</td><td data-v="${sc.threat}">${esc(threatLabel(sc.threat))}</td><td><span class="chips">${[...Object.keys(sc.ores ?? {}), ...Object.keys(sc.wallOres ?? {}).filter(k => !(sc.ores ?? {})[k])].map(k => chip(get('item', k), { noLabel: true })).join('')}${Object.keys(sc.liquids ?? {}).map(k => chip(get('liquid', k), { noLabel: true })).join('')}</span></td><td data-v="${sc.capture || 0}">${sc.capture || (sc.attack ? 'attack' : '—')}</td><td>${sc.base ? '✓' : ''}</td></tr>`).join('')}</tbody></table>` : ''; }).join('')}<h2>Weather</h2>${grid(C.weather)}` }));
   for (const t of ['weather', 'sector']) write(`${t}/index.html`, page({ title: TYPE_LABEL[t], body: `<h1>${TYPE_LABEL[t]}</h1>${grid(C[t])}` }));
+}
+
+// ---------- campaign sectors (named and numbered) ----------
+const scanned = [];
+for (const [planet, list] of Object.entries(SECTOR_SCAN)) for (const sc of list) {
+  const preset = sc.preset ? get('sector', sc.preset) : null;
+  scanned.push({ ...sc, planet, preset, url: preset ? url(preset) : `/sector/${planet}-${sc.id}/`, label: preset && !/^sector-/.test(preset.name) ? preset.localizedName : `Sector ${sc.id}` });
+}
+const scanByPreset = new Map(scanned.filter(s => s.preset).map(s => [s.preset.name, s]));
+const threatLabel = t => t < 0.25 ? 'low' : t < 0.5 ? 'medium' : t < 0.75 ? 'high' : t < 0.95 ? 'extreme' : 'eradication';
+const sectorChip = sc => `<a class="chip${sc.preset && !/^sector-/.test(sc.preset.name) ? ' named' : ''}" href="${sc.url}">${sc.preset?.hasIcon ? `<img class="ic" src="/icons/sector/${sc.preset.name}.png" alt="">` : ''}<span>${esc(sc.label)}</span></a>`;
+function resourcesHtml(sc) {
+  const row = (label, obj, type) => { const e = Object.entries(obj ?? {}).sort((a, b) => b[1] - a[1]); return e.length ? `<tr><th>${label}</th><td><div class="chips">${e.map(([k, v]) => chip(get(type, k), { amount: fmt(v, 0) })).join('')}</div></td></tr>` : ''; };
+  return `<table class="stats"><tbody>${row('Ores (tiles)', sc.ores, 'item')}${row('Ore in walls (tiles)', sc.wallOres, 'item')}${row('Liquids (tiles)', sc.liquids, 'liquid')}</tbody></table>`;
+}
+function wavesHtml(sc) {
+  if (!sc.hasWaves || !sc.waves?.length) return sc.attack ? '<p>Attack map: destroy the enemy cores. No waves.</p>' : '<p class="muted">No enemy waves.</p>';
+  // merge groups of the same unit/shield/effect so each wave reads as one line
+  const merged = sc.waves.map(w => { const m = new Map(); for (const [u, c, sh, fx] of w) { const k = `${u}|${sh}|${fx}`; const o = m.get(k); if (o) o[1] += c; else m.set(k, [u, c, sh, fx]); } return [...m.values()]; });
+  const rows = merged.map((w, i) => `<tr><td class="n">${i + 1}</td><td class="n">${w.reduce((t, g) => t + g[1], 0)}</td><td><div class="wave">${w.map(([u, c, sh, fx]) => { const ue = get('unit', u); return `<a class="wu${fx === 'boss' ? ' boss' : ''}" href="${ue ? url(ue) : '#'}" title="${esc(ue?.localizedName ?? u)}${sh > 0 ? ` · +${fmt(sh, 0)} shield` : ''}${fx && fx !== 'none' ? ` · ${esc(get('status', fx)?.localizedName ?? fx)}` : ''}"><img src="/icons/unit/${u}.png" alt=""><b>${c}</b>${sh > 0 ? `<small>🛡${fmt(sh, 0)}</small>` : ''}${fx === 'boss' ? '<small>BOSS</small>' : ''}</a>`; }).join('') || '<span class="muted">—</span>'}</div></td></tr>`);
+  return `<p>${sc.capture > 0 ? `Survive <b>${sc.capture}</b> waves to capture` : `Showing the first ${sc.waves.length} waves`}${sc.waveSpacing ? ` · a wave every ${fmt(sc.waveSpacing, 0)} s` : ''}${sc.attack ? ' · also has enemy bases' : ''}. Counts are <b>per spawn point</b>: this map has ${sc.groundSpawns} ground spawn${sc.groundSpawns === 1 ? '' : 's'}${sc.flyerSpawns ? ` (air units also come from ${sc.flyerSpawns} flyer spawn${sc.flyerSpawns === 1 ? '' : 's'})` : ''}. 🛡 = extra shield per unit.</p>
+<table class="data waves"><thead><tr><th>Wave</th><th>Units</th><th>Enemies</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+}
+function sectorExtras(sc) {
+  return `<section><h2>Resources</h2>${resourcesHtml(sc)}</section><section><h2>Threat</h2><p><b>${esc(threatLabel(sc.threat))}</b> <span class="muted">(${fmt(sc.threat * 100, 0)}%)</span>${sc.base ? ' · enemy base' : ''} · map ${sc.w}×${sc.h}</p></section><section><h2>Waves</h2>${wavesHtml(sc)}</section>`;
+}
+function numberedSectorPages() {
+  for (const sc of scanned.filter(s => !s.preset)) {
+    const pl = get('planet', sc.planet);
+    const body = `<article class="content"><div class="hero"><div><h1>${esc(pl?.localizedName ?? sc.planet)} sector ${sc.id}</h1><div class="meta">Generated sector · ${pl ? chip(pl) : ''}</div></div></div>${sectorExtras(sc)}</article>`;
+    write(`sector/${sc.planet}-${sc.id}/index.html`, page({ title: `Sector ${sc.id}`, crumbs: [['/', 'Home'], ['/planet/', 'Planets'], [`/planet/#all-${sc.planet}`, pl?.localizedName ?? sc.planet], [null, `Sector ${sc.id}`]], body }));
+  }
+}
+// "where to find it" for items and liquids
+function findHtml(e) {
+  const key = e.type === 'liquid' ? 'liquids' : null;
+  const hits = scanned.map(sc => ({ sc, floor: e.type === 'liquid' ? sc.liquids?.[e.name] ?? 0 : sc.ores?.[e.name] ?? 0, wall: e.type === 'item' ? sc.wallOres?.[e.name] ?? 0 : 0 })).filter(h => h.floor + h.wall > 0);
+  if (!hits.length) return '';
+  const byPlanet = new Map();
+  for (const h of hits) { if (!byPlanet.has(h.sc.planet)) byPlanet.set(h.sc.planet, []); byPlanet.get(h.sc.planet).push(h); }
+  let out = '<section><h2>Where to find it</h2>';
+  for (const [planet, list] of byPlanet) {
+    const total = scanned.filter(s => s.planet === planet).length;
+    const named = list.filter(h => h.sc.preset && !/^sector-/.test(h.sc.preset.name));
+    list.sort((a, b) => (b.floor + b.wall) - (a.floor + a.wall));
+    out += `<h3>${esc(get('planet', planet)?.localizedName ?? planet)} <span class="muted">· on ${list.length} of ${total} sectors</span></h3>`;
+    if (named.length) out += `<p>Named sectors: <span class="chips">${named.map(h => sectorChip(h.sc)).join('')}</span></p>`;
+    out += `<details${list.length <= 12 ? ' open' : ''}><summary>All ${list.length} sectors, most first</summary><table class="data sortable"><thead><tr><th>Sector</th><th data-num>${e.type === 'liquid' ? 'Tiles' : 'Ore tiles'}</th>${e.type === 'item' ? '<th data-num>In walls</th>' : ''}<th data-num>Threat</th><th>Enemy base</th></tr></thead><tbody>${list.map(h => `<tr><td>${sectorChip(h.sc)}</td><td data-v="${h.floor}">${fmt(h.floor, 0)}</td>${e.type === 'item' ? `<td data-v="${h.wall}">${h.wall ? fmt(h.wall, 0) : '—'}</td>` : ''}<td data-v="${h.sc.threat}">${esc(threatLabel(h.sc.threat))}</td><td>${h.sc.base ? '✓' : ''}</td></tr>`).join('')}</tbody></table></details>`;
+  }
+  return out + '<p class="muted small">Counted by generating every landable sector map with the game itself.</p></section>';
 }
 
 // ---------- unit upgrade trees ----------
@@ -1078,6 +1132,7 @@ fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
 for (const f of ['style.css', 'app.js', 'calc.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
 let n = 0;
 for (const e of byRef.values()) { contentPage(e); n++; }
+numberedSectorPages();
 listPages();
 techPages();
 logicPage();
