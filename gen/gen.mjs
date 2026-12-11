@@ -1200,6 +1200,8 @@ function calcPage() {
   <div class="setup-opts">
     <div class="opt"><span class="opt-lbl">Planet</span><div class="seg" id="c-planet-seg"><button type="button" data-planet="serpulo"><img src="/icons/block/core-shard.png" alt="">Serpulo</button><button type="button" data-planet="erekir"><img src="/icons/block/core-bastion.png" alt="">Erekir</button><button type="button" data-planet="">Any</button></div></div>
     <div class="opt"><span class="opt-lbl">Rates</span><div class="seg" id="c-unit-seg"><button type="button" data-mul="1">per second</button><button type="button" data-mul="60">per minute</button></div></div>
+    <div class="opt" id="c-def-drill-wrap"><span class="opt-lbl">Drills</span><select id="c-def-drill" data-def="drill" aria-label="Default drill"></select></div>
+    <div class="opt" id="c-def-pump-wrap"><span class="opt-lbl">Pumps</span><select id="c-def-pump" data-def="pump" aria-label="Default pump"></select></div>
     <label class="switch"><input id="c-boost" type="checkbox"><span class="track"></span><span class="sw-text">Boost all drills<small>water, ozone, …</small></span></label>
     <div class="opt" id="c-od-wrap"><span class="opt-lbl">Overdrive</span><div class="seg" id="c-od-seg"></div></div>
     <label class="switch" id="c-scrap-wrap"><input id="c-scrap" type="checkbox"><span class="track"></span><span class="sw-text">From scrap<small>pulverizers, melters, separators</small></span></label>
