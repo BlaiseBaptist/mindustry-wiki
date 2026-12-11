@@ -1,5 +1,5 @@
 # Calculator regression cases for dumper/Sim.java at -Dfeed=1.0 -Dverify=true.
-# name|calculator hash (without #)|simulation seconds (first half warms up)
+# name|calculator hash (without #)|simulation seconds (first half warms up)|optional forced tiling count
 silicon|silicon=1.5&p=serpulo|600
 silicon-row|silicon=4.5&p=serpulo|1200
 graphite|graphite=0.5&p=serpulo|1200
@@ -11,6 +11,8 @@ surge-high|surge-alloy=4&p=serpulo|1200
 cryofluid|cryofluid=12&raw=water&p=serpulo|1200
 zenith-quasar|zenith=1&quasar=1&u=min&p=serpulo|24000
 dagger4|dagger=4&u=min&p=serpulo|6000
+dagger8|dagger=8&u=min&p=serpulo|6000
+dagger12|dagger=12&u=min&p=serpulo|6000
 fortress2|fortress=2&u=min&p=serpulo|12000
 flare-silicon|flare=3&silicon=60&u=min&p=serpulo|6000
 oil-plastanium|oil=5&plastanium=1&use.oil=spore-press&p=serpulo|1200
@@ -32,5 +34,18 @@ multi-inlet-erekir-silicon|silicon=10&p=erekir|2400
 multi-inlet-water|spore-pod=9.6&raw=water&p=serpulo|2400
 multi-inlet-shared|silicon=6&use.silicon=silicon-crucible&p=serpulo|2400
 overdrive-projector|silicon=2.25&od=overdrive-projector&p=serpulo|1200
-overdrive-phase|silicon=3.375&od=overdrive-projector%2Bphase&p=serpulo|1600
+overdrive-phase|silicon=3.375&od=overdrive-projector%2Bphase&p=serpulo|1600|4
 overdrive-dome|silicon=6&od=overdrive-dome&p=serpulo|2400
+extractor-water|water=6.6&use.water=water-extractor&p=serpulo|1200
+extractor-cryofluid|cryofluid=12&use.water=water-extractor&p=serpulo|2400
+extractor-overdrive|cryofluid=30&use.water=water-extractor&od=overdrive-dome&p=serpulo|2400
+erekir-ozone|ozone=4&raw=water&p=erekir|1200
+erekir-hydrogen|hydrogen=6&raw=water&p=erekir|1200
+erekir-avert|avert=0.9&u=min&p=erekir|12000
+erekir-cleroi|cleroi=1&u=min&p=erekir|12000
+erekir-locus-electrolysis|locus=1.2&u=min&use.hydrogen=electrolyzer&raw=water&p=erekir|12000
+erekir-avert-electrolysis|avert=0.9&u=min&use.hydrogen=electrolyzer&raw=water&p=erekir|12000
+erekir-cleroi-electrolysis|cleroi=1&u=min&use.hydrogen=electrolyzer&raw=water&p=erekir|12000
+erekir-hydrogen-locus|hydrogen=360&locus=1.2&u=min&raw=water&p=erekir|12000
+erekir-gases-locus|hydrogen=360&ozone=240&locus=1.2&u=min&raw=water&p=erekir|12000
+erekir-dual-electrolysis|locus=1.5&cleroi=1.25&u=min&use.hydrogen=electrolyzer&raw=water&p=erekir|12000

@@ -115,13 +115,20 @@
     for (const k of keys(targets)) if (source.get(k).liquidOutputs[k] &&
         [...order, ...unitLanes.flatMap(l => l.chain)].some(s => s.liquidInputs[k])) {
       const s = lines[order.indexOf(source.get(k))];
-      if (keys(s.liquidOutputs).length !== 1 || keys(s.itemOutputs).length || s.cyclic.length || credits.has(k)) {
+      const extras = keys(s.liquidOutputs).filter(res => res !== k);
+      const separate = !extras.length || [k, ...extras].every(res => s.liquidDirs[res] != null) &&
+        extras.every(res => ![...order, ...unitLanes.flatMap(l => l.chain)].some(c => c.liquidInputs[res]) &&
+          (!(res in targets) || source.get(res) === source.get(k)));
+      if (!separate || keys(s.itemOutputs).length || s.cyclic.length ||
+          credits.has(k) && order.some(c => c !== source.get(k) && c.liquidOutputs[k])) {
         return { why: `requested liquid ${k} needs separate circuits for its consumers and its outlet` };
       }
-      const count = targets[k] / s.liquidOutputs[k];
+      const exportOutputs = extras.filter(res => res in targets);
+      const count = Math.max(...[k, ...exportOutputs].map(res => targets[res] / s.liquidOutputs[res]));
       s.count = Math.max(0, s.count - count);
       s.internalLiquid = k;
-      lines.push({ ...s, key: `${s.key}:export-${k}`, count, internalLiquid: null, exportLiquid: k, serve: [] });
+      s.serve = s.serve.filter(res => !exportOutputs.includes(res));
+      lines.push({ ...s, key: `${s.key}:export-${k}`, count, internalLiquid: null, exportLiquid: k, exportOutputs, serve: [] });
     }
     return { lines, source, credits, targets, tail, unitLanes };
   }
@@ -313,7 +320,7 @@
     const atLeast = (k, asked) => {
       const lane = lanes.find(l => l.res === k);
       if (lane) return !pacedLanes.has(lane) && asked + 1e-9 < lane.max;
-      const p = st.find(s => s.exportLiquid === k) ?? st.find(s => s.key === source.get(k).key);
+      const p = st.find(s => s.exportLiquid === k || s.exportOutputs?.includes(k)) ?? st.find(s => s.key === source.get(k).key);
       const used = p.exportLiquid ? 0 : sum(users(k).map(s => rate(s, k) * s.run));
       const upper = output(p, k) * (paced.has(p) || backedUp(p) ? p.run : p.n);
       return credits.has(k) || upper - used > asked + 1e-9;
@@ -769,18 +776,32 @@
     }
     const adj = (x, y, r) => [x + dirs[r][0], y + dirs[r][1]];
     const circuits = [...liquidsInUse].sort((a, b) => (a in liquids) - (b in liquids)).flatMap(res => {
-      if (liquids[res] > PIPE_MAX_EXTERNAL + 1e-9) {
+      const users = crafters.filter(c => c.l.s.liquidInputs[res]);
+      const splitExport = Object.hasOwn(liquids, res) && users.some(c => c.l.s.exportLiquid) && users.some(c => c.l.s.internalLiquid);
+      if (splitExport || liquids[res] > PIPE_MAX_EXTERNAL + 1e-9) {
         // Divide an external supply by nearby consumers. The new pipes stay
         // independent: merging them would recreate the original bottleneck.
         const groups = [];
-        for (const c of crafters.filter(c => c.l.s.liquidInputs[res]).sort((a, b) => a.x - b.x || a.y - b.y)) {
-          const rate = c.l.s.liquidFeed?.[res];
-          if (!(rate <= PIPE_MAX_EXTERNAL + 1e-9)) throw new Error(`no conduit route for ${res} at one machine's intake rate`);
-          if (!groups.length || groups.at(-1).rate + rate > PIPE_MAX_EXTERNAL + 1e-9) groups.push({ rate: 0, sinks: [] });
-          groups.at(-1).rate += rate;
-          groups.at(-1).sinks.push(c);
+        for (const bank of splitExport ? [users.filter(c => c.l.s.exportLiquid), users.filter(c => !c.l.s.exportLiquid)] : [users]) {
+          let group;
+          for (const c of bank.sort((a, b) => a.x - b.x || a.y - b.y)) {
+            const rate = c.l.s.liquidFeed?.[res];
+            if (!(rate <= PIPE_MAX_EXTERNAL + 1e-9)) throw new Error(`no conduit route for ${res} at one machine's intake rate`);
+            if (!group || group.rate + rate > PIPE_MAX_EXTERNAL + 1e-9) {
+              group = { rate: 0, sinks: [] }; groups.push(group);
+            }
+            group.rate += rate;
+            group.sinks.push(c);
+          }
         }
         return groups.map(g => [res, null, g]);
+      }
+      const exportedByproducts = liquidOutputs.filter(c => c.l.s.exportLiquid && c.l.s.exportLiquid !== res && c.l.s.liquidOutputs[res]);
+      if (exportedByproducts.length) {
+        return [exportedByproducts, liquidOutputs.filter(c => c.l.s.liquidOutputs[res] && !exportedByproducts.includes(c))]
+          .filter(sources => sources.length).map(sources => [res, null, {
+            sources, sinks: [], outlet: sources.some(c => c.l.s.exportOutputs?.includes(res))
+          }]);
       }
       return liquidOutputs.some(c => c.l.s.exportLiquid === res) ? [[res, false], [res, true]] : [[res, null]];
     });
@@ -805,7 +826,7 @@
       });
     };
     for (const [res, exportOnly, group] of circuits) {
-      const sources = liquidOutputs.filter(c => c.l.s.liquidOutputs[res] &&
+      const sources = group?.sources ?? liquidOutputs.filter(c => c.l.s.liquidOutputs[res] &&
         (exportOnly === null || (c.l.s.exportLiquid === res) === exportOnly));
       const sinks = group?.sinks ?? (exportOnly ? [] : crafters.filter(c => c.l.s.liquidInputs[res]));
       const sourceSet = new Set(sources);
@@ -929,7 +950,7 @@
         }
         throw new Error(`no conduit route for ${res}`);
       };
-      const outlet = exportOnly !== false && products[res]?.kind === 'liquid';
+      const outlet = exportOnly !== false && group?.outlet !== false && products[res]?.kind === 'liquid';
       const reject = sources.length && !outlet && !sinks.length;
       const sinksToRoute = sinks.map(c => () => face(c).filter(p => !exposed(p.x, p.y, c.t)));
       if (outlet || reject) sinksToRoute.push(box => ports(box).filter(p => !exposed(p.x, p.y)).map(p => ({ ...p, outlet: true })));
@@ -1044,7 +1065,8 @@
         if (!best) throw new Error(`no room for ${block} and its fuel feeds within overdrive range`);
         const { x, y } = best.t;
         const t = put(block, x, y, 0, null, size);
-        boosters.push(t);
+        const booster = { t, feeds: [] };
+        boosters.push(booster);
         consumers.push({ x, y, sz: size, t });
         for (const c of best.cover) uncovered.delete(c);
         for (const [i, [res, burn]] of fuels.entries()) {
@@ -1052,7 +1074,9 @@
           // Allow a small buffer to build after startup instead of dropping
           // the boost between deliveries of the last item in each batch.
           const rate = burn * 1.1;
-          append(items, res, { rate, t: reserve(put(beltFor(rate), x, y, (dir + 2) % 4), -1) });
+          const feed = reserve(put(beltFor(rate), x, y, (dir + 2) % 4), -1);
+          append(items, res, { rate, t: feed });
+          booster.feeds.push(feed);
         }
       }
     }
@@ -1230,7 +1254,9 @@
       })),
       excess: excess ? at(excess) : null,
       node: nodes.length ? at(nodes[0]) : null,
-      ...(boosters.length ? { overdrive: { at: boosters.map(at), targets: boostTargets.map(c => at(c.t)), mult: overdrive.mult } } : {}),
+      powered: consumers.map(c => at(c.t)),
+      ...(boosters.length ? { overdrive: { at: boosters.map(b => at(b.t)), feeds: boosters.map(b => b.feeds.map(at)),
+        targets: boostTargets.map(c => at(c.t)), mult: overdrive.mult, range: overdrive.range } } : {}),
       ...(erekir ? { planet: 'erekir', ...(nodes.length ? { powerFeed: at(nodes[0].feed) } : {}) } : {}),
       liquids: inlets(liquidPorts),
       byproducts: byproducts.map(p => ({ at: at(p.t), resources: p.res, liquid: !!p.liquid })),
@@ -1239,6 +1265,214 @@
     for (const t of all) { t.x -= minX; t.y -= minY; }
     const width = Math.max(...all.map(t => t.x + hi(t) + 1)), height = Math.max(...all.map(t => t.y + hi(t) + 1));
     return { tiles: all, width, height, ports, phase, rows: lines.flatMap(l => (l.s.lane ?? [l.s]).map(s => ({ block: s.block, out: s.out, n: s.unit ? 1 : s.count, inputs: needs(s) }))) };
+  }
+
+  // Treat a copy's rectangle as the repeat pitch. Only offer a combined
+  // schematic if port clearances, transport and a single grid survive the seam.
+  function tileCopies(lay, copies) {
+    if (copies < 2 || copies > SCHEM_MAX * SCHEM_MAX / (lay.width * lay.height)) return;
+    const { ports } = lay;
+    const native = ports.planet === 'erekir';
+    const key = (x, y) => `${x},${y}`;
+    const half = t => Math.floor((t.size - 1) / 2);
+    const isNode = t => t.block === (native ? 'beam-node' : 'power-node');
+    const layouts = Array.from({ length: copies }, (_, i) => {
+      const cols = i + 1, rows = Math.ceil(copies / cols);
+      return { cols, rows, width: lay.width * cols, height: lay.height * rows };
+    }).filter(p => Math.max(p.width, p.height) <= SCHEM_MAX)
+      .sort((a, b) => a.cols * a.rows - b.cols * b.rows || Math.max(a.width, a.height) - Math.max(b.width, b.height));
+    for (const { cols, rows, width, height } of layouts) {
+      const tiles = [], occupied = new Map(), reserved = new Set(), nodes = [], powered = new Set();
+      const joined = { items: {}, liquids: {}, products: {}, excess: null, excesses: [], seeds: [], byproducts: [],
+        ...(native ? { planet: 'erekir' } : {}), powered: [], node: ports.node, ...(ports.powerFeed ? { powerFeed: ports.powerFeed } : {}) };
+      if (ports.overdrive) joined.overdrive = { ...ports.overdrive, at: [], feeds: [], targets: [] };
+      const reserves = (x, y) => {
+        const k = key(x, y);
+        if (reserved.has(k)) return false;
+        reserved.add(k);
+        return true;
+      };
+      let safe = true;
+      for (let i = 0; i < copies && safe; i++) {
+        const ox = i % cols * lay.width, oy = Math.floor(i / cols) * lay.height;
+        const at = ([x, y]) => [x + ox, y + oy];
+        const move = p => ({ ...p, at: at(p.at), ...(p.mark ? { mark: at(p.mark) } : {}), ...(p.craftAt ? { craftAt: at(p.craftAt) } : {}) });
+        const map = new Map();
+        for (const t of lay.tiles) {
+          const tile = { ...t, x: t.x + ox, y: t.y + oy, copy: i,
+            config: t.config?.links ? { links: [...t.config.links] } : t.config };
+          tiles.push(tile);
+          map.set(key(t.x, t.y), tile);
+          if (isNode(t)) nodes.push(tile);
+          for (let dx = 0; dx < t.size; dx++) for (let dy = 0; dy < t.size; dy++) {
+            const x = tile.x + dx - half(t), y = tile.y + dy - half(t);
+            occupied.set(key(x, y), tile);
+          }
+        }
+        for (const p of ports.powered ?? []) {
+          powered.add(map.get(key(...p)));
+          joined.powered.push(at(p));
+        }
+        const clearPort = (p, sign) => {
+          const t = map.get(key(...p.at)), [dx, dy] = dirs[t.rot];
+          if (!reserves(t.x + sign * dx, t.y + sign * dy)) safe = false;
+        };
+        for (const k of ['items', 'liquids']) for (const [res, ps] of Object.entries(ports[k])) for (const p of ps) {
+          append(joined[k], res, move(p));
+          clearPort(p, -1);
+        }
+        for (const [res, p] of Object.entries(ports.products)) {
+          joined.products[res] ??= { ...move(p), rate: p.rate * copies, outlets: [] };
+          for (const o of p.outlets ?? [p]) {
+            joined.products[res].outlets.push(move(o));
+            if (o.kind !== 'unit') clearPort(o, 1);
+            else {
+              const [x, y] = at(o.mark), [dx, dy] = dirs[sides.indexOf(o.side)];
+              const t = map.get(key(...o.at)), span = Math.min(3, half(t));
+              for (let d = 1; d <= 4; d++) for (let w = -span; w <= span; w++) {
+                if (!reserves(x + dx * d - dy * w, y + dy * d + dx * w)) safe = false;
+              }
+            }
+          }
+        }
+        for (const p of ports.byproducts) { joined.byproducts.push(move(p)); clearPort(p, 1); }
+        for (const p of ports.seeds) joined.seeds.push(move(p));
+        if (ports.excess) {
+          joined.excesses.push(at(ports.excess));
+          clearPort({ at: ports.excess }, 1);
+        }
+        if (ports.overdrive) {
+          for (const k of ['at', 'targets']) joined.overdrive[k].push(...ports.overdrive[k].map(at));
+          joined.overdrive.feeds.push(...ports.overdrive.feeds.map(ps => ps.map(at)));
+        }
+      }
+      if (joined.overdrive) {
+        const od = joined.overdrive;
+        const center = p => {
+          const t = occupied.get(key(...p)), d = (t.size - 1) / 2 - half(t);
+          return [t.x + d, t.y + d];
+        };
+        for (let i = od.at.length - 1; i >= 0; i--) {
+          if (!od.targets.every(p => {
+            const [x, y] = center(p);
+            return od.at.some((a, j) => {
+              if (i === j) return false;
+              const [cx, cy] = center(a);
+              return Math.hypot(cx - x, cy - y) <= od.range - .25;
+            });
+          })) continue;
+          const removed = new Set([od.at[i], ...od.feeds[i]].map(p => key(...p)));
+          for (const p of od.feeds[i]) {
+            const t = occupied.get(key(...p)), [dx, dy] = dirs[t.rot];
+            reserved.delete(key(t.x - dx, t.y - dy));
+          }
+          od.at.splice(i, 1); od.feeds.splice(i, 1);
+          joined.powered = joined.powered.filter(p => !removed.has(key(...p)));
+          for (const n of nodes) n.config.links = n.config.links.filter(([dx, dy]) => !removed.has(key(n.x + dx, n.y + dy)));
+          for (const [res, ps] of Object.entries(joined.items)) {
+            joined.items[res] = ps.filter(p => !removed.has(key(...p.at)));
+            if (!joined.items[res].length) delete joined.items[res];
+          }
+          for (let j = tiles.length - 1; j >= 0; j--) {
+            const t = tiles[j];
+            if (!removed.has(key(t.x, t.y))) continue;
+            for (let dx = 0; dx < t.size; dx++) for (let dy = 0; dy < t.size; dy++) {
+              occupied.delete(key(t.x + dx - half(t), t.y + dy - half(t)));
+            }
+            tiles.splice(j, 1);
+          }
+        }
+      }
+      if (joined.powerFeed && !reserves(...joined.powerFeed)) safe = false;
+      if (!safe || [...reserved].some(k => occupied.has(k))) continue;
+      // Do not let adjacent copies dump items or liquids into one another.
+      for (const [k, a] of occupied) {
+        const [x, y] = k.split(',').map(Number);
+        for (const [dx, dy] of [dirs[R], dirs[U]]) {
+          const b = occupied.get(key(x + dx, y + dy));
+          if (b && a.copy !== b.copy && !isNode(a) && !isNode(b)) safe = false;
+        }
+      }
+      if (native) for (const a of tiles) if (a.block === 'duct-bridge' || a.block === 'reinforced-bridge-conduit') {
+        const [dx, dy] = dirs[a.rot];
+        for (let d = 1; d <= 4; d++) {
+          const b = occupied.get(key(a.x + dx * d, a.y + dy * d));
+          if (b?.block !== a.block) continue;
+          if (b.copy !== a.copy) safe = false;
+          break;
+        }
+      }
+      if (!safe) continue;
+      if (nodes.length && !native) {
+        const connected = new Set([0]);
+        const reach = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= RANGE;
+        const join = (a, b) => { a.config.links.push([b.x - a.x, b.y - a.y]); b.config.links.push([a.x - b.x, a.y - b.y]); };
+        while (connected.size < copies) {
+          const starts = nodes.filter(n => connected.has(n.copy) && n.config.links.length < MAX_LINKS);
+          const goals = nodes.filter(n => !connected.has(n.copy) && n.config.links.length < MAX_LINKS);
+          const queue = starts.map(n => ({ ...n, origin: n })), seen = new Set();
+          let linked = false;
+          for (let i = 0; i < queue.length; i++) {
+            const p = queue[i], b = goals.find(b => reach(p, b));
+            if (b) {
+              let next = b;
+              for (let q = p; q; q = q.prev) {
+                if (q.origin) { join(q.origin, next); break; }
+                const n = { block: 'power-node', x: q.x, y: q.y, size: 1, rot: 0, config: { links: [] }, copy: b.copy };
+                join(n, next); tiles.push(n); nodes.push(n); occupied.set(key(n.x, n.y), n); next = n;
+              }
+              connected.add(b.copy);
+              linked = true;
+              break;
+            }
+            for (let x = Math.max(0, p.x - RANGE); x <= Math.min(width - 1, p.x + RANGE); x++) {
+              for (let y = Math.max(0, p.y - RANGE); y <= Math.min(height - 1, p.y + RANGE); y++) {
+                const k = key(x, y);
+                if (!seen.has(k) && !occupied.has(k) && !reserved.has(k) && reach(p, { x, y })) {
+                  seen.add(k); queue.push({ x, y, prev: p });
+                }
+              }
+            }
+          }
+          if (!linked) { safe = false; break; }
+        }
+      }
+      if (nodes.length && native) {
+        const linked = new Set(), all = new Set([...powered, ...nodes]);
+        const visit = t => {
+          if (linked.has(t)) return;
+          linked.add(t);
+          for (const [dx, dy] of dirs) for (let i = 0; i < t.size; i++) {
+            const x = dx < 0 ? t.x - half(t) : dx > 0 ? t.x - half(t) + t.size - 1 : t.x - half(t) + i;
+            const y = dy < 0 ? t.y - half(t) : dy > 0 ? t.y - half(t) + t.size - 1 : t.y - half(t) + i;
+            for (let d = 1; d <= 10; d++) {
+              const k = key(x + dx * d, y + dy * d), b = occupied.get(k);
+              if (k === key(...joined.powerFeed)) break;
+              if (!all.has(b)) continue;
+              if (isNode(t) || isNode(b)) visit(b);
+              break;
+            }
+          }
+        };
+        const root = occupied.get(key(...joined.node));
+        visit(root);
+        while (linked.size < all.size) {
+          let winner, coverage = linked.size;
+          for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+            const k = key(x, y);
+            if (occupied.has(k) || reserved.has(k)) continue;
+            const t = { block: 'beam-node', x, y, size: 1, rot: 0, config: null };
+            occupied.set(k, t); all.add(t); linked.clear(); visit(root);
+            if (linked.has(t) && linked.size - 1 > coverage) { winner = t; coverage = linked.size - 1; }
+            occupied.delete(k); all.delete(t);
+          }
+          if (!winner) { safe = false; break; }
+          tiles.push(winner); occupied.set(key(winner.x, winner.y), winner);
+          all.add(winner); linked.clear(); visit(root);
+        }
+      }
+      if (safe) return { tiles, width, height, ports: joined, phase: lay.phase, rows: lay.rows, cols, stacks: rows };
+    }
   }
 
   // Encode as a .msch (Java DataOutput + zlib, "msch" header, version 1).
@@ -1279,9 +1513,22 @@
         Object.hasOwn(f.liquids, k) || r <= PIPE_MAX + 1e-9) &&
       f.stages.every(s => (s.lane ?? [s]).every(t => Object.entries(t.liquidFeed).every(([k, r]) =>
         Math.max(r, t.unit ? t.liquidInputs[k] : 0) <= PIPE_MAX_EXTERNAL + 1e-9)));
-    const fits = (f, max, load, raw = Object.values(f.raw)) => !f.why && f.unitFits &&
-      Math.max(load, f.productBelt, ...raw) <= max + 1e-9 && f.belt <= itemCap + 1e-9 && pipesFit(f);
-    let why = first.why ?? `even a minimal copy exceeds the ${erekir ? 'duct' : 'item bridge'} or conduit limits`;
+    const fits = (f, max, load, raw) => !f.why && f.unitFits &&
+      Math.max(load, f.productBelt, ...(raw ?? Object.values(f.raw))) <= max + 1e-9 && f.belt <= itemCap + 1e-9 && pipesFit(f);
+    let why = first.why;
+    const failure = f => {
+      if (why || f.why) return { why: why ?? f.why };
+      const max = hasBus && !erekir ? BUS_MAX_PHASE : itemCap;
+      if (!f.unitFits) return { why: 'the requested unit rate exceeds the payload lane capacity at the supported copy count' };
+      const source = Object.entries(f.raw).find(([, rate]) => rate > max + 1e-9);
+      if (source) return { why: `${source[0]} needs ${+source[1].toFixed(2)} items/s on a remaining shared route limited to ${max} items/s` };
+      const fluid = Object.entries(f.liquidRates).find(([res, rate]) => !Object.hasOwn(f.liquids, res) && rate > PIPE_MAX + 1e-9);
+      if (fluid) return { why: `${fluid[0]} needs ${+fluid[1].toFixed(2)} units/s in a shared internal circuit limited to ${PIPE_MAX} units/s` };
+      if (f.belt > itemCap + 1e-9) return { why: `a remaining crafter pickup needs ${+f.belt.toFixed(2)} items/s but carries at most ${itemCap} items/s` };
+      if (!pipesFit(f)) return { why: `a machine needs more than ${PIPE_MAX_EXTERNAL} units/s at its external liquid connection` };
+      if (f.productBelt > max + 1e-9) return { why: `the shared product outlet needs ${+f.productBelt.toFixed(2)} items/s (limit ${max} items/s)` };
+      return { why: `the remaining shared item circuit needs ${+Math.min(f.load, f.stagedLoad).toFixed(2)} items/s (limit ${max} items/s)` };
+    };
     const tryLayout = (fed, copies) => {
       if (fed.why) return;
       const tryDirect = parallel => {
@@ -1338,8 +1585,8 @@
     }
     const canFit = f => fits(f, hasBus && !erekir ? BUS_MAX_PHASE : itemCap, Math.min(f.load, f.stagedLoad));
     let lo = scan, hi = scan * 2;
-    while (!canFit(sized(hi))) {
-      if (hi >= 1e9) return { why };
+    for (let f = sized(hi); !canFit(f); f = sized(hi)) {
+      if (hi >= 1e9) return failure(f);
       lo = hi; hi *= 2;
     }
     while (hi - lo > 1) {
@@ -1351,9 +1598,9 @@
       const f = tryLayout(sized(hi), hi);
       if (f) return f;
     }
-    return { why };
+    return failure(sized(hi));
   }
 
-  const api = { plan, layout, feed, factory, encode, BUS_MAX, BUS_MAX_PHASE, DUCT_MAX, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_MAX };
+  const api = { plan, layout, feed, factory, tileCopies, encode, BUS_MAX, BUS_MAX_PHASE, DUCT_MAX, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_MAX };
   if (typeof module !== 'undefined') module.exports = api; else root.Blueprint = api;
 })(typeof window !== 'undefined' ? window : globalThis);

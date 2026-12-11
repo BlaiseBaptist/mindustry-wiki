@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const module = { exports: {} };
 vm.runInNewContext(readFileSync(new URL('../gen/blueprint.js', import.meta.url), 'utf8'), { module, TextEncoder });
-const { plan, feed, layout, factory, encode, BUS_MAX_PHASE } = module.exports;
+const { plan, feed, layout, factory, tileCopies, encode, BUS_MAX_PHASE } = module.exports;
 const stage = (block, out, fields) => ({
   key: block, block, out, size: 2, count: 1, inputs: {}, itemOutputs: {},
   liquidInputs: {}, liquidOutputs: {}, liquidDirs: {}, craftSeconds: 1, liquidCapacity: 10,
@@ -72,6 +72,44 @@ test('one powered dome covers both boosted machines and has separate fuel belts'
     const port = at(lay, items[res][0].at);
     const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][port.rot];
     assert.ok(Math.abs(port.x + dx - x) <= 1 && Math.abs(port.y + dy - y) <= 1);
+  }
+});
+
+test('flush copies can share one phase projector and one power grid', () => {
+  const s = stage('silicon-smelter', 'silicon', {
+    boost: 2.25, inputs: { coal: 3.375, sand: 6.75 }, itemOutputs: { silicon: 3.375 }
+  });
+  const od = { block: 'overdrive-projector', size: 2, range: 12.5, mult: 2.25, fuel: { 'phase-fabric': .15 } };
+  const { lay } = factory(plan([s], { silicon: 3.375 }, provider([[s, 'silicon']])), { overdrive: od });
+  for (const copies of [2, 3, 4]) {
+    const tiled = tileCopies(lay, copies);
+    assert.deepEqual([tiled.width, tiled.height], [lay.width, copies * lay.height]);
+    assert.equal(tiled.ports.overdrive.at.length, 1);
+    assert.equal(tiled.ports.overdrive.targets.length, copies);
+    assert.equal(tiled.ports.items['phase-fabric'].length, 1);
+    assert.equal(tiled.ports.products.silicon.rate, copies * 3.375);
+    const tiles = new Set();
+    for (const t of tiled.tiles) {
+      const off = Math.floor((t.size - 1) / 2);
+      for (let x = t.x - off; x < t.x - off + t.size; x++) for (let y = t.y - off; y < t.y - off + t.size; y++) {
+        const k = `${x},${y}`;
+        assert.ok(!tiles.has(k));
+        tiles.add(k);
+      }
+    }
+    for (const [i, p] of tiled.ports.items.coal.entries()) {
+      assert.deepEqual([...p.at], [lay.ports.items.coal[0].at[0], lay.ports.items.coal[0].at[1] + i * lay.height]);
+      assert.equal(p.from, 'west');
+    }
+    const nodes = new Set();
+    const visit = p => {
+      const t = at(tiled, p);
+      if (t.block !== 'power-node' || nodes.has(t)) return;
+      nodes.add(t);
+      for (const [dx, dy] of t.config.links) visit([t.x + dx, t.y + dy]);
+    };
+    visit(tiled.ports.node);
+    assert.equal(nodes.size, tiled.tiles.filter(t => t.block === 'power-node').length);
   }
 });
 
@@ -412,6 +450,24 @@ test('a liquid exported as well as consumed has two separately sized producer gr
   assert.equal(lay.ports.products.plastanium.rate, 1);
   assert.equal(lay.tiles.filter(t => t.block === press.block).length, 2);
   assert.ok(!lay.ports.liquids.oil);
+});
+
+test('dual gas production can export and consume hydrogen without sharing the water feed', () => {
+  const el = stage('electrolyzer', 'hydrogen', {
+    size: 3, count: 1.5, liquidInputs: { water: 10 }, liquidOutputs: { hydrogen: 6, ozone: 4 }, liquidDirs: { hydrogen: 3, ozone: 1 }
+  });
+  const tank = stage('tank-fabricator', 'stell', {
+    size: 3, unit: true, unitConfig: 'stell', unitRate: .1, inputs: { beryllium: 1 }
+  });
+  const ref = stage('tank-refabricator', 'locus', {
+    size: 3, unit: true, unitInput: 'stell', unitRate: .05, inputs: { tungsten: 1 }, liquidInputs: { hydrogen: 3 }
+  });
+  const p = plan([el, tank, ref], { hydrogen: 6, locus: .02 }, provider([[el, el.out, 'ozone'], [tank, tank.out], [ref, ref.out]]));
+  const { lay } = factory(p, { erekir: true });
+  assert.equal(lay.ports.products.hydrogen.rate, 6);
+  assert.equal(lay.ports.liquids.water.length, 2);
+  assert.ok(!lay.ports.liquids.hydrogen);
+  assert.ok(lay.ports.byproducts.some(p => p.liquid && p.resources.includes('ozone')));
 });
 
 test('minimum-rate labels distinguish rounded priority products from metered ones', () => {
