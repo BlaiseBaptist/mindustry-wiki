@@ -379,11 +379,58 @@ const relSection = (e, key, title, render = x => chip(x)) => {
   const list = [...s].filter(Boolean).sort((a, b) => a.id - b.id);
   return `<section><h3>${title}</h3><div class="chips">${list.map(render).join('')}</div></section>`;
 };
+// Where something becomes available in the campaign. A research node is reachable once its
+// parent, every "research X" objective and every sector objective are done, so the gating
+// sector is the latest-in-campaign sector among all of those, followed transitively.
+const sectorDepth = new Map();
+{
+  const sdepth = n => { let d = 0; for (let p = n.parent; p; ) { const pn = tech.get(`${p.$ref}:${p.name}`); if (p.$ref === 'sector') d++; p = pn?.parent; } return d; };
+  for (const n of data.tech) if (n.content.$ref === 'sector') sectorDepth.set(n.content.name, sdepth(n) + n.objectives.filter(o => o.class === 'SectorComplete').length * 0.01);
+}
+const gateMemo = new Map();
+function latestGate(key, seen = new Set()) {
+  if (gateMemo.has(key)) return gateMemo.get(key);
+  if (seen.has(key)) return null;
+  seen.add(key);
+  const n = tech.get(key);
+  let best = null;
+  const consider = g => { if (g && (!best || (sectorDepth.get(g.sector) ?? 0) > (sectorDepth.get(best.sector) ?? 0))) best = g; };
+  if (n) {
+    if (n.content.$ref === 'sector') consider({ sector: n.content.name, how: 'clear' });
+    if (n.parent) { const pg = latestGate(`${n.parent.$ref}:${n.parent.name}`, seen); if (pg) consider(pg.sector === n.content.name ? null : { ...pg, how: pg.how }); }
+    for (const o of n.objectives ?? []) {
+      if (!o.content) continue;
+      if (o.class === 'SectorComplete') consider({ sector: o.content.name, how: 'clear' });
+      else if (o.class === 'OnSector') consider({ sector: o.content.name, how: 'land on' });
+      else if (o.class === 'Research') consider(latestGate(`${o.content.$ref}:${o.content.name}`, seen));
+    }
+  }
+  // a sector node itself is "reached" by landing; what gates it is its prerequisites
+  if (n?.content.$ref === 'sector' && best?.sector === n.content.name) best = null, (() => { for (const o of n.objectives ?? []) if (o.class === 'SectorComplete' && o.content) consider({ sector: o.content.name, how: 'clear' }); if (n.parent) consider(latestGate(`${n.parent.$ref}:${n.parent.name}`, seen)); })();
+  gateMemo.set(key, best);
+  return best;
+}
+function unlockInfo(e) {
+  const key = `${e.type}:${e.name}`;
+  if (!tech.has(key)) return null;
+  const g = latestGate(key);
+  const produce = (tech.get(key).objectives ?? []).some(o => o.class === 'Produce');
+  return { produce, gates: g ? [{ class: g.how === 'land on' ? 'OnSector' : 'SectorComplete', content: { $ref: 'sector', name: g.sector } }] : [] };
+}
+const unlockText = (u, short = false) => {
+  if (!u) return '';
+  const prod = u.produce ? (short ? ' <span class="muted">+ produce it</span>' : ', once you have produced some (find or make it first)') : '';
+  if (!u.gates.length) return (short ? '<span class="muted">from the start</span>' : 'Available from the start of the campaign') + prod;
+  const g = u.gates.map(o => `${o.class === 'OnSector' ? 'land on' : 'clear'} ${chip(refOf(o.content))}`).join(short ? ' ' : ' and ');
+  return (short ? g : `After you ${g}`) + prod;
+};
 function techSection(e) {
   const n = tech.get(`${e.type}:${e.name}`);
   const kids = techChildren.get(`${e.type}:${e.name}`) ?? [];
   if (!n && !kids.length) return '';
   let h = '<section><h2>Research</h2><table class="stats"><tbody>';
+  const u = unlockInfo(e);
+  if (u) h += `<tr><th>Where it unlocks</th><td>${unlockText(u)}</td></tr>`;
   if (n?.parent) h += `<tr><th>Requires</th><td>${chip(refOf(n.parent))}</td></tr>`;
   if (n?.requirements?.length) h += `<tr><th>Research cost</th><td>${stacks(n.requirements)}</td></tr>`;
   const objs = (n?.objectives ?? []).filter(o => o.class !== 'Research');
@@ -403,7 +450,7 @@ function contentPage(e) {
   const sizeClass = e.type === 'block' ? `s${Math.min(f.size ?? 1, 6)}` : '';
   let body = `<article class="content"><div class="hero"><div class="bigicon ${sizeClass}">${e.hasIcon ? `<img src="/icons/${e.type}/${e.name}.png" alt="">` : ''}</div>
 <div><h1>${esc(e.localizedName)}</h1><div class="meta"><code>${esc(e.name)}</code> · ${TYPE_LABEL[e.type]}${e.type === 'block' ? ` · ${esc(BLOCK_CATS.find(c => c[0] === e.kind)?.[1] ?? e.kind)}` : ''} · <span class="muted">${esc(e.class)} #${e.id}</span> ${planetBadges(e)}${e.hidden ? '<span class="badge">hidden</span>' : ''}</div>
-${e.description ? `<p class="desc">${markup(e.description)}</p>` : ''}${e.details ? `<p class="details">${markup(e.details)}</p>` : ''}</div></div>`;
+${unlockInfo(e) ? `<div class="unlock">🔓 ${unlockText(unlockInfo(e))}</div>` : ''}${e.description ? `<p class="desc">${markup(e.description)}</p>` : ''}${e.details ? `<p class="details">${markup(e.details)}</p>` : ''}</div></div>`;
   const pl = planetsOf(e)[0];
   const pq = pl ? `&p=${pl}` : '';
   if (['item', 'liquid', 'unit'].includes(e.type) && !e.hidden && allRecipes().some(r => r.outputs[e.name] > 0))
@@ -604,21 +651,22 @@ function sortable(cols, rows) {
 }
 const nameCol = { label: 'Name', get: e => chip(e) };
 const planetCol = { label: 'Planet', get: e => planetBadges(e) };
+const unlockCol = { label: 'Unlocks', get: e => unlockText(unlockInfo(e), true) };
 const planetFilter = `<div class="filter" data-target="planet">Show: <button data-p="" class="on">All</button><button data-p="serpulo">Serpulo</button><button data-p="erekir">Erekir</button></div>`;
 const grid = list => `<div class="grid">${list.map(e => `<a class="tile" data-planets="${planetsOf(e).join(' ')}" href="${url(e)}">${e.hasIcon ? `<img src="/icons/${e.type}/${e.name}.png" alt="" loading="lazy">` : ''}<span>${esc(e.localizedName)}</span></a>`).join('')}</div>`;
 
 const BLOCK_COLS = {
-  _: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Power use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, planetCol],
-  turret: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Range (blocks)', num: true, get: e => statNum(e, 'shootRange') }, { label: 'Fire rate /s', num: true, get: e => statNum(e, 'reload') }, { label: 'Air', get: e => e.fields.targetAir ? '✓' : '' }, { label: 'Ground', get: e => e.fields.targetGround ? '✓' : '' }, { label: 'Ammo', get: e => `<span class="chips">${(e.fields.ammoTypes ?? []).map(kv => chip(refOf(kv.key), { noLabel: true })).join('')}</span>` }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, planetCol],
-  production: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Tier', num: true, get: e => e.fields.tier }, { label: 'Base speed /s', num: true, get: e => statNum(e, 'drillSpeed') }, { label: 'Power /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, planetCol],
-  power: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Generation /s', num: true, get: e => statNum(e, 'basePowerGeneration') }, { label: 'Use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Capacity', num: true, get: e => statNum(e, 'powerCapacity') }, { label: 'Range', num: true, get: e => statNum(e, 'powerRange') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, planetCol],
-  defense: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'HP / tile', num: true, get: e => e.fields.health / (e.fields.size ** 2) }, { label: 'Armor', num: true, get: e => e.fields.armor }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, planetCol],
-  crafting: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Input', get: e => e.stats.filter(s => s.stat === 'input').flatMap(s => s.values).map(v => renderStatValue(e, 'input', v)).join(' ') }, { label: 'Output', get: e => e.stats.filter(s => s.stat === 'output').flatMap(s => s.values).map(v => renderStatValue(e, 'output', v)).join(' ') }, { label: 'Time (s)', num: true, get: e => statNum(e, 'productionTime') }, { label: 'Power /s', num: true, get: e => statNum(e, 'powerUse') }, planetCol],
+  _: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Power use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
+  turret: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Range (blocks)', num: true, get: e => statNum(e, 'shootRange') }, { label: 'Fire rate /s', num: true, get: e => statNum(e, 'reload') }, { label: 'Air', get: e => e.fields.targetAir ? '✓' : '' }, { label: 'Ground', get: e => e.fields.targetGround ? '✓' : '' }, { label: 'Ammo', get: e => `<span class="chips">${(e.fields.ammoTypes ?? []).map(kv => chip(refOf(kv.key), { noLabel: true })).join('')}</span>` }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
+  production: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Tier', num: true, get: e => e.fields.tier }, { label: 'Base speed /s', num: true, get: e => statNum(e, 'drillSpeed') }, { label: 'Power /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
+  power: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Generation /s', num: true, get: e => statNum(e, 'basePowerGeneration') }, { label: 'Use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Capacity', num: true, get: e => statNum(e, 'powerCapacity') }, { label: 'Range', num: true, get: e => statNum(e, 'powerRange') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
+  defense: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'HP / tile', num: true, get: e => e.fields.health / (e.fields.size ** 2) }, { label: 'Armor', num: true, get: e => e.fields.armor }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
+  crafting: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Input', get: e => e.stats.filter(s => s.stat === 'input').flatMap(s => s.values).map(v => renderStatValue(e, 'input', v)).join(' ') }, { label: 'Output', get: e => e.stats.filter(s => s.stat === 'output').flatMap(s => s.values).map(v => renderStatValue(e, 'output', v)).join(' ') }, { label: 'Time (s)', num: true, get: e => statNum(e, 'productionTime') }, { label: 'Power /s', num: true, get: e => statNum(e, 'powerUse') }, unlockCol, planetCol],
 };
 function listPages() {
   // items
-  write('item/index.html', page({ title: 'Items', crumbs: [['/', 'Home'], [null, 'Items']], body: `<h1>Items</h1>${planetFilter}${sortable([nameCol, { label: 'Hardness', num: true, get: e => e.fields.hardness }, { label: 'Cost', num: true, get: e => e.fields.cost }, { label: 'Flammability', num: true, get: e => e.fields.flammability }, { label: 'Explosiveness', num: true, get: e => e.fields.explosiveness }, { label: 'Radioactivity', num: true, get: e => e.fields.radioactivity }, { label: 'Charge', num: true, get: e => e.fields.charge }, planetCol], C.item.filter(isListed))}` }));
-  write('liquid/index.html', page({ title: 'Liquids', crumbs: [['/', 'Home'], [null, 'Liquids']], body: `<h1>Liquids</h1>${planetFilter}${sortable([nameCol, { label: 'Gas', get: e => e.fields.gas ? '✓' : '' }, { label: 'Temperature', num: true, get: e => e.fields.temperature }, { label: 'Heat capacity', num: true, get: e => e.fields.heatCapacity }, { label: 'Viscosity', num: true, get: e => e.fields.viscosity }, { label: 'Flammability', num: true, get: e => e.fields.flammability }, { label: 'Explosiveness', num: true, get: e => e.fields.explosiveness }, planetCol], C.liquid.filter(isListed))}` }));
+  write('item/index.html', page({ title: 'Items', crumbs: [['/', 'Home'], [null, 'Items']], body: `<h1>Items</h1>${planetFilter}${sortable([nameCol, { label: 'Hardness', num: true, get: e => e.fields.hardness }, { label: 'Cost', num: true, get: e => e.fields.cost }, { label: 'Flammability', num: true, get: e => e.fields.flammability }, { label: 'Explosiveness', num: true, get: e => e.fields.explosiveness }, { label: 'Radioactivity', num: true, get: e => e.fields.radioactivity }, { label: 'Charge', num: true, get: e => e.fields.charge }, unlockCol, planetCol], C.item.filter(isListed))}` }));
+  write('liquid/index.html', page({ title: 'Liquids', crumbs: [['/', 'Home'], [null, 'Liquids']], body: `<h1>Liquids</h1>${planetFilter}${sortable([nameCol, { label: 'Gas', get: e => e.fields.gas ? '✓' : '' }, { label: 'Temperature', num: true, get: e => e.fields.temperature }, { label: 'Heat capacity', num: true, get: e => e.fields.heatCapacity }, { label: 'Viscosity', num: true, get: e => e.fields.viscosity }, { label: 'Flammability', num: true, get: e => e.fields.flammability }, { label: 'Explosiveness', num: true, get: e => e.fields.explosiveness }, unlockCol, planetCol], C.liquid.filter(isListed))}` }));
   // blocks overview + per category tables
   let body = `<h1>Blocks</h1>${planetFilter}<p class="toc">${BLOCK_CATS.map(([k, l]) => `<a href="#${k}">${l}</a>`).join(' · ')}</p>`;
   for (const [k, l] of BLOCK_CATS) {
@@ -630,7 +678,7 @@ function listPages() {
   write('block/index.html', page({ title: 'Blocks', crumbs: [['/', 'Home'], [null, 'Blocks']], body }));
   // units by tag
   let ub = `<h1>Units</h1>${planetFilter}<p class="muted">Every unit line from its factory up through the reconstructors (and Erekir's assemblers). Click a unit for its page, or ⚙ to open its full production chain in the calculator.</p>${unitTrees()}<h2 id="compare">Compare all units</h2>`;
-  const ucols = [nameCol, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Armor', num: true, get: e => e.fields.armor }, { label: 'Speed (blocks/s)', num: true, get: e => e.fields.speed * 60 / 8 }, { label: 'DPS est.', num: true, get: e => e.fields.dpsEstimate }, { label: 'Range (blocks)', num: true, get: e => e.fields.maxRange / 8 }, { label: 'Mine tier', num: true, get: e => e.fields.mineTier >= 0 ? e.fields.mineTier : null }, { label: 'Build speed', num: true, get: e => e.fields.buildSpeed > 0 ? e.fields.buildSpeed : null }, { label: 'Items', num: true, get: e => e.fields.itemCapacity }, planetCol];
+  const ucols = [nameCol, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Armor', num: true, get: e => e.fields.armor }, { label: 'Speed (blocks/s)', num: true, get: e => e.fields.speed * 60 / 8 }, { label: 'DPS est.', num: true, get: e => e.fields.dpsEstimate }, { label: 'Range (blocks)', num: true, get: e => e.fields.maxRange / 8 }, { label: 'Mine tier', num: true, get: e => e.fields.mineTier >= 0 ? e.fields.mineTier : null }, { label: 'Build speed', num: true, get: e => e.fields.buildSpeed > 0 ? e.fields.buildSpeed : null }, { label: 'Items', num: true, get: e => e.fields.itemCapacity }, unlockCol, planetCol];
   for (const [tag, label] of [['unit-ground', 'Ground'], ['unit-air', 'Air'], ['unit-naval', 'Naval']]) {
     const list = C.unit.filter(u => u.fields.databaseTag === tag && isListed(u));
     ub += `<h3>${label} <span class="muted">(${list.length})</span></h3>${sortable(ucols, list)}`;
@@ -662,7 +710,7 @@ function unitTrees() {
     const r = madeBy.get(name), b = r && get('block', r.block);
     const extra = r && kindOf(r) === 'assembler' ? unitIn(r).map(k => `${fmt(r.inputs[k] / r.outputs[name])}× ${esc(get('unit', k).localizedName)}`).join(' + ') : '';
     return `<td class="utd"><div class="ucard"><a class="uhead" href="${url(u)}"><img src="/icons/unit/${u.name}.png" alt="" loading="lazy"><span><b>${esc(u.localizedName)}</b><small>${fmt(u.fields.health, 0)} hp${u.fields.armor ? ` · ${fmt(u.fields.armor, 0)} armor` : ''}</small></span></a>
-<div class="uvia">${b ? `<a href="${url(b)}" title="${esc(b.localizedName)}"><img src="/icons/block/${b.name}.png" alt="">${esc(b.localizedName)}</a>` : ''}${calcBtn(u)}</div>${extra ? `<div class="uextra">needs ${extra}</div>` : ''}</div></td>`;
+<div class="uvia">${b ? `<a href="${url(b)}" title="${esc(b.localizedName)}"><img src="/icons/block/${b.name}.png" alt="">${esc(b.localizedName)}</a>` : ''}${calcBtn(u)}</div>${extra ? `<div class="uextra">needs ${extra}</div>` : ''}${unlockInfo(u)?.gates.length ? `<div class="uunlock">🔓 ${unlockText(unlockInfo(u), true)}</div>` : ''}</div></td>`;
   };
   let html = '';
   const factories = [...new Set(rs.filter(r => kindOf(r) === 'factory').map(r => r.block))];
@@ -814,7 +862,8 @@ function recipes() {
       out.push(r);
     } else if (ch.includes('SolidPump') && f.result) {
       const r = base(b, 'pump');
-      r.outputs[f.result.name] = f.pumpAmount * 60 * (ch.includes('Fracker') ? 1 : 1);
+      r.outputs[f.result.name] = f.pumpAmount * 60;
+      r.anywhere = f.baseEfficiency > 0; // water extractors work on any ground
       addConsumers(r, b, ch.includes('Fracker') ? (f.itemUseTime ?? 60) : null);
       if (f.baseEfficiency === 0) r.note = `needs ${humanize(f.attribute?.name ?? '')} tiles`;
       out.push(r);
@@ -989,12 +1038,12 @@ function calcPage() {
 <div class="setup">
   <div class="setup-main"><div class="setup-label">Make</div><div id="c-targets" class="targets"></div>
     <button id="c-add" class="add-out" type="button"><span>＋</span> Add another output</button></div>
+  <div class="setup-imp" id="c-import-wrap"><span class="opt-lbl">Import via landing pads</span><div id="c-imp-list" class="imp-list"></div></div>
   <div class="setup-opts">
     <div class="opt"><span class="opt-lbl">Planet</span><div class="seg" id="c-planet-seg"><button type="button" data-planet="serpulo"><img src="/icons/block/core-shard.png" alt="">Serpulo</button><button type="button" data-planet="erekir"><img src="/icons/block/core-bastion.png" alt="">Erekir</button><button type="button" data-planet="">Any</button></div></div>
     <div class="opt"><span class="opt-lbl">Rates</span><div class="seg" id="c-unit-seg"><button type="button" data-mul="1">per second</button><button type="button" data-mul="60">per minute</button></div></div>
     <label class="switch"><input id="c-boost" type="checkbox"><span class="track"></span><span class="sw-text">Boost all drills<small>water, ozone, …</small></span></label>
     <div class="opt" id="c-od-wrap"><span class="opt-lbl">Overdrive</span><div class="seg" id="c-od-seg"></div></div>
-    <label class="switch" id="c-import-wrap"><input id="c-import" type="checkbox"><span class="track"></span><span class="sw-text">Import ores<small>via landing pads</small></span></label>
     <label class="switch" id="c-scrap-wrap"><input id="c-scrap" type="checkbox"><span class="track"></span><span class="sw-text">From scrap<small>pulverizers, melters, separators</small></span></label>
     <label class="switch" id="c-selfpower-wrap"><input id="c-selfpower" type="checkbox"><span class="track"></span><span class="sw-text"><span id="c-selfpower-label">Make our own power</span><small id="c-selfpower-hint">add generators</small></span></label>
   </div>

@@ -12,10 +12,10 @@
   const ic = (src, cls = 'ic') => src ? `<img class="${cls}" src="${src}" alt="">` : '';
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
 
-  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, view: 'list', od: '', imp: false };
+  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, view: 'list', od: '', imp: new Set() };
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
-    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.view = 'list'; state.od = ''; state.imp = false;
+    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.view = 'list'; state.od = ''; state.imp = new Set();
     let planetGiven = false, unitMin = false;
     for (const [k, v] of h) {
       if (k === 'p') { state.planet = v; planetGiven = true; }
@@ -26,7 +26,7 @@
       else if (k === 'scrap') state.scrap = v === '1';
       else if (k === 'v') state.view = v === 'tree' ? 'tree' : 'list';
       else if (k === 'od') state.od = v;
-      else if (k === 'imp') state.imp = v === '1';
+      else if (k === 'imp') v.split(',').filter(x => R[x]).forEach(x => state.imp.add(x));
       else if (k === 'u') unitMin = v === 'min';
       else if (k.startsWith('b.')) state.boost[k.slice(2)] = v === '1';
       else if (R[k]) state.targets.push({ res: k, rate: +v || 1 }); // in the URL's unit; converted below
@@ -51,7 +51,7 @@
     if (state.scrap) h.set('scrap', '1');
     if (state.view === 'tree') h.set('v', 'tree');
     if (state.od) h.set('od', state.od);
-    if (state.imp) h.set('imp', '1');
+    if (state.imp.size) h.set('imp', [...state.imp].join(','));
     if (state.mul === 60) h.set('u', 'min');
     for (const [k, v] of Object.entries(state.boost)) if (v !== state.boostAll) h.set('b.' + k, v ? '1' : '0');
     const hash = '#' + h.toString();
@@ -79,8 +79,8 @@
     const c = candidates(res);
     const want = state.use[res] ?? (state.scrap && SCRAP_PREF[res]) ?? (res === 'power' ? POWER_DEFAULT[state.planet] : null);
     const chosen = c.find(r => r.key === want) ?? c.find(r => r.block === want) ?? c[0];
-    // "Import ores": anything we'd otherwise mine arrives by landing pad instead
-    if (state.imp && state.use[res] === undefined && chosen?.kind === 'drill') return c.find(r => r.kind === 'import') ?? chosen;
+    // imported items arrive by landing pad instead (unless a recipe was picked by hand)
+    if (state.imp.has(res) && state.use[res] === undefined) return c.find(r => r.kind === 'import') ?? chosen;
     return chosen;
   };
   const recipeLabel = r => B[r.block].name + (r.kind === 'unit' && Object.keys(r.inputs).find(k => R[k]?.type === 'unit') ? ` (from ${R[Object.keys(r.inputs).find(k => R[k]?.type === 'unit')].name})` : '') + (r.note && r.kind === 'unit' ? ` — ${r.note}` : '') + (r.fuel ? ` — ${R[r.fuel]?.name ?? r.fuel}` : '') + (r.random ? ' (random output)' : '');
@@ -205,7 +205,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   // Drills and pumps are left out (they have to sit on ore / liquid); everything else is laid
   // out in labelled rows with a one-tile gap for conveyors. Paste it in game and wire it up.
   async function blueprint(T) {
-    const skip = new Set(D.recipes.filter(r => r.kind === 'drill' || r.kind === 'pump').map(r => r.block));
+    const skip = new Set(D.recipes.filter(r => (r.kind === 'drill' || r.kind === 'pump') && !r.anywhere).map(r => r.block)); // need ore / liquid floor
     const groups = Object.entries(T.buildings).filter(([b]) => !skip.has(b)).map(([b, c]) => [b, Math.ceil(c - 1e-9)]).filter(([, n]) => n > 0)
       .sort((a, b) => (B[b[0]].size ?? 1) - (B[a[0]].size ?? 1));
     const od = odInfo();
@@ -317,8 +317,10 @@ ${n.recipe.kind === 'import' && n.recipe.sendRate ? `<span class="imp" title="La
 ${n.fromBy ? `<span class="byp" title="Made as a side output elsewhere in this chain">♻ ${fmt(perMin(n.res) ? n.fromBy * 60 : n.fromBy)} from byproducts</span>` : ''}
 ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</span>` : ''}${n.recipe.note ? `<span class="muted note">${esc(n.recipe.note)}</span>` : ''}`;
     }
+    const canImp = depth > 0 && n.leaf !== 'loop' && n.leaf !== 'byproduct' && D.recipes.some(r => r.kind === 'import' && r.outputs[n.res] && onPlanet(r));
+    const impBox = canImp ? `<label class="sup imp-t" title="Bring this in by landing pad"><input type="checkbox" data-imp="${n.res}"${state.imp.has(n.res) ? ' checked' : ''}> 🚀 import</label>` : '';
     const sup = n.leaf === 'loop' || n.leaf === 'none' || n.leaf === 'byproduct' || depth === 0 ? '' : `<label class="sup" title="I'll supply this myself"><input type="checkbox" data-raw="${n.res}"${state.raw.has(n.res) ? ' checked' : ''}> supplied</label>`;
-    return `<li><div class="row">${resChip(n.res)}${rate}<span class="arrow">←</span>${right}${sup}</div>${n.children.length ? `<ul>${n.children.map(c => nodeHtml(c, depth + 1)).join('')}</ul>` : ''}</li>`;
+    return `<li><div class="row">${resChip(n.res)}${rate}<span class="arrow">←</span>${right}${impBox}${sup}</div>${n.children.length ? `<ul>${n.children.map(c => nodeHtml(c, depth + 1)).join('')}</ul>` : ''}</li>`;
   }
 
   function render(push = true) {
@@ -334,7 +336,12 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
     document.querySelectorAll('#c-unit-seg button').forEach(b => b.classList.toggle('on', +b.dataset.mul === state.mul));
     $('c-boost').checked = state.boostAll;
     $('c-scrap').checked = state.scrap;
-    $('c-import').checked = state.imp;
+    const importable = makeable().filter(([k]) => D.recipes.some(r => r.kind === 'import' && r.outputs[k] && onPlanet(r)));
+    const ores = importable.filter(([k]) => D.recipes.some(r => r.kind === 'drill' && r.outputs[k] && onPlanet(r))).map(([k]) => k);
+    $('c-imp-list').innerHTML = [...state.imp].filter(k => importable.some(([x]) => x === k)).map(k => `<span class="impchip">${ic(R[k]?.icon)}${esc(R[k]?.name ?? k)}<button type="button" data-unimp="${k}" aria-label="stop importing" title="Stop importing">✕</button></span>`).join('')
+      + `<button type="button" class="imp-add" id="c-imp-add">＋ item</button>`
+      + (ores.some(k => !state.imp.has(k)) ? `<button type="button" class="imp-preset" data-imppreset="ores" title="${esc(ores.map(k => R[k].name).join(', '))}">all ores</button>` : '')
+      + (state.imp.size ? `<button type="button" class="imp-preset" data-imppreset="clear">clear</button>` : '');
     const ods = (D.overdrive ?? []).filter(o => !state.planet || !o.planets.length || o.planets.includes(state.planet));
     $('c-od-wrap').hidden = !ods.length;
     $('c-import-wrap').hidden = !D.recipes.some(r => r.kind === 'import' && onPlanet(r));
@@ -368,15 +375,20 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
   function closePicker() { $('c-pop').hidden = true; popFor = null; }
   function fillPicker(q) {
     const t = q.trim().toLowerCase();
-    const cur = state.targets[popFor]?.res;
-    const list = makeable().filter(([k, v]) => !t || v.name.toLowerCase().includes(t) || k.includes(t));
+    const multi = popFor === 'imp';
+    const cur = multi ? null : state.targets[popFor]?.res;
+    const list = makeable().filter(([k, v]) => (!multi || D.recipes.some(r => r.kind === 'import' && r.outputs[k] && onPlanet(r))) && (!t || v.name.toLowerCase().includes(t) || k.includes(t)));
     $('c-pop-list').innerHTML = GROUPS.map(([g, label]) => {
       const o = list.filter(([, v]) => v.type === g);
-      return o.length ? `<div class="pop-group"><div class="pop-h">${label}</div><div class="pop-grid">${o.map(([k, v]) => `<button type="button" class="pop-item${k === cur ? ' cur' : ''}" data-res="${k}" title="${esc(v.name)}">${ic(v.icon)}<span>${esc(v.name)}</span></button>`).join('')}</div></div>` : '';
+      return o.length ? `<div class="pop-group"><div class="pop-h">${label}</div><div class="pop-grid">${o.map(([k, v]) => `<button type="button" class="pop-item${k === cur || (multi && state.imp.has(k)) ? ' cur' : ''}" data-res="${k}" title="${esc(v.name)}">${ic(v.icon)}<span>${esc(v.name)}</span></button>`).join('')}</div></div>` : '';
     }).join('') || '<p class="muted pop-empty">Nothing matches.</p>';
     $('c-pop-list').querySelector('.pop-item')?.classList.add('first');
   }
   function pickTarget(res) {
+    if (popFor === 'imp') { // toggle and keep the picker open
+      state.imp.has(res) ? state.imp.delete(res) : state.imp.add(res); delete state.use[res];
+      render(); fillPicker($('c-pop-q').value); return;
+    }
     const t = state.targets[popFor];
     if (!t) return;
     const wasUnit = perMin(t.res);
@@ -472,13 +484,25 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map(n => 
     else if (e.key === 'Enter') { const f = $('c-pop-list').querySelector('.pop-item'); if (f) pickTarget(f.dataset.res); }
   });
   $('c-pop-list').addEventListener('click', e => { const b = e.target.closest('.pop-item'); if (b) pickTarget(b.dataset.res); });
-  document.addEventListener('click', e => { if (!$('c-pop').hidden && !e.target.closest('#c-pop') && !e.target.closest('.tpick')) closePicker(); });
+  document.addEventListener('click', e => { if (!$('c-pop').hidden && !e.target.closest('#c-pop') && !e.target.closest('.tpick') && !e.target.closest('#c-imp-add')) closePicker(); });
+  $('c-imp-list').addEventListener('click', e => {
+    const add = e.target.closest('#c-imp-add');
+    if (add) { if (popFor === 'imp' && !$('c-pop').hidden) closePicker(); else openPicker('imp', add); return; }
+    const un = e.target.closest('[data-unimp]');
+    if (un) { state.imp.delete(un.dataset.unimp); render(); return; }
+    const pre = e.target.closest('[data-imppreset]');
+    if (pre) {
+      if (pre.dataset.imppreset === 'clear') state.imp.clear();
+      else for (const r of D.recipes) if (r.kind === 'drill' && onPlanet(r)) for (const k of Object.keys(r.outputs)) if (D.recipes.some(x => x.kind === 'import' && x.outputs[k] && onPlanet(x))) state.imp.add(k);
+      render();
+    }
+  });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('c-pop').hidden) closePicker(); });
   document.addEventListener('change', e => {
     const t = e.target;
     if (t.classList.contains('pick')) { state.use[t.dataset.res] = t.value; render(); }
     else if (t.dataset.boost) { state.boost[t.dataset.boost] = t.checked; render(); }
-    else if (t.id === 'c-import') { state.imp = t.checked; render(); }
+    else if (t.dataset.imp) { t.checked ? state.imp.add(t.dataset.imp) : state.imp.delete(t.dataset.imp); delete state.use[t.dataset.imp]; render(); }
     else if (t.id === 'c-scrap') { state.scrap = t.checked; render(); }
     else if (t.id === 'c-selfpower') { state.selfPower = t.checked; render(); }
     else if (t.id === 'c-boost') { state.boostAll = t.checked; state.boost = {}; render(); }
