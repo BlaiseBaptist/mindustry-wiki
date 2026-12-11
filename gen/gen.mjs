@@ -237,13 +237,40 @@ function weaponsTable(ws) {
   });
   return rows.length ? bulletTable('Weapon', rows) : '';
 }
+// In-game ability names/descriptions come from the game's English bundle.
+const BUNDLE = (() => {
+  const m = new Map();
+  try {
+    for (const line of fs.readFileSync(path.join(ROOT, 'vendor/assets/bundles/bundle.properties'), 'utf8').split('\n')) {
+      const i = line.indexOf('=');
+      if (i > 0 && !line.startsWith('#')) m.set(line.slice(0, i).trim(), line.slice(i + 1).trim());
+    }
+  } catch {}
+  return m;
+})();
 function abilityList(abs) {
-  return `<ul class="abilities">${abs.map(a => {
-    const name = humanize(a.$class.replace(/Ability$/, ''));
-    const keys = ['amount', 'damage', 'healPercent', 'max', 'radius', 'range', 'reload', 'regen', 'percentAmount', 'maxTargets'];
-    const d = keys.filter(k => typeof a[k] === 'number' && a[k] !== 0).map(k => `${humanize(k).toLowerCase()} ${fmt(k === 'radius' || k === 'range' ? a[k] / 8 : a[k])}${k === 'radius' || k === 'range' ? ' blocks' : ''}`);
-    const st = refOf(a.effect ?? a.status);
-    return `<li><b>${esc(name)}</b>${d.length ? ' — ' + d.join(', ') : ''}${st ? ' ' + chip(st) : ''}</li>`;
+  const sec = t => `${fmt(t / 60, 2)} s`, blocks = r => `${fmt(r / 8, 1)} blocks`;
+  const every = t => t > 0 ? ` every ${sec(t)}` : '';
+  const details = {
+    ForceFieldAbility: a => [`${fmt(a.max)} shield`, `regenerates ${fmt(a.regen * 60)}/s`, `radius ${blocks(a.radius)}`, `${sec(a.cooldown)} to recover after breaking`],
+    ShieldArcAbility: a => [`${fmt(a.max)} shield`, `regenerates ${fmt(a.regen * 60)}/s`, `radius ${blocks(a.radius)}`, `${fmt(a.angle)}° arc`, `${sec(a.cooldown)} to recover after breaking`],
+    RepairFieldAbility: a => [`heals ${a.healPercent > 0 ? fmt(a.healPercent) + '%' : fmt(a.amount) + ' hp'}${every(a.reload)}`, `range ${blocks(a.range)}`, a.maxTargets ? `up to ${a.maxTargets} units` : '', a.sameTypeHealMult !== 1 ? `${fmt(a.sameTypeHealMult * 100, 0)}% on its own type` : ''],
+    ShieldRegenFieldAbility: a => [`+${fmt(a.amount)} shield${every(a.reload)}`, `up to ${fmt(a.max)}`, `range ${blocks(a.range)}`],
+    StatusFieldAbility: a => [`applies ${chip(refOf(a.effect))} for ${sec(a.duration)}${every(a.reload)}`, `range ${blocks(a.range)}`],
+    EnergyFieldAbility: a => [`zaps up to ${a.maxTargets} enemies for ${fmt(a.damage)} damage${every(a.reload)}`, `range ${blocks(a.range)}`, refOf(a.status) && refOf(a.status).name !== 'none' ? `inflicts ${chip(refOf(a.status))}` : '', a.healPercent > 0 ? `heals allies ${fmt(a.healPercent)}%` : ''],
+    SuppressionFieldAbility: a => [`pulses${every(a.reload)}`, `range ${blocks(a.range)}`],
+    RegenAbility: a => [a.percentAmount > 0 ? `${fmt(a.percentAmount * 60, 2)}% health/s` : `${fmt(a.amount * 60)} health/s`],
+    LiquidRegenAbility: a => [`${fmt(a.regenPerSlurp)} health per unit of ${chip(refOf(a.liquid))} absorbed`],
+    LiquidExplodeAbility: a => [`spills ${fmt(a.amount)} ${chip(refOf(a.liquid))} on death`],
+    SpawnDeathAbility: a => [`releases ${a.amount}${a.randAmount ? `–${a.amount + a.randAmount}` : ''} ${chip(refOf(a.unit))} on death`],
+    ArmorPlateAbility: a => [a.healthMultiplier ? `${fmt(a.healthMultiplier * 100, 0)}% damage reduction while shooting` : ''],
+  };
+  return `<ul class="abilities">${abs.filter(a => a.display !== false).map(a => {
+    const key = a.$class.replace(/Ability$/, '').toLowerCase();
+    const name = BUNDLE.get(`ability.${key}`) ?? humanize(a.$class.replace(/Ability$/, ''));
+    const desc = (a.healPercent > 0 && BUNDLE.get(`ability.${key}.healdescription`)) || BUNDLE.get(`ability.${key}.description`) || '';
+    const d = (details[a.$class]?.(a) ?? []).filter(Boolean);
+    return `<li><b>${esc(name)}</b>${desc ? ` <span class="muted">— ${esc(desc)}</span>` : ''}${d.length ? `<div class="abil-d">${d.join(' · ')}</div>` : ''}</li>`;
   }).join('')}</ul>`;
 }
 
