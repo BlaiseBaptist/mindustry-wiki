@@ -220,6 +220,16 @@ function bulletTable(first, rows) {
   return `<table class="data bullets"><thead><tr><th>${first}</th>${cols.map(c => `<th${c.title ? ` title="${esc(c.title)}"` : ''}>${c.label}</th>`).join('')}</tr></thead><tbody>${rows.map(r =>
     `<tr><td class="nm">${r.name}</td>${cols.map(c => { const v = c.get(r); return `<td class="${c.cls ?? 'n'}">${v === null ? '<span class="muted">—</span>' : c.cls === 'fx' ? `<div class="fxw">${v}</div>` : v}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
 }
+// Rough single-target DPS for each ammo a turret takes (same estimate as the ammo table).
+function turretDps(e) {
+  const base = statNum(e, 'reload');
+  if (!base) return [];
+  const kvs = e.fields.ammoTypes ?? (e.fields.shootType ? [{ key: null, value: e.fields.shootType }] : []);
+  return kvs.map(kv => {
+    const it = kv.key ? refOf(kv.key) : null, bl = kv.value ?? {};
+    return { label: it ? it.localizedName : 'Power', icon: it?.hasIcon ? `/icons/${it.type}/${it.name}.png` : '', dps: bulletDamage(bl) * base * (bl.reloadMultiplier ?? 1) };
+  }).filter(x => x.dps > 0);
+}
 function ammoTable(e, kvs) {
   if (!kvs?.length) return '';
   const base = statNum(e, 'reload');
@@ -661,7 +671,7 @@ const grid = list => `<div class="grid">${list.map(e => `<a class="tile" data-pl
 
 const BLOCK_COLS = {
   _: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Power use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
-  turret: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Range (blocks)', num: true, get: e => statNum(e, 'shootRange') }, { label: 'Fire rate /s', num: true, get: e => statNum(e, 'reload') }, { label: 'Air', get: e => e.fields.targetAir ? '✓' : '' }, { label: 'Ground', get: e => e.fields.targetGround ? '✓' : '' }, { label: 'Ammo', get: e => `<span class="chips">${(e.fields.ammoTypes ?? []).map(kv => chip(refOf(kv.key), { noLabel: true })).join('')}</span>` }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
+  turret: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Range (blocks)', num: true, get: e => statNum(e, 'shootRange') }, { label: 'Fire rate /s', num: true, get: e => statNum(e, 'reload') }, { label: 'Air', get: e => e.fields.targetAir ? '✓' : '' }, { label: 'Ground', get: e => e.fields.targetGround ? '✓' : '' }, { label: 'Best DPS', num: true, get: e => { const d = turretDps(e); return d.length ? Math.max(...d.map(x => x.dps)) : null; } }, { label: 'DPS by ammo', get: e => `<span class="dpsammo">${turretDps(e).sort((a, b) => b.dps - a.dps).map(x => `<span class="da" title="${esc(x.label)}: ${fmt(x.dps, 0)} damage/s">${x.icon ? `<img src="${x.icon}" alt="">` : '⚡'}<b>${fmt(x.dps, 0)}</b></span>`).join('')}</span>` }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   production: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Tier', num: true, get: e => e.fields.tier }, { label: 'Base speed /s', num: true, get: e => statNum(e, 'drillSpeed') }, { label: 'Power /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   power: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Generation /s', num: true, get: e => statNum(e, 'basePowerGeneration') }, { label: 'Use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Capacity', num: true, get: e => statNum(e, 'powerCapacity') }, { label: 'Range', num: true, get: e => statNum(e, 'powerRange') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   defense: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'HP / tile', num: true, get: e => e.fields.health / (e.fields.size ** 2) }, { label: 'Armor', num: true, get: e => e.fields.armor }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
