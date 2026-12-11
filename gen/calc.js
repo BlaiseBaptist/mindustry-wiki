@@ -14,20 +14,26 @@
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
     state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false;
-    let planetGiven = false;
+    let planetGiven = false, unitMin = false;
     for (const [k, v] of h) {
       if (k === 'p') { state.planet = v; planetGiven = true; }
       else if (k === 'raw') v.split(',').filter(Boolean).forEach(x => state.raw.add(x));
       else if (k.startsWith('use.')) state.use[k.slice(4)] = v;
       else if (k === 'boost') state.boostAll = v === '1';
       else if (k === 'gen') state.selfPower = v === '1';
+      else if (k === 'u') unitMin = v === 'min';
       else if (k.startsWith('b.')) state.boost[k.slice(2)] = v === '1';
       else if (R[k]) state.targets.push({ res: k, rate: +v || 1 });
     }
     if (!state.targets.length) state.targets.push({ res: 'silicon', rate: 1 });
+    $('c-unit').value = unitMin ? '60' : '1';
     if (!planetGiven) { const p = R[state.targets[0].res]?.planets ?? []; if (p.length && !p.includes(state.planet)) state.planet = p[0]; }
   }
-  function writeHash() {
+  // Every distinct calculator setup gets its own history entry (back/forward work, and the
+  // title names the setup so browser history is readable). Typing a rate replaces the entry
+  // instead of piling one up per keystroke.
+  let typing = false;
+  function writeHash(push = true) {
     const h = new URLSearchParams();
     for (const t of state.targets) h.append(t.res, +t.rate.toFixed(4));
     h.set('p', state.planet);
@@ -35,8 +41,13 @@
     if (state.raw.size) h.set('raw', [...state.raw].join(','));
     if (state.boostAll) h.set('boost', '1');
     if (state.selfPower) h.set('gen', '1');
+    if ($('c-unit').value === '60') h.set('u', 'min');
     for (const [k, v] of Object.entries(state.boost)) if (v !== state.boostAll) h.set('b.' + k, v ? '1' : '0');
-    history.replaceState(null, '', '#' + h.toString());
+    const hash = '#' + h.toString();
+    const fmtRate = t => +(t.rate * +$('c-unit').value).toFixed(3) + ($('c-unit').value === '60' ? '/min' : '/s');
+    document.title = state.targets.map(t => `${R[t.res]?.name ?? t.res} ${fmtRate(t)}`).join(' + ') + ' · Calculator · Mindustry Wiki';
+    if (hash === location.hash) return;
+    if (push && !typing) history.pushState(null, '', hash); else history.replaceState(null, '', hash);
   }
 
   const onPlanet = r => !state.planet || !r.planets.length || r.planets.includes(state.planet);
@@ -170,8 +181,8 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
     return `<li><div class="row">${resChip(n.res)}${rate}<span class="arrow">←</span>${right}${sup}</div>${n.children.length ? `<ul>${n.children.map(c => nodeHtml(c, depth + 1)).join('')}</ul>` : ''}</li>`;
   }
 
-  function render() {
-    writeHash();
+  function render(push = true) {
+    writeHash(push);
     $('c-planet').value = state.planet;
     $('c-boost').checked = state.boostAll;
     // When we're only making power, the same toggle means "net": generators also power
@@ -237,7 +248,9 @@ ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${res
   // events
   $('c-planet').addEventListener('change', e => { state.planet = e.target.value; state.targets = state.targets.filter(t => resOnPlanet(t.res)); if (!state.targets.length) state.targets.push({ res: state.planet === 'erekir' ? 'silicon' : 'silicon', rate: 1 }); render(); });
   $('c-target').addEventListener('change', e => { state.targets[0].res = e.target.value; render(); });
-  $('c-rate').addEventListener('input', e => { const v = +e.target.value; if (v >= 0) { state.targets[0].rate = v / +$('c-unit').value; render(); $('c-rate').focus(); } });
+  const typed = () => { const was = typing; typing = true; return !was; };
+  $('c-rate').addEventListener('input', e => { const v = +e.target.value; if (v >= 0) { state.targets[0].rate = v / +$('c-unit').value; const first = typed(); typing = !first; render(first); typing = true; $('c-rate').focus(); } });
+  document.addEventListener('focusout', e => { if (e.target.id === 'c-rate' || e.target.classList?.contains('t-rate')) typing = false; });
   $('c-unit').addEventListener('change', render);
   $('c-add').addEventListener('click', () => { state.targets.push({ res: state.targets[0].res === 'graphite' ? 'silicon' : 'graphite', rate: 1 }); render(); });
   document.addEventListener('change', e => {
@@ -249,7 +262,7 @@ ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${res
     else if (t.dataset.raw) { t.checked ? state.raw.add(t.dataset.raw) : state.raw.delete(t.dataset.raw); render(); }
     else if (t.classList.contains('t-res')) { state.targets[+t.dataset.ti].res = t.value; render(); }
   });
-  document.addEventListener('input', e => { const t = e.target; if (t.classList.contains('t-rate') && +t.value >= 0) { state.targets[+t.dataset.ti].rate = +t.value / +$('c-unit').value; writeHash(); const pos = t.selectionStart; render(); const el = document.querySelector(`.t-rate[data-ti="${t.dataset.ti}"]`); el.focus(); } });
+  document.addEventListener('input', e => { const t = e.target; if (t.classList.contains('t-rate') && +t.value >= 0) { state.targets[+t.dataset.ti].rate = +t.value / +$('c-unit').value; const first = typed(); typing = !first; render(first); typing = true; const el = document.querySelector(`.t-rate[data-ti="${t.dataset.ti}"]`); el.focus(); } });
   document.addEventListener('click', e => {
     const th = e.target.closest('[data-cmp]');
     if (th) { e.stopPropagation(); cmpSort = { col: th.dataset.cmp, dir: cmpSort.col === th.dataset.cmp ? -cmpSort.dir : 1 }; render(); return; }
@@ -257,6 +270,8 @@ ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${res
     if (tr && !e.target.closest('a')) { state.use.power = tr.dataset.usepower; render(); document.querySelector('#c-out h2')?.scrollIntoView({ behavior: 'smooth' }); }
   });
   document.addEventListener('click', e => { const t = e.target; if (t.classList.contains('t-del')) { state.targets.splice(+t.dataset.ti, 1); render(); } });
-  window.addEventListener('hashchange', () => { readHash(); render(); });
-  readHash(); render();
+  const fromUrl = () => { typing = false; readHash(); render(false); };
+  window.addEventListener('popstate', fromUrl);
+  window.addEventListener('hashchange', fromUrl);
+  readHash(); render(false);
 })();
