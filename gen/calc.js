@@ -41,7 +41,10 @@
 
   const onPlanet = r => !state.planet || !r.planets.length || r.planets.includes(state.planet);
   const resOnPlanet = r => !state.planet || !R[r].planets.length || R[r].planets.includes(state.planet);
+  // Pools of cryofluid only exist on a few maps, so default to making it instead of pumping it.
+  const rarePump = (r, res) => r.kind === 'pump' && res === 'cryofluid' ? 1 : 0;
   const candidates = res => D.recipes.filter(r => r.outputs[res] > 0 && onPlanet(r)).sort((a, b) =>
+    rarePump(a, res) - rarePump(b, res) ||
     (a.random ? 1 : 0) - (b.random ? 1 : 0) ||
     Object.keys(a.inputs).length - Object.keys(b.inputs).length ||
     (a.power > 0) - (b.power > 0) ||
@@ -82,6 +85,19 @@
     return t;
   }
 
+  // Base resources a chain pulls out of the ground: everything mined/pumped, plus anything supplied.
+  function primitives(nodes) {
+    const out = {};
+    const walk = n => {
+      if (n.leaf || n.recipe.kind === 'drill' || n.recipe.kind === 'pump' || !Object.keys(n.recipe.inputs).length && n.recipe.kind !== 'power') {
+        if (n.res !== 'power' && n.res !== 'heat') out[n.res] = (out[n.res] ?? 0) + n.rate;
+        if (n.leaf) return;
+      }
+      n.children.forEach(walk);
+    };
+    nodes.forEach(walk);
+    return out;
+  }
   // ---- power source comparison ----
   // Solve a self-powered generator chain for `need` power/s with a given generator recipe.
   function solvePower(key, need) {
@@ -116,12 +132,12 @@
     const topCost = c => Object.entries(c).sort((a, b) => b[1] - a[1]).map(([it, a]) => `<span class="ci" title="${esc(R[it]?.name ?? it)}">${ic(R[it]?.icon)}${fmt(a, 0)}</span>`).join('');
     return `<section class="cmp"><h2>Compare power sources <small class="muted">for ${fmt(need)} power/s</small></h2>
 <p class="muted small">Every generator on ${esc(state.planet || 'any planet')} supplying ${fmt(need)} power/s, including whatever its fuel chain needs (drills, pumps, crafters) and the power those use. Uses your drill-boost, recipe and “supplied” choices. Click a column to sort, a row to use it.</p>
-<table class="data cmptable"><thead><tr><th>Generator</th>${th('gens', 'Generators')}${th('nb', 'All buildings', 'Generators plus their whole fuel chain')}${th('area', 'Area', 'Tiles covered by all buildings')}${th('cost', 'Build cost', 'Total items to build everything')}${th('self', 'Self use', 'Power the fuel chain eats (already included)')}<th title="What the generators themselves burn, per second">Fuel</th><th>Notes</th></tr></thead><tbody>
+<table class="data cmptable"><thead><tr><th>Generator</th>${th('gens', 'Generators')}${th('nb', 'All buildings', 'Generators plus their whole fuel chain')}${th('area', 'Area', 'Tiles covered by all buildings')}${th('cost', 'Build cost', 'Total items to build everything')}${th('self', 'Self use', 'Power the fuel chain eats (already included)')}<th title="Base resources the whole fuel chain mines or pumps, per second">Fuel (from raw)</th><th>Notes</th></tr></thead><tbody>
 ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}"><td class="nm">${ic(B[x.r.block].icon)} ${esc(recipeLabel(x.r))}</td>
 <td class="n"><b>${x.gens}</b></td><td class="n">${x.nb}</td><td class="n">${fmt(x.area, 0)}</td>
 <td class="n"><b>${fmt(x.costTotal, 0)}</b><div class="costs">${topCost(x.cost)}</div></td>
 <td class="n">${x.selfUse > 1e-6 ? fmt(x.selfUse) : '—'}</td>
-<td>${x.node.children.map(c => `<span class="ci" title="${esc(R[c.res]?.name ?? c.res)}">${ic(R[c.res]?.icon)}${fmt(c.rate)}${R[c.res]?.type === 'liquid' ? '' : '/s'}</span>`).join('') || '<span class="muted">free</span>'}</td>
+<td>${Object.entries(primitives([x.node])).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]).map(([r2, v]) => `<span class="ci" title="${esc(R[r2]?.name ?? r2)}">${ic(R[r2]?.icon)}${fmt(v)}${R[r2]?.type === 'liquid' ? '' : '/s'}</span>`).join('') || '<span class="muted">free</span>'}</td>
 <td class="muted small">${esc(x.r.note ?? '')}</td></tr>`).join('')}</tbody></table></section>`;
   }
 
@@ -178,7 +194,7 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
     const cmpNeed = powerTarget || (state.selfPower ? T.power - (genNode ? totals([genNode]).power : 0) : 0);
     $('c-compare').innerHTML = cmpNeed > 0 ? compareHtml(cmpNeed) : '';
     const bl = Object.entries(T.buildings).sort((a, b) => b[1] - a[1]);
-    const raws = Object.entries(T.raw).filter(([, v]) => v > 1e-9);
+    const raws = Object.entries(primitives(nodes)).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]);
     const by = Object.entries(T.by).filter(([, v]) => v > 1e-9);
     $('c-out').innerHTML = `<div class="calc-sum">
 <div class="sumcard"><h3>Buildings</h3>${bl.map(([b, c]) => `<div class="sline"><a href="${B[b].url}">${ic(B[b].icon)}${esc(B[b].name)}</a><b>${Math.ceil(c - 1e-9)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
