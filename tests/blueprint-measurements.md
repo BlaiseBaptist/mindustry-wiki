@@ -52,7 +52,7 @@ using the same game data for both revisions:
 ```sh
 npm test
 node tests/measure-blueprints.mjs build/blueprint-before 2f32bd8
-node tests/measure-blueprints.mjs build/blueprint-after
+node tests/measure-blueprints.mjs build/blueprint-after 76ace67
 mkdir -p build/classes
 javac -cp vendor/server-release.jar -d build/classes dumper/Sim.java dumper/TransportCheck.java
 for dir in build/blueprint-before build/blueprint-after; do
@@ -72,3 +72,126 @@ and then checks every product against its labeled rate. It also checks for
 misrouted items or liquids, disconnected power, and Erekir block compatibility.
 `TransportCheck` measured 5 items/s for copper belts, 11.25 for titanium and
 15 for both regular and armored ducts.
+
+## Follow-up: inlets, overdrive, extractors and tiled exports
+
+Comparison against `76ace67` (the optimized layouts above), on v160.8. Costs
+and blocks in the table are **per copy**; multiply by the indicated copy count
+to compare the cost of the complete request. “Blocked” means the old
+calculator did not auto-wire that request. The “before” overdrive layouts
+did not include a projector or dome, and the old extractor layouts used
+an external water inlet instead.
+
+| Case | Copies | Size (tiles) | Area | Blocks | Build items |
+| --- | ---: | --- | ---: | ---: | ---: |
+| multi-inlet-silicon | 2 → 1 | 12×9 → 23×4 | 108 → 92 | 31 → 35 | 699 → 488 |
+| multi-inlet-erekir-silicon | 2 → 1 | 10×6 → 11×5 | 60 → 55 | 24 → 15 | 401 → 495 |
+| multi-inlet-water | 2 → 1 | 12×9 → 24×9 | 108 → 216 | 42 → 81 | 709 → 1376 |
+| multi-inlet-shared | 1 → 1 | 9×18 → 9×18 | 162 → 162 | 35 → 31 | 1253 → 961 |
+| overdrive-projector | 1 → 1 | 8×9 → 7×2 | 72 → 14 | 19 → 6 | 288 → 348 |
+| overdrive-phase | 1 → 1 | 12×9 → 7×3 | 108 → 21 | 28 → 7 | 601 → 349 |
+| overdrive-dome | 1 → 1 | 12×9 → 10×9 | 108 → 90 | 31 → 24 | 699 → 1141 |
+| extractor-water | blocked → 1 | blocked → 3×2 | blocked → 6 | blocked → 3 | blocked → 131 |
+| extractor-cryofluid | 1 → 1 | 3×3 → 9×10 | 9 → 90 | 6 → 20 | 183 → 510 |
+| extractor-overdrive | 1 → 1 | 16×6 → 9×10 | 96 → 90 | 52 → 23 | 737 → 1172 |
+| erekir-locus-electrolysis | 1 → 1 | 9×14 → 10×23 | 126 → 230 | 40 → 85 | 1052 → 1517 |
+| erekir-avert-electrolysis | 1 → 1 | 9×13 → 10×22 | 117 → 220 | 38 → 83 | 1301 → 1766 |
+| erekir-cleroi-electrolysis | 1 → 1 | 9×14 → 10×23 | 126 → 230 | 40 → 85 | 1357 → 1822 |
+| erekir-hydrogen-locus | blocked → 1 | blocked → 11×32 | blocked → 352 | blocked → 122 | blocked → 1914 |
+| erekir-gases-locus | blocked → 1 | blocked → 11×32 | blocked → 352 | blocked → 122 | blocked → 1914 |
+| erekir-dual-electrolysis | 1 → 1 | 15×21 → 14×30 | 315 → 420 | 87 → 133 | 2506 → 2950 |
+
+- The 12/s Serpulo silicon request now costs 488 build items total rather than
+  1,398 across two copies. The 10/s Erekir silicon request costs 495 rather
+  than 802. Direct feeds and separate outputs avoid merging those rates back
+  into a single narrow bus. At lower rates the shared feed remains available.
+- The water-heavy cultivator layout feeds 234 and 54 water units/s through
+  separate networks. The silicon-crucible chain uses separate sand inlets for
+  the two stages, replacing the phase bus with regular bridges.
+- A projector adds 210 power/s and a dome adds 600 power/s to the factory's
+  wired grid budget. The plain projector needs no items; phase mode consumes
+  phase fabric; the dome consumes both phase fabric and silicon. Fuel
+  instructions allow a 10% delivery margin so the projector can buffer fuel.
+- Each Water Extractor is sized at 6.6 water/s and 90 power/s on ordinary solid
+  ground, before overdrive. Two supply a 12/s cryofluid mixer with no external
+  water connection. Unused pumping capacity can back up; it isn't a reduced
+  floor-efficiency assumption.
+
+### Tiled exports
+
+| Setup | Copies in one schematic | Size | Full request |
+| --- | ---: | --- | --- |
+| surge-high | 2 | 14×40 | 4 surge alloy/s |
+| dagger4 | 2 | 6×26 | 4 Daggers/min |
+| dagger8 | 3 | 6×39 | 8 Daggers/min |
+| dagger12 | 4 | 6×52 | 12 Daggers/min |
+| erekir-mixed | 2 | 42×28 | 3 silicon/s + 3 oxide/s |
+| Phase projector sharing fixture | 4 | 7×12 | 13.5 silicon/s nominal |
+
+The combined export tiles those copies flush and joins their power grids. The
+schematic description numbers the aligned inputs and outputs and gives their
+tile coordinates. Supply the marked feeds; the export doesn't merge separate
+resources onto a single external belt or conduit. A redundant projector and
+its fuel inlets are removed when another projector covers all the affected
+buildings. A combined export is withheld if the footprint cannot fit, a seam
+blocks a port or unit exit, adjacent production tiles could exchange material,
+or the grid cannot be safely joined. For example, the four Zenith/Quasar
+copies don't fit in a flush equal-orientation arrangement under the 64-tile
+schematic limit.
+
+### Erekir hydrogen review
+
+- The Electrolyzer's hydrogen and ozone ports are separate, with a drain for
+  the unwanted gas when only one is requested. Oxidation consumes ozone and
+  vents hydrogen; Erekir uses reinforced liquid logistics and beam power.
+- Locus, Avert, and Cleroi refabricators can use a hydrogen inlet. Explicitly
+  choosing the Electrolyzer permits a completely piped internal supply with
+  ozone routed separately. The Locus/Avert/Cleroi standalone cases and two
+  simultaneous refabricator lanes are in the game fixtures.
+- Exporting the gases as well as making Locus uses separate electrolyzers and
+  independent water feeds, so the internal consumer cannot divert the export
+  bank's supply. The export bank delivered 6 hydrogen/s and 4 ozone/s in
+  game, alongside 1.2 Locus/min, with a distinct drain for the internal
+  bank's ozone. The tiled Erekir mixed case also checks four electrolyzers,
+  each with a hydrogen outlet.
+- In v160.8, the Phase Synthesizer uses **ozone**, not hydrogen. The other
+  hydrogen-consuming blocks in the data are the Reinforced Pump, Advanced
+  Cliff Crusher, Advanced Plasma Bore, and Eruption Drill. Those need
+  map-specific pumps, walls, or ore and are not standalone factory exports.
+  Water Extractors are Serpulo-only; these Erekir factories label a water feed.
+
+### Wiring sweep and remaining limits
+
+`tests/sweep-blueprints.mjs` tries every available single target and recipe
+override on Serpulo, Erekir and Any, including a four-machine nominal rate for
+crafts and units. On v160.8, 395 of 723 scenarios generate wired schematics.
+The remaining 328 require map-specific extraction/import, standalone power
+generation, directional heat, or separate block/unit payload delivery. The
+sweep writes each recipe, calculator hash and reason to JSON. `CHECK=1` fails
+on any additional wiring failure. This isn't an exhaustive search of
+arbitrary combinations of products, rates or modifiers.
+
+The calculator no longer offers a loose bundle as a factory. Unsupported
+designs show what the planner cannot wire and have no schematic download.
+Multi-product combinations can still be beyond automatic routing: for
+example, exporting hydrogen while consuming it and also routing ozone to an
+internal consumer requires another independent byproduct circuit. Some
+factories still need multiple individually wired copies.
+
+### Follow-up checks
+
+```sh
+npm test
+node tests/measure-blueprints.mjs build/followup-before 76ace67
+node tests/measure-blueprints.mjs build/followup-after
+CHECK=1 node tests/sweep-blueprints.mjs build/blueprint-sweep.json
+```
+
+Run the headless loop above against `build/followup-after`. The measurement
+script also writes fixtures for the combined layouts and a fixed four-copy
+phase sharing check. `Sim` checks each outlet and the minimum overdrive
+uptime across all marked buildings in the sample window, with the same 2%
+shortfall tolerance used for product rates.
+
+Verified locally: 37 Node tests passed, the wiki built, and 55 headless
+checks passed, including five combined exports and the phase-sharing fixture.
