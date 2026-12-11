@@ -863,15 +863,19 @@ function calcPage() {
   write('calc/data.json', JSON.stringify({ version: VERSION, resources: res, blocks, recipes: rs }));
   const body = `<h1>Production calculator</h1>
 <p class="muted">Pick what you want to make and how fast. The calculator works back through the whole production chain using the real recipe numbers from v${esc(VERSION)}: how many of each building you need, the raw resources they eat and the total power. Click a recipe to switch which building makes it; tick “supplied” for anything you'll bring in yourself.</p>
-<div id="calc" class="calc"><div class="calc-controls">
-<label>Planet <select id="c-planet"><option value="serpulo">Serpulo</option><option value="erekir">Erekir</option><option value="">Any</option></select></label>
-<label class="grow">Make <select id="c-target"></select></label>
-<label>Rate <input id="c-rate" type="number" min="0" step="any" value="1"></label>
-<label><select id="c-unit"><option value="1">per second</option><option value="60">per minute</option></select></label>
-<label class="chk"><input id="c-boost" type="checkbox"> Boost all drills <small>(water, ozone, …)</small></label>
-<label class="chk" id="c-selfpower-wrap"><input id="c-selfpower" type="checkbox"> <span id="c-selfpower-label">Make our own power</span> <small id="c-selfpower-hint">(add generators)</small></label>
-<button id="c-add" type="button">+ add another output</button>
-</div><div id="c-extra"></div><div id="c-compare"></div><div id="c-out"></div></div>`;
+<div id="calc" class="calc">
+<div class="setup">
+  <div class="setup-main"><div class="setup-label">Make</div><div id="c-targets" class="targets"></div>
+    <button id="c-add" class="add-out" type="button"><span>＋</span> Add another output</button></div>
+  <div class="setup-opts">
+    <div class="opt"><span class="opt-lbl">Planet</span><div class="seg" id="c-planet-seg"><button type="button" data-planet="serpulo"><img src="/icons/block/core-shard.png" alt="">Serpulo</button><button type="button" data-planet="erekir"><img src="/icons/block/core-bastion.png" alt="">Erekir</button><button type="button" data-planet="">Any</button></div></div>
+    <div class="opt"><span class="opt-lbl">Rates</span><div class="seg" id="c-unit-seg"><button type="button" data-mul="1">per second</button><button type="button" data-mul="60">per minute</button></div></div>
+    <label class="switch"><input id="c-boost" type="checkbox"><span class="track"></span><span class="sw-text">Boost all drills<small>water, ozone, …</small></span></label>
+    <label class="switch" id="c-selfpower-wrap"><input id="c-selfpower" type="checkbox"><span class="track"></span><span class="sw-text"><span id="c-selfpower-label">Make our own power</span><small id="c-selfpower-hint">add generators</small></span></label>
+  </div>
+</div>
+<div id="c-pop" class="pop" hidden><div class="pop-search"><input id="c-pop-q" type="search" placeholder="Search items, liquids, units…" autocomplete="off"></div><div id="c-pop-list" class="pop-list"></div></div>
+<div id="c-compare"></div><div id="c-out"></div></div>`;
   write('calc/index.html', page({ title: 'Production calculator', crumbs: [['/', 'Home'], [null, 'Calculator']], body: body + '<script src="/assets/calc.js" defer></script>' }));
 }
 

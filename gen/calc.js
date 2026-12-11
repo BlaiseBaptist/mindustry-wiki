@@ -12,7 +12,7 @@
   const ic = (src, cls = 'ic') => src ? `<img class="${cls}" src="${src}" alt="">` : '';
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
 
-  const state = { planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false };
+  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false };
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
     state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false;
@@ -28,7 +28,7 @@
       else if (R[k]) state.targets.push({ res: k, rate: +v || 1 }); // in the URL's unit; converted below
     }
     if (!state.targets.length) state.targets.push({ res: 'silicon', rate: 1 });
-    $('c-unit').value = unitMin ? '60' : '1';
+    state.mul = unitMin ? 60 : 1;
     if (unitMin) for (const t of state.targets) t.rate /= 60;
     if (!planetGiven) { const p = R[state.targets[0].res]?.planets ?? []; if (p.length && !p.includes(state.planet)) state.planet = p[0]; }
   }
@@ -38,16 +38,16 @@
   let typing = false;
   function writeHash(push = true) {
     const h = new URLSearchParams();
-    for (const t of state.targets) h.append(t.res, +(t.rate * +$('c-unit').value).toFixed(4));
+    for (const t of state.targets) h.append(t.res, +(t.rate * state.mul).toFixed(4));
     h.set('p', state.planet);
     for (const [k, v] of Object.entries(state.use)) h.set('use.' + k, v);
     if (state.raw.size) h.set('raw', [...state.raw].join(','));
     if (state.boostAll) h.set('boost', '1');
     if (state.selfPower) h.set('gen', '1');
-    if ($('c-unit').value === '60') h.set('u', 'min');
+    if (state.mul === 60) h.set('u', 'min');
     for (const [k, v] of Object.entries(state.boost)) if (v !== state.boostAll) h.set('b.' + k, v ? '1' : '0');
     const hash = '#' + h.toString();
-    const fmtRate = t => +(t.rate * +$('c-unit').value).toFixed(3) + ($('c-unit').value === '60' ? '/min' : '/s');
+    const fmtRate = t => +(t.rate * state.mul).toFixed(3) + (state.mul === 60 ? '/min' : '/s');
     document.title = state.targets.map(t => `${R[t.res]?.name ?? t.res} ${fmtRate(t)}`).join(' + ') + ' · Calculator · Mindustry Wiki';
     if (hash === location.hash) return;
     if (push && !typing) history.pushState(null, '', hash); else history.replaceState(null, '', hash);
@@ -186,21 +186,63 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
 
   function render(push = true) {
     writeHash(push);
-    $('c-planet').value = state.planet;
+    renderSetup();
+    renderOut();
+  }
+  const GROUPS = [['item', 'Items'], ['liquid', 'Liquids'], ['unit', 'Units'], ['payload', 'Payload blocks'], ['power', 'Power'], ['heat', 'Heat']];
+  const makeable = () => Object.entries(R).filter(([k]) => resOnPlanet(k) && D.recipes.some(r => r.outputs[k] && onPlanet(r)));
+  const typeLabel = k => ({ item: 'Item', liquid: 'Liquid', unit: 'Unit', payload: 'Payload block', power: 'Power', heat: 'Heat' })[R[k]?.type] ?? '';
+  function renderSetup() {
+    document.querySelectorAll('#c-planet-seg button').forEach(b => b.classList.toggle('on', b.dataset.planet === state.planet));
+    document.querySelectorAll('#c-unit-seg button').forEach(b => b.classList.toggle('on', +b.dataset.mul === state.mul));
     $('c-boost').checked = state.boostAll;
     // When we're only making power, the same toggle means "net": generators also power
     // their own fuel chain. Unticked, the target is gross generator output.
     const onlyPower = state.targets.every(t => t.res === 'power');
     $('c-selfpower-label').textContent = onlyPower ? 'Net power' : 'Make our own power';
-    $('c-selfpower-hint').textContent = onlyPower ? '(generators also power their own fuel chain)' : '(add generators)';
+    $('c-selfpower-hint').textContent = onlyPower ? 'generators also power their own fuel chain' : 'add generators';
     $('c-selfpower').checked = state.selfPower;
-    const opts = Object.entries(R).filter(([k]) => resOnPlanet(k) && D.recipes.some(r => r.outputs[k] && onPlanet(r)));
-    const GROUPS = [['item', 'Items'], ['liquid', 'Liquids'], ['unit', 'Units'], ['payload', 'Payload blocks'], ['power', 'Power'], ['heat', 'Heat']];
-    const optHtml = sel => GROUPS.map(([g, label]) => { const o = opts.filter(([, v]) => v.type === g); return o.length ? `<optgroup label="${label}">${o.map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</optgroup>` : ''; }).join('');
-    const [first, ...rest] = state.targets;
-    $('c-target').innerHTML = optHtml(first.res);
-    $('c-rate').value = +(first.rate * +$('c-unit').value).toFixed(4);
-    $('c-extra').innerHTML = rest.map((t, i) => `<div class="calc-controls extra"><label class="grow">and <select data-ti="${i + 1}" class="t-res">${optHtml(t.res)}</select></label><label>Rate <input type="number" min="0" step="any" class="t-rate" data-ti="${i + 1}" value="${+(t.rate * +$('c-unit').value).toFixed(4)}"></label><button type="button" class="t-del" data-ti="${i + 1}">remove</button></div>`).join('');
+    $('c-targets').innerHTML = state.targets.map((t, i) => {
+      return `<div class="target">
+<button type="button" class="tpick" data-ti="${i}" aria-haspopup="listbox">${ic(R[t.res]?.icon, 'tpic')}<span class="tname"><b>${esc(R[t.res]?.name ?? t.res)}</b><small>${typeLabel(t.res)}</small></span><span class="caret">▾</span></button>
+<div class="rate-box"><button type="button" class="step" data-ti="${i}" data-step="-1" aria-label="less">−</button><input class="t-rate" data-ti="${i}" type="number" min="0" step="any" inputmode="decimal" value="${+(t.rate * state.mul).toFixed(4)}" aria-label="rate"><button type="button" class="step" data-ti="${i}" data-step="1" aria-label="more">+</button><span class="unit">${state.mul === 60 ? 'per min' : (R[t.res]?.type === 'liquid' ? 'units/s' : R[t.res]?.type === 'power' ? 'power/s' : R[t.res]?.type === 'heat' ? 'heat' : 'per sec')}</span></div>
+${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove" title="Remove">✕</button>` : ''}</div>`;
+    }).join('');
+  }
+  // ---- custom target picker ----
+  let popFor = null;
+  function openPicker(ti, btn) {
+    popFor = ti;
+    const pop = $('c-pop'), box = $('calc').getBoundingClientRect(), r = btn.getBoundingClientRect();
+    pop.hidden = false;
+    pop.style.left = `${Math.max(0, Math.min(r.left - box.left, box.width - pop.offsetWidth))}px`;
+    pop.style.top = `${r.bottom - box.top + 6}px`;
+    $('c-pop-q').value = '';
+    fillPicker('');
+    $('c-pop-q').focus();
+  }
+  function closePicker() { $('c-pop').hidden = true; popFor = null; }
+  function fillPicker(q) {
+    const t = q.trim().toLowerCase();
+    const cur = state.targets[popFor]?.res;
+    const list = makeable().filter(([k, v]) => !t || v.name.toLowerCase().includes(t) || k.includes(t));
+    $('c-pop-list').innerHTML = GROUPS.map(([g, label]) => {
+      const o = list.filter(([, v]) => v.type === g);
+      return o.length ? `<div class="pop-group"><div class="pop-h">${label}</div><div class="pop-grid">${o.map(([k, v]) => `<button type="button" class="pop-item${k === cur ? ' cur' : ''}" data-res="${k}" title="${esc(v.name)}">${ic(v.icon)}<span>${esc(v.name)}</span></button>`).join('')}</div></div>` : '';
+    }).join('') || '<p class="muted pop-empty">Nothing matches.</p>';
+    $('c-pop-list').querySelector('.pop-item')?.classList.add('first');
+  }
+  function pickTarget(res) {
+    const t = state.targets[popFor];
+    if (!t) return;
+    const wasUnit = perMin(t.res);
+    t.res = res;
+    if (perMin(res) && !wasUnit && state.mul === 1 && state.targets.length === 1) { state.mul = 60; t.rate = 1 / 60; }
+    closePicker();
+    render();
+  }
+  function renderOut() {
+    const onlyPower = state.targets.every(t => t.res === 'power');
     // A power target is net output: gross it up until it also covers its own fuel chain's power.
     const expandTarget = t => {
       if (t.res !== 'power' || !state.selfPower) return expand(t.res, t.rate);
@@ -250,18 +292,36 @@ ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${res
   }
 
   // events
-  $('c-planet').addEventListener('change', e => { state.planet = e.target.value; state.targets = state.targets.filter(t => resOnPlanet(t.res)); if (!state.targets.length) state.targets.push({ res: state.planet === 'erekir' ? 'silicon' : 'silicon', rate: 1 }); render(); });
-  $('c-target').addEventListener('change', e => {
-    const wasUnit = perMin(state.targets[0].res);
-    state.targets[0].res = e.target.value;
-    if (perMin(e.target.value) && !wasUnit && $('c-unit').value === '1') { $('c-unit').value = '60'; state.targets[0].rate = 1 / 60; }
-    render();
-  });
   const typed = () => { const was = typing; typing = true; return !was; };
-  $('c-rate').addEventListener('input', e => { const v = +e.target.value; if (v >= 0) { state.targets[0].rate = v / +$('c-unit').value; const first = typed(); typing = !first; render(first); typing = true; $('c-rate').focus(); } });
-  document.addEventListener('focusout', e => { if (e.target.id === 'c-rate' || e.target.classList?.contains('t-rate')) typing = false; });
-  $('c-unit').addEventListener('change', render);
-  $('c-add').addEventListener('click', () => { state.targets.push({ res: state.targets[0].res === 'graphite' ? 'silicon' : 'graphite', rate: 1 }); render(); });
+  document.addEventListener('focusout', e => { if (e.target.classList?.contains('t-rate')) typing = false; });
+  $('c-planet-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.planet = b.dataset.planet; state.targets = state.targets.filter(t => resOnPlanet(t.res)); if (!state.targets.length) state.targets.push({ res: 'silicon', rate: 1 }); render(); });
+  $('c-unit-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.mul = +b.dataset.mul; render(); });
+  $('c-add').addEventListener('click', () => { const used = new Set(state.targets.map(t => t.res)); const next = ['graphite', 'silicon', 'metaglass', 'titanium'].find(r => !used.has(r) && resOnPlanet(r)) ?? 'silicon'; state.targets.push({ res: next, rate: 1 / state.mul }); render(); });
+  $('c-targets').addEventListener('click', e => {
+    const pick = e.target.closest('.tpick');
+    if (pick) { e.stopPropagation(); if (popFor === +pick.dataset.ti && !$('c-pop').hidden) closePicker(); else openPicker(+pick.dataset.ti, pick); return; }
+    const st = e.target.closest('.step');
+    if (st) {
+      const t = state.targets[+st.dataset.ti], v = t.rate * state.mul, d = +st.dataset.step;
+      const nv = v < 1 || (v === 1 && d < 0) ? (d > 0 ? v * 2 : v / 2) : Math.max(0, Math.round(v) + d);
+      t.rate = +nv.toFixed(4) / state.mul; render(); return;
+    }
+    const del = e.target.closest('.t-del');
+    if (del) { state.targets.splice(+del.dataset.ti, 1); render(); }
+  });
+  $('c-targets').addEventListener('input', e => {
+    const t = e.target; if (!t.classList.contains('t-rate') || !(+t.value >= 0) || t.value === '') return;
+    state.targets[+t.dataset.ti].rate = +t.value / state.mul;
+    const first = typed(); typing = !first; writeHash(first); typing = true; renderOut();
+  });
+  $('c-pop-q').addEventListener('input', e => fillPicker(e.target.value));
+  $('c-pop-q').addEventListener('keydown', e => {
+    if (e.key === 'Escape') closePicker();
+    else if (e.key === 'Enter') { const f = $('c-pop-list').querySelector('.pop-item'); if (f) pickTarget(f.dataset.res); }
+  });
+  $('c-pop-list').addEventListener('click', e => { const b = e.target.closest('.pop-item'); if (b) pickTarget(b.dataset.res); });
+  document.addEventListener('click', e => { if (!$('c-pop').hidden && !e.target.closest('#c-pop') && !e.target.closest('.tpick')) closePicker(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('c-pop').hidden) closePicker(); });
   document.addEventListener('change', e => {
     const t = e.target;
     if (t.classList.contains('pick')) { state.use[t.dataset.res] = t.value; render(); }
@@ -269,16 +329,13 @@ ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${res
     else if (t.id === 'c-selfpower') { state.selfPower = t.checked; render(); }
     else if (t.id === 'c-boost') { state.boostAll = t.checked; state.boost = {}; render(); }
     else if (t.dataset.raw) { t.checked ? state.raw.add(t.dataset.raw) : state.raw.delete(t.dataset.raw); render(); }
-    else if (t.classList.contains('t-res')) { state.targets[+t.dataset.ti].res = t.value; render(); }
   });
-  document.addEventListener('input', e => { const t = e.target; if (t.classList.contains('t-rate') && +t.value >= 0) { state.targets[+t.dataset.ti].rate = +t.value / +$('c-unit').value; const first = typed(); typing = !first; render(first); typing = true; const el = document.querySelector(`.t-rate[data-ti="${t.dataset.ti}"]`); el.focus(); } });
   document.addEventListener('click', e => {
     const th = e.target.closest('[data-cmp]');
     if (th) { e.stopPropagation(); cmpSort = { col: th.dataset.cmp, dir: cmpSort.col === th.dataset.cmp ? -cmpSort.dir : 1 }; render(); return; }
     const tr = e.target.closest('tr[data-usepower]');
     if (tr && !e.target.closest('a')) { state.use.power = tr.dataset.usepower; render(); document.querySelector('#c-out h2')?.scrollIntoView({ behavior: 'smooth' }); }
   });
-  document.addEventListener('click', e => { const t = e.target; if (t.classList.contains('t-del')) { state.targets.splice(+t.dataset.ti, 1); render(); } });
   const fromUrl = () => { typing = false; readHash(); render(false); };
   window.addEventListener('popstate', fromUrl);
   window.addEventListener('hashchange', fromUrl);
