@@ -12,10 +12,10 @@
   const ic = (src, cls = 'ic') => src ? `<img class="${cls}" src="${src}" alt="">` : '';
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
 
-  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false };
+  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, view: 'list' };
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
-    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false;
+    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.view = 'list';
     let planetGiven = false, unitMin = false;
     for (const [k, v] of h) {
       if (k === 'p') { state.planet = v; planetGiven = true; }
@@ -24,6 +24,7 @@
       else if (k === 'boost') state.boostAll = v === '1';
       else if (k === 'gen') state.selfPower = v === '1';
       else if (k === 'scrap') state.scrap = v === '1';
+      else if (k === 'v') state.view = v === 'tree' ? 'tree' : 'list';
       else if (k === 'u') unitMin = v === 'min';
       else if (k.startsWith('b.')) state.boost[k.slice(2)] = v === '1';
       else if (R[k]) state.targets.push({ res: k, rate: +v || 1 }); // in the URL's unit; converted below
@@ -46,6 +47,7 @@
     if (state.boostAll) h.set('boost', '1');
     if (state.selfPower) h.set('gen', '1');
     if (state.scrap) h.set('scrap', '1');
+    if (state.view === 'tree') h.set('v', 'tree');
     if (state.mul === 60) h.set('u', 'min');
     for (const [k, v] of Object.entries(state.boost)) if (v !== state.boostAll) h.set('b.' + k, v ? '1' : '0');
     const hash = '#' + h.toString();
@@ -186,6 +188,42 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
 <td class="muted small">${esc(x.r.note ?? '')}</td></tr>`).join('')}</tbody></table></section>`;
   }
 
+  // ---- tree view: raw resources on the left flowing right into what you're making ----
+  function flowHtml(roots) {
+    const W = 196, H = 66, GX = 64, GY = 10, PAD = 12;
+    const items = [];
+    let slot = 0, maxDepth = 0;
+    const depthOf = (n, d) => { maxDepth = Math.max(maxDepth, d); n.children.forEach(c => depthOf(c, d + 1)); };
+    roots.forEach(r => depthOf(r, 0));
+    const place = (n, d) => {
+      const kids = n.children.map(c => place(c, d + 1));
+      const y = kids.length ? (kids[0].y + kids.at(-1).y) / 2 : slot++ * (H + GY);
+      const it = { n, d, x: PAD + (maxDepth - d) * (W + GX), y: y + PAD, kids };
+      items.push(it);
+      return { y, it };
+    };
+    const tops = roots.map(r => { const p = place(r, 0); slot += 0.6; return p; });
+    const width = PAD * 2 + (maxDepth + 1) * (W + GX) - GX, height = PAD * 2 + Math.max(1, slot) * (H + GY);
+    const edges = [], cards = [];
+    for (const it of items) {
+      for (const k of it.kids) {
+        const c = k.it, x1 = c.x + W, y1 = c.y + H / 2, x2 = it.x, y2 = it.y + H / 2, mx = (x1 + x2) / 2;
+        edges.push(`<path d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2 - 6} ${y2}"/>`);
+      }
+      const n = it.n, res = R[n.res] ?? {};
+      let bottom;
+      if (n.leaf === 'supplied') bottom = '<span class="muted">supplied</span>';
+      else if (n.leaf === 'byproduct') bottom = '<span class="byp">♻ byproduct</span>';
+      else if (n.leaf === 'loop') bottom = '<span class="muted">loop</span>';
+      else if (n.leaf === 'none') bottom = '<span class="muted">raw</span>';
+      else { const b = B[n.recipe.block]; bottom = `${ic(b.icon)}<b>${Math.ceil(n.count - 1e-9)}×</b><span class="fb">${esc(b.name)}</span>${n.boosted ? `<span class="fboost" title="boosted">${ic(R[n.recipe.boost.res]?.icon)}</span>` : ''}${n.recipe.power ? `<span class="pw">⚡${fmt(n.recipe.power * n.count, 0)}</span>` : ''}`; }
+      cards.push(`<div class="fcard${it.d === 0 ? ' root' : ''}${n.leaf ? ' leaf' : ''}" style="left:${it.x}px;top:${it.y}px;width:${W}px;height:${H}px">
+<a class="ftop" href="${res.url ?? '#'}">${ic(res.icon)}<span>${esc(res.name ?? n.res)}</span><b>${rateTxt(n.res, n.rate)}</b></a><div class="fbot">${bottom}</div></div>`);
+    }
+    return `<div class="flow-wrap"><div class="flow" style="width:${width}px;height:${height}px"><svg width="${width}" height="${height}"><defs><marker id="farr" viewBox="0 0 8 8" refX="2" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#6a6a74"/></marker></defs><g class="fedges">${edges.join('').replace(/"\/>/g, '" marker-end="url(#farr)"/>')}</g></svg>${cards.join('')}</div></div>
+<p class="muted small">Resources flow left to right into what you're making. Switch recipes, boosts and “supplied” in the list view.</p>`;
+  }
+
   function nodeHtml(n, depth = 0) {
     const opts = candidates(n.res);
     const rate = `<span class="rate">${rateTxt(n.res, n.rate)}</span>`;
@@ -316,7 +354,8 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
 ${produced ? `<div class="muted">${fmt(produced)} power/s generated${genNode ? ' by the generators below' : ''}${produced - T.power > 1e-6 ? ` · <b class="yes">${fmt(produced - T.power)}/s ${powerTarget && state.selfPower ? 'net output' : 'spare'}</b>` : ''}</div>` : ''}
 ${raws.length ? `<h3>Raw inputs</h3>${raws.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}
 ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}</div></div>
-<h2>Production chain</h2><ul class="ctree">${nodes.map(n => n.selfPower ? `<li class="gen-head muted">Power for everything above:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>
+<div class="chain-head"><h2>Production chain</h2><div class="seg" id="c-view-seg"><button type="button" data-view="list" class="${state.view === 'tree' ? '' : 'on'}">☰ List</button><button type="button" data-view="tree" class="${state.view === 'tree' ? 'on' : ''}">⑂ Tree</button></div></div>
+${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map(n => n.selfPower ? `<li class="gen-head muted">Power for everything above:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>`}
 <p class="muted small">Drills assume fully covered ore; boosts only where ticked. Fractional numbers in brackets show exact need; build the rounded-up count.</p>`;
   }
 
@@ -361,6 +400,8 @@ ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${res
     else if (t.dataset.raw) { t.checked ? state.raw.add(t.dataset.raw) : state.raw.delete(t.dataset.raw); render(); }
   });
   document.addEventListener('click', e => {
+    const vb = e.target.closest('#c-view-seg button');
+    if (vb) { state.view = vb.dataset.view; render(); return; }
     const th = e.target.closest('[data-cmp]');
     if (th) { e.stopPropagation(); cmpSort = { col: th.dataset.cmp, dir: cmpSort.col === th.dataset.cmp ? -cmpSort.dir : 1 }; render(); return; }
     const tr = e.target.closest('tr[data-usepower]');
