@@ -147,7 +147,17 @@
       return t;
     };
     const bridge = (x, y, rot = 0) => { const t = put('phase-conveyor', x, y, rot); consumers.push({ x, y, sz: 1, t }); return t; };
-    const linkB = (a, b) => { a.config = { point: [b.x - a.x, b.y - a.y] }; };
+    // phase conveyors reach 12 tiles in a straight line; longer spans get relays on free tiles
+    const linkB = (a, b) => {
+      for (let d = Math.abs(b.x - a.x) + Math.abs(b.y - a.y); d > 12; d = Math.abs(b.x - a.x) + Math.abs(b.y - a.y)) {
+        const sx = Math.sign(b.x - a.x), sy = Math.sign(b.y - a.y);
+        let k = 12; while (k > 0 && tiles.has(`${a.x + sx * k},${a.y + sy * k}`)) k--;
+        if (!k) throw new Error('no room for a phase conveyor relay');
+        const r = bridge(a.x + sx * k, a.y + sy * k);
+        a.config = { point: [r.x - a.x, r.y - a.y] }; a = r;
+      }
+      a.config = { point: [b.x - a.x, b.y - a.y] };
+    };
     const exitX = l => l.mir ? -1 : W, entryX = l => l.mir ? W : -1;
     let input = null, product = null, excess = null;
     for (const l of lines) {

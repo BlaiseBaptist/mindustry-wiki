@@ -264,6 +264,8 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     return { stages: [...stages.values()], why: [...new Set(why)] };
   }
   async function factoryBlueprint(nodes) {
+    // one product exit per factory: several outputs get the loose layout
+    if (state.targets.length > 1) return { why: ['it makes several outputs (export one at a time for working factories)'] };
     const product = state.targets[0].res;
     const { stages, why } = factoryStages(nodes);
     const piped = stages.filter(s => s.liquidIn && !s.liquidIn.pump);
