@@ -1028,6 +1028,8 @@
       const distance = (a, b) => Math.hypot(a.x + offset(a) - b.x - offset(b), a.y + offset(a) - b.y - offset(b));
       const uncovered = new Set(boostTargets.map(c => c.t));
       const clear = (x, y) => !occupied.has(key(x, y)) && !reserved.has(key(x, y));
+      const dumpsItems = t => !!t && ((t.block === SERPULO_BRIDGE || t.block === PHASE) && !t.config?.point ||
+        crafters.some(c => c.t === t && keys(c.l.s.itemOutputs).length));
       const spillsFuel = t => {
         if (!fuels.length) return false;
         if ((t?.block === SERPULO_BRIDGE || t?.block === PHASE) && !t.config?.point) return true;
@@ -1055,7 +1057,10 @@
           const ports = faces.filter(([i, j, dir]) => {
             const [dx, dy] = dirs[dir];
             return clear(i, j) && clear(i + dx, j + dy) &&
-              !occupied.has(key(i - dy, j + dx)) && !occupied.has(key(i + dy, j - dx));
+              !occupied.has(key(i - dy, j + dx)) && !occupied.has(key(i + dy, j - dx)) &&
+              // Neither the fuel belt nor the tile its supply attaches to may
+              // touch a block that dumps items (it would clog the fuel feed).
+              ![[i, j], [i + dx, j + dy]].some(([a, b]) => dirs.some(([ex, ey]) => dumpsItems(occupied.get(key(a + ex, b + ey)))));
           }).sort(([a, b], [c, d]) =>
             (a < x0 || a > x1 || b < y0 || b > y1) - (c < x0 || c > x1 || d < y0 || d > y1));
           if (ports.length < fuels.length) continue;

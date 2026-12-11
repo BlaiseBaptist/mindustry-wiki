@@ -261,10 +261,9 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     // Upgrades take externally supplied coolant/gas, not a second factory chain.
     const findLiquids = n => {
       if (n.recipe?.unitMode === 'upgrade') for (const k of Object.keys(n.recipe.inputs)) {
-        // Keep external coolant by default, but honor an explicit electrolyzer
-        // choice for hydrogen instead of replacing it with a gas inlet.
-        if (R[k]?.type === 'liquid' && !(k === 'hydrogen' && (state.use.hydrogen === 'electrolyzer' ||
-          state.targets.some(t => t.res === k)))) external.add(k);
+        // Keep external coolant by default, but build the calculator's
+        // electrolyzer for hydrogen unless hydrogen is marked as supplied.
+        if (R[k]?.type === 'liquid' && !(k === 'hydrogen' && !state.raw.has(k) && !state.imp.has(k))) external.add(k);
       }
       n.children.forEach(findLiquids);
     };
@@ -364,8 +363,6 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     if (factory.why) return { why: [factory.why] };
     const { lay, phase, copies } = factory;
     const title = Object.entries(lay.ports.products).map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
-    const raws = Object.keys(lay.ports.items);
-    const rawRates = Object.fromEntries(raws.map(res => [res, lay.ports.items[res].reduce((n, p) => n + p.rate, 0)]));
     const powerDraw = lay.tiles.reduce((n, t) => n + (B[t.block]?.power ?? 0), 0);
     const extractors = lay.tiles.filter(t => t.block === 'water-extractor').length;
     const ground = extractors ? `${extractors} × Water Extractor rated at 100% on ordinary solid ground. Avoid terrain with a water-extraction penalty.` : '';
@@ -418,7 +415,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       tiled = { lay: combined, direction, bytes: await Blueprint.encode(combined,
         { name: `${title} factory ×${copies} (wiki)`, description: tiledDescription }, contentIds(), deflate) };
     }
-    return { lay, bytes, tiled, title, copies, raws, rawRates, powerDraw, ground, phase, erekir, random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
+    return { lay, bytes, tiled, title, copies, powerDraw, ground, phase, erekir, random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
   }
   async function blueprint(nodes) {
     try {

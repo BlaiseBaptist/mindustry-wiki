@@ -49,3 +49,5 @@ erekir-cleroi-electrolysis|cleroi=1&u=min&use.hydrogen=electrolyzer&raw=water&p=
 erekir-hydrogen-locus|hydrogen=360&locus=1.2&u=min&raw=water&p=erekir|12000
 erekir-gases-locus|hydrogen=360&ozone=240&locus=1.2&u=min&raw=water&p=erekir|12000
 erekir-dual-electrolysis|locus=1.5&cleroi=1.25&u=min&use.hydrogen=electrolyzer&raw=water&p=erekir|12000
+crucible-phase-fuel|silicon=10&use.silicon=silicon-crucible&od=overdrive-projector%2Bphase&p=serpulo|2400
+erekir-locus-oxide-default|locus=1.2&oxide=1&u=min&raw=water&p=erekir|12000
