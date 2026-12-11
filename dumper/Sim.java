@@ -16,9 +16,11 @@ import java.util.*;
 /** Runs a generated factory blueprint inside the real game simulation and reports its output rate.
  *  args: schematic-base64-file ports-json seconds
  *  -Dverify=true checks that outputs meet their labels and all blocks have power.
+ *  -Dplanet=erekir checks planet compatibility even for old, untagged exports.
  *  Use a long, cycle-aligned sample window for exact rates. */
 public class Sim implements ApplicationListener {
     static String[] args;
+    static boolean erekir;
     static class Meter {
         final String name;
         final String kind;
@@ -30,10 +32,15 @@ public class Sim implements ApplicationListener {
         double received, atHalf;
 
         Meter(JsonValue spec, int ox, int oy, Team team) {
-            name = spec.name;
-            kind = spec.getString("kind");
-            target = spec.getDouble("rate", 0);
-            atLeast = spec.getBoolean("atLeast", false);
+            this(spec.name, spec.getString("kind"), spec.getDouble("rate", 0),
+                spec.getBoolean("atLeast", false), spec, ox, oy, team);
+        }
+
+        Meter(String name, String kind, double target, boolean atLeast, JsonValue spec, int ox, int oy, Team team) {
+            this.name = name;
+            this.kind = kind;
+            this.target = target;
+            this.atLeast = atLeast;
             port = at(spec.get("at"), ox, oy);
             switch (kind) {
                 case "item" -> {
@@ -53,7 +60,7 @@ public class Sim implements ApplicationListener {
                 case "liquid" -> {
                     liquid = Vars.content.liquid(name);
                     out = outside(port, 1);
-                    attach(out, Blocks.liquidRouter, team, port.build.rotation);
+                    attach(out, erekir ? Blocks.reinforcedLiquidRouter : Blocks.liquidRouter, team, port.build.rotation);
                 }
                 case "unit" -> {
                     if (spec.getBoolean("naval", false)) {
@@ -76,7 +83,8 @@ public class Sim implements ApplicationListener {
         void sampleLiquid() {
             if (liquid == null) return;
             received += out.build.liquids.get(liquid);
-            for (Liquid other : Vars.content.liquids()) if (other != liquid && out.build.liquids.get(other) > 1e-4f) {
+            for (Liquid other : Vars.content.liquids()) if (other != liquid && (out.build.liquids.get(other) > 1e-4f ||
+                    erekir && port.build.liquids.get(other) > 1e-4f)) {
                 throw new IllegalStateException(name + " OUT carried " + other.name);
             }
             out.build.liquids.clear();
@@ -113,13 +121,25 @@ public class Sim implements ApplicationListener {
             int ox = 30, oy = 30;
             Vars.world.loadGenerator(s.width + 80, s.height + 80, tiles -> tiles.each((x, y) -> tiles.set(x, y, new Tile(x, y, Blocks.stone, Blocks.air, Blocks.air))));
             Vars.state.rules = new Rules();
+            // -Dplanet also validates older schematics without planet metadata.
+            JsonValue ports = spec.get("ports");
+            erekir = "erekir".equals(System.getProperty("planet", ports.getString("planet", "serpulo")));
+            if (erekir) {
+                Planets.erekir.applyRules(Vars.state.rules);
+                // The planet's raw environment mask alone does not exclude
+                // Serpulo logistics. Check the block's planet membership too.
+                for (var st : s.tiles) if (!st.block.databaseTabs.contains(Planets.erekir) ||
+                        !st.block.isPlaceable() || !st.block.supportsEnv(Vars.state.rules.env)) {
+                    throw new IllegalStateException(st.block.name + " is not buildable on Erekir");
+                }
+                System.out.println("Erekir block check: ok");
+            }
             Vars.state.rules.waves = false;
             Vars.state.rules.unitCap = 100;
             Vars.state.set(GameState.State.playing);
             Team team = Team.sharded;
             for (var st : s.tiles) Vars.world.tile(ox + st.x, oy + st.y).setBlock(st.block, team, st.rotation);
             for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && st.config != null) b.configureAny(st.config); }
-            JsonValue ports = spec.get("ports");
             String[] raws = spec.get("raws").asStringArray();
             float[] want = new float[raws.length], acc = new float[raws.length]; int[] fed = new int[raws.length];
             Building[] entries = new Building[raws.length], belts = new Building[raws.length];
@@ -128,19 +148,25 @@ public class Sim implements ApplicationListener {
                 JsonValue in = ports.get("items").get(raws[j]);
                 Tile port = at(in.get("at"), ox, oy), back = outside(port, -1);
                 entries[j] = port.build;
-                attach(back, Blocks.conveyor, team, port.build.rotation);
+                attach(back, erekir ? Blocks.duct : Blocks.conveyor, team, port.build.rotation);
                 belts[j] = back.build;
                 want[j] = in.getFloat("rate") * feedScale / 60f;
             }
             var liquids = new ArrayList<LiquidFeed>();
             if (ports.has("liquids")) for (JsonValue in : ports.get("liquids")) {
                 Tile port = at(in.get("at"), ox, oy), back = outside(port, -1);
-                attach(back, Blocks.pulseConduit, team, port.build.rotation);
+                attach(back, erekir ? Blocks.reinforcedConduit : Blocks.pulseConduit, team, port.build.rotation);
                 liquids.add(new LiquidFeed(in.name, back.build, port.build, Vars.content.liquid(in.name), in.getFloat("rate") * feedScale));
             }
             if (!ports.get("excess").isNull()) attach(outside(at(ports.get("excess"), ox, oy), 1), Blocks.itemVoid, team, 0);
+            var liquidByproducts = new ArrayList<Meter>();
             if (ports.has("byproducts")) for (JsonValue exit : ports.get("byproducts")) {
-                attach(outside(at(exit.get("at"), ox, oy), 1), exit.getBoolean("liquid", false) ? Blocks.liquidVoid : Blocks.itemVoid, team, 0);
+                boolean liquid = exit.getBoolean("liquid", false);
+                if (erekir && liquid) {
+                    liquidByproducts.add(new Meter(exit.get("resources").getString(0), "liquid", 0, true, exit, ox, oy, team));
+                } else {
+                    attach(outside(at(exit.get("at"), ox, oy), 1), liquid ? Blocks.liquidVoid : Blocks.itemVoid, team, 0);
+                }
             }
             var meters = new ArrayList<Meter>();
             for (JsonValue exit : ports.get("products")) meters.add(new Meter(exit, ox, oy, team));
@@ -154,7 +180,11 @@ public class Sim implements ApplicationListener {
                 else b.items.add(Vars.content.item(res), amount);
             }
             // power
-            if (!ports.get("node").isNull()) {
+            if (erekir && ports.has("powerFeed")) {
+                // Use adjacency to the indicated beam node. No sandbox
+                // PowerNode links may conceal a disconnected beam network.
+                attach(at(ports.get("powerFeed"), ox, oy), Blocks.powerSource, team, 0);
+            } else if (!ports.get("node").isNull()) {
                 int nx = ox + ports.get("node").getInt(0), ny = oy + ports.get("node").getInt(1);
             // power source: nearest empty tile to the first node, linked like a player would
                 Tile ps = null;
@@ -186,6 +216,7 @@ public class Sim implements ApplicationListener {
                 }
                 Groups.update(); Groups.powerGraph.each(g -> g.update());
                 for (var meter : meters) meter.sampleLiquid();
+                for (var meter : liquidByproducts) meter.sampleLiquid();
                 if (!unitMeters.isEmpty()) {
                     Groups.unit.each(u -> {
                         for (var meter : unitMeters) if (meter.atUnitExit(u)) {
@@ -207,6 +238,7 @@ public class Sim implements ApplicationListener {
                 if (i == half - 1) {
                     fedHalf = fed.clone();
                     for (var meter : meters) meter.atHalf = meter.received;
+                    for (var meter : liquidByproducts) meter.atHalf = meter.received;
                 }
             }
             boolean verify = Boolean.getBoolean("verify");
@@ -226,6 +258,8 @@ public class Sim implements ApplicationListener {
                 var f = liquids.get(j);
                 System.out.printf(Locale.ROOT, "fed %s %.3f/s (asked %.3f)%n", f.name, liquidFed[j] * 60 / (T - half), f.rate);
             }
+            for (var m : liquidByproducts) System.out.printf(Locale.ROOT, "byproduct %s %.6f/s%n",
+                m.name, (m.received - m.atHalf) * 60 / (T - half));
             // Per-crafter efficiency and all powered blocks, including phase conveyors.
             ObjectIntMap<String> unpowered = new ObjectIntMap<>(), idle = new ObjectIntMap<>(), total = new ObjectIntMap<>();
             int powerProblems = 0;
