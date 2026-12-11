@@ -29,29 +29,42 @@
     return order;
   }
 
-  // What to feed and how busy the bus gets, for stages in bus order. Crafters take what they
-  // can as items pass, so a rounded-up earlier stage would eat more of a shared raw input
-  // than planned and starve a later one. So every stage gets fed for full speed, except that
-  // the last stage eating a raw input only gets what it needs of it (which also holds that
-  // stage to its planned rate). Surplus rides on to the excess exit.
-  // Entering line i, the bus carries the raw inputs lines i.. are fed plus everything earlier
-  // lines made; columns and collection belts carry less (no recipe here makes more than it eats).
+  // How many crafters to build, what to feed and how busy the bus gets, for stages in bus
+  // order. Crafters take what they can as items pass, so an earlier consumer of a shared item
+  // (rounded up to whole buildings) could eat more than planned and starve a later one. So
+  // every consumer of an item gets enough for full speed, except the last one along the bus,
+  // which gets exactly what it needs (that also holds it to its planned rate). Going back from
+  // the product, an intermediate's producers are sized to make that much. Surplus rides on to
+  // the excess exit. Returns stages with whole counts (n), raw feed per item and the busiest
+  // bus segment: entering line i, the raw inputs lines i.. are fed plus what earlier lines
+  // make (columns and collection belts carry less: no recipe here makes more than it eats).
   function feed(order) {
-    const made = new Set(order.map(s => s.out)), lastUse = {};
-    order.forEach((s, i) => { for (const k of Object.keys(s.inputs)) if (!made.has(k)) lastUse[k] = i; });
-    const run = order.map((s, i) => Object.keys(s.inputs).some(k => lastUse[k] === i) ? s.count : Math.max(1, Math.ceil(s.count - 1e-9)));
+    const made = new Set(order.map(s => s.out));
+    const whole = c => Math.max(1, Math.ceil(c - 1e-9));
+    const st = order.map(s => ({ ...s, run: s.count, n: whole(s.count) }));
+    const users = k => st.filter(s => s.inputs[k] != null);
+    const share = (c, k, last) => c.inputs[k] * (c === last ? c.run : c.n); // what consumer c is fed of k
+    const demand = k => { const u = users(k), last = u.at(-1); return u.reduce((t, c) => t + share(c, k, last), 0); };
+    for (let i = st.length - 1; i >= 0; i--) {
+      const p = st[i];
+      if (!users(p.out).length || !p.make) continue; // the product
+      p.run = Math.max(p.count, demand(p.out) / p.make);
+      p.n = whole(p.run);
+    }
     const raw = {};
-    order.forEach((s, i) => { for (const [k, v] of Object.entries(s.inputs)) if (!made.has(k)) raw[k] = (raw[k] ?? 0) + v * run[i]; });
+    for (const k of new Set(st.flatMap(s => Object.keys(s.inputs)))) if (!made.has(k)) raw[k] = demand(k);
+    // most an earlier line can put on the bus: full speed, unless it's the last user of something
+    const lastOf = s => Object.keys(s.inputs).some(k => users(k).at(-1) === s);
     let load = 0;
-    order.forEach((_, i) => {
+    st.forEach((_, i) => {
       let t = 0;
-      order.forEach((s, j) => {
-        if (j >= i) { for (const [k, v] of Object.entries(s.inputs)) if (!made.has(k)) t += v * run[j]; }
-        else t += (s.make ?? 0) * run[j];
+      st.forEach((s, j) => {
+        if (j >= i) { for (const k of Object.keys(s.inputs)) if (!made.has(k)) { const u = users(k); t += share(s, k, u.at(-1)); } }
+        else t += (s.make ?? 0) * (lastOf(s) ? s.run : s.n);
       });
       load = Math.max(load, t);
     });
-    return { raw, load };
+    return { stages: st.map(s => ({ ...s, count: s.n })), raw, load };
   }
 
   // One line per crafting stage (local coords, bus flowing +x toward the exit side):
