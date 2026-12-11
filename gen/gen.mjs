@@ -1176,19 +1176,22 @@ function calcPage() {
   res.power = { name: 'Power', type: 'power', icon: '/icons/block/battery.png', url: '/block/#power', planets: [] };
   res.heat = { name: 'Heat', type: 'heat', icon: '/icons/block/electric-heater.png', url: '/block/electric-heater/', planets: ['erekir'] };
   const blocks = {};
-  for (const r of rs) { const b = get('block', r.block); blocks[r.block] = { name: b.localizedName, icon: b.hasIcon ? `/icons/block/${b.name}.png` : '', url: url(b), size: b.fields.size, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
+  const blockPower = b => (b.fields.consumers ?? []).filter(c => c.$class === 'ConsumePower').reduce((t, c) => t + c.usage * 60, 0);
+  for (const r of rs) { const b = get('block', r.block); blocks[r.block] = { name: b.localizedName, icon: b.hasIcon ? `/icons/block/${b.name}.png` : '', url: url(b), size: b.fields.size, power: blockPower(b), canOverdrive: b.fields.canOverdrive, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   // overdrive projectors speed up every production building they cover
   const overdrive = C.block.filter(b => b.kind !== 'special' && !b.hidden && b.classChain.includes('OverdriveProjector')).flatMap(b => {
-    const f = b.fields, pw = (f.consumers ?? []).filter(c => c.$class === 'ConsumePower').reduce((t, c) => t + c.usage * 60, 0);
-    const o = [{ key: b.name, block: b.name, name: b.localizedName, mult: f.speedBoost, power: pw, range: f.range / 8, planets: planetsOf(b), icon: `/icons/block/${b.name}.png` }];
-    if (f.hasBoost && f.speedBoostPhase > 0) o.push({ ...o[0], key: `${b.name}+phase`, name: `${b.localizedName} + phase`, mult: f.speedBoost + f.speedBoostPhase, range: (f.range + (f.phaseRangeBoost ?? 0)) / 8, phase: true });
+    const f = b.fields;
+    const fuel = optional => Object.fromEntries((f.consumers ?? []).filter(c => c.items && (optional || !c.optional))
+      .flatMap(c => c.items).map(st => [st.item, st.amount * 60 / f.useTime]));
+    const o = [{ key: b.name, block: b.name, name: b.localizedName, size: f.size, mult: f.speedBoost, power: blockPower(b), fuel: fuel(false), range: f.range / 8, planets: planetsOf(b), icon: `/icons/block/${b.name}.png` }];
+    if (f.hasBoost && f.speedBoostPhase > 0) o.push({ ...o[0], key: `${b.name}+phase`, name: `${b.localizedName} + phase`, mult: f.speedBoost + f.speedBoostPhase, fuel: fuel(true), range: (f.range + (f.phaseRangeBoost ?? 0)) / 8, phase: true });
     return o;
   });
-  for (const o of overdrive) if (!blocks[o.block]) { const b = get('block', o.block); blocks[o.block] = { name: b.localizedName, icon: o.icon, url: url(b), size: b.fields.size, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
+  for (const o of overdrive) if (!blocks[o.block]) { const b = get('block', o.block); blocks[o.block] = { name: b.localizedName, icon: o.icon, url: url(b), size: b.fields.size, power: o.power, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   for (const r of rs) if (r.sender && !blocks[r.sender]) { const b = get('block', r.sender); blocks[r.sender] = { name: b.localizedName, icon: `/icons/block/${b.name}.png`, url: url(b), size: b.fields.size, req: {} }; }
   // logistics blocks used by generated factory blueprints
   for (const n of ['conveyor', 'titanium-conveyor', 'bridge-conveyor', 'underflow-gate', 'inverted-sorter', 'sorter', 'phase-conveyor', 'power-node', 'pulse-conduit', 'liquid-router',
-    'duct', 'armored-duct', 'duct-bridge', 'duct-router', 'underflow-duct', 'beam-node', 'reinforced-conduit', 'reinforced-liquid-router', 'reinforced-bridge-conduit']) { const b = get('block', n); if (b && !blocks[n]) blocks[n] = { name: b.localizedName, icon: `/icons/block/${n}.png`, url: url(b), size: b.fields.size, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
+    'duct', 'armored-duct', 'duct-bridge', 'duct-router', 'underflow-duct', 'beam-node', 'reinforced-conduit', 'reinforced-liquid-router', 'reinforced-bridge-conduit']) { const b = get('block', n); if (b && !blocks[n]) blocks[n] = { name: b.localizedName, icon: `/icons/block/${n}.png`, url: url(b), size: b.fields.size, power: blockPower(b), req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   write('calc/data.json', JSON.stringify({ version: VERSION, resources: res, blocks, recipes: rs, overdrive }));
   const body = `<h1>Production calculator</h1>
 <p class="muted">Pick what you want to make and how fast. The calculator works back through the whole production chain using the real recipe numbers from v${esc(VERSION)}: how many of each building you need, the raw resources they eat and the total power. Click a recipe to switch which building makes it; tick “supplied” for anything you'll bring in yourself.</p>

@@ -378,7 +378,7 @@
   }
 
   function layout(order, { phase = false, erekir = false, raw = {}, inletRows = {}, liquids = {}, products = {},
-    tail = [], dedicated, inletsByRow } = {}) {
+    tail = [], dedicated, inletsByRow, overdrive } = {}) {
     const BRIDGE = erekir ? 'duct' : SERPULO_BRIDGE;
     const PIPE = erekir ? 'reinforced-conduit' : SERPULO_PIPE;
     const router = erekir ? 'reinforced-liquid-router' : 'liquid-router';
@@ -997,6 +997,65 @@
         for (const seed of seeds) if (seed.liquid && seed.res === res && [...p.out].some(r => occupied.get(key(...adj(p.x, p.y, r))) === seed.t)) seed.mark = t;
       }
     }
+    const boostTargets = crafters.filter(c => c.l.s.boost > 1);
+    const boosters = [];
+    if (boostTargets.length) {
+      if (!overdrive || erekir) throw new Error('overdrive is not buildable with this layout');
+      const { block, size, range, fuel } = overdrive;
+      const fuels = Object.entries(fuel);
+      const offset = t => (t.size - 1) / 2 - lo(t);
+      const distance = (a, b) => Math.hypot(a.x + offset(a) - b.x - offset(b), a.y + offset(a) - b.y - offset(b));
+      const uncovered = new Set(boostTargets.map(c => c.t));
+      const clear = (x, y) => !occupied.has(key(x, y)) && !reserved.has(key(x, y));
+      const spillsFuel = t => {
+        if (!fuels.length) return false;
+        if ((t?.block === SERPULO_BRIDGE || t?.block === PHASE) && !t.config?.point) return true;
+        return crafters.some(c => c.t === t && fuels.some(([res]) => c.l.s.itemOutputs[res]));
+      };
+      while (uncovered.size) {
+        const all = [...tiles.values()];
+        const x0 = Math.min(...all.map(t => t.x - lo(t))), y0 = Math.min(...all.map(t => t.y - lo(t)));
+        const x1 = Math.max(...all.map(t => t.x + hi(t))), y1 = Math.max(...all.map(t => t.y + hi(t)));
+        const margin = size + 1;
+        let best;
+        for (let y = y0 - margin; y <= y1 + margin; y++) for (let x = x0 - margin; x <= x1 + margin; x++) {
+          const t = { x, y, size };
+          const xl = x - lo(t), xr = x + hi(t), yb = y - lo(t), yt = y + hi(t);
+          const area = (Math.max(x1, xr) - Math.min(x0, xl) + 1) * (Math.max(y1, yt) - Math.min(y0, yb) + 1);
+          const cover = [...uncovered].filter(c => distance(t, c) <= range - .25);
+          if (!cover.length || best && (cover.length < best.cover.length || cover.length === best.cover.length && area > best.area)) continue;
+          let fits = true;
+          for (let i = xl; i <= xr; i++) for (let j = yb; j <= yt; j++) if (!clear(i, j)) fits = false;
+          if (!fits) continue;
+          const faces = [];
+          for (let i = xl; i <= xr; i++) faces.push([i, yb - 1, 3], [i, yt + 1, U]);
+          for (let j = yb; j <= yt; j++) faces.push([xl - 1, j, L], [xr + 1, j, R]);
+          if (faces.some(([i, j]) => spillsFuel(occupied.get(key(i, j))))) continue;
+          const ports = faces.filter(([i, j, dir]) => {
+            const [dx, dy] = dirs[dir];
+            return clear(i, j) && clear(i + dx, j + dy) &&
+              !occupied.has(key(i - dy, j + dx)) && !occupied.has(key(i + dy, j - dx));
+          }).sort(([a, b], [c, d]) =>
+            (a < x0 || a > x1 || b < y0 || b > y1) - (c < x0 || c > x1 || d < y0 || d > y1));
+          if (ports.length < fuels.length) continue;
+          const dist = sum(cover.map(c => distance(t, c)));
+          if (!best || cover.length > best.cover.length || area < best.area || dist < best.dist) best = { t, cover, area, ports, dist };
+        }
+        if (!best) throw new Error(`no room for ${block} and its fuel feeds within overdrive range`);
+        const { x, y } = best.t;
+        const t = put(block, x, y, 0, null, size);
+        boosters.push(t);
+        consumers.push({ x, y, sz: size, t });
+        for (const c of best.cover) uncovered.delete(c);
+        for (const [i, [res, burn]] of fuels.entries()) {
+          const [x, y, dir] = best.ports[i];
+          // Allow a small buffer to build after startup instead of dropping
+          // the boost between deliveries of the last item in each batch.
+          const rate = burn * 1.1;
+          append(items, res, { rate, t: reserve(put(beltFor(rate), x, y, (dir + 2) % 4), -1) });
+        }
+      }
+    }
     // ---- power ----
     // circle (node laser) vs building hitbox, like PowerNode.overlaps
     const reach = (n, b) => {
@@ -1027,7 +1086,9 @@
       const all = [...tiles.values()];
       const minX = Math.min(...all.map(t => t.x - lo(t))), maxX = Math.max(...all.map(t => t.x + hi(t)));
       const minY = Math.min(...all.map(t => t.y - lo(t))), maxY = Math.max(...all.map(t => t.y + hi(t)));
-      for (let y = 0; y <= top; y++) for (let x = left; x <= right; x++) {
+      const px0 = boosters.length ? Math.min(left, minX - 1) : left, px1 = boosters.length ? Math.max(right, maxX + 1) : right;
+      const py0 = boosters.length ? Math.min(0, minY - 1) : 0, py1 = boosters.length ? Math.max(top, maxY + 1) : top;
+      for (let y = py0; y <= py1; y++) for (let x = px0; x <= px1; x++) {
         if (!occupied.has(key(x, y)) && !reserved.has(key(x, y))) free.set(key(x, y), { x, y, sz: 1 });
       }
       // When adding a node, favor spots that can serve the most remaining
@@ -1169,6 +1230,7 @@
       })),
       excess: excess ? at(excess) : null,
       node: nodes.length ? at(nodes[0]) : null,
+      ...(boosters.length ? { overdrive: { at: boosters.map(at), targets: boostTargets.map(c => at(c.t)), mult: overdrive.mult } } : {}),
       ...(erekir ? { planet: 'erekir', ...(nodes.length ? { powerFeed: at(nodes[0].feed) } : {}) } : {}),
       liquids: inlets(liquidPorts),
       byproducts: byproducts.map(p => ({ at: at(p.t), resources: p.res, liquid: !!p.liquid })),
@@ -1207,7 +1269,7 @@
     return all;
   }
 
-  function factory(plan, { erekir = false } = {}) {
+  function factory(plan, { erekir = false, overdrive } = {}) {
     const hasBus = plan.tail.length || plan.lines.some(s => keys(s.inputs).length) ||
       plan.unitLanes.some(l => l.chain.some(s => keys(s.inputs).length));
     const sized = copies => feed(plan, copies, { erekir });
@@ -1226,7 +1288,7 @@
         const dedicated = pipesFit(fed) && directPorts(fed.stages, fed.raw, fed.products, erekir, parallel);
         if (dedicated) {
           try {
-            const lay = layout(fed.stages, { ...fed, erekir, dedicated });
+            const lay = layout(fed.stages, { ...fed, erekir, dedicated, overdrive });
             if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase: false, copies };
           } catch (err) {
             // If close-packed ports leave no room for pipes or beam power,
@@ -1243,11 +1305,12 @@
           if (!fits(fed, max, staged ? fed.stagedLoad : fed.load) ||
               staged && !Object.values(fed.rawAt).some(row => row > 0)) continue;
           try {
-            const lay = layout(fed.stages, { ...fed, phase, erekir, inletRows: staged ? fed.rawAt : {} });
+            const lay = layout(fed.stages, { ...fed, phase, erekir, overdrive, inletRows: staged ? fed.rawAt : {} });
             if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase, copies };
             why = `the wiring exceeds the game's ${SCHEM_MAX}-tile schematic size limit`;
           } catch (err) {
             if (!err.message.startsWith('no conduit route for ') &&
+                !(overdrive && err.message.includes('within overdrive range')) &&
                 !(erekir && /^(no room for|no Erekir beam route)/.test(err.message)) &&
                 !(staged && /^no room for (?:an item inlet feed|(?:a )?(?:phase|bridge)-conveyor)/.test(err.message))) throw err;
             why = err.message;
@@ -1256,7 +1319,7 @@
         for (const { inlets, load } of fed.distributed) {
           if (!fits(fed, max, load, inlets.flat().map(p => p.rate))) continue;
           try {
-            const lay = layout(fed.stages, { ...fed, phase, erekir, inletsByRow: inlets });
+            const lay = layout(fed.stages, { ...fed, phase, erekir, overdrive, inletsByRow: inlets });
             if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase, copies };
           } catch (err) {
             if (!/^(no room for |no conduit route for |no Erekir beam route)/.test(err.message)) throw err;

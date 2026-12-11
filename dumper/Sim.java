@@ -185,6 +185,9 @@ public class Sim implements ApplicationListener {
                 } else meters.add(new Meter(exit, ox, oy, team));
             }
             var unitMeters = meters.stream().filter(m -> m.kind.equals("unit")).toList();
+            var boostTargets = new ArrayList<Building>();
+            JsonValue boost = ports.get("overdrive");
+            if (boost != null) for (JsonValue point : boost.get("targets")) boostTargets.add(at(point, ox, oy).build);
             var finished = new Seq<Unit>();
             if (ports.has("seeds")) for (JsonValue seed : ports.get("seeds")) {
                 Building b = at(seed.get("craftAt"), ox, oy).build;
@@ -229,6 +232,11 @@ public class Sim implements ApplicationListener {
                     }
                 }
                 Groups.update(); Groups.powerGraph.each(g -> g.update());
+                if (boost != null && i >= half && i % 60 == 0) for (var target : boostTargets) {
+                    if (target.timeScale() + 0.001 < boost.getFloat("mult")) {
+                        throw new IllegalStateException(target.block.name + " at " + target.tile + " did not hold its overdrive boost: " + target.timeScale());
+                    }
+                }
                 for (var meter : meters) meter.sampleLiquid();
                 for (var meter : liquidByproducts) meter.sampleLiquid();
                 if (!unitMeters.isEmpty()) {

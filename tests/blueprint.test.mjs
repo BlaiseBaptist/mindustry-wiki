@@ -51,6 +51,30 @@ test('a direct feed checks each belt separately and keeps the phase option for f
   assert.equal(at(lay, lay.ports.items.sand[0].at).block, 'phase-conveyor');
 });
 
+test('one powered dome covers both boosted machines and has separate fuel belts', () => {
+  const s = stage('silicon-smelter', 'silicon', {
+    boost: 2.5, count: 2, inputs: { coal: 3.75, sand: 7.5 }, itemOutputs: { silicon: 3.75 }
+  });
+  const od = { block: 'overdrive-dome', size: 3, range: 25, mult: 2.5, fuel: { silicon: .2, 'phase-fabric': .2 } };
+  const { lay, copies } = factory(plan([s], { silicon: 7.5 }, provider([[s, 'silicon']])), { overdrive: od });
+  const { overdrive, items } = lay.ports;
+  assert.equal(copies, 1);
+  assert.equal(overdrive.at.length, 1);
+  assert.equal(overdrive.targets.length, 2);
+  assert.equal(overdrive.mult, 2.5);
+  const [x, y] = overdrive.at[0];
+  assert.equal(at(lay, [x, y]).block, od.block);
+  assert.ok(overdrive.targets.every(([a, b]) => Math.hypot(a + .5 - x, b + .5 - y) < od.range));
+  assert.ok(lay.tiles.some(t => t.config?.links?.some(([a, b]) => t.x + a === x && t.y + b === y)));
+  for (const [res, burn] of Object.entries(od.fuel)) {
+    assert.equal(items[res].length, 1);
+    assert.ok(items[res][0].rate >= burn);
+    const port = at(lay, items[res][0].at);
+    const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][port.rot];
+    assert.ok(Math.abs(port.x + dx - x) <= 1 && Math.abs(port.y + dy - y) <= 1);
+  }
+});
+
 test('separate item inlets link inward; a multi-output last stage filters OUT', () => {
   const s = stage('silicon-smelter', 'silicon', {
     inputs: { coal: 1.5, sand: 3 }, itemOutputs: { silicon: 1.5, graphite: 1 }
