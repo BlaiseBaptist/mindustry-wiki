@@ -1,5 +1,14 @@
 # Calculator regression cases for dumper/Sim.java at -Dfeed=1.0 -Dverify=true.
 # name|calculator hash (without #)|simulation seconds (first half warms up)
+silicon|silicon=1.5&p=serpulo|600
+silicon-row|silicon=4.5&p=serpulo|1200
+graphite|graphite=0.5&p=serpulo|1200
+multi-press|graphite=4&use.graphite=multi-press&raw=water&p=serpulo|1200
+plastanium|plastanium=1&use.oil=spore-press&p=serpulo|1200
+surge|surge-alloy=0.8&p=serpulo|1200
+surge-external|surge-alloy=0.8&raw=silicon&p=serpulo|1200
+surge-high|surge-alloy=4&p=serpulo|1200
+cryofluid|cryofluid=12&raw=water&p=serpulo|1200
 zenith-quasar|zenith=1&quasar=1&u=min&p=serpulo|24000
 dagger4|dagger=4&u=min&p=serpulo|6000
 fortress2|fortress=2&u=min&p=serpulo|12000
