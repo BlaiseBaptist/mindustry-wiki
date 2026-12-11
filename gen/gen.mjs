@@ -429,7 +429,7 @@ function boosterFallback(e) {
 // ---------- layout ----------
 const NAV = [
   ['/item/', 'Items'], ['/liquid/', 'Liquids'], ['/block/', 'Blocks'], ['/unit/', 'Units'], ['/status/', 'Status'],
-  ['/planet/', 'Planets'], ['/tech/', 'Tech Trees'], ['/logic/', 'Logic'], ['/calc/', 'Calculator'], ['/guides/', 'Guides'],
+  ['/planet/', 'Planets'], ['/tech/', 'Tech Trees'], ['/logic/', 'Logic'], ['/calc/', 'Calculator'], ['/blueprints/', 'Blueprints'], ['/guides/', 'Guides'],
 ];
 function page({ title, body, crumbs = [], desc = '' }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1201,13 +1201,39 @@ function calcPage() {
   write('calc/index.html', page({ title: 'Production calculator', crumbs: [['/', 'Home'], [null, 'Calculator']], body: body + `<script src="${asset('blueprint.js')}" defer></script><script src="${asset('calc.js')}" defer></script>` }));
 }
 
+// ---------- blueprint viewer ----------
+function blueprintsPage() {
+  const icon = e => e.hasIcon ? `/icons/${e.type}/${e.name}.png` : '';
+  const blocks = {};
+  for (const b of C.block) {
+    const f = b.fields;
+    blocks[b.name] = { n: b.localizedName, s: f.size ?? 1, r: f.rotate && f.rotateDraw !== false ? 1 : 0, i: b.hasIcon ? 1 : 0, u: url(b), req: Object.fromEntries((f.requirements ?? []).map(st => [st.item, st.amount])), p: statNum(b, 'powerUse') ?? 0 };
+  }
+  const items = {};
+  for (const it of C.item) items[it.name] = { n: it.localizedName, i: icon(it), u: url(it), o: it.id };
+  // content configs (sorter items, unloader items, ...) are stored as type + id
+  const content = {};
+  for (const t of ['item', 'liquid', 'unit', 'block', 'status']) { content[t] = {}; for (const e of C[t]) content[t][e.id] = { n: e.localizedName, i: icon(e) }; }
+  write('blueprints/data.json', JSON.stringify({ version: VERSION, blocks, items, content }));
+  const body = `<h1>Blueprints</h1>
+<p class="muted">Paste a schematic (in game: Schematics → pick one → Export → Copy to clipboard) or drop a <code>.msch</code> file to see what it looks like, what it costs and which blocks it uses. Copy it back out with one click: in game, Schematics → Import → Import from clipboard. Saved blueprints stay in this browser only.</p>
+<div id="bpv" class="bpv">
+<div class="bpv-in"><textarea id="bpv-in" rows="3" placeholder="Paste a schematic string here (bXNjaAF4…)" spellcheck="false" autocomplete="off"></textarea>
+<div class="bp-actions"><button type="button" id="bpv-paste">Paste from clipboard</button><button type="button" id="bpv-show">Show</button><label class="bpv-file">Open .msch file<input type="file" id="bpv-file" accept=".msch,application/octet-stream"></label><span class="muted small">or drop a file here</span></div>
+<p id="bpv-err" class="bpv-err" role="alert"></p></div>
+<div id="bpv-out" hidden></div>
+<section id="bpv-lib-wrap" hidden><h2>My blueprints</h2><div id="bpv-lib" class="bpv-lib"></div></section>
+</div>`;
+  write('blueprints/index.html', page({ title: 'Blueprints', desc: 'View, check and copy Mindustry schematics', crumbs: [['/', 'Home'], [null, 'Blueprints']], body: body + `<script src="${asset('blueprints.js')}" defer></script>` }));
+}
+
 // ---------- home + search ----------
 function home(guides) {
   const card = (h, label, count, icon) => `<a class="card" href="${h}">${icon ? `<img src="${icon}" alt="">` : ''}<b>${label}</b><span>${count}</span></a>`;
   const cnt = t => C[t].filter(isListed).length;
   const body = `<section class="welcome"><h1>Mindustry Wiki</h1><p>Complete, ad-free reference generated directly from the game's own data for <b>v${esc(VERSION)}</b>: every block, unit, item, recipe and research cost, plus the official guides.</p>
 <input id="bigq" type="search" placeholder="Search blocks, units, items, logic…" autofocus></section>
-<div class="cards">${card('/item/', 'Items', cnt('item'), '/icons/item/copper.png')}${card('/liquid/', 'Liquids', cnt('liquid'), '/icons/liquid/water.png')}${card('/block/', 'Blocks', C.block.filter(b => b.kind !== 'environment' && b.kind !== 'special').length, '/icons/block/duo.png')}${card('/block/#environment', 'Environment', C.block.filter(b => b.kind === 'environment').length, '/icons/block/ore-copper.png')}${card('/unit/', 'Units', cnt('unit'), '/icons/unit/dagger.png')}${card('/status/', 'Status effects', cnt('status'), '/icons/status/burning.png')}${card('/planet/', 'Planets & sectors', C.planet.length + C.sector.length, '')}${card('/tech/', 'Tech trees', data.tech.filter(n => !n.parent).length, '/icons/block/core-foundation.png')}${card('/calc/', 'Calculator', 'chains', '/icons/block/silicon-smelter.png')}${card('/logic/', 'Logic reference', data.logic.statements.length + ' instr.', '/icons/block/micro-processor.png')}${card('/guides/', 'Guides', guides.length, '/icons/block/logic-display.png')}</div>
+<div class="cards">${card('/item/', 'Items', cnt('item'), '/icons/item/copper.png')}${card('/liquid/', 'Liquids', cnt('liquid'), '/icons/liquid/water.png')}${card('/block/', 'Blocks', C.block.filter(b => b.kind !== 'environment' && b.kind !== 'special').length, '/icons/block/duo.png')}${card('/block/#environment', 'Environment', C.block.filter(b => b.kind === 'environment').length, '/icons/block/ore-copper.png')}${card('/unit/', 'Units', cnt('unit'), '/icons/unit/dagger.png')}${card('/status/', 'Status effects', cnt('status'), '/icons/status/burning.png')}${card('/planet/', 'Planets & sectors', C.planet.length + C.sector.length, '')}${card('/tech/', 'Tech trees', data.tech.filter(n => !n.parent).length, '/icons/block/core-foundation.png')}${card('/calc/', 'Calculator', 'chains', '/icons/block/silicon-smelter.png')}${card('/blueprints/', 'Blueprints', 'viewer', '/icons/block/conveyor.png')}${card('/logic/', 'Logic reference', data.logic.statements.length + ' instr.', '/icons/block/micro-processor.png')}${card('/guides/', 'Guides', guides.length, '/icons/block/logic-display.png')}</div>
 <h2>Block categories</h2><div class="cards small">${BLOCK_CATS.filter(c => c[0] !== 'special' && c[0] !== 'environment').map(([k, l]) => { const ex = C.block.find(b => b.kind === k && b.hasIcon); return card(`/block/#${k}`, l, C.block.filter(b => b.kind === k).length, ex ? `/icons/block/${ex.name}.png` : ''); }).join('')}</div>`;
   write('index.html', page({ title: 'Home', body }));
   const idx = [];
@@ -1216,6 +1242,7 @@ function home(guides) {
     idx.push({ n: e.localizedName, i: e.name, t: e.type === 'block' ? (BLOCK_CATS.find(c => c[0] === e.kind)?.[1] ?? 'Block') : TYPE_LABEL[e.type], u: url(e), ic: e.hasIcon ? `/icons/${e.type}/${e.name}.png` : '', h: e.hidden || (e.type === 'block' && (e.kind === 'special')) ? 1 : 0 });
   }
   for (const s of data.logic.statements) if (!s.hidden) idx.push({ n: s.name, i: s.key, t: 'Logic instruction', u: `/logic/#i-${s.key}`, ic: '/icons/block/micro-processor.png', h: 0 });
+  idx.push({ n: 'Blueprint viewer', i: 'blueprints schematics', t: 'Tool', u: '/blueprints/', ic: '/icons/block/conveyor.png', h: 0 });
   idx.push({ n: 'Production calculator', i: 'calculator', t: 'Tool', u: '/calc/', ic: '/icons/block/silicon-smelter.png', h: 0 });
   for (const g of guides) idx.push({ n: g.title, i: g.slug, t: 'Guide', u: `/guides/${g.slug || 'about'}/`, ic: '', h: 0 });
   write('search.json', JSON.stringify(idx));
@@ -1223,7 +1250,7 @@ function home(guides) {
 
 // ---------- run ----------
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-for (const f of ['style.css', 'app.js', 'calc.js', 'blueprint.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
+for (const f of ['style.css', 'app.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
 let n = 0;
 for (const e of byRef.values()) { contentPage(e); n++; }
 numberedSectorPages();
@@ -1231,6 +1258,7 @@ listPages();
 techPages();
 logicPage();
 calcPage();
+blueprintsPage();
 const guides = guidePages();
 home(guides);
 write('404.html', page({ title: 'Not found', body: '<h1>Not found</h1><p>Try the search box above.</p>' }));
