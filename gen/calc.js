@@ -9,15 +9,15 @@
   const fmtFeed = v => v > 0 && v < 1 ? String(+v.toPrecision(4)) : fmt(v);
   const fmt = (n, d = 2) => n >= 1000 ? Math.round(n).toLocaleString() : String(+n.toFixed(d));
   const perMin = r => R[r]?.type === 'unit' || R[r]?.type === 'payload';
-  const rateTxt = (r, v) => perMin(r) ? `${fmt(v * 60)} <small>/min</small>` : `${fmt(v)} <small>${unitLbl(r)}</small>`;
+  const rateTxt = (r, v) => perMin(r) ? `${fmtFeed(v * 60)} <small>/min</small>` : `${fmtFeed(v)} <small>${unitLbl(r)}</small>`;
   const unitLbl = r => R[r]?.type === 'heat' ? 'heat' : R[r]?.type === 'power' ? 'power/s' : R[r]?.type === 'liquid' ? 'units/s' : '/s';
   const ic = (src, cls = 'ic') => src ? `<img class="${cls}" src="${src}" alt="">` : '';
   // Building counts: round up, but forgive float noise so an exact 11 doesn't show as 12.
   const tol = c => 1e-6 * Math.max(1, c);
-  const ceilN = c => Math.ceil(c - tol(c));
-  const isWhole = c => Math.abs(c - Math.round(c)) <= tol(c);
+  const ceilN = c => c > 0 ? Math.max(1, Math.ceil(c - tol(c))) : 0;
+  const isWhole = c => Math.round(c) > 0 && Math.abs(c - Math.round(c)) <= tol(c);
   // URL numbers: 4 decimals normally, more when that would lose an exact building count.
-  const urlNum = v => { const a = +v.toFixed(4); return Math.abs(a - v) <= 1e-9 * Math.max(1, v) ? a : +v.toPrecision(10); };
+  const urlNum = v => { const a = +v.toFixed(4); return Math.abs(a - v) <= 1e-9 * Math.abs(v) ? a : +v.toPrecision(10); };
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
 
   const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, view: 'list', od: '', imp: new Set(), def: { drill: '', pump: '' } };
@@ -38,7 +38,10 @@
       else if (k === 'imp') v.split(',').filter(x => R[x]).forEach(x => state.imp.add(x));
       else if (k === 'u') unitMin = v === 'min';
       else if (k.startsWith('b.')) state.boost[k.slice(2)] = v === '1';
-      else if (R[k]) state.targets.push({ res: k, rate: +v || 1 }); // in the URL's unit; converted below
+      else if (Object.hasOwn(R, k)) {
+        const rate = +v;
+        state.targets.push({ res: k, rate: v.trim() && Number.isFinite(rate) && rate >= 0 ? rate : 1 }); // converted below
+      }
     }
     if (!state.targets.length) state.targets.push({ res: 'silicon', rate: 1 });
     state.mul = unitMin ? 60 : 1;
@@ -65,7 +68,7 @@
     if (state.mul === 60) h.set('u', 'min');
     for (const [k, v] of Object.entries(state.boost)) if (v !== state.boostAll) h.set('b.' + k, v ? '1' : '0');
     const hash = '#' + h.toString();
-    const fmtRate = t => +(t.rate * state.mul).toFixed(3) + (state.mul === 60 ? '/min' : '/s');
+    const fmtRate = t => urlNum(t.rate * state.mul) + (state.mul === 60 ? '/min' : '/s');
     document.title = state.targets.map(t => `${R[t.res]?.name ?? t.res} ${fmtRate(t)}`).join(' + ') + ' · Calculator · Mindustry Wiki';
     if (hash === location.hash) return;
     if (push && !typing) history.pushState(null, '', hash); else history.replaceState(null, '', hash);
@@ -126,6 +129,7 @@
   const snapPool = () => Object.assign(Object.create(null), pool);
   function expand(res, rate, path = []) {
     const node = { res, rate, children: [] };
+    if (rate === 0) { node.leaf = 'inactive'; return node; }
     const supplied = state.raw.has(res), loop = path.includes(res);
     if (supplied || loop || path.length > 14) { node.leaf = !supplied && loop ? 'loop' : 'supplied'; return node; }
     const avail = res === 'power' ? 0 : pool[res] ?? 0;
@@ -251,19 +255,16 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   }
 
   // ---- blueprint ----
-  // Auto-wire crafting stages when their item bus and liquid connections fit;
-  // otherwise pack the buildings loose for hand wiring.
+  // Auto-wire supported production chains, or report why they can't be wired.
   const deflate = async bytes => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
   const contentIds = () => Object.fromEntries(Object.entries(R).filter(([, v]) => ['item', 'unit'].includes(v.type)).map(([k, v]) => [k, v.id]));
   function factoryStages(nodes) {
-    const stages = new Map(), primary = new Map(), reused = new Set(), credits = new Set(), why = [];
+    const stages = new Map(), primary = new Map(), reused = new Set(), credits = new Set(), why = [], drilledTargets = [];
     const external = new Set();
-    // Upgrades take externally supplied coolant/gas, not a second factory chain.
+    // Keep upgrade coolant external except when the calculator actually makes hydrogen.
     const findLiquids = n => {
-      if (n.recipe?.unitMode === 'upgrade') for (const k of Object.keys(n.recipe.inputs)) {
-        // Keep external coolant by default, but build the calculator's
-        // electrolyzer for hydrogen unless hydrogen is marked as supplied.
-        if (R[k]?.type === 'liquid' && !(k === 'hydrogen' && !state.raw.has(k) && !state.imp.has(k))) external.add(k);
+      if (n.recipe?.unitMode === 'upgrade') for (const { res, recipe } of n.children) {
+        if (R[res]?.type === 'liquid' && (res !== 'hydrogen' || state.raw.has(res) || recipe?.kind === 'import')) external.add(res);
       }
       n.children.forEach(findLiquids);
     };
@@ -276,7 +277,11 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       // Raw items and pumped/extracted liquids are supplied from outside.
       const extractor = r.block === 'water-extractor';
       if (['drill', 'pump', 'import'].includes(r.kind) && !extractor || r.block === 'vent-condenser') {
-        if (nodes.includes(n)) why.push(`${name} needs map-specific placement or sector supply; extraction/import isn't a factory output`);
+        if (nodes.includes(n)) {
+          const reason = `${name} needs map-specific placement or sector supply; extraction/import isn't a factory output`;
+          if (r.kind === 'drill' && !Object.hasOwn(state.use, n.res)) drilledTargets.push({ res: n.res, reason });
+          else why.push(reason);
+        }
         const loopsBelow = x => x.leaf === 'loop' || x.children.some(loopsBelow);
         if (n.children.some(loopsBelow)) why.push(`the recipe loop goes through ${name}, which must be supplied from outside`);
         return;
@@ -328,17 +333,21 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       n.children.forEach(walk);
     };
     nodes.filter(n => !n.selfPower).forEach(walk);
+    // A requested ore can use the separator already in the chain rather
+    // than a default map-specific drill. Never override an explicit recipe.
+    for (const { res, reason } of drilledTargets) {
+      const p = [...stages.values()].find(s => s.itemOutputs[res]);
+      if (p) primary.set(res, p.key);
+      else why.push(reason);
+    }
     for (const k of reused) {
       if (state.raw.has(k) || external.has(k) || primary.has(k)) continue;
       const p = [...stages.values()].find(s => s.itemOutputs[k] || s.liquidOutputs[k]);
       if (p) primary.set(k, p.key);
       else if (!why.length) why.push(`no in-factory crafter supplies the reused ${R[k]?.name ?? k}`);
     }
-    for (const { res } of state.targets) {
-      if (!primary.has(res) && !why.length) why.push(`${R[res].name} has no in-factory producer`);
-    }
-    for (const k of external) if ([...stages.values()].some(s => s.liquidOutputs[k])) {
-      why.push(`${R[k].name} must be supplied to the upgrade lane but is also produced inside the factory`);
+    for (const { res, rate } of state.targets) {
+      if (rate > 0 && !primary.has(res) && !why.length) why.push(`${R[res].name} has no in-factory producer`);
     }
     return { stages: [...stages.values()], primary, credits, why: [...new Set(why)] };
   }
@@ -353,7 +362,8 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     .map(([res, ps]) => `${R[res].name}: ${ps.length} ${R[res].type === 'liquid' ? 'pipes' : ports.planet === 'erekir' ? 'ducts' : 'belts'}`).join(' · ');
   async function factoryBlueprint(nodes) {
     const targets = Object.create(null);
-    for (const { res, rate } of state.targets) targets[res] = (targets[res] ?? 0) + rate;
+    for (const { res, rate } of state.targets) if (rate > 0) targets[res] = (targets[res] ?? 0) + rate;
+    if (!Object.keys(targets).length) return { why: ['Set a positive target rate to make a factory'] };
     const { stages, primary, credits, why } = factoryStages(nodes);
     if (why.length) return { why };
     const plan = Blueprint.plan(stages, targets, primary, credits);
@@ -515,6 +525,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       else if (n.leaf === 'byproduct') bottom = '<span class="byp">♻ byproduct</span>';
       else if (n.leaf === 'loop') bottom = '<span class="muted">loop</span>';
       else if (n.leaf === 'none') bottom = '<span class="muted">raw</span>';
+      else if (n.leaf === 'inactive') bottom = '<span class="muted">inactive</span>';
       else { const b = B[n.recipe.block]; bottom = `${ic(b.icon)}<b>${ceilN(n.count)}×</b><span class="fb">${esc(b.name)}</span>${n.boosted ? `<span class="fboost" title="boosted">${ic(R[n.recipe.boost.res]?.icon)}</span>` : ''}${n.recipe.power ? `<span class="pw">⚡${fmt(n.recipe.power * (n.recipe.block === 'water-extractor' ? ceilN(n.count) : n.count), 0)}</span>` : ''}`; }
       cards.push(`<div class="fcard${it.d === 0 ? ' root' : ''}${n.leaf ? ' leaf' : ''}" style="left:${it.x}px;top:${it.y}px;width:${W}px;height:${H}px">
 <a class="ftop" href="${res.url ?? '#'}">${ic(res.icon)}<span>${esc(res.name ?? n.res)}</span><b>${rateTxt(n.res, n.rate)}</b></a><div class="fbot">${bottom}</div></div>`);
@@ -531,6 +542,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     else if (n.leaf === 'none') right = '<span class="muted">raw / no recipe on this planet</span>';
     else if (n.leaf === 'supplied') right = `<span class="muted">supplied</span>`;
     else if (n.leaf === 'byproduct') right = `<span class="byp" title="Made as a side output elsewhere in this chain">♻ covered by byproducts</span>`;
+    else if (n.leaf === 'inactive') right = '<span class="muted">inactive</span>';
     else {
       const b = B[n.recipe.block];
       const N = ceilN(n.count), extractor = n.recipe.block === 'water-extractor', whole = isWhole(n.count);
@@ -589,7 +601,7 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * (extractor ? N :
     $('c-targets').innerHTML = state.targets.map((t, i) => {
       return `<div class="target">
 <button type="button" class="tpick" data-ti="${i}" aria-haspopup="listbox">${ic(R[t.res]?.icon, 'tpic')}<span class="tname"><b>${esc(R[t.res]?.name ?? t.res)}</b><small>${typeLabel(t.res)}</small></span><span class="caret">▾</span></button>
-<div class="rate-box"><button type="button" class="step" data-ti="${i}" data-step="-1" aria-label="less">−</button><input class="t-rate" data-ti="${i}" type="number" min="0" step="any" inputmode="decimal" value="${+(t.rate * state.mul).toFixed(4)}" aria-label="rate"><button type="button" class="step" data-ti="${i}" data-step="1" aria-label="more">+</button><span class="unit">${state.mul === 60 ? 'per min' : (R[t.res]?.type === 'liquid' ? 'units/s' : R[t.res]?.type === 'power' ? 'power/s' : R[t.res]?.type === 'heat' ? 'heat' : 'per sec')}</span></div>
+<div class="rate-box"><button type="button" class="step" data-ti="${i}" data-step="-1" aria-label="less">−</button><input class="t-rate" data-ti="${i}" type="number" min="0" step="any" inputmode="decimal" value="${urlNum(t.rate * state.mul)}" aria-label="rate"><button type="button" class="step" data-ti="${i}" data-step="1" aria-label="more">+</button><span class="unit">${state.mul === 60 ? 'per min' : (R[t.res]?.type === 'liquid' ? 'units/s' : R[t.res]?.type === 'power' ? 'power/s' : R[t.res]?.type === 'heat' ? 'heat' : 'per sec')}</span></div>
 ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove" title="Remove">✕</button>` : ''}</div>`;
     }).join('');
   }
@@ -632,10 +644,10 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
   }
   function compute() {
     pool = Object.create(null);
-    const onlyPower = state.targets.every(t => t.res === 'power');
+    const onlyPower = state.targets.every(t => t.res === 'power' || t.rate === 0);
     // A power target is net output: gross it up until it also covers its own fuel chain's power.
     const expandTarget = t => {
-      if (t.res !== 'power' || !state.selfPower) return expand(t.res, t.rate);
+      if (t.res !== 'power' || !state.selfPower || t.rate === 0) return expand(t.res, t.rate);
       let need = t.rate, node = null;
       const snap = snapPool();
       for (let i = 0; i < 40; i++) {
@@ -724,8 +736,9 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map(n => 
     const st = e.target.closest('.step');
     if (st) {
       const t = state.targets[+st.dataset.ti], v = t.rate * state.mul, d = +st.dataset.step;
-      const nv = v < 1 || (v === 1 && d < 0) ? (d > 0 ? v * 2 : v / 2) : Math.max(0, Math.round(v) + d);
-      t.rate = +nv.toFixed(4) / state.mul; render(); return;
+      const nv = v > 0 && (v < 1 || (v === 1 && d < 0)) ? (d > 0 ? v * 2 : v / 2) : Math.max(0, Math.round(v) + d);
+      if (Number.isFinite(nv)) t.rate = urlNum(nv) / state.mul;
+      render(); return;
     }
     const del = e.target.closest('.t-del');
     if (del) { state.targets.splice(+del.dataset.ti, 1); render(); }
@@ -735,7 +748,7 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map(n => 
     if (bb && !bb.disabled) { setBlocks(+bb.dataset.bti, +bb.dataset.bn); render(); }
   });
   $('c-targets').addEventListener('input', e => {
-    const t = e.target; if (!t.classList.contains('t-rate') || !(+t.value >= 0) || t.value === '') return;
+    const t = e.target; if (!t.classList.contains('t-rate') || !Number.isFinite(+t.value) || +t.value < 0 || t.value === '') return;
     state.targets[+t.dataset.ti].rate = +t.value / state.mul;
     const first = typed(); typing = !first; writeHash(first); typing = true; renderOut();
   });

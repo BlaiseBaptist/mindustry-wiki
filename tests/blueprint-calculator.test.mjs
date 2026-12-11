@@ -32,3 +32,65 @@ test('an unsupported factory never offers a loose schematic', async () => {
   assert.ok(bp.why?.length > 0);
   assert.equal(bp.bytes, undefined);
 });
+
+test('hydrogen follows the expanded recipe, not an unused import flag', async () => {
+  const gas = {
+    resources: Object.fromEntries(['hydrogen', 'water', 'stell', 'locus'].map((name, id) =>
+      [name, { id, name, planets: ['erekir'], type: id < 2 ? 'liquid' : 'unit' }])),
+    blocks: Object.fromEntries(['electrolyzer', 'tank-fabricator', 'tank-refabricator', 'landing-pad'].map(name =>
+      [name, { name, size: 3 }])),
+    recipes: [
+      { key: 'electrolyzer', block: 'electrolyzer', kind: 'craft', inputs: { water: 10 }, outputs: { hydrogen: 6 } },
+      { key: 'stell', block: 'tank-fabricator', unitMode: 'factory', kind: 'unit', inputs: {}, outputs: { stell: .1 } },
+      { key: 'locus', block: 'tank-refabricator', unitMode: 'upgrade', kind: 'unit', inputs: { stell: .02, hydrogen: 3 }, outputs: { locus: .02 } }
+    ].map(r => ({ ...r, power: 1, planets: ['erekir'] }))
+  };
+  const hash = 'locus=1&u=min&p=erekir';
+  const stages = calculator(gas, undefined, 'factoryStages(nodes)');
+  const usesElectrolyzer = result => result.stages.some(s => s.block === 'electrolyzer');
+  assert.ok(usesElectrolyzer(await stages(hash + '&imp=hydrogen&use.hydrogen=electrolyzer')));
+  assert.ok(usesElectrolyzer(await stages(hash + '&imp=hydrogen')));
+  assert.ok(!usesElectrolyzer(await stages(hash + '&raw=hydrogen&use.hydrogen=electrolyzer')));
+  const imported = { ...gas, recipes: [...gas.recipes, {
+    block: 'landing-pad', key: 'import-hydrogen', kind: 'import', inputs: {}, outputs: { hydrogen: 1 }, planets: ['erekir'], power: 1
+  }] };
+  const importStages = calculator(imported, undefined, 'factoryStages(nodes)');
+  assert.ok(!usesElectrolyzer(await importStages(hash + '&imp=hydrogen')));
+  assert.ok(usesElectrolyzer(await importStages(hash + '&imp=hydrogen&use.hydrogen=electrolyzer')));
+});
+
+test('zero targets stay off and tiny positive targets survive URL formatting', async () => {
+  const get = calculator(data);
+  const { lay } = await get('water=0&cryofluid=0.00125&raw=water&p=serpulo');
+  assert.deepEqual(Object.keys(lay.ports.products), ['cryofluid']);
+  assert.equal(lay.ports.products.cryofluid.rate, .00125);
+  assert.equal(lay.ports.liquids.water[0].rate, .00125);
+  assert.match((await get('water=0&p=serpulo')).why[0], /positive target/);
+
+  const rates = calculator(data, undefined, 'state.targets.map(t => urlNum(t.rate * state.mul))');
+  assert.deepEqual([...(await rates('water=1e-10&cryofluid=0&p=serpulo'))], [1e-10, 0]);
+  assert.deepEqual([...(await rates('water=Infinity&cryofluid=-2&p=serpulo'))], [1, 1]);
+  const { buildings } = await calculator(data, undefined, 'T')('water=1e-10&p=serpulo');
+  assert.equal(buildings['water-extractor'], 1);
+});
+
+test('a co-product target can use a selected separator, but not override a pinned drill', async () => {
+  const sep = {
+    resources: Object.fromEntries(['copper', 'lead', 'slag'].map((name, id) =>
+      [name, { id, name, planets: ['serpulo'], type: id < 2 ? 'item' : 'liquid' }])),
+    blocks: { separator: { name: 'Separator' }, 'pneumatic-drill': { name: 'Pneumatic Drill' } },
+    recipes: [
+      { block: 'pneumatic-drill', kind: 'drill', inputs: {}, outputs: { copper: 1 } },
+      { block: 'separator', kind: 'craft', inputs: { slag: 4 }, outputs: { copper: .7, lead: .4 } }
+    ].map(r => ({ ...r, key: r.block, power: 1, planets: ['serpulo'] }))
+  };
+  const stages = calculator(sep, undefined, 'factoryStages(nodes)');
+  // Copper is requested before the first separator node, so it isn't in
+  // the calculator's byproduct pool yet.
+  const hash = 'copper=0.71&lead=0.4&raw=slag&use.lead=separator&p=serpulo';
+  const automatic = await stages(hash);
+  assert.equal(automatic.why.length, 0);
+  assert.equal(automatic.primary.get('copper'), 'separator');
+  const pinned = await stages(hash + '&use.copper=pneumatic-drill');
+  assert.match(pinned.why[0], /Pneumatic Drill needs map-specific placement/);
+});

@@ -51,3 +51,12 @@ erekir-gases-locus|hydrogen=360&ozone=240&locus=1.2&u=min&raw=water&p=erekir|120
 erekir-dual-electrolysis|locus=1.5&cleroi=1.25&u=min&use.hydrogen=electrolyzer&raw=water&p=erekir|12000
 crucible-phase-fuel|silicon=10&use.silicon=silicon-crucible&od=overdrive-projector%2Bphase&p=serpulo|2400
 erekir-locus-oxide-default|locus=1.2&oxide=1&u=min&raw=water&p=erekir|12000
+erekir-locus-invalid-import|locus=1.2&u=min&use.hydrogen=electrolyzer&imp=hydrogen&p=erekir|12000
+erekir-oxide-raw-hydrogen|locus=1.2&oxide=60&u=min&raw=water,hydrogen&p=erekir|12000
+erekir-hydrogen-raw-ozone|hydrogen=6&oxide=1&raw=water,ozone&p=erekir|1200
+separator-ore-byproduct|lead=0.4285714&copper=0.7142857&use.lead=separator&raw=slag&p=serpulo|72000
+zero-target-mix|silicon=0&metaglass=2&p=serpulo|1200
+small-fractional-silicon|silicon=0.00125&p=serpulo|8000
+odd-high-silicon|silicon=123.75&p=serpulo|2240
+erekir-gas-reverse-order|ozone=240&hydrogen=360&locus=1.2&u=min&raw=water&p=erekir|12000
+tiled-overdrive-water|water=120&use.water=water-extractor&od=overdrive-dome&p=serpulo|2400

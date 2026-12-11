@@ -52,7 +52,7 @@ using the same game data for both revisions:
 ```sh
 npm test
 node tests/measure-blueprints.mjs build/blueprint-before 2f32bd8
-node tests/measure-blueprints.mjs build/blueprint-after 76ace67
+node tests/measure-blueprints.mjs build/blueprint-after fe5a8c8
 mkdir -p build/classes
 javac -cp vendor/server-release.jar -d build/classes dumper/Sim.java dumper/TransportCheck.java
 for dir in build/blueprint-before build/blueprint-after; do
@@ -75,7 +75,7 @@ misrouted items or liquids, disconnected power, and Erekir block compatibility.
 
 ## Follow-up: inlets, overdrive, extractors and tiled exports
 
-Comparison against `76ace67` (the optimized layouts above), on v160.8. Costs
+Comparison against `fe5a8c8` (the optimized layouts above), on v160.8. Costs
 and blocks in the table are **per copy**; multiply by the indicated copy count
 to compare the cost of the complete request. “Blocked” means the old
 calculator did not auto-wire that request. The “before” overdrive layouts
@@ -144,10 +144,10 @@ schematic limit.
 - The Electrolyzer's hydrogen and ozone ports are separate, with a drain for
   the unwanted gas when only one is requested. Oxidation consumes ozone and
   vents hydrogen; Erekir uses reinforced liquid logistics and beam power.
-- Locus, Avert, and Cleroi refabricators can use a hydrogen inlet. Explicitly
-  choosing the Electrolyzer permits a completely piped internal supply with
-  ozone routed separately. The Locus/Avert/Cleroi standalone cases and two
-  simultaneous refabricator lanes are in the game fixtures.
+- Locus, Avert, and Cleroi refabricators can use a hydrogen inlet when marked
+  as supplied. Otherwise the calculator can wire the Electrolyzer directly,
+  with ozone routed separately. The Locus/Avert/Cleroi standalone cases and
+  two simultaneous refabricator lanes are in the game fixtures.
 - Exporting the gases as well as making Locus uses separate electrolyzers and
   independent water feeds, so the internal consumer cannot divert the export
   bank's supply. The export bank delivered 6 hydrogen/s and 4 ozone/s in
@@ -182,7 +182,7 @@ factories still need multiple individually wired copies.
 
 ```sh
 npm test
-node tests/measure-blueprints.mjs build/followup-before 76ace67
+node tests/measure-blueprints.mjs build/followup-before fe5a8c8
 node tests/measure-blueprints.mjs build/followup-after
 CHECK=1 node tests/sweep-blueprints.mjs build/blueprint-sweep.json
 ```
@@ -195,3 +195,40 @@ shortfall tolerance used for product rates.
 
 Verified locally: 37 Node tests passed, the wiki built, and 55 headless
 checks passed, including five combined exports and the phase-sharing fixture.
+
+### Edge-case review
+
+The v160.8 recipe sweep is unchanged from `006d5a7`: **395 wired / 328
+blocked out of 723**, with no cases changing status. The blocked cases were
+167 terrain-dependent extraction or imports, 68 directional heat, 48
+payload logistics, and 45 standalone generator/grid designs. Those
+subsystems were not changed.
+
+The supplemental calculator fixtures went from **57 wired / 3 blocked to
+60 wired / 0 blocked** against the same game data. The three new designs
+separately vent byproduct hydrogen or ozone when that gas is also explicitly
+supplied, or use an already selected Separator to make an additional ore
+target rather than requiring the default map-specific drill. A pinned drill
+still gets the terrain warning. A hand-edited `imp=hydrogen` no longer
+suppresses an Electrolyzer; an actual import recipe or `raw=hydrogen` still
+leaves an external feed.
+
+The regression fixtures also cover a disabled target in a multi-product
+request, silicon at 0.00125/s and 123.75/s, reversed gas target order, and a
+14×10 two-copy export where one dome boosts eight Water Extractors. Both
+gases still cannot be exported while their internal circuits are also
+consumed; that would require further gas-bank routing.
+
+`Sim` still checks the 2% lower bound. Above an exact label it allows one
+item or unit delivery to fall across the measurement boundary. Liquid
+measurements are continuous and keep their previous exact upper tolerance.
+
+```sh
+CHECK=1 node tests/sweep-blueprints.mjs build/edge-before.json 006d5a7
+CHECK=1 node tests/sweep-blueprints.mjs build/edge-after.json
+node tests/measure-blueprints.mjs build/edge-sim-before 006d5a7
+node tests/measure-blueprints.mjs build/edge-sim-after
+```
+
+Verified locally: 40 Node tests passed, the wiki built, and all 67 headless
+checks passed (60 single exports and seven combined exports).

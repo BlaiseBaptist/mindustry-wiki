@@ -103,9 +103,6 @@
       s.guard = ins.length > 0 && (items.length > 1 && ins.length > 1 || items.some(k => ins.includes(k)));
       const carried = items.filter(k => used.has(k) && producers(k).includes(order[i]));
       s.discardItems = items.length > 0 && !carried.length;
-      if (keys(s.liquidInputs).some(k => !source.has(k) && order.some(p => p.liquidOutputs[k]))) {
-        return { why: 'an externally supplied liquid is also made inside the factory and needs a separate circuit' };
-      }
       // Single useful item: strip other outputs at the collection. With several useful items,
       // let the crafters pick what they need off the bus and clear the rest at EXCESS.
       s.sortOutput = items.length > 1 ? s.direct ?? (carried.length === 1 && !s.returnItems ? carried[0] : null) : null;
@@ -246,12 +243,14 @@
     const belt = Math.max(returnLoad, ...st.map(s => keys(s.liquidOutputs).length || s.sortOutput || s.returnItems || s.discardItems || s.guard ? itemTotal(s) * s.n :
       Math.min(itemOut(s), itemTotal(s) * (erekir ? s.n : Math.ceil(s.n / 2)))));
     const liquidKeys = new Set(st.flatMap(s => [...keys(s.liquidInputs), ...keys(s.liquidOutputs)]));
+    const liquidOutputRates = Object.fromEntries([...liquidKeys].map(k => [k,
+      Math.max(...[false, true].map(exported => sum(st.filter(s => (s.exportLiquid === k) === exported)
+        .map(s => (s.liquidOutputs[k] ?? 0) * s.n))))]));
     const liquidRates = Object.fromEntries([...liquidKeys].map(k => [k, Math.max(demand(k),
       ...st.filter(s => s.unit).map(s => s.liquidInputs[k] ?? 0),
-      ...[false, true].map(exported => sum(st.filter(s => (s.exportLiquid === k) === exported)
-        .map(s => (s.liquidOutputs[k] ?? 0) * s.n))))]));
-    const liquids = Object.fromEntries([...liquidKeys].filter(k => !source.has(k) &&
-      !st.some(s => s.liquidOutputs[k])).map(k => [k, demand(k)]));
+      liquidOutputRates[k])]));
+    const liquids = Object.fromEntries([...liquidKeys].filter(k => !source.has(k) && users(k).length)
+      .map(k => [k, demand(k)]));
     for (const s of st) s.liquidFeed = Object.fromEntries(keys(s.liquidInputs).filter(k => Object.hasOwn(liquids, k))
       .map(k => [k, share(s, k, users(k).at(-1)) / s.n]));
     // Include the last collection in the mixed tail's transport load.
@@ -328,7 +327,7 @@
     return { stages: [
       ...st.filter(s => !s.unit).map(s => ({ ...s, count: s.n })),
       ...lanes.map(l => ({ ...l.chain.at(-1), out: l.res, count: 1, lane: l.chain }))
-    ], raw, liquids, liquidRates, load, stagedLoad, rawAt, distributed, belt, unitFits, tail,
+    ], raw, liquids, liquidRates, liquidOutputRates, load, stagedLoad, rawAt, distributed, belt, unitFits, tail,
       products: Object.fromEntries(keys(targets).map(k => [k, {
         rate: targets[k] / copies,
         atLeast: atLeast(k, targets[k] / copies),
@@ -778,17 +777,19 @@
     const circuits = [...liquidsInUse].sort((a, b) => (a in liquids) - (b in liquids)).flatMap(res => {
       const users = crafters.filter(c => c.l.s.liquidInputs[res]);
       const splitExport = Object.hasOwn(liquids, res) && users.some(c => c.l.s.exportLiquid) && users.some(c => c.l.s.internalLiquid);
-      if (splitExport || liquids[res] > PIPE_MAX_EXTERNAL + 1e-9) {
+      const waste = Object.hasOwn(liquids, res) ? liquidOutputs.filter(c => c.l.s.liquidOutputs[res]) : [];
+      if (splitExport || waste.length || liquids[res] > PIPE_MAX_EXTERNAL + 1e-9) {
         // Divide an external supply by nearby consumers. The new pipes stay
         // independent: merging them would recreate the original bottleneck.
-        const groups = [];
+        // A same-resource byproduct still needs its own drain, not this inlet.
+        const groups = waste.length ? [{ sources: waste, sinks: [], outlet: false }] : [];
         for (const bank of splitExport ? [users.filter(c => c.l.s.exportLiquid), users.filter(c => !c.l.s.exportLiquid)] : [users]) {
           let group;
           for (const c of bank.sort((a, b) => a.x - b.x || a.y - b.y)) {
             const rate = c.l.s.liquidFeed?.[res];
             if (!(rate <= PIPE_MAX_EXTERNAL + 1e-9)) throw new Error(`no conduit route for ${res} at one machine's intake rate`);
             if (!group || group.rate + rate > PIPE_MAX_EXTERNAL + 1e-9) {
-              group = { rate: 0, sinks: [] }; groups.push(group);
+              group = { rate: 0, sinks: [], sources: [] }; groups.push(group);
             }
             group.rate += rate;
             group.sinks.push(c);
@@ -1514,8 +1515,9 @@
     const sized = copies => feed(plan, copies, { erekir });
     const first = sized(1);
     const itemCap = erekir ? DUCT_MAX : BUS_MAX;
-    const pipesFit = f => Object.entries(f.liquidRates).every(([k, r]) =>
-        Object.hasOwn(f.liquids, k) || r <= PIPE_MAX + 1e-9) &&
+    const internalLiquids = f => Object.entries(f.liquidRates).map(([k, r]) => [k,
+      Object.hasOwn(f.liquids, k) ? f.liquidOutputRates[k] : r]);
+    const pipesFit = f => internalLiquids(f).every(([, r]) => r <= PIPE_MAX + 1e-9) &&
       f.stages.every(s => (s.lane ?? [s]).every(t => Object.entries(t.liquidFeed).every(([k, r]) =>
         Math.max(r, t.unit ? t.liquidInputs[k] : 0) <= PIPE_MAX_EXTERNAL + 1e-9)));
     const fits = (f, max, load, raw) => !f.why && f.unitFits &&
@@ -1527,7 +1529,7 @@
       if (!f.unitFits) return { why: 'the requested unit rate exceeds the payload lane capacity at the supported copy count' };
       const source = Object.entries(f.raw).find(([, rate]) => rate > max + 1e-9);
       if (source) return { why: `${source[0]} needs ${+source[1].toFixed(2)} items/s on a remaining shared route limited to ${max} items/s` };
-      const fluid = Object.entries(f.liquidRates).find(([res, rate]) => !Object.hasOwn(f.liquids, res) && rate > PIPE_MAX + 1e-9);
+      const fluid = internalLiquids(f).find(([, rate]) => rate > PIPE_MAX + 1e-9);
       if (fluid) return { why: `${fluid[0]} needs ${+fluid[1].toFixed(2)} units/s in a shared internal circuit limited to ${PIPE_MAX} units/s` };
       if (f.belt > itemCap + 1e-9) return { why: `a remaining crafter pickup needs ${+f.belt.toFixed(2)} items/s but carries at most ${itemCap} items/s` };
       if (!pipesFit(f)) return { why: `a machine needs more than ${PIPE_MAX_EXTERNAL} units/s at its external liquid connection` };
