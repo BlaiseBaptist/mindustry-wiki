@@ -197,3 +197,4 @@ td.utd:not(:first-child):not(.empty)::before{content:"→";position:absolute;lef
 .uvia{display:flex;align-items:center;gap:.3rem;font-size:.78em}.uvia a:first-child{display:inline-flex;align-items:center;gap:.3rem;color:var(--muted);min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.uvia img{width:18px;height:18px}
 .uextra{font-size:.75em;color:#c9b27a}
 ul.abilities{margin:.2rem 0;padding-left:1.1rem}ul.abilities li{margin:.35rem 0}.abil-d{font-size:.9em}.abil-d .chip{padding:0 .35rem 0 .15rem}.abil-d .ic{width:18px;height:18px}
+.byp{color:#8fd19e;font-size:.85em;border:1px solid #2f5a3a;background:#1a2a1f;border-radius:5px;padding:.05rem .4rem}

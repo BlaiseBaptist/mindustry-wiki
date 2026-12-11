@@ -967,6 +967,7 @@ function calcPage() {
     <div class="opt"><span class="opt-lbl">Planet</span><div class="seg" id="c-planet-seg"><button type="button" data-planet="serpulo"><img src="/icons/block/core-shard.png" alt="">Serpulo</button><button type="button" data-planet="erekir"><img src="/icons/block/core-bastion.png" alt="">Erekir</button><button type="button" data-planet="">Any</button></div></div>
     <div class="opt"><span class="opt-lbl">Rates</span><div class="seg" id="c-unit-seg"><button type="button" data-mul="1">per second</button><button type="button" data-mul="60">per minute</button></div></div>
     <label class="switch"><input id="c-boost" type="checkbox"><span class="track"></span><span class="sw-text">Boost all drills<small>water, ozone, …</small></span></label>
+    <label class="switch" id="c-scrap-wrap"><input id="c-scrap" type="checkbox"><span class="track"></span><span class="sw-text">From scrap<small>pulverizers, melters, separators</small></span></label>
     <label class="switch" id="c-selfpower-wrap"><input id="c-selfpower" type="checkbox"><span class="track"></span><span class="sw-text"><span id="c-selfpower-label">Make our own power</span><small id="c-selfpower-hint">add generators</small></span></label>
   </div>
 </div>

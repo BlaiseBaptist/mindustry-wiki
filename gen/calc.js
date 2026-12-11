@@ -12,10 +12,10 @@
   const ic = (src, cls = 'ic') => src ? `<img class="${cls}" src="${src}" alt="">` : '';
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
 
-  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false };
+  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false };
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
-    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false;
+    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false;
     let planetGiven = false, unitMin = false;
     for (const [k, v] of h) {
       if (k === 'p') { state.planet = v; planetGiven = true; }
@@ -23,6 +23,7 @@
       else if (k.startsWith('use.')) state.use[k.slice(4)] = v;
       else if (k === 'boost') state.boostAll = v === '1';
       else if (k === 'gen') state.selfPower = v === '1';
+      else if (k === 'scrap') state.scrap = v === '1';
       else if (k === 'u') unitMin = v === 'min';
       else if (k.startsWith('b.')) state.boost[k.slice(2)] = v === '1';
       else if (R[k]) state.targets.push({ res: k, rate: +v || 1 }); // in the URL's unit; converted below
@@ -44,6 +45,7 @@
     if (state.raw.size) h.set('raw', [...state.raw].join(','));
     if (state.boostAll) h.set('boost', '1');
     if (state.selfPower) h.set('gen', '1');
+    if (state.scrap) h.set('scrap', '1');
     if (state.mul === 60) h.set('u', 'min');
     for (const [k, v] of Object.entries(state.boost)) if (v !== state.boostAll) h.set('b.' + k, v ? '1' : '0');
     const hash = '#' + h.toString();
@@ -64,22 +66,37 @@
     (a.power > 0) - (b.power > 0) ||
     b.outputs[res] - a.outputs[res]);
   const POWER_DEFAULT = { serpulo: 'combustion-generator:coal', erekir: 'turbine-condenser' };
+  // "From scrap": prefer the scrap chain (pulverizer, melter, separator, disassembler).
+  const SCRAP_PREF = { sand: 'pulverizer', slag: 'melter', copper: 'separator', lead: 'separator', graphite: 'separator', titanium: 'separator', thorium: 'disassembler' };
   const recipeFor = res => {
     const c = candidates(res);
-    const want = state.use[res] ?? (res === 'power' ? POWER_DEFAULT[state.planet] : null);
+    const want = state.use[res] ?? (state.scrap && SCRAP_PREF[res]) ?? (res === 'power' ? POWER_DEFAULT[state.planet] : null);
     return c.find(r => r.key === want) ?? c.find(r => r.block === want) ?? c[0];
   };
   const recipeLabel = r => B[r.block].name + (r.kind === 'unit' && Object.keys(r.inputs).find(k => R[k]?.type === 'unit') ? ` (from ${R[Object.keys(r.inputs).find(k => R[k]?.type === 'unit')].name})` : '') + (r.note && r.kind === 'unit' ? ` — ${r.note}` : '') + (r.fuel ? ` — ${R[r.fuel]?.name ?? r.fuel}` : '') + (r.random ? ' (random output)' : '');
 
+  // Byproducts (separator outputs, ozone from electrolyzers, ...) go into a shared pool that
+  // later demand draws from before building anything new.
+  let pool = Object.create(null);
+  const snapPool = () => Object.assign(Object.create(null), pool);
   function expand(res, rate, path = []) {
     const node = { res, rate, children: [] };
     if (state.raw.has(res) || path.includes(res) || path.length > 14) { node.leaf = path.includes(res) ? 'loop' : 'supplied'; return node; }
+    const avail = res === 'power' ? 0 : pool[res] ?? 0;
+    if (avail > 1e-12) {
+      const take = Math.min(avail, rate);
+      pool[res] = avail - take;
+      node.fromBy = take;
+      if (rate - take <= 1e-9) { node.leaf = 'byproduct'; return node; }
+      rate -= take;
+    }
     const r = recipeFor(res);
     if (!r) { node.leaf = 'none'; return node; }
     node.recipe = r;
     node.boosted = !!r.boost && (state.boost[res] ?? state.boostAll);
     const mult = node.boosted ? r.boost.mult : 1;
     node.count = rate / (r.outputs[res] * mult);
+    for (const [o, amt] of Object.entries(r.outputs)) if (o !== res && o !== 'power') pool[o] = (pool[o] ?? 0) + amt * node.count * mult;
     const inputs = { ...r.inputs };
     if (node.boosted) inputs[r.boost.res] = (inputs[r.boost.res] ?? 0) + r.boost.rate;
     for (const [inp, amt] of Object.entries(inputs)) node.children.push(expand(inp, amt * node.count, [...path, res]));
@@ -88,7 +105,7 @@
   function totals(nodes) {
     const t = { buildings: Object.create(null), raw: Object.create(null), power: 0, by: Object.create(null) }; // no prototype: a block is literally called "constructor"
     const walk = n => {
-      if (n.leaf) { t.raw[n.res] = (t.raw[n.res] ?? 0) + n.rate; return; }
+      if (n.leaf) { if (n.leaf !== 'byproduct') t.raw[n.res] = (t.raw[n.res] ?? 0) + n.rate; return; }
       const b = n.recipe.block;
       t.buildings[b] = (t.buildings[b] ?? 0) + n.count;
       t.power += n.recipe.power * n.count;
@@ -104,7 +121,7 @@
     const out = Object.create(null);
     const walk = n => {
       if (n.leaf || n.recipe.kind === 'drill' || n.recipe.kind === 'pump' || !Object.keys(n.recipe.inputs).length && n.recipe.kind !== 'power') {
-        if (n.res !== 'power' && n.res !== 'heat') out[n.res] = (out[n.res] ?? 0) + n.rate;
+        if (n.res !== 'power' && n.res !== 'heat' && n.leaf !== 'byproduct') out[n.res] = (out[n.res] ?? 0) + n.rate - (n.fromBy ?? 0);
         if (n.leaf) return;
       }
       n.children.forEach(walk);
@@ -119,7 +136,9 @@
     state.use.power = key;
     let total = need, node = null;
     const net = state.selfPower || !state.targets.every(t => t.res === 'power');
+    const mainPool = pool;
     for (let i = 0; i < 40; i++) {
+      pool = Object.create(null);
       node = expand('power', total, []);
       if (!net) break; // gross: generators make exactly `need`, their chain's use is just reported
       const next = need + totals([node]).power;
@@ -128,6 +147,7 @@
       if (total > need * 1000) { node.diverged = true; break; }
     }
     if (saved === undefined) delete state.use.power; else state.use.power = saved;
+    pool = mainPool;
     const T = totals([node]);
     let area = 0, gens = 0, cost = Object.create(null), nb = 0;
     for (const [b, c] of Object.entries(T.buildings)) {
@@ -173,14 +193,16 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     if (n.leaf === 'loop') right = '<span class="muted">(loop — supplied by the chain above)</span>';
     else if (n.leaf === 'none') right = '<span class="muted">raw / no recipe on this planet</span>';
     else if (n.leaf === 'supplied') right = `<span class="muted">supplied</span>`;
+    else if (n.leaf === 'byproduct') right = `<span class="byp" title="Made as a side output elsewhere in this chain">♻ covered by byproducts</span>`;
     else {
       const b = B[n.recipe.block];
       right = `<span class="bld">${ic(b.icon)}<b>${Math.ceil(n.count - 1e-9)}×</b> <span class="muted">(${fmt(n.count)})</span></span>
 ${opts.length > 1 ? `<select class="pick" data-res="${n.res}">${opts.map(o => `<option value="${o.key}"${o === n.recipe ? ' selected' : ''}>${esc(recipeLabel(o))}</option>`).join('')}</select>` : `<a href="${b.url}">${esc(b.name)}</a>`}
 ${n.recipe.boost ? `<label class="boost${n.boosted ? ' on' : ''}" title="Boost with ${esc(R[n.recipe.boost.res]?.name ?? '')}: ${fmt(n.recipe.boost.mult)}× speed for ${fmt(n.recipe.boost.rate)} ${unitLbl(n.recipe.boost.res)} per drill"><input type="checkbox" data-boost="${n.res}"${n.boosted ? ' checked' : ''}>${ic(R[n.recipe.boost.res]?.icon)} ${fmt(n.recipe.boost.mult)}×</label>` : ''}
+${n.fromBy ? `<span class="byp" title="Made as a side output elsewhere in this chain">♻ ${fmt(perMin(n.res) ? n.fromBy * 60 : n.fromBy)} from byproducts</span>` : ''}
 ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</span>` : ''}${n.recipe.note ? `<span class="muted note">${esc(n.recipe.note)}</span>` : ''}`;
     }
-    const sup = n.leaf === 'loop' || n.leaf === 'none' || depth === 0 ? '' : `<label class="sup" title="I'll supply this myself"><input type="checkbox" data-raw="${n.res}"${state.raw.has(n.res) ? ' checked' : ''}> supplied</label>`;
+    const sup = n.leaf === 'loop' || n.leaf === 'none' || n.leaf === 'byproduct' || depth === 0 ? '' : `<label class="sup" title="I'll supply this myself"><input type="checkbox" data-raw="${n.res}"${state.raw.has(n.res) ? ' checked' : ''}> supplied</label>`;
     return `<li><div class="row">${resChip(n.res)}${rate}<span class="arrow">←</span>${right}${sup}</div>${n.children.length ? `<ul>${n.children.map(c => nodeHtml(c, depth + 1)).join('')}</ul>` : ''}</li>`;
   }
 
@@ -196,6 +218,8 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
     document.querySelectorAll('#c-planet-seg button').forEach(b => b.classList.toggle('on', b.dataset.planet === state.planet));
     document.querySelectorAll('#c-unit-seg button').forEach(b => b.classList.toggle('on', +b.dataset.mul === state.mul));
     $('c-boost').checked = state.boostAll;
+    $('c-scrap').checked = state.scrap;
+    $('c-scrap-wrap').hidden = state.planet === 'erekir';
     // When we're only making power, the same toggle means "net": generators also power
     // their own fuel chain. Unticked, the target is gross generator output.
     const onlyPower = state.targets.every(t => t.res === 'power');
@@ -242,12 +266,15 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     render();
   }
   function renderOut() {
+    pool = Object.create(null);
     const onlyPower = state.targets.every(t => t.res === 'power');
     // A power target is net output: gross it up until it also covers its own fuel chain's power.
     const expandTarget = t => {
       if (t.res !== 'power' || !state.selfPower) return expand(t.res, t.rate);
       let need = t.rate, node = null;
+      const snap = snapPool();
       for (let i = 0; i < 40; i++) {
+        pool = Object.assign(Object.create(null), snap);
         node = expand('power', need, []);
         const next = t.rate + totals([node]).power;
         if (Math.abs(next - need) < 1e-6 || next > t.rate * 1000) break;
@@ -262,7 +289,9 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
       // generators may need power themselves (pumps, impact reactor...), so iterate to a fixed point
       const base = T.power;
       let need = base;
+      const snap = snapPool();
       for (let i = 0; i < 40; i++) {
+        pool = Object.assign(Object.create(null), snap);
         genNode = expand('power', need, []);
         const extra = totals([genNode]).power;
         const next = base + extra;
@@ -280,7 +309,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     $('c-compare').innerHTML = cmpNeed > 0 ? compareHtml(cmpNeed) : '';
     const bl = Object.entries(T.buildings).sort((a, b) => b[1] - a[1]);
     const raws = Object.entries(primitives(nodes)).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]);
-    const by = Object.entries(T.by).filter(([, v]) => v > 1e-9);
+    const by = Object.entries(pool).filter(([, v]) => v > 1e-9); // byproducts nobody used
     $('c-out').innerHTML = `<div class="calc-sum">
 <div class="sumcard"><h3>Buildings</h3>${bl.map(([b, c]) => `<div class="sline"><a href="${B[b].url}">${ic(B[b].icon)}${esc(B[b].name)}</a><b>${Math.ceil(c - 1e-9)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>
@@ -326,6 +355,7 @@ ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${res
     const t = e.target;
     if (t.classList.contains('pick')) { state.use[t.dataset.res] = t.value; render(); }
     else if (t.dataset.boost) { state.boost[t.dataset.boost] = t.checked; render(); }
+    else if (t.id === 'c-scrap') { state.scrap = t.checked; render(); }
     else if (t.id === 'c-selfpower') { state.selfPower = t.checked; render(); }
     else if (t.id === 'c-boost') { state.boostAll = t.checked; state.boost = {}; render(); }
     else if (t.dataset.raw) { t.checked ? state.raw.add(t.dataset.raw) : state.raw.delete(t.dataset.raw); render(); }
