@@ -246,18 +246,24 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     const product = state.targets[0].res;
     const { stages, why } = factoryStages(nodes);
     if (why.length || !stages.length || !stages.some(s => s.out === product)) return { why: why.length ? why : ['the product isn\'t made by a crafter'] };
-    // split into copies until the busiest belt fits on one belt
+    // Split into copies until every belt fits: the bus on titanium conveyor, or (when that
+    // would take more copies) on phase conveyors; collection belts are always titanium.
     const split = copies => Blueprint.feed(Blueprint.plan(stages.map(s => ({ ...s, count: s.count / copies })), product));
-    // even a vanishing rate needs one of each crafter, and the full-speed feeds they get
-    if (split(1e9).load > Blueprint.BUS_MAX) return { why: ['a single set of its crafters needs more than one belt can carry'] };
-    let copies = 1, fed;
-    while ((fed = split(copies)).load > Blueprint.BUS_MAX + 1e-9) copies++;
-    const order = fed.stages;
-    const lay = Blueprint.layout(order, product);
+    const copiesFor = max => {
+      const fits = f => f.load <= max + 1e-9 && f.belt <= Blueprint.BUS_MAX + 1e-9;
+      if (!fits(split(1e9))) return null; // even one of each crafter is too much for one belt
+      let c = 1; while (!fits(split(c))) c++;
+      return c;
+    };
+    const slow = copiesFor(Blueprint.BUS_MAX), fast = slow === 1 ? null : copiesFor(Blueprint.BUS_MAX_PHASE);
+    if (slow == null && fast == null) return { why: ['a single set of its crafters needs more than one belt can carry'] };
+    const phase = fast != null && (slow == null || fast < slow), copies = phase ? fast : slow;
+    const fed = split(copies), order = fed.stages;
+    const lay = Blueprint.layout(order, { phase });
     const title = `${R[product].name} ${fmtFeed(state.targets[0].rate * state.mul / copies)}${state.mul === 60 ? '/min' : '/s'}`;
     const raws = Object.keys(fed.raw), rawRates = fed.raw;
     const bytes = await Blueprint.encode(lay, { name: `${title} factory (wiki)`, description: `Feed ${raws.map(k => R[k].name).join(' + ')} into the input belt; ${R[product].name} comes out of the product belt. Route the excess belt back to your core.${lay.ports.node ? ' Connect one power node to your grid.' : ''}` }, itemIds(), deflate);
-    return { lay, bytes, title, copies, raws, rawRates, product, order };
+    return { lay, bytes, title, copies, raws, rawRates, product, order, phase };
   }
   async function blueprint(T, nodes) {
     try {
@@ -265,7 +271,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       if (f.lay) {
         const tiles = f.lay.tiles.map(t => ({ b: t.block, x: t.x, y: t.y, sz: t.size, rot: t.rot }));
         let bin = ''; f.bytes.forEach(c => bin += String.fromCharCode(c));
-        return { factory: true, tiles, b64: btoa(bin), bytes: f.bytes, title: f.title, count: tiles.length, width: f.lay.width, height: f.lay.height, skipped: [], copies: f.copies, raws: f.raws, rawRates: f.rawRates, product: f.product, ports: f.lay.ports, rows: f.lay.rows };
+        return { factory: true, tiles, b64: btoa(bin), bytes: f.bytes, title: f.title, count: tiles.length, width: f.lay.width, height: f.lay.height, skipped: [], copies: f.copies, raws: f.raws, rawRates: f.rawRates, product: f.product, ports: f.lay.ports, rows: f.lay.rows, phase: f.phase };
       }
       var why = f.why;
     } catch (e) { console.error(e); var why = [String(e)]; }
@@ -310,8 +316,8 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     const box = $('c-bp');
     if (!bp) { box.innerHTML = '<p class="muted">Nothing to put in a blueprint (only drills/pumps).</p>'; return; }
     const head = bp.factory
-      ? `<b>Working factory</b> <span class="muted">${bp.count} blocks · ${bp.width}×${bp.height} tiles${bp.copies > 1 ? ` · makes ${esc(bp.title)}: build <b>${bp.copies}</b> copies for the full rate (one belt carries ~${Blueprint.BUS_MAX} items/s)` : ''}</span>
-<p class="bp-how">Feed ${bp.raws.map(k => `<b>${fmtFeed(bp.rawRates[k])}/s ${esc(R[k].name)}</b>`).join(' + ')} into the <span class="port in">IN</span> belt, collect <b>${esc(R[bp.product].name)}</b> from <span class="port out">OUT</span>, send <span class="port ex">EXCESS</span> back to your core${bp.ports.node ? ', and connect any power node to your grid' : ''}. Drills ${bp.raws.length ? 'and pumps ' : ''}aren't included.</p>`
+      ? `<b>Working factory</b> <span class="muted">${bp.count} blocks · ${bp.width}×${bp.height} tiles${bp.copies > 1 ? ` · makes ${esc(bp.title)}: build <b>${bp.copies}</b> copies for the full rate (one ${bp.phase ? 'phase conveyor line' : 'belt'} carries ~${bp.phase ? Blueprint.BUS_MAX_PHASE : Blueprint.BUS_MAX} items/s)` : ''}${bp.phase ? ' · bus on phase conveyors' : ''}</span>
+<p class="bp-how">Feed ${bp.raws.map(k => `<b>${fmtFeed(bp.rawRates[k])}/s ${esc(R[k].name)}</b>`).join(' + ')} into the <span class="port in">IN</span> belt, collect <b>${esc(R[bp.product].name)}</b> from <span class="port out">OUT</span>, send <span class="port ex">EXCESS</span> back to your core${bp.ports.node ? ', and connect any power node to your grid' : ''}. Drills ${bp.raws.length ? 'and pumps ' : ''}aren't included.${bp.phase ? ' The bus runs on phase conveyors for throughput: they need power, and IN takes a phase conveyor link (or several belts).' : ''}</p>`
       : `<b>Blueprint</b> <span class="muted">${bp.count} buildings · ${bp.width}×${bp.height} tiles${bp.skipped.length ? ` · not included: ${bp.skipped.map(b => esc(B[b].name)).join(', ')}` : ''}</span>${bp.why?.length ? `<p class="bp-how">Not wired up automatically because ${bp.why.map(esc).join('; ')}. The buildings are laid out for you to connect.</p>` : ''}`;
     box.innerHTML = `<div class="bp"><div class="bp-head">${head}</div>
 <div class="bp-prev" style="width:${bp.width * 14}px;height:${bp.height * 14}px">${bp.tiles.map(t => { const off = Math.floor((t.sz - 1) / 2); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${(t.x - off) * 14}px;top:${(bp.height - (t.y - off) - t.sz) * 14}px;width:${t.sz * 14}px;height:${t.sz * 14}px${t.b.endsWith('conveyor') ? `;transform:rotate(${-90 * (t.rot ?? 0)}deg)` : ''}">`; }).join('')}${bp.ports ? Object.entries({ in: 'input', out: 'product', ex: 'excess' }).map(([c, k]) => `<span class="port ${c}" style="left:${bp.ports[k][0] * 14 - 4}px;top:${(bp.height - bp.ports[k][1] - 1) * 14 - 16}px">${c === 'in' ? 'IN' : c === 'out' ? 'OUT' : 'EXCESS'}</span>`).join('') : ''}</div>
