@@ -138,16 +138,25 @@
     return node;
   }
   function totals(nodes) {
-    const t = { buildings: Object.create(null), raw: Object.create(null), power: 0, by: Object.create(null) }; // no prototype: a block is literally called "constructor"
+    // no prototype: a block is literally called "constructor"
+    const t = { buildings: Object.create(null), lines: Object.create(null), raw: Object.create(null), power: 0, by: Object.create(null) };
     const walk = n => {
       if (n.leaf) { if (n.leaf !== 'byproduct') t.raw[n.res] = (t.raw[n.res] ?? 0) + n.rate; return; }
-      const b = n.recipe.block;
-      t.buildings[b] = (t.buildings[b] ?? 0) + (n.recipe.kind === 'import' ? ceilN(n.count) : n.count); // a landing pad takes one item type
+      // One building runs one recipe (a drill mines one ore, a pump one liquid), so count per recipe.
+      const l = t.lines[n.recipe.id ?? `${n.recipe.key}|${n.res}`] ??= { block: n.recipe.block, recipe: n.recipe, res: n.res, count: 0 };
+      l.count += n.recipe.kind === 'import' ? ceilN(n.count) : n.count; // a landing pad takes one item type
       t.power += n.recipe.power * n.count;
       for (const [o, amt] of Object.entries(n.recipe.outputs)) if (o !== n.res) t.by[o] = (t.by[o] ?? 0) + amt * n.count * (n.boosted ? n.recipe.boost.mult : 1);
       n.children.forEach(walk);
     };
     nodes.forEach(walk);
+    // A block running several recipes needs whole buildings for each of them.
+    const byBlock = Object.create(null);
+    for (const l of Object.values(t.lines)) (byBlock[l.block] ??= []).push(l);
+    for (const [b, ls] of Object.entries(byBlock)) {
+      t.buildings[b] = ls.length > 1 ? ls.reduce((a, l) => a + ceilN(l.count), 0) : ls[0].count;
+      if (ls.length > 1) for (const l of ls) l.split = true;
+    }
     return t;
   }
 
@@ -642,12 +651,14 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     const powerTarget = state.targets.filter(t => t.res === 'power').reduce((a, t) => a + t.rate, 0);
     const cmpNeed = powerTarget || (state.selfPower && !onlyPower ? T.power - (genNode ? totals([genNode]).power : 0) : 0);
     const cmpHtml = cmpNeed > 0 ? compareHtml(cmpNeed) : '';
-    const bl = Object.entries(T.buildings).sort((a, b) => b[1] - a[1]);
+    // Drills and pumps always name what they extract; other blocks only when they run several recipes.
+    const bl = Object.values(T.lines).sort((a, b) => T.buildings[b.block] - T.buildings[a.block] || a.block.localeCompare(b.block) || b.count - a.count); // keep a block's lines together
+    const lineName = l => esc(B[l.block].name) + (l.split || l.recipe.kind === 'drill' || l.recipe.kind === 'pump' ? ` <span class="muted">(${esc(R[l.res]?.name ?? l.res)})</span>` : '');
     const raws = Object.entries(primitives(nodes)).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]);
     const by = Object.entries(pool).filter(([, v]) => v > 1e-9); // byproducts nobody used
     lastT = T; lastNodes = nodes;
     $('c-out').innerHTML = `<div class="calc-sum">
-<div class="sumcard"><h3>Buildings</h3>${bl.map(([b, c]) => `<div class="sline"><a href="${B[b].url}">${ic(B[b].icon)}${esc(B[b].name)}</a><b>${ceilN(c)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
+<div class="sumcard"><h3>Buildings</h3>${bl.map(l => `<div class="sline"><a href="${B[l.block].url}">${ic(B[l.block].icon)}${lineName(l)}</a><b>${ceilN(l.count)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>
 ${produced ? `<div class="muted">${fmt(produced)} power/s generated${genNode ? ' by the generators below' : ''}${produced - T.power > 1e-6 ? ` · <b class="yes">${fmt(produced - T.power)}/s ${powerTarget && state.selfPower ? 'net output' : 'spare'}</b>` : ''}</div>` : ''}
 ${raws.length ? `<h3>Raw inputs</h3>${raws.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}
