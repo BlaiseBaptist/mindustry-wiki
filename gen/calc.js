@@ -201,18 +201,70 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
 <td class="muted small">${esc(x.r.note ?? '')}</td></tr>`).join('')}</tbody></table></section>`;
   }
 
-  // ---- blueprint: a Mindustry schematic with every building the chain needs ----
-  // Drills and pumps are left out (they have to sit on ore / liquid); everything else is laid
-  // out in labelled rows with a one-tile gap for conveyors. Paste it in game and wire it up.
-  async function blueprint(T) {
+  // ---- blueprint ----
+  // A working factory when every crafting step can be auto-wired (item inputs only, ≤2 kinds,
+  // ≤2×2 crafters, one output); otherwise the buildings are packed loose for hand wiring.
+  const deflate = async bytes => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  const itemIds = () => Object.fromEntries(Object.entries(R).filter(([, v]) => v.type === 'item').map(([k, v]) => [k, v.id]));
+  function factoryStages(nodes) {
+    const stages = new Map(), why = [];
+    const walk = n => {
+      if (!n.recipe || n.leaf) return;
+      const r = n.recipe;
+      if (r.kind === 'craft') {
+        const st = stages.get(r.key) ?? { key: r.key, block: r.block, size: B[r.block].size ?? 1, out: n.res, inputs: {}, count: 0 };
+        st.count += n.count;
+        for (const [k, v] of Object.entries(r.inputs)) st.inputs[k] = v;
+        stages.set(r.key, st);
+        const ins = Object.keys(r.inputs), outs = Object.keys(r.outputs);
+        if (ins.some(k => R[k]?.type !== 'item')) why.push(`${B[r.block].name} needs ${ins.filter(k => R[k]?.type !== 'item').map(k => R[k]?.name ?? k).join(', ')}`);
+        else if (ins.length > 2 || (ins.length === 2 && (B[r.block].size ?? 1) < 2)) why.push(`${B[r.block].name} takes ${ins.length} different items`);
+        if (outs.length > 1) why.push(`${B[r.block].name} has several outputs`);
+      } else if (!['drill', 'pump', 'import'].includes(r.kind) && !(r.kind === 'power')) why.push(`${B[r.block].name} (${r.kind}) isn't auto-wired yet`);
+      n.children.forEach(walk);
+    };
+    nodes.filter(n => !n.selfPower).forEach(walk);
+    return { stages: [...stages.values()], why: [...new Set(why)] };
+  }
+  async function factoryBlueprint(nodes) {
+    const product = state.targets[0].res;
+    const { stages, why } = factoryStages(nodes);
+    if (why.length || !stages.length || !stages.some(s => s.out === product)) return { why: why.length ? why : ['the product isn\'t made by a crafter'] };
+    // the bus carries every raw input plus the intermediates; split into copies past belt capacity
+    const made = new Set(stages.map(s => s.out));
+    const load = stages.reduce((t, s) => t + Object.entries(s.inputs).reduce((a, [k, v]) => a + v * s.count, 0), 0);
+    const copies = Math.max(1, Math.ceil(load / Blueprint.BUS_MAX));
+    const per = stages.map(s => ({ ...s, count: s.count / copies }));
+    const order = Blueprint.plan(per, product);
+    const lay = Blueprint.layout(order, product);
+    const title = `${R[product].name} ${fmt(state.targets[0].rate * state.mul / copies)}${state.mul === 60 ? '/min' : '/s'}`;
+    const raws = [...new Set(per.flatMap(s => Object.keys(s.inputs)).filter(k => !made.has(k)))];
+    const rawRates = Object.fromEntries(raws.map(k => [k, per.reduce((t, s) => t + (s.inputs[k] ?? 0) * s.count, 0)]));
+    const bytes = await Blueprint.encode(lay, { name: `${title} factory (wiki)`, description: `Feed ${raws.map(k => R[k].name).join(' + ')} into the input belt; ${R[product].name} comes out of the product belt. Route the excess belt back to your core. Connect one power node to your grid.` }, itemIds(), deflate);
+    return { lay, bytes, title, copies, raws, rawRates, product, order };
+  }
+  async function blueprint(T, nodes) {
+    try {
+      const f = await factoryBlueprint(nodes);
+      if (f.lay) {
+        const tiles = f.lay.tiles.map(t => ({ b: t.block, x: t.x, y: t.y, sz: t.size, rot: t.rot }));
+        let bin = ''; f.bytes.forEach(c => bin += String.fromCharCode(c));
+        return { factory: true, tiles, b64: btoa(bin), bytes: f.bytes, title: f.title, count: tiles.length, width: f.lay.width, height: f.lay.height, skipped: [], copies: f.copies, raws: f.raws, rawRates: f.rawRates, product: f.product, ports: f.lay.ports, rows: f.lay.rows };
+      }
+      var why = f.why;
+    } catch (e) { console.error(e); var why = [String(e)]; }
+    const loose = await looseBlueprint(T);
+    if (loose) loose.why = why;
+    return loose;
+  }
+  // fallback: every building, packed by type with gaps for conveyors, for wiring by hand
+  async function looseBlueprint(T) {
     const skip = new Set(D.recipes.filter(r => (r.kind === 'drill' || r.kind === 'pump') && !r.anywhere).map(r => r.block)); // need ore / liquid floor
     const groups = Object.entries(T.buildings).filter(([b]) => !skip.has(b)).map(([b, c]) => [b, Math.ceil(c - 1e-9)]).filter(([, n]) => n > 0)
       .sort((a, b) => (B[b[0]].size ?? 1) - (B[a[0]].size ?? 1));
     const od = odInfo();
     if (od) groups.push([od.block, 1]);
     if (!groups.length) return null;
-    // each building type is a block of copies (one-tile gaps for conveyors); blocks are
-    // shelf-packed into rows no wider than MAXW with two-tile gaps between them
     const MAXW = 32, GAP = 2, tiles = [];
     const rects = groups.map(([b, n]) => {
       const sz = B[b].size ?? 1, perRow = Math.max(1, Math.min(n, Math.floor((MAXW + 1) / (sz + 1))));
@@ -228,32 +280,25 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       width = Math.max(width, sx + r.w); shelfH = Math.max(shelfH, r.h); sx += r.w + GAP;
     }
     const height = sy + shelfH;
-    for (const t of tiles) t.y = (height - t.oy - t.sz) + Math.floor((t.sz - 1) / 2); // y grows upward in game: flip so the first group is on top
-    const names = [...new Set(tiles.map(t => t.b))];
-    const out = [];
-    const u8 = v => out.push(v & 255), u16 = v => { u8(v >> 8); u8(v); }, i32 = v => { u8(v >>> 24); u8(v >>> 16); u8(v >>> 8); u8(v); };
-    const utf = str => { const enc = new TextEncoder().encode(str); u16(enc.length); enc.forEach(u8); };
+    for (const t of tiles) t.y = (height - t.oy - t.sz) + Math.floor((t.sz - 1) / 2);
     const title = state.targets.map(t => `${R[t.res]?.name} ${fmt(t.rate * state.mul)}${state.mul === 60 ? '/min' : '/s'}`).join(' + ');
-    const tags = [['name', `${title} (wiki)`], ['description', `Buildings for ${title}. Drills and pumps not included. From the Mindustry wiki calculator.`], ['labels', '[]']];
-    u16(width); u16(height);
-    u8(tags.length); for (const [k, v] of tags) { utf(k); utf(v); }
-    u8(names.length); names.forEach(utf);
-    i32(tiles.length);
-    for (const t of tiles) { u8(names.indexOf(t.b)); i32(((t.x & 0xffff) << 16) | (t.y & 0xffff)); u8(0); u8(0); } // block, packed pos, null config, rotation
-    const z = new Blob([new Uint8Array(out)]).stream().pipeThrough(new CompressionStream('deflate'));
-    const body = new Uint8Array(await new Response(z).arrayBuffer());
-    const all = new Uint8Array(5 + body.length);
-    all.set([0x6d, 0x73, 0x63, 0x68, 1]); all.set(body, 5);
-    let bin = ''; all.forEach(c => bin += String.fromCharCode(c));
-    return { tiles, b64: btoa(bin), bytes: all, title, count: tiles.length, width, height, skipped: Object.keys(T.buildings).filter(b => skip.has(b)) };
+    const lay = { tiles: tiles.map(t => ({ block: t.b, x: t.x, y: t.y, rot: 0, config: null, size: t.sz })), width, height };
+    const bytes = await Blueprint.encode(lay, { name: `${title} (wiki)`, description: `Buildings for ${title}. Not wired: connect them yourself.` }, itemIds(), deflate);
+    let bin = ''; bytes.forEach(c => bin += String.fromCharCode(c));
+    return { tiles, b64: btoa(bin), bytes, title, count: tiles.length, width, height, skipped: Object.keys(T.buildings).filter(b => skip.has(b)) };
   }
-  let lastT = null;
+  let lastT = null, lastNodes = null;
   async function showBlueprint() {
-    const bp = await blueprint(lastT);
+    const bp = await blueprint(lastT, lastNodes);
+    window.__bp = bp; // for automated tests
     const box = $('c-bp');
     if (!bp) { box.innerHTML = '<p class="muted">Nothing to put in a blueprint (only drills/pumps).</p>'; return; }
-    box.innerHTML = `<div class="bp"><div class="bp-head"><b>Blueprint</b> <span class="muted">${bp.count} buildings · ${bp.width}×${bp.height} tiles${bp.skipped.length ? ` · not included: ${bp.skipped.map(b => esc(B[b].name)).join(', ')}` : ''}</span></div>
-<div class="bp-prev" style="width:${bp.width * 14}px;height:${bp.height * 14}px">${bp.tiles.map(t => { const off = Math.floor((t.sz - 1) / 2); return `<img src="${B[t.b].icon}" alt="" title="${esc(B[t.b].name)}" style="left:${(t.x - off) * 14}px;top:${(bp.height - (t.y - off) - t.sz) * 14}px;width:${t.sz * 14}px;height:${t.sz * 14}px">`; }).join('')}</div>
+    const head = bp.factory
+      ? `<b>Working factory</b> <span class="muted">${bp.count} blocks · ${bp.width}×${bp.height} tiles${bp.copies > 1 ? ` · makes ${esc(bp.title)}: build <b>${bp.copies}</b> copies for the full rate (one belt carries ~${Blueprint.BUS_MAX} items/s)` : ''}</span>
+<p class="bp-how">Feed ${bp.raws.map(k => `<b>${esc(R[k].name)}</b>`).join(' + ')} into the <span class="port in">IN</span> belt, collect <b>${esc(R[bp.product].name)}</b> from <span class="port out">OUT</span>, send <span class="port ex">EXCESS</span> back to your core, and connect any power node to your grid. Drills ${bp.raws.length ? 'and pumps ' : ''}aren't included.</p>`
+      : `<b>Blueprint</b> <span class="muted">${bp.count} buildings · ${bp.width}×${bp.height} tiles${bp.skipped.length ? ` · not included: ${bp.skipped.map(b => esc(B[b].name)).join(', ')}` : ''}</span>${bp.why?.length ? `<p class="bp-how">Not wired up automatically because ${bp.why.map(esc).join('; ')}. The buildings are laid out for you to connect.</p>` : ''}`;
+    box.innerHTML = `<div class="bp"><div class="bp-head">${head}</div>
+<div class="bp-prev" style="width:${bp.width * 14}px;height:${bp.height * 14}px">${bp.tiles.map(t => { const off = Math.floor((t.sz - 1) / 2); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${(t.x - off) * 14}px;top:${(bp.height - (t.y - off) - t.sz) * 14}px;width:${t.sz * 14}px;height:${t.sz * 14}px${t.b.endsWith('conveyor') ? `;transform:rotate(${-90 * (t.rot ?? 0)}deg)` : ''}">`; }).join('')}${bp.ports ? Object.entries({ in: 'input', out: 'product', ex: 'excess' }).map(([c, k]) => `<span class="port ${c}" style="left:${bp.ports[k][0] * 14 - 4}px;top:${(bp.height - bp.ports[k][1] - 1) * 14 - 16}px">${c === 'in' ? 'IN' : c === 'out' ? 'OUT' : 'EXCESS'}</span>`).join('') : ''}</div>
 <textarea readonly rows="3">${bp.b64}</textarea>
 <div class="bp-actions"><button type="button" id="c-bp-copy">Copy</button><a id="c-bp-dl" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.msch">Download .msch</a><span class="muted small">In game: Schematics → Import → Import from clipboard (or file).</span></div></div>`;
     $('c-bp-dl').href = URL.createObjectURL(new Blob([bp.bytes], { type: 'application/octet-stream' }));
@@ -442,7 +487,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     const bl = Object.entries(T.buildings).sort((a, b) => b[1] - a[1]);
     const raws = Object.entries(primitives(nodes)).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]);
     const by = Object.entries(pool).filter(([, v]) => v > 1e-9); // byproducts nobody used
-    lastT = T;
+    lastT = T; lastNodes = nodes;
     $('c-out').innerHTML = `<div class="calc-sum">
 <div class="sumcard"><h3>Buildings</h3>${bl.map(([b, c]) => `<div class="sline"><a href="${B[b].url}">${ic(B[b].icon)}${esc(B[b].name)}</a><b>${Math.ceil(c - 1e-9)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>

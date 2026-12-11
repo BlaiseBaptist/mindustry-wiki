@@ -1,0 +1,87 @@
+import arc.*;
+import arc.backend.headless.*;
+import arc.struct.*;
+import arc.util.*;
+import arc.util.serialization.*;
+import arc.math.geom.Geometry;
+import mindustry.*;
+import mindustry.content.*;
+import mindustry.core.*;
+import mindustry.game.*;
+import mindustry.gen.*;
+import mindustry.type.*;
+import mindustry.world.*;
+import java.util.*;
+
+/** Runs a generated factory blueprint inside the real game simulation and reports its output rate.
+ *  args: schematic-base64-file ports-json seconds */
+public class Sim implements ApplicationListener {
+    static String[] args;
+    Runnable feeder;
+    public static void main(String[] a) { args = a; Vars.platform = new Platform(){}; Vars.net = new mindustry.net.Net(Vars.platform.getNet()); Log.level = Log.LogLevel.err; new HeadlessApplication(new Sim(), t -> { t.printStackTrace(); System.exit(1); }); }
+    public void init() {
+        try {
+            Core.settings.setDataDirectory(Core.files.local("build/tmpconfig")); Vars.loadLocales = false; Vars.headless = true; Vars.loadSettings(); Vars.init();
+            Core.bundle = I18NBundle.createBundle(new arc.files.Fi("vendor/assets/bundles/bundle"), Locale.ROOT);
+            UI.loadColors(); mindustry.ui.Fonts.loadContentIconsHeadless(); Vars.content.createBaseContent(); Vars.content.createModContent(); Vars.content.init();
+            Schematic s = Schematics.readBase64(new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(args[0]))).trim());
+            JsonValue spec = new JsonReader().parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(args[1]))));
+            int secs = Integer.parseInt(args[2]);
+            int ox = 30, oy = 30;
+            Vars.world.loadGenerator(s.width + 80, s.height + 80, tiles -> tiles.each((x, y) -> tiles.set(x, y, new Tile(x, y, Blocks.stone, Blocks.air, Blocks.air))));
+            Vars.state.rules = new Rules(); Vars.state.rules.waves = false; Vars.state.set(GameState.State.playing);
+            Team team = Team.sharded;
+            for (var st : s.tiles) Vars.world.tile(ox + st.x, oy + st.y).setBlock(st.block, team, st.rotation);
+            for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && st.config != null) b.configureAny(st.config); }
+            JsonValue ports = spec.get("ports");
+            int ix = ox + ports.get("input").getInt(0), iy = oy + ports.get("input").getInt(1);
+            int dir = Vars.world.build(ix, iy).rotation; // conveyor direction
+            int bx = ix - Geometry.d4x(dir), by = iy - Geometry.d4y(dir);
+            String[] raws = spec.get("raws").asStringArray();
+            // feed the input belt with each raw item at 125% of what the chain needs (like a
+            // player's mixed belt); a plain conveyor behind the input acts as the source
+            Tile back = Vars.world.tile(bx, by); back.setBlock(Blocks.titaniumConveyor, team, dir);
+            Building entry = Vars.world.build(ix, iy);
+            float[] want = new float[raws.length], acc = new float[raws.length];
+            for (int i = 0; i < raws.length; i++) want[i] = spec.get("rawRates").getFloat(raws[i]) * 1.25f / 60f;
+            feeder = () -> { for (int i = 0; i < raws.length; i++) { acc[i] += want[i]; Item it = Vars.content.item(raws[i]); while (acc[i] >= 1f && entry.acceptItem(back.build, it)) { entry.handleItem(back.build, it); acc[i] -= 1f; } if (acc[i] > 5f) acc[i] = 5f; } };
+            // excess → void, product → vault we can count
+            int ex = ox + ports.get("excess").getInt(0), ey = oy + ports.get("excess").getInt(1);
+            int ed = Vars.world.build(ex, ey).rotation;
+            Vars.world.tile(ex + Geometry.d4x(ed), ey + Geometry.d4y(ed)).setBlock(Blocks.itemVoid, team, 0);
+            int px = ox + ports.get("product").getInt(0), py = oy + ports.get("product").getInt(1);
+            int pd = Vars.world.build(px, py).rotation;
+            Tile out = Vars.world.tile(px + Geometry.d4x(pd) * 2, py + Geometry.d4y(pd) * 2); out.setBlock(Blocks.vault, team, 0);
+            // power
+            int nx = ox + ports.get("node").getInt(0), ny = oy + ports.get("node").getInt(1);
+            // power source: nearest empty tile to the first node, linked like a player would
+            Tile ps = null;
+            for (int r = 1; r < 6 && ps == null; r++) for (int dx = -r; dx <= r && ps == null; dx++) for (int dy = -r; dy <= r && ps == null; dy++) { Tile t = Vars.world.tile(nx + dx, ny + dy); if (t != null && t.block() == Blocks.air) ps = t; }
+            ps.setBlock(Blocks.powerSource, team, 0); ps.build.configureAny(Vars.world.build(nx, ny).pos());
+            Item product = Vars.content.item(spec.getString("product"));
+            int T = secs * 60, half = T / 2; int atHalf = 0;
+            for (int i = 0; i < T; i++) {
+                Time.delta = 1f; Time.time += 1f; Vars.state.tick += 1;
+                feeder.run(); Groups.update(); Groups.powerGraph.each(g -> g.update());
+                if (i == half) atHalf = out.build.items.get(product);
+            }
+            int end = out.build.items.get(product);
+            System.out.println("RESULT product=" + product.name + " total=" + end + " rate=" + Strings.autoFixed((end - atHalf) / (float)(T - half) * 60f, 3) + "/s");
+            // per-crafter efficiency and vault contents
+            ObjectIntMap<String> unpowered = new ObjectIntMap<>(), idle = new ObjectIntMap<>(), total = new ObjectIntMap<>();
+            for (var st : s.tiles) {
+                var b = Vars.world.build(ox + st.x, oy + st.y);
+                if (b instanceof mindustry.world.blocks.production.GenericCrafter.GenericCrafterBuild g) {
+                    total.increment(st.block.name);
+                    if (g.power != null && g.power.status < 0.99f) unpowered.increment(st.block.name);
+                    if (g.efficiency < 0.5f) idle.increment(st.block.name);
+                }
+                if (b instanceof mindustry.world.blocks.storage.StorageBlock.StorageBuild v && st.block == Blocks.vault) System.out.println("vault@" + st.x + "," + st.y + " " + v.items);
+            }
+            if (System.getProperty("debug") != null) for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && b.block == Blocks.powerNode) System.out.println("  node@" + st.x + "," + st.y + " cfg=" + java.util.Arrays.toString((Object[])st.config) + " links=" + b.power.links.size + " graph=" + b.power.graph.all.size); if (b != null && b.block == Blocks.powerNode && st.config instanceof arc.math.geom.Point2[] pts) for (var pt : pts) { var o = Vars.world.build(ox + st.x + pt.x, oy + st.y + pt.y); System.out.println("     -> " + pt + " " + (o == null ? "null" : o.block.name) + " valid=" + (o != null && ((mindustry.world.blocks.power.PowerNode)Blocks.powerNode).linkValid(b, o)) + " linked=" + (o != null && b.power.links.contains(o.pos()))); } }
+            if (System.getProperty("debug") != null) for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && b.items != null) System.out.println("  " + st.block.name + "@" + st.x + "," + st.y + " r" + st.rotation + " " + b.items + (b.power != null ? " pw=" + b.power.status : "")); }
+            for (var e : total) System.out.println("crafter " + e.key + " x" + e.value + " unpowered=" + unpowered.get(e.key) + " idle=" + idle.get(e.key));
+            System.exit(0);
+        } catch (Throwable t) { t.printStackTrace(); System.exit(1); }
+    }
+}

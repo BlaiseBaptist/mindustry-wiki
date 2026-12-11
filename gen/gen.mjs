@@ -1076,7 +1076,7 @@ const allRecipes = () => (_recipes ??= recipes());
 function calcPage() {
   const rs = allRecipes();
   const res = {};
-  const addRes = (e, type) => { res[e.name] = { name: e.localizedName, type, icon: e.hasIcon ? `/icons/${e.type}/${e.name}.png` : '', url: url(e), planets: planetsOf(e) }; };
+  const addRes = (e, type) => { res[e.name] = { id: e.id, name: e.localizedName, type, icon: e.hasIcon ? `/icons/${e.type}/${e.name}.png` : '', url: url(e), planets: planetsOf(e) }; };
   C.item.filter(e => !e.hidden).forEach(e => addRes(e, 'item'));
   C.liquid.filter(e => !e.hidden).forEach(e => addRes(e, 'liquid'));
   const usedRes = new Set(rs.flatMap(r => [...Object.keys(r.outputs), ...Object.keys(r.inputs)]));
@@ -1095,6 +1095,8 @@ function calcPage() {
   });
   for (const o of overdrive) if (!blocks[o.block]) { const b = get('block', o.block); blocks[o.block] = { name: b.localizedName, icon: o.icon, url: url(b), size: b.fields.size, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   for (const r of rs) if (r.sender && !blocks[r.sender]) { const b = get('block', r.sender); blocks[r.sender] = { name: b.localizedName, icon: `/icons/block/${b.name}.png`, url: url(b), size: b.fields.size, req: {} }; }
+  // logistics blocks used by generated factory blueprints
+  for (const n of ['titanium-conveyor', 'underflow-gate', 'sorter', 'unloader', 'vault', 'power-node']) { const b = get('block', n); if (b && !blocks[n]) blocks[n] = { name: b.localizedName, icon: `/icons/block/${n}.png`, url: url(b), size: b.fields.size, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   write('calc/data.json', JSON.stringify({ version: VERSION, resources: res, blocks, recipes: rs, overdrive }));
   const body = `<h1>Production calculator</h1>
 <p class="muted">Pick what you want to make and how fast. The calculator works back through the whole production chain using the real recipe numbers from v${esc(VERSION)}: how many of each building you need, the raw resources they eat and the total power. Click a recipe to switch which building makes it; tick “supplied” for anything you'll bring in yourself.</p>
@@ -1114,7 +1116,7 @@ function calcPage() {
 </div>
 <div id="c-pop" class="pop" hidden><div class="pop-search"><input id="c-pop-q" type="search" placeholder="Search items, liquids, units…" autocomplete="off"></div><div id="c-pop-list" class="pop-list"></div></div>
 <div id="c-out"></div></div>`;
-  write('calc/index.html', page({ title: 'Production calculator', crumbs: [['/', 'Home'], [null, 'Calculator']], body: body + `<script src="${asset('calc.js')}" defer></script>` }));
+  write('calc/index.html', page({ title: 'Production calculator', crumbs: [['/', 'Home'], [null, 'Calculator']], body: body + `<script src="${asset('blueprint.js')}" defer></script><script src="${asset('calc.js')}" defer></script>` }));
 }
 
 // ---------- home + search ----------
@@ -1139,7 +1141,7 @@ function home(guides) {
 
 // ---------- run ----------
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-for (const f of ['style.css', 'app.js', 'calc.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
+for (const f of ['style.css', 'app.js', 'calc.js', 'blueprint.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
 let n = 0;
 for (const e of byRef.values()) { contentPage(e); n++; }
 numberedSectorPages();
