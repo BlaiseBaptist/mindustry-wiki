@@ -1,0 +1,20 @@
+# Calculator regression cases for dumper/Sim.java at -Dfeed=1.0 -Dverify=true.
+# name|calculator hash (without #)|simulation seconds (first half warms up)
+zenith-quasar|zenith=1&quasar=1&u=min&p=serpulo|24000
+dagger4|dagger=4&u=min&p=serpulo|6000
+fortress2|fortress=2&u=min&p=serpulo|12000
+flare-silicon|flare=3&silicon=60&u=min&p=serpulo|6000
+oil-plastanium|oil=5&plastanium=1&use.oil=spore-press&p=serpulo|1200
+three-overshoot|silicon=1&metaglass=1&pyratite=1&p=serpulo|1200
+erekir-silicon|silicon=3&p=erekir|600
+erekir-silicon-cap|silicon=9.6&p=erekir|1200
+erekir-oxide|oxide=3&raw=water&p=erekir|1200
+erekir-electrolyzer|hydrogen=6&ozone=4&raw=water&p=erekir|500
+erekir-mixed|silicon=3&oxide=3&raw=water&p=erekir|1200
+erekir-locus|locus=1.2&u=min&p=erekir|3000
+erekir-precept|precept=0.8&u=min&p=erekir|12000
+erekir-deep-ship|obviate=0.8&u=min&p=erekir|12000
+erekir-hydrogen-oxide|hydrogen=6&oxide=1&raw=water&p=erekir|1200
+erekir-silicon-locus|silicon=1&locus=1.2&u=min&p=erekir|12000
+erekir-locus-cleroi|locus=1.5&cleroi=1.25&u=min&p=erekir|12000
+erekir-cleroi-locus|cleroi=1.25&locus=1.5&u=min&p=erekir|12000

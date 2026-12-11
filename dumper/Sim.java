@@ -14,10 +14,101 @@ import mindustry.world.*;
 import java.util.*;
 
 /** Runs a generated factory blueprint inside the real game simulation and reports its output rate.
- *  args: schematic-base64-file ports-json seconds */
+ *  args: schematic-base64-file ports-json seconds
+ *  -Dverify=true checks that outputs meet their labels and all blocks have power.
+ *  -Dplanet=erekir checks planet compatibility even for old, untagged exports.
+ *  Use a long, cycle-aligned sample window for exact rates. */
 public class Sim implements ApplicationListener {
     static String[] args;
-    Runnable feeder;
+    static boolean erekir;
+    static class Meter {
+        final String name;
+        final String kind;
+        final double target;
+        final boolean atLeast;
+        final Tile port;
+        Tile out;
+        Liquid liquid;
+        double received, atHalf;
+
+        Meter(JsonValue spec, int ox, int oy, Team team) {
+            this(spec.name, spec.getString("kind"), spec.getDouble("rate", 0),
+                spec.getBoolean("atLeast", false), spec, ox, oy, team);
+        }
+
+        Meter(String name, String kind, double target, boolean atLeast, JsonValue spec, int ox, int oy, Team team) {
+            this.name = name;
+            this.kind = kind;
+            this.target = target;
+            this.atLeast = atLeast;
+            port = at(spec.get("at"), ox, oy);
+            switch (kind) {
+                case "item" -> {
+                    Item expected = Vars.content.item(name);
+                    // Accept every item so a misrouted item fails the test instead of hiding.
+                    var counter = new mindustry.world.blocks.sandbox.ItemVoid("sim-counter-" + name) {{
+                        buildType = () -> new ItemVoidBuild() {
+                            @Override public void handleItem(Building source, Item it) {
+                                if (it != expected) throw new IllegalStateException(name + " OUT carried " + it.name);
+                                received++;
+                            }
+                        };
+                    }};
+                    counter.init();
+                    attach(outside(port, 1), counter, team, port.build.rotation);
+                }
+                case "liquid" -> {
+                    liquid = Vars.content.liquid(name);
+                    out = outside(port, 1);
+                    attach(out, erekir ? Blocks.reinforcedLiquidRouter : Blocks.liquidRouter, team, port.build.rotation);
+                }
+                case "unit" -> {
+                    if (spec.getBoolean("naval", false)) {
+                        // Place just the water a player must leave at the marked naval exit.
+                        Tile edge = at(spec.get("mark"), ox, oy);
+                        int dx = Geometry.d4x(port.build.rotation), dy = Geometry.d4y(port.build.rotation);
+                        for (int i = 1; i <= 5; i++) for (int j = -4; j <= 4; j++) {
+                            Vars.world.tile(edge.x + i * dx + j * dy, edge.y + i * dy + j * dx)
+                                .setFloor((mindustry.world.blocks.environment.Floor)Blocks.water);
+                        }
+                    }
+                    if (port.build.front() != null && port.build.front().tile.solid()) {
+                        throw new IllegalStateException(name + " unit OUT is blocked by " + port.build.front().block.name);
+                    }
+                }
+                default -> throw new IllegalArgumentException("unknown outlet kind " + kind);
+            }
+        }
+
+        void sampleLiquid() {
+            if (liquid == null) return;
+            received += out.build.liquids.get(liquid);
+            for (Liquid other : Vars.content.liquids()) if (other != liquid && (out.build.liquids.get(other) > 1e-4f ||
+                    erekir && port.build.liquids.get(other) > 1e-4f)) {
+                throw new IllegalStateException(name + " OUT carried " + other.name);
+            }
+            out.build.liquids.clear();
+        }
+
+        boolean atUnitExit(Unit u) {
+            var b = port.build;
+            float d = b.block.size * Vars.tilesize / 2f;
+            return u.within(b.x + Geometry.d4x(b.rotation) * d, b.y + Geometry.d4y(b.rotation) * d, Vars.tilesize);
+        }
+    }
+
+    record LiquidFeed(String name, Building source, Building port, Liquid liquid, float rate) {}
+    static Tile at(JsonValue xy, int ox, int oy) {
+        return Vars.world.tile(ox + xy.getInt(0), oy + xy.getInt(1));
+    }
+    static Tile outside(Tile port, int sign) {
+        int dir = port.build.rotation;
+        return Vars.world.tile(port.x + sign * Geometry.d4x(dir), port.y + sign * Geometry.d4y(dir));
+    }
+    static void attach(Tile tile, Block block, Team team, int dir) {
+        if (tile.block() != Blocks.air) throw new IllegalArgumentException("port blocked by " + tile.block().name + " at " + tile.x + "," + tile.y);
+        tile.setBlock(block, team, dir);
+    }
     public static void main(String[] a) { args = a; Vars.platform = new Platform(){}; Vars.net = new mindustry.net.Net(Vars.platform.getNet()); Log.level = Log.LogLevel.err; new HeadlessApplication(new Sim(), t -> { t.printStackTrace(); System.exit(1); }); }
     public void init() {
         try {
@@ -29,59 +120,171 @@ public class Sim implements ApplicationListener {
             int secs = Integer.parseInt(args[2]);
             int ox = 30, oy = 30;
             Vars.world.loadGenerator(s.width + 80, s.height + 80, tiles -> tiles.each((x, y) -> tiles.set(x, y, new Tile(x, y, Blocks.stone, Blocks.air, Blocks.air))));
-            Vars.state.rules = new Rules(); Vars.state.rules.waves = false; Vars.state.set(GameState.State.playing);
+            Vars.state.rules = new Rules();
+            // -Dplanet also validates older schematics without planet metadata.
+            JsonValue ports = spec.get("ports");
+            erekir = "erekir".equals(System.getProperty("planet", ports.getString("planet", "serpulo")));
+            if (erekir) {
+                Planets.erekir.applyRules(Vars.state.rules);
+                // The planet's raw environment mask alone does not exclude
+                // Serpulo logistics. Check the block's planet membership too.
+                for (var st : s.tiles) if (!st.block.databaseTabs.contains(Planets.erekir) ||
+                        !st.block.isPlaceable() || !st.block.supportsEnv(Vars.state.rules.env)) {
+                    throw new IllegalStateException(st.block.name + " is not buildable on Erekir");
+                }
+                System.out.println("Erekir block check: ok");
+            }
+            Vars.state.rules.waves = false;
+            Vars.state.rules.unitCap = 100;
+            Vars.state.set(GameState.State.playing);
             Team team = Team.sharded;
             for (var st : s.tiles) Vars.world.tile(ox + st.x, oy + st.y).setBlock(st.block, team, st.rotation);
             for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && st.config != null) b.configureAny(st.config); }
-            JsonValue ports = spec.get("ports");
-            int ix = ox + ports.get("input").getInt(0), iy = oy + ports.get("input").getInt(1);
-            int dir = Vars.world.build(ix, iy).rotation; // conveyor direction
-            int bx = ix - Geometry.d4x(dir), by = iy - Geometry.d4y(dir);
             String[] raws = spec.get("raws").asStringArray();
-            // feed the input belt with each raw item at 125% of what the chain needs (like a
-            // player's mixed belt); a plain conveyor behind the input acts as the source
-            Tile back = Vars.world.tile(bx, by); back.setBlock(Blocks.titaniumConveyor, team, dir);
-            Building entry = Vars.world.build(ix, iy);
-            float[] want = new float[raws.length], acc = new float[raws.length];
-            for (int i = 0; i < raws.length; i++) want[i] = spec.get("rawRates").getFloat(raws[i]) * 1.25f / 60f;
-            feeder = () -> { for (int i = 0; i < raws.length; i++) { acc[i] += want[i]; Item it = Vars.content.item(raws[i]); while (acc[i] >= 1f && entry.acceptItem(back.build, it)) { entry.handleItem(back.build, it); acc[i] -= 1f; } if (acc[i] > 5f) acc[i] = 5f; } };
-            // excess → void, product → vault we can count
-            int ex = ox + ports.get("excess").getInt(0), ey = oy + ports.get("excess").getInt(1);
-            int ed = Vars.world.build(ex, ey).rotation;
-            Vars.world.tile(ex + Geometry.d4x(ed), ey + Geometry.d4y(ed)).setBlock(Blocks.itemVoid, team, 0);
-            int px = ox + ports.get("product").getInt(0), py = oy + ports.get("product").getInt(1);
-            int pd = Vars.world.build(px, py).rotation;
-            Tile out = Vars.world.tile(px + Geometry.d4x(pd) * 2, py + Geometry.d4y(pd) * 2); out.setBlock(Blocks.vault, team, 0);
+            float[] want = new float[raws.length], acc = new float[raws.length]; int[] fed = new int[raws.length];
+            Building[] entries = new Building[raws.length], belts = new Building[raws.length];
+            float feedScale = Float.parseFloat(System.getProperty("feed", "1.0"));
+            for (int j = 0; j < raws.length; j++) {
+                JsonValue in = ports.get("items").get(raws[j]);
+                Tile port = at(in.get("at"), ox, oy), back = outside(port, -1);
+                entries[j] = port.build;
+                attach(back, erekir ? Blocks.duct : Blocks.conveyor, team, port.build.rotation);
+                belts[j] = back.build;
+                want[j] = in.getFloat("rate") * feedScale / 60f;
+            }
+            var liquids = new ArrayList<LiquidFeed>();
+            if (ports.has("liquids")) for (JsonValue in : ports.get("liquids")) {
+                Tile port = at(in.get("at"), ox, oy), back = outside(port, -1);
+                attach(back, erekir ? Blocks.reinforcedConduit : Blocks.pulseConduit, team, port.build.rotation);
+                liquids.add(new LiquidFeed(in.name, back.build, port.build, Vars.content.liquid(in.name), in.getFloat("rate") * feedScale));
+            }
+            if (!ports.get("excess").isNull()) attach(outside(at(ports.get("excess"), ox, oy), 1), Blocks.itemVoid, team, 0);
+            var liquidByproducts = new ArrayList<Meter>();
+            if (ports.has("byproducts")) for (JsonValue exit : ports.get("byproducts")) {
+                boolean liquid = exit.getBoolean("liquid", false);
+                if (erekir && liquid) {
+                    liquidByproducts.add(new Meter(exit.get("resources").getString(0), "liquid", 0, true, exit, ox, oy, team));
+                } else {
+                    attach(outside(at(exit.get("at"), ox, oy), 1), liquid ? Blocks.liquidVoid : Blocks.itemVoid, team, 0);
+                }
+            }
+            var meters = new ArrayList<Meter>();
+            for (JsonValue exit : ports.get("products")) meters.add(new Meter(exit, ox, oy, team));
+            var unitMeters = meters.stream().filter(m -> m.kind.equals("unit")).toList();
+            var finished = new Seq<Unit>();
+            if (ports.has("seeds")) for (JsonValue seed : ports.get("seeds")) {
+                Building b = at(seed.get("craftAt"), ox, oy).build;
+                String res = seed.getString("res");
+                int amount = seed.getInt("amount");
+                if (seed.getBoolean("liquid")) b.liquids.add(Vars.content.liquid(res), amount);
+                else b.items.add(Vars.content.item(res), amount);
+            }
             // power
-            int nx = ox + ports.get("node").getInt(0), ny = oy + ports.get("node").getInt(1);
+            if (erekir && ports.has("powerFeed")) {
+                // Use adjacency to the indicated beam node. No sandbox
+                // PowerNode links may conceal a disconnected beam network.
+                attach(at(ports.get("powerFeed"), ox, oy), Blocks.powerSource, team, 0);
+            } else if (!ports.get("node").isNull()) {
+                int nx = ox + ports.get("node").getInt(0), ny = oy + ports.get("node").getInt(1);
             // power source: nearest empty tile to the first node, linked like a player would
-            Tile ps = null;
-            for (int r = 1; r < 6 && ps == null; r++) for (int dx = -r; dx <= r && ps == null; dx++) for (int dy = -r; dy <= r && ps == null; dy++) { Tile t = Vars.world.tile(nx + dx, ny + dy); if (t != null && t.block() == Blocks.air) ps = t; }
-            ps.setBlock(Blocks.powerSource, team, 0); ps.build.configureAny(Vars.world.build(nx, ny).pos());
-            Item product = Vars.content.item(spec.getString("product"));
-            int T = secs * 60, half = T / 2; int atHalf = 0;
+                Tile ps = null;
+                for (int r = 1; r < 6 && ps == null; r++) for (int dx = -r; dx <= r && ps == null; dx++) for (int dy = -r; dy <= r && ps == null; dy++) { Tile t = Vars.world.tile(nx + dx, ny + dy); if (t != null && t.block() == Blocks.air) ps = t; }
+                ps.setBlock(Blocks.powerSource, team, 0); ps.build.configureAny(Vars.world.build(nx, ny).pos());
+            }
+            // Warm up in the first half; report throughput only for the second half.
+            int T = secs * 60, half = T / 2; int[] fedHalf = null;
+            double[] liquidFed = new double[liquids.size()];
             for (int i = 0; i < T; i++) {
                 Time.delta = 1f; Time.time += 1f; Vars.state.tick += 1;
-                feeder.run(); Groups.update(); Groups.powerGraph.each(g -> g.update());
-                if (i == half) atHalf = out.build.items.get(product);
+                for (int j = 0; j < raws.length; j++) {
+                    acc[j] += want[j];
+                    Item it = Vars.content.item(raws[j]);
+                    while (acc[j] >= 1f && entries[j].acceptItem(belts[j], it)) {
+                        entries[j].handleItem(belts[j], it);
+                        acc[j] -= 1f;
+                        fed[j]++;
+                    }
+                    acc[j] = Math.min(5f, acc[j]);
+                }
+                for (int j = 0; j < liquids.size(); j++) {
+                    var f = liquids.get(j);
+                    float amount = Math.min(f.rate / 60f, f.port.block.liquidCapacity - f.port.liquids.get(f.liquid));
+                    if (amount > 0 && f.port.acceptLiquid(f.source, f.liquid)) {
+                        f.port.handleLiquid(f.source, f.liquid, amount);
+                        if (i >= half) liquidFed[j] += amount;
+                    }
+                }
+                Groups.update(); Groups.powerGraph.each(g -> g.update());
+                for (var meter : meters) meter.sampleLiquid();
+                for (var meter : liquidByproducts) meter.sampleLiquid();
+                if (!unitMeters.isEmpty()) {
+                    Groups.unit.each(u -> {
+                        for (var meter : unitMeters) if (meter.atUnitExit(u)) {
+                            if (!u.type.name.equals(meter.name)) throw new IllegalStateException(meter.name + " OUT spawned " + u.type.name);
+                            meter.received++;
+                            finished.add(u);
+                            return;
+                        }
+                        throw new IllegalStateException("unit spawned away from its marked OUT: " + u.type.name);
+                    });
+                    finished.each(Unit::remove);
+                    finished.clear();
+                }
+                for (int j = 0; j < raws.length; j++) {
+                    if (entries[j].items.total() != entries[j].items.get(Vars.content.item(raws[j]))) {
+                        throw new IllegalStateException("mixed input for " + raws[j] + ": " + entries[j].items);
+                    }
+                }
+                if (i == half - 1) {
+                    fedHalf = fed.clone();
+                    for (var meter : meters) meter.atHalf = meter.received;
+                    for (var meter : liquidByproducts) meter.atHalf = meter.received;
+                }
             }
-            int end = out.build.items.get(product);
-            System.out.println("RESULT product=" + product.name + " total=" + end + " rate=" + Strings.autoFixed((end - atHalf) / (float)(T - half) * 60f, 3) + "/s");
-            // per-crafter efficiency and vault contents
+            boolean verify = Boolean.getBoolean("verify");
+            int rateProblems = 0;
+            for (var m : meters) {
+                double measured = (m.received - m.atHalf) * 60 / (T - half);
+                System.out.printf(Locale.ROOT, "RESULT product=%s total=%.3f measured=%.3f rate=%.6f/s (asked %.6f/s)%n",
+                    m.name, m.received, m.received - m.atHalf, measured, m.target);
+                // Allow 2% under the target and only floating-point noise above an exact label.
+                if (verify && (measured < m.target * .98 || !m.atLeast && measured > m.target * 1.00001)) {
+                    System.out.println("rate mismatch at " + m.name + " OUT (" + (m.atLeast ? "minimum" : "exact") + ")");
+                    rateProblems++;
+                }
+            }
+            for (int i = 0; i < raws.length; i++) System.out.println("fed " + raws[i] + " " + Strings.autoFixed((fed[i] - fedHalf[i]) / (float)(T - half) * 60f, 3) + "/s (asked " + Strings.autoFixed(want[i] * 60f, 3) + ")");
+            for (int j = 0; j < liquids.size(); j++) {
+                var f = liquids.get(j);
+                System.out.printf(Locale.ROOT, "fed %s %.3f/s (asked %.3f)%n", f.name, liquidFed[j] * 60 / (T - half), f.rate);
+            }
+            for (var m : liquidByproducts) System.out.printf(Locale.ROOT, "byproduct %s %.6f/s%n",
+                m.name, (m.received - m.atHalf) * 60 / (T - half));
+            // Per-crafter efficiency and all powered blocks, including phase conveyors.
             ObjectIntMap<String> unpowered = new ObjectIntMap<>(), idle = new ObjectIntMap<>(), total = new ObjectIntMap<>();
+            int powerProblems = 0;
             for (var st : s.tiles) {
                 var b = Vars.world.build(ox + st.x, oy + st.y);
-                if (b instanceof mindustry.world.blocks.production.GenericCrafter.GenericCrafterBuild g) {
+                if (b.block.consPower != null && b.power.status < 0.99f) powerProblems++;
+                if (b instanceof mindustry.world.blocks.production.GenericCrafter.GenericCrafterBuild || b instanceof mindustry.world.blocks.production.Separator.SeparatorBuild || b instanceof mindustry.world.blocks.units.UnitBlock.UnitBuild) {
                     total.increment(st.block.name);
-                    if (g.power != null && g.power.status < 0.99f) unpowered.increment(st.block.name);
-                    if (g.efficiency < 0.5f) idle.increment(st.block.name);
+                    if (b.power != null && b.power.status < 0.99f) unpowered.increment(st.block.name);
+                    if (b.efficiency < 0.5f) idle.increment(st.block.name);
                 }
                 if (b instanceof mindustry.world.blocks.storage.StorageBlock.StorageBuild v && st.block == Blocks.vault) System.out.println("vault@" + st.x + "," + st.y + " " + v.items);
             }
             if (System.getProperty("debug") != null) for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && b.block == Blocks.powerNode) System.out.println("  node@" + st.x + "," + st.y + " cfg=" + java.util.Arrays.toString((Object[])st.config) + " links=" + b.power.links.size + " graph=" + b.power.graph.all.size); if (b != null && b.block == Blocks.powerNode && st.config instanceof arc.math.geom.Point2[] pts) for (var pt : pts) { var o = Vars.world.build(ox + st.x + pt.x, oy + st.y + pt.y); System.out.println("     -> " + pt + " " + (o == null ? "null" : o.block.name) + " valid=" + (o != null && ((mindustry.world.blocks.power.PowerNode)Blocks.powerNode).linkValid(b, o)) + " linked=" + (o != null && b.power.links.contains(o.pos()))); } }
             if (System.getProperty("debug") != null) for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && b.items != null) System.out.println("  " + st.block.name + "@" + st.x + "," + st.y + " r" + st.rotation + " " + b.items + (b.power != null ? " pw=" + b.power.status : "")); }
+            if (System.getProperty("debug") != null) for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && b.liquids != null) System.out.println("  " + st.block.name + "@" + st.x + "," + st.y + " r" + st.rotation + " " + b.liquids.current() + "=" + b.liquids.currentAmount()); }
+            if (System.getProperty("debug") != null) for (var st : s.tiles) {
+                if (Vars.world.build(ox + st.x, oy + st.y) instanceof mindustry.world.blocks.units.UnitBlock.UnitBuild u) {
+                    System.out.println("  " + st.block.name + " progress=" + u.progress + " payload=" + u.payload
+                        + " front=" + (u.front() == null ? "air" : u.front().block.name) + " efficiency=" + u.efficiency);
+                }
+            }
+            System.out.println("unpowered=" + powerProblems);
             for (var e : total) System.out.println("crafter " + e.key + " x" + e.value + " unpowered=" + unpowered.get(e.key) + " idle=" + idle.get(e.key));
-            System.exit(0);
+            System.exit(verify && (meters.isEmpty() || powerProblems + rateProblems > 0) ? 2 : 0);
         } catch (Throwable t) { t.printStackTrace(); System.exit(1); }
     }
 }

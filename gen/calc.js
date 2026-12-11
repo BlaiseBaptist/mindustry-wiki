@@ -5,6 +5,8 @@
   const R = D.resources, B = D.blocks;
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // Keep fractional feeds (including loop make-up inputs) from rounding away.
+  const fmtFeed = v => v > 0 && v < 1 ? String(+v.toPrecision(4)) : fmt(v);
   const fmt = (n, d = 2) => n >= 1000 ? Math.round(n).toLocaleString() : String(+n.toFixed(d));
   const perMin = r => R[r]?.type === 'unit' || R[r]?.type === 'payload';
   const rateTxt = (r, v) => perMin(r) ? `${fmt(v * 60)} <small>/min</small>` : `${fmt(v)} <small>${unitLbl(r)}</small>`;
@@ -71,9 +73,12 @@
   const resOnPlanet = r => !state.planet || !R[r].planets.length || R[r].planets.includes(state.planet);
   // Pools of cryofluid only exist on a few maps, so default to making it instead of pumping it.
   const rarePump = (r, res) => r.kind === 'pump' && res === 'cryofluid' ? 1 : 0;
+  // Water extractors don't need a pool.
+  const floorWater = (r, res) => res === 'water' && r.kind === 'pump' && !r.anywhere ? 1 : 0;
   const candidates = res => D.recipes.filter(r => r.outputs[res] > 0 && onPlanet(r)).sort((a, b) =>
     (a.kind === 'import') - (b.kind === 'import') ||
     rarePump(a, res) - rarePump(b, res) ||
+    floorWater(a, res) - floorWater(b, res) ||
     (a.random ? 1 : 0) - (b.random ? 1 : 0) ||
     Object.keys(a.inputs).length - Object.keys(b.inputs).length ||
     (a.power > 0) - (b.power > 0) ||
@@ -108,7 +113,8 @@
   const snapPool = () => Object.assign(Object.create(null), pool);
   function expand(res, rate, path = []) {
     const node = { res, rate, children: [] };
-    if (state.raw.has(res) || path.includes(res) || path.length > 14) { node.leaf = path.includes(res) ? 'loop' : 'supplied'; return node; }
+    const supplied = state.raw.has(res), loop = path.includes(res);
+    if (supplied || loop || path.length > 14) { node.leaf = !supplied && loop ? 'loop' : 'supplied'; return node; }
     const avail = res === 'power' ? 0 : pool[res] ?? 0;
     if (avail > 1e-12) {
       const take = Math.min(avail, rate);
@@ -216,46 +222,129 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   }
 
   // ---- blueprint ----
-  // A working factory when every crafting step can be auto-wired (item inputs only, ≤2 kinds,
-  // ≤2×2 crafters, one output); otherwise the buildings are packed loose for hand wiring.
+  // Auto-wire crafting stages when their item bus and liquid connections fit;
+  // otherwise pack the buildings loose for hand wiring.
   const deflate = async bytes => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
-  const itemIds = () => Object.fromEntries(Object.entries(R).filter(([, v]) => v.type === 'item').map(([k, v]) => [k, v.id]));
+  const contentIds = () => Object.fromEntries(Object.entries(R).filter(([, v]) => ['item', 'unit'].includes(v.type)).map(([k, v]) => [k, v.id]));
   function factoryStages(nodes) {
-    const stages = new Map(), why = [];
+    const stages = new Map(), primary = new Map(), reused = new Set(), credits = new Set(), why = [];
+    const external = new Set();
+    // Upgrades take externally supplied coolant/gas, not a second factory chain.
+    const findLiquids = n => {
+      if (n.recipe?.unitMode === 'upgrade') for (const k of Object.keys(n.recipe.inputs)) if (R[k]?.type === 'liquid') external.add(k);
+      n.children.forEach(findLiquids);
+    };
+    nodes.forEach(findLiquids);
     const walk = n => {
-      if (!n.recipe || n.leaf) return;
-      const r = n.recipe;
-      if (r.kind === 'craft') {
-        const st = stages.get(r.key) ?? { key: r.key, block: r.block, size: B[r.block].size ?? 1, out: n.res, inputs: {}, count: 0 };
-        st.count += n.count;
-        for (const [k, v] of Object.entries(r.inputs)) st.inputs[k] = v;
-        stages.set(r.key, st);
-        const ins = Object.keys(r.inputs), outs = Object.keys(r.outputs);
-        if (ins.some(k => R[k]?.type !== 'item')) why.push(`${B[r.block].name} needs ${ins.filter(k => R[k]?.type !== 'item').map(k => R[k]?.name ?? k).join(', ')}`);
-        else if (ins.length > 2 || (ins.length === 2 && (B[r.block].size ?? 1) < 2)) why.push(`${B[r.block].name} takes ${ins.length} different items`);
-        if (outs.length > 1) why.push(`${B[r.block].name} has several outputs`);
-      } else if (!['drill', 'pump', 'import'].includes(r.kind) && !(r.kind === 'power')) why.push(`${B[r.block].name} (${r.kind}) isn't auto-wired yet`);
+      if (n.fromBy || n.leaf === 'loop') reused.add(n.res);
+      if (n.fromBy) credits.add(n.res);
+      if (!n.recipe || n.leaf || external.has(n.res)) return;
+      const r = n.recipe, name = B[r.block].name;
+      // Raw items and pumped/extracted liquids are supplied from outside.
+      if (['drill', 'pump', 'import'].includes(r.kind) || r.block === 'vent-condenser') {
+        const loopsBelow = x => x.leaf === 'loop' || x.children.some(loopsBelow);
+        if (n.children.some(loopsBelow)) why.push(`the recipe loop goes through ${name}, which must be supplied from outside`);
+        return;
+      }
+      if (r.unitMode === 'assembler') {
+        why.push(`${name} needs separately delivered unit and block payloads${r.note ? ` and ${r.note.replace('needs ', '')}` : ''}`);
+        return;
+      }
+      if (state.planet === 'erekir' && !r.planets.includes('erekir') && r.kind !== 'power') {
+        why.push(`${name} isn't buildable on Erekir`);
+        return;
+      }
+      if (state.planet === 'erekir' && r.inputs.heat > 0) {
+        why.push(`${name} needs ${r.inputs.heat} heat per building; Erekir heat networks aren't auto-wired`);
+        return;
+      }
+      if (r.kind === 'craft' || r.unitMode) {
+        primary.set(n.res, r.key);
+        let st = stages.get(r.key);
+        if (!st) {
+          // Key by recipe, not resource: one set of buildings can make several needed outputs.
+          const ofType = (rates, type) => Object.fromEntries(Object.entries(rates).filter(([k]) => R[k]?.type === type));
+          st = {
+            key: r.key, block: r.block, size: B[r.block].size ?? 1, out: n.res, count: 0, power: r.power > 0,
+            inputs: ofType(r.inputs, 'item'), liquidInputs: ofType(r.inputs, 'liquid'),
+            itemOutputs: ofType(r.outputs, 'item'), liquidOutputs: ofType(r.outputs, 'liquid'),
+            liquidDirs: r.liquidDirs ?? {}, random: !!r.random,
+            craftSeconds: r.craftSeconds ?? 2, liquidCapacity: r.liquidCapacity ?? 10,
+            unit: r.kind === 'unit', naval: R[n.res].naval, unitRate: r.kind === 'unit' ? r.outputs[n.res] : null,
+            unitConfig: r.unitMode === 'factory' ? n.res : null,
+            unitInput: Object.keys(r.inputs).find(k => R[k]?.type === 'unit'),
+            needsErekir: r.planets.length > 0 && !r.planets.includes('serpulo')
+          };
+          stages.set(r.key, st);
+        }
+        st.count += n.count * (n.od ?? 1); // no overdrive projector: count unboosted buildings
+        for (const res of Object.keys(r.inputs)) {
+          if (!['item', 'liquid'].includes(R[res]?.type) && res !== st.unitInput) why.push(`${name} needs ${R[res]?.name ?? res}, which the factory cannot route`);
+        }
+        if (!['item', 'liquid'].includes(R[n.res]?.type) && !st.unit) why.push(`${name} makes ${R[n.res]?.name ?? n.res}, which the factory cannot route`);
+        const outletDirs = Object.keys(st.liquidOutputs).map(k => st.liquidDirs[k]);
+        if (outletDirs.length > 1 && (outletDirs.includes(undefined) || new Set(outletDirs).size < outletDirs.length)) {
+          why.push(`${name} has liquid outputs without separate outlet faces`);
+        }
+      } else if (r.kind !== 'power') why.push(`${name} (${r.kind}) isn't auto-wired yet`);
       n.children.forEach(walk);
     };
     nodes.filter(n => !n.selfPower).forEach(walk);
-    return { stages: [...stages.values()], why: [...new Set(why)] };
+    for (const k of reused) {
+      if (state.raw.has(k) || external.has(k) || primary.has(k)) continue;
+      const p = [...stages.values()].find(s => s.itemOutputs[k] || s.liquidOutputs[k]);
+      if (p) primary.set(k, p.key);
+      else if (!why.length) why.push(`no in-factory crafter supplies the reused ${R[k]?.name ?? k}`);
+    }
+    for (const { res } of state.targets) {
+      if (!primary.has(res) && !why.length) why.push(`${R[res].name} has no in-factory producer`);
+    }
+    for (const k of external) if ([...stages.values()].some(s => s.liquidOutputs[k])) {
+      why.push(`${R[k].name} must be supplied to the upgrade lane but is also produced inside the factory`);
+    }
+    return { stages: [...stages.values()], primary, credits, why: [...new Set(why)] };
   }
+  const outLabel = res => `${R[res].name.toUpperCase()} OUT`;
+  const outRate = p => `${p.atLeast ? 'at least ' : ''}${fmtFeed(p.rate * (p.kind === 'unit' ? 60 : 1))}${p.kind === 'unit' ? '/min' : p.kind === 'liquid' ? ' units/s' : '/s'}`;
+  const outMedium = (p, erekir) => p.kind === 'unit' ? p.naval ? 'unit exit into open water' : 'unit exit' : p.kind === 'liquid' ? 'conduit' : erekir ? 'duct' : 'item bridge';
   async function factoryBlueprint(nodes) {
-    const product = state.targets[0].res;
-    const { stages, why } = factoryStages(nodes);
-    if (why.length || !stages.length || !stages.some(s => s.out === product)) return { why: why.length ? why : ['the product isn\'t made by a crafter'] };
-    // the bus carries every raw input plus the intermediates; split into copies past belt capacity
-    const made = new Set(stages.map(s => s.out));
-    const load = stages.reduce((t, s) => t + Object.entries(s.inputs).reduce((a, [k, v]) => a + v * s.count, 0), 0);
-    const copies = Math.max(1, Math.ceil(load / Blueprint.BUS_MAX));
-    const per = stages.map(s => ({ ...s, count: s.count / copies }));
-    const order = Blueprint.plan(per, product);
-    const lay = Blueprint.layout(order, product);
-    const title = `${R[product].name} ${fmt(state.targets[0].rate * state.mul / copies)}${state.mul === 60 ? '/min' : '/s'}`;
-    const raws = [...new Set(per.flatMap(s => Object.keys(s.inputs)).filter(k => !made.has(k)))];
-    const rawRates = Object.fromEntries(raws.map(k => [k, per.reduce((t, s) => t + (s.inputs[k] ?? 0) * s.count, 0)]));
-    const bytes = await Blueprint.encode(lay, { name: `${title} factory (wiki)`, description: `Feed ${raws.map(k => R[k].name).join(' + ')} into the input belt; ${R[product].name} comes out of the product belt. Route the excess belt back to your core. Connect one power node to your grid.` }, itemIds(), deflate);
-    return { lay, bytes, title, copies, raws, rawRates, product, order };
+    const targets = Object.create(null);
+    for (const { res, rate } of state.targets) targets[res] = (targets[res] ?? 0) + rate;
+    const { stages, primary, credits, why } = factoryStages(nodes);
+    if (why.length) return { why };
+    const plan = Blueprint.plan(stages, targets, primary, credits);
+    if (plan.why) return { why: [plan.why] };
+    const erekir = state.planet === 'erekir';
+    const factory = Blueprint.factory(plan, { erekir });
+    if (factory.why) return { why: [factory.why] };
+    const { fed, lay, phase, copies } = factory;
+    const title = Object.entries(lay.ports.products).map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
+    const raws = Object.keys(fed.raw), rawRates = fed.raw;
+    const inlet = res => `${R[res].name} IN`;
+    const outputs = lay.ports.byproducts.flatMap(p => p.resources).map(k => R[k].name);
+    const prime = p => `Before starting, put ${p.amount} ${p.liquid ? 'units of ' : ''}${R[p.res].name} into the loop ${p.liquid ? 'via a temporary conduit' : 'crafter'} at tile ${p.at.join(', ')}.`;
+    const needsErekir = stages.some(s => s.needsErekir);
+    const mixedRules = 'Uses Serpulo logistics with Erekir buildings; use a ruleset that allows both.';
+    const description = [
+      copies > 1 && `Build ${copies} copies for the full request. Rates below are for one copy.`,
+      ...Object.entries(lay.ports.items).map(([res, p]) =>
+        `Feed ${fmtFeed(p.rate)}/s at ${inlet(res)} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
+      ...Object.entries(lay.ports.liquids).map(([res, p]) =>
+        `Supply ${fmtFeed(p.rate)} units/s at ${inlet(res)} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
+      ...Object.entries(lay.ports.products).map(([res, p]) =>
+        `Collect ${outRate(p)} at ${outLabel(res)} (${outMedium(p, erekir)}, ${p.side} side, tile ${p.mark.join(', ')}).`),
+      Object.values(lay.ports.products).some(p => p.kind === 'unit') && 'Keep unit exits clear and move finished units away. The map unit cap still applies.',
+      lay.ports.excess && `Route the EXCESS ${erekir ? 'duct' : 'bridge'} back to your core.`,
+      outputs.length && `Keep the BYPRODUCTS exits clear: ${[...new Set(outputs)].join(', ')}.`,
+      ...lay.ports.seeds.map(prime),
+      lay.ports.node && (erekir ?
+        `Bring beam power next to the beam node, at tile ${lay.ports.powerFeed.join(', ')}.` :
+        'Connect one power node to your grid.'),
+      stages.some(s => s.random) && 'Random recipes reach the listed rate on average.',
+      !erekir && needsErekir && mixedRules
+    ].filter(Boolean).join(' ');
+    const bytes = await Blueprint.encode(lay, { name: `${title} factory (wiki)`, description }, contentIds(), deflate);
+    return { lay, bytes, title, copies, raws, rawRates, phase, erekir, random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
   }
   async function blueprint(T, nodes) {
     try {
@@ -263,7 +352,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       if (f.lay) {
         const tiles = f.lay.tiles.map(t => ({ b: t.block, x: t.x, y: t.y, sz: t.size, rot: t.rot }));
         let bin = ''; f.bytes.forEach(c => bin += String.fromCharCode(c));
-        return { factory: true, tiles, b64: btoa(bin), bytes: f.bytes, title: f.title, count: tiles.length, width: f.lay.width, height: f.lay.height, skipped: [], copies: f.copies, raws: f.raws, rawRates: f.rawRates, product: f.product, ports: f.lay.ports, rows: f.lay.rows };
+        return { factory: true, tiles, b64: btoa(bin), bytes: f.bytes, title: f.title, count: tiles.length, width: f.lay.width, height: f.lay.height, skipped: [], copies: f.copies, raws: f.raws, rawRates: f.rawRates, ports: f.lay.ports, rows: f.lay.rows, phase: f.phase, erekir: f.erekir, random: f.random, logisticsNote: f.logisticsNote };
       }
       var why = f.why;
     } catch (e) { console.error(e); var why = [String(e)]; }
@@ -273,7 +362,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   }
   // fallback: every building, packed by type with gaps for conveyors, for wiring by hand
   async function looseBlueprint(T) {
-    const skip = new Set(D.recipes.filter(r => (r.kind === 'drill' || r.kind === 'pump') && !r.anywhere).map(r => r.block)); // need ore / liquid floor
+    const skip = new Set(D.recipes.filter(r => r.kind === 'drill' || r.kind === 'pump' || r.block === 'vent-condenser').map(r => r.block)); // supplied from outside
     const groups = Object.entries(T.buildings).filter(([b]) => !skip.has(b)).map(([b, c]) => [b, ceilN(c)]).filter(([, n]) => n > 0)
       .sort((a, b) => (B[b[0]].size ?? 1) - (B[a[0]].size ?? 1));
     const od = odInfo();
@@ -297,7 +386,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     for (const t of tiles) t.y = (height - t.oy - t.sz) + Math.floor((t.sz - 1) / 2);
     const title = state.targets.map(t => `${R[t.res]?.name} ${fmt(t.rate * state.mul)}${state.mul === 60 ? '/min' : '/s'}`).join(' + ');
     const lay = { tiles: tiles.map(t => ({ block: t.b, x: t.x, y: t.y, rot: 0, config: null, size: t.sz })), width, height };
-    const bytes = await Blueprint.encode(lay, { name: `${title} (wiki)`, description: `Buildings for ${title}. Not wired: connect them yourself.` }, itemIds(), deflate);
+    const bytes = await Blueprint.encode(lay, { name: `${title} (wiki)`, description: `Buildings for ${title}. Not wired: connect them yourself.` }, contentIds(), deflate);
     let bin = ''; bytes.forEach(c => bin += String.fromCharCode(c));
     return { tiles, b64: btoa(bin), bytes, title, count: tiles.length, width, height, skipped: Object.keys(T.buildings).filter(b => skip.has(b)) };
   }
@@ -307,12 +396,40 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     window.__bp = bp; // for automated tests
     const box = $('c-bp');
     if (!bp) { box.innerHTML = '<p class="muted">Nothing to put in a blueprint (only drills/pumps).</p>'; return; }
+    const chip = (kind, label) => `<span class="port ${kind}">${esc(label)}</span>`;
+    const items = Object.entries(bp.ports?.items ?? {}), liquids = Object.entries(bp.ports?.liquids ?? {});
+    const products = Object.entries(bp.ports?.products ?? {}), byproducts = bp.ports?.byproducts ?? [];
+    const byLabel = i => byproducts.length === 1 ? 'BYPRODUCTS' : `BYPRODUCTS ${i + 1}`;
+    const ports = bp.ports ? [
+      ...products.map(([res, p]) => ['out', `${outLabel(res)} · ${outRate(p)}`, p.mark]),
+      ['ex', 'EXCESS', bp.ports.excess],
+      ['in', 'POWER', bp.erekir ? bp.ports.node : null],
+      ...items.map(([res, p]) => ['in', `${R[res].name.toUpperCase()} IN`, p.at]),
+      ...liquids.map(([res, p]) => ['in', `${R[res].name.toUpperCase()} IN`, p.at]),
+      ...byproducts.map((p, i) => ['ex', byLabel(i), p.at]),
+      ...bp.ports.seeds.map(p => ['in', `PRIME ${R[p.res].name.toUpperCase()}`, p.at])
+    ].filter(([, , at]) => at) : [];
+    const instructions = bp.factory ? [
+      ...items.map(([res, p]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', `${R[res].name.toUpperCase()} IN`)} from the ${p.from}.`),
+      ...liquids.map(([res, p]) => `Supply <b>${fmtFeed(p.rate)} units/s ${esc(R[res].name)}</b> at ${chip('in', `${R[res].name.toUpperCase()} IN`)} from the ${p.from}.`),
+      ...products.map(([res, p]) => `Collect <b>${outRate(p)} ${esc(R[res].name)}</b> from the ${chip('out', outLabel(res))} ${outMedium(p, bp.erekir)} facing ${p.side}.`),
+      products.some(([, p]) => p.kind === 'unit') && 'Keep the unit exits clear and move finished units away. The map unit cap still applies.',
+      products.some(([, p]) => p.naval) && 'Place naval exits at the shore, facing open water.',
+      bp.ports.excess && `Send ${chip('ex', 'EXCESS')} back to your core.`,
+      ...byproducts.map((p, i) => `Keep ${chip('ex', byLabel(i))} clear (${p.resources.map(k => esc(R[k].name)).join(', ')}).`),
+      ...bp.ports.seeds.map(p => `Before starting, prime the marked loop input with ${p.amount} ${p.liquid ? 'units of ' : ''}${esc(R[p.res].name)}${p.liquid ? ' via a temporary conduit' : ' in the crafter'}.`),
+      bp.ports.node && (bp.erekir ? `Connect the marked ${chip('in', 'POWER')} beam node to your grid from tile ${bp.ports.powerFeed.join(', ')}.` :
+        'Connect any power node to your grid.'),
+      bp.random && 'Random recipes reach the listed rate on average.',
+      !bp.erekir && items.some(([, p]) => p.rate > Blueprint.BUS_MAX) && 'Use a phase conveyor link at any inlet above one item bridge’s capacity.',
+      esc(bp.logisticsNote)
+    ].filter(Boolean).join(' ') : '';
     const head = bp.factory
-      ? `<b>Working factory</b> <span class="muted">${bp.count} blocks · ${bp.width}×${bp.height} tiles${bp.copies > 1 ? ` · makes ${esc(bp.title)}: build <b>${bp.copies}</b> copies for the full rate (one belt carries ~${Blueprint.BUS_MAX} items/s)` : ''}</span>
-<p class="bp-how">Feed ${bp.raws.map(k => `<b>${esc(R[k].name)}</b>`).join(' + ')} into the <span class="port in">IN</span> belt, collect <b>${esc(R[bp.product].name)}</b> from <span class="port out">OUT</span>, send <span class="port ex">EXCESS</span> back to your core, and connect any power node to your grid. Drills ${bp.raws.length ? 'and pumps ' : ''}aren't included.</p>`
+      ? `<b>Working factory: ${esc(bp.title)}</b> <span class="muted">${bp.count} blocks · ${bp.width}×${bp.height} tiles${bp.copies > 1 ? ` per copy · build <b>${bp.copies}</b> copies for the full rates` : ''}${bp.phase ? ' · bus on phase conveyors' : ''}</span>
+<p class="bp-how">${instructions}</p>`
       : `<b>Blueprint</b> <span class="muted">${bp.count} buildings · ${bp.width}×${bp.height} tiles${bp.skipped.length ? ` · not included: ${bp.skipped.map(b => esc(B[b].name)).join(', ')}` : ''}</span>${bp.why?.length ? `<p class="bp-how">Not wired up automatically because ${bp.why.map(esc).join('; ')}. The buildings are laid out for you to connect.</p>` : ''}`;
     box.innerHTML = `<div class="bp"><div class="bp-head">${head}</div>
-<div class="bp-prev" style="width:${bp.width * 14}px;height:${bp.height * 14}px">${bp.tiles.map(t => { const off = Math.floor((t.sz - 1) / 2); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${(t.x - off) * 14}px;top:${(bp.height - (t.y - off) - t.sz) * 14}px;width:${t.sz * 14}px;height:${t.sz * 14}px${t.b.endsWith('conveyor') ? `;transform:rotate(${-90 * (t.rot ?? 0)}deg)` : ''}">`; }).join('')}${bp.ports ? Object.entries({ in: 'input', out: 'product', ex: 'excess' }).map(([c, k]) => `<span class="port ${c}" style="left:${bp.ports[k][0] * 14 - 4}px;top:${(bp.height - bp.ports[k][1] - 1) * 14 - 16}px">${c === 'in' ? 'IN' : c === 'out' ? 'OUT' : 'EXCESS'}</span>`).join('') : ''}</div>
+<div class="bp-prev" style="width:${bp.width * 14}px;height:${bp.height * 14}px">${bp.tiles.map(t => { const off = Math.floor((t.sz - 1) / 2); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${(t.x - off) * 14}px;top:${(bp.height - (t.y - off) - t.sz) * 14}px;width:${t.sz * 14}px;height:${t.sz * 14}px${(/(?:conveyor|conduit|factory|fabricator|reconstructor)$/.test(t.b) || /^(?:armored-duct|duct(?:-bridge|-router)?|underflow-duct)$/.test(t.b)) ? `;transform:rotate(${-90 * (t.rot ?? 0)}deg)` : ''}">`; }).join('')}${ports.map(([kind, label, [x, y]]) => `<span class="port ${kind}" style="left:${x * 14 - 4}px;top:${(bp.height - y - 1) * 14 - 16}px">${esc(label)}</span>`).join('')}</div>
 <textarea readonly rows="3">${bp.b64}</textarea>
 <div class="bp-actions"><button type="button" id="c-bp-copy">Copy</button><a id="c-bp-dl" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.msch">Download .msch</a><span class="muted small">In game: Schematics → Import → Import from clipboard (or file).</span></div></div>`;
     $('c-bp-dl').href = URL.createObjectURL(new Blob([bp.bytes], { type: 'application/octet-stream' }));
