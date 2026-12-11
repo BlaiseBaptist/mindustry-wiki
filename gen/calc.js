@@ -328,7 +328,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   }
   const outLabel = res => `${R[res].name.toUpperCase()} OUT`;
   const outRate = p => `${p.atLeast ? 'at least ' : ''}${fmtFeed(p.rate * (p.kind === 'unit' ? 60 : 1))}${p.kind === 'unit' ? '/min' : p.kind === 'liquid' ? ' units/s' : '/s'}`;
-  const outMedium = (p, erekir) => p.kind === 'unit' ? p.naval ? 'unit exit into open water' : 'unit exit' : p.kind === 'liquid' ? 'conduit' : erekir ? 'duct' : 'item bridge';
+  const outMedium = (p, erekir) => p.medium ?? (p.kind === 'unit' ? p.naval ? 'unit exit into open water' : 'unit exit' : p.kind === 'liquid' ? 'conduit' : erekir ? 'duct' : 'item bridge');
   async function factoryBlueprint(nodes) {
     const targets = Object.create(null);
     for (const { res, rate } of state.targets) targets[res] = (targets[res] ?? 0) + rate;
