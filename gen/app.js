@@ -43,6 +43,8 @@
       const num = th.hasAttribute('data-num');
       const dir = th.classList.contains('asc') ? -1 : 1;
       table.querySelectorAll('th').forEach(h => h.classList.remove('asc', 'desc'));
+      table.querySelectorAll('.da.on').forEach(d => d.classList.remove('on'));
+      delete table.dataset.ammo;
       th.classList.add(dir === 1 ? 'asc' : 'desc');
       const body = table.tBodies[0];
       const rows = [...body.rows];
@@ -50,6 +52,22 @@
       rows.sort((a, b) => { const x = val(a), y = val(b); return (x > y ? 1 : x < y ? -1 : 0) * dir; });
       rows.forEach(r => body.appendChild(r));
     }));
+  }
+  // turret table: click an ammo chip to sort by DPS with that ammo (again to flip)
+  for (const table of document.querySelectorAll('table.sortable')) {
+    const sortAmmo = key => {
+      const desc = table.dataset.ammo !== key || table.dataset.ammoDir !== 'desc';
+      table.dataset.ammo = key; table.dataset.ammoDir = desc ? 'desc' : 'asc';
+      const th = table.querySelector('.da')?.closest('td').cellIndex;
+      table.querySelectorAll('th').forEach((h, i) => { h.classList.remove('asc', 'desc'); if (i === th) h.classList.add(desc ? 'desc' : 'asc'); });
+      table.querySelectorAll('.da').forEach(d => d.classList.toggle('on', d.dataset.ammo === key));
+      const body = table.tBodies[0], rows = [...body.rows];
+      const v = r => { const d = r.querySelector(`.da[data-ammo="${key}"]`); return d ? +d.dataset.dps : null; };
+      rows.sort((a, b) => { const x = v(a), y = v(b); if (x === null || y === null) return (x === null) - (y === null); return desc ? y - x : x - y; });
+      rows.forEach(r => body.appendChild(r));
+    };
+    table.addEventListener('click', ev => { const d = ev.target.closest('.da[data-ammo]'); if (d) sortAmmo(d.dataset.ammo); });
+    table.addEventListener('keydown', ev => { const d = ev.target.closest('.da[data-ammo]'); if (d && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); sortAmmo(d.dataset.ammo); } });
   }
   for (const f of document.querySelectorAll('.filter')) {
     const saved = localStorage.getItem('planet') ?? '';
