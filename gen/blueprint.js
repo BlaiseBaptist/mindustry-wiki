@@ -11,8 +11,11 @@
 (function (root) {
   // A titanium conveyor moves 10-12 items/s (10 shown in game); plan its belts for 10 at most.
   const BUS_MAX = 10;
+  const PIPE_MAX = 48; // leave headroom in a pulse conduit, even at merges
+  const needs = s => [...Object.keys(s.inputs), ...(s.liquidIn && !s.liquidIn.pump ? [s.liquidIn.res] : [])];
+  const rate = (s, k) => s.inputs[k] ?? (!s.liquidIn?.pump && s.liquidIn?.res === k ? s.liquidIn.rate : null);
 
-  // stages: [{ key, block, size, out, inputs: {item: perSecond}, count }]
+  // Stages keep item inputs on the bus and liquid inputs/outputs separate.
   function plan(stages, product) {
     // topological order: producers before consumers
     const order = [], seen = new Set();
@@ -20,7 +23,7 @@
     const visit = (s, stack = new Set()) => {
       if (seen.has(s.key) || stack.has(s.key)) return;
       stack.add(s.key);
-      for (const i of Object.keys(s.inputs)) { const p = byOut.get(i); if (p) visit(p, stack); }
+      for (const i of needs(s)) { const p = byOut.get(i); if (p) visit(p, stack); }
       seen.add(s.key); order.push(s);
     };
     // the product stage goes last
@@ -37,13 +40,13 @@
   // the product, an intermediate's producers are sized to make that much. Surplus rides on to
   // the excess exit. Returns stages with whole counts (n), raw feed per item and the busiest
   // bus segment: entering line i, the raw inputs lines i.. are fed plus what earlier lines
-  // make (columns and collection belts carry less: no recipe here makes more than it eats).
+  // make. The per-side collection belts and the merged product outlet have their own limits.
   function feed(order) {
     const made = new Set(order.map(s => s.out));
     const whole = c => Math.max(1, Math.ceil(c - 1e-9));
     const st = order.map(s => ({ ...s, run: s.count, n: whole(s.count) }));
-    const users = k => st.filter(s => s.inputs[k] != null);
-    const share = (c, k, last) => c.inputs[k] * (c === last ? c.run : c.n); // what consumer c is fed of k
+    const users = k => st.filter(s => rate(s, k) != null);
+    const share = (c, k, last) => rate(c, k) * (c === last ? c.run : c.n); // what consumer c is fed of k
     const demand = k => { const u = users(k), last = u.at(-1); return u.reduce((t, c) => t + share(c, k, last), 0); };
     for (let i = st.length - 1; i >= 0; i--) {
       const p = st[i];
@@ -55,18 +58,19 @@
     for (const k of new Set(st.flatMap(s => Object.keys(s.inputs)))) if (!made.has(k)) raw[k] = demand(k);
     // most an earlier line can put on the bus: full speed, unless it's the last user of something
     const lastOf = s => Object.keys(s.inputs).some(k => users(k).at(-1) === s);
+    const itemOut = s => s.liquidOut ? 0 : (s.make ?? 0) * (lastOf(s) ? s.run : s.n);
     let load = 0;
     st.forEach((_, i) => {
       let t = 0;
       st.forEach((s, j) => {
         if (j >= i) { for (const k of Object.keys(s.inputs)) if (!made.has(k)) { const u = users(k); t += share(s, k, u.at(-1)); } }
-        else t += (s.make ?? 0) * (lastOf(s) ? s.run : s.n);
+        else t += itemOut(s);
       });
       load = Math.max(load, t);
     });
     // each collection belt takes one side's crafters (the upper side has the odd one)
-    const belt = Math.max(0, ...st.map(s => (s.make ?? 0) * (lastOf(s) ? s.run : s.n) * Math.ceil(s.n / 2) / s.n));
-    return { stages: st.map(s => ({ ...s, count: s.n })), raw, load, belt };
+    const belt = Math.max(0, ...st.map(s => Math.min(itemOut(s), (s.make ?? 0) * Math.ceil(s.n / 2))));
+    return { stages: st.map(s => ({ ...s, count: s.n })), raw, load, belt, productBelt: st.length ? itemOut(st.at(-1)) : 0 };
   }
 
   // One line per crafting stage (local coords, bus flowing +x toward the exit side):
@@ -91,60 +95,121 @@
   // next to it except back toward where they came from, so every chain end only has the next
   // gate (or the exit) beside it; belts and gates feed chain starts.
   // Power nodes sit in the free tiles of the sorter rows; lines join through shared consumers.
-  const R = 0, U = 1, L = 2;
+  const R = 0, U = 1, L = 2, D = 3;
+  const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const PIPE = 'pulse-conduit';
   const RANGE = 6, MAX_LINKS = 10; // power node laser range (tiles) and link limit
   const BUS_MAX_PHASE = 24;          // a phase conveyor chain moves ≈30 items/s
-  function layout(order, { phase = false } = {}) {
+  function layout(order, { phase = false, hasRaw = true } = {}) {
+    const pumps = (s, i) => {
+      const pump = s.liquidIn?.pump;
+      if (!pump) return 0;
+      if (Object.keys(s.inputs).length) return pump.maxPumps;
+      // With no item feed to meter output, size the last crafter's water supply
+      // for its fraction of the target rate (rounded up to a whole extractor).
+      return Math.max(1, Math.ceil(s.liquidIn.rate * Math.min(1, s.run - i) / pump.make - 1e-9));
+    };
+    const bus = order.some(s => Object.keys(s.inputs).length);
     const lines = order.map((s, k) => {
-      const n = Math.max(1, Math.ceil(s.count - 1e-9)), sz = s.size, p = phase ? Math.max(3, sz) : sz === 1 ? 2 : sz;
-      const nt = Math.ceil(n / 2), nb = n - nt, last = k === order.length - 1;
+      const n = Math.max(1, Math.ceil(s.count - 1e-9)), sz = s.size;
+      const nt = s.liquidOut ? n : Math.ceil(n / 2), nb = n - nt, last = k === order.length - 1;
+      const m = pumps(s, 0), ps = s.liquidIn?.pump?.size ?? 0;
+      const left = m >= 2 ? ps : 0, wide = left + sz + (m ? ps : 0);
+      const p = Math.max(phase ? 3 : 2, wide);
+      const outer = i => s.liquidOut ? 1 : pumps(s, i) === 3 ? ps : 0;
       // with conveyors the previous line's column runs up beside this line's lower half; the
       // last line keeps its crafters off it so nothing it makes leaks into the bus (and out
       // the excess exit). Phase columns only touch the bus and belt rows.
       const off = !phase && last && k > 0 ? 1 : 0;
-      return { s, k, n, sz, p, nt, nb, last, off, mir: k % 2 === 1, span: nt * p - (p - sz) };
+      return { s, k, n, sz, p, nt, nb, last, off, left, ps, topExtra: outer(0), lowExtra: nb ? outer(nt) : 0, mir: k % 2 === 1, span: (nt - 1) * p + wide };
     });
     const W = Math.max(2, ...lines.map(l => l.off + l.span));
     let y = 0;
     for (const l of lines) {
+      // Keep a terminal liquid consumer beside the preceding producer and the
+      // item outlets, rather than piping back across the width of the factory.
+      if (!phase && l.last && l.s.liquidIn && !l.s.liquidIn.pump) l.off = W - l.span;
       l.y0 = y;
       l.lowRow = l.nb > 0 || l.k > 0; // lower sorter row (a spacer above the previous line's belt)
-      l.busY = y + (l.nb > 0 ? l.sz + 2 : l.lowRow ? 1 : 0);
-      l.topY = l.busY + l.sz + 2;
+      l.busY = y + (l.nb > 0 ? l.sz + 2 + l.lowExtra : l.lowRow ? 1 : 0);
+      l.topY = l.busY + l.sz + 2 + l.topExtra;
       y = l.topY + 1;
     }
-    const tiles = new Map(), consumers = [];
-    const put = (block, x, y, rot = 0, config = null, size = 1) => { const t = { block, x, y, rot, config, size }; tiles.set(`${x},${y}`, t); return t; };
+    const tiles = new Map(), occupied = new Map(), consumers = [], crafters = [];
+    const lo = t => Math.floor((t.size - 1) / 2), hi = t => t.size - 1 - lo(t);
+    const put = (block, x, y, rot = 0, config = null, size = 1) => {
+      const t = { block, x, y, rot, config, size };
+      for (let a = x - lo(t); a <= x + hi(t); a++) for (let b = y - lo(t); b <= y + hi(t); b++) {
+        if (occupied.has(`${a},${b}`)) throw new Error(`no room for ${block} at ${a},${b}`);
+        occupied.set(`${a},${b}`, t);
+      }
+      tiles.set(`${x},${y}`, t);
+      return t;
+    };
     const bridge = (x, y, rot = 0) => { const t = put('phase-conveyor', x, y, rot); consumers.push({ x, y, sz: 1, t }); return t; };
     const linkB = (a, b) => { a.config = { point: [b.x - a.x, b.y - a.y] }; };
     const exitX = l => l.mir ? -1 : W, entryX = l => l.mir ? W : -1;
-    const crafters = [];
     let input = null, product = null, excess = null;
     for (const l of lines) {
       const { s, sz, p, mir } = l, E = mir ? L : R, dE = mir ? -1 : 1;
       const gx = (x, w = 1) => (mir ? W - 1 - (x + w - 1) : x) + Math.floor((w - 1) / 2); // origin of a w-wide block at local x
       const feeds = new Set();
-      const half = (cnt, sorterY, craftY, side) => {
+      const half = (cnt, craftY, side) => {
+        const top = side === 'top', d = top ? 1 : -1, rot = top ? U : D;
+        const face = top ? craftY + sz : craftY - 1, collect = top ? l.topY : l.y0;
         for (let i = 0; i < cnt; i++) {
-          const cx = l.off + i * p;
-          feeds.add(cx);
-          put('inverted-sorter', gx(cx), sorterY, 0, { item: s.out });
+          const cx = l.off + l.left + i * p;
+          if (Object.keys(s.inputs).length) {
+            feeds.add(cx);
+            // An unconfigured inverted sorter passes everything straight through.
+            put('inverted-sorter', gx(cx), l.busY + d, 0, s.liquidOut ? null : { item: s.out });
+          }
           const c = { x: gx(cx, sz), y: craftY + Math.floor((sz - 1) / 2), sz, l, side };
-          put(s.block, c.x, c.y, 0, null, sz); crafters.push(c);
+          c.t = put(s.block, c.x, c.y, 0, null, sz); crafters.push(c);
           if (s.power !== false) consumers.push(c);
+          const m = pumps(s, i + (top ? 0 : l.nt));
+          if (m) {
+            const { block, power } = s.liquidIn.pump, ps = l.ps;
+            const place = (x, y) => {
+              const t = put(block, gx(x, ps), y + Math.floor((ps - 1) / 2), 0, null, ps);
+              if (power) consumers.push({ x: t.x, y: t.y, sz: ps, l, side, t });
+            };
+            const py = top ? craftY : craftY + sz - ps;
+            place(cx + sz, py);
+            if (m >= 2) place(cx - ps, py);
+            // Offset the third pump by one tile so the crafter has an open item exit.
+            if (m === 3) place(cx + sz - 1, top ? face : face - ps + 1);
+          }
+          if (!s.liquidOut || l.last) for (let y = face; y !== collect; y += d) {
+            put(s.liquidOut ? PIPE : 'titanium-conveyor', gx(cx), y, rot);
+          }
         }
       };
-      half(l.nt, l.busY + 1, l.busY + 2, 'top');
-      half(l.nb, l.busY - 1, l.busY - 1 - sz, 'low');
-      for (let x = 0; x < W; x++) put('titanium-conveyor', gx(x), l.topY, E);
+      half(l.nt, l.busY + 2, 'top');
+      half(l.nb, l.busY - 1 - sz, 'low');
+      if (!s.liquidOut || l.last) {
+        const start = s.liquidOut || (s.liquidIn && !s.liquidIn.pump) ? l.off + l.left : 0;
+        for (let x = start; x < W; x++) put(s.liquidOut ? PIPE : 'titanium-conveyor', gx(x), l.topY, E);
+      }
       if (l.nb > 0) for (let x = 0; x < W; x++) put('titanium-conveyor', gx(x), l.y0, E);
       const X = exitX(l), bottom = l.nb > 0 ? l.y0 : l.busY;
+      if (l.last && s.liquidOut) product = put(PIPE, X, l.topY, E);
+      if (!bus) {
+        if (!s.liquidOut) {
+          if (l.nb > 0) for (let y = bottom; y < l.topY; y++) put('titanium-conveyor', X, y, U);
+          product = put('titanium-conveyor', X, l.topY, E);
+        }
+        continue;
+      }
       if (!phase) {
-        for (let x = 0; x < W; x++) put(feeds.has(x) ? 'underflow-gate' : 'titanium-conveyor', gx(x), l.busY, E);
-        if (l.k === 0) input = put('titanium-conveyor', entryX(l), l.busY, E);
+        const skipBus = l.k === 0 && !hasRaw && !feeds.size && !l.last;
+        if (!skipBus) {
+          for (let x = 0; x < W; x++) put(feeds.has(x) ? 'underflow-gate' : 'titanium-conveyor', gx(x), l.busY, E);
+          if (l.k === 0 && hasRaw) input = put('titanium-conveyor', entryX(l), l.busY, E);
+        }
         if (!l.last) {
           const next = lines[l.k + 1];
-          for (let y = bottom; y < next.busY; y++) put('titanium-conveyor', X, y, U);
+          for (let y = skipBus && !l.nb ? l.topY : bottom; y < next.busY; y++) put('titanium-conveyor', X, y, U);
           put('titanium-conveyor', X, next.busY, mir ? R : L);
         } else if (l.nb > 0) {
           for (let y = bottom; y < l.topY; y++) if (y !== l.busY) put('titanium-conveyor', X, y, U);
@@ -153,11 +218,12 @@
           product = put('titanium-conveyor', X, l.topY, E);
         } else {
           excess = put('titanium-conveyor', X, l.busY, E);
-          product = put('titanium-conveyor', X, l.topY, E);
+          if (!s.liquidOut) product = put('titanium-conveyor', X, l.topY, E);
         }
         continue;
       }
       // phase: gates, with a phase conveyor pair between each two
+      if (!feeds.size) feeds.add(0); // a pass-through gate on stages that don't take items
       const G = [...feeds].sort((a, b) => a - b);
       for (const g of G) put('underflow-gate', gx(g), l.busY, E);
       // the chain coming in (the input, or the previous line's column) ends next to the first gate
@@ -174,14 +240,53 @@
         out = col.find(t => t.y === l.busY);
       } else {
         excess = bridge(X + dE, l.busY, E);
-        product = bridge(X + dE, l.topY, E);
-        const top = bridge(X, l.topY); // belts feed chain starts/middles, which pass items on
-        linkB(top, product);
-        if (l.nb > 0) linkB(bridge(X, l.y0), top);
+        if (!s.liquidOut) {
+          product = bridge(X + dE, l.topY, E);
+          const top = bridge(X, l.topY); // belts feed chain starts/middles, which pass items on
+          linkB(top, product);
+          if (l.nb > 0) linkB(bridge(X, l.y0), top);
+        }
         out = excess;
       }
       const gl = G.at(-1);
       if (gl < W - 1 || out === excess) linkB(bridge(gl < W - 1 ? gx(gl + 1) : X, l.busY), out);
+    }
+    // Keep the tile just outside each port free for its external connection.
+    const reserved = new Set();
+    for (const [t, sign] of [[hasRaw ? input : null, -1], [excess, 1], [product, 1]]) {
+      if (t) reserved.add(`${t.x + sign * dirs[t.rot][0]},${t.y + sign * dirs[t.rot][1]}`);
+    }
+    // Route a point-to-point liquid intermediate around the item bus. Keep the
+    // pipe away from other liquid producers and extractors so they cannot fill it.
+    const adjacent = (x, y) => dirs.map(([dx, dy]) => occupied.get(`${x + dx},${y + dy}`));
+    for (const dest of crafters.filter(c => c.l.s.liquidIn && !c.l.s.liquidIn.pump)) {
+      const res = dest.l.s.liquidIn.res, src = crafters.find(c => c.l.s.out === res);
+      const pumpBlocks = new Set(order.map(s => s.liquidIn?.pump?.block).filter(Boolean));
+      const foreign = new Set(crafters.filter(c => c !== src && c.l.s.liquidOut).map(c => c.t));
+      const starts = [], prev = new Map();
+      const open = (x, y) => x >= -3 && x <= W + 2 && y >= -1 && y <= lines.at(-1).topY + 1 &&
+        !occupied.has(`${x},${y}`) && !reserved.has(`${x},${y}`) &&
+        !adjacent(x, y).some(t => t && (pumpBlocks.has(t.block) || foreign.has(t)));
+      if (src) for (let x = src.x - lo(src.t) - 1; x <= src.x + hi(src.t) + 1; x++) {
+        for (let y = src.y - lo(src.t) - 1; y <= src.y + hi(src.t) + 1; y++) {
+          if (open(x, y) && adjacent(x, y).includes(src.t)) {
+            const p = { x, y }; starts.push(p); prev.set(`${x},${y}`, p);
+          }
+        }
+      }
+      let end = null;
+      for (let i = 0; i < starts.length && !end; i++) {
+        const p = starts[i], rot = adjacent(p.x, p.y).indexOf(dest.t);
+        if (rot >= 0) { end = p; put(PIPE, p.x, p.y, rot); break; }
+        for (const [r, [dx, dy]] of dirs.entries()) {
+          const x = p.x + dx, y = p.y + dy, key = `${x},${y}`;
+          if (!prev.has(key) && open(x, y)) {
+            starts.push({ x, y }); prev.set(key, { x: p.x, y: p.y, rot: r });
+          }
+        }
+      }
+      if (!end) throw new Error(`no conduit route for ${res}`);
+      for (let p = prev.get(`${end.x},${end.y}`); p.rot != null; p = prev.get(`${p.x},${p.y}`)) put(PIPE, p.x, p.y, p.rot);
     }
     // ---- power ----
     // circle (node laser) vs building hitbox, like PowerNode.overlaps
@@ -205,7 +310,7 @@
       }
       for (const row of rows) {
         const free = [];
-        for (let x = 0; x < W; x++) if (!tiles.has(`${x},${row.y}`)) free.push(x);
+        for (let x = 0; x < W; x++) if (!occupied.has(`${x},${row.y}`)) free.push(x);
         if (!free.length) continue;
         const at = x => { const fx = free.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a); let nd = row.nodes.find(o => o.x === fx); if (!nd) { nd = { x: fx, y: row.y, links: [] }; row.nodes.push(nd); nodes.push(nd); } return nd; };
         const ctr = c => c.x + (c.sz - 1) / 2 - Math.floor((c.sz - 1) / 2);
@@ -234,20 +339,30 @@
       for (let i = 1; i < live.length; i++) {
         const lo = live[i - 1], hi = live[i];
         const j = near(hi.nodes, lo.nodes, (a, b) => reach(a, one(b))) ?? near(hi.nodes, lo.cons, reach) ?? near(lo.nodes, hi.cons, reach);
-        if (!j) throw new Error('power nodes could not be joined');
-        link(j.a, j.b);
+        if (j) { link(j.a, j.b); continue; }
+        // Extractor bays can push two sorter rows out of laser range. Bridge
+        // that gap with a relay in an empty tile between the rows.
+        let relay;
+        for (let y = lo.y; y <= hi.y; y++) for (let x = -1; x <= W; x++) {
+          if (occupied.has(`${x},${y}`) || reserved.has(`${x},${y}`) || nodes.some(n => n.x === x && n.y === y)) continue;
+          const p = { x, y, links: [] };
+          const a = near(lo.nodes, [p], (n, b) => reach(n, one(b)));
+          const b = near(hi.nodes, [p], (n, b) => reach(n, one(b)));
+          if (a && b && (!relay || a.d + b.d < relay.d)) relay = { p, a: a.a, b: b.a, d: a.d + b.d };
+        }
+        if (!relay) throw new Error('power nodes could not be joined');
+        nodes.push(relay.p); link(relay.p, relay.a); link(relay.p, relay.b);
       }
       if (nodes.some(n => n.links.length > MAX_LINKS)) throw new Error('too many power links');
       for (const nd of nodes) put('power-node', nd.x, nd.y, 0, { links: nd.links.map(b => [b.x - nd.x, b.y - nd.y]) });
     }
     const all = [...tiles.values()];
-    const lo = t => Math.floor((t.size - 1) / 2), hi = t => t.size - 1 - lo(t);
     const minX = Math.min(...all.map(t => t.x - lo(t))), minY = Math.min(...all.map(t => t.y - lo(t)));
     const at = t => [t.x - minX, t.y - minY];
-    const ports = { input: at(input), product: at(product), excess: at(excess), node: nodes.length ? at(nodes[0]) : null };
+    const ports = { input: hasRaw && input ? at(input) : null, product: at(product), excess: excess ? at(excess) : null, node: nodes.length ? at(nodes[0]) : null };
     for (const t of all) { t.x -= minX; t.y -= minY; }
     const width = Math.max(...all.map(t => t.x + hi(t) + 1)), height = Math.max(...all.map(t => t.y + hi(t) + 1));
-    return { tiles: all, width, height, ports, phase, rows: lines.map(l => ({ block: l.s.block, out: l.s.out, n: l.n, inputs: Object.keys(l.s.inputs) })) };
+    return { tiles: all, width, height, ports, phase, rows: lines.map(l => ({ block: l.s.block, out: l.s.out, n: l.n, inputs: [...Object.keys(l.s.inputs), ...(l.s.liquidIn ? [l.s.liquidIn.res] : [])] })) };
   }
 
   // Encode as a .msch (Java DataOutput + zlib, "msch" header, version 1).
@@ -277,6 +392,6 @@
     return all;
   }
 
-  const api = { plan, layout, feed, encode, BUS_MAX, BUS_MAX_PHASE };
+  const api = { plan, layout, feed, encode, BUS_MAX, BUS_MAX_PHASE, PIPE_MAX };
   if (typeof module !== 'undefined') module.exports = api; else root.Blueprint = api;
 })(typeof window !== 'undefined' ? window : globalThis);
