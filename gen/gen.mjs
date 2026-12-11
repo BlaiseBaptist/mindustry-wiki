@@ -1,6 +1,7 @@
 // Static site generator for the self-hosted Mindustry wiki.
 // Input: build/data.json (from dumper/Dump.java), build/site/icons, vendor/wiki/docs (official guides).
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { marked } from 'marked';
 
@@ -10,6 +11,8 @@ const OUT = process.env.OUT ?? path.join(ROOT, 'build/site');
 const GUIDES = process.env.GUIDES ?? path.join(ROOT, 'vendor/wiki/docs');
 
 const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
+// Cache-busting: assets are cached by browsers, so every reference carries a content hash.
+const asset = f => `/assets/${f}?v=${crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'gen', f))).digest('hex').slice(0, 10)}`;
 const C = data.content;
 const VERSION = data.version;
 
@@ -327,13 +330,13 @@ const NAV = [
 function page({ title, body, crumbs = [], desc = '' }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · Mindustry Wiki</title><meta name="description" content="${esc(desc)}">
-<link rel="icon" href="/icons/block/core-shard.png"><link rel="stylesheet" href="/assets/style.css"></head>
+<link rel="icon" href="/icons/block/core-shard.png"><link rel="stylesheet" href="${asset('style.css')}"></head>
 <body><header class="top"><a class="brand" href="/"><img src="/icons/block/core-shard.png" alt="">Mindustry&nbsp;Wiki</a>
 <nav>${NAV.map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}</nav>
 <div class="search"><input id="q" type="search" placeholder="Search…  ( / )" autocomplete="off"><div id="results"></div></div></header>
 <main>${crumbs.length ? `<div class="crumbs">${crumbs.map(([h, l]) => h ? `<a href="${h}">${esc(l)}</a>` : `<span>${esc(l)}</span>`).join(' › ')}</div>` : ''}${body}</main>
 <footer>Generated from Mindustry <b>${esc(VERSION)}</b> game data · guides from <a href="https://github.com/MindustryGame/wiki">MindustryGame/wiki</a> · built ${new Date().toISOString().slice(0, 10)}</footer>
-<script src="/assets/app.js" defer></script></body></html>`;
+<script src="${asset('app.js')}" defer></script></body></html>`;
 }
 function write(rel, html) {
   const p = path.join(OUT, rel);
@@ -876,7 +879,7 @@ function calcPage() {
 </div>
 <div id="c-pop" class="pop" hidden><div class="pop-search"><input id="c-pop-q" type="search" placeholder="Search items, liquids, units…" autocomplete="off"></div><div id="c-pop-list" class="pop-list"></div></div>
 <div id="c-compare"></div><div id="c-out"></div></div>`;
-  write('calc/index.html', page({ title: 'Production calculator', crumbs: [['/', 'Home'], [null, 'Calculator']], body: body + '<script src="/assets/calc.js" defer></script>' }));
+  write('calc/index.html', page({ title: 'Production calculator', crumbs: [['/', 'Home'], [null, 'Calculator']], body: body + `<script src="${asset('calc.js')}" defer></script>` }));
 }
 
 // ---------- home + search ----------
