@@ -1025,14 +1025,8 @@ function recipes() {
       }
     } else if ((ch.includes('GenericCrafter') || ch.includes('Separator')) && f.craftTime > 0) {
       const r = base(b, 'craft');
-      r.craftSeconds = f.craftTime / 60;
-      if (f.liquidCapacity) r.liquidCapacity = f.liquidCapacity;
       for (const st of f.outputItems ?? (f.outputItem ? [f.outputItem] : [])) r.outputs[st.item] = st.amount * 60 / f.craftTime;
-      (f.outputLiquids ?? (f.outputLiquid ? [f.outputLiquid] : [])).forEach((st, i) => {
-        r.outputs[st.liquid] = st.amount * 60;
-        const dir = f.liquidOutputDirections?.[i];
-        if (dir >= 0) (r.liquidDirs ??= {})[st.liquid] = dir;
-      });
+      for (const st of f.outputLiquids ?? (f.outputLiquid ? [f.outputLiquid] : [])) r.outputs[st.liquid] = st.amount * 60;
       if (f.results?.length) { const tot = f.results.reduce((t, x) => t + x.amount, 0); for (const st of f.results) r.outputs[st.item] = st.amount / tot * 60 / f.craftTime; r.random = true; }
       if (ch.includes('HeatProducer') && f.heatOutput > 0) r.outputs.heat = f.heatOutput;
       if (f.heatRequirement > 0) r.inputs.heat = f.heatRequirement;
@@ -1051,7 +1045,7 @@ function recipes() {
     if (ch.includes('UnitFactory')) {
       for (const plan of f.plans ?? []) {
         const u = refOf(plan.unit); if (!u || plan.time <= 0) continue;
-        const r = base(b, 'unit'); r.power = pw; r.unitMode = 'factory';
+        const r = base(b, 'unit'); r.power = pw;
         r.outputs[u.name] = 60 / plan.time;
         for (const st of plan.requirements ?? []) r.inputs[st.item] = (r.inputs[st.item] ?? 0) + st.amount * 60 / plan.time;
         liquids(r); r.key = `${b.name}:${u.name}`; out.push(r);
@@ -1059,7 +1053,7 @@ function recipes() {
     } else if (ch.includes('Reconstructor') && f.constructTime > 0) {
       const items = (f.consumers ?? []).find(c => c.$class === 'ConsumeItems')?.items ?? [];
       for (const [from, to] of f.upgrades ?? []) {
-        const r = base(b, 'unit'); r.power = pw; r.unitMode = 'upgrade';
+        const r = base(b, 'unit'); r.power = pw;
         r.outputs[to.name] = 60 / f.constructTime;
         r.inputs[from.name] = 60 / f.constructTime;
         for (const st of items) r.inputs[st.item] = (r.inputs[st.item] ?? 0) + st.amount * 60 / f.constructTime;
@@ -1068,7 +1062,7 @@ function recipes() {
     } else if (ch.includes('UnitAssembler')) {
       (f.plans ?? []).forEach((plan, i) => {
         const u = refOf(plan.unit); if (!u || plan.time <= 0) return;
-        const r = base(b, 'unit'); r.power = pw; r.unitMode = 'assembler';
+        const r = base(b, 'unit'); r.power = pw;
         r.outputs[u.name] = 60 / plan.time;
         for (const st of plan.requirements ?? []) {
           const pl = st.payload; if (!pl) continue;
@@ -1168,10 +1162,7 @@ function calcPage() {
   C.item.filter(e => !e.hidden).forEach(e => addRes(e, 'item'));
   C.liquid.filter(e => !e.hidden).forEach(e => addRes(e, 'liquid'));
   const usedRes = new Set(rs.flatMap(r => [...Object.keys(r.outputs), ...Object.keys(r.inputs)]));
-  for (const u of C.unit) if (usedRes.has(u.name)) {
-    addRes(u, 'unit');
-    res[u.name].naval = !!u.fields.naval;
-  }
+  for (const u of C.unit) if (usedRes.has(u.name)) addRes(u, 'unit');
   for (const k of usedRes) if (k.startsWith('blk:')) { const b = get('block', k.slice(4)); res[k] = { name: b.localizedName, type: 'payload', icon: b.hasIcon ? `/icons/block/${b.name}.png` : '', url: url(b), planets: planetsOf(b) }; }
   res.power = { name: 'Power', type: 'power', icon: '/icons/block/battery.png', url: '/block/#power', planets: [] };
   res.heat = { name: 'Heat', type: 'heat', icon: '/icons/block/electric-heater.png', url: '/block/electric-heater/', planets: ['erekir'] };
@@ -1187,8 +1178,7 @@ function calcPage() {
   for (const o of overdrive) if (!blocks[o.block]) { const b = get('block', o.block); blocks[o.block] = { name: b.localizedName, icon: o.icon, url: url(b), size: b.fields.size, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   for (const r of rs) if (r.sender && !blocks[r.sender]) { const b = get('block', r.sender); blocks[r.sender] = { name: b.localizedName, icon: `/icons/block/${b.name}.png`, url: url(b), size: b.fields.size, req: {} }; }
   // logistics blocks used by generated factory blueprints
-  for (const n of ['bridge-conveyor', 'underflow-gate', 'inverted-sorter', 'sorter', 'phase-conveyor', 'power-node', 'pulse-conduit', 'liquid-router',
-    'duct', 'armored-duct', 'duct-bridge', 'duct-router', 'underflow-duct', 'beam-node', 'reinforced-conduit', 'reinforced-liquid-router', 'reinforced-bridge-conduit']) { const b = get('block', n); if (b && !blocks[n]) blocks[n] = { name: b.localizedName, icon: `/icons/block/${n}.png`, url: url(b), size: b.fields.size, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
+  for (const n of ['titanium-conveyor', 'underflow-gate', 'sorter', 'unloader', 'vault', 'power-node']) { const b = get('block', n); if (b && !blocks[n]) blocks[n] = { name: b.localizedName, icon: `/icons/block/${n}.png`, url: url(b), size: b.fields.size, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   write('calc/data.json', JSON.stringify({ version: VERSION, resources: res, blocks, recipes: rs, overdrive }));
   const body = `<h1>Production calculator</h1>
 <p class="muted">Pick what you want to make and how fast. The calculator works back through the whole production chain using the real recipe numbers from v${esc(VERSION)}: how many of each building you need, the raw resources they eat and the total power. Click a recipe to switch which building makes it; tick “supplied” for anything you'll bring in yourself.</p>
