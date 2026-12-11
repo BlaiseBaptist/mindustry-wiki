@@ -245,6 +245,8 @@
         .map(s => (s.liquidOutputs[k] ?? 0) * s.n))))]));
     const liquids = Object.fromEntries([...liquidKeys].filter(k => !source.has(k) &&
       !st.some(s => s.liquidOutputs[k])).map(k => [k, demand(k)]));
+    for (const s of st) s.liquidFeed = Object.fromEntries(keys(s.liquidInputs).filter(k => Object.hasOwn(liquids, k))
+      .map(k => [k, share(s, k, users(k).at(-1)) / s.n]));
     // Include the last collection in the mixed tail's transport load.
     if (tail.length) load = Math.max(load, returnLoad + sum(st.map(s => s.discardItems || s.returnItems ? 0 : itemOut(s))));
     // A late inlet keeps its raw supply off the earlier stretches of the bus.
@@ -255,6 +257,7 @@
     // Leave loops and byproduct reuse on the original layout/budget.
     let stagedLoad = Infinity;
     const rawAt = {};
+    const distributed = [];
     if (!credits.size && st.every(s => !s.returnItems && !s.random && !s.cyclic?.length)) {
       let stream = stagedLoad = 0;
       for (const [row, ss] of [...st.slice(0, lines.length).map(s => [s]), ...lanes.map(l => l.chain)].entries()) {
@@ -273,6 +276,36 @@
         }
         stagedLoad = Math.max(stagedLoad, stream);
       }
+      // The early row only needs its share. If feeding the whole resource
+      // there overloads a segment, add an inlet at a later consumer instead.
+      // Keep unit/loop priority on the original bus until it can be metered
+      // without changing those lanes' material balance.
+      if (!lanes.length) {
+        const candidates = keys(raw).filter(k => users(k).length > 1).sort((a, b) => raw[b] - raw[a]);
+        const split = new Set();
+        for (const k of candidates) {
+          split.add(k);
+          const stream = new Map();
+          let load = 0;
+          const inlets = st.map((s, row) => {
+            const inlets = keys(raw).flatMap(res => {
+              const rate = split.has(res) ? s.inputs[res] && share(s, res, users(res).at(-1)) : rawAt[res] === row ? raw[res] : 0;
+              return rate > 0 ? [{ res, rate }] : [];
+            });
+            for (const { res, rate } of inlets) stream.set(res, (stream.get(res) ?? 0) + rate);
+            load = Math.max(load, sum([...stream.values()]));
+            for (const [res, rate] of Object.entries(s.inputs)) {
+              stream.set(res, Math.max(0, (stream.get(res) ?? 0) - rate * s.count / copies));
+            }
+            if (!s.discardItems && !s.direct) for (const [res, rate] of Object.entries(s.itemOutputs)) {
+              if (!s.sortOutput || res === s.sortOutput) stream.set(res, (stream.get(res) ?? 0) + rate * s.n);
+            }
+            load = Math.max(load, sum([...stream.values()]));
+            return inlets;
+          });
+          distributed.push({ inlets, load });
+        }
+      }
     }
     // Report minimums where whole buildings or shared priority feeds can make
     // more than the requested rate. Dedicated limiting feeds still give exact
@@ -288,7 +321,7 @@
     return { stages: [
       ...st.filter(s => !s.unit).map(s => ({ ...s, count: s.n })),
       ...lanes.map(l => ({ ...l.chain.at(-1), out: l.res, count: 1, lane: l.chain }))
-    ], raw, liquids, liquidRates, load, stagedLoad, rawAt, belt, unitFits, tail,
+    ], raw, liquids, liquidRates, load, stagedLoad, rawAt, distributed, belt, unitFits, tail,
       products: Object.fromEntries(keys(targets).map(k => [k, {
         rate: targets[k] / copies,
         atLeast: atLeast(k, targets[k] / copies),
@@ -300,6 +333,7 @@
 
   const R = 0, U = 1, L = 2;
   const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const append = (o, k, value) => (o[k] ??= []).push(value);
   const SERPULO_PIPE = 'pulse-conduit', SERPULO_BRIDGE = 'bridge-conveyor', PHASE = 'phase-conveyor';
   const RANGE = 6, MAX_LINKS = 10; // power node laser range (tiles) and link limit
   const BUS_MAX_PHASE = 24; // a phase conveyor chain moves ≈30 items/s
@@ -308,19 +342,29 @@
   const BELT_MAX = 4;
   const beltFor = speed => speed <= BELT_MAX ? 'conveyor' : 'titanium-conveyor';
   const sides = ['east', 'north', 'west', 'south'];
-  function directPorts(order, raw, products, erekir) {
+  function directPorts(order, raw, products, erekir, parallel = false) {
     const [s] = order;
-    if (order.length !== 1 || s.lane || s.count !== 1 || s.random ||
+    if (order.length !== 1 || s.lane || (parallel ? s.count < 2 : s.count !== 1) || s.random ||
         s.returnItems || s.cyclic?.length || s.guard || s.discardItems) return;
     const inputs = keys(s.inputs), outputs = keys(s.itemOutputs), cap = erekir ? DUCT_MAX : BUS_MAX;
     if (!inputs.length || inputs.length !== keys(raw).length || outputs.length > 1 ||
         outputs.length && !products[outputs[0]] ||
-        inputs.some(k => !(raw[k] <= cap)) || outputs.some(k => s.itemOutputs[k] > cap)) return;
+        inputs.some(k => !(raw[k] / s.count <= cap)) || outputs.some(k => s.itemOutputs[k] > cap)) return;
     // Every feed goes straight into the crafter, whose output can't enter a
     // belt or armored duct from its front. No mixed bus or filters are needed.
     // Use the whole machine face first so parallel input belts stay separate.
     // Prefer to keep the other two faces available for liquids and power.
     const sz = s.size, c = Math.floor((sz - 1) / 2);
+    if (parallel) {
+      // A row of small independent feeds is preferable to forcing the
+      // combined rate through one trunk. Keep the feeds and pickups on
+      // opposite outer edges, leaving an aisle between machine footprints.
+      const width = s.count * (sz + 1) - 1;
+      if (inputs.length > sz || width > SCHEM_MAX) return;
+      return { width, count: s.count, pitch: sz + 1,
+        inputs: inputs.map((k, i) => [k, [i, -1, 3]]),
+        output: outputs.length ? [outputs[0], [c, sz, U]] : null };
+    }
     const faces = [[sz, c, R], [c, sz, U], [-1, c, L], [c, -1, 3]];
     const out = outputs.length ? faces[R] : null;
     const ports = [];
@@ -329,11 +373,12 @@
       if (out && dir === R && i === c) continue;
       ports.push(dir % 2 === 0 ? [x, i, dir] : [i, y, dir]);
     }
-    if (ports.length >= inputs.length) return { inputs: inputs.map((k, i) => [k, ports[i]]), output: out && [outputs[0], out] };
+    if (ports.length >= inputs.length) return { count: 1, pitch: 0,
+      inputs: inputs.map((k, i) => [k, ports[i]]), output: out && [outputs[0], out] };
   }
 
   function layout(order, { phase = false, erekir = false, raw = {}, inletRows = {}, liquids = {}, products = {},
-    tail = [], dedicated } = {}) {
+    tail = [], dedicated, inletsByRow } = {}) {
     const BRIDGE = erekir ? 'duct' : SERPULO_BRIDGE;
     const PIPE = erekir ? 'reinforced-conduit' : SERPULO_PIPE;
     const router = erekir ? 'reinforced-liquid-router' : 'liquid-router';
@@ -359,7 +404,7 @@
       const span = off + (nt - 1) * p + sz;
       return { s, k, n, sz, p, nt, nb, off, span, guard, last: k === order.length - 1, mir: k % 2 === 1 };
     });
-    const W = Math.max(2, ...lines.map(l => l.span + (l.s.lane && (!l.last || tail.length) ? 4 : l.s.sortOutput || l.s.returnItems ? 3 : l.guard ? 2 : 0)));
+    const W = dedicated?.width ?? Math.max(2, ...lines.map(l => l.span + (l.s.lane && (!l.last || tail.length) ? 4 : l.s.sortOutput || l.s.returnItems ? 3 : l.guard ? 2 : 0)));
     // Repeated directional producers use the original clearance around
     // their shared gas collectors; the vertical item trunk anchors it.
     const gasCollectors = erekir && order.some(s => s.count > 1 && keys(s.liquidDirs).length);
@@ -370,7 +415,8 @@
       l.y0 = y;
       l.lowRow = l.nb > 0 || l.k > 0;
       l.busY = y + (l.nb > 0 ? l.sz + 2 : l.lowRow ? 1 : 0);
-      l.here = rawKeys.filter(k => Math.max(firstBus, inletRows[k] ?? 0) === l.k);
+      l.here = inletsByRow ? inletsByRow[l.k] : rawKeys.filter(k => Math.max(firstBus, inletRows[k] ?? 0) === l.k)
+        .map(res => ({ res, rate: raw[res] }));
       l.beforeBus = l.k < firstBus;
       l.skipBus = l.beforeBus || l.k === firstBus && !l.here.length && !hasReturn &&
         !(l.s.lane ?? [l.s]).some(s => keys(s.inputs).length);
@@ -421,21 +467,27 @@
     };
     const turnX = l => l.mir ? (phase ? -2 : -1) : W + (phase ? 1 : 0);
     let tailEntry = null, tailDir, excess = null, incoming = null, returnFrom = null, returnTo = null;
-    const items = {}, outs = {};
+    const items = {}, outs = {}, dedicatedOuts = [];
     const byproducts = [];
     if (dedicated) {
       const l = lines[0], c = Math.floor((l.sz - 1) / 2);
       l.topY = l.sz;
-      const t = put(l.s.block, c, c, 0, null, l.sz);
-      const machine = { x: c, y: c, sz: l.sz, l, t };
-      crafters.push(machine);
-      if (l.s.power !== false) consumers.push(machine);
-      for (const [res, [x, y, dir]] of dedicated.inputs) {
-        items[res] = reserve(put(erekir ? 'armored-duct' : beltFor(raw[res]), x, y, (dir + 2) % 4), -1);
-      }
-      if (dedicated.output) {
-        const [res, [x, y, dir]] = dedicated.output;
-        outs[res] = { t: reserve(put(erekir ? 'duct' : beltFor(l.s.itemOutputs[res]), x, y, dir), 1) };
+      for (let i = 0; i < dedicated.count; i++) {
+        const ox = i * dedicated.pitch;
+        const t = put(l.s.block, ox + c, c, 0, null, l.sz);
+        const machine = { x: t.x, y: t.y, sz: l.sz, l, t };
+        crafters.push(machine);
+        if (l.s.power !== false) consumers.push(machine);
+        for (const [res, [x, y, dir]] of dedicated.inputs) {
+          const rate = raw[res] / dedicated.count;
+          append(items, res, { rate, t: reserve(put(erekir ? 'armored-duct' : beltFor(rate), ox + x, y, (dir + 2) % 4), -1) });
+        }
+        if (dedicated.output) {
+          const [res, [x, y, dir]] = dedicated.output;
+          const t = reserve(put(erekir ? 'duct' : beltFor(l.s.itemOutputs[res]), ox + x, y, dir), 1);
+          outs[res] ??= { t };
+          dedicatedOuts.push({ t });
+        }
       }
     }
     for (const l of dedicated ? [] : lines) {
@@ -574,13 +626,13 @@
         const short = !incoming && !hasReturn && !l.nb && !gasCollectors &&
           (!erekir || order.filter(s => s.lane).length < 2);
         let downstream = entry;
-        for (const [i, res] of here.entries()) {
+        for (const [i, { res, rate }] of here.entries()) {
           const join = here.length === 1 || short && i === 0 ? entry :
             put(busBlock, entry.x - (short ? 0 : dE), entry.y - i);
           if (join !== downstream) linkB(join, downstream);
           const port = reserve(put(busBlock, join.x - dE, join.y, E), -1);
           linkB(port, join);
-          items[res] = port;
+          append(items, res, { t: port, rate });
           downstream = join;
         }
       }
@@ -628,8 +680,9 @@
       const x = -5, dest = phase ? put(BRIDGE, returnTo.x, returnTo.y - 1, U) : returnTo;
       chain([returnFrom, put(BRIDGE, x, returnFrom.y), put(BRIDGE, x, dest.y), dest]);
     }
-    const itemPorts = new Set(Object.values(items));
-    for (const [res, t] of Object.entries(items)) {
+    const itemFeeds = Object.values(items).flat();
+    const itemPorts = new Set(itemFeeds.map(p => p.t));
+    for (const { t, rate } of itemFeeds) {
       const [dx, dy] = dirs[t.rot];
       if (occupied.has(key(t.x - dx, t.y - dy))) throw new Error('no room for an item inlet feed');
       if (erekir && !dedicated) t.block = 'armored-duct';
@@ -637,10 +690,10 @@
       // terminal with no onward link. Keep phase inlets on fast feeds.
       const next = occupied.get(key(t.x + dx, t.y + dy));
       const clear = side => !side || itemPorts.has(side) && t.rot === side.rot;
-      if (t.block === PHASE && raw[res] <= BUS_MAX && next?.block === PHASE && next.config?.point &&
+      if (t.block === PHASE && rate <= BUS_MAX && next?.block === PHASE && next.config?.point &&
           dx * next.config.point[0] + dy * next.config.point[1] >= 0 &&
           clear(occupied.get(key(t.x - dy, t.y + dx))) && clear(occupied.get(key(t.x + dy, t.y - dx)))) {
-        t.block = beltFor(raw[res]);
+        t.block = beltFor(rate);
         t.config = null;
         consumers.splice(consumers.findIndex(c => c.t === t), 1);
       }
@@ -715,9 +768,24 @@
       }
     }
     const adj = (x, y, r) => [x + dirs[r][0], y + dirs[r][1]];
-    const circuits = [...liquidsInUse].sort((a, b) => (a in liquids) - (b in liquids)).flatMap(res =>
-      liquidOutputs.some(c => c.l.s.exportLiquid === res) ? [[res, false], [res, true]] : [[res, null]]);
+    const circuits = [...liquidsInUse].sort((a, b) => (a in liquids) - (b in liquids)).flatMap(res => {
+      if (liquids[res] > PIPE_MAX_EXTERNAL + 1e-9) {
+        // Divide an external supply by nearby consumers. The new pipes stay
+        // independent: merging them would recreate the original bottleneck.
+        const groups = [];
+        for (const c of crafters.filter(c => c.l.s.liquidInputs[res]).sort((a, b) => a.x - b.x || a.y - b.y)) {
+          const rate = c.l.s.liquidFeed?.[res];
+          if (!(rate <= PIPE_MAX_EXTERNAL + 1e-9)) throw new Error(`no conduit route for ${res} at one machine's intake rate`);
+          if (!groups.length || groups.at(-1).rate + rate > PIPE_MAX_EXTERNAL + 1e-9) groups.push({ rate: 0, sinks: [] });
+          groups.at(-1).rate += rate;
+          groups.at(-1).sinks.push(c);
+        }
+        return groups.map(g => [res, null, g]);
+      }
+      return liquidOutputs.some(c => c.l.s.exportLiquid === res) ? [[res, false], [res, true]] : [[res, null]];
+    });
     const pipeBridges = new Map();
+    const isolatedPipes = new Map();
     // For native liquid jumps, track the game-selected link across *all*
     // circuits, so a later bridge can't intercept water or either gas.
     const bridgeFits = pairs => {
@@ -736,10 +804,10 @@
         return !to;
       });
     };
-    for (const [res, exportOnly] of circuits) {
+    for (const [res, exportOnly, group] of circuits) {
       const sources = liquidOutputs.filter(c => c.l.s.liquidOutputs[res] &&
         (exportOnly === null || (c.l.s.exportLiquid === res) === exportOnly));
-      const sinks = exportOnly ? [] : crafters.filter(c => c.l.s.liquidInputs[res]);
+      const sinks = group?.sinks ?? (exportOnly ? [] : crafters.filter(c => c.l.s.liquidInputs[res]));
       const sourceSet = new Set(sources);
       const foreign = new Map(liquidOutputs.map(c => [c.t, keys(c.l.s.liquidOutputs)
         .filter(k => k !== res || !sourceSet.has(c)).map(k => c.l.s.liquidDirs[k])]));
@@ -754,7 +822,7 @@
             return !child || child.out.has(r) || child.bridge;
           }));
       const open = (x, y) => !occupied.has(key(x, y)) && !reserved.has(key(x, y)) &&
-        neighbours(x, y).every(t => t?.block !== router);
+        neighbours(x, y).every(t => t?.block !== router && isolatedPipes.get(t) !== res);
       const face = c => {
         const points = [];
         for (let x = c.x - lo(c.t) - 1; x <= c.x + hi(c.t) + 1; x++) {
@@ -919,7 +987,8 @@
       }
       for (const p of network.values()) {
         const t = put(p.bridge ? 'reinforced-bridge-conduit' : p.out.size > 1 ? router : PIPE, p.x, p.y, p.out.values().next().value);
-        if (p.inlet) liquidPorts[res] = { t: reserve(t, -1), rate: liquids[res] };
+        if (group) isolatedPipes.set(t, res);
+        if (p.inlet) append(liquidPorts, res, { t: reserve(t, -1), rate: group?.rate ?? liquids[res] });
         if (p.outlet) {
           reserve(t, 1);
           if (outlet) outs[res] = { t };
@@ -1085,19 +1154,23 @@
     const all = [...tiles.values()];
     const minX = Math.min(...all.map(t => t.x - lo(t))), minY = Math.min(...all.map(t => t.y - lo(t)));
     const at = t => [t.x - minX, t.y - minY];
+    const inlets = grouped => Object.fromEntries(Object.entries(grouped).map(([res, ps]) => [res, ps.map(({ t, rate }) => ({
+      at: at(t), rate, from: sides[(t.rot + 2) % 4], block: t.block
+    }))]));
+    const outlet = ({ t, mark, side }) => ({ at: at(t), mark: at(mark ?? t), side: side ?? sides[t.rot],
+      ...(/^(?:titanium-)?conveyor$/.test(t.block) ? { medium: 'conveyor' } : {}) });
     const ports = {
-      items: Object.fromEntries(Object.entries(items).map(([res, t]) => [res, { at: at(t), rate: raw[res], from: sides[(t.rot + 2) % 4] }])),
+      items: inlets(items),
       products: Object.fromEntries(keys(products).map(res => {
-        const { t, mark, side } = outs[res];
-        return [res, { ...products[res], at: at(t), mark: at(mark ?? t), side: side ?? sides[t.rot],
-          ...(/^(?:titanium-)?conveyor$/.test(t.block) ? { medium: 'conveyor' } : {}) }];
+        const p = products[res];
+        return [res, { ...p, ...outlet(outs[res]), ...(dedicatedOuts.length > 1 && dedicated.output[0] === res ? {
+          outlets: dedicatedOuts.map(o => ({ ...p, rate: p.rate / dedicatedOuts.length, ...outlet(o) }))
+        } : {}) }];
       })),
       excess: excess ? at(excess) : null,
       node: nodes.length ? at(nodes[0]) : null,
       ...(erekir ? { planet: 'erekir', ...(nodes.length ? { powerFeed: at(nodes[0].feed) } : {}) } : {}),
-      liquids: Object.fromEntries(Object.entries(liquidPorts).map(([res, p]) => [res, {
-        at: at(p.t), rate: p.rate, from: ['west', 'south', 'east', 'north'][p.t.rot]
-      }])),
+      liquids: inlets(liquidPorts),
       byproducts: byproducts.map(p => ({ at: at(p.t), resources: p.res, liquid: !!p.liquid })),
       seeds: seeds.map(p => ({ at: at(p.mark ?? p.t), craftAt: at(p.t), res: p.res, amount: p.amount, liquid: p.liquid }))
     };
@@ -1140,13 +1213,17 @@
     const sized = copies => feed(plan, copies, { erekir });
     const first = sized(1);
     const itemCap = erekir ? DUCT_MAX : BUS_MAX;
-    const fits = (f, max, load) => !f.why && f.unitFits && Math.max(load, f.productBelt, ...Object.values(f.raw)) <= max + 1e-9 &&
-      f.belt <= itemCap + 1e-9 && Object.entries(f.liquidRates).every(([k, r]) =>
-        r <= (Object.hasOwn(f.liquids, k) ? PIPE_MAX_EXTERNAL : PIPE_MAX) + 1e-9);
+    const pipesFit = f => Object.entries(f.liquidRates).every(([k, r]) =>
+        Object.hasOwn(f.liquids, k) || r <= PIPE_MAX + 1e-9) &&
+      f.stages.every(s => (s.lane ?? [s]).every(t => Object.entries(t.liquidFeed).every(([k, r]) =>
+        Math.max(r, t.unit ? t.liquidInputs[k] : 0) <= PIPE_MAX_EXTERNAL + 1e-9)));
+    const fits = (f, max, load, raw = Object.values(f.raw)) => !f.why && f.unitFits &&
+      Math.max(load, f.productBelt, ...raw) <= max + 1e-9 && f.belt <= itemCap + 1e-9 && pipesFit(f);
     let why = first.why ?? `even a minimal copy exceeds the ${erekir ? 'duct' : 'item bridge'} or conduit limits`;
     const tryLayout = (fed, copies) => {
-      if (fits(fed, itemCap, 0)) {
-        const dedicated = directPorts(fed.stages, fed.raw, fed.products, erekir);
+      if (fed.why) return;
+      const tryDirect = parallel => {
+        const dedicated = pipesFit(fed) && directPorts(fed.stages, fed.raw, fed.products, erekir, parallel);
         if (dedicated) {
           try {
             const lay = layout(fed.stages, { ...fed, erekir, dedicated });
@@ -1157,7 +1234,9 @@
             if (!/^(no conduit route for |no room for|no Erekir beam route|a power node cannot reach)/.test(err.message)) throw err;
           }
         }
-      }
+      };
+      const direct = tryDirect(false);
+      if (direct) return direct;
       for (const phase of hasBus && !erekir ? [false, true] : [false]) {
         const max = phase ? BUS_MAX_PHASE : itemCap;
         for (const staged of [false, true]) {
@@ -1174,7 +1253,18 @@
             why = err.message;
           }
         }
+        for (const { inlets, load } of fed.distributed) {
+          if (!fits(fed, max, load, inlets.flat().map(p => p.rate))) continue;
+          try {
+            const lay = layout(fed.stages, { ...fed, phase, erekir, inletsByRow: inlets });
+            if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase, copies };
+          } catch (err) {
+            if (!/^(no room for |no conduit route for |no Erekir beam route)/.test(err.message)) throw err;
+            why = err.message;
+          }
+        }
       }
+      return tryDirect(true);
     };
     // Whole buildings make transport load nonmonotonic. Check each copy
     // count for normal requests; use a bounded search for very large rates.

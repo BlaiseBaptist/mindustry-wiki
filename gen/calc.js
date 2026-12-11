@@ -329,6 +329,12 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   const outLabel = res => `${R[res].name.toUpperCase()} OUT`;
   const outRate = p => `${p.atLeast ? 'at least ' : ''}${fmtFeed(p.rate * (p.kind === 'unit' ? 60 : 1))}${p.kind === 'unit' ? '/min' : p.kind === 'liquid' ? ' units/s' : '/s'}`;
   const outMedium = (p, erekir) => p.medium ?? (p.kind === 'unit' ? p.naval ? 'unit exit into open water' : 'unit exit' : p.kind === 'liquid' ? 'conduit' : erekir ? 'duct' : 'item bridge');
+  const inputPorts = groups => Object.entries(groups).flatMap(([res, ps]) =>
+    ps.map((p, i) => [res, p, R[res].name.toUpperCase() + ' IN' + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
+  const outputPorts = groups => Object.entries(groups).flatMap(([res, p]) =>
+    (p.outlets ?? [p]).map((port, i, ps) => [res, port, outLabel(res) + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
+  const inputCounts = ports => [...Object.entries(ports.items), ...Object.entries(ports.liquids)].filter(([, ps]) => ps.length > 1)
+    .map(([res, ps]) => `${R[res].name}: ${ps.length} ${R[res].type === 'liquid' ? 'pipes' : ports.planet === 'erekir' ? 'ducts' : 'belts'}`).join(' · ');
   async function factoryBlueprint(nodes) {
     const targets = Object.create(null);
     for (const { res, rate } of state.targets) targets[res] = (targets[res] ?? 0) + rate;
@@ -342,19 +348,20 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     const { fed, lay, phase, copies } = factory;
     const title = Object.entries(lay.ports.products).map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
     const raws = Object.keys(fed.raw), rawRates = fed.raw;
-    const inlet = res => `${R[res].name} IN`;
+    const counts = inputCounts(lay.ports);
     const outputs = lay.ports.byproducts.flatMap(p => p.resources).map(k => R[k].name);
     const prime = p => `Before starting, put ${p.amount} ${p.liquid ? 'units of ' : ''}${R[p.res].name} into the loop ${p.liquid ? 'via a temporary conduit' : 'crafter'} at tile ${p.at.join(', ')}.`;
     const needsErekir = stages.some(s => s.needsErekir);
     const mixedRules = 'Uses Serpulo logistics with Erekir buildings; use a ruleset that allows both.';
     const description = [
       copies > 1 && `Build ${copies} copies for the full request. Rates below are for one copy.`,
-      ...Object.entries(lay.ports.items).map(([res, p]) =>
-        `Feed ${fmtFeed(p.rate)}/s at ${inlet(res)} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
-      ...Object.entries(lay.ports.liquids).map(([res, p]) =>
-        `Supply ${fmtFeed(p.rate)} units/s at ${inlet(res)} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
-      ...Object.entries(lay.ports.products).map(([res, p]) =>
-        `Collect ${outRate(p)} at ${outLabel(res)} (${outMedium(p, erekir)}, ${p.side} side, tile ${p.mark.join(', ')}).`),
+      counts && `Multiple inlets per copy: ${counts}.`,
+      ...inputPorts(lay.ports.items).map(([, p, label]) =>
+        `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
+      ...inputPorts(lay.ports.liquids).map(([, p, label]) =>
+        `Supply ${fmtFeed(p.rate)} units/s at ${label} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
+      ...outputPorts(lay.ports.products).map(([, p, label]) =>
+        `Collect ${outRate(p)} at ${label} (${outMedium(p, erekir)}, ${p.side} side, tile ${p.mark.join(', ')}).`),
       Object.values(lay.ports.products).some(p => p.kind === 'unit') && 'Keep unit exits clear and move finished units away. The map unit cap still applies.',
       lay.ports.excess && `Route the EXCESS ${erekir ? 'duct' : 'bridge'} back to your core.`,
       outputs.length && `Keep the BYPRODUCTS exits clear: ${[...new Set(outputs)].join(', ')}.`,
@@ -419,22 +426,24 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     const box = $('c-bp');
     if (!bp) { box.innerHTML = '<p class="muted">Nothing to put in a blueprint (only drills/pumps).</p>'; return; }
     const chip = (kind, label) => `<span class="port ${kind}">${esc(label)}</span>`;
-    const items = Object.entries(bp.ports?.items ?? {}), liquids = Object.entries(bp.ports?.liquids ?? {});
-    const products = Object.entries(bp.ports?.products ?? {}), byproducts = bp.ports?.byproducts ?? [];
+    const items = inputPorts(bp.ports?.items ?? {}), liquids = inputPorts(bp.ports?.liquids ?? {});
+    const products = outputPorts(bp.ports?.products ?? {}), byproducts = bp.ports?.byproducts ?? [];
+    const counts = bp.ports ? inputCounts(bp.ports) : '';
     const byLabel = i => byproducts.length === 1 ? 'BYPRODUCTS' : `BYPRODUCTS ${i + 1}`;
     const ports = bp.ports ? [
-      ...products.map(([res, p]) => ['out', `${outLabel(res)} · ${outRate(p)}`, p.mark]),
+      ...products.map(([, p, label]) => ['out', `${label} · ${outRate(p)}`, p.mark]),
       ['ex', 'EXCESS', bp.ports.excess],
       ['in', 'POWER', bp.erekir ? bp.ports.node : null],
-      ...items.map(([res, p]) => ['in', `${R[res].name.toUpperCase()} IN`, p.at]),
-      ...liquids.map(([res, p]) => ['in', `${R[res].name.toUpperCase()} IN`, p.at]),
+      ...items.map(([, p, label]) => ['in', label, p.at]),
+      ...liquids.map(([, p, label]) => ['in', label, p.at]),
       ...byproducts.map((p, i) => ['ex', byLabel(i), p.at]),
       ...bp.ports.seeds.map(p => ['in', `PRIME ${R[p.res].name.toUpperCase()}`, p.at])
     ].filter(([, , at]) => at) : [];
     const instructions = bp.factory ? [
-      ...items.map(([res, p]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', `${R[res].name.toUpperCase()} IN`)} from the ${p.from}.`),
-      ...liquids.map(([res, p]) => `Supply <b>${fmtFeed(p.rate)} units/s ${esc(R[res].name)}</b> at ${chip('in', `${R[res].name.toUpperCase()} IN`)} from the ${p.from}.`),
-      ...products.map(([res, p]) => `Collect <b>${outRate(p)} ${esc(R[res].name)}</b> from the ${chip('out', outLabel(res))} ${outMedium(p, bp.erekir)} facing ${p.side}.`),
+      counts && `<b>Multiple inlets per copy:</b> ${esc(counts)}.`,
+      ...items.map(([res, p, label]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', label)} from the ${p.from}.`),
+      ...liquids.map(([res, p, label]) => `Supply <b>${fmtFeed(p.rate)} units/s ${esc(R[res].name)}</b> at ${chip('in', label)} from the ${p.from}.`),
+      ...products.map(([res, p, label]) => `Collect <b>${outRate(p)} ${esc(R[res].name)}</b> from the ${chip('out', label)} ${outMedium(p, bp.erekir)} facing ${p.side}.`),
       products.some(([, p]) => p.kind === 'unit') && 'Keep the unit exits clear and move finished units away. The map unit cap still applies.',
       products.some(([, p]) => p.naval) && 'Place naval exits at the shore, facing open water.',
       bp.ports.excess && `Send ${chip('ex', 'EXCESS')} back to your core.`,

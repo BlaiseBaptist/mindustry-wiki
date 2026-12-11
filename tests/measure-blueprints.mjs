@@ -8,8 +8,9 @@ import vm from 'node:vm';
 const [out = 'build/blueprint-measurements', ref] = process.argv.slice(2);
 const read = file => readFileSync(file, 'utf8');
 const source = file => ref ? execFileSync('git', ['show', `${ref}:${file}`], { encoding: 'utf8' }) : read(file);
-const data = JSON.parse(read('build/site/calc/data.json'));
-const { blocks } = JSON.parse(read('build/site/blueprints/data.json'));
+const site = process.env.SITE ?? 'build/site';
+const data = JSON.parse(read(join(site, 'calc/data.json')));
+const { blocks } = JSON.parse(read(join(site, 'blueprints/data.json')));
 const cases = read('tests/blueprint-sim-cases.txt').split('\n').filter(s => s && !s.startsWith('#'));
 const calc = source('gen/calc.js');
 const start = '  // events\n';
@@ -36,12 +37,14 @@ for (const entry of cases) {
     buildings[b] = (buildings[b] ?? 0) + 1;
     for (const [item, n] of Object.entries(blocks[b].req)) materials[item] = (materials[item] ?? 0) + n;
   }
+  const inletCounts = Object.fromEntries([...Object.entries(bp.ports.items), ...Object.entries(bp.ports.liquids)]
+    .map(([res, ps]) => [res, Array.isArray(ps) ? ps.length : 1]));
   rows.push({ name, size: `${bp.width}×${bp.height}`, area: bp.width * bp.height, blocks: bp.count,
-    cost: Object.values(materials).reduce((a, b) => a + b, 0), copies: bp.copies, materials, buildings });
+    cost: Object.values(materials).reduce((a, b) => a + b, 0), copies: bp.copies, materials, buildings, inletCounts });
   writeFileSync(join(out, `${name}.b64`), bp.b64 + '\n');
   writeFileSync(join(out, `${name}.json`), JSON.stringify({ ports: bp.ports, raws: bp.raws }) + '\n');
   writeFileSync(join(out, `${name}.seconds`), seconds + '\n');
 }
 writeFileSync(join(out, 'metrics.json'), JSON.stringify({ version: data.version, cases: rows }, null, 2) + '\n');
 console.log(`Mindustry ${data.version}; area, blocks, and material cost per schematic copy`);
-console.table(rows.map(({ materials, buildings, ...row }) => row));
+console.table(rows.map(({ materials, buildings, inletCounts, ...row }) => row));

@@ -27,3 +27,10 @@ erekir-hydrogen-oxide|hydrogen=6&oxide=1&raw=water&p=erekir|1200
 erekir-silicon-locus|silicon=1&locus=1.2&u=min&p=erekir|12000
 erekir-locus-cleroi|locus=1.5&cleroi=1.25&u=min&p=erekir|12000
 erekir-cleroi-locus|cleroi=1.25&locus=1.5&u=min&p=erekir|12000
+multi-inlet-silicon|silicon=12&p=serpulo|1200
+multi-inlet-erekir-silicon|silicon=10&p=erekir|2400
+multi-inlet-water|spore-pod=9.6&raw=water&p=serpulo|2400
+multi-inlet-shared|silicon=6&use.silicon=silicon-crucible&p=serpulo|2400
+overdrive-projector|silicon=2.25&od=overdrive-projector&p=serpulo|1200
+overdrive-phase|silicon=3.375&od=overdrive-projector%2Bphase&p=serpulo|1600
+overdrive-dome|silicon=6&od=overdrive-dome&p=serpulo|2400
