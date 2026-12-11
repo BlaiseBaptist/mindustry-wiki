@@ -20,10 +20,10 @@
   const urlNum = v => { const a = +v.toFixed(4); return Math.abs(a - v) <= 1e-9 * Math.max(1, v) ? a : +v.toPrecision(10); };
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
 
-  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, view: 'list', od: '', imp: new Set() };
+  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, view: 'list', od: '', imp: new Set(), def: { drill: '', pump: '' } };
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
-    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.view = 'list'; state.od = ''; state.imp = new Set();
+    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.view = 'list'; state.od = ''; state.imp = new Set(); state.def = { drill: '', pump: '' };
     let planetGiven = false, unitMin = false;
     for (const [k, v] of h) {
       if (k === 'p') { state.planet = v; planetGiven = true; }
@@ -34,6 +34,7 @@
       else if (k === 'scrap') state.scrap = v === '1';
       else if (k === 'v') state.view = v === 'tree' ? 'tree' : 'list';
       else if (k === 'od') state.od = v;
+      else if (k === 'drill' || k === 'pump') state.def[k] = v;
       else if (k === 'imp') v.split(',').filter(x => R[x]).forEach(x => state.imp.add(x));
       else if (k === 'u') unitMin = v === 'min';
       else if (k.startsWith('b.')) state.boost[k.slice(2)] = v === '1';
@@ -59,6 +60,7 @@
     if (state.scrap) h.set('scrap', '1');
     if (state.view === 'tree') h.set('v', 'tree');
     if (state.od) h.set('od', state.od);
+    for (const k of DEF_KINDS) if (state.def[k]) h.set(k, state.def[k]);
     if (state.imp.size) h.set('imp', [...state.imp].join(','));
     if (state.mul === 60) h.set('u', 'min');
     for (const [k, v] of Object.entries(state.boost)) if (v !== state.boostAll) h.set('b.' + k, v ? '1' : '0');
@@ -94,10 +96,21 @@
   const POWER_DEFAULT = { serpulo: 'combustion-generator:coal', erekir: 'turbine-condenser' };
   // "From scrap": prefer the scrap chain (pulverizer, melter, separator, disassembler).
   const SCRAP_PREF = { sand: 'pulverizer', slag: 'melter', copper: 'separator', lead: 'separator', graphite: 'separator', titanium: 'separator', thorium: 'disassembler' };
+  // Default drill / pump: blocks that mine or pump more than one resource on this planet
+  // (so not cliff crushers or water/oil extractors).
+  const DEF_KINDS = ['drill', 'pump'];
+  const defBlocks = kind => {
+    const n = new Map();
+    for (const r of D.recipes) if (r.kind === kind && onPlanet(r)) n.set(r.block, (n.get(r.block) ?? 0) + 1);
+    return [...n].filter(([, c]) => c > 1).map(([b]) => b);
+  };
   const recipeFor = res => {
     const c = candidates(res);
     const want = state.use[res] ?? (state.scrap && SCRAP_PREF[res]) ?? (res === 'power' ? POWER_DEFAULT[state.planet] : null);
-    const chosen = c.find(r => r.key === want) ?? c.find(r => r.block === want) ?? c[0];
+    let chosen = c.find(r => r.key === want) ?? c.find(r => r.block === want) ?? c[0];
+    // Where we'd drill or pump anyway, use the default drill/pump if it can get this resource.
+    // A hand-picked recipe always wins, and so do crafters, imports and scrap.
+    if (chosen && state.use[res] === undefined && state.def[chosen.kind]) chosen = c.find(r => r.kind === chosen.kind && r.block === state.def[chosen.kind]) ?? chosen;
     // imported items arrive by landing pad instead (unless a recipe was picked by hand)
     if (state.imp.has(res) && state.use[res] === undefined) return c.find(r => r.kind === 'import') ?? chosen;
     return chosen;
@@ -525,6 +538,11 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
     document.querySelectorAll('#c-planet-seg button').forEach(b => b.classList.toggle('on', b.dataset.planet === state.planet));
     document.querySelectorAll('#c-unit-seg button').forEach(b => b.classList.toggle('on', +b.dataset.mul === state.mul));
     $('c-boost').checked = state.boostAll;
+    for (const k of DEF_KINDS) {
+      const bs = defBlocks(k);
+      $(`c-def-${k}-wrap`).hidden = bs.length < 2;
+      $(`c-def-${k}`).innerHTML = `<option value="">Best for each</option>` + bs.map(b => `<option value="${b}"${state.def[k] === b ? ' selected' : ''}>${esc(B[b].name)}</option>`).join('');
+    }
     $('c-scrap').checked = state.scrap;
     const importable = makeable().filter(([k]) => D.recipes.some(r => r.kind === 'import' && r.outputs[k] && onPlanet(r)));
     const ores = importable.filter(([k]) => D.recipes.some(r => r.kind === 'drill' && r.outputs[k] && onPlanet(r))).map(([k]) => k);
@@ -723,6 +741,13 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map(n => 
     else if (t.dataset.imp) { t.checked ? state.imp.add(t.dataset.imp) : state.imp.delete(t.dataset.imp); delete state.use[t.dataset.imp]; render(); }
     else if (t.id === 'c-scrap') { state.scrap = t.checked; render(); }
     else if (t.id === 'c-selfpower') { state.selfPower = t.checked; render(); }
+    else if (t.dataset.def) {
+      // Setting the default resets every drill (or pump) picked by hand; other picks stay.
+      const k = t.dataset.def;
+      state.def[k] = t.value;
+      for (const [res, key] of Object.entries(state.use)) if (candidates(res).find(r => r.key === key || r.block === key)?.kind === k) delete state.use[res];
+      render();
+    }
     else if (t.id === 'c-boost') { state.boostAll = t.checked; state.boost = {}; render(); }
     else if (t.dataset.raw) { t.checked ? state.raw.add(t.dataset.raw) : state.raw.delete(t.dataset.raw); render(); }
   });
