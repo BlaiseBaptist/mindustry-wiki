@@ -3,6 +3,9 @@
 A complete, ad-free Mindustry reference generated straight from the game's own
 release jars, plus the official guides from MindustryGame/wiki.
 
+Live site: <https://blaises-mini.tail2b35ba.ts.net:10000> (served through
+Tailscale Funnel).
+
 - `dumper/Dump.java` loads the game content headlessly from `server-release.jar`
   and dumps every item, liquid, block, unit, status effect, planet, sector, the
   tech trees and the logic instruction set to `build/data.json`. It also crops
