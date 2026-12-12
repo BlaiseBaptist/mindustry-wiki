@@ -899,8 +899,22 @@ test('no excess: a very large request still finds a copy count above 64', () => 
   const surge = stage('surge-smelter', 'surge-alloy', {
     size: 3, inputs: { silicon: 2.4, copper: 2.4, lead: 3.2, titanium: 1.6 }, itemOutputs: { 'surge-alloy': .8 }
   });
-  const { lay, copies } = factory(plan([surge, si], { 'surge-alloy': 500 },
-    provider([[si, si.out], [surge, surge.out]])), { noExcess: true });
+  const p = plan([surge, si], { 'surge-alloy': 500 }, provider([[si, si.out], [surge, surge.out]]));
+  const { lay, copies } = factory(p, { noExcess: true });
   assert.ok(copies > 64);
   assert.equal(lay.ports.excess, null);
+  // It is the fewest copies whose lane layout fits, not just one that does.
+  const fits = c => {
+    const f = feed(p, c);
+    for (const lanePitch of [2, 3]) {
+      try {
+        const l = layout(f.stages, { ...f, lanes: true, lanePitch });
+        return Math.max(l.width, l.height) <= 64;
+      } catch (err) {
+        if (!/relay$/.test(err.message)) return false;
+      }
+    }
+    return false;
+  };
+  for (let c = 65; c < copies; c++) assert.ok(!fits(c), `${c} copies also fit`);
 });

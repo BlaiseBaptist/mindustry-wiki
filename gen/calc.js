@@ -834,6 +834,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     const raws = Object.entries(primitives(nodes)).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]);
     const by = Object.entries(pool).filter(([, v]) => v > 1e-9); // byproducts nobody used
     lastNodes = nodes;
+    bpRun++; bpPending = false; // the blueprint panel is replaced below
     $('c-out').innerHTML = `<div class="calc-sum">
 <div class="sumcard"><h3>Buildings</h3>${bl.map(l => `<div class="sline"><a href="${B[l.block].url}">${ic(B[l.block].icon)}${lineName(l)}</a><b>${ceilN(l.count)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>

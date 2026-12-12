@@ -2013,14 +2013,15 @@
     }
     if (jamFree) {
       // Very large rates: double the copies until one fits, then look back
-      // for fewer. Whole buildings make fits nonmonotonic, so scan short
-      // ranges and bisect only very long ones.
+      // for fewer. Whole buildings make fits nonmonotonic, so scan every
+      // count past 64 up to a bound of 1024 and bisect only above that.
       let lo = scan, found = null;
       for (let hi = scan * 2; hi <= 1 << 20; lo = hi, hi *= 2) if ((found = tryLayout(sized(hi), hi))) break;
       if (found) {
         let hi = found.copies;
         if (hi <= 1024) {
-          for (let copies = lo + 1; copies < hi; copies++) {
+          // A failed doubling probe doesn't rule out smaller counts.
+          for (let copies = scan + 1; copies < hi; copies++) {
             const f = tryLayout(sized(copies), copies);
             if (f) return f;
           }
