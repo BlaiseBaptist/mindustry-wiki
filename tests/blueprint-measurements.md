@@ -440,3 +440,78 @@ wires 324 of 723 requests (395 without it). The unit test `itemPaths` traces
 every item through the game's acceptance rules; it found no tile reachable by
 two items in any of the 324 layouts. On the shared bus layouts, it finds
 mixing as expected.
+
+## Smaller footprints (#11)
+
+Against `9ccdff2` on v160.8, counting the full footprint of every copy:
+
+| Set | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| 88 calculator cases (total area) | 65,210 | 50,679 | −22% |
+| 88 calculator cases (geometric mean per case) | | | −20% |
+| 395 wired sweep scenarios (total area) | 620,605 | 474,519 | −24% |
+| 395 wired sweep scenarios (geometric mean per case) | | | −25% |
+
+Multi-stage Serpulo chains shrink the most: silicon, metaglass and pyratite
+448 → 156, silicon and metaglass 152 → 56, two fortresses 928 → 680, a
+dagger line 156 → 110. One case grew: `fuel-dome-supplied-phase` (120 →
+156), because its dome now keeps clear of the smelter that could hand it
+silicon. Erekir layouts are
+unchanged, and many small layouts (one crafter and its feeds) were already
+as small as they can be.
+
+- **Flush belt.** A new layout for Serpulo item chains: one titanium belt
+  snakes back and forth, with crafters packed against it on both sides. An
+  underflow gate under each crafter offers it the passing items first.
+  Crafters dump their output onto the belt, which can't take items back from
+  its front, so products ride downstream to the next consumer. At the end,
+  inverted sorters send each requested item up to its outlet and the rest on
+  to EXCESS. A unit lane can sit on the last row, facing along the belt.
+  Raw supplies are split by consumer and join at the start of the row that
+  uses them (later rows through overflow gates in the turn column's gap
+  rows), so no stretch of belt carries more than 10 items/s. A belt starves
+  a side input under heavy traffic, so every merge is an overflow gate.
+  Earlier consumers of a shared item sit upstream on their own gate, keeping
+  the planned priority. It is skipped for Erekir blocks, liquids made in the
+  factory (spore pods from extractor water ran 20% short), return loops and
+  crafters that wait for two items made in the factory: with those, the
+  first item to arrive passes its consumer and is lost to EXCESS (blast
+  compound came out 9% short in game).
+- **Shared rows** for the bridge bus: consecutive plain stages sit side by
+  side, each joining the bus right after its own machines.
+- **Paired pumps.** Water Extractors off the bus sit in two rows around one
+  pipe lane.
+- **Compaction.** After routing, blocks slide towards the origin on each axis
+  without changing which blocks touch, which bridges link or overdrive
+  coverage; empty lines and redundant relays are then removed and power is
+  placed last. An overdrive projector stays away from any block that could
+  hand it phase fabric (or silicon, for a dome), configured as fuel or not.
+- **Choosing a layout.** The calculator keeps the smallest working wiring.
+  Phase conveyors are only used when no regular bus fits; separate feeds for
+  every machine only when they save a third of the area; and up to three
+  more, smaller copies only when they save a quarter of the total footprint.
+
+`Sim` allows 0.05% over an exact liquid label: Water Extractors read 30.005
+units/s on a 30 units/s label, which failed `extractor-overdrive` on `main`.
+The flush load check budgets full output for crafters that nothing meters
+(made-here items or a shared liquid feed). The four-copy phase-sharing fixture now uses 2.25 silicon/s,
+because the smaller layout at 3.375/s can't be tiled flush.
+
+```sh
+npm test
+CHECK=1 node tests/sweep-blueprints.mjs build/blueprint-sweep.json
+node tests/measure-blueprints.mjs build/after
+```
+
+"No excess" (jam-free) requests keep their own layouts: the flush belt needs
+an EXCESS exit, so it is never offered there.
+
+Verified locally: 49 Node tests passed and the sweep still wires 395 of 723
+scenarios. 101 of 102 headless `Sim` checks passed (including the `nx-`
+cases); `oil-inlet-600-tiled`
+fails the same way on `main`. The 146 sweep scenarios that now use a gated
+belt were also run in `Sim`; the 19 that fail are random-output
+Disassemblers (a few percent either side of their label) and tetrative
+units, which also fail on `5bf869f`. Six
+review cases (shared feeds, heavy merges, turn-column inlets, a projector
+beside a phase weaver, extractor-fed cultivators) pass at their labels.

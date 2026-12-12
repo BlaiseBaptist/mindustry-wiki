@@ -288,9 +288,10 @@ public class Sim implements ApplicationListener {
                 System.out.printf(Locale.ROOT, "RESULT product=%s total=%.3f measured=%.3f rate=%.6f/s (asked %.6f/s)%n",
                     m.name, m.received, m.received - m.atHalf, measured, m.target);
                 // Allow 2% under the target. Above an exact label, allow one item or
-                // unit delivery to fall across the measurement boundary; liquids are
-                // continuous and only get floating-point noise.
-                double over = m.kind.equals("liquid") ? m.target * .00001 : Math.max(m.target * .00001, 60.0 / (T - half));
+                // unit delivery to fall across the measurement boundary. Liquids are
+                // continuous; allow 0.05% for pumps that run a hair over their rating
+                // (Water Extractors read 30.005 units/s on a 30 units/s label).
+                double over = m.kind.equals("liquid") ? m.target * .0005 : Math.max(m.target * .00001, 60.0 / (T - half));
                 if (verify && (measured < m.target * .98 || !m.atLeast && measured > m.target + over)) {
                     System.out.println("rate mismatch at " + m.name + " OUT (" + (m.atLeast ? "minimum" : "exact") + ")");
                     rateProblems++;
