@@ -232,3 +232,58 @@ node tests/measure-blueprints.mjs build/edge-sim-after
 
 Verified locally: 40 Node tests passed, the wiki built, and all 67 headless
 checks passed (60 single exports and seven combined exports).
+
+## Transport budgets measured in game (issue #9)
+
+`dumper/BridgeCheck.java` saturates six-block chains of each bridge and conduit
+(entrance kept full, exit into a counter) on v160.8 and counts the second 100 s:
+
+| Block | Throughput |
+| --- | ---: |
+| Bridge conveyor (any gap 1–4, either build order) | 11.06 items/s |
+| Phase conveyor (gap 4 or 12) | 30 items/s |
+| Conduit | 1,200 units/s |
+| Pulse conduit | 2,400 units/s |
+| Plated / reinforced conduit | 3,000 units/s |
+| Bridge conduit / phase conduit | 6,000 units/s |
+| Reinforced bridge conduit | 7,200 units/s |
+
+Conduit chains of 20 and 40 tiles, built in either order, carry the same
+amounts. The old budgets were well under these: 10 items/s per bridge bus, 24
+per phase bus, 12 per duct, 120 units/s per shared liquid circuit and 240 per
+external inlet. Overdriven tetrative reconstructors (450 cryofluid/s) were
+refused outright.
+
+The budgets are now 11 items/s per bridge bus, 30 per phase bus, 15 per duct
+(the `TransportCheck` value), 400 units/s per shared liquid circuit and 600
+per external inlet. We kept the liquid budgets at the rates `Sim` delivered,
+not the raw conduit numbers, because machine intake and manifold branching
+limit a real factory first. A machine that drinks more than one inlet carries
+now gets several separate inlets on different faces instead of a refusal.
+
+We ran `Sim` (`-Dfeed=1.0 -Dverify=true`) on every wired case of a 792-request
+sweep: every rate tier for each craftable item, liquid and unit, with and
+without raw liquids and an overdrive dome. We ran it before and after the
+change, plus the 61 regression fixtures and the edge cases above. Results:
+
+- All 61 regression fixtures pass.
+- 148 of 488 wired sweep requests need fewer copies (for example graphite
+  15/s: 2 → 1; surge alloy 25/s: 13 → 10). None need more.
+- A recipe sweep of 724 requests (each craftable target at several rates)
+  goes from 456 to 484 wired. All 28 "a machine needs more than 240 units/s" refusals are gone.
+- No sweep case delivers less than asked. The only new `verify` failures are
+  exact labels overshot by 1.00001–1.0009× (the same class as the 35 baseline
+  failures). There are also 12,000 s tetrative windows that count 19 of 20 units;
+  at 96,000 s Reign and Corvus deliver exactly 80/80.
+- Edge cases: one 600 units/s oil inlet feeding 16 overdriven plastanium
+  compressors delivers 99%, and an overdriven Reign lane delivers exactly.
+  In a trial at a 600 units/s circuit budget, a single overdriven 400 units/s
+  cryofluid circuit delivered 400/s, which sets the 400 budget.
+
+```sh
+javac -cp vendor/server-release.jar -d build/classes dumper/BridgeCheck.java
+java --enable-native-access=ALL-UNNAMED -cp build/classes:vendor/server-release.jar BridgeCheck
+```
+
+Run `Sim` fixtures with a bounded worker pool (for example `xargs -P 6`);
+starting every fixture at once launches hundreds of JVMs.
