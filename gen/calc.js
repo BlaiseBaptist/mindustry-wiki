@@ -488,13 +488,73 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     const head = `<b>Working factory: ${esc(bp.title)}</b> <span class="muted">${bp.count} blocks · ${bp.width}×${bp.height} tiles${bp.copies > 1 ? ` per copy · build <b>${bp.copies}</b> copies for the full rates` : ''}${bp.phase ? ' · bus on phase conveyors' : ''}</span>
 <p class="bp-how">${instructions}</p>`;
     box.innerHTML = `<div class="bp"><div class="bp-head">${head}</div>
-<div class="bp-prev" style="width:${bp.width * 14}px;height:${bp.height * 14}px">${bp.tiles.map(t => { const off = Math.floor((t.sz - 1) / 2); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${(t.x - off) * 14}px;top:${(bp.height - (t.y - off) - t.sz) * 14}px;width:${t.sz * 14}px;height:${t.sz * 14}px${(/(?:conveyor|conduit|factory|fabricator|reconstructor)$/.test(t.b) || /^(?:armored-duct|duct(?:-bridge|-router)?|underflow-duct)$/.test(t.b)) ? `;transform:rotate(${-90 * (t.rot ?? 0)}deg)` : ''}">`; }).join('')}${ports.map(([kind, label, [x, y]]) => `<span class="port ${kind}" style="left:${x * 14 - 4}px;top:${(bp.height - y - 1) * 14 - 16}px">${esc(label)}</span>`).join('')}</div>
+<a class="bp-prev-link" id="c-bp-img" target="_blank" rel="noopener" title="Open a full-size image in a new tab"><div class="bp-prev" style="width:${bp.width * PREV}px;height:${bp.height * PREV}px">${bp.tiles.map(t => { const { x, y, s, rot } = tileBox(bp, t, PREV); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px${rot ? `;transform:rotate(${rot}deg)` : ''}">`; }).join('')}${ports.map(([kind, label, [x, y]]) => `<span class="port ${kind}" style="left:${x * PREV - 4}px;top:${(bp.height - y - 1) * PREV - 16}px">${esc(label)}</span>`).join('')}</div></a>
 <textarea readonly rows="3">${bp.b64}</textarea>
-<div class="bp-actions"><button type="button" id="c-bp-copy">Copy</button><a id="c-bp-dl" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.msch">Download .msch</a>${bp.tiled ? `<a id="c-bp-tiled" download="factory-${bp.copies}-copies.msch">Download ${bp.copies} tiled copies</a>` : ''}<span class="muted small">In game: Schematics → Import → Import from clipboard (or file).</span></div></div>`;
+<div class="bp-actions"><button type="button" id="c-bp-copy">Copy</button><a id="c-bp-dl" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.msch">Download .msch</a><a id="c-bp-open" target="_blank" rel="noopener">Open image</a><a id="c-bp-svg" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.svg">Download image</a>${bp.tiled ? `<a id="c-bp-tiled" download="factory-${bp.copies}-copies.msch">Download ${bp.copies} tiled copies</a>` : ''}<span class="muted small">In game: Schematics → Import → Import from clipboard (or file).</span></div></div>`;
     $('c-bp-dl').href = URL.createObjectURL(new Blob([bp.bytes], { type: 'application/octet-stream' }));
     if (bp.tiled) $('c-bp-tiled').href = URL.createObjectURL(new Blob([bp.tiled.bytes], { type: 'application/octet-stream' }));
     box.querySelector('textarea').addEventListener('focus', e => e.target.select());
     $('c-bp-copy').addEventListener('click', async e => { await navigator.clipboard.writeText(bp.b64).catch(() => {}); e.target.textContent = 'Copied ✓'; });
+
+    // Full-size vector image of the layout, labels included, for a new tab or a download.
+    const imgLinks = [$('c-bp-img'), $('c-bp-open'), $('c-bp-svg')];
+    imgLinks.forEach(a => a.addEventListener('click', e => { if (!a.href) e.preventDefault(); }));
+    blueprintSvg(bp, ports).then(svg => {
+      if (!imgLinks[0].isConnected) return; // replaced by a newer blueprint
+      const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+      imgLinks.forEach(a => { a.href = url; });
+    });
+  }
+  // Tile placement in a preview `px` pixels per tile (schematic y grows upward; origin is the
+  // lower-left-of-center tile for even sizes). Only directional blocks get rotated.
+  const PREV = 14;
+  const rotates = b => /(?:conveyor|conduit|factory|fabricator|reconstructor)$/.test(b) || /^(?:armored-duct|duct(?:-bridge|-router)?|underflow-duct)$/.test(b);
+  function tileBox(bp, t, px) {
+    const off = Math.floor((t.sz - 1) / 2);
+    return { x: (t.x - off) * px, y: (bp.height - (t.y - off) - t.sz) * px, s: t.sz * px, rot: rotates(t.b) ? -90 * (t.rot ?? 0) : 0 };
+  }
+  const iconData = new Map();
+  const dataUrl = src => {
+    if (!iconData.has(src)) iconData.set(src, fetch(src).then(r => r.ok ? r.blob() : null).then(b => b && new Promise(res => {
+      const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(b);
+    })).catch(() => null));
+    return iconData.get(src);
+  };
+  // A standalone SVG (icons embedded) at a size where the port labels are easy to read.
+  async function blueprintSvg(bp, ports) {
+    const px = 32, W = bp.width * px, H = bp.height * px, pad = 16;
+    const srcs = [...new Set(bp.tiles.map(t => B[t.b]?.icon).filter(Boolean))];
+    const data = new Map(await Promise.all(srcs.map(async s => [s, await dataUrl(s)])));
+    const tiles = bp.tiles.map(t => {
+      const { x, y, s, rot } = tileBox(bp, t, px), href = data.get(B[t.b]?.icon);
+      const tf = rot ? ` transform="rotate(${rot} ${x + s / 2} ${y + s / 2})"` : '';
+      const title = `<title>${esc(B[t.b]?.name ?? t.b)}</title>`;
+      return href ? `<image href="${href}" x="${x}" y="${y}" width="${s}" height="${s}"${tf}>${title}</image>`
+        : `<rect x="${x + 1}" y="${y + 1}" width="${s - 2}" height="${s - 2}" fill="#3a3a44">${title}</rect>`;
+    }).join('');
+    const fill = { in: '#7fd6ff', out: '#84f491', ex: '#ffb86b' };
+    const fs = 13, ch = fs * 0.62; // bold sans-serif, rough per-character width
+    // Labels sit centered above their port tile; the image grows to fit any that stick out.
+    let x0 = 0, y0 = 0, x1 = W, y1 = H;
+    const labels = ports.map(([kind, label, [x, y]]) => {
+      const w = Math.ceil(label.length * ch + 10), h = fs + 6;
+      const lx = x * px + px / 2 - w / 2, ly = (bp.height - y - 1) * px - h - 2;
+      x0 = Math.min(x0, lx); y0 = Math.min(y0, ly); x1 = Math.max(x1, lx + w); y1 = Math.max(y1, ly + h);
+      return `<g><rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="4" fill="${fill[kind]}" stroke="#000" stroke-opacity=".5"/>`
+        + `<text x="${lx + w / 2}" y="${ly + h / 2}" text-anchor="middle" dominant-baseline="central">${esc(label)}</text>`
+        + `<rect x="${x * px + 1}" y="${(bp.height - y - 1) * px + 1}" width="${px - 2}" height="${px - 2}" fill="none" stroke="${fill[kind]}" stroke-width="2"/></g>`;
+    }).join('');
+    x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+    const vw = Math.ceil(x1 - x0), vh = Math.ceil(y1 - y0);
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${vw} ${vh}" width="${vw}" height="${vh}">
+<title>${esc(bp.title)}</title>
+<defs><pattern id="grid" width="${px}" height="${px}" patternUnits="userSpaceOnUse"><path d="M ${px} 0 L 0 0 0 ${px}" fill="none" stroke="#1b1b1f"/></pattern></defs>
+<rect x="${x0}" y="${y0}" width="${vw}" height="${vh}" fill="#0e0e10"/>
+<rect width="${W}" height="${H}" fill="url(#grid)" stroke="#2a2a30"/>
+<g style="image-rendering:pixelated">${tiles}</g>
+<g font-family="system-ui, sans-serif" font-size="${fs}" font-weight="700" fill="#111">${labels}</g>
+</svg>`;
   }
   function overdriveNote() {
     const o = odInfo(); if (!o) return '';
