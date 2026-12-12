@@ -1913,7 +1913,7 @@
       } catch {
         return rest; // keep the uncompacted wiring
       }
-      return lay.width * lay.height <= option.lay.width * option.lay.height ? { ...rest, lay } : rest;
+      return Math.max(lay.width, lay.height) <= SCHEM_MAX && lay.width * lay.height <= option.lay.width * option.lay.height ? { ...rest, lay } : rest;
     };
     const tryLayout = (fed, copies) => {
       if (fed.why) return;
@@ -1940,7 +1940,7 @@
         // Phase conveyors cost phase fabric: only use them when needed.
         if (phase && options.length) break;
         const max = phase ? BUS_MAX_PHASE : itemCap;
-        for (const [staged, pack] of [[false, 0], [true, 0], ...(erekir ? [] : [16, 24, 32, 48, 64].map(w => [false, w]))]) {
+        for (const [staged, pack] of [false, true].flatMap(staged => [0, ...(erekir ? [] : [16, 24, 32, 48, 64])].map(w => [staged, w]))) {
           if (!fits(fed, max, staged ? fed.stagedLoad : fed.load) ||
               staged && !Object.values(fed.rawAt).some(row => row > 0)) continue;
           try {

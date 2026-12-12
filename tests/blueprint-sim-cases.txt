@@ -66,3 +66,4 @@ cryofluid-400|cryofluid=400&raw=water&od=overdrive-dome&p=serpulo|1200
 three-product-dome|silicon=2.5&graphite=2.5&pyratite=2.5&od=overdrive-dome&p=serpulo|2400
 spore-oil-extractors|oil=18&p=serpulo&use.oil=spore-press|2400
 silicon-metaglass-packed|silicon=1&metaglass=1&p=serpulo|1200
+fortress8-staged-pack|fortress=8&u=min&p=serpulo|6000

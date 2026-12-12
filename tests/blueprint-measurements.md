@@ -327,14 +327,15 @@ Against `00039fd` on v160.8, counting the full footprint of every copy:
 
 | Set | Before | After | Change |
 | --- | ---: | ---: | ---: |
-| 63 calculator cases (total area) | 21,259 | 16,833 | −21% |
-| 63 calculator cases (geometric mean per case) | | | −14% |
-| 395 wired sweep scenarios (geometric mean per case) | | | −15% |
+| 64 calculator cases (total area) | 23,979 | 17,920 | −25% |
+| 64 calculator cases (geometric mean per case) | | | −15% |
+| 395 wired sweep scenarios (geometric mean per case) | | | −18% |
 
 The biggest cuts are on sparse layouts: Water Extractor chains (plastanium
 1,026 → 405, oil from spores 836 → 320), single-stage rows that can take
 separate feeds (silicon at 4.5/s, 108 → 32) and multi-stage chains whose
-stages now share a row (two fortresses, 928 → 544). No case grew. Erekir
+stages now share a row (two fortresses, 928 → 544; eight fortresses per
+minute, 5 × 17×32 → 5 × 19×17). No case grew. Erekir
 unit lanes are already dense and didn't change.
 
 - **Shared rows.** Consecutive plain stages (no liquids, filters or return
@@ -363,7 +364,12 @@ CHECK=1 node tests/sweep-blueprints.mjs build/blueprint-sweep.json
 node tests/measure-blueprints.mjs build/after
 ```
 
+`Sim` now allows one item or unit above an exact label to fall across the
+sample boundary, as liquids already allowed floating-point noise. The new
+three-product overdrive case read 2,999–3,001 silicon over 3,000 expected on
+both the old and the new layout, depending on the run.
+
 Verified locally: 41 Node tests passed, the sweep still wires 395 of 723
-scenarios, and all 70 headless `Sim` checks passed (63 single exports and 7
-combined exports), including three new cases for a three-product overdrive
-factory, Water Extractors and a shared row.
+scenarios, and all 71 headless `Sim` checks passed (64 single exports and 7
+combined exports), including four new cases: a three-product overdrive
+factory, Water Extractors, a shared row, and staged inlets in shared rows.
