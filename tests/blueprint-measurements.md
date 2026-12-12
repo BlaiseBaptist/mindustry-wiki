@@ -276,7 +276,10 @@ change, plus the 61 regression fixtures and the edge cases above. Results:
   failures). There are also 12,000 s tetrative windows that count 19 of 20 units;
   at 96,000 s Reign and Corvus deliver exactly 80/80.
 - Edge cases: one 600 units/s oil inlet feeding 16 overdriven plastanium
-  compressors delivers 99%, and an overdriven Reign lane delivers exactly.
+  compressors delivers 99%. That shortfall isn't the pipe. Belt-fed titanium
+  falls short by the same 1% (4.95 of 5/s), it holds over a 4,800 s run, and
+  overdriven compressors behind a 225/s inlet under the old budgets also gave
+  exactly 0.99. An overdriven Reign lane delivers exactly.
   In a trial at a 600 units/s circuit budget, a single overdriven 400 units/s
   cryofluid circuit delivered 400/s, which sets the 400 budget.
 

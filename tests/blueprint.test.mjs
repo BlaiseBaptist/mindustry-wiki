@@ -575,9 +575,24 @@ test('a machine that drinks more than one pipe carries gets several separate inl
   const water = lay.ports.liquids.water;
   assert.deepEqual([...water.map(p => p.rate)], [500, 500, 500]);
   assert.equal(new Set(water.map(p => p.at.join())).size, 3);
-  // Each inlet is its own pipe network: no two inlet pipes touch.
-  const pipes = lay.tiles.filter(t => t.block === 'pulse-conduit' || t.block === 'liquid-router');
-  assert.ok(water.every(p => pipes.some(t => t.x === p.at[0] && t.y === p.at[1])));
+  // Each inlet is its own pipe network: the routes never join before the machine.
+  const pipes = new Map(lay.tiles.filter(t => /conduit|liquid-router/.test(t.block)).map(t => [`${t.x},${t.y}`, t]));
+  const network = ([x, y]) => {
+    const seen = new Set(), todo = [`${x},${y}`];
+    while (todo.length) {
+      const k = todo.pop();
+      if (seen.has(k) || !pipes.has(k)) continue;
+      seen.add(k);
+      const t = pipes.get(k);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) todo.push(`${t.x + dx},${t.y + dy}`);
+    }
+    return seen;
+  };
+  const nets = water.map(p => network(p.at));
+  assert.ok(nets.every(n => n.size > 0));
+  for (let i = 0; i < nets.length; i++) for (let j = i + 1; j < nets.length; j++) {
+    assert.ok([...nets[i]].every(k => !nets[j].has(k)), `inlets ${i} and ${j} share a pipe network`);
+  }
 });
 
 test('a second inlet supplies the late share of a raw item without upgrading the bus', () => {
