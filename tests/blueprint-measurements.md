@@ -323,12 +323,12 @@ java --enable-native-access=ALL-UNNAMED -cp build/classes:vendor/server-release.
 
 ## Smaller footprints (#11)
 
-Against `00039fd` on v160.8, counting the full footprint of every copy:
+Against `5bf869f` on v160.8, counting the full footprint of every copy:
 
 | Set | Before | After | Change |
 | --- | ---: | ---: | ---: |
-| 64 calculator cases (total area) | 23,979 | 17,920 | −25% |
-| 64 calculator cases (geometric mean per case) | | | −15% |
+| 67 calculator cases (total area) | 51,703 | 36,201 | −30% |
+| 67 calculator cases (geometric mean per case) | | | −18% |
 | 395 wired sweep scenarios (geometric mean per case) | | | −18% |
 
 The biggest cuts are on sparse layouts: Water Extractor chains (plastanium
@@ -369,7 +369,14 @@ sample boundary, as liquids already allowed floating-point noise. The new
 three-product overdrive case read 2,999–3,001 silicon over 3,000 expected on
 both the old and the new layout, depending on the run.
 
-Verified locally: 41 Node tests passed, the sweep still wires 395 of 723
-scenarios, and all 71 headless `Sim` checks passed (64 single exports and 7
-combined exports), including four new cases: a three-product overdrive
-factory, Water Extractors, a shared row, and staged inlets in shared rows.
+The four-copy phase-sharing fixture now uses 2.25 silicon/s: at 3.375/s
+the calculator picks a smaller layout with feeds on two sides, which
+can't be tiled flush, so it offers no combined export.
+
+Verified locally: 43 Node tests passed, the sweep still wires 395 of 723
+scenarios, and 74 of 76 headless `Sim` checks passed, including four new
+cases: a three-product overdrive factory, Water Extractors, a shared row,
+and staged inlets in shared rows. `extractor-overdrive` (cryofluid 30.005/s
+on an exact 30/s label) and `oil-inlet-600-tiled` (plastanium in a phase
+fabric feed) fail the same way on `5bf869f`; their layouts are unchanged
+by this work.

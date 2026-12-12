@@ -34,7 +34,8 @@ multi-inlet-erekir-silicon|silicon=10&p=erekir|2400
 multi-inlet-water|spore-pod=9.6&raw=water&p=serpulo|2400
 multi-inlet-shared|silicon=6&use.silicon=silicon-crucible&p=serpulo|2400
 overdrive-projector|silicon=2.25&od=overdrive-projector&p=serpulo|1200
-overdrive-phase|silicon=3.375&od=overdrive-projector%2Bphase&p=serpulo|1600|4
+overdrive-phase|silicon=3.375&od=overdrive-projector%2Bphase&p=serpulo|1600
+overdrive-phase-share|silicon=2.25&od=overdrive-projector%2Bphase&p=serpulo|1600|4
 overdrive-dome|silicon=6&od=overdrive-dome&p=serpulo|2400
 extractor-water|water=6.6&use.water=water-extractor&p=serpulo|1200
 extractor-cryofluid|cryofluid=12&use.water=water-extractor&p=serpulo|2400
