@@ -406,7 +406,8 @@ Nothing needs an EXCESS exit: an oversupplied input backs up on its own belt
 and an overproduced intermediate stops its producer.
 
 Single machines fed directly, and factories without an item bus, already
-qualify and keep their usual layout. Some requests stay unsupported for now.
+qualify and keep their usual layout. The option combines with **Make overdrive
+fuel**: every overdrive and fuel case in the Sim list also passes with `nx=1`. Some requests stay unsupported for now.
 These include Erekir chains with more than one machine type, random outputs
 (Separator, Disassembler) and the largest multi-lane unit requests.
 

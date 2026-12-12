@@ -2016,17 +2016,17 @@
       // for fewer. Whole buildings make fits nonmonotonic, so scan every
       // count past 64 up to a bound of 1024 and bisect only above that.
       let lo = scan, found = null;
-      for (let hi = scan * 2; hi <= 1 << 20; lo = hi, hi *= 2) if ((found = tryLayout(sized(hi), hi))) break;
+      for (let hi = scan * 2; hi <= 1 << 20; lo = hi, hi *= 2) if ((found = tryFueled(sized(hi), hi))) break;
       if (found) {
         let hi = found.copies;
         if (hi <= 1024) {
           // A failed doubling probe doesn't rule out smaller counts.
           for (let copies = scan + 1; copies < hi; copies++) {
-            const f = tryLayout(sized(copies), copies);
+            const f = tryFueled(sized(copies), copies);
             if (f) return f;
           }
         } else while (hi - lo > 1) {
-          const mid = Math.floor((lo + hi) / 2), f = tryLayout(sized(mid), mid);
+          const mid = Math.floor((lo + hi) / 2), f = tryFueled(sized(mid), mid);
           if (f) { found = f; hi = mid; } else lo = mid;
         }
         return found;
