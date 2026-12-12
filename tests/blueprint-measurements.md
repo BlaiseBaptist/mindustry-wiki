@@ -276,10 +276,8 @@ change, plus the 61 regression fixtures and the edge cases above. Results:
   failures). There are also 12,000 s tetrative windows that count 19 of 20 units;
   at 96,000 s Reign and Corvus deliver exactly 80/80.
 - Edge cases: one 600 units/s oil inlet feeding 16 overdriven plastanium
-  compressors delivers 99%. That shortfall isn't the pipe. Belt-fed titanium
-  falls short by the same 1% (4.95 of 5/s), it holds over a 4,800 s run, and
-  overdriven compressors behind a 225/s inlet under the old budgets also gave
-  exactly 0.99. An overdriven Reign lane delivers exactly.
+  compressors delivered 99%. The pipe wasn't the cause: belt-fed titanium
+  fell short by the same 1%. Overdrive was (see below).
   In a trial at a 600 units/s circuit budget, a single overdriven 400 units/s
   cryofluid circuit delivered 400/s, which sets the 400 budget.
 
@@ -290,3 +288,31 @@ java --enable-native-access=ALL-UNNAMED -cp build/classes:vendor/server-release.
 
 Run `Sim` fixtures with a bounded worker pool (for example `xargs -P 6`);
 starting every fixture at once launches hundreds of JVMs.
+
+### Overdrive runs about 1% under its nominal multiplier
+
+`dumper/OverdriveCheck.java` puts a compressor with unlimited inputs beside each
+booster. The phased projector sustains 2.229× (nominal 2.25×) and the dome
+2.475× (nominal 2.5×), in either build order. A pulse grants `reload + 1`
+ticks of boost. The charge resets to zero rather than carrying over, and its
+heat stays just under 1, so pulses land every `reload + 1` ticks. The boost
+lapses for one tick per cycle: sustained = (reload × mult + 1) / (reload + 1).
+
+The calculator data now carries this as `effective`, and sizing uses it; the
+UI still shows the nominal multiplier. Before this change, overdriven
+plastanium delivered exactly 0.99 of its label at 225 and 600 units/s of oil.
+Afterwards, all 147 wired overdrive cases (sweep, regression and edge) stay at or above
+0.998 of their labels. The one exception is the Reign lane below.
+
+### Known issue: tier-5 unit lanes stall in long runs
+
+Over 384,000 s, Reign lanes deliver 45–48% of their label, with or without
+overdrive and with the layout from before this change. In the end state the
+tetrative reconstructor holds a finished payload at efficiency 0 and the
+whole lane waits behind it. Raising the team unit cap doesn't change it. The
+96,000 s checks above are too short to show this.
+
+```sh
+javac -cp vendor/server-release.jar -d build/classes dumper/OverdriveCheck.java
+java --enable-native-access=ALL-UNNAMED -cp build/classes:vendor/server-release.jar OverdriveCheck
+```
