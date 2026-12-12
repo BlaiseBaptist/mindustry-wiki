@@ -143,7 +143,9 @@
   // item can eat at full speed, so budget that much unless a backed-up liquid pipe
   // throttles it. For a sole consumer, use its running rate rather than letting
   // rounding increase the required feed each time we go around a loop.
-  function feed({ lines, source, credits, targets, tail, unitLanes }, copies, { erekir = false } = {}) {
+  // `extra` adds per-copy demand for outputs the factory uses itself (overdrive fuel).
+  function feed({ lines, source, credits, targets, tail, unitLanes }, copies, { erekir = false, extra = {} } = {}) {
+    const want = k => (targets[k] ?? 0) / copies + (extra[k] ?? 0);
     const whole = c => Math.max(1, Math.ceil(c - 1e-9));
     const st = lines.map(s => ({ ...s, run: s.count / copies, n: whole(s.count / copies) }));
     const lanes = unitLanes.map(({ res, chain }) => ({
@@ -226,7 +228,7 @@
       for (const p of [...st].reverse()) {
         if (p.unit) continue;
         const run = Math.max(p.run, ...p.serve.map(k => (demand(k) +
-          (p.internalLiquid === k ? 0 : (targets[k] ?? 0) / copies) - supplemental(p, k)) / output(p, k)));
+          (p.internalLiquid === k ? 0 : want(k)) - supplemental(p, k)) / output(p, k)));
         if (run - p.run > 1e-9) stable = false;
         p.run = run;
         p.n = whole(run);
@@ -1037,6 +1039,10 @@
     }
     const boostTargets = crafters.filter(c => c.l.s.boost > 1);
     const boosters = [];
+    // Fuel made inside the factory leaves its product outlet through an
+    // overflow gate: projectors fill first, and only the surplus reaches OUT.
+    const internal = new Set(keys(overdrive?.internal ?? {}).filter(res => overdrive.fuel[res] && outs[res]));
+    const fuelSpots = {}, planned = new Set(), fuelRoutes = {};
     if (boostTargets.length) {
       if (!overdrive || erekir) throw new Error('overdrive is not buildable with this layout');
       const { block, size, range, fuel } = overdrive;
@@ -1046,12 +1052,46 @@
       const uncovered = new Set(boostTargets.map(c => c.t));
       const clear = (x, y) => !occupied.has(key(x, y)) && !reserved.has(key(x, y));
       const dumpsItems = t => !!t && ((t.block === SERPULO_BRIDGE || t.block === PHASE) && !t.config?.point ||
-        crafters.some(c => c.t === t && keys(c.l.s.itemOutputs).length));
+        /^(?:overflow|underflow)-gate$/.test(t.block) && internal.size > 0 || crafters.some(c => c.t === t && keys(c.l.s.itemOutputs).length));
       const spillsFuel = t => {
         if (!fuels.length) return false;
         if ((t?.block === SERPULO_BRIDGE || t?.block === PHASE) && !t.config?.point) return true;
         return crafters.some(c => c.t === t && fuels.some(([res]) => c.l.s.itemOutputs[res]));
       };
+      // Anything that could push items into a belt at (x, y): routers, filters,
+      // gates, bridge ends, item crafters, belts that point at it, or a
+      // planned fuel gate.
+      const pushesInto = (k, x, y) => {
+        if (planned.has(k)) return true;
+        const q = occupied.get(k);
+        if (!q) return false;
+        if (/^(?:sorter|inverted-sorter|overflow-gate|underflow-gate|router|distributor|unloader)$/.test(q.block)) return true;
+        if (q.block === 'conveyor' || q.block === 'titanium-conveyor') return q.x + dirs[q.rot][0] === x && q.y + dirs[q.rot][1] === y;
+        return dumpsItems(q);
+      };
+      const quiet = (x, y, except = []) => dirs.every(([ex, ey]) => {
+        const k = key(x + ex, y + ey);
+        return except.includes(k) || !pushesInto(k, x, y);
+      });
+      // Split each internal fuel off its product outlet before placing
+      // projectors, so they keep clear of the junction. An underflow gate
+      // serves the fuel line on its sides first and passes the rest straight on.
+      for (const res of internal) {
+        const o = outs[res].t, [dx, dy] = dirs[o.rot], sx = o.x + dx, sy = o.y + dy, sk = key(sx, sy);
+        const rate = (products[res]?.rate ?? 0) + overdrive.internal[res];
+        const sides = [o.rot + 1, o.rot + 3].map(r => [sx + dirs[r % 4][0], sy + dirs[r % 4][1]]);
+        if (rate > BUS_MAX + 1e-9 || occupied.has(sk) || [1, 2, 3].some(d => !clear(sx + d * dx, sy + d * dy)) ||
+            sides.some(([a, b]) => occupied.has(key(a, b))) || !quiet(sx + dx, sy + dy, [sk])) {
+          throw new Error(`no room for the ${res} overdrive fuel tap`);
+        }
+        put('underflow-gate', sx, sy);
+        const out = reserve(put(beltFor(rate), sx + dx, sy + dy, o.rot), 1);
+        reserved.add(key(sx + 3 * dx, sy + 3 * dy));
+        for (const [a, b] of sides) reserved.add(key(a, b));
+        for (const d of dedicatedOuts) if (d.t === o) d.t = out;
+        outs[res] = { t: out };
+        fuelRoutes[res] = { from: sk, starts: sides };
+      }
       while (uncovered.size) {
         const all = [...tiles.values()];
         const x0 = Math.min(...all.map(t => t.x - lo(t))), y0 = Math.min(...all.map(t => t.y - lo(t)));
@@ -1080,9 +1120,27 @@
               ![[i, j], [i + dx, j + dy]].some(([a, b]) => dirs.some(([ex, ey]) => dumpsItems(occupied.get(key(a + ex, b + ey)))));
           }).sort(([a, b], [c, d]) =>
             (a < x0 || a > x1 || b < y0 || b > y1) - (c < x0 || c > x1 || d < y0 || d > y1));
-          if (ports.length < fuels.length) continue;
+          // An internal fuel gate needs a free side for the next projector's
+          // line, and gates must not spill into each other's lines.
+          const picked = [];
+          for (const [res] of fuels) {
+            const tap = fuelRoutes[res]?.starts[0];
+            const near = tap ? [...ports].sort((a, b) => Math.abs(a[0] - tap[0]) + Math.abs(a[1] - tap[1]) - Math.abs(b[0] - tap[0]) - Math.abs(b[1] - tap[1])) : ports;
+            const p = near.find(q => {
+              const [i, j, dir] = q;
+              return !picked.includes(q) && (!internal.size || picked.every(([a, b]) => Math.max(Math.abs(a - i), Math.abs(b - j)) >= 3)) &&
+              (!internal.has(res) || (() => {
+                const [dx, dy] = dirs[dir];
+                return quiet(i, j) && quiet(i + dx, j + dy) &&
+                  [[i - dy, j + dx], [i + dy, j - dx]].some(([a, b]) => clear(a, b) && quiet(a, b, [key(i, j)]));
+              })());
+            });
+            if (!p) break;
+            picked.push(p);
+          }
+          if (picked.length < fuels.length) continue;
           const dist = sum(cover.map(c => distance(t, c)));
-          if (!best || cover.length > best.cover.length || area < best.area || dist < best.dist) best = { t, cover, area, ports, dist };
+          if (!best || cover.length > best.cover.length || area < best.area || dist < best.dist) best = { t, cover, area, ports: picked, dist };
         }
         if (!best) throw new Error(`no room for ${block} and its fuel feeds within overdrive range`);
         const { x, y } = best.t;
@@ -1093,12 +1151,115 @@
         for (const c of best.cover) uncovered.delete(c);
         for (const [i, [res, burn]] of fuels.entries()) {
           const [x, y, dir] = best.ports[i];
+          if (internal.has(res)) {
+            const [dx, dy] = dirs[dir];
+            const spot = { x, y, dir, booster, entry: [x + dx, y + dy], sides: [[x - dy, y + dx], [x + dy, y - dx]] };
+            for (const p of [[x, y], spot.entry, ...spot.sides]) reserved.add(key(...p));
+            planned.add(key(x, y));
+            append(fuelSpots, res, spot);
+            booster.feeds.push(spot);
+            continue;
+          }
           // Allow a small buffer to build after startup instead of dropping
           // the boost between deliveries of the last item in each batch.
           const rate = burn * 1.1;
           const feed = reserve(put(beltFor(rate), x, y, (dir + 2) % 4), -1);
           append(items, res, { rate, t: feed });
           booster.feeds.push(feed);
+        }
+      }
+      // Chain each fuel through its projectors: a belt to the nearest one,
+      // then onward from that gate's free side. The last one just backs up.
+      const all = [...tiles.values()];
+      const bx0 = Math.min(...all.map(t => t.x - lo(t))) - 8, by0 = Math.min(...all.map(t => t.y - lo(t))) - 8;
+      const bx1 = Math.max(...all.map(t => t.x + hi(t))) + 8, by1 = Math.max(...all.map(t => t.y + hi(t))) + 8;
+      // Keep fuel lines a tile clear of each port, so a supply belt can turn.
+      const lanes = new Set();
+      const lane = (t, dir) => { for (let d = 1; d <= 2; d++) lanes.add(key(t.x + d * dirs[dir][0], t.y + d * dirs[dir][1])); };
+      for (const { t } of [...Object.values(items), ...Object.values(liquidPorts)].flat()) lane(t, (t.rot + 2) % 4);
+      for (const t of [...Object.values(outs).map(o => o.t), ...dedicatedOuts.map(o => o.t), excess, ...byproducts.map(b => b.t)]) {
+        if (t && !t.unitConfig && t.size === 1) lane(t, t.rot);
+      }
+      const routeFuel = res => {
+        let { from, starts } = fuelRoutes[res];
+        const left = [...fuelSpots[res] ?? []];
+        while (left.length) {
+          const goals = new Map(left.map(s => [key(...s.entry), s]));
+          const ok = (x, y, first) => {
+            const k = key(x, y);
+            if (x < bx0 || x > bx1 || y < by0 || y > by1 || occupied.has(k) || lanes.has(k)) return false;
+            if (reserved.has(k) && !goals.has(k) && !first) return false;
+            return quiet(x, y, [...(first ? [from] : []), ...(goals.has(k) ? [key(goals.get(k).x, goals.get(k).y)] : [])]);
+          };
+          // Cheapest route by belt length. A bridge hop (2–4 tiles) costs more
+          // than a belt but crosses other lines; its exit dumps only forward, so
+          // both exit sides must stay empty.
+          const empty = (x, y) => !occupied.has(key(x, y)) && !reserved.has(key(x, y)) && !lanes.has(key(x, y)) && !planned.has(key(x, y));
+          const prev = new Map(), cost = new Map(), queue = [];
+          const push = (x, y, c, from) => {
+            const k = key(x, y);
+            if (cost.has(k) && cost.get(k) <= c) return;
+            cost.set(k, c); prev.set(k, from); queue.push([c, x, y]);
+          };
+          for (const [x, y] of starts) if (ok(x, y, true)) push(x, y, 0, null);
+          let end = null;
+          while (queue.length) {
+            queue.sort((a, b) => b[0] - a[0]);
+            const [c, x, y] = queue.pop();
+            if (c > cost.get(key(x, y))) continue;
+            if (goals.has(key(x, y))) { end = [x, y]; break; }
+            for (const [d, [dx, dy]] of dirs.entries()) {
+              if (ok(x + dx, y + dy, false)) push(x + dx, y + dy, c + 1, { at: [x, y] });
+              for (let k = 2; k <= 4; k++) {
+                const bx = x + k * dx, by = y + k * dy;
+                if (!empty(bx, by) || !empty(bx - dy, by + dx) || !empty(bx + dy, by - dx) || !ok(bx + dx, by + dy, false)) continue;
+                push(bx + dx, by + dy, c + 4 + k, { at: [x, y], hop: [bx, by], d });
+              }
+            }
+          }
+          const fail = () => { throw new Error(`no room for the ${res} overdrive fuel route`); };
+          if (!end) fail();
+          const spot = goals.get(key(...end));
+          left.splice(left.indexOf(spot), 1);
+          const path = [];
+          for (let p = end, step = null; p; step = prev.get(key(...p)), p = step?.at) path.unshift({ at: p, via: prev.get(key(...p)) });
+          // A hop's exit and its empty sides must not reappear elsewhere on the route.
+          const claimed = path.flatMap(({ at, via }) => [at, ...(via?.hop ? [via.hop,
+            [via.hop[0] - dirs[via.d][1], via.hop[1] + dirs[via.d][0]], [via.hop[0] + dirs[via.d][1], via.hop[1] - dirs[via.d][0]]] : [])]);
+          if (new Set(claimed.map(p => key(...p))).size < claimed.length) fail();
+          path.forEach(({ at: [x, y] }, i) => {
+            const nextStep = path[i + 1];
+            if (nextStep?.via.hop) {
+              const [bx, by] = nextStep.via.hop, d = nextStep.via.d;
+              put(SERPULO_BRIDGE, x, y, d, { point: [bx - x, by - y] });
+              put(SERPULO_BRIDGE, bx, by, d);
+              reserved.add(key(bx - dirs[d][1], by + dirs[d][0])); reserved.add(key(bx + dirs[d][1], by - dirs[d][0]));
+              return;
+            }
+            const next = nextStep?.at ?? [spot.x, spot.y];
+            put('conveyor', x, y, dirs.findIndex(([dx, dy]) => x + dx === next[0] && y + dy === next[1]));
+          });
+          const gate = left.length > 0;
+          const t = put(gate ? 'overflow-gate' : 'conveyor', spot.x, spot.y, gate ? 0 : (spot.dir + 2) % 4);
+          planned.delete(key(spot.x, spot.y));
+          spot.booster.feeds[spot.booster.feeds.indexOf(spot)] = t;
+          from = key(spot.x, spot.y);
+          starts = spot.sides;
+        }
+      };
+      // One fuel's line can wall off another's, so try each order before giving up.
+      const orders = internal.size > 1 ? [[...internal], [...internal].reverse()] : [[...internal]];
+      for (const [i, order] of orders.entries()) {
+        const saved = [new Map(tiles), new Map(occupied), new Set(planned), boosters.map(b => [...b.feeds]), new Set(reserved)];
+        try {
+          order.forEach(routeFuel);
+          break;
+        } catch (err) {
+          if (i === orders.length - 1 || !/overdrive fuel route/.test(err.message)) throw err;
+          for (const [m, copy] of [[tiles, saved[0]], [occupied, saved[1]]]) { m.clear(); for (const [k, v] of copy) m.set(k, v); }
+          planned.clear(); for (const k of saved[2]) planned.add(k);
+          reserved.clear(); for (const k of saved[4]) reserved.add(k);
+          boosters.forEach((b, j) => { b.feeds = saved[3][j]; });
         }
       }
     }
@@ -1269,7 +1430,14 @@
     const ports = {
       items: inlets(items),
       products: Object.fromEntries(keys(products).map(res => {
-        const p = products[res];
+        let p = products[res];
+        // Only the fuel the projectors don't burn reaches OUT. That surplus
+        // shows up once their buffers and the fuel lines are full, so promise
+        // only the requested rate.
+        if (internal.has(res)) {
+          const surplus = Math.max(0, overdrive.internal[res] - (fuelSpots[res]?.length ?? 0) * overdrive.fuel[res]);
+          p = { ...p, atLeast: true, surplus, ...(p.rate > 0 ? {} : { spare: true }) };
+        }
         return [res, { ...p, ...outlet(outs[res]), ...(dedicatedOuts.length > 1 && dedicated.output[0] === res ? {
           outlets: dedicatedOuts.map(o => ({ ...p, rate: p.rate / dedicatedOuts.length, ...outlet(o) }))
         } : {}) }];
@@ -1278,7 +1446,8 @@
       node: nodes.length ? at(nodes[0]) : null,
       powered: consumers.map(c => at(c.t)),
       ...(boosters.length ? { overdrive: { at: boosters.map(b => at(b.t)), feeds: boosters.map(b => b.feeds.map(at)),
-        targets: boostTargets.map(c => at(c.t)), mult: overdrive.mult, range: overdrive.range } } : {}),
+        targets: boostTargets.map(c => at(c.t)), mult: overdrive.mult, range: overdrive.range,
+        ...(internal.size ? { internal: [...internal] } : {}) } } : {}),
       ...(erekir ? { planet: 'erekir', ...(nodes.length ? { powerFeed: at(nodes[0].feed) } : {}) } : {}),
       liquids: inlets(liquidPorts),
       byproducts: byproducts.map(p => ({ at: at(p.t), resources: p.res, liquid: !!p.liquid })),
@@ -1368,7 +1537,8 @@
           joined.overdrive.feeds.push(...ports.overdrive.feeds.map(ps => ps.map(at)));
         }
       }
-      if (joined.overdrive) {
+      // A projector fed from its own copy's outlet is part of that fuel line; keep it.
+      if (joined.overdrive && !joined.overdrive.internal) {
         const od = joined.overdrive;
         const center = p => {
           const t = occupied.get(key(...p)), d = (t.size - 1) / 2 - half(t);
@@ -1525,10 +1695,18 @@
     return all;
   }
 
+  // `overdrive.internal` lists fuels the factory makes itself, by burn rate per
+  // projector. Each copy then makes enough for its own projectors plus 10%,
+  // even while its fuel crafters are unboosted: they sit inside the projector's
+  // range, so the projector could never start (or recover) otherwise.
   function factory(plan, { erekir = false, overdrive } = {}) {
     const hasBus = plan.tail.length || plan.lines.some(s => keys(s.inputs).length) ||
       plan.unitLanes.some(l => l.chain.some(s => keys(s.inputs).length));
-    const sized = copies => feed(plan, copies, { erekir });
+    const fuelBurn = overdrive?.internal ?? {};
+    const fueled = keys(fuelBurn).length > 0;
+    const fuelFor = boosters => Object.fromEntries(Object.entries(fuelBurn).map(([res, burn]) => [res, burn * 1.1 * (overdrive.mult ?? 1) * boosters]));
+    const sized = (copies, boosters = 1) => Object.assign(feed(plan, copies, { erekir, extra: fuelFor(boosters) }), { boosters });
+    const fuelOd = fed => fueled ? { ...overdrive, internal: fuelFor(fed.boosters) } : overdrive;
     const first = sized(1);
     const itemCap = erekir ? DUCT_MAX : BUS_MAX;
     const internalLiquids = f => Object.entries(f.liquidRates).map(([k, r]) => [k,
@@ -1557,7 +1735,7 @@
         const dedicated = pipesFit(fed) && directPorts(fed.stages, fed.raw, fed.products, erekir, parallel);
         if (dedicated) {
           try {
-            const lay = layout(fed.stages, { ...fed, erekir, dedicated, overdrive });
+            const lay = layout(fed.stages, { ...fed, erekir, dedicated, overdrive: fuelOd(fed) });
             if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase: false, copies };
           } catch (err) {
             // If close-packed ports leave no room for pipes or beam power,
@@ -1574,12 +1752,12 @@
           if (!fits(fed, max, staged ? fed.stagedLoad : fed.load) ||
               staged && !Object.values(fed.rawAt).some(row => row > 0)) continue;
           try {
-            const lay = layout(fed.stages, { ...fed, phase, erekir, overdrive, inletRows: staged ? fed.rawAt : {} });
+            const lay = layout(fed.stages, { ...fed, phase, erekir, overdrive: fuelOd(fed), inletRows: staged ? fed.rawAt : {} });
             if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase, copies };
             why = `the wiring exceeds the game's ${SCHEM_MAX}-tile schematic size limit`;
           } catch (err) {
             if (!err.message.startsWith('no conduit route for ') &&
-                !(overdrive && err.message.includes('within overdrive range')) &&
+                !(overdrive && /within overdrive range|overdrive fuel/.test(err.message)) &&
                 !(erekir && /^(no room for|no Erekir beam route)/.test(err.message)) &&
                 !(staged && /^no room for (?:an item inlet feed|(?:a )?(?:phase|bridge)-conveyor)/.test(err.message))) throw err;
             why = err.message;
@@ -1588,7 +1766,7 @@
         for (const { inlets, load } of fed.distributed) {
           if (!fits(fed, max, load, inlets.flat().map(p => p.rate))) continue;
           try {
-            const lay = layout(fed.stages, { ...fed, phase, erekir, overdrive, inletsByRow: inlets });
+            const lay = layout(fed.stages, { ...fed, phase, erekir, overdrive: fuelOd(fed), inletsByRow: inlets });
             if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase, copies };
           } catch (err) {
             if (!/^(no room for |no conduit route for |no Erekir beam route)/.test(err.message)) throw err;
@@ -1596,13 +1774,24 @@
           }
         }
       }
-      return tryDirect(true);
+      // Parallel outlets would split the fuel tap's surplus unevenly.
+      return fueled ? undefined : tryDirect(true);
+    };
+    // Size the fuel for the projectors a layout actually places, then lay it
+    // out again. More fuel never needs fewer projectors, so this settles fast.
+    const tryFueled = (fed, copies) => {
+      for (let i = 0; i < 4; i++) {
+        const f = tryLayout(fed, copies);
+        const placed = f?.lay.ports.overdrive?.at.length ?? 0;
+        if (!f || !fueled || placed <= fed.boosters) return f;
+        fed = sized(copies, placed);
+      }
     };
     // Whole buildings make transport load nonmonotonic. Check each copy
     // count for normal requests; use a bounded search for very large rates.
     const scan = 64;
     for (let copies = 1; copies <= scan; copies++) {
-      const f = tryLayout(copies === 1 ? first : sized(copies), copies);
+      const f = tryFueled(copies === 1 ? first : sized(copies), copies);
       if (f) return f;
     }
     const canFit = f => fits(f, hasBus && !erekir ? BUS_MAX_PHASE : itemCap, Math.min(f.load, f.stagedLoad));
@@ -1617,7 +1806,7 @@
       else lo = mid;
     }
     for (let attempt = 0; attempt < 4; attempt++, hi *= 2) {
-      const f = tryLayout(sized(hi), hi);
+      const f = tryFueled(sized(hi), hi);
       if (f) return f;
     }
     return failure(sized(hi));

@@ -14,6 +14,9 @@ Tailscale Funnel).
   site in `build/site`: content pages with stats, recipes, ammo/weapon tables,
   "produced by / consumed by / used to build" relations, research costs,
   sortable comparison tables, tech trees, a logic reference and instant search.
+  The calculator also exports working factory blueprints. With an overdrive
+  selected, the "Make overdrive fuel" switch builds the projectors' fuel
+  (phase fabric, silicon) inside the blueprint and feeds it to them there.
 - `build.sh` fetches the latest Mindustry release (or `MINDUSTRY_VERSION`),
   re-dumps and regenerates, then swaps the new site in.
 

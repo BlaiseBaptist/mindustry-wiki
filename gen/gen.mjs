@@ -1195,7 +1195,7 @@ function calcPage() {
   for (const o of overdrive) if (!blocks[o.block]) { const b = get('block', o.block); blocks[o.block] = { name: b.localizedName, icon: o.icon, url: url(b), size: b.fields.size, power: o.power, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   for (const r of rs) if (r.sender && !blocks[r.sender]) { const b = get('block', r.sender); blocks[r.sender] = { name: b.localizedName, icon: `/icons/block/${b.name}.png`, url: url(b), size: b.fields.size, req: {} }; }
   // logistics blocks used by generated factory blueprints
-  for (const n of ['conveyor', 'titanium-conveyor', 'bridge-conveyor', 'underflow-gate', 'inverted-sorter', 'sorter', 'phase-conveyor', 'power-node', 'pulse-conduit', 'liquid-router',
+  for (const n of ['conveyor', 'titanium-conveyor', 'bridge-conveyor', 'underflow-gate', 'overflow-gate', 'inverted-sorter', 'sorter', 'phase-conveyor', 'power-node', 'pulse-conduit', 'liquid-router',
     'duct', 'armored-duct', 'duct-bridge', 'duct-router', 'underflow-duct', 'beam-node', 'reinforced-conduit', 'reinforced-liquid-router', 'reinforced-bridge-conduit']) { const b = get('block', n); if (b && !blocks[n]) blocks[n] = { name: b.localizedName, icon: `/icons/block/${n}.png`, url: url(b), size: b.fields.size, power: blockPower(b), req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   write('calc/data.json', JSON.stringify({ version: VERSION, resources: res, blocks, recipes: rs, overdrive }));
   const body = `<h1>Production calculator</h1>
@@ -1212,6 +1212,7 @@ function calcPage() {
     <div class="opt" id="c-def-pump-wrap"><span class="opt-lbl">Pumps</span><select id="c-def-pump" data-def="pump" aria-label="Default pump"></select></div>
     <label class="switch"><input id="c-boost" type="checkbox"><span class="track"></span><span class="sw-text">Boost all drills<small>water, ozone, …</small></span></label>
     <div class="opt" id="c-od-wrap"><span class="opt-lbl">Overdrive</span><div class="seg" id="c-od-seg"></div></div>
+    <label class="switch" id="c-odfuel-wrap" hidden><input id="c-odfuel" type="checkbox"><span class="track"></span><span class="sw-text">Make overdrive fuel<small>blueprints feed projectors from their own machines</small></span></label>
     <label class="switch" id="c-scrap-wrap"><input id="c-scrap" type="checkbox"><span class="track"></span><span class="sw-text">From scrap<small>pulverizers, melters, separators</small></span></label>
     <label class="switch" id="c-selfpower-wrap"><input id="c-selfpower" type="checkbox"><span class="track"></span><span class="sw-text"><span id="c-selfpower-label">Make our own power</span><small id="c-selfpower-hint">add generators</small></span></label>
   </div>
