@@ -443,12 +443,12 @@ mixing as expected.
 
 ## Smaller footprints (#11)
 
-Against `6e0de35` on v160.8, counting the full footprint of every copy:
+Against `9ccdff2` on v160.8, counting the full footprint of every copy:
 
 | Set | Before | After | Change |
 | --- | ---: | ---: | ---: |
-| 79 calculator cases (total area) | 57,123 | 42,664 | −25% |
-| 79 calculator cases (geometric mean per case) | | | −20% |
+| 88 calculator cases (total area) | 65,210 | 50,679 | −22% |
+| 88 calculator cases (geometric mean per case) | | | −20% |
 | 395 wired sweep scenarios (total area) | 620,605 | 474,519 | −24% |
 | 395 wired sweep scenarios (geometric mean per case) | | | −25% |
 
@@ -503,8 +503,12 @@ CHECK=1 node tests/sweep-blueprints.mjs build/blueprint-sweep.json
 node tests/measure-blueprints.mjs build/after
 ```
 
-Verified locally: 46 Node tests passed and the sweep still wires 395 of 723
-scenarios. 88 of 89 headless `Sim` checks passed; `oil-inlet-600-tiled`
+"No excess" (jam-free) requests keep their own layouts: the flush belt needs
+an EXCESS exit, so it is never offered there.
+
+Verified locally: 49 Node tests passed and the sweep still wires 395 of 723
+scenarios. 101 of 102 headless `Sim` checks passed (including the `nx-`
+cases); `oil-inlet-600-tiled`
 fails the same way on `main`. The 146 sweep scenarios that now use a gated
 belt were also run in `Sim`; the 19 that fail are random-output
 Disassemblers (a few percent either side of their label) and tetrative
