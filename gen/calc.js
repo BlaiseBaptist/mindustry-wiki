@@ -125,7 +125,8 @@
   let pool = Object.create(null);
   const OD_KINDS = new Set(['craft', 'drill', 'pump', 'unit', 'payload']);
   const odInfo = () => (D.overdrive ?? []).find(o => o.key === state.od && onPlanet(o));
-  const odMul = () => odInfo()?.mult ?? 1;
+  // Size by the sustained speed; the boost lapses one tick between pulses.
+  const odMul = () => odInfo()?.effective ?? odInfo()?.mult ?? 1;
   const snapPool = () => Object.assign(Object.create(null), pool);
   function expand(res, rate, path = []) {
     const node = { res, rate, children: [] };
@@ -616,7 +617,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       right = `<span class="bld">${ic(b.icon)}${cnt} <span class="muted">(${extractor ? '100% on ordinary ground' : fmt(n.count)})</span></span>
 ${opts.length > 1 ? `<select class="pick" data-res="${n.res}">${pickOrder(opts).map(o => `<option value="${o.key}"${o === n.recipe ? ' selected' : ''}>${esc(recipeLabel(o))}</option>`).join('')}</select>` : `<a href="${b.url}">${esc(b.name)}</a>`}
 ${n.recipe.boost ? `<label class="boost${n.boosted ? ' on' : ''}" title="Boost with ${esc(R[n.recipe.boost.res]?.name ?? '')}: ${fmt(n.recipe.boost.mult)}× speed for ${fmt(n.recipe.boost.rate)} ${unitLbl(n.recipe.boost.res)} per drill"><input type="checkbox" data-boost="${n.res}"${n.boosted ? ' checked' : ''}>${ic(R[n.recipe.boost.res]?.icon)} ${fmt(n.recipe.boost.mult)}×</label>` : ''}
-${n.recipe.kind === 'import' && n.recipe.sendRate ? `<span class="imp" title="Launch pads in other sectors have to send this much">🚀 ${fmt(n.rate / n.recipe.sendRate)} ${esc(B[n.recipe.sender]?.name ?? 'launch pad')}s sending</span>` : ''}${n.od > 1 ? `<span class="odtag" title="Overdriven">⏩ ${fmt(n.od)}×</span>` : ''}
+${n.recipe.kind === 'import' && n.recipe.sendRate ? `<span class="imp" title="Launch pads in other sectors have to send this much">🚀 ${fmt(n.rate / n.recipe.sendRate)} ${esc(B[n.recipe.sender]?.name ?? 'launch pad')}s sending</span>` : ''}${n.od > 1 ? `<span class="odtag" title="Overdriven: ${fmt(odInfo()?.mult ?? n.od)}× nominal, ${fmt(n.od)}× sustained">⏩ ${fmt(odInfo()?.mult ?? n.od)}×</span>` : ''}
 ${n.fromBy ? `<span class="byp" title="Made as a side output elsewhere in this chain">♻ ${fmt(perMin(n.res) ? n.fromBy * 60 : n.fromBy)} from byproducts</span>` : ''}
 ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * (extractor ? N : n.count))}/s</span>` : ''}${n.recipe.note ? `<span class="muted note">${esc(n.recipe.note)}</span>` : ''}`;
     }

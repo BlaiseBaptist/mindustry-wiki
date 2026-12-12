@@ -8,14 +8,19 @@
 //
 // Works in the browser (window.Blueprint) and in node (module.exports) for testing.
 (function (root) {
-  // A saturated bridge chain delivers 11 items/s in game; leave 1 item/s of headroom.
-  const BUS_MAX = 10;
+  // BridgeCheck measured 11.06 items/s through a saturated bridge-conveyor chain.
+  const BUS_MAX = 11;
   // TransportCheck measured 15 items/s for ducts, armored ducts, duct bridges,
-  // duct routers and underflow ducts. Leave 20% headroom for mixed traffic.
-  const DUCT_MAX = 12;
+  // duct routers and underflow ducts.
+  const DUCT_MAX = 15;
   const SCHEM_MAX = 64; // Vars.maxSchematicSize
-  const PIPE_MAX = 120; // conservative cap on liquid production and merges
-  const PIPE_MAX_EXTERNAL = 240; // tested on a pulse-conduit manifold feeding 14 cultivators
+  // BridgeCheck measured 2,400 units/s through a pulse conduit, 3,000 through a
+  // reinforced conduit and 6,000 through bridge conduits. Machine intake and
+  // branching set the practical limit, so keep the budgets Sim has verified:
+  // a 400 units/s shared circuit (production and merges) and 600-675 units/s
+  // on one external inlet feeding a manifold.
+  const PIPE_MAX = 400;
+  const PIPE_MAX_EXTERNAL = 600;
   const keys = Object.keys;
   const sum = xs => xs.reduce((a, b) => a + b, 0);
   const needs = s => [...keys(s.inputs), ...keys(s.liquidInputs)];
@@ -23,6 +28,10 @@
   const output = (s, k) => s.itemOutputs[k] ?? s.liquidOutputs[k];
   // Payloads move at 0.7 world units/tick across half a block (4 units/tile).
   const payloadTicks = s => Math.ceil(4 * s.size / .7);
+  // Separate external pipes a machine needs for one liquid. Unit factories
+  // draw their full rate while building, even when the lane is paced.
+  const externalPipes = (s, k) => Math.max(1, Math.ceil((Math.max(s.liquidFeed?.[k] ?? 0,
+    s.unit ? s.liquidInputs[k] ?? 0 : 0) - 1e-9) / PIPE_MAX_EXTERNAL));
   // Reconstructors also pull the previous tier's payload in before building.
   // Allow a tick for the handoff.
   const unitCapacity = s => 60 / (60 / s.unitRate + payloadTicks(s) * (s.unitInput ? 2 : 1) + 1);
@@ -342,9 +351,9 @@
   const append = (o, k, value) => (o[k] ??= []).push(value);
   const SERPULO_PIPE = 'pulse-conduit', SERPULO_BRIDGE = 'bridge-conveyor', PHASE = 'phase-conveyor';
   const RANGE = 6, MAX_LINKS = 10; // power node laser range (tiles) and link limit
-  const BUS_MAX_PHASE = 24; // a phase conveyor chain moves ≈30 items/s
+  const BUS_MAX_PHASE = 30; // BridgeCheck measured 30 items/s through a phase conveyor chain
   // TransportCheck measured 5 items/s for copper and 11.25 for titanium.
-  // Keep the same 10 items/s cap as bridges when selecting titanium belts.
+  // Titanium belts cover the bridge bus cap.
   const BELT_MAX = 4;
   const beltFor = speed => speed <= BELT_MAX ? 'conveyor' : 'titanium-conveyor';
   const sides = ['east', 'north', 'west', 'south'];
@@ -778,7 +787,8 @@
       const users = crafters.filter(c => c.l.s.liquidInputs[res]);
       const splitExport = Object.hasOwn(liquids, res) && users.some(c => c.l.s.exportLiquid) && users.some(c => c.l.s.internalLiquid);
       const waste = Object.hasOwn(liquids, res) ? liquidOutputs.filter(c => c.l.s.liquidOutputs[res]) : [];
-      if (splitExport || waste.length || liquids[res] > PIPE_MAX_EXTERNAL + 1e-9) {
+      if (splitExport || waste.length || liquids[res] > PIPE_MAX_EXTERNAL + 1e-9 ||
+          Object.hasOwn(liquids, res) && users.some(c => externalPipes(c.l.s, res) > 1)) {
         // Divide an external supply by nearby consumers. The new pipes stay
         // independent: merging them would recreate the original bottleneck.
         // A same-resource byproduct still needs its own drain, not this inlet.
@@ -787,7 +797,13 @@
           let group;
           for (const c of bank.sort((a, b) => a.x - b.x || a.y - b.y)) {
             const rate = c.l.s.liquidFeed?.[res];
-            if (!(rate <= PIPE_MAX_EXTERNAL + 1e-9)) throw new Error(`no conduit route for ${res} at one machine's intake rate`);
+            const pipes = externalPipes(c.l.s, res);
+            if (pipes > 1) {
+              // One machine drinks more than a pipe carries: give it several
+              // separate inlets on different faces.
+              for (let i = 0; i < pipes; i++) groups.push({ rate: rate / pipes, sinks: [c], sources: [] });
+              continue;
+            }
             if (!group || group.rate + rate > PIPE_MAX_EXTERNAL + 1e-9) {
               group = { rate: 0, sinks: [], sources: [] }; groups.push(group);
             }
@@ -1517,9 +1533,9 @@
     const itemCap = erekir ? DUCT_MAX : BUS_MAX;
     const internalLiquids = f => Object.entries(f.liquidRates).map(([k, r]) => [k,
       Object.hasOwn(f.liquids, k) ? f.liquidOutputRates[k] : r]);
-    const pipesFit = f => internalLiquids(f).every(([, r]) => r <= PIPE_MAX + 1e-9) &&
-      f.stages.every(s => (s.lane ?? [s]).every(t => Object.entries(t.liquidFeed).every(([k, r]) =>
-        Math.max(r, t.unit ? t.liquidInputs[k] : 0) <= PIPE_MAX_EXTERNAL + 1e-9)));
+    // A machine that drinks more than one external pipe carries gets several
+    // inlets during layout; only shared internal circuits limit the copy count.
+    const pipesFit = f => internalLiquids(f).every(([, r]) => r <= PIPE_MAX + 1e-9);
     const fits = (f, max, load, raw) => !f.why && f.unitFits &&
       Math.max(load, f.productBelt, ...(raw ?? Object.values(f.raw))) <= max + 1e-9 && f.belt <= itemCap + 1e-9 && pipesFit(f);
     let why = first.why;
@@ -1532,7 +1548,6 @@
       const fluid = internalLiquids(f).find(([, rate]) => rate > PIPE_MAX + 1e-9);
       if (fluid) return { why: `${fluid[0]} needs ${+fluid[1].toFixed(2)} units/s in a shared internal circuit limited to ${PIPE_MAX} units/s` };
       if (f.belt > itemCap + 1e-9) return { why: `a remaining crafter pickup needs ${+f.belt.toFixed(2)} items/s but carries at most ${itemCap} items/s` };
-      if (!pipesFit(f)) return { why: `a machine needs more than ${PIPE_MAX_EXTERNAL} units/s at its external liquid connection` };
       if (f.productBelt > max + 1e-9) return { why: `the shared product outlet needs ${+f.productBelt.toFixed(2)} items/s (limit ${max} items/s)` };
       return { why: `the remaining shared item circuit needs ${+Math.min(f.load, f.stagedLoad).toFixed(2)} items/s (limit ${max} items/s)` };
     };

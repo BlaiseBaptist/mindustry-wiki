@@ -232,3 +232,91 @@ node tests/measure-blueprints.mjs build/edge-sim-after
 
 Verified locally: 40 Node tests passed, the wiki built, and all 67 headless
 checks passed (60 single exports and seven combined exports).
+
+## Transport budgets measured in game (issue #9)
+
+`dumper/BridgeCheck.java` saturates six-block chains of each bridge and conduit
+(entrance kept full, exit into a counter) on v160.8 and counts the second 100 s:
+
+| Block | Throughput |
+| --- | ---: |
+| Bridge conveyor (any gap 1–4, either build order) | 11.06 items/s |
+| Phase conveyor (gap 4 or 12) | 30 items/s |
+| Conduit | 1,200 units/s |
+| Pulse conduit | 2,400 units/s |
+| Plated / reinforced conduit | 3,000 units/s |
+| Bridge conduit / phase conduit | 6,000 units/s |
+| Reinforced bridge conduit | 7,200 units/s |
+
+Conduit chains of 20 and 40 tiles, built in either order, carry the same
+amounts. The old budgets were well under these: 10 items/s per bridge bus, 24
+per phase bus, 12 per duct, 120 units/s per shared liquid circuit and 240 per
+external inlet. Overdriven tetrative reconstructors (450 cryofluid/s) were
+refused outright.
+
+The budgets are now 11 items/s per bridge bus, 30 per phase bus, 15 per duct
+(the `TransportCheck` value), 400 units/s per shared liquid circuit and 600
+per external inlet. We kept the liquid budgets at the rates `Sim` delivered,
+not the raw conduit numbers, because machine intake and manifold branching
+limit a real factory first. A machine that drinks more than one inlet carries
+now gets several separate inlets on different faces instead of a refusal.
+
+We ran `Sim` (`-Dfeed=1.0 -Dverify=true`) on every wired case of a 792-request
+sweep: every rate tier for each craftable item, liquid and unit, with and
+without raw liquids and an overdrive dome. We ran it before and after the
+change, plus the regression fixtures (61 then; the 3 added here are
+the edge cases below) and the edge cases. Results:
+
+- All 61 earlier regression fixtures pass.
+- 148 of 488 wired sweep requests need fewer copies (for example graphite
+  15/s: 2 → 1; surge alloy 25/s: 13 → 10). None need more.
+- A recipe sweep of 724 requests (each craftable target at several rates)
+  goes from 456 to 484 wired. All 28 "a machine needs more than 240 units/s"
+  refusals are gone.
+- No transport budget causes a shortfall. The new `verify` failures fall
+  into three groups. Exact labels overshot by 1.00001–1.0009× (the same class
+  as the 35 baseline failures). Overdriven cases held 1% short by the overdrive
+  itself (fixed below). And 12,000 s tetrative windows count 19 of 20 units;
+  at 96,000 s Reign and Corvus deliver exactly 80/80, but longer runs stall
+  (see the known issue below).
+- Edge cases: one 600 units/s oil inlet feeding 16 overdriven plastanium
+  compressors delivered 99%. The pipe wasn't the cause: belt-fed titanium
+  fell short by the same 1%. Overdrive was (see below).
+  In a trial at a 600 units/s circuit budget, a single overdriven 400 units/s
+  cryofluid circuit delivered 400/s, which sets the 400 budget.
+
+```sh
+javac -cp vendor/server-release.jar -d build/classes dumper/BridgeCheck.java
+java --enable-native-access=ALL-UNNAMED -cp build/classes:vendor/server-release.jar BridgeCheck
+```
+
+Run `Sim` fixtures with a bounded worker pool (for example `xargs -P 6`);
+starting every fixture at once launches hundreds of JVMs.
+
+### Overdrive runs about 1% under its nominal multiplier
+
+`dumper/OverdriveCheck.java` puts a compressor with unlimited inputs beside each
+booster. The phased projector sustains 2.229× (nominal 2.25×) and the dome
+2.475× (nominal 2.5×), in either build order. A pulse grants `reload + 1`
+ticks of boost. The charge resets to zero rather than carrying over, and its
+heat stays just under 1, so pulses land every `reload + 1` ticks. The boost
+lapses for one tick per cycle: sustained = (reload × mult + 1) / (reload + 1).
+
+The calculator data now carries this as `effective`, and sizing uses it; the
+UI still shows the nominal multiplier. Before this change, overdriven
+plastanium delivered exactly 0.99 of its label at 225 and 600 units/s of oil.
+Afterwards, all 147 wired overdrive cases (sweep, regression and edge) stay at or above
+0.998 of their labels. The one exception is the Reign lane below.
+
+### Known issue: tier-5 unit lanes stall in long runs
+
+Over 384,000 s, Reign lanes deliver 45–48% of their label, with or without
+overdrive and with the layout from before this change. In the end state the
+tetrative reconstructor holds a finished payload at efficiency 0 and the
+whole lane waits behind it. Raising the team unit cap doesn't change it. The
+96,000 s checks above are too short to show this.
+
+```sh
+javac -cp vendor/server-release.jar -d build/classes dumper/OverdriveCheck.java
+java --enable-native-access=ALL-UNNAMED -cp build/classes:vendor/server-release.jar OverdriveCheck
+```

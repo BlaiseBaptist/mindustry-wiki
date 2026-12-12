@@ -110,3 +110,17 @@ test('a zero-rate target does not pick the planet', async () => {
   assert.equal(await planet('lead=0&beryllium=1'), 'erekir');
   assert.equal(await planet('lead=1&beryllium=1'), 'serpulo');
 });
+
+test('overdrive sizes machines by its sustained speed but exports the nominal boost', async () => {
+  const od = { key: 'overdrive-dome', block: 'overdrive-dome', name: 'Overdrive Dome', size: 3, mult: 2.5,
+    effective: (60 * 2.5 + 1) / 61, power: 600, fuel: {}, range: 25, planets: ['serpulo'] };
+  const boosted = { ...data, blocks: { ...data.blocks, 'overdrive-dome': { name: 'Overdrive Dome', size: 3, power: 600 } },
+    overdrive: [od] };
+  // One mixer makes 30 cryofluid/s at the nominal 2.5×, but only 29.7/s sustained.
+  const hash = 'cryofluid=30&raw=water,titanium&od=overdrive-dome&p=serpulo';
+  const { buildings } = await calculator(boosted, undefined, 'T')(hash);
+  assert.ok(Math.abs(buildings['cryofluid-mixer'] - 30 / (12 * od.effective)) < 1e-9);
+  const { lay } = await calculator(boosted)(hash);
+  assert.equal(lay.ports.overdrive.mult, 2.5);
+  assert.equal(lay.tiles.filter(t => t.block === 'cryofluid-mixer').length, 2);
+});

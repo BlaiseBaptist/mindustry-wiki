@@ -1178,13 +1178,18 @@ function calcPage() {
   const blocks = {};
   const blockPower = b => (b.fields.consumers ?? []).filter(c => c.$class === 'ConsumePower').reduce((t, c) => t + c.usage * 60, 0);
   for (const r of rs) { const b = get('block', r.block); blocks[r.block] = { name: b.localizedName, icon: b.hasIcon ? `/icons/block/${b.name}.png` : '', url: url(b), size: b.fields.size, power: blockPower(b), canOverdrive: b.fields.canOverdrive, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
-  // overdrive projectors speed up every production building they cover
+  // overdrive projectors speed up every production building they cover. A pulse
+  // lasts reload + 1 ticks, but the charge resets to zero and its heat stays just
+  // under 1, so pulses land every reload + 1 ticks and the boost lapses for one
+  // tick between them. Size factories by that sustained rate (DomeCheck measured
+  // 2.475× for the dome's 2.5× and 2.229× for the phased projector's 2.25×).
+  const sustained = (f, mult) => (f.reload * mult + 1) / (f.reload + 1);
   const overdrive = C.block.filter(b => b.kind !== 'special' && !b.hidden && b.classChain.includes('OverdriveProjector')).flatMap(b => {
     const f = b.fields;
     const fuel = optional => Object.fromEntries((f.consumers ?? []).filter(c => c.items && (optional || !c.optional))
       .flatMap(c => c.items).map(st => [st.item, st.amount * 60 / f.useTime]));
-    const o = [{ key: b.name, block: b.name, name: b.localizedName, size: f.size, mult: f.speedBoost, power: blockPower(b), fuel: fuel(false), range: f.range / 8, planets: planetsOf(b), icon: `/icons/block/${b.name}.png` }];
-    if (f.hasBoost && f.speedBoostPhase > 0) o.push({ ...o[0], key: `${b.name}+phase`, name: `${b.localizedName} + phase`, mult: f.speedBoost + f.speedBoostPhase, fuel: fuel(true), range: (f.range + (f.phaseRangeBoost ?? 0)) / 8, phase: true });
+    const o = [{ key: b.name, block: b.name, name: b.localizedName, size: f.size, mult: f.speedBoost, effective: sustained(f, f.speedBoost), power: blockPower(b), fuel: fuel(false), range: f.range / 8, planets: planetsOf(b), icon: `/icons/block/${b.name}.png` }];
+    if (f.hasBoost && f.speedBoostPhase > 0) o.push({ ...o[0], key: `${b.name}+phase`, name: `${b.localizedName} + phase`, mult: f.speedBoost + f.speedBoostPhase, effective: sustained(f, f.speedBoost + f.speedBoostPhase), fuel: fuel(true), range: (f.range + (f.phaseRangeBoost ?? 0)) / 8, phase: true });
     return o;
   });
   for (const o of overdrive) if (!blocks[o.block]) { const b = get('block', o.block); blocks[o.block] = { name: b.localizedName, icon: o.icon, url: url(b), size: b.fields.size, power: o.power, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
