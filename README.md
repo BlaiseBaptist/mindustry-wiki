@@ -28,7 +28,9 @@ Tailscale Funnel).
   stored in `data/blueprints.json` (outside `build/`, so rebuilds keep it). Every
   visitor sees every blueprint that has been added. The server checks that each
   upload is a real schematic, and only the browser that added a blueprint can
-  remove it. Put it behind a reverse
+  remove it, except that anyone signed in on the tailnet-only URL (Tailscale
+  Serve, which sets `Tailscale-User-Login`) can remove any blueprint. Funnel
+  visitors never get that header. Put it behind a reverse
   proxy or tunnel (for example Tailscale Funnel) to expose it.
 - Run `build.sh` on a schedule (cron, launchd, systemd timer) to keep the site
   current. It only re-downloads the jars when a new release is out.
