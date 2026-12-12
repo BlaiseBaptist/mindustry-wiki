@@ -249,7 +249,25 @@
   let cur = null; // { str, bytes, sc }
   function fitPx(sc, maxW, maxH = 560) { return Math.max(2, Math.min(32, Math.floor(maxW / sc.width), Math.floor(maxH / sc.height))); }
 
-  async function show(str, bytes) {
+  // The library blueprint on show lives in the URL hash, like the calculator's settings:
+  //   /blueprints/#id=<library id>
+  // so it can be linked, and back/forward step through what was opened.
+  const baseTitle = document.title;
+  const idHash = id => '#' + new URLSearchParams({ id });
+  const hashId = () => new URLSearchParams(location.hash.slice(1)).get('id');
+  let lastHash = location.hash;
+  function setUrl(e, push = true) {
+    document.title = e ? `${e.name} · ${baseTitle}` : baseTitle;
+    // leave other hashes (an old-style #<schematic string> link) alone unless a library entry replaces them
+    if (!e && !hashId()) return;
+    const hash = e ? idHash(e.id) : '';
+    if (hash === location.hash) return;
+    const u = location.pathname + location.search + hash;
+    if (push) history.pushState(null, '', u); else history.replaceState(null, '', u);
+    lastHash = location.hash;
+  }
+
+  async function show(str, bytes, push = true) {
     const out = $('bpv-out'), err = $('bpv-err');
     err.textContent = '';
     let sc;
@@ -263,6 +281,7 @@
     const { req, count, power } = summary(sc);
     const unknown = Object.keys(count).filter(b => !D.blocks[b]);
     const inLib = lib().some(e => e.str === cur.str);
+    setUrl(lib().find(e => e.str === cur.str), push);
     out.hidden = false;
     out.innerHTML = `<div class="bp"><div class="bp-head"><b class="bpv-name">${esc(sc.name)}</b> <span class="muted">${sc.tiles.length} blocks · ${sc.width}×${sc.height} tiles${power ? ` · uses up to ${fmt(Math.round(power))} power/s` : ''}</span>
 ${sc.description ? `<p class="bpv-desc">${esc(sc.description)}</p>` : ''}${sc.labels.length ? `<div class="chips">${sc.labels.map(l => `<span class="badge">${esc(l)}</span>`).join('')}</div>` : ''}</div>
@@ -284,6 +303,7 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
       try { await share(cur.str); } catch (x) { btn.disabled = false; btn.textContent = 'Add to the library'; $('bpv-err').textContent = `Couldn't save: ${x.message}`; return; }
       btn.textContent = 'In the library';
       await fetchLib(); renderLib();
+      setUrl(lib().find(x => x.str === cur?.str), false);
     };
     // hover: name the block under the cursor
     const tip = $('bpv-tip');
@@ -303,7 +323,7 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
     await dataP;
     const l = lib(), box = $('bpv-lib'), mine = tokens();
     $('bpv-lib-empty').hidden = !!l.length;
-    box.innerHTML = l.map((e, i) => `<div class="bpv-card" data-i="${i}"><button type="button" class="bpv-thumb" data-open="${i}" title="Show"><canvas></canvas></button>
+    box.innerHTML = l.map((e, i) => `<div class="bpv-card" data-i="${i}"><a class="bpv-thumb" href="${esc(idHash(e.id))}" title="Show"><canvas></canvas></a>
 <div class="bpv-cname" title="${esc(e.name)}">${esc(e.name)}</div><div class="muted small">${e.n} blocks · ${e.w}×${e.h}</div>
 <div class="bpv-cact"><button type="button" data-copy="${i}">Copy</button>${mine[e.id] ? `<button type="button" data-del="${i}" title="Remove from the library (you shared this one)">✕</button>` : ''}</div></div>`).join('');
     for (const card of box.querySelectorAll('.bpv-card')) {
@@ -312,10 +332,12 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
     }
   }
   $('bpv-lib').addEventListener('click', ev => {
+    const a = ev.target.closest('a.bpv-thumb');
+    // already open: the link wouldn't navigate, so just bring it back into view
+    if (a && a.hash === location.hash && !$('bpv-out').hidden && !(ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || ev.button)) { ev.preventDefault(); $('bpv-out').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
     const b = ev.target.closest('button'); if (!b) return;
     const l = lib();
-    if (b.dataset.open) show(l[+b.dataset.open].str);
-    else if (b.dataset.copy) copyText(l[+b.dataset.copy].str, b);
+    if (b.dataset.copy) copyText(l[+b.dataset.copy].str, b);
     else if (b.dataset.del) del(l[+b.dataset.del]);
   });
   async function del(gone) {
@@ -323,7 +345,7 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
     const r = await fetch(`${API}/${encodeURIComponent(gone.id)}`, { method: 'DELETE', headers: { 'X-Delete-Token': tokens()[gone.id] ?? '' } }).catch(() => null);
     if (r?.ok || r?.status === 404) setToken(gone.id);
     await fetchLib(); renderLib();
-    if (cur?.str === gone.str && !LIB.some(x => x.str === gone.str)) { const s = $('bpv-save'); if (s) { s.disabled = false; s.textContent = 'Add to the library'; } }
+    if (cur?.str === gone.str && !LIB.some(x => x.str === gone.str)) { const s = $('bpv-save'); if (s) { s.disabled = false; s.textContent = 'Add to the library'; } setUrl(null, false); }
   }
 
   const ta = $('bpv-in');
@@ -338,7 +360,27 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
   app.addEventListener('dragover', e => { e.preventDefault(); app.classList.add('drag'); });
   app.addEventListener('dragleave', () => app.classList.remove('drag'));
   app.addEventListener('drop', e => { e.preventDefault(); app.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) loadFile(f); else { const t = e.dataTransfer.getData('text'); if (t) { ta.value = t; show(t); } } });
-  // /blueprints/#<schematic string> opens it directly
-  if (location.hash.length > 20) { const s = decodeURIComponent(location.hash.slice(1)); ta.value = s; show(s); }
-  migrate().then(fetchLib).then(renderLib);
+  // Open whatever the URL names: #id=<library id>, or an old-style #<schematic string>.
+  const libP = migrate().then(fetchLib);
+  libP.then(renderLib);
+  async function fromUrl() {
+    lastHash = location.hash;
+    const id = hashId();
+    if (id) {
+      await libP;
+      if (location.hash !== lastHash) return; // moved on while the library loaded
+      const e = lib().find(x => x.id === id);
+      if (e) { ta.value = ''; show(e.str, null, false); }
+      else { $('bpv-out').hidden = true; cur = null; document.title = baseTitle; $('bpv-err').textContent = 'That blueprint is no longer in the library.'; }
+    } else if (location.hash.length > 20) {
+      const s = decodeURIComponent(location.hash.slice(1)); ta.value = s;
+      await libP; // so a schematic that is in the library gets its #id= link
+      if (location.hash === lastHash) show(s, null, false);
+    } else { $('bpv-out').hidden = true; cur = null; $('bpv-err').textContent = ''; document.title = baseTitle; }
+  }
+  // clicking a library card follows its #id= link (a new history entry); back/forward and edited URLs land here too
+  const onNav = () => { if (location.hash !== lastHash) fromUrl(); };
+  window.addEventListener('popstate', onNav);
+  window.addEventListener('hashchange', onNav);
+  fromUrl();
 })(typeof window !== 'undefined' ? window : globalThis);
