@@ -63,3 +63,14 @@ tiled-overdrive-water|water=120&use.water=water-extractor&od=overdrive-dome&p=se
 reign-dome|reign=1&u=min&raw=cryofluid&od=overdrive-dome&p=serpulo|96000
 oil-inlet-600|plastanium=80&raw=oil,water&od=overdrive-dome&p=serpulo|1200
 cryofluid-400|cryofluid=400&raw=water&od=overdrive-dome&p=serpulo|1200
+fuel-phase|silicon=3.375&od=overdrive-projector%2Bphase&odf=1&p=serpulo|1600|3
+fuel-dome|silicon=6&od=overdrive-dome&odf=1&p=serpulo|2400
+fuel-phase-product|phase-fabric=1&od=overdrive-projector%2Bphase&odf=1&p=serpulo|1600
+fuel-dome-supplied-phase|silicon=6&od=overdrive-dome&odf=1&raw=phase-fabric&p=serpulo|2400
+fuel-dome-extractor|cryofluid=30&use.water=water-extractor&od=overdrive-dome&odf=1&p=serpulo|2400
+fuel-two-projectors|plastanium=1&use.oil=spore-press&od=overdrive-projector%2Bphase&odf=1&p=serpulo|2400
+fuel-three-projectors|blast-compound=2&od=overdrive-projector%2Bphase&odf=1&p=serpulo|2400
+fuel-tiled|silicon=20&od=overdrive-projector%2Bphase&odf=1&p=serpulo|1200
+fuel-dome-units|dagger=4&u=min&od=overdrive-dome&odf=1&p=serpulo|6000
+fuel-dome-intermediate|surge-alloy=2&od=overdrive-dome&odf=1&p=serpulo|2400
+fuel-dome-phase-product|phase-fabric=1&od=overdrive-dome&odf=1&p=serpulo|2400

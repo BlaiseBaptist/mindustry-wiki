@@ -124,3 +124,16 @@ test('overdrive sizes machines by its sustained speed but exports the nominal bo
   assert.equal(lay.ports.overdrive.mult, 2.5);
   assert.equal(lay.tiles.filter(t => t.block === 'cryofluid-mixer').length, 2);
 });
+
+test('made overdrive fuel covers the burn before the boost; supplied fuel does not need to', async () => {
+  const fuel = {
+    resources: { sand: { id: 0, name: 'Sand', type: 'item', planets: ['serpulo'] }, silicon: { id: 1, name: 'Silicon', type: 'item', planets: ['serpulo'] } },
+    blocks: { 'silicon-smelter': { name: 'Silicon Smelter', size: 2, power: 30 } },
+    recipes: [{ block: 'silicon-smelter', key: 'silicon-smelter', kind: 'craft', inputs: { sand: 2 }, outputs: { silicon: 1 }, power: 30, planets: ['serpulo'] }],
+    overdrive: [{ key: 'overdrive-dome', block: 'overdrive-dome', name: 'Overdrive Dome', size: 3, mult: 2.5, fuel: { silicon: .2 }, range: 25, planets: ['serpulo'] }]
+  };
+  const rate = calculator(fuel, undefined, 'nodes.find(n => n.odFuel).rate');
+  assert.ok(Math.abs(await rate('sand=1&od=overdrive-dome&odf=1&p=serpulo') - .2 * 1.1 * 2.5) < 1e-9);
+  assert.ok(Math.abs(await rate('sand=1&od=overdrive-dome&odf=1&raw=silicon&p=serpulo') - .2 * 1.1) < 1e-9);
+  assert.equal(await calculator(fuel, undefined, 'nodes.some(n => n.odFuel)')('sand=1&od=overdrive-dome&p=serpulo'), false);
+});

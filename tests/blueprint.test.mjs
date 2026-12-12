@@ -75,6 +75,81 @@ test('one powered dome covers both boosted machines and has separate fuel belts'
   }
 });
 
+// Follow each fuel belt back from its projector to the tap gate on the product outlet.
+const fuelLine = (lay, start) => {
+  const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const tile = (x, y) => lay.tiles.find(t => t.size === 1 && t.x === x && t.y === y);
+  const seen = [], queue = [start];
+  while (queue.length) {
+    const t = queue.shift();
+    if (seen.includes(t)) continue;
+    seen.push(t);
+    if (t.block === 'underflow-gate') return seen;
+    for (const [dx, dy] of dirs) {
+      const q = tile(t.x + dx, t.y + dy);
+      if (!q || seen.includes(q)) continue;
+      const fed = q.block === 'conveyor' ? q.x + dirs[q.rot][0] === t.x && q.y + dirs[q.rot][1] === t.y
+        : q.block === 'bridge-conveyor' ? !q.config?.point // an exit dumps to every side
+        : /gate$/.test(q.block);
+      if (fed) queue.push(q);
+    }
+    // A bridge exit is fed by its linked entrance, which needn't be adjacent.
+    if (t.block === 'bridge-conveyor' && !t.config?.point) {
+      const from = lay.tiles.find(b => b.block === 'bridge-conveyor' && b.config?.point && b.x + b.config.point[0] === t.x && b.y + b.config.point[1] === t.y);
+      if (from) queue.push(from);
+    }
+  }
+  return null;
+};
+
+test('a dome can burn silicon and phase fabric made by the factory itself', () => {
+  const s = stage('silicon-smelter', 'silicon', {
+    boost: 2.5, count: 2, inputs: { coal: 3.75, sand: 7.5 }, itemOutputs: { silicon: 3.75 }
+  });
+  const w = stage('phase-weaver', 'phase-fabric', {
+    boost: 2.5, inputs: { thorium: 5, sand: 12.5 }, itemOutputs: { 'phase-fabric': 1.25 }
+  });
+  const fuel = { silicon: .2, 'phase-fabric': .2 };
+  const od = { block: 'overdrive-dome', size: 3, range: 25, mult: 2.5, fuel, internal: fuel };
+  const { lay } = factory(plan([s, w], { silicon: 7.5, 'phase-fabric': 0 },
+    provider([[s, 'silicon'], [w, 'phase-fabric']])), { overdrive: od });
+  const { overdrive, items, products } = lay.ports;
+  assert.equal([...overdrive.internal].sort().join(), 'phase-fabric,silicon');
+  for (const res of Object.keys(fuel)) assert.equal(items[res], undefined);
+  assert.equal(products['phase-fabric'].spare, true);
+  assert.equal(products['phase-fabric'].rate, 0);
+  assert.ok(products['phase-fabric'].surplus > 0);
+  assert.equal(products.silicon.atLeast, true);
+  assert.ok(!products.silicon.spare);
+  // Each fuel belt leads back to an underflow tap right next to its OUT belt.
+  const lines = overdrive.feeds.flat().map(p => fuelLine(lay, at(lay, p)));
+  assert.ok(lines.every(Boolean));
+  for (const res of Object.keys(fuel)) {
+    const out = at(lay, products[res].at);
+    assert.ok(lines.some(l => Math.abs(l.at(-1).x - out.x) + Math.abs(l.at(-1).y - out.y) === 1));
+  }
+});
+
+test('one fuel line chains through several projectors with overflow gates', () => {
+  const crafters = Array.from({ length: 4 }, (_, i) => stage(`c${i}`, `x${i}`, {
+    size: 3, boost: 2.25, inputs: { [i ? `x${i - 1}` : 'sand']: 1 }, itemOutputs: { [`x${i}`]: 1 }
+  }));
+  const w = stage('phase-weaver', 'phase-fabric', {
+    boost: 2.25, inputs: { thorium: 5, sand: 12.5 }, itemOutputs: { 'phase-fabric': 1.25 }
+  });
+  const od = { block: 'overdrive-projector', size: 2, range: 6, mult: 2.25,
+    fuel: { 'phase-fabric': .15 }, internal: { 'phase-fabric': .15 } };
+  const r = factory(plan([...crafters, w], { x3: 1, 'phase-fabric': 0 },
+    provider([...crafters.map((c, i) => [c, `x${i}`]), [w, 'phase-fabric']])), { overdrive: od });
+  assert.equal(r.why, undefined);
+  const { overdrive, items } = r.lay.ports;
+  assert.ok(overdrive.at.length > 1);
+  assert.equal(items['phase-fabric'], undefined);
+  const feeds = overdrive.feeds.flat().map(p => at(r.lay, p));
+  assert.equal(feeds.filter(t => t.block === 'overflow-gate').length, overdrive.at.length - 1);
+  assert.equal(feeds.filter(t => t.block === 'conveyor').length, 1);
+});
+
 test('flush copies can share one phase projector and one power grid', () => {
   const s = stage('silicon-smelter', 'silicon', {
     boost: 2.25, inputs: { coal: 3.375, sand: 6.75 }, itemOutputs: { silicon: 3.375 }

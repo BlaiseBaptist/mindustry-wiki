@@ -320,3 +320,75 @@ whole lane waits behind it. Raising the team unit cap doesn't change it. The
 javac -cp vendor/server-release.jar -d build/classes dumper/OverdriveCheck.java
 java --enable-native-access=ALL-UNNAMED -cp build/classes:vendor/server-release.jar OverdriveCheck
 ```
+
+## Follow-up: overdrive fuel made inside the factory
+
+The calculator has a new **Make overdrive fuel** switch (`odf=1`), shown when
+the selected overdrive burns items (the phase projector or the dome). The chain
+then includes fuel for one projector. Blueprints make enough for every
+projector they place: they lay the factory out, count its projectors, size
+the fuel for that count and lay it out again. The fuel crafters sit inside the
+projector's range, so they slow down whenever it isn't running, including at
+startup. Fuel is therefore sized to cover the burn plus 10% even unboosted,
+which is the overdrive's speed-up times the boosted need. Without that, an
+empty factory never started its dome, or the dome kept lapsing (Sol review).
+
+Each fuel is planned as an extra output of the factory. An underflow gate on
+its outlet feeds the fuel line from its sides first, and the rest continues
+straight on to OUT (or SPARE when the fuel isn't requested). The fuel line runs
+on belts to the nearest projector. It uses a 2–4 tile item bridge hop to cross
+other lines, and its exit sides stay empty. Each projector except the last
+takes its fuel through an overflow gate, which passes the rest on to the next
+one. The last line simply backs up. Fuel lines avoid anything that could push
+items into them, and they stay two tiles clear of every port.
+
+A fuel that the chain can't make (for example one marked supplied) keeps its
+external inlet. So does a fuel that other machines in the factory also consume,
+such as silicon in surge alloy or unit chains. Those machines take it off the
+bus first, and unboosted they can leave none for the projector to start with. If the fuel chain can't be wired into a layout (its bus is too
+busy, or there's no room for a route), the calculator builds the external-fuel
+layout instead and says why in the instructions. Tiled exports keep every
+projector, since each one is part of its own copy's fuel line.
+
+Only the requested rate is guaranteed at the outlet. The surplus fills each
+projector's 10-item buffer and every belt on the fuel line before it shows up,
+so a SPARE outlet is labeled with rate 0 and an approximate surplus. Fuel
+outlets are always labeled as minimums.
+
+| Case | Copies | Size (tiles) | Blocks | Build items | Item inlets |
+| --- | ---: | --- | ---: | ---: | --- |
+| overdrive-phase (external fuel) | 1 | 8×9 | 21 | 569 | coal, sand, phase fabric |
+| fuel-phase | 1 | 11×23 | 63 | 1,611 | coal, sand, thorium |
+| overdrive-dome (external fuel) | 1 | 10×9 | 24 | 1,141 | coal, sand, phase fabric, silicon |
+| fuel-dome | 1 | 13×23 | 75 | 2,048 | coal, sand, thorium |
+| fuel-dome-phase-product | 1 | 14×23 | 81 | 2,322 | thorium, sand, coal |
+| fuel-dome-intermediate (silicon external) | 1 | 15×34 | 107 | 2,837 | 7, including silicon |
+| fuel-dome-supplied-phase | 1 | 12×10 | 35 | 1,159 | coal, sand, phase fabric |
+| fuel-two-projectors | 1 | 24×44 | 194 | 3,335 | thorium, sand, titanium |
+| fuel-three-projectors | 1 | 25×49 | 226 | 4,375 | coal, lead, sand, thorium |
+| fuel-tiled | 2 (tiled 30×23) | 15×23 | 76 | 1,828 | coal, sand, thorium |
+
+Across every Serpulo crafter and unit recipe (118 setups, at base rate and
+×4), the option wires everything the external-fuel planner wires: all 118
+with either overdrive. At least one fuel is made inside in 85 of them with the
+phase projector and 100 with the dome; the others use external fuel. With the
+switch off, all 70 earlier fixtures and the recipe sweep are byte-for-byte
+the same as `main`.
+
+`Sim` now matches the tolerance described above: above an exact item or unit
+label, it allows one delivery across the measurement boundary. Before, the
+check allowed only floating-point noise, and with this many fixtures runs
+failed intermittently by a single item. For example, plastanium measured
+1,199–1,201 over repeated runs of the same fixture, with a constant total.
+
+Verified locally: 45 Node tests passed and the wiki built. Every fuel fixture
+passed in the headless game from an empty start, with 100% overdrive uptime.
+`fuel-dome-phase-product` passed six runs out of six. The full run had 80 of 83
+checks pass. The three failures were existing fixtures whose blueprints are
+byte-identical to `main`, and they fail intermittently on exact labels:
+`overdrive-projector` read 2 silicon over 1,350, `cryofluid-400` read 200.015
+against 200 units/s, and `oil-inlet-600-tiled` mixes plastanium into a phase
+inlet. Those exact-rate overshoots also show up in `extractor-overdrive` and
+`fuel-dome-extractor` on some runs. `main`'s stricter `Sim` fails the same
+cases. On `main` the `overdrive-phase` fixture's forced four-copy tiling no
+longer fits either, so these runs skipped that one repeat.

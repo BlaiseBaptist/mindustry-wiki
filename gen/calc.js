@@ -20,10 +20,10 @@
   const urlNum = v => { const a = +v.toFixed(4); return Math.abs(a - v) <= 1e-9 * Math.abs(v) ? a : +v.toPrecision(10); };
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
 
-  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, view: 'list', od: '', imp: new Set(), def: { drill: '', pump: '' } };
+  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, view: 'list', od: '', odFuel: false, imp: new Set(), def: { drill: '', pump: '' } };
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
-    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.view = 'list'; state.od = ''; state.imp = new Set(); state.def = { drill: '', pump: '' };
+    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.view = 'list'; state.od = ''; state.odFuel = false; state.imp = new Set(); state.def = { drill: '', pump: '' };
     let planetGiven = false, unitMin = false;
     for (const [k, v] of h) {
       if (k === 'p') { state.planet = v; planetGiven = true; }
@@ -34,6 +34,7 @@
       else if (k === 'scrap') state.scrap = v === '1';
       else if (k === 'v') state.view = v === 'tree' ? 'tree' : 'list';
       else if (k === 'od') state.od = v;
+      else if (k === 'odf') state.odFuel = v === '1';
       else if (k === 'drill' || k === 'pump') state.def[k] = v;
       else if (k === 'imp') v.split(',').filter(x => R[x]).forEach(x => state.imp.add(x));
       else if (k === 'u') unitMin = v === 'min';
@@ -63,6 +64,7 @@
     if (state.scrap) h.set('scrap', '1');
     if (state.view === 'tree') h.set('v', 'tree');
     if (state.od) h.set('od', state.od);
+    if (state.od && state.odFuel) h.set('odf', '1');
     for (const k of DEF_KINDS) if (state.def[k]) h.set(k, state.def[k]);
     if (state.imp.size) h.set('imp', [...state.imp].join(','));
     if (state.mul === 60) h.set('u', 'min');
@@ -127,6 +129,11 @@
   const odInfo = () => (D.overdrive ?? []).find(o => o.key === state.od && onPlanet(o));
   // Size by the sustained speed; the boost lapses one tick between pulses.
   const odMul = () => odInfo()?.effective ?? odInfo()?.mult ?? 1;
+  // "Make the fuel": projector fuel comes from the chain (and the blueprint's own machines).
+  const odFuel = () => state.odFuel ? Object.entries(odInfo()?.fuel ?? {}).filter(([, v]) => v > 0) : [];
+  // The blueprint delivers 10% extra so projectors keep a buffer, enough even
+  // before the projector speeds up the fuel's own crafters.
+  const OD_MARGIN = 1.1;
   const snapPool = () => Object.assign(Object.create(null), pool);
   function expand(res, rate, path = []) {
     const node = { res, rate, children: [] };
@@ -281,7 +288,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       // Raw items and pumped/extracted liquids are supplied from outside.
       const extractor = r.block === 'water-extractor';
       if (['drill', 'pump', 'import'].includes(r.kind) && !extractor || r.block === 'vent-condenser') {
-        if (nodes.includes(n)) {
+        if (nodes.includes(n) && !n.odFuel) {
           const reason = `${name} needs map-specific placement or sector supply; extraction/import isn't a factory output`;
           if (r.kind === 'drill' && !Object.hasOwn(state.use, n.res)) drilledTargets.push({ res: n.res, reason });
           else why.push(reason);
@@ -355,28 +362,52 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     }
     return { stages: [...stages.values()], primary, credits, why: [...new Set(why)] };
   }
-  const outLabel = res => `${R[res].name.toUpperCase()} OUT`;
+  const outLabel = (res, p) => `${R[res].name.toUpperCase()} ${p?.spare ? 'SPARE' : 'OUT'}`;
+  const fuelNote = (od, noFuel, shared = []) => {
+    if (!od) return '';
+    if (noFuel) return `The overdrive fuel couldn't be made inside this layout (${noFuel}), so feed it at the marked inlets.`;
+    const names = ks => ks.map(k => R[k].name).join(' and ');
+    return [
+      od.internal && `Its ${names(od.internal)} comes from the factory's own ${od.internal.length > 1 ? 'outputs' : 'output'}: the projectors fill first, and only the surplus leaves the factory.`,
+      shared.length && `${names(shared)} is also used inside the factory, which would take it before the projectors could start, so feed that fuel at its inlet.`
+    ].filter(Boolean).join(' ');
+  };
   const outRate = p => `${p.atLeast ? 'at least ' : ''}${fmtFeed(p.rate * (p.kind === 'unit' ? 60 : 1))}${p.kind === 'unit' ? '/min' : p.kind === 'liquid' ? ' units/s' : '/s'}`;
   const outMedium = (p, erekir) => p.medium ?? (p.kind === 'unit' ? p.naval ? 'unit exit into open water' : 'unit exit' : p.kind === 'liquid' ? 'conduit' : erekir ? 'duct' : 'item bridge');
   const inputPorts = groups => Object.entries(groups).flatMap(([res, ps]) =>
     ps.map((p, i) => [res, p, R[res].name.toUpperCase() + ' IN' + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
   const outputPorts = groups => Object.entries(groups).flatMap(([res, p]) =>
-    (p.outlets ?? [p]).map((port, i, ps) => [res, port, outLabel(res) + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
+    (p.outlets ?? [p]).map((port, i, ps) => [res, port, outLabel(res, p) + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
   const inputCounts = ports => [...Object.entries(ports.items), ...Object.entries(ports.liquids)].filter(([, ps]) => ps.length > 1)
     .map(([res, ps]) => `${R[res].name}: ${ps.length} ${R[res].type === 'liquid' ? 'pipes' : ports.planet === 'erekir' ? 'ducts' : 'belts'}`).join(' · ');
-  async function factoryBlueprint(nodes) {
+  // `noFuel` is why the overdrive fuel couldn't be made inside: build with outside fuel inlets instead.
+  async function factoryBlueprint(nodes, noFuel = null) {
     const targets = Object.create(null);
     for (const { res, rate } of state.targets) if (rate > 0) targets[res] = (targets[res] ?? 0) + rate;
     if (!Object.keys(targets).length) return { why: ['Set a positive target rate to make a factory'] };
-    const { stages, primary, credits, why } = factoryStages(nodes);
-    if (why.length) return { why };
+    const fuelChain = !noFuel && nodes.some(n => n.odFuel);
+    const without = async why => {
+      if (!fuelChain) return { why };
+      const f = await factoryBlueprint(nodes, why.join('; '));
+      return f.lay ? f : { why };
+    };
+    // A fuel other machines here also eat keeps its outside inlet: they draw it
+    // off the bus first, and unboosted they can leave none for the projector to
+    // start with.
+    const used = new Set(factoryStages(nodes.filter(n => !n.odFuel)).stages.flatMap(s => Object.keys(s.inputs)));
+    const shared = noFuel ? [] : odFuel().map(([res]) => res).filter(res => used.has(res));
+    const { stages, primary, credits, why } = factoryStages(nodes.filter(n => !n.odFuel || !noFuel && !shared.includes(n.res)));
+    if (why.length) return without(why);
+    // Fuel made in the factory leaves through its own outlet, so plan it as an output.
+    const od = odInfo(), internal = noFuel ? {} : Object.fromEntries(odFuel().filter(([res]) => primary.has(res) && !shared.includes(res)));
+    for (const res of Object.keys(internal)) targets[res] ??= 0;
     const plan = Blueprint.plan(stages, targets, primary, credits);
-    if (plan.why) return { why: [plan.why] };
+    if (plan.why) return without([plan.why]);
     const erekir = state.planet === 'erekir';
-    const factory = Blueprint.factory(plan, { erekir, overdrive: odInfo() });
-    if (factory.why) return { why: [factory.why] };
+    const factory = Blueprint.factory(plan, { erekir, overdrive: od && { ...od, internal } });
+    if (factory.why) return without([factory.why]);
     const { lay, phase, copies } = factory;
-    const title = Object.entries(lay.ports.products).map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
+    const title = Object.entries(lay.ports.products).filter(([, p]) => !p.spare).map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
     const powerDraw = lay.tiles.reduce((n, t) => n + (B[t.block]?.power ?? 0), 0);
     const extractors = lay.tiles.filter(t => t.block === 'water-extractor').length;
     const ground = extractors ? `${extractors} × Water Extractor rated at 100% on ordinary solid ground. Avoid terrain with a water-extraction penalty.` : '';
@@ -389,13 +420,15 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       copies > 1 && `Build ${copies} copies for the full request. Rates below are for one copy.`,
       counts && `Multiple inlets per copy: ${counts}.`,
       ground,
-      lay.ports.overdrive && `${lay.ports.overdrive.at.length} × ${odInfo().name} supplies the ${lay.ports.overdrive.mult}× boost.`,
+      lay.ports.overdrive && `${lay.ports.overdrive.at.length} × ${od.name} supplies the ${lay.ports.overdrive.mult}× boost.`,
+      fuelNote(lay.ports.overdrive, noFuel, shared),
       ...inputPorts(lay.ports.items).map(([, p, label]) =>
         `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
       ...inputPorts(lay.ports.liquids).map(([, p, label]) =>
         `Supply ${fmtFeed(p.rate)} units/s at ${label} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
       ...outputPorts(lay.ports.products).map(([, p, label]) =>
-        `Collect ${outRate(p)} at ${label} (${outMedium(p, erekir)}, ${p.side} side, tile ${p.mark.join(', ')}).`),
+        p.spare ? `Keep ${label} clear for spare overdrive fuel, about ${fmtFeed(p.surplus)}/s once the projectors are full (${outMedium(p, erekir)}, ${p.side} side, tile ${p.mark.join(', ')}).`
+          : `Collect ${outRate(p)} at ${label} (${outMedium(p, erekir)}, ${p.side} side, tile ${p.mark.join(', ')}).`),
       Object.values(lay.ports.products).some(p => p.kind === 'unit') && 'Keep unit exits clear and move finished units away. The map unit cap still applies.',
       lay.ports.excess && `Route the EXCESS ${erekir ? 'duct' : 'bridge'} back to your core.`,
       outputs.length && `Keep the BYPRODUCTS exits clear: ${[...new Set(outputs)].join(', ')}.`,
@@ -418,7 +451,8 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
         inputCounts(ports),
         ...inputPorts(ports.items).map(([, p, label]) => `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from}, tile ${p.at.join(', ')}.`),
         ...inputPorts(ports.liquids).map(([, p, label]) => `Supply ${fmtFeed(p.rate)} units/s at ${label} from the ${p.from}, tile ${p.at.join(', ')}.`),
-        ...outputPorts(ports.products).map(([, p, label]) => `Collect ${outRate(p)} at ${label}, ${p.side} side tile ${p.mark.join(', ')}.`),
+        ...outputPorts(ports.products).map(([, p, label]) => p.spare ? `Keep ${label} clear for spare overdrive fuel, ${p.side} side tile ${p.mark.join(', ')}.`
+          : `Collect ${outRate(p)} at ${label}, ${p.side} side tile ${p.mark.join(', ')}.`),
         ...ports.excesses.map(p => `Route EXCESS at ${p.join(', ')} back to your core.`),
         ...ports.byproducts.map(p => `Clear byproducts at ${p.at.join(', ')}: ${p.resources.map(res => R[res].name).join(', ')}.`),
         ...ports.seeds.map(prime),
@@ -429,7 +463,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       tiled = { lay: combined, direction, bytes: await Blueprint.encode(combined,
         { name: `${title} factory ×${copies} (wiki)`, description: tiledDescription }, contentIds(), deflate) };
     }
-    return { lay, bytes, tiled, title, copies, powerDraw, ground, phase, erekir, random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
+    return { lay, bytes, tiled, title, copies, powerDraw, ground, phase, erekir, fuel: fuelNote(lay.ports.overdrive, noFuel, shared), random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
   }
   async function blueprint(nodes) {
     try {
@@ -474,7 +508,10 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       !bp.tiled && bp.copies > 1 && 'No flush combined export fits this layout. Leave the marked ports and unit exits clear when placing copies.',
       ...items.map(([res, p, label]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', label)} from the ${p.from}.`),
       ...liquids.map(([res, p, label]) => `Supply <b>${fmtFeed(p.rate)} units/s ${esc(R[res].name)}</b> at ${chip('in', label)} from the ${p.from}.`),
-      ...products.map(([res, p, label]) => `Collect <b>${outRate(p)} ${esc(R[res].name)}</b> from the ${chip('out', label)} ${outMedium(p, bp.erekir)} facing ${p.side}.`),
+      esc(bp.fuel),
+      ...products.map(([res, p, label]) => p.spare
+        ? `Keep ${chip('out', label)} clear: once the projectors are full, it carries the spare ${esc(R[res].name)} (about ${fmtFeed(p.surplus)}/s), and a full belt would back up into the factory.`
+        : `Collect <b>${outRate(p)} ${esc(R[res].name)}</b> from the ${chip('out', label)} ${outMedium(p, bp.erekir)} facing ${p.side}.`),
       products.some(([, p]) => p.kind === 'unit') && 'Keep the unit exits clear and move finished units away. The map unit cap still applies.',
       products.some(([, p]) => p.naval) && 'Place naval exits at the shore, facing open water.',
       bp.ports.excess && `Send ${chip('ex', 'EXCESS')} back to your core.`,
@@ -559,7 +596,9 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   }
   function overdriveNote() {
     const o = odInfo(); if (!o) return '';
-    return `<p class="odnote">⏩ Everything except generators and landing pads is assumed to sit inside ${esc(o.name)} range (${fmt(o.range)} blocks, ${fmt(o.power)} power/s each${o.phase ? ', burning phase fabric' : ''}). Projectors aren't counted above.</p>`;
+    const fuel = Object.keys(o.fuel ?? {}).filter(k => !state.raw.has(k));
+    const made = state.odFuel && fuel.length ? ` Fuel for one projector (${fuel.map(k => esc(R[k]?.name ?? k)).join(' and ')}, with a 10% buffer even before the projector speeds up its crafters) is made in the chain below, and blueprints make enough for every projector they place.` : '';
+    return `<p class="odnote">⏩ Everything except generators and landing pads is assumed to sit inside ${esc(o.name)} range (${fmt(o.range)} blocks, ${fmt(o.power)} power/s each${o.phase ? ', burning phase fabric' : ''}). Projectors aren't counted above.${made}</p>`;
   }
   // ---- tree view: raw resources on the left flowing right into what you're making ----
   function flowHtml(roots) {
@@ -653,6 +692,8 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * (extractor ? N :
       + (state.imp.size ? `<button type="button" class="imp-preset" data-imppreset="clear">clear</button>` : '');
     const ods = (D.overdrive ?? []).filter(o => !state.planet || !o.planets.length || o.planets.includes(state.planet));
     $('c-od-wrap').hidden = !ods.length;
+    $('c-odfuel-wrap').hidden = !Object.keys(odInfo()?.fuel ?? {}).length;
+    $('c-odfuel').checked = state.odFuel;
     $('c-import-wrap').hidden = !D.recipes.some(r => r.kind === 'import' && onPlanet(r));
     $('c-od-seg').innerHTML = `<button type="button" data-od="" class="${state.od ? '' : 'on'}">None</button>` + ods.map(o => `<button type="button" data-od="${o.key}" class="${state.od === o.key ? 'on' : ''}" title="${esc(o.name)}: ${fmt(o.mult * 100, 0)}% speed, ${fmt(o.range)} block range, ${fmt(o.power)} power/s${o.phase ? ', burns phase fabric' : ''}">${ic(o.icon)}${o.phase ? `+${ic(R['phase-fabric']?.icon)}` : ''}${fmt(o.mult)}×</button>`).join('');
     $('c-scrap-wrap').hidden = state.planet === 'erekir';
@@ -725,6 +766,13 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     };
     const nodes = state.targets.map(expandTarget);
     nodes.forEach((n, i) => { n.ti = i; });
+    // Fuel for one projector; a blueprint sizes it for every projector it places.
+    // Fuel crafters inside the projector's range must keep up before it speeds them up.
+    for (const [res, burn] of odFuel()) {
+      const r = state.raw.has(res) ? null : recipeFor(res);
+      const slowed = r && OD_KINDS.has(r.kind) && B[r.block].canOverdrive !== false;
+      nodes.push(Object.assign(expand(res, burn * OD_MARGIN * (slowed ? odInfo().mult : 1)), { odFuel: true }));
+    }
     let T = totals(nodes);
     let genNode = null;
     if (state.selfPower && !onlyPower && T.power > 0) {
@@ -783,7 +831,8 @@ ${produced ? `<div class="muted">${fmt(produced)} power/s generated${genNode ? '
 ${raws.length ? `<h3>Raw inputs</h3>${raws.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}
 ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}</div></div>
 <div class="bp-row"><button type="button" id="c-bp-btn" class="bp-btn">📐 Make a blueprint</button><div id="c-bp"></div></div>${cmpHtml}${overdriveNote()}<div class="chain-head"><h2>Production chain</h2><div class="seg" id="c-view-seg"><button type="button" data-view="list" class="${state.view === 'tree' ? '' : 'on'}">☰ List</button><button type="button" data-view="tree" class="${state.view === 'tree' ? 'on' : ''}">⑂ Tree</button></div></div>
-${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map(n => n.selfPower ? `<li class="gen-head muted">Power for everything above:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>`}
+${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i) => n.selfPower ? `<li class="gen-head muted">Power for everything above:</li>${nodeHtml(n)}`
+    : n.odFuel && !nodes[i - 1]?.odFuel ? `<li class="gen-head muted">Fuel for one ${esc(odInfo().name)}:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>`}
 <p class="muted small">Drills assume fully covered ore; boosts only where ticked. Fractional numbers in brackets show exact need; build the rounded-up count.</p>`;
   }
 
@@ -842,6 +891,7 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map(n => 
     else if (t.dataset.boost) { state.boost[t.dataset.boost] = t.checked; render(); }
     else if (t.dataset.imp) { t.checked ? state.imp.add(t.dataset.imp) : state.imp.delete(t.dataset.imp); delete state.use[t.dataset.imp]; render(); }
     else if (t.id === 'c-scrap') { state.scrap = t.checked; render(); }
+    else if (t.id === 'c-odfuel') { state.odFuel = t.checked; render(); }
     else if (t.id === 'c-selfpower') { state.selfPower = t.checked; render(); }
     else if (t.dataset.def) {
       // Setting the default resets every drill (or pump) picked by hand; other picks stay.
