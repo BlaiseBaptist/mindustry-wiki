@@ -474,8 +474,10 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       const f = await factoryBlueprint(nodes);
       if (!f.lay) return { why: f.why };
       const tiles = f.lay.tiles.map(t => ({ b: t.block, x: t.x, y: t.y, sz: t.size, rot: t.rot }));
+      const cell = t => ({ x: t.x, y: t.y, sz: t.size ?? 1 });
+      const links = Blueprint.links(f.lay, b => (B[b]?.power ?? 0) > 0).map(([kind, a, b]) => [kind, cell(a), cell(b)]);
       let bin = ''; f.bytes.forEach(c => bin += String.fromCharCode(c));
-      return { ...f, tiles, b64: btoa(bin), count: tiles.length, width: f.lay.width, height: f.lay.height, ports: f.lay.ports };
+      return { ...f, tiles, links, b64: btoa(bin), count: tiles.length, width: f.lay.width, height: f.lay.height, ports: f.lay.ports };
     } catch (e) {
       console.error(e);
       return { why: [String(e)] };
@@ -536,7 +538,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     const head = `<b>Working factory: ${esc(bp.title)}</b> <span class="muted">${bp.count} blocks · ${bp.width}×${bp.height} tiles${bp.copies > 1 ? ` per copy · build <b>${bp.copies}</b> copies for the full rates` : ''}${bp.phase ? ' · bus on phase conveyors' : ''}</span>
 <p class="bp-how">${instructions}</p>`;
     box.innerHTML = `<div class="bp"><div class="bp-head">${head}</div>
-<a class="bp-prev-link" id="c-bp-img" target="_blank" rel="noopener" title="Open a full-size image in a new tab"><div class="bp-prev" style="width:${bp.width * PREV}px;height:${bp.height * PREV}px">${bp.tiles.map(t => { const { x, y, s, rot } = tileBox(bp, t, PREV); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px${rot ? `;transform:rotate(${rot}deg)` : ''}">`; }).join('')}${ports.map(([kind, label, [x, y]]) => `<span class="port ${kind}" style="left:${x * PREV - 4}px;top:${(bp.height - y - 1) * PREV - 16}px">${esc(label)}</span>`).join('')}</div></a>
+<a class="bp-prev-link" id="c-bp-img" target="_blank" rel="noopener" title="Open a full-size image in a new tab"><div class="bp-prev" style="width:${bp.width * PREV}px;height:${bp.height * PREV}px">${bp.tiles.map(t => { const { x, y, s, rot } = tileBox(bp, t, PREV); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px${rot ? `;transform:rotate(${rot}deg)` : ''}">`; }).join('')}<svg class="bp-links" width="${bp.width * PREV}" height="${bp.height * PREV}">${linkLines(bp, PREV)}</svg>${ports.map(([kind, label, [x, y]]) => `<span class="port ${kind}" style="left:${x * PREV - 4}px;top:${(bp.height - y - 1) * PREV - 16}px">${esc(label)}</span>`).join('')}</div></a>
 <textarea readonly rows="3">${bp.b64}</textarea>
 <div class="bp-actions"><button type="button" id="c-bp-copy">Copy</button><a id="c-bp-dl" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.msch">Download .msch</a><a id="c-bp-open" target="_blank" rel="noopener">Open image</a><a id="c-bp-svg" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.svg">Download image</a>${bp.tiled ? `<a id="c-bp-tiled" download="factory-${bp.copies}-copies.msch">Download ${bp.copies} tiled copies</a>` : ''}<span class="muted small">In game: Schematics → Import → Import from clipboard (or file).</span></div></div>`;
     $('c-bp-dl').href = URL.createObjectURL(new Blob([bp.bytes], { type: 'application/octet-stream' }));
@@ -560,6 +562,20 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   function tileBox(bp, t, px) {
     const off = Math.floor((t.sz - 1) / 2);
     return { x: (t.x - off) * px, y: (bp.height - (t.y - off) - t.sz) * px, s: t.sz * px, rot: rotates(t.b) ? -90 * (t.rot ?? 0) : 0 };
+  }
+  // Bridge links and power node lasers, drawn center to center like the game does.
+  // Beams run straight from the node's edge to the near edge of the cell they hit.
+  const linkColor = { bridge: '#7fb8ff', power: '#ffd37f', beam: '#ffd37f' };
+  function linkLines(bp, px) {
+    const mid = t => { const { x, y, s } = tileBox(bp, t, px); return [x + s / 2, y + s / 2]; };
+    return bp.links.map(([kind, a, b]) => {
+      let [x1, y1] = mid(a), [x2, y2] = mid(b);
+      if (kind === 'beam') {
+        const dx = Math.sign(x2 - x1) * px / 2, dy = Math.sign(y2 - y1) * px / 2;
+        x1 += dx; y1 += dy; x2 -= dx; y2 -= dy;
+      }
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${linkColor[kind]}"/>`;
+    }).join('');
   }
   const iconData = new Map();
   const dataUrl = src => {
@@ -601,6 +617,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
 <rect x="${x0}" y="${y0}" width="${vw}" height="${vh}" fill="#0e0e10"/>
 <rect width="${W}" height="${H}" fill="url(#grid)" stroke="#2a2a30"/>
 <g style="image-rendering:pixelated">${tiles}</g>
+<g stroke-width="${px / 8}" stroke-linecap="round" stroke-opacity=".75">${linkLines(bp, px)}</g>
 <g font-family="system-ui, sans-serif" font-size="${fs}" font-weight="700" fill="#111">${labels}</g>
 </svg>`;
   }

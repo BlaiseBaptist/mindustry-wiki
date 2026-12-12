@@ -2710,6 +2710,52 @@
     return failure(sized(hi));
   }
 
-  const api = { plan, layout, feed, factory, tileCopies, encode, BUS_MAX, BUS_MAX_PHASE, DUCT_MAX, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_MAX };
+  // The connections the game draws for a layout: item and liquid bridge links,
+  // power node lasers and Erekir beams. `powered(block)` says whether a block
+  // takes power, so beams know where they stop. Each link is [kind, from, to],
+  // with kind 'bridge', 'power' (node laser) or 'beam', and from/to as tiles
+  // or bare {x, y} cells.
+  function links(lay, powered) {
+    const key = (x, y) => `${x},${y}`;
+    const cells = new Map(), origin = new Map(), out = [], seen = new Set();
+    for (const t of lay.tiles) {
+      const size = t.size ?? 1, off = Math.floor((size - 1) / 2);
+      origin.set(key(t.x, t.y), t);
+      for (let x = t.x - off; x < t.x - off + size; x++) for (let y = t.y - off; y < t.y - off + size; y++) cells.set(key(x, y), t);
+    }
+    const add = (kind, a, b) => {
+      const id = [a, b].map(t => key(t.x, t.y)).sort().join(' ');
+      if (!seen.has(id)) { seen.add(id); out.push([kind, a, b]); }
+    };
+    const to = (t, [dx, dy]) => origin.get(key(t.x + dx, t.y + dy)) ?? { x: t.x + dx, y: t.y + dy };
+    for (const t of lay.tiles) {
+      const c = t.config;
+      if (c?.point) add('bridge', t, to(t, c.point));
+      if (c?.links) for (const p of c.links) add('power', t, to(t, p));
+      // Duct bridges and reinforced bridge conduits link to the first one of
+      // their own kind up to 4 tiles ahead.
+      if (t.block === 'duct-bridge' || t.block === 'reinforced-bridge-conduit') {
+        const [dx, dy] = dirs[t.rot];
+        for (let i = 1; i <= 4; i++) {
+          const o = cells.get(key(t.x + dx * i, t.y + dy * i));
+          if (o?.block === t.block) { add('bridge', t, o); break; }
+        }
+      }
+      // A beam node reaches 10 tiles each way, through unpowered blocks, to
+      // the first powered one (never a power node). The beam stays straight,
+      // so it ends at the cell it hits rather than the building's center. The
+      // game draws no beam to a block right next to the node.
+      if (t.block === 'beam-node') for (const [dx, dy] of dirs) for (let i = 1; i <= 10; i++) {
+        const x = t.x + dx * i, y = t.y + dy * i, o = cells.get(key(x, y));
+        if (o && o.block !== 'power-node' && (o.block === 'beam-node' || powered(o.block))) {
+          if (i > 1) add('beam', t, o.block === 'beam-node' ? o : { x, y });
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  const api = { plan, layout, feed, factory, tileCopies, encode, links, BUS_MAX, BUS_MAX_PHASE, DUCT_MAX, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_MAX };
   if (typeof module !== 'undefined') module.exports = api; else root.Blueprint = api;
 })(typeof window !== 'undefined' ? window : globalThis);

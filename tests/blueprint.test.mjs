@@ -924,3 +924,26 @@ test('no excess: a very large request still finds a copy count above 64', () => 
   };
   for (let c = 65; c < copies; c++) assert.ok(!fits(c), `${c} copies also fit`);
 });
+
+test('links lists bridge links, power lasers and the beams and duct bridges the game finds itself', () => {
+  const { links } = module.exports;
+  const t = (block, x, y, fields) => ({ block, x, y, rot: 0, size: 1, config: null, ...fields });
+  const bridgeA = t('bridge-conveyor', 0, 0, { config: { point: [3, 0] } }), bridgeB = t('bridge-conveyor', 3, 0);
+  const smelter = t('silicon-smelter', 6, 1, { size: 2 });
+  const node = t('power-node', 4, 3, { config: { links: [[2, -2]] } });
+  // a duct bridge links to the nearest one of its kind ahead, within 4 tiles
+  const ducts = [t('duct-bridge', 0, 5), t('duct', 1, 5), t('duct-bridge', 3, 5), t('duct-bridge', 4, 5), t('duct-bridge', 9, 5)];
+  // the beam passes the duct and stops at the furnace's west edge (it covers 10..11, 8..9), not its center;
+  // the furnace right below the node gets no drawn beam, like in game
+  const beam = t('beam-node', 0, 9), furnace = t('silicon-arc-furnace', 10, 8, { size: 2 }), belt = t('duct', 4, 9);
+  const below = t('silicon-arc-furnace', 0, 7, { size: 2 });
+  const lay = { tiles: [bridgeA, bridgeB, smelter, node, ...ducts, beam, belt, furnace, below] };
+  const found = JSON.parse(JSON.stringify(links(lay, b => /smelter|furnace/.test(b)).map(([kind, a, b]) => [kind, a.x, a.y, b.x, b.y])));
+  assert.deepEqual(found, [
+    ['bridge', 0, 0, 3, 0],
+    ['power', 4, 3, 6, 1],
+    ['bridge', 0, 5, 3, 5],
+    ['bridge', 3, 5, 4, 5],
+    ['beam', 0, 9, 10, 9]
+  ]);
+});
