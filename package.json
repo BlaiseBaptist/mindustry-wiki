@@ -2,6 +2,6 @@
   "name": "mindustry-wiki",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node gen/gen.mjs" },
+  "scripts": { "build": "node gen/gen.mjs", "test": "node --test tests/*.test.mjs" },
   "dependencies": { "marked": "^15.0.0" }
 }

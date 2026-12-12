@@ -46,7 +46,7 @@ public class Sim implements ApplicationListener {
                 case "item" -> {
                     Item expected = Vars.content.item(name);
                     // Accept every item so a misrouted item fails the test instead of hiding.
-                    var counter = new mindustry.world.blocks.sandbox.ItemVoid("sim-counter-" + name) {{
+                    var counter = new mindustry.world.blocks.sandbox.ItemVoid("sim-counter-" + name + "-" + port.pos()) {{
                         buildType = () -> new ItemVoidBuild() {
                             @Override public void handleItem(Building source, Item it) {
                                 if (it != expected) throw new IllegalStateException(name + " OUT carried " + it.name);
@@ -101,6 +101,9 @@ public class Sim implements ApplicationListener {
     static Tile at(JsonValue xy, int ox, int oy) {
         return Vars.world.tile(ox + xy.getInt(0), oy + xy.getInt(1));
     }
+    static Iterable<JsonValue> inlets(JsonValue group) {
+        return group.isArray() ? group : List.of(group); // old fixture exports had one port object per resource
+    }
     static Tile outside(Tile port, int sign) {
         int dir = port.build.rotation;
         return Vars.world.tile(port.x + sign * Geometry.d4x(dir), port.y + sign * Geometry.d4y(dir));
@@ -140,12 +143,18 @@ public class Sim implements ApplicationListener {
             Team team = Team.sharded;
             for (var st : s.tiles) Vars.world.tile(ox + st.x, oy + st.y).setBlock(st.block, team, st.rotation);
             for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && st.config != null) b.configureAny(st.config); }
-            String[] raws = spec.get("raws").asStringArray();
+            var itemPorts = new ArrayList<JsonValue>();
+            var rawNames = new ArrayList<String>();
+            for (JsonValue group : ports.get("items")) for (JsonValue in : inlets(group)) {
+                itemPorts.add(in);
+                rawNames.add(group.name);
+            }
+            String[] raws = rawNames.toArray(String[]::new);
             float[] want = new float[raws.length], acc = new float[raws.length]; int[] fed = new int[raws.length];
             Building[] entries = new Building[raws.length], belts = new Building[raws.length];
             float feedScale = Float.parseFloat(System.getProperty("feed", "1.0"));
             for (int j = 0; j < raws.length; j++) {
-                JsonValue in = ports.get("items").get(raws[j]);
+                JsonValue in = itemPorts.get(j);
                 Tile port = at(in.get("at"), ox, oy), back = outside(port, -1);
                 entries[j] = port.build;
                 attach(back, erekir ? Blocks.duct : Blocks.conveyor, team, port.build.rotation);
@@ -153,12 +162,15 @@ public class Sim implements ApplicationListener {
                 want[j] = in.getFloat("rate") * feedScale / 60f;
             }
             var liquids = new ArrayList<LiquidFeed>();
-            if (ports.has("liquids")) for (JsonValue in : ports.get("liquids")) {
+            if (ports.has("liquids")) for (JsonValue group : ports.get("liquids")) for (JsonValue in : inlets(group)) {
                 Tile port = at(in.get("at"), ox, oy), back = outside(port, -1);
                 attach(back, erekir ? Blocks.reinforcedConduit : Blocks.pulseConduit, team, port.build.rotation);
-                liquids.add(new LiquidFeed(in.name, back.build, port.build, Vars.content.liquid(in.name), in.getFloat("rate") * feedScale));
+                liquids.add(new LiquidFeed(group.name, back.build, port.build, Vars.content.liquid(group.name), in.getFloat("rate") * feedScale));
             }
             if (!ports.get("excess").isNull()) attach(outside(at(ports.get("excess"), ox, oy), 1), Blocks.itemVoid, team, 0);
+            if (ports.has("excesses")) for (JsonValue p : ports.get("excesses")) {
+                attach(outside(at(p, ox, oy), 1), Blocks.itemVoid, team, 0);
+            }
             var liquidByproducts = new ArrayList<Meter>();
             if (ports.has("byproducts")) for (JsonValue exit : ports.get("byproducts")) {
                 boolean liquid = exit.getBoolean("liquid", false);
@@ -169,8 +181,17 @@ public class Sim implements ApplicationListener {
                 }
             }
             var meters = new ArrayList<Meter>();
-            for (JsonValue exit : ports.get("products")) meters.add(new Meter(exit, ox, oy, team));
+            for (JsonValue exit : ports.get("products")) {
+                if (exit.has("outlets")) for (JsonValue p : exit.get("outlets")) {
+                    meters.add(new Meter(exit.name, p.getString("kind"), p.getDouble("rate"),
+                        p.getBoolean("atLeast", false), p, ox, oy, team));
+                } else meters.add(new Meter(exit, ox, oy, team));
+            }
             var unitMeters = meters.stream().filter(m -> m.kind.equals("unit")).toList();
+            var boostTargets = new ArrayList<Building>();
+            JsonValue boost = ports.get("overdrive");
+            if (boost != null) for (JsonValue point : boost.get("targets")) boostTargets.add(at(point, ox, oy).build);
+            int[] unboostedTicks = new int[boostTargets.size()];
             var finished = new Seq<Unit>();
             if (ports.has("seeds")) for (JsonValue seed : ports.get("seeds")) {
                 Building b = at(seed.get("craftAt"), ox, oy).build;
@@ -215,6 +236,9 @@ public class Sim implements ApplicationListener {
                     }
                 }
                 Groups.update(); Groups.powerGraph.each(g -> g.update());
+                if (boost != null && i >= half) for (int j = 0; j < boostTargets.size(); j++) {
+                    if (boostTargets.get(j).timeScale() + 0.001 < boost.getFloat("mult")) unboostedTicks[j]++;
+                }
                 for (var meter : meters) meter.sampleLiquid();
                 for (var meter : liquidByproducts) meter.sampleLiquid();
                 if (!unitMeters.isEmpty()) {
@@ -243,6 +267,15 @@ public class Sim implements ApplicationListener {
             }
             boolean verify = Boolean.getBoolean("verify");
             int rateProblems = 0;
+            if (boost != null) {
+                int maxUnboosted = java.util.Arrays.stream(unboostedTicks).max().orElse(0);
+                double uptime = 1 - maxUnboosted / (double)(T - half);
+                // The effect can expire a tick before the next projector pulse,
+                // depending on building update order. Check full-window uptime
+                // using the same tolerance as the production rate.
+                System.out.printf(Locale.ROOT, "overdrive %.2f%% minimum uptime across %d buildings%n", uptime * 100, boostTargets.size());
+                if (verify && uptime < .98) rateProblems++;
+            }
             for (var m : meters) {
                 double measured = (m.received - m.atHalf) * 60 / (T - half);
                 System.out.printf(Locale.ROOT, "RESULT product=%s total=%.3f measured=%.3f rate=%.6f/s (asked %.6f/s)%n",

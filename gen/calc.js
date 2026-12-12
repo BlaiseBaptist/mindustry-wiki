@@ -9,15 +9,15 @@
   const fmtFeed = v => v > 0 && v < 1 ? String(+v.toPrecision(4)) : fmt(v);
   const fmt = (n, d = 2) => n >= 1000 ? Math.round(n).toLocaleString() : String(+n.toFixed(d));
   const perMin = r => R[r]?.type === 'unit' || R[r]?.type === 'payload';
-  const rateTxt = (r, v) => perMin(r) ? `${fmt(v * 60)} <small>/min</small>` : `${fmt(v)} <small>${unitLbl(r)}</small>`;
+  const rateTxt = (r, v) => perMin(r) ? `${fmtFeed(v * 60)} <small>/min</small>` : `${fmtFeed(v)} <small>${unitLbl(r)}</small>`;
   const unitLbl = r => R[r]?.type === 'heat' ? 'heat' : R[r]?.type === 'power' ? 'power/s' : R[r]?.type === 'liquid' ? 'units/s' : '/s';
   const ic = (src, cls = 'ic') => src ? `<img class="${cls}" src="${src}" alt="">` : '';
   // Building counts: round up, but forgive float noise so an exact 11 doesn't show as 12.
   const tol = c => 1e-6 * Math.max(1, c);
-  const ceilN = c => Math.ceil(c - tol(c));
-  const isWhole = c => Math.abs(c - Math.round(c)) <= tol(c);
+  const ceilN = c => c > 0 ? Math.max(1, Math.ceil(c - tol(c))) : 0;
+  const isWhole = c => Math.round(c) > 0 && Math.abs(c - Math.round(c)) <= tol(c);
   // URL numbers: 4 decimals normally, more when that would lose an exact building count.
-  const urlNum = v => { const a = +v.toFixed(4); return Math.abs(a - v) <= 1e-9 * Math.max(1, v) ? a : +v.toPrecision(10); };
+  const urlNum = v => { const a = +v.toFixed(4); return Math.abs(a - v) <= 1e-9 * Math.abs(v) ? a : +v.toPrecision(10); };
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
 
   const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, view: 'list', od: '', imp: new Set(), def: { drill: '', pump: '' } };
@@ -38,12 +38,15 @@
       else if (k === 'imp') v.split(',').filter(x => R[x]).forEach(x => state.imp.add(x));
       else if (k === 'u') unitMin = v === 'min';
       else if (k.startsWith('b.')) state.boost[k.slice(2)] = v === '1';
-      else if (R[k]) state.targets.push({ res: k, rate: +v || 1 }); // in the URL's unit; converted below
+      else if (Object.hasOwn(R, k)) {
+        const rate = +v;
+        state.targets.push({ res: k, rate: v.trim() && Number.isFinite(rate) && rate >= 0 ? rate : 1 }); // converted below
+      }
     }
     if (!state.targets.length) state.targets.push({ res: 'silicon', rate: 1 });
     state.mul = unitMin ? 60 : 1;
     if (unitMin) for (const t of state.targets) t.rate /= 60;
-    if (!planetGiven) { const p = R[state.targets[0].res]?.planets ?? []; if (p.length && !p.includes(state.planet)) state.planet = p[0]; }
+    if (!planetGiven) { const p = R[(state.targets.find(t => t.rate > 0) ?? state.targets[0]).res]?.planets ?? []; if (p.length && !p.includes(state.planet)) state.planet = p[0]; }
   }
   // Every distinct calculator setup gets its own history entry (back/forward work, and the
   // title names the setup so browser history is readable). Typing a rate replaces the entry
@@ -65,7 +68,7 @@
     if (state.mul === 60) h.set('u', 'min');
     for (const [k, v] of Object.entries(state.boost)) if (v !== state.boostAll) h.set('b.' + k, v ? '1' : '0');
     const hash = '#' + h.toString();
-    const fmtRate = t => +(t.rate * state.mul).toFixed(3) + (state.mul === 60 ? '/min' : '/s');
+    const fmtRate = t => urlNum(t.rate * state.mul) + (state.mul === 60 ? '/min' : '/s');
     document.title = state.targets.map(t => `${R[t.res]?.name ?? t.res} ${fmtRate(t)}`).join(' + ') + ' · Calculator · Mindustry Wiki';
     if (hash === location.hash) return;
     if (push && !typing) history.pushState(null, '', hash); else history.replaceState(null, '', hash);
@@ -121,14 +124,18 @@
   // later demand draws from before building anything new.
   let pool = Object.create(null);
   const OD_KINDS = new Set(['craft', 'drill', 'pump', 'unit', 'payload']);
-  const odInfo = () => (D.overdrive ?? []).find(o => o.key === state.od);
+  const odInfo = () => (D.overdrive ?? []).find(o => o.key === state.od && onPlanet(o));
   const odMul = () => odInfo()?.mult ?? 1;
   const snapPool = () => Object.assign(Object.create(null), pool);
   function expand(res, rate, path = []) {
     const node = { res, rate, children: [] };
+    if (rate === 0) { node.leaf = 'inactive'; return node; }
     const supplied = state.raw.has(res), loop = path.includes(res);
     if (supplied || loop || path.length > 14) { node.leaf = !supplied && loop ? 'loop' : 'supplied'; return node; }
-    const avail = res === 'power' ? 0 : pool[res] ?? 0;
+    // A drill picked by hand for this ore beats byproduct credit.
+    const pin = state.use[res], picked = pin !== undefined && recipeFor(res);
+    const pinnedDrill = picked?.kind === 'drill' && (picked.key === pin || picked.block === pin);
+    const avail = res === 'power' || pinnedDrill ? 0 : pool[res] ?? 0;
     if (avail > 1e-12) {
       const take = Math.min(avail, rate);
       pool[res] = avail - take;
@@ -141,7 +148,7 @@
     node.recipe = r;
     node.boosted = !!r.boost && (state.boost[res] ?? state.boostAll);
     // overdrive speeds the whole building up (inputs too), but not its power draw
-    node.od = OD_KINDS.has(r.kind) ? odMul() : 1;
+    node.od = OD_KINDS.has(r.kind) && B[r.block].canOverdrive !== false ? odMul() : 1;
     const mult = (node.boosted ? r.boost.mult : 1) * node.od;
     node.count = rate / (r.outputs[res] * mult);
     for (const [o, amt] of Object.entries(r.outputs)) if (o !== res && o !== 'power') pool[o] = (pool[o] ?? 0) + amt * node.count * mult;
@@ -158,7 +165,8 @@
       // One building runs one recipe (a drill mines one ore, a pump one liquid), so count per recipe.
       const l = t.lines[n.recipe.id ?? `${n.recipe.key}|${n.res}`] ??= { block: n.recipe.block, recipe: n.recipe, res: n.res, count: 0 };
       l.count += n.recipe.kind === 'import' ? ceilN(n.count) : n.count; // a landing pad takes one item type
-      t.power += n.recipe.power * n.count;
+      // Water Extractors are built whole and run at 100%; their power is added per building below.
+      if (n.recipe.block !== 'water-extractor') t.power += n.recipe.power * n.count;
       for (const [o, amt] of Object.entries(n.recipe.outputs)) if (o !== n.res) t.by[o] = (t.by[o] ?? 0) + amt * n.count * (n.boosted ? n.recipe.boost.mult : 1);
       n.children.forEach(walk);
     };
@@ -167,6 +175,12 @@
     const byBlock = Object.create(null);
     for (const l of Object.values(t.lines)) (byBlock[l.block] ??= []).push(l);
     for (const [b, ls] of Object.entries(byBlock)) {
+      if (b === 'water-extractor') {
+        for (const l of ls) l.count = ceilN(l.count);
+        t.buildings[b] = ls.reduce((a, l) => a + l.count, 0);
+        t.power += ls[0].recipe.power * t.buildings[b];
+        continue;
+      }
       t.buildings[b] = ls.length > 1 ? ls.reduce((a, l) => a + ceilN(l.count), 0) : ls[0].count;
       if (ls.length > 1) for (const l of ls) l.split = true;
     }
@@ -244,16 +258,17 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   }
 
   // ---- blueprint ----
-  // Auto-wire crafting stages when their item bus and liquid connections fit;
-  // otherwise pack the buildings loose for hand wiring.
+  // Auto-wire supported production chains, or report why they can't be wired.
   const deflate = async bytes => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
   const contentIds = () => Object.fromEntries(Object.entries(R).filter(([, v]) => ['item', 'unit'].includes(v.type)).map(([k, v]) => [k, v.id]));
   function factoryStages(nodes) {
-    const stages = new Map(), primary = new Map(), reused = new Set(), credits = new Set(), why = [];
+    const stages = new Map(), primary = new Map(), reused = new Set(), credits = new Set(), why = [], drilledTargets = [];
     const external = new Set();
-    // Upgrades take externally supplied coolant/gas, not a second factory chain.
+    // Keep upgrade coolant external except when the calculator actually makes hydrogen.
     const findLiquids = n => {
-      if (n.recipe?.unitMode === 'upgrade') for (const k of Object.keys(n.recipe.inputs)) if (R[k]?.type === 'liquid') external.add(k);
+      if (n.recipe?.unitMode === 'upgrade') for (const { res, recipe } of n.children) {
+        if (R[res]?.type === 'liquid' && (res !== 'hydrogen' || state.raw.has(res) || recipe?.kind === 'import')) external.add(res);
+      }
       n.children.forEach(findLiquids);
     };
     nodes.forEach(findLiquids);
@@ -263,7 +278,13 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       if (!n.recipe || n.leaf || external.has(n.res)) return;
       const r = n.recipe, name = B[r.block].name;
       // Raw items and pumped/extracted liquids are supplied from outside.
-      if (['drill', 'pump', 'import'].includes(r.kind) || r.block === 'vent-condenser') {
+      const extractor = r.block === 'water-extractor';
+      if (['drill', 'pump', 'import'].includes(r.kind) && !extractor || r.block === 'vent-condenser') {
+        if (nodes.includes(n)) {
+          const reason = `${name} needs map-specific placement or sector supply; extraction/import isn't a factory output`;
+          if (r.kind === 'drill' && !Object.hasOwn(state.use, n.res)) drilledTargets.push({ res: n.res, reason });
+          else why.push(reason);
+        }
         const loopsBelow = x => x.leaf === 'loop' || x.children.some(loopsBelow);
         if (n.children.some(loopsBelow)) why.push(`the recipe loop goes through ${name}, which must be supplied from outside`);
         return;
@@ -276,30 +297,32 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
         why.push(`${name} isn't buildable on Erekir`);
         return;
       }
-      if (state.planet === 'erekir' && r.inputs.heat > 0) {
-        why.push(`${name} needs ${r.inputs.heat} heat per building; Erekir heat networks aren't auto-wired`);
+      if (r.inputs.heat > 0) {
+        why.push(`${name} needs ${r.inputs.heat} heat per building; this planner doesn't route directional heat`);
         return;
       }
-      if (r.kind === 'craft' || r.unitMode) {
+      if (r.kind === 'craft' || r.unitMode || extractor) {
         primary.set(n.res, r.key);
         let st = stages.get(r.key);
         if (!st) {
           // Key by recipe, not resource: one set of buildings can make several needed outputs.
-          const ofType = (rates, type) => Object.fromEntries(Object.entries(rates).filter(([k]) => R[k]?.type === type));
+          const mult = n.od ?? 1;
+          const ofType = (rates, type) => Object.fromEntries(Object.entries(rates).filter(([k]) => R[k]?.type === type)
+            .map(([k, rate]) => [k, rate * mult]));
           st = {
             key: r.key, block: r.block, size: B[r.block].size ?? 1, out: n.res, count: 0, power: r.power > 0,
             inputs: ofType(r.inputs, 'item'), liquidInputs: ofType(r.inputs, 'liquid'),
             itemOutputs: ofType(r.outputs, 'item'), liquidOutputs: ofType(r.outputs, 'liquid'),
             liquidDirs: r.liquidDirs ?? {}, random: !!r.random,
-            craftSeconds: r.craftSeconds ?? 2, liquidCapacity: r.liquidCapacity ?? 10,
-            unit: r.kind === 'unit', naval: R[n.res].naval, unitRate: r.kind === 'unit' ? r.outputs[n.res] : null,
+            boost: mult, craftSeconds: (r.craftSeconds ?? 2) / mult, liquidCapacity: r.liquidCapacity ?? 10,
+            unit: r.kind === 'unit', naval: R[n.res].naval, unitRate: r.kind === 'unit' ? r.outputs[n.res] * mult : null,
             unitConfig: r.unitMode === 'factory' ? n.res : null,
             unitInput: Object.keys(r.inputs).find(k => R[k]?.type === 'unit'),
             needsErekir: r.planets.length > 0 && !r.planets.includes('serpulo')
           };
           stages.set(r.key, st);
         }
-        st.count += n.count * (n.od ?? 1); // no overdrive projector: count unboosted buildings
+        st.count += n.count;
         for (const res of Object.keys(r.inputs)) {
           if (!['item', 'liquid'].includes(R[res]?.type) && res !== st.unitInput) why.push(`${name} needs ${R[res]?.name ?? res}, which the factory cannot route`);
         }
@@ -308,153 +331,168 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
         if (outletDirs.length > 1 && (outletDirs.includes(undefined) || new Set(outletDirs).size < outletDirs.length)) {
           why.push(`${name} has liquid outputs without separate outlet faces`);
         }
-      } else if (r.kind !== 'power') why.push(`${name} (${r.kind}) isn't auto-wired yet`);
+      } else if (r.kind === 'power') why.push(`${name} requires a generator/grid design; the factory planner only wires production lines`);
+      else why.push(`${name} needs block-payload logistics, which this planner doesn't route`);
       n.children.forEach(walk);
     };
     nodes.filter(n => !n.selfPower).forEach(walk);
+    // A requested ore can use the separator already in the chain rather
+    // than a default map-specific drill. Never override an explicit recipe.
+    for (const { res, reason } of drilledTargets) {
+      const p = [...stages.values()].find(s => s.itemOutputs[res]);
+      if (p) primary.set(res, p.key);
+      else why.push(reason);
+    }
     for (const k of reused) {
       if (state.raw.has(k) || external.has(k) || primary.has(k)) continue;
       const p = [...stages.values()].find(s => s.itemOutputs[k] || s.liquidOutputs[k]);
       if (p) primary.set(k, p.key);
       else if (!why.length) why.push(`no in-factory crafter supplies the reused ${R[k]?.name ?? k}`);
     }
-    for (const { res } of state.targets) {
-      if (!primary.has(res) && !why.length) why.push(`${R[res].name} has no in-factory producer`);
-    }
-    for (const k of external) if ([...stages.values()].some(s => s.liquidOutputs[k])) {
-      why.push(`${R[k].name} must be supplied to the upgrade lane but is also produced inside the factory`);
+    for (const { res, rate } of state.targets) {
+      if (rate > 0 && !primary.has(res) && !why.length) why.push(`${R[res].name} has no in-factory producer`);
     }
     return { stages: [...stages.values()], primary, credits, why: [...new Set(why)] };
   }
   const outLabel = res => `${R[res].name.toUpperCase()} OUT`;
   const outRate = p => `${p.atLeast ? 'at least ' : ''}${fmtFeed(p.rate * (p.kind === 'unit' ? 60 : 1))}${p.kind === 'unit' ? '/min' : p.kind === 'liquid' ? ' units/s' : '/s'}`;
-  const outMedium = (p, erekir) => p.kind === 'unit' ? p.naval ? 'unit exit into open water' : 'unit exit' : p.kind === 'liquid' ? 'conduit' : erekir ? 'duct' : 'item bridge';
+  const outMedium = (p, erekir) => p.medium ?? (p.kind === 'unit' ? p.naval ? 'unit exit into open water' : 'unit exit' : p.kind === 'liquid' ? 'conduit' : erekir ? 'duct' : 'item bridge');
+  const inputPorts = groups => Object.entries(groups).flatMap(([res, ps]) =>
+    ps.map((p, i) => [res, p, R[res].name.toUpperCase() + ' IN' + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
+  const outputPorts = groups => Object.entries(groups).flatMap(([res, p]) =>
+    (p.outlets ?? [p]).map((port, i, ps) => [res, port, outLabel(res) + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
+  const inputCounts = ports => [...Object.entries(ports.items), ...Object.entries(ports.liquids)].filter(([, ps]) => ps.length > 1)
+    .map(([res, ps]) => `${R[res].name}: ${ps.length} ${R[res].type === 'liquid' ? 'pipes' : ports.planet === 'erekir' ? 'ducts' : 'belts'}`).join(' · ');
   async function factoryBlueprint(nodes) {
     const targets = Object.create(null);
-    for (const { res, rate } of state.targets) targets[res] = (targets[res] ?? 0) + rate;
+    for (const { res, rate } of state.targets) if (rate > 0) targets[res] = (targets[res] ?? 0) + rate;
+    if (!Object.keys(targets).length) return { why: ['Set a positive target rate to make a factory'] };
     const { stages, primary, credits, why } = factoryStages(nodes);
     if (why.length) return { why };
     const plan = Blueprint.plan(stages, targets, primary, credits);
     if (plan.why) return { why: [plan.why] };
     const erekir = state.planet === 'erekir';
-    const factory = Blueprint.factory(plan, { erekir });
+    const factory = Blueprint.factory(plan, { erekir, overdrive: odInfo() });
     if (factory.why) return { why: [factory.why] };
-    const { fed, lay, phase, copies } = factory;
+    const { lay, phase, copies } = factory;
     const title = Object.entries(lay.ports.products).map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
-    const raws = Object.keys(fed.raw), rawRates = fed.raw;
-    const inlet = res => `${R[res].name} IN`;
+    const powerDraw = lay.tiles.reduce((n, t) => n + (B[t.block]?.power ?? 0), 0);
+    const extractors = lay.tiles.filter(t => t.block === 'water-extractor').length;
+    const ground = extractors ? `${extractors} × Water Extractor rated at 100% on ordinary solid ground. Avoid terrain with a water-extraction penalty.` : '';
+    const counts = inputCounts(lay.ports);
     const outputs = lay.ports.byproducts.flatMap(p => p.resources).map(k => R[k].name);
     const prime = p => `Before starting, put ${p.amount} ${p.liquid ? 'units of ' : ''}${R[p.res].name} into the loop ${p.liquid ? 'via a temporary conduit' : 'crafter'} at tile ${p.at.join(', ')}.`;
     const needsErekir = stages.some(s => s.needsErekir);
     const mixedRules = 'Uses Serpulo logistics with Erekir buildings; use a ruleset that allows both.';
     const description = [
       copies > 1 && `Build ${copies} copies for the full request. Rates below are for one copy.`,
-      ...Object.entries(lay.ports.items).map(([res, p]) =>
-        `Feed ${fmtFeed(p.rate)}/s at ${inlet(res)} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
-      ...Object.entries(lay.ports.liquids).map(([res, p]) =>
-        `Supply ${fmtFeed(p.rate)} units/s at ${inlet(res)} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
-      ...Object.entries(lay.ports.products).map(([res, p]) =>
-        `Collect ${outRate(p)} at ${outLabel(res)} (${outMedium(p, erekir)}, ${p.side} side, tile ${p.mark.join(', ')}).`),
+      counts && `Multiple inlets per copy: ${counts}.`,
+      ground,
+      lay.ports.overdrive && `${lay.ports.overdrive.at.length} × ${odInfo().name} supplies the ${lay.ports.overdrive.mult}× boost.`,
+      ...inputPorts(lay.ports.items).map(([, p, label]) =>
+        `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
+      ...inputPorts(lay.ports.liquids).map(([, p, label]) =>
+        `Supply ${fmtFeed(p.rate)} units/s at ${label} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
+      ...outputPorts(lay.ports.products).map(([, p, label]) =>
+        `Collect ${outRate(p)} at ${label} (${outMedium(p, erekir)}, ${p.side} side, tile ${p.mark.join(', ')}).`),
       Object.values(lay.ports.products).some(p => p.kind === 'unit') && 'Keep unit exits clear and move finished units away. The map unit cap still applies.',
       lay.ports.excess && `Route the EXCESS ${erekir ? 'duct' : 'bridge'} back to your core.`,
       outputs.length && `Keep the BYPRODUCTS exits clear: ${[...new Set(outputs)].join(', ')}.`,
       ...lay.ports.seeds.map(prime),
       lay.ports.node && (erekir ?
         `Bring beam power next to the beam node, at tile ${lay.ports.powerFeed.join(', ')}.` :
-        'Connect one power node to your grid.'),
+        `Connect one power node to your grid${powerDraw ? ` (budget ${fmt(powerDraw)} power/s per copy)` : ''}.`),
       stages.some(s => s.random) && 'Random recipes reach the listed rate on average.',
       !erekir && needsErekir && mixedRules
     ].filter(Boolean).join(' ');
     const bytes = await Blueprint.encode(lay, { name: `${title} factory (wiki)`, description }, contentIds(), deflate);
-    return { lay, bytes, title, copies, raws, rawRates, phase, erekir, random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
+    const combined = Blueprint.tileCopies(lay, copies);
+    let tiled;
+    if (combined) {
+      const ports = combined.ports;
+      const direction = combined.cols === 1 ? 'stacked north–south' : combined.stacks === 1 ? 'side by side east–west' :
+        `in ${combined.cols} columns and ${combined.stacks} rows`;
+      const tiledDescription = [
+        `${copies} copies ${direction}, with no space between their footprints. Connect one grid to the merged power network, if present.`,
+        inputCounts(ports),
+        ...inputPorts(ports.items).map(([, p, label]) => `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from}, tile ${p.at.join(', ')}.`),
+        ...inputPorts(ports.liquids).map(([, p, label]) => `Supply ${fmtFeed(p.rate)} units/s at ${label} from the ${p.from}, tile ${p.at.join(', ')}.`),
+        ...outputPorts(ports.products).map(([, p, label]) => `Collect ${outRate(p)} at ${label}, ${p.side} side tile ${p.mark.join(', ')}.`),
+        ...ports.excesses.map(p => `Route EXCESS at ${p.join(', ')} back to your core.`),
+        ...ports.byproducts.map(p => `Clear byproducts at ${p.at.join(', ')}: ${p.resources.map(res => R[res].name).join(', ')}.`),
+        ...ports.seeds.map(prime),
+        ports.powerFeed && `Bring power to the grid at tile ${ports.powerFeed.join(', ')}.`,
+        ground && 'Place water extractors on ordinary solid ground.',
+        'Coordinates start at 0, from the bottom left.'
+      ].filter(Boolean).join(' ');
+      tiled = { lay: combined, direction, bytes: await Blueprint.encode(combined,
+        { name: `${title} factory ×${copies} (wiki)`, description: tiledDescription }, contentIds(), deflate) };
+    }
+    return { lay, bytes, tiled, title, copies, powerDraw, ground, phase, erekir, random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
   }
-  async function blueprint(T, nodes) {
+  async function blueprint(nodes) {
     try {
       const f = await factoryBlueprint(nodes);
-      if (f.lay) {
-        const tiles = f.lay.tiles.map(t => ({ b: t.block, x: t.x, y: t.y, sz: t.size, rot: t.rot }));
-        let bin = ''; f.bytes.forEach(c => bin += String.fromCharCode(c));
-        return { factory: true, tiles, b64: btoa(bin), bytes: f.bytes, title: f.title, count: tiles.length, width: f.lay.width, height: f.lay.height, skipped: [], copies: f.copies, raws: f.raws, rawRates: f.rawRates, ports: f.lay.ports, rows: f.lay.rows, phase: f.phase, erekir: f.erekir, random: f.random, logisticsNote: f.logisticsNote };
-      }
-      var why = f.why;
-    } catch (e) { console.error(e); var why = [String(e)]; }
-    const loose = await looseBlueprint(T);
-    if (loose) loose.why = why;
-    return loose;
-  }
-  // fallback: every building, packed by type with gaps for conveyors, for wiring by hand
-  async function looseBlueprint(T) {
-    const skip = new Set(D.recipes.filter(r => r.kind === 'drill' || r.kind === 'pump' || r.block === 'vent-condenser').map(r => r.block)); // supplied from outside
-    const groups = Object.entries(T.buildings).filter(([b]) => !skip.has(b)).map(([b, c]) => [b, ceilN(c)]).filter(([, n]) => n > 0)
-      .sort((a, b) => (B[b[0]].size ?? 1) - (B[a[0]].size ?? 1));
-    const od = odInfo();
-    if (od) groups.push([od.block, 1]);
-    if (!groups.length) return null;
-    const MAXW = 32, GAP = 2, tiles = [];
-    const rects = groups.map(([b, n]) => {
-      const sz = B[b].size ?? 1, perRow = Math.max(1, Math.min(n, Math.floor((MAXW + 1) / (sz + 1))));
-      return { b, n, sz, perRow, w: perRow * (sz + 1) - 1, h: Math.ceil(n / perRow) * (sz + 1) - 1 };
-    });
-    let sx = 0, sy = 0, shelfH = 0, width = 0;
-    for (const r of rects) {
-      if (sx > 0 && sx + r.w > MAXW) { sx = 0; sy += shelfH + GAP; shelfH = 0; }
-      for (let i = 0; i < r.n; i++) {
-        const ox = sx + (i % r.perRow) * (r.sz + 1), oy = sy + Math.floor(i / r.perRow) * (r.sz + 1);
-        tiles.push({ b: r.b, x: ox + Math.floor((r.sz - 1) / 2), oy, sz: r.sz });
-      }
-      width = Math.max(width, sx + r.w); shelfH = Math.max(shelfH, r.h); sx += r.w + GAP;
+      if (!f.lay) return { why: f.why };
+      const tiles = f.lay.tiles.map(t => ({ b: t.block, x: t.x, y: t.y, sz: t.size, rot: t.rot }));
+      let bin = ''; f.bytes.forEach(c => bin += String.fromCharCode(c));
+      return { ...f, tiles, b64: btoa(bin), count: tiles.length, width: f.lay.width, height: f.lay.height, ports: f.lay.ports };
+    } catch (e) {
+      console.error(e);
+      return { why: [String(e)] };
     }
-    const height = sy + shelfH;
-    for (const t of tiles) t.y = (height - t.oy - t.sz) + Math.floor((t.sz - 1) / 2);
-    const title = state.targets.map(t => `${R[t.res]?.name} ${fmt(t.rate * state.mul)}${state.mul === 60 ? '/min' : '/s'}`).join(' + ');
-    const lay = { tiles: tiles.map(t => ({ block: t.b, x: t.x, y: t.y, rot: 0, config: null, size: t.sz })), width, height };
-    const bytes = await Blueprint.encode(lay, { name: `${title} (wiki)`, description: `Buildings for ${title}. Not wired: connect them yourself.` }, contentIds(), deflate);
-    let bin = ''; bytes.forEach(c => bin += String.fromCharCode(c));
-    return { tiles, b64: btoa(bin), bytes, title, count: tiles.length, width, height, skipped: Object.keys(T.buildings).filter(b => skip.has(b)) };
   }
-  let lastT = null, lastNodes = null;
+  let lastNodes = null;
   async function showBlueprint() {
-    const bp = await blueprint(lastT, lastNodes);
+    const bp = await blueprint(lastNodes);
     window.__bp = bp; // for automated tests
     const box = $('c-bp');
-    if (!bp) { box.innerHTML = '<p class="muted">Nothing to put in a blueprint (only drills/pumps).</p>'; return; }
+    if (bp.why) {
+      box.innerHTML = `<p class="bp-how"><b>No wired schematic for this setup.</b> ${bp.why.map(esc).join('; ')}.</p>`;
+      return;
+    }
     const chip = (kind, label) => `<span class="port ${kind}">${esc(label)}</span>`;
-    const items = Object.entries(bp.ports?.items ?? {}), liquids = Object.entries(bp.ports?.liquids ?? {});
-    const products = Object.entries(bp.ports?.products ?? {}), byproducts = bp.ports?.byproducts ?? [];
+    const items = inputPorts(bp.ports?.items ?? {}), liquids = inputPorts(bp.ports?.liquids ?? {});
+    const products = outputPorts(bp.ports?.products ?? {}), byproducts = bp.ports?.byproducts ?? [];
+    const counts = bp.ports ? inputCounts(bp.ports) : '';
     const byLabel = i => byproducts.length === 1 ? 'BYPRODUCTS' : `BYPRODUCTS ${i + 1}`;
     const ports = bp.ports ? [
-      ...products.map(([res, p]) => ['out', `${outLabel(res)} · ${outRate(p)}`, p.mark]),
+      ...products.map(([, p, label]) => ['out', `${label} · ${outRate(p)}`, p.mark]),
       ['ex', 'EXCESS', bp.ports.excess],
       ['in', 'POWER', bp.erekir ? bp.ports.node : null],
-      ...items.map(([res, p]) => ['in', `${R[res].name.toUpperCase()} IN`, p.at]),
-      ...liquids.map(([res, p]) => ['in', `${R[res].name.toUpperCase()} IN`, p.at]),
+      ...(bp.ports.overdrive?.at ?? []).map(at => ['in', 'OVERDRIVE', at]),
+      ...items.map(([, p, label]) => ['in', label, p.at]),
+      ...liquids.map(([, p, label]) => ['in', label, p.at]),
       ...byproducts.map((p, i) => ['ex', byLabel(i), p.at]),
       ...bp.ports.seeds.map(p => ['in', `PRIME ${R[p.res].name.toUpperCase()}`, p.at])
     ].filter(([, , at]) => at) : [];
-    const instructions = bp.factory ? [
-      ...items.map(([res, p]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', `${R[res].name.toUpperCase()} IN`)} from the ${p.from}.`),
-      ...liquids.map(([res, p]) => `Supply <b>${fmtFeed(p.rate)} units/s ${esc(R[res].name)}</b> at ${chip('in', `${R[res].name.toUpperCase()} IN`)} from the ${p.from}.`),
-      ...products.map(([res, p]) => `Collect <b>${outRate(p)} ${esc(R[res].name)}</b> from the ${chip('out', outLabel(res))} ${outMedium(p, bp.erekir)} facing ${p.side}.`),
+    const instructions = [
+      counts && `<b>Multiple inlets per copy:</b> ${esc(counts)}.`,
+      esc(bp.ground),
+      bp.tiled && `<b>Tiled export:</b> ${bp.copies} copies ${esc(bp.tiled.direction)}, linked to one grid where power is needed. Feed the numbered ports listed in the schematic description.`,
+      !bp.tiled && bp.copies > 1 && 'No flush combined export fits this layout. Leave the marked ports and unit exits clear when placing copies.',
+      ...items.map(([res, p, label]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', label)} from the ${p.from}.`),
+      ...liquids.map(([res, p, label]) => `Supply <b>${fmtFeed(p.rate)} units/s ${esc(R[res].name)}</b> at ${chip('in', label)} from the ${p.from}.`),
+      ...products.map(([res, p, label]) => `Collect <b>${outRate(p)} ${esc(R[res].name)}</b> from the ${chip('out', label)} ${outMedium(p, bp.erekir)} facing ${p.side}.`),
       products.some(([, p]) => p.kind === 'unit') && 'Keep the unit exits clear and move finished units away. The map unit cap still applies.',
       products.some(([, p]) => p.naval) && 'Place naval exits at the shore, facing open water.',
       bp.ports.excess && `Send ${chip('ex', 'EXCESS')} back to your core.`,
       ...byproducts.map((p, i) => `Keep ${chip('ex', byLabel(i))} clear (${p.resources.map(k => esc(R[k].name)).join(', ')}).`),
       ...bp.ports.seeds.map(p => `Before starting, prime the marked loop input with ${p.amount} ${p.liquid ? 'units of ' : ''}${esc(R[p.res].name)}${p.liquid ? ' via a temporary conduit' : ' in the crafter'}.`),
       bp.ports.node && (bp.erekir ? `Connect the marked ${chip('in', 'POWER')} beam node to your grid from tile ${bp.ports.powerFeed.join(', ')}.` :
-        'Connect any power node to your grid.'),
+        `Connect any power node to your grid${bp.powerDraw ? ` (budget ${fmt(bp.powerDraw)} power/s per copy)` : ''}.`),
       bp.random && 'Random recipes reach the listed rate on average.',
       !bp.erekir && items.some(([, p]) => p.rate > Blueprint.BUS_MAX) && 'Use a phase conveyor link at any inlet above one item bridge’s capacity.',
       esc(bp.logisticsNote)
-    ].filter(Boolean).join(' ') : '';
-    const head = bp.factory
-      ? `<b>Working factory: ${esc(bp.title)}</b> <span class="muted">${bp.count} blocks · ${bp.width}×${bp.height} tiles${bp.copies > 1 ? ` per copy · build <b>${bp.copies}</b> copies for the full rates` : ''}${bp.phase ? ' · bus on phase conveyors' : ''}</span>
-<p class="bp-how">${instructions}</p>`
-      : `<b>Blueprint</b> <span class="muted">${bp.count} buildings · ${bp.width}×${bp.height} tiles${bp.skipped.length ? ` · not included: ${bp.skipped.map(b => esc(B[b].name)).join(', ')}` : ''}</span>${bp.why?.length ? `<p class="bp-how">Not wired up automatically because ${bp.why.map(esc).join('; ')}. The buildings are laid out for you to connect.</p>` : ''}`;
+    ].filter(Boolean).join(' ');
+    const head = `<b>Working factory: ${esc(bp.title)}</b> <span class="muted">${bp.count} blocks · ${bp.width}×${bp.height} tiles${bp.copies > 1 ? ` per copy · build <b>${bp.copies}</b> copies for the full rates` : ''}${bp.phase ? ' · bus on phase conveyors' : ''}</span>
+<p class="bp-how">${instructions}</p>`;
     box.innerHTML = `<div class="bp"><div class="bp-head">${head}</div>
 <div class="bp-prev" style="width:${bp.width * 14}px;height:${bp.height * 14}px">${bp.tiles.map(t => { const off = Math.floor((t.sz - 1) / 2); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${(t.x - off) * 14}px;top:${(bp.height - (t.y - off) - t.sz) * 14}px;width:${t.sz * 14}px;height:${t.sz * 14}px${(/(?:conveyor|conduit|factory|fabricator|reconstructor)$/.test(t.b) || /^(?:armored-duct|duct(?:-bridge|-router)?|underflow-duct)$/.test(t.b)) ? `;transform:rotate(${-90 * (t.rot ?? 0)}deg)` : ''}">`; }).join('')}${ports.map(([kind, label, [x, y]]) => `<span class="port ${kind}" style="left:${x * 14 - 4}px;top:${(bp.height - y - 1) * 14 - 16}px">${esc(label)}</span>`).join('')}</div>
 <textarea readonly rows="3">${bp.b64}</textarea>
-<div class="bp-actions"><button type="button" id="c-bp-copy">Copy</button><a id="c-bp-dl" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.msch">Download .msch</a><span class="muted small">In game: Schematics → Import → Import from clipboard (or file).</span></div></div>`;
+<div class="bp-actions"><button type="button" id="c-bp-copy">Copy</button><a id="c-bp-dl" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.msch">Download .msch</a>${bp.tiled ? `<a id="c-bp-tiled" download="factory-${bp.copies}-copies.msch">Download ${bp.copies} tiled copies</a>` : ''}<span class="muted small">In game: Schematics → Import → Import from clipboard (or file).</span></div></div>`;
     $('c-bp-dl').href = URL.createObjectURL(new Blob([bp.bytes], { type: 'application/octet-stream' }));
+    if (bp.tiled) $('c-bp-tiled').href = URL.createObjectURL(new Blob([bp.tiled.bytes], { type: 'application/octet-stream' }));
     box.querySelector('textarea').addEventListener('focus', e => e.target.select());
     $('c-bp-copy').addEventListener('click', async e => { await navigator.clipboard.writeText(bp.b64).catch(() => {}); e.target.textContent = 'Copied ✓'; });
   }
@@ -490,7 +528,8 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       else if (n.leaf === 'byproduct') bottom = '<span class="byp">♻ byproduct</span>';
       else if (n.leaf === 'loop') bottom = '<span class="muted">loop</span>';
       else if (n.leaf === 'none') bottom = '<span class="muted">raw</span>';
-      else { const b = B[n.recipe.block]; bottom = `${ic(b.icon)}<b>${ceilN(n.count)}×</b><span class="fb">${esc(b.name)}</span>${n.boosted ? `<span class="fboost" title="boosted">${ic(R[n.recipe.boost.res]?.icon)}</span>` : ''}${n.recipe.power ? `<span class="pw">⚡${fmt(n.recipe.power * n.count, 0)}</span>` : ''}`; }
+      else if (n.leaf === 'inactive') bottom = '<span class="muted">inactive</span>';
+      else { const b = B[n.recipe.block]; bottom = `${ic(b.icon)}<b>${ceilN(n.count)}×</b><span class="fb">${esc(b.name)}</span>${n.boosted ? `<span class="fboost" title="boosted">${ic(R[n.recipe.boost.res]?.icon)}</span>` : ''}${n.recipe.power ? `<span class="pw">⚡${fmt(n.recipe.power * (n.recipe.block === 'water-extractor' ? ceilN(n.count) : n.count), 0)}</span>` : ''}`; }
       cards.push(`<div class="fcard${it.d === 0 ? ' root' : ''}${n.leaf ? ' leaf' : ''}" style="left:${it.x}px;top:${it.y}px;width:${W}px;height:${H}px">
 <a class="ftop" href="${res.url ?? '#'}">${ic(res.icon)}<span>${esc(res.name ?? n.res)}</span><b>${rateTxt(n.res, n.rate)}</b></a><div class="fbot">${bottom}</div></div>`);
     }
@@ -506,19 +545,20 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     else if (n.leaf === 'none') right = '<span class="muted">raw / no recipe on this planet</span>';
     else if (n.leaf === 'supplied') right = `<span class="muted">supplied</span>`;
     else if (n.leaf === 'byproduct') right = `<span class="byp" title="Made as a side output elsewhere in this chain">♻ covered by byproducts</span>`;
+    else if (n.leaf === 'inactive') right = '<span class="muted">inactive</span>';
     else {
       const b = B[n.recipe.block];
-      const N = ceilN(n.count), whole = isWhole(n.count);
+      const N = ceilN(n.count), extractor = n.recipe.block === 'water-extractor', whole = isWhole(n.count);
       const ti = depth === 0 && n.ti != null ? n.ti : null;
       const cnt = ti == null ? `<b>${N}×</b>`
         : whole ? `<span class="bstep"><button type="button" data-bti="${ti}" data-bn="${N - 1}"${N <= 1 ? ' disabled' : ''} title="One ${esc(b.name)} fewer" aria-label="one block fewer">−</button><b>${N}×</b><button type="button" data-bti="${ti}" data-bn="${N + 1}" title="One more ${esc(b.name)}" aria-label="one block more">+</button></span>`
         : `<button type="button" class="bset" data-bti="${ti}" data-bn="${N}" title="Set the target to exactly ${N} ${esc(b.name)}"><b>${N}×</b></button>`;
-      right = `<span class="bld">${ic(b.icon)}${cnt} <span class="muted">(${fmt(n.count)})</span></span>
+      right = `<span class="bld">${ic(b.icon)}${cnt} <span class="muted">(${extractor ? '100% on ordinary ground' : fmt(n.count)})</span></span>
 ${opts.length > 1 ? `<select class="pick" data-res="${n.res}">${pickOrder(opts).map(o => `<option value="${o.key}"${o === n.recipe ? ' selected' : ''}>${esc(recipeLabel(o))}</option>`).join('')}</select>` : `<a href="${b.url}">${esc(b.name)}</a>`}
 ${n.recipe.boost ? `<label class="boost${n.boosted ? ' on' : ''}" title="Boost with ${esc(R[n.recipe.boost.res]?.name ?? '')}: ${fmt(n.recipe.boost.mult)}× speed for ${fmt(n.recipe.boost.rate)} ${unitLbl(n.recipe.boost.res)} per drill"><input type="checkbox" data-boost="${n.res}"${n.boosted ? ' checked' : ''}>${ic(R[n.recipe.boost.res]?.icon)} ${fmt(n.recipe.boost.mult)}×</label>` : ''}
 ${n.recipe.kind === 'import' && n.recipe.sendRate ? `<span class="imp" title="Launch pads in other sectors have to send this much">🚀 ${fmt(n.rate / n.recipe.sendRate)} ${esc(B[n.recipe.sender]?.name ?? 'launch pad')}s sending</span>` : ''}${n.od > 1 ? `<span class="odtag" title="Overdriven">⏩ ${fmt(n.od)}×</span>` : ''}
 ${n.fromBy ? `<span class="byp" title="Made as a side output elsewhere in this chain">♻ ${fmt(perMin(n.res) ? n.fromBy * 60 : n.fromBy)} from byproducts</span>` : ''}
-${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</span>` : ''}${n.recipe.note ? `<span class="muted note">${esc(n.recipe.note)}</span>` : ''}`;
+${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * (extractor ? N : n.count))}/s</span>` : ''}${n.recipe.note ? `<span class="muted note">${esc(n.recipe.note)}</span>` : ''}`;
     }
     const canImp = depth > 0 && n.leaf !== 'loop' && n.leaf !== 'byproduct' && D.recipes.some(r => r.kind === 'import' && r.outputs[n.res] && onPlanet(r));
     const impBox = canImp ? `<label class="sup imp-t" title="Bring this in by landing pad"><input type="checkbox" data-imp="${n.res}"${state.imp.has(n.res) ? ' checked' : ''}> 🚀 import</label>` : '';
@@ -564,7 +604,7 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.count)}/s</spa
     $('c-targets').innerHTML = state.targets.map((t, i) => {
       return `<div class="target">
 <button type="button" class="tpick" data-ti="${i}" aria-haspopup="listbox">${ic(R[t.res]?.icon, 'tpic')}<span class="tname"><b>${esc(R[t.res]?.name ?? t.res)}</b><small>${typeLabel(t.res)}</small></span><span class="caret">▾</span></button>
-<div class="rate-box"><button type="button" class="step" data-ti="${i}" data-step="-1" aria-label="less">−</button><input class="t-rate" data-ti="${i}" type="number" min="0" step="any" inputmode="decimal" value="${+(t.rate * state.mul).toFixed(4)}" aria-label="rate"><button type="button" class="step" data-ti="${i}" data-step="1" aria-label="more">+</button><span class="unit">${state.mul === 60 ? 'per min' : (R[t.res]?.type === 'liquid' ? 'units/s' : R[t.res]?.type === 'power' ? 'power/s' : R[t.res]?.type === 'heat' ? 'heat' : 'per sec')}</span></div>
+<div class="rate-box"><button type="button" class="step" data-ti="${i}" data-step="-1" aria-label="less">−</button><input class="t-rate" data-ti="${i}" type="number" min="0" step="any" inputmode="decimal" value="${urlNum(t.rate * state.mul)}" aria-label="rate"><button type="button" class="step" data-ti="${i}" data-step="1" aria-label="more">+</button><span class="unit">${state.mul === 60 ? 'per min' : (R[t.res]?.type === 'liquid' ? 'units/s' : R[t.res]?.type === 'power' ? 'power/s' : R[t.res]?.type === 'heat' ? 'heat' : 'per sec')}</span></div>
 ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove" title="Remove">✕</button>` : ''}</div>`;
     }).join('');
   }
@@ -607,10 +647,10 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
   }
   function compute() {
     pool = Object.create(null);
-    const onlyPower = state.targets.every(t => t.res === 'power');
+    const onlyPower = state.targets.every(t => t.res === 'power' || t.rate === 0);
     // A power target is net output: gross it up until it also covers its own fuel chain's power.
     const expandTarget = t => {
-      if (t.res !== 'power' || !state.selfPower) return expand(t.res, t.rate);
+      if (t.res !== 'power' || !state.selfPower || t.rate === 0) return expand(t.res, t.rate);
       let need = t.rate, node = null;
       const snap = snapPool();
       for (let i = 0; i < 40; i++) {
@@ -674,7 +714,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     const lineName = l => esc(B[l.block].name) + (l.split || l.recipe.kind === 'drill' || l.recipe.kind === 'pump' ? ` <span class="muted">(${esc(R[l.res]?.name ?? l.res)})</span>` : '');
     const raws = Object.entries(primitives(nodes)).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]);
     const by = Object.entries(pool).filter(([, v]) => v > 1e-9); // byproducts nobody used
-    lastT = T; lastNodes = nodes;
+    lastNodes = nodes;
     $('c-out').innerHTML = `<div class="calc-sum">
 <div class="sumcard"><h3>Buildings</h3>${bl.map(l => `<div class="sline"><a href="${B[l.block].url}">${ic(B[l.block].icon)}${lineName(l)}</a><b>${ceilN(l.count)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>
@@ -699,8 +739,9 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map(n => 
     const st = e.target.closest('.step');
     if (st) {
       const t = state.targets[+st.dataset.ti], v = t.rate * state.mul, d = +st.dataset.step;
-      const nv = v < 1 || (v === 1 && d < 0) ? (d > 0 ? v * 2 : v / 2) : Math.max(0, Math.round(v) + d);
-      t.rate = +nv.toFixed(4) / state.mul; render(); return;
+      const nv = v > 0 && (v < 1 || (v === 1 && d < 0)) ? (d > 0 ? v * 2 : v / 2) : Math.max(0, Math.round(v) + d);
+      if (Number.isFinite(nv)) t.rate = urlNum(nv) / state.mul;
+      render(); return;
     }
     const del = e.target.closest('.t-del');
     if (del) { state.targets.splice(+del.dataset.ti, 1); render(); }
@@ -710,7 +751,7 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map(n => 
     if (bb && !bb.disabled) { setBlocks(+bb.dataset.bti, +bb.dataset.bn); render(); }
   });
   $('c-targets').addEventListener('input', e => {
-    const t = e.target; if (!t.classList.contains('t-rate') || !(+t.value >= 0) || t.value === '') return;
+    const t = e.target; if (!t.classList.contains('t-rate') || !Number.isFinite(+t.value) || +t.value < 0 || t.value === '') return;
     state.targets[+t.dataset.ti].rate = +t.value / state.mul;
     const first = typed(); typing = !first; writeHash(first); typing = true; renderOut();
   });

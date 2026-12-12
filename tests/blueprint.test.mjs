@@ -5,13 +5,113 @@ import vm from 'node:vm';
 
 const module = { exports: {} };
 vm.runInNewContext(readFileSync(new URL('../gen/blueprint.js', import.meta.url), 'utf8'), { module, TextEncoder });
-const { plan, feed, layout, factory, encode, BUS_MAX_PHASE } = module.exports;
+const { plan, feed, layout, factory, tileCopies, encode, BUS_MAX_PHASE } = module.exports;
 const stage = (block, out, fields) => ({
   key: block, block, out, size: 2, count: 1, inputs: {}, itemOutputs: {},
   liquidInputs: {}, liquidOutputs: {}, liquidDirs: {}, craftSeconds: 1, liquidCapacity: 10,
   ...fields
 });
 const provider = pairs => new Map(pairs.flatMap(([s, ...outputs]) => outputs.map(k => [k, s.key])));
+const at = (lay, [x, y]) => lay.tiles.find(t => t.x === x && t.y === y);
+
+test('a single silicon smelter has three separate belt ports and no bus', () => {
+  const s = stage('silicon-smelter', 'silicon', {
+    inputs: { coal: 1.5, sand: 3 }, itemOutputs: { silicon: 1.5 }
+  });
+  const { lay, copies, phase } = factory(plan([s], { silicon: 1.5 }, provider([[s, 'silicon']])));
+  assert.equal(copies, 1);
+  assert.equal(phase, false);
+  assert.deepEqual([lay.width, lay.height, lay.tiles.length], [4, 2, 5]);
+  const { items, products, excess } = lay.ports;
+  assert.equal(excess, null);
+  assert.equal(products.silicon.medium, 'conveyor');
+  assert.equal(products.silicon.rate, 1.5);
+  assert.deepEqual([...Object.values(items).flat().map(p => p.rate)], [1.5, 3]);
+  assert.equal(new Set([...Object.values(items).flat(), products.silicon].map(p => p.at.join())).size, 3);
+  for (const p of [...Object.values(items).flat(), products.silicon]) {
+    assert.equal(at(lay, p.at).block, 'conveyor');
+    assert.equal(at(lay, p.at).config, null);
+  }
+});
+
+test('a direct feed checks each belt separately and keeps the phase option for faster ports', () => {
+  const s = stage('silicon-smelter', 'silicon', {
+    inputs: { coal: 4, sand: 10 }, itemOutputs: { silicon: 6 }
+  });
+  const p = () => plan([s], { silicon: 6 }, provider([[s, 'silicon']]));
+  assert.ok(feed(p(), 1).load > 10);
+  let { lay, phase } = factory(p());
+  assert.equal(phase, false);
+  assert.equal(at(lay, lay.ports.items.coal[0].at).block, 'conveyor');
+  assert.equal(at(lay, lay.ports.items.sand[0].at).block, 'titanium-conveyor');
+  assert.equal(at(lay, lay.ports.products.silicon.at).block, 'titanium-conveyor');
+  s.inputs.sand = 10.01;
+  ({ lay, phase } = factory(p()));
+  assert.equal(phase, true);
+  assert.equal(at(lay, lay.ports.items.sand[0].at).block, 'phase-conveyor');
+});
+
+test('one powered dome covers both boosted machines and has separate fuel belts', () => {
+  const s = stage('silicon-smelter', 'silicon', {
+    boost: 2.5, count: 2, inputs: { coal: 3.75, sand: 7.5 }, itemOutputs: { silicon: 3.75 }
+  });
+  const od = { block: 'overdrive-dome', size: 3, range: 25, mult: 2.5, fuel: { silicon: .2, 'phase-fabric': .2 } };
+  const { lay, copies } = factory(plan([s], { silicon: 7.5 }, provider([[s, 'silicon']])), { overdrive: od });
+  const { overdrive, items } = lay.ports;
+  assert.equal(copies, 1);
+  assert.equal(overdrive.at.length, 1);
+  assert.equal(overdrive.targets.length, 2);
+  assert.equal(overdrive.mult, 2.5);
+  const [x, y] = overdrive.at[0];
+  assert.equal(at(lay, [x, y]).block, od.block);
+  assert.ok(overdrive.targets.every(([a, b]) => Math.hypot(a + .5 - x, b + .5 - y) < od.range));
+  assert.ok(lay.tiles.some(t => t.config?.links?.some(([a, b]) => t.x + a === x && t.y + b === y)));
+  for (const [res, burn] of Object.entries(od.fuel)) {
+    assert.equal(items[res].length, 1);
+    assert.ok(items[res][0].rate >= burn);
+    const port = at(lay, items[res][0].at);
+    const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][port.rot];
+    assert.ok(Math.abs(port.x + dx - x) <= 1 && Math.abs(port.y + dy - y) <= 1);
+  }
+});
+
+test('flush copies can share one phase projector and one power grid', () => {
+  const s = stage('silicon-smelter', 'silicon', {
+    boost: 2.25, inputs: { coal: 3.375, sand: 6.75 }, itemOutputs: { silicon: 3.375 }
+  });
+  const od = { block: 'overdrive-projector', size: 2, range: 12.5, mult: 2.25, fuel: { 'phase-fabric': .15 } };
+  const { lay } = factory(plan([s], { silicon: 3.375 }, provider([[s, 'silicon']])), { overdrive: od });
+  for (const copies of [2, 3, 4]) {
+    const tiled = tileCopies(lay, copies);
+    assert.deepEqual([tiled.width, tiled.height], [lay.width, copies * lay.height]);
+    assert.equal(tiled.ports.overdrive.at.length, 1);
+    assert.equal(tiled.ports.overdrive.targets.length, copies);
+    assert.equal(tiled.ports.items['phase-fabric'].length, 1);
+    assert.equal(tiled.ports.products.silicon.rate, copies * 3.375);
+    const tiles = new Set();
+    for (const t of tiled.tiles) {
+      const off = Math.floor((t.size - 1) / 2);
+      for (let x = t.x - off; x < t.x - off + t.size; x++) for (let y = t.y - off; y < t.y - off + t.size; y++) {
+        const k = `${x},${y}`;
+        assert.ok(!tiles.has(k));
+        tiles.add(k);
+      }
+    }
+    for (const [i, p] of tiled.ports.items.coal.entries()) {
+      assert.deepEqual([...p.at], [lay.ports.items.coal[0].at[0], lay.ports.items.coal[0].at[1] + i * lay.height]);
+      assert.equal(p.from, 'west');
+    }
+    const nodes = new Set();
+    const visit = p => {
+      const t = at(tiled, p);
+      if (t.block !== 'power-node' || nodes.has(t)) return;
+      nodes.add(t);
+      for (const [dx, dy] of t.config.links) visit([t.x + dx, t.y + dy]);
+    };
+    visit(tiled.ports.node);
+    assert.equal(nodes.size, tiled.tiles.filter(t => t.block === 'power-node').length);
+  }
+});
 
 test('separate item inlets link inward; a multi-output last stage filters OUT', () => {
   const s = stage('silicon-smelter', 'silicon', {
@@ -20,10 +120,10 @@ test('separate item inlets link inward; a multi-output last stage filters OUT', 
   const f = feed(plan([s], { silicon: 1.5 }, provider([[s, 'silicon']])), 1);
   const bp = layout(f.stages, f);
   const { items, products, byproducts } = bp.ports;
-  assert.equal(items.coal.rate, 1.5);
-  assert.equal(items.sand.rate, 3);
-  assert.notDeepEqual(items.coal.at, items.sand.at);
-  for (const { at: [x, y] } of Object.values(items)) {
+  assert.equal(items.coal[0].rate, 1.5);
+  assert.equal(items.sand[0].rate, 3);
+  assert.notDeepEqual(items.coal[0].at, items.sand[0].at);
+  for (const { at: [x, y] } of Object.values(items).flat()) {
     assert.ok(bp.tiles.find(t => t.x === x && t.y === y)?.config?.point);
     assert.ok(!bp.tiles.some(t => t.config?.point && t.x + t.config.point[0] === x && t.y + t.config.point[1] === y));
   }
@@ -77,9 +177,9 @@ test('two external liquids enter independently and feed both crafters', () => {
   const f = feed(plan([s], { [s.out]: 24 }, provider([[s, s.out]])), 1);
   const bp = layout(f.stages, f);
   assert.equal(f.stages[0].count, 2);
-  assert.equal(bp.ports.liquids.water.rate, 24);
-  assert.equal(bp.ports.liquids.oil.rate, 12);
-  assert.notDeepEqual(bp.ports.liquids.water.at, bp.ports.liquids.oil.at);
+  assert.equal(bp.ports.liquids.water[0].rate, 24);
+  assert.equal(bp.ports.liquids.oil[0].rate, 12);
+  assert.notDeepEqual(bp.ports.liquids.water[0].at, bp.ports.liquids.oil[0].at);
 });
 
 test('a dedicated maker supplies only the shortfall after upstream byproduct reuse', () => {
@@ -96,6 +196,27 @@ test('a dedicated maker supplies only the shortfall after upstream byproduct reu
   const f = feed(plan([p, a, b], { [p.out]: .4 }, provider([[a, a.out], [b, b.out], [p, p.out]]), new Set(['sand'])), 1);
   assert.equal(f.stages.find(s => s.block === b.block).count, 1);
   assert.ok(!f.stages.find(s => s.block === a.block).sortOutput);
+});
+
+test('a regular-bridge terminal collection doubles as its outlet', () => {
+  const si = stage('silicon-smelter', 'silicon', {
+    count: 1.6, inputs: { coal: 1.5, sand: 3 }, itemOutputs: { silicon: 1.5 }
+  });
+  const surge = stage('surge-smelter', 'surge-alloy', {
+    size: 3, inputs: { silicon: 2.4, copper: 2.4, lead: 3.2, titanium: 1.6 },
+    itemOutputs: { 'surge-alloy': .8 }
+  });
+  const { lay, copies, phase } = factory(plan([si, surge], { 'surge-alloy': .8 },
+    provider([[si, si.out], [surge, surge.out]])));
+  assert.equal(copies, 1);
+  assert.equal(phase, false);
+  assert.ok(lay.tiles.length <= 31);
+  const out = at(lay, lay.ports.products['surge-alloy'].at);
+  const pickup = lay.tiles.find(t => t.block === 'bridge-conveyor' && t.y === out.y && t.config?.point &&
+    t.x + t.config.point[0] === out.x && t.config.point[1] === 0);
+  const crafter = lay.tiles.find(t => t.block === surge.block);
+  assert.ok(pickup && pickup.y === crafter.y + 2 && Math.abs(pickup.x - crafter.x) <= 1);
+  assert.equal(out.config, null);
 });
 
 test('a directional liquid byproduct has a different exit from the product', () => {
@@ -147,11 +268,14 @@ test('joining raw inputs on their first row gives two surge factories instead of
   assert.equal(copies, 2);
   assert.equal(fed.stagedLoad, BUS_MAX_PHASE);
   assert.equal(lay.ports.products['surge-alloy'].rate, 2);
-  assert.equal(lay.ports.items.sand.from, 'west');
-  assert.equal(lay.ports.items.copper.from, 'east');
-  assert.equal(lay.ports.items.copper.rate, 6);
-  for (const { at: [x, y] } of Object.values(lay.ports.items)) {
-    assert.ok(lay.tiles.find(t => t.x === x && t.y === y)?.config?.point);
+  assert.equal(lay.ports.items.sand[0].from, 'west');
+  assert.equal(lay.ports.items.copper[0].from, 'east');
+  assert.equal(lay.ports.items.copper[0].rate, 6);
+  assert.equal(at(lay, lay.ports.items.sand[0].at).block, 'phase-conveyor');
+  assert.equal(at(lay, lay.ports.items.copper[0].at).block, 'titanium-conveyor');
+  for (const { at: [x, y] } of Object.values(lay.ports.items).flat()) {
+    const t = at(lay, [x, y]);
+    assert.ok(t.config?.point || ['conveyor', 'titanium-conveyor'].includes(t.block));
     assert.ok(!lay.tiles.some(t => t.config?.point && t.x + t.config.point[0] === x && t.y + t.config.point[1] === y));
   }
 });
@@ -328,6 +452,24 @@ test('a liquid exported as well as consumed has two separately sized producer gr
   assert.ok(!lay.ports.liquids.oil);
 });
 
+test('dual gas production can export and consume hydrogen without sharing the water feed', () => {
+  const el = stage('electrolyzer', 'hydrogen', {
+    size: 3, count: 1.5, liquidInputs: { water: 10 }, liquidOutputs: { hydrogen: 6, ozone: 4 }, liquidDirs: { hydrogen: 3, ozone: 1 }
+  });
+  const tank = stage('tank-fabricator', 'stell', {
+    size: 3, unit: true, unitConfig: 'stell', unitRate: .1, inputs: { beryllium: 1 }
+  });
+  const ref = stage('tank-refabricator', 'locus', {
+    size: 3, unit: true, unitInput: 'stell', unitRate: .05, inputs: { tungsten: 1 }, liquidInputs: { hydrogen: 3 }
+  });
+  const p = plan([el, tank, ref], { hydrogen: 6, locus: .02 }, provider([[el, el.out, 'ozone'], [tank, tank.out], [ref, ref.out]]));
+  const { lay } = factory(p, { erekir: true });
+  assert.equal(lay.ports.products.hydrogen.rate, 6);
+  assert.equal(lay.ports.liquids.water.length, 2);
+  assert.ok(!lay.ports.liquids.hydrogen);
+  assert.ok(lay.ports.byproducts.some(p => p.liquid && p.resources.includes('ozone')));
+});
+
 test('minimum-rate labels distinguish rounded priority products from metered ones', () => {
   const si = stage('silicon-smelter', 'silicon', {
     count: 2/3, inputs: { coal: 1.5, sand: 3 }, itemOutputs: { silicon: 1.5 }
@@ -344,7 +486,7 @@ test('minimum-rate labels distinguish rounded priority products from metered one
   assert.equal(metered.lay.ports.products.silicon.atLeast, false);
 });
 
-test('Erekir silicon uses direct underflow feed, separate armored inlets and an unconfigured beam node', () => {
+test('a single Erekir furnace uses separate armored inlets and one unconfigured beam node', () => {
   const si = stage('silicon-arc-furnace', 'silicon', {
     size: 3, count: 3 / 4.8, inputs: { graphite: 1.2, sand: 4.8 }, itemOutputs: { silicon: 4.8 }
   });
@@ -353,34 +495,91 @@ test('Erekir silicon uses direct underflow feed, separate armored inlets and an 
   assert.equal(copies, 1);
   assert.equal(phase, false);
   const { tiles, ports } = lay;
-  const allowed = new Set([si.block, 'underflow-duct', 'duct', 'armored-duct', 'duct-bridge', 'beam-node']);
+  const allowed = new Set([si.block, 'duct', 'armored-duct', 'beam-node']);
   assert.ok(tiles.every(t => allowed.has(t.block) && t.config === null));
+  assert.deepEqual([lay.width, lay.height, tiles.length], [5, 3, 5]);
   assert.equal(ports.planet, 'erekir');
   const at = ([x, y]) => tiles.find(t => t.x === x && t.y === y);
   assert.equal(at(ports.node).block, 'beam-node');
   assert.ok(!at(ports.powerFeed));
-  assert.equal(ports.items.graphite.rate, .75);
-  assert.equal(ports.items.sand.rate, 3);
-  assert.notDeepEqual(ports.items.graphite.at, ports.items.sand.at);
-  for (const input of Object.values(ports.items)) assert.equal(at(input.at).block, 'armored-duct');
-  const feeder = tiles.find(t => t.block === 'underflow-duct'), crafter = tiles.find(t => t.block === si.block);
-  assert.equal(feeder.rot, 0);
-  assert.equal(feeder.y + 2, crafter.y); // gate side touches the 3x3 crafter
-  assert.ok(tiles.some(t => t.block === 'duct')); // unarmored pickup accepts from the crafter
-  assert.notDeepEqual(ports.excess, ports.products.silicon.at);
-  assert.ok(factory(p).lay.tiles.some(t => t.block === 'underflow-gate'));
+  assert.equal(ports.items.graphite[0].rate, .75);
+  assert.equal(ports.items.sand[0].rate, 3);
+  assert.notDeepEqual(ports.items.graphite[0].at, ports.items.sand[0].at);
+  for (const input of Object.values(ports.items).flat()) assert.equal(at(input.at).block, 'armored-duct');
+  const crafter = tiles.find(t => t.block === si.block);
+  for (const p of Object.values(ports.items).flat()) {
+    const feeder = at(p.at);
+    assert.equal(feeder.rot, 0);
+    assert.equal(feeder.x + 2, crafter.x); // inlet touches the 3x3 crafter
+  }
+  assert.equal(at(ports.products.silicon.at).block, 'duct');
+  assert.equal(ports.excess, null);
 });
 
-test('Erekir copies keep the entire mixed bus within the duct cap without phase conveyors', () => {
+test('Erekir keeps one inlet where the mixed bus is within the duct cap', () => {
+  const si = stage('silicon-arc-furnace', 'silicon', {
+    size: 3, count: 2, inputs: { graphite: 1.2, sand: 4.8 }, itemOutputs: { silicon: 4.8 }
+  });
+  const p = plan([si], { silicon: 9.6 }, provider([[si, si.out]]));
+  const { copies, fed, lay } = factory(p, { erekir: true });
+  assert.equal(copies, 1);
+  assert.equal(lay.ports.items.sand.length, 1);
+  assert.ok(fed.load <= module.exports.DUCT_MAX);
+  assert.ok(lay.tiles.every(t => t.block !== 'phase-conveyor'));
+  const feeders = lay.tiles.filter(t => t.block === 'underflow-duct');
+  assert.equal(feeders.length, 2);
+  assert.ok(feeders.every(t => t.rot === 0 && lay.tiles.some(b => b.block === si.block &&
+    t.y + 2 === b.y && Math.abs(t.x - b.x) <= 1)));
+});
+
+test('separate native feeds and outlets avoid splitting a high-rate furnace request into copies', () => {
   const si = stage('silicon-arc-furnace', 'silicon', {
     size: 3, count: 10 / 4.8, inputs: { graphite: 1.2, sand: 4.8 }, itemOutputs: { silicon: 4.8 }
   });
   const p = plan([si], { silicon: 10 }, provider([[si, si.out]]));
   assert.ok(feed(p, 1, { erekir: true }).load > module.exports.DUCT_MAX);
-  const { copies, fed, lay } = factory(p, { erekir: true });
-  assert.equal(copies, 2);
-  assert.ok(fed.load <= module.exports.DUCT_MAX);
-  assert.ok(lay.tiles.every(t => t.block !== 'phase-conveyor'));
+  const { copies, lay } = factory(p, { erekir: true });
+  assert.equal(copies, 1);
+  assert.equal(lay.ports.excess, null);
+  const sand = lay.ports.items.sand;
+  assert.equal(sand.length, 3);
+  assert.equal(sand.reduce((rate, p) => rate + p.rate, 0), 10);
+  assert.equal(new Set(sand.map(p => p.at.join())).size, 3);
+  assert.ok(sand.every(p => at(lay, p.at).block === 'armored-duct'));
+  const out = lay.ports.products.silicon;
+  assert.equal(out.rate, 10);
+  assert.equal(out.outlets.reduce((rate, p) => rate + p.rate, 0), 10);
+  assert.equal(new Set(out.outlets.map(p => p.at.join())).size, 3);
+});
+
+test('extra external pipes feed separate groups only above the inlet budget', () => {
+  const make = n => {
+    const s = stage('cultivator', 'spore-pod', { count: n, liquidInputs: { water: 18 }, itemOutputs: { 'spore-pod': .6 } });
+    return factory(plan([s], { [s.out]: n * .6 }, provider([[s, s.out]])));
+  };
+  assert.equal(make(13).lay.ports.liquids.water.length, 1);
+  const { copies, lay } = make(16);
+  assert.equal(copies, 1);
+  const water = lay.ports.liquids.water;
+  assert.deepEqual([...water.map(p => p.rate)], [234, 54]);
+  assert.notDeepEqual(water[0].at, water[1].at);
+});
+
+test('a second inlet supplies the late share of a raw item without upgrading the bus', () => {
+  const mixer = stage('pyratite-mixer', 'pyratite', {
+    count: 1, inputs: { coal: .75, lead: 1.5, sand: 1.5 }, itemOutputs: { pyratite: .75 }
+  });
+  const crucible = stage('silicon-crucible', 'silicon', {
+    size: 3, count: 1.125, inputs: { coal: 8/3, sand: 4, pyratite: 2/3 }, itemOutputs: { silicon: 16/3 }
+  });
+  const p = plan([mixer, crucible], { silicon: 6 }, provider([[mixer, mixer.out], [crucible, crucible.out]]));
+  const { lay, fed, phase } = factory(p);
+  assert.ok(fed.stagedLoad > 10);
+  assert.equal(phase, false);
+  assert.equal(lay.ports.items.lead.length, 1);
+  assert.equal(lay.ports.items.sand.length, 2);
+  assert.equal(lay.ports.items.sand.reduce((r, p) => r + p.rate, 0), 6);
+  assert.notDeepEqual(lay.ports.items.sand[0].at, lay.ports.items.sand[1].at);
 });
 
 test('Erekir mixed exports configure a duct router facing the matching item outlet', () => {
@@ -398,10 +597,10 @@ test('Erekir mixed exports configure a duct router facing the matching item outl
   assert.equal(filter.config.item, 'silicon');
   assert.deepEqual([...products.silicon.at], [filter.x + 2 * dx, filter.y + 2 * dy]);
   const at = ([x, y]) => lay.tiles.find(t => t.x === x && t.y === y);
-  const ports = [products.hydrogen.at, products.ozone.at, liquids.water.at];
+  const ports = [products.hydrogen.at, products.ozone.at, liquids.water[0].at];
   assert.equal(new Set(ports.map(xy => xy.join())).size, 3);
   for (const port of ports) assert.equal(at(port).block, 'reinforced-conduit');
-  assert.equal(liquids.water.rate, 10);
+  assert.equal(liquids.water[0].rate, 10);
 });
 
 test('Erekir oxide has a native pipe circuit and a separate hydrogen byproduct outlet', () => {
@@ -413,8 +612,8 @@ test('Erekir oxide has a native pipe circuit and a separate hydrogen byproduct o
   });
   const p = plan([el, ox], { oxide: 1 }, provider([[el, 'ozone'], [ox, ox.out]]));
   const { lay } = factory(p, { erekir: true });
-  assert.equal(lay.ports.items.beryllium.rate, 1);
-  assert.equal(lay.ports.liquids.water.rate, 10);
+  assert.equal(lay.ports.items.beryllium[0].rate, 1);
+  assert.equal(lay.ports.liquids.water[0].rate, 10);
   assert.ok(!lay.ports.liquids.ozone);
   assert.equal(lay.ports.byproducts[0].resources.join(), 'hydrogen');
   assert.ok(lay.ports.byproducts[0].liquid);
@@ -439,7 +638,7 @@ test('Erekir reserves the first electrolyzer’s south face when an item bus cro
   assert.equal(at(lay.ports.products.hydrogen.at).block, 'reinforced-conduit');
   assert.equal(lay.ports.products.hydrogen.rate, 6);
   assert.equal(lay.ports.products.oxide.rate, 1);
-  assert.equal(lay.ports.liquids.water.rate, 10);
+  assert.equal(lay.ports.liquids.water[0].rate, 10);
 });
 
 const erekirUnitStages = () => [

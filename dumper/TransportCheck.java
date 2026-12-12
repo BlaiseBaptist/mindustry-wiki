@@ -39,7 +39,7 @@ public class TransportCheck implements ApplicationListener {
             tiles.set(x, y, new Tile(x, y, Blocks.stone, Blocks.air, Blocks.air))));
         Vars.state.set(GameState.State.playing);
 
-        Block[] blocks = { Blocks.duct, Blocks.armoredDuct, Blocks.ductBridge,
+        Block[] blocks = { Blocks.conveyor, Blocks.titaniumConveyor, Blocks.duct, Blocks.armoredDuct, Blocks.ductBridge,
             Blocks.ductRouter, Blocks.underflowDuct, Blocks.surgeConveyor };
         int[] received = new int[blocks.length];
         Building[] entrances = new Building[blocks.length], sources = new Building[blocks.length];
