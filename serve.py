@@ -8,7 +8,12 @@ The one writable thing is the shared blueprint library, /api/blueprints, kept in
 data/blueprints.json next to this script (outside build/, so rebuilds never touch it):
   GET    /api/blueprints              -> [{id, str, name, w, h, n, added}]
   POST   /api/blueprints  {"str": s}  -> {id, token} (token lets that browser delete it later)
-  DELETE /api/blueprints/<id>  with header X-Delete-Token: <token>
+  DELETE /api/blueprints/<id>  with header X-Delete-Token: <token>, or from a tailnet admin
+  GET    /api/session             -> {admin, login}
+Admins are visitors on the tailnet-only URL: Tailscale Serve adds Tailscale-User-Login for signed-in
+tailnet users and strips any copy a client sends; Funnel (public) traffic never carries it and is
+marked with Tailscale-Funnel-Request. The server only listens on 127.0.0.1, so nothing else can
+reach it to forge the header.
 Every upload is decoded here to check it is a real schematic; name/size come from the data itself.
 """
 import base64, hashlib, hmac, http.server, json, os, secrets, struct, sys, threading, time, zlib
@@ -69,6 +74,13 @@ def schematic_info(s):
     if not (0 < w <= 4096 and 0 < h <= 4096 and 0 <= n <= MAX_TILES):
         raise ValueError("bad size")
     return {"name": (tags.get("name") or "unnamed")[:200], "w": w, "h": h, "n": n}
+
+
+def tailnet_login(headers):
+    """The signed-in tailnet user behind this request, or None for Funnel/public traffic."""
+    if headers.get("Tailscale-Funnel-Request") is not None:
+        return None
+    return (headers.get("Tailscale-User-Login") or "").strip() or None
 
 
 def token_hash(t):
@@ -142,6 +154,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             with lib_lock:
                 entries = read_lib()
             return self._json(200, [{k: v for k, v in e.items() if k != "tok"} for e in entries])
+        if self.path.split("?")[0] == "/api/session":
+            login = tailnet_login(self.headers)
+            return self._json(200, {"admin": bool(login), "login": login})
         return super().do_GET()
 
     def do_POST(self):
@@ -183,7 +198,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             hit = next((e for e in entries if e["id"] == bid), None)
             if not hit:
                 return self._json(404, {"error": "no such blueprint"})
-            if not tok or not hmac.compare_digest(hit["tok"], token_hash(tok)):
+            owner = tok and hmac.compare_digest(hit["tok"], token_hash(tok))
+            if not owner and not tailnet_login(self.headers):
                 return self._json(403, {"error": "only the browser that shared it can remove it"})
             entries.remove(hit)
             write_lib(entries)
