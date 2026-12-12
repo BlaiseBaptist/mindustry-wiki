@@ -443,18 +443,20 @@ mixing as expected.
 
 ## Smaller footprints (#11)
 
-Against `5bf869f` on v160.8, counting the full footprint of every copy:
+Against `6e0de35` on v160.8, counting the full footprint of every copy:
 
 | Set | Before | After | Change |
 | --- | ---: | ---: | ---: |
-| 67 calculator cases (total area) | 51,703 | 37,703 | −27% |
-| 67 calculator cases (geometric mean per case) | | | −22% |
+| 79 calculator cases (total area) | 57,123 | 42,664 | −25% |
+| 79 calculator cases (geometric mean per case) | | | −20% |
 | 395 wired sweep scenarios (total area) | 620,605 | 474,519 | −24% |
 | 395 wired sweep scenarios (geometric mean per case) | | | −25% |
 
 Multi-stage Serpulo chains shrink the most: silicon, metaglass and pyratite
 448 → 156, silicon and metaglass 152 → 56, two fortresses 928 → 680, a
-dagger line 156 → 110. No case grew. Erekir layouts are
+dagger line 156 → 110. One case grew: `fuel-dome-supplied-phase` (120 →
+156), because its dome now keeps clear of the smelter that could hand it
+silicon. Erekir layouts are
 unchanged, and many small layouts (one crafter and its feeds) were already
 as small as they can be.
 
@@ -489,8 +491,10 @@ as small as they can be.
   every machine only when they save a third of the area; and up to three
   more, smaller copies only when they save a quarter of the total footprint.
 
-`Sim` allows one item or unit above an exact label to fall across the
-sample boundary. The four-copy phase-sharing fixture now uses 2.25 silicon/s,
+`Sim` allows 0.05% over an exact liquid label: Water Extractors read 30.005
+units/s on a 30 units/s label, which failed `extractor-overdrive` on `main`.
+The flush load check budgets full output for crafters that nothing meters
+(made-here items or a shared liquid feed). The four-copy phase-sharing fixture now uses 2.25 silicon/s,
 because the smaller layout at 3.375/s can't be tiled flush.
 
 ```sh
@@ -499,11 +503,11 @@ CHECK=1 node tests/sweep-blueprints.mjs build/blueprint-sweep.json
 node tests/measure-blueprints.mjs build/after
 ```
 
-Verified locally: 43 Node tests passed and the sweep still wires 395 of 723
-scenarios. 74 of 76 headless `Sim` checks passed. `extractor-overdrive` and
-`oil-inlet-600-tiled` fail the same way on `5bf869f` (their layouts didn't
-change). All 89 sweep scenarios that now use the flush belt were also run
-in `Sim`; the 6 that fail are random-output Disassemblers, within a few
-percent of their label either side, which also fail on `5bf869f`. Six
+Verified locally: 46 Node tests passed and the sweep still wires 395 of 723
+scenarios. 88 of 89 headless `Sim` checks passed; `oil-inlet-600-tiled`
+fails the same way on `main`. The 146 sweep scenarios that now use a gated
+belt were also run in `Sim`; the 19 that fail are random-output
+Disassemblers (a few percent either side of their label) and tetrative
+units, which also fail on `5bf869f`. Six
 review cases (shared feeds, heavy merges, turn-column inlets, a projector
 beside a phase weaver, extractor-fed cultivators) pass at their labels.

@@ -594,7 +594,9 @@
       // planned rate, for made-here items and liquids) did.
       const fractions = s => rawKeys.filter(k => Object.hasOwn(s.inputs, k)).map(k => shareOf.get(`${s.key}|${k}`) / (s.inputs[k] * s.count));
       const planned = s => (s.run ?? s.count) / s.count;
-      const speed = s => Math.min(1, fractions(s).length ? Math.max(...fractions(s)) : planned(s));
+      // Nothing meters a crafter fed only made-here items or a shared liquid,
+      // so budget its full output.
+      const speed = s => Math.min(1, fractions(s).length ? Math.max(...fractions(s)) : 1);
       const drawn = s => {
         const f = fractions(s);
         const madeHere = keys(s.inputs).some(k => !rawKeys.includes(k)) || keys(s.liquidInputs).length;
