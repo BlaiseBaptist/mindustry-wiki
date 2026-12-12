@@ -153,6 +153,13 @@ public class Sim implements ApplicationListener {
             float[] want = new float[raws.length], acc = new float[raws.length]; int[] fed = new int[raws.length];
             Building[] entries = new Building[raws.length], belts = new Building[raws.length];
             float feedScale = Float.parseFloat(System.getProperty("feed", "1.0"));
+            // -Dskew=sand:20,coal:0 multiplies those inlet feeds for the first quarter of the run.
+            // Normal feeds return afterwards, so -Dverify checks that the factory recovers.
+            var skew = new HashMap<String, Float>();
+            for (String part : System.getProperty("skew", "").split(",")) if (part.contains(":")) {
+                String[] kv = part.split(":");
+                skew.put(kv[0], Float.parseFloat(kv[1]));
+            }
             for (int j = 0; j < raws.length; j++) {
                 JsonValue in = itemPorts.get(j);
                 Tile port = at(in.get("at"), ox, oy), back = outside(port, -1);
@@ -167,7 +174,7 @@ public class Sim implements ApplicationListener {
                 attach(back, erekir ? Blocks.reinforcedConduit : Blocks.pulseConduit, team, port.build.rotation);
                 liquids.add(new LiquidFeed(group.name, back.build, port.build, Vars.content.liquid(group.name), in.getFloat("rate") * feedScale));
             }
-            if (!ports.get("excess").isNull()) attach(outside(at(ports.get("excess"), ox, oy), 1), Blocks.itemVoid, team, 0);
+            if (!ports.get("excess").isNull() && !Boolean.getBoolean("blockExcess")) attach(outside(at(ports.get("excess"), ox, oy), 1), Blocks.itemVoid, team, 0);
             if (ports.has("excesses")) for (JsonValue p : ports.get("excesses")) {
                 attach(outside(at(p, ox, oy), 1), Blocks.itemVoid, team, 0);
             }
@@ -218,7 +225,7 @@ public class Sim implements ApplicationListener {
             for (int i = 0; i < T; i++) {
                 Time.delta = 1f; Time.time += 1f; Vars.state.tick += 1;
                 for (int j = 0; j < raws.length; j++) {
-                    acc[j] += want[j];
+                    acc[j] += want[j] * (i < T / 4 ? skew.getOrDefault(raws[j], 1f) : 1f);
                     Item it = Vars.content.item(raws[j]);
                     while (acc[j] >= 1f && entries[j].acceptItem(belts[j], it)) {
                         entries[j].handleItem(belts[j], it);

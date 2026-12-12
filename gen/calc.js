@@ -20,10 +20,10 @@
   const urlNum = v => { const a = +v.toFixed(4); return Math.abs(a - v) <= 1e-9 * Math.abs(v) ? a : +v.toPrecision(10); };
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
 
-  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, view: 'list', od: '', odFuel: false, imp: new Set(), def: { drill: '', pump: '' } };
+  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, noExcess: false, view: 'list', od: '', odFuel: false, imp: new Set(), def: { drill: '', pump: '' } };
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
-    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.view = 'list'; state.od = ''; state.odFuel = false; state.imp = new Set(); state.def = { drill: '', pump: '' };
+    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.noExcess = false; state.view = 'list'; state.od = ''; state.odFuel = false; state.imp = new Set(); state.def = { drill: '', pump: '' };
     let planetGiven = false, unitMin = false;
     for (const [k, v] of h) {
       if (k === 'p') { state.planet = v; planetGiven = true; }
@@ -32,6 +32,7 @@
       else if (k === 'boost') state.boostAll = v === '1';
       else if (k === 'gen') state.selfPower = v === '1';
       else if (k === 'scrap') state.scrap = v === '1';
+      else if (k === 'nx') state.noExcess = v === '1';
       else if (k === 'v') state.view = v === 'tree' ? 'tree' : 'list';
       else if (k === 'od') state.od = v;
       else if (k === 'odf') state.odFuel = v === '1';
@@ -62,6 +63,7 @@
     if (state.boostAll) h.set('boost', '1');
     if (state.selfPower) h.set('gen', '1');
     if (state.scrap) h.set('scrap', '1');
+    if (state.noExcess) h.set('nx', '1');
     if (state.view === 'tree') h.set('v', 'tree');
     if (state.od) h.set('od', state.od);
     if (state.od && state.odFuel) h.set('odf', '1');
@@ -404,7 +406,8 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     const plan = Blueprint.plan(stages, targets, primary, credits);
     if (plan.why) return without([plan.why]);
     const erekir = state.planet === 'erekir';
-    const factory = Blueprint.factory(plan, { erekir, overdrive: od && { ...od, internal } });
+    const noExcess = state.noExcess; // the checkbox can change while this encodes
+    const factory = Blueprint.factory(plan, { erekir, overdrive: od && { ...od, internal }, noExcess });
     if (factory.why) return without([factory.why]);
     const { lay, phase, copies } = factory;
     const title = Object.entries(lay.ports.products).filter(([, p]) => !p.spare).map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
@@ -431,6 +434,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
           : `Collect ${outRate(p)} at ${label} (${outMedium(p, erekir)}, ${p.side} side, tile ${p.mark.join(', ')}).`),
       Object.values(lay.ports.products).some(p => p.kind === 'unit') && 'Keep unit exits clear and move finished units away. The map unit cap still applies.',
       lay.ports.excess && `Route the EXCESS ${erekir ? 'duct' : 'bridge'} back to your core.`,
+      noExcess && 'No EXCESS exit: every item has its own path, so an oversupplied input just backs up on its own belt.',
       outputs.length && `Keep the BYPRODUCTS exits clear: ${[...new Set(outputs)].join(', ')}.`,
       ...lay.ports.seeds.map(prime),
       lay.ports.node && (erekir ?
@@ -463,7 +467,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       tiled = { lay: combined, direction, bytes: await Blueprint.encode(combined,
         { name: `${title} factory ×${copies} (wiki)`, description: tiledDescription }, contentIds(), deflate) };
     }
-    return { lay, bytes, tiled, title, copies, powerDraw, ground, phase, erekir, fuel: fuelNote(lay.ports.overdrive, noFuel, shared), random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
+    return { lay, bytes, tiled, title, copies, powerDraw, ground, phase, erekir, noExcess, fuel: fuelNote(lay.ports.overdrive, noFuel, shared), random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
   }
   async function blueprint(nodes) {
     try {
@@ -478,8 +482,13 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     }
   }
   let lastNodes = null;
+  let bpRun = 0, bpPending = false;
   async function showBlueprint() {
+    const run = ++bpRun;
+    bpPending = true;
     const bp = await blueprint(lastNodes);
+    if (run !== bpRun) return; // a newer request replaced this one
+    bpPending = false;
     window.__bp = bp; // for automated tests
     const box = $('c-bp');
     if (bp.why) {
@@ -515,6 +524,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       products.some(([, p]) => p.kind === 'unit') && 'Keep the unit exits clear and move finished units away. The map unit cap still applies.',
       products.some(([, p]) => p.naval) && 'Place naval exits at the shore, facing open water.',
       bp.ports.excess && `Send ${chip('ex', 'EXCESS')} back to your core.`,
+      bp.noExcess && 'No EXCESS exit: each item has its own path, so uneven inputs only back up on their own belts.',
       ...byproducts.map((p, i) => `Keep ${chip('ex', byLabel(i))} clear (${p.resources.map(k => esc(R[k].name)).join(', ')}).`),
       ...bp.ports.seeds.map(p => `Before starting, prime the marked loop input with ${p.amount} ${p.liquid ? 'units of ' : ''}${esc(R[p.res].name)}${p.liquid ? ' via a temporary conduit' : ' in the crafter'}.`),
       bp.ports.node && (bp.erekir ? `Connect the marked ${chip('in', 'POWER')} beam node to your grid from tile ${bp.ports.powerFeed.join(', ')}.` :
@@ -824,13 +834,14 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     const raws = Object.entries(primitives(nodes)).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]);
     const by = Object.entries(pool).filter(([, v]) => v > 1e-9); // byproducts nobody used
     lastNodes = nodes;
+    bpRun++; bpPending = false; // the blueprint panel is replaced below
     $('c-out').innerHTML = `<div class="calc-sum">
 <div class="sumcard"><h3>Buildings</h3>${bl.map(l => `<div class="sline"><a href="${B[l.block].url}">${ic(B[l.block].icon)}${lineName(l)}</a><b>${ceilN(l.count)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>
 ${produced ? `<div class="muted">${fmt(produced)} power/s generated${genNode ? ' by the generators below' : ''}${produced - T.power > 1e-6 ? ` · <b class="yes">${fmt(produced - T.power)}/s ${powerTarget && state.selfPower ? 'net output' : 'spare'}</b>` : ''}</div>` : ''}
 ${raws.length ? `<h3>Raw inputs</h3>${raws.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}
 ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}</div></div>
-<div class="bp-row"><button type="button" id="c-bp-btn" class="bp-btn">📐 Make a blueprint</button><div id="c-bp"></div></div>${cmpHtml}${overdriveNote()}<div class="chain-head"><h2>Production chain</h2><div class="seg" id="c-view-seg"><button type="button" data-view="list" class="${state.view === 'tree' ? '' : 'on'}">☰ List</button><button type="button" data-view="tree" class="${state.view === 'tree' ? 'on' : ''}">⑂ Tree</button></div></div>
+<div class="bp-row"><button type="button" id="c-bp-btn" class="bp-btn">📐 Make a blueprint</button><label class="bp-opt" title="Give every item its own path instead of a shared bus with an EXCESS exit. Wildly uneven inputs then just back up on their own belts instead of jamming the factory."><input type="checkbox" id="c-noexcess"${state.noExcess ? ' checked' : ''}> No excess <span class="muted small">(jam-free with uneven inputs)</span></label><div id="c-bp"></div></div>${cmpHtml}${overdriveNote()}<div class="chain-head"><h2>Production chain</h2><div class="seg" id="c-view-seg"><button type="button" data-view="list" class="${state.view === 'tree' ? '' : 'on'}">☰ List</button><button type="button" data-view="tree" class="${state.view === 'tree' ? 'on' : ''}">⑂ Tree</button></div></div>
 ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i) => n.selfPower ? `<li class="gen-head muted">Power for everything above:</li>${nodeHtml(n)}`
     : n.odFuel && !nodes[i - 1]?.odFuel ? `<li class="gen-head muted">Fuel for one ${esc(odInfo().name)}:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>`}
 <p class="muted small">Drills assume fully covered ore; boosts only where ticked. Fractional numbers in brackets show exact need; build the rounded-up count.</p>`;
@@ -893,6 +904,11 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i
     else if (t.id === 'c-scrap') { state.scrap = t.checked; render(); }
     else if (t.id === 'c-odfuel') { state.odFuel = t.checked; render(); }
     else if (t.id === 'c-selfpower') { state.selfPower = t.checked; render(); }
+    else if (t.id === 'c-noexcess') {
+      // Only the blueprint depends on this; keep the chain and redo an open blueprint.
+      state.noExcess = t.checked; writeHash();
+      if ($('c-bp').innerHTML || bpPending) showBlueprint();
+    }
     else if (t.dataset.def) {
       // Setting the default resets every drill (or pump) picked by hand; other picks stay.
       const k = t.dataset.def;

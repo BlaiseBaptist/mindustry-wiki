@@ -5,6 +5,8 @@
 // the turn or feed back at the inlet. Product filters separate pure OUT ports;
 // unused bus items and unwanted byproducts have other exits. Each liquid has
 // its own directed pipe network. Units travel down face-to-face payload lanes.
+// With noExcess, no item shares a belt: each one gets its own bridge lane, so
+// a surplus backs up its own inlet and no EXCESS exit is needed.
 //
 // Works in the browser (window.Blueprint) and in node (module.exports) for testing.
 (function (root) {
@@ -395,7 +397,7 @@
   }
 
   function layout(order, { phase = false, erekir = false, raw = {}, inletRows = {}, liquids = {}, products = {},
-    tail = [], dedicated, inletsByRow, overdrive } = {}) {
+    tail = [], dedicated, inletsByRow, overdrive, lanes = false, lanePitch = 2, credits } = {}) {
     const BRIDGE = erekir ? 'duct' : SERPULO_BRIDGE;
     const PIPE = erekir ? 'reinforced-conduit' : SERPULO_PIPE;
     const router = erekir ? 'reinforced-liquid-router' : 'liquid-router';
@@ -458,6 +460,7 @@
       return t;
     };
     const nativeLinks = [], nativePorts = new Set(), pickups = new Set();
+    let relayBlock = null, laneBox = false;
     const linkB = (a, b) => {
       const dx = Math.sign(b.x - a.x), dy = Math.sign(b.y - a.y), range = a.block === PHASE ? 12 : 4;
       const distance = p => Math.abs(b.x - p.x) + Math.abs(b.y - p.y);
@@ -468,7 +471,8 @@
       }
       while (distance(a) > range) {
         let k = range;
-        while (k && (occupied.has(key(a.x + dx * k, a.y + dy * k)) || reserved.has(key(a.x + dx * k, a.y + dy * k)))) k--;
+        while (k && (occupied.has(key(a.x + dx * k, a.y + dy * k)) || reserved.has(key(a.x + dx * k, a.y + dy * k)) ||
+          relayBlock?.has(key(a.x + dx * k, a.y + dy * k)))) k--;
         if (!k) throw new Error(`no room for a ${a.block} relay`);
         const r = put(a.block, a.x + dx * k, a.y + dy * k);
         a.config = { point: [r.x - a.x, r.y - a.y] }; a = r;
@@ -507,7 +511,7 @@
         }
       }
     }
-    for (const l of dedicated ? [] : lines) {
+    for (const l of dedicated || lanes ? [] : lines) {
       const { s, sz, p, mir } = l, E = mir ? L : R, dE = mir ? -1 : 1;
       const gx = (x, w = 1) => (mir ? W - x - w : x) + Math.floor((w - 1) / 2);
       const endX = gx(l.span + (l.s.sortOutput || l.s.returnItems ? 3 : l.guard ? 2 : 0));
@@ -669,7 +673,7 @@
       } else if (gl + step !== next.x) linkB(put(busBlock, gl + step, l.busY), next);
       incoming = nextEntry;
     }
-    if (!dedicated && tail.length) {
+    if (!dedicated && !lanes && tail.length) {
       // The crafters have first refusal on their ingredients. Only after the
       // last feeder do item filters separate requested outputs from excess.
       const across = tailDir;
@@ -696,6 +700,196 @@
     if (returnFrom) {
       const x = -5, dest = phase ? put(BRIDGE, returnTo.x, returnTo.y - 1, U) : returnTo;
       chain([returnFrom, put(BRIDGE, x, returnFrom.y), put(BRIDGE, x, dest.y), dest]);
+    }
+    if (lanes) {
+      // Jam-free variant: every item travels on its own lane, so a surplus
+      // only backs up its own inlet or producer. Each row's machines take
+      // their inputs from a stack of single-item bridge lanes below them.
+      // Underflow gates hand items up a short bridge feeder that ends at the
+      // machine's bottom face. Unlinked bridge ends refuse dumped items, so
+      // crafter output and neighbouring feeders can't leak into a lane.
+      // Outputs leave on a single-item collection lane above the row.
+      // Lanes turn between rows in their own outside columns (rows snake).
+      if (erekir || phase) throw new Error('no jam-free lanes on Erekir yet');
+      if (credits?.size) throw new Error('no jam-free lanes for shared byproduct credits');
+      const fail = why => { throw new Error(`no jam-free lanes: ${why}`); };
+      const producer = {}, uses = {};
+      for (const l of lines) {
+        const s = l.s, outs = keys(s.itemOutputs);
+        if (s.returnItems || s.cyclic?.length) fail('recipe loops need the shared bus');
+        if (s.random) fail('random outputs need byproduct exits');
+        if (outs.length > 1 || s.discardItems) fail(`${s.block} makes several items`);
+        if (outs.some(k => s.inputs[k] != null)) fail(`${s.block} outputs one of its inputs`);
+        if (!s.lane && keys(s.inputs).length > s.size + 1) fail(`${s.block} has more item inputs than its feeders can reach`);
+        for (const k of outs) producer[k] = l.k;
+        for (const t of s.lane ?? [s]) for (const k of keys(t.inputs)) if (!uses[k]?.includes(l.k)) append(uses, k, l.k);
+      }
+      const lastUse = k => uses[k] ? Math.max(...uses[k]) : producer[k];
+      for (const [k, rs] of Object.entries(uses)) if (k in producer && rs.some(r => r <= producer[k])) fail('recipe loops need the shared bus');
+      for (const k of keys(producer)) if (!uses[k] && products[k]?.kind !== 'item') fail(`${k} has no consumer or outlet`);
+      const continues = (k, r) => k in producer && producer[k] <= r && r < lastUse(k);
+      const exitsAt = (k, r) => products[k]?.kind === 'item' && lastUse(k) === r;
+      const crossings = lines.map(l => l.k + 1 < lines.length ? keys(producer).filter(k => continues(k, l.k)) : []);
+      const turnsOn = side => Math.max(0, ...crossings.filter((_, r) => (r % 2 === 1) === (side === L)).map(c => c.length));
+      // Snaking rows: even rows run east, odd rows west. Ports sit outside the turn columns.
+      const rows = lines.map(l => {
+        const s = l.s, tiers = s.lane ?? [s];
+        const lin = Math.max(...tiers.map(t => keys(t.liquidInputs).length)), lout = Math.max(...tiers.map(t => keys(t.liquidOutputs).length));
+        // A machine's feeders use its bottom-face columns in lane order, so a
+        // feeder only ever climbs past lanes that feed columns to its left.
+        const consumed = [...new Set(tiers.flatMap(t => keys(t.inputs)))];
+        const side = !s.lane && consumed.length > s.size;
+        let machines, width;
+        if (s.lane) {
+          // Unit tiers sit face to face. Keep four tiles clear past the last
+          // one for the payload exit, inside the turn columns.
+          let u = 1;
+          machines = tiers.map(t => {
+            const m = { s: t, u, sz: t.size, share: t.run ?? 1 };
+            if (keys(t.inputs).length > t.size) fail(`${t.block} has more item inputs than tiles on one face`);
+            u += t.size;
+            return m;
+          });
+          width = u + 5;
+        } else {
+          // A last input beyond the bottom face climbs a column two tiles left
+          // of the crafter, then steps into its left face. Keep that column
+          // clear of the previous crafter, whose output would leak into it.
+          const p = Math.max(3, s.size + (side ? 3 : 1) + (lin > 1 || lout > 1 || lin && lout ? 2 : lin || lout ? 1 : 0));
+          const u0 = side ? 3 : 1;
+          machines = Array.from({ length: s.count }, (_, i) => ({ s, u: u0 + i * p, sz: s.size, share: (s.run ?? s.count) / s.count }));
+          width = machines.at(-1).u + s.size + 1;
+        }
+        const pass = keys(producer).filter(k => producer[k] < l.k && l.k < lastUse(k) && !consumed.includes(k));
+        // One lane per item, except that a raw supply above one bridge chain's
+        // capacity gets several lanes, each with its own inlet and machines.
+        const feeds = consumed.flatMap(k => {
+          const groups = [];
+          let group = null;
+          for (const m of machines.filter(m => m.s.inputs[k] != null)) {
+            const rate = m.s.inputs[k] * m.share;
+            if (!group || !(k in producer) && group.rate + rate > BUS_MAX + 1e-9) groups.push(group = { k, fed: [], rate: 0 });
+            group.fed.push(m); group.rate += rate;
+          }
+          return groups;
+        });
+        return { l, s, machines, width, consumed: feeds, pass, side, mir: l.k % 2 === 1, wet: lin + lout > 0 };
+      });
+      const LW = Math.max(2, ...rows.map(w => w.width));
+      const east = LW + turnsOn(R), west = -1 - turnsOn(L);
+      const noRelay = new Set();
+      relayBlock = noRelay;
+      let base = 0;
+      const chains = [], arriving = new Map();
+      for (const w of rows) {
+        const { l, s, machines, consumed, pass, side, mir } = w, E = mir ? L : R;
+        const X = u => mir ? LW - 1 - u : u;
+        const startX = mir ? east : west, endX = mir ? west : east;
+        const turnX = t => mir ? -1 - t : LW + t;
+        const L0 = base + (pass.length ? pass.length + 1 : 0);
+        // A wider lane pitch leaves a spare row for feeder relays.
+        const yc = consumed.length ? L0 + 3 + lanePitch * (consumed.length - 1) : L0;
+        const laneY = j => yc - 3 - lanePitch * j, topY = yc + Math.max(...machines.map(m => m.sz));
+        l.y0 = base; l.busY = topY + 2; l.topY = topY;
+        const keep = (u, y) => noRelay.add(key(X(u), y));
+        for (const m of machines) {
+          const { s: t, u, sz } = m;
+          const c = { x: X(u) - (mir ? sz - 1 : 0) + lo({ size: sz }), y: yc + lo({ size: sz }), sz, l: s.lane ? { ...l, s: t } : l };
+          c.t = put(t.block, c.x, c.y, s.lane ? E : 0, t.unitConfig ? { unit: t.unitConfig } : null, sz);
+          crafters.push(c); m.c = c;
+          if (t.power !== false) consumers.push(c);
+          for (let u2 = u - 1; u2 <= u + sz; u2++) keep(u2, yc - 1);
+        }
+        if (s.lane) {
+          const { c, u, sz } = machines.at(-1), dE = mir ? -1 : 1;
+          const faceX = c.x + dE * (mir ? lo(c.t) : hi(c.t));
+          outs[s.out] = { t: c.t, mark: { x: faceX, y: c.y }, side: mir ? 'west' : 'east' };
+          // Leave the payload exit and the spawn's clearance free of relays.
+          for (let dx = 1; dx <= 4; dx++) for (let dy = -Math.min(3, lo(c.t)); dy <= Math.min(3, hi(c.t)); dy++) {
+            reserved.add(key(faceX + dE * dx, c.y + dy));
+          }
+          if (u + sz + 4 > LW) fail('no room for the payload exit');
+        }
+        // Where each lane goes after this row: the next row, a product outlet, or nowhere.
+        const destination = (k, y) => {
+          if (continues(k, l.k)) {
+            const t = crossings[l.k].indexOf(k), corner = put(BRIDGE, turnX(t), y, U);
+            arriving.set(k, corner);
+            return corner;
+          }
+          if (exitsAt(k, l.k)) {
+            const out = reserve(put(BRIDGE, endX, y, E), 1);
+            noRelay.add(key(endX, y - 1)); noRelay.add(key(endX, y + 1));
+            outs[k] = { t: out };
+            return out;
+          }
+          return null;
+        };
+        const source = (k, y, rate = 0) => {
+          const from = arriving.get(k);
+          if (from) {
+            arriving.delete(k);
+            const corner = put(BRIDGE, from.x, y, E);
+            chains.push([from, corner]);
+            return corner;
+          }
+          if (rate > BUS_MAX + 1e-9) fail(`${k} needs ${+rate.toFixed(2)} items/s on one lane`);
+          const port = reserve(put(BRIDGE, startX, y, E), -1);
+          append(items, k, { t: port, rate });
+          return port;
+        };
+        for (const [i, k] of pass.entries()) chains.push([source(k, base + i), destination(k, base + i)]);
+        // Feeder columns climb left to right in lane order within a machine.
+        // Successive gates of one lane stay at least two tiles apart.
+        const gateAt = new Map(), lastGate = [];
+        for (const m of machines) {
+          let off = -1;
+          for (const [j, f] of consumed.entries()) if (f.fed.includes(m)) {
+            off = Math.max(off + 1, lastGate[j] != null ? lastGate[j] + 2 - m.u : 0);
+            if (side && off === m.sz) { gateAt.set(`${m.u},${j}`, m.u - 2); continue; }
+            if (off >= m.sz) fail(`${m.s.block} has no free face tile for its ${f.k} feeder`);
+            gateAt.set(`${m.u},${j}`, lastGate[j] = m.u + off);
+          }
+        }
+        for (const [j, { k, fed, rate }] of consumed.entries()) {
+          const y = laneY(j);
+          const points = [source(k, y, rate)];
+          for (const [i, m] of fed.entries()) {
+            const { u } = m, g = gateAt.get(`${u},${j}`), sideways = g < u;
+            // Adjacent unit tiers can bring two gates of one lane within two
+            // tiles. A belt joins those; it only ever carries this lane's item.
+            const prev = points.at(-1);
+            if (i > 0 && Math.abs(X(g) - prev.x) < 2) {
+              points.pop();
+              occupied.delete(key(prev.x, prev.y)); tiles.delete(key(prev.x, prev.y));
+              put('titanium-conveyor', X(g - 1), y, E);
+            } else points.push(put(BRIDGE, X(g - 1), y, E));
+            put('underflow-gate', X(g), y);
+            keep(g, y - 1); keep(g - 1, y - 1); keep(g - 1, y + 1);
+            if (sideways) {
+              for (const dy of [-1, 1]) keep(u - 1, yc + dy);
+              chains.push([put(BRIDGE, X(g), y + 1, U), put(BRIDGE, X(g), yc, E), put(BRIDGE, X(u - 1), yc, E)]);
+            } else chains.push([put(BRIDGE, X(g), y + 1, U), put(BRIDGE, X(g), yc - 1, U)]);
+            const last = i === fed.length - 1, after = last ? destination(k, y) : true;
+            if (after) points.push(put(BRIDGE, X(g + 1), y, E));
+            else keep(g + 1, y);
+            if (last && after) points.push(after);
+          }
+          for (let i = 0; i < points.length; i += 2) chains.push([points[i], points[i + 1]]);
+        }
+        const [made] = keys(s.itemOutputs);
+        if (made && !s.lane) {
+          const rate = s.itemOutputs[made] * s.count;
+          if (rate > BUS_MAX + 1e-9) fail(`${made} collection needs ${+rate.toFixed(2)} items/s`);
+          const take = machines.map(m => put(BRIDGE, X(m.u), topY, E));
+          const end = destination(made, topY);
+          if (!end) fail(`${made} has no destination`);
+          chains.push([...take, end]);
+        }
+        base = topY + 2 + (w.wet || rows[l.k + 1]?.wet ? 1 : 0);
+      }
+      for (const points of chains) chain(points);
+      laneBox = true;
     }
     const itemFeeds = Object.values(items).flat();
     const itemPorts = new Set(itemFeeds.map(p => p.t));
@@ -1293,8 +1487,9 @@
       const all = [...tiles.values()];
       const minX = Math.min(...all.map(t => t.x - lo(t))), maxX = Math.max(...all.map(t => t.x + hi(t)));
       const minY = Math.min(...all.map(t => t.y - lo(t))), maxY = Math.max(...all.map(t => t.y + hi(t)));
-      const px0 = boosters.length ? Math.min(left, minX - 1) : left, px1 = boosters.length ? Math.max(right, maxX + 1) : right;
-      const py0 = boosters.length ? Math.min(0, minY - 1) : 0, py1 = boosters.length ? Math.max(top, maxY + 1) : top;
+      const wide = boosters.length || laneBox;
+      const px0 = wide ? Math.min(left, minX - 1) : left, px1 = wide ? Math.max(right, maxX + 1) : right;
+      const py0 = wide ? Math.min(0, minY - 1) : 0, py1 = wide ? Math.max(top, maxY + 1) : top;
       for (let y = py0; y <= py1; y++) for (let x = px0; x <= px1; x++) {
         if (!occupied.has(key(x, y)) && !reserved.has(key(x, y))) free.set(key(x, y), { x, y, sz: 1 });
       }
@@ -1699,7 +1894,7 @@
   // projector. Each copy then makes enough for its own projectors plus 10%,
   // even while its fuel crafters are unboosted: they sit inside the projector's
   // range, so the projector could never start (or recover) otherwise.
-  function factory(plan, { erekir = false, overdrive } = {}) {
+  function factory(plan, { erekir = false, overdrive, noExcess = false } = {}) {
     const hasBus = plan.tail.length || plan.lines.some(s => keys(s.inputs).length) ||
       plan.unitLanes.some(l => l.chain.some(s => keys(s.inputs).length));
     const fuelBurn = overdrive?.internal ?? {};
@@ -1707,6 +1902,8 @@
     const fuelFor = boosters => Object.fromEntries(Object.entries(fuelBurn).map(([res, burn]) => [res, burn * 1.1 * (overdrive.mult ?? 1) * boosters]));
     const sized = (copies, boosters = 1) => Object.assign(feed(plan, copies, { erekir, extra: fuelFor(boosters) }), { boosters });
     const fuelOd = fed => fueled ? { ...overdrive, internal: fuelFor(fed.boosters) } : overdrive;
+    // Without an item bus there is nothing to jam or spill.
+    const jamFree = noExcess && hasBus;
     const first = sized(1);
     const itemCap = erekir ? DUCT_MAX : BUS_MAX;
     const internalLiquids = f => Object.entries(f.liquidRates).map(([k, r]) => [k,
@@ -1746,6 +1943,26 @@
       };
       const direct = tryDirect(false);
       if (direct) return direct;
+      if (jamFree) {
+        // Only layouts with a separate path for every item: nothing needs an EXCESS exit.
+        if (!erekir && fed.unitFits) {
+          for (const lanePitch of [2, 3]) {
+            try {
+              const lay = layout(fed.stages, { ...fed, overdrive: fuelOd(fed), lanes: true, lanePitch, credits: plan.credits });
+              if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase: false, copies };
+              why = `the jam-free wiring exceeds the game's ${SCHEM_MAX}-tile schematic size limit`;
+              break;
+            } catch (err) {
+              if (!/^(no jam-free |no conduit route for |no room for a (?:bridge-conveyor|power-node) relay|a power node cannot reach|power nodes could not)/.test(err.message) &&
+                  !(overdrive && /within overdrive range|overdrive fuel/.test(err.message))) throw err;
+              why = err.message;
+              if (!err.message.endsWith('relay')) break;
+            }
+          }
+        }
+        // Parallel outlets would split the fuel tap's surplus unevenly.
+        return fueled ? undefined : tryDirect(true);
+      }
       for (const phase of hasBus && !erekir ? [false, true] : [false]) {
         const max = phase ? BUS_MAX_PHASE : itemCap;
         for (const staged of [false, true]) {
@@ -1794,6 +2011,30 @@
       const f = tryFueled(copies === 1 ? first : sized(copies), copies);
       if (f) return f;
     }
+    if (jamFree) {
+      // Very large rates: double the copies until one fits, then look back
+      // for fewer. Whole buildings make fits nonmonotonic, so scan every
+      // count past 64 up to a bound of 1024 and bisect only above that.
+      let lo = scan, found = null;
+      for (let hi = scan * 2; hi <= 1 << 20; lo = hi, hi *= 2) if ((found = tryFueled(sized(hi), hi))) break;
+      if (found) {
+        let hi = found.copies;
+        if (hi <= 1024) {
+          // A failed doubling probe doesn't rule out smaller counts.
+          for (let copies = scan + 1; copies < hi; copies++) {
+            const f = tryFueled(sized(copies), copies);
+            if (f) return f;
+          }
+        } else while (hi - lo > 1) {
+          const mid = Math.floor((lo + hi) / 2), f = tryFueled(sized(mid), mid);
+          if (f) { found = f; hi = mid; } else lo = mid;
+        }
+        return found;
+      }
+    }
+    if (jamFree) return { why: why ?? first.why ?? (erekir ?
+      'no jam-free layout: on Erekir only a single machine type fed directly avoids the shared bus' :
+      'no jam-free layout fits within the game\'s schematic size limit') };
     const canFit = f => fits(f, hasBus && !erekir ? BUS_MAX_PHASE : itemCap, Math.min(f.load, f.stagedLoad));
     let lo = scan, hi = scan * 2;
     for (let f = sized(hi); !canFit(f); f = sized(hi)) {

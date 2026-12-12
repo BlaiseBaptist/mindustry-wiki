@@ -1,4 +1,5 @@
 // CHECK=1 SITE=build/site node tests/sweep-blueprints.mjs [output JSON] [generator git ref]
+// NX=1 sweeps the jam-free (no excess) option instead.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { calculator } from './blueprint-calculator.mjs';
@@ -25,6 +26,7 @@ for (const planet of ['serpulo', 'erekir', '']) {
       hash: new URLSearchParams({ [res]: rate * 4, p: planet, [`use.${res}`]: r.key }) });
   }
   for (const { res, rate, choice, hash } of cases) {
+    if (process.env.NX === '1') hash.set('nx', '1');
     let bp;
     try {
       bp = await layout(hash.toString());

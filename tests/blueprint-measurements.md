@@ -392,3 +392,51 @@ inlet. Those exact-rate overshoots also show up in `extractor-overdrive` and
 `fuel-dome-extractor` on some runs. `main`'s stricter `Sim` fails the same
 cases. On `main` the `overdrive-phase` fixture's forced four-copy tiling no
 longer fits either, so these runs skipped that one repeat.
+
+## No excess (jam-free) option
+
+The calculator's **No excess** checkbox (`nx=1` in the URL) asks for a
+factory where no two items ever share a belt. Each item travels on its own
+bridge lane. Underflow gates hand items up short bridge feeders that end
+against a machine. Unlinked bridge ends refuse dumped items, so outputs and
+neighboring feeders can't leak into a lane. Collections are single-item lanes
+too. Rows snake, and lanes change rows in their own outside columns. A raw
+supply above one bridge chain gets several lanes, each with its own inlet.
+Nothing needs an EXCESS exit: an oversupplied input backs up on its own belt
+and an overproduced intermediate stops its producer.
+
+Single machines fed directly, and factories without an item bus, already
+qualify and keep their usual layout. The option combines with **Make overdrive
+fuel**: every overdrive and fuel case in the Sim list also passes with `nx=1`. Some requests stay unsupported for now.
+These include Erekir chains with more than one machine type, random outputs
+(Separator, Disassembler) and the largest multi-lane unit requests.
+
+Per copy, with the default layout first and then the No excess layout:
+
+| Case | Copies | Size | Blocks | Copies | Size | Blocks |
+| --- | ---: | --- | ---: | ---: | --- | ---: |
+| silicon-row | 1 | 12×9 | 28 | 1 | 12×8 | 38 |
+| surge | 1 | 9×16 | 31 | 1 | 10×22 | 54 |
+| surge-high | 2 | 14×20 | 63 | 2 | 22×24 | 138 |
+| three-overshoot | 1 | 16×28 | 63 | 1 | 14×28 | 74 |
+| oil-plastanium | 1 | 53×33 | 265 | 2 | 36×33 | 152 |
+| dagger8 | 3 | 6×13 | 21 | 3 | 12×17 | 26 |
+| fortress2 | 2 | 16×29 | 76 | 2 | 25×46 | 141 |
+| flare-silicon | 1 | 13×15 | 34 | 1 | 11×15 | 36 |
+| locus-mixed | 2 | 10×23 | 60 | 2 | 15×29 | 71 |
+
+The `nx-` cases in `tests/blueprint-sim-cases.txt` run through `Sim` like the
+others. `Sim -Dskew=sand:20,coal:0` multiplies those inlet feeds for the first
+quarter of the run, then returns to the labeled rates; `-Dverify=true` then
+checks that the factory recovered. `-DblockExcess=true` leaves the EXCESS exit
+unconnected. For every `nx-` case with two or more item inputs, starving each
+input in turn while flooding the others at 20× still gave the labeled rate in
+the measured half. The default layouts with a blocked EXCESS exit jammed
+completely under the same test (silicon-row, surge and three-overshoot all
+fell to 0/s).
+
+`NX=1 node tests/sweep-blueprints.mjs` sweeps the option. Against v160.8 it
+wires 324 of 723 requests (395 without it). The unit test `itemPaths` traces
+every item through the game's acceptance rules; it found no tile reachable by
+two items in any of the 324 layouts. On the shared bus layouts, it finds
+mixing as expected.
