@@ -788,7 +788,7 @@
       const splitExport = Object.hasOwn(liquids, res) && users.some(c => c.l.s.exportLiquid) && users.some(c => c.l.s.internalLiquid);
       const waste = Object.hasOwn(liquids, res) ? liquidOutputs.filter(c => c.l.s.liquidOutputs[res]) : [];
       if (splitExport || waste.length || liquids[res] > PIPE_MAX_EXTERNAL + 1e-9 ||
-          users.some(c => externalPipes(c.l.s, res) > 1)) {
+          Object.hasOwn(liquids, res) && users.some(c => externalPipes(c.l.s, res) > 1)) {
         // Divide an external supply by nearby consumers. The new pipes stay
         // independent: merging them would recreate the original bottleneck.
         // A same-resource byproduct still needs its own drain, not this inlet.

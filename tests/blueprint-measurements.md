@@ -264,17 +264,21 @@ now gets several separate inlets on different faces instead of a refusal.
 We ran `Sim` (`-Dfeed=1.0 -Dverify=true`) on every wired case of a 792-request
 sweep: every rate tier for each craftable item, liquid and unit, with and
 without raw liquids and an overdrive dome. We ran it before and after the
-change, plus the 61 regression fixtures and the edge cases above. Results:
+change, plus the regression fixtures (61 then; the 3 added here are
+the edge cases below) and the edge cases. Results:
 
-- All 61 regression fixtures pass.
+- All 61 earlier regression fixtures pass.
 - 148 of 488 wired sweep requests need fewer copies (for example graphite
   15/s: 2 → 1; surge alloy 25/s: 13 → 10). None need more.
 - A recipe sweep of 724 requests (each craftable target at several rates)
-  goes from 456 to 484 wired. All 28 "a machine needs more than 240 units/s" refusals are gone.
-- No sweep case delivers less than asked. The only new `verify` failures are
-  exact labels overshot by 1.00001–1.0009× (the same class as the 35 baseline
-  failures). There are also 12,000 s tetrative windows that count 19 of 20 units;
-  at 96,000 s Reign and Corvus deliver exactly 80/80.
+  goes from 456 to 484 wired. All 28 "a machine needs more than 240 units/s"
+  refusals are gone.
+- No transport budget causes a shortfall. The new `verify` failures fall
+  into three groups. Exact labels overshot by 1.00001–1.0009× (the same class
+  as the 35 baseline failures). Overdriven cases held 1% short by the overdrive
+  itself (fixed below). And 12,000 s tetrative windows count 19 of 20 units;
+  at 96,000 s Reign and Corvus deliver exactly 80/80, but longer runs stall
+  (see the known issue below).
 - Edge cases: one 600 units/s oil inlet feeding 16 overdriven plastanium
   compressors delivered 99%. The pipe wasn't the cause: belt-fed titanium
   fell short by the same 1%. Overdrive was (see below).
