@@ -433,7 +433,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
         p.spare ? `Keep ${label} clear for spare overdrive fuel, about ${fmtFeed(p.surplus)}/s once the projectors are full (${outMedium(p, erekir)}, ${p.side} side, tile ${p.mark.join(', ')}).`
           : `Collect ${outRate(p)} at ${label} (${outMedium(p, erekir)}, ${p.side} side, tile ${p.mark.join(', ')}).`),
       Object.values(lay.ports.products).some(p => p.kind === 'unit') && 'Keep unit exits clear and move finished units away. The map unit cap still applies.',
-      lay.ports.excess && `Route the EXCESS ${erekir ? 'duct' : 'bridge'} back to your core.`,
+      lay.ports.excess && `Route the EXCESS outlet back to your core.`,
       noExcess && 'No EXCESS exit: every item has its own path, so an oversupplied input just backs up on its own belt.',
       outputs.length && `Keep the BYPRODUCTS exits clear: ${[...new Set(outputs)].join(', ')}.`,
       ...lay.ports.seeds.map(prime),

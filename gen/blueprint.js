@@ -397,7 +397,8 @@
   }
 
   function layout(order, { phase = false, erekir = false, raw = {}, inletRows = {}, liquids = {}, products = {},
-    tail = [], dedicated, inletsByRow, overdrive, lanes = false, lanePitch = 2, credits } = {}) {
+    tail = [], dedicated, inletsByRow, overdrive, lanes = false, lanePitch = 2, credits, pack = 0, load = 0, busMax = Infinity,
+    compact: squeeze = false, flush = 0, flushMode = 0 } = {}) {
     const BRIDGE = erekir ? 'duct' : SERPULO_BRIDGE;
     const PIPE = erekir ? 'reinforced-conduit' : SERPULO_PIPE;
     const router = erekir ? 'reinforced-liquid-router' : 'liquid-router';
@@ -423,28 +424,74 @@
       const span = off + (nt - 1) * p + sz;
       return { s, k, n, sz, p, nt, nb, off, span, guard, last: k === order.length - 1, mir: k % 2 === 1 };
     });
-    const W = dedicated?.width ?? Math.max(2, ...lines.map(l => l.span + (l.s.lane && (!l.last || tail.length) ? 4 : l.s.sortOutput || l.s.returnItems ? 3 : l.guard ? 2 : 0)));
+    const extra = l => l.s.lane && (!l.last || tail.length) ? 4 : l.s.sortOutput || l.s.returnItems ? 3 : l.guard ? 2 : 0;
     // Repeated directional producers use the original clearance around
     // their shared gas collectors; the vertical item trunk anchors it.
     const gasCollectors = erekir && order.some(s => s.count > 1 && keys(s.liquidDirs).length);
     const firstBus = hasReturn || gasCollectors ? 0 : lines.findIndex(({ s }) =>
       (s.lane ?? [s]).some(t => keys(t.inputs).length) || !s.discardItems && keys(s.itemOutputs).length);
-    let y = 0;
     for (const l of lines) {
-      l.y0 = y;
-      l.lowRow = l.nb > 0 || l.k > 0;
-      l.busY = y + (l.nb > 0 ? l.sz + 2 : l.lowRow ? 1 : 0);
       l.here = inletsByRow ? inletsByRow[l.k] : rawKeys.filter(k => Math.max(firstBus, inletRows[k] ?? 0) === l.k)
         .map(res => ({ res, rate: raw[res] }));
       l.beforeBus = l.k < firstBus;
       l.skipBus = l.beforeBus || l.k === firstBus && !l.here.length && !hasReturn &&
         !(l.s.lane ?? [l.s]).some(s => keys(s.inputs).length);
-      // Leave room for the electrolyzer's south gas outlet to turn above the
-      // bus (even in the first row), or join the collection trunk.
-      const southClearance = l.k > 0 || l.n > 1 || hasBus && !l.skipBus;
-      l.gap = erekir && southClearance && Object.values(l.s.liquidDirs).includes(3) ? 3 : gap;
-      l.topY = l.busY + l.sz + l.gap;
-      y = l.topY + (l.s.sortOutput || l.s.returnItems ? 4 : keys(l.s.liquidInputs).length || keys(l.s.liquidOutputs).length ? 2 : 1);
+      // Pumps off the bus (such as water extractors) sit side by side in two
+      // rows around one shared pipe lane; they can't feed each other.
+      const { s } = l;
+      if (pack && !erekir && l.skipBus && !s.lane && l.n > 1 && !keys(s.inputs).length && !keys(s.itemOutputs).length &&
+          !keys(s.liquidInputs).length && keys(s.liquidOutputs).length === 1 && !keys(s.liquidDirs).length) {
+        Object.assign(l, { dense: true, nt: Math.ceil(l.n / 2), nb: Math.floor(l.n / 2), p: l.sz, off: 0 });
+        l.span = (l.nt - 1) * l.p + l.sz;
+      }
+    }
+    // Rows can hold several consecutive plain stages side by side on one
+    // bus. Each stage's collections join the bus in a junction column just
+    // after its own machines, so downstream stages still see its output.
+    const packable = l => hasBus && !l.skipBus && !l.s.lane && !l.s.sortOutput && !l.s.returnItems &&
+      !l.s.discardItems && !l.guard && !keys(l.s.liquidInputs).length && !keys(l.s.liquidOutputs).length;
+    // A later stage's own inlets move to the start of its row, where the
+    // bus must still have room for them on top of its planned load.
+    const bands = [];
+    let early = 0;
+    for (const l of lines) {
+      const band = bands.at(-1);
+      const moved = sum(l.here.map(p => p.rate));
+      if (pack && !erekir && !hasReturn && band && packable(l) && packable(band.at(-1)) &&
+          load + early + moved <= busMax + 1e-9 && sum(band.map(m => m.span + 2)) + l.span + extra(l) <= pack) {
+        band.push(l);
+        early += moved;
+        band[0].here = [...band[0].here, ...l.here];
+        l.here = [];
+      } else {
+        bands.push([l]);
+        early = 0;
+      }
+    }
+    for (const [i, band] of bands.entries()) {
+      let ox = 0;
+      for (const [j, l] of band.entries()) {
+        Object.assign(l, { ox, mir: i % 2 === 1, mid: j < band.length - 1, band });
+        ox += l.span + 2;
+      }
+    }
+    const W = dedicated?.width ?? Math.max(2, ...bands.map(b => b.at(-1).ox + b.at(-1).span + extra(b.at(-1))));
+    let y = 0;
+    for (const band of bands) {
+      for (const l of band) l.lowRow = l.nb > 0 || l.k > 0;
+      const busY = y + Math.max(...band.map(l => l.dense ? l.sz + 1 : l.nb > 0 ? l.sz + 2 : l.lowRow ? 1 : 0));
+      let next = 0;
+      for (const l of band) {
+        l.busY = busY;
+        l.y0 = band.length > 1 ? busY - (l.nb > 0 ? l.sz + 2 : l.lowRow ? 1 : 0) : y;
+        // Leave room for the electrolyzer's south gas outlet to turn above the
+        // bus (even in the first row), or join the collection trunk.
+        const southClearance = l.k > 0 || l.n > 1 || hasBus && !l.skipBus;
+        l.gap = l.dense ? 0 : erekir && southClearance && Object.values(l.s.liquidDirs).includes(3) ? 3 : gap;
+        l.topY = l.busY + l.sz + l.gap;
+        next = Math.max(next, l.topY + (l.s.sortOutput || l.s.returnItems ? 4 : keys(l.s.liquidInputs).length || keys(l.s.liquidOutputs).length ? 2 : 1));
+      }
+      y = next;
     }
     const tiles = new Map(), occupied = new Map(), consumers = [], crafters = [], reserved = new Set();
     const key = (x, y) => `${x},${y}`;
@@ -511,13 +558,243 @@
         }
       }
     }
-    for (const l of dedicated || lanes ? [] : lines) {
+    if (flush) {
+      // A belt snake with crafters packed flush on both sides. An underflow
+      // gate under each crafter offers it the passing items first; between
+      // gates, titanium belts. Crafters dump their outputs into the next
+      // belt or gate (a belt never takes items from its front), so products
+      // ride the same belt downstream. Inverted sorters at the end send each
+      // requested item up to its outlet and the rest on to EXCESS.
+      // Machines to place, in belt order. A unit lane's tiers sit on the top
+      // side of the last row, facing along the belt; payloads pass from tier
+      // to tier and leave past the end of the row.
+      const units = order.flatMap(s => s.lane ? s.lane.map(t => ({ ...t, count: 1, laneOut: s.out, laneLast: t === s.lane.at(-1) })) : [s]);
+      const machines = units.flatMap(s => Array.from({ length: s.unit ? 1 : s.count }, () => s));
+      const liquidGap = units.some(s => keys(s.liquidInputs).length || keys(s.liquidOutputs).length) ? 2 : 1;
+      // Each raw supply is split by consumer: every consumer but the last may
+      // run at full speed, so it gets that much; the last one gets the rest.
+      // A row's supplies join where the row starts (the first row's lead into
+      // the belt, later ones feed its turn column from outside).
+      const shareOf = new Map();
+      for (const res of rawKeys) {
+        const users = units.filter(s => Object.hasOwn(s.inputs, res));
+        let left = raw[res];
+        users.forEach((s, i) => {
+          const r = i < users.length - 1 ? Math.min(left, s.inputs[res] * s.count) : left;
+          left -= r;
+          shareOf.set(`${s.key}|${res}`, r);
+        });
+      }
+      const rawOf = s => Object.fromEntries(rawKeys.filter(k => Object.hasOwn(s.inputs, k))
+        .map(k => [k, shareOf.get(`${s.key}|${k}`) / s.count]));
+      // Steady state: a crafter given a full-speed share of a raw item runs
+      // at full speed; otherwise at its planned rate.
+      // Bound traffic from both sides: output as if the best-supplied raw
+      // input set the pace, consumption as if the scarcest input (or the
+      // planned rate, for made-here items and liquids) did.
+      const fractions = s => rawKeys.filter(k => Object.hasOwn(s.inputs, k)).map(k => shareOf.get(`${s.key}|${k}`) / (s.inputs[k] * s.count));
+      const planned = s => (s.run ?? s.count) / s.count;
+      const speed = s => Math.min(1, fractions(s).length ? Math.max(...fractions(s)) : planned(s));
+      const drawn = s => {
+        const f = fractions(s);
+        const madeHere = keys(s.inputs).some(k => !rawKeys.includes(k)) || keys(s.liquidInputs).length;
+        return Math.min(1, ...f, ...(madeHere || !f.length ? [planned(s)] : []));
+      };
+      const unused = rawKeys.filter(k => !units.some(s => Object.hasOwn(s.inputs, k)));
+      // Inlets after the first come up from below; keep a spare belt tile so
+      // no crafter can dump into an inlet belt.
+      // A belt starves a side input under heavy traffic, so every inlet after
+      // the first joins through an overflow gate (belt, gate, belt, gate…).
+      const leadOf = n => n > 1 ? 2 * n : 1;
+      // Fill rows on two sides of the belt. A machine starts after every
+      // producer of its inputs in the same row, so it sees their output.
+      const bands = [];
+      let carry = 0;
+      const rowLoad = band => {
+        const raws = sum(band.items.flatMap(m => Object.values(rawOf(m.s)))) + (bands.length === 1 ? sum(unused.map(k => raw[k])) : 0);
+        let stream = carry + raws, peak = stream;
+        for (const m of [...band.items].sort((a, b) => a.start - b.start)) {
+          stream += sum(Object.values(m.s.itemOutputs)) * speed(m.s);
+          peak = Math.max(peak, stream);
+          stream = Math.max(0, stream - sum(Object.values(m.s.inputs)) * drawn(m.s));
+        }
+        return { peak, stream };
+      };
+      const newBand = () => {
+        if (bands.length) carry = rowLoad(bands.at(-1)).stream;
+        const band = { items: [], top: 0, bottom: 0, gates: new Set(), lane: false };
+        bands.push(band);
+        return band;
+      };
+      const tryPlace = (band, s) => {
+        const lead = bands[0] === band ? leadOf(assumed) : 0;
+        // Producers come before their consumers, and earlier consumers of a
+        // shared item keep their planned priority (and their own gate).
+        const after = Math.max(lead, ...band.items.filter(m => keys(m.s.itemOutputs).some(k => Object.hasOwn(s.inputs, k)) ||
+          m.s !== s && keys(m.s.inputs).some(k => Object.hasOwn(s.inputs, k))).map(m => m.start + m.s.size));
+        const sides = s.unit ? ['top'] : band.lane ? ['bottom'] : flushMode & 1 ? ['top', 'bottom'] : ['bottom', 'top'];
+        // Optionally give a unit lane a row of its own.
+        if (flushMode & 2 && s.unit && band.items.some(m => !m.s.unit)) return null;
+        let best = null;
+        for (const side of sides) {
+          const start = Math.max(after, side === 'top' ? band.top : band.bottom);
+          // The lane must stay contiguous at the end of the top side.
+          if (s.unit && band.items.some(m => m.s.unit) && start !== band.top) continue;
+          // A lane closes the factory, so it may run past the row width.
+          if (!s.unit && start + s.size > flush) continue;
+          if (!best || start < best.start) best = { side, start, s };
+        }
+        if (!best) return null;
+        const items = [...band.items, best];
+        const prevCarry = carry;
+        const load = rowLoad({ items }).peak;
+        carry = prevCarry;
+        return load <= BUS_MAX + 1e-9 ? best : null;
+      };
+      // The first row's inlets come first; retry until it leaves room for all of them.
+      let assumed = 1;
+      const place = () => {
+      bands.length = 0;
+      carry = 0;
+      for (const s of machines) {
+        let band = bands.at(-1);
+        let spot = band && tryPlace(band, s);
+        if (!spot) {
+          if (band?.lane) throw new Error('no room for flush machines after a unit lane');
+          band = newBand();
+          spot = tryPlace(band, s);
+          if (!spot) throw new Error('no room for a flush crafter row');
+        }
+        band.items.push(spot);
+        band[spot.side] = spot.start + s.size;
+        if (s.unit) band.lane = true;
+      }
+      };
+      for (;;) {
+        place();
+        const used = new Set([...bands[0].items.flatMap(m => keys(rawOf(m.s))), ...unused]).size;
+        if (used <= assumed) break;
+        assumed = used;
+      }
+      for (const band of bands) {
+        band.h = Math.max(1, ...band.items.filter(m => m.side === 'top').map(m => m.s.size));
+        band.below = Math.max(0, ...band.items.filter(m => m.side === 'bottom').map(m => m.s.size));
+        band.width = Math.max(flush, band.top, band.bottom);
+      }
+      const width = Math.max(...bands.slice(0, -1).map(b => b.width), flush);
+      const portion = bands.map((band, b) => {
+        const p = {};
+        for (const m of band.items) for (const [k, r] of Object.entries(rawOf(m.s))) p[k] = (p[k] ?? 0) + r;
+        if (!b) for (const k of unused) p[k] = raw[k];
+        return p;
+      });
+      const lateInlets = b => keys(portion[b]).filter(k => portion[b][k] > 1e-9);
+      const inputs = lateInlets(0);
+      let busY = 0;
+      let prev = null; // last belt tile, pointing into the next one
+      const belt = (x, y, rot) => put('titanium-conveyor', x, y, rot);
+      for (const [b, band] of bands.entries()) {
+        const east = b % 2 === 0, dir = east ? R : L, step = east ? 1 : -1;
+        const below = Math.max(b ? 0 : 1, band.below);
+        // The gap rows also hold the turn column's inlet gates, two rows apart.
+        const gapRows = Math.max(liquidGap, 2 * (b ? lateInlets(b).length : 0) - 1);
+        busY = b ? busY + bands[b - 1].h + 1 + gapRows + below : below;
+        const col = i => east ? i : width - 1 - i; // band position → x
+        const mergeGates = new Set();
+        if (b) {
+          // Turn column: up from the previous row, then into this one.
+          const tx = east ? -1 : width;
+          // Later raw supplies join from outside through overflow gates in
+          // the gap rows, where no crafter sits beside the column.
+          const late = lateInlets(b);
+          const gapTop = prev.y + bands[b - 1].h + gapRows;
+          const joins = new Map(late.map((res, i) => [gapTop - 2 * i, res]));
+          for (let y = prev.y; y < busY; y++) {
+            if (joins.has(y)) put('overflow-gate', tx, y);
+            else belt(tx, y, U);
+          }
+          belt(tx, busY, dir);
+          for (const [y, res] of joins) {
+            const port = put('titanium-conveyor', tx - step, y, dir);
+            reserve(port, -1);
+            append(items, res, { rate: portion[b][res], t: port });
+          }
+          if (prev.x !== tx) throw new Error('flush rows do not meet');
+        } else {
+          for (let i = 0; i < inputs.length; i++) {
+            const res = inputs[i], x = col(i ? 2 * i : 0);
+            if (i) mergeGates.add(2 * i);
+            const port = i === 0 ? put('titanium-conveyor', x - step, busY, dir) : put('titanium-conveyor', x, busY - 1, U);
+            reserve(port, -1);
+            append(items, res, { rate: portion[0][res], t: port });
+          }
+        }
+        // Gates: one under each machine with item inputs. A gate can pass an
+        // item to one more gate (not from an instant block to a third), so
+        // never put three side by side.
+        const gates = new Set();
+        const crowded = g => gates.has(g - 1) && (gates.has(g - 2) || gates.has(g + 1)) || gates.has(g + 1) && gates.has(g + 2);
+        for (const m of [...band.items].sort((a, c) => a.start - c.start)) {
+          if (!keys(m.s.inputs).length) continue;
+          let g = m.start;
+          while (g < m.start + m.s.size && (gates.has(g - 1) || gates.has(g + 1))) g++;
+          if (g >= m.start + m.s.size) { g = m.start; while (g < m.start + m.s.size && crowded(g)) g++; }
+          if (gates.has(g)) continue;
+          if (g >= m.start + m.s.size) {
+            if ([...gates].some(x => x >= m.start && x < m.start + m.s.size)) continue;
+            throw new Error('no room for a flush gate');
+          }
+          gates.add(g);
+        }
+        const end = b < bands.length - 1 ? width : Math.max(band.top, band.bottom);
+        for (let i = 0; i < end; i++) {
+          if (mergeGates.has(i)) put('overflow-gate', col(i), busY);
+          else if (gates.has(i)) put('underflow-gate', col(i), busY);
+          else belt(col(i), busY, dir);
+        }
+        for (const m of band.items) {
+          const { s } = m, sz = s.size, lo0 = Math.floor((sz - 1) / 2);
+          const left = east ? m.start : width - m.start - sz;
+          const y0 = m.side === 'top' ? busY + 1 : busY - sz;
+          const c = { x: left + lo0, y: y0 + lo0, sz, l: { s, topY: busY + 1 } };
+          c.t = put(s.block, c.x, c.y, s.unit ? dir : 0, s.unitConfig ? { unit: s.unitConfig } : null, sz);
+          crafters.push(c);
+          if (s.power !== false) consumers.push(c);
+          if (s.laneLast) {
+            // Keep the payload exit and the spawn's clearance free.
+            const faceX = east ? left + sz - 1 : left;
+            outs[s.laneOut] = { t: c.t, mark: { x: faceX, y: c.y }, side: east ? 'east' : 'west' };
+            for (let dx = 1; dx <= 4; dx++) for (let dy = -Math.min(3, lo0); dy <= Math.min(3, sz - 1 - lo0); dy++) {
+              reserved.add(key(faceX + step * dx, c.y + dy));
+            }
+          }
+        }
+        prev = { x: east ? width : -1, y: busY };
+      }
+      // Products, then excess, along the last row.
+      const last = bands.length - 1, east = last % 2 === 0, step = east ? 1 : -1, dir = east ? R : L;
+      let x = [...tiles.values()].filter(t => t.y === busY && t.size === 1)
+        .reduce((m, t) => east ? Math.max(m, t.x) : Math.min(m, t.x), east ? -Infinity : Infinity) + step;
+      const itemProducts = keys(products).filter(k => products[k].kind === 'item');
+      if (itemProducts.length && bands.at(-1).lane) throw new Error('no room for flush outlets beside a unit exit');
+      for (const res of itemProducts) {
+        belt(x, busY, dir); x += step;
+        put('inverted-sorter', x, busY, 0, { item: res });
+        reserved.add(key(x, busY - 1)); // nothing may take products downwards
+        const out = reserve(belt(x, busY + 1, U), 1);
+        outs[res] = { t: out };
+        x += step;
+      }
+      belt(x, busY, dir); x += step;
+      excess = reserve(belt(x, busY, dir), 1);
+    }
+    for (const l of dedicated || lanes || flush ? [] : lines) {
       const { s, sz, p, mir } = l, E = mir ? L : R, dE = mir ? -1 : 1;
-      const gx = (x, w = 1) => (mir ? W - x - w : x) + Math.floor((w - 1) / 2);
+      const gx = (x, w = 1) => (mir ? W - l.ox - x - w : l.ox + x) + Math.floor((w - 1) / 2);
       const endX = gx(l.span + (l.s.sortOutput || l.s.returnItems ? 3 : l.guard ? 2 : 0));
       // The final direct collection does not have to reach the turn column
       // used by wider stages above or below it.
-      const X = l.last && s.direct && !phase ? endX : turnX(l);
+      const X = l.mid ? gx(l.span) : l.last && s.direct && !phase ? endX : turnX(l);
       const feeds = new Set(), collections = [];
       const itemIns = keys(s.inputs), itemOuts = keys(s.itemOutputs), makeProduct = s.direct;
       const exitX = X + (l.nb ? 2 : 1) * dE;
@@ -584,7 +861,9 @@
       // A terminal collection bridge can also be the outlet. Its incoming
       // links aren't on the exit side, so no second bridge is needed.
       const col = new Map(colYs.map(y => [y, put(busBlock, X, y, makeProduct && !phase && y === l.topY ? E : R)]));
-      chain([...col.values()]);
+      // A junction inside a row passes everything on along the bus.
+      if (l.mid) for (const [y, t] of col) { if (y !== l.busY) linkB(t, col.get(l.busY)); }
+      else chain([...col.values()]);
       const nextEntry = !l.last && hasBus ? col.get(lines[l.k + 1].busY) : null;
       if (makeProduct) {
         // A phase bridge receiving from a regular bridge needs a configured
@@ -673,7 +952,7 @@
       } else if (gl + step !== next.x) linkB(put(busBlock, gl + step, l.busY), next);
       incoming = nextEntry;
     }
-    if (!dedicated && !lanes && tail.length) {
+    if (!dedicated && !lanes && !flush && tail.length) {
       // The crafters have first refusal on their ingredients. Only after the
       // last feeder do item filters separate requested outputs from excess.
       const across = tailDir;
@@ -1247,10 +1526,15 @@
       const clear = (x, y) => !occupied.has(key(x, y)) && !reserved.has(key(x, y));
       const dumpsItems = t => !!t && ((t.block === SERPULO_BRIDGE || t.block === PHASE) && !t.config?.point ||
         /^(?:overflow|underflow)-gate$/.test(t.block) && internal.size > 0 || crafters.some(c => c.t === t && keys(c.l.s.itemOutputs).length));
-      const spillsFuel = t => {
-        if (!fuels.length) return false;
-        if ((t?.block === SERPULO_BRIDGE || t?.block === PHASE) && !t.config?.point) return true;
-        return crafters.some(c => c.t === t && fuels.some(([res]) => c.l.s.itemOutputs[res]));
+      // A projector takes phase fabric (a dome silicon too) even when it isn't
+      // configured as fuel, so keep every block that could deliver one away.
+      const accepted = new Set([...keys(fuel), 'phase-fabric', ...(block === 'overdrive-dome' ? ['silicon'] : [])]);
+      const spillsFuel = (t, dir) => {
+        if (!t) return false;
+        if ((t.block === SERPULO_BRIDGE || t.block === PHASE) && !t.config?.point) return true;
+        if (/gate$|sorter$/.test(t.block)) return true;
+        if (/conveyor$/.test(t.block) && t.rot === (dir + 2) % 4) return true;
+        return crafters.some(c => c.t === t && [...accepted].some(res => c.l.s.itemOutputs[res]));
       };
       // Anything that could push items into a belt at (x, y): routers, filters,
       // gates, bridge ends, item crafters, belts that point at it, or a
@@ -1304,7 +1588,7 @@
           const faces = [];
           for (let i = xl; i <= xr; i++) faces.push([i, yb - 1, 3], [i, yt + 1, U]);
           for (let j = yb; j <= yt; j++) faces.push([xl - 1, j, L], [xr + 1, j, R]);
-          if (faces.some(([i, j]) => spillsFuel(occupied.get(key(i, j))))) continue;
+          if (faces.some(([i, j, dir]) => spillsFuel(occupied.get(key(i, j)), dir))) continue;
           const ports = faces.filter(([i, j, dir]) => {
             const [dx, dy] = dirs[dir];
             return clear(i, j) && clear(i + dx, j + dy) &&
@@ -1464,7 +1748,305 @@
       const dx = Math.max(0, Math.abs(n.x - (b.x + o)) - h), dy = Math.max(0, Math.abs(n.y - (b.y + o)) - h);
       return dx * dx + dy * dy <= RANGE * RANGE;
     };
-    const nodes = [], free = new Map(), preferred = new Set(lines.flatMap(l => [l.busY - 1, l.busY + 1]));
+    // ---- compaction ----
+    // Remove whole rows and columns that hold only empty tiles, straight
+    // transport along the removed axis, or pass-through bridge relays. Refuse
+    // a removal that would make any new contact between blocks (except
+    // crafters that cannot exchange anything), move a reserved port tile,
+    // overstretch a bridge or change which bridge a directional bridge finds.
+    // Power is placed afterwards, in the space that remains.
+    const bridgeRange = { [SERPULO_BRIDGE]: 4, [PHASE]: 12 };
+    const STRAIGHT = new Set(['conveyor', 'titanium-conveyor', 'duct', 'armored-duct', SERPULO_PIPE, 'reinforced-conduit']);
+    const scanned = new Set(['duct-bridge', 'reinforced-bridge-conduit']);
+    const fixed = new Set([...Object.values(items).flat(), ...Object.values(liquidPorts).flat(),
+      ...Object.values(outs), ...dedicatedOuts, ...byproducts, ...seeds].map(p => p.t).filter(Boolean));
+    if (excess) fixed.add(excess);
+    for (const b of boosters) for (const f of b.feeds) fixed.add(f);
+    const recipeOf = new Map(crafters.map(c => [c.t, c.l.s]));
+    const exchanges = (a, b) => keys(a.itemOutputs).some(k => Object.hasOwn(b.inputs, k)) ||
+      keys(a.liquidOutputs).some(k => Object.hasOwn(b.liquidInputs, k));
+    const LIQUID = new Set([SERPULO_PIPE, 'reinforced-conduit', router, 'reinforced-bridge-conduit']);
+    // What a block can push into a neighbour: a linked item bridge only
+    // sends along its link, a conduit only moves liquids, and a crafter only
+    // its own outputs. A reserved tile stands for the player's connection.
+    const kind = t => t.pseudo ? 'port' : recipeOf.has(t) ? recipeOf.get(t).unit ? 'unit' : 'crafter' :
+      bridgeRange[t.block] && t.config?.point ? 'linked' : LIQUID.has(t.block) ? 'liquid' : 'other';
+    const pushes = (a, b) => {
+      const ka = kind(a), kb = kind(b);
+      if (ka === 'linked' || kb === 'unit' && ka === 'liquid') return false;
+      if (ka === 'port') return kb !== 'linked' && kb !== 'port';
+      if (ka === 'liquid') return kb !== 'linked' && kb !== 'other' || kb === 'other' && LIQUID.has(b.block);
+      if (ka === 'crafter') {
+        const r = recipeOf.get(a);
+        if (kb === 'crafter') return exchanges(r, recipeOf.get(b));
+        if (kb === 'liquid') return keys(r.liquidOutputs).length > 0;
+        if (kb === 'linked') return keys(r.itemOutputs).length > 0;
+        return true;
+      }
+      return kb !== 'liquid';
+    };
+    const inert = (a, b) => kind(a) !== 'unit' && kind(b) !== 'unit' && !pushes(a, b) && !pushes(b, a);
+    const marks = Object.values(outs).map(o => o.mark).filter(Boolean);
+    const snapshot = () => ({ tiles: [...tiles.values()].map(t => [t, t.x, t.y, t.config]), reserved: [...reserved],
+      marks: marks.map(m => [m, m.x, m.y]), consumers: [...consumers] });
+    const rebuild = list => {
+      tiles.clear(); occupied.clear();
+      for (const t of list) {
+        tiles.set(key(t.x, t.y), t);
+        for (let a = t.x - lo(t); a <= t.x + hi(t); a++) for (let b = t.y - lo(t); b <= t.y + hi(t); b++) occupied.set(key(a, b), t);
+      }
+    };
+    const restore = snap => {
+      for (const [t, x, y, config] of snap.tiles) Object.assign(t, { x, y, config });
+      rebuild(snap.tiles.map(([t]) => t));
+      reserved.clear(); for (const k of snap.reserved) reserved.add(k);
+      for (const [m, x, y] of snap.marks) Object.assign(m, { x, y });
+      consumers.splice(0, consumers.length, ...snap.consumers);
+    };
+    const pairsOf = cells => {
+      const pairs = new Set();
+      for (const [k, a] of cells) {
+        const [x, y] = k.split(',').map(Number);
+        for (const [dx, dy] of [dirs[R], dirs[U]]) {
+          const b = cells.get(key(x + dx, y + dy));
+          if (b && b !== a) pairs.add(a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`);
+        }
+      }
+      return pairs;
+    };
+    let ids = 0;
+    const removeLine = (axis, line) => {
+      const along = axis === 'y' ? 1 : 0; // coordinate index being removed
+      const pos = t => along ? t.y : t.x;
+      const all = [...tiles.values()];
+      for (const t of all) t.id ??= ++ids;
+      const removed = new Set(), allowed = new Set(), relink = new Map();
+      const incoming = new Map();
+      for (const t of all) if (t.config?.point) {
+        const to = tiles.get(key(t.x + t.config.point[0], t.y + t.config.point[1]));
+        if (to) (incoming.get(to) ?? incoming.set(to, []).get(to)).push(t);
+      }
+      const pairKey = (a, b) => a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
+      for (const k of reserved) if (Number(k.split(',')[along]) === line) return false;
+      for (const t of all) {
+        if (pos(t) - lo(t) > line || pos(t) + hi(t) < line) continue;
+        if (t.size > 1 || fixed.has(t)) return false;
+        const [dx, dy] = dirs[t.rot];
+        if (STRAIGHT.has(t.block) && (along ? dy : dx) !== 0) {
+          const behind = occupied.get(key(t.x - dx, t.y - dy)), front = occupied.get(key(t.x + dx, t.y + dy));
+          if (!behind || !front || STRAIGHT.has(behind.block) && behind.rot !== t.rot) return false;
+          removed.add(t); allowed.add(pairKey(behind, front));
+          continue;
+        }
+        const range = bridgeRange[t.block], from = incoming.get(t);
+        if (range && t.config?.point && (along ? !t.config.point[0] : !t.config.point[1]) && from?.length === 1 &&
+            (along ? !from[0].config.point[0] : !from[0].config.point[1])) {
+          const next = tiles.get(key(t.x + t.config.point[0], t.y + t.config.point[1]));
+          const prev = from[0];
+          if (!next || Math.sign(pos(next) - pos(t)) !== Math.sign(pos(t) - pos(prev)) ||
+              Math.abs(pos(next) - pos(prev)) - 1 > range) return false;
+          if (dirs.some(([ex, ey]) => {
+            const n = occupied.get(key(t.x + ex, t.y + ey));
+            return n && n !== prev && n !== next;
+          })) return false;
+          removed.add(t); relink.set(prev, next);
+          if (Math.abs(pos(next) - pos(prev)) === 2) allowed.add(pairKey(prev, next));
+          continue;
+        }
+        return false;
+      }
+      const shift = v => v > line ? v - 1 : v;
+      const moved = t => along ? [t.x, shift(t.y)] : [shift(t.x), t.y];
+      const cellsBefore = new Map(), cellsAfter = new Map();
+      for (const k of reserved) {
+        const [x, y] = k.split(',').map(Number), cell = { id: `r${k}`, pseudo: true };
+        cellsBefore.set(k, cell);
+        cellsAfter.set(key(...moved({ x, y })), cell);
+      }
+      for (const [k, t] of occupied) {
+        if (removed.has(t)) continue;
+        cellsBefore.set(k, t);
+        const [x, y] = k.split(',').map(Number);
+        cellsAfter.set(key(...moved({ x, y })), t);
+      }
+      const before = pairsOf(cellsBefore), byId = new Map(all.map(t => [String(t.id), t]));
+      for (const p of pairsOf(cellsAfter)) {
+        if (before.has(p) || allowed.has(p)) continue;
+        const [a, b] = p.split('|');
+        const ta = byId.get(a) ?? (a[0] === 'r' && { pseudo: true }), tb = byId.get(b) ?? (b[0] === 'r' && { pseudo: true });
+        if (!ta || !tb || !inert(ta, tb)) return false;
+      }
+      // Item bridges keep explicit links; each must stay aligned and in range.
+      const after = new Map(all.filter(t => !removed.has(t)).map(t => [t, moved(t)]));
+      for (const [t, [x, y]] of after) if (t.config?.point) {
+        let to = tiles.get(key(t.x + t.config.point[0], t.y + t.config.point[1]));
+        if (relink.has(t)) to = relink.get(t);
+        const [tx, ty] = after.get(to) ?? [];
+        if (tx == null) return false;
+        const d = Math.abs(tx - x) + Math.abs(ty - y);
+        if (tx !== x && ty !== y || d < 1 || d > bridgeRange[t.block]) return false;
+      }
+      // Directional bridges link to the first matching bridge in range.
+      const byCell = new Map([...after].map(([t, p]) => [key(...p), t]));
+      const target = (t, [x, y], cells) => {
+        const [dx, dy] = dirs[t.rot];
+        for (let i = 1; i <= 4; i++) {
+          const o = cells.get(key(x + dx * i, y + dy * i));
+          if (o?.block === t.block) return o;
+        }
+        return null;
+      };
+      for (const [t, p] of after) if (scanned.has(t.block) && target(t, p, byCell) !== target(t, [t.x, t.y], tiles)) return false;
+      const targets = new Map([...after.keys()].filter(t => t.config?.point).map(t =>
+        [t, relink.get(t) ?? tiles.get(key(t.x + t.config.point[0], t.y + t.config.point[1]))]));
+      for (const [t, [x, y]] of after) { t.x = x; t.y = y; }
+      for (const [t, to] of targets) t.config = { ...t.config, point: [to.x - t.x, to.y - t.y] };
+      for (const m of marks) [m.x, m.y] = moved(m);
+      const kept = [...reserved].map(k => key(...moved(Object.fromEntries(k.split(',').map((v, i) => [i ? 'y' : 'x', Number(v)])))));
+      reserved.clear(); for (const k of kept) reserved.add(k);
+      rebuild([...after.keys()]);
+      for (let i = consumers.length - 1; i >= 0; i--) if (removed.has(consumers[i].t)) consumers.splice(i, 1);
+      return true;
+    };
+    // Slide every block towards the origin along one axis, as far as the
+    // links allow (a 1-D constraint compaction). Blocks that act on each
+    // other through contact keep their exact offset, so belts, sorters,
+    // pipes and pickups still meet the same sides. Other blocks keep their
+    // order and a free tile between them, unless they cannot pass anything
+    // to each other. Item bridges stay aligned and in range, and overdrive
+    // targets never move further from their projector.
+    const directionTarget = (t, cells) => {
+      const [dx, dy] = dirs[t.rot];
+      for (let i = 1; i <= 4; i++) {
+        const o = cells.get(key(t.x + dx * i, t.y + dy * i));
+        if (o?.block === t.block) return o;
+      }
+      return null;
+    };
+    const compactAxis = ax => {
+      const pos = t => ax ? t.y : t.x, cross = t => ax ? t.x : t.y;
+      const real = [...tiles.values()];
+      for (const t of real) t.id ??= ++ids;
+      const pseudo = [...reserved].filter(k => !occupied.has(k)).map(k => {
+        const [x, y] = k.split(',').map(Number);
+        return { x, y, size: 1, pseudo: true, id: `r${k}` };
+      });
+      const all = [...real, ...pseudo];
+      const index = new Map(all.map((t, i) => [t, i]));
+      const grid = new Map();
+      for (const t of all) for (let a = t.x - lo(t); a <= t.x + hi(t); a++) for (let b = t.y - lo(t); b <= t.y + hi(t); b++) grid.set(key(a, b), t);
+      const edges = [];
+      const ge = (a, b, c) => edges.push([index.get(a), index.get(b), c]); // v(b) - v(a) >= c
+      const same = (a, b) => { const d = pos(b) - pos(a); ge(a, b, d); ge(b, a, -d); };
+      const pair = (a, b) => index.get(a) < index.get(b) ? `${index.get(a)}|${index.get(b)}` : `${index.get(b)}|${index.get(a)}`;
+      const rigid = new Set();
+      const free = (a, b) => !a.pseudo && !b.pseudo && inert(a, b) || (a.pseudo || b.pseudo) && kind(a.pseudo ? b : a) === 'linked' && !(a.pseudo && b.pseudo);
+      for (const [k, a] of grid) {
+        const [x, y] = k.split(',').map(Number);
+        for (const [dx, dy] of [dirs[R], dirs[U]]) {
+          const b = grid.get(key(x + dx, y + dy));
+          if (!b || b === a || rigid.has(pair(a, b))) continue;
+          // A reserved tile stays with every block it touches.
+          if (a.pseudo || b.pseudo || !inert(a, b)) { rigid.add(pair(a, b)); same(a, b); }
+        }
+      }
+      for (const t of real) if (scanned.has(t.block)) {
+        const to = directionTarget(t, tiles);
+        if (to) { rigid.add(pair(t, to)); same(t, to); }
+      }
+      for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+        const a = all[i], b = all[j];
+        if (rigid.has(pair(a, b))) continue;
+        const apart = Math.max(cross(b) - lo(b) - cross(a) - hi(a), cross(a) - lo(a) - cross(b) - hi(b));
+        if (apart > 1) continue;
+        const [l, r] = pos(a) < pos(b) ? [a, b] : [b, a];
+        if (pos(r) - lo(r) <= pos(l) + hi(l)) continue; // already overlapping here: touching across, and inert
+        const loose = free(a, b);
+        if (apart === 1 && loose) continue;
+        ge(l, r, hi(l) + lo(r) + 1 + (apart <= 0 && !loose ? 1 : 0));
+      }
+      for (const t of real) if (t.config?.point) {
+        const to = tiles.get(key(t.x + t.config.point[0], t.y + t.config.point[1]));
+        const d = ax ? t.config.point[1] : t.config.point[0];
+        if (!d) same(t, to);
+        else if (d > 0) { ge(t, to, 1); ge(to, t, -bridgeRange[t.block]); }
+        else { ge(to, t, 1); ge(t, to, -bridgeRange[t.block]); }
+      }
+      for (const b of boosters) for (const c of boostTargets) {
+        const d = Math.abs(pos(c.t) - pos(b.t));
+        ge(b.t, c.t, -d); ge(c.t, b.t, -d);
+      }
+      const base = Math.min(...real.map(t => pos(t) - lo(t)));
+      const v = all.map(t => t.pseudo ? Math.min(pos(t), base - 1) : base + lo(t));
+      for (let pass = 0, changed = true; changed; pass++) {
+        if (pass > all.length + 2) throw new Error('compaction constraints are inconsistent');
+        changed = false;
+        for (const [i, j, c] of edges) if (v[i] + c > v[j]) { v[j] = v[i] + c; changed = true; }
+      }
+      if (all.every((t, i) => v[i] === pos(t))) return false;
+      const targets = new Map(real.filter(t => t.config?.point).map(t =>
+        [t, tiles.get(key(t.x + t.config.point[0], t.y + t.config.point[1]))]));
+      const partners = new Map(real.filter(t => scanned.has(t.block)).map(t => [t, directionTarget(t, tiles)]));
+      const marked = marks.map(m => { const o = Object.values(outs).find(o => o.mark === m); return [m, o.t, m.x - o.t.x, m.y - o.t.y]; });
+      const before = snapshot();
+      all.forEach((t, i) => { if (ax) t.y = v[i]; else t.x = v[i]; });
+      for (const [t, to] of targets) t.config = { ...t.config, point: [to.x - t.x, to.y - t.y] };
+      for (const [m, t, dx, dy] of marked) { m.x = t.x + dx; m.y = t.y + dy; }
+      reserved.clear(); for (const p of pseudo) reserved.add(key(p.x, p.y));
+      rebuild(real);
+      if ([...partners].some(([t, to]) => directionTarget(t, tiles) !== to)) { restore(before); return false; }
+      return true;
+    };
+    const compact = limit => {
+      let count = 0;
+      for (let changed = true; changed && count < limit;) {
+        changed = false;
+        for (const ax of [1, 0]) if (count < limit && compactAxis(ax)) { count++; changed = true; }
+        for (const axis of ['y', 'x']) {
+          const all = [...tiles.values()];
+          const along = t => axis === 'y' ? t.y : t.x;
+          const min = Math.min(...all.map(t => along(t) - lo(t))), max = Math.max(...all.map(t => along(t) + hi(t)));
+          // Work from the far end so earlier lines keep their coordinates.
+          for (let line = max; line >= min && count < limit; line--) {
+            if (removeLine(axis, line)) { count++; changed = true; }
+          }
+        }
+      }
+      return count;
+    };
+    const original = snapshot();
+    const removedLines = squeeze ? compact(Infinity) : 0;
+    const runPower = () => {
+      if (!removedLines) return placePower(!!flush);
+      // Placement can need some of the removed space. Keep the largest
+      // number of removals (in the same order) that still powers everything.
+      const attempt = n => {
+        restore(original);
+        compact(n);
+        for (const c of consumers) { c.x = c.t.x; c.y = c.t.y; }
+        try {
+          return placePower(n > 0 || !!flush);
+        } catch (err) {
+          if (!/^(a power node cannot reach|power nodes could not be joined|no room for an Erekir beam power inlet|no Erekir beam route)/.test(err.message)) throw err;
+          return null;
+        }
+      };
+      let nodes = attempt(removedLines);
+      if (nodes) return nodes;
+      let good = 0, bad = removedLines;
+      while (bad - good > 1) {
+        const mid = Math.floor((good + bad) / 2);
+        restore(original);
+        if (attempt(mid)) good = mid; else bad = mid;
+        // attempt() leaves its own placement behind; rebuild below.
+      }
+      restore(original);
+      nodes = attempt(good);
+      if (!nodes) { restore(original); return placePower(!!flush); }
+      return nodes;
+    };
+    const placePower = compacted => {
+    const nodes = [], free = new Map(), preferred = new Set(compacted ? [] : lines.flatMap(l => [l.busY - 1, l.busY + 1]));
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     const nodeAt = (x, y) => {
       const n = { x, y, sz: 1, links: [] };
@@ -1483,13 +2065,15 @@
     if (consumers.length && !erekir) {
       const extra = tail.length ? [...tiles.values()].filter(t => t.block === PHASE) : [];
       const left = Math.min(phase ? -2 : -1, ...extra.map(t => t.x - 1)), right = Math.max(W + (phase ? 1 : 0), ...extra.map(t => t.x + 1));
-      const top = Math.max(lines.at(-1).topY, ...extra.map(t => t.y + 1));
+      const top = Math.max(...lines.map(l => l.topY), ...extra.map(t => t.y + 1));
       const all = [...tiles.values()];
       const minX = Math.min(...all.map(t => t.x - lo(t))), maxX = Math.max(...all.map(t => t.x + hi(t)));
       const minY = Math.min(...all.map(t => t.y - lo(t))), maxY = Math.max(...all.map(t => t.y + hi(t)));
-      const wide = boosters.length || laneBox;
-      const px0 = wide ? Math.min(left, minX - 1) : left, px1 = wide ? Math.max(right, maxX + 1) : right;
-      const py0 = wide ? Math.min(0, minY - 1) : 0, py1 = wide ? Math.max(top, maxY + 1) : top;
+      // A compacted layout no longer has the original turn columns or row
+      // spacing, so search its own footprint and one tile around it.
+      const wide = boosters.length || laneBox || compacted;
+      const px0 = wide ? Math.min(compacted ? minX - 1 : left, minX - 1) : left, px1 = wide ? Math.max(compacted ? maxX + 1 : right, maxX + 1) : right;
+      const py0 = wide ? Math.min(compacted ? minY - 1 : 0, minY - 1) : 0, py1 = wide ? Math.max(compacted ? maxY + 1 : top, maxY + 1) : top;
       for (let y = py0; y <= py1; y++) for (let x = px0; x <= px1; x++) {
         if (!occupied.has(key(x, y)) && !reserved.has(key(x, y))) free.set(key(x, y), { x, y, sz: 1 });
       }
@@ -1504,7 +2088,7 @@
             for (const b of remaining) if (reach(n, b) && ++cover === MAX_LINKS - 3) break;
             const outside = n.x < minX || n.x > maxX || n.y < minY || n.y > maxY;
             return -16 * cover + dist(n, c) +
-              (outside ? 4 : 0) +
+              (outside ? compacted ? 24 : 4 : 0) +
               (preferred.has(n.y) && n.x >= 0 && n.x < W ? 0 : 2);
           }, n => reach(n, c));
           if (!p) throw new Error(`a power node cannot reach ${c.t.block}`);
@@ -1614,6 +2198,9 @@
       }
       rootNode.feed = feedPoint;
     }
+    return nodes;
+    };
+    const nodes = runPower();
     const all = [...tiles.values()];
     const minX = Math.min(...all.map(t => t.x - lo(t))), minY = Math.min(...all.map(t => t.y - lo(t)));
     const at = t => [t.x - minX, t.y - minY];
@@ -1926,14 +2513,27 @@
       if (f.productBelt > max + 1e-9) return { why: `the shared product outlet needs ${+f.productBelt.toFixed(2)} items/s (limit ${max} items/s)` };
       return { why: `the remaining shared item circuit needs ${+Math.min(f.load, f.stagedLoad).toFixed(2)} items/s (limit ${max} items/s)` };
     };
+    // Compact only the chosen wiring: it's the slowest step of a layout.
+    const squeeze = option => {
+      if (!option) return option;
+      const { args, ...rest } = option;
+      let lay;
+      try {
+        lay = layout(rest.fed.stages, { ...args, compact: true });
+      } catch {
+        return rest; // keep the uncompacted wiring
+      }
+      return Math.max(lay.width, lay.height) <= SCHEM_MAX && lay.width * lay.height <= option.lay.width * option.lay.height ? { ...rest, lay } : rest;
+    };
     const tryLayout = (fed, copies) => {
       if (fed.why) return;
       const tryDirect = parallel => {
         const dedicated = pipesFit(fed) && directPorts(fed.stages, fed.raw, fed.products, erekir, parallel);
         if (dedicated) {
           try {
-            const lay = layout(fed.stages, { ...fed, erekir, dedicated, overdrive: fuelOd(fed) });
-            if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase: false, copies };
+            const args = { ...fed, erekir, dedicated, overdrive: fuelOd(fed) };
+            const lay = layout(fed.stages, args);
+            if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase: false, copies, args };
           } catch (err) {
             // If close-packed ports leave no room for pipes or beam power,
             // retain the normal wiring at this copy count.
@@ -1942,7 +2542,7 @@
         }
       };
       const direct = tryDirect(false);
-      if (direct) return direct;
+      if (direct) return squeeze(direct);
       if (jamFree) {
         // Only layouts with a separate path for every item: nothing needs an EXCESS exit.
         if (!erekir && fed.unitFits) {
@@ -1963,17 +2563,25 @@
         // Parallel outlets would split the fuel tap's surplus unevenly.
         return fueled ? undefined : tryDirect(true);
       }
+      // Several wirings can work. Keep the one with the smallest footprint
+      // (the first of equal ones, in the order below).
+      const options = [];
       for (const phase of hasBus && !erekir ? [false, true] : [false]) {
+        // Phase conveyors cost phase fabric: only use them when needed.
+        if (phase && options.length) break;
         const max = phase ? BUS_MAX_PHASE : itemCap;
-        for (const staged of [false, true]) {
+        for (const [staged, pack] of [false, true].flatMap(staged => [0, ...(erekir ? [] : [16, 24, 32, 48, 64])].map(w => [staged, w]))) {
           if (!fits(fed, max, staged ? fed.stagedLoad : fed.load) ||
               staged && !Object.values(fed.rawAt).some(row => row > 0)) continue;
           try {
-            const lay = layout(fed.stages, { ...fed, phase, erekir, overdrive: fuelOd(fed), inletRows: staged ? fed.rawAt : {} });
-            if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase, copies };
+            const args = { ...fed, phase, erekir, overdrive: fuelOd(fed), pack, inletRows: staged ? fed.rawAt : {},
+              load: staged ? fed.stagedLoad : fed.load, busMax: max };
+            const lay = layout(fed.stages, args);
+            if (Math.max(lay.width, lay.height) <= SCHEM_MAX) { options.push({ fed, lay, phase, copies, args }); continue; }
             why = `the wiring exceeds the game's ${SCHEM_MAX}-tile schematic size limit`;
           } catch (err) {
-            if (!err.message.startsWith('no conduit route for ') &&
+            if (!(pack && /^(no room for|a power node cannot reach|power nodes could not be joined|invalid item bridge link)/.test(err.message)) &&
+                !err.message.startsWith('no conduit route for ') &&
                 !(overdrive && /within overdrive range|overdrive fuel/.test(err.message)) &&
                 !(erekir && /^(no room for|no Erekir beam route)/.test(err.message)) &&
                 !(staged && /^no room for (?:an item inlet feed|(?:a )?(?:phase|bridge)-conveyor)/.test(err.message))) throw err;
@@ -1982,17 +2590,54 @@
         }
         for (const { inlets, load } of fed.distributed) {
           if (!fits(fed, max, load, inlets.flat().map(p => p.rate))) continue;
-          try {
-            const lay = layout(fed.stages, { ...fed, phase, erekir, overdrive: fuelOd(fed), inletsByRow: inlets });
-            if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase, copies };
-          } catch (err) {
-            if (!/^(no room for |no conduit route for |no Erekir beam route)/.test(err.message)) throw err;
-            why = err.message;
+          for (const pack of erekir ? [0] : [0, 16, 24, 32, 48, 64]) {
+            try {
+              const args = { ...fed, phase, erekir, overdrive: fuelOd(fed), inletsByRow: inlets, pack, load, busMax: max };
+              const lay = layout(fed.stages, args);
+              if (Math.max(lay.width, lay.height) <= SCHEM_MAX) options.push({ fed, lay, phase, copies, args });
+            } catch (err) {
+              if (!/^(no room for |no conduit route for |no Erekir beam route)/.test(err.message) &&
+                  !(pack && /^(a power node cannot reach|power nodes could not be joined|invalid item bridge link)/.test(err.message))) throw err;
+              why = err.message;
+            }
           }
         }
       }
+      // The flush belt snake, for item-only Serpulo chains (it checks its own belt load).
+      // The flush belt has no outlet gate to tap overdrive fuel from.
+      const flushable = !erekir && !fueled && fits(fed, BUS_MAX, 0) && !fed.stages.some(s => s.returnItems || s.cyclic?.length || s.guard || s.naval ||
+          // Packed pipes haven't kept up with made-here liquids (spore pods
+          // from extractor water ran 20% short), so liquids must come from outside.
+          (s.lane ?? [s]).some(t => t.needsErekir || keys(t.liquidOutputs).length) ||
+          // A crafter that waits for two made-here items lets the one that
+          // arrives first pass by to EXCESS (seen in game for blast compound).
+          !s.lane && keys(s.inputs).filter(k => !Object.hasOwn(fed.raw, k)).length > 1 ||
+          keys(s.liquidDirs ?? {}).length) && fed.stages.filter(s => s.lane).length <= 1 &&
+        !Object.values(fed.products).some(p => p.naval) && keys(fed.raw).length > 0;
+      if (flushable) {
+        {
+          for (const flush of [6, 8, 10, 12, 16, 20, 24, 32]) for (const flushMode of [0, 1, 2, 3]) {
+            if (flushMode & 2 && !fed.stages.some(s => s.lane)) continue;
+            try {
+              const args = { ...fed, erekir, overdrive, flush, flushMode };
+              const lay = layout(fed.stages, args);
+              if (Math.max(lay.width, lay.height) <= SCHEM_MAX) options.push({ fed, lay, phase: false, copies, args });
+            } catch (err) {
+              // An optional wiring: any failure leaves the other options.
+              if (!/^(no room for|no conduit route|flush rows|a power node cannot reach|power nodes could not be joined|overdrive is not buildable)/.test(err.message) &&
+                  !(overdrive && err.message.includes('within overdrive range'))) throw err;
+            }
+          }
+        }
+      }
+      const area = o => o.lay.width * o.lay.height;
+      const best = options.reduce((a, b) => area(b) < area(a) ? b : a, options[0]);
+      // Separate feeds for every machine mean more belts to connect. Take
+      // them when the shared bus can't work, or when they save a third of
+      // the footprint.
       // Parallel outlets would split the fuel tap's surplus unevenly.
-      return fueled ? undefined : tryDirect(true);
+      const parallel = fueled ? undefined : tryDirect(true);
+      return squeeze(parallel && (!best || area(parallel) <= area(best) * 2 / 3) ? parallel : best);
     };
     // Size the fuel for the projectors a layout actually places, then lay it
     // out again. More fuel never needs fewer projectors, so this settles fast.
@@ -2007,9 +2652,19 @@
     // Whole buildings make transport load nonmonotonic. Check each copy
     // count for normal requests; use a bounded search for very large rates.
     const scan = 64;
+    const total = f => f.lay.width * f.lay.height * f.copies;
     for (let copies = 1; copies <= scan; copies++) {
-      const f = tryFueled(copies === 1 ? first : sized(copies), copies);
-      if (f) return f;
+      let f = tryFueled(copies === 1 ? first : sized(copies), copies);
+      if (!f) continue;
+      // A few more, smaller copies can take less room in total (each copy's
+      // belt carries less). Take them only for a clear saving.
+      const limit = total(f) * .75;
+      let best = f;
+      for (let more = copies + 1; more <= Math.min(scan, copies + 3); more++) {
+        const g = tryFueled(sized(more), more);
+        if (g && total(g) <= limit && total(g) < total(best)) best = g;
+      }
+      return best;
     }
     if (jamFree) {
       // Very large rates: double the copies until one fits, then look back
