@@ -63,3 +63,6 @@ tiled-overdrive-water|water=120&use.water=water-extractor&od=overdrive-dome&p=se
 reign-dome|reign=1&u=min&raw=cryofluid&od=overdrive-dome&p=serpulo|96000
 oil-inlet-600|plastanium=80&raw=oil,water&od=overdrive-dome&p=serpulo|1200
 cryofluid-400|cryofluid=400&raw=water&od=overdrive-dome&p=serpulo|1200
+three-product-dome|silicon=2.5&graphite=2.5&pyratite=2.5&od=overdrive-dome&p=serpulo|2400
+spore-oil-extractors|oil=18&p=serpulo&use.oil=spore-press|2400
+silicon-metaglass-packed|silicon=1&metaglass=1&p=serpulo|1200
