@@ -46,7 +46,7 @@
     if (!state.targets.length) state.targets.push({ res: 'silicon', rate: 1 });
     state.mul = unitMin ? 60 : 1;
     if (unitMin) for (const t of state.targets) t.rate /= 60;
-    if (!planetGiven) { const p = R[state.targets[0].res]?.planets ?? []; if (p.length && !p.includes(state.planet)) state.planet = p[0]; }
+    if (!planetGiven) { const p = R[(state.targets.find(t => t.rate > 0) ?? state.targets[0]).res]?.planets ?? []; if (p.length && !p.includes(state.planet)) state.planet = p[0]; }
   }
   // Every distinct calculator setup gets its own history entry (back/forward work, and the
   // title names the setup so browser history is readable). Typing a rate replaces the entry
@@ -132,7 +132,9 @@
     if (rate === 0) { node.leaf = 'inactive'; return node; }
     const supplied = state.raw.has(res), loop = path.includes(res);
     if (supplied || loop || path.length > 14) { node.leaf = !supplied && loop ? 'loop' : 'supplied'; return node; }
-    const avail = res === 'power' ? 0 : pool[res] ?? 0;
+    // A drill picked by hand for this ore beats byproduct credit.
+    const pinnedDrill = state.use[res] !== undefined && recipeFor(res)?.kind === 'drill';
+    const avail = res === 'power' || pinnedDrill ? 0 : pool[res] ?? 0;
     if (avail > 1e-12) {
       const take = Math.min(avail, rate);
       pool[res] = avail - take;

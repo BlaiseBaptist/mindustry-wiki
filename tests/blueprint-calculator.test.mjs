@@ -93,4 +93,17 @@ test('a co-product target can use a selected separator, but not override a pinne
   assert.equal(automatic.primary.get('copper'), 'separator');
   const pinned = await stages(hash + '&use.copper=pneumatic-drill');
   assert.match(pinned.why[0], /Pneumatic Drill needs map-specific placement/);
+  // Same with lead first, when copper is already in the byproduct pool.
+  const leadFirst = await stages('lead=0.4&copper=0.71&raw=slag&use.lead=separator&use.copper=pneumatic-drill&p=serpulo');
+  assert.match(leadFirst.why[0], /Pneumatic Drill needs map-specific placement/);
+});
+
+test('a zero-rate target does not pick the planet', async () => {
+  const two = { resources: {
+    lead: { id: 0, name: 'lead', type: 'item', planets: ['serpulo'] },
+    beryllium: { id: 1, name: 'beryllium', type: 'item', planets: ['erekir'] }
+  }, blocks: {}, recipes: [] };
+  const planet = calculator(two, undefined, 'state.planet');
+  assert.equal(await planet('lead=0&beryllium=1'), 'erekir');
+  assert.equal(await planet('lead=1&beryllium=1'), 'serpulo');
 });
