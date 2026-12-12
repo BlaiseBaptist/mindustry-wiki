@@ -74,3 +74,15 @@ fuel-tiled|silicon=20&od=overdrive-projector%2Bphase&odf=1&p=serpulo|1200
 fuel-dome-units|dagger=4&u=min&od=overdrive-dome&odf=1&p=serpulo|6000
 fuel-dome-intermediate|surge-alloy=2&od=overdrive-dome&odf=1&p=serpulo|2400
 fuel-dome-phase-product|phase-fabric=1&od=overdrive-dome&odf=1&p=serpulo|2400
+
+
+# Jam-free (nx=1): every item on its own lane, no EXCESS exit. Also run these with -Dskew.
+nx-silicon-row|silicon=4.5&p=serpulo&nx=1|1200
+nx-surge|surge-alloy=0.8&p=serpulo&nx=1|1200
+nx-surge-high|surge-alloy=4&p=serpulo&nx=1|1200
+nx-three-overshoot|silicon=1&metaglass=1&pyratite=1&p=serpulo&nx=1|1200
+nx-oil-plastanium|oil=5&plastanium=1&use.oil=spore-press&p=serpulo&nx=1|1200
+nx-dagger8|dagger=8&u=min&p=serpulo&nx=1|6000
+nx-fortress2|fortress=2&u=min&p=serpulo&nx=1|12000
+nx-flare-silicon|flare=3&silicon=60&u=min&p=serpulo&nx=1|6000
+nx-locus-mixed|locus=2&u=min&p=&nx=1|6000

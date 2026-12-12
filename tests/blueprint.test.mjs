@@ -801,3 +801,89 @@ test('Erekir unpaced lanes budget shared items at each tier’s speed in either 
     }
   }
 });
+
+// Follow every item from its inlet or producer through bridges, gates and belts,
+// using the game's acceptance rules, and report any tile that two items can reach.
+function itemPaths(lay) {
+  const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const cells = new Map();
+  for (const t of lay.tiles) {
+    const lo = Math.floor((t.size - 1) / 2);
+    for (let x = t.x - lo; x < t.x - lo + t.size; x++) for (let y = t.y - lo; y < t.y - lo + t.size; y++) cells.set(`${x},${y}`, t);
+  }
+  const bridge = t => t?.block === 'bridge-conveyor' || t?.block === 'phase-conveyor';
+  const linkOf = t => t.config?.point && cells.get(`${t.x + t.config.point[0]},${t.y + t.config.point[1]}`);
+  const sideOf = (t, o) => dirs.findIndex(([dx, dy]) => cells.get(`${t.x + dx},${t.y + dy}`) === o);
+  const neighbours = t => {
+    const lo = Math.floor((t.size - 1) / 2), out = new Set();
+    for (let x = t.x - lo - 1; x <= t.x - lo + t.size; x++) for (let y = t.y - lo - 1; y <= t.y - lo + t.size; y++) {
+      const o = cells.get(`${x},${y}`);
+      if (o && o !== t && (x < t.x - lo || x >= t.x - lo + t.size) !== (y < t.y - lo || y >= t.y - lo + t.size)) out.add(o);
+    }
+    return [...out];
+  };
+  const accepts = (to, from) => {
+    if (bridge(to)) {
+      if (linkOf(from) === to) return true;
+      const link = linkOf(to);
+      return !!link && Math.sign(link.x - to.x) * Math.sign(from.x - to.x) + Math.sign(link.y - to.y) * Math.sign(from.y - to.y) <= 0;
+    }
+    if (/conveyor$/.test(to.block)) return sideOf(to, from) !== to.rot;
+    return /gate|sorter/.test(to.block) || to.size > 1;
+  };
+  const reach = new Map();
+  const visit = (start, item) => {
+    const queue = [[start, null]];
+    for (const [t, from] of queue) {
+      if (t.size > 1 && from) continue; // a machine takes it
+      const seen = reach.get(t) ?? new Set();
+      if (from && seen.has(item)) continue;
+      seen.add(item); reach.set(t, seen);
+      let next;
+      if (t.size > 1) next = neighbours(t).filter(o => accepts(o, t));
+      else if (bridge(t) && linkOf(t)) next = [linkOf(t)];
+      else if (bridge(t)) next = neighbours(t).filter(o => !(bridge(o) && linkOf(o) === t) && o !== from && accepts(o, t));
+      else if (/conveyor$/.test(t.block)) next = [cells.get(`${t.x + dirs[t.rot][0]},${t.y + dirs[t.rot][1]}`)].filter(Boolean);
+      else next = neighbours(t).filter(o => o !== from && !/gate|sorter/.test(o.block) && accepts(o, t));
+      for (const o of next) if (accepts(o, t) || linkOf(t) === o) queue.push([o, t]);
+    }
+  };
+  for (const [item, ps] of Object.entries(lay.ports.items)) for (const p of ps) visit(cells.get(p.at.join()), item);
+  for (const t of lay.tiles) if (t.size > 1 && !/reconstructor|factory/.test(t.block)) visit(t, `${t.block} output`);
+  return [...reach].filter(([t, items]) => t.size === 1 && items.size > 1).map(([t, items]) => `${t.block}@${t.x},${t.y}: ${[...items]}`);
+}
+
+test('no excess: a two-stage chain gives each item its own lane and no EXCESS exit', () => {
+  const si = stage('silicon-smelter', 'silicon', {
+    inputs: { coal: 1.5, sand: 3 }, itemOutputs: { silicon: 1.5 }
+  });
+  const surge = stage('surge-smelter', 'surge-alloy', {
+    size: 3, inputs: { silicon: 2.4, copper: 2.4, lead: 3.2, titanium: 1.6 }, itemOutputs: { 'surge-alloy': .8 }
+  });
+  const p = () => plan([surge, si], { 'surge-alloy': .8 }, provider([[si, si.out], [surge, surge.out]]));
+  assert.ok(factory(p()).lay.ports.excess);
+  const { lay } = factory(p(), { noExcess: true });
+  assert.equal(lay.ports.excess, null);
+  assert.ok(!lay.tiles.some(t => /sorter/.test(t.block)));
+  assert.deepEqual(Object.keys(lay.ports.items).sort(), ['coal', 'copper', 'lead', 'sand', 'titanium']);
+  assert.ok(Object.values(lay.ports.items).every(ps => ps.length === 1));
+  assert.ok(lay.tiles.filter(t => t.block === 'underflow-gate').length >= 6);
+  assert.deepEqual(itemPaths(lay), []);
+});
+
+test('no excess: adjacent unit tiers keep separate lanes and split an oversized raw feed', () => {
+  const si = stage('silicon-smelter', 'silicon', {
+    count: 4, inputs: { coal: 1.5, sand: 3 }, itemOutputs: { silicon: 1.5 }
+  });
+  const dagger = stage('ground-factory', 'dagger', {
+    size: 3, unit: true, unitRate: 1 / 15, unitConfig: 'dagger', inputs: { silicon: 10 / 15, lead: 10 / 15 }
+  });
+  const mace = stage('additive-reconstructor', 'mace', {
+    size: 3, unit: true, unitRate: 1 / 10, unitInput: 'dagger', inputs: { silicon: 4, graphite: 4 }
+  });
+  const p = plan([si, dagger, mace], { mace: 1 / 60 }, provider([[si, si.out], [dagger, 'dagger'], [mace, 'mace']]));
+  const { lay } = factory(p, { noExcess: true });
+  assert.equal(lay.ports.excess, null);
+  assert.deepEqual(itemPaths(lay), []);
+  assert.ok(lay.ports.items.sand.length >= 1);
+});
