@@ -320,3 +320,63 @@ whole lane waits behind it. Raising the team unit cap doesn't change it. The
 javac -cp vendor/server-release.jar -d build/classes dumper/OverdriveCheck.java
 java --enable-native-access=ALL-UNNAMED -cp build/classes:vendor/server-release.jar OverdriveCheck
 ```
+
+## Smaller footprints (#11)
+
+Against `5bf869f` on v160.8, counting the full footprint of every copy:
+
+| Set | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| 67 calculator cases (total area) | 51,703 | 36,201 | −30% |
+| 67 calculator cases (geometric mean per case) | | | −18% |
+| 395 wired sweep scenarios (geometric mean per case) | | | −18% |
+
+The biggest cuts are on sparse layouts: Water Extractor chains (plastanium
+1,026 → 405, oil from spores 836 → 320), single-stage rows that can take
+separate feeds (silicon at 4.5/s, 108 → 32) and multi-stage chains whose
+stages now share a row (two fortresses, 928 → 544; eight fortresses per
+minute, 5 × 17×32 → 5 × 19×17). No case grew. Erekir
+unit lanes are already dense and didn't change.
+
+- **Shared rows.** Consecutive plain stages (no liquids, filters or return
+  lines) can sit side by side on one bus. Each stage's pickups join the bus
+  in a junction column right after its own machines. A later stage's inlets
+  move to the start of the row only while the bus still has room for them.
+- **Paired pumps.** Water Extractors off the bus sit side by side in two rows
+  around a shared pipe lane.
+- **Compaction.** After routing, blocks slide towards the origin on each axis
+  (a 1-D constraint compaction). Blocks that act on each other by contact
+  keep their exact offset; other blocks keep their order and a free tile
+  between them unless neither can pass anything to the other. Bridges stay
+  aligned and in range, Erekir directional bridges keep their partner, and
+  overdrive targets never move further from a projector. Empty rows and
+  columns, straight runs across them and redundant bridge relays are then
+  removed. Power is placed afterwards; if it no longer fits, fewer steps are
+  kept.
+- **Choosing a layout.** The calculator now keeps the smallest of the
+  wirings that work, rather than the first. Phase conveyors are still only
+  used when no regular bus fits, and separate feeds for every machine only
+  when they save at least a third of the area.
+
+```sh
+npm test
+CHECK=1 node tests/sweep-blueprints.mjs build/blueprint-sweep.json
+node tests/measure-blueprints.mjs build/after
+```
+
+`Sim` now allows one item or unit above an exact label to fall across the
+sample boundary, as liquids already allowed floating-point noise. The new
+three-product overdrive case read 2,999–3,001 silicon over 3,000 expected on
+both the old and the new layout, depending on the run.
+
+The four-copy phase-sharing fixture now uses 2.25 silicon/s: at 3.375/s
+the calculator picks a smaller layout with feeds on two sides, which
+can't be tiled flush, so it offers no combined export.
+
+Verified locally: 43 Node tests passed, the sweep still wires 395 of 723
+scenarios, and 74 of 76 headless `Sim` checks passed, including four new
+cases: a three-product overdrive factory, Water Extractors, a shared row,
+and staged inlets in shared rows. `extractor-overdrive` (cryofluid 30.005/s
+on an exact 30/s label) and `oil-inlet-600-tiled` (plastanium in a phase
+fabric feed) fail the same way on `5bf869f`; their layouts are unchanged
+by this work.

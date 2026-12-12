@@ -34,7 +34,8 @@ multi-inlet-erekir-silicon|silicon=10&p=erekir|2400
 multi-inlet-water|spore-pod=9.6&raw=water&p=serpulo|2400
 multi-inlet-shared|silicon=6&use.silicon=silicon-crucible&p=serpulo|2400
 overdrive-projector|silicon=2.25&od=overdrive-projector&p=serpulo|1200
-overdrive-phase|silicon=3.375&od=overdrive-projector%2Bphase&p=serpulo|1600|4
+overdrive-phase|silicon=3.375&od=overdrive-projector%2Bphase&p=serpulo|1600
+overdrive-phase-share|silicon=2.25&od=overdrive-projector%2Bphase&p=serpulo|1600|4
 overdrive-dome|silicon=6&od=overdrive-dome&p=serpulo|2400
 extractor-water|water=6.6&use.water=water-extractor&p=serpulo|1200
 extractor-cryofluid|cryofluid=12&use.water=water-extractor&p=serpulo|2400
@@ -63,3 +64,7 @@ tiled-overdrive-water|water=120&use.water=water-extractor&od=overdrive-dome&p=se
 reign-dome|reign=1&u=min&raw=cryofluid&od=overdrive-dome&p=serpulo|96000
 oil-inlet-600|plastanium=80&raw=oil,water&od=overdrive-dome&p=serpulo|1200
 cryofluid-400|cryofluid=400&raw=water&od=overdrive-dome&p=serpulo|1200
+three-product-dome|silicon=2.5&graphite=2.5&pyratite=2.5&od=overdrive-dome&p=serpulo|2400
+spore-oil-extractors|oil=18&p=serpulo&use.oil=spore-press|2400
+silicon-metaglass-packed|silicon=1&metaglass=1&p=serpulo|1200
+fortress8-staged-pack|fortress=8&u=min&p=serpulo|6000

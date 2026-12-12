@@ -516,20 +516,18 @@ test('a single Erekir furnace uses separate armored inlets and one unconfigured 
   assert.equal(ports.excess, null);
 });
 
-test('Erekir keeps one inlet where the mixed bus is within the duct cap', () => {
+test('Erekir takes separate furnace feeds when they save a third of the footprint', () => {
   const si = stage('silicon-arc-furnace', 'silicon', {
     size: 3, count: 2, inputs: { graphite: 1.2, sand: 4.8 }, itemOutputs: { silicon: 4.8 }
   });
   const p = plan([si], { silicon: 9.6 }, provider([[si, si.out]]));
   const { copies, fed, lay } = factory(p, { erekir: true });
   assert.equal(copies, 1);
-  assert.equal(lay.ports.items.sand.length, 1);
+  // The shared bus would fit (one sand inlet, 10×6), but two direct feeds need half the area.
   assert.ok(fed.load <= module.exports.DUCT_MAX);
-  assert.ok(lay.tiles.every(t => t.block !== 'phase-conveyor'));
-  const feeders = lay.tiles.filter(t => t.block === 'underflow-duct');
-  assert.equal(feeders.length, 2);
-  assert.ok(feeders.every(t => t.rot === 0 && lay.tiles.some(b => b.block === si.block &&
-    t.y + 2 === b.y && Math.abs(t.x - b.x) <= 1)));
+  assert.equal(lay.ports.items.sand.length, 2);
+  assert.ok(lay.width * lay.height <= 30);
+  assert.ok(lay.tiles.every(t => t.block !== 'phase-conveyor' && t.block !== 'underflow-duct'));
 });
 
 test('separate native feeds and outlets avoid splitting a high-rate furnace request into copies', () => {
@@ -625,7 +623,10 @@ test('Erekir mixed exports configure a duct router facing the matching item outl
   const filter = lay.tiles.find(t => t.block === 'duct-router');
   const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][filter.rot];
   assert.equal(filter.config.item, 'silicon');
-  assert.deepEqual([...products.silicon.at], [filter.x + 2 * dx, filter.y + 2 * dy]);
+  // The outlet is straight ahead of the filter, either adjacent or past one duct.
+  const ahead = [1, 2].find(k => products.silicon.at[0] === filter.x + k * dx && products.silicon.at[1] === filter.y + k * dy);
+  assert.ok(ahead);
+  for (let k = 1; k < ahead; k++) assert.match(lay.tiles.find(t => t.x === filter.x + k * dx && t.y === filter.y + k * dy).block, /duct/);
   const at = ([x, y]) => lay.tiles.find(t => t.x === x && t.y === y);
   const ports = [products.hydrogen.at, products.ozone.at, liquids.water[0].at];
   assert.equal(new Set(ports.map(xy => xy.join())).size, 3);
