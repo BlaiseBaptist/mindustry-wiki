@@ -133,7 +133,8 @@
     const supplied = state.raw.has(res), loop = path.includes(res);
     if (supplied || loop || path.length > 14) { node.leaf = !supplied && loop ? 'loop' : 'supplied'; return node; }
     // A drill picked by hand for this ore beats byproduct credit.
-    const pinnedDrill = state.use[res] !== undefined && recipeFor(res)?.kind === 'drill';
+    const pin = state.use[res], picked = pin !== undefined && recipeFor(res);
+    const pinnedDrill = picked?.kind === 'drill' && (picked.key === pin || picked.block === pin);
     const avail = res === 'power' || pinnedDrill ? 0 : pool[res] ?? 0;
     if (avail > 1e-12) {
       const take = Math.min(avail, rate);

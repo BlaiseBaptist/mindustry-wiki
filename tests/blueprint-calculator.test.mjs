@@ -94,8 +94,11 @@ test('a co-product target can use a selected separator, but not override a pinne
   const pinned = await stages(hash + '&use.copper=pneumatic-drill');
   assert.match(pinned.why[0], /Pneumatic Drill needs map-specific placement/);
   // Same with lead first, when copper is already in the byproduct pool.
-  const leadFirst = await stages('lead=0.4&copper=0.71&raw=slag&use.lead=separator&use.copper=pneumatic-drill&p=serpulo');
+  const leadFirst = await stages('lead=0.4&copper=0.7&raw=slag&use.lead=separator&use.copper=pneumatic-drill&p=serpulo');
   assert.match(leadFirst.why[0], /Pneumatic Drill needs map-specific placement/);
+  // A pin for a drill that isn't offered here (e.g. left over from another planet) doesn't count.
+  const stale = await stages('lead=0.4&copper=0.7&raw=slag&use.lead=separator&use.copper=large-plasma-bore&p=serpulo');
+  assert.equal(stale.why.length, 0);
 });
 
 test('a zero-rate target does not pick the planet', async () => {
