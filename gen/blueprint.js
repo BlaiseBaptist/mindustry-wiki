@@ -2011,6 +2011,26 @@
       const f = tryFueled(copies === 1 ? first : sized(copies), copies);
       if (f) return f;
     }
+    if (jamFree) {
+      // Very large rates: double the copies until one fits, then look back
+      // for fewer. Whole buildings make fits nonmonotonic, so scan short
+      // ranges and bisect only very long ones.
+      let lo = scan, found = null;
+      for (let hi = scan * 2; hi <= 1 << 20; lo = hi, hi *= 2) if ((found = tryLayout(sized(hi), hi))) break;
+      if (found) {
+        let hi = found.copies;
+        if (hi <= 1024) {
+          for (let copies = lo + 1; copies < hi; copies++) {
+            const f = tryLayout(sized(copies), copies);
+            if (f) return f;
+          }
+        } else while (hi - lo > 1) {
+          const mid = Math.floor((lo + hi) / 2), f = tryLayout(sized(mid), mid);
+          if (f) { found = f; hi = mid; } else lo = mid;
+        }
+        return found;
+      }
+    }
     if (jamFree) return { why: why ?? first.why ?? (erekir ?
       'no jam-free layout: on Erekir only a single machine type fed directly avoids the shared bus' :
       'no jam-free layout fits within the game\'s schematic size limit') };

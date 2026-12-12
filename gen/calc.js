@@ -406,7 +406,8 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     const plan = Blueprint.plan(stages, targets, primary, credits);
     if (plan.why) return without([plan.why]);
     const erekir = state.planet === 'erekir';
-    const factory = Blueprint.factory(plan, { erekir, overdrive: od && { ...od, internal }, noExcess: state.noExcess });
+    const noExcess = state.noExcess; // the checkbox can change while this encodes
+    const factory = Blueprint.factory(plan, { erekir, overdrive: od && { ...od, internal }, noExcess });
     if (factory.why) return without([factory.why]);
     const { lay, phase, copies } = factory;
     const title = Object.entries(lay.ports.products).filter(([, p]) => !p.spare).map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
@@ -433,7 +434,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
           : `Collect ${outRate(p)} at ${label} (${outMedium(p, erekir)}, ${p.side} side, tile ${p.mark.join(', ')}).`),
       Object.values(lay.ports.products).some(p => p.kind === 'unit') && 'Keep unit exits clear and move finished units away. The map unit cap still applies.',
       lay.ports.excess && `Route the EXCESS ${erekir ? 'duct' : 'bridge'} back to your core.`,
-      state.noExcess && 'No EXCESS exit: every item has its own path, so an oversupplied input just backs up on its own belt.',
+      noExcess && 'No EXCESS exit: every item has its own path, so an oversupplied input just backs up on its own belt.',
       outputs.length && `Keep the BYPRODUCTS exits clear: ${[...new Set(outputs)].join(', ')}.`,
       ...lay.ports.seeds.map(prime),
       lay.ports.node && (erekir ?
@@ -466,7 +467,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       tiled = { lay: combined, direction, bytes: await Blueprint.encode(combined,
         { name: `${title} factory ×${copies} (wiki)`, description: tiledDescription }, contentIds(), deflate) };
     }
-    return { lay, bytes, tiled, title, copies, powerDraw, ground, phase, erekir, noExcess: state.noExcess, fuel: fuelNote(lay.ports.overdrive, noFuel, shared), random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
+    return { lay, bytes, tiled, title, copies, powerDraw, ground, phase, erekir, noExcess, fuel: fuelNote(lay.ports.overdrive, noFuel, shared), random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
   }
   async function blueprint(nodes) {
     try {
@@ -481,8 +482,13 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     }
   }
   let lastNodes = null;
+  let bpRun = 0, bpPending = false;
   async function showBlueprint() {
+    const run = ++bpRun;
+    bpPending = true;
     const bp = await blueprint(lastNodes);
+    if (run !== bpRun) return; // a newer request replaced this one
+    bpPending = false;
     window.__bp = bp; // for automated tests
     const box = $('c-bp');
     if (bp.why) {
@@ -900,7 +906,7 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i
     else if (t.id === 'c-noexcess') {
       // Only the blueprint depends on this; keep the chain and redo an open blueprint.
       state.noExcess = t.checked; writeHash();
-      if ($('c-bp').innerHTML) showBlueprint();
+      if ($('c-bp').innerHTML || bpPending) showBlueprint();
     }
     else if (t.dataset.def) {
       // Setting the default resets every drill (or pump) picked by hand; other picks stay.

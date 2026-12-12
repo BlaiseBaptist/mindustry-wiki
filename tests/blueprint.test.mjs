@@ -825,8 +825,9 @@ function itemPaths(lay) {
   const accepts = (to, from) => {
     if (bridge(to)) {
       if (linkOf(from) === to) return true;
-      const link = linkOf(to);
-      return !!link && Math.sign(link.x - to.x) * Math.sign(from.x - to.x) + Math.sign(link.y - to.y) * Math.sign(from.y - to.y) <= 0;
+      // Like the game, compare the link with the side the source touches.
+      const link = linkOf(to), side = sideOf(to, from);
+      return !!link && side >= 0 && (dirs[side][0] !== Math.sign(link.x - to.x) || dirs[side][1] !== Math.sign(link.y - to.y));
     }
     if (/conveyor$/.test(to.block)) return sideOf(to, from) !== to.rot;
     return /gate|sorter/.test(to.block) || to.size > 1;
@@ -885,5 +886,21 @@ test('no excess: adjacent unit tiers keep separate lanes and split an oversized 
   const { lay } = factory(p, { noExcess: true });
   assert.equal(lay.ports.excess, null);
   assert.deepEqual(itemPaths(lay), []);
-  assert.ok(lay.ports.items.sand.length >= 1);
+  const sand = lay.ports.items.sand.map(p => p.rate);
+  assert.equal(sand.length, 2);
+  assert.ok(sand.every(r => r <= BUS_MAX + 1e-9));
+  assert.ok(Math.abs(sand[0] + sand[1] - 12) < 1e-9);
+});
+
+test('no excess: a very large request still finds a copy count above 64', () => {
+  const si = stage('silicon-smelter', 'silicon', {
+    inputs: { coal: 1.5, sand: 3 }, itemOutputs: { silicon: 1.5 }
+  });
+  const surge = stage('surge-smelter', 'surge-alloy', {
+    size: 3, inputs: { silicon: 2.4, copper: 2.4, lead: 3.2, titanium: 1.6 }, itemOutputs: { 'surge-alloy': .8 }
+  });
+  const { lay, copies } = factory(plan([surge, si], { 'surge-alloy': 500 },
+    provider([[si, si.out], [surge, surge.out]])), { noExcess: true });
+  assert.ok(copies > 64);
+  assert.equal(lay.ports.excess, null);
 });
