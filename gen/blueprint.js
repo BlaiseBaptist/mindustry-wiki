@@ -2242,6 +2242,282 @@
     return { tiles: all, width, height, ports, phase, rows: lines.flatMap(l => (l.s.lane ?? [l.s]).map(s => ({ block: s.block, out: s.out, n: s.unit ? 1 : s.count, inputs: needs(s) }))) };
   }
 
+  // A phase conveyor can bring 30 items/s to an inlet, even when the
+  // factory fans that out over several slower belts. Never sum the labels
+  // unless the schematic also includes the routing to those belts.
+  const fullInlet = (p, capacity) => Math.abs(p.rate - capacity) <= 1e-9;
+  const inletsPacked = ({ ports }) => {
+    const capacity = ports.planet === 'erekir' ? DUCT_MAX : BUS_MAX_PHASE;
+    return Object.values(ports.items).every(ps => ps.every(p => p.rate <= capacity + 1e-9) &&
+      ps.filter(p => !fullInlet(p, capacity)).length <= 1);
+  };
+
+  function packInlets(lay, backpressure = false, raw = {}) {
+    if (inletsPacked(lay)) return lay;
+    const { ports } = lay;
+    const native = ports.planet === 'erekir';
+    const cap = native ? DUCT_MAX : BUS_MAX_PHASE;
+    const branchCap = native ? DUCT_MAX : BUS_MAX_PHASE;
+    const key = ([x, y]) => x + ',' + y;
+    const step = ([x, y], dir, d = 1) => [x + d * dirs[dir][0], y + d * dirs[dir][1]];
+    const angle = ([x, y], [a, b]) => dirs.findIndex(([dx, dy]) => Math.sign(a - x) === dx && Math.sign(b - y) === dy);
+    const xy = ({ x, y }) => [x, y];
+    const isNode = t => t?.block === 'power-node' || t?.block === 'beam-node';
+    const occupied = new Map(), reserved = new Set();
+    for (const t of lay.tiles) {
+      const off = Math.floor((t.size - 1) / 2);
+      for (let i = 0; i < t.size; i++) for (let j = 0; j < t.size; j++) occupied.set(key([t.x + i - off, t.y + j - off]), t);
+    }
+    const back = p => {
+      const t = occupied.get(key(p.at));
+      return step(p.at, (t.rot + 2) % 4);
+    };
+    for (const ps of [...Object.values(ports.items), ...Object.values(ports.liquids)]) {
+      for (const p of ps) reserved.add(key(back(p)));
+    }
+    for (const p of [...ports.byproducts, ...(ports.excesses ?? (ports.excess ? [ports.excess] : [])).map(at => ({ at })),
+      ...Object.values(ports.products).flatMap(p => p.outlets ?? [p])]) {
+      if (p.kind === 'unit') {
+        const dir = sides.indexOf(p.side), sz = occupied.get(key(p.at)).size;
+        for (let i = 1; i <= 4; i++) for (let w = -Math.min(3, Math.floor((sz - 1) / 2)); w <= Math.min(3, Math.floor(sz / 2)); w++) {
+          reserved.add(key(step(step(p.mark, dir, i), (dir + 1) % 4, w)));
+        }
+      } else {
+        const t = occupied.get(key(p.at));
+        reserved.add(key(step(p.at, t.rot)));
+      }
+    }
+    if (ports.powerFeed) reserved.add(key(ports.powerFeed));
+    const additions = [];
+    const cells = (p, n) => Array.from({ length: n * n }, (_, i) => [p[0] + i % n, p[1] + Math.floor(i / n)]);
+    const add = (p, block, rot, config = null, size = 1) => {
+      const t = { x: p[0], y: p[1], size, block, rot, config };
+      for (const q of cells(p, size)) occupied.set(key(q), t);
+      additions.push(t);
+    };
+    const rollback = n => {
+      while (additions.length > n) {
+        const t = additions.pop();
+        for (const q of cells(xy(t), t.size)) occupied.delete(key(q));
+      }
+    };
+    const near = (p, f) => dirs.some((_, d) => f(step(p, d), d));
+    const placedAt = p => occupied.get(key(p));
+    const clear = p => !reserved.has(key(p)) && !placedAt(p);
+    const canSpill = (t, side) => {
+      if (!t || isNode(t) || /conduit|liquid-router|^overdrive-/.test(t.block)) return false;
+      if (t.block === SERPULO_BRIDGE || t.block === PHASE) return !t.config?.point;
+      if (/^(?:(?:titanium-)?conveyor|(?:armored-)?duct)$/.test(t.block)) return t.rot === (side + 2) % 4;
+      return true;
+    };
+    // A bridge leg never visits another inlet or uses a tile that could accept
+    // unrelated factory items. The open end may only dump into the receiver.
+    const leg = (source, from, goal, receive, bounds, fast) => {
+      const [x0, y0, x1, y1] = bounds;
+      const ok = (p, start = false, end = false) =>
+        p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1 &&
+        !placedAt(p) && (end || !reserved.has(key(p))) &&
+        !near(p, (q, side) => !(start && placedAt(q) === placedAt(source) || end && key(q) === key(receive)) &&
+          (end && !native ? (reserved.has(key(q)) || !!placedAt(q) && !isNode(placedAt(q))) : canSpill(placedAt(q), side)));
+      if (key(from) === key(goal)) return native && ok(from, true) && ok(goal, false, true) ? [goal] : undefined;
+      if (!ok(from, true) || !ok(goal, false, true)) return;
+      const queue = [{ p: from, prev: null }], seen = new Set([key(from)]), end = key(goal), to = angle(goal, receive);
+      for (const visit of queue) {
+        for (let dir = 0; dir < 4; dir++) for (let n = native ? 1 : fast ? 12 : 4; n >= 1; n--) {
+          if (visit.prev === null && dir === angle(from, source)) continue;
+          const q = step(visit.p, dir, n), k = key(q), finish = k === end;
+          if (finish) {
+            if (to === (dir + 2) % 4) continue;
+            const route = [goal];
+            for (let s = visit; s; s = s.prev) route.unshift(s.p);
+            if (route.slice(0, -2).some(p => Math.abs(p[0] - goal[0]) + Math.abs(p[1] - goal[1]) === 1)) continue;
+            return route;
+          }
+          // Do not run the bridge past the router on its input side.
+          if (seen.has(k) || !ok(q)) continue;
+          seen.add(k);
+          queue.push({ p: q, prev: visit });
+        }
+      }
+    };
+    const split = (children, rate, n) => {
+      const points = children.map(c => c.back);
+      const margin = 9;
+      const bounds = [
+        Math.max(-margin, Math.min(...points.map(p => p[0])) - margin),
+        Math.max(-margin, Math.min(...points.map(p => p[1])) - margin),
+        Math.min(lay.width + margin - 1, Math.max(...points.map(p => p[0])) + margin),
+        Math.min(lay.height + margin - 1, Math.max(...points.map(p => p[1])) + margin)
+      ];
+      const [x0, y0, x1, y1] = bounds;
+      const faces = p => Array.from({ length: n }, (_, i) => [
+        { base: [p[0] + n - 1, p[1] + i], d: R }, { base: [p[0] + i, p[1] + n - 1], d: U },
+        { base: [p[0], p[1] + i], d: L }, { base: [p[0] + i, p[1]], d: 3 }
+      ]).flat().map(f => ({ ...f, at: step(f.base, f.d) }));
+      const choices = [];
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+        const p = [x, y], ns = faces(p);
+        if (cells(p, n).some(q => !clear(q)) || ns.some(q => !clear(q.at))) continue;
+        const extra = Math.max(0, -x, x + n - lay.width) + Math.max(0, -y, y + n - lay.height);
+        const distance = sum(points.map(([a, b]) => Math.abs(a - x) + Math.abs(b - y)));
+        choices.push({ p, ns, score: distance + 2 * extra });
+      }
+      choices.sort((a, b) => a.score - b.score);
+      for (const { p, ns } of choices.slice(0, 32)) {
+        const saved = additions.length, used = new Set();
+        add(p, native ? 'duct-router' : n === 1 ? 'router' : 'distributor', 0, null, n);
+        for (const entry of ns) {
+          if (key(entry.base) !== key(p) || near(entry.at, q => placedAt(q) && placedAt(q) !== placedAt(p))) continue;
+          const entryKey = key(entry.at), before = new Set(reserved);
+          reserved.add(entryKey);
+          const remainder = rate - BUS_MAX_PHASE;
+          // A distributor has room for two supplies and three or more
+          // branches. Both supplies feed the same pool, so 30 and the
+          // remainder do not become two differently paced banks.
+          let extra = null;
+          if (remainder > 1e-9) {
+            const tail = ns.find(f => f !== entry && clear(step(f.at, f.d)) &&
+              !near(f.at, (q, d) => placedAt(q) !== placedAt(p) && canSpill(placedAt(q), d)) &&
+              key(step(f.at, f.d)) !== entryKey);
+            if (!tail) { reserved.delete(entryKey); continue; }
+            const dir = (tail.d + 2) % 4, block = beltFor(remainder);
+            add(tail.at, block, dir);
+            const back = step(tail.at, tail.d);
+            reserved.add(key(back)); before.add(key(back)); used.add(tail);
+            extra = { back, port: { at: tail.at, rate: remainder, block, from: sides[tail.d] } };
+          }
+          const order = children.slice().sort((a, b) =>
+            Math.abs(b.back[0] - p[0]) + Math.abs(b.back[1] - p[1]) - Math.abs(a.back[0] - p[0]) - Math.abs(a.back[1] - p[1]));
+          for (const { port, back: goal } of order) {
+            const options = ns.filter(f => !used.has(f) && f !== entry).sort((a, b) =>
+              Math.abs(a.at[0] - goal[0]) + Math.abs(a.at[1] - goal[1]) - Math.abs(b.at[0] - goal[0]) - Math.abs(b.at[1] - goal[1]));
+            let routed = false;
+            for (const f of options) {
+              // A leg cannot consume another free splitter face.
+              for (const g of options) if (g !== f) reserved.add(key(g.at));
+              const fast = !native && port.rate > BUS_MAX + 1e-9;
+              let path = leg(f.base, f.at, goal, port.at, bounds, fast), end = port.at;
+              if (!native && !fast && !path && !placedAt(goal) && !near(goal, (q, d) => key(q) !== key(port.at) && canSpill(placedAt(q), d))) {
+                // At a crowded factory edge a directed belt can approach the
+                // old inlet without letting a bridge dump into its neighbours.
+                const i = additions.length;
+                add(goal, 'titanium-conveyor', angle(goal, port.at));
+                for (let d = 0; d < 4 && !path; d++) {
+                  const relay = step(goal, d);
+                  if (key(relay) === key(port.at) || !clear(relay)) continue;
+                  path = leg(f.base, f.at, relay, goal, bounds);
+                }
+                if (path) end = goal;
+                else rollback(i);
+              }
+              for (const g of options) if (g !== f && !before.has(key(g.at))) reserved.delete(key(g.at));
+              if (!path) continue;
+              for (let j = 0; j < path.length; j++) {
+                const cur = path[j], next = path[j + 1];
+                add(cur, native ? (j ? 'armored-duct' : 'duct') : fast ? PHASE : SERPULO_BRIDGE, angle(cur, next ?? end),
+                  !native && next ? { point: [next[0] - cur[0], next[1] - cur[1]] } : null);
+              }
+              used.add(f); routed = true; break;
+            }
+            if (!routed) break;
+          }
+          reserved.delete(entryKey);
+          if (used.size === children.length + (extra ? 1 : 0)) {
+            const t = placedAt(p);
+            t.rot = (entry.d + 2) % 4;
+            return [{ back: entry.at, port: { at: p, rate: Math.min(rate, BUS_MAX_PHASE), block: t.block, from: sides[entry.d] } },
+              ...(extra ? [extra] : [])];
+          }
+          if (extra) reserved.delete(key(extra.back));
+          used.clear(); rollback(saved + 1);
+        }
+        rollback(saved);
+      }
+    };
+    const initial = new Set(reserved);
+    const routeAll = order => {
+      const grouped = {};
+      for (const [res, ps] of order) {
+        if (ps.some(p => p.rate > cap + 1e-9)) return;
+        const full = ps.filter(p => fullInlet(p, cap)), partial = ps.filter(p => !fullInlet(p, cap));
+        if (partial.length <= 1) {
+          grouped[res] = ps;
+          continue;
+        }
+        const r = partial[0].rate;
+        const total = Math.max(sum(partial.map(p => p.rate)), (raw[res] ?? 0) - full.length * cap);
+        if (native && (partial.length > 3 || total > cap + 1e-9) ||
+            !native && (partial.length > (total > cap + 1e-9 ? 6 : 7) || total > cap + BUS_MAX + 1e-9) ||
+            partial.some(p => !backpressure && Math.abs(p.rate - r) > 1e-9 || p.rate > branchCap + 1e-9)) return;
+        const entries = partial.map(port => ({ port, back: back(port) }));
+        const result = (entries.length < 4 && total <= cap + 1e-9 && split(entries, total, 1)) || (!native && split(entries, total, 2));
+        if (!result) return;
+        for (const { back } of result) reserved.add(key(back));
+        grouped[res] = [...full, ...result.map(({ port }) => port)];
+      }
+      return grouped;
+    };
+    const order = Object.entries(ports.items).sort(([, a], [, b]) => b.length - a.length || b[0].rate - a[0].rate);
+    let grouped = routeAll(order);
+    if (!grouped) {
+      rollback(0); reserved.clear();
+      for (const k of initial) reserved.add(k);
+      grouped = routeAll(order.reverse());
+    }
+    if (!grouped) return;
+    // Fast branches may use phase links. Connect those new consumers to
+    // the existing grid without changing any of its established links.
+    const extraPower = additions.filter(t => t.block === PHASE);
+    const cloned = new Map(), nodes = extraPower.length ? lay.tiles.filter(isNode).map(t => {
+      const copy = { ...t, config: { links: [...t.config.links] } };
+      cloned.set(t, copy);
+      return copy;
+    }) : [];
+    const link = (a, b) => a.config.links.push([b.x - a.x, b.y - a.y]);
+    const reaches = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= RANGE;
+    let node = ports.node;
+    for (const t of extraPower) {
+      let n = nodes.find(a => a.config.links.length < MAX_LINKS && reaches(a, t));
+      if (!n) {
+        let score = Infinity, best;
+        for (let x = t.x - RANGE; x <= t.x + RANGE; x++) for (let y = t.y - RANGE; y <= t.y + RANGE; y++) {
+          if (!clear([x, y]) || !reaches({ x, y }, t)) continue;
+          const other = nodes.find(a => a.config.links.length < MAX_LINKS && reaches(a, { x, y }));
+          if (nodes.length && !other) continue;
+          const d = Math.max(0, -x, x - lay.width + 1) + Math.max(0, -y, y - lay.height + 1);
+          const cost = d * 10 + Math.hypot(x - t.x, y - t.y);
+          if (cost < score) { score = cost; best = { x, y, other }; }
+        }
+        if (!best) return;
+        add([best.x, best.y], 'power-node', 0, { links: [] });
+        n = additions.at(-1); nodes.push(n);
+        if (best.other) { link(best.other, n); link(n, best.other); }
+        node ??= [n.x, n.y];
+      }
+      link(n, t);
+    }
+    const tiles = [...lay.tiles.map(t => cloned.get(t) ?? t), ...additions];
+    const x0 = Math.min(0, ...additions.map(t => t.x)), y0 = Math.min(0, ...additions.map(t => t.y));
+    const width = Math.max(lay.width, ...additions.map(t => t.x + t.size)) - x0;
+    const height = Math.max(lay.height, ...additions.map(t => t.y + t.size)) - y0;
+    if (Math.max(width, height) > SCHEM_MAX) return;
+    const move = p => p && [p[0] - x0, p[1] - y0];
+    const movePort = p => ({ ...p, at: move(p.at), ...(p.mark ? { mark: move(p.mark) } : {}), ...(p.craftAt ? { craftAt: move(p.craftAt) } : {}) });
+    const moveGroups = g => Object.fromEntries(Object.entries(g).map(([key, ps]) => [key, ps.map(movePort)]));
+    const products = Object.fromEntries(Object.entries(ports.products).map(([res, p]) => [res, {
+      ...movePort(p), ...(p.outlets ? { outlets: p.outlets.map(movePort) } : {})
+    }]));
+    const od = ports.overdrive;
+    return { ...lay, phase: lay.phase || extraPower.length > 0, width, height, tiles: tiles.map(t => ({ ...t, x: t.x - x0, y: t.y - y0 })), ports: {
+      ...ports, items: moveGroups(grouped), liquids: moveGroups(ports.liquids), products,
+      byproducts: ports.byproducts.map(movePort), seeds: ports.seeds.map(movePort),
+      powered: [...ports.powered, ...extraPower.map(xy)].map(move), node: move(node), excess: move(ports.excess),
+      ...(ports.powerFeed ? { powerFeed: move(ports.powerFeed) } : {}),
+      ...(ports.excesses ? { excesses: ports.excesses.map(move) } : {}),
+      ...(od ? { overdrive: { ...od, at: od.at.map(move), targets: od.targets.map(move), feeds: od.feeds.map(ps => ps.map(move)) } } : {})
+    } };
+  }
+
   // Treat a copy's rectangle as the repeat pitch. Only offer a combined
   // schematic if port clearances, transport and a single grid survive the seam.
   function tileCopies(lay, copies) {
@@ -2251,12 +2527,12 @@
     const key = (x, y) => `${x},${y}`;
     const half = t => Math.floor((t.size - 1) / 2);
     const isNode = t => t.block === (native ? 'beam-node' : 'power-node');
-    const layouts = Array.from({ length: copies }, (_, i) => {
+    const layouts = [0, 1, 2, 3].flatMap(pitch => Array.from({ length: copies }, (_, i) => {
       const cols = i + 1, rows = Math.ceil(copies / cols);
-      return { cols, rows, width: lay.width * cols, height: lay.height * rows };
-    }).filter(p => Math.max(p.width, p.height) <= SCHEM_MAX)
-      .sort((a, b) => a.cols * a.rows - b.cols * b.rows || Math.max(a.width, a.height) - Math.max(b.width, b.height));
-    for (const { cols, rows, width, height } of layouts) {
+      return { cols, rows, pitch, width: lay.width * cols + pitch * (cols - 1), height: lay.height * rows + pitch * (rows - 1) };
+    })).filter(p => Math.max(p.width, p.height) <= SCHEM_MAX)
+      .sort((a, b) => a.pitch - b.pitch || a.cols * a.rows - b.cols * b.rows || Math.max(a.width, a.height) - Math.max(b.width, b.height));
+    for (const { cols, rows, pitch, width, height } of layouts) {
       const tiles = [], occupied = new Map(), reserved = new Set(), nodes = [], powered = new Set();
       const joined = { items: {}, liquids: {}, products: {}, excess: null, excesses: [], seeds: [], byproducts: [],
         ...(native ? { planet: 'erekir' } : {}), powered: [], node: ports.node, ...(ports.powerFeed ? { powerFeed: ports.powerFeed } : {}) };
@@ -2269,7 +2545,7 @@
       };
       let safe = true;
       for (let i = 0; i < copies && safe; i++) {
-        const ox = i % cols * lay.width, oy = Math.floor(i / cols) * lay.height;
+        const ox = i % cols * (lay.width + pitch), oy = Math.floor(i / cols) * (lay.height + pitch);
         const at = ([x, y]) => [x + ox, y + oy];
         const move = p => ({ ...p, at: at(p.at), ...(p.mark ? { mark: at(p.mark) } : {}), ...(p.craftAt ? { craftAt: at(p.craftAt) } : {}) });
         const map = new Map();
@@ -2447,7 +2723,10 @@
           all.add(winner); linked.clear(); visit(root);
         }
       }
-      if (safe) return { tiles, width, height, ports: joined, phase: lay.phase, rows: lay.rows, cols, stacks: rows };
+      if (safe) {
+        const result = packInlets({ tiles, width, height, ports: joined, phase: lay.phase, rows: lay.rows, cols, stacks: rows });
+        if (result) return result;
+      }
     }
   }
 
@@ -2527,6 +2806,21 @@
       }
       return Math.max(lay.width, lay.height) <= SCHEM_MAX && lay.width * lay.height <= option.lay.width * option.lay.height ? { ...rest, lay } : rest;
     };
+    const packed = option => {
+      if (!option) return;
+      const fitting = option.args ? squeeze(option) : option;
+      const backpressure = jamFree && !fitting.lay.ports.excess && !fitting.fed.stages.some(s => s.random);
+      // Separate feeds previously metered each minimum-rate product. Once
+      // joined, an earlier producer can run at full speed, so use the
+      // planner's starvation-safe raw budget instead of those smaller shares.
+      const minimum = backpressure && keys(fitting.lay.ports.products).length > 1 &&
+        Object.values(fitting.lay.ports.products).every(p => p.kind === 'item' && p.atLeast);
+      const raw = minimum ? fitting.fed.raw : {};
+      const result = packInlets(fitting.lay, backpressure, raw) ??
+        (fitting.lay !== option.lay ? packInlets(option.lay, backpressure, raw) : null);
+      if (result) return { ...fitting, lay: result, phase: result.phase };
+      why = 'the item inlets could not be combined into full feeds and one remainder per item';
+    };
     const tryLayout = (fed, copies) => {
       if (fed.why) return;
       const tryDirect = parallel => {
@@ -2543,16 +2837,18 @@
           }
         }
       };
-      const direct = tryDirect(false);
-      if (direct) return squeeze(direct);
+      const direct = packed(tryDirect(false));
+      if (direct) return direct;
       if (jamFree) {
         // Only layouts with a separate path for every item: nothing needs an EXCESS exit.
         if (!erekir && fed.unitFits) {
           for (const lanePitch of [2, 3]) {
             try {
               const lay = layout(fed.stages, { ...fed, overdrive: fuelOd(fed), lanes: true, lanePitch, credits: plan.credits });
-              if (Math.max(lay.width, lay.height) <= SCHEM_MAX) return { fed, lay, phase: false, copies };
-              why = `the jam-free wiring exceeds the game's ${SCHEM_MAX}-tile schematic size limit`;
+              if (Math.max(lay.width, lay.height) <= SCHEM_MAX) {
+                const option = packed({ fed, lay, phase: false, copies });
+                if (option) return option;
+              } else why = `the jam-free wiring exceeds the game's ${SCHEM_MAX}-tile schematic size limit`;
               break;
             } catch (err) {
               if (!/^(no jam-free |no conduit route for |no room for a (?:bridge-conveyor|power-node) relay|a power node cannot reach|power nodes could not)/.test(err.message) &&
@@ -2563,14 +2859,17 @@
           }
         }
         // Parallel outlets would split the fuel tap's surplus unevenly.
-        return fueled ? undefined : tryDirect(true);
+        return fueled ? undefined : packed(tryDirect(true));
       }
       // Several wirings can work. Keep the one with the smallest footprint
       // (the first of equal ones, in the order below).
       const options = [];
+      const area = o => o.lay.width * o.lay.height;
       for (const phase of hasBus && !erekir ? [false, true] : [false]) {
         // Phase conveyors cost phase fabric: only use them when needed.
-        if (phase && options.length) break;
+        if (phase && options.length) {
+          if (options.some(o => inletsPacked(o.lay))) break;
+        }
         const max = phase ? BUS_MAX_PHASE : itemCap;
         for (const [staged, pack] of [false, true].flatMap(staged => [0, ...(erekir ? [] : [16, 24, 32, 48, 64])].map(w => [staged, w]))) {
           if (!fits(fed, max, staged ? fed.stagedLoad : fed.load) ||
@@ -2632,14 +2931,24 @@
           }
         }
       }
-      const area = o => o.lay.width * o.lay.height;
-      const best = options.reduce((a, b) => area(b) < area(a) ? b : a, options[0]);
+      options.sort((a, b) => area(a) - area(b));
+      let best;
+      // Skip equivalent broken guesses quickly: the route search is
+      // optional, but any layout we return must have valid inlets.
+      let joins = 0;
+      for (const o of options) {
+        if (!inletsPacked(o.lay) && joins++ >= 3) continue;
+        const candidate = packed(o);
+        if (candidate && (!best || area(candidate) < area(best))) best = candidate;
+        if (best && inletsPacked(o.lay)) break;
+      }
       // Separate feeds for every machine mean more belts to connect. Take
       // them when the shared bus can't work, or when they save a third of
       // the footprint.
       // Parallel outlets would split the fuel tap's surplus unevenly.
-      const parallel = fueled ? undefined : tryDirect(true);
-      return squeeze(parallel && (!best || area(parallel) <= area(best) * 2 / 3) ? parallel : best);
+      const separate = fueled ? undefined : tryDirect(true);
+      const parallel = separate && (!best || area(separate) <= area(best) * 2 / 3) ? packed(separate) : undefined;
+      return parallel && (!best || area(parallel) <= area(best) * 2 / 3) ? parallel : best;
     };
     // Size the fuel for the projectors a layout actually places, then lay it
     // out again. More fuel never needs fewer projectors, so this settles fast.

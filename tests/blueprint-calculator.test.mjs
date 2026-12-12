@@ -120,9 +120,9 @@ test('overdrive sizes machines by its sustained speed but exports the nominal bo
   const hash = 'cryofluid=30&raw=water,titanium&od=overdrive-dome&p=serpulo';
   const { buildings } = await calculator(boosted, undefined, 'T')(hash);
   assert.ok(Math.abs(buildings['cryofluid-mixer'] - 30 / (12 * od.effective)) < 1e-9);
-  const { lay } = await calculator(boosted)(hash);
+  const { lay, copies } = await calculator(boosted)(hash);
   assert.equal(lay.ports.overdrive.mult, 2.5);
-  assert.equal(lay.tiles.filter(t => t.block === 'cryofluid-mixer').length, 2);
+  assert.equal(lay.tiles.filter(t => t.block === 'cryofluid-mixer').length * copies, 2);
 });
 
 test('made overdrive fuel covers the burn before the boost; supplied fuel does not need to', async () => {

@@ -380,6 +380,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     ps.map((p, i) => [res, p, R[res].name.toUpperCase() + ' IN' + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
   const outputPorts = groups => Object.entries(groups).flatMap(([res, p]) =>
     (p.outlets ?? [p]).map((port, i, ps) => [res, port, outLabel(res, p) + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
+  const inputTransport = (p, erekir) => !erekir && p.rate > Blueprint.BUS_MAX ? ' using a phase conveyor' : '';
   const inputCounts = ports => [...Object.entries(ports.items), ...Object.entries(ports.liquids)].filter(([, ps]) => ps.length > 1)
     .map(([res, ps]) => `${R[res].name}: ${ps.length} ${R[res].type === 'liquid' ? 'pipes' : ports.planet === 'erekir' ? 'ducts' : 'belts'}`).join(' · ');
   // `noFuel` is why the overdrive fuel couldn't be made inside: build with outside fuel inlets instead.
@@ -426,7 +427,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       lay.ports.overdrive && `${lay.ports.overdrive.at.length} × ${od.name} supplies the ${lay.ports.overdrive.mult}× boost.`,
       fuelNote(lay.ports.overdrive, noFuel, shared),
       ...inputPorts(lay.ports.items).map(([, p, label]) =>
-        `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
+        `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from}${inputTransport(p, erekir)} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
       ...inputPorts(lay.ports.liquids).map(([, p, label]) =>
         `Supply ${fmtFeed(p.rate)} units/s at ${label} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
       ...outputPorts(lay.ports.products).map(([, p, label]) =>
@@ -453,7 +454,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       const tiledDescription = [
         `${copies} copies ${direction}, with no space between their footprints. Connect one grid to the merged power network, if present.`,
         inputCounts(ports),
-        ...inputPorts(ports.items).map(([, p, label]) => `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from}, tile ${p.at.join(', ')}.`),
+        ...inputPorts(ports.items).map(([, p, label]) => `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from}${inputTransport(p, erekir)}, tile ${p.at.join(', ')}.`),
         ...inputPorts(ports.liquids).map(([, p, label]) => `Supply ${fmtFeed(p.rate)} units/s at ${label} from the ${p.from}, tile ${p.at.join(', ')}.`),
         ...outputPorts(ports.products).map(([, p, label]) => p.spare ? `Keep ${label} clear for spare overdrive fuel, ${p.side} side tile ${p.mark.join(', ')}.`
           : `Collect ${outRate(p)} at ${label}, ${p.side} side tile ${p.mark.join(', ')}.`),
@@ -516,8 +517,8 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       counts && `<b>Multiple inlets per copy:</b> ${esc(counts)}.`,
       esc(bp.ground),
       bp.tiled && `<b>Tiled export:</b> ${bp.copies} copies ${esc(bp.tiled.direction)}, linked to one grid where power is needed. Feed the numbered ports listed in the schematic description.`,
-      !bp.tiled && bp.copies > 1 && 'No flush combined export fits this layout. Leave the marked ports and unit exits clear when placing copies.',
-      ...items.map(([res, p, label]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', label)} from the ${p.from}.`),
+      !bp.tiled && bp.copies > 1 && 'No combined layout fits with the marked port clearances and shared item inlets. Leave the ports and unit exits clear when placing copies.',
+      ...items.map(([res, p, label]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', label)} from the ${p.from}${inputTransport(p, bp.erekir)}.`),
       ...liquids.map(([res, p, label]) => `Supply <b>${fmtFeed(p.rate)} units/s ${esc(R[res].name)}</b> at ${chip('in', label)} from the ${p.from}.`),
       esc(bp.fuel),
       ...products.map(([res, p, label]) => p.spare

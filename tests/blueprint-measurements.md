@@ -515,3 +515,25 @@ Disassemblers (a few percent either side of their label) and tetrative
 units, which also fail on `5bf869f`. Six
 review cases (shared feeds, heavy merges, turn-column inlets, a projector
 beside a phase weaver, extractor-fed cultivators) pass at their labels.
+
+## Full item inlets
+
+In Serpulo, a full item inlet brings 30 items/s on one phase conveyor. In
+Erekir, which cannot build phase conveyors, it brings 15 items/s on a duct.
+Each item gets at most one inlet below that capacity, including in a tiled
+export. The schematic must route the combined supply to all consumers;
+changing the labels alone would not do that. Liquid inlet budgets are
+unchanged.
+
+The calculator tries a shared circuit or physically joins branches with
+router/distributor manifolds. A tiled schematic still needs port access,
+unit clearance, and one working grid. When those constraints cannot all
+be met, the standalone copy remains available; the calculator does not
+offer a combined export with repeated partial feeds.
+
+In v160.8, the three-copy self-fueling projector fixture feeds sand at
+**30 + 1.3875 items/s** instead of three separate 10.4625/s inlets. The
+headless game measured 3.375 silicon/s at each of its three outlets and
+100% overdrive uptime. The four-copy external-fuel projector fixture
+shares one sand inlet at 18/s and one coal inlet at 9/s; each copy
+still makes 2.25 silicon/s.

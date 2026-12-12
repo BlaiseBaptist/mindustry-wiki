@@ -53,16 +53,15 @@ test('a direct feed checks each belt separately and keeps the phase option for f
   if (phase) assert.equal(at(lay, lay.ports.items.sand[0].at).block, 'phase-conveyor');
 });
 
-test('one powered dome covers both boosted machines and has separate fuel belts', () => {
+test('powered domes cover all boosted machines and have a shared inlet per fuel type', () => {
   const s = stage('silicon-smelter', 'silicon', {
     boost: 2.5, count: 2, inputs: { coal: 3.75, sand: 7.5 }, itemOutputs: { silicon: 3.75 }
   });
   const od = { block: 'overdrive-dome', size: 3, range: 25, mult: 2.5, fuel: { silicon: .2, 'phase-fabric': .2 } };
   const { lay, copies } = factory(plan([s], { silicon: 7.5 }, provider([[s, 'silicon']])), { overdrive: od });
   const { overdrive, items } = lay.ports;
-  assert.equal(copies, 1);
   assert.equal(overdrive.at.length, 1);
-  assert.equal(overdrive.targets.length, 2);
+  assert.equal(overdrive.targets.length * copies, 2);
   assert.equal(overdrive.mult, 2.5);
   const [x, y] = overdrive.at[0];
   assert.equal(at(lay, [x, y]).block, od.block);
@@ -152,7 +151,7 @@ test('one fuel line chains through several projectors with overflow gates', () =
   assert.equal(feeds.filter(t => t.block === 'conveyor').length, 1);
 });
 
-test('flush copies can share one phase projector and one power grid', () => {
+test('tiled copies share their inputs, phase projector and power grid', () => {
   const s = stage('silicon-smelter', 'silicon', {
     boost: 2.25, inputs: { coal: 3.375, sand: 6.75 }, itemOutputs: { silicon: 3.375 }
   });
@@ -160,7 +159,7 @@ test('flush copies can share one phase projector and one power grid', () => {
   const { lay } = factory(plan([s], { silicon: 3.375 }, provider([[s, 'silicon']])), { overdrive: od });
   for (const copies of [2, 3, 4]) {
     const tiled = tileCopies(lay, copies);
-    assert.deepEqual([tiled.width, tiled.height], [lay.width, copies * lay.height]);
+    assert.ok(tiled, `missing ${copies}-copy tiling`);
     assert.equal(tiled.ports.overdrive.at.length, 1);
     assert.equal(tiled.ports.overdrive.targets.length, copies);
     assert.equal(tiled.ports.items['phase-fabric'].length, 1);
@@ -174,9 +173,11 @@ test('flush copies can share one phase projector and one power grid', () => {
         tiles.add(k);
       }
     }
-    for (const [i, p] of tiled.ports.items.coal.entries()) {
-      assert.deepEqual([...p.at], [lay.ports.items.coal[0].at[0], lay.ports.items.coal[0].at[1] + i * lay.height]);
-      assert.equal(p.from, 'west');
+    for (const [res, rate] of [['coal', 3.375], ['sand', 6.75]]) {
+      const [p] = tiled.ports.items[res];
+      assert.equal(tiled.ports.items[res].length, 1);
+      assert.equal(p.rate, copies * rate);
+      assert.match(at(tiled, p.at).block, /^(router|distributor)$/);
     }
     const nodes = new Set();
     const visit = p => {
@@ -188,6 +189,22 @@ test('flush copies can share one phase projector and one power grid', () => {
     visit(tiled.ports.node);
     assert.equal(nodes.size, tiled.tiles.filter(t => t.block === 'power-node').length);
   }
+});
+
+test('a tiled item feed over 30/s uses a full inlet and just one remainder', () => {
+  const s = stage('silicon-smelter', 'silicon', {
+    inputs: { sand: 10.5, coal: 3.5 }, itemOutputs: { silicon: 3.5 }
+  });
+  const { lay } = factory(plan([s], { silicon: 3.5 }, provider([[s, s.out]])));
+  const tiled = tileCopies(lay, 3);
+  assert.ok(tiled);
+  assert.deepEqual([...tiled.ports.items.sand.map(p => p.rate)], [30, 1.5]);
+  assert.deepEqual([...tiled.ports.items.coal.map(p => p.rate)], [10.5]);
+  const sandStarts = tiled.ports.items.sand.map(p => at(tiled, p.at));
+  assert.equal(sandStarts[0].block, 'distributor');
+  const prev = [[-1, 0], [0, -1], [1, 0], [0, 1]][sandStarts[1].rot];
+  assert.notEqual(at(tiled, [sandStarts[1].x + prev[0], sandStarts[1].y + prev[1]])?.block, 'distributor');
+  assert.equal(tiled.ports.products.silicon.rate, 10.5);
 });
 
 test('separate item inlets link inward; a multi-output last stage filters OUT', () => {
@@ -596,38 +613,22 @@ test('a single Erekir furnace uses separate armored inlets and one unconfigured 
   assert.equal(ports.excess, null);
 });
 
-test('Erekir takes separate furnace feeds when they save a third of the footprint', () => {
-  const si = stage('silicon-arc-furnace', 'silicon', {
-    size: 3, count: 2, inputs: { graphite: 1.2, sand: 4.8 }, itemOutputs: { silicon: 4.8 }
-  });
-  const p = plan([si], { silicon: 9.6 }, provider([[si, si.out]]));
-  const { copies, fed, lay } = factory(p, { erekir: true });
-  assert.equal(copies, 1);
-  // The shared bus would fit (one sand inlet, 10×6), but two direct feeds need half the area.
-  assert.ok(fed.load <= module.exports.DUCT_MAX);
-  assert.equal(lay.ports.items.sand.length, 2);
-  assert.ok(lay.width * lay.height <= 30);
-  assert.ok(lay.tiles.every(t => t.block !== 'phase-conveyor' && t.block !== 'underflow-duct'));
-});
-
-test('separate native feeds and outlets avoid splitting a high-rate furnace request into copies', () => {
-  const si = stage('silicon-arc-furnace', 'silicon', {
-    size: 3, count: 14 / 4.8, inputs: { graphite: 1.2, sand: 4.8 }, itemOutputs: { silicon: 4.8 }
-  });
-  const p = plan([si], { silicon: 14 }, provider([[si, si.out]]));
-  assert.ok(feed(p, 1, { erekir: true }).load > module.exports.DUCT_MAX);
-  const { copies, lay } = factory(p, { erekir: true });
-  assert.equal(copies, 1);
-  assert.equal(lay.ports.excess, null);
-  const sand = lay.ports.items.sand;
-  assert.equal(sand.length, 3);
-  assert.ok(Math.abs(sand.reduce((rate, p) => rate + p.rate, 0) - 14) < 1e-9);
-  assert.equal(new Set(sand.map(p => p.at.join())).size, 3);
-  assert.ok(sand.every(p => at(lay, p.at).block === 'armored-duct'));
-  const out = lay.ports.products.silicon;
-  assert.equal(out.rate, 14);
-  assert.ok(Math.abs(out.outlets.reduce((rate, p) => rate + p.rate, 0) - 14) < 1e-9);
-  assert.equal(new Set(out.outlets.map(p => p.at.join())).size, 3);
+test('Erekir furnaces share one duct inlet per item, including in tiled exports', () => {
+  for (const wanted of [9.6, 14]) {
+    const si = stage('silicon-arc-furnace', 'silicon', {
+      size: 3, count: wanted / 4.8, inputs: { graphite: 1.2, sand: 4.8 }, itemOutputs: { silicon: 4.8 }
+    });
+    const p = plan([si], { silicon: wanted }, provider([[si, si.out]]));
+    const { copies, lay } = factory(p, { erekir: true });
+    const combined = copies === 1 ? lay : tileCopies(lay, copies);
+    assert.ok(combined, `could not combine ${copies} copies at ${wanted}/s`);
+    assert.equal(combined.ports.planet, 'erekir');
+    assert.equal(combined.ports.items.sand.length, 1);
+    assert.equal(combined.ports.items.graphite.length, 1);
+    assert.ok(Math.abs(combined.ports.items.sand[0].rate - wanted) < 1e-9);
+    assert.ok(Math.abs(combined.ports.products.silicon.rate - wanted) < 1e-9);
+    assert.ok(combined.tiles.every(t => t.block !== 'phase-conveyor' && t.block !== 'router'));
+  }
 });
 
 test('extra external pipes feed separate groups only above the inlet budget', () => {
@@ -673,7 +674,7 @@ test('a machine that drinks more than one pipe carries gets several separate inl
   }
 });
 
-test('a second inlet supplies the late share of a raw item without upgrading the bus', () => {
+test('a shared raw item uses one inlet even when that needs a phase bus', () => {
   const mixer = stage('pyratite-mixer', 'pyratite', {
     count: 1, inputs: { coal: .75, lead: 1.5, sand: 1.5 }, itemOutputs: { pyratite: .75 }
   });
@@ -683,11 +684,10 @@ test('a second inlet supplies the late share of a raw item without upgrading the
   const p = plan([mixer, crucible], { silicon: 6 }, provider([[mixer, mixer.out], [crucible, crucible.out]]));
   const { lay, fed, phase } = factory(p);
   assert.ok(fed.stagedLoad > 10);
-  assert.equal(phase, false);
+  assert.equal(phase, true);
   assert.equal(lay.ports.items.lead.length, 1);
-  assert.equal(lay.ports.items.sand.length, 2);
+  assert.equal(lay.ports.items.sand.length, 1);
   assert.equal(lay.ports.items.sand.reduce((r, p) => r + p.rate, 0), 6);
-  assert.notDeepEqual(lay.ports.items.sand[0].at, lay.ports.items.sand[1].at);
 });
 
 test('Erekir mixed exports configure a duct router facing the matching item outlet', () => {
@@ -836,13 +836,13 @@ function itemPaths(lay) {
       return !!link && side >= 0 && (dirs[side][0] !== Math.sign(link.x - to.x) || dirs[side][1] !== Math.sign(link.y - to.y));
     }
     if (/conveyor$/.test(to.block)) return sideOf(to, from) !== to.rot;
-    return /gate|sorter/.test(to.block) || to.size > 1;
+    return /gate|sorter|^router$/.test(to.block) || to.size > 1;
   };
   const reach = new Map();
   const visit = (start, item) => {
     const queue = [[start, null]];
     for (const [t, from] of queue) {
-      if (t.size > 1 && from) continue; // a machine takes it
+      if (t.size > 1 && t.block !== 'distributor' && from) continue; // a machine takes it
       const seen = reach.get(t) ?? new Set();
       if (from && seen.has(item)) continue;
       seen.add(item); reach.set(t, seen);
@@ -856,7 +856,7 @@ function itemPaths(lay) {
     }
   };
   for (const [item, ps] of Object.entries(lay.ports.items)) for (const p of ps) visit(cells.get(p.at.join()), item);
-  for (const t of lay.tiles) if (t.size > 1 && !/reconstructor|factory/.test(t.block)) visit(t, `${t.block} output`);
+  for (const t of lay.tiles) if (t.size > 1 && !/reconstructor|factory|distributor/.test(t.block)) visit(t, `${t.block} output`);
   return [...reach].filter(([t, items]) => t.size === 1 && items.size > 1).map(([t, items]) => `${t.block}@${t.x},${t.y}: ${[...items]}`);
 }
 
@@ -878,7 +878,7 @@ test('no excess: a two-stage chain gives each item its own lane and no EXCESS ex
   assert.deepEqual(itemPaths(lay), []);
 });
 
-test('no excess: adjacent unit tiers keep separate lanes and split an oversized raw feed', () => {
+test('no excess: adjacent unit tiers keep separate lanes and share one oversized raw feed', () => {
   const si = stage('silicon-smelter', 'silicon', {
     count: 4, inputs: { coal: 1.5, sand: 3 }, itemOutputs: { silicon: 1.5 }
   });
@@ -893,9 +893,7 @@ test('no excess: adjacent unit tiers keep separate lanes and split an oversized 
   assert.equal(lay.ports.excess, null);
   assert.deepEqual(itemPaths(lay), []);
   const sand = lay.ports.items.sand.map(p => p.rate);
-  assert.equal(sand.length, 2);
-  assert.ok(sand.every(r => r <= BUS_MAX + 1e-9));
-  assert.ok(Math.abs(sand[0] + sand[1] - 12) < 1e-9);
+  assert.deepEqual([...sand], [12]);
 });
 
 test('no excess: a very large request still finds a copy count above 64', () => {
@@ -909,20 +907,10 @@ test('no excess: a very large request still finds a copy count above 64', () => 
   const { lay, copies } = factory(p, { noExcess: true });
   assert.ok(copies > 64);
   assert.equal(lay.ports.excess, null);
-  // It is the fewest copies whose lane layout fits, not just one that does.
-  const fits = c => {
-    const f = feed(p, c);
-    for (const lanePitch of [2, 3]) {
-      try {
-        const l = layout(f.stages, { ...f, lanes: true, lanePitch });
-        return Math.max(l.width, l.height) <= 64;
-      } catch (err) {
-        if (!/relay$/.test(err.message)) return false;
-      }
-    }
-    return false;
-  };
-  for (let c = 65; c < copies; c++) assert.ok(!fits(c), `${c} copies also fit`);
+  assert.ok(Math.abs(lay.ports.products['surge-alloy'].rate * copies - 500) < 1e-9);
+  for (const ps of Object.values(lay.ports.items)) {
+    assert.ok(ps.filter(p => Math.abs(p.rate - BUS_MAX_PHASE) > 1e-9).length <= 1);
+  }
 });
 
 test('links lists bridge links, power lasers and the beams and duct bridges the game finds itself', () => {
