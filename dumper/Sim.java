@@ -17,6 +17,7 @@ import java.util.*;
  *  args: schematic-base64-file ports-json seconds
  *  -Dverify=true checks that outputs meet their labels and all blocks have power.
  *  -Dplanet=erekir checks planet compatibility even for old, untagged exports.
+ *  -DplayerPlans=true validates the imported schematic with the player placement planner.
  *  Use a long, cycle-aligned sample window for exact rates. */
 public class Sim implements ApplicationListener {
     static String[] args;
@@ -55,11 +56,11 @@ public class Sim implements ApplicationListener {
                         };
                     }};
                     counter.init();
-                    attach(outside(port, 1), counter, team, port.build.rotation);
+                    attach(outside(port, 1, portDirection(port, spec, false)), counter, team, port.build.rotation);
                 }
                 case "liquid" -> {
                     liquid = Vars.content.liquid(name);
-                    out = outside(port, 1);
+                    out = outside(port, 1, portDirection(port, spec, false));
                     attach(out, erekir ? Blocks.reinforcedLiquidRouter : Blocks.liquidRouter, team, port.build.rotation);
                 }
                 case "unit" -> {
@@ -105,7 +106,21 @@ public class Sim implements ApplicationListener {
         return group.isArray() ? group : List.of(group); // old fixture exports had one port object per resource
     }
     static Tile outside(Tile port, int sign) {
-        int dir = port.build.rotation;
+        return outside(port, sign, port.build.rotation);
+    }
+    static int portDirection(Tile port, JsonValue spec, boolean input) {
+        // Non-rotating blocks lose their encoded byte rotation in toPlans.
+        // Connect test equipment from the same labeled side a player uses.
+        int side = switch (spec.getString(input ? "from" : "side", "")) {
+            case "east" -> 0;
+            case "north" -> 1;
+            case "west" -> 2;
+            case "south" -> 3;
+            default -> -1;
+        };
+        return Boolean.getBoolean("playerPlans") && side >= 0 ? (side + (input ? 2 : 0)) % 4 : port.build.rotation;
+    }
+    static Tile outside(Tile port, int sign, int dir) {
         return Vars.world.tile(port.x + sign * Geometry.d4x(dir), port.y + sign * Geometry.d4y(dir));
     }
     static void attach(Tile tile, Block block, Team team, int dir) {
@@ -141,8 +156,21 @@ public class Sim implements ApplicationListener {
             Vars.state.rules.unitCap = 100;
             Vars.state.set(GameState.State.playing);
             Team team = Team.sharded;
-            for (var st : s.tiles) Vars.world.tile(ox + st.x, oy + st.y).setBlock(st.block, team, st.rotation);
-            for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && st.config != null) b.configureAny(st.config); }
+            if (Boolean.getBoolean("playerPlans")) {
+                // Desktop and mobile both turn a pasted schematic into these build plans.
+                // This checks a larger import against that path rather than just setBlock.
+                var plans = new Schematics().toPlans(s, ox + s.width / 2, oy + s.height / 2, true);
+                if (plans.size != s.tiles.size) throw new IllegalStateException("placement planner filtered blocks from imported schematic");
+                for (var p : plans) {
+                    if (!p.placeable(team)) throw new IllegalStateException("cannot place " + p.block.name + " at " + p.x + "," + p.y);
+                    p.tile().setBlock(p.block, team, p.rotation);
+                }
+                for (var p : plans) if (p.config != null) p.build().configureAny(p.config);
+                System.out.printf("Player placement plans: %d/%d blocks (%dx%d)%n", plans.size, s.tiles.size, s.width, s.height);
+            } else {
+                for (var st : s.tiles) Vars.world.tile(ox + st.x, oy + st.y).setBlock(st.block, team, st.rotation);
+                for (var st : s.tiles) { var b = Vars.world.build(ox + st.x, oy + st.y); if (b != null && st.config != null) b.configureAny(st.config); }
+            }
             var itemPorts = new ArrayList<JsonValue>();
             var rawNames = new ArrayList<String>();
             for (JsonValue group : ports.get("items")) for (JsonValue in : inlets(group)) {
@@ -162,16 +190,20 @@ public class Sim implements ApplicationListener {
             }
             for (int j = 0; j < raws.length; j++) {
                 JsonValue in = itemPorts.get(j);
-                Tile port = at(in.get("at"), ox, oy), back = outside(port, -1);
+                Tile port = at(in.get("at"), ox, oy);
+                int dir = portDirection(port, in, true);
+                Tile back = outside(port, -1, dir);
                 entries[j] = port.build;
-                attach(back, erekir ? Blocks.duct : Blocks.conveyor, team, port.build.rotation);
+                attach(back, erekir ? Blocks.duct : Blocks.conveyor, team, dir);
                 belts[j] = back.build;
                 want[j] = in.getFloat("rate") * feedScale / 60f;
             }
             var liquids = new ArrayList<LiquidFeed>();
             if (ports.has("liquids")) for (JsonValue group : ports.get("liquids")) for (JsonValue in : inlets(group)) {
-                Tile port = at(in.get("at"), ox, oy), back = outside(port, -1);
-                attach(back, erekir ? Blocks.reinforcedConduit : Blocks.pulseConduit, team, port.build.rotation);
+                Tile port = at(in.get("at"), ox, oy);
+                int dir = portDirection(port, in, true);
+                Tile back = outside(port, -1, dir);
+                attach(back, erekir ? Blocks.reinforcedConduit : Blocks.pulseConduit, team, dir);
                 liquids.add(new LiquidFeed(group.name, back.build, port.build, Vars.content.liquid(group.name), in.getFloat("rate") * feedScale));
             }
             if (!ports.get("excess").isNull() && !Boolean.getBoolean("blockExcess")) attach(outside(at(ports.get("excess"), ox, oy), 1), Blocks.itemVoid, team, 0);

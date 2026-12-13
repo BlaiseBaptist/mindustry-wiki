@@ -206,3 +206,13 @@ test('Horizon keeps its compact individual layout and tiles eight copies on capp
   assert.equal(products.horizon.rate, .4);
   assert.equal(excesses.length, 0);
 });
+
+test('a smaller standalone copy does not hide a working alternate tiled layout', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/erekir-mixed-data.json', import.meta.url)));
+  const { copies, lay, tiled } = await calculator(data)('silicon=3&oxide=3&raw=water&p=erekir');
+  assert.equal(copies, 3);
+  assert.ok(lay.width * lay.height * copies < 480);
+  assert.equal(tiled.copies, 2);
+  assert.equal(tiled.lay.ports.products.oxide.outlets.length, 2);
+  assert.equal(tiled.lay.ports.products.oxide.rate, 3);
+});

@@ -446,6 +446,11 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     ].filter(Boolean).join(' ');
     const bytes = await Blueprint.encode(lay, { name: `${title} factory (wiki)`, description }, contentIds(), deflate);
     let combined = Blueprint.tileCopies(lay, copies), combinedCopies = copies;
+    if (!combined && factory.tileFallback) {
+      const fallback = factory.tileFallback;
+      combined = Blueprint.tileCopies(fallback.lay, fallback.copies);
+      if (combined) combinedCopies = fallback.copies;
+    }
     if (!combined) {
       const alternative = factory.horizonTile?.();
       if (alternative) { combined = alternative.lay; combinedCopies = alternative.copies; }

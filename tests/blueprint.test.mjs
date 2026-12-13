@@ -690,7 +690,7 @@ test('a shared raw item uses one inlet even when that needs a phase bus', () => 
   assert.equal(lay.ports.items.sand.reduce((r, p) => r + p.rate, 0), 6);
 });
 
-test('Erekir mixed exports configure a duct router facing the matching item outlet', () => {
+test('Erekir independent item and liquid products use direct outlets', () => {
   const si = stage('silicon-arc-furnace', 'silicon', {
     size: 3, count: 3 / 4.8, inputs: { graphite: 1.2, sand: 4.8 }, itemOutputs: { silicon: 4.8 }
   });
@@ -700,13 +700,11 @@ test('Erekir mixed exports configure a duct router facing the matching item outl
   const p = plan([si, el], { silicon: 3, hydrogen: 6, ozone: 4 }, provider([[si, si.out], [el, 'hydrogen', 'ozone']]));
   const { lay } = factory(p, { erekir: true });
   const { products, liquids } = lay.ports;
-  const filter = lay.tiles.find(t => t.block === 'duct-router');
-  const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][filter.rot];
-  assert.equal(filter.config.item, 'silicon');
-  // The outlet is straight ahead of the filter, either adjacent or past one duct.
-  const ahead = [1, 2].find(k => products.silicon.at[0] === filter.x + k * dx && products.silicon.at[1] === filter.y + k * dy);
-  assert.ok(ahead);
-  for (let k = 1; k < ahead; k++) assert.match(lay.tiles.find(t => t.x === filter.x + k * dx && t.y === filter.y + k * dy).block, /duct/);
+  assert.ok(lay.tiles.every(t => t.block !== 'duct-router'));
+  assert.match(lay.tiles.find(t => t.x === products.silicon.at[0] && t.y === products.silicon.at[1]).block, /^(?:armored-)?duct$/);
+  const furnace = lay.tiles.find(t => t.block === 'silicon-arc-furnace');
+  const [x, y] = products.silicon.at;
+  assert.equal(Math.abs(furnace.x - x) + Math.abs(furnace.y - y), 2);
   const at = ([x, y]) => lay.tiles.find(t => t.x === x && t.y === y);
   const ports = [products.hydrogen.at, products.ozone.at, liquids.water[0].at];
   assert.equal(new Set(ports.map(xy => xy.join())).size, 3);
@@ -871,6 +869,8 @@ test('no excess: a two-stage chain gives each item its own lane and no EXCESS ex
   assert.ok(factory(p()).lay.ports.excess);
   const { lay } = factory(p(), { noExcess: true });
   assert.equal(lay.ports.excess, null);
+  // Compaction keeps the separate-lane layout within a bounded footprint.
+  assert.ok(lay.width * lay.height <= 210, `${lay.width}×${lay.height}`);
   assert.ok(!lay.tiles.some(t => /sorter/.test(t.block)));
   assert.deepEqual(Object.keys(lay.ports.items).sort(), ['coal', 'copper', 'lead', 'sand', 'titanium']);
   assert.ok(Object.values(lay.ports.items).every(ps => ps.length === 1));
@@ -954,4 +954,35 @@ test('two west-fed surge factories share all five item inlets', () => {
     assert.equal(tiled.ports.items[res][0].rate, 2 * ps[0].rate);
   }
   assert.equal(tiled.ports.products['surge-alloy'].outlets.length, 2);
+});
+
+test('banked lanes split a raw supply at phase capacity and preserve its route to a later stage', () => {
+  const si = stage('silicon-smelter', 'silicon', {
+    inputs: { coal: 4, sand: 7 }, itemOutputs: { silicon: 2 }
+  });
+  const surge = stage('surge-smelter', 'surge-alloy', {
+    size: 3, inputs: { silicon: 10, sand: .5 }, itemOutputs: { 'surge-alloy': 1 }
+  });
+  const p = plan([surge, si], { 'surge-alloy': 1 }, provider([[si, si.out], [surge, surge.out]]));
+  const f = feed(p, 1);
+  const lay = layout(f.stages, { ...f, bankedLanes: true, compact: true });
+  const sand = lay.ports.items.sand;
+  assert.deepEqual([...sand.map(p => p.rate)], [BUS_MAX_PHASE, f.raw.sand - BUS_MAX_PHASE]);
+  for (const p of sand) {
+    const inlet = at(lay, p.at);
+    assert.equal(inlet.block, 'phase-conveyor');
+    const [dx, dy] = inlet.config.point;
+    assert.equal(at(lay, [inlet.x + dx, inlet.y + dy]).block, 'phase-conveyor');
+  }
+  assert.deepEqual(Object.keys(lay.ports.items).sort(), ['coal', 'sand']);
+  assert.equal(lay.tiles.filter(t => t.block === 'silicon-smelter').length, 5);
+  assert.equal(lay.ports.excess, null);
+  assert.deepEqual(itemPaths(lay), []);
+  const tiled = tileCopies(lay, 2);
+  if (tiled) {
+    assert.equal(tiled.ports.products['surge-alloy'].rate, 2);
+    for (const ps of Object.values(tiled.ports.items)) {
+      assert.ok(ps.filter(p => Math.abs(p.rate - BUS_MAX_PHASE) > 1e-9).length <= 1);
+    }
+  }
 });

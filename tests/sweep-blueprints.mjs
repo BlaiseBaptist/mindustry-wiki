@@ -34,7 +34,7 @@ for (const planet of ['serpulo', 'erekir', '']) {
       bp = { why: [String(err)] };
     }
     rows.push({ planet: planet || 'any', res, choice, rate, hash: hash.toString(),
-      ...(bp.lay ? { copies: bp.copies } : { why: bp.why }) });
+      ...(bp.lay ? { copies: bp.copies, area: bp.lay.width * bp.lay.height * bp.copies, tiled: !!bp.tiled } : { why: bp.why }) });
   }
 }
 writeFileSync(out, JSON.stringify({ version: data.version, rows }, null, 2) + '\n');
