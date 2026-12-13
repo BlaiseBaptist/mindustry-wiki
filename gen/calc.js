@@ -113,7 +113,7 @@
   };
   const recipeFor = res => {
     const c = candidates(res);
-    const want = state.use[res] ?? (state.scrap ? SCRAP_PREF[res] : undefined) ?? (res === 'power' ? POWER_DEFAULT[state.planet] : null);
+    const want = state.use[res] ?? (state.scrap ? SCRAP_PREF[res] : undefined) ?? (res === 'power' ? POWER_DEFAULT[state.planet] ?? POWER_DEFAULT.serpulo : null);
     let chosen = c.find(r => r.key === want) ?? c.find(r => r.block === want) ?? c[0];
     // Where we'd drill or pump anyway, use the default drill/pump if it can get this resource.
     // A hand-picked recipe always wins, and so do crafters, imports and scrap.
@@ -428,7 +428,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     if (makePower && !generatorRecipe) return { why: ['Power has no in-factory generator; choose a power recipe and turn off “supplied”'] };
     if (makePower) {
       const limit = generatorLimit(generatorRecipe);
-      if (limit) return { why: [`${B[generatorRecipe.block].name}: ${limit}`] };
+      if (limit) return { powerLimit: true, why: [`${B[generatorRecipe.block].name}: ${limit}`] };
       if (odInfo()) return { why: ['Turn off overdrive to make a generator blueprint; its fuel and power rates are rated without overdrive'] };
       // The tree uses fractional buildings and counts terrain extraction
       // outside the blueprint. Re-expand once for the fuel route, then size
@@ -483,7 +483,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     // establishing pressure at the generator. Don't rate that grid as autonomous.
     if (generatorRecipe?.inputs?.water && plan.source.get('water')?.block === 'water-extractor' &&
         stages.some(s => !s.generation && s.liquidInputs.water)) {
-      return { why: ['The generator cannot share internally pumped water with other machines in this layout. Mark water as supplied or choose a different generator.'] };
+      return { powerLimit: true, why: ['The generator cannot share internally pumped water with other machines in this layout. Mark water as supplied or choose a different generator.'] };
     }
     const factory = Blueprint.factory(plan, { erekir, overdrive: od && { ...od, internal }, noExcess, generation, gameVersion: D.version });
     if (factory.why) return without([factory.why]);

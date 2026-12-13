@@ -47,6 +47,11 @@ test('power only wires whole real generators, fuel and a grid, not an item outpu
   assert.match(inflateSync(bp.bytes.subarray(5)).toString(), /Connect your grid to the power node/);
 });
 
+test('without a planet filter, a power request defaults to an exportable generator', async () => {
+  const bp = await get('power=100&p=');
+  assert.deepEqual(budget(bp), [120, 0, 120]);
+});
+
 test('mixed exports keep the material outlet and count real placed load before promising net power', async () => {
   const bp = await get('silicon=1&power=40&gen=1&p=serpulo');
   assert.deepEqual(budget(bp), [120, 30, 90]); // no second implicit generator stack
@@ -98,6 +103,7 @@ test('unsafe or unsupported generators say why instead of exporting an unwired s
   ]) {
     const bp = await get(`power=100&use.power=${key}&p=serpulo`);
     assert.match(bp.why[0], reason);
+    assert.equal(bp.powerLimit, true);
     assert.equal(bp.bytes, undefined);
   }
 });
