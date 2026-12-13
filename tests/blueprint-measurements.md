@@ -655,12 +655,13 @@ rectangle multiplied by the required copy count, not just occupied cells.
 | 88 calculator fixtures | 50,679 | 35,309 | 30.33% |
 | 9 No excess fixtures | 8,015 | 5,112 | 36.22% |
 | 6 self-feeding dome fixtures | 1,810 | 1,705 | 5.80% |
-| 395 wired scenarios in the default recipe sweep | 474,519 | 471,875 | 0.56% |
+| 395 wired scenarios in the default recipe sweep | 474,519 | 331,687 | 30.10% |
 | 324 previously wired scenarios in the No excess sweep | 572,348 | 333,818 | 41.68% |
 
-The broad sweep does not enable overdrive and doesn't benefit from the
-boosted deep-unit layout; it still wires the same 395 scenarios. The
-No excess sweep wires 12 new scenarios (336 total). None of
+The broad sweep does not enable overdrive. Its biggest savings come
+from folding stock unboosted unit factories, and it still wires all 395
+previously supported scenarios. The No excess sweep wires 12 new scenarios
+(336 total). None of
 these percentages is a guarantee for an individual layout. The main
 self-feeding dome fixture is unchanged; its extractor and surge variants
 get smaller. Some large individual layouts grow when the packed inlet
@@ -699,8 +700,8 @@ payload line stays straight. Both sides of it are used for item feeds,
 and the reconstructors retain separate cryofluid inlets. All six crafting
 intermediates stay on site.
 
-At 1 unit/min, the seven stock T5 requests total **112,990 → 54,345
-tiles (−51.90%)**. At the nominal recipe request of 0.25 unit/min, each
+At 1 unit/min, the seven stock T5 requests total **112,990 → 49,665
+tiles (−56.04%)**: five 33×43 copies each. At the nominal recipe request of 0.25 unit/min, each
 needs two 35×36 copies rather than three larger mixed-bus copies. The
 folded layout is only enabled at these two verified rates and uses no
 overdrive. Fourteen native placement and 96,000-second Sim checks passed:
@@ -714,3 +715,12 @@ java --enable-native-access=ALL-UNNAMED -DplayerPlans=true -Dfeed=1 -Dverify=tru
   -cp build/banked-classes:vendor/server-release.jar Sim \
   build/folded-unit-chain/reign.b64 build/folded-unit-chain/reign.json 96000
 ```
+
+At four times their nominal recipe rate, the stock Serpulo Scepter, Quad
+and Vela requests can also use five folded copies. Their total areas are
+4,625, 4,625 and 4,350 tiles respectively (4,896 each at #15). Each made
+427 units per copy in the measured half of a 96,000-second simulation
+(426.67 requested). The coolant inlet has 12% delivery headroom for
+bursts; the test measured 47.994 cryofluid/s consumed on the 53.76/s inlet.
+Other four-tier layouts keep the existing wiring if folding is ineligible
+or doesn't save area.

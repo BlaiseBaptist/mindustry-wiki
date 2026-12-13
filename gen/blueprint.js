@@ -407,7 +407,7 @@
 
   function layout(order, { phase = false, erekir = false, raw = {}, inletRows = {}, liquids = {}, products = {},
     tail = [], dedicated, inletsByRow, overdrive, lanes = false, lanePitch = 2, credits, pack = 0, load = 0, busMax = Infinity,
-    compact: squeeze = false, flush = 0, flushMode = 0, fuelNear = false, bankedLanes = false, isolatedItems = 0, fold = 0 } = {}) {
+    compact: squeeze = false, flush = 0, flushMode = 0, fuelNear = false, bankedLanes = false, isolatedItems = 0, fold = 0, foldOrder = 0, compactAcross = false } = {}) {
     lanes ||= bankedLanes;
     const BRIDGE = erekir ? 'duct' : SERPULO_BRIDGE;
     const PIPE = erekir ? 'reinforced-conduit' : SERPULO_PIPE;
@@ -1167,6 +1167,8 @@
         // Each material panel retains the dedicated-item gates, but the
         // independent panels (unlike snake rows) can share a horizontal band.
         const order = rows.slice(0, -1);
+        if (foldOrder === 1) order.sort((a, b) => b.height - a.height || b.w - a.w);
+        if (foldOrder === 2) order.sort((a, b) => b.w - a.w || b.height - a.height);
         const shelves = [];
         for (const r of order) {
           let shelf = shelves.find(b => b.width + r.w <= fold);
@@ -1600,7 +1602,8 @@
       // Large reconstructors drink in bursts while they hold a payload.
       // Separate their external lines and give each a little headroom above
       // its average draw; a backed-up inlet then accepts only what it uses.
-      const splitUnitStages = bankedLanes && Object.hasOwn(liquids, res) && users.length > 1 && users.every(c => c.l.s.unit);
+      const splitUnitStages = bankedLanes && Object.hasOwn(liquids, res) &&
+        (users.length > 1 || fold && users.length === 1) && users.every(c => c.l.s.unit);
       if (splitExport || splitUnitStages || waste.length || liquids[res] > PIPE_MAX_EXTERNAL + 1e-9 ||
           Object.hasOwn(liquids, res) && users.some(c => externalPipes(c.l.s, res) > 1)) {
         // Divide an external supply by nearby consumers. The new pipes stay
@@ -2359,8 +2362,8 @@
       let count = 0;
       for (let changed = true; changed && count < limit;) {
         changed = false;
-        for (const ax of [1, 0]) if (count < limit && compactAxis(ax)) { count++; changed = true; }
-        for (const axis of ['y', 'x']) {
+        for (const ax of compactAcross ? [0, 1] : [1, 0]) if (count < limit && compactAxis(ax)) { count++; changed = true; }
+        for (const axis of compactAcross ? ['x', 'y'] : ['y', 'x']) {
           const all = [...tiles.values()];
           const along = t => axis === 'y' ? t.y : t.x;
           const min = Math.min(...all.map(t => along(t) - lo(t))), max = Math.max(...all.map(t => along(t) + hi(t)));
@@ -3489,33 +3492,49 @@
     // inlets during layout; only shared internal circuits limit the copy count.
     const pipesFit = f => internalLiquids(f).every(([, r]) => r <= PIPE_MAX + 1e-9);
     const tryVerifiedFolded = () => {
-      // The stock unboosted v160.8 T5 chains use folded shelves at their
-      // nominal recipe request and at four times that request. Both loads
-      // were checked in-game with enough payload lanes to cover handoffs.
       const [lane] = plan.unitLanes;
-      const stock = 'graphite-press,kiln,phase-weaver,plastanium-compressor,silicon-smelter,surge-smelter';
       if (String(gameVersion) !== '160.8' || erekir || noExcess || overdrive || plan.tail.length ||
           plan.unitLanes.length !== 1 || keys(plan.targets).length !== 1 || plan.credits.size ||
-          !['reign','toxopid','eclipse','corvus','oct','omura','navanax'].includes(lane.res) ||
-          !['ground-factory','air-factory','naval-factory'].includes(lane.chain[0].block) ||
-          lane.chain.slice(1).map(s => s.block).join() !==
-            'additive-reconstructor,multiplicative-reconstructor,exponential-reconstructor,tetrative-reconstructor' ||
-          lane.chain.some(s => s.needsErekir) || plan.lines.map(s => s.block).sort().join() !== stock) return;
+          !['ground-factory', 'air-factory', 'naval-factory'].includes(lane.chain[0].block) ||
+          lane.chain.some(s => s.needsErekir)) return;
+      const tiers = lane.chain.slice(1).map(s => s.block).join();
+      const four = 'additive-reconstructor,multiplicative-reconstructor,exponential-reconstructor';
+      const stock = plan.lines.map(s => s.block).sort().join();
       const ratio = plan.targets[lane.res] / lane.chain.at(-1).unitRate;
-      const profile = [{ multiple: 1, copies: 2, width: 35 }, { multiple: 4, copies: 5, width: 33 }]
-        .find(p => Math.abs(ratio - p.multiple) < 1e-9);
-      if (!profile) return;
-      const { copies, width } = profile, fed = sized(copies);
+      let copies, profiles;
+      if (tiers === four + ',tetrative-reconstructor' &&
+          stock === 'graphite-press,kiln,phase-weaver,plastanium-compressor,silicon-smelter,surge-smelter' &&
+          ['reign', 'toxopid', 'eclipse', 'corvus', 'oct', 'omura', 'navanax'].includes(lane.res)) {
+        if (Math.abs(ratio - 1) < 1e-9) {
+          copies = 2;
+          profiles = [{ fold: 35 }];
+        } else if (Math.abs(ratio - 4) < 1e-9) {
+          copies = 5;
+          profiles = [{ fold: 33 }, { fold: 33, foldOrder: 1 }, { fold: 33, foldOrder: 2, compactAcross: true }];
+        }
+      } else if (tiers === four && Math.abs(ratio - 4) < 1e-9 &&
+          ['scepter', 'quad', 'vela', 'sei', 'antumbra', 'arkyid', 'aegires'].includes(lane.res) &&
+          stock === 'graphite-press,kiln,plastanium-compressor,silicon-smelter') {
+        copies = 5;
+        profiles = [{ fold: 25 }, { fold: 31 }];
+      }
+      if (!profiles) return;
+      const fed = sized(copies);
       if (fed.why || !fed.unitFits || !pipesFit(fed) || fed.products[lane.res].atLeast ||
           keys(fed.liquids).sort().join() !== 'cryofluid,oil') return;
       let lay;
-      try {
-        lay = layout(fed.stages, { ...fed, bankedLanes: true, compact: true, fold: width, credits: plan.credits });
-      } catch (err) {
-        if (!/^(no jam-free |no conduit route for |no room for |a power node cannot reach|power nodes could not be joined|invalid item bridge link)/.test(err.message)) throw err;
-        return;
+      for (const profile of profiles) {
+        let candidate;
+        try {
+          candidate = layout(fed.stages, { ...fed, bankedLanes: true, compact: true, ...profile, credits: plan.credits });
+        } catch (err) {
+          if (!/^(no jam-free |no conduit route for |no room for |a power node cannot reach|power nodes could not be joined|invalid item bridge link)/.test(err.message)) throw err;
+          continue;
+        }
+        if (Math.max(candidate.width, candidate.height) > SCHEM_MAX || !inletsPacked(candidate)) continue;
+        if (!lay || candidate.width * candidate.height < lay.width * lay.height) lay = candidate;
       }
-      if (Math.max(lay.width, lay.height) > SCHEM_MAX || !inletsPacked(lay)) return;
+      if (!lay) return;
       const at = new Map(lay.tiles.map(t => [`${t.x},${t.y}`, t]));
       const { items, liquids } = lay.ports;
       if (keys(items).length !== keys(fed.raw).length || keys(liquids).length !== keys(fed.liquids).length) return;
@@ -3533,7 +3552,7 @@
         if (sum(ports.map(p => p.rate)) + 1e-9 < needed ||
             ports.some(p => !(p.rate > 0 && p.rate <= PIPE_MAX_EXTERNAL + 1e-9))) return;
       }
-      return { fed, lay, phase: true, copies };
+      return { fed, lay, phase: true, copies, foldedFast: tiers !== four };
     };
     const tryVerifiedBanked = () => {
       // Validate only stock ground T5 chains with external dome fuel and
@@ -3825,8 +3844,8 @@
     // normal size. Their mixed-bus counterparts cannot export as one tiled
     // schematic, so there is no older combined layout to retain here.
     const folded = tryVerifiedFolded();
-    if (folded) return folded;
-    const banked = tryVerifiedBanked();
+    if (folded?.foldedFast) return folded;
+    const banked = folded ?? tryVerifiedBanked();
     for (let copies = 1; copies <= scan; copies++) {
       let f = tryFueled(copies === 1 ? first : sized(copies), copies);
       if (!f) continue;

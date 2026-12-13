@@ -10,9 +10,11 @@ const run = calculator(data);
 const units = ['reign', 'toxopid', 'eclipse', 'corvus', 'oct', 'omura', 'navanax'];
 const intermediates = ['silicon-smelter', 'graphite-press', 'kiln', 'plastanium-compressor', 'surge-smelter', 'phase-weaver'];
 mkdirSync(out, { recursive: true });
-for (const res of units) for (const [perMinute, count] of [[1, 5], [.25, 2]]) {
+const profiles = units.flatMap(res => [[res, 1, 5, res, 2], [res, .25, 2, `${res}-nominal`, 2]]);
+for (const res of ['scepter', 'quad', 'vela']) profiles.push([res, 8 / 3, 5, res, 1]);
+for (const [res, perMinute, count, id, coolantPorts] of profiles) {
   const rate = perMinute / 60;
-  const id = perMinute === 1 ? res : `${res}-nominal`;
+  const tier = coolantPorts === 2 ? 'tetrative' : 'exponential';
   const hash = new URLSearchParams({ [res]: rate, p: 'serpulo' }).toString();
   const { lay, copies, bytes, why } = await run(hash);
   assert.ok(lay?.foldedLanes, `${res}: ${why ?? 'no folded layout'}`);
@@ -20,8 +22,9 @@ for (const res of units) for (const [perMinute, count] of [[1, 5], [.25, 2]]) {
   assert.equal(lay.ports.products[res].rate * copies, rate);
   assert.equal(lay.ports.overdrive, undefined);
   assert.equal(lay.ports.excess, null);
-  assert.equal(lay.ports.liquids.cryofluid.length, 2);
-  assert.ok(intermediates.every(block => lay.tiles.some(t => t.block === block)));
+  assert.equal(lay.ports.liquids.cryofluid.length, coolantPorts);
+  assert.ok(intermediates.slice(0, coolantPorts === 2 ? undefined : 4)
+    .every(block => lay.tiles.some(t => t.block === block)));
   const at = new Map(lay.tiles.map(t => [`${t.x},${t.y}`, t]));
   for (const [item, ps] of Object.entries(lay.ports.items)) {
     assert.ok(ps.filter(p => p.rate < 30 - 1e-9).length <= 1, `${res}: ${item}`);
@@ -34,7 +37,7 @@ for (const res of units) for (const [perMinute, count] of [[1, 5], [.25, 2]]) {
       assert.equal(at.get(`${t.x + dx},${t.y + dy}`).block, 'phase-conveyor');
     }
   }
-  const pinned = await run(hash + `&use.${res}=tetrative-reconstructor%3A${res}`);
+  const pinned = await run(hash + `&use.${res}=${tier}-reconstructor%3A${res}`);
   assert.deepEqual(Buffer.from(pinned.bytes), Buffer.from(bytes));
   writeFileSync(join(out, `${id}.b64`), Buffer.from(bytes).toString('base64') + '\n');
   writeFileSync(join(out, `${id}.json`), JSON.stringify({ ports: lay.ports }) + '\n');
