@@ -2728,10 +2728,30 @@
         const r = partial[0].rate;
         const total = Math.max(sum(partial.map(p => p.rate)), (raw[res] ?? 0) - full.length * cap);
         if (native && (partial.length > 3 || total > cap + 1e-9) ||
-            !native && (partial.length > (total > cap + 1e-9 ? 6 : 7) || total > cap * 2 + 1e-9) ||
+            !native && (partial.length > (total > cap + 1e-9 ? lay.balancedEight ? 8 : 6 : 7) || total > cap * 2 + 1e-9) ||
             partial.some(p => !backpressure && Math.abs(p.rate - r) > 1e-9 || p.rate > branchCap + 1e-9)) return;
         const entries = partial.map(port => ({ port, back: back(port) }));
-        const result = (entries.length < 4 && total <= cap + 1e-9 && split(entries, total, 1)) || (!native && split(entries, total, 2));
+        let result;
+        if (lay.balancedEight && entries.length === 8 && total > cap) {
+          // Each of four branches gets the same share from the distributor,
+          // then splits again. Unequal groups underfeed one of the copies.
+          for (let attempt = 0; attempt < 32 && !result; attempt++) {
+            const saved = additions.length, before = new Set(reserved);
+            const sorted = entries.slice().sort((a, b) => attempt % 2 ? a.back[0] - b.back[0] || a.back[1] - b.back[1] : a.back[1] - b.back[1] || a.back[0] - b.back[0]);
+            const shift = Math.floor(attempt / 2) % entries.length;
+            const rotated = [...sorted.slice(shift), ...sorted.slice(0, shift)];
+            const pairs = Array.from({length: 4}, (_, i) => attempt >= 16 ? [rotated[i],rotated[7 - i]] : rotated.slice(2 * i, 2 * i + 2));
+            const branches = [];
+            for (const pair of pairs) {
+              const branch = split(pair, sum(pair.map(e => e.port.rate)), 1);
+              if (!branch || branch.length !== 1) break;
+              branches.push(branch[0]);
+              reserved.add(key(branch[0].back));
+            }
+            if (branches.length === 4) result = split(branches, total, 2);
+            if (!result) { rollback(saved); reserved.clear(); for (const k of before) reserved.add(k); }
+          }
+        } else result = (entries.length < 4 && total <= cap + 1e-9 && split(entries, total, 1)) || (!native && split(entries, total, 2));
         if (!result) return;
         for (const { back } of result) reserved.add(key(back));
         grouped[res] = [...full, ...result.map(({ port }) => port)];
@@ -2850,7 +2870,7 @@
 
   // Treat a copy's rectangle as the repeat pitch. Only offer a combined
   // schematic if port clearances, transport and a single grid survive the seam.
-  function tileCopies(lay, copies) {
+  function tileCopies(lay, copies, { balancedEight = false, verticalClearance = 0 } = {}) {
     if (copies < 2 || copies > SCHEM_MAX * SCHEM_MAX / (lay.width * lay.height)) return;
     const { ports } = lay;
     const native = ports.planet === 'erekir';
@@ -2859,7 +2879,7 @@
     const isNode = t => t.block === (native ? 'beam-node' : 'power-node');
     const layouts = [0, 1, 2, 3, 5, 7].flatMap(pitch => Array.from({ length: copies }, (_, i) => {
       const cols = i + 1, rows = Math.ceil(copies / cols);
-      return { cols, rows, pitch, width: lay.width * cols + pitch * (cols - 1), height: lay.height * rows + pitch * (rows - 1) };
+      return { cols, rows, pitch, width: lay.width * cols + pitch * (cols - 1), height: lay.height * rows + (pitch + verticalClearance) * (rows - 1) };
     })).filter(p => Math.max(p.width, p.height) <= SCHEM_MAX)
       .sort((a, b) => a.pitch - b.pitch || a.cols * a.rows - b.cols * b.rows || Math.max(a.width, a.height) - Math.max(b.width, b.height));
     for (const { cols, rows, pitch, width, height } of layouts) {
@@ -2875,7 +2895,7 @@
       };
       let safe = true;
       for (let i = 0; i < copies && safe; i++) {
-        const ox = i % cols * (lay.width + pitch), oy = Math.floor(i / cols) * (lay.height + pitch);
+        const ox = i % cols * (lay.width + pitch), oy = Math.floor(i / cols) * (lay.height + pitch + verticalClearance);
         const at = ([x, y]) => [x + ox, y + oy];
         const move = p => ({ ...p, at: at(p.at), ...(p.mark ? { mark: at(p.mark) } : {}), ...(p.craftAt ? { craftAt: at(p.craftAt) } : {}) });
         const map = new Map();
@@ -3054,7 +3074,7 @@
         }
       }
       if (safe) {
-        const result = packInlets({ tiles, width, height, ports: joined, phase: lay.phase, rows: lay.rows, cols, stacks: rows });
+        const result = packInlets({ tiles, width, height, ports: joined, phase: lay.phase, rows: lay.rows, cols, stacks: rows, balancedEight });
         if (result) return result;
       }
     }
@@ -3092,7 +3112,7 @@
   // projector. Each copy then makes enough for its own projectors plus 10%,
   // even while its fuel crafters are unboosted: they sit inside the projector's
   // range, so the projector could never start (or recover) otherwise.
-  function factory(plan, { erekir = false, overdrive, noExcess = false } = {}) {
+  function factory(plan, { erekir = false, overdrive, noExcess = false, gameVersion } = {}) {
     const hasBus = plan.tail.length || plan.lines.some(s => keys(s.inputs).length) ||
       plan.unitLanes.some(l => l.chain.some(s => keys(s.inputs).length));
     const fuelBurn = overdrive?.internal ?? {};
@@ -3290,6 +3310,28 @@
         fed = sized(copies, placed);
       }
     };
+    // The normal Horizon layout is smaller per request. A whole tiled
+    // export at this verified rate needs separate lanes so uneven delivery
+    // during startup cannot clog the mixed bus.
+    const horizonTile = () => {
+      if (erekir || overdrive || gameVersion !== '160.8' || plan.tail.length || plan.credits.size ||
+          keys(plan.targets).length !== 1 || Math.abs((plan.targets.horizon ?? 0) - .4) > 1e-9 ||
+          plan.unitLanes.length !== 1 || plan.unitLanes[0].chain.map(s => s.key).join() !==
+            'air-factory:flare,additive-reconstructor:horizon' || plan.lines.map(s => s.key).sort().join() !==
+            'graphite-press,silicon-smelter') return;
+      const copies = 8, fed = sized(copies);
+      if (fed.why || !fed.unitFits || !pipesFit(fed) || keys(fed.raw).length !== 2 ||
+          Math.abs((fed.raw.coal ?? 0) - 6.75) > 1e-9 || Math.abs((fed.raw.sand ?? 0) - 5.5) > 1e-9) return;
+      try {
+        const layoutArgs = { ...fed, lanes: true, lanePitch: 2, compact: true, credits: plan.credits };
+        const lay = packInlets(layout(fed.stages, layoutArgs), true);
+        if (lay?.width !== 15 || lay.height !== 25) return;
+        const tile = tileCopies(lay, copies, { balancedEight: true, verticalClearance: 7 });
+        if (tile) return { lay: tile, copies };
+      } catch {
+        // Keep the normal individual copies if the optional tile cannot route.
+      }
+    };
     // Whole buildings make transport load nonmonotonic. Check each copy
     // count for normal requests; use a bounded search for very large rates.
     const scan = 64;
@@ -3305,7 +3347,7 @@
         const g = tryFueled(sized(more), more);
         if (g && total(g) <= limit && total(g) < total(best)) best = g;
       }
-      return best;
+      return plan.targets.horizon && best.copies > 1 ? { ...best, horizonTile } : best;
     }
     if (jamFree) {
       // Very large rates: double the copies until one fits, then look back

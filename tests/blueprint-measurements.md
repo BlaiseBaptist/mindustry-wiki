@@ -575,3 +575,9 @@ branch to the inlet and sends the other five to the copies. The extra
 circulation uses one fifth of the external rate; the inlet duct must
 still handle that total. Stell, Elude and Merui passed 48,000-second
 headless runs with one inlet per item and all five outlets on rate.
+
+The 0.4/s Horizon request still uses seven standalone copies. Its
+alternate combined export uses eight jam-free copies fed by two equal
+split levels. A wider aisle keeps the external phase feeds clear of the
+factory. Coal uses 30 + 24/s and sand uses 30 + 14/s. The native 72,000-
+second test uses `-DplayerPlans=true -DrealPhase=true -Dverify=true`.

@@ -193,3 +193,16 @@ test('five native copies share one feed of each item and five unit outlets', asy
     }
   }
 });
+
+test('Horizon keeps its compact individual layout and tiles eight copies on capped inputs', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/horizon-data.json', import.meta.url)));
+  const { copies, tiled } = await calculator(data)('horizon=0.4&p=serpulo&use.horizon=additive-reconstructor%3Ahorizon');
+  assert.equal(copies, 7);
+  assert.equal(tiled.copies, 8);
+  const { items, products, excesses } = tiled.lay.ports;
+  assert.deepEqual(Array.from(items.coal, p => p.rate), [30, 24]);
+  assert.deepEqual(Array.from(items.sand, p => p.rate), [30, 14]);
+  assert.equal(products.horizon.outlets.length, 8);
+  assert.equal(products.horizon.rate, .4);
+  assert.equal(excesses.length, 0);
+});

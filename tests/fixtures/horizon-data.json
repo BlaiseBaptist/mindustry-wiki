@@ -1,0 +1,23 @@
+{
+  "version": "160.8",
+  "resources": {
+    "coal": {"id":5,"name":"Coal","type":"item","planets":["serpulo"]},
+    "graphite": {"id":3,"name":"Graphite","type":"item","planets":["serpulo","erekir"]},
+    "sand": {"id":4,"name":"Sand","type":"item","planets":["serpulo","erekir"]},
+    "silicon": {"id":9,"name":"Silicon","type":"item","planets":["serpulo","erekir"]},
+    "flare": {"id":15,"name":"Flare","type":"unit","planets":["serpulo"]},
+    "horizon": {"id":16,"name":"Horizon","type":"unit","planets":["serpulo"]}
+  },
+  "blocks": {
+    "graphite-press": {"name":"Graphite Press","size":2,"power":0,"canOverdrive":true},
+    "silicon-smelter": {"name":"Silicon Smelter","size":2,"power":30,"canOverdrive":true},
+    "air-factory": {"name":"Air Factory","size":3,"power":72,"canOverdrive":true},
+    "additive-reconstructor": {"name":"Additive Reconstructor","size":3,"power":180,"canOverdrive":true}
+  },
+  "recipes": [
+    {"id":0,"key":"graphite-press","block":"graphite-press","kind":"craft","planets":["serpulo"],"inputs":{"coal":1.3333333333333333},"outputs":{"graphite":0.6666666666666666},"power":0,"craftSeconds":1.5,"liquidCapacity":10},
+    {"id":2,"key":"silicon-smelter","block":"silicon-smelter","kind":"craft","planets":["serpulo"],"inputs":{"coal":1.5,"sand":3},"outputs":{"silicon":1.5},"power":30,"craftSeconds":0.6666666666666666,"liquidCapacity":10},
+    {"id":90,"key":"air-factory:flare","block":"air-factory","kind":"unit","planets":["serpulo"],"inputs":{"silicon":1},"outputs":{"flare":0.06666666666666667},"power":72,"unitMode":"factory"},
+    {"id":97,"key":"additive-reconstructor:horizon","block":"additive-reconstructor","kind":"unit","planets":["serpulo"],"inputs":{"flare":0.1,"silicon":4,"graphite":4},"outputs":{"horizon":0.1},"power":180,"unitMode":"upgrade"}
+  ]
+}
