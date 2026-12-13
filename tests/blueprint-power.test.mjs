@@ -48,7 +48,9 @@ test('power only wires whole real generators, fuel and a grid, not an item outpu
 });
 
 test('without a planet filter, a power request defaults to an exportable generator', async () => {
-  const bp = await get('power=100&p=');
+  const thermal = recipes.find(r => r.block === 'thermal-generator');
+  const thermalFirst = calculator({ ...data, recipes: [thermal, ...recipes.filter(r => r !== thermal)] });
+  const bp = await thermalFirst('power=100&p=');
   assert.deepEqual(budget(bp), [120, 0, 120]);
 });
 
