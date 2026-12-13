@@ -17,6 +17,13 @@ Tailscale Funnel).
   The calculator also exports working factory blueprints. With an overdrive
   selected, the "Make overdrive fuel" switch builds the projectors' fuel
   (phase fabric, silicon) inside the blueprint and feeds it to them there.
+  Add Power as a target to export a generator plant, on its own or wired
+  to a production line. Mixed exports and the "Net power" option size the
+  generators after accounting for the placed factory's full power draw.
+  The schematic marks the grid connection, fuel and coolant feeds, and
+  any startup power needed. Supported generators are Combustion, Steam,
+  Differential, RTG and the Chemical Combustion Chamber; overdrive is
+  not yet supported in generator blueprints.
 - `build.sh` fetches the latest Mindustry release (or `MINDUSTRY_VERSION`),
   re-dumps and regenerates, then swaps the new site in.
 

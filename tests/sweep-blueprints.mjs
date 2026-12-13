@@ -34,7 +34,7 @@ for (const planet of ['serpulo', 'erekir', '']) {
       bp = { why: [String(err)] };
     }
     rows.push({ planet: planet || 'any', res, choice, rate, hash: hash.toString(),
-      ...(bp.lay ? { copies: bp.copies, area: bp.lay.width * bp.lay.height * bp.copies, tiled: !!bp.tiled } : { why: bp.why }) });
+      ...(bp.lay ? { copies: bp.copies, area: bp.lay.width * bp.lay.height * bp.copies, tiled: !!bp.tiled } : { why: bp.why, ...(bp.powerLimit ? { powerLimit: true } : {}) }) });
   }
 }
 writeFileSync(out, JSON.stringify({ version: data.version, rows }, null, 2) + '\n');
@@ -53,7 +53,8 @@ if (process.env.CHECK === '1') {
     / needs separately delivered unit and block payloads(?: and \d+ assembler modules?)?$/,
     /^the recipe loop goes through Reinforced Pump, which must be supplied from outside$/
   ];
-  const regressions = failed.filter(r => !r.why.length || r.why.some(why => !outOfScope.some(p => p.test(why))));
+  const regressions = failed.filter(r => !(r.res === 'power' && r.powerLimit) &&
+    (!r.why.length || r.why.some(why => !outOfScope.some(p => p.test(why)))));
   if (regressions.length) {
     console.error('Unexpected failures in production layouts:', regressions);
     process.exitCode = 1;
