@@ -552,3 +552,8 @@ On v160.8, Precept, Anthicus and Obviate at 1/min each measured 100 units
 per outlet in the measured half of a 24,000-second run, with one item
 inlet per resource and no unpowered blocks. These combined schematics
 are 43–50 tiles wide; the individual schematic size is unchanged.
+
+The Serpulo equivalent uses junctions instead of duct bridges. The
+3.2 surge/s layout imports as a 31×23 schematic; both outlets measured
+exactly 1.6 surge/s in v160.8, with one inlet per raw item. The sand and
+lead inlets are labeled for phase supply (19.2 and 12.8 items/s).

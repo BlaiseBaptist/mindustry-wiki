@@ -935,3 +935,23 @@ test('links lists bridge links, power lasers and the beams and duct bridges the 
     ['beam', 0, 9, 10, 9]
   ]);
 });
+
+test('two west-fed surge factories share all five item inlets', () => {
+  const si = stage('silicon-smelter', 'silicon', {
+    inputs: { coal: 1.5, sand: 3 }, itemOutputs: { silicon: 1.5 }
+  });
+  const surge = stage('surge-smelter', 'surge-alloy', {
+    size: 3, inputs: { silicon: 2.4, copper: 2.4, lead: 3.2, titanium: 1.6 },
+    itemOutputs: { 'surge-alloy': .8 }
+  });
+  const { lay, copies } = factory(plan([si, surge], { 'surge-alloy': 3.2 }, provider([[si, si.out], [surge, surge.out]])));
+  assert.equal(copies, 2);
+  const tiled = tileCopies(lay, copies);
+  assert.ok(tiled);
+  assert.ok(tiled.tiles.some(t => t.block === 'junction'));
+  for (const [res, ps] of Object.entries(lay.ports.items)) {
+    assert.equal(tiled.ports.items[res].length, 1);
+    assert.equal(tiled.ports.items[res][0].rate, 2 * ps[0].rate);
+  }
+  assert.equal(tiled.ports.products['surge-alloy'].outlets.length, 2);
+});
