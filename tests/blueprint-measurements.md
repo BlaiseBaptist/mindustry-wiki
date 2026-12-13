@@ -515,3 +515,24 @@ Disassemblers (a few percent either side of their label) and tetrative
 units, which also fail on `5bf869f`. Six
 review cases (shared feeds, heavy merges, turn-column inlets, a projector
 beside a phase weaver, extractor-fed cultivators) pass at their labels.
+
+## Follow-up: overdriven generators and power draw
+
+The calculator used to leave generators out of overdrive and kept each
+overdriven building's power draw at its unboosted rate. In v160 both scale with
+the boost: `PowerGraph` multiplies each producer's output and each consumer's
+request by `Building.delta()`, which includes `timeScale`. We checked this
+headlessly with `applyBoost(2.25)` for 600 s:
+
+| Block | Unboosted | Boosted 2.25× |
+| --- | --- | --- |
+| Combustion generator | 60 power/s, 0.495 coal/s | 135 power/s, 1.11 coal/s |
+| Steam generator | 330 power/s | 742.5 power/s |
+| Solar panel | 7.2 power/s | 16.2 power/s |
+| RTG generator | 270 power/s, 0.07 thorium/s | 607.5 power/s, 0.16 thorium/s |
+| Silicon smelter (draw) | 30 power/s | 67.5 power/s |
+
+Generators (except the Neoplasia Reactor, which can't be overdriven) now get
+the overdrive speed-up, so fewer of them are needed and each burns fuel
+faster. Total power use, per-node power and the blueprint’s
+power budget now include the boost too.

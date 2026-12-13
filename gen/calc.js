@@ -127,7 +127,8 @@
   // Byproducts (separator outputs, ozone from electrolyzers, ...) go into a shared pool that
   // later demand draws from before building anything new.
   let pool = Object.create(null);
-  const OD_KINDS = new Set(['craft', 'drill', 'pump', 'unit', 'payload']);
+  // Overdrive speeds up generators too: they make more power and burn fuel faster.
+  const OD_KINDS = new Set(['craft', 'drill', 'pump', 'unit', 'payload', 'power']);
   const odInfo = () => (D.overdrive ?? []).find(o => o.key === state.od && onPlanet(o));
   // Size by the sustained speed; the boost lapses one tick between pulses.
   const odMul = () => odInfo()?.effective ?? odInfo()?.mult ?? 1;
@@ -157,7 +158,7 @@
     if (!r) { node.leaf = 'none'; return node; }
     node.recipe = r;
     node.boosted = !!r.boost && (state.boost[res] ?? state.boostAll);
-    // overdrive speeds the whole building up (inputs too), but not its power draw
+    // overdrive speeds the whole building up: inputs, outputs and power draw
     node.od = OD_KINDS.has(r.kind) && B[r.block].canOverdrive !== false ? odMul() : 1;
     const mult = (node.boosted ? r.boost.mult : 1) * node.od;
     node.count = rate / (r.outputs[res] * mult);
@@ -169,15 +170,15 @@
   }
   function totals(nodes) {
     // no prototype: a block is literally called "constructor"
-    const t = { buildings: Object.create(null), lines: Object.create(null), raw: Object.create(null), power: 0, by: Object.create(null) };
+    const t = { buildings: Object.create(null), lines: Object.create(null), raw: Object.create(null), power: 0 };
     const walk = n => {
       if (n.leaf) { if (n.leaf !== 'byproduct') t.raw[n.res] = (t.raw[n.res] ?? 0) + n.rate; return; }
       // One building runs one recipe (a drill mines one ore, a pump one liquid), so count per recipe.
       const l = t.lines[n.recipe.id ?? `${n.recipe.key}|${n.res}`] ??= { block: n.recipe.block, recipe: n.recipe, res: n.res, count: 0 };
       l.count += n.recipe.kind === 'import' ? ceilN(n.count) : n.count; // a landing pad takes one item type
       // Water Extractors are built whole and run at 100%; their power is added per building below.
-      if (n.recipe.block !== 'water-extractor') t.power += n.recipe.power * n.count;
-      for (const [o, amt] of Object.entries(n.recipe.outputs)) if (o !== n.res) t.by[o] = (t.by[o] ?? 0) + amt * n.count * (n.boosted ? n.recipe.boost.mult : 1);
+      if (n.recipe.block !== 'water-extractor') t.power += n.recipe.power * n.count * n.od;
+      l.od = n.od;
       n.children.forEach(walk);
     };
     nodes.forEach(walk);
@@ -188,7 +189,7 @@
       if (b === 'water-extractor') {
         for (const l of ls) l.count = ceilN(l.count);
         t.buildings[b] = ls.reduce((a, l) => a + l.count, 0);
-        t.power += ls[0].recipe.power * t.buildings[b];
+        t.power += ls[0].recipe.power * t.buildings[b] * ls[0].od;
         continue;
       }
       t.buildings[b] = ls.length > 1 ? ls.reduce((a, l) => a + ceilN(l.count), 0) : ls[0].count;
@@ -411,7 +412,9 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     if (factory.why) return without([factory.why]);
     const { lay, phase, copies } = factory;
     const title = Object.entries(lay.ports.products).filter(([, p]) => !p.spare).map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
-    const powerDraw = lay.tiles.reduce((n, t) => n + (B[t.block]?.power ?? 0), 0);
+    // Overdriven buildings draw power faster too; budget for the nominal boost.
+    const odAt = new Set((lay.ports.overdrive?.targets ?? []).map(at => at.join()));
+    const powerDraw = lay.tiles.reduce((n, t) => n + (B[t.block]?.power ?? 0) * (odAt.has(`${t.x},${t.y}`) ? lay.ports.overdrive.mult : 1), 0);
     const extractors = lay.tiles.filter(t => t.block === 'water-extractor').length;
     const ground = extractors ? `${extractors} × Water Extractor rated at 100% on ordinary solid ground. Avoid terrain with a water-extraction penalty.` : '';
     const counts = inputCounts(lay.ports);
@@ -625,7 +628,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     const o = odInfo(); if (!o) return '';
     const fuel = Object.keys(o.fuel ?? {}).filter(k => !state.raw.has(k));
     const made = state.odFuel && fuel.length ? ` Fuel for one projector (${fuel.map(k => esc(R[k]?.name ?? k)).join(' and ')}, with a 10% buffer even before the projector speeds up its crafters) is made in the chain below, and blueprints make enough for every projector they place.` : '';
-    return `<p class="odnote">⏩ Everything except generators and landing pads is assumed to sit inside ${esc(o.name)} range (${fmt(o.range)} blocks, ${fmt(o.power)} power/s each${o.phase ? ', burning phase fabric' : ''}). Projectors aren't counted above.${made}</p>`;
+    return `<p class="odnote">⏩ Everything except landing pads is assumed to sit inside ${esc(o.name)} range (${fmt(o.range)} blocks, ${fmt(o.power)} power/s each${o.phase ? ', burning phase fabric' : ''}). Projectors aren't counted above.${made}</p>`;
   }
   // ---- tree view: raw resources on the left flowing right into what you're making ----
   function flowHtml(roots) {
@@ -656,7 +659,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       else if (n.leaf === 'loop') bottom = '<span class="muted">loop</span>';
       else if (n.leaf === 'none') bottom = '<span class="muted">raw</span>';
       else if (n.leaf === 'inactive') bottom = '<span class="muted">inactive</span>';
-      else { const b = B[n.recipe.block]; bottom = `${ic(b.icon)}<b>${ceilN(n.count)}×</b><span class="fb">${esc(b.name)}</span>${n.boosted ? `<span class="fboost" title="boosted">${ic(R[n.recipe.boost.res]?.icon)}</span>` : ''}${n.recipe.power ? `<span class="pw">⚡${fmt(n.recipe.power * (n.recipe.block === 'water-extractor' ? ceilN(n.count) : n.count), 0)}</span>` : ''}`; }
+      else { const b = B[n.recipe.block]; bottom = `${ic(b.icon)}<b>${ceilN(n.count)}×</b><span class="fb">${esc(b.name)}</span>${n.boosted ? `<span class="fboost" title="boosted">${ic(R[n.recipe.boost.res]?.icon)}</span>` : ''}${n.recipe.power ? `<span class="pw">⚡${fmt(n.recipe.power * n.od * (n.recipe.block === 'water-extractor' ? ceilN(n.count) : n.count), 0)}</span>` : ''}`; }
       cards.push(`<div class="fcard${it.d === 0 ? ' root' : ''}${n.leaf ? ' leaf' : ''}" style="left:${it.x}px;top:${it.y}px;width:${W}px;height:${H}px">
 <a class="ftop" href="${res.url ?? '#'}">${ic(res.icon)}<span>${esc(res.name ?? n.res)}</span><b>${rateTxt(n.res, n.rate)}</b></a><div class="fbot">${bottom}</div></div>`);
     }
@@ -685,7 +688,7 @@ ${opts.length > 1 ? `<select class="pick" data-res="${n.res}">${pickOrder(opts).
 ${n.recipe.boost ? `<label class="boost${n.boosted ? ' on' : ''}" title="Boost with ${esc(R[n.recipe.boost.res]?.name ?? '')}: ${fmt(n.recipe.boost.mult)}× speed for ${fmt(n.recipe.boost.rate)} ${unitLbl(n.recipe.boost.res)} per drill"><input type="checkbox" data-boost="${n.res}"${n.boosted ? ' checked' : ''}>${ic(R[n.recipe.boost.res]?.icon)} ${fmt(n.recipe.boost.mult)}×</label>` : ''}
 ${n.recipe.kind === 'import' && n.recipe.sendRate ? `<span class="imp" title="Launch pads in other sectors have to send this much">🚀 ${fmt(n.rate / n.recipe.sendRate)} ${esc(B[n.recipe.sender]?.name ?? 'launch pad')}s sending</span>` : ''}${n.od > 1 ? `<span class="odtag" title="Overdriven: ${fmt(odInfo()?.mult ?? n.od)}× nominal, ${fmt(n.od)}× sustained">⏩ ${fmt(odInfo()?.mult ?? n.od)}×</span>` : ''}
 ${n.fromBy ? `<span class="byp" title="Made as a side output elsewhere in this chain">♻ ${fmt(perMin(n.res) ? n.fromBy * 60 : n.fromBy)} from byproducts</span>` : ''}
-${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * (extractor ? N : n.count))}/s</span>` : ''}${n.recipe.note ? `<span class="muted note">${esc(n.recipe.note)}</span>` : ''}`;
+${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.od * (extractor ? N : n.count))}/s</span>` : ''}${n.recipe.note ? `<span class="muted note">${esc(n.recipe.note)}</span>` : ''}`;
     }
     const canImp = depth > 0 && n.leaf !== 'loop' && n.leaf !== 'byproduct' && D.recipes.some(r => r.kind === 'import' && r.outputs[n.res] && onPlanet(r));
     const impBox = canImp ? `<label class="sup imp-t" title="Bring this in by landing pad"><input type="checkbox" data-imp="${n.res}"${state.imp.has(n.res) ? ' checked' : ''}> 🚀 import</label>` : '';

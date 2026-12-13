@@ -1115,7 +1115,7 @@ function recipes() {
       else if (ch.includes('ThermalGenerator')) r.note = `at 100% ${humanize(f.attribute?.name ?? '')} (e.g. ${f.attribute?.name === 'steam' ? 'on a vent' : 'fully on hot rock'})`;
       else if (ch.includes('NuclearReactor')) r.note = 'when kept full of fuel';
       else if (ch.includes('VariableReactor')) r.note = 'needs heat input';
-      if (r.power) r.note = (r.note ? r.note + '; ' : '') + `uses ${fmt(r.power)}/s itself`;
+      if (r.power) r.note = (r.note ? r.note + '; ' : '') + `uses ${fmt(r.power)}/s itself at normal speed`;
       r.key = fuel ? `${b.name}:${fuel}` : b.name;
       out.push(r);
     };

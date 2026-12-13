@@ -120,9 +120,28 @@ test('overdrive sizes machines by its sustained speed but exports the nominal bo
   const hash = 'cryofluid=30&raw=water,titanium&od=overdrive-dome&p=serpulo';
   const { buildings } = await calculator(boosted, undefined, 'T')(hash);
   assert.ok(Math.abs(buildings['cryofluid-mixer'] - 30 / (12 * od.effective)) < 1e-9);
-  const { lay } = await calculator(boosted)(hash);
+  const { lay, powerDraw } = await calculator(boosted)(hash);
   assert.equal(lay.ports.overdrive.mult, 2.5);
+  assert.equal(powerDraw, 600 + 2 * 60 * 2.5); // the dome, plus two mixers drawing at the boosted speed
   assert.equal(lay.tiles.filter(t => t.block === 'cryofluid-mixer').length, 2);
+});
+
+test('overdrive speeds generators up and raises power draw with the speed', async () => {
+  const od = { key: 'overdrive-dome', block: 'overdrive-dome', name: 'Overdrive Dome', size: 3, mult: 2.5,
+    effective: (60 * 2.5 + 1) / 61, power: 600, fuel: {}, range: 25, planets: ['serpulo'] };
+  const gens = { ...data,
+    resources: { ...resources, coal: { id: 9, name: 'Coal', type: 'item', planets: ['serpulo'] }, power: { id: 10, name: 'Power', type: 'power', planets: ['serpulo'] } },
+    blocks: { ...data.blocks, 'combustion-generator': { name: 'Combustion Generator', size: 1, canOverdrive: true }, 'overdrive-dome': { name: 'Overdrive Dome', size: 3, power: 600 } },
+    recipes: [...recipes, { block: 'combustion-generator', key: 'combustion-generator:coal', kind: 'power', inputs: { coal: .5 }, outputs: { power: 60 }, power: 0, planets: ['serpulo'] }],
+    overdrive: [od] };
+  // In game (v160): an overdriven generator makes and burns 2.25× under a 2.25× boost,
+  // and an overdriven crafter draws 2.25× the power.
+  const T = calculator(gens, undefined, 'T');
+  const gen = await T('power=600&raw=coal&od=overdrive-dome&p=serpulo');
+  assert.ok(Math.abs(gen.buildings['combustion-generator'] - 600 / (60 * od.effective)) < 1e-9);
+  assert.ok(Math.abs(gen.raw.coal - 5) < 1e-9);
+  const mix = await T('cryofluid=30&raw=water,titanium&od=overdrive-dome&p=serpulo');
+  assert.ok(Math.abs(mix.power - 30 / 12 * 60) < 1e-9);
 });
 
 test('made overdrive fuel covers the burn before the boost; supplied fuel does not need to', async () => {
