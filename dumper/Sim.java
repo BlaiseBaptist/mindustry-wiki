@@ -16,6 +16,7 @@ import java.util.*;
 /** Runs a generated factory blueprint inside the real game simulation and reports its output rate.
  *  args: schematic-base64-file ports-json seconds
  *  -Dverify=true checks that outputs meet their labels and all blocks have power.
+ *  -DrealPhase=true feeds fast Serpulo inlets through external phase links.
  *  -Dplanet=erekir checks planet compatibility even for old, untagged exports.
  *  -DplayerPlans=true validates the imported schematic with the player placement planner.
  *  Use a long, cycle-aligned sample window for exact rates. */
@@ -188,12 +189,31 @@ public class Sim implements ApplicationListener {
                 String[] kv = part.split(":");
                 skew.put(kv[0], Float.parseFloat(kv[1]));
             }
+            boolean realPhase = Boolean.getBoolean("realPhase") && !erekir;
             for (int j = 0; j < raws.length; j++) {
                 JsonValue in = itemPorts.get(j);
                 Tile port = at(in.get("at"), ox, oy);
                 int dir = portDirection(port, in, true);
-                Tile back = outside(port, -1, dir);
-                entries[j] = port.build;
+                Tile entry = port;
+                // Build an external powered phase hop, not a source that
+                // injects directly into the marked router or conveyor.
+                if (realPhase && in.getDouble("rate") > 11) {
+                    Tile receive = port;
+                    if (port.block() != Blocks.phaseConveyor) {
+                        receive = outside(port, -1, dir);
+                        attach(receive, Blocks.phaseConveyor, team, dir);
+                    }
+                    entry = outside(receive, -3, dir);
+                    attach(entry, Blocks.phaseConveyor, team, dir);
+                    entry.build.configureAny(receive.pos());
+                    Tile source = outside(entry, 2, (dir + 1) % 4);
+                    if (source.block() != Blocks.air) source = outside(entry, -2, (dir + 1) % 4);
+                    attach(source, Blocks.powerSource, team, 0);
+                    source.build.configureAny(entry.pos());
+                    source.build.configureAny(receive.pos());
+                }
+                Tile back = outside(entry, -1, dir);
+                entries[j] = entry.build;
                 attach(back, erekir ? Blocks.duct : Blocks.conveyor, team, dir);
                 belts[j] = back.build;
                 want[j] = in.getFloat("rate") * feedScale / 60f;

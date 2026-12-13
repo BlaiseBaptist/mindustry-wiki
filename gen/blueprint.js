@@ -3643,6 +3643,11 @@
       if (result) return { ...fitting, lay: result, phase: result.phase };
       why = 'the item inlets could not be combined into full feeds and one remainder per item';
     };
+    // Deep No excess banks have room for at most the verified low-rate
+    // candidates. Avoid repeatedly trying the wider banks on large lanes;
+    // keep the ordinary No excess search available at every copy count.
+    const deepBank = plan.unitLanes.filter(l => l.chain.length >= 5).map(l => l.res);
+    let deepBankTries = 0;
     const tryLayout = (fed, copies, fuelNear = false) => {
       if (fed.why) return;
       const tryDirect = parallel => {
@@ -3664,7 +3669,10 @@
       if (jamFree) {
         let banked;
         if (!erekir && !fueled && !overdrive && fed.unitFits && pipesFit(fed) &&
-            (copies < 10 && fed.stages.length <= 8 && fed.stages.every(s => s.count <= 12))) {
+            (copies < 10 && fed.stages.length <= 8 && fed.stages.every(s => s.count <= 12)) &&
+            (!deepBank.length || deepBankTries < 3 &&
+              deepBank.every(res => fed.products[res].rate <= 1 / 300 + 1e-9))) {
+          if (deepBank.length) deepBankTries++;
           try {
             const args = { ...fed, overdrive, bankedLanes: true, compact: true, credits: plan.credits };
             const lay = layout(fed.stages, args);
