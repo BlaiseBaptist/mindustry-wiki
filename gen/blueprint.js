@@ -147,10 +147,13 @@
   // throttles it. For a sole consumer, use its running rate rather than letting
   // rounding increase the required feed each time we go around a loop.
   // `extra` adds per-copy demand for outputs the factory uses itself (overdrive fuel).
-  function feed({ lines, source, credits, targets, tail, unitLanes }, copies, { erekir = false, extra = {} } = {}) {
+  function feed({ lines, source, credits, targets, tail, unitLanes }, copies, { erekir = false, extra = {}, generators = 1 } = {}) {
     const want = k => (targets[k] ?? 0) / copies + (extra[k] ?? 0);
     const whole = c => Math.max(1, Math.ceil(c - 1e-9));
-    const st = lines.map(s => ({ ...s, run: s.count / copies, n: whole(s.count / copies) }));
+    const st = lines.map(s => {
+      const run = s.generation ? generators : s.count / copies;
+      return { ...s, run, n: whole(run) };
+    });
     const lanes = unitLanes.map(({ res, chain }) => ({
       res, target: targets[res] / copies,
       max: Math.min(...chain.map(s => s.unitRate)),
@@ -300,7 +303,7 @@
           // and the output those same ingredients could make.
           const produced = s.discardItems || s.direct ? 0 : s.sortOutput ? s.itemOutputs[s.sortOutput] : itemTotal(s);
           const net = produced - sum(Object.values(s.inputs));
-          stream += net * (s.unit ? s.run : net > 0 ? s.n : s.count / copies);
+          stream += net * (s.unit || s.generation ? s.run : net > 0 ? s.n : s.count / copies);
         }
         stagedLoad = Math.max(stagedLoad, stream);
       }
@@ -323,7 +326,8 @@
             for (const { res, rate } of inlets) stream.set(res, (stream.get(res) ?? 0) + rate);
             load = Math.max(load, sum([...stream.values()]));
             for (const [res, rate] of Object.entries(s.inputs)) {
-              stream.set(res, Math.max(0, (stream.get(res) ?? 0) - rate * s.count / copies));
+              const run = s.generation ? s.run : s.count / copies;
+              stream.set(res, Math.max(0, (stream.get(res) ?? 0) - rate * run));
             }
             if (!s.discardItems && !s.direct) for (const [res, rate] of Object.entries(s.itemOutputs)) {
               if (!s.sortOutput || res === s.sortOutput) stream.set(res, (stream.get(res) ?? 0) + rate * s.n);
@@ -822,7 +826,7 @@
           const t = put(s.block, x + i * pitch + c, y + c, 0, null, sz);
           const m = { x: t.x, y: t.y, sz, l, t };
           crafters.push(m);
-          if (s.power !== false) consumers.push(m);
+          if (s.power !== false || s.generation) consumers.push(m);
         }
         if (direct) {
           for (const [item, [dx, dy, dir]] of direct.inputs) {
@@ -1604,13 +1608,19 @@
       // its average draw; a backed-up inlet then accepts only what it uses.
       const splitUnitStages = bankedLanes && Object.hasOwn(liquids, res) &&
         (users.length > 1 || fold && users.length === 1) && users.every(c => c.l.s.unit);
-      if (splitExport || splitUnitStages || waste.length || liquids[res] > PIPE_MAX_EXTERNAL + 1e-9 ||
+      // Native generator liquid feeds need independent pressure; a full
+      // branch to one chamber is not proof that the next chamber gets fuel.
+      const splitGenerator = erekir && Object.hasOwn(liquids, res) && users.some(c => c.l.s.generation);
+      if (splitExport || splitUnitStages || splitGenerator || waste.length || liquids[res] > PIPE_MAX_EXTERNAL + 1e-9 ||
           Object.hasOwn(liquids, res) && users.some(c => externalPipes(c.l.s, res) > 1)) {
         // Divide an external supply by nearby consumers. The new pipes stay
         // independent: merging them would recreate the original bottleneck.
         // A same-resource byproduct still needs its own drain, not this inlet.
         const groups = waste.length ? [{ sources: waste, sinks: [], outlet: false }] : [];
-        for (const bank of splitExport ? [users.filter(c => c.l.s.exportLiquid), users.filter(c => !c.l.s.exportLiquid)] : [users]) {
+        const shared = splitGenerator ? users.filter(c => !c.l.s.generation) : users;
+        const banks = splitExport ? [shared.filter(c => c.l.s.exportLiquid), shared.filter(c => !c.l.s.exportLiquid)] : [shared];
+        if (splitGenerator) banks.push(...users.filter(c => c.l.s.generation).map(c => [c]));
+        for (const bank of banks) {
           let group;
           for (const c of bank.sort((a, b) => a.x - b.x || a.y - b.y)) {
             const average = c.l.s.liquidFeed?.[res];
@@ -3248,6 +3258,8 @@
       const tiles = [], occupied = new Map(), reserved = new Set(), nodes = [], powered = new Set();
       const joined = { items: {}, liquids: {}, products: {}, excess: null, excesses: [], seeds: [], byproducts: [],
         ...(native ? { planet: 'erekir' } : {}), powered: [], node: ports.node, ...(ports.powerFeed ? { powerFeed: ports.powerFeed } : {}) };
+      if (ports.generation) joined.generation = Object.fromEntries(
+        Object.entries(ports.generation).map(([key, rate]) => [key, rate * copies]));
       if (ports.overdrive) joined.overdrive = { ...ports.overdrive, at: [], feeds: [], targets: [] };
       const reserves = (x, y) => {
         const k = key(x, y);
@@ -3436,7 +3448,7 @@
         }
       }
       if (safe) {
-        const result = packInlets({ tiles, width, height, ports: joined, phase: lay.phase, rows: lay.rows, cols, stacks: rows, balancedEight });
+        const result = packInlets({ tiles, width, height, ports: joined, phase: lay.phase, rows: lay.rows, cols, stacks: rows, gap: pitch, balancedEight });
         if (result) return result;
       }
     }
@@ -3474,13 +3486,16 @@
   // projector. Each copy then makes enough for its own projectors plus 10%,
   // even while its fuel crafters are unboosted: they sit inside the projector's
   // range, so the projector could never start (or recover) otherwise.
-  function factory(plan, { erekir = false, overdrive, noExcess = false, gameVersion } = {}) {
+  function factory(plan, { erekir = false, overdrive, noExcess = false, generation, gameVersion } = {}) {
     const hasBus = plan.tail.length || plan.lines.some(s => keys(s.inputs).length) ||
       plan.unitLanes.some(l => l.chain.some(s => keys(s.inputs).length));
     const fuelBurn = overdrive?.internal ?? {};
     const fueled = keys(fuelBurn).length > 0;
     const fuelFor = boosters => Object.fromEntries(Object.entries(fuelBurn).map(([res, burn]) => [res, burn * 1.1 * (overdrive.mult ?? 1) * boosters]));
-    const sized = (copies, boosters = 1) => Object.assign(feed(plan, copies, { erekir, extra: fuelFor(boosters) }), { boosters });
+    const generator = plan.lines.find(s => s.generation);
+    const generatorsFor = (copies, draw = 0) => Math.max(1, Math.ceil((generation.target / copies + draw) / generator.generation - 1e-9));
+    const sized = (copies, boosters = 1, generators = generator ? generatorsFor(copies) : 0) =>
+      Object.assign(feed(plan, copies, { erekir, extra: fuelFor(boosters), generators }), { boosters, generators });
     const fuelOd = fed => fueled ? { ...overdrive, internal: fuelFor(fed.boosters) } : overdrive;
     // Without an item bus there is nothing to jam or spill.
     const jamFree = noExcess && hasBus;
@@ -3650,6 +3665,10 @@
     let deepBankTries = 0;
     const tryLayout = (fed, copies, fuelNear = false) => {
       if (fed.why) return;
+      if (generator && fed.generators * generator.size ** 2 > SCHEM_MAX ** 2) {
+        why = `the generators alone exceed the game's ${SCHEM_MAX}-tile schematic size limit`;
+        return;
+      }
       const tryDirect = parallel => {
         const dedicated = pipesFit(fed) && directPorts(fed.stages, fed.raw, fed.products, erekir, parallel);
         if (dedicated) {
@@ -3811,15 +3830,27 @@
     // Size the fuel for the projectors a layout actually places, then lay it
     // out again. More fuel never needs fewer projectors, so this settles fast.
     const tryFueled = (fed, copies) => {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < (generator ? 12 : 4); i++) {
         let f = tryLayout(fed, copies);
         if (fueled) {
           const near = tryLayout(fed, copies, true);
           if (near && (!f || near.lay.width * near.lay.height < f.lay.width * f.lay.height)) f = near;
         }
-        const placed = f?.lay.ports.overdrive?.at.length ?? 0;
-        if (!f || !fueled || placed <= fed.boosters) return f;
-        fed = sized(copies, placed);
+        if (!f) return;
+        if (generator && generation.net) {
+          // Rounding up machines and adding powered transport changes the
+          // budget. Size fuel for the whole generators and lay it out again.
+          const draw = sum(f.lay.tiles.map(t => generation.draw(t.block)));
+          const n = generatorsFor(copies, draw);
+          if (n > fed.generators) {
+            why = 'this layout cannot sustain its rated load and requested net power with the selected generator and fuel chain';
+            fed = sized(copies, fed.boosters, n);
+            continue;
+          }
+        }
+        const placed = f.lay.ports.overdrive?.at.length ?? 0;
+        if (!fueled || placed <= fed.boosters) return f;
+        fed = sized(copies, placed, fed.generators);
       }
     };
     // The normal Horizon layout is smaller per request. A whole tiled

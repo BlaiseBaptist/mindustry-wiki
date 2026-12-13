@@ -17,6 +17,9 @@ import java.util.*;
  *  args: schematic-base64-file ports-json seconds
  *  -Dverify=true checks that outputs meet their labels and all blocks have power.
  *  -DrealPhase=true feeds fast Serpulo inlets through external phase links.
+ *  Generator exports use only their own power during measurement.
+ *  startupSeconds in the fixture (or -Dstartup) sets temporary grid power.
+ *  -Dprime=water,pyratite,… fills generator buffers once instead.
  *  -Dplanet=erekir checks planet compatibility even for old, untagged exports.
  *  -DplayerPlans=true validates the imported schematic with the player placement planner.
  *  Use a long, cycle-aligned sample window for exact rates. */
@@ -194,6 +197,7 @@ public class Sim implements ApplicationListener {
                 skew.put(kv[0], Float.parseFloat(kv[1]));
             }
             boolean realPhase = Boolean.getBoolean("realPhase") && !erekir;
+            if (realPhase && ports.has("generation")) throw new IllegalArgumentException("the phase test feeder supplies sandbox power");
             var clearances = new HashSet<Integer>();
             if (realPhase) {
                 for (var group : ports.get("products")) {
@@ -303,7 +307,39 @@ public class Sim implements ApplicationListener {
                 else b.items.add(Vars.content.item(res), amount);
             }
             // power
-            if (erekir && ports.has("powerFeed")) {
+            JsonValue generation = ports.get("generation");
+            mindustry.world.blocks.power.PowerGraph graph = null;
+            int startupSeconds = Integer.getInteger("startup", spec.getInt("startupSeconds", 0));
+            Tile startupPower = null;
+            if (generation != null) {
+                if (startupSeconds > 0) {
+                    if (startupSeconds >= secs / 2) throw new IllegalArgumentException("startup must finish before measurement");
+                    if (erekir) {
+                        startupPower = at(ports.get("powerFeed"), ox, oy);
+                        attach(startupPower, Blocks.powerSource, team, 0);
+                    } else {
+                        Tile node = at(ports.get("node"), ox, oy);
+                        for (int dx = -4; dx <= 4 && startupPower == null; dx++) for (int dy = -4; dy <= 4; dy++) {
+                            if (dx * dx + dy * dy > 25) continue;
+                            var tile = Vars.world.tile(node.x + dx, node.y + dy);
+                            if (tile.block() == Blocks.air) { startupPower = tile; break; }
+                        }
+                        if (startupPower == null) throw new IllegalStateException("no room for startup power");
+                        attach(startupPower, Blocks.powerSource, team, 0);
+                        startupPower.build.configureAny(node.pos());
+                    }
+                }
+                for (String name : System.getProperty("prime", "").split(",")) if (!name.isEmpty()) {
+                    var item = Vars.content.item(name);
+                    var liquid = Vars.content.liquid(name);
+                    for (var st : s.tiles) if (st.block instanceof mindustry.world.blocks.power.PowerGenerator) {
+                        var b = Vars.world.build(ox + st.x, oy + st.y);
+                        if (item != null && b.items != null) b.items.add(item, b.block.itemCapacity);
+                        else if (liquid != null && b.liquids != null) b.liquids.add(liquid, b.block.liquidCapacity);
+                        else throw new IllegalArgumentException("cannot prime " + st.block.name + " with " + name);
+                    }
+                }
+            } else if (erekir && ports.has("powerFeed")) {
                 // Use adjacency to the indicated beam node. No sandbox
                 // PowerNode links may conceal a disconnected beam network.
                 attach(at(ports.get("powerFeed"), ox, oy), Blocks.powerSource, team, 0);
@@ -317,7 +353,9 @@ public class Sim implements ApplicationListener {
             // Warm up in the first half; report throughput only for the second half.
             int T = secs * 60, half = T / 2; int[] fedHalf = null;
             double[] liquidFed = new double[liquids.size()];
+            double generated = 0, demand = 0;
             for (int i = 0; i < T; i++) {
+                if (startupPower != null && i == startupSeconds * 60) startupPower.remove();
                 Time.delta = 1f; Time.time += 1f; Vars.state.tick += 1;
                 for (int j = 0; j < raws.length; j++) {
                     acc[j] += want[j] * (i < T / 4 ? skew.getOrDefault(raws[j], 1f) : 1f);
@@ -338,6 +376,11 @@ public class Sim implements ApplicationListener {
                     }
                 }
                 Groups.update(); Groups.powerGraph.each(g -> g.update());
+                if (generation != null && i >= half) {
+                    graph = at(ports.get("node"), ox, oy).build.power.graph;
+                    generated += graph.getLastPowerProduced();
+                    demand += graph.getLastPowerNeeded();
+                }
                 if (boost != null && i >= half) for (int j = 0; j < boostTargets.size(); j++) {
                     if (boostTargets.get(j).timeScale() + 0.001 < boost.getFloat("mult")) unboostedTicks[j]++;
                 }
@@ -369,6 +412,20 @@ public class Sim implements ApplicationListener {
             }
             boolean verify = Boolean.getBoolean("verify");
             int rateProblems = 0;
+            if (generation != null) {
+                double gross = generated * 60 / (T - half), draw = demand * 60 / (T - half);
+                System.out.printf(Locale.ROOT, "RESULT power gross=%.3f draw=%.3f net=%.3f power/s (rated %.3f gross, %.3f net)%n",
+                    gross, draw, gross - draw, generation.getDouble("gross"), generation.getDouble("net"));
+                if (verify && (gross < .98 * generation.getDouble("gross") ||
+                    gross - draw < generation.getDouble("net") - .02 * generation.getDouble("gross"))) rateProblems++;
+                for (JsonValue point : ports.get("powered")) {
+                    var b = at(point, ox, oy).build;
+                    if (b.power.graph != graph) {
+                        System.out.println("disconnected from marked grid: " + b.block.name + " at " + b.tile);
+                        rateProblems++;
+                    }
+                }
+            }
             if (boost != null) {
                 int maxUnboosted = java.util.Arrays.stream(unboostedTicks).max().orElse(0);
                 double uptime = 1 - maxUnboosted / (double)(T - half);
@@ -423,7 +480,7 @@ public class Sim implements ApplicationListener {
             }
             System.out.println("unpowered=" + powerProblems);
             for (var e : total) System.out.println("crafter " + e.key + " x" + e.value + " unpowered=" + unpowered.get(e.key) + " idle=" + idle.get(e.key));
-            System.exit(verify && (meters.isEmpty() || powerProblems + rateProblems > 0) ? 2 : 0);
+            System.exit(verify && (meters.isEmpty() && generation == null || powerProblems + rateProblems > 0) ? 2 : 0);
         } catch (Throwable t) { t.printStackTrace(); System.exit(1); }
     }
 }

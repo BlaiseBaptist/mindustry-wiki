@@ -100,7 +100,7 @@
     opts.forEach(o => { if (!kindRank.has(o.kind)) kindRank.set(o.kind, kindRank.size); });
     return [...opts].sort((a, b) => kindRank.get(a.kind) - kindRank.get(b.kind) || recipeIdx.get(a) - recipeIdx.get(b));
   };
-  const POWER_DEFAULT = { serpulo: 'combustion-generator:coal', erekir: 'turbine-condenser' };
+  const POWER_DEFAULT = { serpulo: 'combustion-generator:coal', erekir: 'chemical-combustion-chamber' };
   // "From scrap": prefer the scrap chain (pulverizer, melter, separator, disassembler).
   const SCRAP_PREF = { sand: 'pulverizer', slag: 'melter', copper: 'separator', lead: 'separator', graphite: 'separator', titanium: 'separator', thorium: 'disassembler' };
   // Default drill / pump: blocks that mine or pump more than one resource on this planet
@@ -113,7 +113,7 @@
   };
   const recipeFor = res => {
     const c = candidates(res);
-    const want = state.use[res] ?? (state.scrap && SCRAP_PREF[res]) ?? (res === 'power' ? POWER_DEFAULT[state.planet] : null);
+    const want = state.use[res] ?? (state.scrap ? SCRAP_PREF[res] : undefined) ?? (res === 'power' ? POWER_DEFAULT[state.planet] : null);
     let chosen = c.find(r => r.key === want) ?? c.find(r => r.block === want) ?? c[0];
     // Where we'd drill or pump anyway, use the default drill/pump if it can get this resource.
     // A hand-picked recipe always wins, and so do crafters, imports and scrap.
@@ -272,6 +272,23 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   // Auto-wire supported production chains, or report why they can't be wired.
   const deflate = async bytes => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
   const contentIds = () => Object.fromEntries(Object.entries(R).filter(([, v]) => ['item', 'unit'].includes(v.type)).map(([k, v]) => [k, v.id]));
+  const blueprintGenerators = new Set(['combustion-generator', 'steam-generator', 'differential-generator',
+    'rtg-generator', 'chemical-combustion-chamber']);
+  const generatorLimits = {
+    'thermal-generator': 'output depends on the hot tiles under its footprint',
+    'turbine-condenser': 'must sit over a complete steam vent, and also produces water there',
+    'solar-panel': 'output depends on the map’s light level',
+    'solar-panel-large': 'output depends on the map’s light level',
+    'thorium-reactor': 'needs a continuous cryofluid supply before loading thorium; this planner cannot guarantee safe cooling',
+    'impact-reactor': 'needs 1,500 power/s of external startup power during warm-up, as well as a continuous fuel and cryofluid supply',
+    'pyrolysis-generator': 'also outputs water; this planner does not wire generator byproducts',
+    'flux-reactor': 'needs directional heat (150 for full output) and a continuous cyanogen supply; this planner does not route heat',
+    'neoplasia-reactor': 'needs a dedicated neoplasm outlet that cannot back up'
+  };
+  const generatorLimit = r => {
+    if (!blueprintGenerators.has(r.block)) return generatorLimits[r.block] ?? 'this generator has no verified blueprint design';
+    if (r.fuel === 'blast-compound') return 'blast compound can damage the generator when reactor explosions are enabled; choose a different fuel';
+  };
   function factoryStages(nodes) {
     const stages = new Map(), primary = new Map(), reused = new Set(), credits = new Set(), why = [], drilledTargets = [];
     const external = new Set();
@@ -312,8 +329,13 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
         why.push(`${name} needs ${r.inputs.heat} heat per building; this planner doesn't route directional heat`);
         return;
       }
-      if (r.kind === 'craft' || r.unitMode || extractor) {
-        primary.set(n.res, r.key);
+      const generator = r.kind === 'power';
+      if (generator && generatorLimit(r)) {
+        why.push(`${name}: ${generatorLimit(r)}`);
+        return;
+      }
+      if (r.kind === 'craft' || r.unitMode || extractor || generator) {
+        if (!generator) primary.set(n.res, r.key);
         let st = stages.get(r.key);
         if (!st) {
           // Key by recipe, not resource: one set of buildings can make several needed outputs.
@@ -321,7 +343,8 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
           const ofType = (rates, type) => Object.fromEntries(Object.entries(rates).filter(([k]) => R[k]?.type === type)
             .map(([k, rate]) => [k, rate * mult]));
           st = {
-            key: r.key, block: r.block, size: B[r.block].size ?? 1, out: n.res, count: 0, power: r.power > 0,
+            key: r.key, block: r.block, size: B[r.block].size ?? 1, out: n.res, count: 0, power: generator || r.power > 0,
+            ...(generator ? { generation: r.outputs.power } : {}),
             inputs: ofType(r.inputs, 'item'), liquidInputs: ofType(r.inputs, 'liquid'),
             itemOutputs: ofType(r.outputs, 'item'), liquidOutputs: ofType(r.outputs, 'liquid'),
             liquidDirs: r.liquidDirs ?? {}, random: !!r.random,
@@ -337,16 +360,15 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
         for (const res of Object.keys(r.inputs)) {
           if (!['item', 'liquid'].includes(R[res]?.type) && res !== st.unitInput) why.push(`${name} needs ${R[res]?.name ?? res}, which the factory cannot route`);
         }
-        if (!['item', 'liquid'].includes(R[n.res]?.type) && !st.unit) why.push(`${name} makes ${R[n.res]?.name ?? n.res}, which the factory cannot route`);
+        if (!generator && !['item', 'liquid'].includes(R[n.res]?.type) && !st.unit) why.push(`${name} makes ${R[n.res]?.name ?? n.res}, which the factory cannot route`);
         const outletDirs = Object.keys(st.liquidOutputs).map(k => st.liquidDirs[k]);
         if (outletDirs.length > 1 && (outletDirs.includes(undefined) || new Set(outletDirs).size < outletDirs.length)) {
           why.push(`${name} has liquid outputs without separate outlet faces`);
         }
-      } else if (r.kind === 'power') why.push(`${name} requires a generator/grid design; the factory planner only wires production lines`);
-      else why.push(`${name} needs block-payload logistics, which this planner doesn't route`);
+      } else why.push(`${name} needs block-payload logistics, which this planner doesn't route`);
       n.children.forEach(walk);
     };
-    nodes.filter(n => !n.selfPower).forEach(walk);
+    nodes.forEach(walk);
     // A requested ore can use the separator already in the chain rather
     // than a default map-specific drill. Never override an explicit recipe.
     for (const { res, reason } of drilledTargets) {
@@ -361,7 +383,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       else if (!why.length) why.push(`no in-factory crafter supplies the reused ${R[k]?.name ?? k}`);
     }
     for (const { res, rate } of state.targets) {
-      if (rate > 0 && !primary.has(res) && !why.length) why.push(`${R[res].name} has no in-factory producer`);
+      if (res !== 'power' && rate > 0 && !primary.has(res) && !why.length) why.push(`${R[res].name} has no in-factory producer`);
     }
     return { stages: [...stages.values()], primary, credits, why: [...new Set(why)] };
   }
@@ -384,15 +406,39 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   const inputTransport = (p, erekir) => !erekir && p.rate > Blueprint.BUS_MAX ? ' using a phase conveyor' : '';
   const inputCounts = ports => [...Object.entries(ports.items), ...Object.entries(ports.liquids)].filter(([, ps]) => ps.length > 1)
     .map(([res, ps]) => `${R[res].name}: ${ps.length} ${R[res].type === 'liquid' ? 'pipes' : ports.planet === 'erekir' ? 'ducts' : 'belts'}`).join(' · ');
+  const powerBudget = ({ gross, draw, net }) =>
+    `${fmtFeed(gross)} power/s generated at full fuel · ${fmt(draw)} power/s maximum layout draw · ${fmtFeed(Math.abs(net))} power/s ${net < 0 ? 'shortfall at full load; keep a powered grid connected' : 'net at full load'}.`;
+  const powerConnection = (ports, erekir) => erekir ?
+    `Connect your grid next to the marked beam node at tile ${ports.powerFeed.join(', ')}.` :
+    `Connect your grid to the power node at tile ${ports.node.join(', ')}.`;
+  const startupNote = 'Connect temporary startup power before feeding this layout: part of the fuel chain or its transport needs electricity.';
   // `noFuel` is why the overdrive fuel couldn't be made inside: build with outside fuel inlets instead.
-  async function factoryBlueprint(nodes, noFuel = null) {
+  async function factoryBlueprint(nodes, noFuel = null, skipGeneration = false) {
     const targets = Object.create(null);
     for (const { res, rate } of state.targets) if (rate > 0) targets[res] = (targets[res] ?? 0) + rate;
     if (!Object.keys(targets).length) return { why: ['Set a positive target rate to make a factory'] };
+    const powerTarget = targets.power ?? 0;
+    delete targets.power; // a grid connection, not a material outlet
+    if (!powerTarget && state.selfPower && !skipGeneration) {
+      const normal = await factoryBlueprint(nodes.filter(n => !n.selfPower), noFuel, true);
+      if (!normal.lay || normal.powerDraw === 0) return normal;
+    }
+    const makePower = powerTarget > 0 || state.selfPower && !skipGeneration;
+    const generatorRecipe = makePower && !state.raw.has('power') && recipeFor('power');
+    if (makePower && !generatorRecipe) return { why: ['Power has no in-factory generator; choose a power recipe and turn off “supplied”'] };
+    if (makePower) {
+      const limit = generatorLimit(generatorRecipe);
+      if (limit) return { why: [`${B[generatorRecipe.block].name}: ${limit}`] };
+      if (odInfo()) return { why: ['Turn off overdrive to make a generator blueprint; its fuel and power rates are rated without overdrive'] };
+      // The tree uses fractional buildings and counts terrain extraction
+      // outside the blueprint. Re-expand once for the fuel route, then size
+      // whole generators against the actual layout and its placed blocks.
+      nodes = compute({ blueprintPower: Math.max(powerTarget, generatorRecipe.outputs.power) }).nodes;
+    }
     const fuelChain = !noFuel && nodes.some(n => n.odFuel);
     const without = async why => {
       if (!fuelChain) return { why };
-      const f = await factoryBlueprint(nodes, why.join('; '));
+      const f = await factoryBlueprint(nodes, why.join('; '), skipGeneration);
       return f.lay ? f : { why };
     };
     // A fuel other machines here also eat keeps its outside inlet: they draw it
@@ -408,14 +454,60 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     const plan = Blueprint.plan(stages, targets, primary, credits);
     if (plan.why) return without([plan.why]);
     const erekir = state.planet === 'erekir';
-    const noExcess = state.noExcess; // the checkbox can change while this encodes
-    const factory = Blueprint.factory(plan, { erekir, overdrive: od && { ...od, internal }, noExcess, gameVersion: D.version });
+    // Filtered burners accept more than just the selected fuel in the game.
+    // Keep any other accepted items off their fuel path.
+    const fuel = generatorRecipe?.fuel;
+    const otherFuels = new Set(fuel ? D.recipes.filter(r => r.block === generatorRecipe.block && r.fuel !== fuel).map(r => r.fuel) : []);
+    const separatedFuel = stages.some(s => [...Object.keys(s.inputs), ...Object.keys(s.itemOutputs)].some(k => otherFuels.has(k)));
+    const noExcess = state.noExcess || separatedFuel; // the checkbox can change while this encodes
+    const draw = block => B[block]?.power ?? 0;
+    const net = state.selfPower || Object.keys(targets).length > 0;
+    const generation = makePower ? { target: powerTarget, net, draw } : undefined;
+    // Fractional fuel production provides a lower bound on the full-load
+    // draw. Don't count shared byproduct producers twice or assume that a
+    // credited input must be made from scratch.
+    if (makePower && net && !credits.size) {
+      const fuelDraw = (inputs, seen = []) => Object.entries(inputs).reduce((n, [res, rate]) => {
+        const s = plan.source.get(res);
+        if (!s || seen.includes(s) || Object.keys(s.itemOutputs).length + Object.keys(s.liquidOutputs).length !== 1) return n;
+        const output = s.itemOutputs[res] ?? s.liquidOutputs[res];
+        return n + rate / output * (draw(s.block) + fuelDraw({ ...s.inputs, ...s.liquidInputs }, [...seen, s]));
+      }, 0);
+      const minimumDraw = draw(generatorRecipe.block) + fuelDraw(generatorRecipe.inputs);
+      const margin = generatorRecipe.outputs.power - minimumDraw;
+      if (margin < -1e-9 || powerTarget > 0 && margin <= 1e-9) return { why: [
+        `This fuel chain needs at least ${fmt(minimumDraw)} power/s per generator, which only makes ${fmt(generatorRecipe.outputs.power)} power/s. Supply some fuel or coolant from outside, or choose a different generator`
+      ] };
+    }
+    // Shared extractor output can keep the other crafters full without ever
+    // establishing pressure at the generator. Don't rate that grid as autonomous.
+    if (generatorRecipe?.inputs?.water && plan.source.get('water')?.block === 'water-extractor' &&
+        stages.some(s => !s.generation && s.liquidInputs.water)) {
+      return { why: ['The generator cannot share internally pumped water with other machines in this layout. Mark water as supplied or choose a different generator.'] };
+    }
+    const factory = Blueprint.factory(plan, { erekir, overdrive: od && { ...od, internal }, noExcess, generation, gameVersion: D.version });
     if (factory.why) return without([factory.why]);
     const { lay, phase, copies } = factory;
-    const title = Object.entries(lay.ports.products).filter(([, p]) => !p.spare).map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
     // Overdriven buildings draw power faster too; budget for the nominal boost.
     const odAt = new Set((lay.ports.overdrive?.targets ?? []).map(at => at.join()));
-    const powerDraw = lay.tiles.reduce((n, t) => n + (B[t.block]?.power ?? 0) * (odAt.has(`${t.x},${t.y}`) ? lay.ports.overdrive.mult : 1), 0);
+    const powerDraw = lay.tiles.reduce((n, t) => n + draw(t.block) * (odAt.has(`${t.x},${t.y}`) ? lay.ports.overdrive.mult : 1), 0);
+    let power;
+    const fuelNeedsPower = (res, seen = new Set()) => {
+      const s = plan.source.get(res);
+      if (!s || seen.has(s)) return false;
+      seen.add(s);
+      return s.power || [...Object.keys(s.inputs), ...Object.keys(s.liquidInputs)].some(k => fuelNeedsPower(k, seen));
+    };
+    const needsStartup = makePower && (phase || Object.keys(generatorRecipe.inputs).some(k => fuelNeedsPower(k)));
+    if (makePower) {
+      const gross = lay.tiles.filter(t => t.block === generatorRecipe.block).length * generatorRecipe.outputs.power;
+      power = { gross, draw: powerDraw, net: gross - powerDraw };
+      lay.ports.generation = power;
+    }
+    const startup = needsStartup && power.net >= 0;
+    const powerTitle = power && (net ? `Power ${fmtFeed(Math.max(0, power.net))}/s net at full load` : `Power ${fmtFeed(power.gross)}/s gross`);
+    const title = [...Object.entries(lay.ports.products).filter(([, p]) => !p.spare).map(([res, p]) => `${R[res].name} ${outRate(p)}`),
+      powerTitle].filter(Boolean).join(' + ');
     const extractors = lay.tiles.filter(t => t.block === 'water-extractor').length;
     const ground = extractors ? `${extractors} × Water Extractor rated at 100% on ordinary solid ground. Avoid terrain with a water-extraction penalty.` : '';
     const counts = inputCounts(lay.ports);
@@ -441,17 +533,30 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       noExcess && 'No EXCESS exit: every item has its own path, so an oversupplied input just backs up on its own belt.',
       outputs.length && `Keep the BYPRODUCTS exits clear: ${[...new Set(outputs)].join(', ')}.`,
       ...lay.ports.seeds.map(prime),
-      lay.ports.node && (erekir ?
+      power && powerBudget(power),
+      power && powerConnection(lay.ports, erekir),
+      startup && startupNote,
+      separatedFuel && 'Keep the marked fuel feeds separate so the generators cannot burn the wrong item.',
+      !power && lay.ports.node && (erekir ?
         `Bring beam power next to the beam node, at tile ${lay.ports.powerFeed.join(', ')}.` :
         `Connect one power node to your grid${powerDraw ? ` (budget ${fmt(powerDraw)} power/s per copy)` : ''}.`),
       stages.some(s => s.random) && 'Random recipes reach the listed rate on average.',
       !erekir && needsErekir && mixedRules
     ].filter(Boolean).join(' ');
     const bytes = await Blueprint.encode(lay, { name: `${title} factory (wiki)`, description }, contentIds(), deflate);
-    let combined = Blueprint.tileCopies(lay, copies), combinedCopies = copies;
+    const combinedFactory = (single, count) => {
+      const out = Blueprint.tileCopies(single, count);
+      if (!out || !power) return out;
+      const gross = out.tiles.filter(t => t.block === generatorRecipe.block).length * generatorRecipe.outputs.power;
+      const draw = out.tiles.reduce((n, t) => n + (B[t.block]?.power ?? 0), 0);
+      if ((net ? gross - draw : gross) + 1e-9 < powerTarget) return;
+      out.ports.generation = { gross, draw, net: gross - draw };
+      return out;
+    };
+    let combined = combinedFactory(lay, copies), combinedCopies = copies;
     if (!combined && factory.tileFallback) {
       const fallback = factory.tileFallback;
-      combined = Blueprint.tileCopies(fallback.lay, fallback.copies);
+      combined = combinedFactory(fallback.lay, fallback.copies);
       if (combined) combinedCopies = fallback.copies;
     }
     if (!combined) {
@@ -464,7 +569,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       const direction = combined.cols === 1 ? 'stacked north–south' : combined.stacks === 1 ? 'side by side east–west' :
         `in ${combined.cols} columns and ${combined.stacks} rows`;
       const tiledDescription = [
-        `${combinedCopies} copies ${direction}. Connect one grid to the merged power network, if present.`,
+        `${combinedCopies} copies ${direction}.${power ? "" : " Connect one grid to the merged power network, if present."}`,
         inputCounts(ports),
         ...inputPorts(ports.items).map(([, p, label]) => `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from}${inputTransport(p, erekir)}, tile ${p.at.join(', ')}.`),
         ...inputPorts(ports.liquids).map(([, p, label]) => `Supply ${fmtFeed(p.rate)} units/s at ${label} from the ${p.from}, tile ${p.at.join(', ')}.`),
@@ -473,16 +578,22 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
         ...ports.excesses.map(p => `Route EXCESS at ${p.join(', ')} back to your core.`),
         ...ports.byproducts.map(p => `Clear byproducts at ${p.at.join(', ')}: ${p.resources.map(res => R[res].name).join(', ')}.`),
         ...ports.seeds.map(prime),
-        ports.powerFeed && `Bring power to the grid at tile ${ports.powerFeed.join(', ')}.`,
+        power && powerBudget(ports.generation),
+        power && powerConnection(ports, erekir),
+        startup && startupNote,
+        separatedFuel && 'Keep the marked fuel feeds separate so the generators cannot burn the wrong item.',
+        !power && ports.powerFeed && `Bring power to the grid at tile ${ports.powerFeed.join(', ')}.`,
         ground && 'Place water extractors on ordinary solid ground.',
         'Coordinates start at 0, from the bottom left.'
       ].filter(Boolean).join(' ');
-      const combinedTitle = Object.entries(ports.products).filter(([, p]) => !p.spare)
-        .map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
+      const combinedTitle = [...Object.entries(ports.products).filter(([, p]) => !p.spare)
+        .map(([res, p]) => `${R[res].name} ${outRate(p)}`),
+        ports.generation && (net ? `Power ${fmtFeed(ports.generation.net)}/s net at full load` : `Power ${fmtFeed(ports.generation.gross)}/s gross`)
+      ].filter(Boolean).join(' + ');
       tiled = { lay: combined, direction, copies: combinedCopies, bytes: await Blueprint.encode(combined,
         { name: `${combinedTitle} factory (wiki)`, description: tiledDescription }, contentIds(), deflate) };
     }
-    return { lay, bytes, tiled, title, copies, powerDraw, ground, phase, erekir, noExcess, fuel: fuelNote(lay.ports.overdrive, noFuel, shared), random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
+    return { lay, bytes, tiled, title, copies, powerDraw, power, startup, separatedFuel, ground, phase, erekir, noExcess, fuel: fuelNote(lay.ports.overdrive, noFuel, shared), random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
   }
   async function blueprint(nodes) {
     try {
@@ -520,7 +631,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     const ports = bp.ports ? [
       ...products.map(([, p, label]) => ['out', `${label} · ${outRate(p)}`, p.mark]),
       ['ex', 'EXCESS', bp.ports.excess],
-      ['in', 'POWER', bp.erekir ? bp.ports.node : null],
+      [bp.power ? 'out' : 'in', bp.power ? 'POWER GRID' : 'POWER', bp.power || bp.erekir ? bp.ports.node : null],
       ...(bp.ports.overdrive?.at ?? []).map(at => ['in', 'OVERDRIVE', at]),
       ...items.map(([, p, label]) => ['in', label, p.at]),
       ...liquids.map(([, p, label]) => ['in', label, p.at]),
@@ -544,7 +655,10 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       bp.noExcess && 'No EXCESS exit: each item has its own path, so uneven inputs only back up on their own belts.',
       ...byproducts.map((p, i) => `Keep ${chip('ex', byLabel(i))} clear (${p.resources.map(k => esc(R[k].name)).join(', ')}).`),
       ...bp.ports.seeds.map(p => `Before starting, prime the marked loop input with ${p.amount} ${p.liquid ? 'units of ' : ''}${esc(R[p.res].name)}${p.liquid ? ' via a temporary conduit' : ' in the crafter'}.`),
-      bp.ports.node && (bp.erekir ? `Connect the marked ${chip('in', 'POWER')} beam node to your grid from tile ${bp.ports.powerFeed.join(', ')}.` :
+      bp.power && `${chip('out', 'POWER GRID')} ${esc(powerBudget(bp.power))} ${esc(powerConnection(bp.ports, bp.erekir))}`,
+      bp.startup && startupNote,
+      bp.separatedFuel && 'Keep the marked fuel feeds separate so the generators cannot burn the wrong item.',
+      !bp.power && bp.ports.node && (bp.erekir ? `Connect the marked ${chip('in', 'POWER')} beam node to your grid from tile ${bp.ports.powerFeed.join(', ')}.` :
         `Connect any power node to your grid${bp.powerDraw ? ` (budget ${fmt(bp.powerDraw)} power/s per copy)` : ''}.`),
       bp.random && 'Random recipes reach the listed rate on average.',
       !bp.erekir && items.some(([, p]) => p.rate > Blueprint.BUS_MAX) && 'Use a phase conveyor link at any inlet above one item bridge’s capacity.',
@@ -789,7 +903,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     closePicker();
     render();
   }
-  function compute() {
+  function compute({ blueprintPower } = {}) {
     pool = Object.create(null);
     const onlyPower = state.targets.every(t => t.res === 'power' || t.rate === 0);
     // A power target is net output: gross it up until it also covers its own fuel chain's power.
@@ -806,7 +920,8 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
       }
       return node;
     };
-    const nodes = state.targets.map(expandTarget);
+    const nodes = blueprintPower === undefined ? state.targets.map(expandTarget) :
+      state.targets.filter(t => t.res !== 'power').map(expandTarget);
     nodes.forEach((n, i) => { n.ti = i; });
     // Fuel for one projector; a blueprint sizes it for every projector it places.
     // Fuel crafters inside the projector's range must keep up before it speeds them up.
@@ -814,6 +929,10 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
       const r = state.raw.has(res) ? null : recipeFor(res);
       const slowed = r && OD_KINDS.has(r.kind) && B[r.block].canOverdrive !== false;
       nodes.push(Object.assign(expand(res, burn * OD_MARGIN * (slowed ? odInfo().mult : 1)), { odFuel: true }));
+    }
+    if (blueprintPower !== undefined) {
+      nodes.push(expand('power', blueprintPower));
+      return { nodes };
     }
     let T = totals(nodes);
     let genNode = null;

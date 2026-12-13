@@ -15,7 +15,7 @@ const blueprint = calculator(data, ref);
 mkdirSync(out, { recursive: true });
 const rows = [];
 for (const entry of cases) {
-  const [name, hash, seconds, repeat] = entry.split('|');
+  const [name, hash, seconds, repeat, startup] = entry.split('|');
   const bp = await blueprint(hash);
   if (!bp?.lay) {
     const why = bp?.why?.join('; ') ?? 'no factory';
@@ -37,7 +37,7 @@ for (const entry of cases) {
     ...(bp.tiled ? { tiled: `${bp.tiled.lay.width}×${bp.tiled.lay.height}` } : {}) });
   const write = (suffix, { bytes, lay }) => {
     writeFileSync(join(out, `${name}${suffix}.b64`), Buffer.from(bytes).toString('base64') + '\n');
-    writeFileSync(join(out, `${name}${suffix}.json`), JSON.stringify({ ports: lay.ports }) + '\n');
+    writeFileSync(join(out, `${name}${suffix}.json`), JSON.stringify({ ports: lay.ports, ...(startup ? { startupSeconds: Number(startup) } : {}) }) + '\n');
     writeFileSync(join(out, `${name}${suffix}.seconds`), seconds + '\n');
   };
   write('', bp);
