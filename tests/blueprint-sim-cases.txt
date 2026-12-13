@@ -92,3 +92,6 @@ spore-oil-extractors|oil=18&p=serpulo&use.oil=spore-press|2400
 silicon-metaglass-packed|silicon=1&metaglass=1&p=serpulo|1200
 fortress8-staged-pack|fortress=8&u=min&p=serpulo|6000
 tiled-shared-arkyid|arkyid=0.016666666666666666&p=|18000
+tiled-shared-stell|stell=0.11428571428571428&p=erekir&use.stell=tank-fabricator%3Astell|48000
+tiled-shared-merui|merui=0.1&p=erekir&use.merui=mech-fabricator%3Amerui|48000
+tiled-shared-elude|elude=0.1&p=erekir&use.elude=ship-fabricator%3Aelude|48000

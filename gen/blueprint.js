@@ -2289,7 +2289,7 @@
     }
     if (ports.powerFeed) reserved.add(key(ports.powerFeed));
     const additions = [];
-    let nativeHops = false;
+    let nativeHops = false, longSpur = false;
     const cells = (p, n) => Array.from({ length: n * n }, (_, i) => [p[0] + i % n, p[1] + Math.floor(i / n)]);
     const add = (p, block, rot, config = null, size = 1) => {
       const t = { x: p[0], y: p[1], size, block, rot, config };
@@ -2337,7 +2337,7 @@
     };
     // A bridge leg never visits another inlet or uses a tile that could accept
     // unrelated factory items. The open end may only dump into the receiver.
-    const leg = (source, from, goal, receive, bounds, fast, linkToPort = false) => {
+    const leg = (source, from, goal, receive, bounds, fast, linkToPort = false, continuous = false) => {
       const [x0, y0, x1, y1] = bounds;
       const ok = (p, start = false, end = false) =>
         p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1 &&
@@ -2348,7 +2348,7 @@
       if (!ok(from, true) || !linkToPort && !ok(goal, false, true)) return;
       const queue = [{ p: from, prev: null }], seen = new Set([key(from)]), end = key(goal), to = angle(goal, receive);
       for (const visit of queue) {
-        for (let dir = 0; dir < 4; dir++) for (let n = native ? (nativeHops && !visit.hop ? 4 : 1) : fast ? 12 : 4; n >= 1; n--) {
+        for (let dir = 0; dir < 4; dir++) for (let n = native ? (nativeHops && (continuous || !visit.hop) ? 4 : 1) : fast ? 12 : 4; n >= 1; n--) {
           if (visit.prev === null && dir === angle(from, source) ||
               native && n > 1 && (!placedAt(step(visit.p, dir)) ||
                 visit.prev && dir === angle(visit.p, visit.prev.p))) continue;
@@ -2456,7 +2456,22 @@
                   path = leg(f.base, f.at, relay, goal, bounds);
                 }
                 if (path) end = goal;
-                else rollback(i);
+                else if (longSpur) {
+                  for (let d = 0; d < 4 && !path; d++) {
+                    const spur = step(goal, d);
+                    if (key(spur) === key(port.at) || !clear(spur) ||
+                        near(spur, (q, side) => key(q) !== key(goal) && canSpill(placedAt(q), side))) continue;
+                    add(spur, 'titanium-conveyor', (d + 2) % 4);
+                    for (let r = 0; r < 4 && !path; r++) {
+                      const relay = step(spur, r);
+                      if (!clear(relay)) continue;
+                      path = leg(f.base, f.at, relay, spur, bounds);
+                    }
+                    if (path) end = spur;
+                    else rollback(i + 1);
+                  }
+                  if (!path) rollback(i);
+                } else rollback(i);
               }
               for (const g of options) if (g !== f && !before.has(key(g.at))) reserved.delete(key(g.at));
               if (!path) continue;
@@ -2597,6 +2612,110 @@
       // the normal splitter while the aligned feeds share the west bank.
       return other.length ? routeAll(other, grouped) : grouped;
     };
+    // Four duct routers divide a feed into six equal branches. Five feed
+    // copies; the sixth goes into the inlet duct, which also takes the
+    // external supply. The shared duct therefore carries 6/5 of the feed.
+    const splitNativeFive = (children, rate) => {
+      const goalX = children[0].back[0];
+      const bounds = [Math.max(lay.width - SCHEM_MAX, goalX - 7), -5, goalX + 2, lay.height + 4];
+      const [left, bottom, right, top] = bounds;
+      const body = [
+        [-1, 0, 'duct', R], [0, 0, 'duct-router', R], [1, 0, 'duct-router', R],
+        [0, 1, 'duct-router', U], [0, -1, 'duct-router', 3], [-1, -1, 'duct', U]
+      ];
+      const arms = [[1, 0, R], [1, 0, U], [0, 1, U], [0, 1, L], [0, -1, 3]];
+      const choices = [];
+      for (let x = left + 3; x < right - 2; x++) for (let y = bottom + 3; y < top - 2; y++) for (let rot = 0; rot < 4; rot++) {
+        const at = (a, b) => step(step([x, y], rot, a), (rot + 1) % 4, b);
+        const origin = at(-1, 0), entry = at(-2, 0);
+        const tiles = body.map(([a, b, block, dir]) => ({ at: at(a, b), block, rot: (dir + rot) % 4 }));
+        const faces = arms.map(([a, b, dir]) => {
+          const out = (dir + rot) % 4;
+          return { at: step(at(a, b), out), out };
+        });
+        if (![...tiles.map(p => p.at), ...faces.map(p => p.at), entry].every(clear) ||
+            near(entry, p => placedAt(p))) continue;
+        // Keep all otherwise unused splitter faces blocked to the route
+        // search. An adjacent duct could create a seventh branch.
+        const own = new Set([...tiles.map(p => p.at), ...faces.map(p => p.at), entry].map(key));
+        const spare = tiles.filter(t => t.block === 'duct-router')
+          .flatMap(t => dirs.map((_, d) => step(t.at, d))).filter(p => !own.has(key(p)));
+        if (spare.some(p => !clear(p))) continue;
+        const distance = sum(children.map(({ back: [a, b] }) => Math.abs(a - x) + Math.abs(b - y)));
+        choices.push({ origin, entry, rot, faces, tiles, spare, score: distance + 1.5 * Math.max(0, -x) });
+      }
+      choices.sort((a, b) => a.score - b.score);
+      for (const { origin, entry, rot, faces, tiles, spare } of choices.slice(0, 32)) {
+        const saved = additions.length;
+        for (const t of tiles) add(t.at, t.block, t.rot);
+        const free = new Set(faces);
+        const keep = new Set([entry, ...spare].map(key));
+        for (const k of keep) reserved.add(k);
+        const order = children.slice().sort((a, b) => Math.abs(b.back[1] - origin[1]) - Math.abs(a.back[1] - origin[1]));
+        for (const { port, back: goal } of order) {
+          const distance = ([x, y]) => Math.abs(x - goal[0]) + Math.abs(y - goal[1]);
+          const choices = [...free].sort((a, b) => distance(a.at) - distance(b.at));
+          let found = false;
+          for (const f of choices) {
+            for (const g of choices) if (g !== f) reserved.add(key(g.at));
+            const branch = additions.length;
+            add(f.at, 'armored-duct', f.out);
+            const path = leg(f.at, step(f.at, f.out), goal, port.at, bounds, false, false, true);
+            for (const g of choices) if (g !== f) reserved.delete(key(g.at));
+            if (!path) { rollback(branch); continue; }
+            const bridges = nativeBridgePlan(path, port.at);
+            for (const [i, p] of path.entries()) {
+              const bridge = bridges.get(key(p));
+              add(p, bridge ? 'duct-bridge' : 'armored-duct', bridge ? bridge.rot : angle(p, path[i + 1] ?? port.at));
+            }
+            free.delete(f);
+            found = true;
+            break;
+          }
+          if (!found) break;
+        }
+        if (!free.size) return { at: origin, rate, block: 'duct', from: sides[(rot + 2) % 4] };
+        for (const k of keep) reserved.delete(k);
+        rollback(saved);
+      }
+    };
+    const nativeFiveBank = () => {
+      const rows = Object.entries(ports.items).sort(([, a], [, b]) => a[0].at[1] - b[0].at[1]);
+      const copies = 5, spacing = 6;
+      if (!rows.length || rows.length > 3 || rows.some(([, ps]) => ps.length !== copies ||
+          ps[0].rate * (copies + 1) > DUCT_MAX + 1e-9 ||
+          ps.some(p => p.at[0] !== 0 || p.from !== 'west' || Math.abs(p.rate - ps[0].rate) > 1e-9))) return;
+      // Fan the crowded west-edge inputs into separate strips. Each old
+      // inlet gets one directed route; only the left ends can branch.
+      const put = (p, rot, oldInlet = false) => {
+        if (placedAt(p) || !oldInlet && reserved.has(key(p))) return false;
+        add(p, 'armored-duct', rot);
+        return true;
+      };
+      const groups = rows.map(([res, ps], i) => {
+        const offset = rows.length - 1 - i, corner = -2 - 2 * offset, x = corner - 3 - spacing * offset;
+        const children = [];
+        for (const port of ps) {
+          const y = port.at[1], high = y + 2 * i;
+          for (let u = -1; u >= corner; u--) if (!put([u, y], R, u === -1)) return;
+          for (let v = y + 1; v <= high; v++) if (!put([corner, v], 3)) return;
+          for (let u = corner - 1; u >= x; u--) if (!put([u, high], R)) return;
+          const back = [x - 1, high];
+          if (!clear(back)) return;
+          reserved.add(key(back));
+          children.push({ port: { at: [x, high] }, back });
+        }
+        return { res, children, rate: sum(ps.map(p => p.rate)) };
+      });
+      if (groups.some(g => !g)) return;
+      const grouped = {};
+      for (const { res, children, rate } of groups.reverse()) {
+        const inlet = splitNativeFive(children, rate);
+        if (!inlet) return;
+        grouped[res] = [inlet];
+      }
+      return grouped;
+    };
     const initial = new Set(reserved);
     const routeAll = (order, grouped = {}) => {
       for (const [res, ps] of order) {
@@ -2637,10 +2756,23 @@
         grouped = routeAll(order.reverse());
       }
     }
+    if (!grouped && !native && lay.cols && order.length <= 5) {
+      longSpur = true;
+      for (let shift = 0; shift < order.length && !grouped; shift++) {
+        rollback(0); reserved.clear();
+        for (const k of initial) reserved.add(k);
+        grouped = routeAll([...order.slice(shift), ...order.slice(0, shift)]);
+      }
+    }
     if (!grouped && lay.cols === 1 && lay.stacks === 2) {
       rollback(0); reserved.clear();
       for (const k of initial) reserved.add(k);
       grouped = westBank();
+    }
+    if (!grouped && native && lay.cols === 1 && lay.stacks === 5) {
+      rollback(0); reserved.clear();
+      for (const k of initial) reserved.add(k);
+      grouped = nativeFiveBank();
     }
     if (!grouped) return;
     // Fast branches may use phase links. Connect those new consumers to

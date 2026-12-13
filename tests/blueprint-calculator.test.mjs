@@ -177,3 +177,19 @@ test('two mixed-rule Arkyid chains share west feeds and split the fast east feed
   assert.ok(tiles.some(t => t.block === 'junction'));
   assert.equal(ports.products.arkyid.outlets.length, 2);
 });
+
+test('five native copies share one feed of each item and five unit outlets', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/erekir-five-data.json', import.meta.url)));
+  const get = calculator(data);
+  for (const [unit, block, rate] of [['stell', 'tank', 4 / 35], ['merui', 'mech', .1], ['elude', 'ship', .1]]) {
+    const { lay, copies, tiled } = await get(`${unit}=${rate}&p=erekir&use.${unit}=${block}-fabricator%3A${unit}`);
+    assert.equal(copies, 5);
+    assert.equal(tiled.lay.ports.products[unit].outlets.length, 5);
+    for (const [res, ps] of Object.entries(lay.ports.items)) {
+      const combined = tiled.lay.ports.items[res];
+      assert.equal(combined.length, 1);
+      assert.equal(combined[0].rate, copies * ps[0].rate);
+      assert.ok(combined[0].rate * 6 / 5 <= 15);
+    }
+  }
+});

@@ -565,3 +565,13 @@ own capacity-packed manifold. Eight formerly missing T4 exports passed
 the v160.8 rate checks in 72,000-second runs. At 1 Arkyid/min, titanium
 uses a 30/s phase feed and a 5.5/s remainder, while every other item uses
 one inlet.
+
+A Serpulo inlet can take an extra isolated turn at a crowded factory
+edge. This restores tiled Nova and other close layouts without accepting
+items from a neighboring outlet.
+
+For five aligned native copies, a six-way duct splitter returns one
+branch to the inlet and sends the other five to the copies. The extra
+circulation uses one fifth of the external rate; the inlet duct must
+still handle that total. Stell, Elude and Merui passed 48,000-second
+headless runs with one inlet per item and all five outlets on rate.

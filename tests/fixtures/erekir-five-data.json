@@ -1,0 +1,24 @@
+{
+  "version": "160.8",
+  "resources": {
+    "graphite": {"id":3,"name":"Graphite","type":"item","planets":["serpulo","erekir"]},
+    "sand": {"id":4,"name":"Sand","type":"item","planets":["serpulo","erekir"]},
+    "silicon": {"id":9,"name":"Silicon","type":"item","planets":["serpulo","erekir"]},
+    "beryllium": {"id":16,"name":"Beryllium","type":"item","planets":["erekir"]},
+    "stell": {"id":38,"name":"Stell","type":"unit","planets":["erekir"]},
+    "elude": {"id":49,"name":"Elude","type":"unit","planets":["erekir"]},
+    "merui": {"id":43,"name":"Merui","type":"unit","planets":["erekir"]}
+  },
+  "blocks": {
+    "silicon-arc-furnace": {"name":"Silicon Arc Furnace","size":3,"power":300,"canOverdrive":true},
+    "tank-fabricator": {"name":"Tank Fabricator","size":3,"power":90,"canOverdrive":true},
+    "ship-fabricator": {"name":"Ship Fabricator","size":3,"power":90,"canOverdrive":true},
+    "mech-fabricator": {"name":"Mech Fabricator","size":3,"power":90,"canOverdrive":true}
+  },
+  "recipes": [
+    {"id":17,"key":"silicon-arc-furnace","block":"silicon-arc-furnace","kind":"craft","planets":["erekir"],"inputs":{"graphite":1.2,"sand":4.8},"outputs":{"silicon":4.8},"power":300,"craftSeconds":0.8333333333333334,"liquidCapacity":10},
+    {"id":122,"key":"tank-fabricator:stell","block":"tank-fabricator","kind":"unit","planets":["erekir"],"inputs":{"beryllium":1.1428571428571428,"silicon":1.4285714285714286},"outputs":{"stell":0.02857142857142857},"power":90,"unitMode":"factory"},
+    {"id":123,"key":"ship-fabricator:elude","block":"ship-fabricator","kind":"unit","planets":["erekir"],"inputs":{"graphite":1.25,"silicon":1.75},"outputs":{"elude":0.025},"power":90,"unitMode":"factory"},
+    {"id":124,"key":"mech-fabricator:merui","block":"mech-fabricator","kind":"unit","planets":["erekir"],"inputs":{"beryllium":1.25,"silicon":1.75},"outputs":{"merui":0.025},"power":90,"unitMode":"factory"}
+  ]
+}
