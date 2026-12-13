@@ -581,3 +581,146 @@ alternate combined export uses eight jam-free copies fed by two equal
 split levels. A wider aisle keeps the external phase feeds clear of the
 factory. Coal uses 30 + 24/s and sand uses 30 + 14/s. The native 72,000-
 second test uses `-DplayerPlans=true -DrealPhase=true -Dverify=true`.
+
+## Banked material lanes for deep Serpulo unit chains
+
+The banked layout replaces the mixed item bus with separate, powered
+phase-conveyor lanes and still builds all six item intermediates for Reign
+on site. In the real v160.8
+fixture at 1 Reign/minute:
+
+| | Mixed bus (0bf5489) | Banked lanes |
+|---|---:|---:|
+| Copies | 16 | 2 |
+| Size per copy | 34×37 | 40×93 |
+| Total footprint | 20,128 | 7,440 (−63.0%) |
+| Total blocks | 2,512 | 1,496 |
+| Total build items | 379,680 | 77,182 |
+| Total power draw, as estimated from block data | 82,848/s | 27,528/s |
+
+A full inlet feeds its own configured phase bridge chain. Each bank serves
+a set of machines, with an extra feeder to any machine whose planned
+draw straddles the 30 items/s boundary. The three full sand inlets and
+one 3.527/s remainder are independent lanes, not four labels on one
+bottleneck. A backed-up lane can receive less than its supply rating. One
+external inlet for each dome fuel serves both domes. Separate cryofluid
+circuits with 12% supply headroom cover bursts; the original shared pipe
+underproduced in the long simulation.
+
+The 64-tile limit is for *creating a schematic by selecting tiles* in
+the game. The v160.8 schematic reader accepts 128×128, and desktop and
+mobile both turn an imported schematic into plans with
+`Schematics.toPlans`. The probe reports how many native placement plans
+survive filtering, checks each plan's placement, then runs production in
+the headless game. This does not exercise the graphical preview. The
+calculator allows the larger import only for eligible stock Serpulo
+ground T5 chains in v160.8 with an externally fueled dome, external oil
+and cryofluid, and a tested utilization range. It keeps the earlier
+64-tile layout fallback if construction or the inlet checks fail.
+Unboosted, naval, mixed, and modified recipe graphs stay on the existing
+layout search. The Reign fixture exports two separate copies. A combined export
+would need a capacity-packed feed across the two copies; repeating them
+would give some items multiple partial inlets.
+
+In the Reign fixture, native placement retained all 748 plans per copy.
+The 96,000-second run through those plans measured 400 Reigns in its
+second half (exactly the target), 100% overdrive uptime and no unpowered
+blocks. Reign, Corvus and Toxopid passed eighteen 24,000-second runs with
+native placements at 0.90, 0.95, 0.97, 0.98, 0.99 and 1.00 units/minute;
+Reign at 0.90 and Corvus and Toxopid at 1.00 also passed 96,000 seconds.
+These rates exercise about 73–81% of one final-stage machine per copy.
+The stock T5 requests at 1 unit/minute without a dome keep their
+previous dimensions and copy counts. The banked routing pass takes about 2 seconds on the
+test machine.
+
+With v160.8 assets and calculator data already built:
+
+```sh
+node tests/probe-banked-unit-chain.mjs
+mkdir -p build/banked-classes
+javac -cp vendor/server-release.jar -d build/banked-classes dumper/Sim.java
+java --enable-native-access=ALL-UNNAMED -DplayerPlans=true -Dfeed=1.0 -Dverify=true \
+  -cp build/banked-classes:vendor/server-release.jar Sim \
+  build/probe-banked-unit-chain/reign.b64 build/probe-banked-unit-chain/reign.json 96000
+```
+
+## Follow-up compaction against #15
+
+All-copy footprint on Mindustry v160.8, with the same cases and calculator
+data at both revisions. The denominator is the full schematic bounding
+rectangle multiplied by the required copy count, not just occupied cells.
+
+| Cases | #15 (0bf5489) | New | Reduction |
+| --- | ---: | ---: | ---: |
+| 88 calculator fixtures | 50,679 | 35,309 | 30.33% |
+| 9 No excess fixtures | 8,015 | 5,112 | 36.22% |
+| 6 self-feeding dome fixtures | 1,810 | 1,705 | 5.80% |
+| 395 wired scenarios in the default recipe sweep | 474,519 | 331,687 | 30.10% |
+| 324 previously wired scenarios in the No excess sweep | 572,348 | 333,818 | 41.68% |
+
+The broad sweep does not enable overdrive. Its biggest savings come
+from folding stock unboosted unit factories, and it still wires all 395
+previously supported scenarios. The No excess sweep wires 12 new scenarios
+(336 total). None of
+these percentages is a guarantee for an individual layout. The main
+self-feeding dome fixture is unchanged; its extractor and surge variants
+get smaller. Some large individual layouts grow when the packed inlet
+rule removes a layout with many undersized feeds.
+
+In addition to the banked deep-unit routing, No excess layouts are
+compacted after routing; compatible cases can also use independent phase
+input banks. Self-fueling layouts can choose a projector position closer
+to the fuel taps. Compact Erekir rows use separate, direct item paths when
+they share no items, while still connecting liquid producers and consumers.
+
+All 28 No excess starvation/flood checks passed. Of 111 headless runs of
+the fixture list, 109 passed the strict checks. The intermediate dome
+and the three-copy tiled self-feeding projector were within a few items of
+their exact outlet labels; the combined projector output was 19.9983/s
+against 20/s requested. The compact Erekir mixed copy still has a combined export: when the
+smaller copies cannot share their inlets, the calculator keeps the
+verified two-copy wiring as its combined alternative. The oil fixture's
+earlier tiled wiring failed on #15 too.
+
+Reproduce the comparison with v160.8 calculator data:
+
+```sh
+npm test
+node tests/measure-blueprints.mjs build/after
+node tests/measure-blueprints.mjs build/before 0bf5489
+CHECK=1 node tests/sweep-blueprints.mjs build/sweep-after.json
+CHECK=1 node tests/sweep-blueprints.mjs build/sweep-before.json 0bf5489
+```
+
+### Folded unboosted T5 factories
+
+Stock Serpulo T5 factories on v160.8 can put independent item banks next
+to one another instead of giving every bank its own full-width row. The
+payload line stays straight. Both sides of it are used for item feeds,
+and the reconstructors retain separate cryofluid inlets. All six crafting
+intermediates stay on site.
+
+At 1 unit/min, the seven stock T5 requests total **112,990 → 49,665
+tiles (−56.04%)**: five 33×43 copies each. At the nominal recipe request of 0.25 unit/min, each
+needs two 35×36 copies rather than three larger mixed-bus copies. The
+folded layout is only enabled at these two verified rates and uses no
+overdrive. Fourteen native placement and 96,000-second Sim checks passed:
+each 1/min copy made 160 units and each nominal-rate copy made 100 units
+during the measured half. Every placement was powered and every raw item
+still uses full feeds plus at most one partial feed.
+
+```sh
+node tests/probe-folded-unit-chain.mjs
+java --enable-native-access=ALL-UNNAMED -DplayerPlans=true -Dfeed=1 -Dverify=true \
+  -cp build/banked-classes:vendor/server-release.jar Sim \
+  build/folded-unit-chain/reign.b64 build/folded-unit-chain/reign.json 96000
+```
+
+At four times their nominal recipe rate, the stock Serpulo Scepter, Quad
+and Vela requests can also use five folded copies. Their total areas are
+4,625, 4,625 and 4,350 tiles respectively (4,896 each at #15). Each made
+427 units per copy in the measured half of a 96,000-second simulation
+(426.67 requested). The coolant inlet has 12% delivery headroom for
+bursts; the test measured 47.994 cryofluid/s consumed on the 53.76/s inlet.
+Other four-tier layouts keep the existing wiring if folding is ineligible
+or doesn't save area.
