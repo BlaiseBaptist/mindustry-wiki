@@ -200,7 +200,7 @@ test('Horizon keeps its compact individual layout and tiles eight copies on capp
   assert.equal(copies, 7);
   assert.equal(tiled.copies, 8);
   const { items, products, excesses } = tiled.lay.ports;
-  assert.deepEqual(Array.from(items.coal, p => p.rate), [30, 24]);
+  assert.deepEqual(Array.from(items.coal, p => Math.round(p.rate * 1e9) / 1e9), [30, 24]);
   assert.deepEqual(Array.from(items.sand, p => p.rate), [30, 14]);
   assert.equal(products.horizon.outlets.length, 8);
   assert.equal(products.horizon.rate, .4);

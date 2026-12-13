@@ -194,6 +194,26 @@ public class Sim implements ApplicationListener {
                 skew.put(kv[0], Float.parseFloat(kv[1]));
             }
             boolean realPhase = Boolean.getBoolean("realPhase") && !erekir;
+            var clearances = new HashSet<Integer>();
+            if (realPhase) {
+                for (var group : ports.get("products")) {
+                    Iterable<JsonValue> outlets = group.has("outlets") ? group.get("outlets") : List.of(group);
+                    for (var outlet : outlets) {
+                        var tile = at(outlet.get("at"), ox, oy);
+                        int facing = portDirection(tile, outlet, false);
+                        if (outlet.getString("kind").equals("unit")) {
+                            var edge = at(outlet.get("mark"), ox, oy);
+                            int span = Math.min(3, (tile.block().size - 1) / 2);
+                            for (int d = 1; d <= 4; d++) for (int w = -span; w <= span; w++)
+                                clearances.add(outside(outside(edge, d, facing), w, (facing + 1) % 4).pos());
+                        } else clearances.add(outside(tile, 1, facing).pos());
+                    }
+                }
+                for (var inlet : itemPorts) {
+                    var tile = at(inlet.get("at"), ox, oy);
+                    clearances.add(outside(tile, -1, portDirection(tile, inlet, true)).pos());
+                }
+            }
             for (int j = 0; j < raws.length; j++) {
                 JsonValue in = itemPorts.get(j);
                 Tile port = at(in.get("at"), ox, oy);
@@ -207,11 +227,30 @@ public class Sim implements ApplicationListener {
                         receive = outside(port, -1, dir);
                         attach(receive, Blocks.phaseConveyor, team, dir);
                     }
-                    entry = outside(receive, -3, dir);
+                    // Approach along the labeled face even when an aisle
+                    // needs a longer hop. Keep every new test block clear of
+                    // unit exits and other inlets.
+                    Tile source = null;
+                    for (int dist = 2; dist <= 12 && source == null; dist++) {
+                        Tile candidate = outside(receive, -dist, dir), feed = outside(candidate, -1, dir);
+                        if (candidate.block() != Blocks.air || feed.block() != Blocks.air ||
+                            clearances.contains(candidate.pos()) || clearances.contains(feed.pos())) continue;
+                        boolean adjacent = false;
+                        for (int side = 0; side < 4; side++) if (outside(candidate, 1, side).block() != Blocks.air) adjacent = true;
+                        if (adjacent) continue;
+                        for (int x = candidate.x - 6; x <= candidate.x + 6 && source == null; x++) {
+                            for (int y = candidate.y - 6; y <= candidate.y + 6 && source == null; y++) {
+                                Tile tile = Vars.world.tile(x, y);
+                                if (tile == null || tile == candidate || tile == feed || tile.block() != Blocks.air ||
+                                    clearances.contains(tile.pos())) continue;
+                                if (Math.hypot(x - candidate.x, y - candidate.y) <= 6 &&
+                                    Math.hypot(x - receive.x, y - receive.y) <= 6) { entry = candidate; source = tile; }
+                            }
+                        }
+                    }
+                    if (source == null) throw new IllegalStateException("no clear phase feed behind " + receive);
                     attach(entry, Blocks.phaseConveyor, team, dir);
                     entry.build.configureAny(receive.pos());
-                    Tile source = outside(entry, 2, (dir + 1) % 4);
-                    if (source.block() != Blocks.air) source = outside(entry, -2, (dir + 1) % 4);
                     attach(source, Blocks.powerSource, team, 0);
                     source.build.configureAny(entry.pos());
                     source.build.configureAny(receive.pos());

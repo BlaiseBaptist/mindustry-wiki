@@ -3232,14 +3232,14 @@
 
   // Treat a copy's rectangle as the repeat pitch. Only offer a combined
   // schematic if port clearances, transport and a single grid survive the seam.
-  function tileCopies(lay, copies, { balancedEight = false, verticalClearance = 0 } = {}) {
+  function tileCopies(lay, copies, { balancedEight = false, verticalClearance = 0, pitches = [0, 1, 2, 3, 5, 7] } = {}) {
     if (copies < 2 || copies > SCHEM_MAX * SCHEM_MAX / (lay.width * lay.height)) return;
     const { ports } = lay;
     const native = ports.planet === 'erekir';
     const key = (x, y) => `${x},${y}`;
     const half = t => Math.floor((t.size - 1) / 2);
     const isNode = t => t.block === (native ? 'beam-node' : 'power-node');
-    const layouts = [0, 1, 2, 3, 5, 7].flatMap(pitch => Array.from({ length: copies }, (_, i) => {
+    const layouts = pitches.flatMap(pitch => Array.from({ length: copies }, (_, i) => {
       const cols = i + 1, rows = Math.ceil(copies / cols);
       return { cols, rows, pitch, width: lay.width * cols + pitch * (cols - 1), height: lay.height * rows + (pitch + verticalClearance) * (rows - 1) };
     })).filter(p => Math.max(p.width, p.height) <= SCHEM_MAX)
@@ -3836,6 +3836,11 @@
           Math.abs((fed.raw.coal ?? 0) - 6.75) > 1e-9 || Math.abs((fed.raw.sand ?? 0) - 5.5) > 1e-9) return;
       try {
         const layoutArgs = { ...fed, lanes: true, lanePitch: 2, compact: true, credits: plan.credits };
+        const bank = layout(fed.stages, { ...layoutArgs, bankedLanes: true });
+        if (bank.width === 13 && bank.height === 24 && inletsPacked(bank)) {
+          const tile = tileCopies(bank, copies, { balancedEight: true, pitches: [2] });
+          if (tile) return { lay: tile, copies };
+        }
         const lay = packInlets(layout(fed.stages, layoutArgs), true);
         if (lay?.width !== 15 || lay.height !== 25) return;
         const tile = tileCopies(lay, copies, { balancedEight: true, verticalClearance: 7 });
