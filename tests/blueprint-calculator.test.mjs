@@ -150,3 +150,18 @@ test('tiled native item feeds can cross without mixing or duplicating their inle
   }
   for (const res of ['silicon', 'oxide']) assert.equal(ports.products[res].rate, 3);
 });
+
+test('two native refabrication chains share the west item feeds without sharing liquid feeds', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/erekir-precept-data.json', import.meta.url)));
+  const { copies, lay, tiled } = await calculator(data)('precept=0.016666666666666666&p=erekir');
+  assert.equal(copies, 2);
+  assert.ok(tiled);
+  assert.equal(tiled.lay.ports.products.precept.outlets.length, 2);
+  for (const [res, ps] of Object.entries(lay.ports.items)) {
+    const [shared, ...rest] = tiled.lay.ports.items[res];
+    assert.equal(rest.length, 0);
+    assert.equal(shared.rate, 2 * ps[0].rate);
+    assert.equal(shared.block, 'duct-router');
+  }
+  assert.equal(tiled.lay.ports.liquids.nitrogen.length, 2);
+});

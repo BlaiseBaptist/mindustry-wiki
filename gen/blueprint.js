@@ -2487,6 +2487,58 @@
         rollback(saved);
       }
     };
+    // For two aligned west-fed copies, the lower router splits equally
+    // between its own row and the upper row. Cross the other vertical ducts
+    // with isolated eastbound bridge pairs. A cascade of routers is not an
+    // equal splitter for three or more copies.
+    const westDuctBank = () => {
+      const rows = Object.entries(ports.items).map(([res, ps]) =>
+        ({ res, ps: [...ps].sort((a, b) => a.at[1] - b.at[1]), rate: sum(ps.map(p => p.rate)) }))
+        .sort((a, b) => a.ps[0].at[1] - b.ps[0].at[1]);
+      if (!rows.length || rows.some(r => r.ps.length !== 2 || r.rate > DUCT_MAX ||
+          r.ps.some(p => p.at[0] !== 0 || p.from !== 'west'))) return;
+      // The two endpoints straddle the vertical duct by one tile, and no
+      // receiving bridge may see the next sender within its four-tile scan.
+      const x = i => -7 * (rows.length - i);
+      if (lay.width - x(0) > SCHEM_MAX) return;
+      const existing = new Map([...occupied].filter(([, t]) => t.block === 'duct-bridge'));
+      const expected = new Map([...existing].map(([k, t]) => [k, bridgeLink(xy(t), t.rot, existing)]));
+      const put = (p, b, d, goal = false) => {
+        if (placedAt(p) || !goal && reserved.has(key(p))) return false;
+        add(p, b, d);
+        return true;
+      };
+      const grouped = {};
+      for (const [i, r] of rows.entries()) {
+        const [low, high] = r.ps.map(p => p.at[1]);
+        if (low === high || !put([x(i), low], 'duct-router', R)) return;
+        for (let y = low + 1; y <= high; y++) if (!put([x(i), y], 'armored-duct', y === high ? R : U)) return;
+        grouped[r.res] = [{ at: [x(i), low], rate: r.rate, from: 'west', block: 'duct-router' }];
+      }
+      for (const [i, r] of rows.entries()) for (const { at: [, y] } of r.ps) {
+        const bridges = new Map();
+        for (let j = i + 1; j < rows.length; j++) {
+          const ps = rows[j].ps, low = ps[0].at[1], high = ps.at(-1).at[1];
+          if (y < low || y > high) continue;
+          if (y === low || y === high) return;
+          bridges.set(x(j) - 1, x(j) + 1);
+          existing.set(key([x(j) - 1, y]), { x: x(j) - 1, y, rot: R });
+          existing.set(key([x(j) + 1, y]), { x: x(j) + 1, y, rot: R });
+          expected.set(key([x(j) - 1, y]), key([x(j) + 1, y]));
+          expected.set(key([x(j) + 1, y]), undefined);
+        }
+        for (let xx = x(i) + 1; xx < 0; xx++) {
+          const far = bridges.get(xx);
+          if (far) {
+            if (!put([xx, y], 'duct-bridge', R) || !put([far, y], 'duct-bridge', R)) return;
+            xx = far;
+          } else if (!put([xx, y], 'armored-duct', R, xx === -1)) return;
+        }
+      }
+      if ([...existing].some(([k, t]) => bridgeLink(xy(t), t.rot, existing) !== expected.get(k))) return;
+      for (const ps of Object.values(grouped)) if (!clear(step(ps[0].at, L))) return;
+      return grouped;
+    };
     const initial = new Set(reserved);
     const routeAll = order => {
       const grouped = {};
@@ -2527,6 +2579,11 @@
         for (const k of initial) reserved.add(k);
         grouped = routeAll(order.reverse());
       }
+    }
+    if (!grouped && native && lay.cols === 1 && lay.stacks === 2) {
+      rollback(0); reserved.clear();
+      for (const k of initial) reserved.add(k);
+      grouped = westDuctBank();
     }
     if (!grouped) return;
     // Fast branches may use phase links. Connect those new consumers to

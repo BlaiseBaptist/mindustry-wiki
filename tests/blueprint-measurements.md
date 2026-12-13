@@ -543,3 +543,12 @@ We check the game-selected link of every new and existing bridge before
 accepting a crossing. The mixed Erekir fixture now tiles with independent
 3/s sand, 3/s beryllium and 0.75/s graphite feeds. Each of its two copies
 produced 1.5 silicon/s and 1.5 oxide/s in the headless game.
+
+Two west-fed native refabrication chains can put each shared item into its
+own duct router. The lower branch feeds the first copy, and the upper
+branch crosses adjacent feeds using one-way duct bridges. This is limited
+to two copies: a cascade of routers does not split equally for five.
+On v160.8, Precept, Anthicus and Obviate at 1/min each measured 100 units
+per outlet in the measured half of a 24,000-second run, with one item
+inlet per resource and no unpowered blocks. These combined schematics
+are 43–50 tiles wide; the individual schematic size is unchanged.
