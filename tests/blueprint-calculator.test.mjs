@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { calculator } from './blueprint-calculator.mjs';
 
@@ -120,10 +121,11 @@ test('overdrive sizes machines by its sustained speed but exports the nominal bo
   const hash = 'cryofluid=30&raw=water,titanium&od=overdrive-dome&p=serpulo';
   const { buildings } = await calculator(boosted, undefined, 'T')(hash);
   assert.ok(Math.abs(buildings['cryofluid-mixer'] - 30 / (12 * od.effective)) < 1e-9);
-  const { lay, powerDraw } = await calculator(boosted)(hash);
+  const { lay, copies, powerDraw } = await calculator(boosted)(hash);
   assert.equal(lay.ports.overdrive.mult, 2.5);
-  assert.equal(powerDraw, 600 + 2 * 60 * 2.5); // the dome, plus two mixers drawing at the boosted speed
-  assert.equal(lay.tiles.filter(t => t.block === 'cryofluid-mixer').length, 2);
+  const mixers = lay.tiles.filter(t => t.block === 'cryofluid-mixer').length;
+  assert.equal(mixers * copies, 2);
+  assert.equal(powerDraw, 600 * lay.ports.overdrive.at.length + mixers * 60 * 2.5);
 });
 
 test('overdrive speeds generators up and raises power draw with the speed', async () => {
@@ -155,4 +157,82 @@ test('made overdrive fuel covers the burn before the boost; supplied fuel does n
   assert.ok(Math.abs(await rate('sand=1&od=overdrive-dome&odf=1&p=serpulo') - .2 * 1.1 * 2.5) < 1e-9);
   assert.ok(Math.abs(await rate('sand=1&od=overdrive-dome&odf=1&raw=silicon&p=serpulo') - .2 * 1.1) < 1e-9);
   assert.equal(await calculator(fuel, undefined, 'nodes.some(n => n.odFuel)')('sand=1&od=overdrive-dome&p=serpulo'), false);
+});
+
+test('tiled native item feeds can cross without mixing or duplicating their inlets', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/erekir-mixed-data.json', import.meta.url)));
+  const { tiled } = await calculator(data)('silicon=3&oxide=3&raw=water&p=erekir');
+  assert.ok(tiled);
+  const { ports, tiles } = tiled.lay;
+  assert.ok(tiles.some(t => t.block === 'duct-bridge'));
+  for (const [res, rate] of [['sand', 3], ['graphite', .75], ['beryllium', 3]]) {
+    assert.deepEqual([...ports.items[res].map(p => p.rate)], [rate]);
+  }
+  for (const res of ['silicon', 'oxide']) assert.equal(ports.products[res].rate, 3);
+});
+
+test('two native refabrication chains share the west item feeds without sharing liquid feeds', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/erekir-precept-data.json', import.meta.url)));
+  const { copies, lay, tiled } = await calculator(data)('precept=0.016666666666666666&p=erekir');
+  assert.equal(copies, 2);
+  assert.ok(tiled);
+  assert.equal(tiled.lay.ports.products.precept.outlets.length, 2);
+  for (const [res, ps] of Object.entries(lay.ports.items)) {
+    const [shared, ...rest] = tiled.lay.ports.items[res];
+    assert.equal(rest.length, 0);
+    assert.equal(shared.rate, 2 * ps[0].rate);
+    assert.equal(shared.block, 'duct-router');
+  }
+  assert.equal(tiled.lay.ports.liquids.nitrogen.length, 2);
+});
+
+test('two mixed-rule Arkyid chains share west feeds and split the fast east feed at phase capacity', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/arkyid-mixed-data.json', import.meta.url)));
+  const { copies, tiled } = await calculator(data)('arkyid=0.016666666666666666&p=');
+  assert.equal(copies, 2);
+  assert.ok(tiled);
+  const { ports, tiles } = tiled.lay;
+  assert.deepEqual(Array.from(ports.items.titanium, p => p.rate), [30, 5.5]);
+  for (const [res, ps] of Object.entries(ports.items)) if (res !== 'titanium') assert.equal(ps.length, 1);
+  assert.ok(tiles.some(t => t.block === 'junction'));
+  assert.equal(ports.products.arkyid.outlets.length, 2);
+});
+
+test('five native copies share one feed of each item and five unit outlets', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/erekir-five-data.json', import.meta.url)));
+  const get = calculator(data);
+  for (const [unit, block, rate] of [['stell', 'tank', 4 / 35], ['merui', 'mech', .1], ['elude', 'ship', .1]]) {
+    const { lay, copies, tiled } = await get(`${unit}=${rate}&p=erekir&use.${unit}=${block}-fabricator%3A${unit}`);
+    assert.equal(copies, 5);
+    assert.equal(tiled.lay.ports.products[unit].outlets.length, 5);
+    for (const [res, ps] of Object.entries(lay.ports.items)) {
+      const combined = tiled.lay.ports.items[res];
+      assert.equal(combined.length, 1);
+      assert.equal(combined[0].rate, copies * ps[0].rate);
+      assert.ok(combined[0].rate * 6 / 5 <= 15);
+    }
+  }
+});
+
+test('Horizon keeps its compact individual layout and tiles eight copies on capped inputs', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/horizon-data.json', import.meta.url)));
+  const { copies, tiled } = await calculator(data)('horizon=0.4&p=serpulo&use.horizon=additive-reconstructor%3Ahorizon');
+  assert.equal(copies, 7);
+  assert.equal(tiled.copies, 8);
+  const { items, products, excesses } = tiled.lay.ports;
+  assert.deepEqual(Array.from(items.coal, p => Math.round(p.rate * 1e9) / 1e9), [30, 24]);
+  assert.deepEqual(Array.from(items.sand, p => p.rate), [30, 14]);
+  assert.equal(products.horizon.outlets.length, 8);
+  assert.equal(products.horizon.rate, .4);
+  assert.equal(excesses.length, 0);
+});
+
+test('a smaller standalone copy does not hide a working alternate tiled layout', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/erekir-mixed-data.json', import.meta.url)));
+  const { copies, lay, tiled } = await calculator(data)('silicon=3&oxide=3&raw=water&p=erekir');
+  assert.equal(copies, 3);
+  assert.ok(lay.width * lay.height * copies < 480);
+  assert.equal(tiled.copies, 2);
+  assert.equal(tiled.lay.ports.products.oxide.outlets.length, 2);
+  assert.equal(tiled.lay.ports.products.oxide.rate, 3);
 });

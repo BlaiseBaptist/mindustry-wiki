@@ -381,6 +381,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     ps.map((p, i) => [res, p, R[res].name.toUpperCase() + ' IN' + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
   const outputPorts = groups => Object.entries(groups).flatMap(([res, p]) =>
     (p.outlets ?? [p]).map((port, i, ps) => [res, port, outLabel(res, p) + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
+  const inputTransport = (p, erekir) => !erekir && p.rate > Blueprint.BUS_MAX ? ' using a phase conveyor' : '';
   const inputCounts = ports => [...Object.entries(ports.items), ...Object.entries(ports.liquids)].filter(([, ps]) => ps.length > 1)
     .map(([res, ps]) => `${R[res].name}: ${ps.length} ${R[res].type === 'liquid' ? 'pipes' : ports.planet === 'erekir' ? 'ducts' : 'belts'}`).join(' · ');
   // `noFuel` is why the overdrive fuel couldn't be made inside: build with outside fuel inlets instead.
@@ -408,7 +409,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     if (plan.why) return without([plan.why]);
     const erekir = state.planet === 'erekir';
     const noExcess = state.noExcess; // the checkbox can change while this encodes
-    const factory = Blueprint.factory(plan, { erekir, overdrive: od && { ...od, internal }, noExcess });
+    const factory = Blueprint.factory(plan, { erekir, overdrive: od && { ...od, internal }, noExcess, gameVersion: D.version });
     if (factory.why) return without([factory.why]);
     const { lay, phase, copies } = factory;
     const title = Object.entries(lay.ports.products).filter(([, p]) => !p.spare).map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
@@ -429,7 +430,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       lay.ports.overdrive && `${lay.ports.overdrive.at.length} × ${od.name} supplies the ${lay.ports.overdrive.mult}× boost.`,
       fuelNote(lay.ports.overdrive, noFuel, shared),
       ...inputPorts(lay.ports.items).map(([, p, label]) =>
-        `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
+        `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from}${inputTransport(p, erekir)} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
       ...inputPorts(lay.ports.liquids).map(([, p, label]) =>
         `Supply ${fmtFeed(p.rate)} units/s at ${label} from the ${p.from} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
       ...outputPorts(lay.ports.products).map(([, p, label]) =>
@@ -447,16 +448,25 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       !erekir && needsErekir && mixedRules
     ].filter(Boolean).join(' ');
     const bytes = await Blueprint.encode(lay, { name: `${title} factory (wiki)`, description }, contentIds(), deflate);
-    const combined = Blueprint.tileCopies(lay, copies);
+    let combined = Blueprint.tileCopies(lay, copies), combinedCopies = copies;
+    if (!combined && factory.tileFallback) {
+      const fallback = factory.tileFallback;
+      combined = Blueprint.tileCopies(fallback.lay, fallback.copies);
+      if (combined) combinedCopies = fallback.copies;
+    }
+    if (!combined) {
+      const alternative = factory.horizonTile?.();
+      if (alternative) { combined = alternative.lay; combinedCopies = alternative.copies; }
+    }
     let tiled;
     if (combined) {
       const ports = combined.ports;
       const direction = combined.cols === 1 ? 'stacked north–south' : combined.stacks === 1 ? 'side by side east–west' :
         `in ${combined.cols} columns and ${combined.stacks} rows`;
       const tiledDescription = [
-        `${copies} copies ${direction}, with no space between their footprints. Connect one grid to the merged power network, if present.`,
+        `${combinedCopies} copies ${direction}. Connect one grid to the merged power network, if present.`,
         inputCounts(ports),
-        ...inputPorts(ports.items).map(([, p, label]) => `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from}, tile ${p.at.join(', ')}.`),
+        ...inputPorts(ports.items).map(([, p, label]) => `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from}${inputTransport(p, erekir)}, tile ${p.at.join(', ')}.`),
         ...inputPorts(ports.liquids).map(([, p, label]) => `Supply ${fmtFeed(p.rate)} units/s at ${label} from the ${p.from}, tile ${p.at.join(', ')}.`),
         ...outputPorts(ports.products).map(([, p, label]) => p.spare ? `Keep ${label} clear for spare overdrive fuel, ${p.side} side tile ${p.mark.join(', ')}.`
           : `Collect ${outRate(p)} at ${label}, ${p.side} side tile ${p.mark.join(', ')}.`),
@@ -467,8 +477,10 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
         ground && 'Place water extractors on ordinary solid ground.',
         'Coordinates start at 0, from the bottom left.'
       ].filter(Boolean).join(' ');
-      tiled = { lay: combined, direction, bytes: await Blueprint.encode(combined,
-        { name: `${title} factory ×${copies} (wiki)`, description: tiledDescription }, contentIds(), deflate) };
+      const combinedTitle = Object.entries(ports.products).filter(([, p]) => !p.spare)
+        .map(([res, p]) => `${R[res].name} ${outRate(p)}`).join(' + ');
+      tiled = { lay: combined, direction, copies: combinedCopies, bytes: await Blueprint.encode(combined,
+        { name: `${combinedTitle} factory (wiki)`, description: tiledDescription }, contentIds(), deflate) };
     }
     return { lay, bytes, tiled, title, copies, powerDraw, ground, phase, erekir, noExcess, fuel: fuelNote(lay.ports.overdrive, noFuel, shared), random: stages.some(s => s.random), logisticsNote: !erekir && needsErekir ? mixedRules : '' };
   }
@@ -518,9 +530,9 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     const instructions = [
       counts && `<b>Multiple inlets per copy:</b> ${esc(counts)}.`,
       esc(bp.ground),
-      bp.tiled && `<b>Tiled export:</b> ${bp.copies} copies ${esc(bp.tiled.direction)}, linked to one grid where power is needed. Feed the numbered ports listed in the schematic description.`,
-      !bp.tiled && bp.copies > 1 && 'No flush combined export fits this layout. Leave the marked ports and unit exits clear when placing copies.',
-      ...items.map(([res, p, label]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', label)} from the ${p.from}.`),
+      bp.tiled && `<b>Tiled export:</b> ${bp.tiled.copies} copies ${esc(bp.tiled.direction)}, linked to one grid where power is needed. Feed the numbered ports listed in the schematic description.`,
+      !bp.tiled && bp.copies > 1 && 'No combined layout fits with the marked port clearances and shared item inlets. Leave the ports and unit exits clear when placing copies.',
+      ...items.map(([res, p, label]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', label)} from the ${p.from}${inputTransport(p, bp.erekir)}.`),
       ...liquids.map(([res, p, label]) => `Supply <b>${fmtFeed(p.rate)} units/s ${esc(R[res].name)}</b> at ${chip('in', label)} from the ${p.from}.`),
       esc(bp.fuel),
       ...products.map(([res, p, label]) => p.spare
@@ -543,7 +555,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     box.innerHTML = `<div class="bp"><div class="bp-head">${head}</div>
 <a class="bp-prev-link" id="c-bp-img" target="_blank" rel="noopener" title="Open a full-size image in a new tab"><div class="bp-prev" style="width:${bp.width * PREV}px;height:${bp.height * PREV}px">${bp.tiles.map(t => { const { x, y, s, rot } = tileBox(bp, t, PREV); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px${rot ? `;transform:rotate(${rot}deg)` : ''}">`; }).join('')}<svg class="bp-links" width="${bp.width * PREV}" height="${bp.height * PREV}">${linkLines(bp, PREV)}</svg>${ports.map(([kind, label, [x, y]]) => `<span class="port ${kind}" style="left:${x * PREV - 4}px;top:${(bp.height - y - 1) * PREV - 16}px">${esc(label)}</span>`).join('')}</div></a>
 <textarea readonly rows="3">${bp.b64}</textarea>
-<div class="bp-actions"><button type="button" id="c-bp-copy">Copy</button><a id="c-bp-dl" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.msch">Download .msch</a><a id="c-bp-open" target="_blank" rel="noopener">Open image</a><a id="c-bp-svg" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.svg">Download image</a>${bp.tiled ? `<a id="c-bp-tiled" download="factory-${bp.copies}-copies.msch">Download ${bp.copies} tiled copies</a>` : ''}<span class="muted small">In game: Schematics → Import → Import from clipboard (or file).</span></div></div>`;
+<div class="bp-actions"><button type="button" id="c-bp-copy">Copy</button><a id="c-bp-dl" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.msch">Download .msch</a><a id="c-bp-open" target="_blank" rel="noopener">Open image</a><a id="c-bp-svg" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.svg">Download image</a>${bp.tiled ? `<a id="c-bp-tiled" download="factory-${bp.tiled.copies}-copies.msch">Download ${bp.tiled.copies} tiled copies</a>` : ''}<span class="muted small">In game: Schematics → Import → Import from clipboard (or file).</span></div></div>`;
     $('c-bp-dl').href = URL.createObjectURL(new Blob([bp.bytes], { type: 'application/octet-stream' }));
     if (bp.tiled) $('c-bp-tiled').href = URL.createObjectURL(new Blob([bp.tiled.bytes], { type: 'application/octet-stream' }));
     box.querySelector('textarea').addEventListener('focus', e => e.target.select());

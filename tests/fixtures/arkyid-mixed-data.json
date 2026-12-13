@@ -1,0 +1,37 @@
+{
+  "version": "160.8",
+  "resources": {
+    "lead": {"id":1,"name":"Lead","type":"item","planets":["serpulo"]},
+    "sand": {"id":4,"name":"Sand","type":"item","planets":["serpulo","erekir"]},
+    "metaglass": {"id":2,"name":"Metaglass","type":"item","planets":["serpulo"]},
+    "oil": {"id":2,"name":"Oil","type":"liquid","planets":["serpulo"]},
+    "titanium": {"id":6,"name":"Titanium","type":"item","planets":["serpulo"]},
+    "plastanium": {"id":10,"name":"Plastanium","type":"item","planets":["serpulo"]},
+    "graphite": {"id":3,"name":"Graphite","type":"item","planets":["serpulo","erekir"]},
+    "silicon": {"id":9,"name":"Silicon","type":"item","planets":["serpulo","erekir"]},
+    "coal": {"id":5,"name":"Coal","type":"item","planets":["serpulo"]},
+    "crawler": {"id":10,"name":"Crawler","type":"unit","planets":["serpulo"]},
+    "atrax": {"id":11,"name":"Atrax","type":"unit","planets":["serpulo"]},
+    "spiroct": {"id":12,"name":"Spiroct","type":"unit","planets":["serpulo"]},
+    "cryofluid": {"id":3,"name":"Cryofluid","type":"liquid","planets":["serpulo"]},
+    "arkyid": {"id":13,"name":"Arkyid","type":"unit","planets":["serpulo"]}
+  },
+  "blocks": {
+    "kiln": {"name":"Kiln","size":2,"power":36,"canOverdrive":true},
+    "plastanium-compressor": {"name":"Plastanium Compressor","size":2,"power":180,"canOverdrive":true},
+    "silicon-arc-furnace": {"name":"Silicon Arc Furnace","size":3,"power":300,"canOverdrive":true},
+    "ground-factory": {"name":"Ground Factory","size":3,"power":72,"canOverdrive":true},
+    "additive-reconstructor": {"name":"Additive Reconstructor","size":3,"power":180,"canOverdrive":true},
+    "multiplicative-reconstructor": {"name":"Multiplicative Reconstructor","size":5,"power":360,"canOverdrive":true},
+    "exponential-reconstructor": {"name":"Exponential Reconstructor","size":7,"power":780,"canOverdrive":true}
+  },
+  "recipes": [
+    {"id":4,"key":"kiln","block":"kiln","kind":"craft","planets":["serpulo"],"inputs":{"lead":2,"sand":2},"outputs":{"metaglass":2},"power":36,"craftSeconds":0.5,"liquidCapacity":10},
+    {"id":5,"key":"plastanium-compressor","block":"plastanium-compressor","kind":"craft","planets":["serpulo"],"inputs":{"oil":15,"titanium":2},"outputs":{"plastanium":1},"power":180,"craftSeconds":1,"liquidCapacity":60},
+    {"id":17,"key":"silicon-arc-furnace","block":"silicon-arc-furnace","kind":"craft","planets":["erekir"],"inputs":{"graphite":1.2,"sand":4.8},"outputs":{"silicon":4.8},"power":300,"craftSeconds":0.8333333333333334,"liquidCapacity":10},
+    {"id":88,"key":"ground-factory:crawler","block":"ground-factory","kind":"unit","planets":["serpulo"],"inputs":{"silicon":0.8,"coal":1},"outputs":{"crawler":0.1},"power":72,"unitMode":"factory"},
+    {"id":96,"key":"additive-reconstructor:atrax","block":"additive-reconstructor","kind":"unit","planets":["serpulo"],"inputs":{"crawler":0.1,"silicon":4,"graphite":4},"outputs":{"atrax":0.1},"power":180,"unitMode":"upgrade"},
+    {"id":106,"key":"multiplicative-reconstructor:spiroct","block":"multiplicative-reconstructor","kind":"unit","planets":["serpulo"],"inputs":{"atrax":0.03333333333333333,"silicon":4.333333333333333,"titanium":2.6666666666666665,"metaglass":1.3333333333333333},"outputs":{"spiroct":0.03333333333333333},"power":360,"unitMode":"upgrade"},
+    {"id":109,"key":"exponential-reconstructor:arkyid","block":"exponential-reconstructor","kind":"unit","planets":["serpulo"],"inputs":{"spiroct":0.011111111111111112,"silicon":9.444444444444445,"titanium":8.333333333333334,"plastanium":7.222222222222222,"cryofluid":60},"outputs":{"arkyid":0.011111111111111112},"power":780,"unitMode":"upgrade"}
+  ]
+}
