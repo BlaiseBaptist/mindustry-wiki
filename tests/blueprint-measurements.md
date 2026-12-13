@@ -537,3 +537,9 @@ headless game measured 3.375 silicon/s at each of its three outlets and
 100% overdrive uptime. The four-copy external-fuel projector fixture
 shares one sand inlet at 18/s and one coal inlet at 9/s; each copy
 still makes 2.25 silicon/s.
+
+One-way duct bridges also let Erekir feeds cross without a shared belt.
+We check the game-selected link of every new and existing bridge before
+accepting a crossing. The mixed Erekir fixture now tiles with independent
+3/s sand, 3/s beryllium and 0.75/s graphite feeds. Each of its two copies
+produced 1.5 silicon/s and 1.5 oxide/s in the headless game.

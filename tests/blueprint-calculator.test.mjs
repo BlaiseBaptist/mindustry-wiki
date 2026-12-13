@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { calculator } from './blueprint-calculator.mjs';
 
@@ -136,4 +137,16 @@ test('made overdrive fuel covers the burn before the boost; supplied fuel does n
   assert.ok(Math.abs(await rate('sand=1&od=overdrive-dome&odf=1&p=serpulo') - .2 * 1.1 * 2.5) < 1e-9);
   assert.ok(Math.abs(await rate('sand=1&od=overdrive-dome&odf=1&raw=silicon&p=serpulo') - .2 * 1.1) < 1e-9);
   assert.equal(await calculator(fuel, undefined, 'nodes.some(n => n.odFuel)')('sand=1&od=overdrive-dome&p=serpulo'), false);
+});
+
+test('tiled native item feeds can cross without mixing or duplicating their inlets', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/erekir-mixed-data.json', import.meta.url)));
+  const { tiled } = await calculator(data)('silicon=3&oxide=3&raw=water&p=erekir');
+  assert.ok(tiled);
+  const { ports, tiles } = tiled.lay;
+  assert.ok(tiles.some(t => t.block === 'duct-bridge'));
+  for (const [res, rate] of [['sand', 3], ['graphite', .75], ['beryllium', 3]]) {
+    assert.deepEqual([...ports.items[res].map(p => p.rate)], [rate]);
+  }
+  for (const res of ['silicon', 'oxide']) assert.equal(ports.products[res].rate, 3);
 });

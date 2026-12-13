@@ -2289,6 +2289,7 @@
     }
     if (ports.powerFeed) reserved.add(key(ports.powerFeed));
     const additions = [];
+    let nativeHops = false;
     const cells = (p, n) => Array.from({ length: n * n }, (_, i) => [p[0] + i % n, p[1] + Math.floor(i / n)]);
     const add = (p, block, rot, config = null, size = 1) => {
       const t = { x: p[0], y: p[1], size, block, rot, config };
@@ -2310,6 +2311,30 @@
       if (/^(?:(?:titanium-)?conveyor|(?:armored-)?duct)$/.test(t.block)) return t.rot === (side + 2) % 4;
       return true;
     };
+    const bridgeLink = (p, rot, map) => {
+      for (let d = 1; d <= 4; d++) {
+        const k = key(step(p, rot, d));
+        if (map.has(k)) return k;
+      }
+    };
+    const nativeBridgePlan = (path, end) => {
+      const existing = new Map([...occupied].filter(([, t]) => t.block === 'duct-bridge'));
+      const expected = new Map([...existing].map(([k, t]) => [k, bridgeLink(xy(t), t.rot, existing)]));
+      const newBridges = new Map();
+      for (let i = 0; i + 1 < path.length; i++) {
+        const p = path[i], q = path[i + 1], dir = angle(p, q);
+        if (key(step(p, dir)) === key(q)) continue;
+        const from = key(p), to = key(q);
+        newBridges.set(from, { p, rot: dir });
+        newBridges.set(to, { p: q, rot: angle(q, path[i + 2] ?? end) });
+        expected.set(from, to); expected.set(to, undefined);
+      }
+      const all = new Map([...existing, ...newBridges]);
+      for (const [k, t] of all) {
+        if (bridgeLink(t.p ?? xy(t), t.rot, all) !== expected.get(k)) return;
+      }
+      return newBridges;
+    };
     // A bridge leg never visits another inlet or uses a tile that could accept
     // unrelated factory items. The open end may only dump into the receiver.
     const leg = (source, from, goal, receive, bounds, fast, linkToPort = false) => {
@@ -2323,20 +2348,25 @@
       if (!ok(from, true) || !linkToPort && !ok(goal, false, true)) return;
       const queue = [{ p: from, prev: null }], seen = new Set([key(from)]), end = key(goal), to = angle(goal, receive);
       for (const visit of queue) {
-        for (let dir = 0; dir < 4; dir++) for (let n = native ? 1 : fast ? 12 : 4; n >= 1; n--) {
-          if (visit.prev === null && dir === angle(from, source)) continue;
+        for (let dir = 0; dir < 4; dir++) for (let n = native ? (nativeHops && !visit.hop ? 4 : 1) : fast ? 12 : 4; n >= 1; n--) {
+          if (visit.prev === null && dir === angle(from, source) ||
+              native && n > 1 && (!placedAt(step(visit.p, dir)) ||
+                visit.prev && dir === angle(visit.p, visit.prev.p))) continue;
           const q = step(visit.p, dir, n), k = key(q), finish = k === end;
           if (finish) {
             if (!linkToPort && to === (dir + 2) % 4) continue;
             const route = [goal];
             for (let s = visit; s; s = s.prev) route.unshift(s.p);
-            if (!linkToPort && route.slice(0, -2).some(p => Math.abs(p[0] - goal[0]) + Math.abs(p[1] - goal[1]) === 1)) continue;
+            if (new Set(route.map(key)).size !== route.length ||
+                !linkToPort && route.slice(0, -2).some(p => Math.abs(p[0] - goal[0]) + Math.abs(p[1] - goal[1]) === 1)) continue;
+            if (nativeHops && !nativeBridgePlan(route, receive)) continue;
             return route;
           }
           // Do not run the bridge past the router on its input side.
-          if (seen.has(k) || !ok(q)) continue;
-          seen.add(k);
-          queue.push({ p: q, prev: visit });
+          const state = nativeHops ? k + ':' + (n > 1 ? dir : '-') : k;
+          if (seen.has(state) || !ok(q)) continue;
+          seen.add(state);
+          queue.push({ p: q, prev: visit, hop: native && n > 1 });
         }
       }
     };
@@ -2430,8 +2460,13 @@
               }
               for (const g of options) if (g !== f && !before.has(key(g.at))) reserved.delete(key(g.at));
               if (!path) continue;
+              const bridgeTiles = nativeHops && nativeBridgePlan(path, end);
               for (let j = 0; j < path.length - (inherited ? 1 : 0); j++) {
-                const cur = path[j], next = path[j + 1];
+                const cur = path[j], next = path[j + 1], jump = bridgeTiles && bridgeTiles.get(key(cur));
+                if (jump) {
+                  add(cur, 'duct-bridge', jump.rot);
+                  continue;
+                }
                 add(cur, native ? (j ? 'armored-duct' : 'duct') : bridge, angle(cur, next ?? end),
                   !native && next ? { point: [next[0] - cur[0], next[1] - cur[1]] } : null);
               }
@@ -2481,6 +2516,17 @@
       rollback(0); reserved.clear();
       for (const k of initial) reserved.add(k);
       grouped = routeAll(order.reverse());
+    }
+    if (!grouped && native) {
+      nativeHops = true;
+      rollback(0); reserved.clear();
+      for (const k of initial) reserved.add(k);
+      grouped = routeAll(order);
+      if (!grouped) {
+        rollback(0); reserved.clear();
+        for (const k of initial) reserved.add(k);
+        grouped = routeAll(order.reverse());
+      }
     }
     if (!grouped) return;
     // Fast branches may use phase links. Connect those new consumers to
