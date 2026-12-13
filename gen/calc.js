@@ -452,7 +452,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       const direction = combined.cols === 1 ? 'stacked north–south' : combined.stacks === 1 ? 'side by side east–west' :
         `in ${combined.cols} columns and ${combined.stacks} rows`;
       const tiledDescription = [
-        `${copies} copies ${direction}, with no space between their footprints. Connect one grid to the merged power network, if present.`,
+        `${copies} copies ${direction}. Connect one grid to the merged power network, if present.`,
         inputCounts(ports),
         ...inputPorts(ports.items).map(([, p, label]) => `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from}${inputTransport(p, erekir)}, tile ${p.at.join(', ')}.`),
         ...inputPorts(ports.liquids).map(([, p, label]) => `Supply ${fmtFeed(p.rate)} units/s at ${label} from the ${p.from}, tile ${p.at.join(', ')}.`),

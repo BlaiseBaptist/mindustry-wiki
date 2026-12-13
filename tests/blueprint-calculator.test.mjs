@@ -165,3 +165,15 @@ test('two native refabrication chains share the west item feeds without sharing 
   }
   assert.equal(tiled.lay.ports.liquids.nitrogen.length, 2);
 });
+
+test('two mixed-rule Arkyid chains share west feeds and split the fast east feed at phase capacity', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/arkyid-mixed-data.json', import.meta.url)));
+  const { copies, tiled } = await calculator(data)('arkyid=0.016666666666666666&p=');
+  assert.equal(copies, 2);
+  assert.ok(tiled);
+  const { ports, tiles } = tiled.lay;
+  assert.deepEqual(Array.from(ports.items.titanium, p => p.rate), [30, 5.5]);
+  for (const [res, ps] of Object.entries(ports.items)) if (res !== 'titanium') assert.equal(ps.length, 1);
+  assert.ok(tiles.some(t => t.block === 'junction'));
+  assert.equal(ports.products.arkyid.outlets.length, 2);
+});

@@ -2495,14 +2495,27 @@
     const westBank = () => {
       const belt = native ? 'armored-duct' : 'armored-conveyor';
       const router = native ? 'duct-router' : 'router';
-      const rows = Object.entries(ports.items).map(([res, ps]) =>
+      const entries = Object.entries(ports.items);
+      const other = entries.filter(([, ps]) => ps.some(p => p.from !== 'west'));
+      if (other.length > 1 || native && other.length) return;
+      const rows = entries.filter(([res]) => res !== other[0]?.[0]).map(([res, ps]) =>
         ({ res, ps: [...ps].sort((a, b) => a.at[1] - b.at[1]), rate: sum(ps.map(p => p.rate)) }))
         .sort((a, b) => a.ps[0].at[1] - b.ps[0].at[1]);
-      if (!rows.length || rows.some(r => r.ps.length !== 2 || r.rate > cap ||
-          r.ps.some(p => p.at[0] !== 0 || p.from !== 'west' || !native && p.rate > BUS_MAX))) return;
+      const edge = rows[0]?.ps[0]?.at[0];
+      if (!(edge === 0 || !native && edge === 1) || rows.some(r => r.ps.length !== 2 || r.rate > cap ||
+          r.ps.some(p => p.at[0] !== edge || p.from !== 'west'))) return;
+      // Long armored runs saturate at 10/s in the game. A faster leg
+      // needs phase hops all the way to an existing live phase link.
+      const fast = r => !native && r.ps.some(p => p.rate > 10 + 1e-9);
+      const phasePort = p => p.block === PHASE ? p.at : step(p.at, R);
+      if (rows.some(r => fast(r) && r.ps.some(p => {
+        const t = placedAt(phasePort(p));
+        return t?.block !== PHASE || !t.config?.point;
+      }))) return;
+
       // Native endpoints straddle the vertical duct by one tile. The
       // receiving bridge must not see the next sender in its four-tile scan.
-      const x = i => -(native ? 7 : 3) * (rows.length - i);
+      const x = i => edge - (native ? 7 : 3) * (rows.length - i);
       if (lay.width - x(0) > SCHEM_MAX) return;
       const existing = new Map([...occupied].filter(([, t]) => t.block === 'duct-bridge'));
       const expected = new Map([...existing].map(([k, t]) => [k, bridgeLink(xy(t), t.rot, existing)]));
@@ -2511,21 +2524,45 @@
         add(p, b, d);
         return true;
       };
+      // Every added phase block has an onward link; there is no open
+      // receiver that can dump sideways into another resource's circuit.
+      const phase = (points, goal) => {
+        for (const [i, p] of points.entries()) {
+          const q = points[i + 1] ?? goal;
+          if (!clear(p) || Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) > 12 ||
+              p[0] !== q[0] && p[1] !== q[1]) return false;
+          add(p, PHASE, angle(p, q), { point: [q[0] - p[0], q[1] - p[1]] });
+        }
+        return true;
+      };
       const grouped = {};
       for (const [i, r] of rows.entries()) {
         const [low, high] = r.ps.map(p => p.at[1]);
         if (low === high || !put([x(i), low], router, R)) return;
         // A junction is not a conveyor: the last Serpulo bend must accept
         // its output from the side, which an armored conveyor won't do.
-        for (let y = low + 1; y <= high; y++) {
+        if (fast(r)) {
+          const upper = [[x(i), low + 1]];
+          const lanes = rows.slice(0, i).flatMap(r => r.ps.map(p => p.at[1]));
+          for (let y = low + 1; high - y > 12;) {
+            let to = Math.min(high, y + 12);
+            while (lanes.includes(to) || !clear([x(i), to])) to--;
+            if (to <= y) return;
+            upper.push([x(i), to]); y = to;
+          }
+          upper.push([x(i), high]);
+          if (!phase([[x(i) + 1, low]], phasePort(r.ps[0])) || !phase(upper, phasePort(r.ps[1]))) return;
+        } else for (let y = low + 1; y <= high; y++) {
           const turn = y === high;
           if (!put([x(i), y], !native && turn ? 'titanium-conveyor' : belt, turn ? R : U)) return;
         }
         grouped[r.res] = [{ at: [x(i), low], rate: r.rate, from: 'west', block: router }];
       }
       for (const [i, r] of rows.entries()) for (const { at: [, y] } of r.ps) {
+        if (fast(r)) continue;
         const bridges = new Map();
         for (let j = i + 1; j < rows.length; j++) {
+          if (fast(rows[j])) continue;
           const ps = rows[j].ps, low = ps[0].at[1], high = ps.at(-1).at[1];
           if (y < low || y > high) continue;
           if (y === low || y === high) return;
@@ -2536,7 +2573,7 @@
           expected.set(key([x(j) - 1, y]), key([x(j) + 1, y]));
           expected.set(key([x(j) + 1, y]), undefined);
         }
-        for (let xx = x(i) + 1; xx < 0; xx++) {
+        for (let xx = x(i) + 1; xx < edge; xx++) {
           const far = bridges.get(xx);
           if (far) {
             if (native) {
@@ -2547,16 +2584,21 @@
               crossing.block = 'junction';
             }
             xx = far;
-          } else if (!put([xx, y], belt, R, xx === -1)) return;
+          } else if (!put([xx, y], belt, R, xx === edge - 1)) return;
         }
       }
       if ([...existing].some(([k, t]) => bridgeLink(xy(t), t.rot, existing) !== expected.get(k))) return;
-      for (const ps of Object.values(grouped)) if (!clear(step(ps[0].at, L))) return;
-      return grouped;
+      for (const ps of Object.values(grouped)) {
+        const back = step(ps[0].at, L);
+        if (!clear(back)) return;
+        reserved.add(key(back));
+      }
+      // One opposite-side supply (e.g. high-rate titanium) can use
+      // the normal splitter while the aligned feeds share the west bank.
+      return other.length ? routeAll(other, grouped) : grouped;
     };
     const initial = new Set(reserved);
-    const routeAll = order => {
-      const grouped = {};
+    const routeAll = (order, grouped = {}) => {
       for (const [res, ps] of order) {
         if (ps.some(p => p.rate > cap + 1e-9)) return;
         const full = ps.filter(p => fullInlet(p, cap)), partial = ps.filter(p => !fullInlet(p, cap));
@@ -2623,6 +2665,26 @@
           const d = Math.max(0, -x, x - lay.width + 1) + Math.max(0, -y, y - lay.height + 1);
           const cost = d * 10 + Math.hypot(x - t.x, y - t.y);
           if (cost < score) { score = cost; best = { x, y, other }; }
+        }
+        // A west bank can be farther from its original grid than one
+        // relay can reach. Add a second hop if both legal spots are free.
+        if (!best && lay.cols === 1 && lay.stacks === 2 && !native) {
+          let relay;
+          for (let x = t.x - RANGE; x <= t.x + RANGE; x++) for (let y = t.y - RANGE; y <= t.y + RANGE; y++) {
+            if (!clear([x, y]) || !reaches({ x, y }, t)) continue;
+            for (let u = x - RANGE; u <= x + RANGE; u++) for (let v = y - RANGE; v <= y + RANGE; v++) {
+              if (x === u && y === v || !clear([u, v]) || !reaches({ x, y }, { x: u, y: v })) continue;
+              const other = nodes.find(a => a.config.links.length < MAX_LINKS && reaches(a, { x:u, y:v }));
+              if (!other) continue;
+              const cost = x < 0 ? -10 * x + Math.hypot(x - t.x, y - t.y) : Math.hypot(x - t.x, y - t.y);
+              if (cost < score) { score = cost; best = { x, y }; relay = { u, v, other }; }
+            }
+          }
+          if (relay) {
+            add([relay.u, relay.v], 'power-node', 0, { links: [] });
+            const n = additions.at(-1); nodes.push(n); link(n, relay.other); link(relay.other, n);
+            best.other = n;
+          }
         }
         if (!best) return;
         add([best.x, best.y], 'power-node', 0, { links: [] });

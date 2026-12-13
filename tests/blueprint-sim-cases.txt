@@ -91,3 +91,4 @@ three-product-dome|silicon=2.5&graphite=2.5&pyratite=2.5&od=overdrive-dome&p=ser
 spore-oil-extractors|oil=18&p=serpulo&use.oil=spore-press|2400
 silicon-metaglass-packed|silicon=1&metaglass=1&p=serpulo|1200
 fortress8-staged-pack|fortress=8&u=min&p=serpulo|6000
+tiled-shared-arkyid|arkyid=0.016666666666666666&p=|18000

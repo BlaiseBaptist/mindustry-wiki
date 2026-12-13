@@ -557,3 +557,11 @@ The Serpulo equivalent uses junctions instead of duct bridges. The
 3.2 surge/s layout imports as a 31×23 schematic; both outlets measured
 exactly 1.6 surge/s in v160.8, with one inlet per raw item. The sand and
 lead inlets are labeled for phase supply (19.2 and 12.8 items/s).
+
+Two-copy mixed-rule T4 factories can also use this bank. Faster branches
+stay on configured phase links to their original inputs, with relay
+power connected to the shared grid. An opposite-side input can keep its
+own capacity-packed manifold. Eight formerly missing T4 exports passed
+the v160.8 rate checks in 72,000-second runs. At 1 Arkyid/min, titanium
+uses a 30/s phase feed and a 5.5/s remainder, while every other item uses
+one inlet.
