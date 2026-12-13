@@ -145,6 +145,10 @@ public class Sim implements ApplicationListener {
             erekir = "erekir".equals(System.getProperty("planet", ports.getString("planet", "serpulo")));
             if (erekir) {
                 Planets.erekir.applyRules(Vars.state.rules);
+                Vars.state.rules.planet = Planets.erekir;
+                // The clean test world is fully scouted so the import can
+                // be placed without a unit running ahead to reveal it.
+                Vars.state.rules.fog = false;
                 // The planet's raw environment mask alone does not exclude
                 // Serpulo logistics. Check the block's planet membership too.
                 for (var st : s.tiles) if (!st.block.databaseTabs.contains(Planets.erekir) ||
