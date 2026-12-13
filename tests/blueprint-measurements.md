@@ -690,3 +690,27 @@ node tests/measure-blueprints.mjs build/before 0bf5489
 CHECK=1 node tests/sweep-blueprints.mjs build/sweep-after.json
 CHECK=1 node tests/sweep-blueprints.mjs build/sweep-before.json 0bf5489
 ```
+
+### Folded unboosted T5 factories
+
+Stock Serpulo T5 factories on v160.8 can put independent item banks next
+to one another instead of giving every bank its own full-width row. The
+payload line stays straight. Both sides of it are used for item feeds,
+and the reconstructors retain separate cryofluid inlets. All six crafting
+intermediates stay on site.
+
+At 1 unit/min, the seven stock T5 requests total **112,990 → 54,345
+tiles (−51.90%)**. At the nominal recipe request of 0.25 unit/min, each
+needs two 35×36 copies rather than three larger mixed-bus copies. The
+folded layout is only enabled at these two verified rates and uses no
+overdrive. Fourteen native placement and 96,000-second Sim checks passed:
+each 1/min copy made 160 units and each nominal-rate copy made 100 units
+during the measured half. Every placement was powered and every raw item
+still uses full feeds plus at most one partial feed.
+
+```sh
+node tests/probe-folded-unit-chain.mjs
+java --enable-native-access=ALL-UNNAMED -DplayerPlans=true -Dfeed=1 -Dverify=true \
+  -cp build/banked-classes:vendor/server-release.jar Sim \
+  build/folded-unit-chain/reign.b64 build/folded-unit-chain/reign.json 96000
+```

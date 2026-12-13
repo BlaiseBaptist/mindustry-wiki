@@ -407,7 +407,7 @@
 
   function layout(order, { phase = false, erekir = false, raw = {}, inletRows = {}, liquids = {}, products = {},
     tail = [], dedicated, inletsByRow, overdrive, lanes = false, lanePitch = 2, credits, pack = 0, load = 0, busMax = Infinity,
-    compact: squeeze = false, flush = 0, flushMode = 0, fuelNear = false, bankedLanes = false, isolatedItems = 0 } = {}) {
+    compact: squeeze = false, flush = 0, flushMode = 0, fuelNear = false, bankedLanes = false, isolatedItems = 0, fold = 0 } = {}) {
     lanes ||= bankedLanes;
     const BRIDGE = erekir ? 'duct' : SERPULO_BRIDGE;
     const PIPE = erekir ? 'reinforced-conduit' : SERPULO_PIPE;
@@ -1150,6 +1150,206 @@
         return { l, s, machines, width, consumed: feeds, side, mir: l.k % 2 === 1, wet: lin + lout > 0 };
       });
       const carry = [...keys(producer), ...assigned.keys()];
+      if (fold) {
+        if (!bankedLanes || overdrive || tail.length) fail('fold needs independent unboosted banks');
+        const tile = (x, y, r = 0) => put(laneBridge, x, y, r);
+        const routes = new Map(), roots = new Map(), noRelay = new Set(), localLinks = [];
+        relayBlock = noRelay;
+        const panel = r => {
+          r.floor = r.s.lane ? 5 : r.consumed.length ? 3 + 2 * (r.consumed.length - 1) : 0;
+          r.height = r.s.lane ? 11 : r.floor + r.s.size + 1;
+          r.w = r.s.lane ? r.width - 1 : r.width + 1;
+          if (r.w > fold) fail('panel wider than fold');
+        };
+        const unit = rows.at(-1);
+        if (!unit.s.lane || rows.slice(0,-1).some(r => r.s.lane)) fail('fold needs one payload line');
+        for (const r of rows) panel(r);
+        // Each material panel retains the dedicated-item gates, but the
+        // independent panels (unlike snake rows) can share a horizontal band.
+        const order = rows.slice(0, -1);
+        const shelves = [];
+        for (const r of order) {
+          let shelf = shelves.find(b => b.width + r.w <= fold);
+          if (!shelf) shelves.push(shelf = { width: 0, height: 0, panels: [] });
+          shelf.panels.push(r); r.x = shelf.width; shelf.width += r.w;
+          shelf.height = Math.max(shelf.height,r.height);
+        }
+        let y = 0;
+        unit.x = Math.min(Math.floor((fold-unit.w)/2), 2);
+        for (const b of shelves) {
+          for (const r of b.panels) r.y = y;
+          y += b.height + 1;
+        }
+        unit.y = y; y += unit.height;
+        for (const r of rows) {
+          const { l, s, machines } = r, yc = r.y + r.floor;
+          l.y0 = r.y; l.busY = yc; l.topY = yc + Math.max(...machines.map(m => m.sz));
+          for (const m of machines) {
+            const { s:t, u, sz } = m, a = lo({size:sz});
+            const c = { x:r.x+u+a, y:s.lane ? yc : yc+a, sz, l:s.lane ? {...l, s:t} : l };
+            c.t = put(t.block,c.x,c.y,s.lane?R:0,t.unitConfig ? {unit:t.unitConfig} : null,sz);
+            m.c = c; crafters.push(c);
+            if (t.power !== false) consumers.push(c);
+          }
+          if (s.lane) {
+            const { c, sz } = machines.at(-1), faceX = c.x + hi(c.t);
+            outs[s.out] = {t:c.t,mark:{x:faceX,y:c.y},side:'east'};
+            for (let dx=1; dx<=4; dx++) for (let dy=-Math.min(3,lo(c.t));dy<=Math.min(3,hi(c.t));dy++)
+              reserved.add(key(faceX+dx,c.y+dy));
+          } else {
+            const [made] = keys(s.itemOutputs);
+            if (!made || s.itemOutputs[made] * s.count > laneCap + 1e-9) fail('cannot collect folded output');
+            const p = machines.map(m => tile(r.x+m.u,l.topY,R));
+            localLinks.push(p);
+            roots.set(made,{t:p.at(-1), ban:null});
+          }
+          if (s.lane) {
+            const record = (k,t,ban,out) => {
+              if (!routes.has(k)) routes.set(k,[]);
+              routes.get(k).push({t,ban,out});
+            };
+            const seen = new Map();
+            for (const m of machines) for (const {k,fed} of r.consumed)
+              if (fed.includes(m)) seen.set(k,m);
+            for (const m of machines) {
+              const at = r.consumed.filter(f=>f.fed.includes(m));
+              const loX = m.c.x-lo(m.c.t), hiX = m.c.x+hi(m.c.t);
+              const by = m.c.y-lo(m.c.t)-1, ty = m.c.y+hi(m.c.t)+1;
+              const pos = (x,y) => !occupied.has(key(x,y)) && !reserved.has(key(x,y)) && !noRelay.has(key(x,y));
+              const gates = at.filter(({k})=>seen.get(k)!==m);
+              for (const {k} of gates) {
+                const options = [by,ty].flatMap(y=>Array.from({length:m.sz-2},(_,i)=>[loX+1+i,y,R,y===by?U:3]));
+                if (m===machines[0]) options.unshift([loX-1,m.c.y,U,R]);
+                const spot = options.find(([x,y,r,d])=>{
+                  const [dx,dy]=dirs[r], [sx,sy]=dirs[d];
+                  return pos(x-dx,y-dy)&&pos(x,y)&&pos(x+dx,y+dy)&&pos(x-sx,y-sy);
+                });
+                if (!spot) fail('no face for folded payload gate '+k+' of '+m.s.block);
+                const [x,y,r,d] = spot, [dx,dy]=dirs[r], [sx,sy]=dirs[d];
+                const a = tile(x-dx,y-dy,r), b = tile(x+dx,y+dy,r);
+                put('underflow-gate',x,y);
+                for (const off of [-1,0,1]) noRelay.add(key(x+off*dx-sx,y+off*dy-sy));
+                noRelay.add(key(x-2*dx,y-2*dy)); noRelay.add(key(x+2*dx,y+2*dy));
+                record(k,a,r,{t:b,ban:(r+2)%4});
+              }
+              for (const {k} of at.filter(({k})=>seen.get(k)===m)) {
+                const xs = Array.from({length:m.sz},(_,i)=>loX+i);
+                const faces = [by,ty].flatMap(y=>xs.map(x=>[x,y,y===by?U:3]));
+                for (let y=by+1;y<ty;y++) if (Math.abs(y-m.c.y)>1 || m===machines[0])
+                  faces.push([loX-1,y,R],[hiX+1,y,L]);
+                const face = faces.find(([x,y,d])=>pos(x,y)&&dirs.every(([dx,dy],i)=>{
+                  if(i===d)return true;
+                  const b=occupied.get(key(x+dx,y+dy));
+                  return b?.block!==PHASE && b?.block!=='underflow-gate' && !crafters.some(c=>c.t===b && k in c.l.s.inputs);
+                }));
+                if (!face) fail('no face for folded payload terminal '+k);
+                const [x,y,d] = face;
+                for (const [i,[dx,dy]] of dirs.entries()) if(i!==d) noRelay.add(key(x+dx,y+dy));
+                record(k,tile(x,y,d),d);
+              }
+            }
+            continue;
+          }
+          {
+            const feeds = r.consumed;
+            const previous = [], gates = new Map();
+            for (const m of machines) {
+              let off = -1;
+              for (const [j,f] of feeds.entries()) if (f.fed.includes(m)) {
+                off = Math.max(off+1, (previous[j] ?? -100)+2-m.u);
+                if (off === m.sz && r.side) {
+                  gates.set(key(m.u,j),m.u-2); continue;
+                }
+                if (off >= m.sz) fail('folded feed ran out of face tiles');
+                gates.set(key(m.u,j),previous[j]=m.u+off);
+              }
+            }
+            for (const [j,f] of feeds.entries()) {
+              const laneY = yc - 3 - 2*j;
+              let last;
+              for (const [i,m] of f.fed.entries()) {
+                const g = gates.get(key(m.u,j)), gx = r.x+g, faceX = r.x+m.u;
+                const before = tile(gx-1,laneY,R);
+                put('underflow-gate',gx,laneY);
+                noRelay.add(key(gx,laneY-1));
+                noRelay.add(key(gx-1,laneY-1)); noRelay.add(key(gx-1,laneY+1));
+                if (i) localLinks.push([last,before]);
+                else { if (!routes.has(f.k)) routes.set(f.k,[]); routes.get(f.k).push({t:before,ban:R}); }
+                const elbow = tile(gx,laneY+1,U);
+                const faceY = yc - 1;
+                if (g < m.u) {
+                  noRelay.add(key(faceX-1,yc-1)); noRelay.add(key(faceX-1,yc+1));
+                  localLinks.push([elbow,tile(gx,yc,R),tile(faceX-1,yc,R)]);
+                } else {
+                  noRelay.add(key(gx-1,faceY)); noRelay.add(key(gx+1,faceY));
+                  localLinks.push([elbow,tile(gx,faceY,U)]);
+                }
+                if (i < f.fed.length-1 || continues(f.k,r.l.k)) last = tile(gx+1,laneY,R);
+                else noRelay.add(key(gx+1,laneY));
+              }
+              if (continues(f.k,r.l.k)) routes.get(f.k).at(-1).out = {t:last,ban:L};
+            }
+          }
+        }
+        for (const points of localLinks) chain(points);
+        const box = [-1,fold,-1,y];
+        const canPlace = (x,y) => x>=box[0] && x<=box[1] && y>=box[2] && y<=box[3] &&
+          !occupied.has(key(x,y)) && !noRelay.has(key(x,y)) && !reserved.has(key(x,y)) &&
+          !dirs.some(([dx,dy])=>{
+            const n=occupied.get(key(x+dx,y+dy));
+            return n?.block===PHASE && !n.config || n?.block==='underflow-gate' ||
+              n?.size>1 || n && crafters.some(c=>c.t===n);
+          });
+        const linkRoute = (start, end, bank) => {
+          const froms = [];
+          if (start) froms.push({...start.t});
+          else {
+            const offer = (x,y,rot) => {
+              if (canPlace(x,y)) froms.push({x,y,rot,external:true});
+            };
+            for (let x=box[0]+1;x<box[1];x++) { offer(x,box[2],U); offer(x,box[3],3); }
+            for (let y=box[2]+1;y<box[3];y++) { offer(box[0],y,R); offer(box[1],y,L); }
+          }
+          const target=end.t, queue=froms, seen=new Set(froms.map(p=>key(p.x,p.y)));
+          for (let i=0;i<queue.length;i++) {
+            const p=queue[i];
+            for (const [r,[dx,dy]] of dirs.entries()) {
+              if (!p.prev && (r===start?.ban || p.external&&(r+2)%4===p.rot)) continue;
+              for (let n=12;n>=1;n--) {
+                const x=p.x+dx*n,y=p.y+dy*n,k=key(x,y);
+                if (x===target.x && y===target.y && (r+2)%4!==end.ban) {
+                  const points=[target];
+                  for (let q=p;q;q=q.prev) {
+                    if (q.prev) points.push(tile(q.x,q.y));
+                    else if (start) points.push(start.t);
+                    else {
+                      const inlet=reserve(tile(q.x,q.y,q.rot),-1);
+                      append(items,bank.k,{t:inlet,rate:bank.rate}); points.push(inlet);
+                    }
+                  }
+                  chain(points.reverse());
+                  return;
+                }
+                if (seen.has(k)||!canPlace(x,y)) continue;
+                seen.add(k); queue.push({x,y,prev:p});
+              }
+            }
+          }
+          fail('no folded route for '+(bank?.k??'intermediate')+' into '+key(target.x,target.y));
+        };
+        const jobs = carry.flatMap(k => {
+          let from = roots.get(k);
+          return routes.get(k).map(to => {
+            const job = {from,to,bank:assigned.get(k)};
+            from = to.out;
+            return job;
+          });
+        });
+        // Connect constrained inter-panel links before picking edge inlets.
+        jobs.sort((a,b)=>Number(!a.from)-Number(!b.from));
+        for (const {from,to,bank} of jobs) linkRoute(from,to,bank);
+        laneBox = true;
+      } else {
       const crossings = lines.map(l => l.k + 1 < lines.length ? carry.filter(k => continues(k, l.k)) : []);
       const outgoingLegs = rows.map(() => new Map());
       const legs = [[], []];
@@ -1303,6 +1503,7 @@
       }
       for (const points of chains) chain(points);
       laneBox = true;
+      }
     }
     const itemFeeds = Object.values(items).flat();
     const itemPorts = new Set(itemFeeds.map(p => p.t));
@@ -2397,7 +2598,7 @@
     };
     for (const t of all) { t.x -= minX; t.y -= minY; }
     const width = Math.max(...all.map(t => t.x + hi(t) + 1)), height = Math.max(...all.map(t => t.y + hi(t) + 1));
-    return { tiles: all, width, height, ports, phase: phase || bankedLanes, ...(bankedLanes ? { bankedLanes } : {}), rows: lines.flatMap(l => (l.s.lane ?? [l.s]).map(s => ({ block: s.block, out: s.out, n: s.unit ? 1 : s.count, inputs: needs(s) }))) };
+    return { tiles: all, width, height, ports, phase: phase || bankedLanes, ...(bankedLanes ? { bankedLanes } : {}), ...(fold ? { foldedLanes: true } : {}), rows: lines.flatMap(l => (l.s.lane ?? [l.s]).map(s => ({ block: s.block, out: s.out, n: s.unit ? 1 : s.count, inputs: needs(s) }))) };
   }
 
   // A phase conveyor can bring 30 items/s to an inlet, even when the
@@ -3287,6 +3488,53 @@
     // A machine that drinks more than one external pipe carries gets several
     // inlets during layout; only shared internal circuits limit the copy count.
     const pipesFit = f => internalLiquids(f).every(([, r]) => r <= PIPE_MAX + 1e-9);
+    const tryVerifiedFolded = () => {
+      // The stock unboosted v160.8 T5 chains use folded shelves at their
+      // nominal recipe request and at four times that request. Both loads
+      // were checked in-game with enough payload lanes to cover handoffs.
+      const [lane] = plan.unitLanes;
+      const stock = 'graphite-press,kiln,phase-weaver,plastanium-compressor,silicon-smelter,surge-smelter';
+      if (String(gameVersion) !== '160.8' || erekir || noExcess || overdrive || plan.tail.length ||
+          plan.unitLanes.length !== 1 || keys(plan.targets).length !== 1 || plan.credits.size ||
+          !['reign','toxopid','eclipse','corvus','oct','omura','navanax'].includes(lane.res) ||
+          !['ground-factory','air-factory','naval-factory'].includes(lane.chain[0].block) ||
+          lane.chain.slice(1).map(s => s.block).join() !==
+            'additive-reconstructor,multiplicative-reconstructor,exponential-reconstructor,tetrative-reconstructor' ||
+          lane.chain.some(s => s.needsErekir) || plan.lines.map(s => s.block).sort().join() !== stock) return;
+      const ratio = plan.targets[lane.res] / lane.chain.at(-1).unitRate;
+      const profile = [{ multiple: 1, copies: 2, width: 35 }, { multiple: 4, copies: 5, width: 33 }]
+        .find(p => Math.abs(ratio - p.multiple) < 1e-9);
+      if (!profile) return;
+      const { copies, width } = profile, fed = sized(copies);
+      if (fed.why || !fed.unitFits || !pipesFit(fed) || fed.products[lane.res].atLeast ||
+          keys(fed.liquids).sort().join() !== 'cryofluid,oil') return;
+      let lay;
+      try {
+        lay = layout(fed.stages, { ...fed, bankedLanes: true, compact: true, fold: width, credits: plan.credits });
+      } catch (err) {
+        if (!/^(no jam-free |no conduit route for |no room for |a power node cannot reach|power nodes could not be joined|invalid item bridge link)/.test(err.message)) throw err;
+        return;
+      }
+      if (Math.max(lay.width, lay.height) > SCHEM_MAX || !inletsPacked(lay)) return;
+      const at = new Map(lay.tiles.map(t => [`${t.x},${t.y}`, t]));
+      const { items, liquids } = lay.ports;
+      if (keys(items).length !== keys(fed.raw).length || keys(liquids).length !== keys(fed.liquids).length) return;
+      for (const [res,needed] of Object.entries(fed.raw)) {
+        const ports = items[res] ?? [];
+        if (Math.abs(sum(ports.map(p => p.rate)) - needed) > 1e-9) return;
+        for (const p of ports) {
+          const t = at.get(p.at.join()), hop = t?.config?.point;
+          if (!(p.rate > 0 && p.rate <= BUS_MAX_PHASE + 1e-9) || t?.block !== PHASE || !hop ||
+              at.get(`${t.x + hop[0]},${t.y + hop[1]}`)?.block !== PHASE) return;
+        }
+      }
+      for (const [res,needed] of Object.entries(fed.liquids)) {
+        const ports = liquids[res] ?? [];
+        if (sum(ports.map(p => p.rate)) + 1e-9 < needed ||
+            ports.some(p => !(p.rate > 0 && p.rate <= PIPE_MAX_EXTERNAL + 1e-9))) return;
+      }
+      return { fed, lay, phase: true, copies };
+    };
     const tryVerifiedBanked = () => {
       // Validate only stock ground T5 chains with external dome fuel and
       // liquids, in the measured payload utilization band. Changed graphs,
@@ -3573,6 +3821,11 @@
     // count for normal requests; use a bounded search for very large rates.
     const scan = 64;
     const total = f => f.lay.width * f.lay.height * f.copies;
+    // The stock folded profiles need fewer copies and fit in the editor's
+    // normal size. Their mixed-bus counterparts cannot export as one tiled
+    // schematic, so there is no older combined layout to retain here.
+    const folded = tryVerifiedFolded();
+    if (folded) return folded;
     const banked = tryVerifiedBanked();
     for (let copies = 1; copies <= scan; copies++) {
       let f = tryFueled(copies === 1 ? first : sized(copies), copies);
