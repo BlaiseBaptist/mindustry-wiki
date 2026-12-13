@@ -170,7 +170,7 @@
   }
   function totals(nodes) {
     // no prototype: a block is literally called "constructor"
-    const t = { buildings: Object.create(null), lines: Object.create(null), raw: Object.create(null), power: 0, by: Object.create(null) };
+    const t = { buildings: Object.create(null), lines: Object.create(null), raw: Object.create(null), power: 0 };
     const walk = n => {
       if (n.leaf) { if (n.leaf !== 'byproduct') t.raw[n.res] = (t.raw[n.res] ?? 0) + n.rate; return; }
       // One building runs one recipe (a drill mines one ore, a pump one liquid), so count per recipe.
@@ -179,7 +179,6 @@
       // Water Extractors are built whole and run at 100%; their power is added per building below.
       if (n.recipe.block !== 'water-extractor') t.power += n.recipe.power * n.count * n.od;
       l.od = n.od;
-      for (const [o, amt] of Object.entries(n.recipe.outputs)) if (o !== n.res) t.by[o] = (t.by[o] ?? 0) + amt * n.count * n.od * (n.boosted ? n.recipe.boost.mult : 1);
       n.children.forEach(walk);
     };
     nodes.forEach(walk);

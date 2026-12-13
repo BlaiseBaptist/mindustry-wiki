@@ -534,5 +534,5 @@ headlessly with `applyBoost(2.25)` for 600 s:
 
 Generators (except the Neoplasia Reactor, which can't be overdriven) now get
 the overdrive speed-up, so fewer of them are needed and each burns fuel
-faster. Total power use, per-node power, byproduct totals and the blueprint's
+faster. Total power use, per-node power and the blueprint’s
 power budget now include the boost too.
