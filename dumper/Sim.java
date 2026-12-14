@@ -21,6 +21,7 @@ import java.util.*;
  *  startupSeconds in the fixture (or -Dstartup) sets temporary grid power.
  *  -Dprime=water,pyratite,… fills generator buffers once instead.
  *  -Dplanet=erekir checks planet compatibility even for old, untagged exports.
+ *  -Dplanet=any selects the game's mixed-planet rules for placement checks.
  *  -DplayerPlans=true validates the imported schematic with the player placement planner.
  *  Use a long, cycle-aligned sample window for exact rates. */
 public class Sim implements ApplicationListener {
@@ -146,6 +147,7 @@ public class Sim implements ApplicationListener {
             // -Dplanet also validates older schematics without planet metadata.
             JsonValue ports = spec.get("ports");
             erekir = "erekir".equals(System.getProperty("planet", ports.getString("planet", "serpulo")));
+            if ("any".equals(System.getProperty("planet"))) Vars.state.rules.planet = Planets.sun;
             if (erekir) {
                 Planets.erekir.applyRules(Vars.state.rules);
                 Vars.state.rules.planet = Planets.erekir;
@@ -217,6 +219,12 @@ public class Sim implements ApplicationListener {
                     var tile = at(inlet.get("at"), ox, oy);
                     clearances.add(outside(tile, -1, portDirection(tile, inlet, true)).pos());
                 }
+                // External phase feeders must leave space for the liquid
+                // connections installed later, including their backing tile.
+                if (ports.has("liquids")) for (JsonValue group : ports.get("liquids")) for (JsonValue in : inlets(group)) {
+                    Tile port = at(in.get("at"), ox, oy);
+                    clearances.add(outside(port, -1, portDirection(port, in, true)).pos());
+                }
             }
             for (int j = 0; j < raws.length; j++) {
                 JsonValue in = itemPorts.get(j);
@@ -273,9 +281,23 @@ public class Sim implements ApplicationListener {
                 attach(back, erekir ? Blocks.reinforcedConduit : Blocks.pulseConduit, team, dir);
                 liquids.add(new LiquidFeed(group.name, back.build, port.build, Vars.content.liquid(group.name), in.getFloat("rate") * feedScale));
             }
-            if (!ports.get("excess").isNull() && !Boolean.getBoolean("blockExcess")) attach(outside(at(ports.get("excess"), ox, oy), 1), Blocks.itemVoid, team, 0);
-            if (ports.has("excesses")) for (JsonValue p : ports.get("excesses")) {
-                attach(outside(at(p, ox, oy), 1), Blocks.itemVoid, team, 0);
+            if (!ports.get("excess").isNull() && !Boolean.getBoolean("blockExcess")) {
+                Tile ep = at(ports.get("excess"), ox, oy);
+                int es = switch (ports.getString("excessSide", "")) {
+                    case "east" -> 0; case "north" -> 1; case "west" -> 2; case "south" -> 3; default -> -1;
+                };
+                attach(es >= 0 && Boolean.getBoolean("playerPlans") ? outside(ep, 1, es) : outside(ep, 1), Blocks.itemVoid, team, 0);
+            }
+            if (ports.has("excesses")) {
+                JsonValue esides = ports.get("excessSides");
+                JsonValue ex = ports.get("excesses");
+                for (int j = 0; j < ex.size; j++) {
+                    Tile ep = at(ex.get(j), ox, oy);
+                    int es = esides != null && j < esides.size ? switch (esides.get(j).asString()) {
+                        case "east" -> 0; case "north" -> 1; case "west" -> 2; case "south" -> 3; default -> -1;
+                    } : -1;
+                    attach(es >= 0 && Boolean.getBoolean("playerPlans") ? outside(ep, 1, es) : outside(ep, 1), Blocks.itemVoid, team, 0);
+                }
             }
             var liquidByproducts = new ArrayList<Meter>();
             if (ports.has("byproducts")) for (JsonValue exit : ports.get("byproducts")) {

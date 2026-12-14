@@ -214,9 +214,38 @@ test('five native copies share one feed of each item and five unit outlets', asy
   }
 });
 
-test('Horizon keeps its compact individual layout and tiles eight copies on capped inputs', async () => {
+const horizonHash = 'horizon=0.4&p=serpulo&use.horizon=additive-reconstructor%3Ahorizon';
+
+test('Horizon combines into one reproducible schematic with full-rate feeds and clear exits', async () => {
   const data = JSON.parse(readFileSync(new URL('./fixtures/horizon-data.json', import.meta.url)));
-  const { copies, tiled } = await calculator(data)('horizon=0.4&p=serpulo&use.horizon=additive-reconstructor%3Ahorizon');
+  const get = calculator(data);
+  const { copies, lay, bytes } = await get(horizonHash);
+  assert.equal(copies, 1);
+  assert.ok(lay.width <= 64 && lay.height <= 64 && lay.width * lay.height <= 7 * 14 * 10);
+  assert.ok(!lay.tiles.some(t => t.block === 'phase-conveyor'));
+  assert.deepEqual(Buffer.from(bytes), Buffer.from((await get(horizonHash)).bytes));
+  const { items, products } = lay.ports;
+  for (const [item, total] of [['coal', 54], ['sand', 44]]) {
+    assert.ok(items[item].every(p => p.rate <= 11));
+    assert.equal(items[item].reduce((sum, p) => sum + p.rate, 0), total);
+  }
+  const { rate, outlets } = products.horizon;
+  assert.equal(rate, .4);
+  assert.equal(outlets.length, 8);
+  for (const outlet of outlets) {
+    assert.equal(outlet.rate, rate / outlets.length);
+    assert.equal(outlet.side, 'north');
+    assert.equal(outlet.mark[1], lay.height - 1);
+  }
+});
+
+test('without combine Horizon keeps its compact individual layout and tiles eight copies on capped inputs', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/horizon-data.json', import.meta.url)));
+  const { copies, tiled } = await calculator(data, null, `(() => {
+    const factory = Blueprint.factory;
+    Blueprint.factory = (plan, options) => factory(plan, { ...options, combine: false });
+    return factoryBlueprint(nodes);
+  })()`)(horizonHash);
   assert.equal(copies, 7);
   assert.equal(tiled.copies, 8);
   const { items, products, excesses } = tiled.lay.ports;

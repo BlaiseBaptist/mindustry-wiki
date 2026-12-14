@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[2] if len(sys.argv) > 2 else Path(__file__).parent / "build" / "site").resolve()
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8747
+HOST = sys.argv[3] if len(sys.argv) > 3 else os.environ.get("BIND_HOST", "127.0.0.1")
 LIB = Path(os.environ.get("BLUEPRINT_LIB", Path(__file__).resolve().parent / "data" / "blueprints.json"))
 MAX_STR = 400_000      # base64 chars per schematic
 MAX_ENTRIES = 5000
@@ -218,5 +219,5 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     http.server.ThreadingHTTPServer.daemon_threads = True
-    with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler) as srv:
+    with http.server.ThreadingHTTPServer((HOST, PORT), Handler) as srv:
         srv.serve_forever()

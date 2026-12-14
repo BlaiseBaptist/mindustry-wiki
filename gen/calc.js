@@ -485,7 +485,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
         stages.some(s => !s.generation && s.liquidInputs.water)) {
       return { powerLimit: true, why: ['The generator cannot share internally pumped water with other machines in this layout. Mark water as supplied or choose a different generator.'] };
     }
-    const factory = Blueprint.factory(plan, { erekir, overdrive: od && { ...od, internal }, noExcess, generation, gameVersion: D.version });
+    const factory = Blueprint.factory(plan, { combine: !erekir, erekir, overdrive: od && { ...od, internal }, noExcess, generation, gameVersion: D.version });
     if (factory.why) return without([factory.why]);
     const { lay, phase, copies } = factory;
     // Overdriven buildings draw power faster too; budget for the nominal boost.
@@ -555,9 +555,11 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     };
     let combined = combinedFactory(lay, copies), combinedCopies = copies;
     if (!combined && factory.tileFallback) {
-      const fallback = factory.tileFallback;
-      combined = combinedFactory(fallback.lay, fallback.copies);
-      if (combined) combinedCopies = fallback.copies;
+      const fallback = typeof factory.tileFallback === 'function' ? factory.tileFallback() : factory.tileFallback;
+      if (fallback) {
+        combined = combinedFactory(fallback.lay, fallback.copies);
+        if (combined) combinedCopies = fallback.copies;
+      }
     }
     if (!combined) {
       const alternative = factory.horizonTile?.();
