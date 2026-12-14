@@ -385,9 +385,23 @@ function renderStatValue(e, stat, sv) {
     return `<span class="chips">${items.map(i => chip(i)).join('')}</span>`;
   }
   if (typeof a[0] === 'boolean' && a[1]?.$class === 'Attribute') {
-    const attr = a[1].name;
-    const floors = C.block.filter(b => (b.fields.attributes ?? []).some?.(x => x.key?.name === attr));
-    return `${esc(humanize(attr))} tiles${floors.length ? ': <span class="chips">' + floors.map(f => chip(f, { noLabel: true })).join('') + '</span>' : ''}`;
+    // StatValues.blocks captures the scale for a uniform footprint, including size².
+    const [floorsOnly, { name: attr }, floating, scale] = a;
+    const value = b => b.fields.attributes?.[attr];
+    // SolidPump.canPlaceOn requires positive yield across the footprint.
+    const pump = e.classChain.includes('SolidPump');
+    const tiles = C.block.filter(b => value(b) && (!pump || e.fields.baseEfficiency + value(b) > 0)
+      && (!floorsOnly || b.classChain.includes('Floor'))
+      && (floating || !(b.fields.drownTime > 0))).sort((x, y) => value(y) - value(x));
+    const label = `${esc(humanize(attr))} tiles`;
+    if (!tiles.length) return label;
+    const affinity = stat === 'affinities';
+    const note = affinity ? ` (full ${e.fields.size}×${e.fields.size} footprint)` : '';
+    const chips = tiles.map(tile => {
+      const boost = Math.min(e.fields.maxBoost ?? Infinity, value(tile) * scale);
+      return chip(tile, { amount: `${affinity && boost > 0 ? '+' : ''}${fmt(boost * 100)}%` });
+    });
+    return `${label}${note}: <span class="chips tile-chips">${chips.join('')}</span>`;
   }
   if (stat === 'output' && a[0]?.$ref === 'block' && e.fields.results) {
     const total = e.fields.results.reduce((t, s) => t + s.amount, 0);
