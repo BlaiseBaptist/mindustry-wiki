@@ -30,6 +30,7 @@ h1{margin:.3em 0;color:var(--accent)}h2{border-bottom:2px solid var(--line);padd
 .badge.p-serpulo{border-color:var(--serpulo);color:var(--serpulo)}.badge.p-erekir{border-color:var(--erekir);color:var(--erekir)}
 .chips{display:inline-flex;flex-wrap:wrap;gap:.3rem;vertical-align:middle}
 .chip{display:inline-flex;align-items:center;gap:.3rem;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:.1rem .45rem .1rem .25rem;color:var(--fg);white-space:nowrap}
+.tile-chips .chip span{white-space:normal}
 .chip:hover{border-color:var(--accent);text-decoration:none}
 .chip .ic{width:22px;height:22px;object-fit:contain}.chip .amt{color:var(--accent)}
 .hero{display:flex;gap:1.25rem;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1rem 1.25rem}

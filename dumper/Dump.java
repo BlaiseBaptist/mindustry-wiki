@@ -9,6 +9,7 @@ import mindustry.core.*;
 import mindustry.ctype.*;
 import mindustry.type.*;
 import mindustry.world.*;
+import mindustry.world.blocks.Attributes;
 import mindustry.world.meta.*;
 import mindustry.world.consumers.*;
 import mindustry.entities.bullet.*;
@@ -98,6 +99,18 @@ public class Dump implements ApplicationListener {
         if (o instanceof ItemStack s) { b.append("{\"item\":"); str(b, s.item.name); b.append(",\"amount\":").append(s.amount).append('}'); return; }
         if (o instanceof LiquidStack s) { b.append("{\"liquid\":"); str(b, s.liquid.name); b.append(",\"amount\":").append(Float.toString(s.amount)).append('}'); return; }
         if (o instanceof PayloadStack s) { b.append("{\"payload\":"); val(b, s.item, depth, seen); b.append(",\"amount\":").append(s.amount).append('}'); return; }
+        if (o instanceof Attributes attrs) {
+            b.append('{');
+            boolean first = true;
+            for (Attribute attr : Attribute.all) {
+                float value = attrs.get(attr);
+                if (value == 0) continue;
+                if (!first) b.append(',');
+                first = false;
+                str(b, attr.name); b.append(':').append(value);
+            }
+            b.append('}'); return;
+        }
         if (depth <= 0 || seen.containsKey(o)) { b.append("null"); return; }
         if (o.getClass().isArray()) {
             int len = Array.getLength(o);
