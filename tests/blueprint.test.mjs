@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const module = { exports: {} };
 vm.runInNewContext(readFileSync(new URL('../gen/blueprint.js', import.meta.url), 'utf8'), { module, TextEncoder });
-const { plan, feed, layout, factory, tileCopies, encode, BUS_MAX, BUS_MAX_PHASE, PIPE_MAX_EXTERNAL } = module.exports;
+const { plan, feed, layout, factory, tileCopies, encode, BUS_MAX, BUS_MAX_PHASE, PIPE_MAX_EXTERNAL, SCHEM_MAX, unitUtilizationFloor } = module.exports;
 const stage = (block, out, fields) => ({
   key: block, block, out, size: 2, count: 1, inputs: {}, itemOutputs: {},
   liquidInputs: {}, liquidOutputs: {}, liquidDirs: {}, craftSeconds: 1, liquidCapacity: 10,
@@ -510,8 +510,18 @@ test('nominal factory and reconstructor rates leave no time for payload movement
   });
   const stages = [u, m], primary = provider([[u, u.out], [m, m.out]]);
   for (const [res, nominal, below] of [['dagger', 4, 3.9], ['fortress', 2, 1.93]]) {
-    assert.equal(factory(plan(stages, { [res]: nominal/60 }, primary)).copies, 2);
-    assert.equal(factory(plan(stages, { [res]: below/60 }, primary)).copies, 1);
+    const nominalFactory = factory(plan(stages, { [res]: nominal/60 }, primary));
+    const belowFactory = factory(plan(stages, { [res]: below/60 }, primary));
+    assert.equal(nominalFactory.copies, 2);
+    assert.equal(belowFactory.copies, 1);
+    assert.ok(nominalFactory.lay.width <= SCHEM_MAX && nominalFactory.lay.height <= SCHEM_MAX);
+    assert.ok(belowFactory.lay.width <= SCHEM_MAX && belowFactory.lay.height <= SCHEM_MAX);
+  }
+});
+
+test('unit reconstructor utilization floors are 100% through T3 and 50% for T4 and T5', () => {
+  for (const [tiers, floor] of [[2, 1], [3, 1], [4, .5], [5, .5]]) {
+    assert.equal(unitUtilizationFloor({ chain: Array(tiers).fill({}) }), floor);
   }
 });
 

@@ -38,6 +38,7 @@
   // Reconstructors also pull the previous tier's payload in before building.
   // Allow a tick for the handoff.
   const unitCapacity = s => 60 / (60 / s.unitRate + payloadTicks(s) * (s.unitInput ? 2 : 1) + 1);
+  const unitUtilizationFloor = lane => lane.chain.length >= 4 ? .5 : 1;
 
   function plan(stages, targets, primary, credits = new Set()) {
     const byKey = new Map(stages.map(s => [s.key, s]));
@@ -3618,6 +3619,8 @@
     };
     const fits = (f, max, load, raw) => !f.why && f.unitFits &&
       Math.max(load, f.productBelt, ...(raw ?? Object.values(f.raw))) <= max + 1e-9 && f.belt <= itemCap + 1e-9 && pipesFit(f);
+    const meetsUnitUtilization = fed => plan.unitLanes.every(lane =>
+      fed.products[lane.res].rate + 1e-9 >= lane.chain.at(-1).unitRate * unitUtilizationFloor(lane));
     let why = first.why;
     const failure = f => {
       if (why || f.why) return { why: why ?? f.why };
@@ -3899,9 +3902,10 @@
       let best = f;
       for (let more = copies + 1; more <= Math.min(scan, copies + 3); more++) {
         const g = tryFueled(sized(more), more);
-        if (g && total(g) <= limit && total(g) < total(best)) best = g;
+        // A smaller total footprint cannot justify idling the final reconstructor below its tier floor.
+        if (g && meetsUnitUtilization(g.fed) && total(g) <= limit && total(g) < total(best)) best = g;
       }
-      const winner = banked && total(banked) < total(best) ? banked : best;
+      const winner = banked && meetsUnitUtilization(banked.fed) && total(banked) < total(best) ? banked : best;
       const tileFallback = winner !== f && f.copies > 1 ? { lay: f.lay, copies: f.copies } : undefined;
       return tileFallback || plan.targets.horizon && winner.copies > 1 ? { ...winner, tileFallback, horizonTile } : winner;
     }
@@ -3994,6 +3998,6 @@
     return out;
   }
 
-  const api = { plan, layout, feed, factory, tileCopies, encode, links, BUS_MAX, BUS_MAX_PHASE, DUCT_MAX, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_MAX };
+  const api = { plan, layout, feed, factory, tileCopies, encode, links, BUS_MAX, BUS_MAX_PHASE, DUCT_MAX, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_MAX, unitUtilizationFloor };
   if (typeof module !== 'undefined') module.exports = api; else root.Blueprint = api;
 })(typeof window !== 'undefined' ? window : globalThis);
