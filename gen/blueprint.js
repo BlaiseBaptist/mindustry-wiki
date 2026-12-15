@@ -272,12 +272,21 @@
     const liquidOutputRates = Object.fromEntries([...liquidKeys].map(k => [k,
       Math.max(...[false, true].map(exported => sum(st.filter(s => (s.exportLiquid === k) === exported)
         .map(s => (s.liquidOutputs[k] ?? 0) * s.n))))]));
+    const liquidExportRates = Object.fromEntries([...liquidKeys].map(k => [k,
+      Object.hasOwn(targets, k)
+        ? sum(st.filter(s => (s.liquidOutputs[k] ?? 0) > 0 && (s.exportLiquid === k || !users(k).length))
+          .map(s => (s.liquidOutputs[k] ?? 0) * s.n))
+        : 0]));
+    const liquidInternalRates = Object.fromEntries([...liquidKeys].map(k => [k,
+      Math.max(demand(k), sum(st.filter(s => s.exportLiquid !== k).map(s => (s.liquidOutputs[k] ?? 0) * s.n)))]));
+    const liquidMaxProducer = Object.fromEntries([...liquidKeys].map(k => [k,
+      Math.max(0, ...st.map(s => s.liquidOutputs[k] ?? 0))]));
     const liquidRates = Object.fromEntries([...liquidKeys].map(k => [k, Math.max(demand(k),
       ...st.filter(s => s.unit).map(s => s.liquidInputs[k] ?? 0),
       liquidOutputRates[k])]));
     const liquids = Object.fromEntries([...liquidKeys].filter(k => !source.has(k) && users(k).length)
       .map(k => [k, demand(k)]));
-    for (const s of st) s.liquidFeed = Object.fromEntries(keys(s.liquidInputs).filter(k => Object.hasOwn(liquids, k))
+    for (const s of st) s.liquidFeed = Object.fromEntries(keys(s.liquidInputs)
       .map(k => [k, share(s, k, users(k).at(-1)) / s.n]));
     // Include the last collection in the mixed tail's transport load.
     if (tail.length) load = Math.max(load, returnLoad + sum(st.map(s => s.discardItems || s.returnItems ? 0 : itemOut(s))));
@@ -354,7 +363,7 @@
     return { stages: [
       ...st.filter(s => !s.unit).map(s => ({ ...s, count: s.n })),
       ...lanes.map(l => ({ ...l.chain.at(-1), out: l.res, count: 1, lane: l.chain }))
-    ], raw, liquids, liquidRates, liquidOutputRates, load, stagedLoad, rawAt, distributed, belt, unitFits, tail,
+    ], raw, liquids, liquidRates, liquidOutputRates, liquidExportRates, liquidInternalRates, liquidMaxProducer, load, stagedLoad, rawAt, distributed, belt, unitFits, tail,
       products: Object.fromEntries(keys(targets).map(k => [k, {
         rate: targets[k] / copies,
         atLeast: atLeast(k, targets[k] / copies),
@@ -430,7 +439,7 @@
   function layout(order, { phase = false, erekir = false, raw = {}, inletRows = {}, liquids = {}, products = {},
     tail = [], dedicated, inletsByRow, overdrive, lanes = false, lanePitch = 2, credits, pack = 0, load = 0, busMax = Infinity,
     attempted, compact: squeeze = false, flush = 0, flushMode = 0, flushPhase = false, fuelNear = false,
-    bankedLanes = false, isolatedItems = 0, unitShelf = 0, splitRaw = false, fold = 0, foldOrder = 0,
+    bankedLanes = false, allowSharedFuel = false, isolatedItems = 0, unitShelf = 0, splitRaw = false, fold = 0, foldOrder = 0,
     bayFirst = false, splitBanks = false, compactAcross = false, unitTurn = 0 } = {}) {
     lanes ||= bankedLanes;
     const BRIDGE = erekir ? 'duct' : SERPULO_BRIDGE;
@@ -2305,6 +2314,84 @@
             sources, sinks: [], outlet: sources.some(c => c.l.s.exportOutputs?.includes(res))
           }]);
       }
+      if (!erekir && !Object.hasOwn(liquids, res) && users.length) {
+        const internalSources = liquidOutputs.filter(c => c.l.s.liquidOutputs[res] && c.l.s.exportLiquid !== res);
+        const exportSources = liquidOutputs.filter(c => c.l.s.exportLiquid === res);
+        const totalProd = sum(internalSources.map(c => c.l.s.liquidOutputs[res]));
+        if (internalSources.length > 1 && totalProd > PIPE_MAX + 1e-9) {
+          // Partition high-flow internal liquid networks into independent <= PIPE_MAX
+          // sub-circuits so neither merges nor high-draw consumers hit a single-pipe cap.
+          const sortedSources = [...internalSources].sort((a, b) => a.x - b.x || a.y - b.y);
+          const sortedSinks = [...users].sort((a, b) => a.x - b.x || a.y - b.y);
+          const sinkNeed = c => c.l.s.liquidFeed?.[res] ?? (c.l.s.liquidInputs[res] * (c.l.s.unit ? c.l.s.run : 1));
+          const groups = [];
+          const hasBigSink = sortedSinks.some(c => sinkNeed(c) > PIPE_MAX + 1e-9);
+          const count = Math.ceil(totalProd / PIPE_MAX - 1e-9);
+          if (!hasBigSink && sortedSinks.length >= count) {
+            const sinkGroups = [];
+            let cur = null;
+            for (const c of sortedSinks) {
+              const need = sinkNeed(c);
+              if (!cur || cur.need + need > PIPE_MAX + 1e-9) {
+                cur = { sinks: [], sources: [], need: 0, supply: 0, outlet: false };
+                sinkGroups.push(cur);
+              }
+              cur.sinks.push(c);
+              cur.need += need;
+            }
+            const remaining = [...sortedSources];
+            for (const g of sinkGroups) {
+              const cx = sum(g.sinks.map(s => s.x)) / g.sinks.length;
+              const cy = sum(g.sinks.map(s => s.y)) / g.sinks.length;
+              remaining.sort((a, b) => (Math.abs(a.x - cx) + Math.abs(a.y - cy)) - (Math.abs(b.x - cx) + Math.abs(b.y - cy)));
+              while (remaining.length && g.supply + 1e-9 < g.need) {
+                const idx = remaining.findIndex(s => g.supply + s.l.s.liquidOutputs[res] <= PIPE_MAX + 1e-9);
+                const pick = remaining.splice(idx >= 0 ? idx : 0, 1)[0];
+                g.sources.push(pick);
+                g.supply += pick.l.s.liquidOutputs[res];
+              }
+            }
+            for (const s of remaining) {
+              const target = sinkGroups
+                .filter(g => g.supply + s.l.s.liquidOutputs[res] <= PIPE_MAX + 1e-9)
+                .sort((a, b) => a.supply - b.supply)[0] ?? sinkGroups.sort((a, b) => a.supply - b.supply)[0];
+              target.sources.push(s);
+              target.supply += s.l.s.liquidOutputs[res];
+            }
+            groups.push(...sinkGroups.filter(g => g.sources.length && g.sinks.length));
+          } else {
+            // Split sources into balanced <= PIPE_MAX banks and feed consumers across them.
+            const banks = Array.from({ length: count }, () => ({ sources: [], sinks: [], supply: 0, outlet: false }));
+            let bi = 0;
+            const targetPerBank = totalProd / count;
+            for (const s of sortedSources) {
+              const out = s.l.s.liquidOutputs[res];
+              if (bi + 1 < count && banks[bi].sources.length &&
+                  (banks[bi].supply + out > PIPE_MAX + 1e-9 || banks[bi].supply >= targetPerBank - 1e-9)) bi++;
+              banks[bi].sources.push(s);
+              banks[bi].supply += out;
+            }
+            const activeBanks = banks.filter(b => b.sources.length);
+            const totalNeed = sum(sortedSinks.map(sinkNeed)) || 1;
+            let assigned = 0;
+            for (const c of sortedSinks) {
+              const frac = sinkNeed(c) / totalNeed;
+              const wantBanks = Math.max(1, Math.min(activeBanks.length, Math.ceil(frac * activeBanks.length - 1e-9)));
+              for (let i = 0; i < wantBanks; i++) {
+                const bank = activeBanks[(assigned + i) % activeBanks.length];
+                if (!bank.sinks.includes(c)) bank.sinks.push(c);
+              }
+              assigned = (assigned + wantBanks) % activeBanks.length;
+            }
+            for (const b of activeBanks) {
+              if (!b.sinks.length) b.sinks.push(sortedSinks[0]);
+              groups.push(b);
+            }
+          }
+          if (exportSources.length) groups.push({ sources: exportSources, sinks: [], outlet: true });
+          return groups.map(g => [res, null, g]);
+        }
+      }
       return liquidOutputs.some(c => c.l.s.exportLiquid === res) ? [[res, false], [res, true]] : [[res, null]];
     });
     const pipeBridges = new Map();
@@ -2581,14 +2668,23 @@
       for (const res of internal) {
         const o = outs[res].t, [dx, dy] = dirs[o.rot], sx = o.x + dx, sy = o.y + dy, sk = key(sx, sy);
         const rate = (products[res]?.rate ?? 0) + overdrive.internal[res];
+        const fastTap = o.block === PHASE && rate > BUS_MAX + 1e-9 && rate <= BUS_MAX_PHASE + 1e-9;
         const sides = [o.rot + 1, o.rot + 3].map(r => [sx + dirs[r % 4][0], sy + dirs[r % 4][1]]);
-        if (rate > BUS_MAX + 1e-9 || occupied.has(sk) || [1, 2, 3].some(d => !clear(sx + d * dx, sy + d * dy)) ||
+        if ((!fastTap && rate > BUS_MAX + 1e-9) || rate > BUS_MAX_PHASE + 1e-9 || occupied.has(sk) ||
+            [1, 2, 3, ...(fastTap ? [4] : [])].some(d => !clear(sx + d * dx, sy + d * dy)) ||
             sides.some(([a, b]) => occupied.has(key(a, b))) || !quiet(sx + dx, sy + dy, [sk])) {
           throw new Error(`no room for the ${res} overdrive fuel tap`);
         }
         put('underflow-gate', sx, sy);
-        const out = reserve(put(beltFor(rate), sx + dx, sy + dy, o.rot), 1);
-        reserved.add(key(sx + 3 * dx, sy + 3 * dy));
+        let out;
+        if (fastTap) {
+          put(PHASE, sx + dx, sy + dy, o.rot, { point: [dx, dy] });
+          out = reserve(put(PHASE, sx + 2 * dx, sy + 2 * dy, o.rot), 1);
+          reserved.add(key(sx + 4 * dx, sy + 4 * dy));
+        } else {
+          out = reserve(put(beltFor(rate), sx + dx, sy + dy, o.rot), 1);
+          reserved.add(key(sx + 3 * dx, sy + 3 * dy));
+        }
         for (const [a, b] of sides) reserved.add(key(a, b));
         for (const d of dedicatedOuts) if (d.t === o) d.t = out;
         outs[res] = { t: out };
@@ -3246,7 +3342,7 @@
     }
     return nodes;
     };
-    if (bankedLanes && Object.values(items).some(ps => ps.filter(p => p.rate < BUS_MAX_PHASE - 1e-9).length > 1)) {
+    if (bankedLanes && !allowSharedFuel && Object.values(items).some(ps => ps.filter(p => p.rate < BUS_MAX_PHASE - 1e-9).length > 1)) {
       throw new Error('no jam-free lanes: projector fuel and raw banks share an external resource');
     }
     const nodes = runPower();
@@ -7211,10 +7307,17 @@
     const jamFree = noExcess && hasBus;
     const first = sized(1);
     const itemCap = erekir ? DUCT_MAX : BUS_MAX;
-    const internalLiquids = f => Object.entries(f.liquidRates).map(([k, r]) => [k,
-      Object.hasOwn(f.liquids, k) ? f.liquidOutputRates[k] : r]);
-    // A machine that drinks more than one external pipe carries gets several
-    // inlets during layout; only shared internal circuits limit the copy count.
+    const internalLiquids = f => Object.entries(f.liquidRates).map(([k]) => {
+      if (Object.hasOwn(f.liquids, k)) return [k, f.liquidOutputRates[k]];
+      if (erekir) return [k, f.liquidInternalRates[k]];
+      // On Serpulo, internal producer->consumer circuits above PIPE_MAX are split
+      // into isolated <= PIPE_MAX sub-circuits during layout; only single-outlet
+      // liquid exports and individual producer outputs remain capped at PIPE_MAX.
+      return [k, Math.max(f.liquidExportRates[k] ?? 0, f.liquidMaxProducer[k] ?? 0)];
+    });
+    // External supplies and Serpulo internal producer->consumer networks can split
+    // across isolated pipes during layout; only single-outlet exports and unsplittable
+    // circuits limit the copy count.
     const pipesFit = f => internalLiquids(f).every(([, r]) => r <= PIPE_MAX + 1e-9);
     const tryVerifiedFolded = () => {
       const [lane] = plan.unitLanes;
@@ -7518,6 +7621,34 @@
             }
           }
           if (laneOpt) return banked && banked.lay.width * banked.lay.height < laneOpt.lay.width * laneOpt.lay.height ? banked : laneOpt;
+          if (!banked && pipesFit(fed)) {
+            // Fall back to phase-banked jam-free lanes (30 items/s per lane) whenever
+            // 11/s bridge lanes cannot carry a stage (e.g. overdriven silicon crucibles)
+            // or exceed the 64-tile limit (e.g. overdriven deep unit chains).
+            const tiers = fed.stages.find(s => s.lane)?.lane?.length ?? 0;
+            const variants = [
+              ...(tiers >= 4 ? [
+                { bankedLanes: true, compact: true, fold: 33, unitTurn: 1, compactAcross: true, bayFirst: true, allowSharedFuel: true },
+                { bankedLanes: true, compact: true, fold: 33, unitTurn: 1, compactAcross: true, bayFirst: true, splitBanks: true, allowSharedFuel: true }
+              ] : []),
+              { bankedLanes: true, compact: true, allowSharedFuel: true }
+            ];
+            for (const extraArgs of variants) {
+              try {
+                const args = { ...fed, overdrive: fuelOd(fed), ...extraArgs, credits: plan.credits, fuelNear };
+                const lay = layout(fed.stages, args);
+                if (Math.max(lay.width, lay.height) <= SCHEM_MAX && !lay.ports.excess) {
+                  const opt = inletsPacked(lay) ? { fed, lay, phase: true, copies } : packed({ fed, lay, phase: true, copies, args });
+                  if (opt && (!banked || opt.lay.width * opt.lay.height < banked.lay.width * banked.lay.height)) banked = opt;
+                } else if (Math.max(lay.width, lay.height) > SCHEM_MAX) {
+                  why = `the jam-free wiring exceeds the game's ${SCHEM_MAX}-tile schematic size limit`;
+                }
+              } catch (err) {
+                if (!foldCatch.test(err.message) && !(overdrive && /within overdrive range|overdrive fuel/.test(err.message))) throw err;
+                why = err.message;
+              }
+            }
+          }
         }
         // Parallel outlets would split the fuel tap's surplus unevenly.
         return banked || (fueled ? undefined : packed(tryDirect(true)));
