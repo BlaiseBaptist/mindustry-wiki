@@ -19,7 +19,6 @@ Every upload is decoded here to check it is a real schematic; name/size come fro
 import base64, hashlib, hmac, http.server, io, json, os, re, secrets, struct, sys, threading, time, urllib.parse, zlib
 from pathlib import Path
 
-
 def parse_config(argv=None):
     """Parse CLI args and env for port, site root, bind host, and dev-server mode."""
     argv = list(sys.argv[1:] if argv is None else argv)

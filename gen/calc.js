@@ -20,10 +20,10 @@
   const urlNum = v => { const a = +v.toFixed(4); return Math.abs(a - v) <= 1e-9 * Math.abs(v) ? a : +v.toPrecision(10); };
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
 
-  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, noExcess: false, view: 'list', od: '', odFuel: false, imp: new Set(), def: { drill: '', pump: '' } };
+  const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, noExcess: false, vaultIn: false, view: 'list', od: '', odFuel: false, imp: new Set(), def: { drill: '', pump: '' } };
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
-    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.noExcess = false; state.view = 'list'; state.od = ''; state.odFuel = false; state.imp = new Set(); state.def = { drill: '', pump: '' };
+    state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.noExcess = false; state.vaultIn = false; state.view = 'list'; state.od = ''; state.odFuel = false; state.imp = new Set(); state.def = { drill: '', pump: '' };
     let planetGiven = false, unitMin = false;
     for (const [k, v] of h) {
       if (k === 'p') { state.planet = v; planetGiven = true; }
@@ -33,6 +33,7 @@
       else if (k === 'gen') state.selfPower = v === '1';
       else if (k === 'scrap') state.scrap = v === '1';
       else if (k === 'nx') state.noExcess = v === '1';
+      else if (k === 'vault') state.vaultIn = v === '1';
       else if (k === 'v') state.view = v === 'tree' ? 'tree' : 'list';
       else if (k === 'od') state.od = v;
       else if (k === 'odf') state.odFuel = v === '1';
@@ -64,6 +65,7 @@
     if (state.selfPower) h.set('gen', '1');
     if (state.scrap) h.set('scrap', '1');
     if (state.noExcess) h.set('nx', '1');
+    if (state.vaultIn) h.set('vault', '1');
     if (state.view === 'tree') h.set('v', 'tree');
     if (state.od) h.set('od', state.od);
     if (state.od && state.odFuel) h.set('odf', '1');
@@ -292,10 +294,10 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   function factoryStages(nodes) {
     const stages = new Map(), primary = new Map(), reused = new Set(), credits = new Set(), why = [], drilledTargets = [];
     const external = new Set();
-    // Keep upgrade coolant external except when the calculator actually makes hydrogen.
+    // Keep upgrade coolant external except when the calculator makes hydrogen or cryofluid.
     const findLiquids = n => {
       if (n.recipe?.unitMode === 'upgrade') for (const { res, recipe } of n.children) {
-        if (R[res]?.type === 'liquid' && (res !== 'hydrogen' || state.raw.has(res) || recipe?.kind === 'import')) external.add(res);
+        if (R[res]?.type === 'liquid' && (!['hydrogen', 'cryofluid'].includes(res) || state.raw.has(res) || recipe?.kind === 'import')) external.add(res);
       }
       n.children.forEach(findLiquids);
     };
@@ -401,11 +403,20 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
   const outMedium = (p, erekir) => p.medium ?? (p.kind === 'unit' ? p.naval ? 'unit exit into open water' : 'unit exit' : p.kind === 'liquid' ? 'conduit' : erekir ? 'duct' : 'item bridge');
   const inputPorts = groups => Object.entries(groups).flatMap(([res, ps]) =>
     ps.map((p, i) => [res, p, R[res].name.toUpperCase() + ' IN' + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
+  const vaultInputs = ports => (ports?.inputVaults ?? []).map((v, i, vs) => [
+    vs.length > 1 ? `INPUT VAULT ${i + 1}/${vs.length}` : 'INPUT VAULT',
+    v,
+    Object.entries(v.items).map(([res, rate]) => `${fmtFeed(rate)}/s ${R[res].name}`).join(' + ')
+  ]);
   const outputPorts = groups => Object.entries(groups).flatMap(([res, p]) =>
     (p.outlets ?? [p]).map((port, i, ps) => [res, port, outLabel(res, p) + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
   const inputTransport = (p, erekir) => !erekir && p.rate > Blueprint.BUS_MAX ? ' using a phase conveyor' : '';
   const inputCounts = ports => [...Object.entries(ports.items), ...Object.entries(ports.liquids)].filter(([, ps]) => ps.length > 1)
     .map(([res, ps]) => `${R[res].name}: ${ps.length} ${R[res].type === 'liquid' ? 'pipes' : ports.planet === 'erekir' ? 'ducts' : 'belts'}`).join(' · ');
+  let wasmLoad;
+  const ensureWasm = () => wasmLoad ??= (Blueprint.initWasm && typeof fetch === 'function'
+    ? fetch('/assets/nn_packer.wasm').then(r => r.ok ? Blueprint.initWasm(r) : false).catch(() => false)
+    : Promise.resolve(false));
   const powerBudget = ({ gross, draw, net }) =>
     `${fmtFeed(gross)} power/s generated at full fuel · ${fmt(draw)} power/s maximum layout draw · ${fmtFeed(Math.abs(net))} power/s ${net < 0 ? 'shortfall at full load; keep a powered grid connected' : 'net at full load'}.`;
   const powerConnection = (ports, erekir) => erekir ?
@@ -454,6 +465,8 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     const plan = Blueprint.plan(stages, targets, primary, credits);
     if (plan.why) return without([plan.why]);
     const erekir = state.planet === 'erekir';
+    if (state.vaultIn && erekir) return { why: ['Input vault is only available on Serpulo'] };
+    await ensureWasm();
     // Filtered burners accept more than just the selected fuel in the game.
     // Keep any other accepted items off their fuel path.
     const fuel = generatorRecipe?.fuel;
@@ -485,7 +498,8 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
         stages.some(s => !s.generation && s.liquidInputs.water)) {
       return { powerLimit: true, why: ['The generator cannot share internally pumped water with other machines in this layout. Mark water as supplied or choose a different generator.'] };
     }
-    const factory = Blueprint.factory(plan, { erekir, overdrive: od && { ...od, internal }, noExcess, generation, gameVersion: D.version });
+    const wasmSeed = typeof window !== 'undefined' ? ((Math.floor(Math.random() * 0x7fffffff) + 1) >>> 0) : 1;
+    const factory = Blueprint.factory(plan, { combine: !erekir, erekir, overdrive: od && { ...od, internal }, noExcess, inputVault: state.vaultIn, wasmSeed, generation, gameVersion: D.version });
     if (factory.why) return without([factory.why]);
     const { lay, phase, copies } = factory;
     // Overdriven buildings draw power faster too; budget for the nominal boost.
@@ -521,6 +535,8 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       ground,
       lay.ports.overdrive && `${lay.ports.overdrive.at.length} × ${od.name} supplies the ${lay.ports.overdrive.mult}× boost.`,
       fuelNote(lay.ports.overdrive, noFuel, shared),
+      ...vaultInputs(lay.ports).map(([label, v, list]) =>
+        `Put ${list} into ${label} (3x3 vault centered at tile ${v.at.join(', ')}).`),
       ...inputPorts(lay.ports.items).map(([, p, label]) =>
         `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from}${inputTransport(p, erekir)} (tile ${p.at.join(', ')} from the bottom left, starting at 0).`),
       ...inputPorts(lay.ports.liquids).map(([, p, label]) =>
@@ -555,9 +571,11 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     };
     let combined = combinedFactory(lay, copies), combinedCopies = copies;
     if (!combined && factory.tileFallback) {
-      const fallback = factory.tileFallback;
-      combined = combinedFactory(fallback.lay, fallback.copies);
-      if (combined) combinedCopies = fallback.copies;
+      const fallback = typeof factory.tileFallback === 'function' ? factory.tileFallback() : factory.tileFallback;
+      if (fallback) {
+        combined = combinedFactory(fallback.lay, fallback.copies);
+        if (combined) combinedCopies = fallback.copies;
+      }
     }
     if (!combined) {
       const alternative = factory.horizonTile?.();
@@ -571,6 +589,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       const tiledDescription = [
         `${combinedCopies} copies ${direction}.${power ? "" : " Connect one grid to the merged power network, if present."}`,
         inputCounts(ports),
+        ...vaultInputs(ports).map(([label, v, list]) => `Put ${list} into ${label} (tile ${v.at.join(', ')}).`),
         ...inputPorts(ports.items).map(([, p, label]) => `Feed ${fmtFeed(p.rate)}/s at ${label} from the ${p.from}${inputTransport(p, erekir)}, tile ${p.at.join(', ')}.`),
         ...inputPorts(ports.liquids).map(([, p, label]) => `Supply ${fmtFeed(p.rate)} units/s at ${label} from the ${p.from}, tile ${p.at.join(', ')}.`),
         ...outputPorts(ports.products).map(([, p, label]) => p.spare ? `Keep ${label} clear for spare overdrive fuel, ${p.side} side tile ${p.mark.join(', ')}.`
@@ -633,6 +652,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       ['ex', 'EXCESS', bp.ports.excess],
       [bp.power ? 'out' : 'in', bp.power ? 'POWER GRID' : 'POWER', bp.power || bp.erekir ? bp.ports.node : null],
       ...(bp.ports.overdrive?.at ?? []).map(at => ['in', 'OVERDRIVE', at]),
+      ...vaultInputs(bp.ports).map(([label, v]) => ['in', label, v.at]),
       ...items.map(([, p, label]) => ['in', label, p.at]),
       ...liquids.map(([, p, label]) => ['in', label, p.at]),
       ...byproducts.map((p, i) => ['ex', byLabel(i), p.at]),
@@ -643,6 +663,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       esc(bp.ground),
       bp.tiled && `<b>Tiled export:</b> ${bp.tiled.copies} copies ${esc(bp.tiled.direction)}, linked to one grid where power is needed. Feed the numbered ports listed in the schematic description.`,
       !bp.tiled && bp.copies > 1 && 'No combined layout fits with the marked port clearances and shared item inlets. Leave the ports and unit exits clear when placing copies.',
+      ...vaultInputs(bp.ports).map(([label, v]) => `Feed raw items into ${chip('in', label)} (3×3 vault at ${v.at.join(', ')}): ${Object.entries(v.items).map(([res, rate]) => `<b>${fmtFeed(rate)}/s ${esc(R[res].name)}</b>`).join(', ')}.`),
       ...items.map(([res, p, label]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', label)} from the ${p.from}${inputTransport(p, bp.erekir)}.`),
       ...liquids.map(([res, p, label]) => `Supply <b>${fmtFeed(p.rate)} units/s ${esc(R[res].name)}</b> at ${chip('in', label)} from the ${p.from}.`),
       esc(bp.fuel),
@@ -992,7 +1013,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
 ${produced ? `<div class="muted">${fmt(produced)} power/s generated${genNode ? ' by the generators below' : ''}${produced - T.power > 1e-6 ? ` · <b class="yes">${fmt(produced - T.power)}/s ${powerTarget && state.selfPower ? 'net output' : 'spare'}</b>` : ''}</div>` : ''}
 ${raws.length ? `<h3>Raw inputs</h3>${raws.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}
 ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}</div></div>
-<div class="bp-row"><button type="button" id="c-bp-btn" class="bp-btn">📐 Make a blueprint</button><label class="bp-opt" title="Give every item its own path instead of a shared bus with an EXCESS exit. Wildly uneven inputs then just back up on their own belts instead of jamming the factory."><input type="checkbox" id="c-noexcess"${state.noExcess ? ' checked' : ''}> No excess <span class="muted small">(jam-free with uneven inputs)</span></label><div id="c-bp"></div></div>${cmpHtml}${overdriveNote()}<div class="chain-head"><h2>Production chain</h2><div class="seg" id="c-view-seg"><button type="button" data-view="list" class="${state.view === 'tree' ? '' : 'on'}">☰ List</button><button type="button" data-view="tree" class="${state.view === 'tree' ? 'on' : ''}">⑂ Tree</button></div></div>
+<div class="bp-row"><button type="button" id="c-bp-btn" class="bp-btn">📐 Make a blueprint</button><label class="bp-opt" title="Give every item its own path instead of a shared bus with an EXCESS exit. Wildly uneven inputs then just back up on their own belts instead of jamming the factory."><input type="checkbox" id="c-noexcess"${state.noExcess ? ' checked' : ''}> No excess <span class="muted small">(jam-free with uneven inputs)</span></label><label class="bp-opt" title="Put all raw item inputs into a shared 3x3 vault with configured unloaders instead of separate perimeter belts."><input type="checkbox" id="c-vaultin"${state.vaultIn ? ' checked' : ''}> Input vault <span class="muted small">(single drop box)</span></label><div id="c-bp"></div></div>${cmpHtml}${overdriveNote()}<div class="chain-head"><h2>Production chain</h2><div class="seg" id="c-view-seg"><button type="button" data-view="list" class="${state.view === 'tree' ? '' : 'on'}">☰ List</button><button type="button" data-view="tree" class="${state.view === 'tree' ? 'on' : ''}">⑂ Tree</button></div></div>
 ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i) => n.selfPower ? `<li class="gen-head muted">Power for everything above:</li>${nodeHtml(n)}`
     : n.odFuel && !nodes[i - 1]?.odFuel ? `<li class="gen-head muted">Fuel for one ${esc(odInfo().name)}:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>`}
 <p class="muted small">Drills assume fully covered ore; boosts only where ticked. Fractional numbers in brackets show exact need; build the rounded-up count.</p>`;
@@ -1058,6 +1079,10 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i
     else if (t.id === 'c-noexcess') {
       // Only the blueprint depends on this; keep the chain and redo an open blueprint.
       state.noExcess = t.checked; writeHash();
+      if ($('c-bp').innerHTML || bpPending) showBlueprint();
+    }
+    else if (t.id === 'c-vaultin') {
+      state.vaultIn = t.checked; writeHash();
       if ($('c-bp').innerHTML || bpPending) showBlueprint();
     }
     else if (t.dataset.def) {

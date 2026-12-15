@@ -214,9 +214,38 @@ test('five native copies share one feed of each item and five unit outlets', asy
   }
 });
 
-test('Horizon keeps its compact individual layout and tiles eight copies on capped inputs', async () => {
+const horizonHash = 'horizon=0.4&p=serpulo&use.horizon=additive-reconstructor%3Ahorizon';
+
+test('Horizon combines into one reproducible schematic with full-rate feeds and clear exits', async () => {
   const data = JSON.parse(readFileSync(new URL('./fixtures/horizon-data.json', import.meta.url)));
-  const { copies, tiled } = await calculator(data)('horizon=0.4&p=serpulo&use.horizon=additive-reconstructor%3Ahorizon');
+  const get = calculator(data);
+  const { copies, lay, bytes } = await get(horizonHash);
+  assert.equal(copies, 1);
+  assert.ok(lay.width <= 64 && lay.height <= 64 && lay.width * lay.height <= 7 * 14 * 10);
+  assert.ok(!lay.tiles.some(t => t.block === 'phase-conveyor'));
+  assert.deepEqual(Buffer.from(bytes), Buffer.from((await get(horizonHash)).bytes));
+  const { items, products } = lay.ports;
+  for (const [item, total] of [['coal', 54], ['sand', 44]]) {
+    assert.ok(items[item].every(p => p.rate <= 11));
+    assert.equal(items[item].reduce((sum, p) => sum + p.rate, 0), total);
+  }
+  const { rate, outlets } = products.horizon;
+  assert.equal(rate, .4);
+  assert.equal(outlets.length, 8);
+  for (const outlet of outlets) {
+    assert.equal(outlet.rate, rate / outlets.length);
+    assert.equal(outlet.side, 'north');
+    assert.equal(outlet.mark[1], lay.height - 1);
+  }
+});
+
+test('without combine Horizon keeps its compact individual layout and tiles eight copies on capped inputs', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/horizon-data.json', import.meta.url)));
+  const { copies, tiled } = await calculator(data, null, `(() => {
+    const factory = Blueprint.factory;
+    Blueprint.factory = (plan, options) => factory(plan, { ...options, combine: false });
+    return factoryBlueprint(nodes);
+  })()`)(horizonHash);
   assert.equal(copies, 7);
   assert.equal(tiled.copies, 8);
   const { items, products, excesses } = tiled.lay.ports;
@@ -235,4 +264,35 @@ test('a smaller standalone copy does not hide a working alternate tiled layout',
   assert.equal(tiled.copies, 2);
   assert.equal(tiled.lay.ports.products.oxide.outlets.length, 2);
   assert.equal(tiled.lay.ports.products.oxide.rate, 3);
+});
+
+test('cryofluid keeps crafting internally for unit chains unless marked raw or imported', async () => {
+  const cryo = {
+    resources: Object.fromEntries(['cryofluid', 'water', 'titanium', 'dagger', 'scepter'].map((name, id) =>
+      [name, { id, name, planets: ['serpulo'], type: id < 2 ? 'liquid' : id < 3 ? 'item' : 'unit' }])),
+    blocks: Object.fromEntries(['cryofluid-mixer', 'ground-factory', 'exponential-reconstructor', 'water-extractor'].map(name =>
+      [name, { name, size: name === 'exponential-reconstructor' ? 7 : 3 }])),
+    recipes: [
+      { key: 'water-extractor', block: 'water-extractor', kind: 'drill', inputs: {}, outputs: { water: 6.6 } },
+      { key: 'cryofluid-mixer', block: 'cryofluid-mixer', kind: 'craft', inputs: { water: 12, titanium: 0.5 }, outputs: { cryofluid: 12 } },
+      { key: 'dagger', block: 'ground-factory', unitMode: 'factory', kind: 'unit', inputs: {}, outputs: { dagger: 1 / 15 } },
+      { key: 'scepter', block: 'exponential-reconstructor', unitMode: 'upgrade', kind: 'unit', inputs: { dagger: 1 / 90, cryofluid: 1 }, outputs: { scepter: 1 / 90 } }
+    ].map(r => ({ ...r, power: 1, planets: ['serpulo'] }))
+  };
+  const stages = calculator(cryo, undefined, 'factoryStages(nodes)');
+  const hasMixer = res => res.stages.some(s => s.block === 'cryofluid-mixer');
+  assert.ok(hasMixer(await stages('scepter=0.5&u=min&p=serpulo&use.cryofluid=cryofluid-mixer')));
+  assert.ok(hasMixer(await stages('scepter=0.5&u=min&p=serpulo&imp=cryofluid')));
+  assert.ok(!hasMixer(await stages('scepter=0.5&u=min&p=serpulo&raw=cryofluid')));
+});
+
+test('vault=1 routes raw item inlets through a vault with configured unloaders', async () => {
+  const bp = await calculator(data)('cryofluid=12&raw=water,titanium&vault=1&p=serpulo');
+  assert.ok(!bp.why?.length);
+  assert.equal(bp.copies, 1);
+  assert.equal(Object.keys(bp.lay.ports.items).length, 0);
+  assert.equal(bp.lay.ports.inputVaults.length, 1);
+  assert.equal(bp.lay.ports.inputVaults[0].items.titanium, 0.5);
+  assert.ok(bp.lay.tiles.some(t => t.block === 'vault'));
+  assert.ok(bp.lay.tiles.some(t => t.block === 'unloader' && t.config?.item === 'titanium'));
 });
