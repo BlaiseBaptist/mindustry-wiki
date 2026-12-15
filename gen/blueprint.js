@@ -1134,7 +1134,8 @@
       // the first unit gate. Armor everywhere except the actual pickup.
       const units = lines.filter(l => l.s.lane);
       const furnace = lines.find(l => l.s.block === 'silicon-arc-furnace');
-      const gas = lines.find(l => l.s.block === 'electrolyzer');
+      const gases = lines.filter(l => l.s.block === 'electrolyzer');
+      const oxides = lines.filter(l => l.s.block === 'oxidation-chamber');
       const place = (l, s, x, y, rot = R) => {
         const t = put(s.block, x, y, rot, s.unitConfig ? { unit: s.unitConfig } : null, s.size);
         const c = { x, y, sz: s.size, l: { ...l, s, topY: y + hi(t) + 1 }, t };
@@ -1175,6 +1176,23 @@
           left += tier.size;
         }
       }
+      for (const ox of oxides) {
+        for (let i = 0; i < ox.n; i++) {
+          const x = 4 + i * 4;
+          place(ox, ox.s, x, -2);
+          gates.add(x);
+        }
+        if (ox.n === 1) {
+          const out = reserve(put('duct', 4, -4, 3), 1);
+          pickups.add(out);
+          outs[ox.s.out] = { t: out, mark: { x: 4, y: -4 }, side: sides[3] };
+        } else {
+          const lastX = 4 + (ox.n - 1) * 4;
+          for (let x = 4; x <= lastX; x++) pickups.add(put('duct', x, -4, R));
+          const out = reserve(put('duct', lastX + 1, -4, R), 1);
+          outs[ox.s.out] = { t: out, mark: { x: lastX + 1, y: -4 }, side: sides[R] };
+        }
+      }
       const end = Math.max(...gates);
       for (let x = 3; x <= end; x++) {
         if (gates.has(x)) put('underflow-duct', x, 0, R);
@@ -1187,12 +1205,20 @@
         put('duct-bridge', 9, 4, U);
         put('underflow-duct', 9, 5, U);
         excess = reserve(duct(9, 6, U), 1);
+      } else if (products.silicon && products.silicon.kind === 'item') {
+        sorter(end + 1, 0, R, 'silicon');
+        outs.silicon = { t: reserve(duct(end + 2, 0, R), 1) };
+        excess = reserve(duct(end + 1, -1, 3), 1);
       } else excess = reserve(duct(end + 1, 0, R), 1);
-      if (gas) {
-        // Leave the south collector facing the intake, or route around
-        // the west end of the duct when both shelves have consumers.
-        const [x, y] = turn ? [11, 4] : units.length > 1 ? [-2, 4] : [7, 6];
-        place(gas, gas.s, x, y);
+      let gi = 0;
+      for (const gas of gases) {
+        for (let i = 0; i < gas.n; i++, gi++) {
+          const spots = turn ? [[11, 4], [11, 8]] :
+            units.length > 1 ? [[-2, 4], [-2, 8]] :
+            Object.hasOwn(liquids, 'hydrogen') ? [[8, -6], [11, 7], [7, 6]] : [[7, 6], [1, 7], [11, 7]];
+          const [x, y] = spots[gi] ?? [7 + gi * 4, 6];
+          place(gas, gas.s, x, y);
+        }
       }
     }
     if (isolatedItems) {
@@ -1710,9 +1736,10 @@
         };
         if (unitTurn && unitRows.length) {
           for (const u of unitRows) {
-            let y = 0;
-            while (collides(u.boxes, 0, y)) y++;
-            commitPlace(u, 0, y);
+            let done = false;
+            for (let py = 0; !done; py++) for (let px = 0; px + u.w <= fold; px++) {
+              if (!collides(u.boxes, px, py)) { commitPlace(u, px, py); done = true; break; }
+            }
           }
           for (const r of crafterRows) {
             let done = false;
@@ -2860,8 +2887,10 @@
       // Chain each fuel through its projectors: a belt to the nearest one,
       // then onward from that gate's free side. The last one just backs up.
       const all = [...tiles.values()];
-      const bx0 = Math.min(...all.map(t => t.x - lo(t))) - 8, by0 = Math.min(...all.map(t => t.y - lo(t))) - 8;
-      const bx1 = Math.max(...all.map(t => t.x + hi(t))) + 8, by1 = Math.max(...all.map(t => t.y + hi(t))) + 8;
+      const origX0 = Math.min(...all.map(t => t.x - lo(t))), origY0 = Math.min(...all.map(t => t.y - lo(t)));
+      const origX1 = Math.max(...all.map(t => t.x + hi(t))), origY1 = Math.max(...all.map(t => t.y + hi(t)));
+      const bx0 = origX0 - 8, by0 = origY0 - 8, bx1 = origX1 + 8, by1 = origY1 + 8;
+      const outPen = (x, y) => (x < origX0 ? origX0 - x : x > origX1 ? x - origX1 : 0) * 18 + (y < origY0 ? origY0 - y : y > origY1 ? y - origY1 : 0) * 18;
       // Keep fuel lines a tile clear of each port, so a supply belt can turn.
       const lanes = new Set();
       const lane = (t, dir) => { for (let d = 1; d <= 2; d++) lanes.add(key(t.x + d * dirs[dir][0], t.y + d * dirs[dir][1])); };
@@ -2898,11 +2927,11 @@
             if (c > cost.get(key(x, y))) continue;
             if (goals.has(key(x, y))) { end = [x, y]; break; }
             for (const [d, [dx, dy]] of dirs.entries()) {
-              if (ok(x + dx, y + dy, false)) push(x + dx, y + dy, c + 1, { at: [x, y] });
+              if (ok(x + dx, y + dy, false)) push(x + dx, y + dy, c + 1 + outPen(x + dx, y + dy), { at: [x, y] });
               for (let k = 2; k <= 4; k++) {
                 const bx = x + k * dx, by = y + k * dy;
                 if (!empty(bx, by) || !empty(bx - dy, by + dx) || !empty(bx + dy, by - dx) || !ok(bx + dx, by + dy, false)) continue;
-                push(bx + dx, by + dy, c + 4 + k, { at: [x, y], hop: [bx, by], d });
+                push(bx + dx, by + dy, c + 4 + k + outPen(bx, by) + outPen(bx + dx, by + dy), { at: [x, y], hop: [bx, by], d });
               }
             }
           }
@@ -2919,9 +2948,10 @@
           path.forEach(({ at: [x, y] }, i) => {
             const nextStep = path[i + 1];
             if (nextStep?.via.hop) {
-              const [bx, by] = nextStep.via.hop, d = nextStep.via.d;
-              put(SERPULO_BRIDGE, x, y, d, { point: [bx - x, by - y] });
-              put(SERPULO_BRIDGE, bx, by, d);
+              const [bx, by] = nextStep.via.hop, d = nextStep.via.d, hb = nextStep.via.block ?? SERPULO_BRIDGE;
+              const h1 = put(hb, x, y, d, { point: [bx - x, by - y] });
+              const h2 = put(hb, bx, by, d);
+              if (hb === PHASE) { consumers.push({ x: h1.x, y: h1.y, sz: 1, t: h1 }); consumers.push({ x: h2.x, y: h2.y, sz: 1, t: h2 }); }
               reserved.add(key(bx - dirs[d][1], by + dirs[d][0])); reserved.add(key(bx + dirs[d][1], by - dirs[d][0]));
               return;
             }
@@ -5279,7 +5309,9 @@
   // Neural-guided Simulated Annealing Hub (Vault/Container + Unloader + selective Bridge/Phase)
   // packer for Serpulo crafter factories. Keeps single-copy multi-inlet designs inside <= 64x64.
   function hubAnnealPack(fed, { erekir = false, overdrive = null, noExcess = false, combine = false } = {}) {
-    if (erekir || overdrive || !fed || fed.why) return null;
+    if (erekir || !fed || fed.why) return null;
+    const odInternal = new Set(overdrive ? keys(overdrive.internal ?? {}).filter(res => overdrive.fuel?.[res]) : []);
+    const odFuels = overdrive ? Object.entries(overdrive.fuel ?? {}) : [];
     const rawStages = fed.stages ?? [];
     if (!rawStages.length || rawStages.some(s => s.generation || s.unit || s.lane || s.returnItems ||
         s.cyclic?.length || s.random || s.discardItems)) return null;
@@ -5291,17 +5323,17 @@
     const stages = rawStages.filter(s => !wetExtr.includes(s) && !wetCons.includes(s));
     if (rawStages.some(s => stages.includes(s) && (keys(s.liquidInputs).length || keys(s.liquidOutputs).length))) return null;
     if ((wetExtr.length > 0) !== (wetCons.length > 0)) return null;
-    if (wetCons.length > 1) return null; // single wet producer type (e.g. cultivator)
+    if (wetCons.length > 1 || (overdrive && wetExtr.length)) return null; // single wet producer type (e.g. cultivator)
     if (!stages.length) return null;
 
-    const products = fed.products ?? {};
+    const products = Object.fromEntries(Object.entries(fed.products ?? {}).filter(([, p]) => (p?.rate ?? 0) > 1e-9));
     const wetOutRes = wetCons.length ? keys(wetCons[0].itemOutputs)[0] : null;
     if (wetOutRes && products[wetOutRes]) return null; // wet item must be consumed internally via Vault
     const wetOutRate = wetCons.length ? wetCons[0].itemOutputs[wetOutRes] * wetCons[0].count : 0;
     const rawAll = { ...(fed.raw ?? {}), ...(wetOutRes ? { [wetOutRes]: wetOutRate } : {}) };
     const prodKeys = new Set(keys(products));
     // Avoid mixing exported products with intermediates unless product stages don't feed Vault
-    const intermStages = new Set(), finalStages = new Set();
+    const intermStages = new Set(), finalStages = new Set(), vaultExportProds = new Set();
     const usedByStage = new Set(stages.flatMap(s => keys(s.inputs)));
     for (const s of stages) {
       const outs = keys(s.itemOutputs);
@@ -5309,10 +5341,20 @@
       const out = outs[0];
       const isExported = prodKeys.has(out);
       const isConsumed = usedByStage.has(out);
+      const isOdFuel = odInternal.has(out);
       if (isExported && isConsumed) return null; // keep dual-use dedicated on bus
-      if (isExported) finalStages.add(s);
-      else if (isConsumed) intermStages.add(s);
+      if (isExported && isOdFuel) {
+        if (products[out].rate > BUS_MAX + 1e-9) return null;
+        intermStages.add(s);
+        vaultExportProds.add(out);
+      } else if (isExported) finalStages.add(s);
+      else if (isConsumed || isOdFuel) intermStages.add(s);
       else return null;
+    }
+    if (overdrive && finalStages.size > 1) {
+      const finArr = [...finalStages];
+      const sharedInput = keys(rawAll).some(r => finArr.filter(s => r in s.inputs).length > 1);
+      if (sharedInput && finArr.some(s => (s.run ?? s.count) < s.count - 1e-6)) return null;
     }
     const totalMachines = sum(stages.map(s => s.count));
     if (totalMachines < (stages.length >= 2 ? 2 : 3) || !keys(rawAll).length) return null;
@@ -5459,7 +5501,7 @@
 
       const reservedInletHubCells = new Set();
       for (const c of hubPerimCells) {
-        if (reservedInletHubCells.size >= rawPerim.length) break;
+        if (reservedInletHubCells.size >= rawPerim.length + vaultExportProds.size + odInternal.size) break;
         reservedInletHubCells.add(c.k);
       }
 
@@ -5482,7 +5524,7 @@
         const subKeys = new Set(subset.map(c => key(c.x, c.y)));
         let freeHub = 0;
         for (const c of hubPerimCells) if (!subKeys.has(c.k)) freeHub++;
-        if (freeHub < rawPerim.length + intermByRes.size) return false;
+        if (freeHub < rawPerim.length + intermByRes.size + vaultExportProds.size + odInternal.size) return false;
         // Enforce <= 2 hops from hub (`hub -> M` hop 1, `M1 -> M2` hop 2 max) so long machine snakes never starve
         const hopDist = new Map();
         for (const u of subset) {
@@ -5729,7 +5771,9 @@
       }
 
       const outPorts = {};
+      const pendingVaultExports = [];
       for (const [prod, pSpec] of Object.entries(clusterProds)) {
+        if (vaultExportProds.has(prod)) { pendingVaultExports.push([prod, pSpec]); continue; }
         const ms = machines.filter(m => m.isFinal && m.itemOut === prod);
         if (!ms.length) return null;
         const totalOut = pSpec.rate, chunks = [];
@@ -5810,6 +5854,122 @@
         for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
         return (x1 - x0 + 1) * (y1 - y0 + 1);
       };
+
+      for (const [prod, pSpec] of pendingVaultExports) {
+        let placedExp = null;
+        for (const cand of openHubTargets) {
+          if (cand.used || occupied.has(key(cand.cx, cand.cy)) || reserved.has(key(cand.cx, cand.cy))) continue;
+          const outDir = (cand.inDir + 2) % 4;
+          const [dx, dy] = dirs[outDir], ex = cand.cx + dx, ey = cand.cy + dy, ax = ex + dx, ay = ey + dy;
+          // Unloader at (cand.cx, cand.cy) must only touch hub, and belt at (ex, ey) must be isolated & outside/on edge
+          if (dirs.some(([qx, qy]) => { const b = occupied.get(key(cand.cx + qx, cand.cy + qy)); return b && !hubTiles.has(b); })) continue;
+          if (!isFree(ex, ey) || !isFree(ax, ay)) continue;
+          if (dirs.some(([qx, qy]) => { const nx = ex + qx, ny = ey + qy; if (nx === cand.cx && ny === cand.cy) return false; return occupied.has(key(nx, ny)); })) continue;
+          if (!(ex <= bx0 || ex >= bx1 || ey <= by0 || ey >= by1 || ax < bx0 || ax > bx1 || ay < by0 || ay > by1)) continue;
+          const u = put('unloader', cand.cx, cand.cy, 0, { item: prod }, 1);
+          const blk = beltFor(pSpec.rate);
+          const b = u && put(blk, ex, ey, outDir, null, 1, pSpec.rate);
+          if (!u || !b) continue;
+          cand.used = true;
+          reserved.add(key(ax, ay));
+          bx0 = Math.min(bx0, cand.cx, ex); bx1 = Math.max(bx1, cand.cx, ex);
+          by0 = Math.min(by0, cand.cy, ey); by1 = Math.max(by1, cand.cy, ey);
+          outPorts[prod] = { at: [b.x, b.y], mark: [b.x, b.y], side: sides[outDir], rate: pSpec.rate, kind: 'item', ...(pSpec.atLeast ? { atLeast: true } : {}) };
+          placedExp = b;
+          break;
+        }
+        if (!placedExp) return null;
+      }
+
+      let odTile = null, odFeedTiles = [];
+      if (overdrive) {
+        const odSz = overdrive.size, odRange = overdrive.range, odBlock = overdrive.block;
+        let bestOd = null;
+        for (let oy0 = by0 - odSz - 1; oy0 <= by1 + 1; oy0++) for (let ox0 = bx0 - odSz - 1; ox0 <= bx1 + 1; ox0++) {
+          let fits = true;
+          for (let dx = 0; dx < odSz && fits; dx++) for (let dy = 0; dy < odSz && fits; dy++) {
+            if (!isFree(ox0 + dx, oy0 + dy)) fits = false;
+          }
+          if (!fits) continue;
+          const odCx = ox0 + (odSz - 1) / 2, odCy = oy0 + (odSz - 1) / 2;
+          if (!machines.every(m => Math.hypot(odCx - (m.x0 + (m.s - 1) / 2), odCy - (m.y0 + (m.s - 1) / 2)) <= odRange - 0.25)) continue;
+          const odObj = { x0: ox0, y0: oy0, s: odSz };
+          const odPerim = perim1(odObj);
+          // Reject touching any non-hub block that could spill items into overdrive
+          let safe = true;
+          for (const [px, py, inDir] of odPerim) {
+            const b = occupied.get(key(px, py));
+            if (!b || hubTiles.has(b)) continue;
+            const pm = placedOfTile.get(b);
+            if (pm || b.block === 'unloader' || b.block === SERPULO_BRIDGE || b.block === PHASE || /gate$|sorter$/.test(b.block) || (/conveyor$/.test(b.block) && b.rot === inDir)) {
+              safe = false; break;
+            }
+          }
+          if (!safe) continue;
+          const pickedFeeds = [], usedKeys = new Set();
+          let fuelsOk = true;
+          for (const [res, burn] of odFuels) {
+            if (odInternal.has(res)) {
+              const spot = odPerim.find(([fx, fy]) => {
+                const fk = key(fx, fy);
+                if (usedKeys.has(fk) || !isFree(fx, fy)) return false;
+                let touchesHub = false;
+                for (const [dx, dy] of dirs) {
+                  const b = occupied.get(key(fx + dx, fy + dy));
+                  if (!b) continue;
+                  if (hubTiles.has(b)) touchesHub = true;
+                  else return false;
+                }
+                return touchesHub;
+              });
+              if (!spot) { fuelsOk = false; break; }
+              usedKeys.add(key(spot[0], spot[1]));
+              pickedFeeds.push({ kind: 'unloader', res, x: spot[0], y: spot[1] });
+            } else {
+              const spot = odPerim.find(([fx, fy, inDir]) => {
+                const fk = key(fx, fy);
+                if (usedKeys.has(fk) || !isFree(fx, fy) || !inletIsolated(fx, fy, inDir)) return false;
+                const [dx, dy] = dirs[inDir], bx = fx - dx, by = fy - dy;
+                if (!isFree(bx, by) || !backIsolated(bx, by, fx, fy)) return false;
+                return bx < bx0 || bx > bx1 || by < by0 || by > by1;
+              });
+              if (!spot) { fuelsOk = false; break; }
+              usedKeys.add(key(spot[0], spot[1]));
+              const [fx, fy, inDir] = spot;
+              pickedFeeds.push({ kind: 'ext', res, rate: burn * 1.1, x: fx, y: fy, inDir, bx: fx - dirs[inDir][0], by: fy - dirs[inDir][1] });
+            }
+          }
+          if (!fuelsOk) continue;
+          const pts = [[ox0, oy0], [ox0 + odSz - 1, oy0 + odSz - 1], ...pickedFeeds.map(f => [f.x, f.y])];
+          const a = areaWith(pts);
+          if (!bestOd || a < bestOd.area) bestOd = { ox0, oy0, pickedFeeds, area: a };
+        }
+        if (!bestOd) return null;
+        odTile = put(odBlock, bestOd.ox0, bestOd.oy0, 0, null, odSz);
+        if (!odTile) return null;
+        consumers.push({ x: odTile.x, y: odTile.y, sz: odSz, t: odTile });
+        bx0 = Math.min(bx0, bestOd.ox0); bx1 = Math.max(bx1, bestOd.ox0 + odSz - 1); by0 = Math.min(by0, bestOd.oy0); by1 = Math.max(by1, bestOd.oy0 + odSz - 1);
+        for (const f of bestOd.pickedFeeds) {
+          if (f.kind === 'unloader') {
+            const u = put('unloader', f.x, f.y, 0, { item: f.res }, 1);
+            if (!u) return null;
+            odFeedTiles.push(u);
+            bx0 = Math.min(bx0, f.x); bx1 = Math.max(bx1, f.x); by0 = Math.min(by0, f.y); by1 = Math.max(by1, f.y);
+          } else if (f.kind === 'bridge') {
+            const b1 = put(SERPULO_BRIDGE, f.sx, f.sy, f.r, { point: [f.fx - f.sx, f.fy - f.sy] }, 1, 1);
+            const b2 = b1 && put(SERPULO_BRIDGE, f.fx, f.fy, f.r, null, 1, 1);
+            if (!b1 || !b2) return null;
+            odFeedTiles.push(b2);
+          } else {
+            const blk = beltFor(f.rate);
+            const c = put(blk, f.x, f.y, f.inDir, null, 1, f.rate);
+            if (!c) return null;
+            reserved.add(key(f.bx, f.by));
+            append(itemPorts, f.res, { at: [c.x, c.y], rate: f.rate, from: sides[(f.inDir + 2) % 4], block: blk });
+            odFeedTiles.push(c);
+          }
+        }
+      }
 
       for (const rSpec of rawPerim) {
         const needPhase = rSpec.rate > BUS_MAX + 1e-9;
@@ -6032,6 +6192,7 @@
           items: itemPorts, products: outPorts, excess: null,
           node: pNode ? [pNode.x, pNode.y] : null,
           powered: consumers.map(c => [c.t.x, c.t.y]),
+          ...(odTile ? { overdrive: { at: [[odTile.x, odTile.y]], feeds: [odFeedTiles.map(f => [f.x, f.y])], targets: machines.map(m => { const t = buildingOfPlaced.get(m); return [t.x, t.y]; }), mult: overdrive.mult, range: overdrive.range, ...(odInternal.size ? { internal: [...odInternal] } : {}) } } : {}),
           liquids: {}, byproducts: [], seeds: []
         }
       };
@@ -6041,10 +6202,10 @@
       const rnd = mulberry32(seedBase);
       const totalMachineArea = sum(machines.map(m => m.s * m.s));
       const totalIn = sum(machines.map(m => m.inRate));
-      const rawPortsNeeded = sum(Object.values(clusterRaw).map(r => Math.ceil(r / BUS_MAX_PHASE)));
+      const rawPortsNeeded = sum(Object.values(clusterRaw).map(r => Math.ceil(r / BUS_MAX_PHASE))) + vaultExportProds.size + odInternal.size;
       const estPerim = Math.ceil(totalIn / 11) + rawPortsNeeded;
       const hasMultiIn = machines.some(m => m.inRate > 1.0 && m.s >= 3 && !stages.find(s => s.block === m.block && keys(s.inputs).length <= 1));
-      const hubTypes = estPerim <= 7 && Object.values(clusterRaw).every(r => r <= 20) && !(hasMultiIn && machines.length >= 4) ? [['container', 2], ['vault', 3]] : [['vault', 3]];
+      const hubTypes = !odInternal.size && estPerim <= 7 && Object.values(clusterRaw).every(r => r <= 20) && !(hasMultiIn && machines.length >= 4) ? [['container', 2], ['vault', 3]] : [['vault', 3]];
       let globalBest = null;
 
       for (const [hubBlock, hubSz] of hubTypes) {
@@ -6394,7 +6555,7 @@
 
     const clusterCounts = [];
     if (totalMachines <= 14) clusterCounts.push(1);
-    if (combine && (totalMachines > 10 || keys(rawAll).some(k => rawAll[k] > BUS_MAX_PHASE) || sum(stages.map(s => sum(Object.values(s.inputs)) * s.count)) > 68)) {
+    if (!overdrive && combine && (totalMachines > 10 || keys(rawAll).some(k => rawAll[k] > BUS_MAX_PHASE) || sum(stages.map(s => sum(Object.values(s.inputs)) * s.count)) > 68)) {
       for (const k of [2, 3, 4]) if (k <= totalMachines && stages.every(s => s.count >= k)) clusterCounts.push(k);
     }
 
@@ -7761,10 +7922,14 @@
       const utilization = fed.products[lane.res].rate / lane.chain.at(-1).unitRate;
       if (utilization < .726 || utilization > .809) return;
       const profiles = [
+        { fold: 33, unitTurn: 1, compactAcross: true, bayFirst: true, splitBanks: true },
+        { fold: 33, unitTurn: 1, compactAcross: true, bayFirst: true },
+        { fold: 28, unitTurn: 1, compactAcross: true, bayFirst: true, splitBanks: true },
+        { fold: 26, unitTurn: 1, foldOrder: 1, compactAcross: true },
         { fold: 22, unitTurn: 1, compactAcross: true },
         { fold: 25, unitTurn: 1, compactAcross: true },
-        { fold: 28, unitTurn: 1, foldOrder: 1 },
-        { fold: 32, unitTurn: 1 },
+        { fold: 28, unitTurn: 1, foldOrder: 1, compactAcross: true },
+        { fold: 32, unitTurn: 1, compactAcross: true },
         {}
       ];
       let lay;
@@ -7799,7 +7964,6 @@
               ps.some(p => !(p.rate > 0 && p.rate <= PIPE_MAX_EXTERNAL + 1e-9))) ok = false;
         }
         if (ok && (!lay || candidate.width * candidate.height < lay.width * lay.height)) lay = candidate;
-        if (lay && lay.foldedLanes) break;
       }
       if (!lay) return;
       return { fed, lay, phase: true, copies };
@@ -7851,15 +8015,15 @@
     // keep the ordinary No excess search available at every copy count.
     const deepBank = plan.unitLanes.filter(l => l.chain.length >= 5).map(l => l.res);
     let deepBankTries = 0;
-    const foldCatch = /^(no jam-free |no conduit route for |no room for |a power node cannot reach|power nodes could not be joined|invalid item bridge link)/;
-    const canFold = fed => !erekir && !fueled && !overdrive && (!plan.tail.length ||
-      jamFree && plan.tail.every(k => !fed.stages.some(s => k in s.inputs))) && fed.stages.length >= 2 && fed.unitFits && pipesFit(fed) &&
-      !plan.credits.size && !fed.stages.some(s => (s.lane ?? [s]).some(t => t.needsErekir) || s.returnItems || s.cyclic?.length || s.random ||
+    const foldCatch = /^(no jam-free |no conduit route for |no room for |a power node cannot reach|power nodes could not be joined|invalid item bridge link|overdrive|adjacent gates would narrow)/;
+    const canFold = fed => !erekir && (!plan.tail.length ||
+      plan.tail.every(k => !fed.stages.some(s => k in s.inputs))) && fed.stages.length >= 2 && fed.unitFits && pipesFit(fed) &&
+      !plan.credits.size && !fed.stages.some(s => s.returnItems || s.cyclic?.length || s.random ||
         keys(s.itemOutputs).length > 1 || s.discardItems || keys(s.itemOutputs).some(k => k in s.inputs) ||
         !s.lane && keys(s.inputs).length > s.size + 1);
     const foldWidths = fed => {
       const tiers = fed.stages.find(s => s.lane)?.lane?.length ?? 0;
-      return tiers >= 5 ? [21, 24, 28, 32] : tiers === 4 ? [19, 22, 26] : tiers === 3 ? [12, 16, 20, 25] : [14, 18, 24, 30];
+      return tiers >= 5 ? [21, 24, 28, 32] : tiers === 4 ? [19, 22, 26] : tiers === 3 ? [12, 16, 20, 25, 28] : [10, 12, 16, 20, 24, 26, 28, 30];
     };
     const tryLayout = (fed, copies, fuelNear = false) => {
       if (fed.why || !fed.unitFits) return;
@@ -7957,7 +8121,8 @@
                 { bankedLanes: true, compact: true, fold: 33, unitTurn: 1, compactAcross: true, bayFirst: true, allowSharedFuel: true },
                 { bankedLanes: true, compact: true, fold: 33, unitTurn: 1, compactAcross: true, bayFirst: true, splitBanks: true, allowSharedFuel: true }
               ] : []),
-              { bankedLanes: true, compact: true, allowSharedFuel: true }
+              { bankedLanes: true, compact: true, allowSharedFuel: true },
+              ...(canFold(fed) ? foldWidths(fed).map(fold => ({ bankedLanes: true, fold, unitTurn: 1, compact: true, compactAcross: true, allowSharedFuel: true })) : [])
             ];
             for (const extraArgs of variants) {
               try {
@@ -8004,12 +8169,19 @@
       }
       const shelves = fed.stages.filter(s => s.lane);
       const furnace = fed.stages.find(s => s.block === 'silicon-arc-furnace');
-      if (erekir && !overdrive && !plan.credits.size && !plan.tail.length && furnace?.size === 3 && furnace.count <= 2 &&
-          shelves.length && shelves.length <= 2 && fits(fed, DUCT_MAX, fed.load) &&
+      const oxStages = fed.stages.filter(s => s.block === 'oxidation-chamber');
+      const gasCount = sum(fed.stages.filter(s => s.block === 'electrolyzer').map(s => s.count));
+      if (erekir && !overdrive && furnace?.size === 3 && furnace.count <= 2 &&
+          plan.tail.every(k => k === 'oxide' && oxStages.length > 0 || k === 'silicon' && shelves.length === 1 && shelves[0].lane.length <= 2) &&
+          shelves.length && shelves.length <= 2 && fits(fed, DUCT_MAX, fed.load) && gasCount <= 3 &&
+          (!oxStages.length || shelves.length === 1 && furnace.count === 1 && oxStages.length === 1 && oxStages[0].count <= 2) &&
           fed.stages.every(s => s.lane ? ['3', '3,3', '3,3,5'].includes(s.lane.map(t => t.size).join()) &&
             !s.lane.some(t => t.naval) && (shelves.length === 1 || s.lane.length === 2) :
-            s === furnace || s.block === 'electrolyzer' && s.size === 3 && s.count === 1 && !keys(s.inputs).length) &&
-          keys(fed.products).every(k => fed.products[k].kind === 'unit')) {
+            s === furnace ||
+            s.block === 'electrolyzer' && s.size === 3 && !keys(s.inputs).length ||
+            s.block === 'oxidation-chamber' && s.size === 3) &&
+          keys(fed.products).every(k => fed.products[k].kind === 'unit' || fed.products[k].kind === 'liquid' ||
+            k === 'oxide' && oxStages.length > 0 || k === 'silicon' && shelves[0].lane.length <= 2)) {
         for (const unitShelf of shelves[0].lane.length === 3 ? [1, 2] : [1]) {
           try {
             const args = { ...fed, erekir, unitShelf };
@@ -8039,14 +8211,29 @@
       }
       const area = o => o.lay.width * o.lay.height;
       const foldOptions = () => {
-        if (!canFold(fed) || !fed.stages.some(s => s.lane) || !fits(fed, BUS_MAX, 0)) return;
-        for (const fold of foldWidths(fed)) {
-          try {
-            const args = { ...fed, bankedLanes: false, lanes: true, lanePitch: 2, fold, unitTurn: 1, compact: true, credits: plan.credits };
-            const lay = layout(fed.stages, args);
-            if (Math.max(lay.width, lay.height) <= SCHEM_MAX) options.push({ fed, lay, phase: false, copies });
-          } catch (err) {
-            if (!foldCatch.test(err.message)) throw err;
+        if (!canFold(fed)) return;
+        const od = fuelOd(fed);
+        if (fits(fed, BUS_MAX, 0)) {
+          for (const fold of foldWidths(fed)) {
+            try {
+              const args = { ...fed, overdrive: od, fuelNear, bankedLanes: false, lanes: true, lanePitch: 2, fold, unitTurn: 1, compact: true, compactAcross: true, credits: plan.credits };
+              const lay = layout(fed.stages, args);
+              if (Math.max(lay.width, lay.height) <= SCHEM_MAX && !lay.ports.excess) options.push({ fed, lay, phase: false, copies });
+            } catch (err) {
+              if (!foldCatch.test(err.message) && !(overdrive && /within overdrive range|overdrive fuel/.test(err.message))) throw err;
+            }
+          }
+        }
+        const allowBankedFold = combine || overdrive || fed.stages.some(s => s.lane || keys(s.liquidInputs).length || keys(s.liquidOutputs).length);
+        if (allowBankedFold && fits(fed, BUS_MAX_PHASE, 0) && fed.stages.length <= 10 && fed.stages.every(s => s.count <= (s.block === "water-extractor" ? 24 : 12))) {
+          for (const fold of foldWidths(fed)) {
+            try {
+              const args = { ...fed, overdrive: od, fuelNear, bankedLanes: true, allowSharedFuel: true, fold, unitTurn: 1, compact: true, compactAcross: true, credits: plan.credits };
+              const lay = layout(fed.stages, args);
+              if (Math.max(lay.width, lay.height) <= SCHEM_MAX && !lay.ports.excess && inletsPacked(lay)) options.push({ fed, lay, phase: true, copies });
+            } catch (err) {
+              if (!foldCatch.test(err.message) && !(overdrive && /within overdrive range|overdrive fuel/.test(err.message))) throw err;
+            }
           }
         }
       };
@@ -8246,10 +8433,10 @@
     const folded = tryVerifiedFolded();
     if (folded?.foldedFast) return preferTree(folded) ? combinedUnits : folded;
     const banked = folded ?? tryVerifiedBanked();
-    if (banked && overdrive && banked.lay.foldedLanes) return banked;
-    const hubEligible = combine && !erekir && !overdrive && !generation && hasBus;
-    const nnCombined = hubEligible ? runNnPacker(first, jamFree, wasmSeed) : null;
-    const jsHub = hubEligible ? hubAnnealPack(first, { erekir, overdrive, noExcess, combine }) : null;
+    const hubEligible = combine && !erekir && !generation && hasBus;
+    const nnCombined = hubEligible && !overdrive ? runNnPacker(first, jamFree, wasmSeed) : null;
+    const jsHub = hubEligible ? hubAnnealPack(first, { erekir, overdrive: fuelOd(first), noExcess, combine }) : null;
+    if (banked && overdrive && banked.lay.foldedLanes && (!jsHub || total(banked) <= jsHub.width * jsHub.height)) return banked;
     const hubCombined = (() => {
       if (!nnCombined) return jsHub;
       if (!jsHub) return nnCombined;
