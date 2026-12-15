@@ -346,3 +346,51 @@ test('nx=1 under overdrive falls back to phase-banked lanes when collection exce
   assert.equal(bp.lay.ports.excess, null);
   assert.ok(bp.lay.tiles.some(t => t.block === 'phase-conveyor'));
 });
+
+test('minimizePhases downgrades low-rate chains on multi-copy phase layouts without losing throughput', async () => {
+  const siliconData = {
+    resources: Object.fromEntries(['coal', 'sand', 'silicon'].map((name, id) =>
+      [name, { id, name, type: 'item', planets: ['serpulo'] }])),
+    blocks: {
+      'silicon-smelter': { name: 'Silicon Smelter', size: 2, power: 30 }
+    },
+    recipes: [
+      { key: 'silicon-smelter', block: 'silicon-smelter', kind: 'craft',
+        inputs: { coal: 1.5, sand: 3 }, outputs: { silicon: 1.5 }, power: 30, planets: ['serpulo'] }
+    ],
+    overdrive: []
+  };
+  const bp = await calculator(siliconData)('silicon=15&raw=coal,sand&p=serpulo');
+  assert.ok(!bp.why?.length, bp.why?.join('; '));
+  const phases = bp.lay.tiles.filter(t => t.block === 'phase-conveyor').length;
+  const bridges = bp.lay.tiles.filter(t => t.block === 'bridge-conveyor').length;
+  assert.ok(bridges > 0, 'expected low-rate phase chains to downgrade to bridge-conveyor');
+  assert.ok(phases <= 24, `expected reduced phase-conveyor count, got ${phases}`);
+});
+
+test('nx=1 folded banked lanes prefer regular bridges and downgrade <=11/s hops', async () => {
+  const plastData = {
+    resources: Object.fromEntries(['water', 'spore-pod', 'oil', 'titanium', 'plastanium'].map((name, id) =>
+      [name, { id, name, type: id === 0 || id === 2 ? 'liquid' : 'item', planets: ['serpulo'] }])),
+    blocks: {
+      'cultivator': { name: 'Cultivator', size: 2, power: 80 },
+      'spore-press': { name: 'Spore Press', size: 2, power: 42 },
+      'plastanium-compressor': { name: 'Plastanium Compressor', size: 2, power: 180 }
+    },
+    recipes: [
+      { key: 'cultivator', block: 'cultivator', kind: 'craft',
+        inputs: { water: 18 }, outputs: { 'spore-pod': 1 / 1.4 }, power: 80, planets: ['serpulo'] },
+      { key: 'spore-press', block: 'spore-press', kind: 'craft',
+        inputs: { 'spore-pod': 3 }, outputs: { oil: 18 }, power: 42, planets: ['serpulo'] },
+      { key: 'plastanium-compressor', block: 'plastanium-compressor', kind: 'craft',
+        inputs: { titanium: 2, oil: 15 }, outputs: { plastanium: 1 }, power: 180, planets: ['serpulo'] }
+    ],
+    overdrive: []
+  };
+  const bp = await calculator(plastData)('plastanium=2&raw=water,titanium&nx=1&p=serpulo');
+  assert.ok(!bp.why?.length, bp.why?.join('; '));
+  const phases = bp.lay.tiles.filter(t => t.block === 'phase-conveyor').length;
+  const bridges = bp.lay.tiles.filter(t => t.block === 'bridge-conveyor').length;
+  assert.ok(bridges > 0, 'expected bridge-conveyor relays in place of phase-conveyor');
+  assert.ok(phases <= 2, `expected <= 2 phase-conveyors, got ${phases}`);
+});

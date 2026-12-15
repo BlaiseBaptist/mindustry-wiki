@@ -440,7 +440,7 @@
     tail = [], dedicated, inletsByRow, overdrive, lanes = false, lanePitch = 2, credits, pack = 0, load = 0, busMax = Infinity,
     attempted, compact: squeeze = false, flush = 0, flushMode = 0, flushPhase = false, fuelNear = false,
     bankedLanes = false, allowSharedFuel = false, isolatedItems = 0, unitShelf = 0, splitRaw = false, fold = 0, foldOrder = 0,
-    bayFirst = false, splitBanks = false, compactAcross = false, unitTurn = 0 } = {}) {
+    bayFirst = false, splitBanks = false, compactAcross = false, unitTurn = 0, preferBridge = false } = {}) {
     lanes ||= bankedLanes;
     const BRIDGE = erekir ? 'duct' : SERPULO_BRIDGE;
     const PIPE = erekir ? 'reinforced-conduit' : SERPULO_PIPE;
@@ -817,6 +817,7 @@
           curRun.push(t);
         }
       };
+      let flushFlow = 0;
       for (const [b, band] of bands.entries()) {
         const east = b % 2 === 0, dir = east ? R : L, step = east ? 1 : -1;
         const below = Math.max(b ? 0 : 1, band.below);
@@ -833,17 +834,18 @@
           const joins = new Map(late.map((res, i) => [gapTop - (flushPhase ? 1 : 2) * i, res]));
           for (let y = prev.y; y < busY; y++) {
             if (joins.has(y)) {
+              flushFlow += portion[b][joins.get(y)];
               if (flushPhase) {
-                const trunk = belt(tx, y, U);
+                const trunk = tagRate(belt(tx, y, U), flushFlow);
                 pushRun(trunk);
                 mergeJoins.push([trunk, tx - step, y, portion[b][joins.get(y)], joins.get(y)]);
               } else { put('overflow-gate', tx, y); pushRun(null); }
-            } else pushRun(belt(tx, y, U));
+            } else pushRun(tagRate(belt(tx, y, U), flushFlow));
           }
-          pushRun(belt(tx, busY, dir));
+          pushRun(tagRate(belt(tx, busY, dir), flushFlow));
           if (flushPhase) {
             for (const [trunk, px, py, rate, res] of mergeJoins) {
-              const port = put(PHASE, px, py, dir);
+              const port = tagRate(put(PHASE, px, py, dir), rate);
               linkB(port, trunk);
               reserve(port, -1);
               append(items, res, { rate, t: port });
@@ -860,7 +862,8 @@
           for (let i = 0; i < inputs.length; i++) {
             const res = inputs[i], x = col(flushPhase ? i : (i ? 2 * i : 0)), rate = portion[0][res];
             if (i === 0) {
-              const port = belt(x - step, busY, dir);
+              flushFlow += rate;
+              const port = tagRate(belt(x - step, busY, dir), flushFlow);
               if (flushPhase) pushRun(port);
               reserve(port, -1);
               append(items, res, { rate, t: port });
@@ -909,17 +912,39 @@
         }
         let end = b < bands.length - 1 ? width : Math.max(band.top, band.bottom);
         if (flushPhase && b === bands.length - 1 && (gates.has(end - 1) || gates.has(end - 2))) end++;
+        const fedDone = new Set();
         for (let i = 0; i < end; i++) {
-          if (mergeGates.has(i)) { put('overflow-gate', col(i), busY); pushRun(null); }
-          else if (gates.has(i)) { put('underflow-gate', col(i), busY); pushRun(null); }
-          else {
-            const trunk = belt(col(i), busY, dir);
+          for (const m of band.items) {
+            if (m.start === i) {
+              flushFlow += sum(keys(m.s.itemOutputs).map(k => (m.s.itemOutputs[k] ?? 0)));
+            }
+          }
+          if (mergeGates.has(i)) {
+            const mi = i / 2;
+            if (inputs[mi]) flushFlow += portion[0][inputs[mi]] ?? 0;
+            put('overflow-gate', col(i), busY); pushRun(null);
+          } else if (gates.has(i)) {
+            for (const m of band.items) {
+              if (!fedDone.has(m) && i >= m.start && i < m.start + m.s.size && keys(m.s.inputs).length) {
+                fedDone.add(m);
+                const cnt = m.s.unit ? 1 : (m.s.count || 1);
+                const mIn = sum(keys(m.s.inputs).map(k => (m.s.itemFeed?.[k] ?? m.s.inputs[k] * (m.s.run ?? cnt)) / cnt));
+                flushFlow = Math.max(0, flushFlow - mIn);
+              }
+            }
+            put('underflow-gate', col(i), busY); pushRun(null);
+          } else {
+            if (!b && flushPhase) {
+              const join = mergeJoins.find(([idx]) => idx === i);
+              if (join) flushFlow += join[3];
+            }
+            const trunk = tagRate(belt(col(i), busY, dir), flushFlow);
             pushRun(trunk);
             if (!b && flushPhase) {
               const join = mergeJoins.find(([idx]) => idx === i);
               if (join) {
                 const [, res, x, rate] = join;
-                const port = put(PHASE, x, busY - 1, U);
+                const port = tagRate(put(PHASE, x, busY - 1, U), rate);
                 linkB(port, trunk);
                 reserve(port, -1);
                 append(items, res, { rate, t: port });
@@ -995,17 +1020,22 @@
         const last = bands.length - 1, east = last % 2 === 0, step = east ? 1 : -1, dir = east ? R : L;
         const xLast = [...tiles.values()].filter(t => t.y === busY && t.size === 1)
           .reduce((m, t) => east ? Math.max(m, t.x) : Math.min(m, t.x), east ? -Infinity : Infinity);
-        pushRun(put(PHASE, xLast + step, busY, dir));
-        pushRun(put(PHASE, xLast + step, uy - 1, L));
-        if (xLast + step !== -1) pushRun(put(PHASE, -1, uy - 1, U));
-        pushRun(put(PHASE, spec.entry[0], uy + spec.entry[1], R));
+        pushRun(tagRate(put(PHASE, xLast + step, busY, dir), flushFlow));
+        pushRun(tagRate(put(PHASE, xLast + step, uy - 1, L), flushFlow));
+        if (xLast + step !== -1) pushRun(tagRate(put(PHASE, -1, uy - 1, U), flushFlow));
+        pushRun(tagRate(put(PHASE, spec.entry[0], uy + spec.entry[1], R), flushFlow));
+        let uIdx = 0;
+        const turnTiers = turnLane.lane.filter(t => keys(t.inputs).length);
         for (const [kind, px, py, rot = R] of spec.path) {
-          if (kind === 'u') { put('underflow-gate', px, uy + py); pushRun(null); }
-          else if (kind === 'E') {
-            excess = reserve(put(PHASE, px, uy + py, rot), 1);
+          if (kind === 'u') {
+            put('underflow-gate', px, uy + py); pushRun(null);
+            const t = turnTiers[uIdx++];
+            if (t) flushFlow = Math.max(0, flushFlow - sum(keys(t.inputs).map(k => t.itemFeed?.[k] ?? t.inputs[k] * (t.run ?? 1))));
+          } else if (kind === 'E') {
+            excess = tagRate(reserve(put(PHASE, px, uy + py, rot), 1), flushFlow);
             pushRun(excess);
             pushRun(null);
-          } else pushRun(put(PHASE, px, uy + py, rot));
+          } else pushRun(tagRate(put(PHASE, px, uy + py, rot), flushFlow));
         }
         for (const run of pathRuns) chain(run);
       } else {
@@ -1015,20 +1045,21 @@
       const itemProducts = keys(products).filter(k => products[k].kind === 'item');
       if (itemProducts.length && bands.at(-1).lane) throw new Error('no room for flush outlets beside a unit exit');
       for (const res of itemProducts) {
-        if (flushPhase || overdrive?.internal?.[res]) { pushRun(belt(x, busY, dir)); x += step; }
-        pushRun(belt(x, busY, dir)); x += step;
+        if (flushPhase || overdrive?.internal?.[res]) { pushRun(tagRate(belt(x, busY, dir), flushFlow)); x += step; }
+        pushRun(tagRate(belt(x, busY, dir), flushFlow)); x += step;
         put('inverted-sorter', x, busY, 0, { item: res });
         pushRun(null);
         reserved.add(key(x, busY - 1)); // nothing may take products downwards
         const outRate = products[res].rate + (overdrive?.internal?.[res] ?? 0);
         let out;
         if (flushPhase && outRate > BUS_MAX + 1e-9) {
-          const p0 = put(PHASE, x, busY + 1, U), p1 = put(PHASE, x, busY + 2, U);
+          const p0 = tagRate(put(PHASE, x, busY + 1, U), outRate), p1 = tagRate(put(PHASE, x, busY + 2, U), outRate);
           chain([p0, p1]);
           out = reserve(p1, 1);
         } else {
           out = reserve(put('titanium-conveyor', x, busY + 1, U), 1);
         }
+        flushFlow = Math.max(0, flushFlow - outRate);
         outs[res] = { t: out };
         x += step;
       }
@@ -1037,12 +1068,12 @@
           prevTile?.block === flushBlock && !occupied.has(key(x - step, busY - 1)) && !reserved.has(key(x - step, busY - 1)) &&
           !reserved.has(key(x - step, busY - 2)) && !occupied.has(key(x - step, busY - 2))) {
         prevTile.rot = 3;
-        excess = reserve(belt(x - step, busY - 1, 3), 1);
+        excess = tagRate(reserve(belt(x - step, busY - 1, 3), 1), flushFlow);
         pushRun(excess);
         pushRun(null);
       } else {
-        pushRun(belt(x, busY, dir)); x += step;
-        excess = reserve(belt(x, busY, dir), 1);
+        pushRun(tagRate(belt(x, busY, dir), flushFlow)); x += step;
+        excess = tagRate(reserve(belt(x, busY, dir), 1), flushFlow);
         pushRun(excess);
         pushRun(null);
       }
@@ -1059,14 +1090,15 @@
       const [l] = lines, { s, n } = l, width = 2 * n;
       const [made] = keys(s.itemOutputs), collector = [];
       const gate = i => 2 * i + 1 - i % 2;
+      const outRate = (s.itemOutputs[made] ?? 0) * n;
       for (let i = 0; i < n; i++) {
         const t = put(s.block, 2 * i, 2, 0, null, 2);
         const c = { x: t.x, y: t.y, sz: 2, l, t };
         crafters.push(c);
         if (s.power !== false) consumers.push(c);
-        collector.push(put(PHASE, 2 * i + i % 2, 4, R));
+        collector.push(tagRate(put(PHASE, 2 * i + i % 2, 4, R), outRate));
       }
-      const out = reserve(put(PHASE, width, 4, R), 1);
+      const out = tagRate(reserve(put(PHASE, width, 4, R), 1), outRate);
       chain([...collector, out]);
       outs[made] = { t: out };
       for (const [j, k] of rawKeys.entries()) {
@@ -1074,13 +1106,15 @@
         const cut = raw[k] > BUS_MAX_PHASE + 1e-9 ? Math.round(BUS_MAX_PHASE / s.inputs[k]) : n;
         const bank = (first, stop, step, rate) => {
           const dir = step === 1 ? R : L;
-          let last = reserve(put(PHASE, step === 1 ? -1 : width, y, dir), -1);
+          let rem = rate;
+          let last = tagRate(reserve(put(PHASE, step === 1 ? -1 : width, y, dir), -1), rem);
           append(items, k, { t: last, rate });
           for (let i = first; i !== stop; i += step) {
             const x = gate(i);
-            if (i === first || gate(i - step) !== x - step) linkB(last, put(PHASE, x - step, y, dir));
+            if (i === first || gate(i - step) !== x - step) linkB(last, tagRate(put(PHASE, x - step, y, dir), rem));
             put('underflow-gate', x, y);
-            if (i + step !== stop && gate(i + step) !== x + step) last = put(PHASE, x + step, y, dir);
+            rem = Math.max(0, rem - (s.inputs[k] ?? 0));
+            if (i + step !== stop && gate(i + step) !== x + step) last = tagRate(put(PHASE, x + step, y, dir), rem);
             // Keep a terminal bridge a tile away from the collector: it
             // would otherwise dump unconsumed raw items into the output.
             if (j) put('titanium-conveyor', x, 5, 3);
@@ -1209,6 +1243,7 @@
         }
       }
     }
+    let busFlow = hasReturn ? Infinity : 0;
     for (const l of dedicated || lanes || flush || splitRaw || unitShelf || isolatedItems ? [] : lines) {
       const { s, sz, p, mir } = l, E = mir ? L : R, dE = mir ? -1 : 1;
       const gx = (x, w = 1) => (mir ? W - l.ox - x - w : l.ox + x) + Math.floor((w - 1) / 2);
@@ -1279,9 +1314,17 @@
         ...(!s.discardItems && (!s.returnItems || makeProduct) ? collections.map(c => c.y) : []), ...(hasBus && (!l.last || tail.length) && !skipBus ? [l.busY] : []),
         ...(!l.last && hasBus && !l.beforeBus ? [lines[l.k + 1].busY] : [])
       ])].sort((a, b) => a - b);
+      const stageOut = sum(itemOuts.map(k => (s.itemOutputs[k] ?? 0) * s.count));
+      const rowInFlow = busFlow + sum(here.map(h => h.rate));
+      const stageIn = s.lane
+        ? sum(s.lane.flatMap(t => keys(t.inputs).map(k => t.itemFeed?.[k] ?? t.inputs[k] * (t.run ?? 1))))
+        : sum(itemIns.map(k => s.itemFeed?.[k] ?? s.inputs[k] * (s.run ?? s.count)));
+      const afterGatesFlow = Math.max(0, rowInFlow - stageIn);
+      const colFlow = makeProduct && !colYs.includes(l.busY) ? stageOut
+        : afterGatesFlow + (s.discardItems || s.returnItems || makeProduct ? 0 : stageOut);
       // A terminal collection bridge can also be the outlet. Its incoming
       // links aren't on the exit side, so no second bridge is needed.
-      const col = new Map(colYs.map(y => [y, put(busBlock, X, y, makeProduct && !phase && y === l.topY ? E : R)]));
+      const col = new Map(colYs.map(y => [y, tagRate(put(busBlock, X, y, makeProduct && !phase && y === l.topY ? E : R), colFlow)]));
       // A junction inside a row passes everything on along the bus.
       if (l.mid) for (const [y, t] of col) { if (y !== l.busY) linkB(t, col.get(l.busY)); }
       else chain([...col.values()]);
@@ -1289,7 +1332,7 @@
       if (makeProduct) {
         // A phase bridge receiving from a regular bridge needs a configured
         // onward link in order to accept the transfer.
-        const t = phase ? put(busBlock, X + dE, l.topY, E) : col.get(l.topY);
+        const t = phase ? tagRate(put(busBlock, X + dE, l.topY, E), stageOut) : col.get(l.topY);
         if (phase) linkB(col.get(l.topY), t);
         outs[makeProduct] = { t: reserve(t, 1) };
       }
@@ -1324,21 +1367,21 @@
 
       if (l.last && tail.length) {
         const end = [...col.values()].at(-1);
-        tailEntry = put(busBlock, exitX, end.y, E);
+        tailEntry = tagRate(put(busBlock, exitX, end.y, E), colFlow);
         linkB(end, tailEntry); tailDir = E;
       }
-      if (!hasBus || skipBus) { incoming = nextEntry; continue; }
+      if (!hasBus || skipBus) { incoming = nextEntry; busFlow = colFlow; continue; }
       const pass = erekir && !feeds.size;
       if (!feeds.size) feeds.add(0); // pass-through stage
       const G = [...feeds].sort((a, b) => a - b);
       for (const g of G) put(pass ? BRIDGE : erekir ? 'underflow-duct' : 'underflow-gate', gx(g), l.busY, E);
       const fx = gx(G[0]) - dE;
-      const first = incoming?.x === fx ? incoming : put(busBlock, fx, l.busY, erekir ? E : R);
+      const first = incoming?.x === fx ? tagRate(incoming, rowInFlow) : tagRate(put(busBlock, fx, l.busY, erekir ? E : R), rowInFlow);
       if (erekir) first.rot = E;
-      if (incoming && incoming !== first) linkB(incoming, first);
+      if (incoming && incoming !== first) linkB(tagRate(incoming, rowInFlow), first);
       if (here.length) {
         const startX = gx(-1);
-        const entry = incoming ?? (s.lane && fx !== startX ? put(busBlock, startX, l.busY, E) : first);
+        const entry = incoming ?? (s.lane && fx !== startX ? tagRate(put(busBlock, startX, l.busY, E), rowInFlow) : first);
         if (!incoming && entry !== first) linkB(entry, first);
         // Each external connection feeds only one item. Adjacent, directed
         // branches meet on a short internal trunk before the first gate.
@@ -1346,15 +1389,19 @@
         // the shared gas plumbing for parallel Erekir payload lanes.
         const short = !incoming && !hasReturn && !l.nb && !gasCollectors &&
           (!erekir || order.filter(s => s.lane).length < 2);
+        const orderedHere = here;
+        let suffixRate = sum(orderedHere.map(h => h.rate));
         let downstream = entry;
-        for (const [i, { res, rate }] of here.entries()) {
-          const join = here.length === 1 || short && i === 0 ? entry :
-            put(busBlock, entry.x - (short ? 0 : dE), entry.y - i);
+        for (const [i, { res, rate }] of orderedHere.entries()) {
+          const isEntry = orderedHere.length === 1 || short && i === 0;
+          const join = isEntry ? entry :
+            tagRate(put(busBlock, entry.x - (short ? 0 : dE), entry.y - i), suffixRate);
           if (join !== downstream) linkB(join, downstream);
-          const port = reserve(put(busBlock, join.x - dE, join.y, E), -1);
+          const port = tagRate(reserve(put(busBlock, join.x - dE, join.y, E), -1), rate);
           linkB(port, join);
           append(items, res, { t: port, rate });
           downstream = join;
+          suffixRate = Math.max(0, suffixRate - rate);
         }
       }
       if (l.k === 0 && hasReturn) returnTo = first;
@@ -1365,34 +1412,52 @@
       // opposite side empty, and the previous bridge can't accept in reverse.
       if (!erekir && l.guard) for (const g of G) put('inverted-sorter', gx(g) + dE, l.busY);
       const step = (!erekir && l.guard ? 2 : 1) * dE;
-      for (let i = 1; i < G.length; i++) linkB(put(busBlock, gx(G[i - 1]) + step, l.busY), put(busBlock, gx(G[i]) - dE, l.busY, erekir ? E : R));
+      // Track per-gate flow reduction across this row.
+      let segFlow = rowInFlow;
+      const gateTake = i => {
+        if (s.lane) {
+          const tier = s.lane.filter(t => keys(t.inputs).length)[i];
+          return tier ? sum(keys(tier.inputs).map(k => tier.itemFeed?.[k] ?? tier.inputs[k] * (tier.run ?? 1))) : 0;
+        }
+        const perM = s.count ? stageIn / s.count : 0;
+        const cntAt = (i < l.nt ? 1 : 0) + (i < l.nb ? 1 : 0);
+        return perM * cntAt;
+      };
+      for (let i = 1; i < G.length; i++) {
+        segFlow = Math.max(0, segFlow - gateTake(i - 1));
+        linkB(tagRate(put(busBlock, gx(G[i - 1]) + step, l.busY), segFlow), tagRate(put(busBlock, gx(G[i]) - dE, l.busY, erekir ? E : R), segFlow));
+      }
       const gl = gx(G.at(-1)), next = col.get(l.busY);
       if (l.last && !tail.length) {
-        excess = reserve(put(busBlock, exitX, l.busY, E), 1);
-        linkB(put(busBlock, gl + step, l.busY), excess);
-      } else if (gl + step !== next.x) linkB(put(busBlock, gl + step, l.busY), next);
+        excess = tagRate(reserve(put(busBlock, exitX, l.busY, E), 1), afterGatesFlow);
+        linkB(tagRate(put(busBlock, gl + step, l.busY), afterGatesFlow), excess);
+      } else if (gl + step !== next.x) linkB(tagRate(put(busBlock, gl + step, l.busY), afterGatesFlow), next);
       incoming = nextEntry;
+      busFlow = colFlow;
     }
     if (!dedicated && !lanes && !flush && !splitRaw && !unitShelf && !isolatedItems && tail.length) {
       // The crafters have first refusal on their ingredients. Only after the
       // last feeder do item filters separate requested outputs from excess.
       const across = tailDir;
+      let tailFlow = busFlow;
       for (const [i, res] of tail.entries()) {
         const sideways = tailDir === U ? across : U;
         const [dx, dy] = dirs[tailDir], [sx, sy] = dirs[sideways];
         const x = tailEntry.x + dx, y = tailEntry.y + dy;
+        const prodRate = products[res]?.rate ?? tailFlow;
         sorter(x, y, tailDir, res);
-        const straight = put(busBlock, x + dx, y + dy, tailDir);
-        const out = reserve(put(busBlock, x + 2 * dx, y + 2 * dy, tailDir), 1);
+        const straight = tagRate(put(busBlock, x + dx, y + dy, tailDir), prodRate);
+        const out = tagRate(reserve(put(busBlock, x + 2 * dx, y + 2 * dy, tailDir), 1), prodRate);
         linkB(straight, out);
         outs[res] = { t: out };
         reserved.add(key(x - sx, y - sy));
-        const reject = put(busBlock, x + sx, y + sy, sideways);
+        tailFlow = Math.max(0, tailFlow - prodRate);
+        const reject = tagRate(put(busBlock, x + sx, y + sy, sideways), tailFlow);
         if (i === tail.length - 1) {
-          excess = reserve(put(busBlock, x + 2 * sx, y + 2 * sy, sideways), 1);
+          excess = tagRate(reserve(put(busBlock, x + 2 * sx, y + 2 * sy, sideways), 1), tailFlow);
           linkB(reject, excess);
         } else {
-          tailEntry = put(busBlock, x + 3 * sx, y + 3 * sy, sideways);
+          tailEntry = tagRate(put(busBlock, x + 3 * sx, y + 3 * sy, sideways), tailFlow);
           linkB(reject, tailEntry); tailDir = sideways;
         }
       }
@@ -1517,7 +1582,8 @@
         : (assigned.get(k)?.rate ?? products[k]?.rate ?? fallback);
       if (fold) {
         const tile = (x, y, r = 0, rate = null) => tagRate(put(laneBridge, x, y, r), rate);
-        const routes = new Map(), roots = new Map(), noRelay = new Set(), localLinks = [];
+        const routes = new Map(), roots = new Map(), remRate = new Map(), noRelay = new Set(), localLinks = [];
+        const takeOf = (m, res) => m.s.itemFeed?.[res] ?? (m.s.inputs[res] ?? 0) * m.share;
         relayBlock = noRelay;
         const unitShape = r => {
           const ms = r.machines;
@@ -1728,7 +1794,8 @@
             localLinks.push([...pTop, collector], [...pBot, botEnd], [botEnd, collector]);
             roots.set(made, { t: collector, ban: [L, 3] });
             for (const [j, f] of r.consumed.entries()) {
-              const fkRate = laneRate(f.k), inEach = s.inputs[f.k] ?? BUS_MAX;
+              let rem = remRate.get(f.k) ?? laneRate(f.k);
+              const inEach = s.inputs[f.res] ?? BUS_MAX;
               const laneY = botIn + 2 + 2 * j;
               const cols = [...new Set(f.fed.map(m => machines.indexOf(m) % nt))].sort((a, b) => a - b);
               let last;
@@ -1737,10 +1804,10 @@
                 const adjPrev = ci > 0 && g === gateCol(cols[ci - 1], j, sz) + 1;
                 const adjNext = ci + 1 < cols.length && gateCol(cols[ci + 1], j, sz) === g + 1;
                 if (!adjPrev) {
-                  const before = tile(gx - 1, laneY, R, fkRate);
+                  const before = tile(gx - 1, laneY, R, rem);
                   noRelay.add(key(gx - 1, laneY - 1)); noRelay.add(key(gx - 1, laneY + 1));
                   if (ci) localLinks.push([last, before]);
-                  else { if (!routes.has(f.k)) routes.set(f.k, []); routes.get(f.k).push({ t: before, ban: R }); }
+                  else { if (!routes.has(f.k)) routes.set(f.k, []); routes.get(f.k).push({ t: before, ban: R, rate: rem }); }
                 }
                 put('underflow-gate', gx, laneY);
                 noRelay.add(key(gx, laneY - 1)); noRelay.add(key(gx, laneY + 1));
@@ -1750,20 +1817,23 @@
                   const elbow = tile(gx, laneY + 1, U, inEach);
                   noRelay.add(key(gx - 1, topIn)); noRelay.add(key(gx + 1, topIn));
                   localLinks.push([elbow, tile(gx, topIn, U, inEach)]);
+                  rem = Math.max(0, rem - takeOf(topMs[col], f.res));
                 }
                 if (needBot) {
                   const elbow = tile(gx, laneY - 1, 3, inEach);
                   noRelay.add(key(gx - 1, botIn)); noRelay.add(key(gx + 1, botIn));
                   localLinks.push([elbow, tile(gx, botIn, 3, inEach)]);
+                  rem = Math.max(0, rem - takeOf(botMs[col], f.res));
                 }
                 if (!adjNext) {
                   if (ci < cols.length - 1 || continues(f.k, r.l.k)) {
-                    last = tile(gx + 1, laneY, R, fkRate);
+                    last = tile(gx + 1, laneY, R, rem);
                     noRelay.add(key(gx + 1, laneY - 1)); noRelay.add(key(gx + 1, laneY + 1));
                   } else noRelay.add(key(gx + 1, laneY));
                 }
               }
-              if (continues(f.k, r.l.k)) routes.get(f.k).at(-1).out = { t: last, ban: L };
+              remRate.set(f.k, rem);
+              if (continues(f.k, r.l.k)) routes.get(f.k).at(-1).out = { t: last, ban: L, rate: rem };
             }
             continue;
           } else {
@@ -1885,7 +1955,8 @@
               }
             }
             for (const [j, f] of feeds.entries()) {
-              const fkRate = laneRate(f.k), inEach = s.inputs[f.res] ?? BUS_MAX;
+              let rem = remRate.get(f.k) ?? laneRate(f.k);
+              const inEach = s.inputs[f.res] ?? BUS_MAX;
               const topFeed = r.mode === 'splitFace' && j === s.size;
               // A terminal bridge next to a collector can unload into it.
               // Use a directed pair of belts for the short top drop instead.
@@ -1897,10 +1968,10 @@
                 const adjPrev = i > 0 && g === gates.get(key(f.fed[i - 1].u, j)) + 1;
                 const adjNext = i + 1 < f.fed.length && gates.get(key(f.fed[i + 1].u, j)) === g + 1;
                 if (!adjPrev) {
-                  const before = tile(gx - 1, laneY, R, fkRate);
+                  const before = tile(gx - 1, laneY, R, rem);
                   noRelay.add(key(gx - 1, laneY - 1)); noRelay.add(key(gx - 1, laneY + 1));
                   if (i) localLinks.push([last, before]);
-                  else { if (!routes.has(f.k)) routes.set(f.k, []); routes.get(f.k).push({ t: before, ban: R }); }
+                  else { if (!routes.has(f.k)) routes.set(f.k, []); routes.get(f.k).push({ t: before, ban: R, rate: rem }); }
                 }
                 put('underflow-gate', gx, laneY);
                 noRelay.add(key(gx, laneY - 1)); noRelay.add(key(gx, laneY + 1));
@@ -1919,14 +1990,16 @@
                     localLinks.push([elbow, tile(gx, faceY, topFeed ? 3 : U, inEach)]);
                   }
                 }
+                rem = Math.max(0, rem - takeOf(m, f.res));
                 if (!adjNext) {
                   if (i < f.fed.length - 1 || continues(f.k, r.l.k)) {
-                    last = tile(gx + 1, laneY, R, fkRate);
+                    last = tile(gx + 1, laneY, R, rem);
                     noRelay.add(key(gx + 1, laneY - 1)); noRelay.add(key(gx + 1, laneY + 1));
                   } else noRelay.add(key(gx + 1, laneY));
                 }
               }
-              if (continues(f.k, r.l.k)) routes.get(f.k).at(-1).out = { t: last, ban: L };
+              remRate.set(f.k, rem);
+              if (continues(f.k, r.l.k)) routes.get(f.k).at(-1).out = { t: last, ban: L, rate: rem };
             }
           }
         }
@@ -1999,6 +2072,7 @@
           }
           return false;
           };
+          if (preferBridge && routeRate <= BUS_MAX + 1e-9 && maxJump > 4 && tryWithJump(4)) return;
           if (tryWithJump(maxJump)) return;
           fail('no folded route for ' + (exportRes ?? bank?.k ?? 'intermediate') + ' into ' + (target ? key(target.x, target.y) : 'outlet'));
         };
@@ -2006,15 +2080,16 @@
           let from = roots.get(k);
           const kr = laneRate(k);
           const list = (routes.get(k) ?? []).map(to => {
-            const job = { from, to, bank: assigned.get(k), routeRate: kr };
+            const legRate = from?.rate ?? to.rate ?? kr;
+            const job = { from, to, bank: assigned.get(k), routeRate: legRate };
             from = to.out;
             return job;
           });
-          if (k in producer && products[k]?.kind === 'item') list.push({ from, to: null, exportRes: k, routeRate: laneRate(k) });
+          if (k in producer && products[k]?.kind === 'item') list.push({ from, to: null, exportRes: k, routeRate: from?.rate ?? products[k]?.rate ?? kr });
           return list;
         });
         // Connect constrained inter-panel links before picking edge inlets.
-        jobs.sort((a, b) => Number(!a.from) - Number(!b.from) || Number(!a.to) - Number(!b.to));
+        jobs.sort((a, b) => (preferBridge ? Number(a.routeRate <= BUS_MAX + 1e-9) - Number(b.routeRate <= BUS_MAX + 1e-9) : 0) || Number(!a.from) - Number(!b.from) || Number(!a.to) - Number(!b.to));
         for (const { from, to, bank, exportRes, routeRate } of jobs) linkRoute(from, to, bank, exportRes, routeRate);
         laneBox = true;
       } else {
@@ -3383,7 +3458,26 @@
     };
     for (const t of all) { t.x -= minX; t.y -= minY; }
     const width = Math.max(...all.map(t => t.x + hi(t) + 1)), height = Math.max(...all.map(t => t.y + hi(t) + 1));
-    return { tiles: all, width, height, ports, phase: phase || bankedLanes || flushPhase, ...(bankedLanes ? { bankedLanes } : {}), ...(fold ? { foldedLanes: true } : {}), rows: lines.flatMap(l => (l.s.lane ?? [l.s]).map(s => ({ block: s.block, out: s.out, n: s.unit ? 1 : s.count, inputs: needs(s) }))) };
+    const outLay = { tiles: all, width, height, ports, phase: phase || bankedLanes || flushPhase, ...(bankedLanes ? { bankedLanes } : {}), ...(fold ? { foldedLanes: true } : {}), rows: lines.flatMap(l => (l.s.lane ?? [l.s]).map(s => ({ block: s.block, out: s.out, n: s.unit ? 1 : s.count, inputs: needs(s) }))) };
+    if (fold && bankedLanes && !preferBridge && !erekir && all.some(t => t.block === PHASE)) {
+      try {
+        const alt = layout(order, { phase, erekir, raw, inletRows, liquids, products, tail, dedicated, inletsByRow,
+          overdrive, lanes, lanePitch, credits, pack, load, busMax, attempted, compact: squeeze, flush, flushMode,
+          flushPhase, fuelNear, bankedLanes, allowSharedFuel, isolatedItems, unitShelf, splitRaw, fold, foldOrder,
+          bayFirst, splitBanks, compactAcross, unitTurn, preferBridge: true });
+        if (alt && alt.width * alt.height <= outLay.width * outLay.height) {
+          const countPh = l => l.tiles.filter(t => t.block === PHASE).length;
+          // Compare after a dry-run minimizePhases on clones? Even simpler: minimizePhases mutates in place,
+          // so only check raw jump>4 count on <=BUS_MAX tiles, which is what preferBridge improves!
+          const longLow = l => l.tiles.filter(t => t.block === PHASE && (bridgeRate.get(t) ?? BUS_MAX_PHASE) <= BUS_MAX + 1e-9 &&
+            t.config?.point && Math.abs(t.config.point[0]) + Math.abs(t.config.point[1]) > 4).length;
+          if (longLow(alt) < longLow(outLay) || (longLow(alt) === longLow(outLay) && countPh(alt) < countPh(outLay))) {
+            return alt;
+          }
+        }
+      } catch {}
+    }
+    return outLay;
   }
 
   // A phase conveyor can bring 30 items/s to an inlet, even when the
@@ -4866,13 +4960,65 @@
       }
     }
     const seen = new Set(), downgraded = new Set(), addedRelays = [];
-    const safeCell = ([x, y], u, v) => {
+    const PASSIVE_RELAY_NEIGHBORS = new Set([
+      'power-node', 'power-node-large', 'battery', 'battery-large', 'solar-panel', 'solar-panel-large',
+      'overdrive-projector', 'overdrive-dome', 'mend-projector', 'mender',
+      'conduit', 'pulse-conduit', 'plated-conduit', 'liquid-router', 'liquid-junction',
+      'liquid-container', 'liquid-tank', 'bridge-conduit', 'phase-conduit',
+      'water-extractor', 'oil-extractor', 'mechanical-pump', 'rotary-pump', 'impulse-pump',
+      'spore-press', 'cryofluid-mixer',
+      'combustion-generator', 'thermal-generator', 'steam-generator', 'differential-generator',
+      'rtg-generator', 'thorium-reactor', 'impact-reactor',
+      'ground-factory', 'air-factory', 'naval-factory',
+      'additive-reconstructor', 'multiplicative-reconstructor', 'exponential-reconstructor', 'tetrative-reconstructor',
+      'payload-conveyor', 'payload-router', 'container', 'vault'
+    ]);
+    const BELT_BLOCKS = new Set(['conveyor', 'titanium-conveyor', 'armored-conveyor', 'plastanium-conveyor']);
+    const reachNode = (nx, ny, b, range) => {
+      const sz = b.size ?? 1, o = (sz - 1) / 2 - Math.floor((sz - 1) / 2), h = sz / 2;
+      const dx = Math.max(0, Math.abs(nx - (b.x + o)) - h), dy = Math.max(0, Math.abs(ny - (b.y + o)) - h);
+      return dx * dx + dy * dy <= range * range;
+    };
+    const neighborsSafe = ([x, y], u, v) => !dirs.some(([dx, dy]) => {
+      const n = occ.get(key(x + dx, y + dy));
+      if (!n || n === u || n === v) return false;
+      if (PASSIVE_RELAY_NEIGHBORS.has(n.block)) return false;
+      if ((n.block === SERPULO_BRIDGE || n.block === PHASE) && n.config?.point) return false;
+      if (BELT_BLOCKS.has(n.block)) {
+        const [bdx, bdy] = dirs[n.rot ?? 0];
+        if (n.x + bdx !== x || n.y + bdy !== y) return false;
+      }
+      return true;
+    });
+    const safeCell = ([x, y], u, v, localOcc) => {
       const k = key(x, y);
-      if (!inBounds([x, y]) || occ.has(k) || reserved.has(k)) return false;
-      return !dirs.some(([dx, dy]) => {
-        const n = occ.get(key(x + dx, y + dy));
-        return n && n !== u && n !== v;
-      });
+      if (!inBounds([x, y]) || occ.has(k) || localOcc?.has(k) || reserved.has(k)) return false;
+      return neighborsSafe([x, y], u, v);
+    };
+    const findPowerMove = (pn, compSet, localOcc, extraBlocked) => {
+      const outTargets = [];
+      for (const [ldx, ldy] of pn.config?.links ?? []) {
+        const tgt = origin.get(key(pn.x + ldx, pn.y + ldy));
+        if (tgt && !compSet.has(tgt)) outTargets.push(tgt);
+      }
+      const inNodes = [];
+      for (const other of lay.tiles) {
+        if (other === pn || (other.block !== 'power-node' && other.block !== 'power-node-large') || !other.config?.links) continue;
+        if (other.config.links.some(([ldx, ldy]) => other.x + ldx === pn.x && other.y + ldy === pn.y)) inNodes.push(other);
+      }
+      let best = null, bestD = Infinity;
+      for (let ry = Math.max(0, pn.y - RANGE); ry <= Math.min(height - 1, pn.y + RANGE); ry++) {
+        for (let rx = Math.max(0, pn.x - RANGE); rx <= Math.min(width - 1, pn.x + RANGE); rx++) {
+          const rk = key(rx, ry);
+          if (occ.has(rk) || localOcc.has(rk) || reserved.has(rk) || extraBlocked?.has(rk)) continue;
+          const d = Math.abs(rx - pn.x) + Math.abs(ry - pn.y);
+          if (d >= bestD) continue;
+          if (!outTargets.every(b => reachNode(rx, ry, b, RANGE))) continue;
+          if (!inNodes.every(o => reachNode(o.x, o.y, { x: rx, y: ry, size: 1 }, o.block === 'power-node-large' ? 14.5 : RANGE))) continue;
+          best = [rx, ry]; bestD = d;
+        }
+      }
+      return best;
     };
     for (const seed of phases) {
       if (seen.has(seed)) continue;
@@ -4881,7 +5027,9 @@
         for (const nb of adj.get(comp[i]) ?? []) if (!seen.has(nb)) { seen.add(nb); comp.push(nb); }
       }
       let ok = true;
-      const splits = [];
+      const compSet = new Set(comp);
+      const splits = [], localOcc = new Set(), nodeMoves = [];
+      const movedNodes = new Set();
       for (const t of comp) {
         const r = bridgeRate.get(t);
         if (r != null) { if (r > BUS_MAX + 1e-9) { ok = false; break; } }
@@ -4899,7 +5047,7 @@
         if (!ok) break;
         for (const p of outPorts.get(t) ?? []) {
           if (p.isExcess && bridgeRate.get(t) == null) { ok = false; break; }
-          if (p.rate > BUS_MAX + 1e-9) { ok = false; break; }
+          if (!p.isExcess && p.rate > BUS_MAX + 1e-9) { ok = false; break; }
           const sd = sides.indexOf(p.side);
           const fwd1 = sd >= 0 ? step(p.at, sd) : null;
           if (!fwd1 || inBounds(fwd1)) { ok = false; break; }
@@ -4909,25 +5057,128 @@
           const [dx, dy] = t.config.point, dist = Math.abs(dx) + Math.abs(dy);
           const v = origin.get(key(t.x + dx, t.y + dy));
           if (!v || v.block !== PHASE) { ok = false; break; }
-          if (dist > 8) { ok = false; break; }
+          if (dist > 12) { ok = false; break; }
           if (dist > 4) {
             const sx = Math.sign(dx), sy = Math.sign(dy);
-            let mid = null;
-            for (let d = Math.max(1, dist - 4); d <= Math.min(4, dist - 1); d++) {
-              const cand = [t.x + sx * d, t.y + sy * d];
-              if (safeCell(cand, t, v)) { mid = cand; break; }
+            let mids = null;
+            if (dist <= 8) {
+              for (let d = Math.max(1, dist - 4); d <= Math.min(4, dist - 1); d++) {
+                const cand = [t.x + sx * d, t.y + sy * d];
+                if (safeCell(cand, t, v, localOcc)) { mids = [cand]; break; }
+              }
             }
-            if (!mid) { ok = false; break; }
-            splits.push({ u: t, v, mid, dx, dy });
+            if (!mids) {
+              outer: for (let d1 = Math.min(4, dist - 2); d1 >= 1; d1--) {
+                const c1 = [t.x + sx * d1, t.y + sy * d1];
+                if (!safeCell(c1, t, v, localOcc)) continue;
+                for (let d2 = Math.max(d1 + 1, dist - 4); d2 <= Math.min(d1 + 4, dist - 1); d2++) {
+                  const c2 = [t.x + sx * d2, t.y + sy * d2];
+                  if (safeCell(c2, t, v, localOcc)) { mids = [c1, c2]; break outer; }
+                }
+              }
+            }
+            if (!mids) {
+              // Bounded BFS (up to 4 relays, range 1..4) around obstacles.
+              // Preserve arrival direction when v is an unconfigured terminal so its 3-side dump is unchanged.
+              const keepDir = !v.config?.point;
+              const q = [{ x: t.x, y: t.y, depth: 0, prev: null }];
+              const vis = new Set([key(t.x, t.y)]);
+              bfs: for (let qi = 0; qi < q.length; qi++) {
+                const cur = q[qi];
+                for (const [ddx, ddy] of dirs) {
+                  for (let stepN = 4; stepN >= 1; stepN--) {
+                    const nx = cur.x + ddx * stepN, ny = cur.y + ddy * stepN;
+                    if (nx === v.x && ny === v.y) {
+                      if (keepDir && (ddx !== sx || ddy !== sy)) continue;
+                      const path = [];
+                      for (let p = cur; p.prev; p = p.prev) path.push([p.x, p.y]);
+                      mids = path.reverse();
+                      break bfs;
+                    }
+                    if (cur.depth >= 6) continue;
+                    const nk = key(nx, ny);
+                    if (vis.has(nk) || !safeCell([nx, ny], t, v, localOcc)) continue;
+                    vis.add(nk);
+                    q.push({ x: nx, y: ny, depth: cur.depth + 1, prev: cur });
+                  }
+                }
+              }
+            }
+            if (!mids) {
+              // Last resort: check if a straight-line 1-relay or 2-relay split only needs a 1x1 power-node relocated.
+              const tryCellWithMove = (cand, extraBlocked) => {
+                if (safeCell(cand, t, v, localOcc)) return { ok: true, move: null };
+                const ck = key(cand[0], cand[1]);
+                if (!inBounds(cand) || localOcc.has(ck) || reserved.has(ck) || !neighborsSafe(cand, t, v)) return { ok: false };
+                const o = occ.get(ck);
+                if (!o || o.block !== 'power-node' || movedNodes.has(o)) return { ok: false };
+                const dest = findPowerMove(o, compSet, localOcc, extraBlocked);
+                return dest ? { ok: true, move: { pn: o, to: dest } } : { ok: false };
+              };
+              if (dist <= 8) {
+                for (let d = Math.max(1, dist - 4); d <= Math.min(4, dist - 1); d++) {
+                  const cand = [t.x + sx * d, t.y + sy * d];
+                  const r = tryCellWithMove(cand, new Set([key(cand[0], cand[1])]));
+                  if (r.ok) {
+                    mids = [cand];
+                    if (r.move) { nodeMoves.push(r.move); movedNodes.add(r.move.pn); localOcc.add(key(...r.move.to)); }
+                    break;
+                  }
+                }
+              }
+              if (!mids) {
+                outer2: for (let d1 = Math.min(4, dist - 2); d1 >= 1; d1--) {
+                  const c1 = [t.x + sx * d1, t.y + sy * d1];
+                  const r1 = tryCellWithMove(c1, new Set([key(c1[0], c1[1])]));
+                  if (!r1.ok) continue;
+                  const blk = new Set([key(c1[0], c1[1]), ...(r1.move ? [key(...r1.move.to)] : [])]);
+                  if (r1.move) movedNodes.add(r1.move.pn);
+                  for (let d2 = Math.max(d1 + 1, dist - 4); d2 <= Math.min(d1 + 4, dist - 1); d2++) {
+                    const c2 = [t.x + sx * d2, t.y + sy * d2];
+                    blk.add(key(c2[0], c2[1]));
+                    const r2 = tryCellWithMove(c2, blk);
+                    if (r2.ok) {
+                      mids = [c1, c2];
+                      if (r1.move) { nodeMoves.push(r1.move); localOcc.add(key(...r1.move.to)); }
+                      if (r2.move) { nodeMoves.push(r2.move); movedNodes.add(r2.move.pn); localOcc.add(key(...r2.move.to)); }
+                      break outer2;
+                    }
+                    blk.delete(key(c2[0], c2[1]));
+                  }
+                  if (r1.move) movedNodes.delete(r1.move.pn);
+                }
+              }
+            }
+            if (!mids) { ok = false; break; }
+            for (const m of mids) localOcc.add(key(m[0], m[1]));
+            splits.push({ u: t, v, mids, dx, dy });
           }
         }
       }
       if (!ok) continue;
+      for (const { pn, to: [rx, ry] } of nodeMoves) {
+        const oldX = pn.x, oldY = pn.y, oldK = key(oldX, oldY), newK = key(rx, ry);
+        occ.delete(oldK); origin.delete(oldK);
+        if (pn.config?.links) pn.config.links = pn.config.links.map(([ldx, ldy]) => [oldX + ldx - rx, oldY + ldy - ry]);
+        for (const other of lay.tiles) {
+          if (other === pn || (other.block !== 'power-node' && other.block !== 'power-node-large') || !other.config?.links) continue;
+          other.config.links = other.config.links.map(([ldx, ldy]) =>
+            other.x + ldx === oldX && other.y + ldy === oldY ? [rx - other.x, ry - other.y] : [ldx, ldy]);
+        }
+        pn.x = rx; pn.y = ry;
+        occ.set(newK, pn); origin.set(newK, pn);
+        if (ports.node && ports.node[0] === oldX && ports.node[1] === oldY) ports.node = [rx, ry];
+      }
       for (const s of splits) {
-        const relay = tagRate({ block: SERPULO_BRIDGE, x: s.mid[0], y: s.mid[1], rot: dirs.findIndex(([dx, dy]) => dx === Math.sign(s.dx) && dy === Math.sign(s.dy)), config: { point: [s.v.x - s.mid[0], s.v.y - s.mid[1]] }, size: 1 }, bridgeRate.get(s.u));
-        s.u.config = { point: [s.mid[0] - s.u.x, s.mid[1] - s.u.y] };
-        occ.set(key(relay.x, relay.y), relay);
-        addedRelays.push(relay);
+        const pts = [...s.mids, [s.v.x, s.v.y]];
+        s.u.config = { point: [pts[0][0] - s.u.x, pts[0][1] - s.u.y] };
+        for (let i = 0; i < s.mids.length; i++) {
+          const [mx, my] = s.mids[i], [nx, ny] = pts[i + 1];
+          const rot = dirs.findIndex(([ddx, ddy]) => ddx === Math.sign(nx - mx) && ddy === Math.sign(ny - my));
+          const relay = tagRate({ block: SERPULO_BRIDGE, x: mx, y: my, rot, config: { point: [nx - mx, ny - my] }, size: 1 }, bridgeRate.get(s.u));
+          occ.set(key(mx, my), relay);
+          addedRelays.push(relay);
+        }
       }
       for (const t of comp) {
         t.block = SERPULO_BRIDGE;
@@ -4935,6 +5186,77 @@
         for (const p of itemPorts.get(t) ?? []) p.block = SERPULO_BRIDGE;
       }
     }
+    // Pass 2: Convert head-of-chain <= BUS_MAX phase-conveyors with a distance-1 link into belts.
+    // Pass 3: Remove strictly redundant collinear pass-through phase-conveyors (u -> m -> v, dist <= 12).
+    const removedTiles = new Set();
+    let changedPass = true;
+    while (changedPass) {
+      changedPass = false;
+      const inDeg = new Map(), inSrc = new Map();
+      for (const t of lay.tiles) {
+        if (t.block !== PHASE || removedTiles.has(t) || !t.config?.point) continue;
+        const v = origin.get(key(t.x + t.config.point[0], t.y + t.config.point[1]));
+        if (v && v.block === PHASE && !removedTiles.has(v)) {
+          inDeg.set(v, (inDeg.get(v) ?? 0) + 1);
+          inSrc.set(v, t);
+        }
+      }
+      // Pass 2: head-of-chain dist-1 <= BUS_MAX -> beltFor(r)
+      for (const t of lay.tiles) {
+        if (t.block !== PHASE || removedTiles.has(t) || !t.config?.point) continue;
+        if ((inDeg.get(t) ?? 0) > 0) continue;
+        const r = bridgeRate.get(t);
+        if (r == null || r > BUS_MAX + 1e-9) continue;
+        const [dx, dy] = t.config.point;
+        if (Math.abs(dx) + Math.abs(dy) !== 1) continue;
+        const v = origin.get(key(t.x + dx, t.y + dy));
+        if (!v || removedTiles.has(v)) continue;
+        if (!((v.block === PHASE && v.config?.point) || BELT_BLOCKS.has(v.block))) continue;
+        if (outPorts.has(t)) continue;
+        const ips = itemPorts.get(t) ?? [];
+        if (ips.length && maxPortRate < BUS_MAX - 1e-9) continue;
+        if (ips.some(p => {
+          if (p.rate > maxPortRate + 1e-9) return true;
+          const fd = sides.indexOf(p.from), back1 = fd >= 0 ? step(p.at, fd) : null;
+          return !back1 || inBounds(back1);
+        })) continue;
+        const rot = dirs.findIndex(([ddx, ddy]) => ddx === dx && ddy === dy);
+        if (rot < 0) continue;
+        // Make sure no neighbor on the front side or unwanted side breaks; belts only output forward into v.
+        t.block = beltFor(r);
+        t.rot = rot;
+        t.config = null;
+        downgraded.add(key(t.x, t.y));
+        for (const p of ips) p.block = t.block;
+        changedPass = true;
+      }
+      // Pass 3: collinear redundant pass-through phase-conveyor u -> m -> v (dist <= 12)
+      for (const m of lay.tiles) {
+        if (m.block !== PHASE || removedTiles.has(m) || !m.config?.point) continue;
+        if (inDeg.get(m) !== 1) continue;
+        if (itemPorts.has(m) || outPorts.has(m)) continue;
+        if (ports.seeds?.some(sd => sd.at?.[0] === m.x && sd.at?.[1] === m.y)) continue;
+        if (ports.overdrive?.feeds?.some(fs => fs.some(f => f[0] === m.x && f[1] === m.y))) continue;
+        const u = inSrc.get(m);
+        if (!u || removedTiles.has(u) || u.block !== PHASE) continue;
+        const v = origin.get(key(m.x + m.config.point[0], m.y + m.config.point[1]));
+        if (!v || removedTiles.has(v) || v.block !== PHASE || v === u) continue;
+        const dx1 = m.x - u.x, dy1 = m.y - u.y;
+        const dx2 = v.x - m.x, dy2 = v.y - m.y;
+        if (Math.sign(dx1) !== Math.sign(dx2) || Math.sign(dy1) !== Math.sign(dy2)) continue;
+        const totalDist = Math.abs(v.x - u.x) + Math.abs(v.y - u.y);
+        if (totalDist > 12) continue;
+        if (!neighborsSafe([m.x, m.y], u, v)) continue;
+        u.config = { point: [v.x - u.x, v.y - u.y] };
+        removedTiles.add(m);
+        occ.delete(key(m.x, m.y));
+        origin.delete(key(m.x, m.y));
+        downgraded.add(key(m.x, m.y));
+        changedPass = true;
+        break;
+      }
+    }
+    if (removedTiles.size) lay.tiles = lay.tiles.filter(t => !removedTiles.has(t));
     if (!downgraded.size) return lay;
     if (addedRelays.length) lay.tiles.push(...addedRelays);
     for (const t of lay.tiles) {
@@ -7272,10 +7594,14 @@
     };
     const finalizeFactory = res => {
       if (!res || res.why) return res;
-      if (res.lay && (res.copies === 1 || inputVault)) {
-        const next = applyOptions(res.lay);
-        if (!next) return { why: 'input vault could not fit within the game\'s schematic size limit' };
-        res.lay = next;
+      if (res.lay) {
+        if (res.copies === 1 || inputVault) {
+          const next = applyOptions(res.lay);
+          if (!next) return { why: 'input vault could not fit within the game\'s schematic size limit' };
+          res.lay = next;
+        } else {
+          minimizePhases(res.lay, BUS_MAX / res.copies);
+        }
         res.phase = res.lay.phase;
       }
       if (res.tileFallback?.lay) res.tileFallback.lay = applyOptions(res.tileFallback.lay) ?? res.tileFallback.lay;
