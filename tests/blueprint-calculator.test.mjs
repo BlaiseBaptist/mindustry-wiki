@@ -296,3 +296,53 @@ test('vault=1 routes raw item inlets through a vault with configured unloaders',
   assert.ok(bp.lay.tiles.some(t => t.block === 'vault'));
   assert.ok(bp.lay.tiles.some(t => t.block === 'unloader' && t.config?.item === 'titanium'));
 });
+
+test('overdriven unit chains above 400 units/s internal cryofluid peak still produce a blueprint', async () => {
+  const od = { key: 'overdrive-dome', block: 'overdrive-dome', name: 'Overdrive Dome', size: 3, mult: 2.5,
+    effective: (60 * 2.5 + 1) / 61, power: 600, fuel: {}, range: 25, planets: ['serpulo'] };
+  const unitData = {
+    resources: Object.fromEntries(['water', 'titanium', 'cryofluid', 'dagger', 'reign'].map((name, id) =>
+      [name, { id, name, planets: ['serpulo'], type: id === 0 || id === 2 ? 'liquid' : id === 1 ? 'item' : 'unit' }])),
+    blocks: {
+      'cryofluid-mixer': { name: 'Cryofluid Mixer', size: 2, power: 60 },
+      'ground-factory': { name: 'Ground Factory', size: 3, power: 72 },
+      'tetrative-reconstructor': { name: 'Tetrative Reconstructor', size: 9, power: 1500 },
+      'overdrive-dome': { name: 'Overdrive Dome', size: 3, power: 600 }
+    },
+    recipes: [
+      { key: 'cryofluid-mixer', block: 'cryofluid-mixer', kind: 'craft', inputs: { water: 12, titanium: 0.5 }, outputs: { cryofluid: 12 }, power: 60, planets: ['serpulo'] },
+      { key: 'dagger', block: 'ground-factory', unitMode: 'factory', kind: 'unit', inputs: {}, outputs: { dagger: 1 / 15 }, power: 72, planets: ['serpulo'] },
+      { key: 'reign', block: 'tetrative-reconstructor', unitMode: 'upgrade', kind: 'unit', inputs: { dagger: 1 / 240, cryofluid: 180 }, outputs: { reign: 1 / 240 }, power: 1500, planets: ['serpulo'] }
+    ],
+    overdrive: [od]
+  };
+  const bp = await calculator(unitData)('reign=0.001&raw=water,titanium&od=overdrive-dome&p=serpulo');
+  assert.ok(!bp.why?.length, bp.why?.join('; '));
+  assert.ok(bp.bytes?.length > 0);
+  assert.equal(bp.lay.ports.overdrive.mult, 2.5);
+  assert.ok(bp.lay.tiles.some(t => t.block === 'tetrative-reconstructor'));
+  assert.ok(bp.lay.tiles.some(t => t.block === 'cryofluid-mixer'));
+});
+
+test('nx=1 under overdrive falls back to phase-banked lanes when collection exceeds 11 items/s', async () => {
+  const od = { key: 'overdrive-dome', block: 'overdrive-dome', name: 'Overdrive Dome', size: 3, mult: 2.5,
+    effective: (60 * 2.5 + 1) / 61, power: 600, fuel: { 'phase-fabric': 0.2, silicon: 0.2 }, range: 25, planets: ['serpulo'] };
+  const crucibleData = {
+    resources: Object.fromEntries(['coal', 'sand', 'pyratite', 'silicon', 'phase-fabric'].map((name, id) =>
+      [name, { id, name, type: 'item', planets: ['serpulo'] }])),
+    blocks: {
+      'silicon-crucible': { name: 'Silicon Crucible', size: 3, power: 240 },
+      'overdrive-dome': { name: 'Overdrive Dome', size: 3, power: 600 }
+    },
+    recipes: [
+      { key: 'silicon-crucible', block: 'silicon-crucible', kind: 'craft',
+        inputs: { coal: 4 / 1.5, sand: 6 / 1.5, pyratite: 1 / 1.5 }, outputs: { silicon: 8 / 1.5 }, power: 240, planets: ['serpulo'] }
+    ],
+    overdrive: [od]
+  };
+  const bp = await calculator(crucibleData)('silicon=12&raw=coal,sand,pyratite&od=overdrive-dome&nx=1&p=serpulo');
+  assert.ok(!bp.why?.length, bp.why?.join('; '));
+  assert.ok(bp.bytes?.length > 0);
+  assert.equal(bp.lay.ports.excess, null);
+  assert.ok(bp.lay.tiles.some(t => t.block === 'phase-conveyor'));
+});
