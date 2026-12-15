@@ -1209,7 +1209,7 @@ function calcPage() {
   for (const o of overdrive) if (!blocks[o.block]) { const b = get('block', o.block); blocks[o.block] = { name: b.localizedName, icon: o.icon, url: url(b), size: b.fields.size, power: o.power, req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   for (const r of rs) if (r.sender && !blocks[r.sender]) { const b = get('block', r.sender); blocks[r.sender] = { name: b.localizedName, icon: `/icons/block/${b.name}.png`, url: url(b), size: b.fields.size, req: {} }; }
   // logistics blocks used by generated factory blueprints
-  for (const n of ['conveyor', 'titanium-conveyor', 'bridge-conveyor', 'underflow-gate', 'overflow-gate', 'inverted-sorter', 'sorter', 'phase-conveyor', 'power-node', 'pulse-conduit', 'liquid-router',
+  for (const n of ['conveyor', 'titanium-conveyor', 'bridge-conveyor', 'underflow-gate', 'overflow-gate', 'inverted-sorter', 'sorter', 'phase-conveyor', 'power-node', 'pulse-conduit', 'bridge-conduit', 'liquid-router',
     'payload-conveyor', 'payload-router', 'vault', 'container', 'unloader',
     'duct', 'armored-duct', 'duct-bridge', 'duct-router', 'underflow-duct', 'beam-node', 'reinforced-conduit', 'reinforced-liquid-router', 'reinforced-bridge-conduit']) { const b = get('block', n); if (b && !blocks[n]) blocks[n] = { name: b.localizedName, icon: `/icons/block/${n}.png`, url: url(b), size: b.fields.size, power: blockPower(b), req: Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount])) }; }
   write('calc/data.json', JSON.stringify({ version: VERSION, resources: res, blocks, recipes: rs, overdrive }));
@@ -1287,6 +1287,8 @@ function home(guides) {
 // ---------- run ----------
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
 for (const f of ['style.css', 'app.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
+const wasmSrc = path.join(ROOT, 'packages/nn_packer/target/wasm32-unknown-unknown/release/nn_packer.wasm');
+if (fs.existsSync(wasmSrc)) fs.copyFileSync(wasmSrc, path.join(OUT, 'assets/nn_packer.wasm'));
 let n = 0;
 for (const e of byRef.values()) { contentPage(e); n++; }
 numberedSectorPages();

@@ -265,3 +265,34 @@ test('a smaller standalone copy does not hide a working alternate tiled layout',
   assert.equal(tiled.lay.ports.products.oxide.outlets.length, 2);
   assert.equal(tiled.lay.ports.products.oxide.rate, 3);
 });
+
+test('cryofluid keeps crafting internally for unit chains unless marked raw or imported', async () => {
+  const cryo = {
+    resources: Object.fromEntries(['cryofluid', 'water', 'titanium', 'dagger', 'scepter'].map((name, id) =>
+      [name, { id, name, planets: ['serpulo'], type: id < 2 ? 'liquid' : id < 3 ? 'item' : 'unit' }])),
+    blocks: Object.fromEntries(['cryofluid-mixer', 'ground-factory', 'exponential-reconstructor', 'water-extractor'].map(name =>
+      [name, { name, size: name === 'exponential-reconstructor' ? 7 : 3 }])),
+    recipes: [
+      { key: 'water-extractor', block: 'water-extractor', kind: 'drill', inputs: {}, outputs: { water: 6.6 } },
+      { key: 'cryofluid-mixer', block: 'cryofluid-mixer', kind: 'craft', inputs: { water: 12, titanium: 0.5 }, outputs: { cryofluid: 12 } },
+      { key: 'dagger', block: 'ground-factory', unitMode: 'factory', kind: 'unit', inputs: {}, outputs: { dagger: 1 / 15 } },
+      { key: 'scepter', block: 'exponential-reconstructor', unitMode: 'upgrade', kind: 'unit', inputs: { dagger: 1 / 90, cryofluid: 1 }, outputs: { scepter: 1 / 90 } }
+    ].map(r => ({ ...r, power: 1, planets: ['serpulo'] }))
+  };
+  const stages = calculator(cryo, undefined, 'factoryStages(nodes)');
+  const hasMixer = res => res.stages.some(s => s.block === 'cryofluid-mixer');
+  assert.ok(hasMixer(await stages('scepter=0.5&u=min&p=serpulo&use.cryofluid=cryofluid-mixer')));
+  assert.ok(hasMixer(await stages('scepter=0.5&u=min&p=serpulo&imp=cryofluid')));
+  assert.ok(!hasMixer(await stages('scepter=0.5&u=min&p=serpulo&raw=cryofluid')));
+});
+
+test('vault=1 routes raw item inlets through a vault with configured unloaders', async () => {
+  const bp = await calculator(data)('cryofluid=12&raw=water,titanium&vault=1&p=serpulo');
+  assert.ok(!bp.why?.length);
+  assert.equal(bp.copies, 1);
+  assert.equal(Object.keys(bp.lay.ports.items).length, 0);
+  assert.equal(bp.lay.ports.inputVaults.length, 1);
+  assert.equal(bp.lay.ports.inputVaults[0].items.titanium, 0.5);
+  assert.ok(bp.lay.tiles.some(t => t.block === 'vault'));
+  assert.ok(bp.lay.tiles.some(t => t.block === 'unloader' && t.config?.item === 'titanium'));
+});

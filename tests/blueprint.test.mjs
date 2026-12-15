@@ -1172,3 +1172,45 @@ test('naval flush keeps shoreline water clear and tiled copies preserve excessSi
   assert.ok(tiled);
   assert.equal(tiled.ports.excessSides.length, tiled.ports.excesses.length);
 });
+
+test('silicon=30 consolidates to single-copy full-phase I/O and vault=1 routes via input vault', () => {
+  const si = stage('silicon-smelter', 'silicon', {
+    inputs: { coal: 1.5, sand: 3 }, itemOutputs: { silicon: 1.5 }
+  });
+  const p = plan([si], { silicon: 30 }, provider([[si, 'silicon']]));
+  const res = factory(p);
+  assert.equal(res.copies, 1);
+  assert.equal(res.lay.ports.items.coal.length, 1);
+  assert.equal(res.lay.ports.items.coal[0].rate, 30);
+  assert.equal(res.lay.ports.items.sand.length, 2);
+  assert.equal(res.lay.ports.products.silicon.outlets?.length ?? 1, 1);
+  assert.equal(res.lay.ports.products.silicon.rate, 30);
+
+  const v = factory(p, { inputVault: true });
+  assert.equal(v.copies, 1);
+  assert.equal(Object.keys(v.lay.ports.items).length, 0);
+  assert.ok(v.lay.ports.inputVaults.length >= 1);
+  assert.ok(v.lay.tiles.some(t => t.block === 'vault'));
+  assert.ok(v.lay.tiles.some(t => t.block === 'unloader' && (t.config?.item === 'coal' || t.config?.item === 'sand')));
+});
+
+test('unit-chain cryofluid-mixer sizing preserves +0.25 mixer headroom across balance passes', () => {
+  const mixer = stage('cryofluid-mixer', 'cryofluid', {
+    inputs: { titanium: 0.5 },
+    liquidInputs: { water: 12 },
+    liquidOutputs: { cryofluid: 12 }
+  });
+  const dag = stage('ground-factory', 'dagger', {
+    size: 3, unit: true, unitConfig: 'dagger', unitRate: 1 / 15,
+    inputs: { silicon: 10 / 15, lead: 10 / 15 }
+  });
+  const exp = stage('exponential-reconstructor', 'scepter', {
+    size: 7, unit: true, unitInput: 'dagger', unitRate: 1 / 90,
+    inputs: { silicon: 850 / 90 },
+    liquidInputs: { cryofluid: 33.75 }
+  });
+  const p = plan([mixer, dag, exp], { scepter: 1 / 90 }, provider([[mixer, 'cryofluid'], [dag, 'dagger'], [exp, 'scepter']]));
+  // Set fractional cryofluid demand equal to 2.8125 mixers/copy at copies=1 -> +0.25 forces 4 mixers (vs 3 without headroom).
+  const f = feed(p, 1);
+  assert.equal(f.stages.find(s => s.block === 'cryofluid-mixer').n, 4);
+});

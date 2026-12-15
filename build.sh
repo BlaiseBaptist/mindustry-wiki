@@ -14,6 +14,9 @@ fi
 if [[ -d vendor/wiki/.git ]]; then git -C vendor/wiki pull -q --ff-only || true; else git clone -q --depth 1 https://github.com/MindustryGame/wiki vendor/wiki; fi
 [[ -d node_modules/marked ]] || npm ci --silent || npm install --silent
 rm -rf build/next && mkdir -p build/classes build/next
+if command -v cargo >/dev/null 2>&1 && [ -f packages/nn_packer/Cargo.toml ]; then
+  cargo build --manifest-path packages/nn_packer/Cargo.toml --release --target wasm32-unknown-unknown
+fi
 javac -nowarn -cp vendor/server-release.jar -d build/classes dumper/*.java 2>&1 | grep -v '^Note' || true
 java --enable-native-access=ALL-UNNAMED -Dicons=build/next/icons -cp build/classes:vendor/server-release.jar Dump build/data.json
 # generating every sector map takes a few minutes, so only redo it for a new game version

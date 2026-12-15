@@ -183,11 +183,26 @@ public class Sim implements ApplicationListener {
             }
             var itemPorts = new ArrayList<JsonValue>();
             var rawNames = new ArrayList<String>();
+            var vaultFeedList = new ArrayList<Boolean>();
             for (JsonValue group : ports.get("items")) for (JsonValue in : inlets(group)) {
                 itemPorts.add(in);
                 rawNames.add(group.name);
+                vaultFeedList.add(false);
+            }
+            if (ports.has("inputVaults")) for (JsonValue v : ports.get("inputVaults")) {
+                for (JsonValue entry : v.get("items")) {
+                    var synth = new JsonValue(JsonValue.ValueType.object);
+                    synth.addChild("at", v.get("at"));
+                    synth.addChild("rate", new JsonValue(entry.asDouble()));
+                    synth.addChild("vault", new JsonValue(true));
+                    itemPorts.add(synth);
+                    rawNames.add(entry.name);
+                    vaultFeedList.add(true);
+                }
             }
             String[] raws = rawNames.toArray(String[]::new);
+            boolean[] vaultFeed = new boolean[raws.length];
+            for (int j = 0; j < raws.length; j++) vaultFeed[j] = vaultFeedList.get(j);
             float[] want = new float[raws.length], acc = new float[raws.length]; int[] fed = new int[raws.length];
             Building[] entries = new Building[raws.length], belts = new Building[raws.length];
             float feedScale = Float.parseFloat(System.getProperty("feed", "1.0"));
@@ -229,6 +244,12 @@ public class Sim implements ApplicationListener {
             for (int j = 0; j < raws.length; j++) {
                 JsonValue in = itemPorts.get(j);
                 Tile port = at(in.get("at"), ox, oy);
+                if (vaultFeed[j]) {
+                    entries[j] = port.build;
+                    belts[j] = port.build;
+                    want[j] = in.getFloat("rate") * feedScale / 60f;
+                    continue;
+                }
                 int dir = portDirection(port, in, true);
                 Tile entry = port;
                 // Build an external powered phase hop, not a source that
@@ -422,7 +443,7 @@ public class Sim implements ApplicationListener {
                     finished.clear();
                 }
                 for (int j = 0; j < raws.length; j++) {
-                    if (entries[j].items.total() != entries[j].items.get(Vars.content.item(raws[j]))) {
+                    if (!vaultFeed[j] && entries[j].items.total() != entries[j].items.get(Vars.content.item(raws[j]))) {
                         throw new IllegalStateException("mixed input for " + raws[j] + ": " + entries[j].items);
                     }
                 }
