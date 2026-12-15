@@ -1214,3 +1214,100 @@ test('unit-chain cryofluid-mixer sizing preserves +0.25 mixer headroom across ba
   const f = feed(p, 1);
   assert.equal(f.stages.find(s => s.block === 'cryofluid-mixer').n, 4);
 });
+
+test('overdriven internal cryofluid circuits above 400 units/s do not abort factory layout', () => {
+  const eff = (60 * 2.25 + 1) / 61;
+  const mixer = stage('cryofluid-mixer', 'cryofluid', {
+    boost: 2.25,
+    inputs: { titanium: 0.5 * eff },
+    liquidInputs: { water: 12 * eff },
+    liquidOutputs: { cryofluid: 12 * eff }
+  });
+  const fac = stage('ground-factory', 'dagger', {
+    size: 3, boost: 2.25, unit: true, unitConfig: 'dagger', unitRate: (1 / 15) * eff,
+    inputs: { silicon: (10 / 15) * eff, lead: (10 / 15) * eff }
+  });
+  const tet = stage('tetrative-reconstructor', 'reign', {
+    size: 9, boost: 2.25, unit: true, unitInput: 'dagger', unitRate: (1 / 240) * eff,
+    inputs: { silicon: (1000 / 240) * eff },
+    liquidInputs: { cryofluid: 180 * eff }
+  });
+  const od = { block: 'overdrive-projector', size: 2, range: 12.5, mult: 2.25, fuel: { 'phase-fabric': 0.15 } };
+  const res = factory(
+    plan([mixer, fac, tet], { reign: 1 / 60 }, provider([[mixer, 'cryofluid'], [fac, 'dagger'], [tet, 'reign']])),
+    { overdrive: od }
+  );
+  assert.equal(res.why, undefined);
+  assert.ok(res.lay);
+  assert.ok(!res.lay.ports.liquids.cryofluid);
+  assert.ok(res.lay.tiles.some(t => t.block === 'cryofluid-mixer'));
+});
+
+test('high-flow internal Serpulo liquid producer banks partition into isolated sub-circuits', () => {
+  const mixer = stage('cryofluid-mixer', 'cryofluid', {
+    count: 18,
+    inputs: { titanium: 0.5 },
+    liquidInputs: { water: 30 },
+    liquidOutputs: { cryofluid: 30 }
+  });
+  const sink = stage('big-user', 'silicon', {
+    size: 3, count: 6,
+    inputs: { coal: 0.5 },
+    liquidInputs: { cryofluid: 80 },
+    itemOutputs: { silicon: 0.5 }
+  });
+  const res = factory(
+    plan([mixer, sink], { silicon: 3 }, provider([[mixer, 'cryofluid'], [sink, 'silicon']]))
+  );
+  assert.equal(res.why, undefined);
+  assert.ok(res.lay);
+  assert.ok(!res.lay.ports.liquids.cryofluid);
+});
+
+test('noExcess falls back to phase-banked lanes when overdriven collection exceeds 11 items/s', () => {
+  const eff = (60 * 2.25 + 1) / 61;
+  const pyra = stage('pyratite-mixer', 'pyratite', {
+    boost: 2.25,
+    inputs: { coal: 0.75 * eff, lead: 1.5 * eff, sand: 1.5 * eff },
+    itemOutputs: { pyratite: 0.75 * eff }
+  });
+  const crucible = stage('silicon-crucible', 'silicon', {
+    size: 3, boost: 2.25,
+    inputs: { coal: (4 / 1.5) * eff, sand: (6 / 1.5) * eff, pyratite: (1 / 1.5) * eff },
+    itemOutputs: { silicon: (8 / 1.5) * eff }
+  });
+  const od = { block: 'overdrive-projector', size: 2, range: 12.5, mult: 2.25, fuel: { 'phase-fabric': 0.15 } };
+  const res = factory(
+    plan([pyra, crucible], { silicon: 30 }, provider([[pyra, 'pyratite'], [crucible, 'silicon']])),
+    { overdrive: od, noExcess: true }
+  );
+  assert.equal(res.why, undefined);
+  assert.ok(res.lay);
+  assert.equal(res.phase, true);
+  assert.equal(res.lay.ports.excess, null);
+
+  const dome = {
+    block: 'overdrive-dome', size: 3, range: 25, mult: 2.5,
+    fuel: { silicon: 0.2, 'phase-fabric': 0.2 },
+    internal: { silicon: 0.2 }
+  };
+  const effDome = (60 * 2.5 + 1) / 61;
+  const pyraDome = stage('pyratite-mixer', 'pyratite', {
+    boost: 2.5,
+    inputs: { coal: 0.75 * effDome, lead: 1.5 * effDome, sand: 1.5 * effDome },
+    itemOutputs: { pyratite: 0.75 * effDome }
+  });
+  const crucibleDome = stage('silicon-crucible', 'silicon', {
+    size: 3, boost: 2.5,
+    inputs: { coal: (4 / 1.5) * effDome, sand: (6 / 1.5) * effDome, pyratite: (1 / 1.5) * effDome },
+    itemOutputs: { silicon: (8 / 1.5) * effDome }
+  });
+  const resDome = factory(
+    plan([pyraDome, crucibleDome], { silicon: 30 }, provider([[pyraDome, 'pyratite'], [crucibleDome, 'silicon']])),
+    { overdrive: dome, noExcess: true }
+  );
+  assert.equal(resDome.why, undefined);
+  assert.ok(resDome.lay);
+  assert.equal(resDome.phase, true);
+  assert.equal(resDome.lay.ports.excess, null);
+});
