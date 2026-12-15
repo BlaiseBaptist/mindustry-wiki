@@ -1389,15 +1389,19 @@
         // the shared gas plumbing for parallel Erekir payload lanes.
         const short = !incoming && !hasReturn && !l.nb && !gasCollectors &&
           (!erekir || order.filter(s => s.lane).length < 2);
+        const orderedHere = here;
+        let suffixRate = sum(orderedHere.map(h => h.rate));
         let downstream = entry;
-        for (const [i, { res, rate }] of here.entries()) {
-          const join = here.length === 1 || short && i === 0 ? entry :
-            tagRate(put(busBlock, entry.x - (short ? 0 : dE), entry.y - i), rowInFlow);
+        for (const [i, { res, rate }] of orderedHere.entries()) {
+          const isEntry = orderedHere.length === 1 || short && i === 0;
+          const join = isEntry ? entry :
+            tagRate(put(busBlock, entry.x - (short ? 0 : dE), entry.y - i), suffixRate);
           if (join !== downstream) linkB(join, downstream);
-          const port = tagRate(reserve(put(busBlock, join.x - dE, join.y, E), -1), rowInFlow);
+          const port = tagRate(reserve(put(busBlock, join.x - dE, join.y, E), -1), rate);
           linkB(port, join);
           append(items, res, { t: port, rate });
           downstream = join;
+          suffixRate = Math.max(0, suffixRate - rate);
         }
       }
       if (l.k === 0 && hasReturn) returnTo = first;
@@ -5182,6 +5186,77 @@
         for (const p of itemPorts.get(t) ?? []) p.block = SERPULO_BRIDGE;
       }
     }
+    // Pass 2: Convert head-of-chain <= BUS_MAX phase-conveyors with a distance-1 link into belts.
+    // Pass 3: Remove strictly redundant collinear pass-through phase-conveyors (u -> m -> v, dist <= 12).
+    const removedTiles = new Set();
+    let changedPass = true;
+    while (changedPass) {
+      changedPass = false;
+      const inDeg = new Map(), inSrc = new Map();
+      for (const t of lay.tiles) {
+        if (t.block !== PHASE || removedTiles.has(t) || !t.config?.point) continue;
+        const v = origin.get(key(t.x + t.config.point[0], t.y + t.config.point[1]));
+        if (v && v.block === PHASE && !removedTiles.has(v)) {
+          inDeg.set(v, (inDeg.get(v) ?? 0) + 1);
+          inSrc.set(v, t);
+        }
+      }
+      // Pass 2: head-of-chain dist-1 <= BUS_MAX -> beltFor(r)
+      for (const t of lay.tiles) {
+        if (t.block !== PHASE || removedTiles.has(t) || !t.config?.point) continue;
+        if ((inDeg.get(t) ?? 0) > 0) continue;
+        const r = bridgeRate.get(t);
+        if (r == null || r > BUS_MAX + 1e-9) continue;
+        const [dx, dy] = t.config.point;
+        if (Math.abs(dx) + Math.abs(dy) !== 1) continue;
+        const v = origin.get(key(t.x + dx, t.y + dy));
+        if (!v || removedTiles.has(v)) continue;
+        if (!((v.block === PHASE && v.config?.point) || BELT_BLOCKS.has(v.block))) continue;
+        if (outPorts.has(t)) continue;
+        const ips = itemPorts.get(t) ?? [];
+        if (ips.length && maxPortRate < BUS_MAX - 1e-9) continue;
+        if (ips.some(p => {
+          if (p.rate > maxPortRate + 1e-9) return true;
+          const fd = sides.indexOf(p.from), back1 = fd >= 0 ? step(p.at, fd) : null;
+          return !back1 || inBounds(back1);
+        })) continue;
+        const rot = dirs.findIndex(([ddx, ddy]) => ddx === dx && ddy === dy);
+        if (rot < 0) continue;
+        // Make sure no neighbor on the front side or unwanted side breaks; belts only output forward into v.
+        t.block = beltFor(r);
+        t.rot = rot;
+        t.config = null;
+        downgraded.add(key(t.x, t.y));
+        for (const p of ips) p.block = t.block;
+        changedPass = true;
+      }
+      // Pass 3: collinear redundant pass-through phase-conveyor u -> m -> v (dist <= 12)
+      for (const m of lay.tiles) {
+        if (m.block !== PHASE || removedTiles.has(m) || !m.config?.point) continue;
+        if (inDeg.get(m) !== 1) continue;
+        if (itemPorts.has(m) || outPorts.has(m)) continue;
+        if (ports.seeds?.some(sd => sd.at?.[0] === m.x && sd.at?.[1] === m.y)) continue;
+        if (ports.overdrive?.feeds?.some(fs => fs.some(f => f[0] === m.x && f[1] === m.y))) continue;
+        const u = inSrc.get(m);
+        if (!u || removedTiles.has(u) || u.block !== PHASE) continue;
+        const v = origin.get(key(m.x + m.config.point[0], m.y + m.config.point[1]));
+        if (!v || removedTiles.has(v) || v.block !== PHASE || v === u) continue;
+        const dx1 = m.x - u.x, dy1 = m.y - u.y;
+        const dx2 = v.x - m.x, dy2 = v.y - m.y;
+        if (Math.sign(dx1) !== Math.sign(dx2) || Math.sign(dy1) !== Math.sign(dy2)) continue;
+        const totalDist = Math.abs(v.x - u.x) + Math.abs(v.y - u.y);
+        if (totalDist > 12) continue;
+        if (!neighborsSafe([m.x, m.y], u, v)) continue;
+        u.config = { point: [v.x - u.x, v.y - u.y] };
+        removedTiles.add(m);
+        occ.delete(key(m.x, m.y));
+        origin.delete(key(m.x, m.y));
+        downgraded.add(key(m.x, m.y));
+        changedPass = true;
+        break;
+      }
+    }
+    if (removedTiles.size) lay.tiles = lay.tiles.filter(t => !removedTiles.has(t));
     if (!downgraded.size) return lay;
     if (addedRelays.length) lay.tiles.push(...addedRelays);
     for (const t of lay.tiles) {
