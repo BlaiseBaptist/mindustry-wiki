@@ -33,7 +33,13 @@ Run `npm run test:proofs` with Bend 2.0.41 and Lean 4.34.0 on PATH, or
 set `BEND` to the Bend executable. The checks use `--verdict` to recheck
 the proofs with the independent BendTT kernel. No wiki build is needed.
 
-The same proof applies to every request, without recipe-specific rules:
+[Generate.generate](Generate.bend) is a total optimizer given any feasible
+seed, a complete exact-score decision procedure and proved cost ceilings.
+It constructs an optimal deployment, not just a verdict on the seed. See
+[the algorithm and its proof](calculator-backend.md) for the guarantees and
+what we still need to implement for Mindustry.
+
+The underlying model and the partial search path are also recipe-independent:
 
 - `Optimize.feasible` describes **any** legal nonempty schematic and positive
   copy count satisfying the request at an exact total area and total cost.
@@ -52,9 +58,7 @@ scoring, plus procedures that construct witnesses or prove infeasibility.
 A failed heuristic search or a finite simulation cannot establish that no
 better layout exists. The end-to-end test uses synthetic rules over arbitrary
 encodings and copy counts. This is not a certificate for today's Mindustry
-generator, and the site does not call this backend. See the
-[calculator integration plan](calculator-backend.md) for a reproducible check
-of a real export and the remaining proof obligations.
+generator, and the site does not call this backend.
 
 ## Direct silicon optimality check
 
