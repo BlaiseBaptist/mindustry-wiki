@@ -1,4 +1,6 @@
 import Base
+import ../LAWS.bend as Laws
+import ../PROOF.bend as Proof
 import ../tests/delivery.bend as D
 import ../Probe.bend as Probe
 import ../Generate.bend as G
@@ -131,7 +133,7 @@ def output(result: Opt.result(Unit, Unit{}, placed, serves, one, one, free)) -> 
   (x, n, proof) = result
   {x == [42] : +List<U32>} & {n == 1n : Nat}
 
-def replaces_seed() -> output(G.generate(~possible, ~exact, Unit, Unit{}, placed, serves,
+def replaces_seed() -> output(Laws.generate(~possible, ~exact, Unit, Unit{}, placed, serves,
     one, one, free, {==}, 2n, 0n,
     ([99], 2n, {==}, (Unit{}, {==}), Unit{}, {==}, {==}), (cap(0n), cap(1n), cap(2n)))):
   ({==}, {==})

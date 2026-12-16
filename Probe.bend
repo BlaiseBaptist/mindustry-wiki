@@ -1,5 +1,5 @@
 import Base
-import ./LAWS.bend as Laws
+import ./Objective.bend as Laws
 import ./Search.bend as Search
 
 # A decision procedure may time out. None must never mean "impossible".

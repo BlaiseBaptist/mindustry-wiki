@@ -1,6 +1,15 @@
 import Base
 import ./Inventory.bend as I
 import ./LAWS.bend as Laws
+import ./Objective.bend as Objective
+import ./Generate.bend as G
+import ./Optimize.bend as Opt
+import ./Search.bend as Search
+
+def Laws.generate(P, query, R, r, placed, serves, w, h, items, same, area, cost, seed, caps):
+  Opt.certify(R, r, placed, serves, w, h, items,
+    (%same : Search.minimum(_)
+     G.minimize(~P, ~query, area, cost, seed, caps)))
 
 # Mandatory inventory for the direct silicon request (Mindustry v160.8):
 # 2x2 smelter, one power node, two inlets and one outlet.
@@ -15,7 +24,7 @@ def min_items() -> Nat:
 law silicon_bound:
   for extra_area: Nat
   for extra_items: Nat
-  Laws.no_worse(min_area(), min_items(),
+  Objective.no_worse(min_area(), min_items(),
     Nat.add(min_area(), extra_area), Nat.add(min_items(), extra_items))
 
 def silicon_bound(extra_area, extra_items):
@@ -53,10 +62,10 @@ def derive(-a: Nat, -c: Nat, census: accounts(a, c)) -> inventory_bound(a, c):
     I.resources(s, n, b, premium, 55n, 8n, works, grid, ports)))
 
 def compare(-a: Nat, -c: Nat, evidence: inventory_bound(a, c)) ->
-    Laws.no_worse(min_area(), min_items(), a, c):
+    Objective.no_worse(min_area(), min_items(), a, c):
   ((x, ax), (y, cy)) = evidence
-  %ax : Laws.no_worse(min_area(), min_items(), _, c)
-  %cy : Laws.no_worse(min_area(), min_items(), Nat.add(min_area(), x), _)
+  %ax : Objective.no_worse(min_area(), min_items(), _, c)
+  %cy : Objective.no_worse(min_area(), min_items(), Nat.add(min_area(), x), _)
   silicon_bound(x, y)
 
 def compare_made(
@@ -64,9 +73,9 @@ def compare_made(
   size_ok: {min_area() == area : Nat},
   cost_ok: {min_items() == cost : Nat},
   evidence: inventory_bound(a, c)
-) -> Laws.no_worse(Nat.mul(1n, area), Nat.mul(1n, cost), a, c):
-  %size_ok : Laws.no_worse(Nat.mul(1n, _), Nat.mul(1n, cost), a, c)
-  %cost_ok : Laws.no_worse(Nat.mul(1n, min_area()), Nat.mul(1n, _), a, c)
+) -> Objective.no_worse(Nat.mul(1n, area), Nat.mul(1n, cost), a, c):
+  %size_ok : Objective.no_worse(Nat.mul(1n, _), Nat.mul(1n, cost), a, c)
+  %cost_ok : Objective.no_worse(Nat.mul(1n, min_area()), Nat.mul(1n, _), a, c)
   compare(a, c, evidence)
 
 # The game is an external oracle. Quantify over ALL readings for every
@@ -92,7 +101,7 @@ def silicon_minimal(
   census: accounts(Nat.mul(1n, Nat.mul(width(made), height(made))), Nat.mul(1n, items(made))),
   +size_ok: {min_area() == Nat.mul(width(made), height(made)) : Nat},
   cost_ok: {min_items() == items(made) : Nat}
-) -> Laws.is_minimal(Unit, Unit{}, x => {placed(x) == True{} : Bool},
+) -> Objective.is_minimal(Unit, Unit{}, x => {placed(x) == True{} : Bool},
     req => x => n => eligible(width, height, items, trial, x, n),
     width, height, items, made, 1n):
   ({==}, legal, (runs, census),
@@ -116,7 +125,7 @@ def bind_measurements(
   size_ok: {min_area() == area : Nat},
   cost_ok: {min_items() == cost : Nat},
   census: accounts(Nat.mul(1n, area), Nat.mul(1n, cost))
-) -> Laws.is_minimal(Unit, Unit{}, x => {placed(x) == True{} : Bool},
+) -> Objective.is_minimal(Unit, Unit{}, x => {placed(x) == True{} : Bool},
     req => x => n => eligible(width, height, items, trial, x, n),
     width, height, items, made, 1n):
   silicon_minimal(width, height, items, placed, trial, made, legal, runs,

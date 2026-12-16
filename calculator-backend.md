@@ -2,11 +2,11 @@
 
 The theorem is about **the algorithm**, not an individual blueprint. For
 every request under a fixed game model, given the inputs below,
-[Generate.generate](Generate.bend) returns bytes and a positive copy count
+[Laws.generate](LAWS.bend) returns bytes and a positive copy count
 that serve the request. No legal serving deployment of any bytes and any
 positive copy count has a smaller total bounding-box area, or a lower total
 construction cost at equal area. Ties are allowed. Both scores include all
-copies. This is [the existing specification](LAWS.bend).
+copies. This is [the deployment objective](Objective.bend).
 
 ## What Bend proves
 
@@ -24,7 +24,7 @@ The generator takes three inputs besides the model and request:
    in total area A. If every allowed block costs at most M items, A × M is
    enough. The seed's cost is **not** a safe ceiling for smaller areas.
 
-The search is equivalent to:
+The [proof](PROOF.bend) implements the law with this [search](Generate.bend):
 
 ```text
 for area from 0 through seed.area:
@@ -38,9 +38,10 @@ cost or combines every negative decision with the ceiling to exclude the
 entire area. `scan` skips only those excluded areas. The last area cannot
 be empty because it contains the seed. [Search](Search.bend) supplies the
 comparison against all scores, including those outside the loops.
-`Optimize.certify` transfers it to the actual bytes and copies. The result
-type is `Optimize.result`, not an optional result or a Boolean. No caller
-supplies a minimality proof, and returning nothing is not an implementation.
+`Optimize.certify` transfers it to the actual bytes and copies. The law requires
+bytes, a copy count and a proof of `Objective.is_minimal` for that exact pair.
+No caller supplies a minimality proof, and returning nothing is not an
+implementation.
 
 This is **conditional totality**: the generator always produces an optimum
 given those inputs. It doesn't find the first feasible seed, decide whether
@@ -51,8 +52,9 @@ return unknown. A timeout cannot justify skipping a score.
 Run `npm run test:proofs` to recheck the general proof with BendTT.
 [The regressions](tests/generate.bend) exercise an optimum more expensive
 than the seed at a smaller area, a same-area cost improvement, and replacement
-of both the seed's bytes and copy count. The negative test rejects a false
-ceiling. These synthetic examples exercise the code; they are not premises
+of both the seed's bytes and copy count. Negative tests reject a false ceiling
+and an implementation that claims the seed is optimal without comparing it
+to rivals. These synthetic examples exercise the code; they are not premises
 of the theorem.
 
 ## What remains for Mindustry

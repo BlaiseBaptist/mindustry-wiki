@@ -11,7 +11,7 @@ function verdict(file) {
 }
 
 for (const file of [
-  'Delivery.bend', 'Generate.bend', 'tests/search.bend', 'tests/delivery.bend', 'tests/generate.bend'
+  'PROOF.bend', 'Delivery.bend', 'Generate.bend', 'tests/search.bend', 'tests/delivery.bend', 'tests/generate.bend'
 ]) {
   test(`BendTT verifies ${file}`, () => {
     assert.equal(verdict(file), 'ALL PROOFS CHECK');
@@ -19,19 +19,22 @@ for (const file of [
 }
 
 for (const [file, location, reason, before, after, expected] of [
-  ['delivery', 'cost', 'wrong copy count', '[42], 1n, {==}', '[42], 2n, {==}', /expected : 1n\s+- observed : 2n/],
-  ['delivery', 'cost', 'unsubstantiated rejection', 'Inr{no_cost}', 'Inr{p => Unit{}}', /expected : Empty\s+- observed : Unit/],
-  ['generate', 'improves', 'a false cost ceiling',
+  ['tests/delivery.bend', 'cost', 'wrong copy count', '[42], 1n, {==}', '[42], 2n, {==}', /expected : 1n\s+- observed : 2n/],
+  ['tests/delivery.bend', 'cost', 'unsubstantiated rejection', 'Inr{no_cost}', 'Inr{p => Unit{}}', /expected : Empty\s+- observed : Unit/],
+  ['PROOF.bend', 'Laws.generate', 'an unoptimized seed passed off as the minimum',
+    'G.minimize(~P, ~query, area, cost, seed, caps)', '(area, cost, seed, b => d => rival => {==})',
+    /expected : .*Nat\.cmp\(area, b\).*Nat\.cmp\(cost, d\).*\s+- observed : True\{\}/],
+  ['tests/generate.bend', 'improves', 'a false cost ceiling',
     '(1n, d => p => %Probe.identity', '(0n, d => p => %Probe.identity',
     /expected : score\(1n, Probe\.index\(d, 2n\)\)\s+- observed : score\(1n, Probe\.index\(d, 1n\)\)/]
 ]) {
   test(`Bend rejects a proof with ${reason}`, () => {
-    const fixture = readFileSync(`tests/${file}.bend`, 'utf8');
+    const fixture = readFileSync(file, 'utf8');
     mkdirSync('build', { recursive: true });
     const dir = mkdtempSync('build/negative-');
     try {
       const bad = dir + '/bad.bend';
-      const source = fixture.replaceAll('import ../', 'import ../../').replace(before, after);
+      const source = fixture.replaceAll(file.startsWith('tests/') ? 'import ../' : 'import ./', 'import ../../').replace(before, after);
       assert.ok(source.includes(after));
       writeFileSync(bad, source);
       assert.throws(() => verdict(bad), err => {

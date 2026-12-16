@@ -1,5 +1,5 @@
 import Base
-import ./LAWS.bend as Laws
+import ./Objective.bend as Laws
 
 # Make a blueprint: one decision per export, including tiled alternatives. A refusal
 # carries no bytes. A successful response must preserve both bytes and count.

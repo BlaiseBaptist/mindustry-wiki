@@ -1,5 +1,5 @@
 import Base
-import ./LAWS.bend as Laws
+import ./Objective.bend as Laws
 
 # P(area, cost) holds when a deployment achieves exactly those totals.
 # A search can stop at a witness or advance one score with a refutation.

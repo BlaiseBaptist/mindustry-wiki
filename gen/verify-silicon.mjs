@@ -24,7 +24,7 @@ export function verifySilicon(bytes) {
     const area = `Nat.mul(${width}n, ${height}n)`;
     const file = dir + '/candidate.bend';
     writeFileSync(file, `import Base
-import ../../LAWS.bend as Laws
+import ../../Objective.bend as Laws
 import ../../PROOF.bend as P
 
 def candidate(

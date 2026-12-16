@@ -106,15 +106,3 @@ def minimize(~P: Nat -> Nat -> Type, ~query: @a:Nat -> @c:Nat -> decide(P(a, c))
   +area: Nat, +cost: Nat, seed: P(area, cost), caps: limits(area, P, 0n)) ->
     Search.minimum(P):
   Probe.restore(P, scan(~P, ~query, area, 0n, cost, Probe.reindex(P, area, cost, seed), caps))
-
-# No minimum, search trace, or per-output optimality proof is an input.
-def generate(
-  ~P: Nat -> Nat -> Type, ~query: @a:Nat -> @c:Nat -> decide(P(a, c)),
-  -R: Data, -r: R, -placed: +List<U32> -> Type, -serves: R -> +List<U32> -> Nat -> Type,
-  w: +List<U32> -> Nat, h: +List<U32> -> Nat, items: +List<U32> -> Nat,
-  same: {P == (a => c => Opt.feasible(R, r, placed, serves, w, h, items, a, c)) : Nat -> Nat -> Type},
-  +area: Nat, +cost: Nat, seed: P(area, cost), caps: limits(area, P, 0n)
-) -> Opt.result(R, r, placed, serves, w, h, items):
-  Opt.certify(R, r, placed, serves, w, h, items,
-    (%same : Search.minimum(_)
-     minimize(~P, ~query, area, cost, seed, caps)))

@@ -1,5 +1,5 @@
 import Base
-import ../LAWS.bend as Laws
+import ../Objective.bend as Laws
 
 # These regression checks exercise the ordering itself, independently of
 # the certificate's requirement to hit both lower bounds.
