@@ -52,7 +52,9 @@ scoring, plus procedures that construct witnesses or prove infeasibility.
 A failed heuristic search or a finite simulation cannot establish that no
 better layout exists. The end-to-end test uses synthetic rules over arbitrary
 encodings and copy counts. This is not a certificate for today's Mindustry
-generator, and the site does not call this backend.
+generator, and the site does not call this backend. See the
+[calculator integration plan](calculator-backend.md) for a reproducible check
+of a real export and the remaining proof obligations.
 
 ## Direct silicon optimality check
 
