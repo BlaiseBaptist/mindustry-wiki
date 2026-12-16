@@ -53,16 +53,16 @@
       rows.forEach(r => body.appendChild(r));
     }));
   }
-  // turret table: click an ammo chip to sort by DPS with that ammo (again to flip)
+  // turret table: click an ammo chip to sort by damage per item or DPS with that ammo (again to flip)
   for (const table of document.querySelectorAll('table.sortable')) {
     const sortAmmo = key => {
       const desc = table.dataset.ammo !== key || table.dataset.ammoDir !== 'desc';
       table.dataset.ammo = key; table.dataset.ammoDir = desc ? 'desc' : 'asc';
-      const th = table.querySelector('.da')?.closest('td').cellIndex;
+      const th = table.querySelector(`.da[data-ammo="${key}"]`)?.closest('td').cellIndex;
       table.querySelectorAll('th').forEach((h, i) => { h.classList.remove('asc', 'desc'); if (i === th) h.classList.add(desc ? 'desc' : 'asc'); });
       table.querySelectorAll('.da').forEach(d => d.classList.toggle('on', d.dataset.ammo === key));
       const body = table.tBodies[0], rows = [...body.rows];
-      const v = r => { const d = r.querySelector(`.da[data-ammo="${key}"]`); return d ? +d.dataset.dps : null; };
+      const v = r => { const d = r.querySelector(`.da[data-ammo="${key}"]`); return d ? +(d.dataset.dmg ?? d.dataset.dps) : null; };
       rows.sort((a, b) => { const x = v(a), y = v(b); if (x === null || y === null) return (x === null) - (y === null); return desc ? y - x : x - y; });
       rows.forEach(r => body.appendChild(r));
     };
