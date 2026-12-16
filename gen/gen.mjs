@@ -786,6 +786,13 @@ function listPages() {
   write('liquid/index.html', page({ title: 'Liquids', crumbs: [['/', 'Home'], [null, 'Liquids']], body: `<h1>Liquids</h1>${planetFilter}${sortable([nameCol, { label: 'Gas', get: e => e.fields.gas ? '✓' : '' }, { label: 'Temperature', num: true, get: e => e.fields.temperature }, { label: 'Heat capacity', num: true, get: e => e.fields.heatCapacity }, { label: 'Viscosity', num: true, get: e => e.fields.viscosity }, { label: 'Flammability', num: true, get: e => e.fields.flammability }, { label: 'Explosiveness', num: true, get: e => e.fields.explosiveness }, unlockCol, planetCol], C.liquid.filter(isListed))}` }));
   // blocks overview + per category tables
   let body = `<h1>Blocks</h1>${planetFilter}<p class="toc">${BLOCK_CATS.map(([k, l]) => `<a href="#${k}">${l}</a>`).join(' · ')}</p>`;
+  const buildings = C.block.filter(b => b.kind !== 'environment' && b.kind !== 'special')
+    .sort((a, b) => b.fields.buildTime - a.fields.buildTime);
+  const categories = new Map(BLOCK_CATS);
+  body += `<details><summary>All buildings by build time (${buildings.length})</summary>
+    <p class="muted">Base times at 1× build speed, longest first. Click Build time to reverse the order.</p>
+    ${sortable([nameCol, { label: 'Build time (s)', num: true, get: b => b.fields.buildTime / 60 },
+      { label: 'Category', get: b => categories.get(b.kind) }, planetCol], buildings)}</details>`;
   for (const [k, l] of BLOCK_CATS) {
     const list = C.block.filter(b => b.kind === k);
     if (!list.length) continue;
