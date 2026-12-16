@@ -27,6 +27,37 @@ Tailscale Funnel).
 - `build.sh` fetches the latest Mindustry release (or `MINDUSTRY_VERSION`),
   re-dumps and regenerates, then swaps the new site in.
 
+## Direct silicon optimality check
+
+With the v160.8 server jar and assets from `MINDUSTRY_VERSION=v160.8 ./build.sh`,
+a JDK and [Bend 2.0.41](https://github.com/bendlang/bend/releases/tag/v2.0.41)
+on PATH (or `BEND` pointing to the executable), run from the repository root:
+
+```sh
+npm run test:optimality
+node gen/verify-silicon.mjs path/to/print.msch
+```
+
+This offline check covers one Serpulo request: 1.5 silicon/s from 1.5 coal/s
+and 3 sand/s. Each print needs a power node and separate coal, sand and output
+belts. Only silicon smelters, power nodes, conveyors and titanium conveyors
+are allowed. The trial accepts eastbound belts at the lower two west-edge
+tiles and the bottom east-edge tile, with one external grid connection.
+
+Mindustry imports and places the actual print. After 300 seconds of warmup,
+we require 450 silicon in the next 300 seconds and check power. This is a
+finite trial, not a proof of perpetual operation. Bend trusts those game
+observations and checks the area and construction cost against the inventory.
+
+The proof compares one deployed copy with **all** rival inventories meeting
+the request, including multiple copies. It allows arbitrary routing, unused
+space and extra blocks, so it need not enumerate layouts. A smelter occupies
+four tiles, the grid node one and three separate belts at least three more.
+Together they cost at least 55 + 8 + 3 construction items. Matching both
+bounds proves minimality under these rules. A failed check alone does not
+prove a print is inferior; the tests include a working smaller or cheaper
+alternative for each dominated print. No other calculator requests are certified.
+
 ## Hosting
 
 - `serve.py` serves `build/site` on 127.0.0.1:8747 (static files GET/HEAD only, no

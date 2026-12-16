@@ -133,13 +133,68 @@ public class Sim implements ApplicationListener {
         tile.setBlock(block, team, dir);
     }
     public static void main(String[] a) { args = a; Vars.platform = new Platform(){}; Vars.net = new mindustry.net.Net(Vars.platform.getNet()); Log.level = Log.LogLevel.err; new HeadlessApplication(new Sim(), t -> { t.printStackTrace(); System.exit(1); }); }
+
+    static void checkSiliconBlock(Block block, int size, int items) {
+        int cost = 0;
+        for (var req : block.requirements) cost += req.amount;
+        if (block.size != size || cost != items)
+            throw new IllegalStateException("silicon proof needs updated game data for " + block.name);
+    }
+
+    // Fixed external interface for the direct silicon proof. Derive the score
+    // from the imported blocks, never from tags or the generator's estimates.
+    static JsonValue siliconTrial(Schematic s) {
+        // Check even alternatives absent from this candidate: a cheaper rival
+        // block in another game version would invalidate the lower bound.
+        checkSiliconBlock(Blocks.siliconSmelter, 2, 55);
+        checkSiliconBlock(Blocks.powerNode, 1, 8);
+        checkSiliconBlock(Blocks.conveyor, 1, 1);
+        checkSiliconBlock(Blocks.titaniumConveyor, 1, 3);
+        int left = s.width, bottom = s.height, right = -1, top = -1, cost = 0;
+        int nx = -1, ny = -1, machines = 0, conveyors = 0, premium = 0;
+        var belts = new HashSet<String>();
+        var occupied = new HashSet<String>();
+        for (var t : s.tiles) {
+            if (t.block == Blocks.siliconSmelter) machines++;
+            else if (t.block == Blocks.powerNode) {
+                if (nx != -1) throw new IllegalArgumentException("expected one grid connection");
+                nx = t.x; ny = t.y;
+            } else if (t.block == Blocks.conveyor || t.block == Blocks.titaniumConveyor) {
+                conveyors++;
+                if (t.block == Blocks.titaniumConveyor) premium += 2;
+                if (t.rotation == 0) belts.add(t.x + "," + t.y);
+            } else throw new IllegalArgumentException("unsupported block " + t.block);
+            for (var req : t.block.requirements) cost += req.amount;
+            // The supported blocks are 1x1 or 2x2 (anchor at lower left).
+            for (int x = t.x; x < t.x + t.block.size; x++) for (int y = t.y; y < t.y + t.block.size; y++) {
+                if (x < 0 || x >= s.width || y < 0 || y >= s.height || !occupied.add(x + "," + y))
+                    throw new IllegalArgumentException("invalid footprint");
+                left = Math.min(left, x); right = Math.max(right, x);
+                bottom = Math.min(bottom, y); top = Math.max(top, y);
+            }
+        }
+        if (machines < 1 || nx < 0 || right <= left || !belts.contains(left + "," + bottom) ||
+            !belts.contains(left + "," + (bottom + 1)) || !belts.contains(right + "," + bottom))
+            throw new IllegalArgumentException("missing machine, power node or directed silicon ports");
+        int width = right - left + 1, height = top - bottom + 1;
+        System.out.printf("SILICON %d %d %d %d %d %d %d%n", width, height, cost,
+            machines, conveyors, width * height - occupied.size(), premium);
+        return new JsonReader().parse("""
+            {"ports":{"items":{"coal":[{"at":[%d,%d],"rate":1.5,"from":"west"}],
+                              "sand":[{"at":[%d,%d],"rate":3,"from":"west"}]},
+             "products":{"silicon":{"kind":"item","at":[%d,%d],"side":"east","rate":1.5}},
+             "node":[%d,%d],"excess":null}}
+            """.formatted(left, bottom, left, bottom + 1, right, bottom, nx, ny));
+    }
+
     public void init() {
         try {
             Core.settings.setDataDirectory(Core.files.local("build/tmpconfig")); Vars.loadLocales = false; Vars.headless = true; Vars.loadSettings(); Vars.init();
             Core.bundle = I18NBundle.createBundle(new arc.files.Fi("vendor/assets/bundles/bundle"), Locale.ROOT);
             UI.loadColors(); mindustry.ui.Fonts.loadContentIconsHeadless(); Vars.content.createBaseContent(); Vars.content.createModContent(); Vars.content.init();
             Schematic s = Schematics.readBase64(new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(args[0]))).trim());
-            JsonValue spec = new JsonReader().parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(args[1]))));
+            JsonValue spec = Boolean.getBoolean("siliconTrial") ? siliconTrial(s) :
+                new JsonReader().parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(args[1]))));
             int secs = Integer.parseInt(args[2]);
             int ox = 30, oy = 30;
             Vars.world.loadGenerator(s.width + 80, s.height + 80, tiles -> tiles.each((x, y) -> tiles.set(x, y, new Tile(x, y, Blocks.stone, Blocks.air, Blocks.air))));
