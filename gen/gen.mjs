@@ -290,7 +290,7 @@ function bulletsPerItem(e, bl) {
 // Rough damage per item for each item ammo a turret takes, best first.
 function turretDmgPerItem(e) {
   return (e.fields.ammoTypes ?? []).map(kv => ({ it: refOf(kv.key), bl: kv.value ?? {} })).filter(x => x.it?.type === 'item' && !isBeam(x.bl))
-    .map(x => ({ label: x.it.localizedName, dmg: bulletDamage(x.bl) * bulletsPerItem(e, x.bl) })).filter(x => x.dmg > 0).sort((a, b) => b.dmg - a.dmg);
+    .map(x => ({ it: x.it, dmg: bulletDamage(x.bl) * bulletsPerItem(e, x.bl) })).filter(x => x.dmg > 0).sort((a, b) => b.dmg - a.dmg);
 }
 function ammoTable(e, kvs) {
   if (!kvs?.length) return '';
@@ -742,7 +742,7 @@ const statNum = (e, stat) => { for (const v of statVals(e, stat)) { const a = v.
 function sortable(cols, rows, { cls = '', rowAttrs } = {}) {
   const tdc = c => c.cls ? ` class="${c.cls}"` : '';
   return `<table class="data sortable${cls ? ' ' + cls : ''}"><thead><tr>${cols.map(c => `<th${c.num ? ' data-num' : ''}>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(e =>
-    `<tr data-planets="${planetsOf(e).join(' ')}"${rowAttrs ? rowAttrs(e) : ''}>${cols.map(c => { const v = c.get(e); return c.num ? `<td${tdc(c)} data-v="${v ?? ''}"${c.title?.(e) ? ` title="${esc(c.title(e))}"` : ''}>${v === null || v === undefined ? '—' : v === Infinity ? 'instant' : fmt(v)}</td>` : `<td${tdc(c)}>${v ?? ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+    `<tr data-planets="${planetsOf(e).join(' ')}"${rowAttrs ? rowAttrs(e) : ''}>${cols.map(c => { const v = c.get(e); return c.num ? `<td${tdc(c)} data-v="${(c.sortValue ? c.sortValue(v) : v) ?? ''}"${c.title?.(e) ? ` title="${esc(c.title(e))}"` : ''}>${c.render ? c.render(v) : v === null || v === undefined ? '—' : v === Infinity ? 'instant' : fmt(v)}</td>` : `<td${tdc(c)}>${v ?? ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
 }
 const nameCol = { label: 'Name', get: e => chip(e) };
 const planetCol = { label: 'Planet', get: e => planetBadges(e) };
@@ -766,7 +766,15 @@ const throughputCol = { label: 'Throughput /s', num: true, get: throughput, titl
 const BLOCK_COLS = {
   distribution: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, throughputCol, { label: 'Power use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   _: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Power use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
-  turret: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Range (blocks)', num: true, get: e => statNum(e, 'shootRange') }, { label: 'Fire rate /s', num: true, cls: 'tfr', get: e => statNum(e, 'reload') }, { label: 'Air', get: e => e.fields.targetAir ? '✓' : '' }, { label: 'Ground', get: e => e.fields.targetGround ? '✓' : '' }, { label: 'Best DPS', num: true, cls: 'tbest', get: e => { const d = turretDps(e); return d.length ? Math.max(...d.map(x => x.dps)) : null; } }, { label: 'Dmg / item', num: true, title: e => turretDmgPerItem(e).map(x => `${x.label}: ${fmt(x.dmg, 0)}`).join(' · ') || null, get: e => turretDmgPerItem(e)[0]?.dmg ?? null }, { label: 'DPS by ammo', get: e => `<span class="dpsammo">${turretDps(e).sort((a, b) => b.dps - a.dps).map(x => `<span class="da" role="button" tabindex="0" data-ammo="${x.key}" data-dps="${x.dps}" data-base="${x.dps}" title="${esc(x.label)}: ${fmt(x.dps, 0)} damage/s (click to sort by ${esc(x.label)} DPS)">${x.icon ? `<img src="${x.icon}" alt="">` : '⚡'}<b>${fmt(x.dps, 0)}</b></span>`).join('')}</span>` }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
+  turret: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'Range (blocks)', num: true, get: e => statNum(e, 'shootRange') }, { label: 'Fire rate /s', num: true, cls: 'tfr', get: e => statNum(e, 'reload') }, { label: 'Air', get: e => e.fields.targetAir ? '✓' : '' }, { label: 'Ground', get: e => e.fields.targetGround ? '✓' : '' }, { label: 'Best DPS', num: true, cls: 'tbest', get: e => { const d = turretDps(e); return d.length ? Math.max(...d.map(x => x.dps)) : null; } }, {
+    label: 'Dmg / item', num: true, get: turretDmgPerItem,
+    sortValue: items => items[0]?.dmg,
+    render: items => items.length ? `<span class="dpsammo">${items.map(({ it, dmg }) => {
+      const label = esc(it.localizedName);
+      const icon = it.hasIcon ? `<img src="/icons/item/${it.name}.png" alt="${label}">` : label;
+      return `<span class="da" role="button" tabindex="0" data-ammo="item:${it.name}" data-dmg="${dmg}" title="${label}: ${fmt(dmg, 0)} damage per item (click to sort)">${icon}<b>${fmt(dmg, 0)}</b></span>`;
+    }).join('')}</span>` : '—',
+  }, { label: 'DPS by ammo', get: e => `<span class="dpsammo">${turretDps(e).sort((a, b) => b.dps - a.dps).map(x => `<span class="da" role="button" tabindex="0" data-ammo="${x.key}" data-dps="${x.dps}" data-base="${x.dps}" title="${esc(x.label)}: ${fmt(x.dps, 0)} damage/s (click to sort by ${esc(x.label)} DPS)">${x.icon ? `<img src="${x.icon}" alt="">` : '⚡'}<b>${fmt(x.dps, 0)}</b></span>`).join('')}</span>` }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   production: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Tier', num: true, get: e => e.fields.tier }, { label: 'Base speed /s', num: true, get: e => statNum(e, 'drillSpeed') }, { label: 'Power /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   power: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Generation /s', num: true, get: e => statNum(e, 'basePowerGeneration') }, { label: 'Use /s', num: true, get: e => statNum(e, 'powerUse') }, { label: 'Capacity', num: true, get: e => statNum(e, 'powerCapacity') }, { label: 'Range', num: true, get: e => statNum(e, 'powerRange') }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
   defense: [nameCol, { label: 'Size', num: true, get: e => e.fields.size }, { label: 'Health', num: true, get: e => e.fields.health }, { label: 'HP / tile', num: true, get: e => e.fields.health / (e.fields.size ** 2) }, { label: 'Armor', num: true, get: e => e.fields.armor }, { label: 'Build cost', get: e => stacks(e.fields.requirements, { compact: true }) }, unlockCol, planetCol],
