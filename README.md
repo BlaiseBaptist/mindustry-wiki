@@ -27,6 +27,33 @@ Tailscale Funnel).
 - `build.sh` fetches the latest Mindustry release (or `MINDUSTRY_VERSION`),
   re-dumps and regenerates, then swaps the new site in.
 
+## General blueprint proof backend (offline)
+
+Run `npm run test:proofs` with Bend 2.0.41 and Lean 4.34.0 on PATH, or
+set `BEND` to the Bend executable. The checks use `--verdict` to recheck
+the proofs with the independent BendTT kernel. No wiki build is needed.
+
+The same proof applies to every request, without recipe-specific rules:
+
+- `Optimize.feasible` describes **any** legal nonempty schematic and positive
+  copy count satisfying the request at an exact total area and total cost.
+  We multiply both scores by the copy count.
+- `Probe.solve` queries areas in ascending order. To skip an area, the
+  model must rule it out at **every price**. Within an area, it queries
+  costs in ascending order. A search limit or an unknown answer stops
+  the search without a result; neither counts as evidence of impossibility.
+- `Search.minimize` turns the answers into a witness and a comparison with
+  every feasible score, even beyond the search limits. `Optimize.certify`
+  applies that comparison to arbitrary rival bytes and copy counts.
+  `Delivery.generate` returns the proven deployment or withholds the export.
+
+**What remains:** the real game needs a model for placement, production and
+scoring, plus procedures that construct witnesses or prove infeasibility.
+A failed heuristic search or a finite simulation cannot establish that no
+better layout exists. The end-to-end test uses synthetic rules over arbitrary
+encodings and copy counts. This is not a certificate for today's Mindustry
+generator, and the site does not call this backend.
+
 ## Direct silicon optimality check
 
 With the v160.8 server jar and assets from `MINDUSTRY_VERSION=v160.8 ./build.sh`,

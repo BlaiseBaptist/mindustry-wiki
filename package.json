@@ -5,6 +5,7 @@
   "scripts": {
     "build": "node gen/gen.mjs",
     "test": "node --test tests/*.test.mjs",
+    "test:proofs": "node --test tests/general-proofs.mjs",
     "test:optimality": "javac -cp vendor/server-release.jar -d build/classes dumper/Sim.java && node --test tests/silicon-optimality.mjs"
   },
   "dependencies": { "marked": "^15.0.0" }
