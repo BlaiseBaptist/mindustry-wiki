@@ -15,3 +15,16 @@ test('the library viewer only draws connected, aligned bridge links', () => {
   assert.equal(validBridge(from, { ...from, x: 5, block: 'bridge-conduit' }), false);
   assert.equal(validBridge(from, { ...from, x: 5 }), true);
 });
+
+test('library filters read Arc minimal labels and standard JSON, including quoted commas', () => {
+  const { parseLabels, matchesTags } = mod.exports;
+  const labels = [...parseLabels('[power,foo bar,"a,b",𐐀,a"b,a:b,@test,power]')];
+  assert.deepEqual(labels, ['power', 'foo bar', 'a,b', '𐐀', 'a"b', 'a:b', '@test']);
+  assert.deepEqual([...parseLabels(JSON.stringify(labels))], labels);
+  assert.deepEqual([...parseLabels('{"oops":true}')], []);
+  assert.deepEqual([...parseLabels('["unterminated]')], []);
+  assert.equal(matchesTags(labels, ['power', 'a,b']), true);
+  assert.equal(matchesTags(labels, ['power', 'other']), false);
+  assert.equal(matchesTags([], ['power']), false);
+  assert.equal(matchesTags([], []), true);
+});

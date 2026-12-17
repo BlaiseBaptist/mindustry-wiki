@@ -1391,7 +1391,9 @@ function blueprintsPage() {
 <div class="bp-actions"><button type="button" id="bpv-paste">Paste from clipboard</button><button type="button" id="bpv-show">Show</button><label class="bpv-file">Open .msch file<input type="file" id="bpv-file" accept=".msch,application/octet-stream"></label><span class="muted small">or drop a file here</span></div>
 <p id="bpv-err" class="bpv-err" role="alert"></p></div>
 <div id="bpv-out" hidden></div>
-<section id="bpv-lib-wrap"><h2>Blueprint library</h2><p class="muted small">Everyone who opens this page sees these. Add one with “Add to the library”; the browser that added a blueprint and site admins can edit or remove it.</p><div id="bpv-lib" class="bpv-lib"></div><p id="bpv-lib-empty" class="muted" hidden>Nothing here yet. Paste a blueprint above and add it.</p></section>
+<section id="bpv-lib-wrap"><h2>Blueprint library</h2><p class="muted small">Everyone who opens this page sees these. Add one with “Add to the library”; the browser that added a blueprint and site admins can edit or remove it.</p><div id="bpv-tags" class="bp-actions" role="group" aria-label="Filter by all selected tags" hidden></div>
+<p id="bpv-no-match" class="muted" hidden>No blueprints match all selected tags.</p>
+<div id="bpv-lib" class="bpv-lib"></div><p id="bpv-lib-empty" class="muted" hidden>Nothing here yet. Paste a blueprint above and add it.</p></section>
 </div>`;
   write('blueprints/index.html', page({ title: 'Blueprints', desc: 'View, check and copy Mindustry schematics', crumbs: [['/', 'Home'], [null, 'Blueprints']], body: body + `<script src="${asset('blueprints.js')}" defer></script>` }));
 }
