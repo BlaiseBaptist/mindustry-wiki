@@ -41,7 +41,8 @@ The [generator law](LAWS.bend) requires an optimal deployment given any feasible
 seed, a complete exact-score decision procedure and proved cost ceilings.
 [Its proof](PROOF.bend) runs the [optimizer](Generate.bend), rather than
 checking a caller-supplied optimum. Run `bend PROOF.bend --verdict` to check
-the law directly. See
+the law directly. [Ceiling.bend](Ceiling.bend) derives the law's cost
+ceilings from a per-tile price bound. See
 [the algorithm and its proof](calculator-backend.md) for the guarantees and
 what we still need to implement for Mindustry.
 

@@ -3,9 +3,11 @@ import ../LAWS.bend as Laws
 import ../PROOF.bend as Proof
 import ../tests/delivery.bend as D
 import ../Probe.bend as Probe
+import ../Inventory.bend as I
 import ../Generate.bend as G
 import ../Optimize.bend as Opt
 import ../Search.bend as Search
+import ../Ceiling.bend as Ceiling
 
 # Area wins even when the seed costs nothing. The smaller area is
 # feasible only at its inclusive ceiling. Area zero is empty.
@@ -137,6 +139,32 @@ def replaces_seed() -> output(Laws.generate(~possible, ~exact, Unit, Unit{}, pla
     one, one, free, {==}, 2n, 0n,
     ([99], 2n, {==}, (Unit{}, {==}), Unit{}, {==}, {==}), (cap(0n), cap(1n), cap(2n)))):
   ({==}, {==})
+
+# The same run with ceilings derived from a per-tile price of zero.
+def free_tiles(x: +List<U32>, legal: Opt.legal(placed, one, one, x)) -> Unit:
+  Unit{}
+
+def priced_caps() -> output(Laws.generate(~possible, ~exact, Unit, Unit{}, placed, serves,
+    one, one, free, {==}, 2n, 0n,
+    ([99], 2n, {==}, (Unit{}, {==}), Unit{}, {==}, {==}),
+    Ceiling.caps(~placed, ~one, ~one, ~free, ~0n, ~free_tiles, Unit, Unit{}, serves, 2n, 0n))):
+  ({==}, {==})
+
+# Two items on one tile: the ceiling at each area is twice the area.
+def two(x: +List<U32>) -> Nat:
+  2n
+
+def two_tiles(x: +List<U32>, legal: Opt.legal(placed, one, one, x)) -> I.covers(2n, 2n):
+  Unit{}
+
+def ceilings(caps: G.limits(2n, Ceiling.feasible(Unit, Unit{}, placed, serves, one, one, two), 0n)) ->
+    Type:
+  ((l0, b0), (l1, b1), (l2, b2)) = caps
+  {l0 == 0n : Nat} & {l1 == 2n : Nat} & {l2 == 4n : Nat}
+
+def doubled() -> ceilings(Ceiling.caps(~placed, ~one, ~one, ~two, ~2n, ~two_tiles,
+    Unit, Unit{}, serves, 2n, 0n)):
+  ({==}, {==}, {==})
 
 # Same area as the seed: cost zero wins without skipping the final row.
 def same_area(a: Nat, c: Nat) -> Type:
