@@ -3,8 +3,12 @@
 A complete, ad-free Mindustry reference generated straight from the game's own
 release jars, plus the official guides from MindustryGame/wiki.
 
-Live site: <https://blaises-mini.tail2b35ba.ts.net:10000> (served through
-Tailscale Funnel).
+Live site: <https://mindustry.tail2b35ba.ts.net>, served through Tailscale Funnel. Its sister sites, the [Factorio Wiki](https://factorio.tail2b35ba.ts.net)
+([source](https://github.com/BlaiseBaptist/factorio-wiki)) and the
+[shapez.io Wiki](https://shapez.tail2b35ba.ts.net), run on the same machine behind
+one nginx proxy ([config](https://github.com/BlaiseBaptist/factorio-wiki/blob/main/hosting/nginx.conf))
+that routes by hostname. Every page header and footer links to both. Set
+`SISTER_URL` (Factorio) or `SHAPEZ_URL` when building to point the links elsewhere.
 
 - `dumper/Dump.java` loads the game content headlessly from `server-release.jar`
   and dumps every item, liquid, block, unit, status effect, planet, sector, the
@@ -105,6 +109,8 @@ alternative for each dominated print. No other calculator requests are certified
 
 ## Hosting
 
+- Public traffic arrives through the shared nginx proxy on 127.0.0.1:8740, which
+  forwards every hostname except the Factorio and shapez ones here.
 - `serve.py` serves `build/site` on 127.0.0.1:8747 (static files GET/HEAD only, no
   directory listings, no dotfiles, security headers).
 - The only writable part is the shared blueprint library at `/api/blueprints`,
