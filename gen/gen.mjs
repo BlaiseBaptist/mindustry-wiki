@@ -11,8 +11,9 @@ const OUT = process.env.OUT ?? path.join(ROOT, 'build/site');
 const GUIDES = process.env.GUIDES ?? path.join(ROOT, 'vendor/wiki/docs');
 
 const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
-// every landable campaign sector, generated in the real game: ores, liquids and waves
-const SECTOR_SCAN = (() => { try { return JSON.parse(fs.readFileSync(process.env.SECTORS ?? path.join(path.dirname(DATA), 'sectors.json'), 'utf8')); } catch { return {}; } })();
+// Every landable campaign sector, with map images beside the scan in maps/.
+const SECTORS = process.env.SECTORS ?? path.join(path.dirname(DATA), 'sectors.json');
+const SECTOR_SCAN = (() => { try { return JSON.parse(fs.readFileSync(SECTORS, 'utf8')); } catch { return {}; } })();
 // Cache-busting: assets are cached by browsers, so every reference carries a content hash.
 const asset = f => `/assets/${f}?v=${crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'gen', f))).digest('hex').slice(0, 10)}`;
 const C = data.content;
@@ -838,7 +839,23 @@ function wavesHtml(sc) {
 <table class="data waves"><thead><tr><th>Wave</th><th>Units</th><th>Enemies</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 function sectorExtras(sc) {
-  return `<section><h2>Resources</h2>${resourcesHtml(sc)}</section><section><h2>Threat</h2><p><b>${esc(threatLabel(sc.threat))}</b> <span class="muted">(${fmt(sc.threat * 100, 0)}%)</span>${sc.base ? ' · enemy base' : ''} · map ${sc.w}×${sc.h}</p></section><section><h2>Waves</h2>${wavesHtml(sc)}</section>`;
+  const src = `/maps/${encodeURIComponent(sc.map)}`;
+  const map = sc.map ? `<section><h2>Map</h2>
+    <figure class="sector-map">
+      <a class="sector-map-link" href="${src}" aria-label="Open full-size map of ${esc(sc.label)}">
+        <img src="${src}" alt="Map of ${esc(sc.label)}" width="${sc.w}" height="${sc.h}" loading="lazy">
+      </a>
+      <figcaption>
+        <div class="sector-map-caption"><span>${sc.w} × ${sc.h} tiles</span><a href="${src}">Open full-size map ↗</a></div>
+        <ul class="sector-map-legend">
+          <li><span class="map-marker" aria-hidden="true"></span>Player core</li>
+          <li><span class="map-marker enemy" aria-hidden="true"></span>Enemy core</li>
+          <li><span class="map-marker spawn" aria-hidden="true">×</span>Enemy drop zone</li>
+        </ul>
+        ${sc.hasWaves && sc.flyerSpawns ? '<p class="muted small">Flyers can enter from the map edge or spawn at enemy cores. Crosses mark drop zones, not flight paths.</p>' : ''}
+      </figcaption>
+    </figure></section>` : '';
+  return `${map}<section><h2>Resources</h2>${resourcesHtml(sc)}</section><section><h2>Threat</h2><p><b>${esc(threatLabel(sc.threat))}</b> <span class="muted">(${fmt(sc.threat * 100, 0)}%)</span>${sc.base ? ' · enemy base' : ''}${sc.map ? '' : ` · map ${sc.w}×${sc.h}`}</p></section><section><h2>Waves</h2>${wavesHtml(sc)}</section>`;
 }
 function numberedSectorPages() {
   for (const sc of scanned.filter(s => !s.preset)) {
@@ -1300,6 +1317,10 @@ function home(guides) {
 }
 
 // ---------- run ----------
+fs.mkdirSync(path.join(OUT, 'maps'), { recursive: true });
+for (const { map } of scanned) {
+  if (map) fs.copyFileSync(path.join(path.dirname(SECTORS), 'maps', map), path.join(OUT, 'maps', map));
+}
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
 for (const f of ['style.css', 'app.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
 const wasmSrc = path.join(ROOT, 'packages/nn_packer/target/wasm32-unknown-unknown/release/nn_packer.wasm');

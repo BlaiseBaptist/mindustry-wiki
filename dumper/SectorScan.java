@@ -8,6 +8,8 @@ import mindustry.game.*;
 import mindustry.type.*;
 import mindustry.world.*;
 import java.util.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /** Generates every campaign sector (named and numbered) headlessly and counts the ores,
  *  wall ores and liquid floors on each map. Writes JSON for the wiki generator. */
@@ -19,6 +21,9 @@ public class SectorScan implements ApplicationListener {
             Core.settings.setDataDirectory(Core.files.local("build/tmpconfig")); Vars.loadLocales = false; Vars.headless = true; Vars.loadSettings(); Vars.init();
             Core.bundle = I18NBundle.createBundle(new arc.files.Fi(System.getProperty("bundle", "vendor/assets/bundles/bundle")), Locale.ROOT);
             UI.loadColors(); mindustry.ui.Fonts.loadContentIconsHeadless(); Vars.content.createBaseContent(); Vars.content.createModContent(); Vars.content.init();
+            Vars.content.loadColors();
+            Path maps = Path.of(out).resolveSibling("maps");
+            Files.createDirectories(maps);
             if (Vars.logic == null) Vars.logic = new Logic();
             StringBuilder b = new StringBuilder("{");
             boolean firstP = true;
@@ -45,6 +50,8 @@ public class SectorScan implements ApplicationListener {
                             if (t.floor().liquidDrop != null && t.block() == Blocks.air) liquids.merge(t.floor().liquidDrop.name, 1, Integer::sum);
                         }
                     } catch (Throwable e) { System.err.println("sector " + p.name + "#" + s.id + ": " + e); continue; }
+                    String map = p.name + "-" + s.id + ".png";
+                    SectorMap.write(maps.resolve(map));
                     // waves: what spawns each wave (per spawn point), up to the capture/win wave
                     Rules rules = Vars.state.rules;
                     if (s.preset != null && s.preset.generator != null) { // named sectors keep their rules in the map file
@@ -73,6 +80,7 @@ public class SectorScan implements ApplicationListener {
                     if (!first) b.append(','); first = false;
                     b.append("{\"id\":").append(s.id).append(",\"preset\":").append(s.preset == null ? "null" : "\"" + s.preset.name + "\"")
                      .append(",\"name\":\"").append(s.name().replace("\"", "'")).append("\",\"threat\":").append(Strings.autoFixed(s.threat, 3))
+                     .append(",\"map\":\"").append(map).append("\"")
                      .append(",\"base\":").append(s.generateEnemyBase).append(",\"attack\":").append(rules.attackMode).append(",\"hasWaves\":").append(rules.waves)
                      .append(",\"capture\":").append(capture).append(",\"waveSpacing\":").append(Strings.autoFixed(rules.waveSpacing / 60f, 1))
                      .append(",\"groundSpawns\":").append(ground).append(",\"flyerSpawns\":").append(flyer).append(",\"waves\":").append(wv).append(",\"w\":").append(Vars.world.width()).append(",\"h\":").append(Vars.world.height());
