@@ -89,6 +89,28 @@
     }
   }
 
+  // Arc's minimal JSON writer leaves ordinary string labels unquoted, even
+  // when they contain spaces. Commas inside quoted labels are not separators.
+  function parseLabels(raw = '[]') {
+    const labels = new Set();
+    const input = raw.trim();
+    if (!input.startsWith('[') || !input.endsWith(']')) return [];
+    const body = input.slice(1, -1);
+    const token = /\s*("(?:\\.|[^"\\])*"|[^",\s][^,]*)\s*(?:,|$)/y;
+    while (token.lastIndex < body.length) {
+      const match = token.exec(body);
+      if (!match) return [];
+      let label = match[1].trim();
+      if (label.startsWith('"')) {
+        try { label = JSON.parse(label).trim(); } catch { return []; }
+      }
+      if (label) labels.add(label);
+    }
+    return [...labels];
+  }
+
+  const matchesTags = (labels, selected) => selected.every(tag => labels.includes(tag));
+
   // bytes: the raw .msch file. Returns { width, height, tags, labels, tiles: [{ block, x, y, config, rot }] }.
   async function decode(bytes) {
     if (bytes.length < 5 || String.fromCharCode(...bytes.subarray(0, 4)) !== 'msch') throw new Error('not a Mindustry schematic (missing "msch" header)');
@@ -99,8 +121,7 @@
     if (width > 128 || height > 128) throw new Error(`schematic too large (${width}×${height}, the game allows 128×128)`);
     const tags = {};
     for (let n = r.ub(); n > 0; n--) { const k = r.utf(); tags[k] = r.utf(); }
-    let labels = [];
-    try { labels = JSON.parse(tags.labels ?? '[]'); } catch {}
+    const labels = parseLabels(tags.labels);
     const names = [];
     for (let n = r.ub(); n > 0; n--) names.push(r.utf());
     const total = r.i();
@@ -128,7 +149,7 @@
     return (dx === 0) !== (dy === 0) && Math.abs(dx + dy) <= range;
   }
 
-  const api = { validBridge, decode, decodeString, b64ToBytes, bytesToB64 };
+  const api = { parseLabels, matchesTags, validBridge, decode, decodeString, b64ToBytes, bytesToB64 };
   if (typeof module !== 'undefined') { module.exports = api; return; }
   root.Schematic = api;
   if (typeof document === "undefined") return;
@@ -285,22 +306,26 @@
     details.innerHTML = `<summary>Edit blueprint</summary>
 <form><label>Name<input name="title" required maxlength="200"></label>
 <label>Description<textarea name="description" rows="3" maxlength="5000"></textarea></label>
+<label>Tags (one per line)<textarea name="tags" rows="3"></textarea></label>
 <div class="bp-actions"><button type="submit">Save changes</button><button type="reset">Cancel</button></div>
 <span role="alert" class="bpv-err"></span></form>`;
     const form = details.querySelector('form');
-    const { title, description } = form.elements;
+    const { title, description, tags } = form.elements;
     title.defaultValue = sc.name;
     description.defaultValue = sc.description;
+    tags.defaultValue = sc.labels.join('\n');
     form.onreset = () => { details.open = false; };
     form.onsubmit = async ev => {
       ev.preventDefault();
       const submit = form.querySelector('[type=submit]');
       submit.disabled = true;
       try {
+        const edits = { name: title.value, description: description.value };
+        if (tags.value !== tags.defaultValue) edits.labels = [...new Set(tags.value.split('\n').map(t => t.trim()).filter(Boolean))];
         const r = await fetch(`${API}/${encodeURIComponent(entry.id)}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json', 'X-Delete-Token': tokens()[entry.id] ?? '' },
-          body: JSON.stringify({ name: title.value, description: description.value }),
+          body: JSON.stringify(edits),
         });
         const result = await r.json();
         if (!r.ok) throw new Error(result.error ?? `server said ${r.status}`);
@@ -375,17 +400,67 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
     out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
+  let selectedTags = [];
+  function filterLibrary(cards, labels) {
+    const bar = $('bpv-tags'), empty = $('bpv-no-match');
+    const tags = [...new Set(labels.flat())].sort((a, b) => a.localeCompare(b));
+    selectedTags = selectedTags.filter(tag => tags.includes(tag));
+    bar.replaceChildren();
+    bar.hidden = !tags.length;
+    const buttons = tags.map(tag => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = tag;
+      btn.onclick = () => {
+        selectedTags = selectedTags.includes(tag) ? selectedTags.filter(t => t !== tag) : [...selectedTags, tag];
+        apply();
+      };
+      bar.append(btn);
+      return btn;
+    });
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.textContent = 'Clear filters';
+    clear.onclick = () => { selectedTags = []; apply(); };
+    bar.append(clear);
+    function apply() {
+      buttons.forEach((btn, i) => btn.setAttribute('aria-pressed', String(selectedTags.includes(tags[i]))));
+      clear.disabled = !selectedTags.length;
+      let count = 0;
+      cards.forEach((card, i) => {
+        card.hidden = !matchesTags(labels[i], selectedTags);
+        if (!card.hidden) count++;
+      });
+      empty.hidden = !cards.length || count > 0;
+    }
+    apply();
+  }
+
   async function renderLib() {
     await dataP;
     const l = lib(), box = $('bpv-lib'), mine = tokens(), { admin } = await sessionP;
     $('bpv-lib-empty').hidden = !!l.length;
+    $('bpv-tags').hidden = $('bpv-no-match').hidden = true;
     box.innerHTML = l.map((e, i) => `<div class="bpv-card" data-i="${i}"><a class="bpv-thumb" href="${esc(idHash(e.id))}" title="Show"><canvas></canvas></a>
 <div class="bpv-cname" title="${esc(e.name)}">${esc(e.name)}</div><div class="muted small">${e.n} blocks · ${e.w}×${e.h}</div>
 <div class="bpv-cact"><button type="button" data-copy="${i}">Copy</button>${mine[e.id] || admin ? `<button type="button" data-del="${i}" title="Remove from the library (${mine[e.id] ? 'you shared this one' : 'admin'})">✕</button>` : ''}</div></div>`).join('');
-    for (const card of box.querySelectorAll('.bpv-card')) {
-      const e = l[+card.dataset.i];
-      try { const sc = await decodeString(e.str); await draw(card.querySelector('canvas'), sc, fitPx(sc, 150, 110), { links: false, overlays: false }); } catch { card.classList.add('bad'); }
+    const cards = [...box.querySelectorAll('.bpv-card')], labels = cards.map(() => []);
+    for (const [i, card] of cards.entries()) {
+      if (!card.isConnected) return;
+      try {
+        const sc = await decodeString(l[i].str);
+        labels[i] = sc.labels;
+        if (sc.labels.length) {
+          const chips = document.createElement('div');
+          chips.className = 'chips';
+          chips.innerHTML = sc.labels.map(tag => `<span class="badge">${esc(tag)}</span>`).join('');
+          card.querySelector('.bpv-cact').before(chips);
+        }
+        draw(card.querySelector('canvas'), sc, fitPx(sc, 150, 110), { links: false, overlays: false })
+          .catch(() => card.classList.add('bad'));
+      } catch { card.classList.add('bad'); }
     }
+    if (!cards.length || cards[0].isConnected) filterLibrary(cards, labels);
   }
   $('bpv-lib').addEventListener('click', ev => {
     const a = ev.target.closest('a.bpv-thumb');

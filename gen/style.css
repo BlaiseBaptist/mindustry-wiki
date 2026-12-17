@@ -249,3 +249,6 @@ html.tt-lock{overflow:hidden}
 .tt-list{margin-top:1rem}.tt-list summary{cursor:pointer}
 .bpv-edit{margin-top:.5rem}.bpv-edit summary{color:var(--accent);cursor:pointer}
 .bpv-edit label{display:block;margin-top:.5rem}.bpv-edit input,.bpv-edit textarea{display:block;box-sizing:border-box;width:100%;padding:.45rem;background:var(--inset);color:var(--fg);border:1px solid var(--line);border-radius:6px;font:inherit}
+#bpv-tags[hidden],.bpv-card[hidden]{display:none}
+#bpv-tags button[aria-pressed=true]{background:var(--accent);color:var(--on-bg);border-color:var(--accent)}
+#bpv-tags button,.bpv-card .badge,.bpv .bp-head .badge{overflow-wrap:anywhere;white-space:normal}

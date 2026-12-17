@@ -123,3 +123,25 @@ test('owners and admins can edit schematic metadata without changing the shared 
   assert.equal(sc.width, 2);
   assert.equal((await update({}, 'Admin edit', '')).status, 200);
 });
+
+test('library tags survive export and later name edits, and can be cleared', async t => {
+  const port = await start(t);
+  const { id, token } = (await share(port, 'Tagged')).json;
+  const edit = labels => call(port, 'PATCH', '/api/blueprints/' + id, {
+    headers: { ...FUNNEL, 'X-Delete-Token': token },
+    body: JSON.stringify({ name: 'Tagged', description: '', labels }),
+  });
+  await import('../gen/blueprints.js');
+  const exported = async labels => {
+    const result = await edit(labels);
+    assert.equal(result.status, 200);
+    return (await globalThis.Schematic.decodeString(result.json.str)).labels;
+  };
+  assert.equal((await edit('power')).status, 400);
+  assert.equal((await edit([null])).status, 400);
+  assert.equal((await edit(['x'.repeat(101)])).status, 400);
+  const tags = ['power', 'a,b', '🚀', '<test>'];
+  assert.deepEqual(await exported([...tags, ' power ']), tags);
+  assert.deepEqual(await exported(undefined), tags);
+  assert.deepEqual(await exported([]), []);
+});

@@ -8,7 +8,7 @@ The one writable thing is the shared blueprint library, /api/blueprints, kept in
 data/blueprints.json next to this script (outside build/, so rebuilds never touch it):
   GET    /api/blueprints              -> [{id, str, name, w, h, n, added}]
   POST   /api/blueprints  {"str": s}  -> {id, token} (token lets that browser delete it later)
-  PATCH  /api/blueprints/<id>  {"name": ..., "description": ...} with the same permissions as DELETE
+  PATCH  /api/blueprints/<id>  {"name": ..., "description": ..., "labels": [...]} with the same permissions as DELETE
   DELETE /api/blueprints/<id>  with header X-Delete-Token: <token>, or from an admin
   GET    /api/session             -> {admin, login, local}
 Admins can edit or remove any blueprint. They are:
@@ -398,7 +398,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 raise ValueError
         except (KeyError, TypeError, ValueError, RecursionError):
             return self._json(400, {"error": "invalid name or description"})
-        return self._change({"name": name.strip(), "description": desc})
+        edits = {"name": name.strip(), "description": desc}
+        if "labels" in body:
+            labels = body["labels"]
+            if not isinstance(labels, list) or len(labels) > 64 or not all(
+                isinstance(tag, str) and tag.strip() and len(tag) <= 100 for tag in labels
+            ):
+                return self._json(400, {"error": "use up to 64 tags of 1–100 characters each"})
+            edits["labels"] = json.dumps(list(dict.fromkeys(tag.strip() for tag in labels)), ensure_ascii=False)
+        return self._change(edits)
 
     def do_DELETE(self):
         return self._change()
