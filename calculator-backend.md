@@ -87,8 +87,10 @@ build it once for a class of game rules, not add a proof per recipe.
    bounds to prune only when proved sound. Every remaining rival needs a
    service decision. Benchmark this reference search before optimizing it.
 4. **Connect the calculator.** Prove the per-tile price that
-   [Ceiling.caps](Ceiling.bend) takes from the block table: no two blocks
-   overlap and none costs more than `price` items per footprint tile.
+   [Ceiling.caps](Ceiling.bend) takes. The block table bounds each block's
+   cost per footprint tile; the model must also show that footprints lie
+   inside the rectangle without overlapping and that `items` sums the
+   placed blocks' costs.
    [Blueprint.factory](gen/blueprint.js) may suggest a seed after independent
    feasibility checking. To cover every feasible request, also provide a
    complete seed search or a constructive existence proof for the supported

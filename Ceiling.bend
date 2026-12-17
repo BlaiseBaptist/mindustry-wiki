@@ -85,6 +85,7 @@ def cap(~placed: +List<U32> -> Type, ~w: +List<U32> -> Nat, ~h: +List<U32> -> Na
        %Probe.identity(c) : Opt.feasible(R, r, placed, serves, w, h, items, a, _); q)))
 
 # The `caps` argument of Laws.generate for every area through `n`.
+# The model, its price and the price proof are templates: fixed at compile time.
 def caps(~placed: +List<U32> -> Type, ~w: +List<U32> -> Nat, ~h: +List<U32> -> Nat,
   ~items: +List<U32> -> Nat, ~price: Nat, ~per_tile: priced(placed, w, h, items, price),
   -R: Data, -r: R, -serves: R -> +List<U32> -> Nat -> Type, n: Nat, +start: Nat) ->
