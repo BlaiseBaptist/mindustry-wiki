@@ -117,7 +117,7 @@ alternative for each dominated print. No other calculator requests are certified
   stored in `data/blueprints.json` (outside `build/`, so rebuilds keep it). Every
   visitor sees every blueprint that has been added. The server checks that each
   upload is a real schematic, and only the browser that added a blueprint can
-  remove it. Admins can remove any blueprint: tailnet members who open the
+  edit or remove it. Admins can edit or remove any blueprint: tailnet members who open the
   site over the tailnet rather than Funnel (Tailscale sets `Tailscale-User-Login`
   for them and strips any copy a client sends), and the local site
   (`http://localhost:8747` on the host itself). Funnel visitors never get that

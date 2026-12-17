@@ -99,3 +99,27 @@ test('odd paths stay inside the site', async t => {
     assert.equal((await call(port, 'GET', p)).status, 404, p);
   }
 });
+
+test('owners and admins can edit schematic metadata without changing the shared link', async t => {
+  const port = await start(t);
+  const { id, token } = (await share(port, 'old')).json;
+  const update = (headers, name = 'New 🚀', description = 'Line one\nLine two') =>
+    call(port, 'PATCH', '/api/blueprints/' + id, { headers, body: JSON.stringify({ name, description }) });
+  assert.equal((await update(FUNNEL)).status, 403);
+  assert.equal((await update({ ...FUNNEL, 'X-Delete-Token': 'wrong' })).status, 403);
+  assert.equal((await update({}, '   ')).status, 400);
+  assert.equal((await update({}, 'ok', 'x'.repeat(5001))).status, 400);
+  const saved = await update({ ...FUNNEL, 'X-Delete-Token': token });
+  assert.equal(saved.status, 200);
+  const [item] = (await call(port, 'GET', '/api/blueprints')).json;
+  assert.equal(item.id, id);
+  assert.equal(item.name, 'New 🚀');
+  assert.equal(item.str, saved.json.str);
+  assert.ok(!('tok' in saved.json));
+  await import('../gen/blueprints.js');
+  const sc = await globalThis.Schematic.decodeString(item.str);
+  assert.equal(sc.name, item.name);
+  assert.equal(sc.description, 'Line one\nLine two');
+  assert.equal(sc.width, 2);
+  assert.equal((await update({}, 'Admin edit', '')).status, 200);
+});
