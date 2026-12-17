@@ -236,7 +236,7 @@ ul.ctree .bstep{display:inline-flex;align-items:center;gap:.15rem}ul.ctree .bste
 .tt-world svg{position:absolute;inset:0;overflow:visible}
 .tt-world path{fill:none;stroke:#ffd37f;stroke-width:4;stroke-linejoin:miter}
 .tt-node{position:absolute;width:60px;height:60px;box-sizing:border-box;display:grid;place-items:center;border-style:solid;border-width:12px;border-image:url(/icons/ui/button-over.png) 12 fill / 12px stretch;image-rendering:pixelated;color:#fff;text-decoration:none;font-size:13px}
-.tt-node img{width:32px;height:32px;image-rendering:pixelated;pointer-events:none}
+.tt-node img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated;pointer-events:none}
 .tt-node:hover{filter:brightness(1.35)}.tt-node:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tt-tools{position:absolute;top:.6rem;right:.6rem;display:none;flex-direction:column;gap:.3rem;z-index:3}.ttree.live .tt-tools{display:flex}
 .tt-tools button{width:34px;height:34px;display:grid;place-items:center;padding:0;font-size:18px;line-height:1;color:var(--fg);background:rgba(24,25,34,.88);border:1px solid var(--line);border-radius:7px;cursor:pointer}

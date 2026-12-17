@@ -1019,7 +1019,8 @@ function techDiagram(root) {
     const e = refOf(n.content);
     const name = e?.localizedName ?? humanize(n.content.name);
     tips.push(`<div data-i="${i}"><b>${esc(name)}</b>${n.requirements?.length ? stacks(n.requirements, { compact: true }) : '<small>Free</small>'}</div>`);
-    const img = e?.hasIcon ? `<img src="/icons/${e.type}/${e.name}.png" alt="" loading="lazy" draggable="false">` : `<span>${esc(name.slice(0, 2))}</span>`;
+    const ui = e && fs.existsSync(path.join(OUT, 'icons/ui', e.type, e.name + '.png')) ? `/icons/ui/${e.type}/${e.name}.png` : e?.hasIcon ? `/icons/${e.type}/${e.name}.png` : '';
+    const img = ui ? `<img src="${ui}" alt="" loading="lazy" draggable="false">` : `<span>${esc(name.slice(0, 2))}</span>`;
     return `<a class="tt-node" data-i="${i}" href="${e ? url(e) : '#'}" style="left:${X(n) - h}px;top:${Y(n) - h}px" aria-label="${esc(name)}">${img}</a>`;
   });
   return `<figure class="ttree"><div class="tt-view" tabindex="0" aria-label="Tech tree diagram">

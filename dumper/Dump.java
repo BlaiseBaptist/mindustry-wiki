@@ -241,6 +241,23 @@ public class Dump implements ApplicationListener {
                 }
                 javax.imageio.ImageIO.write(img, "png", dir.resolve(c.name + ".png").toFile());
                 count++;
+                // uiIcon, which the research dialog draws, when it differs from the full icon
+                var ui = regions.get(t + "-" + c.name + "-ui");
+                if (ui != null && ui != r) {
+                    Path uiDir = Path.of(outDir, "ui", t);
+                    java.nio.file.Files.createDirectories(uiDir);
+                    var upage = pages.computeIfAbsent(ui.page, pg -> {
+                        try { return javax.imageio.ImageIO.read(((arc.graphics.g2d.TextureAtlas.TextureAtlasData.AtlasPage)pg).textureFile.file()); } catch (IOException e) { throw new UncheckedIOException(e); }
+                    });
+                    int uw = ui.rotate ? ui.height : ui.width, uh = ui.rotate ? ui.width : ui.height;
+                    var uimg = upage.getSubimage(ui.left, ui.top, uw, uh);
+                    if (ui.rotate) {
+                        var rot = new java.awt.image.BufferedImage(uh, uw, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                        for (int x = 0; x < uw; x++) for (int y = 0; y < uh; y++) rot.setRGB(y, uw - 1 - x, uimg.getRGB(x, y));
+                        uimg = rot;
+                    }
+                    javax.imageio.ImageIO.write(uimg, "png", uiDir.resolve(c.name + ".png").toFile());
+                }
             }
         }
         // The research dialog's node background (Tex.buttonOver, a 12px-split nine-patch).

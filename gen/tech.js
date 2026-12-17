@@ -26,6 +26,8 @@
     let moved = false, pinch = null;
     view.addEventListener('pointerdown', e => {
       if (e.button !== 0 || e.target.closest('.tt-tools')) return;
+      // capture on the pressed element: a tap still clicks its link, and a release outside still ends the gesture
+      e.target.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false;
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s }; }
     });
@@ -34,7 +36,7 @@
       if (!p) return showTip(e);
       const dx = e.clientX - p[0], dy = e.clientY - p[1];
       if (!moved && Math.hypot(dx, dy) < 4) return;
-      if (!moved) { moved = true; view.setPointerCapture(e.pointerId); view.classList.add('grabbing'); tip.hidden = true; }
+      if (!moved) { moved = true; view.classList.add('grabbing'); tip.hidden = true; }
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (pts.size === 2 && pinch) {
         const [a, b] = [...pts.values()], r = view.getBoundingClientRect();
@@ -42,9 +44,9 @@
       } else if (pts.size === 1) { tx += dx; ty += dy; apply(); }
     });
     const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) view.classList.remove('grabbing'); };
-    view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
-    // a drag that started on a node must not follow its link
-    view.addEventListener('click', e => { if (moved && e.target.closest('.tt-node')) { e.preventDefault(); moved = false; } }, true);
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) view.addEventListener(t, up);
+    // a drag that started on a node must not follow its link; keyboard activation (detail 0) always does
+    view.addEventListener('click', e => { if (moved && e.detail > 0) e.preventDefault(); moved = false; }, true);
     view.addEventListener('wheel', e => {
       const r = view.getBoundingClientRect();
       if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top); }
