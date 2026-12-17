@@ -848,7 +848,7 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.od * (extracto
     renderSetup();
     renderOut();
   }
-  const GROUPS = [['item', 'Items'], ['liquid', 'Liquids'], ['unit', 'Units'], ['payload', 'Payload blocks'], ['power', 'Power'], ['heat', 'Heat']];
+  const GROUPS = [['item', 'Items'], ['liquid', 'Liquids'], ['power', 'Power'], ['unit', 'Units'], ['payload', 'Payload blocks'], ['heat', 'Heat']];
   const makeable = () => Object.entries(R).filter(([k]) => resOnPlanet(k) && D.recipes.some(r => r.outputs[k] && onPlanet(r)));
   const typeLabel = k => ({ item: 'Item', liquid: 'Liquid', unit: 'Unit', payload: 'Payload block', power: 'Power', heat: 'Heat' })[R[k]?.type] ?? '';
   function renderSetup() {
