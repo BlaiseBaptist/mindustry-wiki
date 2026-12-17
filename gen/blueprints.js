@@ -240,13 +240,19 @@
   const itemChip = (name, amt) => { const it = D.items[name]; return `<a class="chip" href="${it?.u ?? '#'}">${it?.i ? `<img class="ic" src="${it.i}" alt="">` : ''}<span>${esc(it?.n ?? name)}</span><span class="amt">${fmt(amt)}</span></a>`; };
   const blockChip = (name, n) => { const b = D.blocks[name]; return `<a class="chip" href="${b?.u ?? '#'}" title="${esc(b?.n ?? name)}">${b?.i ? `<img class="ic" src="/icons/block/${name}.png" alt="">` : ''}<span>${esc(b?.n ?? name)}</span><span class="amt">×${n}</span></a>`; };
 
+  // Buttons whose label changes stack every label in one grid cell and show one, so the
+  // button keeps the width of its longest label instead of resizing (and shoving its
+  // neighbours) when clicked.
+  const labelStack = (cur, ...all) => `<span class="lbl">${all.map(t => `<span${t === cur ? ' class="cur"' : ''}>${esc(t)}</span>`).join('')}</span>`;
+  const setLabel = (btn, t) => btn.querySelectorAll('.lbl>span').forEach(s => s.classList.toggle('cur', s.textContent === t));
+  const COPY = ['Copied ✓', 'Copy failed'], SAVE = ['Add to the library', 'Saving…', 'In the library'];
   async function copyText(text, btn) {
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch {
       const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.append(ta); ta.select(); try { ok = document.execCommand('copy'); } catch {} ta.remove();
     }
-    if (btn) { const o = btn.dataset.label ?? btn.textContent; btn.dataset.label = o; btn.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { btn.textContent = o; }, 1500); }
+    if (btn) { clearTimeout(btn._t); setLabel(btn, COPY[ok ? 0 : 1]); btn._t = setTimeout(() => setLabel(btn, btn.dataset.label), 1500); }
   }
 
   // ---- shared library (on the server; this browser keeps delete tokens for what it shared) ----
@@ -362,7 +368,7 @@
     out.innerHTML = `<div class="bp"><div class="bp-head"><b class="bpv-name">${esc(sc.name)}</b> <span class="muted">${sc.tiles.length} blocks · ${sc.width}×${sc.height} tiles${power ? ` · uses up to ${fmt(Math.round(power))} power/s` : ''}</span>
 ${sc.description ? `<p class="bpv-desc">${esc(sc.description)}</p>` : ''}${sc.labels.length ? `<div class="chips">${sc.labels.map(l => `<span class="badge">${esc(l)}</span>`).join('')}</div>` : ''}</div>
 <div class="bpv-canvas"><canvas id="bpv-cv"></canvas><div id="bpv-tip" class="bpv-tip" hidden></div></div>
-<div class="bp-actions"><button type="button" id="bpv-copy">Copy to clipboard</button><a id="bpv-dl" download="${esc(sc.name.replace(/[^\w.+-]+/g, '_') || 'blueprint')}.msch">Download .msch</a><button type="button" id="bpv-save"${inLib ? ' disabled' : ''}>${inLib ? 'In the library' : 'Add to the library'}</button>
+<div class="bp-actions"><button type="button" id="bpv-copy" data-label="Copy to clipboard">${labelStack('Copy to clipboard', 'Copy to clipboard', ...COPY)}</button><a id="bpv-dl" download="${esc(sc.name.replace(/[^\w.+-]+/g, '_') || 'blueprint')}.msch">Download .msch</a><button type="button" id="bpv-save"${inLib ? ' disabled' : ''}>${labelStack(SAVE[inLib ? 2 : 0], ...SAVE)}</button>
 <label class="bpv-chk"><input type="checkbox" id="bpv-links" checked> links</label><label class="bpv-chk"><input type="checkbox" id="bpv-ov" checked> filters</label></div>
 <h3>Build cost</h3><div class="chips">${Object.entries(req).sort((a, b) => (D.items[a[0]]?.o ?? 0) - (D.items[b[0]]?.o ?? 0)).map(([k, v]) => itemChip(k, v)).join('') || '<span class="muted">nothing</span>'}</div>
 <h3>Blocks</h3><div class="chips">${Object.entries(count).sort((a, b) => b[1] - a[1]).map(([k, v]) => blockChip(k, v)).join('')}</div>
@@ -377,9 +383,9 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
     $('bpv-dl').href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
     $('bpv-copy').onclick = e => copyText(cur.str, e.currentTarget);
     $('bpv-save').onclick = async e => {
-      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Saving…';
-      try { await share(cur.str); } catch (x) { btn.disabled = false; btn.textContent = 'Add to the library'; $('bpv-err').textContent = `Couldn't save: ${x.message}`; return; }
-      btn.textContent = 'In the library';
+      const btn = e.currentTarget; btn.disabled = true; setLabel(btn, SAVE[1]);
+      try { await share(cur.str); } catch (x) { btn.disabled = false; setLabel(btn, SAVE[0]); $('bpv-err').textContent = `Couldn't save: ${x.message}`; return; }
+      setLabel(btn, SAVE[2]);
       await fetchLib(); renderLib();
       if (!head.isConnected) return;
       const added = lib().find(x => x.str === cur?.str);
@@ -443,7 +449,7 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
     $('bpv-tags').hidden = $('bpv-no-match').hidden = true;
     box.innerHTML = l.map((e, i) => `<div class="bpv-card" data-i="${i}"><a class="bpv-thumb" href="${esc(idHash(e.id))}" title="Show"><canvas></canvas></a>
 <div class="bpv-cname" title="${esc(e.name)}">${esc(e.name)}</div><div class="muted small">${e.n} blocks · ${e.w}×${e.h}</div>
-<div class="bpv-cact"><button type="button" data-copy="${i}">Copy</button>${mine[e.id] || admin ? `<button type="button" data-del="${i}" title="Remove from the library (${mine[e.id] ? 'you shared this one' : 'admin'})">✕</button>` : ''}</div></div>`).join('');
+<div class="bpv-cact"><button type="button" data-copy="${i}" data-label="Copy">${labelStack('Copy', 'Copy', ...COPY)}</button>${mine[e.id] || admin ? `<button type="button" data-del="${i}" title="Remove from the library (${mine[e.id] ? 'you shared this one' : 'admin'})">✕</button>` : ''}</div></div>`).join('');
     const cards = [...box.querySelectorAll('.bpv-card')], labels = cards.map(() => []);
     for (const [i, card] of cards.entries()) {
       if (!card.isConnected) return;
@@ -476,7 +482,7 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
     const r = await fetch(`${API}/${encodeURIComponent(gone.id)}`, { method: 'DELETE', headers: { 'X-Delete-Token': tokens()[gone.id] ?? '' } }).catch(() => null);
     if (r?.ok || r?.status === 404) setToken(gone.id);
     await fetchLib(); renderLib();
-    if (cur?.str === gone.str && !LIB.some(x => x.str === gone.str)) { $('bpv-out').querySelector('.bpv-edit')?.remove(); const s = $('bpv-save'); if (s) { s.disabled = false; s.textContent = 'Add to the library'; } setUrl(null, false); }
+    if (cur?.str === gone.str && !LIB.some(x => x.str === gone.str)) { $('bpv-out').querySelector('.bpv-edit')?.remove(); const s = $('bpv-save'); if (s) { s.disabled = false; setLabel(s, SAVE[0]); } setUrl(null, false); }
   }
 
   const ta = $('bpv-in');
