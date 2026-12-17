@@ -1152,7 +1152,6 @@ function recipes() {
     } else if (ch.includes('WallCrafter') && f.output) {
       const r = base(b, 'drill');
       r.outputs[f.output.name] = 60 / f.drillTime * size;
-      r.tiles = size;
       addConsumers(r, b, null);
       r.note = `facing ${humanize(f.attribute?.name ?? '')} walls`;
       out.push(r);
