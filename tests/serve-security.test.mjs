@@ -23,8 +23,8 @@ function call(port, method, path, { headers = {}, body } = {}) {
       res.on('end', () => { let json = null; try { json = JSON.parse(data); } catch {} resolve({ status: res.statusCode, json }); });
     });
     req.on('error', reject);
-    if (body !== undefined) req.write(body);
-    req.end();
+    // Send the whole body at once so Node sets Content-Length instead of chunking.
+    req.end(body);
   });
 }
 
