@@ -113,4 +113,6 @@ alternative for each dominated print. No other calculator requests are certified
 - Run `build.sh` on a schedule (cron, launchd, systemd timer) to keep the site
   current. It only re-downloads the jars when a new release is out.
 
-Manual rebuild: `./build.sh`
+Deploy: `./deploy.sh` fast-forwards to `origin/main`, runs `build.sh`, restarts the
+server and checks that it answers. `./build.sh` alone only rebuilds the current checkout;
+the nightly launchd job runs it. Only one build runs at a time.

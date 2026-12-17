@@ -2,7 +2,16 @@
 # Rebuild the wiki: fetch the latest (or $MINDUSTRY_VERSION) release, dump game data, generate the static site.
 set -euo pipefail
 cd "$(dirname "$0")"
-export PATH="/opt/homebrew/opt/openjdk@25/bin:/opt/homebrew/bin:$PATH"
+export PATH="/opt/homebrew/opt/openjdk@25/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:$PATH"
+# One build at a time: concurrent runs share build/next and would clobber each other.
+mkdir -p build
+if ! mkdir build/.lock 2>/dev/null; then
+  pid="$(cat build/.lock/pid 2>/dev/null || true)"
+  if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then echo "another build (pid $pid) is running" >&2; exit 1; fi
+  rm -rf build/.lock && mkdir build/.lock
+fi
+echo $$ > build/.lock/pid
+trap 'rm -rf build/.lock' EXIT
 VER="${MINDUSTRY_VERSION:-$(curl -fsSL https://api.github.com/repos/Anuken/Mindustry/releases/latest | python3 -c 'import json,sys;print(json.load(sys.stdin)["tag_name"])')}"
 mkdir -p vendor build
 if [[ "$(cat vendor/VERSION 2>/dev/null)" != "$VER" ]]; then
@@ -15,14 +24,14 @@ if [[ -d vendor/wiki/.git ]]; then git -C vendor/wiki pull -q --ff-only || true;
 [[ -d node_modules/marked ]] || npm ci --silent || npm install --silent
 rm -rf build/next && mkdir -p build/classes build/next
 if command -v cargo >/dev/null 2>&1 && [ -f packages/nn_packer/Cargo.toml ]; then
-  cargo build --manifest-path packages/nn_packer/Cargo.toml --release --target wasm32-unknown-unknown
+  cargo build -q --lib --manifest-path packages/nn_packer/Cargo.toml --release --target wasm32-unknown-unknown
 fi
 javac -nowarn -cp vendor/server-release.jar -d build/classes dumper/*.java 2>&1 | grep -v '^Note' || true
 java --enable-native-access=ALL-UNNAMED -Dicons=build/next/icons -cp build/classes:vendor/server-release.jar Dump build/data.json
 # Cache the scan and its PNGs together until the game or renderer changes.
 scan_version="$VER-$(cat dumper/Sector{Scan,Map}.java | cksum)"
 if [[ "$(cat build/sectors.version 2>/dev/null)" != "$scan_version" || ! -s build/sectors.json || ! -d build/maps ]]; then
-  echo "scanning sectors (maps, ores, liquids, waves)"
+  echo "scanning sectors (maps, ores, liquids, waves; about 2 minutes)"
   rm -f build/sectors.version
   # ContentLoader reads sprites/block_colors.png from the client assets.
   java --enable-native-access=ALL-UNNAMED -Djava.awt.headless=true -cp build/classes:vendor/server-release.jar:vendor/assets SectorScan build/sectors.json.tmp
