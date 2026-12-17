@@ -13,7 +13,12 @@ Tailscale Funnel).
 - `dumper/SectorScan.java` loads every landable campaign sector and records its
   resources and waves in `build/sectors.json`. `dumper/SectorMap.java` renders
   the same terrain with the game's minimap colors and marks cores and enemy
-  drop zones. Select the map on any sector page to open the full-size PNG.
+  drop zones in a static PNG. It also exports each map's tiles (a palette of
+  floor/ore/block kinds plus a zlib grid of kind indices), which
+  `gen/map.js` turns into an interactive map on every sector page: drag to
+  pan, pinch or Ctrl/⌘ + scroll to zoom, hover or tap any tile to see what
+  is there, and highlight where each ore or liquid sits. The PNG remains
+  the fallback when JavaScript is off.
 - `gen/gen.mjs` turns that JSON (and the official guide markdown) into a static
   site in `build/site`: content pages with stats, recipes, ammo/weapon tables,
   "produced by / consumed by / used to build" relations, research costs,
