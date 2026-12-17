@@ -121,7 +121,14 @@
     return decode(b64ToBytes(s));
   }
 
-  const api = { decode, decodeString, b64ToBytes, bytesToB64 };
+  function validBridge(from, to) {
+    const range = { 'bridge-conveyor': 4, 'bridge-conduit': 4, 'phase-conveyor': 12, 'phase-conduit': 12 }[from.block];
+    if (!range || to?.block !== from.block) return false;
+    const dx = to.x - from.x, dy = to.y - from.y;
+    return (dx === 0) !== (dy === 0) && Math.abs(dx + dy) <= range;
+  }
+
+  const api = { validBridge, decode, decodeString, b64ToBytes, bytesToB64 };
   if (typeof module !== 'undefined') { module.exports = api; return; }
   root.Schematic = api;
 
@@ -188,6 +195,7 @@
         g.beginPath();
         for (const p of pts) {
           const o = at.get(`${t.x + p.x},${t.y + p.y}`); // offsets point at the target's origin tile
+          if (!power && !validBridge(t, o)) continue;
           g.moveTo(cx(t), cy(t)); g.lineTo(o ? cx(o) : (t.x + p.x + 0.5) * px, o ? cy(o) : H - (t.y + p.y + 0.5) * px);
         }
         g.stroke();

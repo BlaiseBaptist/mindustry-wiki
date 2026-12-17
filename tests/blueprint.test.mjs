@@ -936,6 +936,28 @@ test('links lists bridge links, power lasers and the beams and duct bridges the 
   ]);
 });
 
+test('bridge previews omit disconnected and invalid explicit links', () => {
+  const t = (block, x, y, point) => ({ block, x, y, size: 1, rot: 0, config: point ? { point } : null });
+  const tiles = [
+    t('bridge-conveyor', 0, 0, [-1, -1]), // disconnected sentinel
+    t('bridge-conveyor', 4, 0, [2, 0]), // empty target
+    t('bridge-conveyor', 8, 0, [2, 0]), t('conveyor', 10, 0), // wrong block
+    t('bridge-conveyor', 12, 0, [1, 1]), t('bridge-conveyor', 13, 1), // diagonal
+    t('bridge-conveyor', 16, 0, [5, 0]), t('bridge-conveyor', 21, 0), // out of range
+    t('bridge-conveyor', 24, 0, [0, 0]), // self
+    t('bridge-conveyor', 27, 0, [0, 4]), t('bridge-conveyor', 27, 4),
+    t('bridge-conduit', 30, 0, [-4, 0]), t('bridge-conduit', 26, 0),
+    t('phase-conveyor', 33, 0, [12, 0]), t('phase-conveyor', 45, 0),
+    t('phase-conduit', 48, 0, [0, 12]), t('phase-conduit', 48, 12)
+  ];
+  const found = module.exports.links({ tiles }, () => false)
+    .map(([kind, a, b]) => [kind, a.x, a.y, b.x, b.y]);
+  assert.deepEqual(JSON.parse(JSON.stringify(found)), [
+    ['bridge', 27, 0, 27, 4], ['bridge', 30, 0, 26, 0],
+    ['bridge', 33, 0, 45, 0], ['bridge', 48, 0, 48, 12]
+  ]);
+});
+
 test('two west-fed surge factories share all five item inlets', () => {
   const si = stage('silicon-smelter', 'silicon', {
     inputs: { coal: 1.5, sand: 3 }, itemOutputs: { silicon: 1.5 }
