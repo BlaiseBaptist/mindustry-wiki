@@ -77,7 +77,7 @@ test('serve.py injects purplish dev theme on dev HTML and skips caching', async 
   assert.equal(rootRes.status, 200);
   assert.equal(rootRes.headers.get('cache-control'), 'no-store');
   const rootHtml = await rootRes.text();
-  assert.match(rootHtml, /<style id="dev-theme">.*--bg:#171124.*--accent:#cc9eff.*content:"DEV".*<\/style><\/head>/s);
+  assert.match(rootHtml, /<style id="dev-theme">.*--bg:#171124.*--accent:#ffd37f.*--accent2:#cc9eff.*content:"DEV".*<\/style><\/head>/s);
 
   const calcHead = await fetch(`${base}/calc/`, { method: 'HEAD' });
   assert.equal(calcHead.status, 200);
