@@ -51,7 +51,7 @@ public class SectorScan implements ApplicationListener {
                         }
                     } catch (Throwable e) { System.err.println("sector " + p.name + "#" + s.id + ": " + e); continue; }
                     String map = p.name + "-" + s.id + ".png";
-                    SectorMap.write(maps.resolve(map));
+                    SectorMap.write(maps, p.name + "-" + s.id);
                     // waves: what spawns each wave (per spawn point), up to the capture/win wave
                     Rules rules = Vars.state.rules;
                     if (s.preset != null && s.preset.generator != null) { // named sectors keep their rules in the map file

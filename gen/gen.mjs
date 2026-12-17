@@ -838,15 +838,63 @@ function wavesHtml(sc) {
   return `<p>${sc.capture > 0 ? `Survive <b>${sc.capture}</b> waves to capture` : `Showing the first ${sc.waves.length} waves`}${sc.waveSpacing ? ` · a wave every ${fmt(sc.waveSpacing, 0)} s` : ''}${sc.attack ? ' · also has enemy bases' : ''}. Counts are <b>per spawn point</b>: this map has ${sc.groundSpawns} ground spawn${sc.groundSpawns === 1 ? '' : 's'}${sc.flyerSpawns ? ` (air units also come from ${sc.flyerSpawns} flyer spawn${sc.flyerSpawns === 1 ? '' : 's'})` : ''}. 🛡 = extra shield per unit.</p>
 <table class="data waves"><thead><tr><th>Wave</th><th>Units</th><th>Enemies</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
+// Interactive map data: localize each tile kind and tag the resources it yields, counted as SectorScan does.
+const MAP_DIR = path.join(path.dirname(SECTORS), 'maps');
+const mapBase = sc => sc.map?.replace(/\.png$/, '');
+const mapReady = new Map();
+function mapData(sc) {
+  const base = mapBase(sc);
+  if (!base) return false;
+  if (mapReady.has(base)) return mapReady.get(base);
+  let raw = null;
+  try { raw = JSON.parse(fs.readFileSync(path.join(MAP_DIR, base + '.json'), 'utf8')); } catch {}
+  const ok = !!raw && fs.existsSync(path.join(MAP_DIR, base + '.tiles'));
+  mapReady.set(base, ok);
+  if (!ok) return false;
+  const blk = n => get('block', n), names = {};
+  const name = n => {
+    if (n === 'air' || n in names) return;
+    const b = blk(n), drop = b?.fields.itemDrop && b.fields.$class === 'OreBlock' ? get('item', b.fields.itemDrop.name) : null;
+    names[n] = drop ? `${drop.localizedName} ore` : b?.localizedName ?? humanize(n.replace(/-/g, ' '));
+  };
+  const kinds = raw.kinds.map(([floor, overlay, block, team, rgb]) => {
+    [floor, overlay, block].forEach(name);
+    const f = blk(floor)?.fields ?? {}, o = blk(overlay)?.fields ?? {}, b = blk(block), air = block === 'air', res = [];
+    if (air && o.itemDrop && !o.wallOre) res.push('item:' + o.itemDrop.name);
+    else if (air && f.itemDrop) res.push('item:' + f.itemDrop.name);
+    if (!air && o.wallOre && o.itemDrop) res.push('item:' + o.itemDrop.name);
+    else if (b?.classChain?.includes('StaticWall') && b.fields.itemDrop) res.push('item:' + b.fields.itemDrop.name);
+    if (air && f.liquidDrop) res.push('liquid:' + f.liquidDrop.name);
+    return [floor, overlay, block, team, rgb, res.join(' ')];
+  });
+  const cores = raw.cores.map(c => ({ ...c, name: blk(c.block)?.localizedName ?? humanize(c.block) }));
+  fs.copyFileSync(path.join(MAP_DIR, base + '.tiles'), path.join(OUT, 'maps', base + '.tiles'));
+  fs.writeFileSync(path.join(OUT, 'maps', base + '.json'), JSON.stringify({ w: raw.w, h: raw.h, player: raw.player, names, kinds, cores, spawns: raw.spawns }));
+  return true;
+}
+// One highlight toggle per resource on the map; floor and wall ore of an item share a toggle.
+function mapResources(sc) {
+  const res = new Map();
+  for (const [obj, type] of [[sc.ores, 'item'], [sc.wallOres, 'item'], [sc.liquids, 'liquid']]) for (const [k, v] of Object.entries(obj ?? {})) {
+    const e = get(type, k), key = `${type}:${k}`;
+    if (e) res.set(key, { e, n: (res.get(key)?.n ?? 0) + v });
+  }
+  return [...res].sort((a, b) => b[1].n - a[1].n).map(([key, { e, n }]) =>
+    `<button type="button" data-res="${key}" aria-pressed="false" title="${fmt(n, 0)} tiles">${e.hasIcon ? `<img src="/icons/${e.type}/${e.name}.png" alt="">` : ''}${esc(e.localizedName)}</button>`).join('');
+}
 function sectorExtras(sc) {
   const src = `/maps/${encodeURIComponent(sc.map)}`;
+  const live = sc.map && mapData(sc);
   const map = sc.map ? `<section><h2>Map</h2>
-    <figure class="sector-map">
-      <a class="sector-map-link" href="${src}" aria-label="Open full-size map of ${esc(sc.label)}">
-        <img src="${src}" alt="Map of ${esc(sc.label)}" width="${sc.w}" height="${sc.h}" loading="lazy">
-      </a>
+    <figure class="sector-map"${live ? ` data-map="/maps/${encodeURIComponent(mapBase(sc))}" data-label="${esc(sc.label)}"` : ''}>
+      <div class="smap-stage">
+        <a class="sector-map-link" href="${src}" aria-label="Open full-size map of ${esc(sc.label)}">
+          <img src="${src}" alt="Map of ${esc(sc.label)}" width="${sc.w}" height="${sc.h}" loading="lazy">
+        </a>
+      </div>
       <figcaption>
-        <div class="sector-map-caption"><span>${sc.w} × ${sc.h} tiles</span><a href="${src}">Open full-size map ↗</a></div>
+        <div class="sector-map-caption"><span>${sc.w} × ${sc.h} tiles</span>${live ? '<span class="smap-hint">Drag to pan · pinch or Ctrl/⌘ + scroll to zoom · hover or tap a tile to inspect it</span>' : ''}<a href="${src}">Open full-size image ↗</a></div>
+        ${live ? `<div class="smap-res" role="group" aria-label="Highlight resources"><span class="muted">Highlight</span>${mapResources(sc)}</div>` : ''}
         <ul class="sector-map-legend">
           <li><span class="map-marker" aria-hidden="true"></span>Player core</li>
           <li><span class="map-marker enemy" aria-hidden="true"></span>Enemy core</li>
@@ -854,7 +902,7 @@ function sectorExtras(sc) {
         </ul>
         ${sc.hasWaves && sc.flyerSpawns ? '<p class="muted small">Flyers can enter from the map edge or spawn at enemy cores. Crosses mark drop zones, not flight paths.</p>' : ''}
       </figcaption>
-    </figure></section>` : '';
+    </figure>${live ? `<script src="${asset('map.js')}" defer></script>` : ''}</section>` : '';
   return `${map}<section><h2>Resources</h2>${resourcesHtml(sc)}</section><section><h2>Threat</h2><p><b>${esc(threatLabel(sc.threat))}</b> <span class="muted">(${fmt(sc.threat * 100, 0)}%)</span>${sc.base ? ' · enemy base' : ''}${sc.map ? '' : ` · map ${sc.w}×${sc.h}`}</p></section><section><h2>Waves</h2>${wavesHtml(sc)}</section>`;
 }
 function numberedSectorPages() {
@@ -1322,7 +1370,7 @@ for (const { map } of scanned) {
   if (map) fs.copyFileSync(path.join(path.dirname(SECTORS), 'maps', map), path.join(OUT, 'maps', map));
 }
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-for (const f of ['style.css', 'app.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
+for (const f of ['style.css', 'app.js', 'map.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
 const wasmSrc = path.join(ROOT, 'packages/nn_packer/target/wasm32-unknown-unknown/release/nn_packer.wasm');
 if (fs.existsSync(wasmSrc)) fs.copyFileSync(wasmSrc, path.join(OUT, 'assets/nn_packer.wasm'));
 let n = 0;
