@@ -451,7 +451,7 @@ const NAV = [
 function page({ title, body, crumbs = [], desc = '' }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · Mindustry Wiki</title><meta name="description" content="${esc(desc)}">
-<link rel="icon" href="/icons/block/core-shard.png"><link rel="stylesheet" href="${asset('style.css')}"></head>
+<link rel="icon" href="/icons/block/core-shard.png"><link rel="stylesheet" href="${asset('base.css')}"><link rel="stylesheet" href="${asset('style.css')}"></head>
 <body><header class="top"><a class="brand" href="/"><img src="/icons/block/core-shard.png" alt="">Mindustry&nbsp;Wiki</a>
 <nav>${NAV.map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}${SISTERS.map(([l, h]) => `<a class="sister" href="${esc(h)}">${l}&nbsp;Wiki&nbsp;↗</a>`).join('')}</nav>
 <div class="search"><input id="q" type="search" placeholder="Search…  ( / )" autocomplete="off"><div id="results"></div></div></header>
@@ -1372,7 +1372,7 @@ for (const { map } of scanned) {
   if (map) fs.copyFileSync(path.join(path.dirname(SECTORS), 'maps', map), path.join(OUT, 'maps', map));
 }
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-for (const f of ['style.css', 'app.js', 'map.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
+for (const f of ['base.css', 'style.css', 'app.js', 'map.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
 const wasmSrc = path.join(ROOT, 'packages/nn_packer/target/wasm32-unknown-unknown/release/nn_packer.wasm');
 if (fs.existsSync(wasmSrc)) fs.copyFileSync(wasmSrc, path.join(OUT, 'assets/nn_packer.wasm'));
 let n = 0;
@@ -1385,5 +1385,5 @@ calcPage();
 blueprintsPage();
 const guides = guidePages();
 home(guides);
-write('404.html', page({ title: 'Not found', body: '<h1>Not found</h1><p>Try the search box above.</p>' }));
+write('404.html', page({ title: 'Not found', body: '<section class="notfound"><h1>Not found</h1><p>Try the search box above.</p></section>' }));
 console.log(`generated ${n} content pages, ${guides.length} guides → ${OUT}`);
