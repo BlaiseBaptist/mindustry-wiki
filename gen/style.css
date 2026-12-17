@@ -247,3 +247,5 @@ ul.ctree .bstep{display:inline-flex;align-items:center;gap:.15rem}ul.ctree .bste
 .ttree.expanded .tt-view{flex:1;height:auto}
 html.tt-lock{overflow:hidden}
 .tt-list{margin-top:1rem}.tt-list summary{cursor:pointer}
+.bpv-edit{margin-top:.5rem}.bpv-edit summary{color:var(--accent);cursor:pointer}
+.bpv-edit label{display:block;margin-top:.5rem}.bpv-edit input,.bpv-edit textarea{display:block;box-sizing:border-box;width:100%;padding:.45rem;background:var(--inset);color:var(--fg);border:1px solid var(--line);border-radius:6px;font:inherit}

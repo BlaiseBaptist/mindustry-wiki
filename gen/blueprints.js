@@ -131,6 +131,7 @@
   const api = { validBridge, decode, decodeString, b64ToBytes, bytesToB64 };
   if (typeof module !== 'undefined') { module.exports = api; return; }
   root.Schematic = api;
+  if (typeof document === "undefined") return;
 
   // ---------------- page ----------------
   const $ = id => document.getElementById(id);
@@ -277,6 +278,46 @@
     lastHash = location.hash;
   }
 
+  async function attachEditor(entry, sc, head) {
+    if (!entry || (!tokens()[entry.id] && !(await sessionP).admin)) return;
+    const details = document.createElement('details');
+    details.className = 'bpv-edit';
+    details.innerHTML = `<summary>Edit blueprint</summary>
+<form><label>Name<input name="title" required maxlength="200"></label>
+<label>Description<textarea name="description" rows="3" maxlength="5000"></textarea></label>
+<div class="bp-actions"><button type="submit">Save changes</button><button type="reset">Cancel</button></div>
+<span role="alert" class="bpv-err"></span></form>`;
+    const form = details.querySelector('form');
+    const { title, description } = form.elements;
+    title.defaultValue = sc.name;
+    description.defaultValue = sc.description;
+    form.onreset = () => { details.open = false; };
+    form.onsubmit = async ev => {
+      ev.preventDefault();
+      const submit = form.querySelector('[type=submit]');
+      submit.disabled = true;
+      try {
+        const r = await fetch(`${API}/${encodeURIComponent(entry.id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'X-Delete-Token': tokens()[entry.id] ?? '' },
+          body: JSON.stringify({ name: title.value, description: description.value }),
+        });
+        const result = await r.json();
+        if (!r.ok) throw new Error(result.error ?? `server said ${r.status}`);
+        const current = lib().find(e => e.id === entry.id);
+        if (current) Object.assign(current, result);
+        renderLib();
+        if (head.isConnected) {
+          ta.value = '';
+          await show(result.str, null, false);
+        }
+      } catch (err) {
+        form.querySelector('[role=alert]').textContent = `Couldn't save: ${err.message}`;
+      } finally { submit.disabled = false; }
+    };
+    head.append(details);
+  }
+
   async function show(str, bytes, push = true) {
     const out = $('bpv-out'), err = $('bpv-err');
     err.textContent = '';
@@ -290,8 +331,8 @@
     cur = { str: str.replace(/\s+/g, ''), bytes, sc };
     const { req, count, power } = summary(sc);
     const unknown = Object.keys(count).filter(b => !D.blocks[b]);
-    const inLib = lib().some(e => e.str === cur.str);
-    setUrl(lib().find(e => e.str === cur.str), push);
+    const inLib = lib().find(e => e.str === cur.str);
+    setUrl(inLib, push);
     out.hidden = false;
     out.innerHTML = `<div class="bp"><div class="bp-head"><b class="bpv-name">${esc(sc.name)}</b> <span class="muted">${sc.tiles.length} blocks · ${sc.width}×${sc.height} tiles${power ? ` · uses up to ${fmt(Math.round(power))} power/s` : ''}</span>
 ${sc.description ? `<p class="bpv-desc">${esc(sc.description)}</p>` : ''}${sc.labels.length ? `<div class="chips">${sc.labels.map(l => `<span class="badge">${esc(l)}</span>`).join('')}</div>` : ''}</div>
@@ -301,6 +342,8 @@ ${sc.description ? `<p class="bpv-desc">${esc(sc.description)}</p>` : ''}${sc.la
 <h3>Build cost</h3><div class="chips">${Object.entries(req).sort((a, b) => (D.items[a[0]]?.o ?? 0) - (D.items[b[0]]?.o ?? 0)).map(([k, v]) => itemChip(k, v)).join('') || '<span class="muted">nothing</span>'}</div>
 <h3>Blocks</h3><div class="chips">${Object.entries(count).sort((a, b) => b[1] - a[1]).map(([k, v]) => blockChip(k, v)).join('')}</div>
 ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(esc).join(', ')} (from a mod or another version?)</p>` : ''}</div>`;
+    const head = out.querySelector('.bp-head');
+    attachEditor(inLib, sc, head);
     const cv = $('bpv-cv'), wrap = cv.parentElement;
     let px = fitPx(sc, wrap.clientWidth - 2);
     const redraw = () => draw(cv, sc, px, { links: $('bpv-links').checked, overlays: $('bpv-ov').checked });
@@ -313,7 +356,10 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
       try { await share(cur.str); } catch (x) { btn.disabled = false; btn.textContent = 'Add to the library'; $('bpv-err').textContent = `Couldn't save: ${x.message}`; return; }
       btn.textContent = 'In the library';
       await fetchLib(); renderLib();
-      setUrl(lib().find(x => x.str === cur?.str), false);
+      if (!head.isConnected) return;
+      const added = lib().find(x => x.str === cur?.str);
+      setUrl(added, false);
+      attachEditor(added, sc, head);
     };
     // hover: name the block under the cursor
     const tip = $('bpv-tip');
@@ -355,7 +401,7 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
     const r = await fetch(`${API}/${encodeURIComponent(gone.id)}`, { method: 'DELETE', headers: { 'X-Delete-Token': tokens()[gone.id] ?? '' } }).catch(() => null);
     if (r?.ok || r?.status === 404) setToken(gone.id);
     await fetchLib(); renderLib();
-    if (cur?.str === gone.str && !LIB.some(x => x.str === gone.str)) { const s = $('bpv-save'); if (s) { s.disabled = false; s.textContent = 'Add to the library'; } setUrl(null, false); }
+    if (cur?.str === gone.str && !LIB.some(x => x.str === gone.str)) { $('bpv-out').querySelector('.bpv-edit')?.remove(); const s = $('bpv-save'); if (s) { s.disabled = false; s.textContent = 'Add to the library'; } setUrl(null, false); }
   }
 
   const ta = $('bpv-in');

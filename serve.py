@@ -8,9 +8,10 @@ The one writable thing is the shared blueprint library, /api/blueprints, kept in
 data/blueprints.json next to this script (outside build/, so rebuilds never touch it):
   GET    /api/blueprints              -> [{id, str, name, w, h, n, added}]
   POST   /api/blueprints  {"str": s}  -> {id, token} (token lets that browser delete it later)
+  PATCH  /api/blueprints/<id>  {"name": ..., "description": ...} with the same permissions as DELETE
   DELETE /api/blueprints/<id>  with header X-Delete-Token: <token>, or from an admin
   GET    /api/session             -> {admin, login, local}
-Admins can remove any blueprint. They are:
+Admins can edit or remove any blueprint. They are:
   - tailnet members who come in over the tailnet rather than Funnel: Tailscale adds
     Tailscale-User-Login for them and strips any copy a client sends; Funnel (public) traffic never
     carries it and is marked with Tailscale-Funnel-Request.
@@ -111,7 +112,14 @@ def write_lib(entries):
     os.replace(tmp, LIB)
 
 
-def schematic_info(s):
+def modified_utf(text):
+    # DataOutput.writeUTF encodes UTF-16 code units separately, including surrogate pairs.
+    units = struct.iter_unpack(">H", text.encode("utf-16-be"))
+    data = "".join(chr(c) for c, in units).encode("utf-8", "surrogatepass").replace(b"\0", b"\xc0\x80")
+    return struct.pack(">H", len(data)) + data
+
+
+def schematic_info(s, edits=None):
     """Decode just enough of a schematic string (mindustry.game.Schematics) to validate it."""
     raw = base64.b64decode(s, validate=True)
     if raw[:4] != b"msch":
@@ -130,13 +138,24 @@ def schematic_info(s):
         return data[p - n:p]
 
     def utf():
-        return take(struct.unpack(">H", take(2))[0]).decode("utf-8", "replace")
+        raw_text = take(struct.unpack(">H", take(2))[0]).replace(b"\xc0\x80", b"\0")
+        text = raw_text.decode("utf-8", "surrogatepass")
+        return text.encode("utf-16-be", "surrogatepass").decode("utf-16-be", "replace")
 
     w, h = struct.unpack(">hh", take(4))
     tags = {}
+    keep = []
     for _ in range(take(1)[0]):
+        start = p
         k = utf()
         tags[k] = utf()
+        if edits and k not in edits:
+            keep.append(data[start:p])
+    if edits:
+        # Preserve the original version, unknown tags and all block/config bytes verbatim.
+        keep.extend(modified_utf(k) + modified_utf(v) for k, v in edits.items())
+        payload = data[:4] + bytes([len(keep)]) + b"".join(keep) + data[p:]
+        return base64.b64encode(raw[:5] + zlib.compress(payload)).decode("ascii")
     for _ in range(take(1)[0]):
         utf()
     (n,) = struct.unpack(">i", take(4))
@@ -297,7 +316,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     # ---- shared blueprint library ----
     def _admin(self):
-        """Who may remove any blueprint: a tailnet login, "local", or None."""
+        """Who may edit or remove any blueprint: a tailnet login, "local", or None."""
         login = tailnet_login(self.headers)
         if login:
             return login
@@ -364,7 +383,27 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             write_lib(entries)
         return self._json(201, {"id": e["id"], "token": tok})
 
+    def do_PATCH(self):
+        if not self.path.startswith("/api/blueprints/"):
+            return self._refuse()
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 65536:
+                return self._json(413, {"error": "too large"})
+            body = json.loads(self.rfile.read(size))
+            name, desc = body["name"], body["description"]
+            if not isinstance(name, str) or not name.strip() or len(name) > 200:
+                raise ValueError
+            if not isinstance(desc, str) or len(desc) > 5000:
+                raise ValueError
+        except (KeyError, TypeError, ValueError, RecursionError):
+            return self._json(400, {"error": "invalid name or description"})
+        return self._change({"name": name.strip(), "description": desc})
+
     def do_DELETE(self):
+        return self._change()
+
+    def _change(self, edits=None):
         pre = "/api/blueprints/"
         if not self.path.startswith(pre):
             return self._refuse()
@@ -376,10 +415,24 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self._json(404, {"error": "no such blueprint"})
             owner = tok and hmac.compare_digest(hit["tok"], token_hash(tok))
             if not owner and not self._admin():
-                return self._json(403, {"error": "only the browser that shared it can remove it"})
-            entries.remove(hit)
+                return self._json(403, {"error": "only the browser that shared it can change it"})
+            if edits:
+                if not self._admin() and not uploads.allow(self._client()):
+                    return self._json(429, {"error": "too many uploads, try again later"})
+                try:
+                    updated = schematic_info(hit["str"], edits)
+                except (ValueError, struct.error, zlib.error):
+                    return self._json(400, {"error": "cannot encode schematic metadata"})
+                others = [e["str"] for e in entries if e is not hit]
+                if updated in others:
+                    return self._json(409, {"error": "that blueprint already exists"})
+                if len(updated) > MAX_STR or sum(map(len, others)) + len(updated) > MAX_LIB_BYTES:
+                    return self._json(413, {"error": "too large"})
+                hit.update(str=updated, name=edits["name"])
+            else:
+                entries.remove(hit)
             write_lib(entries)
-        return self._json(200, {"ok": True})
+        return self._json(200, {"str": updated, "name": edits["name"]} if edits else {"ok": True})
 
     def _refuse(self):
         self.send_response(405)
@@ -387,7 +440,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    do_PUT = do_PATCH = do_OPTIONS = do_CONNECT = do_TRACE = _refuse
+    do_PUT = do_OPTIONS = do_CONNECT = do_TRACE = _refuse
 
     def log_message(self, fmt, *args):
         pass  # no access logs
