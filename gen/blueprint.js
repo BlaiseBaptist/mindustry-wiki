@@ -8602,7 +8602,13 @@
     const to = (t, [dx, dy]) => origin.get(key(t.x + dx, t.y + dy)) ?? { x: t.x + dx, y: t.y + dy };
     for (const t of lay.tiles) {
       const c = t.config;
-      if (c?.point) add('bridge', t, to(t, c.point));
+      if (c?.point) {
+        const [dx, dy] = c.point, target = origin.get(key(t.x + dx, t.y + dy));
+        const range = { 'bridge-conveyor': 4, 'bridge-conduit': 4, 'phase-conveyor': 12, 'phase-conduit': 12 }[t.block];
+        if (range && target?.block === t.block && (dx === 0) !== (dy === 0) && Math.abs(dx + dy) <= range) {
+          add('bridge', t, target);
+        }
+      }
       if (c?.links) for (const p of c.links) add('power', t, to(t, p));
       // Duct bridges and reinforced bridge conduits link to the first one of
       // their own kind up to 4 tiles ahead.
