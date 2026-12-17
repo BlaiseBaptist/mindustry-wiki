@@ -12,8 +12,8 @@ const GUIDES = process.env.GUIDES ?? path.join(ROOT, 'vendor/wiki/docs');
 
 const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
 // Every landable campaign sector, with map images beside the scan in maps/.
-// Sister wiki, served under /factorio/ on the same endpoint by the shared nginx proxy; override with SISTER_URL.
-const SISTER_URL = process.env.SISTER_URL ?? '/factorio/';
+// Sister wiki on its own tailnet name (same machine, shared nginx proxy); override with SISTER_URL.
+const SISTER_URL = process.env.SISTER_URL ?? 'https://factorio.tail2b35ba.ts.net/';
 const SECTORS = process.env.SECTORS ?? path.join(path.dirname(DATA), 'sectors.json');
 const SECTOR_SCAN = (() => { try { return JSON.parse(fs.readFileSync(SECTORS, 'utf8')); } catch { return {}; } })();
 // Cache-busting: assets are cached by browsers, so every reference carries a content hash.
