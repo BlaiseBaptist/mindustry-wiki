@@ -23,6 +23,10 @@ The generator takes three inputs besides the model and request:
    example, with non-overlapping positive footprints, at most A blocks fit
    in total area A. If every allowed block costs at most M items, A × M is
    enough. The seed's cost is **not** a safe ceiling for smaller areas.
+   [Ceiling.caps](Ceiling.bend) builds every ceiling the law needs from
+   one model fact: a legal schematic costs at most `price` items per tile
+   of its rectangle. The ceiling at total area A is then A × `price`,
+   across all copies.
 
 The [proof](PROOF.bend) implements the law with this [search](Generate.bend):
 
@@ -82,7 +86,11 @@ build it once for a class of game rules, not add a proof per recipe.
    of every rival, including alternative routes. Use inventory or throughput
    bounds to prune only when proved sound. Every remaining rival needs a
    service decision. Benchmark this reference search before optimizing it.
-4. **Connect the calculator.** Prove the cost ceiling from the block table.
+4. **Connect the calculator.** Prove the per-tile price that
+   [Ceiling.caps](Ceiling.bend) takes. The block table bounds each block's
+   cost per footprint tile; the model must also show that footprints lie
+   inside the rectangle without overlapping and that `items` sums the
+   placed blocks' costs.
    [Blueprint.factory](gen/blueprint.js) may suggest a seed after independent
    feasibility checking. To cover every feasible request, also provide a
    complete seed search or a constructive existence proof for the supported

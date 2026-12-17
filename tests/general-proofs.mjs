@@ -11,7 +11,7 @@ function verdict(file) {
 }
 
 for (const file of [
-  'PROOF.bend', 'Delivery.bend', 'Generate.bend', 'tests/search.bend', 'tests/delivery.bend', 'tests/generate.bend'
+  'PROOF.bend', 'Delivery.bend', 'Generate.bend', 'Ceiling.bend', 'tests/search.bend', 'tests/delivery.bend', 'tests/generate.bend'
 ]) {
   test(`BendTT verifies ${file}`, () => {
     assert.equal(verdict(file), 'ALL PROOFS CHECK');
@@ -26,7 +26,10 @@ for (const [file, location, reason, before, after, expected] of [
     /expected : .*Nat\.cmp\(area, b\).*Nat\.cmp\(cost, d\).*\s+- observed : True\{\}/],
   ['tests/generate.bend', 'improves', 'a false cost ceiling',
     '(1n, d => p => %Probe.identity', '(0n, d => p => %Probe.identity',
-    /expected : score\(1n, Probe\.index\(d, 2n\)\)\s+- observed : score\(1n, Probe\.index\(d, 1n\)\)/]
+    /expected : score\(1n, Probe\.index\(d, 2n\)\)\s+- observed : score\(1n, Probe\.index\(d, 1n\)\)/],
+  ['Ceiling.bend', 'bound', 'a cost ceiling that ignores copies',
+    'scale(n, Nat.mul(w(x), h(x)), price, items(x), per_tile(x, legal))', 'per_tile(x, legal)',
+    /expected : I\.covers\(Nat\.mul\(n, bound~items\(x\)\).*\s+- observed : I\.covers\(bound~items\(x\),/]
 ]) {
   test(`Bend rejects a proof with ${reason}`, () => {
     const fixture = readFileSync(file, 'utf8');
