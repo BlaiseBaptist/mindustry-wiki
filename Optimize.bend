@@ -1,5 +1,5 @@
 import Base
-import ./LAWS.bend as Laws
+import ./Objective.bend as Laws
 import ./Search.bend as Search
 
 # The fixed model supplies placement and service for arbitrary byte strings.

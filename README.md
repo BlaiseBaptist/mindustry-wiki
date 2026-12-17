@@ -33,7 +33,15 @@ Run `npm run test:proofs` with Bend 2.0.41 and Lean 4.34.0 on PATH, or
 set `BEND` to the Bend executable. The checks use `--verdict` to recheck
 the proofs with the independent BendTT kernel. No wiki build is needed.
 
-The same proof applies to every request, without recipe-specific rules:
+The [generator law](LAWS.bend) requires an optimal deployment given any feasible
+seed, a complete exact-score decision procedure and proved cost ceilings.
+[Its proof](PROOF.bend) runs the [optimizer](Generate.bend), rather than
+checking a caller-supplied optimum. Run `bend PROOF.bend --verdict` to check
+the law directly. See
+[the algorithm and its proof](calculator-backend.md) for the guarantees and
+what we still need to implement for Mindustry.
+
+The underlying model and the partial search path are also recipe-independent:
 
 - `Optimize.feasible` describes **any** legal nonempty schematic and positive
   copy count satisfying the request at an exact total area and total cost.
