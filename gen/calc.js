@@ -1015,6 +1015,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     const by = Object.entries(pool).filter(([, v]) => v > 1e-9); // byproducts nobody used
     lastNodes = nodes;
     bpRun++; bpPending = false; // the blueprint panel is replaced below
+    const keep = placeOf(lastHit);
     $('c-out').innerHTML = `<div class="calc-sum">
 <div class="sumcard"><h3>Buildings</h3>${bl.map(l => `<div class="sline"><a href="${B[l.block].url}">${ic(B[l.block].icon)}${lineName(l)}</a><b>${perTile(l.recipe) ? countTxt(l.recipe, l.count) : ceilN(l.count)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>
@@ -1025,6 +1026,24 @@ ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${res
 ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i) => n.selfPower ? `<li class="gen-head muted">Power for everything above:</li>${nodeHtml(n)}`
     : n.odFuel && !nodes[i - 1]?.odFuel ? `<li class="gen-head muted">Fuel for one ${esc(odInfo().name)}:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>`}
 <p class="muted small">Drills and floor pumps are counted in ore or liquid tiles covered (ore wall tiles faced, for beam drills); their power and boost use assume fully covered buildings. Boosts only where ticked. Fractional numbers in brackets show exact need; build the rounded-up count.</p>`;
+    restorePlace(keep);
+  }
+
+  // Re-rendering the output can resize what sits above the control that was just clicked
+  // (the power comparison, the summary), which would slide that control away from the
+  // pointer. Remember where the clicked control's row was on screen and scroll it back.
+  let lastHit = null;
+  for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, e => { lastHit = e.target; }, true);
+  const ANCHOR = '.row, tr, .bp-row, .cmp h2, .sumcard';
+  function placeOf(el) {
+    const a = el?.isConnected && $('c-out').contains(el) && el.closest(ANCHOR);
+    if (!a) return null;
+    const sel = a.matches('tr') ? 'tr' : ANCHOR.split(', ').find(s => a.matches(s));
+    return { sel, i: [...$('c-out').querySelectorAll(sel)].indexOf(a), top: a.getBoundingClientRect().top };
+  }
+  function restorePlace(p) {
+    const a = p && $('c-out').querySelectorAll(p.sel)[p.i];
+    if (a) window.scrollBy(0, a.getBoundingClientRect().top - p.top);
   }
 
   // events
