@@ -225,7 +225,7 @@
   const tokens = () => { try { return JSON.parse(localStorage.getItem(TOK_KEY) ?? '{}'); } catch { return {}; } };
   const setToken = (id, t) => { try { const m = tokens(); if (t) m[id] = t; else delete m[id]; localStorage.setItem(TOK_KEY, JSON.stringify(m)); } catch {} };
   let LIB = [];
-  // visitors on the tailnet-only URL can remove anything; the public (Funnel) URL can't
+  // the local site and visitors on the tailnet-only URL can remove anything; the public (Funnel) URL can't
   const sessionP = fetch('/api/session', { cache: 'no-store' }).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   const lib = () => LIB;
   async function fetchLib() {
@@ -327,7 +327,7 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
     $('bpv-lib-empty').hidden = !!l.length;
     box.innerHTML = l.map((e, i) => `<div class="bpv-card" data-i="${i}"><a class="bpv-thumb" href="${esc(idHash(e.id))}" title="Show"><canvas></canvas></a>
 <div class="bpv-cname" title="${esc(e.name)}">${esc(e.name)}</div><div class="muted small">${e.n} blocks · ${e.w}×${e.h}</div>
-<div class="bpv-cact"><button type="button" data-copy="${i}">Copy</button>${mine[e.id] || admin ? `<button type="button" data-del="${i}" title="Remove from the library (${mine[e.id] ? 'you shared this one' : 'tailnet admin'})">✕</button>` : ''}</div></div>`).join('');
+<div class="bpv-cact"><button type="button" data-copy="${i}">Copy</button>${mine[e.id] || admin ? `<button type="button" data-del="${i}" title="Remove from the library (${mine[e.id] ? 'you shared this one' : 'admin'})">✕</button>` : ''}</div></div>`).join('');
     for (const card of box.querySelectorAll('.bpv-card')) {
       const e = l[+card.dataset.i];
       try { const sc = await decodeString(e.str); await draw(card.querySelector('canvas'), sc, fitPx(sc, 150, 110), { links: false, overlays: false }); } catch { card.classList.add('bad'); }

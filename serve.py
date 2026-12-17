@@ -8,12 +8,17 @@ The one writable thing is the shared blueprint library, /api/blueprints, kept in
 data/blueprints.json next to this script (outside build/, so rebuilds never touch it):
   GET    /api/blueprints              -> [{id, str, name, w, h, n, added}]
   POST   /api/blueprints  {"str": s}  -> {id, token} (token lets that browser delete it later)
-  DELETE /api/blueprints/<id>  with header X-Delete-Token: <token>, or from a tailnet admin
-  GET    /api/session             -> {admin, login}
-Admins are visitors on the tailnet-only URL: Tailscale Serve adds Tailscale-User-Login for signed-in
-tailnet users and strips any copy a client sends; Funnel (public) traffic never carries it and is
-marked with Tailscale-Funnel-Request. The server only listens on 127.0.0.1, so nothing else can
-reach it to forge the header.
+  DELETE /api/blueprints/<id>  with header X-Delete-Token: <token>, or from an admin
+  GET    /api/session             -> {admin, login, local}
+Admins can remove any blueprint. They are:
+  - visitors on the tailnet-only URL: Tailscale Serve adds Tailscale-User-Login for signed-in tailnet
+    users and strips any copy a client sends; Funnel (public) traffic never carries it and is marked
+    with Tailscale-Funnel-Request.
+  - the local site: requests made on this machine straight to the server (http://localhost:<port>).
+    Everything Tailscale proxies carries X-Forwarded-For/-Host, so a loopback request without them
+    did not come through Serve or Funnel. The Host must be localhost too, so a web page can't reach
+    it by rebinding its own domain to 127.0.0.1.
+Public uploads are rate limited, and the library has a total size cap.
 Every upload is decoded here to check it is a real schematic; name/size come from the data itself.
 """
 import base64, hashlib, hmac, http.server, io, json, os, re, secrets, struct, sys, threading, time, urllib.parse, zlib
@@ -82,6 +87,11 @@ def inject_dev_theme(body):
 MAX_STR = 400_000      # base64 chars per schematic
 MAX_ENTRIES = 5000
 MAX_TILES = 100_000
+MAX_LIB_BYTES = 64 << 20   # whole library on disk
+RATE_WINDOW = 3600         # seconds
+RATE_PER_CLIENT = 30       # public uploads per client per window
+RATE_GLOBAL = 300          # public uploads from everyone per window
+REQUEST_TIMEOUT = 30       # seconds a client may take to send its request
 lib_lock = threading.Lock()
 
 
@@ -140,6 +150,56 @@ def tailnet_login(headers):
     return (headers.get("Tailscale-User-Login") or "").strip() or None
 
 
+LOOPBACK = {"127.0.0.1", "::1", "::ffff:127.0.0.1"}
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
+PROXY_HEADERS = ("X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "Forwarded",
+                 "Tailscale-Funnel-Request", "Tailscale-User-Login")
+
+
+def request_host(headers):
+    h = (headers.get("Host") or "").strip().lower()
+    if h.startswith("["):
+        return h[: h.find("]") + 1]
+    return h.split(":", 1)[0]
+
+
+def is_local(headers, peer):
+    """A request made on this machine straight to the server, not proxied by Tailscale."""
+    if peer not in LOOPBACK:
+        return False
+    if any(headers.get(h) is not None for h in PROXY_HEADERS):
+        return False
+    return request_host(headers) in LOCAL_HOSTS
+
+
+class RateLimit:
+    """Sliding-window upload counter, per client and overall."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.hits = {}
+        self.all = []
+
+    def allow(self, client, now=None):
+        now = time.monotonic() if now is None else now
+        cut = now - RATE_WINDOW
+        with self.lock:
+            self.all = [t for t in self.all if t > cut]
+            mine = [t for t in self.hits.get(client, ()) if t > cut]
+            if len(self.all) >= RATE_GLOBAL or len(mine) >= RATE_PER_CLIENT:
+                self.hits[client] = mine
+                return False
+            mine.append(now)
+            self.all.append(now)
+            self.hits[client] = mine
+            if len(self.hits) > 10_000:
+                self.hits = {k: v for k, v in self.hits.items() if v and v[-1] > cut}
+            return True
+
+
+uploads = RateLimit()
+
+
 def token_hash(t):
     return hashlib.sha256(t.encode()).hexdigest()
 
@@ -154,6 +214,7 @@ HEADERS = {
 class Handler(http.server.SimpleHTTPRequestHandler):
     server_version = "wiki"
     sys_version = ""
+    timeout = REQUEST_TIMEOUT  # drop clients that stall mid-request
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(ROOT), **kw)
@@ -204,7 +265,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().send_head()
 
     def translate_path(self, path):
-        p = Path(super().translate_path(path)).resolve()
+        try:
+            p = Path(super().translate_path(path)).resolve()
+        except (ValueError, OSError):  # e.g. an encoded NUL byte
+            return str(ROOT / "__forbidden__")
         # stay inside the site root, refuse dotfiles anywhere in the path
         if (p != ROOT and ROOT not in p.parents) or any(part.startswith(".") for part in p.relative_to(ROOT).parts if p != ROOT):
             return str(ROOT / "__forbidden__")
@@ -230,6 +294,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().send_error(code, message, explain)
 
     # ---- shared blueprint library ----
+    def _admin(self):
+        """Who may remove any blueprint: a tailnet login, "local", or None."""
+        login = tailnet_login(self.headers)
+        if login:
+            return login
+        return "local" if is_local(self.headers, self.client_address[0]) else None
+
+    def _client(self):
+        # Tailscale overwrites X-Forwarded-For with the real source address, and nothing else can
+        # reach this loopback-only server, so the header identifies the client.
+        return (self.headers.get("X-Forwarded-For") or self.client_address[0]).strip()
+
     def _json(self, code, obj):
         body = json.dumps(obj, separators=(",", ":")).encode()
         self.send_response(code)
@@ -246,7 +322,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(200, [{k: v for k, v in e.items() if k != "tok"} for e in entries])
         if self.path.split("?")[0] == "/api/session":
             login = tailnet_login(self.headers)
-            return self._json(200, {"admin": bool(login), "login": login})
+            local = not login and is_local(self.headers, self.client_address[0])
+            return self._json(200, {"admin": bool(login or local), "login": login, "local": local})
         return super().do_GET()
 
     def do_POST(self):
@@ -258,8 +335,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             n = -1
         if not 0 < n <= MAX_STR + 1000:
             return self._json(413, {"error": "too large"})
+        if not self._admin() and not uploads.allow(self._client()):
+            return self._json(429, {"error": "too many uploads, try again later"})
         try:
-            s = "".join(str(json.loads(self.rfile.read(n))["str"]).split())
+            body = self.rfile.read(n)
+        except OSError:
+            self.close_connection = True
+            return None
+        try:
+            s = "".join(str(json.loads(body)["str"]).split())
             if len(s) > MAX_STR:
                 raise ValueError("too large")
             info = schematic_info(s)
@@ -270,7 +354,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             for e in entries:
                 if e["str"] == s:
                     return self._json(200, {"id": e["id"], "dup": True})
-            if len(entries) >= MAX_ENTRIES:
+            if len(entries) >= MAX_ENTRIES or sum(len(x["str"]) for x in entries) + len(s) > MAX_LIB_BYTES:
                 return self._json(507, {"error": "library full"})
             tok = secrets.token_urlsafe(18)
             e = {"id": secrets.token_hex(6), "str": s, **info, "added": int(time.time() * 1000), "tok": token_hash(tok)}
@@ -289,7 +373,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not hit:
                 return self._json(404, {"error": "no such blueprint"})
             owner = tok and hmac.compare_digest(hit["tok"], token_hash(tok))
-            if not owner and not tailnet_login(self.headers):
+            if not owner and not self._admin():
                 return self._json(403, {"error": "only the browser that shared it can remove it"})
             entries.remove(hit)
             write_lib(entries)
