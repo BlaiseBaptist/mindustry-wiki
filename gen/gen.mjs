@@ -1135,6 +1135,7 @@ function recipes() {
         const r = base(b, 'drill');
         r.outputs[it.name] = 60 / (f.drillTime + (f.hardnessDrillMultiplier ?? 50) * it.fields.hardness) * size * size * mult(b, it);
         addConsumers(r, b, null);
+        r.tiles = size * size; // output is per drill on full ore; it scales with ore tiles covered
         r.note = 'on a fully covered ore patch';
         out.push(r);
       }
@@ -1144,12 +1145,14 @@ function recipes() {
         const r = base(b, 'drill');
         r.outputs[it.name] = 60 / f.drillTime * size * mult(b, it);
         addConsumers(r, b, null);
+        r.tiles = size;
         r.note = 'facing a full wall of ore';
         out.push(r);
       }
     } else if (ch.includes('WallCrafter') && f.output) {
       const r = base(b, 'drill');
       r.outputs[f.output.name] = 60 / f.drillTime * size;
+      r.tiles = size;
       addConsumers(r, b, null);
       r.note = `facing ${humanize(f.attribute?.name ?? '')} walls`;
       out.push(r);
