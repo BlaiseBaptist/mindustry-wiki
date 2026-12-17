@@ -12,8 +12,8 @@ const GUIDES = process.env.GUIDES ?? path.join(ROOT, 'vendor/wiki/docs');
 
 const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
 // Every landable campaign sector, with map images beside the scan in maps/.
-// Sister wiki on its own tailnet name (same machine, shared nginx proxy); override with SISTER_URL.
-const SISTER_URL = process.env.SISTER_URL ?? 'https://factorio.tail2b35ba.ts.net/';
+// Sister wikis on their own tailnet names (same machine, shared nginx proxy); SISTER_URL / SHAPEZ_URL override.
+const SISTERS = [['Factorio', process.env.SISTER_URL ?? 'https://factorio.tail2b35ba.ts.net/'], ['shapez.io', process.env.SHAPEZ_URL ?? 'https://shapez.tail2b35ba.ts.net/']];
 const SECTORS = process.env.SECTORS ?? path.join(path.dirname(DATA), 'sectors.json');
 const SECTOR_SCAN = (() => { try { return JSON.parse(fs.readFileSync(SECTORS, 'utf8')); } catch { return {}; } })();
 // Cache-busting: assets are cached by browsers, so every reference carries a content hash.
@@ -453,10 +453,10 @@ function page({ title, body, crumbs = [], desc = '' }) {
 <title>${esc(title)} · Mindustry Wiki</title><meta name="description" content="${esc(desc)}">
 <link rel="icon" href="/icons/block/core-shard.png"><link rel="stylesheet" href="${asset('style.css')}"></head>
 <body><header class="top"><a class="brand" href="/"><img src="/icons/block/core-shard.png" alt="">Mindustry&nbsp;Wiki</a>
-<nav>${NAV.map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}<a class="sister" href="${esc(SISTER_URL)}">Factorio&nbsp;Wiki&nbsp;↗</a></nav>
+<nav>${NAV.map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}${SISTERS.map(([l, h]) => `<a class="sister" href="${esc(h)}">${l}&nbsp;Wiki&nbsp;↗</a>`).join('')}</nav>
 <div class="search"><input id="q" type="search" placeholder="Search…  ( / )" autocomplete="off"><div id="results"></div></div></header>
 <main>${crumbs.length ? `<div class="crumbs">${crumbs.map(([h, l]) => h ? `<a href="${h}">${esc(l)}</a>` : `<span>${esc(l)}</span>`).join(' › ')}</div>` : ''}${body}</main>
-<footer>Generated from Mindustry <b>${esc(VERSION)}</b> game data · guides from <a href="https://github.com/MindustryGame/wiki">MindustryGame/wiki</a> · built ${new Date().toISOString().slice(0, 10)}</footer>
+<footer>Generated from Mindustry <b>${esc(VERSION)}</b> game data · guides from <a href="https://github.com/MindustryGame/wiki">MindustryGame/wiki</a> · sister wikis: ${SISTERS.map(([l, h]) => `<a href="${esc(h)}">${l}</a>`).join(' · ')} · built ${new Date().toISOString().slice(0, 10)}</footer>
 <script src="${asset('app.js')}" defer></script></body></html>`;
 }
 function write(rel, html) {
@@ -1301,7 +1301,7 @@ function blueprintsPage() {
 function home(guides) {
   const card = (h, label, count, icon) => `<a class="card" href="${h}">${icon ? `<img src="${icon}" alt="">` : ''}<b>${label}</b><span>${count}</span></a>`;
   const cnt = t => C[t].filter(isListed).length;
-  const body = `<section class="welcome"><h1>Mindustry Wiki</h1><p>Complete, ad-free reference generated directly from the game's own data for <b>v${esc(VERSION)}</b>: every block, unit, item, recipe and research cost, plus the official guides. Looking for Factorio? See the sister <a href="${esc(SISTER_URL)}">Factorio Wiki</a>.</p>
+  const body = `<section class="welcome"><h1>Mindustry Wiki</h1><p>Complete, ad-free reference generated directly from the game's own data for <b>v${esc(VERSION)}</b>: every block, unit, item, recipe and research cost, plus the official guides. Sister wikis: ${SISTERS.map(([l, h]) => `<a href="${esc(h)}">${l} Wiki</a>`).join(' · ')}.</p>
 <input id="bigq" type="search" placeholder="Search blocks, units, items, logic…" autofocus></section>
 <div class="cards">${card('/item/', 'Items', cnt('item'), '/icons/item/copper.png')}${card('/liquid/', 'Liquids', cnt('liquid'), '/icons/liquid/water.png')}${card('/block/', 'Blocks', C.block.filter(b => b.kind !== 'environment' && b.kind !== 'special').length, '/icons/block/duo.png')}${card('/block/#environment', 'Environment', C.block.filter(b => b.kind === 'environment').length, '/icons/block/ore-copper.png')}${card('/unit/', 'Units', cnt('unit'), '/icons/unit/dagger.png')}${card('/status/', 'Status effects', cnt('status'), '/icons/status/burning.png')}${card('/planet/', 'Planets & sectors', C.planet.length + C.sector.length, '')}${card('/tech/', 'Tech trees', data.tech.filter(n => !n.parent).length, '/icons/block/core-foundation.png')}${card('/calc/', 'Calculator', 'chains', '/icons/block/silicon-smelter.png')}${card('/blueprints/', 'Blueprints', 'viewer', '/icons/block/conveyor.png')}${card('/logic/', 'Logic reference', data.logic.statements.length + ' instr.', '/icons/block/micro-processor.png')}${card('/guides/', 'Guides', guides.length, '/icons/block/logic-display.png')}</div>
 <h2>Block categories</h2><div class="cards small">${BLOCK_CATS.filter(c => c[0] !== 'special' && c[0] !== 'environment').map(([k, l]) => { const ex = C.block.find(b => b.kind === k && b.hasIcon); return card(`/block/#${k}`, l, C.block.filter(b => b.kind === k).length, ex ? `/icons/block/${ex.name}.png` : ''); }).join('')}</div>`;
