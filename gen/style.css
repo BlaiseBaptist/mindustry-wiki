@@ -227,3 +227,23 @@ ul.ctree .bstep{display:inline-flex;align-items:center;gap:.15rem}ul.ctree .bste
 .bpv-thumb{display:grid;place-items:center;height:120px;background:#0e0e10;border:1px solid var(--line);border-radius:6px;cursor:pointer;padding:0}.bpv-thumb:hover{border-color:var(--accent)}
 .bpv-cname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bpv-cact{display:flex;gap:.3rem;margin-top:.2rem}.bpv-cact button{flex:1;background:var(--btn-bg);border:1px solid var(--btn-line);color:var(--accent);border-radius:6px;padding:.2rem .5rem;font:inherit;cursor:pointer}.bpv-cact button[data-del]{flex:none;color:var(--muted);background:none;border-color:var(--line)}.bpv-cact button[data-del]:hover{color:var(--bad)}
 .sector-map.expanded .sector-map-caption a[href="#map"]{display:none}
+/* tech tree diagram: the research dialog's look (Tex.buttonOver nodes, Pal.accent lines) */
+.ttree{margin:1rem 0}
+.tt-view{position:relative;height:min(76vh,900px);background:#000;border:1px solid var(--line);border-radius:8px;overflow:auto;outline:none;user-select:none;-webkit-user-select:none}
+.ttree.live .tt-view{overflow:hidden;touch-action:none;cursor:grab}.ttree.live .tt-view.grabbing{cursor:grabbing}
+.tt-view:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.tt-world{position:relative;transform-origin:0 0}
+.tt-world svg{position:absolute;inset:0;overflow:visible}
+.tt-world path{fill:none;stroke:#ffd37f;stroke-width:4;stroke-linejoin:miter}
+.tt-node{position:absolute;width:60px;height:60px;box-sizing:border-box;display:grid;place-items:center;border-style:solid;border-width:12px;border-image:url(/icons/ui/button-over.png) 12 fill / 12px stretch;image-rendering:pixelated;color:#fff;text-decoration:none;font-size:13px}
+.tt-node img{width:32px;height:32px;image-rendering:pixelated;pointer-events:none}
+.tt-node:hover{filter:brightness(1.35)}.tt-node:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tt-tools{position:absolute;top:.6rem;right:.6rem;display:none;flex-direction:column;gap:.3rem;z-index:3}.ttree.live .tt-tools{display:flex}
+.tt-tools button{width:34px;height:34px;display:grid;place-items:center;padding:0;font-size:18px;line-height:1;color:var(--fg);background:rgba(24,25,34,.88);border:1px solid var(--line);border-radius:7px;cursor:pointer}
+.tt-tools button:hover{border-color:var(--accent)}
+.tt-tip{position:absolute;z-index:4;display:flex;flex-direction:column;gap:.25rem;max-width:280px;padding:.45rem .6rem;background:rgba(24,25,34,.95);border:1px solid var(--line);border-radius:7px;color:var(--fg);font-size:.85em;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.tt-tip[hidden]{display:none}.tt-tip .chips{flex-wrap:wrap}.tt-tip .chip{padding:0 .3rem 0 .1rem}.tt-tip .ic{width:16px;height:16px}
+.ttree.expanded{position:fixed;inset:0;z-index:50;margin:0;padding:.6rem;background:var(--bg);display:flex;flex-direction:column}
+.ttree.expanded .tt-view{flex:1;height:auto}
+html.tt-lock{overflow:hidden}
+.tt-list{margin-top:1rem}.tt-list summary{cursor:pointer}

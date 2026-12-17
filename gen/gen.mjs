@@ -985,18 +985,64 @@ function unitTrees() {
 }
 
 // ---------- tech tree ----------
+// Draws a tree the way the game's research dialog does. The dumper runs the dialog's own layout
+// (BranchTreeLayout, 60-unit nodes, 20-unit gaps), so the positions match the game exactly.
+// As in ResearchDialog.View: nodes are Tex.buttonOver squares with a 32-unit icon, joined by
+// 4-unit lines (Pal.accent once researched) that run straight when the step is a short exact
+// diagonal and otherwise go across from the parent and then up or down into the child.
+const TT_NODE = 60, TT_PAD = 40;
+// Children within one tree. A few items and liquids sit in both planets' trees, so the
+// content-keyed techChildren would graft one tree's branches onto the other.
+const treeKids = new Map();
+for (const n of data.tech) if (n.parent) { const k = `${n.root}|${n.parent.$ref}:${n.parent.name}`; if (!treeKids.has(k)) treeKids.set(k, []); treeKids.get(k).push(n); }
+const treeOf = n => n.root || data.tech.find(c => c.parent?.$ref === n.content.$ref && c.parent.name === n.content.name)?.root || '';
+const kidsIn = (tree, n) => treeKids.get(`${tree}|${n.content.$ref}:${n.content.name}`) ?? [];
+function techDiagram(root) {
+  const nodes = [], tree = treeOf(root);
+  const walk = n => { nodes.push(n); for (const k of kidsIn(tree, n)) walk(k); };
+  walk(root);
+  if (nodes.some(n => typeof n.x !== 'number')) return '';
+  const h = TT_NODE / 2;
+  const minX = Math.min(...nodes.map(n => n.x)) - h - TT_PAD, maxX = Math.max(...nodes.map(n => n.x)) + h + TT_PAD;
+  const minY = Math.min(...nodes.map(n => -n.y)) - h - TT_PAD, maxY = Math.max(...nodes.map(n => -n.y)) + h + TT_PAD;
+  const W = Math.round(maxX - minX), H = Math.round(maxY - minY);
+  const X = n => +(n.x - minX).toFixed(2), Y = n => +(-n.y - minY).toFixed(2); // game y points up
+  const lines = [];
+  for (const n of nodes) for (const c of kidsIn(tree, n)) {
+    const dx = Math.abs(n.x - c.x), dy = Math.abs(n.y - c.y);
+    lines.push(Math.abs(dy - dx) <= 1 && dx + dy <= TT_NODE * 3
+      ? `M${X(n)} ${Y(n)}L${X(c)} ${Y(c)}`
+      : `M${X(n)} ${Y(n)}H${X(c)}V${Y(c)}`);
+  }
+  const tips = [];
+  const cells = nodes.map((n, i) => {
+    const e = refOf(n.content);
+    const name = e?.localizedName ?? humanize(n.content.name);
+    tips.push(`<div data-i="${i}"><b>${esc(name)}</b>${n.requirements?.length ? stacks(n.requirements, { compact: true }) : '<small>Free</small>'}</div>`);
+    const img = e?.hasIcon ? `<img src="/icons/${e.type}/${e.name}.png" alt="" loading="lazy" draggable="false">` : `<span>${esc(name.slice(0, 2))}</span>`;
+    return `<a class="tt-node" data-i="${i}" href="${e ? url(e) : '#'}" style="left:${X(n) - h}px;top:${Y(n) - h}px" aria-label="${esc(name)}">${img}</a>`;
+  });
+  return `<figure class="ttree"><div class="tt-view" tabindex="0" aria-label="Tech tree diagram">
+<div class="tt-world" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${lines.join('')}"/></svg>${cells.join('')}</div>
+<div class="tt-tools"><button type="button" data-z="1" aria-label="Zoom in">+</button><button type="button" data-z="-1" aria-label="Zoom out">−</button><button type="button" data-fit aria-label="Fit the whole tree">⤢</button><button type="button" data-expand aria-label="Full screen">⛶</button></div>
+<div class="tt-tip" hidden></div></div>
+<figcaption class="muted">Laid out exactly as in the game's research dialog, shown fully researched. Drag to pan; pinch, Ctrl/⌘ + scroll or the buttons to zoom. Hover or focus a node for its research cost; click to open its page.</figcaption>
+<div class="tt-tips" hidden>${tips.join('')}</div></figure>`;
+}
 function techPages() {
   const roots = data.tech.filter(n => !n.parent);
-  const renderNode = n => {
+  const renderNode = (n, tree) => {
     const e = refOf(n.content);
-    const kids = techChildren.get(`${n.content.$ref}:${n.content.name}`) ?? [];
-    return `<li>${chip(e)}${n.requirements?.length ? ` <span class="cost">${stacks(n.requirements, { compact: true })}</span>` : ''}${kids.length ? `<ul>${kids.map(renderNode).join('')}</ul>` : ''}</li>`;
+    const kids = kidsIn(tree, n);
+    return `<li>${chip(e)}${n.requirements?.length ? ` <span class="cost">${stacks(n.requirements, { compact: true })}</span>` : ''}${kids.length ? `<ul>${kids.map(k => renderNode(k, tree)).join('')}</ul>` : ''}</li>`;
   };
   let idx = '<h1>Tech Trees</h1><ul class="cards">';
   for (const r of roots) {
     const e = refOf(r.content);
     const slug = planetsOf(e)[0] ?? r.root ?? e.name;
-    write(`tech/${slug}/index.html`, page({ title: `Tech tree: ${slug}`, crumbs: [['/', 'Home'], ['/tech/', 'Tech Trees'], [null, slug]], body: `<h1>Tech tree — ${esc(humanize(slug))}</h1><p class="muted">Research costs shown next to each node.</p><ul class="tree">${renderNode(r)}</ul>` }));
+    const diagram = techDiagram(r);
+    const list = `<ul class="tree">${renderNode(r, treeOf(r))}</ul>`;
+    write(`tech/${slug}/index.html`, page({ title: `Tech tree: ${slug}`, crumbs: [['/', 'Home'], ['/tech/', 'Tech Trees'], [null, slug]], body: `<h1>Tech tree — ${esc(humanize(slug))}</h1>${diagram ? `${diagram}<details class="tt-list"><summary>List view with research costs</summary>${list}</details><script src="${asset('tech.js')}" defer></script>` : `<p class="muted">Research costs shown next to each node.</p>${list}`}` }));
     idx += `<li><a href="/tech/${slug}/">${e?.hasIcon ? `<img src="/icons/${e.type}/${e.name}.png" alt="">` : ''}${esc(humanize(slug))}</a></li>`;
   }
   write('tech/index.html', page({ title: 'Tech Trees', crumbs: [['/', 'Home'], [null, 'Tech Trees']], body: idx + '</ul>' }));
@@ -1376,7 +1422,7 @@ for (const { map } of scanned) {
   if (map) fs.copyFileSync(path.join(path.dirname(SECTORS), 'maps', map), path.join(OUT, 'maps', map));
 }
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-for (const f of ['base.css', 'style.css', 'app.js', 'map.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
+for (const f of ['base.css', 'style.css', 'app.js', 'map.js', 'tech.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
 const wasmSrc = path.join(ROOT, 'packages/nn_packer/target/wasm32-unknown-unknown/release/nn_packer.wasm');
 if (fs.existsSync(wasmSrc)) fs.copyFileSync(wasmSrc, path.join(OUT, 'assets/nn_packer.wasm'));
 let n = 0;
