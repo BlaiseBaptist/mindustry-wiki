@@ -346,7 +346,8 @@
         form.querySelector('[role=alert]').textContent = `Couldn't save: ${err.message}`;
       } finally { submit.disabled = false; }
     };
-    head.append(details);
+    // Below the action row: appearing after "Add to the library" mustn't push that button down.
+    head.parentElement.querySelector(':scope > .bp-actions').after(details);
   }
 
   async function show(str, bytes, push = true) {
