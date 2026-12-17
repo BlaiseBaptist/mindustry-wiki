@@ -16,6 +16,10 @@
   const tol = c => 1e-6 * Math.max(1, c);
   const ceilN = c => c > 0 ? Math.max(1, Math.ceil(c - tol(c))) : 0;
   const isWhole = c => Math.round(c) > 0 && Math.abs(c - Math.round(c)) <= tol(c);
+  // Drills and pumps are counted by the ore or liquid tiles they cover (output scales with tiles), not by building.
+  const perTile = r => (r.kind === 'drill' || r.kind === 'pump') && r.tiles > 0 ? r.tiles : 0;
+  const shown = (r, count) => perTile(r) ? count * r.tiles : count;
+  const countTxt = (r, count) => perTile(r) ? `${ceilN(count * r.tiles)} tiles` : `${ceilN(count)}×`;
   // URL numbers: 4 decimals normally, more when that would lose an exact building count.
   const urlNum = v => { const a = +v.toFixed(4); return Math.abs(a - v) <= 1e-9 * Math.abs(v) ? a : +v.toPrecision(10); };
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
@@ -806,7 +810,7 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       else if (n.leaf === 'loop') bottom = '<span class="muted">loop</span>';
       else if (n.leaf === 'none') bottom = '<span class="muted">raw</span>';
       else if (n.leaf === 'inactive') bottom = '<span class="muted">inactive</span>';
-      else { const b = B[n.recipe.block]; bottom = `${ic(b.icon)}<b>${ceilN(n.count)}×</b><span class="fb">${esc(b.name)}</span>${n.boosted ? `<span class="fboost" title="boosted">${ic(R[n.recipe.boost.res]?.icon)}</span>` : ''}${n.recipe.power ? `<span class="pw">⚡${fmt(n.recipe.power * n.od * (n.recipe.block === 'water-extractor' ? ceilN(n.count) : n.count), 0)}</span>` : ''}`; }
+      else { const b = B[n.recipe.block]; bottom = `${ic(b.icon)}<b>${countTxt(n.recipe, n.count)}</b><span class="fb">${esc(b.name)}</span>${n.boosted ? `<span class="fboost" title="boosted">${ic(R[n.recipe.boost.res]?.icon)}</span>` : ''}${n.recipe.power ? `<span class="pw">⚡${fmt(n.recipe.power * n.od * (n.recipe.block === 'water-extractor' ? ceilN(n.count) : n.count), 0)}</span>` : ''}`; }
       cards.push(`<div class="fcard${it.d === 0 ? ' root' : ''}${n.leaf ? ' leaf' : ''}" style="left:${it.x}px;top:${it.y}px;width:${W}px;height:${H}px">
 <a class="ftop" href="${res.url ?? '#'}">${ic(res.icon)}<span>${esc(res.name ?? n.res)}</span><b>${rateTxt(n.res, n.rate)}</b></a><div class="fbot">${bottom}</div></div>`);
     }
@@ -825,12 +829,15 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     else if (n.leaf === 'inactive') right = '<span class="muted">inactive</span>';
     else {
       const b = B[n.recipe.block];
-      const N = ceilN(n.count), extractor = n.recipe.block === 'water-extractor', whole = isWhole(n.count);
+      const N = ceilN(n.count), extractor = n.recipe.block === 'water-extractor';
+      // Drills and pumps step by tile; data-bn stays a drill count (fractional for tiles) for setBlocks.
+      const tpd = perTile(n.recipe), S = ceilN(shown(n.recipe, n.count)), whole = isWhole(shown(n.recipe, n.count));
+      const tile = n.recipe.kind === 'pump' ? 'liquid tile' : 'ore tile', one = tpd ? tile : esc(b.name), lbl = k => tpd ? `${k} tiles` : `${k}×`, bn = k => tpd ? k / tpd : k;
       const ti = depth === 0 && n.ti != null ? n.ti : null;
-      const cnt = ti == null ? `<b>${N}×</b>`
-        : whole ? `<span class="bstep"><button type="button" data-bti="${ti}" data-bn="${N - 1}"${N <= 1 ? ' disabled' : ''} title="One ${esc(b.name)} fewer" aria-label="one block fewer">−</button><b>${N}×</b><button type="button" data-bti="${ti}" data-bn="${N + 1}" title="One more ${esc(b.name)}" aria-label="one block more">+</button></span>`
-        : `<button type="button" class="bset" data-bti="${ti}" data-bn="${N}" title="Set the target to exactly ${N} ${esc(b.name)}"><b>${N}×</b></button>`;
-      right = `<span class="bld">${ic(b.icon)}${cnt} <span class="muted">(${extractor ? '100% on ordinary ground' : fmt(n.count)})</span></span>
+      const cnt = ti == null ? `<b>${lbl(S)}</b>`
+        : whole ? `<span class="bstep"><button type="button" data-bti="${ti}" data-bn="${bn(S - 1)}"${S <= 1 ? ' disabled' : ''} title="One ${one} fewer" aria-label="one ${tpd ? 'tile' : 'block'} fewer">−</button><b>${lbl(S)}</b><button type="button" data-bti="${ti}" data-bn="${bn(S + 1)}" title="One more ${one}" aria-label="one ${tpd ? 'tile' : 'block'} more">+</button></span>`
+        : `<button type="button" class="bset" data-bti="${ti}" data-bn="${bn(S)}" title="Set the target to exactly ${tpd ? `${S} ${tile}s` : `${S} ${esc(b.name)}`}"><b>${lbl(S)}</b></button>`;
+      right = `<span class="bld">${ic(b.icon)}${cnt} <span class="muted">(${extractor ? '100% on ordinary ground' : fmt(shown(n.recipe, n.count))})</span></span>
 ${opts.length > 1 ? `<select class="pick" data-res="${n.res}">${pickOrder(opts).map(o => `<option value="${o.key}"${o === n.recipe ? ' selected' : ''}>${esc(recipeLabel(o))}</option>`).join('')}</select>` : `<a href="${b.url}">${esc(b.name)}</a>`}
 ${n.recipe.boost ? `<label class="boost${n.boosted ? ' on' : ''}" title="Boost with ${esc(R[n.recipe.boost.res]?.name ?? '')}: ${fmt(n.recipe.boost.mult)}× speed for ${fmt(n.recipe.boost.rate)} ${unitLbl(n.recipe.boost.res)} per drill"><input type="checkbox" data-boost="${n.res}"${n.boosted ? ' checked' : ''}>${ic(R[n.recipe.boost.res]?.icon)} ${fmt(n.recipe.boost.mult)}×</label>` : ''}
 ${n.recipe.kind === 'import' && n.recipe.sendRate ? `<span class="imp" title="Launch pads in other sectors have to send this much">🚀 ${fmt(n.rate / n.recipe.sendRate)} ${esc(B[n.recipe.sender]?.name ?? 'launch pad')}s sending</span>` : ''}${n.od > 1 ? `<span class="odtag" title="Overdriven: ${fmt(odInfo()?.mult ?? n.od)}× nominal, ${fmt(n.od)}× sustained">⏩ ${fmt(odInfo()?.mult ?? n.od)}×</span>` : ''}
@@ -1008,7 +1015,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     lastNodes = nodes;
     bpRun++; bpPending = false; // the blueprint panel is replaced below
     $('c-out').innerHTML = `<div class="calc-sum">
-<div class="sumcard"><h3>Buildings</h3>${bl.map(l => `<div class="sline"><a href="${B[l.block].url}">${ic(B[l.block].icon)}${lineName(l)}</a><b>${ceilN(l.count)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
+<div class="sumcard"><h3>Buildings</h3>${bl.map(l => `<div class="sline"><a href="${B[l.block].url}">${ic(B[l.block].icon)}${lineName(l)}</a><b>${perTile(l.recipe) ? countTxt(l.recipe, l.count) : ceilN(l.count)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>
 ${produced ? `<div class="muted">${fmt(produced)} power/s generated${genNode ? ' by the generators below' : ''}${produced - T.power > 1e-6 ? ` · <b class="yes">${fmt(produced - T.power)}/s ${powerTarget && state.selfPower ? 'net output' : 'spare'}</b>` : ''}</div>` : ''}
 ${raws.length ? `<h3>Raw inputs</h3>${raws.map(([r, v]) => `<div class="sline">${resChip(r)}<b>${rateTxt(r, v)}</b></div>`).join('')}` : ''}
@@ -1016,7 +1023,7 @@ ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${res
 <div class="bp-row"><button type="button" id="c-bp-btn" class="bp-btn">📐 Make a blueprint</button><label class="bp-opt" title="Give every item its own path instead of a shared bus with an EXCESS exit. Wildly uneven inputs then just back up on their own belts instead of jamming the factory."><input type="checkbox" id="c-noexcess"${state.noExcess ? ' checked' : ''}> No excess <span class="muted small">(jam-free with uneven inputs)</span></label><label class="bp-opt" title="Put all raw item inputs into a shared 3x3 vault with configured unloaders instead of separate perimeter belts."><input type="checkbox" id="c-vaultin"${state.vaultIn ? ' checked' : ''}> Input vault <span class="muted small">(single drop box)</span></label><div id="c-bp"></div></div>${cmpHtml}${overdriveNote()}<div class="chain-head"><h2>Production chain</h2><div class="seg" id="c-view-seg"><button type="button" data-view="list" class="${state.view === 'tree' ? '' : 'on'}">☰ List</button><button type="button" data-view="tree" class="${state.view === 'tree' ? 'on' : ''}">⑂ Tree</button></div></div>
 ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i) => n.selfPower ? `<li class="gen-head muted">Power for everything above:</li>${nodeHtml(n)}`
     : n.odFuel && !nodes[i - 1]?.odFuel ? `<li class="gen-head muted">Fuel for one ${esc(odInfo().name)}:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>`}
-<p class="muted small">Drills assume fully covered ore; boosts only where ticked. Fractional numbers in brackets show exact need; build the rounded-up count.</p>`;
+<p class="muted small">Drills and floor pumps are counted in ore or liquid tiles covered (ore wall tiles faced, for beam drills); their power and boost use assume fully covered buildings. Boosts only where ticked. Fractional numbers in brackets show exact need; build the rounded-up count.</p>`;
   }
 
   // events

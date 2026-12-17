@@ -394,3 +394,28 @@ test('nx=1 folded banked lanes prefer regular bridges and downgrade <=11/s hops'
   assert.ok(bridges > 0, 'expected bridge-conveyor relays in place of phase-conveyor');
   assert.ok(phases <= 2, `expected <= 2 phase-conveyors, got ${phases}`);
 });
+
+test('drills are counted by the ore tiles they cover and step one tile at a time', async () => {
+  const drill = {
+    resources: { copper: { id: 0, name: 'Copper', type: 'item', planets: ['serpulo'] } },
+    blocks: { 'mechanical-drill': { name: 'Mechanical Drill', size: 2 } },
+    recipes: [{ key: 'md', block: 'mechanical-drill', kind: 'drill', tiles: 4, inputs: {}, outputs: { copper: 0.26 }, power: 0, planets: ['serpulo'] }]
+  };
+  const view = calculator(drill, undefined, '({ row: nodeHtml(compute().nodes[0]), flow: flowHtml(compute().nodes) })');
+  const partial = await view('copper=1&p=serpulo'); // 3.85 drills = 15.38 tiles
+  assert.match(partial.row, /data-bn="4"[^>]*exactly 16 ore tiles"><b>16 tiles<\/b>/);
+  assert.match(partial.row, /\(15\.38\)/);
+  assert.match(partial.flow, /<b>16 tiles<\/b>/);
+  const whole = await view('copper=1.04&p=serpulo'); // exactly 16 tiles
+  assert.match(whole.row, /data-bn="3\.75"[\s\S]*<b>16 tiles<\/b>[\s\S]*data-bn="4\.25"/);
+});
+
+test('floor pumps are counted by the liquid tiles they cover', async () => {
+  const pump = {
+    resources: { water: { id: 0, name: 'Water', type: 'liquid', planets: ['serpulo'] } },
+    blocks: { 'rotary-pump': { name: 'Rotary Pump', size: 2 } },
+    recipes: [{ key: 'rp', block: 'rotary-pump', kind: 'pump', tiles: 4, inputs: {}, outputs: { water: 48 }, power: 0, planets: ['serpulo'] }]
+  };
+  const row = await calculator(pump, undefined, 'nodeHtml(compute().nodes[0])')('water=100&p=serpulo'); // 2.08 pumps = 8.33 tiles
+  assert.match(row, /exactly 9 liquid tiles"><b>9 tiles<\/b>/);
+});
