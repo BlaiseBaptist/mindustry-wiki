@@ -117,15 +117,19 @@ alternative for each dominated print. No other calculator requests are certified
   stored in `data/blueprints.json` (outside `build/`, so rebuilds keep it). Every
   visitor sees every blueprint that has been added. The server checks that each
   upload is a real schematic, and only the browser that added a blueprint can
-  remove it. Admins can remove any blueprint: anyone signed in on the
-  tailnet-only URL (Tailscale Serve, which sets `Tailscale-User-Login`) and the
-  local site (`http://localhost:8747` on the host itself). Funnel visitors never
-  get that header, and a request counts as local only when it reaches the server
-  directly over loopback, without the `X-Forwarded-*` headers Tailscale adds and
-  with a `localhost` Host. Public uploads are rate limited (30 per client and
+  remove it. Admins can remove any blueprint: tailnet members who open the
+  site over the tailnet rather than Funnel (Tailscale sets `Tailscale-User-Login`
+  for them and strips any copy a client sends), and the local site
+  (`http://localhost:8747` on the host itself). Funnel visitors never get that
+  header, and a request counts as local only when it reaches the server
+  directly over loopback with a `localhost` Host and without the
+  `X-Forwarded-*` headers that Tailscale and nginx add. Public uploads are rate limited (30 per client and
   300 overall per hour) and the library is capped at 64 MB. Clients that stall
   for 30 seconds are dropped. Put it behind a reverse proxy or tunnel (for
   example Tailscale Funnel) to expose it.
+- The official guides are pulled from MindustryGame/wiki on every build, so
+  their raw HTML passes through `gen/guide-html.mjs`: only links and images
+  survive, with http(s) or relative URLs. Other tags show as text.
 - Run `build.sh` on a schedule (cron, launchd, systemd timer) to keep the site
   current. It only re-downloads the jars when a new release is out.
 

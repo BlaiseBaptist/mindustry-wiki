@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { marked } from 'marked';
+import { guideHtml } from './guide-html.mjs';
+
+marked.use(guideHtml);
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const DATA = process.env.DATA ?? path.join(ROOT, 'build/data.json');

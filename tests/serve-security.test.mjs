@@ -66,6 +66,7 @@ test('the local site is admin; Funnel, proxied and rebound requests are not', as
   assert.equal((await session({ ...FUNNEL, 'Tailscale-User-Login': 'evil@example.com' })).admin, false);
   assert.equal((await session({ 'X-Forwarded-For': '100.64.0.2', 'X-Forwarded-Host': 'mini.ts.net' })).admin, false);
   assert.equal((await session({ Host: 'attacker.example' })).admin, false, 'DNS rebinding must not count as local');
+  assert.equal((await session({ Host: `127.0.0.1:${port}`, 'X-Forwarded-Proto': 'https' })).admin, false, 'through the nginx front proxy');
   assert.deepEqual(await session({ 'X-Forwarded-For': '100.64.0.2', 'X-Forwarded-Host': 'mini.ts.net', 'Tailscale-User-Login': 'me@example.com' }),
     { admin: true, login: 'me@example.com', local: false });
 });

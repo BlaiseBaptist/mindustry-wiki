@@ -225,7 +225,7 @@
   const tokens = () => { try { return JSON.parse(localStorage.getItem(TOK_KEY) ?? '{}'); } catch { return {}; } };
   const setToken = (id, t) => { try { const m = tokens(); if (t) m[id] = t; else delete m[id]; localStorage.setItem(TOK_KEY, JSON.stringify(m)); } catch {} };
   let LIB = [];
-  // the local site and visitors on the tailnet-only URL can remove anything; the public (Funnel) URL can't
+  // the local site and tailnet members can remove anything; public (Funnel) visitors can't
   const sessionP = fetch('/api/session', { cache: 'no-store' }).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   const lib = () => LIB;
   async function fetchLib() {

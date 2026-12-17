@@ -11,13 +11,14 @@ data/blueprints.json next to this script (outside build/, so rebuilds never touc
   DELETE /api/blueprints/<id>  with header X-Delete-Token: <token>, or from an admin
   GET    /api/session             -> {admin, login, local}
 Admins can remove any blueprint. They are:
-  - visitors on the tailnet-only URL: Tailscale Serve adds Tailscale-User-Login for signed-in tailnet
-    users and strips any copy a client sends; Funnel (public) traffic never carries it and is marked
-    with Tailscale-Funnel-Request.
+  - tailnet members who come in over the tailnet rather than Funnel: Tailscale adds
+    Tailscale-User-Login for them and strips any copy a client sends; Funnel (public) traffic never
+    carries it and is marked with Tailscale-Funnel-Request.
   - the local site: requests made on this machine straight to the server (http://localhost:<port>).
-    Everything Tailscale proxies carries X-Forwarded-For/-Host, so a loopback request without them
-    did not come through Serve or Funnel. The Host must be localhost too, so a web page can't reach
-    it by rebinding its own domain to 127.0.0.1.
+    Everything Tailscale proxies carries X-Forwarded-For/-Host (and the nginx front proxy adds
+    X-Forwarded-Proto), so a loopback request without them did not come through Tailscale. The
+    Host must be localhost too, so a web page can't reach it by rebinding its own domain to
+    127.0.0.1.
 Public uploads are rate limited, and the library has a total size cap.
 Every upload is decoded here to check it is a real schematic; name/size come from the data itself.
 """
