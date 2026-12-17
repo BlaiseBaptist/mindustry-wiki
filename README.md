@@ -10,6 +10,10 @@ Tailscale Funnel).
   and dumps every item, liquid, block, unit, status effect, planet, sector, the
   tech trees and the logic instruction set to `build/data.json`. It also crops
   every content icon out of the packed sprite atlas from `assets.jar`.
+- `dumper/SectorScan.java` loads every landable campaign sector and records its
+  resources and waves in `build/sectors.json`. `dumper/SectorMap.java` renders
+  the same terrain with the game's minimap colors and marks cores and enemy
+  drop zones. Select the map on any sector page to open the full-size PNG.
 - `gen/gen.mjs` turns that JSON (and the official guide markdown) into a static
   site in `build/site`: content pages with stats, recipes, ammo/weapon tables,
   "produced by / consumed by / used to build" relations, research costs,

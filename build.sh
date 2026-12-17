@@ -19,10 +19,15 @@ if command -v cargo >/dev/null 2>&1 && [ -f packages/nn_packer/Cargo.toml ]; the
 fi
 javac -nowarn -cp vendor/server-release.jar -d build/classes dumper/*.java 2>&1 | grep -v '^Note' || true
 java --enable-native-access=ALL-UNNAMED -Dicons=build/next/icons -cp build/classes:vendor/server-release.jar Dump build/data.json
-# generating every sector map takes a few minutes, so only redo it for a new game version
-if [[ "$(cat build/sectors.version 2>/dev/null)" != "$VER" || ! -s build/sectors.json ]]; then
-  echo "scanning sectors (ores, liquids, waves)"
-  java --enable-native-access=ALL-UNNAMED -cp build/classes:vendor/server-release.jar SectorScan build/sectors.json.tmp && mv build/sectors.json.tmp build/sectors.json && echo "$VER" > build/sectors.version
+# Cache the scan and its PNGs together until the game or renderer changes.
+scan_version="$VER-$(cat dumper/Sector{Scan,Map}.java | cksum)"
+if [[ "$(cat build/sectors.version 2>/dev/null)" != "$scan_version" || ! -s build/sectors.json || ! -d build/maps ]]; then
+  echo "scanning sectors (maps, ores, liquids, waves)"
+  rm -f build/sectors.version
+  # ContentLoader reads sprites/block_colors.png from the client assets.
+  java --enable-native-access=ALL-UNNAMED -Djava.awt.headless=true -cp build/classes:vendor/server-release.jar:vendor/assets SectorScan build/sectors.json.tmp
+  mv build/sectors.json.tmp build/sectors.json
+  echo "$scan_version" > build/sectors.version
 fi
 OUT=build/next node gen/gen.mjs
 # atomic-ish swap so the live site never serves a half-built tree
