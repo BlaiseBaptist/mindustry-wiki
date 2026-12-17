@@ -107,10 +107,45 @@
     }
     new ResizeObserver(resize).observe(view);
 
+    // Even-sized blocks anchor on the lower-left of their four central tiles.
+    const center = (x, y, size) => {
+      const offset = size % 2 ? .5 : 1;
+      return { x: x + offset, y: h - y - offset };
+    };
+    const buildings = (meta.buildings ?? []).map(([x, y, block, size, rotation]) =>
+      ({ ...center(x, y, size), block, size, rotation }));
+    const sprites = new Map();
+    function drawBuildings() {
+      // Keep team colours at overview scale and load only visible sprites.
+      if (s < 6) return;
+      ctx.imageSmoothingEnabled = s * dpr < 32;
+      ctx.globalAlpha = selected.size ? .25 : 1;
+      for (const { x, y, block, size, rotation } of buildings) {
+        const r = size / 2;
+        if (ox + (x + r) * s < 0 || ox + (x - r) * s > cw ||
+            oy + (y + r) * s < 0 || oy + (y - r) * s > ch) continue;
+        let img = sprites.get(block);
+        if (!img) {
+          img = new Image();
+          img.onload = draw;
+          img.src = `/icons/block/${block}.png`;
+          sprites.set(block, img);
+        }
+        if (!img.complete || !img.naturalWidth) continue;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(-rotation * Math.PI / 2);
+        ctx.drawImage(img, -r, -r, size, size);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+
     const markers = [
-      ...meta.cores.map(c => ({ kind: 'core', x: c.x + .5, y: h - c.y - .5, r: c.size / 2, team: teamOf(c.team), label: `${TEAM[teamOf(c.team)][1]} core`, sub: c.name, tx: c.x, ty: c.y })),
+      ...meta.cores.map(c => ({ kind: 'core', ...center(c.x, c.y, c.size), r: c.size / 2, team: teamOf(c.team), label: `${TEAM[teamOf(c.team)][1]} core`, sub: c.name, tx: c.x, ty: c.y })),
       ...meta.spawns.map(([x, y]) => ({ kind: 'spawn', x: x + .5, y: h - y - .5, r: .5, label: 'Enemy drop zone', sub: 'Ground waves land here', tx: x, ty: y }))
     ];
+    const squareCore = m => m.kind === 'core' && m.r * s > 8;
     const markerR = m => m.kind === 'core' ? Math.max(9, m.r * s + 4) : Math.max(7, s * 1.5);
 
     function draw() {
@@ -121,6 +156,7 @@
         ctx.imageSmoothingEnabled = s < 1;
         ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
         ctx.drawImage(terrain, 0, 0);
+        drawBuildings();
         if (selected.size) {
           // the halo keeps small ore patches findable when zoomed out, and fades as tiles get big
           ctx.globalAlpha = Math.max(.3, Math.min(.85, (10 - s) / 8));
@@ -141,7 +177,8 @@
         for (const m of markers) {
           const x = ox + m.x * s, y = oy + m.y * s, r = markerR(m), on = hover?.marker === m;
           ctx.beginPath();
-          if (m.kind === 'core') ctx.arc(x, y, r, 0, Math.PI * 2);
+          if (squareCore(m)) ctx.roundRect(x - r, y - r, 2 * r, 2 * r, 6);
+          else if (m.kind === 'core') ctx.arc(x, y, r, 0, Math.PI * 2);
           else { const k = r * .75; ctx.moveTo(x - k, y - k); ctx.lineTo(x + k, y + k); ctx.moveTo(x - k, y + k); ctx.lineTo(x + k, y - k); }
           ctx.strokeStyle = '#181922'; ctx.lineWidth = on ? 8 : 6; ctx.stroke();
           ctx.strokeStyle = m.kind === 'core' ? TEAM[m.team][0] : TEAM.enemy[0]; ctx.lineWidth = on ? 4 : 3; ctx.stroke();
@@ -165,7 +202,8 @@
     function pick(px, py) {
       let best = null, bd = Infinity;
       for (const m of markers) {
-        const d = Math.hypot(ox + m.x * s - px, oy + m.y * s - py);
+        const dx = ox + m.x * s - px, dy = oy + m.y * s - py;
+        const d = squareCore(m) ? Math.max(Math.abs(dx), Math.abs(dy)) : Math.hypot(dx, dy);
         if (d <= markerR(m) + 4 && d < bd) { best = m; bd = d; }
       }
       if (best) return { marker: best };

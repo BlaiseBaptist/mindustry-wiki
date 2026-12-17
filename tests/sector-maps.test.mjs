@@ -53,14 +53,18 @@ test('sectors with tile data get the interactive viewer with named kinds and res
     }
   }));
   mkdirSync(join(dir, 'scan/maps'), { recursive: true });
+  mkdirSync(join(OUT, 'icons/block'), { recursive: true });
+  writeFileSync(join(OUT, 'icons/block/core-shard.png'), 'icon');
   writeFileSync(SECTORS, JSON.stringify({ serpulo: [{ id: 7, map: 'serpulo-7.png', w: 2, h: 2, threat: 0, ores: { copper: 1 }, wallOres: { graphite: 1 }, liquids: { water: 1 } }] }));
   writeFileSync(join(dir, 'scan/maps/serpulo-7.png'), 'png');
   writeFileSync(join(dir, 'scan/maps/serpulo-7.tiles'), 'tiles');
-  writeFileSync(join(dir, 'scan/maps/serpulo-7.json'), JSON.stringify({
+  const raw = {
     w: 2, h: 2, player: 'sharded',
     kinds: [['sand-floor', 'ore-copper', 'air', '', 1], ['sand-floor', 'air', 'graphitic-wall', '', 2], ['shallow-water', 'air', 'air', '', 3], ['sand-floor', 'air', 'core-shard', 'sharded', 4]],
-    cores: [{ x: 1, y: 0, block: 'core-shard', size: 3, team: 'sharded' }], spawns: [[0, 1]]
-  }));
+    cores: [{ x: 1, y: 0, block: 'core-shard', size: 3, team: 'sharded' }], spawns: [[0, 1]],
+    buildings: [[1, 0, 'core-shard', 3, 2], [0, 1, 'graphitic-wall', 1, 0]]
+  };
+  writeFileSync(join(dir, 'scan/maps/serpulo-7.json'), JSON.stringify(raw));
   execFileSync(process.execPath, ['gen/gen.mjs'], { env: { ...process.env, DATA, SECTORS, OUT, GUIDES: join(dir, 'none') } });
   const page = readFileSync(join(OUT, 'sector/serpulo-7/index.html'), 'utf8');
   assert.match(page, /<figure class="sector-map" data-map="\/maps\/serpulo-7"/);
@@ -74,4 +78,9 @@ test('sectors with tile data get the interactive viewer with named kinds and res
   assert.equal(meta.names['graphitic-wall'], 'Graphitic Wall');
   assert.equal(meta.cores[0].name, 'Core: Shard');
   assert.deepEqual(meta.spawns, [[0, 1]]);
+  assert.deepEqual(meta.buildings, [[1, 0, 'core-shard', 3, 2]]);
+  delete raw.buildings;
+  writeFileSync(join(dir, 'scan/maps/serpulo-7.json'), JSON.stringify(raw));
+  execFileSync(process.execPath, ['gen/gen.mjs'], { env: { ...process.env, DATA, SECTORS, OUT, GUIDES: join(dir, 'none') } });
+  assert.deepEqual(JSON.parse(readFileSync(join(OUT, 'maps/serpulo-7.json'), 'utf8')).buildings, []);
 });
