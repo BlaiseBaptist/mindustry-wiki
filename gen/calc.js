@@ -848,7 +848,8 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.od * (extracto
     const canImp = depth > 0 && n.leaf !== 'loop' && n.leaf !== 'byproduct' && D.recipes.some(r => r.kind === 'import' && r.outputs[n.res] && onPlanet(r));
     const impBox = canImp ? `<label class="sup imp-t" title="Bring this in by landing pad"><input type="checkbox" data-imp="${n.res}"${state.imp.has(n.res) ? ' checked' : ''}> 🚀 import</label>` : '';
     const sup = n.leaf === 'loop' || n.leaf === 'none' || n.leaf === 'byproduct' || depth === 0 ? '' : `<label class="sup" title="I'll supply this myself"><input type="checkbox" data-raw="${n.res}"${state.raw.has(n.res) ? ' checked' : ''}> supplied</label>`;
-    return `<li><div class="row">${resChip(n.res)}${rate}<span class="arrow">←</span>${right}${impBox || sup ? `<span class="sups${impBox && sup ? ' two' : ''}">${impBox}${sup}</span>` : ''}</div>${n.children.length ? `<ul>${n.children.map(c => nodeHtml(c, depth + 1)).join('')}</ul>` : ''}</li>`;
+    const main = `${resChip(n.res)}${rate}<span class="arrow">←</span>${right}`;
+    return `<li>${impBox || sup ? `<div class="row has-sups"><div class="row-main">${main}</div><span class="sups">${impBox}${sup}</span></div>` : `<div class="row">${main}</div>`}${n.children.length ? `<ul>${n.children.map(c => nodeHtml(c, depth + 1)).join('')}</ul>` : ''}</li>`;
   }
 
   function render(push = true) {
@@ -1015,7 +1016,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     const by = Object.entries(pool).filter(([, v]) => v > 1e-9); // byproducts nobody used
     lastNodes = nodes;
     bpRun++; bpPending = false; // the blueprint panel is replaced below
-    const keep = lastPlace;
+    const keep = lastPlace && lastPlace.ev === window.event ? lastPlace : null; // not a later history/async render
     $('c-out').innerHTML = `<div class="calc-sum">
 <div class="sumcard"><h3>Buildings</h3>${bl.map(l => `<div class="sline"><a href="${B[l.block].url}">${ic(B[l.block].icon)}${lineName(l)}</a><b>${perTile(l.recipe) ? countTxt(l.recipe, l.count) : ceilN(l.count)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>
@@ -1038,11 +1039,11 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i
   // own capture and bubble listeners bracket each click/change dispatch.
   let lastPlace = null;
   for (const ev of ['click', 'change']) {
-    window.addEventListener(ev, e => { lastPlace = placeOf(e.target); }, true);
+    window.addEventListener(ev, e => { lastPlace = placeOf(e.target, e); }, true);
     window.addEventListener(ev, () => { lastPlace = null; });
   }
   const ANCHOR = '.row, tr, .bp-row, .chain-head, .cmp h2, .sumcard';
-  const name = li => li.querySelector(':scope > .row > .chip')?.textContent ?? '';
+  const name = li => li.querySelector(':scope > .row .chip')?.textContent ?? '';
   function anchorKey(a) {
     if (a.matches('tr[data-usepower]')) return 'gen:' + a.dataset.usepower;
     if (a.matches('ul.ctree li > .row')) { // the resource path from the target down, e.g. Metaglass › Sand
@@ -1060,22 +1061,20 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i
   // same tag and data-* attributes, ignoring the stepper's changing target count.
   const ctlKey = el => el.tagName + [...el.attributes].filter(x => x.name.startsWith('data-') && x.name !== 'data-bn').map(x => `[${x.name}=${x.value}]`).join('');
   const ctlIn = (a, k, i) => [...a.querySelectorAll('button, input, select, a, th')].filter(x => ctlKey(x) === k)[i];
-  function placeOf(el) {
+  const SCROLLERS = ['table.cmptable', '.flow-wrap'];
+  function placeOf(el, e) {
     const a = el?.isConnected && $('c-out').contains(el) && el.closest(ANCHOR);
     if (!a) return null;
     const c = el.closest('button, input, select, a, th'), k = c && a.contains(c) ? ctlKey(c) : null;
     const i = k ? [...a.querySelectorAll('button, input, select, a, th')].filter(x => ctlKey(x) === k).indexOf(c) : -1;
-    // Horizontally scrolled boxes (the comparison table on a narrow screen) reset when replaced.
-    const sx = [...$('c-out').querySelectorAll('[class]')].filter(x => x.scrollLeft > 0).map(x => {
-      const cls = x.classList[0];
-      return { cls, i: [...$('c-out').getElementsByClassName(cls)].indexOf(x), left: x.scrollLeft };
-    });
-    return { key: anchorKey(a), ctl: k, i, top: a.getBoundingClientRect().top, ctlTop: k && c.getBoundingClientRect().top, sx };
+    // Scrolled boxes (the comparison table on a narrow screen, the tree view) reset when replaced.
+    const sx = SCROLLERS.map(sel => { const x = $('c-out').querySelector(sel); return x && [x.scrollLeft, x.scrollTop]; });
+    return { ev: e, key: anchorKey(a), ctl: k, i, top: a.getBoundingClientRect().top, ctlTop: k && c.getBoundingClientRect().top, sx };
   }
   function restorePlace(p) {
     const out = $('c-out');
     out.style.minHeight = '';
-    for (const { cls, i, left } of p?.sx ?? []) { const x = out.getElementsByClassName(cls)[i]; if (x) x.scrollLeft = left; }
+    p?.sx.forEach((v, i) => { const x = v && out.querySelector(SCROLLERS[i]); if (x) [x.scrollLeft, x.scrollTop] = v; });
     const a = p && [...out.querySelectorAll(ANCHOR)].find(x => anchorKey(x) === p.key);
     if (!a) return;
     const c = p.ctl && ctlIn(a, p.ctl, p.i);

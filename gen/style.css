@@ -55,7 +55,7 @@ section.statwrap table.stats{max-width:none}section.statwrap table.stats td tabl
 .sline a{display:flex;align-items:center;gap:.4rem;color:var(--fg)}.sline img{width:24px;height:24px;object-fit:contain}
 .big{font-size:1.6rem;color:var(--accent);font-weight:700}.big small{font-size:.9rem;color:var(--muted);font-weight:400}
 ul.ctree,ul.ctree ul{list-style:none;padding-left:1.6rem;margin:0;border-left:1px dashed var(--line)}ul.ctree{padding-left:0;border:none}
-ul.ctree .row > .chip{min-width:150px}
+ul.ctree .row > .chip,ul.ctree .row-main > .chip{min-width:150px}
 ul.ctree .row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.3rem .5rem;margin:.25rem 0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 ul.ctree .rate{min-width:120px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.rate small{color:var(--muted);font-weight:400}
 ul.ctree .arrow{color:var(--muted)}ul.ctree .bld{display:inline-flex;align-items:center;gap:.3rem}ul.ctree .bld img{width:28px;height:28px;object-fit:contain}
@@ -170,11 +170,15 @@ ul.abilities{margin:.2rem 0;padding-left:1.1rem}ul.abilities li{margin:.35rem 0}
 .imp-add,.imp-preset{background:transparent;border:1px dashed #33506e;color:#9cc8ff;border-radius:7px;padding:.2rem .6rem;font:inherit;font-size:.85em;cursor:pointer}.imp-add:hover,.imp-preset:hover{border-style:solid}
 .imp-preset{border-style:solid;border-color:#2a3a4c;color:#7f9bbd}
 .sup.imp-t{margin-left:auto}.sup.imp-t + .sup{margin-left:.6rem}
-/* the import/supplied ticks sit in a fixed slot at the row's top right, so toggling them can't
-   re-wrap the row under the pointer; the row reserves room for them */
 #c-out{overflow-anchor:none} /* calc.js keeps the clicked control in place itself */
-ul.ctree .row{position:relative}ul.ctree .row > .bld{min-width:10rem;font-variant-numeric:tabular-nums} /* counts up to 99× (98.57) keep the recipe picker and boost tick in place */ul.ctree .row:has(>.sups){padding-right:6.5rem}ul.ctree .row:has(>.sups.two){padding-right:12rem}
-ul.ctree .sups{position:absolute;top:.3rem;right:.5rem;height:1.85rem;display:flex;align-items:center;gap:.6rem}ul.ctree .sups .sup{margin-left:0}
+/* counts up to 99× (98.57) keep the recipe picker and boost tick after them in place */
+ul.ctree :is(.row,.row-main) > .bld{min-width:10rem;font-variant-numeric:tabular-nums}
+/* the import/supplied ticks get their own column, level with the row's first line, so toggling
+   them can't re-wrap the row under the pointer; on narrow screens they take their own line */
+ul.ctree .row.has-sups{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:.6rem}
+ul.ctree .row-main{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;min-width:0}
+ul.ctree .sups{display:flex;align-items:center;gap:.6rem;height:1.85rem}ul.ctree .sups .sup{margin-left:0}
+@media (max-width:640px){ul.ctree .row.has-sups{grid-template-columns:minmax(0,1fr);row-gap:.3rem}ul.ctree .sups{justify-content:flex-end;height:auto}}
 .unlock{margin:.35rem 0;color:#c9e7c9;font-size:.92em}.unlock .chip{padding:0 .4rem 0 .15rem}.unlock .ic{width:18px;height:18px}
 .uunlock{font-size:.72em;color:#9fc79f}.uunlock .chip{padding:0 .3rem 0 .1rem;font-size:1em}.uunlock .ic{width:14px;height:14px}
 td .chip .ic{width:20px;height:20px}
