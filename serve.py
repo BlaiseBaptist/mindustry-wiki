@@ -41,9 +41,10 @@ ROOT, PORT, HOST, DEV = parse_config()
 LIB = Path(os.environ.get("BLUEPRINT_LIB", Path(__file__).resolve().parent / "data" / "blueprints.json"))
 
 DEV_CSS = """
-:root{--bg:#171124;--panel:#221836;--panel2:#2d2047;--line:#4b3770;--fg:#efe9fa;--muted:#b3a3ce;--accent:#cc9eff;--accent2:#ffd37f;--link:#e8cf9a;--focus:#cc9eff;--header-bg:#150d26ee;--code-bg:#120c1f;--code-inline:#2f224a;--inset:#130d21;--row-hover:#2f224a;--btn-bg:#31214f;--btn-hover:#432c6b;--btn-line:#7c52c9;--on-bg:#3f2666;--dev-glow:#8c52ff38}
+:root{--bg:#171124;--panel:#221836;--panel2:#2d2047;--line:#4b3770;--fg:#efe9fa;--muted:#b3a3ce;--accent:#ffd37f;--accent2:#cc9eff;--link:#e8cf9a;--focus:#cc9eff;--header-bg:#150d26ee;--code-bg:#120c1f;--code-inline:#2f224a;--inset:#130d21;--row-hover:#2f224a;--btn-bg:#31214f;--btn-hover:#432c6b;--btn-line:#7c52c9;--on-bg:#3f2666;--dev-glow:#8c52ff38}
 body{background:radial-gradient(circle at top center,#271847 0%,var(--bg) 520px)}
-header.top{background:#150d26ee;border-bottom:2px solid var(--accent);box-shadow:0 2px 18px var(--dev-glow)}
+header.top{background:#150d26ee;box-shadow:0 2px 18px var(--dev-glow)}
+header.top{border-bottom:2px solid #a070ff}
 .brand::after{content:"DEV";font-size:.66rem;line-height:1;letter-spacing:.08em;padding:.22em .5em;border-radius:99px;background:#552b96;border:1px solid #d4b2ff;color:#f7f0ff;font-weight:700}
 footer{background:#130d20}
 pre{background:#120c1f}:not(pre)>code,.tag{background:#2f224a}
