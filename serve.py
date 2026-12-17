@@ -307,6 +307,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass  # no access logs
 
 if __name__ == "__main__":
-    http.server.ThreadingHTTPServer.daemon_threads = True
-    with http.server.ThreadingHTTPServer((HOST, PORT), Handler) as srv:
+    class Server(http.server.ThreadingHTTPServer):
+        daemon_threads = True
+        def server_bind(self):
+            # Skip HTTPServer's reverse-DNS getfqdn() lookup; it can stall startup for a long time.
+            http.server.socketserver.TCPServer.server_bind(self)
+            self.server_name, self.server_port = self.server_address[:2]
+    with Server((HOST, PORT), Handler) as srv:
         srv.serve_forever()
