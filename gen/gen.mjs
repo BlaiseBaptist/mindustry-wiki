@@ -873,8 +873,9 @@ function mapData(sc) {
     return [floor, overlay, block, team, rgb, res.join(' ')];
   });
   const cores = raw.cores.map(c => ({ ...c, name: blk(c.block)?.localizedName ?? humanize(c.block) }));
+  const buildings = (raw.buildings ?? []).filter(([, , block]) => blk(block)?.hasIcon);
   fs.copyFileSync(path.join(MAP_DIR, base + '.tiles'), path.join(OUT, 'maps', base + '.tiles'));
-  fs.writeFileSync(path.join(OUT, 'maps', base + '.json'), JSON.stringify({ w: raw.w, h: raw.h, player: raw.player, names, kinds, cores, spawns: raw.spawns }));
+  fs.writeFileSync(path.join(OUT, 'maps', base + '.json'), JSON.stringify({ w: raw.w, h: raw.h, player: raw.player, names, kinds, cores, spawns: raw.spawns, buildings }));
   return true;
 }
 // One highlight toggle per resource on the map; floor and wall ore of an item share a toggle.

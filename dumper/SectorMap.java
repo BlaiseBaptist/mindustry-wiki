@@ -18,7 +18,7 @@ import javax.imageio.ImageIO;
  *  the interactive viewer needs: a palette of tile kinds and a zlib grid of kind indices. */
 class SectorMap {
     /** Writes {base}.png (static map with markers), {base}.tiles (zlib uint16 LE kind per tile,
-     *  rows top to bottom like the image) and {base}.json (kinds, cores, drop zones). */
+     *  rows top to bottom like the image) and {base}.json (kinds, buildings, cores, drop zones). */
     static void write(Path dir, String base) throws IOException {
         var tiles = Vars.world.tiles;
         int tw = tiles.width, th = tiles.height;
@@ -46,8 +46,14 @@ class SectorMap {
             preview.dispose();
         }
 
-        StringBuilder cores = new StringBuilder(), spawns = new StringBuilder();
+        StringBuilder buildings = new StringBuilder(), cores = new StringBuilder(), spawns = new StringBuilder();
         for (Tile tile : tiles) {
+            // One game-space anchor per building, including adjacent identical multiblocks.
+            if (tile.build != null && tile.isCenter() && tile.block().synthetic()) {
+                if (buildings.length() > 0) buildings.append(',');
+                buildings.append(String.format("[%d,%d,\"%s\",%d,%d]", tile.x, tile.y,
+                    tile.block().name, tile.block().size, tile.block().rotate && tile.block().rotateDraw ? tile.build.rotation : 0));
+            }
             if (tile.overlay() == Blocks.spawn) {
                 if (spawns.length() > 0) spawns.append(',');
                 spawns.append('[').append(tile.x).append(',').append(tile.y).append(']');
@@ -62,7 +68,7 @@ class SectorMap {
         Files.write(dir.resolve(base + ".tiles"), zipped.toByteArray());
         Files.writeString(dir.resolve(base + ".json"), "{\"w\":" + tw + ",\"h\":" + th
             + ",\"player\":\"" + Vars.state.rules.defaultTeam.name + "\",\"kinds\":[" + String.join(",", kinds.keySet())
-            + "],\"cores\":[" + cores + "],\"spawns\":[" + spawns + "]}");
+            + "],\"buildings\":[" + buildings + "],\"cores\":[" + cores + "],\"spawns\":[" + spawns + "]}");
 
         // Static fallback: keep the tile grid crisp, but give the marker outlines room to resolve.
         int scale = Math.max(2, 1000 / Math.max(tw, th));
