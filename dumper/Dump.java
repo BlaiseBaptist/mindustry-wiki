@@ -241,7 +241,35 @@ public class Dump implements ApplicationListener {
                 }
                 javax.imageio.ImageIO.write(img, "png", dir.resolve(c.name + ".png").toFile());
                 count++;
+                // uiIcon, which the research dialog draws, when it differs from the full icon
+                var ui = regions.get(t + "-" + c.name + "-ui");
+                if (ui != null && ui != r) {
+                    Path uiDir = Path.of(outDir, "ui", t);
+                    java.nio.file.Files.createDirectories(uiDir);
+                    var upage = pages.computeIfAbsent(ui.page, pg -> {
+                        try { return javax.imageio.ImageIO.read(((arc.graphics.g2d.TextureAtlas.TextureAtlasData.AtlasPage)pg).textureFile.file()); } catch (IOException e) { throw new UncheckedIOException(e); }
+                    });
+                    int uw = ui.rotate ? ui.height : ui.width, uh = ui.rotate ? ui.width : ui.height;
+                    var uimg = upage.getSubimage(ui.left, ui.top, uw, uh);
+                    if (ui.rotate) {
+                        var rot = new java.awt.image.BufferedImage(uh, uw, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                        for (int x = 0; x < uw; x++) for (int y = 0; y < uh; y++) rot.setRGB(y, uw - 1 - x, uimg.getRGB(x, y));
+                        uimg = rot;
+                    }
+                    javax.imageio.ImageIO.write(uimg, "png", uiDir.resolve(c.name + ".png").toFile());
+                }
             }
+        }
+        // The research dialog's node background (Tex.buttonOver, a 12px-split nine-patch).
+        Path ui = Path.of(outDir, "ui");
+        java.nio.file.Files.createDirectories(ui);
+        for (String name : new String[]{"button-over"}) {
+            var r = regions.get(name);
+            if (r == null) continue;
+            var page = pages.computeIfAbsent(r.page, pg -> {
+                try { return javax.imageio.ImageIO.read(((arc.graphics.g2d.TextureAtlas.TextureAtlasData.AtlasPage)pg).textureFile.file()); } catch (IOException e) { throw new UncheckedIOException(e); }
+            });
+            javax.imageio.ImageIO.write(page.getSubimage(r.left, r.top, r.width, r.height), "png", ui.resolve(name + ".png").toFile());
         }
         System.out.println("icons: " + count + " written, " + missing + " missing");
     }
@@ -336,6 +364,7 @@ public class Dump implements ApplicationListener {
             b.append(']');
         }
         b.append("},\"tech\":[");
+        Map<TechTree.TechNode, float[]> techPos = techLayout();
         boolean first = true;
         for (TechTree.TechNode n : TechTree.all) {
             if (n.content == null) continue;
@@ -346,6 +375,8 @@ public class Dump implements ApplicationListener {
             b.append(",\"root\":"); str(b, n.rootNode == null || n.rootNode.name == null ? "" : n.rootNode.name);
             b.append(",\"planet\":"); str(b, n.planet == null ? "" : n.planet.name);
             b.append(",\"requirements\":"); val(b, n.requirements, 3, new IdentityHashMap<>());
+            float[] pos = techPos.get(n);
+            if (pos != null) b.append(",\"x\":").append(pos[0]).append(",\"y\":").append(pos[1]);
             b.append(",\"objectives\":[");
             for (int i = 0; i < n.objectives.size; i++) {
                 if (i > 0) b.append(',');
@@ -366,5 +397,55 @@ public class Dump implements ApplicationListener {
         b.append('}');
         java.nio.file.Files.writeString(Path.of(out), b.toString());
         System.out.println("wrote " + out + " (" + b.length() / 1024 + " KiB)");
+    }
+
+    // The research dialog's own layout (ResearchDialog.treeLayout): 60-unit nodes, 20-unit gaps,
+    // the root's first half of children laid out by BranchTreeLayout rooted at the top and the
+    // rest rooted at the bottom, then the first half shifted to line the root back up.
+    // Coordinates are the game's (y up), relative to each tree's root.
+    static final class LNode extends mindustry.ui.layout.TreeLayout.TreeNode<LNode> {
+        final TechTree.TechNode tech;
+        LNode(TechTree.TechNode tech, LNode parent) {
+            this.tech = tech; this.parent = parent; width = height = 60f;
+            children = tech.children.map(c -> new LNode(c, this)).toArray(LNode.class);
+        }
+    }
+
+    static Map<TechTree.TechNode, float[]> techLayout() {
+        Map<TechTree.TechNode, float[]> out = new IdentityHashMap<>();
+        for (TechTree.TechNode root : TechTree.roots) {
+            float spacing = 20f;
+            LNode node = new LNode(root, null);
+            LNode[] children = node.children;
+            int half = (int) Math.ceil(children.length / 2f);
+            LNode[] left = Arrays.copyOfRange(children, 0, half), right = Arrays.copyOfRange(children, half, children.length);
+            node.children = left;
+            var top = new mindustry.ui.layout.BranchTreeLayout();
+            top.gapBetweenLevels = top.gapBetweenNodes = spacing;
+            top.rootLocation = mindustry.ui.layout.BranchTreeLayout.TreeLocation.top;
+            top.layout(node);
+            float lastY = node.y;
+            if (right.length > 0) {
+                node.children = right;
+                var bottom = new mindustry.ui.layout.BranchTreeLayout();
+                bottom.gapBetweenLevels = bottom.gapBetweenNodes = spacing;
+                bottom.rootLocation = mindustry.ui.layout.BranchTreeLayout.TreeLocation.bottom;
+                bottom.layout(node);
+                shiftTech(left, node.y - lastY);
+            }
+            node.children = children;
+            float ox = node.x, oy = node.y;
+            ArrayDeque<LNode> todo = new ArrayDeque<>(List.of(node));
+            while (!todo.isEmpty()) {
+                LNode n = todo.pop();
+                out.put(n.tech, new float[]{n.x - ox, n.y - oy});
+                todo.addAll(Arrays.asList(n.children));
+            }
+        }
+        return out;
+    }
+
+    static void shiftTech(LNode[] nodes, float dy) {
+        for (LNode n : nodes) { n.y += dy; shiftTech(n.children, dy); }
     }
 }
