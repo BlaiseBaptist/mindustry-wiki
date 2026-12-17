@@ -75,7 +75,7 @@
     btn('+', 'Zoom in', () => zoomAt(cw / 2, ch / 2, 2));
     btn('−', 'Zoom out', () => zoomAt(cw / 2, ch / 2, .5));
     btn('⤢', 'Fit map', () => fit());
-    const fullBtn = btn('⛶', 'Expand map', () => setExpanded(!fig.classList.contains('expanded')));
+    const fullBtn = btn('⛶', 'Full-size map', () => setExpanded(!fig.classList.contains('expanded')));
     view.append(canvas, tip, hint, tools);
     stage.append(view);
     const ctx = canvas.getContext('2d');
@@ -252,20 +252,39 @@
       else if (e.key === '+' || e.key === '=') zoomAt(cw / 2, ch / 2, 1.5);
       else if (e.key === '-' || e.key === '_') zoomAt(cw / 2, ch / 2, 1 / 1.5);
       else if (e.key === '0') fit();
-      else if (e.key === 'Escape' && fig.classList.contains('expanded')) setExpanded(false);
       else return;
       e.preventDefault();
     });
 
     // Expanded view: the figure fills the window (works where element fullscreen does not, e.g. iOS)
-    function setExpanded(on) {
+    // Full-size view: the figure fills the window (works where element fullscreen does not, e.g. iOS).
+    // It lives at #map, so the link can be shared or opened in a new tab and Back closes it.
+    function setExpanded(on, fromHistory) {
+      if (!fromHistory && on !== (location.hash === '#map')) {
+        if (on) history.pushState({ smap: true }, '', '#map');
+        else if (history.state?.smap) return history.back(); // popstate closes it
+        else history.replaceState(null, '', location.pathname + location.search);
+      }
       fig.classList.toggle('expanded', on);
       document.documentElement.classList.toggle('smap-lock', on);
-      fullBtn.title = on ? 'Close expanded map' : 'Expand map';
+      fullBtn.title = on ? 'Close full-size map' : 'Full-size map';
       fullBtn.setAttribute('aria-label', fullBtn.title);
       fullBtn.textContent = on ? '✕' : '⛶';
+      const tip0 = fig.querySelector('.smap-hint');
+      if (tip0) tip0.textContent = `Drag to pan · ${on ? 'scroll or pinch' : 'pinch or Ctrl/⌘ + scroll'} to zoom · hover or tap a tile to inspect it`;
       fitted = true;
-      canvas.focus({ preventScroll: true });
+      if (on) canvas.focus({ preventScroll: true });
+    }
+    addEventListener('popstate', () => { const on = location.hash === '#map'; if (on !== fig.classList.contains('expanded')) setExpanded(on, true); });
+    // With JS, "full size" means this viewer filling the window; the PNG link is only the no-JS fallback.
+    for (const a of fig.querySelectorAll('figcaption a[href^="/maps/"]')) {
+      a.href = '#map';
+      a.textContent = 'Open full-size map ↗';
+      a.addEventListener('click', e => {
+        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // new tab opens the page at #map
+        e.preventDefault();
+        setExpanded(true);
+      });
     }
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && fig.classList.contains('expanded')) setExpanded(false); });
 
@@ -288,12 +307,13 @@
     }
     fig.classList.add('live');
     resize();
+    if (location.hash === '#map') setExpanded(true, true);
   }
 
   for (const fig of document.querySelectorAll('.sector-map[data-map]')) {
     if (!('DecompressionStream' in window) || !('ResizeObserver' in window)) break;
     const start = () => load(fig.dataset.map).then(d => setup(fig, d)).catch(err => console.warn('sector map:', err));
-    if ('IntersectionObserver' in window) {
+    if ('IntersectionObserver' in window && location.hash !== '#map') {
       const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: '400px' });
       io.observe(fig);
     } else start();
