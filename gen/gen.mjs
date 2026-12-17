@@ -1166,10 +1166,14 @@ function recipes() {
       for (const [k, v] of rel) {
         if (!k.startsWith('liquid:') || !v.foundIn?.size) continue;
         const lp = planetsOf(get('liquid', k.slice(7))), bp = planetsOf(b); if (lp.length && bp.length && !lp.some(p => bp.includes(p))) continue;
+        // Each floor tile pumps pumpAmount × its liquidMultiplier; count tiles of the weakest floor.
+        const fl = [...v.foundIn], m = x => x.fields.liquidMultiplier ?? 1, lo = Math.min(...fl.map(m));
         const r = base(b, 'pump');
-        r.outputs[k.slice(7)] = f.pumpAmount * 60 * size * size;
+        r.outputs[k.slice(7)] = f.pumpAmount * 60 * size * size * lo;
+        r.tiles = size * size;
         addConsumers(r, b, null);
-        r.note = 'on a full liquid floor';
+        const richer = fl.filter(x => m(x) > lo);
+        r.note = 'on a full liquid floor' + (richer.length ? `; ${richer.map(x => `${x.localizedName} gives ${m(x) / lo}×`).join(', ')}` : '');
         out.push(r);
       }
     } else if ((ch.includes('GenericCrafter') || ch.includes('Separator')) && f.craftTime > 0) {

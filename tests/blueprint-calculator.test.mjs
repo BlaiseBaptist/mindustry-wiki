@@ -409,3 +409,13 @@ test('drills are counted by the ore tiles they cover and step one tile at a time
   const whole = await view('copper=1.04&p=serpulo'); // exactly 16 tiles
   assert.match(whole.row, /data-bn="3\.75"[\s\S]*<b>16 tiles<\/b>[\s\S]*data-bn="4\.25"/);
 });
+
+test('floor pumps are counted by the liquid tiles they cover', async () => {
+  const pump = {
+    resources: { water: { id: 0, name: 'Water', type: 'liquid', planets: ['serpulo'] } },
+    blocks: { 'rotary-pump': { name: 'Rotary Pump', size: 2 } },
+    recipes: [{ key: 'rp', block: 'rotary-pump', kind: 'pump', tiles: 4, inputs: {}, outputs: { water: 48 }, power: 0, planets: ['serpulo'] }]
+  };
+  const row = await calculator(pump, undefined, 'nodeHtml(compute().nodes[0])')('water=100&p=serpulo'); // 2.08 pumps = 8.33 tiles
+  assert.match(row, /exactly 9 liquid tiles"><b>9 tiles<\/b>/);
+});
