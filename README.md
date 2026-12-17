@@ -3,8 +3,12 @@
 A complete, ad-free Mindustry reference generated straight from the game's own
 release jars, plus the official guides from MindustryGame/wiki.
 
-Live site: <https://blaises-mini.tail2b35ba.ts.net:10000> (served through
-Tailscale Funnel).
+Live site: <https://mindustry.tail2b35ba.ts.net> (also
+<https://blaises-mini.tail2b35ba.ts.net:10000>), served through Tailscale
+Funnel. Its sister site, the [Factorio Wiki](https://factorio.tail2b35ba.ts.net)
+([source](https://github.com/BlaiseBaptist/factorio-wiki)), runs on the same
+machine under its own subdomain; every page header links across. Set
+`SISTER_URL` when building to point the link elsewhere.
 
 - `dumper/Dump.java` loads the game content headlessly from `server-release.jar`
   and dumps every item, liquid, block, unit, status effect, planet, sector, the
