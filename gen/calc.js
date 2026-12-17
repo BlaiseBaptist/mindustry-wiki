@@ -1029,24 +1029,45 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i
     restorePlace(keep);
   }
 
+  // events
   // Re-rendering the output can resize what sits above the control that was just clicked
-  // (the power comparison, the summary), which would slide that control away from the
-  // pointer. Remember where the clicked control's row was on screen and scroll it back.
+  // (the power comparison, the summary, a blueprint), which would slide that control away
+  // from the pointer. While a click or change is being handled, remember the control's row
+  // and scroll that same row back to where it was. History and async renders are left alone.
   let lastHit = null;
-  for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, e => { lastHit = e.target; }, true);
-  const ANCHOR = '.row, tr, .bp-row, .cmp h2, .sumcard';
+  for (const ev of ['click', 'change']) document.addEventListener(ev, e => { lastHit = e.target; setTimeout(() => { lastHit = null; }); }, true);
+  const ANCHOR = '.row, tr, .bp-row, .chain-head, .cmp h2, .sumcard';
+  const name = li => li.querySelector(':scope > .row > .chip')?.textContent ?? '';
+  function anchorKey(a) {
+    if (a.matches('tr[data-usepower]')) return 'gen:' + a.dataset.usepower;
+    if (a.matches('ul.ctree li > .row')) { // the resource path from the target down, e.g. Metaglass › Sand
+      const path = [];
+      for (let li = a.parentElement; li?.matches('ul.ctree li'); li = li.parentElement.closest('li')) {
+        const same = [...li.parentElement.children].filter(x => x.matches('li') && name(x) === name(li));
+        path.unshift(`${name(li)}#${same.indexOf(li)}`);
+      }
+      return 'row:' + path.join('›');
+    }
+    const sel = ANCHOR.split(', ').find(s => a.matches(s));
+    return sel + ':' + [...$('c-out').querySelectorAll(sel)].indexOf(a);
+  }
   function placeOf(el) {
     const a = el?.isConnected && $('c-out').contains(el) && el.closest(ANCHOR);
-    if (!a) return null;
-    const sel = a.matches('tr') ? 'tr' : ANCHOR.split(', ').find(s => a.matches(s));
-    return { sel, i: [...$('c-out').querySelectorAll(sel)].indexOf(a), top: a.getBoundingClientRect().top };
+    return a ? { key: anchorKey(a), top: a.getBoundingClientRect().top } : null;
   }
   function restorePlace(p) {
-    const a = p && $('c-out').querySelectorAll(p.sel)[p.i];
-    if (a) window.scrollBy(0, a.getBoundingClientRect().top - p.top);
+    const out = $('c-out');
+    out.style.minHeight = '';
+    const a = p && [...out.querySelectorAll(ANCHOR)].find(x => anchorKey(x) === p.key);
+    if (!a) return;
+    const d = a.getBoundingClientRect().top - p.top;
+    // A shorter page can't scroll far enough: pad the output until the next render.
+    // (Twice: a min-height stops the last child's margin collapsing out, eating some of it.)
+    const doc = document.documentElement, short = () => d - (doc.scrollHeight - doc.clientHeight - scrollY);
+    for (let i = 0; i < 2 && short() > 0.5; i++) out.style.minHeight = `${out.offsetHeight + short()}px`;
+    window.scrollBy(0, d);
   }
 
-  // events
   const typed = () => { const was = typing; typing = true; return !was; };
   document.addEventListener('focusout', e => { if (e.target.classList?.contains('t-rate')) typing = false; });
   $('c-planet-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.planet = b.dataset.planet; state.targets = state.targets.filter(t => resOnPlanet(t.res)); if (!state.targets.length) state.targets.push({ res: 'silicon', rate: 1 }); render(); });
