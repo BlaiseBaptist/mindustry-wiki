@@ -52,6 +52,15 @@ that routes by hostname. Every page header and footer links to both. Set
   site in `build/site`: content pages with stats, recipes, ammo/weapon tables,
   "produced by / consumed by / used to build" relations, research costs,
   sortable comparison tables, tech trees, a logic reference and instant search.
+  "Where it unlocks" counts materials as well as research: something comes no
+  earlier than the first sector where you can make or mine everything it
+  costs to research or build. Each item and liquid is available from its
+  earliest researched producer, drill, pump or mining unit, with that
+  source's inputs. Drills, pumps and hand mining by the core unit (floor or
+  wall ores up to its tier, which is how Erekir gets its first beryllium)
+  also need a map with the right ore or liquid. As in the game, an item or
+  liquid unlocks as soon as you get it, whatever its tree parent. Shared
+  items get one line per planet.
   The calculator also exports working factory blueprints. With an overdrive
   selected, the "Make overdrive fuel" switch builds the projectors' fuel
   (phase fabric, silicon) inside the blueprint and feeds it to them there.
