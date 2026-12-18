@@ -164,7 +164,7 @@ test('a drill never sits where another ore would win the count', () => {
 test('powered, boosted laser drills get nodes, water and a power inlet', () => {
   const map = makeMap(field(34, 30, (x, y) => (x > 3 && x < 30 && y > 3 && y < 26 ? 't' : '.')));
   const plan = check(map, P.plan(map, P.findPatch(map, 10, 10), { drill: 'laser-drill', boost: true, planet: 'serpulo' }, DATA), { item: 'titanium', drill: 'laser-drill' });
-  assert.equal(plan.delivered, 44); // Four full bridge lanes.
+  assert.ok(plan.delivered >= 44, `${plan.delivered}/s`); // At least four full bridge lanes.
   assert.equal(plan.unboosted, 0);
   assert.equal(plan.liquid.res, 'water');
   assert.ok(Math.abs(plan.liquid.rate - plan.drills * 4.8) < 1e-6);
@@ -326,4 +326,29 @@ test('a spot that wiring rejects gives way to a nearby one with less ore', () =>
   const plan = P.plan(map, P.findPatch(map, 1, 1), { drill: 'mechanical-drill', planet: 'serpulo', belt: 'conveyor', merge: false, side: 0, minOre: 2 }, DATA);
   check(map, plan, { item: 'copper', drill: 'mechanical-drill', minOre: 2 });
   assert.equal(plan.drills, 1);
+});
+
+test('water routers thread through the gaps on a cramped patch, from an inlet a conduit can reach', () => {
+  // A copper pocket walled in on three sides, open to the south; a router lane per band would cost a row of drills.
+  const rows = field(18, 18, (x, y) => (y >= 13 || x <= 2 || x >= 15 ? '#' : y >= 4 && x >= 4 && x <= 13 ? 'c' : '.'));
+  const map = makeMap(rows);
+  const opts = { drill: 'mechanical-drill', planet: 'serpulo', belt: 'bridge-conveyor', boost: true, minOre: 1 };
+  const plan = check(map, P.plan(map, P.findPatch(map, 8, 8), opts, DATA), { item: 'copper', drill: 'mechanical-drill', minOre: 1 });
+  const inlet = plan.ports.find(p => p.kind === 'liquid');
+  assert.ok(inlet, 'no water inlet');
+  // The inlet joins the open ground south of the pocket over buildable, empty tiles.
+  const taken = new Set();
+  for (const t of plan.tiles) { const o = (t.size - 1) >> 1; for (let x = t.x - o; x < t.x - o + t.size; x++) for (let y = t.y - o; y < t.y - o + t.size; y++) taken.add(`${plan.origin[0] + x},${plan.origin[1] + y}`); }
+  const seen = new Set([`${inlet.x},${inlet.y}`]), q = [[inlet.x, inlet.y]];
+  let out = false;
+  for (let i = 0; i < q.length && !out; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const x = q[i][0] + dx, y = q[i][1] + dy, k = `${x},${y}`;
+    if (x < 0 || y < 0 || x >= map.w || y >= map.h || seen.has(k) || !map.ok(x, y) || taken.has(k)) continue;
+    if (y === 0) out = true;
+    seen.add(k); q.push([x, y]);
+  }
+  assert.ok(out, `water inlet at ${inlet.x},${inlet.y} is walled in`);
+  // Water pays here: more copper gets out than without it.
+  const unboosted = P.plan(map, P.findPatch(map, 8, 8), { ...opts, boost: false }, DATA);
+  assert.ok(plan.delivered > unboosted.delivered + 1, `${plan.delivered}/s boosted vs ${unboosted.delivered}/s without water`);
 });

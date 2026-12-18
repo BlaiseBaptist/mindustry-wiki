@@ -46,8 +46,10 @@ that routes by hostname. Every page header and footer links to both. Set
   orientation and offset and keeps the layout that delivers the most. It drops
   drills that only back up a full lane or exit. It places
   drills only where the clicked ore wins the game's ore count (so a stray
-  copper tile never turns a sand drill), and adds a router lane for boost or
-  required liquids. On Serpulo it also tries packing powered drills without
+  copper tile never turns a sand drill), and brings boost or required liquids
+  either through a router lane beside each band or (Serpulo) through routers
+  threaded between the drills from an inlet on open ground a conduit can
+  reach, whichever gets more out. On Serpulo it also tries packing powered drills without
   node columns, powered by large power nodes (and small ones in gaps) placed
   around and inside the patch, and keeps whichever layout delivers more;
   elsewhere power comes from node columns. The plan is drawn over the map with

@@ -30,6 +30,8 @@ const CASES = [
   ['serpulo-0', 'serpulo', 'sand', 'blast-drill', 'phase-conveyor', true, 'auto'],
   ['serpulo-102', 'serpulo', 'sand', 'pneumatic-drill', 'bridge-conveyor', true, 'auto', 30],
   ['serpulo-102', 'serpulo', 'sand', 'blast-drill', 'phase-conveyor', true, 'auto', 60],
+  // A walled lead pocket: water routers thread between the drills from an inlet on open ground.
+  ['serpulo-145', 'serpulo', 'lead', 'blast-drill', 'phase-conveyor', true, 'auto'],
   // More ore than the lanes carry: drills back up, and only the delivery is checked.
   ['serpulo-0', 'serpulo', 'sand', 'blast-drill', 'bridge-conveyor', true, 'auto'],
   ['erekir-12', 'erekir', 'tungsten', 'impact-drill', 'duct-bridge', false, 'auto'],

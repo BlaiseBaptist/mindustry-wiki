@@ -194,14 +194,19 @@
         drop[i] = wDrop[j]; ok[i] = wOk[j]; inPatch[i] = wPatch[j];
       }
       const grid = { cw, ch, drop, ok, inPatch };
-      const P = 2 * s + 1 + (liquid ? 1 : 0);
       // Column -1 packs drills densely and powers them from nodes placed wherever they fit (Serpulo only).
       const cols = powered ? [...Array(Q).keys(), ...(nodeTypes.length ? [-1] : [])] : [0];
-      for (let phase = 0; phase < P; phase++) for (const col of cols) {
-        const lay = build(grid, phase, col);
+      // Liquid comes from a router lane beside every band, or (Serpulo) from routers threaded through
+      // whatever space the drills leave, which fits more drills on cramped patches.
+      for (const tree of liquid ? [false, ...(erekirPower ? [] : [true])] : [false]) {
+        const P = 2 * s + 1 + (liquid && !tree ? 1 : 0);
+        // Threaded routers compete with node columns for the same gaps, so they only go with dense packing.
+        for (let phase = 0; phase < P; phase++) for (const col of tree && powered ? cols.filter(c => c < 0) : cols) {
+        const lay = build(grid, phase, col, tree);
         if (!lay) continue;
         const score = delivered(lay, laneSums(lay.drills)) - lay.blocks * 1e-4;
         if (!best || score > best.score + 1e-9) best = { score, lay, m, tu, tv, outWorld };
+        }
       }
     }
     if (!best) return { error: `No spot on this patch fits a ${d.name} with at least ${minOre} ${item.name} tile${minOre === 1 ? '' : 's'} under it${minOre > 1 ? '. Lower “Ore per drill” or pick a smaller drill' : ''}.` };
@@ -251,7 +256,8 @@
     }
 
     // ---- one candidate layout in the canonical frame ----
-    function build(g, phase, col) {
+    function build(g, phase, col, tree = false) {
+      const lanesOfLiquid = !!liquid && !tree;
       const { cw, ch } = g;
       const gridMode = powered && col >= 0;
       const okAt = (x, y) => x >= 0 && y >= 0 && x < cw && y < ch && g.ok[y * cw + x] === 1;
@@ -272,10 +278,10 @@
       };
       // Bands bottom to top: band A, lane, band B, [service lane]; service lanes also sit below each band A.
       const bands = [];
-      const P = 2 * s + 1 + (liquid ? 1 : 0);
+      const P = 2 * s + 1 + (lanesOfLiquid ? 1 : 0);
       for (let b = phase - P; b < ch; b += P) {
-        bands.push({ y: b, lane: b + s, svc: liquid ? b - 1 : null });
-        bands.push({ y: b + s + 1, lane: b + s, svc: liquid ? b + 2 * s + 1 : null });
+        bands.push({ y: b, lane: b + s, svc: lanesOfLiquid ? b - 1 : null });
+        bands.push({ y: b + s + 1, lane: b + s, svc: lanesOfLiquid ? b + 2 * s + 1 : null });
       }
       // Candidate drills per band. Dense bands take the spots with the most ore under them in total
       // (fewest drills on ties), so raising "Ore per drill" can only take spots away, never free better
@@ -332,7 +338,7 @@
         const left = Math.min(...drills.map(t => t.x), ...(gridMode ? drills.map(t => t.node) : []));
         const usedBands = new Set(drills.map(t => t.band));
         const laneYs = [...new Set(drills.map(t => t.band.lane))];
-        const svcYs = liquid ? [...new Set(drills.map(t => t.band.svc))] : [];
+        const svcYs = lanesOfLiquid ? [...new Set(drills.map(t => t.band.svc))] : [];
         // Power: one node cell per (column, band); columns chain up to a spine row above everything.
         const nodes = new Map(), links = [];
         let spineY = null, powerPort = null;
@@ -401,8 +407,9 @@
         // Liquid: routers along each used service lane from the manifold (left - 1) to the last drill it serves.
         const routers = new Set(), manifoldX = left - 1;
         let svcLow = null, svcHigh = null, unboosted = new Set();
-        if (liquid) {
-          const lacks = t => { if (d.liquid) drop.add(t); else unboosted.add(t); };
+        const lacks = t => { if (d.liquid) drop.add(t); else unboosted.add(t); };
+        let liquidPort = null;
+        if (lanesOfLiquid) {
           const ys = svcYs.slice().sort((p, q) => p - q);
           // The manifold climbs from the lowest service lane; a blocked tile cuts off every lane above it.
           let reachable = new Set();
@@ -443,8 +450,9 @@
           const laneBlock = new Map(laneYs.map(y => [y, pickBridge(laneRate.get(y))]));
           const collector = pickBridge(laneYs.reduce((t, y) => t + Math.min(laneRate.get(y), BELT_RATE[laneBlock.get(y)]), 0));
           // A lane with a slower bridge than the collector can't link into it, so it ends in a bridge
-          // just west of the collector that empties into it; without room there it uses the collector's bridge.
-          if (merge) for (const y of laneYs) if (laneBlock.get(y) !== collector && !okAt(right, y)) laneBlock.set(y, collector);
+          // just west of the collector that empties into it. Without room there, or on the collector's last
+          // row (an unlinked bridge only takes items from bridges linked into it), it uses the collector's bridge.
+          if (merge) for (const y of laneYs) if (laneBlock.get(y) !== collector && (!okAt(right, y) || y === bottom)) laneBlock.set(y, collector);
           // Bridges every few tiles; every drill must touch one. Only the bridge tiles need to be buildable.
           const lanesOk = [];
           // Only a linked bridge takes items from a drill (ItemBridge.checkAccept), so each lane
@@ -525,6 +533,10 @@
           }
         }
         if (drop.size) return { keep: drills.filter(t => !drop.has(t)) };
+        if (liquid && tree) {
+          routerTree();
+          if (drop.size) return { keep: drills.filter(t => !drop.has(t)) };
+        }
         if (gridMode && belts.some(b => BRIDGES[b.block]?.power)) {
           powerBridges();
           if (drop.size) return { keep: drills.filter(t => !drop.has(t)) };
@@ -555,7 +567,84 @@
         for (const t of drills) { t.boosted = boosted && !unboosted.has(t); t.rate = drillRate(d, item, t.count, t.boosted); rate += t.rate; }
         const blocks = drills.length + belts.length + routers.size + nodes.size;
         return { layout: { drills, belts, routers: [...routers].map(k => k.split(',').map(Number)), nodes: [...nodes.values()], links, rate, blocks,
-          exits, laneCap, outCap, collectorX, bottom, exitY, spineY, powerPort, manifoldX: liquid && svcLow != null ? manifoldX : null, svcLow, right, laneYs } };
+          exits, laneCap, outCap, collectorX, bottom, exitY, spineY, powerPort, liquidPort, manifoldX: liquid && svcLow != null ? manifoldX : null, svcLow, right, laneYs } };
+
+        // Liquid through the gaps: from an inlet just outside the plan (so a conduit can reach it), a
+        // shortest path of routers to the nearest drill without liquid, then from the routers placed so
+        // far to the next, until every drill touches one. Drills no path reaches run unboosted (or go,
+        // when they need the liquid).
+        function routerTree() {
+          // Flat arrays over the canonical grid: this runs for every candidate layout.
+          const N = cw * ch, at = (x, y) => x >= 0 && y >= 0 && x < cw && y < ch ? y * cw + x : -1;
+          const used = new Uint8Array(N), router = new Uint8Array(N);
+          const mark = (x, y) => { const i = at(x, y); if (i >= 0) used[i] = 1; };
+          for (const t of drills) for (let yy = t.y; yy < t.y + s; yy++) for (let xx = t.x; xx < t.x + s; xx++) mark(xx, yy);
+          for (const b of belts) mark(b.x, b.y);
+          for (const n of nodes.values()) for (let yy = n.y; yy < n.y + (n.size ?? 1); yy++) for (let xx = n.x; xx < n.x + (n.size ?? 1); xx++) mark(xx, yy);
+          for (const [x, y] of exits) mark(x, y);
+          if (powerPort) mark(...powerPort);
+          let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+          for (let i = 0; i < N; i++) if (used[i]) { const x = i % cw, y = (i - x) / cw; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+          const free = i => { const x = i % cw, y = (i - x) / cw; return x >= x0 - 2 && x <= x1 + 2 && y >= y0 - 2 && y <= y1 + 2 && g.ok[i] === 1 && !used[i] && !router[i]; };
+          const feeds = new Map(); // tile index beside a drill → drills it would feed
+          for (const t of drills) for (let j = 0; j < s; j++) for (const [x, y] of [[t.x + j, t.y - 1], [t.x + j, t.y + s], [t.x - 1, t.y + j], [t.x + s, t.y + j]]) {
+            const i = at(x, y); if (i < 0) continue;
+            if (!feeds.has(i)) feeds.set(i, []); feeds.get(i).push(t);
+          }
+          const fed = new Set(), placed = [];
+          const lay = i => { router[i] = 1; placed.push(i); for (const t of feeds.get(i) ?? []) fed.add(t); };
+          const hungry = i => (feeds.get(i) ?? []).some(t => !fed.has(t));
+          const prev = new Int32Array(N);
+          // BFS from `starts` over free tiles to the nearest tile beside a drill without liquid; returns the
+          // new tiles in order (an inlet start is not a router, so it can't feed a drill itself).
+          const reach = starts => {
+            prev.fill(-2);
+            const q = [];
+            for (const i of starts) { prev[i] = -1; q.push(i); }
+            for (let h = 0; h < q.length; h++) {
+              const i = q[h];
+              if (prev[i] !== -1 && hungry(i)) { const path = []; for (let c = i; c !== -1; c = prev[c]) path.push(c); return path.reverse(); }
+              const x = i % cw;
+              for (const n of [x + 1 < cw ? i + 1 : -1, x > 0 ? i - 1 : -1, i + cw < N ? i + cw : -1, i - cw]) {
+                if (n < 0 || prev[n] !== -2 || !free(n)) continue;
+                prev[n] = i; q.push(n);
+              }
+            }
+            return null;
+          };
+          // Open ground a conduit can come in over: buildable tiles joined to the edge of the window.
+          const open = new Uint8Array(N), q = [];
+          for (let x = 0; x < cw; x++) q.push(x, (ch - 1) * cw + x);
+          for (let y = 1; y < ch - 1; y++) q.push(y * cw, y * cw + cw - 1);
+          for (let h = 0; h < q.length; h++) {
+            const i = q[h];
+            if (open[i] || g.ok[i] !== 1 || used[i]) continue;
+            open[i] = 1;
+            const x = i % cw;
+            if (x + 1 < cw) q.push(i + 1); if (x > 0) q.push(i - 1); if (i + cw < N) q.push(i + cw); if (i - cw >= 0) q.push(i - cw);
+          }
+          // The inlet: a tile of open ground two outside the plan's bounds, joined by routers to the nearest drill.
+          const ring = [];
+          const edge = (x, y) => { const i = at(x, y); if (i >= 0 && free(i) && open[i]) ring.push(i); };
+          for (let x = x0 - 2; x <= x1 + 2; x++) { edge(x, y0 - 2); edge(x, y1 + 2); }
+          for (let y = y0 - 1; y <= y1 + 1; y++) { edge(x0 - 2, y); edge(x1 + 2, y); }
+          const first = ring.length ? reach(ring) : null;
+          if (first) {
+            const port = first[0];
+            liquidPort = [port % cw, (port - port % cw) / cw];
+            used[port] = 1;
+            for (const i of first.slice(1)) lay(i);
+            while (fed.size < drills.length) {
+              const path = reach(placed);
+              if (!path) break;
+              for (const i of path.slice(1)) lay(i);
+            }
+          }
+          for (const t of drills) if (!fed.has(t)) lacks(t);
+          // Boost that reaches nothing isn't worth the routers.
+          if (!fed.size) liquidPort = null;
+          else for (const i of placed) routers.add(`${i % cw},${(i - i % cw) / cw}`);
+        }
 
         // Free-standing power for densely packed drills: greedily place the node (small or large) that powers
         // the most unpowered consumers (touching ones for free, the rest by laser), join the nodes into one
@@ -769,6 +858,7 @@
       const ports = [];
       for (const [x, y, dir] of lay.exits) ports.push({ kind: 'out', at: [x, y], dir });
       if (lay.manifoldX != null) ports.push({ kind: 'liquid', res: liquid.res, at: [lay.manifoldX, lay.svcLow - 1], dir: 1 });
+      else if (lay.liquidPort) ports.push({ kind: 'liquid', res: liquid.res, at: lay.liquidPort, dir: 1 });
       if (lay.powerPort) ports.push({ kind: 'power', at: lay.powerPort, dir: 0 });
       else if (powered && lay.nodes.length) {
         const first = lay.nodes.filter(n => n.y === lay.spineY).sort((p, q) => p.x - q.x)[0];
