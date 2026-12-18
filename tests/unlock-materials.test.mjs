@@ -23,6 +23,9 @@ const tech = [
   node('item', 'beryllium', ['item', 'copper'], [produce('beryllium')]),
   node('item', 'metaglass', ['item', 'sand'], [produce('metaglass')]),
   node('block', 'kiln', ['block', 'core-shard']),
+  node('item', 'spore-pod', ['item', 'copper'], [produce('spore-pod')]),
+  node('block', 'cultivator', ['block', 'core-shard']),
+  node('block', 'mechanical-pump', ['block', 'core-shard']),
   node('item', 'plastanium', ['item', 'copper'], [produce('plastanium')]),
   node('block', 'pneumatic-drill', ['block', 'core-shard'], [research('item', 'copper')]),
   node('block', 'titanium-conveyor', ['block', 'core-shard'], [research('item', 'copper')]),
@@ -55,19 +58,22 @@ test('where things unlock accounts for when you can first get their materials', 
         // only a beryllium-built bore can mine beryllium, as on Erekir
         block('plasma-bore', ['BeamDrill'], { tier: 3, ...cost('beryllium') }),
         block('beryllium-wall', ['Wall'], cost('beryllium')),
+        // the cultivator's only input is water, which needs a pump on Frozen Forest's lake
+        block('cultivator', ['GenericCrafter'], { outputItem: { item: 'spore-pod', amount: 1 }, consumers: [{ $class: 'ConsumeLiquid', liquid: ref('liquid', 'water'), amount: 0.1, optional: false, booster: false }] }),
+        block('mechanical-pump', ['Pump'], { $class: 'Pump' }),
         block('kiln', ['GenericCrafter'], { outputItem: { item: 'metaglass', amount: 1 }, consumers: [{ $class: 'ConsumeItems', items: [{ item: 'sand', amount: 1 }], optional: false, booster: false }] }),
       ],
-      item: [['copper', 1], ['titanium', 3], ['sand', 0], ['plastanium', 0], ['beryllium', 3], ['metaglass', 0]].map(([name, hardness]) => ({ name, localizedName: name, fields: { hardness, ...serpulo }, stats: [] })),
+      item: [['copper', 1], ['titanium', 3], ['sand', 0], ['plastanium', 0], ['beryllium', 3], ['metaglass', 0], ['spore-pod', 0]].map(([name, hardness]) => ({ name, localizedName: name, fields: { hardness, ...serpulo }, stats: [] })),
       // the core unit mines floors and walls by hand; mineItems only steers the mining AI
       unit: [{ name: 'evoke', localizedName: 'evoke', classChain: ['UnitType'], fields: { mineTier: 3, mineFloor: true, mineWalls: true, mineItems: [], ...serpulo }, stats: [] }],
-      liquid: [], planet: [{ name: 'serpulo', localizedName: 'Serpulo', fields: {}, stats: [] }],
+      liquid: [{ name: 'water', localizedName: 'water', fields: { ...serpulo }, stats: [] }], planet: [{ name: 'serpulo', localizedName: 'Serpulo', fields: {}, stats: [] }],
       sector: ['groundZero', 'frozenForest', 'craters'].map(name => ({ name, localizedName: name, fields: { planet: ref('planet', 'serpulo') }, stats: [] })),
       status: [], weather: []
     }
   }));
   mkdirSync(join(dir, 'scan/maps'), { recursive: true });
   const scan = { w: 1, h: 1, threat: 0, wallOres: {}, liquids: {} };
-  writeFileSync(SECTORS, JSON.stringify({ serpulo: [{ ...scan, id: 1, preset: 'groundZero', ores: { copper: 9 } }, { ...scan, id: 2, preset: 'frozenForest', ores: { titanium: 9 }, wallOres: { beryllium: 9 } }, { ...scan, id: 3, preset: 'craters', ores: { sand: 9 } }] }));
+  writeFileSync(SECTORS, JSON.stringify({ serpulo: [{ ...scan, id: 1, preset: 'groundZero', ores: { copper: 9 } }, { ...scan, id: 2, preset: 'frozenForest', ores: { titanium: 9 }, wallOres: { beryllium: 9 }, liquids: { water: 9 } }, { ...scan, id: 3, preset: 'craters', ores: { sand: 9 } }] }));
   execFileSync(process.execPath, ['gen/gen.mjs'], { env: { ...process.env, DATA, SECTORS, OUT, GUIDES: join(dir, 'none') } });
   const unlock = path => readFileSync(join(OUT, path, 'index.html'), 'utf8').match(/<th>Where it unlocks<\/th><td>(.*?)<\/td>/)[1].replace(/<[^>]+>/g, '');
   // Titanium is first on Frozen Forest's map, so neither it nor anything built from it comes
@@ -82,6 +88,7 @@ test('where things unlock accounts for when you can first get their materials', 
   assert.equal(unlock('block/sand-wall'), 'After you land on craters');
   // A producer waits for its inputs.
   assert.match(unlock('item/metaglass'), /^After you land on craters/);
+  assert.match(unlock('item/spore-pod'), /^After you land on frozenForest/);
   // A material with no known source leaves the research order alone.
   assert.equal(unlock('block/plastanium-wall'), 'Available from the start of the campaign');
 });

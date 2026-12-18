@@ -493,7 +493,8 @@ const gateRank = g => g ? (sectorDepth.get(g.sector) ?? 0) + (g.how === 'clear' 
 const latest = parts => { let g = null; for (const p of parts) { if (p === false) return false; if (gateRank(p) > gateRank(g)) g = p; } return g; };
 const earliest = opts => { let g = false; for (const o of opts) if (o !== false && (g === false || gateRank(o) < gateRank(g))) g = o; return g; };
 // Only fixed inputs count; filtered ones (any flammable item, ...) and boosters don't.
-const fixedInputs = b => (b.fields.consumers ?? []).filter(c => !c.optional && !c.booster && /^Consume(Items|Liquids?)$/.test(c.$class)).flatMap(c => { const rs = []; walkRefs(c, x => x && (x.type === 'item' || x.type === 'liquid') && rs.push(x)); return rs; });
+// A single ConsumeLiquid stores its liquid as a ref under `liquid`, which walkRefs skips.
+const fixedInputs = b => (b.fields.consumers ?? []).filter(c => !c.optional && !c.booster && /^Consume(Items|Liquids?)$/.test(c.$class)).flatMap(c => { const rs = c.liquid?.$ref ? [get('liquid', c.liquid.name)] : []; walkRefs(c, x => x && (x.type === 'item' || x.type === 'liquid') && rs.push(x)); return rs.filter(Boolean); });
 // Where something becomes available, counting materials: a node also needs every item its
 // research costs, and a block every item it costs to build. An item or liquid is available
 // from its earliest source (a researched producer, drill, pump or mining unit, or the core
@@ -558,7 +559,7 @@ function solveGates() {
       if (unit.fields.mineWalls) opts.push(latest([S(P, 'block', core.name), resourceGate(r, 'wallOres', P)]));
     }
     if (r.type === 'item' && wallOreItems.has(r.name)) for (const b of C.block) if (b.classChain.includes('BeamDrill') && r.fields.hardness <= (b.fields.tier ?? -1)) opts.push(latest([S(P, 'block', b.name), ...ins(b), resourceGate(r, 'wallOres', P)]));
-    if (r.type === 'liquid') for (const b of C.block) if (b.classChain[1] === 'Pump') opts.push(latest([S(P, 'block', b.name), resourceGate(r, 'liquids', P)]));
+    if (r.type === 'liquid') for (const b of C.block) if (b.fields.$class === 'Pump') opts.push(latest([S(P, 'block', b.name), ...ins(b), resourceGate(r, 'liquids', P)]));
     return earliest(opts);
   };
   const planets = [...new Set(nodePlanet.values())].filter(Boolean);
