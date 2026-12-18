@@ -229,15 +229,18 @@ void main() { gl_FragColor = vec4(vCol * vLight, 1.); }`;
       const v = applyT(rot, [px, py, Math.sqrt(1 - d)]);
       // the sector whose outline holds the point: on screen, the straight-edged polygon the
       // overlay draws; near the limb, where edges are hidden, the outline on the sphere
+      // drawn polygons first, so a limb sector never claims a point inside a visible one
       let best = null, bd = -2;
+      const limb = [];
       for (const s of sectors) {
         const k = dot(s.c, v);
         if (k > bd) { bd = k; best = s; }
         if (k <= 0) continue;
         const ps = s.o.map(project);
-        if (ps.every(q => q[2] > 0) ? inside2d(ps, x, y) : s.o.every((a, i) => { const e = cross(a, s.o[(i + 1) % s.o.length]); return dot(e, v) * dot(e, s.c) >= 0; })) return s;
+        if (!ps.every(q => q[2] > 0)) limb.push(s);
+        else if (inside2d(ps, x, y)) return s;
       }
-      return best;
+      return limb.find(s => s.o.every((a, i) => { const e = cross(a, s.o[(i + 1) % s.o.length]); return dot(e, v) * dot(e, s.c) >= 0; })) ?? best;
     }
     function inside2d(ps, x, y) {
       let odd = false;
