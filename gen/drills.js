@@ -8,7 +8,7 @@
 // along the other side of each band, fed by a router manifold on the west
 // side. Powered drills sit beside node columns that rise to a node spine
 // above the layout, or (Serpulo) pack densely and draw power from small and
-// large nodes placed wherever they fit; the plan keeps whichever mines more. Every drill is checked with the game's own dominant-ore
+// large nodes placed wherever they fit; the plan keeps whichever delivers more. Every drill is checked with the game's own dominant-ore
 // rule (Drill.countOre), so it really mines the clicked item.
 (function (root) {
   // BridgeCheck measured 11.06 items/s through a bridge-conveyor chain, 30 through a phase-conveyor
@@ -103,8 +103,8 @@
   function planExits(map, patch, opts, data) {
     if (opts.merge === true || opts.merge === false) return planOnce(map, patch, opts, data);
     const merged = planOnce(map, patch, { ...opts, merge: true }, data);
-    // A target trims a merged plan to one belt's worth, so also try split exits whenever it falls short.
-    if (!merged.error && merged.rate <= merged.beltRate + 1e-9 && !(+opts.target > merged.delivered + 1e-9)) return merged;
+    // Check the untrimmed rate: trimming can hide a full collector. Also try split exits for a missed target.
+    if (!merged.error && merged.potential <= merged.beltRate + 1e-9 && !(+opts.target > merged.delivered + 1e-9)) return merged;
     const split = planOnce(map, patch, { ...opts, merge: false }, data);
     if (merged.error) return split.error ? merged : split;
     return split.error || split.delivered <= merged.delivered ? merged : split;
@@ -200,24 +200,30 @@
       for (let phase = 0; phase < P; phase++) for (const col of cols) {
         const lay = build(grid, phase, col);
         if (!lay) continue;
-        const score = lay.rate - lay.blocks * 1e-4;
+        const score = delivered(lay, laneSums(lay.drills)) - lay.blocks * 1e-4;
         if (!best || score > best.score + 1e-9) best = { score, lay, m, tu, tv, outWorld };
       }
     }
     if (!best) return { error: `No spot on this patch fits a ${d.name} with at least ${minOre} ${item.name} tile${minOre === 1 ? '' : 's'} under it${minOre > 1 ? '. Lower “Ore per drill” or pick a smaller drill' : ''}.` };
-    if (+opts.target > 0) best.lay = trim(best.lay, +opts.target);
-    return finish(best);
+    const potential = best.lay.rate;
+    best.lay = trim(best.lay, +opts.target > 0 ? +opts.target : Infinity);
+    return { ...finish(best), potential };
 
-    // With a target, drop the least productive drills while what gets out (each lane, then the collector,
-    // holds one belt's worth) still meets the target, or everything the lanes carry when the target is out
-    // of reach: drills that only back up a full lane go too.
+    function laneSums(drills) {
+      const lanes = new Map();
+      for (const t of drills) lanes.set(t.band.lane, (lanes.get(t.band.lane) ?? 0) + t.rate);
+      return lanes;
+    }
+
+    // Drop the least productive drills while preserving delivery, or just the target if it's reachable.
     function trim(lay, target) {
-      const lanesOf = ds => { const m = new Map(); for (const t of ds) m.set(t.band.lane, (m.get(t.band.lane) ?? 0) + t.rate); return m; };
+      const keep = new Set();
       for (let round = 0; round < 12; round++) {
         const out = lanes => delivered(lay, lanes);
-        const lanes = lanesOf(lay.drills), goal = Math.min(target, out(lanes)) - 1e-9;
+        const lanes = laneSums(lay.drills), goal = Math.min(target, out(lanes)) - 1e-9;
         const removed = [];
         for (const t of lay.drills.slice().sort((p, q) => p.rate - q.rate || p.x - q.x)) {
+          if (keep.has(t)) continue;
           lanes.set(t.band.lane, lanes.get(t.band.lane) - t.rate);
           if (removed.length < lay.drills.length - 1 && out(lanes) >= goal) removed.push(t); else lanes.set(t.band.lane, lanes.get(t.band.lane) + t.rate);
         }
@@ -228,9 +234,11 @@
           const cut = new Set(removed.slice(0, n));
           // Rewire copies: a rejected trial must not change the kept layout's drills (rate, boost, node).
           const trial = lay.again(lay.drills.filter(t => !cut.has(t)).map(t => ({ ...t })));
-          if (trial && delivered(trial, lanesOf(trial.drills)) >= goal) next = trial;
+          if (trial && delivered(trial, laneSums(trial.drills)) >= goal) next = trial;
         }
-        if (!next) return lay;
+        // If even the first removal breaks a route, keep that drill and try the others.
+        if (!next) { keep.add(removed[0]); continue; }
+        keep.clear();
         next.again = lay.again; lay = next;
       }
       return lay;
@@ -315,7 +323,7 @@
         return null;
       };
       const lay = settle(pack(), gridMode ? 0 : 3);
-      if (lay) lay.again = settle; // rewire a subset of the drills (target trimming)
+      if (lay) lay.again = drills => settle(drills); // rewire a subset of the drills (trimming), without repacking
       return lay;
 
       function wire(drills) {
@@ -780,8 +788,7 @@
       for (const t of tiles) for (const [k, v] of Object.entries((t.block === opts.drill ? d : data.blocks[t.block])?.req ?? {})) cost[k] = (cost[k] ?? 0) + v;
       for (const t of tiles) if (t.config === null) delete t.config;
       const lanes = opts.merge === false ? lay.laneYs.length : 1;
-      const laneRate = new Map();
-      for (const t of lay.drills) laneRate.set(t.band.lane, (laneRate.get(t.band.lane) ?? 0) + t.rate);
+      const laneRate = laneSums(lay.drills);
       return {
         tiles, width: maxX - minX + 1, height: maxY - minY + 1, origin: [minX, minY], ports: portsWorld,
         drills: drills.length, rate, belt,

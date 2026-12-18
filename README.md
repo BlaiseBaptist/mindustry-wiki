@@ -43,16 +43,17 @@ that routes by hostname. Every page header and footer links to both. Set
   the plan covers only as much of the patch around the clicked tile as it
   needs and leaves out drills beyond it, which suits huge sand fields, and the
   panel says when the patch can't reach it. The planner tries every
-  orientation and offset and keeps the layout that mines the most. It places
+  orientation and offset and keeps the layout that delivers the most. It drops
+  drills that only back up a full lane or exit. It places
   drills only where the clicked ore wins the game's ore count (so a stray
   copper tile never turns a sand drill), and adds a router lane for boost or
   required liquids. On Serpulo it also tries packing powered drills without
   node columns, powered by large power nodes (and small ones in gaps) placed
-  around and inside the patch, and keeps whichever layout mines more;
+  around and inside the patch, and keeps whichever layout delivers more;
   elsewhere power comes from node columns. The plan is drawn over the map with
   its exits, liquid inlet and power connection, and can be copied or
   downloaded as a schematic. When the drills mine more than one belt or bridge
-  chain carries, each lane gets its own exit, and the panel shows what
+  chain carries, the planner tries one exit per lane. The panel shows what
   actually gets delivered. Plasma bores and other wall drills are not planned
   yet.
   `npm run test:drills` (after `./build.sh`, with a JDK) runs plans for real

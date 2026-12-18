@@ -499,9 +499,6 @@
         el('p', { className: 'smap-plan-rate' }, el('b', {}, `${plan.drills} × ${d.name}`), ` → `, icon('item', patch.item), el('b', {}, ` ${num(plan.delivered)}/s`),
           plan.delivered < plan.rate - 1e-6 ? el('span', { className: 'muted' }, ` of ${num(plan.rate)}/s mined`) : null)
       ];
-      // With a target the plan already has the fewest drills that meet it, so the backup note would mislead.
-      if (plan.delivered < plan.rate - 1e-6 && !(plan.target && !plan.short)) lines.push(el('p', { className: 'smap-plan-warn', textContent:
-        `Each lane carries about ${num(plan.laneRate, 1)}/s${plan.merged ? ` and the exit ${num(plan.beltRate, 1)}/s` : ''}, so some drills will back up. ${plan.merged && plan.maxLane <= plan.laneRate ? 'Try one exit per lane.' : 'Fewer drills would do the same.'}` }));
       if (plan.target) lines.push(plan.short
         ? el('p', { className: 'smap-plan-warn', textContent: `Short of the ${num(plan.target)}/s target: this ${patch.clipped ? 'part of the patch' : 'patch'} gives at most ${num(plan.delivered)}/s in total with these settings. A faster drill, boost${planet === 'erekir' ? '' : ', phase conveyors'} or one exit per lane may get closer.` })
         : el('p', { className: 'muted', textContent: `The smallest plan around the clicked tile whose exits together deliver the ${num(plan.target)}/s target.` }));

@@ -164,12 +164,22 @@ test('a drill never sits where another ore would win the count', () => {
 test('powered, boosted laser drills get nodes, water and a power inlet', () => {
   const map = makeMap(field(34, 30, (x, y) => (x > 3 && x < 30 && y > 3 && y < 26 ? 't' : '.')));
   const plan = check(map, P.plan(map, P.findPatch(map, 10, 10), { drill: 'laser-drill', boost: true, planet: 'serpulo' }, DATA), { item: 'titanium', drill: 'laser-drill' });
-  assert.ok(plan.drills >= 20, `${plan.drills} drills`);
+  assert.equal(plan.delivered, 44); // Four full bridge lanes.
   assert.equal(plan.unboosted, 0);
   assert.equal(plan.liquid.res, 'water');
   assert.ok(Math.abs(plan.liquid.rate - plan.drills * 4.8) < 1e-6);
   assert.equal(plan.power, plan.drills * 66);
   assert.ok(plan.tiles.some(t => t.block === 'liquid-router') && plan.ports.some(p => p.kind === 'liquid'));
+});
+
+test('without a target, a full lane retains only the drills needed to fill it', () => {
+  const map = makeMap(field(34, 11, (x, y) => (x >= 4 && x < 30 && y >= 4 && y < 7 ? 't' : '.')));
+  const opts = { drill: 'laser-drill', planet: 'serpulo', belt: 'bridge-conveyor', boost: true, minOre: 9, side: 0, merge: false };
+  const plan = check(map, P.plan(map, P.findPatch(map, 10, 6), opts, DATA), { ...opts, item: 'titanium' });
+  // Eight full drills fit, but four already fill the bridge chain.
+  assert.equal(plan.lanes, 1);
+  assert.equal(plan.delivered, 11);
+  assert.ok(plan.rate - plan.delivered < P.drillRate(DATA.drills[opts.drill], DATA.items.titanium, 9, true));
 });
 
 test('a mechanical drill cannot mine titanium', () => {
@@ -241,8 +251,11 @@ test('transport tiers add blocks: phase conveyors only where a chain carries mor
 
 test('powered drills pack without node columns when large nodes can power them from the edges', () => {
   const map = makeMap(field(34, 30, (x, y) => (x > 3 && x < 30 && y > 3 && y < 26 ? 't' : '.')));
+  // Slow the drills so lane capacity doesn't limit the packing test.
+  const data = structuredClone(DATA);
+  data.drills['laser-drill'].drillTime = 2500;
   for (const belt of ['bridge-conveyor', 'phase-conveyor']) {
-    const plan = check(map, P.plan(map, P.findPatch(map, 10, 10), { drill: 'laser-drill', boost: true, planet: 'serpulo', belt }, DATA), { item: 'titanium', drill: 'laser-drill' });
+    const plan = check(map, P.plan(map, P.findPatch(map, 10, 10), { drill: 'laser-drill', boost: true, planet: 'serpulo', belt }, data), { item: 'titanium', drill: 'laser-drill' });
     // Node columns fit 48 drills here; packed rows fit 53.
     assert.ok(plan.drills >= 53, `${belt}: ${plan.drills} drills`);
     assert.ok(plan.tiles.some(t => t.block === 'power-node-large'), `${belt}: no large nodes`);
