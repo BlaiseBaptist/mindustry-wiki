@@ -480,49 +480,128 @@ const relSection = (e, key, title, render = x => chip(x)) => {
   return `<section><h3>${title}</h3><div class="chips">${list.map(render).join('')}</div></section>`;
 };
 // Where something becomes available in the campaign. A research node is reachable once its
-// parent, every "research X" objective and every sector objective are done, so the gating
-// sector is the latest-in-campaign sector among all of those, followed transitively.
+// parent, every "research X" objective, every sector objective and every material it needs
+// are done, so the gating sector is the latest-in-campaign sector among all of those.
 const sectorDepth = new Map();
 {
   const sdepth = n => { let d = 0; for (let p = n.parent; p; ) { const pn = tech.get(`${p.$ref}:${p.name}`); if (p.$ref === 'sector') d++; p = pn?.parent; } return d; };
   for (const n of data.tech) if (n.content.$ref === 'sector') sectorDepth.set(n.content.name, sdepth(n) + n.objectives.filter(o => o.class === 'SectorComplete').length * 0.01);
 }
-const gateMemo = new Map();
-function latestGate(key, seen = new Set()) {
-  if (gateMemo.has(key)) return gateMemo.get(key);
-  if (seen.has(key)) return null;
-  seen.add(key);
-  const n = tech.get(key);
-  let best = null;
-  const consider = g => { if (g && (!best || (sectorDepth.get(g.sector) ?? 0) > (sectorDepth.get(best.sector) ?? 0))) best = g; };
-  if (n) {
-    if (n.content.$ref === 'sector') consider({ sector: n.content.name, how: 'clear' });
-    if (n.parent) { const pg = latestGate(`${n.parent.$ref}:${n.parent.name}`, seen); if (pg) consider(pg.sector === n.content.name ? null : { ...pg, how: pg.how }); }
+// A gate is null (from the start), { sector, how } or false (no known way yet).
+// Clearing a sector comes just after landing on it.
+const gateRank = g => g ? (sectorDepth.get(g.sector) ?? 0) + (g.how === 'clear' ? 0.001 : 0) : 0;
+const latest = parts => { let g = null; for (const p of parts) { if (p === false) return false; if (gateRank(p) > gateRank(g)) g = p; } return g; };
+const earliest = opts => { let g = false; for (const o of opts) if (o !== false && (g === false || gateRank(o) < gateRank(g))) g = o; return g; };
+// The earliest sector you can land on with resource r on its map (floor ores, wall ores or
+// liquids), on a planet the extractor works on. Landing on a first sector is the start.
+function resourceGate(r, field, planets) {
+  return earliest([...sectorDepth.keys()].filter(name => {
+    const sc = scanByPreset.get(name);
+    return sc && sc[field]?.[r.name] > 0 && (!planets.length || planets.includes(sc.planet));
+  }).map(name => sectorDepth.get(name) > 0 ? { sector: name, how: 'land on' } : null));
+}
+// Only fixed inputs count; filtered ones (any flammable item, ...) and boosters don't.
+const fixedInputs = b => (b.fields.consumers ?? []).filter(c => !c.optional && !c.booster && /^Consume(Items|Liquids?)$/.test(c.$class)).flatMap(c => { const rs = []; walkRefs(c, x => x && (x.type === 'item' || x.type === 'liquid') && rs.push(x)); return rs; });
+// Where something becomes available, counting materials: a block also needs every item it
+// costs to build, and an item or liquid is available from its earliest source
+// (a researched producer, drill, pump or mining unit, plus its inputs and an ore or liquid
+// tile to work). Sector depths only compare within a planet, so availability is per planet.
+// Cycles (copper → drill → copper) make this a least fixed point, so we start with nothing
+// reachable and relax until nothing changes.
+let gates = null;
+function solveGates() {
+  const node = new Map(), have = new Map();
+  // Shared content (silicon, graphite, ...) has a node in each planet's tree; references resolve
+  // within the referring node's planet first.
+  const planetOf = n => n.content.$ref === 'sector' ? get('sector', n.content.name)?.fields.planet?.name ?? ''
+    : n.root || data.tech.find(c => c.parent?.$ref === n.content.$ref && c.parent.name === n.content.name && c.root)?.root || '';
+  const nodes = new Map(), nodePlanet = new Map();
+  for (const n of data.tech) { const P = planetOf(n), k = `${P}|${n.content.$ref}:${n.content.name}`; nodes.set(k, n); nodePlanet.set(k, P); }
+  const byContent = new Map();
+  for (const k of nodes.keys()) { const c = k.slice(k.indexOf('|') + 1); if (!byContent.has(c)) byContent.set(c, k); }
+  const nodeKey = (P, ref, name) => nodes.has(`${P}|${ref}:${name}`) ? `${P}|${ref}:${name}` : byContent.get(`${ref}:${name}`);
+  const onPlanet = (e, P) => { const ps = planetsOf(e); return !ps.length || ps.includes(P); };
+  // null is a real answer (from the start), so a missing entry must not read as null
+  const got = (m, k) => m.has(k) ? m.get(k) : false;
+  const N = (P, ref, name) => { const k = nodeKey(P, ref, name); return k ? got(node, k) : null; };
+  const H = (r, P) => r ? got(have, `${P}|${r.type}:${r.name}`) : false;
+  const startSectors = P => [...sectorDepth].filter(([name, d]) => d === 0 && scanByPreset.get(name)?.planet === P).map(([name]) => scanByPreset.get(name));
+  const nodeStep = (key, n, soft) => {
+    if (!n.parent) return null; // tree roots (the starting cores) are researched from the start
+    const P = nodePlanet.get(key), parts = [], mat = [];
+    const e = get(n.content.$ref, n.content.name);
+    // The game unlocks an item once it reaches a core or a block makes it, and a liquid once a
+    // block outputs it, whatever its tree parent, so these are reached by getting them.
+    if (e?.type === 'item' || e?.type === 'liquid') { const h = H(e, P); if (h !== false || !soft) return h; }
+    const isSector = n.content.$ref === 'sector';
+    const pg = N(P, n.parent.$ref, n.parent.name); parts.push(pg && pg.sector === n.content.name ? null : pg);
     for (const o of n.objectives ?? []) {
       if (!o.content) continue;
-      if (o.class === 'SectorComplete') consider({ sector: o.content.name, how: 'clear' });
-      else if (o.class === 'OnSector') consider({ sector: o.content.name, how: 'land on' });
-      else if (o.class === 'Research') consider(latestGate(`${o.content.$ref}:${o.content.name}`, seen));
+      if (o.class === 'SectorComplete') parts.push({ sector: o.content.name, how: 'clear' });
+      else if (isSector) continue; // a sector is reached by landing; only its sector prerequisites gate it
+      else if (o.class === 'OnSector') parts.push({ sector: o.content.name, how: 'land on' });
+      else if (o.class === 'Research') parts.push(N(P, o.content.$ref, o.content.name));
+      else if (o.class === 'Produce' && (o.content.$ref === 'item' || o.content.$ref === 'liquid')) mat.push(H(get(o.content.$ref, o.content.name), P));
     }
+    if (e?.type === 'block') for (const s of e.fields.requirements ?? []) mat.push(H(get('item', s.item), P));
+    // soft: without a known source for a material, fall back to the research order alone
+    return latest(soft ? [...parts, ...mat].filter(p => p !== false) : [...parts, ...mat]);
+  };
+  const haveStep = (r, P) => {
+    const R0 = rel.get(`${r.type}:${r.name}`) ?? {};
+    const ins = b => fixedInputs(b).filter(x => x !== r).map(x => H(x, P));
+    const opts = [];
+    // A planet's first sector is playable from the start (starting core items, the core unit),
+    // so any ore or wall ore on its map is too. That breaks loops like Erekir's beryllium, which
+    // only a beryllium-built bore can mine.
+    if (r.type === 'item' && startSectors(P).some(sc => sc.ores?.[r.name] > 0 || sc.wallOres?.[r.name] > 0)) opts.push(null);
+    for (const b of R0.producedBy ?? []) if (onPlanet(b, P)) opts.push(latest([N(P, 'block', b.name), ...ins(b)]));
+    for (const m of R0.minedBy ?? []) if (onPlanet(m, P)) opts.push(latest([N(P, m.type, m.name), ...(m.type === 'block' ? ins(m) : []), resourceGate(r, 'ores', [P])]));
+    if (r.type === 'item' && wallOreItems.has(r.name)) for (const b of C.block) if (b.classChain.includes('BeamDrill') && r.fields.hardness <= (b.fields.tier ?? -1) && onPlanet(b, P)) opts.push(latest([N(P, 'block', b.name), ...ins(b), resourceGate(r, 'wallOres', [P])]));
+    if (r.type === 'liquid') for (const b of C.block) if (b.classChain[1] === 'Pump' && onPlanet(b, P)) opts.push(latest([N(P, 'block', b.name), resourceGate(r, 'liquids', [P])]));
+    return earliest(opts);
+  };
+  const planets = [...new Set(nodePlanet.values())].filter(Boolean);
+  const same = (a, b) => a === b || (a && b && a.sector === b.sector && a.how === b.how);
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const [key, n] of nodes) { const g = nodeStep(key, n); if (!same(g, got(node, key))) node.set(key, g), changed = true; }
+    for (const P of planets) for (const r of [...C.item, ...C.liquid]) { const k = `${P}|${r.type}:${r.name}`, g = haveStep(r, P); if (!same(g, got(have, k))) have.set(k, g), changed = true; }
   }
-  // a sector node itself is "reached" by landing; what gates it is its prerequisites
-  if (n?.content.$ref === 'sector' && best?.sector === n.content.name) best = null, (() => { for (const o of n.objectives ?? []) if (o.class === 'SectorComplete' && o.content) consider({ sector: o.content.name, how: 'clear' }); if (n.parent) consider(latestGate(`${n.parent.$ref}:${n.parent.name}`, seen)); })();
-  gateMemo.set(key, best);
-  return best;
+  // nodes no source can reach keep the gate their research order alone gives
+  const soft = [...nodes.keys()].filter(key => got(node, key) === false);
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const key of soft) { const g = nodeStep(key, nodes.get(key), true); if (!same(g, node.get(key))) node.set(key, g), changed = true; }
+  }
+  return node;
+}
+// [{ planet, gate }] for each planet tree content e appears in, in planet order
+function planetGates(e) {
+  gates ??= solveGates();
+  const key = `${e.type}:${e.name}`;
+  return [...gates.entries()].filter(([k]) => k.slice(k.indexOf('|') + 1) === key).map(([k, gate]) => ({ planet: k.slice(0, k.indexOf('|')), gate }))
+    .sort((a, b) => planetRank(a.planet) - planetRank(b.planet));
 }
 function unlockInfo(e) {
   const key = `${e.type}:${e.name}`;
   if (!tech.has(key)) return null;
-  const g = latestGate(key);
   const produce = (tech.get(key).objectives ?? []).some(o => o.class === 'Produce');
-  return { produce, gates: g ? [{ class: g.how === 'land on' ? 'OnSector' : 'SectorComplete', content: { $ref: 'sector', name: g.sector } }] : [] };
+  const per = planetGates(e);
+  // one line when every planet agrees
+  const list = per.every(p => p.gate?.sector === per[0].gate?.sector && p.gate?.how === per[0].gate?.how) ? per.slice(0, 1).map(p => ({ ...p, planet: null })) : per;
+  return { produce, planets: list.map(p => ({ planet: p.planet, gates: p.gate ? [{ class: p.gate.how === 'land on' ? 'OnSector' : 'SectorComplete', content: { $ref: 'sector', name: p.gate.sector } }] : [] })) };
 }
 const unlockText = (u, short = false) => {
   if (!u) return '';
   const prod = u.produce ? (short ? ' <span class="muted">+ produce it</span>' : ', once you have produced some (find or make it first)') : '';
-  if (!u.gates.length) return (short ? '<span class="muted">from the start</span>' : 'Available from the start of the campaign') + prod;
-  const g = u.gates.map(o => `${o.class === 'OnSector' ? 'land on' : 'clear'} ${chip(refOf(o.content))}`).join(short ? ' ' : ' and ');
-  return (short ? g : `After you ${g}`) + prod;
+  const one = ({ planet, gates: gs }) => {
+    const label = planet ? `${esc(get('planet', planet)?.localizedName ?? planet)}: ` : '';
+    if (!gs.length) return label + (short ? '<span class="muted">from the start</span>' : planet ? 'from the start' : 'Available from the start of the campaign');
+    const g = gs.map(o => `${o.class === 'OnSector' ? 'land on' : 'clear'} ${chip(refOf(o.content))}`).join(short ? ' ' : ' and ');
+    return label + (short ? g : planet ? `after you ${g}` : `After you ${g}`);
+  };
+  return u.planets.map(one).join(short ? '<br>' : '; ') + prod;
 };
 function techSection(e) {
   const n = tech.get(`${e.type}:${e.name}`);
@@ -1045,7 +1124,7 @@ function unitTrees() {
     const r = madeBy.get(name), b = r && get('block', r.block);
     const extra = r && kindOf(r) === 'assembler' ? unitIn(r).map(k => `${fmt(r.inputs[k] / r.outputs[name])}× ${esc(get('unit', k).localizedName)}`).join(' + ') : '';
     return `<td class="utd"><div class="ucard"><a class="uhead" href="${url(u)}"><img src="/icons/unit/${u.name}.png" alt="" loading="lazy"><span><b>${esc(u.localizedName)}</b><small>${fmt(u.fields.health, 0)} hp${u.fields.armor ? ` · ${fmt(u.fields.armor, 0)} armor` : ''}</small></span></a>
-<div class="uvia">${b ? `<a href="${url(b)}" title="${esc(b.localizedName)}"><img src="/icons/block/${b.name}.png" alt="">${esc(b.localizedName)}</a>` : ''}${calcBtn(u)}</div>${extra ? `<div class="uextra">needs ${extra}</div>` : ''}${unlockInfo(u)?.gates.length ? `<div class="uunlock">🔓 ${unlockText(unlockInfo(u), true)}</div>` : ''}</div></td>`;
+<div class="uvia">${b ? `<a href="${url(b)}" title="${esc(b.localizedName)}"><img src="/icons/block/${b.name}.png" alt="">${esc(b.localizedName)}</a>` : ''}${calcBtn(u)}</div>${extra ? `<div class="uextra">needs ${extra}</div>` : ''}${unlockInfo(u)?.planets.some(p => p.gates.length) ? `<div class="uunlock">🔓 ${unlockText(unlockInfo(u), true)}</div>` : ''}</div></td>`;
   };
   let html = '';
   const factories = [...new Set(rs.filter(r => kindOf(r) === 'factory').map(r => r.block))];
