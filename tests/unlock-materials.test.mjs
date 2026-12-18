@@ -5,8 +5,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// A small Serpulo campaign: Ground Zero has copper and beryllium walls, Frozen Forest has
-// titanium and Craters has sand. Titanium hangs under sand in the tree.
+// A small campaign: Ground Zero has copper, Frozen Forest has titanium and beryllium walls,
+// and Craters has sand. Titanium hangs under sand in the tree. Only a beryllium-built bore
+// drills beryllium, as on Erekir, but the core unit can mine it by hand.
 const ref = ($ref, name) => ({ $ref, name });
 const node = (type, name, parent, objectives = []) => ({ content: ref(type, name), parent: parent && ref(...parent), root: parent ? 'serpulo' : '', planet: '', requirements: [], objectives, x: 0, y: 0 });
 const produce = name => ({ class: 'Produce', content: ref('item', name) });
@@ -20,6 +21,8 @@ const tech = [
   node('item', 'sand', ['item', 'copper'], [produce('sand')]),
   node('item', 'titanium', ['item', 'sand'], [produce('titanium')]),
   node('item', 'beryllium', ['item', 'copper'], [produce('beryllium')]),
+  node('item', 'metaglass', ['item', 'sand'], [produce('metaglass')]),
+  node('block', 'kiln', ['block', 'core-shard']),
   node('item', 'plastanium', ['item', 'copper'], [produce('plastanium')]),
   node('block', 'pneumatic-drill', ['block', 'core-shard'], [research('item', 'copper')]),
   node('block', 'titanium-conveyor', ['block', 'core-shard'], [research('item', 'copper')]),
@@ -40,7 +43,7 @@ test('where things unlock accounts for when you can first get their materials', 
     tech, logic: { statements: [], categories: [], sensors: [], ops: [] },
     content: {
       block: [
-        block('core-shard', ['CoreBlock']),
+        block('core-shard', ['CoreBlock'], { unitType: ref('unit', 'evoke') }),
         block('ore-copper', ['OreBlock'], { itemDrop: ref('item', 'copper'), wallOre: false }),
         block('ore-titanium', ['OreBlock'], { itemDrop: ref('item', 'titanium'), wallOre: false }),
         block('sand-floor', ['Floor'], { itemDrop: ref('item', 'sand') }),
@@ -52,10 +55,11 @@ test('where things unlock accounts for when you can first get their materials', 
         // only a beryllium-built bore can mine beryllium, as on Erekir
         block('plasma-bore', ['BeamDrill'], { tier: 3, ...cost('beryllium') }),
         block('beryllium-wall', ['Wall'], cost('beryllium')),
+        block('kiln', ['GenericCrafter'], { outputItem: { item: 'metaglass', amount: 1 }, consumers: [{ $class: 'ConsumeItems', items: [{ item: 'sand', amount: 1 }], optional: false, booster: false }] }),
       ],
-      item: [['copper', 1], ['titanium', 3], ['sand', 0], ['plastanium', 0], ['beryllium', 3]].map(([name, hardness]) => ({ name, localizedName: name, fields: { hardness, ...serpulo }, stats: [] })),
-      // the core unit mines copper, as alpha does
-      unit: [{ name: 'alpha', localizedName: 'alpha', classChain: ['UnitType'], fields: { mineTier: 1, mineItems: [ref('item', 'copper')], ...serpulo }, stats: [] }],
+      item: [['copper', 1], ['titanium', 3], ['sand', 0], ['plastanium', 0], ['beryllium', 3], ['metaglass', 0]].map(([name, hardness]) => ({ name, localizedName: name, fields: { hardness, ...serpulo }, stats: [] })),
+      // the core unit mines floors and walls by hand; mineItems only steers the mining AI
+      unit: [{ name: 'evoke', localizedName: 'evoke', classChain: ['UnitType'], fields: { mineTier: 3, mineFloor: true, mineWalls: true, mineItems: [], ...serpulo }, stats: [] }],
       liquid: [], planet: [{ name: 'serpulo', localizedName: 'Serpulo', fields: {}, stats: [] }],
       sector: ['groundZero', 'frozenForest', 'craters'].map(name => ({ name, localizedName: name, fields: { planet: ref('planet', 'serpulo') }, stats: [] })),
       status: [], weather: []
@@ -63,7 +67,7 @@ test('where things unlock accounts for when you can first get their materials', 
   }));
   mkdirSync(join(dir, 'scan/maps'), { recursive: true });
   const scan = { w: 1, h: 1, threat: 0, wallOres: {}, liquids: {} };
-  writeFileSync(SECTORS, JSON.stringify({ serpulo: [{ ...scan, id: 1, preset: 'groundZero', ores: { copper: 9 }, wallOres: { beryllium: 9 } }, { ...scan, id: 2, preset: 'frozenForest', ores: { titanium: 9 } }, { ...scan, id: 3, preset: 'craters', ores: { sand: 9 } }] }));
+  writeFileSync(SECTORS, JSON.stringify({ serpulo: [{ ...scan, id: 1, preset: 'groundZero', ores: { copper: 9 } }, { ...scan, id: 2, preset: 'frozenForest', ores: { titanium: 9 }, wallOres: { beryllium: 9 } }, { ...scan, id: 3, preset: 'craters', ores: { sand: 9 } }] }));
   execFileSync(process.execPath, ['gen/gen.mjs'], { env: { ...process.env, DATA, SECTORS, OUT, GUIDES: join(dir, 'none') } });
   const unlock = path => readFileSync(join(OUT, path, 'index.html'), 'utf8').match(/<th>Where it unlocks<\/th><td>(.*?)<\/td>/)[1].replace(/<[^>]+>/g, '');
   // Titanium is first on Frozen Forest's map, so neither it nor anything built from it comes
@@ -71,11 +75,13 @@ test('where things unlock accounts for when you can first get their materials', 
   assert.match(unlock('item/titanium'), /^After you land on frozenForest/);
   assert.equal(unlock('block/titanium-conveyor'), 'After you land on frozenForest');
   assert.equal(unlock('block/pneumatic-drill'), 'Available from the start of the campaign');
-  // The first sector is playable from the start, so its wall ores are too, breaking the bore loop.
-  assert.match(unlock('item/beryllium'), /^Available from the start/);
-  assert.equal(unlock('block/beryllium-wall'), 'Available from the start of the campaign');
+  // Hand mining breaks the bore loop.
+  assert.match(unlock('item/beryllium'), /^After you land on frozenForest/);
+  assert.equal(unlock('block/beryllium-wall'), 'After you land on frozenForest');
   assert.match(unlock('item/sand'), /^After you land on craters/);
   assert.equal(unlock('block/sand-wall'), 'After you land on craters');
+  // A producer waits for its inputs.
+  assert.match(unlock('item/metaglass'), /^After you land on craters/);
   // A material with no known source leaves the research order alone.
   assert.equal(unlock('block/plastanium-wall'), 'Available from the start of the campaign');
 });

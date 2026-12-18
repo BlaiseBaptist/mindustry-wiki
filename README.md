@@ -54,13 +54,12 @@ that routes by hostname. Every page header and footer links to both. Set
   sortable comparison tables, tech trees, a logic reference and instant search.
   "Where it unlocks" counts materials as well as research: something comes no
   earlier than the first sector where you can make or mine everything it
-  costs. Each item and liquid is available from its earliest researched
-  producer, drill, pump or mining unit, with that source's inputs, and drills
-  and pumps also need a map with the right ore or liquid. As in the game, an
-  item or liquid unlocks as soon as you get it, whatever its tree parent. A
-  planet's first sector is playable from the start, so the ores and wall ores
-  on its map count as available from the start too (that breaks loops like
-  Erekir's beryllium, which only a beryllium-built bore can mine). Shared
+  costs to research or build. Each item and liquid is available from its
+  earliest researched producer, drill, pump or mining unit, with that
+  source's inputs. Drills, pumps and hand mining by the core unit (floor or
+  wall ores up to its tier, which is how Erekir gets its first beryllium)
+  also need a map with the right ore or liquid. As in the game, an item or
+  liquid unlocks as soon as you get it, whatever its tree parent. Shared
   items get one line per planet.
   The calculator also exports working factory blueprints. With an overdrive
   selected, the "Make overdrive fuel" switch builds the projectors' fuel

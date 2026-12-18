@@ -492,20 +492,12 @@ const sectorDepth = new Map();
 const gateRank = g => g ? (sectorDepth.get(g.sector) ?? 0) + (g.how === 'clear' ? 0.001 : 0) : 0;
 const latest = parts => { let g = null; for (const p of parts) { if (p === false) return false; if (gateRank(p) > gateRank(g)) g = p; } return g; };
 const earliest = opts => { let g = false; for (const o of opts) if (o !== false && (g === false || gateRank(o) < gateRank(g))) g = o; return g; };
-// The earliest sector you can land on with resource r on its map (floor ores, wall ores or
-// liquids), on a planet the extractor works on. Landing on a first sector is the start.
-function resourceGate(r, field, planets) {
-  return earliest([...sectorDepth.keys()].filter(name => {
-    const sc = scanByPreset.get(name);
-    return sc && sc[field]?.[r.name] > 0 && (!planets.length || planets.includes(sc.planet));
-  }).map(name => sectorDepth.get(name) > 0 ? { sector: name, how: 'land on' } : null));
-}
 // Only fixed inputs count; filtered ones (any flammable item, ...) and boosters don't.
 const fixedInputs = b => (b.fields.consumers ?? []).filter(c => !c.optional && !c.booster && /^Consume(Items|Liquids?)$/.test(c.$class)).flatMap(c => { const rs = []; walkRefs(c, x => x && (x.type === 'item' || x.type === 'liquid') && rs.push(x)); return rs; });
-// Where something becomes available, counting materials: a block also needs every item it
-// costs to build, and an item or liquid is available from its earliest source
-// (a researched producer, drill, pump or mining unit, plus its inputs and an ore or liquid
-// tile to work). Sector depths only compare within a planet, so availability is per planet.
+// Where something becomes available, counting materials: a node also needs every item its
+// research costs, and a block every item it costs to build. An item or liquid is available
+// from its earliest source (a researched producer, drill, pump or mining unit, or the core
+// unit mining by hand, plus its inputs and an ore or liquid tile to work). Sector depths only compare within a planet, so availability is per planet.
 // Cycles (copper → drill → copper) make this a least fixed point, so we start with nothing
 // reachable and relax until nothing changes.
 let gates = null;
@@ -520,12 +512,21 @@ function solveGates() {
   const byContent = new Map();
   for (const k of nodes.keys()) { const c = k.slice(k.indexOf('|') + 1); if (!byContent.has(c)) byContent.set(c, k); }
   const nodeKey = (P, ref, name) => nodes.has(`${P}|${ref}:${name}`) ? `${P}|${ref}:${name}` : byContent.get(`${ref}:${name}`);
-  const onPlanet = (e, P) => { const ps = planetsOf(e); return !ps.length || ps.includes(P); };
   // null is a real answer (from the start), so a missing entry must not read as null
   const got = (m, k) => m.has(k) ? m.get(k) : false;
   const N = (P, ref, name) => { const k = nodeKey(P, ref, name); return k ? got(node, k) : null; };
   const H = (r, P) => r ? got(have, `${P}|${r.type}:${r.name}`) : false;
-  const startSectors = P => [...sectorDepth].filter(([name, d]) => d === 0 && scanByPreset.get(name)?.planet === P).map(([name]) => scanByPreset.get(name));
+  // A source only counts once its own planet's tree researches it; hidden blocks never do.
+  const S = (P, ref, name) => got(node, `${P}|${ref}:${name}`);
+  // The earliest landing on planet P with resource r on the map (floor ores, wall ores or
+  // liquids), counting what that sector itself needs. Landing on a first sector is the start.
+  const resourceGate = (r, field, P) => earliest([...sectorDepth.keys()].filter(name => {
+    const sc = scanByPreset.get(name);
+    return sc?.planet === P && sc[field]?.[r.name] > 0;
+  }).map(name => latest([S(P, 'sector', name), sectorDepth.get(name) > 0 ? { sector: name, how: 'land on' } : null])));
+  // Each core's unit mines by hand: floor or wall ores up to its tier (mineItems only steers the
+  // mining AI). That is how Erekir gets the beryllium its first bore costs.
+  const coreUnits = C.block.filter(b => b.classChain.includes('CoreBlock') && b.fields.unitType).map(b => ({ core: b, unit: refOf(b.fields.unitType) })).filter(c => c.unit);
   const nodeStep = (key, n, soft) => {
     if (!n.parent) return null; // tree roots (the starting cores) are researched from the start
     const P = nodePlanet.get(key), parts = [], mat = [];
@@ -533,16 +534,15 @@ function solveGates() {
     // The game unlocks an item once it reaches a core or a block makes it, and a liquid once a
     // block outputs it, whatever its tree parent, so these are reached by getting them.
     if (e?.type === 'item' || e?.type === 'liquid') { const h = H(e, P); if (h !== false || !soft) return h; }
-    const isSector = n.content.$ref === 'sector';
     const pg = N(P, n.parent.$ref, n.parent.name); parts.push(pg && pg.sector === n.content.name ? null : pg);
     for (const o of n.objectives ?? []) {
       if (!o.content) continue;
       if (o.class === 'SectorComplete') parts.push({ sector: o.content.name, how: 'clear' });
-      else if (isSector) continue; // a sector is reached by landing; only its sector prerequisites gate it
       else if (o.class === 'OnSector') parts.push({ sector: o.content.name, how: 'land on' });
       else if (o.class === 'Research') parts.push(N(P, o.content.$ref, o.content.name));
       else if (o.class === 'Produce' && (o.content.$ref === 'item' || o.content.$ref === 'liquid')) mat.push(H(get(o.content.$ref, o.content.name), P));
     }
+    for (const s of n.requirements ?? []) mat.push(H(get('item', s.item), P));
     if (e?.type === 'block') for (const s of e.fields.requirements ?? []) mat.push(H(get('item', s.item), P));
     // soft: without a known source for a material, fall back to the research order alone
     return latest(soft ? [...parts, ...mat].filter(p => p !== false) : [...parts, ...mat]);
@@ -551,14 +551,14 @@ function solveGates() {
     const R0 = rel.get(`${r.type}:${r.name}`) ?? {};
     const ins = b => fixedInputs(b).filter(x => x !== r).map(x => H(x, P));
     const opts = [];
-    // A planet's first sector is playable from the start (starting core items, the core unit),
-    // so any ore or wall ore on its map is too. That breaks loops like Erekir's beryllium, which
-    // only a beryllium-built bore can mine.
-    if (r.type === 'item' && startSectors(P).some(sc => sc.ores?.[r.name] > 0 || sc.wallOres?.[r.name] > 0)) opts.push(null);
-    for (const b of R0.producedBy ?? []) if (onPlanet(b, P)) opts.push(latest([N(P, 'block', b.name), ...ins(b)]));
-    for (const m of R0.minedBy ?? []) if (onPlanet(m, P)) opts.push(latest([N(P, m.type, m.name), ...(m.type === 'block' ? ins(m) : []), resourceGate(r, 'ores', [P])]));
-    if (r.type === 'item' && wallOreItems.has(r.name)) for (const b of C.block) if (b.classChain.includes('BeamDrill') && r.fields.hardness <= (b.fields.tier ?? -1) && onPlanet(b, P)) opts.push(latest([N(P, 'block', b.name), ...ins(b), resourceGate(r, 'wallOres', [P])]));
-    if (r.type === 'liquid') for (const b of C.block) if (b.classChain[1] === 'Pump' && onPlanet(b, P)) opts.push(latest([N(P, 'block', b.name), resourceGate(r, 'liquids', [P])]));
+    for (const b of R0.producedBy ?? []) opts.push(latest([S(P, 'block', b.name), ...ins(b)]));
+    for (const m of R0.minedBy ?? []) opts.push(latest([S(P, m.type, m.name), ...(m.type === 'block' ? ins(m) : []), resourceGate(r, 'ores', P)]));
+    if (r.type === 'item') for (const { core, unit } of coreUnits) if (r.fields.hardness <= (unit.fields.mineTier ?? -1)) {
+      if (unit.fields.mineFloor) opts.push(latest([S(P, 'block', core.name), resourceGate(r, 'ores', P)]));
+      if (unit.fields.mineWalls) opts.push(latest([S(P, 'block', core.name), resourceGate(r, 'wallOres', P)]));
+    }
+    if (r.type === 'item' && wallOreItems.has(r.name)) for (const b of C.block) if (b.classChain.includes('BeamDrill') && r.fields.hardness <= (b.fields.tier ?? -1)) opts.push(latest([S(P, 'block', b.name), ...ins(b), resourceGate(r, 'wallOres', P)]));
+    if (r.type === 'liquid') for (const b of C.block) if (b.classChain[1] === 'Pump') opts.push(latest([S(P, 'block', b.name), resourceGate(r, 'liquids', P)]));
     return earliest(opts);
   };
   const planets = [...new Set(nodePlanet.values())].filter(Boolean);
