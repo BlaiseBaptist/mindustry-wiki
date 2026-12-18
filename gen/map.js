@@ -389,7 +389,7 @@
     panel.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
     view.append(panel);
     const prefs = loadPrefs();
-    let patch = null, plan = null, data = null, busy = 0, patchLayer = null;
+    let patch = null, plan = null, data = null, busy = 0, patchLayer = null, refocus = null, renders = 0;
     const sprites = new Map();
     const sprite = block => {
       let img = sprites.get(block);
@@ -439,6 +439,7 @@
       try { plan = P.plan(map, patch, opts, data); } catch (err) { plan = { error: err.message }; }
       draw();
       panel.hidden = false;
+      const gen = ++renders; // a box removed by this rebuild still fires change as it blurs; ignore it
       panel.textContent = '';
       const head = el('header', {}, icon('item', patch.item),
         el('b', {}, `${it.name} patch`), el('span', { className: 'muted' }, ` · ${patch.size} tiles${patch.clipped ? ' (nearest part)' : ''}`),
@@ -451,19 +452,25 @@
       };
       const set = (k, v) => { prefs[k] = v; savePrefs(prefs); render(); };
       // A number box with big − and + buttons: native spinner arrows are too small to hit.
+      // Each change rebuilds the panel, so remember which control had focus and give it back.
       const stepper = ({ min, max = Infinity, step, value, placeholder = '', title, label }, onchange) => {
-        const input = el('input', { type: 'number', min, ...(max < Infinity ? { max } : {}), step: 'any', value, placeholder, title,
-          onchange: e => onchange(Math.min(max, Math.max(min, +e.target.value || 0))) });
+        const input = el('input', { type: 'number', min, ...(max < Infinity ? { max } : {}), step: 'any', value, placeholder, title, ariaLabel: label[0].toUpperCase() + label.slice(1),
+          onchange: e => { if (gen !== renders) return; if (document.activeElement === input) refocus = `${label}:=`; onchange(Math.min(max, Math.max(min, +e.target.value || 0))); } });
+        input.dataset.focus = `${label}:=`;
         const bump = dir => () => {
+          refocus = `${label}:${dir}`;
           const v = +input.value || 0;
           // Step to the next multiple of `step` in that direction, so 37 goes to 40 or 35.
           const next = dir > 0 ? Math.floor(v / step + 1e-9) * step + step : Math.ceil(v / step - 1e-9) * step - step;
           onchange(Math.min(max, Math.max(min, next)));
         };
-        return el('span', { className: 'smap-step' },
-          el('button', { type: 'button', textContent: '−', title: `Lower the ${label}`, ariaLabel: `Lower the ${label}`, onclick: bump(-1) }),
-          input,
-          el('button', { type: 'button', textContent: '+', title: `Raise the ${label}`, ariaLabel: `Raise the ${label}`, onclick: bump(1) }));
+        // Pressing a button must not blur the box first: its change would rebuild the panel and eat the click.
+        const button = (dir, text, verb) => {
+          const b = el('button', { type: 'button', textContent: text, title: `${verb} the ${label}`, ariaLabel: `${verb} the ${label}`, onclick: bump(dir), onmousedown: e => e.preventDefault() });
+          b.dataset.focus = `${label}:${dir}`;
+          return b;
+        };
+        return el('span', { className: 'smap-step' }, button(-1, '−', 'Lower'), input, button(1, '+', 'Raise'));
       };
       const nameOf = b => data.blocks[b]?.name ?? data.drills[b]?.name ?? b;
       const form = el('div', { className: 'smap-plan-form' },
@@ -485,6 +492,7 @@
         form.append(el('label', { className: 'check' }, box, ` Boost with ${data.liquids[d.boost.res]?.name ?? d.boost.res} (${num(d.boost.mult)}× speed)`));
       }
       panel.append(head, form);
+      if (refocus) { panel.querySelector(`[data-focus="${refocus}"]`)?.focus(); refocus = null; }
       if (plan.error) { panel.append(el('p', { className: 'smap-plan-warn', textContent: plan.error })); return; }
       const facing = ['east', 'north', 'west', 'south'];
       const lines = [

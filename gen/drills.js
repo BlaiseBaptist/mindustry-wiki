@@ -269,42 +269,52 @@
         bands.push({ y: b, lane: b + s, svc: liquid ? b - 1 : null });
         bands.push({ y: b + s + 1, lane: b + s, svc: liquid ? b + 2 * s + 1 : null });
       }
-      // Candidate drills per band.
-      let drills = [];
-      for (const band of bands) {
-        if (band.y + s <= 0 || band.y >= ch) continue;
-        if (gridMode) {
-          for (let xc = col - Q; xc < cw; xc += Q) for (let k = 0; k < (Q - 1) / s; k++) {
-            const x = xc + 1 + k * s, n = footprint(x, band.y);
-            if (n != null) drills.push({ x, y: band.y, band, count: n, node: k < perSide ? xc : xc + Q, adjacent: k === 0 || k === (Q - 1) / s - 1 });
+      // Candidate drills per band. Dense bands take the spots with the most ore under them in total
+      // (fewest drills on ties), so raising "Ore per drill" can only take spots away, never free better
+      // ones; spots that wiring rejected are left out when the bands are packed again.
+      const vals = new Map();
+      const pack = (forbid = new Set()) => {
+        const out = [];
+        for (const band of bands) {
+          if (band.y + s <= 0 || band.y >= ch) continue;
+          if (gridMode) {
+            for (let xc = col - Q; xc < cw; xc += Q) for (let k = 0; k < (Q - 1) / s; k++) {
+              const x = xc + 1 + k * s, n = footprint(x, band.y);
+              if (n != null) out.push({ x, y: band.y, band, count: n, node: k < perSide ? xc : xc + Q, adjacent: k === 0 || k === (Q - 1) / s - 1 });
+            }
+            continue;
           }
-        } else {
-          // The spots along the band with the most ore under them in total (fewest drills on ties), so
-          // raising "Ore per drill" can only take spots away, never free better ones.
-          const n = cw - s + 1, val = Array.from({ length: Math.max(0, n) }, (_, x) => footprint(x, band.y));
-          const best = [[0, 0]], from = [false]; // best[i]: [ore, -drills] using tiles < i
+          if (!vals.has(band)) vals.set(band, Array.from({ length: Math.max(0, cw - s + 1) }, (_, x) => footprint(x, band.y)));
+          const val = vals.get(band), best = [[0, 0]], from = [false]; // best[i]: [ore, -drills] using tiles < i
           for (let i = 1; i <= cw; i++) {
             best[i] = best[i - 1]; from[i] = false;
-            const x = i - s, v = x >= 0 ? val[x] : null;
+            const x = i - s, v = x >= 0 && !forbid.has(`${x},${band.y}`) ? val[x] : null;
             if (v != null) {
               const c = [best[x][0] + v, best[x][1] - 1];
               if (c[0] > best[i][0] || (c[0] === best[i][0] && c[1] > best[i][1])) { best[i] = c; from[i] = true; }
             }
           }
-          for (let i = cw; i > 0;) if (from[i]) { drills.push({ x: i - s, y: band.y, band, count: val[i - s] }); i -= s; } else i--;
+          for (let i = cw; i > 0;) if (from[i]) { out.push({ x: i - s, y: band.y, band, count: val[i - s] }); i -= s; } else i--;
         }
-      }
+        return out;
+      };
       // Prune until every remaining drill has a belt path, liquid (if required) and power.
-      const settle = drills => {
+      const settle = (drills, repacks = 0) => {
+        const forbid = new Set();
         for (let iter = 0; iter < 40; iter++) {
           if (!drills.length) return null;
           const out = wire(drills);
           if (out.layout) return out.layout;
-          drills = out.keep;
+          if (repacks-- > 0) {
+            // Pack again without the rejected spots, so a nearby spot with a little less ore can take over.
+            const kept = new Set(out.keep);
+            for (const t of drills) if (!kept.has(t)) forbid.add(`${t.x},${t.y}`);
+            drills = pack(forbid);
+          } else drills = out.keep;
         }
         return null;
       };
-      const lay = settle(drills);
+      const lay = settle(pack(), gridMode ? 0 : 3);
       if (lay) lay.again = settle; // rewire a subset of the drills (target trimming)
       return lay;
 

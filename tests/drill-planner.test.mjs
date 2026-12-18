@@ -306,3 +306,11 @@ test('exits never land on walls', () => {
     for (const p of plan.ports) assert.ok(map.ok(p.x, p.y) && p.x >= 0 && p.y >= 0 && p.x < map.w && p.y < map.h, `${belt}: ${p.kind} port on a wall at ${p.x},${p.y}`);
   }
 });
+
+test('a spot that wiring rejects gives way to a nearby one with less ore', () => {
+  // The 3-ore spot's lane would end in the wall; the 2-ore spot one tile west works.
+  const map = makeMap(['.cc....', '.c.....', '...#...']);
+  const plan = P.plan(map, P.findPatch(map, 1, 1), { drill: 'mechanical-drill', planet: 'serpulo', belt: 'conveyor', merge: false, side: 0, minOre: 2 }, DATA);
+  check(map, plan, { item: 'copper', drill: 'mechanical-drill', minOre: 2 });
+  assert.equal(plan.drills, 1);
+});
