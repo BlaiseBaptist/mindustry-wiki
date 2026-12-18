@@ -203,6 +203,9 @@ td .chip .ic{width:20px;height:20px}
 .smap-plan-x{margin-left:auto;padding:0 .4rem;color:var(--muted);background:none;border:0;font-size:1.1em;cursor:pointer}.smap-plan-x:hover{color:var(--fg)}
 .smap-plan-form{display:grid;grid-template-columns:auto 1fr;gap:.3rem .6rem;align-items:center}.smap-plan-form label{display:contents}.smap-plan-form label>span{color:var(--muted)}
 .smap-plan-form label.check{display:flex;grid-column:1/-1;gap:.3rem;align-items:center}
+.smap-step{display:flex;gap:.25rem;min-width:0}.smap-step input{flex:1;width:0;text-align:center;-moz-appearance:textfield;appearance:textfield}
+.smap-step input::-webkit-inner-spin-button,.smap-step input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.smap-step button{flex:none;min-width:2.1rem;min-height:2rem;padding:0;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:5px;font:inherit;font-size:1.15em;line-height:1;cursor:pointer;touch-action:manipulation}.smap-step button:hover{border-color:var(--accent)}
 .smap-plan-form select,.smap-plan-form input[type=number]{min-width:0;padding:.15rem .3rem;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:5px;font:inherit}
 .smap-plan p{margin:.5rem 0 0}.smap-plan-rate{font-size:1.05em}.smap-plan-warn{color:#ffc46b}
 .smap-plan-needs{margin:.4rem 0 0;padding:0;list-style:none}.smap-plan-needs li{margin:.15rem 0}
