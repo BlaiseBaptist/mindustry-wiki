@@ -1560,7 +1560,14 @@ function blueprintsPage() {
   // content configs (sorter items, unloader items, ...) are stored as type + id
   const content = {};
   for (const t of ['item', 'liquid', 'unit', 'block', 'status']) { content[t] = {}; for (const e of C[t]) content[t][e.id] = { n: e.localizedName, i: icon(e) }; }
-  write('blueprints/data.json', JSON.stringify({ version: VERSION, blocks, items, content }));
+  // schematic tags use the game's content glyphs (Private Use Area chars from icons/icons.properties: "63601=impact-reactor|block-impact-reactor-ui")
+  const glyphs = {};
+  for (const line of fs.readFileSync(path.join(ROOT, 'vendor/assets/icons/icons.properties'), 'utf8').split('\n')) {
+    const m = /^(\d+)=([^|]+)\|(item|liquid|unit|block|status)-/.exec(line.trim());
+    const e = m && C[m[3]].find(x => x.name === m[2]);
+    if (e) glyphs[m[1]] = { n: e.localizedName, i: icon(e) };
+  }
+  write('blueprints/data.json', JSON.stringify({ version: VERSION, blocks, items, content, glyphs }));
   const body = `<h1>Blueprints</h1>
 <p class="muted">Paste a schematic (in game: Schematics → pick one → Export → Copy to clipboard) or drop a <code>.msch</code> file to see what it looks like, what it costs and which blocks it uses. Copy it back out with one click: in game, Schematics → Import → Import from clipboard. Add the good ones to the shared library below so everyone can use them.</p>
 <div id="bpv" class="bpv">

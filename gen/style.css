@@ -298,3 +298,5 @@ html.tt-lock{overflow:hidden}
 #bpv-tags[hidden],.bpv-card[hidden]{display:none}
 #bpv-tags button[aria-pressed=true]{background:var(--accent);color:var(--on-bg);border-color:var(--accent)}
 #bpv-tags button,.bpv-card .badge,.bpv .bp-head .badge{overflow-wrap:anywhere;white-space:normal}
+.bpv-cact{margin-top:auto}.bpv-card .chips{margin:.1rem 0}
+#bpv-tags button .ic,.bpv-card .badge .ic,.bpv .bp-head .badge .ic{width:1.3em;height:1.3em;vertical-align:-.3em;image-rendering:pixelated}
