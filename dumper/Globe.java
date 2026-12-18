@@ -54,12 +54,25 @@ public class Globe implements ApplicationListener {
                     p.generator.getColor(t.v, c);
                     b.append(c.toString(), 0, 6);
                 }
-                // which sector each terrain hex belongs to (nearest sector center, as the game picks)
+                // which sector each terrain hex belongs to: the sector outline holding its center
+                // (as the viewer draws and picks them), else the nearest sector center
                 b.append("\",\"owner\":[");
+                var e = new arc.math.geom.Vec3();
                 for (int i = 0; i < g.tiles.length; i++) {
                     var v = g.tiles[i].v;
                     int best = 0; float bd = -2f;
-                    for (Sector s : p.sectors) { float d = s.tile.v.dot(v); if (d > bd) { bd = d; best = s.id; } }
+                    for (Sector s : p.sectors) {
+                        float d = s.tile.v.dot(v);
+                        if (d > bd) { bd = d; best = s.id; }
+                        if (d <= 0) continue;
+                        var cs = s.tile.corners;
+                        boolean in = true;
+                        for (int k = 0; k < cs.length && in; k++) {
+                            e.set(cs[k].v).crs(cs[(k + 1) % cs.length].v);
+                            in = e.dot(v) * e.dot(s.tile.v) > 1e-6f; // hexes on a border go to the nearest center
+                        }
+                        if (in) { best = s.id; break; }
+                    }
                     if (i > 0) b.append(',');
                     b.append(best);
                 }

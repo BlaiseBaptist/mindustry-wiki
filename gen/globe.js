@@ -13,6 +13,7 @@
   // ---------- small vector helpers ----------
   const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const ramp = t => { const s = Math.min(.999, Math.max(0, t)) * (RAMP.length - 1), i = Math.floor(s); return mix(RAMP[i], RAMP[i + 1], s - i); };
   const hex = s => [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
@@ -226,8 +227,13 @@ void main() { gl_FragColor = vec4(vCol * vLight, 1.); }`;
       const px = (x - cx) / R, py = -(y - cy) / R, d = px * px + py * py;
       if (d > 1) return null;
       const v = applyT(rot, [px, py, Math.sqrt(1 - d)]);
+      // the sector whose drawn outline holds the point; nearest center only between outlines
       let best = null, bd = -2;
-      for (const s of sectors) { const k = dot(s.c, v); if (k > bd) { bd = k; best = s; } }
+      for (const s of sectors) {
+        const k = dot(s.c, v);
+        if (k > bd) { bd = k; best = s; }
+        if (k > 0 && s.o.every((a, i) => dot(cross(a, s.o[(i + 1) % s.o.length]), v) * dot(cross(a, s.o[(i + 1) % s.o.length]), s.c) >= 0)) return s;
+      }
       return best;
     }
     function tipHtml(s) {
@@ -235,7 +241,7 @@ void main() { gl_FragColor = vec4(vCol * vLight, 1.); }`;
       const res = list => (list ?? []).filter(([k]) => resources[k]).map(([k, n]) => `<span class="globe-chip" title="${esc(resources[k].name)}: ${fmt(n)} tiles">${resources[k].icon ? `<img src="${esc(resources[k].icon)}" alt="">` : ''}${esc(resources[k].name)}</span>`).join('');
       let h = `<b>${esc(s.name)}</b>`;
       if (!s.land) return h + '<span>Can’t land here</span>';
-      h += `<span>Threat: ${th[1]}${s.base ? ' · enemy base' : ''}${s.waves ? ` · ${s.waves === 'attack' ? 'attack map' : `${s.waves} waves`}` : ''}</span>`;
+      h += `<span>Threat: ${th[1]}${s.base ? ' · enemy base' : ''}${s.waves ? ` · ${s.waves === 'attack' ? 'attack map' : s.waves === 'endless' ? 'endless waves' : `${s.waves} waves`}` : ''}</span>`;
       if (mode === 'resource' && resource) h += `<small>${esc(resources[resource].name)}: ${fmt(amount(s, resource))} tiles</small>`;
       const ores = res(s.ores), walls = res(s.walls), liq = res(s.liquids);
       if (ores || liq) h += `<span class="globe-chips">${ores}${liq}</span>`;
@@ -265,6 +271,7 @@ void main() { gl_FragColor = vec4(vCol * vLight, 1.); }`;
     let drag = null, pinch = null, moved = false;
     const local = e => { const r = over.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     over.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
       over.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, local(e));
       moved = false;
@@ -319,7 +326,7 @@ void main() { gl_FragColor = vec4(vCol * vLight, 1.); }`;
     new ResizeObserver(resize).observe(view);
 
     // ?sector=ID turns the globe to that sector and marks it
-    const want = Number(new URLSearchParams(location.search).get('sector'));
+    const q = new URLSearchParams(location.search).get('sector'), want = q ? Number(q) : NaN;
     if (fig.closest('#globe') && byId.has(want)) { picked = byId.get(want); face(picked); zoom = 1.6; }
     setMode('terrain');
     resize();
