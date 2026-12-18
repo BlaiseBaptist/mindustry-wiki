@@ -4,3 +4,4 @@ build/
 logs/
 data/
 packages/nn_packer/target/
+__pycache__/

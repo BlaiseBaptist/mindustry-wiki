@@ -227,14 +227,25 @@ void main() { gl_FragColor = vec4(vCol * vLight, 1.); }`;
       const px = (x - cx) / R, py = -(y - cy) / R, d = px * px + py * py;
       if (d > 1) return null;
       const v = applyT(rot, [px, py, Math.sqrt(1 - d)]);
-      // the sector whose drawn outline holds the point; nearest center only between outlines
+      // the sector whose outline holds the point: on screen, the straight-edged polygon the
+      // overlay draws; near the limb, where edges are hidden, the outline on the sphere
       let best = null, bd = -2;
       for (const s of sectors) {
         const k = dot(s.c, v);
         if (k > bd) { bd = k; best = s; }
-        if (k > 0 && s.o.every((a, i) => dot(cross(a, s.o[(i + 1) % s.o.length]), v) * dot(cross(a, s.o[(i + 1) % s.o.length]), s.c) >= 0)) return s;
+        if (k <= 0) continue;
+        const ps = s.o.map(project);
+        if (ps.every(q => q[2] > 0) ? inside2d(ps, x, y) : s.o.every((a, i) => { const e = cross(a, s.o[(i + 1) % s.o.length]); return dot(e, v) * dot(e, s.c) >= 0; })) return s;
       }
       return best;
+    }
+    function inside2d(ps, x, y) {
+      let odd = false;
+      for (let i = 0, j = ps.length - 1; i < ps.length; j = i++) {
+        const [xi, yi] = ps[i], [xj, yj] = ps[j];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) odd = !odd;
+      }
+      return odd;
     }
     function tipHtml(s) {
       const th = threatOf(s.threat);
@@ -305,7 +316,7 @@ void main() { gl_FragColor = vec4(vCol * vLight, 1.); }`;
         const s = sectorAt(...p);
         // touch: first tap inspects, a second tap on the same sector opens it
         if (s && e.pointerType !== 'mouse' && hover !== s) { setHover(s, ...p); drag = null; return; }
-        if (s?.url && e.type === 'pointerup') location.href = s.url;
+        if (s?.url && e.type === 'pointerup' && e.button === 0) location.href = s.url;
       }
       drag = null;
     };
