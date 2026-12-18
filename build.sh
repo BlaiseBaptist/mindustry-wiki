@@ -28,6 +28,8 @@ if command -v cargo >/dev/null 2>&1 && [ -f packages/nn_packer/Cargo.toml ]; the
 fi
 javac -nowarn -cp vendor/server-release.jar -d build/classes dumper/*.java 2>&1 | grep -v '^Note' || true
 java --enable-native-access=ALL-UNNAMED -Dicons=build/next/icons -cp build/classes:vendor/server-release.jar Dump build/data.json
+# Planet globes: hex terrain colors and sector outlines (about a second).
+java --enable-native-access=ALL-UNNAMED -Djava.awt.headless=true -cp build/classes:vendor/server-release.jar:vendor/assets Globe build/globe.json
 # Cache the scan and its PNGs together until the game or renderer changes.
 scan_version="$VER-$(cat dumper/Sector{Scan,Map}.java | cksum)"
 if [[ "$(cat build/sectors.version 2>/dev/null)" != "$scan_version" || ! -s build/sectors.json || ! -d build/maps ]]; then

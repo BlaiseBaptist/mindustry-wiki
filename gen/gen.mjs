@@ -19,6 +19,9 @@ const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
 const SISTERS = [['Factorio', process.env.SISTER_URL ?? 'https://factorio.tail2b35ba.ts.net/'], ['shapez.io', process.env.SHAPEZ_URL ?? 'https://shapez.tail2b35ba.ts.net/']];
 const SECTORS = process.env.SECTORS ?? path.join(path.dirname(DATA), 'sectors.json');
 const SECTOR_SCAN = (() => { try { return JSON.parse(fs.readFileSync(SECTORS, 'utf8')); } catch { return {}; } })();
+// Each planet's hex mesh and sector outlines, as dumper/Globe.java exports them.
+const GLOBE = process.env.GLOBE ?? path.join(path.dirname(SECTORS), 'globe.json');
+const GLOBES = (() => { try { return JSON.parse(fs.readFileSync(GLOBE, 'utf8')); } catch { return {}; } })();
 // Cache-busting: assets are cached by browsers, so every reference carries a content hash.
 const asset = f => `/assets/${f}?v=${crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'gen', f))).digest('hex').slice(0, 10)}`;
 const C = data.content;
@@ -592,10 +595,11 @@ ${unlockInfo(e) ? `<div class="unlock">🔓 ${unlockText(unlockInfo(e))}</div>` 
     const tree = sectorTree(e.name);
     const inTree = new Set(data.tech.filter(n => n.content.$ref === 'sector').map(n => n.content.name));
     const rest = C.sector.filter(s => s.fields.planet?.name === e.name && !inTree.has(s.name));
+    if (globeData(e.name)) body += `<section id="globe"><h2>Globe</h2>${globeFigure(e.name)}</section>`;
     if (tree) body += `<section><h2>Sector progression</h2>${tree}</section>`;
     if (rest.length) body += `<section><h2>${tree ? 'Other sectors' : 'Sectors'}</h2><div class="chips">${rest.map(s => chip(s)).join('')}</div></section>`;
   }
-  if (e.type === 'sector' && f.planet) body += `<section><h2>Planet</h2>${chip(refOf(f.planet))}</section>`;
+  if (e.type === 'sector' && f.planet) body += `<section><h2>Planet</h2>${chip(refOf(f.planet))}${globeLink(scanByPreset.get(e.name))}</section>`;
   if (e.type === 'sector' && scanByPreset.has(e.name)) body += sectorExtras(scanByPreset.get(e.name));
   if (e.type === 'item' || e.type === 'liquid') body += findHtml(e);
   body += techSection(e);
@@ -818,7 +822,7 @@ function listPages() {
   if (other.length) ub += `<h2>Other / internal</h2>${grid(other)}`;
   write('unit/index.html', page({ title: 'Units', crumbs: [['/', 'Home'], [null, 'Units']], body: ub }));
   write('status/index.html', page({ title: 'Status Effects', crumbs: [['/', 'Home'], [null, 'Status Effects']], body: `<h1>Status Effects</h1>${sortable([nameCol, { label: 'Damage /s', num: true, get: e => e.fields.damage ? e.fields.damage * 60 : null }, { label: 'Speed ×', num: true, get: e => e.fields.speedMultiplier }, { label: 'Damage ×', num: true, get: e => e.fields.damageMultiplier }, { label: 'Health ×', num: true, get: e => e.fields.healthMultiplier }, { label: 'Reload ×', num: true, get: e => e.fields.reloadMultiplier }, { label: 'Permanent', get: e => e.fields.permanent ? '✓' : '' }], C.status.filter(isListed))}` }));
-  write('planet/index.html', page({ title: 'Planets & Sectors', crumbs: [['/', 'Home'], [null, 'Planets']], body: `<h1>Planets</h1>${grid(C.planet)}${C.planet.map(p => { const t = sectorTree(p.name); return t ? `<h2 id="sectors-${p.name}">${esc(p.localizedName)} sectors</h2>${t}` : ''; }).join('')}${(() => { const inTree = new Set(data.tech.filter(n => n.content.$ref === 'sector').map(n => n.content.name)); const rest = C.sector.filter(s => !inTree.has(s.name) && !/^sector-/.test(s.name)); return rest.length ? `<h2>Other named sectors</h2>${grid(rest)}` : ''; })()}${['serpulo', 'erekir'].map(pl => { const list = scanned.filter(s => s.planet === pl); return list.length ? `<h2 id="all-${pl}">All ${esc(get('planet', pl)?.localizedName ?? pl)} sectors <span class="muted">(${list.length})</span></h2><table class="data sortable"><thead><tr><th>Sector</th><th data-num>Threat</th><th>Resources</th><th data-num>Waves</th><th>Base</th></tr></thead><tbody>${list.map(sc => `<tr><td>${sectorChip(sc)}</td><td data-v="${sc.threat}">${esc(threatLabel(sc.threat))}</td><td><span class="chips">${[...Object.keys(sc.ores ?? {}), ...Object.keys(sc.wallOres ?? {}).filter(k => !(sc.ores ?? {})[k])].map(k => chip(get('item', k), { noLabel: true })).join('')}${Object.keys(sc.liquids ?? {}).map(k => chip(get('liquid', k), { noLabel: true })).join('')}</span></td><td data-v="${sc.capture || 0}">${sc.capture || (sc.attack ? 'attack' : '—')}</td><td>${sc.base ? '✓' : ''}</td></tr>`).join('')}</tbody></table>` : ''; }).join('')}<h2>Weather</h2>${grid(C.weather)}` }));
+  write('planet/index.html', page({ title: 'Planets & Sectors', crumbs: [['/', 'Home'], [null, 'Planets']], body: `<h1>Planets</h1>${grid(C.planet)}${C.planet.map(p => { const t = sectorTree(p.name); if (!t) return ''; const head = `<h2 id="sectors-${p.name}">${esc(p.localizedName)} sectors</h2>`; return globeData(p.name) ? `${head}<div class="sector-views"><div class="view-tabs" role="tablist" aria-label="${esc(p.localizedName)} sector view"><button type="button" role="tab" aria-selected="true" data-view="tree">Tree</button><button type="button" role="tab" aria-selected="false" data-view="globe">Globe</button></div><div class="view-pane" data-view="tree">${t}</div><div class="view-pane" data-view="globe" hidden>${globeFigure(p.name)}</div></div>` : head + t; }).join('')}${(() => { const inTree = new Set(data.tech.filter(n => n.content.$ref === 'sector').map(n => n.content.name)); const rest = C.sector.filter(s => !inTree.has(s.name) && !/^sector-/.test(s.name)); return rest.length ? `<h2>Other named sectors</h2>${grid(rest)}` : ''; })()}${['serpulo', 'erekir'].map(pl => { const list = scanned.filter(s => s.planet === pl); return list.length ? `<h2 id="all-${pl}">All ${esc(get('planet', pl)?.localizedName ?? pl)} sectors <span class="muted">(${list.length})</span></h2><table class="data sortable"><thead><tr><th>Sector</th><th data-num>Threat</th><th>Resources</th><th data-num>Waves</th><th>Base</th></tr></thead><tbody>${list.map(sc => `<tr><td>${sectorChip(sc)}</td><td data-v="${sc.threat}">${esc(threatLabel(sc.threat))}</td><td><span class="chips">${[...Object.keys(sc.ores ?? {}), ...Object.keys(sc.wallOres ?? {}).filter(k => !(sc.ores ?? {})[k])].map(k => chip(get('item', k), { noLabel: true })).join('')}${Object.keys(sc.liquids ?? {}).map(k => chip(get('liquid', k), { noLabel: true })).join('')}</span></td><td data-v="${sc.capture || 0}">${sc.capture || (sc.attack ? 'attack' : '—')}</td><td>${sc.base ? '✓' : ''}</td></tr>`).join('')}</tbody></table>` : ''; }).join('')}<h2>Weather</h2>${grid(C.weather)}` }));
   for (const t of ['weather', 'sector']) write(`${t}/index.html`, page({ title: TYPE_LABEL[t], body: `<h1>${TYPE_LABEL[t]}</h1>${grid(C[t])}` }));
 }
 
@@ -952,10 +956,57 @@ function sectorExtras(sc) {
 function numberedSectorPages() {
   for (const sc of scanned.filter(s => !s.preset)) {
     const pl = get('planet', sc.planet);
-    const body = `<article class="content"><div class="hero"><div><h1>${esc(pl?.localizedName ?? sc.planet)} sector ${sc.id}</h1><div class="meta">Generated sector · ${pl ? chip(pl) : ''}</div></div></div>${sectorExtras(sc)}</article>`;
+    const body = `<article class="content"><div class="hero"><div><h1>${esc(pl?.localizedName ?? sc.planet)} sector ${sc.id}</h1><div class="meta">Generated sector · ${pl ? chip(pl) : ''}${globeLink(sc)}</div></div></div>${sectorExtras(sc)}</article>`;
     write(`sector/${sc.planet}-${sc.id}/index.html`, page({ title: `Sector ${sc.id}`, crumbs: [['/', 'Home'], ['/planet/', 'Planets'], [`/planet/#all-${sc.planet}`, pl?.localizedName ?? sc.planet], [null, `Sector ${sc.id}`]], body }));
   }
 }
+// ---------- planet globes ----------
+// Per planet: the terrain mesh as exported, plus each sector's outline, page and scan summary.
+const globeReady = new Map();
+function globeData(planet) {
+  if (globeReady.has(planet)) return globeReady.get(planet);
+  const g = GLOBES[planet];
+  globeReady.set(planet, !!g);
+  if (!g) return false;
+  const scan = new Map(scanned.filter(s => s.planet === planet).map(s => [s.id, s]));
+  const res = {};
+  const resOf = (obj, type) => Object.entries(obj ?? {}).filter(([k]) => get(type, k)).map(([k, v]) => {
+    const e = get(type, k), key = `${type}:${k}`;
+    res[key] ??= { name: e.localizedName, icon: e.hasIcon ? `/icons/${type}/${k}.png` : '' };
+    return [key, v];
+  });
+  const sectors = g.sectors.map(s => {
+    const sc = scan.get(s.id), preset = s.preset ? get('sector', s.preset) : null;
+    const named = preset && !/^sector-/.test(preset.name);
+    const out = { id: s.id, c: s.center, o: s.outline, threat: s.threat, base: s.base, land: s.landable, name: named ? preset.localizedName : `Sector ${s.id}` };
+    if (named && preset.hasIcon) out.icon = `/icons/sector/${preset.name}.png`;
+    if (sc) {
+      out.url = sc.url; out.threat = sc.threat; out.base = sc.base;
+      out.waves = sc.capture || (sc.attack ? 'attack' : sc.hasWaves ? 'endless' : 0);
+      // floor and wall ore of an item share a key; the tooltip lists them apart
+      out.ores = resOf(sc.ores, 'item'); out.walls = resOf(sc.wallOres, 'item'); out.liquids = resOf(sc.liquids, 'liquid');
+    }
+    return out;
+  });
+  // items before liquids, each alphabetical
+  const resources = Object.fromEntries(Object.keys(res).sort().map(k => [k, res[k]]));
+  fs.writeFileSync(path.join(OUT, 'maps', `globe-${planet}.json`), JSON.stringify({ atmosphere: g.atmosphere, corners: g.corners, tiles: g.tiles, colors: g.colors, owner: g.owner, sectors, resources }));
+  return true;
+}
+const THREATS = [['low', '#6ee07a'], ['medium', '#f2d75c'], ['high', '#ff9a4a'], ['extreme', '#ff5b5b'], ['eradication', '#d65cff']];
+function globeFigure(planet) {
+  const pl = get('planet', planet), name = pl?.localizedName ?? planet;
+  return `<figure class="globe" data-globe="/maps/globe-${esc(planet)}.json" data-label="${esc(name)}">
+  <div class="globe-stage"><p class="globe-fallback muted">The globe needs JavaScript. Every sector is listed in the <a href="/planet/#all-${esc(planet)}">${esc(name)} sector table</a>.</p></div>
+  <figcaption>
+    <div class="globe-modes" role="group" aria-label="Globe map mode"><span class="muted">Color by</span><button type="button" data-mode="terrain" aria-pressed="true">Terrain</button><button type="button" data-mode="threat" aria-pressed="false">Threat</button><button type="button" data-mode="resource" aria-pressed="false">Resource</button></div>
+    <div class="globe-res" role="group" aria-label="Resource to show" hidden></div>
+    <ul class="globe-legend" data-for="threat" hidden>${THREATS.map(([l, c]) => `<li><span style="background:${c}"></span>${l}</li>`).join('')}<li><span class="off"></span>can't land</li></ul>
+    <div class="sector-map-caption"><span class="globe-hint">Drag to turn · pinch or Ctrl/⌘ + scroll to zoom · hover a sector to inspect it · click to open its page</span></div>
+  </figcaption>
+</figure><script src="${asset('globe.js')}" defer></script>`;
+}
+const globeLink = sc => sc && GLOBES[sc.planet] ? ` <a class="globe-link" href="/planet/${esc(sc.planet)}/?sector=${sc.id}#globe">◍ Show on the globe</a>` : '';
 // "where to find it" for items and liquids
 function findHtml(e) {
   const key = e.type === 'liquid' ? 'liquids' : null;
@@ -1470,7 +1521,7 @@ for (const { map } of scanned) {
   if (map) fs.copyFileSync(path.join(path.dirname(SECTORS), 'maps', map), path.join(OUT, 'maps', map));
 }
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-for (const f of ['base.css', 'style.css', 'app.js', 'map.js', 'drills.js', 'tech.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
+for (const f of ['base.css', 'style.css', 'app.js', 'map.js', 'globe.js', 'drills.js', 'tech.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
 const wasmSrc = path.join(ROOT, 'packages/nn_packer/target/wasm32-unknown-unknown/release/nn_packer.wasm');
 if (fs.existsSync(wasmSrc)) fs.copyFileSync(wasmSrc, path.join(OUT, 'assets/nn_packer.wasm'));
 let n = 0;

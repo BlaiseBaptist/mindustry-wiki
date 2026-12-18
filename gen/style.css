@@ -217,6 +217,26 @@ td .chip .ic{width:20px;height:20px}
 .sector-map.expanded{position:fixed;inset:0;z-index:1000;max-width:none;border:0;border-radius:0;display:flex;flex-direction:column}
 .sector-map.expanded .smap-stage{flex:1;min-height:0}.sector-map.expanded .smap-view{height:100%;max-height:none;aspect-ratio:auto}
 html.smap-lock{overflow:hidden}
+/* planet globes */
+.globe{max-width:860px;margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.globe figcaption{display:flex;flex-direction:column;gap:.5rem;padding:.7rem 1rem}
+.globe-stage{background:radial-gradient(ellipse at center,#16172a 0,#0b0b10 70%)}.globe-fallback{margin:0;padding:2rem 1rem;text-align:center}
+.globe-view{position:relative;width:100%;aspect-ratio:1;max-height:min(72vh,760px);overflow:hidden;user-select:none;-webkit-user-select:none}
+.globe-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.globe-over{touch-action:none;cursor:grab;outline:none}.globe-over.grabbing{cursor:grabbing}.globe-over:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.globe-tip{max-width:300px}.globe-chips{display:flex;flex-wrap:wrap;align-items:center;gap:.15rem .5rem;margin-top:.15rem}
+.globe-chip{display:inline-flex;align-items:center;gap:.2rem;color:var(--fg)}.globe-chip img{width:16px;height:16px;image-rendering:pixelated}
+.globe-modes,.globe-res{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;font-size:.9em}.globe-res[hidden],.globe-legend[hidden]{display:none}
+.globe-modes button,.globe-res button,.view-tabs button{display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .65rem;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:999px;font:inherit;cursor:pointer}
+.globe-res button{padding-left:.3rem}.globe-res button img{width:18px;height:18px;image-rendering:pixelated}
+.globe-modes button:hover,.globe-res button:hover,.view-tabs button:hover{border-color:var(--accent)}
+.globe-modes button[aria-pressed="true"],.globe-res button[aria-pressed="true"],.view-tabs button[aria-selected="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--panel2));box-shadow:0 0 0 1px var(--accent)}
+.globe-legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;list-style:none;margin:0;padding:0;font-size:.9em}.globe-legend li{display:flex;align-items:center;gap:.35rem}
+.globe-legend span{width:12px;height:12px;border-radius:3px}.globe-legend span.off{background:#464852}
+.globe-hint{display:none}.globe.live .globe-hint{display:inline}
+.view-tabs{display:flex;gap:.4rem;margin:.2rem 0 .8rem}
+.view-pane[hidden]{display:none}
+.globe-link{margin-left:.6rem;font-size:.92em;white-space:nowrap}
 .map-marker{display:inline-block;flex:none;width:14px;height:14px;border:2px solid #ffd45a;border-radius:50%}.map-marker.enemy{border-color:#ff6262}.map-marker.spawn{border:0;border-radius:0;color:#ff6262;font-size:20px;font-weight:700;line-height:12px;text-align:center}
 table.waves td{vertical-align:middle}.wave{display:flex;flex-wrap:wrap;gap:.3rem}
 .wu{display:inline-flex;align-items:center;gap:.2rem;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:.1rem .4rem .1rem .2rem;color:var(--fg)}.wu:hover{border-color:var(--accent);text-decoration:none}

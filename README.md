@@ -23,6 +23,14 @@ that routes by hostname. Every page header and footer links to both. Set
   pan, pinch or Ctrl/⌘ + scroll to zoom, hover or tap any tile to see what
   is there, and highlight where each ore or liquid sits. The PNG remains
   the fallback when JavaScript is off.
+- `dumper/Globe.java` exports each campaign planet as the game draws it from
+  orbit: its hex grid colored by the planet generator, and every sector's
+  outline (`build/globe.json`). `gen/globe.js` draws it as a globe on each
+  planet page and as a "Globe" tab beside the sector tree on the planets
+  page. Drag to turn, hover a sector for its threat, waves and resources,
+  and click to open it. "Color by" switches between terrain, threat and
+  how much of one resource each sector holds. Sector pages link to their
+  spot on the globe.
 - Click an ore patch on a sector map to plan drills for it (`gen/drills.js`).
   Pick the drill, boost, item transport (bridge chains by default, which hop
   walls in the patch; or plain belts), exit side and how much ore each drill
