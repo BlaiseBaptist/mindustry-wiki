@@ -450,6 +450,21 @@
         return sel;
       };
       const set = (k, v) => { prefs[k] = v; savePrefs(prefs); render(); };
+      // A number box with big − and + buttons: native spinner arrows are too small to hit.
+      const stepper = ({ min, max = Infinity, step, value, placeholder = '', title, label }, onchange) => {
+        const input = el('input', { type: 'number', min, ...(max < Infinity ? { max } : {}), step: 'any', value, placeholder, title,
+          onchange: e => onchange(Math.min(max, Math.max(min, +e.target.value || 0))) });
+        const bump = dir => () => {
+          const v = +input.value || 0;
+          // Step to the next multiple of `step` in that direction, so 37 goes to 40 or 35.
+          const next = dir > 0 ? Math.floor(v / step + 1e-9) * step + step : Math.ceil(v / step - 1e-9) * step - step;
+          onchange(Math.min(max, Math.max(min, next)));
+        };
+        return el('span', { className: 'smap-step' },
+          el('button', { type: 'button', textContent: '−', title: `Lower the ${label}`, ariaLabel: `Lower the ${label}`, onclick: bump(-1) }),
+          input,
+          el('button', { type: 'button', textContent: '+', title: `Raise the ${label}`, ariaLabel: `Raise the ${label}`, onclick: bump(1) }));
+      };
       const nameOf = b => data.blocks[b]?.name ?? data.drills[b]?.name ?? b;
       const form = el('div', { className: 'smap-plan-form' },
         field('Drill', select(o.drills.map(x => [x.key, x.name]), d.key, v => set(`drill.${planet}`, v))),
@@ -459,12 +474,12 @@
         field('Exit', select([['auto', 'One exit if it fits'], ['true', 'Always one exit'], ['false', 'One per lane']], String(opts.merge),
           v => set('merge', v === 'auto' ? 'auto' : v === 'true'))),
         field('Exit side', select(SIDES, String(opts.side), v => set('side', v === 'auto' ? 'auto' : +v))),
-        field('Ore per drill', el('input', { type: 'number', min: 1, max: d.size * d.size, value: opts.minOre, title: `Skip spots with fewer ${it.name} tiles under the drill (of ${d.size * d.size})`,
-          onchange: e => set(`min.${d.size}`, Math.max(1, Math.min(d.size * d.size, +e.target.value || 1))) })),
+        field('Ore per drill', stepper({ min: 1, max: d.size * d.size, step: 1, value: opts.minOre, label: 'ore per drill',
+          title: `Skip spots with fewer ${it.name} tiles under the drill (of ${d.size * d.size})` }, v => set(`min.${d.size}`, Math.max(1, v || 1)))),
         // Remembered per item: a sand target rarely suits copper.
-        field('Target /s', el('input', { type: 'number', min: 0, step: 'any', value: opts.target || '', placeholder: 'As much as fits',
-          title: `Plan only as much of the patch around the clicked tile as it takes to deliver this many ${it.name} per second. Leave empty for as much as fits.`,
-          onchange: e => set(`target.${patch.item}`, Math.max(0, +e.target.value || 0)) })));
+        field('Target /s', stepper({ min: 0, step: 5, value: opts.target || '', placeholder: 'As much as fits', label: 'target',
+          title: `Plan only as much of the patch around the clicked tile as it takes to deliver this many ${it.name} per second, from all exits together. Leave empty for as much as fits.` },
+          v => set(`target.${patch.item}`, Math.max(0, v || 0)))));
       if (boostable) {
         const box = el('input', { type: 'checkbox', checked: opts.boost, onchange: e => set('boost', e.target.checked) });
         form.append(el('label', { className: 'check' }, box, ` Boost with ${data.liquids[d.boost.res]?.name ?? d.boost.res} (${num(d.boost.mult)}× speed)`));

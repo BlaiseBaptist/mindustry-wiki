@@ -281,3 +281,28 @@ test('nearby patches of the same ore are planned together', () => {
   const xs = plan.tiles.filter(t => t.block === 'mechanical-drill').map(t => t.x + plan.origin[0]);
   assert.ok(Math.min(...xs) < 10 && Math.max(...xs) > 12, 'drills on both patches');
 });
+
+test('raising "Ore per drill" never frees better spots in a band', () => {
+  // A row where a 2-ore spot at x 4 would block two 4-ore spots at x 3 and x 5 under first-fit packing.
+  const rows = field(20, 12, (x, y) => (y >= 4 && y < 6 && x >= 3 && x < 7 ? 'c' : (y >= 4 && y < 6 && x === 7 ? 'c' : '.')));
+  const map = makeMap(rows);
+  const patch = P.findPatch(map, 4, 4);
+  let prev = null;
+  for (let minOre = 1; minOre <= 4; minOre++) {
+    const plan = P.plan(map, patch, { drill: 'mechanical-drill', planet: 'serpulo', minOre }, DATA);
+    if (plan.error) break;
+    check(map, plan, { item: 'copper', drill: 'mechanical-drill', minOre });
+    if (prev) assert.ok(plan.rate <= prev.rate + 1e-9, `min ${minOre}: ${plan.rate} > ${prev.rate}`);
+    prev = plan;
+  }
+});
+
+test('exits never land on walls', () => {
+  // Copper right up to a wall border: an exit belt would push the exit into the wall.
+  const map = makeMap(field(8, 9, (x, y) => (x === 0 || y === 0 || x === 7 || y === 8 ? '#' : x > 0 && x < 7 && y > 1 && y < 8 ? 'c' : '.')));
+  for (const belt of ['bridge-conveyor', 'titanium-conveyor', 'phase-conveyor', 'conveyor']) for (const merge of [true, false]) {
+    const plan = P.plan(map, P.findPatch(map, 3, 4), { drill: 'mechanical-drill', planet: 'serpulo', belt, merge }, DATA);
+    if (plan.error) continue;
+    for (const p of plan.ports) assert.ok(map.ok(p.x, p.y) && p.x >= 0 && p.y >= 0 && p.x < map.w && p.y < map.h, `${belt}: ${p.kind} port on a wall at ${p.x},${p.y}`);
+  }
+});
