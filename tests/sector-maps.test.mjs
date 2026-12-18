@@ -74,6 +74,12 @@ test('sectors with tile data get the interactive viewer with named kinds and res
   assert.equal(readFileSync(join(OUT, 'maps/serpulo-7.tiles'), 'utf8'), 'tiles');
   const meta = JSON.parse(readFileSync(join(OUT, 'maps/serpulo-7.json'), 'utf8'));
   assert.deepEqual(meta.kinds.map(k => k[5]), ['item:copper', 'item:graphite', 'liquid:water', '']);
+  // Drill planner flags: what a floor drill mines (the overlay ore wins over the floor) and whether it can be built on.
+  assert.deepEqual(meta.kinds.map(k => k.slice(6)), [['copper', 1], ['sand', 0], ['', 1], ['sand', 0]]);
+  assert.match(page, /data-planet="serpulo" data-drills="\/maps\/drills\.json" data-encoder="\/assets\/blueprint\.js\?v=/);
+  assert.match(page, /src="\/assets\/drills\.js\?v=/);
+  const drills = JSON.parse(readFileSync(join(OUT, 'maps/drills.json'), 'utf8'));
+  assert.deepEqual(Object.keys(drills.items), ['sand', 'copper', 'graphite']);
   assert.equal(meta.names['ore-copper'], 'Copper ore');
   assert.equal(meta.names['graphitic-wall'], 'Graphitic Wall');
   assert.equal(meta.cores[0].name, 'Core: Shard');

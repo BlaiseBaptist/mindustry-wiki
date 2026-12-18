@@ -6,7 +6,8 @@
     "build": "node gen/gen.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:proofs": "node --test tests/general-proofs.mjs",
-    "test:optimality": "javac -cp vendor/server-release.jar -d build/classes dumper/Sim.java && node --test tests/silicon-optimality.mjs"
+    "test:optimality": "javac -cp vendor/server-release.jar -d build/classes dumper/Sim.java && node --test tests/silicon-optimality.mjs",
+    "test:drills": "javac -nowarn -cp ${ROOT:-.}/vendor/server-release.jar -d build/classes dumper/DrillCheck.java && node --test tests/drill-planner-sim.mjs"
   },
   "dependencies": { "marked": "^15.0.0" }
 }

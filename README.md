@@ -23,6 +23,23 @@ that routes by hostname. Every page header and footer links to both. Set
   pan, pinch or Ctrl/⌘ + scroll to zoom, hover or tap any tile to see what
   is there, and highlight where each ore or liquid sits. The PNG remains
   the fallback when JavaScript is off.
+- Click an ore patch on a sector map to plan drills for it (`gen/drills.js`).
+  Pick the drill, boost, item transport (bridge chains by default, which hop
+  walls in the patch; or plain belts), exit side and how much ore each drill
+  must cover. The planner tries every orientation and offset and keeps the
+  layout that mines the most. It places drills only where the clicked ore wins
+  the game's ore count (so a stray copper tile never turns a sand drill), and
+  adds a router lane for boost or required liquids and node columns for power.
+  The plan is drawn over the map with its exit, liquid inlet and power
+  connection, and can be copied or downloaded as a schematic. When the drills
+  mine more than one belt or bridge chain carries, each lane gets its own exit,
+  and the panel shows what actually gets delivered. Plasma bores and other
+  wall drills are not planned yet.
+  `npm run test:drills` (after `./build.sh`, with a JDK) runs plans for real
+  sector patches in the game with `dumper/DrillCheck.java`. It pastes each
+  plan on the sector's own terrain and checks that every drill mines the
+  clicked ore and is powered. It also checks that the measured output matches
+  the planner's estimate.
 - `gen/gen.mjs` turns that JSON (and the official guide markdown) into a static
   site in `build/site`: content pages with stats, recipes, ammo/weapon tables,
   "produced by / consumed by / used to build" relations, research costs,
