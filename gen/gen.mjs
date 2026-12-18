@@ -989,9 +989,10 @@ function drillPlannerData() {
       req: req(b), icon: icon(b)
     };
   }
-  for (const n of ['bridge-conveyor', 'conveyor', 'titanium-conveyor', 'duct-bridge', 'duct', 'liquid-router', 'reinforced-liquid-router', 'power-node', 'beam-node']) {
+  for (const n of ['bridge-conveyor', 'phase-conveyor', 'conveyor', 'titanium-conveyor', 'duct-bridge', 'duct', 'liquid-router', 'reinforced-liquid-router', 'power-node', 'power-node-large', 'beam-node']) {
     const b = get('block', n);
-    if (b) blocks[n] = { name: b.localizedName, planets: planetsOf(b), req: req(b), icon: icon(b), laserRange: b.fields.laserRange, maxNodes: b.fields.maxNodes, range: b.fields.range };
+    const power = (b?.fields.consumers ?? []).filter(c => c.$class === 'ConsumePower').reduce((t, c) => t + (c.usage ?? 0) * 60, 0);
+    if (b) blocks[n] = { name: b.localizedName, planets: planetsOf(b), req: req(b), icon: icon(b), laserRange: b.fields.laserRange, maxNodes: b.fields.maxNodes, range: b.fields.range, size: b.fields.size, power };
   }
   for (const it of C.item) items[it.name] = { id: it.id, name: it.localizedName, hardness: it.fields.hardness ?? 0, lowPriority: !!it.fields.lowPriority, icon: icon(it) };
   for (const l of C.liquid) liquids[l.name] = { name: l.localizedName, icon: icon(l) };

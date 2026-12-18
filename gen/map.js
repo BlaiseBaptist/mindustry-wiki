@@ -433,7 +433,8 @@
       const it = data.items[patch.item], d = o.drill;
       const boostable = !!d.boost && !d.liquid;
       const opts = { planet, drill: d.key, belt: o.belt, boost: boostable && prefs.boost !== false, merge: prefs.merge ?? 'auto',
-        side: prefs.side ?? 'auto', minOre: Math.min(d.size * d.size, prefs[`min.${d.size}`] ?? Math.ceil(d.size * d.size / 2)) };
+        side: prefs.side ?? 'auto', minOre: Math.min(d.size * d.size, prefs[`min.${d.size}`] ?? Math.ceil(d.size * d.size / 2)),
+        target: +prefs[`target.${patch.item}`] || 0 };
       try { plan = P.plan(map, patch, opts, data); } catch (err) { plan = { error: err.message }; }
       draw();
       panel.hidden = false;
@@ -456,7 +457,11 @@
           v => set('merge', v === 'auto' ? 'auto' : v === 'true'))),
         field('Exit side', select(SIDES, String(opts.side), v => set('side', v === 'auto' ? 'auto' : +v))),
         field('Ore per drill', el('input', { type: 'number', min: 1, max: d.size * d.size, value: opts.minOre, title: `Skip spots with fewer ${it.name} tiles under the drill (of ${d.size * d.size})`,
-          onchange: e => set(`min.${d.size}`, Math.max(1, Math.min(d.size * d.size, +e.target.value || 1))) })));
+          onchange: e => set(`min.${d.size}`, Math.max(1, Math.min(d.size * d.size, +e.target.value || 1))) })),
+        // Remembered per item: a sand target rarely suits copper.
+        field('Target /s', el('input', { type: 'number', min: 0, step: 'any', value: opts.target || '', placeholder: 'As much as fits',
+          title: `Plan only as much of the patch around the clicked tile as it takes to deliver this many ${it.name} per second. Leave empty for as much as fits.`,
+          onchange: e => set(`target.${patch.item}`, Math.max(0, +e.target.value || 0)) })));
       if (boostable) {
         const box = el('input', { type: 'checkbox', checked: opts.boost, onchange: e => set('boost', e.target.checked) });
         form.append(el('label', { className: 'check' }, box, ` Boost with ${data.liquids[d.boost.res]?.name ?? d.boost.res} (${num(d.boost.mult)}× speed)`));
@@ -470,6 +475,9 @@
       ];
       if (plan.delivered < plan.rate - 1e-6) lines.push(el('p', { className: 'smap-plan-warn', textContent:
         `The ${nameOf(plan.belt).toLowerCase()} lanes carry about ${num(plan.beltRate, 1)}/s each, so some drills will back up. ${plan.merged && plan.maxLane <= plan.beltRate ? 'Try one exit per lane.' : 'Fewer drills would do the same.'}` }));
+      if (plan.target) lines.push(plan.short
+        ? el('p', { className: 'smap-plan-warn', textContent: `Short of the ${num(plan.target)}/s target: this ${patch.clipped ? 'part of the patch' : 'patch'} gives at most ${num(plan.delivered)}/s with these settings. A faster drill, boost${planet === 'erekir' ? '' : ', phase conveyors'} or one exit per lane may get closer.` })
+        : el('p', { className: 'muted', textContent: `The smallest plan around the clicked tile that meets the ${num(plan.target)}/s target.` }));
       if (plan.unboosted) lines.push(el('p', { className: 'smap-plan-warn', textContent: `${plan.unboosted} drill${plan.unboosted === 1 ? '' : 's'} can't be reached by the ${data.liquids[d.boost.res]?.name.toLowerCase()} and run unboosted.` }));
       const outs = plan.ports.filter(p => p.kind === 'out');
       const dot = kind => el('i', { className: `smap-plan-dot ${kind}`, title: 'Marked on the map in this colour' });
@@ -526,8 +534,12 @@
         // Bridge and node links, thin enough to read at any zoom.
         ctx.lineWidth = Math.max(.08, 1.5 / s); ctx.strokeStyle = 'rgba(255,212,90,.9)';
         ctx.beginPath();
+        // From the middle of each block (2×2 large nodes sit half a tile off their origin tile).
+        const mid = t => ((t.size ?? 1) % 2 ? .5 : 1);
+        const at = new Map(plan.tiles.map(t => [`${t.x},${t.y}`, t]));
         for (const t of plan.tiles) for (const [dx, dy] of t.config?.point ? [t.config.point] : t.config?.links ?? []) {
-          ctx.moveTo(ox + t.x + .5, h - (oy + t.y) - .5); ctx.lineTo(ox + t.x + dx + .5, h - (oy + t.y + dy) - .5);
+          const o = at.get(`${t.x + dx},${t.y + dy}`) ?? { size: 1 };
+          ctx.moveTo(ox + t.x + mid(t), h - (oy + t.y) - mid(t)); ctx.lineTo(ox + t.x + dx + mid(o), h - (oy + t.y + dy) - mid(o));
         }
         ctx.stroke();
         const colors = { out: '#7cf29a', liquid: '#5ec8ff', power: '#ffd45a' }; // match .smap-plan-dot

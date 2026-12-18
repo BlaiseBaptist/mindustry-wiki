@@ -7,17 +7,20 @@
 // adjacent belt. With a liquid (required or boost), a router service lane runs
 // along the other side of each band, fed by a router manifold on the west
 // side. Powered drills sit beside node columns that rise to a node spine
-// above the layout. Every drill is checked with the game's own dominant-ore
+// above the layout, or (Serpulo) pack densely and draw power from small and
+// large nodes placed wherever they fit; the plan keeps whichever mines more. Every drill is checked with the game's own dominant-ore
 // rule (Drill.countOre), so it really mines the clicked item.
 (function (root) {
-  // BridgeCheck measured 11.06 items/s through a bridge-conveyor chain and TransportCheck 15 for
-  // ducts and duct bridges. Belts fed from the side by drills carry less than straight belts
+  // BridgeCheck measured 11.06 items/s through a bridge-conveyor chain, 30 through a phase-conveyor
+  // chain and TransportCheck 15 for ducts and duct bridges. Belts fed from the side by drills carry less than straight belts
   // (5 and 11.25): DrillCheck measured about 4.2 for copper and 10.2 for titanium conveyors.
-  const BELT_RATE = { 'bridge-conveyor': 11, conveyor: 4.2, 'titanium-conveyor': 10.2, 'duct-bridge': 15, duct: 15 };
-  const BRIDGES = { 'bridge-conveyor': { range: 4, exit: 'conveyor' }, 'duct-bridge': { range: 4, exit: 'duct', directional: true } };
+  const BELT_RATE = { 'bridge-conveyor': 11, 'phase-conveyor': 30, conveyor: 4.2, 'titanium-conveyor': 10.2, 'duct-bridge': 15, duct: 15 };
+  // Phase conveyors need power and carry more than any belt, so their last bridge empties straight into the exit.
+  const BRIDGES = { 'bridge-conveyor': { range: 4, exit: 'conveyor' }, 'phase-conveyor': { range: 12, exit: null, power: true },
+    'duct-bridge': { range: 4, exit: 'duct', directional: true } };
   // The first transport is the default: bridge chains hop walls and leave room beside them.
   const PLANET_BLOCKS = {
-    serpulo: { belts: ['bridge-conveyor', 'conveyor', 'titanium-conveyor'], router: 'liquid-router', node: 'power-node' },
+    serpulo: { belts: ['bridge-conveyor', 'conveyor', 'titanium-conveyor', 'phase-conveyor'], router: 'liquid-router', node: 'power-node' },
     erekir: { belts: ['duct-bridge', 'duct'], router: 'reinforced-liquid-router', node: 'beam-node' }
   };
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // Mindustry rotations: east, north, west, south
@@ -56,12 +59,27 @@
         x0 = Math.min(x0, nx); x1 = Math.max(x1, nx); y0 = Math.min(y0, ny); y1 = Math.max(y1, ny);
       }
     }
-    return { item, cells, x0, y0, x1, y1, clipped, size: cells.size };
+    return { item, cells, x0, y0, x1, y1, clipped, size: cells.size, sx, sy, radius };
   }
 
   // opts: { drill, boost, belt, merge (true, false or 'auto'), side ('auto' or 0-3, the world direction
-  // the output leaves), minOre, planet }. 'auto' merges into one exit unless that belt would overflow.
+  // the output leaves), minOre, planet, target (items/s; 0 or missing for as much as the patch gives) }.
+  // 'auto' merges into one exit unless that belt would overflow.
+  // With a target, the plan covers only as much of the patch around the clicked tile as it needs:
+  // the smallest radius whose plan delivers the target (handy on huge sand or scrap fields).
   function plan(map, patch, opts, data) {
+    const target = +opts.target || 0;
+    const full = planMax(map, patch, opts, data);
+    if (!(target > 0) || patch.sx == null || full.error) return full;
+    if (full.delivered < target - 1e-9) return { ...full, target, short: true };
+    let lo = 0, hi = patch.radius, best = full;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1, p = planMax(map, findPatch(map, patch.sx, patch.sy, mid), opts, data);
+      if (!p.error && p.delivered >= target - 1e-9) { hi = mid; best = p; } else lo = mid;
+    }
+    return { ...best, target, short: false };
+  }
+  function planMax(map, patch, opts, data) {
     if (opts.merge === true || opts.merge === false) return planOnce(map, patch, opts, data);
     const merged = planOnce(map, patch, { ...opts, merge: true }, data);
     if (merged.error || merged.rate <= merged.beltRate + 1e-9) return merged;
@@ -75,11 +93,13 @@
     if (!d) throw new Error('unknown drill');
     const item = { key: patch.item, ...data.items[patch.item] };
     if (item.hardness > d.tier || d.blocked.includes(patch.item)) throw new Error(`${d.name} cannot mine ${item.name}`);
-    const s = d.size, powered = d.power > 0;
+    const s = d.size;
     const boosted = !!opts.boost && !!d.boost && !d.liquid;
     const liquid = d.liquid ?? (boosted ? d.boost : null);
     const belt = pb.belts.includes(opts.belt) ? opts.belt : pb.belts[0];
     const bridge = BRIDGES[belt];
+    // Powered drills and phase conveyors both need power; only powered drills get lasers.
+    const drillPowered = d.power > 0, powered = drillPowered || !!bridge?.power;
     // The exit belt after a bridge chain carries everything; pick one fast enough when the planet has it.
     let exitBelt = bridge?.exit;
     const minOre = Math.max(1, Math.min(s * s, opts.minOre ?? Math.ceil(s * s / 2)));
@@ -90,6 +110,27 @@
     const perSide = erekirPower ? 1 : 2;
     const reachNode = erekirPower ? (nodeBlock?.range ?? 10) : (nodeBlock?.laserRange ?? 6);
     const maxLinks = nodeBlock?.maxNodes ?? 10;
+    // Serpulo node types for free-standing power (no node columns): large nodes reach 15 tiles.
+    const large = erekirPower ? null : data.blocks['power-node-large'];
+    const nodeTypes = erekirPower ? [] : [{ block: pb.node, size: 1, range: reachNode, max: maxLinks },
+      ...(large ? [{ block: 'power-node-large', size: 2, range: large.laserRange ?? 15, max: large.maxNodes ?? 15 }] : [])];
+    const smallNode = (x, y) => ({ x, y, ...nodeTypes[0] });
+    // Relay spots around a 1×1 block for each node type, nearest first, so the first one that fits wins.
+    const relayOffsets = nodeTypes.map(T => {
+      const R = Math.ceil(T.range) + T.size, out = [];
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+        const g = Math.hypot(Math.max(0, Math.abs(dx + T.size / 2 - .5) - .5), Math.max(0, Math.abs(dy + T.size / 2 - .5) - .5));
+        if (g < T.range - 1e-6) out.push([dx, dy, g]);
+      }
+      return out.sort((p, q) => p[2] - q[2]);
+    });
+    // Laser reach from a node's centre to a block's footprint (PowerNode.overlaps, a strict test, so a block exactly
+    // at the range is out); a link is valid if either end reaches.
+    const gapTo = (n, r) => Math.hypot(Math.max(0, Math.abs(n.x + n.size / 2 - r.x - r.size / 2) - r.size / 2), Math.max(0, Math.abs(n.y + n.size / 2 - r.y - r.size / 2) - r.size / 2));
+    const lasers = (n, r) => gapTo(n, r) < n.range - 1e-6;
+    const nodeLink = (p, q) => lasers(p, q) || lasers(q, p);
+    const touching = (p, q) => ((p.x + p.size === q.x || q.x + q.size === p.x) && p.y < q.y + q.size && q.y < p.y + p.size)
+      || ((p.y + p.size === q.y || q.y + q.size === p.y) && p.x < q.x + q.size && q.x < p.x + p.size);
 
     // Window around the patch, with room for the manifold, collector and spine.
     const M = s + 3;
@@ -131,7 +172,9 @@
       }
       const grid = { cw, ch, drop, ok, inPatch };
       const P = 2 * s + 1 + (liquid ? 1 : 0);
-      for (let phase = 0; phase < P; phase++) for (let col = 0; col < (powered ? Q : 1); col++) {
+      // Column -1 packs drills densely and powers them from nodes placed wherever they fit (Serpulo only).
+      const cols = powered ? [...Array(Q).keys(), ...(nodeTypes.length ? [-1] : [])] : [0];
+      for (let phase = 0; phase < P; phase++) for (const col of cols) {
         const lay = build(grid, phase, col);
         if (!lay) continue;
         const score = lay.rate - lay.blocks * 1e-4;
@@ -139,11 +182,35 @@
       }
     }
     if (!best) return { error: `No spot on this patch fits a ${d.name} with at least ${minOre} ${item.name} tile${minOre === 1 ? '' : 's'} under it${minOre > 1 ? '. Lower “Ore per drill” or pick a smaller drill' : ''}.` };
+    if (+opts.target > 0) best.lay = trim(best.lay, +opts.target);
     return finish(best);
+
+    // With a target, drop the least productive drills while what gets out (each lane, then the collector,
+    // holds one belt's worth) still meets the target, or everything the lanes carry when the target is out
+    // of reach: drills that only back up a full lane go too.
+    function trim(lay, target) {
+      const cap = BELT_RATE[belt], split = opts.merge === false;
+      const out = lanes => { let o = 0; for (const r of lanes.values()) o += Math.min(r, cap); return split ? o : Math.min(o, cap); };
+      const lanesOf = ds => { const m = new Map(); for (const t of ds) m.set(t.band.lane, (m.get(t.band.lane) ?? 0) + t.rate); return m; };
+      for (let round = 0; round < 8; round++) {
+        const lanes = lanesOf(lay.drills), goal = Math.min(target, out(lanes)) - 1e-9;
+        const keep = new Set(lay.drills);
+        for (const t of lay.drills.slice().sort((p, q) => p.rate - q.rate || p.x - q.x)) {
+          lanes.set(t.band.lane, lanes.get(t.band.lane) - t.rate);
+          if (keep.size > 1 && out(lanes) >= goal) keep.delete(t); else lanes.set(t.band.lane, lanes.get(t.band.lane) + t.rate);
+        }
+        if (keep.size === lay.drills.length) return lay;
+        const next = lay.again(lay.drills.filter(t => keep.has(t)));
+        if (!next || out(lanesOf(next.drills)) < goal) return lay;
+        next.again = lay.again; lay = next;
+      }
+      return lay;
+    }
 
     // ---- one candidate layout in the canonical frame ----
     function build(g, phase, col) {
       const { cw, ch } = g;
+      const gridMode = powered && col >= 0;
       const okAt = (x, y) => x >= 0 && y >= 0 && x < cw && y < ch && g.ok[y * cw + x] === 1;
       // Dominant item and its count under a footprint, or null if it cannot be built.
       const footprint = (x, y) => {
@@ -171,7 +238,7 @@
       let drills = [];
       for (const band of bands) {
         if (band.y + s <= 0 || band.y >= ch) continue;
-        if (powered) {
+        if (gridMode) {
           for (let xc = col - Q; xc < cw; xc += Q) for (let k = 0; k < (Q - 1) / s; k++) {
             const x = xc + 1 + k * s, n = footprint(x, band.y);
             if (n != null) drills.push({ x, y: band.y, band, count: n, node: k < perSide ? xc : xc + Q, adjacent: k === 0 || k === (Q - 1) / s - 1 });
@@ -184,25 +251,32 @@
         }
       }
       // Prune until every remaining drill has a belt path, liquid (if required) and power.
-      for (let iter = 0; iter < 40; iter++) {
-        if (!drills.length) return null;
-        const out = wire(drills);
-        if (out.layout) return out.layout;
-        drills = out.keep;
-      }
-      return null;
+      const settle = drills => {
+        for (let iter = 0; iter < 40; iter++) {
+          if (!drills.length) return null;
+          const out = wire(drills);
+          if (out.layout) return out.layout;
+          drills = out.keep;
+        }
+        return null;
+      };
+      const lay = settle(drills);
+      if (lay) lay.again = settle; // rewire a subset of the drills (target trimming)
+      return lay;
 
       function wire(drills) {
         const drop = new Set();
-        const right = Math.max(...drills.map(t => t.x + s - 1), ...(powered ? drills.map(t => t.node) : []));
-        const left = Math.min(...drills.map(t => t.x), ...(powered ? drills.map(t => t.node) : []));
+        const right = Math.max(...drills.map(t => t.x + s - 1), ...(gridMode ? drills.map(t => t.node) : []));
+        const left = Math.min(...drills.map(t => t.x), ...(gridMode ? drills.map(t => t.node) : []));
         const usedBands = new Set(drills.map(t => t.band));
         const laneYs = [...new Set(drills.map(t => t.band.lane))];
         const svcYs = liquid ? [...new Set(drills.map(t => t.band.svc))] : [];
         // Power: one node cell per (column, band); columns chain up to a spine row above everything.
         const nodes = new Map(), links = [];
-        let spineY = null;
-        if (powered) {
+        let spineY = null, powerPort = null;
+        const reach = (ax, ay, bx, by) => erekirPower ? (ax === bx || ay === by) && Math.abs(ax - bx) + Math.abs(ay - by) <= reachNode
+          : Math.hypot(Math.max(0, Math.abs(ax - bx) - .5), Math.max(0, Math.abs(ay - by) - .5)) <= reachNode;
+        if (gridMode) {
           const rowsUsed = [...[...usedBands].flatMap(b => [b.y + s - 1]), ...laneYs, ...svcYs];
           spineY = Math.max(...rowsUsed) + 1;
           const nodeCell = (xc, band) => { for (let yy = band.y; yy < band.y + s; yy++) if (okAt(xc, yy)) return yy; return null; };
@@ -216,8 +290,6 @@
           }
           // Candidate node rows for each column: every used band, so Serpulo lasers can hop band to band.
           const allBands = [...new Set(bands.map(b => b))].filter(b => b.y + s > 0 && b.y < ch).sort((p, q) => q.y - p.y);
-          const reach = (ax, ay, bx, by) => erekirPower ? (ax === bx || ay === by) && Math.abs(ax - bx) + Math.abs(ay - by) <= reachNode
-            : Math.hypot(Math.max(0, Math.abs(ax - bx) - .5), Math.max(0, Math.abs(ay - by) - .5)) <= reachNode;
           const spine = [];
           for (const [xc, need] of [...cols].sort((p, q) => p[0] - q[0])) {
             if (!okAt(xc, spineY)) { for (const t of drills) if (t.node === xc) drop.add(t); continue; }
@@ -234,7 +306,7 @@
               if (broken) { for (const t of drills) if (t.node === xc && t.band.y === by) drop.add(t); continue; }
               chain.push([xc, yy]); cur = yy;
             }
-            for (const [x, y] of chain) nodes.set(`${x},${y}`, { x, y });
+            for (const [x, y] of chain) nodes.set(`${x},${y}`, smallNode(x, y));
             for (let i = 1; i < chain.length; i++) links.push([chain[i - 1], chain[i]]);
             spine.push(xc);
           }
@@ -245,13 +317,13 @@
               let hop = null;
               for (let x = spine[i] - 1; x > cur; x--) if (okAt(x, spineY) && reach(cur, spineY, x, spineY)) { hop = x; break; }
               if (hop == null) break;
-              nodes.set(`${hop},${spineY}`, { x: hop, y: spineY }); links.push([[cur, spineY], [hop, spineY]]); cur = hop;
+              nodes.set(`${hop},${spineY}`, smallNode(hop, spineY)); links.push([[cur, spineY], [hop, spineY]]); cur = hop;
             }
             if (!reach(cur, spineY, spine[i], spineY)) { for (const t of drills) if (spine.indexOf(t.node) >= i) drop.add(t); break; }
             links.push([[cur, spineY], [spine[i], spineY]]);
           }
           // Serpulo: lasers to drills that do not touch their node.
-          if (!erekirPower) for (const t of drills) if (!drop.has(t) && !t.adjacent) {
+          if (!erekirPower && drillPowered) for (const t of drills) if (!drop.has(t) && !t.adjacent) {
             const nx = t.node, ny = t.nodeY;
             const dx = Math.max(t.x - (nx + .5), 0, (nx + .5) - (t.x + s)), dy = Math.max(t.y - (ny + .5), 0, (ny + .5) - (t.y + s));
             if (Math.hypot(dx, dy) > reachNode) drop.add(t); else links.push([[nx, ny], t]);
@@ -291,7 +363,7 @@
         if (bridge) {
           const total = drills.reduce((t, x) => t + drillRate(d, item, x.count, boosted), 0);
           const perLane = Math.max(...laneYs.map(y => drills.filter(t => t.band.lane === y).reduce((t, x) => t + drillRate(d, item, x.count, boosted), 0)));
-          exitBelt = (merge ? total : perLane) > BELT_RATE[bridge.exit] && pb.belts.includes('titanium-conveyor') ? 'titanium-conveyor' : bridge.exit;
+          if (bridge.exit) exitBelt = (merge ? total : perLane) > BELT_RATE[bridge.exit] && pb.belts.includes('titanium-conveyor') ? 'titanium-conveyor' : bridge.exit;
           // Bridges every few tiles; every drill must touch one. Only the bridge tiles need to be buildable.
           const R = bridge.range;
           const lanesOk = [];
@@ -335,11 +407,11 @@
             }
             for (let i = 0; i < chain.length; i++) belts.push({ block: belt, x: collectorX, y: chain[i], dir: 3, to: i + 1 < chain.length ? [collectorX, chain[i + 1]] : null });
             if (!okAt(collectorX, bottom - 1)) for (const t of drills) drop.add(t);
-            belts.push({ block: exitBelt, x: collectorX, y: bottom - 1, dir: 3 });
-            exitY = bottom - 2;
+            if (exitBelt) { belts.push({ block: exitBelt, x: collectorX, y: bottom - 1, dir: 3 }); exitY = bottom - 2; }
           } else if (!merge) for (const y of lanesOk) {
             if (!okAt(right + 2, y)) drills.filter(t => t.band.lane === y).forEach(t => drop.add(t));
-            belts.push({ block: belt, x: right + 1, y, dir: 0, to: null }, { block: exitBelt, x: right + 2, y, dir: 0 });
+            belts.push({ block: belt, x: right + 1, y, dir: 0, to: null });
+            if (exitBelt) belts.push({ block: exitBelt, x: right + 2, y, dir: 0 });
           }
         } else {
           // Belts: a blocked tile cuts off everything west of it.
@@ -361,12 +433,20 @@
           }
         }
         if (drop.size) return { keep: drills.filter(t => !drop.has(t)) };
+        if (gridMode && bridge?.power) {
+          powerBridges();
+          if (drop.size) return { keep: drills.filter(t => !drop.has(t)) };
+        }
+        if (powered && !gridMode) {
+          freePower();
+          if (drop.size) return { keep: drills.filter(t => !drop.has(t)) };
+        }
         // Erekir beams also stop at the first powered block, so check the network the game would build.
-        if (powered && erekirPower && !beamsConnect(drills, nodes)) {
+        if (gridMode && erekirPower && !beamsConnect(drills, nodes)) {
           // fall back: drop drills not connected (computed inside)
           return { keep: drills.filter(t => t.powered) };
         }
-        if (powered && !erekirPower) {
+        if (gridMode && !erekirPower) {
           // Respect each node's link limit (links are counted on both ends).
           const count = new Map();
           const keyOf = p => Array.isArray(p) ? `${p[0]},${p[1]}` : null;
@@ -381,7 +461,156 @@
         for (const t of drills) { t.boosted = boosted && !unboosted.has(t); t.rate = drillRate(d, item, t.count, t.boosted); rate += t.rate; }
         const blocks = drills.length + belts.length + routers.size + nodes.size;
         return { layout: { drills, belts, routers: [...routers].map(k => k.split(',').map(Number)), nodes: [...nodes.values()], links, rate, blocks,
-          collectorX, bottom, exitY, spineY, manifoldX: liquid && svcLow != null ? manifoldX : null, svcLow, right, laneYs } };
+          collectorX, bottom, exitY, spineY, powerPort, manifoldX: liquid && svcLow != null ? manifoldX : null, svcLow, right, laneYs } };
+
+        // Free-standing power for densely packed drills: greedily place the node (small or large) that powers
+        // the most unpowered consumers (touching ones for free, the rest by laser), join the nodes into one
+        // network, with relays where needed, and put the inlet beside it. Unpowered consumers lose their drills.
+        function freePower() {
+          const k = (x, y) => `${x},${y}`, used = new Set();
+          const mark = r => { for (let yy = r.y; yy < r.y + r.size; yy++) for (let xx = r.x; xx < r.x + r.size; xx++) used.add(k(xx, yy)); };
+          for (const t of drills) mark({ x: t.x, y: t.y, size: s });
+          for (const b of belts) used.add(k(b.x, b.y));
+          for (const r of routers) used.add(r);
+          if (merge) used.add(k(collectorX, exitY)); else for (const y of laneYs) used.add(k(right + (bridge ? (bridge.exit ? 3 : 2) : 1), y));
+          if (liquid && svcLow != null) used.add(k(manifoldX, svcLow - 1));
+          const cons = [];
+          if (drillPowered) for (const t of drills) cons.push({ x: t.x, y: t.y, size: s, obj: t });
+          if (bridge?.power) for (const b of belts) if (b.block === belt) cons.push({ x: b.x, y: b.y, size: 1, obj: b, bridge: true });
+          const lose = c => { if (!c.bridge) drop.add(c.obj); else for (const t of drills) if (c.obj.dir === 3 ? t.band.lane >= c.obj.y : t.band.lane === c.obj.y && t.x <= c.obj.x) drop.add(t); };
+          let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+          for (const key of used) { const [x, y] = key.split(',').map(Number); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+          const fits = (x, y, size) => { for (let yy = y; yy < y + size; yy++) for (let xx = x; xx < x + size; xx++) if (used.has(k(xx, yy)) || !okAt(xx, yy)) return false; return true; };
+          // Candidate sites near the layout, and what each one can power.
+          const sites = [];
+          for (const T of nodeTypes) for (let y = y0 - 1 - T.size; y <= y1 + 2; y++) for (let x = x0 - 1 - T.size; x <= x1 + 2; x++) {
+            if (!fits(x, y, T.size)) continue;
+            const site = { x, y, ...T, touch: [], reach: [] }, cx = x + T.size / 2, cy = y + T.size / 2, lim = T.range - 1e-6;
+            for (let i = 0; i < cons.length; i++) {
+              const c = cons[i], h = c.size / 2, gx = Math.abs(cx - c.x - h) - h, gy = Math.abs(cy - c.y - h) - h;
+              if (gx > lim || gy > lim) continue;
+              if (touching(site, c)) site.touch.push(i); else if (Math.hypot(Math.max(0, gx), Math.max(0, gy)) < lim) site.reach.push(i);
+            }
+            if (site.touch.length || site.reach.length) sites.push(site);
+          }
+          const fed = new Uint8Array(cons.length), count = new Map(), chosen = [], laserFrom = new Map(); // consumer index → node
+          const slots = n => n.max - (count.get(n) ?? 0);
+          const link = (p, q) => { links.push([[p.x, p.y], q.obj ?? [q.x, q.y]]); count.set(p, (count.get(p) ?? 0) + 1); if (!q.obj) count.set(q, (count.get(q) ?? 0) + 1); };
+          const gain = st => { let g = 0, r = 0; for (const i of st.touch) if (!fed[i]) g++; for (const i of st.reach) if (!fed[i]) r++; return g + Math.min(r, st.max - 2); };
+          // Lazy greedy: gains only shrink, so a site whose fresh gain still beats every stale bound wins.
+          const heap = sites.map(st => ({ st, g: gain(st) })).filter(h => h.g > 0).sort((p, q) => q.g - p.g || p.st.size - q.st.size);
+          let left = cons.length;
+          while (left && heap.length) {
+            let bestI = -1, bestG = 0;
+            for (let i = 0; i < heap.length && heap[i].g > bestG; i++) {
+              const h = heap[i];
+              h.g = fits(h.st.x, h.st.y, h.st.size) ? gain(h.st) : 0;
+              if (h.g > bestG || (h.g === bestG && bestI >= 0 && h.st.size < heap[bestI].st.size)) { bestG = h.g; bestI = i; }
+            }
+            if (bestI < 0 || !bestG) break;
+            const st = heap.splice(bestI, 1)[0].st;
+            heap.sort((p, q) => q.g - p.g || p.st.size - q.st.size);
+            mark(st); chosen.push(st);
+            for (const i of st.touch) if (!fed[i]) { fed[i] = 1; left--; }
+            const far = st.reach.filter(i => !fed[i]).sort((p, q) => gapTo(st, cons[p]) - gapTo(st, cons[q])).slice(0, st.max - 2);
+            for (const i of far) { fed[i] = 1; left--; link(st, cons[i]); laserFrom.set(i, st); }
+          }
+          if (left) { cons.forEach((c, i) => { if (!fed[i]) lose(c); }); return; }
+          // One network: nodes join through lasers, touching each other, or touching the same consumer.
+          const parent = chosen.map((_, i) => i), find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+          const unite = (i, j) => { parent[find(i)] = find(j); };
+          const owner = new Map(); // consumer → a node powering it
+          chosen.forEach((n, i) => cons.forEach((c, j) => {
+            if (touching(n, c) || laserFrom.get(j) === n) { if (owner.has(j)) unite(i, owner.get(j)); else owner.set(j, i); }
+          }));
+          for (let i = 0; i < chosen.length; i++) for (let j = i + 1; j < chosen.length; j++) if (touching(chosen[i], chosen[j])) unite(i, j);
+          const pairs = [];
+          for (let i = 0; i < chosen.length; i++) for (let j = i + 1; j < chosen.length; j++) if (nodeLink(chosen[i], chosen[j])) pairs.push([gapTo(chosen[i], chosen[j]), i, j]);
+          pairs.sort((p, q) => p[0] - q[0]);
+          for (const [, i, j] of pairs) if (find(i) !== find(j) && slots(chosen[i]) > 0 && slots(chosen[j]) > 0) { link(chosen[i], chosen[j]); unite(i, j); }
+          // Relays between what is still apart: the largest group is the network.
+          for (;;) {
+            const groups = new Map();
+            chosen.forEach((n, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); });
+            if (groups.size <= 1) break;
+            const sorted = [...groups.values()].sort((p, q) => q.length - p.length), main = sorted[0];
+            let done = false;
+            for (const grp of sorted.slice(1)) {
+              for (const T of nodeTypes) {
+                for (let y = y0 - 1 - T.size; y <= y1 + 2 && !done; y++) for (let x = x0 - 1 - T.size; x <= x1 + 2 && !done; x++) {
+                  const site = { x, y, ...T };
+                  if (!fits(x, y, T.size)) continue;
+                  const a = main.find(i => slots(chosen[i]) > 0 && nodeLink(chosen[i], site)), b = grp.find(i => slots(chosen[i]) > 0 && nodeLink(chosen[i], site));
+                  if (a == null || b == null) continue;
+                  mark(site); chosen.push(site); parent.push(chosen.length - 1);
+                  link(chosen[a], site); link(chosen[b], site); unite(a, chosen.length - 1); unite(b, chosen.length - 1);
+                  done = true;
+                }
+                if (done) break;
+              }
+              if (done) break;
+              // Cut off: its consumers lose power.
+              const cut = new Set(grp);
+              for (const [j, i] of owner) if (cut.has(i)) lose(cons[j]);
+              return;
+            }
+          }
+          // Inlet: a free tile beside the network, preferably outside the layout.
+          let best = null;
+          for (const n of chosen) for (let i = 0; i < n.size; i++) for (const [x, y] of [[n.x + i, n.y - 1], [n.x + i, n.y + n.size], [n.x - 1, n.y + i], [n.x + n.size, n.y + i]]) {
+            if (!fits(x, y, 1)) continue;
+            const out = (x < x0 || x > x1 || y < y0 || y > y1 ? 0 : 1) * 1000 + Math.min(x - x0, x1 - x, y - y0, y1 - y);
+            if (!best || out < best.out) best = { x, y, out };
+          }
+          if (!best) { cons.forEach(lose); return; }
+          powerPort = [best.x, best.y];
+          for (const n of chosen) { const { touch, reach, ...node } = n; nodes.set(k(n.x, n.y), node); }
+        }
+
+        // Lasers from the nearest node with a free link to every phase conveyor, through a relay node
+        // when none reaches. A bridge left without power stops every drill upstream of it.
+        function powerBridges() {
+          const used = new Set(), k = (x, y) => `${x},${y}`;
+          for (const t of drills) for (let yy = t.y; yy < t.y + s; yy++) for (let xx = t.x; xx < t.x + s; xx++) used.add(k(xx, yy));
+          for (const b of belts) used.add(k(b.x, b.y));
+          for (const r of routers) used.add(r);
+          for (const n of nodes.keys()) used.add(n);
+          // Keep the exits and the liquid inlet clear; relays stay off the spine row so its inlet stays put.
+          if (merge) used.add(k(collectorX, bottom - 1)); else for (const y of laneYs) used.add(k(right + 2, y));
+          if (liquid && svcLow != null) used.add(k(manifoldX, svcLow - 1));
+          const count = new Map(), keyOf = p => Array.isArray(p) ? k(p[0], p[1]) : null;
+          const link = (p, q) => { links.push([p, q]); for (const e of [keyOf(p), keyOf(q)]) if (e) count.set(e, (count.get(e) ?? 0) + 1); };
+          for (const [p, q] of links) for (const e of [keyOf(p), keyOf(q)]) if (e) count.set(e, (count.get(e) ?? 0) + 1);
+          const free = n => (count.get(k(n.x, n.y)) ?? 0) < n.max;
+          const fits = (x, y, size) => { for (let yy = y; yy < y + size; yy++) for (let xx = x; xx < x + size; xx++) if (yy === spineY || used.has(k(xx, yy)) || !okAt(xx, yy)) return false; return true; };
+          for (const b of belts) if (b.block === belt) {
+            const r = { x: b.x, y: b.y, size: 1 };
+            const pool = [...nodes.values()];
+            let near = null, nearGap = Infinity;
+            for (const n of pool) { const g = gapTo(n, r); if (g < n.range - 1e-6 && g < nearGap && free(n)) { near = n; nearGap = g; } }
+            if (near) { link([near.x, near.y], b); continue; }
+            // A small relay if one fits, else a large node, which reaches much further.
+            let relay = null;
+            for (const [ti, T] of nodeTypes.entries()) {
+              for (const [dx, dy] of relayOffsets[ti]) {
+                const x = b.x + dx, y = b.y + dy;
+                if (!fits(x, y, T.size)) continue;
+                const site = { x, y, ...T }, from = pool.find(n => free(n) && nodeLink(n, site));
+                if (from) { relay = { ...site, from }; break; }
+              }
+              if (relay) break;
+            }
+            if (relay) {
+              const { from, ...n } = relay;
+              nodes.set(k(n.x, n.y), n);
+              for (let yy = n.y; yy < n.y + n.size; yy++) for (let xx = n.x; xx < n.x + n.size; xx++) used.add(k(xx, yy));
+              link([from.x, from.y], [n.x, n.y]); link([n.x, n.y], b);
+              continue;
+            }
+            // The collector carries every lane at or above it; a lane bridge carries the drills west of it.
+            for (const t of drills) if (b.dir === 3 ? t.band.lane >= b.y : t.band.lane === b.y && t.x <= b.x) drop.add(t);
+          }
+        }
       }
 
       // Beam nodes reach 10 tiles each way to the first powered block. Marks t.powered.
@@ -422,7 +651,10 @@
       const byCanon = new Map();
       for (const t of lay.drills) byCanon.set(t, put(opts.drill, t.x, t.y, s, 0, { count: t.count, rate: t.rate, boosted: t.boosted }));
       const beltAt = new Map();
-      for (const t of lay.belts) beltAt.set(`${t.x},${t.y}`, put(t.block, t.x, t.y, 1, dirWorld(t.dir), bridge && !bridge.directional && t.block === belt ? { config: null } : {}));
+      for (const t of lay.belts) {
+        const tile = put(t.block, t.x, t.y, 1, dirWorld(t.dir), bridge && !bridge.directional && t.block === belt ? { config: null } : {});
+        beltAt.set(`${t.x},${t.y}`, tile); byCanon.set(t, tile); // phase conveyors take node lasers
+      }
       // Bridge conveyors store their link as a relative point; duct bridges link by facing.
       if (bridge && !bridge.directional) for (const t of lay.belts) if (t.to) {
         const from = beltAt.get(`${t.x},${t.y}`), to = beltAt.get(`${t.to[0]},${t.to[1]}`);
@@ -430,7 +662,7 @@
       }
       for (const [x, y] of lay.routers) put(pb.router, x, y, 1);
       const nodeAt = new Map();
-      for (const n of lay.nodes) nodeAt.set(`${n.x},${n.y}`, put(pb.node, n.x, n.y, 1, 0, erekirPower ? {} : { config: { links: [] } }));
+      for (const n of lay.nodes) nodeAt.set(`${n.x},${n.y}`, put(n.block ?? pb.node, n.x, n.y, n.size ?? 1, 0, erekirPower ? {} : { config: { links: [] } }));
       // A node's config first clears its links, so a node-to-node link must be listed on both ends
       // or the node configured second would undo it.
       if (!erekirPower) for (const [p, q] of lay.links) {
@@ -441,9 +673,10 @@
       // Ports, in canonical coordinates first.
       const ports = [];
       if (opts.merge !== false) ports.push({ kind: 'out', at: [lay.collectorX, lay.exitY], dir: 3 });
-      else for (const y of lay.laneYs) ports.push({ kind: 'out', at: [lay.right + (bridge ? 3 : 1), y], dir: 0 });
+      else for (const y of lay.laneYs) ports.push({ kind: 'out', at: [lay.right + (bridge ? (bridge.exit ? 3 : 2) : 1), y], dir: 0 });
       if (lay.manifoldX != null) ports.push({ kind: 'liquid', res: liquid.res, at: [lay.manifoldX, lay.svcLow - 1], dir: 1 });
-      if (powered && lay.nodes.length) {
+      if (lay.powerPort) ports.push({ kind: 'power', at: lay.powerPort, dir: 0 });
+      else if (powered && lay.nodes.length) {
         const first = lay.nodes.filter(n => n.y === lay.spineY).sort((p, q) => p.x - q.x)[0];
         ports.push({ kind: 'power', at: [first.x - 1, first.y], dir: 0 });
       }
@@ -472,7 +705,7 @@
           const cap = BELT_RATE[belt], lanesOut = [...laneRate.values()].reduce((t, r) => t + Math.min(r, cap), 0);
           return opts.merge === false ? lanesOut : Math.min(lanesOut, cap);
         })(),
-        power: d.power * drills.length,
+        power: d.power * drills.length + (bridge?.power ? (data.blocks[belt]?.power ?? 0) * tiles.filter(t => t.block === belt).length : 0),
         liquid: liquid ? { res: liquid.res, rate: liquid.rate * drills.filter(t => d.liquid || t.boosted).length } : null,
         unboosted: boosted ? drills.filter(t => !t.boosted).length : 0,
         cost, out: outWorld, item: patch.item
