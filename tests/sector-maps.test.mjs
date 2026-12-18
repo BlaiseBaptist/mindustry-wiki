@@ -90,3 +90,43 @@ test('sectors with tile data get the interactive viewer with named kinds and res
   execFileSync(process.execPath, ['gen/gen.mjs'], { env: { ...process.env, DATA, SECTORS, OUT, GUIDES: join(dir, 'none') } });
   assert.deepEqual(JSON.parse(readFileSync(join(OUT, 'maps/serpulo-7.json'), 'utf8')).buildings, []);
 });
+
+test('planets with globe data get a globe with sector pages, scan summaries and links back from sectors', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'wiki-globe-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const DATA = join(dir, 'data.json'), OUT = join(dir, 'site'), SECTORS = join(dir, 'scan', 'sectors.json'), GLOBE = join(dir, 'scan', 'globe.json');
+  writeFileSync(DATA, JSON.stringify({
+    tech: [], logic: { statements: [], categories: [], sensors: [], ops: [] },
+    content: {
+      block: [], item: [{ name: 'copper', localizedName: 'Copper', fields: {}, stats: [] }], liquid: [], unit: [],
+      planet: [{ name: 'serpulo', localizedName: 'Serpulo', fields: {}, stats: [] }],
+      sector: [{ name: 'groundZero', localizedName: 'Ground Zero', fields: { planet: { $ref: 'planet', name: 'serpulo' } }, stats: [] }],
+      status: [], weather: []
+    }
+  }));
+  mkdirSync(join(dir, 'scan/maps'), { recursive: true });
+  writeFileSync(SECTORS, JSON.stringify({ serpulo: [
+    { id: 15, preset: 'groundZero', w: 2, h: 2, threat: 0.1, capture: 10, ores: { copper: 40 }, wallOres: {}, liquids: {} },
+    { id: 3, w: 2, h: 2, threat: 0.6, base: true, ores: { copper: 5 } }
+  ] }));
+  const sector = (id, preset, landable) => ({ id, preset, landable, threat: 0.3, base: false, center: [0, 0, 1], outline: [0, .1, 1, .1, 0, 1, 0, -.1, 1] });
+  writeFileSync(GLOBE, JSON.stringify({ serpulo: { atmosphere: '3c1b8f', corners: [0, 0, 1, 1, 0, 0, 0, 1, 0], tiles: [[0, 1, 2]], colors: 'a7896f', owner: [15],
+    sectors: [sector(15, 'groundZero', true), sector(3, null, true), sector(4, null, false)] } }));
+  execFileSync(process.execPath, ['gen/gen.mjs'], { env: { ...process.env, DATA, SECTORS, GLOBE, OUT, GUIDES: join(dir, 'none') } });
+  const globe = JSON.parse(readFileSync(join(OUT, 'maps/globe-serpulo.json'), 'utf8'));
+  const [gz, s3, s4] = globe.sectors;
+  assert.equal(gz.name, 'Ground Zero');
+  assert.equal(gz.url, '/sector/groundZero/');
+  assert.deepEqual(gz.ores, [['item:copper', 40]]);
+  assert.equal(gz.waves, 10);
+  assert.equal(s3.url, '/sector/serpulo-3/');
+  assert.equal(s3.base, true);
+  assert.equal(s4.land, false);
+  assert.equal(s4.url, undefined);
+  assert.deepEqual(globe.resources, { 'item:copper': { name: 'Copper', icon: '' } });
+  const planet = readFileSync(join(OUT, 'planet/serpulo/index.html'), 'utf8');
+  assert.match(planet, /<section id="globe">.*data-globe="\/maps\/globe-serpulo.json"/s);
+  assert.match(planet, /data-mode="threat"/);
+  for (const [slug, id] of [['groundZero', 15], ['serpulo-3', 3]])
+    assert.ok(readFileSync(join(OUT, 'sector', slug, 'index.html'), 'utf8').includes(`href="/planet/serpulo/?sector=${id}#globe"`));
+});
