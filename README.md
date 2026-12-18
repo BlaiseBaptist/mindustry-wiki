@@ -32,24 +32,29 @@ that routes by hostname. Every page header and footer links to both. Set
   how much of one resource each sector holds. Sector pages link to their
   spot on the globe.
 - Click an ore patch on a sector map to plan drills for it (`gen/drills.js`).
-  Pick the drill, boost, item transport (bridge chains by default, which hop
-  walls in the patch; phase conveyors on Serpulo, which hop 12 tiles, carry
-  about 30 items/s and get node lasers for power; or plain belts), exit side and how much ore each drill
-  must cover, and an optional target rate (remembered for each item): with a
-  target, the plan covers only as much of the patch around the clicked tile as
-  it needs and leaves out drills beyond it, which suits huge sand fields; the
-  panel says when the patch can't reach the target. The planner tries every orientation and offset and keeps the
-  layout that mines the most. It places drills only where the clicked ore wins
-  the game's ore count (so a stray copper tile never turns a sand drill), and
-  adds a router lane for boost or required liquids. On Serpulo it also tries
-  packing powered drills without node columns, powered by large power nodes
-  (and small ones in gaps) placed around and inside the patch, and keeps
-  whichever layout mines more; elsewhere power comes from node columns.
-  The plan is drawn over the map with its exit, liquid inlet and power
-  connection, and can be copied or downloaded as a schematic. When the drills
-  mine more than one belt or bridge chain carries, each lane gets its own exit,
-  and the panel shows what actually gets delivered. Plasma bores and other
-  wall drills are not planned yet.
+  Patches of the same ore a few tiles apart are planned together. Pick the
+  drill, boost, item transport, exit side, how much ore each drill must cover,
+  and an optional target rate. Transport comes in tiers, each adding blocks to
+  the one before: plain belts, then bridge chains (the default; they hop walls
+  in the patch), then titanium exit belts, then phase conveyors, which hop 12
+  tiles, carry about 30 items/s and get node lasers for power, and only go
+  where a lane or collector carries more than a bridge chain. The target
+  (remembered for each item) is the patch's total output across all exits:
+  the plan covers only as much of the patch around the clicked tile as it
+  needs and leaves out drills beyond it, which suits huge sand fields, and the
+  panel says when the patch can't reach it. The planner tries every
+  orientation and offset and keeps the layout that mines the most. It places
+  drills only where the clicked ore wins the game's ore count (so a stray
+  copper tile never turns a sand drill), and adds a router lane for boost or
+  required liquids. On Serpulo it also tries packing powered drills without
+  node columns, powered by large power nodes (and small ones in gaps) placed
+  around and inside the patch, and keeps whichever layout mines more;
+  elsewhere power comes from node columns. The plan is drawn over the map with
+  its exits, liquid inlet and power connection, and can be copied or
+  downloaded as a schematic. When the drills mine more than one belt or bridge
+  chain carries, each lane gets its own exit, and the panel shows what
+  actually gets delivered. Plasma bores and other wall drills are not planned
+  yet.
   `npm run test:drills` (after `./build.sh`, with a JDK) runs plans for real
   sector patches in the game with `dumper/DrillCheck.java`. It pastes each
   plan on the sector's own terrain and checks that every drill mines the

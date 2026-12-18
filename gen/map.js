@@ -425,7 +425,8 @@
       const pick = drills.find(d => d.key === prefs[`drill.${planet}`]) ??
         drills.slice().sort((a, b) => P.drillRate(b, { ...it, key: patch.item }, b.size * b.size, false) / b.size ** 2 - P.drillRate(a, { ...it, key: patch.item }, a.size * a.size, false) / a.size ** 2)[0];
       const belts = P.PLANET_BLOCKS[planet === 'erekir' ? 'erekir' : 'serpulo'].belts;
-      return { drills, drill: pick, belts, belt: belts.includes(prefs[`belt.${planet}`]) ? prefs[`belt.${planet}`] : belts[0] };
+      const pb = P.PLANET_BLOCKS[planet === 'erekir' ? 'erekir' : 'serpulo'];
+      return { drills, drill: pick, belts, belt: belts.includes(prefs[`belt.${planet}`]) ? prefs[`belt.${planet}`] : pb.belt };
     }
 
     function render() {
@@ -452,7 +453,9 @@
       const nameOf = b => data.blocks[b]?.name ?? data.drills[b]?.name ?? b;
       const form = el('div', { className: 'smap-plan-form' },
         field('Drill', select(o.drills.map(x => [x.key, x.name]), d.key, v => set(`drill.${planet}`, v))),
-        field('Items', select(o.belts.map(b => [b, P.BRIDGES[b] ? `${nameOf(b)}s` : `${nameOf(b)}s (no bridges)`]), o.belt, v => set(`belt.${planet}`, v))),
+        // Transport tiers: each adds blocks to the one before (see TIERS in drills.js).
+        field('Items', select(o.belts.map(b => [b, { conveyor: 'Conveyors only', duct: 'Ducts only', 'bridge-conveyor': 'Bridge conveyors',
+          'titanium-conveyor': 'Bridges + titanium conveyors', 'phase-conveyor': 'Bridges + phase conveyors', 'duct-bridge': 'Duct bridges' }[b] ?? `${nameOf(b)}s`]), o.belt, v => set(`belt.${planet}`, v))),
         field('Exit', select([['auto', 'One exit if it fits'], ['true', 'Always one exit'], ['false', 'One per lane']], String(opts.merge),
           v => set('merge', v === 'auto' ? 'auto' : v === 'true'))),
         field('Exit side', select(SIDES, String(opts.side), v => set('side', v === 'auto' ? 'auto' : +v))),
@@ -473,11 +476,12 @@
         el('p', { className: 'smap-plan-rate' }, el('b', {}, `${plan.drills} × ${d.name}`), ` → `, icon('item', patch.item), el('b', {}, ` ${num(plan.delivered)}/s`),
           plan.delivered < plan.rate - 1e-6 ? el('span', { className: 'muted' }, ` of ${num(plan.rate)}/s mined`) : null)
       ];
-      if (plan.delivered < plan.rate - 1e-6) lines.push(el('p', { className: 'smap-plan-warn', textContent:
-        `The ${nameOf(plan.belt).toLowerCase()} lanes carry about ${num(plan.beltRate, 1)}/s each, so some drills will back up. ${plan.merged && plan.maxLane <= plan.beltRate ? 'Try one exit per lane.' : 'Fewer drills would do the same.'}` }));
+      // With a target the plan already has the fewest drills that meet it, so the backup note would mislead.
+      if (plan.delivered < plan.rate - 1e-6 && !(plan.target && !plan.short)) lines.push(el('p', { className: 'smap-plan-warn', textContent:
+        `Each lane carries about ${num(plan.laneRate, 1)}/s${plan.merged ? ` and the exit ${num(plan.beltRate, 1)}/s` : ''}, so some drills will back up. ${plan.merged && plan.maxLane <= plan.laneRate ? 'Try one exit per lane.' : 'Fewer drills would do the same.'}` }));
       if (plan.target) lines.push(plan.short
-        ? el('p', { className: 'smap-plan-warn', textContent: `Short of the ${num(plan.target)}/s target: this ${patch.clipped ? 'part of the patch' : 'patch'} gives at most ${num(plan.delivered)}/s with these settings. A faster drill, boost${planet === 'erekir' ? '' : ', phase conveyors'} or one exit per lane may get closer.` })
-        : el('p', { className: 'muted', textContent: `The smallest plan around the clicked tile that meets the ${num(plan.target)}/s target.` }));
+        ? el('p', { className: 'smap-plan-warn', textContent: `Short of the ${num(plan.target)}/s target: this ${patch.clipped ? 'part of the patch' : 'patch'} gives at most ${num(plan.delivered)}/s in total with these settings. A faster drill, boost${planet === 'erekir' ? '' : ', phase conveyors'} or one exit per lane may get closer.` })
+        : el('p', { className: 'muted', textContent: `The smallest plan around the clicked tile whose exits together deliver the ${num(plan.target)}/s target.` }));
       if (plan.unboosted) lines.push(el('p', { className: 'smap-plan-warn', textContent: `${plan.unboosted} drill${plan.unboosted === 1 ? '' : 's'} can't be reached by the ${data.liquids[d.boost.res]?.name.toLowerCase()} and run unboosted.` }));
       const outs = plan.ports.filter(p => p.kind === 'out');
       const dot = kind => el('i', { className: `smap-plan-dot ${kind}`, title: 'Marked on the map in this colour' });

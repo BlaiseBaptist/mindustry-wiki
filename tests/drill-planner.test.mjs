@@ -210,24 +210,33 @@ test('patches are clipped near the click so the schematic stays selectable', () 
   check(map, P.plan(map, patch, { drill: 'mechanical-drill', planet: 'serpulo', merge: false }, DATA), { item: 'copper', drill: 'mechanical-drill' });
 });
 
-test('phase conveyors hop further, carry more and get power, even for unpowered drills', () => {
+test('transport tiers add blocks: phase conveyors only where a chain carries more than bridges, with power', () => {
   const map = makeMap(copperField);
   const patch = P.findPatch(map, 10, 10);
+  const blocksOf = plan => new Set(plan.tiles.map(t => t.block));
   for (const merge of [true, false]) for (const drill of ['mechanical-drill', 'laser-drill']) {
     const item = drill === 'laser-drill' ? 'titanium' : 'copper';
     const m = makeMap(field(30, 24, (x, y) => (x > 3 && x < 26 && y > 3 && y < 20 ? item[0] : '.')));
     const plan = check(m, P.plan(m, P.findPatch(m, 10, 10), { drill, planet: 'serpulo', belt: 'phase-conveyor', boost: true, merge }, DATA), { item, drill });
     const phase = plan.tiles.filter(t => t.block === 'phase-conveyor');
     assert.equal(plan.belt, 'phase-conveyor');
-    assert.ok(phase.length && plan.drills > 10, `${drill}: ${plan.drills} drills`);
-    assert.ok(!plan.tiles.some(t => /conveyor$/.test(t.block) && t.block !== 'phase-conveyor'), 'the last phase conveyor feeds the exit directly');
+    assert.ok(plan.drills > 10, `${drill}: ${plan.drills} drills`);
     assert.equal(plan.power, DATA.drills[drill].power * plan.drills + 18 * phase.length);
-    assert.equal(plan.ports.filter(p => p.kind === 'power').length, 1);
+    if (phase.length || DATA.drills[drill].power) assert.equal(plan.ports.filter(p => p.kind === 'power').length, 1);
   }
-  // Boosted mechanical drills outrun one bridge chain but not one phase chain.
-  const bridged = P.plan(map, patch, { drill: 'mechanical-drill', planet: 'serpulo', boost: true, merge: true }, DATA);
-  const phased = P.plan(map, patch, { drill: 'mechanical-drill', planet: 'serpulo', boost: true, merge: true, belt: 'phase-conveyor' }, DATA);
+  const opts = { drill: 'mechanical-drill', planet: 'serpulo', boost: true, merge: true };
+  const bridged = check(map, P.plan(map, patch, opts, DATA), { item: 'copper', drill: 'mechanical-drill' });
+  const titanium = check(map, P.plan(map, patch, { ...opts, belt: 'titanium-conveyor' }, DATA), { item: 'copper', drill: 'mechanical-drill' });
+  const phased = check(map, P.plan(map, patch, { ...opts, belt: 'phase-conveyor' }, DATA), { item: 'copper', drill: 'mechanical-drill' });
+  // Bridges only use plain conveyors; titanium adds exit belts; phase adds phase conveyors on top of bridges.
+  assert.ok(![...blocksOf(bridged)].some(b => /titanium|phase/.test(b)));
+  assert.ok(![...blocksOf(titanium)].some(b => /phase/.test(b)) && blocksOf(titanium).has('bridge-conveyor'));
+  assert.ok(blocksOf(phased).has('phase-conveyor'));
+  // Boosted mechanical drills outrun one bridge chain but not one phase collector.
   assert.ok(phased.beltRate === 30 && phased.delivered > bridged.delivered, `${phased.delivered} vs ${bridged.delivered}`);
+  // A lane slow enough for bridges never gets phase conveyors.
+  const slow = check(map, P.plan(map, patch, { ...opts, boost: false, merge: false, belt: 'phase-conveyor' }, DATA), { item: 'copper', drill: 'mechanical-drill' });
+  assert.ok(slow.maxLane <= 11 && !blocksOf(slow).has('phase-conveyor') && !slow.power);
 });
 
 test('powered drills pack without node columns when large nodes can power them from the edges', () => {
@@ -260,4 +269,15 @@ test('a target plans only as much of a big field as it needs, and says when the 
   assert.ok(short.short && short.delivered <= 11 + 1e-9 && short.rate < 11 * 1.2, `${short.rate}/s mined for ${short.delivered}/s`);
   // No target: as much as fits.
   assert.equal(P.plan(map, patch, { ...opts, target: 0 }, DATA).drills, full.drills);
+});
+
+test('nearby patches of the same ore are planned together', () => {
+  // Two copper patches with three empty tiles between them, and a third far away.
+  const map = makeMap(field(40, 16, (x, y) => (y > 3 && y < 12 && ((x > 2 && x < 10) || (x > 12 && x < 20) || x > 33) ? 'c' : '.')));
+  const patch = P.findPatch(map, 5, 6);
+  assert.equal(patch.size, 2 * 7 * 8, 'joined across the gap, not with the far patch');
+  assert.equal(P.findPatch(map, 5, 6, P.PATCH_RADIUS, 1).size, 7 * 8, 'join 1 keeps them apart');
+  const plan = check(map, P.plan(map, patch, { drill: 'mechanical-drill', planet: 'serpulo' }, DATA), { item: 'copper', drill: 'mechanical-drill' });
+  const xs = plan.tiles.filter(t => t.block === 'mechanical-drill').map(t => t.x + plan.origin[0]);
+  assert.ok(Math.min(...xs) < 10 && Math.max(...xs) > 12, 'drills on both patches');
 });

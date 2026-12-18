@@ -44,9 +44,11 @@ const data = ready ? JSON.parse(readFileSync(`${MAPS}/drills.json`, 'utf8')) : n
 for (const [base, planet, item, drill, belt, boost, merge, target = 0] of CASES) {
   test(`${base}: ${drill} on ${item} with ${belt}${boost ? ', boosted' : ''}${merge === false ? ', one exit per lane' : ''}${target ? `, ${target}/s target` : ''}`, { skip: !ready && 'needs a full build and npm run test:drills' }, async () => {
     const map = loadMap(MAPS, base);
-    const seed = patchSeeds(map, P.findPatch, item)[0];
-    assert.ok(seed, `no ${item} on ${base}`);
-    const plan = P.plan(map, P.findPatch(map, seed.x, seed.y), { drill, belt, boost, merge, planet, side: 'auto', target }, data);
+    // The largest patch this drill can be planned on (some are scattered tiles no big drill fits).
+    const opts = { drill, belt, boost, merge, planet, side: 'auto', target };
+    const plans = patchSeeds(map, P.findPatch, item).slice(0, 5).map(seed => P.plan(map, P.findPatch(map, seed.x, seed.y), opts, data));
+    assert.ok(plans.length, `no ${item} on ${base}`);
+    const plan = plans.find(p => !p.error) ?? plans[0];
     assert.ok(!plan.error, plan.error);
     if (target) assert.ok(!plan.short && plan.delivered >= target - 1e-9, `${plan.delivered}/s for a ${target}/s target`);
     const r = await simulate(map, plan, { planet, boost, root: ROOT, classes: CLASSES });

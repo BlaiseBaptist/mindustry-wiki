@@ -15,13 +15,23 @@
   // chain and TransportCheck 15 for ducts and duct bridges. Belts fed from the side by drills carry less than straight belts
   // (5 and 11.25): DrillCheck measured about 4.2 for copper and 10.2 for titanium conveyors.
   const BELT_RATE = { 'bridge-conveyor': 11, 'phase-conveyor': 30, conveyor: 4.2, 'titanium-conveyor': 10.2, 'duct-bridge': 15, duct: 15 };
-  // Phase conveyors need power and carry more than any belt, so their last bridge empties straight into the exit.
-  const BRIDGES = { 'bridge-conveyor': { range: 4, exit: 'conveyor' }, 'phase-conveyor': { range: 12, exit: null, power: true },
-    'duct-bridge': { range: 4, exit: 'duct', directional: true } };
-  // The first transport is the default: bridge chains hop walls and leave room beside them.
+  const BRIDGES = { 'bridge-conveyor': { range: 4 }, 'phase-conveyor': { range: 12, power: true }, 'duct-bridge': { range: 4, directional: true } };
+  // Transport tiers, each adding blocks to the one before: plain belts, then bridge chains with a belt
+  // to the exit, then titanium exit belts, then phase conveyors for lanes and collectors that carry
+  // more than a bridge chain. Each chain uses the first bridge fast enough for it, and each exit the
+  // first belt fast enough; when none is, the last bridge empties straight into the exit.
+  const TIERS = {
+    conveyor: { lane: 'conveyor' },
+    'bridge-conveyor': { bridges: ['bridge-conveyor'], exits: ['conveyor'] },
+    'titanium-conveyor': { bridges: ['bridge-conveyor'], exits: ['conveyor', 'titanium-conveyor'] },
+    'phase-conveyor': { bridges: ['bridge-conveyor', 'phase-conveyor'], exits: ['conveyor', 'titanium-conveyor'] },
+    duct: { lane: 'duct' },
+    'duct-bridge': { bridges: ['duct-bridge'], exits: ['duct'] }
+  };
+  // Bridge chains are the default: they hop walls and leave room beside them.
   const PLANET_BLOCKS = {
-    serpulo: { belts: ['bridge-conveyor', 'conveyor', 'titanium-conveyor', 'phase-conveyor'], router: 'liquid-router', node: 'power-node' },
-    erekir: { belts: ['duct-bridge', 'duct'], router: 'reinforced-liquid-router', node: 'beam-node' }
+    serpulo: { belts: ['conveyor', 'bridge-conveyor', 'titanium-conveyor', 'phase-conveyor'], belt: 'bridge-conveyor', router: 'liquid-router', node: 'power-node' },
+    erekir: { belts: ['duct', 'duct-bridge'], belt: 'duct-bridge', router: 'reinforced-liquid-router', node: 'beam-node' }
   };
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // Mindustry rotations: east, north, west, south
   // The 8 grid symmetries as [a, b, c, d]: canonical (u, v) = (a x + b y, c x + d y).
@@ -40,9 +50,11 @@
   // Items per second from a drill covering `count` tiles of the item (Drill.updateTile).
   const drillRate = (d, item, count, boosted) => 60 * count / drillTime(d, item) * (boosted && d.boost ? d.boost.mult : 1);
 
-  // The connected patch of `item` (4-neighbours, buildable tiles) around (sx, sy).
+  // Patches of the same ore this close (in tiles, either axis) are planned as one: a bridge hops the gap.
+  const PATCH_JOIN = 4;
+  // The patch of `item` (buildable tiles) around (sx, sy), joining nearby patches of the same ore.
   // map: { w, h, drop(x, y) → item name or '', ok(x, y) → buildable }, world coordinates (y up).
-  function findPatch(map, sx, sy, radius = PATCH_RADIUS) {
+  function findPatch(map, sx, sy, radius = PATCH_RADIUS, join = PATCH_JOIN) {
     const item = map.drop(sx, sy);
     if (!item || !map.ok(sx, sy)) return null;
     const cells = new Set(), key = (x, y) => y * map.w + x, q = [[sx, sy]];
@@ -50,9 +62,9 @@
     cells.add(key(sx, sy));
     for (let i = 0; i < q.length; i++) {
       const [x, y] = q[i];
-      for (const [dx, dy] of DIRS) {
+      for (let dy = -join; dy <= join; dy++) for (let dx = -join; dx <= join; dx++) {
         const nx = x + dx, ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= map.w || ny >= map.h || cells.has(key(nx, ny))) continue;
+        if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= map.w || ny >= map.h || cells.has(key(nx, ny))) continue;
         if (map.drop(nx, ny) !== item || !map.ok(nx, ny)) continue;
         if (Math.abs(nx - sx) > radius || Math.abs(ny - sy) > radius) { clipped = true; continue; }
         cells.add(key(nx, ny)); q.push([nx, ny]);
@@ -72,7 +84,7 @@
     const full = planMax(map, patch, opts, data);
     if (!(target > 0) || patch.sx == null || full.error) return full;
     if (full.delivered < target - 1e-9) return { ...full, target, short: true };
-    let lo = 0, hi = patch.radius, best = full;
+    let lo = -1, hi = patch.radius, best = full;
     while (hi - lo > 1) {
       const mid = (lo + hi) >> 1, p = planMax(map, findPatch(map, patch.sx, patch.sy, mid), opts, data);
       if (!p.error && p.delivered >= target - 1e-9) { hi = mid; best = p; } else lo = mid;
@@ -82,7 +94,8 @@
   function planMax(map, patch, opts, data) {
     if (opts.merge === true || opts.merge === false) return planOnce(map, patch, opts, data);
     const merged = planOnce(map, patch, { ...opts, merge: true }, data);
-    if (merged.error || merged.rate <= merged.beltRate + 1e-9) return merged;
+    // A target trims a merged plan to one belt's worth, so also try split exits whenever it falls short.
+    if (merged.error || (merged.rate <= merged.beltRate + 1e-9 && !(+opts.target > merged.delivered + 1e-9))) return merged;
     const split = planOnce(map, patch, { ...opts, merge: false }, data);
     return split.error || split.delivered <= merged.delivered ? merged : split;
   }
@@ -96,12 +109,12 @@
     const s = d.size;
     const boosted = !!opts.boost && !!d.boost && !d.liquid;
     const liquid = d.liquid ?? (boosted ? d.boost : null);
-    const belt = pb.belts.includes(opts.belt) ? opts.belt : pb.belts[0];
-    const bridge = BRIDGES[belt];
+    const belt = pb.belts.includes(opts.belt) ? opts.belt : pb.belt;
+    const tier = TIERS[belt], bridged = !!tier.bridges;
+    const pickBridge = rate => tier.bridges.find(b => BELT_RATE[b] >= rate - 1e-9) ?? tier.bridges[tier.bridges.length - 1];
+    const pickExit = (rate, block) => tier.exits.find(b => BELT_RATE[b] >= rate - 1e-9) ?? (BRIDGES[block].directional ? tier.exits[tier.exits.length - 1] : null);
     // Powered drills and phase conveyors both need power; only powered drills get lasers.
-    const drillPowered = d.power > 0, powered = drillPowered || !!bridge?.power;
-    // The exit belt after a bridge chain carries everything; pick one fast enough when the planet has it.
-    let exitBelt = bridge?.exit;
+    const drillPowered = d.power > 0, powered = drillPowered || !!tier.bridges?.some(b => BRIDGES[b].power);
     const minOre = Math.max(1, Math.min(s * s, opts.minOre ?? Math.ceil(s * s / 2)));
     const nodeBlock = data.blocks[pb.node];
     // Serpulo nodes reach drills two lattice steps away; Erekir beam nodes only power their neighbours.
@@ -189,22 +202,34 @@
     // holds one belt's worth) still meets the target, or everything the lanes carry when the target is out
     // of reach: drills that only back up a full lane go too.
     function trim(lay, target) {
-      const cap = BELT_RATE[belt], split = opts.merge === false;
-      const out = lanes => { let o = 0; for (const r of lanes.values()) o += Math.min(r, cap); return split ? o : Math.min(o, cap); };
       const lanesOf = ds => { const m = new Map(); for (const t of ds) m.set(t.band.lane, (m.get(t.band.lane) ?? 0) + t.rate); return m; };
-      for (let round = 0; round < 8; round++) {
+      for (let round = 0; round < 12; round++) {
+        const out = lanes => delivered(lay, lanes);
         const lanes = lanesOf(lay.drills), goal = Math.min(target, out(lanes)) - 1e-9;
-        const keep = new Set(lay.drills);
+        const removed = [];
         for (const t of lay.drills.slice().sort((p, q) => p.rate - q.rate || p.x - q.x)) {
           lanes.set(t.band.lane, lanes.get(t.band.lane) - t.rate);
-          if (keep.size > 1 && out(lanes) >= goal) keep.delete(t); else lanes.set(t.band.lane, lanes.get(t.band.lane) + t.rate);
+          if (removed.length < lay.drills.length - 1 && out(lanes) >= goal) removed.push(t); else lanes.set(t.band.lane, lanes.get(t.band.lane) + t.rate);
         }
-        if (keep.size === lay.drills.length) return lay;
-        const next = lay.again(lay.drills.filter(t => keep.has(t)));
-        if (!next || out(lanesOf(next.drills)) < goal) return lay;
+        if (!removed.length) return lay;
+        // Rewiring can cut off more (a bridge chain reroutes), so back off to fewer removals until one holds.
+        let next = null;
+        for (let n = removed.length; n >= 1 && !next; n = n === 1 ? 0 : Math.ceil(n / 2)) {
+          const cut = new Set(removed.slice(0, n));
+          // Rewire copies: a rejected trial must not change the kept layout's drills (rate, boost, node).
+          const trial = lay.again(lay.drills.filter(t => !cut.has(t)).map(t => ({ ...t })));
+          if (trial && delivered(trial, lanesOf(trial.drills)) >= goal) next = trial;
+        }
+        if (!next) return lay;
         next.again = lay.again; lay = next;
       }
       return lay;
+    }
+    // What gets out: each lane carries at most its belt or bridge, and a merged plan at most its collector.
+    function delivered(lay, lanes) {
+      let o = 0;
+      for (const [y, r] of lanes) o += Math.min(r, lay.laneCap.get(y) ?? BELT_RATE[belt]);
+      return lay.outCap == null ? o : Math.min(o, lay.outCap);
     }
 
     // ---- one candidate layout in the canonical frame ----
@@ -360,20 +385,27 @@
         const merge = opts.merge !== false;
         const laneEnd = merge ? collectorX - 1 : right;
         let exitY = bottom - 1;
-        if (bridge) {
-          const total = drills.reduce((t, x) => t + drillRate(d, item, x.count, boosted), 0);
-          const perLane = Math.max(...laneYs.map(y => drills.filter(t => t.band.lane === y).reduce((t, x) => t + drillRate(d, item, x.count, boosted), 0)));
-          if (bridge.exit) exitBelt = (merge ? total : perLane) > BELT_RATE[bridge.exit] && pb.belts.includes('titanium-conveyor') ? 'titanium-conveyor' : bridge.exit;
+        // Exits (canonical), and what each lane and the collector can carry.
+        const exits = [], laneCap = new Map();
+        let outCap = merge ? BELT_RATE[belt] : null;
+        if (bridged) {
+          const laneRate = new Map();
+          for (const t of drills) laneRate.set(t.band.lane, (laneRate.get(t.band.lane) ?? 0) + drillRate(d, item, t.count, boosted && !unboosted.has(t)));
+          const laneBlock = new Map(laneYs.map(y => [y, pickBridge(laneRate.get(y))]));
+          const collector = pickBridge(laneYs.reduce((t, y) => t + Math.min(laneRate.get(y), BELT_RATE[laneBlock.get(y)]), 0));
+          // A lane with a slower bridge than the collector can't link into it, so it ends in a bridge
+          // just west of the collector that empties into it; without room there it uses the collector's bridge.
+          if (merge) for (const y of laneYs) if (laneBlock.get(y) !== collector && !okAt(right, y)) laneBlock.set(y, collector);
           // Bridges every few tiles; every drill must touch one. Only the bridge tiles need to be buildable.
-          const R = bridge.range;
           const lanesOk = [];
           // Only a linked bridge takes items from a drill (ItemBridge.checkAccept), so each lane
-          // links into a bridge just past the last drill: the collector, or an end bridge with an exit belt.
+          // links into a bridge just past the last drill: the collector, or an end bridge with an exit.
           for (const y of laneYs) {
-            const served = drills.filter(t => t.band.lane === y);
-            const end = right + 1;
-            if (!okAt(end, y)) { served.forEach(t => drop.add(t)); continue; }
-            let p = end;
+            const served = drills.filter(t => t.band.lane === y), block = laneBlock.get(y), R = BRIDGES[block].range;
+            laneCap.set(y, BELT_RATE[block]);
+            const end = right + 1, into = merge && block !== collector ? right : end;
+            if (!okAt(end, y) || !okAt(into, y)) { served.forEach(t => drop.add(t)); continue; }
+            let p = into;
             const chain = [];
             for (;;) {
               const left = served.filter(t => t.x + s - 1 < p);
@@ -387,11 +419,14 @@
             for (const t of served) if (!chain.some(x => x >= t.x && x < t.x + s)) drop.add(t);
             if (!chain.length) continue;
             chain.reverse(); // west to east
-            for (let i = 0; i < chain.length; i++) belts.push({ block: belt, x: chain[i], y, dir: 0, to: [i + 1 < chain.length ? chain[i + 1] : end, y] });
+            for (let i = 0; i < chain.length; i++) belts.push({ block, x: chain[i], y, dir: 0, to: [i + 1 < chain.length ? chain[i + 1] : into, y] });
+            if (into !== end) belts.push({ block, x: into, y, dir: 0, to: null });
             lanesOk.push(y);
           }
           if (merge && lanesOk.length) {
-            // Collector bridges at every lane row and the bottom, no more than R apart, then one exit belt.
+            // Collector bridges at every lane row and the bottom, no more than R apart, then the exit.
+            const R = BRIDGES[collector].range;
+            outCap = BELT_RATE[collector];
             const rows = [...new Set([...lanesOk, bottom])].sort((p, q) => q - p);
             const chain = [rows[0]];
             let cur = rows[0];
@@ -405,13 +440,17 @@
               if (cur - r > R || !okAt(collectorX, r)) { for (const t of drills) if (t.band.lane >= cur) drop.add(t); break; }
               chain.push(r); cur = r;
             }
-            for (let i = 0; i < chain.length; i++) belts.push({ block: belt, x: collectorX, y: chain[i], dir: 3, to: i + 1 < chain.length ? [collectorX, chain[i + 1]] : null });
+            for (let i = 0; i < chain.length; i++) belts.push({ block: collector, x: collectorX, y: chain[i], dir: 3, to: i + 1 < chain.length ? [collectorX, chain[i + 1]] : null });
             if (!okAt(collectorX, bottom - 1)) for (const t of drills) drop.add(t);
+            const exitBelt = pickExit(lanesOk.reduce((t, y) => t + Math.min(laneRate.get(y), laneCap.get(y)), 0), collector);
             if (exitBelt) { belts.push({ block: exitBelt, x: collectorX, y: bottom - 1, dir: 3 }); exitY = bottom - 2; }
+            exits.push([collectorX, exitY, 3]);
           } else if (!merge) for (const y of lanesOk) {
+            const block = laneBlock.get(y), exitBelt = pickExit(Math.min(laneRate.get(y), laneCap.get(y)), block);
             if (!okAt(right + 2, y)) drills.filter(t => t.band.lane === y).forEach(t => drop.add(t));
-            belts.push({ block: belt, x: right + 1, y, dir: 0, to: null });
+            belts.push({ block, x: right + 1, y, dir: 0, to: null });
             if (exitBelt) belts.push({ block: exitBelt, x: right + 2, y, dir: 0 });
+            exits.push([right + (exitBelt ? 3 : 2), y, 0]);
           }
         } else {
           // Belts: a blocked tile cuts off everything west of it.
@@ -422,6 +461,7 @@
             for (let x = start; x <= laneEnd; x++) if (!okAt(x, y)) block = x;
             for (const t of served) if (t.x + s - 1 <= block) drop.add(t);
             for (let x = Math.max(start, block + 1); x <= laneEnd; x++) belts.push({ block: belt, x, y, dir: 0 });
+            if (!merge) exits.push([right + 1, y, 0]);
           }
           if (merge) {
             const top = Math.max(...laneYs);
@@ -430,10 +470,11 @@
             // Lanes at or above a blocked collector tile can't reach the exit.
             if (cut != null) { for (const t of drills) if (t.band.lane >= cut) drop.add(t); }
             else for (let y = top; y >= bottom; y--) belts.push({ block: belt, x: collectorX, y, dir: 3 });
+            exits.push([collectorX, exitY, 3]);
           }
         }
         if (drop.size) return { keep: drills.filter(t => !drop.has(t)) };
-        if (gridMode && bridge?.power) {
+        if (gridMode && belts.some(b => BRIDGES[b.block]?.power)) {
           powerBridges();
           if (drop.size) return { keep: drills.filter(t => !drop.has(t)) };
         }
@@ -451,9 +492,11 @@
           const count = new Map();
           const keyOf = p => Array.isArray(p) ? `${p[0]},${p[1]}` : null;
           for (const [p, q] of links) for (const k of [keyOf(p), keyOf(q)]) if (k) count.set(k, (count.get(k) ?? 0) + 1);
-          for (const [k, n] of count) if (n > maxLinks) {
-            const extra = links.filter(([p, q]) => keyOf(p) === k && !Array.isArray(q)).slice(0, n - maxLinks).map(([, q]) => q);
-            extra.forEach(t => drop.add(t));
+          for (const [k, n] of count) {
+            const max = nodes.get(k)?.max ?? maxLinks;
+            if (n <= max) continue;
+            const extra = links.filter(([p, q]) => keyOf(p) === k && drills.includes(q)).slice(0, n - max);
+            extra.forEach(([, t]) => drop.add(t));
           }
           if (drop.size) return { keep: drills.filter(t => !drop.has(t)) };
         }
@@ -461,7 +504,7 @@
         for (const t of drills) { t.boosted = boosted && !unboosted.has(t); t.rate = drillRate(d, item, t.count, t.boosted); rate += t.rate; }
         const blocks = drills.length + belts.length + routers.size + nodes.size;
         return { layout: { drills, belts, routers: [...routers].map(k => k.split(',').map(Number)), nodes: [...nodes.values()], links, rate, blocks,
-          collectorX, bottom, exitY, spineY, powerPort, manifoldX: liquid && svcLow != null ? manifoldX : null, svcLow, right, laneYs } };
+          exits, laneCap, outCap, collectorX, bottom, exitY, spineY, powerPort, manifoldX: liquid && svcLow != null ? manifoldX : null, svcLow, right, laneYs } };
 
         // Free-standing power for densely packed drills: greedily place the node (small or large) that powers
         // the most unpowered consumers (touching ones for free, the rest by laser), join the nodes into one
@@ -472,11 +515,11 @@
           for (const t of drills) mark({ x: t.x, y: t.y, size: s });
           for (const b of belts) used.add(k(b.x, b.y));
           for (const r of routers) used.add(r);
-          if (merge) used.add(k(collectorX, exitY)); else for (const y of laneYs) used.add(k(right + (bridge ? (bridge.exit ? 3 : 2) : 1), y));
+          for (const [x, y] of exits) used.add(k(x, y));
           if (liquid && svcLow != null) used.add(k(manifoldX, svcLow - 1));
           const cons = [];
           if (drillPowered) for (const t of drills) cons.push({ x: t.x, y: t.y, size: s, obj: t });
-          if (bridge?.power) for (const b of belts) if (b.block === belt) cons.push({ x: b.x, y: b.y, size: 1, obj: b, bridge: true });
+          for (const b of belts) if (BRIDGES[b.block]?.power) cons.push({ x: b.x, y: b.y, size: 1, obj: b, bridge: true });
           const lose = c => { if (!c.bridge) drop.add(c.obj); else for (const t of drills) if (c.obj.dir === 3 ? t.band.lane >= c.obj.y : t.band.lane === c.obj.y && t.x <= c.obj.x) drop.add(t); };
           let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
           for (const key of used) { const [x, y] = key.split(',').map(Number); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
@@ -576,14 +619,14 @@
           for (const r of routers) used.add(r);
           for (const n of nodes.keys()) used.add(n);
           // Keep the exits and the liquid inlet clear; relays stay off the spine row so its inlet stays put.
-          if (merge) used.add(k(collectorX, bottom - 1)); else for (const y of laneYs) used.add(k(right + 2, y));
+          for (const [x, y] of exits) used.add(k(x, y));
           if (liquid && svcLow != null) used.add(k(manifoldX, svcLow - 1));
           const count = new Map(), keyOf = p => Array.isArray(p) ? k(p[0], p[1]) : null;
           const link = (p, q) => { links.push([p, q]); for (const e of [keyOf(p), keyOf(q)]) if (e) count.set(e, (count.get(e) ?? 0) + 1); };
           for (const [p, q] of links) for (const e of [keyOf(p), keyOf(q)]) if (e) count.set(e, (count.get(e) ?? 0) + 1);
           const free = n => (count.get(k(n.x, n.y)) ?? 0) < n.max;
           const fits = (x, y, size) => { for (let yy = y; yy < y + size; yy++) for (let xx = x; xx < x + size; xx++) if (yy === spineY || used.has(k(xx, yy)) || !okAt(xx, yy)) return false; return true; };
-          for (const b of belts) if (b.block === belt) {
+          for (const b of belts) if (BRIDGES[b.block]?.power) {
             const r = { x: b.x, y: b.y, size: 1 };
             const pool = [...nodes.values()];
             let near = null, nearGap = Infinity;
@@ -652,11 +695,11 @@
       for (const t of lay.drills) byCanon.set(t, put(opts.drill, t.x, t.y, s, 0, { count: t.count, rate: t.rate, boosted: t.boosted }));
       const beltAt = new Map();
       for (const t of lay.belts) {
-        const tile = put(t.block, t.x, t.y, 1, dirWorld(t.dir), bridge && !bridge.directional && t.block === belt ? { config: null } : {});
+        const tile = put(t.block, t.x, t.y, 1, dirWorld(t.dir), BRIDGES[t.block] && !BRIDGES[t.block].directional ? { config: null } : {});
         beltAt.set(`${t.x},${t.y}`, tile); byCanon.set(t, tile); // phase conveyors take node lasers
       }
       // Bridge conveyors store their link as a relative point; duct bridges link by facing.
-      if (bridge && !bridge.directional) for (const t of lay.belts) if (t.to) {
+      for (const t of lay.belts) if (t.to && !BRIDGES[t.block].directional) {
         const from = beltAt.get(`${t.x},${t.y}`), to = beltAt.get(`${t.to[0]},${t.to[1]}`);
         from.config = { point: [to.x - from.x, to.y - from.y] };
       }
@@ -672,8 +715,7 @@
       }
       // Ports, in canonical coordinates first.
       const ports = [];
-      if (opts.merge !== false) ports.push({ kind: 'out', at: [lay.collectorX, lay.exitY], dir: 3 });
-      else for (const y of lay.laneYs) ports.push({ kind: 'out', at: [lay.right + (bridge ? (bridge.exit ? 3 : 2) : 1), y], dir: 0 });
+      for (const [x, y, dir] of lay.exits) ports.push({ kind: 'out', at: [x, y], dir });
       if (lay.manifoldX != null) ports.push({ kind: 'liquid', res: liquid.res, at: [lay.manifoldX, lay.svcLow - 1], dir: 1 });
       if (lay.powerPort) ports.push({ kind: 'power', at: lay.powerPort, dir: 0 });
       else if (powered && lay.nodes.length) {
@@ -698,14 +740,13 @@
       for (const t of lay.drills) laneRate.set(t.band.lane, (laneRate.get(t.band.lane) ?? 0) + t.rate);
       return {
         tiles, width: maxX - minX + 1, height: maxY - minY + 1, origin: [minX, minY], ports: portsWorld,
-        drills: drills.length, rate, belt, beltRate: BELT_RATE[belt],
+        drills: drills.length, rate, belt,
+        // The most one lane carries, and the most the plan's exit carries when merged.
+        laneRate: Math.max(...[...laneRate.keys()].map(y => lay.laneCap.get(y) ?? BELT_RATE[belt])),
+        beltRate: lay.outCap ?? Math.max(...[...laneRate.keys()].map(y => lay.laneCap.get(y) ?? BELT_RATE[belt])),
         maxLane: Math.max(...laneRate.values()), lanes, merged: opts.merge !== false,
-        // What the belts can actually carry: each lane, then the collector, holds at most one belt's worth.
-        delivered: (() => {
-          const cap = BELT_RATE[belt], lanesOut = [...laneRate.values()].reduce((t, r) => t + Math.min(r, cap), 0);
-          return opts.merge === false ? lanesOut : Math.min(lanesOut, cap);
-        })(),
-        power: d.power * drills.length + (bridge?.power ? (data.blocks[belt]?.power ?? 0) * tiles.filter(t => t.block === belt).length : 0),
+        delivered: delivered(lay, laneRate),
+        power: d.power * drills.length + tiles.reduce((t, x) => t + (BRIDGES[x.block]?.power ? data.blocks[x.block]?.power ?? 0 : 0), 0),
         liquid: liquid ? { res: liquid.res, rate: liquid.rate * drills.filter(t => d.liquid || t.boosted).length } : null,
         unboosted: boosted ? drills.filter(t => !t.boosted).length : 0,
         cost, out: outWorld, item: patch.item
@@ -713,6 +754,6 @@
     }
   }
 
-  const api = { findPatch, plan, drillsFor, drillRate, BELT_RATE, BRIDGES, PLANET_BLOCKS, PATCH_RADIUS };
+  const api = { findPatch, plan, drillsFor, drillRate, BELT_RATE, BRIDGES, TIERS, PLANET_BLOCKS, PATCH_RADIUS, PATCH_JOIN };
   if (typeof module !== 'undefined') module.exports = api; else root.DrillPlanner = api;
 })(typeof window !== 'undefined' ? window : globalThis);
