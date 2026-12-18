@@ -870,13 +870,50 @@ function mapData(sc) {
     if (!air && o.wallOre && o.itemDrop) res.push('item:' + o.itemDrop.name);
     else if (b?.classChain?.includes('StaticWall') && b.fields.itemDrop) res.push('item:' + b.fields.itemDrop.name);
     if (air && f.liquidDrop) res.push('liquid:' + f.liquidDrop.name);
-    return [floor, overlay, block, team, rgb, res.join(' ')];
+    // For the drill planner: what a floor drill mines here (Tile.drop) and whether it can be built on.
+    const drop = (overlay !== 'air' && o.itemDrop ? o.itemDrop : f.itemDrop)?.name ?? '';
+    const buildable = (air || !!b?.fields.alwaysReplace) && !team && !(f.drownTime > 0) && f.placeableOn !== false && floor !== 'empty';
+    return [floor, overlay, block, team, rgb, res.join(' '), drop, buildable ? 1 : 0];
   });
   const cores = raw.cores.map(c => ({ ...c, name: blk(c.block)?.localizedName ?? humanize(c.block) }));
   const buildings = (raw.buildings ?? []).filter(([, , block]) => blk(block)?.hasIcon);
   fs.copyFileSync(path.join(MAP_DIR, base + '.tiles'), path.join(OUT, 'maps', base + '.tiles'));
   fs.writeFileSync(path.join(OUT, 'maps', base + '.json'), JSON.stringify({ w: raw.w, h: raw.h, player: raw.player, names, kinds, cores, spawns: raw.spawns, buildings }));
   return true;
+}
+// Drill planner data shared by every map: floor drills, the items they mine and the blocks a plan uses.
+let drillData = null;
+function drillPlannerData() {
+  if (drillData) return drillData;
+  const usable = b => b.kind !== 'special' && b.kind !== 'environment' && !b.hidden;
+  const req = b => Object.fromEntries((b.fields.requirements ?? []).map(st => [st.item, st.amount]));
+  const icon = e => e.hasIcon ? `/icons/${e.type}/${e.name}.png` : '';
+  const drills = {}, blocks = {}, items = {}, liquids = {};
+  for (const b of C.block) {
+    if (!usable(b) || !['Drill', 'BurstDrill'].includes(b.fields.$class)) continue;
+    const f = b.fields, cons = f.consumers ?? [];
+    const liquid = cons.find(c => c.$class === 'ConsumeLiquid' && c.liquid && !c.optional && !c.booster);
+    const boost = cons.find(c => c.$class === 'ConsumeLiquid' && c.liquid && (c.optional || c.booster));
+    const mult = statVals(b, 'booster')[0]?.args?.[2];
+    drills[b.name] = {
+      name: b.localizedName, planets: planetsOf(b), size: f.size, tier: f.tier, drillTime: f.drillTime,
+      hardnessMul: f.hardnessDrillMultiplier ?? 50, blocked: (f.blockedItems ?? []).map(r => r.name),
+      multipliers: Object.fromEntries((f.drillMultipliers ?? []).map(kv => [kv.key.name, kv.value])),
+      power: cons.filter(c => c.$class === 'ConsumePower').reduce((t, c) => t + (c.usage ?? 0) * 60, 0),
+      liquid: liquid ? { res: liquid.liquid.name, rate: liquid.amount * 60 } : null,
+      boost: boost && typeof mult === 'number' ? { res: boost.liquid.name, rate: boost.amount * 60, mult } : null,
+      req: req(b), icon: icon(b)
+    };
+  }
+  for (const n of ['bridge-conveyor', 'conveyor', 'titanium-conveyor', 'duct-bridge', 'duct', 'liquid-router', 'reinforced-liquid-router', 'power-node', 'beam-node']) {
+    const b = get('block', n);
+    if (b) blocks[n] = { name: b.localizedName, planets: planetsOf(b), req: req(b), icon: icon(b), laserRange: b.fields.laserRange, maxNodes: b.fields.maxNodes, range: b.fields.range };
+  }
+  for (const it of C.item) items[it.name] = { id: it.id, name: it.localizedName, hardness: it.fields.hardness ?? 0, lowPriority: !!it.fields.lowPriority, icon: icon(it) };
+  for (const l of C.liquid) liquids[l.name] = { name: l.localizedName, icon: icon(l) };
+  drillData = { drills, blocks, items, liquids };
+  fs.writeFileSync(path.join(OUT, 'maps', 'drills.json'), JSON.stringify(drillData));
+  return drillData;
 }
 // One highlight toggle per resource on the map; floor and wall ore of an item share a toggle.
 function mapResources(sc) {
@@ -891,15 +928,16 @@ function mapResources(sc) {
 function sectorExtras(sc) {
   const src = `/maps/${encodeURIComponent(sc.map)}`;
   const live = sc.map && mapData(sc);
+  if (live) drillPlannerData();
   const map = sc.map ? `<section><h2>Map</h2>
-    <figure class="sector-map"${live ? ` data-map="/maps/${encodeURIComponent(mapBase(sc))}" data-label="${esc(sc.label)}"` : ''}>
+    <figure class="sector-map"${live ? ` data-map="/maps/${encodeURIComponent(mapBase(sc))}" data-label="${esc(sc.label)}" data-planet="${esc(sc.planet)}" data-drills="/maps/drills.json" data-encoder="${asset('blueprint.js')}"` : ''}>
       <div class="smap-stage">
         <a class="sector-map-link" href="${src}" aria-label="Open full-size map of ${esc(sc.label)}">
           <img src="${src}" alt="Map of ${esc(sc.label)}" width="${sc.w}" height="${sc.h}" loading="lazy">
         </a>
       </div>
       <figcaption>
-        <div class="sector-map-caption"><span>${sc.w} × ${sc.h} tiles</span>${live ? '<span class="smap-hint">Drag to pan · pinch or Ctrl/⌘ + scroll to zoom · hover or tap a tile to inspect it</span>' : ''}<a href="${src}">Open full-size image ↗</a></div>
+        <div class="sector-map-caption"><span>${sc.w} × ${sc.h} tiles</span>${live ? '<span class="smap-hint">Drag to pan · pinch or Ctrl/⌘ + scroll to zoom · hover or tap a tile to inspect it · click an ore patch to plan drills for it</span>' : ''}<a href="${src}">Open full-size image ↗</a></div>
         ${live ? `<div class="smap-res" role="group" aria-label="Highlight resources"><span class="muted">Highlight</span>${mapResources(sc)}</div>` : ''}
         <ul class="sector-map-legend">
           <li><span class="map-marker" aria-hidden="true"></span>Player core</li>
@@ -908,7 +946,7 @@ function sectorExtras(sc) {
         </ul>
         ${sc.hasWaves && sc.flyerSpawns ? '<p class="muted small">Flyers can enter from the map edge or spawn at enemy cores. Crosses mark drop zones, not flight paths.</p>' : ''}
       </figcaption>
-    </figure>${live ? `<script src="${asset('map.js')}" defer></script>` : ''}</section>` : '';
+    </figure>${live ? `<script src="${asset('drills.js')}" defer></script><script src="${asset('map.js')}" defer></script>` : ''}</section>` : '';
   return `${map}<section><h2>Resources</h2>${resourcesHtml(sc)}</section><section><h2>Threat</h2><p><b>${esc(threatLabel(sc.threat))}</b> <span class="muted">(${fmt(sc.threat * 100, 0)}%)</span>${sc.base ? ' · enemy base' : ''}${sc.map ? '' : ` · map ${sc.w}×${sc.h}`}</p></section><section><h2>Waves</h2>${wavesHtml(sc)}</section>`;
 }
 function numberedSectorPages() {
@@ -1432,7 +1470,7 @@ for (const { map } of scanned) {
   if (map) fs.copyFileSync(path.join(path.dirname(SECTORS), 'maps', map), path.join(OUT, 'maps', map));
 }
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-for (const f of ['base.css', 'style.css', 'app.js', 'map.js', 'tech.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
+for (const f of ['base.css', 'style.css', 'app.js', 'map.js', 'drills.js', 'tech.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
 const wasmSrc = path.join(ROOT, 'packages/nn_packer/target/wasm32-unknown-unknown/release/nn_packer.wasm');
 if (fs.existsSync(wasmSrc)) fs.copyFileSync(wasmSrc, path.join(OUT, 'assets/nn_packer.wasm'));
 let n = 0;

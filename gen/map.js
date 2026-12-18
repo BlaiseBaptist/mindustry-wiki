@@ -157,6 +157,7 @@
         ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
         ctx.drawImage(terrain, 0, 0);
         drawBuildings();
+        planner.draw();
         if (selected.size) {
           // the halo keeps small ore patches findable when zoomed out, and fades as tiles get big
           ctx.globalAlpha = Math.max(.3, Math.min(.85, (10 - s) / 8));
@@ -185,6 +186,8 @@
         }
       });
     }
+
+    const planner = drillPlanner({ fig, view, meta, grid, draw, toScreen: () => ({ s, ox, oy, dpr }), ctx });
 
     // Inspect: what is under a point
     const nameOf = n => names[n] ?? n;
@@ -265,7 +268,11 @@
       pts.delete(e.pointerId);
       if (pts.size < 2) pinch = null;
       if (!pts.size) canvas.classList.remove('grabbing');
-      if (e.type === 'pointerup' && !moved && !pts.size) showTip(...p);
+      if (e.type === 'pointerup' && !moved && !pts.size) {
+        showTip(...p);
+        const hit = pick(...p);
+        if (hit && !hit.marker) planner.open(hit.x, h - 1 - hit.y);
+      }
     };
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
@@ -324,7 +331,11 @@
         setExpanded(true);
       });
     }
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && fig.classList.contains('expanded')) setExpanded(false); });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (planner.isOpen()) planner.close();
+      else if (fig.classList.contains('expanded')) setExpanded(false);
+    });
 
     // Resource highlight toggles
     const resBtns = [...fig.querySelectorAll('.smap-res [data-res]')];
@@ -346,6 +357,189 @@
     fig.classList.add('live');
     resize();
     if (location.hash === '#map') setExpanded(true, true);
+  }
+
+  // ---- Drill planner: click an ore patch, get a drill blueprint for it ----
+  // Plans with DrillPlanner (drills.js) and encodes with Blueprint.encode (blueprint.js, loaded on first export).
+  const SIDES = [['auto', 'Best'], ['1', 'North'], ['0', 'East'], ['3', 'South'], ['2', 'West']];
+  const prefsKey = 'drillPlanner';
+  const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(prefsKey)) ?? {}; } catch { return {}; } };
+  const savePrefs = p => { try { localStorage.setItem(prefsKey, JSON.stringify(p)); } catch {} };
+  let drillData = null, encoder = null;
+  const fetchDrills = url => drillData ??= fetch(url).then(r => r.ok ? r.json() : Promise.reject(r.status));
+  const loadEncoder = src => encoder ??= new Promise((ok, fail) => {
+    if (window.Blueprint) return ok(window.Blueprint);
+    const sc = document.createElement('script'); sc.src = src; sc.onload = () => ok(window.Blueprint); sc.onerror = fail; document.head.append(sc);
+  });
+  const deflate = async bytes => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
+  const num = (v, d = 2) => (+v.toFixed(d)).toLocaleString();
+  const icon = (type, name) => el('img', { src: `/icons/${type}/${name}.png`, alt: '', className: 'ic' });
+
+  function drillPlanner({ fig, view, meta, grid, draw, toScreen, ctx }) {
+    const P = window.DrillPlanner, planet = fig.dataset.planet;
+    const off = { draw() {}, open() {}, close() {}, isOpen: () => false };
+    if (!P || !fig.dataset.drills || !('CompressionStream' in window)) return off;
+    const { w, h, kinds } = meta;
+    const kind = (x, y) => kinds[grid[(h - 1 - y) * w + x]];
+    const map = { w, h, drop: (x, y) => kind(x, y)[6] || '', ok: (x, y) => kind(x, y)[7] === 1 };
+    const panel = el('section', { className: 'smap-plan', hidden: true });
+    panel.setAttribute('aria-label', 'Drill planner');
+    panel.addEventListener('pointerdown', e => e.stopPropagation());
+    panel.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
+    view.append(panel);
+    const prefs = loadPrefs();
+    let patch = null, plan = null, data = null, busy = 0, patchLayer = null;
+    const sprites = new Map();
+    const sprite = block => {
+      let img = sprites.get(block);
+      if (!img) { img = new Image(); img.onload = draw; img.src = `/icons/block/${block}.png`; sprites.set(block, img); }
+      return img.complete && img.naturalWidth ? img : null;
+    };
+
+    async function open(x, y) {
+      if (!map.drop(x, y) || !map.ok(x, y)) return;
+      const ticket = ++busy;
+      try { data = await fetchDrills(fig.dataset.drills); } catch (err) { console.warn('drill planner:', err); return; }
+      if (ticket !== busy) return;
+      const p = P.findPatch(map, x, y);
+      if (!p || !P.drillsFor(data, planet, p.item).length) return;
+      patch = p;
+      // The patch, tinted, as a small bitmap over its bounding box.
+      const pw = p.x1 - p.x0 + 1, ph = p.y1 - p.y0 + 1;
+      patchLayer = document.createElement('canvas'); patchLayer.width = pw; patchLayer.height = ph;
+      const img = new ImageData(pw, ph);
+      for (const k of p.cells) {
+        const cx = k % w - p.x0, cy = p.y1 - Math.floor(k / w), o = (cy * pw + cx) * 4;
+        img.data[o] = 255; img.data[o + 1] = 220; img.data[o + 2] = 120; img.data[o + 3] = 90;
+      }
+      patchLayer.getContext('2d').putImageData(img, 0, 0);
+      render();
+    }
+    function close() { patch = plan = patchLayer = null; panel.hidden = true; draw(); }
+
+    function options() {
+      const drills = P.drillsFor(data, planet, patch.item);
+      const it = data.items[patch.item];
+      // Default to the remembered drill if it fits, else the fastest per tile.
+      const pick = drills.find(d => d.key === prefs[`drill.${planet}`]) ??
+        drills.slice().sort((a, b) => P.drillRate(b, { ...it, key: patch.item }, b.size * b.size, false) / b.size ** 2 - P.drillRate(a, { ...it, key: patch.item }, a.size * a.size, false) / a.size ** 2)[0];
+      const belts = P.PLANET_BLOCKS[planet === 'erekir' ? 'erekir' : 'serpulo'].belts;
+      return { drills, drill: pick, belts, belt: belts.includes(prefs[`belt.${planet}`]) ? prefs[`belt.${planet}`] : belts[0] };
+    }
+
+    function render() {
+      const o = options();
+      const it = data.items[patch.item], d = o.drill;
+      const boostable = !!d.boost && !d.liquid;
+      const opts = { planet, drill: d.key, belt: o.belt, boost: boostable && prefs.boost !== false, merge: prefs.merge ?? 'auto',
+        side: prefs.side ?? 'auto', minOre: Math.min(d.size * d.size, prefs[`min.${d.size}`] ?? Math.ceil(d.size * d.size / 2)) };
+      try { plan = P.plan(map, patch, opts, data); } catch (err) { plan = { error: err.message }; }
+      draw();
+      panel.hidden = false;
+      panel.textContent = '';
+      const head = el('header', {}, icon('item', patch.item),
+        el('b', {}, `${it.name} patch`), el('span', { className: 'muted' }, ` · ${patch.size} tiles${patch.clipped ? ' (nearest part)' : ''}`),
+        el('button', { type: 'button', className: 'smap-plan-x', title: 'Close planner', textContent: '✕', onclick: close }));
+      const field = (label, input) => el('label', {}, el('span', {}, label), input);
+      const select = (pairs, value, onchange) => {
+        const sel = el('select', { onchange: e => onchange(e.target.value) });
+        for (const [v, t] of pairs) sel.append(el('option', { value: v, textContent: t, selected: String(v) === String(value) }));
+        return sel;
+      };
+      const set = (k, v) => { prefs[k] = v; savePrefs(prefs); render(); };
+      const nameOf = b => data.blocks[b]?.name ?? data.drills[b]?.name ?? b;
+      const form = el('div', { className: 'smap-plan-form' },
+        field('Drill', select(o.drills.map(x => [x.key, x.name]), d.key, v => set(`drill.${planet}`, v))),
+        field('Items', select(o.belts.map(b => [b, P.BRIDGES[b] ? `${nameOf(b)}s` : `${nameOf(b)}s (no bridges)`]), o.belt, v => set(`belt.${planet}`, v))),
+        field('Exit', select([['auto', 'One exit if it fits'], ['true', 'Always one exit'], ['false', 'One per lane']], String(opts.merge),
+          v => set('merge', v === 'auto' ? 'auto' : v === 'true'))),
+        field('Exit side', select(SIDES, String(opts.side), v => set('side', v === 'auto' ? 'auto' : +v))),
+        field('Ore per drill', el('input', { type: 'number', min: 1, max: d.size * d.size, value: opts.minOre, title: `Skip spots with fewer ${it.name} tiles under the drill (of ${d.size * d.size})`,
+          onchange: e => set(`min.${d.size}`, Math.max(1, Math.min(d.size * d.size, +e.target.value || 1))) })));
+      if (boostable) {
+        const box = el('input', { type: 'checkbox', checked: opts.boost, onchange: e => set('boost', e.target.checked) });
+        form.append(el('label', { className: 'check' }, box, ` Boost with ${data.liquids[d.boost.res]?.name ?? d.boost.res} (${num(d.boost.mult)}× speed)`));
+      }
+      panel.append(head, form);
+      if (plan.error) { panel.append(el('p', { className: 'smap-plan-warn', textContent: plan.error })); return; }
+      const facing = ['east', 'north', 'west', 'south'];
+      const lines = [
+        el('p', { className: 'smap-plan-rate' }, el('b', {}, `${plan.drills} × ${d.name}`), ` → `, icon('item', patch.item), el('b', {}, ` ${num(plan.delivered)}/s`),
+          plan.delivered < plan.rate - 1e-6 ? el('span', { className: 'muted' }, ` of ${num(plan.rate)}/s mined`) : null)
+      ];
+      if (plan.delivered < plan.rate - 1e-6) lines.push(el('p', { className: 'smap-plan-warn', textContent:
+        `The ${nameOf(plan.belt).toLowerCase()} lanes carry about ${num(plan.beltRate, 1)}/s each, so some drills will back up. ${plan.merged && plan.maxLane <= plan.beltRate ? 'Try one exit per lane.' : 'Fewer drills would do the same.'}` }));
+      if (plan.unboosted) lines.push(el('p', { className: 'smap-plan-warn', textContent: `${plan.unboosted} drill${plan.unboosted === 1 ? '' : 's'} can't be reached by the ${data.liquids[d.boost.res]?.name.toLowerCase()} and run unboosted.` }));
+      const outs = plan.ports.filter(p => p.kind === 'out');
+      const dot = kind => el('i', { className: `smap-plan-dot ${kind}`, title: 'Marked on the map in this colour' });
+      const needs = [el('li', {}, dot('out'), `${outs.length === 1 ? 'Exit' : `${outs.length} exits`} heading ${facing[outs[0].dir]} at ${outs.map(p => `x ${p.x}, y ${p.y}`).join('; ')}`)];
+      if (plan.liquid) { const p = plan.ports.find(q => q.kind === 'liquid'); needs.push(el('li', {}, dot('liquid'), icon('liquid', plan.liquid.res), ` ${num(plan.liquid.rate, 1)}/s ${data.liquids[plan.liquid.res]?.name ?? ''} in at x ${p.x}, y ${p.y}`)); }
+      if (plan.power) { const p = plan.ports.find(q => q.kind === 'power'); needs.push(el('li', {}, dot('power'), `⚡ ${num(plan.power, 0)} power/s: connect ${planet === 'erekir' ? 'a beam node' : 'a node'} next to x ${p.x}, y ${p.y}`)); }
+      const cost = el('p', { className: 'smap-plan-cost' }, ...Object.entries(plan.cost).sort((a, b) => b[1] - a[1]).map(([k, v]) => el('span', { title: data.items[k]?.name ?? k }, icon('item', k), ` ${v}`)));
+      const center = [plan.origin[0] + (plan.width >> 1), plan.origin[1] + (plan.height >> 1)];
+      const status = el('span', { className: 'muted', role: 'status' });
+      const fileName = `${it.name}-drills`.replace(/[^\w.+-]+/g, '_') + '.msch';
+      const build = async () => {
+        const Bp = await loadEncoder(fig.dataset.encoder);
+        const name = `${it.name} drills (${fig.dataset.label})`;
+        const description = `${plan.drills} × ${d.name} on ${fig.dataset.label}, centered at x ${center[0]}, y ${center[1]}. From the wiki's drill planner.`;
+        return Bp.encode(plan, { name, description }, {}, deflate);
+      };
+      const copy = el('button', { type: 'button', textContent: 'Copy schematic', onclick: async () => {
+        try {
+          const bytes = await build();
+          let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+          await navigator.clipboard.writeText(btoa(bin));
+          status.textContent = 'Copied. In game: Schematics → Import → Import from clipboard.';
+        } catch (err) { status.textContent = `Couldn't copy: ${err.message ?? err}`; }
+      } });
+      const dl = el('button', { type: 'button', textContent: 'Download .msch', onclick: async () => {
+        try {
+          const url = URL.createObjectURL(new Blob([await build()], { type: 'application/octet-stream' }));
+          const a = el('a', { href: url, download: fileName }); document.body.append(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (err) { status.textContent = `Couldn't build the file: ${err.message ?? err}`; }
+      } });
+      panel.append(...lines, el('ul', { className: 'smap-plan-needs' }, ...needs), cost,
+        el('p', { className: 'muted small', textContent: `${plan.width} × ${plan.height} tiles, centered at x ${center[0]}, y ${center[1]}, drawn on the map as it fits this patch.` }),
+        el('div', { className: 'smap-plan-actions' }, copy, dl), status);
+    }
+
+    // The plan, drawn in map tile units (the canvas transform is already set).
+    function drawPlan() {
+      if (!patch) return;
+      const { s } = toScreen();
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      if (patchLayer) { ctx.globalAlpha = plan && !plan.error ? .5 : 1; ctx.drawImage(patchLayer, patch.x0, h - 1 - patch.y1); ctx.globalAlpha = 1; }
+      if (plan && !plan.error) {
+        const [ox, oy] = plan.origin;
+        for (const t of plan.tiles) {
+          const o = (t.size - 1) >> 1, x = ox + t.x - o, y = h - (oy + t.y - o + t.size);
+          const img = sprite(t.block);
+          if (img) {
+            ctx.save(); ctx.translate(x + t.size / 2, y + t.size / 2); ctx.rotate(-t.rot * Math.PI / 2);
+            ctx.drawImage(img, -t.size / 2, -t.size / 2, t.size, t.size); ctx.restore();
+          } else { ctx.fillStyle = 'rgba(255,212,90,.6)'; ctx.fillRect(x + .1, y + .1, t.size - .2, t.size - .2); }
+        }
+        // Bridge and node links, thin enough to read at any zoom.
+        ctx.lineWidth = Math.max(.08, 1.5 / s); ctx.strokeStyle = 'rgba(255,212,90,.9)';
+        ctx.beginPath();
+        for (const t of plan.tiles) for (const [dx, dy] of t.config?.point ? [t.config.point] : t.config?.links ?? []) {
+          ctx.moveTo(ox + t.x + .5, h - (oy + t.y) - .5); ctx.lineTo(ox + t.x + dx + .5, h - (oy + t.y + dy) - .5);
+        }
+        ctx.stroke();
+        const colors = { out: '#7cf29a', liquid: '#5ec8ff', power: '#ffd45a' }; // match .smap-plan-dot
+        for (const p of plan.ports) {
+          ctx.fillStyle = colors[p.kind]; ctx.strokeStyle = '#181922'; ctx.lineWidth = Math.max(.08, 2 / s);
+          const cx = p.x + .5, cy = h - p.y - .5, r = Math.max(.45, 6 / s);
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+    return { draw: drawPlan, open, close, isOpen: () => !!patch };
   }
 
   for (const fig of document.querySelectorAll('.sector-map[data-map]')) {
