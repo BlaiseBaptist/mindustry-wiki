@@ -1560,12 +1560,22 @@ function blueprintsPage() {
   // content configs (sorter items, unloader items, ...) are stored as type + id
   const content = {};
   for (const t of ['item', 'liquid', 'unit', 'block', 'status']) { content[t] = {}; for (const e of C[t]) content[t][e.id] = { n: e.localizedName, i: icon(e) }; }
+  // the icon picker lists content in unlock order: Serpulo first, then Erekir, each by the sector that
+  // unlocks it and then tech-tree order; content outside the tech trees (floors, ores, ...) comes last
+  const PLANETS = ['serpulo', 'erekir'], treeIndex = new Map(data.tech.map((n, i) => [`${n.content.$ref}:${n.content.name}`, i]));
+  const glyphRank = e => {
+    const per = planetGates(e).filter(p => p.gate !== false && PLANETS.includes(p.planet)).sort((a, b) => PLANETS.indexOf(a.planet) - PLANETS.indexOf(b.planet));
+    const tree = treeIndex.get(`${e.type}:${e.name}`);
+    // the rest by kind: items, liquids, blocks, units, status effects, then floors and other environment
+    if (!per.length || tree === undefined) return [9, ['item', 'liquid', 'block', 'unit', 'status'].indexOf(e.type) + (e.kind === 'environment' ? 9 : 0), e.id ?? 0];
+    return [PLANETS.indexOf(per[0].planet), gateRank(per[0].gate), tree];
+  };
   // schematic tags use the game's content glyphs (Private Use Area chars from icons/icons.properties: "63601=impact-reactor|block-impact-reactor-ui")
   const glyphs = {};
   for (const line of fs.readFileSync(path.join(ROOT, 'vendor/assets/icons/icons.properties'), 'utf8').split('\n')) {
     const m = /^(\d+)=([^|]+)\|(item|liquid|unit|block|status)-/.exec(line.trim());
     const e = m && C[m[3]].find(x => x.name === m[2]);
-    if (e) glyphs[m[1]] = { n: e.localizedName, i: icon(e) };
+    if (e) glyphs[m[1]] = { n: e.localizedName, i: icon(e), o: glyphRank(e) };
   }
   write('blueprints/data.json', JSON.stringify({ version: VERSION, blocks, items, content, glyphs }));
   const body = `<h1>Blueprints</h1>

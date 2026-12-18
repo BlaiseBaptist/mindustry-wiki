@@ -338,8 +338,10 @@
     const pick = form.querySelector('.bpv-iconpick'), grid = pick.querySelector('.bpv-icons'), search = pick.querySelector('input');
     pick.ontoggle = () => {
       if (!pick.open || grid.childElementCount) return;
-      grid.innerHTML = Object.entries(D.glyphs ?? {}).filter(([, g]) => g.i).map(([cp, g]) =>
-        `<button type="button" data-cp="${cp}" title="${esc(g.n)}"><img src="${esc(g.i)}" alt="${esc(g.n)}" loading="lazy"></button>`).join('');
+      const byRank = ([, a], [, b]) => { for (let k = 0; k < 3; k++) if (a.o[k] !== b.o[k]) return a.o[k] - b.o[k]; return 0; };
+      // empty alt: a still-loading icon shows nothing rather than its clipped name (the button carries the name)
+      grid.innerHTML = Object.entries(D.glyphs ?? {}).filter(([, g]) => g.i).sort(byRank).map(([cp, g]) =>
+        `<button type="button" data-cp="${cp}" title="${esc(g.n)}" aria-label="${esc(g.n)}"><img src="${esc(g.i)}" alt="" loading="lazy"></button>`).join('');
       search.oninput();
     };
     grid.onclick = ev => { const b = ev.target.closest('[data-cp]'); if (b) addTag(String.fromCodePoint(+b.dataset.cp)); };
