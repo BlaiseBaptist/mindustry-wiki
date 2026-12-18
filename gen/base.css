@@ -107,7 +107,9 @@ table.data th[data-num]{text-align:right}
 table.data tbody tr:hover td{background:var(--row-hover)}
 table.compact{width:auto}table.compact td,table.compact th{padding:.25rem .5rem;font-size:.9em}
 table.sortable th{cursor:pointer;user-select:none}table.sortable th:hover{color:var(--accent)}
-table.sortable th.asc::after{content:" ▲";color:var(--accent)}table.sortable th.desc::after{content:" ▼";color:var(--accent)}
+/* the arrow slot is always reserved so sorting never resizes the header */
+table.sortable th::after{content:" ▼";visibility:hidden}
+table.sortable th.asc::after{content:" ▲";color:var(--accent);visibility:visible}table.sortable th.desc::after{content:" ▼";color:var(--accent);visibility:visible}
 
 /* ---- tiles, cards ---- */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem;margin:.5rem 0}

@@ -55,7 +55,7 @@ section.statwrap table.stats{max-width:none}section.statwrap table.stats td tabl
 .sline a{display:flex;align-items:center;gap:.4rem;color:var(--fg)}.sline img{width:24px;height:24px;object-fit:contain}
 .big{font-size:1.6rem;color:var(--accent);font-weight:700}.big small{font-size:.9rem;color:var(--muted);font-weight:400}
 ul.ctree,ul.ctree ul{list-style:none;padding-left:1.6rem;margin:0;border-left:1px dashed var(--line)}ul.ctree{padding-left:0;border:none}
-ul.ctree .row > .chip{min-width:150px}
+ul.ctree .row > .chip,ul.ctree .row-main > .chip{min-width:150px}
 ul.ctree .row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.3rem .5rem;margin:.25rem 0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 ul.ctree .rate{min-width:120px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.rate small{color:var(--muted);font-weight:400}
 ul.ctree .arrow{color:var(--muted)}ul.ctree .bld{display:inline-flex;align-items:center;gap:.3rem}ul.ctree .bld img{width:28px;height:28px;object-fit:contain}
@@ -68,7 +68,7 @@ ul.ctree select.pick{padding:.2rem .4rem;font-size:.9em}.pw{color:#ffe66d;font-s
 .gen-head{margin:.8rem 0 .1rem;font-size:.9em}
 .cmp h2 small{font-size:.6em;font-weight:400}
 table.cmptable tbody tr{cursor:pointer}table.cmptable tbody tr:hover td{background:var(--row-hover)}table.cmptable tr.cur td{background:#2b2717}
-table.cmptable th[data-cmp]{cursor:pointer;user-select:none}table.cmptable th.asc::after{content:" ▲";color:var(--accent)}table.cmptable th.desc::after{content:" ▼";color:var(--accent)}
+table.cmptable th[data-cmp]{cursor:pointer;user-select:none}table.cmptable th[data-cmp]::after{content:" ▼";visibility:hidden}table.cmptable th.asc::after{content:" ▲";color:var(--accent);visibility:visible}table.cmptable th.desc::after{content:" ▼";color:var(--accent);visibility:visible}
 table.cmptable td.nm{white-space:nowrap}table.cmptable td.nm img{width:24px;height:24px;vertical-align:middle;object-fit:contain}
 table.cmptable td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ci{display:inline-flex;align-items:center;gap:.15rem;margin:0 .35rem .1rem 0;font-size:.85em;white-space:nowrap}.ci img{width:16px;height:16px;object-fit:contain}
@@ -77,7 +77,9 @@ table.cmptable td.n{text-align:right;font-variant-numeric:tabular-nums;white-spa
 table.cmptable th.fuelth.asc::after,table.cmptable th.fuelth.desc::after{content:none}
 .fueltot{font-size:.85em;color:var(--muted);margin-bottom:.15rem}.fueltot b{color:var(--fg)}
 .sortable-res{cursor:pointer;border-radius:4px;padding:0 .2rem}.sortable-res:hover{background:#3a3a42}.sortable-res.on{background:#3b3420;outline:1px solid var(--accent2)}
-.fuelsort a.on{color:var(--accent);font-weight:700}
+.fuelsort a.on{color:var(--accent)}.fuelsort a:not(.on) .arr{visibility:hidden}
+/* swap a button's label without resizing it: every label shares one grid cell, only .cur shows */
+.lbl{display:inline-grid}.lbl>span{grid-area:1/1;text-align:center}.lbl>span:not(.cur){visibility:hidden}
 [hidden]{display:none!important}
 /* ---- calculator setup ---- */
 .calc{position:relative}
@@ -168,6 +170,15 @@ ul.abilities{margin:.2rem 0;padding-left:1.1rem}ul.abilities li{margin:.35rem 0}
 .imp-add,.imp-preset{background:transparent;border:1px dashed #33506e;color:#9cc8ff;border-radius:7px;padding:.2rem .6rem;font:inherit;font-size:.85em;cursor:pointer}.imp-add:hover,.imp-preset:hover{border-style:solid}
 .imp-preset{border-style:solid;border-color:#2a3a4c;color:#7f9bbd}
 .sup.imp-t{margin-left:auto}.sup.imp-t + .sup{margin-left:.6rem}
+#c-out{overflow-anchor:none} /* calc.js keeps the clicked control in place itself */
+/* counts up to 99× (98.57) keep the recipe picker and boost tick after them in place */
+ul.ctree :is(.row,.row-main) > .bld{min-width:10rem;font-variant-numeric:tabular-nums}
+/* the import/supplied ticks get their own column, level with the row's first line, so toggling
+   them can't re-wrap the row under the pointer; on narrow screens they take their own line */
+ul.ctree .row.has-sups{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:.6rem}
+ul.ctree .row-main{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;min-width:0}
+ul.ctree .sups{display:flex;align-items:center;gap:.6rem;height:1.85rem}ul.ctree .sups .sup{margin-left:0}
+@media (max-width:640px){ul.ctree .row.has-sups{grid-template-columns:minmax(0,1fr);row-gap:.3rem}ul.ctree .sups{justify-content:flex-end;height:auto}}
 .unlock{margin:.35rem 0;color:#c9e7c9;font-size:.92em}.unlock .chip{padding:0 .4rem 0 .15rem}.unlock .ic{width:18px;height:18px}
 .uunlock{font-size:.72em;color:#9fc79f}.uunlock .chip{padding:0 .3rem 0 .1rem;font-size:1em}.uunlock .ic{width:14px;height:14px}
 td .chip .ic{width:20px;height:20px}
@@ -214,7 +225,7 @@ td.utd{padding-left:1.3rem}
 .uhead b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .uvia a:first-child{flex:1}
 ul.ctree .bset{background:none;border:1px dashed transparent;border-radius:4px;color:inherit;font:inherit;padding:0 .2rem;cursor:pointer}ul.ctree .bset:hover{border-color:var(--accent);color:var(--accent)}
-ul.ctree .bstep{display:inline-flex;align-items:center;gap:.15rem}ul.ctree .bstep button{width:1.4rem;height:1.4rem;line-height:1;padding:0;background:#1b1b1f;border:1px solid #333;border-radius:4px;color:var(--accent);font-size:1rem;cursor:pointer}ul.ctree .bstep button:hover:not(:disabled){background:var(--row-hover)}ul.ctree .bstep button:disabled{opacity:.35;cursor:default}
+ul.ctree .bstep{display:inline-flex;align-items:center;gap:.15rem}ul.ctree .bstep b{min-width:5ch;text-align:center;font-variant-numeric:tabular-nums}ul.ctree .bstep.tiles b{min-width:10ch} /* fits 9999× / 9999 tiles so + never moves */ul.ctree .bstep button{width:1.4rem;height:1.4rem;line-height:1;padding:0;background:#1b1b1f;border:1px solid #333;border-radius:4px;color:var(--accent);font-size:1rem;cursor:pointer}ul.ctree .bstep button:hover:not(:disabled){background:var(--row-hover)}ul.ctree .bstep button:disabled{opacity:.35;cursor:default}
 .tboost{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.2rem;margin:.5rem 0}.tboost .grp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.3rem}
 .tboost button{display:inline-flex;align-items:center;gap:.25rem;background:var(--panel);border:1px solid var(--line);color:var(--fg);padding:.2rem .6rem;border-radius:5px;cursor:pointer;font:inherit}.tboost button img{width:16px;height:16px;object-fit:contain}
 .tboost button.on{border-color:var(--accent);color:var(--accent)}.tboost .muted{font-size:.85em}

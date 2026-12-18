@@ -265,13 +265,14 @@
     return `<section class="cmp"><h2>Compare power sources <small class="muted">for ${fmt(need)} power/s</small></h2>
 <p class="muted small">Every generator on ${esc(state.planet || 'any planet')} supplying ${fmt(need)} power/s${state.selfPower || !state.targets.every(t => t.res === 'power') ? ' net (generators also cover the power their fuel chain uses)' : ' gross (tick “Net power” to also cover the fuel chain’s own power use)'}, including whatever its fuel chain needs (drills, pumps, crafters). Uses your drill-boost, recipe and “supplied” choices. Click a column to sort, a row to use it.</p>
 <table class="data cmptable"><thead><tr><th>Generator</th>${th('gens', 'Generators')}${th('nb', 'All buildings', 'Generators plus their whole fuel chain')}${th('area', 'Area', 'Tiles covered by all buildings')}${th('cost', 'Build cost', 'Total items to build everything')}${th('self', 'Self use', 'Power the fuel chain eats (already included)')}<th class="fuelth ${cmpSort.col === 'fuel' || cmpSort.col === 'liquid' || cmpSort.col.startsWith('res:') ? (cmpSort.dir > 0 ? 'asc' : 'desc') : ''}">Fuel (from raw)
-<div class="fuelsort">sort: <a data-cmp="fuel" class="${cmpSort.col === 'fuel' ? 'on' : ''}" title="Total mined items per second">items${cmpSort.col === 'fuel' ? (cmpSort.dir > 0 ? ' ▲' : ' ▼') : ''}</a> · <a data-cmp="liquid" class="${cmpSort.col === 'liquid' ? 'on' : ''}" title="Total pumped liquid per second">liquids${cmpSort.col === 'liquid' ? (cmpSort.dir > 0 ? ' ▲' : ' ▼') : ''}</a>${cmpSort.col.startsWith('res:') ? ` · <b>${ic(R[cmpSort.col.slice(4)]?.icon)}${esc(R[cmpSort.col.slice(4)]?.name ?? '')}${cmpSort.dir > 0 ? ' ▲' : ' ▼'}</b>` : ''}<span class="muted"> · or click an icon</span></div></th><th>Notes</th></tr></thead><tbody>
+<div class="fuelsort">sort: <a data-cmp="fuel" class="${cmpSort.col === 'fuel' ? 'on' : ''}" title="Total mined items per second">items<span class="arr">${cmpSort.col === 'fuel' && cmpSort.dir > 0 ? ' ▲' : ' ▼'}</span></a> · <a data-cmp="liquid" class="${cmpSort.col === 'liquid' ? 'on' : ''}" title="Total pumped liquid per second">liquids<span class="arr">${cmpSort.col === 'liquid' && cmpSort.dir > 0 ? ' ▲' : ' ▼'}</span></a><span class="muted"> · or click an icon</span></div></th><th>Notes</th></tr></thead><tbody>
 ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}"><td class="nm">${ic(B[x.r.block].icon)} ${esc(recipeLabel(x.r))}</td>
 <td class="n"><b>${x.gens}</b></td><td class="n">${x.nb}</td><td class="n">${fmt(x.area, 0)}</td>
 <td class="n"><b>${fmt(x.costTotal, 0)}</b><div class="costs">${topCost(x.cost)}</div></td>
 <td class="n">${x.selfUse > 1e-6 ? fmt(x.selfUse) : '—'}</td>
 <td>${x.items > 0 ? `<div class="fueltot"><b>${fmt(x.items)}</b> items/s${x.liquids > 0 ? ` · <b>${fmt(x.liquids)}</b> liquid/s` : ''}</div>` : x.liquids > 0 ? `<div class="fueltot"><b>${fmt(x.liquids)}</b> liquid/s</div>` : ''}${Object.entries(x.prim).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]).map(([r2, v]) => `<span class="ci sortable-res${cmpSort.col === 'res:' + r2 ? ' on' : ''}" data-cmp="res:${r2}" title="Sort by ${esc(R[r2]?.name ?? r2)}">${ic(R[r2]?.icon)}${fmt(v)}${R[r2]?.type === 'liquid' ? '' : '/s'}</span>`).join('') || '<span class="muted">free</span>'}</td>
-<td class="muted small">${esc(x.r.note ?? '')}</td></tr>`).join('')}</tbody></table></section>`;
+<td class="muted small">${esc(x.r.note ?? '')}</td></tr>`).join('')}</tbody></table>
+${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpSort.col.slice(4)]?.icon)}${esc(R[cmpSort.col.slice(4)]?.name ?? '')}${cmpSort.dir > 0 ? ' ▲' : ' ▼'}</b></p>` : ''}</section>`;
   }
 
   // ---- blueprint ----
@@ -694,11 +695,11 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
     box.innerHTML = `<div class="bp"><div class="bp-head">${head}</div>
 <a class="bp-prev-link" id="c-bp-img" target="_blank" rel="noopener" title="Open a full-size image in a new tab"><div class="bp-prev" style="width:${bp.width * PREV}px;height:${bp.height * PREV}px">${bp.tiles.map(t => { const { x, y, s, rot } = tileBox(bp, t, PREV); return `<img src="${B[t.b]?.icon ?? ''}" alt="" title="${esc(B[t.b]?.name ?? t.b)}" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px${rot ? `;transform:rotate(${rot}deg)` : ''}">`; }).join('')}<svg class="bp-links" width="${bp.width * PREV}" height="${bp.height * PREV}">${linkLines(bp, PREV)}</svg>${ports.map(([kind, label, [x, y]]) => `<span class="port ${kind}" style="left:${x * PREV - 4}px;top:${(bp.height - y - 1) * PREV - 16}px">${esc(label)}</span>`).join('')}</div></a>
 <textarea readonly rows="3">${bp.b64}</textarea>
-<div class="bp-actions"><button type="button" id="c-bp-copy">Copy</button><a id="c-bp-dl" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.msch">Download .msch</a><a id="c-bp-open" target="_blank" rel="noopener">Open image</a><a id="c-bp-svg" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.svg">Download image</a>${bp.tiled ? `<a id="c-bp-tiled" download="factory-${bp.tiled.copies}-copies.msch">Download ${bp.tiled.copies} tiled copies</a>` : ''}<span class="muted small">In game: Schematics → Import → Import from clipboard (or file).</span></div></div>`;
+<div class="bp-actions"><button type="button" id="c-bp-copy"><span class="lbl"><span class="cur">Copy</span><span>Copied ✓</span></span></button><a id="c-bp-dl" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.msch">Download .msch</a><a id="c-bp-open" target="_blank" rel="noopener">Open image</a><a id="c-bp-svg" download="${esc(bp.title.replace(/[^\w.+-]+/g, '_'))}.svg">Download image</a>${bp.tiled ? `<a id="c-bp-tiled" download="factory-${bp.tiled.copies}-copies.msch">Download ${bp.tiled.copies} tiled copies</a>` : ''}<span class="muted small">In game: Schematics → Import → Import from clipboard (or file).</span></div></div>`;
     $('c-bp-dl').href = URL.createObjectURL(new Blob([bp.bytes], { type: 'application/octet-stream' }));
     if (bp.tiled) $('c-bp-tiled').href = URL.createObjectURL(new Blob([bp.tiled.bytes], { type: 'application/octet-stream' }));
     box.querySelector('textarea').addEventListener('focus', e => e.target.select());
-    $('c-bp-copy').addEventListener('click', async e => { await navigator.clipboard.writeText(bp.b64).catch(() => {}); e.target.textContent = 'Copied ✓'; });
+    $('c-bp-copy').addEventListener('click', async e => { const b = e.currentTarget; await navigator.clipboard.writeText(bp.b64).catch(() => {}); b.querySelectorAll('.lbl>span').forEach((s, i) => s.classList.toggle('cur', i === 1)); });
 
     // Full-size vector image of the layout, labels included, for a new tab or a download.
     const imgLinks = [$('c-bp-img'), $('c-bp-open'), $('c-bp-svg')];
@@ -835,9 +836,9 @@ ${rows.map(x => `<tr data-usepower="${x.key}" class="${x.r === cur ? 'cur' : ''}
       const tile = n.recipe.kind === 'pump' ? 'liquid tile' : 'ore tile', one = tpd ? tile : esc(b.name), lbl = k => tpd ? `${k} tiles` : `${k}×`, bn = k => tpd ? k / tpd : k;
       const ti = depth === 0 && n.ti != null ? n.ti : null;
       const cnt = ti == null ? `<b>${lbl(S)}</b>`
-        : whole ? `<span class="bstep"><button type="button" data-bti="${ti}" data-bn="${bn(S - 1)}"${S <= 1 ? ' disabled' : ''} title="One ${one} fewer" aria-label="one ${tpd ? 'tile' : 'block'} fewer">−</button><b>${lbl(S)}</b><button type="button" data-bti="${ti}" data-bn="${bn(S + 1)}" title="One more ${one}" aria-label="one ${tpd ? 'tile' : 'block'} more">+</button></span>`
+        : whole ? `<span class="bstep${tpd ? ' tiles' : ''}"><button type="button" data-bti="${ti}" data-bn="${bn(S - 1)}"${S <= 1 ? ' disabled' : ''} title="One ${one} fewer" aria-label="one ${tpd ? 'tile' : 'block'} fewer">−</button><b>${lbl(S)}</b><button type="button" data-bti="${ti}" data-bn="${bn(S + 1)}" title="One more ${one}" aria-label="one ${tpd ? 'tile' : 'block'} more">+</button></span>`
         : `<button type="button" class="bset" data-bti="${ti}" data-bn="${bn(S)}" title="Set the target to exactly ${tpd ? `${S} ${tile}s` : `${S} ${esc(b.name)}`}"><b>${lbl(S)}</b></button>`;
-      right = `<span class="bld">${ic(b.icon)}${cnt} <span class="muted">(${extractor ? '100% on ordinary ground' : fmt(shown(n.recipe, n.count))})</span></span>
+      right = `<span class="bld">${ic(b.icon)}${cnt}${ti != null && whole && !extractor ? '' : ` <span class="muted">(${extractor ? '100% on ordinary ground' : fmt(shown(n.recipe, n.count))})</span>`}</span>
 ${opts.length > 1 ? `<select class="pick" data-res="${n.res}">${pickOrder(opts).map(o => `<option value="${o.key}"${o === n.recipe ? ' selected' : ''}>${esc(recipeLabel(o))}</option>`).join('')}</select>` : `<a href="${b.url}">${esc(b.name)}</a>`}
 ${n.recipe.boost ? `<label class="boost${n.boosted ? ' on' : ''}" title="Boost with ${esc(R[n.recipe.boost.res]?.name ?? '')}: ${fmt(n.recipe.boost.mult)}× speed for ${fmt(n.recipe.boost.rate)} ${unitLbl(n.recipe.boost.res)} per drill"><input type="checkbox" data-boost="${n.res}"${n.boosted ? ' checked' : ''}>${ic(R[n.recipe.boost.res]?.icon)} ${fmt(n.recipe.boost.mult)}×</label>` : ''}
 ${n.recipe.kind === 'import' && n.recipe.sendRate ? `<span class="imp" title="Launch pads in other sectors have to send this much">🚀 ${fmt(n.rate / n.recipe.sendRate)} ${esc(B[n.recipe.sender]?.name ?? 'launch pad')}s sending</span>` : ''}${n.od > 1 ? `<span class="odtag" title="Overdriven: ${fmt(odInfo()?.mult ?? n.od)}× nominal, ${fmt(n.od)}× sustained">⏩ ${fmt(odInfo()?.mult ?? n.od)}×</span>` : ''}
@@ -847,7 +848,8 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.od * (extracto
     const canImp = depth > 0 && n.leaf !== 'loop' && n.leaf !== 'byproduct' && D.recipes.some(r => r.kind === 'import' && r.outputs[n.res] && onPlanet(r));
     const impBox = canImp ? `<label class="sup imp-t" title="Bring this in by landing pad"><input type="checkbox" data-imp="${n.res}"${state.imp.has(n.res) ? ' checked' : ''}> 🚀 import</label>` : '';
     const sup = n.leaf === 'loop' || n.leaf === 'none' || n.leaf === 'byproduct' || depth === 0 ? '' : `<label class="sup" title="I'll supply this myself"><input type="checkbox" data-raw="${n.res}"${state.raw.has(n.res) ? ' checked' : ''}> supplied</label>`;
-    return `<li><div class="row">${resChip(n.res)}${rate}<span class="arrow">←</span>${right}${impBox}${sup}</div>${n.children.length ? `<ul>${n.children.map(c => nodeHtml(c, depth + 1)).join('')}</ul>` : ''}</li>`;
+    const main = `${resChip(n.res)}${rate}<span class="arrow">←</span>${right}`;
+    return `<li>${impBox || sup ? `<div class="row has-sups"><div class="row-main">${main}</div><span class="sups">${impBox}${sup}</span></div>` : `<div class="row">${main}</div>`}${n.children.length ? `<ul>${n.children.map(c => nodeHtml(c, depth + 1)).join('')}</ul>` : ''}</li>`;
   }
 
   function render(push = true) {
@@ -1014,6 +1016,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     const by = Object.entries(pool).filter(([, v]) => v > 1e-9); // byproducts nobody used
     lastNodes = nodes;
     bpRun++; bpPending = false; // the blueprint panel is replaced below
+    const keep = lastPlace && lastPlace.ev === window.event ? lastPlace : null; // not a later history/async render
     $('c-out').innerHTML = `<div class="calc-sum">
 <div class="sumcard"><h3>Buildings</h3>${bl.map(l => `<div class="sline"><a href="${B[l.block].url}">${ic(B[l.block].icon)}${lineName(l)}</a><b>${perTile(l.recipe) ? countTxt(l.recipe, l.count) : ceilN(l.count)}</b></div>`).join('') || '<p class="muted">none</p>'}</div>
 <div class="sumcard"><h3>Power</h3><div class="big">⚡ ${fmt(T.power)}<small> power/s used</small></div>
@@ -1024,9 +1027,65 @@ ${by.length ? `<h3>Byproducts</h3>${by.map(([r, v]) => `<div class="sline">${res
 ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i) => n.selfPower ? `<li class="gen-head muted">Power for everything above:</li>${nodeHtml(n)}`
     : n.odFuel && !nodes[i - 1]?.odFuel ? `<li class="gen-head muted">Fuel for one ${esc(odInfo().name)}:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>`}
 <p class="muted small">Drills and floor pumps are counted in ore or liquid tiles covered (ore wall tiles faced, for beam drills); their power and boost use assume fully covered buildings. Boosts only where ticked. Fractional numbers in brackets show exact need; build the rounded-up count.</p>`;
+    restorePlace(keep);
   }
 
   // events
+  // Re-rendering the output can resize what sits above the control that was just clicked
+  // (the power comparison, the summary, a blueprint), which would slide that control away
+  // from the pointer. While a click or change is being handled, remember the control's row
+  // and scroll that control back to where it was. It is measured before any handler runs (the
+  // setup panel above can change first). History and async renders are left alone: the window's
+  // own capture and bubble listeners bracket each click/change dispatch.
+  let lastPlace = null;
+  for (const ev of ['click', 'change']) {
+    window.addEventListener(ev, e => { lastPlace = placeOf(e.target, e); }, true);
+    window.addEventListener(ev, () => { lastPlace = null; });
+  }
+  const ANCHOR = '.row, tr, .bp-row, .chain-head, .cmp h2, .sumcard';
+  const name = li => li.querySelector(':scope > .row .chip')?.textContent ?? '';
+  function anchorKey(a) {
+    if (a.matches('tr[data-usepower]')) return 'gen:' + a.dataset.usepower;
+    if (a.matches('ul.ctree li > .row')) { // the resource path from the target down, e.g. Metaglass › Sand
+      const path = [];
+      for (let li = a.parentElement; li?.matches('ul.ctree li'); li = li.parentElement.closest('li')) {
+        const same = [...li.parentElement.children].filter(x => x.matches('li') && name(x) === name(li));
+        path.unshift(`${name(li)}#${same.indexOf(li)}`);
+      }
+      return 'row:' + path.join('›');
+    }
+    const sel = ANCHOR.split(', ').find(s => a.matches(s));
+    return sel + ':' + [...$('c-out').querySelectorAll(sel)].indexOf(a);
+  }
+  // The control itself inside its anchor (the row can wrap differently once re-rendered):
+  // same tag and data-* attributes, ignoring the stepper's changing target count.
+  const ctlKey = el => el.tagName + [...el.attributes].filter(x => x.name.startsWith('data-') && x.name !== 'data-bn').map(x => `[${x.name}=${x.value}]`).join('');
+  const ctlIn = (a, k, i) => [...a.querySelectorAll('button, input, select, a, th')].filter(x => ctlKey(x) === k)[i];
+  const SCROLLERS = ['table.cmptable', '.flow-wrap'];
+  function placeOf(el, e) {
+    const a = el?.isConnected && $('c-out').contains(el) && el.closest(ANCHOR);
+    if (!a) return null;
+    const c = el.closest('button, input, select, a, th'), k = c && a.contains(c) ? ctlKey(c) : null;
+    const i = k ? [...a.querySelectorAll('button, input, select, a, th')].filter(x => ctlKey(x) === k).indexOf(c) : -1;
+    // Scrolled boxes (the comparison table on a narrow screen, the tree view) reset when replaced.
+    const sx = SCROLLERS.map(sel => { const x = $('c-out').querySelector(sel); return x && [x.scrollLeft, x.scrollTop]; });
+    return { ev: e, key: anchorKey(a), ctl: k, i, top: a.getBoundingClientRect().top, ctlTop: k && c.getBoundingClientRect().top, sx };
+  }
+  function restorePlace(p) {
+    const out = $('c-out');
+    out.style.minHeight = '';
+    p?.sx.forEach((v, i) => { const x = v && out.querySelector(SCROLLERS[i]); if (x) [x.scrollLeft, x.scrollTop] = v; });
+    const a = p && [...out.querySelectorAll(ANCHOR)].find(x => anchorKey(x) === p.key);
+    if (!a) return;
+    const c = p.ctl && ctlIn(a, p.ctl, p.i);
+    const off = () => c ? c.getBoundingClientRect().top - p.ctlTop : a.getBoundingClientRect().top - p.top;
+    // A shorter page can't scroll far enough: pad the output until the next render.
+    // (Twice: a min-height stops the last child's margin collapsing out, eating some of it.)
+    const doc = document.documentElement, short = () => off() - (doc.scrollHeight - doc.clientHeight - scrollY);
+    for (let i = 0; i < 2 && short() > 0.5; i++) out.style.minHeight = `${out.offsetHeight + short()}px`;
+    window.scrollBy(0, off());
+  }
+
   const typed = () => { const was = typing; typing = true; return !was; };
   document.addEventListener('focusout', e => { if (e.target.classList?.contains('t-rate')) typing = false; });
   $('c-planet-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.planet = b.dataset.planet; state.targets = state.targets.filter(t => resOnPlanet(t.res)); if (!state.targets.length) state.targets.push({ res: 'silicon', rate: 1 }); render(); });
