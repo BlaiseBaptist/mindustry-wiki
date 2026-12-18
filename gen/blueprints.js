@@ -317,22 +317,44 @@
     details.innerHTML = `<summary>Edit blueprint</summary>
 <form><label>Name<input name="title" required maxlength="200"></label>
 <label>Description<textarea name="description" rows="3" maxlength="5000"></textarea></label>
-<label>Tags (one per line)<textarea name="tags" rows="3"></textarea></label>
+<fieldset class="bpv-tagedit"><legend>Tags</legend><div class="chips"></div>
+<input name="newtag" placeholder="Add a text tag (Enter)" maxlength="100" autocomplete="off">
+<details class="bpv-iconpick"><summary>Add an icon tag</summary><input type="search" placeholder="Search icons" autocomplete="off"><div class="bpv-icons"></div></details></fieldset>
 <div class="bp-actions"><button type="submit">Save changes</button><button type="reset">Cancel</button></div>
 <span role="alert" class="bpv-err"></span></form>`;
     const form = details.querySelector('form');
-    const { title, description, tags } = form.elements;
+    const { title, description, newtag } = form.elements;
     title.defaultValue = sc.name;
     description.defaultValue = sc.description;
-    tags.defaultValue = sc.labels.join('\n');
-    form.onreset = () => { details.open = false; };
+    // tags are edited as chips: the game's icon tags are single glyph characters a text box can't show
+    let tags = [...sc.labels];
+    const chips = form.querySelector('.bpv-tagedit .chips');
+    const drawTags = () => {
+      chips.innerHTML = tags.map((t, i) => `<span class="badge" title="${esc(tagText(t, D.glyphs))}">${tagHtml(t, D.glyphs)}<button type="button" data-rm="${i}" aria-label="Remove tag ${esc(tagText(t, D.glyphs))}">✕</button></span>`).join('') || '<span class="muted small">No tags</span>';
+    };
+    const addTag = t => { t = t.trim(); if (t && !tags.includes(t)) { tags.push(t); drawTags(); } };
+    chips.onclick = ev => { const b = ev.target.closest('[data-rm]'); if (b) { tags.splice(+b.dataset.rm, 1); drawTags(); } };
+    newtag.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); addTag(newtag.value); newtag.value = ''; } };
+    const pick = form.querySelector('.bpv-iconpick'), grid = pick.querySelector('.bpv-icons'), search = pick.querySelector('input');
+    pick.ontoggle = () => {
+      if (!pick.open || grid.childElementCount) return;
+      grid.innerHTML = Object.entries(D.glyphs ?? {}).filter(([, g]) => g.i).map(([cp, g]) =>
+        `<button type="button" data-cp="${cp}" title="${esc(g.n)}"><img src="${esc(g.i)}" alt="${esc(g.n)}" loading="lazy"></button>`).join('');
+      search.oninput();
+    };
+    grid.onclick = ev => { const b = ev.target.closest('[data-cp]'); if (b) addTag(String.fromCodePoint(+b.dataset.cp)); };
+    search.onkeydown = ev => { if (ev.key === 'Enter') ev.preventDefault(); };
+    search.oninput = () => { const q = search.value.trim().toLowerCase(); for (const b of grid.children) b.hidden = !!q && !b.title.toLowerCase().includes(q); };
+    drawTags();
+    form.onreset = () => { tags = [...sc.labels]; drawTags(); details.open = false; };
     form.onsubmit = async ev => {
       ev.preventDefault();
       const submit = form.querySelector('[type=submit]');
       submit.disabled = true;
       try {
         const edits = { name: title.value, description: description.value };
-        if (tags.value !== tags.defaultValue) edits.labels = [...new Set(tags.value.split('\n').map(t => t.trim()).filter(Boolean))];
+        if (newtag.value.trim()) { addTag(newtag.value); newtag.value = ''; }
+        if (tags.join('\n') !== sc.labels.join('\n')) edits.labels = tags;
         const r = await fetch(`${API}/${encodeURIComponent(entry.id)}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json', 'X-Delete-Token': tokens()[entry.id] ?? '' },
