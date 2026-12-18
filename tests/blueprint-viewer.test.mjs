@@ -28,3 +28,13 @@ test('library filters read Arc minimal labels and standard JSON, including quote
   assert.equal(matchesTags([], ['power']), false);
   assert.equal(matchesTags([], []), true);
 });
+
+test('library tags show the game\'s content glyphs as icons, and keep other text', () => {
+  const { tagHtml, tagText } = mod.exports;
+  const glyphs = { 63601: { n: 'Impact Reactor', i: '/icons/block/impact-reactor.png' }, 63000: { n: 'No Icon', i: '' } };
+  assert.equal(tagHtml('\uF871', glyphs), '<img class="ic" src="/icons/block/impact-reactor.png" alt="Impact Reactor">');
+  assert.equal(tagHtml('<b>\uF618', glyphs), '&lt;b&gt;No Icon');
+  assert.equal(tagHtml('\uE000', glyphs), '\uE000');
+  assert.equal(tagText('fast \uF871 x2', glyphs), 'fast Impact Reactor x2');
+  assert.equal(tagText('power', undefined), 'power');
+});

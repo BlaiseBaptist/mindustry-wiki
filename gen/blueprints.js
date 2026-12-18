@@ -110,6 +110,12 @@
   }
 
   const matchesTags = (labels, selected) => selected.every(tag => labels.includes(tag));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Tags often hold the game's content glyphs (Private Use Area chars, mapped to content in
+  // icons/icons.properties). glyphs: { codepoint: { n: name, i: icon url } } from data.json.
+  const glyphOf = (ch, glyphs) => /[\uE000-\uF8FF]/.test(ch) ? glyphs?.[ch.codePointAt(0)] : null;
+  const tagHtml = (tag, glyphs) => [...tag].map(ch => { const g = glyphOf(ch, glyphs); return !g ? esc(ch) : g.i ? `<img class="ic" src="${esc(g.i)}" alt="${esc(g.n)}">` : esc(g.n); }).join('');
+  const tagText = (tag, glyphs) => [...tag].map(ch => { const g = glyphOf(ch, glyphs); return g ? ` ${g.n} ` : ch; }).join('').replace(/\s+/g, ' ').trim();
 
   // bytes: the raw .msch file. Returns { width, height, tags, labels, tiles: [{ block, x, y, config, rot }] }.
   async function decode(bytes) {
@@ -149,7 +155,7 @@
     return (dx === 0) !== (dy === 0) && Math.abs(dx + dy) <= range;
   }
 
-  const api = { parseLabels, matchesTags, validBridge, decode, decodeString, b64ToBytes, bytesToB64 };
+  const api = { parseLabels, matchesTags, tagHtml, tagText, validBridge, decode, decodeString, b64ToBytes, bytesToB64 };
   if (typeof module !== 'undefined') { module.exports = api; return; }
   root.Schematic = api;
   if (typeof document === "undefined") return;
@@ -158,7 +164,6 @@
   const $ = id => document.getElementById(id);
   const app = $('bpv');
   if (!app) return;
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = n => n >= 1e4 ? `${Math.round(n / 100) / 10}k` : String(n);
   let D = null;
   const dataP = fetch('/blueprints/data.json').then(r => r.json()).then(j => (D = j));
@@ -367,7 +372,7 @@
     setUrl(inLib, push);
     out.hidden = false;
     out.innerHTML = `<div class="bp"><div class="bp-head"><b class="bpv-name">${esc(sc.name)}</b> <span class="muted">${sc.tiles.length} blocks · ${sc.width}×${sc.height} tiles${power ? ` · uses up to ${fmt(Math.round(power))} power/s` : ''}</span>
-${sc.description ? `<p class="bpv-desc">${esc(sc.description)}</p>` : ''}${sc.labels.length ? `<div class="chips">${sc.labels.map(l => `<span class="badge">${esc(l)}</span>`).join('')}</div>` : ''}</div>
+${sc.description ? `<p class="bpv-desc">${esc(sc.description)}</p>` : ''}${sc.labels.length ? `<div class="chips">${sc.labels.map(l => `<span class="badge" title="${esc(tagText(l, D.glyphs))}">${tagHtml(l, D.glyphs)}</span>`).join('')}</div>` : ''}</div>
 <div class="bpv-canvas"><canvas id="bpv-cv"></canvas><div id="bpv-tip" class="bpv-tip" hidden></div></div>
 <div class="bp-actions"><button type="button" id="bpv-copy" data-label="Copy to clipboard">${labelStack('Copy to clipboard', 'Copy to clipboard', ...COPY)}</button><a id="bpv-dl" download="${esc(sc.name.replace(/[^\w.+-]+/g, '_') || 'blueprint')}.msch">Download .msch</a><button type="button" id="bpv-save"${inLib ? ' disabled' : ''}>${labelStack(SAVE[inLib ? 2 : 0], ...SAVE)}</button>
 <label class="bpv-chk"><input type="checkbox" id="bpv-links" checked> links</label><label class="bpv-chk"><input type="checkbox" id="bpv-ov" checked> filters</label></div>
@@ -410,14 +415,15 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
   let selectedTags = [];
   function filterLibrary(cards, labels) {
     const bar = $('bpv-tags'), empty = $('bpv-no-match');
-    const tags = [...new Set(labels.flat())].sort((a, b) => a.localeCompare(b));
+    const tags = [...new Set(labels.flat())].sort((a, b) => tagText(a, D.glyphs).localeCompare(tagText(b, D.glyphs)));
     selectedTags = selectedTags.filter(tag => tags.includes(tag));
     bar.replaceChildren();
     bar.hidden = !tags.length;
     const buttons = tags.map(tag => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.textContent = tag;
+      btn.innerHTML = tagHtml(tag, D.glyphs);
+      btn.title = tagText(tag, D.glyphs);
       btn.onclick = () => {
         selectedTags = selectedTags.includes(tag) ? selectedTags.filter(t => t !== tag) : [...selectedTags, tag];
         apply();
@@ -460,7 +466,7 @@ ${unknown.length ? `<p class="muted">Not in v${esc(D.version)}: ${unknown.map(es
         if (sc.labels.length) {
           const chips = document.createElement('div');
           chips.className = 'chips';
-          chips.innerHTML = sc.labels.map(tag => `<span class="badge">${esc(tag)}</span>`).join('');
+          chips.innerHTML = sc.labels.map(tag => `<span class="badge" title="${esc(tagText(tag, D.glyphs))}">${tagHtml(tag, D.glyphs)}</span>`).join('');
           card.querySelector('.bpv-cact').before(chips);
         }
         draw(card.querySelector('canvas'), sc, fitPx(sc, 150, 110), { links: false, overlays: false })
