@@ -62,7 +62,9 @@ impl Rng {
     #[inline]
     pub fn gen_range(&mut self, n: usize) -> usize {
         if n <= 1 { return 0; }
-        (self.next_u64() as usize) % n
+        // Truncate to 32 bits as `as usize` does on wasm32, so native builds (the blueprint
+        // crate calls this natively) pick the same values as the browser's WASM build.
+        (self.next_u64() as u32 as usize) % n
     }
 }
 
