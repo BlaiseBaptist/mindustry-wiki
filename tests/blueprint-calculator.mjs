@@ -21,7 +21,7 @@ export function calculator(data, ref, api = 'factoryBlueprint(nodes)') {
     const context = vm.createContext({
       fetch: async url => {
         if (String(url).includes('nn_packer.wasm') && wasmBytes) {
-          return { ok: true, arrayBuffer: async () => wasmBytes.buffer.slice(wasmBytes.byteOffset, wasmBytes.byteOffset + wasmBytes.byteLength) };
+          return new Response(wasmBytes, { headers: { 'Content-Type': 'application/wasm' } });
         }
         return { ok: true, json: async () => data };
       },
