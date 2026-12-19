@@ -38,3 +38,8 @@ fn inlets_packed() {
 fn plan() {
     assert_passes("plan");
 }
+
+#[test]
+fn minimize_phases() {
+    assert_passes("minimizePhases");
+}
