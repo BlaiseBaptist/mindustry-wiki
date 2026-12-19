@@ -35,6 +35,11 @@ fn inlets_packed() {
 }
 
 #[test]
+fn pack_inlets() {
+    assert_passes("packInlets");
+}
+
+#[test]
 fn plan() {
     assert_passes("plan");
 }
