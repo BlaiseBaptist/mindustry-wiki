@@ -38,3 +38,8 @@ fn inlets_packed() {
 fn plan() {
     assert_passes("plan");
 }
+
+#[test]
+fn feed() {
+    assert_passes("feed");
+}
