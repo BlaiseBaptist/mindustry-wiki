@@ -304,3 +304,14 @@ html.tt-lock{overflow:hidden}
 .bpv-tagedit .badge{margin-left:0;font-size:.9em;padding:.15em .5em;display:inline-flex;align-items:center;gap:.25rem}.bpv-tagedit .badge .ic{width:1.6em;height:1.6em;image-rendering:pixelated}.bpv-tagedit .badge button{background:none;border:0;color:var(--muted);cursor:pointer;padding:0 .1rem;font:inherit}.bpv-tagedit .badge button:hover{color:var(--bad)}
 .bpv-iconpick{margin-top:.4rem}.bpv-iconpick summary{color:var(--accent);cursor:pointer}.bpv-iconpick input{margin:.4rem 0}
 .bpv-icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.4rem,1fr));gap:.25rem;max-height:14rem;overflow-y:auto}.bpv-icons button{background:var(--inset);border:1px solid var(--line);border-radius:6px;padding:.25rem;cursor:pointer}.bpv-icons button:hover{border-color:var(--accent)}.bpv-icons button[hidden]{display:none}.bpv-icons img{width:100%;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;display:block}
+/* map library */
+.ml.drag{outline:2px dashed var(--accent);outline-offset:6px;border-radius:8px}
+.ml-status{min-height:1.2em;margin:.4rem 0}.ml-status.bad{color:var(--bad)}
+.ml-desc{white-space:pre-line;max-width:70ch}.ml .meta{margin:.2rem 0 .6rem;color:var(--muted)}.ml .meta .badge{margin-left:0}
+#ml-view .bp-actions{margin:.4rem 0 .8rem}
+.ml-tools{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;margin-bottom:.6rem}.ml-tools input{background:var(--inset);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:.35rem .6rem;font:inherit;min-width:16rem}
+.ml-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.7rem}
+.ml-card{display:flex;flex-direction:column;gap:.25rem;padding:.5rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--fg);text-decoration:none}.ml-card:hover{border-color:var(--accent)}
+.ml-card b{overflow-wrap:anywhere}
+.ml-thumb{display:grid;place-items:center;height:150px;background:var(--inset);border-radius:6px;overflow:hidden}.ml-thumb img{max-width:100%;max-height:100%;image-rendering:pixelated}
+.ml-res{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem}.ml-res img{width:18px;height:18px;image-rendering:pixelated}.ml-res .badge{margin:0 .2rem 0 0}

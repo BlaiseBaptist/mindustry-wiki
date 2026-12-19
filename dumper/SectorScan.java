@@ -38,17 +38,11 @@ public class SectorScan implements ApplicationListener {
                     if (n++ >= limit) break;
                     // only sectors you can actually land on in the campaign
                     if (s.preset == null && !p.allowLaunchToNumbered && !p.generator.allowLanding(s)) continue;
-                    Map<String, Integer> items = new TreeMap<>(), walls = new TreeMap<>(), liquids = new TreeMap<>();
+                    Map<String, Integer> items, walls, liquids;
                     try {
                         Vars.state.rules = new Rules();
                         Vars.world.loadSector(s);
-                        for (Tile t : Vars.world.tiles) {
-                            if (t.overlay() != null && t.overlay().itemDrop != null && !t.overlay().wallOre && t.block() == Blocks.air) items.merge(t.overlay().itemDrop.name, 1, Integer::sum);
-                            else if (t.floor().itemDrop != null && t.block() == Blocks.air) items.merge(t.floor().itemDrop.name, 1, Integer::sum);
-                            if (t.block() != Blocks.air && t.overlay() != null && t.overlay().wallOre && t.overlay().itemDrop != null) walls.merge(t.overlay().itemDrop.name, 1, Integer::sum);
-                            else if (t.block().itemDrop != null && t.block() instanceof mindustry.world.blocks.environment.StaticWall) walls.merge(t.block().itemDrop.name, 1, Integer::sum);
-                            if (t.floor().liquidDrop != null && t.block() == Blocks.air) liquids.merge(t.floor().liquidDrop.name, 1, Integer::sum);
-                        }
+                        var counts = resources(); items = counts.get(0); walls = counts.get(1); liquids = counts.get(2);
                     } catch (Throwable e) { System.err.println("sector " + p.name + "#" + s.id + ": " + e); continue; }
                     String map = p.name + "-" + s.id + ".png";
                     SectorMap.write(maps, p.name + "-" + s.id);
@@ -98,5 +92,25 @@ public class SectorScan implements ApplicationListener {
             java.nio.file.Files.writeString(java.nio.file.Path.of(out), b.toString());
             System.exit(0);
         } catch (Throwable t) { t.printStackTrace(); System.exit(1); }
+    }
+
+    /** Ore, wall-ore and liquid tile counts of the loaded world, as [ores, wallOres, liquids]. */
+    static List<Map<String, Integer>> resources() {
+        Map<String, Integer> items = new TreeMap<>(), walls = new TreeMap<>(), liquids = new TreeMap<>();
+        for (Tile t : Vars.world.tiles) {
+            if (t.overlay() != null && t.overlay().itemDrop != null && !t.overlay().wallOre && t.block() == Blocks.air) items.merge(t.overlay().itemDrop.name, 1, Integer::sum);
+            else if (t.floor().itemDrop != null && t.block() == Blocks.air) items.merge(t.floor().itemDrop.name, 1, Integer::sum);
+            if (t.block() != Blocks.air && t.overlay() != null && t.overlay().wallOre && t.overlay().itemDrop != null) walls.merge(t.overlay().itemDrop.name, 1, Integer::sum);
+            else if (t.block().itemDrop != null && t.block() instanceof mindustry.world.blocks.environment.StaticWall) walls.merge(t.block().itemDrop.name, 1, Integer::sum);
+            if (t.floor().liquidDrop != null && t.block() == Blocks.air) liquids.merge(t.floor().liquidDrop.name, 1, Integer::sum);
+        }
+        return List.of(items, walls, liquids);
+    }
+
+    /** {"a":1,"b":2} */
+    static String counts(Map<String, Integer> m) {
+        StringBuilder b = new StringBuilder("{");
+        for (var kv : m.entrySet()) { if (b.length() > 1) b.append(','); b.append('"').append(kv.getKey()).append("\":").append(kv.getValue()); }
+        return b.append('}').toString();
     }
 }

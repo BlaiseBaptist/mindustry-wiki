@@ -63,6 +63,14 @@ that routes by hostname. Every page header and footer links to both. Set
   plan on the sector's own terrain and checks that every drill mines the
   clicked ore and is powered. It also checks that the measured output matches
   the planner's estimate.
+- The map library (`/map-library/`) does the same for any map people upload,
+  such as Steam Workshop or custom maps (`.msav`). `serve.py` loads each
+  upload with the game itself (`dumper/MapImport.java`, which exports what
+  `SectorMap` does), and the page shows it with the same interactive map,
+  resource highlights and drill planner. Everyone sees every map and can
+  download it. `gen/mapkinds.js` turns a raw map export into what the viewer
+  draws, at build time for sectors and in the browser for uploads (with
+  `maps/blocks.json`).
 - `gen/gen.mjs` turns that JSON (and the official guide markdown) into a static
   site in `build/site`: content pages with stats, recipes, ammo/weapon tables,
   "produced by / consumed by / used to build" relations, research costs,
@@ -176,6 +184,14 @@ alternative for each dominated print. No other calculator requests are certified
   300 overall per hour) and the library is capped at 64 MB. Clients that stall
   for 30 seconds are dropped. Put it behind a reverse proxy or tunnel (for
   example Tailscale Funnel) to expose it.
+- The map library at `/api/maps` works the same way, stored in `data/maps/`
+  (an index plus one directory per map). Each upload (up to 8 MB, a zlib
+  stream starting `MSAV`) is loaded by the game in its own JVM
+  (`build/classes/MapImport.class` from `build.sh`, the `vendor/` jars, 1 GB
+  heap, 2 minutes, two at a time). Set `JAVA` to pick the Java binary; it
+  defaults to Homebrew's openjdk@25, then `java` on PATH. Public map uploads
+  are limited to 10 per client and 60 overall per hour, and the library to
+  2000 maps and 1 GB. Removal follows the blueprint rules.
 - The official guides are pulled from MindustryGame/wiki on every build, so
   their raw HTML passes through `gen/guide-html.mjs`: only links and images
   survive, with http(s) or relative URLs. Other tags show as text.
