@@ -22,8 +22,17 @@ Admins can edit or remove any blueprint. They are:
     127.0.0.1.
 Public uploads are rate limited, and the library has a total size cap.
 Every upload is decoded here to check it is a real schematic; name/size come from the data itself.
+
+The map library, /api/maps, works the same way for maps (.msav files), kept in data/maps/:
+  GET    /api/maps                    -> [{id, name, author, description, w, h, planet, ores, ...}]
+  GET    /api/maps/<id>               -> that entry
+  GET    /api/maps/<id>/map.{json,tiles,png,msav}  what the interactive map draws, and the file
+  POST   /api/maps  (body: the .msav)  -> {id, token}
+  DELETE /api/maps/<id>  with header X-Delete-Token: <token>, or from an admin
+Each upload is loaded with the game itself (dumper/MapImport.java, compiled by build.sh), in a
+separate JVM with a memory cap and a time limit, a couple at a time.
 """
-import base64, hashlib, hmac, http.server, io, json, os, re, secrets, struct, sys, threading, time, urllib.parse, zlib
+import base64, hashlib, hmac, http.server, io, json, os, re, secrets, shutil, struct, subprocess, sys, tempfile, threading, time, urllib.parse, zlib
 from pathlib import Path
 
 def parse_config(argv=None):
@@ -45,7 +54,9 @@ def parse_config(argv=None):
 
 
 ROOT, PORT, HOST, DEV = parse_config()
-LIB = Path(os.environ.get("BLUEPRINT_LIB", Path(__file__).resolve().parent / "data" / "blueprints.json"))
+HERE = Path(__file__).resolve().parent
+LIB = Path(os.environ.get("BLUEPRINT_LIB", HERE / "data" / "blueprints.json"))
+MAPS = Path(os.environ.get("MAP_LIB", HERE / "data" / "maps"))
 
 DEV_CSS = """
 :root{--bg:#171124;--panel:#221836;--panel2:#2d2047;--line:#4b3770;--fg:#efe9fa;--muted:#b3a3ce;--accent:#ffd37f;--accent2:#cc9eff;--link:#e8cf9a;--focus:#cc9eff;--header-bg:#150d26ee;--code-bg:#120c1f;--code-inline:#2f224a;--inset:#130d21;--row-hover:#2f224a;--btn-bg:#31214f;--btn-hover:#432c6b;--btn-line:#7c52c9;--on-bg:#3f2666;--dev-glow:#8c52ff38}
@@ -95,7 +106,18 @@ RATE_WINDOW = 3600         # seconds
 RATE_PER_CLIENT = 30       # public uploads per client per window
 RATE_GLOBAL = 300          # public uploads from everyone per window
 REQUEST_TIMEOUT = 30       # seconds a client may take to send its request
+MAX_MAP_BYTES = 8 << 20    # one uploaded .msav
+MAX_MAPS = 2000
+MAX_MAP_LIB_BYTES = 1 << 30  # whole map library on disk, every file
+MAP_RATE_PER_CLIENT = 10   # public map uploads per client per window
+MAP_RATE_GLOBAL = 60       # public map uploads from everyone per window
+IMPORT_TIMEOUT = 120       # seconds the game may take to load one map
+IMPORT_SLOTS = threading.BoundedSemaphore(2)
+MAP_ID = re.compile(r"[0-9a-f]{12}")
+MAP_FILES = {"map.json": "application/json", "map.tiles": "application/octet-stream",
+             "map.png": "image/png", "map.msav": "application/octet-stream"}
 lib_lock = threading.Lock()
+map_lock = threading.Lock()
 
 
 def read_lib():
@@ -196,7 +218,8 @@ def is_local(headers, peer):
 class RateLimit:
     """Sliding-window upload counter, per client and overall."""
 
-    def __init__(self):
+    def __init__(self, per_client=RATE_PER_CLIENT, total=RATE_GLOBAL):
+        self.per_client, self.total = per_client, total
         self.lock = threading.Lock()
         self.hits = {}
         self.all = []
@@ -207,7 +230,7 @@ class RateLimit:
         with self.lock:
             self.all = [t for t in self.all if t > cut]
             mine = [t for t in self.hits.get(client, ()) if t > cut]
-            if len(self.all) >= RATE_GLOBAL or len(mine) >= RATE_PER_CLIENT:
+            if len(self.all) >= self.total or len(mine) >= self.per_client:
                 self.hits[client] = mine
                 return False
             mine.append(now)
@@ -219,6 +242,89 @@ class RateLimit:
 
 
 uploads = RateLimit()
+map_uploads = RateLimit(MAP_RATE_PER_CLIENT, MAP_RATE_GLOBAL)
+
+
+# ---- map library storage: data/maps/index.json plus one directory of files per map ----
+def read_maps():
+    try:
+        return json.loads((MAPS / "index.json").read_text())
+    except FileNotFoundError:
+        return []
+
+
+def write_maps(entries):
+    MAPS.mkdir(parents=True, exist_ok=True)
+    tmp = MAPS / "index.tmp"
+    tmp.write_text(json.dumps(entries, separators=(",", ":")))
+    os.replace(tmp, MAPS / "index.json")
+
+
+def public_map(e):
+    return {k: v for k, v in e.items() if k not in ("tok", "sha")}
+
+
+def looks_like_msav(data):
+    """A map file is a zlib stream that starts with MSAV."""
+    try:
+        return zlib.decompressobj().decompress(data[:4096], 4) == b"MSAV"
+    except zlib.error:
+        return False
+
+
+def importer_command(msav, out):
+    """How to run dumper/MapImport: MAP_IMPORTER (a program taking <msav> <out dir> <base>) or the JVM."""
+    custom = os.environ.get("MAP_IMPORTER")
+    if custom:
+        return [custom, str(msav), str(out), "map"]
+    if not (HERE / "build" / "classes" / "MapImport.class").is_file():
+        return None
+    brew = Path("/opt/homebrew/opt/openjdk@25/bin/java")
+    java = os.environ.get("JAVA") or (str(brew) if brew.is_file() else shutil.which("java"))
+    if not java:
+        return None
+    cp = os.pathsep.join(str(HERE / p) for p in ("build/classes", "vendor/server-release.jar", "vendor/assets"))
+    return [java, "-Xmx1g", "-XX:+UseSerialGC", "--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=true",
+            f"-Dconfig={out / 'config'}", f"-Dbundle={HERE / 'vendor/assets/bundles/bundle'}",
+            "-cp", cp, "MapImport", str(msav), str(out), "map"]
+
+
+def import_map(data):
+    """Load an uploaded map with the game. Returns (info, {file name: bytes}) or raises ValueError."""
+    with tempfile.TemporaryDirectory(prefix="wiki-map-") as tmp:
+        tmp = Path(tmp)
+        msav = tmp / "upload.msav"
+        msav.write_bytes(data)
+        cmd = importer_command(msav, tmp)
+        if cmd is None:
+            raise RuntimeError("map import is not set up on this server")
+        try:
+            run = subprocess.run(cmd, cwd=HERE, stdin=subprocess.DEVNULL, capture_output=True, timeout=IMPORT_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            raise ValueError("the map took too long to load")
+        if run.returncode != 0:
+            why = next((l for l in run.stderr.decode("utf-8", "replace").splitlines() if l.startswith("map import failed:")), "")
+            raise ValueError(why.removeprefix("map import failed:").strip()[:200] or "the game could not load it")
+        info = json.loads((tmp / "map.info.json").read_text())
+        files = {name: (tmp / name).read_bytes() for name in MAP_FILES if name != "map.msav"}
+    if not all(isinstance(info.get(k), int) and 0 < info[k] <= 2000 for k in ("w", "h")):
+        raise ValueError("bad map size")
+    clean = {"name": str(info.get("name") or "Unnamed map")[:200], "author": str(info.get("author") or "")[:200],
+             "description": str(info.get("description") or "")[:2000], "w": info["w"], "h": info["h"],
+             "planet": info.get("planet") if info.get("planet") in ("serpulo", "erekir") else "serpulo"}
+    for k in ("waves", "attack", "pvp"):
+        clean[k] = info.get(k) is True
+    for k in ("groundSpawns", "flyerSpawns"):
+        clean[k] = info.get(k) if isinstance(info.get(k), int) else 0
+    for k in ("ores", "wallOres", "liquids"):
+        v = info.get(k) or {}
+        clean[k] = {str(r)[:64]: n for r, n in v.items() if isinstance(n, int)} if isinstance(v, dict) else {}
+    files["map.msav"] = data
+    return clean, files
+
+
+def map_dir_bytes():
+    return sum(f.stat().st_size for f in MAPS.glob("*/*") if f.is_file()) if MAPS.is_dir() else 0
 
 
 def token_hash(t):
@@ -341,6 +447,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             with lib_lock:
                 entries = read_lib()
             return self._json(200, [{k: v for k, v in e.items() if k != "tok"} for e in entries])
+        path = self.path.split("?")[0]
+        if path == "/api/maps" or path.startswith("/api/maps/"):
+            return self._get_map(path[len("/api/maps"):].strip("/"))
         if self.path.split("?")[0] == "/api/session":
             login = tailnet_login(self.headers)
             local = not login and is_local(self.headers, self.client_address[0])
@@ -348,6 +457,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if self.path == "/api/maps":
+            return self._post_map()
         if self.path != "/api/blueprints":
             return self._refuse()
         try:
@@ -409,7 +520,103 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return self._change(edits)
 
     def do_DELETE(self):
+        if self.path.startswith("/api/maps/"):
+            return self._delete_map(self.path[len("/api/maps/"):])
         return self._change()
+
+    # ---- map library ----
+    def _get_map(self, rest):
+        if not rest:
+            with map_lock:
+                entries = read_maps()
+            return self._json(200, [public_map(e) for e in entries])
+        mid, _, name = rest.partition("/")
+        if not MAP_ID.fullmatch(mid) or (name and name not in MAP_FILES):
+            return self._json(404, {"error": "no such map"})
+        with map_lock:
+            hit = next((e for e in read_maps() if e["id"] == mid), None)
+            body = (MAPS / mid / name).read_bytes() if hit and name and (MAPS / mid / name).is_file() else None
+        if not hit or (name and body is None):
+            return self._json(404, {"error": "no such map"})
+        if not name:
+            return self._json(200, public_map(hit))
+        self.send_response(200)
+        self.send_header("Content-Type", MAP_FILES[name])
+        self.send_header("Content-Length", str(len(body)))
+        if name == "map.msav":
+            safe = re.sub(r"[^A-Za-z0-9 ._-]+", "", hit["name"]).strip() or "map"
+            self.send_header("Content-Disposition", f'attachment; filename="{safe[:80]}.msav"')
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _post_map(self):
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            n = -1
+        if not 0 < n <= MAX_MAP_BYTES:
+            return self._json(413, {"error": f"maps can be up to {MAX_MAP_BYTES >> 20} MB"})
+        if not self._admin() and not map_uploads.allow(self._client()):
+            return self._json(429, {"error": "too many uploads, try again later"})
+        try:
+            data = self.rfile.read(n)
+        except OSError:
+            self.close_connection = True
+            return None
+        if len(data) != n or not looks_like_msav(data):
+            return self._json(400, {"error": "not a Mindustry map (.msav) file"})
+        sha = hashlib.sha256(data).hexdigest()
+        with map_lock:
+            entries = read_maps()
+            dup = next((e for e in entries if e.get("sha") == sha), None)
+            if dup:
+                return self._json(200, {"id": dup["id"], "dup": True})
+            if len(entries) >= MAX_MAPS or map_dir_bytes() + n > MAX_MAP_LIB_BYTES:
+                return self._json(507, {"error": "map library full"})
+        if not IMPORT_SLOTS.acquire(timeout=30):
+            return self._json(503, {"error": "busy loading other maps, try again in a minute"})
+        try:
+            info, files = import_map(data)
+        except ValueError as e:
+            return self._json(400, {"error": f"could not load that map ({e})"})
+        except Exception as e:  # noqa: BLE001 - setup problems on our side, not the client's
+            print(f"map import: {e!r}", file=sys.stderr)
+            return self._json(503, {"error": "map import is unavailable right now"})
+        finally:
+            IMPORT_SLOTS.release()
+        size = sum(map(len, files.values()))
+        with map_lock:
+            entries = read_maps()
+            dup = next((e for e in entries if e.get("sha") == sha), None)
+            if dup:
+                return self._json(200, {"id": dup["id"], "dup": True})
+            if len(entries) >= MAX_MAPS or map_dir_bytes() + size > MAX_MAP_LIB_BYTES:
+                return self._json(507, {"error": "map library full"})
+            tok = secrets.token_urlsafe(18)
+            e = {"id": secrets.token_hex(6), **info, "added": int(time.time() * 1000), "sha": sha, "tok": token_hash(tok)}
+            d = MAPS / e["id"]
+            d.mkdir(parents=True)
+            for name, body in files.items():
+                (d / name).write_bytes(body)
+            entries.insert(0, e)
+            write_maps(entries)
+        return self._json(201, {"id": e["id"], "token": tok})
+
+    def _delete_map(self, mid):
+        tok = self.headers.get("X-Delete-Token", "")
+        with map_lock:
+            entries = read_maps()
+            hit = next((e for e in entries if e["id"] == mid), None) if MAP_ID.fullmatch(mid) else None
+            if not hit:
+                return self._json(404, {"error": "no such map"})
+            owner = tok and hmac.compare_digest(hit["tok"], token_hash(tok))
+            if not owner and not self._admin():
+                return self._json(403, {"error": "only the browser that shared it can remove it"})
+            entries.remove(hit)
+            write_maps(entries)
+            shutil.rmtree(MAPS / mid, ignore_errors=True)
+        return self._json(200, {"ok": True})
 
     def _change(self, edits=None):
         pre = "/api/blueprints/"

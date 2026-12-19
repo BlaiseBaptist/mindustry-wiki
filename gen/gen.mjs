@@ -3,12 +3,15 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
+import vm from 'node:vm';
 import { marked } from 'marked';
 import { guideHtml } from './guide-html.mjs';
 
 marked.use(guideHtml);
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+// Shared with the browser (map library): turns a SectorMap export into what map.js draws.
+const MapKinds = (() => { const module = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'gen/mapkinds.js'), 'utf8'), { module }); return module.exports; })();
 const DATA = process.env.DATA ?? path.join(ROOT, 'build/data.json');
 const OUT = process.env.OUT ?? path.join(ROOT, 'build/site');
 const GUIDES = process.env.GUIDES ?? path.join(ROOT, 'vendor/wiki/docs');
@@ -452,7 +455,7 @@ function boosterFallback(e) {
 // ---------- layout ----------
 const NAV = [
   ['/item/', 'Items'], ['/liquid/', 'Liquids'], ['/block/', 'Blocks'], ['/unit/', 'Units'], ['/status/', 'Status'],
-  ['/planet/', 'Planets'], ['/tech/', 'Tech Trees'], ['/logic/', 'Logic'], ['/calc/', 'Calculator'], ['/blueprints/', 'Blueprints'], ['/guides/', 'Guides'],
+  ['/planet/', 'Planets'], ['/tech/', 'Tech Trees'], ['/logic/', 'Logic'], ['/calc/', 'Calculator'], ['/blueprints/', 'Blueprints'], ['/map-library/', 'Maps'], ['/guides/', 'Guides'],
 ];
 function page({ title, body, crumbs = [], desc = '' }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -940,30 +943,17 @@ function mapData(sc) {
   const ok = !!raw && fs.existsSync(path.join(MAP_DIR, base + '.tiles'));
   mapReady.set(base, ok);
   if (!ok) return false;
-  const blk = n => get('block', n), names = {};
-  const name = n => {
-    if (n === 'air' || n in names) return;
-    const b = blk(n), drop = b?.fields.itemDrop && b.fields.$class === 'OreBlock' ? get('item', b.fields.itemDrop.name) : null;
-    names[n] = drop ? `${drop.localizedName} ore` : b?.localizedName ?? humanize(n.replace(/-/g, ' '));
-  };
-  const kinds = raw.kinds.map(([floor, overlay, block, team, rgb]) => {
-    [floor, overlay, block].forEach(name);
-    const f = blk(floor)?.fields ?? {}, o = blk(overlay)?.fields ?? {}, b = blk(block), air = block === 'air', res = [];
-    if (air && o.itemDrop && !o.wallOre) res.push('item:' + o.itemDrop.name);
-    else if (air && f.itemDrop) res.push('item:' + f.itemDrop.name);
-    if (!air && o.wallOre && o.itemDrop) res.push('item:' + o.itemDrop.name);
-    else if (b?.classChain?.includes('StaticWall') && b.fields.itemDrop) res.push('item:' + b.fields.itemDrop.name);
-    if (air && f.liquidDrop) res.push('liquid:' + f.liquidDrop.name);
-    // For the drill planner: what a floor drill mines here (Tile.drop) and whether it can be built on.
-    const drop = (overlay !== 'air' && o.itemDrop ? o.itemDrop : f.itemDrop)?.name ?? '';
-    const buildable = (air || !!b?.fields.alwaysReplace) && !team && !(f.drownTime > 0) && f.placeableOn !== false && floor !== 'empty';
-    return [floor, overlay, block, team, rgb, res.join(' '), drop, buildable ? 1 : 0];
-  });
-  const cores = raw.cores.map(c => ({ ...c, name: blk(c.block)?.localizedName ?? humanize(c.block) }));
-  const buildings = (raw.buildings ?? []).filter(([, , block]) => blk(block)?.hasIcon);
   fs.copyFileSync(path.join(MAP_DIR, base + '.tiles'), path.join(OUT, 'maps', base + '.tiles'));
-  fs.writeFileSync(path.join(OUT, 'maps', base + '.json'), JSON.stringify({ w: raw.w, h: raw.h, player: raw.player, names, kinds, cores, spawns: raw.spawns, buildings }));
+  fs.writeFileSync(path.join(OUT, 'maps', base + '.json'), JSON.stringify(MapKinds.enrich(raw, mapEnv())));
   return true;
+}
+// Block and item names the tile enrichment needs; also published for maps uploaded to the map library.
+let mapEnvTable = null;
+function mapEnv() {
+  if (mapEnvTable) return mapEnvTable;
+  mapEnvTable = MapKinds.envTable(C.block, C.item);
+  fs.writeFileSync(path.join(OUT, 'maps', 'blocks.json'), JSON.stringify(mapEnvTable));
+  return mapEnvTable;
 }
 // Drill planner data shared by every map: floor drills, the items they mine and the blocks a plan uses.
 let drillData = null;
@@ -1592,13 +1582,32 @@ function blueprintsPage() {
   write('blueprints/index.html', page({ title: 'Blueprints', desc: 'View, check and copy Mindustry schematics', crumbs: [['/', 'Home'], [null, 'Blueprints']], body: body + `<script src="${asset('blueprints.js')}" defer></script>` }));
 }
 
+// ---------- map library: maps people upload, with the same interactive map and drill planner as sectors ----------
+function mapLibraryPage() {
+  drillPlannerData(); mapEnv();
+  const body = `<div id="ml" class="ml" data-drills="/maps/drills.json" data-blocks="/maps/blocks.json" data-encoder="${asset('blueprint.js')}">
+<h1>Map library</h1>
+<p class="muted">Upload a map to explore it like a campaign sector: pan and zoom, highlight ores, and click an ore patch to plan drills for it. Everyone who opens this page sees the maps added here, and can download them.</p>
+<section id="ml-view" hidden></section>
+<section id="ml-add" class="ml-add"><h2>Add a map</h2>
+<p class="muted small">Any <code>.msav</code> map file works. In game: Custom maps (or the map editor) → pick a map → Export. Steam Workshop maps you subscribe to are in <code>steamapps/workshop/content/1127400/</code>, one folder per map. Up to 8 MB.</p>
+<div class="bp-actions"><label class="bpv-file">Choose .msav file<input type="file" id="ml-file" accept=".msav,application/octet-stream"></label><span class="muted small">or drop one anywhere on this page</span></div>
+<p id="ml-status" class="ml-status" role="status"></p></section>
+<section><h2>Shared maps</h2><div class="ml-tools"><input id="ml-q" type="search" placeholder="Filter by name or author" aria-label="Filter maps by name or author"><div class="filter" id="ml-planet">Show: <button data-p="" class="on">All</button><button data-p="serpulo">Serpulo</button><button data-p="erekir">Erekir</button></div></div>
+<div id="ml-list" class="ml-list"></div><p id="ml-empty" class="muted" hidden>No maps yet. Add the first one above.</p></section>
+<noscript><p>The map library needs JavaScript.</p></noscript>
+</div>`;
+  const scripts = ['drills.js', 'mapkinds.js', 'map.js', 'maplib.js'].map(f => `<script src="${asset(f)}" defer></script>`).join('');
+  write('map-library/index.html', page({ title: 'Map library', desc: 'Upload Mindustry maps, explore them and plan drills on their ore patches', crumbs: [['/', 'Home'], [null, 'Map library']], body: body + scripts }));
+}
+
 // ---------- home + search ----------
 function home(guides) {
   const card = (h, label, count, icon) => `<a class="card" href="${h}">${icon ? `<img src="${icon}" alt="">` : ''}<b>${label}</b><span>${count}</span></a>`;
   const cnt = t => C[t].filter(isListed).length;
   const body = `<section class="welcome"><h1>Mindustry Wiki</h1><p>Complete, ad-free reference generated directly from the game's own data for <b>v${esc(VERSION)}</b>: every block, unit, item, recipe and research cost, plus the official guides. Sister wikis: ${SISTERS.map(([l, h]) => `<a href="${esc(h)}">${l} Wiki</a>`).join(' · ')}.</p>
 <input id="bigq" type="search" placeholder="Search blocks, units, items, logic…" autofocus></section>
-<div class="cards">${card('/item/', 'Items', cnt('item'), '/icons/item/copper.png')}${card('/liquid/', 'Liquids', cnt('liquid'), '/icons/liquid/water.png')}${card('/block/', 'Blocks', C.block.filter(b => b.kind !== 'environment' && b.kind !== 'special').length, '/icons/block/duo.png')}${card('/block/#environment', 'Environment', C.block.filter(b => b.kind === 'environment').length, '/icons/block/ore-copper.png')}${card('/unit/', 'Units', cnt('unit'), '/icons/unit/dagger.png')}${card('/status/', 'Status effects', cnt('status'), '/icons/status/burning.png')}${card('/planet/', 'Planets & sectors', C.planet.length + C.sector.length, '')}${card('/tech/', 'Tech trees', data.tech.filter(n => !n.parent).length, '/icons/block/core-foundation.png')}${card('/calc/', 'Calculator', 'chains', '/icons/block/silicon-smelter.png')}${card('/blueprints/', 'Blueprints', 'viewer', '/icons/block/conveyor.png')}${card('/logic/', 'Logic reference', data.logic.statements.length + ' instr.', '/icons/block/micro-processor.png')}${card('/guides/', 'Guides', guides.length, '/icons/block/logic-display.png')}</div>
+<div class="cards">${card('/item/', 'Items', cnt('item'), '/icons/item/copper.png')}${card('/liquid/', 'Liquids', cnt('liquid'), '/icons/liquid/water.png')}${card('/block/', 'Blocks', C.block.filter(b => b.kind !== 'environment' && b.kind !== 'special').length, '/icons/block/duo.png')}${card('/block/#environment', 'Environment', C.block.filter(b => b.kind === 'environment').length, '/icons/block/ore-copper.png')}${card('/unit/', 'Units', cnt('unit'), '/icons/unit/dagger.png')}${card('/status/', 'Status effects', cnt('status'), '/icons/status/burning.png')}${card('/planet/', 'Planets & sectors', C.planet.length + C.sector.length, '')}${card('/tech/', 'Tech trees', data.tech.filter(n => !n.parent).length, '/icons/block/core-foundation.png')}${card('/calc/', 'Calculator', 'chains', '/icons/block/silicon-smelter.png')}${card('/blueprints/', 'Blueprints', 'viewer', '/icons/block/conveyor.png')}${card('/map-library/', 'Map library', 'upload', '/icons/block/mechanical-drill.png')}${card('/logic/', 'Logic reference', data.logic.statements.length + ' instr.', '/icons/block/micro-processor.png')}${card('/guides/', 'Guides', guides.length, '/icons/block/logic-display.png')}</div>
 <h2>Block categories</h2><div class="cards small">${BLOCK_CATS.filter(c => c[0] !== 'special' && c[0] !== 'environment').map(([k, l]) => { const ex = C.block.find(b => b.kind === k && b.hasIcon); return card(`/block/#${k}`, l, C.block.filter(b => b.kind === k).length, ex ? `/icons/block/${ex.name}.png` : ''); }).join('')}</div>`;
   write('index.html', page({ title: 'Home', body }));
   const idx = [];
@@ -1608,6 +1617,7 @@ function home(guides) {
   }
   for (const s of data.logic.statements) if (!s.hidden) idx.push({ n: s.name, i: s.key, t: 'Logic instruction', u: `/logic/#i-${s.key}`, ic: '/icons/block/micro-processor.png', h: 0 });
   idx.push({ n: 'Blueprint viewer', i: 'blueprints schematics', t: 'Tool', u: '/blueprints/', ic: '/icons/block/conveyor.png', h: 0 });
+  idx.push({ n: 'Map library', i: 'maps upload custom workshop msav drill planner', t: 'Tool', u: '/map-library/', ic: '/icons/block/mechanical-drill.png', h: 0 });
   idx.push({ n: 'Production calculator', i: 'calculator', t: 'Tool', u: '/calc/', ic: '/icons/block/silicon-smelter.png', h: 0 });
   for (const g of guides) idx.push({ n: g.title, i: g.slug, t: 'Guide', u: `/guides/${g.slug || 'about'}/`, ic: '', h: 0 });
   write('search.json', JSON.stringify(idx));
@@ -1619,7 +1629,7 @@ for (const { map } of scanned) {
   if (map) fs.copyFileSync(path.join(path.dirname(SECTORS), 'maps', map), path.join(OUT, 'maps', map));
 }
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-for (const f of ['base.css', 'style.css', 'app.js', 'map.js', 'globe.js', 'drills.js', 'tech.js', 'calc.js', 'blueprint.js', 'blueprints.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
+for (const f of ['base.css', 'style.css', 'app.js', 'map.js', 'globe.js', 'drills.js', 'tech.js', 'calc.js', 'blueprint.js', 'blueprints.js', 'mapkinds.js', 'maplib.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
 const wasmSrc = path.join(ROOT, 'packages/nn_packer/target/wasm32-unknown-unknown/release/nn_packer.wasm');
 if (fs.existsSync(wasmSrc)) fs.copyFileSync(wasmSrc, path.join(OUT, 'assets/nn_packer.wasm'));
 let n = 0;
@@ -1630,6 +1640,7 @@ techPages();
 logicPage();
 calcPage();
 blueprintsPage();
+mapLibraryPage();
 const guides = guidePages();
 home(guides);
 write('404.html', page({ title: 'Not found', body: '<section class="notfound"><h1>Not found</h1><p>Try the search box above.</p></section>' }));

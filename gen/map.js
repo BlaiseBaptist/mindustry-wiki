@@ -4,11 +4,15 @@
   const MAX_ZOOM = 40; // screen px per tile
   const TEAM = { player: ['#ffd45a', 'Your'], derelict: ['#9a9aa6', 'Derelict'], enemy: ['#ff6262', 'Enemy'] };
 
-  async function load(base) {
-    const [meta, res] = await Promise.all([
-      fetch(base + '.json').then(r => r.ok ? r.json() : Promise.reject(r.status)),
-      fetch(base + '.tiles').then(r => r.ok ? r : Promise.reject(r.status))
+  // blocks: for raw exports (uploaded maps), the table MapKinds.enrich needs; sector maps come enriched.
+  async function load(base, blocks) {
+    const json = url => fetch(url).then(r => r.ok ? r.json() : Promise.reject(r.status));
+    let [meta, res, env] = await Promise.all([
+      json(base + '.json'),
+      fetch(base + '.tiles').then(r => r.ok ? r : Promise.reject(r.status)),
+      blocks ? json(blocks) : null
     ]);
+    if (env) meta = window.MapKinds.enrich(meta, env);
     const bytes = new DataView(await new Response(res.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
     const grid = new Uint16Array(meta.w * meta.h);
     for (let i = 0; i < grid.length; i++) grid[i] = bytes.getUint16(i * 2, true);
@@ -322,7 +326,7 @@
     }
     addEventListener('popstate', () => { const on = location.hash === '#map'; if (on !== fig.classList.contains('expanded')) setExpanded(on, true); });
     // With JS, "full size" means this viewer filling the window; the PNG link is only the no-JS fallback.
-    for (const a of fig.querySelectorAll('figcaption a[href^="/maps/"]')) {
+    for (const a of fig.querySelectorAll('figcaption a[href^="/maps/"], figcaption a.smap-full')) {
       a.href = '#map';
       a.textContent = 'Open full-size map ↗';
       a.addEventListener('click', e => {
@@ -578,12 +582,15 @@
     return { draw: drawPlan, open, close, isOpen: () => !!patch };
   }
 
-  for (const fig of document.querySelectorAll('.sector-map[data-map]')) {
-    if (!('DecompressionStream' in window) || !('ResizeObserver' in window)) break;
-    const start = () => load(fig.dataset.map).then(d => setup(fig, d)).catch(err => console.warn('sector map:', err));
+  // Pages that build a map figure later (the map library) call SectorMaps.mount(fig) themselves.
+  function mount(fig) {
+    if (!('DecompressionStream' in window) || !('ResizeObserver' in window)) return;
+    const start = () => load(fig.dataset.map, fig.dataset.blocks).then(d => setup(fig, d)).catch(err => console.warn('sector map:', err));
     if ('IntersectionObserver' in window && location.hash !== '#map') {
       const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: '400px' });
       io.observe(fig);
     } else start();
   }
+  window.SectorMaps = { mount };
+  for (const fig of document.querySelectorAll('.sector-map[data-map]')) mount(fig);
 })();
