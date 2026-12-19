@@ -1,5 +1,5 @@
 // Guards the shared design system: gen/base.css must stay palette-free, and the site palette must
-// define every variable base.css relies on. Identical in all three wiki repos.
+// define every variable base.css relies on. Identical in every wiki repo (scripts/sync-shared.sh).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

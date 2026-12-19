@@ -3,12 +3,12 @@
 A complete, ad-free Mindustry reference generated straight from the game's own
 release jars, plus the official guides from MindustryGame/wiki.
 
-Live site: <https://mindustry.tail2b35ba.ts.net>, served through Tailscale Funnel. Its sister sites, the [Factorio Wiki](https://factorio.tail2b35ba.ts.net)
-([source](https://github.com/BlaiseBaptist/factorio-wiki)) and the
-[shapez.io Wiki](https://shapez.tail2b35ba.ts.net), run on the same machine behind
-one nginx proxy ([config](https://github.com/BlaiseBaptist/factorio-wiki/blob/main/hosting/nginx.conf))
-that routes by hostname. Every page header and footer links to both. Set
-`SISTER_URL` (Factorio) or `SHAPEZ_URL` when building to point the links elsewhere.
+Live site: <https://mindustry.tail2b35ba.ts.net>, served through Tailscale Funnel. Its sister
+wikis (Factorio, shapez.io, shapez 2, Space Engineers, Space Engineers 2 and Elden Ring
+Nightreign) run on the same machine, each on its own Tailscale node. The **Wikis** link in
+every page header (and **Other wikis** in the footer) opens `/wikis/`, which lists them all
+from `gen/wikis.mjs`. The [Factorio README](https://github.com/BlaiseBaptist/factorio-wiki#hosting-one-tailscale-node-per-wiki)
+lists every node and port.
 
 - `dumper/Dump.java` loads the game content headlessly from `server-release.jar`
   and dumps every item, liquid, block, unit, status effect, planet, sector, the
@@ -166,8 +166,9 @@ alternative for each dominated print. No other calculator requests are certified
 
 ## Hosting
 
-- Public traffic arrives through the shared nginx proxy on 127.0.0.1:8740, which
-  forwards every hostname except the Factorio and shapez ones here.
+- Public traffic arrives through this wiki's own Tailscale node (`mindustry`), whose
+  Funnel points at the nginx proxy on 127.0.0.1:8740 that the first three wikis share.
+  nginx forwards every hostname except the Factorio and shapez ones here.
 - `serve.py` serves `build/site` on 127.0.0.1:8747 (static files GET/HEAD only, no
   directory listings, no dotfiles, security headers).
 - The only writable part is the shared blueprint library at `/api/blueprints`,
@@ -203,6 +204,6 @@ server and checks that it answers. `./build.sh` alone only rebuilds the current 
 the nightly launchd job runs it. Only one build runs at a time.
 
 
-## Shared styling
+## Shared files
 
-`gen/base.css` is the design system shared by the Mindustry, Factorio and shapez.io wikis (header, nav, sister links, search, tables, chips, cards, buttons, forms, footer, 404). It is byte-identical in all three repos and uses only CSS variables for color; each site's `gen/style.css` defines its own palette in `:root` plus site-specific rules. The canonical copy lives in mindustry-wiki: edit it there and run `scripts/sync-base-css.sh` (copies it into the two sister checkouts). `tests/base-css.test.mjs` guards against hard-coded colors in base.css and a palette missing any contract variable.
+These files are byte-identical in every wiki repo: `gen/base.css`, the design system (header, nav, the Wikis link, search, tables, chips, cards, buttons, forms, footer, 404); `gen/wikis.mjs`, the list of wikis behind `/wikis/`; and the tests guarding them (`tests/base-css.test.mjs`, `tests/wikis.test.mjs`). base.css uses only CSS variables for color; each site's `gen/style.css` defines its own palette in `:root` plus site-specific rules. The canonical copies live here: edit them in this repo and run `scripts/sync-shared.sh`, which copies them into every sister checkout at `~/<name>-wiki` (`WIKIS_HOME` overrides). `tests/base-css.test.mjs` guards against hard-coded colors in base.css and a palette missing any contract variable; `tests/wikis.test.mjs` checks that every wiki's `/wikis/` page links to all the others.
