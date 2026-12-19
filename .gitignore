@@ -3,5 +3,5 @@ vendor/
 build/
 logs/
 data/
-packages/nn_packer/target/
-__pycache__/
+packages/*/target/
+.DS_Store

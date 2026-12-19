@@ -1,4 +1,4 @@
-// The map library API (serve.py /api/maps) with a stand-in for the game's map importer, plus the page gen.mjs writes.
+// The map library API (packages/mindustry-serve /api/maps) with a stand-in for the game's map importer, plus the page gen.mjs writes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
 import { deflateSync } from 'node:zlib';
+import { serverBin } from './helpers/server.mjs';
 
 const freePort = () => new Promise((resolve, reject) => {
   const s = createServer();
@@ -33,19 +34,18 @@ function call(port, method, path, { headers = {}, body } = {}) {
 }
 
 // Stands in for dumper/MapImport: fails on "broken" maps, otherwise writes the files the real one does.
-const IMPORTER = `#!/usr/bin/env python3
-import json, sys, zlib
-src, out, base = sys.argv[1:4]
-raw = zlib.decompress(open(src, "rb").read())
-if b"broken" in raw:
-    print("map import failed: java.io.IOException: Error reading region", file=sys.stderr); sys.exit(2)
-info = {"name": raw[4:].decode(), "author": "someone", "description": "", "w": 2, "h": 1, "planet": "erekir",
-        "waves": True, "attack": False, "pvp": False, "groundSpawns": 1, "flyerSpawns": 0,
-        "ores": {"beryllium": 1}, "wallOres": {}, "liquids": {}, "extra": "dropped"}
-open(f"{out}/{base}.info.json", "w").write(json.dumps(info))
-open(f"{out}/{base}.json", "w").write(json.dumps({"w": 2, "h": 1, "player": "sharded", "kinds": [], "cores": [], "spawns": []}))
-open(f"{out}/{base}.tiles", "wb").write(zlib.compress(bytes(4)))
-open(f"{out}/{base}.png", "wb").write(b"PNG")
+const IMPORTER = `#!/usr/bin/env node
+const fs = require('fs'), zlib = require('zlib');
+const [src, out, base] = process.argv.slice(2);
+const raw = zlib.inflateSync(fs.readFileSync(src));
+if (raw.includes('broken')) { console.error('map import failed: java.io.IOException: Error reading region'); process.exit(2); }
+const info = { name: raw.subarray(4).toString(), author: 'someone', description: '', w: 2, h: 1, planet: 'erekir',
+  waves: true, attack: false, pvp: false, groundSpawns: 1, flyerSpawns: 0,
+  ores: { beryllium: 1 }, wallOres: {}, liquids: {}, extra: 'dropped' };
+fs.writeFileSync(\`\${out}/\${base}.info.json\`, JSON.stringify(info));
+fs.writeFileSync(\`\${out}/\${base}.json\`, JSON.stringify({ w: 2, h: 1, player: 'sharded', kinds: [], cores: [], spawns: [] }));
+fs.writeFileSync(\`\${out}/\${base}.tiles\`, zlib.deflateSync(Buffer.alloc(4)));
+fs.writeFileSync(\`\${out}/\${base}.png\`, 'PNG');
 `;
 
 const msav = name => deflateSync(Buffer.from('MSAV' + name));
@@ -58,14 +58,14 @@ async function start(t) {
   writeFileSync(join(dir, 'importer'), IMPORTER);
   chmodSync(join(dir, 'importer'), 0o755);
   const port = await freePort();
-  const proc = spawn('python3', ['serve.py', String(port), dir, '127.0.0.1', '--prod'], {
+  const proc = spawn(serverBin(), [String(port), dir, '127.0.0.1', '--prod'], {
     env: { ...process.env, MAP_LIB: join(dir, 'maps'), MAP_IMPORTER: join(dir, 'importer'), BLUEPRINT_LIB: join(dir, 'lib.json') }, stdio: 'ignore',
   });
   t.after(() => proc.kill());
   for (let i = 0; i < 100; i++) {
     try { await call(port, 'GET', '/'); return { port, dir }; } catch { await new Promise(r => setTimeout(r, 50)); }
   }
-  throw new Error('serve.py did not start');
+  throw new Error('the server did not start');
 }
 
 const upload = (port, body, headers = FUNNEL) => call(port, 'POST', '/api/maps', { headers: { 'Content-Type': 'application/octet-stream', ...headers }, body });

@@ -7,6 +7,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
+import { serverBin } from './helpers/server.mjs';
 
 const freePort = () => new Promise((resolve, reject) => {
   const s = createServer();
@@ -42,14 +43,14 @@ async function start(t) {
   writeFileSync(join(dir, 'index.html'), '<!doctype html><title>x</title>');
   writeFileSync(join(dir, '404.html'), '<!doctype html><title>missing</title>');
   const port = await freePort();
-  const proc = spawn('python3', ['serve.py', String(port), dir, '127.0.0.1', '--prod'], {
+  const proc = spawn(serverBin(), [String(port), dir, '127.0.0.1', '--prod'], {
     env: { ...process.env, BLUEPRINT_LIB: join(dir, 'lib.json') }, stdio: 'ignore',
   });
   t.after(() => proc.kill());
   for (let i = 0; i < 100; i++) {
     try { await call(port, 'GET', '/'); return port; } catch { await new Promise(r => setTimeout(r, 50)); }
   }
-  throw new Error('serve.py did not start');
+  throw new Error('the server did not start');
 }
 
 const FUNNEL = { 'X-Forwarded-For': '203.0.113.9', 'X-Forwarded-Host': 'wiki.example', 'X-Forwarded-Proto': 'https', 'Tailscale-Funnel-Request': '?1' };
