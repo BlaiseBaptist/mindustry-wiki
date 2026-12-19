@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { serverBin } from './helpers/server.mjs';
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -21,7 +22,7 @@ function freePort() {
 async function startServer(t, siteDir, extraArgs = []) {
   const port = await freePort();
   const lib = join(siteDir, '_lib.json');
-  const proc = spawn('python3', ['serve.py', String(port), siteDir, '127.0.0.1', ...extraArgs], {
+  const proc = spawn(serverBin(), [String(port), siteDir, '127.0.0.1', ...extraArgs], {
     env: { ...process.env, BLUEPRINT_LIB: lib },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -30,7 +31,7 @@ async function startServer(t, siteDir, extraArgs = []) {
   t.after(() => { if (!proc.killed) proc.kill(); });
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 60; i++) {
-    if (proc.exitCode !== null) throw new Error(`serve.py exited ${proc.exitCode}: ${err}`);
+    if (proc.exitCode !== null) throw new Error(`the server exited ${proc.exitCode}: ${err}`);
     try {
       const res = await fetch(`${base}/`);
       await res.arrayBuffer();
@@ -39,7 +40,7 @@ async function startServer(t, siteDir, extraArgs = []) {
       await new Promise(r => setTimeout(r, 50));
     }
   }
-  throw new Error(`serve.py did not listen on ${port}: ${err}`);
+  throw new Error(`the server did not listen on ${port}: ${err}`);
 }
 
 function makeFixtureSite(t) {
@@ -55,12 +56,11 @@ function makeFixtureSite(t) {
   return dir;
 }
 
-test('serve.py config enables purplish dev theme off default 8747/127.0.0.1 unless overridden', () => {
-  const probe = (args, env = {}) => JSON.parse(execFileSync('python3', [
-    '-c',
-    'import json, sys, serve; r, p, h, d = serve.parse_config(sys.argv[1:]); print(json.dumps({"port": p, "host": h, "dev": d, "root": r.name}))',
-    ...args,
-  ], { env: { ...process.env, WIKI_DEV: '', DEV: '', ...env }, encoding: 'utf8' }));
+test('the server enables the purplish dev theme off default 8747/127.0.0.1 unless overridden', () => {
+  const probe = (args, env = {}) => {
+    const c = JSON.parse(execFileSync(serverBin(), [...args, '--print-config'], { env: { ...process.env, WIKI_DEV: '', DEV: '', ...env }, encoding: 'utf8' }));
+    return { ...c, root: c.root.split('/').pop() };
+  };
 
   assert.deepEqual(probe([]), { port: 8747, host: '127.0.0.1', dev: false, root: 'site' });
   assert.deepEqual(probe(['8757', 'build/site', '100.67.231.41']), { port: 8757, host: '100.67.231.41', dev: true, root: 'site' });
@@ -69,7 +69,7 @@ test('serve.py config enables purplish dev theme off default 8747/127.0.0.1 unle
   assert.deepEqual(probe([], { WIKI_DEV: '1' }), { port: 8747, host: '127.0.0.1', dev: true, root: 'site' });
 });
 
-test('serve.py injects purplish dev theme on dev HTML and skips caching', async t => {
+test('the server injects purplish dev theme on dev HTML and skips caching', async t => {
   const site = makeFixtureSite(t);
   const base = await startServer(t, site);
 
@@ -99,7 +99,7 @@ test('serve.py injects purplish dev theme on dev HTML and skips caching', async 
   assert.equal(await css.text(), ':root{--bg:#161616}\n');
 });
 
-test('serve.py with --prod serves untouched HTML and immutable versioned assets', async t => {
+test('the server with --prod serves untouched HTML and immutable versioned assets', async t => {
   const site = makeFixtureSite(t);
   const base = await startServer(t, site, ['--prod']);
 

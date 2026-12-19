@@ -13,8 +13,9 @@ Space Engineers 2 and Elden Ring Nightreign.
 `build.sh` fetches the latest Mindustry release (or `MINDUSTRY_VERSION`) into
 `vendor/` only when it changes, pulls the guides into `vendor/wiki`, compiles
 `dumper/*.java`, dumps the game data, runs `gen/gen.mjs` into `build/next` and
-swaps it in as `build/site`, one build at a time. With `cargo` installed it
-also builds the `packages/nn_packer` WASM packer used by blueprint export.
+swaps it in as `build/site`, one build at a time. It also builds the server
+(`packages/mindustry-serve`) and, with the `wasm32-unknown-unknown` target,
+the `packages/nn_packer` WASM packer used by blueprint export.
 
 - `dumper/Dump.java` loads the game headlessly from `server-release.jar` and
   writes all content, the tech trees and the logic instructions to
@@ -44,7 +45,7 @@ also builds the `packages/nn_packer` WASM packer used by blueprint export.
   (on Serpulo) node-free power layouts, and keeps the one that delivers the
   most, as a copyable schematic. Wall drills (plasma bores) aren't planned yet.
 - **Map library** (`/map-library/`, `gen/maplib.js`): upload a `.msav`;
-  `serve.py` loads it with the game (`dumper/MapImport.java`) and the page
+  the server loads it with the game (`dumper/MapImport.java`) and the page
   shows it with the same map and drill planner.
 - **Calculator** (`/calc/`, `gen/calc.js`, `gen/blueprint.js`): works back
   through a production chain to building counts, raw inputs and power, and
@@ -61,29 +62,33 @@ also builds the `packages/nn_packer` WASM packer used by blueprint export.
 ## Build, test, serve, deploy
 
 ```sh
-./build.sh            # full rebuild (JDK and Node needed)
+./build.sh            # full rebuild (JDK, Node and Rust needed)
 npm test              # node --test tests/*.test.mjs
 npm run test:drills   # after ./build.sh: plans pasted into real sectors in the game (dumper/DrillCheck.java)
-python3 serve.py      # serves build/site on 127.0.0.1:8747
+packages/mindustry-serve/target/release/mindustry-serve   # serves build/site on 127.0.0.1:8747
 ./deploy.sh           # fast-forward main to origin/main, build, restart the server, check it answers
 ```
 
-`serve.py [port] [root] [host]` defaults to `8747 build/site 127.0.0.1`
+The server takes `[port] [root] [host]`, defaulting to `8747 build/site 127.0.0.1`
 (`BIND_HOST` also sets the host). Any other port or host runs in dev mode (a
 "DEV" theme and no caching); `--dev`/`--prod` or `WIKI_DEV` override it.
 `BLUEPRINT_LIB` and `MAP_LIB` move the libraries, and `JAVA` or
-`MAP_IMPORTER` choose the map importer.
+`MAP_IMPORTER` choose the map importer. `--print-config` shows what it would use.
 
-On the host, launchd runs `com.blaise.mindustry-wiki.serve` (kept alive) and
-`com.blaise.mindustry-wiki.build` (daily at 05:17). `deploy.sh` restarts the
-server with `launchctl kickstart`.
+On the host, launchd runs `com.blaise.mindustry-wiki.serve` (kept alive, from
+`hosting/`) and `com.blaise.mindustry-wiki.build` (daily at 05:17). `deploy.sh`
+installs the serve job when `hosting/` changes it and otherwise restarts it
+with `launchctl kickstart`.
 
 ## Hosting
 
-- `serve.py` serves `build/site` on 127.0.0.1:8747: GET/HEAD only for static
-  files, no directory listings or dotfiles, security headers.
+- The server is Rust with no dependencies of its own: `packages/wiki-serve` is
+  the static server every wiki shares (GET/HEAD only, no directory listings or
+  dotfiles, security headers, a dev theme from `hosting/dev-theme.css`, the
+  default port from `hosting/serve.conf`), and `packages/mindustry-serve` adds
+  the two libraries below. It serves `build/site` on 127.0.0.1:8747.
 - This wiki is its own Tailscale node, `mindustry`, whose Funnel points
-  straight at `serve.py`. Every sister wiki works the same way on its own port.
+  straight at the server. Every sister wiki works the same way on its own port.
 
 ### Blueprint and map libraries
 
@@ -152,8 +157,11 @@ and 66 items (55 + 8 + 3). No other request is certified.
 
 `gen/base.css` (the design system, colors only through CSS variables),
 `gen/wikis.mjs` (the `/wikis/` list) and their tests
-(`tests/base-css.test.mjs`, `tests/wikis.test.mjs`) are byte-identical in
-every wiki repo; each site's `gen/style.css` sets its palette in `:root`.
+(`tests/base-css.test.mjs`, `tests/wikis.test.mjs`), and the static server
+`packages/wiki-serve` with `tests/wiki-serve.test.mjs` and
+`tests/helpers/wiki-serve.mjs`, are byte-identical in every wiki repo. Each
+site's `gen/style.css` sets its palette in `:root`, and its `hosting/serve.conf`
+and `hosting/dev-theme.css` set the server's port and dev theme.
 The canonical copies live here: edit them, then run `scripts/sync-shared.sh`
 to copy them to each sister checkout at `~/<name>-wiki` (`WIKIS_HOME`
 overrides `~`). The tests reject hard-coded colors or a missing palette

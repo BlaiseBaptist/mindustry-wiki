@@ -1,0 +1,19 @@
+# Static server shared by every wiki. CANONICAL COPY: mindustry-wiki/packages/wiki-serve.
+# Every sister repo carries a byte-identical copy (scripts/sync-shared.sh); never edit the copies by hand.
+[package]
+name = "wiki-serve"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "wiki-serve"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

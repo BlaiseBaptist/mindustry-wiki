@@ -23,6 +23,8 @@ fi
 if [[ -d vendor/wiki/.git ]]; then git -C vendor/wiki pull -q --ff-only || true; else git clone -q --depth 1 https://github.com/MindustryGame/wiki vendor/wiki; fi
 [[ -d node_modules/marked ]] || npm ci --silent || npm install --silent
 rm -rf build/next && mkdir -p build/classes build/next
+# The server (static files plus the blueprint and map libraries); deploy.sh restarts it.
+cargo build -q --release --manifest-path packages/mindustry-serve/Cargo.toml
 if command -v cargo >/dev/null 2>&1 && [ -f packages/nn_packer/Cargo.toml ]; then
   cargo build -q --lib --manifest-path packages/nn_packer/Cargo.toml --release --target wasm32-unknown-unknown
 fi
