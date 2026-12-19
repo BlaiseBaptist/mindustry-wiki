@@ -146,6 +146,42 @@ test('overdrive speeds generators up and raises power draw with the speed', asyn
   assert.ok(Math.abs(mix.power - 30 / 12 * 60) < 1e-9);
 });
 
+test('a pinned block count survives net power, overdrive and recipe changes until a rate is typed', async () => {
+  const od = { key: 'overdrive-dome', block: 'overdrive-dome', name: 'Overdrive Dome', size: 3, mult: 2.5,
+    effective: (60 * 2.5 + 1) / 61, power: 600, fuel: {}, range: 25, planets: ['serpulo'] };
+  const gens = { ...data,
+    resources: { ...resources, coal: { id: 9, name: 'Coal', type: 'item', planets: ['serpulo'] }, power: { id: 10, name: 'Power', type: 'power', planets: ['serpulo'] } },
+    blocks: { ...data.blocks, 'combustion-generator': { name: 'Combustion Generator', size: 1, canOverdrive: true },
+      'steam-generator': { name: 'Steam Generator', size: 2, canOverdrive: true }, 'coal-drill': { name: 'Coal Drill', size: 2 }, 'overdrive-dome': { name: 'Overdrive Dome', size: 3, power: 600 } },
+    recipes: [...recipes,
+      { block: 'combustion-generator', key: 'combustion-generator:coal', kind: 'power', inputs: { coal: .5 }, outputs: { power: 60 }, power: 0, planets: ['serpulo'] },
+      { block: 'steam-generator', key: 'steam-generator:coal', kind: 'power', inputs: { coal: .5 }, outputs: { power: 330 }, power: 0, planets: ['serpulo'] },
+      { block: 'coal-drill', key: 'coal-drill', kind: 'drill', inputs: {}, outputs: { coal: .5 }, power: 30, planets: ['serpulo'] }],
+    overdrive: [od] };
+  const near = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
+  const pinned = calculator(gens, undefined, '(applyPins(), { rate: state.targets[0].rate, count: compute().nodes[0].count, hash: hashOf() })');
+  const base = 'power=100&n.power=7&use.power=combustion-generator:coal&p=serpulo';
+
+  // Seven generators, whatever rate the link carried.
+  let r = await pinned(base);
+  assert.ok(near(r.count, 7) && near(r.rate, 7 * 60), JSON.stringify(r));
+  assert.match(r.hash, /n\.power=7/);
+  // Net power: each generator's coal drill takes 30 of its 60 power/s.
+  r = await pinned(base + '&gen=1');
+  assert.ok(near(r.count, 7) && near(r.rate, 7 * 30), JSON.stringify(r));
+  // Overdrive raises the output per generator; the count stays.
+  r = await pinned(base + '&od=overdrive-dome');
+  assert.ok(near(r.count, 7) && near(r.rate, 7 * 60 * od.effective), JSON.stringify(r));
+  // Another generator: seven of those instead.
+  r = await pinned(base.replace('combustion-generator', 'steam-generator'));
+  assert.ok(near(r.count, 7) && near(r.rate, 7 * 330), JSON.stringify(r));
+
+  // Typing (or stepping) a rate unpins the count, so the link no longer carries it.
+  const typed = await calculator(gens, undefined, '(setRate(state.targets[0], 100), applyPins(), { rate: state.targets[0].rate, hash: hashOf() })')(base + '&gen=1');
+  assert.equal(typed.rate, 100);
+  assert.doesNotMatch(typed.hash, /n\.power/);
+});
+
 test('made overdrive fuel covers the burn before the boost; supplied fuel does not need to', async () => {
   const fuel = {
     resources: { sand: { id: 0, name: 'Sand', type: 'item', planets: ['serpulo'] }, silicon: { id: 1, name: 'Silicon', type: 'item', planets: ['serpulo'] } },
