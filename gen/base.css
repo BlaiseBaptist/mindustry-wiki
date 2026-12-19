@@ -1,6 +1,6 @@
 /*
  * Shared wiki design system. CANONICAL COPY: mindustry-wiki/gen/base.css.
- * factorio-wiki and shapez-wiki carry a byte-identical copy (scripts/sync-base-css.sh);
+ * Every sister wiki repo carries a byte-identical copy (scripts/sync-shared.sh);
  * never edit the copies by hand.
  *
  * Every color comes from a custom property. Each site's gen/style.css defines the palette in
@@ -25,15 +25,14 @@ pre{background:var(--code-bg);border:1px solid var(--line);padding:.7em 1em;bord
 :not(pre)>code{background:var(--code-inline);padding:.05em .35em;border-radius:var(--r-xs)}
 kbd{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-xs);padding:0 .35em}
 
-/* ---- header, nav, sister links ---- */
+/* ---- header, nav ---- */
 header.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:1rem;padding:.5rem 1rem;background:var(--header-bg);backdrop-filter:blur(6px);border-bottom:2px solid var(--accent);flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:.5rem;font-weight:700;color:var(--accent);font-size:1.1rem}.brand img{width:28px;height:28px}
 header nav{display:flex;gap:.15rem;flex-wrap:wrap;align-items:center}
 header nav a{color:var(--fg);padding:.25rem .55rem;border-radius:var(--r-xs)}
 header nav a:hover,header nav a.cur{background:var(--panel2);text-decoration:none}
-header nav a.sister{color:var(--muted);border:1px solid var(--line)}
-header nav a.sister:hover{color:var(--accent);border-color:var(--accent);background:none}
-header nav a:not(.sister)+a.sister{margin-left:.5rem}
+header nav a.wikis{color:var(--muted);border:1px solid var(--line);margin-left:.5rem}
+header nav a.wikis:hover,header nav a.wikis.cur{color:var(--accent);border-color:var(--accent);background:none}
 
 /* ---- form controls ---- */
 :where(select,textarea,input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=button],[type=submit])){background:var(--inset);border:1px solid var(--line);color:var(--fg);padding:.4rem .6rem;border-radius:var(--r-sm);font:inherit}
@@ -122,6 +121,10 @@ a.tile:hover{border-color:var(--accent);text-decoration:none}
 .card:hover,.cards li a:hover{border-color:var(--accent);text-decoration:none}
 .card img,.cards li img{width:36px;height:36px;object-fit:contain}
 .card span,.cards li a>span{margin-left:auto;color:var(--muted)}
+.wikis{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.75rem;padding:0;list-style:none}
+.wikis li{display:flex;flex-direction:column;gap:.3rem;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:.8rem 1rem}
+.wikis li:hover{border-color:var(--accent)}.wikis li.here{border-color:var(--accent)}.wikis li.soon{opacity:.75}
+.wikis li b{font-size:1.1rem}.wikis li p{margin:0;color:var(--muted)}.wikis .tag{color:var(--accent);font-size:.85em}.wikis .src{font-size:.85em;margin-top:auto}
 .welcome{text-align:center;padding:2rem 0 1.5rem}.welcome h1{font-size:2.4rem}.welcome p{color:var(--muted);max-width:680px;margin:0 auto 1.2rem}
 
 /* ---- buttons ---- */
