@@ -82,11 +82,8 @@ server with `launchctl kickstart`.
 
 - `serve.py` serves `build/site` on 127.0.0.1:8747: GET/HEAD only for static
   files, no directory listings or dotfiles, security headers.
-- This wiki's own Tailscale node, `mindustry`, Funnels to an nginx proxy on
-  127.0.0.1:8740 that it shares with the Factorio and shapez.io wikis (config
-  in `factorio-wiki/hosting/nginx.conf`). nginx routes by hostname and sends
-  everything that isn't Factorio or shapez.io here. Newer sister wikis' nodes
-  Funnel straight to their own server.
+- This wiki is its own Tailscale node, `mindustry`, whose Funnel points
+  straight at `serve.py`. Every sister wiki works the same way on its own port.
 
 ### Blueprint and map libraries
 
@@ -108,7 +105,7 @@ outside `build/` so rebuilds keep them.
   - the local site: a loopback request with a `localhost`, `127.0.0.1` or
     `[::1]` Host and none of `X-Forwarded-For`, `X-Forwarded-Host`,
     `X-Forwarded-Proto`, `Forwarded` or the Tailscale headers, which
-    Tailscale and nginx always add.
+    Tailscale always adds.
 - Public uploads are rate limited per hour: 30 per client and 300 overall for
   blueprints, 10 and 60 for maps. Caps: 64 MB for the blueprint library,
   2000 maps and 1 GB for the map library. Clients that stall for 30 seconds

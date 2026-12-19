@@ -16,8 +16,8 @@ Admins can edit or remove any blueprint. They are:
     Tailscale-User-Login for them and strips any copy a client sends; Funnel (public) traffic never
     carries it and is marked with Tailscale-Funnel-Request.
   - the local site: requests made on this machine straight to the server (http://localhost:<port>).
-    Everything Tailscale proxies carries X-Forwarded-For/-Host (and the nginx front proxy adds
-    X-Forwarded-Proto), so a loopback request without them did not come through Tailscale. The
+    Everything Tailscale proxies carries X-Forwarded-For/-Host, so a loopback request without them
+    did not come through Tailscale. The
     Host must be localhost too, so a web page can't reach it by rebinding its own domain to
     127.0.0.1.
 Public uploads are rate limited, and the library has a total size cap.
