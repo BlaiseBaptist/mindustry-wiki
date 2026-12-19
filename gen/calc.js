@@ -29,6 +29,7 @@
     const h = new URLSearchParams(location.hash.slice(1));
     state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.noExcess = false; state.vaultIn = false; state.view = 'list'; state.od = ''; state.odFuel = false; state.imp = new Set(); state.def = { drill: '', pump: '' };
     let planetGiven = false, unitMin = false;
+    const pins = {};
     for (const [k, v] of h) {
       if (k === 'p') { state.planet = v; planetGiven = true; }
       else if (k === 'raw') v.split(',').filter(Boolean).forEach(x => state.raw.add(x));
@@ -45,11 +46,13 @@
       else if (k === 'imp') v.split(',').filter(x => R[x]).forEach(x => state.imp.add(x));
       else if (k === 'u') unitMin = v === 'min';
       else if (k.startsWith('b.')) state.boost[k.slice(2)] = v === '1';
+      else if (k.startsWith('n.')) { const n = +v; if (v.trim() && Number.isFinite(n) && n > 0) pins[k.slice(2)] = n; }
       else if (Object.hasOwn(R, k)) {
         const rate = +v;
         state.targets.push({ res: k, rate: v.trim() && Number.isFinite(rate) && rate >= 0 ? rate : 1 }); // converted below
       }
     }
+    for (const t of state.targets) if (pins[t.res]) t.pin = pins[t.res];
     if (!state.targets.length) state.targets.push({ res: 'silicon', rate: 1 });
     state.mul = unitMin ? 60 : 1;
     if (unitMin) for (const t of state.targets) t.rate /= 60;
@@ -59,9 +62,10 @@
   // title names the setup so browser history is readable). Typing a rate replaces the entry
   // instead of piling one up per keystroke.
   let typing = false;
-  function writeHash(push = true) {
+  function hashOf() {
     const h = new URLSearchParams();
     for (const t of state.targets) h.append(t.res, urlNum(t.rate * state.mul));
+    for (const t of state.targets) if (t.pin) h.set('n.' + t.res, urlNum(t.pin));
     h.set('p', state.planet);
     for (const [k, v] of Object.entries(state.use)) h.set('use.' + k, v);
     if (state.raw.size) h.set('raw', [...state.raw].join(','));
@@ -77,7 +81,10 @@
     if (state.imp.size) h.set('imp', [...state.imp].join(','));
     if (state.mul === 60) h.set('u', 'min');
     for (const [k, v] of Object.entries(state.boost)) if (v !== state.boostAll) h.set('b.' + k, v ? '1' : '0');
-    const hash = '#' + h.toString();
+    return '#' + h.toString();
+  }
+  function writeHash(push = true) {
+    const hash = hashOf();
     const fmtRate = t => urlNum(t.rate * state.mul) + (state.mul === 60 ? '/min' : '/s');
     document.title = state.targets.map(t => `${R[t.res]?.name ?? t.res} ${fmtRate(t)}`).join(' + ') + ' · Calculator · Mindustry Wiki';
     if (hash === location.hash) return;
@@ -835,8 +842,9 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
       const tpd = perTile(n.recipe), S = ceilN(shown(n.recipe, n.count)), whole = isWhole(shown(n.recipe, n.count));
       const tile = n.recipe.kind === 'pump' ? 'liquid tile' : 'ore tile', one = tpd ? tile : esc(b.name), lbl = k => tpd ? `${k} tiles` : `${k}×`, bn = k => tpd ? k / tpd : k;
       const ti = depth === 0 && n.ti != null ? n.ti : null;
+      const pinned = ti != null && state.targets[ti]?.pin ? ' class="pinned" title="Pinned: other settings keep this count until we type a new rate"' : '';
       const cnt = ti == null ? `<b>${lbl(S)}</b>`
-        : whole ? `<span class="bstep${tpd ? ' tiles' : ''}"><button type="button" data-bti="${ti}" data-bn="${bn(S - 1)}"${S <= 1 ? ' disabled' : ''} title="One ${one} fewer" aria-label="one ${tpd ? 'tile' : 'block'} fewer">−</button><b>${lbl(S)}</b><button type="button" data-bti="${ti}" data-bn="${bn(S + 1)}" title="One more ${one}" aria-label="one ${tpd ? 'tile' : 'block'} more">+</button></span>`
+        : whole ? `<span class="bstep${tpd ? ' tiles' : ''}"><button type="button" data-bti="${ti}" data-bn="${bn(S - 1)}"${S <= 1 ? ' disabled' : ''} title="One ${one} fewer" aria-label="one ${tpd ? 'tile' : 'block'} fewer">−</button><b${pinned}>${lbl(S)}</b><button type="button" data-bti="${ti}" data-bn="${bn(S + 1)}" title="One more ${one}" aria-label="one ${tpd ? 'tile' : 'block'} more">+</button></span>`
         : `<button type="button" class="bset" data-bti="${ti}" data-bn="${bn(S)}" title="Set the target to exactly ${tpd ? `${S} ${tile}s` : `${S} ${esc(b.name)}`}"><b>${lbl(S)}</b></button>`;
       right = `<span class="bld">${ic(b.icon)}${cnt}${ti != null && whole && !extractor ? '' : ` <span class="muted">(${extractor ? '100% on ordinary ground' : fmt(shown(n.recipe, n.count))})</span>`}</span>
 ${opts.length > 1 ? `<select class="pick" data-res="${n.res}">${pickOrder(opts).map(o => `<option value="${o.key}"${o === n.recipe ? ' selected' : ''}>${esc(recipeLabel(o))}</option>`).join('')}</select>` : `<a href="${b.url}">${esc(b.name)}</a>`}
@@ -853,6 +861,7 @@ ${n.recipe.power ? `<span class="pw">⚡ ${fmt(n.recipe.power * n.od * (extracto
   }
 
   function render(push = true) {
+    applyPins();
     writeHash(push);
     renderSetup();
     renderOut();
@@ -928,7 +937,7 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     const t = state.targets[popFor];
     if (!t) return;
     const wasUnit = perMin(t.res);
-    t.res = res;
+    t.res = res; delete t.pin;
     if (perMin(res) && !wasUnit && state.mul === 1 && state.targets.length === 1) { state.mul = 60; t.rate = 1 / 60; }
     closePicker();
     render();
@@ -1003,6 +1012,10 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     }
     t.rate = r1;
   }
+  // A count set with one block more/fewer stays pinned: whatever else changes, the target
+  // rate follows from that count until we type or step a new rate (setRate unpins).
+  function applyPins() { state.targets.forEach((t, i) => { if (t.pin) setBlocks(i, t.pin); }); }
+  function setRate(t, rate) { t.rate = rate; delete t.pin; }
   function renderOut() {
     const { nodes, T, genNode, onlyPower } = compute();
     const produced = nodes.filter(n => n.res === 'power').reduce((t, n) => t + n.rate, 0);
@@ -1099,7 +1112,7 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i
     if (st) {
       const t = state.targets[+st.dataset.ti], v = t.rate * state.mul, d = +st.dataset.step;
       const nv = v > 0 && (v < 1 || (v === 1 && d < 0)) ? (d > 0 ? v * 2 : v / 2) : Math.max(0, Math.round(v) + d);
-      if (Number.isFinite(nv)) t.rate = urlNum(nv) / state.mul;
+      if (Number.isFinite(nv)) setRate(t, urlNum(nv) / state.mul);
       render(); return;
     }
     const del = e.target.closest('.t-del');
@@ -1107,11 +1120,11 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i
   });
   $('c-out').addEventListener('click', e => {
     const bb = e.target.closest('[data-bti]');
-    if (bb && !bb.disabled) { setBlocks(+bb.dataset.bti, +bb.dataset.bn); render(); }
+    if (bb && !bb.disabled) { const t = state.targets[+bb.dataset.bti]; if (t) { t.pin = +bb.dataset.bn; render(); } }
   });
   $('c-targets').addEventListener('input', e => {
     const t = e.target; if (!t.classList.contains('t-rate') || !Number.isFinite(+t.value) || +t.value < 0 || t.value === '') return;
-    state.targets[+t.dataset.ti].rate = +t.value / state.mul;
+    setRate(state.targets[+t.dataset.ti], +t.value / state.mul);
     const first = typed(); typing = !first; writeHash(first); typing = true; renderOut();
   });
   $('c-pop-q').addEventListener('input', e => fillPicker(e.target.value));
