@@ -8,7 +8,9 @@ const wasmBytes = existsSync(wasmPath) ? readFileSync(wasmPath) : null;
 
 // Exercise the production calculator with real game data and URL options,
 // without duplicating any of its recipe selection or schematic logic.
-export function calculator(data, ref, api = 'factoryBlueprint(nodes)') {
+export function calculator(data, ref, api = 'factoryBlueprint(nodes)', { backend = 'legacy' } = {}) {
+  if (!['legacy', 'wasm'].includes(backend)) throw new Error(`Unknown blueprint backend: ${backend}`);
+  if (backend === 'wasm' && ref) throw new Error('A git ref is only supported by the legacy backend');
   const read = file => ref ? execFileSync('git', ['show', `${ref}:${file}`], { encoding: 'utf8' }) : readFileSync(file, 'utf8');
   const calc = read('gen/calc.js');
   const start = '  // events\n';
@@ -16,12 +18,13 @@ export function calculator(data, ref, api = 'factoryBlueprint(nodes)') {
   if (end < 0) throw new Error('Cannot find calculator setup');
   const script = new vm.Script(calc.slice(0, end) +
     `readHash(); const { nodes, T } = compute(); return ${api}; })();`, { filename: 'gen/calc.js' });
-  const generator = new vm.Script(read('gen/blueprint.js'), { filename: 'gen/blueprint.js' });
+  const generator = new vm.Script(read(backend === 'wasm' ? 'gen/blueprint-wasm.js' : 'gen/blueprint.js'));
+  const blueprintWasm = ROOT + 'packages/blueprint/target/wasm32-unknown-unknown/release/blueprint.wasm';
   return async hash => {
     const context = vm.createContext({
       fetch: async url => {
         if (String(url).includes('nn_packer.wasm') && wasmBytes) {
-          return { ok: true, arrayBuffer: async () => wasmBytes.buffer.slice(wasmBytes.byteOffset, wasmBytes.byteOffset + wasmBytes.byteLength) };
+          return new Response(wasmBytes, { headers: { 'Content-Type': 'application/wasm' } });
         }
         return { ok: true, json: async () => data };
       },
@@ -29,6 +32,10 @@ export function calculator(data, ref, api = 'factoryBlueprint(nodes)') {
       TextEncoder, TextDecoder, ...(globalThis.WebAssembly ? { WebAssembly } : {}), URLSearchParams, Blob, Response, CompressionStream, btoa, console
     });
     generator.runInContext(context);
+    if (backend === 'wasm') {
+      if (!existsSync(blueprintWasm)) throw new Error(`Build blueprint WASM first: ${blueprintWasm}`);
+      context.Blueprint = await context.createBlueprintWasm(new Response(readFileSync(blueprintWasm), { headers: { 'Content-Type': 'application/wasm' } }));
+    }
     return script.runInContext(context);
   };
 }

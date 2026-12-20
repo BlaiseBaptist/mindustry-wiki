@@ -1,6 +1,7 @@
 // Production chain calculator. State lives in the URL hash so links can be shared:
 //   #silicon=2&graphite=1&p=serpulo&use.sand=pulverizer&raw=coal,sand
 (async () => {
+  const workerUrl = typeof document !== 'undefined' ? document.currentScript?.dataset.blueprintWorker : null;
   const D = await fetch('/calc/data.json').then(r => r.json());
   const R = D.resources, B = D.blocks;
   const $ = id => document.getElementById(id);
@@ -25,8 +26,8 @@
   const resChip = r => `<a class="chip" href="${R[r]?.url ?? '#'}">${ic(R[r]?.icon)}<span>${esc(R[r]?.name ?? r)}</span></a>`;
 
   const state = { mul: 1, planet: 'serpulo', targets: [], use: {}, raw: new Set(), boostAll: false, boost: {}, selfPower: false, scrap: false, noExcess: false, vaultIn: false, view: 'list', od: '', odFuel: false, imp: new Set(), def: { drill: '', pump: '' } };
-  function readHash() {
-    const h = new URLSearchParams(location.hash.slice(1));
+  function readHash(hash = location.hash) {
+    const h = new URLSearchParams(hash.replace(/^#/, ''));
     state.targets = []; state.use = {}; state.raw = new Set(); state.boostAll = false; state.boost = {}; state.selfPower = false; state.scrap = false; state.noExcess = false; state.vaultIn = false; state.view = 'list'; state.od = ''; state.odFuel = false; state.imp = new Set(); state.def = { drill: '', pump: '' };
     let planetGiven = false, unitMin = false;
     const pins = {};
@@ -422,7 +423,7 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
   ]);
   const outputPorts = groups => Object.entries(groups).flatMap(([res, p]) =>
     (p.outlets ?? [p]).map((port, i, ps) => [res, port, outLabel(res, p) + (ps.length > 1 ? ` ${i + 1}/${ps.length}` : '')]));
-  const inputTransport = (p, erekir) => !erekir && p.rate > Blueprint.BUS_MAX ? ' using a phase conveyor' : '';
+  const inputTransport = (p, erekir, max = Blueprint.BUS_MAX) => !erekir && p.rate > max ? ' using a phase conveyor' : '';
   const inputCounts = ports => [...Object.entries(ports.items), ...Object.entries(ports.liquids)].filter(([, ps]) => ps.length > 1)
     .map(([res, ps]) => `${R[res].name}: ${ps.length} ${R[res].type === 'liquid' ? 'pipes' : ports.planet === 'erekir' ? 'ducts' : 'belts'}`).join(' · ');
   let wasmLoad;
@@ -486,6 +487,7 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
     const separatedFuel = stages.some(s => [...Object.keys(s.inputs), ...Object.keys(s.itemOutputs)].some(k => otherFuels.has(k)));
     const noExcess = state.noExcess || separatedFuel; // the checkbox can change while this encodes
     const draw = block => B[block]?.power ?? 0;
+    if (makePower) draw.blocks = Object.fromEntries(Object.keys(B).map(block => [block, draw(block)]));
     const net = state.selfPower || Object.keys(targets).length > 0;
     const generation = makePower ? { target: powerTarget, net, draw } : undefined;
     // Fractional fuel production provides a lower bound on the full-load
@@ -510,7 +512,7 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
         stages.some(s => !s.generation && s.liquidInputs.water)) {
       return { powerLimit: true, why: ['The generator cannot share internally pumped water with other machines in this layout. Mark water as supplied or choose a different generator.'] };
     }
-    const wasmSeed = typeof window !== 'undefined' ? ((Math.floor(Math.random() * 0x7fffffff) + 1) >>> 0) : 1;
+    const wasmSeed = 1; // Reproduce the same layout for a shared calculator URL.
     const factory = Blueprint.factory(plan, { combine: !erekir, erekir, overdrive: od && { ...od, internal }, noExcess, inputVault: state.vaultIn, wasmSeed, generation, gameVersion: D.version });
     if (factory.why) return without([factory.why]);
     const { lay, phase, copies } = factory;
@@ -634,18 +636,25 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
       const cell = t => ({ x: t.x, y: t.y, sz: t.size ?? 1 });
       const links = Blueprint.links(f.lay, b => (B[b]?.power ?? 0) > 0).map(([kind, a, b]) => [kind, cell(a), cell(b)]);
       let bin = ''; f.bytes.forEach(c => bin += String.fromCharCode(c));
-      return { ...f, tiles, links, b64: btoa(bin), count: tiles.length, width: f.lay.width, height: f.lay.height, ports: f.lay.ports };
+      return { ...f, busMax: Blueprint.BUS_MAX, tiles, links, b64: btoa(bin), count: tiles.length, width: f.lay.width, height: f.lay.height, ports: f.lay.ports };
     } catch (e) {
       console.error(e);
       return { why: [String(e)] };
     }
   }
-  let lastNodes = null;
   let bpRun = 0, bpPending = false;
   async function showBlueprint() {
     const run = ++bpRun;
     bpPending = true;
-    const bp = await blueprint(lastNodes);
+    if (showBlueprint.worker) showBlueprint.worker.terminate();
+    const worker = showBlueprint.worker = new Worker(workerUrl || '/assets/blueprint-worker.js');
+    const bp = await new Promise(resolve => {
+      worker.onmessage = ({ data }) => resolve(data.error ? { why: [data.error] } : data);
+      worker.onerror = e => resolve({ why: [e.message || 'Blueprint worker failed'] });
+      worker.postMessage({ hash: hashOf() });
+    });
+    worker.terminate();
+    if (showBlueprint.worker === worker) showBlueprint.worker = null;
     if (run !== bpRun) return; // a newer request replaced this one
     bpPending = false;
     window.__bp = bp; // for automated tests
@@ -676,7 +685,7 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
       bp.tiled && `<b>Tiled export:</b> ${bp.tiled.copies} copies ${esc(bp.tiled.direction)}, linked to one grid where power is needed. Feed the numbered ports listed in the schematic description.`,
       !bp.tiled && bp.copies > 1 && 'No combined layout fits with the marked port clearances and shared item inlets. Leave the ports and unit exits clear when placing copies.',
       ...vaultInputs(bp.ports).map(([label, v]) => `Feed raw items into ${chip('in', label)} (3×3 vault at ${v.at.join(', ')}): ${Object.entries(v.items).map(([res, rate]) => `<b>${fmtFeed(rate)}/s ${esc(R[res].name)}</b>`).join(', ')}.`),
-      ...items.map(([res, p, label]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', label)} from the ${p.from}${inputTransport(p, bp.erekir)}.`),
+      ...items.map(([res, p, label]) => `Feed <b>${fmtFeed(p.rate)}/s ${esc(R[res].name)}</b> into ${chip('in', label)} from the ${p.from}${inputTransport(p, bp.erekir, bp.busMax)}.`),
       ...liquids.map(([res, p, label]) => `Supply <b>${fmtFeed(p.rate)} units/s ${esc(R[res].name)}</b> at ${chip('in', label)} from the ${p.from}.`),
       esc(bp.fuel),
       ...products.map(([res, p, label]) => p.spare
@@ -694,7 +703,7 @@ ${cmpSort.col.startsWith('res:') ? `<p class="fuelsort">Sorted by <b>${ic(R[cmpS
       !bp.power && bp.ports.node && (bp.erekir ? `Connect the marked ${chip('in', 'POWER')} beam node to your grid from tile ${bp.ports.powerFeed.join(', ')}.` :
         `Connect any power node to your grid${bp.powerDraw ? ` (budget ${fmt(bp.powerDraw)} power/s per copy)` : ''}.`),
       bp.random && 'Random recipes reach the listed rate on average.',
-      !bp.erekir && items.some(([, p]) => p.rate > Blueprint.BUS_MAX) && 'Use a phase conveyor link at any inlet above one item bridge’s capacity.',
+      !bp.erekir && items.some(([, p]) => p.rate > bp.busMax) && 'Use a phase conveyor link at any inlet above one item bridge’s capacity.',
       esc(bp.logisticsNote)
     ].filter(Boolean).join(' ');
     const head = `<b>Working factory: ${esc(bp.title)}</b> <span class="muted">${bp.count} blocks · ${bp.width}×${bp.height} tiles${bp.copies > 1 ? ` per copy · build <b>${bp.copies}</b> copies for the full rates` : ''}${bp.phase ? ' · bus on phase conveyors' : ''}</span>
@@ -1027,7 +1036,6 @@ ${i > 0 ? `<button type="button" class="t-del" data-ti="${i}" aria-label="remove
     const lineName = l => esc(B[l.block].name) + (l.split || l.recipe.kind === 'drill' || l.recipe.kind === 'pump' ? ` <span class="muted">(${esc(R[l.res]?.name ?? l.res)})</span>` : '');
     const raws = Object.entries(primitives(nodes)).filter(([, v]) => v > 1e-9).sort((a, b) => b[1] - a[1]);
     const by = Object.entries(pool).filter(([, v]) => v > 1e-9); // byproducts nobody used
-    lastNodes = nodes;
     bpRun++; bpPending = false; // the blueprint panel is replaced below
     const keep = lastPlace && lastPlace.ev === window.event ? lastPlace : null; // not a later history/async render
     $('c-out').innerHTML = `<div class="calc-sum">
@@ -1041,6 +1049,15 @@ ${state.view === 'tree' ? flowHtml(nodes) : `<ul class="ctree">${nodes.map((n, i
     : n.odFuel && !nodes[i - 1]?.odFuel ? `<li class="gen-head muted">Fuel for one ${esc(odInfo().name)}:</li>${nodeHtml(n)}` : nodeHtml(n)).join('')}</ul>`}
 <p class="muted small">Drills and floor pumps are counted in ore or liquid tiles covered (ore wall tiles faced, for beam drills); their power and boost use assume fully covered buildings. Boosts only where ticked. Fractional numbers in brackets show exact need; build the rounded-up count.</p>`;
     restorePlace(keep);
+  }
+
+  if (typeof blueprintWorkerHash !== 'undefined') {
+    try {
+      readHash(blueprintWorkerHash);
+      const { nodes } = compute();
+      postMessage(await blueprint(nodes));
+    } catch (e) { postMessage({ error: String(e) }); }
+    return;
   }
 
   // events

@@ -1,0 +1,589 @@
+//! `tileCopies(lay, copies, {...})`: one combined schematic of several copies
+//! (gen/blueprint.js ~4195–4410).
+
+use std::collections::{HashMap, HashSet};
+
+use indexmap::IndexMap;
+use serde_json::Value;
+
+use crate::consts::{BUS_MAX, DIRS, MAX_LINKS, R, RANGE, SCHEM_MAX, SIDES, U};
+use crate::fixtures::{arg, arg_or_default, encode, undefined};
+use crate::js;
+use crate::minimize_phases::minimize_phases;
+use crate::pack_inlets::pack_inlets;
+use crate::registry::Outcome;
+use crate::shared::append;
+use crate::types::{Config, InputVault, Lay, OverdrivePorts, Ports, Pt, Rates, Tile, TileCopiesOpts};
+
+fn half(t: &Tile) -> i32 {
+    js::lo(t.size)
+}
+
+/// One candidate grid of copies.
+struct Grid {
+    cols: i32,
+    rows: i32,
+    pitch: i32,
+    width: i32,
+    height: i32,
+}
+
+/// `tileCopies(lay, copies, { balancedEight, verticalClearance, pitches })`. Treats a copy's
+/// rectangle as the repeat pitch; offers a combined schematic only if port clearances, transport
+/// and a single grid survive the seam. Ends with `packInlets` + `minimizePhases(result, BUS_MAX)`.
+/// `None` is `undefined`.
+///
+/// Tiles live in an arena (`arena`); `tiles` is the JS `tiles` array as arena indices, so
+/// `tiles.splice` does not disturb the indices `occupied`, `nodes` and `powered` hold (the JS
+/// keeps object references there).
+pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay> {
+    if copies < 2.0 || copies > (SCHEM_MAX * SCHEM_MAX) as f64 / (lay.width * lay.height) as f64 {
+        return None;
+    }
+    let ports = &lay.ports;
+    let native = ports.erekir();
+    let node_block = if native { "beam-node" } else { "power-node" };
+    let is_node = |t: &Tile| t.block == node_block;
+    let vc = opts.vertical_clearance;
+    // `Array.from({ length: copies })`.
+    let ncopies = copies as usize;
+    let mut layouts: Vec<Grid> = Vec::new();
+    for &pitch in &opts.pitches {
+        for i in 0..ncopies {
+            let cols = i as i32 + 1;
+            let rows = (copies / cols as f64).ceil() as i32;
+            layouts.push(Grid {
+                cols,
+                rows,
+                pitch,
+                width: lay.width * cols + pitch * (cols - 1),
+                height: lay.height * rows + (pitch + vc) * (rows - 1),
+            });
+        }
+    }
+    layouts.retain(|p| p.width.max(p.height) <= SCHEM_MAX);
+    layouts.sort_by_key(|g| (g.pitch, g.cols * g.rows, g.width.max(g.height)));
+
+    for &Grid {
+        cols,
+        rows,
+        pitch,
+        width,
+        height,
+    } in &layouts
+    {
+        let mut arena: Vec<Tile> = Vec::new();
+        let mut tiles: Vec<usize> = Vec::new();
+        let mut occupied: HashMap<Pt, usize> = HashMap::new();
+        let mut reserved: HashSet<Pt> = HashSet::new();
+        let mut nodes: Vec<usize> = Vec::new();
+        // JS quirk: `map.get(key(...p))` can be undefined, and the Set keeps it (`None` here).
+        let mut powered: HashSet<Option<usize>> = HashSet::new();
+        let has_vaults = ports.input_vaults.as_ref().is_some_and(|v| !v.is_empty());
+        let mut joined = Ports {
+            excess: None,
+            excesses: Some(vec![]),
+            input_vaults: has_vaults.then(Vec::new),
+            planet: native.then(|| "erekir".to_string()),
+            node: ports.node,
+            power_feed: ports.power_feed,
+            ..Default::default()
+        };
+        if let Some(g) = &ports.generation {
+            joined.generation = Some(g.iter().map(|(k, r)| (k.clone(), r * copies)).collect::<Rates>());
+        }
+        if let Some(od) = &ports.overdrive {
+            joined.overdrive = Some(OverdrivePorts {
+                at: vec![],
+                feeds: vec![],
+                targets: vec![],
+                ..od.clone()
+            });
+        }
+        let mut safe = true;
+        let mut i = 0usize;
+        while (i as f64) < copies && safe {
+            let ox = (i as i32 % cols) * (lay.width + pitch);
+            let oy = (i as i32 / cols) * (lay.height + pitch + vc);
+            let at = |p: Pt| [p[0] + ox, p[1] + oy];
+            let mut map: HashMap<Pt, usize> = HashMap::new();
+            for t in &lay.tiles {
+                let mut tile = t.clone_tile();
+                tile.x = t.x + ox;
+                tile.y = t.y + oy;
+                tile.copy = Some(i as i32);
+                tile.config = match t.links() {
+                    Some(l) => Some(Config {
+                        links: Some(l.clone()),
+                        ..Default::default()
+                    }),
+                    None => t.config.clone(),
+                };
+                let id = arena.len();
+                for dx in 0..t.size {
+                    for dy in 0..t.size {
+                        occupied.insert([tile.x + dx - half(t), tile.y + dy - half(t)], id);
+                    }
+                }
+                arena.push(tile);
+                tiles.push(id);
+                map.insert([t.x, t.y], id);
+                if is_node(t) {
+                    nodes.push(id);
+                }
+            }
+            for &p in &ports.powered {
+                powered.insert(map.get(&p).copied());
+                joined.powered.push(at(p));
+            }
+            // `clearPort(p, sign)`; `reserves(x, y)` is `reserved.insert`.
+            let clear_port = |reserved: &mut HashSet<Pt>, p: Pt, sign: i32, safe: &mut bool| {
+                let t = &arena[*map.get(&p).expect("JS: map.get(key(...p.at)) is undefined")];
+                let [dx, dy] = DIRS[t.rot as usize];
+                if !reserved.insert([t.x + sign * dx, t.y + sign * dy]) {
+                    *safe = false;
+                }
+            };
+            for (res, ps) in &ports.items {
+                for p in ps {
+                    append(
+                        &mut joined.items,
+                        res.clone(),
+                        crate::types::Port {
+                            at: at(p.at),
+                            ..p.clone()
+                        },
+                    );
+                    clear_port(&mut reserved, p.at, -1, &mut safe);
+                }
+            }
+            for (res, ps) in &ports.liquids {
+                for p in ps {
+                    append(
+                        &mut joined.liquids,
+                        res.clone(),
+                        crate::types::Port {
+                            at: at(p.at),
+                            ..p.clone()
+                        },
+                    );
+                    clear_port(&mut reserved, p.at, -1, &mut safe);
+                }
+            }
+            for (res, p) in &ports.products {
+                let mv = |o: &crate::types::ProductPort| crate::types::ProductPort {
+                    at: at(o.at),
+                    mark: at(o.mark),
+                    ..o.clone()
+                };
+                if !joined.products.contains_key(res) {
+                    let mut first = mv(p);
+                    first.rate = p.rate * copies;
+                    first.outlets = Some(vec![]);
+                    joined.products.insert(res.clone(), first);
+                }
+                for o in p.outlets_or_self() {
+                    joined.products[res].outlets.as_mut().unwrap().push(mv(o));
+                    if o.kind != "unit" {
+                        clear_port(&mut reserved, o.at, 1, &mut safe);
+                    } else {
+                        let [x, y] = at(o.mark);
+                        let side = SIDES.iter().position(|s| *s == o.side).map_or(-1, |i| i as i32);
+                        let [dx, dy] = DIRS[side as usize];
+                        let t = &arena[map[&o.at]];
+                        let span = 3.min(half(t));
+                        for d in 1..=4 {
+                            for w in -span..=span {
+                                if !reserved.insert([x + dx * d - dy * w, y + dy * d + dx * w]) {
+                                    safe = false;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            for p in &ports.byproducts {
+                joined.byproducts.push(crate::types::Byproduct {
+                    at: at(p.at),
+                    ..p.clone()
+                });
+                clear_port(&mut reserved, p.at, 1, &mut safe);
+            }
+            for p in &ports.seeds {
+                joined.seeds.push(crate::types::Seed {
+                    at: at(p.at),
+                    craft_at: at(p.craft_at),
+                    ..p.clone()
+                });
+            }
+            if has_vaults {
+                let vaults = joined.input_vaults.as_mut().unwrap();
+                vaults.extend(ports.input_vaults.as_ref().unwrap().iter().map(|v| InputVault {
+                    at: at(v.at),
+                    ..v.clone()
+                }));
+            }
+            if let Some(ex) = ports.excess {
+                joined.excesses.as_mut().unwrap().push(at(ex));
+                if let Some(side) = &ports.excess_side {
+                    joined.excess_sides.get_or_insert_with(Vec::new).push(side.clone());
+                }
+                clear_port(&mut reserved, ex, 1, &mut safe);
+            }
+            if let (Some(src), Some(od)) = (&ports.overdrive, joined.overdrive.as_mut()) {
+                od.at.extend(src.at.iter().map(|&p| at(p)));
+                od.targets.extend(src.targets.iter().map(|&p| at(p)));
+                od.feeds
+                    .extend(src.feeds.iter().map(|ps| ps.iter().map(|&p| at(p)).collect::<Vec<_>>()));
+            }
+            i += 1;
+        }
+        // A projector fed from its own copy's outlet is part of that fuel line; keep it.
+        if joined.overdrive.as_ref().is_some_and(|od| od.internal.is_none()) {
+            let center = |occupied: &HashMap<Pt, usize>, arena: &[Tile], p: Pt| -> (f64, f64) {
+                let t = &arena[occupied[&p]];
+                let d = (t.size - 1) as f64 / 2.0 - half(t) as f64;
+                (t.x as f64 + d, t.y as f64 + d)
+            };
+            let mut i = joined.overdrive.as_ref().unwrap().at.len() as isize - 1;
+            while i >= 0 {
+                let iu = i as usize;
+                i -= 1;
+                let od = joined.overdrive.as_ref().unwrap();
+                let covered = od.targets.iter().all(|&p| {
+                    let (x, y) = center(&occupied, &arena, p);
+                    od.at.iter().enumerate().any(|(j, &a)| {
+                        if iu == j {
+                            return false;
+                        }
+                        let (cx, cy) = center(&occupied, &arena, a);
+                        js::hypot2(cx - x, cy - y) <= od.range - 0.25
+                    })
+                });
+                if !covered {
+                    continue;
+                }
+                let removed: HashSet<Pt> = std::iter::once(od.at[iu]).chain(od.feeds[iu].iter().copied()).collect();
+                for p in &od.feeds[iu] {
+                    let t = &arena[occupied[p]];
+                    let [dx, dy] = DIRS[t.rot as usize];
+                    reserved.remove(&[t.x - dx, t.y - dy]);
+                }
+                let od = joined.overdrive.as_mut().unwrap();
+                od.at.remove(iu);
+                od.feeds.remove(iu);
+                joined.powered.retain(|p| !removed.contains(p));
+                for &n in &nodes {
+                    let t = &mut arena[n];
+                    let (nx, ny) = (t.x, t.y);
+                    // JS: `n.config.links` throws on a node without links.
+                    let links = t
+                        .config
+                        .as_mut()
+                        .and_then(|c| c.links.as_mut())
+                        .expect("JS: n.config.links");
+                    links.retain(|&[dx, dy]| !removed.contains(&[nx + dx, ny + dy]));
+                }
+                let keys: Vec<String> = joined.items.keys().cloned().collect();
+                for res in keys {
+                    let ps = joined.items.get_mut(&res).unwrap();
+                    ps.retain(|p| !removed.contains(&p.at));
+                    if ps.is_empty() {
+                        joined.items.shift_remove(&res);
+                    }
+                }
+                let mut j = tiles.len() as isize - 1;
+                while j >= 0 {
+                    let ju = j as usize;
+                    j -= 1;
+                    let t = &arena[tiles[ju]];
+                    if !removed.contains(&[t.x, t.y]) {
+                        continue;
+                    }
+                    for dx in 0..t.size {
+                        for dy in 0..t.size {
+                            occupied.remove(&[t.x + dx - half(t), t.y + dy - half(t)]);
+                        }
+                    }
+                    tiles.remove(ju);
+                }
+            }
+        }
+        if let Some(pf) = joined.power_feed {
+            if !reserved.insert(pf) {
+                safe = false;
+            }
+        }
+        if !safe || reserved.iter().any(|k| occupied.contains_key(k)) {
+            continue;
+        }
+        // Do not let adjacent copies dump items or liquids into one another.
+        for (&[x, y], &a) in &occupied {
+            for [dx, dy] in [DIRS[R as usize], DIRS[U as usize]] {
+                if let Some(&b) = occupied.get(&[x + dx, y + dy]) {
+                    let (ta, tb) = (&arena[a], &arena[b]);
+                    if ta.copy != tb.copy && !is_node(ta) && !is_node(tb) {
+                        safe = false;
+                    }
+                }
+            }
+        }
+        if native {
+            for &ai in &tiles {
+                let a = &arena[ai];
+                if a.block != "duct-bridge" && a.block != "reinforced-bridge-conduit" {
+                    continue;
+                }
+                let [dx, dy] = DIRS[a.rot as usize];
+                for d in 1..=4 {
+                    let b = occupied.get(&[a.x + dx * d, a.y + dy * d]).map(|&b| &arena[b]);
+                    let Some(b) = b.filter(|b| b.block == a.block) else {
+                        continue;
+                    };
+                    if b.copy != a.copy {
+                        safe = false;
+                    }
+                    break;
+                }
+            }
+        }
+        if !safe {
+            continue;
+        }
+        if !nodes.is_empty() && !native {
+            let mut connected: HashSet<i32> = HashSet::from([0]);
+            let reach =
+                |a: (i32, i32), b: (i32, i32)| js::hypot2((a.0 - b.0) as f64, (a.1 - b.1) as f64) <= RANGE as f64;
+            let join = |arena: &mut Vec<Tile>, a: usize, b: usize| {
+                let (ax, ay, bx, by) = (arena[a].x, arena[a].y, arena[b].x, arena[b].y);
+                link_push(&mut arena[a], [bx - ax, by - ay]);
+                link_push(&mut arena[b], [ax - bx, ay - by]);
+            };
+            let n_links = |t: &Tile| t.links().expect("JS: n.config.links").len();
+            while (connected.len() as f64) < copies {
+                let starts: Vec<usize> = nodes
+                    .iter()
+                    .copied()
+                    .filter(|&n| connected.contains(&arena[n].copy.unwrap_or(-1)) && n_links(&arena[n]) < MAX_LINKS)
+                    .collect();
+                let goals: Vec<usize> = nodes
+                    .iter()
+                    .copied()
+                    .filter(|&n| !connected.contains(&arena[n].copy.unwrap_or(-1)) && n_links(&arena[n]) < MAX_LINKS)
+                    .collect();
+                // (x, y, prev, origin)
+                let mut queue: Vec<(i32, i32, Option<usize>, Option<usize>)> = starts
+                    .iter()
+                    .map(|&n| (arena[n].x, arena[n].y, None, Some(n)))
+                    .collect();
+                let mut seen: HashSet<Pt> = HashSet::new();
+                let mut linked = false;
+                let mut qi = 0;
+                while qi < queue.len() {
+                    let (px, py, _, _) = queue[qi];
+                    let b = goals
+                        .iter()
+                        .copied()
+                        .find(|&b| reach((px, py), (arena[b].x, arena[b].y)));
+                    if let Some(b) = b {
+                        let bcopy = arena[b].copy;
+                        let mut next = b;
+                        let mut q = Some(qi);
+                        while let Some(qq) = q {
+                            let (qx, qy, qprev, qorigin) = queue[qq];
+                            if let Some(o) = qorigin {
+                                join(&mut arena, o, next);
+                                break;
+                            }
+                            let n = Tile {
+                                block: "power-node".into(),
+                                x: qx,
+                                y: qy,
+                                size: 1,
+                                rot: 0,
+                                config: Some(Config {
+                                    links: Some(vec![]),
+                                    ..Default::default()
+                                }),
+                                copy: bcopy,
+                                ..Default::default()
+                            };
+                            let id = arena.len();
+                            arena.push(n);
+                            join(&mut arena, id, next);
+                            tiles.push(id);
+                            nodes.push(id);
+                            occupied.insert([qx, qy], id);
+                            next = id;
+                            q = qprev;
+                        }
+                        connected.insert(bcopy.unwrap_or(-1));
+                        linked = true;
+                        break;
+                    }
+                    for x in 0.max(px - RANGE)..=(width - 1).min(px + RANGE) {
+                        for y in 0.max(py - RANGE)..=(height - 1).min(py + RANGE) {
+                            let k = [x, y];
+                            if !seen.contains(&k)
+                                && !occupied.contains_key(&k)
+                                && !reserved.contains(&k)
+                                && reach((px, py), (x, y))
+                            {
+                                seen.insert(k);
+                                queue.push((x, y, Some(qi), None));
+                            }
+                        }
+                    }
+                    qi += 1;
+                }
+                if !linked {
+                    safe = false;
+                    break;
+                }
+            }
+        }
+        if !nodes.is_empty() && native {
+            let power_feed = joined.power_feed.expect("JS: key(...joined.powerFeed) of undefined");
+            let mut all: HashSet<Option<usize>> =
+                powered.iter().copied().chain(nodes.iter().map(|&n| Some(n))).collect();
+            let root = *occupied
+                .get(&joined.node.expect("JS: key(...joined.node) of undefined"))
+                .expect("JS: root");
+            let mut linked: HashSet<usize> = HashSet::new();
+            let ctx = BeamCtx { power_feed, node_block };
+            ctx.visit(root, &arena, &occupied, &all, &mut linked);
+            while linked.len() < all.len() {
+                let mut winner: Option<Pt> = None;
+                let mut coverage = linked.len();
+                for y in 0..height {
+                    for x in 0..width {
+                        let k = [x, y];
+                        if occupied.contains_key(&k) || reserved.contains(&k) {
+                            continue;
+                        }
+                        let id = arena.len();
+                        arena.push(Tile::new("beam-node", x, y, 0, 1));
+                        occupied.insert(k, id);
+                        all.insert(Some(id));
+                        linked.clear();
+                        ctx.visit(root, &arena, &occupied, &all, &mut linked);
+                        if linked.contains(&id) && linked.len() - 1 > coverage {
+                            winner = Some(k);
+                            coverage = linked.len() - 1;
+                        }
+                        occupied.remove(&k);
+                        all.remove(&Some(id));
+                        arena.pop();
+                    }
+                }
+                let Some([wx, wy]) = winner else {
+                    safe = false;
+                    break;
+                };
+                let id = arena.len();
+                arena.push(Tile::new("beam-node", wx, wy, 0, 1));
+                tiles.push(id);
+                occupied.insert([wx, wy], id);
+                all.insert(Some(id));
+                linked.clear();
+                ctx.visit(root, &arena, &occupied, &all, &mut linked);
+            }
+        }
+        if safe {
+            let candidate = Lay {
+                tiles: tiles.iter().map(|&i| arena[i].clone()).collect(),
+                width,
+                height,
+                ports: joined,
+                phase: lay.phase,
+                rows: lay.rows.clone(),
+                cols: Some(cols),
+                stacks: Some(rows),
+                gap: Some(pitch),
+                balanced_eight: Some(opts.balanced_eight),
+                ..Default::default()
+            };
+            if let Some(mut result) = pack_inlets(&candidate, false, &IndexMap::new()) {
+                minimize_phases(&mut result, BUS_MAX);
+                return Some(result);
+            }
+        }
+    }
+    None
+}
+
+/// `a.config.links.push(d)` (a node built here always has links).
+fn link_push(t: &mut Tile, d: Pt) {
+    t.config
+        .as_mut()
+        .and_then(|c| c.links.as_mut())
+        .expect("JS: a.config.links")
+        .push(d);
+}
+
+/// The Erekir beam-node reachability walk (`visit`).
+struct BeamCtx<'a> {
+    power_feed: Pt,
+    node_block: &'a str,
+}
+
+impl BeamCtx<'_> {
+    fn visit(
+        &self,
+        t: usize,
+        arena: &[Tile],
+        occupied: &HashMap<Pt, usize>,
+        all: &HashSet<Option<usize>>,
+        linked: &mut HashSet<usize>,
+    ) {
+        if !linked.insert(t) {
+            return;
+        }
+        let tile = &arena[t];
+        let h = half(tile);
+        for [dx, dy] in DIRS {
+            for i in 0..tile.size {
+                let x = if dx < 0 {
+                    tile.x - h
+                } else if dx > 0 {
+                    tile.x - h + tile.size - 1
+                } else {
+                    tile.x - h + i
+                };
+                let y = if dy < 0 {
+                    tile.y - h
+                } else if dy > 0 {
+                    tile.y - h + tile.size - 1
+                } else {
+                    tile.y - h + i
+                };
+                for d in 1..=10 {
+                    let k = [x + dx * d, y + dy * d];
+                    let b = occupied.get(&k).copied();
+                    if k == self.power_feed {
+                        break;
+                    }
+                    if !all.contains(&b) {
+                        continue;
+                    }
+                    // JS: `isNode(b)` / `visit(undefined)` throw when b is an undefined `powered` entry.
+                    let b = b.expect("JS: visit(undefined)");
+                    if arena[t].block == self.node_block || arena[b].block == self.node_block {
+                        self.visit(b, arena, occupied, all, linked);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+}
+
+// --- port-check adapters -----------------------------------------------------------------------
+
+pub fn check_tile_copies(args: &[Value]) -> Result<Outcome, String> {
+    let lay: Lay = arg(args, 0)?;
+    let copies: f64 = arg(args, 1)?;
+    let opts: TileCopiesOpts = arg_or_default(args, 2)?;
+    let out = tile_copies(&lay, copies, &opts);
+    Ok(Outcome::value(out.as_ref().map_or_else(undefined, encode)))
+}

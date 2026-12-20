@@ -15,7 +15,7 @@ Space Engineers 2 and Elden Ring Nightreign.
 `dumper/*.java`, dumps the game data, runs `gen/gen.mjs` into `build/next` and
 swaps it in as `build/site`, one build at a time. It also builds the server
 (`packages/mindustry-serve`) and, with the `wasm32-unknown-unknown` target,
-the `packages/nn_packer` WASM packer used by blueprint export.
+the Rust factory generator (`packages/blueprint`) and its neural packer (`packages/nn_packer`).
 
 - `dumper/Dump.java` loads the game headlessly from `server-release.jar` and
   writes all content, the tech trees and the logic instructions to
@@ -47,7 +47,7 @@ the `packages/nn_packer` WASM packer used by blueprint export.
 - **Map library** (`/map-library/`, `gen/maplib.js`): upload a `.msav`;
   the server loads it with the game (`dumper/MapImport.java`) and the page
   shows it with the same map and drill planner.
-- **Calculator** (`/calc/`, `gen/calc.js`, `gen/blueprint.js`): works back
+- **Calculator** (`/calc/`, `gen/calc.js`, `packages/blueprint`): works back
   through a production chain to building counts, raw inputs and power, and
   exports working factory blueprints. Options include making overdrive fuel
   inside the blueprint and generator plants (Combustion, Steam, Differential,
