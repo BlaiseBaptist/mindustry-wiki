@@ -14,12 +14,29 @@ node tests/measure-blueprints.mjs --legacy build/legacy
 node tests/measure-blueprints.mjs build/optimized
 ```
 
-Each run writes `metrics.json`. We sum width × height × copies across all 99 requests,
-excluding optional combined exports. On v160.8, the total fell from 23,082 to 20,685 tiles
-(10.38%). Fourteen requests improved and none grew. Wider folded shelves reduced Arkyid
-from three 24×35 copies to two 34×20 copies. Smaller modules can require more placements:
-high-rate silicon changed from six 30×7 copies to 83 4×2 copies, and cryofluid from three
-25×7 copies to fourteen 3×7 copies. The metric excludes external distribution belts and pipes.
+Each run writes `metrics.json`. For each request we score the total footprint of the required
+copies multiplied by 1.2 for each placement after the first:
+
+```text
+placement score = width × height × copies × 1.2^(copies − 1)
+```
+
+Lower is better. Two copies of a 40-tile layout score 96 and beat a 100-tile single layout;
+two 50-tile copies score 120 and lose. Ties favor fewer placements. We sum the scores of
+the 99 individual requests, not the penalty on their combined copy count. We report physical
+area and copies separately. Optional tiled exports and external distribution are excluded.
+
+Mindustry v160.8, same 99 requests:
+
+| Generator | Placements | Tiles | Placement score |
+| --- | ---: | ---: | ---: |
+| JavaScript reference | 160 | 23,082 | 31,771.16 |
+| Rust, area only | 262 | 20,685 | 2,065,553,641.78 |
+| Rust, placement penalty | 148 | 21,883 | 27,273.84 |
+
+The area-only score is dominated by high-rate silicon (83 separate copies). We now stack
+the smelter rows into one 42×39 factory with five outlets totaling 123.75/s. The Reign
+factory still needs two copies, but each is 38×31 rather than 38×37.
 
 ## Fixtures
 

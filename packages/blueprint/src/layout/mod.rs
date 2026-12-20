@@ -559,10 +559,11 @@ impl Ctx<'_> {
             let o = self.outs.get(res).expect("product outlet").clone();
             let mut port = outlet(self, &o, &p);
             if self.dedicated_outs.len() > 1
-                && a.dedicated
-                    .as_ref()
-                    .and_then(|d| d.output.as_ref())
-                    .is_some_and(|o| &o.0 == res)
+                && (a.split_raw
+                    || a.dedicated
+                        .as_ref()
+                        .and_then(|d| d.output.as_ref())
+                        .is_some_and(|o| &o.0 == res))
             {
                 let n = self.dedicated_outs.len() as f64;
                 port.outlets = Some(
@@ -570,7 +571,11 @@ impl Ctx<'_> {
                         .iter()
                         .map(|&t| {
                             let q = ProductPort {
-                                rate: p.rate / n,
+                                rate: if a.split_raw {
+                                    self.ts[t].rate.unwrap()
+                                } else {
+                                    p.rate / n
+                                },
                                 ..p.clone()
                             };
                             outlet(
