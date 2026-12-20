@@ -53,3 +53,8 @@ fn minimize_phases() {
 fn feed() {
     assert_passes("feed");
 }
+
+#[test]
+fn unit_tree_pack() {
+    assert_passes("unitTreePack");
+}
