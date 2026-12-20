@@ -14,7 +14,7 @@ path = "src/bin/port-check.rs"
 
 [dependencies]
 serde = { version = "1", features = ["derive", "rc"] }
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 indexmap = { version = "2", features = ["serde"] }
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 nn_packer = { path = "../nn_packer" }
