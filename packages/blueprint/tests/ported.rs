@@ -58,3 +58,18 @@ fn feed() {
 fn unit_tree_pack() {
     assert_passes("unitTreePack");
 }
+
+#[test]
+fn hub_anneal_pack() {
+    assert_passes("hubAnnealPack");
+}
+
+#[test]
+fn consolidate_hub_ports() {
+    assert_passes("consolidateHubPorts");
+}
+
+#[test]
+fn run_nn_packer() {
+    assert_passes("runNnPacker");
+}
