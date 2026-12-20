@@ -1533,7 +1533,11 @@ function calcPage() {
 </div>
 <div id="c-pop" class="pop" hidden><div class="pop-search"><input id="c-pop-q" type="search" placeholder="Search items, liquids, units…" autocomplete="off"></div><div id="c-pop-list" class="pop-list"></div></div>
 <div id="c-out"></div></div>`;
-  write('calc/index.html', page({ title: 'Production calculator', crumbs: [['/', 'Home'], [null, 'Calculator']], body: body + `<script src="${asset('blueprint.js')}" defer></script><script src="${asset('calc.js')}" defer></script>` }));
+  const workerFiles = ['blueprint-worker.js', 'blueprint-wasm.js', 'calc.js'].map(f => fs.readFileSync(path.join(ROOT, 'gen', f)));
+  const wasm = path.join(ROOT, 'packages/blueprint/target/wasm32-unknown-unknown/release/blueprint.wasm');
+  if (fs.existsSync(wasm)) workerFiles.push(fs.readFileSync(wasm));
+  const workerVersion = crypto.createHash('sha1').update(Buffer.concat(workerFiles)).digest('hex').slice(0, 10);
+  write('calc/index.html', page({ title: 'Production calculator', crumbs: [['/', 'Home'], [null, 'Calculator']], body: body + `<script src="${asset('calc.js')}" data-blueprint-worker="/assets/blueprint-worker.js?v=${workerVersion}" defer></script>` }));
 }
 
 // ---------- blueprint viewer ----------
@@ -1628,9 +1632,11 @@ for (const { map } of scanned) {
   if (map) fs.copyFileSync(path.join(path.dirname(SECTORS), 'maps', map), path.join(OUT, 'maps', map));
 }
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-for (const f of ['base.css', 'style.css', 'app.js', 'map.js', 'globe.js', 'drills.js', 'tech.js', 'calc.js', 'blueprint.js', 'blueprints.js', 'mapkinds.js', 'maplib.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
+for (const f of ['base.css', 'style.css', 'app.js', 'map.js', 'globe.js', 'drills.js', 'tech.js', 'calc.js', 'blueprint.js', 'blueprint-wasm.js', 'blueprint-worker.js', 'blueprints.js', 'mapkinds.js', 'maplib.js']) fs.copyFileSync(path.join(ROOT, 'gen', f), path.join(OUT, 'assets', f));
 const wasmSrc = path.join(ROOT, 'packages/nn_packer/target/wasm32-unknown-unknown/release/nn_packer.wasm');
 if (fs.existsSync(wasmSrc)) fs.copyFileSync(wasmSrc, path.join(OUT, 'assets/nn_packer.wasm'));
+const blueprintWasm = path.join(ROOT, 'packages/blueprint/target/wasm32-unknown-unknown/release/blueprint.wasm');
+if (fs.existsSync(blueprintWasm)) fs.copyFileSync(blueprintWasm, path.join(OUT, 'assets/blueprint.wasm'));
 let n = 0;
 for (const e of byRef.values()) { contentPage(e); n++; }
 numberedSectorPages();

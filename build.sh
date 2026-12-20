@@ -27,6 +27,7 @@ rm -rf build/next && mkdir -p build/classes build/next
 cargo build -q --release --manifest-path packages/mindustry-serve/Cargo.toml
 if command -v cargo >/dev/null 2>&1 && [ -f packages/nn_packer/Cargo.toml ]; then
   cargo build -q --lib --manifest-path packages/nn_packer/Cargo.toml --release --target wasm32-unknown-unknown
+  cargo build -q --lib --manifest-path packages/blueprint/Cargo.toml --release --target wasm32-unknown-unknown
 fi
 javac -nowarn -cp vendor/server-release.jar -d build/classes dumper/*.java 2>&1 | grep -v '^Note' || true
 java --enable-native-access=ALL-UNNAMED -Dicons=build/next/icons -cp build/classes:vendor/server-release.jar Dump build/data.json
