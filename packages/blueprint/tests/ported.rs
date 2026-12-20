@@ -48,3 +48,8 @@ fn plan() {
 fn minimize_phases() {
     assert_passes("minimizePhases");
 }
+
+#[test]
+fn feed() {
+    assert_passes("feed");
+}
