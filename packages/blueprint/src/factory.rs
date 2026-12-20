@@ -222,9 +222,29 @@ fn fits_schem(l: &Lay) -> bool {
     l.width.max(l.height) <= SCHEM_MAX
 }
 
-/// `total(f)` = area times copies.
-fn total(f: &FactoryOut) -> f64 {
-    area(&f.lay) as f64 * f.copies
+/// Count the full footprint, then charge 20% per additional placement.
+/// Only the bounded search (at most 64 copies) compares scores.
+fn placement_score(area: i32, copies: f64) -> f64 {
+    area as f64 * copies * 1.2_f64.powi(copies as i32 - 1)
+}
+
+fn score(f: &FactoryOut) -> f64 {
+    placement_score(area(&f.lay), f.copies)
+}
+
+fn better(a: &FactoryOut, b: &FactoryOut) -> bool {
+    let (x, y) = (score(a), score(b));
+    x < y || (x == y && a.copies < b.copies)
+}
+
+/// An armored inlet feeding a hub sustains 10 items/s, not the 11/s of a
+/// bridge chain. Reject overloaded candidates before comparing placements.
+fn hub_inputs_fit(lay: &Lay) -> bool {
+    lay.ports
+        .items
+        .values()
+        .flatten()
+        .all(|port| port.block != "armored-conveyor" || port.rate <= 10.0 + 1e-9)
 }
 
 /// `x?.length` truthy.
@@ -891,6 +911,7 @@ impl Core {
             p(33).turn().across().bay(),
             p(36).turn().across().bay().split(),
             p(38).turn().across().bay().split(),
+            p(38).turn().order(3).across().bay().split(),
             p(40).turn().across().bay().split(),
             p(30).turn().across().bay().split(),
             p(28).turn().across().bay().split(),
@@ -1270,10 +1291,16 @@ impl Core {
         let raw_len = fed.raw.len();
         if !erekir && self.overdrive.is_none() && self.generator.is_none() && fed.stages.len() == 1 && {
             let single = &fed.stages[0];
+            // A full row of twenty smelters consumes exactly two phase belts of sand
+            // and one of coal, and fills one output. Allow a partial final row.
+            let stacked = single.block == "silicon-smelter"
+                && single.count > 20.0
+                && single.count <= 20.0 * (SCHEM_MAX / 8) as f64
+                && single.inputs.get("coal") == Some(&1.5)
+                && single.inputs.get("sand") == Some(&3.0)
+                && single.item_outputs.get("silicon") == Some(&1.5);
             single.lane.is_none()
                 && single.size == 2
-                && single.count % 2.0 == 0.0
-                && single.count <= 30.0
                 && single.liquid_inputs.is_empty()
                 && single.liquid_outputs.is_empty()
                 && !single.random
@@ -1282,15 +1309,19 @@ impl Core {
                 && !single.guard.truthy()
                 && single.item_outputs.len() == 1
                 && single.direct.truthy()
-                && fed.product_belt <= BUS_MAX_PHASE + 1e-9
                 && raw_len == 2
                 && single.inputs.len() == 2
                 && fed.load > BUS_MAX_PHASE
-                && fed.raw.iter().all(|(k, &r)| {
-                    let input = single.inputs.get(k).copied().unwrap_or(f64::NAN);
-                    input <= BUS_MAX
-                        && (r <= BUS_MAX_PHASE || r <= 2.0 * BUS_MAX_PHASE && BUS_MAX_PHASE % (2.0 * input) == 0.0)
-                })
+                && (stacked
+                    || single.count % 2.0 == 0.0
+                        && single.count <= 30.0
+                        && fed.product_belt <= BUS_MAX_PHASE + 1e-9
+                        && fed.raw.iter().all(|(k, &r)| {
+                            let input = single.inputs.get(k).copied().unwrap_or(f64::NAN);
+                            input <= BUS_MAX
+                                && (r <= BUS_MAX_PHASE
+                                    || r <= 2.0 * BUS_MAX_PHASE && BUS_MAX_PHASE % (2.0 * input) == 0.0)
+                        }))
         } {
             let mut args = LayoutArgs::from_fed(fed);
             args.split_raw = true;
@@ -1871,7 +1902,7 @@ impl Core {
                     no_excess: self.no_excess,
                     combine: self.combine,
                 };
-                if let Some(h) = hub_anneal_pack(&fed, &opts) {
+                if let Some(h) = hub_anneal_pack(&fed, &opts).filter(hub_inputs_fit) {
                     if f.as_ref().is_none_or(|f| area(&h) < area(&f.lay)) {
                         let phase = h.phase;
                         f = Some(FactoryOut::with_phase(fed.clone(), h, phase, copies));
@@ -2010,11 +2041,7 @@ impl Core {
             let phase = t.phase;
             FactoryOut::with_phase(first.clone(), t, phase, 1.0)
         });
-        let prefer_tree = |f: &FactoryOut| {
-            combined_units
-                .as_ref()
-                .is_some_and(|cu| total(cu) < total(f) || f.copies > 1.0 && total(cu) == total(f))
-        };
+        let prefer_tree = |f: &FactoryOut| combined_units.as_ref().is_some_and(|cu| better(cu, f));
         let folded = self.try_verified_folded()?;
         if let Some(folded) = &folded {
             if folded.folded_fast.truthy() {
@@ -2031,7 +2058,7 @@ impl Core {
         };
         let hub_eligible = self.combine && !self.erekir && self.generation().is_none() && self.has_bus;
         let nn_combined = if hub_eligible && self.overdrive.is_none() {
-            run_nn_packer(&first, self.jam_free, opts.wasm_seed)
+            run_nn_packer(&first, self.jam_free, opts.wasm_seed).filter(hub_inputs_fit)
         } else {
             None
         };
@@ -2042,14 +2069,14 @@ impl Core {
                 no_excess: self.no_excess,
                 combine: self.combine,
             };
-            hub_anneal_pack(&first, &hub_opts)
+            hub_anneal_pack(&first, &hub_opts).filter(hub_inputs_fit)
         } else {
             None
         };
         if let Some(b) = &banked {
             if self.overdrive.is_some()
                 && b.lay.folded_lanes.truthy()
-                && js_hub.as_ref().is_none_or(|h| total(b) <= area(h) as f64)
+                && js_hub.as_ref().is_none_or(|h| score(b) < area(h) as f64)
             {
                 return Ok(Ok(b.clone()));
             }
@@ -2097,23 +2124,13 @@ impl Core {
                 copies += 1.0;
                 continue;
             };
-            // A few more, smaller copies can take less room in total (each copy's
-            // belt carries less). Take them only for a clear saving.
-            let limit = total(&f) * 0.95;
+            // Smaller modules must save enough space to justify every extra placement.
             let mut g_best: Option<FactoryOut> = None;
             let end = js::min2(scan, copies + 6.0);
-            // A single-machine module needs no shared bus. Probe that breakpoint
-            // directly, rather than generating every intermediate copy count.
-            let module = match first.stages.as_slice() {
-                [s] if s.lane.is_none() && s.count > end && s.count <= 128.0 => Some(s.count),
-                _ => None,
-            };
-            for more in ((copies as i32 + 1)..=end as i32).map(f64::from).chain(module) {
+            for more in ((copies as i32 + 1)..=end as i32).map(f64::from) {
                 let fed = self.sized(more, 1.0, None)?;
                 if let Some(g) = self.try_fueled(fed, more)? {
-                    let best_total = g_best.as_ref().map_or(total(&f), total);
-                    let threshold = if Some(more) == module { total(&f) * 0.6 } else { limit };
-                    if total(&g) <= threshold && total(&g) < best_total {
+                    if better(&g, g_best.as_ref().unwrap_or(&f)) {
                         g_best = Some(g);
                     }
                 }
@@ -2127,15 +2144,15 @@ impl Core {
                 Hub,
             }
             let mut which = Winner::Best;
-            let mut winner0_total = total(&best);
+            let mut incumbent = &best;
             if let Some(b) = &banked {
-                if total(b) < total(&best) {
+                if better(b, &best) {
                     which = Winner::Banked;
-                    winner0_total = total(b);
+                    incumbent = b;
                 }
             }
             if let Some(h) = &hub_out {
-                if (area(&h.lay) as f64) < winner0_total {
+                if better(h, incumbent) {
                     which = Winner::Hub;
                 }
             }
@@ -2422,4 +2439,18 @@ pub fn check_factory_core(args: &[Value]) -> Result<Outcome, String> {
     let (plan, opts) = decode_args(args)?;
     // factory passes factoryCore no `inputVault`.
     Ok(outcome(factory_core(&plan, &opts)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::placement_score;
+
+    #[test]
+    fn charge_each_placement_after_the_first() {
+        assert_eq!(placement_score(100, 1.0), 100.0);
+        assert_eq!(placement_score(50, 2.0), 120.0);
+        assert_eq!(placement_score(25, 3.0), 108.0);
+        assert!(placement_score(40, 2.0) < placement_score(100, 1.0));
+        assert!(placement_score(8, 83.0) > placement_score(210, 6.0));
+    }
 }

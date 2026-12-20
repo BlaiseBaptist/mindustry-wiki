@@ -69,56 +69,81 @@ impl Ctx<'_> {
 
     pub(super) fn split_raw(&mut self) -> Result<(), String> {
         self.lane_box = true;
-        let s = self.stages[0].clone();
         let n = self.lines[0].n;
-        let width = 2 * n;
+        if self.a.fed.product_belt <= BUS_MAX_PHASE + 1e-9 {
+            return self.split_row(n, 0, 0, 0);
+        }
+        // Leave a gap between the opposing underflow gates. Keep outlets on
+        // the east edge, rounding the short row up to a complete gate pair.
+        for first in (0..n).step_by(20) {
+            let count = ((n - first).min(20) + 1) / 2 * 2;
+            self.split_row(count, 2 * (20 - count), 8 * (first / 20), first)?;
+        }
+        Ok(())
+    }
+
+    fn split_row(&mut self, n: i32, ox: i32, oy: i32, preceding: i32) -> Result<(), String> {
+        let s = self.stages[0].clone();
+        let width = ox + 2 * n;
         let made = s.item_outputs.keys().next().cloned();
-        let gate = |i: i32| 2 * i + 1 - i % 2;
-        let out_rate = made
+        let gate = |i: i32| ox + 2 * i + 1 - i % 2;
+        let output = made
             .as_ref()
             .and_then(|m| s.item_outputs.get(m))
             .copied()
-            .unwrap_or(0.0)
-            * n as f64;
+            .unwrap_or(0.0);
+        let out_rate = output * n as f64;
         let mut collector = Vec::new();
         for i in 0..n {
-            let t = self.put(&s.block, 2 * i, 2, 0, None, 2)?;
+            let t = self.put(&s.block, ox + 2 * i, oy + 2, 0, None, 2)?;
             let (tx, ty) = (self.ts[t].x, self.ts[t].y);
             let b = self.body(tx, ty, 2, t, Some(s.clone()), Some(0), 0);
             self.crafters.push(b);
             if s.power {
                 self.consumers.push(b);
             }
-            let p = self.put1(PHASE, 2 * i + i % 2, 4, R)?;
+            let p = self.put1(PHASE, ox + 2 * i + i % 2, oy + 4, R)?;
             collector.push(self.tag(p, out_rate));
         }
-        let out = self.put1(PHASE, width, 4, R)?;
+        let out = self.put1(PHASE, width, oy + 4, R)?;
         self.reserve(out, 1);
-        self.tag(out, out_rate);
+        if self.a.fed.product_belt > BUS_MAX_PHASE + 1e-9 {
+            self.tag(out, out_rate.min(self.a.fed.product_belt - preceding as f64 * output));
+            self.dedicated_outs.push(out);
+        } else {
+            self.tag(out, out_rate);
+        }
         collector.push(out);
         self.chain(&collector)?;
         // JS quirk: `outs[undefined]` when the recipe makes no item.
-        self.outs.insert(
-            made.clone().unwrap_or_else(|| "undefined".into()),
-            Out {
+        self.outs
+            .entry(made.clone().unwrap_or_else(|| "undefined".into()))
+            .or_insert(Out {
                 t: out,
                 mark: None,
                 side: None,
-            },
-        );
+            });
         let raw_keys = self.raw_keys.clone();
         for (j, k) in raw_keys.iter().enumerate() {
-            let y = if j != 0 { 6 } else { 0 };
+            let y = oy + if j != 0 { 6 } else { 0 };
             let input = s.inputs.get(k).copied().unwrap_or(f64::NAN);
-            let cut = if self.raw(k) > BUS_MAX_PHASE + 1e-9 {
+            let rate = (self.raw(k) - preceding as f64 * input).min(n as f64 * input);
+            let cut = if rate > BUS_MAX_PHASE + 1e-9 {
                 js::round(BUS_MAX_PHASE / input) as i32
             } else {
                 n
             };
             let bank = |c: &mut Ctx, first: i32, stop: i32, step: i32, rate: f64| -> Result<(), String> {
                 let d = if step == 1 { R } else { crate::consts::L };
-                let mut rem = rate;
-                let t = c.put1(PHASE, if step == 1 { -1 } else { width }, y, d)?;
+                // On a short final row the first gate may be starved of the
+                // other input. Size downstream links for the full remaining
+                // machine load, not just the nominal inlet minus each tap.
+                let mut rem = if preceding > 0 {
+                    (input * (stop - first).abs() as f64).min(BUS_MAX_PHASE)
+                } else {
+                    rate
+                };
+                let t = c.put1(PHASE, if step == 1 { ox - 1 } else { width }, y, d)?;
                 c.reserve(t, -1);
                 let mut last = c.tag(t, rem);
                 c.append_item(k, last, rate);
@@ -137,12 +162,12 @@ impl Ctx<'_> {
                         last = c.tag(t, rem);
                     }
                     if j != 0 {
-                        c.put1("titanium-conveyor", x, 5, 3)?;
+                        c.put1("titanium-conveyor", x, oy + 5, 3)?;
                     }
                     c.put1(
                         "titanium-conveyor",
                         x,
-                        if j != 0 { 4 } else { 1 },
+                        oy + if j != 0 { 4 } else { 1 },
                         if j != 0 { 3 } else { U },
                     )?;
                     i += step;
@@ -150,11 +175,10 @@ impl Ctx<'_> {
                 Ok(())
             };
             if cut == n {
-                let r = self.raw(k);
-                bank(self, n - 1, -1, -1, r)?;
+                bank(self, n - 1, -1, -1, rate)?;
             } else {
                 bank(self, 0, cut, 1, BUS_MAX_PHASE)?;
-                let r = self.raw(k) - BUS_MAX_PHASE;
+                let r = rate - BUS_MAX_PHASE;
                 bank(self, n - 1, cut - 1, -1, r)?;
             }
         }

@@ -862,7 +862,10 @@ impl Ctx<'_> {
         let mut crafter_rows: Vec<usize> = (0..rows.len()).filter(|&i| rows[i].s.lane.is_none()).collect();
         {
             let rs = &*rows;
-            if a.fold_order == 1 {
+            if a.fold_order == 3 {
+                // Fit short panels into the stepped payload bay before placing taller rows.
+                crafter_rows.sort_by_key(|&i| (rs[i].height, -rs[i].w));
+            } else if a.fold_order == 1 {
                 js::sort_by(&mut crafter_rows, |&x, &y| {
                     let (a, b) = (&rs[x], &rs[y]);
                     if b.height - a.height != 0 {

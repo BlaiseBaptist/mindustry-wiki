@@ -39,7 +39,11 @@ test('the worker renders a high-rate factory from the calculator hash without th
     const bp = await promise;
     assert.ok(bp.lay, JSON.stringify(bp.why ?? bp.error));
     assert.ok(bp.busMax > 0);
-    assert.ok(bp.width * bp.height * bp.copies <= 664);
-    assert.ok(bp.copies * bp.ports.products.silicon.rate >= 123.75 - 1e-9);
+    // A tiny standalone smelter would need 83 placements for the same rate.
+    assert.equal(bp.copies, 1);
+    assert.ok(bp.width <= 64 && bp.height <= 64);
+    const silicon = bp.ports.products.silicon;
+    assert.equal(silicon.rate, 123.75);
+    assert.deepEqual(silicon.outlets.map(p => p.rate), [30, 30, 30, 30, 3.75]);
     assert.equal(Buffer.from(bp.b64, 'base64').subarray(0, 4).toString(), 'msch');
   });

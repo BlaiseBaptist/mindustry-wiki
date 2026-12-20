@@ -33,9 +33,13 @@ if (process.env.BP_CASE === undefined) {
       rows[i] = JSON.parse(stdout);
     }
   }));
-  const totalArea = rows.some(r => r.why) ? null : rows.reduce((sum, r) => sum + r.area * r.copies, 0);
-  writeFileSync(join(out, 'metrics.json'), JSON.stringify({ version: data.version, totalArea, cases: rows }, null, 2) + '\n');
-  console.log(`Mindustry ${data.version}; ${totalArea ?? 'incomplete'} tiles across all copies; table per schematic copy`);
+  const sum = value => rows.some(r => r.why) ? null : rows.reduce((n, r) => n + value(r), 0);
+  const totalArea = sum(r => r.area * r.copies);
+  const totalCopies = sum(r => r.copies);
+  const placementScore = sum(r => r.area * r.copies * 1.2 ** (r.copies - 1));
+  const metrics = { version: data.version, totalArea, totalCopies, placementScore, cases: rows };
+  writeFileSync(join(out, 'metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
+  console.log(`Mindustry ${data.version}; ${totalArea ?? 'incomplete'} tiles, ${totalCopies} copies, score ${placementScore}; table per copy`);
   console.table(rows.map(({ materials, buildings, inletCounts, ...row }) => row));
 } else {
   const blueprint = calculator(data, ref, undefined, options);
