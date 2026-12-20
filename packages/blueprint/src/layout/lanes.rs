@@ -10,7 +10,7 @@ use crate::consts::{BUS_MAX, BUS_MAX_PHASE, DIRS, L, PHASE, R, SERPULO_BRIDGE, S
 use crate::js::{self, Truthy};
 use crate::types::{Config, Stage};
 
-use super::ctx::{dir, hi, lo, Ctx, Out, T};
+use super::ctx::{dir, lo, Ctx, Out, T};
 
 /// A machine of a lane row (`{ s, sz, share, u, c }`).
 #[derive(Clone, Debug)]
@@ -1838,7 +1838,7 @@ impl Ctx<'_> {
                 prev: None,
             });
         } else {
-            let mut offer = |c: &Ctx, x: i32, y: i32, rot: i32, q: &mut Vec<Q>| {
+            let offer = |c: &Ctx, x: i32, y: i32, rot: i32, q: &mut Vec<Q>| {
                 if c.can_place(bx, x, y, target) {
                     q.push(Q {
                         x,

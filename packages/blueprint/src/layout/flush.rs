@@ -915,13 +915,13 @@ impl Ctx<'_> {
             let step = if east { 1 } else { -1 };
             let d = if east { R } else { L };
             let x_last = x_last_of(self, east);
-            let mut put_run = |c: &mut Ctx,
-                               x: i32,
-                               y: i32,
-                               r: i32,
-                               flow: f64,
-                               cur_run: &mut Option<Vec<T>>,
-                               path_runs: &mut Vec<Vec<T>>|
+            let put_run = |c: &mut Ctx,
+                           x: i32,
+                           y: i32,
+                           r: i32,
+                           flow: f64,
+                           cur_run: &mut Option<Vec<T>>,
+                           path_runs: &mut Vec<Vec<T>>|
              -> Result<T, String> {
                 let t = c.put1(PHASE, x, y, r)?;
                 c.tag(t, flow);

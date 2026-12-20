@@ -9,7 +9,7 @@ import vm from 'node:vm';
 const ROOT = new URL('../../', import.meta.url).pathname;
 const [out = '/tmp/fixtures', capArg = '25', filter = ''] = process.argv.slice(2);
 const CAP = Number(capArg);
-const site = process.env.SITE ?? `${process.env.HOME}/mindustry-wiki/build/site`;
+const site = process.env.SITE ?? join(ROOT, 'build/site');
 const data = JSON.parse(readFileSync(join(site, 'calc/data.json'), 'utf8'));
 const wasmPath = ROOT + 'packages/nn_packer/target/wasm32-unknown-unknown/release/nn_packer.wasm';
 const wasmBytes = readFileSync(wasmPath);

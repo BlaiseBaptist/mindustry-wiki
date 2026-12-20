@@ -189,14 +189,6 @@ pub struct Spot {
 }
 
 impl<'a> Ctx<'a> {
-    pub fn key(x: i32, y: i32) -> K {
-        (x, y)
-    }
-
-    pub fn tile(&self, t: T) -> &Tile {
-        &self.ts[t]
-    }
-
     /// `occupied.get(key(x, y))`.
     pub fn occ(&self, x: i32, y: i32) -> Option<T> {
         self.occupied.get(&(x, y)).copied()
@@ -213,10 +205,6 @@ impl<'a> Ctx<'a> {
     /// `tiles.get(key(x, y))`.
     pub fn at_tile(&self, x: i32, y: i32) -> Option<T> {
         self.tiles.get(&(x, y)).copied()
-    }
-
-    pub fn block(&self, t: T) -> &str {
-        &self.ts[t].block
     }
 
     pub fn tlo(&self, t: T) -> i32 {
@@ -438,17 +426,8 @@ impl<'a> Ctx<'a> {
         (x0, x1, y0, y1)
     }
 
-    pub fn is_bridge_block(&self, t: T) -> bool {
-        let b = &self.ts[t].block;
-        b == PHASE || b == self.bridge
-    }
-
     pub fn spot_xy(&self, s: usize) -> K {
         (self.spots[s].x, self.spots[s].y)
-    }
-
-    pub fn crafter_of(&self, t: T) -> Option<usize> {
-        self.crafters.iter().copied().find(|&c| self.bodies[c].t == t)
     }
 
     pub fn is_crafter_tile(&self, t: T) -> bool {

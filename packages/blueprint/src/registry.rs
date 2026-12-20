@@ -2,9 +2,7 @@
 //!
 //! An adapter (`check_<name>` next to the function in its module) decodes a recorded argument
 //! list into `types.rs` values, calls the Rust port and encodes what the JS would have returned.
-//! Every recorded function already has its line below; a module agent only fills in function
-//! bodies. To check another function, add ONE line in alphabetical order (so parallel branches
-//! merge cleanly) and record it in tests/port/capture.mjs `WRAP`.
+//! Add new adapters here and record them in tests/port/capture.mjs `WRAP`.
 
 use serde_json::Value;
 

@@ -313,16 +313,11 @@ pub fn undefined() -> Value {
 }
 
 /// `B[block].power` from the calculator data (`$SITE/calc/data.json`, default
-/// `~/mindustry-wiki/build/site`, as tests/port/capture.mjs). Empty if the file is missing.
+/// `build/site`, as tests/port/capture.mjs). Empty if the file is missing.
 pub fn block_power() -> &'static BlockPower {
     static POWER: OnceLock<BlockPower> = OnceLock::new();
     POWER.get_or_init(|| {
-        let site = std::env::var("SITE").unwrap_or_else(|_| {
-            format!(
-                "{}/mindustry-wiki/build/site",
-                std::env::var("HOME").unwrap_or_default()
-            )
-        });
+        let site = std::env::var("SITE").unwrap_or_else(|_| format!("{}/../../build/site", env!("CARGO_MANIFEST_DIR")));
         let Ok(text) = std::fs::read_to_string(format!("{site}/calc/data.json")) else {
             eprintln!("warning: {site}/calc/data.json not found; generation.draw is 0 for every block");
             return BlockPower::new();
@@ -343,7 +338,7 @@ pub struct Report {
     pub total: usize,
     /// Failing rows with their diffs (a panic or decode failure is a one-entry diff).
     pub failed: Vec<(Row, Vec<Diff>)>,
-    /// Rows whose port panicked (e.g. a `todo!()` stub).
+    /// Rows whose port panicked.
     pub panics: usize,
 }
 
@@ -354,7 +349,7 @@ pub fn check(fn_name: &str, case_filter: Option<&str>) -> Result<Report, String>
     use std::panic::{catch_unwind, AssertUnwindSafe};
     let run = adapter(fn_name).ok_or_else(|| format!("no adapter registered for `{fn_name}` (src/registry.rs)"))?;
     let rows = load_rows(fn_name, case_filter)?;
-    // Stubs panic with todo!(); report those per row instead of aborting.
+    // Report panics per row rather than aborting the whole comparison.
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     let mut failed = Vec::new();

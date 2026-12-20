@@ -559,12 +559,15 @@ impl Core {
 
     /// `foldWidths(fed)`.
     fn fold_widths(fed: &Fed) -> Vec<i32> {
-        match lane_tiers(fed) {
+        let mut widths = match lane_tiers(fed) {
             t if t >= 5 => vec![21, 24, 28, 32],
             4 => vec![19, 22, 26],
             3 => vec![12, 16, 20, 25, 28],
             _ => vec![10, 12, 16, 20, 24, 26, 28, 30],
-        }
+        };
+        // A wider shelf can remove a whole row of machines and their return lanes.
+        widths.extend([34, 38]);
+        widths
     }
 
     fn credits(&self) -> Option<IndexSet<String>> {
@@ -1700,11 +1703,16 @@ impl Core {
                 .any(|s| s.lane.is_some() || !s.liquid_inputs.is_empty() || !s.liquid_outputs.is_empty());
         if allow_banked_fold && self.fits(fed, BUS_MAX_PHASE, 0.0, None) && fed.stages.len() <= 10 && counts_small(fed)
         {
-            for fold in Self::fold_widths(fed) {
+            for (fold, order, split) in Self::fold_widths(fed)
+                .into_iter()
+                .flat_map(|w| [(w, 0, false), (w, 1, false), (w, 0, true)])
+            {
                 let mut args = LayoutArgs::from_fed(fed);
                 args.overdrive = od.clone();
                 args.fuel_near = fuel_near;
                 args.banked_lanes = true;
+                args.fold_order = order;
+                args.split_banks = split;
                 args.allow_shared_fuel = true;
                 args.fold = fold;
                 args.unit_turn = 1;
@@ -2091,18 +2099,24 @@ impl Core {
             };
             // A few more, smaller copies can take less room in total (each copy's
             // belt carries less). Take them only for a clear saving.
-            let limit = total(&f) * 0.88;
+            let limit = total(&f) * 0.95;
             let mut g_best: Option<FactoryOut> = None;
-            let mut more = copies + 1.0;
-            while more <= js::min2(scan, copies + 3.0) {
+            let end = js::min2(scan, copies + 6.0);
+            // A single-machine module needs no shared bus. Probe that breakpoint
+            // directly, rather than generating every intermediate copy count.
+            let module = match first.stages.as_slice() {
+                [s] if s.lane.is_none() && s.count > end && s.count <= 128.0 => Some(s.count),
+                _ => None,
+            };
+            for more in ((copies as i32 + 1)..=end as i32).map(f64::from).chain(module) {
                 let fed = self.sized(more, 1.0, None)?;
                 if let Some(g) = self.try_fueled(fed, more)? {
                     let best_total = g_best.as_ref().map_or(total(&f), total);
-                    if total(&g) <= limit && total(&g) < best_total {
+                    let threshold = if Some(more) == module { total(&f) * 0.6 } else { limit };
+                    if total(&g) <= threshold && total(&g) < best_total {
                         g_best = Some(g);
                     }
                 }
-                more += 1.0;
             }
             // `best` is `f` unless a later count won.
             let best_is_f = g_best.is_none();

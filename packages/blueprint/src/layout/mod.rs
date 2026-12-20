@@ -35,7 +35,7 @@ use crate::types::{
     Byproduct, Lay, LayRow, LayoutArgs, OverdrivePorts, Port, Ports, ProductPort, Pt, RawInlet, Seed, Stage,
 };
 
-use ctx::{hi, lo, Ctx, Line, T};
+use ctx::{Ctx, Line, T};
 
 /// `layout(order, args)`.
 ///

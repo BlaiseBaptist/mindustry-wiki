@@ -2930,7 +2930,7 @@ fn solve_cluster(
         js::sort_by(&mut rest, |a, b| energy(a) - energy(b));
         let mut run_seeds: Vec<&Vec<Node>> = vec![valid_seeds[0]];
         run_seeds.extend(rest.iter().take(2));
-        let mut consider = |cand: &[Node], global_best: &mut Option<Lay>| {
+        let consider = |cand: &[Node], global_best: &mut Option<Lay>| {
             if let Some(routed) = route_hub_candidate(cx, &metas, cand, cluster_raw, cluster_prods) {
                 if better_routed(global_best, &routed) {
                     let area = routed.width * routed.height;
@@ -3583,7 +3583,7 @@ pub fn hub_anneal_pack(fed: &Fed, opts: &HubOpts) -> Option<Lay> {
                 .map(|p| p.outlets.as_ref().map_or(1, |o| o.len() as i32))
                 .sum::<i32>()
     };
-    let mut consider_candidate = |cand: Option<Lay>, overall_best: &mut Option<Lay>| {
+    let consider_candidate = |cand: Option<Lay>, overall_best: &mut Option<Lay>| {
         let Some(cand) = cand else { return };
         let area = cand.width * cand.height;
         let ph = cand.tiles.iter().filter(|t| t.block == PHASE).count() as i32;

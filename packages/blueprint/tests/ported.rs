@@ -73,3 +73,13 @@ fn consolidate_hub_ports() {
 fn run_nn_packer() {
     assert_passes("runNnPacker");
 }
+
+#[test]
+fn layout() {
+    assert_passes("layout");
+}
+
+#[test]
+fn tile_copies() {
+    assert_passes("tileCopies");
+}

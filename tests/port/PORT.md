@@ -1,8 +1,25 @@
 # Porting gen/blueprint.js to Rust (packages/blueprint)
 
-Goal: a faithful Rust port of the calculator's blueprint generator (`gen/blueprint.js`), compiled
-to WASM for the browser and native for checks. Stage 1 is a *faithful* port: for every recorded
-call, the Rust function returns the same result as the JS. Layout improvements come later, in Rust.
+The calculator runs the Rust generator in a one-shot Web Worker. The JS generator remains
+the reference for fixtures and supplies the encoder used by drill plans. Before changing the
+search, the Rust port matched 1,994 layout calls and all 99 factory results. The factory search
+now intentionally differs; compare final footprints rather than expecting factory parity.
+
+## Footprint benchmark
+
+After `./build.sh`, run both backends with the same game data:
+
+```sh
+node tests/measure-blueprints.mjs --legacy build/legacy
+node tests/measure-blueprints.mjs build/optimized
+```
+
+Each run writes `metrics.json`. We sum width × height × copies across all 99 requests,
+excluding optional combined exports. On v160.8, the total fell from 23,082 to 20,685 tiles
+(10.38%). Fourteen requests improved and none grew. Wider folded shelves reduced Arkyid
+from three 24×35 copies to two 34×20 copies. Smaller modules can require more placements:
+high-rate silicon changed from six 30×7 copies to 83 4×2 copies, and cryofluid from three
+25×7 copies to fourteen 3×7 copies. The metric excludes external distribution belts and pipes.
 
 ## Fixtures
 
@@ -81,7 +98,7 @@ changing a type. Main types: `Stage`, `Plan`, `UnitLane`, `Fed` (+ `FedProduct`,
 `Generation`, `FactoryOpts`, `HubOpts`, `TileCopiesOpts`, `TiledLay`; factory results are in
 `factory.rs` (`FactoryOut`, `TileFallback`, `HorizonTile`).
 
-Module signatures (stubs `todo!()` until ported): `plan(&[Stage], &Rates, &IndexMap<String,
+Module signatures: `plan(&[Stage], &Rates, &IndexMap<String,
 String>, &IndexSet<String>) -> Result<Plan, String>`; `feed(&Plan, f64, &FeedOpts) -> Fed`;
 `direct_ports(&[Stage], &Rates, &IndexMap<String, FedProduct>, bool, bool) -> Option<Dedicated>`;
 `layout(&[Stage], &LayoutArgs) -> Result<Option<Lay>, String>`; `inlets_packed(&Lay) -> bool`;
@@ -90,8 +107,7 @@ Option<Lay>`; `minimize_phases(&mut Lay, f64)`; `consolidate_hub_ports(&mut Lay)
 `attach_input_vaults(&Lay) -> Option<Lay>`; `run_nn_packer(&Fed, bool, f64) -> Option<Lay>`;
 `hub_anneal_pack(&Fed, &HubOpts) -> Option<Lay>`; `unit_tree_pack(&Fed) -> Option<Lay>`;
 `factory`/`factory_core(&Plan, &FactoryOpts) -> Result<FactoryOut, String>`;
-`encode_raw`/`encode`, `links` (ported). An agent may change a signature inside its own module
-if the JS calls demand it; say so in the merge.
+`encode_raw`/`encode`, `links`.
 
 **Identity.** Everything is plain owned data (`Clone`); there is no `Rc<RefCell<_>>` except the
 shared `attempted` set. Stages are copied (`{...s}`) at every step that changes them and nothing

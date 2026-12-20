@@ -96,9 +96,7 @@ enum FromKind {
 
 struct Circuit<'r> {
     res: &'r str,
-    sources: Vec<usize>,
     sinks: Vec<usize>,
-    source_set: HashSet<usize>,
     foreign: IndexMap<T, Vec<Option<i32>>>,
     nodes: Vec<PNode>,
     network: IndexMap<K, usize>,
@@ -117,7 +115,6 @@ impl Ctx<'_> {
 
     pub(super) fn liquids(&mut self) -> Result<(), String> {
         let a = self.a;
-        let erekir = self.erekir;
         let liquids = &a.fed.liquids;
         let mut in_use: IndexSet<String> = IndexSet::new();
         for &c in &self.crafters {
@@ -697,9 +694,7 @@ impl Ctx<'_> {
         }
         let mut cir = Circuit {
             res,
-            sources: sources.clone(),
             sinks: sinks.clone(),
-            source_set,
             foreign,
             nodes: Vec::new(),
             network: IndexMap::new(),
