@@ -1,16 +1,52 @@
 //! `factory` and `factoryCore` (gen/blueprint.js ~7799–8588): choose copies and the best layout.
+//!
+//! # Identity
+//! factoryCore compares layouts by identity (`o.lay !== best.lay`, `o.lay === bestLay`) and
+//! packInlets may return its own argument, so every [`FactoryOut`] carries a `lay_id` naming the
+//! JS lay object it holds: a fresh id for each new layout, the same id where the JS reuses the
+//! object (spreads, `packInlets` on an already packed layout, `squeeze` keeping the original).
+//!
+//! # Shared power-node links
+//! packInlets builds its result from `cloneTile` copies, which share their `config` objects with
+//! the input layout's tiles (unless new phase links made it clone the power nodes). `factory`'s
+//! `minimizePhases` then reassigns `config.links` on the winner's nodes, which also changes them
+//! on the layout option the winner was packed from. The deferred `tileFallback` closure later packs
+//! that option again and sees the changed links. `FactoryOut.shares` records the option a packed
+//! layout shares configs with, and `factory` copies the changed links back into the closure's
+//! copy of that option (see [`DeferredTileFallback::shares`]).
 
+use std::cell::{Cell as StdCell, RefCell};
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use indexmap::IndexSet;
 use serde::ser::{SerializeMap, Serializer};
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::consts::{
+    BUS_MAX, BUS_MAX_PHASE, DUCT_MAX, PHASE, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_IMPORT_MAX, SCHEM_MAX,
+};
 use crate::fixtures::{arg, arg_or_default, block_power, encode};
+use crate::hub_anneal::hub_anneal_pack;
+use crate::hub_ports::{attach_input_vaults, run_nn_packer};
+use crate::js::{self, Truthy};
+use crate::layout::layout;
+use crate::minimize_phases::minimize_phases;
+use crate::pack_inlets::{inlets_packed, pack_inlets};
+use crate::plan::{direct_ports, feed};
 use crate::registry::Outcome;
-use crate::types::{FactoryOpts, Fed, Lay, LayoutArgs, Plan, TiledLay};
+use crate::tile_copies::tile_copies;
+use crate::types::{
+    FactoryOpts, Fed, FedProduct, FeedOpts, HubOpts, Lay, LayoutArgs, Overdrive, Plan, Rates, Stage, TileCopiesOpts,
+    TiledLay,
+};
+use crate::unit_tree::unit_tree_pack;
 
 /// `factory`/`factoryCore` result: `Err(why)` is the JS `{ why }`.
+///
+/// The functions themselves return `Result<FactoryResult, String>`: the outer `Err` is an
+/// exception the JS would throw (a layout error no catch accepts).
 pub type FactoryResult = Result<FactoryOut, String>;
 
 /// A chosen (or candidate) layout: `{ fed, lay, phase, copies, ... }`. factoryCore's layout
@@ -32,12 +68,36 @@ pub struct FactoryOut {
     pub tile_fallback: Option<TileFallback>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub horizon_tile: Option<HorizonTile>,
+    /// Which JS lay object `lay` is (see the module docs).
+    #[serde(skip)]
+    pub lay_id: u64,
+    /// The lay object whose tiles share `config` objects with `lay`'s (packInlets output).
+    #[serde(skip)]
+    pub shares: Option<u64>,
+}
+
+thread_local! {
+    static NEXT_LAY_ID: StdCell<u64> = const { StdCell::new(1) };
+}
+
+/// A new lay object identity.
+fn fresh_id() -> u64 {
+    NEXT_LAY_ID.with(|n| {
+        let id = n.get();
+        n.set(id + 1);
+        id
+    })
 }
 
 impl FactoryOut {
     /// `{ fed, lay, phase: lay.phase, copies }`.
     pub fn new(fed: Fed, lay: Lay, copies: f64) -> Self {
         let phase = lay.phase;
+        Self::with_phase(fed, lay, phase, copies)
+    }
+
+    /// `{ fed, lay, phase, copies }`.
+    pub fn with_phase(fed: Fed, lay: Lay, phase: bool, copies: f64) -> Self {
         FactoryOut {
             fed,
             lay,
@@ -47,7 +107,15 @@ impl FactoryOut {
             folded_fast: None,
             tile_fallback: None,
             horizon_tile: None,
+            lay_id: fresh_id(),
+            shares: None,
         }
+    }
+
+    /// `{ ..., args }`.
+    fn with_args(mut self, args: LayoutArgs) -> Self {
+        self.args = Some(Box::new(args));
+        self
     }
 }
 
@@ -69,17 +137,17 @@ pub enum TileFallback {
     Deferred(Box<DeferredTileFallback>),
 }
 
-/// The state the `tileFallback` closure in tryLayout (~line 8508) closes over: the layout
-/// options of that copy count, which of them was the winner (`o.lay === bestLay`; `None` if the
-/// winner came from `packed()` and matches no option), and the copy count.
-///
-/// Gotcha: in the JS the closure runs after `factory` has applied `minimizePhases` to the
-/// winning layout, and option layouts can share tile objects with it. Mirror any such sharing
-/// deliberately if the fixtures (or calc.js behavior) show it matters.
+/// The state the `tileFallback` closure in tryLayout (~line 8409) closes over: the layout
+/// options of that copy count (sorted), the winner's lay (`bestLay`), the copy count, and what
+/// `packed` needs (the factory context).
 #[derive(Clone, Debug)]
 pub struct DeferredTileFallback {
     pub options: Vec<FactoryOut>,
-    pub best: Option<usize>,
+    /// `bestLay`'s identity: options holding the same object are skipped.
+    pub best_lay: u64,
+    /// The option whose tiles share `config` objects with `bestLay` (it was packed from it).
+    /// `factory` mirrors its `minimizePhases` link changes on the winner into this option.
+    pub shares: Option<usize>,
     pub copies: f64,
     pub ctx: Rc<FactoryCtx>,
 }
@@ -115,29 +183,2201 @@ fn fn_marker<S: Serializer>(s: S) -> Result<S::Ok, S::Error> {
     m.end()
 }
 
-/// `factory(plan, { erekir, overdrive, noExcess, generation, gameVersion, combine, inputVault,
-/// wasmSeed })`: factoryCore plus minimizePhases / input vaults on the result.
-pub fn factory(plan: &Plan, opts: &FactoryOpts) -> FactoryResult {
-    let _ = (plan, opts);
-    todo!("port factory (gen/blueprint.js ~7799-7834)")
+// --- small helpers -----------------------------------------------------------------------------
+
+/// `/^(a|b|...)/.test(m)`.
+fn starts_any(m: &str, prefixes: &[&str]) -> bool {
+    prefixes.iter().any(|p| m.starts_with(p))
 }
 
-/// `factoryCore(plan, {...})`.
-pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> FactoryResult {
-    let _ = (plan, opts);
-    todo!("port factoryCore (gen/blueprint.js ~7836-8588)")
+/// `/a|b|.../.test(m)`.
+fn contains_any(m: &str, parts: &[&str]) -> bool {
+    parts.iter().any(|p| m.contains(p))
+}
+
+/// factoryCore's `foldCatch`.
+const FOLD_CATCH: &[&str] = &[
+    "no jam-free ",
+    "no conduit route for ",
+    "no room for ",
+    "a power node cannot reach",
+    "power nodes could not be joined",
+    "invalid item bridge link",
+    "overdrive",
+    "adjacent gates would narrow",
+];
+const OD_RANGE: &[&str] = &["within overdrive range", "overdrive fuel"];
+
+/// A layout call made without `attempted` always returns a layout; reading `.width` of
+/// `undefined` would throw this TypeError.
+fn lay_of(r: Result<Option<Lay>, String>) -> Result<Lay, String> {
+    r?.ok_or_else(|| "Cannot read properties of undefined (reading 'width')".to_string())
+}
+
+fn area(l: &Lay) -> i32 {
+    l.width * l.height
+}
+
+fn fits_schem(l: &Lay) -> bool {
+    l.width.max(l.height) <= SCHEM_MAX
+}
+
+/// `total(f)` = area times copies.
+fn total(f: &FactoryOut) -> f64 {
+    area(&f.lay) as f64 * f.copies
+}
+
+/// `x?.length` truthy.
+fn has_len(v: &Option<Vec<String>>) -> bool {
+    v.as_ref().is_some_and(|v| !v.is_empty())
+}
+
+/// `fed.products[res]`, which the JS dereferences without a check.
+fn product<'a>(fed: &'a Fed, res: &str, field: &str) -> Result<&'a FedProduct, String> {
+    fed.products
+        .get(res)
+        .ok_or_else(|| format!("Cannot read properties of undefined (reading '{field}')"))
+}
+
+/// `fed.stages.find(s => s.lane)?.lane?.length ?? 0`.
+fn lane_tiers(fed: &Fed) -> usize {
+    fed.stages.iter().find_map(|s| s.lane.as_ref()).map_or(0, Vec::len)
+}
+
+/// `fed.stages.every(s => s.count <= (s.block === 'water-extractor' ? 24 : 12))`.
+fn counts_small(fed: &Fed) -> bool {
+    fed.stages
+        .iter()
+        .all(|s| s.count <= if s.block == "water-extractor" { 24.0 } else { 12.0 })
+}
+
+/// The extra layout options factoryCore spreads in (`{ bankedLanes, fold, ... }`). Only truthy
+/// fields are set: every base they are spread over has the layout defaults for the others.
+#[derive(Clone, Copy, Default)]
+struct Profile {
+    banked_lanes: bool,
+    compact: bool,
+    fold: i32,
+    unit_turn: i32,
+    compact_across: bool,
+    fold_order: i32,
+    bay_first: bool,
+    split_banks: bool,
+    allow_shared_fuel: bool,
+}
+
+impl Profile {
+    fn fold(fold: i32) -> Self {
+        Profile {
+            fold,
+            ..Default::default()
+        }
+    }
+    fn turn(mut self) -> Self {
+        self.unit_turn = 1;
+        self
+    }
+    fn across(mut self) -> Self {
+        self.compact_across = true;
+        self
+    }
+    fn order(mut self, o: i32) -> Self {
+        self.fold_order = o;
+        self
+    }
+    fn bay(mut self) -> Self {
+        self.bay_first = true;
+        self
+    }
+    fn split(mut self) -> Self {
+        self.split_banks = true;
+        self
+    }
+    fn banked(mut self) -> Self {
+        self.banked_lanes = true;
+        self.compact = true;
+        self
+    }
+    fn shared_fuel(mut self) -> Self {
+        self.allow_shared_fuel = true;
+        self
+    }
+
+    fn apply(&self, a: &mut LayoutArgs) {
+        if self.banked_lanes {
+            a.banked_lanes = true;
+        }
+        if self.compact {
+            a.compact = true;
+        }
+        if self.fold != 0 {
+            a.fold = self.fold;
+        }
+        if self.unit_turn != 0 {
+            a.unit_turn = self.unit_turn;
+        }
+        if self.compact_across {
+            a.compact_across = true;
+        }
+        if self.fold_order != 0 {
+            a.fold_order = self.fold_order;
+        }
+        if self.bay_first {
+            a.bay_first = true;
+        }
+        if self.split_banks {
+            a.split_banks = true;
+        }
+        if self.allow_shared_fuel {
+            a.allow_shared_fuel = true;
+        }
+    }
+}
+
+// --- factoryCore -------------------------------------------------------------------------------
+
+/// factoryCore's closure state.
+struct Core {
+    ctx: Rc<FactoryCtx>,
+    erekir: bool,
+    overdrive: Option<Overdrive>,
+    no_excess: bool,
+    combine: bool,
+    has_bus: bool,
+    fuel_burn: Rates,
+    fueled: bool,
+    /// `plan.lines.find(s => s.generation)`.
+    generator: Option<Stage>,
+    /// `noExcess && hasBus` (a number when `hasBus` is `plan.tail.length`; only its truthiness
+    /// is ever used, and runNnPacker gets `!!noExcess`).
+    jam_free: bool,
+    item_cap: f64,
+    deep_bank: Vec<String>,
+    deep_bank_tries: u32,
+    why: Option<String>,
+}
+
+impl Core {
+    fn new(ctx: Rc<FactoryCtx>) -> Core {
+        let plan = &ctx.plan;
+        let o = &ctx.opts;
+        let has_bus = !plan.tail.is_empty()
+            || plan.lines.iter().any(|s| !s.inputs.is_empty())
+            || plan
+                .unit_lanes
+                .iter()
+                .any(|l| l.chain.iter().any(|s| !s.inputs.is_empty()));
+        let fuel_burn = o
+            .overdrive
+            .as_ref()
+            .and_then(|od| od.internal.clone())
+            .unwrap_or_default();
+        let fueled = !fuel_burn.is_empty();
+        let generator = plan.lines.iter().find(|s| s.generation.truthy()).cloned();
+        let deep_bank = plan
+            .unit_lanes
+            .iter()
+            .filter(|l| l.chain.len() >= 5)
+            .map(|l| l.res.clone())
+            .collect();
+        Core {
+            erekir: o.erekir,
+            overdrive: o.overdrive.clone(),
+            no_excess: o.no_excess,
+            combine: o.combine,
+            has_bus,
+            fuel_burn,
+            fueled,
+            generator,
+            jam_free: o.no_excess && has_bus,
+            item_cap: if o.erekir { DUCT_MAX } else { BUS_MAX },
+            deep_bank,
+            deep_bank_tries: 0,
+            why: None,
+            ctx,
+        }
+    }
+
+    fn generation(&self) -> Option<&crate::types::Generation> {
+        self.ctx.opts.generation.as_ref()
+    }
+
+    fn fuel_for(&self, boosters: f64) -> Rates {
+        let mult = self.overdrive.as_ref().map_or(1.0, |od| od.mult);
+        self.fuel_burn
+            .iter()
+            .map(|(res, burn)| (res.clone(), burn * 1.1 * mult * boosters))
+            .collect()
+    }
+
+    /// `generatorsFor(copies, draw)`.
+    fn generators_for(&self, copies: f64, draw: f64) -> Result<f64, String> {
+        let g = self
+            .generation()
+            .ok_or("Cannot read properties of undefined (reading 'target')")?;
+        let per = self.generator.as_ref().and_then(|s| s.generation).unwrap_or(f64::NAN);
+        Ok(js::max2(1.0, ((g.target / copies + draw) / per - 1e-9).ceil()))
+    }
+
+    /// `sized(copies, boosters = 1, generators = generator ? generatorsFor(copies) : 0)`.
+    fn sized(&self, copies: f64, boosters: f64, generators: Option<f64>) -> Result<Fed, String> {
+        let generators = match generators {
+            Some(g) => g,
+            None if self.generator.is_some() => self.generators_for(copies, 0.0)?,
+            None => 0.0,
+        };
+        let opts = FeedOpts {
+            erekir: self.erekir,
+            extra: self.fuel_for(boosters),
+            generators,
+        };
+        let mut fed = feed(&self.ctx.plan, copies, &opts);
+        fed.boosters = Some(boosters);
+        fed.generators = Some(generators);
+        Ok(fed)
+    }
+
+    fn fuel_od(&self, fed: &Fed) -> Option<Overdrive> {
+        if self.fueled {
+            let mut od = self.overdrive.clone().unwrap_or_default();
+            od.internal = Some(self.fuel_for(fed.boosters.unwrap_or(f64::NAN)));
+            Some(od)
+        } else {
+            self.overdrive.clone()
+        }
+    }
+
+    /// `overdrive && /within overdrive range|overdrive fuel/.test(m)`.
+    fn od_catch(&self, m: &str) -> bool {
+        self.overdrive.is_some() && contains_any(m, OD_RANGE)
+    }
+
+    /// `internalLiquids(f)`; `undefined` rates are NaN (every comparison false).
+    fn internal_liquids(&self, f: &Fed) -> Vec<(String, f64)> {
+        f.liquid_rates
+            .keys()
+            .map(|k| {
+                let r = if f.liquids.contains_key(k) {
+                    f.liquid_output_rates.get(k).copied().unwrap_or(f64::NAN)
+                } else if self.erekir {
+                    f.liquid_internal_rates.get(k).copied().unwrap_or(f64::NAN)
+                } else {
+                    js::max2(
+                        f.liquid_export_rates.get(k).copied().unwrap_or(0.0),
+                        f.liquid_max_producer.get(k).copied().unwrap_or(0.0),
+                    )
+                };
+                (k.clone(), r)
+            })
+            .collect()
+    }
+
+    fn pipes_fit(&self, f: &Fed) -> bool {
+        self.internal_liquids(f).iter().all(|(_, r)| *r <= PIPE_MAX + 1e-9)
+    }
+
+    /// `fits(f, max, load, raw)`.
+    fn fits(&self, f: &Fed, max: f64, load: f64, raw: Option<Vec<f64>>) -> bool {
+        let raw = raw.unwrap_or_else(|| js::values(&f.raw).collect());
+        !f.why.truthy()
+            && f.unit_fits
+            && js::max_of([load, f.product_belt].into_iter().chain(raw)) <= max + 1e-9
+            && f.belt <= self.item_cap + 1e-9
+            && self.pipes_fit(f)
+    }
+
+    /// `failure(f)`: the `{ why }` message.
+    fn failure(&self, f: &Fed) -> String {
+        if self.why.truthy() || f.why.truthy() {
+            return self.why.clone().or_else(|| f.why.clone()).unwrap_or_default();
+        }
+        let max = if self.has_bus && !self.erekir {
+            BUS_MAX_PHASE
+        } else {
+            self.item_cap
+        };
+        let n2 = |x: f64| js::num_str(js::to_fixed_num(x, 2));
+        let ms = js::num_str(max);
+        if !f.unit_fits {
+            return "the requested unit rate exceeds the payload lane capacity at the supported copy count".into();
+        }
+        if let Some((res, rate)) = f.raw.iter().find(|(_, r)| **r > max + 1e-9) {
+            return format!(
+                "{res} needs {} items/s on a remaining shared route limited to {ms} items/s",
+                n2(*rate)
+            );
+        }
+        if let Some((res, rate)) = self.internal_liquids(f).into_iter().find(|(_, r)| *r > PIPE_MAX + 1e-9) {
+            return format!(
+                "{res} needs {} units/s in a shared internal circuit limited to {} units/s",
+                n2(rate),
+                js::num_str(PIPE_MAX)
+            );
+        }
+        if f.belt > self.item_cap + 1e-9 {
+            return format!(
+                "a remaining crafter pickup needs {} items/s but carries at most {} items/s",
+                n2(f.belt),
+                js::num_str(self.item_cap)
+            );
+        }
+        if f.product_belt > max + 1e-9 {
+            return format!(
+                "the shared product outlet needs {} items/s (limit {ms} items/s)",
+                n2(f.product_belt)
+            );
+        }
+        format!(
+            "the remaining shared item circuit needs {} items/s (limit {ms} items/s)",
+            n2(js::min2(f.load, f.staged_load))
+        )
+    }
+
+    /// `canFold(fed)`.
+    fn can_fold(&self, fed: &Fed) -> bool {
+        let plan = &self.ctx.plan;
+        !self.erekir
+            && (plan.tail.is_empty()
+                || plan
+                    .tail
+                    .iter()
+                    .all(|k| !fed.stages.iter().any(|s| s.inputs.contains_key(k))))
+            && fed.stages.len() >= 2
+            && fed.unit_fits
+            && self.pipes_fit(fed)
+            && plan.credits.is_empty()
+            && !fed.stages.iter().any(|s| {
+                s.return_items.truthy()
+                    || has_len(&s.cyclic)
+                    || s.random
+                    || s.item_outputs.len() > 1
+                    || s.discard_items.truthy()
+                    || s.item_outputs.keys().any(|k| s.inputs.contains_key(k))
+                    || s.lane.is_none() && s.inputs.len() as i32 > s.size + 1
+            })
+    }
+
+    /// `foldWidths(fed)`.
+    fn fold_widths(fed: &Fed) -> Vec<i32> {
+        match lane_tiers(fed) {
+            t if t >= 5 => vec![21, 24, 28, 32],
+            4 => vec![19, 22, 26],
+            3 => vec![12, 16, 20, 25, 28],
+            _ => vec![10, 12, 16, 20, 24, 26, 28, 30],
+        }
+    }
+
+    fn credits(&self) -> Option<IndexSet<String>> {
+        Some(self.ctx.plan.credits.clone())
+    }
+
+    /// `squeeze(option)`: compact only the chosen wiring (option has `args`).
+    fn squeeze(&self, option: &FactoryOut) -> FactoryOut {
+        let mut rest = option.clone();
+        let Some(args) = rest.args.take() else {
+            return rest;
+        };
+        let mut a = *args;
+        a.compact = true;
+        let lay = match layout(&rest.fed.stages, &a) {
+            Ok(Some(lay)) => lay,
+            // Keep the uncompacted wiring. (`Ok(None)` cannot happen without `attempted`.)
+            _ => return rest,
+        };
+        if fits_schem(&lay) && area(&lay) <= area(&option.lay) {
+            rest.lay = lay;
+            rest.lay_id = fresh_id();
+            rest.shares = None;
+        }
+        rest
+    }
+
+    /// `packed(option)`.
+    fn packed(&mut self, option: Option<FactoryOut>) -> Option<FactoryOut> {
+        let option = option?;
+        let fitting = if option.args.is_some() {
+            self.squeeze(&option)
+        } else {
+            option.clone()
+        };
+        let backpressure =
+            self.jam_free && fitting.lay.ports.excess.is_none() && !fitting.fed.stages.iter().any(|s| s.random);
+        let products = &fitting.lay.ports.products;
+        let minimum =
+            backpressure && products.len() > 1 && products.values().all(|p| p.kind == "item" && p.at_least.truthy());
+        let raw = if minimum { fitting.fed.raw.clone() } else { Rates::new() };
+        let try_pack = |src: &FactoryOut| {
+            let same = inlets_packed(&src.lay);
+            pack_inlets(&src.lay, backpressure, &raw).map(|result| {
+                if same {
+                    (result, src.lay_id, src.shares)
+                } else {
+                    // Without new phase links (`extraPower`), every original tile's config
+                    // object is shared with the result.
+                    let extra_power = result.tiles[src.lay.tiles.len().min(result.tiles.len())..]
+                        .iter()
+                        .any(|t| t.block == PHASE);
+                    (result, fresh_id(), if extra_power { None } else { Some(src.lay_id) })
+                }
+            })
+        };
+        let result = try_pack(&fitting).or_else(|| {
+            if fitting.lay_id != option.lay_id {
+                try_pack(&option)
+            } else {
+                None
+            }
+        });
+        if let Some((lay, id, shares)) = result {
+            let mut out = fitting;
+            out.phase = lay.phase;
+            out.lay = lay;
+            out.lay_id = id;
+            out.shares = shares;
+            return Some(out);
+        }
+        self.why = Some("the item inlets could not be combined into full feeds and one remainder per item".into());
+        None
+    }
+
+    /// `tryVerifiedFolded()`.
+    fn try_verified_folded(&mut self) -> Result<Option<FactoryOut>, String> {
+        let ctx = Rc::clone(&self.ctx);
+        let plan = &ctx.plan;
+        let gv = ctx.opts.game_version.as_deref().unwrap_or("undefined");
+        if gv != "160.8"
+            || self.erekir
+            || self.no_excess
+            || self.overdrive.is_some()
+            || !plan.tail.is_empty()
+            || plan.unit_lanes.len() != 1
+            || plan.targets.len() != 1
+            || !plan.credits.is_empty()
+            || !["ground-factory", "air-factory", "naval-factory"].contains(&plan.unit_lanes[0].chain[0].block.as_str())
+            || plan.unit_lanes[0].chain.iter().any(|s| s.needs_erekir)
+        {
+            return Ok(None);
+        }
+        let lane = &plan.unit_lanes[0];
+        let tiers = lane.chain[1..]
+            .iter()
+            .map(|s| s.block.as_str())
+            .collect::<Vec<_>>()
+            .join(",");
+        let four = "additive-reconstructor,multiplicative-reconstructor,exponential-reconstructor";
+        let mut stock: Vec<String> = plan.lines.iter().map(|s| s.block.clone()).collect();
+        js::sort_strings(&mut stock);
+        let stock = stock.join(",");
+        let mixed = stock == "kiln,plastanium-compressor,silicon-arc-furnace";
+        let last_rate = lane.chain.last().and_then(|s| s.unit_rate).unwrap_or(f64::NAN);
+        let ratio = plan.targets.get(&lane.res).copied().unwrap_or(f64::NAN) / last_rate;
+        let p = Profile::fold;
+        let mut copies = 0.0;
+        let mut profiles: Option<Vec<Profile>> = None;
+        if tiers == format!("{four},tetrative-reconstructor")
+            && stock == "graphite-press,kiln,phase-weaver,plastanium-compressor,silicon-smelter,surge-smelter"
+            && ["reign", "toxopid", "eclipse", "corvus", "oct", "omura", "navanax"].contains(&lane.res.as_str())
+        {
+            if (ratio - 1.0).abs() < 1e-9 {
+                copies = 2.0;
+                profiles = Some(vec![
+                    p(21).turn().across(),
+                    p(24).turn().across(),
+                    p(26).turn().order(1),
+                    p(28).turn().order(2),
+                    p(35),
+                ]);
+            } else if (ratio - 4.0).abs() < 1e-9 {
+                copies = 5.0;
+                profiles = Some(vec![
+                    p(21).turn().across(),
+                    p(24).turn().across(),
+                    p(25).turn().across(),
+                    p(26).turn().order(1).across(),
+                    p(27).turn().order(1).across(),
+                    p(28).turn().across(),
+                    p(30).turn().order(1).across(),
+                    p(33).turn().across(),
+                    p(33).across(),
+                ]);
+            }
+        } else if tiers == four
+            && ((ratio - 4.0).abs() < 1e-9 || (ratio - if mixed { 1.5 } else { 1.0 }).abs() < 1e-9)
+            && ["scepter", "quad", "vela", "sei", "antumbra", "arkyid", "aegires"].contains(&lane.res.as_str())
+            && (mixed || stock == "graphite-press,kiln,plastanium-compressor,silicon-smelter")
+        {
+            copies = if ratio < 2.0 { 2.0 } else { 5.0 };
+            let width = if mixed { 24 } else { 27 };
+            profiles = Some(vec![
+                p(width).turn().order(2).across(),
+                p(19).turn().across(),
+                p(20).turn().across(),
+                p(22).turn().order(1).across(),
+                p(24).turn().order(1).across(),
+                p(27).turn(),
+                p(25),
+                p(31),
+            ]);
+        }
+        let Some(mut profiles) = profiles else {
+            return Ok(None);
+        };
+        if tiers != four {
+            let bay = p(33).turn().across().bay();
+            profiles.splice(0..0, [bay.split(), bay]);
+        }
+        let fed = self.sized(copies, 1.0, None)?;
+        let mut liquid_keys: Vec<String> = fed.liquids.keys().cloned().collect();
+        js::sort_strings(&mut liquid_keys);
+        if fed.why.truthy()
+            || !fed.unit_fits
+            || !self.pipes_fit(&fed)
+            || product(&fed, &lane.res, "atLeast")?.at_least
+            || liquid_keys.join(",") != "cryofluid,oil"
+        {
+            return Ok(None);
+        }
+        // At lower mixed-rule rates keep an already viable two-copy bus:
+        // its aligned west bank supports the shared, tiled export.
+        if mixed && copies == 2.0 && fed.staged_load <= BUS_MAX_PHASE + 1e-9 {
+            return Ok(None);
+        }
+        let mut lay: Option<Lay> = None;
+        for profile in &profiles {
+            let mut args = LayoutArgs::from_fed(&fed);
+            args.banked_lanes = true;
+            args.compact = true;
+            profile.apply(&mut args);
+            args.credits = self.credits();
+            let candidate = match lay_of(layout(&fed.stages, &args)) {
+                Ok(l) => l,
+                Err(e) => {
+                    if !starts_any(
+                        &e,
+                        &[
+                            "no jam-free ",
+                            "no conduit route for ",
+                            "no room for ",
+                            "a power node cannot reach",
+                            "power nodes could not be joined",
+                            "invalid item bridge link",
+                        ],
+                    ) {
+                        return Err(e);
+                    }
+                    continue;
+                }
+            };
+            if !fits_schem(&candidate) || !inlets_packed(&candidate) {
+                continue;
+            }
+            if lay.as_ref().is_none_or(|l| area(&candidate) < area(l)) {
+                lay = Some(candidate);
+            }
+            if profile.bay_first && profile.split_banks && copies == 5.0 {
+                break;
+            }
+            let a = area(lay.as_ref().unwrap());
+            if tiers == four && copies == 5.0 && a <= if mixed { 575 } else { 675 } {
+                break;
+            }
+        }
+        let Some(lay) = lay else {
+            return Ok(None);
+        };
+        let at: HashMap<String, usize> = lay
+            .tiles
+            .iter()
+            .enumerate()
+            .map(|(i, t)| (js::key(t.x, t.y), i))
+            .collect();
+        let block_at = |x: i32, y: i32| at.get(&js::key(x, y)).map(|&i| lay.tiles[i].block.as_str());
+        let (items, liquids) = (&lay.ports.items, &lay.ports.liquids);
+        if items.len() != fed.raw.len() || liquids.len() != fed.liquids.len() {
+            return Ok(None);
+        }
+        for (res, needed) in &fed.raw {
+            let ports = items.get(res).map_or(&[][..], Vec::as_slice);
+            if (js::sum(ports.iter().map(|p| p.rate)) - needed).abs() > 1e-9 {
+                return Ok(None);
+            }
+            for p in ports {
+                let t = at.get(&js::key(p.at[0], p.at[1])).map(|&i| &lay.tiles[i]);
+                let hop = t.and_then(|t| t.point());
+                let ok = p.rate > 0.0
+                    && p.rate <= BUS_MAX_PHASE + 1e-9
+                    && t.is_some_and(|t| t.block == PHASE)
+                    && hop.is_some_and(|h| {
+                        let t = t.unwrap();
+                        block_at(t.x + h[0], t.y + h[1]) == Some(PHASE)
+                    });
+                if !ok {
+                    return Ok(None);
+                }
+            }
+        }
+        for (res, needed) in &fed.liquids {
+            let ports = liquids.get(res).map_or(&[][..], Vec::as_slice);
+            if js::sum(ports.iter().map(|p| p.rate)) + 1e-9 < *needed
+                || ports
+                    .iter()
+                    .any(|p| !(p.rate > 0.0 && p.rate <= PIPE_MAX_EXTERNAL + 1e-9))
+            {
+                return Ok(None);
+            }
+        }
+        let folded_fast =
+            tiers != four || copies == 5.0 && (mixed || !["antumbra", "aegires"].contains(&lane.res.as_str()));
+        let mut out = FactoryOut::with_phase(fed, lay, true, copies);
+        out.folded_fast = Some(folded_fast);
+        Ok(Some(out))
+    }
+
+    /// `tryVerifiedBanked()`.
+    fn try_verified_banked(&mut self) -> Result<Option<FactoryOut>, String> {
+        let ctx = Rc::clone(&self.ctx);
+        let plan = &ctx.plan;
+        let stock = "silicon-smelter,graphite-press,kiln,plastanium-compressor,surge-smelter,phase-weaver";
+        let gv = ctx.opts.game_version.as_deref().unwrap_or("undefined");
+        if gv != "160.8"
+            || self.erekir
+            || self.no_excess
+            || self.fueled
+            || self.overdrive.as_ref().map(|o| o.block.as_str()) != Some("overdrive-dome")
+            || plan.unit_lanes.len() != 1
+            || plan.unit_lanes[0].chain.len() != 5
+            || plan.unit_lanes[0].chain[0].block != "ground-factory"
+            || plan.unit_lanes[0]
+                .chain
+                .iter()
+                .any(|s| s.naval.truthy() || s.needs_erekir)
+            || plan.targets.len() != 1
+            || !plan.tail.is_empty()
+            || !plan.credits.is_empty()
+            || plan
+                .lines
+                .iter()
+                .map(|s| s.block.as_str())
+                .collect::<Vec<_>>()
+                .join(",")
+                != stock
+        {
+            return Ok(None);
+        }
+        let lane = &plan.unit_lanes[0];
+        let copies = 2.0;
+        let fed = self.sized(copies, 1.0, None)?;
+        let mut liquid_keys: Vec<String> = fed.liquids.keys().cloned().collect();
+        js::sort_strings(&mut liquid_keys);
+        if fed.why.truthy()
+            || !fed.unit_fits
+            || !self.pipes_fit(&fed)
+            || product(&fed, &lane.res, "atLeast")?.at_least
+            || liquid_keys.join(",") != "cryofluid,oil"
+        {
+            return Ok(None);
+        }
+        let last_rate = lane.chain.last().and_then(|s| s.unit_rate).unwrap_or(f64::NAN);
+        let utilization = product(&fed, &lane.res, "rate")?.rate / last_rate;
+        if utilization < 0.726 || utilization > 0.809 {
+            return Ok(None);
+        }
+        let p = Profile::fold;
+        let profiles = [
+            p(33).turn().across().bay().split(),
+            p(33).turn().across().bay(),
+            p(36).turn().across().bay().split(),
+            p(38).turn().across().bay().split(),
+            p(40).turn().across().bay().split(),
+            p(30).turn().across().bay().split(),
+            p(28).turn().across().bay().split(),
+            p(26).turn().order(1).across(),
+            p(22).turn().across(),
+            p(25).turn().across(),
+            p(28).turn().order(1).across(),
+            p(32).turn().across(),
+            p(36).turn().across(),
+            Profile::default(),
+        ];
+        let mut lay: Option<Lay> = None;
+        for profile in &profiles {
+            let mut args = LayoutArgs::from_fed(&fed);
+            args.overdrive = self.overdrive.clone();
+            args.banked_lanes = true;
+            args.compact = true;
+            profile.apply(&mut args);
+            args.credits = self.credits();
+            let candidate = match lay_of(layout(&fed.stages, &args)) {
+                Ok(l) => l,
+                Err(e) => {
+                    if !starts_any(
+                        &e,
+                        &[
+                            "no jam-free ",
+                            "no conduit route for ",
+                            "no room for ",
+                            "a power node cannot reach",
+                            "power nodes could not be joined",
+                            "invalid item bridge link",
+                            "overdrive",
+                        ],
+                    ) && !(self.overdrive.is_some() && e.contains("within overdrive range"))
+                    {
+                        return Err(e);
+                    }
+                    continue;
+                }
+            };
+            if candidate.width.max(candidate.height) > SCHEM_IMPORT_MAX {
+                continue;
+            }
+            let (items, liquids) = (&candidate.ports.items, &candidate.ports.liquids);
+            let at: HashMap<String, usize> = candidate
+                .tiles
+                .iter()
+                .enumerate()
+                .map(|(i, t)| (js::key(t.x, t.y), i))
+                .collect();
+            let block_at = |x: i32, y: i32| at.get(&js::key(x, y)).map(|&i| candidate.tiles[i].block.as_str());
+            let mut ok = !fed.raw.keys().any(|res| !items.contains_key(res));
+            for (res, ps) in items {
+                if !ok {
+                    break;
+                }
+                if js::sum(ps.iter().map(|p| p.rate)) + 1e-9 < fed.raw.get(res).copied().unwrap_or(0.0)
+                    || ps.iter().filter(|p| p.rate < BUS_MAX_PHASE - 1e-9).count() > 1
+                {
+                    ok = false;
+                    break;
+                }
+                for p in ps {
+                    if !(p.rate > 0.0 && p.rate <= BUS_MAX_PHASE + 1e-9) {
+                        ok = false;
+                        break;
+                    }
+                    if p.rate < BUS_MAX_PHASE - 1e-9 {
+                        continue;
+                    }
+                    let t = at.get(&js::key(p.at[0], p.at[1])).map(|&i| &candidate.tiles[i]);
+                    let hop = t.and_then(|t| t.point());
+                    let linked = t.is_some_and(|t| t.block == PHASE)
+                        && hop.is_some_and(|h| {
+                            let t = t.unwrap();
+                            block_at(t.x + h[0], t.y + h[1]) == Some(PHASE)
+                        });
+                    if !linked {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            for (res, needed) in &fed.liquids {
+                if !ok {
+                    break;
+                }
+                let ps = liquids.get(res).map_or(&[][..], Vec::as_slice);
+                if js::sum(ps.iter().map(|p| p.rate)) + 1e-9 < *needed
+                    || ps.iter().any(|p| !(p.rate > 0.0 && p.rate <= PIPE_MAX_EXTERNAL + 1e-9))
+                {
+                    ok = false;
+                }
+            }
+            if ok && lay.as_ref().is_none_or(|l| area(&candidate) < area(l)) {
+                lay = Some(candidate);
+            }
+        }
+        Ok(lay.map(|lay| FactoryOut::with_phase(fed, lay, true, copies)))
+    }
+
+    /// tryLayout's `tryDirect(parallel)`.
+    fn try_direct(
+        &self,
+        fed: &Fed,
+        copies: f64,
+        fuel_near: bool,
+        parallel: bool,
+    ) -> Result<Option<FactoryOut>, String> {
+        let dedicated = if self.pipes_fit(fed) {
+            direct_ports(&fed.stages, &fed.raw, &fed.products, self.erekir, parallel)
+        } else {
+            None
+        };
+        if let Some(dedicated) = dedicated {
+            let mut args = LayoutArgs::from_fed(fed);
+            args.erekir = self.erekir;
+            args.dedicated = Some(dedicated);
+            args.overdrive = self.fuel_od(fed);
+            args.fuel_near = fuel_near;
+            match lay_of(layout(&fed.stages, &args)) {
+                Ok(lay) => {
+                    if fits_schem(&lay) {
+                        return Ok(Some(
+                            FactoryOut::with_phase(fed.clone(), lay, false, copies).with_args(args),
+                        ));
+                    }
+                }
+                Err(e) => {
+                    // If close-packed ports leave no room for pipes or beam power,
+                    // retain the normal wiring at this copy count.
+                    if !starts_any(
+                        &e,
+                        &[
+                            "no conduit route for ",
+                            "no room for",
+                            "no Erekir beam route",
+                            "a power node cannot reach",
+                        ],
+                    ) {
+                        return Err(e);
+                    }
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// `tryLayout(fed, copies, fuelNear = false)`.
+    fn try_layout(&mut self, fed: &Fed, copies: f64, fuel_near: bool) -> Result<Option<FactoryOut>, String> {
+        let ctx = Rc::clone(&self.ctx);
+        let plan = &ctx.plan;
+        let erekir = self.erekir;
+        if fed.why.truthy() || !fed.unit_fits {
+            return Ok(None);
+        }
+        if let Some(g) = &self.generator {
+            if fed.generators.unwrap_or(f64::NAN) * (g.size * g.size) as f64 > (SCHEM_MAX * SCHEM_MAX) as f64 {
+                self.why = Some(format!(
+                    "the generators alone exceed the game's {SCHEM_MAX}-tile schematic size limit"
+                ));
+                return Ok(None);
+            }
+        }
+        let direct = self.try_direct(fed, copies, fuel_near, false)?;
+        if let Some(direct) = self.packed(direct) {
+            return Ok(Some(direct));
+        }
+        let opt = |lay: Lay, phase: bool| FactoryOut::with_phase(fed.clone(), lay, phase, copies);
+        if self.jam_free {
+            let mut banked: Option<FactoryOut> = None;
+            let mut eligible = !erekir
+                && !self.fueled
+                && self.overdrive.is_none()
+                && fed.unit_fits
+                && self.pipes_fit(fed)
+                && (copies <= 10.0 && fed.stages.len() <= 10 && counts_small(fed));
+            // `(!deepBank.length || deepBankTries < 10 && deepBank.every(...))`, evaluated only
+            // when the rest holds (a missing product throws).
+            if eligible && !self.deep_bank.is_empty() {
+                eligible = self.deep_bank_tries < 10;
+                if eligible {
+                    for res in &self.deep_bank {
+                        if !(product(fed, res, "rate")?.rate <= 1.0 / 300.0 + 1e-9) {
+                            eligible = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            if eligible {
+                if !self.deep_bank.is_empty() {
+                    self.deep_bank_tries += 1;
+                }
+                let tiers = lane_tiers(fed);
+                let mut variants: Vec<Profile> = Vec::new();
+                if tiers >= 4 {
+                    let bay = Profile::fold(33).banked().turn().across().bay();
+                    variants.extend([bay, bay.split()]);
+                }
+                variants.push(Profile::default().banked());
+                if self.can_fold(fed) {
+                    variants.extend(
+                        Self::fold_widths(fed)
+                            .into_iter()
+                            .map(|f| Profile::fold(f).banked().turn()),
+                    );
+                }
+                for extra in &variants {
+                    let mut args = LayoutArgs::from_fed(fed);
+                    args.overdrive = self.overdrive.clone();
+                    extra.apply(&mut args);
+                    args.credits = self.credits();
+                    match lay_of(layout(&fed.stages, &args)) {
+                        Ok(lay) => {
+                            if fits_schem(&lay)
+                                && lay.ports.excess.is_none()
+                                && inlets_packed(&lay)
+                                && banked.as_ref().is_none_or(|b| area(&lay) < area(&b.lay))
+                            {
+                                banked = Some(opt(lay, true));
+                            }
+                        }
+                        Err(e) => {
+                            if !starts_any(&e, FOLD_CATCH) {
+                                return Err(e);
+                            }
+                        }
+                    }
+                }
+            }
+            // Only layouts with a separate path for every item: nothing needs an EXCESS exit.
+            if !erekir && fed.unit_fits {
+                let mut lane_opt: Option<FactoryOut> = None;
+                for lane_pitch in [2, 3] {
+                    let mut args = LayoutArgs::from_fed(fed);
+                    args.overdrive = self.fuel_od(fed);
+                    args.lanes = true;
+                    args.lane_pitch = lane_pitch;
+                    args.credits = self.credits();
+                    args.fuel_near = fuel_near;
+                    match lay_of(layout(&fed.stages, &args)) {
+                        Ok(lay) => {
+                            if fits_schem(&lay) {
+                                let option = self.packed(Some(opt(lay, false).with_args(args)));
+                                if option.is_some() {
+                                    lane_opt = option;
+                                }
+                            } else {
+                                self.why = Some(format!(
+                                    "the jam-free wiring exceeds the game's {SCHEM_MAX}-tile schematic size limit"
+                                ));
+                            }
+                            break;
+                        }
+                        Err(e) => {
+                            if !starts_any(
+                                &e,
+                                &[
+                                    "no jam-free ",
+                                    "no conduit route for ",
+                                    "no room for a bridge-conveyor relay",
+                                    "no room for a power-node relay",
+                                    "a power node cannot reach",
+                                    "power nodes could not",
+                                ],
+                            ) && !self.od_catch(&e)
+                            {
+                                return Err(e);
+                            }
+                            let relay = e.ends_with("relay");
+                            self.why = Some(e);
+                            if !relay {
+                                break;
+                            }
+                        }
+                    }
+                }
+                if self.can_fold(fed) && fed.belt <= BUS_MAX + 1e-9 {
+                    for fold in Self::fold_widths(fed) {
+                        let mut args = LayoutArgs::from_fed(fed);
+                        args.lanes = true;
+                        args.lane_pitch = 2;
+                        args.fold = fold;
+                        args.unit_turn = 1;
+                        args.compact = true;
+                        args.credits = self.credits();
+                        match lay_of(layout(&fed.stages, &args)) {
+                            Ok(lay) => {
+                                if fits_schem(&lay) && inlets_packed(&lay) {
+                                    let option = opt(lay, false);
+                                    if lane_opt.as_ref().is_none_or(|l| area(&option.lay) < area(&l.lay)) {
+                                        lane_opt = Some(option);
+                                    }
+                                }
+                            }
+                            Err(e) => {
+                                if !starts_any(&e, FOLD_CATCH) {
+                                    return Err(e);
+                                }
+                            }
+                        }
+                    }
+                }
+                if let Some(lane_opt) = lane_opt {
+                    return Ok(match banked {
+                        Some(b) if area(&b.lay) < area(&lane_opt.lay) => Some(b),
+                        _ => Some(lane_opt),
+                    });
+                }
+                if banked.is_none() && self.pipes_fit(fed) {
+                    // Fall back to phase-banked jam-free lanes (30 items/s per lane) whenever
+                    // 11/s bridge lanes cannot carry a stage (e.g. overdriven silicon crucibles)
+                    // or exceed the 64-tile limit (e.g. overdriven deep unit chains).
+                    let tiers = lane_tiers(fed);
+                    let mut variants: Vec<Profile> = Vec::new();
+                    if tiers >= 4 {
+                        let bay = Profile::fold(33).banked().turn().across().bay().shared_fuel();
+                        variants.extend([bay, bay.split()]);
+                    }
+                    variants.push(Profile::default().banked().shared_fuel());
+                    if self.can_fold(fed) {
+                        variants.extend(
+                            Self::fold_widths(fed)
+                                .into_iter()
+                                .map(|f| Profile::fold(f).banked().turn().across().shared_fuel()),
+                        );
+                    }
+                    for extra in &variants {
+                        let mut args = LayoutArgs::from_fed(fed);
+                        args.overdrive = self.fuel_od(fed);
+                        extra.apply(&mut args);
+                        args.credits = self.credits();
+                        args.fuel_near = fuel_near;
+                        match lay_of(layout(&fed.stages, &args)) {
+                            Ok(lay) => {
+                                if fits_schem(&lay) && lay.ports.excess.is_none() {
+                                    let o = if inlets_packed(&lay) {
+                                        Some(opt(lay, true))
+                                    } else {
+                                        self.packed(Some(opt(lay, true).with_args(args)))
+                                    };
+                                    if let Some(o) = o {
+                                        if banked.as_ref().is_none_or(|b| area(&o.lay) < area(&b.lay)) {
+                                            banked = Some(o);
+                                        }
+                                    }
+                                } else if !fits_schem(&lay) {
+                                    self.why = Some(format!(
+                                        "the jam-free wiring exceeds the game's {SCHEM_MAX}-tile schematic size limit"
+                                    ));
+                                }
+                            }
+                            Err(e) => {
+                                if !starts_any(&e, FOLD_CATCH) && !self.od_catch(&e) {
+                                    return Err(e);
+                                }
+                                self.why = Some(e);
+                            }
+                        }
+                    }
+                }
+            }
+            // Parallel outlets would split the fuel tap's surplus unevenly.
+            if banked.is_some() {
+                return Ok(banked);
+            }
+            if self.fueled {
+                return Ok(None);
+            }
+            let separate = self.try_direct(fed, copies, fuel_near, true)?;
+            return Ok(self.packed(separate));
+        }
+        // Several wirings can work. Keep the one with the smallest footprint
+        // (the first of equal ones, in the order below).
+        let mut options: Vec<FactoryOut> = Vec::new();
+        let raw_len = fed.raw.len();
+        if !erekir && self.overdrive.is_none() && self.generator.is_none() && fed.stages.len() == 1 && {
+            let single = &fed.stages[0];
+            single.lane.is_none()
+                && single.size == 2
+                && single.count % 2.0 == 0.0
+                && single.count <= 30.0
+                && single.liquid_inputs.is_empty()
+                && single.liquid_outputs.is_empty()
+                && !single.random
+                && !single.return_items.truthy()
+                && !has_len(&single.cyclic)
+                && !single.guard.truthy()
+                && single.item_outputs.len() == 1
+                && single.direct.truthy()
+                && fed.product_belt <= BUS_MAX_PHASE + 1e-9
+                && raw_len == 2
+                && single.inputs.len() == 2
+                && fed.load > BUS_MAX_PHASE
+                && fed.raw.iter().all(|(k, &r)| {
+                    let input = single.inputs.get(k).copied().unwrap_or(f64::NAN);
+                    input <= BUS_MAX
+                        && (r <= BUS_MAX_PHASE || r <= 2.0 * BUS_MAX_PHASE && BUS_MAX_PHASE % (2.0 * input) == 0.0)
+                })
+        } {
+            let mut args = LayoutArgs::from_fed(fed);
+            args.split_raw = true;
+            args.flush_phase = true;
+            match lay_of(layout(&fed.stages, &args)) {
+                Ok(lay) => options.push(opt(lay, true)),
+                Err(e) => {
+                    if !starts_any(&e, FOLD_CATCH) {
+                        return Err(e);
+                    }
+                }
+            }
+        }
+        let shelves: Vec<usize> = (0..fed.stages.len())
+            .filter(|&i| fed.stages[i].lane.is_some())
+            .collect();
+        let shelf_lane = |j: usize| fed.stages[shelves[j]].lane.as_ref().unwrap();
+        let furnace = fed.stages.iter().position(|s| s.block == "silicon-arc-furnace");
+        let ox_stages: Vec<usize> = (0..fed.stages.len())
+            .filter(|&i| fed.stages[i].block == "oxidation-chamber")
+            .collect();
+        let gas_count = js::sum(fed.stages.iter().filter(|s| s.block == "electrolyzer").map(|s| s.count));
+        if erekir
+            && self.overdrive.is_none()
+            && furnace.is_some_and(|f| fed.stages[f].size == 3)
+            && fed.stages[furnace.unwrap()].count <= 2.0
+            && plan.tail.iter().all(|k| {
+                k == "oxide" && !ox_stages.is_empty()
+                    || k == "silicon" && shelves.len() == 1 && shelf_lane(0).len() <= 2
+            })
+            && !shelves.is_empty()
+            && shelves.len() <= 2
+            && self.fits(fed, DUCT_MAX, fed.load, None)
+            && gas_count <= 3.0
+            && (ox_stages.is_empty()
+                || shelves.len() == 1
+                    && fed.stages[furnace.unwrap()].count == 1.0
+                    && ox_stages.len() == 1
+                    && fed.stages[ox_stages[0]].count <= 2.0)
+            && fed.stages.iter().enumerate().all(|(i, s)| match &s.lane {
+                Some(lane) => {
+                    let sizes = lane.iter().map(|t| t.size.to_string()).collect::<Vec<_>>().join(",");
+                    ["3", "3,3", "3,3,5"].contains(&sizes.as_str())
+                        && !lane.iter().any(|t| t.naval.truthy())
+                        && (shelves.len() == 1 || lane.len() == 2)
+                }
+                None => {
+                    Some(i) == furnace
+                        || s.block == "electrolyzer" && s.size == 3 && s.inputs.is_empty()
+                        || s.block == "oxidation-chamber" && s.size == 3
+                }
+            })
+            && fed.products.iter().all(|(k, p)| {
+                p.kind == "unit"
+                    || p.kind == "liquid"
+                    || k == "oxide" && !ox_stages.is_empty()
+                    || k == "silicon" && shelf_lane(0).len() <= 2
+            })
+        {
+            let shelf_modes: &[i32] = if shelf_lane(0).len() == 3 { &[1, 2] } else { &[1] };
+            for &unit_shelf in shelf_modes {
+                let mut args = LayoutArgs::from_fed(fed);
+                args.erekir = erekir;
+                args.unit_shelf = unit_shelf;
+                match lay_of(layout(&fed.stages, &args)) {
+                    Ok(lay) => {
+                        if fits_schem(&lay) {
+                            options.push(opt(lay, false).with_args(args));
+                        }
+                    }
+                    Err(e) => {
+                        if !starts_any(&e, &["no conduit route for ", "no room for ", "no Erekir beam route"]) {
+                            return Err(e);
+                        }
+                    }
+                }
+            }
+        }
+        if erekir
+            && fed.stages.len() > 1
+            && self.pipes_fit(fed)
+            && fed.stages.iter().all(|s| {
+                s.lane.is_none()
+                    && !s.random
+                    && !s.guard.truthy()
+                    && !s.sort_output.truthy()
+                    && !s.discard_items.truthy()
+                    && !s.return_items.truthy()
+                    && !has_len(&s.cyclic)
+                    && (s.inputs.is_empty() || (s.count == 1.0 || s.inputs.len() == 1))
+                    && s.inputs.keys().all(|k| {
+                        fed.raw.get(k).is_some_and(|&r| r <= DUCT_MAX)
+                            && fed.stages.iter().filter(|o| o.inputs.contains_key(k)).count() == 1
+                    })
+                    && s.item_outputs.len() <= 1
+                    && s.item_outputs
+                        .iter()
+                        .all(|(k, &r)| fed.products.contains_key(k) && r * s.count <= DUCT_MAX)
+            })
+        {
+            for isolated_items in [7, 11, 16, 22, 32] {
+                let mut args = LayoutArgs::from_fed(fed);
+                args.erekir = erekir;
+                args.isolated_items = isolated_items;
+                match lay_of(layout(&fed.stages, &args)) {
+                    Ok(lay) => {
+                        if fits_schem(&lay) {
+                            options.push(opt(lay, false).with_args(args));
+                        }
+                    }
+                    Err(e) => {
+                        if !starts_any(&e, &["no conduit route for ", "no room for ", "no Erekir beam route"]) {
+                            return Err(e);
+                        }
+                    }
+                }
+            }
+        }
+        let bus_phases: &[bool] = if self.has_bus && !erekir {
+            &[false, true]
+        } else {
+            &[false]
+        };
+        for &phase in bus_phases {
+            // Phase conveyors cost phase fabric: only use them when needed.
+            if phase && !options.is_empty() && options.iter().any(|o| inlets_packed(&o.lay)) {
+                break;
+            }
+            let max = if phase { BUS_MAX_PHASE } else { self.item_cap };
+            let attempted = Rc::new(RefCell::new(IndexSet::new()));
+            let packs: &[i32] = if erekir { &[0] } else { &[0, 16, 24, 32, 48, 64] };
+            for staged in [false, true] {
+                for &pack in packs {
+                    if !self.fits(fed, max, if staged { fed.staged_load } else { fed.load }, None)
+                        || staged && !fed.raw_at.values().any(|&row| row > 0.0)
+                    {
+                        continue;
+                    }
+                    let mut args = LayoutArgs::from_fed(fed);
+                    args.phase = phase;
+                    args.erekir = erekir;
+                    args.overdrive = self.fuel_od(fed);
+                    args.pack = pack;
+                    args.fuel_near = fuel_near;
+                    args.inlet_rows = if staged { fed.raw_at.clone() } else { Rates::new() };
+                    args.fed.load = if staged { fed.staged_load } else { fed.load };
+                    args.bus_max = max;
+                    let mut with = args.clone();
+                    with.attempted = Some(Rc::clone(&attempted));
+                    match layout(&fed.stages, &with) {
+                        Ok(None) => continue,
+                        Ok(Some(lay)) => {
+                            if fits_schem(&lay) {
+                                options.push(opt(lay, phase).with_args(args));
+                                continue;
+                            }
+                            self.why = Some(format!(
+                                "the wiring exceeds the game's {SCHEM_MAX}-tile schematic size limit"
+                            ));
+                        }
+                        Err(e) => {
+                            if !(pack != 0
+                                && starts_any(
+                                    &e,
+                                    &[
+                                        "no room for",
+                                        "a power node cannot reach",
+                                        "power nodes could not be joined",
+                                        "invalid item bridge link",
+                                    ],
+                                ))
+                                && !e.starts_with("no conduit route for ")
+                                && !self.od_catch(&e)
+                                && !(erekir && starts_any(&e, &["no room for", "no Erekir beam route"]))
+                                && !(staged
+                                    && starts_any(
+                                        &e,
+                                        &[
+                                            "no room for an item inlet feed",
+                                            "no room for a phase-conveyor",
+                                            "no room for a bridge-conveyor",
+                                            "no room for phase-conveyor",
+                                            "no room for bridge-conveyor",
+                                        ],
+                                    ))
+                            {
+                                return Err(e);
+                            }
+                            self.why = Some(e);
+                        }
+                    }
+                }
+            }
+            for dist in &fed.distributed {
+                let rates: Vec<f64> = dist.inlets.iter().flatten().map(|p| p.rate).collect();
+                if !self.fits(fed, max, dist.load, Some(rates)) {
+                    continue;
+                }
+                for &pack in packs {
+                    let mut args = LayoutArgs::from_fed(fed);
+                    args.phase = phase;
+                    args.erekir = erekir;
+                    args.overdrive = self.fuel_od(fed);
+                    args.inlets_by_row = Some(dist.inlets.clone());
+                    args.pack = pack;
+                    args.fed.load = dist.load;
+                    args.bus_max = max;
+                    args.fuel_near = fuel_near;
+                    let mut with = args.clone();
+                    with.attempted = Some(Rc::clone(&attempted));
+                    match layout(&fed.stages, &with) {
+                        Ok(None) => continue,
+                        Ok(Some(lay)) => {
+                            if fits_schem(&lay) {
+                                options.push(opt(lay, phase).with_args(args));
+                            }
+                        }
+                        Err(e) => {
+                            if !starts_any(&e, &["no room for ", "no conduit route for ", "no Erekir beam route"])
+                                && !(pack != 0
+                                    && starts_any(
+                                        &e,
+                                        &[
+                                            "a power node cannot reach",
+                                            "power nodes could not be joined",
+                                            "invalid item bridge link",
+                                        ],
+                                    ))
+                            {
+                                return Err(e);
+                            }
+                            self.why = Some(e);
+                        }
+                    }
+                }
+            }
+        }
+        // The flush belt snake, for item-only Serpulo chains (it checks its own belt load).
+        // A shared early-tier ingredient can be swept to EXCESS before
+        // the last tier starts accepting its next batch on a mixed chain.
+        let mixed_flush = shelves.len() == 1
+            && shelf_lane(0).len() <= 3
+            && (shelf_lane(0).len() < 3 || {
+                let shelf = &fed.stages[shelves[0]];
+                !shelf_lane(0)[0]
+                    .inputs
+                    .keys()
+                    .any(|k| k != "silicon" && shelf.inputs.contains_key(k))
+            });
+        let flush_eligible = !erekir
+            && !fed.stages.iter().any(|s| {
+                s.return_items.truthy()
+                    || has_len(&s.cyclic)
+                    || s.guard.truthy()
+                    // Packed pipes haven't kept up with made-here liquids (spore pods
+                    // from extractor water ran 20% short), so liquids must come from outside.
+                    || s.lane.as_deref().unwrap_or(std::slice::from_ref(s)).iter().any(|t| {
+                        t.needs_erekir && !(mixed_flush && t.block == "silicon-arc-furnace")
+                            || !t.liquid_outputs.is_empty()
+                    })
+                    // A crafter that waits for two made-here items lets the one that
+                    // arrives first pass by to EXCESS (seen in game for blast compound).
+                    || s.lane.is_none() && s.inputs.keys().filter(|k| !fed.raw.contains_key(*k)).count() > 1
+                    || !s.liquid_dirs.is_empty()
+            })
+            && shelves.len() <= 1
+            && !fed.raw.is_empty();
+        if self.has_bus {
+            self.fold_options(fed, copies, fuel_near, &mut options)?;
+        }
+        self.run_flush(
+            fed,
+            copies,
+            fuel_near,
+            false,
+            BUS_MAX,
+            flush_eligible,
+            &shelves,
+            &mut options,
+        )?;
+        if self.fueled
+            || fed.stages.iter().any(|s| s.lane.is_some())
+            || !options.iter().any(|o| inlets_packed(&o.lay))
+            || fed.stages.len() == 1 && !options.iter().any(|o| !o.phase && inlets_packed(&o.lay))
+        {
+            self.run_flush(
+                fed,
+                copies,
+                fuel_near,
+                true,
+                BUS_MAX_PHASE,
+                flush_eligible,
+                &shelves,
+                &mut options,
+            )?;
+        }
+        // Stable, like the JS sort.
+        options.sort_by_key(|o| area(&o.lay));
+        let mut best: Option<FactoryOut> = None;
+        // Skip equivalent broken guesses quickly: the route search is
+        // optional, but any layout we return must have valid inlets.
+        let mut joins = 0;
+        for o in &options {
+            let packed_already = inlets_packed(&o.lay);
+            if !packed_already {
+                let j = joins;
+                joins += 1;
+                if j >= 6 {
+                    continue;
+                }
+            }
+            let candidate = self.packed(Some(o.clone()));
+            if let Some(c) = candidate {
+                if best.as_ref().is_none_or(|b| area(&c.lay) < area(&b.lay)) {
+                    best = Some(c);
+                }
+            }
+            if best.is_some() && packed_already {
+                break;
+            }
+        }
+        // Choose parallel feeds only if the packed result is actually smaller
+        // or no shared wiring works.
+        // Parallel outlets would split the fuel tap's surplus unevenly.
+        let separate = if self.fueled {
+            None
+        } else {
+            self.try_direct(fed, copies, fuel_near, true)?
+        };
+        let parallel = match separate {
+            Some(s) if best.as_ref().is_none_or(|b| area(&s.lay) < area(&b.lay)) => self.packed(Some(s)),
+            _ => None,
+        };
+        if let Some(p) = parallel {
+            if best.as_ref().is_none_or(|b| area(&p.lay) < area(&b.lay)) {
+                best = Some(p);
+            }
+        }
+        let tiles_max = (SCHEM_MAX * SCHEM_MAX) as f64;
+        let flush_mode4 = |o: &FactoryOut| o.args.as_ref().is_some_and(|a| a.flush_mode & 4 != 0);
+        if let Some(b) = &mut best {
+            if copies > 1.0
+                && !self.fueled
+                && !self.no_excess
+                // JS quirk: `best` comes from `packed`, which drops `args`, so `best.args?.flush`
+                // is always undefined.
+                && (b.args.as_ref().is_some_and(|a| a.flush != 0) || b.phase || b.lay.folded_lanes.truthy())
+                && options
+                    .iter()
+                    .any(|o| o.lay_id != b.lay_id && !flush_mode4(o) && area(&o.lay) as f64 * copies <= tiles_max)
+            {
+                let shares = b.shares.and_then(|id| options.iter().position(|o| o.lay_id == id));
+                b.tile_fallback = Some(TileFallback::Deferred(Box::new(DeferredTileFallback {
+                    best_lay: b.lay_id,
+                    shares,
+                    copies,
+                    ctx: Rc::clone(&self.ctx),
+                    options,
+                })));
+            }
+        }
+        Ok(best)
+    }
+
+    /// tryLayout's `foldOptions()`.
+    fn fold_options(
+        &mut self,
+        fed: &Fed,
+        copies: f64,
+        fuel_near: bool,
+        options: &mut Vec<FactoryOut>,
+    ) -> Result<(), String> {
+        if !self.can_fold(fed) {
+            return Ok(());
+        }
+        let od = self.fuel_od(fed);
+        let opt = |lay: Lay, phase: bool| FactoryOut::with_phase(fed.clone(), lay, phase, copies);
+        if self.fits(fed, BUS_MAX, 0.0, None) {
+            for fold in Self::fold_widths(fed) {
+                let mut args = LayoutArgs::from_fed(fed);
+                args.overdrive = od.clone();
+                args.fuel_near = fuel_near;
+                args.banked_lanes = false;
+                args.lanes = true;
+                args.lane_pitch = 2;
+                args.fold = fold;
+                args.unit_turn = 1;
+                args.compact = true;
+                args.compact_across = true;
+                args.credits = self.credits();
+                match lay_of(layout(&fed.stages, &args)) {
+                    Ok(lay) => {
+                        if fits_schem(&lay) && lay.ports.excess.is_none() {
+                            options.push(opt(lay, false));
+                        }
+                    }
+                    Err(e) => {
+                        if !starts_any(&e, FOLD_CATCH) && !self.od_catch(&e) {
+                            return Err(e);
+                        }
+                    }
+                }
+            }
+        }
+        let allow_banked_fold = self.combine
+            || self.overdrive.is_some()
+            || fed
+                .stages
+                .iter()
+                .any(|s| s.lane.is_some() || !s.liquid_inputs.is_empty() || !s.liquid_outputs.is_empty());
+        if allow_banked_fold && self.fits(fed, BUS_MAX_PHASE, 0.0, None) && fed.stages.len() <= 10 && counts_small(fed)
+        {
+            for fold in Self::fold_widths(fed) {
+                let mut args = LayoutArgs::from_fed(fed);
+                args.overdrive = od.clone();
+                args.fuel_near = fuel_near;
+                args.banked_lanes = true;
+                args.allow_shared_fuel = true;
+                args.fold = fold;
+                args.unit_turn = 1;
+                args.compact = true;
+                args.compact_across = true;
+                args.credits = self.credits();
+                match lay_of(layout(&fed.stages, &args)) {
+                    Ok(lay) => {
+                        if fits_schem(&lay) && lay.ports.excess.is_none() && inlets_packed(&lay) {
+                            options.push(opt(lay, true));
+                        }
+                    }
+                    Err(e) => {
+                        if !starts_any(&e, FOLD_CATCH) && !self.od_catch(&e) {
+                            return Err(e);
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// tryLayout's `runFlush(flushPhase, cap)`.
+    fn run_flush(
+        &mut self,
+        fed: &Fed,
+        copies: f64,
+        fuel_near: bool,
+        flush_phase: bool,
+        cap: f64,
+        flush_eligible: bool,
+        shelves: &[usize],
+        options: &mut Vec<FactoryOut>,
+    ) -> Result<(), String> {
+        let raw_cap = if flush_phase { 2.0 * cap } else { cap };
+        let can_fit = !fed.why.truthy()
+            && fed.unit_fits
+            && fed.belt <= self.item_cap + 1e-9
+            && self.pipes_fit(fed)
+            && fed.product_belt <= cap + 1e-9
+            && fed.raw.values().all(|&r| r <= raw_cap + 1e-9);
+        if !flush_eligible || !can_fit {
+            return Ok(());
+        }
+        let attempted = Rc::new(RefCell::new(IndexSet::new()));
+        let unit_lane = shelves.first().map(|&i| fed.stages[i].lane.as_ref().unwrap());
+        let shared_non_si = unit_lane.is_some_and(|lane| {
+            lane[..lane.len().saturating_sub(1)].iter().enumerate().any(|(i, t)| {
+                t.inputs
+                    .keys()
+                    .any(|k| k != "silicon" && lane[i + 1..].iter().any(|u| u.inputs.contains_key(k)))
+            })
+        });
+        let turnable = flush_phase
+            && !fed.stages.iter().all(|s| s.lane.is_some())
+            && !fed.products.values().any(|p| p.kind == "item")
+            && unit_lane.is_some_and(|lane| {
+                let sizes = lane.iter().map(|t| t.size.to_string()).collect::<Vec<_>>().join(",");
+                ["3,3,5", "3,3,5,7", "3,3,5,7,9"].contains(&sizes.as_str())
+            })
+            && !shared_non_si;
+        let widths: &[i32] = if flush_phase {
+            &[8, 12, 16, 20, 24]
+        } else {
+            &[6, 8, 10, 12, 16, 20, 24, 32]
+        };
+        let modes: &[i32] = if turnable { &[0, 1, 2, 3, 4, 5] } else { &[0, 1, 2, 3] };
+        for &flush in widths {
+            for &flush_mode in modes {
+                if flush_mode & 2 != 0 && unit_lane.is_none() {
+                    continue;
+                }
+                if flush_mode & 4 != 0 {
+                    let n = unit_lane.unwrap().len();
+                    if flush
+                        < if n == 5 {
+                            21
+                        } else if n == 4 {
+                            19
+                        } else {
+                            12
+                        }
+                    {
+                        continue;
+                    }
+                }
+                let mut args = LayoutArgs::from_fed(fed);
+                args.erekir = self.erekir;
+                args.overdrive = self.fuel_od(fed);
+                args.flush = flush;
+                args.flush_mode = flush_mode;
+                args.flush_phase = flush_phase;
+                args.fuel_near = fuel_near;
+                let mut with = args.clone();
+                with.attempted = Some(Rc::clone(&attempted));
+                match layout(&fed.stages, &with) {
+                    Ok(Some(lay)) => {
+                        if fits_schem(&lay) {
+                            options.push(FactoryOut::with_phase(fed.clone(), lay, flush_phase, copies).with_args(args));
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(e) => {
+                        // An optional wiring: any failure leaves the other options.
+                        if !starts_any(
+                            &e,
+                            &[
+                                "no room for",
+                                "no conduit route",
+                                "flush ",
+                                "no flush ",
+                                "missing flush ",
+                                "a power node cannot reach",
+                                "power nodes could not be joined",
+                                "overdrive is not buildable",
+                            ],
+                        ) && !self.od_catch(&e)
+                        {
+                            return Err(e);
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// `tryFueled(fed, copies)`: size the fuel for the projectors a layout actually places,
+    /// then lay it out again.
+    fn try_fueled(&mut self, fed: Fed, copies: f64) -> Result<Option<FactoryOut>, String> {
+        let mut fed = fed;
+        let rounds = if self.generator.is_some() { 12 } else { 4 };
+        for _ in 0..rounds {
+            let mut f = self.try_layout(&fed, copies, false)?;
+            if self.fueled {
+                let near = self.try_layout(&fed, copies, true)?;
+                if let Some(near) = near {
+                    if f.as_ref().is_none_or(|f| area(&near.lay) < area(&f.lay)) {
+                        f = Some(near);
+                    }
+                }
+            }
+            if copies >= 2.0
+                && self.combine
+                && !self.erekir
+                && self.generation().is_none()
+                && self.has_bus
+                && !fed.stages.is_empty()
+                && fed.stages.iter().all(|s| s.lane.is_none() && !s.generation.truthy())
+                && fed.liquids.is_empty()
+            {
+                let opts = HubOpts {
+                    erekir: self.erekir,
+                    overdrive: self.fuel_od(&fed),
+                    no_excess: self.no_excess,
+                    combine: self.combine,
+                };
+                if let Some(h) = hub_anneal_pack(&fed, &opts) {
+                    if f.as_ref().is_none_or(|f| area(&h) < area(&f.lay)) {
+                        let phase = h.phase;
+                        f = Some(FactoryOut::with_phase(fed.clone(), h, phase, copies));
+                    }
+                }
+            }
+            let Some(f) = f else {
+                return Ok(None);
+            };
+            if self.generator.is_some() {
+                let Some(generation) = self.generation() else {
+                    return Err("Cannot read properties of undefined (reading 'net')".into());
+                };
+                if generation.net {
+                    // Rounding up machines and adding powered transport changes the
+                    // budget. Size fuel for the whole generators and lay it out again.
+                    let draw = js::sum(f.lay.tiles.iter().map(|t| generation.draw(&t.block)));
+                    let n = self.generators_for(copies, draw)?;
+                    if n > fed.generators.unwrap_or(f64::NAN) {
+                        self.why = Some("this layout cannot sustain its rated load and requested net power with the selected generator and fuel chain".into());
+                        fed = self.sized(copies, fed.boosters.unwrap_or(1.0), Some(n))?;
+                        continue;
+                    }
+                }
+            }
+            let placed = f.lay.ports.overdrive.as_ref().map_or(0, |o| o.at.len()) as f64;
+            if !self.fueled || placed <= fed.boosters.unwrap_or(f64::NAN) {
+                return Ok(Some(f));
+            }
+            fed = self.sized(copies, placed, fed.generators)?;
+        }
+        Ok(None)
+    }
+
+    /// factoryCore's `horizonTile()`: the normal Horizon layout is smaller per request. A whole
+    /// tiled export at this verified rate needs separate lanes so uneven delivery during startup
+    /// cannot clog the mixed bus.
+    fn horizon_tile(&self) -> Result<Option<TiledLay>, String> {
+        let ctx = Rc::clone(&self.ctx);
+        let plan = &ctx.plan;
+        let lines = {
+            let mut k: Vec<String> = plan.lines.iter().map(|s| s.key.clone()).collect();
+            js::sort_strings(&mut k);
+            k.join(",")
+        };
+        if self.erekir
+            || self.overdrive.is_some()
+            || ctx.opts.game_version.as_deref() != Some("160.8")
+            || !plan.tail.is_empty()
+            || !plan.credits.is_empty()
+            || plan.targets.len() != 1
+            || (plan.targets.get("horizon").copied().unwrap_or(0.0) - 0.4).abs() > 1e-9
+            || plan.unit_lanes.len() != 1
+            || plan.unit_lanes[0]
+                .chain
+                .iter()
+                .map(|s| s.key.as_str())
+                .collect::<Vec<_>>()
+                .join(",")
+                != "air-factory:flare,additive-reconstructor:horizon"
+            || lines != "graphite-press,silicon-smelter"
+        {
+            return Ok(None);
+        }
+        let copies = 8.0;
+        let fed = self.sized(copies, 1.0, None)?;
+        if fed.why.truthy()
+            || !fed.unit_fits
+            || !self.pipes_fit(&fed)
+            || fed.raw.len() != 2
+            || (fed.raw.get("coal").copied().unwrap_or(0.0) - 6.75).abs() > 1e-9
+            || (fed.raw.get("sand").copied().unwrap_or(0.0) - 5.5).abs() > 1e-9
+        {
+            return Ok(None);
+        }
+        // Keep the normal individual copies if the optional tile cannot route (any error).
+        let attempt = || -> Result<Option<TiledLay>, String> {
+            let mut layout_args = LayoutArgs::from_fed(&fed);
+            layout_args.lanes = true;
+            layout_args.lane_pitch = 2;
+            layout_args.compact = true;
+            layout_args.credits = self.credits();
+            let mut banked = layout_args.clone();
+            banked.banked_lanes = true;
+            let bank = lay_of(layout(&fed.stages, &banked))?;
+            if bank.width == 13 && bank.height == 24 && inlets_packed(&bank) {
+                let opts = TileCopiesOpts {
+                    balanced_eight: true,
+                    pitches: vec![2],
+                    ..Default::default()
+                };
+                if let Some(tile) = tile_copies(&bank, copies, &opts) {
+                    return Ok(Some(TiledLay { lay: tile, copies }));
+                }
+            }
+            let lay = pack_inlets(&lay_of(layout(&fed.stages, &layout_args))?, true, &Rates::new());
+            let Some(lay) = lay.filter(|l| l.width == 15 && l.height == 25) else {
+                return Ok(None);
+            };
+            let opts = TileCopiesOpts {
+                balanced_eight: true,
+                vertical_clearance: 7,
+                ..Default::default()
+            };
+            Ok(tile_copies(&lay, copies, &opts).map(|tile| TiledLay { lay: tile, copies }))
+        };
+        Ok(attempt().unwrap_or(None))
+    }
+
+    /// The body of `factoryCore`.
+    fn run(&mut self) -> Result<FactoryResult, String> {
+        let ctx = Rc::clone(&self.ctx);
+        let plan = &ctx.plan;
+        let opts = &ctx.opts;
+        let first = self.sized(1.0, 1.0, None)?;
+        self.why = first.why.clone();
+        // Whole buildings make transport load nonmonotonic. Check each copy
+        // count for normal requests; use a bounded search for very large rates.
+        let scan = 64.0;
+        // The stock folded profiles need fewer copies and fit in the editor's
+        // normal size. Their mixed-bus counterparts cannot export as one tiled
+        // schematic, so there is no older combined layout to retain here.
+        let tree = if self.combine
+            && !self.erekir
+            && self.overdrive.is_none()
+            && self.generation().is_none()
+            && (!opts.game_version.truthy() || opts.game_version.as_deref() == Some("160.8"))
+            && plan.unit_lanes.len() == 1
+            && plan.credits.is_empty()
+        {
+            unit_tree_pack(&first)
+        } else {
+            None
+        };
+        let combined_units = tree.map(|t| {
+            let phase = t.phase;
+            FactoryOut::with_phase(first.clone(), t, phase, 1.0)
+        });
+        let prefer_tree = |f: &FactoryOut| {
+            combined_units
+                .as_ref()
+                .is_some_and(|cu| total(cu) < total(f) || f.copies > 1.0 && total(cu) == total(f))
+        };
+        let folded = self.try_verified_folded()?;
+        if let Some(folded) = &folded {
+            if folded.folded_fast.truthy() {
+                return Ok(Ok(if prefer_tree(folded) {
+                    combined_units.unwrap()
+                } else {
+                    folded.clone()
+                }));
+            }
+        }
+        let banked = match folded {
+            Some(f) => Some(f),
+            None => self.try_verified_banked()?,
+        };
+        let hub_eligible = self.combine && !self.erekir && self.generation().is_none() && self.has_bus;
+        let nn_combined = if hub_eligible && self.overdrive.is_none() {
+            run_nn_packer(&first, self.jam_free, opts.wasm_seed)
+        } else {
+            None
+        };
+        let js_hub = if hub_eligible {
+            let hub_opts = HubOpts {
+                erekir: self.erekir,
+                overdrive: self.fuel_od(&first),
+                no_excess: self.no_excess,
+                combine: self.combine,
+            };
+            hub_anneal_pack(&first, &hub_opts)
+        } else {
+            None
+        };
+        if let Some(b) = &banked {
+            if self.overdrive.is_some()
+                && b.lay.folded_lanes.truthy()
+                && js_hub.as_ref().is_none_or(|h| total(b) <= area(h) as f64)
+            {
+                return Ok(Ok(b.clone()));
+            }
+        }
+        let hub_combined = match (nn_combined, js_hub) {
+            (None, j) => j,
+            (Some(n), None) => Some(n),
+            (Some(n), Some(j)) => {
+                let pc = |l: &Lay| {
+                    l.ports.items.values().map(Vec::len).sum::<usize>()
+                        + l.ports
+                            .products
+                            .values()
+                            .map(|p| p.outlets_or_self().len())
+                            .sum::<usize>()
+                };
+                let sc = |l: &Lay| area(l) as f64 + pc(l) as f64 * 35.0;
+                if sc(&n) <= sc(&j) {
+                    Some(n)
+                } else {
+                    Some(j)
+                }
+            }
+        };
+        // `{ lay: hubCombined, phase: hubCombined.phase, fed: first, copies: 1 }`: each literal
+        // is a new object holding the same lay.
+        let hub_out = hub_combined.map(|h| {
+            let phase = h.phase;
+            FactoryOut::with_phase(first.clone(), h, phase, 1.0)
+        });
+        let mut copies = 1.0;
+        while copies <= scan {
+            let fed = if copies == 1.0 {
+                first.clone()
+            } else {
+                self.sized(copies, 1.0, None)?
+            };
+            let mut f = self.try_fueled(fed, copies)?;
+            if let Some(h) = &hub_out {
+                if copies == 1.0 && f.as_ref().is_none_or(|f| area(&h.lay) <= area(&f.lay)) {
+                    f = Some(h.clone());
+                }
+            }
+            let Some(f) = f else {
+                copies += 1.0;
+                continue;
+            };
+            // A few more, smaller copies can take less room in total (each copy's
+            // belt carries less). Take them only for a clear saving.
+            let limit = total(&f) * 0.88;
+            let mut g_best: Option<FactoryOut> = None;
+            let mut more = copies + 1.0;
+            while more <= js::min2(scan, copies + 3.0) {
+                let fed = self.sized(more, 1.0, None)?;
+                if let Some(g) = self.try_fueled(fed, more)? {
+                    let best_total = g_best.as_ref().map_or(total(&f), total);
+                    if total(&g) <= limit && total(&g) < best_total {
+                        g_best = Some(g);
+                    }
+                }
+                more += 1.0;
+            }
+            // `best` is `f` unless a later count won.
+            let best_is_f = g_best.is_none();
+            let best = g_best.unwrap_or_else(|| f.clone());
+            enum Winner {
+                Banked,
+                Best,
+                Hub,
+            }
+            let mut which = Winner::Best;
+            let mut winner0_total = total(&best);
+            if let Some(b) = &banked {
+                if total(b) < total(&best) {
+                    which = Winner::Banked;
+                    winner0_total = total(b);
+                }
+            }
+            if let Some(h) = &hub_out {
+                if (area(&h.lay) as f64) < winner0_total {
+                    which = Winner::Hub;
+                }
+            }
+            let winner = match which {
+                Winner::Banked => banked.clone().unwrap(),
+                Winner::Best => best.clone(),
+                Winner::Hub => hub_out.clone().unwrap(),
+            };
+            if prefer_tree(&winner) {
+                return Ok(Ok(combined_units.unwrap()));
+            }
+            let winner_is_f = matches!(which, Winner::Best) && best_is_f;
+            let ready = |o: &FactoryOut| {
+                TileFallback::Ready(TiledLay {
+                    lay: o.lay.clone(),
+                    copies: o.copies,
+                })
+            };
+            let tile_fallback = if !winner_is_f && f.copies > 1.0 {
+                Some(ready(&f))
+            } else if matches!(which, Winner::Best) {
+                best.tile_fallback.clone()
+            } else {
+                best.tile_fallback
+                    .clone()
+                    .or_else(|| (best.copies > 1.0).then(|| ready(&best)))
+            };
+            let horizon = plan.targets.get("horizon").copied().unwrap_or(0.0);
+            if tile_fallback.is_some() || horizon.truthy() && winner.copies > 1.0 {
+                let mut out = winner;
+                out.tile_fallback = tile_fallback;
+                out.horizon_tile = Some(HorizonTile {
+                    ctx: Rc::clone(&self.ctx),
+                    apply_options: false,
+                });
+                return Ok(Ok(out));
+            }
+            return Ok(Ok(winner));
+        }
+        if let Some(h) = hub_out {
+            return Ok(Ok(h));
+        }
+        if let Some(b) = banked {
+            return Ok(Ok(b));
+        }
+        if self.jam_free {
+            // Very large rates: double the copies until one fits, then look back
+            // for fewer. Whole buildings make fits nonmonotonic, so scan every
+            // count past 64 up to a bound of 1024 and bisect only above that.
+            let mut lo = scan;
+            let mut found = None;
+            let mut hi = scan * 2.0;
+            while hi <= (1 << 20) as f64 {
+                let fed = self.sized(hi, 1.0, None)?;
+                found = self.try_fueled(fed, hi)?;
+                if found.is_some() {
+                    break;
+                }
+                lo = hi;
+                hi *= 2.0;
+            }
+            if let Some(mut found) = found {
+                let mut hi = found.copies;
+                if hi <= 1024.0 {
+                    // A failed doubling probe doesn't rule out smaller counts.
+                    let mut copies = scan + 1.0;
+                    while copies < hi {
+                        let fed = self.sized(copies, 1.0, None)?;
+                        if let Some(f) = self.try_fueled(fed, copies)? {
+                            return Ok(Ok(f));
+                        }
+                        copies += 1.0;
+                    }
+                } else {
+                    while hi - lo > 1.0 {
+                        let mid = ((lo + hi) / 2.0).floor();
+                        let fed = self.sized(mid, 1.0, None)?;
+                        match self.try_fueled(fed, mid)? {
+                            Some(f) => {
+                                found = f;
+                                hi = mid;
+                            }
+                            None => lo = mid,
+                        }
+                    }
+                }
+                return Ok(Ok(found));
+            }
+            return Ok(Err(self.why.clone().or_else(|| first.why.clone()).unwrap_or_else(
+                || {
+                    if self.erekir {
+                        "no jam-free layout: on Erekir only a single machine type fed directly avoids the shared bus"
+                            .into()
+                    } else {
+                        "no jam-free layout fits within the game's schematic size limit".into()
+                    }
+                },
+            )));
+        }
+        let cap = if self.has_bus && !self.erekir {
+            BUS_MAX_PHASE
+        } else {
+            self.item_cap
+        };
+        let can_fit = |me: &Self, f: &Fed| me.fits(f, cap, js::min2(f.load, f.staged_load), None);
+        let mut lo = scan;
+        let mut hi = scan * 2.0;
+        loop {
+            let f = self.sized(hi, 1.0, None)?;
+            if can_fit(self, &f) {
+                break;
+            }
+            if hi >= 1e9 {
+                return Ok(Err(self.failure(&f)));
+            }
+            lo = hi;
+            hi *= 2.0;
+        }
+        while hi - lo > 1.0 {
+            let mid = ((lo + hi) / 2.0).floor();
+            if can_fit(self, &self.sized(mid, 1.0, None)?) {
+                hi = mid;
+            } else {
+                lo = mid;
+            }
+        }
+        for _ in 0..4 {
+            let fed = self.sized(hi, 1.0, None)?;
+            if let Some(f) = self.try_fueled(fed, hi)? {
+                return Ok(Ok(f));
+            }
+            hi *= 2.0;
+        }
+        let f = self.sized(hi, 1.0, None)?;
+        Ok(Err(self.failure(&f)))
+    }
+}
+
+/// factory's `applyOptions(lay)` on an owned layout: minimizePhases in place, then input vaults.
+/// Returns the mutated original (`lay` after the in-place changes) and the result (`None` is the
+/// JS `null`).
+fn apply_options(mut lay: Lay, opts: &FactoryOpts) -> Result<(Lay, Option<Lay>), String> {
+    minimize_phases(&mut lay, BUS_MAX);
+    if opts.input_vault && !opts.erekir {
+        let wrapped = attach_input_vaults(&mut lay)?;
+        return Ok((lay, wrapped));
+    }
+    let next = lay.clone();
+    Ok((lay, Some(next)))
+}
+
+/// `factory(plan, { erekir, overdrive, noExcess, generation, gameVersion, combine, inputVault,
+/// wasmSeed })`: factoryCore plus minimizePhases / input vaults on the result.
+///
+/// `Err` is an exception the JS would throw; `Ok(Err(why))` is `{ why }`.
+pub fn factory(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String> {
+    let mut res = match factory_core(plan, opts)? {
+        Ok(res) => res,
+        Err(why) => return Ok(Err(why)),
+    };
+    let lay = std::mem::take(&mut res.lay);
+    let original = if res.copies == 1.0 || opts.input_vault {
+        let (original, next) = apply_options(lay, opts)?;
+        let Some(next) = next else {
+            return Ok(Err(
+                "input vault could not fit within the game's schematic size limit".into()
+            ));
+        };
+        res.lay = next;
+        original
+    } else {
+        let mut lay = lay;
+        minimize_phases(&mut lay, BUS_MAX / res.copies);
+        res.lay = lay.clone();
+        lay
+    };
+    res.phase = res.lay.phase;
+    // The deferred tileFallback's option that shares config objects with this (the winner's)
+    // layout sees the link changes minimizePhases (and attachInputVaults) made in place.
+    if let Some(TileFallback::Deferred(d)) = &mut res.tile_fallback {
+        if d.best_lay == res.lay_id {
+            if let Some(k) = d.shares {
+                for (t, src) in d.options[k].lay.tiles.iter_mut().zip(&original.tiles) {
+                    if let (Some(c), Some(links)) = (t.config.as_mut(), src.links()) {
+                        if c.links.is_some() {
+                            c.links = Some(links.clone());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if let Some(TileFallback::Ready(tf)) = &mut res.tile_fallback {
+        let lay = std::mem::take(&mut tf.lay);
+        let (original, next) = apply_options(lay, opts)?;
+        tf.lay = next.unwrap_or(original);
+    }
+    if let Some(h) = &mut res.horizon_tile {
+        h.apply_options = true;
+    }
+    Ok(Ok(res))
+}
+
+/// `factoryCore(plan, {...})`. `Err` is an exception the JS would throw; `Ok(Err(why))` is
+/// `{ why }`.
+pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String> {
+    let ctx = Rc::new(FactoryCtx {
+        plan: plan.clone(),
+        opts: opts.clone(),
+    });
+    Core::new(ctx).run()
 }
 
 /// Call a deferred `tileFallback()`.
 pub fn eval_tile_fallback(d: &DeferredTileFallback) -> Option<TiledLay> {
-    let _ = d;
-    todo!("port the tileFallback closure (gen/blueprint.js ~8508-8524)")
+    let mut core = Core::new(Rc::clone(&d.ctx));
+    let copies = d.copies;
+    let tiles_max = (SCHEM_MAX * SCHEM_MAX) as f64;
+    let mut seen_kind: HashSet<String> = HashSet::new();
+    for o in &d.options {
+        let flush = o.args.as_ref().is_some_and(|a| a.flush != 0);
+        if o.lay_id == d.best_lay
+            || o.args.as_ref().is_some_and(|a| a.flush_mode & 4 != 0)
+            || area(&o.lay) as f64 * copies > tiles_max
+        {
+            continue;
+        }
+        let kind = format!("{}|{}|{}", o.phase, flush, o.lay.folded_lanes.truthy());
+        if flush && seen_kind.contains(&kind) {
+            continue;
+        }
+        seen_kind.insert(kind);
+        if let Some(alt) = core.packed(Some(o.clone())) {
+            if area(&alt.lay) as f64 * copies <= tiles_max
+                && tile_copies(&alt.lay, copies, &TileCopiesOpts::default()).is_some()
+            {
+                return Some(TiledLay { lay: alt.lay, copies });
+            }
+        }
+    }
+    None
 }
 
-/// Call `horizonTile()`.
-pub fn eval_horizon_tile(h: &HorizonTile) -> Option<TiledLay> {
-    let _ = h;
-    todo!("port horizonTile (gen/blueprint.js ~8463-8488) and factory's wrapper")
+/// Call `horizonTile()` (with factory's `applyOptions` wrapper when `apply_options`). `Err` is
+/// an exception the JS would throw (attachInputVaults' TypeErrors).
+pub fn eval_horizon_tile(h: &HorizonTile) -> Result<Option<TiledLay>, String> {
+    let core = Core::new(Rc::clone(&h.ctx));
+    let Some(mut r) = core.horizon_tile()? else {
+        return Ok(None);
+    };
+    if h.apply_options {
+        let lay = std::mem::take(&mut r.lay);
+        let (original, next) = apply_options(lay, &h.ctx.opts)?;
+        r.lay = next.unwrap_or(original);
+    }
+    Ok(Some(r))
 }
 
 // --- port-check adapters -----------------------------------------------------------------------
@@ -151,19 +2391,21 @@ fn decode_args(args: &[Value]) -> Result<(Plan, FactoryOpts), String> {
     Ok((plan, opts))
 }
 
-fn encode_result(r: FactoryResult) -> Value {
+fn outcome(r: Result<FactoryResult, String>) -> Outcome {
     match r {
-        Ok(out) => encode(&out),
-        Err(why) => serde_json::json!({ "why": why }),
+        Ok(Ok(out)) => Outcome::value(encode(&out)),
+        Ok(Err(why)) => Outcome::value(serde_json::json!({ "why": why })),
+        Err(e) => Outcome::thrown(e),
     }
 }
 
 pub fn check_factory(args: &[Value]) -> Result<Outcome, String> {
     let (plan, opts) = decode_args(args)?;
-    Ok(Outcome::value(encode_result(factory(&plan, &opts))))
+    Ok(outcome(factory(&plan, &opts)))
 }
 
 pub fn check_factory_core(args: &[Value]) -> Result<Outcome, String> {
     let (plan, opts) = decode_args(args)?;
-    Ok(Outcome::value(encode_result(factory_core(&plan, &opts))))
+    // factory passes factoryCore no `inputVault`.
+    Ok(outcome(factory_core(&plan, &opts)))
 }
