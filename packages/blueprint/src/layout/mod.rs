@@ -18,6 +18,7 @@ mod flush;
 mod lanes;
 mod liquids;
 mod overdrive;
+mod oxide;
 mod power;
 mod special;
 
@@ -44,6 +45,14 @@ use ctx::{Ctx, Line, T};
 ///   signature (it adds new signatures to that shared set).
 /// - `Ok(Some(lay))`: the layout. It may recurse once with `preferBridge: true` and return that.
 pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String> {
+    layout_inner(order, args, false)
+}
+
+pub(crate) fn oxide_row(args: &LayoutArgs) -> Option<Lay> {
+    layout_inner(&args.fed.stages, args, true).ok().flatten()
+}
+
+fn layout_inner(order: &[Stage], args: &LayoutArgs, oxide: bool) -> Result<Option<Lay>, String> {
     let mut a = args.clone();
     // `lanes ||= bankedLanes`
     a.lanes = a.lanes || a.banked_lanes;
@@ -378,6 +387,9 @@ pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String>
         spots: Vec::new(),
     };
 
+    if oxide {
+        return c.oxide_row();
+    }
     if a.dedicated.is_some() {
         c.dedicated()?;
     }
@@ -560,6 +572,7 @@ impl Ctx<'_> {
             let mut port = outlet(self, &o, &p);
             if self.dedicated_outs.len() > 1
                 && (a.split_raw
+                    || a.erekir && self.dedicated_outs.contains(&o.t)
                     || a.dedicated
                         .as_ref()
                         .and_then(|d| d.output.as_ref())
