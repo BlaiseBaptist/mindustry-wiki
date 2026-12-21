@@ -275,6 +275,7 @@ fn counts_small(fed: &Fed) -> bool {
 /// fields are set: every base they are spread over has the layout defaults for the others.
 #[derive(Clone, Copy, Default)]
 struct Profile {
+    inset_routes: bool,
     banked_lanes: bool,
     compact: bool,
     fold: i32,
@@ -324,6 +325,7 @@ impl Profile {
     }
 
     fn apply(&self, a: &mut LayoutArgs) {
+        a.inset_routes = self.inset_routes;
         if self.banked_lanes {
             a.banked_lanes = true;
         }
@@ -575,6 +577,31 @@ impl Core {
                     || s.item_outputs.keys().any(|k| s.inputs.contains_key(k))
                     || s.lane.is_none() && s.inputs.len() as i32 > s.size + 1
             })
+    }
+
+    // The dual silicon bank and split-face surge bank are equally tall. Try routing
+    // inlets through free cells on the bottom row, keeping the upper outlet clear.
+    fn inset_surge(&self, fed: &Fed) -> Option<Profile> {
+        let [si, surge] = fed.stages.as_slice() else {
+            return None;
+        };
+        if si.block != "silicon-smelter"
+            || surge.block != "surge-smelter"
+            || self.ctx.opts.input_vault
+            || fed.raw.values().any(|&rate| rate > BUS_MAX_PHASE + 1e-9)
+            || si.count < 4.0
+            || surge.count < 4.0
+            || self.overdrive.is_some()
+            || self.generator.is_some()
+            || fed.products.len() != 1
+            || !fed.products.contains_key("surge-alloy")
+        {
+            return None;
+        }
+        Some(Profile {
+            inset_routes: true,
+            ..Profile::fold(SCHEM_MAX).banked()
+        })
     }
 
     /// `foldWidths(fed)`.
@@ -1119,6 +1146,7 @@ impl Core {
                             .into_iter()
                             .map(|f| Profile::fold(f).banked().turn()),
                     );
+                    variants.extend(self.inset_surge(fed));
                 }
                 for extra in &variants {
                     let mut args = LayoutArgs::from_fed(fed);
@@ -1734,21 +1762,18 @@ impl Core {
                 .any(|s| s.lane.is_some() || !s.liquid_inputs.is_empty() || !s.liquid_outputs.is_empty());
         if allow_banked_fold && self.fits(fed, BUS_MAX_PHASE, 0.0, None) && fed.stages.len() <= 10 && counts_small(fed)
         {
-            for (fold, order, split) in Self::fold_widths(fed)
+            for profile in Self::fold_widths(fed)
                 .into_iter()
-                .flat_map(|w| [(w, 0, false), (w, 1, false), (w, 0, true)])
+                .flat_map(|w| {
+                    let p = Profile::fold(w).banked().turn().across().shared_fuel();
+                    [p, p.order(1), p.split()]
+                })
+                .chain(self.inset_surge(fed))
             {
                 let mut args = LayoutArgs::from_fed(fed);
                 args.overdrive = od.clone();
                 args.fuel_near = fuel_near;
-                args.banked_lanes = true;
-                args.fold_order = order;
-                args.split_banks = split;
-                args.allow_shared_fuel = true;
-                args.fold = fold;
-                args.unit_turn = 1;
-                args.compact = true;
-                args.compact_across = true;
+                profile.apply(&mut args);
                 args.credits = self.credits();
                 match lay_of(layout(&fed.stages, &args)) {
                     Ok(lay) => {

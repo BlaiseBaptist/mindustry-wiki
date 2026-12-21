@@ -18,6 +18,35 @@ test('WASM calculator makes and encodes a factory', { skip: !existsSync(wasm) &&
 });
 
 const gameData = (process.env.SITE ?? 'build/site') + '/calc/data.json';
+test('folded surge banks keep on-site silicon and exact raw feeds in both outlet modes', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const inputs = { coal: 3, sand: 6, copper: 3, lead: 4, titanium: 2 };
+  for (const [rate, count, maxArea] of [[16, 4, 392], [24, 5, 462]]) {
+    for (const mode of ['', '&nx=1']) {
+      const { copies, lay } = await generate(`surge-alloy=${rate}&p=serpulo${mode}`);
+      assert.equal(copies, count);
+      assert.ok(lay.width * lay.height <= maxArea);
+      assert.ok(lay.tiles.some(t => t.block === 'silicon-smelter'));
+      const { items, products, excess } = lay.ports;
+      assert.equal(excess, null);
+      assert.equal(products['surge-alloy'].rate * copies, rate);
+      assert.deepEqual(Object.keys(items).sort(), Object.keys(inputs).sort());
+      for (const [item, factor] of Object.entries(inputs)) {
+        assert.equal(items[item].length, 1);
+        assert.ok(Math.abs(items[item][0].rate * copies - rate * factor) < 1e-9);
+      }
+    }
+  }
+  // The smaller three-copy bank cannot share its inlets across seams. Keep
+  // the split-sand, two-copy alternative available as a tiled export.
+  const fallback = await generate('surge-alloy=11&p=serpulo&nx=1');
+  assert.equal(fallback.copies, 3);
+  assert.equal(fallback.tiled.copies, 2);
+  assert.equal(fallback.tiled.lay.ports.excess, null);
+});
+
 test('fractional ground T5 trees size banks and meter their raw inputs at the requested rate', {
   skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
 }, async () => {
