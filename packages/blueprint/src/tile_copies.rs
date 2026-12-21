@@ -18,6 +18,20 @@ use crate::types::{Config, InputVault, Lay, OverdrivePorts, Ports, Pt, Rates, Ti
 fn half(t: &Tile) -> i32 {
     js::lo(t.size)
 }
+fn splitter_touches_outlet(lay: &Lay, base: usize) -> bool {
+    let Some(product) = lay.ports.products.get("phase-fabric") else {
+        return false;
+    };
+    let outlets = product.outlets_or_self();
+    lay.tiles[base..].iter().filter(|t| t.block != "power-node").any(|t| {
+        let x = t.x - half(t);
+        let y = t.y - half(t);
+        outlets.iter().any(|p| {
+            DIRS.iter()
+                .any(|[dx, dy]| (x..x + t.size).contains(&(p.at[0] + dx)) && (y..y + t.size).contains(&(p.at[1] + dy)))
+        })
+    })
+}
 
 /// One candidate grid of copies.
 struct Grid {
@@ -41,6 +55,11 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
         return None;
     }
     let ports = &lay.ports;
+    let weaver_bank = lay
+        .rows
+        .as_ref()
+        .is_some_and(|rows| rows.len() == 1 && rows[0].block == "phase-weaver")
+        && lay.tiles.iter().any(|t| t.block == "vault");
     let native = ports.erekir();
     let node_block = if native { "beam-node" } else { "power-node" };
     let is_node = |t: &Tile| t.block == node_block;
@@ -317,6 +336,19 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
         if !safe || reserved.iter().any(|k| occupied.contains_key(k)) {
             continue;
         }
+        // An external feeder in a seam must not collect from the next
+        // bank. A weaver can dump sideways into the feeder itself.
+        if weaver_bank
+            && reserved.iter().any(|&[x, y]| {
+                DIRS.iter().any(|[dx, dy]| {
+                    occupied
+                        .get(&[x + dx, y + dy])
+                        .is_some_and(|&i| arena[i].block == "phase-weaver")
+                })
+            })
+        {
+            continue;
+        }
         // Do not let adjacent copies dump items or liquids into one another.
         for (&[x, y], &a) in &occupied {
             for [dx, dy] in [DIRS[R as usize], DIRS[U as usize]] {
@@ -504,6 +536,11 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                 ..Default::default()
             };
             if let Some(mut result) = pack_inlets(&candidate, false, &IndexMap::new()) {
+                // A receiving bridge dumps to every side, not just the
+                // labeled OUT. Reject an inlet splitter against that face.
+                if weaver_bank && splitter_touches_outlet(&result, candidate.tiles.len()) {
+                    continue;
+                }
                 minimize_phases(&mut result, BUS_MAX);
                 return Some(result);
             }
