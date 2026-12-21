@@ -102,3 +102,34 @@ test('the worker renders a high-rate factory from the calculator hash without th
     assert.deepEqual(silicon.outlets.map(p => p.rate), [30, 30, 30, 30, 3.75]);
     assert.equal(Buffer.from(bp.b64, 'base64').subarray(0, 4).toString(), 'msch');
   });
+
+test('spore rows share extractor water across uneven banks and keep stacked copies powered', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  for (const [rate, copies, plants, pumps, area] of [
+    [1.25, 1, 3, 6, 64], [5.25, 1, 9, 24, 230], [24, 3, 14, 37, 350]
+  ]) {
+    const bp = await generate(`spore-pod=${rate}&p=serpulo`);
+    const { lay } = bp;
+    assert.equal(bp.copies, copies);
+    assert.ok(lay.width * lay.height <= area);
+    assert.equal(lay.tiles.filter(t => t.block === 'cultivator').length, plants);
+    assert.equal(lay.tiles.filter(t => t.block === 'water-extractor').length, pumps);
+    assert.equal(lay.ports.powered.length, plants + pumps);
+    assert.equal(Object.keys(lay.ports.liquids).length, 0);
+    assert.equal(lay.ports.products['spore-pod'].rate * copies, rate);
+    if (copies > 1) {
+      assert.equal(bp.tiled.copies, copies);
+      const { ports, tiles } = bp.tiled.lay;
+      assert.equal(ports.products['spore-pod'].outlets.length, copies);
+      assert.equal(ports.powered.length, (plants + pumps) * copies);
+      for (const node of tiles.filter(t => t.block === 'power-node')) {
+        assert.ok(node.config.links.length <= 10);
+      }
+    }
+  }
+  const { lay } = await generate('spore-pod=3.5&raw=water&p=serpulo');
+  assert.ok(!lay.tiles.some(t => t.block === 'water-extractor'));
+  assert.ok(Math.abs(lay.ports.liquids.water[0].rate - 105) < 1e-9);
+});

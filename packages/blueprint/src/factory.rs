@@ -1111,7 +1111,7 @@ impl Core {
         {
             let mut args = LayoutArgs::from_fed(fed);
             args.erekir = true;
-            if let Some(lay) = crate::layout::compact_erekir_row(&args).filter(fits_schem) {
+            if let Some(lay) = crate::layout::compact_row(&args).filter(fits_schem) {
                 return Ok(Some(FactoryOut::with_phase(fed.clone(), lay, false, copies)));
             }
         }
@@ -1328,6 +1328,17 @@ impl Core {
         // Several wirings can work. Keep the one with the smallest footprint
         // (the first of equal ones, in the order below).
         let mut options: Vec<FactoryOut> = Vec::new();
+        if !erekir
+            && self.generator.is_none()
+            && self.overdrive.is_none()
+            && fed.stages.len() == 2
+            && self.fits(fed, BUS_MAX, fed.load, None)
+            && fed.products.contains_key("spore-pod")
+        {
+            if let Some(lay) = crate::layout::compact_row(&LayoutArgs::from_fed(fed)).filter(fits_schem) {
+                options.push(opt(lay, false));
+            }
+        }
         let raw_len = fed.raw.len();
         if !erekir && self.overdrive.is_none() && self.generator.is_none() && fed.stages.len() == 1 && {
             let single = &fed.stages[0];
@@ -1465,7 +1476,7 @@ impl Core {
             if self.generator.is_none() && self.overdrive.is_none() && !ox_stages.is_empty() {
                 let mut args = LayoutArgs::from_fed(fed);
                 args.erekir = true;
-                if let Some(lay) = crate::layout::compact_erekir_row(&args).filter(fits_schem) {
+                if let Some(lay) = crate::layout::compact_row(&args).filter(fits_schem) {
                     options.push(opt(lay, false));
                 }
             }
