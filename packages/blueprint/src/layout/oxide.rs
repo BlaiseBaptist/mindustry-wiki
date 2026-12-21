@@ -147,3 +147,73 @@ impl Ctx<'_> {
         }])))
     }
 }
+
+// Standalone electrolysis needs no shared liquid circuits. Each machine has
+// the same duty cycle, so divide both the budget and the labels evenly.
+impl Ctx<'_> {
+    pub(super) fn electrolysis_row(&mut self) -> Result<Option<Lay>, String> {
+        let fed = &self.a.fed;
+        let gas = &self.stages[0];
+        let n = gas.count as i32;
+        if !(1..=SCHEM_MAX / 3).contains(&n)
+            || gas.count != n as f64
+            || gas.block != "electrolyzer"
+            || gas.size != 3
+            || !fed.raw.is_empty()
+            || fed.liquids.len() != 1
+            || !fed.liquids.contains_key("water")
+            || !fed.products.keys().all(|k| matches!(k.as_str(), "hydrogen" | "ozone"))
+            || gas.liquid_dirs.get("ozone") != Some(&U)
+            || gas.liquid_dirs.get("hydrogen") != Some(&3)
+        {
+            return Ok(None);
+        }
+
+        let mut groups = indexmap::IndexMap::<String, Vec<super::T>>::new();
+        for i in 0..n {
+            let x = 3 * i;
+            let t = self.put("electrolyzer", x + 1, 2, 0, None, 3)?;
+            let b = self.body(x + 1, 2, 3, t, Some(self.stages[0].clone()), Some(0), 4);
+            self.crafters.push(b);
+            self.consumers.push(b);
+            let node = self.put1("beam-node", x, 4, 0)?;
+            if i == 0 {
+                self.ts[node].feed = Some(Cell { x: -1, y: 4 });
+            }
+            // Align water with ozone so tiled rows require two clearance
+            // cells. Offset hydrogen so the external gas drains never face.
+            let water = self.put1(self.pipe, x + 1, 0, U)?;
+            self.reserve(water, -1);
+            self.liquid_ports.entry("water".into()).or_default().push(Feed {
+                t: water,
+                rate: fed.liquids["water"] / n as f64,
+            });
+            for (res, col, y, dir) in [("ozone", x + 1, 4, U), ("hydrogen", x, 0, 3)] {
+                let t = self.put1(self.pipe, col, y, dir)?;
+                self.reserve(t, 1);
+                if fed.products.contains_key(res) {
+                    groups.entry(res.into()).or_default().push(t);
+                    self.outs.entry(res.into()).or_insert(Out {
+                        t,
+                        mark: None,
+                        side: None,
+                    });
+                } else {
+                    self.byproducts.push(Byp {
+                        t,
+                        res: vec![res.into()],
+                        liquid: true,
+                    });
+                }
+            }
+        }
+        Ok(Some(self.finish_with_outlets(
+            &[Node {
+                x: 0,
+                y: 4,
+                feed: Some((-1, 4)),
+            }],
+            &groups,
+        )))
+    }
+}
