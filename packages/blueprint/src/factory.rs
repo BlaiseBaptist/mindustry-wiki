@@ -380,6 +380,78 @@ struct Core {
 }
 
 impl Core {
+    // Compare against the completed search: introducing a feasible smaller
+    // copy count earlier would also move the search window for other layouts.
+    fn prefer_weaver_bank(&self, winner: FactoryOut) -> FactoryOut {
+        let FactoryCtx { plan, opts } = self.ctx.as_ref();
+        if !self.combine
+            || self.erekir
+            || self.fueled
+            || opts.input_vault
+            || opts.generation.is_some()
+            || plan.lines.len() != 1
+            || plan.lines[0].block != "phase-weaver"
+            || !plan.credits.is_empty()
+            || winner.copies > 64.0
+        {
+            return winner;
+        }
+        let mut best = None;
+        for n in 1..=(winner.copies as i32 + 6).min(64) {
+            let copies = n as f64;
+            let Ok(fed) = self.sized(copies, 1.0, None) else {
+                continue;
+            };
+            if fed.why.is_some() || fed.stages.len() != 1 || fed.stages[0].count > 8.0 {
+                continue;
+            }
+            if fed.stages[0].count < 2.0 {
+                break;
+            }
+            let mut args = LayoutArgs::from_fed(&fed);
+            args.overdrive = self.overdrive.clone();
+            args.phase = true;
+            let Some(lay) = crate::layout::compact_row(&args).filter(fits_schem) else {
+                continue;
+            };
+            let candidate = FactoryOut::new(fed, lay, copies);
+            if area(&candidate.lay) as f64 * copies <= area(&winner.lay) as f64 * winner.copies
+                && better(&candidate, best.as_ref().unwrap_or(&winner))
+            {
+                best = Some(candidate);
+            }
+        }
+        let Some(mut bank) = best else { return winner };
+        // Keep an existing one-schematic export if the new copies cannot join.
+        if winner.copies == 1.0 && bank.copies > 1.0 {
+            let mut single = bank.lay.clone();
+            minimize_phases(&mut single, BUS_MAX / bank.copies);
+            if tile_copies(&single, bank.copies, &TileCopiesOpts::default()).is_none() {
+                return winner;
+            }
+        }
+        // An older bank may itself need its alternate wiring to tile.
+        // Do not replace that fallback with an untileable primary layout.
+        if winner.copies > 1.0 {
+            let mut original = winner.lay.clone();
+            minimize_phases(&mut original, BUS_MAX / winner.copies);
+            bank.tile_fallback = if tile_copies(&original, winner.copies, &TileCopiesOpts::default()).is_some() {
+                // A single placement needs no tiled alternative. Retain the
+                // existing export rather than changing its copy semantics.
+                if bank.copies == 1.0 {
+                    return winner;
+                }
+                Some(TileFallback::Ready(TiledLay {
+                    lay: original,
+                    copies: winner.copies,
+                }))
+            } else {
+                winner.tile_fallback
+            };
+        }
+        bank
+    }
+
     fn new(ctx: Rc<FactoryCtx>) -> Core {
         let plan = &ctx.plan;
         let o = &ctx.opts;
@@ -2418,7 +2490,9 @@ pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, St
         plan: plan.clone(),
         opts: opts.clone(),
     });
-    Core::new(ctx).run()
+    let mut core = Core::new(ctx);
+    let result = core.run()?;
+    Ok(result.map(|winner| core.prefer_weaver_bank(winner)))
 }
 
 /// Call a deferred `tileFallback()`.

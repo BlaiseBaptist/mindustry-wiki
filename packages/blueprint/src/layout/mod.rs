@@ -22,6 +22,7 @@ mod oxide;
 mod power;
 mod special;
 mod spores;
+mod weavers;
 
 use std::rc::Rc;
 
@@ -390,7 +391,11 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, compact_row: bool) -> Result
 
     if compact_row {
         if !erekir {
-            return c.spore_row();
+            return if order.len() == 1 {
+                c.weaver_bank()
+            } else {
+                c.spore_row()
+            };
         }
         if order.len() == 1 {
             return c.electrolysis_row();
