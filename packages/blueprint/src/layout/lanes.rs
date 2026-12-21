@@ -1430,7 +1430,11 @@ impl Ctx<'_> {
         for points in &local_links {
             self.chain(points)?;
         }
-        let bx: [i32; 4] = if a.bay_first {
+        let bx: [i32; 4] = if a.inset_routes {
+            // Leave room for the intermediate to turn past the rightmost collector.
+            let right = rows.iter().map(|r| r.x + r.w).max().unwrap_or(0);
+            [-1, right + 1, 0, y_top]
+        } else if a.bay_first {
             [0, fold - 1, -2, y_top - 1]
         } else if a.compact_across && a.fold_order == 2 && rows.iter().any(|r| r.s.block == "silicon-arc-furnace") {
             [-1, fold - 1, -1, y_top - 1]
