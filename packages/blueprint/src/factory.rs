@@ -1103,6 +1103,18 @@ impl Core {
                 return Ok(None);
             }
         }
+        if erekir
+            && self.generator.is_none()
+            && self.overdrive.is_none()
+            && fed.stages.len() == 1
+            && fed.stages[0].block == "electrolyzer"
+        {
+            let mut args = LayoutArgs::from_fed(fed);
+            args.erekir = true;
+            if let Some(lay) = crate::layout::compact_erekir_row(&args).filter(fits_schem) {
+                return Ok(Some(FactoryOut::with_phase(fed.clone(), lay, false, copies)));
+            }
+        }
         let direct = self.try_direct(fed, copies, fuel_near, false)?;
         if let Some(direct) = self.packed(direct) {
             return Ok(Some(direct));
@@ -1453,7 +1465,7 @@ impl Core {
             if self.generator.is_none() && self.overdrive.is_none() && !ox_stages.is_empty() {
                 let mut args = LayoutArgs::from_fed(fed);
                 args.erekir = true;
-                if let Some(lay) = crate::layout::oxide_row(&args).filter(fits_schem) {
+                if let Some(lay) = crate::layout::compact_erekir_row(&args).filter(fits_schem) {
                     options.push(opt(lay, false));
                 }
             }

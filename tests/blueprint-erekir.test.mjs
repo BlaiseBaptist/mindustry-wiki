@@ -99,3 +99,56 @@ test('a partially loaded chain falls back to balanced pairs, including tiled exp
   assert.equal(tiled.lay.ports.products.oxide.outlets.length, 4);
   assert.ok(tiled.lay.ports.products.oxide.outlets.every(p => p.rate === 1.75 / 4));
 });
+
+test('fractional electrolysis divides water and both gas labels across independent machines', options, async () => {
+  const { copies, lay } = await make('ozone=7.3&hydrogen=3.5&raw=water&p=erekir');
+  assert.equal(copies, 1);
+  assert.equal(lay.width * lay.height, 30);
+  const { liquids, products, byproducts, powered } = lay.ports;
+  assert.equal(powered.length, 2);
+  assert.equal(byproducts.length, 0);
+  assert.equal(liquids.water.length, 2);
+  for (const water of liquids.water) assert.ok(Math.abs(water.rate - 9.125) < 1e-5);
+  for (const [res, rate, side, minimum] of [['ozone', 7.3, 'north', false], ['hydrogen', 3.5, 'south', true]]) {
+    const p = products[res];
+    assert.equal(p.rate, rate);
+    assert.equal(p.outlets.length, 2);
+    for (const outlet of p.outlets) {
+      assert.equal(outlet.rate, rate / 2);
+      assert.equal(outlet.side, side);
+      assert.equal(outlet.atLeast, minimum);
+    }
+  }
+});
+
+test('high-rate electrolysis tiles powered rows with a separate drain for every unused gas', options, async () => {
+  for (const [name, rate, other, count] of [['hydrogen', 144, 'ozone', 24], ['ozone', 180, 'hydrogen', 45]]) {
+    const { lay, copies, tiled } = await make(`${name}=${rate}&raw=water&p=erekir`);
+    assert.equal(lay.width * lay.height * copies, 15 * count);
+    assert.equal(tiled.copies, copies);
+    const { liquids, products, byproducts, powered } = tiled.lay.ports;
+    assert.equal(powered.length, count);
+    assert.equal(liquids.water.length, count);
+    assert.ok(liquids.water.every(p => Math.abs(p.rate - 10) < 1e-5));
+    assert.equal(products[name].rate, rate);
+    assert.equal(products[name].outlets.length, count);
+    assert.equal(byproducts.length, count);
+    assert.ok(byproducts.every(p => p.liquid && p.resources.length === 1 && p.resources[0] === other));
+    const ports = [...liquids.water, ...products[name].outlets, ...byproducts];
+    assert.equal(new Set(ports.map(p => p.at.join(','))).size, count * 3);
+  }
+});
+
+test('tiled dual exports preserve per-minute targets and the fractional water budget', options, async () => {
+  const { copies, tiled } = await make('hydrogen=7884&ozone=720&u=min&nx=1&use.hydrogen=electrolyzer&raw=water&p=erekir');
+  assert.equal(copies, 2);
+  const { liquids, products, byproducts } = tiled.lay.ports;
+  assert.equal(byproducts.length, 0);
+  assert.ok(Math.abs(liquids.water.reduce((sum, p) => sum + p.rate, 0) - 219) < 1e-5);
+  for (const [res, rate] of [['hydrogen', 131.4], ['ozone', 12]]) {
+    const { outlets } = products[res];
+    assert.equal(outlets.length, 22);
+    assert.ok(Math.abs(outlets.reduce((sum, p) => sum + p.rate, 0) - rate) < 1e-9);
+    assert.ok(outlets.every(p => p.atLeast === (res === 'ozone')));
+  }
+});

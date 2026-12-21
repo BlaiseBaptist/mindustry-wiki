@@ -48,11 +48,11 @@ pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String>
     layout_inner(order, args, false)
 }
 
-pub(crate) fn oxide_row(args: &LayoutArgs) -> Option<Lay> {
+pub(crate) fn compact_erekir_row(args: &LayoutArgs) -> Option<Lay> {
     layout_inner(&args.fed.stages, args, true).ok().flatten()
 }
 
-fn layout_inner(order: &[Stage], args: &LayoutArgs, oxide: bool) -> Result<Option<Lay>, String> {
+fn layout_inner(order: &[Stage], args: &LayoutArgs, compact_erekir: bool) -> Result<Option<Lay>, String> {
     let mut a = args.clone();
     // `lanes ||= bankedLanes`
     a.lanes = a.lanes || a.banked_lanes;
@@ -387,7 +387,10 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, oxide: bool) -> Result<Optio
         spots: Vec::new(),
     };
 
-    if oxide {
+    if compact_erekir {
+        if order.len() == 1 {
+            return c.electrolysis_row();
+        }
         return c.oxide_row();
     }
     if a.dedicated.is_some() {
@@ -498,6 +501,10 @@ pub(crate) fn json_num(x: f64) -> String {
 impl Ctx<'_> {
     /// The final `ports`, tile shift and `outLay`.
     fn finish(&mut self, nodes: &[power::Node]) -> Lay {
+        self.finish_with_outlets(nodes, &IndexMap::new())
+    }
+
+    fn finish_with_outlets(&mut self, nodes: &[power::Node], groups: &IndexMap<String, Vec<T>>) -> Lay {
         let a = self.a;
         let all = self.all_tiles();
         let min_x = all.iter().map(|&t| self.ts[t].x - self.tlo(t)).min().unwrap();
@@ -570,17 +577,18 @@ impl Ctx<'_> {
             }
             let o = self.outs.get(res).expect("product outlet").clone();
             let mut port = outlet(self, &o, &p);
-            if self.dedicated_outs.len() > 1
+            let outlets = groups.get(res).unwrap_or(&self.dedicated_outs);
+            if outlets.len() > 1
                 && (a.split_raw
-                    || a.erekir && self.dedicated_outs.contains(&o.t)
+                    || a.erekir && outlets.contains(&o.t)
                     || a.dedicated
                         .as_ref()
                         .and_then(|d| d.output.as_ref())
                         .is_some_and(|o| &o.0 == res))
             {
-                let n = self.dedicated_outs.len() as f64;
+                let n = outlets.len() as f64;
                 port.outlets = Some(
-                    self.dedicated_outs
+                    outlets
                         .iter()
                         .map(|&t| {
                             let q = ProductPort {
