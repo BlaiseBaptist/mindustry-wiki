@@ -18,6 +18,7 @@ mod flush;
 mod lanes;
 mod liquids;
 mod overdrive;
+pub(crate) mod paired;
 mod power;
 mod special;
 
@@ -385,7 +386,11 @@ pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String>
         return Ok(None);
     }
     if a.split_raw {
-        c.split_raw()?;
+        if a.paired_rows {
+            c.paired_rows()?;
+        } else {
+            c.split_raw()?;
+        }
     }
     if a.unit_shelf != 0 {
         c.unit_shelf()?;
