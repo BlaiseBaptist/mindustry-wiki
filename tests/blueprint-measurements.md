@@ -1,5 +1,35 @@
 # Blueprint layout measurements
 
+## Current benchmark: 1,000 requests
+
+After building the site and blueprint WASM with `./build.sh`, run:
+
+```sh
+node tests/measure-blueprints.mjs build/benchmark
+node tests/measure-blueprints.mjs --sim-only build/simulation
+```
+
+The first command measures 1,000 fixed calculator requests. The second runs
+only the original 99 simulation fixtures, in their original order. Both write
+`metrics.json` and export schematics, port data and durations for those 99
+fixtures. Measuring a layout does **not** run the headless game simulator.
+
+The other 901 requests in `tests/blueprint-size-cases.mjs` measure size only.
+They cover both planets, multiple production rates, recipe and raw-input
+choices, mixed outputs, unit chains, generators, vaults, jam-free lanes and
+overdrive. We keep the requests fixed across generator revisions, rather than
+choosing them based on which layouts improve.
+
+Compare runs with the same game data and matching case names and hashes.
+Each case contributes its bounding area times its required copies. The
+overall reduction is the total tiles saved divided by the original total
+tiles, **not** the average percentage saved on changed cases. Placement
+score adds a separate 20% compounding penalty for each additional copy.
+If a request is blocked, the report lists the reason and leaves the suite
+totals null rather than counting a missing factory as a saving.
+
+## Historical measurements
+
 Mindustry v160.8, baseline generator at `2f32bd8`. Size and build cost are
 **per schematic copy**. Area is the full bounding rectangle, including empty
 tiles. Build cost is the sum of the game's construction requirements across
@@ -51,8 +81,8 @@ using the same game data for both revisions:
 
 ```sh
 npm test
-node tests/measure-blueprints.mjs build/blueprint-before 2f32bd8
-node tests/measure-blueprints.mjs build/blueprint-after fe5a8c8
+node tests/measure-blueprints.mjs --sim-only build/blueprint-before 2f32bd8
+node tests/measure-blueprints.mjs --sim-only build/blueprint-after fe5a8c8
 mkdir -p build/classes
 javac -cp vendor/server-release.jar -d build/classes dumper/Sim.java dumper/TransportCheck.java
 for dir in build/blueprint-before build/blueprint-after; do
@@ -182,8 +212,8 @@ factories still need multiple individually wired copies.
 
 ```sh
 npm test
-node tests/measure-blueprints.mjs build/followup-before fe5a8c8
-node tests/measure-blueprints.mjs build/followup-after
+node tests/measure-blueprints.mjs --sim-only build/followup-before fe5a8c8
+node tests/measure-blueprints.mjs --sim-only build/followup-after
 CHECK=1 node tests/sweep-blueprints.mjs build/blueprint-sweep.json
 ```
 
@@ -226,8 +256,8 @@ measurements are continuous and keep their previous exact upper tolerance.
 ```sh
 CHECK=1 node tests/sweep-blueprints.mjs build/edge-before.json 006d5a7
 CHECK=1 node tests/sweep-blueprints.mjs build/edge-after.json
-node tests/measure-blueprints.mjs build/edge-sim-before 006d5a7
-node tests/measure-blueprints.mjs build/edge-sim-after
+node tests/measure-blueprints.mjs --sim-only build/edge-sim-before 006d5a7
+node tests/measure-blueprints.mjs --sim-only build/edge-sim-after
 ```
 
 Verified locally: 40 Node tests passed, the wiki built, and all 67 headless
@@ -500,7 +530,7 @@ because the smaller layout at 3.375/s can't be tiled flush.
 ```sh
 npm test
 CHECK=1 node tests/sweep-blueprints.mjs build/blueprint-sweep.json
-node tests/measure-blueprints.mjs build/after
+node tests/measure-blueprints.mjs --sim-only build/after
 ```
 
 "No excess" (jam-free) requests keep their own layouts: the flush belt needs
@@ -686,8 +716,8 @@ Reproduce the comparison with v160.8 calculator data:
 
 ```sh
 npm test
-node tests/measure-blueprints.mjs build/after
-node tests/measure-blueprints.mjs build/before 0bf5489
+node tests/measure-blueprints.mjs --sim-only build/after
+node tests/measure-blueprints.mjs --sim-only build/before 0bf5489
 CHECK=1 node tests/sweep-blueprints.mjs build/sweep-after.json
 CHECK=1 node tests/sweep-blueprints.mjs build/sweep-before.json 0bf5489
 ```
