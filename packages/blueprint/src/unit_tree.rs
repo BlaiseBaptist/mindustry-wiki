@@ -70,6 +70,109 @@ fn gt(a: Option<f64>, b: f64) -> bool {
 }
 
 impl Pack {
+    /// A shared T1–T3 spine supplies two half-rate T4 exits. Meter the
+    /// branches separately: a payload router alone need not split evenly.
+    fn twin_exponentials(&mut self) -> Option<()> {
+        let rate = self.product_rate;
+        let base = self.unit(0, 13, 14, U);
+        let add = self.unit(1, 13, 17, U);
+        let mul = self.unit(2, 12, 20, U);
+        self.put("payload-router", 13, 25, 3, 0, None, false);
+        self.to_starters = true;
+        for (i, to) in [base, add, mul].into_iter().enumerate() {
+            let stage = &self.chain[i];
+            let batches = rate / stage.unit_rate?;
+            for (item, amount) in stage.inputs.clone() {
+                let speed = amount * batches;
+                let source = match item.as_str() {
+                    "silicon" => {
+                        let sm = self.machine("silicon-smelter", 11, 3 + 5 * i as i32);
+                        self.raw(sm, "coal", speed);
+                        self.raw(sm, "sand", speed * 2.0);
+                        sm
+                    }
+                    "graphite" => {
+                        let press = self.machine("graphite-press", 16, 4);
+                        self.raw(press, "coal", speed * 2.0);
+                        press
+                    }
+                    "metaglass" => {
+                        let kiln = self.machine("kiln", 15, 12);
+                        self.raw(kiln, "lead", speed);
+                        self.raw(kiln, "sand", speed);
+                        kiln
+                    }
+                    _ => {
+                        self.raw(to, &item, speed);
+                        continue;
+                    }
+                };
+                self.send(&[source], to, &item);
+            }
+        }
+        self.to_starters = false;
+        for right in [false, true] {
+            let left = |dx, size| if right { 29 - dx - size } else { dx };
+            let x = |dx| left(dx, 1);
+            let pair = |dx| left(dx, 2);
+            let dir = if right { R } else { L };
+            let inward = if right { L } else { R };
+            for dx in [7, 10] {
+                self.put("payload-conveyor", left(dx, 3), 25, 3, dir, None, false);
+            }
+            let t4 = self.unit(3, left(0, 7), 23, dir);
+            let branch = rate / 2.0;
+            self.raw(t4, "titanium", branch * 750.0);
+            let mut si = vec![];
+            let mut plastic = vec![];
+            for i in 0..4 {
+                let dx = 2 * i;
+                si.push(self.machine("silicon-smelter", pair(dx), 1));
+                let silicon = branch * 850.0 / 4.0;
+                self.inlet("coal", silicon, x(dx), 0, U);
+                self.inlet("sand", silicon * 2.0, x(dx + 1), 0, U);
+                let y = 5 + 3 * (i / 2);
+                plastic.push(self.machine("plastanium-compressor", pair(1 + 3 * (i % 2)), y));
+                if i % 2 == 0 {
+                    self.inlet("titanium", branch * 650.0, x(0), y, inward);
+                } else {
+                    self.unload(x(3), y, Some("titanium"));
+                }
+            }
+            self.cold(x(0), 7, inward, branch * 650.0 * 15.0, "oil");
+            for dx in 1..=5 {
+                self.p("liquid-router", x(dx), 7);
+            }
+            self.send(&si, t4, "silicon");
+            self.send(&plastic, t4, "plastanium");
+
+            // Two extractor rows feed the three mixers directly below each exit.
+            for dx in [0, 3, 6] {
+                self.machine("cryofluid-mixer", pair(dx), 21);
+                for y in [15, 18] {
+                    self.machine("water-extractor", pair(dx), y);
+                }
+            }
+            // Store titanium between payloads: the mixers need 1.5/s during
+            // a build but average only 1.25/s (30 cryofluid/s) per branch.
+            let buffer = self.put("container", pair(9), 21, 2, 0, None, false);
+            self.unload(x(8), 21, Some("titanium"));
+            self.raw(buffer, "titanium", 1.25);
+            for dx in [2, 5] {
+                self.unload(x(dx), 21, Some("titanium"));
+                for y in [18, 19] {
+                    self.p("liquid-router", x(dx), y);
+                }
+            }
+            for dx in 0..8 {
+                for y in [17, 20] {
+                    self.p("liquid-router", x(dx), y);
+                }
+            }
+        }
+        Some(())
+    }
+
     /// Coordinates here refer to the lower left, not the tile anchor.
     fn put(&mut self, block: &str, x: i32, y: i32, size: i32, rot: i32, config: Option<Config>, power: bool) -> usize {
         for i in x..x + size {
@@ -300,8 +403,8 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
     {
         return None;
     }
-    // These panels assume the stock chain, including external oil and
-    // cryofluid. Never substitute a bank for an imported intermediate.
+    // Match the entire stock chain, including the source of coolant.
+    // Never substitute a bank for an imported intermediate.
     let upgrades = [
         "additive-reconstructor",
         "multiplicative-reconstructor",
@@ -497,9 +600,16 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         pk.inlet("titanium", r * 40.0, 10, 6, U);
         pk.route(&[[6, 0], [6, 6]], r * 40.0, Some("titanium"));
     } else {
-        // Keep the narrow lower tiers separate from the five wide banks:
-        // route their pickups first, then the raw feeds, then the collectors.
-        if clen == 5
+        // Only these starters sustained both outlets at nominal rate in Sim.
+        let twins = clen == 4
+            && count(&chain[3]) == 2.0
+            && ["scepter", "antumbra", "aegires"].contains(&res.as_str())
+            && chain.iter().map(|s| s.size).eq([3, 3, 5, 7])
+            && (product.rate * 90.0 - 1.0).abs() < 1e-9
+            && stock == "cryofluid-mixer,graphite-press,kiln,plastanium-compressor,silicon-smelter,water-extractor";
+        if twins {
+            pk.twin_exponentials()?;
+        } else if clen == 5
             && count(&chain[4]) == 5.0
             && (product.rate * 60.0 - 1.0).abs() < 1e-8
             && ["reign", "corvus", "toxopid", "eclipse", "oct", "omura", "navanax"].contains(&res.as_str())
@@ -796,7 +906,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         } else {
             return None;
         }
-        if !pk.valid || !wire_unit_banks(&mut pk, &chain, fed) {
+        if !pk.valid || !wire_unit_banks(&mut pk, &chain, fed, twins) {
             return None;
         }
     }
@@ -1032,11 +1142,16 @@ impl Board {
     }
 }
 
-fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed) -> bool {
+fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool) -> bool {
     // Flat cell IDs keep the searches bounded by the board, independent
     // of recipe rate. Enumerate each receiver's perimeter only once.
-    let w: i64 = 60;
-    let h: i64 = if chain.len() == 5 { 63 } else { 39 };
+    let (w, h, top): (i64, i64, i64) = if twins {
+        (29, 31, 23)
+    } else if chain.len() == 5 {
+        (60, 63, 44)
+    } else {
+        (60, 39, 29)
+    };
     let mut bd = Board {
         w,
         h,
@@ -1056,8 +1171,11 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed) -> bool {
     for x in 0..w {
         bd.edge.push((x, U));
     }
-    let top = if chain.len() == 5 { 44 } else { 29 };
     for y in 1..top {
+        // A bridge beside the end compressor could collect plastanium into a raw feed.
+        if twins && (y == 6 || y == 9) {
+            continue;
+        }
         bd.edge.push((y * w, R));
         bd.edge.push((y * w + w - 1, L));
     }
