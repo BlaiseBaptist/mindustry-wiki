@@ -21,6 +21,7 @@ mod overdrive;
 mod oxide;
 mod power;
 mod special;
+mod spores;
 
 use std::rc::Rc;
 
@@ -48,11 +49,11 @@ pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String>
     layout_inner(order, args, false)
 }
 
-pub(crate) fn compact_erekir_row(args: &LayoutArgs) -> Option<Lay> {
+pub(crate) fn compact_row(args: &LayoutArgs) -> Option<Lay> {
     layout_inner(&args.fed.stages, args, true).ok().flatten()
 }
 
-fn layout_inner(order: &[Stage], args: &LayoutArgs, compact_erekir: bool) -> Result<Option<Lay>, String> {
+fn layout_inner(order: &[Stage], args: &LayoutArgs, compact_row: bool) -> Result<Option<Lay>, String> {
     let mut a = args.clone();
     // `lanes ||= bankedLanes`
     a.lanes = a.lanes || a.banked_lanes;
@@ -387,7 +388,10 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, compact_erekir: bool) -> Res
         spots: Vec::new(),
     };
 
-    if compact_erekir {
+    if compact_row {
+        if !erekir {
+            return c.spore_row();
+        }
         if order.len() == 1 {
             return c.electrolysis_row();
         }
