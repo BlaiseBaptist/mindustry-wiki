@@ -15,6 +15,8 @@
 //! layout shares configs with, and `factory` copies the changed links back into the closure's
 //! copy of that option (see [`DeferredTileFallback::shares`]).
 
+mod mixed;
+
 use std::cell::{Cell as StdCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -2363,7 +2365,13 @@ pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, St
         plan: plan.clone(),
         opts: opts.clone(),
     });
-    Core::new(ctx).run()
+    let result = Core::new(ctx).run()?;
+    // Compact the chosen module, not the copy search: a cheaper repeated
+    // module must not displace a single factory with shared raw inlets.
+    if opts.erekir || opts.overdrive.is_some() || opts.generation.is_some() || opts.input_vault {
+        return Ok(result);
+    }
+    Ok(result.map(mixed::compact_surge))
 }
 
 /// Call a deferred `tileFallback()`.
