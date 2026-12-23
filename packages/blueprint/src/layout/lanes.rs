@@ -1629,6 +1629,16 @@ impl Ctx<'_> {
         }
         let szs: Vec<i32> = ms.iter().map(|m| m.sz).collect();
         if ms.len() == 5 && szs == [3, 3, 5, 7, 9] {
+            // Stack the two small machines to give the starter three free faces
+            // without crowding the multiplicative reconstructor's metaglass inlet.
+            if a.unit_turn == 2 {
+                return Some((
+                    21,
+                    21,
+                    vec![[0, 0, 10, 12], [0, 10, 21, 21]],
+                    vec![[4, 1, U], [4, 4, U], [3, 7, U], [1, 12, R], [8, 11, R]],
+                ));
+            }
             return Some((
                 21,
                 18,

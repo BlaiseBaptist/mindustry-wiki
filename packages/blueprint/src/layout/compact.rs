@@ -644,12 +644,52 @@ impl Ctx<'_> {
                 }
             }
         }
-        for b in &self.boosters {
-            for &c in &self.boost_targets {
-                let ct = self.bodies[c].t;
-                let d = (pos(self, El::Real(ct)) - pos(self, El::Real(b.t))).abs();
-                ge(Some(El::Real(b.t)), Some(El::Real(ct)), Some(-d), &mut edges);
-                ge(Some(El::Real(ct)), Some(El::Real(b.t)), Some(-d), &mut edges);
+        if !self.boosters.is_empty() {
+            if let Some(od) = self.a.overdrive.as_ref().filter(|_| self.a.optimize_grid) {
+                let r_eff = od.range - 0.25;
+                let offset = |s: i32| (s as f64 - 1.0) / 2.0 - lo(s) as f64;
+                for &c in &self.boost_targets {
+                    let ct = self.bodies[c].t;
+                    let (cx, cy, csz) = (self.ts[ct].x, self.ts[ct].y, self.ts[ct].size);
+                    let best_b = self
+                        .boosters
+                        .iter()
+                        .filter_map(|b| {
+                            let (bx, by, bsz) = (self.ts[b.t].x, self.ts[b.t].y, self.ts[b.t].size);
+                            let dx = cx as f64 + offset(csz) - bx as f64 - offset(bsz);
+                            let dy = cy as f64 + offset(csz) - by as f64 - offset(bsz);
+                            let d2 = dx * dx + dy * dy;
+                            (d2 <= r_eff * r_eff).then_some((d2, b.t))
+                        })
+                        .min_by(|a, b| a.0.total_cmp(&b.0))
+                        .map(|(_, bt)| bt);
+                    if let Some(bt) = best_b {
+                        let bsz = self.ts[bt].size;
+                        let off_diff = offset(csz) - offset(bsz);
+                        let dc = (cross(self, El::Real(ct)) - cross(self, El::Real(bt))) as f64 + off_diff;
+                        let max_abs = (r_eff * r_eff - dc * dc).max(0.0).sqrt();
+                        let cur_dp = pos(self, El::Real(ct)) - pos(self, El::Real(bt));
+                        let max_dp = ((max_abs - off_diff).floor() as i32).max(cur_dp);
+                        let min_dp = ((-max_abs - off_diff).ceil() as i32).min(cur_dp);
+                        ge(Some(El::Real(bt)), Some(El::Real(ct)), Some(min_dp), &mut edges);
+                        ge(Some(El::Real(ct)), Some(El::Real(bt)), Some(-max_dp), &mut edges);
+                    } else {
+                        for b in &self.boosters {
+                            let d = (pos(self, El::Real(ct)) - pos(self, El::Real(b.t))).abs();
+                            ge(Some(El::Real(b.t)), Some(El::Real(ct)), Some(-d), &mut edges);
+                            ge(Some(El::Real(ct)), Some(El::Real(b.t)), Some(-d), &mut edges);
+                        }
+                    }
+                }
+            } else {
+                for b in &self.boosters {
+                    for &c in &self.boost_targets {
+                        let ct = self.bodies[c].t;
+                        let d = (pos(self, El::Real(ct)) - pos(self, El::Real(b.t))).abs();
+                        ge(Some(El::Real(b.t)), Some(El::Real(ct)), Some(-d), &mut edges);
+                        ge(Some(El::Real(ct)), Some(El::Real(b.t)), Some(-d), &mut edges);
+                    }
+                }
             }
         }
         let base = real
@@ -773,6 +813,29 @@ impl Ctx<'_> {
         Ok(count)
     }
 
+    fn try_place_power(&mut self, compacted: bool) -> Result<Option<Vec<Node>>, String> {
+        for i in 0..self.consumers.len() {
+            let b = self.consumers[i];
+            let t = self.bodies[b].t;
+            self.bodies[b].x = self.ts[t].x;
+            self.bodies[b].y = self.ts[t].y;
+        }
+        match self.place_power(compacted) {
+            Ok(nodes) => Ok(Some(nodes)),
+            Err(e) => {
+                if e.starts_with("a power node cannot reach")
+                    || e.starts_with("power nodes could not be joined")
+                    || e.starts_with("no room for an Erekir beam power inlet")
+                    || e.starts_with("no Erekir beam route")
+                {
+                    Ok(None)
+                } else {
+                    Err(e)
+                }
+            }
+        }
+    }
+
     /// `runPower()` (with the compaction that precedes it).
     pub(super) fn run_power(&mut self) -> Result<Vec<Node>, String> {
         let a = self.a;
@@ -790,26 +853,7 @@ impl Ctx<'_> {
         let attempt = |c: &mut Ctx, cp: &mut Compactor, n: f64| -> Result<Option<Vec<Node>>, String> {
             c.restore(&original);
             c.compact(cp, n)?;
-            for i in 0..c.consumers.len() {
-                let b = c.consumers[i];
-                let t = c.bodies[b].t;
-                c.bodies[b].x = c.ts[t].x;
-                c.bodies[b].y = c.ts[t].y;
-            }
-            match c.place_power(n > 0.0 || flush) {
-                Ok(nodes) => Ok(Some(nodes)),
-                Err(e) => {
-                    if e.starts_with("a power node cannot reach")
-                        || e.starts_with("power nodes could not be joined")
-                        || e.starts_with("no room for an Erekir beam power inlet")
-                        || e.starts_with("no Erekir beam route")
-                    {
-                        Ok(None)
-                    } else {
-                        Err(e)
-                    }
-                }
-            }
+            c.try_place_power(n > 0.0 || flush)
         };
         if let Some(nodes) = attempt(self, &mut cp, removed)? {
             return Ok(nodes);
@@ -824,7 +868,61 @@ impl Ctx<'_> {
                 bad = mid;
             }
         }
-        self.restore(&original);
+        if a.optimize_grid && !self.erekir {
+            // A single bad cut can disconnect the grid, but later cuts
+            // on the other axis may still work. Keep only powered steps.
+            self.restore(&original);
+            self.compact(&mut cp, good)?;
+            let mut any_compacted = good > 0.0;
+            let across = a.compact_across;
+            for _ in 0..2 {
+                let mut progress = false;
+                for ax in if across { [false, true] } else { [true, false] } {
+                    let snap = self.snapshot();
+                    if self.compact_axis(&mut cp, ax)? {
+                        let after_step = self.snapshot();
+                        if self.try_place_power(true)?.is_some() {
+                            self.restore(&after_step);
+                            progress = true;
+                            any_compacted = true;
+                        } else {
+                            self.restore(&snap);
+                        }
+                    }
+                }
+                for axis_y in if across { [false, true] } else { [true, false] } {
+                    let all = self.all_tiles();
+                    let along = |t: T| if axis_y { self.ts[t].y } else { self.ts[t].x };
+                    let min = all.iter().map(|&t| along(t) - self.tlo(t)).min().unwrap_or(i32::MAX);
+                    let max = all.iter().map(|&t| along(t) + self.thi(t)).max().unwrap_or(i32::MIN);
+                    let mut line = max;
+                    while line >= min {
+                        let snap = self.snapshot();
+                        if self.remove_line(&mut cp, axis_y, line) {
+                            let after_step = self.snapshot();
+                            if self.try_place_power(true)?.is_some() {
+                                self.restore(&after_step);
+                                progress = true;
+                                any_compacted = true;
+                            } else {
+                                self.restore(&snap);
+                            }
+                        }
+                        line -= 1;
+                    }
+                }
+                if !progress {
+                    break;
+                }
+            }
+            for i in 0..self.consumers.len() {
+                let b = self.consumers[i];
+                let t = self.bodies[b].t;
+                self.bodies[b].x = self.ts[t].x;
+                self.bodies[b].y = self.ts[t].y;
+            }
+            return self.place_power(any_compacted || flush || a.split_raw);
+        }
         match attempt(self, &mut cp, good)? {
             Some(nodes) => Ok(nodes),
             None => {

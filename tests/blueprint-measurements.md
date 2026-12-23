@@ -1,24 +1,29 @@
 # Blueprint layout measurements
 
-## Current benchmark: 1,000 requests
+## Current benchmark: 1,000 Serpulo stress requests
 
 After building the site and blueprint WASM with `./build.sh`, run:
 
 ```sh
-node tests/measure-blueprints.mjs build/benchmark
+node tests/measure-blueprints.mjs build/serpulo
+node tests/measure-blueprints.mjs --erekir build/erekir
+node tests/measure-blueprints.mjs --original build/original
 node tests/measure-blueprints.mjs --sim-only build/simulation
 ```
 
-The first command measures 1,000 fixed calculator requests. The second runs
-only the original 99 simulation fixtures, in their original order. Both write
-`metrics.json` and export schematics, port data and durations for those 99
-fixtures. Measuring a layout does **not** run the headless game simulator.
+The default suite measures 100 profiles at ten fixed rates each. It includes
+all 35 Serpulo units, additional T4/T5 overdrive and T5 supplied-cryofluid
+profiles, and 44 other production profiles. T5 demand reaches 5/min per
+unit type, surge alloy and blast compound reach 120/s, liquids reach 900/s
+and generators reach 18,000 power/s. These are stress targets, not claims
+about maximum feasible in-game throughput.
 
-The other 901 requests in `tests/blueprint-size-cases.mjs` measure size only.
-They cover both planets, multiple production rates, recipe and raw-input
-choices, mixed outputs, unit chains, generators, vaults, jam-free lanes and
-overdrive. We keep the requests fixed across generator revisions, rather than
-choosing them based on which layouts improve.
+Erekir is scored separately using its 183 explicit planet requests from the
+original suite. The original mixed 1,000 and the 99 simulation fixtures
+remain available for historical comparisons. Every command writes
+`metrics.json`. Use `--sim-only` to export the full set of simulation
+schematics, ports and durations. Measuring a layout does **not** run the
+headless simulator or verify the requested throughput.
 
 Compare runs with the same game data and matching case names and hashes.
 Each case contributes its bounding area times its required copies. The
@@ -27,6 +32,31 @@ tiles, **not** the average percentage saved on changed cases. Placement
 score adds a separate 20% compounding penalty for each additional copy.
 If a request is blocked, the report lists the reason and leaves the suite
 totals null rather than counting a missing factory as a saving.
+
+### Serpulo stress results (v160.9)
+
+With the same 1,000 requests, the generator at `9f26991` wired 986.
+Nine melter grids failed to connect power and five silicon factories
+couldn't fit their vaults. The updated generator wired all 1,000, using
+5,530,754 tiles including copies. On the **986 matched requests only**,
+area fell from 9,779,704 to 5,519,922 tiles (43.56%). Of those requests,
+322 shrank, 646 stayed the same and 18 grew. The 14 newly wired requests
+use 10,832 tiles and have no baseline area.
+
+The largest gains came from fitting more production into each T5 module.
+For example, Corvus at 2/min went from 24 copies of 36×61 to 14 copies
+of 35×44. Reign at 5/min with an overdrive dome went from 80 copies of
+34×49 to 25 copies of 34×37. The 183 Erekir measurements were unchanged.
+
+Separate headless checks at 2/min covered all seven T5 units with
+on-site cooling, supplied cryofluid and an overdrive dome (21 designs).
+All met their labels. A short Toxopid sample counted 11 of 12 expected
+units; a longer run counted 60 of 60. These checks verify one module at
+its share of the requested rate, not a map containing all the copies.
+Of the 129 exports from the historical simulation fixtures, only
+`reign-dome` changed since the previous run. It now passes (160 units
+in the measurement window). Three existing failures remain: `fortress2`,
+`fuel-tiled-tiled` and `erekir-oxide-raw-hydrogen-tiled`.
 
 ## Historical measurements
 

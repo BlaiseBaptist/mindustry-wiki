@@ -529,6 +529,19 @@ pub fn minimize_phases(lay: &mut Lay, max_port_rate: f64) {
                     'bfs: while qi < q.len() {
                         let (cx, cy, cdepth) = (q[qi].x, q[qi].y, q[qi].depth);
                         for [ddx, ddy] in DIRS {
+                            // ItemBridge.checkAccept rejects items from the side
+                            // its link points toward. A detour must not send
+                            // the first hop back through its feeding gate or belt.
+                            if qi == 0
+                                && g.occ.get(&[cx + ddx, cy + ddy]).is_some_and(|&n| {
+                                    let b = &tiles[n];
+                                    matches!(b.block.as_str(), "underflow-gate" | "overflow-gate")
+                                        || BELT_BLOCKS.contains(&b.block.as_str())
+                                            && DIRS[b.rot as usize] == [-ddx, -ddy]
+                                })
+                            {
+                                continue;
+                            }
                             for step_n in (1..=4).rev() {
                                 let (nx, ny) = (cx + ddx * step_n, cy + ddy * step_n);
                                 if nx == vt.x && ny == vt.y {
@@ -778,6 +791,11 @@ pub fn minimize_phases(lay: &mut Lay, max_port_rate: f64) {
                 continue;
             }
             let vt = &lay.tiles[v];
+            // A linked sender can enter a bridge from its outgoing side;
+            // a belt cannot. Keep the link when the route doubles back.
+            if vt.point().is_some_and(|[x, y]| [x.signum(), y.signum()] == [-dx, -dy]) {
+                continue;
+            }
             if !((vt.block == PHASE && vt.point().is_some()) || BELT_BLOCKS.contains(&vt.block.as_str())) {
                 continue;
             }
@@ -903,4 +921,38 @@ pub fn check_minimize_phases(args: &[Value]) -> Result<Outcome, String> {
     minimize_phases(&mut lay, max.unwrap_or(crate::consts::BUS_MAX));
     let v = encode(&lay);
     Ok(Outcome::value(v.clone()).with_after(0, None, v))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keep_link_when_receiver_points_back_past_sender() {
+        let phase = |x, dx: Option<i32>, rate| {
+            let mut t = Tile::new(PHASE, x, 0, 0, 1);
+            t.rate = Some(rate);
+            t.config = dx.map(|dx| Config {
+                point: Some([dx, 0]),
+                ..Default::default()
+            });
+            t
+        };
+        // The terminal also carries other traffic, so the whole chain
+        // cannot be converted to ordinary bridges.
+        let mut lay = Lay {
+            tiles: vec![
+                phase(1, Some(1), 1.),
+                phase(2, Some(-2), 1.),
+                phase(0, None, BUS_MAX + 1.),
+            ],
+            width: 3,
+            height: 1,
+            phase: true,
+            ..Default::default()
+        };
+        minimize_phases(&mut lay, BUS_MAX);
+        assert_eq!(lay.tiles[0].block, PHASE);
+        assert_eq!(lay.tiles[0].point(), Some([1, 0]));
+    }
 }

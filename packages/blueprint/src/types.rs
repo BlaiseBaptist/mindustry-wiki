@@ -351,6 +351,9 @@ pub struct Dedicated {
 pub struct LayoutArgs {
     #[serde(flatten)]
     pub fed: Fed,
+    /// Factory search can optimize relay placement. Standalone layout
+    /// callers retain the original deterministic node and path ordering.
+    pub optimize_grid: bool,
     pub phase: bool,
     pub erekir: bool,
     /// Raw resource → first bus row (`fed.rawAt` for staged inlets).
@@ -391,6 +394,7 @@ impl Default for LayoutArgs {
     fn default() -> Self {
         LayoutArgs {
             fed: Fed::default(),
+            optimize_grid: false,
             phase: false,
             erekir: false,
             inlet_rows: Rates::new(),

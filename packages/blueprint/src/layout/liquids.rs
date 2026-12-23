@@ -636,7 +636,7 @@ impl Ctx<'_> {
     ) -> Result<(), String> {
         let a = self.a;
         let erekir = self.erekir;
-        let sources: Vec<usize> = match group {
+        let mut sources: Vec<usize> = match group {
             Some(g) => g.sources.clone(),
             None => liquid_outputs
                 .iter()
@@ -672,6 +672,12 @@ impl Ctx<'_> {
         } else {
             sinks_raw
         };
+        // In the turned T5 bay, start the trunk at the far end of the
+        // extractor row. Otherwise a branch can tap one pump before the
+        // other pumps merge, starving mixers despite full extractors.
+        if a.deep_cooling() && a.unit_turn == 1 && res == "water" {
+            sources.reverse();
+        }
         let source_set: HashSet<usize> = sources.iter().copied().collect();
         let mut foreign: IndexMap<T, Vec<Option<i32>>> = IndexMap::new();
         for &c in liquid_outputs {
@@ -1033,6 +1039,7 @@ impl Ctx<'_> {
     ) -> Result<(), String> {
         let erekir = self.erekir;
         let res = cir.res;
+        let directed_bridges = self.a.deep_cooling();
         let attempts: &[(i32, bool)] = if erekir {
             &[(0, true), (1, true), (3, true), (3, false), (5, false)]
         } else {
@@ -1053,7 +1060,7 @@ impl Ctx<'_> {
             let mut seen_s: HashSet<(i32, i32, Option<i32>, i32, Option<i32>)> = HashSet::new();
             let base = cir.nodes.len();
             let mut add = |cir: &mut Circuit, node: PNode, queue: &mut Vec<usize>| {
-                let k = if erekir {
+                let k = if erekir || directed_bridges && node.jump.is_some() {
                     (
                         node.x,
                         node.y,
@@ -1233,9 +1240,15 @@ impl Ctx<'_> {
                     if forced.is_some_and(|f| r != f) || p.incoming.is_some_and(|inc| r == (inc + 2) % 4) {
                         continue;
                     }
+                    // A bridge receiver cannot dump back towards the sender.
+                    // Likewise the sender cannot accept from its link side.
+                    let reverses = directed_bridges && p.from == Some((r + 2) % 4);
+                    if reverses && p.jump.is_some() {
+                        continue;
+                    }
                     let (dx, dy) = dir(r);
                     let (x, y) = (p.x + dx, p.y + dy);
-                    if ok(self, cir, x, y) && (!erekir || !Self::path_contains(cir, pi, x, y)) {
+                    if ok(self, cir, x, y) && (!(erekir || directed_bridges) || !Self::path_contains(cir, pi, x, y)) {
                         add(
                             cir,
                             PNode {
@@ -1249,6 +1262,7 @@ impl Ctx<'_> {
                         );
                     }
                     if allow_jump
+                        && !reverses
                         && p.jump.is_none()
                         && !p.inlet
                         && (!p.face_out || Some(r) != p.r)
@@ -1333,4 +1347,19 @@ fn bridge_fits(pipe_bridges: &IndexMap<K, PipeBridge>, pairs: &[[PipeBridge; 2]]
 #[allow(dead_code)]
 fn unused(_: &Stage, _: (i32, i32)) -> i32 {
     lo(1) + hi(1)
+}
+
+impl crate::types::LayoutArgs {
+    fn deep_cooling(&self) -> bool {
+        self.optimize_grid
+            && self.banked_lanes
+            && self.fold != 0
+            && self.overdrive.is_none()
+            && self
+                .fed
+                .stages
+                .iter()
+                .any(|s| s.lane.as_ref().is_some_and(|l| l.len() == 5))
+            && self.fed.stages.iter().any(|s| s.block == "water-extractor")
+    }
 }

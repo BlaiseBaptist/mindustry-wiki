@@ -47,3 +47,52 @@ test('the worker renders a high-rate factory from the calculator hash without th
     assert.deepEqual(silicon.outlets.map(p => p.rate), [30, 30, 30, 30, 3.75]);
     assert.equal(Buffer.from(bp.b64, 'base64').subarray(0, 4).toString(), 'msch');
   });
+
+test('oversized Serpulo vault layouts split without dropping vaults or output',
+  { skip: !existsSync(wasm) && 'build blueprint WASM first' }, async () => {
+    const bp = await calculator({ resources, blocks, recipes }, undefined, undefined, { backend: 'wasm' })(
+      'silicon=120&p=serpulo&vault=1');
+    assert.ok(bp.lay, JSON.stringify(bp.why));
+    assert.ok(bp.lay.width <= 64 && bp.lay.height <= 64);
+    assert.ok(bp.lay.ports.inputVaults.length > 0);
+    assert.ok(bp.lay.tiles.some(t => t.block === 'unloader'));
+    assert.equal(bp.lay.ports.products.silicon.rate * bp.copies, 120);
+  });
+
+test('high-rate melters recover when the first power grid cannot connect',
+  { skip: !existsSync(wasm) && 'build blueprint WASM first' }, async () => {
+    const planets = ['serpulo'];
+    const data = {
+      resources: { scrap: { id: 0, name: 'Scrap', type: 'item', planets },
+        slag: { id: 1, name: 'Slag', type: 'liquid', planets } },
+      blocks: { melter: { name: 'Melter', size: 1, power: 60 } },
+      recipes: [{ key: 'melter', block: 'melter', kind: 'craft', inputs: { scrap: 6 },
+        outputs: { slag: 12 }, power: 60, craftSeconds: 1 / 6, liquidCapacity: 10, planets }]
+    };
+    const bp = await calculator(data, undefined, undefined, { backend: 'wasm' })(
+      'slag=900&p=serpulo&use.slag=melter');
+    assert.ok(bp.lay, JSON.stringify(bp.why));
+    assert.ok(bp.lay.ports.node);
+    assert.equal(bp.lay.ports.products.slag.rate * bp.copies, 900);
+  });
+
+const calcData = new URL('../build/site/calc/data.json', import.meta.url);
+test('compact T5 factories retain their payload chain, cooling choice and aggregate rate',
+  { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
+    const data = JSON.parse(readFileSync(calcData, 'utf8'));
+    for (const [unit, option, budget] of [
+      ['corvus', '', 24000],
+      ['reign', '&od=overdrive-dome', 15000],
+      ['omura', '&raw=cryofluid', 16000]
+    ]) {
+      const bp = await calculator(data, undefined, undefined, { backend: 'wasm' })(
+        unit + '=2&p=serpulo&u=min' + option);
+      assert.ok(bp.lay, JSON.stringify(bp.why));
+      const { tiles, ports, width, height } = bp.lay;
+      assert.ok(width * height * bp.copies <= budget, unit);
+      assert.ok(Math.abs(ports.products[unit].rate * bp.copies * 60 - 2) < 1e-9, unit);
+      assert.equal(tiles.filter(t => t.block.endsWith('-reconstructor')).length, 4);
+      assert.equal(tiles.some(t => t.block === 'cryofluid-mixer'), !option.includes('raw='));
+      assert.equal(tiles.some(t => t.block === 'overdrive-dome'), option.includes('od='));
+    }
+  });
