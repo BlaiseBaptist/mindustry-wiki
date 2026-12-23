@@ -1,15 +1,22 @@
 // Run from the repo root after generating build/site (see README.md).
-// node tests/measure-blueprints.mjs [--sim-only] [--legacy] [output directory] [git ref for legacy generator]
+// node tests/measure-blueprints.mjs [--erekir|--original|--sim-only] [--legacy] [output directory] [git ref for legacy generator]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { calculator } from './blueprint-calculator.mjs';
-import { simulationCases, sizeCases } from './blueprint-size-cases.mjs';
+import { originalCases, simulationCases, sizeCases } from './blueprint-size-cases.mjs';
 
 const args = process.argv.slice(2);
+const flags = new Set(['--legacy', '--sim-only', '--erekir', '--original']);
+for (const arg of args) {
+  if (arg.startsWith('--') && !flags.has(arg)) throw new Error('Unknown option: ' + arg);
+}
 const simOnly = args.includes('--sim-only');
-const [out = 'build/blueprint-measurements', ref] = args.filter(a => a !== '--legacy' && a !== '--sim-only');
+const suites = args.filter(a => ['--sim-only', '--erekir', '--original'].includes(a));
+if (suites.length > 1) throw new Error('Choose only one benchmark suite');
+const suite = suites[0]?.slice(2) ?? 'serpulo';
+const [out = 'build/blueprint-' + suite, ref] = args.filter(a => a !== '--legacy' && !suites.includes(a));
 const legacy = args.includes('--legacy') || Boolean(ref);
 if (legacy && !existsSync('packages/nn_packer/target/wasm32-unknown-unknown/release/nn_packer.wasm')) {
   throw new Error('Build nn_packer WASM before measuring the legacy baseline');
@@ -19,7 +26,7 @@ const read = file => readFileSync(file, 'utf8');
 const site = process.env.SITE ?? 'build/site';
 const data = JSON.parse(read(join(site, 'calc/data.json')));
 const { blocks } = JSON.parse(read(join(site, 'blueprints/data.json')));
-const cases = simOnly ? simulationCases() : sizeCases();
+const cases = simOnly ? simulationCases() : suite === 'original' ? originalCases() : sizeCases(suite);
 mkdirSync(out, { recursive: true });
 // Use a fresh VM process per case, like the one-shot browser worker. Repeated
 // loads of the legacy WASM module in separate vm contexts can crash Node.
@@ -42,7 +49,7 @@ if (process.env.BP_CASE === undefined) {
   const totalArea = sum(r => r.area * r.copies);
   const totalCopies = sum(r => r.copies);
   const placementScore = sum(r => r.area * r.copies * 1.2 ** (r.copies - 1));
-  const metrics = { version: data.version, requested: rows.length, wired: rows.length - blocked.length,
+  const metrics = { suite, version: data.version, requested: rows.length, wired: rows.length - blocked.length,
     totalArea, totalCopies, placementScore, cases: rows };
   writeFileSync(join(out, 'metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
   const totals = blocked.length ? 'incomplete; totals withheld' : `${totalArea} tiles, ${totalCopies} copies, score ${placementScore}`;
@@ -53,7 +60,15 @@ if (process.env.BP_CASE === undefined) {
 } else {
   const blueprint = calculator(data, ref, undefined, options);
   const { name, hash, seconds, repeat, startup } = cases[Number(process.env.BP_CASE)];
-  const bp = await blueprint(hash);
+  // A thrown routing error is a failed case, not a reason to lose the
+  // remaining measurements. The parent withholds totals and exits nonzero.
+  let bp;
+  try {
+    bp = await blueprint(hash);
+  } catch (error) {
+    console.log(JSON.stringify({ name, hash, why: String(error) }));
+    process.exit(0);
+  }
   if (!bp?.lay) {
     const why = bp?.why?.join('; ') ?? 'no factory';
     console.log(JSON.stringify({ name, hash, why }));

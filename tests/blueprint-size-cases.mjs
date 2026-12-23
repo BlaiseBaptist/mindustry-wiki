@@ -10,7 +10,7 @@ export function simulationCases() {
     });
 }
 
-export function sizeCases() {
+export function originalCases() {
   const cases = simulationCases();
   // Fixed demand ladders, not a sample of whichever layouts happen to fit.
   const items = [.25, .75, 1.25, 2, 3.5, 5, 8, 11, 16, 24];
@@ -79,5 +79,72 @@ export function sizeCases() {
   series('mixed-power', 'power', power, 'silicon=2');
   series('erekir-power', 'power', power, 'raw=ozone', 'erekir');
   cases.push({ name: 'size-mega-scrap', hash: 'mega=2&p=serpulo&use.silicon=silicon-crucible&use.graphite=separator&use.oil=spore-press&use.water=impulse-pump&use.slag=melter&use.lead=separator&use.sand=pulverizer&use.coal=coal-centrifuge&use.titanium=separator&raw=copper&boost=1&drill=blast-drill&u=min' });
+  return cases;
+}
+
+// Mixed-planet simulation fixtures belong to neither planet's size score.
+// Keep Erekir at the historical rates while tuning Serpulo.
+export function sizeCases(planet = 'serpulo') {
+  if (planet === 'erekir') return originalCases().filter(c => new URLSearchParams(c.hash).get('p') === planet);
+  if (planet !== 'serpulo') throw new Error('Unknown planet: ' + planet);
+  const cases = [];
+  function series(name, target, rates, options = '') {
+    for (const rate of rates) {
+      cases.push({ name: 'stress-' + name + '-' + rate,
+        hash: target + '=' + rate + '&p=' + planet + (options && '&' + options) });
+    }
+  }
+  const units = [
+    'dagger mace fortress scepter reign', 'nova pulsar quasar vela corvus',
+    'crawler atrax spiroct arkyid toxopid', 'flare horizon zenith antumbra eclipse',
+    'mono poly mega quad oct', 'risso minke bryde sei omura', 'retusa oxynoe cyerce aegires navanax',
+  ];
+  const unitRates = [
+    [6.25, 8, 10, 12.5, 15, 18, 21, 24, 30, 36],
+    [4, 5, 6.5, 8, 10, 12, 15, 18, 21, 24],
+    [2.25, 3, 4, 5, 6, 7.5, 9, 10, 12, 15],
+    [.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6],
+    [.5, .75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5]
+  ];
+  for (const line of units) {
+    const chain = line.split(' ');
+    chain.forEach((unit, tier) => series(unit, unit, unitRates[tier], 'u=min'));
+  }
+
+  const items = [12.5, 15, 20, 24, 30, 36, 45, 60, 90, 120];
+  const liquids = [90, 120, 150, 180, 240, 300, 360, 480, 600, 900];
+  const power = [1800, 2400, 3000, 3600, 4500, 6000, 7200, 9000, 12000, 18000];
+  for (const res of ['silicon', 'graphite', 'metaglass', 'pyratite', 'blast-compound',
+    'phase-fabric', 'surge-alloy', 'spore-pod', 'plastanium']) {
+    series(res, res, items);
+    series('nx-' + res, res, items, 'nx=1');
+  }
+  for (const res of ['silicon', 'surge-alloy', 'blast-compound', 'phase-fabric']) {
+    series('fuel-' + res, res, items, 'od=overdrive-dome&odf=1');
+    series('projector-' + res, res, items, 'od=overdrive-projector%2Bphase');
+  }
+  for (const [name, target, options] of [
+    ['water', 'water', 'use.water=water-extractor'], ['cryo', 'cryofluid', 'raw=water'],
+    ['cryo-pumps', 'cryofluid', 'use.water=water-extractor'], ['slag', 'slag', 'use.slag=melter'],
+    ['oil', 'oil', 'use.oil=spore-press&raw=spore-pod'], ['oil-water', 'oil', 'use.oil=spore-press&raw=water']
+  ]) series(name, target, liquids, options);
+  for (const [name, target, options] of [
+    ['crucible', 'silicon', 'use.silicon=silicon-crucible&raw=pyratite'],
+    ['press', 'graphite', 'use.graphite=multi-press&raw=water'],
+    ['vault', 'silicon', 'vault=1'], ['vault-graphite', 'graphite', 'vault=1'],
+    ['alloy-glass', 'surge-alloy', 'metaglass=12'], ['blast-silicon', 'blast-compound', 'silicon=15'],
+    ['triple', 'silicon', 'graphite=15&pyratite=12']
+  ]) series(name, target, items, options);
+  series('coal-power', 'power', power);
+  series('steam-power', 'power', power, 'use.power=steam-generator:coal&raw=water');
+  for (const line of units) {
+    const [, , , fourth, fifth] = line.split(' ');
+    series('dome-' + fifth, fifth, unitRates[4], 'u=min&od=overdrive-dome');
+    series('cryo-' + fifth, fifth, unitRates[4], 'u=min&raw=cryofluid');
+    series('dome-' + fourth, fourth, unitRates[3], 'u=min&od=overdrive-dome');
+  }
+  series('pulverizer', 'sand', items, 'use.sand=pulverizer&raw=scrap');
+  series('centrifuge', 'coal', items, 'use.coal=coal-centrifuge&raw=oil');
+  series('plastanium-oil', 'plastanium', items, 'use.oil=spore-press&raw=water');
   return cases;
 }

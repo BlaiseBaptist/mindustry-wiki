@@ -1,7 +1,8 @@
 //! Power placement (gen/blueprint.js layout ~2988–2994 and ~3292–3451): Serpulo power nodes
 //! (laser links) or Erekir beam nodes.
 
-use std::collections::HashSet;
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap, HashSet};
 
 use indexmap::IndexMap;
 
@@ -190,82 +191,154 @@ impl Ctx<'_> {
                         win = Some((x, y));
                     }
                 }
-                let Some((px, py)) = win else {
-                    return Err(format!("a power node cannot reach {}", self.ts[ct].block));
-                };
-                bx0 = bx0.min(px);
-                bx1 = bx1.max(px);
-                by0 = by0.min(py);
-                by1 = by1.max(py);
-                free.shift_remove(&(px, py));
-                nodes.push(PNode {
-                    x: px,
-                    y: py,
-                    links: vec![],
-                });
-                nd = Some(nodes.len() - 1);
-            }
-            nodes[nd.unwrap()].links.push((cx, cy));
-        }
-        // Join into one grid.
-        let mut connected: Vec<usize> = vec![0];
-        let n0 = nodes.len();
-        for nd in 1..n0 {
-            // path: (x, y, prev)
-            let mut path: Vec<(i32, i32, Option<usize>)> = vec![(nodes[nd].x, nodes[nd].y, None)];
-            let mut seen: HashSet<K> = HashSet::new();
-            let mut i = 0;
-            let mut joined = false;
-            while i < path.len() {
-                let (px, py, _) = path[i];
-                let mut other: Option<usize> = None;
-                let mut min = f64::INFINITY;
-                for &n in &connected {
-                    let lim = MAX_LINKS as i32 - if a.banked_lanes && n == 0 { 1 } else { 0 };
-                    if (nodes[n].links.len() as i32) < lim && reach(nodes[n].x, nodes[n].y, px, py, 1) {
-                        let s = dist(nodes[n].x, nodes[n].y, px, py);
-                        if s < min {
-                            min = s;
-                            other = Some(n);
+                if a.optimize_grid && win.is_none() {
+                    let mut min_fb = f64::INFINITY;
+                    for (ni, n) in nodes.iter().enumerate() {
+                        let lim = MAX_LINKS as i32 - if a.banked_lanes && ni == 0 { 2 } else { 1 };
+                        if (n.links.len() as i32) < lim && reach(n.x, n.y, cx, cy, csz) {
+                            let s = dist(n.x, n.y, cx, cy);
+                            if s < min_fb {
+                                min_fb = s;
+                                nd = Some(ni);
+                            }
                         }
                     }
                 }
-                if let Some(mut other) = other {
-                    let mut r = i;
-                    while let Some(prev) = path[r].2 {
-                        let (rx, ry, _) = path[r];
-                        free.shift_remove(&(rx, ry));
-                        nodes.push(PNode {
-                            x: rx,
-                            y: ry,
-                            links: vec![],
-                        });
-                        let relay = nodes.len() - 1;
-                        let (ox, oy) = (nodes[other].x, nodes[other].y);
-                        nodes[other].links.push((rx, ry));
-                        nodes[relay].links.push((ox, oy));
-                        connected.push(relay);
-                        other = relay;
-                        r = prev;
+                if nd.is_none() {
+                    let Some((px, py)) = win else {
+                        return Err(format!("a power node cannot reach {}", self.ts[ct].block));
+                    };
+                    bx0 = bx0.min(px);
+                    bx1 = bx1.max(px);
+                    by0 = by0.min(py);
+                    by1 = by1.max(py);
+                    free.shift_remove(&(px, py));
+                    nodes.push(PNode {
+                        x: px,
+                        y: py,
+                        links: vec![],
+                    });
+                    nd = Some(nodes.len() - 1);
+                }
+            }
+            nodes[nd.unwrap()].links.push((cx, cy));
+        }
+        // Join into one grid (nearest-component first, preferring interior relays).
+        let n0 = nodes.len();
+        let mut connected: Vec<usize> = vec![0];
+        let mut in_grid = vec![false; n0];
+        in_grid[0] = true;
+        let lim_of = |n: usize| MAX_LINKS as i32 - if a.banked_lanes && n == 0 { 1 } else { 0 };
+        for next in 1..n0 {
+            // Legacy layouts connect one node at a time, in insertion
+            // order. Factory search may start from any unconnected node.
+            let roots = if a.optimize_grid { 0..n0 } else { next..next + 1 };
+            let mut best_direct: Option<(usize, usize, f64)> = None;
+            for nd in roots.clone() {
+                if in_grid[nd] || (nodes[nd].links.len() as i32) >= lim_of(nd) {
+                    continue;
+                }
+                for &n in &connected {
+                    if (nodes[n].links.len() as i32) < lim_of(n)
+                        && reach(nodes[n].x, nodes[n].y, nodes[nd].x, nodes[nd].y, 1)
+                    {
+                        let s = dist(nodes[n].x, nodes[n].y, nodes[nd].x, nodes[nd].y);
+                        if best_direct.is_none_or(|b| s < b.2) {
+                            best_direct = Some((nd, n, s));
+                        }
                     }
-                    let (ox, oy) = (nodes[other].x, nodes[other].y);
-                    let (dx, dy) = (nodes[nd].x, nodes[nd].y);
-                    nodes[other].links.push((dx, dy));
-                    nodes[nd].links.push((ox, oy));
-                    connected.push(nd);
-                    joined = true;
-                    break;
+                }
+            }
+            if let Some((nd, other, _)) = best_direct {
+                let (ox, oy) = (nodes[other].x, nodes[other].y);
+                let (dx, dy) = (nodes[nd].x, nodes[nd].y);
+                nodes[other].links.push((dx, dy));
+                nodes[nd].links.push((ox, oy));
+                in_grid[nd] = true;
+                connected.push(nd);
+                continue;
+            }
+            // path: (x, y, prev, root_nd)
+            let mut path: Vec<(i32, i32, Option<usize>, usize)> = Vec::new();
+            let mut heap: BinaryHeap<(Reverse<i32>, usize)> = BinaryHeap::new();
+            let mut best_cost: HashMap<K, i32> = HashMap::new();
+            // Unit costs and FIFO ties reproduce breadth-first traversal
+            // for standalone layouts. Prefer interior paths in factories.
+            let priority = |i: usize| if a.optimize_grid { i } else { usize::MAX - i };
+            for nd in roots {
+                if !in_grid[nd] && (nodes[nd].links.len() as i32) < lim_of(nd) {
+                    let idx = path.len();
+                    path.push((nodes[nd].x, nodes[nd].y, None, nd));
+                    heap.push((Reverse(0), priority(idx)));
+                }
+            }
+            let mut joined = false;
+            while let Some((Reverse(cost), key)) = heap.pop() {
+                let i = priority(key);
+                let (px, py, prev, root_nd) = path[i];
+                if prev.is_some() && best_cost.get(&(px, py)).is_some_and(|&c| cost > c) {
+                    continue;
+                }
+                if prev.is_some() {
+                    let mut other: Option<usize> = None;
+                    let mut min = f64::INFINITY;
+                    for &n in &connected {
+                        if (nodes[n].links.len() as i32) < lim_of(n) && reach(nodes[n].x, nodes[n].y, px, py, 1) {
+                            let s = dist(nodes[n].x, nodes[n].y, px, py);
+                            if s < min {
+                                min = s;
+                                other = Some(n);
+                            }
+                        }
+                    }
+                    if let Some(mut other) = other {
+                        let mut r = i;
+                        while let Some(prev_idx) = path[r].2 {
+                            let (rx, ry, _, _) = path[r];
+                            bx0 = bx0.min(rx);
+                            bx1 = bx1.max(rx);
+                            by0 = by0.min(ry);
+                            by1 = by1.max(ry);
+                            free.shift_remove(&(rx, ry));
+                            nodes.push(PNode {
+                                x: rx,
+                                y: ry,
+                                links: vec![],
+                            });
+                            let relay = nodes.len() - 1;
+                            let (ox, oy) = (nodes[other].x, nodes[other].y);
+                            nodes[other].links.push((rx, ry));
+                            nodes[relay].links.push((ox, oy));
+                            connected.push(relay);
+                            other = relay;
+                            r = prev_idx;
+                        }
+                        let (ox, oy) = (nodes[other].x, nodes[other].y);
+                        let (dx, dy) = (nodes[root_nd].x, nodes[root_nd].y);
+                        nodes[other].links.push((dx, dy));
+                        nodes[root_nd].links.push((ox, oy));
+                        in_grid[root_nd] = true;
+                        connected.push(root_nd);
+                        joined = true;
+                        break;
+                    }
                 }
                 for dx in -RANGE..=RANGE {
                     for dy in -RANGE..=RANGE {
                         let k = (px + dx, py + dy);
-                        if free.contains_key(&k) && !seen.contains(&k) && reach(px, py, k.0, k.1, 1) {
-                            seen.insert(k);
-                            path.push((k.0, k.1, Some(i)));
+                        if free.contains_key(&k) && reach(px, py, k.0, k.1, 1) {
+                            let outside =
+                                a.optimize_grid && compacted && (k.0 < bx0 || k.0 > bx1 || k.1 < by0 || k.1 > by1);
+                            let next_cost = cost + if outside { 1000 } else { 1 };
+                            if next_cost < *best_cost.get(&k).unwrap_or(&i32::MAX) {
+                                best_cost.insert(k, next_cost);
+                                let ni = path.len();
+                                path.push((k.0, k.1, Some(i), root_nd));
+                                heap.push((Reverse(next_cost), priority(ni)));
+                            }
                         }
                     }
                 }
-                i += 1;
             }
             if !joined {
                 return Err("power nodes could not be joined".into());

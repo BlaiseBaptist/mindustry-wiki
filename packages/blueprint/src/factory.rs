@@ -218,6 +218,18 @@ fn area(l: &Lay) -> i32 {
     l.width * l.height
 }
 
+/// Even a layout with no transport must house the machines. A payload
+/// lane is represented by its last stage, but occupies all of its tiers.
+fn machine_area(fed: &Fed) -> f64 {
+    fed.stages
+        .iter()
+        .map(|s| match &s.lane {
+            Some(chain) => chain.iter().map(|t| (t.size * t.size) as f64).sum(),
+            None => s.count * (s.size * s.size) as f64,
+        })
+        .sum()
+}
+
 fn fits_schem(l: &Lay) -> bool {
     l.width.max(l.height) <= SCHEM_MAX
 }
@@ -360,6 +372,8 @@ impl Profile {
 struct Core {
     ctx: Rc<FactoryCtx>,
     erekir: bool,
+    /// Serpulo logistics alone don't imply Serpulo-only recipes.
+    serpulo_only: bool,
     overdrive: Option<Overdrive>,
     no_excess: bool,
     combine: bool,
@@ -378,6 +392,13 @@ struct Core {
 }
 
 impl Core {
+    fn layout_args(&self, fed: &Fed) -> LayoutArgs {
+        LayoutArgs {
+            optimize_grid: self.serpulo_only,
+            ..LayoutArgs::from_fed(fed)
+        }
+    }
+
     fn new(ctx: Rc<FactoryCtx>) -> Core {
         let plan = &ctx.plan;
         let o = &ctx.opts;
@@ -402,6 +423,12 @@ impl Core {
             .collect();
         Core {
             erekir: o.erekir,
+            serpulo_only: !o.erekir
+                && !plan
+                    .lines
+                    .iter()
+                    .chain(plan.unit_lanes.iter().flat_map(|l| &l.chain))
+                    .any(|s| s.needs_erekir),
             overdrive: o.overdrive.clone(),
             no_excess: o.no_excess,
             combine: o.combine,
@@ -562,7 +589,7 @@ impl Core {
                     .tail
                     .iter()
                     .all(|k| !fed.stages.iter().any(|s| s.inputs.contains_key(k))))
-            && fed.stages.len() >= 2
+            && (fed.stages.len() >= 2 || self.serpulo_only && lane_tiers(fed) >= 3)
             && fed.unit_fits
             && self.pipes_fit(fed)
             && plan.credits.is_empty()
@@ -579,6 +606,11 @@ impl Core {
 
     /// `foldWidths(fed)`.
     fn fold_widths(fed: &Fed) -> Vec<i32> {
+        // With no crafting panels to arrange, the turned payload lane
+        // occupies the same footprint for every sufficiently wide shelf.
+        if fed.stages.len() == 1 {
+            return vec![32];
+        }
         let mut widths = match lane_tiers(fed) {
             t if t >= 5 => vec![21, 24, 28, 32],
             4 => vec![19, 22, 26],
@@ -602,15 +634,23 @@ impl Core {
         };
         let mut a = *args;
         a.compact = true;
-        let lay = match layout(&rest.fed.stages, &a) {
-            Ok(Some(lay)) => lay,
-            // Keep the uncompacted wiring. (`Ok(None)` cannot happen without `attempted`.)
-            _ => return rest,
-        };
-        if fits_schem(&lay) && area(&lay) <= area(&option.lay) {
-            rest.lay = lay;
-            rest.lay_id = fresh_id();
-            rest.shares = None;
+        // Collapsing a row can prevent a column from moving and vice
+        // versa. Retry complex layouts in the opposite order.
+        for retry in [false, true] {
+            if retry && (!self.serpulo_only || a.dedicated.is_some() || rest.fed.stages.len() < 3) {
+                break;
+            }
+            if retry {
+                a.compact_across = !a.compact_across;
+            }
+            let Ok(Some(lay)) = layout(&rest.fed.stages, &a) else {
+                continue;
+            };
+            if fits_schem(&lay) && (area(&lay) < area(&rest.lay) || !retry && area(&lay) == area(&rest.lay)) {
+                rest.lay = lay;
+                rest.lay_id = fresh_id();
+                rest.shares = None;
+            }
         }
         rest
     }
@@ -767,7 +807,7 @@ impl Core {
         }
         let mut lay: Option<Lay> = None;
         for profile in &profiles {
-            let mut args = LayoutArgs::from_fed(&fed);
+            let mut args = self.layout_args(&fed);
             args.banked_lanes = true;
             args.compact = true;
             profile.apply(&mut args);
@@ -925,7 +965,7 @@ impl Core {
         ];
         let mut lay: Option<Lay> = None;
         for profile in &profiles {
-            let mut args = LayoutArgs::from_fed(&fed);
+            let mut args = self.layout_args(&fed);
             args.overdrive = self.overdrive.clone();
             args.banked_lanes = true;
             args.compact = true;
@@ -1027,7 +1067,7 @@ impl Core {
             None
         };
         if let Some(dedicated) = dedicated {
-            let mut args = LayoutArgs::from_fed(fed);
+            let mut args = self.layout_args(fed);
             args.erekir = self.erekir;
             args.dedicated = Some(dedicated);
             args.overdrive = self.fuel_od(fed);
@@ -1050,6 +1090,7 @@ impl Core {
                             "no room for",
                             "no Erekir beam route",
                             "a power node cannot reach",
+                            "power nodes could not be joined",
                         ],
                     ) {
                         return Err(e);
@@ -1121,7 +1162,7 @@ impl Core {
                     );
                 }
                 for extra in &variants {
-                    let mut args = LayoutArgs::from_fed(fed);
+                    let mut args = self.layout_args(fed);
                     args.overdrive = self.overdrive.clone();
                     extra.apply(&mut args);
                     args.credits = self.credits();
@@ -1147,7 +1188,7 @@ impl Core {
             if !erekir && fed.unit_fits {
                 let mut lane_opt: Option<FactoryOut> = None;
                 for lane_pitch in [2, 3] {
-                    let mut args = LayoutArgs::from_fed(fed);
+                    let mut args = self.layout_args(fed);
                     args.overdrive = self.fuel_od(fed);
                     args.lanes = true;
                     args.lane_pitch = lane_pitch;
@@ -1192,7 +1233,7 @@ impl Core {
                 }
                 if self.can_fold(fed) && fed.belt <= BUS_MAX + 1e-9 {
                     for fold in Self::fold_widths(fed) {
-                        let mut args = LayoutArgs::from_fed(fed);
+                        let mut args = self.layout_args(fed);
                         args.lanes = true;
                         args.lane_pitch = 2;
                         args.fold = fold;
@@ -1241,7 +1282,7 @@ impl Core {
                         );
                     }
                     for extra in &variants {
-                        let mut args = LayoutArgs::from_fed(fed);
+                        let mut args = self.layout_args(fed);
                         args.overdrive = self.fuel_od(fed);
                         extra.apply(&mut args);
                         args.credits = self.credits();
@@ -1323,7 +1364,7 @@ impl Core {
                                     || r <= 2.0 * BUS_MAX_PHASE && BUS_MAX_PHASE % (2.0 * input) == 0.0)
                         }))
         } {
-            let mut args = LayoutArgs::from_fed(fed);
+            let mut args = self.layout_args(fed);
             args.split_raw = true;
             args.flush_phase = true;
             match lay_of(layout(&fed.stages, &args)) {
@@ -1383,7 +1424,7 @@ impl Core {
         {
             let shelf_modes: &[i32] = if shelf_lane(0).len() == 3 { &[1, 2] } else { &[1] };
             for &unit_shelf in shelf_modes {
-                let mut args = LayoutArgs::from_fed(fed);
+                let mut args = self.layout_args(fed);
                 args.erekir = erekir;
                 args.unit_shelf = unit_shelf;
                 match lay_of(layout(&fed.stages, &args)) {
@@ -1423,7 +1464,7 @@ impl Core {
             })
         {
             for isolated_items in [7, 11, 16, 22, 32] {
-                let mut args = LayoutArgs::from_fed(fed);
+                let mut args = self.layout_args(fed);
                 args.erekir = erekir;
                 args.isolated_items = isolated_items;
                 match lay_of(layout(&fed.stages, &args)) {
@@ -1460,7 +1501,7 @@ impl Core {
                     {
                         continue;
                     }
-                    let mut args = LayoutArgs::from_fed(fed);
+                    let mut args = self.layout_args(fed);
                     args.phase = phase;
                     args.erekir = erekir;
                     args.overdrive = self.fuel_od(fed);
@@ -1521,7 +1562,7 @@ impl Core {
                     continue;
                 }
                 for &pack in packs {
-                    let mut args = LayoutArgs::from_fed(fed);
+                    let mut args = self.layout_args(fed);
                     args.phase = phase;
                     args.erekir = erekir;
                     args.overdrive = self.fuel_od(fed);
@@ -1701,7 +1742,7 @@ impl Core {
         let opt = |lay: Lay, phase: bool| FactoryOut::with_phase(fed.clone(), lay, phase, copies);
         if self.fits(fed, BUS_MAX, 0.0, None) {
             for fold in Self::fold_widths(fed) {
-                let mut args = LayoutArgs::from_fed(fed);
+                let mut args = self.layout_args(fed);
                 args.overdrive = od.clone();
                 args.fuel_near = fuel_near;
                 args.banked_lanes = false;
@@ -1732,23 +1773,77 @@ impl Core {
                 .stages
                 .iter()
                 .any(|s| s.lane.is_some() || !s.liquid_inputs.is_empty() || !s.liquid_outputs.is_empty());
-        if allow_banked_fold && self.fits(fed, BUS_MAX_PHASE, 0.0, None) && fed.stages.len() <= 10 && counts_small(fed)
+        let deep = self.serpulo_only && lane_tiers(fed) == 5 && self.ctx.plan.unit_lanes.len() == 1;
+        // Folded lanes divide external material demand across banks before
+        // routing. The phase cap applies to each bank, not their sum.
+        let split_raw = deep
+            && od.is_some()
+            && fed.raw.values().all(|&r| r <= 2.0 * BUS_MAX_PHASE)
+            && fed.products.values().all(|p| p.rate <= 1.0 / 300.0 + 1e-9);
+        if allow_banked_fold
+            && self.fits(fed, BUS_MAX_PHASE, 0.0, split_raw.then(Vec::new))
+            && fed.stages.len() <= 10
+            && counts_small(fed)
         {
-            for (fold, order, split) in Self::fold_widths(fed)
-                .into_iter()
-                .flat_map(|w| [(w, 0, false), (w, 1, false), (w, 0, true)])
-            {
-                let mut args = LayoutArgs::from_fed(fed);
+            let crafters = fed.stages.iter().filter(|s| s.lane.is_none()).count();
+            let can_split = fed
+                .stages
+                .iter()
+                .any(|s| s.lane.is_none() && s.inputs.len() > s.size as usize);
+            let mut profiles = Vec::new();
+            for width in Self::fold_widths(fed) {
+                let base = Profile::fold(width).turn().across();
+                profiles.push(base);
+                if !self.serpulo_only || crafters > 1 {
+                    profiles.push(base.order(1));
+                }
+                if !self.serpulo_only || can_split {
+                    profiles.push(base.split());
+                }
+            }
+            if deep {
+                // A full bank of extractors needs the short panels beside
+                // the payload bay so the mixers can share a supply trunk.
+                let pumps = fed.stages.iter().find(|s| s.block == "water-extractor");
+                let stacked: &[(i32, i32)] = if let Some(pumps) = pumps.filter(|_| od.is_none()) {
+                    // With at most eight pairs, the turned bay leaves the last
+                    // mixers short of water under sustained load. Use the
+                    // stacked bay even if the turned rectangle is smaller.
+                    if pumps.count <= 16.0 {
+                        profiles.clear();
+                    }
+                    &[(40, 3), (38, 3), (34, 3), (32, 3)]
+                } else {
+                    &[
+                        (34, 0),
+                        (34, 1),
+                        (32, 3),
+                        (36, 0),
+                        (38, 1),
+                        (30, 1),
+                        (28, 2),
+                        (33, 2),
+                        (35, 0),
+                        (40, 1),
+                        (25, 0),
+                        (35, 1),
+                    ]
+                };
+                for &(width, order) in stacked {
+                    profiles.push(Profile {
+                        unit_turn: 2,
+                        ..Profile::fold(width).across().order(order)
+                    });
+                }
+            }
+            for profile in profiles {
+                let mut args = self.layout_args(fed);
                 args.overdrive = od.clone();
                 args.fuel_near = fuel_near;
                 args.banked_lanes = true;
-                args.fold_order = order;
-                args.split_banks = split;
                 args.allow_shared_fuel = true;
-                args.fold = fold;
-                args.unit_turn = 1;
                 args.compact = true;
-                args.compact_across = true;
+                profile.apply(&mut args);
                 args.credits = self.credits();
                 match lay_of(layout(&fed.stages, &args)) {
                     Ok(lay) => {
@@ -1831,7 +1926,7 @@ impl Core {
                         continue;
                     }
                 }
-                let mut args = LayoutArgs::from_fed(fed);
+                let mut args = self.layout_args(fed);
                 args.erekir = self.erekir;
                 args.overdrive = self.fuel_od(fed);
                 args.flush = flush;
@@ -1980,7 +2075,7 @@ impl Core {
         }
         // Keep the normal individual copies if the optional tile cannot route (any error).
         let attempt = || -> Result<Option<TiledLay>, String> {
-            let mut layout_args = LayoutArgs::from_fed(&fed);
+            let mut layout_args = self.layout_args(&fed);
             layout_args.lanes = true;
             layout_args.lane_pitch = 2;
             layout_args.compact = true;
@@ -2025,18 +2120,14 @@ impl Core {
         // The stock folded profiles need fewer copies and fit in the editor's
         // normal size. Their mixed-bus counterparts cannot export as one tiled
         // schematic, so there is no older combined layout to retain here.
-        let tree = if self.combine
+        let tree_eligible = self.combine
             && !self.erekir
             && self.overdrive.is_none()
             && self.generation().is_none()
             && (!opts.game_version.truthy() || opts.game_version.as_deref() == Some("160.8"))
             && plan.unit_lanes.len() == 1
-            && plan.credits.is_empty()
-        {
-            unit_tree_pack(&first)
-        } else {
-            None
-        };
+            && plan.credits.is_empty();
+        let tree = if tree_eligible { unit_tree_pack(&first) } else { None };
         let combined_units = tree.map(|t| {
             let phase = t.phase;
             FactoryOut::with_phase(first.clone(), t, phase, 1.0)
@@ -2093,7 +2184,13 @@ impl Core {
                             .map(|p| p.outlets_or_self().len())
                             .sum::<usize>()
                 };
-                let sc = |l: &Lay| area(l) as f64 + pc(l) as f64 * 35.0;
+                let sc = |l: &Lay| {
+                    if self.serpulo_only {
+                        (area(l) as usize, pc(l))
+                    } else {
+                        (area(l) as usize + 35 * pc(l), 0)
+                    }
+                };
                 if sc(&n) <= sc(&j) {
                     Some(n)
                 } else {
@@ -2107,6 +2204,23 @@ impl Core {
             let phase = h.phase;
             FactoryOut::with_phase(first.clone(), h, phase, 1.0)
         });
+        // A payload tree that cannot fit the full demand may still serve
+        // each copy with fewer starters than independent straight lanes.
+        let try_module = |core: &mut Self, fed: Fed, copies: f64| -> Result<Option<FactoryOut>, String> {
+            let tree = if core.serpulo_only && tree_eligible && copies > 1.0 && combined_units.is_none() {
+                unit_tree_pack(&fed).map(|lay| {
+                    let phase = lay.phase;
+                    FactoryOut::with_phase(fed.clone(), lay, phase, copies)
+                })
+            } else {
+                None
+            };
+            let normal = core.try_fueled(fed, copies)?;
+            Ok(match tree {
+                Some(t) if normal.as_ref().is_none_or(|o| better(&t, o)) => Some(t),
+                _ => normal,
+            })
+        };
         let mut copies = 1.0;
         while copies <= scan {
             let fed = if copies == 1.0 {
@@ -2114,7 +2228,7 @@ impl Core {
             } else {
                 self.sized(copies, 1.0, None)?
             };
-            let mut f = self.try_fueled(fed, copies)?;
+            let mut f = try_module(self, fed, copies)?;
             if let Some(h) = &hub_out {
                 if copies == 1.0 && f.as_ref().is_none_or(|f| area(&h.lay) <= area(&f.lay)) {
                     f = Some(h.clone());
@@ -2129,8 +2243,14 @@ impl Core {
             let end = js::min2(scan, copies + 6.0);
             for more in ((copies as i32 + 1)..=end as i32).map(f64::from) {
                 let fed = self.sized(more, 1.0, None)?;
-                if let Some(g) = self.try_fueled(fed, more)? {
-                    if better(&g, g_best.as_ref().unwrap_or(&f)) {
+                let incumbent = g_best.as_ref().unwrap_or(&f);
+                if self.serpulo_only && placement_score(machine_area(&fed) as i32, more) >= score(incumbent) {
+                    // Rounding machines up can make the next count cheaper
+                    // again, so prune this count only.
+                    continue;
+                }
+                if let Some(g) = try_module(self, fed, more)? {
+                    if better(&g, incumbent) {
                         g_best = Some(g);
                     }
                 }
@@ -2317,6 +2437,29 @@ pub fn factory(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String>
     let original = if res.copies == 1.0 || opts.input_vault {
         let (original, next) = apply_options(lay, opts)?;
         let Some(next) = next else {
+            // Vaults and unloaders occupy space outside the bare factory.
+            // If they don't fit, retry smaller modules at the same total
+            // demand. Never substitute the unwrapped schematic.
+            let mut core = Core::new(Rc::new(FactoryCtx {
+                plan: plan.clone(),
+                opts: opts.clone(),
+            }));
+            if core.serpulo_only && opts.input_vault {
+                for copies in (res.copies as i32 + 1)..=64 {
+                    let copies = f64::from(copies);
+                    let fed = core.sized(copies, 1.0, None)?;
+                    let Some(mut module) = core.try_fueled(fed, copies)? else {
+                        continue;
+                    };
+                    let (_, wrapped) = apply_options(module.lay, opts)?;
+                    if let Some(wrapped) = wrapped {
+                        module.lay = wrapped;
+                        module.phase = module.lay.phase;
+                        module.tile_fallback = None;
+                        return Ok(Ok(module));
+                    }
+                }
+            }
             return Ok(Err(
                 "input vault could not fit within the game's schematic size limit".into()
             ));
@@ -2443,7 +2586,53 @@ pub fn check_factory_core(args: &[Value]) -> Result<Outcome, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::placement_score;
+    use super::{machine_area, placement_score, Core, FactoryCtx, FactoryOpts, Fed, Plan, Rc, Stage};
+    use crate::types::UnitLane;
+
+    #[test]
+    fn restrict_search_to_pure_serpulo_plans() {
+        let enabled = |plan, erekir| {
+            Core::new(Rc::new(FactoryCtx {
+                plan,
+                opts: FactoryOpts {
+                    erekir,
+                    ..Default::default()
+                },
+            }))
+            .serpulo_only
+        };
+        let mut plan = Plan::default();
+        assert!(enabled(plan.clone(), false));
+        assert!(!enabled(plan.clone(), true));
+        let mixed = Stage {
+            needs_erekir: true,
+            ..Default::default()
+        };
+        plan.lines.push(mixed.clone());
+        assert!(!enabled(plan.clone(), false));
+        plan.lines.clear();
+        plan.unit_lanes.push(UnitLane {
+            chain: vec![mixed, Stage::default()],
+            ..Default::default()
+        });
+        assert!(!enabled(plan, false));
+    }
+
+    #[test]
+    fn footprint_bound_counts_each_payload_stage_once() {
+        let machine = |size, count| Stage {
+            size,
+            count,
+            ..Default::default()
+        };
+        let mut payload = machine(5, 1.0);
+        payload.lane = Some(vec![machine(3, 1.0), machine(5, 1.0)]);
+        let fed = Fed {
+            stages: vec![machine(2, 3.0), payload],
+            ..Default::default()
+        };
+        assert_eq!(machine_area(&fed), 46.0);
+    }
 
     #[test]
     fn charge_each_placement_after_the_first() {
