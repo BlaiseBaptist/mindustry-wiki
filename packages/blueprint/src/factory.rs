@@ -216,6 +216,11 @@ fn lay_of(r: Result<Option<Lay>, String>) -> Result<Lay, String> {
     r?.ok_or_else(|| "Cannot read properties of undefined (reading 'width')".to_string())
 }
 
+/// Releases whose recipes and transport the hand-checked layouts were simulated on.
+fn verified_version(version: &str) -> bool {
+    ["160.8", "160.9"].contains(&version)
+}
+
 fn area(l: &Lay) -> i32 {
     l.width * l.height
 }
@@ -808,8 +813,7 @@ impl Core {
     fn try_verified_folded(&mut self) -> Result<Option<FactoryOut>, String> {
         let ctx = Rc::clone(&self.ctx);
         let plan = &ctx.plan;
-        let gv = ctx.opts.game_version.as_deref().unwrap_or("undefined");
-        if gv != "160.8"
+        if !ctx.opts.game_version.as_deref().is_some_and(verified_version)
             || self.erekir
             || self.no_excess
             || self.overdrive.is_some()
@@ -1002,8 +1006,7 @@ impl Core {
         let ctx = Rc::clone(&self.ctx);
         let plan = &ctx.plan;
         let stock = "silicon-smelter,graphite-press,kiln,plastanium-compressor,surge-smelter,phase-weaver";
-        let gv = ctx.opts.game_version.as_deref().unwrap_or("undefined");
-        if gv != "160.8"
+        if !ctx.opts.game_version.as_deref().is_some_and(verified_version)
             || self.erekir
             || self.no_excess
             || self.fueled
@@ -2204,7 +2207,7 @@ impl Core {
         };
         if self.erekir
             || self.overdrive.is_some()
-            || ctx.opts.game_version.as_deref() != Some("160.8")
+            || !ctx.opts.game_version.as_deref().is_some_and(verified_version)
             || !plan.tail.is_empty()
             || !plan.credits.is_empty()
             || plan.targets.len() != 1
@@ -2283,7 +2286,10 @@ impl Core {
             && !self.erekir
             && self.overdrive.is_none()
             && self.generation().is_none()
-            && (!opts.game_version.truthy() || opts.game_version.as_deref() == Some("160.8"))
+            && opts
+                .game_version
+                .as_deref()
+                .is_none_or(|v| v.is_empty() || verified_version(v))
             && plan.unit_lanes.len() == 1
             && plan.credits.is_empty();
         let tree = if tree_eligible { unit_tree_pack(&first) } else { None };
