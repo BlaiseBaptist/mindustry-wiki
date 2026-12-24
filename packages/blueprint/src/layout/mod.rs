@@ -15,6 +15,8 @@ mod compact;
 mod ctx;
 mod feeds;
 mod flush;
+mod generators;
+pub(crate) use generators::generator_bank;
 mod lanes;
 mod liquids;
 mod overdrive;
@@ -62,6 +64,7 @@ pub(crate) fn compact_row(args: &LayoutArgs) -> Option<Lay> {
 enum Row {
     Compact,
     Wet(wet::Bank),
+    Generators(generators::Bank),
 }
 
 fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<Option<Lay>, String> {
@@ -413,6 +416,7 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
             let nodes = c.place_power(true)?;
             return Ok(Some(c.finish(&nodes)));
         }
+        Some(Row::Generators(bank)) => return bank.place(&mut c).map(Some),
         None => {}
     }
     if a.dedicated.is_some() {
