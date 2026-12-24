@@ -19,6 +19,7 @@ mod lanes;
 mod liquids;
 mod overdrive;
 mod oxide;
+pub(crate) mod paired;
 mod power;
 mod special;
 mod spores;
@@ -421,7 +422,11 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
         return Ok(None);
     }
     if a.split_raw {
-        c.split_raw()?;
+        if a.paired_rows {
+            c.paired_rows()?;
+        } else {
+            c.split_raw()?;
+        }
     }
     if a.unit_shelf != 0 {
         c.unit_shelf()?;

@@ -381,6 +381,8 @@ pub struct LayoutArgs {
     pub isolated_items: i32,
     pub unit_shelf: i32,
     pub split_raw: bool,
+    #[serde(skip)]
+    pub paired_rows: bool,
     pub fold: i32,
     pub fold_order: i32,
     pub inset_routes: bool,
@@ -418,6 +420,7 @@ impl Default for LayoutArgs {
             isolated_items: 0,
             unit_shelf: 0,
             split_raw: false,
+            paired_rows: false,
             fold: 0,
             fold_order: 0,
             inset_routes: false,
