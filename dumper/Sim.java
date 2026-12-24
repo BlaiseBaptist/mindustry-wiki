@@ -247,7 +247,11 @@ public class Sim implements ApplicationListener {
             if (ports.has("inputVaults")) for (JsonValue v : ports.get("inputVaults")) {
                 for (JsonValue entry : v.get("items")) {
                     var synth = new JsonValue(JsonValue.ValueType.object);
-                    synth.addChild("at", v.get("at"));
+                    // A JsonValue can only have one parent; reusing it would share the first entry's rate.
+                    var point = new JsonValue(JsonValue.ValueType.array);
+                    point.addChild("x", new JsonValue(v.get("at").getInt(0)));
+                    point.addChild("y", new JsonValue(v.get("at").getInt(1)));
+                    synth.addChild("at", point);
                     synth.addChild("rate", new JsonValue(entry.asDouble()));
                     synth.addChild("vault", new JsonValue(true));
                     itemPorts.add(synth);
