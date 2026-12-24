@@ -17,6 +17,32 @@ test('WASM calculator makes and encodes a factory', { skip: !existsSync(wasm) &&
   assert.equal(Buffer.from(bp.bytes.subarray(0, 4)).toString(), 'msch');
 });
 
+const gameData = (process.env.SITE ?? 'build/site') + '/calc/data.json';
+test('fractional ground T5 trees size banks and meter their raw inputs at the requested rate', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  for (const [unit, perMinute, banks, branches] of [
+    ['reign', 0.53, 3, 3], ['toxopid', 0.75, 4, 2], ['reign', 0.91, 5, 3]
+  ]) {
+    const { copies, lay } = await generate(`${unit}=${perMinute}&p=serpulo&u=min&raw=cryofluid`);
+    assert.equal(copies, 1);
+    assert.ok(lay.width * lay.height <= banks * 12 * 63);
+    assert.equal(lay.tiles.filter(t => t.block === 'exponential-reconstructor').length, branches);
+    const { products, items, liquids } = lay.ports;
+    assert.deepEqual(Object.keys(items).sort(), ['coal', 'copper', 'lead', 'sand', 'thorium', 'titanium']);
+    assert.deepEqual(Object.keys(liquids).sort(), ['cryofluid', 'oil']);
+    const rate = perMinute / 60 / banks;
+    for (const [ports, factor] of [[products[unit].outlets, 1], [items.copper, 1500], [items.thorium, 1400]]) {
+      assert.equal(ports.length, banks);
+      for (const port of ports) assert.ok(Math.abs(port.rate - rate * factor) < 1e-9);
+    }
+  }
+  // Below the minimum strip width, retain the ordinary copy search.
+  const fallback = await generate('reign=0.4&p=serpulo&u=min&raw=cryofluid');
+  assert.ok(fallback.lay && fallback.copies > 1);
+});
+
 test('the worker renders a high-rate factory from the calculator hash without the JS generator',
   { skip: !existsSync(wasm) && 'build blueprint WASM first', timeout: 15000 }, async () => {
     const { promise, resolve } = Promise.withResolvers();
