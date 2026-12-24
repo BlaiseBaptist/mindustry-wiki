@@ -16,6 +16,8 @@ use crate::registry::Outcome;
 use crate::shared::{append, belt_for, tag_rate, unit_capacity};
 use crate::types::{Config, Fed, Lay, Port, Ports, ProductPort, Stage, Tile};
 
+pub(crate) mod exponentials;
+
 /// A power-tree search step: cell, first step of its chain, and the source tile.
 type Step = (i32, i32, Option<(i32, i32, usize)>, usize);
 
@@ -178,6 +180,7 @@ impl Pack {
         for i in x..x + size {
             for j in y..y + size {
                 if self.occ.contains(&cell(i, j)) || i < 0 || j < 0 {
+                    eprintln!("overlap {block} ({x},{y}) at {i},{j}");
                     self.valid = false;
                 }
                 self.occ.insert(cell(i, j));
@@ -929,6 +932,10 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
             return None;
         }
     }
+    finish(pk, res, product.rate)
+}
+
+fn finish(mut pk: Pack, res: String, product_rate: f64) -> Option<Lay> {
     if pk.outlets.is_empty() || !pk.valid || pk.width > SCHEM_MAX || pk.height > SCHEM_MAX {
         return None;
     }
@@ -1062,7 +1069,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
     let node = Some([pk.tiles[group[0]].x, pk.tiles[group[0]].y]);
     let powered = pk.powered.iter().map(|&t| [pk.tiles[t].x, pk.tiles[t].y]).collect();
     let mut outlet0 = pk.outlets[0].clone();
-    outlet0.rate = product.rate;
+    outlet0.rate = product_rate;
     outlet0.outlets = Some(pk.outlets.clone());
     let mut products = IndexMap::new();
     products.insert(res, outlet0);
@@ -1171,6 +1178,15 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool) -> bo
     } else {
         (60, 39, 29)
     };
+    wire_unit_banks_on(pk, fed, (w, h, top), twins.then_some(&[6, 9]))
+}
+
+fn wire_unit_banks_on(
+    pk: &mut Pack,
+    fed: &Fed,
+    (w, h, top): (i64, i64, i64),
+    skip_edges: Option<&[i64]>,
+) -> bool {
     let mut bd = Board {
         w,
         h,
@@ -1192,7 +1208,7 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool) -> bo
     }
     for y in 1..top {
         // A bridge beside the end compressor could collect plastanium into a raw feed.
-        if twins && (y == 6 || y == 9) {
+        if skip_edges.is_some_and(|skip| skip.contains(&y)) {
             continue;
         }
         bd.edge.push((y * w, R));
@@ -1245,6 +1261,7 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool) -> bo
             }
         });
         let Some(&end) = cands.first() else {
+            eprintln!("no reserved terminal {} -> {:?}", j.item, pk.tiles[j.to]); 
             return false;
         };
         bd.locked.insert(end);
@@ -1262,6 +1279,7 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool) -> bo
     }
     for &ji in &seq {
         if !wire(pk, &mut bd, ji, false) {
+            eprintln!("no route for {} -> {:?}", pk.jobs[ji].item, pk.tiles[pk.jobs[ji].to]);
             return false;
         }
     }
