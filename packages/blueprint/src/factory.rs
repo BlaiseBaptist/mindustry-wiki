@@ -1330,6 +1330,17 @@ impl Core {
         // (the first of equal ones, in the order below).
         let mut options: Vec<FactoryOut> = Vec::new();
         let raw_len = fed.raw.len();
+        if !erekir && self.overdrive.is_none() && self.generator.is_none() && crate::layout::paired::eligible(fed) {
+            let mut args = LayoutArgs::from_fed(fed);
+            args.split_raw = true;
+            args.paired_rows = true;
+            args.flush_phase = true;
+            if let Ok(Some(lay)) = layout(&fed.stages, &args) {
+                if fits_schem(&lay) && inlets_packed(&lay) {
+                    options.push(opt(lay, true));
+                }
+            }
+        }
         if !erekir && self.overdrive.is_none() && self.generator.is_none() && fed.stages.len() == 1 && {
             let single = &fed.stages[0];
             // A full row of twenty smelters consumes exactly two phase belts of sand

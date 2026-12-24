@@ -82,7 +82,7 @@ impl Ctx<'_> {
         Ok(())
     }
 
-    fn split_row(&mut self, n: i32, ox: i32, oy: i32, preceding: i32) -> Result<(), String> {
+    pub(super) fn split_row(&mut self, n: i32, ox: i32, oy: i32, preceding: i32) -> Result<(), String> {
         let s = self.stages[0].clone();
         let width = ox + 2 * n;
         let made = s.item_outputs.keys().next().cloned();
