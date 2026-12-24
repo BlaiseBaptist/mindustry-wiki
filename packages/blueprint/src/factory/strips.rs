@@ -1,0 +1,358 @@
+//! Narrow, directly fed Serpulo banks. Each lane carries only its own item;
+//! the shared output belt never doubles as an input or excess line.
+use crate::consts::{L, MAX_LINKS, R, U};
+use crate::hub_ports::footprint;
+use crate::types::{Config, Fed, Lay, Overdrive, OverdrivePorts, Port, ProductPort, Pt, Stage, Tile};
+
+const DOWN: i32 = 3;
+// Leave some room below the sustained capacity of the titanium merge belt.
+const MERGE: f64 = 10.0;
+
+use super::{area, better, fits_schem, minimize_phases, tile_copies, Core, FactoryOut, TileCopiesOpts, TileFallback, TiledLay, BUS_MAX};
+
+#[derive(Clone, Copy)]
+enum Family {
+    Phase,
+    Surge,
+    AlloyGlass,
+}
+
+impl Core {
+    pub(super) fn prefer_direct_strips(&self, winner: FactoryOut) -> FactoryOut {
+        let plan = &self.ctx.plan;
+        if !self.serpulo_only || !self.combine || self.ctx.opts.input_vault || self.generation().is_some()
+            || !plan.credits.is_empty() || !plan.tail.is_empty() || !plan.unit_lanes.is_empty()
+            || winner.copies > 64.0
+        {
+            return winner;
+        }
+        let has = |block: &str| plan.lines.iter().any(|s| s.block == block);
+        let family = match plan.lines.len() {
+            1 if has("phase-weaver") => Family::Phase,
+            2 if has("surge-smelter") && has("silicon-smelter") && !self.fueled => Family::Surge,
+            3 if has("surge-smelter") && has("silicon-smelter") && has("kiln") && self.overdrive.is_none() => Family::AlloyGlass,
+            _ => return winner,
+        };
+        let mut best = None;
+        for n in 1..=(winner.copies as i32 + 4).min(64) {
+            let copies = f64::from(n);
+            let Ok(fed) = self.sized(copies, 1.0, None) else { continue };
+            if fed.why.is_some() || !fed.liquids.is_empty() || !fed.tail.is_empty() || fed.stages.iter().any(|s|
+                s.unit || s.random || !s.power || s.direct.is_some() || s.lane.is_some()
+                || s.item_outputs.len() != 1 || !s.liquid_inputs.is_empty() || !s.liquid_outputs.is_empty())
+            {
+                continue;
+            }
+            let od = self.fuel_od(&fed);
+            for double in [false, true] {
+                let Some(lay) = build(family, &fed, od.as_ref(), double) else { continue };
+                if !fits_schem(&lay) || f64::from(area(&lay)) * copies >= f64::from(area(&winner.lay)) * winner.copies {
+                    continue;
+                }
+                let candidate = FactoryOut::new(fed.clone(), lay, copies);
+                if better(&candidate, best.as_ref().unwrap_or(&winner)) {
+                    best = Some(candidate);
+                }
+            }
+        }
+        let Some(mut best) = best else { return winner };
+        best.horizon_tile = winner.horizon_tile;
+        best.tile_fallback = winner.tile_fallback;
+        if winner.copies > 1.0 && best.copies > 1.0 {
+            let mut single = winner.lay;
+            minimize_phases(&mut single, BUS_MAX / winner.copies);
+            if tile_copies(&single, winner.copies, &TileCopiesOpts::default()).is_some() {
+                best.tile_fallback = Some(TileFallback::Ready(TiledLay { lay: single, copies: winner.copies }));
+            }
+        } else if winner.copies == 1.0 && best.copies > 1.0
+            && tile_copies(&best.lay, best.copies, &TileCopiesOpts::default()).is_none()
+        {
+            // Preserve the incumbent's single-schematic export.
+            return FactoryOut::new(winner.fed, winner.lay, winner.copies);
+        }
+        best
+    }
+}
+
+#[derive(Default)]
+struct Strip {
+    lay: Lay,
+    nodes: Vec<Pt>,
+}
+
+impl Strip {
+    fn put(&mut self, block: &str, [x, y]: Pt, d: i32, size: i32) {
+        self.lay.tiles.push(Tile::new(block, x, y, d, size));
+    }
+
+    fn machine(&mut self, stage: &Stage, at: Pt) {
+        self.put(&stage.block, at, R, stage.size);
+        self.lay.ports.powered.push(at);
+    }
+
+    fn inlet(&mut self, res: &str, rate: f64, at: Pt, d: i32, armored: bool) -> Option<()> {
+        if !(rate > 0.0 && rate <= 11.0 + 1e-9) {
+            return None;
+        }
+        let block = if armored { "armored-conveyor" } else { crate::shared::belt_for(rate) };
+        self.put(block, at, d, 1);
+        self.lay.ports.items.entry(res.into()).or_default().push(Port {
+            at, rate, block: block.into(), from: if d == L { "east" } else { "west" }.into(),
+        });
+        Some(())
+    }
+
+    fn collector(&mut self, fed: &Fed, res: &str, lo: i32, hi: i32, d: i32, fuel: f64) -> Option<()> {
+        let product = fed.products.get(res)?;
+        if product.kind != "item" || product.rate < 0.0 || product.rate + fuel > MERGE + 1e-9 {
+            return None;
+        }
+        let block = crate::shared::belt_for(product.rate + fuel);
+        for y in lo..hi {
+            self.put(if fuel > 0.0 && y == 2 { "underflow-gate" } else { block }, [0, y], d, 1);
+        }
+        let at = [0, if d == DOWN { lo } else { hi - 1 }];
+        self.lay.ports.products.insert(res.into(), ProductPort {
+            at, mark: at, side: if d == DOWN { "south" } else { "north" }.into(),
+            medium: Some("conveyor".into()), kind: "item".into(), rate: product.rate,
+            at_least: Some(product.at_least || fuel > 0.0), ..Default::default()
+        });
+        Some(())
+    }
+
+    fn finish(mut self, fed: &Fed) -> Option<Lay> {
+        // The exact per-copy recipe balance must be preserved, including
+        // resources shared by different strips and the projector's fuels.
+        for (res, rate) in &fed.raw {
+            if (self.lay.ports.items.get(res)?.iter().map(|p| p.rate).sum::<f64>() - rate).abs() > 1e-7 {
+                return None;
+            }
+        }
+        if self.lay.ports.items.keys().any(|r| !fed.raw.contains_key(r)
+            && !self.lay.ports.overdrive.as_ref().is_some_and(|od|
+                self.lay.ports.items[r].iter().all(|p| od.feeds.iter().flatten().any(|at| *at == p.at))))
+        {
+            return None;
+        }
+        if self.lay.ports.products.len() != fed.products.len() { return None }
+        // Wire adjacent row nodes and attach each consumer to the nearest
+        // reachable node. Leave one link at the head for the player's grid.
+        let mut links: Vec<Vec<Pt>> = vec![Vec::new(); self.nodes.len()];
+        let dist = |[x, y]: Pt, [a, b]: Pt| (x-a).pow(2) + (y-b).pow(2);
+        let mut reached = vec![false; self.nodes.len()];
+        *reached.first_mut()? = true;
+        for _ in 1..self.nodes.len() {
+            let (i, j) = (0..self.nodes.len()).filter(|&i| reached[i])
+                .flat_map(|i| (0..self.nodes.len()).map(move |j| (i, j)))
+                .filter(|&(i, j)| !reached[j] && dist(self.nodes[i], self.nodes[j]) <= 36)
+                .min_by_key(|&(i, j)| dist(self.nodes[i], self.nodes[j]))?;
+            links[i].push(self.nodes[j]);
+            links[j].push(self.nodes[i]);
+            reached[j] = true;
+        }
+        for &at in &self.lay.ports.powered {
+            let i = (0..self.nodes.len())
+                .filter(|&i| links[i].len() + usize::from(i == 0) < MAX_LINKS && dist(self.nodes[i], at) <= 32)
+                .min_by_key(|&i| dist(self.nodes[i], at))?;
+            links[i].push(at);
+        }
+        if links.iter().any(|l| l.len() > MAX_LINKS) { return None }
+        self.lay.ports.node = self.nodes.first().copied();
+        for ([x, y], targets) in self.nodes.into_iter().zip(links) {
+            let mut node = Tile::new("power-node", x, y, R, 1);
+            node.config = Some(Config {
+                links: Some(targets.into_iter().map(|[a, b]| [a - x, b - y]).collect()),
+                ..Default::default()
+            });
+            self.lay.tiles.push(node);
+        }
+        let mut occupied = std::collections::HashSet::new();
+        for t in &self.lay.tiles {
+            for (x, y) in footprint(t) {
+                if !occupied.insert((x, y)) { return None }
+            }
+        }
+        for p in self.lay.ports.items.values().flatten() {
+            let [x, y] = p.at;
+            if occupied.contains(&(x + if p.from == "east" { 1 } else { -1 }, y)) { return None }
+        }
+        let x_min = occupied.iter().map(|&(x, _)| x).min()?;
+        let x_max = occupied.iter().map(|&(x, _)| x).max()?;
+        let y_max = occupied.iter().map(|&(_, y)| y).max()?;
+        self.lay.width = x_max - x_min + 1;
+        self.lay.height = y_max + 1;
+        for t in &mut self.lay.tiles { t.x -= x_min; }
+        let shift = |p: &mut Pt| p[0] -= x_min;
+        for p in self.lay.ports.items.values_mut().flatten() { shift(&mut p.at); }
+        for p in self.lay.ports.products.values_mut() { shift(&mut p.at); shift(&mut p.mark); }
+        self.lay.ports.powered.iter_mut().chain(self.lay.ports.node.iter_mut()).for_each(shift);
+        if let Some(od) = &mut self.lay.ports.overdrive {
+            od.at.iter_mut().chain(od.targets.iter_mut()).chain(od.feeds.iter_mut().flatten()).for_each(shift);
+        }
+        Some(self.lay)
+    }
+}
+
+fn close(a: f64, b: f64) -> bool { (a - b).abs() < 1e-8 }
+
+fn standard(stage: &Stage, output: &str, speed: f64, inputs: &[(&str, f64)], size: i32) -> Option<()> {
+    let boost = stage.boost.max(1.0);
+    (stage.size == size && stage.inputs.len() == inputs.len()
+        && close(*stage.item_outputs.get(output)?, speed * boost)
+        && inputs.iter().all(|&(res, r)| stage.inputs.get(res).is_some_and(|&s| close(s, r * boost))))
+        .then_some(())
+}
+
+const SI_INPUTS: &[(&str, f64)] = &[("coal", 1.5), ("sand", 3.0)];
+const PHASE_INPUTS: &[(&str, f64)] = &[("thorium", 2.0), ("sand", 5.0)];
+const KILN_INPUTS: &[(&str, f64)] = &[("lead", 2.0), ("sand", 2.0)];
+const SURGE_INPUTS: &[(&str, f64)] = &[("titanium", 1.6), ("copper", 2.4), ("lead", 3.2), ("silicon", 2.4)];
+
+/// Direct-fed 2×2 machines, one or two columns beside the collector.
+fn small_row(strip: &mut Strip, stage: &Stage, inputs: &[(&str, f64)], count: i32, runs: f64, start: i32, double: bool) -> Option<i32> {
+    if !(1..=24).contains(&count) { return None }
+    let columns = if double { 2 } else { 1 };
+    let mut end = start;
+    for i in 0..count {
+        let row = i / columns;
+        let side = if i % columns == 0 { 1 } else { -1 };
+        let y = start + 1 + 2 * row + row / 2;
+        if i % (2 * columns) == 0 { strip.nodes.push([1, y - 1]); }
+        strip.machine(stage, [if side == 1 { 1 } else { -2 }, y]);
+        for (j, &(res, r)) in inputs.iter().enumerate() {
+            strip.inlet(res, r * runs, [side * 3, y + j as i32], if side == 1 { L } else { R }, false)?;
+        }
+        end = y + 2;
+    }
+    Some(end)
+}
+
+fn phase_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool) -> Option<()> {
+    let [weaver] = fed.stages.as_slice() else { return None };
+    standard(weaver, "phase-fabric", 0.5, PHASE_INPUTS, 2)?;
+    let fuel = od.and_then(|o| o.internal.as_ref()).and_then(|r| r.get("phase-fabric")).copied().unwrap_or(0.0);
+    let rate = fed.products.get("phase-fabric")?.rate + fuel;
+    let cap = (0.5 * weaver.boost.max(1.0)).min(1.09);
+    let count = (rate / cap - 1e-9).ceil() as i32;
+    let start = match od {
+        None => 0,
+        Some(o) if o.block == "overdrive-dome" && o.size == 3 => 4,
+        Some(o) if o.block == "overdrive-projector" && o.size == 2 && fuel == 0.0 => 2,
+        _ => return None,
+    };
+    let end = small_row(strip, weaver, PHASE_INPUTS, count, 2.0 * rate / f64::from(count), start, double)?;
+    strip.collector(fed, "phase-fabric", 0, end, DOWN, fuel)?;
+    if let Some(od) = od {
+        let at = [if od.size == 3 { 2 } else { 1 }, if od.size == 3 { 2 } else { 0 }];
+        let mut feeds = Vec::new();
+        for (i, (res, &burn)) in od.fuel.iter().enumerate() {
+            if fuel > 0.0 && res == "phase-fabric" {
+                feeds.push([0, 2]);
+            } else {
+                let feed = [od.size + 1, at[1] + if od.size == 3 { 2 * i as i32 - 1 } else { i as i32 }];
+                strip.inlet(res, burn * 1.1, feed, L, false)?;
+                feeds.push(feed);
+            }
+        }
+        // The three-tile dome can pass the underflow's side output directly.
+        // There is no alternate outlet on the other side of the gate.
+        if fuel > 0.0 {
+            let p = strip.lay.ports.products.get_mut("phase-fabric")?;
+            p.surplus = Some((fuel - od.fuel.get("phase-fabric")? * od.mult).max(0.0));
+        }
+        booster(strip, od, at, feeds, (fuel > 0.0).then(|| vec!["phase-fabric".into()]))?;
+    }
+    Some(())
+}
+
+fn booster(strip: &mut Strip, od: &Overdrive, at: Pt, feeds: Vec<Pt>, internal: Option<Vec<String>>) -> Option<()> {
+    let targets = strip.lay.ports.powered.clone();
+    for t in strip.lay.tiles.iter().filter(|t| targets.contains(&[t.x, t.y])) {
+        let offset = |s: i32| if s % 2 == 0 { 0.5 } else { 0.0 };
+        let dx = f64::from(t.x - at[0]) + offset(t.size) - offset(od.size);
+        let dy = f64::from(t.y - at[1]) + offset(t.size) - offset(od.size);
+        if dx.hypot(dy) > od.range - 0.25 { return None }
+    }
+    strip.put(&od.block, at, R, od.size);
+    strip.lay.ports.powered.push(at);
+    strip.lay.ports.overdrive = Some(OverdrivePorts {
+        at: vec![at], feeds: vec![feeds], targets, mult: od.mult, range: od.range, internal,
+    });
+    Some(())
+}
+
+fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool) -> Option<i32> {
+    let source = fed.stages.iter().find(|s| s.block == "silicon-smelter")?;
+    let sink = fed.stages.iter().find(|s| s.block == "surge-smelter")?;
+    standard(source, "silicon", 1.5, SI_INPUTS, 2)?;
+    standard(sink, "surge-alloy", 0.8, SURGE_INPUTS, 3)?;
+    let rate = fed.products.get("surge-alloy")?.rate;
+    if !(rate > 0.0 && rate <= MERGE) { return None }
+    let boost = sink.boost.max(1.0);
+    let cap = (0.8 * boost).min(11.0 / 6.0);
+    let count = (rate / cap - 1e-9).ceil() as i32;
+    let per = rate / f64::from(count);
+    let paired = 2.0 * per > source.boost.max(1.0) + 1e-9;
+    let stride = if paired { 9 } else { 6 };
+    let start = match od {
+        None => 0,
+        Some(o) if o.block == "overdrive-projector" && o.size == 2 => 2,
+        Some(o) if o.block == "overdrive-dome" && o.size == 3 => 3,
+        _ => return None,
+    };
+    let columns = if double { 2 } else { 1 };
+    let end = start + stride * ((count + columns - 1) / columns);
+    if end > 64 { return None }
+    for i in 0..count {
+        let side = if i % columns == 0 { 1 } else { -1 };
+        let y = start + stride * (i / columns);
+        let at = |x, dy, size: i32| [(x + 2) * side - i32::from(side < 0 && size % 2 == 0), y + dy];
+        let d = if side == 1 { L } else { R };
+        strip.machine(sink, at(1, 2, 3));
+        strip.machine(source, at(0, 4, 2));
+        if paired {
+            strip.machine(source, at(2, 4, 2));
+            strip.put("container", at(1, 7, 2), R, 2);
+            for x in 1..=2 { strip.put("unloader", at(x, 6, 1), R, 1); }
+        }
+        let (x, yy) = if paired { (3, 7) } else { (2, 4) };
+        strip.inlet("sand", 6.0 * per, at(x, yy + 1, 1), d, false)?;
+        strip.inlet("coal", 3.0 * per, at(x, yy, 1), d, !paired)?;
+        for (j, &(res, r)) in SURGE_INPUTS[..3].iter().enumerate() {
+            strip.inlet(res, r * 1.25 * per, at(3, 1 + j as i32, 1), d, paired && res == "lead")?;
+        }
+        for x in 1..=3 { strip.put("conveyor", [side * x, y], d, 1); }
+        strip.nodes.push([side, y + 2]);
+        strip.nodes.push([side, y + if paired { 6 } else { 5 }]);
+    }
+    strip.collector(fed, "surge-alloy", 0, end, DOWN, 0.0)?;
+    if let Some(od) = od {
+        let at = [if od.size == 3 { 2 } else { 1 }, if od.size == 3 { 1 } else { 0 }];
+        let mut feeds = Vec::new();
+        for (i, (res, burn)) in od.fuel.iter().enumerate() {
+            let feed = [od.size + 1, i as i32];
+            strip.inlet(res, burn * 1.1, feed, L, false)?;
+            feeds.push(feed);
+        }
+        booster(strip, od, at, feeds, None)?;
+    }
+    Some(end)
+}
+
+fn build(family: Family, fed: &Fed, od: Option<&Overdrive>, double: bool) -> Option<Lay> {
+    let mut strip = Strip::default();
+    match family {
+        Family::Phase => phase_row(&mut strip, fed, od, double)?,
+        Family::Surge => { surge_row(&mut strip, fed, od, double)?; }
+        Family::AlloyGlass => {
+            let end = surge_row(&mut strip, fed, None, double)?;
+            let kiln = fed.stages.iter().find(|s| s.block == "kiln")?;
+            standard(kiln, "metaglass", 2.0, KILN_INPUTS, 2)?;
+            let rate = fed.products.get("metaglass")?.rate;
+            let count = (rate / 2.0 - 1e-9).ceil() as i32;
+            let kiln_end = small_row(&mut strip, kiln, KILN_INPUTS, count, rate / (2.0 * f64::from(count)), end, double)?;
+            strip.collector(fed, "metaglass", end, kiln_end, U, 0.0)?;
+        }
+    }
+    strip.finish(fed)
+}
