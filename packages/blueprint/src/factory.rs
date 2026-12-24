@@ -1463,6 +1463,13 @@ impl Core {
                         .all(|(k, &r)| fed.products.contains_key(k) && r * s.count <= DUCT_MAX)
             })
         {
+            if self.generator.is_none() && self.overdrive.is_none() && !ox_stages.is_empty() {
+                let mut args = LayoutArgs::from_fed(fed);
+                args.erekir = true;
+                if let Some(lay) = crate::layout::oxide_row(&args).filter(fits_schem) {
+                    options.push(opt(lay, false));
+                }
+            }
             for isolated_items in [7, 11, 16, 22, 32] {
                 let mut args = self.layout_args(fed);
                 args.erekir = erekir;
