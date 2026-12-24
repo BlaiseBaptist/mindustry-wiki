@@ -15,6 +15,8 @@ mod compact;
 mod ctx;
 mod feeds;
 mod flush;
+mod generators;
+pub(crate) use generators::generator_bank;
 mod lanes;
 mod liquids;
 mod overdrive;
@@ -44,6 +46,10 @@ use ctx::{Ctx, Line, T};
 ///   signature (it adds new signatures to that shared set).
 /// - `Ok(Some(lay))`: the layout. It may recurse once with `preferBridge: true` and return that.
 pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String> {
+    layout_inner(order, args, None)
+}
+
+fn layout_inner(order: &[Stage], args: &LayoutArgs, bank: Option<generators::Bank>) -> Result<Option<Lay>, String> {
     let mut a = args.clone();
     // `lanes ||= bankedLanes`
     a.lanes = a.lanes || a.banked_lanes;
@@ -378,6 +384,9 @@ pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String>
         spots: Vec::new(),
     };
 
+    if let Some(bank) = bank {
+        return bank.place(&mut c).map(Some);
+    }
     if a.dedicated.is_some() {
         c.dedicated()?;
     }

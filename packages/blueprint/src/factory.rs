@@ -1974,6 +1974,13 @@ impl Core {
         let rounds = if self.generator.is_some() { 12 } else { 4 };
         for _ in 0..rounds {
             let mut f = self.try_layout(&fed, copies, false)?;
+            if self.generator.is_some() && !self.erekir && self.overdrive.is_none() {
+                if let Some(lay) = crate::layout::generator_bank(&fed) {
+                    if f.as_ref().is_none_or(|old| area(&lay) < area(&old.lay)) {
+                        f = Some(FactoryOut::with_phase(fed.clone(), lay, false, copies));
+                    }
+                }
+            }
             if self.fueled {
                 let near = self.try_layout(&fed, copies, true)?;
                 if let Some(near) = near {
