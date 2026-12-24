@@ -14,7 +14,7 @@
 //! - `"$rate"` on a tile stays: it is `Tile.rate`.
 
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -342,13 +342,97 @@ pub struct Report {
     pub panics: usize,
 }
 
+/// Recorded calls whose Rust result was changed on purpose since the capture: one
+/// `{fn, case, n, was, output}` per line, `was` hashing the JS result it replaces.
+fn changes_path() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/ported-changes.jsonl.gz")
+}
+
+fn load_changes() -> Result<Vec<Value>, String> {
+    let path = changes_path();
+    let file = match std::fs::File::open(&path) {
+        Ok(f) => f,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    BufReader::new(flate2::read::GzDecoder::new(file))
+        .lines()
+        .map(|line| {
+            let line = line.map_err(|e| format!("{}: {e}", path.display()))?;
+            serde_json::from_str(&line).map_err(|e| format!("{}: {e}", path.display()))
+        })
+        .collect()
+}
+
+/// FNV-1a, stable across toolchains.
+fn digest(v: &Value) -> String {
+    let hash = v.to_string().bytes().fold(0xcbf29ce484222325u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+    });
+    format!("{hash:016x}")
+}
+
+/// Replace the expected output of every row with a change recorded against that same JS result.
+fn apply_changes(fn_name: &str, rows: &mut [Row]) -> Result<(), String> {
+    let changes: HashMap<(String, u64), Value> = load_changes()?
+        .into_iter()
+        .filter(|c| c["fn"] == fn_name)
+        .map(|c| ((c["case"].as_str().unwrap_or_default().to_string(), c["n"].as_u64().unwrap_or(0)), c))
+        .collect();
+    for row in rows {
+        let Some(change) = changes.get(&(row.case.clone(), row.n)) else {
+            continue;
+        };
+        if row.output.as_ref().is_some_and(|o| change["was"] == digest(o)) {
+            row.output = Some(change["output"].clone());
+        }
+    }
+    Ok(())
+}
+
+/// Rewrite `fn_name`'s changes from what the port returns now; returns how many there are.
+/// Differences in mutated arguments or thrown errors are not accepted this way.
+pub fn accept(fn_name: &str) -> Result<usize, String> {
+    let run = adapter(fn_name).ok_or_else(|| format!("no adapter registered for `{fn_name}` (src/registry.rs)"))?;
+    let mut changes = load_changes()?;
+    changes.retain(|c| c["fn"] != fn_name);
+    let mut count = 0;
+    for row in load_rows(fn_name, None)? {
+        let (Some(was), Ok(outcome)) = (&row.output, run(&row.input)) else {
+            continue;
+        };
+        let Ok(got) = outcome.result else { continue };
+        if !compare(was, &got, "output", 1).is_empty() {
+            count += 1;
+            changes.push(serde_json::json!({
+                "fn": fn_name, "case": row.case, "n": row.n, "was": digest(was), "output": got,
+            }));
+        }
+    }
+    // Equal outputs side by side compress far better.
+    changes.sort_by_cached_key(|c| (c["output"].to_string(), c["fn"].to_string(), c["case"].to_string(), c["n"].as_u64()));
+    let path = changes_path();
+    let write = || -> std::io::Result<()> {
+        let file = std::fs::File::create(&path)?;
+        let mut out = flate2::write::GzEncoder::new(file, flate2::Compression::best());
+        for c in &changes {
+            writeln!(out, "{c}")?;
+        }
+        out.finish()?;
+        Ok(())
+    };
+    write().map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(count)
+}
+
 /// Run the registered adapter for `fn_name` on every recorded call and compare per PORT.md:
 /// the return value with `output` (or the thrown message with `error`), and the arguments the
 /// adapter reports as mutated with `after`.
 pub fn check(fn_name: &str, case_filter: Option<&str>) -> Result<Report, String> {
     use std::panic::{catch_unwind, AssertUnwindSafe};
     let run = adapter(fn_name).ok_or_else(|| format!("no adapter registered for `{fn_name}` (src/registry.rs)"))?;
-    let rows = load_rows(fn_name, case_filter)?;
+    let mut rows = load_rows(fn_name, case_filter)?;
+    apply_changes(fn_name, &mut rows)?;
     // Report panics per row rather than aborting the whole comparison.
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
