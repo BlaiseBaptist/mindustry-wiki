@@ -38,7 +38,7 @@ impl Core {
             let copies = f64::from(n);
             let Ok(fed) = self.sized(copies, 1.0, None) else { continue };
             if fed.why.is_some() || !fed.liquids.is_empty() || !fed.tail.is_empty() || fed.stages.iter().any(|s|
-                s.unit || s.random || !s.power || s.direct.is_some() || s.lane.is_some()
+                s.unit || s.random || !s.power || s.lane.is_some()
                 || s.item_outputs.len() != 1 || !s.liquid_inputs.is_empty() || !s.liquid_outputs.is_empty())
             {
                 continue;
@@ -322,7 +322,7 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
             strip.inlet(res, r * 1.25 * per, at(3, 1 + j as i32, 1), d, paired && res == "lead")?;
         }
         for x in 1..=3 { strip.put("conveyor", [side * x, y], d, 1); }
-        strip.nodes.push([side, y + 2]);
+        strip.nodes.push([side, y + if side == 1 { 2 } else { 1 }]);
         strip.nodes.push([side, y + if paired { 6 } else { 5 }]);
     }
     strip.collector(fed, "surge-alloy", 0, end, DOWN, 0.0)?;
