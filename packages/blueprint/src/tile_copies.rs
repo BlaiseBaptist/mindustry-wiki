@@ -390,7 +390,13 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
         }
         if !nodes.is_empty() && !native {
             let mut connected: HashSet<i32> = HashSet::from([0]);
-            let node_range = |t: &Tile| if t.block == "power-node-large" { 14.5 } else { RANGE as f64 };
+            let node_range = |t: &Tile| {
+                if t.block == "power-node-large" {
+                    14.5
+                } else {
+                    RANGE as f64
+                }
+            };
             let node_max_links = |t: &Tile| if t.block == "power-node-large" { 15 } else { MAX_LINKS };
             let reach_box = |nx: i32, ny: i32, nsize: i32, bx: i32, by: i32, bsize: i32, range: f64| -> bool {
                 let no = (nsize - 1) as f64 / 2.0 - js::floor_div(nsize - 1, 2) as f64;
@@ -400,9 +406,8 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                 let dy = js::max2(0.0, ((ny as f64 + no) - (by as f64 + bo)).abs() - bh);
                 dx * dx + dy * dy <= range * range
             };
-            let reach = |a: &Tile, bx: i32, by: i32, bsize: i32| {
-                reach_box(a.x, a.y, a.size, bx, by, bsize, node_range(a))
-            };
+            let reach =
+                |a: &Tile, bx: i32, by: i32, bsize: i32| reach_box(a.x, a.y, a.size, bx, by, bsize, node_range(a));
             let join = |arena: &mut Vec<Tile>, a: usize, b: usize| {
                 let (ax, ay, bx, by) = (arena[a].x, arena[a].y, arena[b].x, arena[b].y);
                 link_push(&mut arena[a], [bx - ax, by - ay]);
@@ -413,12 +418,18 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                 let starts: Vec<usize> = nodes
                     .iter()
                     .copied()
-                    .filter(|&n| connected.contains(&arena[n].copy.unwrap_or(-1)) && n_links(&arena[n]) < node_max_links(&arena[n]))
+                    .filter(|&n| {
+                        connected.contains(&arena[n].copy.unwrap_or(-1))
+                            && n_links(&arena[n]) < node_max_links(&arena[n])
+                    })
                     .collect();
                 let goals: Vec<usize> = nodes
                     .iter()
                     .copied()
-                    .filter(|&n| !connected.contains(&arena[n].copy.unwrap_or(-1)) && n_links(&arena[n]) < node_max_links(&arena[n]))
+                    .filter(|&n| {
+                        !connected.contains(&arena[n].copy.unwrap_or(-1))
+                            && n_links(&arena[n]) < node_max_links(&arena[n])
+                    })
                     .collect();
                 // (x, y, prev, origin)
                 let mut queue: Vec<(i32, i32, Option<usize>, Option<usize>)> = starts
@@ -433,7 +444,10 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                     let b = goals.iter().copied().find(|&b| {
                         let bt = &arena[b];
                         match origin {
-                            Some(o) => reach(&arena[o], bt.x, bt.y, bt.size) || reach(bt, arena[o].x, arena[o].y, arena[o].size),
+                            Some(o) => {
+                                reach(&arena[o], bt.x, bt.y, bt.size)
+                                    || reach(bt, arena[o].x, arena[o].y, arena[o].size)
+                            }
                             None => reach_box(px, py, 1, bt.x, bt.y, bt.size, RANGE as f64) || reach(bt, px, py, 1),
                         }
                     });
@@ -473,7 +487,13 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                         linked = true;
                         break;
                     }
-                    let step_range = origin.map_or(RANGE, |o| if arena[o].block == "power-node-large" { 15 } else { RANGE });
+                    let step_range = origin.map_or(RANGE, |o| {
+                        if arena[o].block == "power-node-large" {
+                            15
+                        } else {
+                            RANGE
+                        }
+                    });
                     for x in 0.max(px - step_range)..=(width - 1).min(px + step_range) {
                         for y in 0.max(py - step_range)..=(height - 1).min(py + step_range) {
                             let k = [x, y];

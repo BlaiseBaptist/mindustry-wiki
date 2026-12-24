@@ -23,6 +23,9 @@ mod power;
 mod special;
 mod spores;
 mod weavers;
+mod wet;
+
+pub(crate) use wet::wet_layout;
 
 use std::rc::Rc;
 
@@ -47,14 +50,20 @@ use ctx::{Ctx, Line, T};
 ///   signature (it adds new signatures to that shared set).
 /// - `Ok(Some(lay))`: the layout. It may recurse once with `preferBridge: true` and return that.
 pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String> {
-    layout_inner(order, args, false)
+    layout_inner(order, args, None)
 }
 
 pub(crate) fn compact_row(args: &LayoutArgs) -> Option<Lay> {
-    layout_inner(&args.fed.stages, args, true).ok().flatten()
+    layout_inner(&args.fed.stages, args, Some(Row::Compact)).ok().flatten()
 }
 
-fn layout_inner(order: &[Stage], args: &LayoutArgs, compact_row: bool) -> Result<Option<Lay>, String> {
+/// Purpose-built rows that skip the generic transport search.
+enum Row {
+    Compact,
+    Wet(wet::Bank),
+}
+
+fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<Option<Lay>, String> {
     let mut a = args.clone();
     // `lanes ||= bankedLanes`
     a.lanes = a.lanes || a.banked_lanes;
@@ -389,18 +398,21 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, compact_row: bool) -> Result
         spots: Vec::new(),
     };
 
-    if compact_row {
-        if !erekir {
-            return if order.len() == 1 {
-                c.weaver_bank()
-            } else {
-                c.spore_row()
+    match row {
+        Some(Row::Compact) => {
+            return match (erekir, order.len()) {
+                (false, 1) => c.weaver_bank(),
+                (false, _) => c.spore_row(),
+                (true, 1) => c.electrolysis_row(),
+                (true, _) => c.oxide_row(),
             };
         }
-        if order.len() == 1 {
-            return c.electrolysis_row();
+        Some(Row::Wet(bank)) => {
+            c.wet_row(bank)?;
+            let nodes = c.place_power(true)?;
+            return Ok(Some(c.finish(&nodes)));
         }
-        return c.oxide_row();
+        None => {}
     }
     if a.dedicated.is_some() {
         c.dedicated()?;

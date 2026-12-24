@@ -224,7 +224,11 @@ impl Ctx<'_> {
         for _i in 1..self.lines[furnace].n {
             self.shelf_place(&fs, 1, -2, R)?;
         }
-        let ox_x0 = if self.lines[furnace].n == 1 && !oxides.is_empty() { 2 } else { 4 };
+        let ox_x0 = if self.lines[furnace].n == 1 && !oxides.is_empty() {
+            2
+        } else {
+            4
+        };
         if ox_x0 == 2 {
             let p = self.put1("duct", 0, 0, R)?;
             self.pickups.insert(p);
