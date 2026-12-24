@@ -1974,6 +1974,14 @@ impl Core {
         let rounds = if self.generator.is_some() { 12 } else { 4 };
         for _ in 0..rounds {
             let mut f = self.try_layout(&fed, copies, false)?;
+            if !self.erekir && self.overdrive.is_none() && self.generation().is_none() {
+                if let Some(lay) = crate::layout::wet_layout(&fed) {
+                    if fits_schem(&lay) && inlets_packed(&lay) && f.as_ref().is_none_or(|o| area(&lay) < area(&o.lay)) {
+                        let phase = lay.phase;
+                        f = Some(FactoryOut::with_phase(fed.clone(), lay, phase, copies));
+                    }
+                }
+            }
             if self.fueled {
                 let near = self.try_layout(&fed, copies, true)?;
                 if let Some(near) = near {
@@ -2148,7 +2156,10 @@ impl Core {
             None => self.try_verified_banked()?,
         };
         let hub_eligible = self.combine && !self.erekir && self.generation().is_none() && self.has_bus;
-        let nn_combined = if hub_eligible && self.overdrive.is_none() {
+        // The neural packer gets raw items, not external liquids. Its dry hub can
+        // otherwise win on area with no water/oil inlet (or no liquid outlet).
+        let wet_production = plan.unit_lanes.is_empty() && !first.liquids.is_empty();
+        let nn_combined = if hub_eligible && self.overdrive.is_none() && !wet_production {
             run_nn_packer(&first, self.jam_free, opts.wasm_seed).filter(hub_inputs_fit)
         } else {
             None

@@ -20,6 +20,9 @@ mod liquids;
 mod overdrive;
 mod power;
 mod special;
+mod wet;
+
+pub(crate) use wet::wet_layout;
 
 use std::rc::Rc;
 
@@ -44,6 +47,10 @@ use ctx::{Ctx, Line, T};
 ///   signature (it adds new signatures to that shared set).
 /// - `Ok(Some(lay))`: the layout. It may recurse once with `preferBridge: true` and return that.
 pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String> {
+    layout_inner(order, args, None)
+}
+
+fn layout_inner(order: &[Stage], args: &LayoutArgs, bank: Option<wet::Bank>) -> Result<Option<Lay>, String> {
     let mut a = args.clone();
     // `lanes ||= bankedLanes`
     a.lanes = a.lanes || a.banked_lanes;
@@ -378,6 +385,11 @@ pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String>
         spots: Vec::new(),
     };
 
+    if let Some(bank) = bank {
+        c.wet_row(bank)?;
+        let nodes = c.place_power(true)?;
+        return Ok(Some(c.finish(&nodes)));
+    }
     if a.dedicated.is_some() {
         c.dedicated()?;
     }
