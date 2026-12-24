@@ -98,7 +98,7 @@ pub fn links(lay: &Lay, powered: impl Fn(&str) -> bool) -> Vec<Link> {
                     let (x, y) = (t.x + dx * i2, t.y + dy * i2);
                     if let Some(&o) = cells.get(&key(x, y)) {
                         let ob = lay.tiles[o].block.as_str();
-                        if ob != "power-node" && (ob == "beam-node" || powered(ob)) {
+                        if ob != "power-node" && ob != "power-node-large" && (ob == "beam-node" || powered(ob)) {
                             if i2 > 1 {
                                 let end = if ob == "beam-node" {
                                     LinkEnd::Tile(o)

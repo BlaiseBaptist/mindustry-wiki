@@ -818,6 +818,36 @@ pub fn minimize_phases(lay: &mut Lay, max_port_rate: f64) {
             let Some(rot) = DIRS.iter().position(|[ddx, ddy]| *ddx == dx && *ddy == dy) else {
                 continue;
             };
+            // Do not turn a phase-conveyor into a belt when it merges multiple streams
+            // (e.g. a back belt plus a side belt): Mindustry belts drop below full
+            // capacity on side-merges under heavy traffic.
+            let feeder_count = (1..=3)
+                .filter(|&k| {
+                    let sd = (rot + k) % 4;
+                    if ips.iter().any(|p| p.from == Some(sd)) {
+                        return true;
+                    }
+                    let nb_pos = step([t.x, t.y], sd, 1);
+                    let Some(&ni) = g.occ.get(&nb_pos) else {
+                        return false;
+                    };
+                    if removed.contains(&ni) {
+                        return false;
+                    }
+                    let nt = &lay.tiles[ni];
+                    let into = (sd + 2) % 4;
+                    if BELT_BLOCKS.contains(&nt.block.as_str()) {
+                        return nt.rot == into as i32;
+                    }
+                    if nt.block == SERPULO_BRIDGE || nt.block == PHASE {
+                        return nt.point().is_none_or(|p| [nt.x + p[0], nt.y + p[1]] == [t.x, t.y]);
+                    }
+                    !PASSIVE_RELAY_NEIGHBORS.contains(&nt.block.as_str())
+                })
+                .count();
+            if feeder_count > 1 {
+                continue;
+            }
             let block = belt_for(r).to_string();
             let t = &mut lay.tiles[ti];
             t.block = block.clone();
