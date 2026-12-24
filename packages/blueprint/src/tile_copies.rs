@@ -43,7 +43,13 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
     let ports = &lay.ports;
     let native = ports.erekir();
     let node_block = if native { "beam-node" } else { "power-node" };
-    let is_node = |t: &Tile| t.block == node_block;
+    let is_node = |t: &Tile| {
+        if native {
+            t.block == "beam-node"
+        } else {
+            t.block == "power-node" || t.block == "power-node-large"
+        }
+    };
     let vc = opts.vertical_clearance;
     // `Array.from({ length: copies })`.
     let ncopies = copies as usize;
@@ -352,8 +358,19 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
         }
         if !nodes.is_empty() && !native {
             let mut connected: HashSet<i32> = HashSet::from([0]);
-            let reach =
-                |a: (i32, i32), b: (i32, i32)| js::hypot2((a.0 - b.0) as f64, (a.1 - b.1) as f64) <= RANGE as f64;
+            let node_range = |t: &Tile| if t.block == "power-node-large" { 14.5 } else { RANGE as f64 };
+            let node_max_links = |t: &Tile| if t.block == "power-node-large" { 15 } else { MAX_LINKS };
+            let reach_box = |nx: i32, ny: i32, nsize: i32, bx: i32, by: i32, bsize: i32, range: f64| -> bool {
+                let no = (nsize - 1) as f64 / 2.0 - js::floor_div(nsize - 1, 2) as f64;
+                let bo = (bsize - 1) as f64 / 2.0 - js::floor_div(bsize - 1, 2) as f64;
+                let bh = bsize as f64 / 2.0;
+                let dx = js::max2(0.0, ((nx as f64 + no) - (bx as f64 + bo)).abs() - bh);
+                let dy = js::max2(0.0, ((ny as f64 + no) - (by as f64 + bo)).abs() - bh);
+                dx * dx + dy * dy <= range * range
+            };
+            let reach = |a: &Tile, bx: i32, by: i32, bsize: i32| {
+                reach_box(a.x, a.y, a.size, bx, by, bsize, node_range(a))
+            };
             let join = |arena: &mut Vec<Tile>, a: usize, b: usize| {
                 let (ax, ay, bx, by) = (arena[a].x, arena[a].y, arena[b].x, arena[b].y);
                 link_push(&mut arena[a], [bx - ax, by - ay]);
@@ -364,12 +381,12 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                 let starts: Vec<usize> = nodes
                     .iter()
                     .copied()
-                    .filter(|&n| connected.contains(&arena[n].copy.unwrap_or(-1)) && n_links(&arena[n]) < MAX_LINKS)
+                    .filter(|&n| connected.contains(&arena[n].copy.unwrap_or(-1)) && n_links(&arena[n]) < node_max_links(&arena[n]))
                     .collect();
                 let goals: Vec<usize> = nodes
                     .iter()
                     .copied()
-                    .filter(|&n| !connected.contains(&arena[n].copy.unwrap_or(-1)) && n_links(&arena[n]) < MAX_LINKS)
+                    .filter(|&n| !connected.contains(&arena[n].copy.unwrap_or(-1)) && n_links(&arena[n]) < node_max_links(&arena[n]))
                     .collect();
                 // (x, y, prev, origin)
                 let mut queue: Vec<(i32, i32, Option<usize>, Option<usize>)> = starts
@@ -380,11 +397,14 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                 let mut linked = false;
                 let mut qi = 0;
                 while qi < queue.len() {
-                    let (px, py, _, _) = queue[qi];
-                    let b = goals
-                        .iter()
-                        .copied()
-                        .find(|&b| reach((px, py), (arena[b].x, arena[b].y)));
+                    let (px, py, _, origin) = queue[qi];
+                    let b = goals.iter().copied().find(|&b| {
+                        let bt = &arena[b];
+                        match origin {
+                            Some(o) => reach(&arena[o], bt.x, bt.y, bt.size) || reach(bt, arena[o].x, arena[o].y, arena[o].size),
+                            None => reach_box(px, py, 1, bt.x, bt.y, bt.size, RANGE as f64) || reach(bt, px, py, 1),
+                        }
+                    });
                     if let Some(b) = b {
                         let bcopy = arena[b].copy;
                         let mut next = b;
@@ -421,13 +441,17 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                         linked = true;
                         break;
                     }
-                    for x in 0.max(px - RANGE)..=(width - 1).min(px + RANGE) {
-                        for y in 0.max(py - RANGE)..=(height - 1).min(py + RANGE) {
+                    let step_range = origin.map_or(RANGE, |o| if arena[o].block == "power-node-large" { 15 } else { RANGE });
+                    for x in 0.max(px - step_range)..=(width - 1).min(px + step_range) {
+                        for y in 0.max(py - step_range)..=(height - 1).min(py + step_range) {
                             let k = [x, y];
                             if !seen.contains(&k)
                                 && !occupied.contains_key(&k)
                                 && !reserved.contains(&k)
-                                && reach((px, py), (x, y))
+                                && match origin {
+                                    Some(o) => reach(&arena[o], x, y, 1),
+                                    None => reach_box(px, py, 1, x, y, 1, RANGE as f64),
+                                }
                             {
                                 seen.insert(k);
                                 queue.push((x, y, Some(qi), None));

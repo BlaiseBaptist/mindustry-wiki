@@ -139,7 +139,7 @@ impl Packer<'_> {
 
     fn is_node(&self, t: usize) -> bool {
         let b = &self.tiles[t].block;
-        b == "power-node" || b == "beam-node"
+        b == "power-node" || b == "power-node-large" || b == "beam-node"
     }
 
     fn additions_len(&self) -> usize {
@@ -1526,6 +1526,18 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
     }
     let xy = |t: &Tile| (t.x as f64, t.y as f64);
     let reaches = |a: (f64, f64), b: (f64, f64)| js::hypot2(a.0 - b.0, a.1 - b.1) <= RANGE as f64;
+    let node_max_links = |pk: &Packer, a: usize| {
+        if pk.tiles[a].block == "power-node-large" { 15 } else { MAX_LINKS }
+    };
+    let node_reaches = |n: &Tile, bx: i32, by: i32, bsize: i32| -> bool {
+        let range = if n.block == "power-node-large" { 14.5 } else { RANGE as f64 };
+        let no = (n.size - 1) as f64 / 2.0 - crate::js::floor_div(n.size - 1, 2) as f64;
+        let bo = (bsize - 1) as f64 / 2.0 - crate::js::floor_div(bsize - 1, 2) as f64;
+        let bh = bsize as f64 / 2.0;
+        let dx = js::max2(0.0, ((n.x as f64 + no) - (bx as f64 + bo)).abs() - bh);
+        let dy = js::max2(0.0, ((n.y as f64 + no) - (by as f64 + bo)).abs() - bh);
+        dx * dx + dy * dy <= range * range
+    };
     let n_links = |pk: &Packer, a: usize| pk.tiles[a].links().map_or(0, |l| l.len());
     let link = |pk: &mut Packer, a: usize, b: usize| {
         let (bx, by) = (pk.tiles[b].x, pk.tiles[b].y);
@@ -1540,12 +1552,12 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
     let mut node = ports.node;
     let (width0, height0) = (lay.width, lay.height);
     for &t in &extra_power {
-        let tp = xy(&pk.tiles[t]);
         let (tx, ty) = (pk.tiles[t].x, pk.tiles[t].y);
+        let tsize = pk.tiles[t].size;
         let mut n = nodes
             .iter()
             .copied()
-            .find(|&a| n_links(&pk, a) < MAX_LINKS && reaches(xy(&pk.tiles[a]), tp));
+            .find(|&a| n_links(&pk, a) < node_max_links(&pk, a) && node_reaches(&pk.tiles[a], tx, ty, tsize));
         if n.is_none() {
             let mut score = f64::INFINITY;
             // (x, y, other)
@@ -1553,13 +1565,21 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
             for x in tx - RANGE..=tx + RANGE {
                 for y in ty - RANGE..=ty + RANGE {
                     let c = (x as f64, y as f64);
-                    if !pk.clear([x, y]) || !reaches(c, tp) {
+                    if !pk.clear([x, y]) || !reaches(c, (tx as f64, ty as f64)) {
                         continue;
                     }
-                    let other = nodes
-                        .iter()
-                        .copied()
-                        .find(|&a| n_links(&pk, a) < MAX_LINKS && reaches(xy(&pk.tiles[a]), c));
+                    let other = nodes.iter().copied().find(|&a| {
+                        n_links(&pk, a) < node_max_links(&pk, a)
+                            && (node_reaches(&pk.tiles[a], x, y, 1)
+                                || {
+                                    let ot = &pk.tiles[a];
+                                    let oo = (ot.size - 1) as f64 / 2.0 - crate::js::floor_div(ot.size - 1, 2) as f64;
+                                    let oh = ot.size as f64 / 2.0;
+                                    let dx = js::max2(0.0, (x as f64 - (ot.x as f64 + oo)).abs() - oh);
+                                    let dy = js::max2(0.0, (y as f64 - (ot.y as f64 + oo)).abs() - oh);
+                                    dx * dx + dy * dy <= (RANGE as f64) * (RANGE as f64)
+                                })
+                    });
                     if !nodes.is_empty() && other.is_none() {
                         continue;
                     }
@@ -1578,7 +1598,7 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
                 for x in tx - RANGE..=tx + RANGE {
                     for y in ty - RANGE..=ty + RANGE {
                         let c = (x as f64, y as f64);
-                        if !pk.clear([x, y]) || !reaches(c, tp) {
+                        if !pk.clear([x, y]) || !reaches(c, (tx as f64, ty as f64)) {
                             continue;
                         }
                         for u in x - RANGE..=x + RANGE {
@@ -1587,11 +1607,10 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
                                 if x == u && y == v || !pk.clear([u, v]) || !reaches(c, uv) {
                                     continue;
                                 }
-                                let Some(other) = nodes
-                                    .iter()
-                                    .copied()
-                                    .find(|&a| n_links(&pk, a) < MAX_LINKS && reaches(xy(&pk.tiles[a]), uv))
-                                else {
+                                let Some(other) = nodes.iter().copied().find(|&a| {
+                                    n_links(&pk, a) < node_max_links(&pk, a)
+                                        && (node_reaches(&pk.tiles[a], u, v, 1) || reaches(xy(&pk.tiles[a]), uv))
+                                }) else {
                                     continue;
                                 };
                                 let h = js::hypot2((x - tx) as f64, (y - ty) as f64);

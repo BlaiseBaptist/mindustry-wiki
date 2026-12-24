@@ -96,3 +96,124 @@ test('compact T5 factories retain their payload chain, cooling choice and aggreg
       assert.equal(tiles.some(t => t.block === 'overdrive-dome'), option.includes('od='));
     }
   });
+
+test('WASM tileCopies and packInlets join power-node-large grids across copies',
+  { skip: !existsSync(wasm) && 'build blueprint WASM first' }, async () => {
+    const lay = {
+      width: 6,
+      height: 6,
+      tiles: [
+        { block: 'silicon-smelter', x: 2, y: 2, rot: 0, size: 2 },
+        { block: 'conveyor', x: 4, y: 2, rot: 0, size: 1 },
+        { block: 'phase-conveyor', x: 1, y: 2, rot: 0, size: 1, config: { point: [1, 0] } },
+        { block: 'power-node-large', x: 2, y: 0, rot: 0, size: 2, config: { links: [[-1, 2], [0, 2]] } }
+      ],
+      ports: {
+        items: { sand: [{ at: [1, 2], rate: 12, from: 'west', block: 'phase-conveyor' }] },
+        liquids: {},
+        products: { silicon: { at: [4, 2], mark: [4, 2], side: 'east', kind: 'item', rate: 6 } },
+        excess: null,
+        node: [2, 0],
+        powered: [[1, 2], [2, 2]],
+        byproducts: [],
+        seeds: []
+      },
+      phase: true,
+      rows: []
+    };
+    const tiled = await calculator({ resources, blocks, recipes }, undefined, `(() => {
+      return Blueprint.tileCopies(${JSON.stringify(lay)}, 3, { pitches: [1] });
+    })()`, { backend: 'wasm' })('silicon=1.5&p=serpulo');
+    assert.ok(tiled, 'expected tiled layout');
+    const nodes = tiled.tiles.filter(t => t.block === 'power-node' || t.block === 'power-node-large');
+    const byPos = new Map(tiled.tiles.map(t => [`${t.x},${t.y}`, t]));
+    const seen = new Set();
+    const queue = [byPos.get(tiled.ports.node.join(','))];
+    while (queue.length) {
+      const cur = queue.shift();
+      const k = `${cur.x},${cur.y}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      for (const [dx, dy] of cur.config?.links ?? []) {
+        const nb = byPos.get(`${cur.x + dx},${cur.y + dy}`);
+        if (nb) queue.push(nb);
+      }
+    }
+    for (const n of nodes) assert.ok(seen.has(`${n.x},${n.y}`), `unlinked node at ${n.x},${n.y}`);
+    for (const p of tiled.ports.powered) assert.ok(seen.has(p.join(',')), `unpowered tile at ${p.join(',')}`);
+  });
+
+test('WASM minimizePhases does not downgrade a multi-feed merge phase-conveyor into a belt',
+  { skip: !existsSync(wasm) && 'build blueprint WASM first' }, async () => {
+    const resNames = ['coal', 'sand', 'lead', 'titanium', 'silicon', 'graphite', 'metaglass', 'dagger', 'mace', 'fortress'];
+    const uRes = Object.fromEntries(resNames.map((name, id) => [name, {
+      id, name, type: id >= 7 ? 'unit' : 'item', planets: ['serpulo']
+    }]));
+    const uBlocks = {
+      'silicon-smelter': { name: 'Silicon Smelter', size: 2, power: 30 },
+      'graphite-press': { name: 'Graphite Press', size: 2, power: 0 },
+      'kiln': { name: 'Kiln', size: 2, power: 30 },
+      'ground-factory': { name: 'Ground Factory', size: 3, power: 72 },
+      'additive-reconstructor': { name: 'Additive Reconstructor', size: 3, power: 180 },
+      'multiplicative-reconstructor': { name: 'Multiplicative Reconstructor', size: 5, power: 360 }
+    };
+    const uRecipes = [
+      { key: 'silicon-smelter', block: 'silicon-smelter', kind: 'craft', inputs: { coal: 1.5, sand: 3 }, outputs: { silicon: 1.5 }, power: 30, planets: ['serpulo'] },
+      { key: 'graphite-press', block: 'graphite-press', kind: 'craft', inputs: { coal: 4 / 3 }, outputs: { graphite: 2 / 3 }, power: 0, planets: ['serpulo'] },
+      { key: 'kiln', block: 'kiln', kind: 'craft', inputs: { lead: 2, sand: 2 }, outputs: { metaglass: 2 }, power: 30, planets: ['serpulo'] },
+      { key: 'ground-factory:dagger', block: 'ground-factory', kind: 'unit', unitMode: 'factory', inputs: { silicon: 1, lead: 2 / 3 }, outputs: { dagger: 1 / 15 }, power: 72, planets: ['serpulo'] },
+      { key: 'additive-reconstructor:mace', block: 'additive-reconstructor', kind: 'unit', unitMode: 'upgrade', inputs: { dagger: 0.1, silicon: 4, graphite: 4 }, outputs: { mace: 0.1 }, power: 180, planets: ['serpulo'] },
+      { key: 'multiplicative-reconstructor:fortress', block: 'multiplicative-reconstructor', kind: 'unit', unitMode: 'upgrade', inputs: { mace: 1 / 30, silicon: 13 / 3, titanium: 8 / 3, metaglass: 4 / 3 }, outputs: { fortress: 1 / 30 }, power: 360, planets: ['serpulo'] }
+    ];
+    const res = await calculator({ resources: uRes, blocks: uBlocks, recipes: uRecipes, version: '160.9' }, undefined, `(() => {
+      const { stages, primary, credits } = factoryStages(nodes);
+      const targets = Object.fromEntries(state.targets.map(({ res, rate }) => [res, rate]));
+      const p = Blueprint.plan(stages, targets, primary, credits);
+      return Blueprint.factory(p, { combine: false, gameVersion: D.version });
+    })()`, { backend: 'wasm' })('fortress=2&u=min&p=serpulo');
+    const belts = new Set(['conveyor', 'titanium-conveyor', 'armored-conveyor']);
+    const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    const byPos = new Map(res.lay.tiles.map(t => [`${t.x},${t.y}`, t]));
+    for (const t of res.lay.tiles) {
+      if (!belts.has(t.block)) continue;
+      let feeders = 0;
+      for (const ps of Object.values(res.lay.ports.items)) {
+        for (const p of ps) if (p.at[0] === t.x && p.at[1] === t.y) feeders++;
+      }
+      for (let d = 0; d < 4; d++) {
+        if (d === t.rot) continue;
+        const nb = byPos.get(`${t.x + dirs[d][0]},${t.y + dirs[d][1]}`);
+        if (nb && belts.has(nb.block) && nb.rot === (d + 2) % 4) feeders++;
+      }
+      assert.ok(feeders <= 1, `belt ${t.block} at ${t.x},${t.y} merges ${feeders} streams`);
+    }
+  });
+
+test('WASM Erekir unitShelf puts oxidation-chamber upstream of tank-fabricator and clear of pickup duct',
+  { skip: !existsSync(wasm) && 'build blueprint WASM first' }, async () => {
+    const eRes = Object.fromEntries([
+      ['water', 'liquid'], ['hydrogen', 'liquid'], ['ozone', 'liquid'],
+      ['sand', 'item'], ['graphite', 'item'], ['silicon', 'item'], ['beryllium', 'item'],
+      ['tungsten', 'item'], ['oxide', 'item'], ['stell', 'unit'], ['locus', 'unit']
+    ].map(([name, type], id) => [name, { id, name, type, planets: ['erekir'] }]));
+    const eBlocks = Object.fromEntries([
+      ['silicon-arc-furnace', 90], ['electrolyzer', 60], ['oxidation-chamber', 60],
+      ['tank-fabricator', 90], ['tank-refabricator', 120]
+    ].map(([name, power]) => [name, { name, size: 3, power }]));
+    const eRecipes = [
+      { key: 'silicon-arc-furnace', block: 'silicon-arc-furnace', kind: 'craft', inputs: { graphite: 1.2, sand: 4.8 }, outputs: { silicon: 4.8 }, power: 90, planets: ['erekir'] },
+      { key: 'electrolyzer', block: 'electrolyzer', kind: 'craft', inputs: { water: 10 }, outputs: { hydrogen: 6, ozone: 4 }, liquidDirs: { hydrogen: 3, ozone: 1 }, power: 60, planets: ['erekir'] },
+      { key: 'oxidation-chamber', block: 'oxidation-chamber', kind: 'craft', inputs: { beryllium: 0.5, ozone: 2 }, outputs: { oxide: 0.5 }, power: 60, planets: ['erekir'] },
+      { key: 'tank-fabricator:stell', block: 'tank-fabricator', kind: 'unit', unitMode: 'factory', inputs: { silicon: 50 / 35, beryllium: 40 / 35 }, outputs: { stell: 1 / 35 }, power: 90, planets: ['erekir'] },
+      { key: 'tank-refabricator:locus', block: 'tank-refabricator', kind: 'unit', unitMode: 'upgrade', inputs: { stell: 1 / 30, silicon: 40 / 30, tungsten: 1, hydrogen: 3 }, outputs: { locus: 1 / 30 }, power: 120, planets: ['erekir'] }
+    ];
+    const bp = await calculator({ resources: eRes, blocks: eBlocks, recipes: eRecipes, version: '160.9' }, undefined, undefined, { backend: 'wasm' })(
+      'locus=1.2&oxide=60&u=min&raw=water,hydrogen&p=erekir'
+    );
+    assert.ok(bp.lay && bp.copies === 2);
+    const ox = bp.lay.tiles.find(t => t.block === 'oxidation-chamber');
+    const tf = bp.lay.tiles.find(t => t.block === 'tank-fabricator');
+    assert.ok(ox.x < tf.x, `expected oxidation-chamber (${ox.x}) upstream of tank-fabricator (${tf.x})`);
+    const pickup = bp.lay.tiles.find(t => t.block === 'duct' && t.y === ox.y + 2);
+    assert.ok(pickup && Math.abs(pickup.x - ox.x) > 1, 'oxidation-chamber must not touch the silicon pickup duct');
+  });

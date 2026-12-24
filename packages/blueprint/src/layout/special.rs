@@ -220,13 +220,20 @@ impl Ctx<'_> {
         }
         let furnace = furnace.expect("unitShelf furnace");
         let fs = self.stages[furnace].clone();
-        for i in 0..self.lines[furnace].n {
-            self.shelf_place(&fs, 1, if i != 0 { -2 } else { 2 }, R)?;
+        self.shelf_place(&fs, 1, 2, R)?;
+        for _i in 1..self.lines[furnace].n {
+            self.shelf_place(&fs, 1, -2, R)?;
         }
-        self.put1("underflow-duct", 0, 0, R)?;
-        let p = self.put1("duct", 1, 0, R)?;
-        self.pickups.insert(p);
-        self.put1("armored-duct", 2, 0, R)?;
+        let ox_x0 = if self.lines[furnace].n == 1 && !oxides.is_empty() { 2 } else { 4 };
+        if ox_x0 == 2 {
+            let p = self.put1("duct", 0, 0, R)?;
+            self.pickups.insert(p);
+            self.put1("underflow-duct", 1, 0, R)?;
+        } else {
+            self.put1("underflow-duct", 0, 0, R)?;
+            let p = self.put1("duct", 1, 0, R)?;
+            self.pickups.insert(p);
+        }
         let turn = a.unit_shelf == 2;
         let mut gates: IndexSet<i32> = IndexSet::new();
         for (i, &li) in units.iter().enumerate() {
@@ -274,25 +281,25 @@ impl Ctx<'_> {
             let os = self.stages[ox].clone();
             let n = self.lines[ox].n;
             for i in 0..n {
-                let x = 4 + i * 4;
+                let x = ox_x0 + i * 4;
                 self.shelf_place(&os, x, -2, R)?;
                 gates.insert(x);
             }
             if n == 1 {
-                let out = self.put1("duct", 4, -4, 3)?;
+                let out = self.put1("duct", ox_x0, -4, 3)?;
                 self.reserve(out, 1);
                 self.pickups.insert(out);
                 self.outs.insert(
                     os.out.clone(),
                     Out {
                         t: out,
-                        mark: Some((4, -4)),
+                        mark: Some((ox_x0, -4)),
                         side: Some(SIDES[3].into()),
                     },
                 );
             } else {
-                let last_x = 4 + (n - 1) * 4;
-                for x in 4..=last_x {
+                let last_x = ox_x0 + (n - 1) * 4;
+                for x in ox_x0..=last_x {
                     let p = self.put1("duct", x, -4, R)?;
                     self.pickups.insert(p);
                 }
@@ -309,7 +316,7 @@ impl Ctx<'_> {
             }
         }
         let end = gates.iter().copied().max().unwrap_or(i32::MIN);
-        for x in 3..=end {
+        for x in 2..=end {
             if gates.contains(&x) {
                 self.put1("underflow-duct", x, 0, R)?;
             } else {
