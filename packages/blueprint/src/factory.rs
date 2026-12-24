@@ -287,6 +287,7 @@ fn counts_small(fed: &Fed) -> bool {
 /// fields are set: every base they are spread over has the layout defaults for the others.
 #[derive(Clone, Copy, Default)]
 struct Profile {
+    inset_routes: bool,
     banked_lanes: bool,
     compact: bool,
     fold: i32,
@@ -336,6 +337,7 @@ impl Profile {
     }
 
     fn apply(&self, a: &mut LayoutArgs) {
+        a.inset_routes = self.inset_routes;
         if self.banked_lanes {
             a.banked_lanes = true;
         }
@@ -397,6 +399,78 @@ impl Core {
             optimize_grid: self.serpulo_only,
             ..LayoutArgs::from_fed(fed)
         }
+    }
+
+    // Compare against the completed search: introducing a feasible smaller
+    // copy count earlier would also move the search window for other layouts.
+    fn prefer_weaver_bank(&self, winner: FactoryOut) -> FactoryOut {
+        let FactoryCtx { plan, opts } = self.ctx.as_ref();
+        if !self.combine
+            || self.erekir
+            || self.fueled
+            || opts.input_vault
+            || opts.generation.is_some()
+            || plan.lines.len() != 1
+            || plan.lines[0].block != "phase-weaver"
+            || !plan.credits.is_empty()
+            || winner.copies > 64.0
+        {
+            return winner;
+        }
+        let mut best = None;
+        for n in 1..=(winner.copies as i32 + 6).min(64) {
+            let copies = n as f64;
+            let Ok(fed) = self.sized(copies, 1.0, None) else {
+                continue;
+            };
+            if fed.why.is_some() || fed.stages.len() != 1 || fed.stages[0].count > 8.0 {
+                continue;
+            }
+            if fed.stages[0].count < 2.0 {
+                break;
+            }
+            let mut args = LayoutArgs::from_fed(&fed);
+            args.overdrive = self.overdrive.clone();
+            args.phase = true;
+            let Some(lay) = crate::layout::compact_row(&args).filter(fits_schem) else {
+                continue;
+            };
+            let candidate = FactoryOut::new(fed, lay, copies);
+            if area(&candidate.lay) as f64 * copies <= area(&winner.lay) as f64 * winner.copies
+                && better(&candidate, best.as_ref().unwrap_or(&winner))
+            {
+                best = Some(candidate);
+            }
+        }
+        let Some(mut bank) = best else { return winner };
+        // Keep an existing one-schematic export if the new copies cannot join.
+        if winner.copies == 1.0 && bank.copies > 1.0 {
+            let mut single = bank.lay.clone();
+            minimize_phases(&mut single, BUS_MAX / bank.copies);
+            if tile_copies(&single, bank.copies, &TileCopiesOpts::default()).is_none() {
+                return winner;
+            }
+        }
+        // An older bank may itself need its alternate wiring to tile.
+        // Do not replace that fallback with an untileable primary layout.
+        if winner.copies > 1.0 {
+            let mut original = winner.lay.clone();
+            minimize_phases(&mut original, BUS_MAX / winner.copies);
+            bank.tile_fallback = if tile_copies(&original, winner.copies, &TileCopiesOpts::default()).is_some() {
+                // A single placement needs no tiled alternative. Retain the
+                // existing export rather than changing its copy semantics.
+                if bank.copies == 1.0 {
+                    return winner;
+                }
+                Some(TileFallback::Ready(TiledLay {
+                    lay: original,
+                    copies: winner.copies,
+                }))
+            } else {
+                winner.tile_fallback
+            };
+        }
+        bank
     }
 
     fn new(ctx: Rc<FactoryCtx>) -> Core {
@@ -602,6 +676,31 @@ impl Core {
                     || s.item_outputs.keys().any(|k| s.inputs.contains_key(k))
                     || s.lane.is_none() && s.inputs.len() as i32 > s.size + 1
             })
+    }
+
+    // The dual silicon bank and split-face surge bank are equally tall. Try routing
+    // inlets through free cells on the bottom row, keeping the upper outlet clear.
+    fn inset_surge(&self, fed: &Fed) -> Option<Profile> {
+        let [si, surge] = fed.stages.as_slice() else {
+            return None;
+        };
+        if si.block != "silicon-smelter"
+            || surge.block != "surge-smelter"
+            || self.ctx.opts.input_vault
+            || fed.raw.values().any(|&rate| rate > BUS_MAX_PHASE + 1e-9)
+            || si.count < 4.0
+            || surge.count < 4.0
+            || self.overdrive.is_some()
+            || self.generator.is_some()
+            || fed.products.len() != 1
+            || !fed.products.contains_key("surge-alloy")
+        {
+            return None;
+        }
+        Some(Profile {
+            inset_routes: true,
+            ..Profile::fold(SCHEM_MAX).banked()
+        })
     }
 
     /// `foldWidths(fed)`.
@@ -1117,6 +1216,18 @@ impl Core {
                 return Ok(None);
             }
         }
+        if erekir
+            && self.generator.is_none()
+            && self.overdrive.is_none()
+            && fed.stages.len() == 1
+            && fed.stages[0].block == "electrolyzer"
+        {
+            let mut args = LayoutArgs::from_fed(fed);
+            args.erekir = true;
+            if let Some(lay) = crate::layout::compact_row(&args).filter(fits_schem) {
+                return Ok(Some(FactoryOut::with_phase(fed.clone(), lay, false, copies)));
+            }
+        }
         let direct = self.try_direct(fed, copies, fuel_near, false)?;
         if let Some(direct) = self.packed(direct) {
             return Ok(Some(direct));
@@ -1160,6 +1271,7 @@ impl Core {
                             .into_iter()
                             .map(|f| Profile::fold(f).banked().turn()),
                     );
+                    variants.extend(self.inset_surge(fed));
                 }
                 for extra in &variants {
                     let mut args = self.layout_args(fed);
@@ -1329,6 +1441,17 @@ impl Core {
         // Several wirings can work. Keep the one with the smallest footprint
         // (the first of equal ones, in the order below).
         let mut options: Vec<FactoryOut> = Vec::new();
+        if !erekir
+            && self.generator.is_none()
+            && self.overdrive.is_none()
+            && fed.stages.len() == 2
+            && self.fits(fed, BUS_MAX, fed.load, None)
+            && fed.products.contains_key("spore-pod")
+        {
+            if let Some(lay) = crate::layout::compact_row(&LayoutArgs::from_fed(fed)).filter(fits_schem) {
+                options.push(opt(lay, false));
+            }
+        }
         let raw_len = fed.raw.len();
         if !erekir && self.overdrive.is_none() && self.generator.is_none() && fed.stages.len() == 1 && {
             let single = &fed.stages[0];
@@ -1463,6 +1586,13 @@ impl Core {
                         .all(|(k, &r)| fed.products.contains_key(k) && r * s.count <= DUCT_MAX)
             })
         {
+            if self.generator.is_none() && self.overdrive.is_none() && !ox_stages.is_empty() {
+                let mut args = LayoutArgs::from_fed(fed);
+                args.erekir = true;
+                if let Some(lay) = crate::layout::compact_row(&args).filter(fits_schem) {
+                    options.push(opt(lay, false));
+                }
+            }
             for isolated_items in [7, 11, 16, 22, 32] {
                 let mut args = self.layout_args(fed);
                 args.erekir = erekir;
@@ -1836,6 +1966,7 @@ impl Core {
                     });
                 }
             }
+            profiles.extend(self.inset_surge(fed));
             for profile in profiles {
                 let mut args = self.layout_args(fed);
                 args.overdrive = od.clone();
@@ -2506,7 +2637,9 @@ pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, St
         plan: plan.clone(),
         opts: opts.clone(),
     });
-    Core::new(ctx).run()
+    let mut core = Core::new(ctx);
+    let result = core.run()?;
+    Ok(result.map(|winner| core.prefer_weaver_bank(winner)))
 }
 
 /// Call a deferred `tileFallback()`.

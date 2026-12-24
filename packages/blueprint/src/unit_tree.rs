@@ -250,7 +250,7 @@ impl Pack {
         out
     }
 
-    fn trunk(&mut self, y: i32, reach: i32, tap: &dyn Fn(i32) -> bool) {
+    fn trunk(&mut self, center: i32, y: i32, reach: i32, tap: &dyn Fn(i32) -> bool) {
         for i in -reach..=reach {
             let turn = i == 0 || i.abs() == reach;
             let block = if tap(i.abs()) {
@@ -260,7 +260,7 @@ impl Pack {
             };
             self.put(
                 block,
-                28 + 3 * i,
+                center - 1 + 3 * i,
                 y,
                 3,
                 if turn {
@@ -497,27 +497,37 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         pk.inlet("titanium", r * 40.0, 10, 6, U);
         pk.route(&[[6, 0], [6, 6]], r * 40.0, Some("titanium"));
     } else {
-        // Keep the narrow lower tiers separate from the five wide banks:
+        // Size each bank for one T5 per 300 seconds, including transfer slack.
+        // The centered starter strip needs at least three 12-tile banks.
+        let banks = (product.rate * 300.0 - 1e-9).ceil() as i32;
+        // Other starters retain their existing full-size profile only.
+        let supported = match res.as_str() {
+            "reign" | "toxopid" => true,
+            "corvus" | "eclipse" | "oct" | "omura" | "navanax" => (product.rate * 60.0 - 1.0).abs() < 1e-8,
+            _ => false,
+        };
+        // Keep the narrow lower tiers separate from the wide banks:
         // route their pickups first, then the raw feeds, then the collectors.
         if clen == 5
-            && count(&chain[4]) == 5.0
-            && (product.rate * 60.0 - 1.0).abs() < 1e-8
-            && ["reign", "corvus", "toxopid", "eclipse", "oct", "omura", "navanax"].contains(&res.as_str())
+            && (3..=5).contains(&banks)
+            && count(&chain[4]) <= banks as f64
+            && supported
             && stock == "graphite-press,kiln,phase-weaver,plastanium-compressor,silicon-smelter,surge-smelter"
         {
-            // Only these T4 payloads fit the router's three-tile limit. Use
-            // two paired branches and a direct middle one. A third exponential
-            // avoids starving the fifth output during the first 600 seconds.
-            let split = ["scepter", "arkyid", "vela"].contains(&chain[3].out.as_str());
+            // Only these T4 payloads fit the router's three-tile limit. Pair
+            // the outer banks symmetrically when there are at least four.
+            // The three-bank strip has a direct T4 under each T5.
+            let split = banks >= 4 && ["scepter", "arkyid", "vela"].contains(&chain[3].out.as_str());
+            let bank_rate = product.rate / banks as f64;
             let mut branches: HashMap<i32, usize> = HashMap::new();
-            for j in 0..5 {
+            for j in 0..banks {
                 let x = 12 * j;
-                let shared = split && j != 2;
+                let shared = split && (j < 2 || j >= banks - 2);
                 let tx = if shared {
                     if j < 2 {
                         11
                     } else {
-                        47
+                        12 * (banks - 1) - 1
                     }
                 } else {
                     x + 5
@@ -532,7 +542,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                     }
                 }
                 let t4 = branches[&tx];
-                let short_riser = shared && (j == 0 || j == 3);
+                let short_riser = shared && (j == 0 || j == banks - 2);
                 pk.cold(
                     x + if shared { 11 } else { 10 },
                     62,
@@ -563,7 +573,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                 pk.send(&lower, t4, "plastanium");
                 pk.send(&upper, t5, "plastanium");
                 // Pair one surge bank and one phase-weaver bank per T5. Copper
-                // and thorium limit the output to 500 and 350 per 300 s; the
+                // and thorium meter 500 alloy and 350 fabric per unit; the
                 // other feeds include capacity to fill the initial buffers.
                 let bank = pk.put("vault", x + 4, 13, 3, 0, None, false);
                 let surge = pk.put("vault", x + 4, 23, 3, 0, None, false);
@@ -602,9 +612,9 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                 pk.send(&weave, t5, "phase-fabric");
                 pk.send(&alloy, t5, "surge-alloy");
                 pk.raw(bank, "coal", 6.0);
-                pk.raw(bank, "thorium", 14.0 / 3.0);
+                pk.raw(bank, "thorium", bank_rate * 350.0 * 4.0);
                 pk.raw(bank, "sand", 71.0 / 3.0);
-                pk.raw(surge, "copper", 5.0);
+                pk.raw(surge, "copper", bank_rate * 500.0 * 3.0);
                 pk.raw(surge, "lead", 7.0);
                 pk.raw(surge, "titanium", 3.5);
                 pk.raw(silicon, "coal", 9.0);
@@ -613,13 +623,16 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
             // A trunk with two lateral arms. Each tap has a conveyor between it
             // and the next router, so it cannot return a payload to its sender.
             pk.to_starters = true;
-            pk.trunk(44, if split { 6 } else { 8 }, &|i| i == 0 || (!split && i == 4));
-            pk.unit(0, 20, 39, R);
-            let u1 = pk.unit(1, 23, 39, R);
-            let u2 = pk.unit(2, 26, 39, U);
-            let lower = pk.put("vault", 16, 39, 3, 0, None, false);
-            pk.unload(19, 40, None);
-            let m0 = pk.machine("silicon-smelter", 16, 37);
+            // Center the original 60-wide starter strip between the banks.
+            let shift = 6 * (banks - 5);
+            let reach = 2 * (banks - if split { 2 } else { 1 });
+            pk.trunk(29 + shift, 44, reach, &|i| i == 0 || (!split && i == 4 && i < reach));
+            pk.unit(0, 20 + shift, 39, R);
+            let u1 = pk.unit(1, 23 + shift, 39, R);
+            let u2 = pk.unit(2, 26 + shift, 39, U);
+            let lower = pk.put("vault", 16 + shift, 39, 3, 0, None, false);
+            pk.unload(19 + shift, 40, None);
+            let m0 = pk.machine("silicon-smelter", 16 + shift, 37);
             pk.raw(m0, "coal", 1.5);
             pk.raw(m0, "sand", 3.0);
             let nova = c0_unit.as_deref() == Some("nova");
@@ -629,42 +642,46 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                 }
             }
             if nova {
-                let sm = pk.machine("silicon-smelter", 14, 39);
+                let sm = pk.machine("silicon-smelter", 14 + shift, 39);
                 pk.raw(sm, "coal", 1.5);
                 pk.raw(sm, "sand", 3.0);
             }
-            let extra = pk.put("vault", 35, 39, 3, 0, None, false);
+            let extra = pk.put("vault", 35 + shift, 39, 3, 0, None, false);
             pk.raw(extra, "coal", 9.0);
             pk.raw(extra, "sand", 13.0);
             pk.raw(extra, "lead", 2.0);
             let mut front = vec![];
             for dx in [32, 39] {
                 for y in [38, 41] {
-                    front.push(pk.machine("silicon-smelter", dx, y));
-                    pk.unload(if dx == 32 { 34 } else { 38 }, if y == 38 { 39 } else { 41 }, None);
+                    front.push(pk.machine("silicon-smelter", dx + shift, y));
+                    pk.unload(
+                        shift + if dx == 32 { 34 } else { 38 },
+                        if y == 38 { 39 } else { 41 },
+                        None,
+                    );
                 }
             }
             let mut press = vec![];
             for k in 0..2 {
-                press.push(pk.machine("graphite-press", 12 + 2 * k, 36));
+                press.push(pk.machine("graphite-press", 12 + shift + 2 * k, 36));
                 pk.raw(press[k as usize], "coal", 4.0 / 3.0);
             }
             pk.send(&press, u1, "graphite");
             let last = front.pop()?;
             pk.send(&[last], u1, "silicon");
             pk.send(&front, u2, "silicon");
-            let kiln = pk.machine("kiln", 35, 36);
-            pk.unload(35, 38, None);
+            let kiln = pk.machine("kiln", 35 + shift, 36);
+            pk.unload(35 + shift, 38, None);
             pk.send(&[kiln], u2, "metaglass");
             pk.raw(u2, "titanium", 2.7);
             // Risso's 45 s build is too slow to prime both arms alone.
             if chain[0].inputs.get("metaglass").is_some_and(|v| v.truthy()) {
-                let k = pk.machine("kiln", 14, 39);
+                let k = pk.machine("kiln", 14 + shift, 39);
                 pk.raw(k, "sand", 2.0);
                 pk.raw(k, "lead", 2.0);
-                pk.unit(0, 23, 36, U);
-                let more = pk.machine("silicon-smelter", 21, 36);
-                let glass = pk.machine("kiln", 24, 34);
+                pk.unit(0, 23 + shift, 36, U);
+                let more = pk.machine("silicon-smelter", 21 + shift, 36);
+                let glass = pk.machine("kiln", 24 + shift, 34);
                 pk.raw(more, "sand", 3.0);
                 pk.raw(more, "coal", 1.5);
                 pk.raw(glass, "sand", 2.0);
@@ -705,7 +722,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
             pk.to_starters = true;
             // Two multiplicatives flank the additive's router. Both arms of
             // the trunk can deliver into the middle exponential.
-            pk.trunk(29, 8, &|i| i == 4 || i == 1);
+            pk.trunk(29, 29, 8, &|i| i == 4 || i == 1);
             // A single factory feeds the additive directly. Slower base units
             // need two or three faces of a common payload conveyor instead.
             fn silicon_for(pk: &mut Pack, x: i32, y: i32) {
@@ -1035,7 +1052,11 @@ impl Board {
 fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed) -> bool {
     // Flat cell IDs keep the searches bounded by the board, independent
     // of recipe rate. Enumerate each receiver's perimeter only once.
-    let w: i64 = 60;
+    let w: i64 = if chain.len() == 5 {
+        pk.outlets.len() as i64 * 12
+    } else {
+        60
+    };
     let h: i64 = if chain.len() == 5 { 63 } else { 39 };
     let mut bd = Board {
         w,
