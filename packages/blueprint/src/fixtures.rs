@@ -377,7 +377,15 @@ fn apply_changes(fn_name: &str, rows: &mut [Row]) -> Result<(), String> {
     let changes: HashMap<(String, u64), Value> = load_changes()?
         .into_iter()
         .filter(|c| c["fn"] == fn_name)
-        .map(|c| ((c["case"].as_str().unwrap_or_default().to_string(), c["n"].as_u64().unwrap_or(0)), c))
+        .map(|c| {
+            (
+                (
+                    c["case"].as_str().unwrap_or_default().to_string(),
+                    c["n"].as_u64().unwrap_or(0),
+                ),
+                c,
+            )
+        })
         .collect();
     for row in rows {
         let Some(change) = changes.get(&(row.case.clone(), row.n)) else {
@@ -410,7 +418,14 @@ pub fn accept(fn_name: &str) -> Result<usize, String> {
         }
     }
     // Equal outputs side by side compress far better.
-    changes.sort_by_cached_key(|c| (c["output"].to_string(), c["fn"].to_string(), c["case"].to_string(), c["n"].as_u64()));
+    changes.sort_by_cached_key(|c| {
+        (
+            c["output"].to_string(),
+            c["fn"].to_string(),
+            c["case"].to_string(),
+            c["n"].as_u64(),
+        )
+    });
     let path = changes_path();
     let write = || -> std::io::Result<()> {
         let file = std::fs::File::create(&path)?;
