@@ -376,6 +376,9 @@ impl Profile {
 }
 
 // --- factoryCore -------------------------------------------------------------------------------
+#[path = "domed_t4.rs"]
+mod domed_t4;
+
 
 /// factoryCore's closure state.
 struct Core {
@@ -2760,7 +2763,7 @@ pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, St
     let result = match core.run()? {
         Ok(winner) => {
             let winner = core.prefer_compact_exponentials(winner)?;
-            Ok(core.prefer_weaver_bank(winner))
+            Ok(domed_t4::prefer_module(&core, core.prefer_weaver_bank(winner)))
         }
         Err(why) => Err(why),
     };

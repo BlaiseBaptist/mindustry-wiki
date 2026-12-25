@@ -6,7 +6,9 @@
 
 mod dense;
 mod domed;
+mod domed_t4;
 pub(crate) use domed::{domed_copies, domed_t5};
+pub(crate) use domed_t4::{domed_t4_pack, MODULE_RATE};
 
 use std::collections::{HashMap, HashSet};
 
@@ -70,6 +72,8 @@ struct Pack {
     trunk_y: i32,
     /// Omit right-edge inlets (when an on-site block is placed to the right).
     no_right_edge: bool,
+    /// Measure laser range to a block's edge, as the game does, not its center.
+    edge_reach: bool,
 }
 
 fn cell(x: i32, y: i32) -> i32 {
@@ -111,6 +115,7 @@ impl Pack {
             stuck: None,
             trunk_y: 0,
             no_right_edge: false,
+            edge_reach: false,
         }
     }
 
@@ -1025,6 +1030,7 @@ fn pack(fed: &Fed, shelf: dense::Shelf) -> Option<Lay> {
     finish_pack(pk, res, product.rate)
 }
 
+/// Power the placed machines and describe the ports.
 fn finish_pack(mut pk: Pack, res: String, product_rate: f64) -> Option<Lay> {
     if pk.outlets.is_empty() || !pk.valid || pk.width > SCHEM_MAX || pk.height > SCHEM_MAX {
         return None;
@@ -1070,19 +1076,29 @@ fn power_tree(pk: &mut Pack) -> Option<usize> {
     let mut left: IndexSet<usize> = pk.powered.iter().copied().collect();
     let dist = |a: (i32, i32), b: (i32, i32)| (a.0 - b.0).pow(2) + (a.1 - b.1).pow(2);
     let r2 = RANGE.pow(2);
+    let extra = if pk.edge_reach { 3 } else { 0 };
+    let in_reach = |pk: &Pack, u: usize, (x, y): (i32, i32)| {
+        let t = &pk.tiles[u];
+        if !pk.edge_reach {
+            return dist((t.x, t.y), (x, y)) <= r2;
+        }
+        let (h, off) = (f64::from(t.size) / 2.0, f64::from((t.size - 1) % 2) / 2.0);
+        let gap = |a: i32, b: i32| ((f64::from(a - b) - off).abs() - h).max(0.0);
+        gap(x, t.x).powi(2) + gap(y, t.y).powi(2) <= f64::from(r2)
+    };
     while let Some(&t) = left.iter().next() {
         let tp = (pk.tiles[t].x, pk.tiles[t].y);
         let mut best: Option<(i32, i32, Vec<usize>)> = None;
         let mut score = 0.0;
-        for x in 0.max(tp.0 - RANGE)..=(pk.width - 1).min(tp.0 + RANGE) {
-            for y in 0.max(tp.1 - RANGE)..=(pk.height - 1).min(tp.1 + RANGE) {
-                if pk.occ.contains(&cell(x, y)) || dist(tp, (x, y)) > r2 {
+        for x in 0.max(tp.0 - RANGE - extra)..=(pk.width - 1).min(tp.0 + RANGE + extra) {
+            for y in 0.max(tp.1 - RANGE - extra)..=(pk.height - 1).min(tp.1 + RANGE + extra) {
+                if pk.occ.contains(&cell(x, y)) || !in_reach(&pk, t, (x, y)) {
                     continue;
                 }
                 let hits: Vec<usize> = left
                     .iter()
                     .copied()
-                    .filter(|&u| dist((pk.tiles[u].x, pk.tiles[u].y), (x, y)) <= r2)
+                    .filter(|&u| in_reach(&pk, u, (x, y)))
                     .take(MAX_LINKS - 2)
                     .collect();
                 let s = hits.len() as f64 + 1.0 / (2.0 + dist((x, y), tp) as f64);

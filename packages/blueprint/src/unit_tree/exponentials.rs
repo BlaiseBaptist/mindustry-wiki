@@ -79,6 +79,7 @@ pub(crate) fn pack(fed: &Fed) -> Option<Lay> {
         no_right_edge: false,
         rush: vec![],
         stuck: None,
+        edge_reach: false,
     };
 
     // Narrower layouts drop outer smelters and compressors, so the middle and

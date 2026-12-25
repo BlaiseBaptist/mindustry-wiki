@@ -247,6 +247,7 @@ pub(super) fn pack_10w(fed: &Fed) -> Option<Lay> {
         no_right_edge: false,
         rush: vec![],
         stuck: None,
+        edge_reach: false,
     };
 
     let bank_rate = product.rate / banks as f64;
@@ -478,6 +479,7 @@ pub(super) fn pack_12w_compact(fed: &Fed, shelf: Shelf) -> Option<Lay> {
         no_right_edge: false,
         rush: vec![],
         stuck: None,
+        edge_reach: false,
     };
     let mut branches: HashMap<i32, usize> = HashMap::new();
     for j in 0..banks {
@@ -871,6 +873,7 @@ mod tests {
                         no_right_edge: false,
                         rush: vec![],
                         stuck: None,
+                        edge_reach: false,
                     };
                     let mut branches: HashMap<i32, usize> = HashMap::new();
                     for j in 0..5 {
