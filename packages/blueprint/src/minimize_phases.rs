@@ -424,8 +424,16 @@ pub fn minimize_phases(lay: &mut Lay, max_port_rate: f64) {
             let ip = item_ports.get(&t);
             let op = out_ports.get(&t);
             if let Some(r) = tt.bridge_rate() {
-                // A bridge run loaded right to its cap delivers short in Sim.
-                if r > BUS_MAX - 1e-9 {
+                // A run loaded right to the cap that unloads through underflow gates delivers short
+                // when an inlet can push more than a bridge carries.
+                let gated = r > BUS_MAX - 1e-9
+                    && lay.ports.items.values().flatten().any(|p| p.rate > BUS_MAX + 1e-9)
+                    && DIRS.iter().any(|[dx, dy]| {
+                        g.occ
+                            .get(&[tt.x + dx, tt.y + dy])
+                            .is_some_and(|&n| tiles[n].block == "underflow-gate")
+                    });
+                if gated || r > BUS_MAX + 1e-9 {
                     ok = false;
                     break;
                 }
@@ -957,6 +965,7 @@ pub fn check_minimize_phases(args: &[Value]) -> Result<Outcome, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::types::{Port, Ports};
 
     #[test]
     fn keep_link_when_receiver_points_back_past_sender() {
@@ -999,13 +1008,17 @@ mod tests {
             t
         };
         let mut lay = Lay {
-            tiles: vec![phase(0, Some(2)), phase(2, None)],
-            width: 3,
+            tiles: vec![phase(0, Some(2)), phase(2, None), Tile::new("underflow-gate", 3, 0, 0, 1)],
+            width: 4,
             height: 1,
             phase: true,
+            ports: Ports {
+                items: [("coal".to_string(), vec![Port { rate: 2. * BUS_MAX, at: [0, 0], ..Default::default() }])].into(),
+                ..Default::default()
+            },
             ..Default::default()
         };
         minimize_phases(&mut lay, BUS_MAX);
-        assert!(lay.tiles.iter().all(|t| t.block == PHASE));
+        assert!(lay.tiles[..2].iter().all(|t| t.block == PHASE));
     }
 }
