@@ -180,7 +180,6 @@ impl Pack {
         for i in x..x + size {
             for j in y..y + size {
                 if self.occ.contains(&cell(i, j)) || i < 0 || j < 0 {
-                    eprintln!("overlap {block} ({x},{y}) at {i},{j}");
                     self.valid = false;
                 }
                 self.occ.insert(cell(i, j));
@@ -1178,15 +1177,6 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool) -> bo
     } else {
         (60, 39, 29)
     };
-    wire_unit_banks_on(pk, fed, (w, h, top), twins.then_some(&[6, 9]))
-}
-
-fn wire_unit_banks_on(
-    pk: &mut Pack,
-    fed: &Fed,
-    (w, h, top): (i64, i64, i64),
-    skip_edges: Option<&[i64]>,
-) -> bool {
     let mut bd = Board {
         w,
         h,
@@ -1208,7 +1198,7 @@ fn wire_unit_banks_on(
     }
     for y in 1..top {
         // A bridge beside the end compressor could collect plastanium into a raw feed.
-        if skip_edges.is_some_and(|skip| skip.contains(&y)) {
+        if twins && (y == 6 || y == 9) {
             continue;
         }
         bd.edge.push((y * w, R));
@@ -1261,7 +1251,6 @@ fn wire_unit_banks_on(
             }
         });
         let Some(&end) = cands.first() else {
-            eprintln!("no reserved terminal {} -> {:?}", j.item, pk.tiles[j.to]); 
             return false;
         };
         bd.locked.insert(end);
@@ -1279,7 +1268,6 @@ fn wire_unit_banks_on(
     }
     for &ji in &seq {
         if !wire(pk, &mut bd, ji, false) {
-            eprintln!("no route for {} -> {:?}", pk.jobs[ji].item, pk.tiles[pk.jobs[ji].to]);
             return false;
         }
     }
