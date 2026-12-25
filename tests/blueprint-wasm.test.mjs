@@ -225,6 +225,24 @@ test('T4 factories share one starter chain between their exits at every rate',
     }
   });
 
+test('tiled exports of shrunk layouts join the copies as they were before shrinking',
+  { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
+    const data = JSON.parse(readFileSync(calcData, 'utf8'));
+    // Shrunk copies carried sand into silicon (fuel-silicon) or lost power (graphite) at the seam.
+    for (const hash of ['silicon=12.5&p=serpulo&od=overdrive-dome&odf=1', 'graphite=24&p=serpulo', 'water=150&p=serpulo&use.water=water-extractor']) {
+      const { bp, joined, loose } = await calculator(data, undefined, `(async () => {
+        const bp = await factoryBlueprint(nodes);
+        const { tileFrom } = bp.lay, copies = Math.max(2, bp.copies);
+        return { bp, joined: Blueprint.tileCopies(bp.lay, copies), loose: tileFrom && Blueprint.tileCopies(tileFrom, copies) };
+      })()`, { backend: 'wasm' })(hash);
+      const { tileFrom, width, height } = bp.lay;
+      assert.ok(tileFrom && width * height < tileFrom.width * tileFrom.height, hash);
+      assert.ok(joined, hash);
+      assert.equal(JSON.stringify(joined.tiles), JSON.stringify(loose.tiles), hash);
+      if (bp.tiled?.copies === bp.copies) assert.equal(JSON.stringify(bp.tiled.lay.tiles), JSON.stringify(joined.tiles), hash);
+    }
+  });
+
 test('WASM tileCopies and packInlets join power-node-large grids across copies',
   { skip: !existsSync(wasm) && 'build blueprint WASM first' }, async () => {
     const lay = {
