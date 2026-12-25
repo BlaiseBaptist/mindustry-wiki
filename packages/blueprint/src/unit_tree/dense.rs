@@ -89,6 +89,7 @@ impl Shelf {
 }
 
 /// 10-wide dense bank (`x..x+10`, `y=0..=25`).
+#[cfg(test)]
 pub(super) fn place_10w(pk: &mut Pack, x: i32, t4: usize, t5: usize, bank_rate: f64) {
     // y=0..=5: 5 plastanium-compressors + oil manifold
     pk.cold(x + 5, 0, U, 90.0, "oil");
@@ -177,6 +178,7 @@ pub(super) fn place_10w(pk: &mut Pack, x: i32, t4: usize, t5: usize, bank_rate: 
     pk.raw(silicon, "sand", 18.0);
 }
 
+#[cfg(test)]
 pub(super) fn pack_10w(fed: &Fed) -> Option<Lay> {
     if fed.why.truthy() || fed.products.len() != 1 {
         return None;
@@ -544,9 +546,12 @@ pub(super) fn pack_12w_compact(fed: &Fed, shelf: Shelf) -> Option<Lay> {
             pk.raw(lower, k, if nova { 2.0 } else { 1.0 });
         }
     }
-    let side_x = if banks == 3 { 2 } else { 10 + shift };
     if nova {
-        let sm = pk.machine("silicon-smelter", side_x, sy);
+        let sm = pk.machine(
+            "silicon-smelter",
+            if banks == 3 { 0 } else { 10 + shift },
+            if banks == 3 { sy - 3 } else { sy },
+        );
         pk.raw(sm, "coal", 1.5);
         pk.raw(sm, "sand", 3.0);
     }
@@ -575,7 +580,7 @@ pub(super) fn pack_12w_compact(fed: &Fed, shelf: Shelf) -> Option<Lay> {
     pk.send(&[kiln], u2, "metaglass");
     pk.raw(u2, "titanium", 2.7);
     if chain[0].inputs.get("metaglass").is_some_and(|v| v.truthy()) {
-        let k = pk.machine("kiln", side_x, sy);
+        let k = pk.machine("kiln", if banks == 3 { 2 } else { 10 + shift }, sy);
         pk.raw(k, "sand", 2.0);
         pk.raw(k, "lead", 2.0);
         pk.unit(0, 23 + shift, sy - 3, U);
@@ -634,13 +639,20 @@ mod tests {
         let lay_e = pack_10w(&fed_e);
         eprintln!("eclipse 10w: {:?}", lay_e.as_ref().map(|l| (l.width, l.height)));
 
-        let mut fed_c = reign();
-        fed_c.products.get_mut("reign").unwrap().rate = 0.6 / 60.0;
-        for blk in ["cryofluid-mixer", "water-extractor"] {
-            fed_c.stages.insert(0, Stage { block: blk.into(), ..Default::default() });
+        let fed_c = reign();
+        for (p, a, s, t) in [(9, 17, 21, 32), (9, 17, 22, 33), (9, 17, 22, 34), (10, 18, 23, 35)] {
+            let l = pack_12w_compact(&fed_c, Shelf { phase: p, surge: a, silicon: s, trunk: t });
+            eprintln!("reign ({p},{a},{s},{t}): {:?}", l.as_ref().map(|x| (x.width, x.height)));
         }
-        let lay_c = pack_cryo_3bank(&fed_c);
-        eprintln!("reign cryo 3bank: {:?}", lay_c.as_ref().map(|l| (l.width, l.height)));
+        let l_e = pack_12w_compact(&fed_e, Shelf { phase: 10, surge: 18, silicon: 23, trunk: 35 });
+        eprintln!("eclipse (10,18,23,35): {:?}", l_e.as_ref().map(|x| (x.width, x.height)));
+        let mut fed_v = reign();
+        fed_v.stages.last_mut().unwrap().lane.as_mut().unwrap()[0].unit_config = Some("nova".into());
+        fed_v.stages.last_mut().unwrap().lane.as_mut().unwrap()[3].out = "vela".into();
+        fed_v.products.clear();
+        fed_v.products.insert("corvus".into(), FedProduct { kind: "unit".into(), rate: 0.5 / 60.0, ..Default::default() });
+        let l_v = pack_12w_compact(&fed_v, Shelf { phase: 10, surge: 18, silicon: 23, trunk: 35 });
+        eprintln!("corvus 0.5: {:?}", l_v.as_ref().map(|x| (x.width, x.height)));
     }
     #[test]
     fn test_12w_search() {
@@ -665,8 +677,8 @@ mod tests {
         // Offline search for a dense 12-wide bank in y = 6..Y1 that passes wire_unit_banks.
         const W: i32 = 12;
         const Y0: i32 = 6;
-        const Y1: i32 = 21; // 15 rows: y = 6..=20
-        const H: i32 = Y1 - Y0;
+        const _Y1: i32 = 21; // 15 rows: y = 6..=20
+        const _H: i32 = _Y1 - Y0;
 
         let specs: [(usize, i32); 16] = [
             (0, 2), (0, 2), (0, 2), (0, 2), // smelt x4
