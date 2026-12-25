@@ -228,8 +228,8 @@ test('T4 factories share one starter chain between their exits at every rate',
 test('tiled exports of shrunk layouts join the copies as they were before shrinking',
   { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
     const data = JSON.parse(readFileSync(calcData, 'utf8'));
-    // Shrunk copies carried sand into silicon (fuel-silicon) or lost power (graphite) at the seam.
-    for (const hash of ['silicon=12.5&p=serpulo&od=overdrive-dome&odf=1', 'graphite=24&p=serpulo', 'water=150&p=serpulo&use.water=water-extractor']) {
+    // Shrunk copies carried sand into silicon (fuel-silicon) or lost power (pyratite) at the seam.
+    for (const hash of ['silicon=12.5&p=serpulo&od=overdrive-dome&odf=1', 'pyratite=15&p=serpulo', 'water=150&p=serpulo&use.water=water-extractor']) {
       const { bp, joined, loose } = await calculator(data, undefined, `(async () => {
         const bp = await factoryBlueprint(nodes);
         const { tileFrom } = bp.lay, copies = Math.max(2, bp.copies);
