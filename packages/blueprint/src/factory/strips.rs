@@ -386,6 +386,7 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
         let at = |x, dy, size: i32| [(x + 2) * side - i32::from(side < 0 && size % 2 == 0), y + dy];
         let d = if side == 1 { L } else { R };
         strip.machine(sink, at(1, 2, 3));
+        strip.put("conveyor", [side, y + 2], d, 1);
         strip.machine(source, at(0, 4, 2));
         if paired {
             strip.machine(source, at(2, 4, 2));
@@ -398,8 +399,7 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
         for (j, &(res, r)) in SURGE_INPUTS[..3].iter().enumerate() {
             strip.inlet(res, r * 1.25 * per, at(3, 1 + j as i32, 1), d, paired && res == "lead")?;
         }
-        for x in 1..=3 { strip.put("conveyor", [side * x, y], d, 1); }
-        strip.nodes.push([side, y + if side == 1 { 2 } else { 1 }]);
+        strip.nodes.push([side, y]);
         strip.nodes.push([side, y + if paired { 6 } else { 5 }]);
     }
     strip.collector(fed, "surge-alloy", 0, end, DOWN, 0.0)?;
