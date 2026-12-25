@@ -4,6 +4,7 @@
 //! is the [`Pack`] struct and the closures are its methods. Tiles are referred to by index into
 //! `Pack::tiles` (the JS holds tile objects in `powered`, `outlets`, job lists and the board).
 
+mod dense;
 mod domed;
 pub(crate) use domed::{domed_copies, domed_t5};
 
@@ -63,6 +64,10 @@ struct Pack {
     rush: Vec<usize>,
     /// The job that found no path.
     stuck: Option<usize>,
+    /// Y coordinate of the payload trunk (for `wire_unit_banks` side-edge limit).
+    trunk_y: i32,
+    /// Omit right-edge inlets (when an on-site block is placed to the right).
+    no_right_edge: bool,
 }
 
 fn cell(x: i32, y: i32) -> i32 {
@@ -102,6 +107,8 @@ impl Pack {
             to_starters: false,
             rush: vec![],
             stuck: None,
+            trunk_y: 0,
+            no_right_edge: false,
         }
     }
 
@@ -425,6 +432,28 @@ fn raw_rate(fed: &Fed, k: &str) -> f64 {
 /// Stock Serpulo payload lanes. Build from the mouths back: all exits are
 /// on an outside face, and every new branch starts with a full 3x3 throat.
 pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
+    if fed.stages.last()?.lane.as_ref()?.len() == 5 {
+        let mut best: Option<Lay> = None;
+        for trunk in [35, 36, 37, 38, 39, 40] {
+            if let Some(l) = dense::pack_12w_compact(fed, dense::Shelf { phase: 10, surge: 18, silicon: 23, trunk }) {
+                if best.as_ref().is_none_or(|b| l.width * l.height < b.width * b.height) {
+                    best = Some(l);
+                }
+                break;
+            }
+        }
+        if let Some(l) = pack(fed, dense::Shelf { phase: 10, surge: 20, silicon: 26, trunk: 39 }) {
+            if best.as_ref().is_none_or(|b| l.width * l.height < b.width * b.height) {
+                best = Some(l);
+            }
+        }
+        if best.is_some() {
+            return best;
+        }
+    }
+    pack(fed, dense::Shelf { phase: 13, surge: 23, silicon: 29, trunk: 44 })
+}
+fn pack(fed: &Fed, shelf: dense::Shelf) -> Option<Lay> {
     if fed.why.truthy() || fed.products.len() != 1 {
         return None;
     }
@@ -659,6 +688,10 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
             let split = banks >= 4 && ["scepter", "arkyid", "vela"].contains(&chain[3].out.as_str());
             let bank_rate = product.rate / banks as f64;
             let fast = js::max2(1.0, bank_rate * 300.0);
+            let cut = 44 - shelf.trunk;
+            if cooled && cut != 0 {
+                return None;
+            }
             let mut branches: HashMap<i32, usize> = HashMap::new();
             for j in 0..banks {
                 let x = 12 * j;
@@ -672,13 +705,13 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                 } else {
                     x + 5
                 };
-                let t5 = pk.unit(4, x + 1, 54, U);
+                let t5 = pk.unit(4, x + 1, 54 - cut, U);
                 if let std::collections::hash_map::Entry::Vacant(e) = branches.entry(tx) {
-                    let t4 = pk.unit(3, tx - 3, 47, U);
+                    let t4 = pk.unit(3, tx - 3, 47 - cut, U);
                     e.insert(t4);
                     pk.raw(t4, "titanium", if shared { 7.0 } else { 5.0 });
                     if shared {
-                        pk.put("payload-router", tx - 1, 54, 3, 0, None, false);
+                        pk.put("payload-router", tx - 1, 54 - cut, 3, 0, None, false);
                     }
                 }
                 let t4 = branches[&tx];
@@ -686,7 +719,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                 if !cooled {
                     pk.cold(
                         x + if shared { 11 } else { 10 },
-                        62,
+                        62 - cut,
                         3,
                         if short_riser { 210.0 } else { 270.0 },
                         "cryofluid",
@@ -695,74 +728,78 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                 // Beside the cooling block, a phase conduit is the last riser.
                 let hop = cooled && j == banks - 1;
                 if shared && !hop {
-                    pk.p("liquid-router", x + 10, 61);
+                    pk.p("liquid-router", x + 10, 61 - cut);
                 }
-                let mut y = 61;
-                while !hop && y >= if short_riser { 58 } else { 53 } {
+                let mut y = 61 - cut;
+                while !hop && y >= if short_riser { 58 - cut } else { 53 - cut } {
                     pk.p("liquid-router", x + if shared { 11 } else { 10 }, y);
                     y -= 1;
                 }
                 if !short_riser {
                     let mut dx = if shared && !hop { 10 } else { 9 };
                     while dx >= if shared { 3 } else { 9 } {
-                        pk.p("liquid-router", x + dx, 53);
+                        pk.p("liquid-router", x + dx, 53 - cut);
                         dx -= 1;
                     }
                     if !shared {
-                        pk.p("liquid-router", x + 9, 52);
+                        pk.p("liquid-router", x + 9, 52 - cut);
                     }
                 }
-                let comp = pk.compressors(x, if fast > 1.0 + 1e-9 { 3 } else { 2 });
-                let (lower, upper) = (comp[0].clone(), comp[1].clone());
-                pk.send(&lower, t4, "plastanium");
-                pk.send(&upper, t5, "plastanium");
-                // Pair one surge bank and one phase-weaver bank per T5. Copper
-                // and thorium meter 500 alloy and 350 fabric per unit; the
-                // other feeds include capacity to fill the initial buffers.
-                let bank = pk.put("vault", x + 4, 13, 3, 0, None, false);
-                let surge = pk.put("vault", x + 4, 23, 3, 0, None, false);
-                let silicon = pk.put("vault", x + 4, 29, 3, 0, None, false);
-                let mut smelt = vec![];
-                let mut weave = vec![];
-                let mut alloy = vec![];
-                for d in [-1, 1] {
-                    let a = x + if d < 0 { 1 } else { 8 };
-                    let seam = x + 5 + d * 2;
-                    let mut si = vec![];
-                    for y in [12, 15] {
-                        smelt.push(pk.machine("silicon-smelter", a, y));
-                        pk.unload(seam, if y == 12 { 13 } else { 15 }, None);
-                        si.push(pk.machine("silicon-smelter", a, y + 16));
-                        pk.unload(seam, if y == 12 { 29 } else { 31 }, None);
+                if cooled {
+                    let comp = pk.compressors(x, if fast > 1.0 + 1e-9 { 3 } else { 2 });
+                    let (lower, upper) = (comp[0].clone(), comp[1].clone());
+                    pk.send(&lower, t4, "plastanium");
+                    pk.send(&upper, t5, "plastanium");
+                    // Pair one surge bank and one phase-weaver bank per T5. Copper
+                    // and thorium meter 500 alloy and 350 fabric per unit; the
+                    // other feeds include capacity to fill the initial buffers.
+                    let bank = pk.put("vault", x + 4, 13, 3, 0, None, false);
+                    let surge = pk.put("vault", x + 4, 23, 3, 0, None, false);
+                    let silicon = pk.put("vault", x + 4, 29, 3, 0, None, false);
+                    let mut smelt = vec![];
+                    let mut weave = vec![];
+                    let mut alloy = vec![];
+                    for d in [-1, 1] {
+                        let a = x + if d < 0 { 1 } else { 8 };
+                        let seam = x + 5 + d * 2;
+                        let mut si = vec![];
+                        for y in [12, 15] {
+                            smelt.push(pk.machine("silicon-smelter", a, y));
+                            pk.unload(seam, if y == 12 { 13 } else { 15 }, None);
+                            si.push(pk.machine("silicon-smelter", a, y + 16));
+                            pk.unload(seam, if y == 12 { 29 } else { 31 }, None);
+                        }
+                        let col = x + if d < 0 { 3 } else { 6 };
+                        weave.push(pk.machine("phase-weaver", col, 10));
+                        pk.unload(col + if d < 0 { 1 } else { 0 }, 12, None);
+                        if d < 0 {
+                            weave.push(pk.machine("phase-weaver", col, 17));
+                            pk.unload(x + 4, 16, None);
+                        }
+                        si.push(pk.machine("silicon-smelter", col, if d < 0 { 26 } else { 33 }));
+                        pk.unload(col + if d < 0 { 1 } else { 0 }, if d < 0 { 28 } else { 32 }, None);
+                        pk.send(&si, if d < 0 { t4 } else { t5 }, "silicon");
+                        alloy.push(pk.machine("surge-smelter", x + if d < 0 { 0 } else { 8 }, 23));
+                        pk.unload(seam, 23, None);
+                        pk.unload(seam, 25, None);
                     }
-                    let col = x + if d < 0 { 3 } else { 6 };
-                    weave.push(pk.machine("phase-weaver", col, 10));
-                    pk.unload(col + if d < 0 { 1 } else { 0 }, 12, None);
-                    if d < 0 {
-                        weave.push(pk.machine("phase-weaver", col, 17));
-                        pk.unload(x + 4, 16, None);
-                    }
-                    si.push(pk.machine("silicon-smelter", col, if d < 0 { 26 } else { 33 }));
-                    pk.unload(col + if d < 0 { 1 } else { 0 }, if d < 0 { 28 } else { 32 }, None);
-                    pk.send(&si, if d < 0 { t4 } else { t5 }, "silicon");
-                    alloy.push(pk.machine("surge-smelter", x + if d < 0 { 0 } else { 8 }, 23));
-                    pk.unload(seam, 23, None);
-                    pk.unload(seam, 25, None);
+                    alloy.push(pk.machine("surge-smelter", x + 4, 19));
+                    pk.unload(x + 4, 22, None);
+                    pk.unload(x + 6, 22, None);
+                    pk.send(&smelt, surge, "silicon");
+                    pk.send(&weave, t5, "phase-fabric");
+                    pk.send(&alloy, t5, "surge-alloy");
+                    pk.raw(bank, "coal", 6.0);
+                    pk.raw(bank, "thorium", bank_rate * 350.0 * 4.0);
+                    pk.raw(bank, "sand", 71.0 / 3.0 * fast);
+                    pk.raw(surge, "copper", bank_rate * 500.0 * 3.0);
+                    pk.raw(surge, "lead", 7.0 * fast);
+                    pk.raw(surge, "titanium", 3.5 * fast);
+                    pk.raw(silicon, "coal", 9.0);
+                    pk.raw(silicon, "sand", 18.0);
+                } else {
+                    shelf.place(&mut pk, x, t4, t5, bank_rate);
                 }
-                alloy.push(pk.machine("surge-smelter", x + 4, 19));
-                pk.unload(x + 4, 22, None);
-                pk.unload(x + 6, 22, None);
-                pk.send(&smelt, surge, "silicon");
-                pk.send(&weave, t5, "phase-fabric");
-                pk.send(&alloy, t5, "surge-alloy");
-                pk.raw(bank, "coal", 6.0);
-                pk.raw(bank, "thorium", bank_rate * 350.0 * 4.0);
-                pk.raw(bank, "sand", 71.0 / 3.0 * fast);
-                pk.raw(surge, "copper", bank_rate * 500.0 * 3.0);
-                pk.raw(surge, "lead", 7.0 * fast);
-                pk.raw(surge, "titanium", 3.5 * fast);
-                pk.raw(silicon, "coal", 9.0);
-                pk.raw(silicon, "sand", 18.0);
             }
             if cooled {
                 pk.join_risers(banks, split);
@@ -775,13 +812,13 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
             let reach = 2 * (banks - if split { 2 } else { 1 });
             // The inner banks of an unsplit strip sit 2 or 4 trunk pieces from its center.
             let inner = if banks == 4 { 2 } else { 4 };
-            pk.trunk(29 + shift, 44, reach, &|i| i == 0 || (!split && i == inner && i < reach));
-            pk.unit(0, 20 + shift, 39, R);
-            let u1 = pk.unit(1, 23 + shift, 39, R);
-            let u2 = pk.unit(2, 26 + shift, 39, U);
-            let lower = pk.put("vault", 16 + shift, 39, 3, 0, None, false);
-            pk.unload(19 + shift, 40, None);
-            let m0 = pk.machine("silicon-smelter", 16 + shift, 37);
+            pk.trunk(29 + shift, 44 - cut, reach, &|i| i == 0 || (!split && i == inner && i < reach));
+            pk.unit(0, 20 + shift, 39 - cut, R);
+            let u1 = pk.unit(1, 23 + shift, 39 - cut, R);
+            let u2 = pk.unit(2, 26 + shift, 39 - cut, U);
+            let lower = pk.put("vault", 16 + shift, 39 - cut, 3, 0, None, false);
+            pk.unload(19 + shift, 40 - cut, None);
+            let m0 = pk.machine("silicon-smelter", 16 + shift, 37 - cut);
             pk.raw(m0, "coal", 1.5);
             pk.raw(m0, "sand", 3.0);
             let nova = c0_unit.as_deref() == Some("nova");
@@ -791,48 +828,48 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                 }
             }
             if nova {
-                let sm = pk.machine("silicon-smelter", 14 + shift, 39);
+                let sm = pk.machine("silicon-smelter", 14 + shift, 39 - cut);
                 pk.raw(sm, "coal", 1.5);
                 pk.raw(sm, "sand", 3.0);
             }
-            let extra = pk.put("vault", 35 + shift, 39, 3, 0, None, false);
+            let extra = pk.put("vault", 35 + shift, 39 - cut, 3, 0, None, false);
             pk.raw(extra, "coal", 9.0);
             pk.raw(extra, "sand", 13.0);
             pk.raw(extra, "lead", 2.0);
             let mut front = vec![];
             for dx in [32, 39] {
-                for y in [38, 41] {
+                for y in [38 - cut, 41 - cut] {
                     front.push(pk.machine("silicon-smelter", dx + shift, y));
                     pk.unload(
                         shift + if dx == 32 { 34 } else { 38 },
-                        if y == 38 { 39 } else { 41 },
+                        if y == 38 - cut { 39 - cut } else { 41 - cut },
                         None,
                     );
                 }
             }
             let mut press = vec![];
             for k in 0..2 {
-                press.push(pk.machine("graphite-press", 12 + shift + 2 * k, 36));
+                press.push(pk.machine("graphite-press", 12 + shift + 2 * k, 36 - cut));
                 pk.raw(press[k as usize], "coal", 4.0 / 3.0);
             }
             pk.send(&press, u1, "graphite");
             let last = front.pop()?;
             pk.send(&[last], u1, "silicon");
             pk.send(&front, u2, "silicon");
-            let kiln = pk.machine("kiln", 35 + shift, 36);
-            pk.unload(35 + shift, 38, None);
+            let kiln = pk.machine("kiln", 35 + shift, 36 - cut);
+            pk.unload(35 + shift, 38 - cut, None);
             pk.send(&[kiln], u2, "metaglass");
             pk.raw(u2, "titanium", 2.7);
             // Risso's 45 s build is too slow to prime both arms alone.
             if chain[0].inputs.get("metaglass").is_some_and(|v| v.truthy()) {
-                let k = pk.machine("kiln", 14 + shift, 39);
+                let k = pk.machine("kiln", 14 + shift, 39 - cut);
                 pk.raw(k, "sand", 2.0);
                 pk.raw(k, "lead", 2.0);
-                pk.unit(0, 23 + shift, 36, U);
-                let more = pk.machine("silicon-smelter", 21 + shift, 36);
+                pk.unit(0, 23 + shift, 36 - cut, U);
+                let more = pk.machine("silicon-smelter", 21 + shift, 36 - cut);
                 // With four banks a silicon smelter already stands below the factory.
                 let (gx, gy) = if banks == 4 { (26, 36) } else { (24, 34) };
-                let glass = pk.machine("kiln", gx + shift, gy);
+                let glass = pk.machine("kiln", gx + shift, gy - cut);
                 pk.raw(more, "sand", 3.0);
                 pk.raw(more, "coal", 1.5);
                 pk.raw(glass, "sand", 2.0);
@@ -983,6 +1020,10 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
             return None;
         }
     }
+    finish_pack(pk, res, product.rate)
+}
+
+fn finish_pack(mut pk: Pack, res: String, product_rate: f64) -> Option<Lay> {
     if pk.outlets.is_empty() || !pk.valid || pk.width > SCHEM_MAX || pk.height > SCHEM_MAX {
         return None;
     }
@@ -996,7 +1037,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
     let node = Some([pk.tiles[root].x, pk.tiles[root].y]);
     let powered = pk.powered.iter().map(|&t| [pk.tiles[t].x, pk.tiles[t].y]).collect();
     let mut outlet0 = pk.outlets[0].clone();
-    outlet0.rate = product.rate;
+    outlet0.rate = product_rate;
     outlet0.outlets = Some(pk.outlets.clone());
     let mut products = IndexMap::new();
     products.insert(res, outlet0);
@@ -1227,7 +1268,12 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool, coole
     let (w, h, top): (i64, i64, i64) = if twins {
         (29, 31, 23)
     } else if chain.len() == 5 {
-        (pk.outlets.len() as i64 * 12 - i64::from(cooled), 63, 44)
+        if cooled {
+            (pk.outlets.len() as i64 * 12 - 1, 63, 44)
+        } else {
+            let top = if pk.trunk_y > 0 { pk.trunk_y as i64 } else { pk.height as i64 - 19 };
+            (pk.width as i64, pk.height as i64, top)
+        }
     } else {
         (60, 39, 29)
     };
@@ -1256,7 +1302,7 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool, coole
             continue;
         }
         bd.edge.push((y * w, R));
-        if !cooled {
+        if !cooled && !pk.no_right_edge {
             bd.edge.push((y * w + w - 1, L));
         }
     }
@@ -1307,6 +1353,8 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool, coole
             }
         });
         let Some(&end) = cands.first() else {
+            #[cfg(test)]
+            eprintln!("cands empty for job {ji} item={} to={} ({:?})", j.item, j.to, pk.tiles[j.to].block);
             return false;
         };
         bd.locked.insert(end);
@@ -1485,6 +1533,8 @@ fn wire(pk: &mut Pack, bd: &mut Board, ji: usize, cheap: bool) -> bool {
             (finish, end)
         };
         if finish < 0 {
+            #[cfg(test)]
+            eprintln!("wire finish<0 ji={ji} item={item} terminals={:?} starts={} q={}", terminals.iter().map(|&p| (p%w, p/w)).collect::<Vec<_>>(), starts.len(), q.len());
             return false;
         }
         let mut path = vec![end];
