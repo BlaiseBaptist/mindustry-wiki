@@ -336,18 +336,24 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
     if od.and_then(|o| o.internal.as_ref()).is_some_and(|r| r.keys().any(|k| k != "phase-fabric")) {
         return None;
     }
+    let columns = if double { 2 } else { 1 };
+    let rows = (count + columns - 1) / columns;
+    let mid = match od {
+        Some(o) if o.block == "overdrive-projector" && o.size == 2 && rows >= 2 => Some(rows / 2),
+        _ => None,
+    };
     let start = match od {
         None => 0,
-        Some(o) if o.block == "overdrive-projector" && o.size == 2 && fuel_pf == 0.0 => 2,
+        Some(o) if o.block == "overdrive-projector" && o.size == 2 && fuel_pf == 0.0 => if mid.is_some() { 0 } else { 2 },
         Some(o) if o.block == "overdrive-dome" && o.size == 3 => if fuel_pf > 0.0 { 6 } else { 3 },
         _ => return None,
     };
-    let columns = if double { 2 } else { 1 };
-    let end = start + stride * ((count + columns - 1) / columns);
+    let end = start + stride * rows + if mid.is_some() { 2 } else { 0 };
     if end > 64 { return None }
     for i in 0..count {
         let side = if i % columns == 0 { 1 } else { -1 };
-        let y = start + stride * (i / columns);
+        let row = i / columns;
+        let y = start + stride * row + if mid.is_some_and(|m| row >= m) { 2 } else { 0 };
         let at = |x, dy, size: i32| [(x + 2) * side - i32::from(side < 0 && size % 2 == 0), y + dy];
         let d = if side == 1 { L } else { R };
         strip.machine(sink, at(1, 2, 3));
@@ -377,7 +383,11 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
         }
     }
     if let Some(od) = od {
-        let at = [if od.size == 3 { 2 } else { 1 }, if od.size == 3 { 1 } else { 0 }];
+        let at = if let Some(m) = mid {
+            [1, m * stride]
+        } else {
+            [if od.size == 3 { 2 } else { 1 }, if od.size == 3 { 1 } else { 0 }]
+        };
         let mut feeds = Vec::new();
         let mut internal_res = Vec::new();
         if fuel_pf > 0.0 {
@@ -406,7 +416,7 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
                 feeds.push([1, 3]);
                 internal_res.push(res.clone());
             } else {
-                let feed = [od.size + 1, i as i32];
+                let feed = [od.size + 1, at[1] + i as i32];
                 strip.inlet(res, burn * 1.1, feed, L, false)?;
                 feeds.push(feed);
             }
