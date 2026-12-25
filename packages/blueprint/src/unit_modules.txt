@@ -1,0 +1,2 @@
+# See unit_modules.rs for the format. Every line passed dumper/Sim.java at its listed rate.
+mace strip 12 5 3.599 2:6,2,1 1:3,1,0 S:1,3 S:0,1 P:6,0 P:8,0 P:9,3 P:10,1 U:5,4,silicon U:2,2 U:9,2 N:0,3 I:coal,5,0,1,1,0,20 I:coal,0,0,1,1,1,50 I:sand,1,0,1,1,1,100 I:lead,4,0,1,1,1,10 I:coal,11,4,3,1,2,60
