@@ -2678,7 +2678,7 @@ pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, St
         opts: opts.clone(),
     });
     let mut core = Core::new(ctx);
-    let result = core.run()?.map(|winner| domed_t4::prefer_banked(&core, core.prefer_weaver_bank(winner)));
+    let result = core.run()?.map(|winner| domed_t4::prefer_module(&core, core.prefer_weaver_bank(winner)));
     // Compact the chosen module, not the copy search: a cheaper repeated
     // module must not displace a single factory with shared raw inlets.
     if opts.erekir || opts.overdrive.is_some() || opts.generation.is_some() || opts.input_vault {

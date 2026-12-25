@@ -4,6 +4,9 @@
 //! is the [`Pack`] struct and the closures are its methods. Tiles are referred to by index into
 //! `Pack::tiles` (the JS holds tile objects in `powered`, `outlets`, job lists and the board).
 
+mod domed;
+pub(crate) use domed::{domed_t4_pack, MODULE_RATE};
+
 use std::collections::{HashMap, HashSet};
 
 use indexmap::{IndexMap, IndexSet};
@@ -929,6 +932,11 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
             return None;
         }
     }
+    finish_pack(pk, res, product.rate)
+}
+
+/// Power the placed machines and describe the ports.
+fn finish_pack(mut pk: Pack, res: String, rate: f64) -> Option<Lay> {
     if pk.outlets.is_empty() || !pk.valid || pk.width > SCHEM_MAX || pk.height > SCHEM_MAX {
         return None;
     }
@@ -1062,7 +1070,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
     let node = Some([pk.tiles[group[0]].x, pk.tiles[group[0]].y]);
     let powered = pk.powered.iter().map(|&t| [pk.tiles[t].x, pk.tiles[t].y]).collect();
     let mut outlet0 = pk.outlets[0].clone();
-    outlet0.rate = product.rate;
+    outlet0.rate = rate;
     outlet0.outlets = Some(pk.outlets.clone());
     let mut products = IndexMap::new();
     products.insert(res, outlet0);

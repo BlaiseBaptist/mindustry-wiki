@@ -8,4 +8,5 @@ const get = calculator(data, null, `(async () => {
   await factoryBlueprint(nodes);
   return captured;
 })()`, {backend: 'wasm'});
-for (const {name, hash} of sizeCases('serpulo').filter(c=> /^stress-dome-(scepter|quad|vela|sei|antumbra|arkyid|aegires)-/.test(c.name))) fs.writeFileSync('build/'+name+'.json', JSON.stringify(await get(hash)));
+fs.mkdirSync("build/plans",{recursive:true});
+for (const {name, hash} of sizeCases('serpulo').filter(c=> /^stress-dome-(scepter|quad|vela|sei|antumbra|arkyid|aegires)-/.test(c.name))) fs.writeFileSync('build/plans/'+name+'.json', JSON.stringify(await get(hash)));
