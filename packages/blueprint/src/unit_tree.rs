@@ -52,6 +52,8 @@ struct Pack {
     jobs: Vec<Job>,
     /// `jobs = starters` has been executed.
     to_starters: bool,
+    /// Y coordinate of the payload trunk (for `wire_unit_banks` side-edge limit).
+    trunk_y: i32,
 }
 
 fn cell(x: i32, y: i32) -> i32 {
@@ -391,10 +393,26 @@ fn raw_rate(fed: &Fed, k: &str) -> f64 {
 /// Stock Serpulo payload lanes. Build from the mouths back: all exits are
 /// on an outside face, and every new branch starts with a full 3x3 throat.
 pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
-    if fed.stages.last()?.lane.as_ref()?.len()==5 {
-        if let Some(l)=pack(fed,dense::Shelf {phase:10,surge:20,silicon:26,trunk:39}){return Some(l);}
+    if fed.stages.last()?.lane.as_ref()?.len() == 5 {
+        let mut best: Option<Lay> = None;
+        for trunk in [35, 36, 37] {
+            if let Some(l) = dense::pack_12w_compact(fed, dense::Shelf { phase: 10, surge: 18, silicon: 23, trunk }) {
+                if best.as_ref().is_none_or(|b| l.width * l.height < b.width * b.height) {
+                    best = Some(l);
+                }
+                break;
+            }
+        }
+        if let Some(l) = pack(fed, dense::Shelf { phase: 10, surge: 20, silicon: 26, trunk: 39 }) {
+            if best.as_ref().is_none_or(|b| l.width * l.height < b.width * b.height) {
+                best = Some(l);
+            }
+        }
+        if best.is_some() {
+            return best;
+        }
     }
-    pack(fed, dense::Shelf {phase:13,surge:23,silicon:29,trunk:44})
+    pack(fed, dense::Shelf { phase: 13, surge: 23, silicon: 29, trunk: 44 })
 }
 fn pack(fed: &Fed, shelf: dense::Shelf) -> Option<Lay> {
     if fed.why.truthy() || fed.products.len() != 1 {
@@ -455,6 +473,7 @@ fn pack(fed: &Fed, shelf: dense::Shelf) -> Option<Lay> {
         valid: true,
         jobs: vec![],
         to_starters: false,
+        trunk_y: 0,
     };
     let stage_run = |out: &str| fed.stages.iter().find(|s| s.out == out).and_then(|s| s.run);
 
@@ -887,6 +906,10 @@ fn pack(fed: &Fed, shelf: dense::Shelf) -> Option<Lay> {
             return None;
         }
     }
+    finish_pack(pk, res, product.rate)
+}
+
+fn finish_pack(mut pk: Pack, res: String, product_rate: f64) -> Option<Lay> {
     if pk.outlets.is_empty() || !pk.valid || pk.width > SCHEM_MAX || pk.height > SCHEM_MAX {
         return None;
     }
@@ -1020,7 +1043,7 @@ fn pack(fed: &Fed, shelf: dense::Shelf) -> Option<Lay> {
     let node = Some([pk.tiles[group[0]].x, pk.tiles[group[0]].y]);
     let powered = pk.powered.iter().map(|&t| [pk.tiles[t].x, pk.tiles[t].y]).collect();
     let mut outlet0 = pk.outlets[0].clone();
-    outlet0.rate = product.rate;
+    outlet0.rate = product_rate;
     outlet0.outlets = Some(pk.outlets.clone());
     let mut products = IndexMap::new();
     products.insert(res, outlet0);
@@ -1125,7 +1148,8 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool) -> bo
     let (w, h, top): (i64, i64, i64) = if twins {
         (29, 31, 23)
     } else if chain.len() == 5 {
-        (pk.outlets.len() as i64 * 12, pk.height as i64, pk.height as i64 - 19)
+        let top = if pk.trunk_y > 0 { pk.trunk_y as i64 } else { pk.height as i64 - 19 };
+        (pk.width as i64, pk.height as i64, top)
     } else {
         (60, 39, 29)
     };
@@ -1203,6 +1227,8 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool) -> bo
             }
         });
         let Some(&end) = cands.first() else {
+            #[cfg(test)]
+            eprintln!("cands empty for job {ji} item={} to={} ({:?})", j.item, j.to, pk.tiles[j.to].block);
             return false;
         };
         bd.locked.insert(end);
@@ -1220,6 +1246,8 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool) -> bo
     }
     for &ji in &seq {
         if !wire(pk, &mut bd, ji, false) {
+            #[cfg(test)]
+            eprintln!("wire failed for job {ji} item={} to={} ({:?})", pk.jobs[ji].item, pk.jobs[ji].to, pk.tiles[pk.jobs[ji].to].block);
             return false;
         }
     }
@@ -1380,6 +1408,8 @@ fn wire(pk: &mut Pack, bd: &mut Board, ji: usize, cheap: bool) -> bool {
             (finish, end)
         };
         if finish < 0 {
+            #[cfg(test)]
+            eprintln!("wire finish<0 ji={ji} item={item} terminals={:?} starts={} q={}", terminals.iter().map(|&p| (p%w, p/w)).collect::<Vec<_>>(), starts.len(), q.len());
             return false;
         }
         let mut path = vec![end];
