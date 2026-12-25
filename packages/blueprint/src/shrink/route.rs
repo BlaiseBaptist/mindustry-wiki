@@ -10,6 +10,8 @@ const WIRE: u32 = 1 << 20;
 const RUN: u32 = 256;
 /// Cost of a cell held by another net, and of an unwanted hand-over with one.
 const TEAR: f32 = 7.0;
+/// Give up on a run this much dearer than the straight way.
+const DETOUR: f32 = 15.0;
 
 /// What a visited cell would hold and how the route got there.
 const BELT: usize = 0;
@@ -152,7 +154,7 @@ impl<'a> Router<'a> {
         };
         queue.sort_by_key(|&k| (span(self, k), k));
         let mut queue: VecDeque<usize> = queue.into();
-        let mut left = 3 * queue.len() + 24;
+        let mut left = 2 * queue.len() + 10;
         while let Some(k) = queue.pop_front() {
             if left == 0 {
                 failed.push(k);
@@ -354,12 +356,16 @@ impl<'a> Router<'a> {
             }
         }
         // (state, leaving direction, by link)
+        let limit = s.heap.peek().map_or(0.0, |v| v.0) + DETOUR;
         let mut done: Option<(f32, u32, u8, bool)> = None;
         while let Some(Visit(f, i)) = s.heap.pop() {
             if done.is_some_and(|(g, ..)| g <= f) {
                 break;
             }
             s.work += 1;
+            if f > limit {
+                return None;
+            }
             let iu = i as usize;
             let (mode, d) = (iu % STATES / 4, (iu % 4) as u8);
             let cell = (iu / STATES) as i32;

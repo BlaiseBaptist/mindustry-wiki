@@ -472,7 +472,7 @@ impl<'a> Search<'a> {
         for &i in &lifted {
             up[i] = true;
         }
-        let parts = model.elem_parts(plan);
+        let mut parts = model.elem_parts(plan);
         let mut grid = Grid::new(plan.w, plan.h);
         for (i, p) in parts.iter().enumerate() {
             if !up[i] && !grid.put(p, i as u32 + 1, false) {
@@ -485,7 +485,7 @@ impl<'a> Search<'a> {
             if up[e.owner] {
                 continue;
             }
-            for p in model.exit_cells(e, plan.at[e.owner], plan)? {
+            for p in model.exit_cells(e, plan.at[e.owner], plan.turn[e.owner], plan)? {
                 if !grid.put(&p, KEPT + k as u32, true) {
                     return None;
                 }
@@ -502,11 +502,17 @@ impl<'a> Search<'a> {
             let size = e.part.size;
             let lo = js::lo(size);
             let old = plan.at[i];
-            let mut best: Option<(i32, Pos)> = None;
+            let mut best: Option<(i32, Pos, u8)> = None;
+            let turns = if model.turns(i) { 4 } else { 1 };
+            let spin = if stray > 0 {
+                self.rng.below(turns as u64) as u8
+            } else {
+                0
+            };
             self.s.work += (plan.w * plan.h) as u64 / 4;
             for y in lo..plan.h - size + lo + 1 {
                 'spot: for x in lo..plan.w - size + lo + 1 {
-                    if stray > 0 && (x, y) == old {
+                    if stray > 0 && turns == 1 && (x, y) == old {
                         continue;
                     }
                     let mut cost = if stray > 0 { self.rng.below(stray) as i32 } else { 0 };
@@ -537,48 +543,60 @@ impl<'a> Search<'a> {
                             cost += 6;
                         }
                     }
-                    if best.is_some_and(|(b, _)| b <= cost) {
+                    if best.is_some_and(|(b, ..)| b <= cost) {
                         continue;
                     }
-                    // It must not start trading with its new neighbours.
-                    let me = Part { x, y, ..parts[i] };
-                    for (cx, cy, d) in around(x, y, size) {
-                        let c = grid.get(cx, cy);
-                        if c == 0 || c >= WIRE {
-                            continue;
-                        }
-                        if c >= KEPT {
-                            // Someone else's way in or out: only quiet neighbours.
-                            if me.cls != super::Cls::Solid {
-                                continue 'spot;
+                    'turn: for t in 0..turns {
+                        // It must not start trading with its new neighbours.
+                        let turn = (plan.turn[i] + (t + spin) % turns) % 4;
+                        let me = Part {
+                            x,
+                            y,
+                            rot: (e.part.rot + turn) % 4,
+                            ..parts[i]
+                        };
+                        for (cx, cy, d) in around(x, y, size) {
+                            let c = grid.get(cx, cy);
+                            if c == 0 || c >= WIRE {
+                                continue;
                             }
-                            continue;
+                            if c >= KEPT {
+                                // Someone else's way in or out: only quiet neighbours.
+                                if me.cls != super::Cls::Solid {
+                                    continue 'turn;
+                                }
+                                continue;
+                            }
+                            let j = c - 1;
+                            let q = &parts[j as usize];
+                            if can(&me, q, d, model.masks, true) && !self.wanted.contains(&(i as u32, j))
+                                || can(q, &me, opp(d), model.masks, true) && !self.wanted.contains(&(j, i as u32))
+                            {
+                                continue 'turn;
+                            }
                         }
-                        let j = c - 1;
-                        let q = &parts[j as usize];
-                        if can(&me, q, d, model.masks, true) && !self.wanted.contains(&(i as u32, j))
-                            || can(q, &me, opp(d), model.masks, true) && !self.wanted.contains(&(j, i as u32))
-                        {
-                            continue 'spot;
+                        for x_ in model.exits.iter().filter(|x| x.owner == i) {
+                            match model.exit_cells(x_, (x, y), turn, plan) {
+                                Some(cells) if cells.iter().all(|p| matches!(grid.get(p.x, p.y), 0 | WIRE)) => {}
+                                _ => continue 'turn,
+                            }
                         }
+                        best = Some((cost, (x, y), turn));
+                        break;
                     }
-                    for x_ in model.exits.iter().filter(|x| x.owner == i) {
-                        match model.exit_cells(x_, (x, y), plan) {
-                            Some(cells) if cells.iter().all(|p| matches!(grid.get(p.x, p.y), 0 | WIRE)) => {}
-                            _ => continue 'spot,
-                        }
-                    }
-                    best = Some((cost, (x, y)));
                 }
             }
-            let (_, at) = best?;
+            let (_, at, turn) = best?;
             plan.at[i] = at;
+            plan.turn[i] = turn;
             up[i] = false;
             let me = Part {
                 x: at.0,
                 y: at.1,
+                rot: (e.part.rot + turn) % 4,
                 ..parts[i]
             };
+            parts[i] = me;
             for cy in me.y - lo..me.y - lo + size {
                 for cx in me.x - lo..me.x - lo + size {
                     let c = grid.at(cx, cy);
@@ -586,7 +604,7 @@ impl<'a> Search<'a> {
                 }
             }
             for (k, x) in model.exits.iter().enumerate().filter(|(_, x)| x.owner == i) {
-                for p in model.exit_cells(x, at, plan)? {
+                for p in model.exit_cells(x, at, turn, plan)? {
                     let c = grid.at(p.x, p.y);
                     grid.cells[c] = KEPT + k as u32;
                 }
@@ -685,22 +703,25 @@ pub(super) fn reduce(model: &Model, plan: &mut Plan, effort: u64) {
     let mut search = Search::new(model);
     let mut now = plan.clone();
     let mut stall = 0u64;
-    while search.s.work < effort && !search.full(plan) {
+    // Stop early once nothing has helped for a long while.
+    let mut last = 0;
+    while search.s.work < effort.min(3 * last + effort / 3) && !search.full(plan) {
         let noise = if stall == 0 { 0 } else { 4 + stall % 24 };
         if let Some(next) = search.cut(&now, noise) {
             *plan = next.clone();
             now = next;
             stall = 0;
+            last = search.s.work;
             continue;
         }
         stall += 1;
-        if stall % 40 == 0 {
+        if stall % 300 == 0 {
             now = plan.clone();
         }
-        for _ in 0..6 {
+        for _ in 0..12 {
             if let Some(next) = search.shuffle(&now) {
                 let worse = search.energy(&next) - search.energy(&now);
-                if worse <= search.rng.below(3) as i32 {
+                if worse <= search.rng.below(8) as i32 {
                     now = next;
                 }
             }

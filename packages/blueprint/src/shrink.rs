@@ -296,6 +296,8 @@ struct Plan {
     w: i32,
     h: i32,
     at: Vec<Pos>,
+    /// Quarter turns of each port block (and the side it faces).
+    turn: Vec<u8>,
     runs: Vec<Vec<Wire>>,
     nodes: Vec<Node>,
 }
@@ -366,8 +368,13 @@ impl Model {
         let mut parts: Vec<Part> = self
             .elems
             .iter()
-            .zip(&plan.at)
-            .map(|(e, &(x, y))| Part { x, y, ..e.part })
+            .zip(plan.at.iter().zip(&plan.turn))
+            .map(|(e, (&(x, y), &t))| Part {
+                x,
+                y,
+                rot: (e.part.rot + t) % 4,
+                ..e.part
+            })
             .collect();
         for (n, run) in self.nets.iter().zip(&plan.runs) {
             if n.link_from {
@@ -386,12 +393,13 @@ impl Model {
 
     /// The cells exit `e` keeps free when its owner sits at `at`. `None` if the port would be
     /// further inside than it was.
-    fn exit_cells(&self, e: &Exit, at: Pos, plan: &Plan) -> Option<Vec<Part>> {
-        let (cx, cy, inset) = front(at.0, at.1, self.elems[e.owner].part.size, e.dir, plan.w, plan.h);
+    fn exit_cells(&self, e: &Exit, at: Pos, turn: u8, plan: &Plan) -> Option<Vec<Part>> {
+        let dir = (e.dir + turn) % 4;
+        let (cx, cy, inset) = front(at.0, at.1, self.elems[e.owner].part.size, dir, plan.w, plan.h);
         if inset < 0 || e.inset.is_some_and(|i| inset > i) {
             return None;
         }
-        let [dx, dy] = DIRS[e.dir as usize];
+        let [dx, dy] = DIRS[dir as usize];
         let mut cells = Vec::new();
         for &(i, s) in &e.cells {
             let (px, py) = (cx + dx * i + dy.abs() * s, cy + dy * i + dx.abs() * s);
@@ -399,10 +407,10 @@ impl Model {
             if !inside && (e.kind == Cls::Solid || i != inset) {
                 continue;
             }
-            let mut p = Part::new(if i < e.loose { e.kind } else { Cls::Solid }, px, py, 1, e.dir);
+            let mut p = Part::new(if i < e.loose { e.kind } else { Cls::Solid }, px, py, 1, dir);
             p.out = e.out;
             if e.out != 0 {
-                p.rot = opp(e.dir); // an inlet: flows in
+                p.rot = opp(dir); // an inlet: flows in
             }
             cells.push(p);
         }
@@ -413,7 +421,11 @@ impl Model {
     fn outside(&self, plan: &Plan) -> Option<Vec<(usize, Part)>> {
         let mut cells = Vec::new();
         for (k, e) in self.exits.iter().enumerate() {
-            cells.extend(self.exit_cells(e, plan.at[e.owner], plan)?.into_iter().map(|p| (k, p)));
+            cells.extend(
+                self.exit_cells(e, plan.at[e.owner], plan.turn[e.owner], plan)?
+                    .into_iter()
+                    .map(|p| (k, p)),
+            );
         }
         Some(cells)
     }
@@ -554,6 +566,15 @@ impl Model {
         };
         let (p, q) = (c(a), c(b));
         (p.0 - q.0).pow(2) + (p.1 - q.1).pow(2)
+    }
+
+    /// May this block turn? Only one-cell ports with a single way in or out.
+    fn turns(&self, i: usize) -> bool {
+        let e = &self.elems[i];
+        e.part.size == 1
+            && !e.part.cls.sided()
+            && !matches!(e.part.cls, Cls::Machine | Cls::Solid | Cls::Unloader)
+            && self.exits.iter().filter(|x| x.owner == i).count() == 1
     }
 
     fn payload_touch(&self, plan: &Plan, grid: &Grid) -> usize {
@@ -938,6 +959,7 @@ fn read(lay: &Lay, fed: &Fed, overdrive: Option<&Overdrive>) -> Result<(Model, P
         w: lay.width,
         h: lay.height,
         at: tiles.iter().map(|t| (t.x, t.y)).collect(),
+        turn: vec![0; n],
         runs: vec![],
         nodes,
     };
@@ -1164,6 +1186,7 @@ fn read(lay: &Lay, fed: &Fed, overdrive: Option<&Overdrive>) -> Result<(Model, P
             }
         }
     }
+    plan.turn = vec![0; at.len()];
     plan.at = at;
     plan.runs = runs;
     Ok((
@@ -1195,17 +1218,27 @@ fn write(lay: &Lay, model: &Model, plan: &Plan) -> Option<Lay> {
     if out.area.is_some() {
         out.area = Some(plan.w * plan.h);
     }
-    let moved: HashMap<Pt, Pos> = model
+    let moved: HashMap<Pt, (Pos, u8)> = model
         .elems
         .iter()
         .zip(&plan.at)
-        .map(|(e, &p)| ([e.tile.x, e.tile.y], p))
+        .zip(&plan.turn)
+        .map(|((e, &p), &t)| ([e.tile.x, e.tile.y], (p, t)))
         .collect();
-    let to = |p: Pt| moved.get(&p).map(|&(x, y)| [x, y]);
+    let to = |p: Pt| moved.get(&p).map(|&((x, y), _)| [x, y]);
+    // A side's name after its port turned.
+    let faces = |at: Pt, side: &str| -> String {
+        let t = moved.get(&at).map_or(0, |m| m.1) as usize;
+        let d = SIDES.iter().position(|n| *n == side);
+        d.map_or(side, |d| SIDES[(d + t) % 4]).to_string()
+    };
     out.tiles.clear();
-    for (e, &(x, y)) in model.elems.iter().zip(&plan.at) {
+    for ((e, &(x, y)), &turn) in model.elems.iter().zip(&plan.at).zip(&plan.turn) {
         let mut t = e.tile.clone();
         (t.x, t.y) = (x, y);
+        if turn > 0 {
+            t.rot = (t.rot + turn as i32) % 4;
+        }
         if let Some(c) = &mut t.config {
             c.point = None;
             if *c == Config::default() {
@@ -1261,19 +1294,23 @@ fn write(lay: &Lay, model: &Model, plan: &Plan) -> Option<Lay> {
         .flatten()
         .chain(ports.liquids.values_mut().flatten())
     {
+        p.from = faces(p.at, &p.from);
         p.at = to(p.at)?;
     }
     for p in ports.products.values_mut() {
         for q in p.outlets.iter_mut().flatten() {
             let at = to(q.at)?;
+            q.side = faces(q.at, &q.side);
             q.mark = [q.mark[0] + at[0] - q.at[0], q.mark[1] + at[1] - q.at[1]];
             q.at = at;
         }
         let at = to(p.at)?;
+        p.side = faces(p.at, &p.side);
         p.mark = [p.mark[0] + at[0] - p.at[0], p.mark[1] + at[1] - p.at[1]];
         p.at = at;
     }
     if let Some(p) = ports.excess {
+        ports.excess_side = ports.excess_side.as_deref().map(|s| faces(p, s));
         ports.excess = Some(to(p)?);
     }
     for b in &mut ports.byproducts {
