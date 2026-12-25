@@ -4,7 +4,7 @@
 //! so every line serves the rows on both of its sides. A pod line ends at a gate between two
 //! presses, and a press hands its oil to a touching compressor or to a conduit down the spine.
 use super::ctx::{Ctx, Feed, Out, T};
-use crate::consts::{BUS_MAX_PHASE, L, PHASE, PIPE_MAX, PIPE_MAX_EXTERNAL, R, SCHEM_MAX, U};
+use crate::consts::{BUS_MAX_PHASE, L, PHASE, PIPE_MAX, R, SCHEM_MAX, U};
 use crate::types::{Fed, Lay, LayoutArgs, Stage};
 
 const D: i32 = 3;
@@ -326,7 +326,7 @@ impl Strip {
         let last = s.rows / 2 * 2;
         let top = y0 + 3 * s.rows + (s.feeds[1] > 0.) as i32;
         let mut runs = vec![(0, last, U, 0)];
-        if flow > PIPE_MAX_EXTERNAL {
+        if flow > PIPE_MAX {
             let mid = s.rows / 4 * 2;
             runs = vec![(0, mid, U, 0), (last, mid + 2, D, top)];
         }
