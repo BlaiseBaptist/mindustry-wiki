@@ -165,10 +165,14 @@ test('T4 factories share one starter chain between their exits at every rate',
       assert.equal(ports.products[unit].outlets.length, exits);
       assert.ok(Math.abs(ports.products[unit].rate * bp.copies * 60 - rate) < 1e-9, unit);
       assert.equal(tiles.filter(t => t.block === 'multiplicative-reconstructor').length, 1);
-      // The feeds meter the product, so the coal must match the recipe chain exactly.
+      // The T4s' own titanium meters each exit; coal may only err on the generous side.
+      const metered = ports.items.titanium.filter(p => p.block === 'titanium-conveyor' && p.from === 'north');
+      assert.equal(metered.length, exits, unit);
+      assert.ok(metered.every(p => p.rate === metered[0].rate), unit);
       const coal = ports.items.coal.reduce((sum, p) => sum + p.rate, 0) * 60 * copies / rate;
       const base = { scepter: 10, quad: 30, arkyid: 8, sei: 20 }[unit];
-      assert.ok(Math.abs(coal - (850 + 130 + 40 + base + 80 + (unit === 'arkyid' ? 10 : 0))) < 1e-6, unit);
+      const need = 850 + 130 + 40 + base + 80 + (unit === 'arkyid' ? 10 : 0);
+      assert.ok(coal > need - 1e-6 && coal < need * 1.031, unit);
     }
   });
 

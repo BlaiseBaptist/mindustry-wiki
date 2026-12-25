@@ -149,8 +149,12 @@ pub(crate) fn pack(fed: &Fed) -> Option<Lay> {
         }
     }
 
-    let silicon = total("silicon") / if exits == 1 { 6.0 } else { [15.0, 14.0, 12.0][s as usize] };
-    let plastic = need(3, "plastanium");
+    // The middle layout's borrowed compressor is last in its row and gets less
+    // than an even share of scarce titanium. Leave metering to the T4s' own
+    // titanium there and give the other feeds some slack.
+    let slack = if s == 1 { 1.03 } else { 1.0 };
+    let silicon = slack * total("silicon") / if exits == 1 { 6.0 } else { [15.0, 14.0, 12.0][s as usize] };
+    let plastic = slack * need(3, "plastanium");
     // Compressors in the lower and upper row, and their individual rate. The T1
     // costs the middle layout a column on the right, so the last compressor in
     // its left lower row works for the right exit.
