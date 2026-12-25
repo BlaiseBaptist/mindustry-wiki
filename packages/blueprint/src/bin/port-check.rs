@@ -1,25 +1,28 @@
 //! Check a Rust port against the recorded JS calls.
 //!
 //!   port-check <fn> [--case <substr>] [--show N]   run the port on every recorded call
+//!   port-check --accept <fn>                       expect the port's current results from now on
 //!   port-check --roundtrip <fn|all> [--case ..]    decode + re-encode recorded values through types.rs
 //!
 //! Exits non-zero if any call fails.
 
 use std::process::ExitCode;
 
-use blueprint::fixtures::{check, compare_lenient, load_rows, Diff};
+use blueprint::fixtures::{accept, check, compare_lenient, load_rows, Diff};
 use serde_json::Value;
 
-const USAGE: &str = "usage: port-check <fn> [--case <substr>] [--show N]\n       port-check --roundtrip <fn|all> [--case <substr>] [--show N]";
+const USAGE: &str = "usage: port-check <fn> [--case <substr>] [--show N]\n       port-check --accept <fn>\n       port-check --roundtrip <fn|all> [--case <substr>] [--show N]";
 
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     let (mut name, mut case, mut show, mut roundtrip) = (None, None, 3usize, false);
+    let mut accepting = false;
     while let Some(a) = args.next() {
         match a.as_str() {
             "--case" => case = args.next(),
             "--show" => show = args.next().and_then(|n| n.parse().ok()).unwrap_or(3),
             "--roundtrip" => roundtrip = true,
+            "--accept" => accepting = true,
             "-h" | "--help" => {
                 println!("{USAGE}");
                 return ExitCode::SUCCESS;
@@ -35,6 +38,18 @@ fn main() -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
+    if accepting {
+        return match accept(&name) {
+            Ok(n) => {
+                println!("{name}: {n} changed results recorded");
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("port-check: {e}");
+                ExitCode::from(2)
+            }
+        };
+    }
     if roundtrip {
         return run_roundtrip(&name, case.as_deref(), show);
     }
