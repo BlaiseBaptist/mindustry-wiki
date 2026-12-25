@@ -303,3 +303,14 @@ test('spore rows share extractor water across uneven banks and keep stacked copi
   assert.ok(!lay.tiles.some(t => t.block === 'water-extractor'));
   assert.ok(Math.abs(lay.ports.liquids.water[0].rate - 105) < 1e-9);
 });
+
+test('paired rows never cost more tiles than the search without them', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  // Footprints of the unpaired rows, with and without input vaults around them.
+  for (const [hash, tiles] of [['graphite=60', 720], ['silicon=120&vault=1', 2120], ['graphite=45&vault=1', 720]]) {
+    const { copies, lay } = await generate(`${hash}&p=serpulo`);
+    assert.ok(lay.width * lay.height * copies <= tiles, `${hash}: ${copies}x ${lay.width}x${lay.height}`);
+  }
+});
