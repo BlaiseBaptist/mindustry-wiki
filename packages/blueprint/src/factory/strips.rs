@@ -21,7 +21,7 @@ impl Core {
     pub(super) fn prefer_direct_strips(&self, winner: FactoryOut) -> FactoryOut {
         let plan = &self.ctx.plan;
         if !self.serpulo_only || !self.combine || self.ctx.opts.input_vault || self.generation().is_some()
-            || !plan.credits.is_empty() || !plan.tail.is_empty() || !plan.unit_lanes.is_empty()
+            || !plan.credits.is_empty() || !plan.unit_lanes.is_empty()
             || winner.copies > 64.0
         {
             return winner;
@@ -29,6 +29,7 @@ impl Core {
         let has = |block: &str| plan.lines.iter().any(|s| s.block == block);
         let family = match plan.lines.len() {
             1 if has("phase-weaver") => Family::Phase,
+            2 if has("phase-weaver") && has("silicon-smelter") && self.fueled => Family::Phase,
             2 if has("surge-smelter") && has("silicon-smelter") && !self.fueled => Family::Surge,
             3 if has("surge-smelter") && has("silicon-smelter") && has("kiln") && self.overdrive.is_none() => Family::AlloyGlass,
             _ => return winner,
@@ -37,7 +38,8 @@ impl Core {
         for n in 1..=(winner.copies as i32 + 4).min(64) {
             let copies = f64::from(n);
             let Ok(fed) = self.sized(copies, 1.0, None) else { continue };
-            if fed.why.is_some() || !fed.liquids.is_empty() || !fed.tail.is_empty() || fed.stages.iter().any(|s|
+            if fed.why.is_some() || !fed.liquids.is_empty()
+                || fed.stages.iter().any(|s|
                 s.unit || s.random || !s.power || s.lane.is_some()
                 || s.item_outputs.len() != 1 || !s.liquid_inputs.is_empty() || !s.liquid_outputs.is_empty())
             {
@@ -109,7 +111,14 @@ impl Strip {
         }
         let block = crate::shared::belt_for(product.rate + fuel);
         for y in lo..hi {
-            self.put(if fuel > 0.0 && y == 2 { "underflow-gate" } else { block }, [0, y], d, 1);
+            let b = if fuel > 0.0 && y == 2 {
+                "underflow-gate"
+            } else if fuel > 0.0 && (y == 3 || y == 4) {
+                "armored-conveyor"
+            } else {
+                block
+            };
+            self.put(b, [0, y], d, 1);
         }
         let at = [0, if d == DOWN { lo } else { hi - 1 }];
         self.lay.ports.products.insert(res.into(), ProductPort {
@@ -228,39 +237,67 @@ fn small_row(strip: &mut Strip, stage: &Stage, inputs: &[(&str, f64)], count: i3
 }
 
 fn phase_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool) -> Option<()> {
-    let [weaver] = fed.stages.as_slice() else { return None };
+    let weaver = fed.stages.iter().find(|s| s.block == "phase-weaver")?;
     standard(weaver, "phase-fabric", 0.5, PHASE_INPUTS, 2)?;
     let fuel = od.and_then(|o| o.internal.as_ref()).and_then(|r| r.get("phase-fabric")).copied().unwrap_or(0.0);
+    let si_fuel = od.and_then(|o| o.internal.as_ref()).and_then(|r| r.get("silicon")).copied().unwrap_or(0.0);
     let rate = fed.products.get("phase-fabric")?.rate + fuel;
     let cap = (0.5 * weaver.boost.max(1.0)).min(1.09);
     let count = (rate / cap - 1e-9).ceil() as i32;
     let start = match od {
         None => 0,
-        Some(o) if o.block == "overdrive-dome" && o.size == 3 => 4,
+        Some(o) if o.block == "overdrive-dome" && o.size == 3 => if si_fuel > 0.0 { 6 } else { 4 },
         Some(o) if o.block == "overdrive-projector" && o.size == 2 && fuel == 0.0 => 2,
         _ => return None,
     };
     let end = small_row(strip, weaver, PHASE_INPUTS, count, 2.0 * rate / f64::from(count), start, double)?;
     strip.collector(fed, "phase-fabric", 0, end, DOWN, fuel)?;
     if let Some(od) = od {
-        let at = [if od.size == 3 { 2 } else { 1 }, if od.size == 3 { 2 } else { 0 }];
+        let at = if od.size == 3 {
+            [2, if si_fuel > 0.0 { 1 } else { 2 }]
+        } else {
+            [1, 0]
+        };
         let mut feeds = Vec::new();
+        let mut internal_res = Vec::new();
+        if si_fuel > 0.0 {
+            let si = fed.stages.iter().find(|s| s.block == "silicon-smelter")?;
+            standard(si, "silicon", 1.5, SI_INPUTS, 2)?;
+            strip.machine(si, [1, 3]);
+            strip.inlet("coal", si_fuel, [3, 3], L, false)?;
+            strip.inlet("sand", 2.0 * si_fuel, [3, 4], L, false)?;
+            if let Some(sp) = fed.products.get("silicon") {
+                if sp.rate > 1e-9 {
+                    return None;
+                }
+                strip.put("conveyor", [2, 5], R, 1);
+                strip.put("conveyor", [3, 5], R, 1);
+                strip.lay.ports.products.insert("silicon".into(), ProductPort {
+                    at: [3, 5], mark: [3, 5], side: "east".into(),
+                    medium: Some("conveyor".into()), kind: "item".into(), rate: 0.0,
+                    at_least: Some(true), surplus: Some((1.5 * si.boost.max(1.0) - si_fuel).max(0.0)),
+                    spare: Some(true), ..Default::default()
+                });
+            }
+        }
         for (i, (res, &burn)) in od.fuel.iter().enumerate() {
             if fuel > 0.0 && res == "phase-fabric" {
                 feeds.push([0, 2]);
+                internal_res.push(res.clone());
+            } else if si_fuel > 0.0 && res == "silicon" {
+                feeds.push([1, 3]);
+                internal_res.push(res.clone());
             } else {
                 let feed = [od.size + 1, at[1] + if od.size == 3 { 2 * i as i32 - 1 } else { i as i32 }];
                 strip.inlet(res, burn * 1.1, feed, L, false)?;
                 feeds.push(feed);
             }
         }
-        // The three-tile dome can pass the underflow's side output directly.
-        // There is no alternate outlet on the other side of the gate.
         if fuel > 0.0 {
             let p = strip.lay.ports.products.get_mut("phase-fabric")?;
             p.surplus = Some((fuel - od.fuel.get("phase-fabric")? * od.mult).max(0.0));
         }
-        booster(strip, od, at, feeds, (fuel > 0.0).then(|| vec!["phase-fabric".into()]))?;
+        booster(strip, od, at, feeds, (!internal_res.is_empty()).then_some(internal_res))?;
     }
     Some(())
 }
@@ -355,4 +392,61 @@ fn build(family: Family, fed: &Fed, od: Option<&Overdrive>, double: bool) -> Opt
         }
     }
     strip.finish(fed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{feed, plan, Overdrive};
+    use indexmap::indexmap;
+
+    #[test]
+    fn debug_fuel_phase() {
+        let weaver = Stage {
+            block: "phase-weaver".into(),
+            key: "pw".into(),
+            out: "phase-fabric".into(),
+            size: 2,
+            count: 96.0,
+            power: true,
+            boost: 2.5,
+            inputs: indexmap! { "thorium".into() => 5.0, "sand".into() => 12.5 },
+            item_outputs: indexmap! { "phase-fabric".into() => 1.25 },
+            ..Default::default()
+        };
+        let si = Stage {
+            block: "silicon-smelter".into(),
+            key: "si".into(),
+            out: "silicon".into(),
+            size: 2,
+            count: 1.0,
+            power: true,
+            boost: 2.5,
+            inputs: indexmap! { "coal".into() => 3.75, "sand".into() => 7.5 },
+            item_outputs: indexmap! { "silicon".into() => 3.75 },
+            ..Default::default()
+        };
+        let primary = indexmap! { weaver.out.clone() => weaver.key.clone(), si.out.clone() => si.key.clone() };
+        let targets = indexmap! { weaver.out.clone() => 120.0 };
+        let p = plan(&[weaver, si], &targets, &primary, &Default::default()).unwrap();
+        let od = Overdrive {
+            block: "overdrive-dome".into(),
+            size: 3,
+            mult: 2.5,
+            range: 25.0,
+            fuel: indexmap! { "phase-fabric".into() => 0.2, "silicon".into() => 0.2 },
+            internal: Some(indexmap! { "phase-fabric".into() => 0.55, "silicon".into() => 0.55 }),
+            ..Default::default()
+        };
+        let mut fed = feed(&p, 13.0, &crate::types::FeedOpts { extra: od.internal.clone().unwrap(), ..Default::default() });
+        fed.raw.insert("coal".into(), 0.55);
+        fed.raw.insert("sand".into(), 10.0 * (120.0 / 13.0 + 0.55) + 1.1);
+        fed.raw.insert("thorium".into(), 4.0 * (120.0 / 13.0 + 0.55));
+        let lay = build(Family::Phase, &fed, Some(&od), true);
+        eprintln!("build(13, true) is_some={}", lay.is_some());
+        if let Some(l) = lay { eprintln!("w={} h={}", l.width, l.height); }
+        let res = crate::factory::factory_core(&p, &crate::types::FactoryOpts { combine: true, overdrive: Some(od), ..Default::default() }).unwrap();
+        let out = res.ok().unwrap();
+        eprintln!("factory_core copies={} w={} h={}", out.copies, out.lay.width, out.lay.height);
+    }
 }
