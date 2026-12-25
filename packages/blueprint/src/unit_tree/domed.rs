@@ -1,27 +1,27 @@
-//! One dome over a complete T5 line: up to 0.5 units/min from a 27×28 block.
+//! One dome over a complete T5 line: up to 0.5 units/min from a 32×28 block.
 //!
 //! ```text
 //! y18–27  extractors and cryofluid mixers in face contact (water needs no pipes)
-//! y14–17  compressors on top of the last two reconstructors, dome, kiln, press
+//! y14–17  compressors on top of the last two reconstructors; dome, kiln and press to the west
 //! y7–15   the payload chain, left to right, all on one floor
-//! y6      unloaders between the hub and the chain
-//! y3–5    the hub: vaults and surge smelters, linked by unloaders
-//! y1–2    smelters and weavers with their own belts, dumping into the hub
+//! y3–6    two vaults, the surge smelters and the unloaders between them and the chain
+//! y0–2    smelters and weavers, each with its own inlets
+//! x0–3    five more smelters
 //! ```
 //!
-//! A vault holds each item separately, so no item can block another. Copper and thorium enter at
+//! Unloaders cannot fill a vault, so smelters and weavers dump into bridges that end there. A
+//! vault holds each item separately, so no item can block another. Copper and thorium enter at
 //! the exact rate of the product; the other feeds have some slack to fill the buffers.
 
 use indexmap::IndexMap;
 
 use super::{power_tree, Pack};
 use crate::consts::{L, PHASE, R, SERPULO_BRIDGE, SIDES, U};
-use crate::js::Truthy;
 use crate::shared::append;
 use crate::types::{Config, Fed, Lay, Overdrive, OverdrivePorts, Port, Ports};
 
 const D: i32 = 3;
-/// 0.5 units/min: eight smelters, three surge smelters and three weavers at up to 99% load.
+/// 0.5 units/min: every bank has the crafters for it.
 const MAX_RATE: f64 = 0.5 / 60.0;
 /// Extra supply that fills buffers and hides whole-item jitter.
 const SLACK: f64 = 1.05;
@@ -59,12 +59,20 @@ impl Pack {
 
     fn bridged(&mut self, res: &str, rate: f64, points: &[(i32, i32)], rot: i32) {
         self.hops(SERPULO_BRIDGE, points, rot);
-        append(&mut self.items, res.to_string(), port(points[0], rate, rot, SERPULO_BRIDGE));
+        append(
+            &mut self.items,
+            res.to_string(),
+            port(points[0], rate, rot, SERPULO_BRIDGE),
+        );
     }
 
     fn oil(&mut self, rate: f64, points: &[(i32, i32)], rot: i32) {
         self.hops("bridge-conduit", points, rot);
-        append(&mut self.liquids, "oil".to_string(), port(points[0], rate, rot, "bridge-conduit"));
+        append(
+            &mut self.liquids,
+            "oil".to_string(),
+            port(points[0], rate, rot, "bridge-conduit"),
+        );
     }
 }
 
@@ -176,7 +184,11 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     let alloy = total("surge-alloy") * u / 3.0;
     for x in [17, 21, 29] {
         boosted.push(pk.machine("surge-smelter", x, 3));
-        for (dx, k, n) in [(0, "copper", 3.0), (1, "lead", 4.0 * SLACK), (2, "titanium", 2.0 * SLACK)] {
+        for (dx, k, n) in [
+            (0, "copper", 3.0),
+            (1, "lead", 4.0 * SLACK),
+            (2, "titanium", 2.0 * SLACK),
+        ] {
             // Armored belts refuse what the machines beside them make.
             pk.inlet(k, alloy * n, x + dx, 0, U);
             for y in [1, 2] {
@@ -228,7 +240,10 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
 
     let row = |y: i32, to: i32| (0..to).map(move |x| (x, y, R)).collect::<Vec<_>>();
     // The starter's own raw items land on its top face. Bridges pass the smelter below them.
-    let own = chain[0].inputs.keys().filter(|k| !["silicon", "metaglass"].contains(&k.as_str()));
+    let own = chain[0]
+        .inputs
+        .keys()
+        .filter(|k| !["silicon", "metaglass"].contains(&k.as_str()));
     let paths: [&[(i32, i32)]; 2] = [&[(0, 10), (4, 10), (5, 10)], &[(0, 11), (4, 11), (6, 11), (6, 10)]];
     for (k, path) in own.zip(paths) {
         pk.bridged(k, base(k) * 1.5, path, R);
@@ -270,11 +285,20 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     append(&mut pk.items, "titanium".to_string(), west);
     pk.unload(18, 15, Some("titanium"));
     // The other three: two from a bridge down their gap, the last from the edge.
-    pk.bridged("titanium", plastic * 4.0 * SLACK, &[(25, 27), (25, 23), (25, 19), (25, 17)], D);
+    pk.bridged(
+        "titanium",
+        plastic * 4.0 * SLACK,
+        &[(25, 27), (25, 23), (25, 19), (25, 17)],
+        D,
+    );
     pk.belt("titanium", plastic * 2.0 * SLACK, &[(31, 16, L)]);
     // A bridge conduit never unloads towards its source, so it takes a conduit to serve both
     // sides. The plated run passes the extractors without taking their water.
-    pk.oil(plastic * 3.0 * 15.0 * SLACK, &[(0, 16), (1, 16), (5, 16), (9, 16), (13, 16), (17, 16)], R);
+    pk.oil(
+        plastic * 3.0 * 15.0 * SLACK,
+        &[(0, 16), (1, 16), (5, 16), (9, 16), (13, 16), (17, 16)],
+        R,
+    );
     for x in [18, 19] {
         pk.p("liquid-router", x, 16);
     }
@@ -343,7 +367,6 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     if !pk.valid {
         return None;
     }
-    // Payloads leave eastwards; nothing may stand there.
     let node = power_tree(&mut pk)?;
     if (pk.width, pk.height) != (32, 28) {
         return None;
@@ -365,7 +388,6 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
         liquids: pk.liquids,
         ..Default::default()
     };
-    debug_assert!(!product.naval.truthy() || ports.products[res].naval.truthy());
     Some(Lay {
         tiles: pk.tiles,
         width: pk.width,

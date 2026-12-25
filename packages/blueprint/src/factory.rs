@@ -1157,8 +1157,7 @@ impl Core {
         Ok(lay.map(|lay| FactoryOut::with_phase(fed, lay, true, copies)))
     }
 
-    /// A complete T5 line under one dome. No other domed T5 layout is as small, even at the
-    /// lowest rates, so a match ends the search.
+    /// A complete T5 line under one dome.
     fn try_domed_t5(&self) -> Result<Option<FactoryOut>, String> {
         let FactoryCtx { plan, opts } = self.ctx.as_ref();
         let Some(od) = &self.overdrive else { return Ok(None) };
@@ -2300,9 +2299,6 @@ impl Core {
         let opts = &ctx.opts;
         let first = self.sized(1.0, 1.0, None)?;
         self.why = first.why.clone();
-        if let Some(domed) = self.try_domed_t5()? {
-            return Ok(Ok(domed));
-        }
         // Whole buildings make transport load nonmonotonic. Check each copy
         // count for normal requests; use a bounded search for very large rates.
         let scan = 64.0;
@@ -2702,7 +2698,19 @@ pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, St
         opts: opts.clone(),
     });
     let mut core = Core::new(ctx);
+    let domed = core.try_domed_t5()?;
+    // Only a trickle leaves the general search so few crafters that it can win.
+    let domed = match domed {
+        Some(d) if plan.targets.values().any(|&rate| rate > 0.15 / 60.0) => return Ok(Ok(d)),
+        d => d,
+    };
     let result = core.run()?.map(|winner| core.prefer_weaver_bank(winner));
+    if let Some(d) = domed {
+        return Ok(Ok(match result {
+            Ok(winner) if !better(&d, &winner) => winner,
+            _ => d,
+        }));
+    }
     // Compact the chosen module, not the copy search: a cheaper repeated
     // module must not displace a single factory with shared raw inlets.
     if opts.erekir || opts.overdrive.is_some() || opts.generation.is_some() || opts.input_vault {
