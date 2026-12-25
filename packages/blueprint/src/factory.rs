@@ -268,6 +268,12 @@ fn hub_inputs_fit(lay: &Lay) -> bool {
         .values()
         .flatten()
         .all(|port| port.block != "armored-conveyor" || port.rate <= 10.0 + 1e-9)
+        && (!STRICT.get() || {
+            // Judge what is exported: minimizing rewrites some of the packer's bridges.
+            let mut lay = lay.clone();
+            minimize_phases(&mut lay, BUS_MAX);
+            hub_ends_deliver(&lay)
+        })
 }
 
 /// A chain's last bridge only unloads into a neighbor that takes items, never back toward a sender.
