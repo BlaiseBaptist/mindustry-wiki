@@ -397,7 +397,7 @@ fn raw_rate(fed: &Fed, k: &str) -> f64 {
 pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
     if fed.stages.last()?.lane.as_ref()?.len() == 5 {
         let mut best: Option<Lay> = None;
-        for trunk in [35, 36, 37] {
+        for trunk in [35, 36, 37, 38, 39, 40] {
             if let Some(l) = dense::pack_12w_compact(fed, dense::Shelf { phase: 10, surge: 18, silicon: 23, trunk }) {
                 if best.as_ref().is_none_or(|b| l.width * l.height < b.width * b.height) {
                     best = Some(l);

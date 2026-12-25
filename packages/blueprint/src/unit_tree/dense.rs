@@ -213,11 +213,7 @@ pub(super) fn pack_10w(fed: &Fed) -> Option<Lay> {
     }
     let count = |s: &Stage| (product.rate / unit_capacity(s) - 1e-9).ceil();
     let banks = (product.rate * 300.0 - 1e-9).ceil() as i32;
-    let supported = match res.as_str() {
-        "reign" | "toxopid" => true,
-        "corvus" | "eclipse" | "oct" | "omura" | "navanax" => (product.rate * 60.0 - 1.0).abs() < 1e-8,
-        _ => false,
-    };
+    let supported = ["reign", "toxopid", "corvus", "eclipse", "oct", "omura", "navanax"].contains(&res.as_str());
     if !(3..=5).contains(&banks) || count(&chain[4]) > banks as f64 || !supported {
         return None;
     }
@@ -450,11 +446,7 @@ pub(super) fn pack_12w_compact(fed: &Fed, shelf: Shelf) -> Option<Lay> {
     }
     let count = |s: &Stage| (product.rate / unit_capacity(s) - 1e-9).ceil();
     let banks = (product.rate * 300.0 - 1e-9).ceil() as i32;
-    let supported = match res.as_str() {
-        "reign" | "toxopid" => true,
-        "corvus" | "eclipse" | "oct" | "omura" | "navanax" => (product.rate * 60.0 - 1.0).abs() < 1e-8,
-        _ => false,
-    };
+    let supported = ["reign", "toxopid", "corvus", "eclipse", "oct", "omura", "navanax"].contains(&res.as_str());
     if !(3..=5).contains(&banks) || count(&chain[4]) > banks as f64 || !supported {
         return None;
     }
@@ -533,7 +525,9 @@ pub(super) fn pack_12w_compact(fed: &Fed, shelf: Shelf) -> Option<Lay> {
     pk.to_starters = true;
     let shift = 6 * (banks - 5);
     let reach = 2 * (banks - if split { 2 } else { 1 });
-    pk.trunk(29 + shift, trunk_y, reach, &|i| i == 0 || (!split && i == 4 && i < reach));
+    pk.trunk(29 + shift, trunk_y, reach, &|i| {
+        i == 0 || (!split && i < reach && i == if banks == 4 { 2 } else { 4 })
+    });
     let sy = trunk_y - 5;
     let c0_unit = chain[0].unit_config.clone();
     pk.unit(0, 20 + shift, sy, R);
@@ -550,8 +544,9 @@ pub(super) fn pack_12w_compact(fed: &Fed, shelf: Shelf) -> Option<Lay> {
             pk.raw(lower, k, if nova { 2.0 } else { 1.0 });
         }
     }
+    let side_x = if banks == 3 { 2 } else { 10 + shift };
     if nova {
-        let sm = pk.machine("silicon-smelter", 10 + shift, sy);
+        let sm = pk.machine("silicon-smelter", side_x, sy);
         pk.raw(sm, "coal", 1.5);
         pk.raw(sm, "sand", 3.0);
     }
@@ -580,7 +575,7 @@ pub(super) fn pack_12w_compact(fed: &Fed, shelf: Shelf) -> Option<Lay> {
     pk.send(&[kiln], u2, "metaglass");
     pk.raw(u2, "titanium", 2.7);
     if chain[0].inputs.get("metaglass").is_some_and(|v| v.truthy()) {
-        let k = pk.machine("kiln", 10 + shift, sy);
+        let k = pk.machine("kiln", side_x, sy);
         pk.raw(k, "sand", 2.0);
         pk.raw(k, "lead", 2.0);
         pk.unit(0, 23 + shift, sy - 3, U);
