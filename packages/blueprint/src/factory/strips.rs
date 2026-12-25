@@ -564,36 +564,33 @@ mod tests {
     use crate::{feed, plan, Overdrive};
     use indexmap::indexmap;
 
-    #[test]
-    fn debug_fuel_phase() {
-        let weaver = Stage {
-            block: "phase-weaver".into(),
-            key: "pw".into(),
-            out: "phase-fabric".into(),
-            size: 2,
-            count: 96.0,
-            power: true,
-            boost: 2.5,
-            inputs: indexmap! { "thorium".into() => 5.0, "sand".into() => 12.5 },
-            item_outputs: indexmap! { "phase-fabric".into() => 1.25 },
-            ..Default::default()
-        };
-        let si = Stage {
-            block: "silicon-smelter".into(),
-            key: "si".into(),
-            out: "silicon".into(),
-            size: 2,
+    fn stage(block: &str, out: &str, size: i32, boost: f64, inputs: &[(&str, f64)], rate: f64) -> Stage {
+        Stage {
+            block: block.into(),
+            key: block.into(),
+            out: out.into(),
+            size,
             count: 1.0,
             power: true,
-            boost: 2.5,
-            inputs: indexmap! { "coal".into() => 3.75, "sand".into() => 7.5 },
-            item_outputs: indexmap! { "silicon".into() => 3.75 },
+            boost,
+            inputs: inputs.iter().map(|&(k, v)| (k.into(), v * boost)).collect(),
+            item_outputs: indexmap! { out.into() => rate * boost },
             ..Default::default()
-        };
-        let primary = indexmap! { weaver.out.clone() => weaver.key.clone(), si.out.clone() => si.key.clone() };
-        let targets = indexmap! { weaver.out.clone() => 120.0 };
-        let p = plan(&[weaver, si], &targets, &primary, &Default::default()).unwrap();
-        let od = Overdrive {
+        }
+    }
+
+    #[test]
+    fn direct_strips_build_and_balance_all_families() {
+        // 1. Plain & fueled Phase
+        let pw = stage("phase-weaver", "phase-fabric", 2, 1.0, PHASE_INPUTS, 0.5);
+        let p = plan(&[pw], &indexmap! { "phase-fabric".into() => 120.0 }, &indexmap! { "phase-fabric".into() => "phase-weaver".into() }, &Default::default()).unwrap();
+        let fed = feed(&p, 12.0, &Default::default());
+        let lay = build(Family::Phase, &fed, None, true).unwrap();
+        assert_eq!((lay.width, lay.height), (7, 25));
+
+        let pw_od = stage("phase-weaver", "phase-fabric", 2, 2.5, PHASE_INPUTS, 0.5);
+        let si_od = stage("silicon-smelter", "silicon", 2, 2.5, SI_INPUTS, 1.5);
+        let od_dome = Overdrive {
             block: "overdrive-dome".into(),
             size: 3,
             mult: 2.5,
@@ -602,15 +599,71 @@ mod tests {
             internal: Some(indexmap! { "phase-fabric".into() => 0.55, "silicon".into() => 0.55 }),
             ..Default::default()
         };
-        let mut fed = feed(&p, 13.0, &crate::types::FeedOpts { extra: od.internal.clone().unwrap(), ..Default::default() });
-        fed.raw.insert("coal".into(), 0.55);
-        fed.raw.insert("sand".into(), 10.0 * (120.0 / 13.0 + 0.55) + 1.1);
-        fed.raw.insert("thorium".into(), 4.0 * (120.0 / 13.0 + 0.55));
-        let lay = build(Family::Phase, &fed, Some(&od), true);
-        eprintln!("build(13, true) is_some={}", lay.is_some());
-        if let Some(l) = lay { eprintln!("w={} h={}", l.width, l.height); }
-        let res = crate::factory::factory_core(&p, &crate::types::FactoryOpts { combine: true, overdrive: Some(od), ..Default::default() }).unwrap();
-        let out = res.ok().unwrap();
-        eprintln!("factory_core copies={} w={} h={}", out.copies, out.lay.width, out.lay.height);
+        let p_fuel = plan(
+            &[pw_od, si_od],
+            &indexmap! { "phase-fabric".into() => 120.0, "silicon".into() => 0.0 },
+            &indexmap! { "phase-fabric".into() => "phase-weaver".into(), "silicon".into() => "silicon-smelter".into() },
+            &Default::default(),
+        ).unwrap();
+        let mut fed_fuel = feed(&p_fuel, 13.0, &crate::types::FeedOpts { extra: od_dome.internal.clone().unwrap(), ..Default::default() });
+        fed_fuel.raw.insert("coal".into(), 0.55);
+        fed_fuel.raw.insert("sand".into(), 10.0 * (120.0 / 13.0 + 0.55) + 1.1);
+        fed_fuel.raw.insert("thorium".into(), 4.0 * (120.0 / 13.0 + 0.55));
+        let lay_fuel = build(Family::Phase, &fed_fuel, Some(&od_dome), true).unwrap();
+        assert_eq!((lay_fuel.width, lay_fuel.height), (7, 19));
+        assert!(lay_fuel.ports.products.contains_key("silicon"));
+
+        // 2. Surge with centered overdrive-projector
+        let si_proj = stage("silicon-smelter", "silicon", 2, 2.25, SI_INPUTS, 1.5);
+        let su_proj = stage("surge-smelter", "surge-alloy", 3, 2.25, SURGE_INPUTS, 0.8);
+        let od_proj = Overdrive {
+            block: "overdrive-projector".into(),
+            size: 2,
+            mult: 2.25,
+            range: 12.5,
+            fuel: indexmap! { "phase-fabric".into() => 0.15 },
+            ..Default::default()
+        };
+        let p_proj = plan(
+            &[si_proj, su_proj],
+            &indexmap! { "surge-alloy".into() => 120.0 },
+            &indexmap! { "silicon".into() => "silicon-smelter".into(), "surge-alloy".into() => "surge-smelter".into() },
+            &Default::default(),
+        ).unwrap();
+        let fed_proj = feed(&p_proj, 17.0, &Default::default());
+        let lay_proj = build(Family::Surge, &fed_proj, Some(&od_proj), true).unwrap();
+        assert_eq!((lay_proj.width, lay_proj.height), (11, 20));
+
+        // 3. SurgeExternal & AlloyGlass & GlassPhase
+        let su_ext = stage("surge-smelter", "surge-alloy", 3, 1.0, SURGE_INPUTS, 0.8);
+        let p_ext = plan(&[su_ext], &indexmap! { "surge-alloy".into() => 24.0 }, &indexmap! { "surge-alloy".into() => "surge-smelter".into() }, &Default::default()).unwrap();
+        let fed_ext = feed(&p_ext, 3.0, &Default::default());
+        let lay_ext = build(Family::SurgeExternal, &fed_ext, None, true).unwrap();
+        assert_eq!((lay_ext.width, lay_ext.height), (11, 25));
+
+        let si = stage("silicon-smelter", "silicon", 2, 1.0, SI_INPUTS, 1.5);
+        let su = stage("surge-smelter", "surge-alloy", 3, 1.0, SURGE_INPUTS, 0.8);
+        let ki = stage("kiln", "metaglass", 2, 1.0, KILN_INPUTS, 2.0);
+        let p_ag = plan(
+            &[si, su, ki],
+            &indexmap! { "surge-alloy".into() => 120.0, "metaglass".into() => 12.0 },
+            &indexmap! { "silicon".into() => "silicon-smelter".into(), "surge-alloy".into() => "surge-smelter".into(), "metaglass".into() => "kiln".into() },
+            &Default::default(),
+        ).unwrap();
+        let fed_ag = feed(&p_ag, 13.0, &Default::default());
+        let lay_ag = build(Family::AlloyGlass, &fed_ag, None, true).unwrap();
+        assert_eq!((lay_ag.width, lay_ag.height), (11, 57));
+
+        let pw_gp = stage("phase-weaver", "phase-fabric", 2, 1.0, PHASE_INPUTS, 0.5);
+        let ki_gp = stage("kiln", "metaglass", 2, 1.0, KILN_INPUTS, 2.0);
+        let p_gp = plan(
+            &[pw_gp, ki_gp],
+            &indexmap! { "metaglass".into() => 24.0, "phase-fabric".into() => 1.0 },
+            &indexmap! { "phase-fabric".into() => "phase-weaver".into(), "metaglass".into() => "kiln".into() },
+            &Default::default(),
+        ).unwrap();
+        let fed_gp = feed(&p_gp, 3.0, &Default::default());
+        let lay_gp = build(Family::GlassPhase, &fed_gp, None, false).unwrap();
+        assert_eq!((lay_gp.width, lay_gp.height), (4, 13));
     }
 }
