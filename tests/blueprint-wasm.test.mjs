@@ -146,7 +146,8 @@ test('compact T5 factories retain their payload chain, cooling choice and aggreg
       const { tiles, ports, width, height } = bp.lay;
       assert.ok(width * height * bp.copies <= budget, unit);
       assert.ok(Math.abs(ports.products[unit].rate * bp.copies * 60 - 2) < 1e-9, unit);
-      assert.equal(tiles.filter(t => t.block.endsWith('-reconstructor')).length, 4);
+      // Strips share the lower tiers between several T5s, so count tiers rather than blocks.
+      assert.equal(new Set(tiles.map(t => t.block).filter(b => b.endsWith('-reconstructor'))).size, 4);
       assert.equal(tiles.some(t => t.block === 'cryofluid-mixer'), !option.includes('raw='));
       assert.equal(tiles.some(t => t.block === 'overdrive-dome'), option.includes('od='));
     }
