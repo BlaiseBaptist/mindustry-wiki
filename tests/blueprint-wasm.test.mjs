@@ -569,3 +569,15 @@ test('tiled exports keep a power link free and inlet feeders clear of weavers', 
     }
   }
 });
+
+test('liquid products from dry inputs keep a labelled output', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  for (const [res, rate, options] of [['oil', 120, 'use.oil=spore-press&raw=spore-pod'],
+    ['slag', 30, 'use.slag=melter'], ['slag', 150, 'use.slag=melter'],
+    ['cryofluid', 120, 'use.water=water-extractor']]) {
+    const { lay, copies } = await generate(`${res}=${rate}&p=serpulo&${options}`);
+    assert.ok(Math.abs(lay.ports.products[res]?.rate * copies - rate) < 1e-9, `${res}=${rate} has no output`);
+  }
+});

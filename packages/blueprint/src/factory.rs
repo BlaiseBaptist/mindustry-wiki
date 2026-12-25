@@ -2528,7 +2528,8 @@ impl Core {
         let hub_eligible = self.combine && !self.erekir && self.generation().is_none() && self.has_bus;
         // The neural packer gets raw items, not external liquids. Its dry hub can
         // otherwise win on area with no water/oil inlet (or no liquid outlet).
-        let wet_production = plan.unit_lanes.is_empty() && !first.liquids.is_empty();
+        let wet_production = plan.unit_lanes.is_empty()
+            && (!first.liquids.is_empty() || first.products.values().any(|p| p.kind == "liquid"));
         let nn_combined = if hub_eligible && self.overdrive.is_none() && !wet_production {
             run_nn_packer(&first, self.jam_free, opts.wasm_seed).filter(hub_inputs_fit)
         } else {
