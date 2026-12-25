@@ -2321,7 +2321,10 @@ impl Core {
             let mut f = self.try_layout(&fed, copies, false)?;
             if self.banks && !self.erekir && self.overdrive.is_none() && self.generation().is_none() {
                 if let Some(lay) = crate::layout::wet_layout(&fed) {
-                    if fits_schem(&lay) && inlets_packed(&lay) && f.as_ref().is_none_or(|o| area(&lay) < area(&o.lay)) {
+                    if fits_schem(&lay)
+                        && (copies == 1.0 || inlets_packed(&lay))
+                        && f.as_ref().is_none_or(|o| area(&lay) < area(&o.lay))
+                    {
                         let phase = lay.phase;
                         f = Some(FactoryOut::with_phase(fed.clone(), lay, phase, copies));
                         self.banked = true;

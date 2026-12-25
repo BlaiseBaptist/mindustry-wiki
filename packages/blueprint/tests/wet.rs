@@ -54,8 +54,8 @@ fn mixers_share_water_without_losing_the_odd_last_machine() {
         let rate = 12.0 * n as f64;
         let lay = build(&[mixer(n as f64)], rate);
         assert!(lay.width * lay.height <= 15 * n + 5);
-        assert_eq!(lay.ports.liquids["water"][0].rate, rate);
-        assert_eq!(lay.ports.items["titanium"][0].rate, n as f64 / 2.);
+        assert_eq!(lay.ports.liquids["water"].iter().map(|f| f.rate).sum::<f64>(), rate);
+        assert_eq!(lay.ports.items["titanium"].iter().map(|f| f.rate).sum::<f64>(), n as f64 / 2.);
         assert_eq!(
             lay.tiles.iter().filter(|t| t.block == "cryofluid-mixer").count(),
             n as usize

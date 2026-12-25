@@ -321,7 +321,11 @@ impl<'a> Ctx<'a> {
         let mut a = a;
         let dx = sgn(bx - self.ts[a].x);
         let dy = sgn(by - self.ts[a].y);
-        let range = if self.ts[a].block == PHASE { 12 } else { 4 };
+        let range = if matches!(self.ts[a].block.as_str(), PHASE | "phase-conduit") {
+            12
+        } else {
+            4
+        };
         if self.ts[a].block != self.ts[b].block || (dx != 0 && dy != 0) || a == b {
             return Err("invalid item bridge link".into());
         }
