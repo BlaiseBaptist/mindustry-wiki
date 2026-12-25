@@ -396,9 +396,6 @@ fn raw_rate(fed: &Fed, k: &str) -> f64 {
 /// on an outside face, and every new branch starts with a full 3x3 throat.
 pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
     if fed.stages.last()?.lane.as_ref()?.len() == 5 {
-        if let Some(l) = dense::pack_cryo_3bank(fed) {
-            return Some(l);
-        }
         let mut best: Option<Lay> = None;
         for trunk in [35, 36, 37] {
             if let Some(l) = dense::pack_12w_compact(fed, dense::Shelf { phase: 10, surge: 18, silicon: 23, trunk }) {

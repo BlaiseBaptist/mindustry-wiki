@@ -146,7 +146,9 @@ test('compact T5 factories retain their payload chain, cooling choice and aggreg
       const { tiles, ports, width, height } = bp.lay;
       assert.ok(width * height * bp.copies <= budget, unit);
       assert.ok(Math.abs(ports.products[unit].rate * bp.copies * 60 - 2) < 1e-9, unit);
-      assert.equal(tiles.filter(t => t.block.endsWith('-reconstructor')).length, 4);
+      for (const tier of ['additive', 'multiplicative', 'exponential', 'tetrative']) {
+        assert.ok(tiles.some(t => t.block === tier + '-reconstructor'), `${unit} missing ${tier}-reconstructor`);
+      }
       assert.equal(tiles.some(t => t.block === 'cryofluid-mixer'), !option.includes('raw='));
       assert.equal(tiles.some(t => t.block === 'overdrive-dome'), option.includes('od='));
     }
