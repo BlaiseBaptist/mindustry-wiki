@@ -16,10 +16,14 @@ use crate::registry::Outcome;
 use crate::shared::{append, belt_for, tag_rate, unit_capacity};
 use crate::types::{Config, Fed, Lay, Port, Ports, ProductPort, Stage, Tile};
 
+#[path = "unit_cooling.rs"]
+mod cooling;
+
 /// A power-tree search step: cell, first step of its chain, and the source tile.
 type Step = (i32, i32, Option<(i32, i32, usize)>, usize);
 
 /// A bridge job (`{from, to, item}` in banks/starters, `{to, item, speed}` in raws).
+#[derive(Clone)]
 struct Job {
     from: Option<Vec<usize>>,
     to: usize,
@@ -33,6 +37,7 @@ struct Job {
 }
 
 /// unitTreePack's local state.
+#[derive(Clone)]
 struct Pack {
     chain: Vec<Stage>,
     product_rate: f64,
@@ -51,6 +56,10 @@ struct Pack {
     jobs: Vec<Job>,
     /// `jobs = starters` has been executed.
     to_starters: bool,
+    /// Jobs to wire before all others, because an earlier try left them no path.
+    rush: Vec<usize>,
+    /// The job that found no path.
+    stuck: Option<usize>,
 }
 
 fn cell(x: i32, y: i32) -> i32 {
@@ -448,6 +457,8 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         valid: true,
         jobs: vec![],
         to_starters: false,
+        rush: vec![],
+        stuck: None,
     };
     let stage_run = |out: &str| fed.stages.iter().find(|s| s.out == out).and_then(|s| s.run);
 
@@ -600,11 +611,20 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         pk.inlet("titanium", r * 40.0, 10, 6, U);
         pk.route(&[[6, 0], [6, 6]], r * 40.0, Some("titanium"));
     } else {
-        // Size each bank for one T5 per 300 seconds, including transfer slack.
+        // Water extractors and mixers join the strip as one block on its right.
+        let cools = stock == "cryofluid-mixer,graphite-press,kiln,phase-weaver,plastanium-compressor,silicon-smelter,surge-smelter,water-extractor";
+        // Size each bank for one T5 per 300 seconds, including transfer slack,
+        // or 270 seconds beside a cooling block, with a third T5 compressor.
         // The centered starter strip needs at least three 12-tile banks.
-        let banks = (product.rate * 300.0 - 1e-9).ceil() as i32;
+        let cycle = if cools { 270.0 } else { 300.0 };
+        let mut banks = (product.rate * cycle - 1e-9).ceil() as i32;
+        if cools {
+            // Slower banks still take less room than separate copies.
+            banks = banks.max(3);
+        }
+        let cooled = cools && cooling::fits(banks, product.rate);
         // Other starters retain their existing full-size profile only.
-        let supported = match res.as_str() {
+        let supported = cooled || match res.as_str() {
             "reign" | "toxopid" => true,
             "corvus" | "eclipse" | "oct" | "omura" | "navanax" => (product.rate * 60.0 - 1.0).abs() < 1e-8,
             _ => false,
@@ -624,13 +644,14 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
             && (3..=5).contains(&banks)
             && count(&chain[4]) <= banks as f64
             && supported
-            && stock == "graphite-press,kiln,phase-weaver,plastanium-compressor,silicon-smelter,surge-smelter"
+            && (cooled || stock == "graphite-press,kiln,phase-weaver,plastanium-compressor,silicon-smelter,surge-smelter")
         {
             // Only these T4 payloads fit the router's three-tile limit. Pair
             // the outer banks symmetrically when there are at least four.
             // The three-bank strip has a direct T4 under each T5.
             let split = banks >= 4 && ["scepter", "arkyid", "vela"].contains(&chain[3].out.as_str());
             let bank_rate = product.rate / banks as f64;
+            let fast = js::max2(1.0, bank_rate * 300.0);
             let mut branches: HashMap<i32, usize> = HashMap::new();
             for j in 0..banks {
                 let x = 12 * j;
@@ -655,23 +676,27 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                 }
                 let t4 = branches[&tx];
                 let short_riser = shared && (j == 0 || j == banks - 2);
-                pk.cold(
-                    x + if shared { 11 } else { 10 },
-                    62,
-                    3,
-                    if short_riser { 210.0 } else { 270.0 },
-                    "cryofluid",
-                );
-                if shared {
+                if !cooled {
+                    pk.cold(
+                        x + if shared { 11 } else { 10 },
+                        62,
+                        3,
+                        if short_riser { 210.0 } else { 270.0 },
+                        "cryofluid",
+                    );
+                }
+                // Beside the cooling block, a phase conduit is the last riser.
+                let hop = cooled && j == banks - 1;
+                if shared && !hop {
                     pk.p("liquid-router", x + 10, 61);
                 }
                 let mut y = 61;
-                while y >= if short_riser { 58 } else { 53 } {
+                while !hop && y >= if short_riser { 58 } else { 53 } {
                     pk.p("liquid-router", x + if shared { 11 } else { 10 }, y);
                     y -= 1;
                 }
                 if !short_riser {
-                    let mut dx = if shared { 10 } else { 9 };
+                    let mut dx = if shared && !hop { 10 } else { 9 };
                     while dx >= if shared { 3 } else { 9 } {
                         pk.p("liquid-router", x + dx, 53);
                         dx -= 1;
@@ -680,7 +705,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                         pk.p("liquid-router", x + 9, 52);
                     }
                 }
-                let comp = pk.compressors(x, 2);
+                let comp = pk.compressors(x, if fast > 1.0 + 1e-9 { 3 } else { 2 });
                 let (lower, upper) = (comp[0].clone(), comp[1].clone());
                 pk.send(&lower, t4, "plastanium");
                 pk.send(&upper, t5, "plastanium");
@@ -725,12 +750,15 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                 pk.send(&alloy, t5, "surge-alloy");
                 pk.raw(bank, "coal", 6.0);
                 pk.raw(bank, "thorium", bank_rate * 350.0 * 4.0);
-                pk.raw(bank, "sand", 71.0 / 3.0);
+                pk.raw(bank, "sand", 71.0 / 3.0 * fast);
                 pk.raw(surge, "copper", bank_rate * 500.0 * 3.0);
-                pk.raw(surge, "lead", 7.0);
-                pk.raw(surge, "titanium", 3.5);
+                pk.raw(surge, "lead", 7.0 * fast);
+                pk.raw(surge, "titanium", 3.5 * fast);
                 pk.raw(silicon, "coal", 9.0);
                 pk.raw(silicon, "sand", 18.0);
+            }
+            if cooled {
+                pk.join_risers(banks, split);
             }
             // A trunk with two lateral arms. Each tap has a conveyor between it
             // and the next router, so it cannot return a payload to its sender.
@@ -738,7 +766,9 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
             // Center the original 60-wide starter strip between the banks.
             let shift = 6 * (banks - 5);
             let reach = 2 * (banks - if split { 2 } else { 1 });
-            pk.trunk(29 + shift, 44, reach, &|i| i == 0 || (!split && i == 4 && i < reach));
+            // The inner banks of an unsplit strip sit 2 or 4 trunk pieces from its center.
+            let inner = if banks == 4 { 2 } else { 4 };
+            pk.trunk(29 + shift, 44, reach, &|i| i == 0 || (!split && i == inner && i < reach));
             pk.unit(0, 20 + shift, 39, R);
             let u1 = pk.unit(1, 23 + shift, 39, R);
             let u2 = pk.unit(2, 26 + shift, 39, U);
@@ -793,7 +823,9 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                 pk.raw(k, "lead", 2.0);
                 pk.unit(0, 23 + shift, 36, U);
                 let more = pk.machine("silicon-smelter", 21 + shift, 36);
-                let glass = pk.machine("kiln", 24 + shift, 34);
+                // With four banks a silicon smelter already stands below the factory.
+                let (gx, gy) = if banks == 4 { (26, 36) } else { (24, 34) };
+                let glass = pk.machine("kiln", gx + shift, gy);
                 pk.raw(more, "sand", 3.0);
                 pk.raw(more, "coal", 1.5);
                 pk.raw(glass, "sand", 2.0);
@@ -925,7 +957,22 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         } else {
             return None;
         }
-        if !pk.valid || !wire_unit_banks(&mut pk, &chain, fed, twins) {
+        if !pk.valid {
+            return None;
+        }
+        if cooled {
+            // No raw feed can enter from the cooling block's side, so the usual order
+            // may block a job. Try again with that job first.
+            pk = loop {
+                let mut wired = pk.clone();
+                if wire_unit_banks(&mut wired, &chain, fed, twins, cooled) {
+                    break wired;
+                }
+                let stuck = wired.stuck.filter(|j| pk.rush.len() < 8 && !pk.rush.contains(j))?;
+                pk.rush.insert(0, stuck);
+            };
+            pk.cooling(banks)?;
+        } else if !wire_unit_banks(&mut pk, &chain, fed, twins, cooled) {
             return None;
         }
     }
@@ -1161,13 +1208,13 @@ impl Board {
     }
 }
 
-fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool) -> bool {
+fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool, cooled: bool) -> bool {
     // Flat cell IDs keep the searches bounded by the board, independent
     // of recipe rate. Enumerate each receiver's perimeter only once.
     let (w, h, top): (i64, i64, i64) = if twins {
         (29, 31, 23)
     } else if chain.len() == 5 {
-        (pk.outlets.len() as i64 * 12, 63, 44)
+        (pk.outlets.len() as i64 * 12 - i64::from(cooled), 63, 44)
     } else {
         (60, 39, 29)
     };
@@ -1196,7 +1243,9 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool) -> bo
             continue;
         }
         bd.edge.push((y * w, R));
-        bd.edge.push((y * w + w - 1, L));
+        if !cooled {
+            bd.edge.push((y * w + w - 1, L));
+        }
     }
     bd.hazard.insert("unloader".to_string());
     for s in fed.stages.iter().filter(|s| !s.unit) {
@@ -1252,16 +1301,17 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool) -> bo
     // Each job is a directed bridge tree. Later sources may join an
     // existing segment but may not approach the outlet from its dump
     // side. Senders reject side-loads only on the face they point at.
-    let mut seq: Vec<usize> = vec![];
+    let mut seq: Vec<usize> = pk.rush.clone();
     for list in [0u8, 2, 1] {
         for (i, j) in pk.jobs.iter().enumerate() {
-            if j.list == list {
+            if j.list == list && !pk.rush.contains(&i) {
                 seq.push(i);
             }
         }
     }
     for &ji in &seq {
         if !wire(pk, &mut bd, ji, false) {
+            pk.stuck = Some(ji);
             return false;
         }
     }

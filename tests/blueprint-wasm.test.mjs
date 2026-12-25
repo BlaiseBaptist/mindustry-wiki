@@ -72,6 +72,56 @@ test('fractional ground T5 trees size banks and meter their raw inputs at the re
   assert.ok(fallback.lay && fallback.copies > 1);
 });
 
+test('T5 strips make their own cryofluid in one block beside the banks', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const data = JSON.parse(readFileSync(gameData));
+  const generate = calculator(data, undefined, undefined, { backend: 'wasm' });
+  for (const [unit, perMinute, copies, banks, width] of [
+    ['reign', 0.5, 1, 3, 45], ['corvus', 0.75, 1, 4, 61], ['eclipse', 1.25, 2, 3, 47], ['oct', 2, 3, 3, 49],
+    ['navanax', 4, 5, 4, 63], ['omura', 5, 6, 4, 63], ['toxopid', 5, 6, 4, 63]
+  ]) {
+    const { copies: placed, lay } = await generate(`${unit}=${perMinute}&p=serpulo&u=min`);
+    const name = `${unit}=${perMinute}`;
+    assert.equal(placed, copies, name);
+    assert.deepEqual([lay.width, lay.height], [width, 63], name);
+    assert.equal(lay.ports.products[unit].outlets.length, banks, name);
+    // Only oil comes from outside. Water and cryofluid stay within the schematic.
+    assert.deepEqual(Object.keys(lay.ports.liquids), ['oil'], name);
+    const made = (block, liquid, each) => {
+      const n = lay.tiles.filter(t => t.block === block).length * each;
+      const need = perMinute / 60 / copies * (180 * 240 + 60 * 90);
+      assert.ok(n >= need, `${name}: ${n} ${liquid}/s for ${need}`);
+    };
+    made('water-extractor', 'water', 6.6);
+    made('cryofluid-mixer', 'cryofluid', 12);
+
+    const board = new Map();
+    for (const t of lay.tiles) {
+      const size = data.blocks[t.block]?.size ?? { vault: 3, container: 2, 'payload-router': 3, 'payload-conveyor': 3 }[t.block] ?? 1;
+      const low = (size - 1) >> 1;
+      for (let x = 0; x < size; x++) for (let y = 0; y < size; y++) {
+        const key = `${t.x - low + x},${t.y - low + y}`;
+        assert.ok(!board.has(key), `${name}: overlap at ${key}`);
+        board.set(key, t);
+      }
+    }
+    const beside = t => [[0, -1], [1, -1], [0, 2], [1, 2], [-1, 0], [-1, 1], [2, 0], [2, 1]]
+      .map(([x, y]) => board.get(`${t.x + x},${t.y + y}`)).filter(Boolean);
+    for (const t of lay.tiles.filter(t => t.block === 'water-extractor')) {
+      // An extractor dumps into any liquid block it touches that will take water.
+      const wet = beside(t).filter(n => n.block === 'liquid-router' || n.block === 'pulse-conduit' ||
+        ['bridge-conduit', 'phase-conduit'].includes(n.block) && n.config);
+      assert.equal(wet.length, 0, `${name}: extractor at ${t.x},${t.y} wets ${wet[0]?.block}`);
+    }
+    for (const t of lay.tiles.filter(t => t.block === 'cryofluid-mixer')) {
+      const near = beside(t).map(n => n.block);
+      assert.ok(near.includes('water-extractor') && near.includes('bridge-conduit') &&
+        near.some(b => b === 'unloader' || b.endsWith('conveyor')), `${name}: mixer at ${t.x},${t.y}`);
+    }
+  }
+});
+
 test('the worker renders a high-rate factory from the calculator hash without the JS generator',
   { skip: !existsSync(wasm) && 'build blueprint WASM first', timeout: 15000 }, async () => {
     const { promise, resolve } = Promise.withResolvers();
