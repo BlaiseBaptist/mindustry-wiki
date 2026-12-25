@@ -462,6 +462,7 @@ impl Core {
         Ok(candidate)
     }
 
+    // Like the T4 module above, this runs after the search.
     fn prefer_weaver_bank(&self, winner: FactoryOut) -> FactoryOut {
         let FactoryCtx { plan, opts } = self.ctx.as_ref();
         if !self.combine

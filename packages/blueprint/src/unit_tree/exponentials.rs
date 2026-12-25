@@ -1,9 +1,15 @@
-//! Serpulo T4 strip: one T1–T3 chain feeds two exponential reconstructors.
+//! Serpulo T4 units: one T1–T3 chain in the middle feeds one or two T4s that exit at the top.
 //!
-//! The T4s double as the item store. Unloaders pass their silicon and titanium
-//! to the mixers and the T3, and from the T3 on to the lower tiers, so the
-//! chain needs no feed lines of its own besides graphite, metaglass and at
-//! most one raw item for the T1.
+//! ```text
+//! top     T4s on both sides of a payload router; mixers and extractors outside them
+//! middle  T1 → T2 → T3 → payload conveyor, with the presses and the kiln in face contact
+//! sides   two rows of plastanium compressors around one oil line
+//! y0–3    silicon smelters, each with its own inlets, and a collector per side
+//! ```
+//!
+//! The T4s double as the item store. Unloaders pass their silicon and titanium to the mixers
+//! and the T3, and from the T3 on to the lower tiers. The raw feeds arrive at the exact rate
+//! of the product, which meters the output.
 use super::*;
 
 const STOCK: &str = "cryofluid-mixer,graphite-press,kiln,plastanium-compressor,silicon-smelter,water-extractor";
@@ -11,7 +17,9 @@ const STOCK: &str = "cryofluid-mixer,graphite-press,kiln,plastanium-compressor,s
 /// compressors, 29 tiles 14 and 14, and 27 tiles 12 and 12.
 const MAX_RATE: f64 = 1.25 / 60.0;
 const MIDDLE_RATE: f64 = 1.2 / 60.0;
-const NARROW_RATE: f64 = 1.04 / 60.0;
+const NARROW_RATE: f64 = 1.0 / 60.0;
+/// The narrow layout without its right half.
+const SINGLE_RATE: f64 = 0.5 / 60.0;
 
 pub(crate) fn supported(res: &str) -> bool {
     matches!(res, "scepter" | "quad" | "vela" | "sei" | "antumbra" | "arkyid" | "aegires")
@@ -78,7 +86,8 @@ pub(crate) fn pack(fed: &Fed) -> Option<Lay> {
         _ => 0,
     };
     let d = s / 2;
-    let width = 31 - 2 * s;
+    let exits = if rate <= SINGLE_RATE + 1e-9 { 1 } else { 2 };
+    let width = if exits == 1 { 18 } else { 31 - 2 * s };
     let smelters = 7 - d;
 
     // The T1 enters the T2 from the side, which leaves one cell at each inner
@@ -94,8 +103,10 @@ pub(crate) fn pack(fed: &Fed) -> Option<Lay> {
     // Graphite goes straight into the T2, metaglass straight into the T3.
     let coal = total("graphite") * 2.0;
     pk.machine("graphite-press", 13 - s, 5 - d);
-    pk.machine("graphite-press", 16 - s, 5 - d);
-    pk.unload(15 - s, 6 - d, Some("coal"));
+    if exits == 2 {
+        pk.machine("graphite-press", 16 - s, 5 - d);
+        pk.unload(15 - s, 6 - d, Some("coal"));
+    }
     // Crawler coal ends beside the right press, which takes what it can.
     // Send that press's share the same way so the T1 never runs short.
     let shared = if d == 0 && need(0, "coal") > 0.0 { coal / 2.0 } else { 0.0 };
@@ -103,6 +114,11 @@ pub(crate) fn pack(fed: &Fed) -> Option<Lay> {
         // The smelter rows leave only the column between the presses.
         armored_inlet(&mut pk, "coal", coal - shared, 14, 0);
         for (x, y, dir) in [(14, 1, U), (14, 2, U), (14, 3, U), (14, 4, R), (15, 4, U)] {
+            pk.put("armored-conveyor", x, y, 1, dir, None, false);
+        }
+    } else if exits == 1 {
+        armored_inlet(&mut pk, "coal", coal, 14, 0);
+        for (x, y, dir) in [(14, 1, U), (14, 2, U), (14, 3, U), (14, 4, L), (13, 4, L)] {
             pk.put("armored-conveyor", x, y, 1, dir, None, false);
         }
     } else {
@@ -123,12 +139,17 @@ pub(crate) fn pack(fed: &Fed) -> Option<Lay> {
     // Silicon, titanium and metaglass reach the T1 through the T3.
     for item in chain[0].inputs.keys() {
         if !["silicon", "titanium", "metaglass"].contains(&item.as_str()) {
+            if exits == 1 {
+                pk.inlet(item, need(0, item), 17, 5, L);
+                pk.put("conveyor", 16, 5, 1, U, None, false);
+                continue;
+            }
             let rate = need(0, item) + if item == "coal" { shared } else { 0.0 };
             hop(&mut pk, item, rate, &(if d > 0 { [[width - 1, 5], [17, 5]] } else { [[width - 1, 6], [18 - s, 6]] }), "east");
         }
     }
 
-    let silicon = total("silicon") / [15.0, 14.0, 12.0][s as usize];
+    let silicon = total("silicon") / if exits == 1 { 6.0 } else { [15.0, 14.0, 12.0][s as usize] };
     let plastic = need(3, "plastanium");
     // Compressors in the lower and upper row, and their individual rate. The T1
     // costs the middle layout a column on the right, so the last compressor in
@@ -137,16 +158,17 @@ pub(crate) fn pack(fed: &Fed) -> Option<Lay> {
         (0, _) => (4, 3, plastic / 14.0),
         (1, false) => (4, 4, plastic / 14.0),
         (1, true) => (3, 3, plastic / 14.0),
-        _ => (3, 3, plastic / 12.0),
+        _ => (3, 3, plastic / (6 * exits) as f64),
     };
-    let cryo = need(3, "titanium") / 750.0 * 90.0 * 60.0 / 2.0;
-    let mixer = cryo / 12.0 / 5.0 * 0.5;
+    let cryo = need(3, "titanium") / 750.0 * 90.0 * 60.0 / exits as f64;
+    let mixers = (5 - d) as f64;
+    let mixer = cryo / 12.0 / mixers * 0.5;
     let smelter = |pk: &mut Pack, x: i32| {
         pk.machine("silicon-smelter", x, 1);
         pk.inlet("coal", silicon, x, 0, U);
         pk.inlet("sand", silicon * 2.0, x + 1, 0, U);
     };
-    for right in [false, true] {
+    for right in [false, true].into_iter().take(exits) {
         let at = |x: i32, size: i32| if right { width - x - size } else { x };
         let x = |x: i32| at(x, 1);
         let pair = |x: i32| at(x, 2);
@@ -156,7 +178,7 @@ pub(crate) fn pack(fed: &Fed) -> Option<Lay> {
         let lends = s == 1 && !right;
         pk.unit(3, at(7 - s, 7), 16 - d, U);
         pk.unload(x(13 - s), 15 - d, None);
-        pk.inlet("titanium", total("titanium") / 2.0 + 4.0 * mixer, x(14 - s), 22 - d, 3);
+        pk.inlet("titanium", total("titanium") / exits as f64 + (mixers - 1.0) * mixer, x(14 - s), 22 - d, 3);
         pk.put("titanium-conveyor", x(14 - s), 21 - d, 1, outward, None, false);
 
         // Silicon: a row of smelters on the bottom edge.
@@ -206,8 +228,8 @@ pub(crate) fn pack(fed: &Fed) -> Option<Lay> {
         }
 
         // Cryofluid: the mixers take titanium back out of the T4 they cool.
-        let mixers = [(5, 16), (5, 19), (5, 21), (7, 14), (9, 13)];
-        for &(dx, y) in &mixers[..5 - d as usize] {
+        let places = [(5, 16), (5, 19), (5, 21), (7, 14), (9, 13)];
+        for &(dx, y) in &places[..5 - d as usize] {
             pk.machine("cryofluid-mixer", pair(dx - s), y - d);
         }
         pk.unload(x(6 - s), 18 - d, Some("titanium"));
@@ -312,38 +334,12 @@ mod tests {
         fed
     }
 
-    pub(super) fn draw(tiles: &[Tile]) {
-        let mut g = vec![vec!['.'; 64]; 40];
-        for t in tiles {
-            let a = js::floor_div(t.size - 1, 2);
-            let c = match t.block.as_str() {
-                "power-node" => 'n', "liquid-router" => '~', "unloader" => 'u', "phase-conveyor" => 'p',
-                "bridge-conveyor" => 'b', "pulse-conduit" => '%', "silicon-smelter" => 'S', "kiln" => 'K',
-                "plastanium-compressor" => 'P', "cryofluid-mixer" => 'C', "water-extractor" => 'W', "graphite-press" => 'G',
-                "router" => 'o', "exponential-reconstructor" => '4', "multiplicative-reconstructor" => '3',
-                "additive-reconstructor" => '2', "ground-factory" => '1', "payload-router" => 'R', "payload-conveyor" => 'Y',
-                _ => ['>', '^', '<', 'v'][t.rot as usize % 4],
-            };
-            for i in 0..t.size { for j in 0..t.size {
-                let (x, y) = (t.x - a + i, t.y - a + j);
-                if x < 0 || y < 0 { continue; }
-                let old = &mut g[y as usize][x as usize];
-                *old = if *old == '.' { c } else { '#' };
-            } }
-        }
-        for (y, r) in g.iter().enumerate().rev() {
-            let s: String = r.iter().collect();
-            if s.contains(|c| c != '.') { eprintln!("{y:2} {}", s.trim_end_matches('.')); }
-        }
-    }
-
     #[test]
     fn one_chain_serves_two_exits() {
-        for (rate, size) in [(0.75, 594), (1.0, 594), (1.2, 667), (1.25, 713)] {
+        for (rate, size) in [(0.1, 396), (0.5, 396), (0.75, 594), (1.0, 594), (1.2, 667), (1.25, 713)] {
             let lay = pack(&fed(rate)).expect("layout");
-            draw(&lay.tiles);
             let exits = lay.ports.products["scepter"].outlets.as_ref().unwrap();
-            assert_eq!(exits.len(), 2);
+            assert_eq!(exits.len(), if rate > 0.5 { 2 } else { 1 });
             assert_eq!(lay.width * lay.height, size);
         }
         assert!(pack(&fed(1.3)).is_none());
