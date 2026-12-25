@@ -54,6 +54,8 @@ struct Pack {
     to_starters: bool,
     /// Y coordinate of the payload trunk (for `wire_unit_banks` side-edge limit).
     trunk_y: i32,
+    /// Omit right-edge inlets (when an on-site block is placed to the right).
+    no_right_edge: bool,
 }
 
 fn cell(x: i32, y: i32) -> i32 {
@@ -394,6 +396,9 @@ fn raw_rate(fed: &Fed, k: &str) -> f64 {
 /// on an outside face, and every new branch starts with a full 3x3 throat.
 pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
     if fed.stages.last()?.lane.as_ref()?.len() == 5 {
+        if let Some(l) = dense::pack_cryo_3bank(fed) {
+            return Some(l);
+        }
         let mut best: Option<Lay> = None;
         for trunk in [35, 36, 37] {
             if let Some(l) = dense::pack_12w_compact(fed, dense::Shelf { phase: 10, surge: 18, silicon: 23, trunk }) {
@@ -474,6 +479,7 @@ fn pack(fed: &Fed, shelf: dense::Shelf) -> Option<Lay> {
         jobs: vec![],
         to_starters: false,
         trunk_y: 0,
+        no_right_edge: false,
     };
     let stage_run = |out: &str| fed.stages.iter().find(|s| s.out == out).and_then(|s| s.run);
 
@@ -1178,7 +1184,9 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, twins: bool) -> bo
             continue;
         }
         bd.edge.push((y * w, R));
-        bd.edge.push((y * w + w - 1, L));
+        if !pk.no_right_edge {
+            bd.edge.push((y * w + w - 1, L));
+        }
     }
     bd.hazard.insert("unloader".to_string());
     for s in fed.stages.iter().filter(|s| !s.unit) {

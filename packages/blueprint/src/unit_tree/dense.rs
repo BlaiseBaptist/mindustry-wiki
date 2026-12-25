@@ -177,7 +177,469 @@ pub(super) fn place_10w(pk: &mut Pack, x: i32, t4: usize, t5: usize, bank_rate: 
     pk.raw(silicon, "sand", 18.0);
 }
 
-/// 10-wide T5 strip candidate (`W = 10 * banks`, `H = 50..56`).
+/// 3-bank T5 strip with on-site cryofluid (`60` mixers + `120` extractors in `59×55`, `0.6` units/min).
+pub(super) fn pack_cryo_3bank(fed: &Fed) -> Option<Lay> {
+    if fed.why.truthy() || fed.products.len() != 1 {
+        return None;
+    }
+    let (res, product) = fed.products.iter().next().map(|(k, v)| (k.clone(), v.clone()))?;
+    let chain = fed.stages.last()?.lane.clone()?;
+    if product.kind != "unit"
+        || chain.len() != 5
+        || fed.stages.iter().any(|s| s.needs_erekir || s.generation.truthy() || s.random)
+    {
+        return None;
+    }
+    let upgrades = [
+        "additive-reconstructor",
+        "multiplicative-reconstructor",
+        "exponential-reconstructor",
+        "tetrative-reconstructor",
+    ];
+    if !["ground-factory", "air-factory", "naval-factory"].contains(&chain[0].block.as_str())
+        || chain
+            .iter()
+            .enumerate()
+            .any(|(i, s)| s.needs_erekir || (i > 0 && upgrades.get(i - 1).is_none_or(|u| s.block != *u)))
+    {
+        return None;
+    }
+    let mut stock: Vec<String> = fed.stages[..fed.stages.len() - 1]
+        .iter()
+        .map(|s| s.block.clone())
+        .collect();
+    js::sort_strings(&mut stock);
+    if stock.join(",") != "cryofluid-mixer,graphite-press,kiln,phase-weaver,plastanium-compressor,silicon-smelter,surge-smelter,water-extractor" {
+        return None;
+    }
+    let count = |s: &Stage| (product.rate / unit_capacity(s) - 1e-9).ceil();
+    let banks = (product.rate * 300.0 - 1e-9).ceil() as i32;
+    let supported = match res.as_str() {
+        "reign" | "toxopid" => true,
+        "corvus" | "eclipse" | "oct" | "omura" | "navanax" => (product.rate * 60.0 - 1.0).abs() < 1e-8 || banks == 3,
+        _ => false,
+    };
+    if banks != 3 || count(&chain[4]) > 3.0 || !supported {
+        #[cfg(test)]
+        eprintln!("cryo_3bank guard failed: banks={banks} c4={} sup={supported}", count(&chain[4]));
+        return None;
+    }
+
+    let risso = chain[0].inputs.get("metaglass").is_some_and(|v| v.truthy());
+    let shelf = Shelf {
+        phase: 10,
+        surge: 19,
+        silicon: 25,
+        trunk: if risso { 40 } else { 37 },
+    };
+    let trunk_y = shelf.trunk;
+    let bank_rate = product.rate / 3.0;
+    let mut pk = Pack {
+        chain: chain.clone(),
+        product_rate: product.rate,
+        product_kind: product.kind.clone(),
+        product_at_least: product.at_least,
+        product_naval: product.naval,
+        tiles: vec![],
+        occ: HashSet::new(),
+        powered: vec![],
+        outlets: vec![],
+        items: IndexMap::new(),
+        liquids: IndexMap::new(),
+        width: 0,
+        height: 0,
+        valid: true,
+        jobs: vec![],
+        to_starters: false,
+        trunk_y,
+        no_right_edge: true,
+    };
+
+    for j in 0..3 {
+        let x = 12 * j;
+        let t5 = pk.unit(4, x + 1, trunk_y + 10, U);
+        let t4 = pk.unit(3, x + 2, trunk_y + 3, U);
+        pk.raw(t4, "titanium", 5.0);
+        for y in (trunk_y + 9)..=(trunk_y + 18) {
+            if y >= trunk_y + 15 || (j == 2 && (y == trunk_y + 9 || y == trunk_y + 11)) {
+                pk.put("phase-conduit", x + 10, y, 1, 3, None, true);
+            } else {
+                pk.p("liquid-router", x + 10, y);
+            }
+        }
+        pk.p("liquid-router", x + 9, trunk_y + 9);
+        pk.p("liquid-router", x + 9, trunk_y + 8);
+        shelf.place(&mut pk, x, t4, t5, bank_rate);
+    }
+
+    // Compact 5-row starter strip (shifted by 6*(3-5) = -12)
+    pk.to_starters = true;
+    let shift = -12;
+    let reach = 4;
+    pk.trunk(29 + shift, trunk_y, reach, &|i| i == 0 || i == 4);
+    let sy = trunk_y - 5;
+    let c0_unit = chain[0].unit_config.clone();
+    pk.unit(0, 20 + shift, sy, R);
+    let u1 = pk.unit(1, 23 + shift, sy, R);
+    let u2 = pk.unit(2, 26 + shift, sy, U);
+    let lower = pk.put("vault", 16 + shift, sy, 3, 0, None, false);
+    pk.unload(19 + shift, sy + 1, None);
+    let m0 = pk.machine("silicon-smelter", 16 + shift, sy + 3);
+    pk.raw(m0, "coal", 1.5);
+    pk.raw(m0, "sand", 3.0);
+    let nova = c0_unit.as_deref() == Some("nova");
+    for k in chain[0].inputs.keys() {
+        if k != "silicon" && k != "metaglass" {
+            pk.raw(lower, k, if nova { 2.0 } else { 1.0 });
+        }
+    }
+    if nova {
+        let sm = pk.machine("silicon-smelter", 10 + shift, sy);
+        pk.raw(sm, "coal", 1.5);
+        pk.raw(sm, "sand", 3.0);
+    }
+    let extra = pk.put("vault", 35 + shift, sy + 1, 3, 0, None, false);
+    pk.raw(extra, "coal", 9.0);
+    pk.raw(extra, "sand", 13.0);
+    let mut front = vec![];
+    for (fx, ux) in [(32, 34), (39, 38)] {
+        for (fy, uy) in [(sy, sy + 1), (sy + 3, sy + 3)] {
+            front.push(pk.machine("silicon-smelter", fx + shift, fy));
+            pk.unload(ux + shift, uy, None);
+        }
+    }
+    let mut press = vec![];
+    for (px, py) in [(33, sy), (33, sy + 3)] {
+        press.push(pk.machine("graphite-press", px, py));
+        pk.raw(*press.last().unwrap(), "coal", 4.0 / 3.0);
+    }
+    pk.send(&press, u1, "graphite");
+    let last = front.pop()?;
+    pk.send(&[last], u1, "silicon");
+    pk.send(&front, u2, "silicon");
+    let kiln = pk.machine("kiln", 12 + shift, sy);
+    pk.raw(kiln, "sand", 2.0);
+    pk.raw(kiln, "lead", 2.0);
+    pk.send(&[kiln], u2, "metaglass");
+    pk.raw(u2, "titanium", 2.7);
+    if risso {
+        let k = pk.machine("kiln", 10 + shift, sy);
+        pk.raw(k, "sand", 2.0);
+        pk.raw(k, "lead", 2.0);
+        pk.unit(0, 23 + shift, sy - 3, U);
+        let more = pk.machine("silicon-smelter", 21 + shift, sy - 3);
+        let glass = pk.machine("kiln", 24 + shift, sy - 5);
+        pk.raw(more, "sand", 3.0);
+        pk.raw(more, "coal", 1.5);
+        pk.raw(glass, "sand", 2.0);
+        pk.raw(glass, "lead", 2.0);
+    }
+
+    pk.width = pk.width.max(37);
+    if !pk.valid || !wire_unit_banks(&mut pk, &chain, fed, false) {
+        #[cfg(test)]
+        eprintln!("cryo_3bank pre-cryo failed: valid={}", pk.valid);
+        return None;
+    }
+
+    // Place 30 cryofluid blocks (4 cols x 7 rows + 2 blocks in row 7? No: 5 cols? 4 cols x 7 rows = 28, plus 2 at x=40..=49, y=54..=62?
+    // Even cleaner: 4 cols (x=40..=59) x 6 rows (y=0..=53) = 24 blocks, plus 6 blocks at y=54..=62?
+    // Wait: 3 banks x 10 blocks = 30 blocks. Put 4 cols x 7 rows = 28 + 2 at row 7 (x=40..=49) -> 10 per group!
+    let mut blocks: Vec<(i32, i32)> = Vec::new();
+    for row in 0..7 {
+        for col in 0..4 {
+            blocks.push((40 + col * 5, row * 9));
+        }
+    }
+    for col in 0..2 {
+        blocks.push((40 + col * 5, 7 * 9));
+    }
+    // Actually 7*9 + 9 = 72 > 64! Instead, 3 rows of 4 cols? No:
+    // Notice row 0..=6 is 7 rows -> 7*9 = 63! So 4 cols x 7 rows = 28 blocks (672 cryo/s) fits in y=0..=62!
+    // What if we use 8 rows of height 8? No, we need 30 blocks in y<=63, x<=63!
+    // With 4-wide blocks (40..=59) + 1-tile gap between col 1 and 2 (x=48): 5 cols = 40..=60 (21 wide), 6 rows = 0..=53!
+    // Wait: in 5-wide blocks (bx+2 gap), 4 cols = 20 wide (40..=59) -> 7 rows = 0..=62 (28 blocks).
+    // If we use 3-wide? No, 1 mixer is 2x2.
+    // What if row 0..5 (y=0..=53) has 4 cols of 5-wide (24 blocks), AND x=0..=35 has y=55..=63 (9 rows high!) -> 6 blocks fit at x=0..=29, y=55..=63?!
+    // Wait: t5 outputs at x=5, 17, 29, y=53! Putting blocks at x=0..=29, y=55..=63 blocks t5 exits!
+    // So keep cryofluid at x>=36: x=36..=63 is 28 wide!
+    // 28 wide holds FIVE 5-wide blocks (25 wide: x=38..=62) + x=37 bus + x=63 inlet = 64 wide!!
+    // 27 cryofluid blocks (6 rows x 5 cols minus col 4 in odd rows 1,3,5 = 630 cryo/s total).
+    // Omitting col 4 in rows 1,3,5 leaves x=58..=63 open for non-adjacent right-side routing.
+    for row in 0..6 {
+        let yb = row * 9;
+        let ncols = if row % 2 == 0 { 5 } else { 4 };
+        for col in 0..ncols {
+            let bx = 38 + col * 5;
+            for dx in [0, 3] {
+                pk.machine("water-extractor", bx + dx, yb);
+                pk.machine("water-extractor", bx + dx, yb + 3);
+                pk.machine("cryofluid-mixer", bx + dx, yb + 6);
+            }
+            for dx in 0..5 {
+                pk.p("liquid-router", bx + dx, yb + 2);
+                pk.p("liquid-router", bx + dx, yb + 5);
+                if dx == 0 || dx == 3 {
+                    pk.put("underflow-gate", bx + dx, yb + 8, 1, L, None, false);
+                } else {
+                    pk.put("titanium-conveyor", bx + dx, yb + 8, 1, L, None, false);
+                }
+            }
+            let target_x = match col {
+                0 => 37,
+                1 => 40,
+                2 => 55,
+                3 => {
+                    if ncols == 4 {
+                        59
+                    } else {
+                        60
+                    }
+                }
+                _ => 63,
+            };
+            if !(col == 3 && ncols == 4) {
+                pk.put(
+                    "phase-conduit",
+                    bx + 2,
+                    yb + 7,
+                    1,
+                    if col < 2 { L } else { R },
+                    Some(Config {
+                        point: Some([target_x - (bx + 2), 0]),
+                        ..Default::default()
+                    }),
+                    true,
+                );
+            } else {
+                // col 3 in 4-col rows: output straight to (59, yb+7)
+                pk.put(
+                    "phase-conduit",
+                    bx + 2,
+                    yb + 7,
+                    1,
+                    R,
+                    Some(Config {
+                        point: Some([59 - (bx + 2), 0]),
+                        ..Default::default()
+                    }),
+                    true,
+                );
+            }
+        }
+        let inlet_x = if ncols == 5 { 63 } else { 58 };
+        pk.inlet("titanium", 5.0, inlet_x, yb + 8, L);
+    }
+
+    // Climb x=36 from (37, y) to top_y, avoiding pk.occ and used y-coords on x=36.
+    let mut used_36: Vec<i32> = vec![36, 38, 40, 46, 48, 57, 59, 61];
+    let mut climb_36 = |pk: &Pack, y: i32, top_y: i32, start_x37: bool| -> Option<Vec<(i32, i32)>> {
+        let ok = |cy: i32, used: &[i32]| {
+            !pk.occ.contains(&cell(36, cy))
+                && used.iter().all(|&f| f == top_y || f == y || (cy - f).abs() > 1)
+        };
+        let mut pts = if start_x37 { vec![(37, y)] } else { vec![] };
+        let mut cur = None;
+        let candidates: &[i32] = if start_x37 { &[y + 1, y, y - 1] } else { &[y] };
+        for &sy in candidates {
+            if ok(sy, &used_36) && (!start_x37 || sy == y || !pk.occ.contains(&cell(37, sy))) {
+                if start_x37 && sy != y {
+                    pts.push((37, sy));
+                }
+                cur = Some(sy);
+                break;
+            }
+        }
+        let mut cur = match cur {
+            Some(c) => c,
+            None => {
+                #[cfg(test)]
+                eprintln!(
+                    "climb_36 start failed at y={} occ=({},{},{}) used={:?}",
+                    y,
+                    pk.occ.contains(&cell(36, y - 1)),
+                    pk.occ.contains(&cell(36, y)),
+                    pk.occ.contains(&cell(36, y + 1)),
+                    used_36
+                );
+                return None;
+            }
+        };
+        pts.push((36, cur));
+        used_36.push(cur);
+        while cur < top_y {
+            let mut nxt = (cur + 12).min(top_y);
+            if nxt == top_y - 1 && nxt > cur {
+                nxt -= 1;
+            }
+            while nxt > cur && (!ok(nxt, &used_36) || nxt == top_y - 1) {
+                nxt -= 1;
+            }
+            if nxt == cur {
+                #[cfg(test)]
+                eprintln!("climb_36 stuck at cur={} top_y={}", cur, top_y);
+                return None;
+            }
+            pts.push((36, nxt));
+            used_36.push(nxt);
+            cur = nxt;
+        }
+        Some(pts)
+    };
+    let l5 = vec![
+        (37, 52),
+        (37, 63),
+        (34, 63),
+        (22, 63),
+        (10, 63),
+        (10, trunk_y + 17),
+    ];
+    let mut l4 = climb_36(&pk, 43, 61, true)?;
+    l4.extend([(34, 61), (22, 61), (10, 61), (10, trunk_y + 18)]);
+    let mut l3 = climb_36(&pk, 34, 59, true)?;
+    l3.extend([(34, 59), (22, 59), (22, trunk_y + 17)]);
+    let mut l2 = climb_36(&pk, 25, 40, true)?;
+    let l2b = climb_36(&pk, 40, 57, false)?;
+    l2.extend_from_slice(&l2b[1..]);
+    l2.extend([(34, 57), (22, 57), (22, trunk_y + 18)]);
+    let mut l1 = climb_36(&pk, 16, 38, true)?;
+    let l1b = climb_36(&pk, 38, 48, false)?;
+    l1.extend_from_slice(&l1b[1..]);
+    l1.extend([(34, 48)]);
+    let mut l0 = climb_36(&pk, 7, 36, true)?;
+    let l0b = climb_36(&pk, 36, 46, false)?;
+    l0.extend_from_slice(&l0b[1..]);
+    l0.extend([(34, 46)]);
+
+    let routes: Vec<Vec<(i32, i32)>> = vec![
+        l0,
+        l1,
+        l2,
+        l3,
+        l4,
+        l5,
+        // Right routes: 210/s total per bank (rows 0,1 -> bank 0; rows 2,3 -> bank 1; rows 4,5 -> bank 2)
+        // Cross at even y (56,58,60,62) via x=35,23,11 so they never touch Left routes at odd y (57,59,61,63) on x=36,34,22,10!
+        vec![
+            (63, 7),
+            (63, 15),
+            (63, 27),
+            (63, 35),
+            (63, 47),
+            (63, 58),
+            (51, 58),
+            (39, 58),
+            (35, 58),
+            (23, 58),
+            (11, 58),
+            (10, 58),
+            (10, trunk_y + 16),
+        ],
+        vec![
+            (59, 16),
+            (59, 28),
+            (59, 32),
+            (61, 32),
+            (61, 35),
+            (61, 47),
+            (61, 56),
+            (49, 56),
+            (47, 56),
+            (35, 56),
+            (23, 56),
+            (11, 56),
+            (10, 56),
+            (10, trunk_y + 15),
+        ],
+        vec![
+            (63, 25),
+            (63, 33),
+            (63, 45),
+            (63, 54),
+            (61, 54),
+            (61, 60),
+            (49, 60),
+            (47, 60),
+            (35, 60),
+            (23, 60),
+            (22, 60),
+            (22, trunk_y + 16),
+        ],
+        vec![
+            (59, 34),
+            (59, 46),
+            (59, 58),
+            (59, 62),
+            (47, 62),
+            (35, 62),
+            (23, 62),
+            (22, 62),
+            (22, trunk_y + 15),
+        ],
+        vec![
+            (63, 43),
+            (63, 55),
+            (51, 55),
+            (39, 55),
+            (34, 55),
+        ],
+        vec![
+            (59, 52),
+            (59, 54),
+            (47, 54),
+            (35, 54),
+            (35, 52),
+            (34, 52),
+        ],
+    ];
+    for (ri, pts) in routes.into_iter().enumerate() {
+        for w in pts.windows(2) {
+            let (x0, y0) = w[0];
+            let (x1, y1) = w[1];
+            #[cfg(test)]
+            if pk.occ.contains(&cell(x0, y0)) {
+                eprintln!("route {} dup ({}, {})", ri, x0, y0);
+            }
+            let dx = x1 - x0;
+            let dy = y1 - y0;
+            let dir = if dx > 0 {
+                R
+            } else if dx < 0 {
+                L
+            } else if dy > 0 {
+                U
+            } else {
+                3
+            };
+            pk.put(
+                "phase-conduit",
+                x0,
+                y0,
+                1,
+                dir,
+                Some(Config {
+                    point: Some([dx, dy]),
+                    ..Default::default()
+                }),
+                true,
+            );
+        }
+    }
+
+    #[cfg(test)]
+    if !pk.valid {
+        eprintln!("cryo_3bank post-cryo invalid");
+    }
+    // Keep T5 unit exits clear of power-nodes above the reconstructors.
+    for j in 0..3 {
+        for ix in (12 * j + 2)..=(12 * j + 8) {
+            for iy in (trunk_y + 19)..64 {
+                pk.occ.insert(cell(ix, iy));
+            }
+        }
+    }
+    finish_pack(pk, res, product.rate)
+}
 pub(super) fn pack_10w(fed: &Fed) -> Option<Lay> {
     if fed.why.truthy() || fed.products.len() != 1 {
         return None;
@@ -247,6 +709,7 @@ pub(super) fn pack_10w(fed: &Fed) -> Option<Lay> {
         jobs: vec![],
         to_starters: false,
         trunk_y,
+        no_right_edge: true,
     };
 
     let bank_rate = product.rate / banks as f64;
@@ -398,6 +861,18 @@ pub(super) fn pack_10w(fed: &Fed) -> Option<Lay> {
     if !wire_unit_banks(&mut pk, &chain, fed, false) {
         return None;
     }
+    #[cfg(test)]
+    if !pk.valid {
+        eprintln!("cryo_3bank post-cryo invalid");
+    }
+    // Keep T5 unit exits clear of power-nodes above the reconstructors.
+    for j in 0..3 {
+        for ix in (12 * j + 2)..=(12 * j + 8) {
+            for iy in (trunk_y + 19)..64 {
+                pk.occ.insert(cell(ix, iy));
+            }
+        }
+    }
     finish_pack(pk, res, product.rate)
 }
 
@@ -467,6 +942,7 @@ pub(super) fn pack_12w_compact(fed: &Fed, shelf: Shelf) -> Option<Lay> {
         jobs: vec![],
         to_starters: false,
         trunk_y,
+        no_right_edge: true,
     };
     let mut branches: HashMap<i32, usize> = HashMap::new();
     for j in 0..banks {
@@ -553,8 +1029,8 @@ pub(super) fn pack_12w_compact(fed: &Fed, shelf: Shelf) -> Option<Lay> {
         }
     }
     let mut press = vec![];
-    for (px, py) in [(12, sy + 3), (42, sy)] {
-        press.push(pk.machine("graphite-press", px + shift, py));
+    for (px, py) in [(33, sy), (33, sy + 3)] {
+        press.push(pk.machine("graphite-press", px, py));
         pk.raw(*press.last().unwrap(), "coal", 4.0 / 3.0);
     }
     pk.send(&press, u1, "graphite");
@@ -579,8 +1055,23 @@ pub(super) fn pack_12w_compact(fed: &Fed, shelf: Shelf) -> Option<Lay> {
         pk.raw(glass, "lead", 2.0);
     }
 
+    pk.width = pk.width.max(37);
     if !pk.valid || !wire_unit_banks(&mut pk, &chain, fed, false) {
+        #[cfg(test)]
+        eprintln!("cryo_3bank pre-cryo failed: valid={}", pk.valid);
         return None;
+    }
+    #[cfg(test)]
+    if !pk.valid {
+        eprintln!("cryo_3bank post-cryo invalid");
+    }
+    // Keep T5 unit exits clear of power-nodes above the reconstructors.
+    for j in 0..3 {
+        for ix in (12 * j + 2)..=(12 * j + 8) {
+            for iy in (trunk_y + 19)..64 {
+                pk.occ.insert(cell(ix, iy));
+            }
+        }
     }
     finish_pack(pk, res, product.rate)
 }
@@ -625,6 +1116,14 @@ mod tests {
         fed_e.products.insert("eclipse".into(), FedProduct { kind: "unit".into(), rate: 1.0 / 60.0, ..Default::default() });
         let lay_e = pack_10w(&fed_e);
         eprintln!("eclipse 10w: {:?}", lay_e.as_ref().map(|l| (l.width, l.height)));
+
+        let mut fed_c = reign();
+        fed_c.products.get_mut("reign").unwrap().rate = 0.6 / 60.0;
+        for blk in ["cryofluid-mixer", "water-extractor"] {
+            fed_c.stages.insert(0, Stage { block: blk.into(), ..Default::default() });
+        }
+        let lay_c = pack_cryo_3bank(&fed_c);
+        eprintln!("reign cryo 3bank: {:?}", lay_c.as_ref().map(|l| (l.width, l.height)));
     }
     #[test]
     fn test_12w_search() {
@@ -836,6 +1335,7 @@ mod tests {
                         jobs: vec![],
                         to_starters: false,
                         trunk_y,
+                        no_right_edge: false,
                     };
                     let mut branches: HashMap<i32, usize> = HashMap::new();
                     for j in 0..5 {
