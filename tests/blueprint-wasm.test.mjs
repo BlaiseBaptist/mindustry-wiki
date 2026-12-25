@@ -152,6 +152,25 @@ test('compact T5 factories retain their payload chain, cooling choice and aggreg
     }
   });
 
+test('T4 factories share one starter chain between two exits at every rate',
+  { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
+    const data = JSON.parse(readFileSync(calcData, 'utf8'));
+    for (const [unit, rate, copies] of [['scepter', .75, 1], ['quad', 1.25, 1], ['arkyid', 1.5, 2], ['sei', 6, 5]]) {
+      const bp = await calculator(data, undefined, undefined, { backend: 'wasm' })(`${unit}=${rate}&p=serpulo&u=min`);
+      assert.ok(bp.lay, JSON.stringify(bp.why));
+      const { tiles, ports, width, height } = bp.lay;
+      assert.equal(bp.copies, copies, unit);
+      assert.ok(width * height <= 713, unit);
+      assert.equal(ports.products[unit].outlets.length, 2);
+      assert.ok(Math.abs(ports.products[unit].rate * bp.copies * 60 - rate) < 1e-9, unit);
+      assert.equal(tiles.filter(t => t.block === 'multiplicative-reconstructor').length, 1);
+      // The feeds meter the product, so the coal must match the recipe chain exactly.
+      const coal = ports.items.coal.reduce((sum, p) => sum + p.rate, 0) * 60 * copies / rate;
+      const base = { scepter: 10, quad: 30, arkyid: 8, sei: 20 }[unit];
+      assert.ok(Math.abs(coal - (850 + 130 + 40 + base + 80 + (unit === 'arkyid' ? 10 : 0))) < 1e-6, unit);
+    }
+  });
+
 test('WASM tileCopies and packInlets join power-node-large grids across copies',
   { skip: !existsSync(wasm) && 'build blueprint WASM first' }, async () => {
     const lay = {
