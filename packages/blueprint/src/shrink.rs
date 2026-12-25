@@ -1353,7 +1353,6 @@ fn write(lay: &Lay, model: &Model, plan: &Plan) -> Option<Lay> {
             *p = to(*p)?;
         }
     }
-    ports.node = plan.nodes.first().map(|n| [n.x, n.y]);
     for n in &plan.nodes {
         let (block, size) = if n.large {
             ("power-node-large", 2)
@@ -1367,8 +1366,39 @@ fn write(lay: &Lay, model: &Model, plan: &Plan) -> Option<Lay> {
         });
         out.tiles.push(t);
     }
+    out.ports.node = grid_node(&out, &plan.nodes);
     out.phase = out.tiles.iter().any(|t| t.block == "phase-conveyor");
     Some(out)
+}
+
+/// The node to mark for the outside grid. Whoever connects it puts a source or node on the nearest
+/// free tile, so that tile must not be where a finished unit leaves.
+fn grid_node(lay: &Lay, nodes: &[Node]) -> Option<Pt> {
+    let mut taken: HashSet<Pos> = HashSet::new();
+    for t in &lay.tiles {
+        let lo = js::lo(t.size);
+        taken.extend((0..t.size * t.size).map(|i| (t.x - lo + i % t.size, t.y - lo + i / t.size)));
+    }
+    let mut exits: HashSet<Pos> = HashSet::new();
+    for p in lay.ports.products.values().flat_map(|p| p.outlets_or_self()) {
+        let size = lay.tiles.iter().find(|t| [t.x, t.y] == p.at).map_or(1, |t| t.size);
+        if let Some(d) = SIDES.iter().position(|n| *n == p.side).filter(|_| p.kind == "unit") {
+            let (x, y, _) = front(p.at[0], p.at[1], size, d as u8, lay.width, lay.height);
+            let [dx, dy] = DIRS[d];
+            for i in 0..=size {
+                exits.extend((-size..=size).map(|s| (x + dx * i + dy.abs() * s, y + dy * i + dx.abs() * s)));
+            }
+        }
+    }
+    let clear = |n: &&Node| {
+        let near = (1..6).find_map(|r| {
+            (0..(2 * r + 1) * (2 * r + 1))
+                .map(|i| (n.x - r + i / (2 * r + 1), n.y - r + i % (2 * r + 1)))
+                .find(|c| !taken.contains(c))
+        });
+        n.links.len() < if n.large { 15 } else { 10 } && near.is_none_or(|c| !exits.contains(&c))
+    };
+    nodes.iter().find(clear).or(nodes.first()).map(|n| [n.x, n.y])
 }
 
 /// A smaller layout with the same flow graph, or `None` if no step works. `effort` bounds the
@@ -1497,6 +1527,35 @@ mod tests {
         let mut beside = plan;
         beside.at[0] = (4, 2);
         assert!(!model.valid(&beside));
+    }
+
+    #[test]
+    fn the_marked_node_keeps_unit_exits_clear() {
+        let mut lay = Lay {
+            width: 7,
+            height: 3,
+            ..Default::default()
+        };
+        lay.tiles.push(Tile::new("ground-factory", 1, 1, 3, 3));
+        lay.tiles.push(Tile::new("ground-factory", 5, 1, 1, 3));
+        lay.tiles.extend((0..3).map(|y| Tile::new("power-node", 3, y, 0, 1)));
+        let exit = ProductPort {
+            at: [1, 1],
+            mark: [1, 0],
+            side: "south".into(),
+            kind: "unit".into(),
+            ..Default::default()
+        };
+        lay.ports.products.insert("nova".into(), exit);
+        let node = |y| Node {
+            x: 3,
+            y,
+            large: false,
+            links: vec![],
+        };
+        // Beside the lower node the nearest free tile is in front of the factory.
+        assert_eq!(grid_node(&lay, &[node(0), node(2)]), Some([3, 2]));
+        assert_eq!(grid_node(&lay, &[node(0)]), Some([3, 0]));
     }
 
     #[test]
