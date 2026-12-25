@@ -31,6 +31,7 @@ impl Core {
             1 if has("phase-weaver") => Family::Phase,
             2 if has("phase-weaver") && has("silicon-smelter") && self.fueled => Family::Phase,
             2 if has("surge-smelter") && has("silicon-smelter") && !self.fueled => Family::Surge,
+            3 if has("surge-smelter") && has("silicon-smelter") && has("phase-weaver") && self.fueled => Family::Surge,
             3 if has("surge-smelter") && has("silicon-smelter") && has("kiln") && self.overdrive.is_none() => Family::AlloyGlass,
             _ => return winner,
         };
@@ -331,10 +332,14 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
     let per = rate / f64::from(count);
     let paired = 2.0 * per > source.boost.max(1.0) + 1e-9;
     let stride = if paired { 9 } else { 6 };
+    let fuel_pf = od.and_then(|o| o.internal.as_ref()).and_then(|r| r.get("phase-fabric")).copied().unwrap_or(0.0);
+    if od.and_then(|o| o.internal.as_ref()).is_some_and(|r| r.keys().any(|k| k != "phase-fabric")) {
+        return None;
+    }
     let start = match od {
         None => 0,
-        Some(o) if o.block == "overdrive-projector" && o.size == 2 => 2,
-        Some(o) if o.block == "overdrive-dome" && o.size == 3 => 3,
+        Some(o) if o.block == "overdrive-projector" && o.size == 2 && fuel_pf == 0.0 => 2,
+        Some(o) if o.block == "overdrive-dome" && o.size == 3 => if fuel_pf > 0.0 { 6 } else { 3 },
         _ => return None,
     };
     let columns = if double { 2 } else { 1 };
@@ -363,15 +368,50 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
         strip.nodes.push([side, y + if paired { 6 } else { 5 }]);
     }
     strip.collector(fed, "surge-alloy", 0, end, DOWN, 0.0)?;
+    if fuel_pf > 0.0 {
+        for y in [3, 4] {
+            let block = crate::shared::belt_for(rate);
+            if let Some(t) = strip.lay.tiles.iter_mut().find(|t| t.x == 0 && t.y == y && t.block == block) {
+                t.block = "armored-conveyor".into();
+            }
+        }
+    }
     if let Some(od) = od {
         let at = [if od.size == 3 { 2 } else { 1 }, if od.size == 3 { 1 } else { 0 }];
         let mut feeds = Vec::new();
-        for (i, (res, burn)) in od.fuel.iter().enumerate() {
-            let feed = [od.size + 1, i as i32];
-            strip.inlet(res, burn * 1.1, feed, L, false)?;
-            feeds.push(feed);
+        let mut internal_res = Vec::new();
+        if fuel_pf > 0.0 {
+            let weaver = fed.stages.iter().find(|s| s.block == "phase-weaver")?;
+            standard(weaver, "phase-fabric", 0.5, PHASE_INPUTS, 2)?;
+            strip.machine(weaver, [1, 3]);
+            strip.inlet("thorium", 4.0 * fuel_pf, [3, 3], L, false)?;
+            strip.inlet("sand", 10.0 * fuel_pf, [3, 4], L, false)?;
+            strip.nodes.push([1, 5]);
+            if let Some(sp) = fed.products.get("phase-fabric") {
+                if sp.rate > 1e-9 {
+                    return None;
+                }
+                strip.put("conveyor", [2, 5], R, 1);
+                strip.put("conveyor", [3, 5], R, 1);
+                strip.lay.ports.products.insert("phase-fabric".into(), ProductPort {
+                    at: [3, 5], mark: [3, 5], side: "east".into(),
+                    medium: Some("conveyor".into()), kind: "item".into(), rate: 0.0,
+                    at_least: Some(true), surplus: Some((0.5 * weaver.boost.max(1.0) - fuel_pf).max(0.0)),
+                    spare: Some(true), ..Default::default()
+                });
+            }
         }
-        booster(strip, od, at, feeds, None)?;
+        for (i, (res, burn)) in od.fuel.iter().enumerate() {
+            if fuel_pf > 0.0 && res == "phase-fabric" {
+                feeds.push([1, 3]);
+                internal_res.push(res.clone());
+            } else {
+                let feed = [od.size + 1, i as i32];
+                strip.inlet(res, burn * 1.1, feed, L, false)?;
+                feeds.push(feed);
+            }
+        }
+        booster(strip, od, at, feeds, (!internal_res.is_empty()).then_some(internal_res))?;
     }
     Some(end)
 }
