@@ -7,6 +7,7 @@ use crate::types::{Fed, Lay, LayoutArgs};
 pub(super) enum Bank {
     Extractors,
     Mixers,
+    CryoBank,
     Presses,
     SporeOil,
 }
@@ -56,6 +57,15 @@ pub(crate) fn wet_layout(fed: &Fed) -> Option<Lay> {
                 && fed.liquids.is_empty() =>
         {
             Bank::Extractors
+        }
+        [_] if external
+            && product == "cryofluid"
+            && (13.0..=33.0).contains(&s.count)
+            && (s.count as i32 % 4 == 1 || ((s.count as i32 + 1) / 2) % 2 == 0)
+            && f64::from((s.count as i32 + 1) / 2) * s.inputs[item] <= BUS_MAX
+            && s.liquid_inputs[liquid] * s.count <= crate::consts::PIPE_MAX =>
+        {
+            Bank::CryoBank
         }
         [_] if external
             && product == "cryofluid"
@@ -137,6 +147,7 @@ impl Ctx<'_> {
                 self.put1(self.pipe, 3, 2, U)?
             }
             Bank::Mixers => self.mixers()?,
+            Bank::CryoBank => self.cryo_bank()?,
             Bank::Presses => self.presses()?,
             Bank::SporeOil => self.spore_oil()?,
         };
@@ -247,5 +258,124 @@ impl Ctx<'_> {
             self.put1(self.pipe, x, 4, R)?;
         }
         self.put1(self.pipe, end, 4, R)
+    }
+
+    /// Two-row 5-wide-pitch cryofluid mixer bank.
+    fn cryo_bank(&mut self) -> Result<T, String> {
+        let n = self.stages[0].count as i32;
+        let top = (n + 1) / 2;
+        let bot = n - top;
+        let mx = |i: i32| 5 * (i / 2) + if i % 2 == 0 { 0 } else { 3 };
+        let bot_w = if bot > 0 { mx(bot - 1) + 2 } else { 0 };
+        let top_w = mx(top - 1) + 2;
+        let w = bot_w.max(top_w);
+        let pairs = (bot / 2).max(top / 2).max(1);
+
+        // Mixers on y=1..2 (bot) and y=4..5 (top).
+        for i in 0..bot {
+            self.wet_machine(0, mx(i), 1)?;
+        }
+        for i in 0..top {
+            self.wet_machine(0, mx(i), 4)?;
+        }
+
+        // Water manifold along y=3: routers at each mixer's left column, liquid-junctions at
+        // each mixer's right column so mixers cannot push cryofluid into an empty water pipe.
+        let mut water_block = vec![self.pipe; w as usize];
+        for i in 0..top {
+            let x = mx(i) as usize;
+            water_block[x] = self.router;
+            if x + 1 < w as usize {
+                water_block[x + 1] = "liquid-junction";
+            }
+        }
+        let total_water = self.a.fed.liquids["water"];
+        let tail_water = if top % 2 == 1 { total_water / f64::from(n) } else { 0.0 };
+        if top % 2 == 1 {
+            water_block[(w - 1) as usize] = self.pipe;
+        }
+        for x in 0..w {
+            let rot = if top % 2 == 1 && x == w - 1 { crate::consts::L } else { R };
+            let t = self.put1(water_block[x as usize], x, 3, rot)?;
+            if x == 0 {
+                self.reserve(t, -1);
+                self.liquid_ports.entry("water".into()).or_default().push(Feed {
+                    t,
+                    rate: total_water - tail_water,
+                });
+            } else if top % 2 == 1 && x == w - 1 {
+                self.reserve(t, 1);
+                self.liquid_ports
+                    .entry("water".into())
+                    .or_default()
+                    .push(Feed { t, rate: tail_water });
+            }
+        }
+
+        // Bottom titanium belt along y=0.
+        let bot_ti = f64::from(bot) * 0.5;
+        let mut is_gate = vec![false; bot_w as usize];
+        for i in 0..bot {
+            is_gate[(mx(i) + 1) as usize] = true;
+        }
+        for x in 0..bot_w {
+            let t = self.put1(if is_gate[x as usize] { "underflow-gate" } else { "titanium-conveyor" }, x, 0, R)?;
+            if x == 0 {
+                self.reserve(t, -1);
+                self.append_item("titanium", t, bot_ti);
+            }
+        }
+
+        // Top titanium belt along y=6, hopping over cryofluid outlets at gx = 5*p + 2.
+        let top_ti = f64::from(top) * 0.5;
+        let mut x = 0;
+        let mut first_top = None;
+        for p in 0..=(top - 1) / 2 {
+            let gx = 5 * p + 2;
+            let has_second = 2 * p + 1 < top;
+            let t = self.put1("underflow-gate", x, 6, R)?;
+            if first_top.is_none() {
+                first_top = Some(t);
+                self.reserve(t, -1);
+                self.append_item("titanium", t, top_ti);
+            }
+            if has_second {
+                let a = self.put1("bridge-conveyor", x + 1, 6, R)?;
+                let b = self.put1("bridge-conveyor", gx + 1, 6, R)?;
+                self.link_b(a, b)?;
+                if 2 * p + 2 < top {
+                    self.put1("titanium-conveyor", gx + 2, 6, R)?;
+                }
+            }
+            x = gx + 3;
+        }
+
+        // Cryofluid collection via phase-conduits at gx = 5*p + 2, leaving (gx, 1) and (gx, 5)
+        // empty for power nodes.
+        let mut exits = Vec::new();
+        for p in 0..pairs {
+            let gx = 5 * p + 2;
+            let a = self.phase_conduit(gx, 2)?;
+            let b = self.phase_conduit(gx, 4)?;
+            let c = self.phase_conduit(gx, 6)?;
+            self.chain(&[a, b, c])?;
+            exits.push(c);
+        }
+        if exits.len() > 1 {
+            self.chain(&exits)?;
+        }
+        let out = *exits.last().unwrap();
+        if top % 2 == 1 {
+            let last = self.phase_conduit(top_w - 1, 6)?;
+            self.link_b(last, out)?;
+        }
+        Ok(out)
+    }
+
+    fn phase_conduit(&mut self, x: i32, y: i32) -> Result<T, String> {
+        let t = self.put1("phase-conduit", x, y, U)?;
+        let b = self.body(x, y, 1, t, None, None, 0);
+        self.consumers.push(b);
+        Ok(t)
     }
 }

@@ -16,6 +16,8 @@ mod bus;
 mod compact;
 mod ctx;
 mod feeds;
+mod field;
+pub(crate) use field::item_field;
 mod flush;
 mod generators;
 pub(crate) use generators::generator_bank;
@@ -70,6 +72,7 @@ enum Row {
     Wet(wet::Bank),
     Generators(generators::Bank),
     Strip(strips::Strip),
+    Field(field::Field),
     Blast,
 }
 
@@ -424,6 +427,7 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
         }
         Some(Row::Generators(bank)) => return bank.place(&mut c).map(Some),
         Some(Row::Strip(strip)) => return strip.place(&mut c).map(Some),
+        Some(Row::Field(field)) => return field.place(&mut c).map(Some),
         Some(Row::Blast) => return c.blast_rows().map(Some),
         None => {}
     }
