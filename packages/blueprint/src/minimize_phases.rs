@@ -424,7 +424,8 @@ pub fn minimize_phases(lay: &mut Lay, max_port_rate: f64) {
             let ip = item_ports.get(&t);
             let op = out_ports.get(&t);
             if let Some(r) = tt.bridge_rate() {
-                if r > BUS_MAX + 1e-9 {
+                // A bridge run loaded right to its cap delivers short in Sim.
+                if r > BUS_MAX - 1e-9 {
                     ok = false;
                     break;
                 }
@@ -984,5 +985,27 @@ mod tests {
         minimize_phases(&mut lay, BUS_MAX);
         assert_eq!(lay.tiles[0].block, PHASE);
         assert_eq!(lay.tiles[0].point(), Some([1, 0]));
+    }
+
+    #[test]
+    fn keep_phase_on_a_run_loaded_to_the_bridge_cap() {
+        let phase = |x, dx: Option<i32>| {
+            let mut t = Tile::new(PHASE, x, 0, 0, 1);
+            t.rate = Some(BUS_MAX);
+            t.config = dx.map(|dx| Config {
+                point: Some([dx, 0]),
+                ..Default::default()
+            });
+            t
+        };
+        let mut lay = Lay {
+            tiles: vec![phase(0, Some(2)), phase(2, None)],
+            width: 3,
+            height: 1,
+            phase: true,
+            ..Default::default()
+        };
+        minimize_phases(&mut lay, BUS_MAX);
+        assert!(lay.tiles.iter().all(|t| t.block == PHASE));
     }
 }
