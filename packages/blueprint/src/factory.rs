@@ -15,6 +15,7 @@
 //! layout shares configs with, and `factory` copies the changed links back into the closure's
 //! copy of that option (see [`DeferredTileFallback::shares`]).
 
+mod dense;
 mod mixed;
 mod strips;
 
@@ -545,7 +546,7 @@ impl Core {
         let result = match self.run()? {
             Ok(winner) => {
                 let winner = self.prefer_compact_exponentials(winner)?;
-                Ok(domed_t4::prefer_module(self, self.prefer_weaver_bank(winner)))
+                Ok(self.prefer_dense(domed_t4::prefer_module(self, self.prefer_weaver_bank(winner))))
             }
             Err(why) => Err(why),
         };
