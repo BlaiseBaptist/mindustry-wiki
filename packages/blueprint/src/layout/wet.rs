@@ -60,8 +60,9 @@ pub(crate) fn wet_layout(fed: &Fed) -> Option<Lay> {
         }
         [_] if external
             && product == "cryofluid"
-            && (13.0..=33.0).contains(&s.count)
+            && (4.0..=33.0).contains(&s.count)
             && (s.count as i32 % 4 == 1 || ((s.count as i32 + 1) / 2) % 2 == 0)
+            && (s.count as i32 != 8 || (fed.products[product].rate - 96.0).abs() < 1e-6)
             && f64::from((s.count as i32 + 1) / 2) * s.inputs[item] <= BUS_MAX
             && s.liquid_inputs[liquid] * s.count <= crate::consts::PIPE_MAX =>
         {
@@ -290,12 +291,19 @@ impl Ctx<'_> {
             }
         }
         let total_water = self.a.fed.liquids["water"];
-        let tail_water = if top % 2 == 1 { total_water / f64::from(n) } else { 0.0 };
-        if top % 2 == 1 {
+        let tail_mixers = if top % 2 == 1 {
+            1
+        } else if n == 8 || n == 12 {
+            1 + i32::from(bot == top)
+        } else {
+            0
+        };
+        let tail_water = total_water * f64::from(tail_mixers) / f64::from(n);
+        if tail_mixers > 0 {
             water_block[(w - 1) as usize] = self.pipe;
         }
         for x in 0..w {
-            let rot = if top % 2 == 1 && x == w - 1 { crate::consts::L } else { R };
+            let rot = if tail_mixers > 0 && x == w - 1 { crate::consts::L } else { R };
             let t = self.put1(water_block[x as usize], x, 3, rot)?;
             if x == 0 {
                 self.reserve(t, -1);
@@ -303,7 +311,7 @@ impl Ctx<'_> {
                     t,
                     rate: total_water - tail_water,
                 });
-            } else if top % 2 == 1 && x == w - 1 {
+            } else if tail_mixers > 0 && x == w - 1 {
                 self.reserve(t, 1);
                 self.liquid_ports
                     .entry("water".into())
