@@ -40,6 +40,7 @@ use crate::minimize_phases::minimize_phases;
 use crate::pack_inlets::{inlets_packed, pack_inlets};
 use crate::plan::{direct_ports, feed};
 use crate::registry::Outcome;
+use crate::shrink::shrink;
 use crate::tile_copies::tile_copies;
 use crate::types::{
     FactoryOpts, Fed, FedProduct, FeedOpts, HubOpts, Lay, LayoutArgs, Overdrive, Plan, Rates, Stage, TileCopiesOpts,
@@ -2861,7 +2862,30 @@ pub fn factory(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String>
     if let Some(h) = &mut res.horizon_tile {
         h.apply_options = true;
     }
+    if !opts.erekir {
+        tighten(&mut res, opts);
+    }
     Ok(Ok(res))
+}
+
+/// Work limit of the last shrinking pass (cells visited), about a second in WASM.
+const SHRINK_EFFORT: u64 = 10_000_000;
+
+/// Shrink the chosen layout, whatever built it. A tiled export that no longer joins keeps using
+/// the layout as it was.
+fn tighten(res: &mut FactoryOut, opts: &FactoryOpts) {
+    let Some(small) = shrink(&res.lay, &res.fed, opts.overdrive.as_ref(), SHRINK_EFFORT) else {
+        return;
+    };
+    let old = std::mem::replace(&mut res.lay, small);
+    res.phase = res.lay.phase;
+    let joins = |lay: &Lay| tile_copies(lay, res.copies, &TileCopiesOpts::default()).is_some();
+    if res.copies > 1.0 && !joins(&res.lay) && joins(&old) {
+        res.tile_fallback = Some(TileFallback::Ready(TiledLay {
+            lay: old,
+            copies: res.copies,
+        }));
+    }
 }
 
 /// `factoryCore(plan, {...})`. `Err` is an exception the JS would throw; `Ok(Err(why))` is
