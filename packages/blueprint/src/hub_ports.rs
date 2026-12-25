@@ -906,7 +906,7 @@ pub fn consolidate_hub_ports(cand: &mut Lay) -> Result<Lay, String> {
             let link = Some([dcx - exit[0], dcy - exit[1]]);
             // Only the strict pass rewrites the exit, so working layouts stay as they were.
             if !strict {
-                stuck_merge |= stuck;
+                stuck_merge = true;
             } else if let Some(t) = tiles.iter_mut().find(|t| [t.x, t.y] == exit) {
                 t.config = bridge_tile(PHASE, 0, 0, link).config;
             }
