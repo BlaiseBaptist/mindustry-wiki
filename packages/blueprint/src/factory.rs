@@ -384,6 +384,10 @@ mod domed_t4;
 /// factoryCore's closure state.
 struct Core {
     ctx: Rc<FactoryCtx>,
+    /// Whether the paired-row, wet-bank and generator-bank layouts may replace others.
+    banks: bool,
+    /// One of them did, so this search may differ from one without them.
+    banked: bool,
     erekir: bool,
     /// Serpulo logistics alone don't imply Serpulo-only recipes.
     serpulo_only: bool,
@@ -537,6 +541,45 @@ impl Core {
         bank
     }
 
+    fn search(&mut self) -> Result<FactoryResult, String> {
+        let result = match self.run()? {
+            Ok(winner) => {
+                let winner = self.prefer_compact_exponentials(winner)?;
+                Ok(domed_t4::prefer_module(self, self.prefer_weaver_bank(winner)))
+            }
+            Err(why) => Err(why),
+        };
+        let opts = &self.ctx.opts;
+        // Compact the chosen module, not the copy search: a cheaper repeated
+        // module must not displace a single factory with shared raw inlets.
+        if opts.erekir || opts.overdrive.is_some() || opts.generation.is_some() || opts.input_vault {
+            return Ok(result.map(|winner| self.prefer_direct_strips(winner)));
+        }
+        Ok(result.map(mixed::compact_surge).map(|winner| self.prefer_direct_strips(winner)))
+    }
+
+    /// The first copy count above `from` whose module still fits with input vaults around it.
+    fn vaulted_module(&mut self, from: f64) -> Result<Option<FactoryOut>, String> {
+        if !self.serpulo_only || !self.ctx.opts.input_vault {
+            return Ok(None);
+        }
+        for copies in (from as i32 + 1)..=64 {
+            let copies = f64::from(copies);
+            let fed = self.sized(copies, 1.0, None)?;
+            let Some(mut module) = self.try_fueled(fed, copies)? else {
+                continue;
+            };
+            let (_, wrapped) = apply_options(module.lay, &self.ctx.opts)?;
+            if let Some(wrapped) = wrapped {
+                module.lay = wrapped;
+                module.phase = module.lay.phase;
+                module.tile_fallback = None;
+                return Ok(Some(module));
+            }
+        }
+        Ok(None)
+    }
+
     fn new(ctx: Rc<FactoryCtx>) -> Core {
         let plan = &ctx.plan;
         let o = &ctx.opts;
@@ -560,6 +603,8 @@ impl Core {
             .map(|l| l.res.clone())
             .collect();
         Core {
+            banks: true,
+            banked: false,
             erekir: o.erekir,
             serpulo_only: !o.erekir
                 && !plan
@@ -1538,13 +1583,14 @@ impl Core {
             }
         }
         let raw_len = fed.raw.len();
-        if !erekir && self.overdrive.is_none() && self.generator.is_none() && crate::layout::paired::eligible(fed) {
+        if !erekir && self.overdrive.is_none() && self.generator.is_none() && self.banks && crate::layout::paired::eligible(fed) {
             let mut args = LayoutArgs::from_fed(fed);
             args.split_raw = true;
             args.paired_rows = true;
             args.flush_phase = true;
             if let Ok(Some(lay)) = layout(&fed.stages, &args) {
                 if fits_schem(&lay) && inlets_packed(&lay) {
+                    self.banked = true;
                     options.push(opt(lay, true));
                 }
             }
@@ -2201,18 +2247,20 @@ impl Core {
         let rounds = if self.generator.is_some() { 12 } else { 4 };
         for _ in 0..rounds {
             let mut f = self.try_layout(&fed, copies, false)?;
-            if !self.erekir && self.overdrive.is_none() && self.generation().is_none() {
+            if self.banks && !self.erekir && self.overdrive.is_none() && self.generation().is_none() {
                 if let Some(lay) = crate::layout::wet_layout(&fed) {
                     if fits_schem(&lay) && inlets_packed(&lay) && f.as_ref().is_none_or(|o| area(&lay) < area(&o.lay)) {
                         let phase = lay.phase;
                         f = Some(FactoryOut::with_phase(fed.clone(), lay, phase, copies));
+                        self.banked = true;
                     }
                 }
             }
-            if self.generator.is_some() && !self.erekir && self.overdrive.is_none() {
+            if self.banks && self.generator.is_some() && !self.erekir && self.overdrive.is_none() {
                 if let Some(lay) = crate::layout::generator_bank(&fed) {
                     if f.as_ref().is_none_or(|old| area(&lay) < area(&old.lay)) {
                         f = Some(FactoryOut::with_phase(fed.clone(), lay, false, copies));
+                        self.banked = true;
                     }
                 }
             }
@@ -2688,25 +2736,23 @@ pub fn factory(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String>
             // Vaults and unloaders occupy space outside the bare factory.
             // If they don't fit, retry smaller modules at the same total
             // demand. Never substitute the unwrapped schematic.
-            let mut core = Core::new(Rc::new(FactoryCtx {
+            let ctx = Rc::new(FactoryCtx {
                 plan: plan.clone(),
                 opts: opts.clone(),
-            }));
-            if core.serpulo_only && opts.input_vault {
-                for copies in (res.copies as i32 + 1)..=64 {
-                    let copies = f64::from(copies);
-                    let fed = core.sized(copies, 1.0, None)?;
-                    let Some(mut module) = core.try_fueled(fed, copies)? else {
-                        continue;
-                    };
-                    let (_, wrapped) = apply_options(module.lay, opts)?;
-                    if let Some(wrapped) = wrapped {
-                        module.lay = wrapped;
-                        module.phase = module.lay.phase;
-                        module.tile_fallback = None;
-                        return Ok(Ok(module));
+            });
+            let mut core = Core::new(Rc::clone(&ctx));
+            let mut module = core.vaulted_module(res.copies)?;
+            if core.banked {
+                let mut plain = Core::new(ctx);
+                plain.banks = false;
+                if let Some(plain) = plain.vaulted_module(res.copies)? {
+                    if module.as_ref().is_none_or(|m| !no_larger_tiles(m, &plain)) {
+                        module = Some(plain);
                     }
                 }
+            }
+            if let Some(module) = module {
+                return Ok(Ok(module));
             }
             return Ok(Err(
                 "input vault could not fit within the game's schematic size limit".into()
@@ -2754,32 +2800,53 @@ pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, St
         plan: plan.clone(),
         opts: opts.clone(),
     });
-    let mut core = Core::new(ctx);
+    let mut core = Core::new(Rc::clone(&ctx));
     let domed = core.try_domed_t5()?;
     // Only a trickle leaves the general search so few crafters that it can win.
     let domed = match domed {
         Some(d) if plan.targets.values().any(|&rate| rate > 0.15 / 60.0) => return Ok(Ok(d)),
         d => d,
     };
-    let result = match core.run()? {
-        Ok(winner) => {
-            let winner = core.prefer_compact_exponentials(winner)?;
-            Ok(domed_t4::prefer_module(&core, core.prefer_weaver_bank(winner)))
-        }
-        Err(why) => Err(why),
-    };
+    let result = core.search()?;
     if let Some(d) = domed {
         return Ok(Ok(match result {
             Ok(winner) if !better(&d, &winner) => winner,
             _ => d,
         }));
     }
-    // Compact the chosen module, not the copy search: a cheaper repeated
-    // module must not displace a single factory with shared raw inlets.
-    if opts.erekir || opts.overdrive.is_some() || opts.generation.is_some() || opts.input_vault {
-        return Ok(result.map(|winner| core.prefer_direct_strips(winner)));
+    if !core.banked {
+        return Ok(result);
     }
-    Ok(result.map(mixed::compact_surge).map(|winner| core.prefer_direct_strips(winner)))
+    // The banks can also move the copy search, so compare whole searches.
+    let mut plain = Core::new(ctx);
+    plain.banks = false;
+    Ok(match (result, plain.search()?) {
+        (Ok(banked), Ok(plain)) if !no_larger(&banked, &plain, opts)? => Ok(plain),
+        (Err(_), plain) => plain,
+        (banked, _) => banked,
+    })
+}
+
+/// Whether `a` needs no more tiles than `b` and places no worse, as exported.
+fn no_larger(a: &FactoryOut, b: &FactoryOut, opts: &FactoryOpts) -> Result<bool, String> {
+    // `factory` adds input vaults around the chosen layout; one too big for them loses.
+    let footprint = |f: &FactoryOut| -> Result<i32, String> {
+        if !opts.input_vault || opts.erekir {
+            return Ok(area(&f.lay));
+        }
+        let (_, wrapped) = apply_options(f.lay.clone(), opts)?;
+        Ok(wrapped.as_ref().map_or(i32::MAX, area))
+    };
+    let (x, y) = (footprint(a)?, footprint(b)?);
+    Ok(x != i32::MAX && no_larger_at(x, a.copies, y, b.copies))
+}
+
+fn no_larger_at(a: i32, a_copies: f64, b: i32, b_copies: f64) -> bool {
+    f64::from(a) * a_copies <= f64::from(b) * b_copies && placement_score(a, a_copies) <= placement_score(b, b_copies)
+}
+
+fn no_larger_tiles(a: &FactoryOut, b: &FactoryOut) -> bool {
+    no_larger_at(area(&a.lay), a.copies, area(&b.lay), b.copies)
 }
 
 /// Call a deferred `tileFallback()`.

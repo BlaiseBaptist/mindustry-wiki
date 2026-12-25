@@ -478,3 +478,14 @@ test('one dome boosts a whole T4 line at up to 1.5 units per minute', {
     }
   }
 });
+
+test('paired rows never cost more tiles than the search without them', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  // Footprints of the unpaired rows, with and without input vaults around them.
+  for (const [hash, tiles] of [['graphite=60', 720], ['silicon=120&vault=1', 2120], ['graphite=45&vault=1', 720]]) {
+    const { copies, lay } = await generate(`${hash}&p=serpulo`);
+    assert.ok(lay.width * lay.height * copies <= tiles, `${hash}: ${copies}x ${lay.width}x${lay.height}`);
+  }
+});
