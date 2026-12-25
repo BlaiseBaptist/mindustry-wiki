@@ -709,6 +709,9 @@ pub struct Lay {
     pub ports: Ports,
     /// Whether the layout needs phase conveyors (and so power for them).
     pub phase: bool,
+    /// A merged port whose bank cannot hand its items on to the collector.
+    #[serde(skip)]
+    pub stuck_merge: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rows: Option<Vec<LayRow>>,
     #[serde(skip_serializing_if = "Option::is_none")]

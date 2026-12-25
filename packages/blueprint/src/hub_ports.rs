@@ -422,6 +422,11 @@ fn bridge_tile(block: &str, x: i32, y: i32, point: Option<Pt>) -> Tile {
     t
 }
 
+thread_local! {
+    /// Set for `factory`'s second pass, after the first produced a hand-off that cannot deliver.
+    pub(crate) static STRICT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// `consolidateHubPorts(cand)`: merge partial inlets/outlets of a hub candidate into full-phase
 /// ports. Returns either `cand` itself (cloned here) or a new layout.
 ///
@@ -668,15 +673,7 @@ pub fn consolidate_hub_ports(cand: &mut Lay) -> Result<Lay, String> {
                     };
                     let mut found: Option<(Vec<Pt>, &str)> = None;
                     let orig_t = tgt.orig.map(|o| &tiles[o]);
-                    // An unlinked bridge takes items only from a link, so a branch ending
-                    // beside one would never deliver.
-                    let needs_link = orig_t
-                        .filter(|o| (o.block == PHASE || o.block == SERPULO_BRIDGE) && o.point().is_none())
-                        .map(|o| o.block.clone());
                     for &(bb, md) in try_types {
-                        if needs_link.as_deref().is_some_and(|b| b != bb) {
-                            continue;
-                        }
                         let direct_same = orig_t.is_some_and(|o| o.block == bb);
                         let goal = if direct_same { tgt.p.at } else { [tgt.bx, tgt.by] };
                         if !direct_same
@@ -769,6 +766,7 @@ pub fn consolidate_hub_ports(cand: &mut Lay) -> Result<Lay, String> {
         }
     }
 
+    let mut stuck_merge = false;
     for (prod, p) in &prods_in {
         let outlets: Vec<ProductPort> = p.outlets_or_self().into_iter().cloned().collect();
         let origins: Vec<ProdOrigin> = match &p.outlets {
@@ -795,6 +793,9 @@ pub fn consolidate_hub_ports(cand: &mut Lay) -> Result<Lay, String> {
             let mut hit_out: Option<(usize, usize, i32, i32, i32, i32)> = None;
             let n0 = tiles.len();
             let mut di = 0;
+            // Set when a merge routes but the destination bank could not hand its items on.
+            let mut stuck = false;
+            let strict = STRICT.get();
             while di < g.len() && hit_out.is_none() {
                 let dest_o = &outlets[g[di]];
                 let sd = side_index(&dest_o.side);
@@ -816,21 +817,16 @@ pub fn consolidate_hub_ports(cand: &mut Lay) -> Result<Lay, String> {
                 tiles.truncate(n0);
                 let mut local_occ = occ.clone();
                 let mut local_res = reserved.clone();
-                // The bank's exit has to link into the collector: an unlinked bridge
-                // refuses a neighbour that merely dumps.
-                let exit = occ.get(&js::key(dest_o.at[0], dest_o.at[1])).map(|&i| &tiles[i]);
-                let Some(exit_block) = exit
+                // The destination bank's exit must link into the collector: an unlinked
+                // bridge refuses a neighbour that merely dumps.
+                let exit = tiles.iter().find(|t| [t.x, t.y] == dest_o.at);
+                let exit_block = exit
                     .filter(|t| (t.block == PHASE || t.block == SERPULO_BRIDGE) && t.point().is_none())
-                    .map(|t| t.block.clone())
-                else {
-                    di += 1;
-                    continue;
-                };
-                if exit_block == SERPULO_BRIDGE && total_r > BUS_MAX + 1e-9 {
-                    di += 1;
-                    continue;
-                }
-                let b_block = if total_r > BUS_MAX + 1e-9 || exit_block == PHASE {
+                    .map(|t| t.block.clone());
+                let links = exit_block
+                    .as_deref()
+                    .is_some_and(|b| b == PHASE || total_r <= BUS_MAX + 1e-9);
+                let b_block = if total_r > BUS_MAX + 1e-9 || exit_block.as_deref() == Some(PHASE) {
                     PHASE
                 } else {
                     SERPULO_BRIDGE
@@ -890,12 +886,16 @@ pub fn consolidate_hub_ports(cand: &mut Lay) -> Result<Lay, String> {
                         local_occ.insert(js::key(px, py), tiles.len() - 1);
                     }
                 }
-                if ok_o {
+                stuck |= ok_o && !links;
+                if ok_o && (links || !strict) {
                     hit_out = Some((n0, g[di], dcx, dcy, exit_x, exit_y));
                 }
                 di += 1;
             }
             let Some((first, dest_i, dcx, dcy, exit_x, exit_y)) = hit_out else {
+                if stuck && strict {
+                    return Err("a merged bank cannot enter its collector".into());
+                }
                 tiles.truncate(n0);
                 for &i in &g {
                     merged_outs.push((outlets[i].clone(), Some(origins[i].clone())));
@@ -904,7 +904,12 @@ pub fn consolidate_hub_ports(cand: &mut Lay) -> Result<Lay, String> {
             };
             let exit = outlets[dest_i].at;
             let link = Some([dcx - exit[0], dcy - exit[1]]);
-            tiles[occ[&js::key(exit[0], exit[1])]].config = bridge_tile(PHASE, 0, 0, link).config;
+            // Only the strict pass rewrites the exit, so working layouts stay as they were.
+            if !strict {
+                stuck_merge |= stuck;
+            } else if let Some(t) = tiles.iter_mut().find(|t| [t.x, t.y] == exit) {
+                t.config = bridge_tile(PHASE, 0, 0, link).config;
+            }
             for (ti, t) in tiles.iter().enumerate().skip(first) {
                 let (tx, ty) = (t.x, t.y);
                 occ.insert(js::key(tx, ty), ti);
@@ -1073,6 +1078,7 @@ pub fn consolidate_hub_ports(cand: &mut Lay) -> Result<Lay, String> {
             }
         }
     }
+    out.stuck_merge = stuck_merge || cand.stuck_merge;
     Ok(out)
 }
 
