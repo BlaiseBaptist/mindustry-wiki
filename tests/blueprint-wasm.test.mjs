@@ -303,3 +303,23 @@ test('spore rows share extractor water across uneven banks and keep stacked copi
   assert.ok(!lay.tiles.some(t => t.block === 'water-extractor'));
   assert.ok(Math.abs(lay.ports.liquids.water[0].rate - 105) < 1e-9);
 });
+
+test('tiled exports keep a power link free and inlet feeders clear of weavers', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const press = (await generate('plastanium=15&p=serpulo')).tiled.lay;
+  const root = press.tiles.find(t => t.x === press.ports.node[0] && t.y === press.ports.node[1]);
+  assert.ok(root.config.links.length < 10);
+
+  const { lay } = (await generate('phase-fabric=12.5&p=serpulo&od=overdrive-projector%2Bphase')).tiled;
+  const sides = { east: [1, 0], north: [0, 1], west: [-1, 0], south: [0, -1] };
+  const weavers = lay.tiles.filter(t => t.block === 'phase-weaver');
+  for (const port of Object.values(lay.ports.items).flat()) {
+    const [x, y] = port.at.map((v, i) => v + sides[port.from][i]);
+    for (const [dx, dy] of Object.values(sides)) {
+      assert.ok(!weavers.some(w => [0, 1].includes(x + dx - w.x) && [0, 1].includes(y + dy - w.y)),
+        `feeder at ${x},${y} touches a weaver`);
+    }
+  }
+});

@@ -33,6 +33,21 @@ fn splitter_touches_outlet(lay: &Lay, base: usize) -> bool {
     })
 }
 
+/// The conveyor a player brings to an inlet must not collect a weaver's output.
+fn feeder_touches_weaver(lay: &Lay) -> bool {
+    lay.ports.items.values().flatten().any(|p| {
+        let Some(side) = SIDES.iter().position(|s| *s == p.from) else {
+            return false;
+        };
+        let [x, y] = [p.at[0] + DIRS[side][0], p.at[1] + DIRS[side][1]];
+        lay.tiles.iter().filter(|t| t.block == "phase-weaver").any(|t| {
+            let span = |v: i32, lo: i32| (lo..lo + t.size).contains(&v);
+            DIRS.iter()
+                .any(|[dx, dy]| span(x + dx, t.x - half(t)) && span(y + dy, t.y - half(t)))
+        })
+    })
+}
+
 /// One candidate grid of copies.
 struct Grid {
     cols: i32,
@@ -397,7 +412,12 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                     RANGE as f64
                 }
             };
-            let node_max_links = |t: &Tile| if t.block == "power-node-large" { 15 } else { MAX_LINKS };
+            // The player's power source links to `ports.node`, so it keeps one link free.
+            let root = ports.node;
+            let node_max_links = |t: &Tile| {
+                let max = if t.block == "power-node-large" { 15 } else { MAX_LINKS };
+                max - usize::from(root == Some([t.x, t.y]))
+            };
             let reach_box = |nx: i32, ny: i32, nsize: i32, bx: i32, by: i32, bsize: i32, range: f64| -> bool {
                 let no = (nsize - 1) as f64 / 2.0 - js::floor_div(nsize - 1, 2) as f64;
                 let bo = (bsize - 1) as f64 / 2.0 - js::floor_div(bsize - 1, 2) as f64;
@@ -582,7 +602,8 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
             if let Some(mut result) = pack_inlets(&candidate, false, &IndexMap::new()) {
                 // A receiving bridge dumps to every side, not just the
                 // labeled OUT. Reject an inlet splitter against that face.
-                if weaver_bank && splitter_touches_outlet(&result, candidate.tiles.len()) {
+                if weaver_bank && (splitter_touches_outlet(&result, candidate.tiles.len()) || feeder_touches_weaver(&result))
+                {
                     continue;
                 }
                 minimize_phases(&mut result, BUS_MAX);

@@ -1527,11 +1527,10 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
     let xy = |t: &Tile| (t.x as f64, t.y as f64);
     let reaches = |a: (f64, f64), b: (f64, f64)| js::hypot2(a.0 - b.0, a.1 - b.1) <= RANGE as f64;
     let node_max_links = |pk: &Packer, a: usize| {
-        if pk.tiles[a].block == "power-node-large" {
-            15
-        } else {
-            MAX_LINKS
-        }
+        let t = &pk.tiles[a];
+        let max = if t.block == "power-node-large" { 15 } else { MAX_LINKS };
+        // The player's power source links to `ports.node`, so it keeps one link free.
+        max - usize::from(ports.node == Some([t.x, t.y]))
     };
     let node_reaches = |n: &Tile, bx: i32, by: i32, bsize: i32| -> bool {
         let range = if n.block == "power-node-large" {
