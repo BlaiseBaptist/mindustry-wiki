@@ -36,6 +36,8 @@ enum Cls {
     Phase,
     Conduit,
     LBridge,
+    /// Phase conduits: kept as they are, never laid by the router.
+    LPhase,
     /// Sorters and overflow gates: what comes in on one side decides where it leaves.
     Gate,
     Junction,
@@ -60,6 +62,7 @@ impl Cls {
             "phase-conveyor" => Cls::Phase,
             "conduit" | "pulse-conduit" => Cls::Conduit,
             "bridge-conduit" => Cls::LBridge,
+            "phase-conduit" => Cls::LPhase,
             "sorter" | "inverted-sorter" | "overflow-gate" | "underflow-gate" => Cls::Gate,
             "junction" => Cls::Junction,
             "router" | "distributor" => Cls::Router,
@@ -73,15 +76,15 @@ impl Cls {
         })
     }
     fn bridge(self) -> bool {
-        matches!(self, Cls::Bridge | Cls::Phase | Cls::LBridge)
+        matches!(self, Cls::Bridge | Cls::Phase | Cls::LBridge | Cls::LPhase)
     }
     fn wire(self) -> bool {
-        self.bridge() || matches!(self, Cls::Belt | Cls::Armored | Cls::Conduit)
+        self != Cls::LPhase && self.bridge() || matches!(self, Cls::Belt | Cls::Armored | Cls::Conduit)
     }
     fn liquid(self) -> bool {
         matches!(
             self,
-            Cls::Conduit | Cls::LBridge | Cls::LRouter | Cls::LJunction | Cls::LSink
+            Cls::Conduit | Cls::LBridge | Cls::LPhase | Cls::LRouter | Cls::LJunction | Cls::LSink
         )
     }
     /// Which side something enters or leaves matters.
@@ -89,7 +92,7 @@ impl Cls {
         matches!(self, Cls::Gate | Cls::Junction | Cls::LJunction)
     }
     fn range(self) -> i32 {
-        if self == Cls::Phase {
+        if matches!(self, Cls::Phase | Cls::LPhase) {
             12
         } else {
             4
@@ -150,7 +153,7 @@ fn can(a: &Part, b: &Part, d: u8, m: Masks, typed: bool) -> bool {
     }
     let out = match a.cls {
         Cls::Belt | Cls::Armored | Cls::Conduit => a.rot == d,
-        Cls::Bridge | Cls::Phase | Cls::LBridge => a.link < 0 && a.inc >> d & 1 == 0,
+        Cls::Bridge | Cls::Phase | Cls::LBridge | Cls::LPhase => a.link < 0 && a.inc >> d & 1 == 0,
         Cls::Gate | Cls::Junction | Cls::Router | Cls::LRouter | Cls::LJunction | Cls::Unloader => true,
         Cls::Machine => a.out != 0,
         Cls::Store | Cls::Solid | Cls::Sink | Cls::LSink => false,
@@ -162,7 +165,7 @@ fn can(a: &Part, b: &Part, d: u8, m: Masks, typed: bool) -> bool {
     let accepts = match b.cls {
         Cls::Belt | Cls::Conduit => b.rot != s,
         Cls::Armored => b.rot == d || b.rot != s && matches!(a.cls, Cls::Belt | Cls::Armored),
-        Cls::Bridge | Cls::Phase | Cls::LBridge => b.link >= 0 && b.link as u8 != s,
+        Cls::Bridge | Cls::Phase | Cls::LBridge | Cls::LPhase => b.link >= 0 && b.link as u8 != s,
         Cls::Solid | Cls::Unloader => false,
         _ => true,
     };
@@ -909,6 +912,23 @@ fn read(lay: &Lay, fed: &Fed, overdrive: Option<&Overdrive>) -> Result<(Model, P
             boosts.push((b, t, limit.max(d)));
         }
     }
+    // Lanes of different ports may cross. Each keeps the cell at its port; further cells go to
+    // whichever port comes first.
+    let mut lanes: HashSet<Pos> = HashSet::new();
+    for near in [true, false] {
+        for e in &mut exits {
+            let t = tiles[e.owner];
+            let (cx, cy, inset) = front(t.x, t.y, t.size, e.dir, lay.width, lay.height);
+            let [dx, dy] = DIRS[e.dir as usize];
+            let before = e.cells.len();
+            e.cells.retain(|&(i, s)| {
+                (i == 0) != near || lanes.insert((cx + dx * i + dy.abs() * s, cy + dy * i + dx.abs() * s)) || i > inset
+            });
+            if e.cells.len() < before {
+                e.inset = None;
+            }
+        }
+    }
     // --- power ---
     let mut powered = vec![false; n];
     for &at in &lay.ports.powered {
@@ -1451,11 +1471,15 @@ mod tests {
     fn slack_belts_and_empty_rows_go() {
         let (lay, fed) = press_line();
         let small = shrink(&lay, &fed, None, 100_000).unwrap();
-        assert_eq!((small.width, small.height), (4, 2));
-        // Port labels follow their belts.
-        assert_eq!(small.ports.items["coal"][0].at[0], 0);
+        // Press, inlet and outlet: both ports end up on one side of the press.
+        assert_eq!(small.width * small.height, 6);
+        // Labels follow their belts, and each still faces the way its belt runs.
+        let belt = |at: Pt| small.tiles.iter().find(|t| [t.x, t.y] == at).unwrap();
+        let inlet = &small.ports.items["coal"][0];
+        assert_eq!(SIDES[(belt(inlet.at).rot as usize + 2) % 4], inlet.from);
         let out = &small.ports.products["graphite"];
-        assert_eq!((out.at[0], out.at), (3, out.mark));
+        assert_eq!(out.at, out.mark);
+        assert_eq!(SIDES[belt(out.at).rot as usize], out.side);
         // The result reads back as the same graph.
         assert!(diagnose(&small, &fed, None).starts_with("ok"));
     }

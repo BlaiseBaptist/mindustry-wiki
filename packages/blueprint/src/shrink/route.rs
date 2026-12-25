@@ -275,6 +275,9 @@ impl<'a> Router<'a> {
                 return Some(vec![]);
             }
         }
+        if n.link_from && a.cls == Cls::LPhase || n.link_to && b.cls == Cls::LPhase {
+            return None;
+        }
         let (w, h) = (self.grid.w, self.grid.h);
         let size = (w * h) as usize * STATES;
         if s.dist.len() < size {
