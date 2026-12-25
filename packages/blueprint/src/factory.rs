@@ -43,7 +43,7 @@ use crate::types::{
     FactoryOpts, Fed, FedProduct, FeedOpts, HubOpts, Lay, LayoutArgs, Overdrive, Plan, Rates, Stage, TileCopiesOpts,
     TiledLay,
 };
-use crate::unit_tree::unit_tree_pack;
+use crate::unit_tree::{domed_copies, domed_t5, unit_tree_pack};
 
 /// `factory`/`factoryCore` result: `Err(why)` is the JS `{ why }`.
 ///
@@ -1155,6 +1155,29 @@ impl Core {
             }
         }
         Ok(lay.map(|lay| FactoryOut::with_phase(fed, lay, true, copies)))
+    }
+
+    /// A complete T5 line under one dome.
+    fn try_domed_t5(&self) -> Result<Option<FactoryOut>, String> {
+        let FactoryCtx { plan, opts } = self.ctx.as_ref();
+        let Some(od) = &self.overdrive else { return Ok(None) };
+        if !self.combine
+            || !self.serpulo_only
+            || !opts.game_version.as_deref().is_some_and(verified_version)
+            || self.no_excess
+            || self.fueled
+            || opts.input_vault
+            || opts.generation.is_some()
+            || plan.unit_lanes.len() != 1
+            || plan.targets.len() != 1
+            || !plan.tail.is_empty()
+            || !plan.credits.is_empty()
+        {
+            return Ok(None);
+        }
+        let copies = domed_copies(plan.targets.first().map_or(0.0, |(_, &rate)| rate));
+        let fed = self.sized(copies, 1.0, None)?;
+        Ok(domed_t5(&fed, od).map(|lay| FactoryOut::new(fed, lay, copies)))
     }
 
     /// tryLayout's `tryDirect(parallel)`.
@@ -2675,7 +2698,19 @@ pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, St
         opts: opts.clone(),
     });
     let mut core = Core::new(ctx);
+    let domed = core.try_domed_t5()?;
+    // Only a trickle leaves the general search so few crafters that it can win.
+    let domed = match domed {
+        Some(d) if plan.targets.values().any(|&rate| rate > 0.15 / 60.0) => return Ok(Ok(d)),
+        d => d,
+    };
     let result = core.run()?.map(|winner| core.prefer_weaver_bank(winner));
+    if let Some(d) = domed {
+        return Ok(Ok(match result {
+            Ok(winner) if !better(&d, &winner) => winner,
+            _ => d,
+        }));
+    }
     // Compact the chosen module, not the copy search: a cheaper repeated
     // module must not displace a single factory with shared raw inlets.
     if opts.erekir || opts.overdrive.is_some() || opts.generation.is_some() || opts.input_vault {

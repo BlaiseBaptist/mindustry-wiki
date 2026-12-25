@@ -303,3 +303,46 @@ test('spore rows share extractor water across uneven banks and keep stacked copi
   assert.ok(!lay.tiles.some(t => t.block === 'water-extractor'));
   assert.ok(Math.abs(lay.ports.liquids.water[0].rate - 105) < 1e-9);
 });
+
+test('one dome boosts a whole T5 line at half a unit per minute', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const data = JSON.parse(readFileSync(gameData));
+  const generate = calculator(data, undefined, undefined, { backend: 'wasm' });
+  const raw = ['coal', 'sand', 'copper', 'lead', 'titanium', 'thorium', 'silicon', 'phase-fabric'];
+  for (const unit of ['reign', 'corvus', 'toxopid', 'eclipse', 'oct', 'omura', 'navanax']) {
+    for (const [rate, copies] of [[0.5, 1], [1.25, 3], [5, 10]]) {
+      const bp = await generate(`${unit}=${rate}&u=min&od=overdrive-dome&p=serpulo`);
+      const { width, height, tiles, ports } = bp.lay;
+      assert.equal(bp.copies, copies);
+      assert.ok(width * height <= 896);
+      assert.ok(Math.abs(ports.products[unit].rate * copies * 60 - rate) < 1e-9);
+      const cells = new Set();
+      for (const t of tiles) {
+        const a = (t.size - 1) >> 1;
+        for (let i = 0; i < t.size; i++) for (let j = 0; j < t.size; j++) cells.add(`${t.x - a + i},${t.y - a + j}`);
+      }
+      assert.equal(cells.size, tiles.reduce((n, t) => n + t.size ** 2, 0));
+      // Every machine the calculator speeds up is a target inside the dome's range.
+      const boosted = tiles.filter(t => data.blocks[t.block]?.canOverdrive);
+      assert.equal(ports.overdrive.at.length, 1);
+      assert.equal(ports.overdrive.targets.length, boosted.length);
+      const [dx, dy] = ports.overdrive.at[0];
+      const middle = t => t.size % 2 ? 0 : 0.5;
+      for (const t of boosted) assert.ok(Math.hypot(t.x + middle(t) - dx, t.y + middle(t) - dy) <= 24.75);
+      // Only raw items and the dome's own fuel come from outside, each through the edge.
+      for (const [res, inlets] of Object.entries(ports.items)) {
+        assert.ok(raw.includes(res), res);
+        for (const { at: [x, y], rate: r, block } of inlets) {
+          assert.ok(x === 0 || y === 0 || x === width - 1 || y === height - 1);
+          assert.ok(r <= (block === 'phase-conveyor' ? 30 : 11));
+        }
+      }
+      assert.deepEqual(Object.keys(ports.liquids), ['oil']);
+      const total = res => ports.items[res].reduce((n, p) => n + p.rate, 0);
+      assert.ok(Math.abs(total('silicon') - 0.22) < 1e-9);
+      assert.ok(Math.abs(total('phase-fabric') - 0.22) < 1e-9);
+      assert.ok(Math.abs(total('thorium') - ports.products[unit].rate * 1400) < 1e-9);
+    }
+  }
+});
