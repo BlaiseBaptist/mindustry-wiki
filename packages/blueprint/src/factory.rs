@@ -43,7 +43,7 @@ use crate::types::{
     FactoryOpts, Fed, FedProduct, FeedOpts, HubOpts, Lay, LayoutArgs, Overdrive, Plan, Rates, Stage, TileCopiesOpts,
     TiledLay,
 };
-use crate::unit_tree::unit_tree_pack;
+use crate::unit_tree::{domed_copies, domed_t5, unit_tree_pack};
 
 /// `factory`/`factoryCore` result: `Err(why)` is the JS `{ why }`.
 ///
@@ -1155,6 +1155,30 @@ impl Core {
             }
         }
         Ok(lay.map(|lay| FactoryOut::with_phase(fed, lay, true, copies)))
+    }
+
+    /// A complete T5 line under one dome. No other domed T5 layout is as small, even at the
+    /// lowest rates, so a match ends the search.
+    fn try_domed_t5(&self) -> Result<Option<FactoryOut>, String> {
+        let FactoryCtx { plan, opts } = self.ctx.as_ref();
+        let Some(od) = &self.overdrive else { return Ok(None) };
+        if !self.combine
+            || !self.serpulo_only
+            || !opts.game_version.as_deref().is_some_and(verified_version)
+            || self.no_excess
+            || self.fueled
+            || opts.input_vault
+            || opts.generation.is_some()
+            || plan.unit_lanes.len() != 1
+            || plan.targets.len() != 1
+            || !plan.tail.is_empty()
+            || !plan.credits.is_empty()
+        {
+            return Ok(None);
+        }
+        let copies = domed_copies(plan.targets.first().map_or(0.0, |(_, &rate)| rate));
+        let fed = self.sized(copies, 1.0, None)?;
+        Ok(domed_t5(&fed, od).map(|lay| FactoryOut::new(fed, lay, copies)))
     }
 
     /// tryLayout's `tryDirect(parallel)`.
@@ -2276,6 +2300,9 @@ impl Core {
         let opts = &ctx.opts;
         let first = self.sized(1.0, 1.0, None)?;
         self.why = first.why.clone();
+        if let Some(domed) = self.try_domed_t5()? {
+            return Ok(Ok(domed));
+        }
         // Whole buildings make transport load nonmonotonic. Check each copy
         // count for normal requests; use a bounded search for very large rates.
         let scan = 64.0;

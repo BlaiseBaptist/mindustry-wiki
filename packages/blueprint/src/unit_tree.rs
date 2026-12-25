@@ -4,6 +4,9 @@
 //! is the [`Pack`] struct and the closures are its methods. Tiles are referred to by index into
 //! `Pack::tiles` (the JS holds tile objects in `powered`, `outlets`, job lists and the board).
 
+mod domed;
+pub(crate) use domed::{domed_copies, domed_t5};
+
 use std::collections::{HashMap, HashSet};
 
 use indexmap::{IndexMap, IndexSet};
@@ -14,7 +17,7 @@ use crate::fixtures::{arg, encode, undefined};
 use crate::js::{self, Truthy};
 use crate::registry::Outcome;
 use crate::shared::{append, belt_for, tag_rate, unit_capacity};
-use crate::types::{Config, Fed, Lay, Port, Ports, ProductPort, Stage, Tile};
+use crate::types::{Config, Fed, FedProduct, Lay, Port, Ports, ProductPort, Stage, Tile};
 
 /// A power-tree search step: cell, first step of its chain, and the source tile.
 type Step = (i32, i32, Option<(i32, i32, usize)>, usize);
@@ -70,6 +73,27 @@ fn gt(a: Option<f64>, b: f64) -> bool {
 }
 
 impl Pack {
+    fn new(chain: Vec<Stage>, product: &FedProduct) -> Pack {
+        Pack {
+            chain,
+            product_rate: product.rate,
+            product_kind: product.kind.clone(),
+            product_at_least: product.at_least,
+            product_naval: product.naval,
+            tiles: vec![],
+            occ: HashSet::new(),
+            powered: vec![],
+            outlets: vec![],
+            items: IndexMap::new(),
+            liquids: IndexMap::new(),
+            width: 0,
+            height: 0,
+            valid: true,
+            jobs: vec![],
+            to_starters: false,
+        }
+    }
+
     /// A shared T1–T3 spine supplies two half-rate T4 exits. Meter the
     /// branches separately: a payload router alone need not split evenly.
     fn twin_exponentials(&mut self) -> Option<()> {
@@ -393,7 +417,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
     if fed.why.truthy() || fed.products.len() != 1 {
         return None;
     }
-    let (res, product) = fed.products.iter().next().map(|(k, v)| (k.clone(), v.clone()))?;
+    let (res, product) = fed.products.iter().next().map(|(k, v)| (k.clone(), v))?;
     let chain = fed.stages.last()?.lane.clone()?;
     if product.kind != "unit"
         || fed
@@ -431,24 +455,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
     let clen = chain.len();
     let c0_unit = chain[0].unit_config.clone();
 
-    let mut pk = Pack {
-        chain: chain.clone(),
-        product_rate: product.rate,
-        product_kind: product.kind.clone(),
-        product_at_least: product.at_least,
-        product_naval: product.naval,
-        tiles: vec![],
-        occ: HashSet::new(),
-        powered: vec![],
-        outlets: vec![],
-        items: IndexMap::new(),
-        liquids: IndexMap::new(),
-        width: 0,
-        height: 0,
-        valid: true,
-        jobs: vec![],
-        to_starters: false,
-    };
+    let mut pk = Pack::new(chain.clone(), product);
     let stage_run = |out: &str| fed.stages.iter().find(|s| s.out == out).and_then(|s| s.run);
 
     if clen == 1 && c0_unit.as_deref() == Some("dagger") && stock == "silicon-smelter" && n <= 16.0 {
@@ -937,6 +944,37 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         p.rate /= olen;
     }
 
+    let root = power_tree(&mut pk)?;
+    let phase = pk.tiles.iter().any(|t| t.block == PHASE);
+    let node = Some([pk.tiles[root].x, pk.tiles[root].y]);
+    let powered = pk.powered.iter().map(|&t| [pk.tiles[t].x, pk.tiles[t].y]).collect();
+    let mut outlet0 = pk.outlets[0].clone();
+    outlet0.rate = product.rate;
+    outlet0.outlets = Some(pk.outlets.clone());
+    let mut products = IndexMap::new();
+    products.insert(res, outlet0);
+    Some(Lay {
+        tiles: pk.tiles,
+        width: pk.width,
+        height: pk.height,
+        phase,
+        ports: Ports {
+            items: pk.items,
+            liquids: pk.liquids,
+            products,
+            node,
+            powered,
+            excess: None,
+            byproducts: vec![],
+            seeds: vec![],
+            ..Default::default()
+        },
+        ..Default::default()
+    })
+}
+
+/// Connect every powered tile through one tree of power nodes and return its root.
+fn power_tree(pk: &mut Pack) -> Option<usize> {
     // Grow a single laser tree. Reserve two links on each node for neighbours.
     let mut nodes: Vec<usize> = vec![];
     let mut left: IndexSet<usize> = pk.powered.iter().copied().collect();
@@ -989,9 +1027,9 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         let mut best = i32::MAX;
         let mut ab: Option<(usize, usize)> = None;
         for &u in &group {
-            if has_room(&pk, &group, u) {
+            if has_room(pk, &group, u) {
                 for &v in &nodes {
-                    let d = dist(pos(&pk, u), pos(&pk, v));
+                    let d = dist(pos(pk, u), pos(pk, v));
                     if d < best {
                         ab = Some((u, v));
                         best = d;
@@ -1004,7 +1042,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
             let mut queue: Vec<Step> = group
                 .iter()
                 .copied()
-                .filter(|&t| has_room(&pk, &group, t))
+                .filter(|&t| has_room(pk, &group, t))
                 .map(|t| (pk.tiles[t].x, pk.tiles[t].y, None, t))
                 .collect();
             let mut seen: HashSet<i32> = HashSet::new();
@@ -1021,7 +1059,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                         seen.insert(cell(x, y));
                         // A queue entry that is a real tile has no `first`: its steps start there.
                         let first = tfirst.unwrap_or((x, y, tidx));
-                        if nodes.iter().any(|&nn| dist(pos(&pk, nn), (x, y)) <= r2) {
+                        if nodes.iter().any(|&nn| dist(pos(pk, nn), (x, y)) <= r2) {
                             mid = Some(first);
                             break 'outer;
                         }
@@ -1058,32 +1096,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         }
         group.push(b);
     }
-    let phase = pk.tiles.iter().any(|t| t.block == PHASE);
-    let node = Some([pk.tiles[group[0]].x, pk.tiles[group[0]].y]);
-    let powered = pk.powered.iter().map(|&t| [pk.tiles[t].x, pk.tiles[t].y]).collect();
-    let mut outlet0 = pk.outlets[0].clone();
-    outlet0.rate = product.rate;
-    outlet0.outlets = Some(pk.outlets.clone());
-    let mut products = IndexMap::new();
-    products.insert(res, outlet0);
-    Some(Lay {
-        tiles: pk.tiles,
-        width: pk.width,
-        height: pk.height,
-        phase,
-        ports: Ports {
-            items: pk.items,
-            liquids: pk.liquids,
-            products,
-            node,
-            powered,
-            excess: None,
-            byproducts: vec![],
-            seeds: vec![],
-            ..Default::default()
-        },
-        ..Default::default()
-    })
+    Some(group[0])
 }
 
 // --- wireUnitBanks -----------------------------------------------------------------------------
