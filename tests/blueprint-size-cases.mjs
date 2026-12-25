@@ -137,6 +137,8 @@ export function sizeCases(planet = 'serpulo') {
   ]) series(name, target, items, options);
   series('coal-power', 'power', power);
   series('steam-power', 'power', power, 'use.power=steam-generator:coal&raw=water');
+  // Coal reaches these over powered bridges, so a cold plant needs a start-up charge in Sim.
+  for (const c of cases) if (c.name.startsWith('stress-steam-power-')) c.startup = 120;
   for (const line of units) {
     const [, , , fourth, fifth] = line.split(' ');
     series('dome-' + fifth, fifth, unitRates[4], 'u=min&od=overdrive-dome');

@@ -560,3 +560,47 @@ test('low-tier unit rows meet the rate with exact feeds and never outgrow the ol
     });
   }
 });
+
+test('tiled exports keep a power link free and inlet feeders clear of weavers', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const press = (await generate('silicon=12.5&p=serpulo&graphite=15&pyratite=12')).tiled.lay;
+  const root = press.tiles.find(t => t.x === press.ports.node[0] && t.y === press.ports.node[1]);
+  assert.ok(root.config.links.length < 10);
+
+  const { lay } = (await generate('phase-fabric=12.5&p=serpulo&od=overdrive-projector%2Bphase')).tiled;
+  const sides = { east: [1, 0], north: [0, 1], west: [-1, 0], south: [0, -1] };
+  const weavers = lay.tiles.filter(t => t.block === 'phase-weaver');
+  for (const port of Object.values(lay.ports.items).flat()) {
+    const [x, y] = port.at.map((v, i) => v + sides[port.from][i]);
+    for (const [dx, dy] of Object.values(sides)) {
+      assert.ok(!weavers.some(w => [0, 1].includes(x + dx - w.x) && [0, 1].includes(y + dy - w.y)),
+        `feeder at ${x},${y} touches a weaver`);
+    }
+  }
+});
+
+test('liquid products from dry inputs keep a labelled output', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  for (const [res, rate, options] of [['oil', 120, 'use.oil=spore-press&raw=spore-pod'],
+    ['slag', 30, 'use.slag=melter'], ['slag', 150, 'use.slag=melter'],
+    ['cryofluid', 120, 'use.water=water-extractor']]) {
+    const { lay, copies } = await generate(`${res}=${rate}&p=serpulo&${options}`);
+    assert.ok(Math.abs(lay.ports.products[res]?.rate * copies - rate) < 1e-9, `${res}=${rate} has no output`);
+  }
+});
+
+test('merged neural-hub banks link into their collector bridge', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const { lay } = await generate('sand=30&p=serpulo&use.sand=pulverizer&raw=scrap');
+  const [x, y] = lay.ports.products.sand.at;
+  const beside = lay.tiles.filter(t => t.block.endsWith('-conveyor') && Math.abs(t.x - x) + Math.abs(t.y - y) === 1);
+  for (const t of beside.filter(t => t.block === 'phase-conveyor' || t.block === 'bridge-conveyor')) {
+    assert.ok(t.config?.point, `bank exit at ${t.x},${t.y} cannot enter the collector`);
+  }
+});

@@ -103,3 +103,4 @@ generator-steam-supplied-water|power=450&use.power=steam-generator:coal&raw=wate
 generator-erekir-supplied-ozone|power=600&raw=ozone&p=erekir|600
 generator-erekir-oxide|oxide=3&power=3000&gen=1&p=erekir|1800||120
 generator-steam-blast-supplied-water|blast-compound=1&power=300&p=serpulo&use.power=steam-generator:coal&raw=water|1800
+vault-silicon|silicon=30&p=serpulo&vault=1|1200

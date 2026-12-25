@@ -3364,10 +3364,9 @@ fn fresh_ports(
     }
 }
 
-/// `consolidateHubPorts` on a candidate the packer built (it never throws on those: every port
-/// has a side and every power node has links).
-fn consolidate(mut cand: Lay) -> Lay {
-    consolidate_hub_ports(&mut cand).expect("hub candidates have sided ports and linked nodes")
+/// `consolidateHubPorts` on a candidate the packer built; `None` when a merged bank cannot deliver.
+fn consolidate(mut cand: Lay) -> Option<Lay> {
+    consolidate_hub_ports(&mut cand).ok()
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3775,7 +3774,7 @@ pub fn hub_anneal_pack(fed: &Fed, opts: &HubOpts) -> Option<Lay> {
                             ports: fresh_ports(all_items, out_obj, node, all_powered),
                             ..Default::default()
                         };
-                        consider_candidate(Some(consolidate(cand)), &mut overall_best);
+                        consider_candidate(consolidate(cand), &mut overall_best);
                         break;
                     }
                 }
@@ -4034,7 +4033,7 @@ pub fn hub_anneal_pack(fed: &Fed, opts: &HubOpts) -> Option<Lay> {
                 }
                 sort_by_key_stable(&mut split_cands, |a| (a.width * a.height) as f64);
                 for sc in split_cands.into_iter().take(6) {
-                    consider_candidate(Some(consolidate(sc)), &mut overall_best);
+                    consider_candidate(consolidate(sc), &mut overall_best);
                 }
             }
         }

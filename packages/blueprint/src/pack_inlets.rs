@@ -1528,11 +1528,10 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
     let xy = |t: &Tile| (t.x as f64, t.y as f64);
     let reaches = |a: (f64, f64), b: (f64, f64)| js::hypot2(a.0 - b.0, a.1 - b.1) <= RANGE as f64;
     let node_max_links = |pk: &Packer, a: usize| {
-        if pk.tiles[a].block == "power-node-large" {
-            15
-        } else {
-            MAX_LINKS
-        }
+        let t = &pk.tiles[a];
+        let max = if t.block == "power-node-large" { 15 } else { MAX_LINKS };
+        // The player's power source links to `ports.node`, so it keeps one link free.
+        max - usize::from(ports.node == Some([t.x, t.y]))
     };
     let node_reaches = |n: &Tile, bx: i32, by: i32, bsize: i32| -> bool {
         let range = if n.block == "power-node-large" {
@@ -1742,7 +1741,56 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
         od.targets = od.targets.iter().copied().map(mv).collect();
         od.feeds = od.feeds.iter().map(|ps| ps.iter().copied().map(mv).collect()).collect();
     }
+    link_dead_feeds(&mut out);
     Some(out)
+}
+
+/// A new feed can end beside the old, unlinked inlet bridge, which refuses a neighbour that
+/// merely dumps. Where nothing else can take its items, link the two.
+fn link_dead_feeds(lay: &mut Lay) {
+    let mut at = HashMap::new();
+    for (i, t) in lay.tiles.iter().enumerate() {
+        let lo = js::lo(t.size);
+        for x in 0..t.size {
+            for y in 0..t.size {
+                at.insert([t.x - lo + x, t.y - lo + y], i);
+            }
+        }
+    }
+    let fed: Vec<(Pt, Pt)> = lay
+        .tiles
+        .iter()
+        .filter(|t| t.block == PHASE)
+        .filter_map(|t| t.point().map(|[dx, dy]| ([t.x + dx, t.y + dy], [-dx.signum(), -dy.signum()])))
+        .collect();
+    let mut links = Vec::new();
+    for (i, t) in lay.tiles.iter().enumerate() {
+        let pos = [t.x, t.y];
+        let senders: Vec<Pt> = fed.iter().filter(|f| f.0 == pos).map(|f| f.1).collect();
+        if t.block != PHASE || t.point().is_some() || senders.is_empty() {
+            continue;
+        }
+        if lay.ports.products.values().flat_map(|p| p.outlets_or_self()).any(|p| p.at == pos) {
+            continue;
+        }
+        let near: Vec<(Pt, &Tile)> = DIRS
+            .iter()
+            .filter(|d| !senders.contains(d))
+            .filter_map(|&d| at.get(&[t.x + d[0], t.y + d[1]]).map(|&n| (d, &lay.tiles[n])))
+            .collect();
+        let dead = near.iter().all(|(_, n)| {
+            n.block.starts_with("power-node") || n.block == "unloader" || n.block == PHASE && n.point().is_none()
+        });
+        if let Some((d, _)) = near.iter().find(|(_, n)| dead && n.block == PHASE) {
+            links.push((i, *d));
+        }
+    }
+    for (i, d) in links {
+        lay.tiles[i].config = Some(Config {
+            point: Some(d),
+            ..Default::default()
+        });
+    }
 }
 
 // --- port-check adapters -----------------------------------------------------------------------

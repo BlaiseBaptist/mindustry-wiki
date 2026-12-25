@@ -29,11 +29,11 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::consts::{
-    BUS_MAX, BUS_MAX_PHASE, DUCT_MAX, PHASE, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_IMPORT_MAX, SCHEM_MAX,
+    BUS_MAX, BUS_MAX_PHASE, DIRS, DUCT_MAX, PHASE, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_IMPORT_MAX, SCHEM_MAX, SERPULO_BRIDGE,
 };
 use crate::fixtures::{arg, arg_or_default, block_power, encode};
 use crate::hub_anneal::hub_anneal_pack;
-use crate::hub_ports::{attach_input_vaults, run_nn_packer};
+use crate::hub_ports::{attach_input_vaults, run_nn_packer, STRICT};
 use crate::js::{self, Truthy};
 use crate::layout::layout;
 use crate::minimize_phases::minimize_phases;
@@ -44,7 +44,7 @@ use crate::shrink::shrink;
 use crate::tile_copies::tile_copies;
 use crate::types::{
     FactoryOpts, Fed, FedProduct, FeedOpts, HubOpts, Lay, LayoutArgs, Overdrive, Plan, Rates, Stage, TileCopiesOpts,
-    TiledLay,
+    TiledLay, Tile,
 };
 use crate::unit_modules::{lay_row, modules, row_size, rows};
 use crate::unit_tree::{domed_copies, domed_t5, unit_tree_pack};
@@ -268,6 +268,61 @@ fn hub_inputs_fit(lay: &Lay) -> bool {
         .values()
         .flatten()
         .all(|port| port.block != "armored-conveyor" || port.rate <= 10.0 + 1e-9)
+        && (!STRICT.get() || {
+            // Judge what is exported: minimizing rewrites some of the packer's bridges.
+            let mut lay = lay.clone();
+            minimize_phases(&mut lay, BUS_MAX);
+            hub_ends_deliver(&lay)
+        })
+}
+
+/// A chain's last bridge only unloads into a neighbor that takes items, never back toward a sender.
+fn hub_ends_deliver(lay: &Lay) -> bool {
+    let bridge = |t: &Tile| t.block == PHASE || t.block == SERPULO_BRIDGE;
+    let mut at = HashMap::new();
+    for t in &lay.tiles {
+        let lo = js::lo(t.size);
+        for x in 0..t.size {
+            for y in 0..t.size {
+                at.insert([t.x - lo + x, t.y - lo + y], t);
+            }
+        }
+    }
+    let mut senders: HashMap<[i32; 2], Vec<[i32; 2]>> = HashMap::new();
+    for t in lay.tiles.iter().filter(|t| bridge(t)) {
+        if let Some([dx, dy]) = t.point() {
+            let side = [-dx.signum(), -dy.signum()];
+            senders.entry([t.x + dx, t.y + dy]).or_default().push(side);
+        }
+    }
+    let exits: Vec<[i32; 2]> = lay
+        .ports
+        .products
+        .values()
+        .flat_map(|p| p.outlets_or_self())
+        .map(|p| p.at)
+        .chain(lay.ports.excess)
+        .chain(lay.ports.byproducts.iter().map(|b| b.at))
+        .collect();
+    lay.tiles.iter().filter(|t| bridge(t) && t.point().is_none()).all(|end| {
+        let pos = [end.x, end.y];
+        let Some(from) = senders.get(&pos).filter(|_| !exits.contains(&pos)) else {
+            return true;
+        };
+        DIRS.iter().filter(|d| !from.iter().any(|f| f == *d)).any(|&[dx, dy]| {
+            at.get(&[end.x + dx, end.y + dy]).is_some_and(|n| {
+                if n.block.starts_with("power-node") || n.block == "unloader" {
+                    false
+                } else if bridge(n) {
+                    n.point().is_some_and(|[x, y]| [x.signum(), y.signum()] != [-dx, -dy])
+                } else if n.block.ends_with("conveyor") {
+                    DIRS[n.rot as usize] != [-dx, -dy]
+                } else {
+                    true
+                }
+            })
+        })
+    })
 }
 
 /// `x?.length` truthy.
@@ -2559,7 +2614,8 @@ impl Core {
         let hub_eligible = self.combine && !self.erekir && self.generation().is_none() && self.has_bus;
         // The neural packer gets raw items, not external liquids. Its dry hub can
         // otherwise win on area with no water/oil inlet (or no liquid outlet).
-        let wet_production = plan.unit_lanes.is_empty() && !first.liquids.is_empty();
+        let wet_production = plan.unit_lanes.is_empty()
+            && (!first.liquids.is_empty() || first.products.values().any(|p| p.kind == "liquid"));
         let nn_combined = if hub_eligible && self.overdrive.is_none() && !wet_production {
             run_nn_packer(&first, self.jam_free, opts.wasm_seed).filter(hub_inputs_fit)
         } else {
@@ -2836,11 +2892,31 @@ fn apply_options(mut lay: Lay, opts: &FactoryOpts) -> Result<(Lay, Option<Lay>),
     Ok((lay, Some(next)))
 }
 
+/// `factory_once`, repeated with strict hub merging only when its layout cannot deliver.
+/// Working layouts keep their first result, whatever candidates the strict pass would drop.
+pub fn factory(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String> {
+    let first = factory_once(plan, opts)?;
+    let broken = !opts.erekir
+        && first
+            .as_ref()
+            .is_ok_and(|r| r.lay.stuck_merge || !hub_ends_deliver(&r.lay));
+    if !broken {
+        return Ok(first);
+    }
+    STRICT.set(true);
+    let again = factory_once(plan, opts);
+    STRICT.set(false);
+    Ok(match again? {
+        Ok(res) => Ok(res),
+        Err(_) => first,
+    })
+}
+
 /// `factory(plan, { erekir, overdrive, noExcess, generation, gameVersion, combine, inputVault,
 /// wasmSeed })`: factoryCore plus minimizePhases / input vaults on the result.
 ///
 /// `Err` is an exception the JS would throw; `Ok(Err(why))` is `{ why }`.
-pub fn factory(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String> {
+fn factory_once(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String> {
     let mut res = match factory_core(plan, opts)? {
         Ok(res) => res,
         Err(why) => return Ok(Err(why)),
