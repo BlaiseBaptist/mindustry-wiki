@@ -10,6 +10,8 @@
 //!   `liquids`: conduit networks; `overdrive`: projectors and fuel; `compact`: compaction;
 //!   `power`: power nodes / beam nodes.
 
+mod blast;
+pub(crate) use blast::blast_module;
 mod bus;
 mod compact;
 mod ctx;
@@ -68,6 +70,7 @@ enum Row {
     Wet(wet::Bank),
     Generators(generators::Bank),
     Strip(strips::Strip),
+    Blast,
 }
 
 fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<Option<Lay>, String> {
@@ -421,6 +424,7 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
         }
         Some(Row::Generators(bank)) => return bank.place(&mut c).map(Some),
         Some(Row::Strip(strip)) => return strip.place(&mut c).map(Some),
+        Some(Row::Blast) => return c.blast_rows().map(Some),
         None => {}
     }
     if a.dedicated.is_some() {

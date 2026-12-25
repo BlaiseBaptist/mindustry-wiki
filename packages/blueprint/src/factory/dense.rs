@@ -19,7 +19,7 @@ fn can_tile(lay: &Lay, copies: f64) -> bool {
 
 impl Core {
     fn dense_lay(&self, fed: &Fed) -> Option<Lay> {
-        [crate::layout::spore_strip(fed)]
+        [crate::layout::spore_strip(fed), crate::layout::blast_module(fed)]
             .into_iter()
             .flatten()
             .filter(|l| fits_schem(l) && inlets_packed(l))
