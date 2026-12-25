@@ -78,7 +78,7 @@ test('T5 strips make their own cryofluid in one block beside the banks', {
   const data = JSON.parse(readFileSync(gameData));
   const generate = calculator(data, undefined, undefined, { backend: 'wasm' });
   for (const [unit, perMinute, copies, banks, width] of [
-    ['reign', 0.5, 1, 3, 45], ['corvus', 0.75, 1, 4, 61], ['eclipse', 1.25, 2, 3, 47], ['oct', 2, 3, 3, 49],
+    ['reign', 0.2, 1, 3, 41], ['reign', 0.5, 1, 3, 45], ['corvus', 0.75, 1, 4, 61], ['eclipse', 1.25, 2, 3, 47], ['oct', 2, 3, 3, 49],
     ['navanax', 4, 5, 4, 63], ['omura', 5, 6, 4, 63], ['toxopid', 5, 6, 4, 63]
   ]) {
     const { copies: placed, lay } = await generate(`${unit}=${perMinute}&p=serpulo&u=min`);
@@ -196,7 +196,8 @@ test('compact T5 factories retain their payload chain, cooling choice and aggreg
       const { tiles, ports, width, height } = bp.lay;
       assert.ok(width * height * bp.copies <= budget, unit);
       assert.ok(Math.abs(ports.products[unit].rate * bp.copies * 60 - 2) < 1e-9, unit);
-      assert.equal(tiles.filter(t => t.block.endsWith('-reconstructor')).length, 4);
+      // Strips share the lower tiers between several T5s, so count tiers rather than blocks.
+      assert.equal(new Set(tiles.map(t => t.block).filter(b => b.endsWith('-reconstructor'))).size, 4);
       assert.equal(tiles.some(t => t.block === 'cryofluid-mixer'), !option.includes('raw='));
       assert.equal(tiles.some(t => t.block === 'overdrive-dome'), option.includes('od='));
     }
