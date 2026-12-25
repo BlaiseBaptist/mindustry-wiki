@@ -303,3 +303,56 @@ test('spore rows share extractor water across uneven banks and keep stacked copi
   assert.ok(!lay.tiles.some(t => t.block === 'water-extractor'));
   assert.ok(Math.abs(lay.ports.liquids.water[0].rate - 105) < 1e-9);
 });
+
+test('one dome boosts a whole T4 line at up to 1.5 units per minute', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const data = JSON.parse(readFileSync(gameData));
+  const generate = calculator(data, undefined, undefined, { backend: 'wasm' });
+  const raw = ['coal', 'sand', 'lead', 'titanium', 'silicon', 'phase-fabric'];
+  const items = ['silicon-smelter', 'plastanium-compressor', 'graphite-press', 'kiln', 'unloader'];
+  const liquids = ['water-extractor', 'cryofluid-mixer', 'liquid-router'];
+  for (const unit of ['scepter', 'quad', 'vela', 'sei', 'antumbra', 'arkyid', 'aegires']) {
+    for (const [rate, copies, area] of [[0.75, 1, 360], [1.5, 1, 432], [2.5, 2, 360], [4, 3, 432], [6, 4, 432]]) {
+      const bp = await generate(`${unit}=${rate}&u=min&od=overdrive-dome&p=serpulo`);
+      const { width, height, tiles, ports } = bp.lay;
+      assert.equal(bp.copies, copies);
+      assert.ok(width * height <= area);
+      assert.ok(Math.abs(ports.products[unit].rate * copies * 60 - rate) < 1e-9);
+      const cells = new Map();
+      for (const t of tiles) {
+        const a = (t.size - 1) >> 1;
+        for (let i = 0; i < t.size; i++) for (let j = 0; j < t.size; j++) cells.set(`${t.x - a + i},${t.y - a + j}`, t);
+      }
+      assert.equal(cells.size, tiles.reduce((n, t) => n + t.size ** 2, 0));
+      // A linked bridge accepts from every side but its link's. Nothing that
+      // discharges items may touch one, except the smelter handing silicon on.
+      const contacts = [];
+      for (const t of tiles.filter(t => t.config?.point && /^(bridge|phase)-conveyor$/.test(t.block))) {
+        const [lx, ly] = t.config.point.map(Math.sign);
+        for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (x !== lx || y !== ly) {
+          const block = cells.get(`${t.x + x},${t.y + y}`)?.block;
+          if (items.includes(block)) contacts.push(block);
+        }
+      }
+      assert.deepEqual(contacts, ['silicon-smelter']);
+      // Water and cryofluid never share a neighbouring pipe with oil.
+      for (const { at: [x, y] } of ports.liquids.oil) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const next = cells.get(`${x + i},${y + j}`);
+        if (next?.block !== 'liquid-router') assert.ok(!liquids.includes(next?.block));
+      }
+      const [dx, dy] = ports.overdrive.at[0];
+      const middle = t => t.size % 2 ? 0 : 0.5;
+      const crafters = tiles.filter(t => items.includes(t.block) && t.block !== 'unloader' || liquids.slice(0, 2).includes(t.block));
+      for (const t of crafters) assert.ok(Math.hypot(t.x + middle(t) - dx, t.y + middle(t) - dy) <= 24.75);
+      for (const [res, inlets] of Object.entries(ports.items)) {
+        assert.ok(raw.includes(res), res);
+        for (const { at: [x, y], rate: r, block } of inlets) {
+          assert.ok(x === 0 || y === 0 || x === width - 1 || y === height - 1);
+          assert.ok(r <= (block === 'phase-conveyor' ? 30 : 11));
+        }
+      }
+      assert.deepEqual(Object.keys(ports.liquids), ['oil']);
+    }
+  }
+});

@@ -1,6 +1,6 @@
 //! Prefers the purpose-built domed four-tier module over the generic bus.
 
-use super::{area, minimize_phases, score, tile_copies, verified_version, Core, FactoryOut, TileCopiesOpts, BUS_MAX};
+use super::{area, minimize_phases, score, tile_copies, verified_version, Core, FactoryOut, TileCopiesOpts, TileFallback, TiledLay, BUS_MAX};
 use crate::unit_tree::{domed_t4_pack, MODULE_RATE};
 
 /// Exactly what the module makes for itself.
@@ -46,61 +46,31 @@ pub(super) fn prefer_module(core: &Core, winner: FactoryOut) -> FactoryOut {
         return winner;
     };
     let least = (target / MODULE_RATE - 1e-9).ceil().max(1.0);
-    let tiled = winner.copies > 1.0 && (winner.tile_fallback.is_some() || can_tile(&winner));
-    let mut best = winner;
+    let mut best: Option<FactoryOut> = None;
     for copies in [least, least + 1.0] {
         let Ok(fed) = core.sized(copies, 1.0, None) else { continue };
         let Some(lay) = domed_t4_pack(&fed, dome) else { continue };
         let module = FactoryOut::new(fed, lay, copies);
-        if f64::from(area(&module.lay)) * copies < f64::from(area(&best.lay)) * best.copies
-            && score(&module) <= score(&best)
-            && (!tiled || copies == 1.0 || can_tile(&module))
+        let old = best.as_ref().unwrap_or(&winner);
+        if f64::from(area(&module.lay)) * copies < f64::from(area(&old.lay)) * old.copies && score(&module) <= score(old)
         {
-            best = module;
+            best = Some(module);
         }
     }
-    best
-}
-
-#[cfg(test)]
-mod probe {
-    use super::*;
-    use crate::factory::{FactoryCtx, FactoryOpts};
-    use crate::types::Plan;
-    use std::rc::Rc;
-    #[test]
-    #[ignore]
-    fn draw() {
-        for file in std::env::var("PLANS").unwrap().split(',') {
-            let v: Vec<serde_json::Value> =
-                serde_json::from_str(&std::fs::read_to_string(format!("../../build/plans/{file}.json")).unwrap()).unwrap();
-            let plan: Plan = serde_json::from_value(v[0].clone()).unwrap();
-            let opts: FactoryOpts = serde_json::from_value(v[1].clone()).unwrap();
-            let core = Core::new(Rc::new(FactoryCtx { plan, opts }));
-            let t = core.ctx.plan.targets.values().next().copied().unwrap();
-            let copies = (t / MODULE_RATE - 1e-9).ceil();
-            let fed = core.sized(copies, 1.0, None).unwrap();
-            let Some(lay) = domed_t4_pack(&fed, core.overdrive.as_ref().unwrap()) else {
-                println!("{file}: none");
-                continue;
-            };
-            let m = FactoryOut::new(fed, lay, copies);
-            let lay = &m.lay;
-            let mut g = vec![vec!['.'; lay.width as usize]; lay.height as usize];
-            for t in &lay.tiles {
-                let c = match t.block.as_str() {
-                    "silicon-smelter" => 's', "plastanium-compressor" => 'c', "cryofluid-mixer" => 'm',
-                    "water-extractor" => 'w', "vault" => 'V', "container" => 'C', "unloader" => 'u', "liquid-router" => 'o',
-                    "power-node" => '+', "phase-conveyor" => 'P', "bridge-conveyor" => 'B', "phase-conduit" => 'Q',
-                    "bridge-conduit" => 'q', "kiln" => 'k', "graphite-press" => 'g', "overdrive-dome" => 'D',
-                    "pulse-conduit" => '=', b if b.contains("conveyor") => '>', "exponential-reconstructor" => '4',
-                    "multiplicative-reconstructor" => '3', "additive-reconstructor" => '2', _ => '1',
-                };
-                let a = (t.size - 1) / 2;
-                for i in 0..t.size { for j in 0..t.size { g[(t.y - a + j) as usize][(t.x - a + i) as usize] = c; } }
-            }
-            println!("{file}: {copies}x {}x{} = {} tile={}", lay.width, lay.height, area(lay), copies == 1.0 || can_tile(&m));
-            for row in g.iter().rev() { println!("  {}", row.iter().collect::<String>()); }
-        }
+    let Some(mut module) = best else { return winner };
+    // Tiling must merge each item's inlets into full feeds. The module's
+    // separate ones may not merge; keep the older combined export then.
+    if module.copies > 1.0 && !can_tile(&module) {
+        module.tile_fallback = if winner.copies > 1.0 && can_tile(&winner) {
+            let mut lay = winner.lay;
+            minimize_phases(&mut lay, BUS_MAX / winner.copies);
+            Some(TileFallback::Ready(TiledLay {
+                lay,
+                copies: winner.copies,
+            }))
+        } else {
+            winner.tile_fallback
+        };
     }
+    module
 }
