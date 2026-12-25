@@ -14,7 +14,7 @@ use indexmap::IndexMap;
 
 use crate::consts::{BUS_MAX, DIRS, MAX_LINKS, RANGE, SCHEM_MAX, SIDES};
 use crate::shared::{append, belt_for};
-use crate::types::{Config, Fed, Lay, Port, Ports, ProductPort, Tile};
+use crate::types::{Config, Fed, Lay, Port, Ports, ProductPort, Rates, Stage, Tile};
 
 const TABLE: &str = include_str!("unit_modules.txt");
 
@@ -112,6 +112,26 @@ fn parse(line: &str) -> Option<(&str, Module<'_>)> {
     ))
 }
 
+/// Outside items one finished unit costs, through the crafters of this plan.
+fn raw_per_unit(fed: &Fed, chain: &[Stage]) -> Option<Rates> {
+    let mut raw = Rates::new();
+    for stage in chain {
+        for (item, input) in &stage.inputs {
+            let amount = input / stage.unit_rate?;
+            match fed.stages.iter().find(|s| s.lane.is_none() && s.out == *item) {
+                Some(crafter) => {
+                    let made = crafter.item_outputs.get(item)?;
+                    for (k, r) in &crafter.inputs {
+                        *raw.entry(k.clone()).or_insert(0.0) += amount * r / made;
+                    }
+                }
+                None => *raw.entry(item.clone()).or_insert(0.0) += amount,
+            }
+        }
+    }
+    Some(raw)
+}
+
 /// Every checked module for a unit.
 pub fn modules(unit: &str) -> Vec<Module<'static>> {
     TABLE
@@ -141,14 +161,14 @@ impl Module<'_> {
         if fed.products.len() != 1 || !fed.liquids.is_empty() {
             return None;
         }
-        // The calculator's demand must match the module's feeds item by item.
-        for (item, &need) in &fed.raw {
+        // The recipes' exact demand must match the module's feeds item by item. (`fed.raw` can
+        // include headroom for a shared bus; these separate feeds meter the output instead.)
+        let need = raw_per_unit(fed, chain)?;
+        let same = |(item, &want): (&String, &f64)| {
             let amount: f64 = self.feeds.iter().filter(|f| f.item == item).map(|f| f.amount).sum();
-            if (amount * product.rate - need).abs() > 1e-4 * need.max(1e-3) {
-                return None;
-            }
-        }
-        if self.feeds.iter().any(|f| !fed.raw.contains_key(f.item)) {
+            (amount - want).abs() <= 1e-4 * want
+        };
+        if !need.iter().all(same) || self.feeds.iter().any(|f| !need.contains_key(f.item)) {
             return None;
         }
 
@@ -210,7 +230,8 @@ impl Module<'_> {
                                 side: SIDES[rot as usize].to_string(),
                                 kind: product.kind.clone(),
                                 rate: share / exits as f64,
-                                at_least: Some(product.at_least),
+                                // Exact feeds meter the output, so it never runs ahead of its label.
+                                at_least: Some(false),
                                 naval: product.naval,
                                 ..Default::default()
                             });

@@ -69,6 +69,11 @@ of a function is done when it passes every recorded call. Comparison: floats equ
 (absolute or relative); object key order ignored; missing ≡ undefined ≡ null; arrays ordered;
 `$fn` values ignored; `$id/$ref` resolved structurally; `$rate` compared.
 
+Where the Rust generator was changed on purpose, `packages/blueprint/tests/ported-changes.jsonl.gz`
+holds the result now expected, keyed by function, case and call, with a hash of the JS result it
+replaces (a re-capture drops the match). After reviewing every difference, record them with
+`cargo run --release --bin port-check -- --accept <fn>`.
+
 ## Faithfulness rules
 
 - Same iteration order. JS object keys iterate in insertion order (integer-like keys first, but our
