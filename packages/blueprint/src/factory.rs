@@ -1090,6 +1090,7 @@ impl Core {
             return Ok(None);
         }
         let mut lay: Option<Lay> = None;
+        let mut others: Vec<Lay> = Vec::new();
         for profile in &profiles {
             let mut args = self.layout_args(&fed);
             args.banked_lanes = true;
@@ -1119,7 +1120,9 @@ impl Core {
                 continue;
             }
             if lay.as_ref().is_none_or(|l| area(&candidate) < area(l)) {
-                lay = Some(candidate);
+                others.extend(lay.replace(candidate));
+            } else {
+                others.push(candidate);
             }
             if profile.bay_first && profile.split_banks && copies == 5.0 {
                 break;
@@ -1177,6 +1180,34 @@ impl Core {
             tiers != four || copies == 5.0 && (mixed || !["antumbra", "aegires"].contains(&lane.res.as_str()));
         let mut out = FactoryOut::with_phase(fed, lay, true, copies);
         out.folded_fast = Some(folded_fast);
+        // Keep a profile whose copies join for the tiled export, if the smallest one's don't.
+        let joins = |l: &Lay| {
+            let mut l = l.clone();
+            minimize_phases(&mut l, BUS_MAX / copies);
+            tile_copies(&l, copies, &TileCopiesOpts::default()).is_some()
+        };
+        if copies > 1.0 && !joins(&out.lay) {
+            others.sort_by_key(area);
+            let mut spare = others.into_iter().find(joins);
+            for fold in [24, 28, 32, 36, 40] {
+                for turn in [false, true] {
+                    if spare.is_some() {
+                        break;
+                    }
+                    let mut args = self.layout_args(&out.fed);
+                    args.banked_lanes = true;
+                    args.compact = true;
+                    let profile = Profile::fold(fold);
+                    if turn { profile.turn() } else { profile }.apply(&mut args);
+                    args.credits = self.credits();
+                    // Any layout error only means this width doesn't work.
+                    spare = lay_of(layout(&out.fed.stages, &args))
+                        .ok()
+                        .filter(|l| fits_schem(l) && inlets_packed(l) && joins(l));
+                }
+            }
+            out.tile_fallback = spare.map(|lay| TileFallback::Ready(TiledLay { lay, copies }));
+        }
         Ok(Some(out))
     }
 

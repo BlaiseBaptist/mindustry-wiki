@@ -243,6 +243,17 @@ test('tiled exports of shrunk layouts join the copies as they were before shrink
     }
   });
 
+test('T5 modules needing two copies still offer one tiled export',
+  { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
+    const generate = calculator(JSON.parse(readFileSync(calcData, 'utf8')), undefined, undefined, { backend: 'wasm' });
+    for (const unit of ['reign', 'toxopid']) {
+      const bp = await generate(`${unit}=0.25&p=serpulo&u=min&raw=cryofluid`);
+      assert.equal(bp.copies, 2);
+      assert.equal(bp.tiled?.copies, 2);
+      assert.ok(Math.abs(bp.tiled.lay.ports.products[unit].rate * 60 - 0.25) < 1e-9);
+    }
+  });
+
 test('WASM tileCopies and packInlets join power-node-large grids across copies',
   { skip: !existsSync(wasm) && 'build blueprint WASM first' }, async () => {
     const lay = {
