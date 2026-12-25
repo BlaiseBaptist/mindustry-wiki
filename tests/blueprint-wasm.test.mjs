@@ -313,7 +313,7 @@ test('one dome boosts a whole T4 line at up to 1.5 units per minute', {
   const items = ['silicon-smelter', 'plastanium-compressor', 'graphite-press', 'kiln', 'unloader'];
   const liquids = ['water-extractor', 'cryofluid-mixer', 'liquid-router'];
   for (const unit of ['scepter', 'quad', 'vela', 'sei', 'antumbra', 'arkyid', 'aegires']) {
-    for (const [rate, copies, area] of [[0.75, 1, 360], [1.5, 1, 432], [2.5, 2, 360], [4, 3, 432], [6, 4, 432]]) {
+    for (const [rate, copies, area] of [[0.75, 1, 342], [1.5, 1, 378], [2.5, 2, 342], [4, 3, 378], [6, 4, 378]]) {
       const bp = await generate(`${unit}=${rate}&u=min&od=overdrive-dome&p=serpulo`);
       const { width, height, tiles, ports } = bp.lay;
       assert.equal(bp.copies, copies);
@@ -326,7 +326,7 @@ test('one dome boosts a whole T4 line at up to 1.5 units per minute', {
       }
       assert.equal(cells.size, tiles.reduce((n, t) => n + t.size ** 2, 0));
       // A linked bridge accepts from every side but its link's. Nothing that
-      // discharges items may touch one, except the smelter handing silicon on.
+      // discharges items may touch one, except the smelters handing silicon on.
       const contacts = [];
       for (const t of tiles.filter(t => t.config?.point && /^(bridge|phase)-conveyor$/.test(t.block))) {
         const [lx, ly] = t.config.point.map(Math.sign);
@@ -335,7 +335,7 @@ test('one dome boosts a whole T4 line at up to 1.5 units per minute', {
           if (items.includes(block)) contacts.push(block);
         }
       }
-      assert.deepEqual(contacts, ['silicon-smelter']);
+      assert.deepEqual([...new Set(contacts)], ['silicon-smelter']);
       // Water and cryofluid never share a neighbouring pipe with oil.
       for (const { at: [x, y] } of ports.liquids.oil) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const next = cells.get(`${x + i},${y + j}`);

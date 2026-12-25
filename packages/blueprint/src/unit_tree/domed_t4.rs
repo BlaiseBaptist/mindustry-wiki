@@ -1,15 +1,15 @@
 //! One four-tier Serpulo chain at up to 1.5 units/min around a fueled
-//! overdrive dome.
+//! overdrive dome: 18x19 up to 1.3 units/min, 18x21 above.
 //!
 //! A bus cannot feed a boosted exponential reconstructor in little space, so
-//! this module has none. Vaults cap every item separately and cannot jam;
-//! crafters dump straight into a vault or the reconstructor they touch, and
-//! boosted unloaders (27 items/s) do the rest:
-//! - below the last tier: a vault with four smelters;
-//! - below the multiplicative: a vault with three smelters and the kiln;
-//! - above the last tier: a vault with six compressors, and a seventh fed
-//!   from the reconstructor's own titanium stock;
-//! - top left: water extractors, then a row of cryofluid mixers.
+//! this module has none. A vault caps every item separately and cannot jam.
+//! Crafters dump straight into the vault, belt or reconstructor they touch,
+//! and boosted unloaders (27 items/s) take from vaults but never fill them.
+//! - Below the last tier: a vault with four smelters.
+//! - Below the third: a vault with three smelters and the kiln.
+//! - Above the last tier: a vault with six compressors.
+//! - Top left: mixers between the extractors they touch.
+//! - The full module adds two rows with a fifth mixer and a compressor.
 //!
 //! The kiln's lead meters metaglass, and with it the finished units.
 
@@ -22,7 +22,7 @@ pub const MODULE_RATE: f64 = 1.5 / 60.0;
 /// 1.32 units/min at the dome's real uptime, so 4/3 would fall short.
 const LOW_RATE: f64 = 1.3 / 60.0;
 /// The floorplan is drawn with the reconstructor's lower edge on row 0.
-const BASE: i32 = 6;
+const BASE: i32 = 5;
 /// Fill the buffers a little faster than the units drain them.
 const SLACK: f64 = 1.08;
 
@@ -93,11 +93,10 @@ impl Pack {
 
     /// Keep oil clear of the water and cryofluid routers: any of them takes
     /// whichever liquid reaches it first.
-    fn oil(&mut self, block: &str, rate: f64, points: &[[i32; 2]]) {
-        // The low top is open to the north, the full one only to the east.
-        let (from, rot) = if points[0][1] == 13 && points.len() == 1 { ("north", 3) } else { ("east", L) };
-        self.hop(block, 0.0, rot, points);
-        let [x, y] = points[0];
+    fn oil(&mut self, rate: f64, x: i32, y: i32, from: &str) {
+        let block = "liquid-router";
+        let rot = if from == "north" { 3 } else { L };
+        self.put(block, x, y + BASE, 1, rot, None, false);
         append(
             &mut self.liquids,
             "oil".to_string(),
@@ -119,50 +118,9 @@ impl Pack {
 
 /// The top half.
 impl Pack {
-    /// Seven compressors and five mixers. The seventh compressor works from
-    /// the reconstructor's titanium.
-    fn full_top(&mut self, titanium: f64, oil: f64, coolant: f64) {
-        self.crafters(
-            "plastanium-compressor",
-            &[[11, 7], [16, 7], [11, 10], [16, 10], [12, 12], [15, 12], [9, 7]],
-        );
-        self.unloaders(None, &[[12, 9], [16, 9], [10, 6]]);
-        // Unfiltered, this would drain the compressors' titanium as well.
-        self.unloaders(Some("plastanium"), &[[13, 7]]);
-        self.feed(
-            "titanium",
-            (titanium * 6.0 / 7.0).min(30.0),
-            "east",
-            &[[17, 14], [14, 14], [14, 11]],
-        );
-        // Unloaders never load a vault. These sorters pass the upper pair's
-        // plastanium down into it, and titanium from the inlet to either side.
-        for x in [13, 15] {
-            self.put("sorter", x, 11 + BASE, 1, 0, item_cfg(Some("plastanium")), false);
-        }
-        self.oil("liquid-router", oil * 2.0 / 7.0, &[[17, 9]]);
-        self.oil("bridge-conduit", oil * 2.0 / 7.0, &[[17, 13], [14, 13]]);
-        self.oil("phase-conduit", oil * 3.0 / 7.0, &[[17, 12], [10, 12], [10, 9]]);
-        self.routers([[14, 12], [11, 9]]);
-
-        // Cryofluid.
-        for y in [9, 12] {
-            self.crafters("water-extractor", &[[0, y], [2, y], [5, y], [7, y]]);
-        }
-        self.crafters("water-extractor", &[[15, 15]]);
-        self.routers((0..9).map(|x| [x, 11]));
-        self.routers([[4, 12], [4, 13]]);
-        self.routers((1..14).map(|x| [x, 14]));
-        self.crafters("cryofluid-mixer", &[[1, 15], [4, 15], [7, 15], [10, 15], [13, 15]]);
-        self.unloaders(Some("titanium"), &[[3, 16], [6, 16], [9, 16], [12, 16]]);
-        self.belt("conveyor", "titanium", coolant, "west", 0, 16, R);
-        self.routers((1..14).map(|x| [x, 17]));
-        self.hop("phase-conduit", 0.0, U, &[[14, 17], [14, 7]]);
-    }
-
     /// Six compressors and four mixers, in four rows less. Every extractor
     /// touches its mixer, so water needs no pipes.
-    fn low_top(&mut self, titanium: f64, oil: f64, coolant: f64) {
+    fn top(&mut self, titanium: f64, oil: f64, coolant: f64, full: bool) {
         self.crafters(
             "plastanium-compressor",
             &[[11, 7], [16, 7], [11, 10], [16, 10], [12, 12], [15, 12]],
@@ -171,12 +129,17 @@ impl Pack {
         self.unloaders(Some("titanium"), &[[15, 7]]);
         // Unloaders never load a vault: belt the upper pair's plastanium in.
         // The armored half keeps the unloaders' titanium off the belt.
-        self.put("conveyor", 14, 12 + BASE, 1, 3, None, false);
+        self.put("titanium-conveyor", 14, 12 + BASE, 1, 3, None, false);
         self.put("armored-conveyor", 14, 11 + BASE, 1, 3, None, false);
         for (x, router) in [(11, 12), (17, 16)] {
-            self.oil("liquid-router", oil / 2.0, &[[x, 13]]);
             self.hop("bridge-conduit", 0.0, L, &[[x, 12], [x, 9]]);
             self.routers([[router, 9]]);
+        }
+        if full {
+            self.extra_rows(oil, coolant);
+        } else {
+            self.oil(oil / 2.0, 11, 13, "north");
+            self.oil(oil / 2.0, 17, 13, "north");
         }
 
         let rows = |y: i32| [[0, y], [3, y], [5, y], [8, y]];
@@ -197,14 +160,45 @@ impl Pack {
         // The left inlet ends between the first mixers. The next bridge
         // passes the rest on to the third tier and the right mixers.
         // Whatever they leave joins the vault's own inlet.
-        let left = coolant * 1.35 + titanium * 0.35;
-        self.feed("titanium", left, "north", &[[2, 13], [2, 10]]);
+        let left = (titanium + coolant - 30.0).clamp(BUS_MAX, 30.0);
+        let inlet: &[_] = if full {
+            &[[10, 15], [10, 13], [2, 13], [2, 10]]
+        } else {
+            &[[2, 13], [2, 10]]
+        };
+        self.feed("titanium", left, "north", inlet);
         self.hop(PHASE, left, R, &[[2, 9], [2, 7], [6, 7]]);
         self.p("router", 6, 6 + BASE);
         self.hop(SERPULO_BRIDGE, coolant, U, &[[7, 6], [7, 10]]);
         // This one also reaches the reconstructor, which returns the surplus
         // through the unloaders beside it.
-        self.feed("titanium", 30.0, "north", &[[7, 13], [7, 7], [14, 7]]);
+        let y = if full { 15 } else { 13 };
+        self.feed("titanium", 30.0, "north", &[[7, y], [7, 7], [14, 7]]);
+    }
+
+    /// Two more rows hold a fifth mixer and a seventh compressor.
+    fn extra_rows(&mut self, oil: f64, coolant: f64) {
+        // Its plastanium joins the belt; the one below shares titanium.
+        self.crafters("plastanium-compressor", &[[14, 14]]);
+        self.put("titanium-conveyor", 14, 13 + BASE, 1, 3, None, false);
+        self.unloaders(Some("titanium"), &[[16, 14]]);
+        self.routers([[11, 13], [11, 14], [12, 14], [13, 14]]);
+        self.oil(oil * 4.0 / 7.0, 11, 15, "north");
+        self.oil(oil * 3.0 / 7.0, 17, 13, "east");
+        // The extractor under the mixer serves two.
+        self.crafters("cryofluid-mixer", &[[3, 14]]);
+        self.crafters("water-extractor", &[[5, 14]]);
+        self.hop("phase-conduit", 0.0, R, &[[2, 14]]);
+        if let Some(t) = self.tiles.last_mut() {
+            t.config = Some(Config {
+                point: Some([0, -3]),
+                ..Default::default()
+            });
+        }
+        self.belt("conveyor", "titanium", coolant / 5.0, "west", 0, 15, R);
+        for x in [1, 2] {
+            self.put("conveyor", x, 15 + BASE, 1, R, None, false);
+        }
     }
 }
 
@@ -252,7 +246,6 @@ pub fn domed_t4_pack(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     pk.unit(2, 6, 1 + BASE, R);
     pk.unit(3, 11, BASE, R);
     let f = r * SLACK;
-    let bulk = |x: f64| x.min(30.0);
 
     // Silicon: four smelters below the last tier, three below the third.
     let si = f * (1..4).map(|i| cost(i, "silicon")).sum::<f64>() / 7.0;
@@ -263,27 +256,19 @@ pub fn domed_t4_pack(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     pk.crafters("silicon-smelter", &[[11, -2], [16, -2], [11, -5], [16, -5]]);
     pk.unloaders(None, &[[12, -3], [16, -3], [15, -1]]);
     pk.unloaders(Some("silicon"), &[[13, -1]]);
-    pk.feed("coal", right, "south", &[[13, -6], [13, -5]]);
-    pk.feed("sand", 2.0 * right, "south", &[[15, -6], [15, -5]]);
-    pk.feed(
-        "titanium",
-        bulk(f * (cost(3, "titanium") + cost(2, "titanium") + 2.0 * cost(3, "plastanium") / 7.0)),
-        "south",
-        &[[14, -6], [14, -1]],
-    );
+    pk.feed("coal", right, "south", &[[1, -5], [13, -5]]);
+    pk.feed("sand", 2.0 * right, "south", &[[3, -5], [15, -5]]);
     pk.put("vault", 6, -3 + BASE, 3, 0, None, false);
     pk.crafters("silicon-smelter", &[[9, -1], [9, -4], [4, -4]]);
     pk.crafters("kiln", &[[4, -1]]);
     pk.unloaders(None, &[[5, -2], [9, -2], [6, 0], [5, 1]]);
     pk.unloaders(Some("silicon"), &[[7, 0]]);
-    // The smelter beside this bridge tops up the larger vault with silicon.
-    pk.hop(SERPULO_BRIDGE, 7.5, R, &[[10, -5], [14, -5]]);
-    pk.feed("coal", 3.0 * si, "south", &[[6, -6], [6, -4]]);
-    pk.feed("sand", 6.0 * si + SLACK * glass, "south", &[[8, -6], [8, -4]]);
-    pk.belt("armored-conveyor", "lead", glass, "south", 7, -6, U);
-    for y in [-5, -4] {
-        pk.put("armored-conveyor", 7, y + BASE, 1, U, None, false);
-    }
+    // The smelters beside these bridges top up the larger vault with silicon.
+    pk.hop(SERPULO_BRIDGE, 7.5, R, &[[5, -5], [9, -5], [10, -5], [14, -5]]);
+    pk.feed("coal", 3.0 * si, "south", &[[6, -5], [6, -4]]);
+    pk.feed("sand", 6.0 * si + SLACK * glass, "south", &[[8, -5], [8, -4]]);
+    pk.belt("armored-conveyor", "lead", glass, "south", 7, -5, U);
+    pk.put("armored-conveyor", 7, -4 + BASE, 1, U, None, false);
 
     // The starter has its own smelter; the press shares its coal.
     let base = f * cost(0, "silicon");
@@ -316,15 +301,11 @@ pub fn domed_t4_pack(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     }
 
     // Vault, compressors and coolant above the chain.
-    let titanium = f * cost(3, "plastanium") * 2.0;
+    let titanium = f * (cost(3, "titanium") + cost(2, "titanium") + 2.0 * cost(3, "plastanium"));
     let oil = f * cost(3, "plastanium") * 15.0;
     let coolant = 6.75 * r * 40.0;
     pk.put("vault", 13, 8 + BASE, 3, 0, None, false);
-    if r <= LOW_RATE + 1e-9 {
-        pk.low_top(titanium, oil, coolant);
-    } else {
-        pk.full_top(titanium, oil, coolant);
-    }
+    pk.top(titanium, oil, coolant, r > LOW_RATE + 1e-9);
 
     // The dome and its external fuel.
     let dome = pk.put(&od.block, 1, -4 + BASE, 3, 0, None, true);
