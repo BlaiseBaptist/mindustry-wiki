@@ -17,6 +17,7 @@ import java.util.*;
  *  args: schematic-base64-file ports-json seconds
  *  -Dverify=true checks that outputs meet their labels and all blocks have power.
  *  -DrealPhase=true feeds fast Serpulo inlets through external phase links.
+ *  A phase inlet that refuses a conveyor is always fed that way.
  *  Generator exports use only their own power during measurement.
  *  startupSeconds in the fixture (or -Dstartup) sets temporary grid power.
  *  -Dprime=water,pyratite,… fills generator buffers once instead.
@@ -275,7 +276,7 @@ public class Sim implements ApplicationListener {
             boolean realPhase = Boolean.getBoolean("realPhase") && !erekir;
             if (realPhase && ports.has("generation")) throw new IllegalArgumentException("the phase test feeder supplies sandbox power");
             var clearances = new HashSet<Integer>();
-            if (realPhase) {
+            {
                 for (var group : ports.get("products")) {
                     Iterable<JsonValue> outlets = group.has("outlets") ? group.get("outlets") : List.of(group);
                     for (var outlet : outlets) {
@@ -313,7 +314,16 @@ public class Sim implements ApplicationListener {
                 Tile entry = port;
                 // Build an external powered phase hop, not a source that
                 // injects directly into the marked router or conveyor.
-                if (realPhase && in.getDouble("rate") > 11) {
+                // A phase bridge takes a conveyor's items only if it links away from that side.
+                // Anything else can only be fed the way a player would: by another phase bridge.
+                boolean bridgeOnly = false;
+                if (!erekir && !ports.has("generation") && port.build instanceof mindustry.world.blocks.distribution.ItemBridge.ItemBridgeBuild b
+                        && port.block() == Blocks.phaseConveyor) {
+                    Tile to = Vars.world.tile(b.link);
+                    bridgeOnly = to == null || to.build == null || to.block() != port.block()
+                        || port.relativeTo(to) == (dir + 2) % 4;
+                }
+                if (bridgeOnly || realPhase && in.getDouble("rate") > 11) {
                     Tile receive = port;
                     if (port.block() != Blocks.phaseConveyor) {
                         receive = outside(port, -1, dir);
@@ -345,7 +355,8 @@ public class Sim implements ApplicationListener {
                     entry.build.configureAny(receive.pos());
                     attach(source, Blocks.powerSource, team, 0);
                     source.build.configureAny(entry.pos());
-                    source.build.configureAny(receive.pos());
+                    // Powering the layout's own bridge would hide a missing power link.
+                    if (realPhase) source.build.configureAny(receive.pos());
                 }
                 Tile back = outside(entry, -1, dir);
                 entries[j] = entry.build;
