@@ -23,6 +23,8 @@ use crate::types::{Config, Fed, FedProduct, Lay, Port, Ports, ProductPort, Stage
 #[path = "unit_cooling.rs"]
 mod cooling;
 
+pub(crate) mod exponentials;
+
 /// A power-tree search step: cell, first step of its chain, and the source tile.
 type Step = (i32, i32, Option<(i32, i32, usize)>, usize);
 
