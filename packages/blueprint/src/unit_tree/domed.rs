@@ -1,7 +1,8 @@
-//! One dome over a complete T5 line: up to 0.5 units/min from a 32×28 block.
+//! One dome over a complete T5 line: up to 0.5 units/min from a 32×26 block.
 //!
 //! ```text
-//! y18–27  extractors and cryofluid mixers in face contact (water needs no pipes)
+//! y18–25  extractors and cryofluid mixers in face contact (water needs no pipes);
+//!         with outside coolant, one row of inlets instead
 //! y14–17  compressors on top of the last two reconstructors; dome, kiln and press to the west
 //! y7–15   the payload chain, left to right, all on one floor
 //! y3–6    two vaults, the surge smelters and the unloaders between them and the chain
@@ -66,13 +67,70 @@ impl Pack {
         );
     }
 
-    fn oil(&mut self, rate: f64, points: &[(i32, i32)], rot: i32) {
+    fn liquid(&mut self, res: &str, rate: f64, points: &[(i32, i32)], rot: i32) {
         self.hops("bridge-conduit", points, rot);
         append(
             &mut self.liquids,
-            "oil".to_string(),
+            res.to_string(),
             port(points[0], rate, rot, "bridge-conduit"),
         );
+    }
+
+    /// Ten columns of extractors around a row of mixers, `cold` titanium/s in all. Six columns
+    /// end in a second mixer, the others in an extractor that waters one of those across the gap.
+    fn coolant(&mut self, cold: f64) -> Vec<usize> {
+        let mut made = vec![];
+        let second = |c: i32| [0, 1, 4, 5, 8, 9].contains(&c);
+        for c in 0..10 {
+            let x = 2 + 3 * c;
+            for y in [18, 22] {
+                made.push(self.machine("water-extractor", x, y));
+            }
+            made.push(self.machine("cryofluid-mixer", x, 20));
+            let top = if second(c) {
+                "cryofluid-mixer"
+            } else {
+                "water-extractor"
+            };
+            made.push(self.machine(top, x, 24));
+        }
+        for y in [20, 24] {
+            made.push(self.machine("water-extractor", 0, y));
+        }
+        let to = |dx: i32, dy: i32| {
+            Some(Config {
+                point: Some([dx, dy]),
+                ..Default::default()
+            })
+        };
+        for c in 0..9 {
+            let x = 4 + 3 * c;
+            let next = match x {
+                22 => to(0, -4),
+                _ if x < 22 => to(3, 0),
+                _ => to(-3, 0),
+            };
+            self.put("bridge-conduit", x, 20, 1, R, next, false);
+            match (second(c), second(c + 1)) {
+                // Titanium from the edge; unloaders pass it along the row.
+                (false, false) => {
+                    self.bridged("titanium", cold / 2.0 * SLACK, &[(x, 25), (x, 21)], D);
+                    continue;
+                }
+                // Two second mixers: titanium comes up from the row, coolant goes down to it.
+                (true, true) => {
+                    self.hops(SERPULO_BRIDGE, &[(x, 22), (x, 25)], U);
+                    self.put("bridge-conduit", x, 24, 1, D, to(0, -4), false);
+                }
+                // Plated conduits only take water from behind, never coolant from the mixer ahead.
+                (mixer_west, _) => {
+                    self.put("pulse-conduit", x, 23, 1, U, None, false);
+                    self.put("plated-conduit", x, 24, 1, if mixer_west { L } else { R }, None, false);
+                }
+            }
+            self.unload(x, 21, Some("titanium"));
+        }
+        made
     }
 }
 
@@ -110,19 +168,22 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     }
     // Every bank is sized for these recipes under this dome.
     let made = [
-        ("cryofluid-mixer", "cryofluid", 12.0),
         ("graphite-press", "graphite", 2.0 / 3.0),
         ("kiln", "metaglass", 2.0),
         ("phase-weaver", "phase-fabric", 0.5),
         ("plastanium-compressor", "plastanium", 1.0),
         ("silicon-smelter", "silicon", 1.5),
         ("surge-smelter", "surge-alloy", 0.8),
+        ("cryofluid-mixer", "cryofluid", 12.0),
         ("water-extractor", "water", 6.6),
     ];
+    // With outside coolant the block ends below the extractors.
+    let cooled = fed.liquids.contains_key("cryofluid");
+    let made = if cooled { &made[..6] } else { &made[..] };
     if fed.stages.len() != made.len() + 1 || (od.effective - 2.475).abs() > 0.01 {
         return None;
     }
-    for (block, out, rate) in made {
+    for &(block, out, rate) in made {
         let s = fed.stages.iter().find(|s| s.block == block)?;
         let got = s.item_outputs.get(out).or_else(|| s.liquid_outputs.get(out));
         if !close(got, rate * od.effective) {
@@ -280,21 +341,23 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     }
     // The west pair shares an inlet. Their unloader stays clear of the reconstructor below, which
     // it would otherwise drain.
-    pk.hops(PHASE, &[(0, 19), (4, 19), (16, 19), (16, 16)], R);
-    let west = port((0, 19), plastic * 4.0 * SLACK, R, PHASE);
-    append(&mut pk.items, "titanium".to_string(), west);
+    let west = if cooled { 18 } else { 19 };
+    pk.hops(PHASE, &[(0, west), (4, west), (16, west), (16, 16)], R);
+    let inlet = port((0, west), plastic * 4.0 * SLACK, R, PHASE);
+    append(&mut pk.items, "titanium".to_string(), inlet);
     pk.unload(18, 15, Some("titanium"));
     // The other three: two from a bridge down their gap, the last from the edge.
-    pk.bridged(
-        "titanium",
-        plastic * 4.0 * SLACK,
-        &[(25, 27), (25, 23), (25, 19), (25, 17)],
-        D,
-    );
+    let gap: &[(i32, i32)] = if cooled {
+        &[(25, 18), (25, 17)]
+    } else {
+        &[(25, 25), (25, 22), (25, 18), (25, 17)]
+    };
+    pk.bridged("titanium", plastic * 4.0 * SLACK, gap, D);
     pk.belt("titanium", plastic * 2.0 * SLACK, &[(31, 16, L)]);
     // A bridge conduit never unloads towards its source, so it takes a conduit to serve both
     // sides. The plated run passes the extractors without taking their water.
-    pk.oil(
+    pk.liquid(
+        "oil",
         plastic * 3.0 * 15.0 * SLACK,
         &[(0, 16), (1, 16), (5, 16), (9, 16), (13, 16), (17, 16)],
         R,
@@ -306,48 +369,9 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     for x in 20..23 {
         pk.put("plated-conduit", x, 17, 1, R, None, false);
     }
-    pk.oil(plastic * 2.0 * 15.0 * SLACK, &[(31, 17), (28, 17)], L);
+    pk.liquid("oil", plastic * 2.0 * 15.0 * SLACK, &[(31, 17), (28, 17)], L);
     pk.put("pulse-conduit", 28, 16, 1, R, None, false);
 
-    // Coolant. Each mixer touches its own extractor and half of a shared one.
-    for x in (5..32).step_by(3) {
-        for y in [18, 22, 26] {
-            boosted.push(pk.machine("water-extractor", x, y));
-        }
-        for y in [20, 24] {
-            boosted.push(pk.machine("cryofluid-mixer", x, y));
-        }
-    }
-    let to = |x: i32, y: i32, (tx, ty): (i32, i32)| {
-        Some(Config {
-            point: Some([tx - x, ty - y]),
-            ..Default::default()
-        })
-    };
-    for x in (7..31).step_by(3) {
-        let next = if x < 22 { x + 3 } else { x - 3 };
-        for y in [20, 24] {
-            let end = match (x, y) {
-                (22, 24) => (22, 20),
-                (22, _) => (22, 16),
-                _ => (next, y),
-            };
-            pk.put("bridge-conduit", x, y, 1, R, to(x, y, end), false);
-        }
-        if x != 16 {
-            pk.unload(x, 21, Some("titanium"));
-        }
-        if x != 19 {
-            pk.unload(x, 25, Some("titanium"));
-        }
-    }
-    pk.put("bridge-conduit", 22, 16, 1, D, None, false);
-    pk.p("liquid-router", 22, 15);
-    for y in [15, 14] {
-        pk.put("pulse-conduit", 21, y, 1, D, None, false);
-    }
-    // Two compressors fall just short of the exponential reconstructor's need.
-    pk.unload(22, 14, Some("plastanium"));
     let cold = [3, 4]
         .iter()
         .map(|&i| {
@@ -357,18 +381,27 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
         .sum::<f64>()
         * u
         / 24.0;
-    // 27 extractors make 441 water/s.
-    if !(cold * 24.0 <= 420.0) {
+    // 26 extractors make 425 water/s.
+    if !cooled && !(cold * 24.0 <= 412.0) {
         return None;
     }
-    pk.bridged("titanium", cold / 2.0 * SLACK, &[(16, 27), (16, 23), (16, 21)], D);
-    pk.bridged("titanium", cold / 2.0 * SLACK, &[(19, 27), (19, 25)], D);
-
+    if cooled {
+        pk.liquid("cryofluid", cold * 24.0, &[(22, 18), (22, 16)], D);
+    } else {
+        boosted.extend(pk.coolant(cold));
+        pk.put("bridge-conduit", 22, 16, 1, D, None, false);
+    }
+    pk.p("liquid-router", 22, 15);
+    for y in [15, 14] {
+        pk.put("pulse-conduit", 21, y, 1, D, None, false);
+    }
+    // Two compressors fall just short of the exponential reconstructor's need.
+    pk.unload(22, 14, Some("plastanium"));
     if !pk.valid {
         return None;
     }
     let node = power_tree(&mut pk)?;
-    if (pk.width, pk.height) != (32, 28) {
+    if (pk.width, pk.height) != (32, if cooled { 19 } else { 26 }) {
         return None;
     }
     let at = |t: usize| [pk.tiles[t].x, pk.tiles[t].y];
