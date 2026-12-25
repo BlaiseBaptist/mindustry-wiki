@@ -19,7 +19,11 @@ fn can_tile(lay: &Lay, copies: f64) -> bool {
 
 impl Core {
     fn dense_lay(&self, fed: &Fed) -> Option<Lay> {
-        [crate::layout::spore_strip(fed), crate::layout::blast_module(fed)]
+        [
+            crate::layout::spore_strip(fed),
+            crate::layout::blast_module(fed),
+            crate::layout::item_field(fed),
+        ]
             .into_iter()
             .flatten()
             .filter(|l| fits_schem(l) && inlets_packed(l))
@@ -30,7 +34,12 @@ impl Core {
     /// score, and keep any combined export the winner had.
     pub(super) fn prefer_dense(&self, winner: FactoryOut) -> FactoryOut {
         let opts = &self.ctx.opts;
-        if !self.serpulo_only || self.overdrive.is_some() || opts.generation.is_some() || winner.copies > 64.0 {
+        if !self.serpulo_only
+            || self.overdrive.is_some()
+            || opts.generation.is_some()
+            || opts.input_vault
+            || winner.copies > 64.0
+        {
             return winner;
         }
         let mut best: Option<FactoryOut> = None;

@@ -313,7 +313,15 @@ impl Strip {
                 if j % 2 == 1 {
                     c.put1("titanium-conveyor", h.at(k + 1, 1), y, h.dir(R))?;
                 } else if k < 2 * w - 1 {
-                    c.put1(if k % 2 == 0 { c.router } else { c.pipe }, h.at(k + 1, 1), y, h.dir(R))?;
+                    if w == 5 && k == 3 {
+                        let a = c.put1("bridge-conduit", h.at(k + 1, 1), y, h.dir(R))?;
+                        let b = c.put1("bridge-conduit", h.at(k + 3, 1), y, h.dir(R))?;
+                        c.link_b(a, b)?;
+                    } else if w == 5 && (k == 4 || k == 5) {
+                        continue;
+                    } else {
+                        c.put1(if k % 2 == 0 { c.router } else { c.pipe }, h.at(k + 1, 1), y, h.dir(R))?;
+                    }
                 }
             }
             if j % 2 == 1 {
