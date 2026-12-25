@@ -2494,7 +2494,12 @@ impl Core {
             let phase = t.phase;
             FactoryOut::with_phase(first.clone(), t, phase, 1.0)
         });
-        let prefer_tree = |f: &FactoryOut| combined_units.as_ref().is_some_and(|cu| better(cu, f));
+        // For short chains a tree must save tiles too: fewer placements alone is not enough.
+        let short = plan.unit_lanes.iter().all(|l| l.chain.len() <= 3);
+        let tree_wins = |tree: &FactoryOut, f: &FactoryOut| {
+            better(tree, f) && (!short || area(&tree.lay) as f64 * tree.copies <= area(&f.lay) as f64 * f.copies)
+        };
+        let prefer_tree = |f: &FactoryOut| combined_units.as_ref().is_some_and(|cu| tree_wins(cu, f));
         let folded = self.try_verified_folded()?;
         if let Some(folded) = &folded {
             if folded.folded_fast.truthy() {
@@ -2582,7 +2587,7 @@ impl Core {
             };
             let normal = core.try_fueled(fed, copies)?;
             Ok(match tree {
-                Some(t) if normal.as_ref().is_none_or(|o| better(&t, o)) => Some(t),
+                Some(t) if normal.as_ref().is_none_or(|o| tree_wins(&t, o)) => Some(t),
                 _ => normal,
             })
         };
