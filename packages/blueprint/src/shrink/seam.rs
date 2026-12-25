@@ -5,6 +5,7 @@ use std::collections::{HashSet, VecDeque};
 
 use super::route::{Router, Scratch};
 use super::{around, can, opp, power, Grid, Model, Part, Placed, Plan, Pos, ANY_SIDE, LINK_SIDE};
+use crate::consts::SCHEM_MAX;
 use crate::js;
 
 const NEVER: i32 = 1 << 28;
@@ -677,11 +678,12 @@ impl<'a> Search<'a> {
         plan.runs.iter().map(|r| r.len() as i32).sum()
     }
 
-    /// Try both axes. A row is worth the layout's width, so try the better cut first.
-    fn cut(&mut self, plan: &Plan, noise: u64) -> Option<Plan> {
+    /// Try both axes, or just the one given. A row is worth the layout's width, so try the better
+    /// cut first.
+    fn cut(&mut self, plan: &Plan, only: Option<bool>, noise: u64) -> Option<Plan> {
         let rows_first = plan.w >= plan.h;
         for up in [rows_first, !rows_first] {
-            if (if up { plan.h } else { plan.w }) < 2 {
+            if (if up { plan.h } else { plan.w }) < 2 || only.is_some_and(|o| o != up) {
                 continue;
             }
             if let Some(next) = self.step(plan, up, noise) {
@@ -691,6 +693,37 @@ impl<'a> Search<'a> {
         None
     }
 
+    /// Open an empty line somewhere inside: a row if `up`, else a column.
+    fn widen(&mut self, plan: &Plan, up: bool) -> Option<Plan> {
+        let len = if up { plan.h } else { plan.w };
+        if !(2..SCHEM_MAX).contains(&len) {
+            return None;
+        }
+        let line = 1 + self.rng.below(len as u64 - 1) as i32;
+        let mut next = plan.clone();
+        next.nodes.clear();
+        let shift = |p: &mut Pos, lo: i32| {
+            let v = if up { &mut p.1 } else { &mut p.0 };
+            if *v - lo >= line {
+                *v += 1;
+            }
+        };
+        for (p, e) in next.at.iter_mut().zip(&self.model.elems) {
+            shift(p, js::lo(e.part.size));
+        }
+        for w in next.runs.iter_mut().flatten() {
+            let mut p = (w.x, w.y);
+            shift(&mut p, 0);
+            (w.x, w.y) = p;
+        }
+        if up {
+            next.h += 1;
+        } else {
+            next.w += 1;
+        }
+        self.mend(next, vec![], false, 0).ok()
+    }
+
     /// Can the elements alone still fit once a line is gone?
     fn full(&self, plan: &Plan) -> bool {
         let solid: i32 = self.model.elems.iter().map(|e| e.part.size * e.part.size).sum();
@@ -698,25 +731,44 @@ impl<'a> Search<'a> {
     }
 }
 
+/// Tries without a cut before starting over from the best layout.
+const PATIENCE: u64 = 40;
+
 /// Remove rows and columns until `effort` is used up.
 pub(super) fn reduce(model: &Model, plan: &mut Plan, effort: u64) {
     let mut search = Search::new(model);
     let mut now = plan.clone();
     let mut stall = 0u64;
+    // After widening one way, cut only the other way until the area is less than the best.
+    let mut only = None;
     // Stop early once nothing has helped for a long while.
     let mut last = 0;
     while search.s.work < effort.min(3 * last + effort / 3) && !search.full(plan) {
         let noise = if stall == 0 { 0 } else { 4 + stall % 24 };
-        if let Some(next) = search.cut(&now, noise) {
-            *plan = next.clone();
+        if let Some(next) = search.cut(&now, only, noise) {
             now = next;
             stall = 0;
-            last = search.s.work;
+            if now.w * now.h < plan.w * plan.h {
+                *plan = now.clone();
+                only = None;
+                last = search.s.work;
+            }
             continue;
         }
         stall += 1;
-        if stall % 300 == 0 {
+        if stall % PATIENCE == 0 {
             now = plan.clone();
+            only = None;
+            stall = 1;
+            // Worth it only if the line gained costs less than the line to be lost.
+            let up = search.rng.below(2) == 0;
+            let (gain, loss) = if up { (plan.w, plan.h + 1) } else { (plan.h, plan.w + 1) };
+            if search.rng.below(3) > 0 && gain < loss {
+                if let Some(next) = search.widen(plan, up) {
+                    now = next;
+                    only = Some(!up);
+                }
+            }
         }
         for _ in 0..12 {
             if let Some(next) = search.shuffle(&now) {
