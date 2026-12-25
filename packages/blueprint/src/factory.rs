@@ -46,7 +46,7 @@ use crate::types::{
     FactoryOpts, Fed, FedProduct, FeedOpts, HubOpts, Lay, LayoutArgs, Overdrive, Plan, Rates, Stage, TileCopiesOpts,
     TiledLay,
 };
-use crate::unit_modules::modules;
+use crate::unit_modules::{lay_row, modules, row_size, rows};
 use crate::unit_tree::{domed_copies, domed_t5, unit_tree_pack};
 
 /// `factory`/`factoryCore` result: `Err(why)` is the JS `{ why }`.
@@ -572,22 +572,27 @@ impl Core {
         };
         let tiles = |f: &FactoryOut| area(&f.lay) as f64 * f.copies;
         let mut best: Option<FactoryOut> = None;
-        for m in modules(res) {
-            let (copies, n) = m.split(rate);
-            let total = (m.width * n * m.height) as f64 * copies;
-            // Past 64 copies the search itself stops comparing placement scores.
-            if copies > 64.0 && copies > winner.copies || total > tiles(best.as_ref().unwrap_or(&winner)) {
+        let modules = modules(res);
+        for (copies, row) in rows(&modules, rate) {
+            let (w, h) = row_size(&row);
+            let total = f64::from(w * h) * copies;
+            // Rows come least tiles first, so nothing later can save any. Past 64 copies the
+            // search itself stops comparing placement scores.
+            if total > tiles(best.as_ref().unwrap_or(&winner)) {
+                break;
+            }
+            if copies > 64.0 && copies > winner.copies {
                 continue;
             }
-            let Some(lay) = self.sized(copies, 1.0, None).ok().and_then(|fed| {
-                let lay = m.lay(&fed, n)?;
+            let Some(candidate) = self.sized(copies, 1.0, None).ok().and_then(|fed| {
+                let lay = lay_row(&row, &fed)?;
                 Some(FactoryOut::new(fed, lay, copies))
             }) else {
                 continue;
             };
-            let fits = copies > 64.0 || !better(&winner, &lay);
-            if fits && best.as_ref().is_none_or(|b| total < tiles(b) || better(&lay, b)) {
-                best = Some(lay);
+            let fits = copies > 64.0 || !better(&winner, &candidate);
+            if fits && best.as_ref().is_none_or(|b| better(&candidate, b)) {
+                best = Some(candidate);
             }
         }
         let Some(mut module) = best.filter(|b| tiles(b) < tiles(&winner) || better(b, &winner)) else {
@@ -2500,7 +2505,12 @@ impl Core {
             let phase = t.phase;
             FactoryOut::with_phase(first.clone(), t, phase, 1.0)
         });
-        let prefer_tree = |f: &FactoryOut| combined_units.as_ref().is_some_and(|cu| better(cu, f));
+        // For short chains a tree must save tiles too: fewer placements alone is not enough.
+        let short = plan.unit_lanes.iter().all(|l| l.chain.len() <= 3);
+        let tree_wins = |tree: &FactoryOut, f: &FactoryOut| {
+            better(tree, f) && (!short || area(&tree.lay) as f64 * tree.copies <= area(&f.lay) as f64 * f.copies)
+        };
+        let prefer_tree = |f: &FactoryOut| combined_units.as_ref().is_some_and(|cu| tree_wins(cu, f));
         let folded = self.try_verified_folded()?;
         if let Some(folded) = &folded {
             if folded.folded_fast.truthy() {
@@ -2588,7 +2598,7 @@ impl Core {
             };
             let normal = core.try_fueled(fed, copies)?;
             Ok(match tree {
-                Some(t) if normal.as_ref().is_none_or(|o| better(&t, o)) => Some(t),
+                Some(t) if normal.as_ref().is_none_or(|o| tree_wins(&t, o)) => Some(t),
                 _ => normal,
             })
         };
