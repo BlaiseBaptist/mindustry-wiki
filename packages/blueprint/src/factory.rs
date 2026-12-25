@@ -15,6 +15,7 @@
 //! layout shares configs with, and `factory` copies the changed links back into the closure's
 //! copy of that option (see [`DeferredTileFallback::shares`]).
 
+mod dense;
 mod mixed;
 mod strips;
 
@@ -45,6 +46,7 @@ use crate::types::{
     FactoryOpts, Fed, FedProduct, FeedOpts, HubOpts, Lay, LayoutArgs, Overdrive, Plan, Rates, Stage, TileCopiesOpts,
     TiledLay,
 };
+use crate::unit_modules::modules;
 use crate::unit_tree::{domed_copies, domed_t5, unit_tree_pack};
 
 /// `factory`/`factoryCore` result: `Err(why)` is the JS `{ why }`.
@@ -542,11 +544,80 @@ impl Core {
         bank
     }
 
+    /// Replace the winner with a checked hand-off module when that saves tiles without a worse
+    /// placement score. Like the weaver bank, this runs after the search so it cannot move it.
+    fn prefer_unit_module(&self, winner: FactoryOut) -> FactoryOut {
+        let FactoryCtx { plan, opts } = self.ctx.as_ref();
+        if !self.combine
+            || !self.serpulo_only
+            || self.no_excess
+            || self.overdrive.is_some()
+            || opts.input_vault
+            || opts.generation.is_some()
+            || !opts.game_version.as_deref().is_some_and(verified_version)
+            || plan.unit_lanes.len() != 1
+            || plan.targets.len() != 1
+            || !plan.tail.is_empty()
+            || !plan.credits.is_empty()
+            || plan
+                .lines
+                .iter()
+                .any(|s| !["silicon-smelter", "graphite-press", "kiln"].contains(&s.block.as_str()))
+        {
+            return winner;
+        }
+        let res = &plan.unit_lanes[0].res;
+        let Some(&rate) = plan.targets.get(res) else {
+            return winner;
+        };
+        let tiles = |f: &FactoryOut| area(&f.lay) as f64 * f.copies;
+        let mut best: Option<FactoryOut> = None;
+        for m in modules(res) {
+            let (copies, n) = m.split(rate);
+            let total = (m.width * n * m.height) as f64 * copies;
+            // Past 64 copies the search itself stops comparing placement scores.
+            if copies > 64.0 && copies > winner.copies || total > tiles(best.as_ref().unwrap_or(&winner)) {
+                continue;
+            }
+            let Some(lay) = self.sized(copies, 1.0, None).ok().and_then(|fed| {
+                let lay = m.lay(&fed, n)?;
+                Some(FactoryOut::new(fed, lay, copies))
+            }) else {
+                continue;
+            };
+            let fits = copies > 64.0 || !better(&winner, &lay);
+            if fits && best.as_ref().is_none_or(|b| total < tiles(b) || better(&lay, b)) {
+                best = Some(lay);
+            }
+        }
+        let Some(mut module) = best.filter(|b| tiles(b) < tiles(&winner) || better(b, &winner)) else {
+            return winner;
+        };
+        // One schematic already is the combined export. Otherwise keep the old one as a
+        // fallback in case the new copies cannot stand together.
+        if module.copies > 1.0 && winner.copies > 1.0 {
+            let mut original = winner.lay.clone();
+            minimize_phases(&mut original, BUS_MAX / winner.copies);
+            module.tile_fallback = if tile_copies(&original, winner.copies, &TileCopiesOpts::default()).is_some() {
+                Some(TileFallback::Ready(TiledLay {
+                    lay: original,
+                    copies: winner.copies,
+                }))
+            } else {
+                winner.tile_fallback
+            };
+            module.horizon_tile = winner.horizon_tile;
+        }
+        module
+    }
+
     fn search(&mut self) -> Result<FactoryResult, String> {
         let result = match self.run()? {
             Ok(winner) => {
                 let winner = self.prefer_compact_exponentials(winner)?;
-                Ok(domed_t4::prefer_module(self, self.prefer_weaver_bank(winner)))
+                let winner = domed_t4::prefer_module(self, self.prefer_weaver_bank(winner));
+                let winner = self.prefer_unit_module(winner);
+                Ok(self.prefer_dense(winner))
             }
             Err(why) => Err(why),
         };

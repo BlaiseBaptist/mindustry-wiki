@@ -103,7 +103,7 @@ pub(crate) fn wet_layout(fed: &Fed) -> Option<Lay> {
 }
 
 impl Ctx<'_> {
-    fn wet_machine(&mut self, i: usize, x: i32, y: i32) -> Result<(), String> {
+    pub(super) fn wet_machine(&mut self, i: usize, x: i32, y: i32) -> Result<(), String> {
         let s = self.stages[i].clone();
         let (x, y) = (x + lo(s.size), y + lo(s.size));
         let t = self.put(&s.block, x, y, 0, None, s.size)?;
