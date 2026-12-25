@@ -66,6 +66,12 @@ struct Grid {
 /// `tiles.splice` does not disturb the indices `occupied`, `nodes` and `powered` hold (the JS
 /// keeps object references there).
 pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay> {
+    if let Some(loose) = &lay.tile_from {
+        let mut loose = loose.as_ref().clone();
+        // The caller may have filled in the power budget since.
+        loose.ports.generation = lay.ports.generation.clone();
+        return tile_copies(&loose, copies, opts);
+    }
     if copies < 2.0 || copies > (SCHEM_MAX * SCHEM_MAX) as f64 / (lay.width * lay.height) as f64 {
         return None;
     }

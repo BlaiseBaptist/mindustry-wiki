@@ -731,6 +731,10 @@ pub struct Lay {
     pub phase_count: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub port_count: Option<i32>,
+    /// The layout as it was before the last shrinking pass. Copies are joined from this one: a
+    /// shrunk layout is only sound on its own, not with another copy against its edges.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tile_from: Option<Box<Lay>>,
 }
 
 /// `{lay, copies}`: a tiled alternative (`tileFallback` / `horizonTile()` results).

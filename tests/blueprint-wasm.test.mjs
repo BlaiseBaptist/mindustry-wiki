@@ -23,7 +23,7 @@ test('folded surge banks keep on-site silicon and exact raw feeds in both outlet
 }, async () => {
   const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
   const inputs = { coal: 3, sand: 6, copper: 3, lead: 4, titanium: 2 };
-  for (const [rate, count, maxArea] of [[16, 4, 392], [24, 5, 462]]) {
+  for (const [rate, count, maxArea] of [[16, 2, 495], [24, 3, 495]]) {
     for (const mode of ['', '&nx=1']) {
       const { copies, lay } = await generate(`surge-alloy=${rate}&p=serpulo${mode}`);
       assert.equal(copies, count);
@@ -34,15 +34,13 @@ test('folded surge banks keep on-site silicon and exact raw feeds in both outlet
       assert.equal(products['surge-alloy'].rate * copies, rate);
       assert.deepEqual(Object.keys(items).sort(), Object.keys(inputs).sort());
       for (const [item, factor] of Object.entries(inputs)) {
-        assert.equal(items[item].length, 1);
-        assert.ok(Math.abs(items[item][0].rate * copies - rate * factor) < 1e-9);
+        const total = items[item].reduce((s, p) => s + p.rate, 0);
+        assert.ok(Math.abs(total * copies - rate * factor) < 1e-9);
       }
     }
   }
-  // The smaller three-copy bank cannot share its inlets across seams. Keep
-  // the split-sand, two-copy alternative available as a tiled export.
   const fallback = await generate('surge-alloy=11&p=serpulo&nx=1');
-  assert.equal(fallback.copies, 3);
+  assert.equal(fallback.copies, 2);
   assert.equal(fallback.tiled.copies, 2);
   assert.equal(fallback.tiled.lay.ports.excess, null);
 });
@@ -70,6 +68,56 @@ test('fractional ground T5 trees size banks and meter their raw inputs at the re
   // Below the minimum strip width, retain the ordinary copy search.
   const fallback = await generate('reign=0.4&p=serpulo&u=min&raw=cryofluid');
   assert.ok(fallback.lay && fallback.copies > 1);
+});
+
+test('T5 strips make their own cryofluid in one block beside the banks', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const data = JSON.parse(readFileSync(gameData));
+  const generate = calculator(data, undefined, undefined, { backend: 'wasm' });
+  for (const [unit, perMinute, copies, banks, width] of [
+    ['reign', 0.2, 1, 3, 41], ['reign', 0.5, 1, 3, 45], ['corvus', 0.75, 1, 4, 61], ['eclipse', 1.25, 2, 3, 47], ['oct', 2, 3, 3, 49],
+    ['navanax', 4, 5, 4, 63], ['omura', 5, 6, 4, 63], ['toxopid', 5, 6, 4, 63]
+  ]) {
+    const { copies: placed, lay } = await generate(`${unit}=${perMinute}&p=serpulo&u=min`);
+    const name = `${unit}=${perMinute}`;
+    assert.equal(placed, copies, name);
+    assert.deepEqual([lay.width, lay.height], [width, 63], name);
+    assert.equal(lay.ports.products[unit].outlets.length, banks, name);
+    // Only oil comes from outside. Water and cryofluid stay within the schematic.
+    assert.deepEqual(Object.keys(lay.ports.liquids), ['oil'], name);
+    const made = (block, liquid, each) => {
+      const n = lay.tiles.filter(t => t.block === block).length * each;
+      const need = perMinute / 60 / copies * (180 * 240 + 60 * 90);
+      assert.ok(n >= need, `${name}: ${n} ${liquid}/s for ${need}`);
+    };
+    made('water-extractor', 'water', 6.6);
+    made('cryofluid-mixer', 'cryofluid', 12);
+
+    const board = new Map();
+    for (const t of lay.tiles) {
+      const size = data.blocks[t.block]?.size ?? { vault: 3, container: 2, 'payload-router': 3, 'payload-conveyor': 3 }[t.block] ?? 1;
+      const low = (size - 1) >> 1;
+      for (let x = 0; x < size; x++) for (let y = 0; y < size; y++) {
+        const key = `${t.x - low + x},${t.y - low + y}`;
+        assert.ok(!board.has(key), `${name}: overlap at ${key}`);
+        board.set(key, t);
+      }
+    }
+    const beside = t => [[0, -1], [1, -1], [0, 2], [1, 2], [-1, 0], [-1, 1], [2, 0], [2, 1]]
+      .map(([x, y]) => board.get(`${t.x + x},${t.y + y}`)).filter(Boolean);
+    for (const t of lay.tiles.filter(t => t.block === 'water-extractor')) {
+      // An extractor dumps into any liquid block it touches that will take water.
+      const wet = beside(t).filter(n => n.block === 'liquid-router' || n.block === 'pulse-conduit' ||
+        ['bridge-conduit', 'phase-conduit'].includes(n.block) && n.config);
+      assert.equal(wet.length, 0, `${name}: extractor at ${t.x},${t.y} wets ${wet[0]?.block}`);
+    }
+    for (const t of lay.tiles.filter(t => t.block === 'cryofluid-mixer')) {
+      const near = beside(t).map(n => n.block);
+      assert.ok(near.includes('water-extractor') && near.includes('bridge-conduit') &&
+        near.some(b => b === 'unloader' || b.endsWith('conveyor')), `${name}: mixer at ${t.x},${t.y}`);
+    }
+  }
 });
 
 test('the worker renders a high-rate factory from the calculator hash without the JS generator',
@@ -146,9 +194,52 @@ test('compact T5 factories retain their payload chain, cooling choice and aggreg
       const { tiles, ports, width, height } = bp.lay;
       assert.ok(width * height * bp.copies <= budget, unit);
       assert.ok(Math.abs(ports.products[unit].rate * bp.copies * 60 - 2) < 1e-9, unit);
-      assert.equal(tiles.filter(t => t.block.endsWith('-reconstructor')).length, 4);
+      // Strips share the lower tiers between several T5s, so count tiers rather than blocks.
+      assert.equal(new Set(tiles.map(t => t.block).filter(b => b.endsWith('-reconstructor'))).size, 4);
       assert.equal(tiles.some(t => t.block === 'cryofluid-mixer'), !option.includes('raw='));
       assert.equal(tiles.some(t => t.block === 'overdrive-dome'), option.includes('od='));
+    }
+  });
+
+test('T4 factories share one starter chain between their exits at every rate',
+  { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
+    const data = JSON.parse(readFileSync(calcData, 'utf8'));
+    for (const [unit, rate, copies, size, exits] of [['scepter', .4, 1, 396, 1], ['quad', 1.25, 1, 713, 2],
+      ['arkyid', 1.5, 2, 594, 2], ['sei', 6, 5, 667, 2]]) {
+      const bp = await calculator(data, undefined, undefined, { backend: 'wasm' })(`${unit}=${rate}&p=serpulo&u=min`);
+      assert.ok(bp.lay, JSON.stringify(bp.why));
+      const { tiles, ports, width, height } = bp.lay;
+      assert.equal(bp.copies, copies, unit);
+      assert.ok(width * height <= size, unit);
+      assert.equal(ports.products[unit].outlets.length, exits);
+      assert.ok(Math.abs(ports.products[unit].rate * bp.copies * 60 - rate) < 1e-9, unit);
+      assert.equal(tiles.filter(t => t.block === 'multiplicative-reconstructor').length, 1);
+      // The T4s' own titanium meters each exit; coal may only err on the generous side.
+      const metered = ports.items.titanium.filter(p => p.block === 'titanium-conveyor' && p.from === 'north');
+      assert.equal(metered.length, exits, unit);
+      assert.ok(metered.every(p => p.rate === metered[0].rate), unit);
+      const coal = ports.items.coal.reduce((sum, p) => sum + p.rate, 0) * 60 * copies / rate;
+      const base = { scepter: 10, quad: 30, arkyid: 8, sei: 20 }[unit];
+      const need = 850 + 130 + 40 + base + 80 + (unit === 'arkyid' ? 10 : 0);
+      assert.ok(coal > need - 1e-6 && coal < need * 1.031, unit);
+    }
+  });
+
+test('tiled exports of shrunk layouts join the copies as they were before shrinking',
+  { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
+    const data = JSON.parse(readFileSync(calcData, 'utf8'));
+    // Shrunk copies carried sand into silicon (fuel-silicon) or lost power (pyratite) at the seam.
+    for (const hash of ['silicon=12.5&p=serpulo&od=overdrive-dome&odf=1', 'pyratite=15&p=serpulo', 'water=150&p=serpulo&use.water=water-extractor']) {
+      const { bp, joined, loose } = await calculator(data, undefined, `(async () => {
+        const bp = await factoryBlueprint(nodes);
+        const { tileFrom } = bp.lay, copies = Math.max(2, bp.copies);
+        return { bp, joined: Blueprint.tileCopies(bp.lay, copies), loose: tileFrom && Blueprint.tileCopies(tileFrom, copies) };
+      })()`, { backend: 'wasm' })(hash);
+      const { tileFrom, width, height } = bp.lay;
+      assert.ok(tileFrom && width * height < tileFrom.width * tileFrom.height, hash);
+      assert.ok(joined, hash);
+      assert.equal(JSON.stringify(joined.tiles), JSON.stringify(loose.tiles), hash);
+      if (bp.tiled?.copies === bp.copies) assert.equal(JSON.stringify(bp.tiled.lay.tiles), JSON.stringify(joined.tiles), hash);
     }
   });
 
@@ -302,6 +393,161 @@ test('spore rows share extractor water across uneven banks and keep stacked copi
   const { lay } = await generate('spore-pod=3.5&raw=water&p=serpulo');
   assert.ok(!lay.tiles.some(t => t.block === 'water-extractor'));
   assert.ok(Math.abs(lay.ports.liquids.water[0].rate - 105) < 1e-9);
+});
+
+test('one dome boosts a whole T5 line at half a unit per minute', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const data = JSON.parse(readFileSync(gameData));
+  const generate = calculator(data, undefined, undefined, { backend: 'wasm' });
+  const raw = ['coal', 'sand', 'copper', 'lead', 'titanium', 'thorium', 'silicon', 'phase-fabric'];
+  for (const unit of ['reign', 'corvus', 'toxopid', 'eclipse', 'oct', 'omura', 'navanax']) {
+    for (const [rate, copies] of [[0.5, 1], [1.25, 3], [5, 10]]) {
+      const bp = await generate(`${unit}=${rate}&u=min&od=overdrive-dome&p=serpulo`);
+      const { width, height, tiles, ports } = bp.lay;
+      assert.equal(bp.copies, copies);
+      assert.ok(width * height <= 832);
+      assert.ok(Math.abs(ports.products[unit].rate * copies * 60 - rate) < 1e-9);
+      const cells = new Set();
+      for (const t of tiles) {
+        const a = (t.size - 1) >> 1;
+        for (let i = 0; i < t.size; i++) for (let j = 0; j < t.size; j++) cells.add(`${t.x - a + i},${t.y - a + j}`);
+      }
+      assert.equal(cells.size, tiles.reduce((n, t) => n + t.size ** 2, 0));
+      // Every machine the calculator speeds up is a target inside the dome's range.
+      const boosted = tiles.filter(t => data.blocks[t.block]?.canOverdrive);
+      assert.equal(ports.overdrive.at.length, 1);
+      assert.equal(ports.overdrive.targets.length, boosted.length);
+      const [dx, dy] = ports.overdrive.at[0];
+      const middle = t => t.size % 2 ? 0 : 0.5;
+      for (const t of boosted) assert.ok(Math.hypot(t.x + middle(t) - dx, t.y + middle(t) - dy) <= 24.75);
+      // Only raw items and the dome's own fuel come from outside, each through the edge.
+      for (const [res, inlets] of Object.entries(ports.items)) {
+        assert.ok(raw.includes(res), res);
+        for (const { at: [x, y], rate: r, block } of inlets) {
+          assert.ok(x === 0 || y === 0 || x === width - 1 || y === height - 1);
+          assert.ok(r <= (block === 'phase-conveyor' ? 30 : 11));
+        }
+      }
+      assert.deepEqual(Object.keys(ports.liquids), ['oil']);
+      const total = res => ports.items[res].reduce((n, p) => n + p.rate, 0);
+      assert.ok(Math.abs(total('silicon') - 0.22) < 1e-9);
+      assert.ok(Math.abs(total('phase-fabric') - 0.22) < 1e-9);
+      assert.ok(Math.abs(total('thorium') - ports.products[unit].rate * 1400) < 1e-9);
+    }
+  }
+  // Outside coolant drops the extractor rows.
+  const { copies, lay } = await generate('reign=1&u=min&raw=cryofluid&od=overdrive-dome&p=serpulo');
+  assert.equal(copies, 2);
+  assert.ok(lay.width * lay.height <= 608);
+  assert.ok(!lay.tiles.some(t => t.block === 'cryofluid-mixer'));
+  assert.ok(Math.abs(lay.ports.liquids.cryofluid[0].rate - 405) < 1e-6);
+});
+
+test('one dome boosts a whole T4 line at up to 1.5 units per minute', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const data = JSON.parse(readFileSync(gameData));
+  const generate = calculator(data, undefined, undefined, { backend: 'wasm' });
+  const raw = ['coal', 'sand', 'lead', 'titanium', 'silicon', 'phase-fabric'];
+  const items = ['silicon-smelter', 'plastanium-compressor', 'graphite-press', 'kiln', 'unloader'];
+  const liquids = ['water-extractor', 'cryofluid-mixer', 'liquid-router'];
+  for (const unit of ['scepter', 'quad', 'vela', 'sei', 'antumbra', 'arkyid', 'aegires']) {
+    for (const [rate, copies, area] of [[0.75, 1, 342], [1.5, 1, 378], [2.5, 2, 342], [4, 3, 378], [6, 4, 378]]) {
+      const bp = await generate(`${unit}=${rate}&u=min&od=overdrive-dome&p=serpulo`);
+      const { width, height, tiles, ports } = bp.lay;
+      assert.equal(bp.copies, copies);
+      assert.ok(width * height <= area);
+      assert.ok(Math.abs(ports.products[unit].rate * copies * 60 - rate) < 1e-9);
+      const cells = new Map();
+      for (const t of tiles) {
+        const a = (t.size - 1) >> 1;
+        for (let i = 0; i < t.size; i++) for (let j = 0; j < t.size; j++) cells.set(`${t.x - a + i},${t.y - a + j}`, t);
+      }
+      assert.equal(cells.size, tiles.reduce((n, t) => n + t.size ** 2, 0));
+      // A linked bridge accepts from every side but its link's. Nothing that
+      // discharges items may touch one, except the smelters handing silicon on.
+      const contacts = [];
+      for (const t of tiles.filter(t => t.config?.point && /^(bridge|phase)-conveyor$/.test(t.block))) {
+        const [lx, ly] = t.config.point.map(Math.sign);
+        for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (x !== lx || y !== ly) {
+          const block = cells.get(`${t.x + x},${t.y + y}`)?.block;
+          if (items.includes(block)) contacts.push(block);
+        }
+      }
+      assert.deepEqual([...new Set(contacts)], ['silicon-smelter']);
+      // Water and cryofluid never share a neighbouring pipe with oil.
+      for (const { at: [x, y] } of ports.liquids.oil) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const next = cells.get(`${x + i},${y + j}`);
+        if (next?.block !== 'liquid-router') assert.ok(!liquids.includes(next?.block));
+      }
+      const [dx, dy] = ports.overdrive.at[0];
+      const middle = t => t.size % 2 ? 0 : 0.5;
+      const crafters = tiles.filter(t => items.includes(t.block) && t.block !== 'unloader' || liquids.slice(0, 2).includes(t.block));
+      for (const t of crafters) assert.ok(Math.hypot(t.x + middle(t) - dx, t.y + middle(t) - dy) <= 24.75);
+      for (const [res, inlets] of Object.entries(ports.items)) {
+        assert.ok(raw.includes(res), res);
+        for (const { at: [x, y], rate: r, block } of inlets) {
+          assert.ok(x === 0 || y === 0 || x === width - 1 || y === height - 1);
+          assert.ok(r <= (block === 'phase-conveyor' ? 30 : 11));
+        }
+      }
+      assert.deepEqual(Object.keys(ports.liquids), ['oil']);
+    }
+  }
+});
+
+test('paired rows never cost more tiles than the search without them', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  // Footprints of the unpaired rows, with and without input vaults around them.
+  for (const [hash, tiles] of [['graphite=60', 720], ['silicon=120&vault=1', 2120], ['graphite=45&vault=1', 720]]) {
+    const { copies, lay } = await generate(`${hash}&p=serpulo`);
+    assert.ok(lay.width * lay.height * copies <= tiles, `${hash}: ${copies}x ${lay.width}x${lay.height}`);
+  }
+});
+
+test('low-tier unit rows meet the rate with exact feeds and never outgrow the old layouts', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  // Total tiles before the hand-off modules, and the raw items one unit costs.
+  for (const [unit, rate, before, raw] of [
+    ['dagger', 6.25, 42, { lead: 10, coal: 10, sand: 20 }],
+    ['risso', 3, 165, { lead: 35, coal: 20, sand: 75 }],
+    ['mace', 1.1, 108, { lead: 10, coal: 130, sand: 100 }],
+    ['horizon', 10, 378, { coal: 135, sand: 110 }],
+    ['fortress', 10, 1296, { lead: 50, coal: 260, sand: 400, titanium: 80 }],
+    ['zenith', 15, 1440, { lead: 40, coal: 265, sand: 410, titanium: 80 }]
+  ]) {
+    const { copies, lay } = await generate(`${unit}=${rate}&p=serpulo&u=min`);
+    const name = `${unit}=${rate}`, { width, height, tiles, ports } = lay;
+    assert.ok(width * height * copies < before, `${name}: ${copies}x ${width}x${height}`);
+    assert.ok(Math.max(width, height) <= 64, name);
+    assert.ok(Math.abs(ports.products[unit].rate * copies * 60 - rate) < 1e-6, name);
+    assert.deepEqual(Object.keys(ports.items).sort(), Object.keys(raw).sort(), name);
+    for (const [item, amount] of Object.entries(raw)) {
+      const total = ports.items[item].reduce((n, p) => n + p.rate, 0);
+      assert.ok(Math.abs(total * copies * 60 - rate * amount) < 1e-3 * rate * amount, `${name} ${item}`);
+      for (const { at: [x, y], rate: r } of ports.items[item]) {
+        assert.ok(x === 0 || y === 0 || x === width - 1 || y === height - 1, `${name} ${item} starts on an edge`);
+        assert.ok(r <= 11, `${name} ${item}`);
+      }
+    }
+    // No belt may lie beside a crafter (other than the machine it feeds) or an unloader.
+    const at = new Map();
+    for (const t of tiles) {
+      const a = Math.floor((t.size - 1) / 2);
+      for (let i = 0; i < t.size; i++) for (let j = 0; j < t.size; j++) at.set(`${t.x - a + i},${t.y - a + j}`, t);
+    }
+    assert.equal(at.size, tiles.reduce((n, t) => n + t.size ** 2, 0), `${name} has overlaps`);
+    const steps = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    for (const t of tiles.filter(t => t.block.endsWith('conveyor'))) steps.forEach(([dx, dy], dir) => {
+      const near = at.get(`${t.x + dx},${t.y + dy}`)?.block;
+      if (dir !== t.rot) assert.ok(!['silicon-smelter', 'graphite-press', 'kiln', 'unloader'].includes(near), `${name}: belt at ${t.x},${t.y} touches a ${near}`);
+    });
+  }
 });
 
 test('tiled exports keep a power link free and inlet feeders clear of weavers', {

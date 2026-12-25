@@ -468,6 +468,7 @@ impl Packer<'_> {
                 && self.clear(back)
                 && back != entry_key
                 && !near(start, |q, side| self.can_spill(self.placed_at(q), side))
+                && !near(back, |q, side| self.can_spill(self.placed_at(q), side))
             {
                 return Some(Tail {
                     f: fi,
