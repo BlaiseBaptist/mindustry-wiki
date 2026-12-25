@@ -7,10 +7,11 @@
 use super::*;
 
 const STOCK: &str = "cryofluid-mixer,graphite-press,kiln,plastanium-compressor,silicon-smelter,water-extractor";
-/// Units per second that the full layout (15 smelters, 14 compressors) and the
-/// narrow one (13 and 12) sustain.
+/// Units per second that each width sustains: 31 tiles house 15 smelters and 14
+/// compressors, 29 tiles 14 and 14, and 27 tiles 12 and 12.
 const MAX_RATE: f64 = 1.25 / 60.0;
-const NARROW_RATE: f64 = 1.1 / 60.0;
+const MIDDLE_RATE: f64 = 1.2 / 60.0;
+const NARROW_RATE: f64 = 1.04 / 60.0;
 
 pub(crate) fn supported(res: &str) -> bool {
     matches!(res, "scepter" | "quad" | "vela" | "sei" | "antumbra" | "arkyid" | "aegires")
@@ -68,49 +69,76 @@ pub(crate) fn pack(fed: &Fed) -> Option<Lay> {
         to_starters: false,
     };
 
-    // The narrow layout drops an outer smelter and compressor on each side, so
-    // the middle and everything above moves in by `s`.
-    let s = if rate <= NARROW_RATE + 1e-9 { 2 } else { 0 };
+    // Narrower layouts drop outer smelters and compressors, so the middle and
+    // everything above moves in by `s`. The narrowest one also needs fewer
+    // extractors, which leaves room to lower the whole payload chain by `d`.
+    let s = match rate {
+        r if r <= NARROW_RATE + 1e-9 => 2,
+        r if r <= MIDDLE_RATE + 1e-9 => 1,
+        _ => 0,
+    };
+    let d = s / 2;
     let width = 31 - 2 * s;
-    let smelters = 7 - s / 2;
-    let lower = 4 - s / 2;
+    let smelters = 7 - d;
 
     // The T1 enters the T2 from the side, which leaves one cell at each inner
     // corner of the T3 that touches two tiers.
-    pk.unit(0, 17 - s, 7, L);
-    pk.unit(1, 14 - s, 7, U);
-    pk.unit(2, 13 - s, 10, U);
-    pk.put("payload-conveyor", 14 - s, 15, 3, U, None, false);
-    pk.put("payload-router", 14 - s, 18, 3, 0, None, false);
-    pk.unload(13 - s, 9, Some("silicon"));
-    pk.unload(18 - s, 10, None);
+    pk.unit(0, 17 - s, 7 - d, L);
+    pk.unit(1, 14 - s, 7 - d, U);
+    pk.unit(2, 13 - s, 10 - d, U);
+    pk.put("payload-conveyor", 14 - s, 15 - d, 3, U, None, false);
+    pk.put("payload-router", 14 - s, 18 - d, 3, 0, None, false);
+    pk.unload(13 - s, 9 - d, Some("silicon"));
+    pk.unload(18 - s, 10 - d, None);
 
     // Graphite goes straight into the T2, metaglass straight into the T3.
     let coal = total("graphite") * 2.0;
-    pk.machine("graphite-press", 13 - s, 5);
-    pk.machine("graphite-press", 16 - s, 5);
-    pk.unload(15 - s, 6, Some("coal"));
+    pk.machine("graphite-press", 13 - s, 5 - d);
+    pk.machine("graphite-press", 16 - s, 5 - d);
+    pk.unload(15 - s, 6 - d, Some("coal"));
     // Crawler coal ends beside the right press, which takes what it can.
     // Send that press's share the same way so the T1 never runs short.
-    let shared = if need(0, "coal") > 0.0 { coal / 2.0 } else { 0.0 };
-    armored_inlet(&mut pk, "coal", coal - shared, 16 - s, 0);
-    for y in 1..=4 {
-        pk.put("armored-conveyor", 16 - s, y, 1, U, None, false);
+    let shared = if d == 0 && need(0, "coal") > 0.0 { coal / 2.0 } else { 0.0 };
+    if s == 1 {
+        // The smelter rows leave only the column between the presses.
+        armored_inlet(&mut pk, "coal", coal - shared, 14, 0);
+        for (x, y, dir) in [(14, 1, U), (14, 2, U), (14, 3, U), (14, 4, R), (15, 4, U)] {
+            pk.put("armored-conveyor", x, y, 1, dir, None, false);
+        }
+    } else {
+        armored_inlet(&mut pk, "coal", coal - shared, 16 - s, 0);
+        for y in 1..=4 - d {
+            pk.put("armored-conveyor", 16 - s, y, 1, U, None, false);
+        }
     }
     let glass = total("metaglass");
-    pk.machine("kiln", 11 - s, 13);
-    hop(&mut pk, "lead", glass, &[[0, 12], [12 - s, 12]], "west");
-    hop(&mut pk, "sand", glass, &[[0, 11], [11 - s, 11], [11 - s, 12]], "west");
+    pk.machine("kiln", 11 - s, 13 - d);
+    if d > 0 {
+        hop(&mut pk, "lead", glass, &[[0, 11], [9, 11]], "west");
+        hop(&mut pk, "sand", glass, &[[0, 9], [10, 9], [10, 11]], "west");
+    } else {
+        hop(&mut pk, "lead", glass, &[[0, 12], [12 - s, 12]], "west");
+        hop(&mut pk, "sand", glass, &[[0, 11], [11 - s, 11], [11 - s, 12]], "west");
+    }
     // Silicon, titanium and metaglass reach the T1 through the T3.
     for item in chain[0].inputs.keys() {
         if !["silicon", "titanium", "metaglass"].contains(&item.as_str()) {
             let rate = need(0, item) + if item == "coal" { shared } else { 0.0 };
-            hop(&mut pk, item, rate, &[[width - 1, 6], [18 - s, 6]], "east");
+            hop(&mut pk, item, rate, &(if d > 0 { [[width - 1, 5], [17, 5]] } else { [[width - 1, 6], [18 - s, 6]] }), "east");
         }
     }
 
-    let silicon = total("silicon") / (2 * smelters + 1) as f64;
-    let plastic = need(3, "plastanium") / (2 * (lower + 3)) as f64;
+    let silicon = total("silicon") / [15.0, 14.0, 12.0][s as usize];
+    let plastic = need(3, "plastanium");
+    // Compressors in the lower and upper row, and their individual rate. The T1
+    // costs the middle layout a column on the right, so the last compressor in
+    // its left lower row works for the right exit.
+    let presses = |right: bool| match (s, right) {
+        (0, _) => (4, 3, plastic / 14.0),
+        (1, false) => (4, 4, plastic / 14.0),
+        (1, true) => (3, 3, plastic / 14.0),
+        _ => (3, 3, plastic / 12.0),
+    };
     let cryo = need(3, "titanium") / 750.0 * 90.0 * 60.0 / 2.0;
     let mixer = cryo / 12.0 / 5.0 * 0.5;
     let smelter = |pk: &mut Pack, x: i32| {
@@ -124,10 +152,12 @@ pub(crate) fn pack(fed: &Fed) -> Option<Lay> {
         let pair = |x: i32| at(x, 2);
         let (inward, outward) = if right { (L, R) } else { (R, L) };
 
-        pk.unit(3, at(7 - s, 7), 16, U);
-        pk.unload(x(13 - s), 15, None);
-        pk.inlet("titanium", total("titanium") / 2.0 + 4.0 * mixer, x(14 - s), 22, 3);
-        pk.put("titanium-conveyor", x(14 - s), 21, 1, outward, None, false);
+        let (lower, upper, plastic) = presses(right);
+        let lends = s == 1 && !right;
+        pk.unit(3, at(7 - s, 7), 16 - d, U);
+        pk.unload(x(13 - s), 15 - d, None);
+        pk.inlet("titanium", total("titanium") / 2.0 + 4.0 * mixer, x(14 - s), 22 - d, 3);
+        pk.put("titanium-conveyor", x(14 - s), 21 - d, 1, outward, None, false);
 
         // Silicon: a row of smelters on the bottom edge.
         for i in 0..smelters {
@@ -136,66 +166,101 @@ pub(crate) fn pack(fed: &Fed) -> Option<Lay> {
         for dx in 0..12 - s {
             pk.put("titanium-conveyor", x(dx), 3, 1, inward, None, false);
         }
-        pk.route(&[[x(12 - s), 3], [x(12 - s), 15]], 11.0, None);
+        pk.route(&[[x(12 - s), 3], [x(12 - s), 15 - d]], 11.0, None);
+
+        if s == 1 {
+            for dx in 12..14 {
+                pk.put("titanium-conveyor", x(dx), 3, 1, outward, None, false);
+            }
+        }
 
         // Plastanium: two rows of compressors around one oil manifold. The
         // collectors run outside, away from the unloaders in the seams.
-        for (y, seam, out, n) in [(5, 6, 4, lower), (8, 8, 10, 3)] {
+        for (y, seam, out, n) in [(5, 6, 4, lower), (8, 8, 10, upper)] {
             for i in 0..n {
                 pk.machine("plastanium-compressor", pair(1 + 3 * i), y);
                 if i > 0 {
                     pk.unload(x(3 * i), seam, Some("titanium"));
                 }
             }
-            pk.inlet("titanium", plastic * 2.0 * n as f64, x(0), y, inward);
-            for dx in 1..=if y == 5 { 10 } else { 9 } - s {
+            pk.inlet("titanium", plastic * 2.0 * n as f64, x(0), if y == 5 { y + d } else { y }, inward);
+            let end = if y == 5 && !lends { 10 } else { 9 } - s;
+            for dx in 1..=end {
                 pk.put("titanium-conveyor", x(dx), out, 1, inward, None, false);
             }
         }
-        pk.cold(x(0), 7, inward, plastic * 15.0 * (lower + 3) as f64, "oil");
-        for dx in 1..=10 - s {
+        pk.cold(x(0), 7, inward, plastic * 15.0 * (lower + upper) as f64, "oil");
+        for dx in 1..=if lower == 4 { 10 } else { 10 - s } {
             pk.p("liquid-router", x(dx), 7);
         }
         // The right branch joins higher up, clear of the unloader at the T1.
-        let join = if right { 12 } else { 10 };
-        pk.route(&[[x(11 - s), 4], [x(11 - s), join], [x(11 - s), 15]], 11.0, None);
-        for y in 10..join {
-            pk.put("titanium-conveyor", x(10 - s), y, 1, U, None, false);
+        let join = if right { 12 - d } else { 10 };
+        if lends {
+            pk.route(&[[9, 4], [9, 10], [10, 10], [10, 15]], 11.0, None);
+        } else {
+            pk.route(&[[x(11 - s), 4], [x(11 - s), join], [x(11 - s), 15 - d]], 11.0, None);
+            for y in 10..join {
+                pk.put("titanium-conveyor", x(10 - s), y, 1, U, None, false);
+            }
+            pk.put("titanium-conveyor", x(10 - s), join, 1, inward, None, false);
         }
-        pk.put("titanium-conveyor", x(10 - s), join, 1, inward, None, false);
 
         // Cryofluid: the mixers take titanium back out of the T4 they cool.
-        for (dx, y) in [(5, 16), (5, 19), (5, 21), (7, 14), (9, 13)] {
-            pk.machine("cryofluid-mixer", pair(dx - s), y);
+        let mixers = [(5, 16), (5, 19), (5, 21), (7, 14), (9, 13)];
+        for &(dx, y) in &mixers[..5 - d as usize] {
+            pk.machine("cryofluid-mixer", pair(dx - s), y - d);
         }
-        pk.unload(x(6 - s), 18, Some("titanium"));
-        pk.unload(x(9 - s), 15, Some("titanium"));
-        pk.p("liquid-router", x(10 - s), 15);
+        pk.unload(x(6 - s), 18 - d, Some("titanium"));
+        pk.unload(x(9 - s), 15 - d, Some("titanium"));
         // The top mixer touches neither unloader.
-        let t = pk.p("router", x(4 - s), 22);
-        let port = Port { at: [pk.tiles[t].x, 22], rate: mixer, from: "north".into(), block: "router".into() };
-        append(&mut pk.items, "titanium".into(), port);
-        // The narrow layout needs one extractor fewer; power nodes use its cells.
-        let columns = [(2, 15), (2, 17), (2, 19), (2, 21), (5, 14), (4, 11), (6, 11), (8, 11), (2, 13)];
-        for &(dx, y) in &columns[..if s > 0 { 8 } else { 9 }] {
-            pk.machine("water-extractor", pair(dx - s), y);
+        let t = pk.p("router", x(4 - s), 22 - d);
+        let at = [pk.tiles[t].x, 22 - d];
+        append(&mut pk.items, "titanium".into(), Port { at, rate: mixer, from: "north".into(), block: "router".into() });
+        for (dx, y) in [(2, 13), (2, 15), (2, 17), (2, 19), (2, 21), (5, 14)] {
+            pk.machine("water-extractor", pair(dx - s), y - d);
+        }
+        if d > 0 {
+            // This one waters the mixer beside it directly.
+            pk.machine("water-extractor", pair(7), 12);
+        } else {
+            pk.p("liquid-router", x(10 - s), 15);
+            for dx in [4, 6, 8] {
+                pk.machine("water-extractor", pair(dx - s), 11);
+            }
         }
         for y in 13..22 {
-            pk.p("liquid-router", x(4 - s), y);
+            pk.p("liquid-router", x(4 - s), y - d);
         }
         for dx in 5..=8 {
-            pk.p("liquid-router", x(dx - s), 13);
+            pk.p("liquid-router", x(dx - s), 13 - d);
         }
     }
-    // The odd smelter joins the left row.
-    smelter(&mut pk, 14 - s);
-    for dx in 13 - s..=15 - s {
-        pk.put("titanium-conveyor", dx, 3, 1, L, None, false);
+    match s {
+        0 => {
+            // The odd smelter joins the left row.
+            smelter(&mut pk, 14);
+            for dx in 13..=15 {
+                pk.put("titanium-conveyor", dx, 3, 1, L, None, false);
+            }
+        }
+        1 => {
+            // Lands on the bridge that collects the right lower row.
+            let to = Config { point: Some([7, 0]), ..Default::default() };
+            let t = pk.put(PHASE, 11, 4, 1, U, Some(to), true);
+            tag_rate(&mut pk.tiles[t], Some(1.0));
+        }
+        _ => {}
     }
-    #[cfg(test)]
-    if !pk.valid {
-        tests::draw(&pk.tiles);
-    }
+    // Few cells stay free, so link the machines with the fewest choices first.
+    let choices = |t: usize| {
+        let (tx, ty) = (pk.tiles[t].x, pk.tiles[t].y);
+        let near = |x: i32, y: i32| (x - tx).pow(2) + (y - ty).pow(2) <= RANGE.pow(2);
+        let cells = (0..pk.height).flat_map(|y| (0..pk.width).map(move |x| (x, y)));
+        cells.filter(|&(x, y)| near(x, y) && !pk.occ.contains(&cell(x, y))).count()
+    };
+    let mut powered = pk.powered.clone();
+    powered.sort_by_cached_key(|&t| choices(t));
+    pk.powered = powered;
     finish(pk, res.clone(), rate)
 }
 
@@ -274,12 +339,12 @@ mod tests {
 
     #[test]
     fn one_chain_serves_two_exits() {
-        for rate in [0.75, 1.0, 1.25] {
+        for (rate, size) in [(0.75, 594), (1.0, 594), (1.2, 667), (1.25, 713)] {
             let lay = pack(&fed(rate)).expect("layout");
             draw(&lay.tiles);
             let exits = lay.ports.products["scepter"].outlets.as_ref().unwrap();
             assert_eq!(exits.len(), 2);
-            assert!(lay.width * lay.height <= if rate <= 1.1 { 621 } else { 713 });
+            assert_eq!(lay.width * lay.height, size);
         }
         assert!(pack(&fed(1.3)).is_none());
     }
