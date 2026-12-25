@@ -14,7 +14,10 @@ use super::{area, better, fits_schem, minimize_phases, tile_copies, Core, Factor
 enum Family {
     Phase,
     Surge,
+    SurgeExternal,
     AlloyGlass,
+    SiliconSurge,
+    GlassPhase,
 }
 
 impl Core {
@@ -29,13 +32,18 @@ impl Core {
         let has = |block: &str| plan.lines.iter().any(|s| s.block == block);
         let family = match plan.lines.len() {
             1 if has("phase-weaver") => Family::Phase,
+            1 if has("surge-smelter") && !self.fueled => Family::SurgeExternal,
             2 if has("phase-weaver") && has("silicon-smelter") && self.fueled => Family::Phase,
-            2 if has("surge-smelter") && has("silicon-smelter") && !self.fueled => Family::Surge,
+            2 if has("surge-smelter") && has("silicon-smelter") && !self.fueled => {
+                if plan.targets.contains_key("silicon") { Family::SiliconSurge } else { Family::Surge }
+            }
+            2 if has("kiln") && has("phase-weaver") && self.overdrive.is_none() => Family::GlassPhase,
             3 if has("surge-smelter") && has("silicon-smelter") && has("phase-weaver") && self.fueled => Family::Surge,
             3 if has("surge-smelter") && has("silicon-smelter") && has("kiln") && self.overdrive.is_none() => Family::AlloyGlass,
             _ => return winner,
         };
-        let mut best = None;
+        let mut best: Option<FactoryOut> = None;
+        let mut best_tiled: Option<FactoryOut> = None;
         for n in 1..=(winner.copies as i32 + 4).min(64) {
             let copies = f64::from(n);
             let Ok(fed) = self.sized(copies, 1.0, None) else { continue };
@@ -54,7 +62,13 @@ impl Core {
                 }
                 let candidate = FactoryOut::new(fed.clone(), lay, copies);
                 if better(&candidate, best.as_ref().unwrap_or(&winner)) {
-                    best = Some(candidate);
+                    best = Some(candidate.clone());
+                }
+                if winner.copies == 1.0 && copies > 1.0
+                    && tile_copies(&candidate.lay, copies, &TileCopiesOpts::default()).is_some()
+                    && better(&candidate, best_tiled.as_ref().unwrap_or(&winner))
+                {
+                    best_tiled = Some(candidate);
                 }
             }
         }
@@ -70,6 +84,11 @@ impl Core {
         } else if winner.copies == 1.0 && best.copies > 1.0
             && tile_copies(&best.lay, best.copies, &TileCopiesOpts::default()).is_none()
         {
+            if let Some(mut tiled) = best_tiled {
+                tiled.horizon_tile = best.horizon_tile;
+                tiled.tile_fallback = best.tile_fallback;
+                return tiled;
+            }
             // Preserve the incumbent's single-schematic export.
             return FactoryOut::new(winner.fed, winner.lay, winner.copies);
         }
@@ -99,8 +118,15 @@ impl Strip {
         }
         let block = if armored { "armored-conveyor" } else { crate::shared::belt_for(rate) };
         self.put(block, at, d, 1);
+        let from = match d {
+            L => "east",
+            R => "west",
+            DOWN => "north",
+            U => "south",
+            _ => return None,
+        };
         self.lay.ports.items.entry(res.into()).or_default().push(Port {
-            at, rate, block: block.into(), from: if d == L { "east" } else { "west" }.into(),
+            at, rate, block: block.into(), from: from.into(),
         });
         Some(())
     }
@@ -184,7 +210,14 @@ impl Strip {
         }
         for p in self.lay.ports.items.values().flatten() {
             let [x, y] = p.at;
-            if occupied.contains(&(x + if p.from == "east" { 1 } else { -1 }, y)) { return None }
+            let (dx, dy) = match p.from.as_str() {
+                "east" => (1, 0),
+                "west" => (-1, 0),
+                "north" => (0, 1),
+                "south" => (0, -1),
+                _ => return None,
+            };
+            if occupied.contains(&(x + dx, y + dy)) { return None }
         }
         let x_min = occupied.iter().map(|&(x, _)| x).min()?;
         let x_max = occupied.iter().map(|&(x, _)| x).max()?;
@@ -247,18 +280,14 @@ fn phase_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
     let count = (rate / cap - 1e-9).ceil() as i32;
     let start = match od {
         None => 0,
-        Some(o) if o.block == "overdrive-dome" && o.size == 3 => if si_fuel > 0.0 { 6 } else { 4 },
+        Some(o) if o.block == "overdrive-dome" && o.size == 3 => if si_fuel > 0.0 { 6 } else { 3 },
         Some(o) if o.block == "overdrive-projector" && o.size == 2 && fuel == 0.0 => 2,
         _ => return None,
     };
     let end = small_row(strip, weaver, PHASE_INPUTS, count, 2.0 * rate / f64::from(count), start, double)?;
     strip.collector(fed, "phase-fabric", 0, end, DOWN, fuel)?;
     if let Some(od) = od {
-        let at = if od.size == 3 {
-            [2, if si_fuel > 0.0 { 1 } else { 2 }]
-        } else {
-            [1, 0]
-        };
+        let at = if od.size == 3 { [2, 1] } else { [1, 0] };
         let mut feeds = Vec::new();
         let mut internal_res = Vec::new();
         if si_fuel > 0.0 {
@@ -426,11 +455,59 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
     Some(end)
 }
 
+fn surge_external_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool) -> Option<()> {
+    let [sink] = fed.stages.as_slice() else { return None };
+    standard(sink, "surge-alloy", 0.8, SURGE_INPUTS, 3)?;
+    let rate = fed.products.get("surge-alloy")?.rate;
+    if !(rate > 0.0 && rate <= MERGE) { return None }
+    let cap = (0.8 * sink.boost.max(1.0)).min(11.0 / 6.0);
+    let count = (rate / cap - 1e-9).ceil() as i32;
+    let per = rate / f64::from(count);
+    let columns = if double { 2 } else { 1 };
+    let rows = (count + columns - 1) / columns;
+    let stride = 5;
+    let start = match od {
+        None => 0,
+        Some(o) if o.block == "overdrive-projector" && o.size == 2 => 2,
+        Some(o) if o.block == "overdrive-dome" && o.size == 3 => 3,
+        _ => return None,
+    };
+    let end = start + stride * rows;
+    if end > 64 { return None }
+    for i in 0..count {
+        let side = if i % columns == 0 { 1 } else { -1 };
+        let y = start + stride * (i / columns);
+        let d = if side == 1 { L } else { R };
+        strip.machine(sink, [3 * side, y + 1]);
+        strip.put("conveyor", [side, y + 1], d, 1);
+        for (j, &(res, r)) in SURGE_INPUTS[..3].iter().enumerate() {
+            strip.inlet(res, r * 1.25 * per, [5 * side, y + j as i32], d, false)?;
+        }
+        strip.put("armored-conveyor", [4 * side, y + 3], d, 1);
+        strip.put("conveyor", [3 * side, y + 3], DOWN, 1);
+        strip.inlet(SURGE_INPUTS[3].0, SURGE_INPUTS[3].1 * 1.25 * per, [5 * side, y + 3], d, false)?;
+        strip.nodes.push([side, y]);
+    }
+    strip.collector(fed, "surge-alloy", 0, end, DOWN, 0.0)?;
+    if let Some(od) = od {
+        let at = [if od.size == 3 { 2 } else { 1 }, if od.size == 3 { 1 } else { 0 }];
+        let mut feeds = Vec::new();
+        for (i, (res, burn)) in od.fuel.iter().enumerate() {
+            let feed = [od.size + 1, i as i32];
+            strip.inlet(res, burn * 1.1, feed, L, false)?;
+            feeds.push(feed);
+        }
+        booster(strip, od, at, feeds, None)?;
+    }
+    Some(())
+}
+
 fn build(family: Family, fed: &Fed, od: Option<&Overdrive>, double: bool) -> Option<Lay> {
     let mut strip = Strip::default();
     match family {
         Family::Phase => phase_row(&mut strip, fed, od, double)?,
         Family::Surge => { surge_row(&mut strip, fed, od, double)?; }
+        Family::SurgeExternal => surge_external_row(&mut strip, fed, od, double)?,
         Family::AlloyGlass => {
             let end = surge_row(&mut strip, fed, None, double)?;
             let kiln = fed.stages.iter().find(|s| s.block == "kiln")?;
@@ -439,6 +516,43 @@ fn build(family: Family, fed: &Fed, od: Option<&Overdrive>, double: bool) -> Opt
             let count = (rate / 2.0 - 1e-9).ceil() as i32;
             let kiln_end = small_row(&mut strip, kiln, KILN_INPUTS, count, rate / (2.0 * f64::from(count)), end, double)?;
             strip.collector(fed, "metaglass", end, kiln_end, U, 0.0)?;
+        }
+        Family::SiliconSurge => {
+            let si = fed.stages.iter().find(|s| s.block == "silicon-smelter")?;
+            let surge = fed.stages.iter().find(|s| s.block == "surge-smelter")?;
+            standard(si, "silicon", 1.5, SI_INPUTS, 2)?;
+            standard(surge, "surge-alloy", 0.8, SURGE_INPUTS, 3)?;
+            // silicon-smelter is shared; export silicon up and surge down using surge_external_row + small_row.
+            let surge_rate = fed.products.get("surge-alloy")?.rate;
+            let si_rate = fed.products.get("silicon")?.rate;
+            if !(surge_rate > 0.0 && surge_rate <= MERGE && si_rate > 0.0 && si_rate <= MERGE) {
+                return None;
+            }
+            // Build surge-only via surge_row? No, surge_row consumes silicon internally,
+            // so fed.raw has coal/sand for BOTH silicon product and surge's silicon.
+            // Use surge_row for surge-alloy (its silicon-smelters consume coal/sand for surge)
+            // and small_row for the exported silicon!
+            let end = surge_row(&mut strip, fed, od, double)?;
+            let count = (si_rate / 1.5 - 1e-9).ceil() as i32;
+            let si_end = small_row(&mut strip, si, SI_INPUTS, count, si_rate / (1.5 * f64::from(count)), end, double)?;
+            strip.collector(fed, "silicon", end, si_end, U, 0.0)?;
+        }
+        Family::GlassPhase => {
+            let weaver = fed.stages.iter().find(|s| s.block == "phase-weaver")?;
+            let kiln = fed.stages.iter().find(|s| s.block == "kiln")?;
+            standard(weaver, "phase-fabric", 0.5, PHASE_INPUTS, 2)?;
+            standard(kiln, "metaglass", 2.0, KILN_INPUTS, 2)?;
+            let pf_rate = fed.products.get("phase-fabric")?.rate;
+            let mg_rate = fed.products.get("metaglass")?.rate;
+            if !(pf_rate > 0.0 && pf_rate <= MERGE && mg_rate > 0.0 && mg_rate <= MERGE) {
+                return None;
+            }
+            let pf_count = (pf_rate / 0.5 - 1e-9).ceil() as i32;
+            let end = small_row(&mut strip, weaver, PHASE_INPUTS, pf_count, 2.0 * pf_rate / f64::from(pf_count), 0, double)?;
+            strip.collector(fed, "phase-fabric", 0, end, DOWN, 0.0)?;
+            let mg_count = (mg_rate / 2.0 - 1e-9).ceil() as i32;
+            let mg_end = small_row(&mut strip, kiln, KILN_INPUTS, mg_count, mg_rate / (2.0 * f64::from(mg_count)), end, double)?;
+            strip.collector(fed, "metaglass", end, mg_end, U, 0.0)?;
         }
     }
     strip.finish(fed)
