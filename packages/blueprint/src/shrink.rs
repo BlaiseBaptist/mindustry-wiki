@@ -9,6 +9,9 @@
 //! edge lost and none gained (a belt that starts to feed a neighbour, a machine that dumps into a
 //! passing bridge). See [`Model::flows`].
 
+thread_local! { pub static STATS: std::cell::RefCell<[u32; 8]> = const { std::cell::RefCell::new([0; 8]) }; }
+fn stat(i: usize) { STATS.with(|s| s.borrow_mut()[i] += 1) }
+
 mod power;
 mod route;
 mod seam;
@@ -376,29 +379,36 @@ impl Model {
         parts
     }
 
-    /// Outside cells of every exit. `None` if a port moved further inside than it was.
+    /// The cells exit `e` keeps free when its owner sits at `at`. `None` if the port would be
+    /// further inside than it was.
+    fn exit_cells(&self, e: &Exit, at: Pos, plan: &Plan) -> Option<Vec<Part>> {
+        let (cx, cy, inset) = front(at.0, at.1, self.elems[e.owner].part.size, e.dir, plan.w, plan.h);
+        if inset < 0 || e.inset.is_some_and(|i| inset > i) {
+            return None;
+        }
+        let [dx, dy] = DIRS[e.dir as usize];
+        let mut cells = Vec::new();
+        for &(i, s) in &e.cells {
+            let (px, py) = (cx + dx * i + dy.abs() * s, cy + dy * i + dx.abs() * s);
+            let inside = px >= 0 && py >= 0 && px < plan.w && py < plan.h;
+            if !inside && (e.kind == Cls::Solid || i != inset) {
+                continue;
+            }
+            let mut p = Part::new(e.kind, px, py, 1, e.dir);
+            p.out = e.out;
+            if e.out != 0 {
+                p.rot = opp(e.dir); // an inlet: flows in
+            }
+            cells.push(p);
+        }
+        Some(cells)
+    }
+
+    /// Outside cells of every exit, with the exit's number.
     fn outside(&self, plan: &Plan) -> Option<Vec<(usize, Part)>> {
         let mut cells = Vec::new();
         for (k, e) in self.exits.iter().enumerate() {
-            let (x, y) = plan.at[e.owner];
-            let (cx, cy, inset) = front(x, y, self.elems[e.owner].part.size, e.dir, plan.w, plan.h);
-            if e.inset.is_some_and(|i| inset > i) {
-                return None;
-            }
-            let [dx, dy] = DIRS[e.dir as usize];
-            for &(i, s) in &e.cells {
-                let (px, py) = (cx + dx * i + dy.abs() * s, cy + dy * i + dx.abs() * s);
-                let inside = px >= 0 && py >= 0 && px < plan.w && py < plan.h;
-                if !inside && (e.kind == Cls::Solid || i != inset) {
-                    continue;
-                }
-                let mut p = Part::new(e.kind, px, py, 1, e.dir);
-                p.out = e.out;
-                if e.out != 0 {
-                    p.rot = opp(e.dir); // an inlet: flows in
-                }
-                cells.push((k, p));
-            }
+            cells.extend(self.exit_cells(e, plan.at[e.owner], plan)?.into_iter().map(|p| (k, p)));
         }
         Some(cells)
     }
