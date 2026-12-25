@@ -9,9 +9,6 @@
 //! edge lost and none gained (a belt that starts to feed a neighbour, a machine that dumps into a
 //! passing bridge). See [`Model::flows`].
 
-thread_local! { pub static STATS: std::cell::RefCell<[u32; 8]> = const { std::cell::RefCell::new([0; 8]) }; }
-fn stat(i: usize) { STATS.with(|s| s.borrow_mut()[i] += 1) }
-
 mod power;
 mod route;
 mod seam;
@@ -49,6 +46,9 @@ enum Cls {
     Store,
     Machine,
     Solid,
+    /// Whatever stands outside an outlet: takes from any side.
+    Sink,
+    LSink,
 }
 
 impl Cls {
@@ -79,7 +79,10 @@ impl Cls {
         self.bridge() || matches!(self, Cls::Belt | Cls::Armored | Cls::Conduit)
     }
     fn liquid(self) -> bool {
-        matches!(self, Cls::Conduit | Cls::LBridge | Cls::LRouter | Cls::LJunction)
+        matches!(
+            self,
+            Cls::Conduit | Cls::LBridge | Cls::LRouter | Cls::LJunction | Cls::LSink
+        )
     }
     /// Which side something enters or leaves matters.
     fn sided(self) -> bool {
@@ -150,7 +153,7 @@ fn can(a: &Part, b: &Part, d: u8, m: Masks, typed: bool) -> bool {
         Cls::Bridge | Cls::Phase | Cls::LBridge => a.link < 0 && a.inc >> d & 1 == 0,
         Cls::Gate | Cls::Junction | Cls::Router | Cls::LRouter | Cls::LJunction | Cls::Unloader => true,
         Cls::Machine => a.out != 0,
-        Cls::Store | Cls::Solid => false,
+        Cls::Store | Cls::Solid | Cls::Sink | Cls::LSink => false,
     };
     if !out {
         return false;
@@ -305,6 +308,8 @@ struct Exit {
     inset: Option<i32>,
     /// Cells to keep free: steps away from the block, and sideways.
     cells: Vec<Pos>,
+    /// From this step on, neighbours may already hand things into the lane: just keep it free.
+    loose: i32,
     /// `Solid` for a unit exit.
     kind: Cls,
     out: Bits,
@@ -394,7 +399,7 @@ impl Model {
             if !inside && (e.kind == Cls::Solid || i != inset) {
                 continue;
             }
-            let mut p = Part::new(e.kind, px, py, 1, e.dir);
+            let mut p = Part::new(if i < e.loose { e.kind } else { Cls::Solid }, px, py, 1, e.dir);
             p.out = e.out;
             if e.out != 0 {
                 p.rot = opp(e.dir); // an inlet: flows in
@@ -771,7 +776,30 @@ fn read(lay: &Lay, fed: &Fed, overdrive: Option<&Overdrive>) -> Result<(Model, P
         } else {
             cells.extend((0..clear.min(5)).map(|i| (i, 0)));
         }
+        // The cell at the port must stay as it is. Further along, what touches the lane today says
+        // nothing about the port, so don't count it as part of the flow graph.
+        let loose = if kind == Cls::Solid {
+            i32::MAX
+        } else {
+            cells
+                .iter()
+                .map(|&(i, _)| i)
+                .find(|&i| {
+                    let (x, y) = (cx + dx * i, cy + dy * i);
+                    let mut lane = Part::new(kind, x, y, 1, if out != 0 { opp(dir) } else { dir });
+                    lane.out = out;
+                    i > 0
+                        && around(x, y, 1).any(|(ax, ay, d)| {
+                            let q = grid.get(ax, ay) as usize;
+                            q > 0
+                                && (can(&lane, &parts[q - 1], d, masks, false)
+                                    || can(&parts[q - 1], &lane, opp(d), masks, false))
+                        })
+                })
+                .unwrap_or(i32::MAX)
+        };
         exits.push(Exit {
+            loose,
             owner,
             dir,
             inset: (clear == inset).then_some(inset),
@@ -794,8 +822,8 @@ fn read(lay: &Lay, fed: &Fed, overdrive: Option<&Overdrive>) -> Result<(Model, P
     for p in lay.ports.products.values().flat_map(|p| p.outlets_or_self()) {
         let kind = match p.kind.as_str() {
             "unit" => Cls::Solid,
-            "liquid" => Cls::Conduit,
-            _ => Cls::Belt,
+            "liquid" => Cls::LSink,
+            _ => Cls::Sink,
         };
         exit(p.at, side(&p.side).ok_or(line!())?, kind, 0)?;
     }
@@ -808,7 +836,7 @@ fn read(lay: &Lay, fed: &Fed, overdrive: Option<&Overdrive>) -> Result<(Model, P
             .and_then(side)
             .or_else(|| rot_at(at))
             .ok_or(line!())?;
-        exit(at, d, Cls::Belt, 0)?;
+        exit(at, d, Cls::Sink, 0)?;
     }
     if lay.ports.excesses.is_some() || lay.ports.power_feed.is_some() {
         return Err(line!());
@@ -817,7 +845,7 @@ fn read(lay: &Lay, fed: &Fed, overdrive: Option<&Overdrive>) -> Result<(Model, P
         exit(
             b.at,
             rot_at(b.at).ok_or(line!())?,
-            if b.liquid { Cls::Conduit } else { Cls::Belt },
+            if b.liquid { Cls::LSink } else { Cls::Sink },
             0,
         )?;
     }
@@ -1293,6 +1321,14 @@ pub fn shrink(lay: &Lay, fed: &Fed, overdrive: Option<&Overdrive>, effort: u64) 
     if !model.valid(&plan) {
         return None;
     }
+    // Boosted machines on a routed, mixed bus drain their buffers in moments, and long bridge runs
+    // are part of that buffer: in the simulator these starve when squeezed hard.
+    let routed = model.elems.iter().any(|e| e.part.cls == Cls::Router);
+    let effort = if routed && fed.stages.iter().any(|s| s.boost > 1.0) {
+        effort.min(200_000)
+    } else {
+        effort
+    };
     let before = plan.w * plan.h;
     seam::reduce(&model, &mut plan, effort);
     if plan.w * plan.h >= before {

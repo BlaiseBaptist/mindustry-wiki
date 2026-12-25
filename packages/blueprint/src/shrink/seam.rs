@@ -4,7 +4,7 @@
 use std::collections::{HashSet, VecDeque};
 
 use super::route::{Router, Scratch};
-use super::{around, can, opp, power, stat, Grid, Model, Part, Placed, Plan, Pos, ANY_SIDE, LINK_SIDE};
+use super::{around, can, opp, power, Grid, Model, Part, Placed, Plan, Pos, ANY_SIDE, LINK_SIDE};
 use crate::js;
 
 const NEVER: i32 = 1 << 28;
@@ -201,25 +201,27 @@ impl<'a> Search<'a> {
         };
         let lift: Vec<i32> = base
             .into_iter()
-            .map(|c| {
-                if c < NEVER {
-                    price(c, usize::MAX)
-                } else {
-                    c
-                }
-            })
+            .map(|c| if c < NEVER { price(c, usize::MAX) } else { c })
             .collect();
         let (len, across) = if up { (plan.h, plan.w) } else { (plan.w, plan.h) };
         let get = |along: i32, a: i32| if up { grid.get(a, along) } else { grid.get(along, a) } as usize;
         for a in 0..across {
             let top = get(len - 1, a);
             if top > 0 {
-                let c = if top <= e { lift[top - 1] } else { price(10, owner[top - 1]) };
+                let c = if top <= e {
+                    lift[top - 1]
+                } else {
+                    price(10, owner[top - 1])
+                };
                 arcs.push((src, top - 1, c, 0));
             }
             let low = get(0, a);
             if low > 0 {
-                let c = if low <= e { lift[low - 1] } else { price(10, owner[low - 1]) };
+                let c = if low <= e {
+                    lift[low - 1]
+                } else {
+                    price(10, owner[low - 1])
+                };
                 arcs.push((low - 1, dst, c, 0));
             }
             for i in 0..len - 1 {
@@ -276,7 +278,6 @@ impl<'a> Search<'a> {
             }
             self.s.work += arcs.len() as u64;
             let Some(side) = flow.cut(src, dst) else {
-                stat(0);
                 return None;
             };
             let mut next = plan.clone();
@@ -306,7 +307,6 @@ impl<'a> Search<'a> {
                 }
             }
             if lifted.iter().any(|&i| lift[i] >= NEVER) {
-                stat(1);
                 return None;
             }
             for (k, run) in next.runs.iter_mut().enumerate() {
@@ -330,7 +330,6 @@ impl<'a> Search<'a> {
                 }
             }
         }
-        stat(3);
         None
     }
 
@@ -352,7 +351,6 @@ impl<'a> Search<'a> {
                 }
             }
             if self.put_down(&mut plan, lifted, stray).is_none() {
-                stat(2);
                 return Err(Fail::Other);
             }
         }
@@ -450,18 +448,15 @@ impl<'a> Search<'a> {
             for k in failed {
                 self.blame[k] = (self.blame[k] + 6).min(60);
             }
-            stat(4);
             return Err(Fail::Other);
         }
         let mut plan = router.plan;
         self.s.work += 100 + model.elems.len() as u64;
         if !model.valid(&plan) {
-            stat(5);
             return Err(Fail::Other);
         }
         if last && model.has_nodes {
             let Some(nodes) = self.wire_up(&plan) else {
-                stat(6);
                 return Err(Fail::Other);
             };
             plan.nodes = nodes;
@@ -532,7 +527,9 @@ impl<'a> Search<'a> {
                         }
                         let (q, qs) = (plan.at[o], model.elems[o].part.size);
                         let gap = |a: i32, s: i32, b: i32, t: i32| {
-                            (b - js::lo(t) - (a - js::lo(s) + s - 1)).max(a - js::lo(s) - (b - js::lo(t) + t - 1)).max(0)
+                            (b - js::lo(t) - (a - js::lo(s) + s - 1))
+                                .max(a - js::lo(s) - (b - js::lo(t) + t - 1))
+                                .max(0)
                         };
                         let (gx, gy) = (gap(x, size, q.0, qs), gap(y, size, q.1, qs));
                         cost += 4 * (gx + gy);

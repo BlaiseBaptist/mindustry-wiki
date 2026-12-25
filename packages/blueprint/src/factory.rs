@@ -2672,7 +2672,7 @@ pub fn factory(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String>
 }
 
 /// Work limit of the last shrinking pass (cells visited), about a second in WASM.
-const SHRINK_EFFORT: u64 = 3_000_000;
+const SHRINK_EFFORT: u64 = 10_000_000;
 
 /// Shrink the chosen layout, whatever built it. A tiled export that no longer joins keeps using
 /// the layout as it was.
