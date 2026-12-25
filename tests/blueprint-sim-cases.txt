@@ -72,7 +72,7 @@ fuel-dome-supplied-phase|silicon=6&od=overdrive-dome&odf=1&raw=phase-fabric&p=se
 fuel-dome-extractor|cryofluid=30&use.water=water-extractor&od=overdrive-dome&odf=1&p=serpulo|2400
 fuel-two-projectors|plastanium=1&use.oil=spore-press&od=overdrive-projector%2Bphase&odf=1&p=serpulo|2400
 fuel-three-projectors|blast-compound=2&od=overdrive-projector%2Bphase&odf=1&p=serpulo|2400
-fuel-tiled|silicon=20&od=overdrive-projector%2Bphase&odf=1&p=serpulo|1200
+fuel-tiled|silicon=20&od=overdrive-projector%2Bphase&odf=1&p=serpulo|14400
 fuel-dome-units|dagger=4&u=min&od=overdrive-dome&odf=1&p=serpulo|6000
 fuel-dome-intermediate|surge-alloy=2&od=overdrive-dome&odf=1&p=serpulo|2400
 fuel-dome-phase-product|phase-fabric=1&od=overdrive-dome&odf=1&p=serpulo|2400
@@ -103,4 +103,3 @@ generator-steam-supplied-water|power=450&use.power=steam-generator:coal&raw=wate
 generator-erekir-supplied-ozone|power=600&raw=ozone&p=erekir|600
 generator-erekir-oxide|oxide=3&power=3000&gen=1&p=erekir|1800||120
 generator-steam-blast-supplied-water|blast-compound=1&power=300&p=serpulo&use.power=steam-generator:coal&raw=water|1800
-vault-silicon|silicon=30&p=serpulo&vault=1|1200
