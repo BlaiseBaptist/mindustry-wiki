@@ -22,6 +22,7 @@ pub mod registry;
 pub mod shared;
 pub mod tile_copies;
 pub mod types;
+pub mod unit_modules;
 pub mod unit_tree;
 pub mod wasm;
 
