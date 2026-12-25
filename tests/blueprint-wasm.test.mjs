@@ -554,7 +554,7 @@ test('tiled exports keep a power link free and inlet feeders clear of weavers', 
   skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
 }, async () => {
   const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
-  const press = (await generate('silicon=12.5const press = (await generate('plastanium=15&p=serpulo')).tiled.lay;p=serpuloconst press = (await generate('plastanium=15&p=serpulo')).tiled.lay;graphite=15const press = (await generate('plastanium=15&p=serpulo')).tiled.lay;pyratite=12')).tiled.lay;
+  const press = (await generate('silicon=12.5&p=serpulo&graphite=15&pyratite=12')).tiled.lay;
   const root = press.tiles.find(t => t.x === press.ports.node[0] && t.y === press.ports.node[1]);
   assert.ok(root.config.links.length < 10);
 
