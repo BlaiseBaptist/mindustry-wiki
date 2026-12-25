@@ -16,6 +16,7 @@
 //! copy of that option (see [`DeferredTileFallback::shares`]).
 
 mod mixed;
+mod strips;
 
 use std::cell::{Cell as StdCell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -2776,9 +2777,9 @@ pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, St
     // Compact the chosen module, not the copy search: a cheaper repeated
     // module must not displace a single factory with shared raw inlets.
     if opts.erekir || opts.overdrive.is_some() || opts.generation.is_some() || opts.input_vault {
-        return Ok(result);
+        return Ok(result.map(|winner| core.prefer_direct_strips(winner)));
     }
-    Ok(result.map(mixed::compact_surge))
+    Ok(result.map(mixed::compact_surge).map(|winner| core.prefer_direct_strips(winner)))
 }
 
 /// Call a deferred `tileFallback()`.
