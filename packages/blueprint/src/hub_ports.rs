@@ -668,7 +668,15 @@ pub fn consolidate_hub_ports(cand: &mut Lay) -> Result<Lay, String> {
                     };
                     let mut found: Option<(Vec<Pt>, &str)> = None;
                     let orig_t = tgt.orig.map(|o| &tiles[o]);
+                    // An unlinked bridge takes items only from a link, so a branch ending
+                    // beside one would never deliver.
+                    let needs_link = orig_t
+                        .filter(|o| (o.block == PHASE || o.block == SERPULO_BRIDGE) && o.point().is_none())
+                        .map(|o| o.block.clone());
                     for &(bb, md) in try_types {
+                        if needs_link.as_deref().is_some_and(|b| b != bb) {
+                            continue;
+                        }
                         let direct_same = orig_t.is_some_and(|o| o.block == bb);
                         let goal = if direct_same { tgt.p.at } else { [tgt.bx, tgt.by] };
                         if !direct_same
@@ -808,7 +816,21 @@ pub fn consolidate_hub_ports(cand: &mut Lay) -> Result<Lay, String> {
                 tiles.truncate(n0);
                 let mut local_occ = occ.clone();
                 let mut local_res = reserved.clone();
-                let b_block = if total_r > BUS_MAX + 1e-9 {
+                // The bank's exit has to link into the collector: an unlinked bridge
+                // refuses a neighbour that merely dumps.
+                let exit = occ.get(&js::key(dest_o.at[0], dest_o.at[1])).map(|&i| &tiles[i]);
+                let Some(exit_block) = exit
+                    .filter(|t| (t.block == PHASE || t.block == SERPULO_BRIDGE) && t.point().is_none())
+                    .map(|t| t.block.clone())
+                else {
+                    di += 1;
+                    continue;
+                };
+                if exit_block == SERPULO_BRIDGE && total_r > BUS_MAX + 1e-9 {
+                    di += 1;
+                    continue;
+                }
+                let b_block = if total_r > BUS_MAX + 1e-9 || exit_block == PHASE {
                     PHASE
                 } else {
                     SERPULO_BRIDGE
@@ -880,6 +902,9 @@ pub fn consolidate_hub_ports(cand: &mut Lay) -> Result<Lay, String> {
                 }
                 continue;
             };
+            let exit = outlets[dest_i].at;
+            let link = Some([dcx - exit[0], dcy - exit[1]]);
+            tiles[occ[&js::key(exit[0], exit[1])]].config = bridge_tile(PHASE, 0, 0, link).config;
             for (ti, t) in tiles.iter().enumerate().skip(first) {
                 let (tx, ty) = (t.x, t.y);
                 occ.insert(js::key(tx, ty), ti);

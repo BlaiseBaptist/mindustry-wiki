@@ -581,3 +581,18 @@ test('liquid products from dry inputs keep a labelled output', {
     assert.ok(Math.abs(lay.ports.products[res]?.rate * copies - rate) < 1e-9, `${res}=${rate} has no output`);
   }
 });
+
+test('merged neural-hub banks hand items on through links, never between unlinked bridges', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  for (const hash of ['sand=30&p=serpulo&use.sand=pulverizer&raw=scrap', 'metaglass=36&p=serpulo&nx=1']) {
+    const { lay } = await generate(hash);
+    const bridges = lay.tiles.filter(t => t.block === 'phase-conveyor' || t.block === 'bridge-conveyor');
+    const fed = new Set(bridges.filter(t => t.config?.point).map(t => `${t.x + t.config.point[0]},${t.y + t.config.point[1]}`));
+    const ends = bridges.filter(t => !t.config?.point && fed.has(`${t.x},${t.y}`));
+    for (const a of ends) {
+      assert.ok(!ends.some(b => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1), `${hash}: stuck at ${a.x},${a.y}`);
+    }
+  }
+});
