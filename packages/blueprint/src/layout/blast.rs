@@ -83,11 +83,7 @@ pub(crate) fn blast_module(fed: &Fed) -> Option<Lay> {
     }
     let mut args = LayoutArgs::from_fed(fed);
     args.flush_phase = true;
-    let r = super::layout_inner(&order, &args, Some(super::Row::Blast));
-    if let Err(e) = &r {
-        eprintln!("blast: {e}");
-    }
-    r.ok().flatten()
+    super::layout_inner(&order, &args, Some(super::Row::Blast)).ok().flatten()
 }
 
 impl Ctx<'_> {

@@ -41,7 +41,9 @@ impl Memo {
     }
 
     pub(super) fn run_nn_packer(&self, fed: &Fed, no_excess: bool, seed: f64) -> Option<Lay> {
-        self.hub(format!("nn{fed:?}{no_excess}{seed:?}"), || run_nn_packer(fed, no_excess, seed))
+        self.hub(format!("nn{fed:?}{no_excess}{seed:?}"), || {
+            run_nn_packer(fed, no_excess, seed)
+        })
     }
 
     fn hub(&self, key: String, pack: impl FnOnce() -> Option<Lay>) -> Option<Lay> {
