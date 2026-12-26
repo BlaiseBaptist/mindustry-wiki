@@ -776,3 +776,13 @@ test('pumped cryofluid banks pipe no water and keep one labelled outlet', {
     assert.equal(lay.ports.products.cryofluid.rate, rate);
   }
 });
+
+test('extractor banks share one conduit between two rows', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const { copies, lay } = await generate('water=240&p=serpulo&use.water=water-extractor');
+  assert.equal(copies, 2);
+  assert.ok(lay.height <= 5 && lay.width <= 2 * 10 + 2);
+  assert.equal(lay.ports.products.water.rate * copies, 240);
+});

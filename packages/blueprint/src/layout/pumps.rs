@@ -1,4 +1,4 @@
-//! Cryofluid mixers with an extractor above and below each, so no water is piped.
+//! Dense water extractor banks, alone or wrapped around cryofluid mixers.
 use super::ctx::{Ctx, Out, T};
 use crate::consts::{R, SCHEM_MAX, U};
 use crate::types::{Fed, Lay, LayoutArgs};
@@ -29,7 +29,59 @@ pub(crate) fn pump_bank(fed: &Fed) -> Option<Lay> {
         .flatten()
 }
 
+/// One conduit of extractors stays within the shared-circuit budget.
+const ROW_MAX: f64 = 60.;
+
+pub(crate) fn extractor_bank(fed: &Fed) -> Option<Lay> {
+    let [e] = fed.stages.as_slice() else { return None };
+    if fed.why.is_some()
+        || !fed.unit_fits
+        || fed.products.len() != 1
+        || !fed.products.contains_key("water")
+        || !fed.raw.is_empty()
+        || !fed.liquids.is_empty()
+        || e.block != "water-extractor"
+        || e.size != 2
+        || e.liquid_outputs.get("water") != Some(&6.6)
+        || !(1.0..=ROW_MAX).contains(&e.count)
+    {
+        return None;
+    }
+    super::layout_inner(&fed.stages, &LayoutArgs::from_fed(fed), Some(super::Row::Extractors))
+        .ok()
+        .flatten()
+}
+
 impl Ctx<'_> {
+    /// Two rows of extractors share a conduit, which bridges over the power nodes.
+    pub(super) fn extractor_row(&mut self) -> Result<(), String> {
+        let n = self.stages[0].count.ceil() as i32;
+        let top = (n + 1) / 2;
+        // Extractors don't pass power on, so leave a column for a node in every
+        // dozen tiles. A short odd row already has room beside its last pair.
+        let gaps = if n % 2 == 1 && top <= 4 { 0 } else { (top + 5) / 6 };
+        let after = |pair: i32| (0..gaps).filter(|j| (2 * j + 1) * top / (2 * gaps) < pair + 1).count() as i32;
+        for i in 0..n {
+            let (pair, y) = if i < top { (i, 0) } else { (i - top, 3) };
+            self.wet_machine(0, 2 * pair + after(pair - 1), y)?;
+        }
+        let mut out = None;
+        for x in 0..2 * top + gaps {
+            out = Some(self.put1(self.pipe, x, 2, R)?);
+        }
+        let out = out.ok_or("no water extractors")?;
+        self.reserve(out, 1);
+        self.outs.insert(
+            "water".into(),
+            Out {
+                t: out,
+                mark: None,
+                side: None,
+            },
+        );
+        Ok(())
+    }
+
     /// Gap columns alternate between titanium (even) and cryofluid (odd).
     pub(super) fn pump_row(&mut self) -> Result<(), String> {
         let n = self.stages[1].count as i32;

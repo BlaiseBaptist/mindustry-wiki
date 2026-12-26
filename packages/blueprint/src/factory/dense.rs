@@ -27,6 +27,7 @@ impl Core {
             crate::layout::pod_module(fed),
             crate::layout::mixer_module(fed),
             crate::layout::pump_bank(fed),
+            crate::layout::extractor_bank(fed),
         ]
             .into_iter()
             .flatten()

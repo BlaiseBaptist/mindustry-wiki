@@ -32,7 +32,7 @@ mod pods;
 pub(crate) use pods::pod_module;
 mod power;
 mod pumps;
-pub(crate) use pumps::pump_bank;
+pub(crate) use pumps::{extractor_bank, pump_bank};
 mod special;
 mod spores;
 mod strips;
@@ -83,6 +83,7 @@ enum Row {
     Pods(pods::Field),
     Mixers(mixers::Mixers),
     Pumps,
+    Extractors,
 }
 
 fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<Option<Lay>, String> {
@@ -442,6 +443,11 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
         Some(Row::Mixers(mixers)) => return mixers.place(&mut c).map(Some),
         Some(Row::Pumps) => {
             c.pump_row()?;
+            let nodes = c.place_power(true)?;
+            return Ok(Some(c.finish(&nodes)));
+        }
+        Some(Row::Extractors) => {
+            c.extractor_row()?;
             let nodes = c.place_power(true)?;
             return Ok(Some(c.finish(&nodes)));
         }
