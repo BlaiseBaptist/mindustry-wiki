@@ -1,34 +1,50 @@
-//! Rows of five melters, one per scrap inlet, mirrored around shared conduit rows.
+//! Machines that turn one item into liquid, in rows of one full inlet each, mirrored
+//! around shared conduit rows. They make no items, so nothing can foul the feed line.
 use super::ctx::{Ctx, Out};
-use crate::consts::{PHASE, R, U};
+use crate::consts::{BUS_MAX_PHASE, PHASE, R, U};
 use crate::types::{Fed, Lay, LayoutArgs};
 
-/// One phase inlet carries 30 scrap/s.
-const BANK: i32 = 5;
 /// The merged conduit stays within the shared-circuit budget.
-const MELTERS_MAX: f64 = 33.;
-/// The inlet and linked bridges at x = 0 and 4 feed nothing.
-const COLUMNS: [i32; BANK as usize] = [1, 2, 3, 5, 6];
+const OUTPUT_MAX: f64 = 400.;
+
+struct Recipe {
+    block: &'static str,
+    size: i32,
+    item: &'static str,
+    input: f64,
+    liquid: &'static str,
+    output: f64,
+}
+
+const RECIPES: [Recipe; 2] = [
+    Recipe { block: "melter", size: 1, item: "scrap", input: 6., liquid: "slag", output: 12. },
+    Recipe { block: "spore-press", size: 2, item: "spore-pod", input: 3., liquid: "oil", output: 18. },
+];
+
+fn recipe(block: &str) -> Option<&'static Recipe> {
+    RECIPES.iter().find(|r| r.block == block)
+}
 
 pub(crate) fn melter_bank(fed: &Fed) -> Option<Lay> {
     let [m] = fed.stages.as_slice() else { return None };
+    let r = recipe(&m.block)?;
     if fed.why.is_some()
         || !fed.unit_fits
         || fed.products.len() != 1
-        || !fed.products.contains_key("slag")
+        || !fed.products.contains_key(r.liquid)
         || fed.raw.len() != 1
-        || !fed.raw.contains_key("scrap")
+        || !fed.raw.contains_key(r.item)
         || !fed.liquids.is_empty()
-        || m.block != "melter"
-        || m.size != 1
-        || m.inputs.get("scrap") != Some(&6.)
-        || m.liquid_outputs.get("slag") != Some(&12.)
-        || !(1.0..=MELTERS_MAX).contains(&m.count)
+        || m.size != r.size
+        || m.inputs.get(r.item) != Some(&r.input)
+        || m.liquid_outputs.get(r.liquid) != Some(&r.output)
+        || m.count < 0.5
+        || m.count.ceil() * r.output > OUTPUT_MAX
     {
         return None;
     }
-    // A lone melter with its own inlet and outlet takes four tiles.
-    let limit = 4. * m.count.ceil();
+    // A lone machine with its own inlet and outlet takes four tiles per cell of its side.
+    let limit = 4. * f64::from(r.size * r.size) * m.count.ceil();
     super::layout_inner(&fed.stages, &LayoutArgs::from_fed(fed), Some(super::Row::Melters))
         .ok()
         .flatten()
@@ -37,43 +53,53 @@ pub(crate) fn melter_bank(fed: &Fed) -> Option<Lay> {
 
 impl Ctx<'_> {
     pub(super) fn melter_rows(&mut self) -> Result<(), String> {
+        let r = recipe(&self.stages[0].block).ok_or("no liquid bank recipe")?;
+        let per_bank = (BUS_MAX_PHASE / r.input) as i32;
         let n = self.stages[0].count.ceil() as i32;
-        let banks = (n + BANK - 1) / BANK;
+        let banks = (n + per_bank - 1) / per_bank;
+        // Columns 4, 8 and so on of the feed hold linked bridges, which feed nothing.
+        // Wider machines always touch another column, and need a gap for a node.
+        let column = |i: i32| if r.size == 1 { 1 + i + i / 3 } else { 1 + 2 * i + i32::from(i >= 5) };
         // Two banks face each other across a conduit; a second pair needs a riser.
-        let riser = (banks > 2).then_some(COLUMNS[BANK as usize - 1] + 1);
+        let riser = (banks > 2).then(|| column(per_bank - 1) + r.size);
+        let pitch = 2 * r.size + 3;
         let mut out = None;
-        let mut rest = self.a.fed.raw["scrap"];
+        let mut rest = self.a.fed.raw[r.item];
         for bank in 0..banks {
-            let count = (n - bank * BANK).min(BANK);
-            let base = bank / 2 * 5;
-            let (feed, row) = if bank % 2 == 0 { (base, base + 1) } else { (base + 4, base + 3) };
-            let rate = rest.min(6. * f64::from(BANK));
+            let count = (n - bank * per_bank).min(per_bank);
+            let base = bank / 2 * pitch;
+            let lower = bank % 2 == 0;
+            let (feed, row) = if lower { (base, base + 1) } else { (base + pitch - 1, base + r.size + 2) };
+            let rate = rest.min(r.input * f64::from(per_bank));
             rest -= rate;
-            self.melter_bank_feed(feed, count, rate)?;
-            for &x in &COLUMNS[..count as usize] {
-                self.wet_machine(0, x, row)?;
+            // A sending bridge feeds nothing, so a last machine over one needs the next column.
+            let last = column(count - 1);
+            self.melter_bank_feed(r.item, feed, last + i32::from(last % 4 == 0), rate)?;
+            for i in 0..count {
+                self.wet_machine(0, column(i), row)?;
             }
-            if bank % 2 == 0 {
+            if lower {
                 // The lower bank of a pair is never the shorter one.
-                let end = riser.map_or(COLUMNS[count as usize - 1], |x| x - 1);
+                let y = base + r.size + 1;
+                let end = riser.map_or(column(count - 1) + r.size - 1, |x| x - 1);
                 for x in 1..=end {
-                    out = Some(self.put1(self.pipe, x, base + 2, R)?);
+                    out = Some(self.put1(self.pipe, x, y, R)?);
                 }
                 if let Some(x) = riser {
                     let top = bank + 2 >= banks;
-                    out = Some(self.put1(self.pipe, x, base + 2, if top { R } else { U })?);
+                    out = Some(self.put1(self.pipe, x, y, if top { R } else { U })?);
                     if !top {
-                        for y in base + 3..base + 7 {
+                        for y in y + 1..y + pitch {
                             self.put1(self.pipe, x, y, U)?;
                         }
                     }
                 }
             }
         }
-        let out = out.ok_or("no melters")?;
+        let out = out.ok_or("no machines")?;
         self.reserve(out, 1);
         self.outs.insert(
-            "slag".into(),
+            r.liquid.into(),
             Out {
                 t: out,
                 mark: None,
@@ -83,26 +109,26 @@ impl Ctx<'_> {
         Ok(())
     }
 
-    // The unlinked bridges and the gates between them hand scrap on to the melters.
-    fn melter_bank_feed(&mut self, y: i32, count: i32, rate: f64) -> Result<(), String> {
+    // The unlinked bridges and the gates between them hand the item on to the machines.
+    fn melter_bank_feed(&mut self, item: &str, y: i32, last_x: i32, rate: f64) -> Result<(), String> {
         let inlet = self.put1(PHASE, 0, y, R)?;
         self.reserve(inlet, -1);
-        self.append_item("scrap", inlet, rate);
+        self.append_item(item, inlet, rate);
         self.tag(inlet, rate);
         let mut last = inlet;
         let mut sender = None;
-        for x in 1..=COLUMNS[count as usize - 1] {
-            if x == 4 {
-                sender = Some(self.put1(PHASE, x, y, R)?);
-                continue;
-            }
-            if x == 1 || x == 5 {
-                let t = self.put1(PHASE, x, y, R)?;
-                self.tag(t, rate);
-                self.link_b(sender.unwrap_or(last), t)?;
-                last = t;
-            } else {
-                self.put1("underflow-gate", x, y, 0)?;
+        for x in 1..=last_x {
+            match x % 4 {
+                0 => sender = Some(self.put1(PHASE, x, y, R)?),
+                1 => {
+                    let t = self.put1(PHASE, x, y, R)?;
+                    self.tag(t, rate);
+                    self.link_b(sender.unwrap_or(last), t)?;
+                    last = t;
+                }
+                _ => {
+                    self.put1("underflow-gate", x, y, 0)?;
+                }
             }
         }
         Ok(())

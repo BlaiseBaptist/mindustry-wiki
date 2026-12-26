@@ -808,3 +808,13 @@ test('pulverizer banks take all their scrap through one inlet', {
   assert.equal(lay.ports.items.scrap.map(p => p.rate).join(), '30');
   assert.equal(lay.ports.products.sand.rate, 30);
 });
+
+test('spore press banks feed ten presses from one inlet', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const { copies, lay } = await generate('oil=600&p=serpulo&use.oil=spore-press&raw=spore-pod');
+  assert.ok(lay.width * lay.height * copies <= 22 * 7 * 2);
+  assert.ok(lay.ports.items['spore-pod'].every(p => p.rate <= 30));
+  assert.equal(lay.ports.products.oil.rate * copies, 600);
+});
