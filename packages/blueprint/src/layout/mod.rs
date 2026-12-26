@@ -26,6 +26,8 @@ mod liquids;
 mod overdrive;
 mod oxide;
 pub(crate) mod paired;
+mod pods;
+pub(crate) use pods::pod_module;
 mod power;
 mod special;
 mod spores;
@@ -74,6 +76,7 @@ enum Row {
     Strip(strips::Strip),
     Field(field::Field),
     Blast,
+    Pods(pods::Pods),
 }
 
 fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<Option<Lay>, String> {
@@ -429,6 +432,7 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
         Some(Row::Strip(strip)) => return strip.place(&mut c).map(Some),
         Some(Row::Field(field)) => return field.place(&mut c).map(Some),
         Some(Row::Blast) => return c.blast_rows().map(Some),
+        Some(Row::Pods(pods)) => return pods.place(&mut c).map(Some),
         None => {}
     }
     if a.dedicated.is_some() {

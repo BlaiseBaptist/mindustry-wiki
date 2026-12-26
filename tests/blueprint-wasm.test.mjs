@@ -380,22 +380,25 @@ test('spore rows share extractor water across uneven banks and keep stacked copi
 }, async () => {
   const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
   for (const [rate, copies, plants, pumps, area] of [
-    [1.25, 1, 3, 6, 64], [5.25, 1, 9, 24, 230], [24, 3, 14, 37, 350]
+    [1.25, 1, 3, 6, 48], [5.25, 1, 9, 24, 200], [24, 1, 40, 110, 756], [36, 5, 12, 33, 225]
   ]) {
     const bp = await generate(`spore-pod=${rate}&p=serpulo`);
     const { lay } = bp;
     assert.equal(bp.copies, copies);
     assert.ok(lay.width * lay.height <= area);
     assert.equal(lay.tiles.filter(t => t.block === 'cultivator').length, plants);
-    assert.equal(lay.tiles.filter(t => t.block === 'water-extractor').length, pumps);
-    assert.equal(lay.ports.powered.length, plants + pumps);
+    // Whole rows may hold a few extractors more than the plants drink.
+    const placed = lay.tiles.filter(t => t.block === 'water-extractor').length;
+    assert.ok(placed >= pumps);
+    const powered = plants + placed + lay.tiles.filter(t => t.block === 'phase-conveyor').length;
+    assert.equal(lay.ports.powered.length, powered);
     assert.equal(Object.keys(lay.ports.liquids).length, 0);
     assert.equal(lay.ports.products['spore-pod'].rate * copies, rate);
     if (copies > 1) {
       assert.equal(bp.tiled.copies, copies);
       const { ports, tiles } = bp.tiled.lay;
       assert.equal(ports.products['spore-pod'].outlets.length, copies);
-      assert.equal(ports.powered.length, (plants + pumps) * copies);
+      assert.equal(ports.powered.length, powered * copies);
       for (const node of tiles.filter(t => t.block === 'power-node')) {
         assert.ok(node.config.links.length <= 10);
       }

@@ -23,6 +23,7 @@ impl Core {
             crate::layout::spore_strip(fed),
             crate::layout::blast_module(fed),
             crate::layout::item_field(fed),
+            crate::layout::pod_module(fed),
         ]
             .into_iter()
             .flatten()
