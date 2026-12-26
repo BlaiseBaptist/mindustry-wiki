@@ -849,3 +849,24 @@ test('kiln banks share their lead line and pack the outer sand rows', {
     }
   }
 });
+
+test('copies join after shrinking when the loose layout cannot, with ports clear of each other', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const sides = { east: [1, 0], north: [0, 1], west: [-1, 0], south: [0, -1] };
+  for (const hash of ['pyratite=12.5&p=serpulo', 'pyratite=12.5&p=serpulo&nx=1', 'silicon=24&p=serpulo&od=overdrive-dome']) {
+    const { tiled, copies } = await generate(hash);
+    assert.equal(tiled?.copies, copies, hash);
+    const { tiles, ports } = tiled.lay;
+    // Nothing may unload into the belt that takes a copy's product, except the outlet itself.
+    for (const { at, side } of Object.values(ports.products).flatMap(p => p.outlets)) {
+      const [x, y] = at.map((v, i) => v + sides[side][i]);
+      for (const [dx, dy] of Object.values(sides)) {
+        const n = tiles.find(t => t.x === x + dx && t.y === y + dy);
+        if (!n || n.x === at[0] && n.y === at[1]) continue;
+        assert.ok(!n.block.includes('-conveyor') || n.config?.point, `${hash}: ${n.block} beside the outlet at ${at}`);
+      }
+    }
+  }
+});
