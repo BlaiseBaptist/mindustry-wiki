@@ -33,7 +33,81 @@ score adds a separate 20% compounding penalty for each additional copy.
 If a request is blocked, the report lists the reason and leaves the suite
 totals null rather than counting a missing factory as a saving.
 
-### Serpulo stress results (v160.9)
+### Serpulo size cut (v160.9)
+
+Compared with the generator at `59d0952`, on the same requests:
+
+| Suite | Tiles before | Tiles after | Change | Shrank | Grew |
+|---|---:|---:|---:|---:|---:|
+| Serpulo stress, 1,000 | 5,530,754 | 2,281,082 | -58.76% | 968 | 13 |
+| Original mixed, 1,000 | 273,108 | 161,726 | -40.78% | 760 | 2 |
+| Erekir, 183 | 46,059 | 28,982 | -37.08% | 56 | 0 |
+
+Serpulo copies fell from 7,198 to 3,277, and the placement score from
+407,194,113 to 7,672,099. The median Serpulo request shrank by 51.9%.
+
+T5 units, at 0.5 to 5/min, account for most of the saving. Each copy now
+holds several unit lines that share one set of factories. Other savings come
+from dense banks for T4 units, surge alloy, phase fabric, blast compound and
+cryofluid, stored T1 to T3 modules, and a last pass that removes rows and
+columns without changing what feeds what (`shrink.rs`).
+
+The 13 Serpulo requests that grew are `nx-silicon` 60 and 90, `cryo` 300,
+`cryo-pumps` 120, 150 and 180, `slag` 150, 180 and 300, and `oil` 120, 150,
+300 and 480. The smaller layouts they replace made nothing, jammed, or left
+part of a copy idle in the game. In the original suite, `size-cryo-pumps` 96
+and 180 grew. The layouts they replace left machines without power and made
+no cryofluid.
+
+#### Simulation
+
+Every export of the stress suite and the original suite ran through
+`dumper/Sim.java`, which now feeds each vault item at its own rate and feeds
+phase-only inlets through a phase link. The check allows a difference of one
+item, so layouts within about 1% of their label need a longer window.
+
+| Exports | Total | Pass | Of those, only with a longer window |
+|---|---:|---:|---:|
+| Serpulo T1 to T3 | 232 | 232 | 0 |
+| Serpulo T4 | 140 | 140 | 0 |
+| Serpulo T5 | 210 | 210 | 1 |
+| Serpulo items, liquids and power | 595 | 591 | 22 |
+| Original suite | 1,258 | 1,223 | 18 |
+
+Three of the original suite's passes use the mixed-planet rules
+(`-Dplanet=any`), because they place Erekir machines beside Serpulo ones.
+
+The four Serpulo failures are `fuel-blast-compound` 20, 30, 60 and the tiled
+20. Their silicon smelter gets no coal. They failed before this change too.
+
+Three of the original suite's 35 failures are one or two items over their
+label after two hours. The other 32 aren't new problems:
+
+- 26 make two products (`silicon-pyratite`, `silicon-graphite`,
+  `silicon-metaglass`, `graphite-pyratite`). They mix items, starve one
+  product, or make more than the label says.
+- 4 are tiled `size-cryo` exports with the wrong rate.
+- 2 are the tiled `size-fuel-graphite-24` and `size-fuel-pyratite-16`, which
+  mix items.
+
+The previous generator fails on the same requests. It had no tiled export for
+`size-silicon-pyratite-8`, whose single layout already failed.
+
+Steam power layouts need a starting charge, so their fixtures give them
+120 seconds of outside power.
+
+These checks run one module at its share of the rate, not a map with all the
+copies.
+
+#### Generation time
+
+The slowest Serpulo request (`projector-surge-alloy-15`) takes about 20 s on
+one core, down from 30 s. Some requests are slower than before: `silicon-36`
+went from 5.7 to 7.6 s, `nx-metaglass-60` from 4.6 to 8.9 s and
+`phase-fabric-12.5` from 5.8 to 8.9 s. They search once with the new banks and
+once without, so that a bank never makes a result larger.
+
+### Earlier Serpulo stress results (v160.9)
 
 With the same 1,000 requests, the generator at `9f26991` wired 986.
 Nine melter grids failed to connect power and five silicon factories
