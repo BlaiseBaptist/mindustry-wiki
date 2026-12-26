@@ -80,6 +80,34 @@ impl Ctx<'_> {
         Ok(())
     }
 
+    // One row of gates serves the bank below and the bank above: each half
+    // takes a whole inlet and supplies five smelter columns in both.
+    fn shared_sand(&mut self, y: i32) -> Result<(), String> {
+        for (start, step, d, first) in [(-1, 1, R, 0), (20, -1, L, 5)] {
+            let mut xs: Vec<i32> = (first..first + 5).map(gate).collect();
+            if step < 0 {
+                xs.reverse();
+            }
+            let t = self.put1(PHASE, start, y, d)?;
+            self.reserve(t, -1);
+            self.append_item("sand", t, BUS_MAX_PHASE);
+            let mut last = self.tag(t, BUS_MAX_PHASE);
+            for (i, &x) in xs.iter().enumerate() {
+                if i == 0 || xs[i - 1] != x - step {
+                    let t = self.put1(PHASE, x - step, y, d)?;
+                    self.tag(t, BUS_MAX_PHASE);
+                    self.link_b(last, t)?;
+                }
+                self.put1("underflow-gate", x, y, 0)?;
+                if i + 1 < xs.len() && xs[i + 1] != x + step {
+                    let t = self.put1(PHASE, x + step, y, d)?;
+                    last = self.tag(t, BUS_MAX_PHASE);
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn paired_rows(&mut self) -> Result<(), String> {
         self.lane_box = true;
         let s = self.stages[0].clone();
@@ -88,6 +116,7 @@ impl Ctx<'_> {
         let mut coal = self.a.fed.raw["coal"];
         let mut y = 0;
         let mut bank = 0;
+        let mut below_fed = false;
         while coal > 1e-9 {
             // Up to ten remaining smelters fit one conventional row with
             // just one sand port. Align its three ports on the east edge.
@@ -96,6 +125,7 @@ impl Ctx<'_> {
                 return self.split_row(n, 20 - 2 * n, y - 5, bank * 20);
             }
             let feed = coal.min(BUS_MAX_PHASE);
+            let share = silicon && coal >= 2. * BUS_MAX_PHASE;
             self.paired_feed("coal", y, if silicon { 10 } else { 12 }, feed)?;
             let mut ends = vec![];
             for side in [1, -1] {
@@ -130,7 +160,9 @@ impl Ctx<'_> {
                         self.put1("titanium-conveyor", gate(i), y + 4 * side, (d + 2) % 4)?;
                     }
                 }
-                if silicon {
+                if silicon && side == 1 && share {
+                    self.shared_sand(y + 5)?;
+                } else if silicon && (side == 1 || !below_fed) {
                     self.paired_feed("sand", y + 5 * side, n, if side == 1 { 30. } else { 2. * feed - 30. })?;
                 }
                 collector.reverse();
@@ -159,7 +191,10 @@ impl Ctx<'_> {
             coal -= feed;
             // Keep opposing sand gates apart. Two adjacent press banks can
             // share a power strip; only their machine backs touch the next pair.
-            y += if silicon {
+            below_fed = share;
+            y += if share {
+                10
+            } else if silicon {
                 12
             } else if bank % 2 == 1 && coal > 30. {
                 7
