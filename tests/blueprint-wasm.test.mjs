@@ -729,3 +729,19 @@ test('folded lanes never unload raw items into a neighbouring lane', {
     }
   }
 });
+
+test('blast compound modules bring in each raw item once and serve smelters last', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  for (const [hash, tiles] of [['blast-compound=30', 1665], ['blast-compound=30&silicon=15', 1935]]) {
+    const { lay, copies } = await generate(`${hash}&p=serpulo`);
+    assert.ok(lay.width * lay.height * copies <= tiles, `${copies}x ${lay.width}x${lay.height}`);
+    for (const [item, ports] of Object.entries(lay.ports.items)) assert.equal(ports.length, 1, item);
+    const gates = lay.tiles.filter(t => t.block === 'overflow-gate').length;
+    assert.equal(gates, hash.includes('silicon') ? 2 : 0);
+  }
+  // This rate's smallest module can't join its copies, so another one must.
+  const { copies, tiled } = await generate('blast-compound=12.5&p=serpulo&nx=1');
+  assert.ok(copies > 1 && tiled);
+});

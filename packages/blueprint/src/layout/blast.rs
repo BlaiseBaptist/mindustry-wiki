@@ -302,12 +302,12 @@ impl Ctx<'_> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::{feed, plan};
     use indexmap::indexmap;
 
-    pub(super) fn request(rate: f64, copies: f64) -> Fed {
+    pub(in crate::layout) fn request(rate: f64, copies: f64) -> Fed {
         let stage = |block: &str, out: &str, made: f64, inputs: &[(&str, f64)]| Stage {
             block: block.into(),
             key: block.into(),

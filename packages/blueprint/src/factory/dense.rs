@@ -2,10 +2,11 @@
 use crate::consts::BUS_MAX;
 use crate::minimize_phases::minimize_phases;
 use crate::pack_inlets::inlets_packed;
+use crate::shrink::shrink;
 use crate::tile_copies::tile_copies;
 use crate::types::{Fed, Lay, TileCopiesOpts, TiledLay};
 
-use super::{area, fits_schem, score, Core, FactoryOut, TileFallback};
+use super::{area, fits_schem, score, Core, FactoryOut, TileFallback, SHRINK_EFFORT};
 
 fn tiles(f: &FactoryOut) -> f64 {
     f64::from(area(&f.lay)) * f.copies
@@ -44,7 +45,7 @@ impl Core {
         {
             return winner;
         }
-        let mut best: Option<FactoryOut> = None;
+        let mut banks: Vec<FactoryOut> = Vec::new();
         for n in 1..=(winner.copies as i32 + 6).min(64) {
             let copies = f64::from(n);
             let Ok(fed) = self.sized(copies, 1.0, None) else {
@@ -52,22 +53,43 @@ impl Core {
             };
             let Some(lay) = self.dense_lay(&fed) else { continue };
             let next = FactoryOut::new(fed, lay, copies);
-            if score(&next) <= score(&winner) && tiles(&next) < best.as_ref().map_or(tiles(&winner), tiles) {
-                best = Some(next);
+            if score(&next) <= score(&winner) && tiles(&next) < tiles(&winner) {
+                banks.push(next);
             }
         }
-        let Some(mut bank) = best else { return winner };
+        // Fewer copies first among equals.
+        banks.sort_by(|a, b| tiles(a).total_cmp(&tiles(b)));
+        if banks.is_empty() {
+            return winner;
+        }
+        let mut bank = banks.remove(0);
+        // The chosen layout is shrunk later, which can turn a close call around.
+        let grown = |f: &FactoryOut| f.fed.stages.iter().any(|s| s.block == "cultivator");
+        if grown(&winner) && tiles(&bank) > 0.8 * tiles(&winner) {
+            let small = |f: &FactoryOut| {
+                let lay = shrink(&f.lay, &f.fed, None, SHRINK_EFFORT);
+                f64::from(area(lay.as_ref().unwrap_or(&f.lay))) * f.copies
+            };
+            if small(&winner) < small(&bank) {
+                return winner;
+            }
+        }
         if bank.copies == 1.0 {
             return bank;
         }
         if winner.copies == 1.0 {
             return if can_tile(&bank.lay, bank.copies) { bank } else { winner };
         }
-        bank.tile_fallback = if can_tile(&winner.lay, winner.copies) {
+        let ready = |f: FactoryOut| {
             Some(TileFallback::Ready(TiledLay {
-                lay: winner.lay,
-                copies: winner.copies,
+                lay: f.lay,
+                copies: f.copies,
             }))
+        };
+        bank.tile_fallback = if can_tile(&winner.lay, winner.copies) {
+            ready(winner)
+        } else if winner.tile_fallback.is_none() && !can_tile(&bank.lay, bank.copies) {
+            banks.into_iter().find(|b| can_tile(&b.lay, b.copies)).and_then(ready)
         } else {
             winner.tile_fallback
         };
