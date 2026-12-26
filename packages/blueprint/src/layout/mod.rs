@@ -59,7 +59,15 @@ use ctx::{Ctx, Line, T};
 ///   signature (it adds new signatures to that shared set).
 /// - `Ok(Some(lay))`: the layout. It may recurse once with `preferBridge: true` and return that.
 pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String> {
-    layout_inner(order, args, None)
+    match layout_inner(order, args, None) {
+        Err(e) if e == lanes::PANELS_TOUCH => {
+            let mut spaced = args.clone();
+            spaced.panel_gap = 1;
+            spaced.attempted = None;
+            layout_inner(order, &spaced, None)
+        }
+        laid => laid,
+    }
 }
 
 pub(crate) fn compact_row(args: &LayoutArgs) -> Option<Lay> {

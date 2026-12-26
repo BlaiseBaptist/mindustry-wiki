@@ -604,3 +604,105 @@ test('merged neural-hub banks link into their collector bridge', {
     assert.ok(t.config?.point, `bank exit at ${t.x},${t.y} cannot enter the collector`);
   }
 });
+
+const sides = { east: [1, 0], north: [0, 1], west: [-1, 0], south: [0, -1] };
+const beside = (lay, [x, y]) => {
+  const covers = (t, cx, cy) => {
+    const lo = Math.floor((t.size - 1) / 2);
+    return cx >= t.x - lo && cx < t.x - lo + t.size && cy >= t.y - lo && cy < t.y - lo + t.size;
+  };
+  return Object.values(sides).flatMap(([dx, dy]) => lay.tiles.filter(t => covers(t, x + dx, y + dy)));
+};
+const outside = (port, side) => port.at.map((v, i) => v + sides[side][i]);
+
+test('hubs do not leave two products competing for a raw item', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  // Smelters with spare capacity took the mixers' coal and sand, or presses the smelters' coal.
+  for (const request of ['silicon=8&pyratite=1', 'silicon=8&graphite=1', 'graphite=3.5&pyratite=1']) {
+    const { lay, copies } = await generate(request + '&p=serpulo');
+    assert.ok(!lay.tiles.some(t => t.block === 'unloader'), request);
+    for (const [res, rate] of new URLSearchParams(request)) {
+      assert.ok(Math.abs(lay.ports.products[res].rate * copies - rate) < 1e-9, `${request}: ${res}`);
+    }
+  }
+  // Metaglass and silicon each have a raw item of their own, so they still share a hub.
+  const shared = await generate('silicon=3.5&p=serpulo&metaglass=1');
+  assert.ok(shared.lay.tiles.some(t => t.block === 'unloader'));
+});
+
+test('a hub outlet faces away from the bridges that feed it, and inlets stay clear of crafters', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const { lay } = await generate('graphite=2&p=serpulo&pyratite=1');
+  for (const out of Object.values(lay.ports.products)) {
+    const senders = lay.tiles.filter(t => t.config?.point && t.block.endsWith('conveyor') &&
+      t.x + t.config.point[0] === out.at[0] && t.y + t.config.point[1] === out.at[1]);
+    for (const t of senders) {
+      assert.notDeepEqual([Math.sign(t.x - out.at[0]), Math.sign(t.y - out.at[1])], sides[out.side]);
+    }
+  }
+  const glass = await generate('silicon=8&p=serpulo&metaglass=1');
+  for (const port of Object.values(glass.lay.ports.items).flat()) {
+    assert.ok(!beside(glass.lay, outside(port, port.from)).some(t => ['silicon-smelter', 'kiln'].includes(t.block)));
+  }
+});
+
+test('tiled copies keep other machines and splitters off each port', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const mixers = (await generate('cryofluid=24&p=serpulo&raw=water')).tiled.lay;
+  for (const out of mixers.ports.products.cryofluid.outlets) {
+    const machines = beside(mixers, outside(out, out.side)).filter(t => t.block === 'cryofluid-mixer');
+    assert.deepEqual(machines, [], `another mixer drains into the outlet at ${out.at}`);
+  }
+  const glass = (await generate('silicon=16&p=serpulo&metaglass=1')).tiled?.lay;
+  for (const [res, ports] of Object.entries(glass?.ports.items ?? {})) {
+    for (const port of ports) {
+      const splitters = beside(glass, outside(port, port.from))
+        .filter(t => (t.block === 'router' || t.block === 'distributor') && t.res && t.res !== res);
+      assert.deepEqual(splitters, [], `another item splits into the ${res} inlet at ${port.at}`);
+    }
+  }
+});
+
+test('folded panels keep each feed off the next panel\'s collector', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const { lay } = await generate('silicon=11&p=serpulo&graphite=1');
+  assert.ok(lay.foldedLanes);
+  const at = new Map(lay.tiles.map(t => [`${t.x},${t.y}`, t]));
+  // Follow the coal from its inlet: nothing it reaches may lead to the silicon outlet.
+  const isBridge = t => /^(bridge|phase)-conveyor$/.test(t.block);
+  const queue = lay.ports.items.coal.map(p => at.get(p.at.join())), seen = new Set(queue);
+  const senders = Object.groupBy(lay.tiles.filter(t => isBridge(t) && t.config?.point),
+    t => `${t.x + t.config.point[0]},${t.y + t.config.point[1]}`);
+  while (queue.length) {
+    const t = queue.pop();
+    const from = senders[`${t.x},${t.y}`] ?? [];
+    let next = [];
+    if (t.config?.point) next = [[t.x + t.config.point[0], t.y + t.config.point[1]]];
+    else if (t.block.endsWith('conveyor') && !isBridge(t)) next = [[t.x + [1, 0, -1, 0][t.rot], t.y + [0, 1, 0, -1][t.rot]]];
+    else if (t.size === 1) next = Object.values(sides).map(([dx, dy]) => [t.x + dx, t.y + dy]);
+    for (const [x, y] of next) {
+      const n = at.get(`${x},${y}`);
+      const back = !t.config?.point &&
+        from.some(f => Math.sign(f.x - t.x) === Math.sign(x - t.x) && Math.sign(f.y - t.y) === Math.sign(y - t.y));
+      if (!n || back || seen.has(n) || n.size > 1 || n.block === 'power-node') continue;
+      if (isBridge(n) && !n.config?.point && !t.config?.point) continue;
+      // Nor does a linked bridge take what is dumped from the side it links to.
+      const link = n.config?.point?.map(Math.sign);
+      if (isBridge(n) && link && !t.config?.point && link[0] === t.x - n.x && link[1] === t.y - n.y) continue;
+      // A belt takes nothing from the tile it points at.
+      const [fx, fy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][n.rot];
+      if (n.block.endsWith('conveyor') && !isBridge(n) && n.x + fx === t.x && n.y + fy === t.y) continue;
+      seen.add(n);
+      queue.push(n);
+    }
+  }
+  assert.ok(!seen.has(at.get(lay.ports.products.silicon.at.join())));
+});

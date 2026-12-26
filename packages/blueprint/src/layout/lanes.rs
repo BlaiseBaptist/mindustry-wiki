@@ -7,6 +7,7 @@ use std::rc::Rc;
 use indexmap::{IndexMap, IndexSet};
 
 use crate::consts::{BUS_MAX, BUS_MAX_PHASE, DIRS, L, PHASE, R, SERPULO_BRIDGE, SIDES, U};
+use crate::hub_ports::STRICT;
 use crate::js::{self, Truthy};
 use crate::types::{Config, Stage};
 
@@ -214,6 +215,10 @@ impl Book<'_> {
         Ok(out)
     }
 }
+
+/// Folded panels stand so close that one's feed may run into the next. In
+/// `factory`'s second pass, `layout` retries with a gap.
+pub(super) const PANELS_TOUCH: &str = "no jam-free lanes: a feed touches the next panel";
 
 fn fail(why: impl std::fmt::Display) -> String {
     format!("no jam-free lanes: {why}")
@@ -828,6 +833,7 @@ impl Ctx<'_> {
         let a = self.a;
         let banked = a.banked_lanes;
         let fold = a.fold;
+        let gap = a.panel_gap;
         let lane_bridge = if banked { PHASE } else { SERPULO_BRIDGE };
         let lane_cap = book.lane_cap;
         let products = book.products;
@@ -961,7 +967,7 @@ impl Ctx<'_> {
                 }
             }
         } else {
-            let gx = if unit_rows.is_empty() { 0 } else { 1 };
+            let gx = if unit_rows.is_empty() { gap } else { 1 };
             for &r in &crafter_rows {
                 let mut done = false;
                 let mut py = 0;
@@ -1429,6 +1435,17 @@ impl Ctx<'_> {
         }
         for points in &local_links {
             self.chain(points)?;
+        }
+        // A feed ends in an unlinked bridge, which also dumps into a neighbouring panel's collector.
+        let spills = |to: &RouteTo| {
+            let (x, y) = (self.ts[to.t].x, self.ts[to.t].y);
+            DIRS.iter().any(|d| {
+                self.occ(x + d[0], y + d[1])
+                    .is_some_and(|n| self.ts[n].block == PHASE || self.ts[n].block == self.bridge)
+            })
+        };
+        if STRICT.get() && gap == 0 && unit_rows.is_empty() && routes.values().flatten().any(spills) {
+            return Err(PANELS_TOUCH.into());
         }
         let bx: [i32; 4] = if a.inset_routes {
             // Leave room for the intermediate to turn past the rightmost collector.

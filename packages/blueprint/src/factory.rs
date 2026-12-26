@@ -31,8 +31,11 @@ use serde_json::Value;
 
 use crate::consts::{
     BUS_MAX, BUS_MAX_PHASE, DIRS, DUCT_MAX, PHASE, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_IMPORT_MAX, SCHEM_MAX, SERPULO_BRIDGE,
+    SIDES,
 };
+use crate::contacts::{feeder_touches_crafter, raw_reaches_outlet};
 use crate::fixtures::{arg, arg_or_default, block_power, encode};
+use crate::hub_flow::{contested, starves};
 use crate::hub_ports::{attach_input_vaults, STRICT};
 use crate::js::{self, Truthy};
 use crate::minimize_phases::minimize_phases;
@@ -262,17 +265,17 @@ fn better(a: &FactoryOut, b: &FactoryOut) -> bool {
 
 /// An armored inlet feeding a hub sustains 10 items/s, not the 11/s of a
 /// bridge chain. Reject overloaded candidates before comparing placements.
-fn hub_inputs_fit(lay: &Lay) -> bool {
+fn hub_inputs_fit(lay: &Lay, fed: &Fed) -> bool {
     lay.ports
         .items
         .values()
         .flatten()
         .all(|port| port.block != "armored-conveyor" || port.rate <= 10.0 + 1e-9)
-        && (!STRICT.get() || {
+        && (!STRICT.get() || !contested(fed) && {
             // Judge what is exported: minimizing rewrites some of the packer's bridges.
             let mut lay = lay.clone();
             minimize_phases(&mut lay, BUS_MAX);
-            hub_ends_deliver(&lay)
+            hub_ends_deliver(&lay) && !feeder_touches_crafter(&lay)
         })
 }
 
@@ -294,6 +297,15 @@ fn hub_ends_deliver(lay: &Lay) -> bool {
             let side = [-dx.signum(), -dy.signum()];
             senders.entry([t.x + dx, t.y + dy]).or_default().push(side);
         }
+    }
+    // An OUT on the side a link arrives from never gets an item.
+    let faces_sender = |p: &crate::types::ProductPort| {
+        let side = SIDES.iter().position(|s| *s == p.side).map(|d| DIRS[d]);
+        at.get(&p.at).is_some_and(|t| bridge(t) && t.point().is_none())
+            && senders.get(&p.at).is_some_and(|from| from.iter().any(|d| Some(*d) == side))
+    };
+    if lay.ports.products.values().flat_map(|p| p.outlets_or_self()).any(faces_sender) {
+        return false;
     }
     let exits: Vec<[i32; 2]> = lay
         .ports
@@ -2455,7 +2467,7 @@ impl Core {
                     no_excess: self.no_excess,
                     combine: self.combine,
                 };
-                if let Some(h) = self.memo.hub_anneal_pack(&fed, &opts).filter(hub_inputs_fit) {
+                if let Some(h) = self.memo.hub_anneal_pack(&fed, &opts).filter(|h| hub_inputs_fit(h, &fed)) {
                     if f.as_ref().is_none_or(|f| area(&h) < area(&f.lay)) {
                         let phase = h.phase;
                         f = Some(FactoryOut::with_phase(fed.clone(), h, phase, copies));
@@ -2619,7 +2631,7 @@ impl Core {
         let wet_production = plan.unit_lanes.is_empty()
             && (!first.liquids.is_empty() || first.products.values().any(|p| p.kind == "liquid"));
         let nn_combined = if hub_eligible && self.overdrive.is_none() && !wet_production {
-            self.memo.run_nn_packer(&first, self.jam_free, opts.wasm_seed).filter(hub_inputs_fit)
+            self.memo.run_nn_packer(&first, self.jam_free, opts.wasm_seed).filter(|h| hub_inputs_fit(h, &first))
         } else {
             None
         };
@@ -2630,7 +2642,7 @@ impl Core {
                 no_excess: self.no_excess,
                 combine: self.combine,
             };
-            self.memo.hub_anneal_pack(&first, &hub_opts).filter(hub_inputs_fit)
+            self.memo.hub_anneal_pack(&first, &hub_opts).filter(|h| hub_inputs_fit(h, &first))
         } else {
             None
         };
@@ -2899,9 +2911,13 @@ fn apply_options(mut lay: Lay, opts: &FactoryOpts) -> Result<(Lay, Option<Lay>),
 pub fn factory(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String> {
     let first = factory_once(plan, opts)?;
     let broken = !opts.erekir
-        && first
-            .as_ref()
-            .is_ok_and(|r| r.lay.stuck_merge || !hub_ends_deliver(&r.lay));
+        && first.as_ref().is_ok_and(|r| {
+            r.lay.stuck_merge
+                || !hub_ends_deliver(&r.lay)
+                || feeder_touches_crafter(&r.lay)
+                || raw_reaches_outlet(&r.lay)
+                || starves(&r.lay, &r.fed)
+        });
     if !broken {
         return Ok(first);
     }

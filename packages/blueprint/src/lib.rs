@@ -7,10 +7,12 @@
 #![allow(clippy::too_many_arguments)]
 
 pub mod consts;
+mod contacts;
 pub mod encode;
 pub mod factory;
 pub mod fixtures;
 pub mod hub_anneal;
+mod hub_flow;
 pub mod hub_ports;
 pub mod js;
 pub mod layout;

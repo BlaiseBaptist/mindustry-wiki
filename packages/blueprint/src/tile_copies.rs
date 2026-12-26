@@ -7,6 +7,7 @@ use indexmap::IndexMap;
 use serde_json::Value;
 
 use crate::consts::{BUS_MAX, DIRS, MAX_LINKS, R, RANGE, SCHEM_MAX, SIDES, U};
+use crate::contacts::copies_mix;
 use crate::fixtures::{arg, arg_or_default, encode, undefined};
 use crate::js;
 use crate::minimize_phases::minimize_phases;
@@ -613,6 +614,9 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                     continue;
                 }
                 minimize_phases(&mut result, BUS_MAX);
+                if !native && copies_mix(&result) {
+                    continue;
+                }
                 return Some(result);
             }
         }
