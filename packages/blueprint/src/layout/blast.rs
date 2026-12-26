@@ -42,8 +42,8 @@ fn is(s: &Stage, block: &str, inputs: &[(&str, f64)], water: f64, out: (&str, f6
         && near(made.get(out.0), out.1)
 }
 
-/// The module for this copy, if its recipes are the standard chain from raw items.
-pub(crate) fn blast_module(fed: &Fed) -> Option<Lay> {
+/// The standard chain from raw items: pyratite mixers, extractors, cultivators, blast mixers.
+fn chain(fed: &Fed) -> Option<[Stage; 4]> {
     let find = |block: &str| fed.stages.iter().find(|s| s.block == block);
     let order = [
         find("pyratite-mixer")?.clone(),
@@ -57,7 +57,7 @@ pub(crate) fn blast_module(fed: &Fed) -> Option<Lay> {
         || !fed.liquids.is_empty()
         || !fed.tail.is_empty()
         || fed.products.len() != 1
-        || fed.products.get("blast-compound")?.rate > MAX_RATE
+        || !fed.products.contains_key("blast-compound")
         || !is(
             &order[PYRATITE],
             "pyratite-mixer",
@@ -75,6 +75,19 @@ pub(crate) fn blast_module(fed: &Fed) -> Option<Lay> {
             ("blast-compound", 0.75),
         )
     {
+        return None;
+    }
+    Some(order)
+}
+
+pub(super) fn standard(fed: &Fed) -> bool {
+    chain(fed).is_some()
+}
+
+/// The module for this copy, if its recipes are the standard chain from raw items.
+pub(crate) fn blast_module(fed: &Fed) -> Option<Lay> {
+    let order = chain(fed)?;
+    if fed.products["blast-compound"].rate > MAX_RATE {
         return None;
     }
     let mut order = order.to_vec();

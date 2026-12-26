@@ -24,6 +24,7 @@ impl Core {
             crate::layout::blast_module(fed),
             crate::layout::item_field(fed),
             crate::layout::pod_module(fed),
+            crate::layout::mixer_module(fed),
         ]
             .into_iter()
             .flatten()

@@ -24,6 +24,8 @@ pub(crate) use generators::generator_bank;
 mod lanes;
 mod liquids;
 mod overdrive;
+mod mixers;
+pub(crate) use mixers::mixer_module;
 mod oxide;
 pub(crate) mod paired;
 mod pods;
@@ -76,7 +78,8 @@ enum Row {
     Strip(strips::Strip),
     Field(field::Field),
     Blast,
-    Pods(pods::Pods),
+    Pods(pods::Field),
+    Mixers(mixers::Mixers),
 }
 
 fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<Option<Lay>, String> {
@@ -432,7 +435,8 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
         Some(Row::Strip(strip)) => return strip.place(&mut c).map(Some),
         Some(Row::Field(field)) => return field.place(&mut c).map(Some),
         Some(Row::Blast) => return c.blast_rows().map(Some),
-        Some(Row::Pods(pods)) => return pods.place(&mut c).map(Some),
+        Some(Row::Pods(field)) => return c.pod_field(&field).map(Some),
+        Some(Row::Mixers(mixers)) => return mixers.place(&mut c).map(Some),
         None => {}
     }
     if a.dedicated.is_some() {

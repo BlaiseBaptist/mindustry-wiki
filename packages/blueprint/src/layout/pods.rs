@@ -8,9 +8,9 @@ use crate::consts::{BUS_MAX, BUS_MAX_PHASE, L as WEST, PHASE, R, SCHEM_MAX};
 use crate::types::{Fed, Lay, LayoutArgs, Stage};
 
 /// Water in tenths per second.
-const NEED: i32 = 180;
+pub(super) const NEED: i32 = 180;
 const PUMP: i32 = 66;
-const PODS: f64 = 0.6;
+pub(super) const PODS: f64 = 0.6;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Kind {
@@ -23,8 +23,8 @@ enum Kind {
 pub(super) struct Field {
     machines: Vec<(Kind, i32, i32)>,
     /// `y` of each line, and the plant columns on it.
-    lines: Vec<(i32, Vec<i32>)>,
-    width: i32,
+    pub(super) lines: Vec<(i32, Vec<i32>)>,
+    pub(super) width: i32,
     height: i32,
 }
 
@@ -151,7 +151,7 @@ fn patterns() -> Vec<String> {
 }
 
 /// Row pattern and width of every field that could hold `plants` and their water, smallest first.
-fn shapes(plants: i32, need: i32, max: (i32, i32)) -> Vec<(i32, i32, String)> {
+pub(super) fn shapes(plants: i32, need: i32, max: (i32, i32)) -> Vec<(i32, i32, String)> {
     let mut out = Vec::new();
     for p in patterns() {
         let count = |k: char| p.chars().filter(|&c| c == k).count() as i32;
@@ -174,7 +174,7 @@ fn shapes(plants: i32, need: i32, max: (i32, i32)) -> Vec<(i32, i32, String)> {
     out
 }
 
-fn field(pattern: &str, plants: i32, width: i32, need: i32) -> Option<Field> {
+pub(super) fn field(pattern: &str, plants: i32, width: i32, need: i32) -> Option<Field> {
     (0..STARTS).find_map(|start| spread(pattern, plants, width, need, start))
 }
 
@@ -262,7 +262,7 @@ impl Ctx<'_> {
         Ok(chain)
     }
 
-    fn pod_field(&mut self, f: &Field) -> Result<Lay, String> {
+    pub(super) fn pod_field(&mut self, f: &Field) -> Result<Lay, String> {
         let stages = pod_stages(&self.a.fed).ok_or("no pod field")?;
         self.pod_machines(f, 0, 0, stages)?;
         let rate = self.a.fed.products["spore-pod"].rate;
@@ -311,19 +311,6 @@ impl Ctx<'_> {
     }
 }
 
-#[derive(Clone, Debug)]
-pub(super) enum Pods {
-    Field(Field),
-}
-
-impl Pods {
-    pub(super) fn place(&self, c: &mut Ctx) -> Result<Lay, String> {
-        match self {
-            Pods::Field(f) => c.pod_field(f),
-        }
-    }
-}
-
 /// The smallest pod field for this copy.
 pub(crate) fn pod_module(fed: &Fed) -> Option<Lay> {
     let stages = pod_stages(fed)?;
@@ -350,7 +337,7 @@ pub(crate) fn pod_module(fed: &Fed) -> Option<Lay> {
         let mut args = LayoutArgs::from_fed(fed);
         args.optimize_grid = true;
         args.split_raw = true;
-        let lay = super::layout_inner(&fed.stages, &args, Some(super::Row::Pods(Pods::Field(f)))).ok().flatten();
+        let lay = super::layout_inner(&fed.stages, &args, Some(super::Row::Pods(f))).ok().flatten();
         if let Some(lay) = lay {
             if best.as_ref().is_none_or(|b| lay.width * lay.height < b.width * b.height) {
                 best = Some(lay);
