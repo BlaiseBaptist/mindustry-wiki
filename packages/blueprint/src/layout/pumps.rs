@@ -20,7 +20,9 @@ pub(crate) fn pump_bank(fed: &Fed) -> Option<Lay> {
         || m.inputs.get("titanium") != Some(&0.5)
         || m.liquid_inputs.get("water") != Some(&12.)
         || m.liquid_outputs.get("cryofluid") != Some(&12.)
-        || !(1.0..=f64::from((SCHEM_MAX - 1) / 3)).contains(&m.count)
+        // Up to six mixers, separate small copies take fewer tiles.
+        || m.count <= 6.
+        || m.count > f64::from((SCHEM_MAX - 1) / 3)
     {
         return None;
     }
