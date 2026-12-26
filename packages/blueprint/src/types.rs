@@ -383,9 +383,6 @@ pub struct LayoutArgs {
     pub split_raw: bool,
     #[serde(skip)]
     pub paired_rows: bool,
-    /// Free columns between folded panels.
-    #[serde(skip)]
-    pub panel_gap: i32,
     pub fold: i32,
     pub fold_order: i32,
     pub inset_routes: bool,
@@ -394,6 +391,9 @@ pub struct LayoutArgs {
     pub compact_across: bool,
     pub unit_turn: i32,
     pub prefer_bridge: bool,
+    /// Keep a free column between folded panels.
+    #[serde(skip)]
+    pub panel_gap: bool,
 }
 
 impl Default for LayoutArgs {
@@ -424,7 +424,6 @@ impl Default for LayoutArgs {
             unit_shelf: 0,
             split_raw: false,
             paired_rows: false,
-            panel_gap: 0,
             fold: 0,
             fold_order: 0,
             inset_routes: false,
@@ -433,6 +432,7 @@ impl Default for LayoutArgs {
             compact_across: false,
             unit_turn: 0,
             prefer_bridge: false,
+            panel_gap: false,
         }
     }
 }

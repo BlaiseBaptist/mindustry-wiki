@@ -59,15 +59,7 @@ use ctx::{Ctx, Line, T};
 ///   signature (it adds new signatures to that shared set).
 /// - `Ok(Some(lay))`: the layout. It may recurse once with `preferBridge: true` and return that.
 pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String> {
-    match layout_inner(order, args, None) {
-        Err(e) if e == lanes::PANELS_TOUCH => {
-            let mut spaced = args.clone();
-            spaced.panel_gap = 1;
-            spaced.attempted = None;
-            layout_inner(order, &spaced, None)
-        }
-        laid => laid,
-    }
+    layout_inner(order, args, None)
 }
 
 pub(crate) fn compact_row(args: &LayoutArgs) -> Option<Lay> {
@@ -460,7 +452,15 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
     }
     c.bus()?;
     if a.lanes {
-        c.lanes()?;
+        match c.lanes() {
+            Err(e) if e == lanes::MIXED_PANELS && !a.panel_gap => {
+                let mut apart = args.clone();
+                apart.panel_gap = true;
+                apart.attempted = None;
+                return layout(order, &apart);
+            }
+            laid => laid?,
+        }
     }
     c.item_feeds()?;
     if erekir && a.dedicated.is_none() {

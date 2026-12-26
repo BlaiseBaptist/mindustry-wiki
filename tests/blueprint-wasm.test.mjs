@@ -706,3 +706,23 @@ test('folded panels keep each feed off the next panel\'s collector', {
   }
   assert.ok(!seen.has(at.get(lay.ports.products.silicon.at.join())));
 });
+
+test('folded lanes never unload raw items into a neighbouring lane', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const { lay } = await generate('blast-compound=20&p=serpulo&od=overdrive-dome&odf=1');
+  const at = new Map(lay.tiles.map(t => [`${t.x},${t.y}`, t]));
+  // Follow every inlet's own bridges to the one that unloads them.
+  for (const [item, ports] of Object.entries(lay.ports.items)) for (const port of ports) {
+    let end = at.get(port.at.join());
+    if (!end.config?.point) continue;
+    while (end.config?.point) end = at.get(`${end.x + end.config.point[0]},${end.y + end.config.point[1]}`);
+    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const n = at.get(`${end.x + dx},${end.y + dy}`);
+      if (n?.block !== end.block || !n.config?.point) continue;
+      const [x, y] = n.config.point.map(Math.sign);
+      assert.ok(x === -dx && y === -dy, `${item} spills into the bridge at ${n.x},${n.y}`);
+    }
+  }
+});

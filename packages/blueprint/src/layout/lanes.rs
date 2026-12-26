@@ -7,7 +7,6 @@ use std::rc::Rc;
 use indexmap::{IndexMap, IndexSet};
 
 use crate::consts::{BUS_MAX, BUS_MAX_PHASE, DIRS, L, PHASE, R, SERPULO_BRIDGE, SIDES, U};
-use crate::hub_ports::STRICT;
 use crate::js::{self, Truthy};
 use crate::types::{Config, Stage};
 
@@ -216,9 +215,8 @@ impl Book<'_> {
     }
 }
 
-/// Folded panels stand so close that one's feed may run into the next. In
-/// `factory`'s second pass, `layout` retries with a gap.
-pub(super) const PANELS_TOUCH: &str = "no jam-free lanes: a feed touches the next panel";
+/// Two touching panels would mix their items; a free column between them helps.
+pub(super) const MIXED_PANELS: &str = "no jam-free lanes: touching panels would mix two lanes";
 
 fn fail(why: impl std::fmt::Display) -> String {
     format!("no jam-free lanes: {why}")
@@ -833,7 +831,6 @@ impl Ctx<'_> {
         let a = self.a;
         let banked = a.banked_lanes;
         let fold = a.fold;
-        let gap = a.panel_gap;
         let lane_bridge = if banked { PHASE } else { SERPULO_BRIDGE };
         let lane_cap = book.lane_cap;
         let products = book.products;
@@ -967,7 +964,7 @@ impl Ctx<'_> {
                 }
             }
         } else {
-            let gx = if unit_rows.is_empty() { gap } else { 1 };
+            let gx = if unit_rows.is_empty() && !a.panel_gap { 0 } else { 1 };
             for &r in &crafter_rows {
                 let mut done = false;
                 let mut py = 0;
@@ -1436,17 +1433,6 @@ impl Ctx<'_> {
         for points in &local_links {
             self.chain(points)?;
         }
-        // A feed ends in an unlinked bridge, which also dumps into a neighbouring panel's collector.
-        let spills = |to: &RouteTo| {
-            let (x, y) = (self.ts[to.t].x, self.ts[to.t].y);
-            DIRS.iter().any(|d| {
-                self.occ(x + d[0], y + d[1])
-                    .is_some_and(|n| self.ts[n].block == PHASE || self.ts[n].block == self.bridge)
-            })
-        };
-        if STRICT.get() && gap == 0 && unit_rows.is_empty() && routes.values().flatten().any(spills) {
-            return Err(PANELS_TOUCH.into());
-        }
         let bx: [i32; 4] = if a.inset_routes {
             // Leave room for the intermediate to turn past the rightmost collector.
             let right = rows.iter().map(|r| r.x + r.w).max().unwrap_or(0);
@@ -1529,8 +1515,26 @@ impl Ctx<'_> {
             };
             return Err(fail(format!("no folded route for {what} into {into}")));
         }
+        if routes.values().flatten().any(|to| self.spills_into_lane(to.t)) {
+            return Err(MIXED_PANELS.into());
+        }
         self.lane_box = true;
         Ok(())
+    }
+
+    /// A lane's last bridge unloads on every side but the one it was linked from, so a bridge of
+    /// another lane beside it takes those items unless it links back towards it.
+    fn spills_into_lane(&self, end: T) -> bool {
+        let e = &self.ts[end];
+        e.point().is_none()
+            && DIRS.iter().any(|d| {
+                self.at_tile(e.x + d[0], e.y + d[1]).is_some_and(|n| {
+                    let n = &self.ts[n];
+                    (n.block == PHASE || n.block == SERPULO_BRIDGE)
+                        && n.point()
+                            .is_some_and(|p| [p[0].signum(), p[1].signum()] != [-d[0], -d[1]] && [n.x + p[0], n.y + p[1]] != [e.x, e.y])
+                })
+            })
     }
 
     /// `panel(r)`: pick a folded row's shape.
