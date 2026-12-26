@@ -762,3 +762,17 @@ test('silicon banks share a sand row, including without an excess outlet', {
     }
   }
 });
+
+test('pumped cryofluid banks pipe no water and keep one labelled outlet', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  for (const [rate, mixers] of [[120, 10], [150, 13]]) {
+    const { copies, lay } = await generate(`cryofluid=${rate}&p=serpulo&use.water=water-extractor`);
+    assert.equal(copies, 1);
+    assert.ok(lay.width <= 3 * mixers + 1 && lay.height <= 7);
+    assert.ok(!lay.tiles.some(t => t.block === 'liquid-router'));
+    assert.equal(lay.ports.products.cryofluid.side, 'east');
+    assert.equal(lay.ports.products.cryofluid.rate, rate);
+  }
+});

@@ -31,6 +31,8 @@ pub(crate) mod paired;
 mod pods;
 pub(crate) use pods::pod_module;
 mod power;
+mod pumps;
+pub(crate) use pumps::pump_bank;
 mod special;
 mod spores;
 mod strips;
@@ -80,6 +82,7 @@ enum Row {
     Blast,
     Pods(pods::Field),
     Mixers(mixers::Mixers),
+    Pumps,
 }
 
 fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<Option<Lay>, String> {
@@ -437,6 +440,11 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
         Some(Row::Blast) => return c.blast_rows().map(Some),
         Some(Row::Pods(field)) => return c.pod_field(&field).map(Some),
         Some(Row::Mixers(mixers)) => return mixers.place(&mut c).map(Some),
+        Some(Row::Pumps) => {
+            c.pump_row()?;
+            let nodes = c.place_power(true)?;
+            return Ok(Some(c.finish(&nodes)));
+        }
         None => {}
     }
     if a.dedicated.is_some() {
