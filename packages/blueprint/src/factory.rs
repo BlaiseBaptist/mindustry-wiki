@@ -1009,6 +1009,23 @@ impl Core {
         rest
     }
 
+    fn paired_lay(&mut self, fed: &Fed) -> Option<Lay> {
+        if self.erekir
+            || self.overdrive.is_some()
+            || self.generator.is_some()
+            || !self.banks
+            || !crate::layout::paired::eligible(fed)
+        {
+            return None;
+        }
+        let mut args = LayoutArgs::from_fed(fed);
+        args.split_raw = true;
+        args.paired_rows = true;
+        args.flush_phase = true;
+        let lay = self.memo.layout(&fed.stages, &args).ok().flatten()?;
+        (fits_schem(&lay) && inlets_packed(&lay)).then_some(lay)
+    }
+
     /// `packed(option)`.
     fn packed(&mut self, option: Option<FactoryOut>) -> Option<FactoryOut> {
         let option = option?;
@@ -1603,6 +1620,14 @@ impl Core {
                     }
                 }
             }
+            // Below two banks the separate lanes over several copies use fewer tiles.
+            let two_banks = fed.raw.get("coal").is_some_and(|&c| c >= 2. * crate::consts::BUS_MAX_PHASE);
+            if let Some(lay) = two_banks.then(|| self.paired_lay(fed)).flatten() {
+                if lay.ports.excess.is_none() && banked.as_ref().is_none_or(|b| area(&lay) < area(&b.lay)) {
+                    self.banked = true;
+                    banked = Some(opt(lay, true));
+                }
+            }
             // Only layouts with a separate path for every item: nothing needs an EXCESS exit.
             if !erekir && fed.unit_fits {
                 let mut lane_opt: Option<FactoryOut> = None;
@@ -1760,17 +1785,9 @@ impl Core {
             }
         }
         let raw_len = fed.raw.len();
-        if !erekir && self.overdrive.is_none() && self.generator.is_none() && self.banks && crate::layout::paired::eligible(fed) {
-            let mut args = LayoutArgs::from_fed(fed);
-            args.split_raw = true;
-            args.paired_rows = true;
-            args.flush_phase = true;
-            if let Ok(Some(lay)) = self.memo.layout(&fed.stages, &args) {
-                if fits_schem(&lay) && inlets_packed(&lay) {
-                    self.banked = true;
-                    options.push(opt(lay, true));
-                }
-            }
+        if let Some(lay) = self.paired_lay(fed) {
+            self.banked = true;
+            options.push(opt(lay, true));
         }
         if !erekir && self.overdrive.is_none() && self.generator.is_none() && fed.stages.len() == 1 && {
             let single = &fed.stages[0];

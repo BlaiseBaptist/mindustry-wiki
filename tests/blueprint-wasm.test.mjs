@@ -745,3 +745,20 @@ test('blast compound modules bring in each raw item once and serve smelters last
   const { copies, tiled } = await generate('blast-compound=12.5&p=serpulo&nx=1');
   assert.ok(copies > 1 && tiled);
 });
+
+test('silicon banks share a sand row, including without an excess outlet', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  for (const mode of ['', '&nx=1']) {
+    const { copies, lay } = await generate(`silicon=60&p=serpulo${mode}`);
+    assert.equal(copies, 1);
+    assert.ok(lay.width * lay.height <= 22 * 21);
+    const { items, excess } = lay.ports;
+    assert.equal(excess, null);
+    for (const [item, rate] of [['coal', 60], ['sand', 120]]) {
+      assert.ok(items[item].every(p => p.rate <= 30));
+      assert.equal(items[item].reduce((s, p) => s + p.rate, 0), rate);
+    }
+  }
+});
