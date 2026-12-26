@@ -33,6 +33,8 @@ pub(crate) mod paired;
 mod pods;
 pub(crate) use pods::pod_module;
 mod power;
+mod pulverizers;
+pub(crate) use pulverizers::pulverizer_bank;
 mod pumps;
 pub(crate) use pumps::{extractor_bank, pump_bank};
 mod special;
@@ -87,6 +89,7 @@ enum Row {
     Pumps,
     Extractors,
     Melters,
+    Pulverizers,
 }
 
 fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<Option<Lay>, String> {
@@ -456,6 +459,11 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
         }
         Some(Row::Melters) => {
             c.melter_rows()?;
+            let nodes = c.place_power(true)?;
+            return Ok(Some(c.finish(&nodes)));
+        }
+        Some(Row::Pulverizers) => {
+            c.pulverizer_rows()?;
             let nodes = c.place_power(true)?;
             return Ok(Some(c.finish(&nodes)));
         }

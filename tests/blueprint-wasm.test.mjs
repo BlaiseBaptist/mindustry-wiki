@@ -229,7 +229,7 @@ test('tiled exports of shrunk layouts join the copies as they were before shrink
   { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
     const data = JSON.parse(readFileSync(calcData, 'utf8'));
     // Shrunk copies carried sand into silicon (fuel-silicon) or lost power (pyratite) at the seam.
-    for (const hash of ['silicon=12.5&p=serpulo&od=overdrive-dome&odf=1', 'pyratite=15&p=serpulo', 'water=150&p=serpulo&use.water=water-extractor']) {
+    for (const hash of ['silicon=12.5&p=serpulo&od=overdrive-dome&odf=1', 'pyratite=15&p=serpulo', 'oil=150&p=serpulo&use.oil=spore-press&raw=spore-pod']) {
       const { bp, joined, loose } = await calculator(data, undefined, `(async () => {
         const bp = await factoryBlueprint(nodes);
         const { tileFrom } = bp.lay, copies = Math.max(2, bp.copies);
@@ -796,4 +796,15 @@ test('melter banks take five melters per phase inlet', {
   assert.ok(lay.width * lay.height <= 35);
   assert.equal(lay.ports.items.scrap.map(p => p.rate).join(), '30,30');
   assert.equal(lay.ports.products.slag.rate, 120);
+});
+
+test('pulverizer banks take all their scrap through one inlet', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const { copies, lay } = await generate('sand=30&p=serpulo&use.sand=pulverizer&raw=scrap');
+  assert.equal(copies, 1);
+  assert.ok(lay.width * lay.height <= 16 * 6);
+  assert.equal(lay.ports.items.scrap.map(p => p.rate).join(), '30');
+  assert.equal(lay.ports.products.sand.rate, 30);
 });
