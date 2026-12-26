@@ -16,6 +16,7 @@
 //! copy of that option (see [`DeferredTileFallback::shares`]).
 
 mod dense;
+mod memo;
 mod mixed;
 mod strips;
 
@@ -32,10 +33,8 @@ use crate::consts::{
     BUS_MAX, BUS_MAX_PHASE, DIRS, DUCT_MAX, PHASE, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_IMPORT_MAX, SCHEM_MAX, SERPULO_BRIDGE,
 };
 use crate::fixtures::{arg, arg_or_default, block_power, encode};
-use crate::hub_anneal::hub_anneal_pack;
-use crate::hub_ports::{attach_input_vaults, run_nn_packer, STRICT};
+use crate::hub_ports::{attach_input_vaults, STRICT};
 use crate::js::{self, Truthy};
-use crate::layout::layout;
 use crate::minimize_phases::minimize_phases;
 use crate::pack_inlets::{inlets_packed, pack_inlets};
 use crate::plan::{direct_ports, feed};
@@ -48,6 +47,7 @@ use crate::types::{
 };
 use crate::unit_modules::{lay_row, modules, row_size, rows};
 use crate::unit_tree::{domed_copies, domed_t5, unit_tree_pack};
+use memo::Memo;
 
 /// `factory`/`factoryCore` result: `Err(why)` is the JS `{ why }`.
 ///
@@ -464,6 +464,7 @@ struct Core {
     deep_bank: Vec<String>,
     deep_bank_tries: u32,
     why: Option<String>,
+    memo: Rc<Memo>,
 }
 
 impl Core {
@@ -756,6 +757,7 @@ impl Core {
             deep_bank,
             deep_bank_tries: 0,
             why: None,
+            memo: Rc::default(),
             ctx,
         }
     }
@@ -983,7 +985,7 @@ impl Core {
             if retry {
                 a.compact_across = !a.compact_across;
             }
-            let Ok(Some(lay)) = layout(&rest.fed.stages, &a) else {
+            let Ok(Some(lay)) = self.memo.layout(&rest.fed.stages, &a) else {
                 continue;
             };
             if fits_schem(&lay) && (area(&lay) < area(&rest.lay) || !retry && area(&lay) == area(&rest.lay)) {
@@ -1152,7 +1154,7 @@ impl Core {
             args.compact = true;
             profile.apply(&mut args);
             args.credits = self.credits();
-            let candidate = match lay_of(layout(&fed.stages, &args)) {
+            let candidate = match lay_of(self.memo.layout(&fed.stages, &args)) {
                 Ok(l) => l,
                 Err(e) => {
                     if !starts_any(
@@ -1256,7 +1258,7 @@ impl Core {
                     if turn { profile.turn() } else { profile }.apply(&mut args);
                     args.credits = self.credits();
                     // Any layout error only means this width doesn't work.
-                    spare = lay_of(layout(&out.fed.stages, &args))
+                    spare = lay_of(self.memo.layout(&out.fed.stages, &args))
                         .ok()
                         .filter(|l| fits_schem(l) && inlets_packed(l) && joins(l));
                 }
@@ -1340,7 +1342,7 @@ impl Core {
             args.compact = true;
             profile.apply(&mut args);
             args.credits = self.credits();
-            let candidate = match lay_of(layout(&fed.stages, &args)) {
+            let candidate = match lay_of(self.memo.layout(&fed.stages, &args)) {
                 Ok(l) => l,
                 Err(e) => {
                     if !starts_any(
@@ -1464,7 +1466,7 @@ impl Core {
             args.dedicated = Some(dedicated);
             args.overdrive = self.fuel_od(fed);
             args.fuel_near = fuel_near;
-            match lay_of(layout(&fed.stages, &args)) {
+            match lay_of(self.memo.layout(&fed.stages, &args)) {
                 Ok(lay) => {
                     if fits_schem(&lay) {
                         return Ok(Some(
@@ -1571,7 +1573,7 @@ impl Core {
                     args.overdrive = self.overdrive.clone();
                     extra.apply(&mut args);
                     args.credits = self.credits();
-                    match lay_of(layout(&fed.stages, &args)) {
+                    match lay_of(self.memo.layout(&fed.stages, &args)) {
                         Ok(lay) => {
                             if fits_schem(&lay)
                                 && lay.ports.excess.is_none()
@@ -1599,7 +1601,7 @@ impl Core {
                     args.lane_pitch = lane_pitch;
                     args.credits = self.credits();
                     args.fuel_near = fuel_near;
-                    match lay_of(layout(&fed.stages, &args)) {
+                    match lay_of(self.memo.layout(&fed.stages, &args)) {
                         Ok(lay) => {
                             if fits_schem(&lay) {
                                 let option = self.packed(Some(opt(lay, false).with_args(args)));
@@ -1645,7 +1647,7 @@ impl Core {
                         args.unit_turn = 1;
                         args.compact = true;
                         args.credits = self.credits();
-                        match lay_of(layout(&fed.stages, &args)) {
+                        match lay_of(self.memo.layout(&fed.stages, &args)) {
                             Ok(lay) => {
                                 if fits_schem(&lay) && inlets_packed(&lay) {
                                     let option = opt(lay, false);
@@ -1692,7 +1694,7 @@ impl Core {
                         extra.apply(&mut args);
                         args.credits = self.credits();
                         args.fuel_near = fuel_near;
-                        match lay_of(layout(&fed.stages, &args)) {
+                        match lay_of(self.memo.layout(&fed.stages, &args)) {
                             Ok(lay) => {
                                 if fits_schem(&lay) && lay.ports.excess.is_none() {
                                     let o = if inlets_packed(&lay) {
@@ -1751,7 +1753,7 @@ impl Core {
             args.split_raw = true;
             args.paired_rows = true;
             args.flush_phase = true;
-            if let Ok(Some(lay)) = layout(&fed.stages, &args) {
+            if let Ok(Some(lay)) = self.memo.layout(&fed.stages, &args) {
                 if fits_schem(&lay) && inlets_packed(&lay) {
                     self.banked = true;
                     options.push(opt(lay, true));
@@ -1795,7 +1797,7 @@ impl Core {
             let mut args = self.layout_args(fed);
             args.split_raw = true;
             args.flush_phase = true;
-            match lay_of(layout(&fed.stages, &args)) {
+            match lay_of(self.memo.layout(&fed.stages, &args)) {
                 Ok(lay) => options.push(opt(lay, true)),
                 Err(e) => {
                     if !starts_any(&e, FOLD_CATCH) {
@@ -1855,7 +1857,7 @@ impl Core {
                 let mut args = self.layout_args(fed);
                 args.erekir = erekir;
                 args.unit_shelf = unit_shelf;
-                match lay_of(layout(&fed.stages, &args)) {
+                match lay_of(self.memo.layout(&fed.stages, &args)) {
                     Ok(lay) => {
                         if fits_schem(&lay) {
                             options.push(opt(lay, false).with_args(args));
@@ -1902,7 +1904,7 @@ impl Core {
                 let mut args = self.layout_args(fed);
                 args.erekir = erekir;
                 args.isolated_items = isolated_items;
-                match lay_of(layout(&fed.stages, &args)) {
+                match lay_of(self.memo.layout(&fed.stages, &args)) {
                     Ok(lay) => {
                         if fits_schem(&lay) {
                             options.push(opt(lay, false).with_args(args));
@@ -1947,7 +1949,7 @@ impl Core {
                     args.bus_max = max;
                     let mut with = args.clone();
                     with.attempted = Some(Rc::clone(&attempted));
-                    match layout(&fed.stages, &with) {
+                    match self.memo.layout(&fed.stages, &with) {
                         Ok(None) => continue,
                         Ok(Some(lay)) => {
                             if fits_schem(&lay) {
@@ -2008,7 +2010,7 @@ impl Core {
                     args.fuel_near = fuel_near;
                     let mut with = args.clone();
                     with.attempted = Some(Rc::clone(&attempted));
-                    match layout(&fed.stages, &with) {
+                    match self.memo.layout(&fed.stages, &with) {
                         Ok(None) => continue,
                         Ok(Some(lay)) => {
                             if fits_schem(&lay) {
@@ -2188,7 +2190,7 @@ impl Core {
                 args.compact = true;
                 args.compact_across = true;
                 args.credits = self.credits();
-                match lay_of(layout(&fed.stages, &args)) {
+                match lay_of(self.memo.layout(&fed.stages, &args)) {
                     Ok(lay) => {
                         if fits_schem(&lay) && lay.ports.excess.is_none() {
                             options.push(opt(lay, false));
@@ -2281,7 +2283,7 @@ impl Core {
                 args.compact = true;
                 profile.apply(&mut args);
                 args.credits = self.credits();
-                match lay_of(layout(&fed.stages, &args)) {
+                match lay_of(self.memo.layout(&fed.stages, &args)) {
                     Ok(lay) => {
                         if fits_schem(&lay) && lay.ports.excess.is_none() && inlets_packed(&lay) {
                             options.push(opt(lay, true));
@@ -2371,7 +2373,7 @@ impl Core {
                 args.fuel_near = fuel_near;
                 let mut with = args.clone();
                 with.attempted = Some(Rc::clone(&attempted));
-                match layout(&fed.stages, &with) {
+                match self.memo.layout(&fed.stages, &with) {
                     Ok(Some(lay)) => {
                         if fits_schem(&lay) {
                             options.push(FactoryOut::with_phase(fed.clone(), lay, flush_phase, copies).with_args(args));
@@ -2453,7 +2455,7 @@ impl Core {
                     no_excess: self.no_excess,
                     combine: self.combine,
                 };
-                if let Some(h) = hub_anneal_pack(&fed, &opts).filter(hub_inputs_fit) {
+                if let Some(h) = self.memo.hub_anneal_pack(&fed, &opts).filter(hub_inputs_fit) {
                     if f.as_ref().is_none_or(|f| area(&h) < area(&f.lay)) {
                         let phase = h.phase;
                         f = Some(FactoryOut::with_phase(fed.clone(), h, phase, copies));
@@ -2538,7 +2540,7 @@ impl Core {
             layout_args.credits = self.credits();
             let mut banked = layout_args.clone();
             banked.banked_lanes = true;
-            let bank = lay_of(layout(&fed.stages, &banked))?;
+            let bank = lay_of(self.memo.layout(&fed.stages, &banked))?;
             if bank.width == 13 && bank.height == 24 && inlets_packed(&bank) {
                 let opts = TileCopiesOpts {
                     balanced_eight: true,
@@ -2549,7 +2551,7 @@ impl Core {
                     return Ok(Some(TiledLay { lay: tile, copies }));
                 }
             }
-            let lay = pack_inlets(&lay_of(layout(&fed.stages, &layout_args))?, true, &Rates::new());
+            let lay = pack_inlets(&lay_of(self.memo.layout(&fed.stages, &layout_args))?, true, &Rates::new());
             let Some(lay) = lay.filter(|l| l.width == 15 && l.height == 25) else {
                 return Ok(None);
             };
@@ -2617,7 +2619,7 @@ impl Core {
         let wet_production = plan.unit_lanes.is_empty()
             && (!first.liquids.is_empty() || first.products.values().any(|p| p.kind == "liquid"));
         let nn_combined = if hub_eligible && self.overdrive.is_none() && !wet_production {
-            run_nn_packer(&first, self.jam_free, opts.wasm_seed).filter(hub_inputs_fit)
+            self.memo.run_nn_packer(&first, self.jam_free, opts.wasm_seed).filter(hub_inputs_fit)
         } else {
             None
         };
@@ -2628,7 +2630,7 @@ impl Core {
                 no_excess: self.no_excess,
                 combine: self.combine,
             };
-            hub_anneal_pack(&first, &hub_opts).filter(hub_inputs_fit)
+            self.memo.hub_anneal_pack(&first, &hub_opts).filter(hub_inputs_fit)
         } else {
             None
         };
@@ -2937,6 +2939,7 @@ fn factory_once(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String
             if core.banked {
                 let mut plain = Core::new(ctx);
                 plain.banks = false;
+                plain.memo = Rc::clone(&core.memo);
                 if let Some(plain) = plain.vaulted_module(res.copies)? {
                     if module.as_ref().is_none_or(|m| !no_larger_tiles(m, &plain)) {
                         module = Some(plain);
@@ -3029,6 +3032,7 @@ pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, St
     // The banks can also move the copy search, so compare whole searches.
     let mut plain = Core::new(ctx);
     plain.banks = false;
+    plain.memo = Rc::clone(&core.memo);
     Ok(match (result, plain.search()?) {
         (Ok(banked), Ok(plain)) if !no_larger(&banked, &plain, opts)? => Ok(plain),
         (Err(_), plain) => plain,
