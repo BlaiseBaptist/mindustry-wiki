@@ -818,3 +818,19 @@ test('spore press banks feed ten presses from one inlet', {
   assert.ok(lay.ports.items['spore-pod'].every(p => p.rate <= 30));
   assert.equal(lay.ports.products.oil.rate * copies, 600);
 });
+
+test('kiln banks share their lead line and pack the outer sand rows', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  for (const mode of ['', '&nx=1']) {
+    const { copies, lay } = await generate(`metaglass=90&p=serpulo${mode}`);
+    assert.equal(copies, 1);
+    assert.ok(lay.width * lay.height <= 18 * 31);
+    for (const item of ['lead', 'sand']) {
+      const rates = lay.ports.items[item].map(p => p.rate);
+      assert.ok(rates.every(r => r <= 30));
+      assert.equal(rates.reduce((a, b) => a + b, 0), 90);
+    }
+  }
+});

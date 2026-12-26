@@ -1,11 +1,17 @@
 //! Mirrored dry rows sharing a central coal line. All rates here are per placement.
 use super::ctx::{Ctx, Out};
 use crate::consts::{BUS_MAX_PHASE, L, PHASE, R, U};
-use crate::types::Fed;
+use crate::types::{Fed, Lay, LayoutArgs};
+
+/// The item on the central line: lead for kilns, coal otherwise.
+fn central(f: &Fed) -> Option<f64> {
+    let kiln = f.stages.first().is_some_and(|s| s.block == "kiln");
+    f.raw.get(if kiln { "lead" } else { "coal" }).copied()
+}
 
 pub(crate) fn eligible(f: &Fed) -> bool {
     let [s] = f.stages.as_slice() else { return false };
-    let Some(&coal) = f.raw.get("coal") else { return false };
+    let Some(coal) = central(f) else { return false };
     if s.size != 2
         || s.lane.is_some()
         || s.random
@@ -37,6 +43,18 @@ pub(crate) fn eligible(f: &Fed) -> bool {
                 && f.raw.get("sand").is_some_and(|sand| (*sand - 2. * coal).abs() < 1e-9)
                 && exact("silicon", coal)
         }
+        // Fifteen kilns fill the output line, so only whole banks, and two or
+        // more: below that several small copies take fewer tiles.
+        "kiln" => {
+            (60.0..=120.0).contains(&coal)
+                && coal % BUS_MAX_PHASE == 0.
+                && s.inputs.len() == 2
+                && s.inputs.get("lead") == Some(&2.)
+                && s.inputs.get("sand") == Some(&2.)
+                && s.item_outputs.get("metaglass") == Some(&2.)
+                && f.raw.get("sand").is_some_and(|sand| (*sand - coal).abs() < 1e-9)
+                && exact("metaglass", coal)
+        }
         // Every press bank consumes a complete phase inlet. Do not pad a partial
         // bank to the full width or replace the smaller low-rate layouts.
         "graphite-press" => {
@@ -49,6 +67,20 @@ pub(crate) fn eligible(f: &Fed) -> bool {
         }
         _ => false,
     }
+}
+
+/// Kiln banks compete with any winner. Their outer sand rows are half empty, so
+/// the two are packed onto one inlet.
+pub(crate) fn kiln_bank(fed: &Fed) -> Option<Lay> {
+    if fed.stages.first().is_none_or(|s| s.block != "kiln") || !eligible(fed) {
+        return None;
+    }
+    let mut args = LayoutArgs::from_fed(fed);
+    args.split_raw = true;
+    args.paired_rows = true;
+    args.flush_phase = true;
+    let lay = crate::layout::layout(&fed.stages, &args).ok().flatten()?;
+    crate::pack_inlets::pack_inlets(&lay, true, &Default::default())
 }
 
 fn gate(i: i32) -> i32 {
@@ -80,30 +112,37 @@ impl Ctx<'_> {
         Ok(())
     }
 
+    // Sand through any run of gate columns: a bridge before each adjacent run
+    // and another after it to carry the rest on.
+    fn gated_feed(&mut self, start: i32, y: i32, step: i32, mut xs: Vec<i32>, rate: f64) -> Result<(), String> {
+        let d = if step > 0 { R } else { L };
+        if step < 0 {
+            xs.reverse();
+        }
+        let t = self.put1(PHASE, start, y, d)?;
+        self.reserve(t, -1);
+        self.append_item("sand", t, rate);
+        let mut last = self.tag(t, rate);
+        for (i, &x) in xs.iter().enumerate() {
+            if i == 0 || xs[i - 1] != x - step {
+                let t = self.put1(PHASE, x - step, y, d)?;
+                self.tag(t, rate);
+                self.link_b(last, t)?;
+            }
+            self.put1("underflow-gate", x, y, 0)?;
+            if i + 1 < xs.len() && xs[i + 1] != x + step {
+                let t = self.put1(PHASE, x + step, y, d)?;
+                last = self.tag(t, rate);
+            }
+        }
+        Ok(())
+    }
+
     // One row of gates serves the bank below and the bank above: each half
     // takes a whole inlet and supplies five smelter columns in both.
     fn shared_sand(&mut self, y: i32) -> Result<(), String> {
-        for (start, step, d, first) in [(-1, 1, R, 0), (20, -1, L, 5)] {
-            let mut xs: Vec<i32> = (first..first + 5).map(gate).collect();
-            if step < 0 {
-                xs.reverse();
-            }
-            let t = self.put1(PHASE, start, y, d)?;
-            self.reserve(t, -1);
-            self.append_item("sand", t, BUS_MAX_PHASE);
-            let mut last = self.tag(t, BUS_MAX_PHASE);
-            for (i, &x) in xs.iter().enumerate() {
-                if i == 0 || xs[i - 1] != x - step {
-                    let t = self.put1(PHASE, x - step, y, d)?;
-                    self.tag(t, BUS_MAX_PHASE);
-                    self.link_b(last, t)?;
-                }
-                self.put1("underflow-gate", x, y, 0)?;
-                if i + 1 < xs.len() && xs[i + 1] != x + step {
-                    let t = self.put1(PHASE, x + step, y, d)?;
-                    last = self.tag(t, BUS_MAX_PHASE);
-                }
-            }
+        for (start, step, first) in [(-1, 1, 0), (20, -1, 5)] {
+            self.gated_feed(start, y, step, (first..first + 5).map(gate).collect(), BUS_MAX_PHASE)?;
         }
         Ok(())
     }
@@ -112,8 +151,15 @@ impl Ctx<'_> {
         self.lane_box = true;
         let s = self.stages[0].clone();
         let silicon = s.block == "silicon-smelter";
-        let product = if silicon { "silicon" } else { "graphite" };
-        let mut coal = self.a.fed.raw["coal"];
+        let kiln = s.block == "kiln";
+        // Sand enters from the far side of silicon and kiln banks.
+        let sanded = silicon || kiln;
+        let (item, product) = match s.block.as_str() {
+            "kiln" => ("lead", "metaglass"),
+            "silicon-smelter" => ("coal", "silicon"),
+            _ => ("coal", "graphite"),
+        };
+        let mut coal = self.a.fed.raw[item];
         let mut y = 0;
         let mut bank = 0;
         let mut below_fed = false;
@@ -126,7 +172,8 @@ impl Ctx<'_> {
             }
             let feed = coal.min(BUS_MAX_PHASE);
             let share = silicon && coal >= 2. * BUS_MAX_PHASE;
-            self.paired_feed("coal", y, if silicon { 10 } else { 12 }, feed)?;
+            let columns = if silicon { 10 } else if kiln { 8 } else { 12 };
+            self.paired_feed(item, y, columns, feed)?;
             let mut ends = vec![];
             for side in [1, -1] {
                 let cy = y + side;
@@ -136,6 +183,8 @@ impl Ctx<'_> {
                 let n = match (silicon, side) {
                     (true, 1) => 10,
                     (true, _) => ((feed - 15.) / 3.).ceil() as i32 * 2,
+                    (false, 1) if kiln => 8,
+                    (false, _) if kiln => 7,
                     (false, 1) => 12,
                     (false, _) => 11,
                 };
@@ -152,11 +201,11 @@ impl Ctx<'_> {
                     // Armor keeps that product out of the neighboring feed.
                     self.put1("armored-conveyor", gate(i), cy, d)?;
                     if i % 2 == 0 {
-                        self.sorter(2 * i, cy, d, "coal")?;
+                        self.sorter(2 * i, cy, d, item)?;
                     } else {
                         collector.push(self.put1(PHASE, 2 * i + 1, cy, L)?);
                     }
-                    if silicon {
+                    if sanded {
                         self.put1("titanium-conveyor", gate(i), y + 4 * side, (d + 2) % 4)?;
                     }
                 }
@@ -164,6 +213,12 @@ impl Ctx<'_> {
                     self.shared_sand(y + 5)?;
                 } else if silicon && (side == 1 || !below_fed) {
                     self.paired_feed("sand", y + 5 * side, n, if side == 1 { 30. } else { 2. * feed - 30. })?;
+                } else if kiln && (side == 1 || !below_fed) {
+                    // A row between two banks feeds 8 kilns below and 7 above.
+                    let shared = side == 1 && coal > BUS_MAX_PHASE;
+                    let rate = if shared { BUS_MAX_PHASE } else { 2. * f64::from(n) };
+                    let n = if shared { 8 } else { n };
+                    self.gated_feed(16, y + 5 * side, -1, (0..n).map(gate).collect(), rate)?;
                 }
                 collector.reverse();
                 let end = self.put1(PHASE, -1, cy, L)?;
@@ -176,11 +231,11 @@ impl Ctx<'_> {
             }
             // Merge before labeling: the two sides need not produce equally.
             // A lone press bank needs an outside row for its power nodes.
-            let lone = !silicon && self.a.fed.raw["coal"] == BUS_MAX_PHASE;
+            let lone = !sanded && self.a.fed.raw["coal"] == BUS_MAX_PHASE;
             let out = self.put1(PHASE, -1, y - if lone { 4 } else { 2 }, L)?;
             ends.push(out);
             self.chain(&ends)?;
-            self.tag(out, if silicon { feed } else { feed / 2. });
+            self.tag(out, if sanded { feed } else { feed / 2. });
             self.reserve(out, 1);
             self.dedicated_outs.push(out);
             self.outs.entry(product.into()).or_insert(Out {
@@ -191,8 +246,8 @@ impl Ctx<'_> {
             coal -= feed;
             // Keep opposing sand gates apart. Two adjacent press banks can
             // share a power strip; only their machine backs touch the next pair.
-            below_fed = share;
-            y += if share {
+            below_fed = share || kiln;
+            y += if share || kiln {
                 10
             } else if silicon {
                 12
@@ -210,7 +265,7 @@ impl Ctx<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::types::{FedProduct, LayoutArgs, Stage};
+    use crate::types::{FedProduct, Stage};
 
     fn request(product: &str, rate: f64) -> Fed {
         let silicon = product == "silicon";

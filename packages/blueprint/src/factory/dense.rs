@@ -30,6 +30,7 @@ impl Core {
             crate::layout::extractor_bank(fed),
             crate::layout::melter_bank(fed),
             crate::layout::pulverizer_bank(fed),
+            crate::layout::paired::kiln_bank(fed),
         ]
             .into_iter()
             .flatten()
