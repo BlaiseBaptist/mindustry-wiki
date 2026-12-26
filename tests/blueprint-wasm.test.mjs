@@ -782,7 +782,7 @@ test('extractor banks share one conduit between two rows', {
 }, async () => {
   const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
   const { copies, lay } = await generate('water=240&p=serpulo&use.water=water-extractor');
-  assert.equal(copies, 2);
-  assert.ok(lay.height <= 5 && lay.width <= 2 * 10 + 2);
+  assert.equal(copies, 4);
+  assert.ok(lay.height <= 5 && lay.width <= 11);
   assert.equal(lay.ports.products.water.rate * copies, 240);
 });
