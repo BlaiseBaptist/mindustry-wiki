@@ -786,3 +786,14 @@ test('extractor banks share one conduit between two rows', {
   assert.ok(lay.height <= 5 && lay.width <= 11);
   assert.equal(lay.ports.products.water.rate * copies, 240);
 });
+
+test('melter banks take five melters per phase inlet', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const { copies, lay } = await generate('slag=120&p=serpulo&use.slag=melter');
+  assert.equal(copies, 1);
+  assert.ok(lay.width * lay.height <= 35);
+  assert.equal(lay.ports.items.scrap.map(p => p.rate).join(), '30,30');
+  assert.equal(lay.ports.products.slag.rate, 120);
+});

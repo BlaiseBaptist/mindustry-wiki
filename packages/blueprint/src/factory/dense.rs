@@ -28,6 +28,7 @@ impl Core {
             crate::layout::mixer_module(fed),
             crate::layout::pump_bank(fed),
             crate::layout::extractor_bank(fed),
+            crate::layout::melter_bank(fed),
         ]
             .into_iter()
             .flatten()
@@ -44,6 +45,8 @@ impl Core {
             || opts.generation.is_some()
             || opts.input_vault
             || winner.copies > 64.0
+            // Single-machine copies only get smaller once shrunk, after this comparison.
+            || area(&winner.lay) <= 9
         {
             return winner;
         }

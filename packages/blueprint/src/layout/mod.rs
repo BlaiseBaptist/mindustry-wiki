@@ -22,6 +22,8 @@ mod flush;
 mod generators;
 pub(crate) use generators::generator_bank;
 mod lanes;
+mod melters;
+pub(crate) use melters::melter_bank;
 mod liquids;
 mod overdrive;
 mod mixers;
@@ -84,6 +86,7 @@ enum Row {
     Mixers(mixers::Mixers),
     Pumps,
     Extractors,
+    Melters,
 }
 
 fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<Option<Lay>, String> {
@@ -448,6 +451,11 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
         }
         Some(Row::Extractors) => {
             c.extractor_row()?;
+            let nodes = c.place_power(true)?;
+            return Ok(Some(c.finish(&nodes)));
+        }
+        Some(Row::Melters) => {
+            c.melter_rows()?;
             let nodes = c.place_power(true)?;
             return Ok(Some(c.finish(&nodes)));
         }
