@@ -2,9 +2,8 @@ FINISHED
 
 # Answer: Best.best without Best.Seed()
 
-Branch claude/bend-answer, from t3/bend-laws-snapshot at 806e34c. New files only:
-model/Answer.bend, tests/model/answer.bend, REPORT.md. Best.bend and Seed.bend are
-unchanged; everything used from them was already public, so no change to Best.bend is needed.
+Branch claude/bend-answer, from t3/bend-laws-snapshot at 806e34c. New files only: model/Answer.bend,
+tests/model/answer.bend, REPORT.md. Best.bend needed no change: everything used was already public.
 
 ## Public signatures (model/Answer.bend)
 
@@ -22,17 +21,15 @@ unchanged; everything used from them was already public, so no change to Best.be
 
 ## How it works
 
-- answer mirrors Best.best: wanted 0 gives Best.zero; otherwise Supply.possible
-  splits Fits from Refuted, and Refuted gives Best.unserved.
+- answer mirrors Best.best: wanted 0 gives Best.zero; Supply.Refuted gives Best.unserved.
 - On Fits, seeded first runs `exact`. The only candidate witnesses are
   jc = cn/3 - 1 and js = n(1+sp) - 1, and each of Exact's four equations is
   checked with Nat.is_eq (soundness from M.nat_sound). If all four hold,
   Seed.seed_exact gives the run with no simulation (wants is {==}, and Least
   comes from Best.least). Otherwise Seed.seed (Runs.decide) is run at
   n = Best.copies(q): a refutation becomes Stuck(q) = (fits, refutation).
-- When the print runs, `built` is Best.enough with the run passed in place of
-  seed(...). It reuses Best.answer, ceil_pos, rival_print and least_of, and
-  pairs the answer with {==} for its count.
+- When the print runs, `built` is Best.enough with the run in place of seed(...), reusing
+  Best.answer, ceil_pos, rival_print and least_of; it pairs the answer with {==} for its count.
 - counted: the answer is produced as Counted(q) = &a:Answer(q) ->
   {count(q,a) == copies(q)} and then projected, and forget_count proves that the
   count survives the projection. When wanted is 0 the count is 1 = copies(q) by {==}.
@@ -57,7 +54,6 @@ The compiled main (simulated seeds) printed:
 - No @unsafe, holes or assumed lemmas. OneOven and TrialBound stay hypotheses, as in Best.best.
 - Stuck is a real outcome of the type. That the 4x2 never gets stuck is exactly
   Best.Seed(), which is still unproved; no counterexample is known (see the Seed report).
-- Runs.decide can be very slow for some rates (the Seed report lists 19/20, 57/40
-  and 76/1). Answer stays correct on these, but the runtime of answer is unbounded in practice.
-- exact needs the feeds already in the scaled form Seed.Exact states (cn = 3(1+jc), ...).
-  Other forms of the same rational, e.g. coal Rate{6,3} = 1.5/s, give None and fall back to simulation.
+- Runs.decide can be very slow on some rates (19/20, 57/40, 76/1 in the Seed report): correct, but slow.
+- exact covers every form of the rates: 2cn = 3n(1+cp) forces 3 | cn and jc = cn/3 - 1, and
+  sn = 3n(1+sp) forces js. Its completeness is argued here, not proved; only its soundness is proved.
