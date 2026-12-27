@@ -8,7 +8,7 @@
 use super::ctx::{Ctx, Out, T};
 use crate::consts::{BUS_MAX_PHASE, PHASE, SIDES};
 use crate::types::{Fed, InputVault, Lay, LayoutArgs, Rates};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 /// Rows top to bottom: `#` vault, `u` unloader, `p` phase collector, `o` the outlet collector,
 /// `i` an inlet's first phase and `e` its last, beside the vault, any other letter or digit a 2×2
@@ -253,6 +253,66 @@ pub(crate) fn vault_ring(fed: &Fed, input_vault: bool) -> Option<Lay> {
     Some(lay)
 }
 
+/// Where each collector sends, breadth first from the outlet along rows and columns, nearest
+/// first. A bridge refuses items from the side it sends to, so links first avoid passing over a
+/// machine; only if that leaves a machine without a collector that takes from it may a link pass
+/// over a machine that touches another collector. `None` when neither way serves every machine.
+fn link_tree(
+    cell: &dyn Fn(i32, i32) -> char,
+    collectors: &[(i32, i32)],
+    outlet: (i32, i32),
+    machines: usize,
+) -> Option<HashMap<(i32, i32), (i32, i32)>> {
+    let side = |(x, y): (i32, i32)| [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)];
+    let mut touching: HashMap<char, usize> = HashMap::new();
+    for &p in collectors {
+        let ms: HashSet<char> = side(p).iter().map(|&(x, y)| cell(x, y)).filter(|&c| is_machine(c)).collect();
+        for m in ms {
+            *touching.entry(m).or_default() += 1;
+        }
+    }
+    let tree = |relaxed: bool| -> Option<HashMap<(i32, i32), (i32, i32)>> {
+        let mut parent = HashMap::new();
+        let mut done: HashSet<(i32, i32)> = HashSet::from([outlet]);
+        let mut queue = VecDeque::from([outlet]);
+        while let Some((x, y)) = queue.pop_front() {
+            let first = |(a, b): (i32, i32)| cell(a + (x - a).signum(), b + (y - b).signum());
+            let mut next: Vec<(i32, i32)> = collectors
+                .iter()
+                .copied()
+                .filter(|&(a, b)| {
+                    let f = first((a, b));
+                    !done.contains(&(a, b))
+                        && ((a == x && (b - y).abs() <= 12) || (b == y && (a - x).abs() <= 12))
+                        && (!is_machine(f) || relaxed && touching.get(&f).copied().unwrap_or(0) >= 2)
+                })
+                .collect();
+            next.sort_by_key(|&(a, b)| (is_machine(first((a, b))), (a - x).abs() + (b - y).abs()));
+            for p in next {
+                parent.insert(p, (x, y));
+                done.insert(p);
+                queue.push_back(p);
+            }
+        }
+        if parent.len() != collectors.len() {
+            return None;
+        }
+        // Every machine needs a collector that doesn't send towards it.
+        let mut served: HashSet<char> = HashSet::new();
+        for (&(x, y), &(px, py)) in &parent {
+            let towards = cell(x + (px - x).signum(), y + (py - y).signum());
+            for (a, b) in side((x, y)) {
+                let c = cell(a, b);
+                if is_machine(c) && c != towards {
+                    served.insert(c);
+                }
+            }
+        }
+        (served.len() == machines).then_some(parent)
+    };
+    tree(false).or_else(|| tree(true))
+}
+
 impl Ctx<'_> {
     pub(super) fn vault_ring(&mut self, tpl: &str) -> Result<Lay, String> {
         let rows: Vec<&str> = tpl.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
@@ -357,31 +417,11 @@ impl Ctx<'_> {
             self.tag(t, rate);
             ts.insert((x, y), t);
         }
-        let mut done: HashMap<(i32, i32), T> = HashMap::from([((ox, oy), out)]);
-        let mut queue = VecDeque::from([(ox, oy)]);
-        while let Some((x, y)) = queue.pop_front() {
-            let to = done[&(x, y)];
-            let mut next: Vec<(i32, i32)> = collectors
-                .iter()
-                .copied()
-                .filter(|&(a, b)| {
-                    // A bridge refuses items from the side it sends to, so never send over a smelter.
-                    let first = cell(a + (x - a).signum(), b + (y - b).signum());
-                    !done.contains_key(&(a, b))
-                        && ((a == x && (b - y).abs() <= 12) || (b == y && (a - x).abs() <= 12))
-                        && !is_machine(first)
-                })
-                .collect();
-            next.sort_by_key(|&(a, b)| (a - x).abs() + (b - y).abs());
-            for p in next {
-                let t = ts[&p];
-                self.link_b(t, to)?;
-                done.insert(p, t);
-                queue.push_back(p);
-            }
-        }
-        if done.len() != collectors.len() + 1 {
-            return Err("ring collectors are not connected".into());
+        let parent = link_tree(&cell, &collectors, (ox, oy), placed.len()).ok_or("ring collectors leave a machine out")?;
+        for p in &collectors {
+            let to = parent[p];
+            let to = if to == (ox, oy) { out } else { ts[&to] };
+            self.link_b(ts[p], to)?;
         }
         self.reserve(out, 1);
         self.outs.insert(
