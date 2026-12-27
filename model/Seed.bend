@@ -283,3 +283,272 @@ def canon_rate() -> C.sustained(~M.Live, ~M.step, ~M.silicon, 1n, 40n, M.init(ca
      %Equal.sym(Nat, C.made(~M.Live, ~M.step, ~M.silicon, 40n, st108()), 1n, loop_made()) :
        I.covers(Nat.mul(1n, 40n), Nat.mul(40n, _))
      C.le_refl(40n)))
+
+# Scaling the feed counters
+# -------------------------
+#
+# A feed of rate num/den keeps its backlog in units of 1/den. Multiplying num,
+# den and the backlog by the same k >= 1 changes no decision of the tick, so
+# the two machines make the same silicon at every tick. This carries the
+# canonical cycle to every request whose copies get the same feed per tick.
+
+def cmp_add(k: Nat, +x: Nat, +y: Nat) -> {Nat.cmp(Nat.add(k, x), Nat.add(k, y)) == Nat.cmp(x, y) : Cmp}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+p:
+      cmp_add(p, x, y)
+
+def cmp_mul(a: Nat, b: Nat, +j: Nat) -> {Nat.cmp(Nat.mul(a, 1n+j), Nat.mul(b, 1n+j)) == Nat.cmp(a, b) : Cmp}:
+  match a b:
+    case 0n 0n:
+      {==}
+    case 0n 1n+q:
+      {==}
+    case 1n+p 0n:
+      {==}
+    case 1n++p 1n++q:
+      Equal.trans(Cmp, Nat.cmp(Nat.add(j, Nat.mul(p, 1n+j)), Nat.add(j, Nat.mul(q, 1n+j))),
+        Nat.cmp(Nat.mul(p, 1n+j), Nat.mul(q, 1n+j)), Nat.cmp(p, q),
+        cmp_add(j, Nat.mul(p, 1n+j), Nat.mul(q, 1n+j)), cmp_mul(p, q, j))
+
+def le_mul(+a: Nat, +b: Nat, +j: Nat) -> {Nat.is_le(Nat.mul(a, 1n+j), Nat.mul(b, 1n+j)) == Nat.is_le(a, b) : Bool}:
+  Equal.cong(Cmp, Bool, c => Cmp.is_le(c), Nat.cmp(Nat.mul(a, 1n+j), Nat.mul(b, 1n+j)), Nat.cmp(a, b), cmp_mul(a, b, j))
+
+def sub_add(k: Nat, +x: Nat, +y: Nat) -> {Nat.sub(Nat.add(k, x), Nat.add(k, y)) == Nat.sub(x, y) : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+p:
+      sub_add(p, x, y)
+
+def sub_mul(a: Nat, b: Nat, +j: Nat) -> {Nat.sub(Nat.mul(a, 1n+j), Nat.mul(b, 1n+j)) == Nat.mul(Nat.sub(a, b), 1n+j) : Nat}:
+  match a b:
+    case 0n b:
+      {==}
+    case 1n+p 0n:
+      {==}
+    case 1n++p 1n++q:
+      Equal.trans(Nat, Nat.sub(Nat.add(j, Nat.mul(p, 1n+j)), Nat.add(j, Nat.mul(q, 1n+j))),
+        Nat.sub(Nat.mul(p, 1n+j), Nat.mul(q, 1n+j)), Nat.mul(Nat.sub(p, q), 1n+j),
+        sub_add(j, Nat.mul(p, 1n+j), Nat.mul(q, 1n+j)), sub_mul(p, q, j))
+
+def min_add(k: Nat, +x: Nat, +y: Nat) -> {Nat.min(Nat.add(k, x), Nat.add(k, y)) == Nat.add(k, Nat.min(x, y)) : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+p:
+      A.succ_cong(Nat.min(Nat.add(p, x), Nat.add(p, y)), Nat.add(p, Nat.min(x, y)), min_add(p, x, y))
+
+def min_mul(a: Nat, b: Nat, +j: Nat) -> {Nat.min(Nat.mul(a, 1n+j), Nat.mul(b, 1n+j)) == Nat.mul(Nat.min(a, b), 1n+j) : Nat}:
+  match a b:
+    case 0n b:
+      {==}
+    case 1n+p 0n:
+      {==}
+    case 1n++p 1n++q:
+      A.succ_cong(Nat.min(Nat.add(j, Nat.mul(p, 1n+j)), Nat.add(j, Nat.mul(q, 1n+j))),
+        Nat.add(j, Nat.mul(Nat.min(p, q), 1n+j)),
+        Equal.trans(Nat, Nat.min(Nat.add(j, Nat.mul(p, 1n+j)), Nat.add(j, Nat.mul(q, 1n+j))),
+          Nat.add(j, Nat.min(Nat.mul(p, 1n+j), Nat.mul(q, 1n+j))), Nat.add(j, Nat.mul(Nat.min(p, q), 1n+j)),
+          min_add(j, Nat.mul(p, 1n+j), Nat.mul(q, 1n+j)),
+          Equal.cong(Nat, Nat, x => Nat.add(j, x), Nat.min(Nat.mul(p, 1n+j), Nat.mul(q, 1n+j)),
+            Nat.mul(Nat.min(p, q), 1n+j), min_mul(p, q, j))))
+
+def sfill(+k: Nat, f: M.Fill) -> M.Fill:
+  match f:
+    case M.Fill{l, c, w}:
+      M.Fill{Nat.mul(l, k), c, w}
+
+def fed_scale(m: Maybe<&2, M.Work>, +l: Nat, +u: Nat, c: Nat, w: M.Work, +j: Nat) ->
+    {M.fed(m, Nat.mul(l, 1n+j), Nat.mul(u, 1n+j), c, w) == sfill(1n+j, M.fed(m, l, u, c, w)) : M.Fill}:
+  match m:
+    case Some{v}:
+      Equal.cong(Nat, M.Fill, x => M.Fill{x, 1n+c, v}, Nat.sub(Nat.mul(l, 1n+j), Nat.mul(u, 1n+j)),
+        Nat.mul(Nat.sub(l, u), 1n+j), sub_mul(l, u, j))
+    case None{}:
+      {==}
+
+def go_scale(n: Nat, +port: Nat, +u: Nat, +item: M.Item, f: M.Fill, +j: Nat) ->
+    {M.fill.go(n, port, Nat.mul(u, 1n+j), item, sfill(1n+j, f)) == sfill(1n+j, M.fill.go(n, port, u, item, f)) : M.Fill}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+p:
+      match f:
+        case M.Fill{+l, +c, +w}:
+          %Equal.sym(Bool, Nat.is_le(Nat.mul(u, 1n+j), Nat.mul(l, 1n+j)), Nat.is_le(u, l), le_mul(u, l, j)) :
+            {M.fill.go(p, port, Nat.mul(u, 1n+j), item, M.fed(M.exits(_, M.Into{port, False{}}, item, w),
+              Nat.mul(l, 1n+j), Nat.mul(u, 1n+j), c, w)) ==
+             sfill(1n+j, M.fill.go(p, port, u, item, M.fed(M.exits(Nat.is_le(u, l), M.Into{port, False{}}, item, w),
+              l, u, c, w))) : M.Fill}
+          %Equal.sym(M.Fill, M.fed(M.exits(Nat.is_le(u, l), M.Into{port, False{}}, item, w), Nat.mul(l, 1n+j), Nat.mul(u, 1n+j), c, w),
+            sfill(1n+j, M.fed(M.exits(Nat.is_le(u, l), M.Into{port, False{}}, item, w), l, u, c, w)),
+            fed_scale(M.exits(Nat.is_le(u, l), M.Into{port, False{}}, item, w), l, u, c, w, j)) :
+            {M.fill.go(p, port, Nat.mul(u, 1n+j), item, _) ==
+             sfill(1n+j, M.fill.go(p, port, u, item, M.fed(M.exits(Nat.is_le(u, l), M.Into{port, False{}}, item, w),
+              l, u, c, w))) : M.Fill}
+          go_scale(p, port, u, item, M.fed(M.exits(Nat.is_le(u, l), M.Into{port, False{}}, item, w), l, u, c, w), j)
+
+def capped_scale(+u: Nat, f: M.Fill, +j: Nat) ->
+    {M.capped(Nat.mul(u, 1n+j), sfill(1n+j, f)) == sfill(1n+j, M.capped(u, f)) : M.Fill}:
+  match f:
+    case M.Fill{+l, c, w}:
+      %Equal.sym(Nat, Nat.mul(5n, Nat.mul(u, 1n+j)), Nat.mul(Nat.mul(5n, u), 1n+j),
+        Equal.sym(Nat, Nat.mul(Nat.mul(5n, u), 1n+j), Nat.mul(5n, Nat.mul(u, 1n+j)), A.mul_assoc(5n, u, 1n+j))) :
+        {M.Fill{Nat.min(Nat.mul(l, 1n+j), _), c, w} == M.Fill{Nat.mul(Nat.min(l, Nat.mul(5n, u)), 1n+j), c, w} : M.Fill}
+      Equal.cong(Nat, M.Fill, x => M.Fill{x, c, w}, Nat.min(Nat.mul(l, 1n+j), Nat.mul(Nat.mul(5n, u), 1n+j)),
+        Nat.mul(Nat.min(l, Nat.mul(5n, u)), 1n+j), min_mul(l, Nat.mul(5n, u), j))
+
+# The feed's rate is num/(1 + pred); the scaled one is num2/(1 + pred2).
+def fill_scale(+port: Nat, +num: Nat, +pred: Nat, -num2: Nat, -pred2: Nat, +j: Nat,
+  e1: {num2 == Nat.mul(num, 1n+j) : Nat}, e2: {1n+pred2 == Nat.mul(1n+pred, 1n+j) : Nat},
+  +item: M.Item, +level: Nat, +w: M.Work) ->
+    {M.fill(M.Feed{Some{port}, R.Rate{num2, pred2}}, item, Nat.mul(level, 1n+j), w) ==
+     sfill(1n+j, M.fill(M.Feed{Some{port}, R.Rate{num, pred}}, item, level, w)) : M.Fill}:
+  %Equal.sym(Nat, 1n+pred2, Nat.mul(1n+pred, 1n+j), e2) :
+    {M.capped(_, M.fill.go(3n, port, _, item, M.Fill{Nat.add(num2, Nat.mul(level, 1n+j)), 0n, w})) ==
+     sfill(1n+j, M.capped(1n+pred, M.fill.go(3n, port, 1n+pred, item, M.Fill{Nat.add(num, level), 0n, w}))) : M.Fill}
+  %Equal.sym(Nat, num2, Nat.mul(num, 1n+j), e1) :
+    {M.capped(Nat.mul(1n+pred, 1n+j), M.fill.go(3n, port, Nat.mul(1n+pred, 1n+j), item,
+       M.Fill{Nat.add(_, Nat.mul(level, 1n+j)), 0n, w})) ==
+     sfill(1n+j, M.capped(1n+pred, M.fill.go(3n, port, 1n+pred, item, M.Fill{Nat.add(num, level), 0n, w}))) : M.Fill}
+  %A.add_mul(num, level, 1n+j) :
+    {M.capped(Nat.mul(1n+pred, 1n+j), M.fill.go(3n, port, Nat.mul(1n+pred, 1n+j), item, M.Fill{_, 0n, w})) ==
+     sfill(1n+j, M.capped(1n+pred, M.fill.go(3n, port, 1n+pred, item, M.Fill{Nat.add(num, level), 0n, w}))) : M.Fill}
+  %Equal.sym(M.Fill, M.fill.go(3n, port, Nat.mul(1n+pred, 1n+j), item, sfill(1n+j, M.Fill{Nat.add(num, level), 0n, w})),
+    sfill(1n+j, M.fill.go(3n, port, 1n+pred, item, M.Fill{Nat.add(num, level), 0n, w})),
+    go_scale(3n, port, 1n+pred, item, M.Fill{Nat.add(num, level), 0n, w}, j)) :
+    {M.capped(Nat.mul(1n+pred, 1n+j), _) ==
+     sfill(1n+j, M.capped(1n+pred, M.fill.go(3n, port, 1n+pred, item, M.Fill{Nat.add(num, level), 0n, w}))) : M.Fill}
+  capped_scale(1n+pred, M.fill.go(3n, port, 1n+pred, item, M.Fill{Nat.add(num, level), 0n, w}), j)
+
+def lstate(+kc: Nat, +ks: Nat, s: M.State) -> M.State:
+  match s:
+    case M.State{cells, order, c, sd, clock, f}:
+      M.State{cells, order, Nat.mul(c, kc), Nat.mul(sd, ks), clock, f}
+
+def lafter(+kc: Nat, +ks: Nat, r: M.After) -> M.After:
+  match r:
+    case M.After{s, rep}:
+      M.After{lstate(kc, ks, s), rep}
+
+def close_scale(+parts: +List<M.Part>, +pc: Nat, +ps: Nat, -rc: R.Rate, -rs: R.Rate, -rc2: R.Rate, -rs2: R.Rate,
+  w: M.Work, +c: Nat, +ci: Nat, +sd: Nat, +si: Nat, +clock: Nat, +fault: Bool, +kc: Nat, +ks: Nat) ->
+    {M.close(M.Machine{parts, M.Feed{Some{pc}, rc2}, M.Feed{Some{ps}, rs2}}, w, Nat.mul(c, kc), ci, Nat.mul(sd, ks), si, clock, fault) ==
+     lafter(kc, ks, M.close(M.Machine{parts, M.Feed{Some{pc}, rc}, M.Feed{Some{ps}, rs}}, w, c, ci, sd, si, clock, fault)) : M.After}:
+  match w:
+    case M.Work{cells, done, todo, sold, wrong, lost}:
+      {==}
+
+def with_sand_scale(+parts: +List<M.Part>, +pc: Nat, +ps: Nat, -rc: R.Rate, -rs: R.Rate, -rc2: R.Rate, -rs2: R.Rate,
+  g: M.Fill, +c: Nat, +ci: Nat, +clock: Nat, +fault: Bool, +kc: Nat, +ks: Nat) ->
+    {M.with_sand(M.Machine{parts, M.Feed{Some{pc}, rc2}, M.Feed{Some{ps}, rs2}}, sfill(ks, g), Nat.mul(c, kc), ci, clock, fault) ==
+     lafter(kc, ks, M.with_sand(M.Machine{parts, M.Feed{Some{pc}, rc}, M.Feed{Some{ps}, rs}}, g, c, ci, clock, fault)) : M.After}:
+  match g:
+    case M.Fill{sl, sc, w}:
+      close_scale(parts, pc, ps, rc, rs, rc2, rs2,
+        M.run(Nat.mul(4n, List.length(&2, M.Part, parts)), parts, Nat.is_eq(clock, 0n), w), c, ci, sl, sc, clock, fault, kc, ks)
+
+def with_coal_scale(+parts: +List<M.Part>, +pc: Nat, +ps: Nat, -rc: R.Rate, +sn: Nat, +sp: Nat, -rc2: R.Rate,
+  -sn2: Nat, -sp2: Nat, +js: Nat, +es1: {sn2 == Nat.mul(sn, 1n+js) : Nat}, +es2: {1n+sp2 == Nat.mul(1n+sp, 1n+js) : Nat},
+  f: M.Fill, +sd: Nat, +clock: Nat, +fault: Bool, +kc: Nat) ->
+    {M.with_coal(M.Machine{parts, M.Feed{Some{pc}, rc2}, M.Feed{Some{ps}, R.Rate{sn2, sp2}}}, sfill(kc, f),
+       Nat.mul(sd, 1n+js), clock, fault) ==
+     lafter(kc, 1n+js, M.with_coal(M.Machine{parts, M.Feed{Some{pc}, rc}, M.Feed{Some{ps}, R.Rate{sn, sp}}}, f, sd, clock, fault)) : M.After}:
+  match f:
+    case M.Fill{l, cc, +w}:
+      %Equal.sym(M.Fill, M.fill(M.Feed{Some{ps}, R.Rate{sn2, sp2}}, M.Sand{}, Nat.mul(sd, 1n+js), w),
+        sfill(1n+js, M.fill(M.Feed{Some{ps}, R.Rate{sn, sp}}, M.Sand{}, sd, w)),
+        fill_scale(ps, sn, sp, sn2, sp2, js, es1, es2, M.Sand{}, sd, w)) :
+        {M.with_sand(M.Machine{parts, M.Feed{Some{pc}, rc2}, M.Feed{Some{ps}, R.Rate{sn2, sp2}}}, _, Nat.mul(l, kc), cc, clock, fault) ==
+         lafter(kc, 1n+js, M.with_sand(M.Machine{parts, M.Feed{Some{pc}, rc}, M.Feed{Some{ps}, R.Rate{sn, sp}}},
+           M.fill(M.Feed{Some{ps}, R.Rate{sn, sp}}, M.Sand{}, sd, w), l, cc, clock, fault)) : M.After}
+      with_sand_scale(parts, pc, ps, rc, R.Rate{sn, sp}, rc2, R.Rate{sn2, sp2},
+        M.fill(M.Feed{Some{ps}, R.Rate{sn, sp}}, M.Sand{}, sd, w), l, cc, clock, fault, kc, 1n+js)
+
+# All the numbers of a scaled pair of machines.
+type Scale is Data:
+  Scale{parts: +List<M.Part>, pc: Nat, ps: Nat, cn: Nat, cp: Nat, sn: Nat, sp: Nat,
+    cn2: Nat, cp2: Nat, sn2: Nat, sp2: Nat, jc: Nat, js: Nat}
+
+def m1(x: Scale) -> M.Machine:
+  match x:
+    case Scale{parts, pc, ps, cn, cp, sn, sp, cn2, cp2, sn2, sp2, jc, js}:
+      M.Machine{parts, M.Feed{Some{pc}, R.Rate{cn, cp}}, M.Feed{Some{ps}, R.Rate{sn, sp}}}
+
+def m2(x: Scale) -> M.Machine:
+  match x:
+    case Scale{parts, pc, ps, cn, cp, sn, sp, cn2, cp2, sn2, sp2, jc, js}:
+      M.Machine{parts, M.Feed{Some{pc}, R.Rate{cn2, cp2}}, M.Feed{Some{ps}, R.Rate{sn2, sp2}}}
+
+def kc(x: Scale) -> Nat:
+  match x:
+    case Scale{parts, pc, ps, cn, cp, sn, sp, cn2, cp2, sn2, sp2, jc, js}:
+      1n+jc
+
+def ks(x: Scale) -> Nat:
+  match x:
+    case Scale{parts, pc, ps, cn, cp, sn, sp, cn2, cp2, sn2, sp2, jc, js}:
+      1n+js
+
+def Scaled(x: Scale) -> Type:
+  match x:
+    case Scale{parts, pc, ps, cn, cp, sn, sp, cn2, cp2, sn2, sp2, jc, js}:
+      {cn2 == Nat.mul(cn, 1n+jc) : Nat} & {1n+cp2 == Nat.mul(1n+cp, 1n+jc) : Nat} &
+      ({sn2 == Nat.mul(sn, 1n+js) : Nat} & {1n+sp2 == Nat.mul(1n+sp, 1n+js) : Nat})
+
+def tick_scale(x: Scale, ok: Scaled(x), s: M.State) ->
+    {M.tick(m2(x), lstate(kc(x), ks(x), s)) == lafter(kc(x), ks(x), M.tick(m1(x), s)) : M.After}:
+  match x:
+    case Scale{+parts, +pc, +ps, +cn, +cp, +sn, +sp, cn2, cp2, sn2, sp2, +jc, +js}:
+      (ec1, ec2, (es1, es2)) = ok
+      match s:
+        case M.State{+cells, +order, +c, +sd, +clock, +fault}:
+          %Equal.sym(M.Fill, M.fill(M.Feed{Some{pc}, R.Rate{cn2, cp2}}, M.Coal{}, Nat.mul(c, 1n+jc),
+              M.Work{cells, Nil{}, order, 0n, False{}, False{}}),
+            sfill(1n+jc, M.fill(M.Feed{Some{pc}, R.Rate{cn, cp}}, M.Coal{}, c, M.Work{cells, Nil{}, order, 0n, False{}, False{}})),
+            fill_scale(pc, cn, cp, cn2, cp2, jc, ec1, ec2, M.Coal{}, c, M.Work{cells, Nil{}, order, 0n, False{}, False{}})) :
+            {M.with_coal(M.Machine{parts, M.Feed{Some{pc}, R.Rate{cn2, cp2}}, M.Feed{Some{ps}, R.Rate{sn2, sp2}}}, _,
+               Nat.mul(sd, 1n+js), M.later(clock), fault) ==
+             lafter(1n+jc, 1n+js, M.tick(M.Machine{parts, M.Feed{Some{pc}, R.Rate{cn, cp}}, M.Feed{Some{ps}, R.Rate{sn, sp}}},
+               M.State{cells, order, c, sd, clock, fault})) : M.After}
+          with_coal_scale(parts, pc, ps, R.Rate{cn, cp}, sn, sp, R.Rate{cn2, cp2}, sn2, sp2, js, es1, es2,
+            M.fill(M.Feed{Some{pc}, R.Rate{cn, cp}}, M.Coal{}, c, M.Work{cells, Nil{}, order, 0n, False{}, False{}}),
+            sd, M.later(clock), fault, 1n+jc)
+
+def report_lift(+a: Nat, +b: Nat, r: M.After) -> {M.report_of(lafter(a, b, r)) == M.report_of(r) : M.Report}:
+  match r:
+    case M.After{s, rep}:
+      {==}
+
+# The scaled machine makes what the first one makes, over every horizon.
+def made_after(t: Nat, r: M.After, +parts: +List<M.Part>, +pc: Nat, +ps: Nat, +cn: Nat, +cp: Nat, +sn: Nat, +sp: Nat,
+  +cn2: Nat, +cp2: Nat, +sn2: Nat, +sp2: Nat, +jc: Nat, +js: Nat,
+  +ec1: {cn2 == Nat.mul(cn, 1n+jc) : Nat}, +ec2: {1n+cp2 == Nat.mul(1n+cp, 1n+jc) : Nat},
+  +es1: {sn2 == Nat.mul(sn, 1n+js) : Nat}, +es2: {1n+sp2 == Nat.mul(1n+sp, 1n+js) : Nat}) ->
+    {C.made(~M.Live, ~M.step, ~M.silicon, t,
+       M.after(m2(Scale{parts, pc, ps, cn, cp, sn, sp, cn2, cp2, sn2, sp2, jc, js}), lafter(1n+jc, 1n+js, r))) ==
+     C.made(~M.Live, ~M.step, ~M.silicon, t, M.after(m1(Scale{parts, pc, ps, cn, cp, sn, sp, cn2, cp2, sn2, sp2, jc, js}), r)) : Nat}:
+  match t:
+    case 0n:
+      {==}
+    case 1n+p:
+      match r:
+        case M.After{+s, rep}:
+          +x = {Scale{parts, pc, ps, cn, cp, sn, sp, cn2, cp2, sn2, sp2, jc, js} : Scale}
+          %Equal.sym(M.After, M.tick(m2(x), lstate(1n+jc, 1n+js, s)), lafter(1n+jc, 1n+js, M.tick(m1(x), s)),
+            tick_scale(x, (ec1, ec2, (es1, es2)), s)) :
+            {Nat.add(M.silicon_in(M.report_of(_)), C.made(~M.Live, ~M.step, ~M.silicon, p, M.after(m2(x), _))) ==
+             Nat.add(M.silicon_in(M.report_of(M.tick(m1(x), s))),
+               C.made(~M.Live, ~M.step, ~M.silicon, p, M.after(m1(x), M.tick(m1(x), s)))) : Nat}
+          %Equal.sym(M.Report, M.report_of(lafter(1n+jc, 1n+js, M.tick(m1(x), s))), M.report_of(M.tick(m1(x), s)),
+            report_lift(1n+jc, 1n+js, M.tick(m1(x), s))) :
+            {Nat.add(M.silicon_in(_),
+               C.made(~M.Live, ~M.step, ~M.silicon, p, M.after(m2(x), lafter(1n+jc, 1n+js, M.tick(m1(x), s))))) ==
+             Nat.add(M.silicon_in(M.report_of(M.tick(m1(x), s))),
+               C.made(~M.Live, ~M.step, ~M.silicon, p, M.after(m1(x), M.tick(m1(x), s)))) : Nat}
+          Equal.cong(Nat, Nat, y => Nat.add(M.silicon_in(M.report_of(M.tick(m1(x), s))), y),
+            C.made(~M.Live, ~M.step, ~M.silicon, p, M.after(m2(x), lafter(1n+jc, 1n+js, M.tick(m1(x), s)))),
+            C.made(~M.Live, ~M.step, ~M.silicon, p, M.after(m1(x), M.tick(m1(x), s))),
+            made_after(p, M.tick(m1(x), s), parts, pc, ps, cn, cp, sn, sp, cn2, cp2, sn2, sp2, jc, js, ec1, ec2, es1, es2))
