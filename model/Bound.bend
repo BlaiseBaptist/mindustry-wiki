@@ -1293,3 +1293,185 @@ def update_ok(part: Maybe<&2, M.Part>, c: M.Cell, +P: +List<M.Part>, +e: Maybe<&
         case M.Still{}:
           moved_weak(P, e, KStill{}, w, 0n, 1n, M.Moved{M.Still{}, w}, A.le_succ(0n),
             moved_stay(P, e, M.Still{}, w, sc, fine))
+
+# ---- Putting an updated cell back ----
+
+def SetOk(+P: +List<M.Part>, +i: Nat, +w0: M.Work, +base: Nat, +v: M.Work) -> Data:
+  M.Both(Fine(P, v), M.Both(Le(Mw(P, v, None{}), Nat.add(base, Mw(P, w0, Some{i}))),
+    Le(Dw(P, v), Nat.add(bump(List.get(&2, M.Part, P, i)), Dw(P, w0)))))
+
+def mw_put(+cells: +List<M.Cell>, +i: Nat, +c: M.Cell, +s: Nat, +t1: Nat, +t2: Nat, le: Le(t1, t2)) ->
+    Le(Nat.add(phi(List.set(&2, M.Cell, cells, i, c)), Nat.add(s, t1)),
+      Nat.add(cellv(c), Nat.add(pot(cells, Some{i}), Nat.add(s, t2)))):
+  %A.add_assoc(cellv(c), pot(cells, Some{i}), Nat.add(s, t2)) :
+    Le(Nat.add(phi(List.set(&2, M.Cell, cells, i, c)), Nat.add(s, t1)), _)
+  A.add_le_add(phi(List.set(&2, M.Cell, cells, i, c)), Nat.add(cellv(c), pot(cells, Some{i})),
+    Nat.add(s, t1), Nat.add(s, t2), pot_put(cells, i, c), A.add_le_add_l(s, t1, t2, le))
+
+def kinds_put(+cells: +List<M.Cell>, +P: +List<M.Part>, +i: Nat, +c: M.Cell, -k0: Sort,
+  +fk: {ckinds(cells) == pkinds(P) : +List<Sort>}, kc: {kind(c) == k0 : Sort},
+  ek: {List.get(&2, Sort, pkinds(P), i) == Some{k0} : Maybe<&2, Sort>}) ->
+    {ckinds(List.set(&2, M.Cell, cells, i, c)) == pkinds(P) : +List<Sort>}:
+  Equal.trans(+List<Sort>, ckinds(List.set(&2, M.Cell, cells, i, c)), ckinds(cells), pkinds(P),
+    sorts_set(cells, i, c,
+      (%Equal.sym(+List<Sort>, ckinds(cells), pkinds(P), fk) :
+         {List.get(&2, Sort, _, i) == Some{kind(c)} : Maybe<&2, Sort>}
+       %Equal.sym(Sort, kind(c), k0, kc) : {List.get(&2, Sort, pkinds(P), i) == Some{_} : Maybe<&2, Sort>}
+       ek)),
+    fk)
+
+def requeue_ok(gone: Bool, +c: M.Cell, +i: Nat, +P: +List<M.Part>, v: M.Work, +w0: M.Work, -k0: Sort, +base: Nat,
+  fv: Fine(P, v), kc: {kind(c) == k0 : Sort}, sc: M.Yes(smallc(c)),
+  lm: Le(Nat.add(cellv(c), Mw(P, v, Some{i})), Nat.add(base, Mw(P, w0, Some{i}))), ld: Le(Dw(P, v), Dw(P, w0)),
+  ek: {List.get(&2, Sort, pkinds(P), i) == Some{k0} : Maybe<&2, Sort>}) ->
+    SetOk(P, i, w0, base, M.requeue(gone, c, i, v)):
+  match gone:
+    case True{}:
+      match v:
+        case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
+          (+fk, fs) = fv
+          ((kinds_put(cells, P, i, c, k0, fk, kc, ek), small_set(cells, i, c, fs, sc)),
+           (A.le_trans(Mw(P, M.Work{List.set(&2, M.Cell, cells, i, c), done, M.swap(todo), sold, wrong, lost}, None{}),
+              Nat.add(cellv(c), Mw(P, M.Work{cells, done, todo, sold, wrong, lost}, Some{i})),
+              Nat.add(base, Mw(P, w0, Some{i})),
+              mw_put(cells, i, c, Nat.mul(sold, 40n), ovens_at(P, M.swap(todo)), ovens_at(P, todo), at_swap(P, todo)),
+              lm),
+            A.le_trans(Nat.add(ovens_at(P, done), ovens_at(P, M.swap(todo))), Dw(P, w0),
+              Nat.add(bump(List.get(&2, M.Part, P, i)), Dw(P, w0)),
+              A.le_trans(Nat.add(ovens_at(P, done), ovens_at(P, M.swap(todo))),
+                Nat.add(ovens_at(P, done), ovens_at(P, todo)), Dw(P, w0),
+                A.add_le_add_l(ovens_at(P, done), ovens_at(P, M.swap(todo)), ovens_at(P, todo), at_swap(P, todo)),
+                ld),
+              A.le_add_l(bump(List.get(&2, M.Part, P, i)), Dw(P, w0)))))
+    case False{}:
+      match v:
+        case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
+          (+fk, fs) = fv
+          ((kinds_put(cells, P, i, c, k0, fk, kc, ek), small_set(cells, i, c, fs, sc)),
+           (A.le_trans(Mw(P, M.Work{List.set(&2, M.Cell, cells, i, c), i <> done, todo, sold, wrong, lost}, None{}),
+              Nat.add(cellv(c), Mw(P, M.Work{cells, done, todo, sold, wrong, lost}, Some{i})),
+              Nat.add(base, Mw(P, w0, Some{i})),
+              mw_put(cells, i, c, Nat.mul(sold, 40n), ovens_at(P, todo), ovens_at(P, todo),
+                A.le_refl(ovens_at(P, todo))),
+              lm),
+            (%Equal.sym(Nat, Nat.add(Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, done)), ovens_at(P, todo)), Nat.add(bump(List.get(&2, M.Part, P, i)), Nat.add(ovens_at(P, done), ovens_at(P, todo))),
+               A.add_assoc(bump(List.get(&2, M.Part, P, i)), ovens_at(P, done), ovens_at(P, todo))) :
+               Le(_, Nat.add(bump(List.get(&2, M.Part, P, i)), Dw(P, w0)))
+             A.add_le_add_l(bump(List.get(&2, M.Part, P, i)), Nat.add(ovens_at(P, done), ovens_at(P, todo)),
+               Dw(P, w0), ld))))
+
+def settle_ok(+i: Nat, r: M.Moved, +P: +List<M.Part>, +w0: M.Work, -k0: Sort, +base: Nat,
+  ek: {List.get(&2, Sort, pkinds(P), i) == Some{k0} : Maybe<&2, Sort>}, mo: MovedOk(P, Some{i}, k0, w0, base, r)) ->
+    SetOk(P, i, w0, base, M.settle(i, r)):
+  match r:
+    case M.Moved{+c, +v}:
+      (fv, m1) = mo
+      (kc, m2) = m1
+      (sc, m3) = m2
+      (lm, ld) = m3
+      requeue_ok(M.asleep(c), c, i, P, v, w0, k0, base, fv, kc, sc, lm, ld, ek)
+
+# (b + x) + (p + (s + r)) <= F + (s + (b + r)) when x + p <= F.
+def visit_arith(+b: Nat, +x: Nat, +p: Nat, +s: Nat, +r: Nat, +F: Nat, h: Le(Nat.add(x, p), F)) ->
+    Le(Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))), Nat.add(F, Nat.add(s, Nat.add(b, r)))):
+  A.le_trans(Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))), Nat.add(Nat.add(x, p), Nat.add(s, Nat.add(b, r))),
+    Nat.add(F, Nat.add(s, Nat.add(b, r))),
+    le_eq(Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))), Nat.add(Nat.add(x, p), Nat.add(s, Nat.add(b, r))),
+      (%Equal.sym(Nat, Nat.add(Nat.add(x, p), Nat.add(s, Nat.add(b, r))), Nat.add(x, Nat.add(p, Nat.add(s, Nat.add(b, r)))),
+          A.add_assoc(x, p, Nat.add(s, Nat.add(b, r)))) :
+         {Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))) == _ : Nat}
+       %A.add_left_comm(b, s, r) : {Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))) == Nat.add(x, Nat.add(p, _)) : Nat}
+       %A.add_left_comm(b, p, Nat.add(s, r)) :
+         {Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))) == Nat.add(x, _) : Nat}
+       %A.add_assoc(x, b, Nat.add(p, Nat.add(s, r))) : {Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))) == _ : Nat}
+       %A.add_comm(b, x) : {Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))) == Nat.add(_, Nat.add(p, Nat.add(s, r))) : Nat}
+       {==})),
+    A.add_le_add_r(Nat.add(x, p), F, Nat.add(s, Nat.add(b, r)), h))
+
+# b + (d + r) <= d + (b + r)
+def swap_le(+b: Nat, +d: Nat, +r: Nat) -> Le(Nat.add(b, Nat.add(d, r)), Nat.add(d, Nat.add(b, r))):
+  le_eq(Nat.add(b, Nat.add(d, r)), Nat.add(d, Nat.add(b, r)), A.add_left_comm(b, d, r))
+
+def visit_some(+P: +List<M.Part>, +i: Nat, +c: M.Cell, +fire: Bool, +cells: +List<M.Cell>,
+  +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool,
+  so: SetOk(P, i, M.Work{cells, done, rest, sold, wrong, lost}, Nat.add(bump(List.get(&2, M.Part, P, i)), cellv(c)),
+    M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))),
+  pg: Le(Nat.add(cellv(c), pot(cells, Some{i})), phi(cells))) ->
+    Step(P, None{}, M.Work{cells, done, i <> rest, sold, wrong, lost},
+      M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})), 0n):
+  (fv, r1) = so
+  (lm, ld) = r1
+  (fv, (A.le_trans(Mw(P, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})), None{}), Nat.add(Nat.add(bump(List.get(&2, M.Part, P, i)), cellv(c)), Mw(P, M.Work{cells, done, rest, sold, wrong, lost}, Some{i})),
+      Nat.add(phi(cells), Nat.add(Nat.mul(sold, 40n), Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, rest)))),
+      lm, visit_arith(bump(List.get(&2, M.Part, P, i)), cellv(c), pot(cells, Some{i}), Nat.mul(sold, 40n), ovens_at(P, rest), phi(cells), pg)),
+    A.le_trans(Dw(P, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))), Nat.add(bump(List.get(&2, M.Part, P, i)), Dw(P, M.Work{cells, done, rest, sold, wrong, lost})), Nat.add(ovens_at(P, done), Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, rest))),
+      ld, swap_le(bump(List.get(&2, M.Part, P, i)), ovens_at(P, done), ovens_at(P, rest)))))
+
+# One visit of the update order: the work measure and the smelter count never grow.
+def visit_ok(cell: Maybe<&2, M.Cell>, +P: +List<M.Part>, +i: Nat, +fire: Bool, +cells: +List<M.Cell>,
+  +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool,
+  +g: {List.get(&2, M.Cell, cells, i) == cell : Maybe<&2, M.Cell>}, np: M.Yes(nominal(P)), +fine: FineC(P, cells)) ->
+    Step(P, None{}, M.Work{cells, done, i <> rest, sold, wrong, lost},
+      M.visit(cell, List.get(&2, M.Part, P, i), i, fire, M.Work{cells, done, rest, sold, wrong, lost}), 0n):
+  match cell:
+    case None{}:
+      (fine, (A.add_le_add_l(phi(cells), Nat.add(Nat.mul(sold, 40n), ovens_at(P, rest)),
+          Nat.add(Nat.mul(sold, 40n), Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, rest))),
+          A.add_le_add_l(Nat.mul(sold, 40n), ovens_at(P, rest),
+            Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, rest)),
+            A.le_add_l(bump(List.get(&2, M.Part, P, i)), ovens_at(P, rest)))),
+        (%Equal.sym(Nat, Nat.add(Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, done)), ovens_at(P, rest)), Nat.add(bump(List.get(&2, M.Part, P, i)), Nat.add(ovens_at(P, done), ovens_at(P, rest))),
+               A.add_assoc(bump(List.get(&2, M.Part, P, i)), ovens_at(P, done), ovens_at(P, rest))) :
+           Le(_, Nat.add(ovens_at(P, done), Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, rest))))
+         swap_le(bump(List.get(&2, M.Part, P, i)), ovens_at(P, done), ovens_at(P, rest)))))
+    case Some{+c}:
+      (+fk, +fs) = fine
+      visit_some(P, i, c, fire, cells, done, rest, sold, wrong, lost,
+        settle_ok(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}), P,
+          M.Work{cells, done, rest, sold, wrong, lost}, kind(c),
+          Nat.add(bump(List.get(&2, M.Part, P, i)), cellv(c)), sort_at(cells, pkinds(P), i, c, g, fk),
+          update_ok(List.get(&2, M.Part, P, i), c, P, Some{i}, fire, M.Work{cells, done, rest, sold, wrong, lost},
+            nom_get(P, i, np), small_get(cells, i, c, g, fs), fine)),
+        pot_get(cells, i, c, g))
+
+def Inv(+P: +List<M.Part>, +w: M.Work, +q0: Nat, +d0: Nat) -> Data:
+  M.Both(Fine(P, w), M.Both(Le(Mw(P, w, None{}), q0), Le(Dw(P, w), d0)))
+
+def inv_step(+P: +List<M.Part>, +w: M.Work, +v: M.Work, +q0: Nat, +d0: Nat, st: Step(P, None{}, w, v, 0n),
+  inv: Inv(P, w, q0, d0)) -> Inv(P, v, q0, d0):
+  (fv, r1) = st
+  (lm, ld) = r1
+  (fw, r2) = inv
+  (lq, ldd) = r2
+  (fv, (A.le_trans(Mw(P, v, None{}), Mw(P, w, None{}), q0, lm, lq), A.le_trans(Dw(P, v), Dw(P, w), d0, ld, ldd)))
+
+def visited(+P: +List<M.Part>, +i: Nat, +fire: Bool, +cells: +List<M.Cell>,
+  +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +q0: Nat, +d0: Nat,
+  np: M.Yes(nominal(P)), inv: Inv(P, M.Work{cells, done, i <> rest, sold, wrong, lost}, q0, d0)) ->
+    Inv(P, M.visit(List.get(&2, M.Cell, cells, i), List.get(&2, M.Part, P, i), i, fire,
+      M.Work{cells, done, rest, sold, wrong, lost}), q0, d0):
+  (+fine, r1) = inv
+  inv_step(P, M.Work{cells, done, i <> rest, sold, wrong, lost},
+    M.visit(List.get(&2, M.Cell, cells, i), List.get(&2, M.Part, P, i), i, fire,
+      M.Work{cells, done, rest, sold, wrong, lost}), q0, d0,
+    visit_ok(List.get(&2, M.Cell, cells, i), P, i, fire, cells, done, rest, sold, wrong, lost, {==}, np, fine),
+    (fine, r1))
+
+# The whole update order.
+def run_ok(fuel: Nat, +P: +List<M.Part>, +fire: Bool, w: M.Work, +q0: Nat, +d0: Nat, +np: M.Yes(nominal(P)),
+  inv: Inv(P, w, q0, d0)) -> Inv(P, M.run(fuel, P, fire, w), q0, d0):
+  match fuel:
+    case 0n:
+      match w:
+        case M.Work{cells, done, Nil{}, sold, wrong, lost}:
+          inv
+        case M.Work{cells, done, Con{i, rest}, sold, wrong, lost}:
+          inv
+    case 1n++f:
+      match w:
+        case M.Work{cells, done, Nil{}, sold, wrong, lost}:
+          inv
+        case M.Work{+cells, +done, Con{+i, +rest}, +sold, +wrong, +lost}:
+          run_ok(f, P, fire, M.visit(List.get(&2, M.Cell, cells, i), List.get(&2, M.Part, P, i), i, fire,
+              M.Work{cells, done, rest, sold, wrong, lost}), q0, d0, np,
+            visited(P, i, fire, cells, done, rest, sold, wrong, lost, q0, d0, np, inv))
