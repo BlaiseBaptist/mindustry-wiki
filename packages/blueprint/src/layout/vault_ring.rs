@@ -640,3 +640,72 @@ impl Ctx<'_> {
         Ok(self.finish(&nodes))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pack_inlets::{inlets_packed, single_inlets};
+    use crate::types::{FedProduct, Stage};
+
+    fn smelters(count: f64) -> Fed {
+        let mut fed = Fed::default();
+        fed.stages.push(Stage {
+            key: "silicon-smelter".into(),
+            block: "silicon-smelter".into(),
+            out: "silicon".into(),
+            count,
+            size: 2,
+            power: true,
+            boost: 1.0,
+            craft_seconds: 2.0 / 3.0,
+            inputs: [("sand".to_string(), 2.0), ("coal".to_string(), 1.0)].into_iter().collect(),
+            ..Default::default()
+        });
+        fed.raw = [("sand".to_string(), 3.0 * count), ("coal".to_string(), 1.5 * count)].into_iter().collect();
+        fed.products.insert("silicon".into(), FedProduct { kind: "item".into(), rate: 1.5 * count, ..Default::default() });
+        fed
+    }
+
+    #[test]
+    fn templates_link_every_machine_to_the_outlet() {
+        for (light, input_vault) in [(false, true), (true, true), (false, false)] {
+            for t in templates(light, input_vault) {
+                let rows: Vec<Vec<char>> = t.lines().map(|r| r.trim().chars().collect()).collect();
+                let cell = |x: i32, y: i32| {
+                    rows.get(y as usize).and_then(|r| r.get(x as usize)).copied().filter(|_| x >= 0 && y >= 0).unwrap_or('.')
+                };
+                let mut collectors = vec![];
+                let mut outlet = None;
+                for (y, r) in rows.iter().enumerate() {
+                    for (x, &c) in r.iter().enumerate() {
+                        match c {
+                            'p' => collectors.push((x as i32, y as i32)),
+                            'o' => outlet = Some((x as i32, y as i32)),
+                            _ => {}
+                        }
+                    }
+                }
+                assert_eq!(t.matches('#').count(), 9, "one vault in\n{t}");
+                assert!(link_tree(&cell, &collectors, outlet.expect("outlet"), machines(t)).is_some(), "{t}");
+            }
+        }
+    }
+
+    #[test]
+    fn input_vault_ring_brings_raw_items_through_the_vault_only() {
+        let fed = smelters(12.0);
+        let lay = vault_ring(&fed, true).and_then(single_inlets).expect("12 smelters around a vault");
+        assert!(inlets_packed(&lay));
+        assert!(lay.ports.items.is_empty(), "no item inlets besides the vault");
+        let vaults = lay.ports.input_vaults.as_ref().expect("input vault");
+        assert_eq!(vaults.len(), 1);
+        assert_eq!(vaults[0].items, fed.raw);
+        let count = |b: &str| lay.tiles.iter().filter(|t| t.block == b).count();
+        assert_eq!(count("vault"), 1);
+        assert_eq!(count("silicon-smelter"), 12);
+        assert!(count("unloader") > 0);
+        assert!((lay.width * lay.height) as usize <= tiles(template(&fed, true).unwrap()) + 2 * (lay.width + lay.height) as usize);
+        // Without an input vault no ring template is offered.
+        assert!(vault_ring(&fed, false).is_none());
+    }
+}
