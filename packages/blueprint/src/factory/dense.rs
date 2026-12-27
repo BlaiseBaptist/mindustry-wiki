@@ -93,9 +93,10 @@ impl Core {
         let mut bank = banks.remove(0);
         // The chosen layout is shrunk later, which can turn a close call around.
         let grown = |f: &FactoryOut| f.fed.stages.iter().any(|s| s.block == "cultivator");
-        if grown(&winner) && tiles(&bank) > 0.8 * tiles(&winner) {
+        let alloy = winner.copies == 1.0 && winner.fed.stages.iter().any(|s| s.block == "surge-smelter");
+        if alloy || grown(&winner) && tiles(&bank) > 0.8 * tiles(&winner) {
             let small = |f: &FactoryOut| {
-                let lay = shrink(&f.lay, &f.fed, None, SHRINK_EFFORT);
+                let lay = shrink(&f.lay, &f.fed, opts.overdrive.as_ref(), SHRINK_EFFORT);
                 f64::from(area(lay.as_ref().unwrap_or(&f.lay))) * f.copies
             };
             if small(&winner) < small(&bank) {
