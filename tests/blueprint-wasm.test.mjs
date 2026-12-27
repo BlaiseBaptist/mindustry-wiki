@@ -423,7 +423,7 @@ test('one dome boosts a whole T5 line at half a unit per minute', {
       const bp = await generate(`${unit}=${rate}&u=min&od=overdrive-dome&p=serpulo`);
       const { width, height, tiles, ports } = bp.lay;
       assert.equal(bp.copies, copies);
-      assert.ok(width * height <= 864);
+      assert.ok(width * height <= 783);
       assert.ok(Math.abs(ports.products[unit].rate * copies * 60 - rate) < 1e-9);
       const cells = new Set();
       for (const t of tiles) {
@@ -465,7 +465,7 @@ test('one dome boosts a whole T5 line at half a unit per minute', {
   // Outside coolant drops the extractor rows.
   const { copies, lay } = await generate('reign=1&u=min&raw=cryofluid&od=overdrive-dome&p=serpulo');
   assert.equal(copies, 2);
-  assert.ok(lay.width * lay.height <= 640);
+  assert.ok(lay.width * lay.height <= 580);
   assert.ok(Object.values(lay.ports.items).every(ps => ps.filter(p => p.rate < 30).length <= 1));
   assert.ok(!lay.tiles.some(t => t.block === 'cryofluid-mixer'));
   assert.ok(Math.abs(lay.ports.liquids.cryofluid[0].rate - 405) < 1e-6);

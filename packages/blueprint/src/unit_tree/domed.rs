@@ -1,4 +1,4 @@
-//! One dome over a complete T5 line: up to 0.5 units/min from a 32×27 block.
+//! One dome over a complete T5 line: up to 0.5 units/min from a 29×27 block.
 //!
 //! ```text
 //! y19–26  extractors and cryofluid mixers in face contact (water needs no pipes);
@@ -50,6 +50,15 @@ impl Pack {
         }
     }
 
+    fn link(&mut self, a: (i32, i32), b: (i32, i32)) {
+        if let Some(t) = self.tiles.iter_mut().find(|t| (t.x, t.y) == a) {
+            t.config = Some(Config {
+                point: Some([b.0 - a.0, b.1 - a.1]),
+                ..Default::default()
+            });
+        }
+    }
+
     fn liquid(&mut self, res: &str, rate: f64, points: &[(i32, i32)], rot: i32) {
         self.hops("bridge-conduit", points, rot);
         append(
@@ -59,12 +68,12 @@ impl Pack {
         );
     }
 
-    /// Ten columns of extractors around a row of mixers. Six columns
+    /// Nine columns of extractors around a row of mixers. Five columns
     /// end in a second mixer, the others in an extractor that waters one of those across the gap.
     fn coolant(&mut self) -> Vec<usize> {
         let mut made = vec![];
-        let second = |c: i32| [0, 1, 4, 5, 8, 9].contains(&c);
-        for c in 0..10 {
+        let second = |c: i32| [0, 1, 4, 5, 8].contains(&c);
+        for c in 0..9 {
             let x = 2 + 3 * c;
             for y in [19, 23] {
                 made.push(self.machine("water-extractor", x, y));
@@ -77,7 +86,7 @@ impl Pack {
             };
             made.push(self.machine(top, x, 25));
         }
-        for y in [21, 25] {
+        for y in [19, 21, 25] {
             made.push(self.machine("water-extractor", 0, y));
         }
         let to = |dx: i32, dy: i32| {
@@ -86,11 +95,11 @@ impl Pack {
                 ..Default::default()
             })
         };
-        for c in 0..9 {
+        for c in 0..8 {
             let x = 4 + 3 * c;
             let next = match x {
-                22 => to(0, -4),
-                _ if x < 22 => to(3, 0),
+                19 => to(0, -4),
+                _ if x < 19 => to(3, 0),
                 _ => to(-3, 0),
             };
             self.put("bridge-conduit", x, 21, 1, R, next, false);
@@ -119,6 +128,22 @@ impl Pack {
             }
             self.unload(x, 22, Some("titanium"));
         }
+        // The last second mixer has no partner: titanium passes over the water in its gap, and
+        // its coolant goes around the outside.
+        self.hops(SERPULO_BRIDGE, &[(25, 23), (25, 26)], U);
+        self.hops("bridge-conduit", &[(28, 25), (28, 21)], D);
+        self.link((28, 21), (25, 21));
+        // One more mixer beside the dome joins the shared coolant line. The lowest
+        // extractor on the west edge has no mixer beside it, so it waters this one.
+        made.push(self.machine("cryofluid-mixer", 6, 13));
+        made.push(self.machine("water-extractor", 4, 12));
+        self.hops("bridge-conduit", &[(1, 18), (1, 14)], D);
+        for x in 2..6 {
+            self.put("pulse-conduit", x, 14, 1, R, None, false);
+        }
+        self.unload(8, 13, Some("titanium"));
+        self.hops("bridge-conduit", &[(8, 14), (8, 17), (7, 17)], U);
+        self.link((7, 17), (7, 21));
         made
     }
 }
@@ -313,130 +338,130 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
         (
             "silicon-smelter",
             &[
-                (13, 6),
-                (13, 3),
-                (18, 6),
-                (17, 2),
-                (21, 3),
-                (26, 3),
-                (26, 0),
-                (29, 3),
                 (10, 6),
+                (10, 3),
+                (15, 6),
+                (14, 2),
+                (18, 3),
+                (23, 3),
+                (23, 0),
+                (26, 3),
+                (7, 6),
             ][..],
         ),
-        ("surge-smelter", &[(21, 5), (25, 5), (29, 5)]),
-        ("phase-weaver", &[(3, 1), (6, 1), (9, 1)]),
-        ("kiln", &[(18, 4)]),
-        ("graphite-press", &[(7, 6)]),
+        ("surge-smelter", &[(18, 5), (22, 5), (26, 5)]),
+        ("phase-weaver", &[(2, 1), (5, 1), (8, 1)]),
+        ("kiln", &[(15, 4)]),
+        ("graphite-press", &[(4, 6)]),
         (
             "plastanium-compressor",
-            &[(16, 15), (19, 15), (23, 17), (26, 17), (29, 17)],
+            &[(13, 15), (16, 15), (20, 17), (23, 17), (26, 17)],
         ),
     ] {
         for &(x, y) in at {
             boosted.push(pk.machine(block, x, y));
         }
     }
-    for (x, y) in [(15, 4), (23, 1)] {
+    for (x, y) in [(12, 4), (20, 1)] {
         pk.put("vault", x, y, 3, 0, None, false);
     }
-    for (i, x) in [5, 8, 11, 16, 23].into_iter().enumerate() {
+    for (i, x) in [2, 5, 8, 13, 20].into_iter().enumerate() {
         boosted.push(pk.unit(i, x, 8, R));
     }
     // Unset unloaders even out whatever both sides take, so one inlet serves a whole bank.
     for (x, y) in [
-        (15, 7),
-        (16, 7),
-        (17, 7),
-        (16, 3),
-        (19, 3),
-        (20, 7),
-        (12, 6),
         (12, 7),
-        (23, 4),
+        (13, 7),
+        (14, 7),
+        (13, 3),
+        (16, 3),
+        (17, 7),
+        (9, 6),
+        (9, 7),
+        (20, 4),
+        (22, 4),
+        (22, 0),
         (25, 4),
-        (25, 0),
-        (28, 4),
-        (24, 5),
-        (24, 6),
-        (24, 7),
-        (28, 5),
-        (28, 6),
+        (21, 5),
+        (21, 6),
+        (21, 7),
+        (25, 5),
+        (25, 6),
     ] {
         pk.unload(x, y, None);
     }
     for (x, y, k) in [
-        (5, 1, "sand"),
-        (5, 2, "thorium"),
-        (8, 1, "sand"),
-        (8, 2, "thorium"),
-        (9, 7, "coal"),
-        (15, 13, "titanium"),
-        (8, 11, "silicon"),
-        (18, 16, "titanium"),
-        (28, 17, "titanium"),
+        (4, 1, "sand"),
+        (4, 2, "thorium"),
+        (7, 1, "sand"),
+        (7, 2, "thorium"),
+        (6, 7, "coal"),
+        (12, 13, "titanium"),
+        (5, 11, "silicon"),
+        (15, 16, "titanium"),
+        (25, 17, "titanium"),
         // Two compressors fall just short of the exponential reconstructor's need.
-        (22, 15, "plastanium"),
+        (19, 15, "plastanium"),
     ] {
         pk.unload(x, y, Some(k));
     }
-    pk.put("conveyor", 7, 11, 1, D, None, false);
+    pk.put("conveyor", 4, 11, 1, D, None, false);
 
     // The dome and its two outside fuels.
-    let dome = pk.put("overdrive-dome", 12, 13, 3, 0, None, true);
+    let dome = pk.put("overdrive-dome", 9, 13, 3, 0, None, true);
     let row = |y: i32, to: i32| (0..to).map(move |x| (x, y, R)).collect::<Vec<_>>();
-    pk.belt("silicon", od.fuel.get("silicon")? * 1.1, &row(15, 12));
-    let mut fabric = row(16, 12);
-    fabric.push((12, 16, D));
+    pk.belt("silicon", od.fuel.get("silicon")? * 1.1, &row(15, 9));
+    let mut fabric = row(16, 9);
+    fabric.push((9, 16, D));
     pk.belt("phase-fabric", od.fuel.get("phase-fabric")? * 1.1, &fabric);
-    let feeds = vec![[11, 15], [12, 16]];
+    let feeds = vec![[8, 15], [9, 16]];
 
     // One titanium inlet for all compressors: the first end hands on to two more lines.
     let plastic = total("plastanium") * u;
-    pk.hops(PHASE, &[(0, 18), (1, 18), (13, 18)], R);
+    pk.hops(PHASE, &[(0, 18), (10, 18)], R);
     append(
         &mut pk.items,
         "titanium".to_string(),
         port((0, 18), plastic * 2.0 * SLACK, R, PHASE),
     );
-    pk.hops(PHASE, &[(14, 18), (16, 18), (16, 17)], R);
-    pk.hops(PHASE, &[(13, 19), (25, 19), (25, 18)], R);
+    pk.hops(PHASE, &[(11, 18), (13, 18), (13, 17)], R);
+    pk.hops(PHASE, &[(10, 19), (22, 19), (22, 18)], R);
     // A bridge conduit never unloads towards its source, so it takes a conduit to serve both
     // sides. The plated run passes the extractors without taking their water.
     pk.liquid(
         "oil",
         plastic * 0.6 * 15.0 * SLACK,
-        &[(0, 17), (1, 17), (5, 17), (9, 17), (13, 17), (17, 17)],
+        &[(0, 17), (2, 17), (6, 17), (10, 17), (14, 17)],
         R,
     );
-    for x in [18, 19] {
+    for x in [15, 16] {
         pk.p("liquid-router", x, 17);
     }
-    pk.put("pulse-conduit", 20, 17, 1, U, None, false);
-    for x in 20..23 {
+    pk.put("pulse-conduit", 17, 17, 1, U, None, false);
+    for x in 17..20 {
         pk.put("plated-conduit", x, 18, 1, R, None, false);
     }
-    pk.put("liquid-router", 31, 17, 1, L, None, false);
+    pk.put("liquid-router", 28, 17, 1, L, None, false);
     append(
         &mut pk.liquids,
         "oil".to_string(),
-        port((31, 17), plastic * 0.4 * 15.0 * SLACK, L, "liquid-router"),
+        port((28, 17), plastic * 0.4 * 15.0 * SLACK, L, "liquid-router"),
     );
-    pk.hops("bridge-conduit", &[(31, 18), (28, 18)], L);
+    pk.hops("bridge-conduit", &[(28, 18), (25, 18)], L);
 
     // Whatever the starter needs besides silicon comes from a neighbour that has it.
     let mut lead_from = vec![];
-    let mut top = vec![(11, 13, 5)];
+    let mut top = vec![(7, 12, 2)];
     for k in chain[0].inputs.keys().filter(|k| *k != "silicon") {
         match k.as_str() {
             "coal" => {
-                pk.unload(6, 7, Some(k));
+                pk.unload(3, 7, Some(k));
             }
-            "lead" => lead_from = vec![(5, 6)],
+            "lead" => lead_from = vec![(2, 6)],
             _ => {
                 let (x, y, end) = top.pop()?;
                 pk.unload(x, y, Some(k));
-                pk.hops(SERPULO_BRIDGE, &[(x - 1, y), (x - 4, y), (end, y), (end, y - 2)], D);
+                pk.hops(SERPULO_BRIDGE, &[(x - 1, y), (end, y), (end, y - 1)], D);
             }
         }
     }
@@ -454,34 +479,34 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     };
     if !lead_from.is_empty() {
         // The lead line drops what the starter takes and goes on from there.
-        pk.hops(PHASE, &[(0, 7), (5, 7)], R);
+        pk.hops(PHASE, &[(0, 7), (2, 7)], R);
         append(&mut pk.items, "lead".to_string(), port((0, 7), lead * SLACK, R, PHASE));
     }
-    // The most confined line goes first.
+    // The most confined lines go first.
     let runs = [
         Run {
             res: "phase-fabric",
             rate: None,
-            from: vec![(4, 0), (7, 0), (10, 0), (12, 0), (12, 2)],
-            to: (28, 7),
+            from: vec![(3, 0), (6, 0), (9, 0), (12, 0), (12, 2)],
+            to: (25, 7),
             way: U,
         },
+        inlet("sand", BUS_MAX_PHASE, (1, 1), R),
+        inlet("thorium", thorium, (1, 2), R),
         Run {
             res: "lead",
             rate: lead_from.is_empty().then_some(lead * SLACK),
             from: lead_from,
-            to: (20, 5),
+            to: (17, 5),
             way: U,
         },
-        inlet("titanium", BUS_MAX_PHASE, (20, 6), U),
-        inlet("coal", BUS_MAX_PHASE, (22, 2), U),
-        inlet("sand", BUS_MAX_PHASE, (26, 2), L),
-        inlet("copper", copper, (31, 4), U),
-        inlet("sand", BUS_MAX_PHASE, (2, 1), R),
-        inlet("thorium", thorium, (2, 2), R),
-        inlet("sand", BUS_MAX_PHASE, (14, 5), R),
-        inlet("coal", coal * 0.6, (15, 3), U),
-        inlet("sand", silicon * u * 0.2, (11, 5), U),
+        inlet("titanium", BUS_MAX_PHASE, (17, 6), U),
+        inlet("coal", BUS_MAX_PHASE, (19, 2), U),
+        inlet("sand", BUS_MAX_PHASE, (23, 2), L),
+        inlet("copper", copper, (28, 4), U),
+        inlet("sand", BUS_MAX_PHASE, (11, 5), R),
+        inlet("coal", coal * 0.6, (12, 3), U),
+        inlet("sand", silicon * u * 0.2, (8, 5), U),
     ];
     pk.run_all(&runs)?;
 
@@ -499,20 +524,20 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
         return None;
     }
     if cooled {
-        pk.liquid("cryofluid", cold * 24.0, &[(22, 19), (22, 17)], D);
+        pk.liquid("cryofluid", cold * 24.0, &[(19, 19), (19, 17)], D);
     } else {
         boosted.extend(pk.coolant());
-        pk.put("bridge-conduit", 22, 17, 1, D, None, false);
+        pk.put("bridge-conduit", 19, 17, 1, D, None, false);
     }
-    pk.p("liquid-router", 22, 16);
+    pk.p("liquid-router", 19, 16);
     for y in [16, 15] {
-        pk.put("pulse-conduit", 21, y, 1, D, None, false);
+        pk.put("pulse-conduit", 18, y, 1, D, None, false);
     }
     if !pk.valid {
         return None;
     }
     let node = power_tree(&mut pk)?;
-    if (pk.width, pk.height) != (32, if cooled { 20 } else { 27 }) {
+    if (pk.width, pk.height) != (29, if cooled { 20 } else { 27 }) {
         return None;
     }
     let at = |t: usize| [pk.tiles[t].x, pk.tiles[t].y];
