@@ -1,8 +1,10 @@
 import Base
 import ../Inventory.bend as I
 import ./Arith.bend as A
+import ./Best.bend as Best
 import ./Cycle.bend as C
 import ./Game.bend as Game
+import ./Lift.bend as Lift
 import ./Machine.bend as M
 import ./Msch.bend as Msch
 import ./Place.bend as P
@@ -10,6 +12,7 @@ import ./Rate.bend as R
 import ./Runs.bend as Runs
 import ./Same.bend as Same
 import ./Service.bend as V
+import ./Supply.bend as Supply
 
 # A first blueprint for every request: copies of the 4x2 print of
 # tests/model/machine.bend. See REPORT.md for what is proved and what is not.
@@ -17,12 +20,9 @@ import ./Service.bend as V
 # The print
 # ---------
 
-# Smelter, coal and sand belts on its west side, the exit belt and the node.
+# Best.oven(): smelter, coal and sand belts on its west side, the exit belt and the node.
 def print() -> Game.Layout:
-  Game.Layout{4n, 2n, [Game.Tile{Game.Smelter{}, 1n, 0n, Game.East{}, []},
-    Game.Tile{Game.Conveyor{}, 0n, 0n, Game.East{}, []}, Game.Tile{Game.Conveyor{}, 0n, 1n, Game.East{}, []},
-    Game.Tile{Game.Conveyor{}, 3n, 0n, Game.East{}, []},
-    Game.Tile{Game.Node{}, 3n, 1n, Game.East{}, [Game.Link{1n, 0n}]}]}
+  Best.oven()
 
 def print_valid() -> {Msch.valid(print()) == True{} : Bool}:
   {==}
@@ -552,3 +552,156 @@ def made_after(t: Nat, r: M.After, +parts: +List<M.Part>, +pc: Nat, +ps: Nat, +c
             C.made(~M.Live, ~M.step, ~M.silicon, p, M.after(m2(x), lafter(1n+jc, 1n+js, M.tick(m1(x), s)))),
             C.made(~M.Live, ~M.step, ~M.silicon, p, M.after(m1(x), M.tick(m1(x), s))),
             made_after(p, M.tick(m1(x), s), parts, pc, ps, cn, cp, sn, sp, cn2, cp2, sn2, sp2, jc, js, ec1, ec2, es1, es2))
+
+# From the canonical machine to a request
+# ---------------------------------------
+
+def parts_of(m: M.Machine) -> +List<M.Part>:
+  match m:
+    case M.Machine{ps, c, s}:
+      ps
+
+def canon_parts() -> +List<M.Part>:
+  parts_of(canon())
+
+def sub_zero(k: Nat) -> {Nat.sub(k, 0n) == k : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+p:
+      {==}
+
+def r0() -> M.After:
+  M.After{M.state_of(M.init(canon_job())), M.Report{0n, 0n, 0n}}
+
+# n = 1 + k copies, each fed 1.5 coal and 3 sand per second: the job's feeds
+# are the canonical ones with numbers scaled by 1 + jc and 1 + js.
+def made_job(t: Nat, +wn: Nat, +wp: Nat, +cn: Nat, +cp: Nat, +sn: Nat, +sp: Nat, +k: Nat, +jc: Nat, +js: Nat,
+  +ec: {cn == Nat.mul(3n, 1n+jc) : Nat}, +hc: {Nat.mul(1n+k, 1n+cp) == Nat.mul(2n, 1n+jc) : Nat},
+  +es: {sn == Nat.mul(3n, 1n+js) : Nat}, +hs: {Nat.mul(1n+k, 1n+sp) == 1n+js : Nat}) ->
+    {C.made(~M.Live, ~M.step, ~M.silicon, t,
+       M.init(Runs.job(R.Request{R.Rate{wn, wp}, R.Rate{cn, cp}, R.Rate{sn, sp}}, print(), 1n+k))) ==
+     C.made(~M.Live, ~M.step, ~M.silicon, t, M.init(canon_job())) : Nat}:
+  made_after(t, r0(), canon_parts(), 1n, 2n, 3n, 119n, 3n, 59n,
+    cn, Nat.add(Nat.add(cp, Nat.mul(Nat.sub(k, 0n), 1n+cp)), Nat.mul(59n, 1n+Nat.add(cp, Nat.mul(Nat.sub(k, 0n), 1n+cp)))),
+    sn, Nat.add(Nat.add(sp, Nat.mul(Nat.sub(k, 0n), 1n+sp)), Nat.mul(59n, 1n+Nat.add(sp, Nat.mul(Nat.sub(k, 0n), 1n+sp)))),
+    jc, js, ec,
+    %Equal.sym(Nat, Nat.sub(k, 0n), k, sub_zero(k)) :
+      {Nat.mul(60n, Nat.mul(1n+_, 1n+cp)) == Nat.mul(120n, 1n+jc) : Nat}
+    Equal.trans(Nat, Nat.mul(60n, Nat.mul(1n+k, 1n+cp)), Nat.mul(60n, Nat.mul(2n, 1n+jc)), Nat.mul(120n, 1n+jc),
+      Equal.cong(Nat, Nat, z => Nat.mul(60n, z), Nat.mul(1n+k, 1n+cp), Nat.mul(2n, 1n+jc), hc),
+      Equal.sym(Nat, Nat.mul(Nat.mul(60n, 2n), 1n+jc), Nat.mul(60n, Nat.mul(2n, 1n+jc)), A.mul_assoc(60n, 2n, 1n+jc))),
+    es,
+    %Equal.sym(Nat, Nat.sub(k, 0n), k, sub_zero(k)) :
+      {Nat.mul(60n, Nat.mul(1n+_, 1n+sp)) == Nat.mul(60n, 1n+js) : Nat}
+    Equal.cong(Nat, Nat, z => Nat.mul(60n, z), Nat.mul(1n+k, 1n+sp), 1n+js, hs))
+
+def le_rw(-a: Nat, -a2: Nat, -b: Nat, -b2: Nat, ea: {a == a2 : Nat}, eb: {b == b2 : Nat},
+  h: {Nat.is_le(a, b) == True{} : Bool}) -> {Nat.is_le(a2, b2) == True{} : Bool}:
+  %ea : {Nat.is_le(_, b2) == True{} : Bool}
+  %eb : {Nat.is_le(a, _) == True{} : Bool}
+  h
+
+# t <= 40 m + c0 and 40 wn <= n 60 (1 + wp) (Best.Enough) give wn t <= 60 (1 + wp) n m + wn c0.
+def arith(+wn: Nat, +wp: Nat, +n: Nat, +t: Nat, +m: Nat, +c0: Nat,
+  h0: I.covers(Nat.mul(1n, t), Nat.add(Nat.mul(40n, m), c0)),
+  he: {Nat.is_le(Nat.mul(wn, 40n), Nat.mul(n, Nat.mul(60n, 1n+wp))) == True{} : Bool}) ->
+    I.covers(Nat.mul(wn, t), Nat.add(Nat.mul(Nat.mul(60n, 1n+wp), Nat.mul(n, m)), Nat.mul(wn, c0))):
+  +h1 = le_rw(Nat.mul(1n, t), t, Nat.add(Nat.mul(40n, m), c0), Nat.add(Nat.mul(40n, m), c0), A.one_mul(t), {==},
+    A.le_of_covers(Nat.mul(1n, t), Nat.add(Nat.mul(40n, m), c0), h0))
+  s1 = le_rw(Nat.mul(wn, t), Nat.mul(wn, t), Nat.mul(wn, Nat.add(Nat.mul(40n, m), c0)),
+    Nat.add(Nat.mul(wn, Nat.mul(40n, m)), Nat.mul(wn, c0)), {==}, A.mul_add(wn, Nat.mul(40n, m), c0),
+    A.mul_le_mul_l(wn, t, Nat.add(Nat.mul(40n, m), c0), h1))
+  g2 = le_rw(Nat.mul(wn, 40n), Nat.mul(40n, wn), Nat.mul(n, Nat.mul(60n, 1n+wp)), Nat.mul(Nat.mul(60n, 1n+wp), n),
+    A.mul_comm(wn, 40n), A.mul_comm(n, Nat.mul(60n, 1n+wp)), he)
+  g4 = le_rw(Nat.mul(Nat.mul(40n, wn), m), Nat.mul(wn, Nat.mul(40n, m)),
+    Nat.mul(Nat.mul(Nat.mul(60n, 1n+wp), n), m), Nat.mul(Nat.mul(60n, 1n+wp), Nat.mul(n, m)),
+    Equal.trans(Nat, Nat.mul(Nat.mul(40n, wn), m), Nat.mul(Nat.mul(wn, 40n), m), Nat.mul(wn, Nat.mul(40n, m)),
+      Equal.cong(Nat, Nat, z => Nat.mul(z, m), Nat.mul(40n, wn), Nat.mul(wn, 40n), A.mul_comm(40n, wn)),
+      A.mul_assoc(wn, 40n, m)),
+    A.mul_assoc(Nat.mul(60n, 1n+wp), n, m),
+    A.mul_le_mul_r(Nat.mul(40n, wn), Nat.mul(Nat.mul(60n, 1n+wp), n), m, g2))
+  A.covers_of_le(Nat.mul(wn, t), Nat.add(Nat.mul(Nat.mul(60n, 1n+wp), Nat.mul(n, m)), Nat.mul(wn, c0)),
+    A.le_trans(Nat.mul(wn, t), Nat.add(Nat.mul(wn, Nat.mul(40n, m)), Nat.mul(wn, c0)),
+      Nat.add(Nat.mul(Nat.mul(60n, 1n+wp), Nat.mul(n, m)), Nat.mul(wn, c0)), s1,
+      A.add_le_add_r(Nat.mul(wn, Nat.mul(40n, m)), Nat.mul(Nat.mul(60n, 1n+wp), Nat.mul(n, m)), Nat.mul(wn, c0), g4)))
+
+def delivers_from(+wn: Nat, +wp: Nat, +cn: Nat, +cp: Nat, +sn: Nat, +sp: Nat, +k: Nat, +jc: Nat, +js: Nat,
+  +he: {Nat.is_le(Nat.mul(wn, 40n), Nat.mul(1n+k, Nat.mul(60n, 1n+wp))) == True{} : Bool},
+  +ec: {cn == Nat.mul(3n, 1n+jc) : Nat}, +hc: {Nat.mul(1n+k, 1n+cp) == Nat.mul(2n, 1n+jc) : Nat},
+  +es: {sn == Nat.mul(3n, 1n+js) : Nat}, +hs: {Nat.mul(1n+k, 1n+sp) == 1n+js : Nat},
+  cr: C.sustained(~M.Live, ~M.step, ~M.silicon, 1n, 40n, M.init(canon_job()))) ->
+    Same.Delivers(R.Request{R.Rate{wn, wp}, R.Rate{cn, cp}, R.Rate{sn, sp}}, print(), 1n+k):
+  (+c0, f) = cr
+  +x = M.init(Runs.job(R.Request{R.Rate{wn, wp}, R.Rate{cn, cp}, R.Rate{sn, sp}}, print(), 1n+k))
+  (Nat.mul(wn, c0), +t =>
+    %Equal.sym(Nat, V.fleet_made(~M.Live, ~M.step, ~M.silicon, t, V.copies(M.Live, 1n+k, x)),
+      Nat.mul(1n+k, C.made(~M.Live, ~M.step, ~M.silicon, t, x)),
+      V.copies_made(~M.Live, ~M.step, ~M.silicon, t, 1n+k, x)) :
+      I.covers(Nat.mul(wn, t), Nat.add(Nat.mul(Nat.mul(60n, 1n+wp), _), Nat.mul(wn, c0)))
+    %Equal.sym(Nat, C.made(~M.Live, ~M.step, ~M.silicon, t, x),
+      C.made(~M.Live, ~M.step, ~M.silicon, t, M.init(canon_job())),
+      made_job(t, wn, wp, cn, cp, sn, sp, k, jc, js, ec, hc, es, hs)) :
+      I.covers(Nat.mul(wn, t), Nat.add(Nat.mul(Nat.mul(60n, 1n+wp), Nat.mul(1n+k, _)), Nat.mul(wn, c0)))
+    arith(wn, wp, 1n+k, t, C.made(~M.Live, ~M.step, ~M.silicon, t, M.init(canon_job())), c0, f(t), he))
+
+def delivers_exact(+wn: Nat, +wp: Nat, +cn: Nat, +cp: Nat, +sn: Nat, +sp: Nat, +k: Nat, +jc: Nat, +js: Nat,
+  +he: {Nat.is_le(Nat.mul(wn, 40n), Nat.mul(1n+k, Nat.mul(60n, 1n+wp))) == True{} : Bool},
+  +ec: {cn == Nat.mul(3n, 1n+jc) : Nat}, +hc: {Nat.mul(1n+k, 1n+cp) == Nat.mul(2n, 1n+jc) : Nat},
+  +es: {sn == Nat.mul(3n, 1n+js) : Nat}, +hs: {Nat.mul(1n+k, 1n+sp) == 1n+js : Nat}) ->
+    Same.Delivers(R.Request{R.Rate{wn, wp}, R.Rate{cn, cp}, R.Rate{sn, sp}}, print(), 1n+k):
+  delivers_from(wn, wp, cn, cp, sn, sp, k, jc, js, he, ec, hc, es, hs, canon_rate())
+
+# The law
+# -------
+
+# Each of the n copies is fed exactly 1.5 coal and 3 sand per second:
+# coal = 1.5 n and sand = 3 n, with the factors that scale the canonical feed.
+def Exact(q: R.Request, n: Nat) -> Type:
+  match q n:
+    case R.Request{w, R.Rate{cn, cp}, R.Rate{sn, sp}} 1n+k:
+      &jc:Nat -> &js:Nat -> {cn == Nat.mul(3n, 1n+jc) : Nat} & {Nat.mul(1n+k, 1n+cp) == Nat.mul(2n, 1n+jc) : Nat} &
+        {sn == Nat.mul(3n, 1n+js) : Nat} & {Nat.mul(1n+k, 1n+sp) == 1n+js : Nat}
+    case R.Request{w, c, s} 0n:
+      Empty
+
+def from_exact(+wn: Nat, +wp: Nat, +cn: Nat, +cp: Nat, +sn: Nat, +sp: Nat, +k: Nat,
+  +he: {Nat.is_le(Nat.mul(wn, 40n), Nat.mul(1n+k, Nat.mul(60n, 1n+wp))) == True{} : Bool},
+  exact: Exact(R.Request{R.Rate{wn, wp}, R.Rate{cn, cp}, R.Rate{sn, sp}}, 1n+k)) ->
+    Same.Delivers(R.Request{R.Rate{wn, wp}, R.Rate{cn, cp}, R.Rate{sn, sp}}, print(), 1n+k):
+  (jc, js, ec, hc, es, hs) = exact
+  delivers_exact(wn, wp, cn, cp, sn, sp, k, jc, js, he, ec, hc, es, hs)
+
+def no_copies(e: Best.Yes(Nat.is_lt(0n, 0n))) -> Empty:
+  A.false_true(e)
+
+# Best.Seed() with one more hypothesis, Exact(q, n). Best.Seed() itself, for
+# every rate that Supply.Fits allows, is NOT proved here: see REPORT.md.
+law seed_exact:
+  for q: R.Request
+  for wants: Best.Wants(q)
+  for fits: Supply.Fits(q)
+  for n: Nat
+  for least: Best.Least(q, n)
+  for exact: Exact(q, n)
+  Runs.runs(q, Best.oven(), n)
+
+def seed_exact(q, wants, fits, n, least, exact):
+  match q n:
+    case R.Request{R.Rate{+wn, +wp}, R.Rate{+cn, +cp}, R.Rate{+sn, +sp}} 1n++k:
+      (pos, (enough, low)) = least
+      Same.frugal(R.Request{R.Rate{wn, wp}, R.Rate{cn, cp}, R.Rate{sn, sp}}, Best.oven(), 1n+k,
+        from_exact(wn, wp, cn, cp, sn, sp, k, enough, exact))
+    case R.Request{w, c, s} 0n:
+      (pos, rest) = least
+      Empty.absurd(Runs.runs(R.Request{w, c, s}, Best.oven(), 0n), no_copies(pos))
+
+# Runtime fallback for any request: decide n copies by finding the cycle.
+def seed(+q: R.Request, +n: Nat) -> Runs.runs(q, Best.oven(), n) | (Runs.runs(q, Best.oven(), n) -> Empty):
+  Runs.decide(q, Best.oven(), n)
+
+# What Lift.possible needs from a proof that n > 0 copies run.
+def start(+q: R.Request, +n: Nat, pos: Best.Yes(Nat.is_lt(0n, n)), works: Runs.runs(q, Best.oven(), n)) ->
+    Lift.possible(Game.Layout, R.Request, l => Msch.valid(l), r => l => k => Runs.runs(r, l, k), P.w, P.h, P.items,
+      q, Nat.mul(n, 8n), Nat.mul(n, 66n)):
+  (Best.oven(), n, pos, print_valid(), works, {==}, {==})
