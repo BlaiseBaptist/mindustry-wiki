@@ -716,6 +716,9 @@ pub struct Lay {
     /// A merged port whose bank cannot hand its items on to the collector.
     #[serde(skip)]
     pub stuck_merge: bool,
+    /// Hand-made layout whose relays the shrinker would misread.
+    #[serde(skip)]
+    pub fixed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rows: Option<Vec<LayRow>>,
     #[serde(skip_serializing_if = "Option::is_none")]
