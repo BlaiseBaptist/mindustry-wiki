@@ -21,7 +21,7 @@ function call(port, method, path, { headers = {}, body } = {}) {
     const req = request({ host: '127.0.0.1', port, method, path, headers: { Host: `localhost:${port}`, ...headers } }, res => {
       let data = '';
       res.on('data', d => { data += d; });
-      res.on('end', () => { let json = null; try { json = JSON.parse(data); } catch {} resolve({ status: res.statusCode, json }); });
+      res.on('end', () => { let json = null; try { json = JSON.parse(data); } catch {} resolve({ status: res.statusCode, headers: res.headers, json }); });
     });
     req.on('error', reject);
     // Send the whole body at once so Node sets Content-Length instead of chunking.
@@ -70,6 +70,12 @@ test('the local site is admin; Funnel, proxied and rebound requests are not', as
   assert.equal((await session({ Host: `127.0.0.1:${port}`, 'X-Forwarded-Proto': 'https' })).admin, false, 'through the nginx front proxy');
   assert.deepEqual(await session({ 'X-Forwarded-For': '100.64.0.2', 'X-Forwarded-Host': 'mini.ts.net', 'Tailscale-User-Login': 'me@example.com' }),
     { admin: true, login: 'me@example.com', local: false });
+});
+
+test('scripts may compile the blueprint WebAssembly but not call eval', async t => {
+  const { headers } = await call(await start(t), 'GET', '/');
+  const [, sources] = headers['content-security-policy'].match(/script-src ([^;]*)/);
+  assert.deepEqual(sources.split(' '), ["'self'", "'wasm-unsafe-eval'"]);
 });
 
 test('the local site can delete any blueprint; the public site only its own', async t => {
