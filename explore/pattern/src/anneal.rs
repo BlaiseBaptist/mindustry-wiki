@@ -173,3 +173,70 @@ pub fn search(w: i32, h: i32, k: usize, iters: u64, seed: u64, restarts: u64) ->
     }
     None
 }
+
+/// A strip cell of h x p repeated m times along x. Smelters stay inside the cell.
+pub fn tile_cell(cell: &Grid, m: i32) -> Grid {
+    let (h, p) = (cell.h, cell.w);
+    let mut g = Grid { w: p * m, h, c: vec![0; (p * m * h) as usize] };
+    for r in 0..m {
+        for y in 0..h {
+            for x in 0..p {
+                g.c[(y * p * m + r * p + x) as usize] = cell.c[(y * p + x) as usize];
+            }
+        }
+    }
+    g
+}
+
+/// Annealing over a periodic cell: the energy is that of m copies side by side.
+pub fn search_periodic(h: i32, p: i32, s: usize, m: i32, iters: u64, seed: u64, restarts: u64) -> Option<Grid> {
+    let mut rng = Rng(seed | 1);
+    let k = s * m as usize;
+    let mut tried = std::collections::HashSet::new();
+    for _ in 0..restarts {
+        let mut g = Grid { w: p, h, c: vec![0; (p * h) as usize] };
+        for _ in 0..s * 6 {
+            if g.count() >= s {
+                break;
+            }
+            let (x, y) = (rng.below((p - 1) as u64) as i32, rng.below((h - 1) as u64) as i32);
+            if (0..2).all(|dy| (0..2).all(|dx| g.c[((y + dy) * p + x + dx) as usize] == 0)) {
+                g.put_smelter(x, y);
+            }
+        }
+        let (mut e, _) = energy(&tile_cell(&g, m), k);
+        for it in 0..iters {
+            let temp = 2.0 * (1.0 - it as f64 / iters as f64) + 0.02;
+            let mut g2 = g.clone();
+            for _ in 0..1 + rng.below(2) {
+                let r = rng.below(100);
+                let (x, y) = (rng.below(p as u64) as i32, rng.below(h as u64) as i32);
+                if r < 55 {
+                    let v = 1 + rng.below(4) as u8 + if rng.below(5) == 0 { 4 } else { 0 };
+                    g2.put(x, y, v);
+                } else if r < 67 {
+                    g2.put(x, y, 0);
+                } else if r < 75 {
+                    g2.put(x, y, 9);
+                } else if r < 90 {
+                    if x < p - 1 && y < h - 1 {
+                        g2.put_smelter(x, y);
+                    }
+                } else if g2.c[(y * p + x) as usize] >= 10 {
+                    g2.clear_smelter_at(x, y);
+                }
+            }
+            let (e2, l2) = energy(&tile_cell(&g2, m), k);
+            if e2 <= e || rng.unit() < ((e - e2) / temp).exp() {
+                g = g2;
+                e = e2;
+                if violations_only(&l2, k) && tried.insert(g.c.clone()) {
+                    if verify(&l2, Timing::Nominal, 0, 400_000).ok && verify(&l2, Timing::Nominal, 1, 400_000).ok {
+                        return Some(g);
+                    }
+                }
+            }
+        }
+    }
+    None
+}

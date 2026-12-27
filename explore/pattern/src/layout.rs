@@ -477,6 +477,42 @@ impl Layout {
         self.grid_node = g;
         let mut count = vec![0usize; ns];
         count[g] = 1;
+        // Phase 1: a tree over the nodes from the grid node (touching or linked).
+        let mut on = vec![false; ns];
+        on[g] = true;
+        let mut queue = std::collections::VecDeque::from([g]);
+        while let Some(n) = queue.pop_front() {
+            for m in 0..ns {
+                if on[m] {
+                    continue;
+                }
+                let touching = (nodes[n].0 - nodes[m].0).abs() + (nodes[n].1 - nodes[m].1).abs() == 1;
+                if touching {
+                    on[m] = true;
+                    queue.push_back(m);
+                } else if node_range(nodes[n], nodes[m]) && count[n] < 9 && count[m] < 9 {
+                    on[m] = true;
+                    count[n] += 1;
+                    count[m] += 1;
+                    self.links.push((n, Target::Node(m)));
+                    self.links.push((m, Target::Node(n)));
+                    queue.push_back(m);
+                }
+            }
+        }
+        // Phase 2: each smelter not yet powered to the in-range node with most room.
+        let (powered, _) = self.power();
+        for k in 0..self.smelters.len() {
+            if powered[k] {
+                continue;
+            }
+            let best = (0..ns).filter(|&n| on[n] && count[n] < 10 && smelter_range(nodes[n], self.smelters[k])).min_by_key(|&n| count[n]);
+            if let Some(n) = best {
+                count[n] += 1;
+                self.links.push((n, Target::Smelter(k)));
+            }
+        }
+        // Phase 3: greedy, for what is left (bridges through smelters).
         loop {
             let (powered, _) = self.power();
             if powered.iter().all(|p| *p) {
