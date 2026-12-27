@@ -2787,3 +2787,44 @@ def vsome(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +i: Nat, +c: M.Cel
       {==}, {==}),
     cook_info(List.get(&2, M.Part, P, i), c, P, port, i, {==}, tl_get(cells, i, P, port, 0n, c, g, tc)),
     ac, fl)
+
+def vnone(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +i: Nat, +cells: +List<M.Cell>,
+  +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool,
+  inv: RI(P, port, q0, M.Work{cells, done, i <> rest, sold, wrong, lost})) ->
+    RI(P, port, q0, M.Work{cells, i <> done, rest, sold, wrong, True{}}):
+  (fine, r1) = inv
+  (tc, r2) = r1
+  (ac, fl) = r2
+  (+b, f) = fl
+  (fine, (tc, (ac, keep_fl(b, P, port, q0, i, rest, Nat.add(phi(cells), Nat.mul(sold, 40n)),
+    Nat.add(phi(cells), Nat.mul(sold, 40n)), rest, f, A.le_refl(Nat.add(phi(cells), Nat.mul(sold, 40n))), (True{}, {==})))))
+
+def vis_cell(cell: Maybe<&2, M.Cell>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +i: Nat, +fire: Bool,
+  +cells: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool,
+  +g: {List.get(&2, M.Cell, cells, i) == cell : Maybe<&2, M.Cell>}, +np: M.Yes(nominal(P)),
+  inv: RI(P, port, q0, M.Work{cells, done, i <> rest, sold, wrong, lost})) ->
+    RI(P, port, q0, M.visit(cell, List.get(&2, M.Part, P, i), i, fire, M.Work{cells, done, rest, sold, wrong, lost})):
+  match cell:
+    case None{}:
+      vnone(P, port, q0, i, cells, done, rest, sold, wrong, lost, inv)
+    case Some{+c}:
+      vsome(P, port, q0, i, c, fire, cells, done, rest, sold, wrong, lost, g, np, inv)
+
+# The whole update order.
+def run_ok(fuel: Nat, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +fire: Bool, w: M.Work,
+  +np: M.Yes(nominal(P)), inv: RI(P, port, q0, w)) -> RI(P, port, q0, M.run(fuel, P, fire, w)):
+  match fuel:
+    case 0n:
+      match w:
+        case M.Work{cells, done, Nil{}, sold, wrong, lost}:
+          inv
+        case M.Work{cells, done, Con{i, rest}, sold, wrong, lost}:
+          inv
+    case 1n++f:
+      match w:
+        case M.Work{cells, done, Nil{}, sold, wrong, lost}:
+          inv
+        case M.Work{+cells, +done, Con{+i, +rest}, +sold, +wrong, +lost}:
+          run_ok(f, P, port, q0, fire, M.visit(List.get(&2, M.Cell, cells, i), List.get(&2, M.Part, P, i), i, fire,
+              M.Work{cells, done, rest, sold, wrong, lost}), np,
+            vis_cell(List.get(&2, M.Cell, cells, i), P, port, q0, i, fire, cells, done, rest, sold, wrong, lost, {==}, np, inv))
