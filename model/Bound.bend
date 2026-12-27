@@ -1628,6 +1628,116 @@ def kinds_put(+cells: +List<M.Cell>, +P: +List<M.Part>, +i: Nat, +c: M.Cell, -k0
        ek)),
     fk)
 
+# ---- The smelters of an order, in order ----
+
+def ofl.if(b: Nat, +x: Nat, r: +List<Nat>) -> +List<Nat>:
+  match b:
+    case 0n:
+      r
+    case 1n+k:
+      x <> r
+
+def ofl(+P: +List<M.Part>, xs: +List<Nat>) -> +List<Nat>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+x, t}:
+      ofl.if(bump(List.get(&2, M.Part, P, x)), x, ofl(P, t))
+
+def P_bit(b: Bool) -> Nat:
+  match b:
+    case True{}:
+      1n
+    case False{}:
+      0n
+
+def eqb(+x: Nat, +o: Nat) -> Nat:
+  P_bit(Nat.is_eq(x, o))
+
+def cnt(+o: Nat, xs: +List<Nat>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{+x, t}:
+      Nat.add(eqb(x, o), cnt(o, t))
+
+def bump01(p: Maybe<&2, M.Part>) -> {bump(p) == 0n : Nat} | {bump(p) == 1n : Nat}:
+  match p:
+    case None{}:
+      Inl{{==}}
+    case Some{M.Track{speed, exit, aligned}}:
+      Inl{{==}}
+    case Some{M.Oven{on, gain, full, outs}}:
+      Inr{{==}}
+    case Some{M.Fixed{}}:
+      Inl{{==}}
+
+def ow_cnt0(c: Bool, +P: +List<M.Part>, +x: Nat, +r: Nat, z: {bump(List.get(&2, M.Part, P, x)) == 0n : Nat}) ->
+    {Nat.add(ow.if(c, P, x), r) == r : Nat}:
+  match c:
+    case True{}:
+      %Equal.sym(Nat, bump(List.get(&2, M.Part, P, x)), 0n, z) : {Nat.add(_, r) == r : Nat}
+      {==}
+    case False{}:
+      {==}
+
+def ow_cnt1(c: Bool, +P: +List<M.Part>, +x: Nat, +r: Nat, z: {bump(List.get(&2, M.Part, P, x)) == 1n : Nat}) ->
+    {Nat.add(ow.if(c, P, x), r) == Nat.add(P_bit(c), r) : Nat}:
+  match c:
+    case True{}:
+      %Equal.sym(Nat, bump(List.get(&2, M.Part, P, x)), 1n, z) : {Nat.add(_, r) == 1n+r : Nat}
+      {==}
+    case False{}:
+      {==}
+
+def occ_step(+P: +List<M.Part>, +o: Nat, +x: Nat, +t: +List<Nat>,
+  d: {bump(List.get(&2, M.Part, P, x)) == 0n : Nat} | {bump(List.get(&2, M.Part, P, x)) == 1n : Nat}) ->
+    {Nat.add(ow(P, o, x), cnt(o, ofl(P, t))) == cnt(o, ofl(P, x <> t)) : Nat}:
+  match d:
+    case Inl{+z}:
+      %Equal.sym(Nat, bump(List.get(&2, M.Part, P, x)), 0n, z) : {Nat.add(ow(P, o, x), cnt(o, ofl(P, t))) == cnt(o, ofl.if(_, x, ofl(P, t))) : Nat}
+      ow_cnt0(Nat.is_eq(x, o), P, x, cnt(o, ofl(P, t)), z)
+    case Inr{+z}:
+      %Equal.sym(Nat, bump(List.get(&2, M.Part, P, x)), 1n, z) : {Nat.add(ow(P, o, x), cnt(o, ofl(P, t))) == cnt(o, ofl.if(_, x, ofl(P, t))) : Nat}
+      ow_cnt1(Nat.is_eq(x, o), P, x, cnt(o, ofl(P, t)), z)
+
+# Counting o in the order is counting it among the order's smelters.
+def occ_ofl(+P: +List<M.Part>, +o: Nat, xs: +List<Nat>) -> {occ(P, o, xs) == cnt(o, ofl(P, xs)) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      Equal.trans(Nat, Nat.add(ow(P, o, x), occ(P, o, t)), Nat.add(ow(P, o, x), cnt(o, ofl(P, t))),
+        cnt(o, ofl(P, x <> t)),
+        Equal.cong(Nat, Nat, z => Nat.add(ow(P, o, x), z), occ(P, o, t), cnt(o, ofl(P, t)), occ_ofl(P, o, t)),
+        occ_step(P, o, x, t, bump01(List.get(&2, M.Part, P, x))))
+
+def occ_same(+P: +List<M.Part>, +o: Nat, +xs: +List<Nat>, +ys: +List<Nat>,
+  e: {ofl(P, xs) == ofl(P, ys) : +List<Nat>}) -> {occ(P, o, xs) == occ(P, o, ys) : Nat}:
+  Equal.trans(Nat, occ(P, o, xs), cnt(o, ofl(P, xs)), occ(P, o, ys), occ_ofl(P, o, xs),
+    Equal.trans(Nat, cnt(o, ofl(P, xs)), cnt(o, ofl(P, ys)), occ(P, o, ys),
+      Equal.cong(+List<Nat>, Nat, z => cnt(o, z), ofl(P, xs), ofl(P, ys), e),
+      Equal.sym(Nat, occ(P, o, ys), cnt(o, ofl(P, ys)), occ_ofl(P, o, ys))))
+
+def ofl_snoc(+P: +List<M.Part>, +i: Nat, todo: +List<Nat>, +z: {bump(List.get(&2, M.Part, P, i)) == 0n : Nat}) ->
+    {ofl(P, List.append(&2, Nat, todo, [i])) == ofl(P, todo) : +List<Nat>}:
+  match todo:
+    case Nil{}:
+      %Equal.sym(Nat, bump(List.get(&2, M.Part, P, i)), 0n, z) : {ofl.if(_, i, Nil{}) == Nil{} : +List<Nat>}
+      {==}
+    case Con{+x, +t}:
+      Equal.cong(+List<Nat>, +List<Nat>, r => ofl.if(bump(List.get(&2, M.Part, P, x)), x, r),
+        ofl(P, List.append(&2, Nat, t, [i])), ofl(P, t), ofl_snoc(P, i, t, z))
+
+def ofl_wake(woke: Bool, +P: +List<M.Part>, +i: Nat, todo: +List<Nat>,
+  z: M.Yes(woke) -> {bump(List.get(&2, M.Part, P, i)) == 0n : Nat}) ->
+    {ofl(P, M.wake(woke, i, todo)) == ofl(P, todo) : +List<Nat>}:
+  match woke:
+    case True{}:
+      ofl_snoc(P, i, todo, z({==}))
+    case False{}:
+      {==}
+
 # ---- Coal through one cell update ----
 
 def wc(w: M.Work) -> +List<M.Cell>:
@@ -1648,31 +1758,31 @@ def wq(w: M.Work) -> +List<Nat>:
 def CIn(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +w: M.Work) -> Data:
   M.Both(Taint(P, port, wc(w)), {ckinds(wc(w)) == pkinds(P) : +List<Sort>})
 
-# v after w: coal still on the walk, sorts kept, done kept, smelter o as often queued.
-def CoalW(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +w: M.Work, +v: M.Work) -> Data:
-  M.Both(CIn(P, port, v), M.Both({wd(v) == wd(w) : +List<Nat>}, {occ(P, o, wq(v)) == occ(P, o, wq(w)) : Nat}))
+# v after w: coal still on the walk, sorts kept, done kept, the same smelters queued.
+def CoalW(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +w: M.Work, +v: M.Work) -> Data:
+  M.Both(CIn(P, port, v), M.Both({wd(v) == wd(w) : +List<Nat>}, {ofl(P, wq(v)) == ofl(P, wq(w)) : +List<Nat>}))
 
-def CoalOff(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +w: M.Work, ov: Maybe<&2, M.Work>) -> Data:
+def CoalOff(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +w: M.Work, ov: Maybe<&2, M.Work>) -> Data:
   match ov:
     case None{}:
       Unit
     case Some{+v}:
-      CoalW(P, port, o, w, v)
+      CoalW(P, port, w, v)
 
-def coalw_refl(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +w: M.Work, ci: CIn(P, port, w)) ->
-    CoalW(P, port, o, w, w):
+def coalw_refl(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +w: M.Work, ci: CIn(P, port, w)) ->
+    CoalW(P, port, w, w):
   (ci, ({==}, {==}))
 
-def coalw_trans(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +w: M.Work, +v: M.Work, +u: M.Work,
-  a: CoalW(P, port, o, w, v), b: CoalW(P, port, o, v, u)) -> CoalW(P, port, o, w, u):
+def coalw_trans(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +w: M.Work, +v: M.Work, +u: M.Work,
+  a: CoalW(P, port, w, v), b: CoalW(P, port, v, u)) -> CoalW(P, port, w, u):
   (ca, ra) = a
   (da, qa) = ra
   (cb, rb) = b
   (db, qb) = rb
   (cb, (Equal.trans(+List<Nat>, wd(u), wd(v), wd(w), db, da),
-    Equal.trans(Nat, occ(P, o, wq(u)), occ(P, o, wq(v)), occ(P, o, wq(w)), qb, qa)))
+    Equal.trans(+List<Nat>, ofl(P, wq(u)), ofl(P, wq(v)), ofl(P, wq(w)), qb, qa)))
 
-def cin_of(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +w: M.Work, +v: M.Work, a: CoalW(P, port, o, w, v)) ->
+def cin_of(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +w: M.Work, +v: M.Work, a: CoalW(P, port, w, v)) ->
     CIn(P, port, v):
   (ca, ra) = a
   ca
@@ -1817,12 +1927,12 @@ def recv_pick(+P: +List<M.Part>, +port: Maybe<&2, Nat>,
     case Inr{hi}:
       use_tb(is_coal(item), P, port, k, hi, src)
 
-def stored_c(got: Maybe<&2, M.Cell>, +woke: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +k: Nat,
+def stored_c(got: Maybe<&2, M.Cell>, +woke: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +k: Nat,
   +item: M.Item, +c: M.Cell, +cells: +List<M.Cell>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat,
   +wrong: Bool, +lost: Bool, +ew: {M.asleep(c) == woke : Bool}, rh: RecvH(c, item, got),
   +g: {List.get(&2, M.Cell, cells, k) == Some{c} : Maybe<&2, M.Cell>},
   ci: CIn(P, port, M.Work{cells, done, todo, sold, wrong, lost}), +src: TB(is_coal(item), P, port, k)) ->
-    CoalOff(P, port, o, M.Work{cells, done, todo, sold, wrong, lost},
+    CoalOff(P, port, M.Work{cells, done, todo, sold, wrong, lost},
       M.stored(got, woke, k, M.Work{cells, done, todo, sold, wrong, lost})):
   match got:
     case None{}:
@@ -1834,23 +1944,23 @@ def stored_c(got: Maybe<&2, M.Cell>, +woke: Bool, +P: +List<M.Part>, +port: Mayb
           h => recv_pick(P, port, cells, k, c, item,
             or_split(holds(c), is_coal(item), imp_use(holds(c2), holds(c) || is_coal(item), im, h)), g, t, src)),
         kinds_put(cells, P, k, c2, kind(c), fk, kc2, sort_at(cells, pkinds(P), k, c, g, fk))),
-       ({==}, occ_wake(woke, P, o, k, todo, yw => belt_zero(P, cells, k, c, woke, g, fk, ew, yw))))
+       ({==}, ofl_wake(woke, P, k, todo, yw => belt_zero(P, cells, k, c, woke, g, fk, ew, yw))))
 
-def hand_c(target: Maybe<&2, M.Cell>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +k: Nat, +side: Bool,
+def hand_c(target: Maybe<&2, M.Cell>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +k: Nat, +side: Bool,
   +item: M.Item, +cells: +List<M.Cell>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +wrong: Bool,
   +lost: Bool, +g: {List.get(&2, M.Cell, cells, k) == target : Maybe<&2, M.Cell>},
   ci: CIn(P, port, M.Work{cells, done, todo, sold, wrong, lost}), src: TB(is_coal(item), P, port, k)) ->
-    CoalOff(P, port, o, M.Work{cells, done, todo, sold, wrong, lost},
+    CoalOff(P, port, M.Work{cells, done, todo, sold, wrong, lost},
       M.hand(target, k, side, item, M.Work{cells, done, todo, sold, wrong, lost})):
   match target:
     case None{}:
       Unit{}
     case Some{+c}:
-      stored_c(M.receive(c, side, item), M.asleep(c), P, port, o, k, item, c, cells, done, todo, sold, wrong, lost,
+      stored_c(M.receive(c, side, item), M.asleep(c), P, port, k, item, c, cells, done, todo, sold, wrong, lost,
         {==}, recv_h(c, side, item), g, ci, src)
 
-def ship_c(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, item: M.Item, w: M.Work, ci: CIn(P, port, w)) ->
-    CoalOff(P, port, o, w, Some{M.ship(item, w)}):
+def ship_c(+P: +List<M.Part>, +port: Maybe<&2, Nat>, item: M.Item, w: M.Work, ci: CIn(P, port, w)) ->
+    CoalOff(P, port, w, Some{M.ship(item, w)}):
   match item w:
     case M.Silicon{} M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
       (ci, ({==}, {==}))
@@ -1867,40 +1977,40 @@ def ExitS(+P: +List<M.Part>, +port: Maybe<&2, Nat>, exit: M.Exit, +b: Bool) -> D
     case o:
       Unit
 
-def offer_c(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, exit: M.Exit, +item: M.Item, w: M.Work,
-  ci: CIn(P, port, w), src: ExitS(P, port, exit, is_coal(item))) -> CoalOff(P, port, o, w, M.offer(exit, item, w)):
+def offer_c(+P: +List<M.Part>, +port: Maybe<&2, Nat>, exit: M.Exit, +item: M.Item, w: M.Work,
+  ci: CIn(P, port, w), src: ExitS(P, port, exit, is_coal(item))) -> CoalOff(P, port, w, M.offer(exit, item, w)):
   match exit:
     case M.Wall{}:
       Unit{}
     case M.Sink{}:
-      ship_c(P, port, o, item, w, ci)
+      ship_c(P, port, item, w, ci)
     case M.Into{+k, +side}:
       match w:
         case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
-          hand_c(List.get(&2, M.Cell, cells, k), P, port, o, k, side, item, cells, done, todo, sold, wrong, lost,
+          hand_c(List.get(&2, M.Cell, cells, k), P, port, k, side, item, cells, done, todo, sold, wrong, lost,
             {==}, ci, src)
 
-def exits_c(end: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +exit: M.Exit, +item: M.Item, +w: M.Work,
-  ci: CIn(P, port, w), src: ExitS(P, port, exit, is_coal(item))) -> CoalOff(P, port, o, w, M.exits(end, exit, item, w)):
+def exits_c(end: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +exit: M.Exit, +item: M.Item, +w: M.Work,
+  ci: CIn(P, port, w), src: ExitS(P, port, exit, is_coal(item))) -> CoalOff(P, port, w, M.exits(end, exit, item, w)):
   match end:
     case True{}:
-      offer_c(P, port, o, exit, item, w, ci, src)
+      offer_c(P, port, exit, item, w, ci, src)
     case False{}:
       Unit{}
 
 # ---- Coal on belts ----
 
-def CoalMoved(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +w: M.Work, r: M.Moved) -> Data:
+def CoalMoved(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +w: M.Work, r: M.Moved) -> Data:
   match r:
     case M.Moved{+c, +v}:
-      M.Both(TB(holds(c), P, port, i), CoalW(P, port, o, w, v))
+      M.Both(TB(holds(c), P, port, i), CoalW(P, port, w, v))
 
-def moved_c_after(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +w: M.Work, +v: M.Work, r: M.Moved,
-  cw: CoalW(P, port, o, w, v), cm: CoalMoved(P, port, o, i, v, r)) -> CoalMoved(P, port, o, i, w, r):
+def moved_c_after(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +w: M.Work, +v: M.Work, r: M.Moved,
+  cw: CoalW(P, port, w, v), cm: CoalMoved(P, port, i, v, r)) -> CoalMoved(P, port, i, w, r):
   match r:
     case M.Moved{+c, +u}:
       (h, cu) = cm
-      (h, coalw_trans(P, port, o, w, v, u, cw, cu))
+      (h, coalw_trans(P, port, w, v, u, cw, cu))
 
 def ExitN(+P: +List<M.Part>, exit: M.Exit, +i: Nat) -> Data:
   match exit:
@@ -1923,89 +2033,89 @@ def src_of(exit: M.Exit, b: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: 
     case M.Sink{}:
       Unit{}
 
-def one_go_c(left: Maybe<&2, M.Work>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +a: M.Item,
-  +p: U32, +w: M.Work, off: CoalOff(P, port, o, w, left), ha: TB(is_coal(a), P, port, i), ci: CIn(P, port, w)) ->
-    CoalMoved(P, port, o, i, w, M.one.go(left, a, p, w)):
+def one_go_c(left: Maybe<&2, M.Work>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +a: M.Item,
+  +p: U32, +w: M.Work, off: CoalOff(P, port, w, left), ha: TB(is_coal(a), P, port, i), ci: CIn(P, port, w)) ->
+    CoalMoved(P, port, i, w, M.one.go(left, a, p, w)):
   match left:
     case Some{+v}:
       (Unit{}, off)
     case None{}:
-      (ha, coalw_refl(P, port, o, w, ci))
+      (ha, coalw_refl(P, port, w, ci))
 
-def move1_c(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +a: M.Item, +p: U32, +exit: M.Exit,
+def move1_c(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +a: M.Item, +p: U32, +exit: M.Exit,
   +w: M.Work, +ha: TB(is_coal(a), P, port, i), nx: ExitN(P, exit, i), +ci: CIn(P, port, w)) ->
-    CoalMoved(P, port, o, i, w, M.move1(a, p, exit, w)):
-  one_go_c(M.leave(p, exit, a, w), P, port, o, i, a, p, w,
-    exits_c(U32.is_le(M.one(), p), P, port, o, exit, a, w, ci, src_of(exit, is_coal(a), P, port, i, ha, nx)), ha, ci)
+    CoalMoved(P, port, i, w, M.move1(a, p, exit, w)):
+  one_go_c(M.leave(p, exit, a, w), P, port, i, a, p, w,
+    exits_c(U32.is_le(M.one(), p), P, port, exit, a, w, ci, src_of(exit, is_coal(a), P, port, i, ha, nx)), ha, ci)
 
-def two_go_c(left: Maybe<&2, M.Work>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +a: M.Item,
+def two_go_c(left: Maybe<&2, M.Work>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +a: M.Item,
   +p: U32, +b: M.Item, +q: U32, +speed: U32, +limit: U32, +exit: M.Exit, +w: M.Work,
-  off: CoalOff(P, port, o, w, left), ha: TB(is_coal(a), P, port, i), hb: TB(is_coal(b), P, port, i),
+  off: CoalOff(P, port, w, left), ha: TB(is_coal(a), P, port, i), hb: TB(is_coal(b), P, port, i),
   nx: ExitN(P, exit, i), ci: CIn(P, port, w)) ->
-    CoalMoved(P, port, o, i, w, M.two.go(left, a, p, b, q, speed, limit, exit, w)):
+    CoalMoved(P, port, i, w, M.two.go(left, a, p, b, q, speed, limit, exit, w)):
   match left:
     case Some{+v}:
       (+cv, rv) = off
-      moved_c_after(P, port, o, i, w, v, M.move1(b, M.lead(q, speed, limit), exit, v), (cv, rv),
-        move1_c(P, port, o, i, b, M.lead(q, speed, limit), exit, v, hb, nx, cv))
+      moved_c_after(P, port, i, w, v, M.move1(b, M.lead(q, speed, limit), exit, v), (cv, rv),
+        move1_c(P, port, i, b, M.lead(q, speed, limit), exit, v, hb, nx, cv))
     case None{}:
-      (tb_or(is_coal(a), is_coal(b), P, port, i, ha, hb), coalw_refl(P, port, o, w, ci))
+      (tb_or(is_coal(a), is_coal(b), P, port, i, ha, hb), coalw_refl(P, port, w, ci))
 
-def move2_c(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +a: M.Item, +p: U32, +b: M.Item, +q: U32,
+def move2_c(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +a: M.Item, +p: U32, +b: M.Item, +q: U32,
   +speed: U32, +limit: U32, +exit: M.Exit, +w: M.Work, +ha: TB(is_coal(a), P, port, i),
   hb: TB(is_coal(b), P, port, i), +nx: ExitN(P, exit, i), +ci: CIn(P, port, w)) ->
-    CoalMoved(P, port, o, i, w, M.move2(a, p, b, q, speed, limit, exit, w)):
-  two_go_c(M.leave(p, exit, a, w), P, port, o, i, a, p, b, q, speed, limit, exit, w,
-    exits_c(U32.is_le(M.one(), p), P, port, o, exit, a, w, ci, src_of(exit, is_coal(a), P, port, i, ha, nx)),
+    CoalMoved(P, port, i, w, M.move2(a, p, b, q, speed, limit, exit, w)):
+  two_go_c(M.leave(p, exit, a, w), P, port, i, a, p, b, q, speed, limit, exit, w,
+    exits_c(U32.is_le(M.one(), p), P, port, exit, a, w, ci, src_of(exit, is_coal(a), P, port, i, ha, nx)),
     ha, hb, nx, ci)
 
-def three_go_c(left: Maybe<&2, M.Work>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +a: M.Item,
+def three_go_c(left: Maybe<&2, M.Work>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +a: M.Item,
   +p: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32, +speed: U32, +limit: U32, +exit: M.Exit, +w: M.Work,
-  off: CoalOff(P, port, o, w, left), ha: TB(is_coal(a), P, port, i), hb: TB(is_coal(b), P, port, i),
+  off: CoalOff(P, port, w, left), ha: TB(is_coal(a), P, port, i), hb: TB(is_coal(b), P, port, i),
   hc: TB(is_coal(c), P, port, i), nx: ExitN(P, exit, i), ci: CIn(P, port, w)) ->
-    CoalMoved(P, port, o, i, w, M.three.go(left, a, p, b, q, c, r, speed, limit, exit, w)):
+    CoalMoved(P, port, i, w, M.three.go(left, a, p, b, q, c, r, speed, limit, exit, w)):
   match left:
     case Some{+v}:
       (+cv, rv) = off
-      moved_c_after(P, port, o, i, w, v, M.move2(b, M.lead(q, speed, limit), c, r, speed, limit, exit, v), (cv, rv),
-        move2_c(P, port, o, i, b, M.lead(q, speed, limit), c, r, speed, limit, exit, v, hb, hc, nx, cv))
+      moved_c_after(P, port, i, w, v, M.move2(b, M.lead(q, speed, limit), c, r, speed, limit, exit, v), (cv, rv),
+        move2_c(P, port, i, b, M.lead(q, speed, limit), c, r, speed, limit, exit, v, hb, hc, nx, cv))
     case None{}:
       (tb_or(is_coal(a), is_coal(b) || is_coal(c), P, port, i, ha, tb_or(is_coal(b), is_coal(c), P, port, i, hb, hc)),
-       coalw_refl(P, port, o, w, ci))
+       coalw_refl(P, port, w, ci))
 
-def move3_c(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +a: M.Item, +p: U32, +b: M.Item, +q: U32,
+def move3_c(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +a: M.Item, +p: U32, +b: M.Item, +q: U32,
   +c: M.Item, +r: U32, +speed: U32, +limit: U32, +exit: M.Exit, +w: M.Work, +ha: TB(is_coal(a), P, port, i),
   hb: TB(is_coal(b), P, port, i), hc: TB(is_coal(c), P, port, i), +nx: ExitN(P, exit, i), +ci: CIn(P, port, w)) ->
-    CoalMoved(P, port, o, i, w, M.move3(a, p, b, q, c, r, speed, limit, exit, w)):
-  three_go_c(M.leave(p, exit, a, w), P, port, o, i, a, p, b, q, c, r, speed, limit, exit, w,
-    exits_c(U32.is_le(M.one(), p), P, port, o, exit, a, w, ci, src_of(exit, is_coal(a), P, port, i, ha, nx)),
+    CoalMoved(P, port, i, w, M.move3(a, p, b, q, c, r, speed, limit, exit, w)):
+  three_go_c(M.leave(p, exit, a, w), P, port, i, a, p, b, q, c, r, speed, limit, exit, w,
+    exits_c(U32.is_le(M.one(), p), P, port, exit, a, w, ci, src_of(exit, is_coal(a), P, port, i, ha, nx)),
     ha, hb, hc, nx, ci)
 
-def roll_c(load: M.Load, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +nap: Nat, +speed: U32,
+def roll_c(load: M.Load, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +nap: Nat, +speed: U32,
   +exit: M.Exit, +limit: U32, +w: M.Work, +hl: TB(holdsl(load), P, port, i), nx: ExitN(P, exit, i),
-  ci: CIn(P, port, w)) -> CoalMoved(P, port, o, i, w, M.roll(load, nap, speed, exit, limit, w)):
+  ci: CIn(P, port, w)) -> CoalMoved(P, port, i, w, M.roll(load, nap, speed, exit, limit, w)):
   match load:
     case M.Empty{}:
-      (Unit{}, coalw_refl(P, port, o, w, ci))
+      (Unit{}, coalw_refl(P, port, w, ci))
     case M.One{+a, +p}:
-      move1_c(P, port, o, i, a, M.lead(p, speed, limit), exit, w, hl, nx, ci)
+      move1_c(P, port, i, a, M.lead(p, speed, limit), exit, w, hl, nx, ci)
     case M.Two{+a, +p, +b, +q}:
-      move2_c(P, port, o, i, a, M.lead(p, speed, limit), b, q, speed, limit, exit, w,
+      move2_c(P, port, i, a, M.lead(p, speed, limit), b, q, speed, limit, exit, w,
         tb_l(is_coal(a), is_coal(b), P, port, i, hl), tb_r(is_coal(a), is_coal(b), P, port, i, hl), nx, ci)
     case M.Three{+a, +p, +b, +q, +c, +r}:
-      move3_c(P, port, o, i, a, M.lead(p, speed, limit), b, q, c, r, speed, limit, exit, w,
+      move3_c(P, port, i, a, M.lead(p, speed, limit), b, q, c, r, speed, limit, exit, w,
         tb_l(is_coal(a), is_coal(b) || is_coal(c), P, port, i, hl),
         tb_l(is_coal(b), is_coal(c), P, port, i, tb_r(is_coal(a), is_coal(b) || is_coal(c), P, port, i, hl)),
         tb_r(is_coal(b), is_coal(c), P, port, i, tb_r(is_coal(a), is_coal(b) || is_coal(c), P, port, i, hl)), nx, ci)
 
 # ---- Coal at smelters: they only ever send silicon ----
 
-def SentC(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +w: M.Work, s: Maybe<&2, M.Sent>) -> Data:
+def SentC(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +w: M.Work, s: Maybe<&2, M.Sent>) -> Data:
   match s:
     case None{}:
       Unit
     case Some{M.Sent{t, +v}}:
-      CoalW(P, port, o, w, v)
+      CoalW(P, port, w, v)
 
 def sil_src(exit: M.Exit, +P: +List<M.Part>, +port: Maybe<&2, Nat>) -> ExitS(P, port, exit, False{}):
   match exit:
@@ -2016,98 +2126,98 @@ def sil_src(exit: M.Exit, +P: +List<M.Part>, +port: Maybe<&2, Nat>) -> ExitS(P, 
     case M.Sink{}:
       Unit{}
 
-def due_c(now: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +exit: M.Exit, +w: M.Work,
-  ci: CIn(P, port, w)) -> CoalOff(P, port, o, w, M.due(now, exit, w)):
+def due_c(now: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +exit: M.Exit, +w: M.Work,
+  ci: CIn(P, port, w)) -> CoalOff(P, port, w, M.due(now, exit, w)):
   match now:
     case True{}:
-      offer_c(P, port, o, exit, M.Silicon{}, w, ci, sil_src(exit, P, port))
+      offer_c(P, port, exit, M.Silicon{}, w, ci, sil_src(exit, P, port))
     case False{}:
       Unit{}
 
-def try_c(sent: Maybe<&2, M.Work>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +k: Nat,
-  -rest: Unit -> Maybe<&2, M.Sent>, +w: M.Work, off: CoalOff(P, port, o, w, sent),
-  more: SentC(P, port, o, w, rest(Unit{}))) -> SentC(P, port, o, w, M.try(sent, k, rest)):
+def try_c(sent: Maybe<&2, M.Work>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +k: Nat,
+  -rest: Unit -> Maybe<&2, M.Sent>, +w: M.Work, off: CoalOff(P, port, w, sent),
+  more: SentC(P, port, w, rest(Unit{}))) -> SentC(P, port, w, M.try(sent, k, rest)):
   match sent:
     case Some{+v}:
       off
     case None{}:
       more
 
-def seek_c(outs: +List<M.Exit>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +k: Nat, +turn: Nat, +late: Bool,
-  +w: M.Work, +ci: CIn(P, port, w)) -> SentC(P, port, o, w, M.seek(outs, k, turn, late, w)):
+def seek_c(outs: +List<M.Exit>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +k: Nat, +turn: Nat, +late: Bool,
+  +w: M.Work, +ci: CIn(P, port, w)) -> SentC(P, port, w, M.seek(outs, k, turn, late, w)):
   match outs:
     case Nil{}:
       Unit{}
     case Con{+x, +rest}:
-      try_c(M.due(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), x, w), P, port, o, k,
+      try_c(M.due(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), x, w), P, port, k,
         u => M.seek(rest, 1n+k, turn, late, w), w,
-        due_c(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), P, port, o, x, w, ci),
-        seek_c(rest, P, port, o, 1n+k, turn, late, w, ci))
+        due_c(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), P, port, x, w, ci),
+        seek_c(rest, P, port, 1n+k, turn, late, w, ci))
 
-def or_early_c(found: Maybe<&2, M.Sent>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +outs: +List<M.Exit>,
-  +turn: Nat, +w: M.Work, f: SentC(P, port, o, w, found), ci: CIn(P, port, w)) ->
-    SentC(P, port, o, w, M.or_early(found, outs, turn, w)):
+def or_early_c(found: Maybe<&2, M.Sent>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +outs: +List<M.Exit>,
+  +turn: Nat, +w: M.Work, f: SentC(P, port, w, found), ci: CIn(P, port, w)) ->
+    SentC(P, port, w, M.or_early(found, outs, turn, w)):
   match found:
     case Some{M.Sent{+t, +v}}:
       f
     case None{}:
-      seek_c(outs, P, port, o, 0n, turn, False{}, w, ci)
+      seek_c(outs, P, port, 0n, turn, False{}, w, ci)
 
-def unload_c(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +outs: +List<M.Exit>, +turn: Nat, +w: M.Work,
-  +ci: CIn(P, port, w)) -> SentC(P, port, o, w, M.unload(outs, turn, w)):
-  or_early_c(M.seek(outs, 0n, turn, True{}, w), P, port, o, outs, turn, w,
-    seek_c(outs, P, port, o, 0n, turn, True{}, w, ci), ci)
+def unload_c(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +outs: +List<M.Exit>, +turn: Nat, +w: M.Work,
+  +ci: CIn(P, port, w)) -> SentC(P, port, w, M.unload(outs, turn, w)):
+  or_early_c(M.seek(outs, 0n, turn, True{}, w), P, port, outs, turn, w,
+    seek_c(outs, P, port, 0n, turn, True{}, w, ci), ci)
 
-def crafted_c(out: Maybe<&2, M.Sent>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +coal: Nat,
-  +sand: Nat, +made: Nat, +progress: U32, +turn: Nat, +w: M.Work, so: SentC(P, port, o, w, out),
+def crafted_c(out: Maybe<&2, M.Sent>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +coal: Nat,
+  +sand: Nat, +made: Nat, +progress: U32, +turn: Nat, +w: M.Work, so: SentC(P, port, w, out),
   hc: TB(pos(coal), P, port, i), ci: CIn(P, port, w)) ->
-    CoalMoved(P, port, o, i, w, M.crafted(out, coal, sand, made, progress, turn, w)):
+    CoalMoved(P, port, i, w, M.crafted(out, coal, sand, made, progress, turn, w)):
   match out:
     case Some{M.Sent{+t, +v}}:
       (hc, so)
     case None{}:
-      (hc, coalw_refl(P, port, o, w, ci))
+      (hc, coalw_refl(P, port, w, ci))
 
-def heat_c(u: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +c: Nat, +s: Nat, +made: Nat,
+def heat_c(u: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +c: Nat, +s: Nat, +made: Nat,
   +p: U32, +full: U32, +turn: Nat, +outs: +List<M.Exit>, +w: M.Work, +ri: Reach(P, port, i), +ci: CIn(P, port, w)) ->
-    CoalMoved(P, port, o, i, w, M.heat(u, c, s, made, p, full, turn, outs, w)):
+    CoalMoved(P, port, i, w, M.heat(u, c, s, made, p, full, turn, outs, w)):
   match u:
     case True{}:
-      (ri, coalw_refl(P, port, o, w, ci))
+      (ri, coalw_refl(P, port, w, ci))
     case False{}:
-      crafted_c(M.unload(outs, turn, w), P, port, o, i, c, s, made, M.within((p - full : U32)), turn, w,
-        unload_c(P, port, o, outs, turn, w, ci), tb_any(pos(c), P, port, i, ri), ci)
+      crafted_c(M.unload(outs, turn, w), P, port, i, c, s, made, M.within((p - full : U32)), turn, w,
+        unload_c(P, port, outs, turn, w, ci), tb_any(pos(c), P, port, i, ri), ci)
 
-def cook_c(ready: Bool, coal: Nat, sand: Nat, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat,
+def cook_c(ready: Bool, coal: Nat, sand: Nat, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat,
   +made: Nat, +progress: U32, +turn: Nat, +gain: U32, +full: U32, +outs: +List<M.Exit>, +w: M.Work,
   +ri: Reach(P, port, i), +ci: CIn(P, port, w)) ->
-    CoalMoved(P, port, o, i, w, M.cook(ready, coal, sand, made, progress, turn, gain, full, outs, w)):
+    CoalMoved(P, port, i, w, M.cook(ready, coal, sand, made, progress, turn, gain, full, outs, w)):
   match ready coal sand:
     case True{} 1n++c 2n++s:
-      heat_c(U32.is_lt(M.rounded((progress + gain : U32)), full), P, port, o, i, c, s, made,
+      heat_c(U32.is_lt(M.rounded((progress + gain : U32)), full), P, port, i, c, s, made,
         M.rounded((progress + gain : U32)), full, turn, outs, w, ri, ci)
     case True{} 0n s:
-      (Unit{}, coalw_refl(P, port, o, w, ci))
+      (Unit{}, coalw_refl(P, port, w, ci))
     case True{} 1n++c 0n:
-      (ri, coalw_refl(P, port, o, w, ci))
+      (ri, coalw_refl(P, port, w, ci))
     case True{} 1n++c 1n:
-      (ri, coalw_refl(P, port, o, w, ci))
+      (ri, coalw_refl(P, port, w, ci))
     case False{} c s:
-      (tb_any(pos(c), P, port, i, ri), coalw_refl(P, port, o, w, ci))
+      (tb_any(pos(c), P, port, i, ri), coalw_refl(P, port, w, ci))
 
-def dumped_c(out: Maybe<&2, M.Sent>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +coal: Nat,
-  +sand: Nat, +made: Nat, +progress: U32, +turn: Nat, +v: M.Work, +w: M.Work, so: SentC(P, port, o, v, out),
-  hc: TB(pos(coal), P, port, i), cw: CoalW(P, port, o, w, v)) ->
-    CoalMoved(P, port, o, i, w, M.dumped(out, coal, sand, made, progress, turn, v)):
+def dumped_c(out: Maybe<&2, M.Sent>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +coal: Nat,
+  +sand: Nat, +made: Nat, +progress: U32, +turn: Nat, +v: M.Work, +w: M.Work, so: SentC(P, port, v, out),
+  hc: TB(pos(coal), P, port, i), cw: CoalW(P, port, w, v)) ->
+    CoalMoved(P, port, i, w, M.dumped(out, coal, sand, made, progress, turn, v)):
   match out:
     case Some{M.Sent{+t, +u}}:
-      (hc, coalw_trans(P, port, o, w, v, u, cw, so))
+      (hc, coalw_trans(P, port, w, v, u, cw, so))
     case None{}:
       (hc, cw)
 
 # Dumping keeps the coal count.
-def dump_c(fire: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +outs: +List<M.Exit>, r: M.Moved,
-  +w: M.Work, cm: CoalMoved(P, port, o, i, w, r)) -> CoalMoved(P, port, o, i, w, M.dump(fire, outs, r)):
+def dump_c(fire: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +outs: +List<M.Exit>, r: M.Moved,
+  +w: M.Work, cm: CoalMoved(P, port, i, w, r)) -> CoalMoved(P, port, i, w, M.dump(fire, outs, r)):
   match fire:
     case False{}:
       cm
@@ -2115,8 +2225,8 @@ def dump_c(fire: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Na
       match r:
         case M.Moved{M.Smelt{+coal, +sand, 1n++made, +progress, +turn}, +v}:
           (hc, +cw) = cm
-          dumped_c(M.unload(outs, turn, v), P, port, o, i, coal, sand, made, progress, turn, v, w,
-            unload_c(P, port, o, outs, turn, v, cin_of(P, port, o, w, v, cw)), hc, cw)
+          dumped_c(M.unload(outs, turn, v), P, port, i, coal, sand, made, progress, turn, v, w,
+            unload_c(P, port, outs, turn, v, cin_of(P, port, w, v, cw)), hc, cw)
         case M.Moved{M.Smelt{+coal, +sand, 0n, +progress, +turn}, +v}:
           cm
         case M.Moved{M.Belt{+load, +low, +nap}, +v}:
@@ -2124,17 +2234,17 @@ def dump_c(fire: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Na
         case M.Moved{M.Still{}, +v}:
           cm
 
-def cook0_c(ready: Bool, fire: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat, +sand: Nat,
+def cook0_c(ready: Bool, fire: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +sand: Nat,
   +made: Nat, +progress: U32, +turn: Nat, +gain: U32, +full: U32, +outs: +List<M.Exit>, +w: M.Work,
   ci: CIn(P, port, w)) ->
-    CoalMoved(P, port, o, i, w, M.dump(fire, outs, M.cook(ready, 0n, sand, made, progress, turn, gain, full, outs, w))):
+    CoalMoved(P, port, i, w, M.dump(fire, outs, M.cook(ready, 0n, sand, made, progress, turn, gain, full, outs, w))):
   match ready:
     case True{}:
-      dump_c(fire, P, port, o, i, outs, M.Moved{M.Smelt{0n, sand, made, progress, turn}, w}, w,
-        (Unit{}, coalw_refl(P, port, o, w, ci)))
+      dump_c(fire, P, port, i, outs, M.Moved{M.Smelt{0n, sand, made, progress, turn}, w}, w,
+        (Unit{}, coalw_refl(P, port, w, ci)))
     case False{}:
-      dump_c(fire, P, port, o, i, outs, M.Moved{M.Smelt{0n, sand, made, progress, turn}, w}, w,
-        (Unit{}, coalw_refl(P, port, o, w, ci)))
+      dump_c(fire, P, port, i, outs, M.Moved{M.Smelt{0n, sand, made, progress, turn}, w}, w,
+        (Unit{}, coalw_refl(P, port, w, ci)))
 
 def exit_n(exit: M.Exit, +P: +List<M.Part>, +i: Nat, +speed: U32, +aligned: Bool,
   gp: {List.get(&2, M.Part, P, i) == Some{M.Track{speed, exit, aligned}} : Maybe<&2, M.Part>}) -> ExitN(P, exit, i):
@@ -2148,35 +2258,111 @@ def exit_n(exit: M.Exit, +P: +List<M.Part>, +i: Nat, +speed: U32, +aligned: Bool
       Unit{}
 
 # One update of the cell at i keeps coal on the walk.
-def update_c(part: Maybe<&2, M.Part>, c: M.Cell, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +o: Nat, +i: Nat,
+def update_c(part: Maybe<&2, M.Part>, c: M.Cell, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat,
   +fire: Bool, +w: M.Work, gp: {List.get(&2, M.Part, P, i) == part : Maybe<&2, M.Part>},
-  hc: TB(holds(c), P, port, i), ci: CIn(P, port, w)) -> CoalMoved(P, port, o, i, w, M.update(part, c, fire, w)):
+  hc: TB(holds(c), P, port, i), ci: CIn(P, port, w)) -> CoalMoved(P, port, i, w, M.update(part, c, fire, w)):
   match part:
     case None{}:
-      (hc, coalw_refl(P, port, o, w, ci))
+      (hc, coalw_refl(P, port, w, ci))
     case Some{M.Fixed{}}:
-      (hc, coalw_refl(P, port, o, w, ci))
+      (hc, coalw_refl(P, port, w, ci))
     case Some{M.Track{+speed, +exit, +aligned}}:
       match c:
         case M.Belt{+load, +low, +nap}:
           match w:
             case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
-              roll_c(load, P, port, o, i, nap, speed, exit, M.limit(aligned, exit, cells),
+              roll_c(load, P, port, i, nap, speed, exit, M.limit(aligned, exit, cells),
                 M.Work{cells, done, todo, sold, wrong, lost}, hc, exit_n(exit, P, i, speed, aligned, gp), ci)
         case M.Smelt{+coal, +sand, +made, +progress, +turn}:
-          (hc, coalw_refl(P, port, o, w, ci))
+          (hc, coalw_refl(P, port, w, ci))
         case M.Still{}:
-          (hc, coalw_refl(P, port, o, w, ci))
+          (hc, coalw_refl(P, port, w, ci))
     case Some{M.Oven{+on, +gain, +full, +outs}}:
       match c:
         case M.Smelt{0n, +sand, +made, +progress, +turn}:
-          cook0_c(on && Nat.is_lt(made, 10n), fire, P, port, o, i, sand, made, progress, turn, gain, full, outs, w, ci)
+          cook0_c(on && Nat.is_lt(made, 10n), fire, P, port, i, sand, made, progress, turn, gain, full, outs, w, ci)
         case M.Smelt{1n++k, +sand, +made, +progress, +turn}:
-          dump_c(fire, P, port, o, i, outs,
+          dump_c(fire, P, port, i, outs,
             M.cook(on && Nat.is_lt(made, 10n), 1n+k, sand, made, progress, turn, gain, full, outs, w), w,
-            cook_c(on && Nat.is_lt(made, 10n), 1n+k, sand, P, port, o, i, made, progress, turn, gain, full, outs, w,
+            cook_c(on && Nat.is_lt(made, 10n), 1n+k, sand, P, port, i, made, progress, turn, gain, full, outs, w,
               hc, ci))
         case M.Belt{+load, +low, +nap}:
-          (hc, coalw_refl(P, port, o, w, ci))
+          (hc, coalw_refl(P, port, w, ci))
         case M.Still{}:
-          (hc, coalw_refl(P, port, o, w, ci))
+          (hc, coalw_refl(P, port, w, ci))
+
+# ---- The potential grows only where a smelter holds coal ----
+
+def posn(n: Nat) -> Nat:
+  match n:
+    case 0n:
+      0n
+    case 1n+k:
+      1n
+
+def cookc(c: M.Cell) -> Nat:
+  match c:
+    case M.Smelt{coal, sand, made, progress, turn}:
+      posn(coal)
+    case o:
+      0n
+
+def cookb(p: Maybe<&2, M.Part>, c: M.Cell) -> Nat:
+  match p:
+    case Some{M.Oven{on, gain, full, outs}}:
+      cookc(c)
+    case o:
+      0n
+
+def cook0_ok(ready: Bool, fire: Bool, +P: +List<M.Part>, +e: Maybe<&2, Nat>, +sand: Nat, +made: Nat,
+  +progress: U32, +turn: Nat, +gain: U32, +full: U32, +outs: +List<M.Exit>, +w: M.Work,
+  +sc: M.Yes(smallc(M.Smelt{0n, sand, made, progress, turn})), +fine: Fine(P, w)) ->
+    MovedOk(P, e, KSmelt{}, w, sv(made, progress),
+      M.dump(fire, outs, M.cook(ready, 0n, sand, made, progress, turn, gain, full, outs, w))):
+  match ready:
+    case True{}:
+      dump_ok(fire, P, e, outs, M.Moved{M.Smelt{0n, sand, made, progress, turn}, w}, w, sv(made, progress),
+        moved_stay(P, e, M.Smelt{0n, sand, made, progress, turn}, w, sc, fine))
+    case False{}:
+      dump_ok(fire, P, e, outs, M.Moved{M.Smelt{0n, sand, made, progress, turn}, w}, w, sv(made, progress),
+        moved_stay(P, e, M.Smelt{0n, sand, made, progress, turn}, w, sc, fine))
+
+def update2_ok(part: Maybe<&2, M.Part>, c: M.Cell, +P: +List<M.Part>, +e: Maybe<&2, Nat>, +fire: Bool, +w: M.Work,
+  np: M.Yes(nomm(part)), sc: M.Yes(smallc(c)), +fine: Fine(P, w)) ->
+    MovedOk(P, e, kind(c), w, Nat.add(cookb(part, c), cellv(c)), M.update(part, c, fire, w)):
+  match part:
+    case None{}:
+      moved_stay(P, e, c, w, sc, fine)
+    case Some{M.Fixed{}}:
+      moved_stay(P, e, c, w, sc, fine)
+    case Some{M.Track{+speed, +exit, +aligned}}:
+      match c:
+        case M.Belt{+load, +low, +nap}:
+          match w:
+            case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
+              roll_ok(load, P, e, nap, speed, exit, M.limit(aligned, exit, cells),
+                M.Work{cells, done, todo, sold, wrong, lost}, fine)
+        case M.Smelt{+coal, +sand, +made, +progress, +turn}:
+          moved_stay(P, e, M.Smelt{coal, sand, made, progress, turn}, w, sc, fine)
+        case M.Still{}:
+          moved_stay(P, e, M.Still{}, w, sc, fine)
+    case Some{M.Oven{+on, +gain, +full, +outs}}:
+      match c:
+        case M.Smelt{0n, +sand, +made, +progress, +turn}:
+          cook0_ok(on && Nat.is_lt(made, 10n), fire, P, e, sand, made, progress, turn, gain, full, outs, w, sc, fine)
+        case M.Smelt{1n++k, +sand, +made, +progress, +turn}:
+          +np2 = np
+          %Equal.sym(U32, gain, 1, M.u32_sound(gain, 1, M.left(U32.is_eq(gain, 1), U32.is_eq(full, 40), np2))) :
+            MovedOk(P, e, KSmelt{}, w, 1n+sv(made, progress), M.dump(fire, outs,
+              M.cook(on && Nat.is_lt(made, 10n), 1n+k, sand, made, progress, turn, _, full, outs, w)))
+          %Equal.sym(U32, full, 40, M.u32_sound(full, 40, M.right(U32.is_eq(gain, 1), U32.is_eq(full, 40), np2))) :
+            MovedOk(P, e, KSmelt{}, w, 1n+sv(made, progress), M.dump(fire, outs,
+              M.cook(on && Nat.is_lt(made, 10n), 1n+k, sand, made, progress, turn, 1, _, outs, w)))
+          dump_ok(fire, P, e, outs,
+            M.cook(on && Nat.is_lt(made, 10n), 1n+k, sand, made, progress, turn, 1, 40, outs, w),
+            w, 1n+sv(made, progress),
+            cook_ok(on && Nat.is_lt(made, 10n), 1n+k, sand, P, e, made, progress, turn, outs, w, sc, fine))
+        case M.Belt{+load, +low, +nap}:
+          moved_stay(P, e, M.Belt{load, low, nap}, w, sc, fine)
+        case M.Still{}:
+          moved_stay(P, e, M.Still{}, w, sc, fine)
