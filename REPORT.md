@@ -1,8 +1,25 @@
-# Feeds: Best.Seed for every enough feed rate (interim)
+# Feeds: Best.Seed for every feed that fits (interim, not finished)
 
-Status: setup done, work in progress.
+Setup: bend 2.0.41 and lean 4.34.0 sha256 matched (lean resumed with curl -C -
+after a reset). `$BEND model/Runs.bend --verdict`: ALL PROOFS CHECK.
 
-- bend-2.0.41-linux-x64.tar.gz sha256 dd76436b...e25b: matched.
-- lean-4.34.0-linux.tar.zst sha256 caaa9835...646b: matched (first download was
-  cut off by a connection reset; resumed with curl -C - and the checksum matched).
-- `$BEND model/Runs.bend --verdict` printed: ALL PROOFS CHECK (38 s).
+## Proved so far (each file: `$BEND <file> --verdict` printed ALL PROOFS CHECK)
+
+model/Feeds.bend reduces Best.Seed() to one fact about a single copy:
+
+    def live(cn: Nat, cp: Nat, sn: Nat, sp: Nat) -> M.Live
+    def Core() -> Type:
+      @cn:Nat -> @cp:Nat -> @sn:Nat -> @sp:Nat -> @a:Nat -> @d:Nat ->
+        Best.Yes(Nat.is_le(Nat.mul(a, 1n+cp), Nat.mul(cn, d))) ->
+        Best.Yes(Nat.is_le(Nat.mul(Nat.mul(2n, a), 1n+sp), Nat.mul(sn, d))) ->
+        Best.Yes(Nat.is_le(Nat.mul(40n, a), d)) ->
+        C.sustained(~M.Live, ~M.step, ~M.silicon, a, d, live(cn, cp, sn, sp))
+    def seed_of(core: Core()) -> Best.Seed()
+
+model/FeedsTick.bend: start of the tick bridge (a belt feeding the smelter
+touches only cell 0: roll0 and the move/exit lemmas under it).
+
+## Missing
+
+Core itself (the throughput of one copy at any rate). Best.Seed() is not yet
+proved without the Core argument. No law of type Best.Seed() exists yet.
