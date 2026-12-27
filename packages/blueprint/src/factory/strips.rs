@@ -424,7 +424,10 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool,
     let count = (rate / cap - 1e-9).ceil() as i32;
     let per = rate / f64::from(count);
     let paired = 2.0 * per > source.boost.max(1.0) + 1e-9;
-    let stride = match (sandwich, paired) { (true, true) => 7, (true, false) => 5, (false, true) => 9, (false, false) => 6 };
+    // A lone silicon smelter sits above its own surge smelter. Leave a
+    // gap before the next row so it cannot also feed the next surge smelter.
+    let row_gap = i32::from(sandwich && !paired);
+    let stride = if sandwich && paired { 7 } else if paired { 9 } else { 6 };
     let fuel_pf = od.and_then(|o| o.internal.as_ref()).and_then(|r| r.get("phase-fabric")).copied().unwrap_or(0.0);
     if od.and_then(|o| o.internal.as_ref()).is_some_and(|r| r.keys().any(|k| k != "phase-fabric")) {
         return None;
@@ -441,7 +444,7 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool,
         Some(o) if o.block == "overdrive-dome" && o.size == 3 => if fuel_pf > 0.0 { 6 + i32::from(sandwich) } else { 3 },
         _ => return None,
     };
-    let end = start + stride * rows + if mid.is_some() { 2 } else { 0 };
+    let end = start + stride * rows - row_gap + if mid.is_some() { 2 } else { 0 };
     if end > 64 { return None }
     for i in 0..count {
         let side = if i % columns == 0 { 1 } else { -1 };
@@ -700,6 +703,13 @@ mod tests {
         }
         assert_eq!(lay.ports.products["surge-alloy"].rate, 9.6);
         assert!(lay.ports.excess.is_none());
+
+        // Two single-producer cells in a column must not let a producer
+        // offer silicon to the neighboring cell's surge smelter.
+        let low_feed = feed(&p, 9.6, &Default::default());
+        let cols = [false, true].map(|double| build(Family::Surge, &low_feed, None, double, true).unwrap());
+        assert_eq!((cols[0].width, cols[0].height), (5, 11));
+        assert_eq!((cols[1].width, cols[1].height), (9, 5));
     }
 
     #[test]
