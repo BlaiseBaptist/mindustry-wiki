@@ -2568,3 +2568,117 @@ def bump_lt(P: +List<M.Part>, i: Nat, e: {bump(List.get(&2, M.Part, P, i)) == 1n
       {==}
     case Con{p, t} 1n+q:
       bump_lt(t, q, e)
+
+# ---- At most one cook per tick ----
+
+def Cooked(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +m: Nat, +todo: +List<Nat>) -> Data:
+  Sigma<&2, &2, Nat, x => M.Both(Le(m, 1n+q0), M.Both(Reach(P, port, x),
+    M.Both({nxt(List.get(&2, M.Part, P, x)) == None{} : Maybe<&2, Nat>}, {occ(P, x, todo) == 0n : Nat})))>
+
+# The work measure is within q0, or within 1 + q0 after the one smelter x cooked
+# and left the queue.
+def FL(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +m: Nat, +todo: +List<Nat>) -> Data:
+  OrD(Le(m, q0), Cooked(P, port, q0, m, todo))
+
+def CookI(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat, +b: Nat) -> Data:
+  OrD({b == 0n : Nat}, M.Both({b == 1n : Nat}, M.Both(Reach(P, port, i),
+    M.Both({nxt(List.get(&2, M.Part, P, i)) == None{} : Maybe<&2, Nat>}, {bump(List.get(&2, M.Part, P, i)) == 1n : Nat}))))
+
+def cook_cell(c: M.Cell, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat,
+  +np: {nxt(List.get(&2, M.Part, P, i)) == None{} : Maybe<&2, Nat>},
+  +bp: {bump(List.get(&2, M.Part, P, i)) == 1n : Nat}, hc: TB(holds(c), P, port, i)) -> CookI(P, port, i, cookc(c)):
+  match c:
+    case M.Smelt{0n, sand, made, progress, turn}:
+      (True{}, {==})
+    case M.Smelt{1n+k, sand, made, progress, turn}:
+      (False{}, ({==}, (hc, (np, bp))))
+    case M.Belt{load, low, nap}:
+      (True{}, {==})
+    case M.Still{}:
+      (True{}, {==})
+
+def cook_info(part: Maybe<&2, M.Part>, c: M.Cell, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +i: Nat,
+  +gp: {List.get(&2, M.Part, P, i) == part : Maybe<&2, M.Part>}, hc: TB(holds(c), P, port, i)) ->
+    CookI(P, port, i, cookb(part, c)):
+  match part:
+    case Some{M.Oven{+on, +gain, +full, +outs}}:
+      cook_cell(c, P, port, i,
+        Equal.cong(Maybe<&2, M.Part>, Maybe<&2, Nat>, p => nxt(p), List.get(&2, M.Part, P, i), Some{M.Oven{on, gain, full, outs}}, gp),
+        Equal.cong(Maybe<&2, M.Part>, Nat, p => bump(p), List.get(&2, M.Part, P, i), Some{M.Oven{on, gain, full, outs}}, gp), hc)
+    case Some{M.Track{speed, exit, aligned}}:
+      (True{}, {==})
+    case Some{M.Fixed{}}:
+      (True{}, {==})
+    case None{}:
+      (True{}, {==})
+
+def tail0(+a: Nat, +b: Nat, e: {Nat.add(a, b) == 0n : Nat}) -> {b == 0n : Nat}:
+  A.le_zero(b, (%e : Le(b, _); A.le_add_l(a, b)))
+
+def one_rest(+d: Nat, +r: Nat, h: Le(Nat.add(d, 1n+r), 1n)) -> {r == 0n : Nat}:
+  tail0(d, r, A.le_zero(Nat.add(d, r), (%A.add_succ(d, r) : Le(_, 1n); h)))
+
+def ow_self(+P: +List<M.Part>, +i: Nat, bi: {bump(List.get(&2, M.Part, P, i)) == 1n : Nat}) -> {ow(P, i, i) == 1n : Nat}:
+  %Equal.sym(Bool, Nat.is_eq(i, i), True{}, A.is_eq_refl(i)) : {ow.if(_, P, i) == 1n : Nat}
+  bi
+
+def keep_cooked(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +i: Nat, +rest: +List<Nat>, +m0: Nat, +m1: Nat,
+  +tn: +List<Nat>, ck: Cooked(P, port, q0, m0, i <> rest), lm: Le(m1, m0), +oe: OE(P, tn, rest)) ->
+    Cooked(P, port, q0, m1, tn):
+  (+x, r) = ck
+  (a, r2) = r
+  (rx, r3) = r2
+  (sx, ox) = r3
+  (x, (A.le_trans(m1, m0, 1n+q0, lm, a), (rx, (sx,
+    Equal.trans(Nat, occ(P, x, tn), occ(P, x, rest), 0n, occ_oe(P, x, tn, rest, oe), tail0(ow(P, x, i), occ(P, x, rest), ox))))))
+
+def keep_fl(b: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +i: Nat, +rest: +List<Nat>, +m0: Nat,
+  +m1: Nat, +tn: +List<Nat>, fl: Pick(b, Le(m0, q0), Cooked(P, port, q0, m0, i <> rest)), lm: Le(m1, m0),
+  +oe: OE(P, tn, rest)) -> FL(P, port, q0, m1, tn):
+  match b:
+    case True{}:
+      (True{}, A.le_trans(m1, m0, q0, lm, fl))
+    case False{}:
+      (False{}, keep_cooked(P, port, q0, i, rest, m0, m1, tn, fl, lm, oe))
+
+# A first cook at i: i is queued once, so it is gone from what is left.
+def first_cook(b: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +n: Nat, +q0: Nat, +i: Nat, +done: +List<Nat>,
+  +rest: +List<Nat>, +m0: Nat, +m1: Nat, +tn: +List<Nat>, fl: Pick(b, Le(m0, q0), Cooked(P, port, q0, m0, i <> rest)),
+  lm: Le(m1, 1n+m0), ri: Reach(P, port, i), si: {nxt(List.get(&2, M.Part, P, i)) == None{} : Maybe<&2, Nat>},
+  +bi: {bump(List.get(&2, M.Part, P, i)) == 1n : Nat}, ac: M.Yes(allc(plen(P), 0n, P, List.reverse.go(&2, Nat, done, i <> rest))),
+  +oe: OE(P, tn, rest)) -> FL(P, port, q0, m1, tn):
+  match b:
+    case True{}:
+      (False{}, (i, (A.le_trans(m1, 1n+m0, 1n+q0, lm, fl), (ri, (si,
+        Equal.trans(Nat, occ(P, i, tn), occ(P, i, rest), 0n, occ_oe(P, i, tn, rest, oe),
+          one_rest(occ(P, i, done), occ(P, i, rest),
+            (%ow_self(P, i, bi) : Le(Nat.add(occ(P, i, done), Nat.add(_, occ(P, i, rest))), 1n);
+             (%occ_rev(P, i, done, i <> rest) : Le(_, 1n);
+              allc_at(i, plen(P), 0n, P, List.reverse.go(&2, Nat, done, i <> rest), bump_lt(P, i, bi), ac))))))))))
+    case False{}:
+      (+x, r) = fl
+      (a, r2) = r
+      (rx, r3) = r2
+      (sx, ox) = r3
+      Empty.absurd(FL(P, port, q0, m1, tn),
+        A.succ_zero(occ(P, i, rest),
+          (%ow_self(P, i, bi) : {Nat.add(_, occ(P, i, rest)) == 0n : Nat};
+           (%Equal.sym(Nat, i, x, reach_uniq(P, port, i, x, ri, rx, si, sx)) : {occ(P, _, i <> rest) == 0n : Nat}; ox))))
+
+def flag_go(c: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +n: Nat, +q0: Nat, +i: Nat, +done: +List<Nat>,
+  +rest: +List<Nat>, +m0: Nat, +m1: Nat, +tn: +List<Nat>, +bk: Nat,
+  ci: Pick(c, {bk == 0n : Nat}, M.Both({bk == 1n : Nat}, M.Both(Reach(P, port, i),
+    M.Both({nxt(List.get(&2, M.Part, P, i)) == None{} : Maybe<&2, Nat>}, {bump(List.get(&2, M.Part, P, i)) == 1n : Nat})))),
+  fl: FL(P, port, q0, m0, i <> rest), lm: Le(m1, Nat.add(bk, m0)),
+  ac: M.Yes(allc(plen(P), 0n, P, List.reverse.go(&2, Nat, done, i <> rest))), +oe: OE(P, tn, rest)) ->
+    FL(P, port, q0, m1, tn):
+  match c:
+    case True{}:
+      (+b, f) = fl
+      keep_fl(b, P, port, q0, i, rest, m0, m1, tn, f, (%ci : Le(m1, Nat.add(_, m0)); lm), oe)
+    case False{}:
+      (z, h2) = ci
+      (ri, h3) = h2
+      (si, bi) = h3
+      (+b, f) = fl
+      first_cook(b, P, port, n, q0, i, done, rest, m0, m1, tn, f, (%z : Le(m1, Nat.add(_, m0)); lm), ri, si, bi, ac, oe)
