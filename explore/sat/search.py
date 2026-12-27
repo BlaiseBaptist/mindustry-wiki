@@ -177,17 +177,43 @@ class Print:
             return None
         return run
 
-    def assignments(self, k):
-        """Every choice of coal and sand inlets that passes the static test."""
-        spots = self.inlet_spots
-        for choice in product((None, 'c', 'a'), repeat=len(spots)):
-            coal = [b for b, c in zip(spots, choice) if c == 'c']
-            sand = [b for b, c in zip(spots, choice) if c == 'a']
+    def assignments(self, k, limit=None):
+        """Choices of coal and sand inlets that pass the static test. Only an
+        inlet spot whose chain ends in a smelter can be an inlet, and a fed
+        smelter needs both items, so the spots are grouped by the smelter they
+        reach; per group: no inlets, or a labelling with both items. Generated
+        lazily, fewest inlets first, every fed group before fewer; at most
+        `limit` choices (None: all)."""
+        groups = {}
+        for b in self.inlet_spots:
+            e = self.chain[b][0]
+            if e[0] == 'smelter':
+                groups.setdefault(e[1], []).append(b)
+        keys = sorted(groups)
+        opts = []
+        for s in keys:
+            g = groups[s]
+            labs = [lab for lab in product((None, 'c', 'a'), repeat=len(g))
+                    if 'c' in lab and 'a' in lab]
+            labs.sort(key=lambda lab: sum(x is not None for x in lab))
+            opts.append(labs + [(None,) * len(g)])
+        n = 0
+        for choice in product(*opts):
+            coal, sand = [], []
+            for s, lab in zip(keys, choice):
+                for b, x in zip(groups[s], lab):
+                    if x == 'c':
+                        coal.append(b)
+                    elif x == 'a':
+                        sand.append(b)
             if not coal or not sand:
                 continue
             run = self.running(coal, sand)
             if run is not None and len(run) >= k:
                 yield coal, sand, run
+                n += 1
+                if limit is not None and n >= limit:
+                    return
 
     def feed_sides(self, b):
         """For an inlet: True (from the side) / False (from behind), for each
@@ -254,7 +280,9 @@ def simulate(p, k, budget):
         complete = False
     orders = tile_orders(p, rng, budget['random_orders'])
     jobs = []
-    for ai, (coal, sand, run) in enumerate(p.assignments(k)):
+    na = 0
+    for ai, (coal, sand, run) in enumerate(p.assignments(k, budget.get('max_assign'))):
+        na += 1
         sides = list(product(*[p.feed_sides(b) for b in coal + sand]))
         crs = balanced(k, len(coal))
         srs = balanced(2 * k, len(sand))
@@ -268,6 +296,8 @@ def simulate(p, k, budget):
                 if len(jobs) > 2000000:
                     complete = False
                     break
+    if budget.get('max_assign') and na >= budget['max_assign']:
+        complete = False
     jobs.sort(key=lambda j: j[0])
     reasons = {}
     tries = 0
@@ -351,9 +381,10 @@ def main():
     ap.add_argument('--start-area', type=int, default=None)
     ap.add_argument('--safe', action='store_true', help='witness hunting only: see Enc')
     ap.add_argument('--tag', default='')
+    ap.add_argument('--max-assign', type=int, default=None, help='cap on inlet choices per print')
     a = ap.parse_args()
     k = a.k
-    budget = dict(max_tries=a.max_tries, random_orders=a.random_orders, speed_bits=a.speed_bits)
+    budget = dict(max_assign=a.max_assign, max_tries=a.max_tries, random_orders=a.random_orders, speed_bits=a.speed_bits)
     os.makedirs(a.out, exist_ok=True)
     log = []
     found_area = None

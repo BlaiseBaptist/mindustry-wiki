@@ -66,6 +66,1359 @@
    "enumeration": "complete",
    "sat_seconds": 0.05,
    "prints": []
+  },
+  {
+   "w": 3,
+   "h": 9,
+   "area": 27,
+   "clauses": 15501,
+   "vars": 5684,
+   "sat_solutions": 70,
+   "enumeration": "complete",
+   "sat_seconds": 0.33,
+   "prints": [
+    {
+     "grid": [
+      "ss<",
+      "Ss^",
+      "<ss",
+      "vSs",
+      "vN^",
+      "ss^",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 128,
+      "cycle, 0 of 20 silicon": 72
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss<",
+      "<ss",
+      "vSs",
+      "vN^",
+      "ss^",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 136,
+      "cycle, 0 of 20 silicon": 64
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      "vSs",
+      "vN^",
+      "ss^",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 128,
+      "cycle, 0 of 20 silicon": 72
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss>",
+      "^ss",
+      "vSs",
+      "vN^",
+      "ss^",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 128,
+      "cycle, 0 of 20 silicon": 72
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      "vSs",
+      "vN^",
+      "ss^",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 20 silicon": 136,
+      "cycle, 40 of 160 silicon": 64
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss^",
+      "<ss",
+      "vSs",
+      "vN^",
+      "ss^",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 20 silicon": 136,
+      "cycle, 40 of 160 silicon": 64
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss>",
+      "^ss",
+      "vSs",
+      "vN^",
+      "ss^",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 20 silicon": 136,
+      "cycle, 40 of 160 silicon": 64
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss>",
+      "^ss",
+      ">Ss",
+      "vN^",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss^",
+      "<ss",
+      ">Ss",
+      "vN^",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss^",
+      "<ss",
+      ">Ss",
+      "vN^",
+      "ss<",
+      "Ss>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss^",
+      "<ss",
+      ">Ss",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 20 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss^",
+      "<ss",
+      ">Ss",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 20 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss^",
+      "<ss",
+      ">Ss",
+      "^Nv",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 20 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 20 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<Nv",
+      "ss<",
+      "Ssv",
+      "ss<",
+      "Ss>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<Nv",
+      "ss<",
+      "Ssv",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "^ss",
+      ">Ss",
+      "^N>",
+      ">ss",
+      "^Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<Nv",
+      "ss<",
+      "Ssv",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss>",
+      "^ss",
+      ">Ss",
+      "^ss",
+      ">Ss",
+      "^N>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss^",
+      "<Nv",
+      "ss<",
+      "Ssv",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss^",
+      "<ss",
+      ">Ss",
+      "^ss",
+      ">Ss",
+      "^N>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss^",
+      "<Nv",
+      "ss<",
+      "Ssv",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "^ss",
+      ">Ss",
+      "^N>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "^ss",
+      ">Ss",
+      "^N>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "^ss",
+      ">Ss",
+      "^N>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss^",
+      "<ss",
+      ">Ss",
+      "^ss",
+      ">Ss",
+      "^N>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "vN^",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "vN^",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss^",
+      "<ss",
+      ">Ss",
+      "vN^",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "vN^",
+      "ss<",
+      "Ss>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "vN^",
+      "ss<",
+      "Ss>",
+      ">ss",
+      "^Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss>",
+      "^ss",
+      ">Ss",
+      "vN^",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "vN^",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vss",
+      ">Ss",
+      "vN>",
+      ">ss",
+      "vSs",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      "<Ss",
+      "ss^",
+      "Ss<",
+      "^ss",
+      ">Ss",
+      "^N>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      "^Ss",
+      "vN>",
+      ">ss",
+      "vSs",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      "^Ss",
+      "ss>",
+      "Ss<",
+      "^ss",
+      ">Ss",
+      "^N>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      "^Ss",
+      "ss>",
+      "Ss<",
+      "^ss",
+      ">Ss",
+      "^N>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vss",
+      ">Ss",
+      "vN>",
+      ">ss",
+      "vSs",
+      "ss<",
+      "Ss>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vss",
+      ">Ss",
+      "vN>",
+      ">ss",
+      "vSs",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      ">Ss",
+      "ss>",
+      "Ss<",
+      "^ss",
+      ">Ss",
+      "^N>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      "^Ss",
+      "vN>",
+      ">ss",
+      "vSs",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vss",
+      ">Ss",
+      "ss>",
+      "Ss<",
+      "^ss",
+      ">Ss",
+      "^N>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vss",
+      ">Ss",
+      "ss>",
+      "Ss<",
+      "^ss",
+      ">Ss",
+      "^N>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 80 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vss",
+      ">Ss",
+      "ss>",
+      "Ss<",
+      "^ss",
+      ">Ss",
+      "^N>",
+      ">ss",
+      "^Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss^",
+      "<ss",
+      "vSs",
+      "vN^",
+      "ss^",
+      "Ss>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 128,
+      "cycle, 0 of 20 silicon": 72
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      "vSs",
+      "vN^",
+      "ss^",
+      "Ss>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 128,
+      "cycle, 0 of 20 silicon": 72
+     }
+    },
+    {
+     "grid": [
+      "vss",
+      ">Ss",
+      "ss>",
+      "Ss<",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      ">Ss",
+      "ss>",
+      "Ss<",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vss",
+      ">Ss",
+      "ss>",
+      "Ss<",
+      "vN^",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      "<Ss",
+      "ss^",
+      "Ss<",
+      "vN^",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      "^Ss",
+      "ss>",
+      "Ss<",
+      "vN^",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      "<Ss",
+      "ss^",
+      "Ss<",
+      "^Nv",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vss",
+      ">Ss",
+      "ss>",
+      "Ss<",
+      "^Nv",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      "^Ss",
+      "ss>",
+      "Ss<",
+      "^Nv",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      "vSs",
+      "vN^",
+      "ss^",
+      "Ss>",
+      ">ss",
+      "^Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 128,
+      "cycle, 0 of 20 silicon": 72
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss>",
+      "^ss",
+      ">Ss",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 20 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "^Nv",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 20 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 20 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 20 silicon": 192,
+      "cycle, 40 of 160 silicon": 8
+     }
+    },
+    {
+     "grid": [
+      "ssv",
+      "Ss<",
+      "<ss",
+      ">Ss",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      ">ss",
+      "^Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 20 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "ss<",
+      "Ss>",
+      "^ss",
+      ">Ss",
+      "^Nv",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 20 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      "^Ss",
+      "ss>",
+      "Ss<",
+      "vN^",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      "^Ss",
+      "ss>",
+      "Ss<",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vss",
+      ">Ss",
+      "ss>",
+      "Ss<",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      "^Ss",
+      "ss>",
+      "Ss<",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">ss",
+      "<Ss",
+      "ss^",
+      "Ss<",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      ">ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vss",
+      ">Ss",
+      "ss>",
+      "Ss<",
+      "^Nv",
+      "ss<",
+      "Ss>",
+      ">ss",
+      "^Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vss",
+      ">Ss",
+      "ss>",
+      "Ss<",
+      "vN^",
+      "ss<",
+      "Ss>",
+      "vss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vss",
+      ">Ss",
+      "ss>",
+      "Ss<",
+      "vN^",
+      "ss<",
+      "Ssv",
+      "<ss",
+      ">Ss"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 160 silicon": 200
+     }
+    }
+   ]
   }
  ]
 }

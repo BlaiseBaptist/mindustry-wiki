@@ -1,0 +1,29 @@
+{
+ "k": 7,
+ "boxes": [
+  {
+   "w": 2,
+   "h": 24,
+   "area": 48,
+   "safe": true,
+   "clauses": 40393,
+   "vars": 16114,
+   "sat_solutions": 0,
+   "enumeration": "complete",
+   "sat_seconds": 0.15,
+   "prints": []
+  },
+  {
+   "w": 3,
+   "h": 16,
+   "area": 48,
+   "safe": true,
+   "clauses": 49297,
+   "vars": 17745,
+   "sat_solutions": 0,
+   "enumeration": "complete",
+   "sat_seconds": 0.15,
+   "prints": []
+  }
+ ]
+}
