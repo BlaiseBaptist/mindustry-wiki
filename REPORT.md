@@ -1,13 +1,7 @@
 FINISHED: model/Best.bend and tests/model/best.bend (branch claude/bend-best)
 
-## Setup
-Both checksums matched (bend-2.0.41-linux-x64.tar.gz dd76436b…, lean-4.34.0-linux.tar.zst caaa9835…).
-On every run, bend tried to reach bend-lang.com; the sandbox blocked it. It had no effect on the results.
-
-## Verdicts seen (`$BEND <file> --verdict`)
-- model/Runs.bend: `ALL PROOFS CHECK`
-- model/Best.bend: `ALL PROOFS CHECK`
-- tests/model/best.bend: `ALL PROOFS CHECK` (a planted wrong count, `copies(3/s) == 3`, failed as it should and was removed)
+Setup: both checksums matched. bend tried to reach bend-lang.com on each run; the sandbox blocked it, with no effect.
+Verdicts (`$BEND <file> --verdict`): model/Runs.bend, model/Best.bend and tests/model/best.bend each print `ALL PROOFS CHECK`. A planted wrong count, `copies(3/s) == 3`, failed as it should and was removed.
 
 ## Public signatures (model/Best.bend)
 ```
@@ -38,11 +32,9 @@ Proved laws, no arguments: `ceil_enough`, `ceil_least`, `ceil_pos`, `least` (cop
 - The print's bytes go through Msch.encode, Msch.round (decode) and Msch.seen_round. `fits` is checked by evaluation.
 
 ## Tests (tests/model/best.bend)
-- `copies` = 1, 2, 2, 1 for 1.5, 2, 3 and 0 silicon/s. Coal is set to w and sand to 2w.
-- `Enough` holds at those counts, and one fewer copy fails for 2 and 3/s.
-- `best` is instantiated with the three facts as parameters. Evaluated, it returns counts Some 1, 2, 2, 1, and None for a coal-starved request. Its bytes for 2/s are `Msch.encode(oven())`.
-- `zero_answer` is the full 0-silicon theorem, with no parameters.
-- The print measures area 8 and cost 66; the conveyor measures area 1 and cost 1.
+- `copies` = 1, 2, 2, 1 for 1.5, 2, 3, 0 silicon/s (coal w, sand 2w). `Enough` holds there; one fewer copy fails at 2 and 3/s.
+- `best`, with the three facts as parameters, evaluates to counts 1, 2, 2, 1, and None for a coal-starved request. Its bytes for 2/s are `Msch.encode(oven())`.
+- `zero_answer` is the 0-silicon theorem with no parameters. The print measures area 8 and cost 66; the conveyor, 1 and 1.
 
 ## Gaps and assumptions
 1. Three facts are arguments and are not proved here: OneOven, Seed and TrialBound. TrialBound is the "trial implies area ≥ 8 and cost ≥ 66" half of Bound's work. The other half, "runs implies trial", is proved here (`tried`).
@@ -54,16 +46,6 @@ Assume OneOven, Seed and TrialBound. Then, for every request q (silicon, coal an
 - (a) Bytes x and a count n > 0. x decodes (Msch.decode) to a print holding a block, and what the game builds from it has positive area. n identical copies, each fed 1/n of q's coal and sand, serve q as Runs.runs defines it. No other file y with any count k > 0, judged the same way, has a smaller total area k·w·h; at equal area, none has a smaller total cost k·items.
 - (b) A proof that no file and no count serves q.
 
-This is in the scope Runs.runs sets:
-- Nominal timing: exactly 40 ticks per craft, about 3.6e-7 faster than the game.
-- Copies are identical and fed independently.
-- The model and its listed differences from the game are in MACHINE.md.
-
-Since `tried` is proved, every serving rival must pass Machine.trial:
-- Coal and sand enter the lowest two rows at the west edge, and silicon leaves the lowest row at the east edge, each on an east-facing belt.
-- There is exactly one power node and at least one smelter.
-- A fault, such as a wrong item at a port or the exit, voids delivery.
-
-Prints outside that scope count as not serving.
+Scope (Runs.runs): Nominal timing (exactly 40 ticks per craft, about 3.6e-7 faster than the game); identical copies fed independently; the model and its differences from the game as in MACHINE.md. Since `tried` is proved, every serving rival passes Machine.trial: coal and sand enter the lowest two rows at the west edge and silicon leaves the lowest row at the east edge, each on an east-facing belt; exactly one node and at least one smelter; a fault (such as a wrong item at a port or the exit) voids delivery. Prints outside that scope count as not serving.
 
 The 0-silicon case (one conveyor, area 1, cost 1, one copy) holds with no assumption at all.
