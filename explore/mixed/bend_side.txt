@@ -1,0 +1,79 @@
+import Base
+import ../../model/Game.bend as G
+import ../../model/Machine.bend as M
+import ../../model/Rate.bend as R
+import ../../model/Service.bend as V
+
+def request() -> R.Request:
+  R.Request{R.Rate{3n, 1n}, R.Rate{3n, 1n}, R.Rate{3n, 0n}}
+
+def item(i: M.Item, p: U32) -> String:
+  match i:
+    case M.Coal{}:
+      "c" ++ U32.show(p)
+    case M.Sand{}:
+      "a" ++ U32.show(p)
+    case M.Silicon{}:
+      "s" ++ U32.show(p)
+
+def load(l: M.Load) -> String:
+  match l:
+    case M.Empty{}:
+      ""
+    case M.One{a, p}:
+      item(a, p)
+    case M.Two{a, p, b, q}:
+      item(a, p) ++ "," ++ item(b, q)
+    case M.Three{a, p, b, q, c, r}:
+      item(a, p) ++ "," ++ item(b, q) ++ "," ++ item(c, r)
+
+def exits(es: +List<M.Exit>) -> String:
+  match es:
+    case Nil{}:
+      ""
+    case Con{M.Into{i, side}, t}:
+      Nat.show(i) ++ "," ++ exits(t)
+    case Con{e, t}:
+      exits(t)
+
+def cells(ps: +List<M.Part>, cs: +List<M.Cell>, +clock: Nat) -> String:
+  match ps cs:
+    case Con{p, pt} Con{M.Belt{l, low, nap}, t}:
+      "B" ++ load(l) ++ "/" ++ U32.show(low) ++ "/" ++ Nat.show(nap) ++ ";" ++ cells(pt, t, clock)
+    case Con{M.Oven{on, gain, full, outs}, pt} Con{M.Smelt{c, s, m, p, turn}, t}:
+      "S" ++ Nat.show(c) ++ "/" ++ Nat.show(s) ++ "/" ++ Nat.show(m) ++ "/" ++ U32.show(p) ++ "/" ++
+        Nat.show(turn) ++ "/" ++ Nat.show(clock) ++ "/" ++ exits(outs) ++ ";" ++ cells(pt, t, clock)
+    case Con{p, pt} Con{c, t}:
+      "-;" ++ cells(pt, t, clock)
+    case ps cs:
+      ""
+
+def indices(o: +List<Nat>) -> String:
+  match o:
+    case Nil{}:
+      ""
+    case Con{h, t}:
+      Nat.show(h) ++ "," ++ indices(t)
+
+def state(x: M.Live) -> String:
+  match x:
+    case M.Live{M.Machine{ps, cf, sf}, M.State{cs, o, a, b, clock, fault}}:
+      cells(ps, cs, clock) ++ " " ++ indices(o) ++ " " ++ Nat.show(M.ones(fault))
+
+def line(t: V.Tally<M.Live>) -> String:
+  match t:
+    case V.Tally{a, b, c, x}:
+      Nat.show(a) ++ " " ++ Nat.show(b) ++ " " ++ Nat.show(c) ++ " " ++ state(x)
+
+def trace(n: Nat, x: M.Live) -> IO(Unit):
+  match n:
+    case 0n:
+      IO.pure(Unit, Unit{})
+    case 1n+p:
+      +t = M.beat(x)
+      do IO<Unit>:
+        IO.print(line(t))
+        trace(p, V.state_of(M.Live, t))
+
+def main() -> IO(Unit):
+  do IO<Unit>:
