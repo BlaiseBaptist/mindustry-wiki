@@ -3260,3 +3260,48 @@ def allc_order(n: Nat, +j: Nat, +P: +List<M.Part>, +tiles: +List<Game.Tile>, +k:
     case 1n+m:
       M.joined(Nat.is_le(occ(P, j, M.order(tiles, k)), 1n), allc(m, 1n+j, P, M.order(tiles, k)),
         one_order(tiles, k, j, P), allc_order(m, 1n+j, P, tiles, k))
+
+def start_of(+tiles: +List<Game.Tile>, +b: M.Box, +q: Rate.Request, +fault: Bool) -> M.Live:
+  M.Live{M.assemble(tiles, b, M.Nominal{}, q),
+    M.State{M.start(M.assemble(tiles, b, M.Nominal{}, q)), M.order(tiles, 0n), 0n, 0n, 0n, fault}}
+
+# The machine starts within the invariant, at zero potential.
+def start_ok(+tiles: +List<Game.Tile>, b: M.Box, q: Rate.Request, +fault: Bool) ->
+    M.Both(LI(start_of(tiles, b, q, fault)), {phil(start_of(tiles, b, q, fault)) == 0n : Nat}):
+  match b:
+    case M.Box{+left, +bottom, +right}:
+      match q:
+        case Rate.Request{+wanted, +coal, +sand}:
+          ((nominal_parts(tiles, tiles, M.Box{left, bottom, right}, M.grid(tiles, tiles)),
+            ((fresh_kinds(M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles))),
+              fresh_small(M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles)))),
+             (fresh_taint(M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles)),
+                M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles)),
+                M.port_of(M.find(tiles, 0n, 1n+left, 1n+bottom)), 0n),
+              allc_order(plen(M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles))), 0n,
+                M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles)), tiles, 0n)))),
+           fresh_phi(M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles))))
+
+def start_bound(+t: Nat, +tiles: +List<Game.Tile>, +b: M.Box, +q: Rate.Request, +fault: Bool,
+  st: M.Both(LI(start_of(tiles, b, q, fault)), {phil(start_of(tiles, b, q, fault)) == 0n : Nat})) ->
+    Le(Nat.mul(made_of(t, start_of(tiles, b, q, fault)), 40n), t):
+  (ok, z) = st
+  %A.add_zero(t) : Le(Nat.mul(made_of(t, start_of(tiles, b, q, fault)), 40n), _)
+  %z : Le(Nat.mul(made_of(t, start_of(tiles, b, q, fault)), 40n), Nat.add(t, _))
+  made_bound(t, start_of(tiles, b, q, fault), ok)
+
+# ---- Part 2: at most one silicon per 40 ticks, whatever the print ----
+
+law one_per_40:
+  for +q: Rate.Request
+  for +l: Game.Layout
+  for +n: Nat
+  for t: Nat
+  Le(Nat.mul(made(Runs.job(q, l, n), t), 40n), t)
+
+def one_per_40(q, l, n, t):
+  match l:
+    case Game.Layout{+w, +h, +tiles}:
+      start_bound(t, tiles, M.box_of(tiles), M.split(q, Nat.sub(n, 1n)),
+        Bool.not(M.trial(Game.Layout{w, h, tiles})),
+        start_ok(tiles, M.box_of(tiles), M.split(q, Nat.sub(n, 1n)), Bool.not(M.trial(Game.Layout{w, h, tiles}))))
