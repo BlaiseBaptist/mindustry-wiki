@@ -1,0 +1,71 @@
+{
+ "k": 4,
+ "boxes": [
+  {
+   "w": 2,
+   "h": 11,
+   "area": 22,
+   "clauses": 6261,
+   "vars": 2456,
+   "sat_solutions": 0,
+   "enumeration": "complete",
+   "sat_seconds": 0.0,
+   "prints": []
+  },
+  {
+   "w": 2,
+   "h": 12,
+   "area": 24,
+   "clauses": 8667,
+   "vars": 3430,
+   "sat_solutions": 0,
+   "enumeration": "complete",
+   "sat_seconds": 0.01,
+   "prints": []
+  },
+  {
+   "w": 3,
+   "h": 8,
+   "area": 24,
+   "clauses": 10413,
+   "vars": 3832,
+   "sat_solutions": 0,
+   "enumeration": "complete",
+   "sat_seconds": 0.01,
+   "prints": []
+  },
+  {
+   "w": 4,
+   "h": 6,
+   "area": 24,
+   "clauses": 10995,
+   "vars": 3966,
+   "sat_solutions": 0,
+   "enumeration": "complete",
+   "sat_seconds": 0.01,
+   "prints": []
+  },
+  {
+   "w": 5,
+   "h": 5,
+   "area": 25,
+   "clauses": 12861,
+   "vars": 4604,
+   "sat_solutions": 0,
+   "enumeration": "complete",
+   "sat_seconds": 0.02,
+   "prints": []
+  },
+  {
+   "w": 2,
+   "h": 13,
+   "area": 26,
+   "clauses": 11393,
+   "vars": 4532,
+   "sat_solutions": 0,
+   "enumeration": "complete",
+   "sat_seconds": 0.05,
+   "prints": []
+  }
+ ]
+}
