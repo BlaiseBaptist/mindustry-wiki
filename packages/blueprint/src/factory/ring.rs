@@ -53,12 +53,17 @@ impl Core {
         let mut order: Vec<(f64, f64)> = (1..=(old_copies as i32 + 6).min(64))
             .filter_map(|n| {
                 let copies = f64::from(n);
+                // An irregular feed into a network of unloaders settles too slowly for an exact
+                // label: keep each copy's raw rates on half items per second.
+                if raw.iter().any(|r| ((r / copies * 2.0) - (r / copies * 2.0).round()).abs() > 1e-6) {
+                    return None;
+                }
                 let need = if opts.input_vault {
                     0
                 } else {
                     raw.iter().map(|r| (r / copies / BUS_MAX_PHASE - 1e-9).ceil() as usize).sum()
                 };
-                let a = crate::layout::ring_area(count / copies, opts.input_vault, need)?;
+                let a = crate::layout::ring_area(&one.stages[0].block, count / copies, opts.input_vault, need)?;
                 let tiles = f64::from(a) * copies;
                 (tiles < f64::from(old_area) * old_copies && placement_score(a, copies) <= placement_score(old_area, old_copies))
                     .then_some((tiles, copies))

@@ -146,6 +146,208 @@ pub(crate) const VAULTS: &[&str] = &[
      ....pJJ..pSS",
 ];
 
+/// More rings with input vaults, for graphite presses only: their flow was checked with a press's
+/// 1⅓ coal/s, too little for a smelter.
+pub(crate) const LIGHT_VAULTS: &[&str] = &[
+    // 5 machines, 7x8 (g8_7x8_1.txt)
+    "p.oCCpp
+     BB.CCEE
+     BBu.uEE
+     ..###..
+     ..###..
+     .u###u.
+     AA...DD
+     AAp.pDD",
+    // 6 machines, 8x8 (g8_8x8_1.txt)
+    "ppCC...o
+     BBCC.EE.
+     BBu..EEp
+     ..###uFF
+     ..###.FF
+     .u###...
+     AA..uDD.
+     AAp..DDp",
+    // 8 machines, 8x9 (g12_8x9_1.txt)
+    "ppDD.FFp
+     BBDDuFFp
+     BBu..uHH
+     ..###.HH
+     ..###.GG
+     ..###uGG
+     AAu..EEp
+     AACC.EE.
+     ppCC...o",
+    // 10 machines, 9x9 (g12_9x9_1.txt)
+    "ppEEGGpJJ
+     CCEEGG.JJ
+     CCuu.u.u.
+     BBu###uII
+     BB.###.II
+     p..###u.p
+     AAuu.uHH.
+     AADDFFHH.
+     ppDDFFp.o",
+    // 11 machines, 9x10 (g15_9x10_1.txt)
+    "BB.FF.uKK
+     BBuFFHHKK
+     pDDp.HHpp
+     pDD..u.JJ
+     AAu###uJJ
+     AA.###...
+     ...###...
+     .CCu.uuII
+     .CCEEGGII
+     o.pEEGGpp",
+    // 13 machines, 10x10 (g20_10x10_1.txt)
+    "CC.ppHH..o
+     CCuFFHHuMM
+     pDDFF.IIMM
+     pDDu..IIpp
+     BBu###uKK.
+     BB.###.KK.
+     u..###uJJ.
+     AAu...uJJp
+     AAEE.GGuLL
+     p.EEpGG.LL",
+    // 14 machines, 10x11 (g20_10x11_1.txt)
+    "o..GGp...p
+     .EEGGII.NN
+     pEEuuIIuNN
+     BB....uKK.
+     BBu###uKKp
+     AAu###..MM
+     AAu###u.MM
+     pDDuu.JJ.u
+     .DDFFpJJLL
+     .CCFFHHuLL
+     pCCu.HH.p.",
+    // 16 machines, 11x11 (n23_11x11_d1.3333_k0_1.txt)
+    "CC.HHu.LL..
+     CCpHHJJLLu.
+     .uFFuJJp.PP
+     BBFFu...uPP
+     BBp.###uNNp
+     oEE.###.NNp
+     uEE.###.uOO
+     AA..u..KKOO
+     AApGG..KKu.
+     uDDGGIIpMMp
+     .DDuuII.MM.",
+    // 18 machines, 11x13 (g30_11x13_1.txt)
+    ".DDp.pp.p.p
+     .DDHH.KKOO.
+     ..uHHuKKOOo
+     ..FFp.pMMu.
+     AAFF...MMRR
+     AAu.###u.RR
+     pCC.###uNNp
+     .CCu###uNNp
+     ppEE.u..uQQ
+     ..EEII.LLQQ
+     .BBuIIpLL.p
+     pBBGG.JJuPP
+     p..GGpJJ.PP",
+    // 19 machines, 12x12 (g30_12x12_1.txt)
+    "CCpGGJJuuRRp
+     CC.GGJJMMRR.
+     uEEuIIpMMuSS
+     .EEuIIpLLuSS
+     .pp.u..LLQQp
+     BB..###u.QQ.
+     BBp.###uOOpp
+     uDDu###uOOp.
+     .DD...uuNN..
+     .uFFuuKKNNp.
+     AAFFHHKKuPP.
+     AAp.HHp.oPP.",
+    // 20 machines, 12x12 (n30_12x12_d1.3333_k0_2.txt)
+    "..GGp.ouPPu.
+     CCGGIIKKPPTT
+     CCu.IIKKppTT
+     ppFFu.uMM..u
+     BBFF...MMpSS
+     BBuu###uOOSS
+     .DD.###uOO..
+     pDDu###.pQQ.
+     .pEE..uLLQQ.
+     AAEEuJJLLuRR
+     AAuHHJJ.NNRR
+     .p.HHpp.NNpp",
+    // 22 machines, 12x13 (g36_12x13_1.txt)
+    "oFFp.KK.pTT.
+     uFFppKKOOTT.
+     BBppIIuOOuVV
+     BBGGII.NNuVV
+     .uGG.uuNNSSp
+     pEE.###.pSS.
+     pEEu###uQQ.p
+     .DDu###.QQu.
+     uDD.u.uMMRR.
+     AApHHJJMMRRu
+     AApHHJJp.pUU
+     uCC..uLLPPUU
+     .CC...LLPPu.",
+    // 24 machines, 13x13 (n36_13x13_d1.3333_k0_1.txt)
+    "CC.JJuNNp.UU.
+     CCuJJ.NN.uUUu
+     pEEppMM.QQpXX
+     .EEIIMMuQQ.XX
+     BBuIIu..p.pWW
+     BBGGu###.RRWW
+     .pGG.###uRRu.
+     .DDp.###..TT.
+     .DDHHu.uPPTTu
+     AAuHHLLuPPpVV
+     AAFFpLLOOppVV
+     .pFFKKpOO.SSu
+     ...uKKp..oSS.",
+    // 29 machines, 14x14 (g45_14x14_1.txt)
+    "DDp..p.pSSuYYp
+     DDHH..OOSS.YY.
+     uuHHLLOOuUUu22
+     CC.uLLuPPUU.22
+     CC.KKp.PPpXX.p
+     .ppKK..u.pXX11
+     BBGGu###.TTu11
+     BBGGu###uTT.uu
+     uFFu.###uuu.00
+     .FFJJ.u.RRWW00
+     AApJJMMpRRWWpp
+     AApIIMM.QQu.ZZ
+     uEEIIuNNQQVVZZ
+     .EEu.oNNppVVu.",
+    // 30 machines, 14x14 (n45_14x14_d1.3333_k0_1.txt)
+    ".EE..pOOp...33
+     .EEuLLOOpVVu33
+     ppHHLLuQQVV..p
+     BBHHuNNQQuXX22
+     BBuJJNNpSSXX22
+     oDDJJu..SSp00u
+     .DDp.###uUU00u
+     .pGGu###uUUu11
+     AAGGu###u.WW11
+     AAuII.u.RRWWpp
+     .CCIIMM.RRuZZ.
+     pCCppMMppTTZZ.
+     .uFFKKuPPTTYYp
+     ..FFKK.PP.uYY.",
+    // 33 machines, 15x14 (n45_15x14_d1.3333_k0_2.txt)
+    "pFF...PPpp.u33p
+     pFFKKuPPTTYY33.
+     CCuKKOOuTTYYu66
+     CCHHpOORRpp0066
+     BBHHMMuRRVV00.p
+     BBu.MMuu.VVu22.
+     pEEpp.###uXX22.
+     .EEJJu###uXXp55
+     .DDJJ.###u.u.55
+     .DDuLL.uuUUZZu.
+     .pGGLLpQQUUZZ44
+     AAGGpNNQQpWWp44
+     AAuIINNuSSWW11.
+     p..II.o.SSuu11p",
+];
+
 /// Rings whose own vault is filled by phase inlets from the edge.
 pub(crate) const HUBS: &[&str] = &[];
 
@@ -177,18 +379,24 @@ fn chunks(fed: &Fed) -> Vec<(String, f64)> {
     out
 }
 
+/// The templates for a machine, with or without inlets.
+fn templates(light: bool, input_vault: bool) -> impl Iterator<Item = &'static str> {
+    let (heavy, more): (&[&str], &[&str]) = if input_vault { (VAULTS, LIGHT_VAULTS) } else { (HUBS, &[]) };
+    heavy.iter().chain(if light { more } else { &[] }).copied()
+}
+
+fn tiles(t: &str) -> usize {
+    let rows: Vec<&str> = t.lines().collect();
+    rows.len() * rows[0].trim().len()
+}
+
 /// The smallest template with room for the stage's machines and the inlets it needs.
 fn template(fed: &Fed, input_vault: bool) -> Option<&'static str> {
-    let count = fed.stages.first()?.count;
+    let stage = fed.stages.first()?;
     let need = if input_vault { 0 } else { chunks(fed).len() };
-    (if input_vault { VAULTS } else { HUBS })
-        .iter()
-        .copied()
-        .filter(|t| machines(t) as f64 >= count - 1e-9 && inlets(t) >= need)
-        .min_by_key(|t| {
-            let rows: Vec<&str> = t.lines().collect();
-            rows.len() * rows[0].trim().len()
-        })
+    templates(stage.block == "graphite-press", input_vault)
+        .filter(|t| machines(t) as f64 >= stage.count - 1e-9 && inlets(t) >= need)
+        .min_by_key(|t| tiles(t))
 }
 
 /// The machines a ring holds: each feeds from unloaders and dumps into collectors.
@@ -199,14 +407,10 @@ const MACHINES: &[(&str, &str, &[&str])] = &[
 
 /// The area of the template a ring of `count` machines with `need` inlets would use: a lower
 /// bound on its exported area (power may add an edge).
-pub(crate) fn ring_area(count: f64, input_vault: bool, need: usize) -> Option<i32> {
-    (if input_vault { VAULTS } else { HUBS })
-        .iter()
+pub(crate) fn ring_area(block: &str, count: f64, input_vault: bool, need: usize) -> Option<i32> {
+    templates(block == "graphite-press", input_vault)
         .filter(|t| machines(t) as f64 >= count - 1e-9 && inlets(t) >= need)
-        .map(|t| {
-            let rows: Vec<&str> = t.lines().collect();
-            (rows.len() * rows[0].trim().len()) as i32
-        })
+        .map(|t| tiles(t) as i32)
         .min()
 }
 
