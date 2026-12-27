@@ -273,6 +273,39 @@ fn extract_features(
     ]
 }
 
+/// Candidate deduplication is membership-only, so a bitmap can cover the
+/// common case without changing iteration order. Removed machines are parked
+/// far away during repair; keep the sparse fallback for those coordinates.
+struct CandidateSeen {
+    origin: (i32, i32),
+    rows: [u64; 64],
+    distant: HashSet<(i32, i32)>,
+}
+
+impl CandidateSeen {
+    fn new(center: (i32, i32)) -> Self {
+        Self {
+            origin: (center.0.wrapping_sub(32), center.1.wrapping_sub(32)),
+            rows: [0; 64],
+            distant: HashSet::new(),
+        }
+    }
+
+    fn insert(&mut self, p: (i32, i32)) -> bool {
+        let x = p.0.wrapping_sub(self.origin.0) as u32;
+        let y = p.1.wrapping_sub(self.origin.1) as u32;
+        if x < 64 && y < 64 {
+            let row = &mut self.rows[y as usize];
+            let bit = 1 << x;
+            let fresh = *row & bit == 0;
+            *row |= bit;
+            fresh
+        } else {
+            self.distant.insert(p)
+        }
+    }
+}
+
 fn generate_candidates(
     m: &MachineSpec,
     placed: &[Placed],
@@ -280,7 +313,7 @@ fn generate_candidates(
 ) -> Vec<(i32, i32)> {
     let s = m.size;
     let mut cands: Vec<(i32, i32)> = Vec::with_capacity(placed.len() * 18);
-    let mut seen: HashSet<(i32, i32)> = HashSet::with_capacity(placed.len() * 18);
+    let mut seen = CandidateSeen::new(placed.first().map_or((0, 0), |p| (p.x0, p.y0)));
 
     for (pi, p) in placed.iter().enumerate() {
         if ignore == Some(pi) {
@@ -1708,4 +1741,19 @@ fn try_stage_split(
         }
     }
     best
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn candidate_bitmap_matches_sparse_membership() {
+        let mut grid = CandidateSeen::new((2, -3));
+        let mut sparse = HashSet::new();
+        let points = [(-30, -35), (33, 28), (-31, -35), (34, 28), (9999, 0), (0, i32::MIN)];
+        for p in points.into_iter().chain(points.into_iter().rev()) {
+            assert_eq!(grid.insert(p), sparse.insert(p));
+        }
+    }
 }
