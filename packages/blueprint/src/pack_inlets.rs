@@ -32,13 +32,36 @@ pub fn inlets_packed(lay: &Lay) -> bool {
 /// The layout with each item's part-full inlets merged into one, or nothing if they can't be.
 /// Every purpose-built module goes through this: whoever builds it connects each inlet by hand.
 pub fn single_inlets(lay: Lay) -> Option<Lay> {
-    if inlets_packed(&lay) {
-        return Some(lay);
+    let merged = if inlets_packed(&lay) {
+        lay
+    } else {
+        let raw = Rates::new();
+        let merged = pack_inlets(&lay, false, &raw)
+            .or_else(|| lay.ports.excess.is_none().then(|| pack_inlets(&lay, true, &raw)).flatten())?;
+        (merged.width.max(merged.height) <= SCHEM_MAX).then_some(merged)?
+    };
+    feeds_reach_inlets(&merged).then_some(merged)
+}
+
+/// Whether the tile outside every inlet, where the supplier's last belt stands, is free. The
+/// merger may route a bridge there, and then nobody can connect that inlet by hand.
+fn feeds_reach_inlets(lay: &Lay) -> bool {
+    if lay.ports.erekir() {
+        return true;
     }
-    let raw = Rates::new();
-    let merged = pack_inlets(&lay, false, &raw)
-        .or_else(|| lay.ports.excess.is_none().then(|| pack_inlets(&lay, true, &raw)).flatten())?;
-    (merged.width.max(merged.height) <= SCHEM_MAX).then_some(merged)
+    let mut taken: HashSet<Pt> = HashSet::new();
+    for t in &lay.tiles {
+        let off = js::lo(t.size);
+        for a in 0..t.size {
+            for b in 0..t.size {
+                taken.insert([t.x + a - off, t.y + b - off]);
+            }
+        }
+    }
+    lay.ports.items.values().flatten().all(|p| {
+        let Some(d) = SIDES.iter().position(|s| *s == p.from) else { return true };
+        !taken.contains(&step1(p.at, d as i32))
+    })
 }
 
 /// `step([x, y], dir, d)`. A `dir` of -1 (an `angle` that found no direction) panics where the
