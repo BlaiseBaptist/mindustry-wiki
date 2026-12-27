@@ -204,27 +204,29 @@ test('compact T5 factories retain their payload chain, cooling choice and aggreg
     }
   });
 
-test('T4 factories share one starter chain between their exits at every rate',
+test('T4 factories bring each raw item in through one inlet at every rate',
   { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
     const data = JSON.parse(readFileSync(calcData, 'utf8'));
-    for (const [unit, rate, copies, size, exits] of [['scepter', .4, 1, 396, 1], ['quad', 1.25, 1, 713, 2],
-      ['arkyid', 1.5, 2, 594, 2], ['sei', 6, 5, 667, 2]]) {
-      const bp = await calculator(data, undefined, undefined, { backend: 'wasm' })(`${unit}=${rate}&p=serpulo&u=min`);
+    const generate = calculator(data, undefined, undefined, { backend: 'wasm' });
+    for (const [unit, rate, copies, size] of [['scepter', .4, 1, 342], ['quad', 1.25, 2, 378],
+      ['arkyid', 1, 2, 342], ['sei', 6, 10, 378], ['vela', .625, 1, 378], ['antumbra', 1, 2, 342], ['aegires', 1.25, 2, 378]]) {
+      const bp = await generate(`${unit}=${rate}&p=serpulo&u=min`);
       assert.ok(bp.lay, JSON.stringify(bp.why));
-      const { tiles, ports, width, height } = bp.lay;
-      assert.equal(bp.copies, copies, unit);
-      assert.ok(width * height <= size, unit);
-      assert.equal(ports.products[unit].outlets.length, exits);
-      assert.ok(Math.abs(ports.products[unit].rate * bp.copies * 60 - rate) < 1e-9, unit);
-      assert.equal(tiles.filter(t => t.block === 'multiplicative-reconstructor').length, 1);
-      // The T4s' own titanium meters each exit; coal may only err on the generous side.
-      const metered = ports.items.titanium.filter(p => p.block === 'titanium-conveyor' && p.from === 'north');
-      assert.equal(metered.length, exits, unit);
-      assert.ok(metered.every(p => p.rate === metered[0].rate), unit);
+      const { tiles, ports, width, height } = bp.lay, name = `${unit}=${rate}`;
+      assert.equal(bp.copies, copies, name);
+      assert.ok(width * height <= size, name);
+      assert.ok(Math.abs(ports.products[unit].rate * copies * 60 - rate) < 1e-9, name);
+      for (const tier of ['additive', 'multiplicative', 'exponential']) {
+        assert.equal(tiles.filter(t => t.block === `${tier}-reconstructor`).length, 1, name);
+      }
+      assert.ok(Object.keys(ports.items).every(item => ['coal', 'sand', 'lead', 'titanium'].includes(item)), name);
+      for (const [item, inlets] of Object.entries(ports.items)) {
+        assert.ok(inlets.filter(p => Math.abs(p.rate - 30) > 1e-9).length <= 1, `${name}: ${item} has several part-full inlets`);
+      }
+      // Coal meters the units: 850 + 130 + 40 silicon, the starter's silicon and coal, and 80 for graphite.
       const coal = ports.items.coal.reduce((sum, p) => sum + p.rate, 0) * 60 * copies / rate;
-      const base = { scepter: 10, quad: 30, arkyid: 8, sei: 20 }[unit];
-      const need = 850 + 130 + 40 + base + 80 + (unit === 'arkyid' ? 10 : 0);
-      assert.ok(coal > need - 1e-6 && coal < need * 1.031, unit);
+      const starter = { scepter: 10, quad: 30, arkyid: 8 + 10, sei: 20, vela: 30, antumbra: 15, aegires: 15 }[unit];
+      assert.ok(Math.abs(coal - (850 + 130 + 40 + starter + 80)) < 1e-6, `${name}: ${coal}`);
     }
   });
 
@@ -441,6 +443,7 @@ test('one dome boosts a whole T5 line at half a unit per minute', {
       // Only raw items and the dome's own fuel come from outside, each through the edge.
       for (const [res, inlets] of Object.entries(ports.items)) {
         assert.ok(raw.includes(res), res);
+        assert.ok(inlets.filter(p => Math.abs(p.rate - 30) > 1e-9).length <= 1, `${unit}=${rate}: ${res} has several part-full inlets`);
         for (const { at: [x, y], rate: r, block } of inlets) {
           assert.ok(x === 0 || y === 0 || x === width - 1 || y === height - 1);
           assert.ok(r <= (block === 'phase-conveyor' ? 30 : 11));
@@ -483,16 +486,17 @@ test('one dome boosts a whole T4 line at up to 1.5 units per minute', {
       }
       assert.equal(cells.size, tiles.reduce((n, t) => n + t.size ** 2, 0));
       // A linked bridge accepts from every side but its link's. Nothing that
-      // discharges items may touch one, except the smelters handing silicon on.
+      // discharges items may touch one, except the smelters handing silicon on and
+      // the unloader that sends the press its coal, and nothing else.
       const contacts = [];
       for (const t of tiles.filter(t => t.config?.point && /^(bridge|phase)-conveyor$/.test(t.block))) {
         const [lx, ly] = t.config.point.map(Math.sign);
         for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (x !== lx || y !== ly) {
-          const block = cells.get(`${t.x + x},${t.y + y}`)?.block;
-          if (items.includes(block)) contacts.push(block);
+          const next = cells.get(`${t.x + x},${t.y + y}`);
+          if (items.includes(next?.block)) contacts.push(next.block + (next.block === 'unloader' ? `:${next.config?.item}` : ''));
         }
       }
-      assert.deepEqual([...new Set(contacts)], ['silicon-smelter']);
+      assert.deepEqual([...new Set(contacts)].sort(), ['silicon-smelter', 'unloader:coal']);
       // Water and cryofluid never share a neighbouring pipe with oil.
       for (const { at: [x, y] } of ports.liquids.oil) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const next = cells.get(`${x + i},${y + j}`);

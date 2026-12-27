@@ -8,7 +8,8 @@ mod dense;
 mod domed;
 mod domed_t4;
 pub(crate) use domed::{domed_copies, domed_t5};
-pub(crate) use domed_t4::{domed_t4_pack, MODULE_RATE};
+pub use domed_t4::t4_pack;
+pub(crate) use domed_t4::{MODULE_RATE, PLAIN_RATE};
 
 use std::collections::{HashMap, HashSet};
 
@@ -25,8 +26,6 @@ use crate::types::{Config, Fed, FedProduct, Lay, Port, Ports, ProductPort, Stage
 
 #[path = "unit_cooling.rs"]
 mod cooling;
-
-pub(crate) mod exponentials;
 
 /// A power-tree search step: cell, first step of its chain, and the source tile.
 type Step = (i32, i32, Option<(i32, i32, usize)>, usize);
