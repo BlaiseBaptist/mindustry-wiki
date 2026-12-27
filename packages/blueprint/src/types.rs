@@ -309,6 +309,9 @@ pub struct TileCopiesOpts {
     pub balanced_eight: bool,
     pub vertical_clearance: i32,
     pub pitches: Vec<i32>,
+    /// No belt a player brings to one copy may touch another copy.
+    #[serde(skip)]
+    pub clear_ports: bool,
 }
 
 impl Default for TileCopiesOpts {
@@ -317,6 +320,7 @@ impl Default for TileCopiesOpts {
             balanced_eight: false,
             vertical_clearance: 0,
             pitches: vec![0, 1, 2, 3, 5, 7],
+            clear_ports: false,
         }
     }
 }
@@ -742,7 +746,8 @@ pub struct Lay {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub port_count: Option<i32>,
     /// The layout as it was before the last shrinking pass. Copies are joined from this one: a
-    /// shrunk layout is only sound on its own, not with another copy against its edges.
+    /// shrunk layout is only sound on its own, not with another copy against its edges, so it is
+    /// used only if this one can't join, and then with every port clear of the other copies.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tile_from: Option<Box<Lay>>,
 }

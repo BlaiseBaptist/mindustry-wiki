@@ -248,6 +248,17 @@ test('tiled exports of shrunk layouts join the copies as they were before shrink
     }
   });
 
+test('hub, bank and cryofluid layouts bring each item in through one part-full inlet',
+  { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
+    const generate = calculator(JSON.parse(readFileSync(calcData, 'utf8')), undefined, undefined, { backend: 'wasm' });
+    for (const hash of ['pyratite=36&p=serpulo', 'metaglass=24&p=serpulo', 'silicon=24&p=serpulo&nx=1', 'cryofluid=180&p=serpulo&raw=water']) {
+      const bp = await generate(hash);
+      for (const [item, ports] of Object.entries(bp.lay.ports.items)) {
+        assert.ok(ports.filter(p => p.rate < 30 - 1e-6).length <= 1, `${hash}: ${item}`);
+      }
+    }
+  });
+
 test('T5 modules needing two copies still offer one tiled export',
   { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
     const generate = calculator(JSON.parse(readFileSync(calcData, 'utf8')), undefined, undefined, { backend: 'wasm' });
@@ -820,10 +831,11 @@ test('pulverizer banks take all their scrap through one inlet', {
 }, async () => {
   const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
   const { copies, lay } = await generate('sand=30&p=serpulo&use.sand=pulverizer&raw=scrap');
-  assert.equal(copies, 1);
-  assert.ok(lay.width * lay.height <= 16 * 6);
-  assert.equal(lay.ports.items.scrap.map(p => p.rate).join(), '30');
-  assert.equal(lay.ports.products.sand.rate, 30);
+  // Either one bank or a few small copies, each taking its scrap through one inlet.
+  assert.ok(lay.width * lay.height * copies <= 16 * 6);
+  assert.equal(lay.ports.items.scrap.filter(p => p.rate < 30 - 1e-6).length, 1);
+  assert.ok(Math.abs(lay.ports.items.scrap.reduce((n, p) => n + p.rate, 0) * copies - 30) < 1e-9);
+  assert.ok(Math.abs(lay.ports.products.sand.rate * copies - 30) < 1e-9);
 });
 
 test('spore press banks feed ten presses from one inlet', {
@@ -848,6 +860,27 @@ test('kiln banks share their lead line and pack the outer sand rows', {
       const rates = lay.ports.items[item].map(p => p.rate);
       assert.ok(rates.every(r => r <= 30));
       assert.equal(rates.reduce((a, b) => a + b, 0), 90);
+    }
+  }
+});
+
+test('copies join after shrinking when the loose layout cannot, with ports clear of each other', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const sides = { east: [1, 0], north: [0, 1], west: [-1, 0], south: [0, -1] };
+  for (const hash of ['pyratite=12.5&p=serpulo', 'pyratite=12.5&p=serpulo&nx=1', 'silicon=24&p=serpulo&od=overdrive-dome']) {
+    const { tiled, copies } = await generate(hash);
+    assert.equal(tiled?.copies, copies, hash);
+    const { tiles, ports } = tiled.lay;
+    // Nothing may unload into the belt that takes a copy's product, except the outlet itself.
+    for (const { at, side } of Object.values(ports.products).flatMap(p => p.outlets)) {
+      const [x, y] = at.map((v, i) => v + sides[side][i]);
+      for (const [dx, dy] of Object.values(sides)) {
+        const n = tiles.find(t => t.x === x + dx && t.y === y + dy);
+        if (!n || n.x === at[0] && n.y === at[1]) continue;
+        assert.ok(!n.block.includes('-conveyor') || n.config?.point, `${hash}: ${n.block} beside the outlet at ${at}`);
+      }
     }
   }
 });

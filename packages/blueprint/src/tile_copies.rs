@@ -71,7 +71,17 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
         let mut loose = loose.as_ref().clone();
         // The caller may have filled in the power budget since.
         loose.ports.generation = lay.ports.generation.clone();
-        return tile_copies(&loose, copies, opts);
+        // The loose layout usually has more room for splitters, but its seams may lack a power
+        // link or a clear feeder that the shrunk one has.
+        return tile_copies(&loose, copies, opts).or_else(|| {
+            let mut tight = lay.clone();
+            tight.tile_from = None;
+            let opts = TileCopiesOpts {
+                clear_ports: true,
+                ..opts.clone()
+            };
+            tile_copies(&tight, copies, &opts)
+        });
     }
     if copies < 2.0 || copies > (SCHEM_MAX * SCHEM_MAX) as f64 / (lay.width * lay.height) as f64 {
         return None;
@@ -381,6 +391,16 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                         .get(&[x + dx, y + dy])
                         .is_some_and(|&i| arena[i].block == "phase-weaver")
                 })
+            })
+        {
+            continue;
+        }
+        // A bridge end or machine would unload into the belt at the next copy's port.
+        if opts.clear_ports
+            && reserved.iter().any(|&[x, y]| {
+                let beside = DIRS.iter().filter_map(|[dx, dy]| occupied.get(&[x + dx, y + dy]));
+                let copies: HashSet<_> = beside.map(|&i| &arena[i]).filter(|t| !is_node(t)).map(|t| t.copy).collect();
+                copies.len() > 1
             })
         {
             continue;
