@@ -11,10 +11,13 @@ const blocks = { 'silicon-smelter': { name: 'Silicon Smelter', size: 2, power: 3
 const recipes = [{ key: 'silicon-smelter', block: 'silicon-smelter', kind: 'craft', inputs: { coal: 1.5, sand: 3 }, outputs: { silicon: 1.5 }, power: 30, planets: ['serpulo'] }];
 
 test('WASM calculator makes and encodes a factory', { skip: !existsSync(wasm) && 'build blueprint WASM first' }, async () => {
-  const bp = await calculator({ resources, blocks, recipes }, undefined, undefined, { backend: 'wasm' })('silicon=1.5&p=serpulo');
+  const generate = calculator({ resources, blocks, recipes }, undefined, undefined, { backend: 'wasm' });
+  const bp = await generate('silicon=1.5&p=serpulo');
   assert.ok(bp.lay, JSON.stringify(bp.why));
   assert.ok(bp.lay.tiles.some(t => t.block === 'silicon-smelter'));
   assert.equal(Buffer.from(bp.bytes.subarray(0, 4)).toString(), 'msch');
+  const repeated = await generate('silicon=1.5&p=serpulo');
+  assert.deepEqual(Buffer.from(repeated.bytes), Buffer.from(bp.bytes));
 });
 
 test('the worker renders a high-rate factory from the calculator hash without the JS generator',

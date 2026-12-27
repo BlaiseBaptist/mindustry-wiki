@@ -1,9 +1,14 @@
 // Adapter for the raw JSON ABI in packages/blueprint/src/wasm.rs.
 // Load and initialize once per worker; calls after initialization are synchronous.
 (function (root) {
-  async function createBlueprintWasm(response) {
-    if (!response.ok) throw new Error(`Blueprint WASM: HTTP ${response.status}`);
-    const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {});
+  async function createBlueprintWasm(input) {
+    let instance;
+    if (input instanceof WebAssembly.Module) {
+      instance = new WebAssembly.Instance(input, {});
+    } else {
+      if (!input.ok) throw new Error(`Blueprint WASM: HTTP ${input.status}`);
+      ({ instance } = await WebAssembly.instantiate(await input.arrayBuffer(), {}));
+    }
     const w = instance.exports, encoder = new TextEncoder(), decoder = new TextDecoder();
     function call(name, input, binary = false) {
       const n = encoder.encode(name), data = encoder.encode(JSON.stringify(input ?? null));

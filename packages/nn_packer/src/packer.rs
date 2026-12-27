@@ -2,7 +2,7 @@
 //! hub-flow-aware energy, K-way D4 tiling, and balanced multi-cluster splitting.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use crate::nn::{PolicyValueNet, IN_DIM};
+use crate::nn::{PolicyValueNet, ScoreCache, IN_DIM};
 use crate::router::{link_power_grids, phase_rays_valid, route_hub_candidate};
 use crate::types::*;
 use crate::dock::dock_stage_pair;
@@ -273,6 +273,39 @@ fn extract_features(
     ]
 }
 
+/// Candidate deduplication is membership-only, so a bitmap can cover the
+/// common case without changing iteration order. Removed machines are parked
+/// far away during repair; keep the sparse fallback for those coordinates.
+struct CandidateSeen {
+    origin: (i32, i32),
+    rows: [u64; 64],
+    distant: HashSet<(i32, i32)>,
+}
+
+impl CandidateSeen {
+    fn new(center: (i32, i32)) -> Self {
+        Self {
+            origin: (center.0.wrapping_sub(32), center.1.wrapping_sub(32)),
+            rows: [0; 64],
+            distant: HashSet::new(),
+        }
+    }
+
+    fn insert(&mut self, p: (i32, i32)) -> bool {
+        let x = p.0.wrapping_sub(self.origin.0) as u32;
+        let y = p.1.wrapping_sub(self.origin.1) as u32;
+        if x < 64 && y < 64 {
+            let row = &mut self.rows[y as usize];
+            let bit = 1 << x;
+            let fresh = *row & bit == 0;
+            *row |= bit;
+            fresh
+        } else {
+            self.distant.insert(p)
+        }
+    }
+}
+
 fn generate_candidates(
     m: &MachineSpec,
     placed: &[Placed],
@@ -280,7 +313,7 @@ fn generate_candidates(
 ) -> Vec<(i32, i32)> {
     let s = m.size;
     let mut cands: Vec<(i32, i32)> = Vec::with_capacity(placed.len() * 18);
-    let mut seen: HashSet<(i32, i32)> = HashSet::with_capacity(placed.len() * 18);
+    let mut seen = CandidateSeen::new(placed.first().map_or((0, 0), |p| (p.x0, p.y0)));
 
     for (pi, p) in placed.iter().enumerate() {
         if ignore == Some(pi) {
@@ -334,7 +367,7 @@ fn touches_any_hub_gap0(placed: &[Placed], x0: i32, y0: i32, s: i32, ignore: Opt
 
 fn floorplan_energy(
     placed: &[Placed],
-    net: &PolicyValueNet,
+    net: &mut ScoreCache<'_>,
     total_m_area: f32,
     n_inlets: usize,
 ) -> f64 {
@@ -528,7 +561,7 @@ fn floorplan_energy(
 fn nn_construct(
     hubs: &[(&str, i32, i32, i32)],
     machines: &[MachineSpec],
-    net: &PolicyValueNet,
+    net: &mut ScoreCache<'_>,
     rng: &mut Rng,
     temp: f32,
     min_free_hub_cells: i32,
@@ -650,7 +683,7 @@ fn optimize_topology(
     machines: &[MachineSpec],
     cluster_raw: &BTreeMap<String, f64>,
     cluster_prods: &BTreeMap<String, ProductSpec>,
-    net: &PolicyValueNet,
+    net: &mut ScoreCache<'_>,
     cfg: &PackConfig,
     seed_offset: u64,
     best_known_area: i32,
@@ -921,7 +954,7 @@ fn optimize_topology(
 
 fn pack_dry_single_cluster(
     input: &FactoryInput,
-    net: &PolicyValueNet,
+    net: &mut ScoreCache<'_>,
     cfg: &PackConfig,
     best_known_area: i32,
 ) -> Vec<Layout> {
@@ -1424,12 +1457,12 @@ pub fn pack_factory(
     net: &PolicyValueNet,
     cfg: &PackConfig,
 ) -> Option<Layout> {
-    pack_factory_candidates(input, net, cfg, 0).into_iter().next()
+    pack_factory_candidates(input, &mut ScoreCache::new(net), cfg, 0).into_iter().next()
 }
 
 fn pack_factory_candidates(
     input: &FactoryInput,
-    net: &PolicyValueNet,
+    net: &mut ScoreCache<'_>,
     cfg: &PackConfig,
     depth: usize,
 ) -> Vec<Layout> {
@@ -1623,7 +1656,7 @@ fn pack_factory_candidates(
 /// independently packed factories and docking them together via `dock_stage_pair`.
 fn try_stage_split(
     dry_input: &FactoryInput,
-    net: &PolicyValueNet,
+    net: &mut ScoreCache<'_>,
     cfg: &PackConfig,
     depth: usize,
 ) -> Option<Layout> {
@@ -1708,4 +1741,19 @@ fn try_stage_split(
         }
     }
     best
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn candidate_bitmap_matches_sparse_membership() {
+        let mut grid = CandidateSeen::new((2, -3));
+        let mut sparse = HashSet::new();
+        let points = [(-30, -35), (33, 28), (-31, -35), (34, 28), (9999, 0), (0, i32::MIN)];
+        for p in points.into_iter().chain(points.into_iter().rev()) {
+            assert_eq!(grid.insert(p), sparse.insert(p));
+        }
+    }
 }
