@@ -29,6 +29,18 @@ pub fn inlets_packed(lay: &Lay) -> bool {
     })
 }
 
+/// The layout with each item's part-full inlets merged into one, or nothing if they can't be.
+/// Every purpose-built module goes through this: whoever builds it connects each inlet by hand.
+pub fn single_inlets(lay: Lay) -> Option<Lay> {
+    if inlets_packed(&lay) {
+        return Some(lay);
+    }
+    let raw = Rates::new();
+    let merged = pack_inlets(&lay, false, &raw)
+        .or_else(|| lay.ports.excess.is_none().then(|| pack_inlets(&lay, true, &raw)).flatten())?;
+    (merged.width.max(merged.height) <= SCHEM_MAX).then_some(merged)
+}
+
 /// `step([x, y], dir, d)`. A `dir` of -1 (an `angle` that found no direction) panics where the
 /// JS would throw a TypeError on `dirs[-1][0]`.
 fn step(p: Pt, dir: i32, d: i32) -> Pt {

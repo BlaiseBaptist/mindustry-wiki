@@ -1,6 +1,6 @@
 //! Prefers the purpose-built domed four-tier module over the generic bus.
 
-use super::{area, minimize_phases, score, tile_copies, verified_version, Core, FactoryOut, TileCopiesOpts, TileFallback, TiledLay, BUS_MAX};
+use super::{area, minimize_phases, score, single_inlets, tile_copies, verified_version, Core, FactoryOut, TileCopiesOpts, TileFallback, TiledLay, BUS_MAX};
 use crate::unit_tree::{domed_t4_pack, MODULE_RATE};
 
 /// Exactly what the module makes for itself.
@@ -49,7 +49,7 @@ pub(super) fn prefer_module(core: &Core, winner: FactoryOut) -> FactoryOut {
     let mut best: Option<FactoryOut> = None;
     for copies in [least, least + 1.0] {
         let Ok(fed) = core.sized(copies, 1.0, None) else { continue };
-        let Some(lay) = domed_t4_pack(&fed, dome) else { continue };
+        let Some(lay) = domed_t4_pack(&fed, dome).and_then(single_inlets) else { continue };
         let module = FactoryOut::new(fed, lay, copies);
         let old = best.as_ref().unwrap_or(&winner);
         if f64::from(area(&module.lay)) * copies < f64::from(area(&old.lay)) * old.copies && score(&module) <= score(old)

@@ -15,6 +15,7 @@ use std::collections::{HashMap, HashSet};
 use indexmap::{IndexMap, IndexSet};
 use serde_json::Value;
 
+use crate::pack_inlets::single_inlets;
 use crate::consts::{BUS_MAX, DIRS, L, MAX_LINKS, PHASE, R, RANGE, SCHEM_MAX, SERPULO_BRIDGE, SIDES, U};
 use crate::fixtures::{arg, encode, undefined};
 use crate::js::{self, Truthy};
@@ -442,14 +443,14 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
     if fed.stages.last()?.lane.as_ref()?.len() == 5 {
         let mut best: Option<Lay> = None;
         for trunk in [35, 36, 37, 38, 39, 40] {
-            if let Some(l) = dense::pack_12w_compact(fed, dense::Shelf { phase: 10, surge: 18, silicon: 23, trunk }) {
+            if let Some(l) = dense::pack_12w_compact(fed, dense::Shelf { phase: 10, surge: 18, silicon: 23, trunk }).and_then(single_inlets) {
                 if best.as_ref().is_none_or(|b| l.width * l.height < b.width * b.height) {
                     best = Some(l);
                 }
                 break;
             }
         }
-        if let Some(l) = pack(fed, dense::Shelf { phase: 10, surge: 20, silicon: 26, trunk: 39 }) {
+        if let Some(l) = pack(fed, dense::Shelf { phase: 10, surge: 20, silicon: 26, trunk: 39 }).and_then(single_inlets) {
             if best.as_ref().is_none_or(|b| l.width * l.height < b.width * b.height) {
                 best = Some(l);
             }
@@ -458,7 +459,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
             return best;
         }
     }
-    pack(fed, dense::Shelf { phase: 13, surge: 23, silicon: 29, trunk: 44 })
+    pack(fed, dense::Shelf { phase: 13, surge: 23, silicon: 29, trunk: 44 }).and_then(single_inlets)
 }
 fn pack(fed: &Fed, shelf: dense::Shelf) -> Option<Lay> {
     if fed.why.truthy() || fed.products.len() != 1 {

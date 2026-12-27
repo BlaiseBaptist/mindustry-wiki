@@ -9,7 +9,7 @@ const DOWN: i32 = 3;
 const MERGE: f64 = 10.0;
 
 use super::{
-    area, better, fits_schem, minimize_phases, no_larger_tiles, tighten, tile_copies, Core, FactoryCtx,
+    area, better, fits_schem, minimize_phases, no_larger_tiles, single_inlets, tighten, tile_copies, Core, FactoryCtx,
     FactoryOpts, FactoryOut, Plan, Rc, TileCopiesOpts, TileFallback, TiledLay, BUS_MAX,
 };
 
@@ -63,7 +63,7 @@ impl Core {
             }
             let od = self.fuel_od(&fed);
             for double in [false, true] {
-                let Some(lay) = build(family, &fed, od.as_ref(), double, false) else { continue };
+                let Some(lay) = build(family, &fed, od.as_ref(), double, false).and_then(single_inlets) else { continue };
                 if !fits_schem(&lay) || f64::from(area(&lay)) * copies >= f64::from(area(&winner.lay)) * winner.copies {
                     continue;
                 }
@@ -131,7 +131,7 @@ pub(super) fn prefer_surge_sandwich(plan: &Plan, opts: &FactoryOpts, winner: &mu
         }
         let od = core.fuel_od(&fed);
         for double in [false, true] {
-            let Some(lay) = build(family, &fed, od.as_ref(), double, true).filter(fits_schem) else { continue };
+            let Some(lay) = build(family, &fed, od.as_ref(), double, true).and_then(single_inlets).filter(fits_schem) else { continue };
             let candidate = FactoryOut::new(fed.clone(), lay, copies);
             if f64::from(area(&candidate.lay)) * copies >= inc_tiles
                 || !no_larger_tiles(&candidate, winner)

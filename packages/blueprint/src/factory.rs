@@ -39,7 +39,7 @@ use crate::hub_flow::{contested, starves};
 use crate::hub_ports::{attach_input_vaults, STRICT};
 use crate::js::{self, Truthy};
 use crate::minimize_phases::minimize_phases;
-use crate::pack_inlets::{inlets_packed, pack_inlets};
+use crate::pack_inlets::{inlets_packed, pack_inlets, single_inlets};
 use crate::plan::{direct_ports, feed};
 use crate::registry::Outcome;
 use crate::shrink::shrink;
@@ -514,7 +514,7 @@ impl Core {
         for n in 1..=(winner.copies as i32 + 1).min(64) {
             let copies = f64::from(n);
             let fed = self.sized(copies, 1.0, None)?;
-            let Some(lay) = exponentials::pack(&fed) else { continue };
+            let Some(lay) = exponentials::pack(&fed).and_then(single_inlets) else { continue };
             let candidate = FactoryOut::with_phase(fed, lay.clone(), lay.phase, copies);
             if area(&lay) as f64 * copies < old_area
                 && better(&candidate, best.as_ref().unwrap_or(&winner))
@@ -571,7 +571,7 @@ impl Core {
             let mut args = LayoutArgs::from_fed(&fed);
             args.overdrive = self.overdrive.clone();
             args.phase = true;
-            let Some(lay) = crate::layout::compact_row(&args).filter(fits_schem) else {
+            let Some(lay) = crate::layout::compact_row(&args).and_then(single_inlets).filter(fits_schem) else {
                 continue;
             };
             let candidate = FactoryOut::new(fed, lay, copies);
@@ -653,7 +653,7 @@ impl Core {
                 continue;
             }
             let Some(candidate) = self.sized(copies, 1.0, None).ok().and_then(|fed| {
-                let lay = lay_row(&row, &fed)?;
+                let lay = single_inlets(lay_row(&row, &fed)?)?;
                 Some(FactoryOut::new(fed, lay, copies))
             }) else {
                 continue;
@@ -1473,7 +1473,7 @@ impl Core {
         }
         let copies = domed_copies(plan.targets.first().map_or(0.0, |(_, &rate)| rate));
         let fed = self.sized(copies, 1.0, None)?;
-        Ok(domed_t5(&fed, od).map(|lay| FactoryOut::new(fed, lay, copies)))
+        Ok(domed_t5(&fed, od).and_then(single_inlets).map(|lay| FactoryOut::new(fed, lay, copies)))
     }
 
     /// tryLayout's `tryDirect(parallel)`.

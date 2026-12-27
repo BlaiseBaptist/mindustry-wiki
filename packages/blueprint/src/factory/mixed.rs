@@ -2,10 +2,10 @@
 use crate::consts::{BELT_MAX, L};
 use crate::types::{Config, Fed, Lay, Port, ProductPort, Tile, TiledLay};
 
-use super::{area, FactoryOut, TileFallback};
+use super::{area, single_inlets, FactoryOut, TileFallback};
 
 pub(super) fn compact_surge(original: FactoryOut) -> FactoryOut {
-    let Some(lay) = surge_feed(&original.fed).filter(|l| area(l) < area(&original.lay)) else {
+    let Some(lay) = surge_feed(&original.fed).and_then(single_inlets).filter(|l| area(l) < area(&original.lay)) else {
         return original;
     };
     let mut compact = FactoryOut::new(original.fed, lay, original.copies);
