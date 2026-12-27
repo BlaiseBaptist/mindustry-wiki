@@ -10,6 +10,8 @@
 //!   `liquids`: conduit networks; `overdrive`: projectors and fuel; `compact`: compaction;
 //!   `power`: power nodes / beam nodes.
 
+mod alloys;
+pub(crate) use alloys::alloy_module;
 mod blast;
 pub(crate) use blast::blast_module;
 mod bus;
@@ -86,6 +88,7 @@ enum Row {
     Blast,
     Pods(pods::Field),
     Mixers(mixers::Mixers),
+    Alloys(alloys::Alloys),
     Pumps,
     Extractors,
     Melters,
@@ -447,6 +450,7 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
         Some(Row::Blast) => return c.blast_rows().map(Some),
         Some(Row::Pods(field)) => return c.pod_field(&field).map(Some),
         Some(Row::Mixers(mixers)) => return mixers.place(&mut c).map(Some),
+        Some(Row::Alloys(alloys)) => return alloys.place(&mut c).map(Some),
         Some(Row::Pumps) => {
             c.pump_row()?;
             let nodes = c.place_power(true)?;
