@@ -1587,3 +1587,78 @@ def tick_ok(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, +cells: +List<M.Cel
     fill_ok(cf, parts, M.Coal{}, coal, M.Work{cells, Nil{}, order, 0n, False{}, False{}},
       Nat.add(phi(cells), ovens_at(parts, order)), ovens_at(parts, order), {==},
       (fine, (A.le_refl(Nat.add(phi(cells), ovens_at(parts, order))), A.le_refl(ovens_at(parts, order))))))
+
+# ---- Tick after tick ----
+
+def LiveOk(+K: Nat, x: M.Live) -> Data:
+  match x:
+    case M.Live{M.Machine{+parts, cf, sf}, M.State{+cells, +order, coal, sand, clock, fault}}:
+      M.Both(M.Yes(nominal(parts)), M.Both(Le(ovens_at(parts, order), K), FineC(parts, cells)))
+
+def phil(x: M.Live) -> Nat:
+  match x:
+    case M.Live{m, M.State{+cells, order, coal, sand, clock, fault}}:
+      phi(cells)
+
+# p + o <= K + p when o <= K.
+def comm_le(+p: Nat, +o: Nat, +K: Nat, le: Le(o, K)) -> Le(Nat.add(p, o), Nat.add(K, p)):
+  %A.add_comm(p, K) : Le(Nat.add(p, o), _)
+  A.add_le_add_l(p, o, K, le)
+
+def after_ok(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, r: M.After, +K: Nat, +q0: Nat, +d0: Nat, +p0: Nat,
+  +np: M.Yes(nominal(parts)), dk: Le(d0, K), bq: Le(q0, Nat.add(K, p0)), t: TickOk(parts, q0, d0, r)) ->
+    M.Both(LiveOk(K, M.after(M.Machine{parts, cf, sf}, r)),
+      Le(Nat.add(Nat.mul(M.silicon_in(M.report_of(r)), 40n), phil(M.after(M.Machine{parts, cf, sf}, r))),
+        Nat.add(K, p0))):
+  match r:
+    case M.After{M.State{+cells, +order, coal, sand, clock, fault}, M.Report{+sil, ci, si}}:
+      (fine, r1) = t
+      (lq, lo) = r1
+      ((np, (A.le_trans(ovens_at(parts, order), d0, K, lo, dk), fine)),
+       A.le_trans(Nat.add(Nat.mul(sil, 40n), phi(cells)), q0, Nat.add(K, p0), lq, bq))
+
+# One tick: 40 per silicon delivered plus the new potential is at most K plus the old.
+def live_step(x: M.Live, +K: Nat, ok: LiveOk(K, x)) ->
+    M.Both(LiveOk(K, M.step(x)), Le(Nat.add(Nat.mul(M.silicon(x), 40n), phil(M.step(x))), Nat.add(K, phil(x)))):
+  match x:
+    case M.Live{M.Machine{+parts, +cf, +sf}, M.State{+cells, +order, +coal, +sand, +clock, +fault}}:
+      (+np, r1) = ok
+      (+lo, fine) = r1
+      after_ok(parts, cf, sf, M.tick(M.Machine{parts, cf, sf}, M.State{cells, order, coal, sand, clock, fault}), K,
+        Nat.add(phi(cells), ovens_at(parts, order)), ovens_at(parts, order), phi(cells), np, lo,
+        comm_le(phi(cells), ovens_at(parts, order), K, lo),
+        tick_ok(parts, cf, sf, cells, order, coal, sand, clock, fault, np, fine))
+
+def made_of(t: Nat, +x: M.Live) -> Nat:
+  C.made(~M.Live, ~M.step, ~M.silicon, t, x)
+
+# a + b <= (K + pK) + P from b <= pK + Q and a + Q <= K + P.
+def made_arith(+a: Nat, +b: Nat, +K: Nat, +pK: Nat, +Q: Nat, +P: Nat, ih: Le(b, Nat.add(pK, Q)),
+  st: Le(Nat.add(a, Q), Nat.add(K, P))) -> Le(Nat.add(a, b), Nat.add(Nat.add(K, pK), P)):
+  A.le_trans(Nat.add(a, b), Nat.add(pK, Nat.add(a, Q)), Nat.add(Nat.add(K, pK), P),
+    (%A.add_left_comm(a, pK, Q) : Le(Nat.add(a, b), _)
+     A.add_le_add_l(a, b, Nat.add(pK, Q), ih)),
+    (%A.add_comm(pK, K) : Le(Nat.add(pK, Nat.add(a, Q)), Nat.add(_, P))
+     %Equal.sym(Nat, Nat.add(Nat.add(pK, K), P), Nat.add(pK, Nat.add(K, P)), A.add_assoc(pK, K, P)) :
+       Le(Nat.add(pK, Nat.add(a, Q)), _)
+     A.add_le_add_l(pK, Nat.add(a, Q), Nat.add(K, P), st)))
+
+def made_next(+p: Nat, +x: M.Live, +K: Nat,
+  st: M.Both(LiveOk(K, M.step(x)), Le(Nat.add(Nat.mul(M.silicon(x), 40n), phil(M.step(x))), Nat.add(K, phil(x)))),
+  rec: LiveOk(K, M.step(x)) -> Le(Nat.mul(made_of(p, M.step(x)), 40n), Nat.add(Nat.mul(p, K), phil(M.step(x))))) ->
+    Le(Nat.mul(made_of(1n+p, x), 40n), Nat.add(Nat.mul(1n+p, K), phil(x))):
+  (lk, le) = st
+  %Equal.sym(Nat, Nat.mul(Nat.add(M.silicon(x), made_of(p, M.step(x))), 40n),
+    Nat.add(Nat.mul(M.silicon(x), 40n), Nat.mul(made_of(p, M.step(x)), 40n)),
+    A.add_mul(M.silicon(x), made_of(p, M.step(x)), 40n)) : Le(_, Nat.add(Nat.mul(1n+p, K), phil(x)))
+  made_arith(Nat.mul(M.silicon(x), 40n), Nat.mul(made_of(p, M.step(x)), 40n), K, Nat.mul(p, K), phil(M.step(x)),
+    phil(x), rec(lk), le)
+
+# Over t ticks: 40 per silicon is at most t * K plus the starting potential.
+def made_bound(t: Nat, +x: M.Live, +K: Nat, ok: LiveOk(K, x)) ->
+    Le(Nat.mul(made_of(t, x), 40n), Nat.add(Nat.mul(t, K), phil(x))):
+  match t:
+    case 0n:
+      A.zero_le(phil(x))
+    case 1n++p:
+      made_next(p, x, K, live_step(x, K, ok), lk => made_bound(p, M.step(x), K, lk))
