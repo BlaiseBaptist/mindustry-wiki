@@ -26,6 +26,7 @@ impl Core {
             crate::layout::item_field(fed),
             crate::layout::pod_module(fed),
             crate::layout::mixer_module(fed),
+            crate::layout::pyratite_module(fed),
             crate::layout::pump_bank(fed),
             crate::layout::extractor_bank(fed),
             crate::layout::melter_bank(fed),

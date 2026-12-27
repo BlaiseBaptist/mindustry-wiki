@@ -42,6 +42,11 @@ fn is(s: &Stage, block: &str, inputs: &[(&str, f64)], water: f64, out: (&str, f6
         && near(made.get(out.0), out.1)
 }
 
+pub(super) fn mixes_pyratite(s: &Stage) -> bool {
+    let inputs = [("coal", 0.75), ("lead", 1.5), ("sand", 1.5)];
+    is(s, "pyratite-mixer", &inputs, 0., ("pyratite", 0.75))
+}
+
 /// The standard chain from raw items: pyratite mixers, extractors, cultivators, blast mixers.
 fn chain(fed: &Fed) -> Option<[Stage; 4]> {
     let find = |block: &str| fed.stages.iter().find(|s| s.block == block);
@@ -58,13 +63,7 @@ fn chain(fed: &Fed) -> Option<[Stage; 4]> {
         || !fed.tail.is_empty()
         || fed.products.len() != 1
         || !fed.products.contains_key("blast-compound")
-        || !is(
-            &order[PYRATITE],
-            "pyratite-mixer",
-            &[("coal", 0.75), ("lead", 1.5), ("sand", 1.5)],
-            0.,
-            ("pyratite", 0.75),
-        )
+        || !mixes_pyratite(&order[PYRATITE])
         || !is(&order[EXTRACTOR], "water-extractor", &[], 0., ("water", 6.6))
         || !is(&order[CULTIVATOR], "cultivator", &[], 18., ("spore-pod", 0.6))
         || !is(
