@@ -2,7 +2,7 @@
 //! hub-flow-aware energy, K-way D4 tiling, and balanced multi-cluster splitting.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use crate::nn::{PolicyValueNet, IN_DIM};
+use crate::nn::{PolicyValueNet, ScoreCache, IN_DIM};
 use crate::router::{link_power_grids, phase_rays_valid, route_hub_candidate};
 use crate::types::*;
 use crate::dock::dock_stage_pair;
@@ -334,7 +334,7 @@ fn touches_any_hub_gap0(placed: &[Placed], x0: i32, y0: i32, s: i32, ignore: Opt
 
 fn floorplan_energy(
     placed: &[Placed],
-    net: &PolicyValueNet,
+    net: &mut ScoreCache<'_>,
     total_m_area: f32,
     n_inlets: usize,
 ) -> f64 {
@@ -528,7 +528,7 @@ fn floorplan_energy(
 fn nn_construct(
     hubs: &[(&str, i32, i32, i32)],
     machines: &[MachineSpec],
-    net: &PolicyValueNet,
+    net: &mut ScoreCache<'_>,
     rng: &mut Rng,
     temp: f32,
     min_free_hub_cells: i32,
@@ -650,7 +650,7 @@ fn optimize_topology(
     machines: &[MachineSpec],
     cluster_raw: &BTreeMap<String, f64>,
     cluster_prods: &BTreeMap<String, ProductSpec>,
-    net: &PolicyValueNet,
+    net: &mut ScoreCache<'_>,
     cfg: &PackConfig,
     seed_offset: u64,
     best_known_area: i32,
@@ -921,7 +921,7 @@ fn optimize_topology(
 
 fn pack_dry_single_cluster(
     input: &FactoryInput,
-    net: &PolicyValueNet,
+    net: &mut ScoreCache<'_>,
     cfg: &PackConfig,
     best_known_area: i32,
 ) -> Vec<Layout> {
@@ -1424,12 +1424,12 @@ pub fn pack_factory(
     net: &PolicyValueNet,
     cfg: &PackConfig,
 ) -> Option<Layout> {
-    pack_factory_candidates(input, net, cfg, 0).into_iter().next()
+    pack_factory_candidates(input, &mut ScoreCache::new(net), cfg, 0).into_iter().next()
 }
 
 fn pack_factory_candidates(
     input: &FactoryInput,
-    net: &PolicyValueNet,
+    net: &mut ScoreCache<'_>,
     cfg: &PackConfig,
     depth: usize,
 ) -> Vec<Layout> {
@@ -1623,7 +1623,7 @@ fn pack_factory_candidates(
 /// independently packed factories and docking them together via `dock_stage_pair`.
 fn try_stage_split(
     dry_input: &FactoryInput,
-    net: &PolicyValueNet,
+    net: &mut ScoreCache<'_>,
     cfg: &PackConfig,
     depth: usize,
 ) -> Option<Layout> {

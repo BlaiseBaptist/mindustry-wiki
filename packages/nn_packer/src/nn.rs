@@ -6,6 +6,54 @@ pub const H1_DIM: usize = 32;
 pub const H2_DIM: usize = 16;
 pub const OUT_DIM: usize = 2;
 
+/// Rollouts and annealing revisit the same features even at different
+/// coordinates. Keep a bounded cache for one pack and one set of weights.
+pub(crate) struct ScoreCache<'a> {
+    net: &'a PolicyValueNet,
+    entries: Vec<Option<Score>>,
+}
+
+#[derive(Clone, Copy)]
+struct Score {
+    key: [u32; IN_DIM],
+    heads: (f32, f32),
+}
+
+impl<'a> ScoreCache<'a> {
+    const INDEX_BITS: u32 = 12;
+
+    pub(crate) fn new(net: &'a PolicyValueNet) -> Self {
+        Self { net, entries: Vec::new() }
+    }
+
+    fn forward(&mut self, x: &[f32; IN_DIM]) -> (f32, f32) {
+        let key = x.map(f32::to_bits);
+        let hash = key.iter().fold(0u32, |h, &k| {
+            (h.rotate_left(5) ^ k).wrapping_mul(0x9e37_79b9)
+        });
+        if self.entries.is_empty() {
+            self.entries.resize(1 << Self::INDEX_BITS, None);
+        }
+        let slot = &mut self.entries[(hash >> (32 - Self::INDEX_BITS)) as usize];
+        if let Some(s) = slot {
+            if s.key == key {
+                return s.heads;
+            }
+        }
+        let heads = self.net.forward(x);
+        *slot = Some(Score { key, heads });
+        heads
+    }
+
+    pub(crate) fn policy(&mut self, x: &[f32; IN_DIM]) -> f32 {
+        self.forward(x).0
+    }
+
+    pub(crate) fn value(&mut self, x: &[f32; IN_DIM]) -> f32 {
+        self.forward(x).1
+    }
+}
+
 #[derive(Clone)]
 pub struct PolicyValueNet {
     pub w1: [f32; H1_DIM * IN_DIM],
@@ -173,5 +221,22 @@ impl PolicyValueNet {
         for v in out.w3.iter_mut() { *v += randn() * sigma; }
         for v in out.b3.iter_mut() { *v += randn() * sigma * 0.5; }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cached_heads_match_inference_through_evictions() {
+        let net = PolicyValueNet::default_net();
+        let mut cache = ScoreCache::new(&net);
+        for i in 0..20_000 {
+            let x = std::array::from_fn(|j| (i % (25 + j)) as f32 / (j + 1) as f32);
+            let (policy, value) = net.forward(&x);
+            assert_eq!(policy.to_bits(), cache.policy(&x).to_bits());
+            assert_eq!(value.to_bits(), cache.value(&x).to_bits());
+        }
     }
 }
