@@ -1058,3 +1058,224 @@ law silicon_le_sand:
 
 def silicon_le_sand(j, t):
   from_init(OfSand{}, t, j)
+
+# ---- From counts to rates ----
+
+def turn(+d: Nat, +a: Nat, +t: Nat) -> {Nat.mul(d, Nat.mul(a, t)) == Nat.mul(Nat.mul(a, d), t) : Nat}:
+  Equal.trans(Nat, Nat.mul(d, Nat.mul(a, t)), Nat.mul(a, Nat.mul(d, t)), Nat.mul(Nat.mul(a, d), t),
+    R.mul_left(d, a, t), Equal.sym(Nat, Nat.mul(Nat.mul(a, d), t), Nat.mul(a, Nat.mul(d, t)), A.mul_assoc(a, d, t)))
+
+def swap(+d2: Nat, +d1: Nat, +n: Nat, +y: Nat) ->
+    {Nat.mul(d2, Nat.mul(Nat.mul(d1, n), y)) == Nat.mul(d1, Nat.mul(Nat.mul(d2, n), y)) : Nat}:
+  Equal.trans(Nat, Nat.mul(d2, Nat.mul(Nat.mul(d1, n), y)), Nat.mul(d2, Nat.mul(d1, Nat.mul(n, y))),
+    Nat.mul(d1, Nat.mul(Nat.mul(d2, n), y)),
+    Equal.cong(Nat, Nat, k => Nat.mul(d2, k), Nat.mul(Nat.mul(d1, n), y), Nat.mul(d1, Nat.mul(n, y)),
+      A.mul_assoc(d1, n, y)),
+    Equal.trans(Nat, Nat.mul(d2, Nat.mul(d1, Nat.mul(n, y))), Nat.mul(d1, Nat.mul(d2, Nat.mul(n, y))),
+      Nat.mul(d1, Nat.mul(Nat.mul(d2, n), y)),
+      R.mul_left(d2, d1, Nat.mul(n, y)),
+      Equal.cong(Nat, Nat, k => Nat.mul(d1, k), Nat.mul(d2, Nat.mul(n, y)), Nat.mul(Nat.mul(d2, n), y),
+        Equal.sym(Nat, Nat.mul(Nat.mul(d2, n), y), Nat.mul(d2, Nat.mul(n, y)), A.mul_assoc(d2, n, y)))))
+
+def shuffle(+x: Nat, +y: Nat, +z: Nat) -> {Nat.add(Nat.add(x, y), z) == Nat.add(x, Nat.add(z, y)) : Nat}:
+  Equal.trans(Nat, Nat.add(Nat.add(x, y), z), Nat.add(x, Nat.add(y, z)), Nat.add(x, Nat.add(z, y)),
+    A.add_assoc(x, y, z), Equal.cong(Nat, Nat, k => Nat.add(x, k), Nat.add(y, z), Nat.add(z, y), A.add_comm(y, z)))
+
+# At one horizon t: wanted a/d1 per tick met by n copies (h1), supply b/d2
+# per tick for n copies respected (h2), and what is made at most what is
+# used (h3). Then a d2 t <= b d1 t + (d2 c1 + d1 c2).
+def outpaces(+a: Nat, +d1: Nat, +b: Nat, +d2: Nat, +n: Nat, +x: Nat, +y: Nat, +c1: Nat, +c2: Nat, +t: Nat,
+  h1: R.NatLe(Nat.mul(a, t), Nat.add(Nat.mul(Nat.mul(d1, n), x), c1)),
+  h2: R.NatLe(Nat.mul(Nat.mul(d2, n), y), Nat.add(Nat.mul(b, t), c2)),
+  +h3: R.NatLe(x, y)) ->
+    R.NatLe(Nat.mul(Nat.mul(a, d2), t), Nat.add(Nat.mul(Nat.mul(b, d1), t), Nat.add(Nat.mul(d2, c1), Nat.mul(d1, c2)))):
+  +p = {Nat.mul(Nat.mul(d1, n), x) : Nat}
+  +q = {Nat.mul(Nat.mul(d2, n), y) : Nat}
+  +s1 = {R.le_cast(Nat.mul(d2, Nat.mul(a, t)), Nat.mul(d2, Nat.mul(a, t)), Nat.mul(d2, Nat.add(p, c1)),
+      Nat.add(Nat.mul(d2, p), Nat.mul(d2, c1)), {==}, A.mul_add(d2, p, c1),
+      A.mul_le_mul_l(d2, Nat.mul(a, t), Nat.add(p, c1), h1)) :
+    R.NatLe(Nat.mul(d2, Nat.mul(a, t)), Nat.add(Nat.mul(d2, p), Nat.mul(d2, c1)))}
+  +s2 = {R.le_cast(Nat.mul(d2, p), Nat.mul(d2, p), Nat.mul(d2, Nat.mul(Nat.mul(d1, n), y)), Nat.mul(d1, q),
+      {==}, swap(d2, d1, n, y),
+      A.mul_le_mul_l(d2, p, Nat.mul(Nat.mul(d1, n), y), A.mul_le_mul_l(Nat.mul(d1, n), x, y, h3))) :
+    R.NatLe(Nat.mul(d2, p), Nat.mul(d1, q))}
+  +s3 = {R.le_cast(Nat.mul(d1, q), Nat.mul(d1, q), Nat.mul(d1, Nat.add(Nat.mul(b, t), c2)),
+      Nat.add(Nat.mul(d1, Nat.mul(b, t)), Nat.mul(d1, c2)), {==}, A.mul_add(d1, Nat.mul(b, t), c2),
+      A.mul_le_mul_l(d1, q, Nat.add(Nat.mul(b, t), c2), h2)) :
+    R.NatLe(Nat.mul(d1, q), Nat.add(Nat.mul(d1, Nat.mul(b, t)), Nat.mul(d1, c2)))}
+  R.le_cast(Nat.mul(d2, Nat.mul(a, t)), Nat.mul(Nat.mul(a, d2), t),
+    Nat.add(Nat.add(Nat.mul(d1, Nat.mul(b, t)), Nat.mul(d1, c2)), Nat.mul(d2, c1)),
+    Nat.add(Nat.mul(Nat.mul(b, d1), t), Nat.add(Nat.mul(d2, c1), Nat.mul(d1, c2))),
+    turn(d2, a, t),
+    (%turn(d1, b, t) :
+      {Nat.add(Nat.add(Nat.mul(d1, Nat.mul(b, t)), Nat.mul(d1, c2)), Nat.mul(d2, c1)) ==
+        Nat.add(_, Nat.add(Nat.mul(d2, c1), Nat.mul(d1, c2))) : Nat}
+     shuffle(Nat.mul(d1, Nat.mul(b, t)), Nat.mul(d1, c2), Nat.mul(d2, c1))),
+    A.le_trans(Nat.mul(d2, Nat.mul(a, t)), Nat.add(Nat.mul(d2, p), Nat.mul(d2, c1)),
+      Nat.add(Nat.add(Nat.mul(d1, Nat.mul(b, t)), Nat.mul(d1, c2)), Nat.mul(d2, c1)), s1,
+      A.add_le_add_r(Nat.mul(d2, p), Nat.add(Nat.mul(d1, Nat.mul(b, t)), Nat.mul(d1, c2)), Nat.mul(d2, c1),
+        A.le_trans(Nat.mul(d2, p), Nat.mul(d1, q), Nat.add(Nat.mul(d1, Nat.mul(b, t)), Nat.mul(d1, c2)), s2, s3))))
+
+# u t <= v t + k with t > k forces u <= v.
+def overshoot(+u: Nat, +v: Nat, +k: Nat, +t: Nat, y: {Nat.is_lt(v, u) == True{} : Bool},
+  big: R.NatLe(1n+k, t), h: R.NatLe(Nat.mul(u, t), Nat.add(Nat.mul(v, t), k))) -> Empty:
+  +vt = {Nat.mul(v, t) : Nat}
+  +m2 = {A.le_trans(Nat.add(t, vt), Nat.mul(u, t), Nat.add(vt, k),
+      A.mul_le_mul_r(1n+v, u, t, A.succ_le_of_lt(v, u, y)), h) : R.NatLe(Nat.add(t, vt), Nat.add(vt, k))}
+  +m4 = {R.le_add_cancel(vt, t, k,
+      R.le_cast(Nat.add(t, vt), Nat.add(vt, t), Nat.add(vt, k), Nat.add(vt, k), A.add_comm(t, vt), {==}, m2)) :
+    R.NatLe(t, k)}
+  A.false_true(Equal.trans(Bool, False{}, Nat.is_lt(k, k), True{},
+    Equal.sym(Bool, Nat.is_lt(k, k), False{}, A.lt_irrefl(k)),
+    A.lt_of_succ_le(k, k, A.le_trans(1n+k, t, k, big, m4))))
+
+def slope_go(+u: Nat, +v: Nat, +k: Nat, +t: Nat,
+  o: R.NatLe(u, v) | {Nat.is_lt(v, u) == True{} : Bool}, big: R.NatLe(1n+k, t),
+  h: R.NatLe(Nat.mul(u, t), Nat.add(Nat.mul(v, t), k))) -> R.NatLe(u, v):
+  match o:
+    case Inl{x}:
+      x
+    case Inr{y}:
+      Empty.absurd(R.NatLe(u, v), overshoot(u, v, k, t, y, big, h))
+
+def slope(+u: Nat, +v: Nat, +k: Nat, +t: Nat, big: R.NatLe(1n+k, t),
+  h: R.NatLe(Nat.mul(u, t), Nat.add(Nat.mul(v, t), k))) -> R.NatLe(u, v):
+  slope_go(u, v, k, t, A.le_or_gt(u, v), big, h)
+
+# 60 x / 60 y compares as x / y.
+def sixty(+a: Nat, +q: Nat) -> {Nat.mul(a, Nat.mul(60n, q)) == Nat.mul(Nat.mul(a, q), 60n) : Nat}:
+  Equal.trans(Nat, Nat.mul(a, Nat.mul(60n, q)), Nat.mul(60n, Nat.mul(a, q)), Nat.mul(Nat.mul(a, q), 60n),
+    R.mul_left(a, 60n, q), A.mul_comm(60n, Nat.mul(a, q)))
+
+def per_tick_back(w: R.Rate, c: R.Rate, le: R.Le(R.per_tick(w), R.per_tick(c))) -> R.Le(w, c):
+  match w c:
+    case R.Rate{+a, +p} R.Rate{+b, +q}:
+      R.le_mul_cancel(Nat.mul(a, 1n+q), Nat.mul(b, 1n+p), 59n,
+        R.le_cast(Nat.mul(a, Nat.mul(60n, 1n+q)), Nat.mul(Nat.mul(a, 1n+q), 60n),
+          Nat.mul(b, Nat.mul(60n, 1n+p)), Nat.mul(Nat.mul(b, 1n+p), 60n), sixty(a, 1n+q), sixty(b, 1n+p), le))
+
+# ---- What no blueprint can do ----
+
+# Both inequalities, in Rate's exact order: wanted <= coal, 2 wanted <= sand.
+def Fits(q: R.Request) -> Type:
+  match q:
+    case R.Request{+w, c, s}:
+      R.Le(w, c) & R.Le(R.scale(2n, w), s)
+
+def doubled(+a: Nat, +d: Nat, +x: Nat, +c1: Nat, +t: Nat, h: R.NatLe(Nat.mul(a, t), Nat.add(Nat.mul(d, x), c1))) ->
+    R.NatLe(Nat.mul(Nat.mul(2n, a), t), Nat.add(Nat.mul(d, Nat.mul(2n, x)), Nat.mul(2n, c1))):
+  R.le_cast(Nat.mul(2n, Nat.mul(a, t)), Nat.mul(Nat.mul(2n, a), t),
+    Nat.mul(2n, Nat.add(Nat.mul(d, x), c1)), Nat.add(Nat.mul(d, Nat.mul(2n, x)), Nat.mul(2n, c1)),
+    Equal.sym(Nat, Nat.mul(Nat.mul(2n, a), t), Nat.mul(2n, Nat.mul(a, t)), A.mul_assoc(2n, a, t)),
+    Equal.trans(Nat, Nat.mul(2n, Nat.add(Nat.mul(d, x), c1)), Nat.add(Nat.mul(2n, Nat.mul(d, x)), Nat.mul(2n, c1)),
+      Nat.add(Nat.mul(d, Nat.mul(2n, x)), Nat.mul(2n, c1)),
+      A.mul_add(2n, Nat.mul(d, x), c1),
+      Equal.cong(Nat, Nat, z => Nat.add(z, Nat.mul(2n, c1)), Nat.mul(2n, Nat.mul(d, x)), Nat.mul(d, Nat.mul(2n, x)),
+        R.mul_left(2n, d, x))),
+    A.mul_le_mul_l(2n, Nat.mul(a, t), Nat.add(Nat.mul(d, x), c1), h))
+
+def rates_at(+a: Nat, +p: Nat, +b: Nat, +q: Nat, +d: Nat, +r: Nat, +n: Nat, +j: M.Job,
+  del: C.sustained(~M.Live, ~M.step, ~M.silicon, a, Nat.mul(1n+Nat.add(p, Nat.mul(59n, 1n+p)), n), M.init(j)),
+  dc: C.bounded(~M.Live, ~M.step, ~M.coal, b, Nat.mul(1n+Nat.add(q, Nat.mul(59n, 1n+q)), n), M.init(j)),
+  ds: C.bounded(~M.Live, ~M.step, ~M.sand, d, Nat.mul(1n+Nat.add(r, Nat.mul(59n, 1n+r)), n), M.init(j))) ->
+    Fits(R.Request{R.Rate{a, p}, R.Rate{b, q}, R.Rate{d, r}}):
+  (+c1, all1) = del
+  (+c2, all2) = dc
+  (+c3, all3) = ds
+  +e1 = {Nat.add(p, Nat.mul(59n, 1n+p)) : Nat}
+  +e2 = {Nat.add(q, Nat.mul(59n, 1n+q)) : Nat}
+  +e3 = {Nat.add(r, Nat.mul(59n, 1n+r)) : Nat}
+  +kc = {Nat.add(Nat.mul(1n+e2, c1), Nat.mul(1n+e1, c2)) : Nat}
+  +ks = {Nat.add(Nat.mul(1n+e3, Nat.mul(2n, c1)), Nat.mul(1n+e1, c3)) : Nat}
+  +t = {1n+Nat.add(kc, ks) : Nat}
+  +si = {C.made(~M.Live, ~M.step, ~M.silicon, t, M.init(j)) : Nat}
+  +co = {C.made(~M.Live, ~M.step, ~M.coal, t, M.init(j)) : Nat}
+  +sa = {C.made(~M.Live, ~M.step, ~M.sand, t, M.init(j)) : Nat}
+  +h1 = {A.le_of_covers(Nat.mul(a, t), Nat.add(Nat.mul(Nat.mul(1n+e1, n), si), c1), all1(t)) :
+    R.NatLe(Nat.mul(a, t), Nat.add(Nat.mul(Nat.mul(1n+e1, n), si), c1))}
+  (per_tick_back(R.Rate{a, p}, R.Rate{b, q},
+     slope(Nat.mul(a, 1n+e2), Nat.mul(b, 1n+e1), kc, t, A.le_add_r(kc, ks),
+       outpaces(a, 1n+e1, b, 1n+e2, n, si, co, c1, c2, t, h1,
+         A.le_of_covers(Nat.mul(Nat.mul(1n+e2, n), co), Nat.add(Nat.mul(b, t), c2), all2(t)),
+         silicon_le_coal(j, t)))),
+   per_tick_back(R.Rate{Nat.mul(2n, a), p}, R.Rate{d, r},
+     slope(Nat.mul(Nat.mul(2n, a), 1n+e3), Nat.mul(d, 1n+e1), ks, t, A.le_add_l(kc, ks),
+       outpaces(Nat.mul(2n, a), 1n+e1, d, 1n+e3, n, Nat.mul(2n, si), sa, Nat.mul(2n, c1), c3, t,
+         doubled(a, Nat.mul(1n+e1, n), si, c1, t, h1),
+         A.le_of_covers(Nat.mul(Nat.mul(1n+e3, n), sa), Nat.add(Nat.mul(d, t), c3), all3(t)),
+         silicon_le_sand(j, t)))))
+
+def rates(w: R.Rate, c: R.Rate, s: R.Rate, +l: Game.Layout, +n: Nat, ok: Runs.runs(R.Request{w, c, s}, l, n)) ->
+    Fits(R.Request{w, c, s}):
+  match w c s:
+    case R.Rate{+a, +p} R.Rate{+b, +q} R.Rate{+d, +r}:
+      (del, rest) = ok
+      (dc, ds) = rest
+      +j = {Runs.job(R.Request{R.Rate{a, p}, R.Rate{b, q}, R.Rate{d, r}}, l, n) : M.Job}
+      rates_at(a, p, b, q, d, r, n, j,
+        Service.one_delivers(~M.Live, ~M.step, ~M.silicon, R.per_tick(R.Rate{a, p}), M.init(j), n, del),
+        Service.one_draws(~M.Live, ~M.step, ~M.coal, R.per_tick(R.Rate{b, q}), M.init(j), n, dc),
+        Service.one_draws(~M.Live, ~M.step, ~M.sand, R.per_tick(R.Rate{d, r}), M.init(j), n, ds))
+
+# Whatever the layout and the number of copies: if n copies serve q, the
+# wanted rate is at most the coal rate and twice it at most the sand rate.
+# (n = 0 is allowed: then serving forces a wanted rate of 0.)
+law within_supply:
+  for +q: R.Request
+  for +l: Game.Layout
+  for +n: Nat
+  for ok: Runs.runs(q, l, n)
+  Fits(q)
+
+def within_supply(q, l, n, ok):
+  match q:
+    case R.Request{w, c, s}:
+      rates(w, c, s, l, n, ok)
+
+# coal < wanted, or sand < 2 wanted, in Rate's order.
+def Short(q: R.Request) -> Type:
+  match q:
+    case R.Request{+w, c, s}:
+      {R.is_le(w, c) == False{} : Bool} | {R.is_le(R.scale(2n, w), s) == False{} : Bool}
+
+# No layout, with any number of copies, serves q.
+def Refuted(+q: R.Request) -> Type:
+  @l:Game.Layout -> @n:Nat -> Runs.runs(q, l, n) -> Empty
+
+def clash(q: R.Request, short: Short(q), fits: Fits(q)) -> Empty:
+  match q:
+    case R.Request{+w, +c, +s}:
+      match short:
+        case Inl{e}:
+          (lec, les) = fits
+          A.false_true(Equal.trans(Bool, False{}, R.is_le(w, c), True{},
+            Equal.sym(Bool, R.is_le(w, c), False{}, e), lec))
+        case Inr{e}:
+          (lec, les) = fits
+          A.false_true(Equal.trans(Bool, False{}, R.is_le(R.scale(2n, w), s), True{},
+            Equal.sym(Bool, R.is_le(R.scale(2n, w), s), False{}, e), les))
+
+law starved:
+  for +q: R.Request
+  for short: Short(q)
+  Refuted(q)
+
+def starved(q, short):
+  +l => +n => ok => clash(q, short, within_supply(q, l, n, ok))
+
+def pick(b1: Bool, b2: Bool, +w: R.Rate, +c: R.Rate, +s: R.Rate, e1: {R.is_le(w, c) == b1 : Bool},
+  e2: {R.is_le(R.scale(2n, w), s) == b2 : Bool}) -> Fits(R.Request{w, c, s}) | Refuted(R.Request{w, c, s}):
+  match b1 b2:
+    case True{} True{}:
+      Inl{(e1, e2)}
+    case False{} _:
+      Inr{starved(R.Request{w, c, s}, Inl{e1})}
+    case True{} False{}:
+      Inr{starved(R.Request{w, c, s}, Inr{e2})}
+
+# The runtime decision: evidence of both inequalities, or a refutation for
+# every layout and every number of copies.
+def possible(+q: R.Request) -> Fits(q) | Refuted(q):
+  match q:
+    case R.Request{+w, +c, +s}:
+      pick(R.is_le(w, c), R.is_le(R.scale(2n, w), s), w, c, s, {==}, {==})
