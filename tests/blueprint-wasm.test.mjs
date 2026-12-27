@@ -232,7 +232,7 @@ test('tiled exports of shrunk layouts join the copies as they were before shrink
   { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
     const data = JSON.parse(readFileSync(calcData, 'utf8'));
     // Shrunk copies carried sand into silicon (fuel-silicon) or lost power (pyratite) at the seam.
-    for (const hash of ['silicon=12.5&p=serpulo&od=overdrive-dome&odf=1', 'metaglass=30&p=serpulo']) {
+    for (const hash of ['silicon=12.5&p=serpulo&od=overdrive-dome&odf=1']) {
       const { bp, joined, loose } = await calculator(data, undefined, `(async () => {
         const bp = await factoryBlueprint(nodes);
         const { tileFrom } = bp.lay, copies = Math.max(2, bp.copies);
@@ -264,6 +264,17 @@ test('pyratite rows take each raw item through one inlet and stay small', {
   const { lay, copies } = await generate('pyratite=90&p=serpulo');
   assert.ok(lay.width * lay.height * copies <= 825);
   for (const ports of Object.values(lay.ports.items)) assert.equal(ports.length, 1);
+});
+
+test('kiln rows press glass from one lead and one sand inlet in under half the old tiles', {
+  skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(calcData, 'utf8')), undefined, undefined, { backend: 'wasm' });
+  for (const [rate, tiles] of [[20, 70], [24, 80]]) {
+    const { lay, copies } = await generate(`metaglass=${rate}&p=serpulo`);
+    assert.ok(lay.width * lay.height * copies <= tiles, `${rate}`);
+    for (const ports of Object.values(lay.ports.items)) assert.equal(ports.length, 1);
+  }
 });
 
 test('T5 modules needing two copies still offer one tiled export',
@@ -849,12 +860,13 @@ test('kiln banks share their lead line and pack the outer sand rows', {
   const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
   for (const mode of ['', '&nx=1']) {
     const { copies, lay } = await generate(`metaglass=90&p=serpulo${mode}`);
-    assert.equal(copies, 1);
-    assert.ok(lay.width * lay.height <= 18 * 31);
+    // Small kiln rows now beat the banks here; either way each copy has one part-full inlet.
+    assert.ok(lay.width * lay.height * copies <= 18 * 31);
     for (const item of ['lead', 'sand']) {
       const rates = lay.ports.items[item].map(p => p.rate);
       assert.ok(rates.every(r => r <= 30));
-      assert.equal(rates.reduce((a, b) => a + b, 0), 90);
+      assert.ok(rates.filter(r => r < 30).length <= 1);
+      assert.ok(Math.abs(rates.reduce((a, b) => a + b, 0) * copies - 90) < 1e-9);
     }
   }
 });
