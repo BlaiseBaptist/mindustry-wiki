@@ -1,4 +1,4 @@
-//! Vault rings for silicon delivered in one input vault, compared with the winner of the normal
+//! Vault rings for silicon or graphite delivered in one input vault, compared with the winner of the normal
 //! search once its own input vaults are attached.
 use crate::consts::BUS_MAX;
 use crate::minimize_phases::minimize_phases;
@@ -26,7 +26,7 @@ impl Core {
             || self.overdrive.is_some()
             || opts.generation.is_some()
             || plan.lines.len() != 1
-            || plan.lines[0].block != "silicon-smelter"
+            || !matches!(plan.lines[0].block.as_str(), "silicon-smelter" | "graphite-press")
             || winner.copies > 64.0
         {
             return winner;
