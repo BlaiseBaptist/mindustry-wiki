@@ -1416,3 +1416,78 @@ def round_at(l: Game.Layout, +ok: Yes(wfits(l))) -> {M.seen(wencode(l)) == Some{
   match l:
     case Game.Layout{+w, +h, +ts}:
       wround(Game.Layout{w, h, ts}, ok)
+
+# Lift.generate with the wide forms
+# ---------------------------------
+
+law wgenerate:
+  for ~R: Data
+  for ~runs: R -> Game.Layout -> Nat -> Type
+  for ~keep: @r:R -> @l:Game.Layout -> @n:Nat -> Yes(wvalid(l)) -> runs(r, l, n) -> runs(r, wnorm(l), n)
+  for ~search: @r:R -> @a:Nat -> @c:Nat ->
+    G.decide(Lift.found(Game.Layout, R, l => wnormal(l), l => wvalid(l), runs, P.w, P.h, P.items, r, a, c))
+  for +r: R
+  for +area: Nat
+  for +cost: Nat
+  for positive: Yes(Nat.is_lt(0n, area))
+  for start: Lift.possible(Game.Layout, R, l => wvalid(l), runs, P.w, P.h, P.items, r, area, cost)
+  Opt.result(R, r, x => Lift.placed(Game.Layout, M.seen, l => wvalid(l), x),
+    r => x => n => Lift.serves(Game.Layout, R, M.seen, runs, r, x, n),
+    x => Lift.tally(Game.Layout, M.seen, P.w, 0n, x), x => Lift.tally(Game.Layout, M.seen, P.h, 0n, x),
+    x => Lift.tally(Game.Layout, M.seen, P.items, 0n, x))
+
+def wgenerate(R, runs, keep, search, r, area, cost, positive, start):
+  Lift.generate(~Game.Layout, ~R, ~M.seen, ~wencode, ~(+l => wfits(l)), ~(l => +ok => round_at(l, ok)),
+    ~(+l => wvalid(l)), ~runs, ~P.w, ~P.h, ~P.items, ~(+l => wnorm(l)), ~(+l => wnormal(l)),
+    ~(l => +ok => is_normal_at(l, ok)), ~(l => +ok => norm_fits_at(l, ok)), ~(l => +ok => keep_valid_at(l, ok)),
+    ~keep, ~(l => ok => keep_w_at(l)), ~(l => ok => keep_h_at(l)), ~(l => ok => keep_items_at(l)), ~14n,
+    ~(l => +ok => per_tile_at(l, ok)), ~search, r, area, cost, positive, start)
+
+# From wide-valid files to every file
+# -----------------------------------
+
+def lift_legal(+y: +List<U32>,
+    legal: Lift.placed(Game.Layout, M.decode, l => M.some_block(l), y) & M.Full(M.seen(y))) ->
+    Lift.placed(Game.Layout, M.seen, l => wvalid(l), y) & M.Full(M.seen(y)):
+  (some, full) = legal
+  (placed_wide(y, some), full)
+
+def wwiden(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R,
+    e: M.Best(R, r, x => Lift.placed(Game.Layout, M.seen, l => wvalid(l), x), runs)) -> M.Real(R, r, runs):
+  (+x, +n, pos, (ok, full), works, space, best) = e
+  (x, n, pos, (legal_wide(M.decode(x), ok), full), works, space,
+    +y => +k => +copies => legal => works_y => best(y, k, copies, lift_legal(y, legal), works_y))
+
+# The whole theorem: the answer beats every file that decodes and holds a
+# block, each judged on what it builds, for a first blueprint of any area.
+law generate_all:
+  for ~R: Data
+  for ~runs: R -> Game.Layout -> Nat -> Type
+  for ~keep: @r:R -> @l:Game.Layout -> @n:Nat -> Yes(wvalid(l)) -> runs(r, l, n) -> runs(r, wnorm(l), n)
+  for ~search: @r:R -> @a:Nat -> @c:Nat ->
+    G.decide(Lift.found(Game.Layout, R, l => wnormal(l), l => wvalid(l), runs, P.w, P.h, P.items, r, a, c))
+  for +r: R
+  for +area: Nat
+  for +cost: Nat
+  for positive: Yes(Nat.is_lt(0n, area))
+  for start: Lift.possible(Game.Layout, R, l => wvalid(l), runs, P.w, P.h, P.items, r, area, cost)
+  Opt.result(R, r, x => Lift.placed(Game.Layout, M.decode, l => M.some_block(l), x),
+    r => x => n => Lift.serves(Game.Layout, R, M.seen, runs, r, x, n),
+    x => Lift.tally(Game.Layout, M.seen, P.w, 0n, x), x => Lift.tally(Game.Layout, M.seen, P.h, 0n, x),
+    x => Lift.tally(Game.Layout, M.seen, P.items, 0n, x))
+
+def generate_all(R, runs, keep, search, r, area, cost, positive, start):
+  wwiden(R, runs, r, wgenerate(~R, ~runs, ~keep, ~search, r, area, cost, positive, start))
+
+# The kernel checks a template only where something instantiates it. Nothing
+# runs in this smallest model, so the search is empty and no seed exists.
+def idle_search(-r: Unit, -a: Nat, -c: Nat,
+    e: Lift.found(Game.Layout, Unit, l => wnormal(l), l => wvalid(l), M.idle, P.w, P.h, P.items, r, a, c)) -> Empty:
+  (l, in, n, pos, ok, works, rest) = e
+  works
+
+def nothing(+area: Nat, +cost: Nat, positive: Yes(Nat.is_lt(0n, area)),
+    start: Lift.possible(Game.Layout, Unit, l => wvalid(l), M.idle, P.w, P.h, P.items, Unit{}, area, cost)) ->
+    M.Real(Unit, Unit{}, M.idle):
+  generate_all(~Unit, ~M.idle, ~(r => l => n => ok => works => Empty.absurd(Empty, works)),
+    ~(r => a => c => Inr{e => idle_search(r, a, c, e)}), Unit{}, area, cost, positive, start)
