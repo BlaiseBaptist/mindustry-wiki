@@ -1,0 +1,108 @@
+k=3 area=21: quick phase best cost None
+k=3 area=21: 0 structures passed the static checks, 0 undecided, 0 working designs found, 9.0s, 0 sims so far
+k=3 area=22: quick phase best cost Some(181)
+k=3 area=22: 672 structures passed the static checks, 0 undecided, 224 working designs found, 31.3s, 16840 sims so far
+BEST k=3 area=22 cost=181 (224 structures at that cost)
+2x11 area 22 cost 181 order RowMajor
+vv
+ss
+Ss
+<N
+ss
+Ss
+^^
+v.
+ss
+Ss
+^>
+belt speeds in tile order (c conveyor, T titanium): cccccccc
+tiles (block x y rot links):
+  silicon-smelter 0 1 0
+  silicon-smelter 0 5 0
+  silicon-smelter 0 8 0
+  conveyor 0 0 1
+  conveyor 1 0 0
+  conveyor 0 3 3
+  conveyor 0 4 1
+  conveyor 1 4 1
+  conveyor 0 7 2
+  conveyor 0 10 3
+  conveyor 1 10 3
+  power-node 1 7 0 links=[(0, 1)]
+grid attaches to node at 1,7
+  inlet Coal at 0,0 fed from behind
+  inlet Sand at 0,3 fed across a side
+  inlet Coal at 0,4 fed across a side
+  inlet Sand at 1,4 fed across a side
+  inlet Coal at 0,10 fed from behind
+  inlet Sand at 1,10 fed from behind
+  outlet at 1,0 facing east
+  outlet at 0,7 facing west
+simulation (Nominal): first silicon tick 108, state repeats from tick 120 with period 40, 3 silicon per period = 3 per 40 ticks
+
+Float timing, ticks 3,000,001..4,000,000: 75000 silicon, nominal 75000.0, fault None
+also:
+vv
+ss
+Ss
+N>
+ss
+Ss
+^^
+v.
+ss
+Ss
+^>
+
+also:
+vv
+ss
+Ss
+<.
+ss
+Ss
+^^
+vN
+ss
+Ss
+^>
+
+also:
+vv
+ss
+Ss
+.>
+ss
+Ss
+^^
+vN
+ss
+Ss
+^>
+
+also:
+vv
+ss
+Ss
+<N
+ss
+Ss
+^^
+.v
+ss
+Ss
+^>
+
+also:
+vv
+ss
+Ss
+N>
+ss
+Ss
+^^
+.v
+ss
+Ss
+^>
+
