@@ -141,6 +141,70 @@ impl LegSeen {
     }
 }
 
+/// Most Serpulo queries are close to the schematic; keep those cells in a
+/// flat grid and preserve sparse storage for any coordinates outside it.
+#[derive(Clone)]
+struct CellMap<T> {
+    width: usize,
+    height: usize,
+    dense: Vec<Option<T>>,
+    sparse: HashMap<Pt, T>,
+}
+
+impl<T> CellMap<T> {
+    // The leg bounds already include a margin of nine. Include their neighbours.
+    const PAD: i32 = 10;
+
+    fn new(lay: &Lay, native: bool) -> Self {
+        let (width, height) = if !native && (1..=128).contains(&lay.width) && (1..=128).contains(&lay.height) {
+            ((lay.width + 2 * Self::PAD) as usize, (lay.height + 2 * Self::PAD) as usize)
+        } else {
+            (0, 0)
+        };
+        Self { width, height, dense: (0..width * height).map(|_| None).collect(), sparse: HashMap::new() }
+    }
+
+    fn index(&self, p: Pt) -> Option<usize> {
+        let x = p[0].wrapping_add(Self::PAD) as usize;
+        let y = p[1].wrapping_add(Self::PAD) as usize;
+        (x < self.width && y < self.height).then(|| x + y * self.width)
+    }
+
+    fn get(&self, &p: &Pt) -> Option<&T> {
+        match self.index(p) {
+            Some(i) => self.dense[i].as_ref(),
+            None => self.sparse.get(&p),
+        }
+    }
+
+    fn contains(&self, p: &Pt) -> bool {
+        self.get(p).is_some()
+    }
+
+    fn insert(&mut self, p: Pt, value: T) {
+        match self.index(p) {
+            Some(i) => self.dense[i] = Some(value),
+            None => { self.sparse.insert(p, value); }
+        }
+    }
+
+    fn remove(&mut self, &p: &Pt) {
+        match self.index(p) {
+            Some(i) => self.dense[i] = None,
+            None => { self.sparse.remove(&p); }
+        }
+    }
+
+    fn iter(&self) -> impl Iterator<Item = (Pt, &T)> {
+        self.sparse.iter().map(|(&p, v)| (p, v)).chain(
+            self.dense.iter().enumerate().filter_map(|(i, v)| {
+                let v = v.as_ref()?;
+                Some(([(i % self.width) as i32 - Self::PAD, (i / self.width) as i32 - Self::PAD], v))
+            }),
+        )
+    }
+}
+
 /// The closure state of `packInlets`.
 ///
 /// `tiles` holds `lay.tiles` (indices `0..base`) followed by `additions`, so an addition's index
@@ -156,8 +220,8 @@ struct Packer<'a> {
     search_budget: f64,
     base: usize,
     tiles: Vec<Tile>,
-    occupied: HashMap<Pt, usize>,
-    reserved: HashSet<Pt>,
+    occupied: CellMap<usize>,
+    reserved: CellMap<()>,
     native_hops: bool,
     long_spur: bool,
     cur_res: Option<String>,
@@ -238,7 +302,7 @@ impl Packer<'_> {
         self.occupied
             .iter()
             .filter(|(_, &i)| self.tiles[i].block == "duct-bridge")
-            .map(|(k, &i)| (*k, ([self.tiles[i].x, self.tiles[i].y], self.tiles[i].rot)))
+            .map(|(k, &i)| (k, ([self.tiles[i].x, self.tiles[i].y], self.tiles[i].rot)))
             .collect()
     }
 
@@ -577,7 +641,7 @@ impl Packer<'_> {
                 }
                 let entry_key = entry.at;
                 let mut before = self.reserved.clone();
-                self.reserved.insert(entry_key);
+                self.reserved.insert(entry_key, ());
                 let remainder = rate - BUS_MAX_PHASE;
                 // A distributor has room for two supplies and three or more
                 // branches. Both supplies feed the same pool, so 30 and the
@@ -599,8 +663,8 @@ impl Packer<'_> {
                     if let Some(e) = tail.end {
                         self.add(e, PHASE, dir, None, 1);
                     }
-                    self.reserved.insert(tail.back);
-                    before.insert(tail.back);
+                    self.reserved.insert(tail.back, ());
+                    before.insert(tail.back, ());
                     used.push(tail.f);
                     extra = Some(Child {
                         back: tail.back,
@@ -624,7 +688,7 @@ impl Packer<'_> {
                         // A leg cannot consume another free splitter face.
                         for &g in &options {
                             if g != f {
-                                self.reserved.insert(ns[g].at);
+                                self.reserved.insert(ns[g].at, ());
                             }
                         }
                         let fast = !native && port.rate > BUS_MAX + 1e-9;
@@ -968,7 +1032,7 @@ impl Packer<'_> {
             if !self.clear(back) {
                 return None;
             }
-            self.reserved.insert(back);
+            self.reserved.insert(back, ());
         }
         // One opposite-side supply (e.g. high-rate titanium) can use
         // the normal splitter while the aligned feeds share the west bank.
@@ -1103,7 +1167,7 @@ impl Packer<'_> {
                 }
             }
             for &k in &keep {
-                self.reserved.insert(k);
+                self.reserved.insert(k, ());
             }
             let mut order = children.to_vec();
             js::sort_by(&mut order, |a, b| {
@@ -1118,7 +1182,7 @@ impl Packer<'_> {
                     let face = c.faces[f];
                     for &g in &fchoices {
                         if g != f {
-                            self.reserved.insert(c.faces[g].at);
+                            self.reserved.insert(c.faces[g].at, ());
                         }
                     }
                     let branch = self.additions_len();
@@ -1246,7 +1310,7 @@ impl Packer<'_> {
                     ok = false;
                     break 'ports;
                 }
-                self.reserved.insert(back);
+                self.reserved.insert(back, ());
                 children.push(Child {
                     port: Port {
                         at: [x, high],
@@ -1349,7 +1413,7 @@ impl Packer<'_> {
                         let branch = self.split(pair, js::sum(pair.iter().map(|e| e.port.rate)), 1);
                         match branch {
                             Some(b) if b.len() == 1 => {
-                                self.reserved.insert(b[0].back);
+                                self.reserved.insert(b[0].back, ());
                                 branches.push(b.into_iter().next().unwrap());
                             }
                             _ => break,
@@ -1374,7 +1438,7 @@ impl Packer<'_> {
             }
             let result = result?;
             for c in &result {
-                self.reserved.insert(c.back);
+                self.reserved.insert(c.back, ());
             }
             let mut ports = full;
             ports.extend(result.into_iter().map(|c| c.port));
@@ -1385,14 +1449,14 @@ impl Packer<'_> {
     }
 
     /// Restore the state every retry of the main search starts from.
-    fn restart(&mut self, initial: &HashSet<Pt>) {
+    fn restart(&mut self, initial: &CellMap<()>) {
         self.rollback(0);
         self.reserved = initial.clone();
     }
 }
 
 #[cfg(test)]
-mod leg_seen_tests {
+mod tests {
     use super::*;
 
     #[test]
@@ -1408,6 +1472,25 @@ mod leg_seen_tests {
             assert!(!dense.insert(p, -2));
         }
         assert!(sparse.insert(start, 0)); // Native hops distinguish approaches.
+    }
+
+    #[test]
+    fn cell_map_preserves_entries_across_the_dense_boundary() {
+        let lay = Lay { width: 12, height: 8, ..Default::default() };
+        let mut grid = CellMap::new(&lay, false);
+        let points = [[-11, 0], [-10, 0], [21, 17], [22, 17], [i32::MAX, i32::MIN]];
+        for (i, p) in points.into_iter().enumerate() {
+            grid.insert(p, i);
+        }
+        let copy = grid.clone();
+        let collected: HashMap<_, _> = copy.iter().map(|(p, &i)| (p, i)).collect();
+        for (i, p) in points.into_iter().enumerate() {
+            assert_eq!(collected[&p], i);
+            assert_eq!(grid.get(&p), Some(&i));
+            grid.remove(&p);
+            assert!(!grid.contains(&p));
+            assert_eq!(copy.get(&p), Some(&i));
+        }
     }
 }
 
@@ -1451,8 +1534,8 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
         search_budget: per_try_budget,
         base: lay.tiles.len(),
         tiles: lay.tiles.clone(),
-        occupied: HashMap::new(),
-        reserved: HashSet::new(),
+        occupied: CellMap::new(lay, native),
+        reserved: CellMap::new(lay, native),
         native_hops: false,
         long_spur: false,
         cur_res: None,
@@ -1468,7 +1551,7 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
     for ps in ports.items.values().chain(ports.liquids.values()) {
         for p in ps {
             let b = pk.back(p);
-            pk.reserved.insert(b);
+            pk.reserved.insert(b, ());
         }
     }
     // byproducts, excesses, product outlets: (at, unit (side, mark))
@@ -1490,18 +1573,18 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
                     let lo = -(3.min(js::floor_div(sz - 1, 2)));
                     let hi = 3.min(js::floor_div(sz, 2));
                     for w in lo..=hi {
-                        pk.reserved.insert(step(step(mark, dir, i), (dir + 1) % 4, w));
+                        pk.reserved.insert(step(step(mark, dir, i), (dir + 1) % 4, w), ());
                     }
                 }
             }
             None => {
                 let r = step1(at, pk.tiles[t].rot);
-                pk.reserved.insert(r);
+                pk.reserved.insert(r, ());
             }
         }
     }
     if let Some(pf) = ports.power_feed {
-        pk.reserved.insert(pf);
+        pk.reserved.insert(pf, ());
     }
 
     let initial = pk.reserved.clone();
