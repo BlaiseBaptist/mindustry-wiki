@@ -48,7 +48,7 @@ use crate::types::{
     FactoryOpts, Fed, FedProduct, FeedOpts, HubOpts, Lay, LayoutArgs, Overdrive, Plan, Rates, Stage, TileCopiesOpts,
     TiledLay, Tile,
 };
-use crate::unit_modules::{lay_row, modules, row_size, rows};
+use crate::unit_modules::{lay_row, modules, row_size, rows, single_rows, Row};
 use crate::unit_tree::{domed_copies, domed_t5, unit_tree_pack};
 use memo::Memo;
 
@@ -641,7 +641,15 @@ impl Core {
         let tiles = |f: &FactoryOut| area(&f.lay) as f64 * f.copies;
         let mut best: Option<FactoryOut> = None;
         let modules = modules(res);
-        for (copies, row) in rows(&modules, rate) {
+        // `extra` rows are single big modules; they only count when no inlet needs merging.
+        let mut all: Vec<(f64, Row, bool)> = rows(&modules, rate).into_iter().map(|(c, r)| (c, r, false)).collect();
+        all.extend(single_rows(&modules, rate).into_iter().map(|(c, r)| (c, r, true)));
+        let size = |(c, r, _): &(f64, Row, bool)| {
+            let (w, h) = row_size(r);
+            f64::from(w * h) * c
+        };
+        all.sort_by(|a, b| size(a).total_cmp(&size(b)).then(a.0.total_cmp(&b.0)));
+        for (copies, row, extra) in all {
             let (w, h) = row_size(&row);
             let total = f64::from(w * h) * copies;
             // Rows come least tiles first, so nothing later can save any. Past 64 copies the
@@ -653,13 +661,24 @@ impl Core {
                 continue;
             }
             let Some(candidate) = self.sized(copies, 1.0, None).ok().and_then(|fed| {
-                let lay = single_inlets(lay_row(&row, &fed)?)?;
+                let raw = lay_row(&row, &fed)?;
+                if extra && !inlets_packed(&raw) {
+                    return None;
+                }
+                let lay = single_inlets(raw)?;
                 Some(FactoryOut::new(fed, lay, copies))
             }) else {
                 continue;
             };
             let fits = copies > 64.0 || !better(&winner, &candidate);
-            if fits && best.as_ref().is_none_or(|b| better(&candidate, b)) {
+            // Among rows the incumbent's score allows, the fewest tiles wins.
+            let smaller = |b: &FactoryOut| {
+                if !extra {
+                    return better(&candidate, b);
+                }
+                (tiles(&candidate), candidate.copies) < (tiles(b), b.copies) || tiles(&candidate) == tiles(b) && better(&candidate, b)
+            };
+            if fits && best.as_ref().is_none_or(smaller) {
                 best = Some(candidate);
             }
         }
@@ -3031,6 +3050,9 @@ const SHRINK_EFFORT: u64 = 10_000_000;
 /// Shrink the chosen layout, whatever built it. Tiled exports keep using the layout as it was
 /// (see [`Lay::tile_from`]).
 fn tighten(res: &mut FactoryOut, opts: &FactoryOpts) {
+    if res.lay.fixed {
+        return;
+    }
     let Some(small) = shrink(&res.lay, &res.fed, opts.overdrive.as_ref(), SHRINK_EFFORT) else {
         return;
     };
