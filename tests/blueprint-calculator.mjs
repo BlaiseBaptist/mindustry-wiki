@@ -5,6 +5,16 @@ import vm from 'node:vm';
 const ROOT = new URL('..', import.meta.url).pathname;
 const wasmPath = ROOT + 'packages/nn_packer/target/wasm32-unknown-unknown/release/nn_packer.wasm';
 const wasmBytes = existsSync(wasmPath) ? readFileSync(wasmPath) : null;
+const blueprintWasm = ROOT + 'packages/blueprint/target/wasm32-unknown-unknown/release/blueprint.wasm';
+let blueprintModule;
+
+function loadBlueprintModule() {
+  if (!blueprintModule) {
+    if (!existsSync(blueprintWasm)) throw new Error(`Build blueprint WASM first: ${blueprintWasm}`);
+    blueprintModule = WebAssembly.compile(readFileSync(blueprintWasm));
+  }
+  return blueprintModule;
+}
 
 // Exercise the production calculator with real game data and URL options,
 // without duplicating any of its recipe selection or schematic logic.
@@ -19,7 +29,6 @@ export function calculator(data, ref, api = 'factoryBlueprint(nodes)', { backend
   const script = new vm.Script(calc.slice(0, end) +
     `readHash(); const { nodes, T } = compute(); return ${api}; })();`, { filename: 'gen/calc.js' });
   const generator = new vm.Script(read(backend === 'wasm' ? 'gen/blueprint-wasm.js' : 'gen/blueprint.js'));
-  const blueprintWasm = ROOT + 'packages/blueprint/target/wasm32-unknown-unknown/release/blueprint.wasm';
   return async hash => {
     const context = vm.createContext({
       fetch: async url => {
@@ -33,8 +42,8 @@ export function calculator(data, ref, api = 'factoryBlueprint(nodes)', { backend
     });
     generator.runInContext(context);
     if (backend === 'wasm') {
-      if (!existsSync(blueprintWasm)) throw new Error(`Build blueprint WASM first: ${blueprintWasm}`);
-      context.Blueprint = await context.createBlueprintWasm(new Response(readFileSync(blueprintWasm), { headers: { 'Content-Type': 'application/wasm' } }));
+      // Share compiled code, but not linear memory or retained factory handles.
+      context.Blueprint = await context.createBlueprintWasm(await loadBlueprintModule());
     }
     return script.runInContext(context);
   };
