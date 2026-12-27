@@ -655,7 +655,7 @@ impl Core {
             Ok(winner) => {
                 let winner = domed_t4::prefer_module(self, self.prefer_weaver_bank(winner));
                 let winner = self.prefer_unit_module(winner);
-                Ok(self.prefer_vault_ring(self.prefer_dense(winner)))
+                Ok(self.prefer_dense(winner))
             }
             Err(why) => Err(why),
         };
@@ -2945,7 +2945,7 @@ fn factory_once(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String
                 }
             }
             if let Some(module) = module {
-                return Ok(Ok(core.prefer_vault_ring_exported(module)));
+                return Ok(Ok(ring::prefer_vault_ring(plan, opts, module)));
             }
             return Ok(Err(
                 "input vault could not fit within the game's schematic size limit".into()
@@ -2987,7 +2987,7 @@ fn factory_once(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String
         tighten(&mut res, opts);
         strips::prefer_surge_sandwich(plan, opts, &mut res);
     }
-    Ok(Ok(res))
+    Ok(Ok(ring::prefer_vault_ring(plan, opts, res)))
 }
 
 /// Work limit of the last shrinking pass (cells visited), about a second in WASM.

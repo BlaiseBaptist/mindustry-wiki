@@ -1,12 +1,14 @@
-//! Vault rings for silicon or graphite, compared with the winner of the normal search (as it is
-//! exported, input vaults included).
+//! Vault rings for silicon or graphite, compared with the finished factory as it is exported
+//! (input vaults included, after shrinking).
 use crate::consts::{BUS_MAX, BUS_MAX_PHASE};
 use crate::minimize_phases::minimize_phases;
 use crate::pack_inlets::{inlets_packed, single_inlets};
 use crate::tile_copies::tile_copies;
 use crate::types::{Lay, TileCopiesOpts};
 
-use super::{apply_options, area, fits_schem, placement_score, Core, FactoryOut};
+use std::rc::Rc;
+
+use super::{area, fits_schem, placement_score, Core, FactoryCtx, FactoryOpts, FactoryOut, Plan};
 
 fn can_tile(lay: &Lay, copies: f64) -> bool {
     let mut lay = lay.clone();
@@ -14,35 +16,20 @@ fn can_tile(lay: &Lay, copies: f64) -> bool {
     tile_copies(&lay, copies, &TileCopiesOpts::default()).is_some()
 }
 
+/// Replace a finished factory, as it is exported, with a ring that needs fewer tiles in all,
+/// places no worse, and keeps a combined export whenever it needs several copies.
+pub(super) fn prefer_vault_ring(plan: &Plan, opts: &FactoryOpts, res: FactoryOut) -> FactoryOut {
+    let core = Core::new(Rc::new(FactoryCtx {
+        plan: plan.clone(),
+        opts: opts.clone(),
+    }));
+    if !core.ring_applies(&res) {
+        return res;
+    }
+    core.ring_below(area(&res.lay), res.copies).unwrap_or(res)
+}
+
 impl Core {
-    /// Replace the winner when a ring needs fewer tiles in all, places no worse, and keeps a
-    /// combined export whenever it needs several copies.
-    pub(super) fn prefer_vault_ring(&self, winner: FactoryOut) -> FactoryOut {
-        if !self.ring_applies(&winner) {
-            return winner;
-        }
-        let opts = &self.ctx.opts;
-        // The winner gets its input vaults only later; measure it as it will be exported.
-        let old_area = if opts.input_vault {
-            let Ok((_, Some(wrapped))) = apply_options(winner.lay.clone(), opts) else {
-                // `factory` then exports a vaulted module instead; it compares with that one.
-                return winner;
-            };
-            area(&wrapped)
-        } else {
-            area(&winner.lay)
-        };
-        self.ring_below(old_area, winner.copies).unwrap_or(winner)
-    }
-
-    /// `prefer_vault_ring` for a module that already has its input vaults.
-    pub(super) fn prefer_vault_ring_exported(&self, module: FactoryOut) -> FactoryOut {
-        if !self.ring_applies(&module) {
-            return module;
-        }
-        self.ring_below(area(&module.lay), module.copies).unwrap_or(module)
-    }
-
     fn ring_applies(&self, winner: &FactoryOut) -> bool {
         let opts = &self.ctx.opts;
         let plan = &self.ctx.plan;
