@@ -91,4 +91,22 @@ coal and sand within q's budgets, up to a constant).
 
 ## What is proved
 
-See REPORT.md at the repository root for the current list.
+All in Ports.bend, checked by `bend model/Ports.bend --verdict` (ALL PROOFS CHECK):
+
+- For Repeat: `same_live` is equality (`live_sound`, `live_complete`); every
+  reachable state is `Safe` (`init_safe`, `step_safe`: each cell's counters,
+  each inlet backlog and the parts list stay within bounds fixed by the job);
+  `code` maps safe states below `2^bits(j)` (`coded`) and injectively
+  (`code_inj`). So `repeat(j)` finds the first repeated state of any job.
+- For Service: `beats` (one beat is the three counters and one step). So
+  `serves_decide` and `decide(q, d, n)` decide `runs` for every design.
+- Old prints: `lift` embeds Machine's states; one tick commutes with it
+  (`tick_lift`, `step_lift`), counters agree (`silicon_lift` ...), and the
+  first state of `old_design(l, share)` is the lift of Machine's first state
+  when `M.trial(l)` (`init_same`). Hence `keeps_service`: a print the old rule
+  accepts and that runs under `Runs.runs(q, l, n)` serves q with its old
+  ports, and `loses_nothing` gives the converse.
+
+Not proved: that `old_design(l, share)` is `legal`. It need not be: the old
+rule fed coal and sand at the full share, which can exceed what one belt
+carries (5/s). Only the service is carried over.
