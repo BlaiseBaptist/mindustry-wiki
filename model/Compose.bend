@@ -873,3 +873,543 @@ def dump_lift(fire: Bool, +outs: +List<M.Exit>, r: M.Moved, +g: +List<Bool>, +p:
           {==}
         case M.Moved{M.Still{}, v}:
           {==}
+
+# ---- One update ----
+
+def next_low_over(exit: M.Exit, +xc: +List<M.Cell>, +g: +List<Bool>, +p: Bool, +c: +List<M.Cell>,
+  +ok: Yes(closed_exit(g, p, exit))) ->
+    {M.next_low(exit, xc) == M.next_low(exit, over(xc, g, p, c)) : U32}:
+  match exit:
+    case M.Into{+i, s}:
+      Equal.cong(Maybe<&2, M.Cell>, U32, o => M.low_of(o), List.get(&2, M.Cell, xc, i),
+        List.get(&2, M.Cell, over(xc, g, p, c), i),
+        Equal.sym(Maybe<&2, M.Cell>, List.get(&2, M.Cell, over(xc, g, p, c), i), List.get(&2, M.Cell, xc, i),
+          get_over(xc, g, p, c, i, ok)))
+    case M.Wall{}:
+      {==}
+    case M.Sink{}:
+      {==}
+
+def limit_over(aligned: Bool, +exit: M.Exit, +xc: +List<M.Cell>, +g: +List<Bool>, +p: Bool, +c: +List<M.Cell>,
+  +ok: Yes(closed_exit(g, p, exit))) ->
+    {M.limit(aligned, exit, xc) == M.limit(aligned, exit, over(xc, g, p, c)) : U32}:
+  match aligned:
+    case True{}:
+      Equal.cong(U32, U32, v => M.rounded((M.one() - M.above(M.gap(), v) : U32)), M.next_low(exit, xc),
+        M.next_low(exit, over(xc, g, p, c)), next_low_over(exit, xc, g, p, c, ok))
+    case False{}:
+      {==}
+
+def update_lift(part: Maybe<&2, M.Part>, c: M.Cell, +fire: Bool, +g: +List<Bool>, +p: Bool, +w: M.Work, +x: M.Work,
+  +ok: Yes(closed_part(g, p, part))) ->
+    {liftV(g, p, w, M.update(part, c, fire, x)) == M.update(part, c, fire, lift(g, p, w, x)) : M.Moved}:
+  match part:
+    case Some{M.Track{+speed, +exit, +aligned}}:
+      match c:
+        case M.Belt{+load, low, +nap}:
+          match w x:
+            case M.Work{+wc, +wd, +wt, +ws, +wwr, +wl} M.Work{+xc, +xd, +xt, +xs, +xwr, +xl}:
+              %limit_over(aligned, exit, xc, g, p, wc, ok) :
+                {liftV(g, p, M.Work{wc, wd, wt, ws, wwr, wl},
+                    M.roll(load, nap, speed, exit, M.limit(aligned, exit, xc), M.Work{xc, xd, xt, xs, xwr, xl})) ==
+                  M.roll(load, nap, speed, exit, _,
+                    lift(g, p, M.Work{wc, wd, wt, ws, wwr, wl}, M.Work{xc, xd, xt, xs, xwr, xl})) : M.Moved}
+              roll_lift(load, nap, speed, exit, M.limit(aligned, exit, xc), g, p, M.Work{wc, wd, wt, ws, wwr, wl},
+                M.Work{xc, xd, xt, xs, xwr, xl}, ok)
+        case M.Smelt{coal, sand, made, progress, turn}:
+          {==}
+        case M.Still{}:
+          {==}
+    case Some{M.Oven{+on, +gain, +full, +outs}}:
+      match c:
+        case M.Smelt{+coal, +sand, +made, +progress, +turn}:
+          %cook_lift(on && Nat.is_lt(made, 10n), coal, sand, made, progress, turn, gain, full, outs, g, p, w, x, ok) :
+            {liftV(g, p, w, M.update(Some{M.Oven{on, gain, full, outs}}, M.Smelt{coal, sand, made, progress, turn}, fire, x)) ==
+              M.dump(fire, outs, _) : M.Moved}
+          dump_lift(fire, outs, M.cook(on && Nat.is_lt(made, 10n), coal, sand, made, progress, turn, gain, full, outs, x),
+            g, p, w, ok)
+        case M.Belt{load, low, nap}:
+          {==}
+        case M.Still{}:
+          {==}
+    case Some{M.Fixed{}}:
+      {==}
+    case None{}:
+      {==}
+
+# ---- Feeds ----
+
+def fed_lift(took: Maybe<&2, M.Work>, +level: Nat, +unit: Nat, +count: Nat, +g: +List<Bool>, +p: Bool, +w: M.Work,
+  x: M.Work) ->
+    {liftF(g, p, w, M.fed(took, level, unit, count, x)) == M.fed(liftO(g, p, w, took), level, unit, count, lift(g, p, w, x)) :
+      M.Fill}:
+  match took:
+    case Some{v}:
+      {==}
+    case None{}:
+      {==}
+
+def fill_go_lift(n: Nat, +port: Nat, +unit: Nat, +item: M.Item, f: M.Fill, +g: +List<Bool>, +p: Bool, +w: M.Work,
+  +ok: Yes(has(g, p, port))) ->
+    {liftF(g, p, w, M.fill.go(n, port, unit, item, f)) == M.fill.go(n, port, unit, item, liftF(g, p, w, f)) : M.Fill}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+r:
+      match f:
+        case M.Fill{+level, +count, +x}:
+          %exits_lift(Nat.is_le(unit, level), M.Into{port, False{}}, item, g, p, w, x, ok) :
+            {liftF(g, p, w, M.fill.go(1n+r, port, unit, item, M.Fill{level, count, x})) ==
+              M.fill.go(r, port, unit, item, M.fed(_, level, unit, count, lift(g, p, w, x))) : M.Fill}
+          %fed_lift(M.exits(Nat.is_le(unit, level), M.Into{port, False{}}, item, x), level, unit, count, g, p, w, x) :
+            {liftF(g, p, w, M.fill.go(1n+r, port, unit, item, M.Fill{level, count, x})) ==
+              M.fill.go(r, port, unit, item, _) : M.Fill}
+          fill_go_lift(r, port, unit, item,
+            M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, False{}}, item, x), level, unit, count, x), g, p, w, ok)
+
+def capped_lift(+unit: Nat, f: M.Fill, +g: +List<Bool>, +p: Bool, +w: M.Work) ->
+    {liftF(g, p, w, M.capped(unit, f)) == M.capped(unit, liftF(g, p, w, f)) : M.Fill}:
+  match f:
+    case M.Fill{l, c, x}:
+      {==}
+
+def fill_lift(+cell: Nat, +rate: Rate.Rate, +item: M.Item, +level: Nat, +g: +List<Bool>, +p: Bool, +w: M.Work,
+  +x: M.Work, +ok: Yes(has(g, p, cell))) ->
+    {liftF(g, p, w, M.fill(M.Feed{Some{cell}, rate}, item, level, x)) ==
+      M.fill(M.Feed{Some{cell}, rate}, item, level, lift(g, p, w, x)) : M.Fill}:
+  %fill_go_lift(3n, cell, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, x}, g, p, w, ok) :
+    {liftF(g, p, w, M.fill(M.Feed{Some{cell}, rate}, item, level, x)) == M.capped(Rate.den(rate), _) : M.Fill}
+  capped_lift(Rate.den(rate), M.fill.go(3n, cell, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, x}),
+    g, p, w)
+
+# ---- Updates keep the number of cells ----
+
+def lenw(w: M.Work) -> Nat:
+  len(cells_of(w))
+
+def LenO(o: Maybe<&2, M.Work>, n: Nat) -> Data:
+  match o:
+    case None{}:
+      Unit
+    case Some{v}:
+      {lenw(v) == n : Nat}
+
+def LenV(r: M.Moved, n: Nat) -> Data:
+  match r:
+    case M.Moved{c, v}:
+      {lenw(v) == n : Nat}
+
+def LenS(o: Maybe<&2, M.Sent>, n: Nat) -> Data:
+  match o:
+    case None{}:
+      Unit
+    case Some{M.Sent{k, v}}:
+      {lenw(v) == n : Nat}
+
+def LenF(f: M.Fill, n: Nat) -> Data:
+  match f:
+    case M.Fill{l, c, v}:
+      {lenw(v) == n : Nat}
+
+def len_ship(item: M.Item, x: M.Work, -n: Nat, e: {lenw(x) == n : Nat}) -> {lenw(M.ship(item, x)) == n : Nat}:
+  match item x:
+    case M.Silicon{} M.Work{c, d, t, s, wr, l}:
+      e
+    case M.Coal{} M.Work{c, d, t, s, wr, l}:
+      e
+    case M.Sand{} M.Work{c, d, t, s, wr, l}:
+      e
+
+def len_stored(got: Maybe<&2, M.Cell>, woke: Bool, +i: Nat, x: M.Work, -n: Nat, e: {lenw(x) == n : Nat}) ->
+    LenO(M.stored(got, woke, i, x), n):
+  match got:
+    case None{}:
+      Unit{}
+    case Some{+k}:
+      match x:
+        case M.Work{+c, d, t, s, wr, l}:
+          Equal.trans(Nat, len(List.set(&2, M.Cell, c, i, k)), len(c), n, len_set(c, i, k), e)
+
+def len_hand(target: Maybe<&2, M.Cell>, +i: Nat, +side: Bool, +item: M.Item, x: M.Work, -n: Nat,
+  e: {lenw(x) == n : Nat}) -> LenO(M.hand(target, i, side, item, x), n):
+  match target:
+    case None{}:
+      Unit{}
+    case Some{+c}:
+      len_stored(M.receive(c, side, item), M.asleep(c), i, x, n, e)
+
+def len_offer(exit: M.Exit, +item: M.Item, x: M.Work, -n: Nat, e: {lenw(x) == n : Nat}) -> LenO(M.offer(exit, item, x), n):
+  match exit:
+    case M.Wall{}:
+      Unit{}
+    case M.Sink{}:
+      len_ship(item, x, n, e)
+    case M.Into{+i, +side}:
+      match x:
+        case M.Work{+c, +d, +t, +s, +wr, +l}:
+          len_hand(List.get(&2, M.Cell, c, i), i, side, item, M.Work{c, d, t, s, wr, l}, n, e)
+
+def len_exits(end: Bool, exit: M.Exit, +item: M.Item, x: M.Work, -n: Nat, e: {lenw(x) == n : Nat}) ->
+    LenO(M.exits(end, exit, item, x), n):
+  match end:
+    case True{}:
+      len_offer(exit, item, x, n, e)
+    case False{}:
+      Unit{}
+
+def len_one_go(left: Maybe<&2, M.Work>, -a: M.Item, -pos: U32, -x: M.Work, -n: Nat, e: {lenw(x) == n : Nat},
+  h: LenO(left, n)) -> LenV(M.one.go(left, a, pos, x), n):
+  match left:
+    case Some{v}:
+      h
+    case None{}:
+      e
+
+def len_move1(+a: M.Item, +pos: U32, +exit: M.Exit, +x: M.Work, -n: Nat, +e: {lenw(x) == n : Nat}) ->
+    LenV(M.move1(a, pos, exit, x), n):
+  len_one_go(M.leave(pos, exit, a, x), a, pos, x, n, e, len_exits(U32.is_le(M.one(), pos), exit, a, x, n, e))
+
+def len_two_go(left: Maybe<&2, M.Work>, +a: M.Item, +pos: U32, +b: M.Item, +q: U32, +speed: U32, +limit: U32,
+  +exit: M.Exit, -x: M.Work, -n: Nat, e: {lenw(x) == n : Nat}, h: LenO(left, n)) ->
+    LenV(M.two.go(left, a, pos, b, q, speed, limit, exit, x), n):
+  match left:
+    case Some{+v}:
+      len_move1(b, M.lead(q, speed, limit), exit, v, n, h)
+    case None{}:
+      e
+
+def len_move2(+a: M.Item, +pos: U32, +b: M.Item, +q: U32, +speed: U32, +limit: U32, +exit: M.Exit, +x: M.Work,
+  -n: Nat, +e: {lenw(x) == n : Nat}) -> LenV(M.move2(a, pos, b, q, speed, limit, exit, x), n):
+  len_two_go(M.leave(pos, exit, a, x), a, pos, b, q, speed, limit, exit, x, n, e,
+    len_exits(U32.is_le(M.one(), pos), exit, a, x, n, e))
+
+def len_three_go(left: Maybe<&2, M.Work>, +a: M.Item, +pos: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32,
+  +speed: U32, +limit: U32, +exit: M.Exit, -x: M.Work, -n: Nat, e: {lenw(x) == n : Nat}, h: LenO(left, n)) ->
+    LenV(M.three.go(left, a, pos, b, q, c, r, speed, limit, exit, x), n):
+  match left:
+    case Some{+v}:
+      len_move2(b, M.lead(q, speed, limit), c, r, speed, limit, exit, v, n, h)
+    case None{}:
+      e
+
+def len_move3(+a: M.Item, +pos: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32, +speed: U32, +limit: U32,
+  +exit: M.Exit, +x: M.Work, -n: Nat, +e: {lenw(x) == n : Nat}) ->
+    LenV(M.move3(a, pos, b, q, c, r, speed, limit, exit, x), n):
+  len_three_go(M.leave(pos, exit, a, x), a, pos, b, q, c, r, speed, limit, exit, x, n, e,
+    len_exits(U32.is_le(M.one(), pos), exit, a, x, n, e))
+
+def len_roll(load: M.Load, +nap: Nat, +speed: U32, +exit: M.Exit, +limit: U32, +x: M.Work, -n: Nat,
+  +e: {lenw(x) == n : Nat}) -> LenV(M.roll(load, nap, speed, exit, limit, x), n):
+  match load:
+    case M.Empty{}:
+      e
+    case M.One{+a, +pos}:
+      len_move1(a, M.lead(pos, speed, limit), exit, x, n, e)
+    case M.Two{+a, +pos, +b, +q}:
+      len_move2(a, M.lead(pos, speed, limit), b, q, speed, limit, exit, x, n, e)
+    case M.Three{+a, +pos, +b, +q, +c, +r}:
+      len_move3(a, M.lead(pos, speed, limit), b, q, c, r, speed, limit, exit, x, n, e)
+
+def len_due(now: Bool, +exit: M.Exit, +x: M.Work, -n: Nat, +e: {lenw(x) == n : Nat}) -> LenO(M.due(now, exit, x), n):
+  match now:
+    case True{}:
+      len_offer(exit, M.Silicon{}, x, n, e)
+    case False{}:
+      Unit{}
+
+def len_seek_go(found: Maybe<&2, M.Work>, +k: Nat, -outs: +List<M.Exit>, -turn: Nat, -late: Bool, -x: M.Work, -n: Nat,
+  h: LenO(found, n), ih: LenS(M.seek(outs, 1n+k, turn, late, x), n)) ->
+    LenS(M.try(found, k, u => M.seek(outs, 1n+k, turn, late, x)), n):
+  match found:
+    case Some{v}:
+      h
+    case None{}:
+      ih
+
+def len_seek(outs: +List<M.Exit>, +k: Nat, +turn: Nat, +late: Bool, +x: M.Work, -n: Nat, +e: {lenw(x) == n : Nat}) ->
+    LenS(M.seek(outs, k, turn, late, x), n):
+  match outs:
+    case Nil{}:
+      Unit{}
+    case Con{+o, +rest}:
+      len_seek_go(M.due(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), o, x), k, rest, turn, late, x, n,
+        len_due(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), o, x, n, e),
+        len_seek(rest, 1n+k, turn, late, x, n, e))
+
+def len_or_early(found: Maybe<&2, M.Sent>, +outs: +List<M.Exit>, +turn: Nat, +x: M.Work, -n: Nat,
+  +e: {lenw(x) == n : Nat}, h: LenS(found, n)) -> LenS(M.or_early(found, outs, turn, x), n):
+  match found:
+    case Some{M.Sent{t, v}}:
+      h
+    case None{}:
+      len_seek(outs, 0n, turn, False{}, x, n, e)
+
+def len_unload(+outs: +List<M.Exit>, +turn: Nat, +x: M.Work, -n: Nat, +e: {lenw(x) == n : Nat}) ->
+    LenS(M.unload(outs, turn, x), n):
+  len_or_early(M.seek(outs, 0n, turn, True{}, x), outs, turn, x, n, e, len_seek(outs, 0n, turn, True{}, x, n, e))
+
+def len_crafted(out: Maybe<&2, M.Sent>, -coal: Nat, -sand: Nat, -made: Nat, -progress: U32, -turn: Nat, -x: M.Work,
+  -n: Nat, e: {lenw(x) == n : Nat}, h: LenS(out, n)) -> LenV(M.crafted(out, coal, sand, made, progress, turn, x), n):
+  match out:
+    case Some{M.Sent{t, v}}:
+      h
+    case None{}:
+      e
+
+def len_dumped(out: Maybe<&2, M.Sent>, -coal: Nat, -sand: Nat, -made: Nat, -progress: U32, -turn: Nat, -x: M.Work,
+  -n: Nat, e: {lenw(x) == n : Nat}, h: LenS(out, n)) -> LenV(M.dumped(out, coal, sand, made, progress, turn, x), n):
+  match out:
+    case Some{M.Sent{t, v}}:
+      h
+    case None{}:
+      e
+
+def len_heat(unfinished: Bool, +coal: Nat, +sand: Nat, +made: Nat, +progress: U32, +full: U32, +turn: Nat,
+  +outs: +List<M.Exit>, +x: M.Work, -n: Nat, +e: {lenw(x) == n : Nat}) ->
+    LenV(M.heat(unfinished, coal, sand, made, progress, full, turn, outs, x), n):
+  match unfinished:
+    case True{}:
+      e
+    case False{}:
+      len_crafted(M.unload(outs, turn, x), coal, sand, made, M.within((progress - full : U32)), turn, x, n, e,
+        len_unload(outs, turn, x, n, e))
+
+def len_cook(ready: Bool, coal: Nat, sand: Nat, +made: Nat, +progress: U32, +turn: Nat, +gain: U32, +full: U32,
+  +outs: +List<M.Exit>, +x: M.Work, -n: Nat, +e: {lenw(x) == n : Nat}) ->
+    LenV(M.cook(ready, coal, sand, made, progress, turn, gain, full, outs, x), n):
+  match ready coal sand:
+    case True{} 1n++c 2n++s:
+      len_heat(U32.is_lt(M.rounded((progress + gain : U32)), full), c, s, made, M.rounded((progress + gain : U32)),
+        full, turn, outs, x, n, e)
+    case True{} 0n s:
+      e
+    case True{} 1n+c 0n:
+      e
+    case True{} 1n+c 1n:
+      e
+    case False{} c s:
+      e
+
+def len_dump(fire: Bool, +outs: +List<M.Exit>, r: M.Moved, -n: Nat, +h: LenV(r, n)) -> LenV(M.dump(fire, outs, r), n):
+  match fire:
+    case False{}:
+      h
+    case True{}:
+      match r:
+        case M.Moved{M.Smelt{+coal, +sand, 1n++made, +progress, +turn}, +v}:
+          len_dumped(M.unload(outs, turn, v), coal, sand, made, progress, turn, v, n, h, len_unload(outs, turn, v, n, h))
+        case M.Moved{M.Smelt{coal, sand, 0n, progress, turn}, v}:
+          h
+        case M.Moved{M.Belt{load, low, nap}, v}:
+          h
+        case M.Moved{M.Still{}, v}:
+          h
+
+def len_update(part: Maybe<&2, M.Part>, c: M.Cell, +fire: Bool, +x: M.Work, -n: Nat, +e: {lenw(x) == n : Nat}) ->
+    LenV(M.update(part, c, fire, x), n):
+  match part:
+    case Some{M.Track{+speed, +exit, +aligned}}:
+      match c:
+        case M.Belt{+load, low, +nap}:
+          match x:
+            case M.Work{+xc, +xd, +xt, +xs, +xwr, +xl}:
+              len_roll(load, nap, speed, exit, M.limit(aligned, exit, xc), M.Work{xc, xd, xt, xs, xwr, xl}, n, e)
+        case M.Smelt{coal, sand, made, progress, turn}:
+          e
+        case M.Still{}:
+          e
+    case Some{M.Oven{+on, +gain, +full, +outs}}:
+      match c:
+        case M.Smelt{+coal, +sand, +made, +progress, +turn}:
+          len_dump(fire, outs, M.cook(on && Nat.is_lt(made, 10n), coal, sand, made, progress, turn, gain, full, outs, x),
+            n, len_cook(on && Nat.is_lt(made, 10n), coal, sand, made, progress, turn, gain, full, outs, x, n, e))
+        case M.Belt{load, low, nap}:
+          e
+        case M.Still{}:
+          e
+    case Some{M.Fixed{}}:
+      e
+    case None{}:
+      e
+
+def len_fed(took: Maybe<&2, M.Work>, -level: Nat, -unit: Nat, -count: Nat, -x: M.Work, -n: Nat,
+  e: {lenw(x) == n : Nat}, h: LenO(took, n)) -> LenF(M.fed(took, level, unit, count, x), n):
+  match took:
+    case Some{v}:
+      h
+    case None{}:
+      e
+
+def len_fill_go(r: Nat, +port: Nat, +unit: Nat, +item: M.Item, f: M.Fill, -n: Nat, +h: LenF(f, n)) ->
+    LenF(M.fill.go(r, port, unit, item, f), n):
+  match r:
+    case 0n:
+      h
+    case 1n+q:
+      match f:
+        case M.Fill{+level, +count, +x}:
+          len_fill_go(q, port, unit, item,
+            M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, False{}}, item, x), level, unit, count, x), n,
+            len_fed(M.exits(Nat.is_le(unit, level), M.Into{port, False{}}, item, x), level, unit, count, x, n, h,
+              len_exits(Nat.is_le(unit, level), M.Into{port, False{}}, item, x, n, h)))
+
+def len_capped(unit: Nat, f: M.Fill, -n: Nat, h: LenF(f, n)) -> LenF(M.capped(unit, f), n):
+  match f:
+    case M.Fill{l, c, x}:
+      h
+
+def len_fill(+cell: Nat, +rate: Rate.Rate, +item: M.Item, +level: Nat, +x: M.Work, -n: Nat, e: {lenw(x) == n : Nat}) ->
+    LenF(M.fill(M.Feed{Some{cell}, rate}, item, level, x), n):
+  len_capped(Rate.den(rate), M.fill.go(3n, cell, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, x}), n,
+    len_fill_go(3n, cell, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, x}, n, e))
+
+# ---- The whole and its two groups ----
+
+# Sold, wrong and lost.
+type Cnt is Data:
+  Cnt{s: Nat, w: Bool, l: Bool}
+
+def cnt(w: M.Work) -> Cnt:
+  match w:
+    case M.Work{c, d, t, s, wr, l}:
+      Cnt{s, wr, l}
+
+def SumsC(w: Cnt, a: Cnt, b: Cnt) -> Data:
+  match w a b:
+    case Cnt{ws, ww, wl} Cnt{as, aw, al} Cnt{bs, bw, bl}:
+      M.Both({ws == Nat.add(as, bs) : Nat}, M.Both({ww == aw || bw : Bool}, {wl == al || bl : Bool}))
+
+# The counts with v on side p and u on the other.
+def SumsPC(p: Bool, w: Cnt, v: Cnt, u: Cnt) -> Data:
+  match p:
+    case True{}:
+      SumsC(w, v, u)
+    case False{}:
+      SumsC(w, u, v)
+
+def SumsP(p: Bool, w: M.Work, v: M.Work, u: M.Work) -> Data:
+  SumsPC(p, cnt(w), cnt(v), cnt(u))
+
+# v is the group (g, p) of w and u the other side: each has w's cells where
+# it is, and w's entries of it, in order, as its own; the counts add up.
+def StepRel(+g: +List<Bool>, +p: Bool, +w: M.Work, +v: M.Work, +u: M.Work) -> Data:
+  M.Both({over(cells_of(w), g, p, cells_of(v)) == cells_of(v) : +List<M.Cell>},
+  M.Both({keep(g, p, todo_of(w)) == todo_of(v) : +List<Nat>},
+  M.Both({keep(g, p, done_of(w)) == done_of(v) : +List<Nat>},
+  M.Both({over(cells_of(w), g, Bool.not(p), cells_of(u)) == cells_of(u) : +List<M.Cell>},
+  M.Both({keep(g, Bool.not(p), todo_of(w)) == todo_of(u) : +List<Nat>},
+  M.Both({keep(g, Bool.not(p), done_of(w)) == done_of(u) : +List<Nat>},
+    SumsP(p, w, v, u)))))))
+
+# a is the side True of g, b the side False.
+def Rel(+g: +List<Bool>, +w: M.Work, +a: M.Work, +b: M.Work) -> Data:
+  StepRel(g, True{}, w, a, b)
+
+def turn(+g: +List<Bool>, -w: M.Work, -a: M.Work, -b: M.Work, r: Rel(g, w, a, b)) -> StepRel(g, False{}, w, b, a):
+  (ac, r1) = r
+  (at, r2) = r1
+  (ad, r3) = r2
+  (bc, r4) = r3
+  (bt, r5) = r4
+  (bd, sums) = r5
+  (bc, (bt, (bd, (ac, (at, (ad, sums))))))
+
+def unturn(+g: +List<Bool>, -w: M.Work, -a: M.Work, -b: M.Work, r: StepRel(g, False{}, w, b, a)) -> Rel(g, w, a, b):
+  (bc, r1) = r
+  (bt, r2) = r1
+  (bd, r3) = r2
+  (ac, r4) = r3
+  (at, r5) = r4
+  (ad, sums) = r5
+  (ac, (at, (ad, (bc, (bt, (bd, sums))))))
+
+def len_agree(+wc: +List<M.Cell>, +g: +List<Bool>, +q: Bool, +uc: +List<M.Cell>, h: {over(wc, g, q, uc) == uc : +List<M.Cell>}) ->
+    {len(wc) == len(uc) : Nat}:
+  %h : {len(wc) == len(_) : Nat}
+  Equal.sym(Nat, len(over(wc, g, q, uc)), len(wc), len_over(wc, g, q, uc))
+
+def add_swap(+a: Nat, +b: Nat, +y: Nat) -> {Nat.add(Nat.add(a, b), y) == Nat.add(Nat.add(a, y), b) : Nat}:
+  Equal.trans(Nat, Nat.add(Nat.add(a, b), y), Nat.add(a, Nat.add(b, y)), Nat.add(Nat.add(a, y), b),
+    A.add_assoc(a, b, y),
+    Equal.trans(Nat, Nat.add(a, Nat.add(b, y)), Nat.add(a, Nat.add(y, b)), Nat.add(Nat.add(a, y), b),
+      Equal.cong(Nat, Nat, k => Nat.add(a, k), Nat.add(b, y), Nat.add(y, b), A.add_comm(b, y)),
+      Equal.sym(Nat, Nat.add(Nat.add(a, y), b), Nat.add(a, Nat.add(y, b)), A.add_assoc(a, y, b))))
+
+def or_swap(a: Bool, b: Bool, y: Bool) -> {(a || b) || y == (a || y) || b : Bool}:
+  match a b y:
+    case True{} b y:
+      {==}
+    case False{} True{} True{}:
+      {==}
+    case False{} True{} False{}:
+      {==}
+    case False{} False{} True{}:
+      {==}
+    case False{} False{} False{}:
+      {==}
+
+def or_assoc(a: Bool, b: Bool, y: Bool) -> {(a || b) || y == a || (b || y) : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def sums_step(p: Bool, +ws: Nat, +vs: Nat, +us: Nat, +ys: Nat, +ww: Bool, +vw: Bool, +uw: Bool, +yw: Bool,
+  +wl: Bool, +vl: Bool, +ul: Bool, +yl: Bool, h: SumsPC(p, Cnt{ws, ww, wl}, Cnt{vs, vw, vl}, Cnt{us, uw, ul})) ->
+    SumsPC(p, Cnt{Nat.add(ws, ys), ww || yw, wl || yl}, Cnt{Nat.add(vs, ys), vw || yw, vl || yl}, Cnt{us, uw, ul}):
+  match p:
+    case True{}:
+      (es, r) = h
+      (ew, el) = r
+      (Equal.trans(Nat, Nat.add(ws, ys), Nat.add(Nat.add(vs, us), ys), Nat.add(Nat.add(vs, ys), us),
+         Equal.cong(Nat, Nat, k => Nat.add(k, ys), ws, Nat.add(vs, us), es), add_swap(vs, us, ys)),
+       (Equal.trans(Bool, ww || yw, (vw || uw) || yw, (vw || yw) || uw,
+          Equal.cong(Bool, Bool, k => k || yw, ww, vw || uw, ew), or_swap(vw, uw, yw)),
+        Equal.trans(Bool, wl || yl, (vl || ul) || yl, (vl || yl) || ul,
+          Equal.cong(Bool, Bool, k => k || yl, wl, vl || ul, el), or_swap(vl, ul, yl))))
+    case False{}:
+      (es, r) = h
+      (ew, el) = r
+      (Equal.trans(Nat, Nat.add(ws, ys), Nat.add(Nat.add(us, vs), ys), Nat.add(us, Nat.add(vs, ys)),
+         Equal.cong(Nat, Nat, k => Nat.add(k, ys), ws, Nat.add(us, vs), es), A.add_assoc(us, vs, ys)),
+       (Equal.trans(Bool, ww || yw, (uw || vw) || yw, uw || (vw || yw),
+          Equal.cong(Bool, Bool, k => k || yw, ww, uw || vw, ew), or_assoc(uw, vw, yw)),
+        Equal.trans(Bool, wl || yl, (ul || vl) || yl, ul || (vl || yl),
+          Equal.cong(Bool, Bool, k => k || yl, wl, ul || vl, el), or_assoc(ul, vl, yl))))
+
+# A step of the group, done to the whole and to the group alone, keeps them
+# related, and the other side keeps its view of the whole.
+def step_rel(+g: +List<Bool>, +p: Bool, w: M.Work, v: M.Work, u: M.Work, y: M.Work, ok: StepRel(g, p, w, v, u),
+  ly: {lenw(y) == lenw(w) : Nat}) -> StepRel(g, p, lift(g, p, w, y), lift(g, p, v, y), u):
+  match w v u y:
+    case M.Work{+wc, +wd, +wt, +ws, +ww, +wl} M.Work{+vc, +vd, +vt, +vs, +vw, +vl} M.Work{+uc, +ud, +ut, +us, +uw, +ul}
+      M.Work{+yc, +yd, +yt, +ys, +yw, +yl}:
+      (hvc, r1) = ok
+      (hvt, r2) = r1
+      (hvd, r3) = r2
+      (+huc, r4) = r3
+      (hut, r5) = r4
+      (hud, hs) = r5
+      (over_twice(yc, g, p, wc, vc),
+        (Equal.trans(+List<Nat>, keep(g, p, app(wt, keep(g, p, yt))), app(keep(g, p, wt), keep(g, p, keep(g, p, yt))),
+           app(vt, keep(g, p, yt)), keep_app(wt, g, p, keep(g, p, yt)),
+           Equal.trans(+List<Nat>, app(keep(g, p, wt), keep(g, p, keep(g, p, yt))), app(keep(g, p, wt), keep(g, p, yt)),
+             app(vt, keep(g, p, yt)),
+             Equal.cong(+List<Nat>, +List<Nat>, r => app(keep(g, p, wt), r), keep(g, p, keep(g, p, yt)), keep(g, p, yt),
+               keep_keep(yt, g, p)),
+             Equal.cong(+List<Nat>, +List<Nat>, r => app(r, keep(g, p, yt)), keep(g, p, wt), vt, hvt))),
+         (hvd,
+       (Equal.trans(+List<M.Cell>, over(over(yc, g, p, wc), g, Bool.not(p), uc), over(wc, g, Bool.not(p), uc), uc,
+           over_other(yc, g, p, wc, uc, ly, len_agree(wc, g, Bool.not(p), uc, huc)), huc),
+         (Equal.trans(+List<Nat>, keep(g, Bool.not(p), app(wt, keep(g, p, yt))),
+            app(keep(g, Bool.not(p), wt), keep(g, Bool.not(p), keep(g, p, yt))), ut,
+            keep_app(wt, g, Bool.not(p), keep(g, p, yt)),
+            Equal.trans(+List<Nat>, app(keep(g, Bool.not(p), wt), keep(g, Bool.not(p), keep(g, p, yt))),
+              app(keep(g, Bool.not(p), wt), Nil{}), ut,
+              Equal.cong(+List<Nat>, +List<Nat>, r => app(keep(g, Bool.not(p), wt), r),
+                keep(g, Bool.not(p), keep(g, p, yt)), Nil{}, keep_other(yt, g, p)),
+              Equal.trans(+List<Nat>, app(keep(g, Bool.not(p), wt), Nil{}), keep(g, Bool.not(p), wt), ut,
+                app_nil(keep(g, Bool.not(p), wt)), hut))),
+          (hud,
+        sums_step(p, ws, vs, us, ys, ww, vw, uw, yw, wl, vl, ul, yl, hs)))))))
