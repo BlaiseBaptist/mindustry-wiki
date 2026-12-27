@@ -462,6 +462,11 @@ test('one dome boosts a whole T5 line at half a unit per minute', {
       }
     }
   }
+  // At a trickle the general search needs so few crafters that it can still be smaller.
+  for (const [rate, area] of [[0.1, 660], [0.16, 756]]) {
+    const { copies, lay } = await generate(`reign=${rate}&u=min&od=overdrive-dome&p=serpulo`);
+    assert.ok(copies === 1 && lay.width * lay.height <= area, `reign=${rate}`);
+  }
   // Outside coolant drops the extractor rows.
   const { copies, lay } = await generate('reign=1&u=min&raw=cryofluid&od=overdrive-dome&p=serpulo');
   assert.equal(copies, 2);

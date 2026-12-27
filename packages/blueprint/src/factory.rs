@@ -3046,20 +3046,33 @@ pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, St
         plan: plan.clone(),
         opts: opts.clone(),
     });
-    let mut core = Core::new(Rc::clone(&ctx));
+    let core = Core::new(Rc::clone(&ctx));
     let domed = core.try_domed_t5()?;
     // Only a trickle leaves the general search so few crafters that it can win.
     let domed = match domed {
-        Some(d) if plan.targets.values().any(|&rate| rate > 0.15 / 60.0) => return Ok(Ok(d)),
+        Some(d) if plan.targets.values().any(|&rate| rate > 0.2 / 60.0 + 1e-9) => return Ok(Ok(d)),
         d => d,
     };
-    let result = core.search()?;
+    let result = search_all(core, ctx, opts)?;
     if let Some(d) = domed {
+        // The winner still gets tightened, so compare it at that size.
+        let small = |w: &FactoryOut| {
+            let mut lay = w.lay.clone();
+            minimize_phases(&mut lay, BUS_MAX / w.copies);
+            let small = shrink(&lay, &w.fed, opts.overdrive.as_ref(), SHRINK_EFFORT);
+            placement_score(area(small.as_ref().unwrap_or(&lay)), w.copies)
+        };
         return Ok(Ok(match result {
-            Ok(winner) if !better(&d, &winner) => winner,
+            Ok(winner) if small(&winner) <= score(&d) => winner,
             _ => d,
         }));
     }
+    Ok(result)
+}
+
+/// The general search, with and without the banks.
+fn search_all(mut core: Core, ctx: Rc<FactoryCtx>, opts: &FactoryOpts) -> Result<FactoryResult, String> {
+    let result = core.search()?;
     if !core.banked {
         return Ok(result);
     }
