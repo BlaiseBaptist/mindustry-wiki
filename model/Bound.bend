@@ -1662,3 +1662,258 @@ def made_bound(t: Nat, +x: M.Live, +K: Nat, ok: LiveOk(K, x)) ->
       A.zero_le(phil(x))
     case 1n++p:
       made_next(p, x, K, live_step(x, K, ok), lk => made_bound(p, M.step(x), K, lk))
+
+# ---- The start ----
+
+def track_zero2(speed: U32, rot: Game.Rot, target: Maybe<&2, M.Spot>) ->
+    {bump(Some{M.track(speed, rot, target)}) == 0n : Nat}:
+  match target:
+    case None{}:
+      {==}
+    case Some{M.Spot{k, Game.Smelter{}, x, y, facing}}:
+      {==}
+    case Some{M.Spot{k, Game.Conveyor{}, x, y, facing}}:
+      {==}
+    case Some{M.Spot{k, Game.Titanium{}, x, y, facing}}:
+      {==}
+    case Some{M.Spot{k, Game.Node{}, x, y, facing}}:
+      {==}
+
+# A belt part is no smelter.
+def track_zero(port: Bool, +speed: U32, +rot: Game.Rot, +tiles: +List<Game.Tile>, +x: Nat, +y: Nat) ->
+    {bump(Some{M.port_track(port, speed, rot, tiles, x, y)}) == 0n : Nat}:
+  match port:
+    case True{}:
+      {==}
+    case False{}:
+      track_zero2(speed, rot, M.find_at(tiles, M.front(rot, x, y)))
+
+def track_nom2(speed: U32, rot: Game.Rot, target: Maybe<&2, M.Spot>) -> M.Yes(nomp(M.track(speed, rot, target))):
+  match target:
+    case None{}:
+      {==}
+    case Some{M.Spot{k, Game.Smelter{}, x, y, facing}}:
+      {==}
+    case Some{M.Spot{k, Game.Conveyor{}, x, y, facing}}:
+      {==}
+    case Some{M.Spot{k, Game.Titanium{}, x, y, facing}}:
+      {==}
+    case Some{M.Spot{k, Game.Node{}, x, y, facing}}:
+      {==}
+
+def track_nom(port: Bool, +speed: U32, +rot: Game.Rot, +tiles: +List<Game.Tile>, +x: Nat, +y: Nat) ->
+    M.Yes(nomp(M.port_track(port, speed, rot, tiles, x, y))):
+  match port:
+    case True{}:
+      {==}
+    case False{}:
+      track_nom2(speed, rot, M.find_at(tiles, M.front(rot, x, y)))
+
+def skip(k: Nat, P: +List<M.Part>) -> +List<M.Part>:
+  match k:
+    case 0n:
+      P
+    case 1n+j:
+      match P:
+        case Nil{}:
+          Nil{}
+        case Con{h, t}:
+          skip(j, t)
+
+def head(P: +List<M.Part>) -> Maybe<&2, M.Part>:
+  match P:
+    case Nil{}:
+      None{}
+    case Con{h, t}:
+      Some{h}
+
+def tail(P: +List<M.Part>) -> +List<M.Part>:
+  match P:
+    case Nil{}:
+      Nil{}
+    case Con{h, t}:
+      t
+
+def get_skip(P: +List<M.Part>, k: Nat) -> {List.get(&2, M.Part, P, k) == head(skip(k, P)) : Maybe<&2, M.Part>}:
+  match P k:
+    case Nil{} 0n:
+      {==}
+    case Nil{} 1n+j:
+      {==}
+    case Con{h, t} 0n:
+      {==}
+    case Con{h, t} 1n+j:
+      get_skip(t, j)
+
+def skip_succ(P: +List<M.Part>, k: Nat) -> {skip(1n+k, P) == tail(skip(k, P)) : +List<M.Part>}:
+  match P k:
+    case Nil{} 0n:
+      {==}
+    case Nil{} 1n+j:
+      {==}
+    case Con{h, t} 0n:
+      {==}
+    case Con{h, t} 1n+j:
+      skip_succ(t, j)
+
+def next_skip(+P: +List<M.Part>, +k: Nat, +Q: +List<M.Part>, d: {skip(k, P) == Q : +List<M.Part>}) ->
+    {skip(1n+k, P) == tail(Q) : +List<M.Part>}:
+  Equal.trans(+List<M.Part>, skip(1n+k, P), tail(skip(k, P)), tail(Q), skip_succ(P, k),
+    Equal.cong(+List<M.Part>, +List<M.Part>, z => tail(z), skip(k, P), Q, d))
+
+def at_head(+P: +List<M.Part>, +k: Nat, +xs: +List<Nat>, +Q: +List<M.Part>, d: {skip(k, P) == Q : +List<M.Part>}) ->
+    {ovens_at(P, k <> xs) == Nat.add(bump(head(Q)), ovens_at(P, xs)) : Nat}:
+  Equal.cong(Maybe<&2, M.Part>, Nat, z => Nat.add(bump(z), ovens_at(P, xs)), List.get(&2, M.Part, P, k), head(Q),
+    Equal.trans(Maybe<&2, M.Part>, List.get(&2, M.Part, P, k), head(skip(k, P)), head(Q), get_skip(P, k),
+      Equal.cong(+List<M.Part>, Maybe<&2, M.Part>, z => head(z), skip(k, P), Q, d)))
+
+def at_belt(+P: +List<M.Part>, +k: Nat, +xs: +List<Nat>, +h: M.Part, +Q: +List<M.Part>, -n: Nat,
+  d: {skip(k, P) == h <> Q : +List<M.Part>}, z: {bump(Some{h}) == 0n : Nat}, rest: {ovens_at(P, xs) == n : Nat}) ->
+    {ovens_at(P, k <> xs) == n : Nat}:
+  %rest : {ovens_at(P, k <> xs) == _ : Nat}
+  %z : {ovens_at(P, k <> xs) == Nat.add(_, ovens_at(P, xs)) : Nat}
+  at_head(P, k, xs, h <> Q, d)
+
+# The update order names each smelter once.
+def at_order(rest: +List<Game.Tile>, +tiles: +List<Game.Tile>, +b: M.Box, +pw: M.Power, +k: Nat, +P: +List<M.Part>,
+  +d: {skip(k, P) == M.parts(rest, tiles, M.Nominal{}, b, pw) : +List<M.Part>}) ->
+    {ovens_at(P, M.order(rest, k)) == M.count_smelters(rest) : Nat}:
+  match rest:
+    case Nil{}:
+      +d1 = next_skip(P, k, M.parts(Nil{}, tiles, M.Nominal{}, b, pw), d)
+      +d2 = next_skip(P, 1n+k, tail(M.parts(Nil{}, tiles, M.Nominal{}, b, pw)), d1)
+      Equal.trans(Nat, ovens_at(P, [k, 1n+k, 2n+k]), ovens_at(P, [1n+k, 2n+k]), 0n,
+        at_head(P, k, [1n+k, 2n+k], M.parts(Nil{}, tiles, M.Nominal{}, b, pw), d),
+        Equal.trans(Nat, ovens_at(P, [1n+k, 2n+k]), ovens_at(P, [2n+k]), 0n,
+          at_head(P, 1n+k, [2n+k], tail(M.parts(Nil{}, tiles, M.Nominal{}, b, pw)), d1),
+          at_head(P, 2n+k, Nil{}, tail(tail(M.parts(Nil{}, tiles, M.Nominal{}, b, pw))), d2)))
+    case Con{Game.Tile{Game.Smelter{}, +x, +y, +rot, +links}, +more}:
+      Equal.trans(Nat, ovens_at(P, k <> M.order(more, 1n+k)), 1n+ovens_at(P, M.order(more, 1n+k)),
+        1n+M.count_smelters(more),
+        at_head(P, k, M.order(more, 1n+k),
+          M.parts(Con{Game.Tile{Game.Smelter{}, x, y, rot, links}, more}, tiles, M.Nominal{}, b, pw), d),
+        A.succ_cong(ovens_at(P, M.order(more, 1n+k)), M.count_smelters(more),
+          at_order(more, tiles, b, pw, 1n+k, P,
+            next_skip(P, k, M.parts(Con{Game.Tile{Game.Smelter{}, x, y, rot, links}, more}, tiles, M.Nominal{}, b, pw),
+              d))))
+    case Con{Game.Tile{Game.Conveyor{}, +x, +y, +rot, +links}, +more}:
+      at_belt(P, k, M.order(more, 1n+k), M.port_track(M.is_sink(b, x, y, rot), 18790482, rot, tiles, x, y),
+        M.parts(more, tiles, M.Nominal{}, b, pw), M.count_smelters(more), d,
+        track_zero(M.is_sink(b, x, y, rot), 18790482, rot, tiles, x, y),
+        at_order(more, tiles, b, pw, 1n+k, P,
+          next_skip(P, k, M.parts(Con{Game.Tile{Game.Conveyor{}, x, y, rot, links}, more}, tiles, M.Nominal{}, b, pw),
+            d)))
+    case Con{Game.Tile{Game.Titanium{}, +x, +y, +rot, +links}, +more}:
+      at_belt(P, k, M.order(more, 1n+k), M.port_track(M.is_sink(b, x, y, rot), 43003360, rot, tiles, x, y),
+        M.parts(more, tiles, M.Nominal{}, b, pw), M.count_smelters(more), d,
+        track_zero(M.is_sink(b, x, y, rot), 43003360, rot, tiles, x, y),
+        at_order(more, tiles, b, pw, 1n+k, P,
+          next_skip(P, k, M.parts(Con{Game.Tile{Game.Titanium{}, x, y, rot, links}, more}, tiles, M.Nominal{}, b, pw),
+            d)))
+    case Con{Game.Tile{Game.Node{}, +x, +y, +rot, +links}, +more}:
+      at_order(more, tiles, b, pw, 1n+k, P,
+        next_skip(P, k, M.parts(Con{Game.Tile{Game.Node{}, x, y, rot, links}, more}, tiles, M.Nominal{}, b, pw), d))
+
+def nominal_parts(rest: +List<Game.Tile>, +tiles: +List<Game.Tile>, +b: M.Box, +pw: M.Power) ->
+    M.Yes(nominal(M.parts(rest, tiles, M.Nominal{}, b, pw))):
+  match rest:
+    case Nil{}:
+      {==}
+    case Con{Game.Tile{Game.Smelter{}, +x, +y, +rot, +links}, +more}:
+      nominal_parts(more, tiles, b, pw)
+    case Con{Game.Tile{Game.Conveyor{}, +x, +y, +rot, +links}, +more}:
+      M.joined(nomp(M.port_track(M.is_sink(b, x, y, rot), 18790482, rot, tiles, x, y)),
+        nominal(M.parts(more, tiles, M.Nominal{}, b, pw)),
+        track_nom(M.is_sink(b, x, y, rot), 18790482, rot, tiles, x, y), nominal_parts(more, tiles, b, pw))
+    case Con{Game.Tile{Game.Titanium{}, +x, +y, +rot, +links}, +more}:
+      M.joined(nomp(M.port_track(M.is_sink(b, x, y, rot), 43003360, rot, tiles, x, y)),
+        nominal(M.parts(more, tiles, M.Nominal{}, b, pw)),
+        track_nom(M.is_sink(b, x, y, rot), 43003360, rot, tiles, x, y), nominal_parts(more, tiles, b, pw))
+    case Con{Game.Tile{Game.Node{}, +x, +y, +rot, +links}, +more}:
+      nominal_parts(more, tiles, b, pw)
+
+def fresh_kind(p: M.Part) -> {kind(M.fresh(p)) == pkind(p) : Sort}:
+  match p:
+    case M.Track{speed, exit, aligned}:
+      {==}
+    case M.Oven{on, gain, full, outs}:
+      {==}
+    case M.Fixed{}:
+      {==}
+
+def fresh_kinds(ps: +List<M.Part>) -> {ckinds(M.fresh_all(ps)) == pkinds(ps) : +List<Sort>}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{+p, +rest}:
+      %fresh_kind(p) : {ckinds(M.fresh_all(p <> rest)) == _ <> pkinds(rest) : +List<Sort>}
+      Equal.cong(+List<Sort>, +List<Sort>, z => kind(M.fresh(p)) <> z, ckinds(M.fresh_all(rest)), pkinds(rest),
+        fresh_kinds(rest))
+
+def fresh_small(ps: +List<M.Part>) -> M.Yes(allsmall(M.fresh_all(ps))):
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{M.Track{speed, exit, aligned}, +rest}:
+      fresh_small(rest)
+    case Con{M.Oven{on, gain, full, outs}, +rest}:
+      fresh_small(rest)
+    case Con{M.Fixed{}, +rest}:
+      fresh_small(rest)
+
+def fresh_phi(ps: +List<M.Part>) -> {phi(M.fresh_all(ps)) == 0n : Nat}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{M.Track{speed, exit, aligned}, +rest}:
+      fresh_phi(rest)
+    case Con{M.Oven{on, gain, full, outs}, +rest}:
+      fresh_phi(rest)
+    case Con{M.Fixed{}, +rest}:
+      fresh_phi(rest)
+
+def start_of(+tiles: +List<Game.Tile>, +b: M.Box, +q: Rate.Request, +fault: Bool) -> M.Live:
+  M.Live{M.assemble(tiles, b, M.Nominal{}, q),
+    M.State{M.start(M.assemble(tiles, b, M.Nominal{}, q)), M.order(tiles, 0n), 0n, 0n, 0n, fault}}
+
+# The machine starts within the invariant, at zero potential.
+def start_ok(+tiles: +List<Game.Tile>, b: M.Box, q: Rate.Request, +fault: Bool) ->
+    M.Both(LiveOk(M.count_smelters(tiles), start_of(tiles, b, q, fault)), {phil(start_of(tiles, b, q, fault)) == 0n : Nat}):
+  match b:
+    case M.Box{+left, +bottom, +right}:
+      match q:
+        case Rate.Request{+wanted, +coal, +sand}:
+          ((nominal_parts(tiles, tiles, M.Box{left, bottom, right}, M.grid(tiles, tiles)),
+            (le_eq(ovens_at(M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles)),
+                M.order(tiles, 0n)), M.count_smelters(tiles),
+              at_order(tiles, tiles, M.Box{left, bottom, right}, M.grid(tiles, tiles), 0n,
+                M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles)), {==})),
+             (fresh_kinds(M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles))),
+              fresh_small(M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles)))))),
+           fresh_phi(M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles))))
+
+def start_bound(+t: Nat, +tiles: +List<Game.Tile>, +b: M.Box, +q: Rate.Request, +fault: Bool,
+  st: M.Both(LiveOk(M.count_smelters(tiles), start_of(tiles, b, q, fault)),
+    {phil(start_of(tiles, b, q, fault)) == 0n : Nat})) ->
+    Le(Nat.mul(made_of(t, start_of(tiles, b, q, fault)), 40n), Nat.mul(t, M.count_smelters(tiles))):
+  (ok, z) = st
+  %A.add_zero(Nat.mul(t, M.count_smelters(tiles))) :
+    Le(Nat.mul(made_of(t, start_of(tiles, b, q, fault)), 40n), _)
+  %z : Le(Nat.mul(made_of(t, start_of(tiles, b, q, fault)), 40n), Nat.add(Nat.mul(t, M.count_smelters(tiles)), _))
+  made_bound(t, start_of(tiles, b, q, fault), M.count_smelters(tiles), ok)
+
+# ---- Law 1: k smelters make at most k silicon per 40 ticks ----
+
+law production:
+  for +q: Rate.Request
+  for +l: Game.Layout
+  for +n: Nat
+  for t: Nat
+  Le(Nat.mul(made(Runs.job(q, l, n), t), 40n), Nat.mul(t, M.count_smelters(Place.tiles(l))))
+
+def production(q, l, n, t):
+  match l:
+    case Game.Layout{+w, +h, +tiles}:
+      start_bound(t, tiles, M.box_of(tiles), M.split(q, Nat.sub(n, 1n)),
+        Bool.not(M.trial(Game.Layout{w, h, tiles})),
+        start_ok(tiles, M.box_of(tiles), M.split(q, Nat.sub(n, 1n)), Bool.not(M.trial(Game.Layout{w, h, tiles}))))
