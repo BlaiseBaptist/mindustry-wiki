@@ -1,0 +1,119 @@
+h=4 p=4: 2 smelters per period, 8.000 tiles per smelter (0 rejected)
+      c   
+     lvul 
+     ssss 
+     sSsS 
+     ^N^^ 
+     a ac 
+h=4 p=5: 2 smelters per period, 10.000 tiles per smelter (0 rejected)
+       ac  
+     suv>s 
+     sN>>S 
+     ssNNN 
+     Ssl<D 
+       ac  
+h=4 p=6: 3 smelters per period, 8.000 tiles per smelter (0 rejected)
+     ca   a 
+     <vussl 
+     .ssSs. 
+     NSsss. 
+     <^DSsl 
+     ac   c 
+h=4 p=7: 3 smelters per period, 9.333 tiles per smelter (0 rejected)
+     caac    
+     l<D<uss 
+     NDl.uSs 
+     ssDluss 
+     SsD>rSs 
+        ca   
+h=4 p=8: 4 smelters per period, 8.000 tiles per smelter (0 rejected)
+     cacaacac 
+     >DD<vvvv 
+     NDD.ssss 
+     ssssSsSs 
+     SsSsD..D 
+              
+h=4 p=9: 4 smelters per period, 9.000 tiles per smelter (0 rejected)
+               
+     NussssNss 
+     ssSsSsDSs 
+     Ss.uu.Du. 
+     ^^>uu<Du< 
+     accaac ac 
+h=4 p=10: 5 smelters per period, 8.000 tiles per smelter (0 rejected)
+     acaccaa ca 
+     >DD<vvvuvv 
+     NDD.ssssss 
+     ssssSsSsSs 
+     SsSsD.^..D 
+           c    
+h=4 p=11: 5 smelters per period, 8.800 tiles per smelter (0 rejected)
+     acaaaa  c   
+     <D<vvv.u>ss 
+     NDNssssulSs 
+     ss.SsSs.uss 
+     SsDl^^N>rSs 
+         cc ac   
+h=4 p=12: 6 smelters per period, 8.000 tiles per smelter (0 rejected)
+     caacacaccaca 
+     >DD<vv>DD<vv 
+     NDDNssNDDNss 
+     ssssSsssssSs 
+     SsSsDDSsSsDD 
+                  
+h=4 p=13: 6 smelters per period, 8.667 tiles per smelter (0 rejected)
+                   
+     ussssssussssr 
+     sSsSsSsNSsSss 
+     sNuDu.u<u.uNS 
+     ^>uDu<^^u<u<^ 
+     aca accaaccac 
+h=4 p=14: 7 smelters per period, 8.000 tiles per smelter (0 rejected)
+          c         
+     sssuNvussssuls 
+     sSsssssSsSsssS 
+     uuNSsSs.uuNSsN 
+     uu<^^.^>uu<^^> 
+     cacca aacacaca 
+h=4 p=15: 7 smelters per period, 8.571 tiles per smelter (0 rejected)
+     acca acaccaacac 
+     >DD<uD<D<D<D<vv 
+     NDDruDNDDDNDNss 
+     ssssssssDssssSs 
+     SsSsSsSsDSsSsDD 
+                     
+h=4 p=16: 8 smelters per period, 8.000 tiles per smelter (0 rejected)
+        acac accaacca 
+     ssuvvvvN>DD<vv>r 
+     Ssssssss.DDNss.N 
+     ..SsSsSsssssSsss 
+     l<^.DN^DSsSsDDSs 
+     cac   a          
+h=4 p=17: 8 smelters per period, 8.500 tiles per smelter (0 rejected)
+     caca caacc  acaac 
+     >DD<uD<D<>ss<D<vv 
+     NDDruDNDNDSsNDNss 
+     ssssssssDllssssSs 
+     SsSsSsSsD>rSsSsDD 
+              ac       
+h=4 p=18: 9 smelters per period, 8.000 tiles per smelter (0 rejected)
+     c            cacca 
+     vussssuussssuv>DD< 
+     ssSsSsssSsSsss.DD. 
+     Ss.uuNSs.uuNSsssss 
+     D^>uu<^^>uu<^DSsSs 
+      aacacacacaca      
+h=4 p=19: 9 smelters per period, 8.444 tiles per smelter (1 rejected)
+     cac c  ac       a   
+     <>Du>ss<vussssuN>ss 
+     N.DulSs.ssSsSsssDSs 
+     ssssssN.Ss.uu.SsDll 
+     SsSsSsl<N^>uu<^^D>r 
+           ac aaccaac ac 
+h=4 p=20: 10 smelters per period, 8.000 tiles per smelter (0 rejected)
+       a c   aa accac     
+     suvuvuruvvN>DD<vusss 
+     sssssssssss.DD.ssSsS 
+     .SsSsSsSsSsssssSs.uu 
+     <.^^N^^^^^DSsSsD^>uu 
+     a ca cacac      aacc 

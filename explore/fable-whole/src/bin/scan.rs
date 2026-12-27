@@ -27,7 +27,7 @@ fn main() {
                 hs.push(std::thread::spawn(move || loop {
                     let b = queue.lock().unwrap().pop();
                     let Some((w, h)) = b else { break };
-                    let spec = sat::Spec { w: w as i32, h: h as i32, k, outlets: (k + per - 1) / per, links: 9, chain: 2 * (w + h), corner2, dirty };
+                    let spec = sat::Spec { w: w as i32, h: h as i32, k, outlets: (k + per - 1) / per, links: 9, chain: 2 * (w + h), corner2, dirty, wrap: false };
                     let r = sat::find(spec, tries, secs, &format!("scan{}_{}_{}x{}_{}", std::process::id(), k, w, h, th));
                     results.lock().unwrap().push((w, h, r));
                 }));

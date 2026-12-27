@@ -27,6 +27,8 @@ pub struct Layout {
     pub links: Vec<(usize, usize)>,
     /// The node the outside grid attaches to.
     pub grid: Option<usize>,
+    /// Experiments only: the picture repeats every `wrap` columns (a strip without ends).
+    pub wrap: Option<i32>,
 }
 
 impl Block {
@@ -43,6 +45,7 @@ impl Layout {
             l = l.min(q.x); b = b.min(q.y);
             r = r.max(q.x + q.block.size() - 1); t = t.max(q.y + q.block.size() - 1);
         }
+        if let Some(w) = self.wrap { l = 0; r = w - 1; }
         (l, b, r, t)
     }
     pub fn dims(&self) -> (i32, i32) { let (l, b, r, t) = self.bbox(); (r - l + 1, t - b + 1) }
@@ -54,7 +57,8 @@ impl Layout {
         let mut m = HashMap::new();
         for (i, q) in self.tiles.iter().enumerate() {
             for dx in 0..q.block.size() { for dy in 0..q.block.size() {
-                if m.insert((q.x + dx, q.y + dy), i).is_some() { return None; }
+                let x = match self.wrap { Some(w) => (q.x + dx).rem_euclid(w), None => q.x + dx };
+                if m.insert((x, q.y + dy), i).is_some() { return None; }
             } }
         }
         Some(m)
@@ -111,7 +115,7 @@ impl Layout {
         for q in &self.tiles {
             let (x, y) = ((q.x - l + 1) as usize, (q.y - b + 1) as usize);
             match q.block {
-                Block::Smelter => { g[y][x] = 'S'; g[y][x + 1] = 's'; g[y + 1][x] = 's'; g[y + 1][x + 1] = 's'; }
+                Block::Smelter => { let x1 = if self.wrap.is_some() && x + 1 > (r - l + 1) as usize { 1 } else { x + 1 }; g[y][x] = 'S'; g[y][x1] = 's'; g[y + 1][x] = 's'; g[y + 1][x1] = 's'; }
                 Block::Conveyor => g[y][x] = ">^<v".chars().nth(q.rot as usize).unwrap(),
                 Block::Titanium => g[y][x] = "rulD".chars().nth(q.rot as usize).unwrap(),
                 Block::Node => g[y][x] = 'N',

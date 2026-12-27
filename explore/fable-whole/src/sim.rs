@@ -216,6 +216,13 @@ impl Machine {
     }
 }
 
+fn touch_wrap(x: i32, y: i32, bx: i32, by: i32, wrap: Option<i32>) -> Option<Dir> {
+    match wrap {
+        None => touch(x, y, bx, by),
+        Some(w) => touch(x, y, bx, by).or(touch(x, y, bx + w, by)).or(touch(x, y, bx - w, by)),
+    }
+}
+
 fn touch(x: i32, y: i32, bx: i32, by: i32) -> Option<Dir> {
     let inside = |a: i32, from: i32| from <= a && a < from + 2;
     if bx == x + 2 && inside(by, y) { Some(0) }
@@ -241,14 +248,28 @@ fn oven(t: Timing, powered: bool, outs: Vec<Exit>) -> Part {
 }
 
 /// Parts for the tiles. `sink(i)` says whether belt i delivers to the outside.
-fn parts(tiles: &[Tile], t: Timing, powered: &[bool], sink: &dyn Fn(usize) -> bool) -> Vec<Part> {
-    let find = |x: i32, y: i32| tiles.iter().position(|q| x >= q.x && x < q.x + q.block.size() && y >= q.y && y < q.y + q.block.size());
+fn parts(tiles: &[Tile], t: Timing, powered: &[bool], sink: &dyn Fn(usize) -> bool, wrap: Option<i32>) -> Vec<Part> {
+    let mut map = std::collections::HashMap::new();
+    for (i, q) in tiles.iter().enumerate() { for dx in 0..q.block.size() { for dy in 0..q.block.size() {
+        let x = match wrap { Some(w) => (q.x + dx).rem_euclid(w), None => q.x + dx };
+        map.insert((x, q.y + dy), i);
+    } } }
+    let find = |x: i32, y: i32| map.get(&(match wrap { Some(w) => x.rem_euclid(w), None => x }, y)).copied();
+    // Belts that touch each smelter, in tile order.
+    let mut near: Vec<Vec<usize>> = vec![vec![]; tiles.len()];
+    for (i, q) in tiles.iter().enumerate() {
+        if q.block != Block::Smelter { continue; }
+        let mut v = vec![];
+        for (dx, dy) in [(2, 0), (2, 1), (0, 2), (1, 2), (-1, 0), (-1, 1), (0, -1), (1, -1)] { if let Some(k) = find(q.x + dx, q.y + dy) { if tiles[k].block.is_belt() { v.push(k); } } }
+        v.sort(); v.dedup();
+        near[i] = v;
+    }
     tiles.iter().enumerate().map(|(i, q)| match q.block {
         Block::Smelter => {
             let mut outs = vec![];
-            for (k, b) in tiles.iter().enumerate() {
-                if !b.block.is_belt() { continue; }
-                if let Some(r) = touch(q.x, q.y, b.x, b.y) {
+            for &k in &near[i] {
+                let b = &tiles[k];
+                if let Some(r) = touch_wrap(q.x, q.y, b.x, b.y, wrap) {
                     let e = meet(k, r, b.rot);
                     if e != Exit::Wall { outs.push(e); }
                 }
@@ -278,7 +299,7 @@ pub fn compile_legacy(tiles: &[Tile], t: Timing, powered: &[bool], coal: (u64, u
     let l = Layout { tiles: tiles.to_vec(), ..Default::default() };
     let (left, bottom, right, _) = l.bbox();
     let sink = |i: usize| tiles[i].rot == 0 && tiles[i].x == right && tiles[i].y == bottom;
-    let mut ps = parts(tiles, t, powered, &sink);
+    let mut ps = parts(tiles, t, powered, &sink, None);
     ps.push(Part::Track { speed: SPEED_CONVEYOR, exit: Exit::Wall, aligned: false });
     ps.push(Part::Track { speed: SPEED_CONVEYOR, exit: Exit::Wall, aligned: false });
     ps.push(Part::Fixed);
@@ -303,11 +324,11 @@ pub fn compile_ports(l: &Layout, t: Timing) -> Result<(Machine, Vec<u32>), Rejec
     let map = l.grid_map().ok_or(Reject::Overlap)?;
     let (left, bottom, right, top) = l.bbox();
     if right - left + 1 > 128 || top - bottom + 1 > 128 { return Err(Reject::TooBig); }
-    let outside = |x: i32, y: i32| x < left || x > right || y < bottom || y > top;
+    let outside = |x: i32, y: i32| (l.wrap.is_none() && (x < left || x > right)) || y < bottom || y > top;
     let tiles = &l.tiles;
     let sink = |i: usize| outside(tiles[i].x + DX[tiles[i].rot as usize], tiles[i].y + DY[tiles[i].rot as usize]);
     let powered = crate::power::powered(l).map_err(Reject::Power)?;
-    let ps = parts(tiles, t, &powered, &sink);
+    let ps = parts(tiles, t, &powered, &sink, l.wrap);
     // The smelter each belt's chain ends at, if any.
     let dest = |mut i: usize| -> Option<usize> {
         for _ in 0..=tiles.len() {

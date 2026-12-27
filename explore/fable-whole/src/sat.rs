@@ -92,6 +92,8 @@ pub struct Spec {
     pub corner2: bool,
     /// Drop rule (c) for feed belts (lower bounds that allow timing tricks).
     pub dirty: bool,
+    /// The box repeats every w columns: a strip without ends (only top and bottom are ring).
+    pub wrap: bool,
 }
 
 pub struct Model {
@@ -103,8 +105,10 @@ impl Model {
     pub fn build(spec: Spec) -> Model {
         let (w, h) = (spec.w, spec.h);
         let n = (w * h) as usize;
-        let id = |x: i32, y: i32| (y * w + x) as usize;
-        let inside = |x: i32, y: i32| x >= 0 && y >= 0 && x < w && y < h;
+        let wrap = spec.wrap;
+        let id = |x: i32, y: i32| (y * w + x.rem_euclid(w)) as usize;
+        let inside = |x: i32, y: i32| (wrap || (x >= 0 && x < w)) && y >= 0 && y < h;
+        let anchor_ok = |x: i32, y: i32| inside(x, y) && (wrap || x < w - 1) && y < h - 1;
         let mut f = Cnf::new();
         let vars = |f: &mut Cnf, n: usize| -> Vec<i32> { (0..n).map(|_| f.var()).collect() };
         let anchor = vars(&mut f, n); // only x < w-1, y < h-1 meaningful
@@ -118,10 +122,10 @@ impl Model {
         let rank: Vec<Vec<i32>> = (0..n).map(|_| (0..r).map(|_| f.var()).collect()).collect();
         for y in 0..h { for x in 0..w {
             let c = id(x, y);
-            if x >= w - 1 || y >= h - 1 { f.add(&[-anchor[c]]); }
+            if !anchor_ok(x, y) { f.add(&[-anchor[c]]); }
             // cover
             let mut cs = vec![];
-            for (dx, dy) in [(0, 0), (-1, 0), (0, -1), (-1, -1)] { if inside(x + dx, y + dy) && x + dx < w - 1 && y + dy < h - 1 { cs.push(anchor[id(x + dx, y + dy)]); } }
+            for (dx, dy) in [(0, 0), (-1, 0), (0, -1), (-1, -1)] { if anchor_ok(x + dx, y + dy) { cs.push(anchor[id(x + dx, y + dy)]); } }
             for &a in &cs { f.add(&[-a, cov[c]]); }
             let mut cl = vec![-cov[c]]; cl.extend(&cs); f.add(&cl);
             for i in 0..cs.len() { for j in i + 1..cs.len() { f.add(&[-cs[i], -cs[j]]); } }
@@ -135,10 +139,10 @@ impl Model {
             f.add(&[-isbelt[c], coal[c], sand[c], out[c]]);
             f.add(&[-out[c], -coal[c]]); f.add(&[-out[c], -sand[c]]);
             for i in 1..r { f.add(&[-rank[c][i], rank[c][i - 1]]); }
-            let ring = x == 0 || y == 0 || x == w - 1 || y == h - 1;
+            let ring = (!wrap && (x == 0 || x == w - 1)) || y == 0 || y == h - 1;
             if !ring { f.add(&[-ic[c]]); f.add(&[-ia[c]]); }
             f.add(&[-ic[c], coal[c]]); f.add(&[-ia[c], sand[c]]);
-            let corner = (x == 0 || x == w - 1) && (y == 0 || y == h - 1);
+            let corner = !wrap && (x == 0 || x == w - 1) && (y == 0 || y == h - 1);
             if !(spec.corner2 && corner) { f.add(&[-ic[c], -ia[c]]); }
             for d in 0..4usize {
                 f.add(&[-fc[c][d], belt[c][d]]); f.add(&[-fc[c][d], coal[c]]);
@@ -163,7 +167,8 @@ impl Model {
         // smelters
         let mut anchors = vec![];
         let mut reach: Vec<(usize, Vec<usize>, Vec<usize>)> = vec![]; // anchor, touching cells, in-range cells
-        for y in 0..h - 1 { for x in 0..w - 1 {
+        for y in 0..h - 1 { for x in 0..w {
+            if !anchor_ok(x, y) { continue; }
             let a = id(x, y); anchors.push(anchor[a]);
             let adj: [(i32, i32, usize); 8] = [(x + 2, y, 0), (x + 2, y + 1, 0), (x, y + 2, 1), (x + 1, y + 2, 1), (x - 1, y, 2), (x - 1, y + 1, 2), (x, y - 1, 3), (x + 1, y - 1, 3)];
             let (mut needc, mut needa, mut needo) = (vec![-anchor[a]], vec![-anchor[a]], vec![-anchor[a]]);
@@ -183,8 +188,10 @@ impl Model {
             let mut inr = vec![];
             for ny in 0..h { for nx in 0..w {
                 let ax = |c: i32, lo: i32| { let c2 = 2 * c + 1; (2 * lo - c2).max(0) + (c2 - (2 * lo + 4)).max(0) };
-                let (dx, dy) = (ax(nx, x), ax(ny, y));
-                if dx * dx + dy * dy < 144 && !(nx >= x && nx < x + 2 && ny >= y && ny < y + 2) { inr.push(id(nx, ny)); }
+                let dy = ax(ny, y);
+                let dx = if wrap { ax(nx, x).min(ax(nx + w, x)).min(ax(nx - w, x)) } else { ax(nx, x) };
+                let covered = (nx == x.rem_euclid(w) || nx == (x + 1).rem_euclid(w)) && ny >= y && ny < y + 2;
+                if dx * dx + dy * dy < 144 && !covered { inr.push(id(nx, ny)); }
             } }
             reach.push((a, touching, inr));
         } }
@@ -195,7 +202,7 @@ impl Model {
         f.at_least(&outs, spec.outlets);
         // power
         f.add(&node.clone());
-        let everything_near = reach.iter().all(|(_, _, inr)| inr.len() + 4 >= n);
+        let everything_near = !wrap && reach.iter().all(|(_, _, inr)| inr.len() + 4 >= n);
         if everything_near && spec.k <= spec.links {
             // one node anywhere reaches every smelter
         } else {
@@ -239,7 +246,9 @@ impl Model {
     pub fn decode(&self, m: &[bool]) -> Layout {
         let (w, h) = (self.spec.w, self.spec.h);
         let id = |x: i32, y: i32| (y * w + x) as usize;
+        let wrap = self.spec.wrap;
         let mut l = Layout::default();
+        if wrap { l.wrap = Some(w); }
         for y in 0..h { for x in 0..w { if m[self.anchor[id(x, y)] as usize] { l.tiles.push(Tile { block: Block::Smelter, x, y, rot: 0 }); } } }
         let mut inl = vec![];
         for y in 0..h { for x in 0..w {
@@ -250,7 +259,7 @@ impl Model {
                 let t = l.tiles.len();
                 l.tiles.push(Tile { block, x, y, rot: d as u8 });
                 let mut dirs: Vec<u8> = vec![];
-                for e in [(d + 2) % 4, (d + 1) % 4, (d + 3) % 4] { let (qx, qy) = (x + DX[e], y + DY[e]); if qx < 0 || qy < 0 || qx >= w || qy >= h { dirs.push(e as u8); } }
+                for e in [(d + 2) % 4, (d + 1) % 4, (d + 3) % 4] { let (qx, qy) = (x + DX[e], y + DY[e]); if (!wrap && (qx < 0 || qx >= w)) || qy < 0 || qy >= h { dirs.push(e as u8); } }
                 if m[self.ic[c] as usize] { inl.push(Inlet { tile: t, item: Item::Coal, from: dirs[0], num: 0, den: 1 }); }
                 if m[self.ia[c] as usize] { let from = if m[self.ic[c] as usize] { dirs[1] } else { dirs[0] }; inl.push(Inlet { tile: t, item: Item::Sand, from, num: 0, den: 1 }); }
             } }

@@ -14,6 +14,14 @@ pub fn in_range(a: &Tile, b: &Tile) -> bool {
     (a.block == Block::Node && reach2(a, b) < 144) || (b.block == Block::Node && reach2(b, a) < 144)
 }
 
+fn shifted(t: &Tile, dx: i32) -> Tile { Tile { x: t.x + dx, ..t.clone() } }
+fn in_range_w(a: &Tile, b: &Tile, wrap: Option<i32>) -> bool {
+    match wrap { None => in_range(a, b), Some(w) => in_range(a, b) || in_range(a, &shifted(b, w)) || in_range(a, &shifted(b, -w)) }
+}
+fn touching_w(a: &Tile, b: &Tile, wrap: Option<i32>) -> bool {
+    match wrap { None => touching(a, b), Some(w) => touching(a, b) || touching(a, &shifted(b, w)) || touching(a, &shifted(b, -w)) }
+}
+
 fn touching(a: &Tile, b: &Tile) -> bool {
     let (ax, ay, sa, bx, by, sb) = (a.x, a.y, a.block.size(), b.x, b.y, b.block.size());
     let overlap = |p: i32, s: i32, q: i32, t: i32| p < q + t && q < p + s;
@@ -34,7 +42,7 @@ pub fn powered(l: &Layout) -> Result<Vec<bool>, String> {
     let mut adj: Vec<Vec<usize>> = vec![vec![]; n];
     for &(a, b) in &l.links {
         if t[a].block != Block::Node || !matches!(t[b].block, Block::Node | Block::Smelter) { return Err(format!("bad link {a}-{b}")); }
-        if !in_range(&t[a], &t[b]) { return Err(format!("link {a}-{b} out of range")); }
+        if !in_range_w(&t[a], &t[b], l.wrap) { return Err(format!("link {a}-{b} out of range")); }
         if adj[a].contains(&b) { return Err(format!("duplicate link {a}-{b}")); }
         deg[a] += 1; if t[b].block == Block::Node { deg[b] += 1; }
         adj[a].push(b); adj[b].push(a);
@@ -42,7 +50,7 @@ pub fn powered(l: &Layout) -> Result<Vec<bool>, String> {
     for i in 0..n { if t[i].block == Block::Node && deg[i] > 10 { return Err(format!("node {i} has {} links", deg[i])); } }
     let power = |b: Block| matches!(b, Block::Node | Block::Smelter);
     let nodes: Vec<usize> = (0..n).filter(|&i| t[i].block == Block::Node).collect();
-    for &i in &nodes { for j in 0..n { if j != i && power(t[j].block) && touching(&t[i], &t[j]) && !adj[i].contains(&j) { adj[i].push(j); adj[j].push(i); } } }
+    for &i in &nodes { for j in 0..n { if j != i && power(t[j].block) && touching_w(&t[i], &t[j], l.wrap) && !adj[i].contains(&j) { adj[i].push(j); adj[j].push(i); } } }
     let mut stack = vec![grid]; on[grid] = true;
     while let Some(i) = stack.pop() { for &j in &adj[i] { if !on[j] { on[j] = true; stack.push(j); } } }
     Ok(on)
@@ -68,7 +76,7 @@ pub fn wire(l: &mut Layout) -> bool {
             for b in 0..t.len() {
                 if on[b] || !matches!(t[b].block, Block::Node | Block::Smelter) { continue; }
                 if t[b].block == Block::Node && deg[b] >= 10 { continue; }
-                if !in_range(&t[a], &t[b]) { continue; }
+                if !in_range_w(&t[a], &t[b], l.wrap) { continue; }
                 let d = reach2(&t[a], &t[b]) + if t[b].block == Block::Node { 1000 } else { 0 };
                 if best.map_or(true, |(bd, _, _)| d < bd) { best = Some((d, a, b)); }
             }
