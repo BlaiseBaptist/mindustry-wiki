@@ -1313,8 +1313,8 @@ def walk(g: Nat, +P: +List<M.Part>, m: Maybe<&2, Nat>) -> Maybe<&2, Nat>:
     case 1n+h Some{i}:
       walk(h, P, nxt(List.get(&2, M.Part, P, i)))
 
-def Reach(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +j: Nat) -> Type:
-  &g:Nat -> {walk(g, P, port) == Some{j} : Maybe<&2, Nat>}
+def Reach(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +j: Nat) -> Data:
+  Sigma<&2, &2, Nat, g => {walk(g, P, port) == Some{j} : Maybe<&2, Nat>}>
 
 def walk_none(g: Nat, +P: +List<M.Part>) -> {walk(g, P, None{}) == None{} : Maybe<&2, Nat>}:
   match g:
@@ -1394,3 +1394,224 @@ def reach_uniq(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +x: Nat, +y: Nat, rx: R
   (+g, ex) = rx
   (+h, ey) = ry
   walk_uniq(g, h, P, port, x, y, ex, ey, sx, sy)
+
+# ---- Which cells hold coal ----
+
+def is_coal(i: M.Item) -> Bool:
+  match i:
+    case M.Coal{}:
+      True{}
+    case o:
+      False{}
+
+def pos(n: Nat) -> Bool:
+  match n:
+    case 0n:
+      False{}
+    case 1n+k:
+      True{}
+
+def holdsl(l: M.Load) -> Bool:
+  match l:
+    case M.Empty{}:
+      False{}
+    case M.One{a, p}:
+      is_coal(a)
+    case M.Two{a, p, b, q}:
+      is_coal(a) || is_coal(b)
+    case M.Three{a, p, b, q, c, r}:
+      is_coal(a) || (is_coal(b) || is_coal(c))
+
+def holds(c: M.Cell) -> Bool:
+  match c:
+    case M.Belt{load, low, nap}:
+      holdsl(load)
+    case M.Smelt{coal, sand, made, progress, turn}:
+      pos(coal)
+    case M.Still{}:
+      False{}
+
+def TB(b: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +j: Nat) -> Data:
+  match b:
+    case True{}:
+      Reach(P, port, j)
+    case False{}:
+      Unit
+
+# Every cell holding coal, from index j on, lies on the walk from the coal port.
+def TL(+P: +List<M.Part>, +port: Maybe<&2, Nat>, cells: +List<M.Cell>, +j: Nat) -> Data:
+  match cells:
+    case Nil{}:
+      Unit
+    case Con{c, t}:
+      M.Both(TB(holds(c), P, port, j), TL(P, port, t, 1n+j))
+
+def Taint(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +cells: +List<M.Cell>) -> Data:
+  TL(P, port, cells, 0n)
+
+def use_tb(b: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +j: Nat, e: M.Yes(b), t: TB(b, P, port, j)) ->
+    Reach(P, port, j):
+  match b:
+    case True{}:
+      t
+    case False{}:
+      Empty.absurd(Reach(P, port, j), A.false_true(e))
+
+def mk_tb(b: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +j: Nat, f: M.Yes(b) -> Reach(P, port, j)) ->
+    TB(b, P, port, j):
+  match b:
+    case True{}:
+      f({==})
+    case False{}:
+      Unit{}
+
+def or_split(a: Bool, -b: Bool, e: M.Yes(a || b)) -> M.Yes(a) | M.Yes(b):
+  match a:
+    case True{}:
+      Inl{{==}}
+    case False{}:
+      Inr{e}
+
+def tl_get(cells: +List<M.Cell>, i: Nat, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +j: Nat, +c: M.Cell,
+  g: {List.get(&2, M.Cell, cells, i) == Some{c} : Maybe<&2, M.Cell>}, t: TL(P, port, cells, j)) ->
+    TB(holds(c), P, port, Nat.add(j, i)):
+  match cells i:
+    case Nil{} _:
+      Empty.absurd(TB(holds(c), P, port, Nat.add(j, i)), none_cell(c, g))
+    case Con{+h, +r} 0n:
+      (th, tr) = t
+      %Equal.sym(Nat, Nat.add(j, 0n), j, A.add_zero(j)) : TB(holds(c), P, port, _)
+      %some_cell(h, c, g) : TB(holds(_), P, port, j)
+      th
+    case Con{+h, +r} 1n+p:
+      (th, tr) = t
+      %Equal.sym(Nat, Nat.add(j, 1n+p), 1n+Nat.add(j, p), A.add_succ(j, p)) : TB(holds(c), P, port, _)
+      tl_get(r, p, P, port, 1n+j, c, g, tr)
+
+def tl_set(cells: +List<M.Cell>, i: Nat, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +j: Nat, +x: M.Cell,
+  t: TL(P, port, cells, j), hx: TB(holds(x), P, port, Nat.add(j, i))) ->
+    TL(P, port, List.set(&2, M.Cell, cells, i, x), j):
+  match cells i:
+    case Nil{} _:
+      Unit{}
+    case Con{+h, +r} 0n:
+      (th, tr) = t
+      ((%A.add_zero(j) : TB(holds(x), P, port, _); hx), tr)
+    case Con{+h, +r} 1n+p:
+      (th, tr) = t
+      (th, tl_set(r, p, P, port, 1n+j, x, tr, (%A.add_succ(j, p) :
+        TB(holds(x), P, port, _); hx)))
+
+# Reading and writing the taint at index i.
+def taint_at(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +cells: +List<M.Cell>, +i: Nat, +c: M.Cell,
+  g: {List.get(&2, M.Cell, cells, i) == Some{c} : Maybe<&2, M.Cell>}, t: Taint(P, port, cells), h: M.Yes(holds(c))) ->
+    Reach(P, port, i):
+  use_tb(holds(c), P, port, i, h, tl_get(cells, i, P, port, 0n, c, g, t))
+
+def taint_put(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +cells: +List<M.Cell>, +i: Nat, +x: M.Cell,
+  t: Taint(P, port, cells), hx: M.Yes(holds(x)) -> Reach(P, port, i)) ->
+    Taint(P, port, List.set(&2, M.Cell, cells, i, x)):
+  tl_set(cells, i, P, port, 0n, x, t, mk_tb(holds(x), P, port, i, hx))
+
+# ---- Each smelter index, counted in an update order ----
+
+def ow.if(b: Bool, +P: +List<M.Part>, x: Nat) -> Nat:
+  match b:
+    case True{}:
+      bump(List.get(&2, M.Part, P, x))
+    case False{}:
+      0n
+
+def ow(+P: +List<M.Part>, +o: Nat, +x: Nat) -> Nat:
+  ow.if(Nat.is_eq(x, o), P, x)
+
+def occ(+P: +List<M.Part>, +o: Nat, xs: +List<Nat>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{x, t}:
+      Nat.add(ow(P, o, x), occ(P, o, t))
+
+def ow_zero.if(b: Bool, +P: +List<M.Part>, +x: Nat, z: {bump(List.get(&2, M.Part, P, x)) == 0n : Nat}) ->
+    {ow.if(b, P, x) == 0n : Nat}:
+  match b:
+    case True{}:
+      z
+    case False{}:
+      {==}
+
+def ow_zero(+P: +List<M.Part>, +o: Nat, +x: Nat, z: {bump(List.get(&2, M.Part, P, x)) == 0n : Nat}) ->
+    {ow(P, o, x) == 0n : Nat}:
+  ow_zero.if(Nat.is_eq(x, o), P, x, z)
+
+def occ_append(+P: +List<M.Part>, +o: Nat, xs: +List<Nat>, +ys: +List<Nat>) ->
+    {occ(P, o, List.append(&2, Nat, xs, ys)) == Nat.add(occ(P, o, xs), occ(P, o, ys)) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      %Equal.sym(Nat, Nat.add(Nat.add(ow(P, o, h), occ(P, o, t)), occ(P, o, ys)),
+        Nat.add(ow(P, o, h), Nat.add(occ(P, o, t), occ(P, o, ys))),
+        A.add_assoc(ow(P, o, h), occ(P, o, t), occ(P, o, ys))) :
+        {Nat.add(ow(P, o, h), occ(P, o, List.append(&2, Nat, t, ys))) == _ : Nat}
+      Equal.cong(Nat, Nat, z => Nat.add(ow(P, o, h), z),
+        occ(P, o, List.append(&2, Nat, t, ys)), Nat.add(occ(P, o, t), occ(P, o, ys)), occ_append(P, o, t, ys))
+
+def occ_rev(+P: +List<M.Part>, +o: Nat, xs: +List<Nat>, +acc: +List<Nat>) ->
+    {occ(P, o, List.reverse.go(&2, Nat, xs, acc)) == Nat.add(occ(P, o, xs), occ(P, o, acc)) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      %Equal.sym(Nat, occ(P, o, List.reverse.go(&2, Nat, t, h <> acc)),
+        Nat.add(occ(P, o, t), occ(P, o, h <> acc)), occ_rev(P, o, t, h <> acc)) :
+        {_ == Nat.add(Nat.add(ow(P, o, h), occ(P, o, t)), occ(P, o, acc)) : Nat}
+      %Equal.sym(Nat, Nat.add(Nat.add(ow(P, o, h), occ(P, o, t)), occ(P, o, acc)),
+        Nat.add(ow(P, o, h), Nat.add(occ(P, o, t), occ(P, o, acc))),
+        A.add_assoc(ow(P, o, h), occ(P, o, t), occ(P, o, acc))) :
+        {Nat.add(occ(P, o, t), Nat.add(ow(P, o, h), occ(P, o, acc))) == _ : Nat}
+      A.add_left_comm(occ(P, o, t), ow(P, o, h), occ(P, o, acc))
+
+def occ_swap_go(+P: +List<M.Part>, +o: Nat, t: +List<Nat>, +h: Nat, +acc: +List<Nat>) ->
+    {occ(P, o, M.swap.go(t, h, acc)) ==
+     Nat.add(ow(P, o, h), Nat.add(occ(P, o, t), occ(P, o, acc))) : Nat}:
+  match t:
+    case Nil{}:
+      Equal.cong(Nat, Nat, z => Nat.add(ow(P, o, h), z),
+        occ(P, o, List.reverse.go(&2, Nat, acc, Nil{})), occ(P, o, acc),
+        Equal.trans(Nat, occ(P, o, List.reverse.go(&2, Nat, acc, Nil{})), Nat.add(occ(P, o, acc), 0n),
+          occ(P, o, acc), occ_rev(P, o, acc, Nil{}), A.add_zero(occ(P, o, acc))))
+    case Con{+x, +r}:
+      Equal.trans(Nat, occ(P, o, M.swap.go(r, x, h <> acc)),
+        Nat.add(ow(P, o, x), Nat.add(occ(P, o, r),
+          Nat.add(ow(P, o, h), occ(P, o, acc)))),
+        Nat.add(ow(P, o, h), Nat.add(Nat.add(ow(P, o, x),
+          occ(P, o, r)), occ(P, o, acc))),
+        occ_swap_go(P, o, r, x, h <> acc),
+        perm4(ow(P, o, x), occ(P, o, r), ow(P, o, h), occ(P, o, acc)))
+
+# Moving the last entry to the front keeps the count.
+def occ_swap(+P: +List<M.Part>, +o: Nat, todo: +List<Nat>) -> {occ(P, o, M.swap(todo)) == occ(P, o, todo) : Nat}:
+  match todo:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      Equal.trans(Nat, occ(P, o, M.swap.go(t, h, Nil{})),
+        Nat.add(ow(P, o, h), Nat.add(occ(P, o, t), 0n)), occ(P, o, h <> t),
+        occ_swap_go(P, o, t, h, Nil{}),
+        Equal.cong(Nat, Nat, z => Nat.add(ow(P, o, h), z), Nat.add(occ(P, o, t), 0n),
+          occ(P, o, t), A.add_zero(occ(P, o, t))))
+
+def occ_wake(woke: Bool, +P: +List<M.Part>, +o: Nat, +i: Nat, +todo: +List<Nat>,
+  z: M.Yes(woke) -> {bump(List.get(&2, M.Part, P, i)) == 0n : Nat}) ->
+    {occ(P, o, M.wake(woke, i, todo)) == occ(P, o, todo) : Nat}:
+  match woke:
+    case True{}:
+      Equal.trans(Nat, occ(P, o, List.append(&2, Nat, todo, [i])),
+        Nat.add(occ(P, o, todo), Nat.add(ow(P, o, i), 0n)), occ(P, o, todo),
+        occ_append(P, o, todo, [i]),
+        (%Equal.sym(Nat, ow(P, o, i), 0n, ow_zero(P, o, i, z({==}))) :
+          {Nat.add(occ(P, o, todo), Nat.add(_, 0n)) == occ(P, o, todo) : Nat}
+         A.add_zero(occ(P, o, todo))))
+    case False{}:
+      {==}
