@@ -104,12 +104,15 @@ rule must change, not just the model.
    that passes the trial this way.
 3. **No free tile within 5 of the node.** The trial then crashes; the model
    doesn't.
-4. **Building by hand.** We model `Sim.java`: everything is placed, then
+4. **Misleading headers.** The trial throws on a tile outside the header. The
+   game builds it, and so does the model: `trial` asks only that the tiles don't
+   overlap and fit in 128 by 128, wherever they are.
+5. **Building by hand.** We model `Sim.java`: everything is placed, then
    configured, and nothing links itself. When a player builds the print, each
    node is configured as it finishes, so links to unfinished blocks are lost,
    and unlinked nodes and smelters link themselves. A print can therefore have
    power in one case and not the other, both ways.
-5. **Frame rate.** The real game's tick length varies. The model's is always 1.
+6. **Frame rate.** The real game's tick length varies. The model's is always 1.
 
 ## What is proved
 
