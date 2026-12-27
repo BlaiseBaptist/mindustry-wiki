@@ -106,6 +106,41 @@ struct Tail {
 
 type Groups = IndexMap<String, Vec<Port>>;
 
+/// Serpulo's bridge search visits each cell at most once, independent of
+/// approach direction. Out-of-bounds cells are never queued, so they don't
+/// need marks. Keep the sparse search for native ducts and oversized bounds.
+enum LegSeen {
+    Dense { origin: Pt, width: usize, height: usize, marks: Vec<u8> },
+    Sparse(HashSet<(Pt, i32)>),
+}
+
+impl LegSeen {
+    fn new(bounds: [i32; 4], from: Pt, native: bool) -> Self {
+        let [x0, y0, x1, y1] = bounds;
+        let width = i64::from(x1) - i64::from(x0) + 1;
+        let height = i64::from(y1) - i64::from(y0) + 1;
+        if !native && (1..=128).contains(&width) && (1..=128).contains(&height) {
+            let (width, height) = (width as usize, height as usize);
+            let mut seen = Self::Dense { origin: [x0, y0], width, height, marks: vec![0; width * height] };
+            seen.insert(from, -2);
+            seen
+        } else {
+            Self::Sparse(HashSet::from([(from, -2)]))
+        }
+    }
+
+    fn insert(&mut self, p: Pt, dir: i32) -> bool {
+        match self {
+            Self::Dense { origin, width, height, marks } => {
+                let x = (p[0] as u32).wrapping_sub(origin[0] as u32) as usize;
+                let y = (p[1] as u32).wrapping_sub(origin[1] as u32) as usize;
+                x < *width && y < *height && std::mem::replace(&mut marks[x + y * *width], 1) == 0
+            }
+            Self::Sparse(seen) => seen.insert((p, dir)),
+        }
+    }
+}
+
 /// The closure state of `packInlets`.
 ///
 /// `tiles` holds `lay.tiles` (indices `0..base`) followed by `additions`, so an addition's index
@@ -291,7 +326,7 @@ impl Packer<'_> {
         let mut queue: Vec<(Pt, Option<usize>, bool)> = vec![(from, None, false)];
         // JS quirk: `seen` starts with the plain key of `from`, but with nativeHops every later
         // state is `key:dir` or `key:-`, so `from` can be visited again. -2 marks a plain key.
-        let mut seen: HashSet<(Pt, i32)> = HashSet::from([(from, -2)]);
+        let mut seen = LegSeen::new(bounds, from, native);
         let to = angle(goal, receive);
         let back_dir = angle(from, source);
         let mut qi = 0;
@@ -348,12 +383,12 @@ impl Packer<'_> {
                         return Some(route);
                     }
                     // Do not run the bridge past the router on its input side.
-                    let state = if self.native_hops {
-                        (q, if n > 1 { dir } else { -1 })
+                    let approach = if self.native_hops {
+                        if n > 1 { dir } else { -1 }
                     } else {
-                        (q, -2)
+                        -2
                     };
-                    if !seen.insert(state) {
+                    if !seen.insert(q, approach) {
                         continue;
                     }
                     if !self.leg_ok(q, false, false, source, receive, bounds) {
@@ -1353,6 +1388,26 @@ impl Packer<'_> {
     fn restart(&mut self, initial: &HashSet<Pt>) {
         self.rollback(0);
         self.reserved = initial.clone();
+    }
+}
+
+#[cfg(test)]
+mod leg_seen_tests {
+    use super::*;
+
+    #[test]
+    fn dense_marks_match_sparse_marks_inside_bounds() {
+        let bounds = [-9, -7, 8, 12];
+        let start = [-9, 12];
+        let mut dense = LegSeen::new(bounds, start, false);
+        let mut sparse = LegSeen::new(bounds, start, true);
+        for p in [start, [8, -7], [-8, -6], [8, -7], [8, 12], [-9, -7]] {
+            assert_eq!(dense.insert(p, -2), sparse.insert(p, -2));
+        }
+        for p in [[-10, -7], [9, -7], [8, -8], [8, 13]] {
+            assert!(!dense.insert(p, -2));
+        }
+        assert!(sparse.insert(start, 0)); // Native hops distinguish approaches.
     }
 }
 
