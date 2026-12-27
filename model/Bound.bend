@@ -2934,3 +2934,143 @@ def fill_sand_ri(f: M.Feed, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +level: Na
       capped_ri(Rate.den(rate), M.fill.go(3n, k, Rate.den(rate), M.Sand{}, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}),
         P, port, q0, fill_go_ri(3n, P, port, k, Rate.den(rate), M.Sand{}, M.Fill{Nat.add(Rate.num(rate), level), 0n, w},
           q0, {==}, Unit{}, inv))
+
+# ---- One tick: 40 per silicon plus the new potential is at most 1 plus the old ----
+
+def TickR(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, r: M.After) -> Data:
+  match r:
+    case M.After{M.State{+cells, +order, coal, sand, clock, fault}, M.Report{+sil, ci, si}}:
+      M.Both(FineC(P, cells), M.Both(Taint(P, port, cells), M.Both(M.Yes(allc(plen(P), 0n, P, order)),
+        Le(Nat.add(Nat.mul(sil, 40n), phi(cells)), 1n+q0))))
+
+def deliver_le(fault: Bool, +sold: Nat) -> Le(M.deliver(fault, sold), sold):
+  match fault:
+    case True{}:
+      A.zero_le(sold)
+    case False{}:
+      A.le_refl(sold)
+
+def fl_le(b: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +m: Nat, +t: +List<Nat>,
+  f: Pick(b, Le(m, q0), Cooked(P, port, q0, m, t))) -> Le(m, 1n+q0):
+  match b:
+    case True{}:
+      A.le_trans(m, q0, 1n+q0, f, A.le_succ(q0))
+    case False{}:
+      (+x, r) = f
+      (a, r2) = r
+      a
+
+# d * 40 + p <= Q from d <= s and p + s * 40 <= Q.
+def close2(+d: Nat, +s: Nat, +p: Nat, +Q: Nat, dl: Le(d, s), lq: Le(Nat.add(p, Nat.mul(s, 40n)), Q)) ->
+    Le(Nat.add(Nat.mul(d, 40n), p), Q):
+  A.le_trans(Nat.add(Nat.mul(d, 40n), p), Nat.add(p, Nat.mul(s, 40n)), Q,
+    (%A.add_comm(p, Nat.mul(d, 40n)) : Le(_, Nat.add(p, Nat.mul(s, 40n)))
+     A.add_le_add_l(p, Nat.mul(d, 40n), Nat.mul(s, 40n), A.mul_le_mul_r(d, s, 40n, dl))),
+    lq)
+
+def close_ri(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, w: M.Work, +coal: Nat, +coal_in: Nat, +sand: Nat,
+  +sand_in: Nat, +clock: Nat, +fault: Bool, +q0: Nat, inv: RI(parts, fport(cf), q0, w)) ->
+    TickR(parts, fport(cf), q0, M.close(M.Machine{parts, cf, sf}, w, coal, coal_in, sand, sand_in, clock, fault)):
+  match w:
+    case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
+      (fine, r1) = inv
+      (tc, r2) = r1
+      (ac, fl) = r2
+      (+b, f) = fl
+      (fine, (tc, (ac, close2(M.deliver(fault || (lost || (wrong || Bool.not(M.port_pure(cf, M.Coal{}, cells) &&
+            M.port_pure(sf, M.Sand{}, cells)))), sold), sold, phi(cells), 1n+q0,
+          deliver_le(fault || (lost || (wrong || Bool.not(M.port_pure(cf, M.Coal{}, cells) &&
+            M.port_pure(sf, M.Sand{}, cells)))), sold),
+          fl_le(b, parts, fport(cf), q0, Nat.add(phi(cells), Nat.mul(sold, 40n)), todo, f)))))
+
+def with_sand_ri(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, f: M.Fill, +coal: Nat, +coal_in: Nat, +clock: Nat,
+  +fault: Bool, +q0: Nat, +np: M.Yes(nominal(parts)), inv: FRI(parts, fport(cf), q0, f)) ->
+    TickR(parts, fport(cf), q0, M.with_sand(M.Machine{parts, cf, sf}, f, coal, coal_in, clock, fault)):
+  match f:
+    case M.Fill{+sand, +sand_in, +w}:
+      close_ri(parts, cf, sf, M.run(Nat.mul(4n, List.length(&2, M.Part, parts)), parts, Nat.is_eq(clock, 0n), w),
+        coal, coal_in, sand, sand_in, clock, fault, q0,
+        run_ok(Nat.mul(4n, List.length(&2, M.Part, parts)), parts, fport(cf), q0, Nat.is_eq(clock, 0n), w, np, inv))
+
+def with_coal_ri(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, f: M.Fill, +sand: Nat, +clock: Nat,
+  +fault: Bool, +q0: Nat, +np: M.Yes(nominal(parts)), inv: FRI(parts, fport(cf), q0, f)) ->
+    TickR(parts, fport(cf), q0, M.with_coal(M.Machine{parts, cf, sf}, f, sand, clock, fault)):
+  match f:
+    case M.Fill{+coal, +coal_in, +w}:
+      with_sand_ri(parts, cf, sf, M.fill(sf, M.Sand{}, sand, w), coal, coal_in, clock, fault, q0, np,
+        fill_sand_ri(sf, parts, fport(cf), sand, w, q0, inv))
+
+def tick_ri(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, +cells: +List<M.Cell>, +order: +List<Nat>,
+  +coal: Nat, +sand: Nat, +clock: Nat, +fault: Bool, +np: M.Yes(nominal(parts)), fine: FineC(parts, cells),
+  tc: Taint(parts, fport(cf), cells), ac: M.Yes(allc(plen(parts), 0n, parts, order))) ->
+    TickR(parts, fport(cf), Nat.add(phi(cells), 0n), M.tick(M.Machine{parts, cf, sf}, M.State{cells, order, coal, sand, clock, fault})):
+  with_coal_ri(parts, cf, sf, M.fill(cf, M.Coal{}, coal, M.Work{cells, Nil{}, order, 0n, False{}, False{}}), sand,
+    M.later(clock), fault, Nat.add(phi(cells), 0n), np,
+    fill_coal_ri(cf, parts, coal, M.Work{cells, Nil{}, order, 0n, False{}, False{}}, Nat.add(phi(cells), 0n),
+      (fine, (tc, (ac, (True{}, A.le_refl(Nat.add(phi(cells), 0n))))))))
+
+# ---- Tick after tick ----
+
+def LI(x: M.Live) -> Data:
+  match x:
+    case M.Live{M.Machine{+parts, +cf, sf}, M.State{+cells, +order, coal, sand, clock, fault}}:
+      M.Both(M.Yes(nominal(parts)), M.Both(FineC(parts, cells), M.Both(Taint(parts, fport(cf), cells),
+        M.Yes(allc(plen(parts), 0n, parts, order)))))
+
+def phil(x: M.Live) -> Nat:
+  match x:
+    case M.Live{m, M.State{+cells, order, coal, sand, clock, fault}}:
+      phi(cells)
+
+def after_ri(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, r: M.After, +p0: Nat, +np: M.Yes(nominal(parts)),
+  t: TickR(parts, fport(cf), Nat.add(p0, 0n), r)) ->
+    M.Both(LI(M.after(M.Machine{parts, cf, sf}, r)),
+      Le(Nat.add(Nat.mul(M.silicon_in(M.report_of(r)), 40n), phil(M.after(M.Machine{parts, cf, sf}, r))), 1n+p0)):
+  match r:
+    case M.After{M.State{+cells, +order, coal, sand, clock, fault}, M.Report{+sil, ci, si}}:
+      (fine, r1) = t
+      (tc, r2) = r1
+      (ac, lq) = r2
+      ((np, (fine, (tc, ac))), (%A.add_zero(p0) : Le(Nat.add(Nat.mul(sil, 40n), phi(cells)), 1n+_); lq))
+
+def live_step(x: M.Live, ok: LI(x)) ->
+    M.Both(LI(M.step(x)), Le(Nat.add(Nat.mul(M.silicon(x), 40n), phil(M.step(x))), 1n+phil(x))):
+  match x:
+    case M.Live{M.Machine{+parts, +cf, +sf}, M.State{+cells, +order, +coal, +sand, +clock, +fault}}:
+      (+np, r1) = ok
+      (fine, r2) = r1
+      (tc, ac) = r2
+      after_ri(parts, cf, sf, M.tick(M.Machine{parts, cf, sf}, M.State{cells, order, coal, sand, clock, fault}),
+        phi(cells), np, tick_ri(parts, cf, sf, cells, order, coal, sand, clock, fault, np, fine, tc, ac))
+
+def made_of(t: Nat, +x: M.Live) -> Nat:
+  C.made(~M.Live, ~M.step, ~M.silicon, t, x)
+
+# a + b <= (1 + p) + P from b <= p + Q and a + Q <= 1 + P.
+def made_arith(+a: Nat, +b: Nat, +p: Nat, +Q: Nat, +P: Nat, ih: Le(b, Nat.add(p, Q)),
+  st: Le(Nat.add(a, Q), 1n+P)) -> Le(Nat.add(a, b), Nat.add(1n+p, P)):
+  A.le_trans(Nat.add(a, b), Nat.add(p, Nat.add(a, Q)), Nat.add(1n+p, P),
+    (%A.add_left_comm(a, p, Q) : Le(Nat.add(a, b), _)
+     A.add_le_add_l(a, b, Nat.add(p, Q), ih)),
+    (%A.add_comm(p, 1n) : Le(Nat.add(p, Nat.add(a, Q)), Nat.add(_, P))
+     %Equal.sym(Nat, Nat.add(Nat.add(p, 1n), P), Nat.add(p, 1n+P), A.add_assoc(p, 1n, P)) :
+       Le(Nat.add(p, Nat.add(a, Q)), _)
+     A.add_le_add_l(p, Nat.add(a, Q), 1n+P, st)))
+
+def made_next(+p: Nat, +x: M.Live,
+  st: M.Both(LI(M.step(x)), Le(Nat.add(Nat.mul(M.silicon(x), 40n), phil(M.step(x))), 1n+phil(x))),
+  rec: LI(M.step(x)) -> Le(Nat.mul(made_of(p, M.step(x)), 40n), Nat.add(p, phil(M.step(x))))) ->
+    Le(Nat.mul(made_of(1n+p, x), 40n), Nat.add(1n+p, phil(x))):
+  (lk, le) = st
+  %Equal.sym(Nat, Nat.mul(Nat.add(M.silicon(x), made_of(p, M.step(x))), 40n),
+    Nat.add(Nat.mul(M.silicon(x), 40n), Nat.mul(made_of(p, M.step(x)), 40n)),
+    A.add_mul(M.silicon(x), made_of(p, M.step(x)), 40n)) : Le(_, Nat.add(1n+p, phil(x)))
+  made_arith(Nat.mul(M.silicon(x), 40n), Nat.mul(made_of(p, M.step(x)), 40n), p, phil(M.step(x)), phil(x), rec(lk), le)
+
+# Over t ticks: 40 per silicon is at most t plus the starting potential.
+def made_bound(t: Nat, +x: M.Live, ok: LI(x)) -> Le(Nat.mul(made_of(t, x), 40n), Nat.add(t, phil(x))):
+  match t:
+    case 0n:
+      A.zero_le(phil(x))
+    case 1n++p:
+      made_next(p, x, live_step(x, ok), lk => made_bound(p, M.step(x), lk))
