@@ -1256,40 +1256,42 @@ law generate:
   for ~R: Data
   for ~runs: R -> Game.Layout -> Nat -> Type
   for ~keep: @r:R -> @l:Game.Layout -> @n:Nat -> Yes(valid(l)) -> runs(r, l, n) -> runs(r, norm(l), n)
-  for ~search: @r:R -> @a:Nat -> @c:Nat ->
-    G.decide(Lift.found(Game.Layout, R, l => normal(l), l => valid(l), runs, P.w, P.h, P.items, r, a, c))
+  for ~search: @r:R -> @a:Nat -> @n:Nat -> @c:Nat ->
+    G.decide(Lift.found(Game.Layout, R, l => normal(l), l => valid(l), runs, P.w, P.h, P.items, r, a, n, c))
   for +r: R
   for +area: Nat
+  for +count: Nat
   for +cost: Nat
   for positive: Yes(Nat.is_lt(0n, area))
-  for start: Lift.possible(Game.Layout, R, l => valid(l), runs, P.w, P.h, P.items, r, area, cost)
+  for start: Lift.possible(Game.Layout, R, l => valid(l), runs, P.w, P.h, P.items, r, area, count, cost)
   Opt.result(R, r, x => Lift.placed(Game.Layout, seen, l => valid(l), x),
     r => x => n => Lift.serves(Game.Layout, R, seen, runs, r, x, n),
     x => Lift.tally(Game.Layout, seen, P.w, 0n, x), x => Lift.tally(Game.Layout, seen, P.h, 0n, x),
     x => Lift.tally(Game.Layout, seen, P.items, 0n, x))
 
-def generate(R, runs, keep, search, r, area, cost, positive, start):
+def generate(R, runs, keep, search, r, area, count, cost, positive, start):
   Lift.generate(~Game.Layout, ~R, ~seen, ~encode, ~(+l => fits(l)), ~(l => +ok => round_at(l, ok)),
     ~(+l => valid(l)), ~runs, ~P.w, ~P.h, ~P.items, ~norm, ~(+l => normal(l)),
     ~(l => +ok => is_normal_at(l, ok)), ~(l => +ok => norm_fits_at(l, ok)), ~(l => +ok => keep_valid_at(l, ok)),
     ~keep, ~(l => ok => keep_w_at(l)), ~(l => ok => keep_h_at(l)), ~(l => ok => keep_items_at(l)), ~14n,
-    ~(l => +ok => per_tile_at(l, ok)), ~search, r, area, cost, positive, start)
+    ~(l => +ok => per_tile_at(l, ok)), ~search, r, area, count, cost, positive, start)
 
 # Every file
 # ----------
 
 # A print can build a box wider than 128 if its tiles leave the header, and
-# Place says nothing of those. They lose to any answer of area at most 128, so
-# search only the scores up to 128 and let the area settle the rest.
+# Place says nothing of those. They lose to any answer whose span is at most
+# 128, so search only the layouts whose span is at most 128 and let the score
+# settle the rest. n copies of a print of b tiles span b * n * 1.2^(n-1) tiles.
 
 def Small(n: Nat, l: Game.Layout) -> Data:
-  Yes(Nat.is_le(Nat.mul(n, O.area(l)), 128n))
+  Yes(Nat.is_le(Laws.span(O.area(l), n), 128n))
 
 def small_norm(+n: Nat, +l: Game.Layout, s: Small(n, l)) -> Small(n, norm(l)):
   %Equal.sym(Nat, P.w(norm(l)), P.w(l), keep_w(l)) :
-    Yes(Nat.is_le(Nat.mul(n, Nat.mul(_, P.h(norm(l)))), 128n))
+    Yes(Nat.is_le(Laws.span(Nat.mul(_, P.h(norm(l))), n), 128n))
   %Equal.sym(Nat, P.h(norm(l)), P.h(l), keep_h(l)) :
-    Yes(Nat.is_le(Nat.mul(n, Nat.mul(P.w(l), _)), 128n))
+    Yes(Nat.is_le(Laws.span(Nat.mul(P.w(l), _), n), 128n))
   s
 
 def capped(-R: Data, runs: R -> Game.Layout -> Nat -> Type, r: R, +l: Game.Layout, +n: Nat) -> Type:
@@ -1301,68 +1303,118 @@ def capped_keep(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, +l: Gam
   (s, w) = works
   (small_norm(n, l, s), keep(w))
 
-def Made(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -l: Game.Layout, -a: Nat, -c: Nat) -> Type:
-  Lift.made(Game.Layout, R, l => valid(l), runs, P.w, P.h, P.items, r, l, a, c)
+def Made(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -l: Game.Layout, -a: Nat, -n: Nat,
+    -c: Nat) -> Type:
+  Lift.made(Game.Layout, R, l => valid(l), runs, P.w, P.h, P.items, r, l, a, n, c)
 
-def cap_made(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -l: Game.Layout, -a: Nat, -c: Nat,
-    le: Yes(Nat.is_le(a, 128n)), m: Made(R, runs, r, l, a, c)) ->
-    Made(R, r => l => n => capped(R, runs, r, l, n), r, l, a, c):
-  (n, pos, ok, works, +same, cost) = m
-  (n, pos, ok, ((%same : Yes(Nat.is_le(_, 128n))
+def cap_made(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -l: Game.Layout, -a: Nat, +n: Nat,
+    -c: Nat, le: Yes(Nat.is_le(Laws.span(a, n), 128n)), m: Made(R, runs, r, l, a, n, c)) ->
+    Made(R, r => l => n => capped(R, runs, r, l, n), r, l, a, n, c):
+  (pos, ok, works, +same, cost) = m
+  (pos, ok, ((%same : Yes(Nat.is_le(Laws.span(_, n), 128n))
     le), works), same, cost)
 
-def uncap_made(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -l: Game.Layout, -a: Nat, -c: Nat,
-    m: Made(R, r => l => n => capped(R, runs, r, l, n), r, l, a, c)) -> Made(R, runs, r, l, a, c):
-  (n, pos, ok, (s, works), same, cost) = m
-  (n, pos, ok, works, same, cost)
+def uncap_made(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -l: Game.Layout, -a: Nat, -n: Nat,
+    -c: Nat, m: Made(R, r => l => n => capped(R, runs, r, l, n), r, l, a, n, c)) ->
+    Made(R, runs, r, l, a, n, c):
+  (pos, ok, (s, works), same, cost) = m
+  (pos, ok, works, same, cost)
 
-def too_big(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -l: Game.Layout, +a: Nat, -c: Nat,
-    big: Yes(Nat.is_lt(128n, a)), m: Made(R, r => l => n => capped(R, runs, r, l, n), r, l, a, c)) -> Empty:
-  (n, pos, ok, (s, works), same, cost) = m
-  A.false_true(A.lt_le_trans(128n, a, 128n, big,
-    (%Equal.sym(Nat, a, Nat.mul(n, O.area(l)), same) : Yes(Nat.is_le(_, 128n))
+def too_big(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -l: Game.Layout, +a: Nat, +n: Nat,
+    -c: Nat, big: Yes(Nat.is_lt(128n, Laws.span(a, n))),
+    m: Made(R, r => l => n => capped(R, runs, r, l, n), r, l, a, n, c)) -> Empty:
+  (pos, ok, (s, works), same, cost) = m
+  A.false_true(A.lt_le_trans(128n, Laws.span(a, n), 128n, big,
+    (%Equal.sym(Nat, a, O.area(l), same) : Yes(Nat.is_le(Laws.span(_, n), 128n))
      s)))
 
-def Found(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -a: Nat, -c: Nat) -> Type:
-  Lift.found(Game.Layout, R, l => normal(l), l => valid(l), runs, P.w, P.h, P.items, r, a, c)
+def Found(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -a: Nat, -n: Nat, -c: Nat) -> Type:
+  Lift.found(Game.Layout, R, l => normal(l), l => valid(l), runs, P.w, P.h, P.items, r, a, n, c)
 
-def Capped(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -a: Nat, -c: Nat) -> Type:
-  Found(R, r => l => n => capped(R, runs, r, l, n), r, a, c)
+def Capped(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -a: Nat, -n: Nat, -c: Nat) -> Type:
+  Found(R, r => l => n => capped(R, runs, r, l, n), r, a, n, c)
 
-def none_big(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, +a: Nat, -c: Nat,
-    big: Yes(Nat.is_lt(128n, a)), e: Capped(R, runs, r, a, c)) -> Empty:
+def none_big(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, +a: Nat, +n: Nat, -c: Nat,
+    big: Yes(Nat.is_lt(128n, Laws.span(a, n))), e: Capped(R, runs, r, a, n, c)) -> Empty:
   (l, in, m) = e
-  too_big(R, runs, r, l, a, c, big, m)
+  too_big(R, runs, r, l, a, n, c, big, m)
 
-def cap_found(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -a: Nat, -c: Nat,
-    le: Yes(Nat.is_le(a, 128n)), e: Found(R, runs, r, a, c)) -> Capped(R, runs, r, a, c):
+def cap_found(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -a: Nat, +n: Nat, -c: Nat,
+    le: Yes(Nat.is_le(Laws.span(a, n), 128n)), e: Found(R, runs, r, a, n, c)) ->
+    Capped(R, runs, r, a, n, c):
   (l, in, m) = e
-  (l, in, cap_made(R, runs, r, l, a, c, le, m))
+  (l, in, cap_made(R, runs, r, l, a, n, c, le, m))
 
-def uncap_found(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -a: Nat, -c: Nat,
-    e: Capped(R, runs, r, a, c)) -> Found(R, runs, r, a, c):
+def uncap_found(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -a: Nat, -n: Nat, -c: Nat,
+    e: Capped(R, runs, r, a, n, c)) -> Found(R, runs, r, a, n, c):
   (l, in, m) = e
-  (l, in, uncap_made(R, runs, r, l, a, c, m))
+  (l, in, uncap_made(R, runs, r, l, a, n, c, m))
 
-def capped_search(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, +a: Nat, -c: Nat,
-    side: Yes(Nat.is_le(a, 128n)) | Yes(Nat.is_lt(128n, a)), answer: G.decide(Found(R, runs, r, a, c))) ->
-    G.decide(Capped(R, runs, r, a, c)):
+def capped_search(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, +a: Nat, +n: Nat, -c: Nat,
+    side: Yes(Nat.is_le(Laws.span(a, n), 128n)) | Yes(Nat.is_lt(128n, Laws.span(a, n))),
+    answer: G.decide(Found(R, runs, r, a, n, c))) -> G.decide(Capped(R, runs, r, a, n, c)):
   match side:
     case Inr{big}:
-      Inr{e => none_big(R, runs, r, a, c, big, e)}
+      Inr{e => none_big(R, runs, r, a, n, c, big, e)}
     case Inl{le}:
       match answer:
         case Inl{q}:
-          Inl{cap_found(R, runs, r, a, c, le, q)}
+          Inl{cap_found(R, runs, r, a, n, c, le, q)}
         case Inr{no}:
-          Inr{e => no(uncap_found(R, runs, r, a, c, e))}
+          Inr{e => no(uncap_found(R, runs, r, a, n, c, e))}
 
-def capped_start(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -a: Nat, -c: Nat,
-    le: Yes(Nat.is_le(a, 128n)),
-    e: Lift.possible(Game.Layout, R, l => valid(l), runs, P.w, P.h, P.items, r, a, c)) ->
-    Lift.possible(Game.Layout, R, l => valid(l), r => l => n => capped(R, runs, r, l, n), P.w, P.h, P.items, r, a, c):
+def capped_start(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -a: Nat, +n: Nat, -c: Nat,
+    le: Yes(Nat.is_le(Laws.span(a, n), 128n)),
+    e: Lift.possible(Game.Layout, R, l => valid(l), runs, P.w, P.h, P.items, r, a, n, c)) ->
+    Lift.possible(Game.Layout, R, l => valid(l), r => l => n => capped(R, runs, r, l, n), P.w, P.h,
+      P.items, r, a, n, c):
   (l, m) = e
-  (l, cap_made(R, runs, r, l, a, c, le, m))
+  (l, cap_made(R, runs, r, l, a, n, c, le, m))
+
+# Scores and spans
+# ----------------
+
+# (N / y) * y <= N
+def floor_of(+x: Nat, +y: Nat, +q: Nat, +r: Nat,
+    dm: {x == Nat.add(Nat.mul(q, y), r) : Nat} & {Nat.is_lt(r, y) == True{} : Bool}) ->
+    Yes(Nat.is_le(Nat.mul(q, y), x)):
+  (split, low) = dm
+  %Equal.sym(Nat, x, Nat.add(Nat.mul(q, y), r), split) : Yes(Nat.is_le(Nat.mul(q, y), _))
+  A.le_add_r(Nat.mul(q, y), r)
+
+def floor(+x: Nat, +y: Nat, py: Yes(Nat.is_lt(0n, y))) -> Yes(Nat.is_le(Nat.mul(Nat.div(x, y), y), x)):
+  floor_of(x, y, Nat.div(x, y), Nat.mod(x, y), A.div_mod(x, y, py))
+
+# A deployment no worse than another spans at most as many tiles.
+def span_le(+a: Nat, +n: Nat, -c: Nat, +b: Nat, +m: Nat, -d: Nat, x: Laws.no_worse(b, m, d, a, n, c)) ->
+    Yes(Nat.is_le(Laws.span(b, m), Laws.span(a, n))):
+  +q = Laws.span(b, m)
+  Laws.le_div(q, Laws.den(n), Laws.num(a, n), Laws.den_pos(n),
+    Laws.cancel_le(Nat.mul(q, Laws.den(n)), Laws.num(a, n), Laws.den(m), Laws.den_pos(m),
+      (%Laws.swap(q, Laws.den(m), Laws.den(n)) :
+        Yes(Nat.is_le(_, Laws.weight(a, n, m)))
+       A.le_trans(Nat.mul(Nat.mul(q, Laws.den(m)), Laws.den(n)), Laws.weight(b, m, n),
+         Laws.weight(a, n, m),
+         A.mul_le_mul_r(Nat.mul(q, Laws.den(m)), Laws.num(b, m), Laws.den(n),
+           floor(Laws.num(b, m), Laws.den(m), Laws.den_pos(m))),
+         Laws.weight_le(a, n, c, b, m, d, x)))))
+
+def beats_far_or(+a: Nat, +n: Nat, -c: Nat, +b: Nat, +m: Nat, -d: Nat,
+    small: Yes(Nat.is_le(Laws.span(a, n), 128n)), far: Yes(Nat.is_lt(128n, Laws.span(b, m))),
+    o: Laws.no_worse(a, n, c, b, m, d) | Laws.no_worse(b, m, d, a, n, c)) -> Laws.no_worse(a, n, c, b, m, d):
+  match o:
+    case Inl{ok}:
+      ok
+    case Inr{back}:
+      Empty.absurd(Laws.no_worse(a, n, c, b, m, d),
+        A.lt_not_le(128n, Laws.span(b, m), far,
+          A.le_trans(Laws.span(b, m), Laws.span(a, n), 128n, span_le(a, n, c, b, m, d, back), small)))
+
+# A span of at most 128 beats every span above 128, whatever the costs.
+def beats_far(+a: Nat, +n: Nat, +c: Nat, +b: Nat, +m: Nat, +d: Nat,
+    small: Yes(Nat.is_le(Laws.span(a, n), 128n)), far: Yes(Nat.is_lt(128n, Laws.span(b, m)))) ->
+    Laws.no_worse(a, n, c, b, m, d):
+  beats_far_or(a, n, c, b, m, d, small, far, Laws.total(a, n, c, b, m, d))
 
 # The file holds at least one block.
 def some_block(+l: Game.Layout) -> Bool:
@@ -1405,58 +1457,59 @@ def Full(+m: Print()) -> Data:
 
 def uncap(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, -n: Nat, m: Print(),
     e: Lift.holds(Game.Layout, l => capped(R, runs, r, l, n), m)) ->
-    Yes(Nat.is_le(Nat.mul(n, Nat.mul(wide(m), tall(m))), 128n)) & Lift.holds(Game.Layout, l => runs(r, l, n), m):
+    Yes(Nat.is_le(Laws.span(Nat.mul(wide(m), tall(m)), n), 128n)) &
+      Lift.holds(Game.Layout, l => runs(r, l, n), m):
   match m:
     case None{}:
-      Empty.absurd(Yes(Nat.is_le(Nat.mul(n, 0n), 128n)) & Empty, e)
+      Empty.absurd(Yes(Nat.is_le(Laws.span(0n, n), 128n)) & Empty, e)
     case Some{l}:
       e
 
-def rival(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, +a: Nat, +c: Nat, +n: Nat, +l: Game.Layout,
-    small: Yes(Nat.is_le(a, 128n)), copies: Yes(Nat.is_lt(0n, n)), +some: Yes(some_block(l)),
-    links: Yes(all_wired(P.tiles(O.built(l)))), works: runs(r, O.built(l), n),
-    best: Yes(valid(O.built(l))) -> capped(R, runs, r, O.built(l), n) ->
-      Laws.no_worse(a, c, Nat.mul(n, O.area(O.built(l))), Nat.mul(n, P.items(O.built(l)))),
-    size: Yes(Nat.is_le(Nat.mul(n, O.area(O.built(l))), 128n)) | Yes(Nat.is_lt(128n, Nat.mul(n, O.area(O.built(l))))),
+# (a, n, c) is the answer and k copies of l the rival, measured as built.
+def rival(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, +a: Nat, +n: Nat, +c: Nat, +k: Nat,
+    +l: Game.Layout, small: Yes(Nat.is_le(Laws.span(a, n), 128n)), copies: Yes(Nat.is_lt(0n, k)),
+    +some: Yes(some_block(l)), links: Yes(all_wired(P.tiles(O.built(l)))), works: runs(r, O.built(l), k),
+    best: Yes(valid(O.built(l))) -> capped(R, runs, r, O.built(l), k) ->
+      Laws.no_worse(a, n, c, O.area(O.built(l)), k, Nat.mul(k, P.items(O.built(l)))),
+    size: Yes(Nat.is_le(Laws.span(O.area(O.built(l)), k), 128n)) |
+      Yes(Nat.is_lt(128n, Laws.span(O.area(O.built(l)), k))),
     shape: Yes(P.placeable(O.built(l))) | O.Long(O.built(l))) ->
-    Laws.no_worse(a, c, Nat.mul(n, O.area(O.built(l))), Nat.mul(n, P.items(O.built(l)))):
+    Laws.no_worse(a, n, c, O.area(O.built(l)), k, Nat.mul(k, P.items(O.built(l)))):
   match size:
-    case Inr{big}:
-      or_l(Nat.is_lt(a, Nat.mul(n, O.area(O.built(l)))),
-        Bool.and(Nat.is_eq(a, Nat.mul(n, O.area(O.built(l)))), Nat.is_le(c, Nat.mul(n, P.items(O.built(l))))),
-        A.le_lt_trans(a, 128n, Nat.mul(n, O.area(O.built(l))), small, big))
+    case Inr{far}:
+      beats_far(a, n, c, O.area(O.built(l)), k, Nat.mul(k, P.items(O.built(l))), small, far)
     case Inl{le}:
       match shape:
         case Inl{p}:
           best(P.and_i(P.placeable(O.built(l)), all_wired(P.tiles(O.built(l))), p, links), (le, works))
         case Inr{long}:
-          O.long_loses(a, c, n, Nat.mul(n, P.items(O.built(l))), O.built(l), small, copies,
+          O.long_loses(a, n, c, k, Nat.mul(k, P.items(O.built(l))), O.built(l), small, copies,
             O.built_filled(l, some), long)
 
-def rival_any(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, +a: Nat, +c: Nat, +n: Nat, +l: Game.Layout,
-    small: Yes(Nat.is_le(a, 128n)), copies: Yes(Nat.is_lt(0n, n)), +some: Yes(some_block(l)),
-    links: Yes(all_wired(P.tiles(O.built(l)))), works: runs(r, O.built(l), n),
-    best: Yes(valid(O.built(l))) -> capped(R, runs, r, O.built(l), n) ->
-      Laws.no_worse(a, c, Nat.mul(n, O.area(O.built(l))), Nat.mul(n, P.items(O.built(l))))) ->
-    Laws.no_worse(a, c, Nat.mul(n, O.area(O.built(l))), Nat.mul(n, P.items(O.built(l)))):
-  rival(R, runs, r, a, c, n, l, small, copies, some, links, works, best,
-    A.le_or_gt(Nat.mul(n, O.area(O.built(l))), 128n), O.built_cases(l, some))
+def rival_any(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, +a: Nat, +n: Nat, +c: Nat, +k: Nat,
+    +l: Game.Layout, small: Yes(Nat.is_le(Laws.span(a, n), 128n)), copies: Yes(Nat.is_lt(0n, k)),
+    +some: Yes(some_block(l)), links: Yes(all_wired(P.tiles(O.built(l)))), works: runs(r, O.built(l), k),
+    best: Yes(valid(O.built(l))) -> capped(R, runs, r, O.built(l), k) ->
+      Laws.no_worse(a, n, c, O.area(O.built(l)), k, Nat.mul(k, P.items(O.built(l))))) ->
+    Laws.no_worse(a, n, c, O.area(O.built(l)), k, Nat.mul(k, P.items(O.built(l)))):
+  rival(R, runs, r, a, n, c, k, l, small, copies, some, links, works, best,
+    A.le_or_gt(Laws.span(O.area(O.built(l)), k), 128n), O.built_cases(l, some))
 
-def judge(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, +a: Nat, +c: Nat, +n: Nat, m: Print(),
-    small: Yes(Nat.is_le(a, 128n)), copies: Yes(Nat.is_lt(0n, n)), links: Wired(m),
-    legal: Lift.holds(Game.Layout, l => Yes(some_block(l)), m) & Full(laid(m)),
-    works: Lift.holds(Game.Layout, l => runs(r, l, n), laid(m)),
+def judge(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, +a: Nat, +n: Nat, +c: Nat, +k: Nat,
+    m: Print(), small: Yes(Nat.is_le(Laws.span(a, n), 128n)), copies: Yes(Nat.is_lt(0n, k)),
+    links: Wired(m), legal: Lift.holds(Game.Layout, l => Yes(some_block(l)), m) & Full(laid(m)),
+    works: Lift.holds(Game.Layout, l => runs(r, l, k), laid(m)),
     best: (Lift.holds(Game.Layout, l => Yes(valid(l)), laid(m)) & Full(laid(m))) ->
-      Lift.holds(Game.Layout, l => capped(R, runs, r, l, n), laid(m)) ->
-      Laws.no_worse(a, c, Nat.mul(n, Nat.mul(wide(laid(m)), tall(laid(m)))), Nat.mul(n, dear(laid(m))))) ->
-    Laws.no_worse(a, c, Nat.mul(n, Nat.mul(wide(laid(m)), tall(laid(m)))), Nat.mul(n, dear(laid(m)))):
+      Lift.holds(Game.Layout, l => capped(R, runs, r, l, k), laid(m)) ->
+      Laws.no_worse(a, n, c, Nat.mul(wide(laid(m)), tall(laid(m))), k, Nat.mul(k, dear(laid(m))))) ->
+    Laws.no_worse(a, n, c, Nat.mul(wide(laid(m)), tall(laid(m))), k, Nat.mul(k, dear(laid(m)))):
   match m:
     case None{}:
       (some, full) = legal
-      Empty.absurd(Laws.no_worse(a, c, Nat.mul(n, 0n), Nat.mul(n, 0n)), some)
+      Empty.absurd(Laws.no_worse(a, n, c, 0n, k, Nat.mul(k, 0n)), some)
     case Some{+l}:
       (some, full) = legal
-      rival_any(R, runs, r, a, c, n, l, small, copies, some, built_wired(l, links), works,
+      rival_any(R, runs, r, a, n, c, k, l, small, copies, some, built_wired(l, links), works,
         v => w => best((v, full), w))
 
 # The best of the files that are `legal`, each measured as built.
@@ -1468,24 +1521,26 @@ def Best(-R: Data, -r: R, -legal: +List<U32> -> Type, -runs: R -> Game.Layout ->
 def Real(-R: Data, -r: R, -runs: R -> Game.Layout -> Nat -> Type) -> Type:
   Best(R, r, x => Lift.placed(Game.Layout, decode, l => some_block(l), x), runs)
 
+# n copies of a tiles costing c in all are no worse than every legal file that
+# works.
 def Beats(-R: Data, -r: R, -legal: +List<U32> -> Type, -runs: R -> Game.Layout -> Nat -> Type,
-    -a: Nat, -c: Nat) -> Type:
+    -a: Nat, -n: Nat, -c: Nat) -> Type:
   @y:+List<U32> -> @k:Nat -> Yes(Nat.is_lt(0n, k)) -> (legal(y) & Full(seen(y))) ->
     Lift.serves(Game.Layout, R, seen, runs, r, y, k) ->
-    Laws.no_worse(a, c, Nat.mul(k, Nat.mul(wide(seen(y)), tall(seen(y)))), Nat.mul(k, dear(seen(y))))
+    Laws.no_worse(a, n, c, Nat.mul(wide(seen(y)), tall(seen(y))), k, Nat.mul(k, dear(seen(y))))
 
 def widened(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R, +x: +List<U32>, +n: Nat,
     pos: Yes(Nat.is_lt(0n, n)), some: Lift.placed(Game.Layout, decode, l => some_block(l), x),
     full: Full(seen(x)), space: Full(seen(x)),
-    parts: Yes(Nat.is_le(Nat.mul(n, Nat.mul(wide(seen(x)), tall(seen(x)))), 128n)) &
+    parts: Yes(Nat.is_le(Laws.span(Nat.mul(wide(seen(x)), tall(seen(x))), n), 128n)) &
       Lift.serves(Game.Layout, R, seen, runs, r, x, n),
     best: Beats(R, r, x => Lift.placed(Game.Layout, seen, l => valid(l), x),
       r => l => n => capped(R, runs, r, l, n),
-      Nat.mul(n, Nat.mul(wide(seen(x)), tall(seen(x)))), Nat.mul(n, dear(seen(x))))) -> Real(R, r, runs):
+      Nat.mul(wide(seen(x)), tall(seen(x))), n, Nat.mul(n, dear(seen(x))))) -> Real(R, r, runs):
   (+small, works) = parts
   (x, n, pos, (some, full), works, space,
     +y => +k => +copies => legal => works_y =>
-      judge(R, runs, r, Nat.mul(n, Nat.mul(wide(seen(x)), tall(seen(x)))), Nat.mul(n, dear(seen(x))), k,
+      judge(R, runs, r, Nat.mul(wide(seen(x)), tall(seen(x))), n, Nat.mul(n, dear(seen(x))), k,
         decode(y), small, copies, opened_wired(Y.read_literal(magic(), y)), legal, works_y,
         t => w => best(y, k, copies, t, w)))
 
@@ -1496,42 +1551,46 @@ def widen(-R: Data, -runs: R -> Game.Layout -> Nat -> Type, -r: R,
   widened(R, runs, r, x, n, pos, legal_some(decode(x), ok), full, space, uncap(R, runs, r, n, seen(x), works), best)
 
 # The whole theorem: the answer beats every file that decodes and holds a
-# block, each judged on what it builds. It needs a first blueprint of total
-# area at most 128.
+# block, each judged on what it builds. It needs a first blueprint whose span
+# is at most 128.
 law generate_all:
   for ~R: Data
   for ~runs: R -> Game.Layout -> Nat -> Type
   for ~keep: @r:R -> @l:Game.Layout -> @n:Nat -> Yes(valid(l)) -> runs(r, l, n) -> runs(r, norm(l), n)
-  for ~search: @r:R -> @a:Nat -> @c:Nat ->
-    G.decide(Lift.found(Game.Layout, R, l => normal(l), l => valid(l), runs, P.w, P.h, P.items, r, a, c))
+  for ~search: @r:R -> @a:Nat -> @n:Nat -> @c:Nat ->
+    G.decide(Lift.found(Game.Layout, R, l => normal(l), l => valid(l), runs, P.w, P.h, P.items, r, a, n, c))
   for +r: R
   for +area: Nat
+  for +count: Nat
   for +cost: Nat
   for positive: Yes(Nat.is_lt(0n, area))
-  for small: Yes(Nat.is_le(area, 128n))
-  for start: Lift.possible(Game.Layout, R, l => valid(l), runs, P.w, P.h, P.items, r, area, cost)
+  for small: Yes(Nat.is_le(Laws.span(area, count), 128n))
+  for start: Lift.possible(Game.Layout, R, l => valid(l), runs, P.w, P.h, P.items, r, area, count, cost)
   Opt.result(R, r, x => Lift.placed(Game.Layout, decode, l => some_block(l), x),
     r => x => n => Lift.serves(Game.Layout, R, seen, runs, r, x, n),
     x => Lift.tally(Game.Layout, seen, P.w, 0n, x), x => Lift.tally(Game.Layout, seen, P.h, 0n, x),
     x => Lift.tally(Game.Layout, seen, P.items, 0n, x))
 
-def generate_all(R, runs, keep, search, r, area, cost, positive, small, start):
+def generate_all(R, runs, keep, search, r, area, count, cost, positive, small, start):
   widen(R, runs, r, generate(~R, ~(r => l => n => capped(R, runs, r, l, n)),
     ~(r => +l => +n => ok => works => capped_keep(R, runs, r, l, n, x => keep(r, l, n, ok, x), works)),
-    ~(r => +a => c => capped_search(R, runs, r, a, c, A.le_or_gt(a, 128n), search(r, a, c))),
-    r, area, cost, positive, capped_start(R, runs, r, area, cost, small, start)))
+    ~(r => +a => +n => c => capped_search(R, runs, r, a, n, c, A.le_or_gt(Laws.span(a, n), 128n),
+      search(r, a, n, c))),
+    r, area, count, cost, positive, capped_start(R, runs, r, area, count, cost, small, start)))
 
 # The kernel checks a template only where something instantiates it. Nothing
 # runs in this smallest model, so the search is empty and no seed exists.
 def idle(r: Unit, l: Game.Layout, n: Nat) -> Type:
   Empty
 
-def idle_search(-r: Unit, -a: Nat, -c: Nat, e: Found(Unit, idle, r, a, c)) -> Empty:
-  (l, in, n, pos, ok, works, rest) = e
+def idle_search(-r: Unit, -a: Nat, -n: Nat, -c: Nat, e: Found(Unit, idle, r, a, n, c)) -> Empty:
+  (l, in, pos, ok, works, rest) = e
   works
 
-def nothing(+area: Nat, +cost: Nat, positive: Yes(Nat.is_lt(0n, area)), small: Yes(Nat.is_le(area, 128n)),
-    start: Lift.possible(Game.Layout, Unit, l => valid(l), idle, P.w, P.h, P.items, Unit{}, area, cost)) ->
+def nothing(+area: Nat, +count: Nat, +cost: Nat, positive: Yes(Nat.is_lt(0n, area)),
+    small: Yes(Nat.is_le(Laws.span(area, count), 128n)),
+    start: Lift.possible(Game.Layout, Unit, l => valid(l), idle, P.w, P.h, P.items, Unit{}, area, count, cost)) ->
     Best(Unit, Unit{}, x => Lift.placed(Game.Layout, decode, l => some_block(l), x), idle):
   generate_all(~Unit, ~idle, ~(r => l => n => ok => works => Empty.absurd(Empty, works)),
-    ~(r => a => c => Inr{e => idle_search(r, a, c, e)}), Unit{}, area, cost, positive, small, start)
+    ~(r => a => n => c => Inr{e => idle_search(r, a, n, c, e)}), Unit{}, area, count, cost, positive,
+    small, start)
