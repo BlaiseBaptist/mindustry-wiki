@@ -239,30 +239,27 @@ def tile(l: Strip) -> {Nat.is_lt(0n, Nat.mul(width(l), height(l))) == True{} : B
     case Loose{}:
       {==}
 
-# The search: strips Small and Big, at most one copy per tile of area.
-# -------------------------------------------------------------------
-
-def Pick() -> Data:
-  F.Both(Nat, Strip)
+# The search: the strips Small and Big, at the cell's area and copy count.
+# -----------------------------------------------------------------------
 
 def Score() -> Data:
-  F.Both(Nat, F.Both(Nat, Nat))
+  F.Both(Nat, F.Both(Nat, F.Both(Nat, Nat)))
 
-def sizes(+a: Nat, +c: Nat, +l: Strip, +n: Nat) -> Bool:
-  Bool.and(Nat.is_eq(a, Nat.mul(n, Nat.mul(width(l), height(l)))), Nat.is_eq(c, Nat.mul(n, items(l))))
+def sizes(+a: Nat, +n: Nat, +c: Nat, +l: Strip) -> Bool:
+  Bool.and(Nat.is_eq(a, Nat.mul(width(l), height(l))), Nat.is_eq(c, Nat.mul(n, items(l))))
 
-def works(+r: Nat, +a: Nat, +c: Nat, +n: Nat, +l: Strip) -> Bool:
+def works(+r: Nat, +a: Nat, +n: Nat, +c: Nat, +l: Strip) -> Bool:
   Bool.and(Nat.is_lt(0n, n), Bool.and(normal(l), Bool.and(valid(l),
-    Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, c, l, n)))))
+    Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, n, c, l)))))
 
-def test(q: Score, p: Pick) -> Bool:
+def test(q: Score, l: Strip) -> Bool:
   (r, s) = q
-  (a, c) = s
-  (n, l) = p
-  works(r, a, c, n, l)
+  (a, t) = s
+  (n, c) = t
+  works(r, a, n, c, l)
 
-def Wanted(-r: Nat, -a: Nat, -c: Nat) -> Type:
-  Lift.found(Strip, Nat, normal, valid, runs, width, height, items, r, a, c)
+def Wanted(-r: Nat, -a: Nat, -n: Nat, -c: Nat) -> Type:
+  Lift.found(Strip, Nat, normal, valid, runs, width, height, items, r, a, n, c)
 
 def use(-P: Type, -Q: Type, -C: Type, both: P & Q, then: P -> Q -> C) -> C:
   (p, q) = both
@@ -272,36 +269,36 @@ def split(a: Bool, -b: Bool, -C: Type, e: {Bool.and(a, b) == True{} : Bool},
   then: {a == True{} : Bool} -> {b == True{} : Bool} -> C) -> C:
   use({a == True{} : Bool}, {b == True{} : Bool}, C, F.and_elim(a, b, e), then)
 
-def read_sizes(+a: Nat, +c: Nat, +l: Strip, +n: Nat, e: {sizes(a, c, l, n) == True{} : Bool}) ->
-    {a == Nat.mul(n, Nat.mul(width(l), height(l))) : Nat} & {c == Nat.mul(n, items(l)) : Nat}:
-  split(Nat.is_eq(a, Nat.mul(n, Nat.mul(width(l), height(l)))), Nat.is_eq(c, Nat.mul(n, items(l))),
-    {a == Nat.mul(n, Nat.mul(width(l), height(l))) : Nat} & {c == Nat.mul(n, items(l)) : Nat}, e,
-    x => y => (A.eq_of_is_eq(a, Nat.mul(n, Nat.mul(width(l), height(l))), x),
+def read_sizes(+a: Nat, +n: Nat, +c: Nat, +l: Strip, e: {sizes(a, n, c, l) == True{} : Bool}) ->
+    {a == Nat.mul(width(l), height(l)) : Nat} & {c == Nat.mul(n, items(l)) : Nat}:
+  split(Nat.is_eq(a, Nat.mul(width(l), height(l))), Nat.is_eq(c, Nat.mul(n, items(l))),
+    {a == Nat.mul(width(l), height(l)) : Nat} & {c == Nat.mul(n, items(l)) : Nat}, e,
+    x => y => (A.eq_of_is_eq(a, Nat.mul(width(l), height(l)), x),
       A.eq_of_is_eq(c, Nat.mul(n, items(l)), y)))
 
-def sound(+r: Nat, +a: Nat, +c: Nat, +n: Nat, +l: Strip,
-  e: {works(r, a, c, n, l) == True{} : Bool}) -> Wanted(r, a, c):
+def sound(+r: Nat, +a: Nat, +n: Nat, +c: Nat, +l: Strip,
+  e: {works(r, a, n, c, l) == True{} : Bool}) -> Wanted(r, a, n, c):
   split(Nat.is_lt(0n, n), Bool.and(normal(l), Bool.and(valid(l),
-    Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, c, l, n)))), Wanted(r, a, c), e, pos => e1 =>
+    Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, n, c, l)))), Wanted(r, a, n, c), e, pos => e1 =>
   split(normal(l), Bool.and(valid(l),
-    Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, c, l, n))), Wanted(r, a, c), e1, in => e2 =>
-  split(valid(l), Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, c, l, n)),
-    Wanted(r, a, c), e2, ok => e3 =>
-  split(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, c, l, n), Wanted(r, a, c), e3, enough => e4 =>
-    (l, in, n, pos, ok, enough, read_sizes(a, c, l, n, e4))))))
+    Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, n, c, l))), Wanted(r, a, n, c), e1, in => e2 =>
+  split(valid(l), Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, n, c, l)),
+    Wanted(r, a, n, c), e2, ok => e3 =>
+  split(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, n, c, l), Wanted(r, a, n, c), e3, enough => e4 =>
+    (l, in, pos, ok, enough, read_sizes(a, n, c, l, e4))))))
 
-def exact(+r: Nat, +a: Nat, +c: Nat, +l: Strip, in: {normal(l) == True{} : Bool}, +n: Nat,
+def exact(+r: Nat, +a: Nat, +n: Nat, +c: Nat, +l: Strip, in: {normal(l) == True{} : Bool},
   pos: {Nat.is_lt(0n, n) == True{} : Bool}, ok: {valid(l) == True{} : Bool}, enough: runs(r, l, n),
-  area: {a == Nat.mul(n, Nat.mul(width(l), height(l))) : Nat}, cost: {c == Nat.mul(n, items(l)) : Nat}) ->
-    {works(r, a, c, n, l) == True{} : Bool}:
+  area: {a == Nat.mul(width(l), height(l)) : Nat}, cost: {c == Nat.mul(n, items(l)) : Nat}) ->
+    {works(r, a, n, c, l) == True{} : Bool}:
   F.and_intro(Nat.is_lt(0n, n), Bool.and(normal(l), Bool.and(valid(l),
-    Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, c, l, n)))), pos,
+    Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, n, c, l)))), pos,
   F.and_intro(normal(l), Bool.and(valid(l),
-    Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, c, l, n))), in,
-  F.and_intro(valid(l), Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, c, l, n)), ok,
-  F.and_intro(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, c, l, n), enough,
-  F.and_intro(Nat.is_eq(a, Nat.mul(n, Nat.mul(width(l), height(l)))), Nat.is_eq(c, Nat.mul(n, items(l))),
-    A.is_eq_of_eq(a, Nat.mul(n, Nat.mul(width(l), height(l))), area),
+    Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, n, c, l))), in,
+  F.and_intro(valid(l), Bool.and(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, n, c, l)), ok,
+  F.and_intro(Nat.is_le(r, Nat.mul(n, rate(l))), sizes(a, n, c, l), enough,
+  F.and_intro(Nat.is_eq(a, Nat.mul(width(l), height(l))), Nat.is_eq(c, Nat.mul(n, items(l))),
+    A.is_eq_of_eq(a, Nat.mul(width(l), height(l)), area),
     A.is_eq_of_eq(c, Nat.mul(n, items(l)), cost))))))
 
 def listed(l: Strip, in: {normal(l) == True{} : Bool}) -> F.In(Strip, l, [Small{}, Big{}]):
@@ -315,55 +312,35 @@ def listed(l: Strip, in: {normal(l) == True{} : Bool}) -> F.In(Strip, l, [Small{
     case Loose{}:
       Empty.absurd(F.In(Strip, Loose{}, [Small{}, Big{}]), A.false_true(in))
 
-def few(+a: Nat, +n: Nat, +l: Strip,
-  area: {a == Nat.mul(n, Nat.mul(width(l), height(l))) : Nat}) ->
-    {Nat.is_lt(n, 1n+a) == True{} : Bool}:
-  A.lt_of_succ_le(n, 1n+a,
-    (%Equal.sym(Nat, a, Nat.mul(n, Nat.mul(width(l), height(l))), area) :
-       {Nat.is_le(n, _) == True{} : Bool}
-     A.le_mul_r(n, Nat.mul(width(l), height(l)), tile(l))))
+def Answer(+r: Nat, +a: Nat, +n: Nat, +c: Nat) -> Type:
+  F.answer(Strip, l => F.In(Strip, l, [Small{}, Big{}]), l => test((r, (a, (n, c))), l))
 
-def picks(a: Nat) -> +List<Pick>:
-  F.pairs(Nat, Strip, F.below(1n+a), [Small{}, Big{}])
-
-def picked(+a: Nat, +n: Nat, +l: Strip, in: {normal(l) == True{} : Bool},
-  area: {a == Nat.mul(n, Nat.mul(width(l), height(l))) : Nat}) -> F.In(Pick, (n, l), picks(a)):
-  F.in_pairs(Nat, Strip, n, l, F.below(1n+a), [Small{}, Big{}],
-    F.in_below(1n+a, n, few(a, n, l, area)), listed(l, in))
-
-def Answer(+r: Nat, +a: Nat, +c: Nat) -> Type:
-  F.answer(Pick, p => F.In(Pick, p, picks(a)), p => test((r, (a, c)), p))
-
-def hit(+r: Nat, +a: Nat, +c: Nat, p: Pick, e: {test((r, (a, c)), p) == True{} : Bool}) ->
-    Wanted(r, a, c):
-  match p:
-    case (n, l):
-      sound(r, a, c, n, l, e)
-
-def miss_one(+r: Nat, +a: Nat, +c: Nat,
-  none: @p:Pick -> F.In(Pick, p, picks(a)) -> {test((r, (a, c)), p) == True{} : Bool} -> Empty,
-  +l: Strip, +in: {normal(l) == True{} : Bool}, +n: Nat, pos: {Nat.is_lt(0n, n) == True{} : Bool},
+def miss_one(+r: Nat, +a: Nat, +n: Nat, +c: Nat,
+  none: @l:Strip -> F.In(Strip, l, [Small{}, Big{}]) ->
+    {test((r, (a, (n, c))), l) == True{} : Bool} -> Empty,
+  +l: Strip, +in: {normal(l) == True{} : Bool}, pos: {Nat.is_lt(0n, n) == True{} : Bool},
   ok: {valid(l) == True{} : Bool}, enough: runs(r, l, n),
-  +area: {a == Nat.mul(n, Nat.mul(width(l), height(l))) : Nat},
+  area: {a == Nat.mul(width(l), height(l)) : Nat},
   cost: {c == Nat.mul(n, items(l)) : Nat}) -> Empty:
-  none((n, l), picked(a, n, l, in, area), exact(r, a, c, l, in, n, pos, ok, enough, area, cost))
+  none(l, listed(l, in), exact(r, a, n, c, l, in, pos, ok, enough, area, cost))
 
-def miss(+r: Nat, +a: Nat, +c: Nat,
-  none: @p:Pick -> F.In(Pick, p, picks(a)) -> {test((r, (a, c)), p) == True{} : Bool} -> Empty,
-  e: Wanted(r, a, c)) -> Empty:
-  (l, in, n, pos, ok, enough, area, cost) = e
-  miss_one(r, a, c, none, l, in, n, pos, ok, enough, area, cost)
+def miss(+r: Nat, +a: Nat, +n: Nat, +c: Nat,
+  none: @l:Strip -> F.In(Strip, l, [Small{}, Big{}]) ->
+    {test((r, (a, (n, c))), l) == True{} : Bool} -> Empty,
+  e: Wanted(r, a, n, c)) -> Empty:
+  (l, in, pos, ok, enough, area, cost) = e
+  miss_one(r, a, n, c, none, l, in, pos, ok, enough, area, cost)
 
-def turn(+r: Nat, +a: Nat, +c: Nat, answer: Answer(r, a, c)) -> G.decide(Wanted(r, a, c)):
+def turn(+r: Nat, +a: Nat, +n: Nat, +c: Nat, answer: Answer(r, a, n, c)) -> G.decide(Wanted(r, a, n, c)):
   match answer:
     case Inl{h}:
-      (p, m, yes) = h
-      Inl{hit(r, a, c, p, yes)}
+      (l, m, yes) = h
+      Inl{sound(r, a, n, c, l, yes)}
     case Inr{none}:
-      Inr{e => miss(r, a, c, none, e)}
+      Inr{e => miss(r, a, n, c, none, e)}
 
-def search(+r: Nat, +a: Nat, +c: Nat) -> G.decide(Wanted(r, a, c)):
-  turn(r, a, c, F.find_pairs(~Score, ~Nat, ~Strip, ~test, (r, (a, c)), F.below(1n+a), [Small{}, Big{}]))
+def search(+r: Nat, +a: Nat, +n: Nat, +c: Nat) -> G.decide(Wanted(r, a, n, c)):
+  turn(r, a, n, c, F.find(~Score, ~Strip, ~test, (r, (a, (n, c))), [Small{}, Big{}]))
 
 # End to end
 # ----------
@@ -374,33 +351,35 @@ def Best(+r: Nat) -> Type:
     x => Lift.tally(Strip, decode, width, 0n, x), x => Lift.tally(Strip, decode, height, 0n, x),
     x => Lift.tally(Strip, decode, items, 0n, x))
 
-# r is a runtime input: every request below runs this one program.
-def best(+r: Nat, +area: Nat, +cost: Nat, positive: {Nat.is_lt(0n, area) == True{} : Bool},
-  start: Lift.possible(Strip, Nat, valid, runs, width, height, items, r, area, cost)) -> Best(r):
+# r is a runtime input: every request below runs this one program. The seed is
+# count copies of a strip of area tiles, costing cost in all.
+def best(+r: Nat, +area: Nat, +count: Nat, +cost: Nat, positive: {Nat.is_lt(0n, area) == True{} : Bool},
+  start: Lift.possible(Strip, Nat, valid, runs, width, height, items, r, area, count, cost)) -> Best(r):
   Lift.generate(~Strip, ~Nat, ~decode, ~encode, ~fits, ~round, ~valid, ~runs, ~width, ~height,
     ~items, ~norm, ~normal, ~is_normal, ~norm_fits, ~keep_valid,
     ~(r => l => n => ok => works => keep_runs(l, r, n, works)), ~(l => ok => keep_w(l)),
     ~(l => ok => {==}), ~(l => ok => keep_items(l)), ~5n, ~per_tile,
-    ~(+r => +a => +c => search(r, a, c)), r, area, cost, positive, start)
+    ~(+r => +a => +n => +c => search(r, a, n, c)), r, area, count, cost, positive, start)
 
 def output(-r: Nat, result: Best(r), x: +List<U32>, n: Nat) -> Type:
   (y, m, proof) = result
   {y == x : +List<U32>} & {m == n : Nat}
 
-# Three Small strips cover 3 tiles; one Big covers 2.
-def improves() -> output(2n, best(2n, 3n, 15n, {==}, (Small{}, 3n, {==}, {==}, {==}, {==}, {==})), [1], 1n):
+# One Big strip (score 2) beats three Small ones, and also two (score 2.4),
+# though two Small ones cover the same two tiles.
+def improves() -> output(2n, best(2n, 1n, 3n, 15n, {==}, (Small{}, {==}, {==}, {==}, {==}, {==})), [1], 1n):
   ({==}, {==})
 
 # The seed may be a layout that encode cannot write.
-def mirrored() -> output(2n, best(2n, 4n, 6n, {==}, (Mirror{}, 2n, {==}, {==}, {==}, {==}, {==})), [1], 1n):
+def mirrored() -> output(2n, best(2n, 2n, 2n, 6n, {==}, (Mirror{}, {==}, {==}, {==}, {==}, {==})), [1], 1n):
   ({==}, {==})
 
 # Another request, same program: here one Small strip is enough.
-def smaller() -> output(1n, best(1n, 2n, 3n, {==}, (Big{}, 1n, {==}, {==}, {==}, {==}, {==})), [0], 1n):
+def smaller() -> output(1n, best(1n, 2n, 1n, 3n, {==}, (Big{}, {==}, {==}, {==}, {==}, {==})), [0], 1n):
   ({==}, {==})
 
-# Two at the same area: price decides between two Small and one Big.
-def cheaper() -> output(2n, best(2n, 2n, 10n, {==}, (Small{}, 2n, {==}, {==}, {==}, {==}, {==})), [1], 1n):
+# When one print cannot do it, the answer is two copies of the Big strip.
+def copies() -> output(4n, best(4n, 2n, 2n, 6n, {==}, (Mirror{}, {==}, {==}, {==}, {==}, {==})), [1], 2n):
   ({==}, {==})
 
 # Loose would win on every count but is not valid; [9] is not a layout.
