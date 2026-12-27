@@ -28,6 +28,7 @@ impl Core {
             crate::layout::mixer_module(fed),
             crate::layout::alloy_module(fed),
             crate::layout::fabric_rows(fed),
+            crate::layout::pyratite_module(fed),
             crate::layout::pump_bank(fed),
             crate::layout::extractor_bank(fed),
             crate::layout::melter_bank(fed),

@@ -37,6 +37,8 @@ pub(crate) mod paired;
 mod pods;
 pub(crate) use pods::pod_module;
 mod power;
+mod pyratite;
+pub(crate) use pyratite::pyratite_module;
 mod pulverizers;
 pub(crate) use pulverizers::pulverizer_bank;
 mod pumps;
@@ -92,6 +94,8 @@ enum Row {
     Mixers(mixers::Mixers),
     Alloys(alloys::Alloys),
     Fabric(fabric::Fabric),
+    /// Columns of pyratite mixers.
+    Pyratite(i32),
     Pumps,
     Extractors,
     Melters,
@@ -452,6 +456,7 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
         Some(Row::Field(field)) => return field.place(&mut c).map(Some),
         Some(Row::Blast) => return c.blast_rows().map(Some),
         Some(Row::Pods(field)) => return c.pod_field(&field).map(Some),
+        Some(Row::Pyratite(columns)) => return c.pyratite_rows(columns).map(Some),
         Some(Row::Mixers(mixers)) => return mixers.place(&mut c).map(Some),
         Some(Row::Alloys(alloys)) => return alloys.place(&mut c).map(Some),
         Some(Row::Fabric(fabric)) => return fabric.place(&mut c).map(Some),

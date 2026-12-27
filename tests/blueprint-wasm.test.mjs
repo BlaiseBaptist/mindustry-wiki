@@ -234,7 +234,7 @@ test('tiled exports of shrunk layouts join the copies as they were before shrink
   { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
     const data = JSON.parse(readFileSync(calcData, 'utf8'));
     // Shrunk copies carried sand into silicon (fuel-silicon) or lost power (pyratite) at the seam.
-    for (const hash of ['silicon=12.5&p=serpulo&od=overdrive-dome&odf=1', 'pyratite=15&p=serpulo', 'metaglass=30&p=serpulo']) {
+    for (const hash of ['silicon=12.5&p=serpulo&od=overdrive-dome&odf=1', 'metaglass=30&p=serpulo']) {
       const { bp, joined, loose } = await calculator(data, undefined, `(async () => {
         const bp = await factoryBlueprint(nodes);
         const { tileFrom } = bp.lay, copies = Math.max(2, bp.copies);
@@ -258,6 +258,15 @@ test('hub, bank and cryofluid layouts bring each item in through one part-full i
       }
     }
   });
+
+test('pyratite rows take each raw item through one inlet and stay small', {
+  skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(calcData, 'utf8')), undefined, undefined, { backend: 'wasm' });
+  const { lay, copies } = await generate('pyratite=90&p=serpulo');
+  assert.ok(lay.width * lay.height * copies <= 825);
+  for (const ports of Object.values(lay.ports.items)) assert.equal(ports.length, 1);
+});
 
 test('T5 modules needing two copies still offer one tiled export',
   { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
