@@ -8,7 +8,10 @@ const DOWN: i32 = 3;
 // Leave some room below the sustained capacity of the titanium merge belt.
 const MERGE: f64 = 10.0;
 
-use super::{area, better, fits_schem, minimize_phases, tile_copies, Core, FactoryOut, TileCopiesOpts, TileFallback, TiledLay, BUS_MAX};
+use super::{
+    area, better, fits_schem, minimize_phases, no_larger_tiles, tighten, tile_copies, Core, FactoryCtx,
+    FactoryOpts, FactoryOut, Plan, Rc, TileCopiesOpts, TileFallback, TiledLay, BUS_MAX,
+};
 
 #[derive(Clone, Copy)]
 enum Family {
@@ -21,16 +24,15 @@ enum Family {
 }
 
 impl Core {
-    pub(super) fn prefer_direct_strips(&self, winner: FactoryOut) -> FactoryOut {
+    fn strip_family(&self) -> Option<Family> {
         let plan = &self.ctx.plan;
         if !self.serpulo_only || !self.combine || self.ctx.opts.input_vault || self.generation().is_some()
             || !plan.credits.is_empty() || !plan.unit_lanes.is_empty()
-            || winner.copies > 64.0
         {
-            return winner;
+            return None;
         }
         let has = |block: &str| plan.lines.iter().any(|s| s.block == block);
-        let family = match plan.lines.len() {
+        Some(match plan.lines.len() {
             1 if has("phase-weaver") => Family::Phase,
             1 if has("surge-smelter") && !self.fueled => Family::SurgeExternal,
             2 if has("phase-weaver") && has("silicon-smelter") && self.fueled => Family::Phase,
@@ -40,8 +42,13 @@ impl Core {
             2 if has("kiln") && has("phase-weaver") && self.overdrive.is_none() => Family::GlassPhase,
             3 if has("surge-smelter") && has("silicon-smelter") && has("phase-weaver") && self.fueled => Family::Surge,
             3 if has("surge-smelter") && has("silicon-smelter") && has("kiln") && self.overdrive.is_none() => Family::AlloyGlass,
-            _ => return winner,
-        };
+            _ => return None,
+        })
+    }
+
+    pub(super) fn prefer_direct_strips(&self, winner: FactoryOut) -> FactoryOut {
+        let Some(family) = self.strip_family() else { return winner };
+        if winner.copies > 64.0 { return winner; }
         let mut best: Option<FactoryOut> = None;
         let mut best_tiled: Option<FactoryOut> = None;
         for n in 1..=(winner.copies as i32 + 4).min(64) {
@@ -56,7 +63,7 @@ impl Core {
             }
             let od = self.fuel_od(&fed);
             for double in [false, true] {
-                let Some(lay) = build(family, &fed, od.as_ref(), double) else { continue };
+                let Some(lay) = build(family, &fed, od.as_ref(), double, false) else { continue };
                 if !fits_schem(&lay) || f64::from(area(&lay)) * copies >= f64::from(area(&winner.lay)) * winner.copies {
                     continue;
                 }
@@ -94,6 +101,63 @@ impl Core {
         }
         best
     }
+}
+
+/// Compare against the finished, tightened incumbent rather than the looser
+/// candidates in the general search. This also lets us keep its tiled export.
+pub(super) fn prefer_surge_sandwich(plan: &Plan, opts: &FactoryOpts, winner: &mut FactoryOut) {
+    if opts.input_vault || !opts.combine || winner.copies > 64.0
+        || !plan.lines.iter().any(|s| s.block == "surge-smelter")
+        || !plan.lines.iter().any(|s| s.block == "silicon-smelter")
+    {
+        return;
+    }
+    let core = Core::new(Rc::new(FactoryCtx { plan: plan.clone(), opts: opts.clone() }));
+    let Some(family @ (Family::Surge | Family::AlloyGlass | Family::SiliconSurge)) = core.strip_family() else {
+        return;
+    };
+    let Some(product) = plan.targets.get("surge-alloy") else { return };
+    let first = (product / MERGE - 1e-9).ceil().max(1.0) as i32;
+    let mut best = None;
+    let inc_tiles = f64::from(area(&winner.lay)) * winner.copies;
+    for n in first..=(winner.copies as i32 + 4).min(64) {
+        let copies = f64::from(n);
+        let Ok(fed) = core.sized(copies, 1.0, None) else { continue };
+        if fed.why.is_some() || !fed.liquids.is_empty() || fed.stages.iter().any(|s|
+            s.unit || s.random || !s.power || s.lane.is_some()
+                || s.item_outputs.len() != 1 || !s.liquid_inputs.is_empty() || !s.liquid_outputs.is_empty())
+        {
+            continue;
+        }
+        let od = core.fuel_od(&fed);
+        for double in [false, true] {
+            let Some(lay) = build(family, &fed, od.as_ref(), double, true).filter(fits_schem) else { continue };
+            let candidate = FactoryOut::new(fed.clone(), lay, copies);
+            if f64::from(area(&candidate.lay)) * copies >= inc_tiles
+                || !no_larger_tiles(&candidate, winner)
+                || best.as_ref().is_some_and(|b| !better(&candidate, b))
+                || winner.copies == 1.0 && copies > 1.0
+                    && tile_copies(&candidate.lay, copies, &TileCopiesOpts::default()).is_none()
+            {
+                continue;
+            }
+            best = Some(candidate);
+        }
+    }
+    let Some(mut best) = best else { return };
+    minimize_phases(&mut best.lay, BUS_MAX / best.copies);
+    tighten(&mut best, opts);
+    best.horizon_tile = winner.horizon_tile.take();
+    best.tile_fallback = winner.tile_fallback.take();
+    if winner.copies > 1.0 && best.copies > 1.0
+        && tile_copies(&winner.lay, winner.copies, &TileCopiesOpts::default()).is_some()
+    {
+        best.tile_fallback = Some(TileFallback::Ready(TiledLay {
+            lay: std::mem::take(&mut winner.lay),
+            copies: winner.copies,
+        }));
+    }
+    *winner = best;
 }
 
 #[derive(Default)]
@@ -348,7 +412,7 @@ fn booster(strip: &mut Strip, od: &Overdrive, at: Pt, feeds: Vec<Pt>, internal: 
     Some(())
 }
 
-fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool) -> Option<i32> {
+fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool, sandwich: bool) -> Option<i32> {
     let source = fed.stages.iter().find(|s| s.block == "silicon-smelter")?;
     let sink = fed.stages.iter().find(|s| s.block == "surge-smelter")?;
     standard(source, "silicon", 1.5, SI_INPUTS, 2)?;
@@ -356,11 +420,11 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
     let rate = fed.products.get("surge-alloy")?.rate;
     if !(rate > 0.0 && rate <= MERGE) { return None }
     let boost = sink.boost.max(1.0);
-    let cap = (0.8 * boost).min(11.0 / 6.0);
+    let cap = if sandwich { 0.8 * boost } else { (0.8 * boost).min(11.0 / 6.0) };
     let count = (rate / cap - 1e-9).ceil() as i32;
     let per = rate / f64::from(count);
     let paired = 2.0 * per > source.boost.max(1.0) + 1e-9;
-    let stride = if paired { 9 } else { 6 };
+    let stride = match (sandwich, paired) { (true, true) => 7, (true, false) => 5, (false, true) => 9, (false, false) => 6 };
     let fuel_pf = od.and_then(|o| o.internal.as_ref()).and_then(|r| r.get("phase-fabric")).copied().unwrap_or(0.0);
     if od.and_then(|o| o.internal.as_ref()).is_some_and(|r| r.keys().any(|k| k != "phase-fabric")) {
         return None;
@@ -374,7 +438,7 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
     let start = match od {
         None => 0,
         Some(o) if o.block == "overdrive-projector" && o.size == 2 && fuel_pf == 0.0 => if mid.is_some() { 0 } else { 2 },
-        Some(o) if o.block == "overdrive-dome" && o.size == 3 => if fuel_pf > 0.0 { 6 } else { 3 },
+        Some(o) if o.block == "overdrive-dome" && o.size == 3 => if fuel_pf > 0.0 { 6 + i32::from(sandwich) } else { 3 },
         _ => return None,
     };
     let end = start + stride * rows + if mid.is_some() { 2 } else { 0 };
@@ -383,6 +447,10 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
         let side = if i % columns == 0 { 1 } else { -1 };
         let row = i / columns;
         let y = start + stride * row + if mid.is_some_and(|m| row >= m) { 2 } else { 0 };
+        if sandwich {
+            surge_sandwich(strip, source, sink, side, y, per, paired)?;
+            continue;
+        }
         let at = |x, dy, size: i32| [(x + 2) * side - i32::from(side < 0 && size % 2 == 0), y + dy];
         let d = if side == 1 { L } else { R };
         strip.machine(sink, at(1, 2, 3));
@@ -446,13 +514,46 @@ fn surge_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool)
                 internal_res.push(res.clone());
             } else {
                 let feed = [od.size + 1, at[1] + i as i32];
-                strip.inlet(res, burn * 1.1, feed, L, false)?;
+                // On a sandwiched projector bank the upper silicon smelter
+                // can touch the fuel inlet from the side, never from behind.
+                strip.inlet(res, burn * 1.1, feed, L, sandwich && mid.is_some())?;
                 feeds.push(feed);
             }
         }
         booster(strip, od, at, feeds, (!internal_res.is_empty()).then_some(internal_res))?;
     }
     Some(end)
+}
+
+/// Put silicon above and below the alloy smelter and ores on its outer
+/// face. Both silicon producers take their own edge feeds, and both sit
+/// one tile back from the alloy collector.
+fn surge_sandwich(
+    strip: &mut Strip,
+    source: &Stage,
+    sink: &Stage,
+    side: i32,
+    y: i32,
+    rate: f64,
+    paired: bool,
+) -> Option<()> {
+    let surge_y = y + if paired { 2 } else { 0 };
+    let dir = if side == 1 { L } else { R };
+    strip.machine(sink, [side * 2, surge_y + 1]);
+    for (j, &(res, input)) in SURGE_INPUTS[..3].iter().enumerate() {
+        strip.inlet(res, input * 1.25 * rate, [4 * side, surge_y + j as i32], dir, false)?;
+    }
+    let si_x = if side == 1 { 2 } else { -3 };
+    let si_runs = if paired { rate } else { 2.0 * rate };
+    let upper = surge_y + 3;
+    for si_y in [paired.then_some(y), Some(upper)].into_iter().flatten() {
+        strip.machine(source, [si_x, si_y]);
+        for (j, &(res, input)) in SI_INPUTS.iter().enumerate() {
+            strip.inlet(res, input * si_runs, [4 * side, si_y + j as i32], dir, false)?;
+        }
+        strip.nodes.push([side, si_y]);
+    }
+    Some(())
 }
 
 fn surge_external_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, double: bool) -> Option<()> {
@@ -502,14 +603,14 @@ fn surge_external_row(strip: &mut Strip, fed: &Fed, od: Option<&Overdrive>, doub
     Some(())
 }
 
-fn build(family: Family, fed: &Fed, od: Option<&Overdrive>, double: bool) -> Option<Lay> {
+fn build(family: Family, fed: &Fed, od: Option<&Overdrive>, double: bool, sandwich: bool) -> Option<Lay> {
     let mut strip = Strip::default();
     match family {
         Family::Phase => phase_row(&mut strip, fed, od, double)?,
-        Family::Surge => { surge_row(&mut strip, fed, od, double)?; }
+        Family::Surge => { surge_row(&mut strip, fed, od, double, sandwich)?; }
         Family::SurgeExternal => surge_external_row(&mut strip, fed, od, double)?,
         Family::AlloyGlass => {
-            let end = surge_row(&mut strip, fed, None, double)?;
+            let end = surge_row(&mut strip, fed, None, double, sandwich)?;
             let kiln = fed.stages.iter().find(|s| s.block == "kiln")?;
             standard(kiln, "metaglass", 2.0, KILN_INPUTS, 2)?;
             let rate = fed.products.get("metaglass")?.rate;
@@ -532,7 +633,7 @@ fn build(family: Family, fed: &Fed, od: Option<&Overdrive>, double: bool) -> Opt
             // so fed.raw has coal/sand for BOTH silicon product and surge's silicon.
             // Use surge_row for surge-alloy (its silicon-smelters consume coal/sand for surge)
             // and small_row for the exported silicon!
-            let end = surge_row(&mut strip, fed, od, double)?;
+            let end = surge_row(&mut strip, fed, od, double, sandwich)?;
             let count = (si_rate / 1.5 - 1e-9).ceil() as i32;
             let si_end = small_row(&mut strip, si, SI_INPUTS, count, si_rate / (1.5 * f64::from(count)), end, double)?;
             strip.collector(fed, "silicon", end, si_end, U, 0.0)?;
@@ -580,12 +681,34 @@ mod tests {
     }
 
     #[test]
+    fn surge_sandwich_has_one_edge_inlet_per_ingredient_per_consumer() {
+        let si = stage("silicon-smelter", "silicon", 2, 1.0, SI_INPUTS, 1.5);
+        let surge = stage("surge-smelter", "surge-alloy", 3, 1.0, SURGE_INPUTS, 0.8);
+        let p = plan(
+            &[si, surge],
+            &indexmap! { "surge-alloy".into() => 9.6 },
+            &indexmap! { "silicon".into() => "silicon-smelter".into(), "surge-alloy".into() => "surge-smelter".into() },
+            &Default::default(),
+        ).unwrap();
+        let fed = feed(&p, 1.0, &Default::default());
+        let lay = build(Family::Surge, &fed, None, true, true).unwrap();
+        assert_eq!((lay.width, lay.height), (9, 42));
+        assert_eq!(lay.ports.items["sand"].len(), 24);
+        assert_eq!(lay.ports.items["lead"].len(), 12);
+        for port in lay.ports.items.values().flatten() {
+            assert!(port.at[0] == 0 && port.from == "west" || port.at[0] == 8 && port.from == "east");
+        }
+        assert_eq!(lay.ports.products["surge-alloy"].rate, 9.6);
+        assert!(lay.ports.excess.is_none());
+    }
+
+    #[test]
     fn direct_strips_build_and_balance_all_families() {
         // 1. Plain & fueled Phase
         let pw = stage("phase-weaver", "phase-fabric", 2, 1.0, PHASE_INPUTS, 0.5);
         let p = plan(&[pw], &indexmap! { "phase-fabric".into() => 120.0 }, &indexmap! { "phase-fabric".into() => "phase-weaver".into() }, &Default::default()).unwrap();
         let fed = feed(&p, 12.0, &Default::default());
-        let lay = build(Family::Phase, &fed, None, true).unwrap();
+        let lay = build(Family::Phase, &fed, None, true, false).unwrap();
         assert_eq!((lay.width, lay.height), (7, 25));
 
         let pw_od = stage("phase-weaver", "phase-fabric", 2, 2.5, PHASE_INPUTS, 0.5);
@@ -609,7 +732,7 @@ mod tests {
         fed_fuel.raw.insert("coal".into(), 0.55);
         fed_fuel.raw.insert("sand".into(), 10.0 * (120.0 / 13.0 + 0.55) + 1.1);
         fed_fuel.raw.insert("thorium".into(), 4.0 * (120.0 / 13.0 + 0.55));
-        let lay_fuel = build(Family::Phase, &fed_fuel, Some(&od_dome), true).unwrap();
+        let lay_fuel = build(Family::Phase, &fed_fuel, Some(&od_dome), true, false).unwrap();
         assert_eq!((lay_fuel.width, lay_fuel.height), (7, 19));
         assert!(lay_fuel.ports.products.contains_key("silicon"));
 
@@ -631,14 +754,21 @@ mod tests {
             &Default::default(),
         ).unwrap();
         let fed_proj = feed(&p_proj, 17.0, &Default::default());
-        let lay_proj = build(Family::Surge, &fed_proj, Some(&od_proj), true).unwrap();
+        let lay_proj = build(Family::Surge, &fed_proj, Some(&od_proj), true, false).unwrap();
         assert_eq!((lay_proj.width, lay_proj.height), (11, 20));
+
+        let compact = build(Family::Surge, &fed_proj, Some(&od_proj), true, true).unwrap();
+        assert_eq!((compact.width, compact.height), (9, 16));
+        assert_eq!(compact.tiles.iter().filter(|t| t.block == "silicon-smelter").count(), 8);
+        assert!(!compact.tiles.iter().any(|t| t.block == "container" || t.block == "unloader"));
+        assert_eq!(compact.ports.items["phase-fabric"][0].block, "armored-conveyor");
+        assert!(!compact.ports.items.contains_key("silicon"));
 
         // 3. SurgeExternal & AlloyGlass & GlassPhase
         let su_ext = stage("surge-smelter", "surge-alloy", 3, 1.0, SURGE_INPUTS, 0.8);
         let p_ext = plan(&[su_ext], &indexmap! { "surge-alloy".into() => 24.0 }, &indexmap! { "surge-alloy".into() => "surge-smelter".into() }, &Default::default()).unwrap();
         let fed_ext = feed(&p_ext, 3.0, &Default::default());
-        let lay_ext = build(Family::SurgeExternal, &fed_ext, None, true).unwrap();
+        let lay_ext = build(Family::SurgeExternal, &fed_ext, None, true, false).unwrap();
         assert_eq!((lay_ext.width, lay_ext.height), (11, 25));
 
         let si = stage("silicon-smelter", "silicon", 2, 1.0, SI_INPUTS, 1.5);
@@ -651,7 +781,7 @@ mod tests {
             &Default::default(),
         ).unwrap();
         let fed_ag = feed(&p_ag, 13.0, &Default::default());
-        let lay_ag = build(Family::AlloyGlass, &fed_ag, None, true).unwrap();
+        let lay_ag = build(Family::AlloyGlass, &fed_ag, None, true, false).unwrap();
         assert_eq!((lay_ag.width, lay_ag.height), (11, 57));
 
         let pw_gp = stage("phase-weaver", "phase-fabric", 2, 1.0, PHASE_INPUTS, 0.5);
@@ -663,7 +793,7 @@ mod tests {
             &Default::default(),
         ).unwrap();
         let fed_gp = feed(&p_gp, 3.0, &Default::default());
-        let lay_gp = build(Family::GlassPhase, &fed_gp, None, false).unwrap();
+        let lay_gp = build(Family::GlassPhase, &fed_gp, None, false, false).unwrap();
         assert_eq!((lay_gp.width, lay_gp.height), (4, 13));
     }
 }

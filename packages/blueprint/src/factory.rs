@@ -3020,6 +3020,7 @@ fn factory_once(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String
     }
     if !opts.erekir {
         tighten(&mut res, opts);
+        strips::prefer_surge_sandwich(plan, opts, &mut res);
     }
     Ok(Ok(res))
 }
