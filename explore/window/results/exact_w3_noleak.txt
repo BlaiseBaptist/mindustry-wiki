@@ -1,0 +1,30 @@
+w=3 k=1 min_len=3 area=9 area/k=9.000
+}VV
+<##
+.##
+
+w=3 k=2 min_len=5 area=15 area/k=7.500
+VV}##
+##.##
+##v<A
+
+w=3 k=3 min_len=8 area=24 area/k=8.000
+##^V.##{
+##^####{
+AA}##v..
+
+w=3 k=4 min_len=10 area=30 area/k=7.500
+VV}VVVV}##
+##.####.##
+##v####vA>
+
+w=3 k=5 min_len=13 area=39 area/k=7.800
+VV}VVVV}##^V{
+##.####v####{
+##v####vA.##.
+
+w=3 k=6 min_len=15 area=45 area/k=7.500
+VV}VVVV}####^.V
+##.####v####^##
+##v####vA.AA}##
+

@@ -1,0 +1,16 @@
+w=2 k=1 min_len=4 area=8 area/k=8.000
+}##>
+}##.
+
+w=2 k=2 min_len=7 area=14 area/k=7.000
+}##.##{
+}##v##{
+
+w=2 k=3 min_len=11 area=22 area/k=7.333
+}##.##{}##>
+}##v##{}##.
+
+w=2 k=4 min_len=14 area=28 area/k=7.000
+}##.##{}##.##{
+}##v##{}##v##{
+
