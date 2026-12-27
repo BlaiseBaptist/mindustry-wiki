@@ -441,6 +441,7 @@ test('one dome boosts a whole T5 line at half a unit per minute', {
       // Only raw items and the dome's own fuel come from outside, each through the edge.
       for (const [res, inlets] of Object.entries(ports.items)) {
         assert.ok(raw.includes(res), res);
+        assert.ok(inlets.filter(p => Math.abs(p.rate - 30) > 1e-9).length <= 1, `${unit}=${rate}: ${res} has several part-full inlets`);
         for (const { at: [x, y], rate: r, block } of inlets) {
           assert.ok(x === 0 || y === 0 || x === width - 1 || y === height - 1);
           assert.ok(r <= (block === 'phase-conveyor' ? 30 : 11));
@@ -483,16 +484,17 @@ test('one dome boosts a whole T4 line at up to 1.5 units per minute', {
       }
       assert.equal(cells.size, tiles.reduce((n, t) => n + t.size ** 2, 0));
       // A linked bridge accepts from every side but its link's. Nothing that
-      // discharges items may touch one, except the smelters handing silicon on.
+      // discharges items may touch one, except the smelters handing silicon on and
+      // the unloader that sends the press its coal, and nothing else.
       const contacts = [];
       for (const t of tiles.filter(t => t.config?.point && /^(bridge|phase)-conveyor$/.test(t.block))) {
         const [lx, ly] = t.config.point.map(Math.sign);
         for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (x !== lx || y !== ly) {
-          const block = cells.get(`${t.x + x},${t.y + y}`)?.block;
-          if (items.includes(block)) contacts.push(block);
+          const next = cells.get(`${t.x + x},${t.y + y}`);
+          if (items.includes(next?.block)) contacts.push(next.block + (next.block === 'unloader' ? `:${next.config?.item}` : ''));
         }
       }
-      assert.deepEqual([...new Set(contacts)], ['silicon-smelter']);
+      assert.deepEqual([...new Set(contacts)].sort(), ['silicon-smelter', 'unloader:coal']);
       // Water and cryofluid never share a neighbouring pipe with oil.
       for (const { at: [x, y] } of ports.liquids.oil) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const next = cells.get(`${x + i},${y + j}`);
