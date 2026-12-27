@@ -226,17 +226,6 @@ def closed_part(+g: +List<Bool>, +p: Bool, q: Maybe<&2, M.Part>) -> Bool:
     case o:
       True{}
 
-# Every part of the group hands items and looks only inside it.
-def closed_from(parts: +List<M.Part>, +g: +List<Bool>, +p: Bool, +k: Nat) -> Bool:
-  match parts:
-    case Nil{}:
-      True{}
-    case Con{+q, t}:
-      (Bool.not(has(g, p, k)) || closed_part(g, p, Some{q})) && closed_from(t, g, p, 1n+k)
-
-def closed(+g: +List<Bool>, +p: Bool, +parts: +List<M.Part>) -> Bool:
-  closed_from(parts, g, p, 0n)
-
 # ---- Cells of one group laid over others ----
 
 def first(+g: +List<Bool>) -> Bool:
@@ -248,6 +237,18 @@ def tail(g: +List<Bool>) -> +List<Bool>:
       Nil{}
     case Con{h, t}:
       t
+
+# Every part of the group hands items and looks only inside it. g0 is the
+# mask the exits are checked against; g walks along the parts.
+def closed_from(parts: +List<M.Part>, +g0: +List<Bool>, +g: +List<Bool>, +p: Bool) -> Bool:
+  match parts:
+    case Nil{}:
+      True{}
+    case Con{+q, t}:
+      (Bool.not(has(g, p, 0n)) || closed_part(g0, p, Some{q})) && closed_from(t, g0, tail(g), p)
+
+def closed(+g: +List<Bool>, +p: Bool, +parts: +List<M.Part>) -> Bool:
+  closed_from(parts, g, g, p)
 
 def front(b: +List<M.Cell>, x: M.Cell) -> M.Cell:
   match b:
@@ -1413,3 +1414,501 @@ def step_rel(+g: +List<Bool>, +p: Bool, w: M.Work, v: M.Work, u: M.Work, y: M.Wo
                 app_nil(keep(g, Bool.not(p), wt)), hut))),
           (hud,
         sums_step(p, ws, vs, us, ys, ww, vw, uw, yw, wl, vl, ul, yl, hs)))))))
+
+# ---- The update loop ----
+
+def le(a: Nat, b: Nat) -> Bool:
+  match a b:
+    case 0n b:
+      True{}
+    case 1n+x 0n:
+      False{}
+    case 1n+x 1n+y:
+      le(x, y)
+
+def le_refl(a: Nat) -> Yes(le(a, a)):
+  match a:
+    case 0n:
+      {==}
+    case 1n+x:
+      le_refl(x)
+
+def le_down(a: Nat, b: Nat, h: Yes(le(1n+a, b))) -> Yes(le(a, b)):
+  match a b:
+    case 0n b:
+      {==}
+    case 1n+x 0n:
+      h
+    case 1n+x 1n+y:
+      le_down(x, y, h)
+
+def or_false(b: Bool) -> {b || False{} == b : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def or_left_true(a: Bool, -b: Bool, ha: Yes(a), e: Yes(Bool.not(a) || b)) -> Yes(b):
+  match a:
+    case True{}:
+      e
+    case False{}:
+      Empty.absurd(Yes(b), true_not_false(Equal.sym(Bool, False{}, True{}, ha)))
+
+def no_other(+g: +List<Bool>, +p: Bool, +i: Nat, h: Yes(has(g, p, i))) -> No(has(g, Bool.not(p), i)):
+  %has_flip(g, p, i) : {_ == False{} : Bool}
+  %Equal.sym(Bool, has(g, p, i), True{}, h) : {Bool.not(_) == False{} : Bool}
+  {==}
+
+# The part at an index of a closed group is closed.
+def closed_get(parts: +List<M.Part>, +g0: +List<Bool>, +g: +List<Bool>, +p: Bool, +i: Nat,
+  h: Yes(closed_from(parts, g0, g, p)), hi: Yes(has(g, p, i))) ->
+    Yes(closed_part(g0, p, List.get(&2, M.Part, parts, i))):
+  match parts i:
+    case Nil{} _:
+      {==}
+    case Con{+q, +t} 0n:
+      or_left_true(has(g, p, 0n), closed_part(g0, p, Some{q}), hi,
+        M.left(Bool.not(has(g, p, 0n)) || closed_part(g0, p, Some{q}), closed_from(t, g0, tail(g), p), h))
+    case Con{+q, +t} 1n+j:
+      closed_get(t, g0, tail(g), p, j,
+        M.right(Bool.not(has(g, p, 0n)) || closed_part(g0, p, Some{q}), closed_from(t, g0, tail(g), p), h),
+        (%has_tail(g, p, j) : {_ == True{} : Bool}; hi))
+
+# Setting a cell in both lists sets it in the overlay.
+def set_both(a: +List<M.Cell>, +g: +List<Bool>, +p: Bool, +b: +List<M.Cell>, +i: Nat, +c: M.Cell) ->
+    {over(List.set(&2, M.Cell, a, i, c), g, p, List.set(&2, M.Cell, b, i, c)) ==
+      List.set(&2, M.Cell, over(a, g, p, b), i, c) : +List<M.Cell>}:
+  match a b i:
+    case Nil{} _ _:
+      {==}
+    case Con{+x, +t} Nil{} 0n:
+      %choose_same(M.same_bool(first(g), p), c) :
+        {_ <> over(t, tail(g), p, Nil{}) == c <> over(t, tail(g), p, Nil{}) : +List<M.Cell>}
+      {==}
+    case Con{+x, +t} Con{y, +u} 0n:
+      %choose_same(M.same_bool(first(g), p), c) :
+        {_ <> over(t, tail(g), p, u) == c <> over(t, tail(g), p, u) : +List<M.Cell>}
+      {==}
+    case Con{+x, +t} Nil{} 1n+j:
+      Equal.cong(+List<M.Cell>, +List<M.Cell>, r => choose(M.same_bool(first(g), p), x, x) <> r,
+        over(List.set(&2, M.Cell, t, j, c), tail(g), p, Nil{}), List.set(&2, M.Cell, over(t, tail(g), p, Nil{}), j, c),
+        set_both(t, tail(g), p, Nil{}, j, c))
+    case Con{+x, +t} Con{+y, +u} 1n+j:
+      Equal.cong(+List<M.Cell>, +List<M.Cell>, r => choose(M.same_bool(first(g), p), x, y) <> r,
+        over(List.set(&2, M.Cell, t, j, c), tail(g), p, List.set(&2, M.Cell, u, j, c)),
+        List.set(&2, M.Cell, over(t, tail(g), p, u), j, c),
+        set_both(t, tail(g), p, u, j, c))
+
+# Setting a cell outside the group does not show.
+def set_out(a: +List<M.Cell>, +g: +List<Bool>, +q: Bool, b: +List<M.Cell>, +i: Nat, +c: M.Cell,
+  h: No(has(g, q, i)), e: {len(a) == len(b) : Nat}) ->
+    {over(List.set(&2, M.Cell, a, i, c), g, q, b) == over(a, g, q, b) : +List<M.Cell>}:
+  match a b i:
+    case Nil{} _ _:
+      {==}
+    case Con{+x, +t} Nil{} 0n:
+      Empty.absurd({over(c <> t, g, q, Nil{}) == over(x <> t, g, q, Nil{}) : +List<M.Cell>},
+        A.succ_zero(len(t), e))
+    case Con{+x, +t} Con{+y, +u} 0n:
+      %Equal.sym(Bool, has(g, q, 0n), False{}, h) :
+        {choose(_, c, y) <> over(t, tail(g), q, u) == choose(_, x, y) <> over(t, tail(g), q, u) : +List<M.Cell>}
+      {==}
+    case Con{+x, +t} Nil{} 1n+j:
+      Empty.absurd({over(x <> List.set(&2, M.Cell, t, j, c), g, q, Nil{}) == over(x <> t, g, q, Nil{}) : +List<M.Cell>},
+        A.succ_zero(len(t), e))
+    case Con{+x, +t} Con{+y, +u} 1n+j:
+      Equal.cong(+List<M.Cell>, +List<M.Cell>, r => choose(M.same_bool(first(g), q), x, y) <> r,
+        over(List.set(&2, M.Cell, t, j, c), tail(g), q, u), over(t, tail(g), q, u),
+        set_out(t, tail(g), q, u, j, c, (%has_tail(g, q, j) : {_ == False{} : Bool}; h), A.succ_inj(len(t), len(u), e)))
+
+# The condition at a swap: the entries of each side keep the order they have
+# alone. Moving the last entry to the front is harmless for the group of the
+# sleeping belt when that entry is its own (or it has at most one entry left)
+# and for the other side when that entry is not its own (or it has at most one).
+def fair1(+g: +List<Bool>, +p: Bool, +t: +List<Nat>) -> Bool:
+  M.same_nats(keep(g, p, M.swap(t)), M.swap(keep(g, p, t))) &&
+    M.same_nats(keep(g, Bool.not(p), M.swap(t)), keep(g, Bool.not(p), t))
+
+def fair_sides(+g: +List<Bool>, +i: Nat, +t: +List<Nat>) -> Bool:
+  (Bool.not(has(g, True{}, i)) || fair1(g, True{}, t)) && (Bool.not(has(g, False{}, i)) || fair1(g, False{}, t))
+
+def fair_moved(+g: +List<Bool>, +i: Nat, r: M.Moved) -> Bool:
+  match r:
+    case M.Moved{c, x}:
+      Bool.not(M.asleep(c)) || fair_sides(g, i, todo_of(x))
+
+def fair_visit(cell: Maybe<&2, M.Cell>, part: Maybe<&2, M.Part>, +i: Nat, +fire: Bool, +g: +List<Bool>, w: M.Work) -> Bool:
+  match cell:
+    case None{}:
+      True{}
+    case Some{c}:
+      fair_moved(g, i, M.update(part, c, fire, w))
+
+# Every swap of the loop is harmless, and the loop ends before its fuel does.
+# Computed on the whole machine alone.
+def fair_run(fuel: Nat, +parts: +List<M.Part>, +fire: Bool, +g: +List<Bool>, w: M.Work) -> Bool:
+  match fuel:
+    case 0n:
+      match w:
+        case M.Work{c, d, Nil{}, s, wr, l}:
+          True{}
+        case M.Work{c, d, t, s, wr, l}:
+          False{}
+    case 1n+f:
+      match w:
+        case M.Work{c, d, Nil{}, s, wr, l}:
+          True{}
+        case M.Work{+cells, +done, Con{+i, +rest}, +sold, +wrong, +lost}:
+          fair_visit(List.get(&2, M.Cell, cells, i), List.get(&2, M.Part, parts, i), i, fire, g,
+              M.Work{cells, done, rest, sold, wrong, lost}) &&
+            fair_run(f, parts, fire, g, M.visit(List.get(&2, M.Cell, cells, i), List.get(&2, M.Part, parts, i), i, fire,
+              M.Work{cells, done, rest, sold, wrong, lost}))
+
+def pick(gone: Bool, +g: +List<Bool>, +p: Bool, +i: Nat, +t: +List<Nat>, hi: Yes(has(g, p, i)),
+  f: Yes(Bool.not(gone) || fair_sides(g, i, t))) -> Yes(Bool.not(gone) || fair1(g, p, t)):
+  match gone:
+    case False{}:
+      {==}
+    case True{}:
+      match p:
+        case True{}:
+          or_left_true(has(g, True{}, i), fair1(g, True{}, t), hi,
+            M.left(Bool.not(has(g, True{}, i)) || fair1(g, True{}, t), Bool.not(has(g, False{}, i)) || fair1(g, False{}, t), f))
+        case False{}:
+          or_left_true(has(g, False{}, i), fair1(g, False{}, t), hi,
+            M.right(Bool.not(has(g, True{}, i)) || fair1(g, True{}, t), Bool.not(has(g, False{}, i)) || fair1(g, False{}, t), f))
+
+# A belt or smelter of the group settles in the whole as in the group alone.
+def requeue_rel(gone: Bool, +c: M.Cell, +i: Nat, +g: +List<Bool>, +p: Bool, x: M.Work, v: M.Work, u: M.Work,
+  ok: StepRel(g, p, x, v, u), +hi: Yes(has(g, p, i)), +fair: Yes(Bool.not(gone) || fair1(g, p, todo_of(x)))) ->
+    StepRel(g, p, M.requeue(gone, c, i, x), M.requeue(gone, c, i, v), u):
+  match gone x v u:
+    case True{} M.Work{+xc, +xd, +xt, +xs, +xw, +xl} M.Work{+vc, +vd, +vt, +vs, +vw, +vl} M.Work{+uc, +ud, +ut, +us, +uw, +ul}:
+      (hvc, r1) = ok
+      (hvt, r2) = r1
+      (hvd, r3) = r2
+      (+huc, r4) = r3
+      (hut, r5) = r4
+      (hud, hs) = r5
+      +f1 = M.nats_sound(keep(g, p, M.swap(xt)), M.swap(keep(g, p, xt)),
+        M.left(M.same_nats(keep(g, p, M.swap(xt)), M.swap(keep(g, p, xt))),
+          M.same_nats(keep(g, Bool.not(p), M.swap(xt)), keep(g, Bool.not(p), xt)), fair))
+      +f2 = M.nats_sound(keep(g, Bool.not(p), M.swap(xt)), keep(g, Bool.not(p), xt),
+        M.right(M.same_nats(keep(g, p, M.swap(xt)), M.swap(keep(g, p, xt))),
+          M.same_nats(keep(g, Bool.not(p), M.swap(xt)), keep(g, Bool.not(p), xt)), fair))
+      (Equal.trans(+List<M.Cell>, over(List.set(&2, M.Cell, xc, i, c), g, p, List.set(&2, M.Cell, vc, i, c)),
+         List.set(&2, M.Cell, over(xc, g, p, vc), i, c), List.set(&2, M.Cell, vc, i, c),
+         set_both(xc, g, p, vc, i, c),
+         Equal.cong(+List<M.Cell>, +List<M.Cell>, r => List.set(&2, M.Cell, r, i, c), over(xc, g, p, vc), vc, hvc)),
+       (Equal.trans(+List<Nat>, keep(g, p, M.swap(xt)), M.swap(keep(g, p, xt)), M.swap(vt), f1,
+          Equal.cong(+List<Nat>, +List<Nat>, r => M.swap(r), keep(g, p, xt), vt, hvt)),
+        (hvd,
+       (Equal.trans(+List<M.Cell>, over(List.set(&2, M.Cell, xc, i, c), g, Bool.not(p), uc), over(xc, g, Bool.not(p), uc), uc,
+          set_out(xc, g, Bool.not(p), uc, i, c, no_other(g, p, i, hi), len_agree(xc, g, Bool.not(p), uc, huc)), huc),
+        (Equal.trans(+List<Nat>, keep(g, Bool.not(p), M.swap(xt)), keep(g, Bool.not(p), xt), ut, f2, hut),
+         (hud, hs))))))
+    case False{} M.Work{+xc, +xd, +xt, +xs, +xw, +xl} M.Work{+vc, +vd, +vt, +vs, +vw, +vl} M.Work{+uc, +ud, +ut, +us, +uw, +ul}:
+      (hvc, r1) = ok
+      (hvt, r2) = r1
+      (hvd, r3) = r2
+      (+huc, r4) = r3
+      (hut, r5) = r4
+      (hud, hs) = r5
+      (Equal.trans(+List<M.Cell>, over(List.set(&2, M.Cell, xc, i, c), g, p, List.set(&2, M.Cell, vc, i, c)),
+         List.set(&2, M.Cell, over(xc, g, p, vc), i, c), List.set(&2, M.Cell, vc, i, c),
+         set_both(xc, g, p, vc, i, c),
+         Equal.cong(+List<M.Cell>, +List<M.Cell>, r => List.set(&2, M.Cell, r, i, c), over(xc, g, p, vc), vc, hvc)),
+       (hvt,
+        (Equal.trans(+List<Nat>, keep(g, p, i <> xd), i <> keep(g, p, xd), i <> vd, keep_in(g, p, i, xd, hi),
+           Equal.cong(+List<Nat>, +List<Nat>, r => i <> r, keep(g, p, xd), vd, hvd)),
+       (Equal.trans(+List<M.Cell>, over(List.set(&2, M.Cell, xc, i, c), g, Bool.not(p), uc), over(xc, g, Bool.not(p), uc), uc,
+          set_out(xc, g, Bool.not(p), uc, i, c, no_other(g, p, i, hi), len_agree(xc, g, Bool.not(p), uc, huc)), huc),
+        (hut,
+         (Equal.trans(+List<Nat>, keep(g, Bool.not(p), i <> xd), keep(g, Bool.not(p), xd), ud, keep_out(g, p, i, xd, hi), hud),
+          hs))))))
+
+# A work with no entries and nothing counted, laid on w, is w.
+def blank(c: +List<M.Cell>) -> M.Work:
+  M.Work{c, Nil{}, Nil{}, 0n, False{}, False{}}
+
+def lift_base(+g: +List<Bool>, +p: Bool, w: M.Work, +xc: +List<M.Cell>, h: {over(xc, g, p, cells_of(w)) == cells_of(w) : +List<M.Cell>}) ->
+    {lift(g, p, w, blank(xc)) == w : M.Work}:
+  match w:
+    case M.Work{+c, +d, +t, +s, +wr, +l}:
+      %Equal.sym(+List<M.Cell>, over(xc, g, p, c), c, h) :
+        {M.Work{_, d, app(t, Nil{}), Nat.add(s, 0n), wr || False{}, l || False{}} == M.Work{c, d, t, s, wr, l} : M.Work}
+      %Equal.sym(+List<Nat>, app(t, Nil{}), t, app_nil(t)) :
+        {M.Work{c, d, _, Nat.add(s, 0n), wr || False{}, l || False{}} == M.Work{c, d, t, s, wr, l} : M.Work}
+      %Equal.sym(Nat, Nat.add(s, 0n), s, A.add_zero(s)) :
+        {M.Work{c, d, t, _, wr || False{}, l || False{}} == M.Work{c, d, t, s, wr, l} : M.Work}
+      %Equal.sym(Bool, wr || False{}, wr, or_false(wr)) :
+        {M.Work{c, d, t, s, _, l || False{}} == M.Work{c, d, t, s, wr, l} : M.Work}
+      %Equal.sym(Bool, l || False{}, l, or_false(l)) :
+        {M.Work{c, d, t, s, wr, _} == M.Work{c, d, t, s, wr, l} : M.Work}
+      {==}
+
+def settle_rel(+i: Nat, r: M.Moved, +g: +List<Bool>, +p: Bool, +w: M.Work, +v: M.Work, +u: M.Work,
+  ok: StepRel(g, p, w, v, u), +hi: Yes(has(g, p, i)), lr: LenV(r, lenw(w)),
+  fair: Yes(fair_moved(g, i, liftV(g, p, w, r)))) ->
+    StepRel(g, p, M.settle(i, liftV(g, p, w, r)), M.settle(i, liftV(g, p, v, r)), u):
+  match r:
+    case M.Moved{+c, +y}:
+      requeue_rel(M.asleep(c), c, i, g, p, lift(g, p, w, y), lift(g, p, v, y), u,
+        step_rel(g, p, w, v, u, y, ok, lr), hi,
+        pick(M.asleep(c), g, p, i, todo_of(lift(g, p, w, y)), hi, fair))
+
+def sums_lost(p: Bool, -ws: Nat, -vs: Nat, -us: Nat, -ww: Bool, -vw: Bool, -uw: Bool, -wl: Bool, -vl: Bool, +ul: Bool,
+  h: SumsPC(p, Cnt{ws, ww, wl}, Cnt{vs, vw, vl}, Cnt{us, uw, ul})) ->
+    SumsPC(p, Cnt{ws, ww, True{}}, Cnt{vs, vw, True{}}, Cnt{us, uw, ul}):
+  match p:
+    case True{}:
+      (es, r) = h
+      (ew, el) = r
+      (es, (ew, {==}))
+    case False{}:
+      (es, r) = h
+      (ew, el) = r
+      (es, (ew, Equal.sym(Bool, ul || True{}, True{}, or_true(ul))))
+
+# One visit of an entry of the group, to the whole and to the group alone.
+def visit_rel(cell: Maybe<&2, M.Cell>, +part: Maybe<&2, M.Part>, +i: Nat, +fire: Bool, +g: +List<Bool>, +p: Bool,
+  w: M.Work, v: M.Work, u: M.Work, +ok: StepRel(g, p, w, v, u), +hi: Yes(has(g, p, i)),
+  +cl: Yes(closed_part(g, p, part)), fair: Yes(fair_visit(cell, part, i, fire, g, w))) ->
+    StepRel(g, p, M.visit(cell, part, i, fire, w), M.visit(cell, part, i, fire, v), u):
+  match cell w v u:
+    case None{} M.Work{+wc, +wd, +wt, +ws, +ww, +wl} M.Work{+vc, +vd, +vt, +vs, +vw, +vl} M.Work{+uc, +ud, +ut, +us, +uw, +ul}:
+      (hvc, r1) = ok
+      (hvt, r2) = r1
+      (hvd, r3) = r2
+      (huc, r4) = r3
+      (hut, r5) = r4
+      (hud, hs) = r5
+      (hvc, (hvt,
+        (Equal.trans(+List<Nat>, keep(g, p, i <> wd), i <> keep(g, p, wd), i <> vd, keep_in(g, p, i, wd, hi),
+           Equal.cong(+List<Nat>, +List<Nat>, r => i <> r, keep(g, p, wd), vd, hvd)),
+        (huc, (hut,
+          (Equal.trans(+List<Nat>, keep(g, Bool.not(p), i <> wd), keep(g, Bool.not(p), wd), ud,
+             keep_out(g, p, i, wd, hi), hud),
+           sums_lost(p, ws, vs, us, ww, vw, uw, wl, vl, ul, hs)))))))
+    case Some{+c} +w +v +u:
+      (+hvc, rest0) = ok
+      +ew = lift_base(g, p, w, cells_of(w), over_self(cells_of(w), g, p))
+      +ev = lift_base(g, p, v, cells_of(w), hvc)
+      %ew : StepRel(g, p, M.settle(i, M.update(part, c, fire, _)), M.settle(i, M.update(part, c, fire, v)), u)
+      %ev : StepRel(g, p, M.settle(i, M.update(part, c, fire, lift(g, p, w, blank(cells_of(w))))), M.settle(i, M.update(part, c, fire, _)), u)
+      %update_lift(part, c, fire, g, p, w, blank(cells_of(w)), cl) :
+        StepRel(g, p, M.settle(i, _), M.settle(i, M.update(part, c, fire, lift(g, p, v, blank(cells_of(w))))), u)
+      %update_lift(part, c, fire, g, p, v, blank(cells_of(w)), cl) :
+        StepRel(g, p, M.settle(i, liftV(g, p, w, M.update(part, c, fire, blank(cells_of(w))))), M.settle(i, _), u)
+      settle_rel(i, M.update(part, c, fire, blank(cells_of(w))), g, p, w, v, u, ok, hi,
+        len_update(part, c, fire, blank(cells_of(w)), len(cells_of(w)), {==}),
+        (%Equal.sym(M.Moved, liftV(g, p, w, M.update(part, c, fire, blank(cells_of(w)))),
+            M.update(part, c, fire, lift(g, p, w, blank(cells_of(w)))),
+            update_lift(part, c, fire, g, p, w, blank(cells_of(w)), cl)) : Yes(fair_moved(g, i, _));
+         %Equal.sym(M.Work, lift(g, p, w, blank(cells_of(w))), w, ew) : Yes(fair_moved(g, i, M.update(part, c, fire, _)));
+         fair))
+
+# One pass of the loop: the first entry visited.
+def step1(+parts: +List<M.Part>, +fire: Bool, w: M.Work) -> M.Work:
+  match w:
+    case M.Work{c, d, Nil{}, s, wr, l}:
+      M.Work{c, d, Nil{}, s, wr, l}
+    case M.Work{+c, d, Con{+i, r}, s, wr, l}:
+      M.visit(List.get(&2, M.Cell, c, i), List.get(&2, M.Part, parts, i), i, fire, M.Work{c, d, r, s, wr, l})
+
+def run_nil0(fuel: Nat, +parts: +List<M.Part>, +fire: Bool, +c: +List<M.Cell>, +d: +List<Nat>, +s: Nat, +wr: Bool, +l: Bool) ->
+    {M.run(fuel, parts, fire, M.Work{c, d, Nil{}, s, wr, l}) == M.Work{c, d, Nil{}, s, wr, l} : M.Work}:
+  match fuel:
+    case 0n:
+      {==}
+    case 1n+f:
+      {==}
+
+def run_nil(fuel: Nat, +parts: +List<M.Part>, +fire: Bool, w: M.Work, e: {todo_of(w) == Nil{} : +List<Nat>}) ->
+    {M.run(fuel, parts, fire, w) == w : M.Work}:
+  match w:
+    case M.Work{+c, +d, +t, +s, +wr, +l}:
+      %Equal.sym(+List<Nat>, t, Nil{}, e) : {M.run(fuel, parts, fire, M.Work{c, d, _, s, wr, l}) == M.Work{c, d, _, s, wr, l} : M.Work}
+      run_nil0(fuel, parts, fire, c, d, s, wr, l)
+
+def run_one(fv: Nat, +f: Nat, +parts: +List<M.Part>, +fire: Bool, w: M.Work, +i: Nat, +r: +List<Nat>,
+  e: {todo_of(w) == i <> r : +List<Nat>}, lv: Yes(le(1n+f, fv))) ->
+    M.Both(Yes(le(f, A.pred(fv))), {M.run(A.pred(fv), parts, fire, step1(parts, fire, w)) == M.run(fv, parts, fire, w) : M.Work}):
+  match fv w:
+    case 0n w:
+      Empty.absurd(M.Both(Yes(le(f, 0n)), {M.run(0n, parts, fire, step1(parts, fire, w)) == M.run(0n, parts, fire, w) : M.Work}),
+        true_not_false(Equal.sym(Bool, False{}, True{}, lv)))
+    case 1n+k M.Work{+c, +d, +t, +s, +wr, +l}:
+      %Equal.sym(+List<Nat>, t, i <> r, e) :
+        M.Both(Yes(le(f, k)), {M.run(k, parts, fire, step1(parts, fire, M.Work{c, d, _, s, wr, l})) ==
+          M.run(1n+k, parts, fire, M.Work{c, d, _, s, wr, l}) : M.Work})
+      (lv, {==})
+
+# The group's side of one pass on an entry of the group.
+def pop_side(+p: Bool, +f: Nat, +fv: Nat, +parts: +List<M.Part>, +fire: Bool, +g: +List<Bool>, +i: Nat, +rest: +List<Nat>,
+  +wc: +List<M.Cell>, +wd: +List<Nat>, +ws: Nat, +ww: Bool, +wl: Bool, v: M.Work, u: M.Work,
+  ok: StepRel(g, p, M.Work{wc, wd, i <> rest, ws, ww, wl}, v, u), +hi: Yes(has(g, p, i)), lv: Yes(le(1n+f, fv)),
+  cl: Yes(closed(g, p, parts)),
+  fair: Yes(fair_visit(List.get(&2, M.Cell, wc, i), List.get(&2, M.Part, parts, i), i, fire, g, M.Work{wc, wd, rest, ws, ww, wl}))) ->
+    M.Both(StepRel(g, p, M.visit(List.get(&2, M.Cell, wc, i), List.get(&2, M.Part, parts, i), i, fire, M.Work{wc, wd, rest, ws, ww, wl}),
+        step1(parts, fire, v), u),
+      M.Both(Yes(le(f, A.pred(fv))), {M.run(A.pred(fv), parts, fire, step1(parts, fire, v)) == M.run(fv, parts, fire, v) : M.Work})):
+  match v:
+    case M.Work{+vc, +vd, +vt, +vs, +vw, +vl}:
+      (+hvc, r1) = ok
+      (+hvt, r2) = r1
+      (hvd, r3) = r2
+      (huc, r4) = r3
+      (hut, r5) = r4
+      (hud, hs) = r5
+      +et = Equal.trans(+List<Nat>, i <> keep(g, p, rest), keep(g, p, i <> rest), vt,
+        Equal.sym(+List<Nat>, keep(g, p, i <> rest), i <> keep(g, p, rest), keep_in(g, p, i, rest, hi)), hvt)
+      +eg = Equal.trans(Maybe<&2, M.Cell>, List.get(&2, M.Cell, wc, i), List.get(&2, M.Cell, over(wc, g, p, vc), i),
+        List.get(&2, M.Cell, vc, i),
+        Equal.sym(Maybe<&2, M.Cell>, List.get(&2, M.Cell, over(wc, g, p, vc), i), List.get(&2, M.Cell, wc, i),
+          get_over(wc, g, p, vc, i, hi)),
+        Equal.cong(+List<M.Cell>, Maybe<&2, M.Cell>, r => List.get(&2, M.Cell, r, i), over(wc, g, p, vc), vc, hvc))
+      %et : M.Both(StepRel(g, p, M.visit(List.get(&2, M.Cell, wc, i), List.get(&2, M.Part, parts, i), i, fire,
+          M.Work{wc, wd, rest, ws, ww, wl}), step1(parts, fire, M.Work{vc, vd, _, vs, vw, vl}), u),
+        M.Both(Yes(le(f, A.pred(fv))), {M.run(A.pred(fv), parts, fire, step1(parts, fire, M.Work{vc, vd, _, vs, vw, vl})) ==
+          M.run(fv, parts, fire, M.Work{vc, vd, _, vs, vw, vl}) : M.Work}))
+      %eg : M.Both(StepRel(g, p, M.visit(List.get(&2, M.Cell, wc, i), List.get(&2, M.Part, parts, i), i, fire,
+          M.Work{wc, wd, rest, ws, ww, wl}), M.visit(_, List.get(&2, M.Part, parts, i), i, fire,
+          M.Work{vc, vd, keep(g, p, rest), vs, vw, vl}), u),
+        M.Both(Yes(le(f, A.pred(fv))), {M.run(A.pred(fv), parts, fire, step1(parts, fire, M.Work{vc, vd, i <> keep(g, p, rest), vs, vw, vl})) ==
+          M.run(fv, parts, fire, M.Work{vc, vd, i <> keep(g, p, rest), vs, vw, vl}) : M.Work}))
+      (visit_rel(List.get(&2, M.Cell, wc, i), List.get(&2, M.Part, parts, i), i, fire, g, p,
+         M.Work{wc, wd, rest, ws, ww, wl}, M.Work{vc, vd, keep(g, p, rest), vs, vw, vl}, u,
+         (hvc, ({==}, (hvd, (huc,
+           (Equal.trans(+List<Nat>, keep(g, Bool.not(p), rest), keep(g, Bool.not(p), i <> rest), todo_of(u),
+              Equal.sym(+List<Nat>, keep(g, Bool.not(p), i <> rest), keep(g, Bool.not(p), rest), keep_out(g, p, i, rest, hi)), hut),
+            (hud, hs)))))),
+         hi, closed_get(parts, g, g, p, i, cl, hi), fair),
+       run_one(fv, f, parts, fire, M.Work{vc, vd, i <> keep(g, p, rest), vs, vw, vl}, i, keep(g, p, rest), {==}, lv))
+
+def nfuel(hb: Bool, n: Nat) -> Nat:
+  match hb:
+    case True{}:
+      A.pred(n)
+    case False{}:
+      n
+
+def nwork(hb: Bool, +parts: +List<M.Part>, +fire: Bool, w: M.Work) -> M.Work:
+  match hb:
+    case True{}:
+      step1(parts, fire, w)
+    case False{}:
+      w
+
+def RunRel(+g: +List<Bool>, +parts: +List<M.Part>, +fire: Bool, +hb: Bool, +f: Nat, +fa: Nat, +fb: Nat,
+  +w: M.Work, +a: M.Work, +b: M.Work) -> Data:
+  M.Both(Rel(g, w, nwork(hb, parts, fire, a), nwork(Bool.not(hb), parts, fire, b)),
+  M.Both(Yes(le(f, nfuel(hb, fa))),
+  M.Both(Yes(le(f, nfuel(Bool.not(hb), fb))),
+  M.Both({M.run(nfuel(hb, fa), parts, fire, nwork(hb, parts, fire, a)) == M.run(fa, parts, fire, a) : M.Work},
+    {M.run(nfuel(Bool.not(hb), fb), parts, fire, nwork(Bool.not(hb), parts, fire, b)) == M.run(fb, parts, fire, b) : M.Work}))))
+
+def pack_t(-S: Data, -L: Data, -E: Data, -X: Data, -Y: Data, x: X, y: Y, sr: M.Both(S, M.Both(L, E))) ->
+    M.Both(S, M.Both(L, M.Both(X, M.Both(E, Y)))):
+  (s1, s2) = sr
+  (l, e) = s2
+  (s1, (l, (x, (e, y))))
+
+def pack_f(-S: Data, -S2: Data, -L: Data, -E: Data, -X: Data, -Y: Data, k: S -> S2, x: X, y: Y, sr: M.Both(S, M.Both(L, E))) ->
+    M.Both(S2, M.Both(X, M.Both(L, M.Both(Y, E)))):
+  (s1, s2) = sr
+  (l, e) = s2
+  (k(s1), (x, (l, (y, e))))
+
+def other_side(+g: +List<Bool>, +i: Nat, e: {has(g, True{}, i) == False{} : Bool}) -> Yes(has(g, False{}, i)):
+  %has_flip(g, True{}, i) : {_ == True{} : Bool}
+  %Equal.sym(Bool, has(g, True{}, i), False{}, e) : {Bool.not(_) == True{} : Bool}
+  {==}
+
+# One pass of the whole, on whichever side its entry is.
+def pop_rel(+g: +List<Bool>, +i: Nat, hb: Bool, +e: {has(g, True{}, i) == hb : Bool}, +f: Nat, +fa: Nat, +fb: Nat,
+  +parts: +List<M.Part>, +fire: Bool, +rest: +List<Nat>, +wc: +List<M.Cell>, +wd: +List<Nat>, +ws: Nat, +ww: Bool, +wl: Bool,
+  +a: M.Work, +b: M.Work, rel: Rel(g, M.Work{wc, wd, i <> rest, ws, ww, wl}, a, b),
+  fair: Yes(fair_visit(List.get(&2, M.Cell, wc, i), List.get(&2, M.Part, parts, i), i, fire, g, M.Work{wc, wd, rest, ws, ww, wl})),
+  la: Yes(le(1n+f, fa)), lb: Yes(le(1n+f, fb)), ct: Yes(closed(g, True{}, parts)), cf: Yes(closed(g, False{}, parts))) ->
+    RunRel(g, parts, fire, hb, f, fa, fb,
+      M.visit(List.get(&2, M.Cell, wc, i), List.get(&2, M.Part, parts, i), i, fire, M.Work{wc, wd, rest, ws, ww, wl}), a, b):
+  match hb:
+    case True{}:
+      pack_t(
+        StepRel(g, True{}, M.visit(List.get(&2, M.Cell, wc, i), List.get(&2, M.Part, parts, i), i, fire, M.Work{wc, wd, rest, ws, ww, wl}),
+          step1(parts, fire, a), b),
+        Yes(le(f, A.pred(fa))),
+        {M.run(A.pred(fa), parts, fire, step1(parts, fire, a)) == M.run(fa, parts, fire, a) : M.Work},
+        Yes(le(f, fb)), {M.run(fb, parts, fire, b) == M.run(fb, parts, fire, b) : M.Work},
+        le_down(f, fb, lb), {==},
+        pop_side(True{}, f, fa, parts, fire, g, i, rest, wc, wd, ws, ww, wl, a, b, rel, e, la, ct, fair))
+    case False{}:
+      +hi = other_side(g, i, e)
+      +V = M.visit(List.get(&2, M.Cell, wc, i), List.get(&2, M.Part, parts, i), i, fire, M.Work{wc, wd, rest, ws, ww, wl})
+      pack_f(
+        StepRel(g, False{}, V, step1(parts, fire, b), a),
+        Rel(g, V, a, step1(parts, fire, b)),
+        Yes(le(f, A.pred(fb))),
+        {M.run(A.pred(fb), parts, fire, step1(parts, fire, b)) == M.run(fb, parts, fire, b) : M.Work},
+        Yes(le(f, fa)), {M.run(fa, parts, fire, a) == M.run(fa, parts, fire, a) : M.Work},
+        r => unturn(g, V, a, step1(parts, fire, b), r),
+        le_down(f, fa, la), {==},
+        pop_side(False{}, f, fb, parts, fire, g, i, rest, wc, wd, ws, ww, wl, b, a,
+          turn(g, M.Work{wc, wd, i <> rest, ws, ww, wl}, a, b, rel), hi, lb, cf, fair))
+
+def idle(+fa: Nat, +fb: Nat, +parts: +List<M.Part>, +fire: Bool, +g: +List<Bool>, +c: +List<M.Cell>, +d: +List<Nat>, +s: Nat,
+  +wr: Bool, +l: Bool, +a: M.Work, +b: M.Work, +rel: Rel(g, M.Work{c, d, Nil{}, s, wr, l}, a, b)) ->
+    Rel(g, M.Work{c, d, Nil{}, s, wr, l}, M.run(fa, parts, fire, a), M.run(fb, parts, fire, b)):
+  (r1, r2) = rel
+  (hat, r3) = r2
+  (r4, r5) = r3
+  (r6, r7) = r5
+  (hbt, r8) = r7
+  %Equal.sym(M.Work, M.run(fa, parts, fire, a), a, run_nil(fa, parts, fire, a, Equal.sym(+List<Nat>, Nil{}, todo_of(a), hat))) :
+    Rel(g, M.Work{c, d, Nil{}, s, wr, l}, _, M.run(fb, parts, fire, b))
+  %Equal.sym(M.Work, M.run(fb, parts, fire, b), b, run_nil(fb, parts, fire, b, Equal.sym(+List<Nat>, Nil{}, todo_of(b), hbt))) :
+    Rel(g, M.Work{c, d, Nil{}, s, wr, l}, a, _)
+  rel
+
+def finish_step(+g: +List<Bool>, +parts: +List<M.Part>, +fire: Bool, +hb: Bool, +f: Nat, +fa: Nat, +fb: Nat,
+  +v: M.Work, +a: M.Work, +b: M.Work, pr: RunRel(g, parts, fire, hb, f, fa, fb, v, a, b),
+  k: Rel(g, v, nwork(hb, parts, fire, a), nwork(Bool.not(hb), parts, fire, b)) -> Yes(le(f, nfuel(hb, fa))) ->
+    Yes(le(f, nfuel(Bool.not(hb), fb))) ->
+    Rel(g, M.run(f, parts, fire, v), M.run(nfuel(hb, fa), parts, fire, nwork(hb, parts, fire, a)),
+      M.run(nfuel(Bool.not(hb), fb), parts, fire, nwork(Bool.not(hb), parts, fire, b)))) ->
+    Rel(g, M.run(f, parts, fire, v), M.run(fa, parts, fire, a), M.run(fb, parts, fire, b)):
+  (r, p1) = pr
+  (x, p2) = p1
+  (y, p3) = p2
+  (eqa, eqb) = p3
+  %eqa : Rel(g, M.run(f, parts, fire, v), _, M.run(fb, parts, fire, b))
+  %eqb : Rel(g, M.run(f, parts, fire, v), M.run(nfuel(hb, fa), parts, fire, nwork(hb, parts, fire, a)), _)
+  k(r, x, y)
+
+# The loop of the whole, if fair, is the loops of its groups alone.
+def run_rel(fuel: Nat, +fa: Nat, +fb: Nat, +parts: +List<M.Part>, +fire: Bool, +g: +List<Bool>, w: M.Work, +a: M.Work, +b: M.Work,
+  +rel: Rel(g, w, a, b), +fair: Yes(fair_run(fuel, parts, fire, g, w)), la: Yes(le(fuel, fa)), lb: Yes(le(fuel, fb)),
+  +ct: Yes(closed(g, True{}, parts)), +cf: Yes(closed(g, False{}, parts))) ->
+    Rel(g, M.run(fuel, parts, fire, w), M.run(fa, parts, fire, a), M.run(fb, parts, fire, b)):
+  match fuel w:
+    case 0n M.Work{+c, +d, Nil{}, +s, +wr, +l}:
+      idle(fa, fb, parts, fire, g, c, d, s, wr, l, a, b, rel)
+    case 0n M.Work{c, d, Con{i, t}, s, wr, l}:
+      Empty.absurd(Rel(g, M.run(0n, parts, fire, M.Work{c, d, Con{i, t}, s, wr, l}), M.run(fa, parts, fire, a), M.run(fb, parts, fire, b)),
+        true_not_false(Equal.sym(Bool, False{}, True{}, fair)))
+    case 1n+f M.Work{+c, +d, Nil{}, +s, +wr, +l}:
+      idle(fa, fb, parts, fire, g, c, d, s, wr, l, a, b, rel)
+    case 1n++f M.Work{+wc, +wd, Con{+i, +rest}, +ws, +ww, +wl}:
+      +V = M.visit(List.get(&2, M.Cell, wc, i), List.get(&2, M.Part, parts, i), i, fire, M.Work{wc, wd, rest, ws, ww, wl})
+      +hb = has(g, True{}, i)
+      finish_step(g, parts, fire, hb, f, fa, fb, V, a, b,
+        pop_rel(g, i, hb, {==}, f, fa, fb, parts, fire, rest, wc, wd, ws, ww, wl, a, b, rel,
+          M.left(fair_visit(List.get(&2, M.Cell, wc, i), List.get(&2, M.Part, parts, i), i, fire, g, M.Work{wc, wd, rest, ws, ww, wl}),
+            fair_run(f, parts, fire, g, V), fair), la, lb, ct, cf),
+        r => x => y => run_rel(f, nfuel(hb, fa), nfuel(Bool.not(hb), fb), parts, fire, g, V,
+          nwork(hb, parts, fire, a), nwork(Bool.not(hb), parts, fire, b), r,
+          M.right(fair_visit(List.get(&2, M.Cell, wc, i), List.get(&2, M.Part, parts, i), i, fire, g, M.Work{wc, wd, rest, ws, ww, wl}),
+            fair_run(f, parts, fire, g, V), fair), x, y, ct, cf))
