@@ -272,7 +272,7 @@ pub(super) fn pack_12w_compact(fed: &Fed, shelf: Shelf) -> Option<Lay> {
         pk.raw(glass, "lead", 2.0);
     }
 
-    if !pk.valid || !wire_unit_banks(&mut pk, &chain, fed, false, false) {
+    if !pk.valid || !wire_unit_banks(&mut pk, &chain, fed, false) {
         return None;
     }
     finish_pack(pk, res, product.rate)

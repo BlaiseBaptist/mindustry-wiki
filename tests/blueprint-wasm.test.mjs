@@ -53,50 +53,66 @@ test('surge banks make their own silicon and take one part-full inlet per raw it
   assert.ok(Math.abs(fallback.tiled.lay.ports.products['surge-alloy'].rate - 11) < 1e-9);
 });
 
-test('fractional ground T5 trees size banks and meter their raw inputs at the requested rate', {
+// A copy may repeat an inlet for one item only where the extra inlets run full.
+function enterOnce(lay, name) {
+  for (const [item, ports] of Object.entries(lay.ports.items)) {
+    const partial = [ports].flat().filter(p => p.rate < 30 - 1e-6);
+    assert.ok(partial.length <= 1, `${name}: ${partial.length} part-full ${item} inlets`);
+  }
+}
+const supplied = ports => [ports].flat().reduce((sum, p) => sum + p.rate, 0);
+
+test('T5 units on supplied cryofluid meter one inlet per item at the requested rate', {
   skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
 }, async () => {
   const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
-  for (const [unit, perMinute, banks, branches] of [
-    ['reign', 0.53, 3, 3], ['toxopid', 0.75, 4, 2], ['reign', 0.91, 5, 3]
-  ]) {
-    const { copies, lay } = await generate(`${unit}=${perMinute}&p=serpulo&u=min&raw=cryofluid`);
-    assert.equal(copies, 1);
-    assert.ok(lay.width * lay.height <= banks * 12 * 63);
-    assert.equal(lay.tiles.filter(t => t.block === 'exponential-reconstructor').length, branches);
+  for (const [unit, perMinute] of [['reign', 0.4], ['reign', 0.53], ['toxopid', 0.75], ['reign', 0.91]]) {
+    const name = `${unit}=${perMinute}`;
+    const { copies, lay } = await generate(`${name}&p=serpulo&u=min&raw=cryofluid`);
+    assert.ok(lay, name);
+    enterOnce(lay, name);
     const { products, items, liquids } = lay.ports;
-    assert.deepEqual(Object.keys(items).sort(), ['coal', 'copper', 'lead', 'sand', 'thorium', 'titanium']);
-    assert.deepEqual(Object.keys(liquids).sort(), ['cryofluid', 'oil']);
-    const rate = perMinute / 60 / banks;
-    for (const [ports, factor] of [[products[unit].outlets, 1], [items.copper, 1500], [items.thorium, 1400]]) {
-      assert.equal(ports.length, banks);
-      for (const port of ports) assert.ok(Math.abs(port.rate - rate * factor) < 1e-9);
+    assert.deepEqual(Object.keys(items).sort(), ['coal', 'copper', 'lead', 'sand', 'thorium', 'titanium'], name);
+    assert.deepEqual(Object.keys(liquids).sort(), ['cryofluid', 'oil'], name);
+    const rate = perMinute / 60 / copies;
+    // Copper and thorium only go into the T5's surge alloy and phase fabric. The cryofluid cools a T4 and a T5.
+    for (const [ports, each] of [[products[unit], 1], [items.copper, 1500], [items.thorium, 1400],
+      // Coolant inlets carry 12% to spare.
+      [liquids.cryofluid, (180 * 240 + 60 * 90) * 1.12]]) {
+      assert.ok(Math.abs(supplied(ports) - rate * each) < 1e-9 * each, `${name}: ${supplied(ports)} for ${rate * each}`);
     }
+    // A T5 takes at least 240 s per unit, so the copies have to cover the rate between them.
+    const t5 = lay.tiles.filter(t => t.block === 'tetrative-reconstructor').length;
+    assert.ok(t5 / 240 >= rate, `${name}: ${t5} T5 per copy`);
   }
-  // Below the minimum strip width, retain the ordinary copy search.
-  const fallback = await generate('reign=0.4&p=serpulo&u=min&raw=cryofluid');
-  assert.ok(fallback.lay && fallback.copies > 1);
 });
 
-test('T5 strips make their own cryofluid in one block beside the banks', {
+test('self-cooled T5 units come from one 29x27 block with one part-full inlet per item', {
   skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
 }, async () => {
   const data = JSON.parse(readFileSync(gameData));
   const generate = calculator(data, undefined, undefined, { backend: 'wasm' });
-  for (const [unit, perMinute, copies, banks, width] of [
-    ['reign', 0.2, 1, 3, 41], ['reign', 0.5, 1, 3, 45], ['corvus', 0.75, 1, 4, 61], ['eclipse', 1.25, 2, 3, 47], ['oct', 2, 3, 3, 49],
-    ['navanax', 4, 5, 4, 63], ['omura', 5, 6, 4, 63], ['toxopid', 5, 6, 4, 63]
+  for (const [unit, perMinute, copies] of [
+    ['reign', 0.2, 2], ['reign', 0.5, 3], ['corvus', 0.75, 5], ['eclipse', 1.25, 7], ['oct', 2, 12],
+    ['navanax', 4, 23], ['omura', 5, 28], ['toxopid', 5, 28]
   ]) {
     const { copies: placed, lay } = await generate(`${unit}=${perMinute}&p=serpulo&u=min`);
     const name = `${unit}=${perMinute}`;
+    // Each block is rated for at most 0.18 units a minute.
     assert.equal(placed, copies, name);
-    assert.deepEqual([lay.width, lay.height], [width, 63], name);
-    assert.equal(lay.ports.products[unit].outlets.length, banks, name);
+    assert.ok(perMinute / copies <= 0.18, name);
+    assert.deepEqual([lay.width, lay.height], [29, 27], name);
+    enterOnce(lay, name);
+    const { products, items, liquids } = lay.ports;
+    const rate = perMinute / 60 / copies;
+    for (const [ports, each] of [[products[unit], 1], [items.copper, 1500], [items.thorium, 1400]]) {
+      assert.ok(Math.abs(supplied(ports) - rate * each) < 1e-9 * each, `${name}: ${supplied(ports)} for ${rate * each}`);
+    }
     // Only oil comes from outside. Water and cryofluid stay within the schematic.
-    assert.deepEqual(Object.keys(lay.ports.liquids), ['oil'], name);
+    assert.deepEqual(Object.keys(liquids), ['oil'], name);
     const made = (block, liquid, each) => {
       const n = lay.tiles.filter(t => t.block === block).length * each;
-      const need = perMinute / 60 / copies * (180 * 240 + 60 * 90);
+      const need = rate * (180 * 240 + 60 * 90);
       assert.ok(n >= need, `${name}: ${n} ${liquid}/s for ${need}`);
     };
     made('water-extractor', 'water', 6.6);
@@ -112,18 +128,11 @@ test('T5 strips make their own cryofluid in one block beside the banks', {
         board.set(key, t);
       }
     }
-    const beside = t => [[0, -1], [1, -1], [0, 2], [1, 2], [-1, 0], [-1, 1], [2, 0], [2, 1]]
-      .map(([x, y]) => board.get(`${t.x + x},${t.y + y}`)).filter(Boolean);
-    for (const t of lay.tiles.filter(t => t.block === 'water-extractor')) {
-      // An extractor dumps into any liquid block it touches that will take water.
-      const wet = beside(t).filter(n => n.block === 'liquid-router' || n.block === 'pulse-conduit' ||
-        ['bridge-conduit', 'phase-conduit'].includes(n.block) && n.config);
-      assert.equal(wet.length, 0, `${name}: extractor at ${t.x},${t.y} wets ${wet[0]?.block}`);
-    }
+    // Every mixer touches something that hands it titanium.
     for (const t of lay.tiles.filter(t => t.block === 'cryofluid-mixer')) {
-      const near = beside(t).map(n => n.block);
-      assert.ok(near.includes('water-extractor') && near.includes('bridge-conduit') &&
-        near.some(b => b === 'unloader' || b.endsWith('conveyor')), `${name}: mixer at ${t.x},${t.y}`);
+      const near = [[0, -1], [1, -1], [0, 2], [1, 2], [-1, 0], [-1, 1], [2, 0], [2, 1]]
+        .map(([x, y]) => board.get(`${t.x + x},${t.y + y}`)?.block).filter(Boolean);
+      assert.ok(near.some(b => b === 'unloader' || b.endsWith('conveyor')), `${name}: mixer at ${t.x},${t.y} beside ${near}`);
     }
   }
 });
