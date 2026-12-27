@@ -87,12 +87,13 @@ fn nominal_scepter_brings_each_raw_item_in_once() {
     assert!(inlets_packed(&lay));
     assert_eq!(lay.ports.items.len(), 4);
     // Per unit: 1030 silicon and 40 graphite. Their coal meters the output, so it is exact.
-    // Everything else has 8% to fill the buffers. The mixers' titanium allows for
-    // 20% more cryofluid than the average.
+    // Sand and titanium have 8% to fill the buffers. The mixers' titanium allows for
+    // 20% more cryofluid than the average. The dagger's lead comes on top of the most a
+    // kiln can take, 2/s, or the kiln would starve the ground factory.
     for (item, cost) in [
         ("coal", 1110.0),
         ("sand", 2.0 * 1030.0 * 1.08 + 40.0 * 1.08),
-        ("lead", 50.0 * 1.08),
+        ("lead", 10.0 + 2.0 * 180.0),
         ("titanium", (750.0 + 80.0 + 1300.0) * 1.08 + 225.0 * 1.2),
     ] {
         let ports = &lay.ports.items[item];
