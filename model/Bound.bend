@@ -2366,3 +2366,205 @@ def update2_ok(part: Maybe<&2, M.Part>, c: M.Cell, +P: +List<M.Part>, +e: Maybe<
           moved_stay(P, e, M.Belt{load, low, nap}, w, sc, fine)
         case M.Still{}:
           moved_stay(P, e, M.Still{}, w, sc, fine)
+
+# ---- One visit: potential, coal and the queue together ----
+
+def SetOk(+P: +List<M.Part>, +i: Nat, +w0: M.Work, +base: Nat, +v: M.Work) -> Data:
+  M.Both(Fine(P, v), Le(Mw(P, v, None{}), Nat.add(base, Mw(P, w0, Some{i}))))
+
+def mw_put(+cells: +List<M.Cell>, +i: Nat, +c: M.Cell, +s: Nat) ->
+    Le(Nat.add(phi(List.set(&2, M.Cell, cells, i, c)), s), Nat.add(cellv(c), Nat.add(pot(cells, Some{i}), s))):
+  %A.add_assoc(cellv(c), pot(cells, Some{i}), s) : Le(Nat.add(phi(List.set(&2, M.Cell, cells, i, c)), s), _)
+  A.add_le_add_r(phi(List.set(&2, M.Cell, cells, i, c)), Nat.add(cellv(c), pot(cells, Some{i})), s, pot_put(cells, i, c))
+
+def requeue_ok(gone: Bool, +c: M.Cell, +i: Nat, +P: +List<M.Part>, v: M.Work, +w0: M.Work, -k0: Sort, +base: Nat,
+  fv: Fine(P, v), kc: {kind(c) == k0 : Sort}, sc: M.Yes(smallc(c)),
+  lm: Le(Nat.add(cellv(c), Mw(P, v, Some{i})), Nat.add(base, Mw(P, w0, Some{i}))),
+  ek: {List.get(&2, Sort, pkinds(P), i) == Some{k0} : Maybe<&2, Sort>}) ->
+    SetOk(P, i, w0, base, M.requeue(gone, c, i, v)):
+  match gone:
+    case True{}:
+      match v:
+        case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
+          (+fk, fs) = fv
+          ((kinds_put(cells, P, i, c, k0, fk, kc, ek), small_set(cells, i, c, fs, sc)),
+           A.le_trans(Nat.add(phi(List.set(&2, M.Cell, cells, i, c)), Nat.mul(sold, 40n)),
+             Nat.add(cellv(c), Nat.add(pot(cells, Some{i}), Nat.mul(sold, 40n))),
+             Nat.add(base, Mw(P, w0, Some{i})), mw_put(cells, i, c, Nat.mul(sold, 40n)), lm))
+    case False{}:
+      match v:
+        case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
+          (+fk, fs) = fv
+          ((kinds_put(cells, P, i, c, k0, fk, kc, ek), small_set(cells, i, c, fs, sc)),
+           A.le_trans(Nat.add(phi(List.set(&2, M.Cell, cells, i, c)), Nat.mul(sold, 40n)),
+             Nat.add(cellv(c), Nat.add(pot(cells, Some{i}), Nat.mul(sold, 40n))),
+             Nat.add(base, Mw(P, w0, Some{i})), mw_put(cells, i, c, Nat.mul(sold, 40n)), lm))
+
+def settle_ok(+i: Nat, r: M.Moved, +P: +List<M.Part>, +w0: M.Work, -k0: Sort, +base: Nat,
+  ek: {List.get(&2, Sort, pkinds(P), i) == Some{k0} : Maybe<&2, Sort>}, mo: MovedOk(P, Some{i}, k0, w0, base, r)) ->
+    SetOk(P, i, w0, base, M.settle(i, r)):
+  match r:
+    case M.Moved{+c, +v}:
+      (fv, m1) = mo
+      (kc, m2) = m1
+      (sc, m3) = m2
+      (lm, ld) = m3
+      requeue_ok(M.asleep(c), c, i, P, v, w0, k0, base, fv, kc, sc, lm, ek)
+
+# A choice between two facts, as data.
+def Pick(b: Bool, X: Data, Y: Data) -> Data:
+  match b:
+    case True{}:
+      X
+    case False{}:
+      Y
+
+def OrD(X: Data, Y: Data) -> Data:
+  Sigma<&2, &2, Bool, b => Pick(b, X, Y)>
+
+# How the update order moved: entry i went to done, or fell asleep (and was no smelter).
+def DE(+P: +List<M.Part>, +i: Nat, +done: +List<Nat>, +dn: +List<Nat>) -> Data:
+  OrD({dn == i <> done : +List<Nat>},
+    M.Both({dn == done : +List<Nat>}, {bump(List.get(&2, M.Part, P, i)) == 0n : Nat}))
+
+# The smelters still due are those of rest, maybe rotated.
+def OE(+P: +List<M.Part>, +tn: +List<Nat>, +rest: +List<Nat>) -> Data:
+  OrD({ofl(P, tn) == ofl(P, rest) : +List<Nat>},
+    Sigma<&2, &2, +List<Nat>, y => M.Both({tn == M.swap(y) : +List<Nat>}, {ofl(P, y) == ofl(P, rest) : +List<Nat>})>)
+
+def VQ(+P: +List<M.Part>, +i: Nat, +done: +List<Nat>, +rest: +List<Nat>, +w: M.Work) -> Data:
+  M.Both(DE(P, i, done, wd(w)), OE(P, wq(w), rest))
+
+def occ_oe.go(b: Bool, +P: +List<M.Part>, +o: Nat, +tn: +List<Nat>, +rest: +List<Nat>,
+  x: Pick(b, {ofl(P, tn) == ofl(P, rest) : +List<Nat>},
+    Sigma<&2, &2, +List<Nat>, y => M.Both({tn == M.swap(y) : +List<Nat>}, {ofl(P, y) == ofl(P, rest) : +List<Nat>})>)) ->
+    {occ(P, o, tn) == occ(P, o, rest) : Nat}:
+  match b:
+    case True{}:
+      occ_same(P, o, tn, rest, x)
+    case False{}:
+      (+y, c) = x
+      (e1, e2) = c
+      %Equal.sym(+List<Nat>, tn, M.swap(y), e1) : {occ(P, o, _) == occ(P, o, rest) : Nat}
+      Equal.trans(Nat, occ(P, o, M.swap(y)), occ(P, o, y), occ(P, o, rest), occ_swap(P, o, y), occ_same(P, o, y, rest, e2))
+
+def occ_oe(+P: +List<M.Part>, +o: Nat, +tn: +List<Nat>, +rest: +List<Nat>, oe: OE(P, tn, rest)) ->
+    {occ(P, o, tn) == occ(P, o, rest) : Nat}:
+  (+b, x) = oe
+  occ_oe.go(b, P, o, tn, rest, x)
+
+def de_occ.go(b: Bool, +P: +List<M.Part>, +o: Nat, +i: Nat, +done: +List<Nat>, +D: +List<Nat>, +R: Nat,
+  x: Pick(b, {D == i <> done : +List<Nat>}, M.Both({D == done : +List<Nat>}, {bump(List.get(&2, M.Part, P, i)) == 0n : Nat}))) ->
+    {Nat.add(occ(P, o, D), R) == Nat.add(occ(P, o, done), Nat.add(ow(P, o, i), R)) : Nat}:
+  match b:
+    case True{}:
+      %Equal.sym(+List<Nat>, D, i <> done, x) :
+        {Nat.add(occ(P, o, _), R) == Nat.add(occ(P, o, done), Nat.add(ow(P, o, i), R)) : Nat}
+      Equal.trans(Nat, Nat.add(Nat.add(ow(P, o, i), occ(P, o, done)), R), Nat.add(ow(P, o, i), Nat.add(occ(P, o, done), R)),
+        Nat.add(occ(P, o, done), Nat.add(ow(P, o, i), R)),
+        A.add_assoc(ow(P, o, i), occ(P, o, done), R), A.add_left_comm(ow(P, o, i), occ(P, o, done), R))
+    case False{}:
+      (e, z) = x
+      %Equal.sym(+List<Nat>, D, done, e) :
+        {Nat.add(occ(P, o, _), R) == Nat.add(occ(P, o, done), Nat.add(ow(P, o, i), R)) : Nat}
+      %Equal.sym(Nat, ow(P, o, i), 0n, ow_zero(P, o, i, z)) :
+        {Nat.add(occ(P, o, done), R) == Nat.add(occ(P, o, done), Nat.add(_, R)) : Nat}
+      {==}
+
+def de_occ(+P: +List<M.Part>, +o: Nat, +i: Nat, +done: +List<Nat>, +D: +List<Nat>, +R: Nat, de: DE(P, i, done, D)) ->
+    {Nat.add(occ(P, o, D), R) == Nat.add(occ(P, o, done), Nat.add(ow(P, o, i), R)) : Nat}:
+  (+b, x) = de
+  de_occ.go(b, P, o, i, done, D, R, x)
+
+def vq_occ(+P: +List<M.Part>, +o: Nat, +i: Nat, +done: +List<Nat>, +rest: +List<Nat>, +w: M.Work,
+  vq: VQ(P, i, done, rest, w)) ->
+    {occ(P, o, List.reverse.go(&2, Nat, wd(w), wq(w))) == occ(P, o, List.reverse.go(&2, Nat, done, i <> rest)) : Nat}:
+  (de, oe) = vq
+  Equal.trans(Nat, occ(P, o, List.reverse.go(&2, Nat, wd(w), wq(w))), Nat.add(occ(P, o, wd(w)), occ(P, o, wq(w))),
+    occ(P, o, List.reverse.go(&2, Nat, done, i <> rest)), occ_rev(P, o, wd(w), wq(w)),
+    Equal.trans(Nat, Nat.add(occ(P, o, wd(w)), occ(P, o, wq(w))), Nat.add(occ(P, o, wd(w)), occ(P, o, rest)),
+      occ(P, o, List.reverse.go(&2, Nat, done, i <> rest)),
+      Equal.cong(Nat, Nat, z => Nat.add(occ(P, o, wd(w)), z), occ(P, o, wq(w)), occ(P, o, rest),
+        occ_oe(P, o, wq(w), rest, oe)),
+      Equal.trans(Nat, Nat.add(occ(P, o, wd(w)), occ(P, o, rest)),
+        Nat.add(occ(P, o, done), Nat.add(ow(P, o, i), occ(P, o, rest))),
+        occ(P, o, List.reverse.go(&2, Nat, done, i <> rest)),
+        de_occ(P, o, i, done, wd(w), occ(P, o, rest), de),
+        Equal.sym(Nat, occ(P, o, List.reverse.go(&2, Nat, done, i <> rest)),
+          Nat.add(occ(P, o, done), occ(P, o, i <> rest)), occ_rev(P, o, done, i <> rest)))))
+
+# Each index j .. j+n-1 is queued at most once as a smelter.
+def allc(n: Nat, +j: Nat, +P: +List<M.Part>, +xs: +List<Nat>) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n+k:
+      Nat.is_le(occ(P, j, xs), 1n) && allc(k, 1n+j, P, xs)
+
+def allc_vq(n: Nat, +j: Nat, +P: +List<M.Part>, +i: Nat, +done: +List<Nat>, +rest: +List<Nat>, +w: M.Work,
+  +vq: VQ(P, i, done, rest, w)) ->
+    {allc(n, j, P, List.reverse.go(&2, Nat, wd(w), wq(w))) == allc(n, j, P, List.reverse.go(&2, Nat, done, i <> rest)) : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+k:
+      %vq_occ(P, j, i, done, rest, w, vq) :
+        {Bool.and(Nat.is_le(occ(P, j, List.reverse.go(&2, Nat, wd(w), wq(w))), 1n), allc(k, 1n+j, P, List.reverse.go(&2, Nat, wd(w), wq(w)))) ==
+          Bool.and(Nat.is_le(_, 1n), allc(k, 1n+j, P, List.reverse.go(&2, Nat, done, i <> rest))) : Bool}
+      %allc_vq(k, 1n+j, P, i, done, rest, w, vq) :
+        {Bool.and(Nat.is_le(occ(P, j, List.reverse.go(&2, Nat, wd(w), wq(w))), 1n), allc(k, 1n+j, P, List.reverse.go(&2, Nat, wd(w), wq(w)))) ==
+          Bool.and(Nat.is_le(occ(P, j, List.reverse.go(&2, Nat, wd(w), wq(w))), 1n), _) : Bool}
+      {==}
+
+def same_occ(+P: +List<M.Part>, +o: Nat, +w: M.Work, +v: M.Work, ed: {wd(v) == wd(w) : +List<Nat>},
+  eq: {ofl(P, wq(v)) == ofl(P, wq(w)) : +List<Nat>}) ->
+    {occ(P, o, List.reverse.go(&2, Nat, wd(v), wq(v))) == occ(P, o, List.reverse.go(&2, Nat, wd(w), wq(w))) : Nat}:
+  %Equal.sym(Nat, occ(P, o, List.reverse.go(&2, Nat, wd(v), wq(v))), Nat.add(occ(P, o, wd(v)), occ(P, o, wq(v))), occ_rev(P, o, wd(v), wq(v))) : {_ == occ(P, o, List.reverse.go(&2, Nat, wd(w), wq(w))) : Nat}
+  %Equal.sym(Nat, occ(P, o, List.reverse.go(&2, Nat, wd(w), wq(w))), Nat.add(occ(P, o, wd(w)), occ(P, o, wq(w))), occ_rev(P, o, wd(w), wq(w))) : {Nat.add(occ(P, o, wd(v)), occ(P, o, wq(v))) == _ : Nat}
+  %ed : {Nat.add(occ(P, o, wd(v)), occ(P, o, wq(v))) == Nat.add(occ(P, o, _), occ(P, o, wq(w))) : Nat}
+  Equal.cong(Nat, Nat, z => Nat.add(occ(P, o, wd(v)), z), occ(P, o, wq(v)), occ(P, o, wq(w)), occ_same(P, o, wq(v), wq(w), eq))
+
+def allc_same(n: Nat, +j: Nat, +P: +List<M.Part>, +w: M.Work, +v: M.Work, +ed: {wd(v) == wd(w) : +List<Nat>},
+  +eq: {ofl(P, wq(v)) == ofl(P, wq(w)) : +List<Nat>}) ->
+    {allc(n, j, P, List.reverse.go(&2, Nat, wd(v), wq(v))) == allc(n, j, P, List.reverse.go(&2, Nat, wd(w), wq(w))) : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+k:
+      %same_occ(P, j, w, v, ed, eq) :
+        {Bool.and(Nat.is_le(occ(P, j, List.reverse.go(&2, Nat, wd(v), wq(v))), 1n), allc(k, 1n+j, P, List.reverse.go(&2, Nat, wd(v), wq(v)))) ==
+          Bool.and(Nat.is_le(_, 1n), allc(k, 1n+j, P, List.reverse.go(&2, Nat, wd(w), wq(w)))) : Bool}
+      %allc_same(k, 1n+j, P, w, v, ed, eq) :
+        {Bool.and(Nat.is_le(occ(P, j, List.reverse.go(&2, Nat, wd(v), wq(v))), 1n), allc(k, 1n+j, P, List.reverse.go(&2, Nat, wd(v), wq(v)))) ==
+          Bool.and(Nat.is_le(occ(P, j, List.reverse.go(&2, Nat, wd(v), wq(v))), 1n), _) : Bool}
+      {==}
+
+def allc_at(o: Nat, n: Nat, +j: Nat, +P: +List<M.Part>, +xs: +List<Nat>, lt: M.Yes(Nat.is_lt(o, n)),
+  a: M.Yes(allc(n, j, P, xs))) -> Le(occ(P, Nat.add(j, o), xs), 1n):
+  match o n:
+    case 0n 0n:
+      Empty.absurd(Le(occ(P, Nat.add(j, 0n), xs), 1n), A.not_lt_zero(0n, lt))
+    case 1n+p 0n:
+      Empty.absurd(Le(occ(P, Nat.add(j, 1n+p), xs), 1n), A.not_lt_zero(1n+p, lt))
+    case 0n 1n+k:
+      %Equal.sym(Nat, Nat.add(j, 0n), j, A.add_zero(j)) : Le(occ(P, _, xs), 1n)
+      M.left(Nat.is_le(occ(P, j, xs), 1n), allc(k, 1n+j, P, xs), a)
+    case 1n+p 1n+k:
+      %Equal.sym(Nat, Nat.add(j, 1n+p), 1n+Nat.add(j, p), A.add_succ(j, p)) : Le(occ(P, _, xs), 1n)
+      allc_at(p, k, 1n+j, P, xs, lt, M.right(Nat.is_le(occ(P, j, xs), 1n), allc(k, 1n+j, P, xs), a))
+
+def plen(P: +List<M.Part>) -> Nat:
+  match P:
+    case Nil{}:
+      0n
+    case Con{p, t}:
+      1n+plen(t)
+
+def bump_lt(P: +List<M.Part>, i: Nat, e: {bump(List.get(&2, M.Part, P, i)) == 1n : Nat}) -> M.Yes(Nat.is_lt(i, plen(P))):
+  match P i:
+    case Nil{} _:
+      Empty.absurd(M.Yes(Nat.is_lt(i, 0n)), A.zero_succ(0n, e))
+    case Con{p, t} 0n:
+      {==}
+    case Con{p, t} 1n+q:
+      bump_lt(t, q, e)
