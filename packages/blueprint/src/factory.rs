@@ -2945,7 +2945,7 @@ fn factory_once(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String
                 }
             }
             if let Some(module) = module {
-                return Ok(Ok(module));
+                return Ok(Ok(core.prefer_vault_ring_exported(module)));
             }
             return Ok(Err(
                 "input vault could not fit within the game's schematic size limit".into()

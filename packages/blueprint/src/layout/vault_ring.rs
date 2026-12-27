@@ -11,8 +11,9 @@ use crate::types::{Fed, InputVault, Lay, LayoutArgs, Rates};
 use std::collections::{HashMap, VecDeque};
 
 /// Rows top to bottom: `#` vault, `u` unloader, `p` phase collector, `o` the outlet collector,
-/// any other letter a 2×2 machine, `.` empty.
-pub(crate) const TEMPLATES: &[&str] = &[
+/// `i` an inlet's first phase and `e` its last, beside the vault, any other letter or digit a 2×2
+/// machine, `.` empty. These have no inlets: the vault is the request's input vault.
+pub(crate) const VAULTS: &[&str] = &[
     // 6 machines, 7x9 (s6_7x9_2.txt)
     "pBBDDpp
      .BBDDFF
@@ -79,28 +80,114 @@ pub(crate) const TEMPLATES: &[&str] = &[
      ..DDGG.IIu.
      ..DDGG.pKK.
      ..p..p.pKKo",
+    // 15 machines, 11x11 (s16_11x11_1.txt)
+    "pDD..p.pMM.
+     .DDuHHJJMM.
+     .uFFHHJJuu.
+     BBFFuuu.LLp
+     BBp.###uLLp
+     .CC.###..OO
+     pCCu###u.OO
+     AA..uuuKKu.
+     AAuuGGuKKNN
+     ..EEGGIIpNN
+     o.EEp.IIp.p",
+    // 16 machines, 11x11 (s16_11x11_2.txt)
+    "...GG..pNN.
+     p.pGGIIpNN.
+     BBFFuIIKKu.
+     BBFFuuuKKQQ
+     uDDu###u.QQ
+     uDDu###.MMp
+     AAp.###uMMp
+     AAEEu.u.uOO
+     .uEEu.JJuOO
+     pCCuHHJJLL.
+     .CC.HHppLLo",
+    // 17 machines, 12x12 (s20_12x12_2.txt)
+    "...ouIIp.uRR
+     ...FFII.NNRR
+     .ppFFHHpNNpp
+     p.EEuHHKKu.p
+     BBEEuuuKKQQ.
+     BBuu###uuQQp
+     .CC.###uMM..
+     pCC.###.MMp.
+     .uDDuuu.uOO.
+     AADDGGJJuOO.
+     AAppGGJJLL..
+     ..pp...pLL..",
+    // 19 machines, 12x12 (s20_12x12_1.txt)
+    "....HHppppTT
+     CC.uHH..OOTT
+     CCpGGJJpOOu.
+     .u.GGJJLLu..
+     BB..uuuLLQQ.
+     BBu.###uuQQ.
+     pDDu###uNNpp
+     .DDu###uNNSS
+     .uEEu.uKKuSS
+     AAEEuIIKKuRR
+     AApFFIIpMMRR
+     o.pFFu.pMM.p",
+    // 20 machines, 12x13 (s20_12x13_2.txt)
+    "oEEpp..pQQ..
+     uEE..uKKQQ..
+     CCppIIKKuRR.
+     CCGGII.MMRR.
+     .uGGuu.MMp..
+     BB.u###u.pWW
+     BBu.###uOOWW
+     pDDu###uOOu.
+     pDD.uuuLL.TT
+     AAuuHH.LLpTT
+     AAFFHHuuNNu.
+     ..FFpJJ.NNSS
+     ....pJJ..pSS",
 ];
 
-/// Smelters in a template.
-fn smelters(tpl: &str) -> usize {
-    let mut seen = std::collections::HashSet::new();
-    for c in tpl.chars() {
-        if c.is_ascii_alphabetic() && !matches!(c, 'u' | 'p' | 'o') {
-            seen.insert(c);
-        }
-    }
-    seen.len()
+/// Rings whose own vault is filled by phase inlets from the edge.
+pub(crate) const HUBS: &[&str] = &[];
+
+fn is_machine(c: char) -> bool {
+    c.is_ascii_alphanumeric() && !matches!(c, 'u' | 'p' | 'o' | 'i' | 'e')
 }
 
-/// The smallest template with room for the stage's smelters.
-fn template(count: f64) -> Option<&'static str> {
-    TEMPLATES
+/// Machines in a template.
+fn machines(tpl: &str) -> usize {
+    tpl.chars().filter(|&c| is_machine(c)).collect::<std::collections::HashSet<_>>().len()
+}
+
+/// Inlets in a template.
+fn inlets(tpl: &str) -> usize {
+    tpl.chars().filter(|&c| c == 'e').count()
+}
+
+/// Phase inlets each raw item needs: full ones first, then at most one part-full.
+fn chunks(fed: &Fed) -> Vec<(String, f64)> {
+    let mut out = Vec::new();
+    for (res, &rate) in &fed.raw {
+        let mut left = rate;
+        while left > 1e-9 {
+            let take = left.min(BUS_MAX_PHASE);
+            out.push((res.clone(), take));
+            left -= take;
+        }
+    }
+    out
+}
+
+/// The smallest template with room for the stage's machines and the inlets it needs.
+fn template(fed: &Fed, input_vault: bool) -> Option<&'static str> {
+    let count = fed.stages.first()?.count;
+    let need = if input_vault { 0 } else { chunks(fed).len() };
+    (if input_vault { VAULTS } else { HUBS })
         .iter()
         .copied()
-        .filter(|t| smelters(t) as f64 >= count - 1e-9)
+        .filter(|t| machines(t) as f64 >= count - 1e-9 && inlets(t) >= need)
         .min_by_key(|t| {
             let rows: Vec<&str> = t.lines().collect();
-            rows.len() * rows[0].len()
+            rows.len() * rows[0].trim().len()
         })
 }
 
@@ -110,8 +197,21 @@ const MACHINES: &[(&str, &str, &[&str])] = &[
     ("graphite-press", "graphite", &["coal"]),
 ];
 
+/// The area of the template a ring of `count` machines with `need` inlets would use: a lower
+/// bound on its exported area (power may add an edge).
+pub(crate) fn ring_area(count: f64, input_vault: bool, need: usize) -> Option<i32> {
+    (if input_vault { VAULTS } else { HUBS })
+        .iter()
+        .filter(|t| machines(t) as f64 >= count - 1e-9 && inlets(t) >= need)
+        .map(|t| {
+            let rows: Vec<&str> = t.lines().collect();
+            (rows.len() * rows[0].trim().len()) as i32
+        })
+        .min()
+}
+
 /// Whether `fed` is one stage of 2×2 machines from raw items that one ring can make.
-fn fits(fed: &Fed) -> bool {
+fn fits(fed: &Fed, input_vault: bool) -> bool {
     let [s] = fed.stages.as_slice() else { return false };
     let Some(&(_, product, raw)) = MACHINES.iter().find(|m| m.0 == s.block) else {
         return false;
@@ -125,18 +225,23 @@ fn fits(fed: &Fed) -> bool {
         && fed.products.get(product).is_some_and(|p| p.rate <= BUS_MAX_PHASE + 1e-9)
         && fed.liquids.is_empty()
         && fed.tail.is_empty()
-        && template(s.count).is_some()
+        && template(fed, input_vault).is_some()
 }
 
-/// A ring fed from its own vault: the request's input vault. `None` when the stage doesn't fit.
-pub(crate) fn vault_ring(fed: &Fed) -> Option<Lay> {
-    if !fits(fed) {
+/// A ring around its own vault: the request's input vault, or one its inlets fill. `None` when
+/// the stage doesn't fit.
+pub(crate) fn vault_ring(fed: &Fed, input_vault: bool) -> Option<Lay> {
+    if !fits(fed, input_vault) {
         return None;
     }
-    let tpl = template(fed.stages[0].count)?;
-    let mut lay = super::layout_inner(&fed.stages, &LayoutArgs::from_fed(fed), Some(super::Row::VaultRing(tpl)))
+    let tpl = template(fed, input_vault)?;
+    let lay = super::layout_inner(&fed.stages, &LayoutArgs::from_fed(fed), Some(super::Row::VaultRing(tpl)))
         .ok()
         .flatten()?;
+    if !input_vault {
+        return Some(Lay { fixed: true, ..lay });
+    }
+    let mut lay = lay;
     let vault = lay.tiles.iter().find(|t| t.block == "vault")?;
     let items: Rates = fed.raw.clone();
     lay.ports.input_vaults = Some(vec![InputVault {
@@ -165,6 +270,8 @@ impl Ctx<'_> {
         let mut vault = false;
         let mut collectors: Vec<(i32, i32)> = Vec::new();
         let mut outlet = None;
+        let mut ends: Vec<(i32, i32)> = Vec::new();
+        let mut starts: Vec<(i32, i32)> = Vec::new();
         for y in 0..h {
             for x in 0..w {
                 match cell(x, y) {
@@ -180,8 +287,10 @@ impl Ctx<'_> {
                     }
                     'p' => collectors.push((x, y)),
                     'o' => outlet = Some((x, y)),
+                    'e' => ends.push((x, y)),
+                    'i' => starts.push((x, y)),
                     '.' => {}
-                    c if c.is_ascii_alphabetic() => {
+                    c if is_machine(c) => {
                         if placed.insert(c, ()).is_none() {
                             let t = self.put(&stage.block, x, y, 0, None, 2)?;
                             let b = self.body(x, y, 2, t, Some(stage.clone()), Some(0), y + 1);
@@ -193,6 +302,37 @@ impl Ctx<'_> {
                     }
                     c => return Err(format!("unknown ring cell {c}")),
                 }
+            }
+        }
+        // Each inlet runs straight in from the edge to a cell beside the vault; full ones first.
+        let mut feeds = chunks(&self.a.fed);
+        feeds.sort_by(|a, b| b.1.total_cmp(&a.1));
+        if !ends.is_empty() {
+            if feeds.len() > ends.len() {
+                return Err("ring has too few inlets".into());
+            }
+            for (&(ex, ey), (res, take)) in ends.iter().zip(feeds) {
+                let &(sx, sy) = starts
+                    .iter()
+                    .filter(|&&(sx, sy)| sx == ex || sy == ey)
+                    .min_by_key(|&&(sx, sy)| (sx - ex).abs() + (sy - ey).abs())
+                    .ok_or("ring inlet has no start")?;
+                let d = if sx < ex {
+                    0
+                } else if sy < ey {
+                    1
+                } else if sx > ex {
+                    2
+                } else {
+                    3
+                };
+                let src = self.put1(PHASE, sx, sy, d)?;
+                let dst = self.put1(PHASE, ex, ey, d)?;
+                self.tag(src, take);
+                self.tag(dst, take);
+                self.link_b(src, dst)?;
+                self.reserve(src, -1);
+                self.append_item(&res, src, take);
             }
         }
         let (ox, oy) = outlet.ok_or("ring has no outlet")?;
@@ -229,7 +369,7 @@ impl Ctx<'_> {
                     let first = cell(a + (x - a).signum(), b + (y - b).signum());
                     !done.contains_key(&(a, b))
                         && ((a == x && (b - y).abs() <= 12) || (b == y && (a - x).abs() <= 12))
-                        && !(first.is_ascii_alphabetic() && !matches!(first, 'u' | 'p' | 'o'))
+                        && !is_machine(first)
                 })
                 .collect();
             next.sort_by_key(|&(a, b)| (a - x).abs() + (b - y).abs());

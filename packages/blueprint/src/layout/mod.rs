@@ -42,7 +42,7 @@ mod spores;
 mod strips;
 pub(crate) use strips::spore_strip;
 mod vault_ring;
-pub(crate) use vault_ring::vault_ring;
+pub(crate) use vault_ring::{ring_area, vault_ring};
 mod weavers;
 mod wet;
 
