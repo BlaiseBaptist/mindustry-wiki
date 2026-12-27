@@ -1,11 +1,13 @@
 import Base
 import ../Inventory.bend as I
 import ./Arith.bend as A
+import ./Cycle.bend as C
 import ./Game.bend as Game
 import ./Machine.bend as M
 import ./Place.bend as Place
 import ./Rate.bend as Rate
 import ./Repeat.bend as Rep
+import ./Runs.bend as Runs
 import ./Service.bend as Service
 
 # The tick model under the port rules (PORTS.md): any number of coal inlets,
@@ -141,6 +143,8 @@ def pure_all(feeds: +List<Feed>, +cells: +List<M.Cell>) -> Bool:
   match feeds:
     case Nil{}:
       True{}
+    case Con{Feed{port, side, item, rate}, Nil{}}:
+      M.port_pure(M.Feed{port, rate}, item, cells)
     case Con{Feed{port, side, item, rate}, rest}:
       M.port_pure(M.Feed{port, rate}, item, cells) && pure_all(rest, cells)
 
@@ -295,9 +299,9 @@ def linked.of(less: Bool, +p: Pole, +q: Pole) -> Bool:
 def wired(+i: Nat, +p: Pole, +j: Nat, +q: Pole) -> Bool:
   linked.of(Nat.is_lt(i, j), p, q)
 
-# Two different nodes share a network.
+# Two nodes share a network.
 def joins(+sm: +List<Game.Link>, +i: Nat, +p: Pole, +j: Nat, +q: Pole) -> Bool:
-  Bool.not(Nat.is_eq(i, j)) && (wired(i, p, j, q) || (touching(p, q) || bridged(sm, p, q)))
+  wired(i, p, j, q) || (touching(p, q) || bridged(sm, p, q))
 
 # Laser links between node i and the others; the grid link needs one more slot.
 def degree(qs: +List<Pole>, +j: Nat, +i: Nat, +p: Pole) -> Nat:
@@ -330,7 +334,7 @@ def fed(ps: +List<Pole>, +i: Nat, +all: +List<Pole>) -> +List<Bool>:
 def reached(qs: +List<Pole>, ls: +List<Bool>, +j: Nat, +sm: +List<Game.Link>, +i: Nat, +p: Pole) -> Bool:
   match qs ls:
     case Con{+q, rest} Con{l, more}:
-      (l && joins(sm, i, p, j, q)) || reached(rest, more, 1n+j, sm, i, p)
+      (Bool.not(Nat.is_eq(i, j)) && (l && joins(sm, i, p, j, q))) || reached(rest, more, 1n+j, sm, i, p)
     case _ _:
       False{}
 
@@ -1473,8 +1477,6 @@ def old_design(+l: Game.Layout, q: Rate.Request) -> Design:
     case Game.Layout{w, h, +tiles}:
       old_ports(M.box_of(tiles), Game.Layout{w, h, tiles}, q, node_spots(tiles))
 
-# ---- Runs ----
-
 def job(+d: Design) -> Job:
   Job{d, M.Nominal{}}
 
@@ -1482,6 +1484,639 @@ def job(+d: Design) -> Job:
 # meet q for ever: silicon at q's rate, coal and sand within q's budgets.
 def serves(+j: Job, q: Rate.Request, +n: Nat) -> Type:
   Service.serves(~Live, ~step, ~silicon, ~coal, ~sand, q, init(j), n)
+
+# ---- The old machine inside the new one ----
+
+def lift_feed(f: M.Feed, item: M.Item) -> Feed:
+  match f:
+    case M.Feed{p, r}:
+      Feed{p, False{}, item, r}
+
+def lift_plant(m: M.Machine) -> Plant:
+  match m:
+    case M.Machine{parts, c, s}:
+      Plant{parts, [lift_feed(c, M.Coal{}), lift_feed(s, M.Sand{})]}
+
+def lift_state(s: M.State) -> State:
+  match s:
+    case M.State{cells, order, coal, sand, clock, fault}:
+      State{cells, order, [coal, sand], clock, fault}
+
+def lift_after(r: M.After) -> After:
+  match r:
+    case M.After{s, report}:
+      After{lift_state(s), report}
+
+def lift(x: M.Live) -> Live:
+  match x:
+    case M.Live{m, s}:
+      Live{lift_plant(m), lift_state(s)}
+
+def go_same(n: Nat, +port: Nat, +unit: Nat, +item: M.Item, f: M.Fill) ->
+    {fill.go(n, port, False{}, unit, item, f) == M.fill.go(n, port, unit, item, f) : M.Fill}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+p:
+      match f:
+        case M.Fill{+level, count, +w}:
+          go_same(p, port, unit, item, M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, False{}}, item, w),
+            level, unit, count, w))
+
+def fill_same(port: Maybe<&2, Nat>, +rate: Rate.Rate, +item: M.Item, +level: Nat, +w: M.Work) ->
+    {fill(Feed{port, False{}, item, rate}, level, w) == M.fill(M.Feed{port, rate}, item, level, w) : M.Fill}:
+  match port:
+    case None{}:
+      {==}
+    case Some{+i}:
+      Equal.cong(M.Fill, M.Fill, f => M.capped(Rate.den(rate), f),
+        fill.go(3n, i, False{}, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}),
+        M.fill.go(3n, i, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}),
+        go_same(3n, i, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}))
+
+def after_run(+parts: +List<M.Part>, +cp: Maybe<&2, Nat>, +cr: Rate.Rate, +sp: Maybe<&2, Nat>, +sr: Rate.Rate,
+  +c: Nat, +ci: Nat, +s: Nat, +si: Nat, +clock: Nat, +fault: Bool, z: M.Work) ->
+    {close([Feed{cp, False{}, M.Coal{}, cr}, Feed{sp, False{}, M.Sand{}, sr}], Pour{[c, s], ci, si, z}, clock, fault) ==
+      lift_after(M.close(M.Machine{parts, M.Feed{cp, cr}, M.Feed{sp, sr}}, z, c, ci, s, si, clock, fault)) : After}:
+  match z:
+    case M.Work{cells, done, todo, sold, wrong, lost}:
+      {==}
+
+def after_sand(+parts: +List<M.Part>, +cp: Maybe<&2, Nat>, +cr: Rate.Rate, +sp: Maybe<&2, Nat>, +sr: Rate.Rate,
+  +c: Nat, +ci: Nat, +w1: M.Work, +clock: Nat, +fault: Bool, y: M.Fill) ->
+    {close([Feed{cp, False{}, M.Coal{}, cr}, Feed{sp, False{}, M.Sand{}, sr}],
+        ran(parts, clock, absorb(y, Pour{[c], ci, 0n, w1}, M.Sand{})), clock, fault) ==
+      lift_after(M.with_sand(M.Machine{parts, M.Feed{cp, cr}, M.Feed{sp, sr}}, y, c, ci, clock, fault)) : After}:
+  match y:
+    case M.Fill{+s, +si, +w2}:
+      after_run(parts, cp, cr, sp, sr, c, ci, s, si, clock, fault,
+        M.run(Nat.mul(4n, List.length(&2, M.Part, parts)), parts, Nat.is_eq(clock, 0n), w2))
+
+def after_coal(+parts: +List<M.Part>, +cp: Maybe<&2, Nat>, +cr: Rate.Rate, +sp: Maybe<&2, Nat>, +sr: Rate.Rate,
+  +sand: Nat, +w0: M.Work, +clock: Nat, +fault: Bool, x: M.Fill) ->
+    {close([Feed{cp, False{}, M.Coal{}, cr}, Feed{sp, False{}, M.Sand{}, sr}],
+        ran(parts, clock, pour([Feed{sp, False{}, M.Sand{}, sr}], [sand], absorb(x, Pour{Nil{}, 0n, 0n, w0}, M.Coal{}))),
+        clock, fault) ==
+      lift_after(M.with_coal(M.Machine{parts, M.Feed{cp, cr}, M.Feed{sp, sr}}, x, sand, clock, fault)) : After}:
+  match x:
+    case M.Fill{+c, +ci, +w1}:
+      Equal.trans(After,
+        close([Feed{cp, False{}, M.Coal{}, cr}, Feed{sp, False{}, M.Sand{}, sr}],
+          ran(parts, clock, absorb(fill(Feed{sp, False{}, M.Sand{}, sr}, sand, w1), Pour{[c], ci, 0n, w1}, M.Sand{})),
+          clock, fault),
+        close([Feed{cp, False{}, M.Coal{}, cr}, Feed{sp, False{}, M.Sand{}, sr}],
+          ran(parts, clock, absorb(M.fill(M.Feed{sp, sr}, M.Sand{}, sand, w1), Pour{[c], ci, 0n, w1}, M.Sand{})),
+          clock, fault),
+        lift_after(M.with_sand(M.Machine{parts, M.Feed{cp, cr}, M.Feed{sp, sr}}, M.fill(M.Feed{sp, sr}, M.Sand{}, sand, w1),
+          c, ci, clock, fault)),
+        Equal.cong(M.Fill, After, f => close([Feed{cp, False{}, M.Coal{}, cr}, Feed{sp, False{}, M.Sand{}, sr}],
+            ran(parts, clock, absorb(f, Pour{[c], ci, 0n, w1}, M.Sand{})), clock, fault),
+          fill(Feed{sp, False{}, M.Sand{}, sr}, sand, w1), M.fill(M.Feed{sp, sr}, M.Sand{}, sand, w1),
+          fill_same(sp, sr, M.Sand{}, sand, w1)),
+        after_sand(parts, cp, cr, sp, sr, c, ci, w1, clock, fault, M.fill(M.Feed{sp, sr}, M.Sand{}, sand, w1)))
+
+law tick_lift:
+  for m: M.Machine
+  for s: M.State
+  {tick(lift_plant(m), lift_state(s)) == lift_after(M.tick(m, s)) : After}
+
+def tick_lift(m, s):
+  match m:
+    case M.Machine{+parts, M.Feed{+cp, +cr}, M.Feed{+sp, +sr}}:
+      match s:
+        case M.State{+cells, +order, +coal, +sand, +clock, +fault}:
+          +w0 = {M.Work{cells, Nil{}, order, 0n, False{}, False{}} : M.Work}
+          Equal.trans(After,
+            close([Feed{cp, False{}, M.Coal{}, cr}, Feed{sp, False{}, M.Sand{}, sr}],
+              ran(parts, M.later(clock), pour([Feed{sp, False{}, M.Sand{}, sr}], [sand],
+                absorb(fill(Feed{cp, False{}, M.Coal{}, cr}, coal, w0), Pour{Nil{}, 0n, 0n, w0}, M.Coal{}))),
+              M.later(clock), fault),
+            close([Feed{cp, False{}, M.Coal{}, cr}, Feed{sp, False{}, M.Sand{}, sr}],
+              ran(parts, M.later(clock), pour([Feed{sp, False{}, M.Sand{}, sr}], [sand],
+                absorb(M.fill(M.Feed{cp, cr}, M.Coal{}, coal, w0), Pour{Nil{}, 0n, 0n, w0}, M.Coal{}))),
+              M.later(clock), fault),
+            lift_after(M.with_coal(M.Machine{parts, M.Feed{cp, cr}, M.Feed{sp, sr}}, M.fill(M.Feed{cp, cr}, M.Coal{}, coal, w0),
+              sand, M.later(clock), fault)),
+            Equal.cong(M.Fill, After, f => close([Feed{cp, False{}, M.Coal{}, cr}, Feed{sp, False{}, M.Sand{}, sr}],
+                ran(parts, M.later(clock), pour([Feed{sp, False{}, M.Sand{}, sr}], [sand],
+                  absorb(f, Pour{Nil{}, 0n, 0n, w0}, M.Coal{}))), M.later(clock), fault),
+              fill(Feed{cp, False{}, M.Coal{}, cr}, coal, w0), M.fill(M.Feed{cp, cr}, M.Coal{}, coal, w0),
+              fill_same(cp, cr, M.Coal{}, coal, w0)),
+            after_coal(parts, cp, cr, sp, sr, sand, w0, M.later(clock), fault, M.fill(M.Feed{cp, cr}, M.Coal{}, coal, w0)))
+
+def after_lift(+m: M.Machine, r: M.After) -> {after(lift_plant(m), lift_after(r)) == lift(M.after(m, r)) : Live}:
+  match r:
+    case M.After{s, report}:
+      {==}
+
+def report_lift(r: M.After) -> {report_of(lift_after(r)) == M.report_of(r) : M.Report}:
+  match r:
+    case M.After{s, report}:
+      {==}
+
+law step_lift:
+  for x: M.Live
+  {step(lift(x)) == lift(M.step(x)) : Live}
+
+def step_lift(x):
+  match x:
+    case M.Live{+m, +s}:
+      Equal.trans(Live, after(lift_plant(m), tick(lift_plant(m), lift_state(s))),
+        after(lift_plant(m), lift_after(M.tick(m, s))), lift(M.after(m, M.tick(m, s))),
+        Equal.cong(After, Live, r => after(lift_plant(m), r), tick(lift_plant(m), lift_state(s)),
+          lift_after(M.tick(m, s)), tick_lift(m, s)),
+        after_lift(m, M.tick(m, s)))
+
+def report_same(x: M.Live) -> {report(lift(x)) == M.report(x) : M.Report}:
+  match x:
+    case M.Live{+m, +s}:
+      Equal.trans(M.Report, report_of(tick(lift_plant(m), lift_state(s))), report_of(lift_after(M.tick(m, s))),
+        M.report_of(M.tick(m, s)),
+        Equal.cong(After, M.Report, r => report_of(r), tick(lift_plant(m), lift_state(s)),
+          lift_after(M.tick(m, s)), tick_lift(m, s)),
+        report_lift(M.tick(m, s)))
+
+def silicon_lift(+x: M.Live) -> {silicon(lift(x)) == M.silicon(x) : Nat}:
+  Equal.cong(M.Report, Nat, r => M.silicon_in(r), report(lift(x)), M.report(x), report_same(x))
+
+def coal_lift(+x: M.Live) -> {coal(lift(x)) == M.coal(x) : Nat}:
+  Equal.cong(M.Report, Nat, r => M.coal_in(r), report(lift(x)), M.report(x), report_same(x))
+
+def sand_lift(+x: M.Live) -> {sand(lift(x)) == M.sand(x) : Nat}:
+  Equal.cong(M.Report, Nat, r => M.sand_in(r), report(lift(x)), M.report(x), report_same(x))
+
+# A counter that agrees at every state agrees over any horizon.
+def made_lift(~out: Live -> Nat, ~old: M.Live -> Nat, ~same: @x:M.Live -> {out(lift(x)) == old(x) : Nat},
+  t: Nat, +x: M.Live) ->
+    {C.made(~Live, ~step, ~out, t, lift(x)) == C.made(~M.Live, ~M.step, ~old, t, x) : Nat}:
+  match t:
+    case 0n:
+      {==}
+    case 1n+p:
+      %Equal.sym(Live, step(lift(x)), lift(M.step(x)), step_lift(x)) :
+        {Nat.add(out(lift(x)), C.made(~Live, ~step, ~out, p, _)) ==
+          Nat.add(old(x), C.made(~M.Live, ~M.step, ~old, p, M.step(x))) : Nat}
+      %Equal.sym(Nat, out(lift(x)), old(x), same(x)) :
+        {Nat.add(_, C.made(~Live, ~step, ~out, p, lift(M.step(x)))) ==
+          Nat.add(old(x), C.made(~M.Live, ~M.step, ~old, p, M.step(x))) : Nat}
+      Equal.cong(Nat, Nat, k => Nat.add(old(x), k), C.made(~Live, ~step, ~out, p, lift(M.step(x))),
+        C.made(~M.Live, ~M.step, ~old, p, M.step(x)), made_lift(~out, ~old, ~same, p, M.step(x)))
+
+def fleet_lift(~out: Live -> Nat, ~old: M.Live -> Nat, ~same: @x:M.Live -> {out(lift(x)) == old(x) : Nat},
+  +t: Nat, +n: Nat, +x: M.Live) ->
+    {Service.fleet_made(~Live, ~step, ~out, t, Service.copies(Live, n, lift(x))) ==
+      Service.fleet_made(~M.Live, ~M.step, ~old, t, Service.copies(M.Live, n, x)) : Nat}:
+  Equal.trans(Nat, Service.fleet_made(~Live, ~step, ~out, t, Service.copies(Live, n, lift(x))),
+    Nat.mul(n, C.made(~Live, ~step, ~out, t, lift(x))),
+    Service.fleet_made(~M.Live, ~M.step, ~old, t, Service.copies(M.Live, n, x)),
+    Service.copies_made(~Live, ~step, ~out, t, n, lift(x)),
+    Equal.trans(Nat, Nat.mul(n, C.made(~Live, ~step, ~out, t, lift(x))),
+      Nat.mul(n, C.made(~M.Live, ~M.step, ~old, t, x)),
+      Service.fleet_made(~M.Live, ~M.step, ~old, t, Service.copies(M.Live, n, x)),
+      Equal.cong(Nat, Nat, k => Nat.mul(n, k), C.made(~Live, ~step, ~out, t, lift(x)),
+        C.made(~M.Live, ~M.step, ~old, t, x), made_lift(~out, ~old, ~same, t, x)),
+      Equal.sym(Nat, Service.fleet_made(~M.Live, ~M.step, ~old, t, Service.copies(M.Live, n, x)),
+        Nat.mul(n, C.made(~M.Live, ~M.step, ~old, t, x)), Service.copies_made(~M.Live, ~M.step, ~old, t, n, x))))
+
+def delivers_up(~out: Live -> Nat, ~old: M.Live -> Nat, ~same: @x:M.Live -> {out(lift(x)) == old(x) : Nat},
+  +r: Rate.Rate, +x: M.Live, +n: Nat, claim: Service.delivers(~M.Live, ~M.step, ~old, r, x, n)) ->
+    Service.delivers(~Live, ~step, ~out, r, lift(x), n):
+  (+c, all) = claim
+  (c, +t => (%Equal.sym(Nat, Service.fleet_made(~Live, ~step, ~out, t, Service.copies(Live, n, lift(x))),
+        Service.fleet_made(~M.Live, ~M.step, ~old, t, Service.copies(M.Live, n, x)), fleet_lift(~out, ~old, ~same, t, n, x)) :
+      I.covers(Nat.mul(Rate.num(r), t), Nat.add(Nat.mul(Rate.den(r), _), c));
+    all(t)))
+
+def delivers_down(~out: Live -> Nat, ~old: M.Live -> Nat, ~same: @x:M.Live -> {out(lift(x)) == old(x) : Nat},
+  +r: Rate.Rate, +x: M.Live, +n: Nat, claim: Service.delivers(~Live, ~step, ~out, r, lift(x), n)) ->
+    Service.delivers(~M.Live, ~M.step, ~old, r, x, n):
+  (+c, all) = claim
+  (c, +t => (%fleet_lift(~out, ~old, ~same, t, n, x) :
+      I.covers(Nat.mul(Rate.num(r), t), Nat.add(Nat.mul(Rate.den(r), _), c));
+    all(t)))
+
+def draws_up(~out: Live -> Nat, ~old: M.Live -> Nat, ~same: @x:M.Live -> {out(lift(x)) == old(x) : Nat},
+  +r: Rate.Rate, +x: M.Live, +n: Nat, claim: Service.draws(~M.Live, ~M.step, ~old, r, x, n)) ->
+    Service.draws(~Live, ~step, ~out, r, lift(x), n):
+  (+c, all) = claim
+  (c, +t => (%Equal.sym(Nat, Service.fleet_made(~Live, ~step, ~out, t, Service.copies(Live, n, lift(x))),
+        Service.fleet_made(~M.Live, ~M.step, ~old, t, Service.copies(M.Live, n, x)), fleet_lift(~out, ~old, ~same, t, n, x)) :
+      I.covers(Nat.mul(Rate.den(r), _), Nat.add(Nat.mul(Rate.num(r), t), c));
+    all(t)))
+
+def draws_down(~out: Live -> Nat, ~old: M.Live -> Nat, ~same: @x:M.Live -> {out(lift(x)) == old(x) : Nat},
+  +r: Rate.Rate, +x: M.Live, +n: Nat, claim: Service.draws(~Live, ~step, ~out, r, lift(x), n)) ->
+    Service.draws(~M.Live, ~M.step, ~old, r, x, n):
+  (+c, all) = claim
+  (c, +t => (%fleet_lift(~out, ~old, ~same, t, n, x) :
+      I.covers(Nat.mul(Rate.den(r), _), Nat.add(Nat.mul(Rate.num(r), t), c));
+    all(t)))
+
+# Any old machine and its lift serve exactly the same requests.
+def serves_up(q: Rate.Request, +x: M.Live, +n: Nat,
+  claim: Service.serves(~M.Live, ~M.step, ~M.silicon, ~M.coal, ~M.sand, q, x, n)) ->
+    Service.serves(~Live, ~step, ~silicon, ~coal, ~sand, q, lift(x), n):
+  match q:
+    case Rate.Request{+w, +c, +d}:
+      (a, rest) = claim
+      (b, e) = rest
+      (delivers_up(~silicon, ~M.silicon, ~(x => silicon_lift(x)), Rate.per_tick(w), x, n, a),
+        (draws_up(~coal, ~M.coal, ~(x => coal_lift(x)), Rate.per_tick(c), x, n, b),
+         draws_up(~sand, ~M.sand, ~(x => sand_lift(x)), Rate.per_tick(d), x, n, e)))
+
+def serves_down(q: Rate.Request, +x: M.Live, +n: Nat,
+  claim: Service.serves(~Live, ~step, ~silicon, ~coal, ~sand, q, lift(x), n)) ->
+    Service.serves(~M.Live, ~M.step, ~M.silicon, ~M.coal, ~M.sand, q, x, n):
+  match q:
+    case Rate.Request{+w, +c, +d}:
+      (a, rest) = claim
+      (b, e) = rest
+      (delivers_down(~silicon, ~M.silicon, ~(x => silicon_lift(x)), Rate.per_tick(w), x, n, a),
+        (draws_down(~coal, ~M.coal, ~(x => coal_lift(x)), Rate.per_tick(c), x, n, b),
+         draws_down(~sand, ~M.sand, ~(x => sand_lift(x)), Rate.per_tick(d), x, n, e)))
+
+# ---- An old print's first state ----
+
+def or_false(b: Bool) -> {b || False{} == b : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def order_same(tiles: +List<Game.Tile>, +k: Nat) -> {order(tiles, k, 3n) == M.order(tiles, k) : +List<Nat>}:
+  match tiles:
+    case Nil{}:
+      {==}
+    case Con{Game.Tile{Game.Node{}, x, y, r, ls}, +rest}:
+      order_same(rest, 1n+k)
+    case Con{Game.Tile{Game.Smelter{}, x, y, r, ls}, +rest}:
+      Equal.cong(+List<Nat>, +List<Nat>, t => k <> t, order(rest, 1n+k, 3n), M.order(rest, 1n+k), order_same(rest, 1n+k))
+    case Con{Game.Tile{Game.Conveyor{}, x, y, r, ls}, +rest}:
+      Equal.cong(+List<Nat>, +List<Nat>, t => k <> t, order(rest, 1n+k, 3n), M.order(rest, 1n+k), order_same(rest, 1n+k))
+    case Con{Game.Tile{Game.Titanium{}, x, y, r, ls}, +rest}:
+      Equal.cong(+List<Nat>, +List<Nat>, t => k <> t, order(rest, 1n+k, 3n), M.order(rest, 1n+k), order_same(rest, 1n+k))
+
+def feed_agree(s: Maybe<&2, M.Spot>, +item: M.Item, +r: Rate.Rate, e: M.Yes(Maybe.is_some(&2, Nat, M.port_of(s)))) ->
+    {port_feed(s, Game.East{}, item, r) == Feed{M.port_of(s), False{}, item, r} : Feed}:
+  match s:
+    case None{}:
+      Empty.absurd({port_feed(None{}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+    case Some{sp}:
+      match sp:
+        case M.Spot{k, b, x, y, f}:
+          match b:
+            case Game.Smelter{}:
+              match f:
+                case Game.East{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Smelter{}, x, y, Game.East{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+                case Game.North{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Smelter{}, x, y, Game.North{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+                case Game.West{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Smelter{}, x, y, Game.West{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+                case Game.South{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Smelter{}, x, y, Game.South{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+            case Game.Conveyor{}:
+              match f:
+                case Game.East{}:
+                  {==}
+                case Game.North{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Conveyor{}, x, y, Game.North{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+                case Game.West{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Conveyor{}, x, y, Game.West{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+                case Game.South{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Conveyor{}, x, y, Game.South{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+            case Game.Titanium{}:
+              match f:
+                case Game.East{}:
+                  {==}
+                case Game.North{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Titanium{}, x, y, Game.North{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+                case Game.West{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Titanium{}, x, y, Game.West{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+                case Game.South{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Titanium{}, x, y, Game.South{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+            case Game.Node{}:
+              match f:
+                case Game.East{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Node{}, x, y, Game.East{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+                case Game.North{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Node{}, x, y, Game.North{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+                case Game.West{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Node{}, x, y, Game.West{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+                case Game.South{}:
+                  Empty.absurd({port_feed(Some{M.Spot{k, Game.Node{}, x, y, Game.South{}}}, Game.East{}, item, r) == Feed{None{}, False{}, item, r} : Feed}, M.clash(e))
+
+def sink_same(+x: Nat, +y: Nat, rot: Game.Rot, +left: Nat, +bottom: Nat, +right: Nat) ->
+    {is_out([Outlet{right, bottom, Game.East{}}], x, y, rot) == M.is_sink(M.Box{left, bottom, right}, x, y, rot) : Bool}:
+  match rot:
+    case Game.East{}:
+      or_false(Nat.is_eq(x, right) && Nat.is_eq(y, bottom))
+    case Game.North{}:
+      {==}
+    case Game.West{}:
+      {==}
+    case Game.South{}:
+      {==}
+
+def first_node(rest: +List<Game.Tile>) -> Maybe<&2, Game.Tile>:
+  match rest:
+    case Nil{}:
+      None{}
+    case Con{Game.Tile{Game.Node{}, x, y, rot, links}, more}:
+      Some{Game.Tile{Game.Node{}, x, y, rot, links}}
+    case Con{t, more}:
+      first_node(more)
+
+def grid_from(n: Maybe<&2, Game.Tile>, +tiles: +List<Game.Tile>) -> M.Power:
+  match n:
+    case None{}:
+      M.Off{}
+    case Some{Game.Tile{b, +x, +y, rot, links}}:
+      M.grid.at(M.link_all(links, tiles, x, y, Nil{}), x, y)
+
+def poles_from(n: Maybe<&2, Game.Tile>, +tiles: +List<Game.Tile>, +grid: +List<Game.Link>) -> +List<Pole>:
+  match n:
+    case None{}:
+      Nil{}
+    case Some{Game.Tile{b, +x, +y, rot, +links}}:
+      [Pole{x, y, links, M.link_all(links, tiles, x, y, Nil{}), listed(grid, x, y)}]
+
+def spots_from(n: Maybe<&2, Game.Tile>) -> +List<Game.Link>:
+  match n:
+    case None{}:
+      Nil{}
+    case Some{Game.Tile{b, x, y, rot, links}}:
+      [Game.Link{x, y}]
+
+def grid_first(rest: +List<Game.Tile>, +tiles: +List<Game.Tile>) ->
+    {M.grid(rest, tiles) == grid_from(first_node(rest), tiles) : M.Power}:
+  match rest:
+    case Nil{}:
+      {==}
+    case Con{Game.Tile{Game.Node{}, x, y, r, ls}, +more}:
+      {==}
+    case Con{Game.Tile{Game.Smelter{}, x, y, r, ls}, +more}:
+      grid_first(more, tiles)
+    case Con{Game.Tile{Game.Conveyor{}, x, y, r, ls}, +more}:
+      grid_first(more, tiles)
+    case Con{Game.Tile{Game.Titanium{}, x, y, r, ls}, +more}:
+      grid_first(more, tiles)
+
+def no_poles(rest: +List<Game.Tile>, +tiles: +List<Game.Tile>, +grid: +List<Game.Link>,
+  e: M.Yes(Nat.is_eq(M.count_nodes(rest), 0n))) -> {poles(rest, tiles, grid) == Nil{} : +List<Pole>}:
+  match rest:
+    case Nil{}:
+      {==}
+    case Con{Game.Tile{Game.Node{}, x, y, r, ls}, +more}:
+      Empty.absurd({poles(Con{Game.Tile{Game.Node{}, x, y, r, ls}, more}, tiles, grid) == Nil{} : +List<Pole>}, M.clash(e))
+    case Con{Game.Tile{Game.Smelter{}, x, y, r, ls}, +more}:
+      no_poles(more, tiles, grid, e)
+    case Con{Game.Tile{Game.Conveyor{}, x, y, r, ls}, +more}:
+      no_poles(more, tiles, grid, e)
+    case Con{Game.Tile{Game.Titanium{}, x, y, r, ls}, +more}:
+      no_poles(more, tiles, grid, e)
+
+def no_spots(rest: +List<Game.Tile>, e: M.Yes(Nat.is_eq(M.count_nodes(rest), 0n))) ->
+    {node_spots(rest) == Nil{} : +List<Game.Link>}:
+  match rest:
+    case Nil{}:
+      {==}
+    case Con{Game.Tile{Game.Node{}, x, y, r, ls}, +more}:
+      Empty.absurd({node_spots(Con{Game.Tile{Game.Node{}, x, y, r, ls}, more}) == Nil{} : +List<Game.Link>}, M.clash(e))
+    case Con{Game.Tile{Game.Smelter{}, x, y, r, ls}, +more}:
+      no_spots(more, e)
+    case Con{Game.Tile{Game.Conveyor{}, x, y, r, ls}, +more}:
+      no_spots(more, e)
+    case Con{Game.Tile{Game.Titanium{}, x, y, r, ls}, +more}:
+      no_spots(more, e)
+
+def one_pole(rest: +List<Game.Tile>, +tiles: +List<Game.Tile>, +grid: +List<Game.Link>,
+  e: M.Yes(Nat.is_eq(M.count_nodes(rest), 1n))) ->
+    {poles(rest, tiles, grid) == poles_from(first_node(rest), tiles, grid) : +List<Pole>}:
+  match rest:
+    case Nil{}:
+      Empty.absurd({poles(Nil{}, tiles, grid) == poles_from(first_node(Nil{}), tiles, grid) : +List<Pole>}, M.clash(e))
+    case Con{Game.Tile{Game.Node{}, +x, +y, r, +ls}, +more}:
+      Equal.cong(+List<Pole>, +List<Pole>, t => Pole{x, y, ls, M.link_all(ls, tiles, x, y, Nil{}), listed(grid, x, y)} <> t,
+        poles(more, tiles, grid), Nil{}, no_poles(more, tiles, grid, e))
+    case Con{Game.Tile{Game.Smelter{}, x, y, r, ls}, +more}:
+      one_pole(more, tiles, grid, e)
+    case Con{Game.Tile{Game.Conveyor{}, x, y, r, ls}, +more}:
+      one_pole(more, tiles, grid, e)
+    case Con{Game.Tile{Game.Titanium{}, x, y, r, ls}, +more}:
+      one_pole(more, tiles, grid, e)
+
+def one_spot(rest: +List<Game.Tile>, e: M.Yes(Nat.is_eq(M.count_nodes(rest), 1n))) ->
+    {node_spots(rest) == spots_from(first_node(rest)) : +List<Game.Link>}:
+  match rest:
+    case Nil{}:
+      Empty.absurd({node_spots(Nil{}) == spots_from(first_node(Nil{})) : +List<Game.Link>}, M.clash(e))
+    case Con{Game.Tile{Game.Node{}, +x, +y, r, ls}, +more}:
+      Equal.cong(+List<Game.Link>, +List<Game.Link>, t => Game.Link{x, y} <> t, node_spots(more), Nil{}, no_spots(more, e))
+    case Con{Game.Tile{Game.Smelter{}, x, y, r, ls}, +more}:
+      one_spot(more, e)
+    case Con{Game.Tile{Game.Conveyor{}, x, y, r, ls}, +more}:
+      one_spot(more, e)
+    case Con{Game.Tile{Game.Titanium{}, x, y, r, ls}, +more}:
+      one_spot(more, e)
+
+# With one node the network is Machine's: the grid powers it if it has room.
+def power_bool(g: Bool, e: M.Yes(g), room: Bool, +hs: +List<M.Hub>, +nx: Nat, +ny: Nat, +x: Nat, +y: Nat) ->
+    {((((g && room) || False{}) && attached(Pole{nx, ny, Nil{}, hs, g}, x, y)) || False{}) ==
+      M.powered(M.energise(hs, room, nx, ny), x, y) : Bool}:
+  match g:
+    case True{}:
+      match room:
+        case True{}:
+          or_false(Maybe.is_some(&2, Game.Rot, M.touch(x, y, nx, ny)) || M.linked_at(hs, x, y))
+        case False{}:
+          {==}
+    case False{}:
+      Empty.absurd({((((False{} && room) || False{}) && attached(Pole{nx, ny, Nil{}, hs, False{}}, x, y)) || False{}) ==
+        M.powered(M.energise(hs, room, nx, ny), x, y) : Bool}, M.clash(e))
+
+def self_listed(+x: Nat, +y: Nat) -> M.Yes(listed([Game.Link{x, y}], x, y)):
+  %Equal.sym(Bool, Nat.is_eq(x, x), True{}, M.nat_same(x)) : M.Yes((_ && Nat.is_eq(y, y)) || False{})
+  %Equal.sym(Bool, Nat.is_eq(y, y), True{}, M.nat_same(y)) : M.Yes(_ || False{})
+  {==}
+
+def one_power(n: Maybe<&2, Game.Tile>, +tiles: +List<Game.Tile>, +sm: +List<Game.Link>, +x: Nat, +y: Nat) ->
+    {on(network(sm, poles_from(n, tiles, spots_from(n))), x, y) == M.powered(grid_from(n, tiles), x, y) : Bool}:
+  match n:
+    case None{}:
+      {==}
+    case Some{Game.Tile{b, +nx, +ny, rot, +links}}:
+      power_bool(listed([Game.Link{nx, ny}], nx, ny), self_listed(nx, ny),
+        Nat.is_lt(List.length(&2, M.Hub, M.link_all(links, tiles, nx, ny, Nil{})), 10n),
+        M.link_all(links, tiles, nx, ny, Nil{}), nx, ny, x, y)
+
+law power_same:
+  for +tiles: +List<Game.Tile>
+  for +e: M.Yes(Nat.is_eq(M.count_nodes(tiles), 1n))
+  for +x: Nat
+  for +y: Nat
+  {on(power(tiles, node_spots(tiles)), x, y) == M.powered(M.grid(tiles, tiles), x, y) : Bool}
+
+def power_same(tiles, e, x, y):
+  +f = first_node(tiles)
+  +sm = smelters(tiles)
+  Equal.trans(Bool, on(network(sm, poles(tiles, tiles, node_spots(tiles))), x, y),
+    on(network(sm, poles(tiles, tiles, spots_from(f))), x, y), M.powered(M.grid(tiles, tiles), x, y),
+    Equal.cong(+List<Game.Link>, Bool, g => on(network(sm, poles(tiles, tiles, g)), x, y), node_spots(tiles),
+      spots_from(f), one_spot(tiles, e)),
+    Equal.trans(Bool, on(network(sm, poles(tiles, tiles, spots_from(f))), x, y),
+      on(network(sm, poles_from(f, tiles, spots_from(f))), x, y), M.powered(M.grid(tiles, tiles), x, y),
+      Equal.cong(+List<Pole>, Bool, ps => on(network(sm, ps), x, y), poles(tiles, tiles, spots_from(f)),
+        poles_from(f, tiles, spots_from(f)), one_pole(tiles, tiles, spots_from(f), e)),
+      Equal.trans(Bool, on(network(sm, poles_from(f, tiles, spots_from(f))), x, y), M.powered(grid_from(f, tiles), x, y),
+        M.powered(M.grid(tiles, tiles), x, y), one_power(f, tiles, sm, x, y),
+        Equal.cong(M.Power, Bool, p => M.powered(p, x, y), grid_from(f, tiles), M.grid(tiles, tiles),
+          Equal.sym(M.Power, M.grid(tiles, tiles), grid_from(f, tiles), grid_first(tiles, tiles))))))
+
+def cons_eq(-a: M.Part, -b: M.Part, -xs: +List<M.Part>, -ys: +List<M.Part>, e1: {a == b : M.Part},
+  e2: {xs == ys : +List<M.Part>}) -> {a <> xs == b <> ys : +List<M.Part>}:
+  %e1 : {a <> xs == _ <> ys : +List<M.Part>}
+  %e2 : {a <> xs == a <> _ : +List<M.Part>}
+  {==}
+
+def old_tail() -> +List<M.Part>:
+  [M.Track{18790482, M.Wall{}, False{}}, M.Track{18790482, M.Wall{}, False{}}, M.Fixed{}]
+
+def parts_same(rest: +List<Game.Tile>, +tiles: +List<Game.Tile>, +t: M.Timing, +left: Nat, +bottom: Nat, +right: Nat,
+  +e: M.Yes(Nat.is_eq(M.count_nodes(tiles), 1n))) ->
+    {parts(rest, tiles, t, [Outlet{right, bottom, Game.East{}}], power(tiles, node_spots(tiles)), old_tail()) ==
+      M.parts(rest, tiles, t, M.Box{left, bottom, right}, M.grid(tiles, tiles)) : +List<M.Part>}:
+  match rest:
+    case Nil{}:
+      {==}
+    case Con{Game.Tile{block, +x, +y, +rot, links}, +more}:
+      match block:
+        case Game.Smelter{}:
+          cons_eq(M.oven(t, on(power(tiles, node_spots(tiles)), x, y), M.outs(tiles, 0n, x, y)),
+            M.oven(t, M.powered(M.grid(tiles, tiles), x, y), M.outs(tiles, 0n, x, y)),
+            parts(more, tiles, t, [Outlet{right, bottom, Game.East{}}], power(tiles, node_spots(tiles)), old_tail()),
+            M.parts(more, tiles, t, M.Box{left, bottom, right}, M.grid(tiles, tiles)),
+            Equal.cong(Bool, M.Part, b => M.oven(t, b, M.outs(tiles, 0n, x, y)), on(power(tiles, node_spots(tiles)), x, y),
+              M.powered(M.grid(tiles, tiles), x, y), power_same(tiles, e, x, y)), parts_same(more, tiles, t, left, bottom, right, e))
+        case Game.Conveyor{}:
+          cons_eq(M.port_track(is_out([Outlet{right, bottom, Game.East{}}], x, y, rot), 18790482, rot, tiles, x, y),
+            M.port_track(M.is_sink(M.Box{left, bottom, right}, x, y, rot), 18790482, rot, tiles, x, y),
+            parts(more, tiles, t, [Outlet{right, bottom, Game.East{}}], power(tiles, node_spots(tiles)), old_tail()),
+            M.parts(more, tiles, t, M.Box{left, bottom, right}, M.grid(tiles, tiles)),
+            Equal.cong(Bool, M.Part, b => M.port_track(b, 18790482, rot, tiles, x, y),
+              is_out([Outlet{right, bottom, Game.East{}}], x, y, rot), M.is_sink(M.Box{left, bottom, right}, x, y, rot),
+              sink_same(x, y, rot, left, bottom, right)), parts_same(more, tiles, t, left, bottom, right, e))
+        case Game.Titanium{}:
+          cons_eq(M.port_track(is_out([Outlet{right, bottom, Game.East{}}], x, y, rot), 43003360, rot, tiles, x, y),
+            M.port_track(M.is_sink(M.Box{left, bottom, right}, x, y, rot), 43003360, rot, tiles, x, y),
+            parts(more, tiles, t, [Outlet{right, bottom, Game.East{}}], power(tiles, node_spots(tiles)), old_tail()),
+            M.parts(more, tiles, t, M.Box{left, bottom, right}, M.grid(tiles, tiles)),
+            Equal.cong(Bool, M.Part, b => M.port_track(b, 43003360, rot, tiles, x, y),
+              is_out([Outlet{right, bottom, Game.East{}}], x, y, rot), M.is_sink(M.Box{left, bottom, right}, x, y, rot),
+              sink_same(x, y, rot, left, bottom, right)), parts_same(more, tiles, t, left, bottom, right, e))
+        case Game.Node{}:
+          Equal.cong(+List<M.Part>, +List<M.Part>, ps => M.Fixed{} <> ps,
+            parts(more, tiles, t, [Outlet{right, bottom, Game.East{}}], power(tiles, node_spots(tiles)), old_tail()),
+            M.parts(more, tiles, t, M.Box{left, bottom, right}, M.grid(tiles, tiles)), parts_same(more, tiles, t, left, bottom, right, e))
+
+def booted(+ps: +List<M.Part>, +f1: Feed, +f2: Feed, +o: +List<Nat>, +fault: Bool) -> Live:
+  Live{Plant{ps, [f1, f2]}, State{M.fresh_all(ps), o, [0n, 0n], 0n, fault}}
+
+def booted_eq(-a: +List<M.Part>, -a2: +List<M.Part>, -b: Feed, -b2: Feed, -c: Feed, -c2: Feed,
+  -d: +List<Nat>, -d2: +List<Nat>, -f: Bool, -f2: Bool, ea: {a == a2 : +List<M.Part>}, eb: {b == b2 : Feed},
+  ec: {c == c2 : Feed}, ed: {d == d2 : +List<Nat>}, ef: {f == f2 : Bool}) ->
+    {booted(a, b, c, d, f) == booted(a2, b2, c2, d2, f2) : Live}:
+  %ea : {booted(a, b, c, d, f) == booted(_, b2, c2, d2, f2) : Live}
+  %eb : {booted(a, b, c, d, f) == booted(a, _, c2, d2, f2) : Live}
+  %ec : {booted(a, b, c, d, f) == booted(a, b, _, d2, f2) : Live}
+  %ed : {booted(a, b, c, d, f) == booted(a, b, c, _, f2) : Live}
+  %ef : {booted(a, b, c, d, f) == booted(a, b, c, d, _) : Live}
+  {==}
+
+def not_eq(-a: Bool, -b: Bool, x: M.Yes(a), y: M.Yes(b)) -> {Bool.not(a) == Bool.not(b) : Bool}:
+  %Equal.sym(Bool, a, True{}, x) : {Bool.not(_) == Bool.not(b) : Bool}
+  %Equal.sym(Bool, b, True{}, y) : {Bool.not(True{}) == Bool.not(_) : Bool}
+  {==}
+
+def init_box(+w: Nat, +h: Nat, +tiles: +List<Game.Tile>, b: M.Box, q: Rate.Request,
+  +e: M.Yes(Nat.is_eq(M.count_nodes(tiles), 1n)), +pt: M.Yes(M.ports(tiles, b)),
+  pl: M.Yes(Place.placeable(Game.Layout{w, h, tiles})), tr: M.Yes(M.trial(Game.Layout{w, h, tiles}))) ->
+    {boot(compile(job(old_ports(b, Game.Layout{w, h, tiles}, q, node_spots(tiles)))),
+        old_ports(b, Game.Layout{w, h, tiles}, q, node_spots(tiles))) ==
+      lift(M.boot(M.assemble(tiles, b, M.Nominal{}, q), Game.Layout{w, h, tiles})) : Live}:
+  match b:
+    case M.Box{+left, +bottom, +right}:
+      match q:
+        case Rate.Request{wanted, +coal, +sand}:
+          +r0 = M.right(Nat.is_lt(left, right), M.is_port(tiles, left, bottom) &&
+            (M.is_port(tiles, left, 1n+bottom) && M.is_port(tiles, right, bottom)), pt)
+          +r1 = M.right(M.is_port(tiles, left, bottom), M.is_port(tiles, left, 1n+bottom) && M.is_port(tiles, right, bottom), r0)
+          +c0 = M.left(M.is_port(tiles, left, bottom), M.is_port(tiles, left, 1n+bottom) && M.is_port(tiles, right, bottom), r0)
+          +s0 = M.left(M.is_port(tiles, left, 1n+bottom), M.is_port(tiles, right, bottom), r1)
+          booted_eq(
+            parts(tiles, tiles, M.Nominal{}, [Outlet{right, bottom, Game.East{}}], power(tiles, node_spots(tiles)), old_tail()),
+            M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles)),
+            port_feed(M.find(tiles, 0n, 1n+left, 1n+bottom), Game.East{}, M.Coal{}, Rate.per_tick(coal)),
+            Feed{M.port_of(M.find(tiles, 0n, 1n+left, 1n+bottom)), False{}, M.Coal{}, Rate.per_tick(coal)},
+            port_feed(M.find(tiles, 0n, 1n+left, 2n+bottom), Game.East{}, M.Sand{}, Rate.per_tick(sand)),
+            Feed{M.port_of(M.find(tiles, 0n, 1n+left, 2n+bottom)), False{}, M.Sand{}, Rate.per_tick(sand)},
+            order(tiles, 0n, 3n), M.order(tiles, 0n),
+            Bool.not(Place.placeable(Game.Layout{w, h, tiles})), Bool.not(M.trial(Game.Layout{w, h, tiles})),
+            parts_same(tiles, tiles, M.Nominal{}, left, bottom, right, e),
+            feed_agree(M.find(tiles, 0n, 1n+left, 1n+bottom), M.Coal{}, Rate.per_tick(coal), c0),
+            feed_agree(M.find(tiles, 0n, 1n+left, 2n+bottom), M.Sand{}, Rate.per_tick(sand), s0),
+            order_same(tiles, 0n), not_eq(Place.placeable(Game.Layout{w, h, tiles}), M.trial(Game.Layout{w, h, tiles}), pl, tr))
+
+# A print legal under the old rule, given its old ports, starts as the old machine.
+law init_same:
+  for +l: Game.Layout
+  for +q: Rate.Request
+  for +ok: M.Yes(M.trial(l))
+  {init(job(old_design(l, q))) == lift(M.init(M.Job{l, q, M.Nominal{}})) : Live}
+
+def init_same(l, q, ok):
+  match l:
+    case Game.Layout{+w, +h, +tiles}:
+      +tt = M.right(Place.placeable(Game.Layout{w, h, tiles}), M.trial.tiles(tiles), ok)
+      +r0 = M.right(Nat.is_eq(M.count_nodes(tiles), 1n), Nat.is_lt(0n, M.count_smelters(tiles)) &&
+        M.ports(tiles, M.box_of(tiles)), tt)
+      init_box(w, h, tiles, M.box_of(tiles), q,
+        M.left(Nat.is_eq(M.count_nodes(tiles), 1n), Nat.is_lt(0n, M.count_smelters(tiles)) && M.ports(tiles, M.box_of(tiles)), tt),
+        M.right(Nat.is_lt(0n, M.count_smelters(tiles)), M.ports(tiles, M.box_of(tiles)), r0),
+        M.left(Place.placeable(Game.Layout{w, h, tiles}), M.trial.tiles(tiles), ok), ok)
+
+# A print legal under the old rule keeps its service when given its old ports:
+# n copies of old_design(l, share) serve q exactly when Runs.runs says the old
+# model's copies do.
+law keeps_service:
+  for +q: Rate.Request
+  for +l: Game.Layout
+  for +n: Nat
+  for +ok: M.Yes(M.trial(l))
+  for claim: Runs.runs(q, l, n)
+  serves(job(old_design(l, M.split(q, Nat.sub(n, 1n)))), q, n)
+
+def keeps_service(q, l, n, ok, claim):
+  %Equal.sym(Live, init(job(old_design(l, M.split(q, Nat.sub(n, 1n))))),
+    lift(M.init(M.Job{l, M.split(q, Nat.sub(n, 1n)), M.Nominal{}})), init_same(l, M.split(q, Nat.sub(n, 1n)), ok)) :
+    Service.serves(~Live, ~step, ~silicon, ~coal, ~sand, q, _, n)
+  serves_up(q, M.init(M.Job{l, M.split(q, Nat.sub(n, 1n)), M.Nominal{}}), n, claim)
+
+law loses_nothing:
+  for +q: Rate.Request
+  for +l: Game.Layout
+  for +n: Nat
+  for +ok: M.Yes(M.trial(l))
+  for claim: serves(job(old_design(l, M.split(q, Nat.sub(n, 1n)))), q, n)
+  Runs.runs(q, l, n)
+
+def loses_nothing(q, l, n, ok, claim):
+  serves_down(q, M.init(M.Job{l, M.split(q, Nat.sub(n, 1n)), M.Nominal{}}), n,
+    (%init_same(l, M.split(q, Nat.sub(n, 1n)), ok) : Service.serves(~Live, ~step, ~silicon, ~coal, ~sand, q, _, n);
+      claim))
+
+# ---- Runs ----
 
 # The copies share the request equally: each one's inlets add up to at most
 # its share, and the design obeys every port rule (legal).
