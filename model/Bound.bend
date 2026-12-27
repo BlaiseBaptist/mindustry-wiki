@@ -822,7 +822,7 @@ def Fine(+P: +List<M.Part>, w: M.Work) -> Data:
 def Mw(+P: +List<M.Part>, w: M.Work, e: Maybe<&2, Nat>) -> Nat:
   match w:
     case M.Work{cells, done, todo, sold, wrong, lost}:
-      Nat.add(pot(cells, e), Nat.add(Nat.mul(sold, 40n), ovens_at(P, todo)))
+      Nat.add(pot(cells, e), Nat.mul(sold, 40n))
 
 # Smelters in the order, updated or not.
 def Dw(+P: +List<M.Part>, w: M.Work) -> Nat:
@@ -930,10 +930,8 @@ def stored_ok(got: Maybe<&2, M.Cell>, +woke: Bool, +P: +List<M.Part>, +e: Maybe<
                {List.get(&2, Sort, ckinds(cells), i) == Some{_} : Maybe<&2, Sort>}
              sorts_get(cells, i, c, g))), fk),
         small_set(cells, i, c2, fs, s2)),
-       (three(pot(cells, e), pot(List.set(&2, M.Cell, cells, i, c2), e), Nat.mul(sold, 40n), Nat.mul(sold, 40n),
-          ovens_at(P, todo), ovens_at(P, M.wake(woke, i, todo)), wt(item),
-          pot_set(cells, i, e, c2, wt(item), c, g, hi), A.le_refl(Nat.mul(sold, 40n)),
-          at_wake(woke, P, i, todo, yw => belt_zero(P, cells, i, c, woke, g, fk, ew, yw))),
+       (lead(pot(List.set(&2, M.Cell, cells, i, c2), e), pot(cells, e), Nat.mul(sold, 40n), wt(item),
+          pot_set(cells, i, e, c2, wt(item), c, g, hi)),
         A.add_le_add_l(ovens_at(P, done), ovens_at(P, M.wake(woke, i, todo)), ovens_at(P, todo),
           at_wake(woke, P, i, todo, yw => belt_zero(P, cells, i, c, woke, g, fk, ew, yw)))))
 
@@ -954,15 +952,15 @@ def ship_ok(+P: +List<M.Part>, +e: Maybe<&2, Nat>, item: M.Item, w: M.Work, +fin
     OffOk(P, e, w, Some{M.ship(item, w)}, wt(item)):
   match item w:
     case M.Silicon{} M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
-      (fine, (le_eq(Nat.add(pot(cells, e), Nat.add(40n, Nat.add(Nat.mul(sold, 40n), ovens_at(P, todo)))),
-          Nat.add(40n, Nat.add(pot(cells, e), Nat.add(Nat.mul(sold, 40n), ovens_at(P, todo)))),
-          A.add_left_comm(pot(cells, e), 40n, Nat.add(Nat.mul(sold, 40n), ovens_at(P, todo)))),
+      (fine, (le_eq(Nat.add(pot(cells, e), Nat.add(40n, Nat.mul(sold, 40n))),
+          Nat.add(40n, Nat.add(pot(cells, e), Nat.mul(sold, 40n))),
+          A.add_left_comm(pot(cells, e), 40n, Nat.mul(sold, 40n))),
         A.le_refl(Nat.add(ovens_at(P, done), ovens_at(P, todo)))))
     case M.Coal{} M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
-      (fine, (A.le_refl(Nat.add(pot(cells, e), Nat.add(Nat.mul(sold, 40n), ovens_at(P, todo)))),
+      (fine, (A.le_refl(Nat.add(pot(cells, e), Nat.mul(sold, 40n))),
         A.le_refl(Nat.add(ovens_at(P, done), ovens_at(P, todo)))))
     case M.Sand{} M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
-      (fine, (A.le_refl(Nat.add(pot(cells, e), Nat.add(Nat.mul(sold, 40n), ovens_at(P, todo)))),
+      (fine, (A.le_refl(Nat.add(pot(cells, e), Nat.mul(sold, 40n))),
         A.le_refl(Nat.add(ovens_at(P, done), ovens_at(P, todo)))))
 
 def offer_ok(+P: +List<M.Part>, +e: Maybe<&2, Nat>, exit: M.Exit, +item: M.Item, w: M.Work, +fine: Fine(P, w)) ->
@@ -1294,626 +1292,105 @@ def update_ok(part: Maybe<&2, M.Part>, c: M.Cell, +P: +List<M.Part>, +e: Maybe<&
           moved_weak(P, e, KStill{}, w, 0n, 1n, M.Moved{M.Still{}, w}, A.le_succ(0n),
             moved_stay(P, e, M.Still{}, w, sc, fine))
 
-# ---- Putting an updated cell back ----
 
-def SetOk(+P: +List<M.Part>, +i: Nat, +w0: M.Work, +base: Nat, +v: M.Work) -> Data:
-  M.Both(Fine(P, v), M.Both(Le(Mw(P, v, None{}), Nat.add(base, Mw(P, w0, Some{i}))),
-    Le(Dw(P, v), Nat.add(bump(List.get(&2, M.Part, P, i)), Dw(P, w0)))))
+# ---- Where coal can go: along belt exits from the coal port ----
 
-def mw_put(+cells: +List<M.Cell>, +i: Nat, +c: M.Cell, +s: Nat, +t1: Nat, +t2: Nat, le: Le(t1, t2)) ->
-    Le(Nat.add(phi(List.set(&2, M.Cell, cells, i, c)), Nat.add(s, t1)),
-      Nat.add(cellv(c), Nat.add(pot(cells, Some{i}), Nat.add(s, t2)))):
-  %A.add_assoc(cellv(c), pot(cells, Some{i}), Nat.add(s, t2)) :
-    Le(Nat.add(phi(List.set(&2, M.Cell, cells, i, c)), Nat.add(s, t1)), _)
-  A.add_le_add(phi(List.set(&2, M.Cell, cells, i, c)), Nat.add(cellv(c), pot(cells, Some{i})),
-    Nat.add(s, t1), Nat.add(s, t2), pot_put(cells, i, c), A.add_le_add_l(s, t1, t2, le))
-
-def kinds_put(+cells: +List<M.Cell>, +P: +List<M.Part>, +i: Nat, +c: M.Cell, -k0: Sort,
-  +fk: {ckinds(cells) == pkinds(P) : +List<Sort>}, kc: {kind(c) == k0 : Sort},
-  ek: {List.get(&2, Sort, pkinds(P), i) == Some{k0} : Maybe<&2, Sort>}) ->
-    {ckinds(List.set(&2, M.Cell, cells, i, c)) == pkinds(P) : +List<Sort>}:
-  Equal.trans(+List<Sort>, ckinds(List.set(&2, M.Cell, cells, i, c)), ckinds(cells), pkinds(P),
-    sorts_set(cells, i, c,
-      (%Equal.sym(+List<Sort>, ckinds(cells), pkinds(P), fk) :
-         {List.get(&2, Sort, _, i) == Some{kind(c)} : Maybe<&2, Sort>}
-       %Equal.sym(Sort, kind(c), k0, kc) : {List.get(&2, Sort, pkinds(P), i) == Some{_} : Maybe<&2, Sort>}
-       ek)),
-    fk)
-
-def requeue_ok(gone: Bool, +c: M.Cell, +i: Nat, +P: +List<M.Part>, v: M.Work, +w0: M.Work, -k0: Sort, +base: Nat,
-  fv: Fine(P, v), kc: {kind(c) == k0 : Sort}, sc: M.Yes(smallc(c)),
-  lm: Le(Nat.add(cellv(c), Mw(P, v, Some{i})), Nat.add(base, Mw(P, w0, Some{i}))), ld: Le(Dw(P, v), Dw(P, w0)),
-  ek: {List.get(&2, Sort, pkinds(P), i) == Some{k0} : Maybe<&2, Sort>}) ->
-    SetOk(P, i, w0, base, M.requeue(gone, c, i, v)):
-  match gone:
-    case True{}:
-      match v:
-        case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
-          (+fk, fs) = fv
-          ((kinds_put(cells, P, i, c, k0, fk, kc, ek), small_set(cells, i, c, fs, sc)),
-           (A.le_trans(Mw(P, M.Work{List.set(&2, M.Cell, cells, i, c), done, M.swap(todo), sold, wrong, lost}, None{}),
-              Nat.add(cellv(c), Mw(P, M.Work{cells, done, todo, sold, wrong, lost}, Some{i})),
-              Nat.add(base, Mw(P, w0, Some{i})),
-              mw_put(cells, i, c, Nat.mul(sold, 40n), ovens_at(P, M.swap(todo)), ovens_at(P, todo), at_swap(P, todo)),
-              lm),
-            A.le_trans(Nat.add(ovens_at(P, done), ovens_at(P, M.swap(todo))), Dw(P, w0),
-              Nat.add(bump(List.get(&2, M.Part, P, i)), Dw(P, w0)),
-              A.le_trans(Nat.add(ovens_at(P, done), ovens_at(P, M.swap(todo))),
-                Nat.add(ovens_at(P, done), ovens_at(P, todo)), Dw(P, w0),
-                A.add_le_add_l(ovens_at(P, done), ovens_at(P, M.swap(todo)), ovens_at(P, todo), at_swap(P, todo)),
-                ld),
-              A.le_add_l(bump(List.get(&2, M.Part, P, i)), Dw(P, w0)))))
-    case False{}:
-      match v:
-        case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
-          (+fk, fs) = fv
-          ((kinds_put(cells, P, i, c, k0, fk, kc, ek), small_set(cells, i, c, fs, sc)),
-           (A.le_trans(Mw(P, M.Work{List.set(&2, M.Cell, cells, i, c), i <> done, todo, sold, wrong, lost}, None{}),
-              Nat.add(cellv(c), Mw(P, M.Work{cells, done, todo, sold, wrong, lost}, Some{i})),
-              Nat.add(base, Mw(P, w0, Some{i})),
-              mw_put(cells, i, c, Nat.mul(sold, 40n), ovens_at(P, todo), ovens_at(P, todo),
-                A.le_refl(ovens_at(P, todo))),
-              lm),
-            (%Equal.sym(Nat, Nat.add(Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, done)), ovens_at(P, todo)), Nat.add(bump(List.get(&2, M.Part, P, i)), Nat.add(ovens_at(P, done), ovens_at(P, todo))),
-               A.add_assoc(bump(List.get(&2, M.Part, P, i)), ovens_at(P, done), ovens_at(P, todo))) :
-               Le(_, Nat.add(bump(List.get(&2, M.Part, P, i)), Dw(P, w0)))
-             A.add_le_add_l(bump(List.get(&2, M.Part, P, i)), Nat.add(ovens_at(P, done), ovens_at(P, todo)),
-               Dw(P, w0), ld))))
-
-def settle_ok(+i: Nat, r: M.Moved, +P: +List<M.Part>, +w0: M.Work, -k0: Sort, +base: Nat,
-  ek: {List.get(&2, Sort, pkinds(P), i) == Some{k0} : Maybe<&2, Sort>}, mo: MovedOk(P, Some{i}, k0, w0, base, r)) ->
-    SetOk(P, i, w0, base, M.settle(i, r)):
-  match r:
-    case M.Moved{+c, +v}:
-      (fv, m1) = mo
-      (kc, m2) = m1
-      (sc, m3) = m2
-      (lm, ld) = m3
-      requeue_ok(M.asleep(c), c, i, P, v, w0, k0, base, fv, kc, sc, lm, ld, ek)
-
-# (b + x) + (p + (s + r)) <= F + (s + (b + r)) when x + p <= F.
-def visit_arith(+b: Nat, +x: Nat, +p: Nat, +s: Nat, +r: Nat, +F: Nat, h: Le(Nat.add(x, p), F)) ->
-    Le(Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))), Nat.add(F, Nat.add(s, Nat.add(b, r)))):
-  A.le_trans(Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))), Nat.add(Nat.add(x, p), Nat.add(s, Nat.add(b, r))),
-    Nat.add(F, Nat.add(s, Nat.add(b, r))),
-    le_eq(Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))), Nat.add(Nat.add(x, p), Nat.add(s, Nat.add(b, r))),
-      (%Equal.sym(Nat, Nat.add(Nat.add(x, p), Nat.add(s, Nat.add(b, r))), Nat.add(x, Nat.add(p, Nat.add(s, Nat.add(b, r)))),
-          A.add_assoc(x, p, Nat.add(s, Nat.add(b, r)))) :
-         {Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))) == _ : Nat}
-       %A.add_left_comm(b, s, r) : {Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))) == Nat.add(x, Nat.add(p, _)) : Nat}
-       %A.add_left_comm(b, p, Nat.add(s, r)) :
-         {Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))) == Nat.add(x, _) : Nat}
-       %A.add_assoc(x, b, Nat.add(p, Nat.add(s, r))) : {Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))) == _ : Nat}
-       %A.add_comm(b, x) : {Nat.add(Nat.add(b, x), Nat.add(p, Nat.add(s, r))) == Nat.add(_, Nat.add(p, Nat.add(s, r))) : Nat}
-       {==})),
-    A.add_le_add_r(Nat.add(x, p), F, Nat.add(s, Nat.add(b, r)), h))
-
-# b + (d + r) <= d + (b + r)
-def swap_le(+b: Nat, +d: Nat, +r: Nat) -> Le(Nat.add(b, Nat.add(d, r)), Nat.add(d, Nat.add(b, r))):
-  le_eq(Nat.add(b, Nat.add(d, r)), Nat.add(d, Nat.add(b, r)), A.add_left_comm(b, d, r))
-
-def visit_some(+P: +List<M.Part>, +i: Nat, +c: M.Cell, +fire: Bool, +cells: +List<M.Cell>,
-  +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool,
-  so: SetOk(P, i, M.Work{cells, done, rest, sold, wrong, lost}, Nat.add(bump(List.get(&2, M.Part, P, i)), cellv(c)),
-    M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))),
-  pg: Le(Nat.add(cellv(c), pot(cells, Some{i})), phi(cells))) ->
-    Step(P, None{}, M.Work{cells, done, i <> rest, sold, wrong, lost},
-      M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})), 0n):
-  (fv, r1) = so
-  (lm, ld) = r1
-  (fv, (A.le_trans(Mw(P, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})), None{}), Nat.add(Nat.add(bump(List.get(&2, M.Part, P, i)), cellv(c)), Mw(P, M.Work{cells, done, rest, sold, wrong, lost}, Some{i})),
-      Nat.add(phi(cells), Nat.add(Nat.mul(sold, 40n), Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, rest)))),
-      lm, visit_arith(bump(List.get(&2, M.Part, P, i)), cellv(c), pot(cells, Some{i}), Nat.mul(sold, 40n), ovens_at(P, rest), phi(cells), pg)),
-    A.le_trans(Dw(P, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))), Nat.add(bump(List.get(&2, M.Part, P, i)), Dw(P, M.Work{cells, done, rest, sold, wrong, lost})), Nat.add(ovens_at(P, done), Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, rest))),
-      ld, swap_le(bump(List.get(&2, M.Part, P, i)), ovens_at(P, done), ovens_at(P, rest)))))
-
-# One visit of the update order: the work measure and the smelter count never grow.
-def visit_ok(cell: Maybe<&2, M.Cell>, +P: +List<M.Part>, +i: Nat, +fire: Bool, +cells: +List<M.Cell>,
-  +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool,
-  +g: {List.get(&2, M.Cell, cells, i) == cell : Maybe<&2, M.Cell>}, np: M.Yes(nominal(P)), +fine: FineC(P, cells)) ->
-    Step(P, None{}, M.Work{cells, done, i <> rest, sold, wrong, lost},
-      M.visit(cell, List.get(&2, M.Part, P, i), i, fire, M.Work{cells, done, rest, sold, wrong, lost}), 0n):
-  match cell:
-    case None{}:
-      (fine, (A.add_le_add_l(phi(cells), Nat.add(Nat.mul(sold, 40n), ovens_at(P, rest)),
-          Nat.add(Nat.mul(sold, 40n), Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, rest))),
-          A.add_le_add_l(Nat.mul(sold, 40n), ovens_at(P, rest),
-            Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, rest)),
-            A.le_add_l(bump(List.get(&2, M.Part, P, i)), ovens_at(P, rest)))),
-        (%Equal.sym(Nat, Nat.add(Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, done)), ovens_at(P, rest)), Nat.add(bump(List.get(&2, M.Part, P, i)), Nat.add(ovens_at(P, done), ovens_at(P, rest))),
-               A.add_assoc(bump(List.get(&2, M.Part, P, i)), ovens_at(P, done), ovens_at(P, rest))) :
-           Le(_, Nat.add(ovens_at(P, done), Nat.add(bump(List.get(&2, M.Part, P, i)), ovens_at(P, rest))))
-         swap_le(bump(List.get(&2, M.Part, P, i)), ovens_at(P, done), ovens_at(P, rest)))))
-    case Some{+c}:
-      (+fk, +fs) = fine
-      visit_some(P, i, c, fire, cells, done, rest, sold, wrong, lost,
-        settle_ok(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}), P,
-          M.Work{cells, done, rest, sold, wrong, lost}, kind(c),
-          Nat.add(bump(List.get(&2, M.Part, P, i)), cellv(c)), sort_at(cells, pkinds(P), i, c, g, fk),
-          update_ok(List.get(&2, M.Part, P, i), c, P, Some{i}, fire, M.Work{cells, done, rest, sold, wrong, lost},
-            nom_get(P, i, np), small_get(cells, i, c, g, fs), fine)),
-        pot_get(cells, i, c, g))
-
-def Inv(+P: +List<M.Part>, +w: M.Work, +q0: Nat, +d0: Nat) -> Data:
-  M.Both(Fine(P, w), M.Both(Le(Mw(P, w, None{}), q0), Le(Dw(P, w), d0)))
-
-def inv_step(+P: +List<M.Part>, +w: M.Work, +v: M.Work, +q0: Nat, +d0: Nat, st: Step(P, None{}, w, v, 0n),
-  inv: Inv(P, w, q0, d0)) -> Inv(P, v, q0, d0):
-  (fv, r1) = st
-  (lm, ld) = r1
-  (fw, r2) = inv
-  (lq, ldd) = r2
-  (fv, (A.le_trans(Mw(P, v, None{}), Mw(P, w, None{}), q0, lm, lq), A.le_trans(Dw(P, v), Dw(P, w), d0, ld, ldd)))
-
-def visited(+P: +List<M.Part>, +i: Nat, +fire: Bool, +cells: +List<M.Cell>,
-  +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +q0: Nat, +d0: Nat,
-  np: M.Yes(nominal(P)), inv: Inv(P, M.Work{cells, done, i <> rest, sold, wrong, lost}, q0, d0)) ->
-    Inv(P, M.visit(List.get(&2, M.Cell, cells, i), List.get(&2, M.Part, P, i), i, fire,
-      M.Work{cells, done, rest, sold, wrong, lost}), q0, d0):
-  (+fine, r1) = inv
-  inv_step(P, M.Work{cells, done, i <> rest, sold, wrong, lost},
-    M.visit(List.get(&2, M.Cell, cells, i), List.get(&2, M.Part, P, i), i, fire,
-      M.Work{cells, done, rest, sold, wrong, lost}), q0, d0,
-    visit_ok(List.get(&2, M.Cell, cells, i), P, i, fire, cells, done, rest, sold, wrong, lost, {==}, np, fine),
-    (fine, r1))
-
-# The whole update order.
-def run_ok(fuel: Nat, +P: +List<M.Part>, +fire: Bool, w: M.Work, +q0: Nat, +d0: Nat, +np: M.Yes(nominal(P)),
-  inv: Inv(P, w, q0, d0)) -> Inv(P, M.run(fuel, P, fire, w), q0, d0):
-  match fuel:
-    case 0n:
-      match w:
-        case M.Work{cells, done, Nil{}, sold, wrong, lost}:
-          inv
-        case M.Work{cells, done, Con{i, rest}, sold, wrong, lost}:
-          inv
-    case 1n++f:
-      match w:
-        case M.Work{cells, done, Nil{}, sold, wrong, lost}:
-          inv
-        case M.Work{+cells, +done, Con{+i, +rest}, +sold, +wrong, +lost}:
-          run_ok(f, P, fire, M.visit(List.get(&2, M.Cell, cells, i), List.get(&2, M.Part, P, i), i, fire,
-              M.Work{cells, done, rest, sold, wrong, lost}), q0, d0, np,
-            visited(P, i, fire, cells, done, rest, sold, wrong, lost, q0, d0, np, inv))
-
-# ---- Feeding the ports: coal and sand weigh nothing ----
-
-def FInv(+P: +List<M.Part>, f: M.Fill, +q0: Nat, +d0: Nat) -> Data:
-  match f:
-    case M.Fill{level, count, +w}:
-      Inv(P, w, q0, d0)
-
-def fed_ok(took: Maybe<&2, M.Work>, +P: +List<M.Part>, +level: Nat, +unit: Nat, +count: Nat, +w: M.Work,
-  +item: M.Item, +q0: Nat, +d0: Nat, z: {wt(item) == 0n : Nat}, off: OffOk(P, None{}, w, took, wt(item)),
-  inv: Inv(P, w, q0, d0)) -> FInv(P, M.fed(took, level, unit, count, w), q0, d0):
-  match took:
-    case Some{+v}:
-      inv_step(P, w, v, q0, d0, (%z : Step(P, None{}, w, v, _); off), inv)
-    case None{}:
-      inv
-
-def fill_go_ok(n: Nat, +P: +List<M.Part>, +port: Nat, +unit: Nat, +item: M.Item, f: M.Fill, +q0: Nat, +d0: Nat,
-  +z: {wt(item) == 0n : Nat}, inv: FInv(P, f, q0, d0)) -> FInv(P, M.fill.go(n, port, unit, item, f), q0, d0):
-  match n:
-    case 0n:
-      inv
-    case 1n+p:
-      match f:
-        case M.Fill{+level, +count, +w}:
-          (+fine, r1) = inv
-          fill_go_ok(p, P, port, unit, item,
-            M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, False{}}, item, w), level, unit, count, w), q0, d0, z,
-            fed_ok(M.exits(Nat.is_le(unit, level), M.Into{port, False{}}, item, w), P, level, unit, count, w, item,
-              q0, d0, z, exits_ok(Nat.is_le(unit, level), P, None{}, M.Into{port, False{}}, item, w, fine), (fine, r1)))
-
-def capped_ok(+unit: Nat, f: M.Fill, +P: +List<M.Part>, +q0: Nat, +d0: Nat, inv: FInv(P, f, q0, d0)) ->
-    FInv(P, M.capped(unit, f), q0, d0):
-  match f:
-    case M.Fill{level, count, w}:
-      inv
-
-def fill_ok(f: M.Feed, +P: +List<M.Part>, +item: M.Item, +level: Nat, +w: M.Work, +q0: Nat, +d0: Nat,
-  z: {wt(item) == 0n : Nat}, inv: Inv(P, w, q0, d0)) -> FInv(P, M.fill(f, item, level, w), q0, d0):
-  match f:
-    case M.Feed{None{}, +rate}:
-      capped_ok(Rate.den(rate), M.Fill{Nat.add(Rate.num(rate), level), 0n, w}, P, q0, d0, inv)
-    case M.Feed{Some{+i}, +rate}:
-      capped_ok(Rate.den(rate), M.fill.go(3n, i, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}),
-        P, q0, d0, fill_go_ok(3n, P, i, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}, q0, d0,
-          z, inv))
-
-# ---- One tick ----
-
-def TickOk(+P: +List<M.Part>, +q0: Nat, +d0: Nat, r: M.After) -> Data:
-  match r:
-    case M.After{M.State{+cells, +order, coal, sand, clock, fault}, M.Report{sil, ci, si}}:
-      M.Both(FineC(P, cells), M.Both(Le(Nat.add(Nat.mul(sil, 40n), phi(cells)), q0), Le(ovens_at(P, order), d0)))
-
-def deliver_le(fault: Bool, +sold: Nat) -> Le(M.deliver(fault, sold), sold):
-  match fault:
-    case True{}:
-      A.zero_le(sold)
-    case False{}:
-      A.le_refl(sold)
-
-# d * 40 + p <= q from d <= s and p + (s * 40 + t) <= q.
-def close_arith(+d: Nat, +s: Nat, +p: Nat, +t: Nat, +q: Nat, dl: Le(d, s),
-  lq: Le(Nat.add(p, Nat.add(Nat.mul(s, 40n), t)), q)) -> Le(Nat.add(Nat.mul(d, 40n), p), q):
-  A.le_trans(Nat.add(Nat.mul(d, 40n), p), Nat.add(p, Nat.add(Nat.mul(s, 40n), t)), q,
-    (%A.add_comm(p, Nat.mul(d, 40n)) : Le(_, Nat.add(p, Nat.add(Nat.mul(s, 40n), t)))
-     A.add_le_add_l(p, Nat.mul(d, 40n), Nat.add(Nat.mul(s, 40n), t),
-       A.le_trans(Nat.mul(d, 40n), Nat.mul(s, 40n), Nat.add(Nat.mul(s, 40n), t),
-         A.mul_le_mul_r(d, s, 40n, dl), A.le_add_r(Nat.mul(s, 40n), t)))),
-    lq)
-
-def close_ok(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, w: M.Work, +coal: Nat, +coal_in: Nat, +sand: Nat,
-  +sand_in: Nat, +clock: Nat, +fault: Bool, +q0: Nat, +d0: Nat, inv: Inv(parts, w, q0, d0)) ->
-    TickOk(parts, q0, d0, M.close(M.Machine{parts, cf, sf}, w, coal, coal_in, sand, sand_in, clock, fault)):
-  match w:
-    case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
-      (fine, r1) = inv
-      (lq, ld) = r1
-      (fine, (close_arith(M.deliver(fault || (lost || (wrong || Bool.not(M.port_pure(cf, M.Coal{}, cells) &&
-            M.port_pure(sf, M.Sand{}, cells)))), sold), sold, phi(cells), ovens_at(parts, todo), q0,
-          deliver_le(fault || (lost || (wrong || Bool.not(M.port_pure(cf, M.Coal{}, cells) &&
-            M.port_pure(sf, M.Sand{}, cells)))), sold), lq),
-        (%Equal.sym(Nat, ovens_at(parts, List.reverse.go(&2, Nat, done, todo)),
-            Nat.add(ovens_at(parts, done), ovens_at(parts, todo)), at_rev(parts, done, todo)) : Le(_, d0)
-         ld)))
-
-def with_sand_ok(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, f: M.Fill, +coal: Nat, +coal_in: Nat, +clock: Nat,
-  +fault: Bool, +q0: Nat, +d0: Nat, +np: M.Yes(nominal(parts)), inv: FInv(parts, f, q0, d0)) ->
-    TickOk(parts, q0, d0, M.with_sand(M.Machine{parts, cf, sf}, f, coal, coal_in, clock, fault)):
-  match f:
-    case M.Fill{+sand, +sand_in, +w}:
-      close_ok(parts, cf, sf, M.run(Nat.mul(4n, List.length(&2, M.Part, parts)), parts, Nat.is_eq(clock, 0n), w),
-        coal, coal_in, sand, sand_in, clock, fault, q0, d0,
-        run_ok(Nat.mul(4n, List.length(&2, M.Part, parts)), parts, Nat.is_eq(clock, 0n), w, q0, d0, np, inv))
-
-def with_coal_ok(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, f: M.Fill, +sand: Nat, +clock: Nat,
-  +fault: Bool, +q0: Nat, +d0: Nat, +np: M.Yes(nominal(parts)), inv: FInv(parts, f, q0, d0)) ->
-    TickOk(parts, q0, d0, M.with_coal(M.Machine{parts, cf, sf}, f, sand, clock, fault)):
-  match f:
-    case M.Fill{+coal, +coal_in, +w}:
-      with_sand_ok(parts, cf, sf, M.fill(sf, M.Sand{}, sand, w), coal, coal_in, clock, fault, q0, d0, np,
-        fill_ok(sf, parts, M.Sand{}, sand, w, q0, d0, {==}, inv))
-
-def tick_ok(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, +cells: +List<M.Cell>, +order: +List<Nat>,
-  +coal: Nat, +sand: Nat, +clock: Nat, +fault: Bool, +np: M.Yes(nominal(parts)), fine: FineC(parts, cells)) ->
-    TickOk(parts, Nat.add(phi(cells), ovens_at(parts, order)), ovens_at(parts, order),
-      M.tick(M.Machine{parts, cf, sf}, M.State{cells, order, coal, sand, clock, fault})):
-  with_coal_ok(parts, cf, sf, M.fill(cf, M.Coal{}, coal, M.Work{cells, Nil{}, order, 0n, False{}, False{}}), sand,
-    M.later(clock), fault, Nat.add(phi(cells), ovens_at(parts, order)), ovens_at(parts, order), np,
-    fill_ok(cf, parts, M.Coal{}, coal, M.Work{cells, Nil{}, order, 0n, False{}, False{}},
-      Nat.add(phi(cells), ovens_at(parts, order)), ovens_at(parts, order), {==},
-      (fine, (A.le_refl(Nat.add(phi(cells), ovens_at(parts, order))), A.le_refl(ovens_at(parts, order))))))
-
-# ---- Tick after tick ----
-
-def LiveOk(+K: Nat, x: M.Live) -> Data:
-  match x:
-    case M.Live{M.Machine{+parts, cf, sf}, M.State{+cells, +order, coal, sand, clock, fault}}:
-      M.Both(M.Yes(nominal(parts)), M.Both(Le(ovens_at(parts, order), K), FineC(parts, cells)))
-
-def phil(x: M.Live) -> Nat:
-  match x:
-    case M.Live{m, M.State{+cells, order, coal, sand, clock, fault}}:
-      phi(cells)
-
-# p + o <= K + p when o <= K.
-def comm_le(+p: Nat, +o: Nat, +K: Nat, le: Le(o, K)) -> Le(Nat.add(p, o), Nat.add(K, p)):
-  %A.add_comm(p, K) : Le(Nat.add(p, o), _)
-  A.add_le_add_l(p, o, K, le)
-
-def after_ok(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, r: M.After, +K: Nat, +q0: Nat, +d0: Nat, +p0: Nat,
-  +np: M.Yes(nominal(parts)), dk: Le(d0, K), bq: Le(q0, Nat.add(K, p0)), t: TickOk(parts, q0, d0, r)) ->
-    M.Both(LiveOk(K, M.after(M.Machine{parts, cf, sf}, r)),
-      Le(Nat.add(Nat.mul(M.silicon_in(M.report_of(r)), 40n), phil(M.after(M.Machine{parts, cf, sf}, r))),
-        Nat.add(K, p0))):
-  match r:
-    case M.After{M.State{+cells, +order, coal, sand, clock, fault}, M.Report{+sil, ci, si}}:
-      (fine, r1) = t
-      (lq, lo) = r1
-      ((np, (A.le_trans(ovens_at(parts, order), d0, K, lo, dk), fine)),
-       A.le_trans(Nat.add(Nat.mul(sil, 40n), phi(cells)), q0, Nat.add(K, p0), lq, bq))
-
-# One tick: 40 per silicon delivered plus the new potential is at most K plus the old.
-def live_step(x: M.Live, +K: Nat, ok: LiveOk(K, x)) ->
-    M.Both(LiveOk(K, M.step(x)), Le(Nat.add(Nat.mul(M.silicon(x), 40n), phil(M.step(x))), Nat.add(K, phil(x)))):
-  match x:
-    case M.Live{M.Machine{+parts, +cf, +sf}, M.State{+cells, +order, +coal, +sand, +clock, +fault}}:
-      (+np, r1) = ok
-      (+lo, fine) = r1
-      after_ok(parts, cf, sf, M.tick(M.Machine{parts, cf, sf}, M.State{cells, order, coal, sand, clock, fault}), K,
-        Nat.add(phi(cells), ovens_at(parts, order)), ovens_at(parts, order), phi(cells), np, lo,
-        comm_le(phi(cells), ovens_at(parts, order), K, lo),
-        tick_ok(parts, cf, sf, cells, order, coal, sand, clock, fault, np, fine))
-
-def made_of(t: Nat, +x: M.Live) -> Nat:
-  C.made(~M.Live, ~M.step, ~M.silicon, t, x)
-
-# a + b <= (K + pK) + P from b <= pK + Q and a + Q <= K + P.
-def made_arith(+a: Nat, +b: Nat, +K: Nat, +pK: Nat, +Q: Nat, +P: Nat, ih: Le(b, Nat.add(pK, Q)),
-  st: Le(Nat.add(a, Q), Nat.add(K, P))) -> Le(Nat.add(a, b), Nat.add(Nat.add(K, pK), P)):
-  A.le_trans(Nat.add(a, b), Nat.add(pK, Nat.add(a, Q)), Nat.add(Nat.add(K, pK), P),
-    (%A.add_left_comm(a, pK, Q) : Le(Nat.add(a, b), _)
-     A.add_le_add_l(a, b, Nat.add(pK, Q), ih)),
-    (%A.add_comm(pK, K) : Le(Nat.add(pK, Nat.add(a, Q)), Nat.add(_, P))
-     %Equal.sym(Nat, Nat.add(Nat.add(pK, K), P), Nat.add(pK, Nat.add(K, P)), A.add_assoc(pK, K, P)) :
-       Le(Nat.add(pK, Nat.add(a, Q)), _)
-     A.add_le_add_l(pK, Nat.add(a, Q), Nat.add(K, P), st)))
-
-def made_next(+p: Nat, +x: M.Live, +K: Nat,
-  st: M.Both(LiveOk(K, M.step(x)), Le(Nat.add(Nat.mul(M.silicon(x), 40n), phil(M.step(x))), Nat.add(K, phil(x)))),
-  rec: LiveOk(K, M.step(x)) -> Le(Nat.mul(made_of(p, M.step(x)), 40n), Nat.add(Nat.mul(p, K), phil(M.step(x))))) ->
-    Le(Nat.mul(made_of(1n+p, x), 40n), Nat.add(Nat.mul(1n+p, K), phil(x))):
-  (lk, le) = st
-  %Equal.sym(Nat, Nat.mul(Nat.add(M.silicon(x), made_of(p, M.step(x))), 40n),
-    Nat.add(Nat.mul(M.silicon(x), 40n), Nat.mul(made_of(p, M.step(x)), 40n)),
-    A.add_mul(M.silicon(x), made_of(p, M.step(x)), 40n)) : Le(_, Nat.add(Nat.mul(1n+p, K), phil(x)))
-  made_arith(Nat.mul(M.silicon(x), 40n), Nat.mul(made_of(p, M.step(x)), 40n), K, Nat.mul(p, K), phil(M.step(x)),
-    phil(x), rec(lk), le)
-
-# Over t ticks: 40 per silicon is at most t * K plus the starting potential.
-def made_bound(t: Nat, +x: M.Live, +K: Nat, ok: LiveOk(K, x)) ->
-    Le(Nat.mul(made_of(t, x), 40n), Nat.add(Nat.mul(t, K), phil(x))):
-  match t:
-    case 0n:
-      A.zero_le(phil(x))
-    case 1n++p:
-      made_next(p, x, K, live_step(x, K, ok), lk => made_bound(p, M.step(x), K, lk))
-
-# ---- The start ----
-
-def track_zero2(speed: U32, rot: Game.Rot, target: Maybe<&2, M.Spot>) ->
-    {bump(Some{M.track(speed, rot, target)}) == 0n : Nat}:
-  match target:
-    case None{}:
-      {==}
-    case Some{M.Spot{k, Game.Smelter{}, x, y, facing}}:
-      {==}
-    case Some{M.Spot{k, Game.Conveyor{}, x, y, facing}}:
-      {==}
-    case Some{M.Spot{k, Game.Titanium{}, x, y, facing}}:
-      {==}
-    case Some{M.Spot{k, Game.Node{}, x, y, facing}}:
-      {==}
-
-# A belt part is no smelter.
-def track_zero(port: Bool, +speed: U32, +rot: Game.Rot, +tiles: +List<Game.Tile>, +x: Nat, +y: Nat) ->
-    {bump(Some{M.port_track(port, speed, rot, tiles, x, y)}) == 0n : Nat}:
-  match port:
-    case True{}:
-      {==}
-    case False{}:
-      track_zero2(speed, rot, M.find_at(tiles, M.front(rot, x, y)))
-
-def track_nom2(speed: U32, rot: Game.Rot, target: Maybe<&2, M.Spot>) -> M.Yes(nomp(M.track(speed, rot, target))):
-  match target:
-    case None{}:
-      {==}
-    case Some{M.Spot{k, Game.Smelter{}, x, y, facing}}:
-      {==}
-    case Some{M.Spot{k, Game.Conveyor{}, x, y, facing}}:
-      {==}
-    case Some{M.Spot{k, Game.Titanium{}, x, y, facing}}:
-      {==}
-    case Some{M.Spot{k, Game.Node{}, x, y, facing}}:
-      {==}
-
-def track_nom(port: Bool, +speed: U32, +rot: Game.Rot, +tiles: +List<Game.Tile>, +x: Nat, +y: Nat) ->
-    M.Yes(nomp(M.port_track(port, speed, rot, tiles, x, y))):
-  match port:
-    case True{}:
-      {==}
-    case False{}:
-      track_nom2(speed, rot, M.find_at(tiles, M.front(rot, x, y)))
-
-def skip(k: Nat, P: +List<M.Part>) -> +List<M.Part>:
-  match k:
-    case 0n:
-      P
-    case 1n+j:
-      match P:
-        case Nil{}:
-          Nil{}
-        case Con{h, t}:
-          skip(j, t)
-
-def head(P: +List<M.Part>) -> Maybe<&2, M.Part>:
-  match P:
-    case Nil{}:
-      None{}
-    case Con{h, t}:
-      Some{h}
-
-def tail(P: +List<M.Part>) -> +List<M.Part>:
-  match P:
-    case Nil{}:
-      Nil{}
-    case Con{h, t}:
-      t
-
-def get_skip(P: +List<M.Part>, k: Nat) -> {List.get(&2, M.Part, P, k) == head(skip(k, P)) : Maybe<&2, M.Part>}:
-  match P k:
-    case Nil{} 0n:
-      {==}
-    case Nil{} 1n+j:
-      {==}
-    case Con{h, t} 0n:
-      {==}
-    case Con{h, t} 1n+j:
-      get_skip(t, j)
-
-def skip_succ(P: +List<M.Part>, k: Nat) -> {skip(1n+k, P) == tail(skip(k, P)) : +List<M.Part>}:
-  match P k:
-    case Nil{} 0n:
-      {==}
-    case Nil{} 1n+j:
-      {==}
-    case Con{h, t} 0n:
-      {==}
-    case Con{h, t} 1n+j:
-      skip_succ(t, j)
-
-def next_skip(+P: +List<M.Part>, +k: Nat, +Q: +List<M.Part>, d: {skip(k, P) == Q : +List<M.Part>}) ->
-    {skip(1n+k, P) == tail(Q) : +List<M.Part>}:
-  Equal.trans(+List<M.Part>, skip(1n+k, P), tail(skip(k, P)), tail(Q), skip_succ(P, k),
-    Equal.cong(+List<M.Part>, +List<M.Part>, z => tail(z), skip(k, P), Q, d))
-
-def at_head(+P: +List<M.Part>, +k: Nat, +xs: +List<Nat>, +Q: +List<M.Part>, d: {skip(k, P) == Q : +List<M.Part>}) ->
-    {ovens_at(P, k <> xs) == Nat.add(bump(head(Q)), ovens_at(P, xs)) : Nat}:
-  Equal.cong(Maybe<&2, M.Part>, Nat, z => Nat.add(bump(z), ovens_at(P, xs)), List.get(&2, M.Part, P, k), head(Q),
-    Equal.trans(Maybe<&2, M.Part>, List.get(&2, M.Part, P, k), head(skip(k, P)), head(Q), get_skip(P, k),
-      Equal.cong(+List<M.Part>, Maybe<&2, M.Part>, z => head(z), skip(k, P), Q, d)))
-
-def at_belt(+P: +List<M.Part>, +k: Nat, +xs: +List<Nat>, +h: M.Part, +Q: +List<M.Part>, -n: Nat,
-  d: {skip(k, P) == h <> Q : +List<M.Part>}, z: {bump(Some{h}) == 0n : Nat}, rest: {ovens_at(P, xs) == n : Nat}) ->
-    {ovens_at(P, k <> xs) == n : Nat}:
-  %rest : {ovens_at(P, k <> xs) == _ : Nat}
-  %z : {ovens_at(P, k <> xs) == Nat.add(_, ovens_at(P, xs)) : Nat}
-  at_head(P, k, xs, h <> Q, d)
-
-# The update order names each smelter once.
-def at_order(rest: +List<Game.Tile>, +tiles: +List<Game.Tile>, +b: M.Box, +pw: M.Power, +k: Nat, +P: +List<M.Part>,
-  +d: {skip(k, P) == M.parts(rest, tiles, M.Nominal{}, b, pw) : +List<M.Part>}) ->
-    {ovens_at(P, M.order(rest, k)) == M.count_smelters(rest) : Nat}:
-  match rest:
-    case Nil{}:
-      +d1 = next_skip(P, k, M.parts(Nil{}, tiles, M.Nominal{}, b, pw), d)
-      +d2 = next_skip(P, 1n+k, tail(M.parts(Nil{}, tiles, M.Nominal{}, b, pw)), d1)
-      Equal.trans(Nat, ovens_at(P, [k, 1n+k, 2n+k]), ovens_at(P, [1n+k, 2n+k]), 0n,
-        at_head(P, k, [1n+k, 2n+k], M.parts(Nil{}, tiles, M.Nominal{}, b, pw), d),
-        Equal.trans(Nat, ovens_at(P, [1n+k, 2n+k]), ovens_at(P, [2n+k]), 0n,
-          at_head(P, 1n+k, [2n+k], tail(M.parts(Nil{}, tiles, M.Nominal{}, b, pw)), d1),
-          at_head(P, 2n+k, Nil{}, tail(tail(M.parts(Nil{}, tiles, M.Nominal{}, b, pw))), d2)))
-    case Con{Game.Tile{Game.Smelter{}, +x, +y, +rot, +links}, +more}:
-      Equal.trans(Nat, ovens_at(P, k <> M.order(more, 1n+k)), 1n+ovens_at(P, M.order(more, 1n+k)),
-        1n+M.count_smelters(more),
-        at_head(P, k, M.order(more, 1n+k),
-          M.parts(Con{Game.Tile{Game.Smelter{}, x, y, rot, links}, more}, tiles, M.Nominal{}, b, pw), d),
-        A.succ_cong(ovens_at(P, M.order(more, 1n+k)), M.count_smelters(more),
-          at_order(more, tiles, b, pw, 1n+k, P,
-            next_skip(P, k, M.parts(Con{Game.Tile{Game.Smelter{}, x, y, rot, links}, more}, tiles, M.Nominal{}, b, pw),
-              d))))
-    case Con{Game.Tile{Game.Conveyor{}, +x, +y, +rot, +links}, +more}:
-      at_belt(P, k, M.order(more, 1n+k), M.port_track(M.is_sink(b, x, y, rot), 18790482, rot, tiles, x, y),
-        M.parts(more, tiles, M.Nominal{}, b, pw), M.count_smelters(more), d,
-        track_zero(M.is_sink(b, x, y, rot), 18790482, rot, tiles, x, y),
-        at_order(more, tiles, b, pw, 1n+k, P,
-          next_skip(P, k, M.parts(Con{Game.Tile{Game.Conveyor{}, x, y, rot, links}, more}, tiles, M.Nominal{}, b, pw),
-            d)))
-    case Con{Game.Tile{Game.Titanium{}, +x, +y, +rot, +links}, +more}:
-      at_belt(P, k, M.order(more, 1n+k), M.port_track(M.is_sink(b, x, y, rot), 43003360, rot, tiles, x, y),
-        M.parts(more, tiles, M.Nominal{}, b, pw), M.count_smelters(more), d,
-        track_zero(M.is_sink(b, x, y, rot), 43003360, rot, tiles, x, y),
-        at_order(more, tiles, b, pw, 1n+k, P,
-          next_skip(P, k, M.parts(Con{Game.Tile{Game.Titanium{}, x, y, rot, links}, more}, tiles, M.Nominal{}, b, pw),
-            d)))
-    case Con{Game.Tile{Game.Node{}, +x, +y, +rot, +links}, +more}:
-      at_order(more, tiles, b, pw, 1n+k, P,
-        next_skip(P, k, M.parts(Con{Game.Tile{Game.Node{}, x, y, rot, links}, more}, tiles, M.Nominal{}, b, pw), d))
-
-def nominal_parts(rest: +List<Game.Tile>, +tiles: +List<Game.Tile>, +b: M.Box, +pw: M.Power) ->
-    M.Yes(nominal(M.parts(rest, tiles, M.Nominal{}, b, pw))):
-  match rest:
-    case Nil{}:
-      {==}
-    case Con{Game.Tile{Game.Smelter{}, +x, +y, +rot, +links}, +more}:
-      nominal_parts(more, tiles, b, pw)
-    case Con{Game.Tile{Game.Conveyor{}, +x, +y, +rot, +links}, +more}:
-      M.joined(nomp(M.port_track(M.is_sink(b, x, y, rot), 18790482, rot, tiles, x, y)),
-        nominal(M.parts(more, tiles, M.Nominal{}, b, pw)),
-        track_nom(M.is_sink(b, x, y, rot), 18790482, rot, tiles, x, y), nominal_parts(more, tiles, b, pw))
-    case Con{Game.Tile{Game.Titanium{}, +x, +y, +rot, +links}, +more}:
-      M.joined(nomp(M.port_track(M.is_sink(b, x, y, rot), 43003360, rot, tiles, x, y)),
-        nominal(M.parts(more, tiles, M.Nominal{}, b, pw)),
-        track_nom(M.is_sink(b, x, y, rot), 43003360, rot, tiles, x, y), nominal_parts(more, tiles, b, pw))
-    case Con{Game.Tile{Game.Node{}, +x, +y, +rot, +links}, +more}:
-      nominal_parts(more, tiles, b, pw)
-
-def fresh_kind(p: M.Part) -> {kind(M.fresh(p)) == pkind(p) : Sort}:
+# The cell a belt part hands its items to.
+def nxt(p: Maybe<&2, M.Part>) -> Maybe<&2, Nat>:
   match p:
-    case M.Track{speed, exit, aligned}:
+    case Some{M.Track{speed, M.Into{k, side}, aligned}}:
+      Some{k}
+    case o:
+      None{}
+
+# g steps along the exits from m.
+def walk(g: Nat, +P: +List<M.Part>, m: Maybe<&2, Nat>) -> Maybe<&2, Nat>:
+  match g m:
+    case 0n m:
+      m
+    case 1n+h None{}:
+      None{}
+    case 1n+h Some{i}:
+      walk(h, P, nxt(List.get(&2, M.Part, P, i)))
+
+def Reach(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +j: Nat) -> Type:
+  &g:Nat -> {walk(g, P, port) == Some{j} : Maybe<&2, Nat>}
+
+def walk_none(g: Nat, +P: +List<M.Part>) -> {walk(g, P, None{}) == None{} : Maybe<&2, Nat>}:
+  match g:
+    case 0n:
       {==}
-    case M.Oven{on, gain, full, outs}:
-      {==}
-    case M.Fixed{}:
+    case 1n+h:
       {==}
 
-def fresh_kinds(ps: +List<M.Part>) -> {ckinds(M.fresh_all(ps)) == pkinds(ps) : +List<Sort>}:
-  match ps:
-    case Nil{}:
-      {==}
-    case Con{+p, +rest}:
-      %fresh_kind(p) : {ckinds(M.fresh_all(p <> rest)) == _ <> pkinds(rest) : +List<Sort>}
-      Equal.cong(+List<Sort>, +List<Sort>, z => kind(M.fresh(p)) <> z, ckinds(M.fresh_all(rest)), pkinds(rest),
-        fresh_kinds(rest))
+def isnone(m: Maybe<&2, Nat>) -> Bool:
+  match m:
+    case None{}:
+      True{}
+    case Some{x}:
+      False{}
 
-def fresh_small(ps: +List<M.Part>) -> M.Yes(allsmall(M.fresh_all(ps))):
-  match ps:
-    case Nil{}:
-      {==}
-    case Con{M.Track{speed, exit, aligned}, +rest}:
-      fresh_small(rest)
-    case Con{M.Oven{on, gain, full, outs}, +rest}:
-      fresh_small(rest)
-    case Con{M.Fixed{}, +rest}:
-      fresh_small(rest)
+def none_some(-j: Nat, e: {None{} == Some{j} : Maybe<&2, Nat>}) -> Empty:
+  A.true_false(Equal.cong(Maybe<&2, Nat>, Bool, m => isnone(m), None{}, Some{j}, e))
 
-def fresh_phi(ps: +List<M.Part>) -> {phi(M.fresh_all(ps)) == 0n : Nat}:
-  match ps:
-    case Nil{}:
-      {==}
-    case Con{M.Track{speed, exit, aligned}, +rest}:
-      fresh_phi(rest)
-    case Con{M.Oven{on, gain, full, outs}, +rest}:
-      fresh_phi(rest)
-    case Con{M.Fixed{}, +rest}:
-      fresh_phi(rest)
+def some_nat(+x: Nat, -y: Nat, e: {Some{x} == Some{y} : Maybe<&2, Nat>}) -> {x == y : Nat}:
+  %e : {x == Maybe.default(&2, Nat, _, x) : Nat}
+  {==}
 
-def start_of(+tiles: +List<Game.Tile>, +b: M.Box, +q: Rate.Request, +fault: Bool) -> M.Live:
-  M.Live{M.assemble(tiles, b, M.Nominal{}, q),
-    M.State{M.start(M.assemble(tiles, b, M.Nominal{}, q)), M.order(tiles, 0n), 0n, 0n, 0n, fault}}
+# One more step from j, when j hands on to k.
+def walk_snoc(g: Nat, +P: +List<M.Part>, m: Maybe<&2, Nat>, +j: Nat, +k: Nat,
+  e: {walk(g, P, m) == Some{j} : Maybe<&2, Nat>}, n: {nxt(List.get(&2, M.Part, P, j)) == Some{k} : Maybe<&2, Nat>}) ->
+    {walk(1n+g, P, m) == Some{k} : Maybe<&2, Nat>}:
+  match g m:
+    case 0n None{}:
+      Empty.absurd({None{} == Some{k} : Maybe<&2, Nat>}, none_some(j, e))
+    case 0n Some{+i}:
+      %Equal.sym(Nat, i, j, some_nat(i, j, e)) : {nxt(List.get(&2, M.Part, P, _)) == Some{k} : Maybe<&2, Nat>}
+      n
+    case 1n+h None{}:
+      Empty.absurd({None{} == Some{k} : Maybe<&2, Nat>}, none_some(j, e))
+    case 1n+h Some{+i}:
+      walk_snoc(h, P, nxt(List.get(&2, M.Part, P, i)), j, k, e, n)
 
-# The machine starts within the invariant, at zero potential.
-def start_ok(+tiles: +List<Game.Tile>, b: M.Box, q: Rate.Request, +fault: Bool) ->
-    M.Both(LiveOk(M.count_smelters(tiles), start_of(tiles, b, q, fault)), {phil(start_of(tiles, b, q, fault)) == 0n : Nat}):
-  match b:
-    case M.Box{+left, +bottom, +right}:
-      match q:
-        case Rate.Request{+wanted, +coal, +sand}:
-          ((nominal_parts(tiles, tiles, M.Box{left, bottom, right}, M.grid(tiles, tiles)),
-            (le_eq(ovens_at(M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles)),
-                M.order(tiles, 0n)), M.count_smelters(tiles),
-              at_order(tiles, tiles, M.Box{left, bottom, right}, M.grid(tiles, tiles), 0n,
-                M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles)), {==})),
-             (fresh_kinds(M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles))),
-              fresh_small(M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles)))))),
-           fresh_phi(M.parts(tiles, tiles, M.Nominal{}, M.Box{left, bottom, right}, M.grid(tiles, tiles))))
+def reach_next(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +j: Nat, +k: Nat, r: Reach(P, port, j),
+  n: {nxt(List.get(&2, M.Part, P, j)) == Some{k} : Maybe<&2, Nat>}) -> Reach(P, port, k):
+  (+g, e) = r
+  (1n+g, walk_snoc(g, P, port, j, k, e, n))
 
-def start_bound(+t: Nat, +tiles: +List<Game.Tile>, +b: M.Box, +q: Rate.Request, +fault: Bool,
-  st: M.Both(LiveOk(M.count_smelters(tiles), start_of(tiles, b, q, fault)),
-    {phil(start_of(tiles, b, q, fault)) == 0n : Nat})) ->
-    Le(Nat.mul(made_of(t, start_of(tiles, b, q, fault)), 40n), Nat.mul(t, M.count_smelters(tiles))):
-  (ok, z) = st
-  %A.add_zero(Nat.mul(t, M.count_smelters(tiles))) :
-    Le(Nat.mul(made_of(t, start_of(tiles, b, q, fault)), 40n), _)
-  %z : Le(Nat.mul(made_of(t, start_of(tiles, b, q, fault)), 40n), Nat.add(Nat.mul(t, M.count_smelters(tiles)), _))
-  made_bound(t, start_of(tiles, b, q, fault), M.count_smelters(tiles), ok)
+# Two cells where the walk stops are the same cell.
+def walk_uniq(g: Nat, h: Nat, +P: +List<M.Part>, m: Maybe<&2, Nat>, +x: Nat, +y: Nat,
+  ex: {walk(g, P, m) == Some{x} : Maybe<&2, Nat>}, ey: {walk(h, P, m) == Some{y} : Maybe<&2, Nat>},
+  sx: {nxt(List.get(&2, M.Part, P, x)) == None{} : Maybe<&2, Nat>},
+  sy: {nxt(List.get(&2, M.Part, P, y)) == None{} : Maybe<&2, Nat>}) -> {x == y : Nat}:
+  match g h m:
+    case 0n 0n None{}:
+      Empty.absurd({x == y : Nat}, none_some(x, ex))
+    case 0n 0n Some{+i}:
+      Equal.trans(Nat, x, i, y, Equal.sym(Nat, i, x, some_nat(i, x, ex)), some_nat(i, y, ey))
+    case 0n 1n+b None{}:
+      Empty.absurd({x == y : Nat}, none_some(x, ex))
+    case 0n 1n+b Some{+i}:
+      Empty.absurd({x == y : Nat}, none_some(y,
+        (%walk_none(b, P) : {_ == Some{y} : Maybe<&2, Nat>}
+         %sx : {walk(b, P, _) == Some{y} : Maybe<&2, Nat>}
+         %some_nat(i, x, ex) : {walk(b, P, nxt(List.get(&2, M.Part, P, _))) == Some{y} : Maybe<&2, Nat>}
+         ey)))
+    case 1n+a 0n None{}:
+      Empty.absurd({x == y : Nat}, none_some(y, ey))
+    case 1n+a 0n Some{+i}:
+      Empty.absurd({x == y : Nat}, none_some(x,
+        (%walk_none(a, P) : {_ == Some{x} : Maybe<&2, Nat>}
+         %sy : {walk(a, P, _) == Some{x} : Maybe<&2, Nat>}
+         %some_nat(i, y, ey) : {walk(a, P, nxt(List.get(&2, M.Part, P, _))) == Some{x} : Maybe<&2, Nat>}
+         ex)))
+    case 1n+a 1n+b None{}:
+      Empty.absurd({x == y : Nat}, none_some(x, ex))
+    case 1n+a 1n+b Some{+i}:
+      walk_uniq(a, b, P, nxt(List.get(&2, M.Part, P, i)), x, y, ex, ey, sx, sy)
 
-# ---- Law 1: k smelters make at most k silicon per 40 ticks ----
-
-law production:
-  for +q: Rate.Request
-  for +l: Game.Layout
-  for +n: Nat
-  for t: Nat
-  Le(Nat.mul(made(Runs.job(q, l, n), t), 40n), Nat.mul(t, M.count_smelters(Place.tiles(l))))
-
-def production(q, l, n, t):
-  match l:
-    case Game.Layout{+w, +h, +tiles}:
-      start_bound(t, tiles, M.box_of(tiles), M.split(q, Nat.sub(n, 1n)),
-        Bool.not(M.trial(Game.Layout{w, h, tiles})),
-        start_ok(tiles, M.box_of(tiles), M.split(q, Nat.sub(n, 1n)), Bool.not(M.trial(Game.Layout{w, h, tiles}))))
+def reach_uniq(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +x: Nat, +y: Nat, rx: Reach(P, port, x),
+  ry: Reach(P, port, y), sx: {nxt(List.get(&2, M.Part, P, x)) == None{} : Maybe<&2, Nat>},
+  sy: {nxt(List.get(&2, M.Part, P, y)) == None{} : Maybe<&2, Nat>}) -> {x == y : Nat}:
+  (+g, ex) = rx
+  (+h, ey) = ry
+  walk_uniq(g, h, P, port, x, y, ex, ey, sx, sy)
