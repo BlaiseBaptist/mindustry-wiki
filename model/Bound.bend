@@ -119,7 +119,7 @@ def runs_trial(q, l, n, pos, ok):
 # The one place that names trial's first conjunct (Place.valid today). Nothing
 # else here depends on it: if it becomes Place.placeable, change this line.
 def trial_tiles(+l: Game.Layout, e: M.Yes(M.trial(l))) -> M.Yes(M.trial.tiles(Place.tiles(l))):
-  M.right(Place.valid(l), M.trial.tiles(Place.tiles(l)), e)
+  M.right(Place.placeable(l), M.trial.tiles(Place.tiles(l)), e)
 
 # Exactly one power node.
 law one_node:
