@@ -644,7 +644,15 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                 {
                     continue;
                 }
+                // A shrunk layout passes power on through its machines and phase conveyors.
+                if !native && !one_grid(&result) {
+                    continue;
+                }
+                let phased = result.clone();
                 minimize_phases(&mut result, BUS_MAX);
+                if !native && !one_grid(&result) {
+                    result = phased;
+                }
                 if !native && copies_mix(&result) {
                     continue;
                 }
@@ -653,6 +661,28 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
         }
     }
     None
+}
+
+/// Whether the power nodes' links hold every node and powered block in one grid.
+fn one_grid(lay: &Lay) -> bool {
+    let is_node = |t: &Tile| t.block == "power-node" || t.block == "power-node-large";
+    let mut links: HashMap<Pt, Vec<Pt>> = HashMap::new();
+    for t in lay.tiles.iter().filter(|t| is_node(t)) {
+        let at = [t.x, t.y];
+        links.entry(at).or_default();
+        for [dx, dy] in t.links().into_iter().flatten() {
+            let to = [t.x + dx, t.y + dy];
+            links.entry(at).or_default().push(to);
+            links.entry(to).or_default().push(at);
+        }
+    }
+    let Some(&start) = links.keys().next() else { return true };
+    let mut seen = HashSet::from([start]);
+    let mut stack = vec![start];
+    while let Some(p) = stack.pop() {
+        stack.extend(links[&p].iter().copied().filter(|&q| seen.insert(q)));
+    }
+    seen.len() == links.len()
 }
 
 /// `a.config.links.push(d)` (a node built here always has links).

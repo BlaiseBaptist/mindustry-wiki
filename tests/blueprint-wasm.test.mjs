@@ -293,6 +293,28 @@ test('T5 modules needing two copies still offer one tiled export',
     }
   });
 
+test('joined T5 copies keep every node and powered block in one power grid', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  for (const hash of ['reign=0.2&p=serpulo&u=min&raw=cryofluid', 'toxopid=0.25&p=serpulo&u=min&raw=cryofluid']) {
+    const { tiled } = await generate(hash);
+    assert.equal(tiled?.copies, 2, hash);
+    const { tiles, ports } = tiled.lay;
+    const near = new Map();
+    const link = (a, b) => near.set(a, [...near.get(a) ?? [], b]);
+    for (const t of tiles) for (const [dx, dy] of /^power-node/.test(t.block) ? t.config?.links ?? [] : []) {
+      const a = `${t.x},${t.y}`, b = `${t.x + dx},${t.y + dy}`;
+      link(a, b);
+      link(b, a);
+    }
+    const queue = [ports.node.join(',')], seen = new Set(queue);
+    for (const at of queue) for (const next of near.get(at)) if (!seen.has(next)) { seen.add(next); queue.push(next); }
+    assert.equal(seen.size, near.size, hash);
+    for (const p of ports.powered) assert.ok(seen.has(p.join(',')), `${hash}: no power at ${p}`);
+  }
+});
+
 test('WASM tileCopies and packInlets join power-node-large grids across copies',
   { skip: !existsSync(wasm) && 'build blueprint WASM first' }, async () => {
     const lay = {
