@@ -82,6 +82,14 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
         .as_ref()
         .is_some_and(|rows| rows.len() == 1 && rows[0].block == "phase-weaver")
         && lay.tiles.iter().any(|t| t.block == "vault");
+    // Weaver rows take sand from above and below through bridges that only a bridge in line can
+    // feed, and full inlets leave no slack for splitters. Stacked copies leave no room for either.
+    let weaver_rows = !weaver_bank
+        && lay.rows.as_ref().is_some_and(|rows| rows.len() == 1 && rows[0].block == "phase-weaver")
+        && lay.tiles.iter().any(|t| t.block == "unloader");
+    if weaver_rows {
+        return None;
+    }
     let native = ports.erekir();
     let node_block = if native { "beam-node" } else { "power-node" };
     let is_node = |t: &Tile| {

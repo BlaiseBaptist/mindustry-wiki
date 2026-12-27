@@ -27,6 +27,7 @@ impl Core {
             crate::layout::pod_module(fed),
             crate::layout::mixer_module(fed),
             crate::layout::alloy_module(fed),
+            crate::layout::fabric_rows(fed),
             crate::layout::pump_bank(fed),
             crate::layout::extractor_bank(fed),
             crate::layout::melter_bank(fed),
@@ -86,7 +87,8 @@ impl Core {
             return bank;
         }
         if winner.copies == 1.0 {
-            return if can_tile(&bank.lay, bank.copies) { bank } else { winner };
+            // One schematic that breaks the inlet rule is no loss.
+            return if can_tile(&bank.lay, bank.copies) || !inlets_packed(&winner.lay) { bank } else { winner };
         }
         let ready = |f: FactoryOut| {
             Some(TileFallback::Ready(TiledLay {

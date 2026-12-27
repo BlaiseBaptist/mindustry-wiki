@@ -127,7 +127,10 @@ impl Alloys {
         } else {
             line.insert(0, (7, 5));
             for x in [4, 5, 9, 10] {
-                c.put1("unloader", x, 5, 0)?;
+                // Lead enters below and most of it is used above. Whatever waits goes to the kiln.
+                let lead = self.kiln && (x == 5 || x == 9);
+                let config = lead.then(|| Config { item: Some("lead".into()), ..Default::default() });
+                c.put("unloader", x, 5, 0, config, 1)?;
             }
         }
         // A bridge takes nothing from the side it links to, so the line turns past the last stop.
@@ -226,7 +229,12 @@ pub(crate) fn alloy_module(fed: &Fed) -> Option<Lay> {
     // Unloaders carry raw items for at most this much alloy between three columns.
     let full = !kiln && rate <= 4.5 + 1e-9;
     let columns = if full || smelters <= 5 { 3 } else { 4 };
-    if smelters > 7 || glass > 2. * LOAD {
+    // A kiln at exactly full speed can't outrun its label, however much lead waits.
+    // Surge smelters without slack keep the glass from settling on its label.
+    if kiln && rate > 3.9 {
+        return None;
+    }
+    if smelters > if kiln { 5 } else { 7 } || glass > 2. + 1e-9 {
         return None;
     }
     // Four smelters stand on the right; the others share the two rows, a kiln's place included.
@@ -301,12 +309,13 @@ mod tests {
 
     #[test]
     fn each_raw_item_arrives_once_and_stays_off_the_alloy_line() {
-        for (rate, glass, most) in [(4.5, 0., 154), (5., 0., 198), (3.75, 1.5, 154), (4.8, 0.48, 198)] {
+        for (rate, glass, most) in [(4.5, 0., 154), (5., 0., 198), (3.75, 1.5, 154), (2.5, 2., 154)] {
             let lay = alloy_module(&request(rate, glass)).unwrap();
             assert!(lay.width * lay.height <= most, "{rate}: {}x{}", lay.width, lay.height);
             assert!(lay.ports.items.len() == 5 && lay.ports.items.values().all(|ps| ps.len() == 1));
             no_stray_handoff(&lay);
         }
         assert!(alloy_module(&request(5.5, 0.)).is_none());
+        assert!(alloy_module(&request(4.8, 0.48)).is_none());
     }
 }

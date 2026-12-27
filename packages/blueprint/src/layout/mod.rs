@@ -17,6 +17,8 @@ pub(crate) use blast::blast_module;
 mod bus;
 mod compact;
 mod ctx;
+mod fabric;
+pub(crate) use fabric::fabric_rows;
 mod feeds;
 mod field;
 pub(crate) use field::item_field;
@@ -89,6 +91,7 @@ enum Row {
     Pods(pods::Field),
     Mixers(mixers::Mixers),
     Alloys(alloys::Alloys),
+    Fabric(fabric::Fabric),
     Pumps,
     Extractors,
     Melters,
@@ -451,6 +454,7 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
         Some(Row::Pods(field)) => return c.pod_field(&field).map(Some),
         Some(Row::Mixers(mixers)) => return mixers.place(&mut c).map(Some),
         Some(Row::Alloys(alloys)) => return alloys.place(&mut c).map(Some),
+        Some(Row::Fabric(fabric)) => return fabric.place(&mut c).map(Some),
         Some(Row::Pumps) => {
             c.pump_row()?;
             let nodes = c.place_power(true)?;
