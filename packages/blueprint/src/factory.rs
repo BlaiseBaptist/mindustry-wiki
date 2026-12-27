@@ -449,6 +449,7 @@ impl Profile {
 // --- factoryCore -------------------------------------------------------------------------------
 #[path = "domed_t4.rs"]
 mod domed_t4;
+mod open_t5;
 
 
 /// factoryCore's closure state.
@@ -700,7 +701,8 @@ impl Core {
         if opts.erekir || opts.overdrive.is_some() || opts.generation.is_some() || opts.input_vault {
             return Ok(result.map(|winner| self.prefer_direct_strips(winner)));
         }
-        Ok(result.map(mixed::compact_surge).map(|winner| self.prefer_direct_strips(winner)))
+        let result = result.map(mixed::compact_surge).map(|winner| self.prefer_direct_strips(winner));
+        Ok(result.map(|winner| open_t5::prefer_open(self, winner)))
     }
 
     /// The first copy count above `from` whose module still fits with input vaults around it.
