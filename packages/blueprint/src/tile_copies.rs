@@ -87,7 +87,10 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
     let weaver_rows = !weaver_bank
         && lay.rows.as_ref().is_some_and(|rows| rows.len() == 1 && rows[0].block == "phase-weaver")
         && lay.tiles.iter().any(|t| t.block == "unloader" && t.config.as_ref().is_some_and(|c| c.item.is_some()));
-    if weaver_rows {
+    // Joining copies that each need two sand inlets starves one of them.
+    let wide_alloy = lay.ports.items.get("sand").is_some_and(|ps| ps.len() > 1)
+        && ["surge-smelter", "unloader"].iter().all(|b| lay.tiles.iter().any(|t| t.block == *b));
+    if weaver_rows || wide_alloy {
         return None;
     }
     let native = ports.erekir();

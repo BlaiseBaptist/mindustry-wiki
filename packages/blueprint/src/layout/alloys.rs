@@ -250,7 +250,12 @@ pub(crate) fn alloy_module(fed: &Fed) -> Option<Lay> {
         return None;
     }
     // Four smelters stand on the right; the others share the two rows, a kiln's place included.
-    let rest = (count(3. * rate, 1.5) - 4 + i32::from(kiln)).max(if full { 6 } else { 2 });
+    let rest = (count(3. * rate, 1.5) - 4 + i32::from(kiln)).max(match fed.raw["sand"] {
+        // The last smelters in line need slack once sand comes in at two places.
+        sand if sand > BUS_MAX_PHASE + 1e-9 => 8,
+        _ if full => 6,
+        _ => 2,
+    });
     let row = (4 * columns - 1) / 3;
     // The kiln's place is the third from the right, or the fourth with another column.
     let bottom = if kiln { columns } else { rest / 2 };
