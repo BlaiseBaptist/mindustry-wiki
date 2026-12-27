@@ -25,6 +25,8 @@ pub fn powered(l: &Layout) -> Result<Vec<bool>, String> {
     let t = &l.tiles;
     let n = t.len();
     let mut on = vec![false; n];
+    // Experiments only (belt capacities): FREE_POWER=1 powers every smelter.
+    if std::env::var("FREE_POWER").is_ok() { return Ok(vec![true; n]); }
     let grid = match l.grid { Some(g) => g, None => return Ok(on) };
     if t[grid].block != Block::Node { return Err("grid must attach to a node".into()); }
     let mut deg = vec![0u32; n];

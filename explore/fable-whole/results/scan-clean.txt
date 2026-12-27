@@ -1,0 +1,159 @@
+k=9 area 57: 19x3 none
+k=9 area 58: 29x2 none
+k=9 area 60: 30x2 none
+k=9 area 60: 20x3 none
+k=9 area 60: 15x4 none
+k=9 area 60: 12x5 none
+k=9 area 60: 10x6 none
+k=9 area 62: 31x2 none
+k=9 area 63: 21x3 none
+k=9 area 63: 9x7 none
+k=9 area 64: 32x2 FOUND (after 4 rejected), cost 560
+           ca  ca     ca     ac       
+    a>ssuss<>ss<>ssuss<>ssNss<>ssNss<c
+    c>Ss.Ss<NSsD>SsNSs<>SsDSs<>SsDSs<a
+           a    c     ac     ca       
+k=9 area 64: 16x4 FOUND (after 0 rejected), cost 553
+         a    acc     
+    c>ssuvNulNvvvuss<c
+    a>SsssssssssssSs<a
+    a>ssSsSsSsSsSsss<a
+    c>SsD^^^^^rD^DSs<c
+         cacac  a     
+k=9 area 64: 8x8 none
+k=10 area 63: 21x3 none
+k=10 area 63: 9x7 none
+k=10 area 64: 32x2 none
+k=10 area 64: 16x4 none
+k=10 area 64: 8x8 none
+k=10 area 65: 13x5 none
+k=10 area 66: 33x2 none
+k=10 area 66: 22x3 none
+k=10 area 66: 11x6 none
+k=10 area 68: 34x2 none
+k=10 area 68: 17x4 none
+k=10 area 69: 23x3 none
+k=10 area 70: 35x2 FOUND (after 6 rejected), cost 625
+           cc     aa     aa     cc       
+    c>ssNss<>ssuss<>ssuss<>ssuss<>ssNss<a
+    a>SsDSs<>SsNSs<>SsNSs<>SsNSs<>SsDSs<c
+           aa     cc     cc     aa       
+k=10 area 70: 14x5 FOUND (after 0 rejected), cost 612
+        aacacaca    
+    c>ss<vvvvvv>ss<c
+     lSsNssssssNSsr 
+     ssssSsSsSsssss 
+     SsSsDssrrDSsSs 
+     ^^^^DSsl<D^^^^ 
+     acac   ac caac 
+k=10 area 70: 10x7 FOUND (after 3 rejected), cost 602
+     cacaacacca 
+     vvvvvvvvvv 
+     ssssssssss 
+     SsSsSsSsSs 
+     lllllN.rrr 
+     ssssssssss 
+     SsSsSsSsSs 
+     ^^^^^^^^^^ 
+     acacaccaca 
+k=11 area 69: 23x3 none
+k=11 area 70: 35x2 none
+k=11 area 70: 14x5 none
+k=11 area 70: 10x7 none
+k=11 area 72: 36x2 none
+k=11 area 72: 24x3 none
+k=11 area 72: 18x4 none
+k=11 area 72: 12x6 none
+k=11 area 72: 9x8 none
+k=11 area 74: 37x2 none
+k=11 area 75: 25x3 none
+k=11 area 75: 15x5 none
+k=11 area 76: 38x2 none
+k=11 area 76: 19x4 none
+k=11 area 77: 11x7 none
+k=11 area 78: 39x2 FOUND (after 48 rejected), cost 693
+           ac     a    c     aa     ca       
+    c>ssuss<>ssNss<ussN>ssuss<>ssuss<>ssNss<c
+    a>SsNSs<>SsDSs<>Ss<>SsNSs<>SsNSs<>SsDSs<a
+           ca     cc  aa     cc     ac       
+k=11 area 78: 26x3 none
+k=11 area 78: 13x6 none
+k=12 area 75: 25x3 none
+k=12 area 75: 15x5 none
+k=12 area 76: 38x2 none
+k=12 area 76: 19x4 none
+k=12 area 77: 11x7 none
+k=12 area 78: 39x2 none
+k=12 area 78: 26x3 none
+k=12 area 78: 13x6 none
+k=12 area 80: 40x2 none
+k=12 area 80: 20x4 none
+k=12 area 80: 16x5 none
+k=12 area 80: 10x8 none
+k=12 area 81: 27x3 none
+k=12 area 81: 9x9 none
+k=12 area 82: 41x2 none
+k=12 area 84: 42x2 FOUND (after 4 rejected), cost 750
+           ac     ca     ac     cc     aa       
+    a>ssNss<>ssNss<>ssNss<>ssNss<>ssNss<>ssuss<a
+    c>SsDSs<>SsDSs<>SsDSs<>SsDSs<>SsDSs<>SsNSs<c
+           ca     ac     ca     aa     cc       
+k=12 area 84: 28x3 none
+k=12 area 84: 21x4 none
+k=12 area 84: 14x6 none
+k=12 area 84: 12x7 FOUND (after 0 rejected), cost 730
+     cacacacacaac 
+     vvvvvvvvvvvv 
+     ssssssssssss 
+     SsSsSsSsSsSs 
+     lllllNNrrrrr 
+     ssssssssssss 
+     SsSsSsSsSsSs 
+     ^^^^^^^^^^^^ 
+     accacaaccaac 
+k=13 area 81: 27x3 none
+k=13 area 81: 9x9 none
+k=13 area 82: 41x2 none
+k=13 area 84: 42x2 none
+k=13 area 84: 28x3 none
+k=13 area 84: 21x4 none
+k=13 area 84: 14x6 none
+k=13 area 84: 12x7 none
+k=13 area 85: 17x5 none
+k=13 area 86: 43x2 none
+k=13 area 87: 29x3 none
+k=13 area 88: 44x2 none
+k=13 area 88: 22x4 none
+k=13 area 88: 11x8 none
+k=13 area 90: 45x2 none
+k=13 area 90: 30x3 none
+k=13 area 90: 18x5 none
+k=13 area 90: 15x6 none
+k=13 area 90: 10x9 none
+k=13 area 91: 13x7 none
+k=13 area 92: 46x2 FOUND (after 4 rejected), cost 814
+        ac     cc     ca     cc     cc     ac       
+     ssu>rssuss<>ssNss<>ssNss<>ssuss<>ssuss<>ssNss<a
+     Ssl<.SsNSs<>SsDSs<>SsDSs<>SsNSs<>SsNSs<>SsDSs<c
+       ca      aa     ac     aa     aa     ca       
+k=13 area 92: 23x4 none
+k=14 area 87: 29x3 none
+k=14 area 88: 44x2 none
+k=14 area 88: 22x4 none
+k=14 area 88: 11x8 none
+k=14 area 90: 45x2 none
+k=14 area 90: 30x3 none
+k=14 area 90: 18x5 none
+k=14 area 90: 15x6 none
+k=14 area 90: 10x9 none
+k=14 area 91: 13x7 none
+k=14 area 92: 46x2 none
+k=14 area 92: 23x4 none
+k=14 area 93: 31x3 none
+k=14 area 94: 47x2 none
+k=14 area 95: 19x5 none
+k=14 area 96: 48x2 none
+k=14 area 96: 32x3 none
+k=14 area 96: 24x4 none
+k=14 area 96: 16x6 none
+k=14 area 96: 12x8 none

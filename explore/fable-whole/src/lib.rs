@@ -8,3 +8,4 @@ pub mod sim;
 pub mod power;
 pub mod gen;
 pub mod score;
+pub mod sat;

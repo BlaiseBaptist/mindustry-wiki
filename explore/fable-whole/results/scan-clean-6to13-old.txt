@@ -1,0 +1,232 @@
+k=6 area 38: 19x2 none
+k=6 area 39: 13x3 none
+k=6 area 40: 20x2 none
+k=6 area 40: 10x4 none
+k=6 area 40: 8x5 none
+k=6 area 42: 21x2 FOUND (after 0 rejected), cost 375
+           aa     ac       
+    a>ssNss<>ssuss<>ssNss<c
+    c>SsDSs<>SsNSs<>SsDSs<a
+           cc     ca       
+k=6 area 42: 14x3 none
+k=6 area 42: 7x6 FOUND (after 0 rejected), cost 362
+             
+    c>ssuss<a
+    a>SsuSs<c
+    c>ssuss<a
+    a>Ss.Ss<c
+    a>ssNss<a
+    c>SsDSs<c
+             
+k=7 area 44: 22x2 none
+k=7 area 44: 11x4 none
+k=7 area 45: 15x3 none
+k=7 area 45: 9x5 none
+k=7 area 46: 23x2 none
+k=7 area 48: 24x2 none
+k=7 area 48: 16x3 none
+k=7 area 48: 12x4 FOUND (after 0 rejected), cost 422
+         c  c     
+    a>ssuvuNvuss<c
+    c>SsssssssSs<a
+    c>ssSsSsSsss<c
+    a>SsD^^^^DSs<a
+         aaca     
+k=7 area 48: 8x6 none
+k=8 area 50: 25x2 none
+k=8 area 50: 10x5 none
+k=8 area 51: 17x3 none
+k=8 area 52: 26x2 none
+k=8 area 52: 13x4 none
+k=8 area 54: 27x2 none
+k=8 area 54: 18x3 none
+k=8 area 54: 9x6 none
+k=8 area 55: 11x5 none
+k=8 area 56: 28x2 FOUND (after 30 rejected), cost 500
+           ca     ca     cc       
+    c>ssNss<>ssNss<>ssuss<>ssuss<a
+    a>SsDSs<>SsDSs<>SsNSs<>SsNSs<c
+           ac     ac     aa       
+k=8 area 56: 14x4 FOUND (after 0 rejected), cost 483
+         a aaaa     
+    a>ssuvuvvvvuss<c
+    c>SsssssssssSs<a
+    a>ssSsSsSsSsss<a
+    c>SsD^N^D^^DSs<c
+         c c cc     
+k=8 area 56: 8x7 FOUND (after 0 rejected), cost 485
+     caaccaac 
+     vvvvvvvv 
+     ssssssss 
+     SsSsSsSs 
+     llNrrrrr 
+     ssssssss 
+     SsSsSsSs 
+     ^^^^^^^^ 
+     accacaac 
+k=9 area 57: 19x3 none
+k=9 area 58: 29x2 none
+k=9 area 60: 30x2 none
+k=9 area 60: 20x3 none
+k=9 area 60: 15x4 none
+k=9 area 60: 12x5 none
+k=9 area 60: 10x6 none
+k=9 area 62: 31x2 none
+k=9 area 63: 21x3 none
+k=9 area 63: 9x7 none
+k=9 area 64: 32x2 GAVE UP (40 candidates failed the simulator)
+k=9 area 64: 16x4 FOUND (after 0 rejected), cost 553
+         a    acc     
+    c>ssuvNulNvvvuss<c
+    a>SsssssssssssSs<a
+    a>ssSsSsSsSsSsss<a
+    c>SsD^^^^^rD^DSs<c
+         cacac  a     
+k=9 area 64: 8x8 none
+k=10 area 63: 21x3 none
+k=10 area 63: 9x7 none
+k=10 area 64: 32x2 none
+k=10 area 64: 16x4 none
+k=10 area 64: 8x8 none
+k=10 area 65: 13x5 none
+k=10 area 66: 33x2 none
+k=10 area 66: 22x3 none
+k=10 area 66: 11x6 none
+k=10 area 68: 34x2 none
+k=10 area 68: 17x4 none
+k=10 area 69: 23x3 none
+k=10 area 70: 35x2 GAVE UP (40 candidates failed the simulator)
+k=10 area 70: 14x5 FOUND (after 0 rejected), cost 612
+        aacacaca    
+    c>ss<vvvvvv>ss<c
+     lSsNssssssNSsr 
+     ssssSsSsSsssss 
+     SsSsDssrrDSsSs 
+     ^^^^DSsl<D^^^^ 
+     acac   ac caac 
+k=10 area 70: 10x7 FOUND (after 3 rejected), cost 602
+     cacaacacca 
+     vvvvvvvvvv 
+     ssssssssss 
+     SsSsSsSsSs 
+     lllllN.rrr 
+     ssssssssss 
+     SsSsSsSsSs 
+     ^^^^^^^^^^ 
+     acacaccaca 
+k=11 area 69: 23x3 none
+k=11 area 70: 35x2 none
+k=11 area 70: 14x5 none
+k=11 area 70: 10x7 none
+k=11 area 72: 36x2 none
+k=11 area 72: 24x3 none
+k=11 area 72: 18x4 none
+k=11 area 72: 12x6 none
+k=11 area 72: 9x8 none
+k=11 area 74: 37x2 none
+k=11 area 75: 25x3 none
+k=11 area 75: 15x5 none
+k=11 area 76: 38x2 none
+k=11 area 76: 19x4 none
+k=11 area 77: 11x7 none
+k=11 area 78: 39x2 GAVE UP (40 candidates failed the simulator)
+k=11 area 78: 26x3 none
+k=11 area 78: 13x6 none
+k=11 area 80: 40x2 GAVE UP (40 candidates failed the simulator)
+k=11 area 80: 20x4 FOUND (after 1 rejected), cost 686
+         cc    c    c     
+    c>ssuvvNNuuvNu.uvuss<a
+    a>SsssssssssssssssSs<c
+    a>ssSsSsSsSsSsSsSsss<c
+    c>SsD^D^^^^N^^^^^DSs<a
+         a aaca accaa     
+k=11 area 80: 16x5 FOUND (after 1 rejected), cost 681
+     caac   ac accaca 
+     vvvvussl<uvvvvvv 
+     ssssuSsrrussssss 
+     SsSsssssssSsSsSs 
+     lssNSsSsSsDllssr 
+    a>Ss<^^^^^^DN>Ss<c
+        ccacaca  a    
+k=11 area 80: 10x8 none
+k=12 area 75: 25x3 none
+k=12 area 75: 15x5 none
+k=12 area 76: 38x2 none
+k=12 area 76: 19x4 none
+k=12 area 77: 11x7 none
+k=12 area 78: 39x2 none
+k=12 area 78: 26x3 none
+k=12 area 78: 13x6 none
+k=12 area 80: 40x2 none
+k=12 area 80: 20x4 none
+k=12 area 80: 16x5 none
+k=12 area 80: 10x8 none
+k=12 area 81: 27x3 none
+k=12 area 81: 9x9 none
+k=12 area 82: 41x2 none
+k=12 area 84: 42x2 GAVE UP (40 candidates failed the simulator)
+k=12 area 84: 28x3 none
+k=12 area 84: 21x4 none
+k=12 area 84: 14x6 none
+k=12 area 84: 12x7 FOUND (after 0 rejected), cost 730
+     cacacacacaac 
+     vvvvvvvvvvvv 
+     ssssssssssss 
+     SsSsSsSsSsSs 
+     lllllNNrrrrr 
+     ssssssssssss 
+     SsSsSsSsSsSs 
+     ^^^^^^^^^^^^ 
+     accacaaccaac 
+k=13 area 81: 27x3 none
+k=13 area 81: 9x9 none
+k=13 area 82: 41x2 none
+k=13 area 84: 42x2 none
+k=13 area 84: 28x3 none
+k=13 area 84: 21x4 none
+k=13 area 84: 14x6 none
+k=13 area 84: 12x7 none
+k=13 area 85: 17x5 none
+k=13 area 86: 43x2 none
+k=13 area 87: 29x3 none
+k=13 area 88: 44x2 none
+k=13 area 88: 22x4 none
+k=13 area 88: 11x8 none
+k=13 area 90: 45x2 none
+k=13 area 90: 30x3 none
+k=13 area 90: 18x5 none
+k=13 area 90: 15x6 none
+k=13 area 90: 10x9 none
+k=13 area 91: 13x7 none
+k=13 area 92: 46x2 GAVE UP (40 candidates failed the simulator)
+k=13 area 92: 23x4 none
+k=13 area 93: 31x3 none
+k=13 area 94: 47x2 GAVE UP (40 candidates failed the simulator)
+k=13 area 95: 19x5 FOUND (after 0 rejected), cost 797
+        ccaca   ac  acac 
+    a>ss<vvvvussl<ruvvvv 
+     lSsNssssuSsNrrussss 
+     ssssSsSsussssssSsSs 
+     SsSsDss..SsSsSs.ssr 
+     ^^^^DSsl<^^^^^^>Ss<a
+     caac   accaacacc    
+k=14 area 87: 29x3 none
+k=14 area 88: 44x2 none
+k=14 area 88: 22x4 none
+k=14 area 88: 11x8 none
+k=14 area 90: 45x2 none
+k=14 area 90: 30x3 none
+k=14 area 90: 18x5 none
+k=14 area 90: 15x6 none
+k=14 area 90: 10x9 none
+k=14 area 91: 13x7 none
+k=14 area 92: 46x2 none
+k=14 area 92: 23x4 none
+k=14 area 93: 31x3 none
+k=14 area 94: 47x2 none
+k=14 area 95: 19x5 none
+k=14 area 96: 48x2 none
+k=14 area 96: 32x3 none
+k=14 area 96: 24x4 none
+k=14 area 96: 16x6 none
+k=14 area 96: 12x8 none

@@ -127,3 +127,31 @@ impl Layout {
         g.iter().rev().map(|r| r.iter().collect::<String>()).collect()
     }
 }
+
+impl Layout {
+    /// Exact form (tile order kept): one line per tile, inlet, link and the grid node.
+    pub fn to_text(&self) -> String {
+        let mut s = String::new();
+        for t in &self.tiles { s += &format!("tile {} {} {} {}\n", match t.block { Block::Smelter => "smelter", Block::Conveyor => "conveyor", Block::Titanium => "titanium", Block::Node => "node" }, t.x, t.y, t.rot); }
+        for i in &self.inlets { s += &format!("inlet {} {} {} {} {}\n", i.tile, if i.item == Item::Coal { "coal" } else { "sand" }, i.from, i.num, i.den); }
+        for (a, b) in &self.links { s += &format!("link {a} {b}\n"); }
+        if let Some(g) = self.grid { s += &format!("grid {g}\n"); }
+        s
+    }
+    pub fn from_text(s: &str) -> Layout {
+        let mut l = Layout::default();
+        for line in s.lines() {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            if f.is_empty() || f[0].starts_with('#') { continue; }
+            let n = |i: usize| -> i64 { f[i].parse().unwrap() };
+            match f[0] {
+                "tile" => l.tiles.push(Tile { block: match f[1] { "smelter" => Block::Smelter, "conveyor" => Block::Conveyor, "titanium" => Block::Titanium, _ => Block::Node }, x: n(2) as i32, y: n(3) as i32, rot: n(4) as u8 }),
+                "inlet" => l.inlets.push(Inlet { tile: n(1) as usize, item: if f[2] == "coal" { Item::Coal } else { Item::Sand }, from: n(3) as u8, num: n(4) as u64, den: n(5) as u64 }),
+                "link" => l.links.push((n(1) as usize, n(2) as usize)),
+                "grid" => l.grid = Some(n(1) as usize),
+                _ => panic!("bad line {line}"),
+            }
+        }
+        l
+    }
+}

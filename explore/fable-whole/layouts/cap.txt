@@ -1,0 +1,87 @@
+# ti strip m=1 (2 smelters on one titanium outlet)
+ ca 
+.vv.
+.ss.
+.Ss.
+.rr.
+.ss.
+.Ss.
+.^^.
+ ca 
+
+# ti strip m=2 (4 smelters on one titanium outlet)
+ caca 
+.vvvv.
+.ssss.
+.SsSs.
+.rrrr.
+.ssss.
+.SsSs.
+.^^^^.
+ caca 
+
+# ti strip m=3 (6 smelters on one titanium outlet)
+ cacaca 
+.vvvvvv.
+.ssssss.
+.SsSsSs.
+.rrrrrr.
+.ssssss.
+.SsSsSs.
+.^^^^^^.
+ cacaca 
+
+# ti strip m=4 (8 smelters on one titanium outlet)
+ cacacaca 
+.vvvvvvvv.
+.ssssssss.
+.SsSsSsSs.
+.rrrrrrrr.
+.ssssssss.
+.SsSsSsSs.
+.^^^^^^^^.
+ cacacaca 
+
+# ti strip m=5 (10 smelters on one titanium outlet)
+ cacacacaca 
+.vvvvvvvvvv.
+.ssssssssss.
+.SsSsSsSsSs.
+.rrrrrrrrrr.
+.ssssssssss.
+.SsSsSsSsSs.
+.^^^^^^^^^^.
+ cacacacaca 
+
+# basic strip m=1 (2 smelters on one basic outlet)
+ ca 
+.vv.
+.ss.
+.Ss.
+.>>.
+.ss.
+.Ss.
+.^^.
+ ca 
+
+# basic strip m=2 (4 smelters on one basic outlet)
+ caca 
+.vvvv.
+.ssss.
+.SsSs.
+.>>>>.
+.ssss.
+.SsSs.
+.^^^^.
+ caca 
+
+# basic strip m=3 (6 smelters on one basic outlet)
+ cacaca 
+.vvvvvv.
+.ssssss.
+.SsSsSs.
+.>>>>>>.
+.ssssss.
+.SsSsSs.
+.^^^^^^.
+ cacaca 
