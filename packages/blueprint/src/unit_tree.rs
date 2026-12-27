@@ -7,7 +7,7 @@
 mod dense;
 mod domed;
 mod domed_t4;
-pub(crate) use domed::{domed_copies, domed_t5};
+pub(crate) use domed::{domed_copies, domed_t5, open_copies, open_t5};
 pub use domed_t4::t4_pack;
 pub(crate) use domed_t4::{MODULE_RATE, PLAIN_RATE};
 

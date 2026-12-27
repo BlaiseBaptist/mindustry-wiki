@@ -13,6 +13,9 @@
 //! neighbours pass it on, and crafters dump straight into the vault or reconstructor they touch.
 //! A vault holds each item separately, so no item can block another.
 
+mod open;
+pub(crate) use open::{open_copies, open_t5};
+
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use indexmap::IndexMap;
@@ -20,13 +23,74 @@ use indexmap::IndexMap;
 use super::{cell, power_tree, Pack};
 use crate::consts::{BUS_MAX_PHASE, DIRS, L, PHASE, R, SERPULO_BRIDGE, SIDES, U};
 use crate::shared::append;
-use crate::types::{Config, Fed, Lay, Overdrive, OverdrivePorts, Port, Ports};
+use crate::types::{Config, Fed, Lay, Overdrive, OverdrivePorts, Port, Ports, Stage};
 
 const D: i32 = 3;
 /// 0.5 units/min: every bank has the crafters for it.
 const MAX_RATE: f64 = 0.5 / 60.0;
 /// Extra supply that fills buffers and hides whole-item jitter.
 const SLACK: f64 = 1.05;
+
+/// Lower-left corners of the crafters.
+const CRAFTERS: [(&str, &[(i32, i32)]); 6] = [
+    // Around the west vault, the east vault, and one that feeds the second and third tier.
+    (
+        "silicon-smelter",
+        &[
+            (10, 6),
+            (10, 3),
+            (15, 6),
+            (14, 2),
+            (18, 3),
+            (23, 3),
+            (23, 0),
+            (26, 3),
+            (7, 6),
+        ],
+    ),
+    ("surge-smelter", &[(18, 5), (22, 5), (26, 5)]),
+    ("phase-weaver", &[(2, 1), (5, 1), (8, 1)]),
+    ("kiln", &[(15, 4)]),
+    ("graphite-press", &[(4, 6)]),
+    (
+        "plastanium-compressor",
+        &[(13, 15), (16, 15), (20, 17), (23, 17), (26, 17)],
+    ),
+];
+/// Unset unloaders even out whatever both sides take, so one inlet serves a whole bank.
+const BALANCERS: [(i32, i32); 17] = [
+    (12, 7),
+    (13, 7),
+    (14, 7),
+    (13, 3),
+    (16, 3),
+    (17, 7),
+    (9, 6),
+    (9, 7),
+    (20, 4),
+    (22, 4),
+    (22, 0),
+    (25, 4),
+    (21, 5),
+    (21, 6),
+    (21, 7),
+    (25, 5),
+    (25, 6),
+];
+/// Unloaders that move one item.
+const SORTED: [(i32, i32, &str); 10] = [
+    (4, 1, "sand"),
+    (4, 2, "thorium"),
+    (7, 1, "sand"),
+    (7, 2, "thorium"),
+    (6, 7, "coal"),
+    (12, 13, "titanium"),
+    (5, 11, "silicon"),
+    (15, 16, "titanium"),
+    (25, 17, "titanium"),
+    // Two compressors fall just short of the exponential reconstructor's need.
+    (19, 15, "plastanium"),
+];
 
 impl Pack {
     /// A straight belt from an edge to a machine; the first tile is the inlet.
@@ -68,9 +132,61 @@ impl Pack {
         );
     }
 
+    /// Oil for the compressors at both ends of the row; `plastic` is what they make per second.
+    fn press_oil(&mut self, plastic: f64, west: &[(i32, i32)]) {
+        // A bridge conduit never unloads towards its source, so it takes a conduit to serve both
+        // sides. The plated run passes the extractors without taking their water.
+        self.liquid(
+            "oil",
+            plastic * 0.6 * 15.0 * SLACK,
+            west,
+            R,
+        );
+        for x in [15, 16] {
+            self.p("liquid-router", x, 17);
+        }
+        self.put("pulse-conduit", 17, 17, 1, U, None, false);
+        for x in 17..20 {
+            self.put("plated-conduit", x, 18, 1, R, None, false);
+        }
+        self.put("liquid-router", 28, 17, 1, L, None, false);
+        append(
+            &mut self.liquids,
+            "oil".to_string(),
+            port((28, 17), plastic * 0.4 * 15.0 * SLACK, L, "liquid-router"),
+        );
+        self.hops("bridge-conduit", &[(28, 18), (25, 18)], L);
+    }
+
+    /// The first tier's own items. Returns where its lead line goes on, if it has one.
+    fn starter(&mut self, first: &Stage, lead: f64) -> Option<Vec<(i32, i32)>> {
+        let mut lead_from = vec![];
+        let mut top = vec![(7, 12, 2)];
+        for k in first.inputs.keys().filter(|k| *k != "silicon") {
+            match k.as_str() {
+                "coal" => {
+                    self.unload(3, 7, Some(k));
+                }
+                "lead" => lead_from = vec![(2, 6)],
+                _ => {
+                    let (x, y, end) = top.pop()?;
+                    self.unload(x, y, Some(k));
+                    self.hops(SERPULO_BRIDGE, &[(x - 1, y), (end, y), (end, y - 1)], D);
+                }
+            }
+        }
+        if !lead_from.is_empty() {
+            // The lead line drops what the starter takes and goes on from there.
+            self.hops(PHASE, &[(0, 7), (2, 7)], R);
+            append(&mut self.items, "lead".to_string(), port((0, 7), lead, R, PHASE));
+        }
+        Some(lead_from)
+    }
+
     /// Nine columns of extractors around a row of mixers. Five columns
     /// end in a second mixer, the others in an extractor that waters one of those across the gap.
-    fn coolant(&mut self) -> Vec<usize> {
+    /// Titanium comes from an inlet at the top, or from `branch`.
+    fn coolant(&mut self, branch: Option<(i32, i32)>) -> Vec<usize> {
         let mut made = vec![];
         let second = |c: i32| [0, 1, 4, 5, 8].contains(&c);
         for c in 0..9 {
@@ -106,6 +222,10 @@ impl Pack {
             match (second(c), second(c + 1)) {
                 // Titanium from the edge; unloaders pass it along the row.
                 (false, false) if x == 10 => {
+                    if let Some(from) = branch {
+                        self.hops(PHASE, &[from, (x, 22)], U);
+                        continue;
+                    }
                     self.hops(PHASE, &[(x, 26), (x, 22)], D);
                     append(
                         &mut self.items,
@@ -264,21 +384,17 @@ fn close(a: Option<&f64>, b: f64) -> bool {
     a.is_some_and(|a| (a - b).abs() < 1e-6 * b)
 }
 
-/// The block for one copy, or `None` for anything but a stock T5 line made from raw items and oil.
-pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
-    if fed.why.is_some() || !fed.unit_fits || fed.products.len() != 1 || od.block != "overdrive-dome" || od.size != 3 {
-        return None;
+/// Items for one unit at tier `i`.
+fn cost(chain: &[Stage], i: usize, k: &str) -> f64 {
+    let s = &chain[i];
+    s.inputs.get(k).copied().unwrap_or(0.0) / s.unit_rate.unwrap_or(f64::NAN)
+}
+
+/// Whether this is the line every bank is sized for, with crafters running at `speed`.
+fn stock(fed: &Fed, chain: &[Stage], speed: f64, cools: bool) -> bool {
+    if !chain.iter().map(|s| s.size).eq([3, 3, 5, 7, 9]) || fed.stages.iter().chain(chain).any(|s| s.needs_erekir) {
+        return false;
     }
-    let (res, product) = fed.products.first()?;
-    let u = product.rate;
-    let chain = fed.stages.last()?.lane.clone()?;
-    if !(u > 0.0 && u <= MAX_RATE + 1e-9)
-        || !chain.iter().map(|s| s.size).eq([3, 3, 5, 7, 9])
-        || fed.stages.iter().chain(&chain).any(|s| s.needs_erekir)
-    {
-        return None;
-    }
-    // Every bank is sized for these recipes under this dome.
     let made = [
         ("graphite-press", "graphite", 2.0 / 3.0),
         ("kiln", "metaglass", 2.0),
@@ -289,26 +405,8 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
         ("cryofluid-mixer", "cryofluid", 12.0),
         ("water-extractor", "water", 6.6),
     ];
-    // With outside coolant the block ends below the extractors.
-    let cooled = fed.liquids.contains_key("cryofluid");
-    let made = if cooled { &made[..6] } else { &made[..] };
-    if fed.stages.len() != made.len() + 1 || (od.effective - 2.475).abs() > 0.01 {
-        return None;
-    }
-    for &(block, out, rate) in made {
-        let s = fed.stages.iter().find(|s| s.block == block)?;
-        let got = s.item_outputs.get(out).or_else(|| s.liquid_outputs.get(out));
-        if !close(got, rate * od.effective) {
-            return None;
-        }
-    }
-    // Items for one unit at each tier.
-    let cost = |i: usize, k: &str| {
-        let s = &chain[i];
-        s.inputs.get(k).copied().unwrap_or(0.0) / s.unit_rate.unwrap_or(f64::NAN)
-    };
-    let total = |k: &str| (0..5).map(|i| cost(i, k)).sum::<f64>();
-    let stock = [
+    let made = if cools { &made[..] } else { &made[..6] };
+    let costs = [
         (1, "silicon", 40.0),
         (1, "graphite", 40.0),
         (2, "silicon", 130.0),
@@ -322,42 +420,38 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
         (4, "surge-alloy", 500.0),
         (4, "phase-fabric", 350.0),
     ];
-    if stock.iter().any(|&(i, k, n)| !close(Some(&cost(i, k)), n))
-        || chain[0]
-            .inputs
-            .keys()
-            .any(|k| !["silicon", "lead", "titanium", "coal", "metaglass"].contains(&k.as_str()))
-        || cost(0, "silicon") > 40.0
-    {
+    let first = ["silicon", "lead", "titanium", "coal", "metaglass"];
+    fed.stages.len() == made.len() + 1
+        && made.iter().all(|&(block, out, rate)| {
+            fed.stages.iter().find(|s| s.block == block).is_some_and(|s| {
+                close(s.item_outputs.get(out).or_else(|| s.liquid_outputs.get(out)), rate * speed)
+            })
+        })
+        && costs.iter().all(|&(i, k, n)| close(Some(&cost(chain, i, k)), n))
+        && chain[0].inputs.keys().all(|k| first.contains(&k.as_str()))
+        && cost(chain, 0, "silicon") <= 40.0
+}
+
+/// The block for one copy, or `None` for anything but a stock T5 line made from raw items and oil.
+pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
+    if fed.why.is_some() || !fed.unit_fits || fed.products.len() != 1 || od.block != "overdrive-dome" || od.size != 3 {
         return None;
     }
+    let (res, product) = fed.products.first()?;
+    let u = product.rate;
+    let chain = fed.stages.last()?.lane.clone()?;
+    if !(u > 0.0 && u <= MAX_RATE + 1e-9) {
+        return None;
+    }
+    // With outside coolant the block ends below the extractors.
+    let cooled = fed.liquids.contains_key("cryofluid");
+    if (od.effective - 2.475).abs() > 0.01 || !stock(fed, &chain, od.effective, !cooled) {
+        return None;
+    }
+    let total = |k: &str| (0..5).map(|i| cost(&chain, i, k)).sum::<f64>();
     let mut pk = Pack::new(chain.clone(), product);
     let mut boosted = vec![];
-    for (block, at) in [
-        // Around the west vault, the east vault, and one that feeds the second and third tier.
-        (
-            "silicon-smelter",
-            &[
-                (10, 6),
-                (10, 3),
-                (15, 6),
-                (14, 2),
-                (18, 3),
-                (23, 3),
-                (23, 0),
-                (26, 3),
-                (7, 6),
-            ][..],
-        ),
-        ("surge-smelter", &[(18, 5), (22, 5), (26, 5)]),
-        ("phase-weaver", &[(2, 1), (5, 1), (8, 1)]),
-        ("kiln", &[(15, 4)]),
-        ("graphite-press", &[(4, 6)]),
-        (
-            "plastanium-compressor",
-            &[(13, 15), (16, 15), (20, 17), (23, 17), (26, 17)],
-        ),
-    ] {
+    for (block, at) in CRAFTERS {
         for &(x, y) in at {
             boosted.push(pk.machine(block, x, y));
         }
@@ -368,41 +462,10 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     for (i, x) in [2, 5, 8, 13, 20].into_iter().enumerate() {
         boosted.push(pk.unit(i, x, 8, R));
     }
-    // Unset unloaders even out whatever both sides take, so one inlet serves a whole bank.
-    for (x, y) in [
-        (12, 7),
-        (13, 7),
-        (14, 7),
-        (13, 3),
-        (16, 3),
-        (17, 7),
-        (9, 6),
-        (9, 7),
-        (20, 4),
-        (22, 4),
-        (22, 0),
-        (25, 4),
-        (21, 5),
-        (21, 6),
-        (21, 7),
-        (25, 5),
-        (25, 6),
-    ] {
+    for (x, y) in BALANCERS {
         pk.unload(x, y, None);
     }
-    for (x, y, k) in [
-        (4, 1, "sand"),
-        (4, 2, "thorium"),
-        (7, 1, "sand"),
-        (7, 2, "thorium"),
-        (6, 7, "coal"),
-        (12, 13, "titanium"),
-        (5, 11, "silicon"),
-        (15, 16, "titanium"),
-        (25, 17, "titanium"),
-        // Two compressors fall just short of the exponential reconstructor's need.
-        (19, 15, "plastanium"),
-    ] {
+    for (x, y, k) in SORTED {
         pk.unload(x, y, Some(k));
     }
     pk.put("conveyor", 4, 11, 1, D, None, false);
@@ -426,48 +489,12 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     );
     pk.hops(PHASE, &[(11, 18), (13, 18), (13, 17)], R);
     pk.hops(PHASE, &[(10, 19), (22, 19), (22, 18)], R);
-    // A bridge conduit never unloads towards its source, so it takes a conduit to serve both
-    // sides. The plated run passes the extractors without taking their water.
-    pk.liquid(
-        "oil",
-        plastic * 0.6 * 15.0 * SLACK,
-        &[(0, 17), (2, 17), (6, 17), (10, 17), (14, 17)],
-        R,
-    );
-    for x in [15, 16] {
-        pk.p("liquid-router", x, 17);
-    }
-    pk.put("pulse-conduit", 17, 17, 1, U, None, false);
-    for x in 17..20 {
-        pk.put("plated-conduit", x, 18, 1, R, None, false);
-    }
-    pk.put("liquid-router", 28, 17, 1, L, None, false);
-    append(
-        &mut pk.liquids,
-        "oil".to_string(),
-        port((28, 17), plastic * 0.4 * 15.0 * SLACK, L, "liquid-router"),
-    );
-    pk.hops("bridge-conduit", &[(28, 18), (25, 18)], L);
+    pk.press_oil(plastic, &[(0, 17), (2, 17), (6, 17), (10, 17), (14, 17)]);
 
     // Whatever the starter needs besides silicon comes from a neighbour that has it.
-    let mut lead_from = vec![];
-    let mut top = vec![(7, 12, 2)];
-    for k in chain[0].inputs.keys().filter(|k| *k != "silicon") {
-        match k.as_str() {
-            "coal" => {
-                pk.unload(3, 7, Some(k));
-            }
-            "lead" => lead_from = vec![(2, 6)],
-            _ => {
-                let (x, y, end) = top.pop()?;
-                pk.unload(x, y, Some(k));
-                pk.hops(SERPULO_BRIDGE, &[(x - 1, y), (end, y), (end, y - 1)], D);
-            }
-        }
-    }
     let silicon = total("silicon") + total("surge-alloy") * 3.0;
-    let coal = (silicon + cost(1, "graphite") * 2.0 + cost(0, "coal")) * u;
-    let lead = (total("surge-alloy") * 4.0 + total("metaglass") + cost(0, "lead")) * u;
+    let coal = (silicon + cost(&chain, 1, "graphite") * 2.0 + cost(&chain, 0, "coal")) * u;
+    let lead = (total("surge-alloy") * 4.0 + total("metaglass") + cost(&chain, 0, "lead")) * u;
     let copper = total("surge-alloy") * 3.0 * u;
     let thorium = total("phase-fabric") * 4.0 * u;
     let inlet = |res, rate, to, way| Run {
@@ -477,11 +504,7 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
         to,
         way,
     };
-    if !lead_from.is_empty() {
-        // The lead line drops what the starter takes and goes on from there.
-        pk.hops(PHASE, &[(0, 7), (2, 7)], R);
-        append(&mut pk.items, "lead".to_string(), port((0, 7), lead * SLACK, R, PHASE));
-    }
+    let lead_from = pk.starter(&chain[0], lead * SLACK)?;
     // The most confined lines go first.
     let runs = [
         Run {
@@ -526,7 +549,7 @@ pub(crate) fn domed_t5(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     if cooled {
         pk.liquid("cryofluid", cold * 24.0, &[(19, 19), (19, 17)], D);
     } else {
-        boosted.extend(pk.coolant());
+        boosted.extend(pk.coolant(None));
         pk.put("bridge-conduit", 19, 17, 1, D, None, false);
     }
     pk.p("liquid-router", 19, 16);
