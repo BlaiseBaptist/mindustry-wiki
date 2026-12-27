@@ -4,7 +4,7 @@ use crate::minimize_phases::minimize_phases;
 use crate::pack_inlets::inlets_packed;
 use crate::shrink::shrink;
 use crate::tile_copies::tile_copies;
-use crate::types::{Fed, Lay, TileCopiesOpts, TiledLay};
+use crate::types::{Fed, Lay, LayoutArgs, TileCopiesOpts, TiledLay};
 
 use super::{area, fits_schem, score, Core, FactoryOut, TileFallback, SHRINK_EFFORT};
 
@@ -26,6 +26,8 @@ impl Core {
             crate::layout::item_field(fed),
             crate::layout::pod_module(fed),
             crate::layout::mixer_module(fed),
+            crate::layout::alloy_module(fed),
+            crate::layout::fabric_rows(fed),
             crate::layout::pump_bank(fed),
             crate::layout::extractor_bank(fed),
             crate::layout::melter_bank(fed),
@@ -36,6 +38,23 @@ impl Core {
             .flatten()
             .filter(|l| fits_schem(l) && inlets_packed(l))
             .min_by_key(area)
+    }
+
+    /// Weavers around vaults, in the fewest copies that join in one schematic.
+    fn tiled_weavers(&self) -> Option<TileFallback> {
+        (1..=16).map(f64::from).find_map(|copies| {
+            let fed = self.sized(copies, 1.0, None).ok()?;
+            if fed.why.is_some() || fed.stages.len() != 1 || !(2.0..=8.0).contains(&fed.stages[0].count) {
+                return None;
+            }
+            let mut args = LayoutArgs::from_fed(&fed);
+            args.phase = true;
+            let lay = crate::layout::compact_row(&args).filter(|l| fits_schem(l) && inlets_packed(l))?;
+            let mut slim = lay.clone();
+            minimize_phases(&mut slim, BUS_MAX / copies);
+            let tiled = tile_copies(&slim, copies, &TileCopiesOpts::default())?;
+            inlets_packed(&tiled).then_some(TileFallback::Ready(TiledLay { lay, copies }))
+        })
     }
 
     /// Replace the winner only when a bank saves tiles overall without a worse placement
@@ -85,7 +104,15 @@ impl Core {
             return bank;
         }
         if winner.copies == 1.0 {
-            return if can_tile(&bank.lay, bank.copies) { bank } else { winner };
+            if can_tile(&bank.lay, bank.copies) {
+                return bank;
+            }
+            if inlets_packed(&winner.lay) {
+                return winner;
+            }
+            // One schematic that breaks the inlet rule is no loss, but keep a combined export.
+            bank.tile_fallback = self.tiled_weavers();
+            return bank;
         }
         let ready = |f: FactoryOut| {
             Some(TileFallback::Ready(TiledLay {
