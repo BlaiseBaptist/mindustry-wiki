@@ -1,0 +1,19 @@
+{
+  "name": "powered only by the test source",
+  "tiles": [
+    {"block":"silicon-smelter","x":1,"y":0,"rot":0},
+    {"block":"conveyor","x":0,"y":0,"rot":0},
+    {"block":"conveyor","x":0,"y":1,"rot":0},
+    {"block":"conveyor","x":3,"y":0,"rot":0},
+    {"block":"power-node","x":2,"y":3,"rot":0,"links":[]}
+  ],
+  "inlets": [
+    {"item":"coal","x":0,"y":0,"from":"west","rate":1.5},
+    {"item":"sand","x":0,"y":1,"from":"west","rate":3}
+  ],
+  "outlets": [
+    {"x":3,"y":0,"side":"east"}
+  ],
+  "nodes": [[2,3]],
+  "want": 1.5
+}
