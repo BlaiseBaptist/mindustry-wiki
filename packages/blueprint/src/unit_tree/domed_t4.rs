@@ -15,7 +15,11 @@
 //! Whoever builds this connects every inlet by hand, so each item has at most one
 //! part-full inlet and is shared inside.
 //!
-//! The kiln's lead meters metaglass, and with it the finished units.
+//! Without a dome the same plan sustains 0.63 units/min. Each feed then fits one
+//! inlet, and the press, the fifth mixer and its extractor stand in the dome's place.
+//!
+//! With a dome the kiln's lead meters metaglass, and with it the finished units.
+//! Without one coal does.
 
 use super::*;
 use crate::types::{Overdrive, OverdrivePorts};
@@ -25,6 +29,9 @@ pub const MODULE_RATE: f64 = 1.5 / 60.0;
 /// Up to here six compressors and four mixers suffice. Four mixers cool
 /// 1.32 units/min at the dome's real uptime, so 4/3 would fall short.
 const LOW_RATE: f64 = 1.3 / 60.0;
+/// The same limits without a dome: seven compressors and five mixers, or six compressors.
+pub const PLAIN_RATE: f64 = 0.63 / 60.0;
+const PLAIN_LOW_RATE: f64 = 0.55 / 60.0;
 /// The floorplan is drawn with the reconstructor's lower edge on row 0.
 const BASE: i32 = 5;
 /// Fill the buffers a little faster than the units drain them.
@@ -43,6 +50,16 @@ impl Pack {
             let power = block.starts_with("phase");
             let t = self.put(block, x, y + BASE, 1, rot, config, power);
             tag_rate(&mut self.tiles[t], Some(rate));
+        }
+    }
+
+    /// Link the last placed bridge to one that another chain already placed.
+    fn link_last(&mut self, to: [i32; 2]) {
+        if let Some(t) = self.tiles.last_mut() {
+            t.config = Some(Config {
+                point: Some(to),
+                ..Default::default()
+            });
         }
     }
 
@@ -124,7 +141,7 @@ impl Pack {
 impl Pack {
     /// Six compressors and four mixers, in four rows less. Every extractor
     /// touches its mixer, so water needs no pipes.
-    fn top(&mut self, titanium: f64, oil: f64, coolant: f64, full: bool) {
+    fn top(&mut self, titanium: f64, oil: f64, coolant: f64, full: bool, domed: bool) {
         self.crafters(
             "plastanium-compressor",
             &[[11, 7], [16, 7], [11, 10], [16, 10], [12, 12], [15, 12]],
@@ -140,7 +157,7 @@ impl Pack {
             self.routers([[router, 9]]);
         }
         if full {
-            self.extra_rows(oil);
+            self.extra_rows(oil, domed);
         } else {
             self.oil(oil / 2.0, 11, 13, "north");
             self.oil(oil / 2.0, 17, 13, "north");
@@ -155,23 +172,20 @@ impl Pack {
         self.boosted_hop("phase-conduit", 0.0, R, &[[7, 11], [10, 11], [10, 6]]);
         self.boosted_hop("phase-conduit", 0.0, R, &[[2, 11], [2, 6]]);
         // Both chains end at the same block.
-        if let Some(t) = self.tiles.last_mut() {
-            t.config = Some(Config {
-                point: Some([8, 0]),
-                ..Default::default()
-            });
-        }
+        self.link_last([8, 0]);
         // The left inlet ends between the first mixers. The next bridge
         // passes the rest on to the third tier and the right mixers.
         // Whatever they leave joins the vault's own inlet.
-        let left = (titanium + coolant - 30.0).clamp(BUS_MAX, 30.0);
+        let left = if domed { (titanium + coolant - 30.0).clamp(BUS_MAX, 30.0) } else { titanium + coolant };
         self.feed("titanium", left, "north", &[[2, if full { 15 } else { 13 }], [2, 10]]);
         self.boosted_hop(PHASE, left, R, &[[2, 9], [2, 7], [6, 7]]);
         self.p("router", 6, 6 + BASE);
         self.boosted_hop(SERPULO_BRIDGE, coolant, U, &[[7, 6], [7, 10]]);
         // This one also reaches the reconstructor, which returns the surplus
         // through the unloaders beside it.
-        if full {
+        if !domed {
+            self.boosted_hop(PHASE, left, R, &[[7, 7], [14, 7]]);
+        } else if full {
             // A belt takes the fifth mixer's share, and the next bridge the rest.
             // No bridge discharges back the way it came, so this one comes from the right.
             self.feed("titanium", 30.0, "north", &[[10, 15], [8, 15]]);
@@ -179,19 +193,14 @@ impl Pack {
             self.boosted_hop(PHASE, 30.0, R, &[[8, 14], [8, 7], [14, 7]]);
             // What the left inlet has left over joins it here.
             self.boosted_hop(PHASE, left, R, &[[7, 7]]);
-            if let Some(t) = self.tiles.last_mut() {
-                t.config = Some(Config {
-                    point: Some([1, 0]),
-                    ..Default::default()
-                });
-            }
+            self.link_last([1, 0]);
         } else {
             self.feed("titanium", 30.0, "north", &[[7, 13], [7, 7], [14, 7]]);
         }
     }
 
     /// Two more rows hold a fifth mixer and a seventh compressor.
-    fn extra_rows(&mut self, oil: f64) {
+    fn extra_rows(&mut self, oil: f64, domed: bool) {
         // Its plastanium joins the belt; the one below shares titanium.
         self.crafters("plastanium-compressor", &[[14, 14]]);
         self.put("titanium-conveyor", 14, 13 + BASE, 1, 3, None, false);
@@ -199,22 +208,20 @@ impl Pack {
         self.routers([[11, 13], [11, 14], [12, 14], [13, 14]]);
         self.oil(oil * 4.0 / 7.0, 11, 15, "north");
         self.oil(oil * 3.0 / 7.0, 17, 13, "east");
+        if !domed {
+            return;
+        }
         // The extractor under the mixer serves two.
         self.crafters("cryofluid-mixer", &[[5, 14]]);
         self.crafters("water-extractor", &[[3, 14]]);
         self.boosted_hop("phase-conduit", 0.0, R, &[[7, 14]]);
-        if let Some(t) = self.tiles.last_mut() {
-            t.config = Some(Config {
-                point: Some([0, -3]),
-                ..Default::default()
-            });
-        }
+        self.link_last([0, -3]);
     }
 }
 
 /// `None` when the chain, its stock or its rate is not the module's.
-pub fn domed_t4_pack(fed: &Fed, od: &Overdrive) -> Option<Lay> {
-    if fed.why.truthy() || fed.products.len() != 1 || od.block != "overdrive-dome" || od.size != 3 {
+pub fn t4_pack(fed: &Fed, dome: Option<&Overdrive>) -> Option<Lay> {
+    if fed.why.truthy() || fed.products.len() != 1 || dome.is_some_and(|od| od.block != "overdrive-dome" || od.size != 3) {
         return None;
     }
     let (res, product) = fed.products.iter().next().map(|(k, v)| (k.clone(), v.clone()))?;
@@ -222,7 +229,7 @@ pub fn domed_t4_pack(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     let r = product.rate;
     if product.kind != "unit"
         || product.at_least
-        || r > MODULE_RATE + 1e-9
+        || r > if dome.is_some() { MODULE_RATE } else { PLAIN_RATE } + 1e-9
         || !chain.iter().map(|s| s.size).eq([3, 3, 5, 7])
     {
         return None;
@@ -279,7 +286,10 @@ pub fn domed_t4_pack(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     // Coal ends below the middle smelter of the row, which passes it to both others.
     // One bridge beside that end leads to each vault: a full one leaves the rest to the
     // other. A bridge never discharges back the way it came.
-    let coal = (f * (total("silicon") + 2.0 * total("graphite") + total("coal"))).min(30.0);
+    // Without a dome coal meters the units: a stock of metaglass would take hours to
+    // settle at these rates, so lead has the slack there.
+    let metered = if dome.is_some() { f } else { r };
+    let coal = (metered * (total("silicon") + 2.0 * total("graphite") + total("coal"))).min(30.0);
     pk.boosted_hop(PHASE, coal, R, &[[0, -4], [2, -4]]);
     pk.port("coal", coal, 0, -4, "west");
     pk.boosted_hop(PHASE, coal, R, &[[2, -5], [7, -5], [7, -4]]);
@@ -287,34 +297,54 @@ pub fn domed_t4_pack(fed: &Fed, od: &Overdrive) -> Option<Lay> {
     // for good: the vault holds plenty of both, and always uses them up.
     pk.boosted_hop(PHASE, coal, R, &[[3, -4], [3, -5], [5, -5], [13, -5]]);
     pk.boosted_hop(PHASE, 7.5, R, &[[1, -2], [1, -5]]);
-    if let Some(t) = pk.tiles.last_mut() {
-        t.config = Some(Config {
-            point: Some([2, 0]),
-            ..Default::default()
-        });
-    }
-    // Each vault has its own sand inlet. The smaller vault's smelters also send
-    // silicon to the larger one, so their inlet may have to carry nearly all of it.
-    pk.feed("sand", 30.0, "south", &[[15, -5]]);
+    pk.link_last([2, 0]);
     let sand = (2.0 * f * total("silicon") + SLACK * glass).min(30.0);
-    pk.feed("sand", sand, "south", &[[8, -5], [8, -4]]);
+    if dome.is_none() {
+        // One inlet ends between the smaller vault and the bridge to the larger one.
+        pk.feed("sand", sand, "west", &[[0, 6], [1, 6], [1, -4], [8, -4]]);
+        pk.boosted_hop(PHASE, sand, R, &[[8, -5], [15, -5]]);
+    } else {
+        // Each vault has its own sand inlet. The smaller vault's smelters also send
+        // silicon to the larger one, so their inlet may have to carry nearly all of it.
+        pk.feed("sand", 30.0, "south", &[[15, -5]]);
+        pk.feed("sand", sand, "south", &[[8, -5], [8, -4]]);
+    }
+    let lead = (glass + r * total("lead")) * if dome.is_some() { 1.0 } else { SLACK };
     // Armored: the coal beside it would enter a plain belt.
-    pk.boosted_belt("armored-conveyor", "lead", glass + r * total("lead"), "south", 6, -5, U);
+    pk.boosted_belt("armored-conveyor", "lead", lead, "south", 6, -5, U);
     pk.put("armored-conveyor", 6, -4 + BASE, 1, U, None, false);
 
     // The press takes its coal from the last smelter in the row. The second
     // tier takes silicon from the third.
-    pk.crafters("graphite-press", &[[3, 5]]);
     pk.unloaders(None, &[[5, 5]]);
     pk.unloaders(Some("coal"), &[[2, 0]]);
-    pk.boosted_hop(SERPULO_BRIDGE, 2.0 * f * total("graphite"), U, &[[2, 1], [2, 5]]);
+    if dome.is_some() {
+        pk.crafters("graphite-press", &[[3, 5]]);
+        pk.boosted_hop(SERPULO_BRIDGE, 2.0 * f * total("graphite"), U, &[[2, 1], [2, 5]]);
+    } else {
+        pk.crafters("graphite-press", &[[1, 2]]);
+        pk.put("conveyor", 2, 1 + BASE, 1, U, None, false);
+        // The unloader beside the fifth mixer brings it the third tier's titanium. Conduits
+        // bring it water, also from two extractors above, and take no cryofluid back.
+        pk.crafters("cryofluid-mixer", &[[3, 5]]);
+        pk.crafters("water-extractor", &[[0, 4]]);
+        for (x, y, rot) in [(2, 5, R), (3, 7, 3), (4, 7, 3), (5, 7, L)] {
+            pk.put("conduit", x, y + BASE, 1, rot, None, false);
+        }
+        pk.boosted_hop("phase-conduit", 0.0, R, &[[5, 6]]);
+        pk.link_last([5, 0]);
+    }
 
     // Vault, compressors and coolant above the chain.
     let titanium = f * (cost(3, "titanium") + cost(2, "titanium") + 2.0 * cost(3, "plastanium"));
     let oil = f * cost(3, "plastanium") * 15.0;
     let coolant = 6.75 * r * 40.0;
     pk.put("vault", 13, 8 + BASE, 3, 0, None, false);
-    pk.top(titanium, oil, coolant, r > LOW_RATE + 1e-9);
+    let low = if dome.is_some() { LOW_RATE } else { PLAIN_LOW_RATE };
+    pk.top(titanium, oil, coolant, r > low + 1e-9, dome.is_some());
+    let Some(od) = dome else {
+        return finish_pack(pk, res, r);
+    };
 
     // The dome and its external fuel, clear of the smelters. Armored: the coal
     // that ends beside it would enter a plain belt.
@@ -353,7 +383,7 @@ mod tests {
     use crate::pack_inlets::inlets_packed;
     use crate::types::FedProduct;
 
-    fn module(starter: &[(&str, f64)], per_minute: f64) -> Option<Lay> {
+    fn module(starter: &[(&str, f64)], per_minute: f64, domed: bool) -> Option<Lay> {
         let tier = |block: &str, size, seconds: f64, costs: &[(&str, f64)]| Stage {
             block: block.into(),
             size,
@@ -379,7 +409,7 @@ mod tests {
             fuel: [("phase-fabric".to_string(), 0.2), ("silicon".to_string(), 0.2)].into_iter().collect(),
             ..Default::default()
         };
-        domed_t4_pack(&fed, &dome)
+        t4_pack(&fed, domed.then_some(&dome))
     }
 
     #[test]
@@ -391,8 +421,15 @@ mod tests {
             &[("silicon", 20.0), ("metaglass", 35.0)],
         ];
         for starter in starters {
-            for (rate, size) in [(0.75, [18, 19]), (1.25, [18, 19]), (1.5, [18, 21])] {
-                let lay = module(starter, rate).expect("layout");
+            for (rate, size, domed) in [
+                (0.75, [18, 19], true),
+                (1.25, [18, 19], true),
+                (1.5, [18, 21], true),
+                (0.375, [18, 19], false),
+                (0.5, [18, 19], false),
+                (0.625, [18, 21], false),
+            ] {
+                let lay = module(starter, rate, domed).expect("layout");
                 assert_eq!([lay.width, lay.height], size);
                 assert!(inlets_packed(&lay), "{:?}", lay.ports.items);
             }

@@ -1,7 +1,7 @@
-//! Prefers the purpose-built domed four-tier module over the generic bus.
+//! Prefers the purpose-built four-tier module, with or without a dome, over the generic bus.
 
 use super::{area, minimize_phases, score, single_inlets, tile_copies, verified_version, Core, FactoryOut, TileCopiesOpts, TileFallback, TiledLay, BUS_MAX};
-use crate::unit_tree::{domed_t4_pack, MODULE_RATE};
+use crate::unit_tree::{t4_pack, MODULE_RATE, PLAIN_RATE};
 
 /// Exactly what the module makes for itself.
 const STOCK: [&str; 6] = [
@@ -22,9 +22,10 @@ fn can_tile(o: &FactoryOut) -> bool {
 pub(super) fn prefer_module(core: &Core, winner: FactoryOut) -> FactoryOut {
     let plan = &core.ctx.plan;
     let opts = &core.ctx.opts;
-    let ([lane], Some(dome)) = (plan.unit_lanes.as_slice(), &core.overdrive) else {
+    let [lane] = plan.unit_lanes.as_slice() else {
         return winner;
     };
+    let dome = core.overdrive.as_ref();
     let mut stock: Vec<_> = plan.lines.iter().map(|s| s.block.as_str()).collect();
     stock.sort_unstable();
     if core.erekir
@@ -45,11 +46,11 @@ pub(super) fn prefer_module(core: &Core, winner: FactoryOut) -> FactoryOut {
     let Some(target) = plan.targets.get(&lane.res) else {
         return winner;
     };
-    let least = (target / MODULE_RATE - 1e-9).ceil().max(1.0);
+    let least = (target / if dome.is_some() { MODULE_RATE } else { PLAIN_RATE } - 1e-9).ceil().max(1.0);
     let mut best: Option<FactoryOut> = None;
     for copies in [least, least + 1.0] {
         let Ok(fed) = core.sized(copies, 1.0, None) else { continue };
-        let Some(lay) = domed_t4_pack(&fed, dome).and_then(single_inlets) else { continue };
+        let Some(lay) = t4_pack(&fed, dome).and_then(single_inlets) else { continue };
         let module = FactoryOut::new(fed, lay, copies);
         let old = best.as_ref().unwrap_or(&winner);
         if f64::from(area(&module.lay)) * copies < f64::from(area(&old.lay)) * old.copies && score(&module) <= score(old)

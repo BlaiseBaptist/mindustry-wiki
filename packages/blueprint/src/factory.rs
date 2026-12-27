@@ -487,61 +487,7 @@ impl Core {
         }
     }
 
-    // Compare against the completed search: introducing a feasible smaller
-    // copy count earlier would also move the search window for other layouts.
-    fn prefer_compact_exponentials(&mut self, winner: FactoryOut) -> Result<FactoryOut, String> {
-        use crate::unit_tree::exponentials;
-
-        let plan = &self.ctx.plan;
-        let opts = &self.ctx.opts;
-        let [lane] = plan.unit_lanes.as_slice() else { return Ok(winner) };
-        if !self.serpulo_only
-            || !self.combine
-            || self.overdrive.is_some()
-            || self.generation().is_some()
-            || opts.input_vault
-            || !plan.tail.is_empty()
-            || !plan.credits.is_empty()
-            || plan.targets.len() != 1
-            || !exponentials::supported(&lane.res)
-            || !opts.game_version.as_deref().is_some_and(verified_version)
-        {
-            return Ok(winner);
-        }
-
-        let mut best = None;
-        let old_area = area(&winner.lay) as f64 * winner.copies;
-        for n in 1..=(winner.copies as i32 + 1).min(64) {
-            let copies = f64::from(n);
-            let fed = self.sized(copies, 1.0, None)?;
-            let Some(lay) = exponentials::pack(&fed).and_then(single_inlets) else { continue };
-            let candidate = FactoryOut::with_phase(fed, lay.clone(), lay.phase, copies);
-            if area(&lay) as f64 * copies < old_area
-                && better(&candidate, best.as_ref().unwrap_or(&winner))
-            {
-                best = Some(candidate);
-            }
-        }
-        let Some(mut candidate) = best else { return Ok(winner) };
-        if winner.copies == 1.0 && candidate.copies > 1.0 {
-            return Ok(winner);
-        }
-        candidate.horizon_tile = winner.horizon_tile;
-        candidate.tile_fallback = if candidate.copies > 1.0 && winner.copies > 1.0 {
-            let mut old_lay = winner.lay;
-            minimize_phases(&mut old_lay, BUS_MAX / winner.copies);
-            if tile_copies(&old_lay, winner.copies, &TileCopiesOpts::default()).is_some() {
-                Some(TileFallback::Ready(TiledLay { lay: old_lay, copies: winner.copies }))
-            } else {
-                winner.tile_fallback
-            }
-        } else {
-            None
-        };
-        Ok(candidate)
-    }
-
-    // Like the T4 module above, this runs after the search.
+    // Like the T4 module, this runs after the search.
     fn prefer_weaver_bank(&self, winner: FactoryOut) -> FactoryOut {
         let FactoryCtx { plan, opts } = self.ctx.as_ref();
         if !self.combine
@@ -687,7 +633,6 @@ impl Core {
     fn search(&mut self) -> Result<FactoryResult, String> {
         let result = match self.run()? {
             Ok(winner) => {
-                let winner = self.prefer_compact_exponentials(winner)?;
                 let winner = domed_t4::prefer_module(self, self.prefer_weaver_bank(winner));
                 let winner = self.prefer_unit_module(winner);
                 Ok(self.prefer_dense(winner))

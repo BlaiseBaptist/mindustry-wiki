@@ -204,27 +204,29 @@ test('compact T5 factories retain their payload chain, cooling choice and aggreg
     }
   });
 
-test('T4 factories share one starter chain between their exits at every rate',
+test('T4 factories bring each raw item in through one inlet at every rate',
   { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
     const data = JSON.parse(readFileSync(calcData, 'utf8'));
-    for (const [unit, rate, copies, size, exits] of [['scepter', .4, 1, 396, 1], ['quad', 1.25, 1, 713, 2],
-      ['arkyid', 1.5, 2, 594, 2], ['sei', 6, 5, 667, 2]]) {
-      const bp = await calculator(data, undefined, undefined, { backend: 'wasm' })(`${unit}=${rate}&p=serpulo&u=min`);
+    const generate = calculator(data, undefined, undefined, { backend: 'wasm' });
+    for (const [unit, rate, copies, size] of [['scepter', .4, 1, 342], ['quad', 1.25, 2, 378],
+      ['arkyid', 1, 2, 342], ['sei', 6, 10, 378], ['vela', .625, 1, 378], ['antumbra', 1, 2, 342], ['aegires', 1.25, 2, 378]]) {
+      const bp = await generate(`${unit}=${rate}&p=serpulo&u=min`);
       assert.ok(bp.lay, JSON.stringify(bp.why));
-      const { tiles, ports, width, height } = bp.lay;
-      assert.equal(bp.copies, copies, unit);
-      assert.ok(width * height <= size, unit);
-      assert.equal(ports.products[unit].outlets.length, exits);
-      assert.ok(Math.abs(ports.products[unit].rate * bp.copies * 60 - rate) < 1e-9, unit);
-      assert.equal(tiles.filter(t => t.block === 'multiplicative-reconstructor').length, 1);
-      // The T4s' own titanium meters each exit; coal may only err on the generous side.
-      const metered = ports.items.titanium.filter(p => p.block === 'titanium-conveyor' && p.from === 'north');
-      assert.equal(metered.length, exits, unit);
-      assert.ok(metered.every(p => p.rate === metered[0].rate), unit);
+      const { tiles, ports, width, height } = bp.lay, name = `${unit}=${rate}`;
+      assert.equal(bp.copies, copies, name);
+      assert.ok(width * height <= size, name);
+      assert.ok(Math.abs(ports.products[unit].rate * copies * 60 - rate) < 1e-9, name);
+      for (const tier of ['additive', 'multiplicative', 'exponential']) {
+        assert.equal(tiles.filter(t => t.block === `${tier}-reconstructor`).length, 1, name);
+      }
+      assert.ok(Object.keys(ports.items).every(item => ['coal', 'sand', 'lead', 'titanium'].includes(item)), name);
+      for (const [item, inlets] of Object.entries(ports.items)) {
+        assert.ok(inlets.filter(p => Math.abs(p.rate - 30) > 1e-9).length <= 1, `${name}: ${item} has several part-full inlets`);
+      }
+      // Coal meters the units: 850 + 130 + 40 silicon, the starter's silicon and coal, and 80 for graphite.
       const coal = ports.items.coal.reduce((sum, p) => sum + p.rate, 0) * 60 * copies / rate;
-      const base = { scepter: 10, quad: 30, arkyid: 8, sei: 20 }[unit];
-      const need = 850 + 130 + 40 + base + 80 + (unit === 'arkyid' ? 10 : 0);
-      assert.ok(coal > need - 1e-6 && coal < need * 1.031, unit);
+      const starter = { scepter: 10, quad: 30, arkyid: 8 + 10, sei: 20, vela: 30, antumbra: 15, aegires: 15 }[unit];
+      assert.ok(Math.abs(coal - (850 + 130 + 40 + starter + 80)) < 1e-6, `${name}: ${coal}`);
     }
   });
 
