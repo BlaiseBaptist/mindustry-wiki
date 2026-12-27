@@ -888,6 +888,7 @@ def built_items(l):
 def area(+l: Game.Layout) -> Nat:
   Nat.mul(P.w(l), P.h(l))
 
+# (x < y or (x = y and t)) stays true when y grows and t only improves.
 def tie(a: Bool, b: Bool, c: Bool, -d: Bool, e: Yes(Bool.or(a, Bool.and(b, c))),
     x: Yes(a) -> Yes(d), y: Yes(b) -> Yes(c) -> Yes(d)) -> Yes(d):
   match a b c:
@@ -900,38 +901,62 @@ def tie(a: Bool, b: Bool, c: Bool, -d: Bool, e: Yes(Bool.or(a, Bool.and(b, c))),
     case False{} False{} _:
       Empty.absurd(Yes(d), A.false_true(e))
 
-def tie_worse(+a: Nat, +c: Nat, +b: Nat, +d: Nat, ab: Yes(Nat.is_le(a, b)),
-    cd: Yes(Nat.is_le(c, d)), s: Yes(Nat.is_lt(a, b)) | Yes(Nat.is_le(b, a))) ->
-    Laws.no_worse(a, c, b, d):
+def weight_mono(+b: Nat, +b2: Nat, +m: Nat, +n: Nat, bb: Yes(Nat.is_le(b, b2))) ->
+    Yes(Nat.is_le(Laws.weight(b, m, n), Laws.weight(b2, m, n))):
+  A.mul_le_mul_r(Laws.num(b, m), Laws.num(b2, m), Laws.den(n),
+    A.mul_le_mul_r(b, b2, Laws.lead(m), bb))
+
+def fewer_up(+n: Nat, +c: Nat, +m: Nat, +d: Nat, +d2: Nat, dd: Yes(Nat.is_le(d, d2)),
+    f: Laws.fewer(n, c, m, d)) -> Laws.fewer(n, c, m, d2):
+  match f:
+    case Inl{lt}:
+      Inl{lt}
+    case Inr{(e, le)}:
+      Inr{(e, A.le_trans(c, d, d2, le, dd))}
+
+# The weights tie after b grew to b2, or b2 weighs strictly more.
+def tie_worse(+a: Nat, +n: Nat, +c: Nat, +b2: Nat, +m: Nat, +d2: Nat,
+    wle: Yes(Nat.is_le(Laws.weight(a, n, m), Laws.weight(b2, m, n))),
+    f: Laws.fewer(n, c, m, d2),
+    s: Yes(Nat.is_lt(Laws.weight(a, n, m), Laws.weight(b2, m, n))) |
+      Yes(Nat.is_le(Laws.weight(b2, m, n), Laws.weight(a, n, m)))) ->
+    Laws.no_worse(a, n, c, b2, m, d2):
   match s:
     case Inl{lt}:
-      or_l(Nat.is_lt(a, b), Bool.and(Nat.is_eq(a, b), Nat.is_le(c, d)), lt)
+      Inl{lt}
     case Inr{ge}:
-      or_r(Nat.is_lt(a, b), Bool.and(Nat.is_eq(a, b), Nat.is_le(c, d)),
-        P.and_i(Nat.is_eq(a, b), Nat.is_le(c, d),
-          A.is_eq_of_eq(a, b, A.le_antisym(a, b, ab, ge)), cd))
+      Inr{(A.le_antisym(Laws.weight(a, n, m), Laws.weight(b2, m, n), wle, ge), f)}
 
-# Raising a rival's area and cost never helps it.
+def worse_cases(+a: Nat, +n: Nat, +c: Nat, +b: Nat, +m: Nat, +d: Nat, +b2: Nat, +d2: Nat,
+    +wm: Yes(Nat.is_le(Laws.weight(b, m, n), Laws.weight(b2, m, n))),
+    dd: Yes(Nat.is_le(d, d2)), e: Laws.no_worse(a, n, c, b, m, d)) -> Laws.no_worse(a, n, c, b2, m, d2):
+  match e:
+    case Inl{lt}:
+      Inl{A.lt_le_trans(Laws.weight(a, n, m), Laws.weight(b, m, n), Laws.weight(b2, m, n), lt, wm)}
+    case Inr{(eq, f)}:
+      tie_worse(a, n, c, b2, m, d2,
+        A.le_trans(Laws.weight(a, n, m), Laws.weight(b, m, n), Laws.weight(b2, m, n),
+          A.le_of_eq(Laws.weight(a, n, m), Laws.weight(b, m, n), eq), wm),
+        fewer_up(n, c, m, d, d2, dd, f),
+        A.lt_or_ge(Laws.weight(a, n, m), Laws.weight(b2, m, n)))
+
+# Raising a rival's area per copy or its cost never helps it.
 law worse_rival:
   for +a: Nat
+  for +n: Nat
   for +c: Nat
   for +b: Nat
+  for +m: Nat
   for +d: Nat
   for +b2: Nat
   for +d2: Nat
   for +bb: Yes(Nat.is_le(b, b2))
   for +dd: Yes(Nat.is_le(d, d2))
-  for e: Laws.no_worse(a, c, b, d)
-  Laws.no_worse(a, c, b2, d2)
+  for e: Laws.no_worse(a, n, c, b, m, d)
+  Laws.no_worse(a, n, c, b2, m, d2)
 
-def worse_rival(a, c, b, d, b2, d2, bb, dd, e):
-  tie(Nat.is_lt(a, b), Nat.is_eq(a, b), Nat.is_le(c, d),
-    Bool.or(Nat.is_lt(a, b2), Bool.and(Nat.is_eq(a, b2), Nat.is_le(c, d2))), e,
-    x => or_l(Nat.is_lt(a, b2), Bool.and(Nat.is_eq(a, b2), Nat.is_le(c, d2)),
-      A.lt_le_trans(a, b, b2, x, bb)),
-    x => y => tie_worse(a, c, b2, d2,
-      A.le_trans(a, b, b2, A.le_of_eq(a, b, A.eq_of_is_eq(a, b, x)), bb),
-      A.le_trans(c, d, d2, y, dd), A.lt_or_ge(a, b2)))
+def worse_rival(a, n, c, b, m, d, b2, d2, bb, dd, e):
+  worse_cases(a, n, c, b, m, d, b2, d2, weight_mono(b, b2, m, n, bb), dd, e)
 
 law built_area:
   for +l: Game.Layout
@@ -945,19 +970,19 @@ def built_area(l, f):
 # Beating what a rival print builds also beats the rival by its raw tiles.
 law raw_rival:
   for +a: Nat
-  for +c: Nat
   for +n: Nat
+  for +c: Nat
+  for +m: Nat
   for +l: Game.Layout
   for +f: Yes(P.filled(P.tiles(l)))
-  for e: Laws.no_worse(a, c, Nat.mul(n, Nat.mul(P.w(built(l)), P.h(built(l)))),
-    Nat.mul(n, P.items(built(l))))
-  Laws.no_worse(a, c, Nat.mul(n, Nat.mul(P.w(l), P.h(l))), Nat.mul(n, P.items(l)))
+  for e: Laws.no_worse(a, n, c, Nat.mul(P.w(built(l)), P.h(built(l))), m,
+    Nat.mul(m, P.items(built(l))))
+  Laws.no_worse(a, n, c, Nat.mul(P.w(l), P.h(l)), m, Nat.mul(m, P.items(l)))
 
-def raw_rival(a, c, n, l, f, e):
-  worse_rival(a, c, Nat.mul(n, area(built(l))), Nat.mul(n, P.items(built(l))),
-    Nat.mul(n, area(l)), Nat.mul(n, P.items(l)),
-    A.mul_le_mul_l(n, area(built(l)), area(l), built_area(l, f)),
-    A.mul_le_mul_l(n, P.items(built(l)), P.items(l), built_items(l)), e)
+def raw_rival(a, n, c, m, l, f, e):
+  worse_rival(a, n, c, area(built(l)), m, Nat.mul(m, P.items(built(l))),
+    area(l), Nat.mul(m, P.items(l)), built_area(l, f),
+    A.mul_le_mul_l(m, P.items(built(l)), P.items(l), built_items(l)), e)
 
 # Prints longer than 128
 
@@ -984,26 +1009,25 @@ def long_area(l, f, s):
       A.succ_le_of_lt(128n, area(l), A.lt_le_trans(128n, P.h(l), area(l), x,
         A.le_mul_l(P.w(l), P.h(l), span_pos(l, P.X{}, f))))
 
-# Copies of a long print lose to any score of area at most 128, at any cost.
+# Copies of a long print lose to any score whose span is at most 128, at any
+# cost.
 law long_loses:
   for +a: Nat
-  for +c: Nat
   for +n: Nat
+  for +c: Nat
+  for +m: Nat
   for +d: Nat
   for +l: Game.Layout
-  for small: Yes(Nat.is_le(a, 128n))
-  for copies: Yes(Nat.is_lt(0n, n))
+  for small: Yes(Nat.is_le(Laws.span(a, n), 128n))
+  for copies: Yes(Nat.is_lt(0n, m))
   for +f: Yes(P.filled(P.tiles(l)))
   for s: Long(l)
-  Laws.no_worse(a, c, Nat.mul(n, Nat.mul(P.w(l), P.h(l))), d)
+  Laws.no_worse(a, n, c, Nat.mul(P.w(l), P.h(l)), m, d)
 
-def long_loses(a, c, n, d, l, small, copies, f, s):
-  or_l(Nat.is_lt(a, Nat.mul(n, area(l))),
-    Bool.and(Nat.is_eq(a, Nat.mul(n, area(l))), Nat.is_le(c, d)),
-    A.le_lt_trans(a, 128n, Nat.mul(n, area(l)), small,
-      A.lt_of_succ_le(128n, Nat.mul(n, area(l)),
-        A.le_trans(129n, area(l), Nat.mul(n, area(l)), long_area(l, f, s),
-          A.le_mul_l(n, area(l), copies)))))
+def long_loses(a, n, c, m, d, l, small, copies, f, s):
+  +big = A.lt_of_succ_le(128n, area(l), long_area(l, f, s))
+  Laws.escape(a, n, c, area(l), m, d, 128n,
+    A.le_lt_trans(0n, 128n, area(l), {==}, big), copies, small, Inl{big})
 
 def sides(+l: Game.Layout, +f: Yes(P.filled(P.tiles(l))), +s: Yes(P.separate(P.tiles(l))),
     x: Yes(Nat.is_le(P.w(l), 128n)) | Yes(Nat.is_lt(128n, P.w(l))),
@@ -1034,32 +1058,34 @@ def built_cases(l, f):
   sides(built(l), built_filled(l, f), built_separate(l),
     A.le_or_gt(P.w(built(l)), 128n), A.le_or_gt(P.h(built(l)), 128n))
 
-def decided(+a: Nat, +c: Nat, +n: Nat, +l: Game.Layout, small: Yes(Nat.is_le(a, 128n)),
-    copies: Yes(Nat.is_lt(0n, n)), +f: Yes(P.filled(P.tiles(l))),
-    s: Yes(P.placeable(built(l))) | Long(built(l))) ->
+def decided(+a: Nat, +n: Nat, +c: Nat, +m: Nat, +l: Game.Layout,
+    small: Yes(Nat.is_le(Laws.span(a, n), 128n)), copies: Yes(Nat.is_lt(0n, m)),
+    +f: Yes(P.filled(P.tiles(l))), s: Yes(P.placeable(built(l))) | Long(built(l))) ->
     Yes(P.valid(P.normal(built(l)))) |
-      Laws.no_worse(a, c, Nat.mul(n, Nat.mul(P.w(built(l)), P.h(built(l)))),
-        Nat.mul(n, P.items(built(l)))):
+      Laws.no_worse(a, n, c, Nat.mul(P.w(built(l)), P.h(built(l))), m,
+        Nat.mul(m, P.items(built(l)))):
   match s:
     case Inl{+p}:
       Inl{P.placeable_normal(built(l), p)}
     case Inr{long}:
-      Inr{long_loses(a, c, n, Nat.mul(n, P.items(built(l))), built(l), small, copies,
+      Inr{long_loses(a, n, c, m, Nat.mul(m, P.items(built(l))), built(l), small, copies,
         built_filled(l, f), long)}
 
-# For a caller whose answer has area at most 128: n copies of any nonempty
-# print either lose to it, or build a layout whose normal form is valid.
+# For a caller whose answer (a tiles, n copies) has a span of at most 128: m
+# copies of any nonempty print either lose to it, or build a layout whose normal
+# form is valid.
 law rival_cases:
   for +a: Nat
-  for +c: Nat
   for +n: Nat
+  for +c: Nat
+  for +m: Nat
   for +l: Game.Layout
-  for small: Yes(Nat.is_le(a, 128n))
-  for copies: Yes(Nat.is_lt(0n, n))
+  for small: Yes(Nat.is_le(Laws.span(a, n), 128n))
+  for copies: Yes(Nat.is_lt(0n, m))
   for +f: Yes(P.filled(P.tiles(l)))
   Yes(P.valid(P.normal(built(l)))) |
-    Laws.no_worse(a, c, Nat.mul(n, Nat.mul(P.w(built(l)), P.h(built(l)))),
-      Nat.mul(n, P.items(built(l))))
+    Laws.no_worse(a, n, c, Nat.mul(P.w(built(l)), P.h(built(l))), m,
+      Nat.mul(m, P.items(built(l))))
 
-def rival_cases(a, c, n, l, small, copies, f):
-  decided(a, c, n, l, small, copies, f, built_cases(l, f))
+def rival_cases(a, n, c, m, l, small, copies, f):
+  decided(a, n, c, m, l, small, copies, f, built_cases(l, f))

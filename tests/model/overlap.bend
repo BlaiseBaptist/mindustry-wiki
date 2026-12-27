@@ -86,14 +86,18 @@ def row(x: Nat) -> Game.Layout:
 def long_unplaceable() -> {P.placeable(O.built(row(128n))) == False{} : Bool}:
   {==}
 
-def long_beaten() -> Laws.no_worse(128n, 5000n, Nat.mul(1n, 129n), 0n):
-  O.long_loses(128n, 5000n, 1n, 0n, row(128n), {==}, {==}, {==}, Inl{{==}})
+def long_beaten() -> Laws.no_worse(128n, 1n, 5000n, 129n, 1n, 0n):
+  O.long_loses(128n, 1n, 5000n, 1n, 0n, row(128n), {==}, {==}, {==}, Inl{{==}})
 
 def longest_placeable() -> {P.placeable(O.built(row(127n))) == True{} : Bool}:
   {==}
 
-# Negative: at area 129 the claim fails, so the bound on the seed is needed.
+# Negative: with a seed of 129 tiles the claim fails, so the bound on the seed's
+# span is needed: its weight 129 is not below 129, and it costs more.
 def seed_too_big() ->
-    {Bool.or(Nat.is_lt(129n, 129n), Bool.and(Nat.is_eq(129n, 129n), Nat.is_le(17n, 16n))) ==
+    {Bool.or(Nat.is_lt(129n, 129n), Bool.and(Nat.is_eq(129n, 129n), Nat.is_le(5000n, 0n))) ==
       False{} : Bool}:
+  {==}
+
+def seed_too_big_span() -> {Laws.span(129n, 1n) == 129n : Nat}:
   {==}
