@@ -1475,3 +1475,115 @@ def run_ok(fuel: Nat, +P: +List<M.Part>, +fire: Bool, w: M.Work, +q0: Nat, +d0: 
           run_ok(f, P, fire, M.visit(List.get(&2, M.Cell, cells, i), List.get(&2, M.Part, P, i), i, fire,
               M.Work{cells, done, rest, sold, wrong, lost}), q0, d0, np,
             visited(P, i, fire, cells, done, rest, sold, wrong, lost, q0, d0, np, inv))
+
+# ---- Feeding the ports: coal and sand weigh nothing ----
+
+def FInv(+P: +List<M.Part>, f: M.Fill, +q0: Nat, +d0: Nat) -> Data:
+  match f:
+    case M.Fill{level, count, +w}:
+      Inv(P, w, q0, d0)
+
+def fed_ok(took: Maybe<&2, M.Work>, +P: +List<M.Part>, +level: Nat, +unit: Nat, +count: Nat, +w: M.Work,
+  +item: M.Item, +q0: Nat, +d0: Nat, z: {wt(item) == 0n : Nat}, off: OffOk(P, None{}, w, took, wt(item)),
+  inv: Inv(P, w, q0, d0)) -> FInv(P, M.fed(took, level, unit, count, w), q0, d0):
+  match took:
+    case Some{+v}:
+      inv_step(P, w, v, q0, d0, (%z : Step(P, None{}, w, v, _); off), inv)
+    case None{}:
+      inv
+
+def fill_go_ok(n: Nat, +P: +List<M.Part>, +port: Nat, +unit: Nat, +item: M.Item, f: M.Fill, +q0: Nat, +d0: Nat,
+  +z: {wt(item) == 0n : Nat}, inv: FInv(P, f, q0, d0)) -> FInv(P, M.fill.go(n, port, unit, item, f), q0, d0):
+  match n:
+    case 0n:
+      inv
+    case 1n+p:
+      match f:
+        case M.Fill{+level, +count, +w}:
+          (+fine, r1) = inv
+          fill_go_ok(p, P, port, unit, item,
+            M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, False{}}, item, w), level, unit, count, w), q0, d0, z,
+            fed_ok(M.exits(Nat.is_le(unit, level), M.Into{port, False{}}, item, w), P, level, unit, count, w, item,
+              q0, d0, z, exits_ok(Nat.is_le(unit, level), P, None{}, M.Into{port, False{}}, item, w, fine), (fine, r1)))
+
+def capped_ok(+unit: Nat, f: M.Fill, +P: +List<M.Part>, +q0: Nat, +d0: Nat, inv: FInv(P, f, q0, d0)) ->
+    FInv(P, M.capped(unit, f), q0, d0):
+  match f:
+    case M.Fill{level, count, w}:
+      inv
+
+def fill_ok(f: M.Feed, +P: +List<M.Part>, +item: M.Item, +level: Nat, +w: M.Work, +q0: Nat, +d0: Nat,
+  z: {wt(item) == 0n : Nat}, inv: Inv(P, w, q0, d0)) -> FInv(P, M.fill(f, item, level, w), q0, d0):
+  match f:
+    case M.Feed{None{}, +rate}:
+      capped_ok(Rate.den(rate), M.Fill{Nat.add(Rate.num(rate), level), 0n, w}, P, q0, d0, inv)
+    case M.Feed{Some{+i}, +rate}:
+      capped_ok(Rate.den(rate), M.fill.go(3n, i, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}),
+        P, q0, d0, fill_go_ok(3n, P, i, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}, q0, d0,
+          z, inv))
+
+# ---- One tick ----
+
+def TickOk(+P: +List<M.Part>, +q0: Nat, +d0: Nat, r: M.After) -> Data:
+  match r:
+    case M.After{M.State{+cells, +order, coal, sand, clock, fault}, M.Report{sil, ci, si}}:
+      M.Both(FineC(P, cells), M.Both(Le(Nat.add(Nat.mul(sil, 40n), phi(cells)), q0), Le(ovens_at(P, order), d0)))
+
+def deliver_le(fault: Bool, +sold: Nat) -> Le(M.deliver(fault, sold), sold):
+  match fault:
+    case True{}:
+      A.zero_le(sold)
+    case False{}:
+      A.le_refl(sold)
+
+# d * 40 + p <= q from d <= s and p + (s * 40 + t) <= q.
+def close_arith(+d: Nat, +s: Nat, +p: Nat, +t: Nat, +q: Nat, dl: Le(d, s),
+  lq: Le(Nat.add(p, Nat.add(Nat.mul(s, 40n), t)), q)) -> Le(Nat.add(Nat.mul(d, 40n), p), q):
+  A.le_trans(Nat.add(Nat.mul(d, 40n), p), Nat.add(p, Nat.add(Nat.mul(s, 40n), t)), q,
+    (%A.add_comm(p, Nat.mul(d, 40n)) : Le(_, Nat.add(p, Nat.add(Nat.mul(s, 40n), t)))
+     A.add_le_add_l(p, Nat.mul(d, 40n), Nat.add(Nat.mul(s, 40n), t),
+       A.le_trans(Nat.mul(d, 40n), Nat.mul(s, 40n), Nat.add(Nat.mul(s, 40n), t),
+         A.mul_le_mul_r(d, s, 40n, dl), A.le_add_r(Nat.mul(s, 40n), t)))),
+    lq)
+
+def close_ok(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, w: M.Work, +coal: Nat, +coal_in: Nat, +sand: Nat,
+  +sand_in: Nat, +clock: Nat, +fault: Bool, +q0: Nat, +d0: Nat, inv: Inv(parts, w, q0, d0)) ->
+    TickOk(parts, q0, d0, M.close(M.Machine{parts, cf, sf}, w, coal, coal_in, sand, sand_in, clock, fault)):
+  match w:
+    case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
+      (fine, r1) = inv
+      (lq, ld) = r1
+      (fine, (close_arith(M.deliver(fault || (lost || (wrong || Bool.not(M.port_pure(cf, M.Coal{}, cells) &&
+            M.port_pure(sf, M.Sand{}, cells)))), sold), sold, phi(cells), ovens_at(parts, todo), q0,
+          deliver_le(fault || (lost || (wrong || Bool.not(M.port_pure(cf, M.Coal{}, cells) &&
+            M.port_pure(sf, M.Sand{}, cells)))), sold), lq),
+        (%Equal.sym(Nat, ovens_at(parts, List.reverse.go(&2, Nat, done, todo)),
+            Nat.add(ovens_at(parts, done), ovens_at(parts, todo)), at_rev(parts, done, todo)) : Le(_, d0)
+         ld)))
+
+def with_sand_ok(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, f: M.Fill, +coal: Nat, +coal_in: Nat, +clock: Nat,
+  +fault: Bool, +q0: Nat, +d0: Nat, +np: M.Yes(nominal(parts)), inv: FInv(parts, f, q0, d0)) ->
+    TickOk(parts, q0, d0, M.with_sand(M.Machine{parts, cf, sf}, f, coal, coal_in, clock, fault)):
+  match f:
+    case M.Fill{+sand, +sand_in, +w}:
+      close_ok(parts, cf, sf, M.run(Nat.mul(4n, List.length(&2, M.Part, parts)), parts, Nat.is_eq(clock, 0n), w),
+        coal, coal_in, sand, sand_in, clock, fault, q0, d0,
+        run_ok(Nat.mul(4n, List.length(&2, M.Part, parts)), parts, Nat.is_eq(clock, 0n), w, q0, d0, np, inv))
+
+def with_coal_ok(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, f: M.Fill, +sand: Nat, +clock: Nat,
+  +fault: Bool, +q0: Nat, +d0: Nat, +np: M.Yes(nominal(parts)), inv: FInv(parts, f, q0, d0)) ->
+    TickOk(parts, q0, d0, M.with_coal(M.Machine{parts, cf, sf}, f, sand, clock, fault)):
+  match f:
+    case M.Fill{+coal, +coal_in, +w}:
+      with_sand_ok(parts, cf, sf, M.fill(sf, M.Sand{}, sand, w), coal, coal_in, clock, fault, q0, d0, np,
+        fill_ok(sf, parts, M.Sand{}, sand, w, q0, d0, {==}, inv))
+
+def tick_ok(+parts: +List<M.Part>, +cf: M.Feed, +sf: M.Feed, +cells: +List<M.Cell>, +order: +List<Nat>,
+  +coal: Nat, +sand: Nat, +clock: Nat, +fault: Bool, +np: M.Yes(nominal(parts)), fine: FineC(parts, cells)) ->
+    TickOk(parts, Nat.add(phi(cells), ovens_at(parts, order)), ovens_at(parts, order),
+      M.tick(M.Machine{parts, cf, sf}, M.State{cells, order, coal, sand, clock, fault})):
+  with_coal_ok(parts, cf, sf, M.fill(cf, M.Coal{}, coal, M.Work{cells, Nil{}, order, 0n, False{}, False{}}), sand,
+    M.later(clock), fault, Nat.add(phi(cells), ovens_at(parts, order)), ovens_at(parts, order), np,
+    fill_ok(cf, parts, M.Coal{}, coal, M.Work{cells, Nil{}, order, 0n, False{}, False{}},
+      Nat.add(phi(cells), ovens_at(parts, order)), ovens_at(parts, order), {==},
+      (fine, (A.le_refl(Nat.add(phi(cells), ovens_at(parts, order))), A.le_refl(ovens_at(parts, order))))))
