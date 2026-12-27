@@ -46,9 +46,22 @@ def step(-P: Nat -> Type, answer: decide(P(0n)),
     case Inr{no}:
       advance(P, no, more(Unit{}))
 
-# One cell: n copies of a tiles per copy. The request r is an ordinary
-# argument: one compiled search serves them all.
-def row(~R: Data, ~P: R -> Nat -> Nat -> Nat -> Type,
+# The costs of one area, as model/ and its tests use them. The request r is
+# an ordinary argument: one compiled search serves them all.
+def row(~R: Data, ~P: R -> Nat -> Nat -> Type,
+  ~query: @r:R -> @a:Nat -> @c:Nat -> decide(P(r, a, c)), +r: R,
+  limit: Nat, +a: Nat, +start: Nat,
+  bound: ceiling(limit, c => P(r, a, Probe.index(c, start)))) ->
+    outcome(c => P(r, a, Probe.index(c, start))):
+  match limit:
+    case 0n:
+      step(c => P(r, a, Probe.index(c, start)), query(r, a, start), u => Inr{bound})
+    case 1n+k:
+      step(c => P(r, a, Probe.index(c, start)), query(r, a, start),
+        u => row(~R, ~P, ~query, r, k, a, 1n+start, bound))
+
+# The costs of one cell: n copies of a tiles per copy.
+def cell_row(~R: Data, ~P: R -> Nat -> Nat -> Nat -> Type,
   ~query: @r:R -> @a:Nat -> @n:Nat -> @c:Nat -> decide(P(r, a, n, c)), +r: R,
   limit: Nat, +a: Nat, +n: Nat, +start: Nat,
   bound: ceiling(limit, c => P(r, a, n, Probe.index(c, start)))) ->
@@ -58,7 +71,7 @@ def row(~R: Data, ~P: R -> Nat -> Nat -> Nat -> Type,
       step(c => P(r, a, n, Probe.index(c, start)), query(r, a, n, start), u => Inr{bound})
     case 1n+k:
       step(c => P(r, a, n, Probe.index(c, start)), query(r, a, n, start),
-        u => row(~R, ~P, ~query, r, k, a, n, 1n+start, bound))
+        u => cell_row(~R, ~P, ~query, r, k, a, n, 1n+start, bound))
 
 # An inclusive cost ceiling for the cell (a, n).
 def bounds(P: Nat -> Nat -> Nat -> Type, a: Nat, n: Nat) -> Type:
@@ -91,7 +104,7 @@ def at_cell(~R: Data, ~P: R -> Nat -> Nat -> Nat -> Type,
   ~query: @r:R -> @a:Nat -> @n:Nat -> @c:Nat -> decide(P(r, a, n, c)), +r: R,
   +a: Nat, +n: Nat, cap: bounds(P(r), a, n)) -> Search.cell(P(r), a, n):
   (limit, bound) = cap
-  settle(P(r), a, n, row(~R, ~P, ~query, r, limit, a, n, 0n, bound))
+  settle(P(r), a, n, cell_row(~R, ~P, ~query, r, limit, a, n, 0n, bound))
 
 def decide_cells(~R: Data, ~P: R -> Nat -> Nat -> Nat -> Type,
   ~query: @r:R -> @a:Nat -> @n:Nat -> @c:Nat -> decide(P(r, a, n, c)), +r: R,
