@@ -663,3 +663,197 @@ def bound(+w: Nat, +h: Nat, +ts: +List<Game.Tile>, +rs: +List<Role>, +k: Nat,
               shared(Power{}, 14n, rs, nodes, k, np, node_on, node_room)))))),
     covers_trans(need_at(rs, 0n), weigh(cells(ts)), Nat.mul(h, w), needs_fit(ts, rs, 0n, roles),
       area(w, h, ts, inside, apart)))
+
+# The edge
+# --------
+
+# The tiles (x, 1..h), each of weight 1.
+def col(+x: Nat, h: Nat) -> +List<Mark>:
+  match h:
+    case 0n:
+      Nil{}
+    case 1n++p:
+      Mark{x, 1n+p, 1n} <> col(x, p)
+
+def weigh_col(+x: Nat, +h: Nat) -> {weigh(col(x, h)) == h : Nat}:
+  match h:
+    case 0n:
+      {==}
+    case 1n++p:
+      A.succ_cong(weigh(col(x, p)), p, weigh_col(x, p))
+
+# The edge tiles of a (2 + w) by (2 + h) box.
+def edge(+w: Nat, +h: Nat) -> +List<Mark>:
+  List.append(&2, Mark, row(2n+w, 0n), List.append(&2, Mark, row(2n+w, 1n+h),
+    List.append(&2, Mark, col(0n, h), col(1n+w, h))))
+
+def perimeter(+w: Nat, +h: Nat) -> Nat:
+  Nat.add(2n+w, Nat.add(2n+w, Nat.add(h, h)))
+
+def weigh_edge(+w: Nat, +h: Nat) -> {weigh(edge(w, h)) == perimeter(w, h) : Nat}:
+  %Equal.sym(Nat, weigh(edge(w, h)), Nat.add(weigh(row(2n+w, 0n)), weigh(List.append(&2, Mark, row(2n+w, 1n+h),
+    List.append(&2, Mark, col(0n, h), col(1n+w, h))))),
+    weigh_append(row(2n+w, 0n), List.append(&2, Mark, row(2n+w, 1n+h),
+      List.append(&2, Mark, col(0n, h), col(1n+w, h))))) : {_ == perimeter(w, h) : Nat}
+  %Equal.sym(Nat, weigh(List.append(&2, Mark, row(2n+w, 1n+h), List.append(&2, Mark, col(0n, h), col(1n+w, h)))),
+    Nat.add(weigh(row(2n+w, 1n+h)), weigh(List.append(&2, Mark, col(0n, h), col(1n+w, h)))),
+    weigh_append(row(2n+w, 1n+h), List.append(&2, Mark, col(0n, h), col(1n+w, h)))) :
+    {Nat.add(weigh(row(2n+w, 0n)), _) == perimeter(w, h) : Nat}
+  %Equal.sym(Nat, weigh(List.append(&2, Mark, col(0n, h), col(1n+w, h))),
+    Nat.add(weigh(col(0n, h)), weigh(col(1n+w, h))), weigh_append(col(0n, h), col(1n+w, h))) :
+    {Nat.add(weigh(row(2n+w, 0n)), Nat.add(weigh(row(2n+w, 1n+h)), _)) == perimeter(w, h) : Nat}
+  %Equal.sym(Nat, weigh(row(2n+w, 0n)), 2n+w, weigh_row(2n+w, 0n)) :
+    {Nat.add(_, Nat.add(weigh(row(2n+w, 1n+h)), Nat.add(weigh(col(0n, h)), weigh(col(1n+w, h))))) ==
+      perimeter(w, h) : Nat}
+  %Equal.sym(Nat, weigh(row(2n+w, 1n+h)), 2n+w, weigh_row(2n+w, 1n+h)) :
+    {Nat.add(2n+w, Nat.add(_, Nat.add(weigh(col(0n, h)), weigh(col(1n+w, h))))) == perimeter(w, h) : Nat}
+  %Equal.sym(Nat, weigh(col(0n, h)), h, weigh_col(0n, h)) :
+    {Nat.add(2n+w, Nat.add(2n+w, Nat.add(_, weigh(col(1n+w, h))))) == perimeter(w, h) : Nat}
+  %Equal.sym(Nat, weigh(col(1n+w, h)), h, weigh_col(1n+w, h)) :
+    {Nat.add(2n+w, Nat.add(2n+w, Nat.add(h, _))) == perimeter(w, h) : Nat}
+  {==}
+
+def is_port(+s: Role) -> Bool:
+  Bool.or(plays(Coal{}, s), plays(Sand{}, s))
+
+def keep(c: Bool, +m: Mark, rest: +List<Mark>) -> +List<Mark>:
+  match c:
+    case False{}:
+      rest
+    case True{}:
+      m <> rest
+
+# The tiles of the inlets: the tiles whose role is Coal or Sand.
+def ports(ts: +List<Game.Tile>, rs: +List<Role>) -> +List<Mark>:
+  match ts rs:
+    case Nil{} _:
+      Nil{}
+    case Con{t, v} Nil{}:
+      Nil{}
+    case Con{Game.Tile{b, x, y, o, ls}, v} Con{s, u}:
+      keep(is_port(s), Mark{x, y, 1n}, ports(v, u))
+
+def weigh_keep(c: Bool, -x: Nat, -y: Nat, -rest: +List<Mark>) ->
+    {weigh(keep(c, Mark{x, y, 1n}, rest)) == Nat.add(when(c, 1n), weigh(rest)) : Nat}:
+  match c:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def port_one(s: Role) -> {when(is_port(s), 1n) == Nat.add(when(plays(Coal{}, s), 1n), when(plays(Sand{}, s), 1n)) : Nat}:
+  match s:
+    case Body{}:
+      {==}
+    case Coal{}:
+      {==}
+    case Sand{}:
+      {==}
+    case Sil{}:
+      {==}
+    case Power{}:
+      {==}
+    case Idle{}:
+      {==}
+
+# The inlet tiles are the Coal and Sand tiles.
+def weigh_ports(+ts: +List<Game.Tile>, +rs: +List<Role>, +i: Nat, +e: {typed(ts, rs) == True{} : Bool}) ->
+    {Nat.add(weigh(tally(Coal{}, rs, 1n, i)), weigh(tally(Sand{}, rs, 1n, i))) == weigh(ports(ts, rs)) : Nat}:
+  match ts rs:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{s, u}:
+      Empty.absurd({Nat.add(weigh(tally(Coal{}, s <> u, 1n, i)), weigh(tally(Sand{}, s <> u, 1n, i))) == 0n : Nat},
+        A.false_true(e))
+    case Con{Game.Tile{b, x, y, o, ls}, v} Nil{}:
+      {==}
+    case Con{Game.Tile{b, x, y, o, ls}, v} Con{s, u}:
+      %Equal.sym(Nat, weigh(keep(is_port(s), Mark{x, y, 1n}, ports(v, u))),
+        Nat.add(when(is_port(s), 1n), weigh(ports(v, u))), weigh_keep(is_port(s), x, y, ports(v, u))) :
+        {Nat.add(Nat.add(when(plays(Coal{}, s), 1n), weigh(tally(Coal{}, u, 1n, 1n+i))),
+          Nat.add(when(plays(Sand{}, s), 1n), weigh(tally(Sand{}, u, 1n, 1n+i)))) == _ : Nat}
+      %Equal.sym(Nat, when(is_port(s), 1n), Nat.add(when(plays(Coal{}, s), 1n), when(plays(Sand{}, s), 1n)),
+        port_one(s)) :
+        {Nat.add(Nat.add(when(plays(Coal{}, s), 1n), weigh(tally(Coal{}, u, 1n, 1n+i))),
+          Nat.add(when(plays(Sand{}, s), 1n), weigh(tally(Sand{}, u, 1n, 1n+i)))) ==
+          Nat.add(_, weigh(ports(v, u))) : Nat}
+      %weigh_ports(v, u, 1n+i, and_r(suits(b, s), typed(v, u), e)) :
+        {Nat.add(Nat.add(when(plays(Coal{}, s), 1n), weigh(tally(Coal{}, u, 1n, 1n+i))),
+          Nat.add(when(plays(Sand{}, s), 1n), weigh(tally(Sand{}, u, 1n, 1n+i)))) ==
+          Nat.add(Nat.add(when(plays(Coal{}, s), 1n), when(plays(Sand{}, s), 1n)), _) : Nat}
+      swap4(when(plays(Coal{}, s), 1n), weigh(tally(Coal{}, u, 1n, 1n+i)),
+        when(plays(Sand{}, s), 1n), weigh(tally(Sand{}, u, 1n, 1n+i)))
+
+# THE EDGE. In a (2 + w) by (2 + h) box, with the inlets on its edge (P2) and
+# no two on one tile, 2k <= 2(2 + w) + 2h: the box's width plus height is at
+# least k + 2. With sides of at most 128, a print runs at most 254 smelters.
+def edge_bound(+w: Nat, +h: Nat, +ts: +List<Game.Tile>, +rs: +List<Role>, +k: Nat,
+    +coals: +List<Nat>, +sands: +List<Nat>,
+    roles: {typed(ts, rs) == True{} : Bool},
+    nc: {List.length(&2, Nat, coals) == k : Nat},
+    ns: {List.length(&2, Nat, sands) == k : Nat},
+    coal_on: {met(asks(coals, 1n), tally(Coal{}, rs, 1n, 0n)) == True{} : Bool},
+    coal_room: {fits(tally(Coal{}, rs, 1n, 0n), asks(coals, 1n)) == True{} : Bool},
+    sand_on: {met(asks(sands, 1n), tally(Sand{}, rs, 1n, 0n)) == True{} : Bool},
+    sand_room: {fits(tally(Sand{}, rs, 1n, 0n), asks(sands, 1n)) == True{} : Bool},
+    on_edge: {met(ports(ts, rs), edge(w, h)) == True{} : Bool},
+    edge_apart: {fits(edge(w, h), ports(ts, rs)) == True{} : Bool}) ->
+    Inv.covers(Nat.add(k, k), perimeter(w, h)):
+  %weigh_edge(w, h) : Inv.covers(Nat.add(k, k), _)
+  covers_trans(Nat.add(k, k), weigh(ports(ts, rs)), weigh(edge(w, h)),
+    %weigh_ports(ts, rs, 0n, roles) : Inv.covers(Nat.add(k, k), _)
+    Inv.combine(k, weigh(tally(Coal{}, rs, 1n, 0n)), k, weigh(tally(Sand{}, rs, 1n, 0n)),
+      one_part(Coal{}, rs, coals, k, nc, coal_on, coal_room),
+      one_part(Sand{}, rs, sands, k, ns, sand_on, sand_room)),
+    pigeon(ports(ts, rs), edge(w, h), on_edge, edge_apart))
+
+# Hand-built prints that meet the floor
+# -------------------------------------
+# These instantiate both theorems, so the kernel checks them, and show the
+# floor is reached at k = 1 and k = 2. explore/floor/LAYOUTS.md draws them.
+
+def tile(b: Game.Block, x: Nat, y: Nat, r: Game.Rot) -> Game.Tile:
+  Game.Tile{b, x, y, r, []}
+
+# k = 1, 4 by 2: the repository's oven (model/Best.bend), with roles.
+def oven() -> +List<Game.Tile>:
+  [tile(Game.Smelter{}, 1n, 0n, Game.East{}), tile(Game.Conveyor{}, 0n, 0n, Game.East{}),
+   tile(Game.Conveyor{}, 0n, 1n, Game.East{}), tile(Game.Conveyor{}, 3n, 0n, Game.East{}),
+   tile(Game.Node{}, 3n, 1n, Game.East{})]
+
+def oven_roles() -> +List<Role>:
+  [Body{}, Coal{}, Sand{}, Sil{}, Power{}]
+
+def oven_floor() -> Inv.covers(floor(1n), Nat.mul(2n, 4n)):
+  bound(4n, 2n, oven(), oven_roles(), 1n, [0n], [1n], [2n], [3n], [4n],
+    {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==},
+    {==}, {==})
+
+def oven_edge() -> Inv.covers(2n, perimeter(2n, 0n)):
+  edge_bound(2n, 0n, oven(), oven_roles(), 1n, [1n], [2n], {==}, {==}, {==}, {==}, {==}, {==}, {==},
+    {==}, {==})
+
+# k = 2, 7 by 2: two ovens facing each other, sharing the outlet (pointing
+# south, fed from both sides) and the node (touching both).
+def pair() -> +List<Game.Tile>:
+  [tile(Game.Smelter{}, 1n, 0n, Game.East{}), tile(Game.Smelter{}, 4n, 0n, Game.East{}),
+   tile(Game.Conveyor{}, 0n, 0n, Game.East{}), tile(Game.Conveyor{}, 0n, 1n, Game.East{}),
+   tile(Game.Conveyor{}, 6n, 0n, Game.West{}), tile(Game.Conveyor{}, 6n, 1n, Game.West{}),
+   tile(Game.Conveyor{}, 3n, 0n, Game.South{}), tile(Game.Node{}, 3n, 1n, Game.East{})]
+
+def pair_roles() -> +List<Role>:
+  [Body{}, Body{}, Coal{}, Sand{}, Coal{}, Sand{}, Sil{}, Power{}]
+
+def pair_floor() -> Inv.covers(floor(2n), Nat.mul(2n, 7n)):
+  bound(7n, 2n, pair(), pair_roles(), 2n, [0n, 1n], [2n, 4n], [3n, 5n], [6n, 6n], [7n, 7n],
+    {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==},
+    {==}, {==})
+
+def pair_edge() -> Inv.covers(4n, perimeter(5n, 0n)):
+  edge_bound(5n, 0n, pair(), pair_roles(), 2n, [2n, 4n], [3n, 5n], {==}, {==}, {==}, {==}, {==}, {==},
+    {==}, {==}, {==})
+
+# floor(k) at the sizes the report tabulates.
+def floor_values() -> {[floor(1n), floor(2n), floor(3n), floor(4n), floor(7n), floor(14n), floor(15n)] ==
+    [8n, 14n, 20n, 27n, 46n, 90n, 97n] : List<Nat>}:
+  {==}
