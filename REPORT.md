@@ -21,8 +21,7 @@ the instantiation really is checked.
 - `def wnorm(+l: Game.Layout) -> Game.Layout` = `clamp(M.norm(l))`: the header
   is cut to `min(span, 128)`.
 - `def wnormal(+l) -> Bool` = `wvalid(l) && wtight(l) && M.neat(tiles, tiles)`.
-- `def wfits(+l) -> Bool`, `def wencode(l) -> +List<U32>`: the encoder stores
-  each coordinate minus `mid` = ceil(max/2), so every coordinate fits a short.
+- `def wfits(+l) -> Bool`, `def wencode(l) -> +List<U32>`: each coordinate is stored minus ceil(max/2).
 - `law wround: for +l; for +ok: Yes(wfits(l)); {M.seen(wencode(l)) == Some{l} : M.Print()}`
 - `law placed_wide: for +x; for e: Lift.placed(Game.Layout, M.decode, l => M.some_block(l), x);
    Lift.placed(Game.Layout, M.seen, l => wvalid(l), x)`
@@ -32,7 +31,6 @@ the instantiation really is checked.
   the same conclusion as `Msch.generate_all`: rivals are every file that
   decodes and holds a block. `small` is gone.
 - `def nothing(+area, +cost, positive, start) -> M.Real(Unit, Unit{}, M.idle)`
-
 ## How the template arguments change
 - `~keep: @r @l @n -> Yes(wvalid(l)) -> runs(r,l,n) -> runs(r, wnorm(l), n)`.
   Before, this was `M.valid` and `M.norm`. On a layout whose tight box fits 128,
@@ -50,7 +48,7 @@ needed. I rejected route (b) (a long rival never beats a shorter answer): it is
 false in general. Route (c) was not needed.
 
 ## Gaps and assumptions
-- No `@unsafe`, no holes and no assumed lemmas.
+- No `@unsafe`, holes or assumed lemmas.
 - `wvalid` does not contain `M.valid`. A seed's node links must each be a
   short away (`all_aims`), and its tiles must lie within 2^16 of each other.
   I did not prove `M.valid(l) -> wvalid(l)`. It holds on layouts that Msch's
