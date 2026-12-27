@@ -44,10 +44,10 @@ law generate:
   for w: +List<U32> -> Nat
   for h: +List<U32> -> Nat
   for items: +List<U32> -> Nat
-  for evidence: Maybe<Search.minimum(a => c => Opt.feasible(R, r, placed, serves, w, h, items, a, c))>
+  for evidence: Maybe<Search.minimum(a => n => c => Opt.feasible(R, r, placed, serves, w, h, items, a, n, c))>
   exs reply: Serving.Response
   Serving.safe(R, r, y => Opt.legal(placed, w, h, y), serves, w, h, items, reply) &
-  {exported(reply) == present(Search.minimum(a => c => Opt.feasible(R, r, placed, serves, w, h, items, a, c)),
+  {exported(reply) == present(Search.minimum(a => n => c => Opt.feasible(R, r, placed, serves, w, h, items, a, n, c)),
     evidence) : Bool}
 
 def generate(R, r, placed, serves, w, h, items, evidence):

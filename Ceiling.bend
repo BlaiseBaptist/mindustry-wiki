@@ -3,6 +3,7 @@ import ./Inventory.bend as I
 import ./Optimize.bend as Opt
 import ./Generate.bend as G
 import ./Probe.bend as Probe
+import ./Objective.bend as Objective
 
 # The cost ceilings that Laws.generate needs, from one fact about the model:
 # a legal schematic costs at most `price` items per tile of its rectangle.
@@ -50,14 +51,14 @@ def scale(n: Nat, +t: Nat, +price: Nat, +r: Nat, +one: I.covers(r, Nat.mul(t, pr
       I.combine(r, Nat.mul(t, price), Nat.mul(p, r), Nat.mul(Nat.mul(p, t), price),
         one, scale(p, t, price, r, one))
 
-# Every feasible score at area a costs at most a * price.
+# Every feasible deployment of n copies of a tiles costs at most n * a * price.
 def bound(~placed: +List<U32> -> Type, ~w: +List<U32> -> Nat, ~h: +List<U32> -> Nat,
   ~items: +List<U32> -> Nat, ~price: Nat, ~per_tile: priced(placed, w, h, items, price),
   -R: Data, -r: R, -serves: R -> +List<U32> -> Nat -> Type,
-  -a: Nat, -c: Nat, witness: Opt.feasible(R, r, placed, serves, w, h, items, a, c)) ->
-    I.covers(c, Nat.mul(a, price)):
-  (+x, +n, pos, legal, runs, size, cost) = witness
-  %Equal.sym(Nat, a, Nat.mul(n, Nat.mul(w(x), h(x))), size) : I.covers(c, Nat.mul(_, price))
+  -a: Nat, +n: Nat, -c: Nat, witness: Opt.feasible(R, r, placed, serves, w, h, items, a, n, c)) ->
+    I.covers(c, Nat.mul(Nat.mul(n, a), price)):
+  (+x, pos, legal, runs, size, cost) = witness
+  %Equal.sym(Nat, a, Nat.mul(w(x), h(x)), size) : I.covers(c, Nat.mul(Nat.mul(n, _), price))
   %Equal.sym(Nat, c, Nat.mul(n, items(x)), cost) : I.covers(_, Nat.mul(Nat.mul(n, Nat.mul(w(x), h(x))), price))
   scale(n, Nat.mul(w(x), h(x)), price, items(x), per_tile(x, legal))
 
@@ -71,28 +72,45 @@ def below(-Q: Nat -> Type, limit: Nat, upper: @c:Nat -> Q(c) -> I.covers(c, limi
       below(c => Q(1n+c), k, c => q => upper(1n+c, q))
 
 def feasible(-R: Data, -r: R, -placed: +List<U32> -> Type, -serves: R -> +List<U32> -> Nat -> Type,
-  -w: +List<U32> -> Nat, -h: +List<U32> -> Nat, -items: +List<U32> -> Nat) -> Nat -> Nat -> Type:
-  a => c => Opt.feasible(R, r, placed, serves, w, h, items, a, c)
+  -w: +List<U32> -> Nat, -h: +List<U32> -> Nat, -items: +List<U32> -> Nat) -> Nat -> Nat -> Nat -> Type:
+  a => n => c => Opt.feasible(R, r, placed, serves, w, h, items, a, n, c)
 
 def cap(~placed: +List<U32> -> Type, ~w: +List<U32> -> Nat, ~h: +List<U32> -> Nat,
   ~items: +List<U32> -> Nat, ~price: Nat, ~per_tile: priced(placed, w, h, items, price),
-  -R: Data, -r: R, -serves: R -> +List<U32> -> Nat -> Type, +a: Nat) ->
-    G.bounds(feasible(R, r, placed, serves, w, h, items), a):
-  (Nat.mul(a, price),
-   below(c => Opt.feasible(R, r, placed, serves, w, h, items, a, Probe.index(c, 0n)),
-     Nat.mul(a, price),
-     c => q => bound(~placed, ~w, ~h, ~items, ~price, ~per_tile, R, r, serves, a, c,
-       %Probe.identity(c) : Opt.feasible(R, r, placed, serves, w, h, items, a, _); q)))
+  -R: Data, -r: R, -serves: R -> +List<U32> -> Nat -> Type, +a: Nat, +n: Nat) ->
+    G.bounds(feasible(R, r, placed, serves, w, h, items), a, n):
+  (Nat.mul(Nat.mul(n, a), price),
+   below(c => Opt.feasible(R, r, placed, serves, w, h, items, a, n, Probe.index(c, 0n)),
+     Nat.mul(Nat.mul(n, a), price),
+     +c => q => bound(~placed, ~w, ~h, ~items, ~price, ~per_tile, R, r, serves, a, n, c,
+       %Probe.identity(c) : Opt.feasible(R, r, placed, serves, w, h, items, a, n, _); q)))
 
-# The `caps` argument of Laws.generate for every area through `n`.
+def column(~placed: +List<U32> -> Type, ~w: +List<U32> -> Nat, ~h: +List<U32> -> Nat,
+  ~items: +List<U32> -> Nat, ~price: Nat, ~per_tile: priced(placed, w, h, items, price),
+  -R: Data, -r: R, -serves: R -> +List<U32> -> Nat -> Type, k: Nat, +a: Nat) ->
+    G.ceilings(k, feasible(R, r, placed, serves, w, h, items), a):
+  match k:
+    case 0n:
+      cap(~placed, ~w, ~h, ~items, ~price, ~per_tile, R, r, serves, a, 0n)
+    case 1n++j:
+      (cap(~placed, ~w, ~h, ~items, ~price, ~per_tile, R, r, serves, a, 1n+j),
+       column(~placed, ~w, ~h, ~items, ~price, ~per_tile, R, r, serves, j, a))
+
+def grid(~placed: +List<U32> -> Type, ~w: +List<U32> -> Nat, ~h: +List<U32> -> Nat,
+  ~items: +List<U32> -> Nat, ~price: Nat, ~per_tile: priced(placed, w, h, items, price),
+  -R: Data, -r: R, -serves: R -> +List<U32> -> Nat -> Type, kb: Nat, +km: Nat) ->
+    G.limits(kb, km, feasible(R, r, placed, serves, w, h, items)):
+  match kb:
+    case 0n:
+      column(~placed, ~w, ~h, ~items, ~price, ~per_tile, R, r, serves, km, 0n)
+    case 1n++i:
+      (column(~placed, ~w, ~h, ~items, ~price, ~per_tile, R, r, serves, km, 1n+i),
+       grid(~placed, ~w, ~h, ~items, ~price, ~per_tile, R, r, serves, i, km))
+
+# The `caps` argument of Laws.generate for a seed of n copies of a tiles.
 # The model, its price and the price proof are templates: fixed at compile time.
 def caps(~placed: +List<U32> -> Type, ~w: +List<U32> -> Nat, ~h: +List<U32> -> Nat,
   ~items: +List<U32> -> Nat, ~price: Nat, ~per_tile: priced(placed, w, h, items, price),
-  -R: Data, -r: R, -serves: R -> +List<U32> -> Nat -> Type, n: Nat, +start: Nat) ->
-    G.limits(n, feasible(R, r, placed, serves, w, h, items), start):
-  match n:
-    case 0n:
-      cap(~placed, ~w, ~h, ~items, ~price, ~per_tile, R, r, serves, start)
-    case 1n+k:
-      (cap(~placed, ~w, ~h, ~items, ~price, ~per_tile, R, r, serves, start),
-       caps(~placed, ~w, ~h, ~items, ~price, ~per_tile, R, r, serves, k, 1n+start))
+  -R: Data, -r: R, -serves: R -> +List<U32> -> Nat -> Type, +a: Nat, +n: Nat) ->
+    G.limits(Objective.span(a, n), Objective.span(a, n), feasible(R, r, placed, serves, w, h, items)):
+  grid(~placed, ~w, ~h, ~items, ~price, ~per_tile, R, r, serves, Objective.span(a, n), Objective.span(a, n))
