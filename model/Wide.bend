@@ -641,3 +641,387 @@ def wround(l, ok):
       wround_at(w, h, ts, unpack10(Nat.is_le(w, 128n), Nat.is_le(h, 128n), S.few(S.many(Game.Tile, ts)),
         all_aims(ts), fits16(ts, P.X{}), fits16(ts, P.Y{}), P.filled(ts), Nat.is_eq(P.low(ts, P.X{}), 0n),
         Nat.is_eq(P.low(ts, P.Y{}), 0n), P.separate(ts), ok))
+
+def unpack6(+b1: Bool, +b2: Bool, +b3: Bool, +b4: Bool, +b5: Bool, -b6: Bool,
+    +e: Yes(Bool.and(b1, Bool.and(b2, Bool.and(b3, Bool.and(b4, Bool.and(b5, b6))))))) ->
+    Yes(b1) & (Yes(b2) & (Yes(b3) & (Yes(b4) & (Yes(b5) & Yes(b6))))):
+  P.conj(b1, Bool.and(b2, Bool.and(b3, Bool.and(b4, Bool.and(b5, b6)))),
+    Yes(b2) & (Yes(b3) & (Yes(b4) & (Yes(b5) & Yes(b6)))), e, +e1 =>
+  P.conj(b2, Bool.and(b3, Bool.and(b4, Bool.and(b5, b6))),
+    Yes(b3) & (Yes(b4) & (Yes(b5) & Yes(b6))), e1, +e2 =>
+  P.conj(b3, Bool.and(b4, Bool.and(b5, b6)),
+    Yes(b4) & (Yes(b5) & Yes(b6)), e2, +e3 =>
+  P.conj(b4, Bool.and(b5, b6),
+    Yes(b5) & Yes(b6), e3, +e4 =>
+  P.conj(b5, b6, Yes(b6), e4, z => z)))))
+
+def pack6(b1: Bool, b2: Bool, b3: Bool, b4: Bool, b5: Bool, -b6: Bool,
+    e: Yes(b1) & (Yes(b2) & (Yes(b3) & (Yes(b4) & (Yes(b5) & Yes(b6)))))) ->
+    Yes(Bool.and(b1, Bool.and(b2, Bool.and(b3, Bool.and(b4, Bool.and(b5, b6)))))):
+  (x1, x2, x3, x4, x5, x6) = e
+  P.and_i(b1, Bool.and(b2, Bool.and(b3, Bool.and(b4, Bool.and(b5, b6)))), x1,
+    P.and_i(b2, Bool.and(b3, Bool.and(b4, Bool.and(b5, b6))), x2,
+    P.and_i(b3, Bool.and(b4, Bool.and(b5, b6)), x3,
+    P.and_i(b4, Bool.and(b5, b6), x4,
+    P.and_i(b5, b6, x5,
+    x6)))))
+
+
+# The band of a file
+# ------------------
+#
+# A file stores shorts, and settle adds the same d to each. So every
+# position p has d - p <= 2^15 and p - d < 2^15, and any two positions lie
+# within 2^16 of each other.
+
+def band1(+p: Nat, +d: Nat) -> Bool:
+  Bool.and(S.upto(15n, Nat.sub(d, p)), Y.fit(15n, Nat.sub(p, d)))
+
+def band(ts: +List<Game.Tile>, +a: P.Axis, +d: Nat) -> Bool:
+  match ts:
+    case Nil{}:
+      True{}
+    case +t <> us:
+      Bool.and(band1(P.pos(a, t), d), band(us, a, d))
+
+def sub_bound(p: Nat, q: Nat, +c: Nat, e: Yes(Nat.is_le(p, Nat.add(q, c)))) -> Yes(Nat.is_le(Nat.sub(p, q), c)):
+  match p q:
+    case 0n _:
+      A.zero_le(c)
+    case 1n+a 0n:
+      e
+    case 1n+a 1n+b:
+      sub_bound(a, b, c, e)
+
+def le_sub_add(p: Nat, d: Nat) -> Yes(Nat.is_le(p, Nat.add(d, Nat.sub(p, d)))):
+  match p d:
+    case 0n +e:
+      A.zero_le(Nat.add(e, 0n))
+    case 1n++a 0n:
+      A.le_refl(1n+a)
+    case 1n+a 1n+b:
+      le_sub_add(a, b)
+
+def pos_fit(s: Y.Signed, ok: Yes(S.short_fits(s))) -> Yes(Y.fit(15n, S.pos(s))):
+  match s:
+    case Y.Plus{n}:
+      ok
+    case Y.Minus{n}:
+      S.zero_fits(15n)
+
+def slide_lo(+d: Nat, +s: Y.Signed, v: {Nat.add(S.slide(d, s), S.neg(s)) == Nat.add(d, S.pos(s)) : Nat}) ->
+    Yes(Nat.is_le(d, Nat.add(S.slide(d, s), S.neg(s)))):
+  %Equal.sym(Nat, Nat.add(S.slide(d, s), S.neg(s)), Nat.add(d, S.pos(s)), v) : Yes(Nat.is_le(d, _))
+  A.le_add_r(d, S.pos(s))
+
+def slide_hi(+d: Nat, +s: Y.Signed, v: {Nat.add(S.slide(d, s), S.neg(s)) == Nat.add(d, S.pos(s)) : Nat}) ->
+    Yes(Nat.is_le(S.slide(d, s), Nat.add(d, S.pos(s)))):
+  %v : Yes(Nat.is_le(S.slide(d, s), _))
+  A.le_add_r(S.slide(d, s), S.neg(s))
+
+def band_slide(+d: Nat, +s: Y.Signed, +le: Yes(Nat.is_le(S.neg(s), d)), +ok: Yes(S.short_fits(s))) ->
+    Yes(band1(S.slide(d, s), d)):
+  +p = S.slide(d, s)
+  +v = S.slide_value(d, s, le)
+  Y.both(S.upto(15n, Nat.sub(d, p)), Y.fit(15n, Nat.sub(p, d)),
+    S.upto_le(15n, Nat.sub(d, p), S.neg(s), sub_bound(d, p, S.neg(s), slide_lo(d, s, v)), S.neg_upto(s, ok)),
+    Y.fits_le(15n, Nat.sub(p, d), S.pos(s), sub_bound(p, d, S.pos(s), slide_hi(d, s, v)), pos_fit(s, ok)))
+
+# b <= 2^k and a < 2^k give b + a < 2^(k+1).
+def uf_add(+k: Nat, b: Nat, +a: Nat, y: Yes(S.upto(k, b)), x: Yes(Y.fit(k, a))) ->
+    Yes(Y.fit(1n+k, Nat.add(b, a))):
+  match b:
+    case 0n:
+      S.fit_wider(k, a, x)
+    case 1n++q:
+      S.fits_add(k, q, a, y, x)
+
+def pair_le(+p: Nat, +q: Nat, +d: Nat) ->
+    Yes(Nat.is_le(Nat.add(d, Nat.sub(p, d)), Nat.add(q, Nat.add(Nat.sub(d, q), Nat.sub(p, d))))):
+  +u = Nat.sub(p, d)
+  +v = Nat.sub(d, q)
+  %A.add_assoc(q, v, u) : Yes(Nat.is_le(Nat.add(d, u), _))
+  A.add_le_add_r(d, Nat.add(q, v), u, le_sub_add(d, q))
+
+def pair_near(+p: Nat, +q: Nat, +d: Nat, +bp: Yes(band1(p, d)), +bq: Yes(band1(q, d))) ->
+    Yes(Y.fit(16n, Nat.sub(p, q))):
+  +u = Nat.sub(p, d)
+  +v = Nat.sub(d, q)
+  Y.fits_le(16n, Nat.sub(p, q), Nat.add(v, u),
+    sub_bound(p, q, Nat.add(v, u),
+      A.le_trans(p, Nat.add(d, u), Nat.add(q, Nat.add(v, u)), le_sub_add(p, d), pair_le(p, q, d))),
+    uf_add(15n, v, u, Y.and_left(S.upto(15n, v), Y.fit(15n, Nat.sub(q, d)), bq),
+      Y.and_right(S.upto(15n, Nat.sub(d, p)), Y.fit(15n, u), bp)))
+
+def mark_band_x(+dx: Nat, +dy: Nat, m: S.Mark, +c: Yes(S.mark_clear(S.X{}, dx, m)), +ok: Yes(S.mark_ok(m))) ->
+    Yes(band1(P.pos(P.X{}, S.settle_mark(dx, dy, m)), dx)):
+  match m:
+    case S.Mark{+b, +at, r, +ls}:
+      +s = S.along(S.X{}, at)
+      band_slide(dx, s, Y.and_left(Nat.is_le(S.neg(s), dx), S.links_clear(S.X{}, dx, at, ls), c),
+        S.along_fits(S.X{}, at, Y.and_left(S.point_fits(at), S.aims_ok(b, ls), ok)))
+
+def mark_band_y(+dx: Nat, +dy: Nat, m: S.Mark, +c: Yes(S.mark_clear(S.Y{}, dy, m)), +ok: Yes(S.mark_ok(m))) ->
+    Yes(band1(P.pos(P.Y{}, S.settle_mark(dx, dy, m)), dy)):
+  match m:
+    case S.Mark{+b, +at, r, +ls}:
+      +s = S.along(S.Y{}, at)
+      band_slide(dy, s, Y.and_left(Nat.is_le(S.neg(s), dy), S.links_clear(S.Y{}, dy, at, ls), c),
+        S.along_fits(S.Y{}, at, Y.and_left(S.point_fits(at), S.aims_ok(b, ls), ok)))
+
+def marks_band_x(+dx: Nat, +dy: Nat, ms: +List<S.Mark>, +c: Yes(S.clear(S.X{}, dx, ms)), +ok: Yes(S.marks_ok(ms))) ->
+    Yes(band(S.settle_marks(dx, dy, ms), P.X{}, dx)):
+  match ms:
+    case Nil{}:
+      {==}
+    case +m <> +t:
+      Y.both(band1(P.pos(P.X{}, S.settle_mark(dx, dy, m)), dx), band(S.settle_marks(dx, dy, t), P.X{}, dx),
+        mark_band_x(dx, dy, m, Y.and_left(S.mark_clear(S.X{}, dx, m), S.clear(S.X{}, dx, t), c),
+          Y.and_left(S.mark_ok(m), S.marks_ok(t), ok)),
+        marks_band_x(dx, dy, t, Y.and_right(S.mark_clear(S.X{}, dx, m), S.clear(S.X{}, dx, t), c),
+          Y.and_right(S.mark_ok(m), S.marks_ok(t), ok)))
+
+def marks_band_y(+dx: Nat, +dy: Nat, ms: +List<S.Mark>, +c: Yes(S.clear(S.Y{}, dy, ms)), +ok: Yes(S.marks_ok(ms))) ->
+    Yes(band(S.settle_marks(dx, dy, ms), P.Y{}, dy)):
+  match ms:
+    case Nil{}:
+      {==}
+    case +m <> +t:
+      Y.both(band1(P.pos(P.Y{}, S.settle_mark(dx, dy, m)), dy), band(S.settle_marks(dx, dy, t), P.Y{}, dy),
+        mark_band_y(dx, dy, m, Y.and_left(S.mark_clear(S.Y{}, dy, m), S.clear(S.Y{}, dy, t), c),
+          Y.and_left(S.mark_ok(m), S.marks_ok(t), ok)),
+        marks_band_y(dx, dy, t, Y.and_right(S.mark_clear(S.Y{}, dy, m), S.clear(S.Y{}, dy, t), c),
+          Y.and_right(S.mark_ok(m), S.marks_ok(t), ok)))
+
+# Some shift for each axis that bands every tile.
+def Banded(ts: +List<Game.Tile>) -> Type:
+  &dx: Nat -> &dy: Nat -> (Yes(band(ts, P.X{}, dx)) & Yes(band(ts, P.Y{}, dy)))
+
+def settle_band(p: S.Print, +ok: Yes(S.print_ok(p))) -> Banded(P.tiles(S.settle(p))):
+  match p:
+    case S.Print{+w, +h, +ms}:
+      +mo = M.fourth(Yes(Nat.is_le(w, 128n)), Yes(Nat.is_le(h, 128n)), Yes(S.few(S.many(S.Mark, ms))),
+        Yes(S.marks_ok(ms)), S.four_parts(Nat.is_le(w, 128n), Nat.is_le(h, 128n), S.few(S.many(S.Mark, ms)),
+          S.marks_ok(ms), ok))
+      +dx = S.depth(S.X{}, ms)
+      +dy = S.depth(S.Y{}, ms)
+      (dx, dy, marks_band_x(dx, dy, ms, S.depth_clear(S.X{}, ms), mo),
+        marks_band_y(dx, dy, ms, S.depth_clear(S.Y{}, ms), mo))
+
+def band_part(ts: +List<Game.Tile>, -us: +List<Game.Tile>, p: O.Part(ts, us), +a: P.Axis, +d: Nat,
+    +f: Yes(band(ts, a, d))) -> Yes(band(us, a, d)):
+  match ts:
+    case Nil{}:
+      %Equal.sym(+List<Game.Tile>, us, Nil{}, p) : Yes(band(_, a, d))
+      {==}
+    case +t <> +r:
+      match p:
+        case Inl{q}:
+          band_part(r, us, q, a, d, Y.and_right(band1(P.pos(a, t), d), band(r, a, d), f))
+        case Inr{(vs, e, q)}:
+          %Equal.sym(+List<Game.Tile>, us, t <> vs, e) : Yes(band(_, a, d))
+          Y.both(band1(P.pos(a, t), d), band(vs, a, d), Y.and_left(band1(P.pos(a, t), d), band(r, a, d), f),
+            band_part(r, vs, q, a, d, Y.and_right(band1(P.pos(a, t), d), band(r, a, d), f)))
+
+def band_has(ts: +List<Game.Tile>, +a: P.Axis, +d: Nat, -t: Game.Tile, h: P.Has(t, ts),
+    +f: Yes(band(ts, a, d))) -> Yes(band1(P.pos(a, t), d)):
+  match ts:
+    case Nil{}:
+      match h:
+    case +u <> +us:
+      match h:
+        case Inl{e}:
+          %Equal.sym(Game.Tile, t, u, e) : Yes(band1(P.pos(a, _), d))
+          Y.and_left(band1(P.pos(a, u), d), band(us, a, d), f)
+        case Inr{n}:
+          band_has(us, a, d, t, n, Y.and_right(band1(P.pos(a, u), d), band(us, a, d), f))
+
+def band_near(ts: +List<Game.Tile>, +a: P.Axis, +d: Nat, +b: Nat, +bb: Yes(band1(b, d)),
+    +f: Yes(band(ts, a, d))) -> Yes(near(ts, a, b)):
+  match ts:
+    case Nil{}:
+      {==}
+    case +t <> +r:
+      Y.both(Y.fit(16n, Nat.sub(P.pos(a, t), b)), near(r, a, b),
+        pair_near(P.pos(a, t), b, d, Y.and_left(band1(P.pos(a, t), d), band(r, a, d), f), bb),
+        band_near(r, a, d, b, bb, Y.and_right(band1(P.pos(a, t), d), band(r, a, d), f)))
+
+def low_near(+ts: +List<Game.Tile>, +a: P.Axis, +d: Nat, lt: P.LowTouch(ts, a, P.low(ts, a)),
+    +f: Yes(band(ts, a, d))) -> Yes(near(ts, a, P.low(ts, a))):
+  (+t, (h, e)) = lt
+  band_near(ts, a, d, P.low(ts, a),
+    %e : Yes(band1(_, d))
+    band_has(ts, a, d, t, h, f),
+    f)
+
+# Valid layouts, long ones included
+# ---------------------------------
+
+def many_part(ts: +List<Game.Tile>, +us: +List<Game.Tile>, p: O.Part(ts, us)) ->
+    Yes(Nat.is_le(S.many(Game.Tile, us), S.many(Game.Tile, ts))):
+  match ts:
+    case Nil{}:
+      %Equal.sym(+List<Game.Tile>, us, Nil{}, p) : Yes(Nat.is_le(S.many(Game.Tile, _), 0n))
+      {==}
+    case +t <> +r:
+      match p:
+        case Inl{q}:
+          A.le_trans(S.many(Game.Tile, us), S.many(Game.Tile, r), 1n+S.many(Game.Tile, r),
+            many_part(r, us, q), A.le_succ(S.many(Game.Tile, r)))
+        case Inr{(+vs, e, q)}:
+          %Equal.sym(+List<Game.Tile>, us, t <> vs, e) : Yes(Nat.is_le(S.many(Game.Tile, _), 1n+S.many(Game.Tile, r)))
+          many_part(r, vs, q)
+
+def aims_part(ts: +List<Game.Tile>, -us: +List<Game.Tile>, p: O.Part(ts, us), +f: Yes(all_aims(ts))) ->
+    Yes(all_aims(us)):
+  match ts:
+    case Nil{}:
+      %Equal.sym(+List<Game.Tile>, us, Nil{}, p) : Yes(all_aims(_))
+      {==}
+    case +t <> +r:
+      match p:
+        case Inl{q}:
+          aims_part(r, us, q, Y.and_right(aims(t), all_aims(r), f))
+        case Inr{(vs, e, q)}:
+          %Equal.sym(+List<Game.Tile>, us, t <> vs, e) : Yes(all_aims(_))
+          Y.both(aims(t), all_aims(vs), Y.and_left(aims(t), all_aims(r), f),
+            aims_part(r, vs, q, Y.and_right(aims(t), all_aims(r), f)))
+
+def tile_aims(+k: Nat, t: Game.Tile, +e: Yes(S.tile_within(k, t))) -> Yes(aims(t)):
+  match t:
+    case Game.Tile{+b, +x, +y, r, +ls}:
+      Y.and_right(Y.fit(k, y), S.aims_ok(b, S.offsets(x, y, ls)),
+        Y.and_right(Y.fit(k, x), Bool.and(Y.fit(k, y), S.aims_ok(b, S.offsets(x, y, ls))), e))
+
+def within_aims(+k: Nat, ts: +List<Game.Tile>, +e: Yes(S.tiles_within(k, ts))) -> Yes(all_aims(ts)):
+  match ts:
+    case Nil{}:
+      {==}
+    case +t <> +r:
+      Y.both(aims(t), all_aims(r), tile_aims(k, t, Y.and_left(S.tile_within(k, t), S.tiles_within(k, r), e)),
+        within_aims(k, r, Y.and_right(S.tile_within(k, t), S.tiles_within(k, r), e)))
+
+# Msch.valid without the header: the tiles may run past it, each within 2^16
+# of the lowest along each axis. The links are those a file can hold.
+def wvalid_tiles(+ts: +List<Game.Tile>) -> Bool:
+  Bool.and(P.filled(ts), Bool.and(P.separate(ts), Bool.and(S.few(S.many(Game.Tile, ts)),
+    Bool.and(all_aims(ts), Bool.and(near(ts, P.X{}, P.low(ts, P.X{})), near(ts, P.Y{}, P.low(ts, P.Y{})))))))
+
+def wvalid(+l: Game.Layout) -> Bool:
+  wvalid_tiles(P.tiles(l))
+
+def third(-T: Type, -U: Type, -V: Type, -W: Type, x: T & (U & (V & W))) -> V:
+  (a, b, c, d) = x
+  c
+
+def built_wvalid(l: Game.Layout, +wi: Yes(S.within(17n, l)), bd: Banded(P.tiles(l)), +some: Yes(P.filled(P.tiles(l)))) ->
+    Yes(wvalid(O.built(l))):
+  match l:
+    case Game.Layout{+w, +h, +ts}:
+      (+dx, +dy, bx, by) = bd
+      +l0 = {Game.Layout{w, h, ts} : Game.Layout}
+      +us = P.tiles(O.built(l0))
+      +fu = O.built_filled(l0, some)
+      pack6(P.filled(us), P.separate(us), S.few(S.many(Game.Tile, us)), all_aims(us),
+        near(us, P.X{}, P.low(us, P.X{})), near(us, P.Y{}, P.low(us, P.Y{})),
+        (fu, O.built_separate(l0),
+          S.upto_le(14n, S.many(Game.Tile, us), S.many(Game.Tile, ts), many_part(ts, us, O.built_part(l0)),
+            third(Yes(Nat.is_le(w, 128n)), Yes(Nat.is_le(h, 128n)), Yes(S.few(S.many(Game.Tile, ts))),
+              Yes(S.tiles_within(17n, ts)), S.range_parts(17n, w, h, ts, wi))),
+          aims_part(ts, us, O.built_part(l0), within_aims(17n, ts,
+            M.fourth(Yes(Nat.is_le(w, 128n)), Yes(Nat.is_le(h, 128n)), Yes(S.few(S.many(Game.Tile, ts))),
+              Yes(S.tiles_within(17n, ts)), S.range_parts(17n, w, h, ts, wi)))),
+          low_near(us, P.X{}, dx, P.low_touch(us, P.X{}, fu), band_part(ts, us, O.built_part(l0), P.X{}, dx, bx)),
+          low_near(us, P.Y{}, dy, P.low_touch(us, P.Y{}, fu), band_part(ts, us, O.built_part(l0), P.Y{}, dy, by))))
+
+# What a decoded print carries: Schematic's range, and a band.
+def Dec(m: M.Print()) -> Type:
+  match m:
+    case None{}:
+      Unit
+    case Some{l}:
+      Yes(S.within(17n, l)) & Banded(P.tiles(l))
+
+def settled_some(+p: S.Print, +x: Yes(S.print_ok(p))) -> Dec(Some{S.settle(p)}):
+  (S.settle_range(p, x), settle_band(p, x))
+
+def settled_dec(m: Maybe<&2, S.Print>, x: S.Ranged(m)) -> Dec(S.settled(m)):
+  match m:
+    case None{}:
+      Unit{}
+    case Some{+p}:
+      settled_some(p, x)
+
+def body_dec(+xs: +List<U32>) -> Dec(S.body(xs)):
+  settled_dec(S.read_print(xs), S.finish_ranged(S.read_all(False{}, xs), S.all_holds(False{}, xs)))
+
+def body_v0_dec(+xs: +List<U32>) -> Dec(S.body_v0(xs)):
+  settled_dec(S.read_print_v0(xs), S.finish_ranged(S.read_all(True{}, xs), S.all_holds(True{}, xs)))
+
+def unpacked_dec(old: Bool, m: Maybe<&2, +List<U32>>) -> Dec(M.unpacked(old, m)):
+  match old m:
+    case True{} None{}:
+      Unit{}
+    case False{} None{}:
+      Unit{}
+    case True{} Some{+xs}:
+      body_v0_dec(xs)
+    case False{} Some{+xs}:
+      body_dec(xs)
+
+def versioned_dec(zero: Bool, one: Bool, +rest: +List<U32>) -> Dec(M.versioned(zero, one, rest)):
+  match zero one:
+    case True{} _:
+      unpacked_dec(True{}, Z.inflate(rest))
+    case False{} True{}:
+      unpacked_dec(False{}, Z.inflate(rest))
+    case False{} False{}:
+      Unit{}
+
+def opened_dec(r: Y.Read(Unit)) -> Dec(M.opened(r)):
+  match r:
+    case None{}:
+      Unit{}
+    case Some{(u, rest)}:
+      match rest:
+        case Nil{}:
+          Unit{}
+        case +v <> +t:
+          versioned_dec(Y.same(v, 0), Y.same(v, 1), t)
+
+def rival_valid(m: M.Print(), d: Dec(m), e: Lift.holds(Game.Layout, l => Yes(M.some_block(l)), m)) ->
+    Lift.holds(Game.Layout, l => Yes(wvalid(l)), M.laid(m)):
+  match m:
+    case None{}:
+      e
+    case Some{+l}:
+      (wi, bd) = d
+      built_wvalid(l, wi, bd, e)
+
+# No rival is lost: every file that decodes and holds a block builds a
+# `wvalid` layout, however far apart its tiles.
+law placed_wide:
+  for +x: +List<U32>
+  for e: Lift.placed(Game.Layout, M.decode, l => M.some_block(l), x)
+  Lift.placed(Game.Layout, M.seen, l => wvalid(l), x)
+
+def placed_wide(x, e):
+  rival_valid(M.decode(x), opened_dec(Y.read_literal(M.magic(), x)), e)
+
+def wfilled(+ts: +List<Game.Tile>, +e: Yes(wvalid_tiles(ts))) -> Yes(P.filled(ts)):
+  Y.and_left(P.filled(ts), Bool.and(P.separate(ts), Bool.and(S.few(S.many(Game.Tile, ts)),
+    Bool.and(all_aims(ts), Bool.and(near(ts, P.X{}, P.low(ts, P.X{})), near(ts, P.Y{}, P.low(ts, P.Y{})))))), e)
+
+def wvalid_some(l: Game.Layout, +e: Yes(wvalid(O.built(l)))) -> Yes(M.some_block(l)):
+  match l:
+    case Game.Layout{+w, +h, +ts}:
+      M.holds_some(ts, wfilled(O.survivors(ts), e))
+
+# And the answer is such a file.
+def legal_wide(m: M.Print(), e: Lift.holds(Game.Layout, l => Yes(wvalid(l)), M.laid(m))) ->
+    Lift.holds(Game.Layout, l => Yes(M.some_block(l)), m):
+  match m:
+    case None{}:
+      e
+    case Some{+l}:
+      wvalid_some(l, e)
