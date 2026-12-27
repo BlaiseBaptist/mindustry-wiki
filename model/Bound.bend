@@ -2828,3 +2828,109 @@ def run_ok(fuel: Nat, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +fire:
           run_ok(f, P, port, q0, fire, M.visit(List.get(&2, M.Cell, cells, i), List.get(&2, M.Part, P, i), i, fire,
               M.Work{cells, done, rest, sold, wrong, lost}), np,
             vis_cell(List.get(&2, M.Cell, cells, i), P, port, q0, i, fire, cells, done, rest, sold, wrong, lost, {==}, np, inv))
+
+# ---- Feeding the ports ----
+
+def FRI(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, f: M.Fill) -> Data:
+  match f:
+    case M.Fill{level, count, +w}:
+      RI(P, port, q0, w)
+
+def wc_fine(+P: +List<M.Part>, w: M.Work, f: FineC(P, wc(w))) -> Fine(P, w):
+  match w:
+    case M.Work{+cells, done, todo, sold, wrong, lost}:
+      f
+
+def same_cooked(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +m0: Nat, +m1: Nat, +t0: +List<Nat>,
+  +t1: +List<Nat>, ck: Cooked(P, port, q0, m0, t0), lm: Le(m1, m0), +eq: {ofl(P, t1) == ofl(P, t0) : +List<Nat>}) ->
+    Cooked(P, port, q0, m1, t1):
+  (+x, r) = ck
+  (a, r2) = r
+  (rx, r3) = r2
+  (sx, ox) = r3
+  (x, (A.le_trans(m1, m0, 1n+q0, lm, a), (rx, (sx,
+    Equal.trans(Nat, occ(P, x, t1), occ(P, x, t0), 0n, occ_same(P, x, t1, t0, eq), ox)))))
+
+def same_fl(b: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +m0: Nat, +m1: Nat, +t0: +List<Nat>,
+  +t1: +List<Nat>, fl: Pick(b, Le(m0, q0), Cooked(P, port, q0, m0, t0)), lm: Le(m1, m0),
+  +eq: {ofl(P, t1) == ofl(P, t0) : +List<Nat>}) -> FL(P, port, q0, m1, t1):
+  match b:
+    case True{}:
+      (True{}, A.le_trans(m1, m0, q0, lm, fl))
+    case False{}:
+      (False{}, same_cooked(P, port, q0, m0, m1, t0, t1, fl, lm, eq))
+
+def offer_ri(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +w: M.Work, +v: M.Work, st: Step(P, None{}, w, v, 0n),
+  cin: CIn(P, port, v), +ed: {wd(v) == wd(w) : +List<Nat>}, +eq: {ofl(P, wq(v)) == ofl(P, wq(w)) : +List<Nat>},
+  inv: RI(P, port, q0, w)) -> RI(P, port, q0, v):
+  (fv, r1) = st
+  (lm, ld) = r1
+  (tv, kv) = cin
+  (fine, r3) = inv
+  (tc, r4) = r3
+  (ac, fl) = r4
+  (+b, f) = fl
+  (fine_wc(P, v, fv), (tv, (Equal.trans(Bool, allc(plen(P), 0n, P, List.reverse.go(&2, Nat, wd(v), wq(v))),
+      allc(plen(P), 0n, P, List.reverse.go(&2, Nat, wd(w), wq(w))), True{}, allc_same(plen(P), 0n, P, w, v, ed, eq), ac),
+    same_fl(b, P, port, q0, Mw(P, w, None{}), Mw(P, v, None{}), wq(w), wq(v), f, lm, eq))))
+
+def fed_ri(took: Maybe<&2, M.Work>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +level: Nat, +unit: Nat,
+  +count: Nat, +w: M.Work, +item: M.Item, z: {wt(item) == 0n : Nat}, off: OffOk(P, None{}, w, took, wt(item)),
+  co: CoalOff(P, port, w, took), inv: RI(P, port, q0, w)) -> FRI(P, port, q0, M.fed(took, level, unit, count, w)):
+  match took:
+    case Some{+v}:
+      (cin, r2) = co
+      (ed, eq) = r2
+      offer_ri(P, port, q0, w, v, (%z : Step(P, None{}, w, v, _); off), cin, ed, eq, inv)
+    case None{}:
+      inv
+
+def fill_go_ri(n: Nat, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +k: Nat, +unit: Nat, +item: M.Item, f: M.Fill,
+  +q0: Nat, +z: {wt(item) == 0n : Nat}, +src: ExitS(P, port, M.Into{k, False{}}, is_coal(item)),
+  inv: FRI(P, port, q0, f)) -> FRI(P, port, q0, M.fill.go(n, k, unit, item, f)):
+  match n:
+    case 0n:
+      inv
+    case 1n+p:
+      match f:
+        case M.Fill{+level, +count, +w}:
+          (+fine, r1) = inv
+          (+tc, r2) = r1
+          fill_go_ri(p, P, port, k, unit, item,
+            M.fed(M.exits(Nat.is_le(unit, level), M.Into{k, False{}}, item, w), level, unit, count, w), q0, z, src,
+            fed_ri(M.exits(Nat.is_le(unit, level), M.Into{k, False{}}, item, w), P, port, q0, level, unit, count, w, item, z,
+              exits_ok(Nat.is_le(unit, level), P, None{}, M.Into{k, False{}}, item, w, wc_fine(P, w, fine)),
+              exits_c(Nat.is_le(unit, level), P, port, M.Into{k, False{}}, item, w,
+                (tc, fst({ckinds(wc(w)) == pkinds(P) : +List<Sort>}, M.Yes(allsmall(wc(w))), fine)), src),
+              (fine, (tc, r2))))
+
+def capped_ri(+unit: Nat, f: M.Fill, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, inv: FRI(P, port, q0, f)) ->
+    FRI(P, port, q0, M.capped(unit, f)):
+  match f:
+    case M.Fill{level, count, w}:
+      inv
+
+def fport(f: M.Feed) -> Maybe<&2, Nat>:
+  match f:
+    case M.Feed{p, rate}:
+      p
+
+def fill_coal_ri(f: M.Feed, +P: +List<M.Part>, +level: Nat, +w: M.Work, +q0: Nat, inv: RI(P, fport(f), q0, w)) ->
+    FRI(P, fport(f), q0, M.fill(f, M.Coal{}, level, w)):
+  match f:
+    case M.Feed{None{}, +rate}:
+      capped_ri(Rate.den(rate), M.Fill{Nat.add(Rate.num(rate), level), 0n, w}, P, None{}, q0, inv)
+    case M.Feed{Some{+k}, +rate}:
+      capped_ri(Rate.den(rate), M.fill.go(3n, k, Rate.den(rate), M.Coal{}, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}),
+        P, Some{k}, q0, fill_go_ri(3n, P, Some{k}, k, Rate.den(rate), M.Coal{}, M.Fill{Nat.add(Rate.num(rate), level), 0n, w},
+          q0, {==}, (0n, {==}), inv))
+
+def fill_sand_ri(f: M.Feed, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +level: Nat, +w: M.Work, +q0: Nat,
+  inv: RI(P, port, q0, w)) -> FRI(P, port, q0, M.fill(f, M.Sand{}, level, w)):
+  match f:
+    case M.Feed{None{}, +rate}:
+      capped_ri(Rate.den(rate), M.Fill{Nat.add(Rate.num(rate), level), 0n, w}, P, port, q0, inv)
+    case M.Feed{Some{+k}, +rate}:
+      capped_ri(Rate.den(rate), M.fill.go(3n, k, Rate.den(rate), M.Sand{}, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}),
+        P, port, q0, fill_go_ri(3n, P, port, k, Rate.den(rate), M.Sand{}, M.Fill{Nat.add(Rate.num(rate), level), 0n, w},
+          q0, {==}, Unit{}, inv))
