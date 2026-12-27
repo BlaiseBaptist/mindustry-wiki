@@ -8,6 +8,7 @@ import ./Place.bend as Place
 import ./Rate.bend as Rate
 import ./Runs.bend as Runs
 import ./Service.bend as V
+import ./Best.bend as Best
 
 # Laws that let the search skip a layout without simulating it. All are about
 # Runs.runs, which uses Nominal timing (40 ticks per craft).
@@ -3305,3 +3306,68 @@ def one_per_40(q, l, n, t):
       start_bound(t, tiles, M.box_of(tiles), M.split(q, Nat.sub(n, 1n)),
         Bool.not(M.trial(Game.Layout{w, h, tiles})),
         start_ok(tiles, M.box_of(tiles), M.split(q, Nat.sub(n, 1n)), Bool.not(M.trial(Game.Layout{w, h, tiles}))))
+
+# ---- Part 3: the rate one print can serve ----
+
+def le40_go(+m: Nat, +c: Nat, d: M.Yes(Nat.is_le(m, 1n+c)) | M.Yes(Nat.is_lt(1n+c, m)),
+  h: Le(Nat.mul(40n, m), Nat.mul(40n, 1n+c))) -> Le(m, 1n+c):
+  match d:
+    case Inl{e}:
+      e
+    case Inr{lt}:
+      Empty.absurd(Le(m, 1n+c), A.lt_not_le(Nat.mul(40n, 1n+c), Nat.mul(40n, m), A.mul_lt_mul_l(39n, 1n+c, m, lt), h))
+
+# m <= 1 + c from m * 40 <= 40 * (1 + c).
+def le40(+m: Nat, +c: Nat, h: Le(Nat.mul(m, 40n), Nat.mul(40n, 1n+c))) -> Le(m, 1n+c):
+  le40_go(m, c, A.le_or_gt(m, 1n+c), (%A.mul_comm(m, 40n) : Le(_, Nat.mul(40n, 1n+c)); h))
+
+# N * 40 <= D, from N * (40 * (1 + c)) <= D * m + c and m <= 1 + c.
+def rate_go(+N: Nat, +D: Nat, +c: Nat, +m: Nat, d: M.Yes(Nat.is_le(Nat.mul(N, 40n), D)) | M.Yes(Nat.is_lt(D, Nat.mul(N, 40n))),
+  cov: Le(Nat.mul(N, Nat.mul(40n, 1n+c)), Nat.add(Nat.mul(D, m), c)), mm: Le(m, 1n+c)) -> Le(Nat.mul(N, 40n), D):
+  match d:
+    case Inl{e}:
+      e
+    case Inr{lt}:
+      Empty.absurd(Le(Nat.mul(N, 40n), D),
+        A.lt_not_le(Nat.add(Nat.mul(D, 1n+c), c), Nat.add(Nat.mul(D, 1n+c), 1n+c),
+          A.add_lt_add_l(Nat.mul(D, 1n+c), c, 1n+c, A.lt_succ(c)),
+          A.le_trans(Nat.add(Nat.mul(D, 1n+c), 1n+c), Nat.mul(1n+D, 1n+c), Nat.add(Nat.mul(D, 1n+c), c),
+            le_eq(Nat.add(Nat.mul(D, 1n+c), 1n+c), Nat.mul(1n+D, 1n+c), A.add_comm(Nat.mul(D, 1n+c), 1n+c)),
+            A.le_trans(Nat.mul(1n+D, 1n+c), Nat.mul(N, Nat.mul(40n, 1n+c)), Nat.add(Nat.mul(D, 1n+c), c),
+              (%A.mul_assoc(N, 40n, 1n+c) : Le(Nat.mul(1n+D, 1n+c), _);
+               A.mul_le_mul_r(1n+D, Nat.mul(N, 40n), 1n+c, A.succ_le_of_lt(D, Nat.mul(N, 40n), lt))),
+              A.le_trans(Nat.mul(N, Nat.mul(40n, 1n+c)), Nat.add(Nat.mul(D, m), c), Nat.add(Nat.mul(D, 1n+c), c), cov,
+                A.add_le_add_r(Nat.mul(D, m), Nat.mul(D, 1n+c), c, A.mul_le_mul_l(D, m, 1n+c, mm)))))))
+
+def one_oven_go(+w: Rate.Rate, +cr: Rate.Rate, +sr: Rate.Rate, +l: Game.Layout, +n: Nat,
+  sus: C.sustained(~M.Live, ~M.step, ~M.silicon, Rate.num(Rate.per_tick(w)), Nat.mul(Rate.den(Rate.per_tick(w)), n),
+    M.init(Runs.job(Rate.Request{w, cr, sr}, l, n)))) -> Best.Enough(Rate.Request{w, cr, sr}, n):
+  (+c, all) = sus
+  (%A.mul_comm(Rate.den(Rate.per_tick(w)), n) : Le(Nat.mul(Rate.num(Rate.per_tick(w)), 40n), _);
+   rate_go(Rate.num(Rate.per_tick(w)), Nat.mul(Rate.den(Rate.per_tick(w)), n), c,
+     made(Runs.job(Rate.Request{w, cr, sr}, l, n), Nat.mul(40n, 1n+c)),
+     A.le_or_gt(Nat.mul(Rate.num(Rate.per_tick(w)), 40n), Nat.mul(Rate.den(Rate.per_tick(w)), n)),
+     A.le_of_covers(Nat.mul(Rate.num(Rate.per_tick(w)), Nat.mul(40n, 1n+c)),
+       Nat.add(Nat.mul(Nat.mul(Rate.den(Rate.per_tick(w)), n), made(Runs.job(Rate.Request{w, cr, sr}, l, n), Nat.mul(40n, 1n+c))), c),
+       all(Nat.mul(40n, 1n+c))),
+     le40(made(Runs.job(Rate.Request{w, cr, sr}, l, n), Nat.mul(40n, 1n+c)), c,
+       one_per_40(Rate.Request{w, cr, sr}, l, n, Nat.mul(40n, 1n+c)))))
+
+# Only one oven of a print ever crafts, so n copies serving q need num * 40 <= n * den.
+law one_oven:
+  for +q: Rate.Request
+  for want: Best.Wants(q)
+  for +l: Game.Layout
+  for +n: Nat
+  for works: Runs.runs(q, l, n)
+  Best.Enough(q, n)
+
+def one_oven(q, want, l, n, works):
+  match q:
+    case Rate.Request{+w, +cr, +sr}:
+      (d, rest) = works
+      one_oven_go(w, cr, sr, l, n, V.one_delivers(~M.Live, ~M.step, ~M.silicon, Rate.per_tick(w),
+        M.init(Runs.job(Rate.Request{w, cr, sr}, l, n)), n, d))
+
+def one_oven_law() -> Best.OneOven():
+  q => want => l => n => works => one_oven(q, want, l, n, works)
