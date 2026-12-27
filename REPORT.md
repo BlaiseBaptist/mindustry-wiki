@@ -36,14 +36,12 @@ served and measured on O.built(l)). Runs.runs(q,l,n) = M.serves(Job{l, split(q, 
    says order can decide run vs jam. MACHINE.md "differences" covers only power for hand building.
 6. LOW - a rival that leaks one coal to the exit, or has tiles outside its header (Sim.java
    throws, the game does not), never serves. Same-score equivalents usually exist.
-7. LOW - wanted rate 0: delivers is trivial and the feed never exceeds the budget, so any legal
-   file (e.g. one conveyor, area 1) is optimal. Not machine-checked; harmless for real requests.
+7. LOW - wanted 0: any legal file (one conveyor) serves, so it is "optimal". Not machine-checked.
 8. LOW - documented decode exclusions (absolute-position node configs, Schematic.bend:18; zlib
    streams cut or damaged after the last byte read, Zlib.bend:13-16). Accepted files build the
    same layouts, so no score is lost.
 9. INFO - generate_all is generic in `runs`; only `idle` instantiates it. Its Mindustry meaning
    rests on a future instantiation with Runs.runs and on `keep` holding.
-
 ## Examined and found sound
 - LAWS diff vs origin/main: r moved from erased to runtime and P gained an R argument; `same` now
   pins P(r) only at the given r, which is all the conclusion uses. No hypothesis became trivial;
@@ -53,9 +51,8 @@ served and measured on O.built(l)). Runs.runs(q,l,n) = M.serves(Job{l, split(q, 
   Nat.sub(n,1) only matters at n = 0, which is excluded). Zero denominators are unwritable (Rate).
 - Service.serves: loop average must meet wanted; a stalled print fails for wanted > 0; budgets
   are checked over all copies.
-- Lift/Msch: undecodable files never legal; rivals over 128 lose on area; overlaps judged as built.
+- Lift/Msch: undecodable files never legal; rivals over 128 lose on area; overlaps judged built.
 - Footprint (2x2 lower-left, as Sim.java), toggle-by-origin links, 10 slots (Machine.bend:878-930).
-
 ## Not examined
 Machine tick semantics vs game; Zlib/Bytes internals; others() name list; block costs vs v160.9
 (node = 8 per Sim.java, unverified); game acceptance of `encode` output; Layouts, Scores, Finite,
