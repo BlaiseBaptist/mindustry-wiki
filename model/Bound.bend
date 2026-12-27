@@ -3074,3 +3074,189 @@ def made_bound(t: Nat, +x: M.Live, ok: LI(x)) -> Le(Nat.mul(made_of(t, x), 40n),
       A.zero_le(phil(x))
     case 1n++p:
       made_next(p, x, live_step(x, ok), lk => made_bound(p, M.step(x), lk))
+
+# ---- The start ----
+
+def track_nom2(speed: U32, rot: Game.Rot, target: Maybe<&2, M.Spot>) -> M.Yes(nomp(M.track(speed, rot, target))):
+  match target:
+    case None{}:
+      {==}
+    case Some{M.Spot{k, Game.Smelter{}, x, y, facing}}:
+      {==}
+    case Some{M.Spot{k, Game.Conveyor{}, x, y, facing}}:
+      {==}
+    case Some{M.Spot{k, Game.Titanium{}, x, y, facing}}:
+      {==}
+    case Some{M.Spot{k, Game.Node{}, x, y, facing}}:
+      {==}
+
+def track_nom(port: Bool, +speed: U32, +rot: Game.Rot, +tiles: +List<Game.Tile>, +x: Nat, +y: Nat) ->
+    M.Yes(nomp(M.port_track(port, speed, rot, tiles, x, y))):
+  match port:
+    case True{}:
+      {==}
+    case False{}:
+      track_nom2(speed, rot, M.find_at(tiles, M.front(rot, x, y)))
+
+
+def nominal_parts(rest: +List<Game.Tile>, +tiles: +List<Game.Tile>, +b: M.Box, +pw: M.Power) ->
+    M.Yes(nominal(M.parts(rest, tiles, M.Nominal{}, b, pw))):
+  match rest:
+    case Nil{}:
+      {==}
+    case Con{Game.Tile{Game.Smelter{}, +x, +y, +rot, +links}, +more}:
+      nominal_parts(more, tiles, b, pw)
+    case Con{Game.Tile{Game.Conveyor{}, +x, +y, +rot, +links}, +more}:
+      M.joined(nomp(M.port_track(M.is_sink(b, x, y, rot), 18790482, rot, tiles, x, y)),
+        nominal(M.parts(more, tiles, M.Nominal{}, b, pw)),
+        track_nom(M.is_sink(b, x, y, rot), 18790482, rot, tiles, x, y), nominal_parts(more, tiles, b, pw))
+    case Con{Game.Tile{Game.Titanium{}, +x, +y, +rot, +links}, +more}:
+      M.joined(nomp(M.port_track(M.is_sink(b, x, y, rot), 43003360, rot, tiles, x, y)),
+        nominal(M.parts(more, tiles, M.Nominal{}, b, pw)),
+        track_nom(M.is_sink(b, x, y, rot), 43003360, rot, tiles, x, y), nominal_parts(more, tiles, b, pw))
+    case Con{Game.Tile{Game.Node{}, +x, +y, +rot, +links}, +more}:
+      nominal_parts(more, tiles, b, pw)
+
+def fresh_kind(p: M.Part) -> {kind(M.fresh(p)) == pkind(p) : Sort}:
+  match p:
+    case M.Track{speed, exit, aligned}:
+      {==}
+    case M.Oven{on, gain, full, outs}:
+      {==}
+    case M.Fixed{}:
+      {==}
+
+def fresh_kinds(ps: +List<M.Part>) -> {ckinds(M.fresh_all(ps)) == pkinds(ps) : +List<Sort>}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{+p, +rest}:
+      %fresh_kind(p) : {ckinds(M.fresh_all(p <> rest)) == _ <> pkinds(rest) : +List<Sort>}
+      Equal.cong(+List<Sort>, +List<Sort>, z => kind(M.fresh(p)) <> z, ckinds(M.fresh_all(rest)), pkinds(rest),
+        fresh_kinds(rest))
+
+def fresh_small(ps: +List<M.Part>) -> M.Yes(allsmall(M.fresh_all(ps))):
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{M.Track{speed, exit, aligned}, +rest}:
+      fresh_small(rest)
+    case Con{M.Oven{on, gain, full, outs}, +rest}:
+      fresh_small(rest)
+    case Con{M.Fixed{}, +rest}:
+      fresh_small(rest)
+
+def fresh_phi(ps: +List<M.Part>) -> {phi(M.fresh_all(ps)) == 0n : Nat}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{M.Track{speed, exit, aligned}, +rest}:
+      fresh_phi(rest)
+    case Con{M.Oven{on, gain, full, outs}, +rest}:
+      fresh_phi(rest)
+    case Con{M.Fixed{}, +rest}:
+      fresh_phi(rest)
+
+def fresh_taint(ps: +List<M.Part>, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +j: Nat) -> TL(P, port, M.fresh_all(ps), j):
+  match ps:
+    case Nil{}:
+      Unit{}
+    case Con{M.Track{speed, exit, aligned}, +rest}:
+      (Unit{}, fresh_taint(rest, P, port, 1n+j))
+    case Con{M.Oven{on, gain, full, outs}, +rest}:
+      (Unit{}, fresh_taint(rest, P, port, 1n+j))
+    case Con{M.Fixed{}, +rest}:
+      (Unit{}, fresh_taint(rest, P, port, 1n+j))
+
+# The first update order names each index at most once.
+def bump_le1(p: Maybe<&2, M.Part>) -> Le(bump(p), 1n):
+  match p:
+    case None{}:
+      {==}
+    case Some{M.Track{speed, exit, aligned}}:
+      {==}
+    case Some{M.Oven{on, gain, full, outs}}:
+      {==}
+    case Some{M.Fixed{}}:
+      {==}
+
+def owif_le(b: Bool, +P: +List<M.Part>, +x: Nat) -> Le(ow.if(b, P, x), 1n):
+  match b:
+    case True{}:
+      bump_le1(List.get(&2, M.Part, P, x))
+    case False{}:
+      {==}
+
+def ow_ne(+P: +List<M.Part>, +o: Nat, +x: Nat, ne: {x == o : Nat} -> Empty) -> {ow(P, o, x) == 0n : Nat}:
+  %Equal.sym(Bool, Nat.is_eq(x, o), False{}, A.is_eq_false_of_ne(x, o, ne)) : {ow.if(_, P, x) == 0n : Nat}
+  {==}
+
+def ow_lt(+P: +List<M.Part>, +o: Nat, +x: Nat, lt: M.Yes(Nat.is_lt(o, x))) -> {ow(P, o, x) == 0n : Nat}:
+  ow_ne(P, o, x, e => A.true_false(Equal.trans(Bool, True{}, Nat.is_lt(o, o), False{},
+    Equal.sym(Bool, Nat.is_lt(o, o), True{}, (%e : {Nat.is_lt(o, _) == True{} : Bool}; lt)), A.lt_irrefl(o))))
+
+def below_cons(+P: +List<M.Part>, +o: Nat, +x: Nat, +t: +List<Nat>, lt: M.Yes(Nat.is_lt(o, x)),
+  r: {occ(P, o, t) == 0n : Nat}) -> {occ(P, o, x <> t) == 0n : Nat}:
+  %Equal.sym(Nat, ow(P, o, x), 0n, ow_lt(P, o, x, lt)) : {Nat.add(_, occ(P, o, t)) == 0n : Nat}
+  r
+
+def lt_up(+o: Nat, +k: Nat, lt: M.Yes(Nat.is_lt(o, k))) -> M.Yes(Nat.is_lt(o, 1n+k)):
+  A.lt_trans(o, k, 1n+k, lt, A.lt_succ(k))
+
+def below(rest: +List<Game.Tile>, +k: Nat, +o: Nat, +P: +List<M.Part>, +lt: M.Yes(Nat.is_lt(o, k))) ->
+    {occ(P, o, M.order(rest, k)) == 0n : Nat}:
+  match rest:
+    case Nil{}:
+      below_cons(P, o, k, [1n+k, 2n+k], lt,
+        below_cons(P, o, 1n+k, [2n+k], lt_up(o, k, lt),
+          below_cons(P, o, 2n+k, Nil{}, lt_up(o, 1n+k, lt_up(o, k, lt)), {==})))
+    case Con{Game.Tile{Game.Node{}, x, y, rot, links}, +more}:
+      below(more, 1n+k, o, P, lt_up(o, k, lt))
+    case Con{Game.Tile{Game.Smelter{}, +x, +y, +rot, +links}, +more}:
+      below_cons(P, o, k, M.order(more, 1n+k), lt, below(more, 1n+k, o, P, lt_up(o, k, lt)))
+    case Con{Game.Tile{Game.Conveyor{}, +x, +y, +rot, +links}, +more}:
+      below_cons(P, o, k, M.order(more, 1n+k), lt, below(more, 1n+k, o, P, lt_up(o, k, lt)))
+    case Con{Game.Tile{Game.Titanium{}, +x, +y, +rot, +links}, +more}:
+      below_cons(P, o, k, M.order(more, 1n+k), lt, below(more, 1n+k, o, P, lt_up(o, k, lt)))
+
+def once_cons(+P: +List<M.Part>, +o: Nat, +x: Nat, +t: +List<Nat>, d: {x == o : Nat} | ({x == o : Nat} -> Empty),
+  z: {x == o : Nat} -> {occ(P, o, t) == 0n : Nat}, ih: Le(occ(P, o, t), 1n)) -> Le(occ(P, o, x <> t), 1n):
+  match d:
+    case Inl{e}:
+      (%Equal.sym(Nat, occ(P, o, t), 0n, z(e)) : Le(Nat.add(ow(P, o, x), _), 1n);
+       (%Equal.sym(Nat, Nat.add(ow(P, o, x), 0n), ow(P, o, x), A.add_zero(ow(P, o, x))) : Le(_, 1n);
+        owif_le(Nat.is_eq(x, o), P, x)))
+    case Inr{ne}:
+      (%Equal.sym(Nat, ow(P, o, x), 0n, ow_ne(P, o, x, ne)) : Le(Nat.add(_, occ(P, o, t)), 1n); ih)
+
+def at_k(+o: Nat, +k: Nat, e: {k == o : Nat}) -> M.Yes(Nat.is_lt(o, 1n+k)):
+  (%e : {Nat.is_lt(_, 1n+k) == True{} : Bool}; A.lt_succ(k))
+
+def one_order(rest: +List<Game.Tile>, +k: Nat, +o: Nat, +P: +List<M.Part>) -> Le(occ(P, o, M.order(rest, k)), 1n):
+  match rest:
+    case Nil{}:
+      once_cons(P, o, k, [1n+k, 2n+k], A.dec_eq(k, o),
+        +e => below_cons(P, o, 1n+k, [2n+k], at_k(o, k, e), below_cons(P, o, 2n+k, Nil{}, lt_up(o, 1n+k, at_k(o, k, e)), {==})),
+        once_cons(P, o, 1n+k, [2n+k], A.dec_eq(1n+k, o),
+          e => below_cons(P, o, 2n+k, Nil{}, at_k(o, 1n+k, e), {==}),
+          once_cons(P, o, 2n+k, Nil{}, A.dec_eq(2n+k, o), e => {==}, A.zero_le(1n))))
+    case Con{Game.Tile{Game.Node{}, x, y, rot, links}, +more}:
+      one_order(more, 1n+k, o, P)
+    case Con{Game.Tile{Game.Smelter{}, +x, +y, +rot, +links}, +more}:
+      once_cons(P, o, k, M.order(more, 1n+k), A.dec_eq(k, o), e => below(more, 1n+k, o, P, at_k(o, k, e)),
+        one_order(more, 1n+k, o, P))
+    case Con{Game.Tile{Game.Conveyor{}, +x, +y, +rot, +links}, +more}:
+      once_cons(P, o, k, M.order(more, 1n+k), A.dec_eq(k, o), e => below(more, 1n+k, o, P, at_k(o, k, e)),
+        one_order(more, 1n+k, o, P))
+    case Con{Game.Tile{Game.Titanium{}, +x, +y, +rot, +links}, +more}:
+      once_cons(P, o, k, M.order(more, 1n+k), A.dec_eq(k, o), e => below(more, 1n+k, o, P, at_k(o, k, e)),
+        one_order(more, 1n+k, o, P))
+
+def allc_order(n: Nat, +j: Nat, +P: +List<M.Part>, +tiles: +List<Game.Tile>, +k: Nat) ->
+    M.Yes(allc(n, j, P, M.order(tiles, k))):
+  match n:
+    case 0n:
+      {==}
+    case 1n+m:
+      M.joined(Nat.is_le(occ(P, j, M.order(tiles, k)), 1n), allc(m, 1n+j, P, M.order(tiles, k)),
+        one_order(tiles, k, j, P), allc_order(m, 1n+j, P, tiles, k))
