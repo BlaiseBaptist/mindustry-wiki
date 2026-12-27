@@ -810,7 +810,7 @@ def edge_bound(+w: Nat, +h: Nat, +ts: +List<Game.Tile>, +rs: +List<Role>, +k: Na
 # Hand-built prints that meet the floor
 # -------------------------------------
 # These instantiate both theorems, so the kernel checks them, and show the
-# floor is reached at k = 1 and k = 2. explore/floor/LAYOUTS.md draws them.
+# floor is reached at k = 1 and k = 2. explore/floor/FLOOR.md draws them.
 
 def tile(b: Game.Block, x: Nat, y: Nat, r: Game.Rot) -> Game.Tile:
   Game.Tile{b, x, y, r, []}
