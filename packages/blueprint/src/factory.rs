@@ -18,6 +18,7 @@
 mod dense;
 mod memo;
 mod mixed;
+mod ring;
 mod strips;
 
 use std::cell::{Cell as StdCell, RefCell};
@@ -654,7 +655,7 @@ impl Core {
             Ok(winner) => {
                 let winner = domed_t4::prefer_module(self, self.prefer_weaver_bank(winner));
                 let winner = self.prefer_unit_module(winner);
-                Ok(self.prefer_dense(winner))
+                Ok(self.prefer_vault_ring(self.prefer_dense(winner)))
             }
             Err(why) => Err(why),
         };

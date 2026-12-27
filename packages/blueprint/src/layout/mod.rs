@@ -41,6 +41,8 @@ mod special;
 mod spores;
 mod strips;
 pub(crate) use strips::spore_strip;
+mod vault_ring;
+pub(crate) use vault_ring::vault_ring;
 mod weavers;
 mod wet;
 
@@ -90,6 +92,7 @@ enum Row {
     Extractors,
     Melters,
     Pulverizers,
+    VaultRing(&'static str),
 }
 
 fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<Option<Lay>, String> {
@@ -462,6 +465,7 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
             let nodes = c.place_power(true)?;
             return Ok(Some(c.finish(&nodes)));
         }
+        Some(Row::VaultRing(tpl)) => return c.vault_ring(tpl).map(Some),
         Some(Row::Pulverizers) => {
             c.pulverizer_rows()?;
             let nodes = c.place_power(true)?;
