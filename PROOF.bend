@@ -6,10 +6,10 @@ import ./Generate.bend as G
 import ./Optimize.bend as Opt
 import ./Search.bend as Search
 
-def Laws.generate(P, query, R, r, placed, serves, w, h, items, same, area, cost, seed, caps):
+def Laws.generate(R, P, query, r, placed, serves, w, h, items, same, area, cost, seed, caps):
   Opt.certify(R, r, placed, serves, w, h, items,
     (%same : Search.minimum(_)
-     G.minimize(~P, ~query, area, cost, seed, caps)))
+     G.minimize(~R, ~P, ~query, r, area, cost, seed, caps)))
 
 # Mandatory inventory for the direct silicon request (Mindustry v160.8):
 # 2x2 smelter, one power node, two inlets and one outlet.

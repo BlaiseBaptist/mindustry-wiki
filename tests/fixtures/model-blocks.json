@@ -1,0 +1,78 @@
+{
+  "version": "160.9",
+  "blocks": {
+    "silicon-smelter": {
+      "id": 183,
+      "size": 2,
+      "requirements": {
+        "copper": 30,
+        "lead": 25
+      },
+      "speed": null,
+      "displayedSpeed": null,
+      "itemCapacity": 10,
+      "craftTime": 40,
+      "consumesItems": {
+        "coal": 1,
+        "sand": 2
+      },
+      "consumesPower": 0.5,
+      "outputItems": {
+        "silicon": 1
+      },
+      "laserRange": null,
+      "maxNodes": null
+    },
+    "conveyor": {
+      "id": 257,
+      "size": 1,
+      "requirements": {
+        "copper": 1
+      },
+      "speed": 0.035,
+      "displayedSpeed": 5,
+      "itemCapacity": 3,
+      "craftTime": null,
+      "consumesItems": null,
+      "consumesPower": null,
+      "outputItems": null,
+      "laserRange": null,
+      "maxNodes": null
+    },
+    "titanium-conveyor": {
+      "id": 258,
+      "size": 1,
+      "requirements": {
+        "copper": 1,
+        "lead": 1,
+        "titanium": 1
+      },
+      "speed": 0.0801,
+      "displayedSpeed": 10,
+      "itemCapacity": 3,
+      "craftTime": null,
+      "consumesItems": null,
+      "consumesPower": null,
+      "outputItems": null,
+      "laserRange": null,
+      "maxNodes": null
+    },
+    "power-node": {
+      "id": 302,
+      "size": 1,
+      "requirements": {
+        "copper": 2,
+        "lead": 6
+      },
+      "speed": null,
+      "displayedSpeed": null,
+      "itemCapacity": 10,
+      "craftTime": null,
+      "consumesItems": null,
+      "consumesPower": null,
+      "outputItems": null,
+      "laserRange": 6,
+      "maxNodes": 10
+    }
+  }
+}

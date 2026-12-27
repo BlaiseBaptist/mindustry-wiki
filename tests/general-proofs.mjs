@@ -22,7 +22,7 @@ for (const [file, location, reason, before, after, expected] of [
   ['tests/delivery.bend', 'cost', 'wrong copy count', '[42], 1n, {==}', '[42], 2n, {==}', /expected : 1n\s+- observed : 2n/],
   ['tests/delivery.bend', 'cost', 'unsubstantiated rejection', 'Inr{no_cost}', 'Inr{p => Unit{}}', /expected : Empty\s+- observed : Unit/],
   ['PROOF.bend', 'Laws.generate', 'an unoptimized seed passed off as the minimum',
-    'G.minimize(~P, ~query, area, cost, seed, caps)', '(area, cost, seed, b => d => rival => {==})',
+    'G.minimize(~R, ~P, ~query, r, area, cost, seed, caps)', '(area, cost, seed, b => d => rival => {==})',
     /expected : .*Nat\.cmp\(area, b\).*Nat\.cmp\(cost, d\).*\s+- observed : True\{\}/],
   ['tests/generate.bend', 'improves', 'a false cost ceiling',
     '(1n, d => p => %Probe.identity', '(0n, d => p => %Probe.identity',

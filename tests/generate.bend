@@ -61,7 +61,7 @@ def checks(result: Search.minimum(score)) -> Type:
   (a, c, witness, best) = result
   {a == 1n : Nat} & {c == 1n : Nat}
 
-def improves() -> checks(G.minimize(~score, ~query, 2n, 0n, Unit{},
+def improves() -> checks(G.minimize(~Unit, ~(r => score), ~(r => query), Unit{}, 2n, 0n, Unit{},
     ((0n, d => p => p),
      (1n, d => p => %Probe.identity(1n+1n+d) : score(1n, _); p),
      (0n, d => p => %Probe.identity(1n+d) : score(2n, _); p)))):
@@ -135,7 +135,7 @@ def output(result: Opt.result(Unit, Unit{}, placed, serves, one, one, free)) -> 
   (x, n, proof) = result
   {x == [42] : +List<U32>} & {n == 1n : Nat}
 
-def replaces_seed() -> output(Laws.generate(~possible, ~exact, Unit, Unit{}, placed, serves,
+def replaces_seed() -> output(Laws.generate(~Unit, ~(r => possible), ~(r => exact), Unit{}, placed, serves,
     one, one, free, {==}, 2n, 0n,
     ([99], 2n, {==}, (Unit{}, {==}), Unit{}, {==}, {==}), (cap(0n), cap(1n), cap(2n)))):
   ({==}, {==})
@@ -144,7 +144,7 @@ def replaces_seed() -> output(Laws.generate(~possible, ~exact, Unit, Unit{}, pla
 def free_tiles(x: +List<U32>, legal: Opt.legal(placed, one, one, x)) -> Unit:
   Unit{}
 
-def priced_caps() -> output(Laws.generate(~possible, ~exact, Unit, Unit{}, placed, serves,
+def priced_caps() -> output(Laws.generate(~Unit, ~(r => possible), ~(r => exact), Unit{}, placed, serves,
     one, one, free, {==}, 2n, 0n,
     ([99], 2n, {==}, (Unit{}, {==}), Unit{}, {==}, {==}),
     Ceiling.caps(~placed, ~one, ~one, ~free, ~0n, ~free_tiles, Unit, Unit{}, serves, 2n, 0n))):
@@ -193,6 +193,6 @@ def cheapest(result: Search.minimum(same_area)) -> Type:
   (a, c, witness, best) = result
   {a == 0n : Nat} & {c == 0n : Nat}
 
-def improves_cost() -> cheapest(G.minimize(~same_area, ~prices, 0n, 1n, Unit{},
+def improves_cost() -> cheapest(G.minimize(~Unit, ~(r => same_area), ~(r => prices), Unit{}, 0n, 1n, Unit{},
     (1n, d => p => %Probe.identity(1n+1n+d) : same_area(0n, _); p))):
   ({==}, {==})
