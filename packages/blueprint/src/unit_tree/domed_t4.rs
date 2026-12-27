@@ -32,6 +32,8 @@ const LOW_RATE: f64 = 1.3 / 60.0;
 /// The same limits without a dome: seven compressors and five mixers, or six compressors.
 pub const PLAIN_RATE: f64 = 0.63 / 60.0;
 const PLAIN_LOW_RATE: f64 = 0.55 / 60.0;
+/// The most lead one kiln takes. It does so until its vault is full of metaglass.
+const KILN_LEAD: f64 = 2.0;
 /// The floorplan is drawn with the reconstructor's lower edge on row 0.
 const BASE: i32 = 5;
 /// Fill the buffers a little faster than the units drain them.
@@ -287,17 +289,17 @@ pub fn t4_pack(fed: &Fed, dome: Option<&Overdrive>) -> Option<Lay> {
     // One bridge beside that end leads to each vault: a full one leaves the rest to the
     // other. A bridge never discharges back the way it came.
     // Without a dome coal meters the units: a stock of metaglass would take hours to
-    // settle at these rates, so lead has the slack there.
+    // settle at these rates. The starter then needs its lead on top of all the kiln can
+    // take: while it waits, the stocks fill and the module refuses coal it never gets back.
     let metered = if dome.is_some() { f } else { r };
     let coal = (metered * (total("silicon") + 2.0 * total("graphite") + total("coal"))).min(30.0);
     pk.boosted_hop(PHASE, coal, R, &[[0, -4], [2, -4]]);
     pk.port("coal", coal, 0, -4, "west");
     pk.boosted_hop(PHASE, coal, R, &[[2, -5], [7, -5], [7, -4]]);
-    // The row's silicon joins the coal for the larger vault. Neither can block the other
-    // for good: the vault holds plenty of both, and always uses them up.
-    pk.boosted_hop(PHASE, coal, R, &[[3, -4], [3, -5], [5, -5], [13, -5]]);
-    pk.boosted_hop(PHASE, 7.5, R, &[[1, -2], [1, -5]]);
-    pk.link_last([2, 0]);
+    pk.boosted_hop(PHASE, coal, R, &[[3, -4], [3, -5], [13, -5]]);
+    // The row's silicon needs its own way to the larger vault: when that is full of
+    // silicon, a shared bridge would hold back the coal, and coal may meter the units.
+    pk.boosted_hop(PHASE, 7.5, R, &[[1, -2], [1, -5], [5, -5], [14, -5]]);
     let sand = (2.0 * f * total("silicon") + SLACK * glass).min(30.0);
     if dome.is_none() {
         // One inlet ends between the smaller vault and the bridge to the larger one.
@@ -309,7 +311,7 @@ pub fn t4_pack(fed: &Fed, dome: Option<&Overdrive>) -> Option<Lay> {
         pk.feed("sand", 30.0, "south", &[[15, -5]]);
         pk.feed("sand", sand, "south", &[[8, -5], [8, -4]]);
     }
-    let lead = (glass + r * total("lead")) * if dome.is_some() { 1.0 } else { SLACK };
+    let lead = r * total("lead") + if dome.is_some() { glass } else { KILN_LEAD };
     // Armored: the coal beside it would enter a plain belt.
     pk.boosted_belt("armored-conveyor", "lead", lead, "south", 6, -5, U);
     pk.put("armored-conveyor", 6, -4 + BASE, 1, U, None, false);
