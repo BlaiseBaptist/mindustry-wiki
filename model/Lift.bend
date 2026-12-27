@@ -493,9 +493,9 @@ def decide_normal(L, R, decode, encode, fits, round, valid, runs, w, h, items, n
   settle(a, c, L, R, decode, encode, fits, round, valid, runs, w, h, items, r,
     found(L, R, normal, valid, runs, w, h, items, r, a, c),
     q => normalize(L, R, fits, valid, runs, w, h, items, r, norm, norm_fits, keep_valid,
-      l => n => ok => x => keep_runs(r, l, n, ok, x), keep_w, keep_h, keep_items, a, c, forget(L, R, normal, valid, runs, w, h, items, r, a, c, q)),
+      +l => +n => ok => x => keep_runs(r, l, n, ok, x), keep_w, keep_h, keep_items, a, c, forget(L, R, normal, valid, runs, w, h, items, r, a, c, q)),
     q => normalize(L, R, normal, valid, runs, w, h, items, r, norm, is_normal, keep_valid,
-      l => n => ok => x => keep_runs(r, l, n, ok, x), keep_w, keep_h, keep_items, a, c, q),
+      +l => +n => ok => x => keep_runs(r, l, n, ok, x), keep_w, keep_h, keep_items, a, c, q),
     answer)
 
 # Any valid layout with a positive area is a seed, normalized or not.
@@ -584,7 +584,7 @@ def generate(L, R, decode, encode, fits, round, valid, runs, w, h, items, norm, 
     x => tally(L, decode, w, 0n, x), x => tally(L, decode, h, 0n, x),
     x => tally(L, decode, items, 0n, x), {==}, area, cost,
     seed(L, R, r, decode, encode, fits, round, valid, runs, w, h, items, norm, norm_fits,
-      keep_valid, l => n => ok => x => keep_runs(r, l, n, ok, x), keep_w, keep_h, keep_items, area, cost, positive, start),
+      keep_valid, +l => +n => ok => x => keep_runs(r, l, n, ok, x), keep_w, keep_h, keep_items, area, cost, positive, start),
     Ceiling.caps(~(x => placed(L, decode, valid, x)), ~(x => tally(L, decode, w, 0n, x)),
       ~(x => tally(L, decode, h, 0n, x)), ~(x => tally(L, decode, items, 0n, x)), ~price,
       ~priced(L, decode, valid, w, h, items, price, per_tile),
