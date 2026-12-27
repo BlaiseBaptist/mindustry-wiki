@@ -1,8 +1,3 @@
-IN PROGRESS: interim report, not final.
-
-Setup:
-- bend-2.0.41-linux-x64.tar.gz: sha256 dd76436bd4f9fca944ca3a9afe5c4bfeb1d0049ec82186f174da470ffb73e25b (matches)
-- lean-4.34.0-linux.tar.zst: sha256 caaa98356098c85dc0fcbbd28e1ec66f39eb6551829972b752ff20e1286b646b (matches)
-- `$BEND model/Runs.bend --verdict` printed: ALL PROOFS CHECK
-
-model/Bound.bend and tests/model/bound.bend: not written yet.
+IN PROGRESS: target is now only a law of type Best.OneOven() (TrialBound left to another session).
+Proved so far (model/Bound.bend, `$BEND model/Bound.bend --verdict` prints ALL PROOFS CHECK): coal only lies on the one exit-walk from the coal port (Taint, through belts, offers, smelters and a whole cell update); walk endpoints are unique; potential grows only where an oven holds coal; order counts per smelter kept through a visit.
+Left: the one-cook-per-tick flag through run/fill/close, the tick-after-tick bound 40*made <= t, the initial order and taint, the OneOven law from it, and tests/model/bound.bend passing it to Best.best.
