@@ -17,8 +17,8 @@ def valid(x: +List<U32>) -> Type:
 def runs(r: Unit, x: +List<U32>, n: Nat) -> Type:
   Unit
 
-def possible(a: Nat, c: Nat) -> Type:
-  Opt.feasible(Unit, Unit{}, valid, runs, one, one, one, a, c)
+def possible(a: Nat, n: Nat, c: Nat) -> Type:
+  Opt.feasible(Unit, Unit{}, valid, runs, one, one, one, a, n, c)
 
 def discriminate(b: Bool) -> Type:
   match b:
@@ -37,27 +37,56 @@ def nonzero(n: Nat, pos: {Nat.is_lt(0n, n) == True{} : Bool},
       %eq : discriminate(Nat.is_lt(0n, _))
       Unit{}
 
-def no_area(-c: Nat, witness: possible(0n, c)) -> Empty:
-  (x, n, pos, placement, production, area, cost) = witness
-  nonzero(n, pos, area)
-
-def no_cost(witness: possible(1n, 0n)) -> Empty:
-  (x, n, pos, placement, production, area, cost) = witness
-  nonzero(n, pos, cost)
-
-def area(a: Nat) -> Probe.area_decision(c => possible(a, c)):
+def one_tile(a: Nat) -> Type:
   match a:
     case 0n:
-      Some{Inl{c => p => no_area(c, p)}}
-    case 1n+p:
+      Empty
+    case 1n+b:
+      match b:
+        case 0n:
+          Unit
+        case 1n+k:
+          Empty
+
+# Every encoding has one tile: other areas are empty at every cost.
+def wrong_size(-a: Nat, -n: Nat, -c: Nat, bad: one_tile(a) -> Empty, witness: possible(a, n, c)) -> Empty:
+  (x, pos, placement, production, area, cost) = witness
+  bad(%Equal.sym(Nat, a, Nat.mul(one(x), one(x)), area) : one_tile(_); Unit{})
+
+def no_copies(-a: Nat, -c: Nat, witness: possible(a, 0n, c)) -> Empty:
+  (x, pos, placement, production, area, cost) = witness
+  %pos : discriminate(_)
+  Unit{}
+
+def no_cost(witness: possible(1n, 1n, 0n)) -> Empty:
+  (x, pos, placement, production, area, cost) = witness
+  nonzero(1n, pos, cost)
+
+def area_one(n: Nat) -> Probe.area_decision(c => possible(1n, n, c)):
+  match n:
+    case 0n:
+      Some{Inl{c => p => no_copies(1n, c, p)}}
+    case 1n+k:
       Some{Inr{3n}}
 
-def cost(a: Nat, c: Nat) -> Probe.decision(possible(a, c)):
+def area(a: Nat, n: Nat) -> Probe.area_decision(c => possible(a, n, c)):
   match a:
     case 0n:
+      Some{Inl{c => p => wrong_size(0n, n, c, t => t, p)}}
+    case 1n+b:
+      match b:
+        case 0n:
+          area_one(n)
+        case 1n+k:
+          Some{Inl{c => p => wrong_size(2n+k, n, c, t => t, p)}}
+
+# One copy of [42] costs exactly one item. Larger cells time out.
+def cost_one(n: Nat, c: Nat) -> Probe.decision(possible(1n, n, c)):
+  match n:
+    case 0n:
       None{}
-    case 1n+p:
-      match p:
+    case 1n+m:
+      match m:
         case 0n:
           match c:
             case 0n:
@@ -65,9 +94,20 @@ def cost(a: Nat, c: Nat) -> Probe.decision(possible(a, c)):
             case 1n+d:
               match d:
                 case 0n:
-                  Some{Inl{([42], 1n, {==}, (Unit{}, {==}), Unit{}, {==}, {==})}}
+                  Some{Inl{([42], {==}, (Unit{}, {==}), Unit{}, {==}, {==})}}
                 case 1n+k:
                   None{}
+        case 1n+j:
+          None{}
+
+def cost(a: Nat, n: Nat, c: Nat) -> Probe.decision(possible(a, n, c)):
+  match a:
+    case 0n:
+      None{}
+    case 1n+p:
+      match p:
+        case 0n:
+          cost_one(n, c)
         case 1n+k:
           None{}
 
@@ -82,39 +122,52 @@ def reply(-e: Maybe<Search.minimum(possible)>,
 def answer(evidence: Maybe<Search.minimum(possible)>) -> Serving.Response:
   reply(evidence, Delivery.generate(Unit, Unit{}, valid, runs, one, one, one, evidence))
 
-def delivers() -> {answer(Probe.solve(~possible, ~area, ~cost, 3n)) == Serving.Blueprint{[42], 1n} : Serving.Response}:
+# The box 0..1 by 0..1 holds the answer, and its span, 1, fits the box.
+def delivers() -> {answer(Probe.solve(~possible, ~area, ~cost, 1n)) == Serving.Blueprint{[42], 1n} : Serving.Response}:
   {==}
 
+# The box 0..0 by 0..0 holds nothing: no answer.
 def withholds() -> {answer(Probe.solve(~possible, ~area, ~cost, 0n)) == Serving.Withheld{} : Serving.Response}:
   {==}
 
-# An unresolved smaller score cannot be skipped to take a later witness.
-def unknown_area(a: Nat) -> Probe.area_decision(c => possible(a, c)):
+# An unresolved cell cannot be skipped to take a witness elsewhere.
+def unknown_area(a: Nat, n: Nat) -> Probe.area_decision(c => possible(a, n, c)):
   match a:
     case 0n:
       None{}
     case 1n+p:
-      Some{Inr{3n}}
+      area(1n+p, n)
 
-def unknown_cost(a: Nat, c: Nat) -> Probe.decision(possible(a, c)):
+def unknown_cost(a: Nat, n: Nat, c: Nat) -> Probe.decision(possible(a, n, c)):
   match c:
     case 0n:
       None{}
     case 1n+p:
-      cost(a, 1n+p)
+      cost(a, n, 1n+p)
 
-def area_gap() -> {answer(Probe.solve(~possible, ~unknown_area, ~cost, 3n)) == Serving.Withheld{} : Serving.Response}:
+def area_gap() -> {answer(Probe.solve(~possible, ~unknown_area, ~cost, 1n)) == Serving.Withheld{} : Serving.Response}:
   {==}
 
-def cost_gap() -> {answer(Probe.solve(~possible, ~area, ~unknown_cost, 3n)) == Serving.Withheld{} : Serving.Response}:
+def cost_gap() -> {answer(Probe.solve(~possible, ~area, ~unknown_cost, 1n)) == Serving.Withheld{} : Serving.Response}:
   {==}
 
-def short_budget(a: Nat) -> Probe.area_decision(c => possible(a, c)):
-  match a:
+def short_one(n: Nat) -> Probe.area_decision(c => possible(1n, n, c)):
+  match n:
     case 0n:
-      Some{Inl{c => p => no_area(c, p)}}
-    case 1n+p:
+      area_one(0n)
+    case 1n+k:
       Some{Inr{0n}}
 
-def cost_limit() -> {answer(Probe.solve(~possible, ~short_budget, ~cost, 3n)) == Serving.Withheld{} : Serving.Response}:
+def short_budget(a: Nat, n: Nat) -> Probe.area_decision(c => possible(a, n, c)):
+  match a:
+    case 0n:
+      area(0n, n)
+    case 1n+p:
+      match p:
+        case 0n:
+          short_one(n)
+        case 1n+k:
+          area(2n+k, n)
+
+def cost_limit() -> {answer(Probe.solve(~possible, ~short_budget, ~cost, 1n)) == Serving.Withheld{} : Serving.Response}:
   {==}
