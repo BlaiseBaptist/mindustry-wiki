@@ -987,8 +987,13 @@ def assemble(+tiles: +List<Game.Tile>, b: Box, t: Timing, q: Rate.Request) -> Ma
             Feed{port_of(find(tiles, 0n, 1n+left, 1n+bottom)), Rate.per_tick(coal)},
             Feed{port_of(find(tiles, 0n, 1n+left, 2n+bottom)), Rate.per_tick(sand)}}
 
+# Starts at the first tile, so a print may lie anywhere.
 def box_of(tiles: +List<Game.Tile>) -> Box:
-  box(tiles, Box{128n, 128n, 0n})
+  match tiles:
+    case Nil{}:
+      Box{0n, 0n, 0n}
+    case Con{Game.Tile{t, +x, y, rot, links}, rest}:
+      box(rest, Box{x, y, Nat.sub(Nat.add(x, Game.size(t)), 1n)})
 
 def compile(j: Job) -> Machine:
   match j:
@@ -1026,9 +1031,10 @@ def trial.tiles(+tiles: +List<Game.Tile>) -> Bool:
   Nat.is_eq(count_nodes(tiles), 1n) && (Nat.is_lt(0n, count_smelters(tiles)) &&
     ports(tiles, box_of(tiles)))
 
-# The layouts siliconTrial accepts. It throws on the others.
+# The layouts siliconTrial accepts, whatever the header says. The trial also
+# throws on tiles outside the header, but the game builds them.
 def trial(+l: Game.Layout) -> Bool:
-  Place.valid(l) && trial.tiles(Place.tiles(l))
+  Place.placeable(l) && trial.tiles(Place.tiles(l))
 
 def fresh(p: Part) -> Cell:
   match p:
