@@ -246,6 +246,17 @@ test('tiled exports of shrunk layouts join the copies as they were before shrink
     }
   });
 
+test('hub, bank and cryofluid layouts bring each item in through one part-full inlet',
+  { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
+    const generate = calculator(JSON.parse(readFileSync(calcData, 'utf8')), undefined, undefined, { backend: 'wasm' });
+    for (const hash of ['pyratite=36&p=serpulo', 'metaglass=24&p=serpulo', 'silicon=24&p=serpulo&nx=1', 'cryofluid=180&p=serpulo&raw=water']) {
+      const bp = await generate(hash);
+      for (const [item, ports] of Object.entries(bp.lay.ports.items)) {
+        assert.ok(ports.filter(p => p.rate < 30 - 1e-6).length <= 1, `${hash}: ${item}`);
+      }
+    }
+  });
+
 test('T5 modules needing two copies still offer one tiled export',
   { skip: !(existsSync(wasm) && existsSync(calcData)) && 'build site and blueprint WASM first' }, async () => {
     const generate = calculator(JSON.parse(readFileSync(calcData, 'utf8')), undefined, undefined, { backend: 'wasm' });
@@ -806,10 +817,11 @@ test('pulverizer banks take all their scrap through one inlet', {
 }, async () => {
   const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
   const { copies, lay } = await generate('sand=30&p=serpulo&use.sand=pulverizer&raw=scrap');
-  assert.equal(copies, 1);
-  assert.ok(lay.width * lay.height <= 16 * 6);
-  assert.equal(lay.ports.items.scrap.map(p => p.rate).join(), '30');
-  assert.equal(lay.ports.products.sand.rate, 30);
+  // Either one bank or a few small copies, each taking its scrap through one inlet.
+  assert.ok(lay.width * lay.height * copies <= 16 * 6);
+  assert.equal(lay.ports.items.scrap.filter(p => p.rate < 30 - 1e-6).length, 1);
+  assert.ok(Math.abs(lay.ports.items.scrap.reduce((n, p) => n + p.rate, 0) * copies - 30) < 1e-9);
+  assert.ok(Math.abs(lay.ports.products.sand.rate * copies - 30) < 1e-9);
 });
 
 test('spore press banks feed ten presses from one inlet', {

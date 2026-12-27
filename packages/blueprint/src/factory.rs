@@ -244,6 +244,15 @@ fn machine_area(fed: &Fed) -> f64 {
         .sum()
 }
 
+/// A hub keeps one part-full inlet per item. Phase fabric has its own purpose-built banks and is
+/// left to them.
+fn one_inlet_hub(lay: Lay, fed: &Fed) -> Option<Lay> {
+    if fed.stages.iter().any(|s| s.block == "phase-weaver") {
+        return Some(lay);
+    }
+    single_inlets(lay)
+}
+
 fn fits_schem(l: &Lay) -> bool {
     l.width.max(l.height) <= SCHEM_MAX
 }
@@ -2442,9 +2451,11 @@ impl Core {
         for _ in 0..rounds {
             let mut f = self.try_layout(&fed, copies, false)?;
             if self.banks && !self.erekir && self.overdrive.is_none() && self.generation().is_none() {
-                if let Some(lay) = crate::layout::wet_layout(&fed) {
+                if let Some(lay) = crate::layout::wet_layout(&fed)
+                    .filter(|l| copies == 1.0 || inlets_packed(l))
+                    .and_then(single_inlets)
+                {
                     if fits_schem(&lay)
-                        && (copies == 1.0 || inlets_packed(&lay))
                         && f.as_ref().is_none_or(|o| area(&lay) < area(&o.lay))
                     {
                         let phase = lay.phase;
@@ -2484,7 +2495,12 @@ impl Core {
                     no_excess: self.no_excess,
                     combine: self.combine,
                 };
-                if let Some(h) = self.memo.hub_anneal_pack(&fed, &opts).filter(|h| hub_inputs_fit(h, &fed)) {
+                if let Some(h) = self
+                    .memo
+                    .hub_anneal_pack(&fed, &opts)
+                    .and_then(|h| one_inlet_hub(h, &fed))
+                    .filter(|h| hub_inputs_fit(h, &fed))
+                {
                     if f.as_ref().is_none_or(|f| area(&h) < area(&f.lay)) {
                         let phase = h.phase;
                         f = Some(FactoryOut::with_phase(fed.clone(), h, phase, copies));
@@ -2648,7 +2664,10 @@ impl Core {
         let wet_production = plan.unit_lanes.is_empty()
             && (!first.liquids.is_empty() || first.products.values().any(|p| p.kind == "liquid"));
         let nn_combined = if hub_eligible && self.overdrive.is_none() && !wet_production {
-            self.memo.run_nn_packer(&first, self.jam_free, opts.wasm_seed).filter(|h| hub_inputs_fit(h, &first))
+            self.memo
+                .run_nn_packer(&first, self.jam_free, opts.wasm_seed)
+                .and_then(|h| one_inlet_hub(h, &first))
+                .filter(|h| hub_inputs_fit(h, &first))
         } else {
             None
         };
@@ -2659,7 +2678,10 @@ impl Core {
                 no_excess: self.no_excess,
                 combine: self.combine,
             };
-            self.memo.hub_anneal_pack(&first, &hub_opts).filter(|h| hub_inputs_fit(h, &first))
+            self.memo
+                .hub_anneal_pack(&first, &hub_opts)
+                .and_then(|h| one_inlet_hub(h, &first))
+                .filter(|h| hub_inputs_fit(h, &first))
         } else {
             None
         };
