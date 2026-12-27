@@ -86,7 +86,7 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
     // feed, and full inlets leave no slack for splitters. Stacked copies leave no room for either.
     let weaver_rows = !weaver_bank
         && lay.rows.as_ref().is_some_and(|rows| rows.len() == 1 && rows[0].block == "phase-weaver")
-        && lay.tiles.iter().any(|t| t.block == "unloader");
+        && lay.tiles.iter().any(|t| t.block == "unloader" && t.config.as_ref().is_some_and(|c| c.item.is_some()));
     if weaver_rows {
         return None;
     }
