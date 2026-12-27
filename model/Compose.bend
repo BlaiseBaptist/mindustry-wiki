@@ -2,6 +2,7 @@ import Base
 import ./Arith.bend as A
 import ./Machine.bend as M
 import ./Rate.bend as Rate
+import ./Ports.bend as P
 
 # Independent parts of a print.
 #
@@ -23,54 +24,7 @@ import ./Rate.bend as Rate
 # the whole stay those of the groups run alone as long as every such swap is
 # harmless, which `fair` tests on each tick.
 
-# ---- The machine with a list of ports ----
-
-# rate is per tick.
-type Port is Data:
-  Port{cell: Nat, item: M.Item, rate: Rate.Rate}
-
-# levels: each port's backlog, in units of 1 / den(rate), in port order.
-type Gen is Data:
-  Gen{cells: +List<M.Cell>, order: +List<Nat>, levels: +List<Nat>, clock: Nat, fault: Bool}
-
-type GAfter is Data:
-  GAfter{state: Gen, report: M.Report}
-
-type Tank is Data:
-  Tank{levels: +List<Nat>, coal: Nat, sand: Nat, work: M.Work}
-
-def coal_count(item: M.Item, n: Nat) -> Nat:
-  match item:
-    case M.Coal{}:
-      n
-    case o:
-      0n
-
-def sand_count(item: M.Item, n: Nat) -> Nat:
-  match item:
-    case M.Sand{}:
-      n
-    case o:
-      0n
-
-def tanked(+item: M.Item, level: Nat, +count: Nat, t: Tank) -> Tank:
-  match t:
-    case Tank{ls, c, s, w}:
-      Tank{level <> ls, Nat.add(coal_count(item, count), c), Nat.add(sand_count(item, count), s), w}
-
-def head_level(ls: +List<Nat>) -> Nat:
-  match ls:
-    case Nil{}:
-      0n
-    case Con{l, r}:
-      l
-
-def tail_levels(ls: +List<Nat>) -> +List<Nat>:
-  match ls:
-    case Nil{}:
-      Nil{}
-    case Con{l, r}:
-      r
+# ---- Fills ----
 
 def level_of(f: M.Fill) -> Nat:
   match f:
@@ -86,55 +40,6 @@ def work_of(f: M.Fill) -> M.Work:
   match f:
     case M.Fill{l, c, w}:
       w
-
-# Each port in turn, as Machine fills coal, then sand.
-def feed(ports: +List<Port>, +levels: +List<Nat>, w: M.Work) -> Tank:
-  match ports:
-    case Nil{}:
-      Tank{Nil{}, 0n, 0n, w}
-    case Con{Port{cell, +item, rate}, ps}:
-      +f = M.fill(M.Feed{Some{cell}, rate}, item, head_level(levels), w)
-      tanked(item, level_of(f), count_of(f), feed(ps, tail_levels(levels), work_of(f)))
-
-def pure_all(ports: +List<Port>, +cells: +List<M.Cell>) -> Bool:
-  match ports:
-    case Nil{}:
-      True{}
-    case Con{Port{cell, item, rate}, ps}:
-      M.port_pure(M.Feed{Some{cell}, rate}, item, cells) && pure_all(ps, cells)
-
-def gclose(+ports: +List<Port>, fault: Bool, clock: Nat, t: Tank) -> GAfter:
-  match t:
-    case Tank{levels, coal, sand, M.Work{+cells, done, todo, sold, wrong, lost}}:
-      +f = fault || (lost || (wrong || Bool.not(pure_all(ports, cells))))
-      GAfter{Gen{cells, List.reverse.go(&2, Nat, done, todo), levels, clock, f},
-        M.Report{M.deliver(f, sold), coal, sand}}
-
-def grun(+parts: +List<M.Part>, +clock: Nat, t: Tank) -> Tank:
-  match t:
-    case Tank{levels, coal, sand, w}:
-      Tank{levels, coal, sand, M.run(Nat.mul(4n, List.length(&2, M.Part, parts)), parts,
-        Nat.is_eq(clock, 0n), w)}
-
-# One tick.
-def gtick(+parts: +List<M.Part>, +ports: +List<Port>, s: Gen) -> GAfter:
-  match s:
-    case Gen{cells, order, levels, clock, fault}:
-      +c = M.later(clock)
-      gclose(ports, fault, c, grun(parts, c, feed(ports, levels, M.Work{cells, Nil{}, order, 0n, False{}, False{}})))
-
-def state_of(r: GAfter) -> Gen:
-  match r:
-    case GAfter{t, x}:
-      t
-
-def report_of(r: GAfter) -> M.Report:
-  match r:
-    case GAfter{t, x}:
-      x
-
-def gstep(+parts: +List<M.Part>, +ports: +List<Port>, s: Gen) -> Gen:
-  state_of(gtick(parts, ports, s))
 
 # ---- Groups ----
 
@@ -167,39 +72,6 @@ def keep(+g: +List<Bool>, +p: Bool, xs: +List<Nat>) -> +List<Nat>:
       Nil{}
     case Con{+i, t}:
       keep.put(has(g, p, i), i, keep(g, p, t))
-
-def keep_ports.put(b: Bool, q: Port, rest: +List<Port>) -> +List<Port>:
-  match b:
-    case True{}:
-      q <> rest
-    case False{}:
-      rest
-
-def port_cell(q: Port) -> Nat:
-  match q:
-    case Port{c, k, r}:
-      c
-
-def keep_ports(+g: +List<Bool>, +p: Bool, ps: +List<Port>) -> +List<Port>:
-  match ps:
-    case Nil{}:
-      Nil{}
-    case Con{+q, t}:
-      keep_ports.put(has(g, p, port_cell(q)), q, keep_ports(g, p, t))
-
-def keep_levels(+g: +List<Bool>, +p: Bool, ps: +List<Port>, +ls: +List<Nat>) -> +List<Nat>:
-  match ps:
-    case Nil{}:
-      Nil{}
-    case Con{q, t}:
-      keep.put(has(g, p, port_cell(q)), head_level(ls), keep_levels(g, p, t, tail_levels(ls)))
-
-# The state a group starts from when it runs alone: the same cells, its own
-# entries of the order and its own ports.
-def alone(+g: +List<Bool>, +p: Bool, +ports: +List<Port>, s: Gen) -> Gen:
-  match s:
-    case Gen{cells, order, levels, clock, fault}:
-      Gen{cells, keep(g, p, order), keep_levels(g, p, ports, levels), clock, fault}
 
 # ---- Closed groups ----
 
@@ -1912,3 +1784,459 @@ def run_rel(fuel: Nat, +fa: Nat, +fb: Nat, +parts: +List<M.Part>, +fire: Bool, +
           nwork(hb, parts, fire, a), nwork(Bool.not(hb), parts, fire, b), r,
           M.right(fair_visit(List.get(&2, M.Cell, wc, i), List.get(&2, M.Part, parts, i), i, fire, g, M.Work{wc, wd, rest, ws, ww, wl}),
             fair_run(f, parts, fire, g, V), fair), x, y, ct, cf))
+
+# ---- Ports.tick: feeds ----
+
+# A feed belongs to the side of the belt it fills. A feed with no belt places
+# nothing; it goes with side False, as cells beyond the mask do.
+def feed_has(+g: +List<Bool>, +p: Bool, f: P.Feed) -> Bool:
+  match f:
+    case P.Feed{Some{k}, s, it, r}:
+      has(g, p, k)
+    case P.Feed{None{}, s, it, r}:
+      M.same_bool(False{}, p)
+
+def kfeeds.put(b: Bool, f: P.Feed, rest: +List<P.Feed>) -> +List<P.Feed>:
+  match b:
+    case True{}:
+      f <> rest
+    case False{}:
+      rest
+
+def kfeeds(+g: +List<Bool>, +p: Bool, fs: +List<P.Feed>) -> +List<P.Feed>:
+  match fs:
+    case Nil{}:
+      Nil{}
+    case Con{+f, t}:
+      kfeeds.put(feed_has(g, p, f), f, kfeeds(g, p, t))
+
+# The backlogs of the side's feeds, in their order.
+def klevels(+g: +List<Bool>, +p: Bool, fs: +List<P.Feed>, +ls: +List<Nat>) -> +List<Nat>:
+  match fs:
+    case Nil{}:
+      Nil{}
+    case Con{+f, t}:
+      keep.put(feed_has(g, p, f), P.head0(ls), klevels(g, p, t, P.tail0(ls)))
+
+def same_flip(b: Bool, p: Bool) -> {Bool.not(M.same_bool(b, p)) == M.same_bool(b, Bool.not(p)) : Bool}:
+  flip(b, p)
+
+def feed_flip(+g: +List<Bool>, +p: Bool, f: P.Feed) -> {Bool.not(feed_has(g, p, f)) == feed_has(g, Bool.not(p), f) : Bool}:
+  match f:
+    case P.Feed{Some{k}, s, it, r}:
+      has_flip(g, p, k)
+    case P.Feed{None{}, s, it, r}:
+      flip(False{}, p)
+
+def feed_other(+g: +List<Bool>, +p: Bool, +f: P.Feed, h: Yes(feed_has(g, p, f))) -> No(feed_has(g, Bool.not(p), f)):
+  %feed_flip(g, p, f) : {_ == False{} : Bool}
+  %Equal.sym(Bool, feed_has(g, p, f), True{}, h) : {Bool.not(_) == False{} : Bool}
+  {==}
+
+def feed_side(+g: +List<Bool>, +f: P.Feed, e: {feed_has(g, True{}, f) == False{} : Bool}) -> Yes(feed_has(g, False{}, f)):
+  %feed_flip(g, True{}, f) : {_ == True{} : Bool}
+  %Equal.sym(Bool, feed_has(g, True{}, f), False{}, e) : {Bool.not(_) == True{} : Bool}
+  {==}
+
+def pfill_go_lift(n: Nat, +port: Nat, +side: Bool, +unit: Nat, +item: M.Item, f: M.Fill, +g: +List<Bool>, +p: Bool, +w: M.Work,
+  +ok: Yes(has(g, p, port))) ->
+    {liftF(g, p, w, P.fill.go(n, port, side, unit, item, f)) == P.fill.go(n, port, side, unit, item, liftF(g, p, w, f)) : M.Fill}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+r:
+      match f:
+        case M.Fill{+level, +count, +x}:
+          %exits_lift(Nat.is_le(unit, level), M.Into{port, side}, item, g, p, w, x, ok) :
+            {liftF(g, p, w, P.fill.go(1n+r, port, side, unit, item, M.Fill{level, count, x})) ==
+              P.fill.go(r, port, side, unit, item, M.fed(_, level, unit, count, lift(g, p, w, x))) : M.Fill}
+          %fed_lift(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, x), level, unit, count, g, p, w, x) :
+            {liftF(g, p, w, P.fill.go(1n+r, port, side, unit, item, M.Fill{level, count, x})) ==
+              P.fill.go(r, port, side, unit, item, _) : M.Fill}
+          pfill_go_lift(r, port, side, unit, item,
+            M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, x), level, unit, count, x), g, p, w, ok)
+
+def pfill_lift(f: P.Feed, +level: Nat, +g: +List<Bool>, +p: Bool, +w: M.Work, +x: M.Work, +ok: Yes(feed_has(g, p, f))) ->
+    {liftF(g, p, w, P.fill(f, level, x)) == P.fill(f, level, lift(g, p, w, x)) : M.Fill}:
+  match f:
+    case P.Feed{Some{+i}, +side, +item, +rate}:
+      %pfill_go_lift(3n, i, side, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, x}, g, p, w, ok) :
+        {liftF(g, p, w, P.fill(P.Feed{Some{i}, side, item, rate}, level, x)) == M.capped(Rate.den(rate), _) : M.Fill}
+      capped_lift(Rate.den(rate), P.fill.go(3n, i, side, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, x}),
+        g, p, w)
+    case P.Feed{None{}, side, item, +rate}:
+      capped_lift(Rate.den(rate), M.Fill{Nat.add(Rate.num(rate), level), 0n, x}, g, p, w)
+
+def len_pfill_go(r: Nat, +port: Nat, +side: Bool, +unit: Nat, +item: M.Item, f: M.Fill, -n: Nat, +h: LenF(f, n)) ->
+    LenF(P.fill.go(r, port, side, unit, item, f), n):
+  match r:
+    case 0n:
+      h
+    case 1n+q:
+      match f:
+        case M.Fill{+level, +count, +x}:
+          len_pfill_go(q, port, side, unit, item,
+            M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, x), level, unit, count, x), n,
+            len_fed(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, x), level, unit, count, x, n, h,
+              len_exits(Nat.is_le(unit, level), M.Into{port, side}, item, x, n, h)))
+
+def len_pfill(f: P.Feed, +level: Nat, +x: M.Work, -n: Nat, e: {lenw(x) == n : Nat}) -> LenF(P.fill(f, level, x), n):
+  match f:
+    case P.Feed{Some{+i}, +side, +item, +rate}:
+      len_capped(Rate.den(rate), P.fill.go(3n, i, side, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, x}), n,
+        len_pfill_go(3n, i, side, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, x}, n, e))
+    case P.Feed{None{}, side, item, +rate}:
+      e
+
+def FillRel(+g: +List<Bool>, +p: Bool, +fw: M.Fill, +fv: M.Fill, +u: M.Work) -> Data:
+  M.Both(StepRel(g, p, work_of(fw), work_of(fv), u),
+    M.Both({level_of(fw) == level_of(fv) : Nat}, {count_of(fw) == count_of(fv) : Nat}))
+
+def fill_r(r: M.Fill, +g: +List<Bool>, +p: Bool, +w: M.Work, +v: M.Work, +u: M.Work, ok: StepRel(g, p, w, v, u),
+  lr: LenF(r, lenw(w))) -> FillRel(g, p, liftF(g, p, w, r), liftF(g, p, v, r), u):
+  match r:
+    case M.Fill{l, c, +y}:
+      (step_rel(g, p, w, v, u, y, ok, lr), ({==}, {==}))
+
+# A feed of the side, in the whole and in the side alone.
+def fill_step(+f: P.Feed, +lvl: Nat, +g: +List<Bool>, +p: Bool, +w: M.Work, +v: M.Work, +u: M.Work,
+  +ok: StepRel(g, p, w, v, u), +fh: Yes(feed_has(g, p, f))) -> FillRel(g, p, P.fill(f, lvl, w), P.fill(f, lvl, v), u):
+  (+hvc, rest0) = ok
+  +ew = lift_base(g, p, w, cells_of(w), over_self(cells_of(w), g, p))
+  +ev = lift_base(g, p, v, cells_of(w), hvc)
+  %ew : FillRel(g, p, P.fill(f, lvl, _), P.fill(f, lvl, v), u)
+  %ev : FillRel(g, p, P.fill(f, lvl, lift(g, p, w, blank(cells_of(w)))), P.fill(f, lvl, _), u)
+  %pfill_lift(f, lvl, g, p, w, blank(cells_of(w)), fh) : FillRel(g, p, _, P.fill(f, lvl, lift(g, p, v, blank(cells_of(w)))), u)
+  %pfill_lift(f, lvl, g, p, v, blank(cells_of(w)), fh) : FillRel(g, p, liftF(g, p, w, P.fill(f, lvl, blank(cells_of(w)))), _, u)
+  fill_r(P.fill(f, lvl, blank(cells_of(w))), g, p, w, v, u, ok, len_pfill(f, lvl, blank(cells_of(w)), len(cells_of(w)), {==}))
+
+# ---- Ports.tick: the feeds in turn ----
+
+def plevels(p: P.Pour) -> +List<Nat>:
+  match p:
+    case P.Pour{l, c, s, w}:
+      l
+
+def pcoal(p: P.Pour) -> Nat:
+  match p:
+    case P.Pour{l, c, s, w}:
+      c
+
+def psand(p: P.Pour) -> Nat:
+  match p:
+    case P.Pour{l, c, s, w}:
+      s
+
+def is_coal(i: M.Item) -> Bool:
+  match i:
+    case M.Coal{}:
+      True{}
+    case o:
+      False{}
+
+def is_sand(i: M.Item) -> Bool:
+  match i:
+    case M.Sand{}:
+      True{}
+    case o:
+      False{}
+
+def addk(sel: Bool, k: Nat, c: Nat) -> Nat:
+  match sel:
+    case True{}:
+      P.plus(k, c)
+    case False{}:
+      c
+
+def absorb_eq(f: M.Fill, acc: P.Pour, item: M.Item) ->
+    {P.absorb(f, acc, item) == P.Pour{app(plevels(acc), [level_of(f)]), addk(is_coal(item), count_of(f), pcoal(acc)),
+      addk(is_sand(item), count_of(f), psand(acc)), work_of(f)} : P.Pour}:
+  match f acc item:
+    case M.Fill{l, c, w} P.Pour{ls, co, sa, old} M.Coal{}:
+      {==}
+    case M.Fill{l, c, w} P.Pour{ls, co, sa, old} M.Sand{}:
+      {==}
+    case M.Fill{l, c, w} P.Pour{ls, co, sa, old} M.Silicon{}:
+      {==}
+
+def plus_assoc(+a: Nat, +b: Nat, c: Nat) -> {P.plus(a, P.plus(b, c)) == P.plus(P.plus(a, b), c) : Nat}:
+  match c:
+    case 0n:
+      {==}
+    case 1n++x:
+      A.succ_cong(P.plus(a, P.plus(b, x)), P.plus(P.plus(a, b), x), plus_assoc(a, b, x))
+
+def plus_zl(a: Nat) -> {P.plus(0n, a) == a : Nat}:
+  match a:
+    case 0n:
+      {==}
+    case 1n++x:
+      A.succ_cong(P.plus(0n, x), x, plus_zl(x))
+
+def plus_sl(+a: Nat, b: Nat) -> {P.plus(1n+a, b) == 1n+P.plus(a, b) : Nat}:
+  match b:
+    case 0n:
+      {==}
+    case 1n++x:
+      A.succ_cong(P.plus(1n+a, x), 1n+P.plus(a, x), plus_sl(a, x))
+
+def plus_comm(+a: Nat, b: Nat) -> {P.plus(a, b) == P.plus(b, a) : Nat}:
+  match b:
+    case 0n:
+      Equal.sym(Nat, P.plus(0n, a), a, plus_zl(a))
+    case 1n++x:
+      Equal.trans(Nat, 1n+P.plus(a, x), 1n+P.plus(x, a), P.plus(1n+x, a),
+        A.succ_cong(P.plus(a, x), P.plus(x, a), plus_comm(a, x)),
+        Equal.sym(Nat, P.plus(1n+x, a), 1n+P.plus(x, a), plus_sl(x, a)))
+
+def plus_swap(+k: Nat, +a: Nat, +b: Nat) -> {P.plus(k, P.plus(a, b)) == P.plus(a, P.plus(k, b)) : Nat}:
+  Equal.trans(Nat, P.plus(k, P.plus(a, b)), P.plus(P.plus(k, a), b), P.plus(a, P.plus(k, b)),
+    plus_assoc(k, a, b),
+    Equal.trans(Nat, P.plus(P.plus(k, a), b), P.plus(P.plus(a, k), b), P.plus(a, P.plus(k, b)),
+      Equal.cong(Nat, Nat, x => P.plus(x, b), P.plus(k, a), P.plus(a, k), plus_comm(k, a)),
+      Equal.sym(Nat, P.plus(a, P.plus(k, b)), P.plus(P.plus(a, k), b), plus_assoc(a, k, b))))
+
+def addk_t(sel: Bool, +k: Nat, +cw: Nat, +ca: Nat, +cb: Nat, e: {cw == P.plus(ca, cb) : Nat}) ->
+    {addk(sel, k, cw) == P.plus(addk(sel, k, ca), cb) : Nat}:
+  match sel:
+    case True{}:
+      Equal.trans(Nat, P.plus(k, cw), P.plus(k, P.plus(ca, cb)), P.plus(P.plus(k, ca), cb),
+        Equal.cong(Nat, Nat, x => P.plus(k, x), cw, P.plus(ca, cb), e), plus_assoc(k, ca, cb))
+    case False{}:
+      e
+
+def addk_f(sel: Bool, +k: Nat, +cw: Nat, +ca: Nat, +cb: Nat, e: {cw == P.plus(ca, cb) : Nat}) ->
+    {addk(sel, k, cw) == P.plus(ca, addk(sel, k, cb)) : Nat}:
+  match sel:
+    case True{}:
+      Equal.trans(Nat, P.plus(k, cw), P.plus(k, P.plus(ca, cb)), P.plus(ca, P.plus(k, cb)),
+        Equal.cong(Nat, Nat, x => P.plus(k, x), cw, P.plus(ca, cb), e), plus_swap(k, ca, cb))
+    case False{}:
+      e
+
+def lenN(xs: +List<Nat>) -> Nat:
+  List.length(&2, Nat, xs)
+
+def lenP(fs: +List<P.Feed>) -> Nat:
+  List.length(&2, P.Feed, fs)
+
+def appP(fs: +List<P.Feed>, gs: +List<P.Feed>) -> +List<P.Feed>:
+  List.append(&2, P.Feed, fs, gs)
+
+def len_snoc_n(xs: +List<Nat>, +y: Nat) -> {lenN(app(xs, [y])) == 1n+lenN(xs) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{x, +t}:
+      A.succ_cong(lenN(app(t, [y])), 1n+lenN(t), len_snoc_n(t, y))
+
+def len_snoc_f(fs: +List<P.Feed>, +y: P.Feed) -> {lenP(appP(fs, [y])) == 1n+lenP(fs) : Nat}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{x, +t}:
+      A.succ_cong(lenP(appP(t, [y])), 1n+lenP(t), len_snoc_f(t, y))
+
+def appP_nil(fs: +List<P.Feed>) -> {appP(fs, Nil{}) == fs : +List<P.Feed>}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      Equal.cong(+List<P.Feed>, +List<P.Feed>, r => x <> r, appP(t, Nil{}), t, appP_nil(t))
+
+def appP_snoc(d: +List<P.Feed>, +f: P.Feed, +r: +List<P.Feed>) -> {appP(appP(d, [f]), r) == appP(d, f <> r) : +List<P.Feed>}:
+  match d:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      Equal.cong(+List<P.Feed>, +List<P.Feed>, z => x <> z, appP(appP(t, [f]), r), appP(t, f <> r), appP_snoc(t, f, r))
+
+def kl_snoc(+g: +List<Bool>, +p: Bool, done: +List<P.Feed>, +f: P.Feed, lw: +List<Nat>, +l: Nat,
+  e: {lenN(lw) == lenP(done) : Nat}) ->
+    {klevels(g, p, appP(done, [f]), app(lw, [l])) == app(klevels(g, p, done, lw), keep.put(feed_has(g, p, f), l, Nil{})) : +List<Nat>}:
+  match done lw:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{x, t}:
+      Empty.absurd({klevels(g, p, appP(Nil{}, [f]), app(x <> t, [l])) ==
+        app(klevels(g, p, Nil{}, x <> t), keep.put(feed_has(g, p, f), l, Nil{})) : +List<Nat>}, A.succ_zero(lenN(t), e))
+    case Con{d, ds} Nil{}:
+      Empty.absurd({klevels(g, p, appP(d <> ds, [f]), app(Nil{}, [l])) ==
+        app(klevels(g, p, d <> ds, Nil{}), keep.put(feed_has(g, p, f), l, Nil{})) : +List<Nat>}, A.zero_succ(lenP(ds), e))
+    case Con{+d, +ds} Con{+x, +xs}:
+      Equal.trans(+List<Nat>, keep.put(feed_has(g, p, d), x, klevels(g, p, appP(ds, [f]), app(xs, [l]))),
+        keep.put(feed_has(g, p, d), x, app(klevels(g, p, ds, xs), keep.put(feed_has(g, p, f), l, Nil{}))),
+        app(keep.put(feed_has(g, p, d), x, klevels(g, p, ds, xs)), keep.put(feed_has(g, p, f), l, Nil{})),
+        Equal.cong(+List<Nat>, +List<Nat>, r => keep.put(feed_has(g, p, d), x, r),
+          klevels(g, p, appP(ds, [f]), app(xs, [l])), app(klevels(g, p, ds, xs), keep.put(feed_has(g, p, f), l, Nil{})),
+          kl_snoc(g, p, ds, f, xs, l, A.succ_inj(lenN(xs), lenP(ds), e))),
+        put_app(feed_has(g, p, d), x, klevels(g, p, ds, xs), keep.put(feed_has(g, p, f), l, Nil{})))
+
+# The feeds done so far: the work related, each side's backlogs those of its
+# feeds, coal and sand placed adding up.
+def AccRel(+g: +List<Bool>, +done: +List<P.Feed>, +pw: P.Pour, +pa: P.Pour, +pb: P.Pour) -> Data:
+  M.Both(Rel(g, P.work_of(pw), P.work_of(pa), P.work_of(pb)),
+  M.Both({plevels(pa) == klevels(g, True{}, done, plevels(pw)) : +List<Nat>},
+  M.Both({plevels(pb) == klevels(g, False{}, done, plevels(pw)) : +List<Nat>},
+  M.Both({lenN(plevels(pw)) == lenP(done) : Nat},
+  M.Both({pcoal(pw) == P.plus(pcoal(pa), pcoal(pb)) : Nat},
+    {psand(pw) == P.plus(psand(pa), psand(pb)) : Nat})))))
+
+def lev_in(+g: +List<Bool>, +p: Bool, +done: +List<P.Feed>, +f: P.Feed, +lw: +List<Nat>, +la: +List<Nat>, +lfw: Nat, +lfa: Nat,
+  hl: {la == klevels(g, p, done, lw) : +List<Nat>}, el: {lfw == lfa : Nat}, hlen: {lenN(lw) == lenP(done) : Nat},
+  fh: Yes(feed_has(g, p, f))) ->
+    {app(la, [lfa]) == klevels(g, p, appP(done, [f]), app(lw, [lfw])) : +List<Nat>}:
+  %Equal.sym(+List<Nat>, klevels(g, p, appP(done, [f]), app(lw, [lfw])),
+      app(klevels(g, p, done, lw), keep.put(feed_has(g, p, f), lfw, Nil{})), kl_snoc(g, p, done, f, lw, lfw, hlen)) :
+    {app(la, [lfa]) == _ : +List<Nat>}
+  %Equal.sym(Bool, feed_has(g, p, f), True{}, fh) : {app(la, [lfa]) == app(klevels(g, p, done, lw), keep.put(_, lfw, Nil{})) : +List<Nat>}
+  %Equal.sym(+List<Nat>, la, klevels(g, p, done, lw), hl) : {app(_, [lfa]) == app(klevels(g, p, done, lw), [lfw]) : +List<Nat>}
+  %el : {app(klevels(g, p, done, lw), [_]) == app(klevels(g, p, done, lw), [lfw]) : +List<Nat>}
+  {==}
+
+def lev_out(+g: +List<Bool>, +p: Bool, +done: +List<P.Feed>, +f: P.Feed, +lw: +List<Nat>, +lb: +List<Nat>, +lfw: Nat,
+  hl: {lb == klevels(g, p, done, lw) : +List<Nat>}, hlen: {lenN(lw) == lenP(done) : Nat}, fh: No(feed_has(g, p, f))) ->
+    {lb == klevels(g, p, appP(done, [f]), app(lw, [lfw])) : +List<Nat>}:
+  %Equal.sym(+List<Nat>, klevels(g, p, appP(done, [f]), app(lw, [lfw])),
+      app(klevels(g, p, done, lw), keep.put(feed_has(g, p, f), lfw, Nil{})), kl_snoc(g, p, done, f, lw, lfw, hlen)) :
+    {lb == _ : +List<Nat>}
+  %Equal.sym(Bool, feed_has(g, p, f), False{}, fh) : {lb == app(klevels(g, p, done, lw), keep.put(_, lfw, Nil{})) : +List<Nat>}
+  %Equal.sym(+List<Nat>, app(klevels(g, p, done, lw), Nil{}), klevels(g, p, done, lw), app_nil(klevels(g, p, done, lw))) :
+    {lb == _ : +List<Nat>}
+  hl
+
+def len_step(+done: +List<P.Feed>, +f: P.Feed, +lw: +List<Nat>, +l: Nat, hlen: {lenN(lw) == lenP(done) : Nat}) ->
+    {lenN(app(lw, [l])) == lenP(appP(done, [f])) : Nat}:
+  Equal.trans(Nat, lenN(app(lw, [l])), 1n+lenN(lw), lenP(appP(done, [f])), len_snoc_n(lw, l),
+    Equal.trans(Nat, 1n+lenN(lw), 1n+lenP(done), lenP(appP(done, [f])), A.succ_cong(lenN(lw), lenP(done), hlen),
+      Equal.sym(Nat, lenP(appP(done, [f])), 1n+lenP(done), len_snoc_f(done, f))))
+
+# A feed of side True.
+def acc_t(+g: +List<Bool>, +done: +List<P.Feed>, +f: P.Feed, +pw: P.Pour, +pa: P.Pour, +pb: P.Pour, H: AccRel(g, done, pw, pa, pb),
+  +fw: M.Fill, +fa: M.Fill, fr: FillRel(g, True{}, fw, fa, P.work_of(pb)), +fh: Yes(feed_has(g, True{}, f))) ->
+    AccRel(g, appP(done, [f]), P.absorb(fw, pw, P.item_of(f)), P.absorb(fa, pa, P.item_of(f)), pb):
+  (hr, h1) = H
+  (hla, h2) = h1
+  (hlb, h3) = h2
+  (+hlen, h4) = h3
+  (hco, hsa) = h4
+  (sr, f1) = fr
+  (el, ec) = f1
+  %Equal.sym(P.Pour, P.absorb(fw, pw, P.item_of(f)), P.Pour{app(plevels(pw), [level_of(fw)]),
+      addk(is_coal(P.item_of(f)), count_of(fw), pcoal(pw)), addk(is_sand(P.item_of(f)), count_of(fw), psand(pw)), work_of(fw)},
+      absorb_eq(fw, pw, P.item_of(f))) :
+    AccRel(g, appP(done, [f]), _, P.absorb(fa, pa, P.item_of(f)), pb)
+  %Equal.sym(P.Pour, P.absorb(fa, pa, P.item_of(f)), P.Pour{app(plevels(pa), [level_of(fa)]),
+      addk(is_coal(P.item_of(f)), count_of(fa), pcoal(pa)), addk(is_sand(P.item_of(f)), count_of(fa), psand(pa)), work_of(fa)},
+      absorb_eq(fa, pa, P.item_of(f))) :
+    AccRel(g, appP(done, [f]), P.Pour{app(plevels(pw), [level_of(fw)]),
+      addk(is_coal(P.item_of(f)), count_of(fw), pcoal(pw)), addk(is_sand(P.item_of(f)), count_of(fw), psand(pw)), work_of(fw)}, _, pb)
+  %ec : AccRel(g, appP(done, [f]), P.Pour{app(plevels(pw), [level_of(fw)]),
+      addk(is_coal(P.item_of(f)), count_of(fw), pcoal(pw)), addk(is_sand(P.item_of(f)), count_of(fw), psand(pw)), work_of(fw)},
+    P.Pour{app(plevels(pa), [level_of(fa)]),
+      addk(is_coal(P.item_of(f)), _, pcoal(pa)), addk(is_sand(P.item_of(f)), _, psand(pa)), work_of(fa)}, pb)
+  (sr,
+   (lev_in(g, True{}, done, f, plevels(pw), plevels(pa), level_of(fw), level_of(fa), hla, el, hlen, fh),
+    (lev_out(g, False{}, done, f, plevels(pw), plevels(pb), level_of(fw), hlb, hlen, feed_other(g, True{}, f, fh)),
+     (len_step(done, f, plevels(pw), level_of(fw), hlen),
+      (addk_t(is_coal(P.item_of(f)), count_of(fw), pcoal(pw), pcoal(pa), pcoal(pb), hco),
+       addk_t(is_sand(P.item_of(f)), count_of(fw), psand(pw), psand(pa), psand(pb), hsa))))))
+
+# A feed of side False.
+def acc_f(+g: +List<Bool>, +done: +List<P.Feed>, +f: P.Feed, +pw: P.Pour, +pa: P.Pour, +pb: P.Pour, H: AccRel(g, done, pw, pa, pb),
+  +fw: M.Fill, +fb: M.Fill, fr: FillRel(g, False{}, fw, fb, P.work_of(pa)), +fh: Yes(feed_has(g, False{}, f))) ->
+    AccRel(g, appP(done, [f]), P.absorb(fw, pw, P.item_of(f)), pa, P.absorb(fb, pb, P.item_of(f))):
+  (hr, h1) = H
+  (hla, h2) = h1
+  (hlb, h3) = h2
+  (+hlen, h4) = h3
+  (hco, hsa) = h4
+  (sr, f1) = fr
+  (el, ec) = f1
+  %Equal.sym(P.Pour, P.absorb(fw, pw, P.item_of(f)), P.Pour{app(plevels(pw), [level_of(fw)]),
+      addk(is_coal(P.item_of(f)), count_of(fw), pcoal(pw)), addk(is_sand(P.item_of(f)), count_of(fw), psand(pw)), work_of(fw)},
+      absorb_eq(fw, pw, P.item_of(f))) :
+    AccRel(g, appP(done, [f]), _, pa, P.absorb(fb, pb, P.item_of(f)))
+  %Equal.sym(P.Pour, P.absorb(fb, pb, P.item_of(f)), P.Pour{app(plevels(pb), [level_of(fb)]),
+      addk(is_coal(P.item_of(f)), count_of(fb), pcoal(pb)), addk(is_sand(P.item_of(f)), count_of(fb), psand(pb)), work_of(fb)},
+      absorb_eq(fb, pb, P.item_of(f))) :
+    AccRel(g, appP(done, [f]), P.Pour{app(plevels(pw), [level_of(fw)]),
+      addk(is_coal(P.item_of(f)), count_of(fw), pcoal(pw)), addk(is_sand(P.item_of(f)), count_of(fw), psand(pw)), work_of(fw)}, pa, _)
+  %ec : AccRel(g, appP(done, [f]), P.Pour{app(plevels(pw), [level_of(fw)]),
+      addk(is_coal(P.item_of(f)), count_of(fw), pcoal(pw)), addk(is_sand(P.item_of(f)), count_of(fw), psand(pw)), work_of(fw)}, pa,
+    P.Pour{app(plevels(pb), [level_of(fb)]),
+      addk(is_coal(P.item_of(f)), _, pcoal(pb)), addk(is_sand(P.item_of(f)), _, psand(pb)), work_of(fb)})
+  (unturn(g, work_of(fw), P.work_of(pa), work_of(fb), sr),
+   (lev_out(g, True{}, done, f, plevels(pw), plevels(pa), level_of(fw), hla, hlen, feed_other(g, False{}, f, fh)),
+    (lev_in(g, False{}, done, f, plevels(pw), plevels(pb), level_of(fw), level_of(fb), hlb, el, hlen, fh),
+     (len_step(done, f, plevels(pw), level_of(fw), hlen),
+      (addk_f(is_coal(P.item_of(f)), count_of(fw), pcoal(pw), pcoal(pa), pcoal(pb), hco),
+       addk_f(is_sand(P.item_of(f)), count_of(fw), psand(pw), psand(pa), psand(pb), hsa))))))
+
+def nacc(hb: Bool, +f: P.Feed, +lvl: Nat, +acc: P.Pour) -> P.Pour:
+  match hb:
+    case True{}:
+      P.absorb(P.fill(f, lvl, P.work_of(acc)), acc, P.item_of(f))
+    case False{}:
+      acc
+
+def pour_pre(+g: +List<Bool>, +f: P.Feed, hb: Bool, +e: {feed_has(g, True{}, f) == hb : Bool}, +done: +List<P.Feed>, +lvl: Nat,
+  +pw: P.Pour, +pa: P.Pour, +pb: P.Pour, +H: AccRel(g, done, pw, pa, pb)) ->
+    AccRel(g, appP(done, [f]), P.absorb(P.fill(f, lvl, P.work_of(pw)), pw, P.item_of(f)), nacc(hb, f, lvl, pa),
+      nacc(Bool.not(hb), f, lvl, pb)):
+  match hb:
+    case True{}:
+      (hr, rest0) = H
+      acc_t(g, done, f, pw, pa, pb, H, P.fill(f, lvl, P.work_of(pw)), P.fill(f, lvl, P.work_of(pa)),
+        fill_step(f, lvl, g, True{}, P.work_of(pw), P.work_of(pa), P.work_of(pb), hr, e), e)
+    case False{}:
+      (hr, rest0) = H
+      acc_f(g, done, f, pw, pa, pb, H, P.fill(f, lvl, P.work_of(pw)), P.fill(f, lvl, P.work_of(pb)),
+        fill_step(f, lvl, g, False{}, P.work_of(pw), P.work_of(pb), P.work_of(pa),
+          turn(g, P.work_of(pw), P.work_of(pa), P.work_of(pb), hr), feed_side(g, f, e)),
+        feed_side(g, f, e))
+
+def eq_side(+g: +List<Bool>, +p: Bool, +f: P.Feed, hb: Bool, +e: {feed_has(g, p, f) == hb : Bool}, +rest: +List<P.Feed>,
+  +ls: +List<Nat>, +pa: P.Pour) ->
+    {P.pour(kfeeds(g, p, rest), klevels(g, p, rest, P.tail0(ls)), nacc(hb, f, P.head0(ls), pa)) ==
+      P.pour(kfeeds(g, p, f <> rest), klevels(g, p, f <> rest, ls), pa) : P.Pour}:
+  match hb:
+    case True{}:
+      %Equal.sym(Bool, feed_has(g, p, f), True{}, e) :
+        {P.pour(kfeeds(g, p, rest), klevels(g, p, rest, P.tail0(ls)), nacc(True{}, f, P.head0(ls), pa)) ==
+          P.pour(kfeeds.put(_, f, kfeeds(g, p, rest)), keep.put(_, P.head0(ls), klevels(g, p, rest, P.tail0(ls))), pa) : P.Pour}
+      {==}
+    case False{}:
+      %Equal.sym(Bool, feed_has(g, p, f), False{}, e) :
+        {P.pour(kfeeds(g, p, rest), klevels(g, p, rest, P.tail0(ls)), nacc(False{}, f, P.head0(ls), pa)) ==
+          P.pour(kfeeds.put(_, f, kfeeds(g, p, rest)), keep.put(_, P.head0(ls), klevels(g, p, rest, P.tail0(ls))), pa) : P.Pour}
+      {==}
+
+def not_cong(+a: Bool, +b: Bool, e: {a == b : Bool}) -> {Bool.not(a) == Bool.not(b) : Bool}:
+  Equal.cong(Bool, Bool, x => Bool.not(x), a, b, e)
+
+# All feeds: each side alone pours its own feeds, and they add up.
+def pour_rel(fs: +List<P.Feed>, +g: +List<Bool>, +done: +List<P.Feed>, +ls: +List<Nat>, +pw: P.Pour, +pa: P.Pour, +pb: P.Pour,
+  H: AccRel(g, done, pw, pa, pb)) ->
+    AccRel(g, appP(done, fs), P.pour(fs, ls, pw), P.pour(kfeeds(g, True{}, fs), klevels(g, True{}, fs, ls), pa),
+      P.pour(kfeeds(g, False{}, fs), klevels(g, False{}, fs, ls), pb)):
+  match fs:
+    case Nil{}:
+      %Equal.sym(+List<P.Feed>, appP(done, Nil{}), done, appP_nil(done)) : AccRel(g, _, pw, pa, pb)
+      H
+    case Con{+f, +rest}:
+      +hb = feed_has(g, True{}, f)
+      +lvl = P.head0(ls)
+      %appP_snoc(done, f, rest) : AccRel(g, _, P.pour(f <> rest, ls, pw),
+        P.pour(kfeeds(g, True{}, f <> rest), klevels(g, True{}, f <> rest, ls), pa),
+        P.pour(kfeeds(g, False{}, f <> rest), klevels(g, False{}, f <> rest, ls), pb))
+      %eq_side(g, True{}, f, hb, {==}, rest, ls, pa) : AccRel(g, appP(appP(done, [f]), rest), P.pour(f <> rest, ls, pw), _,
+        P.pour(kfeeds(g, False{}, f <> rest), klevels(g, False{}, f <> rest, ls), pb))
+      %eq_side(g, False{}, f, Bool.not(hb),
+          Equal.trans(Bool, feed_has(g, False{}, f), Bool.not(feed_has(g, True{}, f)), Bool.not(hb),
+            Equal.sym(Bool, Bool.not(feed_has(g, True{}, f)), feed_has(g, False{}, f), feed_flip(g, True{}, f)), {==}),
+          rest, ls, pb) :
+        AccRel(g, appP(appP(done, [f]), rest), P.pour(f <> rest, ls, pw),
+          P.pour(kfeeds(g, True{}, rest), klevels(g, True{}, rest, P.tail0(ls)), nacc(hb, f, lvl, pa)), _)
+      pour_rel(rest, g, appP(done, [f]), P.tail0(ls), P.absorb(P.fill(f, lvl, P.work_of(pw)), pw, P.item_of(f)),
+        nacc(hb, f, lvl, pa), nacc(Bool.not(hb), f, lvl, pb), pour_pre(g, f, hb, {==}, done, lvl, pw, pa, pb, H))
