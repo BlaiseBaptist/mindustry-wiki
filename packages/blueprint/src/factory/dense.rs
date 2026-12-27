@@ -20,6 +20,9 @@ fn can_tile(lay: &Lay, copies: f64) -> bool {
 
 impl Core {
     fn dense_lay(&self, fed: &Fed) -> Option<Lay> {
+        if let Some(od) = self.fuel_od(fed) {
+            return crate::layout::boosted_alloy(fed, &od).or_else(|| crate::layout::boosted_fabric(fed, &od)).filter(|l| fits_schem(l) && inlets_packed(l));
+        }
         [
             crate::layout::spore_strip(fed),
             crate::layout::blast_module(fed),
@@ -63,7 +66,6 @@ impl Core {
     pub(super) fn prefer_dense(&self, winner: FactoryOut) -> FactoryOut {
         let opts = &self.ctx.opts;
         if !self.serpulo_only
-            || self.overdrive.is_some()
             || opts.generation.is_some()
             || opts.input_vault
             || winner.copies > 64.0

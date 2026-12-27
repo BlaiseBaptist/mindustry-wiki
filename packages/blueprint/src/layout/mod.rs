@@ -14,6 +14,8 @@ mod alloys;
 pub(crate) use alloys::alloy_module;
 mod blast;
 pub(crate) use blast::blast_module;
+mod boosted;
+pub(crate) use boosted::{boosted_alloy, boosted_fabric};
 mod bus;
 mod compact;
 mod ctx;
@@ -96,6 +98,8 @@ enum Row {
     Fabric(fabric::Fabric),
     /// Columns of pyratite mixers.
     Pyratite(i32),
+    Boosted(boosted::Boosted),
+    Weavers(boosted::Weavers),
     Pumps,
     Extractors,
     Melters,
@@ -459,6 +463,8 @@ fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<
         Some(Row::Pyratite(columns)) => return c.pyratite_rows(columns).map(Some),
         Some(Row::Mixers(mixers)) => return mixers.place(&mut c).map(Some),
         Some(Row::Alloys(alloys)) => return alloys.place(&mut c).map(Some),
+        Some(Row::Weavers(block)) => return block.place(&mut c).map(Some),
+        Some(Row::Boosted(block)) => return block.place(&mut c).map(Some),
         Some(Row::Fabric(fabric)) => return fabric.place(&mut c).map(Some),
         Some(Row::Pumps) => {
             c.pump_row()?;

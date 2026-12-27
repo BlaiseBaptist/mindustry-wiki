@@ -21,31 +21,33 @@ test('WASM calculator makes and encodes a factory', { skip: !existsSync(wasm) &&
 });
 
 const gameData = (process.env.SITE ?? 'build/site') + '/calc/data.json';
-test('folded surge banks keep on-site silicon and exact raw feeds in both outlet modes', {
+test('surge banks make their own silicon and take each raw item through one inlet in both outlet modes', {
   skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
 }, async () => {
   const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
   const inputs = { coal: 3, sand: 6, copper: 3, lead: 4, titanium: 2 };
-  for (const [rate, count, maxArea] of [[16, 2, 495], [24, 3, 495]]) {
+  for (const [rate, maxTiles] of [[16, 616], [24, 924], [45, 1540]]) {
     for (const mode of ['', '&nx=1']) {
+      const name = `surge-alloy=${rate}${mode}`;
       const { copies, lay } = await generate(`surge-alloy=${rate}&p=serpulo${mode}`);
-      assert.equal(copies, count);
-      assert.ok(lay.width * lay.height <= maxArea);
-      assert.ok(lay.tiles.some(t => t.block === 'silicon-smelter'));
+      assert.ok(lay.width * lay.height * copies <= maxTiles, name);
       const { items, products, excess } = lay.ports;
-      assert.equal(excess, null);
-      assert.equal(products['surge-alloy'].rate * copies, rate);
-      assert.deepEqual(Object.keys(items).sort(), Object.keys(inputs).sort());
+      assert.equal(excess, null, name);
+      assert.ok(Math.abs(products['surge-alloy'].rate * copies - rate) < 1e-9, name);
+      assert.deepEqual(Object.keys(items).sort(), Object.keys(inputs).sort(), name);
       for (const [item, factor] of Object.entries(inputs)) {
-        const total = items[item].reduce((s, p) => s + p.rate, 0);
-        assert.ok(Math.abs(total * copies - rate * factor) < 1e-9);
+        assert.equal(items[item].length, 1, `${name} ${item}`);
+        assert.ok(items[item][0].rate <= 30 + 1e-9, `${name} ${item}`);
+        assert.ok(Math.abs(items[item][0].rate * copies - rate * factor) < 1e-9, `${name} ${item}`);
       }
+      const count = block => lay.tiles.filter(t => t.block === block).length;
+      assert.ok(count('surge-smelter') * 0.8 >= rate / copies - 1e-9, name);
+      assert.ok(count('silicon-smelter') * 1.5 >= 3 * rate / copies - 1e-9, name);
     }
   }
   const fallback = await generate('surge-alloy=11&p=serpulo&nx=1');
-  assert.equal(fallback.copies, 2);
-  assert.equal(fallback.tiled.copies, 2);
   assert.equal(fallback.tiled.lay.ports.excess, null);
+  assert.ok(Math.abs(fallback.tiled.lay.ports.products['surge-alloy'].rate - 11) < 1e-9);
 });
 
 test('fractional ground T5 trees size banks and meter their raw inputs at the requested rate', {
