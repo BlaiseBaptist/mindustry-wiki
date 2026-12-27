@@ -68,6 +68,8 @@ pub struct Module<'a> {
     pub height: i32,
     /// Finished units per second.
     pub rate: f64,
+    /// Hand-made relays between modules, which the shrinker must not rearrange.
+    fixed: bool,
     parts: Vec<(char, Vec<i32>, Option<&'a str>)>,
     feeds: Vec<Feed<'a>>,
 }
@@ -79,9 +81,13 @@ fn parse(line: &str) -> Option<(&str, Module<'_>)> {
     let width = words.next()?.parse().ok()?;
     let height = words.next()?.parse().ok()?;
     let rate = words.next()?.parse::<f64>().ok()? / 60.0;
-    let (mut parts, mut feeds) = (vec![], vec![]);
+    let (mut parts, mut feeds, mut fixed) = (vec![], vec![], false);
     for word in words {
         let (kind, rest) = word.split_once(':')?;
+        if kind == "X" {
+            fixed = true;
+            continue;
+        }
         let fields: Vec<&str> = rest.split(',').collect();
         let ints = |f: &[&str]| f.iter().map(|v| v.parse::<i32>().ok()).collect::<Option<Vec<_>>>();
         if kind == "I" {
@@ -108,6 +114,7 @@ fn parse(line: &str) -> Option<(&str, Module<'_>)> {
             width,
             height,
             rate,
+            fixed,
             parts,
             feeds,
         },
@@ -258,6 +265,21 @@ pub fn rows<'m>(modules: &'m [Module<'static>], rate: f64) -> Vec<(f64, Row<'m>)
     out
 }
 
+/// Rows of one lone-standing module per copy, for every copy count that serves the rate with up to
+/// one copy more than the fewest. Few big copies can beat the packed rows of [`rows`].
+pub fn single_rows<'m>(modules: &'m [Module<'static>], rate: f64) -> Vec<(f64, Row<'m>)> {
+    let mut out = vec![];
+    for m in modules {
+        let each = (rate / m.rate - 1e-9).ceil().max(1.0) as i32;
+        for copies in (each / 2).max(1)..=each + 1 {
+            if f64::from(copies) * m.rate >= rate - 1e-9 {
+                out.push((f64::from(copies), vec![m]));
+            }
+        }
+    }
+    out
+}
+
 /// Lay one copy's row. `None` if the plan's recipes need anything its modules do not take in.
 pub fn lay_row(row: &[&Module], fed: &Fed) -> Option<Lay> {
     let (res, product) = fed.products.iter().next()?;
@@ -302,6 +324,10 @@ pub fn lay_row(row: &[&Module], fed: &Fed) -> Option<Lay> {
                     continue;
                 }
                 'N' => continue,
+                'R' => {
+                    tiles.push(Tile::new("router", x, y, 0, 1));
+                    continue;
+                }
                 _ => {
                     let tier = kind.to_digit(10)? as usize - 1;
                     let (stage, rot) = (chain.get(tier)?, *at.get(2)?);
@@ -385,6 +411,7 @@ pub fn lay_row(row: &[&Module], fed: &Fed) -> Option<Lay> {
             powered,
             ..Default::default()
         },
+        fixed: row.iter().any(|m| m.fixed),
         ..Default::default()
     })
 }
@@ -474,6 +501,7 @@ mod tests {
             width,
             height: 5,
             rate: per_minute / 60.0,
+            fixed: false,
             parts: vec![],
             feeds: vec![],
         };
