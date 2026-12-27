@@ -56,8 +56,9 @@ impl Half {
     /// One phase inlet of sand feeds six weavers, three to either side.
     fn new(sand: &[f64], thorium: f64) -> Option<Half> {
         let &[a, b] = sand else { return None };
-        let n = ((a + b) / 10. / LOAD - 1e-9).ceil() as i32;
-        (n >= 4).then_some(Half { n, sand: [a, b], thorium })
+        // With fewer columns the leveller would have to pass on nearly all it can carry.
+        let n = (((a + b) / 10. / LOAD - 1e-9).ceil() as i32).max(5);
+        (a + b > BUS_MAX_PHASE + 4.).then_some(Half { n, sand: [a, b], thorium })
     }
 
     /// `side` is 1 to the right of the outlet and -1 to the left. `u` counts away from it.

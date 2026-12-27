@@ -103,6 +103,16 @@ impl Alloys {
         }
         let sand = c.put1(PHASE, right + 1, 5, L)?;
         self.inlet(c, "sand", sand);
+        // Past one full link the rest comes in from above, two smelters along.
+        let more = c.a.fed.raw["sand"] - BUS_MAX_PHASE;
+        let second = (more > 1e-9).then_some((right - 4, 10));
+        if let Some((x, y)) = second {
+            c.items["sand"][0].rate = BUS_MAX_PHASE;
+            let t = c.put1(PHASE, x, y, DOWN)?;
+            c.tag(t, 12.);
+            c.reserve(t, -1);
+            c.append_item("sand", t, more);
+        }
         let coal: &[(i32, i32)] = if relay { &[(-1, 5), (3, 5), (right, 5)] } else { &[(-1, 5), (right, 5)] };
         self.feed(c, "coal", coal)?;
         for (count, y) in [(self.top, 9), (self.bottom, 0)] {
@@ -111,7 +121,9 @@ impl Alloys {
                 // Beside the kiln only the unloader that reaches no surge smelter, or it passes lead.
                 let kiln = self.kiln && y == 0 && i == count - 1;
                 for dy in 0..if kiln { 1 } else { 2 } {
-                    c.put1("unloader", x + 2, y + dy, 0)?;
+                    if second != Some((x + 2, y + dy)) {
+                        c.put1("unloader", x + 2, y + dy, 0)?;
+                    }
                 }
                 c.wet_machine(if kiln { find(KILN)? } else { silicon }, x, y)?;
             }
@@ -218,7 +230,7 @@ fn standard(fed: &Fed) -> bool {
 
 /// The smallest such module for this copy.
 pub(crate) fn alloy_module(fed: &Fed) -> Option<Lay> {
-    if !standard(fed) || fed.raw.values().any(|&r| r > BUS_MAX_PHASE + 1e-9) {
+    if !standard(fed) || fed.raw.iter().any(|(k, &r)| k != "sand" && r > BUS_MAX_PHASE + 1e-9) {
         return None;
     }
     let rate = fed.products["surge-alloy"].rate;
@@ -238,12 +250,20 @@ pub(crate) fn alloy_module(fed: &Fed) -> Option<Lay> {
         return None;
     }
     // Four smelters stand on the right; the others share the two rows, a kiln's place included.
-    let rest = (count(3. * rate, 1.5) - 4 + i32::from(kiln)).max(if full { 6 } else { 2 });
+    let rest = (count(3. * rate, 1.5) - 4 + i32::from(kiln)).max(match fed.raw["sand"] {
+        // The last smelters in line need slack once sand comes in at two places.
+        sand if sand > BUS_MAX_PHASE + 1e-9 => 8,
+        _ if full => 6,
+        _ => 2,
+    });
     let row = (4 * columns - 1) / 3;
     // The kiln's place is the third from the right, or the fourth with another column.
     let bottom = if kiln { columns } else { rest / 2 };
     let top = rest - bottom;
     if top > row {
+        return None;
+    }
+    if fed.raw["sand"] > BUS_MAX_PHASE + 1e-9 && (kiln || columns < 4 || top < 2) {
         return None;
     }
     let mut args = LayoutArgs::from_fed(fed);
@@ -315,7 +335,9 @@ mod tests {
             assert!(lay.ports.items.len() == 5 && lay.ports.items.values().all(|ps| ps.len() == 1));
             no_stray_handoff(&lay);
         }
-        assert!(alloy_module(&request(5.5, 0.)).is_none());
+        let sand = &alloy_module(&request(5.4, 0.)).unwrap().ports.items["sand"];
+        assert!(sand.len() == 2 && sand[0].rate == 30.);
+        assert!(alloy_module(&request(5.6, 0.)).is_none());
         assert!(alloy_module(&request(4.8, 0.48)).is_none());
     }
 }

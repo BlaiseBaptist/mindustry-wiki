@@ -21,7 +21,7 @@ test('WASM calculator makes and encodes a factory', { skip: !existsSync(wasm) &&
 });
 
 const gameData = (process.env.SITE ?? 'build/site') + '/calc/data.json';
-test('surge banks make their own silicon and take each raw item through one inlet in both outlet modes', {
+test('surge banks make their own silicon and take one part-full inlet per raw item in both outlet modes', {
   skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
 }, async () => {
   const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
@@ -36,9 +36,12 @@ test('surge banks make their own silicon and take each raw item through one inle
       assert.ok(Math.abs(products['surge-alloy'].rate * copies - rate) < 1e-9, name);
       assert.deepEqual(Object.keys(items).sort(), Object.keys(inputs).sort(), name);
       for (const [item, factor] of Object.entries(inputs)) {
-        assert.equal(items[item].length, 1, `${name} ${item}`);
-        assert.ok(items[item][0].rate <= 30 + 1e-9, `${name} ${item}`);
-        assert.ok(Math.abs(items[item][0].rate * copies - rate * factor) < 1e-9, `${name} ${item}`);
+        // One inlet each. Only a copy that needs more than a full link of sand has a second one.
+        const need = rate * factor / copies;
+        assert.equal(items[item].length, need > 30 + 1e-9 ? 2 : 1, `${name} ${item}`);
+        assert.ok(items[item].filter(p => p.rate < 30 - 1e-9).length <= 1, `${name} ${item}`);
+        assert.ok(items[item].every(p => p.rate <= 30 + 1e-9), `${name} ${item}`);
+        assert.ok(Math.abs(items[item].reduce((s, p) => s + p.rate, 0) - need) < 1e-9, `${name} ${item}`);
       }
       const count = block => lay.tiles.filter(t => t.block === block).length;
       assert.ok(count('surge-smelter') * 0.8 >= rate / copies - 1e-9, name);
