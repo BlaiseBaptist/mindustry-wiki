@@ -1025,3 +1025,394 @@ def legal_wide(m: M.Print(), e: Lift.holds(Game.Layout, l => Yes(wvalid(l)), M.l
       e
     case Some{+l}:
       wvalid_some(l, e)
+
+# The normal form
+# ---------------
+#
+# Msch.norm, then the header cut to 128 a side. On a layout Msch.valid takes,
+# the cut changes nothing.
+
+def clamp(+m: Game.Layout) -> Game.Layout:
+  Game.Layout{Nat.min(P.w(m), 128n), Nat.min(P.h(m), 128n), P.tiles(m)}
+
+def wnorm(+l: Game.Layout) -> Game.Layout:
+  clamp(M.norm(l))
+
+# The header is the tight box cut to 128, and the box is at the origin.
+def wtight(+l: Game.Layout) -> Bool:
+  Bool.and(Nat.is_eq(P.header(P.X{}, l), Nat.min(P.w(l), 128n)),
+    Bool.and(Nat.is_eq(P.header(P.Y{}, l), Nat.min(P.h(l), 128n)),
+      Bool.and(Nat.is_eq(P.low(P.tiles(l), P.X{}), 0n), Nat.is_eq(P.low(P.tiles(l), P.Y{}), 0n))))
+
+# What a search may assume.
+def wnormal(+l: Game.Layout) -> Bool:
+  Bool.and(wvalid(l), Bool.and(wtight(l), M.neat(P.tiles(l), P.tiles(l))))
+
+# Offsets of links kept
+# ---------------------
+
+def points_keep(b: Bool, -k: Game.Link, -rest: +List<Game.Link>, +x: Nat, +y: Nat,
+    +pk: Yes(S.point_fits(S.offset(x, y, k))), +pr: Yes(S.points_fit(S.offsets(x, y, rest)))) ->
+    Yes(S.points_fit(S.offsets(x, y, P.keep_link(b, k, rest)))):
+  match b:
+    case True{}:
+      Y.both(S.point_fits(S.offset(x, y, k)), S.points_fit(S.offsets(x, y, rest)), pk, pr)
+    case False{}:
+      pr
+
+def points_picked(ks: +List<Game.Link>, +x: Nat, +y: Nat, +c: +List<Game.Tile>,
+    +e: Yes(S.points_fit(S.offsets(x, y, ks)))) -> Yes(S.points_fit(S.offsets(x, y, M.picked(c, ks)))):
+  match ks:
+    case Nil{}:
+      {==}
+    case +k <> +r:
+      points_keep(M.hit(c, k), k, M.picked(c, r), x, y,
+        Y.and_left(S.point_fits(S.offset(x, y, k)), S.points_fit(S.offsets(x, y, r)), e),
+        points_picked(r, x, y, c, Y.and_right(S.point_fits(S.offset(x, y, k)), S.points_fit(S.offsets(x, y, r)), e)))
+
+def self_fits(+x: Nat) -> Yes(S.short_fits(S.rel(x, x))):
+  %rel_self(x) : Yes(S.short_fits(_))
+  S.zero_fits(15n)
+
+def points_wire(ls: +List<Game.Link>, kept: +List<Game.Link>, +x: Nat, +y: Nat,
+    pk: Yes(S.points_fit(S.offsets(x, y, kept)))) ->
+    Yes(S.points_fit(S.offsets(x, y, M.wire(ls, kept, Game.Link{x, y})))):
+  match ls:
+    case Nil{}:
+      {==}
+    case l <> r:
+      match kept:
+        case Nil{}:
+          Y.both(S.point_fits(S.offset(x, y, Game.Link{x, y})), True{},
+            Y.both(S.short_fits(S.rel(x, x)), S.short_fits(S.rel(y, y)), self_fits(x), self_fits(y)), {==})
+        case k <> more:
+          pk
+
+def rel_sub(+d: Nat, +x: Nat, +i: Nat, +lx: Yes(Nat.is_le(d, x)), +li: Yes(Nat.is_le(d, i))) ->
+    {S.rel(Nat.sub(x, d), Nat.sub(i, d)) == S.rel(x, i) : Y.Signed}:
+  %Equal.sym(Y.Signed, S.rel(Nat.sub(x, d), Nat.sub(i, d)), S.rel(Nat.add(d, Nat.sub(x, d)), Nat.add(d, Nat.sub(i, d))),
+    S.rel_shift(d, Nat.sub(x, d), Nat.sub(i, d))) : {_ == S.rel(x, i) : Y.Signed}
+  %Equal.sym(Nat, Nat.add(d, Nat.sub(x, d)), x, A.add_sub_of_le(d, x, lx)) :
+    {S.rel(_, Nat.add(d, Nat.sub(i, d))) == S.rel(x, i) : Y.Signed}
+  %Equal.sym(Nat, Nat.add(d, Nat.sub(i, d)), i, A.add_sub_of_le(d, i, li)) :
+    {S.rel(x, _) == S.rel(x, i) : Y.Signed}
+  {==}
+
+def point_shift(+x: Nat, +y: Nat, +dx: Nat, +dy: Nat, k: Game.Link, +lx: Yes(Nat.is_le(dx, x)),
+    +ly: Yes(Nat.is_le(dy, y)), +kept: Yes(P.link_kept(dx, dy, k)), +e: Yes(S.point_fits(S.offset(x, y, k)))) ->
+    Yes(S.point_fits(S.offset(Nat.sub(x, dx), Nat.sub(y, dy), P.shift_link(k, dx, dy)))):
+  match k:
+    case Game.Link{+i, +j}:
+      %Equal.sym(Y.Signed, S.rel(Nat.sub(x, dx), Nat.sub(i, dx)), S.rel(x, i),
+        rel_sub(dx, x, i, lx, P.and_l(Nat.is_le(dx, i), Nat.is_le(dy, j), kept))) :
+        Yes(Bool.and(S.short_fits(_), S.short_fits(S.rel(Nat.sub(y, dy), Nat.sub(j, dy)))))
+      %Equal.sym(Y.Signed, S.rel(Nat.sub(y, dy), Nat.sub(j, dy)), S.rel(y, j),
+        rel_sub(dy, y, j, ly, P.and_r(Nat.is_le(dx, i), Nat.is_le(dy, j), kept))) :
+        Yes(Bool.and(S.short_fits(S.rel(x, i)), S.short_fits(_)))
+      e
+
+def points_kept(b: Bool, +k: Game.Link, +r: +List<Game.Link>, +x: Nat, +y: Nat, +dx: Nat, +dy: Nat,
+    +lx: Yes(Nat.is_le(dx, x)), +ly: Yes(Nat.is_le(dy, y)), e: {P.link_kept(dx, dy, k) == b : Bool},
+    +pk: Yes(S.point_fits(S.offset(x, y, k))),
+    +pr: Yes(S.points_fit(S.offsets(Nat.sub(x, dx), Nat.sub(y, dy), P.shift_links(r, dx, dy))))) ->
+    Yes(S.points_fit(S.offsets(Nat.sub(x, dx), Nat.sub(y, dy), P.keep_link(b, P.shift_link(k, dx, dy), P.shift_links(r, dx, dy))))):
+  match b:
+    case True{}:
+      Y.both(S.point_fits(S.offset(Nat.sub(x, dx), Nat.sub(y, dy), P.shift_link(k, dx, dy))),
+        S.points_fit(S.offsets(Nat.sub(x, dx), Nat.sub(y, dy), P.shift_links(r, dx, dy))),
+        point_shift(x, y, dx, dy, k, lx, ly, e, pk), pr)
+    case False{}:
+      pr
+
+def points_shift(ls: +List<Game.Link>, +x: Nat, +y: Nat, +dx: Nat, +dy: Nat, +lx: Yes(Nat.is_le(dx, x)),
+    +ly: Yes(Nat.is_le(dy, y)), +e: Yes(S.points_fit(S.offsets(x, y, ls)))) ->
+    Yes(S.points_fit(S.offsets(Nat.sub(x, dx), Nat.sub(y, dy), P.shift_links(ls, dx, dy)))):
+  match ls:
+    case Nil{}:
+      {==}
+    case +k <> +r:
+      points_kept(P.link_kept(dx, dy, k), k, r, x, y, dx, dy, lx, ly, {==},
+        Y.and_left(S.point_fits(S.offset(x, y, k)), S.points_fit(S.offsets(x, y, r)), e),
+        points_shift(r, x, y, dx, dy, lx, ly, Y.and_right(S.point_fits(S.offset(x, y, k)), S.points_fit(S.offsets(x, y, r)), e)))
+
+def node_fit_of(+x: Nat, +y: Nat, +ls: +List<Game.Link>, e: Yes(Y.fit(8n, S.many(Y.Two<Y.Signed>, S.offsets(x, y, ls))))) ->
+    Yes(Y.fit(8n, S.many(Game.Link, ls))):
+  %M.offsets_many(x, y, ls) : Yes(Y.fit(8n, _))
+  e
+
+def node_fit(+x: Nat, +y: Nat, +x0: Nat, +y0: Nat, +ls: +List<Game.Link>, +ws: +List<Game.Link>,
+    le: Yes(Nat.is_le(S.many(Game.Link, ws), S.many(Game.Link, ls))),
+    e: Yes(Y.fit(8n, S.many(Y.Two<Y.Signed>, S.offsets(x0, y0, ls))))) ->
+    Yes(Y.fit(8n, S.many(Y.Two<Y.Signed>, S.offsets(x, y, ws)))):
+  %Equal.sym(Nat, S.many(Y.Two<Y.Signed>, S.offsets(x, y, ws)), S.many(Game.Link, ws), M.offsets_many(x, y, ws)) :
+    Yes(Y.fit(8n, _))
+  Y.fits_le(8n, S.many(Game.Link, ws), S.many(Game.Link, ls), le, node_fit_of(x0, y0, ls, e))
+
+def aims_trim(+ts: +List<Game.Tile>, t: Game.Tile, +e: Yes(aims(t))) -> Yes(aims(M.trim(ts, t))):
+  match t:
+    case Game.Tile{b, +x, +y, +r, +ls}:
+      match b:
+        case Game.Node{}:
+          +c = M.around(Game.Node{}, x, y, r, ts)
+          +ws = M.wire(ls, M.picked(c, ls), Game.Link{x, y})
+          +o = S.offsets(x, y, ls)
+          Y.both(Y.fit(8n, S.many(Y.Two<Y.Signed>, S.offsets(x, y, ws))), S.points_fit(S.offsets(x, y, ws)),
+            node_fit(x, y, x, y, ls, ws, M.wire_fewer(ls, M.picked(c, ls), Game.Link{x, y}, M.picked_fewer(ls, c)),
+              Y.and_left(Y.fit(8n, S.many(Y.Two<Y.Signed>, o)), S.points_fit(o), e)),
+            points_wire(ls, M.picked(c, ls), x, y,
+              points_picked(ls, x, y, c, Y.and_right(Y.fit(8n, S.many(Y.Two<Y.Signed>, o)), S.points_fit(o), e))))
+        case Game.Smelter{}:
+          {==}
+        case Game.Conveyor{}:
+          {==}
+        case Game.Titanium{}:
+          {==}
+
+def aims_trims(us: +List<Game.Tile>, +ts: +List<Game.Tile>, +e: Yes(all_aims(us))) ->
+    Yes(all_aims(M.trim_all(ts, us))):
+  match us:
+    case Nil{}:
+      {==}
+    case +t <> +r:
+      Y.both(aims(M.trim(ts, t)), all_aims(M.trim_all(ts, r)),
+        aims_trim(ts, t, Y.and_left(aims(t), all_aims(r), e)),
+        aims_trims(r, ts, Y.and_right(aims(t), all_aims(r), e)))
+
+def bare_shift(ls: +List<Game.Link>, -x: Nat, -y: Nat, -i: Nat, -j: Nat, +dx: Nat, +dy: Nat,
+    e: Yes(S.no_links(S.offsets(x, y, ls)))) -> Yes(S.no_links(S.offsets(i, j, P.shift_links(ls, dx, dy)))):
+  match ls:
+    case Nil{}:
+      {==}
+    case k <> r:
+      Empty.absurd(Yes(S.no_links(S.offsets(i, j, P.shift_links(k <> r, dx, dy)))), A.false_true(e))
+
+def aims_shift(t: Game.Tile, +dx: Nat, +dy: Nat, +lx: Yes(Nat.is_le(dx, P.pos(P.X{}, t))),
+    +ly: Yes(Nat.is_le(dy, P.pos(P.Y{}, t))), +e: Yes(aims(t))) -> Yes(aims(P.shift(t, dx, dy))):
+  match t:
+    case Game.Tile{b, +x, +y, r, +ls}:
+      match b:
+        case Game.Node{}:
+          +ws = P.shift_links(ls, dx, dy)
+          +o = S.offsets(x, y, ls)
+          +i = Nat.sub(x, dx)
+          +j = Nat.sub(y, dy)
+          Y.both(Y.fit(8n, S.many(Y.Two<Y.Signed>, S.offsets(i, j, ws))), S.points_fit(S.offsets(i, j, ws)),
+            node_fit(i, j, x, y, ls, ws, M.shift_fewer(ls, dx, dy),
+              Y.and_left(Y.fit(8n, S.many(Y.Two<Y.Signed>, o)), S.points_fit(o), e)),
+            points_shift(ls, x, y, dx, dy, lx, ly, Y.and_right(Y.fit(8n, S.many(Y.Two<Y.Signed>, o)), S.points_fit(o), e)))
+        case Game.Smelter{}:
+          bare_shift(ls, x, y, Nat.sub(x, dx), Nat.sub(y, dy), dx, dy, e)
+        case Game.Conveyor{}:
+          bare_shift(ls, x, y, Nat.sub(x, dx), Nat.sub(y, dy), dx, dy, e)
+        case Game.Titanium{}:
+          bare_shift(ls, x, y, Nat.sub(x, dx), Nat.sub(y, dy), dx, dy, e)
+
+def aims_shifts(us: +List<Game.Tile>, +dx: Nat, +dy: Nat, +fx: Yes(P.floor(us, P.X{}, dx)),
+    +fy: Yes(P.floor(us, P.Y{}, dy)), +e: Yes(all_aims(us))) -> Yes(all_aims(P.shift_all(us, dx, dy))):
+  match us:
+    case Nil{}:
+      {==}
+    case +t <> +r:
+      Y.both(aims(P.shift(t, dx, dy)), all_aims(P.shift_all(r, dx, dy)),
+        aims_shift(t, dx, dy, P.and_l(Nat.is_le(dx, P.pos(P.X{}, t)), P.floor(r, P.X{}, dx), fx),
+          P.and_l(Nat.is_le(dy, P.pos(P.Y{}, t)), P.floor(r, P.Y{}, dy), fy), Y.and_left(aims(t), all_aims(r), e)),
+        aims_shifts(r, dx, dy, P.and_r(Nat.is_le(dx, P.pos(P.X{}, t)), P.floor(r, P.X{}, dx), fx),
+          P.and_r(Nat.is_le(dy, P.pos(P.Y{}, t)), P.floor(r, P.Y{}, dy), fy), Y.and_right(aims(t), all_aims(r), e)))
+
+def many_trim(us: +List<Game.Tile>, +ts: +List<Game.Tile>) ->
+    {S.many(Game.Tile, M.trim_all(ts, us)) == S.many(Game.Tile, us) : Nat}:
+  match us:
+    case Nil{}:
+      {==}
+    case t <> +r:
+      A.succ_cong(S.many(Game.Tile, M.trim_all(ts, r)), S.many(Game.Tile, r), many_trim(r, ts))
+
+def many_shift(us: +List<Game.Tile>, +dx: Nat, +dy: Nat) ->
+    {S.many(Game.Tile, P.shift_all(us, dx, dy)) == S.many(Game.Tile, us) : Nat}:
+  match us:
+    case Nil{}:
+      {==}
+    case t <> +r:
+      A.succ_cong(S.many(Game.Tile, P.shift_all(r, dx, dy)), S.many(Game.Tile, r), many_shift(r, dx, dy))
+
+def near_trim(us: +List<Game.Tile>, +ts: +List<Game.Tile>, +a: P.Axis, +b: Nat) ->
+    {near(M.trim_all(ts, us), a, b) == near(us, a, b) : Bool}:
+  match us:
+    case Nil{}:
+      {==}
+    case Game.Tile{c, +x, +y, r, ls} <> +more:
+      Equal.cong(Bool, Bool, z => Bool.and(Y.fit(16n, Nat.sub(P.pick(a, x, y), b)), z),
+        near(M.trim_all(ts, more), a, b), near(more, a, b), near_trim(more, ts, a, b))
+
+# After the move every tile is within 2^16 of the origin.
+def near_shift(us: +List<Game.Tile>, +a: P.Axis, +dx: Nat, +dy: Nat, +e: Yes(near(us, a, P.pick(a, dx, dy)))) ->
+    Yes(near(P.shift_all(us, dx, dy), a, 0n)):
+  match us:
+    case Nil{}:
+      {==}
+    case +t <> +r:
+      +q = Nat.sub(P.pos(a, t), P.pick(a, dx, dy))
+      %Equal.sym(Nat, P.pos(a, P.shift(t, dx, dy)), q, P.pos_shift(a, t, dx, dy)) :
+        Yes(Bool.and(Y.fit(16n, Nat.sub(_, 0n)), near(P.shift_all(r, dx, dy), a, 0n)))
+      %Equal.sym(Nat, Nat.sub(q, 0n), q, P.sub_zero(q)) :
+        Yes(Bool.and(Y.fit(16n, _), near(P.shift_all(r, dx, dy), a, 0n)))
+      Y.both(Y.fit(16n, q), near(P.shift_all(r, dx, dy), a, 0n), Y.and_left(Y.fit(16n, q), near(r, a, P.pick(a, dx, dy)), e),
+        near_shift(r, a, dx, dy, Y.and_right(Y.fit(16n, q), near(r, a, P.pick(a, dx, dy)), e)))
+
+def yes_eq(+a: Bool, -b: Bool, e: {a == b : Bool}, ok: Yes(b)) -> Yes(a):
+  Equal.trans(Bool, a, b, True{}, e, ok)
+
+def few_eq(+m: Nat, +n: Nat, e: {m == n : Nat}, ok: Yes(S.few(n))) -> Yes(S.few(m)):
+  %Equal.sym(Nat, m, n, e) : Yes(S.few(_))
+  ok
+
+def near_low(+ts: +List<Game.Tile>, +a: P.Axis, -b: Nat, e: {P.low(ts, a) == b : Nat}, ok: Yes(near(ts, a, b))) ->
+    Yes(near(ts, a, P.low(ts, a))):
+  %Equal.sym(Nat, P.low(ts, a), b, e) : Yes(near(ts, a, _))
+  ok
+
+def Six(+ts: +List<Game.Tile>) -> Type:
+  Yes(P.filled(ts)) & (Yes(P.separate(ts)) & (Yes(S.few(S.many(Game.Tile, ts))) & (Yes(all_aims(ts)) &
+    (Yes(near(ts, P.X{}, P.low(ts, P.X{}))) & Yes(near(ts, P.Y{}, P.low(ts, P.Y{})))))))
+
+def six(+ts: +List<Game.Tile>, +e: Yes(wvalid_tiles(ts))) -> Six(ts):
+  unpack6(P.filled(ts), P.separate(ts), S.few(S.many(Game.Tile, ts)), all_aims(ts),
+    near(ts, P.X{}, P.low(ts, P.X{})), near(ts, P.Y{}, P.low(ts, P.Y{})), e)
+
+def unsix(+ts: +List<Game.Tile>, e: Six(ts)) -> Yes(wvalid_tiles(ts)):
+  pack6(P.filled(ts), P.separate(ts), S.few(S.many(Game.Tile, ts)), all_aims(ts),
+    near(ts, P.X{}, P.low(ts, P.X{})), near(ts, P.Y{}, P.low(ts, P.Y{})), e)
+
+def trimmed_at(+ts: +List<Game.Tile>, p: Six(ts)) -> Six(M.trim_all(ts, ts)):
+  (f, s, fw, am, nx, ny) = p
+  +vs = M.trim_all(ts, ts)
+  +lx = P.low(ts, P.X{})
+  +ly = P.low(ts, P.Y{})
+  (yes_eq(P.filled(vs), P.filled(ts), M.filled_trim(ts, ts), f),
+    yes_eq(P.separate(vs), P.separate(ts), M.separate_trim(ts, ts), s),
+    few_eq(S.many(Game.Tile, vs), S.many(Game.Tile, ts), many_trim(ts, ts), fw),
+    aims_trims(ts, ts, am),
+    near_low(vs, P.X{}, lx, M.low_trim(ts, ts, P.X{}),
+      yes_eq(near(vs, P.X{}, lx), near(ts, P.X{}, lx), near_trim(ts, ts, P.X{}, lx), nx)),
+    near_low(vs, P.Y{}, ly, M.low_trim(ts, ts, P.Y{}),
+      yes_eq(near(vs, P.Y{}, ly), near(ts, P.Y{}, ly), near_trim(ts, ts, P.Y{}, ly), ny)))
+
+def moved_at(+vs: +List<Game.Tile>, p: Six(vs)) -> Six(P.moved(vs)):
+  (f, s, fw, am, nx, ny) = p
+  +dx = P.low(vs, P.X{})
+  +dy = P.low(vs, P.Y{})
+  +us = P.shift_all(vs, dx, dy)
+  (yes_eq(P.filled(us), P.filled(vs), P.filled_shift(vs, dx, dy), f),
+    yes_eq(P.separate(us), P.separate(vs), P.separate_shift(vs, dx, dy, P.low_floor(vs, P.X{}), P.low_floor(vs, P.Y{})), s),
+    few_eq(S.many(Game.Tile, us), S.many(Game.Tile, vs), many_shift(vs, dx, dy), fw),
+    aims_shifts(vs, dx, dy, P.low_floor(vs, P.X{}), P.low_floor(vs, P.Y{}), am),
+    near_low(us, P.X{}, 0n, P.moved_low(vs, P.X{}), near_shift(vs, P.X{}, dx, dy, nx)),
+    near_low(us, P.Y{}, 0n, P.moved_low(vs, P.Y{}), near_shift(vs, P.Y{}, dx, dy, ny)))
+
+def norm_six(l: Game.Layout, +e: Yes(wvalid(l))) -> Six(P.tiles(wnorm(l))):
+  match l:
+    case Game.Layout{+w, +h, +ts}:
+      moved_at(M.trim_all(ts, ts), trimmed_at(ts, six(ts, e)))
+
+def keep_valid_at(l: Game.Layout, +e: Yes(wvalid(l))) -> Yes(wvalid(wnorm(l))):
+  match l:
+    case Game.Layout{+w, +h, +ts}:
+      +l0 = {Game.Layout{w, h, ts} : Game.Layout}
+      unsix(P.tiles(wnorm(l0)), norm_six(l0, e))
+
+def wnormal_at(+w: Nat, +h: Nat, +ts: +List<Game.Tile>, +e: Yes(wvalid(Game.Layout{w, h, ts}))) ->
+    Yes(wnormal(wnorm(Game.Layout{w, h, ts}))):
+  +l0 = {Game.Layout{w, h, ts} : Game.Layout}
+  +n = M.norm(l0)
+  +m = wnorm(l0)
+  +vs = M.trim_all(ts, ts)
+  +dx = P.low(vs, P.X{})
+  +dy = P.low(vs, P.Y{})
+  +a = Nat.is_eq(P.header(P.X{}, m), Nat.min(P.w(m), 128n))
+  +b = Nat.is_eq(P.header(P.Y{}, m), Nat.min(P.h(m), 128n))
+  +c = Nat.is_eq(P.low(P.tiles(m), P.X{}), 0n)
+  +d = Nat.is_eq(P.low(P.tiles(m), P.Y{}), 0n)
+  +nt = M.neat(P.tiles(m), P.tiles(m))
+  P.and_i(wvalid(m), Bool.and(wtight(m), nt), keep_valid_at(l0, e),
+    P.and_i(wtight(m), nt,
+      P.and_i(a, Bool.and(b, Bool.and(c, d)), A.is_eq_of_eq(Nat.min(P.w(m), 128n), Nat.min(P.w(m), 128n), {==}),
+        P.and_i(b, Bool.and(c, d), A.is_eq_of_eq(Nat.min(P.h(m), 128n), Nat.min(P.h(m), 128n), {==}),
+          P.and_i(c, d, A.is_eq_of_eq(P.low(P.tiles(m), P.X{}), 0n, P.normal_low(P.X{}, M.cull(l0))),
+            A.is_eq_of_eq(P.low(P.tiles(m), P.Y{}), 0n, P.normal_low(P.Y{}, M.cull(l0)))))),
+      M.shifts_neat(vs, vs, dx, dy, P.low_floor(vs, P.X{}), P.low_floor(vs, P.Y{}), P.low_floor(vs, P.X{}),
+        P.low_floor(vs, P.Y{}), M.cull_neat(l0))))
+
+def is_normal_at(l: Game.Layout, +e: Yes(wvalid(l))) -> Yes(wnormal(wnorm(l))):
+  match l:
+    case Game.Layout{+w, +h, +ts}:
+      wnormal_at(w, h, ts, e)
+
+def near_fits(us: +List<Game.Tile>, +a: P.Axis, +e: Yes(near(us, a, 0n))) -> Yes(fits16(us, a)):
+  match us:
+    case Nil{}:
+      {==}
+    case +t <> +r:
+      +p = P.pos(a, t)
+      Y.both(Y.fit(16n, p), fits16(r, a),
+        %P.sub_zero(p) : Yes(Y.fit(16n, _))
+        Y.and_left(Y.fit(16n, Nat.sub(p, 0n)), near(r, a, 0n), e),
+        near_fits(r, a, Y.and_right(Y.fit(16n, Nat.sub(p, 0n)), near(r, a, 0n), e)))
+
+def near_zero(+us: +List<Game.Tile>, +a: P.Axis, z: {P.low(us, a) == 0n : Nat}, e: Yes(near(us, a, P.low(us, a)))) ->
+    Yes(near(us, a, 0n)):
+  %z : Yes(near(us, a, _))
+  e
+
+def wfits_of(+w: Nat, +h: Nat, +us: +List<Game.Tile>, lw: Yes(Nat.is_le(w, 128n)), lh: Yes(Nat.is_le(h, 128n)),
+    p: Six(us), +zx: {P.low(us, P.X{}) == 0n : Nat}, +zy: {P.low(us, P.Y{}) == 0n : Nat}) ->
+    Yes(wfits(Game.Layout{w, h, us})):
+  (f, s, fw, am, nx, ny) = p
+  pack10(Nat.is_le(w, 128n), Nat.is_le(h, 128n), S.few(S.many(Game.Tile, us)), all_aims(us), fits16(us, P.X{}),
+    fits16(us, P.Y{}), P.filled(us), Nat.is_eq(P.low(us, P.X{}), 0n), Nat.is_eq(P.low(us, P.Y{}), 0n), P.separate(us),
+    (lw, lh, fw, am, near_fits(us, P.X{}, near_zero(us, P.X{}, zx, nx)), near_fits(us, P.Y{}, near_zero(us, P.Y{}, zy, ny)),
+      f, A.is_eq_of_eq(P.low(us, P.X{}), 0n, zx), A.is_eq_of_eq(P.low(us, P.Y{}), 0n, zy), s))
+
+def norm_fits_at(l: Game.Layout, +e: Yes(wvalid(l))) -> Yes(wfits(wnorm(l))):
+  match l:
+    case Game.Layout{+w, +h, +ts}:
+      +l0 = {Game.Layout{w, h, ts} : Game.Layout}
+      +n = M.norm(l0)
+      wfits_of(Nat.min(P.w(n), 128n), Nat.min(P.h(n), 128n), P.tiles(n), P.min_le_r(P.w(n), 128n),
+        P.min_le_r(P.h(n), 128n), norm_six(l0, e), P.normal_low(P.X{}, M.cull(l0)), P.normal_low(P.Y{}, M.cull(l0)))
+
+# The rest of what Lift.generate asks
+# -----------------------------------
+
+def keep_w_at(l: Game.Layout) -> {P.w(wnorm(l)) == P.w(l) : Nat}:
+  match l:
+    case Game.Layout{+w, +h, +ts}:
+      M.keep_w(Game.Layout{w, h, ts})
+
+def keep_h_at(l: Game.Layout) -> {P.h(wnorm(l)) == P.h(l) : Nat}:
+  match l:
+    case Game.Layout{+w, +h, +ts}:
+      M.keep_h(Game.Layout{w, h, ts})
+
+def keep_items_at(l: Game.Layout) -> {P.items(wnorm(l)) == P.items(l) : Nat}:
+  match l:
+    case Game.Layout{+w, +h, +ts}:
+      M.keep_items(Game.Layout{w, h, ts})
+
+def six_separate(-ts: +List<Game.Tile>, p: Six(ts)) -> Yes(P.separate(ts)):
+  (f, s, fw, am, nx, ny) = p
+  s
+
+# Every tile costs at most 14 items a cell, and separate tiles fit their box.
+def per_tile_at(l: Game.Layout, +e: Yes(wvalid(l))) -> Yes(Nat.is_le(P.items(l), Nat.mul(14n, Nat.mul(P.w(l), P.h(l))))):
+  match l:
+    case Game.Layout{+w, +h, +ts}:
+      +sx = P.span(ts, P.X{})
+      +sy = P.span(ts, P.Y{})
+      M.paid(P.cost_sum(ts), sx, sy, 14n,
+        Price.widen(P.cost_sum(ts), P.area_sum(ts), Nat.mul(sx, sy), 14n, Price.tiles_price(~14n, ~Price.per_tile, ts),
+          P.packed(ts, six_separate(ts, six(ts, e)))))
+
+def round_at(l: Game.Layout, +ok: Yes(wfits(l))) -> {M.seen(wencode(l)) == Some{l} : M.Print()}:
+  match l:
+    case Game.Layout{+w, +h, +ts}:
+      wround(Game.Layout{w, h, ts}, ok)
