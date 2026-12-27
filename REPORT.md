@@ -1,6 +1,6 @@
 INTERIM (not finished) - branch claude/bend-ports
 
-Definitions pushed first; proofs in progress. Not stable yet: names may still change.
+Definitions pushed first; proofs in progress. Definitions now stable (names and types above will not change).
 
 Files: model/Ports.bend, model/PORTS.md, tests/model/ports.bend.
 
@@ -11,6 +11,8 @@ Defined in model/Ports.bend (import as P):
 - legal(+d: Design, +q: Rate.Request) -> Bool   (q = one copy's share)
 - serves(+j: Job, q, +n) -> Type ; runs(+q, +d, +n) -> Type
 - old_design(+l: Game.Layout, q) -> Design   (the old rule's ports)
-- proved so far: live_sound, live_complete, beats
+- proved so far (bend --verdict: ALL PROOFS CHECK): live_sound, live_complete, beats,
+  step_safe, init_safe, coded, code_inj; repeat(+j) -> Rep.cycle; decide(+q, +d, +n) -> runs | not runs
+- next: old prints keep their service under old_design (in progress)
 
 Checked: `$BEND model/Ports.bend` prints ALL PROOFS CHECK (not yet --verdict).

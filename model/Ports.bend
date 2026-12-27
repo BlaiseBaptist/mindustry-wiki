@@ -955,6 +955,496 @@ def beats(x):
     case Live{+m, +s}:
       tally_ok(m, tick(m, s))
 
+# ---- Safety: what every reachable state keeps ----
+
+def most(f: Feed) -> Nat:
+  match f:
+    case Feed{port, side, item, rate}:
+      Nat.mul(5n, Rate.den(rate))
+
+def filled(+port: Nat, +side: Bool, +unit: Nat, +item: M.Item, +level: Nat, +count: Nat, +w: M.Work, +n: Nat,
+  +ok: M.Held(n, 0n, M.tank(n), w)) ->
+    M.Filled(n, M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, w), level, unit, count, w)):
+  M.fed_ok(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, w), level, unit, count, w, n,
+    M.exits_ok(Nat.is_le(unit, level), M.Into{port, side}, item, n, 0n, M.tank(n), w, ok), ok)
+
+def fill_go_ok(r: Nat, +port: Nat, +side: Bool, +unit: Nat, +item: M.Item, f: M.Fill, +n: Nat, ok: M.Filled(n, f)) ->
+    M.Filled(n, fill.go(r, port, side, unit, item, f)):
+  match r:
+    case 0n:
+      ok
+    case 1n++p:
+      match f:
+        case M.Fill{+level, +count, +w}:
+          fill_go_ok(p, port, side, unit, item,
+            M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, w), level, unit, count, w), n,
+            filled(port, side, unit, item, level, count, w, n, ok))
+
+def fill_ok(f: Feed, +level: Nat, +w: M.Work, +n: Nat, ok: M.Held(n, 0n, M.tank(n), w)) ->
+    M.Capped(n, most(f), fill(f, level, w)):
+  match f:
+    case Feed{None{}, side, item, +rate}:
+      M.capped_ok(Rate.den(rate), M.Fill{Nat.add(Rate.num(rate), level), 0n, w}, n, ok)
+    case Feed{Some{+i}, +side, +item, +rate}:
+      M.capped_ok(Rate.den(rate), fill.go(3n, i, side, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}),
+        n, fill_go_ok(3n, i, side, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}, n, ok))
+
+# Each feed's cap is at most top.
+def Under(+top: Nat, fs: +List<Feed>) -> Data:
+  match fs:
+    case Nil{}:
+      Unit
+    case Con{f, rest}:
+      M.Both(I.covers(most(f), top), Under(top, rest))
+
+def top(fs: +List<Feed>) -> Nat:
+  match fs:
+    case Nil{}:
+      0n
+    case Con{f, rest}:
+      Nat.add(most(f), top(rest))
+
+def under_more(+a: Nat, +b: Nat, fs: +List<Feed>, u: Under(a, fs)) -> Under(Nat.add(b, a), fs):
+  match fs:
+    case Nil{}:
+      Unit{}
+    case Con{+f, +rest}:
+      (x, r) = u
+      (I.prepend(most(f), b, a, x), under_more(a, b, rest, r))
+
+def under_top(fs: +List<Feed>) -> Under(top(fs), fs):
+  match fs:
+    case Nil{}:
+      Unit{}
+    case Con{+f, +rest}:
+      (I.base(most(f), top(rest)), under_more(top(rest), most(f), rest, under_top(rest)))
+
+# A pour with feeds fs still to come: backlogs within top, room for the rest
+# among k, and the work still Held.
+def Poured(+n: Nat, +top: Nat, +k: Nat, fs: +List<Feed>, p: Pour) -> Data:
+  match p:
+    case Pour{+levels, coal, sand, w}:
+      M.Both(M.Listed(1n+top, levels), M.Both(I.covers(Nat.add(M.len(levels), List.length(&2, Feed, fs)), k),
+        M.Held(n, 0n, M.tank(n), w)))
+
+def held_of(+n: Nat, +top: Nat, +k: Nat, -fs: +List<Feed>, acc: Pour, ok: Poured(n, top, k, fs, acc)) ->
+    M.Held(n, 0n, M.tank(n), work_of(acc)):
+  match acc:
+    case Pour{levels, coal, sand, w}:
+      (ls, rest) = ok
+      (room, held) = rest
+      held
+
+def grown(+levels: +List<Nat>, +level: Nat, +r: Nat, -k: Nat, room: I.covers(Nat.add(M.len(levels), 1n+r), k)) ->
+    I.covers(Nat.add(M.len(List.append(&2, Nat, levels, [level])), r), k):
+  %Equal.sym(Nat, M.len(List.append(&2, Nat, levels, [level])), 1n+M.len(levels), M.len_snoc(levels, level)) :
+    I.covers(Nat.add(_, r), k)
+  %A.add_succ(M.len(levels), r) : I.covers(_, k)
+  room
+
+def absorb_ok(f: M.Fill, acc: Pour, item: M.Item, +n: Nat, +top: Nat, +k: Nat, -g: Feed, +rest: +List<Feed>,
+  +most_g: Nat, c: M.Capped(n, most_g, f), u: I.covers(most_g, top), ok: Poured(n, top, k, g <> rest, acc)) ->
+    Poured(n, top, k, rest, absorb(f, acc, item)):
+  match f:
+    case M.Fill{+level, count, +w}:
+      match acc:
+        case Pour{+levels, coal, sand, old}:
+          match item:
+            case M.Coal{}:
+              (lv, held) = c
+              (ls, r1) = ok
+              (room, h0) = r1
+              (M.listed_snoc(1n+top, levels, level, ls, Rep.le_trans(level, most_g, top, lv, u)),
+                (grown(levels, level, List.length(&2, Feed, rest), k, room), held))
+            case M.Sand{}:
+              (lv, held) = c
+              (ls, r1) = ok
+              (room, h0) = r1
+              (M.listed_snoc(1n+top, levels, level, ls, Rep.le_trans(level, most_g, top, lv, u)),
+                (grown(levels, level, List.length(&2, Feed, rest), k, room), held))
+            case M.Silicon{}:
+              (lv, held) = c
+              (ls, r1) = ok
+              (room, h0) = r1
+              (M.listed_snoc(1n+top, levels, level, ls, Rep.le_trans(level, most_g, top, lv, u)),
+                (grown(levels, level, List.length(&2, Feed, rest), k, room), held))
+
+def pour_ok(fs: +List<Feed>, +levels: +List<Nat>, +acc: Pour, +n: Nat, +top: Nat, +k: Nat, u: Under(top, fs),
+  +ok: Poured(n, top, k, fs, acc)) -> Poured(n, top, k, Nil{}, pour(fs, levels, acc)):
+  match fs:
+    case Nil{}:
+      ok
+    case Con{+f, +rest}:
+      (uf, ur) = u
+      pour_ok(rest, tail0(levels), absorb(fill(f, head0(levels), work_of(acc)), acc, item_of(f)), n, top, k, ur,
+        absorb_ok(fill(f, head0(levels), work_of(acc)), acc, item_of(f), n, top, k, f, rest, most(f),
+          fill_ok(f, head0(levels), work_of(acc), n, held_of(n, top, k, f <> rest, acc, ok)), uf, ok))
+
+def ran_ok(+parts: +List<M.Part>, +clock: Nat, p: Pour, +top: Nat, +k: Nat,
+  ok: Poured(List.length(&2, M.Part, parts), top, k, Nil{}, p)) ->
+    Poured(List.length(&2, M.Part, parts), top, k, Nil{}, ran(parts, clock, p)):
+  match p:
+    case Pour{levels, coal, sand, +w}:
+      (ls, r1) = ok
+      (room, held) = r1
+      (ls, (room, M.run_ok(M.tank(List.length(&2, M.Part, parts)), parts, Nat.is_eq(clock, 0n),
+        List.length(&2, M.Part, parts), w, held)))
+
+# The bounds of a state between ticks: Machine's, with k backlogs below top.
+def Steady(+n: Nat, +k: Nat, +top: Nat, s: State) -> Data:
+  match s:
+    case State{+cells, +order, +levels, clock, fault}:
+      M.Both(M.Good(n, cells), M.Both(M.Listed(n, order), M.Both(I.covers(Nat.add(M.naps(cells), M.len(order)), n),
+        M.Both(M.Listed(1n+top, levels), M.Both(I.covers(M.len(levels), k), I.covers(clock, 4n))))))
+
+def state_after(r: After) -> State:
+  match r:
+    case After{s, report}:
+      s
+
+def close_ok(+feeds: +List<Feed>, p: Pour, +clock: Nat, +fault: Bool, +n: Nat, +top: Nat, +k: Nat,
+  z: I.covers(clock, 4n), ok: Poured(n, top, k, Nil{}, p)) ->
+    Steady(n, k, top, state_after(close(feeds, p, clock, fault))):
+  match p:
+    case Pour{+levels, coal, sand, w}:
+      match w:
+        case M.Work{+cells, +done, +todo, sold, wrong, lost}:
+          (ls, r1) = ok
+          (lk, held) = r1
+          (good, h1) = held
+          (ld, h2) = h1
+          (lt, h3) = h2
+          (room, h4) = h3
+          (good, (M.rev_listed(done, n, todo, ld, lt),
+            ((%Equal.sym(Nat, M.len(List.reverse.go(&2, Nat, done, todo)), Nat.add(M.len(done), M.len(todo)),
+                M.rev_len(done, todo)) : I.covers(Nat.add(M.naps(cells), _), n);
+              %A.add_left_comm(M.len(done), M.naps(cells), M.len(todo)) : I.covers(_, n);
+              room),
+            (ls, ((%A.add_zero(M.len(levels)) : I.covers(_, k); lk), z)))))
+
+def size(m: Plant) -> Nat:
+  match m:
+    case Plant{parts, feeds}:
+      List.length(&2, M.Part, parts)
+
+def fcount(m: Plant) -> Nat:
+  match m:
+    case Plant{parts, feeds}:
+      List.length(&2, Feed, feeds)
+
+def ftop(m: Plant) -> Nat:
+  match m:
+    case Plant{parts, feeds}:
+      top(feeds)
+
+def tick_ok(m: Plant, s: State, ok: Steady(size(m), fcount(m), ftop(m), s)) ->
+    Steady(size(m), fcount(m), ftop(m), state_after(tick(m, s))):
+  match m:
+    case Plant{+parts, +feeds}:
+      match s:
+        case State{+cells, +order, +levels, +clock, +fault}:
+          (good, r1) = ok
+          (l, r2) = r1
+          (+room, r3) = r2
+          (ls, r4) = r3
+          (lk, z) = r4
+          close_ok(feeds, ran(parts, M.later(clock), pour(feeds, levels, Pour{Nil{}, 0n, 0n, M.Work{cells, Nil{}, order, 0n, False{}, False{}}})), M.later(clock), fault, List.length(&2, M.Part, parts),
+            top(feeds), List.length(&2, Feed, feeds), M.later_ok(clock, z),
+            ran_ok(parts, M.later(clock), pour(feeds, levels, Pour{Nil{}, 0n, 0n, M.Work{cells, Nil{}, order, 0n, False{}, False{}}}), top(feeds), List.length(&2, Feed, feeds),
+              pour_ok(feeds, levels, Pour{Nil{}, 0n, 0n, M.Work{cells, Nil{}, order, 0n, False{}, False{}}}, List.length(&2, M.Part, parts), top(feeds), List.length(&2, Feed, feeds), under_top(feeds),
+                (Unit{}, (Rep.le_refl(List.length(&2, Feed, feeds)),
+                  M.refuel(List.length(&2, M.Part, parts), 0n, Nat.add(M.len(order), M.triple(M.pending(cells, order))),
+                    M.Work{cells, Nil{}, order, 0n, False{}, False{}},
+                    (good, (Unit{}, (l, (room, (Rep.le_refl(Nat.add(M.len(order), M.triple(M.pending(cells, order)))),
+                      {==})))))))))))
+
+# x is a state of j's plant within every bound. Steps keep it.
+def Safe(j: Job, x: Live) -> Data:
+  match x:
+    case Live{+m, s}:
+      M.Both({m == compile(j) : Plant}, Steady(size(m), fcount(m), ftop(m), s))
+
+def after_ok(+j: Job, +m: Plant, r: After, same: {m == compile(j) : Plant},
+  ok: Steady(size(m), fcount(m), ftop(m), state_after(r))) -> Safe(j, after(m, r)):
+  match r:
+    case After{s, report}:
+      (same, ok)
+
+law step_safe:
+  for +j: Job
+  for x: Live
+  for ok: Safe(j, x)
+  Safe(j, step(x))
+
+def step_safe(j, x, ok):
+  match x:
+    case Live{+m, +s}:
+      (same, steady) = ok
+      after_ok(j, m, tick(m, s), same, tick_ok(m, s, steady))
+
+# ---- The first state ----
+
+def ext(tiles: +List<Game.Tile>, e: Nat) -> Nat:
+  match tiles:
+    case Nil{}:
+      e
+    case Con{t, rest}:
+      1n+ext(rest, e)
+
+def up_listed(e: Nat, +k: Nat, +n: Nat, +le: I.covers(Nat.add(k, e), n)) -> M.Listed(n, count_up(e, k)):
+  match e:
+    case 0n:
+      Unit{}
+    case 1n++p:
+      (M.entry_below(k, p, n, le), up_listed(p, 1n+k, n, M.next_entry(k, p, n, le)))
+
+def up_len(e: Nat, +k: Nat) -> I.covers(M.len(count_up(e, k)), e):
+  match e:
+    case 0n:
+      Unit{}
+    case 1n+p:
+      up_len(p, 1n+k)
+
+def order_listed(tiles: +List<Game.Tile>, +k: Nat, +e: Nat, +n: Nat, +le: I.covers(Nat.add(k, ext(tiles, e)), n)) ->
+    M.Listed(n, order(tiles, k, e)):
+  match tiles:
+    case Nil{}:
+      up_listed(e, k, n, le)
+    case Con{Game.Tile{Game.Node{}, x, y, r, ls}, +rest}:
+      order_listed(rest, 1n+k, e, n, M.next_entry(k, ext(rest, e), n, le))
+    case Con{Game.Tile{Game.Smelter{}, x, y, r, ls}, +rest}:
+      (M.entry_below(k, ext(rest, e), n, le), order_listed(rest, 1n+k, e, n, M.next_entry(k, ext(rest, e), n, le)))
+    case Con{Game.Tile{Game.Conveyor{}, x, y, r, ls}, +rest}:
+      (M.entry_below(k, ext(rest, e), n, le), order_listed(rest, 1n+k, e, n, M.next_entry(k, ext(rest, e), n, le)))
+    case Con{Game.Tile{Game.Titanium{}, x, y, r, ls}, +rest}:
+      (M.entry_below(k, ext(rest, e), n, le), order_listed(rest, 1n+k, e, n, M.next_entry(k, ext(rest, e), n, le)))
+
+def order_len(tiles: +List<Game.Tile>, +k: Nat, +e: Nat) -> I.covers(M.len(order(tiles, k, e)), ext(tiles, e)):
+  match tiles:
+    case Nil{}:
+      up_len(e, k)
+    case Con{Game.Tile{Game.Node{}, x, y, r, ls}, +rest}:
+      I.grow(M.len(order(rest, 1n+k, e)), ext(rest, e), order_len(rest, 1n+k, e))
+    case Con{Game.Tile{Game.Smelter{}, x, y, r, ls}, +rest}:
+      order_len(rest, 1n+k, e)
+    case Con{Game.Tile{Game.Conveyor{}, x, y, r, ls}, +rest}:
+      order_len(rest, 1n+k, e)
+    case Con{Game.Tile{Game.Titanium{}, x, y, r, ls}, +rest}:
+      order_len(rest, 1n+k, e)
+
+def parts_len(rest: +List<Game.Tile>, +tiles: +List<Game.Tile>, +t: M.Timing, +outlets: +List<Outlet>, +net: Net,
+  +extra: +List<M.Part>) ->
+    {List.length(&2, M.Part, parts(rest, tiles, t, outlets, net, extra)) == ext(rest, List.length(&2, M.Part, extra)) : Nat}:
+  match rest:
+    case Nil{}:
+      {==}
+    case Con{Game.Tile{block, x, y, r, ls}, +more}:
+      match block:
+        case Game.Smelter{}:
+          Equal.cong(Nat, Nat, n => 1n+n, List.length(&2, M.Part, parts(more, tiles, t, outlets, net, extra)),
+            ext(more, List.length(&2, M.Part, extra)), parts_len(more, tiles, t, outlets, net, extra))
+        case Game.Conveyor{}:
+          Equal.cong(Nat, Nat, n => 1n+n, List.length(&2, M.Part, parts(more, tiles, t, outlets, net, extra)),
+            ext(more, List.length(&2, M.Part, extra)), parts_len(more, tiles, t, outlets, net, extra))
+        case Game.Titanium{}:
+          Equal.cong(Nat, Nat, n => 1n+n, List.length(&2, M.Part, parts(more, tiles, t, outlets, net, extra)),
+            ext(more, List.length(&2, M.Part, extra)), parts_len(more, tiles, t, outlets, net, extra))
+        case Game.Node{}:
+          Equal.cong(Nat, Nat, n => 1n+n, List.length(&2, M.Part, parts(more, tiles, t, outlets, net, extra)),
+            ext(more, List.length(&2, M.Part, extra)), parts_len(more, tiles, t, outlets, net, extra))
+
+def tail_len(ins: +List<Inlet>, outs: +List<Outlet>) ->
+    {List.length(&2, M.Part, tail(ins, outs)) == Nat.add(List.length(&2, Inlet, ins), List.length(&2, Outlet, outs)) : Nat}:
+  match ins:
+    case Nil{}:
+      match outs:
+        case Nil{}:
+          {==}
+        case Con{o, +rest}:
+          Equal.cong(Nat, Nat, n => 1n+n, List.length(&2, M.Part, tail(Nil{}, rest)),
+            List.length(&2, Outlet, rest), tail_len(Nil{}, rest))
+    case Con{i, +rest}:
+      Equal.cong(Nat, Nat, n => 1n+n, List.length(&2, M.Part, tail(rest, outs)),
+        Nat.add(List.length(&2, Inlet, rest), List.length(&2, Outlet, outs)), tail_len(rest, outs))
+
+def zeros_listed(fs: +List<Feed>, +n: Nat) -> M.Listed(1n+n, zeros(fs)):
+  match fs:
+    case Nil{}:
+      Unit{}
+    case Con{f, +rest}:
+      (Unit{}, zeros_listed(rest, n))
+
+def zeros_len(fs: +List<Feed>) -> I.covers(M.len(zeros(fs)), List.length(&2, Feed, fs)):
+  match fs:
+    case Nil{}:
+      Unit{}
+    case Con{f, +rest}:
+      zeros_len(rest)
+
+def started(+ps: +List<M.Part>, +fs: +List<Feed>, +tiles: +List<Game.Tile>, +e: Nat, -fault: Bool,
+  +long: {List.length(&2, M.Part, ps) == ext(tiles, e) : Nat}) ->
+    Steady(List.length(&2, M.Part, ps), List.length(&2, Feed, fs), top(fs),
+      State{M.fresh_all(ps), order(tiles, 0n, e), zeros(fs), 0n, fault}):
+  (M.fresh_good(ps),
+    ((%Equal.sym(Nat, List.length(&2, M.Part, ps), ext(tiles, e), long) : M.Listed(_, order(tiles, 0n, e));
+      order_listed(tiles, 0n, e, ext(tiles, e), Rep.le_refl(ext(tiles, e)))),
+    ((%Equal.sym(Nat, M.naps(M.fresh_all(ps)), 0n, M.fresh_naps(ps)) :
+        I.covers(Nat.add(_, M.len(order(tiles, 0n, e))), List.length(&2, M.Part, ps));
+      %Equal.sym(Nat, List.length(&2, M.Part, ps), ext(tiles, e), long) : I.covers(M.len(order(tiles, 0n, e)), _);
+      order_len(tiles, 0n, e)),
+    (zeros_listed(fs, top(fs)), (zeros_len(fs), Unit{})))))
+
+law init_safe:
+  for +j: Job
+  Safe(j, init(j))
+
+def init_safe(j):
+  match j:
+    case Job{Design{Game.Layout{+w, +h, +tiles}, +ins, +outs, +grid}, +t}:
+      +ps = parts(tiles, tiles, t, outs, power(tiles, grid), tail(ins, outs))
+      ({==}, started(ps, feeds(tiles, ins), tiles,
+        Nat.add(List.length(&2, Inlet, ins), List.length(&2, Outlet, outs)),
+        Bool.not(Place.placeable(Game.Layout{w, h, tiles})),
+        Equal.trans(Nat, List.length(&2, M.Part, ps), ext(tiles, List.length(&2, M.Part, tail(ins, outs))),
+          ext(tiles, Nat.add(List.length(&2, Inlet, ins), List.length(&2, Outlet, outs))),
+          parts_len(tiles, tiles, t, outs, power(tiles, grid), tail(ins, outs)),
+          Equal.cong(Nat, Nat, e => ext(tiles, e), List.length(&2, M.Part, tail(ins, outs)),
+            Nat.add(List.length(&2, Inlet, ins), List.length(&2, Outlet, outs)), tail_len(ins, outs)))))
+
+# ---- Codes: states as numbers below 2^bits ----
+
+def put_state(k: State, r: M.Bits()) -> M.Bits():
+  match k:
+    case State{a, b, c, d, e}:
+      M.put_cells(a, M.put_nats(b, M.put_nats(c, M.put_nat(d, M.put_bool(e, r)))))
+
+def state_state_inj(+a: +List<M.Cell>, +b: +List<Nat>, +c: +List<Nat>, +d: Nat, +e: Bool,
+  +u: +List<M.Cell>, +v: +List<Nat>, +w: +List<Nat>, +x: Nat, +y: Bool, +r: M.Bits(), +s: M.Bits(),
+  +e0: {M.put_cells(a, M.put_nats(b, M.put_nats(c, M.put_nat(d, M.put_bool(e, r))))) ==
+    M.put_cells(u, M.put_nats(v, M.put_nats(w, M.put_nat(x, M.put_bool(y, s))))) : M.Bits()}) ->
+    {State{a, b, c, d, e} == State{u, v, w, x, y} : State}:
+  +p0 = {M.cells_inj(a, u, M.put_nats(b, M.put_nats(c, M.put_nat(d, M.put_bool(e, r)))),
+    M.put_nats(v, M.put_nats(w, M.put_nat(x, M.put_bool(y, s)))), e0) :
+    M.Same(+List<M.Cell>, a, u, M.put_nats(b, M.put_nats(c, M.put_nat(d, M.put_bool(e, r)))),
+      M.put_nats(v, M.put_nats(w, M.put_nat(x, M.put_bool(y, s)))))}
+  +e1 = {M.snd({a == u : +List<M.Cell>}, {M.put_nats(b, M.put_nats(c, M.put_nat(d, M.put_bool(e, r)))) ==
+    M.put_nats(v, M.put_nats(w, M.put_nat(x, M.put_bool(y, s)))) : M.Bits()}, p0) :
+    {M.put_nats(b, M.put_nats(c, M.put_nat(d, M.put_bool(e, r)))) == M.put_nats(v, M.put_nats(w, M.put_nat(x, M.put_bool(y, s)))) : M.Bits()}}
+  +p1 = {M.nats_inj(b, v, M.put_nats(c, M.put_nat(d, M.put_bool(e, r))), M.put_nats(w, M.put_nat(x, M.put_bool(y, s))), e1) :
+    M.Same(+List<Nat>, b, v, M.put_nats(c, M.put_nat(d, M.put_bool(e, r))), M.put_nats(w, M.put_nat(x, M.put_bool(y, s))))}
+  +e2 = {M.snd({b == v : +List<Nat>}, {M.put_nats(c, M.put_nat(d, M.put_bool(e, r))) ==
+    M.put_nats(w, M.put_nat(x, M.put_bool(y, s))) : M.Bits()}, p1) :
+    {M.put_nats(c, M.put_nat(d, M.put_bool(e, r))) == M.put_nats(w, M.put_nat(x, M.put_bool(y, s))) : M.Bits()}}
+  +p2 = {M.nats_inj(c, w, M.put_nat(d, M.put_bool(e, r)), M.put_nat(x, M.put_bool(y, s)), e2) :
+    M.Same(+List<Nat>, c, w, M.put_nat(d, M.put_bool(e, r)), M.put_nat(x, M.put_bool(y, s)))}
+  +e3 = {M.snd({c == w : +List<Nat>}, {M.put_nat(d, M.put_bool(e, r)) == M.put_nat(x, M.put_bool(y, s)) : M.Bits()}, p2) :
+    {M.put_nat(d, M.put_bool(e, r)) == M.put_nat(x, M.put_bool(y, s)) : M.Bits()}}
+  +p3 = {M.nat_inj(d, x, M.put_bool(e, r), M.put_bool(y, s), e3) : M.Same(Nat, d, x, M.put_bool(e, r), M.put_bool(y, s))}
+  +e4 = {M.snd({d == x : Nat}, {M.put_bool(e, r) == M.put_bool(y, s) : M.Bits()}, p3) :
+    {M.put_bool(e, r) == M.put_bool(y, s) : M.Bits()}}
+  +p4 = {M.bool_inj(e, y, r, s, e4) : M.Same(Bool, e, y, r, s)}
+  %M.fst({a == u : +List<M.Cell>}, {M.put_nats(b, M.put_nats(c, M.put_nat(d, M.put_bool(e, r)))) ==
+    M.put_nats(v, M.put_nats(w, M.put_nat(x, M.put_bool(y, s)))) : M.Bits()}, p0) :
+    {State{a, b, c, d, e} == State{_, v, w, x, y} : State}
+  %M.fst({b == v : +List<Nat>}, {M.put_nats(c, M.put_nat(d, M.put_bool(e, r))) ==
+    M.put_nats(w, M.put_nat(x, M.put_bool(y, s))) : M.Bits()}, p1) : {State{a, b, c, d, e} == State{a, _, w, x, y} : State}
+  %M.fst({c == w : +List<Nat>}, {M.put_nat(d, M.put_bool(e, r)) == M.put_nat(x, M.put_bool(y, s)) : M.Bits()}, p2) :
+    {State{a, b, c, d, e} == State{a, b, _, x, y} : State}
+  %M.fst({d == x : Nat}, {M.put_bool(e, r) == M.put_bool(y, s) : M.Bits()}, p3) :
+    {State{a, b, c, d, e} == State{a, b, c, _, y} : State}
+  %M.fst({e == y : Bool}, {r == s : M.Bits()}, p4) : {State{a, b, c, d, e} == State{a, b, c, d, _} : State}
+  {==}
+
+def state_inj(k: State, l: State, +r: M.Bits(), +s: M.Bits(), +ok: {put_state(k, r) == put_state(l, s) : M.Bits()}) ->
+    {k == l : State}:
+  match k l:
+    case State{+a, +b, +c, +d, +e} State{+u, +v, +w, +x, +y}:
+      state_state_inj(a, b, c, d, e, u, v, w, x, y, r, s, ok)
+
+# Bits enough for a state with n parts and k backlogs, each at most top.
+def width(+n: Nat, +k: Nat, +top: Nat) -> Nat:
+  Nat.add(Nat.mul(n, 199n), 1n+Nat.add(Nat.mul(n, 1n+n), 1n+Nat.add(Nat.mul(k, 1n+(1n+top)), 1n+6n)))
+
+def state_len(s: State, +n: Nat, +k: Nat, +top: Nat, ok: Steady(n, k, top, s)) ->
+    I.covers(M.blen(put_state(s, Nil{})), width(n, k, top)):
+  match s:
+    case State{+cells, +order, +levels, +clock, +fault}:
+      (good, r1) = ok
+      (l, r2) = r1
+      (room, r3) = r2
+      (ls, r4) = r3
+      (lk, z) = r4
+      M.cells_len(n, cells, M.put_nats(order, M.put_nats(levels, M.put_nat(clock, [fault]))),
+        Nat.add(Nat.mul(n, 1n+n), 1n+Nat.add(Nat.mul(k, 1n+(1n+top)), 1n+6n)), good,
+        M.nats_len(n, order, n, M.put_nats(levels, M.put_nat(clock, [fault])), Nat.add(Nat.mul(k, 1n+(1n+top)), 1n+6n),
+          M.pending_le(M.naps(cells), 0n, M.len(order), n, room), l,
+          M.nats_len(k, levels, 1n+top, M.put_nat(clock, [fault]), 6n, lk, ls, M.nat_len(clock, 4n, [fault], z))))
+
+def state_of(x: Live) -> State:
+  match x:
+    case Live{m, s}:
+      s
+
+def code(j: Job, x: Live) -> Nat:
+  M.number(put_state(state_of(x), Nil{}))
+
+def plant_bits(+m: Plant) -> Nat:
+  1n+width(size(m), fcount(m), ftop(m))
+
+# Reachable states of j are fewer than 2^bits(j).
+def bits(+j: Job) -> Nat:
+  plant_bits(compile(j))
+
+def bound(+j: Job) -> Nat:
+  Rep.pow2(bits(j))
+
+law coded:
+  for +j: Job
+  for +x: Live
+  for ok: Safe(j, x)
+  I.covers(1n+code(j, x), bound(j))
+
+def coded(j, x, ok):
+  match x:
+    case Live{+m, +s}:
+      (same, steady) = ok
+      %same : I.covers(1n+M.number(put_state(s, Nil{})), Rep.pow2(plant_bits(_)))
+      Rep.le_trans(1n+M.number(put_state(s, Nil{})), Rep.pow2(1n+M.blen(put_state(s, Nil{}))), Rep.pow2(plant_bits(m)),
+        M.number_below(put_state(s, Nil{})),
+        M.pow2_mono(1n+M.blen(put_state(s, Nil{})), plant_bits(m),
+          state_len(s, size(m), fcount(m), ftop(m), steady)))
+
+def live_eq(-m: Plant, -k: Plant, -s: State, -t: State, a: {m == k : Plant}, b: {s == t : State}) ->
+    {Live{m, s} == Live{k, t} : Live}:
+  %a : {Live{m, s} == Live{_, t} : Live}
+  %b : {Live{m, s} == Live{m, _} : Live}
+  {==}
+
+law code_inj:
+  for +j: Job
+  for +x: Live
+  for +y: Live
+  for a: Safe(j, x)
+  for b: Safe(j, y)
+  for e: {code(j, x) == code(j, y) : Nat}
+  {x == y : Live}
+
+def code_inj(j, x, y, a, b, e):
+  match x y:
+    case Live{+m, +s} Live{+k, +t}:
+      (ma, sa) = a
+      (mb, sb) = b
+      live_eq(m, k, s, t, Equal.trans(Plant, m, compile(j), k, ma, Equal.sym(Plant, k, compile(j), mb)),
+        state_inj(s, t, Nil{}, Nil{}, M.number_inj(put_state(s, Nil{}), put_state(t, Nil{}), e)))
+
+# The first tick a state comes back, and the least period from there.
+def repeat(+j: Job) -> Rep.cycle(~Live, ~step, init(j)):
+  Rep.first_repeat(~Live, ~step, ~same_live, ~(x => y => +e => live_sound(x, y, e)),
+    ~(+x => y => e => live_complete(x, y, e)), ~Job, ~code, ~Safe, ~(+j => bound(j)),
+    ~(+j => x => ok => step_safe(j, x, ok)), ~(+j => +x => ok => coded(j, x, ok)),
+    ~(+j => +x => +y => a => b => e => code_inj(j, x, y, a, b, e)), ~(+j => bits(j)),
+    ~(+j => Rep.le_refl(bound(j))), j, init(j), init_safe(j))
+
 # ---- Old prints ----
 
 # Every node's place: a print legal under the old rule has one, on the grid.
@@ -997,3 +1487,29 @@ def serves(+j: Job, q: Rate.Request, +n: Nat) -> Type:
 # its share, and the design obeys every port rule (legal).
 def runs(+q: Rate.Request, +d: Design, +n: Nat) -> Type:
   M.Yes(legal(d, M.split(q, Nat.sub(n, 1n)))) & serves(job(d), q, n)
+
+def serves_decide(+j: Job, q: Rate.Request, +n: Nat) -> serves(j, q, n) | (serves(j, q, n) -> Empty):
+  Service.decide_from(~Live, ~step, ~silicon, ~coal, ~sand, ~beat, ~beats, q, init(j), n, repeat(j))
+
+def fst_of(-A: Type, -B: Type, p: A & B) -> A:
+  (a, b) = p
+  a
+
+def snd_of(-A: Type, -B: Type, p: A & B) -> B:
+  (a, b) = p
+  b
+
+def gate(b: Bool, -P: Type, d: P | (P -> Empty)) -> (M.Yes(b) & P) | ((M.Yes(b) & P) -> Empty):
+  match b:
+    case True{}:
+      match d:
+        case Inl{p}:
+          Inl{({==}, p)}
+        case Inr{no}:
+          Inr{both => no(snd_of(M.Yes(True{}), P, both))}
+    case False{}:
+      Inr{both => M.clash(fst_of(M.Yes(False{}), P, both))}
+
+# Always answers: the legality check, then the repeat of one copy.
+def decide(+q: Rate.Request, +d: Design, +n: Nat) -> runs(q, d, n) | (runs(q, d, n) -> Empty):
+  gate(legal(d, M.split(q, Nat.sub(n, 1n))), serves(job(d), q, n), serves_decide(job(d), q, n))
