@@ -2682,3 +2682,108 @@ def flag_go(c: Bool, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +n: Nat, +q0: Nat
       (si, bi) = h3
       (+b, f) = fl
       first_cook(b, P, port, n, q0, i, done, rest, m0, m1, tn, f, (%z : Le(m1, Nat.add(_, m0)); lm), ri, si, bi, ac, oe)
+
+# ---- The run invariant ----
+
+def RI(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +w: M.Work) -> Data:
+  M.Both(FineC(P, wc(w)), M.Both(Taint(P, port, wc(w)),
+    M.Both(M.Yes(allc(plen(P), 0n, P, List.reverse.go(&2, Nat, wd(w), wq(w)))), FL(P, port, q0, Mw(P, w, None{}), wq(w)))))
+
+def fine_wc(+P: +List<M.Part>, w: M.Work, f: Fine(P, w)) -> FineC(P, wc(w)):
+  match w:
+    case M.Work{+cells, done, todo, sold, wrong, lost}:
+      f
+
+def sleep_bump(+P: +List<M.Part>, +i: Nat, +c: M.Cell, -k0: Sort,
+  ek: {List.get(&2, Sort, pkinds(P), i) == Some{k0} : Maybe<&2, Sort>}, kc: {kind(c) == k0 : Sort},
+  a: M.Yes(M.asleep(c))) -> {bump(List.get(&2, M.Part, P, i)) == 0n : Nat}:
+  belt_bump(P, i, (%Equal.trans(Sort, k0, kind(c), KBelt{}, Equal.sym(Sort, kind(c), k0, kc), asleep_belt(c, a)) :
+    {List.get(&2, Sort, pkinds(P), i) == Some{_} : Maybe<&2, Sort>}; ek))
+
+def requeue_c(gone: Bool, +c: M.Cell, +i: Nat, +P: +List<M.Part>, +port: Maybe<&2, Nat>, v: M.Work, +done: +List<Nat>,
+  +rest: +List<Nat>, hb: M.Yes(gone) -> {bump(List.get(&2, M.Part, P, i)) == 0n : Nat}, tb: TB(holds(c), P, port, i),
+  t: Taint(P, port, wc(v)), ed: {wd(v) == done : +List<Nat>}, eq: {ofl(P, wq(v)) == ofl(P, rest) : +List<Nat>}) ->
+    M.Both(Taint(P, port, wc(M.requeue(gone, c, i, v))), VQ(P, i, done, rest, M.requeue(gone, c, i, v))):
+  match gone:
+    case True{}:
+      match v:
+        case M.Work{+cells, +d, +todo, +sold, +wrong, +lost}:
+          (taint_put(P, port, cells, i, c, t, h => use_tb(holds(c), P, port, i, h, tb)),
+           ((False{}, (ed, hb({==}))), (False{}, (todo, ({==}, eq)))))
+    case False{}:
+      match v:
+        case M.Work{+cells, +d, +todo, +sold, +wrong, +lost}:
+          (taint_put(P, port, cells, i, c, t, h => use_tb(holds(c), P, port, i, h, tb)),
+           ((True{}, Equal.cong(+List<Nat>, +List<Nat>, z => i <> z, d, done, ed)), (True{}, eq)))
+
+def settle_c(+i: Nat, r: M.Moved, +P: +List<M.Part>, +port: Maybe<&2, Nat>, +done: +List<Nat>, +rest: +List<Nat>,
+  -k0: Sort, +w1: M.Work, +base: Nat, +ek: {List.get(&2, Sort, pkinds(P), i) == Some{k0} : Maybe<&2, Sort>},
+  mo: MovedOk(P, Some{i}, k0, w1, base, r), cm: CoalMoved(P, port, i, w1, r), ed0: {wd(w1) == done : +List<Nat>},
+  eq0: {wq(w1) == rest : +List<Nat>}) ->
+    M.Both(Taint(P, port, wc(M.settle(i, r))), VQ(P, i, done, rest, M.settle(i, r))):
+  match r:
+    case M.Moved{+c2, +v}:
+      (fv, m1) = mo
+      (kc, m2) = m1
+      (tb, cw) = cm
+      (cin, r2) = cw
+      (tv, fkv) = cin
+      (ed, eq) = r2
+      requeue_c(M.asleep(c2), c2, i, P, port, v, done, rest, a => sleep_bump(P, i, c2, k0, ek, kc, a), tb, tv,
+        Equal.trans(+List<Nat>, wd(v), wd(w1), done, ed, ed0),
+        Equal.trans(+List<Nat>, ofl(P, wq(v)), ofl(P, wq(w1)), ofl(P, rest), eq,
+          Equal.cong(+List<Nat>, +List<Nat>, z => ofl(P, z), wq(w1), rest, eq0)))
+
+# (b + x) + (p + s) <= b + (F + s) when x + p <= F.
+def vis_arith(+b: Nat, +x: Nat, +p: Nat, +s: Nat, +F: Nat, h: Le(Nat.add(x, p), F)) ->
+    Le(Nat.add(Nat.add(b, x), Nat.add(p, s)), Nat.add(b, Nat.add(F, s))):
+  %Equal.sym(Nat, Nat.add(Nat.add(b, x), Nat.add(p, s)), Nat.add(b, Nat.add(x, Nat.add(p, s))), A.add_assoc(b, x, Nat.add(p, s))) :
+    Le(_, Nat.add(b, Nat.add(F, s)))
+  %A.add_assoc(x, p, s) : Le(Nat.add(b, _), Nat.add(b, Nat.add(F, s)))
+  A.add_le_add_l(b, Nat.add(Nat.add(x, p), s), Nat.add(F, s), A.add_le_add_r(Nat.add(x, p), F, s, h))
+
+def fst(-X: Data, -Y: Data, b: M.Both(X, Y)) -> X:
+  (x, y) = b
+  x
+
+def snd(-X: Data, -Y: Data, b: M.Both(X, Y)) -> Y:
+  (x, y) = b
+  y
+
+def vsome2(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +i: Nat, +c: M.Cell, +fire: Bool, +cells: +List<M.Cell>,
+  +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool,
+  +g: {List.get(&2, M.Cell, cells, i) == Some{c} : Maybe<&2, M.Cell>},
+  so: SetOk(P, i, M.Work{cells, done, rest, sold, wrong, lost}, Nat.add(cookb(List.get(&2, M.Part, P, i), c), cellv(c)), M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))),
+  +sc: M.Both(Taint(P, port, wc(M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})))), VQ(P, i, done, rest, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})))),
+  ci: CookI(P, port, i, cookb(List.get(&2, M.Part, P, i), c)),
+  +ac: M.Yes(allc(plen(P), 0n, P, List.reverse.go(&2, Nat, done, i <> rest))),
+  fl: FL(P, port, q0, Nat.add(phi(cells), Nat.mul(sold, 40n)), i <> rest)) -> RI(P, port, q0, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))):
+  (fv, lmS) = so
+  (+cb, cix) = ci
+  (fine_wc(P, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})), fv),
+   (fst(Taint(P, port, wc(M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})))), VQ(P, i, done, rest, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))), sc), (Equal.trans(Bool, allc(plen(P), 0n, P, List.reverse.go(&2, Nat, wd(M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))), wq(M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))))),
+      allc(plen(P), 0n, P, List.reverse.go(&2, Nat, done, i <> rest)), True{},
+      allc_vq(plen(P), 0n, P, i, done, rest, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})), snd(Taint(P, port, wc(M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})))), VQ(P, i, done, rest, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))), sc)), ac),
+    flag_go(cb, P, port, plen(P), q0, i, done, rest, Nat.add(phi(cells), Nat.mul(sold, 40n)), Mw(P, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})), None{}), wq(M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))),
+      cookb(List.get(&2, M.Part, P, i), c), cix, fl,
+      A.le_trans(Mw(P, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})), None{}), Nat.add(Nat.add(cookb(List.get(&2, M.Part, P, i), c), cellv(c)), Nat.add(pot(cells, Some{i}), Nat.mul(sold, 40n))),
+        Nat.add(cookb(List.get(&2, M.Part, P, i), c), Nat.add(phi(cells), Nat.mul(sold, 40n))), lmS,
+        vis_arith(cookb(List.get(&2, M.Part, P, i), c), cellv(c), pot(cells, Some{i}), Nat.mul(sold, 40n), phi(cells), pot_get(cells, i, c, g))),
+      ac, snd(DE(P, i, done, wd(M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})))), OE(P, wq(M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))), rest), snd(Taint(P, port, wc(M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost})))), VQ(P, i, done, rest, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))), sc))))))
+
+def vsome(+P: +List<M.Part>, +port: Maybe<&2, Nat>, +q0: Nat, +i: Nat, +c: M.Cell, +fire: Bool, +cells: +List<M.Cell>,
+  +done: +List<Nat>, +rest: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool,
+  +g: {List.get(&2, M.Cell, cells, i) == Some{c} : Maybe<&2, M.Cell>}, +np: M.Yes(nominal(P)),
+  inv: RI(P, port, q0, M.Work{cells, done, i <> rest, sold, wrong, lost})) -> RI(P, port, q0, M.settle(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}))):
+  (+fine, r1) = inv
+  (+tc, r2) = r1
+  (+ac, fl) = r2
+  vsome2(P, port, q0, i, c, fire, cells, done, rest, sold, wrong, lost, g,
+    settle_ok(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}), P, M.Work{cells, done, rest, sold, wrong, lost}, kind(c), Nat.add(cookb(List.get(&2, M.Part, P, i), c), cellv(c)), sort_at(cells, pkinds(P), i, c, g, fst({ckinds(cells) == pkinds(P) : +List<Sort>}, M.Yes(allsmall(cells)), fine)),
+      update2_ok(List.get(&2, M.Part, P, i), c, P, Some{i}, fire, M.Work{cells, done, rest, sold, wrong, lost}, nom_get(P, i, np), small_get(cells, i, c, g, snd({ckinds(cells) == pkinds(P) : +List<Sort>}, M.Yes(allsmall(cells)), fine)), fine)),
+    settle_c(i, M.update(List.get(&2, M.Part, P, i), c, fire, M.Work{cells, done, rest, sold, wrong, lost}), P, port, done, rest, kind(c), M.Work{cells, done, rest, sold, wrong, lost}, Nat.add(cookb(List.get(&2, M.Part, P, i), c), cellv(c)), sort_at(cells, pkinds(P), i, c, g, fst({ckinds(cells) == pkinds(P) : +List<Sort>}, M.Yes(allsmall(cells)), fine)),
+      update2_ok(List.get(&2, M.Part, P, i), c, P, Some{i}, fire, M.Work{cells, done, rest, sold, wrong, lost}, nom_get(P, i, np), small_get(cells, i, c, g, snd({ckinds(cells) == pkinds(P) : +List<Sort>}, M.Yes(allsmall(cells)), fine)), fine),
+      update_c(List.get(&2, M.Part, P, i), c, P, port, i, fire, M.Work{cells, done, rest, sold, wrong, lost}, {==}, tl_get(cells, i, P, port, 0n, c, g, tc), (tc, fst({ckinds(cells) == pkinds(P) : +List<Sort>}, M.Yes(allsmall(cells)), fine))),
+      {==}, {==}),
+    cook_info(List.get(&2, M.Part, P, i), c, P, port, i, {==}, tl_get(cells, i, P, port, 0n, c, g, tc)),
+    ac, fl)
