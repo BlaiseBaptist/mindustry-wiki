@@ -839,7 +839,7 @@ test('pulverizer banks take all their scrap through one inlet', {
   const { copies, lay } = await generate('sand=30&p=serpulo&use.sand=pulverizer&raw=scrap');
   // Either one bank or a few small copies, each taking its scrap through one inlet.
   assert.ok(lay.width * lay.height * copies <= 16 * 6);
-  assert.equal(lay.ports.items.scrap.filter(p => p.rate < 30 - 1e-6).length, 1);
+  assert.ok(lay.ports.items.scrap.filter(p => p.rate < 30 - 1e-6).length <= 1);
   assert.ok(Math.abs(lay.ports.items.scrap.reduce((n, p) => n + p.rate, 0) * copies - 30) < 1e-9);
   assert.ok(Math.abs(lay.ports.products.sand.rate * copies - 30) < 1e-9);
 });

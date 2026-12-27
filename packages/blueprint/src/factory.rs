@@ -245,9 +245,9 @@ fn machine_area(fed: &Fed) -> f64 {
 }
 
 /// A hub keeps one part-full inlet per item. Phase fabric has its own purpose-built banks and is
-/// left to them.
+/// left to them. Pulverizer copies join through their own tiled export, which needs the packed hub.
 fn one_inlet_hub(lay: Lay, fed: &Fed) -> Option<Lay> {
-    if fed.stages.iter().any(|s| s.block == "phase-weaver") {
+    if fed.stages.iter().any(|s| s.block == "phase-weaver" || s.block == "pulverizer") {
         return Some(lay);
     }
     single_inlets(lay)
