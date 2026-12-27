@@ -233,12 +233,13 @@ fn update(part: &Part, c: Cell, fire: bool, timing: Timing, w: &mut Work) -> Cel
             };
             if *powered && made < 10 && coal >= 1 && sand >= 2 {
                 let p = progress + gain;
+                let clamp = |x: f32| if timing == Timing::Float { within(x) } else { x };
                 if p < full {
-                    progress = within(p);
+                    progress = clamp(p);
                 } else {
                     coal -= 1;
                     sand -= 2;
-                    progress = within(p - full);
+                    progress = clamp(p - full);
                     match unload(outs, turn, w) {
                         Some(t) => turn = t,
                         None => made += 1,
