@@ -1,0 +1,291 @@
+{
+ "k": 2,
+ "boxes": [
+  {
+   "w": 2,
+   "h": 6,
+   "area": 12,
+   "clauses": 2359,
+   "vars": 916,
+   "sat_solutions": 0,
+   "enumeration": "complete",
+   "sat_seconds": 0.0,
+   "prints": []
+  },
+  {
+   "w": 3,
+   "h": 4,
+   "area": 12,
+   "clauses": 2713,
+   "vars": 1016,
+   "sat_solutions": 0,
+   "enumeration": "complete",
+   "sat_seconds": 0.0,
+   "prints": []
+  },
+  {
+   "w": 2,
+   "h": 7,
+   "area": 14,
+   "clauses": 3801,
+   "vars": 1504,
+   "sat_solutions": 12,
+   "enumeration": "complete",
+   "sat_seconds": 0.01,
+   "prints": [
+    {
+     "grid": [
+      "Nv",
+      "ss",
+      "Ss",
+      "^>",
+      "ss",
+      "Ss",
+      ">^"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 10 silicon": 184,
+      "cycle, 40 of 80 silicon": 16
+     }
+    },
+    {
+     "grid": [
+      "vN",
+      "ss",
+      "Ss",
+      "^>",
+      "ss",
+      "Ss",
+      ">^"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 10 silicon": 155,
+      "cycle, 40 of 80 silicon": 45
+     }
+    },
+    {
+     "grid": [
+      "vN",
+      "ss",
+      "Ss",
+      "<^",
+      "ss",
+      "Ss",
+      ">^"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 10 silicon": 108,
+      "cycle, 40 of 80 silicon": 92
+     }
+    },
+    {
+     "grid": [
+      "v<",
+      "ss",
+      "Ss",
+      "<N",
+      "ss",
+      "Ss",
+      ">^"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 10 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "Nv",
+      "ss",
+      "Ss",
+      "<^",
+      "ss",
+      "Ss",
+      ">^"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 80 silicon": 123,
+      "cycle, 0 of 10 silicon": 77
+     }
+    },
+    {
+     "grid": [
+      "vN",
+      "ss",
+      "Ss",
+      "^>",
+      "ss",
+      "Ss",
+      "^^"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 80 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">v",
+      "ss",
+      "Ss",
+      "<N",
+      "ss",
+      "Ss",
+      ">^"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 10 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vv",
+      "ss",
+      "Ss",
+      "<N",
+      "ss",
+      "Ss",
+      ">^"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 80 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vv",
+      "ss",
+      "Ss",
+      "N>",
+      "ss",
+      "Ss",
+      ">^"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 80 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      ">v",
+      "ss",
+      "Ss",
+      "N>",
+      "ss",
+      "Ss",
+      ">^"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 0 of 10 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "Nv",
+      "ss",
+      "Ss",
+      "^>",
+      "ss",
+      "Ss",
+      "^^"
+     ],
+     "tries": 200,
+     "exhaustive_family": false,
+     "works": false,
+     "fail_reasons": {
+      "cycle, 40 of 80 silicon": 200
+     }
+    },
+    {
+     "grid": [
+      "vv",
+      "ss",
+      "Ss",
+      "<N",
+      "ss",
+      "Ss",
+      "^^"
+     ],
+     "tries": 1,
+     "exhaustive_family": false,
+     "works": true,
+     "witness": {
+      "coal": [
+       0,
+       2
+      ],
+      "sand": [
+       3,
+       4
+      ],
+      "sides": [
+       false,
+       false,
+       false,
+       false
+      ],
+      "coal_rates": [
+       1,
+       1
+      ],
+      "sand_rates": [
+       2,
+       2
+      ],
+      "speeds": [
+       "titanium",
+       "titanium",
+       "titanium",
+       "titanium",
+       "titanium"
+      ],
+      "order": [
+       6,
+       7,
+       0,
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "result": {
+       "start": 92,
+       "period": 40,
+       "silicon": 2,
+       "first": 98
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
