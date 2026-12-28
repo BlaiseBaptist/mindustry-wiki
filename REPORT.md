@@ -1,16 +1,13 @@
 FINISHED
 
 # Lift, Overlap, Msch under the area-and-copies score, without the 128 limit
-
 Bend 2.0.41 and Lean 4.34.0, checksums matched. `$BEND <file> --verdict` printed
 `ALL PROOFS CHECK` for model/{Lift,Overlap,Msch}.bend, tests/model/{lift,overlap,
 msch}.bend and model/Runs.bend. Everything below is proved; no @unsafe, holes or
 assumed lemmas. Breaking either instance of the unbounded or bounded theorem in
 Msch.bend made it print SOME PROOFS FAIL, so the templates are really checked.
 Only those six files and this report changed. a = area of one copy, n = copies,
-c = total cost; a rival is (b, m, d).
-
-## Lift.bend (changed public signatures)
+c = total cost; a rival is (b, m, d).## Lift.bend (changed public signatures)
 - `model`, `bytes`: `-r -a -n -c`, = Opt.feasible(.., a, n, c)
 - `facts(.., junk, r, m, n, a, c)`: now a == w*h (was n*w*h)
 - `made(.., r, l, a, n, c)` (no more Σ n); `possible`, `found`: `(.., r, a, n, c)`
@@ -23,14 +20,12 @@ c = total cost; a rival is (b, m, d).
   `+r +area +count +cost positive start`; concludes Opt.result as before
 - helpers: `reading write rejunk settle fit_one fitted forget norm_one no_space
   flat flat_one flat_layout none_search none` follow; `nonempty(-a,+t,..)`
-
 ## Overlap.bend
 - `worse_rival(a,n,c,b,m,d,b2,d2, b<=b2, d<=d2, no_worse(a,n,c,b,m,d))`
 - `raw_rival(a,n,c,m,l,f,e)`, per-copy area, total m*items
 - `long_loses(a,n,c,m,d,l, span(a,n)<=128, 0<m, filled, Long l)`
 - `decided`, `rival_cases(a,n,c,m,l, span(a,n)<=128, 0<m, filled)`
 - `tie_worse` replaced; new `weight_mono`, `fewer_up`, `worse_cases`
-
 ## Msch.bend: the theorems
 - `generate_all(~R ~runs ~keep ~search +r +area +count +cost positive start)`:
   NO limit on the seed. Beats every file that decodes and holds a block.
@@ -42,7 +37,6 @@ c = total cost; a rival is (b, m, d).
 - `generate(.. r area count cost positive start)`, valid files only.
 - `norm_wvalid(l, valid l) -> wvalid(norm l)`: turns a `valid` seed into a
   `wvalid` one (the model still supplies runs(r, norm l, n)).
-
 ## Msch.bend: other changed signatures
 - `Small(n,l)` = span(area l, n) <= 128 (was n*area <= 128)
 - `Made Found Capped cap_made uncap_made too_big none_big cap_found uncap_found
@@ -56,7 +50,6 @@ c = total cost; a rival is (b, m, d).
 - new, from claude/bend-wide: `wvalid wnorm wnormal wtight wfits wencode wround
   placed_wide wgenerate wwiden` and their lemmas (their `*_at` helpers are
   `wkeep_w_at` etc. and `wide_round_at`)
-
 ## Gaps and assumptions
 - `generate_all` asks more of the factory model than `generate_near`: it must
   handle layouts longer than 128 (e.g. prove they never run). Not done here.
