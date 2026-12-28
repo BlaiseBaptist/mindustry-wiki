@@ -3228,3 +3228,1942 @@ def alone_rel(+g: +List<Bool>, +fs: +List<P.Feed>, s: P.State) -> GRel(g, fs, s,
   match s:
     case P.State{+c, +o, +l, +k, +f}:
       (over_self(c, g, True{}), ({==}, ({==}, ({==}, (over_self(c, g, False{}), ({==}, ({==}, ({==}, or_self(f)))))))))
+
+# ======== Any number of groups (branch claude/bend-compose2) ========
+
+# ---- Many groups, each its own small machine ----
+#
+# g gives every index of the whole its group (a number). Group p, in order, is
+# a small machine with indices 0, 1, 2, ... of its own: index k of the group is
+# index idx(g, p, k) of the whole.
+
+def lessb(b: Bool, k: Nat) -> Nat:
+  match b k:
+    case True{} 1n+q:
+      q
+    case True{} 0n:
+      0n
+    case False{} k:
+      k
+
+def idx.at(b: Bool, k: Nat, r: Nat) -> Nat:
+  match b k:
+    case True{} 0n:
+      0n
+    case True{} 1n+q:
+      1n+r
+    case False{} k:
+      1n+r
+
+def idx(g: +List<Nat>, +p: Nat, +k: Nat) -> Nat:
+  match g:
+    case Nil{}:
+      k
+    case Con{+h, t}:
+      idx.at(Nat.is_eq(h, p), k, idx(t, p, lessb(Nat.is_eq(h, p), k)))
+
+def ids(+g: +List<Nat>, +p: Nat, ks: +List<Nat>) -> +List<Nat>:
+  match ks:
+    case Nil{}:
+      Nil{}
+    case Con{+k, t}:
+      idx(g, p, k) <> ids(g, p, t)
+
+def restb(b: Bool, xs: +List<M.Cell>) -> +List<M.Cell>:
+  match b:
+    case True{}:
+      rest(xs)
+    case False{}:
+      xs
+
+def mix.at(b: Bool, xs: +List<M.Cell>, big: +List<M.Cell>, r: +List<M.Cell>) -> +List<M.Cell>:
+  match b xs:
+    case True{} Nil{}:
+      Nil{}
+    case True{} Con{x, t}:
+      x <> r
+    case False{} xs:
+      front(big, M.Still{}) <> r
+
+# The small machine's cells xs at group p's places, the cells of big elsewhere.
+def mix(g: +List<Nat>, +p: Nat, +xs: +List<M.Cell>, +big: +List<M.Cell>) -> +List<M.Cell>:
+  match g:
+    case Nil{}:
+      xs
+    case Con{+h, t}:
+      mix.at(Nat.is_eq(h, p), xs, big, mix(t, p, restb(Nat.is_eq(h, p), xs), rest(big)))
+
+# A small machine's part, seen in the whole.
+def ren(+g: +List<Nat>, +p: Nat, e: M.Exit) -> M.Exit:
+  match e:
+    case M.Wall{}:
+      M.Wall{}
+    case M.Sink{}:
+      M.Sink{}
+    case M.Into{+k, s}:
+      M.Into{idx(g, p, k), s}
+
+def rens(+g: +List<Nat>, +p: Nat, es: +List<M.Exit>) -> +List<M.Exit>:
+  match es:
+    case Nil{}:
+      Nil{}
+    case Con{e, t}:
+      ren(g, p, e) <> rens(g, p, t)
+
+def rep(+g: +List<Nat>, +p: Nat, q: M.Part) -> M.Part:
+  match q:
+    case M.Track{v, e, a}:
+      M.Track{v, ren(g, p, e), a}
+    case M.Oven{on, gain, full, outs}:
+      M.Oven{on, gain, full, rens(g, p, outs)}
+    case M.Fixed{}:
+      M.Fixed{}
+
+def reps(+g: +List<Nat>, +p: Nat, qs: +List<M.Part>) -> +List<M.Part>:
+  match qs:
+    case Nil{}:
+      Nil{}
+    case Con{q, t}:
+      rep(g, p, q) <> reps(g, p, t)
+
+def repO(+g: +List<Nat>, +p: Nat, o: Maybe<&2, M.Part>) -> Maybe<&2, M.Part>:
+  match o:
+    case None{}:
+      None{}
+    case Some{q}:
+      Some{rep(g, p, q)}
+
+# What the small machine did to x, applied on top of the whole's work w.
+def put(+g: +List<Nat>, +p: Nat, w: M.Work, x: M.Work) -> M.Work:
+  match w x:
+    case M.Work{c, d, t, s, wr, l} M.Work{xc, xd, xt, xs, xwr, xl}:
+      M.Work{mix(g, p, xc, c), d, app(t, ids(g, p, xt)), Nat.add(s, xs), wr || xwr, l || xl}
+
+def putO(+g: +List<Nat>, +p: Nat, w: M.Work, o: Maybe<&2, M.Work>) -> Maybe<&2, M.Work>:
+  match o:
+    case None{}:
+      None{}
+    case Some{x}:
+      Some{put(g, p, w, x)}
+
+def putV(+g: +List<Nat>, +p: Nat, w: M.Work, r: M.Moved) -> M.Moved:
+  match r:
+    case M.Moved{c, x}:
+      M.Moved{c, put(g, p, w, x)}
+
+def putS(+g: +List<Nat>, +p: Nat, w: M.Work, o: Maybe<&2, M.Sent>) -> Maybe<&2, M.Sent>:
+  match o:
+    case None{}:
+      None{}
+    case Some{M.Sent{k, x}}:
+      Some{M.Sent{k, put(g, p, w, x)}}
+
+def putF(+g: +List<Nat>, +p: Nat, w: M.Work, f: M.Fill) -> M.Fill:
+  match f:
+    case M.Fill{l, c, x}:
+      M.Fill{l, c, put(g, p, w, x)}
+
+def get_mix.at(b: Bool, xs: +List<M.Cell>, k: Nat, -big: +List<M.Cell>, -r: +List<M.Cell>, -i: Nat,
+  ih: {List.get(&2, M.Cell, r, i) == List.get(&2, M.Cell, restb(b, xs), lessb(b, k)) : Maybe<&2, M.Cell>}) ->
+    {List.get(&2, M.Cell, mix.at(b, xs, big, r), idx.at(b, k, i)) == List.get(&2, M.Cell, xs, k) : Maybe<&2, M.Cell>}:
+  match b xs k:
+    case True{} Nil{} k:
+      {==}
+    case True{} Con{x, t} 0n:
+      {==}
+    case True{} Con{x, t} 1n+q:
+      ih
+    case False{} xs k:
+      ih
+
+def get_mix(g: +List<Nat>, +p: Nat, +xs: +List<M.Cell>, +big: +List<M.Cell>, +k: Nat) ->
+    {List.get(&2, M.Cell, mix(g, p, xs, big), idx(g, p, k)) == List.get(&2, M.Cell, xs, k) : Maybe<&2, M.Cell>}:
+  match g:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      get_mix.at(Nat.is_eq(h, p), xs, k, big, mix(t, p, restb(Nat.is_eq(h, p), xs), rest(big)),
+        idx(t, p, lessb(Nat.is_eq(h, p), k)),
+        get_mix(t, p, restb(Nat.is_eq(h, p), xs), rest(big), lessb(Nat.is_eq(h, p), k)))
+
+def set_mix.at(b: Bool, xs: +List<M.Cell>, k: Nat, +v: M.Cell, +big: +List<M.Cell>, +t: +List<Nat>, +p: Nat, -i: Nat,
+  ih: {List.set(&2, M.Cell, mix(t, p, restb(b, xs), rest(big)), i, v) ==
+    mix(t, p, List.set(&2, M.Cell, restb(b, xs), lessb(b, k), v), rest(big)) : +List<M.Cell>}) ->
+    {List.set(&2, M.Cell, mix.at(b, xs, big, mix(t, p, restb(b, xs), rest(big))), idx.at(b, k, i), v) ==
+      mix.at(b, List.set(&2, M.Cell, xs, k, v), big, mix(t, p, restb(b, List.set(&2, M.Cell, xs, k, v)), rest(big))) :
+      +List<M.Cell>}:
+  match b xs k:
+    case True{} Nil{} k:
+      {==}
+    case True{} Con{x, r} 0n:
+      {==}
+    case True{} Con{+x, +r} 1n++q:
+      Equal.cong(+List<M.Cell>, +List<M.Cell>, z => x <> z, List.set(&2, M.Cell, mix(t, p, r, rest(big)), i, v),
+        mix(t, p, List.set(&2, M.Cell, r, q, v), rest(big)), ih)
+    case False{} +xs +k:
+      Equal.cong(+List<M.Cell>, +List<M.Cell>, z => front(big, M.Still{}) <> z,
+        List.set(&2, M.Cell, mix(t, p, xs, rest(big)), i, v), mix(t, p, List.set(&2, M.Cell, xs, k, v), rest(big)), ih)
+
+def set_mix(g: +List<Nat>, +p: Nat, +xs: +List<M.Cell>, +big: +List<M.Cell>, +k: Nat, +v: M.Cell) ->
+    {List.set(&2, M.Cell, mix(g, p, xs, big), idx(g, p, k), v) == mix(g, p, List.set(&2, M.Cell, xs, k, v), big) :
+      +List<M.Cell>}:
+  match g:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      set_mix.at(Nat.is_eq(h, p), xs, k, v, big, t, p, idx(t, p, lessb(Nat.is_eq(h, p), k)),
+        set_mix(t, p, restb(Nat.is_eq(h, p), xs), rest(big), lessb(Nat.is_eq(h, p), k), v))
+
+def ids_app(xs: +List<Nat>, +g: +List<Nat>, +p: Nat, +ys: +List<Nat>) ->
+    {ids(g, p, app(xs, ys)) == app(ids(g, p, xs), ids(g, p, ys)) : +List<Nat>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      Equal.cong(+List<Nat>, +List<Nat>, r => idx(g, p, h) <> r, ids(g, p, app(t, ys)),
+        app(ids(g, p, t), ids(g, p, ys)), ids_app(t, g, p, ys))
+
+# A belt the step woke goes to the end of both orders.
+def wake_ids(woke: Bool, +g: +List<Nat>, +p: Nat, +k: Nat, +t: +List<Nat>, +xt: +List<Nat>) ->
+    {app(t, ids(g, p, M.wake(woke, k, xt))) == M.wake(woke, idx(g, p, k), app(t, ids(g, p, xt))) : +List<Nat>}:
+  match woke:
+    case True{}:
+      %Equal.sym(+List<Nat>, ids(g, p, app(xt, [k])), app(ids(g, p, xt), [idx(g, p, k)]), ids_app(xt, g, p, [k])) :
+        {app(t, _) == app(app(t, ids(g, p, xt)), [idx(g, p, k)]) : +List<Nat>}
+      Equal.sym(+List<Nat>, app(app(t, ids(g, p, xt)), [idx(g, p, k)]), app(t, app(ids(g, p, xt), [idx(g, p, k)])),
+        app_assoc(t, ids(g, p, xt), [idx(g, p, k)]))
+    case False{}:
+      {==}
+
+# ---- Every step of the small machine is the whole's step ----
+
+def ship_put(item: M.Item, +g: +List<Nat>, +p: Nat, w: M.Work, x: M.Work) ->
+    {put(g, p, w, M.ship(item, x)) == M.ship(item, put(g, p, w, x)) : M.Work}:
+  match item w x:
+    case M.Silicon{} M.Work{c, d, t, +s, wr, l} M.Work{xc, xd, xt, +xs, xwr, xl}:
+      %A.add_succ(s, xs) :
+        {put(g, p, M.Work{c, d, t, s, wr, l}, M.Work{xc, xd, xt, 1n+xs, xwr, xl}) ==
+          M.Work{mix(g, p, xc, c), d, app(t, ids(g, p, xt)), _, wr || xwr, l || xl} : M.Work}
+      {==}
+    case M.Coal{} M.Work{c, d, t, s, +wr, l} M.Work{xc, xd, xt, xs, xwr, xl}:
+      %or_true(wr) :
+        {put(g, p, M.Work{c, d, t, s, wr, l}, M.Work{xc, xd, xt, xs, True{}, xl}) ==
+          M.Work{mix(g, p, xc, c), d, app(t, ids(g, p, xt)), Nat.add(s, xs), _, l || xl} : M.Work}
+      {==}
+    case M.Sand{} M.Work{c, d, t, s, +wr, l} M.Work{xc, xd, xt, xs, xwr, xl}:
+      %or_true(wr) :
+        {put(g, p, M.Work{c, d, t, s, wr, l}, M.Work{xc, xd, xt, xs, True{}, xl}) ==
+          M.Work{mix(g, p, xc, c), d, app(t, ids(g, p, xt)), Nat.add(s, xs), _, l || xl} : M.Work}
+      {==}
+
+def stored_put(got: Maybe<&2, M.Cell>, +woke: Bool, +i: Nat, +g: +List<Nat>, +p: Nat, w: M.Work, x: M.Work) ->
+    {putO(g, p, w, M.stored(got, woke, i, x)) == M.stored(got, woke, idx(g, p, i), put(g, p, w, x)) : Maybe<&2, M.Work>}:
+  match got:
+    case None{}:
+      {==}
+    case Some{+k}:
+      match w x:
+        case M.Work{+c, d, +t, s, wr, l} M.Work{+xc, xd, +xt, xs, xwr, xl}:
+          %set_mix(g, p, xc, c, i, k) :
+            {Some{M.Work{_, d, app(t, ids(g, p, M.wake(woke, i, xt))), Nat.add(s, xs), wr || xwr, l || xl}} ==
+              M.stored(Some{k}, woke, idx(g, p, i), put(g, p, M.Work{c, d, t, s, wr, l}, M.Work{xc, xd, xt, xs, xwr, xl})) :
+              Maybe<&2, M.Work>}
+          %Equal.sym(+List<Nat>, app(t, ids(g, p, M.wake(woke, i, xt))), M.wake(woke, idx(g, p, i), app(t, ids(g, p, xt))),
+              wake_ids(woke, g, p, i, t, xt)) :
+            {Some{M.Work{List.set(&2, M.Cell, mix(g, p, xc, c), idx(g, p, i), k), d, _, Nat.add(s, xs), wr || xwr, l || xl}} ==
+              M.stored(Some{k}, woke, idx(g, p, i), put(g, p, M.Work{c, d, t, s, wr, l}, M.Work{xc, xd, xt, xs, xwr, xl})) :
+              Maybe<&2, M.Work>}
+          {==}
+
+def hand_put(target: Maybe<&2, M.Cell>, +i: Nat, +side: Bool, +item: M.Item, +g: +List<Nat>, +p: Nat, w: M.Work,
+  x: M.Work) ->
+    {putO(g, p, w, M.hand(target, i, side, item, x)) == M.hand(target, idx(g, p, i), side, item, put(g, p, w, x)) :
+      Maybe<&2, M.Work>}:
+  match target:
+    case None{}:
+      {==}
+    case Some{+c}:
+      stored_put(M.receive(c, side, item), M.asleep(c), i, g, p, w, x)
+
+def offer_put(exit: M.Exit, +item: M.Item, +g: +List<Nat>, +p: Nat, w: M.Work, x: M.Work) ->
+    {putO(g, p, w, M.offer(exit, item, x)) == M.offer(ren(g, p, exit), item, put(g, p, w, x)) : Maybe<&2, M.Work>}:
+  match exit:
+    case M.Wall{}:
+      {==}
+    case M.Sink{}:
+      Equal.cong(M.Work, Maybe<&2, M.Work>, v => Some{v}, put(g, p, w, M.ship(item, x)),
+        M.ship(item, put(g, p, w, x)), ship_put(item, g, p, w, x))
+    case M.Into{+i, +side}:
+      match w x:
+        case M.Work{+c, +d, +t, +s, +wr, +l} M.Work{+xc, +xd, +xt, +xs, +xwr, +xl}:
+          %get_mix(g, p, xc, c, i) :
+            {putO(g, p, M.Work{c, d, t, s, wr, l}, M.hand(_, i, side, item, M.Work{xc, xd, xt, xs, xwr, xl})) ==
+              M.offer(M.Into{idx(g, p, i), side}, item, put(g, p, M.Work{c, d, t, s, wr, l}, M.Work{xc, xd, xt, xs, xwr, xl})) :
+              Maybe<&2, M.Work>}
+          hand_put(List.get(&2, M.Cell, mix(g, p, xc, c), idx(g, p, i)), i, side, item, g, p, M.Work{c, d, t, s, wr, l},
+            M.Work{xc, xd, xt, xs, xwr, xl})
+
+def exits_put(end: Bool, exit: M.Exit, +item: M.Item, +g: +List<Nat>, +p: Nat, w: M.Work, x: M.Work) ->
+    {putO(g, p, w, M.exits(end, exit, item, x)) == M.exits(end, ren(g, p, exit), item, put(g, p, w, x)) : Maybe<&2, M.Work>}:
+  match end:
+    case True{}:
+      offer_put(exit, item, g, p, w, x)
+    case False{}:
+      {==}
+
+def one_go_put(left: Maybe<&2, M.Work>, +a: M.Item, +pos: U32, +g: +List<Nat>, +p: Nat, +w: M.Work, x: M.Work) ->
+    {putV(g, p, w, M.one.go(left, a, pos, x)) == M.one.go(putO(g, p, w, left), a, pos, put(g, p, w, x)) : M.Moved}:
+  match left:
+    case Some{v}:
+      {==}
+    case None{}:
+      {==}
+
+def move1_put(+a: M.Item, +pos: U32, +exit: M.Exit, +g: +List<Nat>, +p: Nat, +w: M.Work, +x: M.Work) ->
+    {putV(g, p, w, M.move1(a, pos, exit, x)) == M.move1(a, pos, ren(g, p, exit), put(g, p, w, x)) : M.Moved}:
+  %exits_put(U32.is_le(M.one(), pos), exit, a, g, p, w, x) :
+    {putV(g, p, w, M.move1(a, pos, exit, x)) == M.one.go(_, a, pos, put(g, p, w, x)) : M.Moved}
+  one_go_put(M.leave(pos, exit, a, x), a, pos, g, p, w, x)
+
+def two_go_put(left: Maybe<&2, M.Work>, +a: M.Item, +pos: U32, +b: M.Item, +q: U32, +speed: U32, +limit: U32,
+  +exit: M.Exit, +g: +List<Nat>, +p: Nat, +w: M.Work, x: M.Work) ->
+    {putV(g, p, w, M.two.go(left, a, pos, b, q, speed, limit, exit, x)) ==
+      M.two.go(putO(g, p, w, left), a, pos, b, q, speed, limit, ren(g, p, exit), put(g, p, w, x)) : M.Moved}:
+  match left:
+    case Some{+v}:
+      move1_put(b, M.lead(q, speed, limit), exit, g, p, w, v)
+    case None{}:
+      {==}
+
+def move2_put(+a: M.Item, +pos: U32, +b: M.Item, +q: U32, +speed: U32, +limit: U32, +exit: M.Exit,
+  +g: +List<Nat>, +p: Nat, +w: M.Work, +x: M.Work) ->
+    {putV(g, p, w, M.move2(a, pos, b, q, speed, limit, exit, x)) ==
+      M.move2(a, pos, b, q, speed, limit, ren(g, p, exit), put(g, p, w, x)) : M.Moved}:
+  %exits_put(U32.is_le(M.one(), pos), exit, a, g, p, w, x) :
+    {putV(g, p, w, M.move2(a, pos, b, q, speed, limit, exit, x)) ==
+      M.two.go(_, a, pos, b, q, speed, limit, ren(g, p, exit), put(g, p, w, x)) : M.Moved}
+  two_go_put(M.leave(pos, exit, a, x), a, pos, b, q, speed, limit, exit, g, p, w, x)
+
+def three_go_put(left: Maybe<&2, M.Work>, +a: M.Item, +pos: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32,
+  +speed: U32, +limit: U32, +exit: M.Exit, +g: +List<Nat>, +p: Nat, +w: M.Work, x: M.Work) ->
+    {putV(g, p, w, M.three.go(left, a, pos, b, q, c, r, speed, limit, exit, x)) ==
+      M.three.go(putO(g, p, w, left), a, pos, b, q, c, r, speed, limit, ren(g, p, exit), put(g, p, w, x)) : M.Moved}:
+  match left:
+    case Some{+v}:
+      move2_put(b, M.lead(q, speed, limit), c, r, speed, limit, exit, g, p, w, v)
+    case None{}:
+      {==}
+
+def move3_put(+a: M.Item, +pos: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32, +speed: U32, +limit: U32,
+  +exit: M.Exit, +g: +List<Nat>, +p: Nat, +w: M.Work, +x: M.Work) ->
+    {putV(g, p, w, M.move3(a, pos, b, q, c, r, speed, limit, exit, x)) ==
+      M.move3(a, pos, b, q, c, r, speed, limit, ren(g, p, exit), put(g, p, w, x)) : M.Moved}:
+  %exits_put(U32.is_le(M.one(), pos), exit, a, g, p, w, x) :
+    {putV(g, p, w, M.move3(a, pos, b, q, c, r, speed, limit, exit, x)) ==
+      M.three.go(_, a, pos, b, q, c, r, speed, limit, ren(g, p, exit), put(g, p, w, x)) : M.Moved}
+  three_go_put(M.leave(pos, exit, a, x), a, pos, b, q, c, r, speed, limit, exit, g, p, w, x)
+
+def roll_put(load: M.Load, +nap: Nat, +speed: U32, +exit: M.Exit, +limit: U32, +g: +List<Nat>, +p: Nat,
+  +w: M.Work, +x: M.Work) ->
+    {putV(g, p, w, M.roll(load, nap, speed, exit, limit, x)) == M.roll(load, nap, speed, ren(g, p, exit), limit, put(g, p, w, x)) :
+      M.Moved}:
+  match load:
+    case M.Empty{}:
+      {==}
+    case M.One{+a, +pos}:
+      move1_put(a, M.lead(pos, speed, limit), exit, g, p, w, x)
+    case M.Two{+a, +pos, +b, +q}:
+      move2_put(a, M.lead(pos, speed, limit), b, q, speed, limit, exit, g, p, w, x)
+    case M.Three{+a, +pos, +b, +q, +c, +r}:
+      move3_put(a, M.lead(pos, speed, limit), b, q, c, r, speed, limit, exit, g, p, w, x)
+
+def due_put(now: Bool, +exit: M.Exit, +g: +List<Nat>, +p: Nat, +w: M.Work, +x: M.Work) ->
+    {putO(g, p, w, M.due(now, exit, x)) == M.due(now, ren(g, p, exit), put(g, p, w, x)) : Maybe<&2, M.Work>}:
+  match now:
+    case True{}:
+      offer_put(exit, M.Silicon{}, g, p, w, x)
+    case False{}:
+      {==}
+
+def grp.seek_go(found: Maybe<&2, M.Work>, +k: Nat, +outs: +List<M.Exit>, +turn: Nat, +late: Bool, +g: +List<Nat>,
+  +p: Nat, +w: M.Work, +x: M.Work,
+  ih: {putS(g, p, w, M.seek(outs, 1n+k, turn, late, x)) == M.seek(rens(g, p, outs), 1n+k, turn, late, put(g, p, w, x)) :
+    Maybe<&2, M.Sent>}) ->
+    {putS(g, p, w, M.try(found, k, u => M.seek(outs, 1n+k, turn, late, x))) ==
+      M.try(putO(g, p, w, found), k, u => M.seek(rens(g, p, outs), 1n+k, turn, late, put(g, p, w, x))) : Maybe<&2, M.Sent>}:
+  match found:
+    case Some{v}:
+      {==}
+    case None{}:
+      ih
+
+def seek_put(outs: +List<M.Exit>, +k: Nat, +turn: Nat, +late: Bool, +g: +List<Nat>, +p: Nat, +w: M.Work,
+  +x: M.Work) ->
+    {putS(g, p, w, M.seek(outs, k, turn, late, x)) == M.seek(rens(g, p, outs), k, turn, late, put(g, p, w, x)) :
+      Maybe<&2, M.Sent>}:
+  match outs:
+    case Nil{}:
+      {==}
+    case Con{+e, +rest}:
+      %due_put(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), e, g, p, w, x) :
+        {putS(g, p, w, M.seek(e <> rest, k, turn, late, x)) ==
+          M.try(_, k, u => M.seek(rens(g, p, rest), 1n+k, turn, late, put(g, p, w, x))) : Maybe<&2, M.Sent>}
+      grp.seek_go(M.due(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), e, x), k, rest, turn, late, g, p, w, x,
+        seek_put(rest, 1n+k, turn, late, g, p, w, x))
+
+def or_early_put(found: Maybe<&2, M.Sent>, +outs: +List<M.Exit>, +turn: Nat, +g: +List<Nat>, +p: Nat,
+  +w: M.Work, +x: M.Work) ->
+    {putS(g, p, w, M.or_early(found, outs, turn, x)) == M.or_early(putS(g, p, w, found), rens(g, p, outs), turn, put(g, p, w, x)) :
+      Maybe<&2, M.Sent>}:
+  match found:
+    case Some{M.Sent{t, v}}:
+      {==}
+    case None{}:
+      seek_put(outs, 0n, turn, False{}, g, p, w, x)
+
+def unload_put(+outs: +List<M.Exit>, +turn: Nat, +g: +List<Nat>, +p: Nat, +w: M.Work, +x: M.Work) ->
+    {putS(g, p, w, M.unload(outs, turn, x)) == M.unload(rens(g, p, outs), turn, put(g, p, w, x)) : Maybe<&2, M.Sent>}:
+  %seek_put(outs, 0n, turn, True{}, g, p, w, x) :
+    {putS(g, p, w, M.unload(outs, turn, x)) == M.or_early(_, rens(g, p, outs), turn, put(g, p, w, x)) : Maybe<&2, M.Sent>}
+  or_early_put(M.seek(outs, 0n, turn, True{}, x), outs, turn, g, p, w, x)
+
+def crafted_put(out: Maybe<&2, M.Sent>, +coal: Nat, +sand: Nat, +made: Nat, +progress: U32, +turn: Nat,
+  +g: +List<Nat>, +p: Nat, +w: M.Work, x: M.Work) ->
+    {putV(g, p, w, M.crafted(out, coal, sand, made, progress, turn, x)) ==
+      M.crafted(putS(g, p, w, out), coal, sand, made, progress, turn, put(g, p, w, x)) : M.Moved}:
+  match out:
+    case Some{M.Sent{t, v}}:
+      {==}
+    case None{}:
+      {==}
+
+def dumped_put(out: Maybe<&2, M.Sent>, +coal: Nat, +sand: Nat, +made: Nat, +progress: U32, +turn: Nat,
+  +g: +List<Nat>, +p: Nat, +w: M.Work, x: M.Work) ->
+    {putV(g, p, w, M.dumped(out, coal, sand, made, progress, turn, x)) ==
+      M.dumped(putS(g, p, w, out), coal, sand, made, progress, turn, put(g, p, w, x)) : M.Moved}:
+  match out:
+    case Some{M.Sent{t, v}}:
+      {==}
+    case None{}:
+      {==}
+
+def heat_put(unfinished: Bool, +coal: Nat, +sand: Nat, +made: Nat, +progress: U32, +full: U32, +turn: Nat,
+  +outs: +List<M.Exit>, +g: +List<Nat>, +p: Nat, +w: M.Work, +x: M.Work) ->
+    {putV(g, p, w, M.heat(unfinished, coal, sand, made, progress, full, turn, outs, x)) ==
+      M.heat(unfinished, coal, sand, made, progress, full, turn, rens(g, p, outs), put(g, p, w, x)) : M.Moved}:
+  match unfinished:
+    case True{}:
+      {==}
+    case False{}:
+      %unload_put(outs, turn, g, p, w, x) :
+        {putV(g, p, w, M.heat(False{}, coal, sand, made, progress, full, turn, outs, x)) ==
+          M.crafted(_, coal, sand, made, M.within((progress - full : U32)), turn, put(g, p, w, x)) : M.Moved}
+      crafted_put(M.unload(outs, turn, x), coal, sand, made, M.within((progress - full : U32)), turn, g, p, w, x)
+
+def cook_put(ready: Bool, coal: Nat, sand: Nat, +made: Nat, +progress: U32, +turn: Nat, +gain: U32, +full: U32,
+  +outs: +List<M.Exit>, +g: +List<Nat>, +p: Nat, +w: M.Work, +x: M.Work) ->
+    {putV(g, p, w, M.cook(ready, coal, sand, made, progress, turn, gain, full, outs, x)) ==
+      M.cook(ready, coal, sand, made, progress, turn, gain, full, rens(g, p, outs), put(g, p, w, x)) : M.Moved}:
+  match ready coal sand:
+    case True{} 1n++c 2n++s:
+      heat_put(U32.is_lt(M.rounded((progress + gain : U32)), full), c, s, made, M.rounded((progress + gain : U32)),
+        full, turn, outs, g, p, w, x)
+    case True{} 0n s:
+      {==}
+    case True{} 1n+c 0n:
+      {==}
+    case True{} 1n+c 1n:
+      {==}
+    case False{} c s:
+      {==}
+
+def dump_put(fire: Bool, +outs: +List<M.Exit>, r: M.Moved, +g: +List<Nat>, +p: Nat, +w: M.Work) ->
+    {putV(g, p, w, M.dump(fire, outs, r)) == M.dump(fire, rens(g, p, outs), putV(g, p, w, r)) : M.Moved}:
+  match fire:
+    case False{}:
+      {==}
+    case True{}:
+      match r:
+        case M.Moved{M.Smelt{+coal, +sand, 1n++made, +progress, +turn}, +v}:
+          %unload_put(outs, turn, g, p, w, v) :
+            {putV(g, p, w, M.dumped(M.unload(outs, turn, v), coal, sand, made, progress, turn, v)) ==
+              M.dumped(_, coal, sand, made, progress, turn, put(g, p, w, v)) : M.Moved}
+          dumped_put(M.unload(outs, turn, v), coal, sand, made, progress, turn, g, p, w, v)
+        case M.Moved{M.Smelt{coal, sand, 0n, progress, turn}, v}:
+          {==}
+        case M.Moved{M.Belt{load, low, nap}, v}:
+          {==}
+        case M.Moved{M.Still{}, v}:
+          {==}
+
+def next_low_mix(exit: M.Exit, +xc: +List<M.Cell>, +g: +List<Nat>, +p: Nat, +c: +List<M.Cell>) ->
+    {M.next_low(exit, xc) == M.next_low(ren(g, p, exit), mix(g, p, xc, c)) : U32}:
+  match exit:
+    case M.Into{+i, s}:
+      Equal.cong(Maybe<&2, M.Cell>, U32, o => M.low_of(o), List.get(&2, M.Cell, xc, i),
+        List.get(&2, M.Cell, mix(g, p, xc, c), idx(g, p, i)),
+        Equal.sym(Maybe<&2, M.Cell>, List.get(&2, M.Cell, mix(g, p, xc, c), idx(g, p, i)), List.get(&2, M.Cell, xc, i),
+          get_mix(g, p, xc, c, i)))
+    case M.Wall{}:
+      {==}
+    case M.Sink{}:
+      {==}
+
+def limit_mix(aligned: Bool, +exit: M.Exit, +xc: +List<M.Cell>, +g: +List<Nat>, +p: Nat, +c: +List<M.Cell>) ->
+    {M.limit(aligned, exit, xc) == M.limit(aligned, ren(g, p, exit), mix(g, p, xc, c)) : U32}:
+  match aligned:
+    case True{}:
+      Equal.cong(U32, U32, v => M.rounded((M.one() - M.above(M.gap(), v) : U32)), M.next_low(exit, xc),
+        M.next_low(ren(g, p, exit), mix(g, p, xc, c)), next_low_mix(exit, xc, g, p, c))
+    case False{}:
+      {==}
+
+def update_put(part: Maybe<&2, M.Part>, c: M.Cell, +fire: Bool, +g: +List<Nat>, +p: Nat, +w: M.Work, +x: M.Work) ->
+    {putV(g, p, w, M.update(part, c, fire, x)) == M.update(repO(g, p, part), c, fire, put(g, p, w, x)) : M.Moved}:
+  match part:
+    case Some{M.Track{+speed, +exit, +aligned}}:
+      match c:
+        case M.Belt{+load, low, +nap}:
+          match w x:
+            case M.Work{+wc, +wd, +wt, +ws, +wwr, +wl} M.Work{+xc, +xd, +xt, +xs, +xwr, +xl}:
+              %limit_mix(aligned, exit, xc, g, p, wc) :
+                {putV(g, p, M.Work{wc, wd, wt, ws, wwr, wl},
+                    M.roll(load, nap, speed, exit, M.limit(aligned, exit, xc), M.Work{xc, xd, xt, xs, xwr, xl})) ==
+                  M.roll(load, nap, speed, ren(g, p, exit), _,
+                    put(g, p, M.Work{wc, wd, wt, ws, wwr, wl}, M.Work{xc, xd, xt, xs, xwr, xl})) : M.Moved}
+              roll_put(load, nap, speed, exit, M.limit(aligned, exit, xc), g, p, M.Work{wc, wd, wt, ws, wwr, wl},
+                M.Work{xc, xd, xt, xs, xwr, xl})
+        case M.Smelt{coal, sand, made, progress, turn}:
+          {==}
+        case M.Still{}:
+          {==}
+    case Some{M.Oven{+on, +gain, +full, +outs}}:
+      match c:
+        case M.Smelt{+coal, +sand, +made, +progress, +turn}:
+          %cook_put(on && Nat.is_lt(made, 10n), coal, sand, made, progress, turn, gain, full, outs, g, p, w, x) :
+            {putV(g, p, w, M.update(Some{M.Oven{on, gain, full, outs}}, M.Smelt{coal, sand, made, progress, turn}, fire, x)) ==
+              M.dump(fire, rens(g, p, outs), _) : M.Moved}
+          dump_put(fire, outs, M.cook(on && Nat.is_lt(made, 10n), coal, sand, made, progress, turn, gain, full, outs, x),
+            g, p, w)
+        case M.Belt{load, low, nap}:
+          {==}
+        case M.Still{}:
+          {==}
+    case Some{M.Fixed{}}:
+      {==}
+    case None{}:
+      {==}
+
+def fed_put(took: Maybe<&2, M.Work>, +level: Nat, +unit: Nat, +count: Nat, +g: +List<Nat>, +p: Nat, +w: M.Work,
+  x: M.Work) ->
+    {putF(g, p, w, M.fed(took, level, unit, count, x)) == M.fed(putO(g, p, w, took), level, unit, count, put(g, p, w, x)) :
+      M.Fill}:
+  match took:
+    case Some{v}:
+      {==}
+    case None{}:
+      {==}
+
+def pfill_go_put(n: Nat, +port: Nat, +side: Bool, +unit: Nat, +item: M.Item, f: M.Fill, +g: +List<Nat>, +p: Nat, +w: M.Work) ->
+    {putF(g, p, w, P.fill.go(n, port, side, unit, item, f)) == P.fill.go(n, idx(g, p, port), side, unit, item, putF(g, p, w, f)) : M.Fill}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+r:
+      match f:
+        case M.Fill{+level, +count, +x}:
+          %exits_put(Nat.is_le(unit, level), M.Into{port, side}, item, g, p, w, x) :
+            {putF(g, p, w, P.fill.go(1n+r, port, side, unit, item, M.Fill{level, count, x})) ==
+              P.fill.go(r, idx(g, p, port), side, unit, item, M.fed(_, level, unit, count, put(g, p, w, x))) : M.Fill}
+          %fed_put(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, x), level, unit, count, g, p, w, x) :
+            {putF(g, p, w, P.fill.go(1n+r, port, side, unit, item, M.Fill{level, count, x})) ==
+              P.fill.go(r, idx(g, p, port), side, unit, item, _) : M.Fill}
+          pfill_go_put(r, port, side, unit, item,
+            M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, x), level, unit, count, x), g, p, w)
+
+def capped_put(+unit: Nat, f: M.Fill, +g: +List<Nat>, +p: Nat, +w: M.Work) ->
+    {putF(g, p, w, M.capped(unit, f)) == M.capped(unit, putF(g, p, w, f)) : M.Fill}:
+  match f:
+    case M.Fill{l, c, x}:
+      {==}
+
+# A small machine's feed, seen in the whole.
+def ref(+g: +List<Nat>, +p: Nat, f: P.Feed) -> P.Feed:
+  match f:
+    case P.Feed{Some{+i}, side, item, rate}:
+      P.Feed{Some{idx(g, p, i)}, side, item, rate}
+    case P.Feed{None{}, side, item, rate}:
+      P.Feed{None{}, side, item, rate}
+
+def pfill_put(f: P.Feed, +level: Nat, +g: +List<Nat>, +p: Nat, +w: M.Work, +x: M.Work) ->
+    {putF(g, p, w, P.fill(f, level, x)) == P.fill(ref(g, p, f), level, put(g, p, w, x)) : M.Fill}:
+  match f:
+    case P.Feed{Some{+i}, +side, +item, +rate}:
+      %pfill_go_put(3n, i, side, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, x}, g, p, w) :
+        {putF(g, p, w, P.fill(P.Feed{Some{i}, side, item, rate}, level, x)) == M.capped(Rate.den(rate), _) : M.Fill}
+      capped_put(Rate.den(rate), P.fill.go(3n, i, side, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, x}),
+        g, p, w)
+    case P.Feed{None{}, side, item, +rate}:
+      capped_put(Rate.den(rate), M.Fill{Nat.add(Rate.num(rate), level), 0n, x}, g, p, w)
+
+# ---- Taking a group out of the whole ----
+
+def fst(-A: Type, -B: Type, x: A & B) -> A:
+  (a, b) = x
+  a
+
+def snd(-A: Type, -B: Type, x: A & B) -> B:
+  (a, b) = x
+  b
+
+def pick.at(-A: Data, b: Bool, x: A, r: +List<A>) -> +List<A>:
+  match b:
+    case True{}:
+      x <> r
+    case False{}:
+      r
+
+# The elements of group p, in order (cells or parts).
+def grp.pick(-A: Data, g: +List<Nat>, +p: Nat, xs: +List<A>) -> +List<A>:
+  match g xs:
+    case Nil{} xs:
+      xs
+    case Con{h, t} Nil{}:
+      Nil{}
+    case Con{h, t} Con{x, r}:
+      pick.at(A, Nat.is_eq(h, p), x, grp.pick(A, t, p, r))
+
+# xs is exactly as long as g.
+def Exact(-A: Data, g: +List<Nat>, xs: +List<A>) -> Data:
+  match g xs:
+    case Nil{} Nil{}:
+      Unit
+    case Nil{} Con{x, r}:
+      Empty
+    case Con{h, t} Nil{}:
+      Empty
+    case Con{h, t} Con{x, r}:
+      Exact(A, t, r)
+
+def get_pick.at(-A: Data, b: Bool, -x: A, -r: +List<A>, -s: +List<A>, k: Nat, -i: Nat,
+  ih: {List.get(&2, A, r, i) == List.get(&2, A, s, lessb(b, k)) : Maybe<&2, A>}) ->
+    {List.get(&2, A, x <> r, idx.at(b, k, i)) == List.get(&2, A, pick.at(A, b, x, s), k) : Maybe<&2, A>}:
+  match b k:
+    case True{} 0n:
+      {==}
+    case True{} 1n+q:
+      ih
+    case False{} k:
+      ih
+
+def get_pick(-A: Data, g: +List<Nat>, +p: Nat, xs: +List<A>, +k: Nat) ->
+    {List.get(&2, A, xs, idx(g, p, k)) == List.get(&2, A, grp.pick(A, g, p, xs), k) : Maybe<&2, A>}:
+  match g xs:
+    case Nil{} xs:
+      {==}
+    case Con{h, t} Nil{}:
+      {==}
+    case Con{+h, t} Con{x, r}:
+      get_pick.at(A, Nat.is_eq(h, p), x, r, grp.pick(A, t, p, r), k, idx(t, p, lessb(Nat.is_eq(h, p), k)),
+        get_pick(A, t, p, r, lessb(Nat.is_eq(h, p), k)))
+
+# The whole's cells are the group's laid over themselves.
+def mix_pick.at(b: Bool, +x: M.Cell, +s: +List<M.Cell>, +r: +List<M.Cell>, +t: +List<Nat>, +p: Nat,
+  ih: {mix(t, p, s, r) == r : +List<M.Cell>}) ->
+    {mix.at(b, pick.at(M.Cell, b, x, s), x <> r, mix(t, p, restb(b, pick.at(M.Cell, b, x, s)), r)) == x <> r :
+      +List<M.Cell>}:
+  match b:
+    case True{}:
+      Equal.cong(+List<M.Cell>, +List<M.Cell>, z => x <> z, mix(t, p, s, r), r, ih)
+    case False{}:
+      Equal.cong(+List<M.Cell>, +List<M.Cell>, z => x <> z, mix(t, p, s, r), r, ih)
+
+def mix_pick(g: +List<Nat>, +p: Nat, xs: +List<M.Cell>, h: Exact(M.Cell, g, xs)) ->
+    {mix(g, p, grp.pick(M.Cell, g, p, xs), xs) == xs : +List<M.Cell>}:
+  match g xs:
+    case Nil{} xs:
+      {==}
+    case Con{h0, t} Nil{}:
+      Empty.absurd({mix(h0 <> t, p, Nil{}, Nil{}) == Nil{} : +List<M.Cell>}, h)
+    case Con{+h0, +t} Con{+x, +r}:
+      mix_pick.at(Nat.is_eq(h0, p), x, grp.pick(M.Cell, t, p, r), r, t, p, mix_pick(t, p, r, h))
+
+# After the group's cells became ys: the group sees ys, the others what they
+# saw, and the length is the same.
+def tl_len(b: Bool, -x: M.Cell, -s: +List<M.Cell>, ys: +List<M.Cell>, e: {len(ys) == len(pick.at(M.Cell, b, x, s)) : Nat}) ->
+    {len(restb(b, ys)) == len(s) : Nat}:
+  match b ys:
+    case True{} Nil{}:
+      Empty.absurd({0n == len(s) : Nat}, A.zero_succ(len(s), e))
+    case True{} Con{y, r}:
+      A.succ_inj(len(r), len(s), e)
+    case False{} ys:
+      e
+
+def mixed.at(b: Bool, h: Nat, +p: Nat, +hb: {Nat.is_eq(h, p) == b : Bool}, ys: +List<M.Cell>, +x: M.Cell, -s: +List<M.Cell>, r: +List<M.Cell>, -m: +List<M.Cell>, -t: +List<Nat>,
+  e: {len(ys) == len(pick.at(M.Cell, b, x, s)) : Nat}, ih: {grp.pick(M.Cell, t, p, m) == restb(b, ys) : +List<M.Cell>}) ->
+    {grp.pick(M.Cell, h <> t, p, mix.at(b, ys, x <> r, m)) == ys : +List<M.Cell>}:
+  match b:
+    case True{}:
+      match ys:
+        case Nil{}:
+          Empty.absurd({grp.pick(M.Cell, h <> t, p, Nil{}) == Nil{} : +List<M.Cell>}, A.zero_succ(len(s), e))
+        case Con{+y, +yt}:
+          %Equal.sym(Bool, Nat.is_eq(h, p), True{}, hb) : {pick.at(M.Cell, _, y, grp.pick(M.Cell, t, p, m)) == y <> yt : +List<M.Cell>}
+          Equal.cong(+List<M.Cell>, +List<M.Cell>, z => y <> z, grp.pick(M.Cell, t, p, m), yt, ih)
+    case False{}:
+      %Equal.sym(Bool, Nat.is_eq(h, p), False{}, hb) : {pick.at(M.Cell, _, x, grp.pick(M.Cell, t, p, m)) == ys : +List<M.Cell>}
+      ih
+
+def pick_mix(g: +List<Nat>, +p: Nat, big: +List<M.Cell>, +ys: +List<M.Cell>, h: Exact(M.Cell, g, big),
+  +e: {len(ys) == len(grp.pick(M.Cell, g, p, big)) : Nat}) -> {grp.pick(M.Cell, g, p, mix(g, p, ys, big)) == ys : +List<M.Cell>}:
+  match g big:
+    case Nil{} big:
+      {==}
+    case Con{h0, t} Nil{}:
+      Empty.absurd({grp.pick(M.Cell, h0 <> t, p, mix(h0 <> t, p, ys, Nil{})) == ys : +List<M.Cell>}, h)
+    case Con{+h0, +t} Con{+x, +r}:
+      mixed.at(Nat.is_eq(h0, p), h0, p, {==}, ys, x, grp.pick(M.Cell, t, p, r), r, mix(t, p, restb(Nat.is_eq(h0, p), ys), r), t, e,
+        pick_mix(t, p, r, restb(Nat.is_eq(h0, p), ys), h, tl_len(Nat.is_eq(h0, p), x, grp.pick(M.Cell, t, p, r), ys, e)))
+
+def not_too(+h: Nat, +p: Nat, +q: Nat, hb: Yes(Nat.is_eq(h, p)), hq: No(Nat.is_eq(p, q))) -> No(Nat.is_eq(h, q)):
+  %Equal.sym(Nat, h, p, A.eq_of_is_eq(h, p, hb)) : {Nat.is_eq(_, q) == False{} : Bool}
+  hq
+
+def other.at(b: Bool, +h: Nat, +p: Nat, +q: Nat, +hb: {Nat.is_eq(h, p) == b : Bool}, hq: No(Nat.is_eq(p, q)), ys: +List<M.Cell>, +x: M.Cell, -s: +List<M.Cell>, r: +List<M.Cell>, -m: +List<M.Cell>, +t: +List<Nat>, +u: +List<M.Cell>,
+  e: {len(ys) == len(pick.at(M.Cell, b, x, s)) : Nat}, ih: {grp.pick(M.Cell, t, q, m) == u : +List<M.Cell>}) ->
+    {grp.pick(M.Cell, h <> t, q, mix.at(b, ys, x <> r, m)) == pick.at(M.Cell, Nat.is_eq(h, q), x, u) : +List<M.Cell>}:
+  match b:
+    case True{}:
+      match ys:
+        case Nil{}:
+          Empty.absurd({grp.pick(M.Cell, h <> t, q, Nil{}) == pick.at(M.Cell, Nat.is_eq(h, q), x, u) : +List<M.Cell>}, A.zero_succ(len(s), e))
+        case Con{+y, yt}:
+          %Equal.sym(Bool, Nat.is_eq(h, q), False{}, not_too(h, p, q, hb, hq)) :
+            {pick.at(M.Cell, _, y, grp.pick(M.Cell, t, q, m)) == pick.at(M.Cell, _, x, u) : +List<M.Cell>}
+          ih
+    case False{}:
+      Equal.cong(+List<M.Cell>, +List<M.Cell>, z => pick.at(M.Cell, Nat.is_eq(h, q), x, z), grp.pick(M.Cell, t, q, m), u, ih)
+
+def pick_other(g: +List<Nat>, +p: Nat, +q: Nat, +hq: No(Nat.is_eq(p, q)), big: +List<M.Cell>, +ys: +List<M.Cell>, h: Exact(M.Cell, g, big),
+  +e: {len(ys) == len(grp.pick(M.Cell, g, p, big)) : Nat}) -> {grp.pick(M.Cell, g, q, mix(g, p, ys, big)) == grp.pick(M.Cell, g, q, big) : +List<M.Cell>}:
+  match g big ys:
+    case Nil{} Nil{} Nil{}:
+      {==}
+    case Nil{} Nil{} Con{y, r}:
+      Empty.absurd({y <> r == Nil{} : +List<M.Cell>}, A.succ_zero(len(r), e))
+    case Nil{} Con{x, r} ys:
+      Empty.absurd({ys == x <> r : +List<M.Cell>}, h)
+    case Con{h0, t} Nil{} ys:
+      Empty.absurd({grp.pick(M.Cell, h0 <> t, q, mix(h0 <> t, p, ys, Nil{})) == Nil{} : +List<M.Cell>}, h)
+    case Con{+h0, +t} Con{+x, +r} +ys:
+      other.at(Nat.is_eq(h0, p), h0, p, q, {==}, hq, ys, x, grp.pick(M.Cell, t, p, r), r, mix(t, p, restb(Nat.is_eq(h0, p), ys), r), t, grp.pick(M.Cell, t, q, r), e,
+        pick_other(t, p, q, hq, r, restb(Nat.is_eq(h0, p), ys), h, tl_len(Nat.is_eq(h0, p), x, grp.pick(M.Cell, t, p, r), ys, e)))
+
+def exact.at(b: Bool, -h: Nat, ys: +List<M.Cell>, -x: M.Cell, -s: +List<M.Cell>, -r: +List<M.Cell>, -m: +List<M.Cell>, -t: +List<Nat>,
+  e: {len(ys) == len(pick.at(M.Cell, b, x, s)) : Nat}, ih: Exact(M.Cell, t, m)) -> Exact(M.Cell, h <> t, mix.at(b, ys, x <> r, m)):
+  match b ys:
+    case True{} Nil{}:
+      Empty.absurd(Empty, A.zero_succ(len(s), e))
+    case True{} Con{y, yt}:
+      ih
+    case False{} ys:
+      ih
+
+def exact_mix(g: +List<Nat>, +p: Nat, big: +List<M.Cell>, +ys: +List<M.Cell>, h: Exact(M.Cell, g, big),
+  +e: {len(ys) == len(grp.pick(M.Cell, g, p, big)) : Nat}) -> Exact(M.Cell, g, mix(g, p, ys, big)):
+  match g big ys:
+    case Nil{} Nil{} Nil{}:
+      Unit{}
+    case Nil{} Nil{} Con{y, r}:
+      A.succ_zero(len(r), e)
+    case Nil{} Con{x, r} ys:
+      Empty.absurd(Exact(M.Cell, Nil{}, ys), h)
+    case Con{h0, t} Nil{} ys:
+      Empty.absurd(Exact(M.Cell, h0 <> t, mix(h0 <> t, p, ys, Nil{})), h)
+    case Con{+h0, +t} Con{+x, +r} +ys:
+      exact.at(Nat.is_eq(h0, p), h0, ys, x, grp.pick(M.Cell, t, p, r), r, mix(t, p, restb(Nat.is_eq(h0, p), ys), r), t, e,
+        exact_mix(t, p, r, restb(Nat.is_eq(h0, p), ys), h, tl_len(Nat.is_eq(h0, p), x, grp.pick(M.Cell, t, p, r), ys, e)))
+
+# ---- Colours of the update order ----
+
+# 1 + the group of an index, 0 when it has none.
+def tint(o: Maybe<&2, Nat>) -> Nat:
+  match o:
+    case Some{c}:
+      1n+c
+    case None{}:
+      0n
+
+def col(+g: +List<Nat>, i: Nat) -> Nat:
+  tint(List.get(&2, Nat, g, i))
+
+def cols(+g: +List<Nat>, xs: +List<Nat>) -> +List<Nat>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{i, t}:
+      col(g, i) <> cols(g, t)
+
+# The entries of group p, in order.
+def kp(+g: +List<Nat>, +p: Nat, xs: +List<Nat>) -> +List<Nat>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+i, t}:
+      keep.put(Nat.is_eq(col(g, i), 1n+p), i, kp(g, p, t))
+
+def below(+n: Nat, ks: +List<Nat>) -> Bool:
+  match ks:
+    case Nil{}:
+      True{}
+    case Con{k, t}:
+      Nat.is_lt(k, n) && below(n, t)
+
+def col_idx.at(b: Bool, +h: Nat, +p: Nat, hb: {Nat.is_eq(h, p) == b : Bool}, -t: +List<Nat>, -x: M.Cell, -s: +List<M.Cell>, k: Nat, -i: Nat,
+  lt: Yes(Nat.is_lt(k, len(pick.at(M.Cell, b, x, s)))),
+  ih: Yes(Nat.is_lt(lessb(b, k), len(s))) -> {col(t, i) == 1n+p : Nat}) ->
+    {col(h <> t, idx.at(b, k, i)) == 1n+p : Nat}:
+  match b k:
+    case True{} 0n:
+      A.succ_cong(h, p, A.eq_of_is_eq(h, p, hb))
+    case True{} 1n+q:
+      ih(lt)
+    case False{} k:
+      ih(lt)
+
+# A valid index of the small machine lands in its group.
+def col_idx(g: +List<Nat>, +p: Nat, big: +List<M.Cell>, +k: Nat, h: Exact(M.Cell, g, big), lt: Yes(Nat.is_lt(k, len(grp.pick(M.Cell, g, p, big))))) ->
+    {col(g, idx(g, p, k)) == 1n+p : Nat}:
+  match g big:
+    case Nil{} Nil{}:
+      Empty.absurd({col(Nil{}, k) == 1n+p : Nat}, A.not_lt_zero(k, lt))
+    case Nil{} Con{x, r}:
+      Empty.absurd({col(Nil{}, k) == 1n+p : Nat}, h)
+    case Con{h0, t} Nil{}:
+      Empty.absurd({col(h0 <> t, idx(h0 <> t, p, k)) == 1n+p : Nat}, h)
+    case Con{+h0, +t} Con{+x, +r}:
+      col_idx.at(Nat.is_eq(h0, p), h0, p, {==}, t, x, grp.pick(M.Cell, t, p, r), k, idx(t, p, lessb(Nat.is_eq(h0, p), k)), lt,
+        l => col_idx(t, p, r, lessb(Nat.is_eq(h0, p), k), h, l))
+
+def kp_app(xs: +List<Nat>, +g: +List<Nat>, +p: Nat, +ys: +List<Nat>) ->
+    {kp(g, p, app(xs, ys)) == app(kp(g, p, xs), kp(g, p, ys)) : +List<Nat>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+i, +t}:
+      %Equal.sym(+List<Nat>, kp(g, p, app(t, ys)), app(kp(g, p, t), kp(g, p, ys)), kp_app(t, g, p, ys)) :
+        {keep.put(Nat.is_eq(col(g, i), 1n+p), i, _) == app(keep.put(Nat.is_eq(col(g, i), 1n+p), i, kp(g, p, t)), kp(g, p, ys)) : +List<Nat>}
+      put_app(Nat.is_eq(col(g, i), 1n+p), i, kp(g, p, t), kp(g, p, ys))
+
+def only(b: Bool, xs: +List<Nat>) -> +List<Nat>:
+  match b:
+    case True{}:
+      xs
+    case False{}:
+      Nil{}
+
+def only_put(b: Bool, +i: Nat, +xs: +List<Nat>) -> {keep.put(b, i, only(b, xs)) == only(b, i <> xs) : +List<Nat>}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def match_nil(b: Bool) -> {Nil{} == only(b, Nil{}) : +List<Nat>}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# The entries a small step woke belong to its group (p = q), and to no other.
+def kp_ids(ks: +List<Nat>, +g: +List<Nat>, +p: Nat, +q: Nat, +big: +List<M.Cell>, +h: Exact(M.Cell, g, big),
+  +ok: Yes(below(len(grp.pick(M.Cell, g, p, big)), ks))) -> {kp(g, q, ids(g, p, ks)) == only(Nat.is_eq(p, q), ids(g, p, ks)) : +List<Nat>}:
+  match ks:
+    case Nil{}:
+      match_nil(Nat.is_eq(p, q))
+    case Con{+k, +t}:
+      %Equal.sym(Nat, col(g, idx(g, p, k)), 1n+p, col_idx(g, p, big, k, h,
+          M.left(Nat.is_lt(k, len(grp.pick(M.Cell, g, p, big))), below(len(grp.pick(M.Cell, g, p, big)), t), ok))) :
+        {keep.put(Nat.is_eq(_, 1n+q), idx(g, p, k), kp(g, q, ids(g, p, t))) == only(Nat.is_eq(p, q), idx(g, p, k) <> ids(g, p, t)) : +List<Nat>}
+      %Equal.sym(+List<Nat>, kp(g, q, ids(g, p, t)), only(Nat.is_eq(p, q), ids(g, p, t)), kp_ids(t, g, p, q, big, h,
+          M.right(Nat.is_lt(k, len(grp.pick(M.Cell, g, p, big))), below(len(grp.pick(M.Cell, g, p, big)), t), ok))) :
+        {keep.put(Nat.is_eq(p, q), idx(g, p, k), _) == only(Nat.is_eq(p, q), idx(g, p, k) <> ids(g, p, t)) : +List<Nat>}
+      only_put(Nat.is_eq(p, q), idx(g, p, k), ids(g, p, t))
+
+# ---- The swap of a sleeping belt ----
+
+def ini(t: +List<Nat>, h: Nat) -> +List<Nat>:
+  match t:
+    case Nil{}:
+      Nil{}
+    case Con{x, r}:
+      h <> ini(r, x)
+
+def las(t: +List<Nat>, h: Nat) -> Nat:
+  match t:
+    case Nil{}:
+      h
+    case Con{x, r}:
+      las(r, x)
+
+def snoc_eq(t: +List<Nat>, +h: Nat) -> {h <> t == app(ini(t, h), [las(t, h)]) : +List<Nat>}:
+  match t:
+    case Nil{}:
+      {==}
+    case Con{+x, +r}:
+      Equal.cong(+List<Nat>, +List<Nat>, z => h <> z, x <> r, app(ini(r, x), [las(r, x)]), snoc_eq(r, x))
+
+def swap_go(t: +List<Nat>, +h: Nat, +acc: +List<Nat>) -> {M.swap.go(t, h, acc) == las(t, h) <> rg(acc, ini(t, h)) : +List<Nat>}:
+  match t:
+    case Nil{}:
+      {==}
+    case Con{+x, r}:
+      swap_go(r, x, h <> acc)
+
+# Swapping moves the last entry to the front.
+def swap_eq(+h: Nat, +t: +List<Nat>) -> {M.swap(h <> t) == las(t, h) <> ini(t, h) : +List<Nat>}:
+  swap_go(t, h, Nil{})
+
+def mem(+h: Nat, xs: +List<Nat>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{x, t}:
+      Nat.is_eq(h, x) || mem(h, t)
+
+def nodup(xs: +List<Nat>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{+h, +t}:
+      Bool.not(mem(h, t)) && nodup(t)
+
+# Every entry that is not the last of its colour comes before all that are.
+def tight(xs: +List<Nat>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{+h, +t}:
+      (mem(h, t) && tight(t)) || nodup(h <> t)
+
+def no_is(-a: Bool, -b: Bool, e: {a == b : Bool}, h: No(a)) -> No(b):
+  %e : No(_)
+  h
+
+def yes_is(-a: Bool, -b: Bool, e: {a == b : Bool}, h: Yes(a)) -> Yes(b):
+  %e : Yes(_)
+  h
+
+def eq_flip(a: Nat, b: Nat) -> {Nat.is_eq(a, b) == Nat.is_eq(b, a) : Bool}:
+  match a b:
+    case 0n 0n:
+      {==}
+    case 0n 1n+q:
+      {==}
+    case 1n+p 0n:
+      {==}
+    case 1n+p 1n+q:
+      eq_flip(p, q)
+
+def or_l(a: Bool, -b: Bool, e: No(a || b)) -> No(a):
+  match a:
+    case True{}:
+      Empty.absurd(No(True{}), true_not_false(e))
+    case False{}:
+      {==}
+
+def or_r(a: Bool, -b: Bool, e: No(a || b)) -> No(b):
+  match a:
+    case True{}:
+      Empty.absurd(No(b), true_not_false(e))
+    case False{}:
+      e
+
+def or_no(a: Bool, -b: Bool, x: No(a), y: No(b)) -> No(a || b):
+  match a:
+    case True{}:
+      Empty.absurd(No(True{} || b), true_not_false(x))
+    case False{}:
+      y
+
+def not_no(b: Bool, e: Yes(Bool.not(b))) -> No(b):
+  match b:
+    case True{}:
+      Empty.absurd(No(True{}), A.false_true(e))
+    case False{}:
+      {==}
+
+def no_not(b: Bool, e: No(b)) -> Yes(Bool.not(b)):
+  match b:
+    case True{}:
+      Empty.absurd(Yes(False{}), true_not_false(e))
+    case False{}:
+      {==}
+
+def or_left(a: Bool, b: Bool, c: Bool) -> {a || (b || c) == b || (a || c) : Bool}:
+  match a b:
+    case True{} True{}:
+      {==}
+    case True{} False{}:
+      {==}
+    case False{} True{}:
+      {==}
+    case False{} False{}:
+      {==}
+
+def mem_snoc(u: +List<Nat>, +h: Nat, +z: Nat) -> {mem(h, app(u, [z])) == Nat.is_eq(h, z) || mem(h, u) : Bool}:
+  match u:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      %Equal.sym(Bool, mem(h, app(t, [z])), Nat.is_eq(h, z) || mem(h, t), mem_snoc(t, h, z)) :
+        {Nat.is_eq(h, x) || _ == Nat.is_eq(h, z) || (Nat.is_eq(h, x) || mem(h, t)) : Bool}
+      or_left(Nat.is_eq(h, x), Nat.is_eq(h, z), mem(h, t))
+
+def rot(u: +List<Nat>, +z: Nat, +ok: Yes(nodup(app(u, [z])))) -> Yes(nodup(z <> u)):
+  match u:
+    case Nil{}:
+      {==}
+    case Con{+x, +t}:
+      +h1 = not_no(mem(x, app(t, [z])), M.left(Bool.not(mem(x, app(t, [z]))), nodup(app(t, [z])), ok))
+      +h2 = no_is(mem(x, app(t, [z])), Nat.is_eq(x, z) || mem(x, t), mem_snoc(t, x, z), h1)
+      +ih = rot(t, z, M.right(Bool.not(mem(x, app(t, [z]))), nodup(app(t, [z])), ok))
+      M.joined(Bool.not(mem(z, x <> t)), nodup(x <> t),
+        no_not(mem(z, x <> t), or_no(Nat.is_eq(z, x), mem(z, t),
+          (%Equal.sym(Bool, Nat.is_eq(z, x), Nat.is_eq(x, z), eq_flip(z, x)) : No(_); or_l(Nat.is_eq(x, z), mem(x, t), h2)),
+          not_no(mem(z, t), M.left(Bool.not(mem(z, t)), nodup(t), ih)))),
+        M.joined(Bool.not(mem(x, t)), nodup(t), no_not(mem(x, t), or_r(Nat.is_eq(x, z), mem(x, t), h2)),
+          M.right(Bool.not(mem(z, t)), nodup(t), ih)))
+
+def or_yes(a: Bool, b: Bool, e: Yes(b)) -> Yes(a || b):
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      e
+
+def nodup_tight(xs: +List<Nat>, e: Yes(nodup(xs))) -> Yes(tight(xs)):
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      or_yes(mem(h, t) && tight(t), nodup(h <> t), e)
+
+def tight_pop.at(m: Bool, a: Bool, +t: +List<Nat>, ea: {tight(t) == a : Bool}, e: Yes((m && a) || (Bool.not(m) && nodup(t)))) -> Yes(tight(t)):
+  match m a:
+    case True{} True{}:
+      ea
+    case True{} False{}:
+      Empty.absurd(Yes(tight(t)), A.false_true(e))
+    case False{} a:
+      nodup_tight(t, e)
+
+def tight_pop(+h: Nat, +t: +List<Nat>, e: Yes(tight(h <> t))) -> Yes(tight(t)):
+  tight_pop.at(mem(h, t), tight(t), t, {==}, e)
+
+def tight_last.at(m: Bool, -a: Bool, +t: +List<Nat>, n: No(m), e: Yes((m && a) || (Bool.not(m) && nodup(t)))) -> Yes(nodup(t)):
+  match m:
+    case True{}:
+      Empty.absurd(Yes(nodup(t)), true_not_false(n))
+    case False{}:
+      e
+
+def tight_last(+h: Nat, +t: +List<Nat>, e: Yes(tight(h <> t)), n: No(mem(h, t))) -> Yes(nodup(t)):
+  tight_last.at(mem(h, t), tight(t), t, n, e)
+
+def cols_app(xs: +List<Nat>, +g: +List<Nat>, +ys: +List<Nat>) -> {cols(g, app(xs, ys)) == app(cols(g, xs), cols(g, ys)) : +List<Nat>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      Equal.cong(+List<Nat>, +List<Nat>, r => col(g, h) <> r, cols(g, app(t, ys)), app(cols(g, t), cols(g, ys)), cols_app(t, g, ys))
+
+# A colour that is not there has no entries, and conversely.
+def none_put(b: Bool, -i: Nat, -r: +List<Nat>, n: No(b), e: {r == Nil{} : +List<Nat>}) -> {keep.put(b, i, r) == Nil{} : +List<Nat>}:
+  match b:
+    case True{}:
+      Empty.absurd({keep.put(True{}, i, r) == Nil{} : +List<Nat>}, true_not_false(n))
+    case False{}:
+      e
+
+def none(u: +List<Nat>, +g: +List<Nat>, +q: Nat, +n: No(mem(1n+q, cols(g, u)))) -> {kp(g, q, u) == Nil{} : +List<Nat>}:
+  match u:
+    case Nil{}:
+      {==}
+    case Con{+i, +t}:
+      none_put(Nat.is_eq(col(g, i), 1n+q), i, kp(g, q, t),
+        (%Equal.sym(Bool, Nat.is_eq(col(g, i), 1n+q), Nat.is_eq(1n+q, col(g, i)), eq_flip(col(g, i), 1n+q)) : No(_)
+          or_l(Nat.is_eq(1n+q, col(g, i)), mem(1n+q, cols(g, t)), n)),
+        none(t, g, q, or_r(Nat.is_eq(1n+q, col(g, i)), mem(1n+q, cols(g, t)), n)))
+
+def b1(-A: Data, -B: Data, x: M.Both(A, B)) -> A:
+  (a, b) = x
+  a
+
+def b2(-A: Data, -B: Data, x: M.Both(A, B)) -> B:
+  (a, b) = x
+  b
+
+def IsNil(xs: +List<Nat>) -> Data:
+  match xs:
+    case Nil{}:
+      Unit
+    case Con{h, t}:
+      Empty
+
+def nil_put(b: Bool, -i: Nat, -r: +List<Nat>, e: {keep.put(b, i, r) == Nil{} : +List<Nat>}) -> M.Both(No(b), {r == Nil{} : +List<Nat>}):
+  match b:
+    case True{}:
+      Empty.absurd(M.Both(No(True{}), {r == Nil{} : +List<Nat>}), (%Equal.sym(+List<Nat>, i <> r, Nil{}, e) : IsNil(_); Unit{}))
+    case False{}:
+      ({==}, e)
+
+def some(u: +List<Nat>, +g: +List<Nat>, +q: Nat, e: {kp(g, q, u) == Nil{} : +List<Nat>}) -> No(mem(1n+q, cols(g, u))):
+  match u:
+    case Nil{}:
+      {==}
+    case Con{+i, +t}:
+      +w = nil_put(Nat.is_eq(col(g, i), 1n+q), i, kp(g, q, t), e)
+      or_no(Nat.is_eq(1n+q, col(g, i)), mem(1n+q, cols(g, t)),
+        (%eq_flip(col(g, i), 1n+q) : No(_); b1(No(Nat.is_eq(col(g, i), 1n+q)), {kp(g, q, t) == Nil{} : +List<Nat>}, w)),
+        some(t, g, q, b2(No(Nat.is_eq(col(g, i), 1n+q)), {kp(g, q, t) == Nil{} : +List<Nat>}, w)))
+
+def turn_put(b: Bool, +z: Nat, +k: +List<Nat>, n: {b == True{} : Bool} -> {k == Nil{} : +List<Nat>}) ->
+    {keep.put(b, z, k) == app(k, keep.put(b, z, Nil{})) : +List<Nat>}:
+  match b:
+    case True{}:
+      %Equal.sym(+List<Nat>, k, Nil{}, n({==})) : {z <> _ == app(_, [z]) : +List<Nat>}
+      {==}
+    case False{}:
+      Equal.sym(+List<Nat>, app(k, Nil{}), k, app_nil(k))
+
+# With no colour twice, the swap keeps every group's entries as they were.
+def rot_kp(+u: +List<Nat>, +z: Nat, +g: +List<Nat>, +q: Nat, +ok: Yes(nodup(col(g, z) <> cols(g, u)))) ->
+    {kp(g, q, z <> u) == kp(g, q, app(u, [z])) : +List<Nat>}:
+  %Equal.sym(+List<Nat>, kp(g, q, app(u, [z])), app(kp(g, q, u), kp(g, q, [z])), kp_app(u, g, q, [z])) :
+    {kp(g, q, z <> u) == _ : +List<Nat>}
+  turn_put(Nat.is_eq(col(g, z), 1n+q), z, kp(g, q, u), e => none(u, g, q,
+    (%A.eq_of_is_eq(col(g, z), 1n+q, e) : No(mem(_, cols(g, u)))
+      not_no(mem(col(g, z), cols(g, u)), M.left(Bool.not(mem(col(g, z), cols(g, u))), nodup(cols(g, u)), ok)))))
+
+def rot_ok(+h: Nat, +t: +List<Nat>, +g: +List<Nat>, ok: Yes(nodup(cols(g, h <> t)))) ->
+    Yes(nodup(col(g, las(t, h)) <> cols(g, ini(t, h)))):
+  rot(cols(g, ini(t, h)), col(g, las(t, h)),
+    (%cols_app(ini(t, h), g, [las(t, h)]) : Yes(nodup(_))
+      %snoc_eq(t, h) : Yes(nodup(cols(g, _)))
+      ok))
+
+def swap_kp(t: +List<Nat>, +g: +List<Nat>, +q: Nat, +ok: Yes(nodup(cols(g, t)))) -> {kp(g, q, M.swap(t)) == kp(g, q, t) : +List<Nat>}:
+  match t:
+    case Nil{}:
+      {==}
+    case Con{+h, +r}:
+      %Equal.sym(+List<Nat>, M.swap(h <> r), las(r, h) <> ini(r, h), swap_eq(h, r)) : {kp(g, q, _) == kp(g, q, h <> r) : +List<Nat>}
+      %Equal.sym(+List<Nat>, h <> r, app(ini(r, h), [las(r, h)]), snoc_eq(r, h)) : {kp(g, q, las(r, h) <> ini(r, h)) == kp(g, q, _) : +List<Nat>}
+      rot_kp(ini(r, h), las(r, h), g, q, rot_ok(h, r, g, ok))
+
+def swap_nodup(t: +List<Nat>, +g: +List<Nat>, +ok: Yes(nodup(cols(g, t)))) -> Yes(nodup(cols(g, M.swap(t)))):
+  match t:
+    case Nil{}:
+      {==}
+    case Con{+h, +r}:
+      %Equal.sym(+List<Nat>, M.swap(h <> r), las(r, h) <> ini(r, h), swap_eq(h, r)) : Yes(nodup(cols(g, _)))
+      rot_ok(h, r, g, ok)
+
+# ---- Every entry belongs to one of the n groups ----
+
+def owned(c: Nat, +n: Nat) -> Bool:
+  match c:
+    case 0n:
+      False{}
+    case 1n+p:
+      Nat.is_lt(p, n)
+
+def cov(+g: +List<Nat>, +n: Nat, xs: +List<Nat>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{i, t}:
+      owned(col(g, i), n) && cov(g, n, t)
+
+def cov_app(xs: +List<Nat>, +g: +List<Nat>, +n: Nat, +ys: +List<Nat>, +a: Yes(cov(g, n, xs)), +b: Yes(cov(g, n, ys))) -> Yes(cov(g, n, app(xs, ys))):
+  match xs:
+    case Nil{}:
+      b
+    case Con{+i, +t}:
+      M.joined(owned(col(g, i), n), cov(g, n, app(t, ys)), M.left(owned(col(g, i), n), cov(g, n, t), a),
+        cov_app(t, g, n, ys, M.right(owned(col(g, i), n), cov(g, n, t), a), b))
+
+def cov_rot(u: +List<Nat>, +z: Nat, +g: +List<Nat>, +n: Nat, +a: Yes(cov(g, n, app(u, [z])))) -> Yes(cov(g, n, z <> u)):
+  match u:
+    case Nil{}:
+      a
+    case Con{+x, +t}:
+      +ih = cov_rot(t, z, g, n, M.right(owned(col(g, x), n), cov(g, n, app(t, [z])), a))
+      M.joined(owned(col(g, z), n), cov(g, n, x <> t), M.left(owned(col(g, z), n), cov(g, n, t), ih),
+        M.joined(owned(col(g, x), n), cov(g, n, t), M.left(owned(col(g, x), n), cov(g, n, app(t, [z])), a),
+          M.right(owned(col(g, z), n), cov(g, n, t), ih)))
+
+def cov_swap(t: +List<Nat>, +g: +List<Nat>, +n: Nat, a: Yes(cov(g, n, t))) -> Yes(cov(g, n, M.swap(t))):
+  match t:
+    case Nil{}:
+      {==}
+    case Con{+h, +r}:
+      %Equal.sym(+List<Nat>, M.swap(h <> r), las(r, h) <> ini(r, h), swap_eq(h, r)) : Yes(cov(g, n, _))
+      cov_rot(ini(r, h), las(r, h), g, n, (%snoc_eq(r, h) : Yes(cov(g, n, _)); a))
+
+def cov_rg(d: +List<Nat>, +g: +List<Nat>, +n: Nat, +t: +List<Nat>, +a: Yes(cov(g, n, d)), +b: Yes(cov(g, n, t))) -> Yes(cov(g, n, rg(d, t))):
+  match d:
+    case Nil{}:
+      b
+    case Con{+i, +r}:
+      cov_rg(r, g, n, i <> t, M.right(owned(col(g, i), n), cov(g, n, r), a),
+        M.joined(owned(col(g, i), n), cov(g, n, t), M.left(owned(col(g, i), n), cov(g, n, r), a), b))
+
+def cov_ids(ks: +List<Nat>, +g: +List<Nat>, +p: Nat, +n: Nat, +hp: Yes(Nat.is_lt(p, n)), +big: +List<M.Cell>, +h: Exact(M.Cell, g, big),
+  +ok: Yes(below(len(grp.pick(M.Cell, g, p, big)), ks))) -> Yes(cov(g, n, ids(g, p, ks))):
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +t}:
+      M.joined(owned(col(g, idx(g, p, k)), n), cov(g, n, ids(g, p, t)),
+        (%Equal.sym(Nat, col(g, idx(g, p, k)), 1n+p, col_idx(g, p, big, k, h,
+            M.left(Nat.is_lt(k, len(grp.pick(M.Cell, g, p, big))), below(len(grp.pick(M.Cell, g, p, big)), t), ok))) : Yes(owned(_, n))
+          hp),
+        cov_ids(t, g, p, n, hp, big, h, M.right(Nat.is_lt(k, len(grp.pick(M.Cell, g, p, big))), below(len(grp.pick(M.Cell, g, p, big)), t), ok)))
+
+# ---- A list of small machines and the whole ----
+
+# A small machine in the middle of a tick: its parts, the updates it may still
+# make, its work.
+type Mach is Data:
+  Mach{parts: +List<M.Part>, fuel: Nat, work: M.Work}
+
+def mparts(m: Mach) -> +List<M.Part>:
+  match m:
+    case Mach{ps, f, w}:
+      ps
+
+def mfuel(m: Mach) -> Nat:
+  match m:
+    case Mach{ps, f, w}:
+      f
+
+def mwork(m: Mach) -> M.Work:
+  match m:
+    case Mach{ps, f, w}:
+      w
+
+# m is group p of the whole: its parts, its cells, its entries of both orders.
+def G1(+g: +List<Nat>, +p: Nat, +PW: +List<M.Part>, +w: M.Work, +m: Mach) -> Data:
+  M.Both({grp.pick(M.Part, g, p, PW) == reps(g, p, mparts(m)) : +List<M.Part>},
+  M.Both({grp.pick(M.Cell, g, p, cells_of(w)) == cells_of(mwork(m)) : +List<M.Cell>},
+  M.Both({kp(g, p, todo_of(w)) == ids(g, p, todo_of(mwork(m))) : +List<Nat>},
+    {kp(g, p, done_of(w)) == ids(g, p, done_of(mwork(m))) : +List<Nat>})))
+
+# The machines are groups q, q + 1, ... of the whole.
+def GA(ms: +List<Mach>, +g: +List<Nat>, +q: Nat, +PW: +List<M.Part>, +w: M.Work) -> Data:
+  match ms:
+    case Nil{}:
+      Unit
+    case Con{m, r}:
+      M.Both(G1(g, q, PW, w, m), GA(r, g, 1n+q, PW, w))
+
+# Group q sees no difference between w and w2.
+def E3(+g: +List<Nat>, +q: Nat, +w: M.Work, +w2: M.Work) -> Data:
+  M.Both({grp.pick(M.Cell, g, q, cells_of(w2)) == grp.pick(M.Cell, g, q, cells_of(w)) : +List<M.Cell>},
+  M.Both({kp(g, q, todo_of(w2)) == kp(g, q, todo_of(w)) : +List<Nat>},
+    {kp(g, q, done_of(w2)) == kp(g, q, done_of(w)) : +List<Nat>}))
+
+def unless(b: Bool, X: Data) -> Data:
+  match b:
+    case True{}:
+      Unit
+    case False{}:
+      X
+
+def Oth(ms: +List<Mach>, +g: +List<Nat>, +p: Nat, +q: Nat, +w: M.Work, +w2: M.Work) -> Data:
+  match ms:
+    case Nil{}:
+      Unit
+    case Con{m, r}:
+      M.Both(unless(Nat.is_eq(p, q), E3(g, q, w, w2)), Oth(r, g, p, 1n+q, w, w2))
+
+def move1(+g: +List<Nat>, +q: Nat, +PW: +List<M.Part>, +w: M.Work, +w2: M.Work, +m: Mach, h: G1(g, q, PW, w, m), e: E3(g, q, w, w2)) -> G1(g, q, PW, w2, m):
+  (hp, h1) = h
+  (hc, h2) = h1
+  (ht, hd) = h2
+  (ec, e1) = e
+  (et, ed) = e1
+  (hp, (Equal.trans(+List<M.Cell>, grp.pick(M.Cell, g, q, cells_of(w2)), grp.pick(M.Cell, g, q, cells_of(w)), cells_of(mwork(m)), ec, hc),
+    (Equal.trans(+List<Nat>, kp(g, q, todo_of(w2)), kp(g, q, todo_of(w)), ids(g, q, todo_of(mwork(m))), et, ht),
+      Equal.trans(+List<Nat>, kp(g, q, done_of(w2)), kp(g, q, done_of(w)), ids(g, q, done_of(mwork(m))), ed, hd))))
+
+def use(b: Bool, -X: Data, n: No(b), u: unless(b, X)) -> X:
+  match b:
+    case True{}:
+      Empty.absurd(X, true_not_false(n))
+    case False{}:
+      u
+
+def lt_ne(p: Nat, q: Nat, h: Yes(Nat.is_lt(p, q))) -> No(Nat.is_eq(p, q)):
+  match p q:
+    case 0n 0n:
+      Empty.absurd(No(Nat.is_eq(0n, 0n)), A.false_true(h))
+    case 0n 1n+b:
+      {==}
+    case 1n+a 0n:
+      {==}
+    case 1n+a 1n+b:
+      lt_ne(a, b, h)
+
+def lt_step(p: Nat, q: Nat, h: Yes(Nat.is_lt(p, q))) -> Yes(Nat.is_lt(p, 1n+q)):
+  match p q:
+    case 0n q:
+      {==}
+    case 1n+a 0n:
+      Empty.absurd(Yes(Nat.is_lt(1n+a, 1n)), A.false_true(h))
+    case 1n+a 1n+b:
+      lt_step(a, b, h)
+
+def over_ne(q: Nat, +i: Nat) -> No(Nat.is_eq(1n+Nat.add(i, q), q)):
+  match q:
+    case 0n:
+      {==}
+    case 1n++r:
+      %Equal.sym(Nat, Nat.add(i, 1n+r), 1n+Nat.add(i, r), A.add_succ(i, r)) : No(Nat.is_eq(_, r))
+      over_ne(r, i)
+
+def rest_all(ms: +List<Mach>, +g: +List<Nat>, +p: Nat, +q: Nat, +PW: +List<M.Part>, +w: M.Work, +w2: M.Work,
+  H: GA(ms, g, q, PW, w), O: Oth(ms, g, p, q, w, w2), +hl: Yes(Nat.is_lt(p, q))) -> GA(ms, g, q, PW, w2):
+  match ms:
+    case Nil{}:
+      Unit{}
+    case Con{+m, +r}:
+      (h, H2) = H
+      (o, O2) = O
+      (move1(g, q, PW, w, w2, m, h, use(Nat.is_eq(p, q), E3(g, q, w, w2), lt_ne(p, q, hl), o)),
+        rest_all(r, g, p, 1n+q, PW, w, w2, H2, O2, lt_step(p, q, hl)))
+
+# One machine changed (the j-th, group p); the others see no difference.
+def upd_all(ms: +List<Mach>, +g: +List<Nat>, +p: Nat, +q: Nat, j: Nat, +PW: +List<M.Part>, +w: M.Work, +w2: M.Work, +m2: Mach,
+  +hj: {Nat.add(j, q) == p : Nat}, H: GA(ms, g, q, PW, w), O: Oth(ms, g, p, q, w, w2), self: G1(g, p, PW, w2, m2)) ->
+    GA(List.set(&2, Mach, ms, j, m2), g, q, PW, w2):
+  match ms j:
+    case Nil{} j:
+      Unit{}
+    case Con{+m, +r} 0n:
+      (h, H2) = H
+      (o, O2) = O
+      ((%Equal.sym(Nat, q, p, hj) : G1(g, _, PW, w2, m2); self),
+        rest_all(r, g, p, 1n+q, PW, w, w2, H2, O2, (%hj : Yes(Nat.is_lt(_, 1n+q)); A.lt_succ(q))))
+    case Con{+m, +r} 1n++i:
+      (h, H2) = H
+      (o, O2) = O
+      (move1(g, q, PW, w, w2, m, h, use(Nat.is_eq(p, q), E3(g, q, w, w2), (%hj : No(Nat.is_eq(_, q)); over_ne(q, i)), o)),
+        upd_all(r, g, p, 1n+q, i, PW, w, w2, m2, Equal.trans(Nat, Nat.add(i, 1n+q), 1n+Nat.add(i, q), p, A.add_succ(i, q), hj), H2, O2, self))
+
+def none_m() -> Mach:
+  Mach{Nil{}, 0n, blank(Nil{})}
+
+def nth(ms: +List<Mach>, j: Nat) -> Mach:
+  match ms j:
+    case Nil{} j:
+      none_m()
+    case Con{m, r} 0n:
+      m
+    case Con{m, r} 1n+i:
+      nth(r, i)
+
+def lenm(ms: +List<Mach>) -> Nat:
+  List.length(&2, Mach, ms)
+
+def GA_nth(ms: +List<Mach>, +g: +List<Nat>, +q: Nat, j: Nat, +PW: +List<M.Part>, +w: M.Work, +hl: Yes(Nat.is_lt(j, lenm(ms))), H: GA(ms, g, q, PW, w)) ->
+    G1(g, Nat.add(j, q), PW, w, nth(ms, j)):
+  match ms j:
+    case Nil{} +j:
+      Empty.absurd(G1(g, Nat.add(j, q), PW, w, none_m()), A.not_lt_zero(j, hl))
+    case Con{+m, +r} 0n:
+      (h, H2) = H
+      h
+    case Con{+m, +r} 1n++i:
+      (h, H2) = H
+      %A.add_succ(i, q) : G1(g, _, PW, w, nth(r, i))
+      GA_nth(r, g, 1n+q, i, PW, w, hl, H2)
+
+# ---- What a small machine must do alone ----
+
+# How the shared order may behave in a tick. Loose: no belt falls asleep.
+# Frozen: none does and none wakes, so the order stays as it was. Tight: none
+# wakes, and a belt falls asleep only as the last entry of its machine.
+type Mode is Data:
+  Loose{}
+  Tight{}
+  Frozen{}
+
+def isnil(xs: +List<Nat>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{h, t}:
+      False{}
+
+def allowed(mode: Mode, z: Bool, ks: +List<Nat>, yt: +List<Nat>) -> Bool:
+  match mode:
+    case Loose{}:
+      Bool.not(z)
+    case Frozen{}:
+      Bool.not(z) && isnil(yt)
+    case Tight{}:
+      (Bool.not(z) || isnil(ks)) && isnil(yt)
+
+def calm_moved(mode: Mode, +n: Nat, ks: +List<Nat>, r: M.Moved) -> Bool:
+  match r:
+    case M.Moved{c, M.Work{yc, yd, +yt, ys, yw, yl}}:
+      Bool.not(yw) && (Bool.not(yl) && (below(n, yt) && allowed(mode, M.asleep(c), ks, yt)))
+
+def calm_visit(mode: Mode, cell: Maybe<&2, M.Cell>, part: Maybe<&2, M.Part>, fire: Bool, +xc: +List<M.Cell>, ks: +List<Nat>) -> Bool:
+  match cell:
+    case None{}:
+      False{}
+    case Some{c}:
+      calm_moved(mode, len(xc), ks, M.update(part, c, fire, blank(xc)))
+
+# The rest of the machine's tick, alone, keeps to the mode and ends in time.
+def calm(fuel: Nat, +mode: Mode, +parts: +List<M.Part>, +fire: Bool, w: M.Work) -> Bool:
+  match fuel w:
+    case 0n M.Work{xc, xd, Nil{}, xs, xw, xl}:
+      True{}
+    case 0n M.Work{xc, xd, Con{k, ks}, xs, xw, xl}:
+      False{}
+    case 1n+f M.Work{xc, xd, Nil{}, xs, xw, xl}:
+      True{}
+    case 1n+f M.Work{+xc, xd, Con{+k, +ks}, xs, xw, xl}:
+      calm_visit(mode, List.get(&2, M.Cell, xc, k), List.get(&2, M.Part, parts, k), fire, xc, ks) &&
+        calm(f, mode, parts, fire, M.visit(List.get(&2, M.Cell, xc, k), List.get(&2, M.Part, parts, k), k, fire, M.Work{xc, xd, ks, xs, xw, xl}))
+
+def mcalm(+mode: Mode, +fire: Bool, m: Mach) -> Bool:
+  match m:
+    case Mach{ps, f, w}:
+      calm(f, mode, ps, fire, w)
+
+def CA(ms: +List<Mach>, +mode: Mode, +fire: Bool) -> Data:
+  match ms:
+    case Nil{}:
+      Unit
+    case Con{m, r}:
+      M.Both(Yes(mcalm(mode, fire, m)), CA(r, mode, fire))
+
+def CA_nth(ms: +List<Mach>, j: Nat, +mode: Mode, +fire: Bool, +hl: Yes(Nat.is_lt(j, lenm(ms))), H: CA(ms, mode, fire)) -> Yes(mcalm(mode, fire, nth(ms, j))):
+  match ms j:
+    case Nil{} j:
+      {==}
+    case Con{+m, +r} 0n:
+      (h, H2) = H
+      h
+    case Con{+m, +r} 1n++i:
+      (h, H2) = H
+      CA_nth(r, i, mode, fire, hl, H2)
+
+def CA_set(ms: +List<Mach>, j: Nat, +mode: Mode, +fire: Bool, +m2: Mach, H: CA(ms, mode, fire), h2: Yes(mcalm(mode, fire, m2))) -> CA(List.set(&2, Mach, ms, j, m2), mode, fire):
+  match ms j:
+    case Nil{} j:
+      Unit{}
+    case Con{+m, +r} 0n:
+      (h, H2) = H
+      (h2, H2)
+    case Con{+m, +r} 1n++i:
+      (h, H2) = H
+      (h, CA_set(r, i, mode, fire, m2, H2, h2))
+
+# The machine at the end of the loop.
+def fin(+fire: Bool, m: Mach) -> Mach:
+  match m:
+    case Mach{+ps, f, w}:
+      Mach{ps, 0n, M.run(f, ps, fire, w)}
+
+def fins(+fire: Bool, ms: +List<Mach>) -> +List<Mach>:
+  match ms:
+    case Nil{}:
+      Nil{}
+    case Con{m, r}:
+      fin(fire, m) <> fins(fire, r)
+
+def fins_set(ms: +List<Mach>, j: Nat, +fire: Bool, +m2: Mach, e: {fin(fire, m2) == fin(fire, nth(ms, j)) : Mach}) ->
+    {fins(fire, List.set(&2, Mach, ms, j, m2)) == fins(fire, ms) : +List<Mach>}:
+  match ms j:
+    case Nil{} j:
+      {==}
+    case Con{+m, +r} 0n:
+      Equal.cong(Mach, +List<Mach>, z => z <> fins(fire, r), fin(fire, m2), fin(fire, m), e)
+    case Con{+m, +r} 1n++i:
+      Equal.cong(+List<Mach>, +List<Mach>, z => fin(fire, m) <> z, fins(fire, List.set(&2, Mach, r, i, m2)), fins(fire, r), fins_set(r, i, fire, m2, e))
+
+def lenm_set(ms: +List<Mach>, j: Nat, +m2: Mach) -> {lenm(List.set(&2, Mach, ms, j, m2)) == lenm(ms) : Nat}:
+  match ms j:
+    case Nil{} j:
+      {==}
+    case Con{m, r} 0n:
+      {==}
+    case Con{m, +r} 1n++i:
+      A.succ_cong(lenm(List.set(&2, Mach, r, i, m2)), lenm(r), lenm_set(r, i, m2))
+
+def sumS(ms: +List<Mach>) -> Nat:
+  match ms:
+    case Nil{}:
+      0n
+    case Con{m, r}:
+      Nat.add(sold_of(mwork(m)), sumS(r))
+
+def sumF(ms: +List<Mach>) -> Nat:
+  match ms:
+    case Nil{}:
+      0n
+    case Con{m, r}:
+      Nat.add(mfuel(m), sumF(r))
+
+def sumS_set(ms: +List<Mach>, j: Nat, +m2: Mach, +y: Nat, +hl: Yes(Nat.is_lt(j, lenm(ms))),
+  e: {sold_of(mwork(m2)) == Nat.add(sold_of(mwork(nth(ms, j))), y) : Nat}) ->
+    {Nat.add(sumS(ms), y) == sumS(List.set(&2, Mach, ms, j, m2)) : Nat}:
+  match ms j:
+    case Nil{} +j:
+      Empty.absurd({y == 0n : Nat}, A.not_lt_zero(j, hl))
+    case Con{+m, +r} 0n:
+      %Equal.sym(Nat, sold_of(mwork(m2)), Nat.add(sold_of(mwork(m)), y), e) : {Nat.add(Nat.add(sold_of(mwork(m)), sumS(r)), y) == Nat.add(_, sumS(r)) : Nat}
+      add_swap(sold_of(mwork(m)), sumS(r), y)
+    case Con{+m, +r} 1n++i:
+      %sumS_set(r, i, m2, y, hl, e) : {Nat.add(Nat.add(sold_of(mwork(m)), sumS(r)), y) == Nat.add(sold_of(mwork(m)), _) : Nat}
+      A.add_assoc(sold_of(mwork(m)), sumS(r), y)
+
+def sumF_set(ms: +List<Mach>, j: Nat, +m2: Mach, +hl: Yes(Nat.is_lt(j, lenm(ms))), e: {1n+mfuel(m2) == mfuel(nth(ms, j)) : Nat}) ->
+    {1n+sumF(List.set(&2, Mach, ms, j, m2)) == sumF(ms) : Nat}:
+  match ms j:
+    case Nil{} +j:
+      Empty.absurd({1n == 0n : Nat}, A.not_lt_zero(j, hl))
+    case Con{+m, +r} 0n:
+      Equal.cong(Nat, Nat, z => Nat.add(z, sumF(r)), 1n+mfuel(m2), mfuel(m), e)
+    case Con{+m, +r} 1n++i:
+      Equal.trans(Nat, 1n+Nat.add(mfuel(m), sumF(List.set(&2, Mach, r, i, m2))), Nat.add(mfuel(m), 1n+sumF(List.set(&2, Mach, r, i, m2))), Nat.add(mfuel(m), sumF(r)),
+        Equal.sym(Nat, Nat.add(mfuel(m), 1n+sumF(List.set(&2, Mach, r, i, m2))), 1n+Nat.add(mfuel(m), sumF(List.set(&2, Mach, r, i, m2))), A.add_succ(mfuel(m), sumF(List.set(&2, Mach, r, i, m2)))),
+        Equal.cong(Nat, Nat, z => Nat.add(mfuel(m), z), 1n+sumF(List.set(&2, Mach, r, i, m2)), sumF(r), sumF_set(r, i, m2, hl, e)))
+
+# ---- The group's step y laid over the whole ----
+
+def ids_nil(+p: Nat, ks: +List<Nat>) -> {ids(Nil{}, p, ks) == ks : +List<Nat>}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +t}:
+      Equal.cong(+List<Nat>, +List<Nat>, r => k <> r, ids(Nil{}, p, t), t, ids_nil(p, t))
+
+def only_same(+p: Nat, +xs: +List<Nat>) -> {only(Nat.is_eq(p, p), xs) == xs : +List<Nat>}:
+  %Equal.sym(Bool, Nat.is_eq(p, p), True{}, A.is_eq_refl(p)) : {only(_, xs) == xs : +List<Nat>}
+  {==}
+
+def only_no(b: Bool, +xs: +List<Nat>, n: No(b)) -> {only(b, xs) == Nil{} : +List<Nat>}:
+  match b:
+    case True{}:
+      Empty.absurd({xs == Nil{} : +List<Nat>}, true_not_false(n))
+    case False{}:
+      {==}
+
+def todo_self(+g: +List<Nat>, +p: Nat, +c: +List<M.Cell>, +r: +List<Nat>, +ks: +List<Nat>, +yt: +List<Nat>, +ex: Exact(M.Cell, g, c),
+  +ht: {kp(g, p, r) == ids(g, p, ks) : +List<Nat>}, +ok: Yes(below(len(grp.pick(M.Cell, g, p, c)), yt))) ->
+    {kp(g, p, app(r, ids(g, p, yt))) == ids(g, p, app(ks, ids(Nil{}, p, yt))) : +List<Nat>}:
+  %Equal.sym(+List<Nat>, ids(Nil{}, p, yt), yt, ids_nil(p, yt)) : {kp(g, p, app(r, ids(g, p, yt))) == ids(g, p, app(ks, _)) : +List<Nat>}
+  %Equal.sym(+List<Nat>, kp(g, p, app(r, ids(g, p, yt))), app(kp(g, p, r), kp(g, p, ids(g, p, yt))), kp_app(r, g, p, ids(g, p, yt))) :
+    {_ == ids(g, p, app(ks, yt)) : +List<Nat>}
+  %Equal.sym(+List<Nat>, ids(g, p, app(ks, yt)), app(ids(g, p, ks), ids(g, p, yt)), ids_app(ks, g, p, yt)) :
+    {app(kp(g, p, r), kp(g, p, ids(g, p, yt))) == _ : +List<Nat>}
+  %Equal.sym(+List<Nat>, kp(g, p, r), ids(g, p, ks), ht) : {app(_, kp(g, p, ids(g, p, yt))) == app(ids(g, p, ks), ids(g, p, yt)) : +List<Nat>}
+  Equal.cong(+List<Nat>, +List<Nat>, z => app(ids(g, p, ks), z), kp(g, p, ids(g, p, yt)), ids(g, p, yt),
+    Equal.trans(+List<Nat>, kp(g, p, ids(g, p, yt)), only(Nat.is_eq(p, p), ids(g, p, yt)), ids(g, p, yt), kp_ids(yt, g, p, p, c, ex, ok), only_same(p, ids(g, p, yt))))
+
+def todo_other(+g: +List<Nat>, +p: Nat, +q: Nat, +hq: No(Nat.is_eq(p, q)), +c: +List<M.Cell>, +r: +List<Nat>, +yt: +List<Nat>, +ex: Exact(M.Cell, g, c),
+  +ok: Yes(below(len(grp.pick(M.Cell, g, p, c)), yt))) -> {kp(g, q, app(r, ids(g, p, yt))) == kp(g, q, r) : +List<Nat>}:
+  %Equal.sym(+List<Nat>, kp(g, q, app(r, ids(g, p, yt))), app(kp(g, q, r), kp(g, q, ids(g, p, yt))), kp_app(r, g, q, ids(g, p, yt))) :
+    {_ == kp(g, q, r) : +List<Nat>}
+  %Equal.sym(+List<Nat>, kp(g, q, ids(g, p, yt)), Nil{}, Equal.trans(+List<Nat>, kp(g, q, ids(g, p, yt)), only(Nat.is_eq(p, q), ids(g, p, yt)), Nil{},
+      kp_ids(yt, g, p, q, c, ex, ok), only_no(Nat.is_eq(p, q), ids(g, p, yt), hq))) : {app(kp(g, q, r), _) == kp(g, q, r) : +List<Nat>}
+  app_nil(kp(g, q, r))
+
+# ---- One visit, seen by every group ----
+
+# When a belt falls asleep: no colour is queued twice, and its own machine has
+# nothing left to update.
+def Asl(z: Bool, +g: +List<Nat>, +t: +List<Nat>, +tx: +List<Nat>) -> Data:
+  match z:
+    case True{}:
+      M.Both(Yes(nodup(cols(g, t))), {tx == Nil{} : +List<Nat>})
+    case False{}:
+      Unit
+
+def len_ok(+g: +List<Nat>, +p: Nat, +c: +List<M.Cell>, +xc: +List<M.Cell>, +yc: +List<M.Cell>, +k: Nat, +c2: M.Cell,
+  +hc: {grp.pick(M.Cell, g, p, c) == xc : +List<M.Cell>}, +ly: {len(yc) == len(xc) : Nat}) ->
+    {len(List.set(&2, M.Cell, yc, k, c2)) == len(grp.pick(M.Cell, g, p, c)) : Nat}:
+  %Equal.sym(+List<M.Cell>, grp.pick(M.Cell, g, p, c), xc, hc) : {len(List.set(&2, M.Cell, yc, k, c2)) == len(_) : Nat}
+  Equal.trans(Nat, len(List.set(&2, M.Cell, yc, k, c2)), len(yc), len(xc), len_set(yc, k, c2), ly)
+
+def cells_self(+g: +List<Nat>, +p: Nat, +c: +List<M.Cell>, +xc: +List<M.Cell>, +yc: +List<M.Cell>, +k: Nat, +c2: M.Cell, +ex: Exact(M.Cell, g, c),
+  +hc: {grp.pick(M.Cell, g, p, c) == xc : +List<M.Cell>}, +ly: {len(yc) == len(xc) : Nat}) ->
+    {grp.pick(M.Cell, g, p, List.set(&2, M.Cell, mix(g, p, yc, c), idx(g, p, k), c2)) == List.set(&2, M.Cell, yc, k, c2) : +List<M.Cell>}:
+  %Equal.sym(+List<M.Cell>, List.set(&2, M.Cell, mix(g, p, yc, c), idx(g, p, k), c2), mix(g, p, List.set(&2, M.Cell, yc, k, c2), c), set_mix(g, p, yc, c, k, c2)) :
+    {grp.pick(M.Cell, g, p, _) == List.set(&2, M.Cell, yc, k, c2) : +List<M.Cell>}
+  pick_mix(g, p, c, List.set(&2, M.Cell, yc, k, c2), ex, len_ok(g, p, c, xc, yc, k, c2, hc, ly))
+
+def cells_other(+g: +List<Nat>, +p: Nat, +q: Nat, +hq: No(Nat.is_eq(p, q)), +c: +List<M.Cell>, +xc: +List<M.Cell>, +yc: +List<M.Cell>, +k: Nat, +c2: M.Cell, +ex: Exact(M.Cell, g, c),
+  +hc: {grp.pick(M.Cell, g, p, c) == xc : +List<M.Cell>}, +ly: {len(yc) == len(xc) : Nat}) ->
+    {grp.pick(M.Cell, g, q, List.set(&2, M.Cell, mix(g, p, yc, c), idx(g, p, k), c2)) == grp.pick(M.Cell, g, q, c) : +List<M.Cell>}:
+  %Equal.sym(+List<M.Cell>, List.set(&2, M.Cell, mix(g, p, yc, c), idx(g, p, k), c2), mix(g, p, List.set(&2, M.Cell, yc, k, c2), c), set_mix(g, p, yc, c, k, c2)) :
+    {grp.pick(M.Cell, g, q, _) == grp.pick(M.Cell, g, q, c) : +List<M.Cell>}
+  pick_other(g, p, q, hq, c, List.set(&2, M.Cell, yc, k, c2), ex, len_ok(g, p, c, xc, yc, k, c2, hc, ly))
+
+def put_yes(b: Bool, -i: Nat, -r: +List<Nat>, h: Yes(b)) -> {keep.put(b, i, r) == i <> r : +List<Nat>}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd({r == i <> r : +List<Nat>}, A.false_true(h))
+
+def put_no(b: Bool, -i: Nat, -r: +List<Nat>, h: No(b)) -> {keep.put(b, i, r) == r : +List<Nat>}:
+  match b:
+    case True{}:
+      Empty.absurd({i <> r == r : +List<Nat>}, true_not_false(h))
+    case False{}:
+      {==}
+
+def kp_in(+g: +List<Nat>, +p: Nat, +i: Nat, +r: +List<Nat>, +hi: {col(g, i) == 1n+p : Nat}) -> {kp(g, p, i <> r) == i <> kp(g, p, r) : +List<Nat>}:
+  put_yes(Nat.is_eq(col(g, i), 1n+p), i, kp(g, p, r), A.is_eq_of_eq(col(g, i), 1n+p, hi))
+
+def kp_out(+g: +List<Nat>, +p: Nat, +q: Nat, +i: Nat, +r: +List<Nat>, +hi: {col(g, i) == 1n+p : Nat}, +hq: No(Nat.is_eq(p, q))) -> {kp(g, q, i <> r) == kp(g, q, r) : +List<Nat>}:
+  put_no(Nat.is_eq(col(g, i), 1n+q), i, kp(g, q, r), (%Equal.sym(Nat, col(g, i), 1n+p, hi) : No(Nat.is_eq(_, 1n+q)); hq))
+
+def self_land(z: Bool, +g: +List<Nat>, +p: Nat, +PW: +List<M.Part>, +ps: +List<M.Part>, +f: Nat, +k: Nat, +c2: M.Cell, +c: +List<M.Cell>, +d: +List<Nat>, +r: +List<Nat>, +s: Nat, +wr: Bool, +l: Bool, +xc: +List<M.Cell>, +xd: +List<Nat>, +ks: +List<Nat>, +xs: Nat, +xw: Bool, +xl: Bool, +yc: +List<M.Cell>, +yd: +List<Nat>, +yt: +List<Nat>, +ys: Nat, +yw: Bool, +yl: Bool,
+  hp: {grp.pick(M.Part, g, p, PW) == reps(g, p, ps) : +List<M.Part>}, +hc: {grp.pick(M.Cell, g, p, c) == xc : +List<M.Cell>},
+  +ht: {kp(g, p, r) == ids(g, p, ks) : +List<Nat>}, +hd: {kp(g, p, d) == ids(g, p, xd) : +List<Nat>}, +ex: Exact(M.Cell, g, c),
+  +ly: {len(yc) == len(xc) : Nat}, +ok: Yes(below(len(grp.pick(M.Cell, g, p, c)), yt)), +hi: {col(g, idx(g, p, k)) == 1n+p : Nat},
+  sl: Asl(z, g, app(r, ids(g, p, yt)), app(ks, ids(Nil{}, p, yt)))) ->
+    G1(g, p, PW, M.requeue(z, c2, idx(g, p, k), put(g, p, M.Work{c, d, r, s, wr, l}, M.Work{yc, yd, yt, ys, yw, yl})), Mach{ps, f, M.requeue(z, c2, k, put(Nil{}, p, M.Work{xc, xd, ks, xs, xw, xl}, M.Work{yc, yd, yt, ys, yw, yl}))}):
+  match z:
+    case True{}:
+      (nd, +nil) = sl
+      (hp, (cells_self(g, p, c, xc, yc, k, c2, ex, hc, ly),
+        (Equal.trans(+List<Nat>, kp(g, p, M.swap(app(r, ids(g, p, yt)))), kp(g, p, app(r, ids(g, p, yt))), ids(g, p, M.swap(app(ks, ids(Nil{}, p, yt)))),
+          swap_kp(app(r, ids(g, p, yt)), g, p, nd),
+          (%Equal.sym(+List<Nat>, app(ks, ids(Nil{}, p, yt)), Nil{}, nil) : {kp(g, p, app(r, ids(g, p, yt))) == ids(g, p, M.swap(_)) : +List<Nat>}
+            %nil : {kp(g, p, app(r, ids(g, p, yt))) == ids(g, p, _) : +List<Nat>}
+            todo_self(g, p, c, r, ks, yt, ex, ht, ok))),
+        hd)))
+    case False{}:
+      (hp, (cells_self(g, p, c, xc, yc, k, c2, ex, hc, ly),
+        (todo_self(g, p, c, r, ks, yt, ex, ht, ok),
+          Equal.trans(+List<Nat>, kp(g, p, idx(g, p, k) <> d), idx(g, p, k) <> kp(g, p, d), ids(g, p, k <> xd), kp_in(g, p, idx(g, p, k), d, hi),
+            Equal.cong(+List<Nat>, +List<Nat>, q => idx(g, p, k) <> q, kp(g, p, d), ids(g, p, xd), hd)))))
+
+def other_land(z: Bool, +g: +List<Nat>, +p: Nat, +q: Nat, +hq: No(Nat.is_eq(p, q)), +k: Nat, +c2: M.Cell, +c: +List<M.Cell>, +d: +List<Nat>, +r: +List<Nat>, +s: Nat, +wr: Bool, +l: Bool, +xc: +List<M.Cell>, +yc: +List<M.Cell>, +yd: +List<Nat>, +yt: +List<Nat>, +ys: Nat, +yw: Bool, +yl: Bool, +tx: +List<Nat>,
+  +hc: {grp.pick(M.Cell, g, p, c) == xc : +List<M.Cell>}, +ex: Exact(M.Cell, g, c),
+  +ly: {len(yc) == len(xc) : Nat}, +ok: Yes(below(len(grp.pick(M.Cell, g, p, c)), yt)), +hi: {col(g, idx(g, p, k)) == 1n+p : Nat},
+  sl: Asl(z, g, app(r, ids(g, p, yt)), tx)) ->
+    E3(g, q, M.Work{c, d, idx(g, p, k) <> r, s, wr, l}, M.requeue(z, c2, idx(g, p, k), put(g, p, M.Work{c, d, r, s, wr, l}, M.Work{yc, yd, yt, ys, yw, yl}))):
+  match z:
+    case True{}:
+      (nd, nil) = sl
+      (cells_other(g, p, q, hq, c, xc, yc, k, c2, ex, hc, ly),
+        (Equal.trans(+List<Nat>, kp(g, q, M.swap(app(r, ids(g, p, yt)))), kp(g, q, app(r, ids(g, p, yt))), kp(g, q, idx(g, p, k) <> r), swap_kp(app(r, ids(g, p, yt)), g, q, nd),
+          Equal.trans(+List<Nat>, kp(g, q, app(r, ids(g, p, yt))), kp(g, q, r), kp(g, q, idx(g, p, k) <> r), todo_other(g, p, q, hq, c, r, yt, ex, ok),
+            Equal.sym(+List<Nat>, kp(g, q, idx(g, p, k) <> r), kp(g, q, r), kp_out(g, p, q, idx(g, p, k), r, hi, hq)))),
+        {==}))
+    case False{}:
+      (cells_other(g, p, q, hq, c, xc, yc, k, c2, ex, hc, ly),
+        (Equal.trans(+List<Nat>, kp(g, q, app(r, ids(g, p, yt))), kp(g, q, r), kp(g, q, idx(g, p, k) <> r), todo_other(g, p, q, hq, c, r, yt, ex, ok),
+            Equal.sym(+List<Nat>, kp(g, q, idx(g, p, k) <> r), kp(g, q, r), kp_out(g, p, q, idx(g, p, k), r, hi, hq))),
+        kp_out(g, p, q, idx(g, p, k), d, hi, hq)))
+
+def oth_if(b: Bool, +g: +List<Nat>, +p: Nat, +q: Nat, +hb: {Nat.is_eq(p, q) == b : Bool}, +z: Bool, +k: Nat, +c2: M.Cell, +c: +List<M.Cell>, +d: +List<Nat>, +r: +List<Nat>, +s: Nat, +wr: Bool, +l: Bool, +xc: +List<M.Cell>, +yc: +List<M.Cell>, +yd: +List<Nat>, +yt: +List<Nat>, +ys: Nat, +yw: Bool, +yl: Bool, +tx: +List<Nat>,
+  +hc: {grp.pick(M.Cell, g, p, c) == xc : +List<M.Cell>}, +ex: Exact(M.Cell, g, c),
+  +ly: {len(yc) == len(xc) : Nat}, +ok: Yes(below(len(grp.pick(M.Cell, g, p, c)), yt)), +hi: {col(g, idx(g, p, k)) == 1n+p : Nat},
+  +sl: Asl(z, g, app(r, ids(g, p, yt)), tx)) ->
+    unless(b, E3(g, q, M.Work{c, d, idx(g, p, k) <> r, s, wr, l}, M.requeue(z, c2, idx(g, p, k), put(g, p, M.Work{c, d, r, s, wr, l}, M.Work{yc, yd, yt, ys, yw, yl})))):
+  match b:
+    case True{}:
+      Unit{}
+    case False{}:
+      other_land(z, g, p, q, hb, k, c2, c, d, r, s, wr, l, xc, yc, yd, yt, ys, yw, yl, tx, hc, ex, ly, ok, hi, sl)
+
+def oth_land(ms: +List<Mach>, +g: +List<Nat>, +p: Nat, +q: Nat, +z: Bool, +k: Nat, +c2: M.Cell, +c: +List<M.Cell>, +d: +List<Nat>, +r: +List<Nat>, +s: Nat, +wr: Bool, +l: Bool, +xc: +List<M.Cell>, +yc: +List<M.Cell>, +yd: +List<Nat>, +yt: +List<Nat>, +ys: Nat, +yw: Bool, +yl: Bool, +tx: +List<Nat>,
+  +hc: {grp.pick(M.Cell, g, p, c) == xc : +List<M.Cell>}, +ex: Exact(M.Cell, g, c),
+  +ly: {len(yc) == len(xc) : Nat}, +ok: Yes(below(len(grp.pick(M.Cell, g, p, c)), yt)), +hi: {col(g, idx(g, p, k)) == 1n+p : Nat},
+  +sl: Asl(z, g, app(r, ids(g, p, yt)), tx)) ->
+    Oth(ms, g, p, q, M.Work{c, d, idx(g, p, k) <> r, s, wr, l}, M.requeue(z, c2, idx(g, p, k), put(g, p, M.Work{c, d, r, s, wr, l}, M.Work{yc, yd, yt, ys, yw, yl}))):
+  match ms:
+    case Nil{}:
+      Unit{}
+    case Con{m, t}:
+      (oth_if(Nat.is_eq(p, q), g, p, q, {==}, z, k, c2, c, d, r, s, wr, l, xc, yc, yd, yt, ys, yw, yl, tx, hc, ex, ly, ok, hi, sl),
+        oth_land(t, g, p, 1n+q, z, k, c2, c, d, r, s, wr, l, xc, yc, yd, yt, ys, yw, yl, tx, hc, ex, ly, ok, hi, sl))
+
+def exact_land(+g: +List<Nat>, +p: Nat, +c: +List<M.Cell>, +xc: +List<M.Cell>, +yc: +List<M.Cell>, +k: Nat, +c2: M.Cell, +ex: Exact(M.Cell, g, c),
+  +hc: {grp.pick(M.Cell, g, p, c) == xc : +List<M.Cell>}, +ly: {len(yc) == len(xc) : Nat}) ->
+    Exact(M.Cell, g, List.set(&2, M.Cell, mix(g, p, yc, c), idx(g, p, k), c2)):
+  %Equal.sym(+List<M.Cell>, List.set(&2, M.Cell, mix(g, p, yc, c), idx(g, p, k), c2), mix(g, p, List.set(&2, M.Cell, yc, k, c2), c), set_mix(g, p, yc, c, k, c2)) :
+    Exact(M.Cell, g, _)
+  exact_mix(g, p, c, List.set(&2, M.Cell, yc, k, c2), ex, len_ok(g, p, c, xc, yc, k, c2, hc, ly))
+
+# ---- The invariant of the loop ----
+
+def Shape(mode: Mode, +g: +List<Nat>, +O0: +List<Nat>, +w: M.Work) -> Data:
+  match mode:
+    case Loose{}:
+      Unit
+    case Tight{}:
+      Yes(tight(cols(g, todo_of(w))))
+    case Frozen{}:
+      {rg(done_of(w), todo_of(w)) == O0 : +List<Nat>}
+
+def Tl1(+g: +List<Nat>, +mode: Mode, +O0: +List<Nat>, +n: Nat, +w: M.Work, +total: Nat) -> Data:
+  M.Both(Yes(cov(g, n, todo_of(w))),
+  M.Both(Yes(cov(g, n, done_of(w))),
+  M.Both({sold_of(w) == total : Nat},
+  M.Both({wrong_of(w) == False{} : Bool},
+  M.Both({lost_of(w) == False{} : Bool}, Shape(mode, g, O0, w))))))
+
+def Tail(+g: +List<Nat>, +mode: Mode, +O0: +List<Nat>, +n: Nat, +w: M.Work, +total: Nat) -> Data:
+  M.Both(Exact(M.Cell, g, cells_of(w)), Tl1(g, mode, O0, n, w, total))
+
+def Inv(+g: +List<Nat>, +PW: +List<M.Part>, +mode: Mode, +O0: +List<Nat>, +w: M.Work, +ms: +List<Mach>) -> Data:
+  M.Both(GA(ms, g, 0n, PW, w), Tail(g, mode, O0, lenm(ms), w, sumS(ms)))
+
+def shape_land(mode: Mode, z: Bool, +g: +List<Nat>, +O0: +List<Nat>, +p: Nat, +k: Nat, +c2: M.Cell, +c: +List<M.Cell>, +d: +List<Nat>, +r: +List<Nat>, +s: Nat, +wr: Bool, +l: Bool, yt: +List<Nat>, +yc: +List<M.Cell>, +yd: +List<Nat>, +ys: Nat, +yw: Bool, +yl: Bool, +ks: +List<Nat>, +tx: +List<Nat>,
+  al: Yes(allowed(mode, z, ks, yt)), sl: Asl(z, g, app(r, ids(g, p, yt)), tx), h: Shape(mode, g, O0, M.Work{c, d, idx(g, p, k) <> r, s, wr, l})) ->
+    Shape(mode, g, O0, M.requeue(z, c2, idx(g, p, k), put(g, p, M.Work{c, d, r, s, wr, l}, M.Work{yc, yd, yt, ys, yw, yl}))):
+  match mode z yt:
+    case Loose{} z yt:
+      Unit{}
+    case Tight{} True{} +yt:
+      (nd, nil) = sl
+      nodup_tight(cols(g, M.swap(app(r, ids(g, p, yt)))), swap_nodup(app(r, ids(g, p, yt)), g, nd))
+    case Tight{} False{} Nil{}:
+      %Equal.sym(+List<Nat>, app(r, Nil{}), r, app_nil(r)) : Yes(tight(cols(g, _)))
+      tight_pop(col(g, idx(g, p, k)), cols(g, r), h)
+    case Tight{} False{} Con{y, t}:
+      Empty.absurd(Yes(tight(cols(g, app(r, ids(g, p, y <> t))))), A.false_true(al))
+    case Frozen{} True{} yt:
+      Empty.absurd(Shape(Frozen{}, g, O0, M.requeue(True{}, c2, idx(g, p, k), put(g, p, M.Work{c, d, r, s, wr, l}, M.Work{yc, yd, yt, ys, yw, yl}))), A.false_true(al))
+    case Frozen{} False{} Nil{}:
+      %Equal.sym(+List<Nat>, app(r, Nil{}), r, app_nil(r)) : {rg(idx(g, p, k) <> d, _) == O0 : +List<Nat>}
+      h
+    case Frozen{} False{} Con{y, t}:
+      Empty.absurd({rg(idx(g, p, k) <> d, app(r, ids(g, p, y <> t))) == O0 : +List<Nat>}, A.false_true(al))
+
+# ---- The tail of the invariant after one visit ----
+
+def asl_of(mode: Mode, z: Bool, +g: +List<Nat>, +p: Nat, +k: Nat, +r: +List<Nat>, ks: +List<Nat>, yt: +List<Nat>, -O0: +List<Nat>, -c: +List<M.Cell>, -d: +List<Nat>, -s: Nat, -wr: Bool, -l: Bool,
+  al: Yes(allowed(mode, z, ks, yt)), +hi: {col(g, idx(g, p, k)) == 1n+p : Nat}, ht: {kp(g, p, r) == ids(g, p, ks) : +List<Nat>},
+  h: Shape(mode, g, O0, M.Work{c, d, idx(g, p, k) <> r, s, wr, l})) -> Asl(z, g, app(r, ids(g, p, yt)), app(ks, ids(Nil{}, p, yt))):
+  match mode z ks yt:
+    case mode False{} ks yt:
+      Unit{}
+    case Loose{} True{} ks yt:
+      Empty.absurd(Asl(True{}, g, app(r, ids(g, p, yt)), app(ks, ids(Nil{}, p, yt))), A.false_true(al))
+    case Frozen{} True{} ks yt:
+      Empty.absurd(Asl(True{}, g, app(r, ids(g, p, yt)), app(ks, ids(Nil{}, p, yt))), A.false_true(al))
+    case Tight{} True{} Con{a, b} yt:
+      Empty.absurd(Asl(True{}, g, app(r, ids(g, p, yt)), app(a <> b, ids(Nil{}, p, yt))), A.false_true(al))
+    case Tight{} True{} Nil{} Con{a, b}:
+      Empty.absurd(Asl(True{}, g, app(r, ids(g, p, a <> b)), app(Nil{}, ids(Nil{}, p, a <> b))), A.false_true(al))
+    case Tight{} True{} Nil{} Nil{}:
+      ((%Equal.sym(+List<Nat>, app(r, Nil{}), r, app_nil(r)) : Yes(nodup(cols(g, _)))
+        tight_last(col(g, idx(g, p, k)), cols(g, r), h,
+          (%Equal.sym(Nat, col(g, idx(g, p, k)), 1n+p, hi) : No(mem(_, cols(g, r)))
+            some(r, g, p, ht)))), {==})
+
+def tail_land(z: Bool, +mode: Mode, +g: +List<Nat>, +O0: +List<Nat>, +p: Nat, +n: Nat, +k: Nat, +c2: M.Cell, +c: +List<M.Cell>, +d: +List<Nat>, +r: +List<Nat>, +s: Nat, +wr: Bool, +l: Bool,
+  +yc: +List<M.Cell>, +yd: +List<Nat>, +yt: +List<Nat>, +ys: Nat, +yw: Bool, +yl: Bool, +total: Nat,
+  ex: Exact(M.Cell, g, List.set(&2, M.Cell, mix(g, p, yc, c), idx(g, p, k), c2)),
+  +ct: Yes(cov(g, n, app(r, ids(g, p, yt)))), +cd: Yes(cov(g, n, d)), +co: Yes(owned(col(g, idx(g, p, k)), n)),
+  es: {s == total : Nat}, ew: {(wr || yw) == False{} : Bool}, el: {(l || yl) == False{} : Bool},
+  sh: Shape(mode, g, O0, M.requeue(z, c2, idx(g, p, k), put(g, p, M.Work{c, d, r, s, wr, l}, M.Work{yc, yd, yt, ys, yw, yl})))) ->
+    Tail(g, mode, O0, n, M.requeue(z, c2, idx(g, p, k), put(g, p, M.Work{c, d, r, s, wr, l}, M.Work{yc, yd, yt, ys, yw, yl})), Nat.add(total, ys)):
+  match z:
+    case True{}:
+      (ex, (cov_swap(app(r, ids(g, p, yt)), g, n, ct), (cd, (Equal.cong(Nat, Nat, q => Nat.add(q, ys), s, total, es), (ew, (el, sh))))))
+    case False{}:
+      (ex, (ct, (M.joined(owned(col(g, idx(g, p, k)), n), cov(g, n, d), co, cd), (Equal.cong(Nat, Nat, q => Nat.add(q, ys), s, total, es), (ew, (el, sh))))))
+
+def sold_req(z: Bool, +c2: M.Cell, +i: Nat, +w: M.Work, +p: Nat, +y: M.Work) -> {sold_of(M.requeue(z, c2, i, put(Nil{}, p, w, y))) == Nat.add(sold_of(w), sold_of(y)) : Nat}:
+  match z w y:
+    case True{} M.Work{c, d, t, s, wr, l} M.Work{yc, yd, yt, ys, yw, yl}:
+      {==}
+    case False{} M.Work{c, d, t, s, wr, l} M.Work{yc, yd, yt, ys, yw, yl}:
+      {==}
+
+def or2(-a: Bool, b: Bool, h: {a == False{} : Bool}, e: No(b)) -> {(a || b) == False{} : Bool}:
+  %Equal.sym(Bool, a, False{}, h) : {(_ || b) == False{} : Bool}
+  e
+
+# ---- One visit keeps the invariant ----
+
+def land(r: M.Moved, +g: +List<Nat>, +PW: +List<M.Part>, +mode: Mode, +O0: +List<Nat>, +ms: +List<Mach>, +p: Nat, +ps: +List<M.Part>, +f: Nat, +k: Nat,
+  +c: +List<M.Cell>, +d: +List<Nat>, +r0: +List<Nat>, +s: Nat, +wr: Bool, +l: Bool,
+  +xc: +List<M.Cell>, +xd: +List<Nat>, +ks: +List<Nat>, +xs: Nat, +xw: Bool, +xl: Bool,
+  lr: LenV(r, len(xc)), +hv: Yes(calm_moved(mode, len(xc), ks, r)),
+  +hp: {grp.pick(M.Part, g, p, PW) == reps(g, p, ps) : +List<M.Part>}, +hc: {grp.pick(M.Cell, g, p, c) == xc : +List<M.Cell>},
+  +ht: {kp(g, p, r0) == ids(g, p, ks) : +List<Nat>}, +hd: {kp(g, p, d) == ids(g, p, xd) : +List<Nat>},
+  +em: {nth(ms, p) == Mach{ps, 1n+f, M.Work{xc, xd, k <> ks, xs, xw, xl}} : Mach}, +hl: Yes(Nat.is_lt(p, lenm(ms))),
+  +hi: {col(g, idx(g, p, k)) == 1n+p : Nat},
+  +ga: GA(ms, g, 0n, PW, M.Work{c, d, idx(g, p, k) <> r0, s, wr, l}), +tl: Tail(g, mode, O0, lenm(ms), M.Work{c, d, idx(g, p, k) <> r0, s, wr, l}, sumS(ms))) ->
+    Inv(g, PW, mode, O0, M.settle(idx(g, p, k), putV(g, p, M.Work{c, d, r0, s, wr, l}, r)),
+      List.set(&2, Mach, ms, p, Mach{ps, f, M.settle(k, putV(Nil{}, p, M.Work{xc, xd, ks, xs, xw, xl}, r))})):
+  match r:
+    case M.Moved{+c2, M.Work{+yc, +yd, +yt, +ys, +yw, +yl}}:
+      (+ex, t1) = tl
+      (+cvt, t2) = t1
+      (+cvd, t3) = t2
+      (+es, t4) = t3
+      (+ew, t5) = t4
+      (+el, +sh) = t5
+      +a0 = Bool.not(yw)
+      +a1 = Bool.not(yl)
+      +a2 = below(len(xc), yt)
+      +a3 = allowed(mode, M.asleep(c2), ks, yt)
+      +h1 = {M.right(a0, a1 && (a2 && a3), hv) : Yes(a1 && (a2 && a3))}
+      +h2 = {M.right(a1, a2 && a3, h1) : Yes(a2 && a3)}
+      +ok = {(%Equal.sym(+List<M.Cell>, grp.pick(M.Cell, g, p, c), xc, hc) : Yes(below(len(_), yt)); M.left(a2, a3, h2)) : Yes(below(len(grp.pick(M.Cell, g, p, c)), yt))}
+      +ly = {lr : {len(yc) == len(xc) : Nat}}
+      +w0 = {M.Work{c, d, idx(g, p, k) <> r0, s, wr, l} : M.Work}
+      +wm = {M.Work{c, d, r0, s, wr, l} : M.Work}
+      +xm = {M.Work{xc, xd, ks, xs, xw, xl} : M.Work}
+      +y = {M.Work{yc, yd, yt, ys, yw, yl} : M.Work}
+      +X2 = M.requeue(M.asleep(c2), c2, k, put(Nil{}, p, xm, y))
+      +W2 = M.requeue(M.asleep(c2), c2, idx(g, p, k), put(g, p, wm, y))
+      +m2 = {Mach{ps, f, X2} : Mach}
+      +sl = {asl_of(mode, M.asleep(c2), g, p, k, r0, ks, yt, O0, c, d, s, wr, l, M.right(a2, a3, h2), hi, ht, sh) :
+        Asl(M.asleep(c2), g, app(r0, ids(g, p, yt)), app(ks, ids(Nil{}, p, yt)))}
+      +n = lenm(ms)
+      (upd_all(ms, g, p, 0n, p, PW, w0, W2, m2, A.add_zero(p), ga,
+          oth_land(ms, g, p, 0n, M.asleep(c2), k, c2, c, d, r0, s, wr, l, xc, yc, yd, yt, ys, yw, yl, app(ks, ids(Nil{}, p, yt)), hc, ex, ly, ok, hi, sl),
+          self_land(M.asleep(c2), g, p, PW, ps, f, k, c2, c, d, r0, s, wr, l, xc, xd, ks, xs, xw, xl, yc, yd, yt, ys, yw, yl, hp, hc, ht, hd, ex, ly, ok, hi, sl)),
+        (%sumS_set(ms, p, m2, ys, hl, (%Equal.sym(Mach, nth(ms, p), Mach{ps, 1n+f, M.Work{xc, xd, k <> ks, xs, xw, xl}}, em) :
+              {sold_of(X2) == Nat.add(sold_of(mwork(_)), ys) : Nat}
+              sold_req(M.asleep(c2), c2, k, xm, p, y))) : Tail(g, mode, O0, lenm(List.set(&2, Mach, ms, p, m2)), W2, _)
+          %Equal.sym(Nat, lenm(List.set(&2, Mach, ms, p, m2)), n, lenm_set(ms, p, m2)) : Tail(g, mode, O0, _, W2, Nat.add(sumS(ms), ys))
+          tail_land(M.asleep(c2), mode, g, O0, p, n, k, c2, c, d, r0, s, wr, l, yc, yd, yt, ys, yw, yl, sumS(ms),
+            exact_land(g, p, c, xc, yc, k, c2, ex, hc, ly),
+            cov_app(r0, g, n, ids(g, p, yt), M.right(owned(col(g, idx(g, p, k)), n), cov(g, n, r0), cvt), cov_ids(yt, g, p, n, hl, c, ex, ok)),
+            cvd, M.left(owned(col(g, idx(g, p, k)), n), cov(g, n, r0), cvt), es,
+            or2(wr, yw, ew, not_no(yw, M.left(a0, a1 && (a2 && a3), hv))), or2(l, yl, el, not_no(yl, M.left(a1, a2 && a3, h1))),
+            shape_land(mode, M.asleep(c2), g, O0, p, k, c2, c, d, r0, s, wr, l, yt, yc, yd, ys, yw, yl, ks, app(ks, ids(Nil{}, p, yt)), M.right(a2, a3, h2), sl, sh))))
+
+# ---- A visit in the whole is the small machine's visit ----
+
+def get_reps(ps: +List<M.Part>, +g: +List<Nat>, +p: Nat, k: Nat) ->
+    {List.get(&2, M.Part, reps(g, p, ps), k) == repO(g, p, List.get(&2, M.Part, ps, k)) : Maybe<&2, M.Part>}:
+  match ps k:
+    case Nil{} k:
+      {==}
+    case Con{q, t} 0n:
+      {==}
+    case Con{q, +t} 1n+i:
+      get_reps(t, g, p, i)
+
+def ren_nil(e: M.Exit, +p: Nat) -> {ren(Nil{}, p, e) == e : M.Exit}:
+  match e:
+    case M.Wall{}:
+      {==}
+    case M.Sink{}:
+      {==}
+    case M.Into{k, s}:
+      {==}
+
+def rens_nil(es: +List<M.Exit>, +p: Nat) -> {rens(Nil{}, p, es) == es : +List<M.Exit>}:
+  match es:
+    case Nil{}:
+      {==}
+    case Con{+e, +t}:
+      %Equal.sym(M.Exit, ren(Nil{}, p, e), e, ren_nil(e, p)) : {_ <> rens(Nil{}, p, t) == e <> t : +List<M.Exit>}
+      Equal.cong(+List<M.Exit>, +List<M.Exit>, r => e <> r, rens(Nil{}, p, t), t, rens_nil(t, p))
+
+def repO_nil(o: Maybe<&2, M.Part>, +p: Nat) -> {repO(Nil{}, p, o) == o : Maybe<&2, M.Part>}:
+  match o:
+    case None{}:
+      {==}
+    case Some{M.Track{+v, +e, +a}}:
+      Equal.cong(M.Exit, Maybe<&2, M.Part>, r => Some{M.Track{v, r, a}}, ren(Nil{}, p, e), e, ren_nil(e, p))
+    case Some{M.Oven{+on, +gain, +full, +outs}}:
+      Equal.cong(+List<M.Exit>, Maybe<&2, M.Part>, r => Some{M.Oven{on, gain, full, r}}, rens(Nil{}, p, outs), outs, rens_nil(outs, p))
+    case Some{M.Fixed{}}:
+      {==}
+
+def base(+g: +List<Nat>, +p: Nat, w: M.Work, +xc: +List<M.Cell>, h: {mix(g, p, xc, cells_of(w)) == cells_of(w) : +List<M.Cell>}) ->
+    {put(g, p, w, blank(xc)) == w : M.Work}:
+  match w:
+    case M.Work{+c, +d, +t, +s, +wr, +l}:
+      %Equal.sym(+List<M.Cell>, mix(g, p, xc, c), c, h) :
+        {M.Work{_, d, app(t, Nil{}), Nat.add(s, 0n), wr || False{}, l || False{}} == M.Work{c, d, t, s, wr, l} : M.Work}
+      %Equal.sym(+List<Nat>, app(t, Nil{}), t, app_nil(t)) :
+        {M.Work{c, d, _, Nat.add(s, 0n), wr || False{}, l || False{}} == M.Work{c, d, t, s, wr, l} : M.Work}
+      %Equal.sym(Nat, Nat.add(s, 0n), s, A.add_zero(s)) :
+        {M.Work{c, d, t, _, wr || False{}, l || False{}} == M.Work{c, d, t, s, wr, l} : M.Work}
+      %Equal.sym(Bool, wr || False{}, wr, or_false(wr)) : {M.Work{c, d, t, s, _, l || False{}} == M.Work{c, d, t, s, wr, l} : M.Work}
+      %Equal.sym(Bool, l || False{}, l, or_false(l)) : {M.Work{c, d, t, s, wr, _} == M.Work{c, d, t, s, wr, l} : M.Work}
+      {==}
+
+def visit_eq(+g: +List<Nat>, +p: Nat, +i: Nat, +co: Maybe<&2, M.Cell>, +po: Maybe<&2, M.Part>, +q: Maybe<&2, M.Part>, +c0: M.Cell, +fire: Bool, +w: M.Work, +xc: +List<M.Cell>,
+  h: {mix(g, p, xc, cells_of(w)) == cells_of(w) : +List<M.Cell>}, ec: {co == Some{c0} : Maybe<&2, M.Cell>}, ep: {po == repO(g, p, q) : Maybe<&2, M.Part>}) ->
+    {M.settle(i, putV(g, p, w, M.update(q, c0, fire, blank(xc)))) == M.visit(co, po, i, fire, w) : M.Work}:
+  %Equal.sym(Maybe<&2, M.Cell>, co, Some{c0}, ec) : {M.settle(i, putV(g, p, w, M.update(q, c0, fire, blank(xc)))) == M.visit(_, po, i, fire, w) : M.Work}
+  %Equal.sym(Maybe<&2, M.Part>, po, repO(g, p, q), ep) : {M.settle(i, putV(g, p, w, M.update(q, c0, fire, blank(xc)))) == M.settle(i, M.update(_, c0, fire, w)) : M.Work}
+  Equal.cong(M.Moved, M.Work, r => M.settle(i, r), putV(g, p, w, M.update(q, c0, fire, blank(xc))), M.update(repO(g, p, q), c0, fire, w),
+    Equal.trans(M.Moved, putV(g, p, w, M.update(q, c0, fire, blank(xc))), M.update(repO(g, p, q), c0, fire, put(g, p, w, blank(xc))), M.update(repO(g, p, q), c0, fire, w),
+      update_put(q, c0, fire, g, p, w, blank(xc)),
+      Equal.cong(M.Work, M.Moved, v => M.update(repO(g, p, q), c0, fire, v), put(g, p, w, blank(xc)), w, base(g, p, w, xc, h))))
+
+# ---- One turn of the loop ----
+
+# The machine after its next update.
+def adv(+fire: Bool, m: Mach) -> Mach:
+  match m:
+    case Mach{+ps, 1n+f, M.Work{+xc, xd, Con{+k, ks}, xs, xw, xl}}:
+      Mach{ps, f, M.visit(List.get(&2, M.Cell, xc, k), List.get(&2, M.Part, ps, k), k, fire, M.Work{xc, xd, ks, xs, xw, xl})}
+    case o:
+      o
+
+def Next(+g: +List<Nat>, +PW: +List<M.Part>, +mode: Mode, +O0: +List<Nat>, +fire: Bool, +ms: +List<Mach>, +p: Nat, +m: Mach, +w2: M.Work) -> Data:
+  M.Both(Inv(g, PW, mode, O0, w2, List.set(&2, Mach, ms, p, adv(fire, m))),
+  M.Both(Yes(mcalm(mode, fire, adv(fire, m))),
+  M.Both({1n+mfuel(adv(fire, m)) == mfuel(m) : Nat}, {fin(fire, adv(fire, m)) == fin(fire, m) : Mach})))
+
+def grp.turn(+o: Maybe<&2, M.Cell>, +g: +List<Nat>, +PW: +List<M.Part>, +mode: Mode, +O0: +List<Nat>, +fire: Bool, +ms: +List<Mach>, +p: Nat, +ps: +List<M.Part>, +f: Nat, +k: Nat,
+  +c: +List<M.Cell>, +d: +List<Nat>, +r0: +List<Nat>, +s: Nat, +wr: Bool, +l: Bool,
+  +xc: +List<M.Cell>, +xd: +List<Nat>, +ks: +List<Nat>, +xs: Nat, +xw: Bool, +xl: Bool,
+  +eo: {List.get(&2, M.Cell, xc, k) == o : Maybe<&2, M.Cell>},
+  +hv: Yes(calm_visit(mode, o, List.get(&2, M.Part, ps, k), fire, xc, ks)),
+  +hp: {grp.pick(M.Part, g, p, PW) == reps(g, p, ps) : +List<M.Part>}, +hc: {grp.pick(M.Cell, g, p, c) == xc : +List<M.Cell>},
+  +ht: {kp(g, p, r0) == ids(g, p, ks) : +List<Nat>}, +hd: {kp(g, p, d) == ids(g, p, xd) : +List<Nat>},
+  +em: {nth(ms, p) == Mach{ps, 1n+f, M.Work{xc, xd, k <> ks, xs, xw, xl}} : Mach}, +hl: Yes(Nat.is_lt(p, lenm(ms))),
+  +hi: {col(g, idx(g, p, k)) == 1n+p : Nat},
+  +ga: GA(ms, g, 0n, PW, M.Work{c, d, idx(g, p, k) <> r0, s, wr, l}), +tl: Tail(g, mode, O0, lenm(ms), M.Work{c, d, idx(g, p, k) <> r0, s, wr, l}, sumS(ms))) ->
+    Inv(g, PW, mode, O0, M.visit(List.get(&2, M.Cell, c, idx(g, p, k)), List.get(&2, M.Part, PW, idx(g, p, k)), idx(g, p, k), fire, M.Work{c, d, r0, s, wr, l}),
+      List.set(&2, Mach, ms, p, Mach{ps, f, M.visit(List.get(&2, M.Cell, xc, k), List.get(&2, M.Part, ps, k), k, fire, M.Work{xc, xd, ks, xs, xw, xl})})):
+  match o:
+    case None{}:
+      Empty.absurd(Inv(g, PW, mode, O0, M.visit(List.get(&2, M.Cell, c, idx(g, p, k)), List.get(&2, M.Part, PW, idx(g, p, k)), idx(g, p, k), fire, M.Work{c, d, r0, s, wr, l}),
+        List.set(&2, Mach, ms, p, Mach{ps, f, M.visit(List.get(&2, M.Cell, xc, k), List.get(&2, M.Part, ps, k), k, fire, M.Work{xc, xd, ks, xs, xw, xl})})), A.false_true(hv))
+    case Some{+c0}:
+      +q = List.get(&2, M.Part, ps, k)
+      +i = idx(g, p, k)
+      +wm = {M.Work{c, d, r0, s, wr, l} : M.Work}
+      +xm = {M.Work{xc, xd, ks, xs, xw, xl} : M.Work}
+      +r = M.update(q, c0, fire, blank(xc))
+      %visit_eq(g, p, i, List.get(&2, M.Cell, c, i), List.get(&2, M.Part, PW, i), q, c0, fire, wm, xc,
+          (%hc : {mix(g, p, _, c) == c : +List<M.Cell>}; mix_pick(g, p, c, b1(Exact(M.Cell, g, c), Tl1(g, mode, O0, lenm(ms), M.Work{c, d, i <> r0, s, wr, l}, sumS(ms)), tl))),
+          Equal.trans(Maybe<&2, M.Cell>, List.get(&2, M.Cell, c, i), List.get(&2, M.Cell, grp.pick(M.Cell, g, p, c), k), Some{c0}, get_pick(M.Cell, g, p, c, k),
+            (%Equal.sym(+List<M.Cell>, grp.pick(M.Cell, g, p, c), xc, hc) : {List.get(&2, M.Cell, _, k) == Some{c0} : Maybe<&2, M.Cell>}; eo)),
+          Equal.trans(Maybe<&2, M.Part>, List.get(&2, M.Part, PW, i), List.get(&2, M.Part, grp.pick(M.Part, g, p, PW), k), repO(g, p, q), get_pick(M.Part, g, p, PW, k),
+            (%Equal.sym(+List<M.Part>, grp.pick(M.Part, g, p, PW), reps(g, p, ps), hp) : {List.get(&2, M.Part, _, k) == repO(g, p, q) : Maybe<&2, M.Part>}; get_reps(ps, g, p, k)))) :
+        Inv(g, PW, mode, O0, _, List.set(&2, Mach, ms, p, Mach{ps, f, M.visit(List.get(&2, M.Cell, xc, k), q, k, fire, xm)}))
+      %visit_eq(Nil{}, p, k, List.get(&2, M.Cell, xc, k), q, q, c0, fire, xm, xc, {==}, eo, Equal.sym(Maybe<&2, M.Part>, repO(Nil{}, p, q), q, repO_nil(q, p))) :
+        Inv(g, PW, mode, O0, M.settle(i, putV(g, p, wm, r)), List.set(&2, Mach, ms, p, Mach{ps, f, _}))
+      land(r, g, PW, mode, O0, ms, p, ps, f, k, c, d, r0, s, wr, l, xc, xd, ks, xs, xw, xl, len_update(q, c0, fire, blank(xc), len(xc), {==}), hv, hp, hc, ht, hd, em, hl, hi, ga, tl)
