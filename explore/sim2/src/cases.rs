@@ -30,7 +30,7 @@ pub fn write_world(name: &str, site: &Site, mut w: World, o: &Options, ticks: u6
     assert_eq!(o.timing, Timing::Float, "the game has float timing");
     let every = stride(ticks);
     let mut s = format!("CASE\t{name}\t{ticks}\t{every}\t{}\t{}\t{}\n",
-        if o.feed == FeedCount::Float { "float" } else { "exact" }, o.clock, if o.power_first { "first" } else { "last" });
+        match o.feed { FeedCount::Float => "float", FeedCount::Exact => "exact", FeedCount::Pattern => "pattern" }, o.clock, if o.power_first { "first" } else { "last" });
     for p in &site.places {
         let point = |(x, y): (i32, i32)| format!("{x}:{y}");
         let links = match &p.links {

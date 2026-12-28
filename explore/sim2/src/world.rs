@@ -1,6 +1,7 @@
 //! Placed buildings and the update of one tick. Each function names the game method it restates.
 use crate::*;
 use std::collections::VecDeque;
+use std::sync::Arc;
 
 pub const NO: usize = usize::MAX;
 const ITEMS: usize = 4;
@@ -242,6 +243,15 @@ struct Source {
     micro: u64,
     exact: u64,
     fed: u64,
+    /// Of `FeedCount::Pattern`: the rate `num / den` a tick, the items waiting, how far the arrivals are behind
+    /// the rate since the backlog was last full or an item came early (in 1 / den), and what comes next.
+    num: u32,
+    den: u32,
+    stock: u32,
+    debt: u32,
+    bring: bool,
+    /// Items brought so far, those a full backlog turned away included.
+    brought: u64,
 }
 /// Exact feeds count in units of 1/60,000,000 item.
 const WHOLE: u64 = 60_000_000;
@@ -257,8 +267,8 @@ pub struct World {
     base: i64,
     timing: Timing,
     feed: FeedCount,
-    info: Vec<Info>,
-    near: Vec<Vec<usize>>,
+    info: Arc<Vec<Info>>,
+    near: Arc<Vec<Vec<usize>>>,
     belts: Vec<Belt>,
     ovens: Vec<Oven>,
     hubs: Vec<Hub>,
@@ -283,6 +293,9 @@ pub struct World {
     power_on: bool,
     unit: u32,
     unload: u32,
+    /// Only for `split::vent`: the smelters that finish a craft now, whatever they hold, and with which neighbor each
+    /// begins to look for one that takes the silicon.
+    vents: Option<Vec<(bool, [usize; 2])>>,
 }
 
 /// The side of `p` that touches `q`: 0 east, 1 north, 2 west, 3 south.
@@ -385,6 +398,10 @@ pub const SETTLED: i64 = 6000;
 /// `Integer.MAX_VALUE`, where the unloader's counters wrap.
 pub const MAX: u32 = i32::MAX as u32;
 
+fn gcd(a: u64, b: u64) -> u64 {
+    if b == 0 { a } else { gcd(b, a % b) }
+}
+
 fn total(items: &[u32; ITEMS]) -> u32 {
     items.iter().sum()
 }
@@ -434,8 +451,8 @@ impl World {
             base: options.clock,
             timing: options.timing,
             feed: options.feed,
-            info: vec![],
-            near,
+            info: Arc::new(vec![]),
+            near: Arc::new(near),
             belts: vec![],
             ovens: vec![],
             hubs: vec![],
@@ -457,7 +474,9 @@ impl World {
             power_on: options.power_first,
             unit,
             unload,
+            vents: None,
         };
+        let mut info = vec![];
         for (i, p) in places.iter().enumerate() {
             let mut sides = [NO; 4];
             if p.block.size() == 1 {
@@ -603,19 +622,28 @@ impl World {
                     w.voids.len() - 1
                 }
             };
-            w.info.push(Info { block: p.block, rot: p.rot, slot, near: sides, powered: on[i] });
+            info.push(Info { block: p.block, rot: p.rot, slot, near: sides, powered: on[i] });
         }
+        w.info = Arc::new(info);
         for f in &site.feeds {
             let rate = options.rate(f.item, f.rate);
+            let micro = (rate * 1e6).round() as u64;
+            let part = gcd(micro, WHOLE);
             w.sources.push(Source {
                 entry: f.entry,
                 back: f.back,
                 item: f.item,
                 want: rate as f32 * 1.0 / 60.0,
                 acc: 0.0,
-                micro: (rate * 1e6).round() as u64,
+                micro,
                 exact: 0,
                 fed: 0,
+                num: (micro / part) as u32,
+                den: (WHOLE / part) as u32,
+                stock: 0,
+                debt: 0,
+                bring: false,
+                brought: 0,
             });
         }
         if let Counters::Random(seed) = options.counters {
@@ -929,6 +957,27 @@ impl World {
                     }
                     self.sources[k].exact = self.sources[k].exact.min(5 * WHOLE);
                 }
+                FeedCount::Pattern => {
+                    let s = &mut self.sources[k];
+                    s.debt += s.num;
+                    if s.debt >= s.den {
+                        s.debt -= s.den;
+                        s.stock += 1;
+                        s.brought += 1;
+                    } else if s.bring {
+                        s.debt = 0;
+                        s.stock += 1;
+                        s.brought += 1;
+                    }
+                    while self.sources[k].stock >= 1 && self.give(entry, back, item) {
+                        self.sources[k].stock -= 1;
+                        self.sources[k].fed += 1;
+                    }
+                    let s = &mut self.sources[k];
+                    if s.stock >= 5 {
+                        (s.stock, s.debt) = (5, 0);
+                    }
+                }
             }
         }
         self.cursor = 0;
@@ -1001,6 +1050,9 @@ impl World {
 
     /// `GenericCrafterBuild.update`
     fn oven(&mut self, me: usize, s: usize) {
+        if self.vents.is_some() {
+            return self.vent(me, s);
+        }
         let o = &mut self.ovens[s];
         let runs = self.power_on
             && self.info[me].powered
@@ -1045,6 +1097,20 @@ impl World {
                 if gone != NO_ITEM {
                     self.ovens[s].items[SILICON as usize] -= 1;
                 }
+            }
+        }
+    }
+
+    /// A smelter as `split::vent` has it: it makes silicon when told to, and offers it as the game does.
+    fn vent(&mut self, me: usize, s: usize) {
+        let (made, begin) = self.vents.as_ref().unwrap()[s];
+        if made && self.ovens[s].items[SILICON as usize] < 10 && self.dump(me, begin[0], &[0, 0, 1, 0], SILICON, [true; 4]).1 == NO_ITEM {
+            self.ovens[s].items[SILICON as usize] += 1;
+        }
+        if self.now % 5 == 0 && self.ovens[s].items[SILICON as usize] > 0 {
+            let items = self.ovens[s].items;
+            if self.dump(me, begin[1], &items, SILICON, [true; 4]).1 != NO_ITEM {
+                self.ovens[s].items[SILICON as usize] -= 1;
             }
         }
     }
@@ -1481,6 +1547,134 @@ impl World {
     pub fn voids(&self) -> &[[u64; ITEMS]] {
         &self.voids
     }
+    /// `FeedCount::Pattern`: whether feed `k` brings an item in the next ticks. If the rule wants one it comes anyway.
+    pub fn bring(&mut self, k: usize, item: bool) {
+        self.sources[k].bring = item;
+    }
+    /// Of each feed: the items waiting, the debt, and the rate's numerator and denominator.
+    pub fn tabs(&self) -> Vec<(u32, u32, u32, u32)> {
+        self.sources.iter().map(|s| (s.stock, s.debt, s.num, s.den)).collect()
+    }
+    pub(crate) fn brought(&self) -> Vec<u64> {
+        self.sources.iter().map(|s| s.brought).collect()
+    }
+    pub(crate) fn stock(&self, k: usize) -> u32 {
+        self.sources[k].stock
+    }
+    // For `split`, which follows only the belts, and the smelters as counters.
+
+    /// Belts and other blocks that hold items and move, without smelters and sinks.
+    pub(crate) fn movers(&self) -> Vec<usize> {
+        (0..self.info.len()).filter(|&b| self.info[b].block.updates() && !matches!(self.info[b].block, Block::Smelter | Block::Void)).collect()
+    }
+    /// Empties the smelters, and forgets what only the update order would use.
+    pub(crate) fn still(&mut self) {
+        self.belts.iter_mut().for_each(|b| (b.nap, b.sleeping) = (0, false));
+        self.ovens.iter_mut().for_each(|o| (o.items, o.dumped) = ([0; ITEMS], self.clock));
+        self.order.clear();
+    }
+    /// Only these blocks are updated next, and only smelters in `room` take the item. How much they hold.
+    pub(crate) fn still_with(&mut self, order: &[usize], item: u8, room: usize) -> Vec<u32> {
+        self.order = order.to_vec();
+        self.ovens.iter_mut().enumerate().for_each(|(s, o)| o.items[item as usize] = if room >> s & 1 == 1 { 0 } else { 10 });
+        self.stores(item)
+    }
+    pub(crate) fn stores(&self, item: u8) -> Vec<u32> {
+        self.ovens.iter().map(|o| o.items[item as usize]).collect()
+    }
+    /// Whether anything but the item is about, or the item got out.
+    pub(crate) fn stray(&self, item: u8) -> bool {
+        self.voids.iter().any(|v| v.iter().any(|&n| n > 0))
+            || self.movers().iter().any(|&b| self.holds(b).iter().enumerate().any(|(i, &n)| i != item as usize && n > 0))
+    }
+
+    pub(crate) fn vented(&mut self, order: &[usize], vents: Vec<(bool, [usize; 2])>, now: i64) {
+        self.sources.clear();
+        self.order = order.to_vec();
+        self.vents = Some(vents);
+        self.now = now;
+    }
+    /// Like `still`, but silicon stays.
+    pub(crate) fn still_vented(&mut self) {
+        self.belts.iter_mut().for_each(|b| (b.nap, b.sleeping) = (0, false));
+        self.ovens.iter_mut().for_each(|o| (o.cdump, o.dumped) = (0, self.clock));
+        self.order.clear();
+    }
+    pub(crate) fn smelters(&self) -> Vec<usize> {
+        (0..self.info.len()).filter(|&b| self.info[b].block == Block::Smelter).collect()
+    }
+
+    /// Checks that every belt and every side of a gate or sorter serves one item, that nothing but silicon can leave, and
+    /// that only smelters, belts, sorters and gates touch items. Update order and neighbor orders play no part in it.
+    /// What can go where: block, from where, item.
+    pub fn apart(&self) -> Result<Vec<(usize, usize, u8)>, String> {
+        let mut flows: Vec<(usize, usize, u8)> = self.sources.iter().map(|s| (s.entry, s.back, s.item)).collect();
+        for (b, info) in self.info.iter().enumerate().filter(|(_, i)| i.block == Block::Smelter) {
+            debug_assert!(info.powered);
+            flows.extend(self.near[b].iter().filter(|&&n| self.info[n].block != Block::Smelter && self.may_take(n, b)).map(|&n| (n, b, SILICON)));
+        }
+        for (b, info) in self.info.iter().enumerate().filter(|(_, i)| i.block == Block::Unloader) {
+            if self.lifters[info.slot].item != Some(SILICON) && self.lifters[info.slot].partners.iter().any(|p| self.info[p.who].block == Block::Smelter) {
+                return Err(format!("the unloader {b} takes coal and sand from smelters"));
+            }
+        }
+        let mut on = vec![];
+        let mut at = 0;
+        while at < flows.len() {
+            let (b, src, item) = flows[at];
+            at += 1;
+            let info = &self.info[b];
+            let to: Vec<usize> = match info.block {
+                Block::Smelter => vec![],
+                Block::Void if item == SILICON => vec![],
+                Block::Conveyor | Block::Titanium | Block::Armored => vec![info.near[info.rot]],
+                Block::Sorter | Block::InvertedSorter | Block::Overflow | Block::Underflow => {
+                    let side = self.side(b, src);
+                    let (front, sides) = (info.near[(side + 2) % 4], [info.near[(side + 1) % 4], info.near[(side + 3) % 4]]);
+                    let g = &self.gates[info.slot];
+                    let ends = match info.block {
+                        Block::Overflow | Block::Underflow => vec![front, sides[0], sides[1]],
+                        kind if (item == g.item) != (kind == Block::InvertedSorter) => vec![front],
+                        _ => sides.to_vec(),
+                    };
+                    ends.into_iter().filter(|&n| n == NO || !(self.info[src].block.instant() && self.info[n].block.instant())).collect()
+                }
+                kind => return Err(format!("{} of {} at {b}", item, kind.name())),
+            };
+            for n in to {
+                if n != NO && self.may_take(n, b) && !(item == SILICON && self.info[n].block == Block::Smelter) {
+                    on.push(((b, src, item), (n, b, item)));
+                    if !flows.contains(&(n, b, item)) {
+                        flows.push((n, b, item));
+                    }
+                }
+            }
+        }
+        // A gate or sorter refuses what no block behind it could take, and stays as it is.
+        let mut taken: Vec<_> = flows.iter().copied().filter(|f| !self.info[f.0].block.instant()).collect();
+        while let Some((f, _)) = on.iter().find(|(f, n)| taken.contains(n) && !taken.contains(f)) {
+            taken.push(*f);
+        }
+        let flows = taken;
+        // A sorter passes the items it doesn't turn aside straight on, without a flip bit.
+        let flips = |b: usize, item: u8| {
+            let (kind, g) = (self.info[b].block, &self.gates[self.info[b].slot]);
+            matches!(kind, Block::Overflow | Block::Underflow) || (item == g.item) == (kind == Block::InvertedSorter)
+        };
+        for &(b, src, item) in &flows {
+            let block = self.info[b].block;
+            for &(c, other, thing) in &flows {
+                if b == c && item != thing && (block.is_belt() || block.instant() && src == other && flips(b, item) && flips(b, thing)) {
+                    return Err(format!("the {} {b} carries both item {item} and item {thing}", block.name()));
+                }
+            }
+        }
+        Ok(flows)
+    }
+    /// The feeds with a choice in the next tick.
+    pub fn free(&self) -> u32 {
+        self.sources.iter().enumerate().filter(|(_, s)| s.debt + s.num < s.den).map(|(k, _)| 1 << k).sum()
+    }
     /// Per feed, in the order they were given.
     pub fn fed(&self) -> Vec<u64> {
         self.sources.iter().map(|s| s.fed).collect()
@@ -1577,7 +1771,7 @@ impl World {
         let (key, shape) = (how != Write::State, how == Write::Shape);
         let age = |t: i64, cap: i64| (self.clock - t).min(cap) as u32;
         let id = |i: usize| i as u32; // NO is -1
-        for info in &self.info {
+        for info in self.info.iter() {
             let s = info.slot;
             match info.block {
                 Block::Conveyor | Block::Titanium | Block::Armored => {
@@ -1676,6 +1870,7 @@ impl World {
             match self.feed {
                 FeedCount::Float => out.push(s.acc.to_bits()),
                 FeedCount::Exact => out.extend([(s.exact >> 32) as u32, s.exact as u32]),
+                FeedCount::Pattern => out.extend([s.stock, s.debt]),
             }
         }
     }
