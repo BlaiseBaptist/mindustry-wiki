@@ -1,54 +1,56 @@
-INTERIM: k = 2 is now the 2x6 for 127 (p_k2_cost127); making rows easy to swap is under way
+FINISHED: a row of the table is one definition; k = 2 is now the 2x6 for 127
 
-New: model/Table.bend, tests/model/table.bend. Base: t3/bend-laws-snapshot at 0052dea.
-Taken unchanged from claude/bend-placing at adc1bfa, because Table.bend imports it: model/BlockPlace.bend.
-Prints: 4x2, k2-cost127, k3-6x3, k4-6x4, k5-7x4, k6-7x5, k7-8x5, k8-9x5, k9-9x6, k10-10x6, tile for tile those of
-tests/model/law.bend (proved there by {==} for every q and n). k = 2 was k2-6x2 (cost 129) before.
+Base: t3/bend-laws-snapshot at c997560, with claude/bend-table merged in. Law.bend is untouched.
+Changed: model/Table.bend, tests/model/table.bend (one line). New: tests/model/table_swap.bend.
 
-## Signatures (model/Table.bend; F = Final, L = Law, X = this file)
-    def design(k: Nat, +q: R.Request, +n: Nat) -> B.Design   # rates: L.use of one copy's share
-    def layout(k: Nat) -> B.Layout       def listed(k: Nat) -> Bool   # 1 <= k <= 10
-    def copies(+k: Nat, +q: R.Request) -> Nat                # = F.times_used of the row, for F.needed(q)
-    def Runs(+k: Nat, +q: R.Request) -> Type                 # L.runs & L.keeps (Filed) of design(k, q, copies(k, q))
-    def Milder(-Works: F.Rule()) -> Type                     # L.works and F.ports_apart give Works
-    law serves: for -Works, mild: Milder(Works), +q, +want: F.Wants(q), fit: Supply.Fits(q),
-      runs: @k:Nat -> Yes(listed(k)) -> Runs(k, q).  F.Serves(Works, q, F.prints())
-    law served: the same for one k: F.Served(Works, q, F.row(k, area_at(k))) from Runs(k, q)
-    def loose_milder() -> Milder(F.loose)                    def spread_milder() -> Milder(F.spread)
+## How to swap a row
+1. In model/Table.bend, find the row (`one()` to `ten()`) and replace its `Print{area, cost, design}`: paste the
+   design as filed in tests/model/law.bend, and write its area and cost. The rates in it don't count.
+   The coal inlet comes first and the sand inlet second. One inlet of each; more are not supported.
+2. `$BEND model/Table.bend` (7 s). If it stops, the place it names says why:
+       tiles_K  area or cost is wrong (it prints the right one), the file can't say it, pasting it builds something
+                else, or an inlet block carries too little for k smelters
+       lit_K    not exactly k smelters have power, or there is an outside tray for items
+       sound_K  not legal at the rates k smelters may use, or the inlets are in the wrong order
+       apart_K  two ports share a tile
+3. `$BEND model/Table.bend --verdict` (about 40 s).
+4. tests/model/table.bend compares each row with a filed print by name: change that name in `filed_K`. It is the only
+   other line, and only a test.
+A new area also needs the row in Final.prints; Table.bend fails at `find` until they agree.
+The checks do NOT show that a print runs. p_k2_cost126 passes them all, yet stops at 2 percent more supply. That is
+what Runs(k, q) (L.runs and L.keeps) is for, and a new row needs a new proof of it.
 
-## Proved in Bend for ALL q and n, and every k = 1 to 10
-- numbers: area, cost and powered of design(k, q, n), with the functions of Final.bend:
-      k        1   2    3    4    5    6    7    8    9    10
-      area     8   12   18   24   28   35   40   45   54   60
-      cost     66  127  192  335  442  504  667  804  990  999
-      powered  1   2    3    4    5    6    7    8    9    10
-- legal: if F.Wants(q), Supply.Fits(q) and F.Enough(q, n * k), then L.legal(design(k, q, n), M.split(q, n - 1)).
-  No request is an exception. n = 0 can't meet Enough.
-- idle_never: if q wants nothing, NO design is legal for any split of q. So Wants can't be dropped, and an argument
-  `Supply.Fits(q) -> Serves(..)` of Final.answer can only be given for q that wants something. Final.answer takes the
-  Idle branch for such q before it uses the argument, but its type still asks for it: split on Wants(q) first.
-- copies_enough: copies(k, q) copies hold the smelters q needs.
-- apart_is: F.ports_apart holds, so `serves` covers F.spread (best_counted) as well as F.loose.
-- file: File.decode(File.encode(layout(k))) == Some{layout(k)}, by BlockFile.round, and Pl.built(layout(k)) == layout(k),
-  by BlockPlace.built_same. file_tiles: design(k, q, n) has exactly the tiles of layout(k).
-- in_range and clean: File.in_range(layout(k)) and Pl.clean(layout(k)) are True for all ten. None is unclean, so no file
-  needs an "unlinked" link to nowhere. Several prints have two phase conveyors, but none the game would link.
+## How it is built (model/Table.bend)
+    type Print: Print{area: Nat, cost: Nat, base: B.Design}         def chosen(k: Nat) -> Print
+    def made(p: Print, +coal, +sand) -> B.Design                    # base with these rates (Law.supplied)
+    def Good(+k: Nat, +p: Print) -> Type = Tiles(k, p) & (Lit(k, p) & (Sound(p) & Apart(p)))
+    law legal_good:  for any k, p with Good(k, p): what `legal` says, for p
+    law served_good: for any p with Good(k, p) that runs (RunsOf(k, p, q)): F.Served(Works, q, F.row(k, area_in(p)))
+    law serves_each: F.Serves(Works, q, F.prints()) from F.Served of each row by itself
+    also area_good, cost_good, powered_good, in_range_good, clean_good, for any p with Good(k, p)
+Four terms per print prove Good by computation, the same text for every print. The bytes are File.encode(layout(k)).
+`serves`, `legal` and `idle_never`, and design, listed, copies, Runs, layout, area_at, cost_at, numbers, file and
+file_tiles, state what they did. Gone: fed (now made(chosen(k), ..)), area_is, cost_is, powered_is, apart_is and the
+other per-k facts, and the hand-copied block and link lists for the power of k = 8, 9, 10.
 
-## Only for examples (tests/model/table.bend, by {==})
-7 silicon a second on two copies of k = 3 is legal; on one copy it is not (14 sand on a block that carries 11), nor with
-13 sand. The full 15 a second on k = 10 is legal. A turned sorter is not clean.
+## The swaps
+- k = 2 from k2_6x2 to p_k2_cost127, before the change of form: the layout, the ports, the cost in cost_at and one test
+  line. After it: only the row and that test line. Every law checks. This is the table's row now: 2x6, area 12, cost 127.
+- Tried on copies, then deleted: k2_6x2 (129), k2_4x3 (130), k2_cost126 (126) and k3_9x2 (243). Only the row differed
+  each time; each got ALL PROOFS CHECK. For k2_6x2 the whole table test passed as well.
+- Rows that must fail do: wrong cost, wrong area, a print for one smelter, inlets swapped, no link to the grid.
+- tests/model/table_swap.bend keeps k2_6x2 (12, 129): its Good, legal for all q, area, cost, power, file and built, and
+  `serves`: Final.Serves (spread) from RunsOf of k2_6x2 and Runs of the other nine. So if k2_6x2 is proved to run
+  first, that proof is enough for k = 2.
 
-## Only run, not proved
-`main` of tests/model/law.bend: all ten prints deliver what is asked at the six supplies, both timings,
-no fault, within two items of the full count (k = 8, 9, 10). Those runs are at full rate. Requests far below a print's
-full rate were not run here.
+## Other places that state k = 2
+- Final.prints: row(2n, 12n), area only, still right. No price is stated in Final.bend.
+- model/DISTRIBUTION.md, the table in part 3: 6x2, 129. Out of date (its text in part "facts" already has the 127).
+  Its costs for other k are not all the table's either (k = 1: 73, here 66). Not changed.
+- tests/model/blocks.bend k2_6x2, tests/model/law.bend and tests/model/files.bend: prints by name, still right.
 
-## Verdicts seen (`$BEND <file> --verdict`)
-model/Table.bend (54 s), tests/model/table.bend (71 s), model/BlockPlace.bend (16 s): each ALL PROOFS CHECK. Changing one
-area, or the 1.5 a second per smelter, makes Table.bend fail, as it should.
-No @unsafe, holes or assumed lemmas. The kernel had no fuel for F.powered of k = 8, 9, 10 in one go, so Table.bend writes
-out their placed blocks and power stages and proves each stage; ovens_parts and staged join them.
-
-## Left
-Runs(k, q) for each k: L.runs and L.keeps, for sessions timing and fable-whole. Nothing else of Serves is open.
-What clean means for the game is BlockPlace's reading of the source, as its own report says.
+## Verdicts (`--verdict`, each ALL PROOFS CHECK)
+model/Table.bend 41 s, tests/model/table.bend 55 s, tests/model/table_swap.bend 56 s, four at a time.
+No @unsafe, holes or assumed lemmas. Proved for all q and n, as before: all but the examples in tests/model/table.bend.
+Not proved: Runs(k, q) for any k. That p_k2_cost127 passed its real-game check is from the task, not checked here. In the
+simulation of tests/model/law.bend it gives the full 180 at all six supplies, both timings.
