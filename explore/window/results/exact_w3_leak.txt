@@ -1,0 +1,66 @@
+# exact w=3 maxlen=30 noleak=false
+w=3 k=1 min_len=3 area=9 area/k=9.000
+}##
+}##
+..>
+
+w=3 k=2 min_len=5 area=15 area/k=7.500
+##^V>
+##.##
+AA}##
+
+w=3 k=3 min_len=7 area=21 area/k=7.000
+VV}##VV
+##.####
+##vAv##
+
+w=3 k=4 min_len=9 area=27 area/k=6.750
+VV##{V}##
+####.####
+##vA}##vA
+
+w=3 k=5 min_len=12 area=36 area/k=7.200
+VV##{VVV}##{
+######{####.
+##vA##v##{v.
+
+w=3 k=6 min_len=14 area=42 area/k=7.000
+##^##V}##VV^.V
+##}########^##
+AAAA}##vA##}##
+
+w=3 k=7 min_len=16 area=48 area/k=6.857
+VV##{V}##VV##{##
+####.########v##
+##vA}##vA##vAvAA
+
+w=3 k=8 min_len=18 area=54 area/k=6.750
+VV##{V}##VV##{##VV
+####.########}####
+##vA}##vA##vAAAv##
+
+w=3 k=9 min_len=21 area=63 area/k=7.000
+##^##V}##VV##{##V}##{
+##}##########}######.
+AAAA}##vA##vAAAv##{v.
+
+w=3 k=10 min_len=23 area=69 area/k=6.900
+##^##V}##VV##{V}##{VVV.
+##}##########.######}##
+AAAA}##vA##vA}##v}##v##
+
+w=3 k=11 min_len=25 area=75 area/k=6.818
+##^##V}##VV##{V}##{V##}##
+##}##########.########{##
+AAAA}##vA##vA}##v}##vAAvA
+
+w=3 k=12 min_len=27 area=81 area/k=6.750
+##^##V}##VV##{V}##{V##{V}##
+##}##########.########}####
+AAAA}##vA##vA}##v}##vAA##vA
+
+w=3 k=13 min_len=30 area=90 area/k=6.923
+##^##V}##VV##{V}##{V##}##^V^}V
+##}##########.########{####^##
+AAAA}##vA##vA}##v}##vAAA}##}##
+

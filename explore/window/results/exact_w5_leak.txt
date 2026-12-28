@@ -1,0 +1,64 @@
+# exact w=5 maxlen=14 noleak=false
+w=5 k=1 min_len=2 area=10 area/k=10.000
+.V
+##
+##
+<A
+>>
+
+w=5 k=2 min_len=3 area=15 area/k=7.500
+##{
+##.
+<A{
+##{
+##{
+
+w=5 k=3 min_len=5 area=25 area/k=8.333
+.}}V{
+V.##>
+####V
+####{
+Av##A
+
+w=5 k=4 min_len=6 area=30 area/k=7.500
+}##{^V
+<##.##
+######
+####{A
+AAvAA{
+
+w=5 k=5 min_len=7 area=35 area/k=7.000
+}##{##{
+<##.##{
+####>>>
+######{
+AAAA##{
+
+w=5 k=6 min_len=9 area=45 area/k=7.500
+}##{VV^V.
+<##.####{
+########.
+####v.##{
+AAAAv}##>
+
+w=5 k=7 min_len=10 area=50 area/k=7.143
+VV^VVVV##{
+##^######{
+##^####v##
+}##.##>v##
+}##}##{vAA
+
+w=5 k=8 min_len=12 area=60 area/k=7.500
+}##{VVVV^##{
+<##.####^##.
+##########A{
+####v<####{{
+AAAAv}##{A{{
+
+w=5 k=9 min_len=13 area=65 area/k=7.222
+VV^VVVVVVVVVV
+##^##########
+##^##########
+}##.##>v<<##>
+}##}##{v}}##{
+
