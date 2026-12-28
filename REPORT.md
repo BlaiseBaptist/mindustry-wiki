@@ -1,4 +1,4 @@
-FINISHED: `explore/sim2/` simulates every allowed block, mass driver included; `model/BLOCKS.md` has the exact rules.
+INTERIM: settling which prints run for ever (P8), and 22 tiles for k=4. What follows is the finished simulator report.
 
 Build: `cd explore/sim2 && cargo build --release` (no dependencies). `target/release/sim2` without arguments lists all.
 - `run p.json...` measures like `tests/model-banks.mjs`. It also prints every tick a smelter paused after tick 6000.
