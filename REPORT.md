@@ -1,59 +1,60 @@
-IN PROGRESS (port correction and tighter new-block bound under way; earlier results below stand) (branch claude/bend-fable-floor; files: model/Floor.bend, explore/fable-floor/, REPORT.md)
-
+FINISHED (branch claude/bend-fable-floor; files: model/Floor.bend, explore/fable-floor/, REPORT.md)
 Model: line omitted on purpose (this session may not put model identifiers in pushed files).
 
-# Two floors on area for a print with k running smelters (paper proof: explore/fable-floor/FLOOR.md)
+# Floors on area for a print with k running smelters (paper proof: explore/fable-floor/FLOOR.md)
 
-OLD BLOCK LIST ONLY (smelter, conveyor, titanium conveyor, node; P1-P8), law `floor`:
-  area >= f(k) = 4k + 2k + ceil(k/2) + ceil((k+1)/14)          k = 1..4: 8, 14, 21, 27
-NEW BLOCK LIST (P9-P11), law `floor_shared`, with h = running smelters that touch a block that
-moves items; P10 gives h >= k - ceil(k/20) (this step on paper):
-  area >= 4k + ceil(h/4) + ceil((k+1)/14);  g(k) = 4k + ceil((k - ceil(k/20))/4) + ceil((k+1)/14)
-  k = 1..6: 5, 10, 14, 18, 22, 27
+1. OLD BLOCK LIST ONLY (smelter, conveyor, titanium conveyor, node; P1-P8), law `floor`:
+   area >= 4k + 2k + ceil(k/2) + ceil((k+1)/14)                      k = 1..4: 8, 14, 21, 27
+2. New block list, first port rule (inlets could feed smelters), law `floor_shared`:
+   area >= 4k + ceil(h/4) + ceil((k+1)/14), h = smelters touching a block that moves items.
+3. NEW BLOCK LIST, PORTS INSIDE THE PRINT (corrected P9, P10-P12). USE THIS ONE. Law `floor_ports`:
+   area >= 4k + p + ceil((k+1)/14), p = port tiles = ceil(k/20) + ceil(k/10) + 1
+   k = 1..6: 8, 12, 16, 20, 24, 28.   `floor_ported`: p replaced by max(p, ceil(k/3), rate term).
 
-## Public signatures (model/Floor.bend)
-    def floor(+ps: +List<Game.Tile>, +runs: +List<Game.Tile>,
+## Least area for small k (corrected rules)
+| k | proved in Bend | computed (port_search.py) | best print, from the coordinator | least area |
+| 1 | 8  | -                               | 4x2 = 8        | 8, exact             |
+| 2 | 12 | -                               | 6x2, 4x3 = 12  | 12, exact            |
+| 3 | 16 | no 8x2 or 4x4; 17 is prime: 18  | 9x2, 6x3 = 18  | 18, exact (computed) |
+| 4 | 20 | none at 20, 21; 23 is prime: 22 | 6x4 = 24       | 22 or 24             |
+| 5 | 24 | none at 24 to 27: 28            | none sent      | 28 at least          |
+| 6 | 28 | 29 (four helpers needed)        | 7x5 = 35       | 29 to 35             |
+What stops 4k + 4 from k = 3: with three helper tiles they are the ports, items move only between
+tiles that touch, and three joined tiles on the edge touch at most 3 smelters, never tiling a box.
+k = 4 at 22: one footprint (11x2) passes my rules; it would need phase links carrying coal, sand
+and silicon mixed. I could not exclude it with certain rules and found no print for it.
+
+## Public signatures (model/Floor.bend); `floor`, `floor_tap`, `floor_shared` are unchanged
+    def floor_ports(+ps: +List<Game.Tile>, +runs: +List<Game.Tile>, +ports: +List<Game.Tile>,
         +apart: Yes(P.separate(ps)), +distinct: Yes(P.separate(runs)),
-        +placed: Yes(enough(runs, Here{}, ps, 1n, ps)), +fed: Yes(enough(runs, Feed{}, ps, 2n, ps)),
-        +tapped: Yes(enough(runs, Tap{}, ps, 1n, ps)), +lit: Yes(enough(runs, Power{}, ps, 1n, ps)),
+        +apart_ports: Yes(P.separate(ports)), +placed: Yes(enough(runs, Here{}, ps, 1n, ps)),
+        +ported: Yes(enough(ports, Port{}, ps, 1n, ps)), +lit: Yes(enough(runs, Power{}, ps, 1n, ps)),
         +limited: Yes(capped(ps)), +grid: Yes(Nat.is_le(1n, sum(ps, Spare{}, ps)))) ->
-        Yes(Nat.is_le(floor_with(1n, number(runs)), area(ps)))
-    def floor_tap(same arguments) -> Yes(Nat.is_le(floor_with(2n, number(runs)), area(ps)))
-    def floor_shared(+ps: +List<Game.Tile>, +runs: +List<Game.Tile>, +inner: +List<Game.Tile>,
-        +apart: Yes(P.separate(ps)), +distinct: Yes(P.separate(runs)),
-        +apart_inner: Yes(P.separate(inner)), +placed: Yes(enough(runs, Here{}, ps, 1n, ps)),
-        +helped: Yes(enough(inner, Help{}, ps, 1n, ps)), +lit: Yes(enough(runs, Power{}, ps, 1n, ps)),
-        +limited: Yes(capped(ps)), +grid: Yes(Nat.is_le(1n, sum(ps, Spare{}, ps)))) ->
-        Yes(Nat.is_le(shared_with(number(runs), number(inner)), area(ps)))
-    def floor_with(+d: Nat, +k: Nat) -> Nat   # 4k + 2k + ceil(k/(1+d)) + ceil((k+1)/14)
-    def shared_with(+k: Nat, h: Nat) -> Nat   # 4k + ceil(h/4) + ceil((k+1)/14)
-    def area(+ps: +List<Game.Tile>) -> Nat    # width * height of the tight box
-## Verdicts seen (bend 2.0.41, lean 4.34.0, both sha256 as given)
+        Yes(Nat.is_le(ports_with(number(runs), number(ports)), area(ps)))
+    def floor_ported(the same, with +load: Nat, +d: Nat after ports, and after ported
+        +served: Yes(enough(runs, Serve{}, ps, 1n, ps)),
+        +rated: Yes(Nat.is_le(Nat.mul(number(runs), load), Nat.mul(1n+d, sum(ps, Belts{}, ps))))) ->
+        Yes(Nat.is_le(ported_with(number(runs), number(ports), load, d), area(ps)))
+    def two_need_twelve(+ps, +a, +b, +c, +s, +o, the arguments of floor_ports for runs [a, b] and
+        ports [c, s, o]) -> Yes(Nat.is_le(12n, area(ps)))   # also three_need_sixteen, four_need_twenty
+    def ports_with(+k: Nat, p: Nat) -> Nat                  # 4k + p + ceil((k+1)/14)
+## Verdicts seen (bend 2.0.41, lean 4.34.0, both sha256 as given). No @unsafe, holes or assumed lemmas.
     $BEND model/Floor.bend --verdict                 -> ALL PROOFS CHECK
     $BEND explore/fable-floor/Prints.bend --verdict  -> ALL PROOFS CHECK
-model/Runs.bend (untouched) also checks. Two copies of Floor.bend broken on purpose printed
-SOME PROOFS FAIL. No @unsafe, holes or assumed lemmas.
 ## Proved, computed, found
-- Proved in Bend: both laws, including the geometry behind ceil(k/2): a smelter behind or beside
-  a belt that leads out covers a cell diagonally behind some belt that leads out (`slotted`).
-- Computed in Bend (Prints.bend, every argument by `{==}`). Old list: 4x2 k=1 (8 = f), 7x2 k=2
-  (14 = f), 7x3 k=3 (21 = f, not a working print), 11x2 k=3 (22), 14x2 k=4 (28 = f + 1).
-  New list, as footprints: 3x2 k=1 (6 = g + 1), 5x2 k=2 (10 = g), 8x2 k=3 (16 = g + 2).
-- Tested only: slot_check.py (random prints, no counterexample). Found by search:
-  fill_search.py gave the 7x3; its runs for 9x3 (k=4) and 17x2 (k=5) did not finish.
-- I ran no print in the game or a simulator. Known to run, from the repo and the measurements
-  sent to this task: 4x2, 7x2, 14x2, and an unloader chain of 3 (size unknown to me).
-## How far the bounds are from the best layouts
-Old list: f is exact for k = 1, 2; k = 3: 21 vs 22; k = 4: 27 vs 28; strips give 7k (+1, k odd)
-vs ~6.57k. With P10 the old list allows only k = 1 (`fed` needs a coal inlet per smelter).
-New list: g = 5, 10, 14 vs candidates 6, 10, 16 for k = 1, 2, 3 (6 is exact for k = 1: no box
-of area 5 holds a 2x2 block). A chain needs 6k - 2 vs g ~ 4.3k; the gap is open.
+- Proved in Bend: all five laws (counting, and for `floor` the geometry of two smelters per belt).
+- Computed in Bend (Prints.bend, `ported_*`, every argument by `{==}`): footprints of the measured
+  prints 4x2, 6x2, 4x3 (area = bound), 9x2, 6x3 (bound + 2), 6x4 (bound + 4).
+- Computed in Python, not Bend: the search column above. Its rules are necessary conditions read
+  from the v160.9 source (downloaded with curl, kept outside the repo) and DISTRIBUTION.md.
+  I ran no print in the game. The prints are the coordinator's (t3/bend-laws-snapshot, 975e802).
 ## Assumptions and gaps
-- All arguments are facts about item flow and power taken from the rules, not derived from a
-  machine model; FLOOR.md sections 2 and 7 give the reason for each.
-- New list: `floor_shared` is about footprints (other blocks drawn as conveyor tiles). It rests
-  on: only blocks that move items hand coal or sand to a smelter; an inlet pushes into one
-  block; only nodes power smelters. I did not read the game source (this session's GitHub
-  access is this repository only) and model/DISTRIBUTION.md was not on claude/bend-tricks yet.
-- Throughput (unloader 11/s, ports 30/s), P8/P11, laser range and inlet positions are not in the
-  bounds. Link lists are read as the links a node holds.
+- The laws take the flow and power facts as arguments; FLOOR.md section 8 says why each holds.
+  Port tiles are taken to be different tiles, as the correction counts them.
+- Not in Bend: the exclusion of 16 for k = 3 and everything else in the search column; "a tile on
+  the edge touches at most two smelters" (it would add one tile from k = 7 only).
+- The rate term has no honest tile rate (sorters and gates pass items in the same tick), so
+  throughput gives no proved term. P12: the laws are about where tiles stand, so they hold for
+  every neighbour order and counter state.
+- The search leaves out mass drivers (a linked pair is 18 tiles) and does not test bridge range,
+  power for phase conveyors, or mixed items; a footprint that passes may still fail.

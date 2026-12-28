@@ -10,7 +10,12 @@ There are two bounds, because the rules changed while this was written:
   conveyors, nodes; rules P1 to P8). Bend: `floor`. With routers, unloaders,
   bridges and the other blocks of P9 this bound is false, because its facts
   `fed` and `tapped` no longer hold.
-- Section 7: **the new block list** (P9, P10, P11). Bend: `floor_shared`.
+- Section 7: **the new block list** (P9, P10, P11) with the first port rule,
+  where an inlet could push straight into a smelter. Bend: `floor_shared`.
+  It is still true, but section 8 is stronger.
+- Section 8: **the new block list with ports inside the print** (the
+  corrected P9, P10 to P12). Bend: `floor_ports`, `floor_ported`. This is the
+  bound to use now.
 
 ## 1. The bound (old block list)
 
@@ -158,7 +163,10 @@ c * 1.2^(c - 1) * f(ceil(k / c)). This corollary is not in Bend.
   of sand), and timing.
 - Titanium or plain belts: both count as one tile.
 
-## 7. The new block list (P9, P10, P11)
+## 7. The new block list (P9, P10, P11), first port rule
+
+This section was written before the port rule was corrected. Its bound still
+holds, because the corrected rule only forbids more; section 8 replaces it.
 
 With the whole Distribution category, almost nothing of section 2 is left:
 
@@ -230,3 +238,95 @@ helper in a chain touches two smelters, not four. Two things g does not see:
 a helper must itself be supplied (from an inlet, another helper, a link, or
 a smelter it unloads), and four smelters around one tile leave gaps
 elsewhere.
+
+## 8. Ports inside the print (corrected P9, with P10 to P12)
+
+The correction: every inlet and every outlet is a block of the print that
+moves items, standing on the edge of the box. Nothing outside feeds a smelter
+or takes silicon from one. So a print has, besides its smelters and nodes,
+
+    p(k) = ceil(k / 20) + ceil(k / 10) + 1
+
+port tiles at least: the coal inlets and sand inlets of P10 and one outlet.
+I take them to be different tiles, as the correction counts them ("one coal
+inlet tile, one sand inlet tile, one outlet tile").
+
+### What is proved in Bend
+
+`floor_ports` (counting only; `ported` says the listed port tiles are
+different tiles of the footprint that move items):
+
+    width * height >= 4k + p + ceil((k + 1) / 14)
+
+With p = 3 this is 4k + 4 up to k = 10: 8, 12, 16, 20, 24, 28 for k = 1 to 6.
+`two_need_twelve`, `three_need_sixteen` and `four_need_twenty` are the same
+law with the lists written out, so that the number appears in the statement.
+
+`floor_ported` adds two more counts of helper tiles and takes the largest:
+
+    helpers >= max(p, ceil(k / 3), ceil(k * load / (1 + d)))
+
+- ceil(k / 3), from `served`. Each running smelter has a helper tile next to
+  it that gives it more sand than it takes back. No tile does that on all
+  four sides: an inlet has the outside on one side; a belt, sorter, gate,
+  router or junction has the tile that feeds it; a bridge end never hands
+  items towards its link; an unloader only moves sand between its
+  neighbours, so one of them gives more than it gets. The footprint draws
+  each helper turned to that side, and the law counts the other three.
+  This passes p only from k = 10 (45 tiles instead of 44).
+- The rate term, from `rated`: if every running smelter moves `load` units a
+  second through helper tiles and no tile passes more than 1 + d, there are
+  enough tiles. I found no honest value for d: sorters and gates pass items
+  in the same tick, so they have no rate of their own. The prints below are
+  checked with load 0. The unloader's 11 items/s limits layouts (see the
+  9 by 2) but gives no term that holds for every print.
+
+Not in Bend: a tile on the edge of the box touches at most two smelters
+(with smelters on both sides along the edge, a third would need one of their
+cells). Counted with `served` it gives helpers >= ceil((k + p) / 3), one tile
+more than above from k = 7. I did not formalise it.
+
+P12 (every neighbour order, every counter state) needs nothing here: both
+laws are about where tiles stand, so they hold whatever the order.
+
+### Small k: what stops 4k + 4
+
+`port_search.py` tries every way to stand k smelters, a node and helpers in
+a box, with rules that every working print must meet (they are listed at the
+top of the script, each from the v160.9 source or `model/DISTRIBUTION.md`
+on t3/bend-laws-snapshot). "None" is therefore a lower bound; it is
+computed, not proved in Bend.
+
+With exactly three helpers (area 4k + 4) they are the three ports and items
+can only move between tiles that touch: an unlinked bridge end takes nothing
+from outside, so it could only be the outlet, and then the ingredient it
+carries leaves the print; an unloader takes nothing from outside either. So
+each smelter must touch a tile joined to each port. A port touches at most
+two smelters, so for k >= 3 the three ports are joined in one group on the
+edge. Such a group touches at most three smelters, and when it touches three
+they do not tile a box with it:
+
+| k | Bend | search                                   | best print (coordinator) | least area |
+|---|------|------------------------------------------|--------------------------|------------|
+| 1 | 8    | 4x2 passes                               | 4x2 = 8                  | 8, exact   |
+| 2 | 12   | 6x2 and 4x3 pass                         | 6x2, 4x3 = 12            | 12, exact  |
+| 3 | 16   | 8x2, 4x4: none. 17 is prime. 9x2, 6x3 pass | 9x2, 6x3 = 18          | 18, exact (bound computed) |
+| 4 | 20   | 10x2, 5x4, 7x3: none. 11x2 passes. 23 is prime | 6x4 = 24           | 22 or 24   |
+| 5 | 24   | 24 to 27: none. 14x2 and 7x4 pass        | none sent to me          | 28 at least |
+| 6 | 28   | not searched                             | 7x5 = 35                 | 29 to 35   |
+
+(A box of prime area is one tile wide and cannot hold a smelter. That three
+joined tiles on the edge touch at most three smelters was also checked by
+brute force in every box up to 8 by 8; so from k = 4 there are four helpers
+at least, which gives 29 for k = 6.)
+
+The 11x2 that passes for k = 4 is `A A x B B C C y D D z` with two cells in
+each of x, y, z. B and C touch one column each, so coal, sand and silicon for
+two smelters must cross the other two by phase links that carry all three
+items mixed. I could not rule that out with rules that are certain, and I
+did not find a print that does it. So the least area for four smelters is
+22 or 24.
+
+The footprints of the measured prints are in `Prints.bend` under the names
+`ported_*`; each passes the arguments of `floor_ports`, and the 6 by 2 also
+those of `floor_ported`.
