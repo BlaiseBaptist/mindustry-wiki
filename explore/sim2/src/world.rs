@@ -91,6 +91,7 @@ struct Oven {
     cdump: usize,
     dumped: i64,
     crafts: u64,
+    idle: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -165,6 +166,40 @@ struct Tray {
     cdump: usize,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Aim {
+    Idle,
+    Accept,
+    Shoot,
+}
+
+#[derive(Clone, Debug)]
+struct Driver {
+    items: [u32; ITEMS],
+    to: usize,
+    /// Of the link: whether it is in range, its angle, the bolt's flight and the queue's delay.
+    range: bool,
+    angle: f32,
+    flight: Option<i64>,
+    leaves: i64,
+    at: (f32, f32),
+    turned: f32,
+    reload: f32,
+    aim: Aim,
+    queue: Vec<usize>,
+    works: bool,
+    cdump: usize,
+}
+
+/// A bolt under way, or a shooter that leaves its receiver's queue.
+#[derive(Clone, Debug)]
+struct Bolt {
+    at: i64,
+    from: usize,
+    to: usize,
+    items: [u32; ITEMS],
+}
+
 #[derive(Clone, Debug)]
 struct Source {
     entry: usize,
@@ -181,8 +216,13 @@ const WHOLE: u64 = 60_000_000;
 
 #[derive(Clone, Debug)]
 pub struct World {
-    /// `Time.time`
+    /// Ticks so far.
     pub now: i64,
+    /// The first 20 pauses after tick `SETTLED`: the tick and which smelter stood still.
+    pub pauses: Vec<(i64, usize)>,
+    /// `Time.time`, always whole.
+    clock: i64,
+    base: i64,
     timing: Timing,
     feed: FeedCount,
     info: Vec<Info>,
@@ -195,6 +235,9 @@ pub struct World {
     gates: Vec<Gate>,
     lifters: Vec<Lifter>,
     trays: Vec<Tray>,
+    drivers: Vec<Driver>,
+    bolts: Vec<Bolt>,
+    leaving: Vec<Bolt>,
     /// Items each void took, by item.
     voids: Vec<[u64; ITEMS]>,
     sources: Vec<Source>,
@@ -294,6 +337,17 @@ fn take(items: &mut [u32; ITEMS], rotation: &mut usize) -> Option<u8> {
     }
     None
 }
+/// `Time.time >= since + wait` in floats
+fn past(clock: i64, since: i64, wait: i64) -> bool {
+    clock as f32 >= since as f32 + wait as f32
+}
+
+/// Ticks that a print gets to come up to speed before its pauses are noted.
+pub const SETTLED: i64 = 6000;
+
+/// `Integer.MAX_VALUE`, where the unloader's counters wrap.
+pub const MAX: u32 = i32::MAX as u32;
+
 fn total(items: &[u32; ITEMS]) -> u32 {
     items.iter().sum()
 }
@@ -317,18 +371,11 @@ impl World {
         }
         let mut near: Vec<Vec<usize>> =
             (0..n).map(|i| (0..n).filter(|&j| j != i && touching(&places[i], &places[j]).is_some()).collect()).collect();
-        match options.neighbors {
-            Neighbors::Placed => {}
-            Neighbors::Reversed => near.iter_mut().for_each(|v| v.reverse()),
-            Neighbors::Shuffled(seed) => {
-                let mut rng = Rng(seed);
-                for v in &mut near {
-                    for i in (1..v.len()).rev() {
-                        v.swap(i, rng.below(i + 1));
-                    }
-                }
-            }
-        }
+        let mut rng = Rng(match options.neighbors {
+            Neighbors::Shuffled(seed) => seed,
+            _ => 0,
+        });
+        near.iter_mut().for_each(|v| shuffle(v, options.neighbors, &mut rng));
         Ok(near)
     }
 
@@ -345,6 +392,9 @@ impl World {
         };
         let mut w = World {
             now: 0,
+            pauses: vec![],
+            clock: options.clock,
+            base: options.clock,
             timing: options.timing,
             feed: options.feed,
             info: vec![],
@@ -357,11 +407,14 @@ impl World {
             gates: vec![],
             lifters: vec![],
             trays: vec![],
+            drivers: vec![],
+            bolts: vec![],
+            leaving: vec![],
             voids: vec![],
             sources: vec![],
             order: (0..n).filter(|&i| places[i].block.updates()).collect(),
             cursor: -1,
-            power_on: false,
+            power_on: options.power_first,
             unit,
             unload,
         };
@@ -391,7 +444,7 @@ impl World {
                     w.belts.len() - 1
                 }
                 Block::Smelter => {
-                    w.ovens.push(Oven { items: [0; ITEMS], progress: 0.0, cdump: 0, dumped: 0, crafts: 0 });
+                    w.ovens.push(Oven { items: [0; ITEMS], progress: 0.0, cdump: 0, dumped: 0, crafts: 0, idle: 0 });
                     w.ovens.len() - 1
                 }
                 Block::Router | Block::Distributor => {
@@ -466,7 +519,44 @@ impl World {
                     });
                     w.trays.len() - 1
                 }
-                Block::MassDriver => return Err("mass drivers are not simulated yet".into()),
+                Block::MassDriver => {
+                    let center = |p: &Place| {
+                        let (x, y) = p.origin();
+                        (((x + driver::BASE) * 8) as f32, ((y + driver::BASE) * 8) as f32)
+                    };
+                    let to = p.to.and_then(|(x, y)| {
+                        places.iter().position(|q| {
+                            q.block == p.block && (q.x..q.x + 3).contains(&(x + 1)) && (q.y..q.y + 3).contains(&(y + 1))
+                        })
+                    });
+                    let at = center(p);
+                    let mut d = Driver {
+                        items: [0; ITEMS],
+                        to: NO,
+                        range: false,
+                        angle: 0.0,
+                        flight: None,
+                        leaves: 0,
+                        at,
+                        turned: 90.0,
+                        reload: 0.0,
+                        aim: Aim::Idle,
+                        queue: vec![],
+                        works: false,
+                        cdump: 0,
+                    };
+                    if let Some(j) = to {
+                        let end = center(&places[j]);
+                        let (x, y) = (at.0 - end.0, at.1 - end.1);
+                        d.to = j;
+                        d.range = x * x + y * y < driver::RANGE * driver::RANGE;
+                        d.angle = driver::angle(at, end);
+                        d.flight = driver::flight(at, end);
+                        d.leaves = driver::leaves(at, end);
+                    }
+                    w.drivers.push(d);
+                    w.drivers.len() - 1
+                }
                 Block::Node => 0,
                 Block::Void => {
                     w.voids.push([0; ITEMS]);
@@ -488,7 +578,70 @@ impl World {
                 fed: 0,
             });
         }
+        if let Counters::Random(seed) = options.counters {
+            let mut rng = Rng(seed);
+            for l in &mut w.lifters {
+                for p in &mut l.partners {
+                    p.used = match rng.below(10) {
+                        0..=4 => rng.below(4) as u32,
+                        5..=7 => rng.below(1000) as u32,
+                        _ => MAX - 1 - rng.below(60) as u32,
+                    };
+                }
+            }
+        }
         Ok(w)
+    }
+
+    /// Sets the "last used" counters of an unloader, in the order of its neighbors.
+    pub fn set_used(&mut self, unloader: usize, used: &[u32]) {
+        assert_eq!(self.info[unloader].block, Block::Unloader);
+        for (p, &u) in self.lifters[self.info[unloader].slot].partners.iter_mut().zip(used) {
+            p.used = u;
+        }
+    }
+
+    /// Puts items into a block with plain storage, as if it had them from the start.
+    pub fn put(&mut self, b: usize, item: u8, n: u32) {
+        let info = self.info[b];
+        match info.block {
+            Block::Smelter => self.ovens[info.slot].items[item as usize] += n,
+            Block::Bridge | Block::Phase => self.spans[info.slot].items[item as usize] += n,
+            Block::MassDriver => self.drivers[info.slot].items[item as usize] += n,
+            _ => panic!("{} has no plain storage", info.block.name()),
+        }
+    }
+
+    /// An unloader's partners in their sorted order: building, last used, takes, gives, load.
+    pub fn partners(&self, unloader: usize) -> Vec<(usize, u32, bool, bool, f32)> {
+        let l = &self.lifters[self.info[unloader].slot];
+        l.partners.iter().map(|p| (p.who, p.used, p.takes, p.gives, p.load)).collect()
+    }
+
+    /// Whether `me` could ever take an item from `src`: `false` only if it never does.
+    pub fn may_take(&self, me: usize, src: usize) -> bool {
+        let info = &self.info[me];
+        let from = self.info[src].block;
+        match info.block {
+            Block::Node | Block::Unloader => false,
+            Block::Smelter => from != Block::Smelter,
+            Block::Conveyor | Block::Titanium | Block::Armored => {
+                let turn = ((self.side(me, src) + 2) % 4).abs_diff(info.rot);
+                turn != 2
+                    && !(from.rotates() && info.near[info.rot] == src)
+                    && (info.block != Block::Armored || from.is_belt() || turn == 0)
+            }
+            Block::Junction => info.near[(self.side(me, src) + 2) % 4] != NO,
+            Block::MassDriver => self.drivers[info.slot].range,
+            _ => true,
+        }
+    }
+    pub fn block(&self, b: usize) -> Block {
+        self.info[b].block
+    }
+    /// Whether this bridge or phase conveyor sends to another, and so never dumps.
+    pub fn sends(&self, b: usize) -> bool {
+        matches!(self.info[b].block, Block::Bridge | Block::Phase) && self.spans[self.info[b].slot].to != NO
     }
 
     /// The side of 1x1 building `me` where `src` stands, or 4.
@@ -540,8 +693,12 @@ impl World {
                     || total(&t.items) >= 10
                     || info.near[info.rot] == src)
             }
+            Block::MassDriver => {
+                let d = &self.drivers[info.slot];
+                total(&d.items) < 120 && d.range
+            }
             Block::Void => true,
-            Block::Unloader | Block::Node | Block::MassDriver => false,
+            Block::Unloader | Block::Node => false,
         }
     }
 
@@ -612,7 +769,7 @@ impl World {
             }
             Block::Junction => {
                 let dir = (self.side(me, src) + 2) % 4;
-                self.crosses[info.slot].lanes[dir].push_back((item, self.now));
+                self.crosses[info.slot].lanes[dir].push_back((item, self.clock));
             }
             Block::Bridge | Block::Phase => self.spans[info.slot].items[item as usize] += 1,
             Block::Sorter | Block::InvertedSorter | Block::Overflow | Block::Underflow => {
@@ -627,8 +784,9 @@ impl World {
                 t.items[item as usize] += 1;
                 t.last = item;
             }
+            Block::MassDriver => self.drivers[info.slot].items[item as usize] += 1,
             Block::Void => self.voids[info.slot][item as usize] += 1,
-            Block::Unloader | Block::Node | Block::MassDriver => unreachable!(),
+            Block::Unloader | Block::Node => unreachable!(),
         }
     }
 
@@ -661,6 +819,13 @@ impl World {
 
     pub fn tick(&mut self) {
         self.now += 1;
+        self.clock = self.base + self.now;
+        if self.clock >= 1 << 24 && self.timing == Timing::Float {
+            self.clock = self.clock as f64 as f32 as i64;
+        }
+        if !self.leaving.is_empty() {
+            self.leave();
+        }
         for k in 0..self.sources.len() {
             let (entry, back, item) = (self.sources[k].entry, self.sources[k].back, self.sources[k].item);
             match self.feed {
@@ -695,9 +860,13 @@ impl World {
                 Block::Phase => self.phase(me, slot),
                 Block::Unloader => self.lifter(me, slot),
                 Block::Plastanium => self.tray(me, slot),
+                Block::MassDriver => self.driver(me, slot),
                 _ => {}
             }
             self.cursor += 1;
+        }
+        if !self.bolts.is_empty() {
+            self.arrive();
         }
         self.power_on = true;
     }
@@ -757,6 +926,11 @@ impl World {
         let whole = if self.timing == Timing::Float { 1.0 } else { 40.0 };
         if runs {
             o.progress += if self.timing == Timing::Float { 1f32 / 40f32 } else { 1.0 };
+        } else {
+            o.idle += 1;
+            if self.now > SETTLED && self.pauses.len() < 20 {
+                self.pauses.push((self.now, s));
+            }
         }
         if o.progress >= whole {
             o.items[COAL as usize] -= 1;
@@ -773,8 +947,8 @@ impl World {
             o.progress %= whole;
         }
         // dumpOutputs
-        if self.now - self.ovens[s].dumped >= 5 {
-            self.ovens[s].dumped = self.now;
+        if self.clock - self.ovens[s].dumped >= 5 {
+            self.ovens[s].dumped = self.clock;
             if self.ovens[s].items[SILICON as usize] > 0 {
                 let items = self.ovens[s].items;
                 let (next, gone) = self.dump(me, self.ovens[s].cdump, &items, SILICON, [true; 4]);
@@ -816,7 +990,7 @@ impl World {
         for dir in 0..4 {
             let Some(&(item, since)) = self.crosses[s].lanes[dir].front() else { continue };
             let to = self.info[me].near[dir];
-            if self.now >= since + 26 && to != NO && self.give(to, me, item) {
+            if past(self.clock, since, 26) && to != NO && self.give(to, me, item) {
                 self.crosses[s].lanes[dir].pop_front();
             }
         }
@@ -842,7 +1016,7 @@ impl World {
 
     /// `BufferedItemBridgeBuild`
     fn bridge(&mut self, me: usize, s: usize) {
-        let now = self.now;
+        let now = self.clock;
         let b = &mut self.spans[s];
         if b.to == NO {
             return self.hand_out(me, s);
@@ -852,7 +1026,7 @@ impl World {
                 b.buffer.push_back((item, now));
             }
         }
-        let ready = b.buffer.front().filter(|x| now >= x.1 + 74).map(|x| x.0);
+        let ready = b.buffer.front().filter(|x| past(now, x.1, 74)).map(|x| x.0);
         if now - b.accepted >= 4 {
             b.accepted = now;
             let to = b.to;
@@ -896,6 +1070,7 @@ impl World {
             Block::Router | Block::Distributor => (self.hubs[info.slot].item == item) as u32,
             Block::Bridge | Block::Phase => self.spans[info.slot].items[item as usize],
             Block::Plastanium => self.trays[info.slot].items[item as usize],
+            Block::MassDriver => self.drivers[info.slot].items[item as usize],
             _ => return 0.0,
         };
         have as f32 / info.block.capacity() as f32
@@ -910,6 +1085,7 @@ impl World {
                 let t = &self.trays[info.slot];
                 t.dock != Dock::Load && t.items[item as usize] > 0
             }
+            Block::MassDriver => self.drivers[info.slot].items[item as usize] > 0,
             _ => false,
         }
     }
@@ -949,7 +1125,7 @@ impl World {
             let mut partners = std::mem::take(&mut self.lifters[s].partners);
             for p in &mut partners {
                 p.load = self.load(p.who, item);
-                p.used += 1;
+                p.used = (p.used + 1) % MAX;
             }
             // Lowest first: takers that can't give, then by load, then the longest unused.
             partners.sort_by(|a, b| {
@@ -990,6 +1166,7 @@ impl World {
                 t.items[item as usize] -= 1;
                 t.full = total(&t.items) > 0;
             }
+            Block::MassDriver => self.drivers[info.slot].items[item as usize] -= 1,
             _ => unreachable!(),
         }
     }
@@ -1042,6 +1219,121 @@ impl World {
         }
     }
 
+    /// Shooters whose bolts have landed leave the queue: the `Time.run` of `updateTile`.
+    fn leave(&mut self) {
+        for b in std::mem::take(&mut self.leaving) {
+            if b.at > self.now {
+                self.leaving.push(b);
+                continue;
+            }
+            let d = &mut self.drivers[self.info[b.to].slot];
+            d.queue.retain(|&q| q != b.from);
+            d.aim = Aim::Idle;
+        }
+    }
+
+    /// `handlePayload`
+    fn arrive(&mut self) {
+        for b in std::mem::take(&mut self.bolts) {
+            if b.at > self.now {
+                self.bolts.push(b);
+                continue;
+            }
+            let d = &mut self.drivers[self.info[b.to].slot];
+            for i in 0..ITEMS {
+                d.items[i] += b.items[i].min(240 - total(&d.items));
+            }
+            d.reload = 1.0;
+        }
+    }
+
+    /// `MassDriverBuild.updateTile`
+    fn driver(&mut self, me: usize, s: usize) {
+        let works = self.power_on && self.info[me].powered;
+        let d = &mut self.drivers[s];
+        d.works = works;
+        if d.reload > 0.0 {
+            d.reload = (d.reload - works as u32 as f32 / 200.0).min(1.0).max(0.0);
+        }
+        if let Some(&q) = d.queue.first() {
+            let from = &self.drivers[self.info[q].slot];
+            if !(from.works && from.to == me && from.range) {
+                self.drivers[s].queue.remove(0);
+            }
+        }
+        let d = &mut self.drivers[s];
+        let room = 120 - total(&d.items) as i32 >= 10;
+        if d.aim == Aim::Idle {
+            if !d.queue.is_empty() && room {
+                d.aim = Aim::Accept;
+            } else if d.range {
+                d.aim = Aim::Shoot;
+            }
+        }
+        if d.aim != Aim::Shoot && total(&d.items) > 0 {
+            let items = d.items;
+            let (next, item) = self.dump(me, self.drivers[s].cdump, &items, NO_ITEM, [true; 4]);
+            self.drivers[s].cdump = next;
+            if item != NO_ITEM {
+                self.drivers[s].items[item as usize] -= 1;
+            }
+        }
+        if !works {
+            return;
+        }
+        let d = &mut self.drivers[s];
+        let room = 120 - total(&d.items) as i32 >= 10;
+        if d.aim == Aim::Accept {
+            if d.queue.is_empty() || !room {
+                d.aim = Aim::Idle;
+                return;
+            }
+            let first = d.queue[0];
+            let shooter = self.drivers[self.info[first].slot].at;
+            let d = &mut self.drivers[s];
+            d.turned = driver::toward(d.turned, driver::angle(d.at, shooter), 5.0);
+        } else if d.aim == Aim::Shoot {
+            if !d.range || !d.queue.is_empty() && room {
+                d.aim = Aim::Idle;
+                return;
+            }
+            let (to, angle) = (d.to, d.angle);
+            let t = self.info[to].slot;
+            if total(&self.drivers[s].items) < 10 || 120 - (total(&self.drivers[t].items) as i32) < 10 {
+                return;
+            }
+            if !self.drivers[t].queue.contains(&me) {
+                self.drivers[t].queue.push(me);
+            }
+            if self.drivers[s].reload > 0.0001 {
+                return;
+            }
+            let d = &mut self.drivers[s];
+            d.turned = driver::toward(d.turned, angle, 5.0);
+            let (turned, other) = (d.turned, &self.drivers[t]);
+            if other.queue[0] == me
+                && other.aim == Aim::Accept
+                && driver::near(turned, angle, 2.0)
+                && driver::near(other.turned, angle + 180.0, 2.0)
+            {
+                let d = &mut self.drivers[s];
+                d.reload = 1.0;
+                let (mut items, mut used) = ([0; ITEMS], 0);
+                for i in 0..ITEMS {
+                    items[i] = d.items[i].min(120 - used);
+                    used += items[i];
+                    d.items[i] -= items[i];
+                }
+                d.aim = Aim::Idle;
+                let (flight, leaves) = (d.flight, d.leaves);
+                if let Some(flight) = flight {
+                    self.bolts.push(Bolt { at: self.now + flight, from: me, to, items });
+                }
+                self.leaving.push(Bolt { at: self.now + leaves, from: me, to, items: [0; ITEMS] });
+            }
+        }
+    }
+
     // ---- What tests and searches read ----
 
     /// Units of `item` that all voids together took.
@@ -1061,6 +1353,10 @@ impl World {
         self.ovens.iter().map(|o| o.crafts).collect()
     }
     /// Whether each smelter has power, in placement order.
+    /// Ticks each smelter has stood still, for want of items, room or power.
+    pub fn idle(&self) -> Vec<u64> {
+        self.ovens.iter().map(|o| o.idle).collect()
+    }
     pub fn powered(&self) -> Vec<bool> {
         self.info.iter().filter(|i| i.block == Block::Smelter).map(|i| i.powered).collect()
     }
@@ -1083,6 +1379,7 @@ impl World {
                 self.spans[info.slot].buffer.iter().for_each(|x| out[x.0 as usize] += 1);
             }
             Block::Plastanium => out = self.trays[info.slot].items,
+            Block::MassDriver => out = self.drivers[info.slot].items,
             _ => {}
         }
         out
@@ -1111,7 +1408,7 @@ impl World {
 
     fn write(&self, out: &mut Vec<u32>, key: bool, mut ends: Option<&mut Vec<usize>>) {
         out.clear();
-        let age = |t: i64, cap: i64| (self.now - t).min(cap) as u32;
+        let age = |t: i64, cap: i64| (self.clock - t).min(cap) as u32;
         let id = |i: usize| i as u32; // NO is -1
         for info in &self.info {
             let s = info.slot;
@@ -1173,6 +1470,12 @@ impl World {
                     out.extend([t.dock as u32, t.full as u32, t.cooldown.to_bits(), t.last as i8 as u32]);
                     out.extend([t.items[0], t.items[1], t.items[2], t.cdump as u32]);
                 }
+                Block::MassDriver => {
+                    let d = &self.drivers[s];
+                    out.extend([d.items[0], d.items[1], d.items[2], d.aim as u32, d.turned.to_bits(), d.reload.to_bits()]);
+                    out.extend([d.cdump as u32, d.queue.len() as u32]);
+                    out.extend(d.queue.iter().map(|&q| id(q)));
+                }
                 Block::Void if !key => out.extend(self.voids[s][..3].iter().map(|&n| n as u32)),
                 _ => {}
             }
@@ -1182,6 +1485,11 @@ impl World {
         }
         out.push(self.order.len() as u32);
         out.extend(self.order.iter().map(|&i| id(i)));
+        if key {
+            for b in self.bolts.iter().chain(&self.leaving) {
+                out.extend([(b.at - self.now) as u32, id(b.from), id(b.to), b.items[0], b.items[1], b.items[2]]);
+            }
+        }
         for s in &self.sources {
             match self.feed {
                 FeedCount::Float => out.push(s.acc.to_bits()),

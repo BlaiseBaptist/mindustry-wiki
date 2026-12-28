@@ -9,7 +9,7 @@ prints found. JSON for all of them is in
 **Status words.** *Source*: read in the code. *Ran*: I ran it in the v160.9
 `server-release.jar`, headless, with a private batch runner that feeds and counts
 as `dumper/Sim.java` does. Nobody else has repeated those runs, so the JSON files
-say `untested`. Nothing here is proved in Bend.
+say `untested` until they were rerun; each `status` says what was run. Nothing here is proved in Bend.
 
 ## The three facts that matter most
 
@@ -84,7 +84,7 @@ Common rules (*source*, `entities/comp/BuildingComp.java`, `world/Edges.java`):
 | router | 1 | 3 | 1 | any neighbour | up to one per tick or so |
 | distributor | 2x2 | 8 | 1 | any neighbour | as a router |
 | unloader | 1 | 55 | nothing | from one neighbour to another | 11/s |
-| mass driver | 3x3 | 425 | 120 | shots, then any neighbour | bursts |
+| mass driver | 3x3 | 375 | 120 | shots, then any neighbour | bursts |
 
 ### Silicon smelter (`production/GenericCrafter.java`)
 
