@@ -31,24 +31,28 @@ for own in [''.join(x) for r in range(4) for x in itertools.combinations('csi', 
                     if flt and n + (t if 'i' in use else 0) > 2 and (n or 'i' in own): 
                         continue
                     kinds.append((own, n, e, t, use, flt, j))
-def tag(own, n, flt): return f"{own or 'o'}{'n' if n and 'i' not in own else ''}{'f' if flt else ''}"
+def tag(g): return f"{g[0] or 'o'}{'n' if g[1] and 'i' not in g[0] else ''}{'f' if g[5] else ''}{'t' if g[3] else ''}"
+def own_of(h): return ''.join(x for x in h if x in 'csi')
 def name(g): return f"G_{g[0] or 'o'}_{g[1]}{g[2]}{g[3]}_{g[4] or 'o'}{'f' if g[5] else ''}{'_j' + g[6] if g[6] else ''}"
-tags = sorted({tag(g[0], g[1], g[5]) for g in kinds})
+tags = sorted({tag(g) for g in kinds})
 for g in kinds:
     own, n, e, t, use, flt, j = g; G = name(g); tiles(1, G)
     if e:
         z = {h: f'z_{G}_{h}' for h in tags}
         row(f'edges-{G}', f'{e} {G} >= ' + total(list(z.values())))
         for x in set(use) - set(own):
-            row(f'reach-{G}-{x}', total([z[h] for h in tags if x in h.split('n')[0].split('f')[0].replace('o', '')]) + f' >= {G}')
+            row(f'reach-{G}-{x}', total([z[h] for h in tags if x in own_of(h)]) + f' >= {G}')
+        # a smelter covers a corner of the tile it touches. With smelters and gates on all four sides one of
+        # those corners lies beside a gate, so that gate touches a smelter too
+        if t and e + t == 4: row(f'corner-{G}', total([z[h] for h in tags if 't' in h]) + f' >= {G}')
         if n and 'i' not in own:
-            row(f'sink-{G}', total([z[h] for h in tags if 'i' in h and (flt or h.endswith('f'))]) + f' >= {G}')
+            row(f'sink-{G}', total([z[h] for h in tags if 'i' in h and (flt or 'f' in h)]) + f' >= {G}')
         if flt and 'i' in own:
             room = 2 - n - (t if 'i' in use else 0)
             row(f'inputs-{G}', f'{room} {G} >= ' + total([z[h] for h in tags if 'n' in h and 'i' not in h]))
 for a, b in itertools.combinations(tags, 2):                   # edges seen from both ends agree
-    ab = [f'z_{name(g)}_{b}' for g in kinds if g[2] and tag(g[0], g[1], g[5]) == a]
-    ba = [f'z_{name(g)}_{a}' for g in kinds if g[2] and tag(g[0], g[1], g[5]) == b]
+    ab = [f'z_{name(g)}_{b}' for g in kinds if g[2] and tag(g) == a]
+    ba = [f'z_{name(g)}_{a}' for g in kinds if g[2] and tag(g) == b]
     row(f'match-{a}-{b}', total(ab) + ' >= ' + total(ba)); row(f'match-{b}-{a}', total(ba) + ' >= ' + total(ab))
 def gates(f): return [f'{f(g)} {name(g)}' for g in kinds if f(g)]
 
@@ -76,9 +80,11 @@ for x, (burn, inl) in ORE.items():
         for d in 'GH': row(f'rate-{b}{x}{d}', f'60 p{b}{x}{d} >= q{b}{x}{d}')
     row(f'rate-Vf{x}', f'11 Vf{x} >= fV{x}')
     row(f'rate-U{x}', f'11 pU{x} >= qU{x}')
-    row(f'sides-G{x}', total(gates(lambda g: g[3] if x in g[4] else 0)) + f' >= oG{x} + pG{x} + dG{x}')
+    row(f'sides-G{x}', total(gates(lambda g: g[3] if x in g[4] else 0)) + f' + bG{x} >= oG{x} + pG{x} + dG{x}')
     # such a junction ends at another gate, which hands it the item and leads the silicon out: d of its sides
-    row(f'cross-{x}', f'dG{x} >= ' + total(gates(lambda g: 1 if g[6] == x else 0)))
+    row(f'cross-{x}', f'dG{x} >= bJ{x} + ' + total(gates(lambda g: 1 if g[6] == x else 0)))
+    # or the junction brings a gate one item and takes the other one from it
+    row(f'swap-{x}', f'pJ{x}G >= bS + ' + total(gates(lambda g: 1 if g[6] == x else 0))); row(f'swap-out-{x}', f'bS >= bG{x}')
     row(f'cross-i{x}', total(gates(lambda g: g[3] if x in g[4] and 'i' in g[4] else 0)) + f' >= dG{x}')
     row(f'contact-G{x}', f'{burn} oG{x} >= fG{x}')
     # chains: a sender L for every end E, a contact (or an inlet) for every chain, belt, router group and junction lane
@@ -95,8 +101,10 @@ for x, (burn, inl) in ORE.items():
 row('silicon', 'gL + gV + gR + gJ + gM + gU + gN + ' + total(gates(lambda g: g[3] if 'i' in g[4] else 0)) + ' >= k + dGc + dGs')
 row('sides-Li', '3 Li >= gL'); row('sides-Vi', '3 Vi >= gV'); row('sides-Mi', '12 Mi >= gM')
 row('sides-Ri', '2 Ri + yi >= gR'); row('count-Ri', 'Ri >= yi')
-# a junction has two lines of two directions, and a smelter only ever stands at one end of a line
-row('lanes-J', '4 J >= oJc + pJcG + pJcH + oJs + pJsG + pJsH + gJ + ' + total(gates(lambda g: 1 if g[6] else 0)))
+# a junction has two lines. A line works in both directions (b) only if one end hands over an item and takes
+# another, which only a gate does
+row('lines-J', '2 J + bJc + bJs + bS >= oJc + pJcG + pJcH + oJs + pJsG + pJsH + gJ')
+row('both-J', 'gJ >= bJc + bJs'); row('both-Jc', 'oJc >= bJc'); row('both-Js', 'oJs >= bJs')
 row('in-J', '2 J >= oJc + oJs'); row('out-J', '2 J >= gJ')
 row('three-Uq', '3 Uq >= gU'); row('three-N', '3 N >= gN')
 # an unloader that also moves coal or sand (N) needs a sorter between it and any block that stores silicon;

@@ -129,6 +129,7 @@ def main(arg):
     print('bound', rho, const)
     print('cost', *(f'{v}={c}' for v, c in COST.items()))
     for i, (name, c, const) in enumerate(rows):
+        if i not in y: continue                # rows that aren't needed
         print('row', name, y.get(i, 0), const, *(f'{v}={x}' for v, x in sorted(c.items()) if x))
 
 if __name__ == '__main__': main(sys.argv[1:])

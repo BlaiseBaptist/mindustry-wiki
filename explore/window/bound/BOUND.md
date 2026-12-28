@@ -1,7 +1,7 @@
 # Tiles per smelter with the whole Distribution set: a linear program and its certificates
 
     python3 make.py  > bound.cert ; python3 check.py bound.cert    area >= 4.6722 k - 1.28
-    python3 lanes.py > lanes.cert ; python3 check.py lanes.cert    area >= 4.7633 k - 0.27
+    python3 lanes.py > lanes.cert ; python3 check.py lanes.cert    area >= 4.7410 k - 0.07
 
 `k` = smelters that run at full speed. `make.py` and `lanes.py` need scipy to find the multipliers.
 `check.py` needs nothing but Python and trusts none of it.
@@ -69,16 +69,31 @@ In `lanes.py` a last letter `c`, `s`, `i` is the item in the block. Contact name
   (`reach-*`, `edges-*`, `match-*`; the letters after `G_` are the gate's own coal source, sand source
   and sink, then the numbers of silicon unloaders, gates and smelters beside it, then what the
   smelters get).
+- **junctions (lanes).** A junction holds each of its four directions apart, so it has two lines, and a line can work
+  both ways only if one end hands over one thing and takes another. Only a gate does that. So a junction beside a
+  gate can be source and sink on one side (`_j`), if a gate at its far end leads the silicon on (`cross-*`), or
+  can bring one item and take the other (`swap-*`, `lines-J`, `both-*`).
+- **corners (lanes).** A smelter that touches a tile covers one of the tile's corners. If gates and smelters
+  stand on all four sides, one such corner lies beside a gate, which then touches a smelter too (`corner-*`).
 - **unset unloader and silicon (lanes).** Such an unloader also pushes coal and sand into any block
   that takes silicon and stores it. By the assumption a sorter must stand between. In a sorter silicon
   goes either straight (one way in for each way out) or sideways (two ways in), so at most 2 (`inputs-*`).
 
-Not used, so the true limit is higher: shapes (which tiles can really meet), sorter directions and
-leaks, hop lengths, laser range, box edges other than inlets, and that unloaders waste moves.
+Not used, so the true limit is higher: other shapes, sorter directions and leaks, hop lengths, laser range, box
+edges other than inlets, and that unloaders waste moves.
 
 ## What the best fractional solution looks like (lanes)
 
-Per 6 smelters: one tile that takes sand and lets silicon out, with a gate on either side that serves 3
-smelters each; coal goes round by unloaders set to coal (11/s is enough for 7 smelters). Per smelter:
-0.50 gates, 0.14 unloaders, 0.07 nodes, 0.05 inlets. The three-smelter gates can't be built
-beside such a middle tile (their corners overlap), so 4.76 itself isn't reachable.
+Per smelter: 0.43 gates, 0.10 junctions, 0.07 unloaders for coal and 0.07 that also take silicon out, 0.15
+inlets (phase conveyors, most of them starting a chain), 0.07 nodes. Sand and silicon share gates; coal, a sixth
+of all items moved, goes round by unloaders. No print does this yet; it says where the slack is.
+
+## Small k
+
+`--table N` asks for the least *whole* numbers (branch and bound, no certificate) and then for a box w x h with
+floor(w/2) floor(h/2) >= k:
+
+| k | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `make.py`, no assumption | 6 | 12 | 16 | 20 | 24 | 28 | 34 | 38 | 42 | 46 |
+| `lanes.py`, one item per store | 6 | 12 | 16 | 20 | 26 | 30 | 34 | 40 | 44 | 48 |
