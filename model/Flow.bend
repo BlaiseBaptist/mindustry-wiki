@@ -1,17 +1,19 @@
 import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
-import ./Chain.bend as C
+import ./Final.bend as F
 import ./Game.bend as Game
 import ./Handover.bend as H
 import ./Law.bend as L
 import ./Machine.bend as M
 import ./Place.bend as Pl
 import ./PortFacts.bend as PF
+import ./Chain.bend as C
 import ./Ports.bend as P
 import ./Rate.bend as Rate
 import ./SharedSize.bend as S
 import ./Timing.bend as T
+import ./Yield.bend as Y
 
 def Yes(b: Bool) -> Data:
   {b == True{} : Bool}
@@ -691,20 +693,13 @@ def free_has(cs: +List<S.Cell>, +w: Nat, +h: Nat, +ss: +List<S.Cell>, +v: S.Cell
 
 # ---- What each smelter needs in the drawing ----
 
-# Another smelter than s that touches c, and one with four free cells about it.
+# Another smelter than s that touches c.
 def beside(ts: +List<S.Cell>, +s: S.Cell, +c: S.Cell) -> Bool:
   match ts:
     case Nil{}:
       False{}
     case Con{+t, r}:
       (Bool.not(S.same(t, s)) && S.has(S.ring(t), c)) || beside(r, s, c)
-
-def roomy(ts: +List<S.Cell>, +s: S.Cell, +c: S.Cell, +w: Nat, +h: Nat, +ss: +List<S.Cell>, +v: S.Cell) -> Bool:
-  match ts:
-    case Nil{}:
-      False{}
-    case Con{+t, r}:
-      ((Bool.not(S.same(t, s)) && S.has(S.ring(t), c)) && Nat.is_le(4n, S.len(S.frees(S.ring(t), w, h, ss, v)))) || roomy(r, s, c, w, h, ss, v)
 
 # How many sides of the cell look out of the box.
 def outer_sides(+w: Nat, +h: Nat, c: S.Cell) -> Nat:
@@ -713,13 +708,13 @@ def outer_sides(+w: Nat, +h: Nat, c: S.Cell) -> Nat:
       Nat.add(Nat.add(PF.bit(Nat.is_le(w, i)), PF.bit(Nat.is_le(i, 1n))), Nat.add(PF.bit(Nat.is_le(h, j)), PF.bit(Nat.is_le(j, 1n))))
 
 # fs: the free cells that the smelter s touches. There is one; a single one touches another
-# free cell, or another smelter: then it lies in a corner, or that smelter touches four free cells.
+# free cell, or lies in a corner of the box and touches another smelter.
 def settled(fs: +List<S.Cell>, +s: S.Cell, +w: Nat, +h: Nat, +ss: +List<S.Cell>, +v: S.Cell) -> Bool:
   match fs:
     case Nil{}:
       False{}
     case Con{+c, Nil{}}:
-      S.some(S.frees(S.around(c), w, h, ss, v)) || ((Nat.is_le(2n, outer_sides(w, h, c)) && beside(ss, s, c)) || roomy(ss, s, c, w, h, ss, v))
+      S.some(S.frees(S.around(c), w, h, ss, v)) || (Nat.is_le(2n, outer_sides(w, h, c)) && beside(ss, s, c))
     case Con{c, Con{d, r}}:
       True{}
 
@@ -4246,3 +4241,749 @@ def more_four(+q: Rate.Request, +d: B.Design, +n: Nat, +p: Yes(Nat.is_le(4n, PF.
 
 def more_five(+q: Rate.Request, +d: B.Design, +n: Nat, +p: Yes(Nat.is_le(5n, PF.powered(d))), +s: Yes(Nat.is_le(6n, S.smelters_of(d))), w: L.works(q, d, n)) -> Yes(Nat.is_le(28n, PF.area(d))):
   S.shared_five(q, d, n, p, w, +e => Empty.absurd(Yes(S.touches(d)), not_same(S.smelters_of(d), 5n, s, e)))
+
+# ---- One smelter of a print that works ----
+
+# An unloader with no item set, or set to nothing it must not draw, that is the outlet of smelter i
+# and its only neighbour but for smelters and nodes, so that coal and sand come through it too.
+def Leaky(-tiles: +List<B.Tile>, -ins: +List<P.Inlet>, -os: +List<P.Outlet>) -> Type:
+  &i: Nat -> (&ti: B.Tile -> (&k: Nat -> (&tk: B.Tile -> ((TileAt(B.shift(tiles), i, ti) & Yes(PF.sm(ti))) & ((TileAt(B.shift(tiles), k, tk) & Yes(alone(PF.ground(tiles, ins, os), 0n, List.length(&2, B.Tile, B.shift(tiles)), ti, k))) & Leaks(tiles, ins, os, tk))))))
+
+def Bits(-z: Type, -b: Bool) -> Type:
+  z | Yes(b)
+
+def bits_r(-z: Type, +b: Bool, +c: Bool, h: Bits(z, c)) -> Bits(z, b || c):
+  match h:
+    case Inl{x}:
+      Inl{x}
+    case Inr{y}:
+      Inr{PF.or_r(b, c, y)}
+
+def leak_made(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +v: S.Cell, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +nv: Yes(S.node_in(tiles, v)), +i: Nat, +ti: B.Tile, +ei: TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti)), +g: Nat, +l: Nat, +kc: Yes(S.corner(ti, S.base_x(tiles), S.base_y(tiles), S.Cell{g, l})), +cx: Nat, +cy: Nat, +fr: {S.frees(S.ring(S.Cell{g, l}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v) == [S.Cell{cx, cy}] : +List<S.Cell>}, +no: Yes(Bool.not(S.some(S.frees(S.around(S.Cell{cx, cy}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)))), f: Found(tiles, ins, os, cx, cy)) -> Leaky(tiles, ins, os):
+  (+k, f1) = f
+  (+tk, f2) = f1
+  (+ek, f3) = f2
+  (+pk, f4) = f3
+  (+ck, lk) = f4
+  (i, (ti, (k, (tk, ((ei, si), ((ek, alone_all(PF.ground(tiles, ins, os), tiles, ins, os, v, a, ok, nv, i, ti, ei, si, g, l, kc, cx, cy, fr, no, k, tk, ek, pk, ck, 0n, {==})), lk))))))
+
+def not_or(a: Bool, -b: Bool, h: Yes(Bool.not(a || b))) -> Yes(Bool.not(a)) & Yes(Bool.not(b)):
+  match a:
+    case True{}:
+      Empty.absurd(Yes(False{}) & Yes(Bool.not(b)), A.false_true(h))
+    case False{}:
+      ({==}, h)
+
+def one_left(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +v: S.Cell, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +nv: Yes(S.node_in(tiles, v)), +i: Nat, +ti: B.Tile, +ei: TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti)), +g: Nat, +l: Nat, +kc: Yes(S.corner(ti, S.base_x(tiles), S.base_y(tiles), S.Cell{g, l})), +cx: Nat, +cy: Nat, +fr: {S.frees(S.ring(S.Cell{g, l}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v) == [S.Cell{cx, cy}] : +List<S.Cell>}, +no: Yes(Bool.not(S.some(S.frees(S.around(S.Cell{cx, cy}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)))), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))), +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))), +wc: C.Stop, +wr: +List<C.Stop>, +we: {C.at_of(wc) == i : Nat}, +wt: Yes(C.route(wc <> wr, False{}, PF.ground(tiles, ins, os), M.Coal{})), +wn: Yes(ends_in(C.last(wc <> wr), ins, PF.ground(tiles, ins, os), M.Coal{})), +ws: Yes(C.stays(wc <> wr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +zc: C.Stop, +zr: +List<C.Stop>, +ze: {C.at_of(zc) == i : Nat}, +zt: Yes(C.route(zc <> zr, False{}, PF.ground(tiles, ins, os), M.Sand{})), +zn: Yes(ends_in(C.last(zc <> zr), ins, PF.ground(tiles, ins, os), M.Sand{})), +zs: Yes(C.stays(zc <> zr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +uc: C.Stop, +ur: +List<C.Stop>, +ue: {C.at_of(uc) == i : Nat}, +ut: Yes(C.route(uc <> ur, True{}, PF.ground(tiles, ins, os), M.Silicon{})), +un: Yes(ends_out(C.last(uc <> ur), os, PF.ground(tiles, ins, os))), +us: Yes(C.stays(uc <> ur, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +b: C.Stop, +rest: +List<C.Stop>, +st: Yes(C.stays(b <> rest, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +p: B.Tile, +ep: TileAt(PF.ground(tiles, ins, os), C.at_of(b), p), +np: Yes(Bool.not(plain(p))), +w: Yes(meets(p, ti)),
+    d: Yes(Nat.is_le(2n, outer_sides(S.box_w(tiles), S.box_h(tiles), S.Cell{cx, cy})) && beside(S.drawing(tiles), S.Cell{g, l}, S.Cell{cx, cy})) | Yes(Bool.not(Nat.is_le(2n, outer_sides(S.box_w(tiles), S.box_h(tiles), S.Cell{cx, cy})) && beside(S.drawing(tiles), S.Cell{g, l}, S.Cell{cx, cy})))) ->
+    Bits(Leaky(tiles, ins, os), Nat.is_le(2n, outer_sides(S.box_w(tiles), S.box_h(tiles), S.Cell{cx, cy})) && beside(S.drawing(tiles), S.Cell{g, l}, S.Cell{cx, cy})):
+  match d:
+    case Inl{z}:
+      Inr{z}
+    case Inr{+nq}:
+      Inl{leak_made(tiles, ins, os, v, a, ok, nv, i, ti, ei, si, g, l, kc, cx, cy, fr, no, begin3(tiles, ins, os, v, a, ok, nv, i, ti, ei, si, g, l, kc, cx, cy, fr, no, ov, wx, wy, nq, wc, wr, we, wt, wn, ws, zc, zr, ze, zt, zn, zs, uc, ur, ue, ut, un, us, b, rest, st, p, ep, np, w))}
+
+def one_free(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +v: S.Cell, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +nv: Yes(S.node_in(tiles, v)), +i: Nat, +ti: B.Tile, +ei: TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti)), +g: Nat, +l: Nat, +kc: Yes(S.corner(ti, S.base_x(tiles), S.base_y(tiles), S.Cell{g, l})), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))), +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))), +wc: C.Stop, +wr: +List<C.Stop>, +we: {C.at_of(wc) == i : Nat}, +wt: Yes(C.route(wc <> wr, False{}, PF.ground(tiles, ins, os), M.Coal{})), +wn: Yes(ends_in(C.last(wc <> wr), ins, PF.ground(tiles, ins, os), M.Coal{})), +ws: Yes(C.stays(wc <> wr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +zc: C.Stop, +zr: +List<C.Stop>, +ze: {C.at_of(zc) == i : Nat}, +zt: Yes(C.route(zc <> zr, False{}, PF.ground(tiles, ins, os), M.Sand{})), +zn: Yes(ends_in(C.last(zc <> zr), ins, PF.ground(tiles, ins, os), M.Sand{})), +zs: Yes(C.stays(zc <> zr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +uc: C.Stop, +ur: +List<C.Stop>, +ue: {C.at_of(uc) == i : Nat}, +ut: Yes(C.route(uc <> ur, True{}, PF.ground(tiles, ins, os), M.Silicon{})), +un: Yes(ends_out(C.last(uc <> ur), os, PF.ground(tiles, ins, os))), +us: Yes(C.stays(uc <> ur, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +b: C.Stop, +rest: +List<C.Stop>, +st: Yes(C.stays(b <> rest, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +p: B.Tile, +ep: TileAt(PF.ground(tiles, ins, os), C.at_of(b), p), +np: Yes(Bool.not(plain(p))), +w: Yes(meets(p, ti)),
+    c: S.Cell, +fr: {S.frees(S.ring(S.Cell{g, l}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v) == [c] : +List<S.Cell>}, d: Yes(S.some(S.frees(S.around(c), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v))) | Yes(Bool.not(S.some(S.frees(S.around(c), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v))))) ->
+    Bits(Leaky(tiles, ins, os), S.some(S.frees(S.around(c), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)) || (Nat.is_le(2n, outer_sides(S.box_w(tiles), S.box_h(tiles), c)) && beside(S.drawing(tiles), S.Cell{g, l}, c))):
+  match c d:
+    case c Inl{z}:
+      Inr{PF.or_l(S.some(S.frees(S.around(c), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)), Nat.is_le(2n, outer_sides(S.box_w(tiles), S.box_h(tiles), c)) && beside(S.drawing(tiles), S.Cell{g, l}, c), z)}
+    case S.Cell{+cx, +cy} Inr{+no}:
+      bits_r(Leaky(tiles, ins, os), S.some(S.frees(S.around(S.Cell{cx, cy}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)), Nat.is_le(2n, outer_sides(S.box_w(tiles), S.box_h(tiles), S.Cell{cx, cy})) && beside(S.drawing(tiles), S.Cell{g, l}, S.Cell{cx, cy}),
+        one_left(tiles, ins, os, v, a, ok, nv, i, ti, ei, si, g, l, kc, cx, cy, fr, no, ov, wx, wy, wc, wr, we, wt, wn, ws, zc, zr, ze, zt, zn, zs, uc, ur, ue, ut, un, us, b, rest, st, p, ep, np, w, Pl.decide(Nat.is_le(2n, outer_sides(S.box_w(tiles), S.box_h(tiles), S.Cell{cx, cy})) && beside(S.drawing(tiles), S.Cell{g, l}, S.Cell{cx, cy}))))
+
+def some_free(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +v: S.Cell, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +nv: Yes(S.node_in(tiles, v)), +i: Nat, +ti: B.Tile, +ei: TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti)), +g: Nat, +l: Nat, +kc: Yes(S.corner(ti, S.base_x(tiles), S.base_y(tiles), S.Cell{g, l})), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))), +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))), +wc: C.Stop, +wr: +List<C.Stop>, +we: {C.at_of(wc) == i : Nat}, +wt: Yes(C.route(wc <> wr, False{}, PF.ground(tiles, ins, os), M.Coal{})), +wn: Yes(ends_in(C.last(wc <> wr), ins, PF.ground(tiles, ins, os), M.Coal{})), +ws: Yes(C.stays(wc <> wr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +zc: C.Stop, +zr: +List<C.Stop>, +ze: {C.at_of(zc) == i : Nat}, +zt: Yes(C.route(zc <> zr, False{}, PF.ground(tiles, ins, os), M.Sand{})), +zn: Yes(ends_in(C.last(zc <> zr), ins, PF.ground(tiles, ins, os), M.Sand{})), +zs: Yes(C.stays(zc <> zr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +uc: C.Stop, +ur: +List<C.Stop>, +ue: {C.at_of(uc) == i : Nat}, +ut: Yes(C.route(uc <> ur, True{}, PF.ground(tiles, ins, os), M.Silicon{})), +un: Yes(ends_out(C.last(uc <> ur), os, PF.ground(tiles, ins, os))), +us: Yes(C.stays(uc <> ur, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +b: C.Stop, +rest: +List<C.Stop>, +st: Yes(C.stays(b <> rest, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +p: B.Tile, +ep: TileAt(PF.ground(tiles, ins, os), C.at_of(b), p), +np: Yes(Bool.not(plain(p))), +w: Yes(meets(p, ti)),
+    fs: +List<S.Cell>, +fr: {S.frees(S.ring(S.Cell{g, l}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v) == fs : +List<S.Cell>}, +hit: Yes(Nat.is_le(1n, hits(fs, tiles, p)))) ->
+    Bits(Leaky(tiles, ins, os), settled(fs, S.Cell{g, l}, S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)):
+  match fs:
+    case Nil{}:
+      Inr{hit}
+    case Con{+c, Nil{}}:
+      one_free(tiles, ins, os, v, a, ok, nv, i, ti, ei, si, g, l, kc, ov, wx, wy, wc, wr, we, wt, wn, ws, zc, zr, ze, zt, zn, zs, uc, ur, ue, ut, un, us, b, rest, st, p, ep, np, w, c, fr, Pl.decide(S.some(S.frees(S.around(c), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v))))
+    case Con{c, Con{e, r}}:
+      Inr{{==}}
+
+def begun(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +v: S.Cell, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +nv: Yes(S.node_in(tiles, v)), +i: Nat, +ti: B.Tile, +ei: TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti)), +g: Nat, +l: Nat, +kc: Yes(S.corner(ti, S.base_x(tiles), S.base_y(tiles), S.Cell{g, l})), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))), +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))), +wc: C.Stop, +wr: +List<C.Stop>, +we: {C.at_of(wc) == i : Nat}, +wt: Yes(C.route(wc <> wr, False{}, PF.ground(tiles, ins, os), M.Coal{})), +wn: Yes(ends_in(C.last(wc <> wr), ins, PF.ground(tiles, ins, os), M.Coal{})), +ws: Yes(C.stays(wc <> wr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +zc: C.Stop, +zr: +List<C.Stop>, +ze: {C.at_of(zc) == i : Nat}, +zt: Yes(C.route(zc <> zr, False{}, PF.ground(tiles, ins, os), M.Sand{})), +zn: Yes(ends_in(C.last(zc <> zr), ins, PF.ground(tiles, ins, os), M.Sand{})), +zs: Yes(C.stays(zc <> zr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +uc: C.Stop, +ur: +List<C.Stop>, +ue: {C.at_of(uc) == i : Nat}, +ut: Yes(C.route(uc <> ur, True{}, PF.ground(tiles, ins, os), M.Silicon{})), +un: Yes(ends_out(C.last(uc <> ur), os, PF.ground(tiles, ins, os))), +us: Yes(C.stays(uc <> ur, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +b: C.Stop, +rest: +List<C.Stop>, +st: Yes(C.stays(b <> rest, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +p: B.Tile, +ep: TileAt(PF.ground(tiles, ins, os), C.at_of(b), p), +w: Yes(meets(p, ti)), +np: Yes(Bool.not(plain(p)))) ->
+    Bits(Leaky(tiles, ins, os), settled(S.frees(S.ring(S.Cell{g, l}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), S.Cell{g, l}, S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)):
+  some_free(tiles, ins, os, v, a, ok, nv, i, ti, ei, si, g, l, kc, ov, wx, wy, wc, wr, we, wt, wn, ws, zc, zr, ze, zt, zn, zs, uc, ur, ue, ut, un, us, b, rest, st, p, ep, np, w, S.frees(S.ring(S.Cell{g, l}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), {==},
+    meet_hit(tiles, ins, os, v, a, ok, nv, i, ti, ei, S.Cell{g, l}, kc, C.at_of(b), p, ep, stay_head(b, rest, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)), p, ep, st), w, np))
+
+def no_plain(+p: B.Tile, +ti: B.Tile, +si: Yes(PF.sm(ti)), +ts: +List<B.Tile>, +m: Nat, h: How(p, ti, ts, M.Coal{}, m), d: Yes(plain(p)) | Yes(Bool.not(plain(p)))) -> Yes(Bool.not(plain(p))):
+  match d:
+    case Inl{z}:
+      Empty.absurd(Yes(Bool.not(plain(p))), raw_plain(p, ti, si, ts, m, h, S.either(PF.sm(p), PF.nd(p), Yes(PF.sm(p)) | Yes(PF.nd(p)), z, x => Inl{x}, y => Inr{y})))
+    case Inr{z}:
+      z
+
+def begun_how(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +v: S.Cell, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +nv: Yes(S.node_in(tiles, v)), +i: Nat, +ti: B.Tile, +ei: TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti)), +g: Nat, +l: Nat, +kc: Yes(S.corner(ti, S.base_x(tiles), S.base_y(tiles), S.Cell{g, l})), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))), +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))), +wc: C.Stop, +wr: +List<C.Stop>, +we: {C.at_of(wc) == i : Nat}, +wt: Yes(C.route(wc <> wr, False{}, PF.ground(tiles, ins, os), M.Coal{})), +wn: Yes(ends_in(C.last(wc <> wr), ins, PF.ground(tiles, ins, os), M.Coal{})), +ws: Yes(C.stays(wc <> wr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +zc: C.Stop, +zr: +List<C.Stop>, +ze: {C.at_of(zc) == i : Nat}, +zt: Yes(C.route(zc <> zr, False{}, PF.ground(tiles, ins, os), M.Sand{})), +zn: Yes(ends_in(C.last(zc <> zr), ins, PF.ground(tiles, ins, os), M.Sand{})), +zs: Yes(C.stays(zc <> zr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +uc: C.Stop, +ur: +List<C.Stop>, +ue: {C.at_of(uc) == i : Nat}, +ut: Yes(C.route(uc <> ur, True{}, PF.ground(tiles, ins, os), M.Silicon{})), +un: Yes(ends_out(C.last(uc <> ur), os, PF.ground(tiles, ins, os))), +us: Yes(C.stays(uc <> ur, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +b: C.Stop, +rest: +List<C.Stop>, +st: Yes(C.stays(b <> rest, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +p: B.Tile, +ep: TileAt(PF.ground(tiles, ins, os), C.at_of(b), p), hh: How(p, ti, PF.ground(tiles, ins, os), M.Coal{}, C.at_of(b)) & How(p, ti, PF.ground(tiles, ins, os), M.Coal{}, C.at_of(b))) ->
+    Bits(Leaky(tiles, ins, os), settled(S.frees(S.ring(S.Cell{g, l}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), S.Cell{g, l}, S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)):
+  (h1, h2) = hh
+  begun(tiles, ins, os, v, a, ok, nv, i, ti, ei, si, g, l, kc, ov, wx, wy, wc, wr, we, wt, wn, ws, zc, zr, ze, zt, zn, zs, uc, ur, ue, ut, un, us, b, rest, st, p, ep, how_meets(p, ti, si, PF.ground(tiles, ins, os), C.at_of(b), h1), no_plain(p, ti, si, PF.ground(tiles, ins, os), C.at_of(b), h2, Pl.decide(plain(p))))
+
+def begun_from(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +v: S.Cell, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +nv: Yes(S.node_in(tiles, v)), +i: Nat, +ti: B.Tile, +ei: TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti)), +g: Nat, +l: Nat, +kc: Yes(S.corner(ti, S.base_x(tiles), S.base_y(tiles), S.Cell{g, l})), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))), +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))), +wc: C.Stop, +wr: +List<C.Stop>, +we: {C.at_of(wc) == i : Nat}, +wt: Yes(C.route(wc <> wr, False{}, PF.ground(tiles, ins, os), M.Coal{})), +wn: Yes(ends_in(C.last(wc <> wr), ins, PF.ground(tiles, ins, os), M.Coal{})), +ws: Yes(C.stays(wc <> wr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +zc: C.Stop, +zr: +List<C.Stop>, +ze: {C.at_of(zc) == i : Nat}, +zt: Yes(C.route(zc <> zr, False{}, PF.ground(tiles, ins, os), M.Sand{})), +zn: Yes(ends_in(C.last(zc <> zr), ins, PF.ground(tiles, ins, os), M.Sand{})), +zs: Yes(C.stays(zc <> zr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +uc: C.Stop, +ur: +List<C.Stop>, +ue: {C.at_of(uc) == i : Nat}, +ut: Yes(C.route(uc <> ur, True{}, PF.ground(tiles, ins, os), M.Silicon{})), +un: Yes(ends_out(C.last(uc <> ur), os, PF.ground(tiles, ins, os))), +us: Yes(C.stays(uc <> ur, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +b: C.Stop, +rest: +List<C.Stop>, +st: Yes(C.stays(b <> rest, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), m1: (&p: B.Tile -> (TileAt(PF.ground(tiles, ins, os), C.at_of(b), p) & How(p, ti, PF.ground(tiles, ins, os), M.Coal{}, C.at_of(b)))), 
+    m2: (&p: B.Tile -> (TileAt(PF.ground(tiles, ins, os), C.at_of(b), p) & How(p, ti, PF.ground(tiles, ins, os), M.Coal{}, C.at_of(b))))) ->
+    Bits(Leaky(tiles, ins, os), settled(S.frees(S.ring(S.Cell{g, l}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), S.Cell{g, l}, S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)):
+  (+p, x) = m1
+  (+ep, h) = x
+  (+q, y) = m2
+  (+eq, k) = y
+  begun_how(tiles, ins, os, v, a, ok, nv, i, ti, ei, si, g, l, kc, ov, wx, wy, wc, wr, we, wt, wn, ws, zc, zr, ze, zt, zn, zs, uc, ur, ue, ut, un, us, b, rest, st, p, ep, (h, (%tile_is(PF.ground(tiles, ins, os), C.at_of(b), C.at_of(b), p, q, {==}, eq, ep) : How(_, ti, PF.ground(tiles, ins, os), M.Coal{}, C.at_of(b)) k)))
+
+def coal_lone(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +v: S.Cell, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +nv: Yes(S.node_in(tiles, v)), +i: Nat, +ti: B.Tile, +ei: TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti)), +g: Nat, +l: Nat, +kc: Yes(S.corner(ti, S.base_x(tiles), S.base_y(tiles), S.Cell{g, l})), +wc: C.Stop, +we: {C.at_of(wc) == i : Nat}, +wn: Yes(C.enters(ins, PF.ground(tiles, ins, os), M.Coal{}, wc))) -> Empty:
+  port_sm(tiles, PF.apart_pre(B.shift(tiles), PF.outer(ins, os, B.shift(tiles)), a), i, ti, ei, si, x => y => S.item_at(ins, M.Coal{}, x, y),
+    in_port(ins, tiles, PF.ground(tiles, ins, os), M.Coal{}, wc, ti, (%Equal.sym(Nat, C.at_of(wc), i, we) : TileAt(PF.ground(tiles, ins, os), _, ti) up_tile(tiles, ins, os, i, ti, ei)), ok, wn))
+
+def settle_i(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +v: S.Cell, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +nv: Yes(S.node_in(tiles, v)), +i: Nat, +ti: B.Tile, +ei: TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti)), +g: Nat, +l: Nat, +kc: Yes(S.corner(ti, S.base_x(tiles), S.base_y(tiles), S.Cell{g, l})), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))), +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))), +wc: C.Stop, wr: +List<C.Stop>, +we: {C.at_of(wc) == i : Nat}, +wt: Yes(C.route(wc <> wr, False{}, PF.ground(tiles, ins, os), M.Coal{})), +wn: Yes(ends_in(C.last(wc <> wr), ins, PF.ground(tiles, ins, os), M.Coal{})), +ws: Yes(C.stays(wc <> wr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +zc: C.Stop, +zr: +List<C.Stop>, +ze: {C.at_of(zc) == i : Nat}, +zt: Yes(C.route(zc <> zr, False{}, PF.ground(tiles, ins, os), M.Sand{})), +zn: Yes(ends_in(C.last(zc <> zr), ins, PF.ground(tiles, ins, os), M.Sand{})), +zs: Yes(C.stays(zc <> zr, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)))), +uc: C.Stop, +ur: +List<C.Stop>, +ue: {C.at_of(uc) == i : Nat}, +ut: Yes(C.route(uc <> ur, True{}, PF.ground(tiles, ins, os), M.Silicon{})), +un: Yes(ends_out(C.last(uc <> ur), os, PF.ground(tiles, ins, os))), +us: Yes(C.stays(uc <> ur, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles))))) ->
+    Bits(Leaky(tiles, ins, os), settled(S.frees(S.ring(S.Cell{g, l}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), S.Cell{g, l}, S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)):
+  match wr:
+    case Nil{}:
+      Empty.absurd(Bits(Leaky(tiles, ins, os), settled(S.frees(S.ring(S.Cell{g, l}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), S.Cell{g, l}, S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)), coal_lone(tiles, ins, os, v, a, ok, nv, i, ti, ei, si, g, l, kc, wc, we, wn))
+    case Con{+b, +rest}:
+      +s = {Pl.and_l(C.step(PF.ground(tiles, ins, os), M.Coal{}, b, wc), C.route(b <> rest, False{}, PF.ground(tiles, ins, os), M.Coal{}), wt) : Yes(C.step(PF.ground(tiles, ins, os), M.Coal{}, b, wc))}
+      begun_from(tiles, ins, os, v, a, ok, nv, i, ti, ei, si, g, l, kc, ov, wx, wy, wc, b <> rest, we, wt, wn, ws, zc, zr, ze, zt, zn, zs, uc, ur, ue, ut, un, us, b, rest, stay_tail(wc, b <> rest, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles)), ws),
+        coal_from(ti, si, PF.ground(tiles, ins, os), i, up_tile(tiles, ins, os, i, ti, ei), wc, we, b, moves(PF.ground(tiles, ins, os), M.Coal{}, b, wc, s)), coal_from(ti, si, PF.ground(tiles, ins, os), i, up_tile(tiles, ins, os, i, ti, ei), wc, we, b, moves(PF.ground(tiles, ins, os), M.Coal{}, b, wc, s)))
+
+# ---- Every smelter of a print that needs them all ----
+
+def end_in_as(m: Maybe<&2, C.Stop>, +w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +item: M.Item, on: Yes(C.enters_at(m, B.Design{B.Layout{w, h, tiles}, ins, os, grid}, item))) -> Yes(ends_in(m, ins, PF.ground(tiles, ins, os), item)):
+  match m:
+    case None{}:
+      on
+    case Some{a}:
+      on
+
+def end_out_as(m: Maybe<&2, C.Stop>, +w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, on: Yes(C.leaves_at(m, B.Design{B.Layout{w, h, tiles}, ins, os, grid}))) -> Yes(ends_out(m, os, PF.ground(tiles, ins, os))):
+  match m:
+    case None{}:
+      on
+    case Some{a}:
+      on
+
+def lasts(on: Bool, +m: Maybe<&2, C.Stop>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +ts: +List<B.Tile>, +item: M.Item) -> Bool:
+  match on:
+    case False{}:
+      ends_in(m, ins, ts, item)
+    case True{}:
+      ends_out(m, os, ts)
+
+# The list of one item from smelter i on, its first block named.
+def Begins(-tiles: +List<B.Tile>, -ins: +List<P.Inlet>, -os: +List<P.Outlet>, -i: Nat, -on: Bool, -item: M.Item) -> Type:
+  &c: C.Stop -> (&r: +List<C.Stop> -> ({C.at_of(c) == i : Nat} & (Yes(C.route(c <> r, on, PF.ground(tiles, ins, os), item)) & (Yes(lasts(on, C.last(c <> r), ins, os, PF.ground(tiles, ins, os), item)) & Yes(C.stays(c <> r, PF.ground(tiles, ins, os), List.length(&2, B.Tile, B.shift(tiles))))))))
+
+def begins(xs: +List<C.Stop>, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +i: Nat, +on: Bool, +item: M.Item, +f: Yes(C.is_first(C.first(xs), i)), +e: Yes(lasts(on, C.last(xs), ins, os, PF.ground(tiles, ins, os), item)),
+    +r: Yes(C.route(xs, on, PF.ground(tiles, ins, os), item)), +s: Yes(C.stays(xs, PF.ground(tiles, ins, os), List.length(&2, B.Tile, tiles)))) -> Begins(tiles, ins, os, i, on, item):
+  match xs:
+    case Nil{}:
+      Empty.absurd(Begins(tiles, ins, os, i, on, item), A.false_true(f))
+    case Con{+c, +m}:
+      (c, (m, (Equal.cong(C.Stop, Nat, z => C.at_of(z), c, C.Stop{i, Game.East{}, 0n}, C.stop_true(c, C.Stop{i, Game.East{}, 0n}, f)), (r, (e,
+        (%Equal.sym(Nat, List.length(&2, B.Tile, B.shift(tiles)), List.length(&2, B.Tile, tiles), C.shift_len(tiles)) : Yes(C.stays(c <> m, PF.ground(tiles, ins, os), _)) s))))))
+
+def RawList(-d: B.Design, -item: M.Item, -i: Nat) -> Type:
+  &xs: +List<C.Stop> -> Yes(C.brought(d, item, i, xs))
+
+def OutList(-d: B.Design, -i: Nat) -> Type:
+  &xs: +List<C.Stop> -> Yes(C.carried(d, i, xs))
+
+def raw_begins2(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +i: Nat, +item: M.Item, +xs: +List<C.Stop>, +b: Yes(C.brought(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, item, i, xs))) -> Begins(tiles, ins, os, i, False{}, item):
+  +l = {C.is_first(C.first(xs), i) && C.enters_at(C.last(xs), B.Design{B.Layout{w, h, tiles}, ins, os, grid}, item) : Bool}
+  +r = {C.route(xs, False{}, C.places(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), item) && C.stays(xs, C.places(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), C.own(B.Design{B.Layout{w, h, tiles}, ins, os, grid})) : Bool}
+  begins(xs, tiles, ins, os, i, False{}, item, Pl.and_l(C.is_first(C.first(xs), i), C.enters_at(C.last(xs), B.Design{B.Layout{w, h, tiles}, ins, os, grid}, item), Pl.and_l(l, r, b)),
+    end_in_as(C.last(xs), w, h, tiles, ins, os, grid, item, Pl.and_r(C.is_first(C.first(xs), i), C.enters_at(C.last(xs), B.Design{B.Layout{w, h, tiles}, ins, os, grid}, item), Pl.and_l(l, r, b))),
+    Pl.and_l(C.route(xs, False{}, C.places(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), item), C.stays(xs, C.places(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), C.own(B.Design{B.Layout{w, h, tiles}, ins, os, grid})), Pl.and_r(l, r, b)),
+    Pl.and_r(C.route(xs, False{}, C.places(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), item), C.stays(xs, C.places(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), C.own(B.Design{B.Layout{w, h, tiles}, ins, os, grid})), Pl.and_r(l, r, b)))
+
+def out_begins2(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +i: Nat, +xs: +List<C.Stop>, +b: Yes(C.carried(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, i, xs))) -> Begins(tiles, ins, os, i, True{}, M.Silicon{}):
+  +l = {C.is_first(C.first(xs), i) && C.leaves_at(C.last(xs), B.Design{B.Layout{w, h, tiles}, ins, os, grid}) : Bool}
+  +r = {C.route(xs, True{}, C.places(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), M.Silicon{}) && C.stays(xs, C.places(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), C.own(B.Design{B.Layout{w, h, tiles}, ins, os, grid})) : Bool}
+  begins(xs, tiles, ins, os, i, True{}, M.Silicon{}, Pl.and_l(C.is_first(C.first(xs), i), C.leaves_at(C.last(xs), B.Design{B.Layout{w, h, tiles}, ins, os, grid}), Pl.and_l(l, r, b)),
+    end_out_as(C.last(xs), w, h, tiles, ins, os, grid, Pl.and_r(C.is_first(C.first(xs), i), C.leaves_at(C.last(xs), B.Design{B.Layout{w, h, tiles}, ins, os, grid}), Pl.and_l(l, r, b))),
+    Pl.and_l(C.route(xs, True{}, C.places(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), M.Silicon{}), C.stays(xs, C.places(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), C.own(B.Design{B.Layout{w, h, tiles}, ins, os, grid})), Pl.and_r(l, r, b)),
+    Pl.and_r(C.route(xs, True{}, C.places(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), M.Silicon{}), C.stays(xs, C.places(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), C.own(B.Design{B.Layout{w, h, tiles}, ins, os, grid})), Pl.and_r(l, r, b)))
+
+def raw_begins(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +i: Nat, +item: M.Item, x: RawList(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, item, i)) -> Begins(tiles, ins, os, i, False{}, item):
+  (+xs, b) = x
+  raw_begins2(w, h, tiles, ins, os, grid, i, item, xs, b)
+
+def out_begins(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +i: Nat, x: OutList(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, i)) -> Begins(tiles, ins, os, i, True{}, M.Silicon{}):
+  (+xs, b) = x
+  out_begins2(w, h, tiles, ins, os, grid, i, xs, b)
+
+def get_lt(us: +List<B.Tile>, i: Nat, +t: B.Tile, +e: TileAt(us, i, t)) -> Yes(Nat.is_lt(i, List.length(&2, B.Tile, us))):
+  match us i:
+    case Nil{} i:
+      get_nil(i, t, Yes(Nat.is_lt(i, 0n)), e)
+    case Con{+u, +r} 0n:
+      {==}
+    case Con{+u, +r} 1n+j:
+      get_lt(r, j, t, e)
+
+def listed_i(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +q: Rate.Request, +lg: Yes(B.legal(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, q)), +nc: Yes(Bool.not(C.crossed(B.Design{B.Layout{w, h, tiles}, ins, os, grid}))), +hk: Yes(Nat.is_le(S.smelters_of(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), C.makers(B.Design{B.Layout{w, h, tiles}, ins, os, grid}))), +i: Nat, +ti: B.Tile, +ei: TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti))) -> C.Chained(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, i):
+  C.chained(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, q, i, lg, C.tidy_uncrossed(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, q, lg, nc), all_makers(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, hk, i,
+    (%C.shift_len(tiles) : Yes(Nat.is_lt(i, _)) get_lt(B.shift(tiles), i, ti, ei)),
+    (%Equal.sym(Maybe<&2, B.Tile>, List.get(&2, B.Tile, PF.ground(tiles, ins, os), i), Some{ti}, up_tile(tiles, ins, os, i, ti, ei)) : Yes(PF.sm_of(_)) si)))
+
+def settle_3(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +v: S.Cell, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +nv: Yes(S.node_in(tiles, v)), +i: Nat, +ti: B.Tile, +ei: TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti)), +g: Nat, +l: Nat, +kc: Yes(S.corner(ti, S.base_x(tiles), S.base_y(tiles), S.Cell{g, l})), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))), +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))), x: Begins(tiles, ins, os, i, False{}, M.Coal{}), y: Begins(tiles, ins, os, i, False{}, M.Sand{}),
+    z: Begins(tiles, ins, os, i, True{}, M.Silicon{})) -> Bits(Leaky(tiles, ins, os), settled(S.frees(S.ring(S.Cell{g, l}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), S.Cell{g, l}, S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)):
+  (+wc, x1) = x
+  (+wr, x2) = x1
+  (+we, x3) = x2
+  (+wt, x4) = x3
+  (+wn, ws) = x4
+  (+zc, y1) = y
+  (+zr, y2) = y1
+  (+ze, y3) = y2
+  (+zt, y4) = y3
+  (+zn, zs) = y4
+  (+uc, z1) = z
+  (+ur, z2) = z1
+  (+ue, z3) = z2
+  (+ut, z4) = z3
+  (+un, us) = z4
+  settle_i(tiles, ins, os, v, a, ok, nv, i, ti, ei, si, g, l, kc, ov, wx, wy, wc, wr, we, wt, wn, ws, zc, zr, ze, zt, zn, zs, uc, ur, ue, ut, un, us)
+
+def settle_2(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +v: S.Cell, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +nv: Yes(S.node_in(tiles, v)), +i: Nat, +ti: B.Tile, +ei: TileAt(B.shift(tiles), i, ti), +si: Yes(PF.sm(ti)), +g: Nat, +l: Nat, +kc: Yes(S.corner(ti, S.base_x(tiles), S.base_y(tiles), S.Cell{g, l})), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))), +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))), x: C.Chained(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, i)) -> Bits(Leaky(tiles, ins, os), settled(S.frees(S.ring(S.Cell{g, l}), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), S.Cell{g, l}, S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)):
+  (c, x1) = x
+  (s, o) = x1
+  settle_3(tiles, ins, os, v, a, ok, nv, i, ti, ei, si, g, l, kc, ov, wx, wy, raw_begins(w, h, tiles, ins, os, grid, i, M.Coal{}, c), raw_begins(w, h, tiles, ins, os, grid, i, M.Sand{}, s), out_begins(w, h, tiles, ins, os, grid, i, o))
+
+def corner_sm(t: B.Tile, +p: Nat, +q: Nat, c: S.Cell, h: Yes(S.corner(t, p, q, c))) -> Yes(PF.sm(t)):
+  match t c:
+    case B.Tile{+b, +x, +y, r, s, o, ls} S.Cell{+g, +l}:
+      Pl.and_l(PF.smelts(b), Nat.is_eq(x, Nat.add(p, g)) && Nat.is_eq(y, Nat.add(q, l)), h)
+
+def settle_1(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +q: Rate.Request, +lg: Yes(B.legal(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, q)), +nc: Yes(Bool.not(C.crossed(B.Design{B.Layout{w, h, tiles}, ins, os, grid}))), +hk: Yes(Nat.is_le(S.smelters_of(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), C.makers(B.Design{B.Layout{w, h, tiles}, ins, os, grid}))), +v: S.Cell, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +nv: Yes(S.node_in(tiles, v)), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))), +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))), s: S.Cell, at: Placed(B.shift(tiles), S.base_x(tiles), S.base_y(tiles), s)) ->
+    Bits(Leaky(tiles, ins, os), settled(S.frees(S.ring(s), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), s, S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)):
+  match s:
+    case S.Cell{+g, +l}:
+      (+i, h1) = at
+      (+ti, h2) = h1
+      (+ei, +kc) = h2
+      +si = {corner_sm(ti, S.base_x(tiles), S.base_y(tiles), S.Cell{g, l}, kc) : Yes(PF.sm(ti))}
+      settle_2(w, h, tiles, ins, os, grid, v, a, ok, nv, i, ti, ei, si, g, l, kc, ov, wx, wy, listed_i(w, h, tiles, ins, os, grid, q, lg, nc, hk, i, ti, ei, si))
+
+def bits_and(-z: Type, a: Bool, -b: Bool, x: Bits(z, a), y: Bits(z, b)) -> Bits(z, a && b):
+  match x y:
+    case Inl{l} y:
+      Inl{l}
+    case Inr{r} Inl{l}:
+      Inl{l}
+    case Inr{r} Inr{t}:
+      Inr{Pl.and_i(a, b, r, t)}
+
+def settle_all(qs: +List<S.Cell>, +w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +q: Rate.Request, +lg: Yes(B.legal(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, q)), +nc: Yes(Bool.not(C.crossed(B.Design{B.Layout{w, h, tiles}, ins, os, grid}))), +hk: Yes(Nat.is_le(S.smelters_of(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), C.makers(B.Design{B.Layout{w, h, tiles}, ins, os, grid}))), +v: S.Cell, +a: Yes(B.apart(PF.ground(tiles, ins, os))), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +nv: Yes(S.node_in(tiles, v)), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))), +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))), +e: Yes(S.every(qs, B.shift(tiles), S.base_x(tiles), S.base_y(tiles)))) ->
+    Bits(Leaky(tiles, ins, os), all_settled(qs, S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)):
+  match qs:
+    case Nil{}:
+      Inr{{==}}
+    case Con{+s, +r}:
+      bits_and(Leaky(tiles, ins, os), settled(S.frees(S.ring(s), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), s, S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), all_settled(r, S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v),
+        settle_1(w, h, tiles, ins, os, grid, q, lg, nc, hk, v, a, ok, nv, ov, wx, wy, s, corner_tile(B.shift(tiles), S.base_x(tiles), S.base_y(tiles), s, Pl.and_l(S.corner_at(B.shift(tiles), S.base_x(tiles), S.base_y(tiles), s), S.every(r, B.shift(tiles), S.base_x(tiles), S.base_y(tiles)), e))),
+        settle_all(r, w, h, tiles, ins, os, grid, q, lg, nc, hk, v, a, ok, nv, ov, wx, wy, Pl.and_r(S.corner_at(B.shift(tiles), S.base_x(tiles), S.base_y(tiles), s), S.every(r, B.shift(tiles), S.base_x(tiles), S.base_y(tiles)), e)))
+
+# ---- The scan with this rule ----
+# spare: the drawings with room for a node and two ports. Each is tried in every box of the area.
+
+def good_two(+w: Nat, +h: Nat, +ss: +List<S.Cell>, +v: S.Cell) -> Bool:
+  Nat.is_le(2n, S.len(S.rims(S.cells(w, h), w, h, ss, v))) && all_settled(ss, w, h, ss, v)
+
+def none_two(vs: +List<S.Cell>, +w: Nat, +h: Nat, +ss: +List<S.Cell>) -> Bool:
+  match vs:
+    case Nil{}:
+      True{}
+    case Con{+v, r}:
+      (S.taken(ss, v) || Bool.not(good_two(w, h, ss, v))) && none_two(r, w, h, ss)
+
+def within(ss: +List<S.Cell>, +cs: +List<S.Cell>) -> Bool:
+  match ss:
+    case Nil{}:
+      True{}
+    case Con{s, r}:
+      S.has(cs, s) && within(r, cs)
+
+def shut(+w: Nat, +h: Nat, +left: +List<S.Drawing>, +ss: +List<S.Cell>) -> Bool:
+  Bool.not(within(ss, S.cells(A.pred(w), A.pred(h)))) || (none_two(S.cells(w, h), w, h, ss) || S.listed(left, ss))
+
+def shut_boxes(bs: +List<S.Cell>, +areas: +List<Nat>, +left: +List<S.Drawing>, +ss: +List<S.Cell>) -> Bool:
+  match bs:
+    case Nil{}:
+      True{}
+    case Con{S.Cell{+w, +h}, r}:
+      (Bool.not(B.has_nat(areas, Nat.mul(w, h))) || shut(w, h, left, ss)) && shut_boxes(r, areas, left, ss)
+
+def shut_all(ds: +List<S.Drawing>, +top: Nat, +areas: +List<Nat>, +left: +List<S.Drawing>) -> Bool:
+  match ds:
+    case Nil{}:
+      True{}
+    case Con{S.Drawing{+ss}, r}:
+      shut_boxes(S.cells(top, top), areas, left, ss) && shut_all(r, top, areas, left)
+
+def open_box(+areas: +List<Nat>, +left: +List<S.Drawing>, +ss: +List<S.Cell>, b: S.Cell) -> Bool:
+  match b:
+    case S.Cell{+w, +h}:
+      Bool.not(B.has_nat(areas, Nat.mul(w, h))) || shut(w, h, left, ss)
+
+def none_two_at(vs: +List<S.Cell>, +w: Nat, +h: Nat, +ss: +List<S.Cell>, +v: S.Cell, y: Yes(S.has(vs, v)), +n: Yes(none_two(vs, w, h, ss))) -> Yes(S.taken(ss, v) || Bool.not(good_two(w, h, ss, v))):
+  match vs:
+    case Nil{}:
+      Empty.absurd(Yes(S.taken(ss, v) || Bool.not(good_two(w, h, ss, v))), A.false_true(y))
+    case Con{+u, +r}:
+      +a = {S.taken(ss, u) || Bool.not(good_two(w, h, ss, u)) : Bool}
+      S.either(S.same(u, v), S.has(r, v), Yes(S.taken(ss, v) || Bool.not(good_two(w, h, ss, v))), y,
+        +e => (%S.same_eq(u, v, e) : Yes(S.taken(ss, _) || Bool.not(good_two(w, h, ss, _))) Pl.and_l(a, none_two(r, w, h, ss), n)),
+        z => none_two_at(r, w, h, ss, v, z, Pl.and_r(a, none_two(r, w, h, ss), n)))
+
+def here_box(+areas: +List<Nat>, +left: +List<S.Drawing>, +ss: +List<S.Cell>, +a: S.Cell, +b: S.Cell, +e: Yes(S.same(a, b)), y: Yes(open_box(areas, left, ss, a))) -> Yes(open_box(areas, left, ss, b)):
+  %S.same_eq(a, b, e) : Yes(open_box(areas, left, ss, _))
+  y
+
+def shut_at(bs: +List<S.Cell>, +areas: +List<Nat>, +left: +List<S.Drawing>, +ss: +List<S.Cell>, +w: Nat, +h: Nat, y: Yes(S.has(bs, S.Cell{w, h})), +m: Yes(B.has_nat(areas, Nat.mul(w, h))), +n: Yes(shut_boxes(bs, areas, left, ss))) -> Yes(shut(w, h, left, ss)):
+  match bs:
+    case Nil{}:
+      Empty.absurd(Yes(shut(w, h, left, ss)), A.false_true(y))
+    case Con{S.Cell{+i, +j}, +r}:
+      +a = {Bool.not(B.has_nat(areas, Nat.mul(i, j))) || shut(i, j, left, ss) : Bool}
+      S.either(S.same(S.Cell{i, j}, S.Cell{w, h}), S.has(r, S.Cell{w, h}), Yes(shut(w, h, left, ss)), y,
+        +e => S.second(B.has_nat(areas, Nat.mul(w, h)), shut(w, h, left, ss), here_box(areas, left, ss, S.Cell{i, j}, S.Cell{w, h}, e, Pl.and_l(a, shut_boxes(r, areas, left, ss), n)), m),
+        z => shut_at(r, areas, left, ss, w, h, z, m, Pl.and_r(a, shut_boxes(r, areas, left, ss), n)))
+
+def cells_same(a: +List<S.Cell>, b: +List<S.Cell>, +e: Yes(S.same_cells(a, b))) -> {a == b : +List<S.Cell>}:
+  match a b:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{d, s}:
+      Empty.absurd({Nil{} == (d <> s) : +List<S.Cell>}, A.false_true(e))
+    case Con{c, r} Nil{}:
+      Empty.absurd({(c <> r) == Nil{} : +List<S.Cell>}, A.false_true(e))
+    case Con{+c, +r} Con{+d, +s}:
+      %S.same_eq(c, d, Pl.and_l(S.same(c, d), S.same_cells(r, s), e)) : {(c <> r) == (_ <> s) : +List<S.Cell>}
+      %cells_same(r, s, Pl.and_r(S.same(c, d), S.same_cells(r, s), e)) : {(c <> r) == (c <> _) : +List<S.Cell>}
+      {==}
+
+def shut_for(ds: +List<S.Drawing>, +top: Nat, +areas: +List<Nat>, +left: +List<S.Drawing>, +ss: +List<S.Cell>, y: Yes(S.listed(ds, ss)), +n: Yes(shut_all(ds, top, areas, left))) -> Yes(shut_boxes(S.cells(top, top), areas, left, ss)):
+  match ds:
+    case Nil{}:
+      Empty.absurd(Yes(shut_boxes(S.cells(top, top), areas, left, ss)), A.false_true(y))
+    case Con{S.Drawing{+cs}, +r}:
+      S.either(S.same_cells(cs, ss), S.listed(r, ss), Yes(shut_boxes(S.cells(top, top), areas, left, ss)), y,
+        +e => (%cells_same(cs, ss, e) : Yes(shut_boxes(S.cells(top, top), areas, left, _)) Pl.and_l(shut_boxes(S.cells(top, top), areas, left, cs), shut_all(r, top, areas, left), n)),
+        z => shut_for(r, top, areas, left, ss, z, Pl.and_r(shut_boxes(S.cells(top, top), areas, left, cs), shut_all(r, top, areas, left), n)))
+
+# The drawing of a print lies in its box.
+def within_more(ss: +List<S.Cell>, +c: S.Cell, +cs: +List<S.Cell>, +h: Yes(within(ss, cs))) -> Yes(within(ss, c <> cs)):
+  match ss:
+    case Nil{}:
+      {==}
+    case Con{+s, +r}:
+      Pl.and_i(S.same(c, s) || S.has(cs, s), within(r, c <> cs), PF.or_r(S.same(c, s), S.has(cs, s), Pl.and_l(S.has(cs, s), within(r, cs), h)), within_more(r, c, cs, Pl.and_r(S.has(cs, s), within(r, cs), h)))
+
+def within_self(cs: +List<S.Cell>) -> Yes(within(cs, cs)):
+  match cs:
+    case Nil{}:
+      {==}
+    case Con{+c, +r}:
+      Pl.and_i(S.same(c, c) || S.has(r, c), within(r, c <> r), PF.or_l(S.same(c, c), S.has(r, c), same_self(c)), within_more(r, c, r, within_self(r)))
+
+def within_keep(b: Bool, +c: S.Cell, +acc: +List<S.Cell>, +cs: +List<S.Cell>, +x: Yes(S.has(cs, c)), +y: Yes(within(acc, cs))) -> Yes(within(S.keep(b, c, acc), cs)):
+  match b:
+    case True{}:
+      Pl.and_i(S.has(cs, c), within(acc, cs), x, y)
+    case False{}:
+      y
+
+def within_gather(qs: +List<S.Cell>, +us: +List<B.Tile>, +p: Nat, +q: Nat, +acc: +List<S.Cell>, +cs: +List<S.Cell>, +x: Yes(within(qs, cs)), +y: Yes(within(acc, cs))) -> Yes(within(S.gather(qs, us, p, q, acc), cs)):
+  match qs:
+    case Nil{}:
+      y
+    case Con{+c, +r}:
+      within_gather(r, us, p, q, S.keep(S.corner_at(us, p, q, c), c, acc), cs, Pl.and_r(S.has(cs, c), within(r, cs), x), within_keep(S.corner_at(us, p, q, c), c, acc, cs, Pl.and_l(S.has(cs, c), within(r, cs), x), y))
+
+def within_box(+tiles: +List<B.Tile>) -> Yes(within(S.drawing(tiles), S.cells(A.pred(S.box_w(tiles)), A.pred(S.box_h(tiles))))):
+  +cs = {S.cells(A.pred(S.box_w(tiles)), A.pred(S.box_h(tiles))) : +List<S.Cell>}
+  within_gather(cs, B.shift(tiles), S.base_x(tiles), S.base_y(tiles), Nil{}, cs, within_self(cs), {==})
+
+# A print whose drawing is on the spare list, with a node at v and every smelter settled.
+def shut_in(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +areas: +List<Nat>, +left: +List<S.Drawing>, +v: S.Cell, +n: Yes(S.node_in(tiles, v)), +i: Yes(S.has(S.cells(S.box_w(tiles), S.box_h(tiles)), v)), +a: Yes(B.apart(B.shift(tiles))),
+    +two: Yes(Nat.is_le(2n, S.len(S.rims(S.cells(S.box_w(tiles), S.box_h(tiles)), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)))), +y: Yes(shut(S.box_w(tiles), S.box_h(tiles), left, S.drawing(tiles))), al: Yes(all_settled(S.drawing(tiles), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v))) -> Yes(S.listed(left, S.drawing(tiles))):
+  +g = {none_two(S.cells(S.box_w(tiles), S.box_h(tiles)), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles)) : Bool}
+  PF.or_no(g, S.listed(left, S.drawing(tiles)), Pl.not_i(g, +z =>
+    S.either(S.taken(S.drawing(tiles), v), Bool.not(good_two(S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v)), Empty, none_two_at(S.cells(S.box_w(tiles), S.box_h(tiles)), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v, i, z), m => S.node_free(tiles, v, a, n, m),
+      m => Pl.not_yes(good_two(S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), m, Pl.and_i(Nat.is_le(2n, S.len(S.rims(S.cells(S.box_w(tiles), S.box_h(tiles)), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v))), all_settled(S.drawing(tiles), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), two, al)))),
+    S.second(within(S.drawing(tiles), S.cells(A.pred(S.box_w(tiles)), A.pred(S.box_h(tiles)))), g || S.listed(left, S.drawing(tiles)), y, within_box(tiles)))
+
+def box_shut(+tiles: +List<B.Tile>, +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +areas: +List<Nat>, +spare: +List<S.Drawing>, +left: +List<S.Drawing>, +sh: Yes(shut_all(spare, top, areas, left)), +on: Yes(S.listed(spare, S.drawing(tiles))),
+    +wx: Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles)))), +wy: Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles)))),
+    +m: Yes(B.has_nat(areas, PF.area_of(B.bounds(tiles)))), +z: Yes(Nat.is_le(PF.area_of(B.bounds(tiles)), 27n))) -> Yes(shut(S.box_w(tiles), S.box_h(tiles), left, S.drawing(tiles))):
+  +w = {S.box_w(tiles) : Nat}
+  +h = {S.box_h(tiles) : Nat}
+  +b = {B.bounds(tiles) : B.Bounds}
+  +w2 = {S.two_side(b, Pl.X{}, wx) : Yes(Nat.is_le(2n, w))}
+  +h2 = {S.two_side(b, Pl.Y{}, wy) : Yes(Nat.is_le(2n, h))}
+  +ar = {(%Equal.sym(Nat, Nat.mul(w, h), PF.area_of(b), PF.area_sides(b)) : {Nat.is_le(_, 27n) == True{} : Bool} z) : Yes(Nat.is_le(Nat.mul(w, h), 27n))}
+  shut_at(S.cells(top, top), areas, left, S.drawing(tiles), w, h,
+    S.in_cells(top, top, w, h, A.lt_le_trans(0n, 2n, w, {==}, w2), A.le_trans(w, 13n, top, S.side_small(w, h, ar, h2, A.le_or_gt(w, 13n)), tt), A.lt_le_trans(0n, 2n, h, {==}, h2),
+      A.le_trans(h, 13n, top, S.side_small(h, w, (%A.mul_comm(w, h) : {Nat.is_le(_, 27n) == True{} : Bool} ar), w2, A.le_or_gt(h, 13n)), tt)),
+    (%Equal.sym(Nat, Nat.mul(w, h), PF.area_of(b), PF.area_sides(b)) : {B.has_nat(areas, _) == True{} : Bool} m), shut_for(spare, top, areas, left, S.drawing(tiles), on, sh))
+
+# ---- From the limits of units to smelters ----
+
+# These two are Final.units and Top.From of claude/bend-rate, word for word: one unit is 0.15
+# silicon a second.
+def thrice(+p: Nat) -> Nat:
+  Nat.add(p, Nat.mul(2n, 1n+p))
+
+def units_of(w: Rate.Rate) -> Nat:
+  match w:
+    case Rate.Rate{0n, p}:
+      1n
+    case Rate.Rate{1n+a, +p}:
+      F.ceil(Nat.mul(1n+a, 20n), thrice(p))
+
+def units(q: Rate.Request) -> Nat:
+  match q:
+    case Rate.Request{w, c, s}:
+      units_of(w)
+
+def From(+u: Nat, +a: Nat) -> Type:
+  @q:Rate.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> Yes(Nat.is_lt(0n, n)) -> Yes(Nat.is_le(u, units(M.split(q, Nat.sub(n, 1n))))) ->
+    L.works(q, d, n) -> Yes(Nat.is_le(a, F.area(d)))
+
+def less_one(k: Nat) -> {Nat.sub(1n+k, 1n) == k : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+j:
+      {==}
+
+def halve(+a: Nat, +b: Nat, +h: Yes(Nat.is_le(Nat.add(a, a), Nat.add(b, b))), d: Yes(Nat.is_le(a, b)) | Yes(Nat.is_lt(b, a))) -> Yes(Nat.is_le(a, b)):
+  match d:
+    case Inl{z}:
+      z
+    case Inr{+z}:
+      Empty.absurd(Yes(Nat.is_le(a, b)), A.lt_not_le(Nat.add(b, b), Nat.add(a, a),
+        A.lt_le_trans(Nat.add(b, b), Nat.add(a, b), Nat.add(a, a), A.add_lt_add_r(b, a, b, z), A.add_le_add_l(a, b, a, A.lt_le(b, a, z))), h))
+
+# Twice (10 m) (3 v) is (60 u) n m for v = n u.
+def sixty(+u: Nat, +n: Nat, +m: Nat) -> {Nat.mul(Nat.mul(Nat.mul(60n, u), n), m) == Nat.mul(2n, Nat.mul(Nat.mul(10n, m), Nat.mul(3n, Nat.mul(n, u)))) : Nat}:
+  +v = {Nat.mul(n, u) : Nat}
+  Equal.trans(Nat, Nat.mul(Nat.mul(Nat.mul(60n, u), n), m), Nat.mul(m, Nat.mul(60n, v)), Nat.mul(2n, Nat.mul(Nat.mul(10n, m), Nat.mul(3n, v))),
+    (%Equal.sym(Nat, Nat.mul(Nat.mul(60n, u), n), Nat.mul(60n, Nat.mul(u, n)), A.mul_assoc(60n, u, n)) : {Nat.mul(_, m) == Nat.mul(m, Nat.mul(60n, v)) : Nat}
+     %A.mul_comm(n, u) : {Nat.mul(Nat.mul(60n, _), m) == Nat.mul(m, Nat.mul(60n, v)) : Nat} A.mul_comm(Nat.mul(60n, v), m)),
+    Equal.sym(Nat, Nat.mul(2n, Nat.mul(Nat.mul(10n, m), Nat.mul(3n, v))), Nat.mul(m, Nat.mul(60n, v)),
+      (%A.mul_assoc(2n, Nat.mul(10n, m), Nat.mul(3n, v)) : {_ == Nat.mul(m, Nat.mul(60n, v)) : Nat}
+       %A.mul_assoc(2n, 10n, m) : {Nat.mul(_, Nat.mul(3n, v)) == Nat.mul(m, Nat.mul(60n, v)) : Nat}
+       %A.mul_comm(m, 20n) : {Nat.mul(_, Nat.mul(3n, v)) == Nat.mul(m, Nat.mul(60n, v)) : Nat}
+       %Equal.sym(Nat, Nat.mul(Nat.mul(m, 20n), Nat.mul(3n, v)), Nat.mul(m, Nat.mul(20n, Nat.mul(3n, v))), A.mul_assoc(m, 20n, Nat.mul(3n, v))) : {_ == Nat.mul(m, Nat.mul(60n, v)) : Nat}
+       %A.mul_assoc(20n, 3n, v) : {Nat.mul(m, _) == Nat.mul(m, Nat.mul(60n, v)) : Nat} {==})))
+
+def double(+a: Nat) -> {Nat.mul(a, 40n) == Nat.add(Nat.mul(a, 20n), Nat.mul(a, 20n)) : Nat}:
+  A.mul_add(a, 20n, 20n)
+
+# m makers in each of n copies make at most 10 m units a copy.
+def units_cap(+a: Nat, +p: Nat, +e: Nat, +m: Nat, +h: Yes(Nat.is_le(Nat.mul(1n+a, 40n), Nat.mul(Nat.mul(Nat.mul(60n, 1n+p), 1n+e), m)))) -> Yes(Nat.is_le(units_of(Rate.Rate{1n+a, Nat.add(p, Nat.mul(e, 1n+p))}), Nat.mul(10n, m))):
+  +r = {Nat.mul(Nat.mul(10n, m), Nat.mul(3n, Nat.mul(1n+e, 1n+p))) : Nat}
+  +x = {Nat.mul(1n+a, 20n) : Nat}
+  F.ceil_least(x, thrice(Nat.add(p, Nat.mul(e, 1n+p))), Nat.mul(10n, m), halve(x, r,
+    (%double(1n+a) : Yes(Nat.is_le(_, Nat.add(r, r)))
+     %A.add_zero(r) : Yes(Nat.is_le(Nat.mul(1n+a, 40n), Nat.add(r, _)))
+     %sixty(1n+p, 1n+e, m) : Yes(Nat.is_le(Nat.mul(1n+a, 40n), _)) h), A.le_or_gt(x, r)))
+
+def tens(+j: Nat, +m: Nat, +u: Nat, +x: Yes(Nat.is_le(1n+Nat.mul(10n, j), u)), +y: Yes(Nat.is_le(u, Nat.mul(10n, m))), d: Yes(Nat.is_le(1n+j, m)) | Yes(Nat.is_lt(m, 1n+j))) -> Yes(Nat.is_le(1n+j, m)):
+  match d:
+    case Inl{z}:
+      z
+    case Inr{+z}:
+      Empty.absurd(Yes(Nat.is_le(1n+j, m)), A.lt_not_le(Nat.mul(10n, j), 1n+Nat.mul(10n, j), A.lt_succ(Nat.mul(10n, j)),
+        A.le_trans(1n+Nat.mul(10n, j), Nat.mul(10n, m), Nat.mul(10n, j), A.le_trans(1n+Nat.mul(10n, j), u, Nat.mul(10n, m), x, y), A.mul_le_mul_l(10n, m, j, PF.lt_succ_e(m, j, z)))))
+
+def makers_need(q: Rate.Request, n: Nat, +m: Nat, +j: Nat, want: Y.Wants(q), pn: Yes(Nat.is_lt(0n, n)), +big: Yes(Nat.is_le(1n+Nat.mul(10n, j), units(M.split(q, Nat.sub(n, 1n))))), am: Yes(H.ample(Rate.per_tick(T.wanted_of(q)), n, m))) -> Yes(Nat.is_le(1n+j, m)):
+  match q n:
+    case Rate.Request{Rate.Rate{0n, p}, c, s} n:
+      Empty.absurd(Yes(Nat.is_le(1n+j, m)), A.false_true(want))
+    case Rate.Request{w, c, s} 0n:
+      Empty.absurd(Yes(Nat.is_le(1n+j, m)), A.false_true(pn))
+    case Rate.Request{Rate.Rate{1n++a, +p}, +c, +s} 1n++e:
+      tens(j, m, units_of(Rate.Rate{1n+a, Nat.add(p, Nat.mul(e, 1n+p))}), (%less_one(e) : Yes(Nat.is_le(1n+Nat.mul(10n, j), units_of(Rate.Rate{1n+a, Nat.add(p, Nat.mul(_, 1n+p))}))) big),
+        units_cap(a, p, e, m, am), A.le_or_gt(1n+j, m))
+
+def lit_more(p: B.Part, +a: Nat, r: +List<B.Part>, h: Yes(Nat.is_le(a, PF.lit_ovens(r)))) -> Yes(Nat.is_le(Nat.add(M.ones(C.lit(Some{p})), a), PF.lit_ovens(p <> r))):
+  match p:
+    case B.Oven{True{}, g, f, ne}:
+      h
+    case B.Oven{False{}, g, f, ne}:
+      h
+    case B.Track{a0, a1, a2, a3, a4}:
+      h
+    case B.Hub{a0}:
+      h
+    case B.Cross{a0}:
+      h
+    case B.Span{a0, a1, a2, a3, a4}:
+      h
+    case B.Gate{a0, a1, a2}:
+      h
+    case B.Lifter{a0, a1, a2}:
+      h
+    case B.Stack{a0, a1, a2}:
+      h
+    case B.Sink{}:
+      h
+    case B.Fixed{}:
+      h
+
+def lits_pf(ps: +List<B.Part>, j: Nat) -> Yes(Nat.is_le(C.lits(ps, j), PF.lit_ovens(ps))):
+  match ps j:
+    case Nil{} 0n:
+      {==}
+    case Con{+p, +r} 0n:
+      A.zero_le(PF.lit_ovens(p <> r))
+    case Nil{} 1n+k:
+      {==}
+    case Con{+p, +r} 1n++k:
+      lit_more(p, C.lits(r, k), r, lits_pf(r, k))
+
+def plant_pf(p: B.Plant) -> {PF.lit_ovens(H.parts_of(p)) == PF.lit_plant(p) : Nat}:
+  match p:
+    case B.Plant{ps, fs}:
+      {==}
+
+def makers_pf(+d: B.Design) -> Yes(Nat.is_le(C.makers(d), PF.powered(d))):
+  %plant_pf(B.compile(B.job(d))) : Yes(Nat.is_le(C.makers(d), _))
+  A.le_trans(C.makers(d), C.lits(C.parts(d), C.own(d)), PF.lit_ovens(C.parts(d)), C.count_lit(d, C.own(d)), lits_pf(C.parts(d), C.own(d)))
+
+# ---- What is left open ----
+
+def Leaking(d: B.Design) -> Type:
+  match d:
+    case B.Design{B.Layout{w, h, tiles}, ins, os, grid}:
+      Leaky(tiles, ins, os)
+
+# Every smelter of d is needed: one less cannot make the share of one of n copies.
+def All_needed(+q: Rate.Request, +d: B.Design, +n: Nat) -> Data:
+  Yes(Nat.is_le(1n+Nat.mul(10n, A.pred(S.smelters_of(d))), units(M.split(q, Nat.sub(n, 1n)))))
+
+# If every smelter is needed, none is served by an unset unloader alone that also stands on an outlet.
+def NoLeak() -> Type:
+  @q:Rate.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> Yes(Nat.is_lt(0n, n)) -> All_needed(q, d, n) -> L.works(q, d, n) -> Leaking(d) -> Empty
+
+# Nor has it an inlet above 11 a second on a phase conveyor linked to the place two tiles outside (Chain.crossed).
+def NoCross() -> Type:
+  @q:Rate.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> Yes(Nat.is_lt(0n, n)) -> All_needed(q, d, n) -> L.works(q, d, n) -> Yes(C.crossed(d)) -> Empty
+
+# The ten drawings of S.left_22, in 11x2 and 2x11.
+def Last() -> Type:
+  @q:Rate.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> Yes(Nat.is_lt(0n, n)) -> All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(S.left_22(), S.drawing_of(d))) -> Empty
+
+# ---- The drawings of a print that needs all of its smelters ----
+
+def bits_map(-z: Type, -a: Bool, -b: Bool, h: Bits(z, a), f: Yes(a) -> Yes(b)) -> Bits(z, b):
+  match h:
+    case Inl{x}:
+      Inl{x}
+    case Inr{y}:
+      Inr{f(y)}
+
+def left_in(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +q: Rate.Request, +lg: Yes(B.legal(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, q)), +nc: Yes(Bool.not(C.crossed(B.Design{B.Layout{w, h, tiles}, ins, os, grid}))), +hk: Yes(Nat.is_le(S.smelters_of(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), C.makers(B.Design{B.Layout{w, h, tiles}, ins, os, grid}))), +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +areas: +List<Nat>, +spare: +List<S.Drawing>, +left: +List<S.Drawing>, +sh: Yes(shut_all(spare, top, areas, left)), +on: Yes(S.listed(spare, S.drawing(tiles))), +a: Yes(B.apart(PF.ground(tiles, ins, os))),
+    +m: Yes(B.has_nat(areas, PF.area_of(B.bounds(tiles)))), +z: Yes(Nat.is_le(PF.area_of(B.bounds(tiles)), 27n)), +v: S.Cell, +n: Yes(S.node_in(tiles, v)), +i: Yes(S.has(S.cells(S.box_w(tiles), S.box_h(tiles)), v)), +sm: Yes(Nat.is_lt(0n, B.smelters(tiles))), +so: Yes(B.some_outlet(os)), +ok: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +ov: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))),
+    +cc: Yes(Nat.is_lt(0n, B.inlets_of(ins, M.Coal{}))), +cs: Yes(Nat.is_lt(0n, B.inlets_of(ins, M.Sand{})))) -> Bits(Leaky(tiles, ins, os), S.listed(left, S.drawing(tiles))):
+  +wx = {S.wide_two(tiles, Pl.X{}, sm) : Yes(Nat.is_le(2n+PF.lo(Pl.X{}, B.bounds(tiles)), PF.hi(Pl.X{}, B.bounds(tiles))))}
+  +wy = {S.wide_two(tiles, Pl.Y{}, sm) : Yes(Nat.is_le(2n+PF.lo(Pl.Y{}, B.bounds(tiles)), PF.hi(Pl.Y{}, B.bounds(tiles))))}
+  bits_map(Leaky(tiles, ins, os), all_settled(S.drawing(tiles), S.box_w(tiles), S.box_h(tiles), S.drawing(tiles), v), S.listed(left, S.drawing(tiles)), settle_all(S.drawing(tiles), w, h, tiles, ins, os, grid, q, lg, nc, hk, v, a, ok, n, ov, wx, wy, S.drawn(tiles)),
+    al => shut_in(w, h, tiles, ins, os, grid, areas, left, v, n, i, PF.apart_pre(B.shift(tiles), PF.outer(ins, os, B.shift(tiles)), a), S.rims_all(tiles, ins, os, v, a, n, wx, wy, so, ok, ov, cc, cs),
+      box_shut(tiles, top, tt, areas, spare, left, sh, on, wx, wy, m, z), al))
+
+def left_node(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +q: Rate.Request, +lg: Yes(B.legal(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, q)), +nc: Yes(Bool.not(C.crossed(B.Design{B.Layout{w, h, tiles}, ins, os, grid}))), +hk: Yes(Nat.is_le(S.smelters_of(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), C.makers(B.Design{B.Layout{w, h, tiles}, ins, os, grid}))), +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +areas: +List<Nat>, +spare: +List<S.Drawing>, +left: +List<S.Drawing>, +sh: Yes(shut_all(spare, top, areas, left)), +on: Yes(S.listed(spare, S.drawing(tiles))), +a: Yes(B.apart(PF.ground(tiles, ins, os))),
+    +m: Yes(B.has_nat(areas, PF.area_of(B.bounds(tiles)))), +z: Yes(Nat.is_le(PF.area_of(B.bounds(tiles)), 27n)), c: S.NodeCell(tiles), f: S.Facts(tiles, ins, os)) -> Bits(Leaky(tiles, ins, os), S.listed(left, S.drawing(tiles))):
+  (+v, r) = c
+  (+n, i) = r
+  (+sm, f1) = f
+  (+so, f2) = f1
+  (+ok, f3) = f2
+  (+ov, f4) = f3
+  (+cc, cs) = f4
+  left_in(w, h, tiles, ins, os, grid, q, lg, nc, hk, top, tt, areas, spare, left, sh, on, a, m, z, v, n, i, sm, so, ok, ov, cc, cs)
+
+def left_for(+d: B.Design, +q: Rate.Request, +k: Nat, +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +areas: +List<Nat>, +spare: +List<S.Drawing>, +left: +List<S.Drawing>, +cl: S.Clean(top, k, False{}, areas, spare), +sh: Yes(shut_all(spare, top, areas, left)),
+    +lg: Yes(B.legal(d, q)), +nc: Yes(Bool.not(C.crossed(d))), +p: Yes(Nat.is_lt(0n, PF.powered(d))), +s: Yes(Nat.is_le(k, S.smelters_of(d))), +hk: Yes(Nat.is_le(S.smelters_of(d), C.makers(d))),
+    +m: Yes(B.has_nat(areas, PF.area(d))), +z: Yes(Nat.is_le(PF.area(d), 27n))) -> Bits(Leaking(d), S.listed(left, S.drawing_of(d))):
+  match d:
+    case B.Design{B.Layout{+w, +h, +tiles}, +ins, +os, +grid}:
+      +e = {B.Design{B.Layout{w, h, tiles}, ins, os, grid} : B.Design}
+      +a = {Pl.and_r(B.all_modelled(tiles), B.apart(PF.ground(tiles, ins, os)), Pl.and_l(B.placed(e), B.ports_ok(e, q), lg)) : Yes(B.apart(PF.ground(tiles, ins, os)))}
+      left_node(w, h, tiles, ins, os, grid, q, lg, nc, hk, top, tt, areas, spare, left, sh, S.legal_met(e, q, top, tt, areas, k, False{}, spare, cl, lg, p, s, m, z, {==}), a, m, z,
+        S.node_cell(tiles, S.node_find(tiles, S.node_some(w, h, tiles, ins, os, grid, a, p))), S.facts(w, h, tiles, ins, os, grid, q, Pl.and_r(B.placed(e), B.ports_ok(e, q), lg)))
+
+def pred_down(s: Nat, +j: Nat, h: Yes(Nat.is_le(s, 1n+j))) -> Yes(Nat.is_le(A.pred(s), j)):
+  match s:
+    case 0n:
+      A.zero_le(j)
+    case 1n+k:
+      h
+
+def end_with(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes(Nat.is_lt(0n, n)), +j: Nat, +big: Yes(Nat.is_le(1n+Nat.mul(10n, j), units(M.split(q, Nat.sub(n, 1n))))), +len: Nat, +left: +List<S.Drawing>, +al: All_needed(q, d, n), leak: NoLeak(), last: All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(left, S.drawing_of(d))) -> Empty, w: L.works(q, d, n), f: Bits(Leaking(d), S.listed(left, S.drawing_of(d)))) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))):
+  match f:
+    case Inl{x}:
+      Empty.absurd(Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))), leak(q, d, n, want, pn, al, w, x))
+    case Inr{y}:
+      Empty.absurd(Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))), last(al, w, y))
+
+def small_area(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes(Nat.is_lt(0n, n)), +j: Nat, +big: Yes(Nat.is_le(1n+Nat.mul(10n, j), units(M.split(q, Nat.sub(n, 1n))))), +len: Nat, +small: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), 28n)), +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +spare: +List<S.Drawing>, +left: +List<S.Drawing>, +cl: S.Clean(top, 1n+j, False{}, S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), spare), +sh: Yes(shut_all(spare, top, S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), left)), +lg: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))), +hm: Yes(Nat.is_le(1n+j, C.makers(d))), +al: All_needed(q, d, n), +sx: Yes(Nat.is_le(S.smelters_of(d), 1n+j)), +nc: Yes(Bool.not(C.crossed(d))), leak: NoLeak(), last: All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(left, S.drawing_of(d))) -> Empty, w: L.works(q, d, n), c: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))) | Yes(Nat.is_lt(PF.area(d), Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len)))) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))):
+  match c:
+    case Inl{z}:
+      z
+    case Inr{+z}:
+      +pw = {A.le_trans(1n+j, C.makers(d), PF.powered(d), hm, makers_pf(d)) : Yes(Nat.is_le(1n+j, PF.powered(d)))}
+      +p0 = {A.lt_le_trans(0n, 1n+j, PF.powered(d), {==}, pw) : Yes(Nat.is_lt(0n, PF.powered(d)))}
+      end_with(q, d, n, want, pn, j, big, len, left, al, leak, last, w,
+        left_for(d, M.split(q, Nat.sub(n, 1n)), 1n+j, top, tt, S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), spare, left, cl, sh, lg, nc, p0, A.le_trans(1n+j, PF.powered(d), S.smelters_of(d), pw, S.powered_some(d)),
+          A.le_trans(S.smelters_of(d), 1n+j, C.makers(d), sx, hm), S.upto_has(len, Nat.add(Nat.mul(4n, 1n+j), 3n), PF.area(d), S.at_least(M.split(q, Nat.sub(n, 1n)), d, 1n+j, A.zero_le(j), pw, lg), z),
+          PF.lt_succ_e(PF.area(d), 27n, A.lt_le_trans(PF.area(d), Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), 28n, z, small))))
+
+def pred_least(+s: Nat, +j: Nat, +u: Nat, +b: Yes(Nat.is_le(1n+Nat.mul(10n, j), u)), +h: Yes(Nat.is_le(s, 1n+j))) -> Yes(Nat.is_le(1n+Nat.mul(10n, A.pred(s)), u)):
+  A.le_trans(1n+Nat.mul(10n, A.pred(s)), 1n+Nat.mul(10n, j), u, A.mul_le_mul_l(10n, A.pred(s), j, pred_down(s, j, h)), b)
+
+def exact_go(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes(Nat.is_lt(0n, n)), +j: Nat, +big: Yes(Nat.is_le(1n+Nat.mul(10n, j), units(M.split(q, Nat.sub(n, 1n))))), +len: Nat, +small: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), 28n)), +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +spare: +List<S.Drawing>, +left: +List<S.Drawing>, +cl: S.Clean(top, 1n+j, False{}, S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), spare), +sh: Yes(shut_all(spare, top, S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), left)), +lg: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))), +hm: Yes(Nat.is_le(1n+j, C.makers(d))), +sx: Yes(Nat.is_le(S.smelters_of(d), 1n+j)), +al: All_needed(q, d, n), cross: NoCross(), leak: NoLeak(), last: All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(left, S.drawing_of(d))) -> Empty, w: L.works(q, d, n), c: Yes(C.crossed(d)) | Yes(Bool.not(C.crossed(d)))) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))):
+  match c:
+    case Inl{y}:
+      Empty.absurd(Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))), cross(q, d, n, want, pn, al, w, y))
+    case Inr{+y}:
+      small_area(q, d, n, want, pn, j, big, len, small, top, tt, spare, left, cl, sh, lg, hm, al, sx, y, leak, last, w, A.le_or_gt(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d)))
+
+def exact(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes(Nat.is_lt(0n, n)), +j: Nat, +big: Yes(Nat.is_le(1n+Nat.mul(10n, j), units(M.split(q, Nat.sub(n, 1n))))), +len: Nat, +small: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), 28n)), +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +spare: +List<S.Drawing>, +left: +List<S.Drawing>, +cl: S.Clean(top, 1n+j, False{}, S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), spare), +sh: Yes(shut_all(spare, top, S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), left)), +lg: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))), +hm: Yes(Nat.is_le(1n+j, C.makers(d))), +sx: Yes(Nat.is_le(S.smelters_of(d), 1n+j)), cross: NoCross(), leak: NoLeak(), last: All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(left, S.drawing_of(d))) -> Empty, w: L.works(q, d, n), c: Yes(C.crossed(d)) | Yes(Bool.not(C.crossed(d)))) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))):
+  +al = {pred_least(S.smelters_of(d), j, units(M.split(q, Nat.sub(n, 1n))), big, sx) : All_needed(q, d, n)}
+  exact_go(q, d, n, want, pn, j, big, len, small, top, tt, spare, left, cl, sh, lg, hm, sx, al, cross, leak, last, w, c)
+
+def sized(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes(Nat.is_lt(0n, n)), +j: Nat, +big: Yes(Nat.is_le(1n+Nat.mul(10n, j), units(M.split(q, Nat.sub(n, 1n))))), +len: Nat, +small: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), 28n)), +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +spare: +List<S.Drawing>, +left: +List<S.Drawing>, +cl: S.Clean(top, 1n+j, False{}, S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), spare), +sh: Yes(shut_all(spare, top, S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), left)), +lg: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))), +hm: Yes(Nat.is_le(1n+j, C.makers(d))), more: Yes(Nat.is_le(1n+j, PF.powered(d))) -> Yes(Nat.is_le(2n+j, S.smelters_of(d))) -> L.works(q, d, n) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))), cross: NoCross(), leak: NoLeak(), last: All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(left, S.drawing_of(d))) -> Empty, w: L.works(q, d, n),
+    c: Yes(Nat.is_le(2n+j, S.smelters_of(d))) | Yes(Nat.is_lt(S.smelters_of(d), 2n+j))) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))):
+  match c:
+    case Inl{y}:
+      more(A.le_trans(1n+j, C.makers(d), PF.powered(d), hm, makers_pf(d)), y, w)
+    case Inr{+y}:
+      exact(q, d, n, want, pn, j, big, len, small, top, tt, spare, left, cl, sh, lg, hm, PF.lt_succ_e(S.smelters_of(d), 1n+j, y), cross, leak, last, w, Pl.decide(C.crossed(d)))
+
+def not_worked(+q: Rate.Request, +d: B.Design, +n: Nat, +z: Yes(Bool.not((B.legal(d, M.split(q, Nat.sub(n, 1n))) && H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d))))), h: C.Worked(q, d, n)) -> Empty:
+  (x, y) = h
+  Pl.not_yes((B.legal(d, M.split(q, Nat.sub(n, 1n))) && H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d))), z, Pl.and_i(B.legal(d, M.split(q, Nat.sub(n, 1n))), H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)), x, y))
+
+def limit_go(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes(Nat.is_lt(0n, n)), +j: Nat, +big: Yes(Nat.is_le(1n+Nat.mul(10n, j), units(M.split(q, Nat.sub(n, 1n))))), +len: Nat, +small: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), 28n)), +top: Nat, +tt: Yes(Nat.is_le(13n, top)), +spare: +List<S.Drawing>, +left: +List<S.Drawing>, +cl: S.Clean(top, 1n+j, False{}, S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), spare), +sh: Yes(shut_all(spare, top, S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), left)), more: Yes(Nat.is_le(1n+j, PF.powered(d))) -> Yes(Nat.is_le(2n+j, S.smelters_of(d))) -> L.works(q, d, n) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))), cross: NoCross(), leak: NoLeak(), last: All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(left, S.drawing_of(d))) -> Empty, w: L.works(q, d, n),
+    c: Yes((B.legal(d, M.split(q, Nat.sub(n, 1n))) && H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)))) | Yes(Bool.not((B.legal(d, M.split(q, Nat.sub(n, 1n))) && H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)))))) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))):
+  match c:
+    case Inl{+y}:
+      sized(q, d, n, want, pn, j, big, len, small, top, tt, spare, left, cl, sh, Pl.and_l(B.legal(d, M.split(q, Nat.sub(n, 1n))), H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)), y), makers_need(q, n, C.makers(d), j, want, pn, big, Pl.and_r(B.legal(d, M.split(q, Nat.sub(n, 1n))), H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)), y)), more, cross, leak, last, w, A.le_or_gt(2n+j, S.smelters_of(d)))
+    case Inr{+y}:
+      Empty.absurd(Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))), not_worked(q, d, n, y, C.worked(q, d, n, w)))
+
+# ---- The limits ----
+# A share of 21 units needs 3 smelters, one of 31 needs 4, one of 41 needs 5.
+# spare_k: every drawing of k smelters with room for a node and two ports, in the areas below the limit.
+
+def area_two(b: B.Bounds) -> {PF.area_of(b) == F.area_of(b) : Nat}:
+  match b:
+    case B.Bounds{l, o, r, t}:
+      {==}
+
+def area_as(+a: Nat, d: B.Design, h: Yes(Nat.is_le(a, PF.area(d)))) -> Yes(Nat.is_le(a, F.area(d))):
+  match d:
+    case B.Design{B.Layout{w, h2, +tiles}, ins, os, grid}:
+      %area_two(B.bounds(tiles)) : Yes(Nat.is_le(a, _))
+      h
+
+def spare_4() -> +List<S.Drawing>:
+  [S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{2n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{1n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{2n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{1n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{2n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 4n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{3n, 3n}, S.Cell{1n, 4n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 4n}, S.Cell{3n, 4n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 2n}, S.Cell{1n, 3n}, S.Cell{3n, 4n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 2n}, S.Cell{1n, 4n}, S.Cell{3n, 4n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{1n, 2n}, S.Cell{3n, 3n}, S.Cell{1n, 4n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{3n, 4n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{3n, 2n}, S.Cell{1n, 4n}, S.Cell{3n, 4n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]}]
+
+def spare_4_all() -> S.Clean(13n, 4n, False{}, S.upto(5n, 19n), spare_4()):
+  {==}
+
+def spare_4_shut() -> Yes(shut_all(spare_4(), 13n, S.upto(5n, 19n), S.left_22())):
+  {==}
+
+def from_four(leak: NoLeak(), cross: NoCross(), last: Last()) -> From(31n, 24n):
+  +q => +d => +n => +want => +pn => +big => w => area_as(24n, d, limit_go(q, d, n, want, pn, 3n, big, 5n, {==}, 13n, {==}, spare_4(), S.left_22(), spare_4_all(), spare_4_shut(),
+    +p => +s => v => more_four(q, d, n, p, s, v), cross, leak, al => v => y => last(q, d, n, want, pn, al, v, y), w, Pl.decide(B.legal(d, M.split(q, Nat.sub(n, 1n))) && H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)))))

@@ -1,0 +1,396 @@
+# UNFINISHED, does not check as it stands. Meant to replace the end of model/Flow.bend from pred_down on (see REPORT.md).
+
+def pred_down(s: Nat, +j: Nat, h: Yes(Nat.is_le(s, 1n+j))) -> Yes(Nat.is_le(A.pred(s), j)):
+  match s:
+    case 0n:
+      A.zero_le(j)
+    case 1n+k:
+      h
+
+def end_with(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes(Nat.is_lt(0n, n)), +j: Nat, +big: Yes(Nat.is_le(1n+Nat.mul(10n, j), units(M.split(q, Nat.sub(n, 1n))))), +len: Nat, +left: +List<S.Drawing>, +al: All_needed(q, d, n), leak: NoLeak(), last: All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(left, S.drawing_of(d))) -> Empty, w: L.works(q, d, n), f: Bits(Leaking(d), S.listed(left, S.drawing_of(d)))) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))):
+  match f:
+    case Inl{x}:
+      Empty.absurd(Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))), leak(q, d, n, want, pn, al, w, x))
+    case Inr{y}:
+      Empty.absurd(Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))), last(al, w, y))
+
+def small_area(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes(Nat.is_lt(0n, n)), +j: Nat, +big: Yes(Nat.is_le(1n+Nat.mul(10n, j), units(M.split(q, Nat.sub(n, 1n))))), +len: Nat, +small: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), 28n)), +left: +List<S.Drawing>, met: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))) -> Yes(Bool.not(C.crossed(d))) -> Yes(Nat.is_lt(0n, PF.powered(d))) -> Yes(Nat.is_le(1n+j, S.smelters_of(d))) -> Yes(Nat.is_le(S.smelters_of(d), C.makers(d))) -> Yes(B.has_nat(S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), PF.area(d))) -> Yes(Nat.is_le(PF.area(d), 27n)) -> Bits(Leaking(d), S.listed(left, S.drawing_of(d))), +lg: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))), +hm: Yes(Nat.is_le(1n+j, C.makers(d))), +al: All_needed(q, d, n), +sx: Yes(Nat.is_le(S.smelters_of(d), 1n+j)), +nc: Yes(Bool.not(C.crossed(d))), leak: NoLeak(), last: All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(left, S.drawing_of(d))) -> Empty, w: L.works(q, d, n), c: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))) | Yes(Nat.is_lt(PF.area(d), Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len)))) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))):
+  match c:
+    case Inl{z}:
+      z
+    case Inr{+z}:
+      +pw = {A.le_trans(1n+j, C.makers(d), PF.powered(d), hm, makers_pf(d)) : Yes(Nat.is_le(1n+j, PF.powered(d)))}
+      +p0 = {A.lt_le_trans(0n, 1n+j, PF.powered(d), {==}, pw) : Yes(Nat.is_lt(0n, PF.powered(d)))}
+      end_with(q, d, n, want, pn, j, big, len, left, al, leak, last, w,
+        met(lg, nc, p0, A.le_trans(1n+j, PF.powered(d), S.smelters_of(d), pw, S.powered_some(d)),
+          A.le_trans(S.smelters_of(d), 1n+j, C.makers(d), sx, hm), S.upto_has(len, Nat.add(Nat.mul(4n, 1n+j), 3n), PF.area(d), S.at_least(M.split(q, Nat.sub(n, 1n)), d, 1n+j, A.zero_le(j), pw, lg), z),
+          PF.lt_succ_e(PF.area(d), 27n, A.lt_le_trans(PF.area(d), Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), 28n, z, small))))
+
+def pred_least(+s: Nat, +j: Nat, +u: Nat, +b: Yes(Nat.is_le(1n+Nat.mul(10n, j), u)), +h: Yes(Nat.is_le(s, 1n+j))) -> Yes(Nat.is_le(1n+Nat.mul(10n, A.pred(s)), u)):
+  A.le_trans(1n+Nat.mul(10n, A.pred(s)), 1n+Nat.mul(10n, j), u, A.mul_le_mul_l(10n, A.pred(s), j, pred_down(s, j, h)), b)
+
+def exact_go(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes(Nat.is_lt(0n, n)), +j: Nat, +big: Yes(Nat.is_le(1n+Nat.mul(10n, j), units(M.split(q, Nat.sub(n, 1n))))), +len: Nat, +small: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), 28n)), +left: +List<S.Drawing>, met: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))) -> Yes(Bool.not(C.crossed(d))) -> Yes(Nat.is_lt(0n, PF.powered(d))) -> Yes(Nat.is_le(1n+j, S.smelters_of(d))) -> Yes(Nat.is_le(S.smelters_of(d), C.makers(d))) -> Yes(B.has_nat(S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), PF.area(d))) -> Yes(Nat.is_le(PF.area(d), 27n)) -> Bits(Leaking(d), S.listed(left, S.drawing_of(d))), +lg: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))), +hm: Yes(Nat.is_le(1n+j, C.makers(d))), +sx: Yes(Nat.is_le(S.smelters_of(d), 1n+j)), +al: All_needed(q, d, n), cross: NoCross(), leak: NoLeak(), last: All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(left, S.drawing_of(d))) -> Empty, w: L.works(q, d, n), c: Yes(C.crossed(d)) | Yes(Bool.not(C.crossed(d)))) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))):
+  match c:
+    case Inl{y}:
+      Empty.absurd(Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))), cross(q, d, n, want, pn, al, w, y))
+    case Inr{+y}:
+      small_area(q, d, n, want, pn, j, big, len, small, left, met, lg, hm, al, sx, y, leak, last, w, A.le_or_gt(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d)))
+
+def exact(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes(Nat.is_lt(0n, n)), +j: Nat, +big: Yes(Nat.is_le(1n+Nat.mul(10n, j), units(M.split(q, Nat.sub(n, 1n))))), +len: Nat, +small: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), 28n)), +left: +List<S.Drawing>, met: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))) -> Yes(Bool.not(C.crossed(d))) -> Yes(Nat.is_lt(0n, PF.powered(d))) -> Yes(Nat.is_le(1n+j, S.smelters_of(d))) -> Yes(Nat.is_le(S.smelters_of(d), C.makers(d))) -> Yes(B.has_nat(S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), PF.area(d))) -> Yes(Nat.is_le(PF.area(d), 27n)) -> Bits(Leaking(d), S.listed(left, S.drawing_of(d))), +lg: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))), +hm: Yes(Nat.is_le(1n+j, C.makers(d))), +sx: Yes(Nat.is_le(S.smelters_of(d), 1n+j)), cross: NoCross(), leak: NoLeak(), last: All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(left, S.drawing_of(d))) -> Empty, w: L.works(q, d, n), c: Yes(C.crossed(d)) | Yes(Bool.not(C.crossed(d)))) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))):
+  +al = {pred_least(S.smelters_of(d), j, units(M.split(q, Nat.sub(n, 1n))), big, sx) : All_needed(q, d, n)}
+  exact_go(q, d, n, want, pn, j, big, len, small, left, met, lg, hm, sx, al, cross, leak, last, w, c)
+
+def sized(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes(Nat.is_lt(0n, n)), +j: Nat, +big: Yes(Nat.is_le(1n+Nat.mul(10n, j), units(M.split(q, Nat.sub(n, 1n))))), +len: Nat, +small: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), 28n)), +left: +List<S.Drawing>, met: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))) -> Yes(Bool.not(C.crossed(d))) -> Yes(Nat.is_lt(0n, PF.powered(d))) -> Yes(Nat.is_le(1n+j, S.smelters_of(d))) -> Yes(Nat.is_le(S.smelters_of(d), C.makers(d))) -> Yes(B.has_nat(S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), PF.area(d))) -> Yes(Nat.is_le(PF.area(d), 27n)) -> Bits(Leaking(d), S.listed(left, S.drawing_of(d))), +lg: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))), +hm: Yes(Nat.is_le(1n+j, C.makers(d))), more: Yes(Nat.is_le(1n+j, PF.powered(d))) -> Yes(Nat.is_le(2n+j, S.smelters_of(d))) -> L.works(q, d, n) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))), cross: NoCross(), leak: NoLeak(), last: All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(left, S.drawing_of(d))) -> Empty, w: L.works(q, d, n),
+    c: Yes(Nat.is_le(2n+j, S.smelters_of(d))) | Yes(Nat.is_lt(S.smelters_of(d), 2n+j))) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))):
+  match c:
+    case Inl{y}:
+      more(A.le_trans(1n+j, C.makers(d), PF.powered(d), hm, makers_pf(d)), y, w)
+    case Inr{+y}:
+      exact(q, d, n, want, pn, j, big, len, small, left, met, lg, hm, PF.lt_succ_e(S.smelters_of(d), 1n+j, y), cross, leak, last, w, Pl.decide(C.crossed(d)))
+
+def not_worked(+q: Rate.Request, +d: B.Design, +n: Nat, +z: Yes(Bool.not((B.legal(d, M.split(q, Nat.sub(n, 1n))) && H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d))))), h: C.Worked(q, d, n)) -> Empty:
+  (x, y) = h
+  Pl.not_yes((B.legal(d, M.split(q, Nat.sub(n, 1n))) && H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d))), z, Pl.and_i(B.legal(d, M.split(q, Nat.sub(n, 1n))), H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)), x, y))
+
+def limit_go(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: Yes(Nat.is_lt(0n, n)), +j: Nat, +big: Yes(Nat.is_le(1n+Nat.mul(10n, j), units(M.split(q, Nat.sub(n, 1n))))), +len: Nat, +small: Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), 28n)), +left: +List<S.Drawing>, met: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))) -> Yes(Bool.not(C.crossed(d))) -> Yes(Nat.is_lt(0n, PF.powered(d))) -> Yes(Nat.is_le(1n+j, S.smelters_of(d))) -> Yes(Nat.is_le(S.smelters_of(d), C.makers(d))) -> Yes(B.has_nat(S.upto(len, Nat.add(Nat.mul(4n, 1n+j), 3n)), PF.area(d))) -> Yes(Nat.is_le(PF.area(d), 27n)) -> Bits(Leaking(d), S.listed(left, S.drawing_of(d))), more: Yes(Nat.is_le(1n+j, PF.powered(d))) -> Yes(Nat.is_le(2n+j, S.smelters_of(d))) -> L.works(q, d, n) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))), cross: NoCross(), leak: NoLeak(), last: All_needed(q, d, n) -> L.works(q, d, n) -> Yes(S.listed(left, S.drawing_of(d))) -> Empty, w: L.works(q, d, n),
+    c: Yes((B.legal(d, M.split(q, Nat.sub(n, 1n))) && H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)))) | Yes(Bool.not((B.legal(d, M.split(q, Nat.sub(n, 1n))) && H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)))))) -> Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))):
+  match c:
+    case Inl{+y}:
+      sized(q, d, n, want, pn, j, big, len, small, left, met, Pl.and_l(B.legal(d, M.split(q, Nat.sub(n, 1n))), H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)), y), makers_need(q, n, C.makers(d), j, want, pn, big, Pl.and_r(B.legal(d, M.split(q, Nat.sub(n, 1n))), H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)), y)), more, cross, leak, last, w, A.le_or_gt(2n+j, S.smelters_of(d)))
+    case Inr{+y}:
+      Empty.absurd(Yes(Nat.is_le(Nat.add(Nat.add(Nat.mul(4n, 1n+j), 3n), len), PF.area(d))), not_worked(q, d, n, y, C.worked(q, d, n, w)))
+
+# ---- The limits ----
+# A share of 21 units needs 3 smelters, one of 31 needs 4, one of 41 needs 5.
+# spare_k: every drawing of k smelters with room for a node and two ports, in the areas below the limit.
+
+def area_two(b: B.Bounds) -> {PF.area_of(b) == F.area_of(b) : Nat}:
+  match b:
+    case B.Bounds{l, o, r, t}:
+      {==}
+
+def area_as(+a: Nat, d: B.Design, h: Yes(Nat.is_le(a, PF.area(d)))) -> Yes(Nat.is_le(a, F.area(d))):
+  match d:
+    case B.Design{B.Layout{w, h2, +tiles}, ins, os, grid}:
+      %area_two(B.bounds(tiles)) : Yes(Nat.is_le(a, _))
+      h
+
+def spare_3() -> +List<S.Drawing>:
+  [S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{6n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{7n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{2n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{3n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 2n}, S.Cell{1n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{1n, 2n}, S.Cell{3n, 3n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 6n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 7n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}]}]
+
+def spare_3_all() -> S.Clean(13n, 3n, False{}, S.upto(3n, 15n), spare_3()):
+  {==}
+
+def spare_3_shut() -> Yes(shut_all(spare_3(), 13n, S.upto(3n, 15n), Nil{})):
+  {==}
+
+def from_three(leak: NoLeak(), cross: NoCross()) -> From(21n, 18n):
+  +q => +d => +n => +want => +pn => +big => w => area_as(18n, d, limit_go(q, d, n, want, pn, 2n, big, 3n, {==}, Nil{}, lg => nc => p => s => hk => m => z => left_for(d, M.split(q, Nat.sub(n, 1n)), 3n, 13n, {==}, S.upto(3n, 15n), spare_3(), Nil{}, spare_3_all(), spare_3_shut(), lg, nc, p, s, hk, m, z),
+    +p => +s => v => more_three(q, d, n, p, s, v), cross, leak, al => v => y => A.false_true(y), w, Pl.decide(B.legal(d, M.split(q, Nat.sub(n, 1n))) && H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)))))
+
+def spare_4() -> +List<S.Drawing>:
+  [S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{2n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{1n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{2n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{1n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{2n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 4n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{3n, 3n}, S.Cell{1n, 4n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 4n}, S.Cell{3n, 4n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 2n}, S.Cell{1n, 3n}, S.Cell{3n, 4n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 2n}, S.Cell{1n, 4n}, S.Cell{3n, 4n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{1n, 2n}, S.Cell{3n, 3n}, S.Cell{1n, 4n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{3n, 4n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{3n, 2n}, S.Cell{1n, 4n}, S.Cell{3n, 4n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]}]
+
+def spare_4_all() -> S.Clean(13n, 4n, False{}, S.upto(5n, 19n), spare_4()):
+  {==}
+
+def spare_4_shut() -> Yes(shut_all(spare_4(), 13n, S.upto(5n, 19n), S.left_22())):
+  {==}
+
+def from_four(leak: NoLeak(), cross: NoCross(), last: Last()) -> From(31n, 24n):
+  +q => +d => +n => +want => +pn => +big => w => area_as(24n, d, limit_go(q, d, n, want, pn, 3n, big, 5n, {==}, S.left_22(), lg => nc => p => s => hk => m => z => left_for(d, M.split(q, Nat.sub(n, 1n)), 4n, 13n, {==}, S.upto(5n, 19n), spare_4(), S.left_22(), spare_4_all(), spare_4_shut(), lg, nc, p, s, hk, m, z),
+    +p => +s => v => more_four(q, d, n, p, s, v), cross, leak, al => v => y => last(q, d, n, want, pn, al, v, y), w, Pl.decide(B.legal(d, M.split(q, Nat.sub(n, 1n))) && H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)))))
+
+def spare_5() -> +List<S.Drawing>:
+  [S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{9n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{9n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{9n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{9n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}, S.Cell{11n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{1n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{1n, 3n}, S.Cell{5n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{2n, 3n}, S.Cell{4n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{2n, 3n}, S.Cell{5n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{3n, 3n}, S.Cell{5n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 2n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}, S.Cell{5n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}, S.Cell{5n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{5n, 1n}, S.Cell{3n, 2n}, S.Cell{1n, 3n}, S.Cell{5n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{5n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}, S.Cell{5n, 3n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}, S.Cell{5n, 3n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{5n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}, S.Cell{5n, 3n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{1n, 2n}, S.Cell{3n, 3n}, S.Cell{5n, 3n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}, S.Cell{5n, 3n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}, S.Cell{1n, 5n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}, S.Cell{2n, 5n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}, S.Cell{3n, 5n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 4n}, S.Cell{1n, 5n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{3n, 5n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{2n, 3n}, S.Cell{1n, 5n}, S.Cell{3n, 5n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{3n, 3n}, S.Cell{1n, 4n}, S.Cell{3n, 5n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{3n, 3n}, S.Cell{1n, 5n}, S.Cell{3n, 5n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 2n}, S.Cell{1n, 3n}, S.Cell{3n, 4n}, S.Cell{1n, 5n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 2n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{3n, 5n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}, S.Cell{1n, 5n}, S.Cell{3n, 5n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}, S.Cell{1n, 5n}, S.Cell{3n, 5n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{1n, 2n}, S.Cell{3n, 3n}, S.Cell{1n, 4n}, S.Cell{3n, 5n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{1n, 2n}, S.Cell{3n, 3n}, S.Cell{1n, 5n}, S.Cell{3n, 5n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{1n, 3n}, S.Cell{3n, 3n}, S.Cell{1n, 5n}, S.Cell{3n, 5n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 9n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 9n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 9n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 9n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}, S.Cell{1n, 11n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{9n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{9n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{9n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{9n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{4n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{2n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{9n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{7n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{3n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{4n, 1n}, S.Cell{6n, 1n}, S.Cell{8n, 1n}, S.Cell{10n, 1n}, S.Cell{12n, 1n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 9n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 9n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 3n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 9n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 4n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 1n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 9n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 4n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 2n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 9n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 7n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 5n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 3n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]},
+    S.Drawing{[S.Cell{1n, 4n}, S.Cell{1n, 6n}, S.Cell{1n, 8n}, S.Cell{1n, 10n}, S.Cell{1n, 12n}]}]
+
+def spare_5_all() -> S.Clean(13n, 5n, False{}, [24n, 26n], spare_5()):
+  {==}
+
+def spare_5_shut() -> Yes(shut_all(spare_5(), 13n, [24n, 26n], Nil{})):
+  {==}
+
+# The odd areas are SharedSize.seen_5_odd; the kernel runs out of fuel on all five at once.
+def fives_go(a: Bool, b: Bool, c: Bool, d: Bool, e: Bool, h: Yes(a || (b || (c || (d || (e || False{})))))) -> Yes(b || (d || False{})) | Yes(a || (c || (e || False{}))):
+  match a b c d e:
+    case True{} b c d e:
+      Inr{{==}}
+    case False{} True{} c d e:
+      Inl{{==}}
+    case False{} False{} True{} d e:
+      Inr{{==}}
+    case False{} False{} False{} True{} e:
+      Inl{{==}}
+    case False{} False{} False{} False{} True{}:
+      Inr{{==}}
+    case False{} False{} False{} False{} False{}:
+      Inr{h}
+
+def fives_two(+a: Nat, h: Yes(B.has_nat(S.upto(5n, 23n), a))) -> Yes(B.has_nat([24n, 26n], a)) | Yes(B.has_nat([23n, 25n, 27n], a)):
+  fives_go(Nat.is_eq(23n, a), Nat.is_eq(24n, a), Nat.is_eq(25n, a), Nat.is_eq(26n, a), Nat.is_eq(27n, a), h)
+
+def left_five(+d: B.Design, +q: Rate.Request, +lg: Yes(B.legal(d, q)), +nc: Yes(Bool.not(C.crossed(d))), +p: Yes(Nat.is_lt(0n, PF.powered(d))), +s: Yes(Nat.is_le(5n, S.smelters_of(d))), +hk: Yes(Nat.is_le(S.smelters_of(d), C.makers(d))),
+    m: Yes(B.has_nat(S.upto(5n, 23n), PF.area(d))), +z: Yes(Nat.is_le(PF.area(d), 27n)), c: Yes(B.has_nat([24n, 26n], PF.area(d))) | Yes(B.has_nat([23n, 25n, 27n], PF.area(d)))) -> Bits(Leaking(d), S.listed(Nil{}, S.drawing_of(d))):
+  match c:
+    case Inl{+x}:
+      left_for(d, q, 5n, 13n, {==}, [24n, 26n], spare_5(), Nil{}, spare_5_all(), spare_5_shut(), lg, nc, p, s, hk, x, z)
+    case Inr{+x}:
+      Inr{S.legal_met(d, q, 13n, {==}, [23n, 25n, 27n], 5n, False{}, Nil{}, S.seen_5_odd(), lg, p, s, x, z, {==})}
+
+def from_five(leak: NoLeak(), cross: NoCross()) -> From(41n, 28n):
+  +q => +d => +n => +want => +pn => +big => w => area_as(28n, d, limit_go(q, d, n, want, pn, 4n, big, 5n, {==}, Nil{}, lg => nc => p => s => hk => m => z => left_five(d, M.split(q, Nat.sub(n, 1n)), lg, nc, p, s, hk, m, z, fives_two(PF.area(d), m)),
+    +p => +s => v => more_five(q, d, n, p, s, v), cross, leak, al => v => y => A.false_true(y), w, Pl.decide(B.legal(d, M.split(q, Nat.sub(n, 1n))) && H.ample(Rate.per_tick(T.wanted_of(q)), n, C.makers(d)))))
