@@ -7001,3 +7001,293 @@ def let_go(+tiles: +List<B.Tile>, +ts: +List<B.Tile>, +i: Nat, +p: B.Tile, +e: A
     case Inr{a}:
       (+f, t) = a
       lets_stack(p, x, y, s, g, B.rot_of(p), ts, item, i, d, f, edge(tiles, i, p, e, x, y, s, g, B.rot_of(p), b, r, one, o, t))
+
+# ---- Helpers for the walk ----
+
+def off(+a: Nat, +b: Nat, -Z: Type, +x: M.Yes(Nat.is_lt(a, b)), +y: M.Yes(Nat.is_le(b, a))) -> Z:
+  Empty.absurd(Z, M.clash(Equal.trans(Bool, False{}, Nat.is_lt(a, a), True{}, Equal.sym(Bool, Nat.is_lt(a, a), False{}, A.lt_irrefl(a)), A.lt_le_trans(a, b, a, x, y))))
+
+def clear_left(xs: +List<B.Tile>, +ys: +List<B.Tile>, +p: B.Tile, +h: M.Yes(B.clear_of(List.append(&2, B.Tile, xs, ys), p))) -> M.Yes(B.clear_of(xs, p)):
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+q, +r}:
+      +more = B.clear_of(List.append(&2, B.Tile, r, ys), p)
+      M.joined(Bool.not(B.overlap(p, q)), B.clear_of(r, p), M.left(Bool.not(B.overlap(p, q)), more, h), clear_left(r, ys, p, M.right(Bool.not(B.overlap(p, q)), more, h)))
+
+def apart_left(xs: +List<B.Tile>, +ys: +List<B.Tile>, +h: M.Yes(B.apart(List.append(&2, B.Tile, xs, ys)))) -> M.Yes(B.apart(xs)):
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+q, +r}:
+      +rs = {List.append(&2, B.Tile, r, ys) : +List<B.Tile>}
+      M.joined(B.clear_of(r, q), B.apart(r), clear_left(r, ys, q, M.left(B.clear_of(rs, q), B.apart(rs), h)), apart_left(r, ys, M.right(B.clear_of(rs, q), B.apart(rs), h)))
+
+def found_at(+ts: +List<B.Tile>, +i: Nat, +t: B.Tile, +l: Game.Link, +e: At(ts, i, t), +h: M.Yes(over_link(t, l)), +ap: M.Yes(B.apart(ts))) -> {find_at(ts, l, 0n) == Some{B.Spot{i, t}} : Maybe<&2, B.Spot>}:
+  %A.add_zero(i) : {find_at(ts, l, 0n) == Some{B.Spot{_, t}} : Maybe<&2, B.Spot>}
+  found_is(ts, i, 0n, t, l, e, h, ap)
+
+# The print's block that stands on a port.
+def Stand(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +x: Nat, +y: Nat, +s: Game.Rot) -> Type:
+  &i:Nat -> (&t:B.Tile -> (At(B.shift(tiles), i, t) & (At(ground(tiles, ins, outs), i, t) & (M.Yes(over_link(t, port_cell(x, y))) & (M.Yes(Nat.is_lt(i, B.tlen(B.shift(tiles)))) & (M.Yes(B.looks_out(B.bounds(tiles), x, y, s)) &
+    ({find_at(B.shift(tiles), port_cell(x, y), 0n) == Some{B.Spot{i, t}} : Maybe<&2, B.Spot>} & {find_at(ground(tiles, ins, outs), port_cell(x, y), 0n) == Some{B.Spot{i, t}} : Maybe<&2, B.Spot>})))))))
+
+def rim_of(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>) -> +List<B.Tile>:
+  List.append(&2, B.Tile, extras(tiles, ins), List.append(&2, B.Tile, drawn_out(tiles, outs), List.append(&2, B.Tile, B.backs(back_leads(tiles, ins)), sinks(tiles, outs))))
+
+def stand(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +x: Nat, +y: Nat, +s: Game.Rot, h: Port(B.shift(tiles), B.bounds(tiles), x, y, s)) -> Stand(tiles, ins, outs, x, y, s):
+  (+i, h1) = h
+  (+t, h2) = h1
+  (+e, h3) = h2
+  (+c, h4) = h3
+  (p, o) = h4
+  +eg = {at_left(B.shift(tiles), i, rim_of(tiles, ins, outs), t, e) : At(ground(tiles, ins, outs), i, t)}
+  (i, (t, (e, (eg, (c, (at_short(B.shift(tiles), i, t, e), (o, (found_at(B.shift(tiles), i, t, port_cell(x, y), e, c, apart_left(B.shift(tiles), rim_of(tiles, ins, outs), world_apart(tiles, ins, outs, w))), found_at(ground(tiles, ins, outs), i, t, port_cell(x, y), eg, c, world_apart(tiles, ins, outs, w))))))))))
+
+def stand_in(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +n: Nat, +p: P.Inlet, +e: InAt(ins, n, p)) -> Stand(tiles, ins, outs, in_x(p), in_y(p), in_side(p)):
+  stand(tiles, ins, outs, w, in_x(p), in_y(p), in_side(p), in_port(ins, n, tiles, B.bounds(tiles), p, e, world_ins(tiles, ins, outs, w)))
+
+def stand_out(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +n: Nat, +o: P.Outlet, +e: OutAt(outs, n, o)) -> Stand(tiles, ins, outs, out_x(o), out_y(o), out_side(o)):
+  stand(tiles, ins, outs, w, out_x(o), out_y(o), out_side(o), out_port(outs, n, tiles, B.bounds(tiles), o, e, world_outs(tiles, ins, outs, w)))
+
+def in_item(p: P.Inlet) -> M.Item:
+  match p:
+    case P.Inlet{x, y, s, i, q}:
+      i
+
+def enters_from(ins: +List<P.Inlet>, n: Nat, +p: P.Inlet, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, +e: InAt(ins, n, p), +si: M.Yes(M.same_item(in_item(p), item)), +h: M.Yes(let_in(find_at(ts, port_cell(in_x(p), in_y(p)), 0n), ts, B.back(in_side(p)), item, a))) ->
+    M.Yes(enters(ins, ts, item, a)):
+  match ins n:
+    case Nil{} +n:
+      Empty.absurd(M.Yes(False{}), no_in(n, p, e))
+    case Con{P.Inlet{+x, +y, +s, +i, +q}, +r} 0n:
+      +pq = {inlet_eq(P.Inlet{x, y, s, i, q}, p, e) : {P.Inlet{x, y, s, i, q} == p : P.Inlet}}
+      +qp = {Equal.sym(P.Inlet, P.Inlet{x, y, s, i, q}, p, pq) : {p == P.Inlet{x, y, s, i, q} : P.Inlet}}
+      or_l(M.same_item(i, item) && let_in(B.find(ts, 0n, 4n+x, 4n+y), ts, B.back(s), item, a), enters(r, ts, item, a),
+        M.joined(M.same_item(i, item), let_in(B.find(ts, 0n, 4n+x, 4n+y), ts, B.back(s), item, a), (%qp : M.Yes(M.same_item(in_item(_), item))
+          si), (%qp : M.Yes(let_in(find_at(ts, port_cell(in_x(_), in_y(_)), 0n), ts, B.back(in_side(_)), item, a))
+          h)))
+    case Con{P.Inlet{+x, +y, +s, +i, +q}, +r} 1n++k:
+      or_r(M.same_item(i, item) && let_in(B.find(ts, 0n, 4n+x, 4n+y), ts, B.back(s), item, a), enters(r, ts, item, a), enters_from(r, k, p, ts, item, a, e, si, h))
+
+def leaves_from(outs: +List<P.Outlet>, n: Nat, +o: P.Outlet, +ts: +List<B.Tile>, +a: Stop, +e: OutAt(outs, n, o), +h: M.Yes(let_out(find_at(ts, port_cell(out_x(o), out_y(o)), 0n), ts, out_side(o), a))) -> M.Yes(leaves(outs, ts, a)):
+  match outs n:
+    case Nil{} +n:
+      Empty.absurd(M.Yes(False{}), no_out(n, o, e))
+    case Con{P.Outlet{+x, +y, +s}, +r} 0n:
+      +qp = {Equal.sym(P.Outlet, P.Outlet{x, y, s}, o, outlet_eq(P.Outlet{x, y, s}, o, e)) : {o == P.Outlet{x, y, s} : P.Outlet}}
+      or_l(let_out(B.find(ts, 0n, 4n+x, 4n+y), ts, s, a), leaves(r, ts, a), (%qp : M.Yes(let_out(find_at(ts, port_cell(out_x(_), out_y(_)), 0n), ts, out_side(_), a))
+        h))
+    case Con{P.Outlet{+x, +y, +s}, +r} 1n++k:
+      or_r(let_out(B.find(ts, 0n, 4n+x, 4n+y), ts, s, a), leaves(r, ts, a), leaves_from(r, k, o, ts, a, e, h))
+
+# ---- Where a supply enters ----
+
+# On a belt of the print; or on the outside block c of an inlet for the item.
+def Fresh(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +item: M.Item, +b: Stop) -> Type:
+  &n:Nat -> (&p:P.Inlet -> (&c:Nat -> (&q:B.Tile -> (InAt(ins, n, p) & (M.Yes(M.same_item(in_item(p), item)) & ({ext_in(B.shift(tiles), p) == Some{q} : Maybe<&2, B.Tile>} & (At(ground(tiles, ins, outs), c, q) &
+    (M.Yes(Nat.is_lt(c, low(tiles, ins, outs))) & (M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), c)) & M.Yes(same_stop(arrive(B.block_of(q), c, B.back(in_side(p)), 0n), b)))))))))))
+
+def Begin(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +item: M.Item, +b: Stop) -> Type:
+  M.Both(M.Yes(enters(ins, ground(tiles, ins, outs), item, b)), M.Yes(Nat.is_lt(at_of(b), B.tlen(B.shift(tiles))))) | Fresh(tiles, ins, outs, item, b)
+
+def belt_takes(+t: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +i: Nat, +s: Game.Rot, +h: M.Yes(belt_spot(Some{B.Spot{i, t}}, s))) -> M.Yes(takes(t, ts, B.back(s), True{}, item)):
+  match t:
+    case B.Tile{b, x, y, rot, set, to, ls}:
+      match b rot s:
+        case B.Smelter{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Smelter{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Node{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Node{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Conveyor{} Game.East{} Game.East{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Conveyor{}, x, y, Game.East{}, set, to, ls}, ts, B.back(Game.East{}), True{}, item)), M.clash(h))
+        case B.Conveyor{} Game.North{} Game.East{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Conveyor{}, x, y, Game.North{}, set, to, ls}, ts, B.back(Game.East{}), True{}, item)), M.clash(h))
+        case B.Conveyor{} Game.West{} Game.East{}:
+          {==}
+        case B.Conveyor{} Game.South{} Game.East{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Conveyor{}, x, y, Game.South{}, set, to, ls}, ts, B.back(Game.East{}), True{}, item)), M.clash(h))
+        case B.Conveyor{} Game.East{} Game.North{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Conveyor{}, x, y, Game.East{}, set, to, ls}, ts, B.back(Game.North{}), True{}, item)), M.clash(h))
+        case B.Conveyor{} Game.North{} Game.North{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Conveyor{}, x, y, Game.North{}, set, to, ls}, ts, B.back(Game.North{}), True{}, item)), M.clash(h))
+        case B.Conveyor{} Game.West{} Game.North{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Conveyor{}, x, y, Game.West{}, set, to, ls}, ts, B.back(Game.North{}), True{}, item)), M.clash(h))
+        case B.Conveyor{} Game.South{} Game.North{}:
+          {==}
+        case B.Conveyor{} Game.East{} Game.West{}:
+          {==}
+        case B.Conveyor{} Game.North{} Game.West{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Conveyor{}, x, y, Game.North{}, set, to, ls}, ts, B.back(Game.West{}), True{}, item)), M.clash(h))
+        case B.Conveyor{} Game.West{} Game.West{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Conveyor{}, x, y, Game.West{}, set, to, ls}, ts, B.back(Game.West{}), True{}, item)), M.clash(h))
+        case B.Conveyor{} Game.South{} Game.West{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Conveyor{}, x, y, Game.South{}, set, to, ls}, ts, B.back(Game.West{}), True{}, item)), M.clash(h))
+        case B.Conveyor{} Game.East{} Game.South{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Conveyor{}, x, y, Game.East{}, set, to, ls}, ts, B.back(Game.South{}), True{}, item)), M.clash(h))
+        case B.Conveyor{} Game.North{} Game.South{}:
+          {==}
+        case B.Conveyor{} Game.West{} Game.South{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Conveyor{}, x, y, Game.West{}, set, to, ls}, ts, B.back(Game.South{}), True{}, item)), M.clash(h))
+        case B.Conveyor{} Game.South{} Game.South{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Conveyor{}, x, y, Game.South{}, set, to, ls}, ts, B.back(Game.South{}), True{}, item)), M.clash(h))
+        case B.Titanium{} Game.East{} Game.East{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Titanium{}, x, y, Game.East{}, set, to, ls}, ts, B.back(Game.East{}), True{}, item)), M.clash(h))
+        case B.Titanium{} Game.North{} Game.East{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Titanium{}, x, y, Game.North{}, set, to, ls}, ts, B.back(Game.East{}), True{}, item)), M.clash(h))
+        case B.Titanium{} Game.West{} Game.East{}:
+          {==}
+        case B.Titanium{} Game.South{} Game.East{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Titanium{}, x, y, Game.South{}, set, to, ls}, ts, B.back(Game.East{}), True{}, item)), M.clash(h))
+        case B.Titanium{} Game.East{} Game.North{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Titanium{}, x, y, Game.East{}, set, to, ls}, ts, B.back(Game.North{}), True{}, item)), M.clash(h))
+        case B.Titanium{} Game.North{} Game.North{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Titanium{}, x, y, Game.North{}, set, to, ls}, ts, B.back(Game.North{}), True{}, item)), M.clash(h))
+        case B.Titanium{} Game.West{} Game.North{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Titanium{}, x, y, Game.West{}, set, to, ls}, ts, B.back(Game.North{}), True{}, item)), M.clash(h))
+        case B.Titanium{} Game.South{} Game.North{}:
+          {==}
+        case B.Titanium{} Game.East{} Game.West{}:
+          {==}
+        case B.Titanium{} Game.North{} Game.West{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Titanium{}, x, y, Game.North{}, set, to, ls}, ts, B.back(Game.West{}), True{}, item)), M.clash(h))
+        case B.Titanium{} Game.West{} Game.West{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Titanium{}, x, y, Game.West{}, set, to, ls}, ts, B.back(Game.West{}), True{}, item)), M.clash(h))
+        case B.Titanium{} Game.South{} Game.West{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Titanium{}, x, y, Game.South{}, set, to, ls}, ts, B.back(Game.West{}), True{}, item)), M.clash(h))
+        case B.Titanium{} Game.East{} Game.South{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Titanium{}, x, y, Game.East{}, set, to, ls}, ts, B.back(Game.South{}), True{}, item)), M.clash(h))
+        case B.Titanium{} Game.North{} Game.South{}:
+          {==}
+        case B.Titanium{} Game.West{} Game.South{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Titanium{}, x, y, Game.West{}, set, to, ls}, ts, B.back(Game.South{}), True{}, item)), M.clash(h))
+        case B.Titanium{} Game.South{} Game.South{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Titanium{}, x, y, Game.South{}, set, to, ls}, ts, B.back(Game.South{}), True{}, item)), M.clash(h))
+        case B.Armored{} Game.East{} Game.East{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Armored{}, x, y, Game.East{}, set, to, ls}, ts, B.back(Game.East{}), True{}, item)), M.clash(h))
+        case B.Armored{} Game.North{} Game.East{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Armored{}, x, y, Game.North{}, set, to, ls}, ts, B.back(Game.East{}), True{}, item)), M.clash(h))
+        case B.Armored{} Game.West{} Game.East{}:
+          {==}
+        case B.Armored{} Game.South{} Game.East{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Armored{}, x, y, Game.South{}, set, to, ls}, ts, B.back(Game.East{}), True{}, item)), M.clash(h))
+        case B.Armored{} Game.East{} Game.North{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Armored{}, x, y, Game.East{}, set, to, ls}, ts, B.back(Game.North{}), True{}, item)), M.clash(h))
+        case B.Armored{} Game.North{} Game.North{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Armored{}, x, y, Game.North{}, set, to, ls}, ts, B.back(Game.North{}), True{}, item)), M.clash(h))
+        case B.Armored{} Game.West{} Game.North{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Armored{}, x, y, Game.West{}, set, to, ls}, ts, B.back(Game.North{}), True{}, item)), M.clash(h))
+        case B.Armored{} Game.South{} Game.North{}:
+          {==}
+        case B.Armored{} Game.East{} Game.West{}:
+          {==}
+        case B.Armored{} Game.North{} Game.West{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Armored{}, x, y, Game.North{}, set, to, ls}, ts, B.back(Game.West{}), True{}, item)), M.clash(h))
+        case B.Armored{} Game.West{} Game.West{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Armored{}, x, y, Game.West{}, set, to, ls}, ts, B.back(Game.West{}), True{}, item)), M.clash(h))
+        case B.Armored{} Game.South{} Game.West{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Armored{}, x, y, Game.South{}, set, to, ls}, ts, B.back(Game.West{}), True{}, item)), M.clash(h))
+        case B.Armored{} Game.East{} Game.South{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Armored{}, x, y, Game.East{}, set, to, ls}, ts, B.back(Game.South{}), True{}, item)), M.clash(h))
+        case B.Armored{} Game.North{} Game.South{}:
+          {==}
+        case B.Armored{} Game.West{} Game.South{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Armored{}, x, y, Game.West{}, set, to, ls}, ts, B.back(Game.South{}), True{}, item)), M.clash(h))
+        case B.Armored{} Game.South{} Game.South{}:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Armored{}, x, y, Game.South{}, set, to, ls}, ts, B.back(Game.South{}), True{}, item)), M.clash(h))
+        case B.Plastanium{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Plastanium{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Junction{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Junction{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Bridge{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Bridge{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Phase{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Phase{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Sorter{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Sorter{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Inverted{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Inverted{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Router{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Router{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Distributor{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Distributor{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Overflow{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Overflow{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Underflow{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Underflow{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Unloader{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Unloader{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Driver{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Driver{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+        case B.Void{} +rot +s:
+          Empty.absurd(M.Yes(takes(B.Tile{B.Void{}, x, y, rot, set, to, ls}, ts, B.back(s), True{}, item)), M.clash(h))
+
+def stop_at(+b: B.Block, +k: Nat, +d: Game.Rot, +n: Nat, +v: Stop, +h: M.Yes(same_stop(arrive(b, k, d, n), v))) -> {at_of(v) == k : Nat}:
+  %stop_true(arrive(b, k, d, n), v, h) : {at_of(_) == k : Nat}
+  at_arrive(b, k, d, n)
+
+def begin_direct(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +b: Stop, +n: Nat, +p: P.Inlet, +e: InAt(ins, n, p), +si: M.Yes(M.same_item(in_item(p), item)), +bs: M.Yes(belt_spot(find_at(B.shift(tiles), port_cell(in_x(p), in_y(p)), 0n), in_side(p))),
+  +fh: M.Yes(fed_here(B.spot_index(find_at(B.shift(tiles), port_cell(in_x(p), in_y(p)), 0n)), ground(tiles, ins, outs), B.back(in_side(p)), b)), h: Stand(tiles, ins, outs, in_x(p), in_y(p), in_side(p))) -> M.Both(M.Yes(enters(ins, ground(tiles, ins, outs), item, b)), M.Yes(Nat.is_lt(at_of(b), B.tlen(B.shift(tiles))))):
+  (+i, h1) = h
+  (+t, h2) = h1
+  (eu, h3) = h2
+  (+eg, h4) = h3
+  (c, h5) = h4
+  (lt, h6) = h5
+  (o, h7) = h6
+  (+fu, fg) = h7
+  +bt = {(%fu : M.Yes(belt_spot(_, in_side(p)))
+    bs) : M.Yes(belt_spot(Some{B.Spot{i, t}}, in_side(p)))}
+  +ar = {(%eg : M.Yes(fed_stop(_, i, B.back(in_side(p)), b))
+    (%fu : M.Yes(fed_here(B.spot_index(_), ground(tiles, ins, outs), B.back(in_side(p)), b))
+      fh)) : M.Yes(same_stop(arrive(B.block_of(t), i, B.back(in_side(p)), 0n), b))}
+  +tk = {belt_takes(t, ground(tiles, ins, outs), item, i, in_side(p), bt) : M.Yes(takes(t, ground(tiles, ins, outs), B.back(in_side(p)), True{}, item))}
+  (enters_from(ins, n, p, ground(tiles, ins, outs), item, b, e, si, (%Equal.sym(Maybe<&2, B.Spot>, find_at(ground(tiles, ins, outs), port_cell(in_x(p), in_y(p)), 0n), Some{B.Spot{i, t}}, fg) : M.Yes(let_in(_, ground(tiles, ins, outs), B.back(in_side(p)), item, b))
+    M.joined(same_stop(arrive(B.block_of(t), i, B.back(in_side(p)), 0n), b), is_span(B.block_of(t)) || takes(t, ground(tiles, ins, outs), B.back(in_side(p)), True{}, item), ar, or_r(is_span(B.block_of(t)), takes(t, ground(tiles, ins, outs), B.back(in_side(p)), True{}, item), tk)))),
+    (%Equal.sym(Nat, at_of(b), i, stop_at(B.block_of(t), i, B.back(in_side(p)), 0n, b, ar)) : M.Yes(Nat.is_lt(_, B.tlen(B.shift(tiles))))
+      lt))
+
+def begin_ext(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +item: M.Item, +b: Stop, +n: Nat, +p: P.Inlet, +e: InAt(ins, n, p), +si: M.Yes(M.same_item(in_item(p), item)), +c: Nat, +q: B.Tile, +eq: {ext_in(B.shift(tiles), p) == Some{q} : Maybe<&2, B.Tile>}, ft: Fits(Some{q}, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), low(tiles, ins, outs), c),
+  +fh: M.Yes(fed_here(Some{c}, ground(tiles, ins, outs), B.back(in_side(p)), b))) -> Fresh(tiles, ins, outs, item, b):
+  (+a, r) = ft
+  (l, g) = r
+  (n, (p, (c, (q, (e, (si, (eq, (a, (l, (g, (%a : M.Yes(fed_stop(_, c, B.back(in_side(p)), b))
+    fh)))))))))))
+
+def begin_go(en: B.Entry, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +b: Stop, +n: Nat, +x: Nat, +y: Nat, +s: Game.Rot, +i: M.Item, +q: Rate.Rate, +e: InAt(ins, n, P.Inlet{x, y, s, i, q}), +c: Nat, +ok: M.Yes(entry_ok(en, find_at(B.shift(tiles), port_cell(x, y), 0n), s)),
+  +ex: {ext_in(B.shift(tiles), P.Inlet{x, y, s, i, q}) == ext(en, x, y, s) : Maybe<&2, B.Tile>}, ft: Fits(ext(en, x, y, s), ground(tiles, ins, outs), B.tlen(B.shift(tiles)), low(tiles, ins, outs), c), +h: M.Yes(M.same_item(B.lead_item(PF.led_lead(B.led(en, find_at(B.shift(tiles), port_cell(x, y), 0n), c, 4n+x, 4n+y, s, i, q))), item) &&
+    fed_here(lead_entry(PF.led_lead(B.led(en, find_at(B.shift(tiles), port_cell(x, y), 0n), c, 4n+x, 4n+y, s, i, q))), ground(tiles, ins, outs), lead_dir(PF.led_lead(B.led(en, find_at(B.shift(tiles), port_cell(x, y), 0n), c, 4n+x, 4n+y, s, i, q))), b))) -> Begin(tiles, ins, outs, item, b):
+  match en:
+    case B.Direct{}:
+      +fh = fed_here(B.spot_index(find_at(B.shift(tiles), port_cell(x, y), 0n)), ground(tiles, ins, outs), B.back(s), b)
+      Inl{begin_direct(tiles, ins, outs, w, item, b, n, P.Inlet{x, y, s, i, q}, e, M.left(M.same_item(i, item), fh, h), ok, M.right(M.same_item(i, item), fh, h), stand_in(tiles, ins, outs, w, n, P.Inlet{x, y, s, i, q}, e))}
+    case B.Pushed{+k}:
+      +fh = fed_here(Some{c}, ground(tiles, ins, outs), B.back(s), b)
+      Inr{begin_ext(tiles, ins, outs, item, b, n, P.Inlet{x, y, s, i, q}, e, M.left(M.same_item(i, item), fh, h), c, in_tile(k, x, y, s), ex, ft, M.right(M.same_item(i, item), fh, h))}
+    case B.Beamed{+k}:
+      +fh = fed_here(Some{c}, ground(tiles, ins, outs), B.back(s), b)
+      Inr{begin_ext(tiles, ins, outs, item, b, n, P.Inlet{x, y, s, i, q}, e, M.left(M.same_item(i, item), fh, h), c, far_tile(k, x, y, s), ex, ft, M.right(M.same_item(i, item), fh, h))}
+
+def begin_in(p: P.Inlet, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +b: Stop, +n: Nat, +e: InAt(ins, n, p), +c: Nat, ft: Fits(ext_in(B.shift(tiles), p), ground(tiles, ins, outs), B.tlen(B.shift(tiles)), low(tiles, ins, outs), c), +h: M.Yes(M.same_item(B.lead_item(lead_in(B.shift(tiles), p, c)), item) && fed_here(lead_entry(lead_in(B.shift(tiles), p, c)), ground(tiles, ins, outs), lead_dir(lead_in(B.shift(tiles), p, c)), b))) -> Begin(tiles, ins, outs, item, b):
+  match p:
+    case P.Inlet{+x, +y, +s, +i, +q}:
+      begin_go(B.entry_kind(B.find(B.shift(tiles), 0n, 4n+x, 4n+y), s, q), tiles, ins, outs, w, item, b, n, x, y, s, i, q, e, c, entry_fine(B.find(B.shift(tiles), 0n, 4n+x, 4n+y), s, q), {==}, ft, h)
+
+def begin_lead(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +b: Stop, +l: B.Lead, +h: M.Yes(M.same_item(B.lead_item(l), item) && fed_here(lead_entry(l), ground(tiles, ins, outs), lead_dir(l), b)), f: Fed(tiles, ins, outs, l)) -> Begin(tiles, ins, outs, item, b):
+  (+n, a) = f
+  (+p, r) = a
+  (+c, d) = r
+  (+e, g) = d
+  (+k, m) = g
+  begin_in(p, tiles, ins, outs, w, item, b, n, e, c, m, (%k : M.Yes(M.same_item(B.lead_item(_), item) && fed_here(lead_entry(_), ground(tiles, ins, outs), lead_dir(_), b))
+    h))
+
+def begin_fed(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +b: Stop, h: FedBy(back_leads(tiles, ins), ground(tiles, ins, outs), item, b)) -> Begin(tiles, ins, outs, item, b):
+  (+n, a) = h
+  (+l, r) = a
+  (+e, +g) = r
+  begin_lead(tiles, ins, outs, w, item, b, l, g, lead_fed(tiles, ins, outs, n, l, e))
+
+# Every start of a supply.
+def begins(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +b: Stop, +h: M.Yes(fed_at(feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, b))) -> Begin(tiles, ins, outs, item, b):
+  begin_fed(tiles, ins, outs, w, item, b, fed_lead(back_leads(tiles, ins), low(tiles, ins, outs), ground(tiles, ins, outs), item, b, h))
