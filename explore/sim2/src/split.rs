@@ -31,6 +31,9 @@ pub struct Line {
     first: Vec<u32>,
     next: Vec<(u32, u8)>,
     full: Vec<bool>,
+    /// The belts that hold the item, and all states of them, of the feeds and of the flip bits.
+    belts: Vec<usize>,
+    traces: Vec<(Vec<u32>, Vec<u32>)>,
 }
 const NONE: u8 = 255;
 
@@ -62,7 +65,7 @@ impl Line {
     }
 
     fn follow(w: &World, item: u8, k: usize, feeds: usize, orders: &[Vec<usize>], limit: usize, belts: &mut Vec<usize>) -> Result<Line, String> {
-        let mut line = Line { item, smelters: k, orders: orders.len(), first: vec![0], next: vec![], full: vec![] };
+        let mut line = Line { item, smelters: k, orders: orders.len(), first: vec![0], next: vec![], full: vec![], belts: vec![], traces: vec![] };
         let mut start = w.clone();
         start.still();
         let mut ids: HashMap<Vec<u32>, u32> = HashMap::new();
@@ -114,6 +117,8 @@ impl Line {
             }
             at += 1;
         }
+        line.belts = belts.clone();
+        line.traces = all.iter().map(|w| w.traces(item, belts)).collect();
         Ok(line)
     }
 }
@@ -413,4 +418,44 @@ pub fn vent(w: &World, flows: &[(usize, usize, u8)], limit: usize) -> Result<Vec
         out.push(Vent { smelters: mine, orders: orders.len(), states: seen.len(), most });
     }
     Ok(out)
+}
+
+/// Runs `w` with any arrivals and checks that each tick is a step `decide` knows of. Says after how many ticks it isn't.
+pub fn check(line: &Line, mut w: World, ticks: u64, seed: u64) -> Result<(), u64> {
+    let g = Graph { line, counts: 11usize.pow(line.smelters as u32), used: 1 << line.smelters };
+    // Flip bits that never change here serve another item.
+    let mine: Vec<u32> = (0..line.traces[0].1.len()).map(|k| line.traces.iter().fold(0, |a, t| a | t.1[k])).collect();
+    let trace = |w: &World| {
+        let (a, b) = w.traces(line.item, &line.belts);
+        (a, b.iter().zip(&mine).map(|(b, m)| b & m).collect::<Vec<u32>>())
+    };
+    let ids: HashMap<&(Vec<u32>, Vec<u32>), usize> = line.traces.iter().enumerate().map(|(i, t)| (t, i)).collect();
+    let mut rng = Rng(seed);
+    let (mut used, mut at, mut crafts) = (0, None, w.crafts());
+    let mut ways = vec![1; w.tabs().len()];
+    for t in 0..ticks {
+        if rng.below(300) == 0 {
+            ways.iter_mut().for_each(|w| *w = [1, 1, 2, 10, 60, 1_000_000][rng.below(6)]);
+        }
+        ways.iter().enumerate().for_each(|(k, &n)| w.bring(k, rng.below(n) == 0));
+        w.tick();
+        let clock = t as usize % 40;
+        let now = w.crafts();
+        (0..now.len()).filter(|&s| now[s] > crafts[s]).for_each(|s| used |= 1 << s);
+        crafts = now;
+        if clock == 39 {
+            used = 0;
+        }
+        let counts = w.stores(line.item).iter().rev().fold(0, |a, &n| a * 11 + n as usize);
+        let i = ids.get(&trace(&w)).map(|l| ((((clock + 1) % 40) * g.used + used) * g.counts + counts) * line.states() + l).ok_or(t)?;
+        if let Some(from) = at {
+            let mut found = false;
+            g.next(from, |j| found |= i == j);
+            if !found {
+                return Err(t);
+            }
+        }
+        at = Some(i);
+    }
+    Ok(())
 }

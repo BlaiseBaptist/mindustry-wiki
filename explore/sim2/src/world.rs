@@ -1547,6 +1547,11 @@ impl World {
     pub fn voids(&self) -> &[[u64; ITEMS]] {
         &self.voids
     }
+    /// Another update order from now on.
+    pub fn shuffle(&mut self, seed: u64) {
+        let mut rng = Rng(seed);
+        (1..self.order.len()).rev().for_each(|i| self.order.swap(i, rng.below(i + 1)));
+    }
     /// `FeedCount::Pattern`: whether feed `k` brings an item in the next ticks. If the rule wants one it comes anyway.
     pub fn bring(&mut self, k: usize, item: bool) {
         self.sources[k].bring = item;
@@ -1581,6 +1586,18 @@ impl World {
     }
     pub(crate) fn stores(&self, item: u8) -> Vec<u32> {
         self.ovens.iter().map(|o| o.items[item as usize]).collect()
+    }
+    /// The belts and feeds of one item, whatever else is about, and all flip bits.
+    pub(crate) fn traces(&self, item: u8, belts: &[usize]) -> (Vec<u32>, Vec<u32>) {
+        let mut out = vec![];
+        for &b in belts {
+            let b = &self.belts[self.info[b].slot];
+            out.push(b.len as u32);
+            (0..b.len).for_each(|i| out.extend([b.ids[i] as u32, b.ys[i].to_bits()]));
+            out.extend([b.minitem.to_bits(), b.mid as u32]);
+        }
+        self.sources.iter().filter(|s| s.item == item).for_each(|s| out.extend([s.stock, s.debt]));
+        (out, self.gates.iter().map(|g| g.flips as u32).collect())
     }
     /// Whether anything but the item is about, or the item got out.
     pub(crate) fn stray(&self, item: u8) -> bool {
@@ -1870,6 +1887,8 @@ impl World {
             match self.feed {
                 FeedCount::Float => out.push(s.acc.to_bits()),
                 FeedCount::Exact => out.extend([(s.exact >> 32) as u32, s.exact as u32]),
+                // The game knows no debt.
+                FeedCount::Pattern if !key => out.push(s.stock),
                 FeedCount::Pattern => out.extend([s.stock, s.debt]),
             }
         }

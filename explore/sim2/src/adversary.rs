@@ -123,7 +123,7 @@ impl Default for Effort {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct Found {
     /// With the number of the beam that found it.
     pub failure: Option<(u64, Failure)>,
@@ -132,6 +132,8 @@ pub struct Found {
     pub late: u64,
     pub ticks: u64,
     pub beams: u64,
+    /// The state that has lost the most, the work it lost since the start of its beam, and the way to it.
+    pub best: Option<(u64, World, Vec<Leg>)>,
 }
 
 /// A beam search for a failure. `start` gives the world of each beam. Each prefers lost work and, with weights of its own,
@@ -153,6 +155,9 @@ pub fn search(start: impl Fn(u64) -> World + Sync, e: Effort, seed: u64) -> Foun
                 o.late = o.late.max(f.late);
                 o.ticks += f.ticks;
                 o.beams += 1;
+                if f.best.as_ref().map_or(0, |b| b.0) > o.best.as_ref().map_or(0, |b| b.0) {
+                    o.best = f.best;
+                }
                 if o.failure.is_none() {
                     o.failure = f.failure.map(|x| (n, x.1));
                 }
@@ -160,6 +165,31 @@ pub fn search(start: impl Fn(u64) -> World + Sync, e: Effort, seed: u64) -> Foun
         }
     });
     out.into_inner().unwrap()
+}
+
+/// Searches again and again, each time from the state that lost the most so far: what each of up to `stages` searches
+/// could lose. Work can only be lost for ever if this need not end.
+pub fn chase(start: &World, e: Effort, stages: usize, seed: u64) -> (Vec<u64>, Option<Failure>, u64) {
+    let (mut w, mut legs, mut gains, mut ticks) = (start.clone(), vec![], vec![], 0);
+    for n in 0..stages {
+        let f = search(|_| w.clone(), e, seed + n as u64);
+        ticks += f.ticks;
+        if let Some((_, x)) = f.failure {
+            return (gains, Some(Failure { legs: [&legs[..], &x.legs].concat(), ..x }), ticks);
+        }
+        match f.best {
+            Some((gain, v, more)) => {
+                gains.push(gain);
+                w = v;
+                legs.extend(more);
+            }
+            None => {
+                gains.push(0);
+                break;
+            }
+        }
+    }
+    (gains, None, ticks)
 }
 
 /// Whether `round` for ever loses work. A short run finds a candidate, a long one has to confirm it.
@@ -193,7 +223,7 @@ fn beam(start: &World, e: Effort, seed: u64) -> Found {
         zeal * lost(w) as f64 + weight.iter().enumerate().map(|(b, v)| (0..3).map(|i| v[i] * w.holds(b)[i] as f64).sum::<f64>()).sum::<f64>()
     };
     // The world, how it came about, and what it had lost by tick 6000.
-    let mut kept: Vec<(World, Vec<Leg>, u64)> = vec![(start.clone(), vec![], 0)];
+    let mut kept: Vec<(World, Vec<Leg>, u64)> = vec![(start.clone(), vec![], lost(start))];
     let mut key = vec![];
     for d in 1..=e.depth {
         let mut seen = HashSet::new();
@@ -208,6 +238,10 @@ fn beam(start: &World, e: Effort, seed: u64) -> Found {
                 out.late = out.late.max(lost(&v) - early);
                 v.key(&mut key);
                 if seen.insert(drift::hash(&key)) {
+                    let gain = lost(&v) - lost(start);
+                    if gain > out.best.as_ref().map_or(0, |b| b.0) {
+                        out.best = Some((gain, v.clone(), [&legs[..], &[leg.clone()]].concat()));
+                    }
                     all.push((score(&v), v, [&legs[..], &[leg]].concat(), early));
                 }
             }

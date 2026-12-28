@@ -1,4 +1,4 @@
-FINISHED: pauses stop in the best prints of k=1 to 7 (k=8: none seen late, not settled); 24 tiles hold for k=4, 22 don't.
+INTERIM: irregular supply (new task). k=1, 2 (cost 127) and k2-4x3 never fall behind for good, exact; k2-cost126 jams, also in the server jar. Below: the task before.
 
 Causes tick by tick, scripts and all results: `explore/pauses/README.md`.
 
