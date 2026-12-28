@@ -91,7 +91,9 @@ enum To {
 
 pub struct Model {
     pub t: Tiling,
+    /// Smelters in the box, and how many of them the request needs at full speed.
     pub k: usize,
+    pub need: usize,
     pub types: Vec<Vec<Type>>,
     /// (cell, side)
     pub faces: Vec<(usize, usize)>,
@@ -104,8 +106,13 @@ pub struct Model {
     outs: Vec<Vec<usize>>,
     /// By state: number in `ins`.
     local: Vec<usize>,
-    /// By cell, local in, type * 3 + item: outs, and outward sides among them.
-    table: Vec<Vec<Vec<(u64, u8)>>>,
+    /// By cell, local in, type * 3 + item: outs, and those of these that get their share of every item that
+    /// comes by (a gate's last choice doesn't, and what a plastanium conveyor does depends on the one ahead).
+    table: Vec<Vec<Vec<(u64, u64)>>>,
+    /// By cell: where links into it may come from: cell, type, side.
+    linked: Vec<Vec<(usize, usize, usize)>>,
+    /// By cell and side: its outs there.
+    beside: Vec<[u64; 4]>,
     /// By smelter: the crossings from it.
     from: Vec<Vec<usize>>,
     /// By face: the crossing in from outside.
@@ -115,10 +122,28 @@ pub struct Model {
     /// Which link kinds may bring an item: bridge, phase; and whether pushing may.
     allowed: [[bool; 3]; 2],
     crossings: usize,
+    /// By link crossing: the cell it starts at.
+    origin: Vec<usize>,
+    pub rules: Rules,
+}
+
+pub const ALL_RULES: Rules = Rules { leak: true, last: true, idle: true, flow: true };
+/// Which reasons beyond "can't get there at all" count.
+#[derive(Clone, Copy, Debug)]
+pub struct Rules {
+    /// Coal and sand at full supply get out wherever an outlet is among a block's targets.
+    pub leak: bool,
+    /// The same for a gate's last choice behind fast flow. Not with more smelters than needed: what the needed
+    /// ones leave may all go into the others.
+    pub last: bool,
+    /// Layouts with a block or outlet that carries nothing are left to the layout without it.
+    pub idle: bool,
+    /// Average flows must fit through.
+    pub flow: bool,
 }
 
 /// A set of layouts: types per cell and uses per face, as bits.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Sets {
     pub cells: Vec<u128>,
     pub faces: Vec<u16>,
@@ -134,6 +159,8 @@ pub enum Reason {
     Idle(usize),
     /// The outlet can't get silicon.
     Dry(usize),
+    /// The unloader in this cell takes coal or sand out of this smelter for good.
+    Drain(usize, usize),
     /// Not enough gets through.
     Flow,
 }
@@ -163,7 +190,9 @@ pub fn bits(mut m: u128) -> impl Iterator<Item = usize> {
 
 impl Model {
     /// `rates`: sand and coal a second. Above 11 only a phase link may bring it.
-    pub fn new(t: Tiling, rates: [f64; 2], link_out: bool) -> Model {
+    pub fn new(t: Tiling, rates: [f64; 2], link_out: bool, mut rules: Rules) -> Model {
+        let need = (rates[1] / 1.5).round() as usize;
+        rules.last &= t.smelters.len() == need;
         let (n, k) = (t.cells.len(), t.smelters.len());
         let step = |c: usize, d: usize, m: i32| t.at(t.cells[c].0 + D4[d].0 * m, t.cells[c].1 + D4[d].1 * m);
         let (mut types, mut faces, mut of) = (vec![], vec![], vec![vec![]; n]);
@@ -240,6 +269,7 @@ impl Model {
             }
         }
         let crossings = to.len();
+        let origin = links.iter().map(|l| l.0).collect();
         let kind = |p: bool| if p { PHASE } else { BRIDGE };
         let mut ins = vec![vec![]; n];
         let mut outs = vec![vec![]; n];
@@ -267,16 +297,16 @@ impl Model {
         let mut table = vec![];
         for c in 0..n {
             let slot = |state: usize| 1u64 << outs[c].iter().position(|&s| s == state).unwrap();
-            let outward: u8 = (0..4).filter(|&d| step(c, d, 1) == At::Outside).map(|d| 1 << d).sum();
             table.push((0..ins[c].len()).map(|l| {
                 let (s, cl) = side[c][l];
                 let mut row = vec![];
                 for (ti, ty) in types[c].iter().enumerate() {
                     for item in 0..3 {
-                        let (mut m, mut sides) = (0u64, 0u8);
+                        let mut m = 0u64;
+                        let mut ahead_too = 0u64;
                         let mut send = |d: usize, cl: usize| {
                             m |= slot((4 * c + d) * NC + cl);
-                            sides |= 1 << d;
+                            if d == (s + 2) % 4 { ahead_too |= slot((4 * c + d) * NC + cl) }
                         };
                         let pushed = cl <= I2;
                         let ahead = (s + 2) % 4;
@@ -321,13 +351,25 @@ impl Model {
                                 (0..4).filter(|&d| d != s).for_each(|d| send(d, OTH));
                             },
                         }
-                        row.push((m, sides & outward));
+                        // A gate only turns to some sides when the others refuse. All other blocks hand out in turn.
+                        let sure = match *ty {
+                            Gate(false) => ahead_too,
+                            Gate(true) => m & !ahead_too,
+                            Plast(_) => 0,
+                            _ => m,
+                        };
+                        row.push((m, sure));
                     }
                 }
                 row
             }).collect());
         }
-        Model { t, k, types, faces, uses, to, ins, outs, local, table, from, outer, of, allowed, crossings }
+        let linked = (0..n).map(|c| (0..n).flat_map(|e| types[e].iter().enumerate().filter_map(move |(i, t)| match *t {
+            Link(_, to, d) if to == c => Some((e, i, (d + 2) % 4)),
+            _ => None,
+        }).collect::<Vec<_>>()).collect()).collect();
+        let beside = (0..n).map(|c| [0, 1, 2, 3].map(|d| outs[c].iter().enumerate().filter(|(_, &s)| s / NC == 4 * c + d).map(|(i, _)| 1u64 << i).sum())).collect();
+        Model { linked, beside, t, k, need, types, faces, uses, to, ins, outs, local, table, from, outer, of, allowed, crossings, origin, rules }
     }
 
     /// Whether a bridge is enough to bring this item.
@@ -350,22 +392,82 @@ impl Model {
         v
     }
 
+    /// Outs of each cell that coal or sand can't take without getting out of the print in the end, whichever
+    /// layout is picked: an outlet, or a block that gives a doomed way its share of all that comes by. With
+    /// `last` a gate's last choice counts too: ways that never refuse, as in the end they lead out.
+    fn doomed(&self, s: &Sets, faces: &[u16], last: bool) -> Vec<[u64; 2]> {
+        let n = self.types.len();
+        let mut doom = vec![[0u64; 2]; n];
+        if !self.rules.leak { return doom }
+        for (f, &(c, d)) in self.faces.iter().enumerate() {
+            if bits(faces[f] as u128).all(|u| self.uses[f][u] == Face::Out) {
+                doom[c].iter_mut().for_each(|m| *m |= self.beside[c][d]);
+            }
+        }
+        // Ends don't hand out on sides where a link comes in.
+        let open: Vec<u64> = (0..n).map(|c| !self.linked[c].iter().filter(|l| s.cells[l.0] >> l.1 & 1 == 1).fold(0, |m, l| m | self.beside[c][l.2])).collect();
+        loop {
+            let mut more = false;
+            for c in 0..n {
+                if doom[c] == [0; 2] { continue }
+                for (l, row) in self.table[c].iter().enumerate() {
+                    let state = self.ins[c][l];
+                    // Only what comes from another cell matters here.
+                    let from = state / NC;
+                    if from >= 4 * n && from < 8 * n { continue }
+                    for item in [SAND, COAL] {
+                        let all = bits(s.cells[c]).all(|t| {
+                            let (m, sure) = row[3 * t + item];
+                            let sure = if last && matches!(self.types[c][t], Gate(_)) { m } else { sure } & if matches!(self.types[c][t], End(_)) { open[c] } else { !0 };
+                            sure & doom[c][item] != 0
+                        });
+                        if all {
+                            let e = if from < 4 * n { from / 4 } else { self.origin[from - 8 * n] };
+                            // None: nothing ever leaves that way.
+                            let Some(o) = self.outs[e].iter().position(|&x| x == state).map(|i| 1u64 << i) else { continue };
+                            if doom[e][item] & o == 0 {
+                                doom[e][item] |= o;
+                                more = true;
+                            }
+                        }
+                    }
+                }
+            }
+            if !more { return doom }
+        }
+    }
+
+    /// A cell whose unloader, whichever it is, takes coal or sand out of a smelter for good.
+    fn drains(&self, s: &Sets, doom: &[[u64; 2]], c: usize, m: usize) -> bool {
+        self.ins[c].iter().enumerate().any(|(l, &state)| {
+            let from = state / NC;
+            state % NC == PULL && self.from[m].contains(&from) && [SAND, COAL].iter().any(|&i| {
+                bits(s.cells[c]).all(|t| self.table[c][l][3 * t + i].1 & doom[c][i] != 0)
+            })
+        })
+    }
+
     /// By cell and local in: where an item may go. Coal and sand that come at full supply never go into a block
-    /// that would also offer them to an outlet: with supply above need they would get out. Behind a block that
-    /// can hold the flow back (a belt, link, junction, router, plastanium, or an end that brings both items) that
-    /// isn't certain: a plain belt filled from the side takes just 3 items a second. Such flow is "slow".
-    fn ways(&self, s: &Sets, faces: &[u16], c: usize, item: usize) -> Vec<Ways> {
-        let leak: u8 = if item == SI { 0 } else {
-            self.of[c].iter().filter(|&&f| bits(faces[f] as u128).all(|u| self.uses[f][u] == Face::Out)).map(|&f| 1 << self.faces[f].1).sum()
-        };
-        let both = self.of[c].iter().any(|&f| bits(faces[f] as u128).any(|u| matches!(self.uses[f][u], Face::LinkBoth | Face::PushLink(_))));
+    /// that would also hand them to a doomed way: with supply above need they would get out. Slow flow neither, if
+    /// that way has its turn anyway; but a gate may never need its last choice behind a block that
+    /// can hold the flow back (a belt, link, junction, router, plastanium, or an end that brings both items):
+    /// a plain belt filled from the side takes just 3 items a second. Such flow is "slow".
+    fn ways(&self, s: &Sets, faces: &[u16], doom: &[[u64; 2]], escape: &[[u64; 2]], c: usize, item: usize) -> Vec<Ways> {
+        let bad = if item == SI { 0 } else { doom[c][item] };
+        let open = !self.linked[c].iter().filter(|l| s.cells[l.0] >> l.1 & 1 == 1).fold(0, |m, l| m | self.beside[c][l.2]);
+        // An end that brings both holds neither back if both can always leave it.
+        let both = [SAND, COAL].iter().any(|&i| escape[c][i] & open == 0) && self.of[c].iter().any(|&f| bits(faces[f] as u128).any(|u| matches!(self.uses[f][u], Face::LinkBoth | Face::PushLink(_))));
         self.table[c].iter().map(|row| {
             let mut w = Ways::default();
             for t in bits(s.cells[c]) {
-                let (m, sides) = row[3 * t + item];
+                let (m, mut sure) = row[3 * t + item];
+                let ty = self.types[c][t];
+                if matches!(ty, End(_)) { sure &= open }
+                if sure & bad != 0 { continue }
                 w.slow |= m;
-                if sides & leak == 0 {
-                    let holds = match self.types[c][t] {
+                // Fast flow also reaches a gate's last choice.
+                if !matches!(ty, Gate(_)) || m & bad == 0 || !self.rules.last {
+                    let holds = match ty {
                         Sorter(..) | Gate(_) | Unloader(_) | Inert => false,
                         End(_) => both,
                         _ => true,
@@ -460,30 +562,44 @@ impl Model {
         }).collect()).collect()
     }
 
-    fn table_of(&self, s: &Sets, faces: &[u16], item: usize) -> Vec<Vec<Ways>> {
-        (0..self.types.len()).map(|c| self.ways(s, faces, c, item)).collect()
+    fn table_of(&self, s: &Sets, faces: &[u16], doom: &[[u64; 2]], escape: &[[u64; 2]], item: usize) -> Vec<Vec<Ways>> {
+        (0..self.types.len()).map(|c| self.ways(s, faces, doom, escape, c, item)).collect()
     }
 
-    /// Why no layout of `s` works, or `None`. With `want`, only whether that reason holds.
-    pub fn fails(&self, s: &Sets, want: Option<Reason>) -> Option<Reason> {
+    /// Why no layout of `s` works if the smelters in `alive` are the ones that never stop, or `None`. With `want`,
+    /// only whether that reason holds. `Starved`, `Stuck` and `Drain` speak of one smelter that has to be alive;
+    /// the other reasons hold whichever ones are.
+    pub fn fails(&self, s: &Sets, want: Option<Reason>, alive: u32) -> Option<Reason> {
         let faces = self.trimmed(s);
         if want.is_some() && faces.iter().any(|&m| m == 0) {
             return want;
         }
-        let all = (1u32 << self.k) - 1;
-        let any = |r: Reason| want.is_none() || want == Some(r);
+        let any = |r: Reason| (want.is_none() || want == Some(r)) && match r {
+            Reason::Idle(_) | Reason::Dry(_) => self.rules.idle,
+            Reason::Flow => self.rules.flow,
+            Reason::Drain(..) => self.rules.leak,
+            _ => true,
+        };
         let of_item = |i: usize| match want {
             None => true,
             Some(Reason::Starved(j, _)) => i == j,
             Some(Reason::Stuck(_) | Reason::Dry(_)) => i == SI,
             _ => true,
         };
+        let doom = self.doomed(s, &faces, false);
+        let escape = self.doomed(s, &faces, true);
+        for c in 0..self.types.len() {
+            for m in bits(alive as u128) {
+                if any(Reason::Drain(c, m)) && self.drains(s, &doom, c, m) { return Some(Reason::Drain(c, m)) }
+            }
+        }
+        if matches!(want, Some(Reason::Drain(..))) { return None }
         let mut good: Vec<Vec<Vec<u64>>> = vec![vec![]; 3];
         for i in [COAL, SAND] {
             if !of_item(i) { continue }
-            let ways = self.table_of(s, &faces, i);
+            let ways = self.table_of(s, &faces, &doom, &escape, i);
             let r = self.walk(&ways, &faces, i, self.sources(&faces, i));
-            for m in bits((all & !r.smelters) as u128) {
+            for m in bits((alive & !r.smelters) as u128) {
                 if any(Reason::Starved(i, m)) { return Some(Reason::Starved(i, m)) }
             }
             if matches!(want, None | Some(Reason::Idle(_)) | Some(Reason::Flow)) {
@@ -491,8 +607,8 @@ impl Model {
             }
         }
         if of_item(SI) {
-            let ways = self.table_of(s, &faces, SI);
-            for m in 0..self.k {
+            let ways = self.table_of(s, &faces, &doom, &escape, SI);
+            for m in bits(alive as u128) {
                 if any(Reason::Stuck(m)) && self.walk(&ways, &faces, SI, self.silicon(m)).out == 0 {
                     return Some(Reason::Stuck(m));
                 }
@@ -519,6 +635,19 @@ impl Model {
         None
     }
 
+    /// Why no layout of `s` works whichever smelters are the needed ones.
+    pub fn excludes(&self, s: &Sets) -> Option<Reason> {
+        let mut last = None;
+        for alive in (0..=self.all()).filter(|a| a.count_ones() as usize == self.need) {
+            last = Some(self.fails(s, None, alive)?);
+            // These two don't depend on the choice.
+            if matches!(last, Some(Reason::Idle(_) | Reason::Dry(_))) { break }
+        }
+        last
+    }
+
+    pub fn all(&self) -> u32 { (1 << self.k) - 1 }
+
     /// Most items a second through a block.
     fn cap(t: Type) -> f64 {
         match t {
@@ -533,7 +662,8 @@ impl Model {
         }
     }
 
-    /// Average flows: in units of 1.5 items a second each smelter takes 1 coal and 2 sand and gives 1 silicon.
+    /// Average flows: in units of 1.5 items a second each smelter takes 1 coal and 2 sand and gives 1 silicon. With more
+    /// smelters than needed each may fall short of that by a share, all together by the number of spare ones.
     fn program(&self, s: &Sets, good: &[Vec<Vec<u64>>]) -> Lp {
         let mut lp = Lp { n: 0, rows: vec![] };
         // Balance of a crossing and item, in minus out.
@@ -580,6 +710,12 @@ impl Model {
             if cap.is_finite() && !through.is_empty() { lp.rows.push((through, cap, true)) }
         }
         // Smelters.
+        let short = lp.n;
+        if self.k > self.need {
+            lp.n += self.k;
+            (0..self.k).for_each(|m| lp.rows.push((vec![(short + m, 1.0)], 1.0, true)));
+            lp.rows.push(((0..self.k).map(|m| (short + m, 1.0)).collect(), (self.k - self.need) as f64, true));
+        }
         for m in 0..self.k {
             for item in 0..3 {
                 let mut row = vec![];
@@ -590,7 +726,9 @@ impl Model {
                         row.push((j, if item == SI { -sign * v.abs() } else { sign * v.abs() }));
                     }
                 }
-                lp.rows.push((row, [2.0, 1.0, 1.0][item], false));
+                let full = [2.0, 1.0, 1.0][item];
+                if self.k > self.need { row.push((short + m, full)) }
+                lp.rows.push((row, full, false));
             }
         }
         for x in 0..self.crossings {
@@ -624,7 +762,7 @@ impl Model {
             } else {
                 s.faces[e - n] = full.faces[e - n];
             }
-            if self.fails(&s, Some(why)).is_none() {
+            if self.fails(&s, Some(why), self.all()).is_none() {
                 s = old;
                 kept.push(e);
             }
@@ -640,7 +778,7 @@ impl Model {
                     if s.faces[e - n] >> i & 1 == 1 { continue }
                     s.faces[e - n] |= 1 << i;
                 }
-                if self.fails(&s, Some(why)).is_none() {
+                if self.fails(&s, Some(why), self.all()).is_none() {
                     s = old;
                 }
             }

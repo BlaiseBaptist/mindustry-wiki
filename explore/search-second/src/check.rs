@@ -5,6 +5,9 @@ use crate::tiling::Tiling;
 use crate::trial::*;
 use sim2::{print::Print, Block};
 
+/// How many smelters of each print read count as not needed.
+pub static SPARE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 /// A print of the JSON format as a layout of this program.
 pub fn read(path: &str) -> Result<(Model, Sets, Layout, [f64; 2]), String> {
     let p = Print::parse(&std::fs::read_to_string(path).map_err(|e| e.to_string())?)?;
@@ -18,10 +21,11 @@ pub fn read(path: &str) -> Result<(Model, Sets, Layout, [f64; 2]), String> {
             if !sm.iter().any(|&(a, b)| (a..a + 2).contains(&x) && (b..b + 2).contains(&y)) { cells.push((x, y)) }
         }
     }
-    let k = sm.len();
+    // Fewer than are there: how the print serves a smaller request.
+    let k = sm.len() - SPARE.load(std::sync::atomic::Ordering::Relaxed);
     let t = Tiling { w, h, smelters: sm, cells };
     let rates = [3.0 * k as f64, 1.5 * k as f64];
-    let m = Model::new(t, rates, false);
+    let m = Model::new(t, rates, false, ALL_RULES);
     let cell = |x: i32, y: i32| m.t.cells.iter().position(|&c| c == (x - x0, y - y0));
     let mut l = Layout { cells: vec![Type::Inert; m.t.cells.len()], faces: vec![Face::None; m.faces.len()] };
     for t in p.tiles.iter().filter(|t| t.block != Block::Smelter && t.block != Block::Node) {
@@ -81,18 +85,18 @@ pub fn print(path: &str) -> String {
             let mut runs = vec![];
             for o in ORDERS {
                 let (site, most) = site(&m.t, &m.faces, &l, rates, o);
-                let bad: Vec<String> = SUPPLIES.iter().map(|&x| (x, run(&site, &most, x, 200_000))).filter(|(_, v)| *v != Verdict::Fine).map(|(x, v)| format!("{x:?} {v:?}")).collect();
+                let bad: Vec<String> = SUPPLIES.iter().map(|&x| (x, run(&site, &most, x, 200_000, m.need))).filter(|(_, v)| *v != Verdict::Fine).map(|(x, v)| format!("{x:?} {v:?}")).collect();
                 runs.push(if bad.is_empty() { "fine".into() } else { bad.join(" ") });
             }
-            format!("cuts: {:?}; runs by placement order: {}", m.fails(&s, None), runs.join(" | "))
+            format!("cuts: {:?}; runs by placement order: {}", m.excludes(&s), runs.join(" | "))
         }
     }
 }
 
 /// Random layouts near a print or in a box: those the cuts exclude (other than for a useless block) must
 /// not run. Returns how many were tried, excluded, and wrongly excluded.
-pub fn random(w: i32, h: i32, k: usize, seed: u64, secs: u64) -> (u64, u64, u64) {
-    let all: Vec<_> = crate::tiling::all(w, h, k).into_iter().map(|t| Model::new(t, [3.0 * k as f64, 1.5 * k as f64], false)).collect();
+pub fn random(w: i32, h: i32, k: usize, count: usize, seed: u64, secs: u64) -> (u64, u64, u64) {
+    let all: Vec<_> = crate::tiling::all(w, h, count).into_iter().map(|t| Model::new(t, [3.0 * k as f64, 1.5 * k as f64], false, ALL_RULES)).collect();
     let start = std::time::Instant::now();
     let mut s = seed;
     let mut rnd = |n: usize| { s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (s >> 33) as usize % n };
@@ -120,12 +124,12 @@ pub fn random(w: i32, h: i32, k: usize, seed: u64, secs: u64) -> (u64, u64, u64)
         let Some(faces) = l.faces.iter().enumerate().map(|(f, t)| m.uses[f].iter().position(|u| u == t).map(|i| 1u16 << i)).collect::<Option<Vec<_>>>() else { continue };
         let sets = Sets { cells, faces };
         out.0 += 1;
-        let Some(why) = m.fails(&sets, None) else { continue };
+        let Some(why) = m.excludes(&sets) else { continue };
         if matches!(why, Reason::Idle(_) | Reason::Dry(_)) { continue }
         out.1 += 1;
         let (site, most) = site(&m.t, &m.faces, &l, [3.0 * k as f64, 1.5 * k as f64], sim2::Neighbors::Placed);
         // Running at any one supply would do for a counterexample of starved, stuck and flow.
-        if [(1.0, 1.0), (f64::INFINITY, f64::INFINITY)].iter().all(|&x| run(&site, &most, x, 24000) == Verdict::Fine) {
+        if [(1.0, 1.0), (f64::INFINITY, f64::INFINITY)].iter().all(|&x| run(&site, &most, x, 24000, m.need) == Verdict::Fine) {
             out.2 += 1;
             println!("WRONG {why:?}: {:?} {l:?}", m.t);
         }
@@ -135,7 +139,8 @@ pub fn random(w: i32, h: i32, k: usize, seed: u64, secs: u64) -> (u64, u64, u64)
 
 /// Changes a known print at random. Every change that still runs at some supply must pass the cuts (a useless
 /// block or outlet aside) and becomes the next start with some chance. Returns runs that worked, how many
-/// of these pass, ones with useless blocks, wrongly excluded ones, and ones that stop without the useless blocks.
+/// of these pass, ones with useless blocks, wrongly excluded ones, and ones that stop without the
+/// useless blocks.
 pub fn mutate(path: &str, seed: u64, secs: u64) -> (u64, usize, u64, u64, u64) {
     let (m, _, first, rates) = read(path).unwrap();
     let start = std::time::Instant::now();
@@ -173,21 +178,23 @@ pub fn mutate(path: &str, seed: u64, secs: u64) -> (u64, usize, u64, u64, u64) {
         if !ok || !seen.insert(format!("{n:?}")) { continue }
         let (site, most) = site(&m.t, &m.faces, &n, rates, sim2::Neighbors::Placed);
         // Full supply is part of the range every print must pass, and what the rule on leaks speaks of.
-        if [(f64::INFINITY, f64::INFINITY), (1.0, 1.0)].iter().any(|&x| run(&site, &most, x, 24000) != Verdict::Fine) { continue }
+        if [(f64::INFINITY, f64::INFINITY), (1.0, 1.0)].iter().any(|&x| run(&site, &most, x, 24000, m.need) != Verdict::Fine) { continue }
         out.0 += 1;
         l = n.clone();
         let sets = Sets {
             cells: n.cells.iter().enumerate().map(|(c, t)| 1u128 << m.types[c].iter().position(|u| u == t).unwrap()).collect(),
             faces: n.faces.iter().enumerate().map(|(f, t)| 1u16 << m.uses[f].iter().position(|u| u == t).unwrap()).collect(),
         };
-        match m.fails(&sets, None) {
-            None => out.1 += 1,
+        match m.excludes(&sets) {
+            None => {
+                out.1 += 1;
+            }
             Some(Reason::Idle(_) | Reason::Dry(_)) => {
                 out.2 += 1;
                 // The search looks at the print without its useless blocks and outlets instead: that must run too.
                 let (mut n, mut q) = (n.clone(), sets.clone());
                 loop {
-                    match m.fails(&q, None) {
+                    match m.excludes(&q) {
                         Some(Reason::Idle(c)) => {
                             n.cells[c] = Type::Inert;
                             q.cells[c] = 1;
@@ -200,7 +207,7 @@ pub fn mutate(path: &str, seed: u64, secs: u64) -> (u64, usize, u64, u64, u64) {
                         Some(why) => { out.3 += 1; println!("WRONG without useless blocks {why:?}: {:?} {n:?}", m.t); break }
                         None => {
                             let (site, most) = trial_site(&m, &n, rates);
-                            if [(f64::INFINITY, f64::INFINITY), (1.0, 1.0)].iter().any(|&x| run(&site, &most, x, 24000) != Verdict::Fine) {
+                            if [(f64::INFINITY, f64::INFINITY), (1.0, 1.0)].iter().any(|&x| run(&site, &most, x, 24000, m.need) != Verdict::Fine) {
                                 out.4 += 1;
                                 if out.4 < 3 { println!("stops without its useless blocks: {:?} {:?} now {n:?}", m.t, l) }
                             }
@@ -235,7 +242,7 @@ pub fn members(path: &str, seed: u64, secs: u64) -> (u64, u64) {
             let c = rnd(q.cells.len());
             q.cells[c] = 1 << rnd(m.types[c].len());
         }
-        let Some(why) = m.fails(&q, None) else { continue };
+        let Some(why) = m.excludes(&q) else { continue };
         let mut order: Vec<usize> = (0..q.cells.len() + q.faces.len()).collect();
         (1..order.len()).rev().for_each(|i| order.swap(i, rnd(i + 1)));
         let wide = m.widen(&q, why, &order);
@@ -255,8 +262,59 @@ pub fn members(path: &str, seed: u64, secs: u64) -> (u64, u64) {
             let n = |item| r.faces.iter().enumerate().filter(|(f, &v)| bits(v as u128).any(|u| m.uses[*f][u].brings(item))).count();
             if n(COAL) != 1 || n(SAND) != 1 { continue }
             out.0 += 1;
-            if m.fails(&r, None).is_none() { out.1 += 1; if out.1 < 3 { println!("WRONG member of {why:?}") } }
+            if m.fails(&r, None, m.all()).is_none() { out.1 += 1; if out.1 < 3 { println!("WRONG member of {why:?}") } }
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// One smelter at 2,0 in a 7x2 box: sand by the belt at 1,0, silicon out along 1,1 and 0,1. Coal as given.
+    fn coal(cells: &[((i32, i32), Type)], inlet: ((i32, i32), usize, Face)) {
+        let t = crate::tiling::Tiling { w: 7, h: 2, smelters: vec![(2, 0)], cells: vec![(0, 0), (0, 1), (1, 0), (1, 1), (4, 0), (4, 1), (5, 0), (5, 1), (6, 0), (6, 1)] };
+        let m = Model::new(t, [3.0, 1.5], false, ALL_RULES);
+        let at = |p: (i32, i32)| m.t.cells.iter().position(|&c| c == p).unwrap();
+        let mut l = Layout { cells: vec![Type::Inert; 10], faces: vec![Face::None; m.faces.len()] };
+        for &(p, t) in [((1, 0), Type::Belt(1, 0)), ((1, 1), Type::Belt(1, 2)), ((0, 1), Type::Belt(1, 2))].iter().chain(cells) {
+            l.cells[at(p)] = match t { Type::Link(p, _, d) => Type::Link(p, at((4, 0)), d), t => t };
+        }
+        for (p, d, u) in [((1, 0), 3, Face::Push(SAND)), ((0, 1), 2, Face::Out), inlet] {
+            l.faces[m.faces.iter().position(|&f| f == (at(p), d)).unwrap()] = u;
+        }
+        let s = Sets {
+            cells: l.cells.iter().enumerate().map(|(c, t)| 1u128 << m.types[c].iter().position(|u| u == t).unwrap()).collect(),
+            faces: l.faces.iter().enumerate().map(|(f, t)| 1u16 << m.uses[f].iter().position(|u| u == t).unwrap()).collect(),
+        };
+        assert_eq!(m.excludes(&s), None);
+        let (site, most) = site(&m.t, &m.faces, &l, [3.0, 1.5], sim2::Neighbors::Placed);
+        for x in [(1.0, 1.0), (f64::INFINITY, f64::INFINITY)] {
+            assert_eq!(run(&site, &most, x, 200_000, m.need), Verdict::Fine, "{x:?}");
+        }
+    }
+    #[test]
+    fn unloader_empties_plastanium() {
+        coal(&[((4, 0), Type::Unloader(COAL)), ((5, 0), Type::Plast(2)), ((6, 0), Type::Plast(2))], ((6, 0), 0, Face::Push(COAL)));
+    }
+    #[test]
+    fn inlet_is_a_bridge_end() {
+        coal(&[((4, 0), Type::End(false))], ((4, 0), 3, Face::Link(COAL)));
+    }
+    #[test]
+    fn inlet_is_a_linked_phase_conveyor() {
+        coal(&[((4, 0), Type::End(true)), ((6, 0), Type::Link(true, 0, 2))], ((6, 0), 0, Face::Link(COAL)));
+    }
+    /// A plain belt filled from the side takes just what two smelters use, so the gate behind it never leaks.
+    #[test]
+    fn plain_belt_holds_coal_back() {
+        let t = crate::tiling::Tiling { w: 4, h: 3, smelters: vec![(0, 0), (2, 1)], cells: vec![(0, 2), (1, 2), (2, 0), (3, 0)] };
+        let m = Model::new(t, [6.0, 3.0], false, ALL_RULES);
+        let l = Layout { cells: vec![Type::Gate(false), Type::Unloader(3), Type::Belt(0, 0), Type::Gate(true)], faces: vec![Face::Push(0), Face::None, Face::None, Face::Push(1), Face::Out, Face::None] };
+        let s = Sets {
+            cells: l.cells.iter().enumerate().map(|(c, t)| 1u128 << m.types[c].iter().position(|u| u == t).unwrap()).collect(),
+            faces: l.faces.iter().enumerate().map(|(f, t)| 1u16 << m.uses[f].iter().position(|u| u == t).unwrap()).collect(),
+        };
+        assert_eq!(m.excludes(&s), None);
+    }
 }

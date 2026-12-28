@@ -117,14 +117,14 @@ pub const SUPPLIES: [(f64, f64); 16] = [(F, F), (1.0, 1.0), (1.02, 1.02), (1.1, 
 pub enum Verdict {
     /// Coal or sand got out.
     Leak,
-    /// A smelter made nothing in the second half of the run.
+    /// Fewer smelters than needed made anything for 100 seconds, or none did for 50.
     Jam,
-    /// Smelters went on losing ticks.
+    /// Not as much silicon as asked: with no smelter to spare, one went on losing ticks.
     Slow,
     Fine,
 }
 
-pub fn run(s: &Site, most: &[f64], supply: (f64, f64), ticks: u64) -> Verdict {
+pub fn run(s: &Site, most: &[f64], supply: (f64, f64), ticks: u64, need: usize) -> Verdict {
     let mut s = s.clone();
     for (f, &m) in s.feeds.iter_mut().zip(most) {
         let x = if f.item == 1 { supply.0 } else { supply.1 };
@@ -134,45 +134,65 @@ pub fn run(s: &Site, most: &[f64], supply: (f64, f64), ticks: u64) -> Verdict {
     let o = Options { exact_clock: true, power_first: true, ..Options::default() };
     let mut w = World::new(&s, &o).unwrap_or_else(|e| panic!("{e} {s:?}"));
     let mut at = (vec![], vec![]);
+    let mut past: Vec<Vec<u64>> = vec![];
     for t in 0..ticks {
         if t == ticks / 2 { at = (w.idle(), w.crafts()) }
         w.tick();
         if t % 16 == 15 && w.delivered(0) + w.delivered(1) > 0 { return Verdict::Leak }
-        if t == 3000 && ticks > 8000 && w.crafts().iter().any(|&c| c == 0) && ticks == 24000 {
-            // Nothing at all from one smelter after 50 seconds: look a little longer, then give up.
-            for _ in 0..3000 { w.tick() }
-            if w.crafts().iter().any(|&c| c == 0) { return Verdict::Jam }
+        // Every 50 seconds: too few that made anything in the last 100, or none that did in the last 50.
+        if t % 3000 == 2999 {
+            let now = w.crafts();
+            let same = |old: &[u64]| now.iter().zip(old).filter(|(a, b)| a == b).count();
+            if past.len() > 0 && same(&past[past.len() - 1]) == now.len() || past.len() > 1 && now.len() - same(&past[past.len() - 2]) < need {
+                return Verdict::Jam;
+            }
+            past.push(now);
         }
     }
-    if w.crafts().iter().zip(&at.1).any(|(a, b)| a == b) { return Verdict::Jam }
+    let made: Vec<u64> = w.crafts().iter().zip(&at.1).map(|(a, b)| a - b).collect();
+    if made.iter().filter(|&&n| n > 0).count() < need { return Verdict::Jam }
+    if made.len() > need {
+        // 40 ticks each. Two for every smelter may be under way or held up at the ends of the count.
+        let asked = need as u64 * (ticks - ticks / 2) / 40;
+        return if made.iter().sum::<u64>() + 2 * (made.len() as u64) < asked { Verdict::Slow } else { Verdict::Fine };
+    }
     if w.idle().iter().zip(&at.0).any(|(a, b)| a > b) { return Verdict::Slow }
     Verdict::Fine
 }
 
 pub const ORDERS: [Neighbors; 4] = [Neighbors::Placed, Neighbors::Reversed, Neighbors::Shuffled(7), Neighbors::Shuffled(12345)];
 
-/// Whether every placement order tried fails at some supply; else what the first order that doesn't is.
+/// Whether every placement order tried fails at some supply, with power for all smelters and also with
+/// any of the spare ones left without.
 pub fn judge(t: &Tiling, faces: &[(usize, usize)], l: &Layout, rates: [f64; 2], tally: &mut [u64; 4]) -> bool {
+    let need = (rates[1] / 1.5).round() as usize;
     // The supply that failed last comes first for the next order.
     let mut supplies = SUPPLIES;
-    for o in ORDERS {
-        let (s, most) = site(t, faces, l, rates, o);
+    for (o, on) in ORDERS.into_iter().flat_map(|o| (0..1u32 << t.smelters.len()).rev().filter(|on| on.count_ones() as usize >= need).map(move |on| (o, on))) {
+        let (mut s, most) = site(t, faces, l, rates, o);
+        let places = &s.places;
+        s.grid.retain(|&i| places[i].block != Block::Smelter || on >> t.smelters.iter().position(|&p| p == (places[i].x, places[i].y)).unwrap() & 1 == 1);
         let mut bad = None;
         // Short runs first; what is only slow there gets a long one.
         let mut slow = vec![];
         for i in 0..supplies.len() {
             let x = supplies[i];
-            match run(&s, &most, x, 24000) {
+            match run(&s, &most, x, 24000, need) {
                 Verdict::Fine => {}
                 Verdict::Slow => slow.push(x),
                 v => { bad = Some(v); supplies.swap(0, i); break }
             }
         }
         if bad.is_none() {
-            bad = slow.into_iter().map(|x| run(&s, &most, x, 1_000_000)).find(|&v| v != Verdict::Fine);
+            if std::env::var("TALK").is_ok() { eprintln!("long {o:?} slow at {slow:?}: {:?} {:?}", l.cells, l.faces) }
+            bad = slow.into_iter().map(|x| run(&s, &most, x, 1_000_000, need)).find(|&v| v != Verdict::Fine);
         }
         match bad {
-            Some(v) => tally[v as usize] += 1,
+            Some(v) => {
+                tally[v as usize] += 1;
+                // Rare, so worth a look: neither a leak nor a standstill.
+                if v == Verdict::Slow { eprintln!("slow {o:?} at {:?}: {:?} {l:?}", supplies[0], t.smelters) }
+            }
             None => return false,
         }
     }
