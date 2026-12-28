@@ -14,6 +14,7 @@ import ./Table.bend as Tb
 import ./KeepUp.bend as KU
 import ./Yield.bend as Y
 import ./Supply.bend as Supply
+import ./Final.bend as F
 
 # The 4x2 print for one smelter on the tick model of Blocks.bend, for every
 # neighbour order (Luck), every supply and both timings. See REPORT.md for
@@ -7369,3 +7370,37 @@ def four_keeps() -> KU.KeepUp(Tb.chosen(1n), Tb.most(1n)):
 # The table's first row runs and keeps running, for every request that wants something and fits.
 def four_runs(+q: R.Request, +want: Y.Wants(q), fit: Supply.Fits(q)) -> Tb.Runs(1n, q):
   KU.row_run(1n, four_keeps(), four_keeps(), q, {==}, want, fit)
+
+def yes2(x: Bool, y: Bool, a: M.Yes(x), b: M.Yes(y)) -> (M.Yes(x) & M.Yes(y)) & (M.Yes(x) & M.Yes(y)):
+  match x y:
+    case True{} True{}:
+      (({==}, {==}), ({==}, {==}))
+    case True{} False{}:
+      Empty.absurd((M.Yes(True{}) & M.Yes(False{})) & (M.Yes(True{}) & M.Yes(False{})), A.false_true(b))
+    case False{} True{}:
+      Empty.absurd((M.Yes(False{}) & M.Yes(True{})) & (M.Yes(False{}) & M.Yes(True{})), A.false_true(a))
+    case False{} False{}:
+      Empty.absurd((M.Yes(False{}) & M.Yes(False{})) & (M.Yes(False{}) & M.Yes(False{})), A.false_true(a))
+
+# The proof that the request fits is used twice.
+def fits2(q: R.Request, fit: Supply.Fits(q)) -> Supply.Fits(q) & Supply.Fits(q):
+  match q:
+    case R.Request{+w, +c, +s}:
+      (a, b) = fit
+      yes2(R.is_le(w, c), R.is_le(R.scale(2n, w), s), a, b)
+
+def four_works2(+q: R.Request, +want: Y.Wants(q), ff: Supply.Fits(q) & Supply.Fits(q)) -> L.works(q, Tb.design(1n, q, Tb.copies(1n, q)), Tb.copies(1n, q)):
+  (f1, f2) = ff
+  (Tb.legal(1n, q, Tb.copies(1n, q), {==}, want, f1, Tb.copies_enough(1n, q, {==}, want)), four_runs(q, want, f2))
+
+# Law.works for the table's 4x2 and its number of copies: legal (from Table.legal), runs and keeps.
+def four_works(+q: R.Request, +want: Y.Wants(q), fit: Supply.Fits(q)) -> L.works(q, Tb.design(1n, q, Tb.copies(1n, q)), Tb.copies(1n, q)):
+  four_works2(q, want, fits2(q, fit))
+
+def four_served2(-Works: F.Rule(), mild: Tb.Milder(Works), +q: R.Request, +want: Y.Wants(q), ff: Supply.Fits(q) & Supply.Fits(q)) -> F.Served(Works, q, F.row(1n, Tb.area_at(1n))):
+  (f1, f2) = ff
+  Tb.served(Works, mild, 1n, q, {==}, want, f1, four_runs(q, want, f2))
+
+# What Final.bend asks of the table's first row, for any rule no stricter than Law.works with separate port tiles.
+def four_served(-Works: F.Rule(), mild: Tb.Milder(Works), +q: R.Request, +want: Y.Wants(q), fit: Supply.Fits(q)) -> F.Served(Works, q, F.row(1n, Tb.area_at(1n))):
+  four_served2(Works, mild, q, want, fits2(q, fit))

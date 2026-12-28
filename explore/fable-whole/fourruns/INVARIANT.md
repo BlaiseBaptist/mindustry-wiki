@@ -1,5 +1,35 @@
-# The potential for the 4x2 (what is left to prove in model/FourRuns.bend)
+# The invariant for the 4x2, and how it is proved in model/FourRuns.bend
 
+STATUS: PROVED. `four_keeps`, `four_runs` and `four_works` in model/FourRuns.bend check under `--verdict`.
+The section "The invariant for every rate" below is what is proved (as `Inv`, with `JN` inside a tick).
+The first section and "Earlier version" are history: the Float-only, full-use attempt.
+
+## How the proof is built (generator: gen.py; one Python file per layer, in this order)
+- part1.bend, sections.py: the short machine and `tick_eq` / `step_eq` / `init_eq` (it equals the model).
+- belts.py: one item on a belt (`lead_far`, `follow_far`, `open18`, `shut18`).
+- line.py: `Sch{P}`, the schedule of an inlet belt, and `visit_{P}`: a visit keeps it. P = 40 coal, 20 sand.
+- lists.py: counts of each block in the todo and done lists (`Cn`), for any update order.
+- feed.py: `feed{P}`: the feed keeps `Sch` and the backlog clause `K`, for any supply.
+- clock.py: `Clk`, the craft clock, one statement for Float (bound) and Nominal (exact).
+- loop.py: `JN`/`JS`, the invariant inside the update loop; `sm_core` (smelter), `v1..v8` (other blocks),
+  `run_keeps` (the whole loop, by induction on its fuel).
+- tick.py: `Inv`, `Post`, `keep`: one tick keeps `Inv` and gives the two accounts
+  (demand <= work + allowance; under Nominal, work <= 40 silicon + craft in progress + item on the outlet).
+- final.py: induction over ticks (`beh_N`, `beh_F`, `sel`), the start (`inv0`), the rates (`sup_coal`,
+  `sup_sand`, `rate_fits`), and `four_keeps` = KeepUp.KeepUp(Table.chosen(1n), Table.most(1n)).
+
+## For a second print (what to change)
+- line.py, feed.py, clock.py, lists.py, linarith.py are per line or per block and can be reused as they are.
+- loop.py and tick.py name the 4x2's fields (two inlet belts, one outlet, one smelter). A print with more
+  belts per line needs longer `Sch` chains (a deadline per item across belts) and one visit lemma per belt;
+  with two smelters the records `JN` and `IN` need one clock, allowance and demand clock per smelter.
+- Bend rules that cost time: a pair is opened with `(+a, +b) = x` only when x is a `+` parameter of a
+  `Data` type (declare records with Sigma, not `&`); matches go in binder order, so open a nested pair right
+  after it is bound; a record's helper names must not shadow parameters (r1, rest, s2 did); weights in
+  linarith.lin repeat the hypothesis, so multiply by a constant with A.mul_le_mul_l instead; closed facts next
+  to U32 literals go into named defs (belts.K).
+
+## First version (history): Float, supply at or above full use
 Goal: `T.tireless(~Run, ~mstep, ~mdial, run0(M.Float{}, l, cn, cd, sn, sd), 1n)` whenever the supply is at
 least the use (2 cn >= 3 (1 + cd) for coal, sn >= 3 (1 + sd) for sand). `tireless_4x2` then gives the theorem
 on model/Blocks.bend. Below is the invariant I intend to prove. It is NOT proved. It was tested with
@@ -19,7 +49,7 @@ tight: 68 ticks are lost and the bound below is 68.
 - For the outlet belt one deadline d3, with d3 + 10 <= cc: the belt is empty whenever a craft ends, so the
   smelter's buffer stays empty (m = 0) and it never waits for room.
 
-## The invariant for every rate (current; tested by sim/ghost2.py and sim/induct2.py, not yet proved)
+## The invariant for every rate (proved; also tested by sim/ghost2.py and sim/induct2.py)
 The sections below this one are the earlier version, for supply at or above full use and a fixed update order.
 It is not enough for the table: requests far below the full rate make the inlet belts sleep and wake, which
 permutes the update order, and the smelter then waits for items. The version here covers that.
@@ -69,11 +99,3 @@ A visit: lead d' = d - 1; follower d' = max(d - 1, d'(ahead) + 12). A craft that
 so c + P x falls by at most one a tick, like the left sides. If the lead is blocked then x >= 10 after the tick
 and every line follows from the bounds alone. sigma = 0 forces a >= 1 and s >= 2 (I_1 or F with Z), so no tick is
 lost once 68 are lost. Supply at or above the use enters only as P * num >= unit (tu = P after a release).
-
-## Proof plan
-1. Belt lemmas on U32 (lead, follow, entrance open when the rear deadline is <= 17) with T.round_loses, T.add_val.
-2. Closed forms of feed, smelter (with T.turn_on, T.turn_over, T.pace_on, T.pace_over) and belt visits,
-   each returning the new ghost values; the four order shapes.
-3. keep: Inv(gh, x) gives gh' with Inv(gh', mstep(x)) and 1 + rho <= work_on(x) + rho'; linear steps by T.lin.
-4. n + rho <= made(n, x) + 68 by induction on n; then tireless_4x2.
-The 4x3 needs the same for the overflow gate and the armored belt; not started.

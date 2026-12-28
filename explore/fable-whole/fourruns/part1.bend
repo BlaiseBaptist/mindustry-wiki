@@ -14,6 +14,7 @@ import ./Table.bend as Tb
 import ./KeepUp.bend as KU
 import ./Yield.bend as Y
 import ./Supply.bend as Supply
+import ./Final.bend as F
 
 # The 4x2 print for one smelter on the tick model of Blocks.bend, for every
 # neighbour order (Luck), every supply and both timings. See REPORT.md for
