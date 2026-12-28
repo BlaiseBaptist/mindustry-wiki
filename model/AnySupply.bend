@@ -34,6 +34,14 @@ import ./TimingBlocks.bend as TB
 # which it is full, and the count starts again after it.
 #
 # Each inlet has arrivals of its own; no rule ties two of them together.
+#
+# Proved here:
+# - any_keeps, any_runs: a legal print that keeps this law keeps Law.keeps and
+#   Law.runs.
+# - any_or_fails, fails_not: every design keeps the law, or it has a loop that a
+#   permitted choice of rates, luck and arrivals reaches and that makes too
+#   little, and never both. any_decided is the same as a decision. It goes
+#   through all states and all arrivals up to a bound, so it is of no use to run.
 
 # ---- The statement ----
 
@@ -5129,3 +5137,96 @@ law any_decided:
 
 def any_decided(q, d, n):
   fails_empty(q, d, n, any_or_fails(q, d, n))
+
+# ---- A loop shown in pieces ----
+# The kernel can't run hundreds of ticks in one go, so a run is cut into
+# stretches between states that are written out.
+
+# The arrivals w lead from x to y, and every inlet keeps its guarantee.
+def gets(+q: Run, w: +List<Haul>, +x: Track, +y: Track) -> Bool:
+  match w:
+    case Nil{}:
+      same_track(x, y)
+    case Con{+h, r}:
+      +z = moved(q, h, x)
+      on_time(q, h, z) && gets(q, r, z, y)
+
+# Nothing is made in the ticks w from x on.
+def quiet(~out: B.Live -> Nat, +q: Run, w: +List<Haul>, +x: Track) -> Bool:
+  match w:
+    case Nil{}:
+      True{}
+    case Con{+h, r}:
+      Nat.is_eq(makes(~out, q, h, x), 0n) && quiet(~out, q, r, moved(q, h, x))
+
+def gets_valid(+q: Run, w: +List<Haul>, +x: Track, +y: Track, +ok: M.Yes(gets(q, w, x, y))) -> M.Yes(valid(~Run, ~Track, ~Haul, ~moved, ~on_time, q, w, x)):
+  match w:
+    case Nil{}:
+      {==}
+    case Con{+h, +r}:
+      +z = moved(q, h, x)
+      +a = on_time(q, h, z)
+      +b = gets(q, r, z, y)
+      M.joined(a, valid(~Run, ~Track, ~Haul, ~moved, ~on_time, q, r, z), M.left(a, b, ok), gets_valid(q, r, z, y, M.right(a, b, ok)))
+
+def gets_over(+q: Run, w: +List<Haul>, +x: Track, +y: Track, +ok: M.Yes(gets(q, w, x, y))) -> {over(~Run, ~Track, ~Haul, ~moved, q, w, x) == y : Track}:
+  match w:
+    case Nil{}:
+      track_exact(x, y, ok)
+    case Con{+h, +r}:
+      +z = moved(q, h, x)
+      gets_over(q, r, z, y, M.right(on_time(q, h, z), gets(q, r, z, y), ok))
+
+def quiet_none(~out: B.Live -> Nat, +q: Run, w: +List<Haul>, +x: Track, +ok: M.Yes(quiet(~out, q, w, x))) ->
+    {yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), q, w, x) == 0n : Nat}:
+  match w:
+    case Nil{}:
+      {==}
+    case Con{+h, +r}:
+      +z = moved(q, h, x)
+      +g = makes(~out, q, h, x)
+      +a = Nat.is_eq(g, 0n)
+      +b = quiet(~out, q, r, z)
+      +more = yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), q, r, z)
+      %Equal.sym(Nat, g, 0n, A.eq_of_is_eq(g, 0n, M.left(a, b, ok))) : {Nat.add(_, more) == 0n : Nat}
+      quiet_none(~out, q, r, z, M.right(a, b, ok))
+
+# After the arrivals u, v leads round such a loop.
+def LoopAt(~out: B.Live -> Nat, +q: Run, +x: Track, +num: Nat, +d: Nat, +u: +List<Haul>, +v: +List<Haul>) -> Data:
+  LoopBy(~Run, ~Track, ~Haul, ~moved, ~on_time, ~(k => h => y => makes(~out, k, h, y)), q, x, num, d, u, v)
+
+def loop_closed(~out: B.Live -> Nat, +q: Run, +x: Track, +num: Nat, +d: Nat, +v: +List<Haul>, +ok: M.Yes(gets(q, v, x, x)), +no: M.Yes(quiet(~out, q, v, x)),
+  +some: M.Yes(Nat.is_lt(Nat.mul(d, 0n), Nat.mul(num, size(~Haul, v))))) -> LoopAt(~out, q, x, num, d, Nil{}, v):
+  +g = yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), q, v, x)
+  (gets_valid(q, v, x, x, ok), (gets_over(q, v, x, x, ok),
+    (%Equal.sym(Nat, g, 0n, quiet_none(~out, q, v, x, no)) : M.Yes(Nat.is_lt(Nat.mul(d, _), Nat.mul(num, size(~Haul, v)))); some)))
+
+def loop_more(~out: B.Live -> Nat, +q: Run, +x: Track, +num: Nat, +d: Nat, +h: Haul, +r: +List<Haul>, +v: +List<Haul>, +o: M.Yes(on_time(q, h, moved(q, h, x))),
+  w: LoopAt(~out, q, moved(q, h, x), num, d, r, v)) -> LoopAt(~out, q, x, num, d, h <> r, v):
+  (a, b) = w
+  (M.joined(on_time(q, h, moved(q, h, x)), valid(~Run, ~Track, ~Haul, ~moved, ~on_time, q, join(~Haul, r, v), moved(q, h, x)), o, a), b)
+
+def loop_from(~out: B.Live -> Nat, +q: Run, w: +List<Haul>, +x: Track, +y: Track, +num: Nat, +d: Nat, +u: +List<Haul>, +v: +List<Haul>, +ok: M.Yes(gets(q, w, x, y)), h: LoopAt(~out, q, y, num, d, u, v)) ->
+    LoopAt(~out, q, x, num, d, join(~Haul, w, u), v):
+  match w:
+    case Nil{}:
+      %Equal.sym(Track, x, y, track_exact(x, y, ok)) : LoopAt(~out, q, _, num, d, u, v)
+      h
+    case Con{+l, +r}:
+      +z = moved(q, l, x)
+      +a = on_time(q, l, z)
+      +b = gets(q, r, z, y)
+      loop_more(~out, q, x, num, d, l, join(~Haul, r, u), v, M.left(a, b, ok), loop_from(~out, q, r, z, y, num, d, u, v, M.right(a, b, ok), h))
+
+# The same for silicon, without naming the arrivals: comparing two types that
+# name them would run them again.
+def Starves(+q: Run, +x: Track, +num: Nat, +d: Nat) -> Type:
+  TrackLoop(~B.silicon, q, x, num, d)
+
+def starves(+q: Run, +x: Track, +num: Nat, +d: Nat, +v: +List<Haul>, +ok: M.Yes(gets(q, v, x, x)), +no: M.Yes(quiet(~B.silicon, q, v, x)),
+  +some: M.Yes(Nat.is_lt(Nat.mul(d, 0n), Nat.mul(num, size(~Haul, v))))) -> Starves(q, x, num, d):
+  (Nil{}, v, loop_closed(~B.silicon, q, x, num, d, v, ok, no, some))
+
+def starves_from(+q: Run, +w: +List<Haul>, +x: Track, +y: Track, +num: Nat, +d: Nat, +ok: M.Yes(gets(q, w, x, y)), h: Starves(q, y, num, d)) -> Starves(q, x, num, d):
+  (+u, +v, by) = h
+  (join(~Haul, w, u), v, loop_from(~B.silicon, q, w, x, y, num, d, u, v, ok, by))
