@@ -134,3 +134,72 @@ def k2_loses(+d: B.Design, +n: Nat,
   +room: M.Yes(Nat.is_le(O.span(E.area(d), n), 12n)), one: L.works(two(), k2_4x3(), 1n), two_: L.works(two(), k2_4x3(), 1n)) ->
     E.no_worse(d, n, k2_4x3(), 1n):
   E.any_rates(two(), 0n, 12n, 0n, 1n, d, n, all, room, {==}, {==}, k2_4x3(), 1n, {==}, {==}, one, two_)
+
+# A target on a conveyor and a link on a smelter do nothing, but Blocks.legal
+# allows them, so the list has them.
+def odd() -> B.Design:
+  B.Design{B.Layout{4n, 3n, [
+      B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, [link(3n, 0n)]},
+      at(B.Smelter{}, 2n, 1n, Game.East{}),
+      at(B.Armored{}, 0n, 2n, Game.East{}),
+      at(B.Overflow{}, 1n, 2n, Game.East{}),
+      B.Tile{B.Titanium{}, 2n, 0n, Game.South{}, None{}, Some{link(0n, 0n)}, Nil{}},
+      B.Tile{B.Node{}, 3n, 0n, Game.East{}, None{}, None{}, [link(0n, 0n)]}]},
+    [P.Inlet{1n, 2n, Game.North{}, M.Coal{}, per_second(3n)},
+     P.Inlet{0n, 2n, Game.West{}, M.Sand{}, per_second(6n)}],
+    [P.Outlet{2n, 0n, Game.South{}}],
+    [link(3n, 0n)]}
+
+def odd_listed() -> F.In(B.Design, odd(), E.designs(two(), twelve())):
+  E.in_designs(two(), twelve(), odd(), 0n, {==}, {==})
+
+# ---- The search, run ----
+
+# A stand-in for the decision that is quick to compute: a design works in
+# exactly r copies.
+def Asks(r: Nat, d: B.Design, n: Nat) -> Type:
+  M.Yes(Nat.is_eq(n, r))
+
+def asks_go(-b: Bool, t: M.Yes(b) | {b == False{} : Bool}) -> M.Yes(b) | (M.Yes(b) -> Empty):
+  match t:
+    case Inl{y}:
+      Inl{y}
+    case Inr{+n}:
+      Inr{y => F.clash(b, n, y)}
+
+def asks(+r: Nat, d: B.Design, +n: Nat) -> Asks(r, d, n) | (Asks(r, d, n) -> Empty):
+  asks_go(Nat.is_eq(n, r), F.cases(Nat.is_eq(n, r)))
+
+def any_design(r: Nat, d: B.Design) -> Bool:
+  Nat.is_lt(0n, E.area(d))
+
+def asks_most(r: Nat, d: B.Design) -> Nat:
+  r
+
+def asks_capped(+r: Nat, d: B.Design, +n: Nat, y: M.Yes(any_design(r, d)), w: Asks(r, d, n)) -> M.Yes(Nat.is_le(n, asks_most(r, d))):
+  A.le_of_eq(n, r, A.eq_of_is_eq(n, r, w))
+
+def Found(r: Nat, xs: +List<B.Design>) -> Type:
+  E.Best(Nat, k => d => n => Asks(k, d, n), k => d => any_design(k, d), r, xs)
+
+def found(xs: +List<B.Design>, +r: Nat) -> Found(r, xs):
+  E.search(~Nat, ~(k => d => n => Asks(k, d, n)), ~(k => d => any_design(k, d)), ~(k => d => asks_most(k, d)),
+    ~(+k => d => +n => asks(k, d, n)), ~(+k => d => +n => y => w => asks_capped(k, d, n, y, w)), xs, r)
+
+type Shown is Data:
+  Nothing{}
+  Shown{tiles: Nat, copies: Nat}
+
+def shown(-r: Nat, -xs: +List<B.Design>, b: Found(r, xs)) -> Shown:
+  match b:
+    case Inl{hit}:
+      (d, n, i, y, pos, w, all) = hit
+      Shown{E.area(d), n}
+    case Inr{none}:
+      Nothing{}
+
+def picks() -> {shown(2n, [one_port(), k2_4x3(), odd()], found([one_port(), k2_4x3(), odd()], 2n)) == Shown{10n, 2n} : Shown}:
+  {==}
+
+def picks_none() -> {shown(0n, [one_port(), k2_4x3()], found([one_port(), k2_4x3()], 0n)) == Nothing{} : Shown}:
+  {==}

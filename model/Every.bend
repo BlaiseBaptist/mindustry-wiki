@@ -14,13 +14,13 @@ import ./Blocks.bend as B
 import ./Law.bend as L
 
 # Exact search over all designs of a finite class, for all blocks and the
-# score of LAWS.bend. Law.works is only ever asked, never unfolded, apart from
-# its first half (Blocks.legal).
+# score of LAWS.bend.
 #
 # search: the best (design, copies) of a list, given a decision for one.
 # designs: the list of every legal design of a class; in_designs proves it
-# complete. best puts the two together. The last part is about what the class
-# leaves out: header sizes, dead settings, the place of the print, the rates.
+# complete. best puts the two together for any Works that implies Blocks.legal.
+# any_rates: for Law.works and a request of at most 15 silicon a second, a
+# finite table of rates is enough. nothing_beats: what is left for the claim on all designs.
 
 # ---- Lists without repeats are short ----
 
@@ -589,8 +589,8 @@ def search(R, W, ok, cap, decide, capped, xs, r):
 # ---- A finite class of designs ----
 # at: where the tight box starts, on both axes (0: at the origin).
 # area: the most tiles its box may have.
-# reach: how far past the box's right and top edge a bridge's target or a
-# node's link may point. links: the most links in one node's configuration.
+# reach: how far past the box's right and top edge a target or a link may
+# point. links: the most links in one tile's configuration.
 # rates: what an inlet may be given.
 
 type Class is Data:
@@ -601,15 +601,6 @@ def framed(b: B.Bounds, +at: Nat, area: Nat, +w: Nat, +h: Nat) -> Bool:
     case B.Bounds{left, bottom, +right, +top}:
       Nat.is_eq(left, at) && (Nat.is_eq(bottom, at) && (Nat.is_eq(right, w) && (Nat.is_eq(top, h) &&
         Nat.is_le(Nat.mul(Nat.sub(w, at), Nat.sub(h, at)), area))))
-
-def spans(b: B.Block) -> Bool:
-  match b:
-    case B.Bridge{}:
-      True{}
-    case B.Phase{}:
-      True{}
-    case o:
-      False{}
 
 def near(k: Game.Link, x: Nat, y: Nat) -> Bool:
   match k:
@@ -623,26 +614,26 @@ def all_near(ks: +List<Game.Link>, +x: Nat, +y: Nat) -> Bool:
     case Con{k, rest}:
       near(k, x, y) && all_near(rest, x, y)
 
-# Only a bridge has a target.
-def target_ok(b: B.Block, to: Maybe<&2, Game.Link>, x: Nat, y: Nat) -> Bool:
+# Any block may carry a target or links: only bridges use the one and only nodes
+# the other, but Blocks.legal allows both on all.
+def target_ok(to: Maybe<&2, Game.Link>, x: Nat, y: Nat) -> Bool:
   match to:
     case None{}:
       True{}
     case Some{k}:
-      spans(b) && near(k, x, y)
+      near(k, x, y)
 
-# Only a node has links.
-def links_ok(b: B.Block, ks: +List<Game.Link>, n: Nat, x: Nat, y: Nat) -> Bool:
+def links_ok(ks: +List<Game.Link>, n: Nat, x: Nat, y: Nat) -> Bool:
   match ks:
     case Nil{}:
       True{}
     case Con{k, +rest}:
-      B.is_node(b) && (Nat.is_le(1n+List.length(&2, Game.Link, rest), n) && all_near(k <> rest, x, y))
+      Nat.is_le(1n+List.length(&2, Game.Link, rest), n) && all_near(k <> rest, x, y)
 
 def neat(t: B.Tile, n: Nat, +x: Nat, +y: Nat) -> Bool:
   match t:
-    case B.Tile{+b, tx, ty, rot, item, to, links}:
-      target_ok(b, to, x, y) && links_ok(b, links, n, x, y)
+    case B.Tile{b, tx, ty, rot, item, to, links}:
+      target_ok(to, x, y) && links_ok(links, n, x, y)
 
 def all_neat(ts: +List<B.Tile>, +n: Nat, +x: Nat, +y: Nat) -> Bool:
   match ts:
@@ -670,9 +661,9 @@ def fed(ins: +List<P.Inlet>) -> Bool:
   Nat.is_lt(0n, Rate.num(P.total(ins, M.Coal{})))
 
 # What the class asks of a design besides Blocks.legal: its tight box starts at
-# at, at, holds at most area tiles, and is what the header says; only bridges
-# have targets and only nodes have links, within the limits; every inlet's rate
-# is one of rates; and the coal inlets bring something.
+# at, at, holds at most area tiles, and is what the header says; targets and
+# links are within the limits, on any block; every inlet's rate is one of rates;
+# and the coal inlets bring something.
 def fits(c: Class, d: B.Design) -> Bool:
   match c:
     case Class{+at, area, +reach, +links, +rates}:
@@ -717,19 +708,8 @@ def settings() -> +List<Maybe<&2, M.Item>>:
 def some_link(u: Unit, k: Game.Link) -> Maybe<&2, Game.Link>:
   Some{k}
 
-def targets(span: Bool, win: +List<Game.Link>) -> +List<Maybe<&2, Game.Link>>:
-  match span:
-    case True{}:
-      None{} <> F.map(~Unit, ~Game.Link, ~Maybe<&2, Game.Link>, ~some_link, Unit{}, win)
-    case False{}:
-      [None{}]
-
-def wirings(node: Bool, n: Nat, win: +List<Game.Link>) -> +List<+List<Game.Link>>:
-  match node:
-    case True{}:
-      F.lists(~Game.Link, n, win)
-    case False{}:
-      [Nil{}]
+def targets(win: +List<Game.Link>) -> +List<Maybe<&2, Game.Link>>:
+  None{} <> F.map(~Unit, ~Game.Link, ~Maybe<&2, Game.Link>, ~some_link, Unit{}, win)
 
 def links_of(z: Zone) -> Nat:
   match z:
@@ -753,20 +733,20 @@ def tile_of(b: B.Block, p: Body()) -> B.Tile:
   (Game.Link{x, y}, (rot, (item, (to, links)))) = p
   B.Tile{b, x, y, rot, item, to, links}
 
-def wirings_of(+b: B.Block, +z: Zone) -> +List<Wiring()>:
-  F.pairs(Maybe<&2, Game.Link>, +List<Game.Link>, targets(spans(b), window(z)), wirings(B.is_node(b), links_of(z), window(z)))
+def wirings_of(+z: Zone) -> +List<Wiring()>:
+  F.pairs(Maybe<&2, Game.Link>, +List<Game.Link>, targets(window(z)), F.lists(~Game.Link, links_of(z), window(z)))
 
-def settings_of(+b: B.Block, +z: Zone) -> +List<Setting()>:
-  F.pairs(Maybe<&2, M.Item>, Wiring(), settings(), wirings_of(b, z))
+def settings_of(+z: Zone) -> +List<Setting()>:
+  F.pairs(Maybe<&2, M.Item>, Wiring(), settings(), wirings_of(z))
 
-def turns_of(+b: B.Block, +z: Zone) -> +List<Turn()>:
-  F.pairs(Game.Rot, Setting(), rots(), settings_of(b, z))
+def turns_of(+z: Zone) -> +List<Turn()>:
+  F.pairs(Game.Rot, Setting(), rots(), settings_of(z))
 
-def bodies_of(+b: B.Block, +z: Zone) -> +List<Body()>:
-  F.pairs(Game.Link, Turn(), places(z), turns_of(b, z))
+def bodies_of(+z: Zone) -> +List<Body()>:
+  F.pairs(Game.Link, Turn(), places(z), turns_of(z))
 
 def tiles_with(+z: Zone, +b: B.Block) -> +List<B.Tile>:
-  F.map(~B.Block, ~Body(), ~B.Tile, ~tile_of, b, bodies_of(b, z))
+  F.map(~B.Block, ~Body(), ~B.Tile, ~tile_of, b, bodies_of(z))
 
 # Every tile that the class allows in this box.
 def palette(+z: Zone) -> +List<B.Tile>:
@@ -1025,76 +1005,53 @@ def in_blocks(b: B.Block, -to: Maybe<&2, Game.Link>, e: M.Yes(B.modelled(b) || B
       Empty.absurd(F.In(B.Block, B.Void{}, blocks()), M.clash(e))
 
 def in_targets(+at: Nat, +w: Nat, +h: Nat, +reach: Nat, +links: Nat, +rates: +List<Rate.Rate>, +inlets: Nat,
-  +span: Bool, to: Maybe<&2, Game.Link>, -b: B.Block, +same: {spans(b) == span : Bool},
-  +e: M.Yes(target_ok(b, to, Nat.add(reach, Nat.add(at, w)), Nat.add(reach, Nat.add(at, h))))) ->
-    F.In(Maybe<&2, Game.Link>, to, targets(span, window(Zone{at, w, h, reach, links, rates, inlets}))):
-  match span:
-    case True{}:
-      match to:
-        case None{}:
-          Inl{{==}}
-        case Some{+k}:
-          Inr{F.in_map(~Unit, ~Game.Link, ~Maybe<&2, Game.Link>, ~some_link, Unit{}, k,
-            window(Zone{at, w, h, reach, links, rates, inlets}),
-            in_window(at, w, h, reach, links, rates, inlets, k,
-              (%same : M.Yes(_ && near(k, Nat.add(reach, Nat.add(at, w)), Nat.add(reach, Nat.add(at, h)))); e)))}
-    case False{}:
-      match to:
-        case None{}:
-          Inl{{==}}
-        case Some{+k}:
-          Empty.absurd(F.In(Maybe<&2, Game.Link>, Some{k}, [None{}]),
-            M.clash(%same : M.Yes(_ && near(k, Nat.add(reach, Nat.add(at, w)), Nat.add(reach, Nat.add(at, h)))); e))
+  to: Maybe<&2, Game.Link>, +e: M.Yes(target_ok(to, Nat.add(reach, Nat.add(at, w)), Nat.add(reach, Nat.add(at, h))))) ->
+    F.In(Maybe<&2, Game.Link>, to, targets(window(Zone{at, w, h, reach, links, rates, inlets}))):
+  match to:
+    case None{}:
+      Inl{{==}}
+    case Some{+k}:
+      Inr{F.in_map(~Unit, ~Game.Link, ~Maybe<&2, Game.Link>, ~some_link, Unit{}, k,
+        window(Zone{at, w, h, reach, links, rates, inlets}), in_window(at, w, h, reach, links, rates, inlets, k, e))}
+
 
 def in_wirings(+at: Nat, +w: Nat, +h: Nat, +reach: Nat, +links: Nat, +rates: +List<Rate.Rate>, +inlets: Nat,
-  node: Bool, ks: +List<Game.Link>, +b: B.Block, +same: {B.is_node(b) == node : Bool},
-  +e: M.Yes(links_ok(b, ks, links, Nat.add(reach, Nat.add(at, w)), Nat.add(reach, Nat.add(at, h))))) ->
-    F.In(+List<Game.Link>, ks, wirings(node, links, window(Zone{at, w, h, reach, links, rates, inlets}))):
-  match node:
-    case True{}:
-      match ks:
-        case Nil{}:
-          F.in_lists(~Game.Link, Nil{}, links, window(Zone{at, w, h, reach, links, rates, inlets}), Unit{})
-        case Con{+k, +rest}:
-          +X = Nat.add(reach, Nat.add(at, w))
-          +Y = Nat.add(reach, Nat.add(at, h))
-          +n = Nat.is_le(1n+List.length(&2, Game.Link, rest), links)
-          +win = window(Zone{at, w, h, reach, links, rates, inlets})
-          +both = M.right(B.is_node(b), n && all_near(k <> rest, X, Y), e)
-          F.in_lists(~Game.Link, k <> rest, links, win, F.within(Game.Link, k <> rest, links, win,
-            M.left(n, all_near(k <> rest, X, Y), both),
-            all_window(at, w, h, reach, links, rates, inlets, k <> rest, M.right(n, all_near(k <> rest, X, Y), both))))
-    case False{}:
-      match ks:
-        case Nil{}:
-          Inl{{==}}
-        case Con{+k, +rest}:
-          Empty.absurd(F.In(+List<Game.Link>, k <> rest, [Nil{}]),
-            M.clash(%same : M.Yes(_ && (Nat.is_le(1n+List.length(&2, Game.Link, rest), links) &&
-              all_near(k <> rest, Nat.add(reach, Nat.add(at, w)), Nat.add(reach, Nat.add(at, h))))); e))
+  ks: +List<Game.Link>, +e: M.Yes(links_ok(ks, links, Nat.add(reach, Nat.add(at, w)), Nat.add(reach, Nat.add(at, h))))) ->
+    F.In(+List<Game.Link>, ks, F.lists(~Game.Link, links, window(Zone{at, w, h, reach, links, rates, inlets}))):
+  match ks:
+    case Nil{}:
+      F.in_lists(~Game.Link, Nil{}, links, window(Zone{at, w, h, reach, links, rates, inlets}), Unit{})
+    case Con{+k, +rest}:
+      +X = Nat.add(reach, Nat.add(at, w))
+      +Y = Nat.add(reach, Nat.add(at, h))
+      +n = Nat.is_le(1n+List.length(&2, Game.Link, rest), links)
+      +win = window(Zone{at, w, h, reach, links, rates, inlets})
+      F.in_lists(~Game.Link, k <> rest, links, win, F.within(Game.Link, k <> rest, links, win,
+        M.left(n, all_near(k <> rest, X, Y), e),
+        all_window(at, w, h, reach, links, rates, inlets, k <> rest, M.right(n, all_near(k <> rest, X, Y), e))))
 
 def in_palette(+at: Nat, +w: Nat, +h: Nat, +reach: Nat, +links: Nat, +rates: +List<Rate.Rate>, +inlets: Nat,
   +b: B.Block, +x: Nat, +y: Nat, +rot: Game.Rot, +item: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +ks: +List<Game.Link>,
   here: F.In(Game.Link, Game.Link{x, y}, places(Zone{at, w, h, reach, links, rates, inlets})),
   real: M.Yes(B.modelled(b) || B.unlinked(b, to)),
-  +e: M.Yes(target_ok(b, to, Nat.add(reach, Nat.add(at, w)), Nat.add(reach, Nat.add(at, h))) &&
-    links_ok(b, ks, links, Nat.add(reach, Nat.add(at, w)), Nat.add(reach, Nat.add(at, h))))) ->
+  +e: M.Yes(target_ok(to, Nat.add(reach, Nat.add(at, w)), Nat.add(reach, Nat.add(at, h))) &&
+    links_ok(ks, links, Nat.add(reach, Nat.add(at, w)), Nat.add(reach, Nat.add(at, h))))) ->
     F.In(B.Tile, B.Tile{b, x, y, rot, item, to, ks}, palette(Zone{at, w, h, reach, links, rates, inlets})):
   +X = Nat.add(reach, Nat.add(at, w))
   +Y = Nat.add(reach, Nat.add(at, h))
   +z = {Zone{at, w, h, reach, links, rates, inlets} : Zone}
   F.in_flat_map(~Zone, ~B.Block, ~B.Tile, ~(+q => +c => tiles_with(q, c)), z, b, B.Tile{b, x, y, rot, item, to, ks}, blocks(),
     in_blocks(b, to, real),
-    F.in_map(~B.Block, ~Body(), ~B.Tile, ~tile_of, b, (Game.Link{x, y}, (rot, (item, (to, ks)))), bodies_of(b, z),
-      F.in_pairs(Game.Link, Turn(), Game.Link{x, y}, (rot, (item, (to, ks))), places(z), turns_of(b, z), here,
-        F.in_pairs(Game.Rot, Setting(), rot, (item, (to, ks)), rots(), settings_of(b, z), in_rots(rot),
-          F.in_pairs(Maybe<&2, M.Item>, Wiring(), item, (to, ks), settings(), wirings_of(b, z), in_settings(item),
-            F.in_pairs(Maybe<&2, Game.Link>, +List<Game.Link>, to, ks, targets(spans(b), window(z)),
-              wirings(B.is_node(b), links_of(z), window(z)),
-              in_targets(at, w, h, reach, links, rates, inlets, spans(b), to, b, {==},
-                M.left(target_ok(b, to, X, Y), links_ok(b, ks, links, X, Y), e)),
-              in_wirings(at, w, h, reach, links, rates, inlets, B.is_node(b), ks, b, {==},
-                M.right(target_ok(b, to, X, Y), links_ok(b, ks, links, X, Y), e))))))))
+    F.in_map(~B.Block, ~Body(), ~B.Tile, ~tile_of, b, (Game.Link{x, y}, (rot, (item, (to, ks)))), bodies_of(z),
+      F.in_pairs(Game.Link, Turn(), Game.Link{x, y}, (rot, (item, (to, ks))), places(z), turns_of(z), here,
+        F.in_pairs(Game.Rot, Setting(), rot, (item, (to, ks)), rots(), settings_of(z), in_rots(rot),
+          F.in_pairs(Maybe<&2, M.Item>, Wiring(), item, (to, ks), settings(), wirings_of(z), in_settings(item),
+            F.in_pairs(Maybe<&2, Game.Link>, +List<Game.Link>, to, ks, targets(window(z)),
+              F.lists(~Game.Link, links_of(z), window(z)),
+              in_targets(at, w, h, reach, links, rates, inlets, to,
+                M.left(target_ok(to, X, Y), links_ok(ks, links, X, Y), e)),
+              in_wirings(at, w, h, reach, links, rates, inlets, ks,
+                M.right(target_ok(to, X, Y), links_ok(ks, links, X, Y), e))))))))
 
 def in_rates_step(+s: Rate.Rate, -rest: +List<Rate.Rate>, +r: Rate.Rate,
   o: M.Yes(M.same_rate(s, r)) | M.Yes(rate_in(rest, r)), more: M.Yes(rate_in(rest, r)) -> F.In(Rate.Rate, r, rest)) ->
@@ -4574,7 +4531,7 @@ def priced_works(+lw: Nat, +lh: Nat, +ts: +List<B.Tile>, +ins: +List<P.Inlet>, +
       offer_through(ins, rs, Nil{}, Nil{}, ts, s, kc, ks, cover, use_ok, hc, hs, offered), two, l)))
 
 # The best design's rates may be chosen: a design that works in n copies works
-# with coal_price and sand_price too, if one copy uses at most 30 sand a second.
+# with coal_price and sand_price too, if the request uses at most 30 sand a second.
 # Evidence is used once and this uses it twice, so it is asked for twice; a
 # decision hands out any number.
 law new_rates_work:
@@ -4888,9 +4845,9 @@ def any_rates_go(+w: Rate.Rate, +cb: Rate.Rate, +sb: Rate.Rate, +at: Nat, +limit
         pos, room, Inr{big})
 
 # The finite table of rates loses nothing. Let (d, n) be the best of the class
-# with rate_table(q, limit), its score at most limit, and let a copy of the
-# request use at most 30 sand a second. Then no design whose tiles are of the
-# class beats it, whatever its inlets' rates are.
+# with rate_table(q, limit), its score at most limit, and let the whole
+# request use at most 30 sand a second (15 silicon). Then no design whose
+# tiles are of the class beats it, whatever its inlets' rates are.
 law any_rates:
   for q: Rate.Request
   for +at: Nat
@@ -4916,4 +4873,91 @@ def any_rates(q, at, limit, reach, links, d, n, all, room, some, small, e, m, po
     case Rate.Request{+w, +cb, +sb}:
       any_rates_go(w, cb, sb, at, limit, reach, links, d, n, all, room, some, small, e, m, pos, shape, A.le_or_gt(m, limit),
         legal_twice_of(Rate.Request{w, cb, sb}, e, m, one), two)
+
+# ---- The header ----
+# The model reads the tiles alone, so a design with a wrong header works, and
+# scores, as the same tiles with the right one.
+
+def right_layout(ts: +List<B.Tile>, b: B.Bounds) -> B.Layout:
+  match b:
+    case B.Bounds{left, bottom, right, top}:
+      B.Layout{right, top, ts}
+
+def headed(d: B.Design) -> B.Design:
+  match d:
+    case B.Design{B.Layout{w, h, +ts}, ins, outs, grid}:
+      B.Design{right_layout(ts, B.bounds(ts)), ins, outs, grid}
+
+def headed_go(q: Rate.Request, b: B.Bounds, +w: Nat, +h: Nat, +ts: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>,
+  +grid: +List<Game.Link>, +n: Nat, works: L.works(q, B.Design{B.Layout{w, h, ts}, ins, outs, grid}, n)) ->
+    L.works(q, B.Design{right_layout(ts, b), ins, outs, grid}, n):
+  match q:
+    case Rate.Request{+wanted, +coal, +sand}:
+      match b:
+        case B.Bounds{left, bottom, +right, +top}:
+          works
+
+law any_header:
+  for +q: Rate.Request
+  for d: B.Design
+  for +n: Nat
+  for works: L.works(q, d, n)
+  L.works(q, headed(d), n)
+
+def any_header(q, d, n, works):
+  match d:
+    case B.Design{B.Layout{+w, +h, +ts}, +ins, +outs, +grid}:
+      headed_go(q, B.bounds(ts), w, h, ts, ins, outs, grid, n, works)
+
+# ---- All designs ----
+
+# A design whose tiles the class allows and that does what e does.
+def Home(+q: Rate.Request, +c: Class, +e: B.Design, +m: Nat) -> Type:
+  &f:B.Design -> M.Yes(shaped(c, f)) & L.works(q, f, m) & L.works(q, f, m) & {area(f) == area(e) : Nat} & {cost(f) == cost(e) : Nat}
+
+def beats_home(+q: Rate.Request, +at: Nat, +limit: Nat, +reach: Nat, +links: Nat, +d: B.Design, +n: Nat,
+  all: Unbeaten(x => y => k => L.works(x, y, k), q, Class{at, limit, reach, links, rate_table(q, limit)}, d, n),
+  +room: M.Yes(Nat.is_le(O.span(area(d), n), limit)), +some: Pos(Rate.num(T.wanted_of(q))),
+  +small: Rate.Le(Rate.scale(2n, T.wanted_of(q)), thirty()), +e: B.Design, +m: Nat, +pos: Pos(m),
+  h: Home(q, Class{at, limit, reach, links, rate_table(q, limit)}, e, m)) -> no_worse(d, n, e, m):
+  (+f, +shape, one, two, ea, ec) = h
+  %ea : O.no_worse(area(d), n, Nat.mul(n, cost(d)), _, m, Nat.mul(m, cost(e)))
+  %ec : O.no_worse(area(d), n, Nat.mul(n, cost(d)), area(f), m, Nat.mul(m, _))
+  any_rates(q, at, limit, reach, links, d, n, all, room, some, small, f, m, pos, shape, one, two)
+
+def nothing_beats_go(+q: Rate.Request, +at: Nat, +limit: Nat, +reach: Nat, +links: Nat, +d: B.Design, +n: Nat,
+  all: Unbeaten(x => y => k => L.works(x, y, k), q, Class{at, limit, reach, links, rate_table(q, limit)}, d, n),
+  +room: M.Yes(Nat.is_le(O.span(area(d), n), limit)), +some: Pos(Rate.num(T.wanted_of(q))),
+  +small: Rate.Le(Rate.scale(2n, T.wanted_of(q)), thirty()), +e: B.Design, +m: Nat, +pos: Pos(m),
+  o: M.Yes(Nat.is_le(area(e), limit)) | M.Yes(Nat.is_lt(limit, area(e))),
+  home: M.Yes(Nat.is_le(area(e), limit)) -> Home(q, Class{at, limit, reach, links, rate_table(q, limit)}, e, m)) -> no_worse(d, n, e, m):
+  match o:
+    case Inl{le}:
+      beats_home(q, at, limit, reach, links, d, n, all, room, some, small, e, m, pos, home(le))
+    case Inr{big}:
+      beats_larger(d, n, limit, e, m, pos, room, big)
+
+# No design at all beats the best of the class, if each working rival of at
+# most limit tiles has a home in it. That is what is left to prove elsewhere:
+# moving to the origin, and targets and links beyond the class's limits.
+law nothing_beats:
+  for +q: Rate.Request
+  for +at: Nat
+  for +limit: Nat
+  for +reach: Nat
+  for +links: Nat
+  for +d: B.Design
+  for +n: Nat
+  for all: Unbeaten(x => y => k => L.works(x, y, k), q, Class{at, limit, reach, links, rate_table(q, limit)}, d, n)
+  for +room: M.Yes(Nat.is_le(O.span(area(d), n), limit))
+  for +some: Pos(Rate.num(T.wanted_of(q)))
+  for +small: Rate.Le(Rate.scale(2n, T.wanted_of(q)), thirty())
+  for +e: B.Design
+  for +m: Nat
+  for +pos: Pos(m)
+  for home: M.Yes(Nat.is_le(area(e), limit)) -> Home(q, Class{at, limit, reach, links, rate_table(q, limit)}, e, m)
+  no_worse(d, n, e, m)
+
+def nothing_beats(q, at, limit, reach, links, d, n, all, room, some, small, e, m, pos, home):
+  nothing_beats_go(q, at, limit, reach, links, d, n, all, room, some, small, e, m, pos, A.le_or_gt(area(e), limit), home)
 
