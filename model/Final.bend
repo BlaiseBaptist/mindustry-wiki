@@ -1364,6 +1364,7 @@ def counted_rises(m: Nat) -> Yes(Nat.is_le(counted(m), counted(1n+m))):
 
 # What the searches found for exactly m smelters, and the counting law above 8.
 # It does not rise: 42 tiles at 8, 40 at 9. This is what a Size law may claim.
+# The Size argument with these limits is false as stated: it speaks of powered smelters, and a print may hold powered smelters that never get any input. A 4x2 with two idle smelters covers 16 tiles, not 18. The limits have to count the smelters that one copy's share of the request needs. This is being restated.
 def searched(m: Nat) -> Nat:
   match m:
     case 0n:
