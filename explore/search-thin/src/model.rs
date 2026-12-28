@@ -554,6 +554,7 @@ impl State {
             want[i] = self.want[i].iter().map(|&m| full(m)).collect();
             weight += give[i].iter().map(|m| if m >> 31 == 1 { 40 } else { m.count_ones() as i32 }).sum::<i32>() - want[i].iter().map(|m| 40 - m.count_ones() as i32).sum::<i32>();
         }
+        weight -= 600 * (self.left[0] + self.left[1] + self.nodes) as i32 + if self.exit { 0 } else { 600 };
         for l in self.links.iter() { weight -= l.age as i32; }
         let _ = nt;
         View { v, near: self.near, dark: self.dark, class: self.tok.iter().chain([&self.up]).map(|t| t.class).collect(), links: self.links.to_vec(), give, want, weight }

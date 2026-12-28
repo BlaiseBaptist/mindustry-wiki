@@ -202,9 +202,61 @@ fn compare(w: usize, h: usize, k: usize, seed: u64, secs: u64) {
     println!("{w}x{h} k={k}: {n} drawings, {yes} pass ({less} only after a useless link tile became a node), {near} fail in both readings, no disagreement");
 }
 
+/// `thin brute W H K [phase]`: every drawing of the box by brute.rs alone, no automaton.
+fn brute_box(w: usize, h: usize, k: usize, c: &Cfg, threads: usize) {
+    // tilings
+    fn tile(w: usize, h: usize, k: usize, from: usize, own: &mut Vec<bool>, at: &mut Vec<usize>, out: &mut Vec<Vec<usize>>) {
+        if k == 0 { out.push(at.clone()); return; }
+        for i in from..w * h { let (x, y) = (i / h, i % h); if x + 1 >= w || y + 1 >= h { continue; } let b = [i, i + 1, i + h, i + h + 1]; if b.iter().any(|&j| own[j]) { continue; }
+            for j in b { own[j] = true; } at.push(i); tile(w, h, k - 1, i + 1, own, at, out); at.pop(); for j in b { own[j] = false; } }
+    }
+    let mut ts = vec![];
+    tile(w, h, k, 0, &mut vec![false; w * h], &mut vec![], &mut ts);
+    // jobs: tiling and the first free cell's filling
+    let step = |cell| Step { cell, coal: false, sand: false };
+    let types = |x: usize, y: usize| -> Vec<Step> {
+        let mut v = vec![step(Cell::Inert), step(Cell::Unloader)];
+        let open = [x + 1 == w, y + 1 == h, x == 0, y == 0];
+        let edge = open.iter().any(|&o| o);
+        let mut kinds = vec![Cell::Mover, Cell::End, Cell::Start(0), Cell::Start(1), Cell::Start(2), Cell::Start(3)];
+        for d in 0..4 { if open[d] { v.push(step(Cell::OutU(d as u8))); for (a, b, q) in [(0, 0, 2), (0, 1, 0), (0, 1, 1), (1, 0, 0), (1, 0, 1), (1, 1, 0), (1, 1, 1)] { kinds.push(Cell::Out(d as u8, a, b, q)); } } }
+        if let Some(d) = open.iter().position(|&o| o) { v.push(step(Cell::OutE(d as u8))); }
+        for k in kinds { for (coal, sand) in [(false, false), (true, false), (false, true), (true, true)] { if edge || !coal && !sand { v.push(Step { cell: k, coal, sand }); } } }
+        v
+    };
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let (all, good) = (std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0));
+    let o = std::sync::atomic::Ordering::Relaxed;
+    let first = std::sync::Mutex::new(None);
+    std::thread::scope(|sc| { for _ in 0..threads { sc.spawn(|| loop {
+        let j = next.fetch_add(1, o);
+        if j >= ts.len() { break; }
+        let mut g = vec![vec![step(Cell::Inert); h]; w];
+        let mut own = vec![false; w * h];
+        for &i in &ts[j] { for q in [i, i + 1, i + h, i + h + 1] { own[q] = true; g[q / h][q % h].cell = Cell::Part; } g[i / h][i % h].cell = Cell::Smelter; }
+        let free: Vec<(usize, usize)> = (0..w * h).filter(|&i| !own[i]).map(|i| (i / h, i % h)).collect();
+        let tys: Vec<Vec<Step>> = free.iter().map(|&(x, y)| types(x, y)).collect();
+        fn go(i: usize, free: &[(usize, usize)], tys: &[Vec<Step>], g: &mut Vec<Vec<Step>>, left: (bool, bool), out: bool, node: bool, f: &mut dyn FnMut(&Vec<Vec<Step>>)) {
+            if i == free.len() { if !left.0 && !left.1 && out && node { f(g); } return; }
+            for &t in &tys[i] { if t.coal && !left.0 || t.sand && !left.1 { continue; }
+                g[free[i].0][free[i].1] = t;
+                go(i + 1, free, tys, g, (left.0 && !t.coal, left.1 && !t.sand), out || matches!(t.cell, Cell::Out(..) | Cell::OutU(_) | Cell::OutE(_)), node || t.cell == Cell::Inert, f); }
+        }
+        go(0, &free, &tys, &mut g, (true, true), false, false, &mut |g| { all.fetch_add(1, o); if brute::works(&brute::Box_ { w, h, cells: g }, c) { good.fetch_add(1, o); first.lock().unwrap().get_or_insert_with(|| g.clone()); } });
+    }); } });
+    println!("brute {w}x{h} k={k}: {} tilings, {} drawings, {} pass", ts.len(), all.load(o), good.load(o));
+    let seen = first.into_inner().unwrap();
+    if let Some(g) = seen { print!("{}", draw(&g, h)); }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     if a[0] == "compare" { let n = |i: usize| a[i].parse::<usize>().unwrap(); return compare(n(1), n(2), n(3), n(4) as u64, n(5) as u64); }
+    if a[0] == "brute" {
+        let n = |i: usize| a[i].parse::<usize>().unwrap();
+        let k = n(3);
+        return brute_box(n(1), n(2), k, &Cfg { h: n(2), inlets: [1, 1], big: [k > 7, k > 3], nodes: 1, range: 12, items: [true; 3], laser: true, endless: false }, n(4));
+    }
     if a[0] == "accept" {
         let (h, k): (usize, u8) = (a[1].parse().unwrap(), a[2].parse().unwrap());
         let cells: Vec<Vec<Step>> = std::fs::read_to_string(&a[3]).unwrap().lines().map(|l| l.chars().map(|x| Step { cell: match x { 'S' => Cell::Smelter, 's' => Cell::Part, 'I' => Cell::Inert, 'M' => Cell::Mover, 'U' => Cell::Unloader, 'E' => Cell::End, 'B' => Cell::Start(0), 'O' => Cell::Out(0, 0, 0, 0), x => panic!("{x}") }, coal: false, sand: false }).collect()).collect();
@@ -225,6 +277,35 @@ fn main() {
         c.items = [it.contains('c'), it.contains('s'), it.contains('i')];
         c.big = [false, false];
         return rate(&c, a[2].parse().unwrap(), a[3].parse().unwrap(), threads, opt("--limit").map_or(3_000_000, |x| x.parse().unwrap()), opt("--out"));
+    }
+    if a[0] == "find" {
+        // least length found by beam search for exactly the inlets, ports and nodes of k; the certificate gives the floor
+        let k = kmax;
+        c.inlets = [1, if k > 10 { 2 } else { 1 }];
+        c.big = [k > 7, k > 3 && k <= 10];
+        c.nodes = if k > 13 { 2 } else { 1 };
+        if let Some(n) = opt("--nodes") { c.nodes = n.parse().unwrap(); }
+        // one pass with a beam: at each length the most smelters among the prints it meets
+        let beam: usize = opt("--beam").map_or(2000, |x| x.parse().unwrap());
+        let none = vec![0; State::classes(&c).len()];
+        let mut l0 = vec![Map::default(); SHARDS];
+        let s = State::start(&c);
+        l0[shard(&s.group())].insert(s.key(), 0);
+        let mut layers = vec![l0];
+        let mut best = 0;
+        for len in 1..=maxlen_of(h, k) {
+            let end = column(layers.last().unwrap(), len == 1, true, &c, threads, &none, beam, 1);
+            let top = end.iter().flat_map(|m| m.iter()).filter(|(x, _)| whole(&State::read(x, h), &c)).max_by_key(|x| *x.1).map(|(x, v)| (x.clone(), *v));
+            if let Some((x, v)) = top { if v > best {
+                best = v;
+                println!("height {h} smelters {v} length {len} area {}\n{}", len * h, draw(&back(&layers, x, v, true, &c), h));
+                if best >= k { return; }
+            } }
+            let mut next = column(layers.last().unwrap(), len == 1, false, &c, threads, &none, beam, 1);
+            if size(&next) > beam { cut(&mut next, beam, &c); }
+            layers.push(next);
+        }
+        return;
     }
     println!("height {h} {c:?}");
     let t0 = std::time::Instant::now();
@@ -337,9 +418,19 @@ fn solve(start: &State, first: bool, len: usize, j: i32, cap: &dyn Fn(&State, us
         layers.push(next);
     }
     if !show { return Some(vec![]); }
+    let (k, v) = layers[len].iter().flat_map(|m| m.iter()).next().map(|(k, v)| (k.clone(), *v)).unwrap();
+    layers.pop();
+    Some(back(&layers, k, v, first, c))
+}
+
+fn maxlen_of(h: usize, k: i32) -> usize { (k as usize * 7 + 12) / h + 4 }
+
+/// The print that ends in state k with v smelters: walks back through the layers before it.
+fn back(layers: &[Vec<Map>], k: Box<[u8]>, v: i32, first: bool, c: &Cfg) -> Vec<Vec<Step>> {
+    let len = layers.len();
     let mut cols: Vec<Vec<Step>> = vec![];
     let mut turned = vec![];
-    let mut goal: Option<(Box<[u8]>, i32)> = layers[len].iter().flat_map(|m| m.iter()).next().map(|(k, v)| (k.clone(), *v));
+    let mut goal: Option<(Box<[u8]>, i32)> = Some((k, v));
     for l in (0..len).rev() {
         let (gk, gv) = goal.take().unwrap();
         'found: for m in &layers[l] { for (sk, &v) in m {
@@ -362,5 +453,5 @@ fn solve(start: &State, first: bool, len: usize, j: i32, cap: &dyn Fn(&State, us
         over ^= f;
     }
     if !takes(&cols, c, false) { println!("the walk back went wrong"); }
-    Some(cols)
+    cols
 }
