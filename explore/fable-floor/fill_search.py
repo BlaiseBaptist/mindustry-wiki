@@ -23,6 +23,34 @@ BACK = {E: W, N: S, W: E, S: N}
 NAME = {E: '>', N: '^', W: '<', S: 'v'}
 
 
+def doors_fit(combo, owner, free, k):
+    """With `apart`, 2k different free cells must each touch their smelter,
+    two per smelter. A quick matching test that skips hopeless placements."""
+    free = set(free)
+    near = []
+    for n in range(k):
+        mine = set()
+        for c, o in owner.items():
+            if o == n:
+                for dx, dy in STEP.values():
+                    d = (c[0] + dx, c[1] + dy)
+                    if d in free:
+                        mine.add(d)
+        near += [mine, mine]
+    match = {}
+
+    def place(i, seen):
+        for c in near[i]:
+            if c not in seen:
+                seen.add(c)
+                if c not in match or place(match[c], seen):
+                    match[c] = i
+                    return True
+        return False
+
+    return all(place(i, set()) for i in range(2 * k))
+
+
 def search(width, height, k, limit, apart=False):
     cells = [(x, y) for y in range(height) for x in range(width)]
     spots = [(x, y) for y in range(height - 1) for x in range(width - 1)]
@@ -38,6 +66,8 @@ def search(width, height, k, limit, apart=False):
         if not ok:
             continue
         free = [c for c in cells if c not in owner]
+        if apart and not doors_fit(combo, owner, free, k):
+            continue
         # the tight box must be the whole box
         grid = {}
         last = [None]

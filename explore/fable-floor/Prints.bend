@@ -145,3 +145,76 @@ def four_floor() -> F.Yes(Nat.is_le(F.floor_with(1n, 4n), F.area(four()))):
 
 def four_gap() -> {F.area(four()) == 1n+F.floor_with(1n, 4n) : Nat}:
   {==}
+
+# The new block list (F.floor_shared). These are footprints: a tile drawn as
+# a conveyor stands for any block that moves items (here an unloader). None
+# of these has been run in the game.
+
+# One smelter and a node, 3 by 2. Coal and sand are pushed into the smelter
+# from outside and a belt outside takes the silicon.
+#   A A .
+#   A A n
+def wide_one() -> +List<Game.Tile>:
+  [Game.Tile{Game.Smelter{}, 0n, 0n, Game.East{}, []},
+    Game.Tile{Game.Node{}, 2n, 0n, Game.East{}, []}]
+
+def wide_one_runs() -> +List<Game.Tile>:
+  [Game.Tile{Game.Smelter{}, 0n, 0n, Game.East{}, []}]
+
+def wide_one_floor() -> F.Yes(Nat.is_le(F.shared_with(1n, 0n), F.area(wide_one()))):
+  F.floor_shared(wide_one(), wide_one_runs(), [], {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==})
+
+def wide_one_gap() -> {F.area(wide_one()) == 1n+F.shared_with(1n, 0n) : Nat}:
+  {==}
+
+# Two smelters, 5 by 2. Both inlets go into A; the unloader u passes coal and
+# sand on to B; the node touches both.
+#   A A n B B
+#   A A u B B
+def wide_two() -> +List<Game.Tile>:
+  [Game.Tile{Game.Smelter{}, 0n, 0n, Game.East{}, []},
+    Game.Tile{Game.Smelter{}, 3n, 0n, Game.East{}, []},
+    Game.Tile{Game.Conveyor{}, 2n, 0n, Game.East{}, []},
+    Game.Tile{Game.Node{}, 2n, 1n, Game.East{}, []}]
+
+def wide_two_runs() -> +List<Game.Tile>:
+  [Game.Tile{Game.Smelter{}, 0n, 0n, Game.East{}, []},
+    Game.Tile{Game.Smelter{}, 3n, 0n, Game.East{}, []}]
+
+def wide_two_inner() -> +List<Game.Tile>:
+  [Game.Tile{Game.Smelter{}, 3n, 0n, Game.East{}, []}]
+
+def wide_two_floor() -> F.Yes(Nat.is_le(F.shared_with(2n, 1n), F.area(wide_two()))):
+  F.floor_shared(wide_two(), wide_two_runs(), wide_two_inner(),
+    {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==})
+
+def wide_two_tight() -> {F.area(wide_two()) == F.shared_with(2n, 1n) : Nat}:
+  {==}
+
+# Three smelters in a chain, 8 by 2.
+#   A A n B B n C C
+#   A A u B B u C C
+def wide_three() -> +List<Game.Tile>:
+  [Game.Tile{Game.Smelter{}, 0n, 0n, Game.East{}, []},
+    Game.Tile{Game.Smelter{}, 3n, 0n, Game.East{}, []},
+    Game.Tile{Game.Smelter{}, 6n, 0n, Game.East{}, []},
+    Game.Tile{Game.Conveyor{}, 2n, 0n, Game.East{}, []},
+    Game.Tile{Game.Conveyor{}, 5n, 0n, Game.East{}, []},
+    Game.Tile{Game.Node{}, 2n, 1n, Game.East{}, []},
+    Game.Tile{Game.Node{}, 5n, 1n, Game.East{}, []}]
+
+def wide_three_runs() -> +List<Game.Tile>:
+  [Game.Tile{Game.Smelter{}, 0n, 0n, Game.East{}, []},
+    Game.Tile{Game.Smelter{}, 3n, 0n, Game.East{}, []},
+    Game.Tile{Game.Smelter{}, 6n, 0n, Game.East{}, []}]
+
+def wide_three_inner() -> +List<Game.Tile>:
+  [Game.Tile{Game.Smelter{}, 3n, 0n, Game.East{}, []},
+    Game.Tile{Game.Smelter{}, 6n, 0n, Game.East{}, []}]
+
+def wide_three_floor() -> F.Yes(Nat.is_le(F.shared_with(3n, 2n), F.area(wide_three()))):
+  F.floor_shared(wide_three(), wide_three_runs(), wide_three_inner(),
+    {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==})
+
+def wide_three_gap() -> {F.area(wide_three()) == 2n+F.shared_with(3n, 2n) : Nat}:
+  {==}

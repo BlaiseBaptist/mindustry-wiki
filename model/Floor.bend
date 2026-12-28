@@ -354,12 +354,14 @@ def reach(+t: Game.Tile) -> +List<Cell>:
 #          is behind or beside it.
 #   Slot:  belt t leads out of the box and s covers a cell diagonally behind it.
 #   Power: node t touches s or lists a link to it, once per side and link.
+#   Help:  t is a tile of some block that moves items, and s touches it.
 type Count is Data:
   Here{}
   Feed{}
   Tap{}
   Slot{}
   Power{}
+  Help{}
 
 # s is a smelter standing where t stands.
 def same(+s: Game.Tile, +t: Game.Tile) -> Bool:
@@ -380,6 +382,8 @@ def open(k: Count, +ps: +List<Game.Tile>, +t: Game.Tile) -> Bool:
       Bool.and(is_belt(t), is_out(sink(ps, t)))
     case Power{}:
       is_node(t)
+    case Help{}:
+      is_belt(t)
 
 # The cells of t that a smelter must cover to count.
 def cells(k: Count, +ps: +List<Game.Tile>, +t: Game.Tile) -> +List<Cell>:
@@ -394,6 +398,8 @@ def cells(k: Count, +ps: +List<Game.Tile>, +t: Game.Tile) -> +List<Cell>:
       slots(rot(t), t)
     case Power{}:
       reach(t)
+    case Help{}:
+      [near(Game.East{}, t), near(Game.North{}, t), near(Game.West{}, t), near(Game.South{}, t)]
 
 def fit(k: Count, s: Game.Tile, t: Game.Tile) -> Bool:
   match k:
@@ -406,6 +412,8 @@ def fit(k: Count, s: Game.Tile, t: Game.Tile) -> Bool:
     case Slot{}:
       True{}
     case Power{}:
+      True{}
+    case Help{}:
       True{}
 
 # How much t counts for s, if it counts.
@@ -460,8 +468,10 @@ def by_cols(ts: +List<Game.Tile>, +k: Count, +ps: +List<Game.Tile>, +ss: +List<G
 #   Outs:   1 for a belt whose items leave the box.
 #   Nodes:  1 for a node.
 #   Spare:  the link slots a node has left, out of 10.
+#   Belts:  1 for a belt.
 type Measure is Data:
   Cap{k: Count}
+  Belts{}
   Outs{}
   Nodes{}
   Spare{}
@@ -472,6 +482,8 @@ def val(m: Measure, +ps: +List<Game.Tile>, +t: Game.Tile) -> Nat:
   match m:
     case Cap{k}:
       cap(k, ps, t)
+    case Belts{}:
+      gate(is_belt(t), 1n)
     case Outs{}:
       gate(Bool.and(is_belt(t), is_out(sink(ps, t))), 1n)
     case Nodes{}:
@@ -2059,7 +2071,11 @@ def slotted(ss: +List<Game.Tile>, +ps: +List<Game.Tile>, +sep: Yes(P.separate(ps
           P.and_r(Nat.is_le(1n, across(ps, Tap{}, ps, s)), enough(rest, Tap{}, ps, 1n, ps),
             tapped)))
 
-# The floor. ps is the print and runs are its running smelters.
+# The floor for prints of smelters, plain and titanium conveyors and nodes
+# only (the old block list). With routers, unloaders, bridges and the like,
+# `fed` and `tapped` are no longer facts; `floor_shared` below is the bound
+# for those prints.
+# ps is the print and runs are its running smelters.
 #   apart:    no two tiles of the print overlap.
 #   distinct: no two running smelters overlap.
 #   placed:   each running smelter stands in the print.
@@ -2097,4 +2113,126 @@ def floor(+ps: +List<Game.Tile>, +runs: +List<Game.Tile>, +apart: Yes(P.separate
         grid, power_sum(ps, ps, limited)),
       (%bill_sum(ps, ps) : {Nat.is_le(_, P.area_sum(ps)) == True{} : Bool}
        census(ps, ps))),
+    P.packed(ps, apart))
+
+# Any blocks that move items (the new block list)
+#
+# Here a tile list is the footprint of a print: its smelters and nodes as
+# themselves, and every tile of every other block as a conveyor. Unloaders,
+# routers and bridges let smelters share inlets, and a smelter on the edge of
+# the box can be fed and emptied from outside, so no belt is forced for a
+# single smelter. What is forced: coal and sand enter a smelter only from a
+# tile next to it that moves items, or straight from an inlet. So a smelter
+# without such a neighbour needs an inlet of its own for each, and inlets are
+# few. `inner` are the running smelters that touch a tile that moves items;
+# such a tile has four sides, so it serves at most four of them.
+
+def quad(b: Bool) -> {gate(b, 4n) == Nat.mul(4n, gate(b, 1n)) : Nat}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def help_belts(ts: +List<Game.Tile>, +ps: +List<Game.Tile>) ->
+    {caps(ts, Help{}, ps) == Nat.mul(4n, sum(ts, Belts{}, ps)) : Nat}:
+  match ts:
+    case Nil{}:
+      {==}
+    case +t <> +us:
+      %Equal.sym(Nat, Nat.mul(4n, Nat.add(val(Belts{}, ps, t), sum(us, Belts{}, ps))),
+        Nat.add(Nat.mul(4n, val(Belts{}, ps, t)), Nat.mul(4n, sum(us, Belts{}, ps))),
+        A.mul_add(4n, val(Belts{}, ps, t), sum(us, Belts{}, ps))) :
+        {Nat.add(gate(is_belt(t), 4n), caps(us, Help{}, ps)) == _ : Nat}
+      %Equal.sym(Nat, caps(us, Help{}, ps), Nat.mul(4n, sum(us, Belts{}, ps)), help_belts(us, ps)) :
+        {Nat.add(gate(is_belt(t), 4n), _) ==
+          Nat.add(Nat.mul(4n, val(Belts{}, ps, t)), Nat.mul(4n, sum(us, Belts{}, ps))) : Nat}
+      %Equal.sym(Nat, gate(is_belt(t), 4n), Nat.mul(4n, val(Belts{}, ps, t)), quad(is_belt(t))) :
+        {Nat.add(_, Nat.mul(4n, sum(us, Belts{}, ps))) ==
+          Nat.add(Nat.mul(4n, val(Belts{}, ps, t)), Nat.mul(4n, sum(us, Belts{}, ps))) : Nat}
+      {==}
+
+# 4 for a smelter, 1 for a tile that moves items, 1 for a node.
+def plain_bill() -> Measure:
+  Plus{Times{4n, Cap{Here{}}}, Plus{Belts{}, Nodes{}}}
+
+def plain_le(+ps: +List<Game.Tile>, t: Game.Tile) ->
+    Yes(Nat.is_le(val(plain_bill(), ps, t), Nat.mul(P.extent(t), P.extent(t)))):
+  match t:
+    case Game.Tile{Game.Smelter{}, x, y, r, ls}:
+      {==}
+    case Game.Tile{Game.Conveyor{}, x, y, r, ls}:
+      {==}
+    case Game.Tile{Game.Titanium{}, x, y, r, ls}:
+      {==}
+    case Game.Tile{Game.Node{}, x, y, r, ls}:
+      {==}
+
+def plain_census(ts: +List<Game.Tile>, +ps: +List<Game.Tile>) ->
+    Yes(Nat.is_le(sum(ts, plain_bill(), ps), P.area_sum(ts))):
+  match ts:
+    case Nil{}:
+      {==}
+    case +t <> +us:
+      A.add_le_add(val(plain_bill(), ps, t), Nat.mul(P.extent(t), P.extent(t)),
+        sum(us, plain_bill(), ps), P.area_sum(us), plain_le(ps, t), plain_census(us, ps))
+
+def plain_sum(+ts: +List<Game.Tile>, +ps: +List<Game.Tile>) ->
+    {sum(ts, plain_bill(), ps) ==
+      Nat.add(Nat.mul(4n, caps(ts, Here{}, ps)),
+        Nat.add(sum(ts, Belts{}, ps), sum(ts, Nodes{}, ps))) : Nat}:
+  %sum_plus(ts, Belts{}, Nodes{}, ps) :
+    {sum(ts, plain_bill(), ps) == Nat.add(Nat.mul(4n, caps(ts, Here{}, ps)), _) : Nat}
+  %sum_times(ts, 4n, Cap{Here{}}, ps) :
+    {sum(ts, plain_bill(), ps) == Nat.add(_, sum(ts, Plus{Belts{}, Nodes{}}, ps)) : Nat}
+  sum_plus(ts, Times{4n, Cap{Here{}}}, Plus{Belts{}, Nodes{}}, ps)
+
+# 4 k tiles of smelters, a tile that moves items for every four of the h
+# smelters that need one, and nodes.
+def shared_with(+k: Nat, h: Nat) -> Nat:
+  Nat.add(Nat.mul(4n, k), Nat.add(outlets(h, 3n), poles(k)))
+
+def shared_settle(+k: Nat, +h: Nat, +s: Nat, +b: Nat, +n: Nat, +a: Nat,
+    hs: Yes(Nat.is_le(k, s)), hb: Yes(Nat.is_le(outlets(h, 3n), b)),
+    hn: Yes(Nat.is_le(poles(k), n)),
+    all: Yes(Nat.is_le(Nat.add(Nat.mul(4n, s), Nat.add(b, n)), a))) ->
+    Yes(Nat.is_le(shared_with(k, h), a)):
+  A.le_trans(shared_with(k, h), Nat.add(Nat.mul(4n, s), Nat.add(b, n)), a,
+    A.add_le_add(Nat.mul(4n, k), Nat.mul(4n, s), Nat.add(outlets(h, 3n), poles(k)),
+      Nat.add(b, n), A.mul_le_mul_l(4n, k, s, hs),
+      A.add_le_add(outlets(h, 3n), b, poles(k), n, hb, hn)),
+    all)
+
+# The floor for the new block list. ps is the footprint of the print, runs
+# are its running smelters, inner are running smelters.
+#   apart, distinct, placed, lit, limited, grid: as for `floor`.
+#   apart_inner: no two smelters of inner overlap.
+#   helped:      each smelter of inner touches a tile that moves items.
+# Then the tight box holds 4 k + ceil(h / 4) + ceil((k + 1) / 14) tiles or
+# more, with k and h the numbers of runs and of inner.
+def floor_shared(+ps: +List<Game.Tile>, +runs: +List<Game.Tile>, +inner: +List<Game.Tile>,
+    +apart: Yes(P.separate(ps)),
+    +distinct: Yes(P.separate(runs)),
+    +apart_inner: Yes(P.separate(inner)),
+    +placed: Yes(enough(runs, Here{}, ps, 1n, ps)),
+    +helped: Yes(enough(inner, Help{}, ps, 1n, ps)),
+    +lit: Yes(enough(runs, Power{}, ps, 1n, ps)),
+    +limited: Yes(capped(ps)),
+    +grid: Yes(Nat.is_le(1n, sum(ps, Spare{}, ps)))) ->
+    Yes(Nat.is_le(shared_with(number(runs), number(inner)), area(ps))):
+  A.le_trans(shared_with(number(runs), number(inner)), P.area_sum(ps), area(ps),
+    shared_settle(number(runs), number(inner), caps(ps, Here{}, ps), sum(ps, Belts{}, ps),
+      sum(ps, Nodes{}, ps), P.area_sum(ps),
+      (%A.mul_one(number(runs)) : {Nat.is_le(_, caps(ps, Here{}, ps)) == True{} : Bool}
+       tallied(runs, Here{}, ps, 1n, ps, distinct, placed)),
+      outs_ge(number(inner), 3n, sum(ps, Belts{}, ps),
+        (%help_belts(ps, ps) : {Nat.is_le(number(inner), _) == True{} : Bool}
+         %A.mul_one(number(inner)) : {Nat.is_le(_, caps(ps, Help{}, ps)) == True{} : Bool}
+         tallied(inner, Help{}, ps, 1n, ps, apart_inner, helped))),
+      poles_ge(number(runs), caps(ps, Power{}, ps), sum(ps, Spare{}, ps), sum(ps, Nodes{}, ps),
+        (%A.mul_one(number(runs)) : {Nat.is_le(_, caps(ps, Power{}, ps)) == True{} : Bool}
+         tallied(runs, Power{}, ps, 1n, ps, distinct, lit)),
+        grid, power_sum(ps, ps, limited)),
+      (%plain_sum(ps, ps) : {Nat.is_le(_, P.area_sum(ps)) == True{} : Bool}
+       plain_census(ps, ps))),
     P.packed(ps, apart))
