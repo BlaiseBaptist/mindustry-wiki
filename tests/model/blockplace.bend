@@ -172,6 +172,11 @@ def link_nowhere() -> Builds([to(B.Bridge{}, 0n, 0n, 3n, 0n), at(B.Bridge{}, 0n,
     [at(B.Bridge{}, 0n, 0n), at(B.Bridge{}, 0n, 3n)]):
   {==}
 
+# So a second paste of that result can differ: the first bridge now holds no link.
+def pasted_again() -> Builds([at(B.Bridge{}, 0n, 0n), at(B.Bridge{}, 0n, 3n)],
+    [to(B.Bridge{}, 0n, 0n, 0n, 3n), at(B.Bridge{}, 0n, 3n)]):
+  {==}
+
 def node_nowhere() -> Builds([node(0n, 0n, [Game.Link{5n, 5n}, Game.Link{2n, 1n}]), at(B.Smelter{}, 1n, 0n)],
     [node(0n, 0n, [Game.Link{2n, 1n}]), at(B.Smelter{}, 1n, 0n)]):
   {==}
@@ -255,7 +260,7 @@ def p4x2_plant(+l: B.Luck) -> {B.compile(B.Job{D.p4x2(), M.Nominal{}, l}) ==
   S.move_compile(3n, 5n, D.p4x2(), M.Nominal{}, l)
 
 def p4x2_works(+q: Rate.Request, +n: Nat, w: L.works(q, D.p4x2(), n)) -> L.works(q, p4x2_moved(), n):
-  S.moved(3n, 5n, q, D.p4x2(), n, w)
+  S.moved(3n, 5n, L.Filed{}, q, D.p4x2(), n, w)
 
 def p4x2_same_area() -> {S.area(S.layout(D.p4x2())) == S.area(S.layout(p4x2_moved())) : Nat}:
   S.move_area(3n, 5n, D.p4x2())

@@ -336,12 +336,21 @@ def up_all(l: B.Leads, +bx: Bool, +by: Bool) -> B.Leads:
     case B.Leads{es, ls, gs}:
       B.Leads{up_tiles(es, bx, by), up_leads(ls, bx, by), gs}
 
-def kind_up(s: Maybe<&2, B.Spot>, from: Game.Rot, rate: Rate.Rate, +bx: Bool, +by: Bool) ->
+def no_link_up(to: Maybe<&2, Game.Link>, +bx: Bool, +by: Bool) -> {B.no_link(to) == B.no_link(up_to(to, bx, by)) : Bool}:
+  match to:
+    case None{}:
+      {==}
+    case Some{k}:
+      {==}
+
+def kind_up(s: Maybe<&2, B.Spot>, +from: Game.Rot, +rate: Rate.Rate, +bx: Bool, +by: Bool) ->
     {B.entry_kind(s, from, rate) == B.entry_kind(up_spot(s, bx, by), from, rate) : B.Entry}:
   match s:
     case None{}:
       {==}
-    case Some{B.Spot{k, B.Tile{b, x, y, rot, item, to, links}}}:
+    case Some{B.Spot{k, B.Tile{+b, x, y, +rot, item, +to, links}}}:
+      %no_link_up(to, bx, by) : {B.entry_of(b, Ports.same_rot(rot, B.back(from)), B.no_link(to), B.fast(rate)) ==
+        B.entry_of(b, Ports.same_rot(rot, B.back(from)), _, B.fast(rate)) : B.Entry}
       {==}
 
 def index_up(s: Maybe<&2, B.Spot>, +bx: Bool, +by: Bool) ->
@@ -375,26 +384,26 @@ def led_up(e: B.Entry, +s: Maybe<&2, B.Spot>, +k: Nat, +x: Nat, +y: Nat, +from: 
         {was == B.Led{Some{_},
         B.Lead{item, Some{k}, up_link(B.ahead(4n+x, 4n+y, from, 2n), bx, by), B.back(from), rate}, False{}} : B.Led}
       {==}
-    case B.Beamed{}:
-      +was = up_led(B.led(B.Beamed{}, s, k, 4n+x, 4n+y, from, item, rate), bx, by)
-      %ahead2_up(from, x, y, bx, by) : {was == B.Led{Some{B.outside(B.Phase{}, _, B.back(from),
+    case B.Beamed{+b}:
+      +was = up_led(B.led(B.Beamed{b}, s, k, 4n+x, 4n+y, from, item, rate), bx, by)
+      %ahead2_up(from, x, y, bx, by) : {was == B.Led{Some{B.outside(b, _, B.back(from),
           Some{Game.Link{4n+up(bx, x), 4n+up(by, y)}})},
-        B.Lead{item, Some{k}, B.ahead(4n+up(bx, x), 4n+up(by, y), from, 3n), B.back(from), rate}, True{}} : B.Led}
+        B.Lead{item, Some{k}, B.ahead(4n+up(bx, x), 4n+up(by, y), from, 3n), B.back(from), rate}, B.is_phase(b)} : B.Led}
       %ahead3_up(from, x, y, bx, by) :
-        {was == B.Led{Some{B.outside(B.Phase{}, up_link(B.ahead(4n+x, 4n+y, from, 2n), bx, by), B.back(from),
+        {was == B.Led{Some{B.outside(b, up_link(B.ahead(4n+x, 4n+y, from, 2n), bx, by), B.back(from),
           Some{Game.Link{4n+up(bx, x), 4n+up(by, y)}})},
-        B.Lead{item, Some{k}, _, B.back(from), rate}, True{}} : B.Led}
+        B.Lead{item, Some{k}, _, B.back(from), rate}, B.is_phase(b)} : B.Led}
       %up4(bx, x) :
-        {was == B.Led{Some{B.outside(B.Phase{}, up_link(B.ahead(4n+x, 4n+y, from, 2n), bx, by), B.back(from),
+        {was == B.Led{Some{B.outside(b, up_link(B.ahead(4n+x, 4n+y, from, 2n), bx, by), B.back(from),
           Some{Game.Link{_, 4n+up(by, y)}})},
-        B.Lead{item, Some{k}, up_link(B.ahead(4n+x, 4n+y, from, 3n), bx, by), B.back(from), rate}, True{}} : B.Led}
+        B.Lead{item, Some{k}, up_link(B.ahead(4n+x, 4n+y, from, 3n), bx, by), B.back(from), rate}, B.is_phase(b)} : B.Led}
       %up4(by, y) :
-        {was == B.Led{Some{B.outside(B.Phase{}, up_link(B.ahead(4n+x, 4n+y, from, 2n), bx, by), B.back(from),
+        {was == B.Led{Some{B.outside(b, up_link(B.ahead(4n+x, 4n+y, from, 2n), bx, by), B.back(from),
           Some{Game.Link{up(bx, 4n+x), _}})},
-        B.Lead{item, Some{k}, up_link(B.ahead(4n+x, 4n+y, from, 3n), bx, by), B.back(from), rate}, True{}} : B.Led}
-      %outside_up(B.Phase{}, B.ahead(4n+x, 4n+y, from, 2n), B.back(from), Some{Game.Link{4n+x, 4n+y}}, bx, by) :
+        B.Lead{item, Some{k}, up_link(B.ahead(4n+x, 4n+y, from, 3n), bx, by), B.back(from), rate}, B.is_phase(b)} : B.Led}
+      %outside_up(b, B.ahead(4n+x, 4n+y, from, 2n), B.back(from), Some{Game.Link{4n+x, 4n+y}}, bx, by) :
         {was == B.Led{Some{_},
-        B.Lead{item, Some{k}, up_link(B.ahead(4n+x, 4n+y, from, 3n), bx, by), B.back(from), rate}, True{}} : B.Led}
+        B.Lead{item, Some{k}, up_link(B.ahead(4n+x, 4n+y, from, 3n), bx, by), B.back(from), rate}, B.is_phase(b)} : B.Led}
       {==}
 
 def next_up(l: B.Led, k: Nat, +bx: Bool, +by: Bool) -> {B.next(l, k) == B.next(up_led(l, bx, by), k) : Nat}:
@@ -2203,41 +2212,215 @@ def legal_up(+d: B.Design, +q: Rate.Request, +bx: Bool, +by: Bool) ->
 
 # ---- One step, for the law ----
 
-def Serving(+q: Rate.Request, +n: Nat, +x: B.Live, +y: B.Live) -> Type:
-  Service.serves(~B.Live, ~B.step, ~B.silicon, ~B.coal, ~B.sand, q, x, n) &
-    T.busy_on(~B.Live, ~B.step, ~L.dial, y, q, n)
+def start_same(o: L.Order, +a: B.Job, +b: B.Job, e: {B.init(a) == B.init(b) : B.Live}) ->
+    {L.start(o, a) == L.start(o, b) : B.Live}:
+  match o:
+    case L.Filed{}:
+      e
+    case L.Built{+ks}:
+      %Equal.sym(B.Live, B.init(a), B.init(b), e) : {L.reorder(_, ks) == L.reorder(B.init(b), ks) : B.Live}
+      {==}
 
-def serving(+q: Rate.Request, +n: Nat, -x: B.Live, -y: B.Live, -x2: B.Live, -y2: B.Live, e: {x2 == x : B.Live},
-  f: {y2 == y : B.Live}, w: Serving(q, n, x, y)) -> Serving(q, n, x2, y2):
-  %Equal.sym(B.Live, x2, x, e) : Serving(q, n, _, y2)
-  %Equal.sym(B.Live, y2, y, f) : Serving(q, n, x, _)
-  w
+def own_run(+o: L.Order, +q: Rate.Request, +n: Nat, +a: B.Job, +b: B.Job, +a2: B.Job, +b2: B.Job,
+  e: {B.init(a2) == B.init(a) : B.Live}, f: {B.init(b2) == B.init(b) : B.Live},
+  w: L.serves(L.start(o, a), q, n) & L.busy(L.start(o, b), q, n)) ->
+    L.serves(L.start(o, a2), q, n) & L.busy(L.start(o, b2), q, n):
+  (x, y) = w
+  (%Equal.sym(B.Live, L.start(o, a2), L.start(o, a), start_same(o, a2, a, e)) : L.serves(_, q, n)
+    x,
+   %Equal.sym(B.Live, L.start(o, b2), L.start(o, b), start_same(o, b2, b, f)) : L.busy(_, q, n)
+    y)
 
-# Two designs with the same rules and the same first states work alike.
-def alike(+q: Rate.Request, -d: B.Design, -e: B.Design, +n: Nat, le: @r:Rate.Request -> {B.legal(e, r) == B.legal(d, r) : Bool},
+def any_run(+o: L.Order, +q: Rate.Request, +n: Nat, +a: B.Job, +b: B.Job, +a2: B.Job, +b2: B.Job,
+  e: {B.init(a2) == B.init(a) : B.Live}, f: {B.init(b2) == B.init(b) : B.Live},
+  w: L.delivers(L.start(o, a), q, n) & L.busy(L.start(o, b), q, n)) ->
+    L.delivers(L.start(o, a2), q, n) & L.busy(L.start(o, b2), q, n):
+  (x, y) = w
+  (%Equal.sym(B.Live, L.start(o, a2), L.start(o, a), start_same(o, a2, a, e)) : L.delivers(_, q, n)
+    x,
+   %Equal.sym(B.Live, L.start(o, b2), L.start(o, b), start_same(o, b2, b, f)) : L.busy(_, q, n)
+    y)
+
+# Two designs that are alike in everything L.works_in asks: its rules, its
+# first states, the rates the outside may offer, and the first states at those.
+def alike(+o: L.Order, +q: Rate.Request, +d: B.Design, +e: B.Design, +n: Nat,
+  le: @r:Rate.Request -> {L.legal(e, r) == L.legal(d, r) : Bool},
   nominal: @l:B.Luck -> {B.init(B.Job{e, M.Nominal{}, l}) == B.init(B.Job{d, M.Nominal{}, l}) : B.Live},
   float: @l:B.Luck -> {B.init(B.Job{e, M.Float{}, l}) == B.init(B.Job{d, M.Float{}, l}) : B.Live},
-  w: L.works(q, d, n)) -> L.works(q, e, n):
-  (ok, all) = w
-  (%Equal.sym(Bool, B.legal(e, M.split(q, Nat.sub(n, 1n))), B.legal(d, M.split(q, Nat.sub(n, 1n))),
-      le(M.split(q, Nat.sub(n, 1n)))) : M.Yes(_)
+  of: @rs:+List<Rate.Rate> -> @r:Rate.Request -> {L.offers(d, rs, r) == L.offers(e, rs, r) : Bool},
+  nominals: @rs:+List<Rate.Rate> -> @l:B.Luck ->
+    {B.init(B.Job{L.supplied(e, rs), M.Nominal{}, l}) == B.init(B.Job{L.supplied(d, rs), M.Nominal{}, l}) : B.Live},
+  floats: @rs:+List<Rate.Rate> -> @l:B.Luck ->
+    {B.init(B.Job{L.supplied(e, rs), M.Float{}, l}) == B.init(B.Job{L.supplied(d, rs), M.Float{}, l}) : B.Live},
+  w: L.works_in(o, q, d, n)) -> L.works_in(o, q, e, n):
+  (ok, more) = w
+  (own, any) = more
+  +s = M.split(q, Nat.sub(n, 1n))
+  (%Equal.sym(Bool, L.legal(e, s), L.legal(d, s), le(s)) : M.Yes(_)
     ok,
-   +l => serving(q, n, B.init(B.Job{d, M.Nominal{}, l}), B.init(B.Job{d, M.Float{}, l}), B.init(B.Job{e, M.Nominal{}, l}),
-     B.init(B.Job{e, M.Float{}, l}), nominal(l), float(l), all(l)))
+   (+l => own_run(o, q, n, B.Job{d, M.Nominal{}, l}, B.Job{d, M.Float{}, l}, B.Job{e, M.Nominal{}, l},
+      B.Job{e, M.Float{}, l}, nominal(l), float(l), own(l)),
+    +rs => off => +l => any_run(o, q, n, B.Job{L.supplied(d, rs), M.Nominal{}, l}, B.Job{L.supplied(d, rs), M.Float{}, l},
+      B.Job{L.supplied(e, rs), M.Nominal{}, l}, B.Job{L.supplied(e, rs), M.Float{}, l}, nominals(rs, l), floats(rs, l),
+      any(rs, (%Equal.sym(Bool, L.offers(d, rs, s), L.offers(e, rs, s), of(rs, s)) : M.Yes(_)
+        off), l))))
 
-def works_up(+q: Rate.Request, +d: B.Design, +n: Nat, +bx: Bool, +by: Bool, w: L.works(q, d, n)) ->
-    L.works(q, up_design(d, bx, by), n):
-  alike(q, d, up_design(d, bx, by), n,
-    +r => Equal.sym(Bool, B.legal(d, r), B.legal(up_design(d, bx, by), r), legal_up(d, r, bx, by)),
+# The rates of the inlets change nothing about where they are.
+def refit_up(ins: +List<Ports.Inlet>, rs: +List<Rate.Rate>, +bx: Bool, +by: Bool) ->
+    {up_ins(L.refit(ins, rs), bx, by) == L.refit(up_ins(ins, bx, by), rs) : +List<Ports.Inlet>}:
+  match ins rs:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{r, more}:
+      {==}
+    case Con{Ports.Inlet{x, y, from, item, old}, rest} Nil{}:
+      {==}
+    case Con{Ports.Inlet{+x, +y, +from, +item, old}, +rest} Con{+r, +more}:
+      %refit_up(rest, more, bx, by) : {Ports.Inlet{up(bx, x), up(by, y), from, item, r} <>
+        up_ins(L.refit(rest, more), bx, by) == Ports.Inlet{up(bx, x), up(by, y), from, item, r} <> _ :
+          +List<Ports.Inlet>}
+      {==}
+
+def supplied_up(d: B.Design, +rs: +List<Rate.Rate>, +bx: Bool, +by: Bool) ->
+    {up_design(L.supplied(d, rs), bx, by) == L.supplied(up_design(d, bx, by), rs) : B.Design}:
+  match d:
+    case B.Design{B.Layout{+w, +h, +ts}, +ins, +os, +gs}:
+      %refit_up(ins, rs, bx, by) : {B.Design{B.Layout{w, h, up_tiles(ts, bx, by)}, up_ins(L.refit(ins, rs), bx, by),
+        up_outs(os, bx, by), up_links(gs, bx, by)} == B.Design{B.Layout{w, h, up_tiles(ts, bx, by)}, _,
+        up_outs(os, bx, by), up_links(gs, bx, by)} : B.Design}
+      {==}
+
+def offered_up(+d: B.Design, +rs: +List<Rate.Rate>, +t: M.Timing, +l: B.Luck, +bx: Bool, +by: Bool) ->
+    {B.init(B.Job{L.supplied(d, rs), t, l}) == B.init(B.Job{L.supplied(up_design(d, bx, by), rs), t, l}) : B.Live}:
+  %supplied_up(d, rs, bx, by) : {B.init(B.Job{L.supplied(d, rs), t, l}) == B.init(B.Job{_, t, l}) : B.Live}
+  init_up(L.supplied(d, rs), t, l, bx, by)
+
+def takes_up(s: Maybe<&2, B.Spot>, +r: Rate.Rate, +bx: Bool, +by: Bool) ->
+    {L.takes(s, r) == L.takes(up_spot(s, bx, by), r) : Bool}:
+  match s:
+    case None{}:
+      {==}
+    case Some{B.Spot{k, B.Tile{b, x, y, rot, item, to, links}}}:
+      {==}
+
+def cat_ins(as: +List<Ports.Inlet>, bs: +List<Ports.Inlet>, +bx: Bool, +by: Bool) ->
+    {up_ins(List.append(&2, Ports.Inlet, as, bs), bx, by) ==
+      List.append(&2, Ports.Inlet, up_ins(as, bx, by), up_ins(bs, bx, by)) : +List<Ports.Inlet>}:
+  match as:
+    case Nil{}:
+      {==}
+    case Con{Ports.Inlet{+x, +y, +from, +item, +rate}, +r}:
+      %cat_ins(r, bs, bx, by) : {Ports.Inlet{up(bx, x), up(by, y), from, item, rate} <>
+        up_ins(List.append(&2, Ports.Inlet, r, bs), bx, by) ==
+          Ports.Inlet{up(bx, x), up(by, y), from, item, rate} <> _ : +List<Ports.Inlet>}
+      {==}
+
+def offer_up(ins: +List<Ports.Inlet>, rs: +List<Rate.Rate>, +before: +List<Ports.Inlet>, +ts: +List<B.Tile>,
+  +q: Rate.Request, +bx: Bool, +by: Bool) -> {L.offer(ins, rs, before, ts, q) ==
+    L.offer(up_ins(ins, bx, by), rs, up_ins(before, bx, by), up_tiles(ts, bx, by), q) : Bool}:
+  match ins rs:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{r, more}:
+      {==}
+    case Con{Ports.Inlet{x, y, from, item, old}, rest} Nil{}:
+      {==}
+    case Con{Ports.Inlet{+x, +y, +from, +item, +old}, +rest} Con{+r, +more}:
+      +i = {Ports.Inlet{x, y, from, item, old} : Ports.Inlet}
+      +was = L.offer(i <> rest, r <> more, before, ts, q)
+      +us = up_tiles(ts, bx, by)
+      +all = {Ports.Inlet{x, y, from, item, r} <> List.append(&2, Ports.Inlet, before, rest) : +List<Ports.Inlet>}
+      +next = L.offer(up_ins(rest, bx, by), more, up_ins(i <> before, bx, by), us, q)
+      %cat_ins(before, rest, bx, by) : {was == Bool.and(L.takes(B.find(us, 0n, up(bx, x), up(by, y)), r),
+        Bool.and(Bool.or(Rate.is_le(old, r), Rate.is_le(L.use(q, item),
+          Ports.total(Ports.Inlet{up(bx, x), up(by, y), from, item, r} <> _, item))), next)) : Bool}
+      %total_up(all, item, bx, by) : {was == Bool.and(L.takes(B.find(us, 0n, up(bx, x), up(by, y)), r),
+        Bool.and(Bool.or(Rate.is_le(old, r), Rate.is_le(L.use(q, item), _)), next)) : Bool}
+      +mid = Bool.or(Rate.is_le(old, r), Rate.is_le(L.use(q, item), Ports.total(all, item)))
+      %find_up(ts, 0n, x, y, bx, by) : {was == Bool.and(L.takes(_, r), Bool.and(mid, next)) : Bool}
+      %takes_up(B.find(ts, 0n, x, y), r, bx, by) : {was == Bool.and(_, Bool.and(mid, next)) : Bool}
+      %offer_up(rest, more, i <> before, ts, q, bx, by) :
+        {was == Bool.and(L.takes(B.find(ts, 0n, x, y), r), Bool.and(mid, _)) : Bool}
+      {==}
+
+def offers_up(d: B.Design, +rs: +List<Rate.Rate>, +q: Rate.Request, +bx: Bool, +by: Bool) ->
+    {L.offers(d, rs, q) == L.offers(up_design(d, bx, by), rs, q) : Bool}:
+  match d:
+    case B.Design{B.Layout{w, h, +ts}, +ins, os, gs}:
+      offer_up(ins, rs, Nil{}, ts, q, bx, by)
+
+def slack_up(ins: +List<Ports.Inlet>, +item: M.Item, +bx: Bool, +by: Bool) ->
+    {L.slack(ins, item) == L.slack(up_ins(ins, bx, by), item) : Nat}:
+  match ins:
+    case Nil{}:
+      {==}
+    case Con{Ports.Inlet{x, y, from, +i, +rate}, +r}:
+      +one = M.ones(Bool.and(M.same_item(i, item), Bool.not(L.full(rate))))
+      %slack_up(r, item, bx, by) : {Nat.add(one, L.slack(r, item)) == Nat.add(one, _) : Nat}
+      {==}
+
+def enough_with(+u: Rate.Rate, +t: Rate.Rate, +k: Nat, +s: Nat) -> Bool:
+  Rate.is_le(u, t) && (B.minimal(k, u) && Nat.is_le(s, 1n))
+
+def enough_up(+ins: +List<Ports.Inlet>, +item: M.Item, +u: Rate.Rate, +bx: Bool, +by: Bool) ->
+    {L.enough(ins, item, u) == L.enough(up_ins(ins, bx, by), item, u) : Bool}:
+  +us = up_ins(ins, bx, by)
+  %total_up(ins, item, bx, by) :
+    {L.enough(ins, item, u) == enough_with(u, _, B.inlets_of(us, item), L.slack(us, item)) : Bool}
+  %count_up(ins, item, bx, by) :
+    {L.enough(ins, item, u) == enough_with(u, Ports.total(ins, item), _, L.slack(us, item)) : Bool}
+  %slack_up(ins, item, bx, by) :
+    {L.enough(ins, item, u) == enough_with(u, Ports.total(ins, item), B.inlets_of(ins, item), _) : Bool}
+  {==}
+
+def inlets_up(d: B.Design, +bx: Bool, +by: Bool) ->
+    {up_ins(L.inlets(d), bx, by) == L.inlets(up_design(d, bx, by)) : +List<Ports.Inlet>}:
+  match d:
+    case B.Design{B.Layout{w, h, ts}, ins, os, gs}:
+      {==}
+
+def rules_up(+d: B.Design, +q: Rate.Request, +bx: Bool, +by: Bool) ->
+    {L.legal(d, q) == L.legal(up_design(d, bx, by), q) : Bool}:
+  +e = up_design(d, bx, by)
+  +was = L.legal(d, q)
+  +uc = L.use(q, M.Coal{})
+  +us = L.use(q, M.Sand{})
+  +mv = up_ins(L.inlets(d), bx, by)
+  %inlets_up(d, bx, by) : {was == Bool.and(B.legal(e, q), Bool.and(L.enough(_, M.Coal{}, uc),
+    L.enough(_, M.Sand{}, us))) : Bool}
+  %legal_up(d, q, bx, by) : {was == Bool.and(_, Bool.and(L.enough(mv, M.Coal{}, uc),
+    L.enough(mv, M.Sand{}, us))) : Bool}
+  %enough_up(L.inlets(d), M.Coal{}, uc, bx, by) : {was == Bool.and(B.legal(d, q), Bool.and(_,
+    L.enough(mv, M.Sand{}, us))) : Bool}
+  %enough_up(L.inlets(d), M.Sand{}, us, bx, by) : {was == Bool.and(B.legal(d, q),
+    Bool.and(L.enough(L.inlets(d), M.Coal{}, uc), _)) : Bool}
+  {==}
+
+def works_up(+o: L.Order, +q: Rate.Request, +d: B.Design, +n: Nat, +bx: Bool, +by: Bool,
+  w: L.works_in(o, q, d, n)) -> L.works_in(o, q, up_design(d, bx, by), n):
+  alike(o, q, d, up_design(d, bx, by), n,
+    +r => Equal.sym(Bool, L.legal(d, r), L.legal(up_design(d, bx, by), r), rules_up(d, r, bx, by)),
     +l => Equal.sym(B.Live, B.init(B.Job{d, M.Nominal{}, l}), B.init(B.Job{up_design(d, bx, by), M.Nominal{}, l}),
       init_up(d, M.Nominal{}, l, bx, by)),
     +l => Equal.sym(B.Live, B.init(B.Job{d, M.Float{}, l}), B.init(B.Job{up_design(d, bx, by), M.Float{}, l}),
-      init_up(d, M.Float{}, l, bx, by)), w)
+      init_up(d, M.Float{}, l, bx, by)),
+    +rs => +r => offers_up(d, rs, r, bx, by),
+    +rs => +l => Equal.sym(B.Live, B.init(B.Job{L.supplied(d, rs), M.Nominal{}, l}),
+      B.init(B.Job{L.supplied(up_design(d, bx, by), rs), M.Nominal{}, l}), offered_up(d, rs, M.Nominal{}, l, bx,
+      by)),
+    +rs => +l => Equal.sym(B.Live, B.init(B.Job{L.supplied(d, rs), M.Float{}, l}),
+      B.init(B.Job{L.supplied(up_design(d, bx, by), rs), M.Float{}, l}), offered_up(d, rs, M.Float{}, l, bx, by)), w)
 
-def works_down(+q: Rate.Request, +d: B.Design, +n: Nat, +bx: Bool, +by: Bool, w: L.works(q, up_design(d, bx, by), n)) ->
-    L.works(q, d, n):
-  alike(q, up_design(d, bx, by), d, n, +r => legal_up(d, r, bx, by),
-    +l => init_up(d, M.Nominal{}, l, bx, by), +l => init_up(d, M.Float{}, l, bx, by), w)
+def works_down(+o: L.Order, +q: Rate.Request, +d: B.Design, +n: Nat, +bx: Bool, +by: Bool,
+  w: L.works_in(o, q, up_design(d, bx, by), n)) -> L.works_in(o, q, d, n):
+  alike(o, q, up_design(d, bx, by), d, n,
+    +r => rules_up(d, r, bx, by),
+    +l => init_up(d, M.Nominal{}, l, bx, by),
+    +l => init_up(d, M.Float{}, l, bx, by),
+    +rs => +r => Equal.sym(Bool, L.offers(d, rs, r), L.offers(up_design(d, bx, by), rs, r), offers_up(d, rs, r, bx,
+      by)),
+    +rs => +l => offered_up(d, rs, M.Nominal{}, l, bx, by),
+    +rs => +l => offered_up(d, rs, M.Float{}, l, bx, by), w)
 
 # ---- Moving by any amount ----
 
@@ -2495,38 +2678,38 @@ def y_design(d: B.Design, +dy: Nat) -> {up_design(move(d, 0n, dy), False{}, True
         up_ins(move_ins(ins, 0n, dy), False{}, True{}), up_outs(move_outs(os, 0n, dy), False{}, True{}), _} : B.Design}
       {==}
 
-def moved(+dx: Nat, +dy: Nat, +q: Rate.Request, +d: B.Design, +n: Nat, w: L.works(q, d, n)) ->
-    L.works(q, move(d, dx, dy), n):
+def moved(+dx: Nat, +dy: Nat, +o: L.Order, +q: Rate.Request, +d: B.Design, +n: Nat, w: L.works_in(o, q, d, n)) ->
+    L.works_in(o, q, move(d, dx, dy), n):
   match dx:
     case 0n:
       match dy:
         case 0n:
-          %Equal.sym(B.Design, move(d, 0n, 0n), d, z_design(d)) : L.works(q, _, n)
+          %Equal.sym(B.Design, move(d, 0n, 0n), d, z_design(d)) : L.works_in(o, q, _, n)
           w
         case 1n++p:
-          %y_design(d, p) : L.works(q, _, n)
-          works_up(q, move(d, 0n, p), n, False{}, True{}, moved(0n, p, q, d, n, w))
+          %y_design(d, p) : L.works_in(o, q, _, n)
+          works_up(o, q, move(d, 0n, p), n, False{}, True{}, moved(0n, p, o, q, d, n, w))
     case 1n++p:
-      %x_design(d, p, dy) : L.works(q, _, n)
-      works_up(q, move(d, p, dy), n, True{}, False{}, moved(p, dy, q, d, n, w))
+      %x_design(d, p, dy) : L.works_in(o, q, _, n)
+      works_up(o, q, move(d, p, dy), n, True{}, False{}, moved(p, dy, o, q, d, n, w))
 
-def moved_back(+dx: Nat, +dy: Nat, +q: Rate.Request, +d: B.Design, +n: Nat, w: L.works(q, move(d, dx, dy), n)) ->
-    L.works(q, d, n):
+def moved_back(+dx: Nat, +dy: Nat, +o: L.Order, +q: Rate.Request, +d: B.Design, +n: Nat, w: L.works_in(o, q, move(d, dx, dy), n)) ->
+    L.works_in(o, q, d, n):
   match dx:
     case 0n:
       match dy:
         case 0n:
-          %z_design(d) : L.works(q, _, n)
+          %z_design(d) : L.works_in(o, q, _, n)
           w
         case 1n++p:
-          moved_back(0n, p, q, d, n, works_down(q, move(d, 0n, p), n, False{}, True{},
+          moved_back(0n, p, o, q, d, n, works_down(o, q, move(d, 0n, p), n, False{}, True{},
             %Equal.sym(B.Design, up_design(move(d, 0n, p), False{}, True{}), move(d, 0n, 1n+p), y_design(d, p)) :
-              L.works(q, _, n)
+              L.works_in(o, q, _, n)
             w))
     case 1n++p:
-      moved_back(p, dy, q, d, n, works_down(q, move(d, p, dy), n, True{}, False{},
+      moved_back(p, dy, o, q, d, n, works_down(o, q, move(d, p, dy), n, True{}, False{},
         %Equal.sym(B.Design, up_design(move(d, p, dy), True{}, False{}), move(d, 1n+p, dy), x_design(d, p, dy)) :
-          L.works(q, _, n)
+          L.works_in(o, q, _, n)
         w))
 
 # The plant itself is the same.
@@ -4862,13 +5045,47 @@ law works_moved:
   (L.works(q, d, n) -> L.works(q, move(d, dx, dy), n)) & (L.works(q, move(d, dx, dy), n) -> L.works(q, d, n))
 
 def works_moved(dx, dy, q, d, n):
-  (w => moved(dx, dy, q, d, n, w), w => moved_back(dx, dy, q, d, n, w))
+  (w => moved(dx, dy, L.Filed{}, q, d, n, w), w => moved_back(dx, dy, L.Filed{}, q, d, n, w))
+
+def order_moved(o: L.Order, +dx: Nat, +dy: Nat, +d: B.Design) ->
+    {L.is_order(o, B.job(d)) == L.is_order(o, B.job(move(d, dx, dy))) : Bool}:
+  match o:
+    case L.Filed{}:
+      {==}
+    case L.Built{+ks}:
+      %move_init(dx, dy, d, M.Nominal{}, B.no_luck()) : {L.is_order(L.Built{ks}, B.job(d)) ==
+        L.shuffled(ks, L.filed_order(_)) : Bool}
+      {==}
+
+# The same for the stronger law, over every order of building.
+law built_works_moved:
+  for +dx: Nat
+  for +dy: Nat
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  (L.works_built(q, d, n) -> L.works_built(q, move(d, dx, dy), n)) &
+    (L.works_built(q, move(d, dx, dy), n) -> L.works_built(q, d, n))
+
+def built_works_moved(dx, dy, q, d, n):
+  (w => +o => h => moved(dx, dy, o, q, d, n, w(o,
+     (%Equal.sym(Bool, L.is_order(o, B.job(d)), L.is_order(o, B.job(move(d, dx, dy))), order_moved(o, dx, dy, d)) :
+        M.Yes(_)
+      h))),
+   w => +o => h => moved_back(dx, dy, o, q, d, n, w(o,
+     (%order_moved(o, dx, dy, d) : M.Yes(_)
+      h))))
 
 def corner_x(+d: B.Design) -> Nat:
   left(B.bounds(B.tiles_of(d)))
 
 def corner_y(+d: B.Design) -> Nat:
   bottom(B.bounds(B.tiles_of(d)))
+
+def legal_ports(+d: B.Design, +r: Rate.Request, ok: Yes(L.legal(d, r))) -> Yes(B.ports_ok(d, r)):
+  P.and_r(B.placed(d), B.ports_ok(d, r), P.and_l(B.legal(d, r),
+    Bool.and(L.enough(L.inlets(d), M.Coal{}, L.use(r, M.Coal{})), L.enough(L.inlets(d), M.Sand{}, L.use(r, M.Sand{}))),
+    ok))
 
 # If every link leads to a tile, the copy at the origin works just as well.
 law origin_works:
@@ -4882,9 +5099,9 @@ law origin_works:
 def origin_works(q, d, n, f, w):
   (+ok, all) = w
   +r = M.split(q, Nat.sub(n, 1n))
-  moved_back(corner_x(d), corner_y(d), q, to_origin(d), n,
+  moved_back(corner_x(d), corner_y(d), L.Filed{}, q, to_origin(d), n,
     %Equal.sym(B.Design, move(to_origin(d), corner_x(d), corner_y(d)), d,
-        origin_back(d, r, P.and_r(B.placed(d), B.ports_ok(d, r), ok), f)) : L.works(q, _, n)
+        origin_back(d, r, legal_ports(d, r, ok), f)) : L.works(q, _, n)
       (ok, all))
 
 # The other way needs the same two facts about d, not about its copy.
@@ -4899,7 +5116,7 @@ law origin_works_back:
 
 def origin_works_back(q, d, n, e, f, w):
   %origin_back(d, q, e, f) : L.works(q, _, n)
-  moved(corner_x(d), corner_y(d), q, to_origin(d), n, w)
+  moved(corner_x(d), corner_y(d), L.Filed{}, q, to_origin(d), n, w)
 
 def move_bare(t: B.Tile, +c: B.Bounds, +e: Yes(within(tile_box(t), c))) ->
     {bare(move_tile(back_tile(t, left(c), bottom(c)), left(c), bottom(c))) == bare(t) : B.Tile}:
