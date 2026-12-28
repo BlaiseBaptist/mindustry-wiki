@@ -2436,6 +2436,28 @@ def slack_by(r: Maybe<(Nat & Nat)>, +q: R.Request, +d: B.Design) -> Nat:
 def slack_at(+q: R.Request, +d: B.Design) -> Nat:
   slack_by(Rep.search(~B.Live, ~B.step, ~B.same_live, 20n, Law.start(Law.Filed{}, B.Job{d, M.Float{}, B.no_luck()})), q, d)
 
+# The table's print for k = 2 (model/Table.bend on claude/bend-swap).
+def p_2x6() -> B.Design:
+  B.Design{B.Layout{2n, 6n, [
+      B.Tile{B.Smelter{}, 0n, 0n, G.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 0n, 4n, G.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 0n, 2n, G.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Conveyor{}, 1n, 2n, G.East{}, None{}, None{}, []},
+      B.Tile{B.Inverted{}, 0n, 3n, G.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Node{}, 1n, 3n, G.East{}, None{}, None{}, [G.Link{0n, 0n}]}]},
+    [P.Inlet{0n, 2n, G.West{}, M.Coal{}, R.Rate{3n, 0n}},
+     P.Inlet{0n, 3n, G.West{}, M.Sand{}, R.Rate{6n, 0n}}],
+    [P.Outlet{1n, 2n, G.East{}}],
+    [G.Link{1n, 3n}]}
+
+def p_2x6_ask() -> R.Request:
+  part_of(R.Rate{3n, 0n})
+
+def part_2x6(+w: R.Rate, +n: Nat, +le: R.Le(w, R.scale(n, R.Rate{3n, 0n})),
+  one: W.keeps_at(Law.Filed{}, p_2x6_ask(), p_2x6(), 1n, full_belts(R.Rate{11n, 0n}))) ->
+    W.keeps_at(Law.Filed{}, part_of(w), Law.supplied(p_2x6(), [w, R.scale(2n, w)]), n, full_belts(R.Rate{11n, 0n})):
+  W.keeps_less(Law.Filed{}, p_2x6_ask(), part_of(w), p_2x6(), Law.supplied(p_2x6(), [w, R.scale(2n, w)]), n, full_belts(R.Rate{11n, 0n}), le, {==}, one)
+
 # At half its rate a smelter waits. The 4x2 then repeats every 5,592,400 ticks
 # under Float, and does the labour of the request.
 def half_4x2() -> Nat:
@@ -2479,6 +2501,8 @@ def main() -> IO(Unit):
     expect("any blocks: the 6x2 with full belts, every luck", 1n, keeps_with(D.p_k2_6x2_ask(), D.p_k2_6x2(), [R.Rate{11n, 0n}, R.Rate{11n, 0n}], 1200n))
     expect("any blocks: the 4x2 with a fifth more, every luck", 1n, keeps_with(D.p_4x2_ask(), D.p_4x2(), [R.Rate{9n, 4n}, R.Rate{18n, 4n}], 3000n))
     expect("any blocks: the 6x2 with a fifth more, every luck", 1n, keeps_with(D.p_k2_6x2_ask(), D.p_k2_6x2(), [R.Rate{18n, 4n}, R.Rate{36n, 4n}], 3000n))
+    expect("any blocks: the 2x6 with full belts, every luck", 1n, keeps_with(p_2x6_ask(), p_2x6(), [R.Rate{11n, 0n}, R.Rate{11n, 0n}], 1200n))
+    expect("any blocks: the 2x6 with a fifth more, every luck", 1n, keeps_with(p_2x6_ask(), p_2x6(), [R.Rate{18n, 4n}, R.Rate{36n, 4n}], 3000n))
     expect("any blocks: the 4x2 at half its rate, one start", 1n, half_4x2())
     expect("any blocks: a coal belt beside a smelter stops at 2 percent more", 1n, stops_at(D.p_k2_cost126_ask(), D.p_k2_cost126(), [R.Rate{153n, 49n}, R.Rate{153n, 24n}]))
     expect("any blocks: under Float as well", 1n, slack_at(D.p_k2_cost126_ask(), Law.supplied(D.p_k2_cost126(), [R.Rate{153n, 49n}, R.Rate{153n, 24n}])))
