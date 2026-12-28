@@ -291,7 +291,8 @@ P A A > >
   only C, so U carries 4.5 coal + 6 sand = 10.5/s. That is close to the limit: a
   sister print failed 1 of 48 order runs.
 - **Saves.** Up to three separate connections for one tile. The pinwheel's box is
-  5x5 with 8 tiles left over at its rim, so it only pays inside larger prints.
+  5x5 with 8 tiles left over at its rim. Three smelters around one unloader fit
+  better: every print from k = 4 up uses that.
 
 ### 2.4 Silicon out without a belt
 
@@ -440,3 +441,61 @@ two instant blocks in a row, bridge ends as containers, sorters with no item,
 unloaders that level. The plastanium guide on mindustryschematics.com: unloaders
 tapping a moving line. I checked each against the source. The Mindustry wiki and
 this repo's docs added nothing.
+
+## 3. The smallest prints found
+
+Floor: 4k smelter tiles, two inlets, one outlet, one node. "Best" is the smallest I
+have run. JSON: `k<k>-<w>x<h>.json`.
+
+| k | Best | Tiles | Cost | Floor 4k + 4 | Tricks (2.x) |
+| ---: | --- | ---: | ---: | ---: | --- |
+| 1 | 4x2 | 8 | 73 | 8 | 1 |
+| 2 | 6x2 | 12 | 129 | 12 | 1 |
+| 3 | 6x3 | 18 | 192 | 16 | 1 (gates) |
+| 4 | 6x4 | 24 | 335 | 20 | 1, 2, 6 |
+| 5 | 7x4 | 28 | 442 | 24 | 1, 2, 3, 4a, 6 |
+| 6 | 7x5 | 35 | 504 | 28 | 1, 2, 3, 4a, 6 |
+| 7 | 8x5 | 40 | 667 | 32 | 1, 2, 3, 4a, 4b, 6 |
+| 8 | 9x5 | 45 | 804 | 36 | 1, 2, 3, 4a, 6 |
+| 9 | 9x6 | 54 | 990 | 40 | 1, 2, 3, 4a, 4b, 6 |
+
+```
+k = 1        k = 2          k = 3          k = 4          k = 5
+A A 4 <      A A 2 5 B B    N ^ C C W .    D D 6 O < P    D D P 6 O E E
+A A v N      A A v N B B    A A C C B B    D D C C N v    D D U C C E E
+                            A A V V B B    A A C C B B    < A A C C B B
+                                           A A 6 U B B    N A A U 6 B B
+
+k = 6            k = 7              k = 8                k = 9
+E E X P 1 F F    E E . F F i G G    F F U P G G ^ H H    i P 4 2 H H I I 5
+E E D D V F F    E E N F F U G G    F F E E G G N H H    F F G G H H I I O
+3 U D D C C >    3 1 U s D D 2 P    R X E E U D D U 3    F F G G U s O E E
+A A B B C C N    A A B B D D C C    A A U B B D D C C    c U C C D D U E E
+A A B B 6 U .    A A B B 1 V C C    A A s B B 2 P C C    A A C C D D U B B
+                                                         A A 6 V P N 3 B B
+```
+
+Where the inputs enter (columns and rows count from 0, rows from the bottom):
+
+| k | Coal from | Sand from |
+| ---: | --- | --- |
+| 1 | north at 2 | north at 3 |
+| 2 | north at 2 | north at 3 |
+| 3 | south at 2 | south at 3 |
+| 4 | north at 3 | east at row 3 |
+| 5 | north at 4 | north at 2 |
+| 6 | north at 4 | north at 3 |
+| 7 | south at 5 | east at row 2 |
+| 8 | north at 3 | south at 6 |
+| 9 | south at 4 | north at 1 |
+
+**How the bigger ones work.** The sand end P sits between smelters and feeds two or
+three directions at once: smelters it touches, and gates or sorters. Unloaders
+between staggered smelters pass on the rest. Silicon leaves through a sorter or
+gate at the rim, mostly beside an unloader, which can't take silicon through it.
+
+**How they were found.** Annealing in a fast simulator (`explore/sim2` of
+`t3/bend-laws-snapshot`): moves change blocks, ports, node and smelter positions.
+Then a second pass that counts lost smelter ticks over neighbour orders and
+supplies, and drives them to zero. The second pass matters: the first 9x5 and
+9x6 prints ran at 99.9 % and kept losing a craft now and then.
