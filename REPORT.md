@@ -50,6 +50,6 @@ them only to the outlet and turns no flip bit, and only four pairs of neighbour 
 
 ## Tested, not proved (explore/two)
 - compare.sh: the Python machine equals model/Blocks.bend in 24 runs of 3,000 ticks.
-- ghost.py, whole.py: the invariant after every update in 530 runs of 2,000 to 2,500 ticks (both timings,
-  random requests and orders), 100 of them at rates within 5 % above the use. No violation; two broken
-  versions fail, as they should.
+- ghost.py: a first form of the invariant after every block update, 260 runs of 2,500 ticks (part of them on
+  k2_6x2). whole.py: the form that is proved, 270 runs of 2,000 ticks, 100 of them at rates within 5 % above
+  the use. Both timings, random requests and orders. No violation; two broken versions fail, as they should.
