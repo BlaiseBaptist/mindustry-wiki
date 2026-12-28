@@ -1,4 +1,4 @@
-FINISHED (branch claude/bend-fable-floor; files: model/Floor.bend, explore/fable-floor/, REPORT.md)
+INTERIM (model/FloorSmall.bend under way: the computed column for k = 3, 4, 5 moved into Bend; everything below stands) (branch claude/bend-fable-floor; files: model/Floor.bend, explore/fable-floor/, REPORT.md)
 Model: line omitted on purpose (this session may not put model identifiers in pushed files).
 
 # Floors on area for a print with k running smelters (paper proof: explore/fable-floor/FLOOR.md)
