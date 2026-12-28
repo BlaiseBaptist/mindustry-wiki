@@ -47,3 +47,4 @@ k=10 2x22 area 44 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions
 k=10 4x11 area 44 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, 0 runs, 0 work (0 of them not with one node), complete in 0s; fails {}
 k=7 2x19 area 38 extra 10: 3124 geometries, 126856 of 126856 port choices, 55814 static solutions, 706851 runs, 0 work (0 of them not with one node), complete in 497s; fails {"flood leak": 348209, "flood slow": 279, "flood starved": 358363}
 k=7 6x6, 4x9 and k=4 2x11 again under the sharper leak rule: 72, 5778 and 16 static solutions, 0 work
+k=6 4x8 area 32 extra 8: 679 geometries, 8416 of 8416 port choices, 582947 static solutions, 4277864 runs, 0 work (0 of them not with one node), complete in 1985s; fails {"coal+ slow": 2, "exact slow": 33, "exact starved": 148, "flood leak": 566457, "flood slow": 557988, "flood starved": 3153236}

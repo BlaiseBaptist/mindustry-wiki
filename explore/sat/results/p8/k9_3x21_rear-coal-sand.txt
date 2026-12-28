@@ -1,0 +1,1 @@
+# k=9 3x21 rules=rear,coal,sand complete, 0 solutions up to symmetry (0 models)

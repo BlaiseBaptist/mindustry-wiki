@@ -1,0 +1,14 @@
+k	w	h	area	rules	cadical	proof_bytes	check
+1	2	4	8	rear+coal+sand	SAT	2363	-
+3	3	7	21	rear+coal+sand	UNSAT	63091	VERIFIED (3591 steps, 0 RAT)
+4	3	9	27	rear+coal+sand	UNSAT	75501	VERIFIED (1767 steps, 0 RAT)
+8	2	27	54	rear	UNSAT	109448	VERIFIED (6089 steps, 0 RAT)
+8	3	18	54	rear+coal+sand	UNSAT	625974	VERIFIED (10893 steps, 0 RAT)
+8	5	11	55	rear+coal+sand	UNSAT	14047008	VERIFIED (151503 steps, 0 RAT)
+8	6	9	54	rear	UNSAT	23122012	VERIFIED (187943 steps, 0 RAT)
+9	2	31	62	rear	UNSAT	255982	VERIFIED (3385 steps, 0 RAT)
+9	3	21	63	rear+coal+sand	UNSAT	6382950	VERIFIED (86512 steps, 0 RAT)
+9	7	9	63	rear+coal+sand	UNSAT	101637242	VERIFIED (719666 steps, 0 RAT)
+10	2	34	68	rear	UNSAT	112396	VERIFIED (1746 steps, 0 RAT)
+10	3	23	69	rear+coal+sand	UNSAT	5352267	VERIFIED (84998 steps, 0 RAT)
+10	4	17	68	rear+coal+sand	UNSAT	13105421	VERIFIED (155416 steps, 0 RAT)

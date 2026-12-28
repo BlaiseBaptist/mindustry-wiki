@@ -1,59 +1,56 @@
-INTERIM: session "final", branch claude/bend-rate. The text below is still that of claude/bend-final.
+FINISHED: session "final", branch claude/bend-rate (on top of claude/bend-final, with the snapshot at b1cb308 merged)
 
-One top theorem for every silicon request, for designs and blueprint files: model/Top.bend, Final.bend, Files.bend,
-Table.bend (from the snapshot at 5e0e27d, adapted; k = 2 is the 2x6 of cost 127), their tests and table_swap.bend. Yield.bend and
-PortFacts.bend are unchanged. The snapshot's Calm, Every, Handover and Replay are merged, not rechecked.
-F = Final, W = Files, X = Table, Y = Yield, L = Law. `F.loose(q, d, n)` is `L.works(q, d, n)`, by definition.
+One top theorem for every silicon request, for designs and blueprint files. Table rows now have a largest rate, copies follow from the
+rate, and the open size limits are about the request itself. Changed: model/Top, Final, Files, Table and their tests; tests/model/idle.bend is new.
+F = Final, W = Files, X = Table, Y = Yield, L = Law. F.loose(q, d, n) is L.works(q, d, n). ONE UNIT = 0.15 silicon a second, a tenth of a
+smelter: F.units(q) is what q wants, rounded up; F.needed(q) = ceil(units / 10) (`F.needed_units`).
 ## The main theorem (model/Top.bend)
-    law top:        for +q: R.Request, run: Run(q), rooms: Rooms(F.needed(q)).  F.Verdict(F.loose, q)
-    law top_files:  for +m: W.Measure, and the same.                            W.Verdict(m, F.loose, q)
-    law plain, plain_files: the same without `rooms`
-    law sure: for K, listed(K) (1 to 10), a, p, c, s, fit: Supply.Fits(ask(a, p, c, s)), needed(ask(a, p, c, s)) == K.
-      X.Runs(K, ask(a, p, c, s)) -> Rooms(K) -> F.Certain(F.loose, ask(a, p, c, s))
-Verdict: Certain (d in n copies meets L.works; none in any number of copies has a lower score, or the same with fewer copies); Gap
-(such d and n, and a strictly better limit `low` on all rivals); Unserved (nothing serves q); Blank (q asks nothing); Unknown (never here).
-For files the winner is the bytes with ports, grid links and copies, and the rivals are all files with any of those.
+    law top:        for +q: R.Request, run: Run(q), rooms: Rooms(q).                      F.Verdict(F.loose, q)
+    law top_files:  for +m: W.Measure, and the same.                                      W.Verdict(m, F.loose, q)
+    law sure:       for +q, +want: Y.Wants(q), fit: Supply.Fits(q), run: Run(q), rooms: Rooms(q).  F.Certain(F.loose, q)
+    law sure_files: the same with m, W.Certain.     law plain, plain_files: top and top_files without `rooms`
+`top` is Certain (no design in any number of copies has a lower score, or the same with fewer copies), Unserved (nothing serves q) or
+Blank (q asks nothing), for EVERY q, not only up to ten smelters. `plain` gives Gap (with a lower limit on all rivals) where a Room is open.
 ## Its open arguments: all of them
-1. Run(q) = Y.Wants(q) -> Supply.Fits(q) -> X.Runs(pick(q), q). Law.runs and Law.keeps of ONE print, the one the table picks for q
-   (1 to 10), in the copies used. All ten are needed to cover all q. Asked only if q wants something and coal and sand suffice.
-2. Rooms(K) = Room(j, a) for the j below, K = needed(q). Room(j, a): for every q, d, n with Y.Wants(q), n > 0, F.share_needs(q, n) = j
-   and L.works(q, d, n), F.area(d) >= a. share_needs(q, n) = needed(M.split(q, n - 1)): the smelters ONE copy's share of q needs, not
-   those it holds; j = ceil(K / n) (`F.share_exact`). Asked only where the proved limit is too low:
-       K    1, 2   3    4    5    6    7    8    9    10               11 up
-       j    none   3    4    5    6    7    8    9    10 and 5         none
-       a           18   24   28   35   40   45   54   60 and 25
-   With these K = 1 to 10 are Certain (`sure`). Each a is the least that gives it. No Room is proved. If one is false, `plain` holds.
-   WRONG by tests, not by proof: Room(9, 54), as a legal 10x5 of 50 tiles for nine smelters makes its full rate in the tick model
-   (claude/bend-tricks, 21d4600), and Room(6, 35), as session small's k6_8x4 (629f8c1) serves 7.5 to 7.95 a second on 32 tiles
-   there. L.works is proved for neither; where it holds the Room is false (`room_against`) and `top` and `sure` say nothing for
-   that K. Room(7, 40), (8, 45), (10, 60) are doubtful for the same reasons. Limits by rate follow on claude/bend-rate.
-   The form before this one counted powered smelters and was FALSE: `counted_false` refutes m = 3, a = 18 with session shared's
-   idle_two (3 powered, 16 tiles), `counted_false_6` m = 6, a = 35 with k6_8x4, `counted_false_10` m = 10, a = 60 (10 powered,
-   52 tiles): the legal part of L.works only. That idle_two and k6_8x4 also run was only tested, by those sessions, in the tick model.
-## The Rooms against designs with idle smelters (tests/model/top.bend, proved)
-Filed print k with idle powered smelters beside it. Legal for the filed request, and its share needs j = k (`one_k_shows`, `most_k_shows`):
-       k                       1         2         3         4         5
-       a asked                 8         12        18        24        28       (k = 1, 2: no Room, the area of the print)
-       one: powered, area      2, 12     3, 16     4, 24     5, 32     6, 36
-       most: powered, area     12, 56    12, 56    9, 54     11, 56    10, 52   (below 60, found by hand; more may fit)
-`beside_stands`: for any design of at least a tiles, any tiles beside it, any q, n and j, what Room(j, a) asks holds. So smelters beyond
-j ask nothing more. This shows that the Rooms survive these designs, NOT that they are true. That these designs run is not shown.
+1. Run(q) = Y.Wants(q) -> Supply.Fits(q) -> X.Runs(pick(q), q): Law.runs and Law.keeps of the one print picked for q, in the copies used.
+   Places 1 to 10 are the full prints, 11 is k6_8x4 (32 tiles, 53 units = 7.95 a second, cost 497). That it runs is only tested, by
+   session small; without that `top` says nothing for the q where it is picked (51 to 53, 101 to 106, ... units).
+2. Rooms(q) = @k -> open(q, k) -> F.Room(F.loose, q, plan(q), 1 + k): what serves THIS q in 1 + k copies does not beat plan(q), the area
+   and copies of the pick. open(q, k): the proved limit for the share in 1 + k copies does not settle it. No Room is proved here from 3
+   smelters on. Areas that suffice, by units (tests/model/top.bend `asks_U`, kernel), a x c = "a tiles in c copies":
+       units  1..20   30     40     50     51..53   54..60   70     80     90            100            106
+       pick   8, 12   18x1   24x1   28x1   32x1     35x1     40x1   45x1   X.area_at(9)  60x1           32x2
+       Rooms  none    18x1   24x1   28x1   32x1     35x1     40x1   45x1   the same      60x1, 25x2     77x1, 32x2
+   Between the columns the pick is that of the next one up. Two copies are open from 91 units on, and more later; those Rooms are less likely to hold.
+   WRONG by tests: the Room for 90 units with 54 tiles (10x5 of 50 tiles, claude/bend-tricks). When the row at 9 changes the Room asks for
+   the new area with no other edit. Nothing here shows that any Room is true.
+## How to give a Room
+`room_of(q, n, a, {==}, big)` with big: F.Area(F.loose, q, n, a), "what serves q in n copies covers a tiles". For many q at once:
+`From(u, a)`: what makes a share of u units or more covers a tiles; `area_from` turns it into Area for each q with ceil(units(q) / n) >= u.
+So From(54, 35) and From(51, 32) are separate, and both can be true.
+## How to change the table (model/Table.bend)
+A better full print: change its definition only (the rows for 3 and 4, cost 185 and 277, came in that way). A print with a largest rate of
+its own: a new place after 11, with its units in units_at and prints, smelters in smelters_at, and Core as in core_11. Round units down.
+Core leaves out Apart: k6_8x4 has its coal inlet and an outlet on one block, so it fails X.ports_apart (which only `F.spread` uses).
 ## Proved in Bend, no assumption
-- Yield and Thrift. Too little coal or sand is Unserved (`F.starved`). Blank comes first, also without coal or sand.
-- Size(Works, limit): limit(share_needs(q, n)) <= F.area(d) for what serves q in n copies. `F.by_share` gets it from the count by
-  powered smelters (`F.Power`) for a rising limit. Proved: `F.tight_size` for L.works, 4m+2+ceil((m+1)/14) with 7 raised to 8 and
-  11 to 12 (a smelter needs two rows and columns); `F.counted_size` for `F.spread` = L.works and Pf.ports_differ, one tile higher.
-- K = 1 and 2 are Certain from Run alone (also `F.best_one`, `F.best_two`, `W.best_one`, `W.best_two`).
-- The order, the finite search for the limit, the choice from the table, legality, area and file of each print.
-- General: `F.answer`, `W.answer` (any stricter rule, limit least at 1, table), `F.best`, `W.best`, `F.best_counted`, `F.best_searched`.
-## Without any Room (`plain`): score, best print and lower limit
-K = 1 to 10 checked by the kernel, the rest F.grade run compiled; all 30 agree with a separate brute force in exact fractions.
-1: 8 certain, 2: 12 certain, 3: 15..18, 4: 19..24, 5: 23..28, 6: 27..35, 7: 31..40, 8: 35..45, 9: 39..54, 10: 43..60, 11: 47..84,
-12: 51..84, 13: 55..96, 14: 60..96, 15: 64..108, 16: 68..108, 17: 72..129.6, 18: 76..129.6, 19: 80..144, 20: 84..144,
-21: 88..172.8, 22: 92..194.4, 23: 96..194.4, 24: 100..194.4, 25: 104..233.28, 26: 108..233.28, 27: 112..233.28, 28: 117..259.2,
-29: 121..259.2, 30: 125..259.2
-- The filed 9x6 and 10x6 have two outlets on one block and fail ports_differ. Certain says nothing about cost (`F.with_cost` needs its own argument).
+- n copies of a print of u units make what q wants from n = ceil(units(q) / u) on (`X.copies_enough`, `X.legal`); the pick is the best row by
+  score, each in its own least n (`F.best_known`). One share of n is ceil(units(q) / n) units (`F.share_units`).
+- `F.floor_rooms`: with the Rooms nothing beats the plan. No search over K or n is needed.
+- One and two smelters: `rooms_one`, `rooms_two` prove the Rooms, so they are Certain from Run alone.
+- Yield, Thrift, and the limit `F.tight_size` (4j+2+ceil((j+1)/14), 7 raised to 8 and 11 to 12) for the j smelters a share needs.
+- Legality, area, cost, powered smelters and file of each print, k6_8x4 included.
+- Gone: Top's Room(j, a) for all requests that need j smelters; F.prints (now X.prints), F.best_table (F.best takes the rows), F/W.best_one,
+  best_two and W.certain_for (use Top). Y.Enough became X.Covers in X.legal; X.served and X.serves are for F.loose only.
+## Tests in tests/model/idle.bend and top.bend (proved unless said)
+- Filed prints k = 1 to 5 with idle powered smelters beside them (powered, area): one: 2, 12; 3, 16; 4, 24; 5, 32; 6, 36. As many as found
+  below 60 tiles: 12, 56; 12, 56; 9, 54; 11, 56; 10, 52. Each is legal, its share needs k, and its area is at least X.area_at(k).
+  `beside_stands`: tiles beside any design never make it smaller. This shows the Rooms survive these designs, NOT that they are true.
+- The form that counted powered smelters is refuted for 3 (idle_two: 3 powered, 16 tiles), 6 (k6_8x4: 32) and 10 (52 tiles).
+- The form of claude/bend-final is false for 6 smelters and 35 tiles if k6_8x4 works (`every_against`).
+- Pick, limit and Rooms for 1 to 300 units: Top's functions run compiled agree with a separate brute force in exact fractions.
+## Without any Room (`plain`), full requests: smelters: lower limit..score
+3: 15..18, 4: 19..24, 5: 23..28, 6: 27..35, 7: 31..40, 8: 35..45, 9: 39..54, 10: 43..60 (kernel). 5.1 to 5.3: 27..32. 10.6: 47..76.8.
 ## Verdicts seen (`--verdict`, ALL PROOFS CHECK for each)
-model: Top 53 s, Final 17 s, Files 22 s, Table 37 s; tests/model: top 78 s, final 44 s, files 45 s, table 54 s, table_swap 54 s.
-Yield, PortFacts, BlockPlace and their tests did not change and were checked before. At most 3.9 GB each. No @unsafe, holes or
-assumed lemmas. The kernel has no fuel for a whole verdict of a concrete request.
+model: Top 56 s, Final 17 s, Files 21 s, Table 43 s; tests/model: top 64 s, idle 77 s, final 88 s, files 80 s, table 77 s, table_swap
+75 s. At most 5.5 GB each (tests/model/law.bend, which they import, has grown). Everything else in the snapshot is merged as it is and was
+not rechecked. No @unsafe, holes or assumed lemmas. The kernel has no fuel for a whole verdict of a concrete request.

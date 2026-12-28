@@ -118,43 +118,42 @@ def two() -> Print:
     [P.Outlet{1n, 2n, Game.East{}}],
     [Game.Link{1n, 3n}]}}
 
-# p_k3_6x3
+# p_k3_cost185
 def three() -> Print:
-  Print{18n, 192n, B.Design{B.Layout{6n, 3n, [
+  Print{18n, 185n, B.Design{B.Layout{6n, 3n, [
       B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Underflow{}, 2n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Underflow{}, 3n, 0n, Game.East{}, None{}, None{}, []},
       B.Tile{B.Smelter{}, 4n, 0n, Game.East{}, None{}, None{}, []},
       B.Tile{B.Smelter{}, 2n, 1n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Node{}, 0n, 2n, Game.East{}, None{}, None{}, [Game.Link{4n, 0n}, Game.Link{2n, 1n}]},
-      B.Tile{B.Titanium{}, 1n, 2n, Game.North{}, None{}, None{}, []},
-      B.Tile{B.Inverted{}, 4n, 2n, Game.East{}, None{}, None{}, []}]},
+      B.Tile{B.Conveyor{}, 0n, 2n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 4n, 2n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Overflow{}, 2n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 3n, 0n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Node{}, 1n, 2n, Game.East{}, None{}, None{}, [Game.Link{4n, 0n}]}]},
+    [P.Inlet{3n, 0n, Game.South{}, M.Coal{}, R.Rate{0n, 0n}},
+     P.Inlet{2n, 0n, Game.South{}, M.Sand{}, R.Rate{0n, 0n}}],
+    [P.Outlet{0n, 2n, Game.North{}},
+     P.Outlet{4n, 2n, Game.North{}}],
+    [Game.Link{1n, 2n}]}}
+
+# p_k4_cost277
+def four() -> Print:
+  Print{24n, 277n, B.Design{B.Layout{6n, 4n, [
+      B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 4n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 1n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Armored{}, 2n, 0n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 3n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Underflow{}, 2n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Underflow{}, 3n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 0n, 2n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 5n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 0n, 3n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}, Game.Link{4n, 0n}, Game.Link{3n, 2n}]}]},
     [P.Inlet{2n, 0n, Game.South{}, M.Coal{}, R.Rate{0n, 0n}},
      P.Inlet{3n, 0n, Game.South{}, M.Sand{}, R.Rate{0n, 0n}}],
-    [P.Outlet{1n, 2n, Game.North{}},
-     P.Outlet{4n, 2n, Game.North{}}],
-    [Game.Link{0n, 2n}]}}
-
-# p_k4_6x4
-def four() -> Print:
-  Print{24n, 335n, B.Design{B.Layout{6n, 4n, [
-      B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Inverted{}, 2n, 0n, Game.East{}, Some{M.Silicon{}}, None{}, []},
-      B.Tile{B.Unloader{}, 3n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 4n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 2n, 1n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 0n, 2n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Node{}, 4n, 2n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}, Game.Link{0n, 2n}]},
-      B.Tile{B.Titanium{}, 5n, 2n, Game.South{}, None{}, None{}, []},
-      B.Tile{B.Inverted{}, 2n, 3n, Game.East{}, Some{M.Silicon{}}, None{}, []},
-      B.Tile{B.Overflow{}, 3n, 3n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Titanium{}, 4n, 3n, Game.West{}, None{}, None{}, []},
-      B.Tile{B.Phase{}, 5n, 3n, Game.East{}, None{}, None{}, []}]},
-    [P.Inlet{3n, 3n, Game.North{}, M.Coal{}, R.Rate{0n, 0n}},
-     P.Inlet{5n, 3n, Game.East{}, M.Sand{}, R.Rate{0n, 0n}}],
-    [P.Outlet{2n, 0n, Game.South{}},
-     P.Outlet{2n, 3n, Game.North{}}],
-    [Game.Link{4n, 2n}]}}
+    [P.Outlet{0n, 2n, Game.West{}},
+     P.Outlet{5n, 2n, Game.East{}}],
+    [Game.Link{0n, 3n}]}}
 
 # p_k5_7x4
 def five() -> Print:

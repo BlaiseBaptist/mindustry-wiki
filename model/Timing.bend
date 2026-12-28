@@ -4582,3 +4582,354 @@ law quick_runs8:
 
 def quick_runs8(q, d, n, w, c, r, reach, ok):
   (r, quick_busy(q, d, n, w, c, reach, ok))
+
+# ---- Checking the condition in pieces ----
+#
+# The formal kernel can only follow a few ticks at a time. These put pieces
+# together to a proof of `quick`.
+
+def taken(n: Nat, cs: +List<Row>) -> +List<Row>:
+  match n cs:
+    case 1n+m Con{c, r}:
+      c <> taken(m, r)
+    case _ _:
+      Nil{}
+
+def dropped(n: Nat, cs: +List<Row>) -> +List<Row>:
+  match n cs:
+    case 0n cs:
+      cs
+    case 1n+m Nil{}:
+      Nil{}
+    case 1n+m Con{c, r}:
+      dropped(m, r)
+
+def followed(cs: +List<Row>, ok: Bool, +x: P.Live) -> Maybe<&2, P.Live>:
+  replay(~P.Live, ~P.step, ~dial, ~paint, ~in_line, cs, ok, x)
+
+# A craft of a print, on time or late, as a check follows it.
+def follow(cs: +List<Row>, +x: P.Live) -> Maybe<&2, P.Live>:
+  followed(cs, True{}, x)
+
+def follow_cut(n: Nat, cs: +List<Row>, ok: Bool, +x: P.Live, +y: P.Live, +e: {followed(taken(n, cs), ok, x) == Some{y} : Maybe<&2, P.Live>}) ->
+    {followed(cs, ok, x) == follow(dropped(n, cs), y) : Maybe<&2, P.Live>}:
+  match n cs ok:
+    case 0n +cs True{}:
+      Equal.cong(P.Live, Maybe<&2, P.Live>, z => follow(cs, z), x, y, some_same(P.Live, x, y, e))
+    case 0n cs False{}:
+      Empty.absurd({followed(cs, False{}, x) == follow(cs, y) : Maybe<&2, P.Live>}, none_some(P.Live, y, e))
+    case 1n+m Nil{} True{}:
+      e
+    case 1n+m Nil{} False{}:
+      Empty.absurd({followed(Nil{}, False{}, x) == follow(Nil{}, y) : Maybe<&2, P.Live>}, none_some(P.Live, y, e))
+    case 1n++m Con{Row{+c}, +r} True{}:
+      +p = {paint(marks(c), x) : P.Live}
+      follow_cut(m, r, in_line(p) && full_work(dial(P.step(p)), c), P.step(p), y, e)
+    case 1n++m Con{Row{+c}, +r} False{}:
+      Empty.absurd({followed(Row{c} <> r, False{}, x) == follow(dropped(m, r), y) : Maybe<&2, P.Live>}, none_some(P.Live, y, e))
+
+# n ticks to y, and the others to z.
+law follow_on:
+  for +n: Nat
+  for +cs: +List<Row>
+  for +x: P.Live
+  for +y: P.Live
+  for +z: P.Live
+  for +first: {follow(taken(n, cs), x) == Some{y} : Maybe<&2, P.Live>}
+  for +then: {follow(dropped(n, cs), y) == Some{z} : Maybe<&2, P.Live>}
+  {follow(cs, x) == Some{z} : Maybe<&2, P.Live>}
+
+def follow_on(n, cs, x, y, z, first, then):
+  Equal.trans(Maybe<&2, P.Live>, follow(cs, x), follow(dropped(n, cs), y), Some{z}, follow_cut(n, cs, True{}, x, y, first), then)
+
+# The ticks of cs lead from x to a state of the list.
+def Leads(cs: +List<Row>, +x: P.Live, +k: Nat, states: +List<P.Live>) -> Type:
+  M.Yes(returns(~P.Live, ~paint, ~P.same_live, follow(cs, x), k, states))
+
+law leads:
+  for +cs: +List<Row>
+  for +x: P.Live
+  for +k: Nat
+  for +states: +List<P.Live>
+  for +z: P.Live
+  for +e: {follow(cs, x) == Some{z} : Maybe<&2, P.Live>}
+  for +i: M.Yes(among(~P.Live, ~P.same_live, paint(zeros(k), z), states))
+  Leads(cs, x, k, states)
+
+def leads(cs, x, k, states, z, e, i):
+  %Equal.sym(Maybe<&2, P.Live>, follow(cs, x), Some{z}, e) : M.Yes(returns(~P.Live, ~paint, ~P.same_live, _, k, states))
+  i
+
+def All_lead(xs: +List<P.Live>, +cs: +List<Row>, +k: Nat, +states: +List<P.Live>) -> Type:
+  match xs:
+    case Nil{}:
+      Unit
+    case Con{x, r}:
+      Leads(cs, x, k, states) & All_lead(r, cs, k, states)
+
+def all_loop(xs: +List<P.Live>, +cs: +List<Row>, +k: Nat, +states: +List<P.Live>, h: All_lead(xs, cs, k, states)) ->
+    M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, xs, cs, k, states)):
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +r}:
+      (a, b) = h
+      M.joined(returns(~P.Live, ~paint, ~P.same_live, follow(cs, x), k, states),
+        loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, r, cs, k, states), a, all_loop(r, cs, k, states, b))
+
+def fits_plan(+lags: +List<Nat>, +xs: +List<Bool>) -> Bool:
+  fits_to(plan(lags, xs), Some{rows(lags, xs)}, rows(lags, Nil{})) && some_tick(plan(lags, xs))
+
+def craft_from(+lags: +List<Nat>, +xs: +List<Bool>, +k: Nat, +states: +List<P.Live>, +f: M.Yes(fits_plan(lags, xs)), h: All_lead(states, plan(lags, xs), k, states)) ->
+    M.Yes(craft_ok(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, lags, xs, plan(lags, xs), k, states)):
+  +cs = {plan(lags, xs) : +List<Row>}
+  +a = {fits_to(cs, Some{rows(lags, xs)}, rows(lags, Nil{})) : Bool}
+  +l = {loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, states, cs, k, states) : Bool}
+  M.joined(a, some_tick(cs) && l, M.left(a, some_tick(cs), f), M.joined(some_tick(cs), l, M.right(a, some_tick(cs), f), all_loop(states, cs, k, states, h)))
+
+# x: the state after w ticks.
+law quick_from:
+  for +d: P.Design
+  for +w: Nat
+  for +lags: +List<Nat>
+  for +calm: Nat
+  for +states: +List<P.Live>
+  for +x: P.Live
+  for +reach: {C.run(~P.Live, ~P.step, w, P.init(float(d))) == x : P.Live}
+  for +small: M.Yes(Nat.is_le(1n+calm, 1024n))
+  for +start: M.Yes(enters(~P.Live, ~dial, ~paint, ~P.same_live, lags, states, x))
+  for +f: M.Yes(fits_plan(lags, crafts(1n, Nil{})))
+  for +g: M.Yes(fits_plan(lags, late(calm)))
+  for on_time: All_lead(states, plan(lags, crafts(1n, Nil{})), size_lags(lags), states)
+  for a_tick_late: All_lead(states, plan(lags, late(calm)), size_lags(lags), states)
+  M.Yes(quick(d, w, Cover{lags, calm, states}))
+
+def quick_from(d, w, lags, calm, states, x, reach, small, start, f, g, on_time, a_tick_late):
+  +k = {size_lags(lags) : Nat}
+  +b1 = {Nat.is_le(1n+calm, 1024n) : Bool}
+  +b2 = {enters(~P.Live, ~dial, ~paint, ~P.same_live, lags, states, x) : Bool}
+  +b3 = {craft_ok(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, lags, crafts(1n, Nil{}), plan(lags, crafts(1n, Nil{})), k, states) : Bool}
+  +b4 = {craft_ok(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, lags, late(calm), plan(lags, late(calm)), k, states) : Bool}
+  %Equal.sym(P.Live, C.run(~P.Live, ~P.step, w, P.init(float(d))), x, reach) : M.Yes(ready(Cover{lags, calm, states}, _))
+  M.joined(b1, b2 && (b3 && b4), small, M.joined(b2, b3 && b4, start, M.joined(b3, b4, craft_from(lags, crafts(1n, Nil{}), k, states, f, on_time), craft_from(lags, late(calm), k, states, g, a_tick_late))))
+
+# The same with the two stretches named, so that no check follows ticks twice.
+law follow_next:
+  for +n: Nat
+  for +cs: +List<Row>
+  for +ds: +List<Row>
+  for +es: +List<Row>
+  for +x: P.Live
+  for +y: P.Live
+  for +z: P.Live
+  for t: {taken(n, cs) == ds : +List<Row>}
+  for r: {dropped(n, cs) == es : +List<Row>}
+  for +first: {follow(ds, x) == Some{y} : Maybe<&2, P.Live>}
+  for +then: {follow(es, y) == Some{z} : Maybe<&2, P.Live>}
+  {follow(cs, x) == Some{z} : Maybe<&2, P.Live>}
+
+def follow_next(n, cs, ds, es, x, y, z, t, r, first, then):
+  follow_on(n, cs, x, y, z,
+    (%Equal.sym(+List<Row>, taken(n, cs), ds, t) : {follow(_, x) == Some{y} : Maybe<&2, P.Live>}
+     first),
+    (%Equal.sym(+List<Row>, dropped(n, cs), es, r) : {follow(_, y) == Some{z} : Maybe<&2, P.Live>}
+     then))
+
+# a ticks to y, b more to z: c in all.
+law run_on:
+  for +a: Nat
+  for +b: Nat
+  for -c: Nat
+  for +x: P.Live
+  for +y: P.Live
+  for -z: P.Live
+  for sum: {Nat.add(a, b) == c : Nat}
+  for first: {C.run(~P.Live, ~P.step, a, x) == y : P.Live}
+  for then: {C.run(~P.Live, ~P.step, b, y) == z : P.Live}
+  {C.run(~P.Live, ~P.step, c, x) == z : P.Live}
+
+def run_on(a, b, c, x, y, z, sum, first, then):
+  %sum : {C.run(~P.Live, ~P.step, _, x) == z : P.Live}
+  Equal.trans(P.Live, C.run(~P.Live, ~P.step, Nat.add(a, b), x), C.run(~P.Live, ~P.step, b, C.run(~P.Live, ~P.step, a, x)), z, C.run_add(~P.Live, ~P.step, a, b, x),
+    (%Equal.sym(P.Live, C.run(~P.Live, ~P.step, a, x), y, first) : {C.run(~P.Live, ~P.step, b, _) == z : P.Live}
+     then))
+
+def joined_rows(xs: +List<Row>, +ys: +List<Row>) -> +List<Row>:
+  match xs:
+    case Nil{}:
+      ys
+    case Con{x, r}:
+      x <> joined_rows(r, ys)
+
+# ---- The Nominal claim from two counted stretches ----
+
+def tally_to(+x: P.Live, +i: Nat) -> Service.Tally<P.Live>:
+  Service.count(~P.Live, ~P.beat, i, Service.fresh(P.Live, x))
+
+# i ticks to a, then 1 + m ticks that end where they began. All rates are met
+# in that loop. (The same as Ports.decide finds, but checked in pieces.)
+def Loop(+x: P.Live, +i: Nat, +m: Nat, +a: Service.Tally<P.Live>, +b: Service.Tally<P.Live>) -> Data:
+  M.Both({tally_to(x, i) == a : Service.Tally<P.Live>}, M.Both({tally_to(Service.state_of(P.Live, a), 1n+m) == b : Service.Tally<P.Live>},
+    {Service.state_of(P.Live, b) == Service.state_of(P.Live, a) : P.Live}))
+
+def run_state(+x: P.Live, +i: Nat, +a: Service.Tally<P.Live>, +e: {tally_to(x, i) == a : Service.Tally<P.Live>}) -> {C.run(~P.Live, ~P.step, i, x) == Service.state_of(P.Live, a) : P.Live}:
+  %e : {C.run(~P.Live, ~P.step, i, x) == Service.state_of(P.Live, _) : P.Live}
+  Equal.cong(Service.Tally<P.Live>, P.Live, t => Service.state_of(P.Live, t), Service.ledger(~P.Live, ~P.step, ~P.silicon, ~P.coal, ~P.sand, i, 0n, 0n, 0n, x), tally_to(x, i),
+    Equal.sym(Service.Tally<P.Live>, tally_to(x, i), Service.ledger(~P.Live, ~P.step, ~P.silicon, ~P.coal, ~P.sand, i, 0n, 0n, 0n, x),
+      Service.count_ok(~P.Live, ~P.step, ~P.silicon, ~P.coal, ~P.sand, ~P.beat, ~P.beats, i, 0n, 0n, 0n, x)))
+
+def loop_closes(+x: P.Live, +i: Nat, +m: Nat, +a: Service.Tally<P.Live>, +b: Service.Tally<P.Live>, +e1: {tally_to(x, i) == a : Service.Tally<P.Live>},
+  +e2: {tally_to(Service.state_of(P.Live, a), 1n+m) == b : Service.Tally<P.Live>}, +e3: {Service.state_of(P.Live, b) == Service.state_of(P.Live, a) : P.Live}) ->
+    Rep.repeat_at(~P.Live, ~P.step, x, i, 1n+m):
+  +sa = {Service.state_of(P.Live, a) : P.Live}
+  +u = {run_state(x, i, a, e1) : {C.run(~P.Live, ~P.step, i, x) == sa : P.Live}}
+  +v = {Equal.trans(P.Live, C.run(~P.Live, ~P.step, 1n+m, sa), Service.state_of(P.Live, b), sa, run_state(sa, 1n+m, b, e2), e3) : {C.run(~P.Live, ~P.step, 1n+m, sa) == sa : P.Live}}
+  %Equal.sym(P.Live, Rep.run(~P.Live, ~P.step, i, x), C.run(~P.Live, ~P.step, i, x), Service.same_run(~P.Live, ~P.step, i, x)) : {_ == Rep.run(~P.Live, ~P.step, Nat.add(i, 1n+m), x) : P.Live}
+  %Equal.sym(P.Live, Rep.run(~P.Live, ~P.step, Nat.add(i, 1n+m), x), C.run(~P.Live, ~P.step, Nat.add(i, 1n+m), x), Service.same_run(~P.Live, ~P.step, Nat.add(i, 1n+m), x)) : {C.run(~P.Live, ~P.step, i, x) == _ : P.Live}
+  %Equal.sym(P.Live, C.run(~P.Live, ~P.step, Nat.add(i, 1n+m), x), C.run(~P.Live, ~P.step, 1n+m, C.run(~P.Live, ~P.step, i, x)), C.run_add(~P.Live, ~P.step, i, 1n+m, x)) : {C.run(~P.Live, ~P.step, i, x) == _ : P.Live}
+  %Equal.sym(P.Live, C.run(~P.Live, ~P.step, i, x), sa, u) : {_ == C.run(~P.Live, ~P.step, 1n+m, _) : P.Live}
+  Equal.sym(P.Live, C.run(~P.Live, ~P.step, 1n+m, sa), sa, v)
+
+def loop_repeats(+x: P.Live, +i: Nat, +m: Nat, +a: Service.Tally<P.Live>, +b: Service.Tally<P.Live>, l: Loop(x, i, m, a, b)) -> Rep.repeat_at(~P.Live, ~P.step, x, i, 1n+m):
+  (e1, r) = l
+  (e2, e3) = r
+  loop_closes(x, i, m, a, b, e1, e2, e3)
+
+def loop_laps(+x: P.Live, +i: Nat, +m: Nat, +a: Service.Tally<P.Live>, +b: Service.Tally<P.Live>, l: Loop(x, i, m, a, b)) ->
+    {Service.lap(~P.Live, ~P.beat, 1n+m, Service.head(~P.Live, ~P.beat, i, x)) == b : Service.Tally<P.Live>}:
+  (+e1, r) = l
+  (+e2, e3) = r
+  %Equal.sym(Service.Tally<P.Live>, tally_to(x, i), a, e1) : {Service.lap(~P.Live, ~P.beat, 1n+m, _) == b : Service.Tally<P.Live>}
+  e2
+
+law runs_from:
+  for +w: Rate.Rate
+  for +c: Rate.Rate
+  for +s: Rate.Rate
+  for +d: P.Design
+  for +n: Nat
+  for +i: Nat
+  for +m: Nat
+  for +a: Service.Tally<P.Live>
+  for +b: Service.Tally<P.Live>
+  for ok: M.Yes(P.legal(d, M.split(Rate.Request{w, c, s}, Nat.sub(n, 1n))))
+  for +l: Loop(P.init(P.job(d)), i, m, a, b)
+  for +e1: M.Yes(Service.enough(Rate.num(Rate.per_tick(w)), Rate.den(Rate.per_tick(w)), n, 1n+m, Service.silicon_of(P.Live, b)))
+  for +e2: M.Yes(Service.within(Rate.num(Rate.per_tick(c)), Rate.den(Rate.per_tick(c)), n, 1n+m, Service.coal_of(P.Live, b)))
+  for +e3: M.Yes(Service.within(Rate.num(Rate.per_tick(s)), Rate.den(Rate.per_tick(s)), n, 1n+m, Service.sand_of(P.Live, b)))
+  P.runs(Rate.Request{w, c, s}, d, n)
+
+def runs_from(w, c, s, d, n, i, m, a, b, ok, l, e1, e2, e3):
+  +x = {P.init(P.job(d)) : P.Live}
+  +h = {Service.head(~P.Live, ~P.beat, i, x) : Service.Tally<P.Live>}
+  +g = {Service.lap(~P.Live, ~P.beat, 1n+m, h) : Service.Tally<P.Live>}
+  +rep = {loop_repeats(x, i, m, a, b, l) : Rep.repeat_at(~P.Live, ~P.step, x, i, 1n+m)}
+  +gb = {Equal.sym(Service.Tally<P.Live>, g, b, loop_laps(x, i, m, a, b, l)) : {b == g : Service.Tally<P.Live>}}
+  (ok, (Service.does_deliver(~P.Live, ~P.step, ~P.silicon, Rate.per_tick(w), n, x, i, m, rep, Service.silicon_of(P.Live, h), Service.silicon_of(P.Live, g),
+      u => Service.silicon_ok(~P.Live, ~P.step, ~P.silicon, ~P.coal, ~P.sand, ~P.beat, ~P.beats, i, 1n+m, x),
+      (%gb : M.Yes(Service.enough(Rate.num(Rate.per_tick(w)), Rate.den(Rate.per_tick(w)), n, 1n+m, Service.silicon_of(P.Live, _)))
+       e1)),
+    (Service.does_draw(~P.Live, ~P.step, ~P.coal, Rate.per_tick(c), n, x, i, m, rep, Service.coal_of(P.Live, h), Service.coal_of(P.Live, g),
+      u => Service.coal_ok(~P.Live, ~P.step, ~P.silicon, ~P.coal, ~P.sand, ~P.beat, ~P.beats, i, 1n+m, x),
+      (%gb : M.Yes(Service.within(Rate.num(Rate.per_tick(c)), Rate.den(Rate.per_tick(c)), n, 1n+m, Service.coal_of(P.Live, _)))
+       e2)),
+    Service.does_draw(~P.Live, ~P.step, ~P.sand, Rate.per_tick(s), n, x, i, m, rep, Service.sand_of(P.Live, h), Service.sand_of(P.Live, g),
+      u => Service.sand_ok(~P.Live, ~P.step, ~P.silicon, ~P.coal, ~P.sand, ~P.beat, ~P.beats, i, 1n+m, x),
+      (%gb : M.Yes(Service.within(Rate.num(Rate.per_tick(s)), Rate.den(Rate.per_tick(s)), n, 1n+m, Service.sand_of(P.Live, _)))
+       e3)))))
+
+def tallied(n: Nat, t: Service.Tally<P.Live>) -> Service.Tally<P.Live>:
+  Service.count(~P.Live, ~P.beat, n, t)
+
+def tallied_add(a: Nat, +b: Nat, +t: Service.Tally<P.Live>) -> {tallied(Nat.add(a, b), t) == tallied(b, tallied(a, t)) : Service.Tally<P.Live>}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+p:
+      tallied_add(p, b, Service.tock(~P.Live, ~P.beat, t))
+
+law tally_on:
+  for +a: Nat
+  for +b: Nat
+  for -c: Nat
+  for +t: Service.Tally<P.Live>
+  for +u: Service.Tally<P.Live>
+  for -v: Service.Tally<P.Live>
+  for sum: {Nat.add(a, b) == c : Nat}
+  for first: {tallied(a, t) == u : Service.Tally<P.Live>}
+  for then: {tallied(b, u) == v : Service.Tally<P.Live>}
+  {tallied(c, t) == v : Service.Tally<P.Live>}
+
+def tally_on(a, b, c, t, u, v, sum, first, then):
+  %sum : {tallied(_, t) == v : Service.Tally<P.Live>}
+  Equal.trans(Service.Tally<P.Live>, tallied(Nat.add(a, b), t), tallied(b, tallied(a, t)), v, tallied_add(a, b, t),
+    (%Equal.sym(Service.Tally<P.Live>, tallied(a, t), u, first) : {tallied(b, _) == v : Service.Tally<P.Live>}
+     then))
+
+# A loop from tallies that are written out.
+law loop_from:
+  for +x: P.Live
+  for +i: Nat
+  for +m: Nat
+  for -s: Service.Tally<P.Live>
+  for -t: Service.Tally<P.Live>
+  for -a: Service.Tally<P.Live>
+  for -b: Service.Tally<P.Live>
+  for start: {s == Service.fresh(P.Live, x) : Service.Tally<P.Live>}
+  for reach: {tallied(i, s) == a : Service.Tally<P.Live>}
+  for again: {t == Service.fresh(P.Live, Service.state_of(P.Live, a)) : Service.Tally<P.Live>}
+  for around: {tallied(1n+m, t) == b : Service.Tally<P.Live>}
+  for back: {Service.state_of(P.Live, b) == Service.state_of(P.Live, a) : P.Live}
+  Loop(x, i, m, a, b)
+
+def loop_from(x, i, m, s, t, a, b, start, reach, again, around, back):
+  ((%start : {tallied(i, _) == a : Service.Tally<P.Live>}
+    reach), ((%again : {tallied(1n+m, _) == b : Service.Tally<P.Live>}
+    around), back))
+
+# The formal kernel follows a print's ticks again whenever it has to unfold a
+# type that mentions them, so the pieces are put together under equations, one
+# state of the cover at a time.
+
+def loops_none(+xs: +List<P.Live>, +cs: +List<Row>, +k: Nat, +states: +List<P.Live>, +e: {xs == Nil{} : +List<P.Live>}) ->
+    M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, xs, cs, k, states)):
+  %Equal.sym(+List<P.Live>, xs, Nil{}, e) : M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, _, cs, k, states))
+  {==}
+
+def loops_next(+xs: +List<P.Live>, +x: P.Live, +r: +List<P.Live>, +cs: +List<Row>, +k: Nat, +states: +List<P.Live>, +e: {xs == x <> r : +List<P.Live>},
+  lead: Leads(cs, x, k, states), +rest: M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, r, cs, k, states))) ->
+    M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, xs, cs, k, states)):
+  %Equal.sym(+List<P.Live>, xs, x <> r, e) : M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, _, cs, k, states))
+  M.joined(returns(~P.Live, ~paint, ~P.same_live, follow(cs, x), k, states), loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, r, cs, k, states), lead, rest)
+
+def loops_go(+xs: +List<P.Live>, +x: P.Live, +r: +List<P.Live>, +cs: +List<Row>, +k: Nat, +states: +List<P.Live>, +z: P.Live, +e: {xs == x <> r : +List<P.Live>},
+  +f: {follow(cs, x) == Some{z} : Maybe<&2, P.Live>}, +i: M.Yes(among(~P.Live, ~P.same_live, paint(zeros(k), z), states)), +rest: M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, r, cs, k, states))) -> M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, xs, cs, k, states)):
+  loops_next(xs, x, r, cs, k, states, e, leads(cs, x, k, states, z, f, i), rest)
+
+def craft_named(+lags: +List<Nat>, +xs: +List<Bool>, +k: Nat, +states: +List<P.Live>, +f: M.Yes(fits_plan(lags, xs)), +h: M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, states, plan(lags, xs), k, states))) ->
+    M.Yes(craft_ok(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, lags, xs, plan(lags, xs), k, states)):
+  +cs = {plan(lags, xs) : +List<Row>}
+  +a = {fits_to(cs, Some{rows(lags, xs)}, rows(lags, Nil{})) : Bool}
+  +l = {loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, states, cs, k, states) : Bool}
+  M.joined(a, some_tick(cs) && l, M.left(a, some_tick(cs), f), M.joined(some_tick(cs), l, M.right(a, some_tick(cs), f), h))
+
+def quick_named(+d: P.Design, +w: Nat, +lags: +List<Nat>, +calm: Nat, +states: +List<P.Live>, +x: P.Live, +k: Nat, +ck: {size_lags(lags) == k : Nat},
+  +reach: {C.run(~P.Live, ~P.step, w, P.init(float(d))) == x : P.Live},
+  +small: M.Yes(Nat.is_le(1n+calm, 1024n)),
+  +start: M.Yes(enters(~P.Live, ~dial, ~paint, ~P.same_live, lags, states, x)),
+  +f: M.Yes(fits_plan(lags, crafts(1n, Nil{}))), +g: M.Yes(fits_plan(lags, late(calm))),
+  +a: M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, states, plan(lags, crafts(1n, Nil{})), k, states)),
+  +b: M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, states, plan(lags, late(calm)), k, states))) -> M.Yes(quick(d, w, Cover{lags, calm, states})):
+  +xs = {crafts(1n, Nil{}) : +List<Bool>}
+  +ys = {late(calm) : +List<Bool>}
+  +c1 = {plan(lags, xs) : +List<Row>}
+  +c2 = {plan(lags, ys) : +List<Row>}
+  +n = {size_lags(lags) : Nat}
+  +b1 = {Nat.is_le(1n+calm, 1024n) : Bool}
+  +b2 = {enters(~P.Live, ~dial, ~paint, ~P.same_live, lags, states, x) : Bool}
+  +b3 = {craft_ok(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, lags, xs, c1, n, states) : Bool}
+  +b4 = {craft_ok(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, lags, ys, c2, n, states) : Bool}
+  %Equal.sym(P.Live, C.run(~P.Live, ~P.step, w, P.init(float(d))), x, reach) : M.Yes(ready(Cover{lags, calm, states}, _))
+  M.joined(b1, b2 && (b3 && b4), small, M.joined(b2, b3 && b4, start, M.joined(b3, b4,
+    craft_named(lags, xs, n, states, f, (%Equal.sym(Nat, n, k, ck) : M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, states, c1, _, states)) a)),
+    craft_named(lags, ys, n, states, g, (%Equal.sym(Nat, n, k, ck) : M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, states, c2, _, states)) b)))))
