@@ -1,12 +1,17 @@
 //! sim2 run [options] design.json...      measure like tests/model-banks.mjs (default 1200 s)
 //! sim2 forever [options] design.json...  find the repeating state (Nominal timing, exact feeds)
+//! sim2 orders [options] design.json...   try every neighbor order and start of the unloaders'
+//!                                        counters, or --count random ones if above --limit
 //! sim2 cases [options] design.json...    write cases for game/Compare.java
 //! sim2 fuzz [options]                    the same for random prints (--seed, --count)
 //! sim2 show [options] cases.txt NAME T   print the state after tick T of a case
 //! sim2 speed [options] design.json...    ticks a second
 //! Options: --seconds N, --ticks N, --timing float|nominal, --feed float|exact, --via direct|belt,
-//! --supply F, --neighbors placed|reversed|SEED, --json, --wide
-use sim2::print::{item_name, Print};
+//! --supply F, --neighbors placed|reversed|SEED, --tiles placed|reversed|SEED (the placement order),
+//! --counters zero|SEED, --clock TICKS, --power last|first, --json, --wide,
+//! --mix (fuzz with random neighbors, counters, clock and power order)
+use sim2::orders::Orders;
+use sim2::print::{self, item_name, Print};
 use sim2::*;
 use std::fmt::Write;
 
@@ -20,6 +25,7 @@ fn main() {
     let command = args.remove(0);
     let mut o = Options::default();
     let (mut seconds, mut ticks, mut json, mut seed, mut count, mut wide) = (1200, None, false, 1, 100, false);
+    let (mut limit, mut tiles, mut mix) = (20_000, Neighbors::Placed, false);
     let mut files = vec![];
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
@@ -33,13 +39,18 @@ fn main() {
             "--timing" => o.timing = if value() == "nominal" { Timing::Nominal } else { Timing::Float },
             "--feed" => o.feed = if value() == "float" { FeedCount::Float } else { FeedCount::Exact },
             "--via" => o.via = if value() == "belt" { Via::Belt } else { Via::Direct },
-            "--neighbors" => {
-                o.neighbors = match value().as_str() {
-                    "placed" => Neighbors::Placed,
-                    "reversed" => Neighbors::Reversed,
-                    n => Neighbors::Shuffled(number(n)),
+            "--neighbors" => o.neighbors = order(&value()),
+            "--tiles" => tiles = order(&value()),
+            "--counters" => {
+                o.counters = match value().as_str() {
+                    "zero" => Counters::Zero,
+                    n => Counters::Random(number(n)),
                 }
             }
+            "--clock" => o.clock = number(&value()) as i64,
+            "--power" => o.power_first = value() == "first",
+            "--limit" => limit = number(&value()),
+            "--mix" => mix = true,
             "--json" => json = true,
             "--wide" => wide = true,
             _ if a.starts_with("--") => die(&format!("unknown option {a}")),
@@ -47,10 +58,11 @@ fn main() {
         }
     }
     match command.as_str() {
-        "run" | "forever" | "speed" => {
+        "run" | "forever" | "speed" | "orders" => {
             let mut bad = false;
             for f in &files {
-                let result = load(f).and_then(|p| match command.as_str() {
+                let result = load(f).map(|p| p.reordered(tiles)).and_then(|p| match command.as_str() {
+                    "orders" => orders(f, &p, &o, seconds, ticks.unwrap_or(4_000_000), limit, count),
                     "run" => run(f, &p, &o, seconds, json),
                     "speed" => speed(&p, &o, ticks.unwrap_or(5_000_000)),
                     _ => forever(f, &p, &o, ticks.unwrap_or(4_000_000)),
@@ -67,7 +79,7 @@ fn main() {
         }
         "cases" => {
             for f in &files {
-                let p = load(f).unwrap_or_else(|e| die(&e));
+                let p = load(f).unwrap_or_else(|e| die(&e)).reordered(tiles);
                 match p.site(&o) {
                     Ok((site, _)) => print!("{}", cases::write(f, &site, &o, ticks.unwrap_or(3000))),
                     Err(e) => eprintln!("{f}: skipped: {e}"),
@@ -77,6 +89,14 @@ fn main() {
         "fuzz" => {
             for n in seed..seed + count {
                 let site = cases::random(n, wide);
+                if mix {
+                    o.neighbors = Neighbors::Shuffled(n);
+                    o.counters = Counters::Random(n);
+                    o.power_first = n % 2 == 0;
+                    // Around the powers of two where the float clock gets coarser.
+                    o.clock = [0, 1 << 24, 1 << 25, 1 << 26, 12_345_678][n as usize % 5] - if n % 3 == 0 { 700 } else { 0 };
+                    o.clock = o.clock.max(0);
+                }
                 print!("{}", cases::write(&format!("fuzz-{n}{}", if wide { "-wide" } else { "" }), &site, &o, ticks.unwrap_or(1500)));
             }
         }
@@ -88,6 +108,13 @@ fn main() {
 fn die(text: &str) -> ! {
     eprintln!("{text}");
     std::process::exit(2)
+}
+fn order(s: &str) -> Neighbors {
+    match s {
+        "placed" => Neighbors::Placed,
+        "reversed" => Neighbors::Reversed,
+        n => Neighbors::Shuffled(number(n)),
+    }
 }
 fn number(s: &str) -> u64 {
     s.parse().unwrap_or_else(|_| die(&format!("not a number: {s}")))
@@ -132,4 +159,46 @@ fn speed(p: &Print, o: &Options, ticks: u64) -> Result<bool, String> {
     (0..ticks).for_each(|_| w.tick());
     println!("{}: {:.2} million ticks/s, {} silicon", p.name, ticks as f64 / t.elapsed().as_secs_f64() / 1e6, w.delivered(SILICON));
     Ok(true)
+}
+
+fn orders(f: &str, p: &Print, o: &Options, seconds: u64, ticks: u64, limit: u64, count: u64) -> Result<bool, String> {
+    use std::collections::BTreeMap;
+    use std::sync::{atomic::{AtomicU64, Ordering::Relaxed}, Mutex};
+    let (site, notes) = p.site(o)?;
+    let all = Orders::new(&site, o)?;
+    let every = all.count() <= limit as u128;
+    let runs = if every { all.count() as u64 } else { count };
+    let next = AtomicU64::new(0);
+    // Status: how often, the first, and the lowest rate.
+    let seen = Mutex::new(BTreeMap::<String, (u64, u64, f64)>::new());
+    std::thread::scope(|s| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
+            s.spawn(|| loop {
+                let n = next.fetch_add(1, Relaxed);
+                if n >= runs {
+                    break;
+                }
+                let w = if every { all.world(n as u128) } else { all.sample(n) };
+                let (status, rate) = if o.timing == Timing::Nominal {
+                    match print::cycle(w, ticks) {
+                        Ok(r) => (if r.full() { "full speed for ever" } else { "not full speed" }, r.silicon as f64 * 60.0 / r.ticks as f64),
+                        Err(_) => ("no repeat found", 0.0),
+                    }
+                } else {
+                    let r = p.measure_world(&site, &notes, w, o, seconds);
+                    (r.status, r.rate)
+                };
+                let mut seen = seen.lock().unwrap();
+                let e = seen.entry(status.into()).or_insert((0, n, rate));
+                *e = (e.0 + 1, e.1.min(n), e.2.min(rate));
+            });
+        }
+    });
+    let seen = seen.into_inner().unwrap();
+    println!("{f}: {} {runs} of {} orders{}", if every { "all" } else { "random" }, all.count(),
+        if o.timing == Timing::Nominal { ", Nominal timing".into() } else { format!(", {seconds} s each") });
+    for (status, (n, first, rate)) in &seen {
+        println!("  {status}: {n}, first {first}, lowest rate {rate:.4}");
+    }
+    Ok(seen.keys().all(|s| s == "ok" || s == "full speed for ever"))
 }

@@ -26,7 +26,8 @@ pub fn write(name: &str, site: &Site, o: &Options, ticks: u64) -> String {
     };
     assert_eq!(o.timing, Timing::Float, "the game has float timing");
     let every = stride(ticks);
-    let mut s = format!("CASE\t{name}\t{ticks}\t{every}\t{}\n", if o.feed == FeedCount::Float { "float" } else { "exact" });
+    let mut s = format!("CASE\t{name}\t{ticks}\t{every}\t{}\t{}\t{}\n",
+        if o.feed == FeedCount::Float { "float" } else { "exact" }, o.clock, if o.power_first { "first" } else { "last" });
     for p in &site.places {
         let point = |(x, y): (i32, i32)| format!("{x}:{y}");
         let links = match &p.links {
@@ -39,6 +40,11 @@ pub fn write(name: &str, site: &Site, o: &Options, ticks: u64) -> String {
     }
     for near in w.neighbors() {
         writeln!(s, "N\t{}", near.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(",")).unwrap();
+    }
+    for (b, p) in site.places.iter().enumerate() {
+        if p.block == Block::Unloader && o.counters != Counters::Zero {
+            writeln!(s, "U\t{b}\t{}", w.partners(b).iter().map(|p| p.1.to_string()).collect::<Vec<_>>().join(",")).unwrap();
+        }
     }
     for g in &site.grid {
         writeln!(s, "G\t{g}").unwrap();
@@ -64,6 +70,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
     let mut site = Site::default();
     let mut o = Options::default();
     let mut near: Vec<Vec<usize>> = vec![];
+    let mut used = vec![];
     let mut mine = false;
     for line in text.lines() {
         let f: Vec<&str> = line.split('\t').collect();
@@ -71,6 +78,9 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
             mine = f[1] == name;
             if mine && f[4] == "float" {
                 o.feed = FeedCount::Float;
+            }
+            if mine {
+                (o.clock, o.power_first) = (f[5].parse().unwrap(), f[6] == "first");
             }
         }
         if !mine {
@@ -87,6 +97,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
                 site.places.push(p);
             }
             "N" => near.push(f[1].split(',').filter_map(|n| n.parse().ok()).collect()),
+            "U" => used.push((int(f[1]) as usize, f[2].split(',').filter_map(|n| n.parse().ok()).collect::<Vec<u32>>())),
             "G" => site.grid.push(int(f[1]) as usize),
             "F" => site.feeds.push(Feed {
                 entry: int(f[1]) as usize,
@@ -98,6 +109,7 @@ pub fn show(text: &str, name: &str, t: u64) -> String {
         }
     }
     let mut w = World::with_neighbors(&site, &o, near).unwrap();
+    used.iter().for_each(|(b, u)| w.set_used(*b, u));
     (0..t).for_each(|_| w.tick());
     let mut out = format!("tick {t}\n");
     for (i, g) in w.state_groups().iter().enumerate() {

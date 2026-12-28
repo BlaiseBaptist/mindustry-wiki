@@ -215,8 +215,11 @@ const WHOLE: u64 = 60_000_000;
 
 #[derive(Clone, Debug)]
 pub struct World {
-    /// `Time.time`
+    /// Ticks so far.
     pub now: i64,
+    /// `Time.time`, always whole.
+    clock: i64,
+    base: i64,
     timing: Timing,
     feed: FeedCount,
     info: Vec<Info>,
@@ -331,6 +334,14 @@ fn take(items: &mut [u32; ITEMS], rotation: &mut usize) -> Option<u8> {
     }
     None
 }
+/// `Time.time >= since + wait` in floats
+fn past(clock: i64, since: i64, wait: i64) -> bool {
+    clock as f32 >= since as f32 + wait as f32
+}
+
+/// `Integer.MAX_VALUE`, where the unloader's counters wrap.
+pub const MAX: u32 = i32::MAX as u32;
+
 fn total(items: &[u32; ITEMS]) -> u32 {
     items.iter().sum()
 }
@@ -354,18 +365,11 @@ impl World {
         }
         let mut near: Vec<Vec<usize>> =
             (0..n).map(|i| (0..n).filter(|&j| j != i && touching(&places[i], &places[j]).is_some()).collect()).collect();
-        match options.neighbors {
-            Neighbors::Placed => {}
-            Neighbors::Reversed => near.iter_mut().for_each(|v| v.reverse()),
-            Neighbors::Shuffled(seed) => {
-                let mut rng = Rng(seed);
-                for v in &mut near {
-                    for i in (1..v.len()).rev() {
-                        v.swap(i, rng.below(i + 1));
-                    }
-                }
-            }
-        }
+        let mut rng = Rng(match options.neighbors {
+            Neighbors::Shuffled(seed) => seed,
+            _ => 0,
+        });
+        near.iter_mut().for_each(|v| shuffle(v, options.neighbors, &mut rng));
         Ok(near)
     }
 
@@ -382,6 +386,8 @@ impl World {
         };
         let mut w = World {
             now: 0,
+            clock: options.clock,
+            base: options.clock,
             timing: options.timing,
             feed: options.feed,
             info: vec![],
@@ -401,7 +407,7 @@ impl World {
             sources: vec![],
             order: (0..n).filter(|&i| places[i].block.updates()).collect(),
             cursor: -1,
-            power_on: false,
+            power_on: options.power_first,
             unit,
             unload,
         };
@@ -565,7 +571,70 @@ impl World {
                 fed: 0,
             });
         }
+        if let Counters::Random(seed) = options.counters {
+            let mut rng = Rng(seed);
+            for l in &mut w.lifters {
+                for p in &mut l.partners {
+                    p.used = match rng.below(10) {
+                        0..=4 => rng.below(4) as u32,
+                        5..=7 => rng.below(1000) as u32,
+                        _ => MAX - 1 - rng.below(60) as u32,
+                    };
+                }
+            }
+        }
         Ok(w)
+    }
+
+    /// Sets the "last used" counters of an unloader, in the order of its neighbors.
+    pub fn set_used(&mut self, unloader: usize, used: &[u32]) {
+        assert_eq!(self.info[unloader].block, Block::Unloader);
+        for (p, &u) in self.lifters[self.info[unloader].slot].partners.iter_mut().zip(used) {
+            p.used = u;
+        }
+    }
+
+    /// Puts items into a block with plain storage, as if it had them from the start.
+    pub fn put(&mut self, b: usize, item: u8, n: u32) {
+        let info = self.info[b];
+        match info.block {
+            Block::Smelter => self.ovens[info.slot].items[item as usize] += n,
+            Block::Bridge | Block::Phase => self.spans[info.slot].items[item as usize] += n,
+            Block::MassDriver => self.drivers[info.slot].items[item as usize] += n,
+            _ => panic!("{} has no plain storage", info.block.name()),
+        }
+    }
+
+    /// An unloader's partners in their sorted order: building, last used, takes, gives, load.
+    pub fn partners(&self, unloader: usize) -> Vec<(usize, u32, bool, bool, f32)> {
+        let l = &self.lifters[self.info[unloader].slot];
+        l.partners.iter().map(|p| (p.who, p.used, p.takes, p.gives, p.load)).collect()
+    }
+
+    /// Whether `me` could ever take an item from `src`: `false` only if it never does.
+    pub fn may_take(&self, me: usize, src: usize) -> bool {
+        let info = &self.info[me];
+        let from = self.info[src].block;
+        match info.block {
+            Block::Node | Block::Unloader => false,
+            Block::Smelter => from != Block::Smelter,
+            Block::Conveyor | Block::Titanium | Block::Armored => {
+                let turn = ((self.side(me, src) + 2) % 4).abs_diff(info.rot);
+                turn != 2
+                    && !(from.rotates() && info.near[info.rot] == src)
+                    && (info.block != Block::Armored || from.is_belt() || turn == 0)
+            }
+            Block::Junction => info.near[(self.side(me, src) + 2) % 4] != NO,
+            Block::MassDriver => self.drivers[info.slot].range,
+            _ => true,
+        }
+    }
+    pub fn block(&self, b: usize) -> Block {
+        self.info[b].block
+    }
+    /// Whether this bridge or phase conveyor sends to another, and so never dumps.
+    pub fn sends(&self, b: usize) -> bool {
+        matches!(self.info[b].block, Block::Bridge | Block::Phase) && self.spans[self.info[b].slot].to != NO
     }
 
     /// The side of 1x1 building `me` where `src` stands, or 4.
@@ -693,7 +762,7 @@ impl World {
             }
             Block::Junction => {
                 let dir = (self.side(me, src) + 2) % 4;
-                self.crosses[info.slot].lanes[dir].push_back((item, self.now));
+                self.crosses[info.slot].lanes[dir].push_back((item, self.clock));
             }
             Block::Bridge | Block::Phase => self.spans[info.slot].items[item as usize] += 1,
             Block::Sorter | Block::InvertedSorter | Block::Overflow | Block::Underflow => {
@@ -743,6 +812,10 @@ impl World {
 
     pub fn tick(&mut self) {
         self.now += 1;
+        self.clock = self.base + self.now;
+        if self.clock >= 1 << 24 && self.timing == Timing::Float {
+            self.clock = self.clock as f64 as f32 as i64;
+        }
         if !self.leaving.is_empty() {
             self.leave();
         }
@@ -862,8 +935,8 @@ impl World {
             o.progress %= whole;
         }
         // dumpOutputs
-        if self.now - self.ovens[s].dumped >= 5 {
-            self.ovens[s].dumped = self.now;
+        if self.clock - self.ovens[s].dumped >= 5 {
+            self.ovens[s].dumped = self.clock;
             if self.ovens[s].items[SILICON as usize] > 0 {
                 let items = self.ovens[s].items;
                 let (next, gone) = self.dump(me, self.ovens[s].cdump, &items, SILICON, [true; 4]);
@@ -905,7 +978,7 @@ impl World {
         for dir in 0..4 {
             let Some(&(item, since)) = self.crosses[s].lanes[dir].front() else { continue };
             let to = self.info[me].near[dir];
-            if self.now >= since + 26 && to != NO && self.give(to, me, item) {
+            if past(self.clock, since, 26) && to != NO && self.give(to, me, item) {
                 self.crosses[s].lanes[dir].pop_front();
             }
         }
@@ -931,7 +1004,7 @@ impl World {
 
     /// `BufferedItemBridgeBuild`
     fn bridge(&mut self, me: usize, s: usize) {
-        let now = self.now;
+        let now = self.clock;
         let b = &mut self.spans[s];
         if b.to == NO {
             return self.hand_out(me, s);
@@ -941,7 +1014,7 @@ impl World {
                 b.buffer.push_back((item, now));
             }
         }
-        let ready = b.buffer.front().filter(|x| now >= x.1 + 74).map(|x| x.0);
+        let ready = b.buffer.front().filter(|x| past(now, x.1, 74)).map(|x| x.0);
         if now - b.accepted >= 4 {
             b.accepted = now;
             let to = b.to;
@@ -1040,7 +1113,7 @@ impl World {
             let mut partners = std::mem::take(&mut self.lifters[s].partners);
             for p in &mut partners {
                 p.load = self.load(p.who, item);
-                p.used += 1;
+                p.used = (p.used + 1) % MAX;
             }
             // Lowest first: takers that can't give, then by load, then the longest unused.
             partners.sort_by(|a, b| {
@@ -1319,7 +1392,7 @@ impl World {
 
     fn write(&self, out: &mut Vec<u32>, key: bool, mut ends: Option<&mut Vec<usize>>) {
         out.clear();
-        let age = |t: i64, cap: i64| (self.now - t).min(cap) as u32;
+        let age = |t: i64, cap: i64| (self.clock - t).min(cap) as u32;
         let id = |i: usize| i as u32; // NO is -1
         for info in &self.info {
             let s = info.slot;
@@ -1398,7 +1471,7 @@ impl World {
         out.extend(self.order.iter().map(|&i| id(i)));
         if key {
             for b in self.bolts.iter().chain(&self.leaving) {
-                out.extend([age(b.at, i64::MAX), id(b.from), id(b.to), b.items[0], b.items[1], b.items[2]]);
+                out.extend([(b.at - self.now) as u32, id(b.from), id(b.to), b.items[0], b.items[1], b.items[2]]);
             }
         }
         for s in &self.sources {

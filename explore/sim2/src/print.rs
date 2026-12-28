@@ -250,10 +250,15 @@ impl Print {
     /// Runs `seconds`, measures the second half.
     pub fn measure(&self, options: &Options, seconds: u64) -> Result<Report, String> {
         let (site, notes) = self.site(options)?;
-        let mut w = World::new(&site, options)?;
+        let w = World::new(&site, options)?;
+        Ok(self.measure_world(&site, &notes, w, options, seconds))
+    }
+
+    /// `measure` with a world made from `site`, such as one of `Orders`.
+    pub fn measure_world(&self, site: &Site, notes: &[String], mut w: World, options: &Options, seconds: u64) -> Report {
         let (ticks, half) = (seconds * 60, seconds * 60 / 2);
         let window = (ticks - half) as f64 / 60.0;
-        let mut problems = notes.clone();
+        let mut problems = notes.to_vec();
         let (mut at, mut wrong) = (None, false);
         for t in 0..ticks {
             if t == half {
@@ -300,38 +305,56 @@ impl Print {
         } else {
             "ok"
         };
-        Ok(Report { status, rate, outlets, inlets, smelters, problems })
+        Report { status, rate, outlets, inlets, smelters, problems }
     }
 
     /// Runs with Nominal timing and exact feeds until a state repeats.
     pub fn forever(&self, options: &Options, limit: u64) -> Result<Forever, String> {
         let options = Options { timing: Timing::Nominal, feed: FeedCount::Exact, ..options.clone() };
-        let mut w = self.world(&options)?;
-        // Brent: compare with a saved state, which moves on at powers of two.
-        let (mut saved, mut key, mut next) = (vec![], vec![], 1u64);
-        let mut totals = (0, w.crafts(), w.fed(), 0);
-        for t in 0..limit {
-            w.tick();
-            w.key(&mut key);
-            if key == saved {
-                let ticks = t + 1 - totals.0;
-                return Ok(Forever {
-                    start: totals.0,
-                    ticks,
-                    crafts: w.crafts().iter().zip(&totals.1).map(|(a, b)| a - b).collect(),
-                    fed: w.fed().iter().zip(&totals.2).map(|(a, b)| a - b).collect(),
-                    silicon: w.delivered(SILICON) - totals.3,
-                    foreign: w.delivered(SAND) + w.delivered(COAL) > 0,
-                });
-            }
-            if t + 1 == next {
-                std::mem::swap(&mut saved, &mut key);
-                totals = (t + 1, w.crafts(), w.fed(), w.delivered(SILICON));
-                next *= 2;
-            }
-        }
-        Err(format!("no state repeats within {limit} ticks"))
+        cycle(self.world(&options)?, limit)
     }
+
+    /// The same print placed in another order, which changes the update order.
+    pub fn reordered(&self, order: Neighbors) -> Print {
+        let mut p = self.clone();
+        // Without a named node the grid would join another one.
+        if p.nodes.is_empty() {
+            p.nodes = self.tiles.iter().filter(|t| t.block == Block::Node).map(|t| (t.x, t.y)).take(1).collect();
+        }
+        shuffle(&mut p.tiles, order, &mut Rng(match order {
+            Neighbors::Shuffled(seed) => seed,
+            _ => 0,
+        }));
+        p
+    }
+}
+
+/// Runs a world with `Nominal` timing and exact feeds until a state repeats.
+pub fn cycle(mut w: World, limit: u64) -> Result<Forever, String> {
+    // Brent: compare with a saved state, which moves on at powers of two.
+    let (mut saved, mut key, mut next) = (vec![], vec![], 1u64);
+    let mut totals = (0, w.crafts(), w.fed(), 0);
+    for t in 0..limit {
+        w.tick();
+        w.key(&mut key);
+        if key == saved {
+            let ticks = t + 1 - totals.0;
+            return Ok(Forever {
+                start: totals.0,
+                ticks,
+                crafts: w.crafts().iter().zip(&totals.1).map(|(a, b)| a - b).collect(),
+                fed: w.fed().iter().zip(&totals.2).map(|(a, b)| a - b).collect(),
+                silicon: w.delivered(SILICON) - totals.3,
+                foreign: w.delivered(SAND) + w.delivered(COAL) > 0,
+            });
+        }
+        if t + 1 == next {
+            std::mem::swap(&mut saved, &mut key);
+            totals = (t + 1, w.crafts(), w.fed(), w.delivered(SILICON));
+            next *= 2;
+        }
+    }
+    Err(format!("no state repeats within {limit} ticks"))
 }
 
 /// A cycle: from tick `start` on, every `ticks` ticks repeat with these totals.
