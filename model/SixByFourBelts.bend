@@ -117,11 +117,15 @@ def fast_wide() -> Dr.Wide(M.one(), T.val(fast_step()), 5n, 12n):
 def slow_back() -> T.Le(Nat.add(Nat.mul(17n, T.val(slow_step())), T.val(M.gap())), T.val(M.one())):
   fits(17n, slow_step(), M.gap(), M.one(), {==}, {==}, {==})
 
-def slow_side() -> T.Le(Nat.add(Nat.mul(8n, T.val(slow_step())), T.val(375809633)), T.val(M.one())):
-  fits(8n, slow_step(), 375809633, M.one(), {==}, {==}, {==})
+def one_more(+n: Nat, +v: Nat, +w: U32, +o: Nat, +tw: M.No(T.tall32(w)), +h: T.Le(Nat.add(Nat.mul(n, v), T.val((w + 1 : U32))), o)) -> T.Le(Nat.add(Nat.mul(n, v), 1n+T.val(w)), o):
+  +l = {T.add_least(w, 1, tw, {==}) : T.Le(Nat.add(T.val(w), T.val(1)), T.val((w + 1 : U32)))}
+  T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.V{2n}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.V{2n}}, T.Claim{T.Plus{T.V{1n}, T.K{1n}}, T.V{3n}}], [Nat.mul(n, v), T.val(w), o, T.val((w + 1 : U32))], (h, (l, Unit{})), {==})
 
-def slow_middle() -> T.Le(T.val(M.one()), Nat.add(Nat.mul(15n, T.val(slow_step())), T.val(268435456))):
-  covers(15n, slow_step(), 268435456, M.one(), {==}, {==}, {==})
+def slow_side() -> T.Le(Nat.add(Nat.mul(8n, T.val(slow_step())), 1n+T.val(M.side_gap())), T.val(M.one())):
+  one_more(8n, T.val(slow_step()), M.side_gap(), T.val(M.one()), {==}, fits(8n, slow_step(), (M.side_gap() + 1 : U32), M.one(), {==}, {==}, {==}))
+
+def slow_middle() -> T.Le(T.val(M.one()), Nat.add(Nat.mul(15n, T.val(slow_step())), T.val(M.middle()))):
+  covers(15n, slow_step(), M.middle(), M.one(), {==}, {==}, {==})
 
 def fast_back() -> T.Le(Nat.add(Nat.mul(7n, T.val(fast_step())), T.val(M.gap())), T.val(M.one())):
   fits(7n, fast_step(), M.gap(), M.one(), {==}, {==}, {==})

@@ -231,104 +231,114 @@ def z_sold(x: Z) -> Nat:
       sold
 
 # What stays the same in a tick. ac, as_: what the print held before it, hc, hs: the feeds' credit after
-# them, h0: the silicon at its start, p..: the progress then. o, g: a belt's end and the gap as variables,
+# them, h0: the silicon at its start, p..: the progress then. o, g, sg, mg: a belt's end, the gaps and its middle as variables,
 # v, u: a step of belt 1 and of the others.
 type Env is Data:
-  Env{t: M.Timing, l: B.Luck, now: Nat, warm: Bool, m: Nat, owed: Nat, ac: Nat, hc: Nat, as_: Nat, hs: Nat, h0: Nat, pa: U32, pd: U32, pc: U32, pe: U32, o: U32, g: U32, v: Nat, u: Nat}
+  Env{t: M.Timing, l: B.Luck, now: Nat, warm: Bool, m: Nat, owed: Nat, ac: Nat, hc: Nat, as_: Nat, hs: Nat, h0: Nat, pa: U32, pd: U32, pc: U32, pe: U32, o: U32, g: U32, sg: U32, mg: U32, v: Nat, u: Nat}
 
 def e_t(x: Env) -> M.Timing:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       t
 
 def e_l(x: Env) -> B.Luck:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       l
 
 def e_now(x: Env) -> Nat:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       now
 
 def e_warm(x: Env) -> Bool:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       warm
 
 def e_m(x: Env) -> Nat:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       m
 
 def e_owed(x: Env) -> Nat:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       owed
 
 def e_ac(x: Env) -> Nat:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       ac
 
 def e_hc(x: Env) -> Nat:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       hc
 
 def e_as_(x: Env) -> Nat:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       as_
 
 def e_hs(x: Env) -> Nat:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       hs
 
 def e_h0(x: Env) -> Nat:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       h0
 
 def e_pa(x: Env) -> U32:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       pa
 
 def e_pd(x: Env) -> U32:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       pd
 
 def e_pc(x: Env) -> U32:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       pc
 
 def e_pe(x: Env) -> U32:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       pe
 
 def e_o(x: Env) -> U32:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       o
 
 def e_g(x: Env) -> U32:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       g
+
+def e_sg(x: Env) -> U32:
+  match x:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
+      sg
+
+def e_mg(x: Env) -> U32:
+  match x:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
+      mg
 
 def e_v(x: Env) -> Nat:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       v
 
 def e_u(x: Env) -> Nat:
   match x:
-    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, v, u}:
+    case Env{t, l, now, warm, m, owed, ac, hc, as_, hs, h0, pa, pd, pc, pe, o, g, sg, mg, v, u}:
       u
 
 def e_k(+e: Env) -> B.Tick:
@@ -622,47 +632,55 @@ def facts_ord(+e: Env, +n: Nat, +z: Z, +todo: +List<Nat>, all: Facts(e, n, z, to
 
 # The speeds of the belts, where they are open (SixByFourBelts.bend), and what is asked.
 def Gear(+e: Env) -> Data:
-  M.Both(Dr.Speed(e_o(e), e_g(e), 43003360, e_v(e), 5n), M.Both(Dr.Wide(e_o(e), e_v(e), 5n, 12n), M.Both(Dr.Speed(e_o(e), e_g(e), 18790482, e_u(e), 12n), M.Both(Dr.Wide(e_o(e), e_u(e), 12n, 28n), M.Both(T.Le(Nat.add(Nat.mul(17n, e_u(e)), T.val(e_g(e))), T.val(e_o(e))), M.Both(T.Le(Nat.add(Nat.mul(8n, e_u(e)), T.val(375809633)), T.val(e_o(e))), M.Both(T.Le(T.val(e_o(e)), Nat.add(Nat.mul(15n, e_u(e)), T.val(268435456))), M.Both(T.Le(e_now(e), 19n), M.Both(T.Le(1n, e_m(e)), T.Le(e_owed(e), Nat.mul(4n, e_m(e))))))))))))
+  M.Both(Dr.Speed(e_o(e), e_g(e), 43003360, e_v(e), 5n), M.Both(Dr.Wide(e_o(e), e_v(e), 5n, 12n), M.Both(Dr.Speed(e_o(e), e_g(e), 18790482, e_u(e), 12n), M.Both(Dr.Wide(e_o(e), e_u(e), 12n, 28n), M.Both(T.Le(Nat.add(Nat.mul(17n, e_u(e)), T.val(e_g(e))), T.val(e_o(e))), M.Both(T.Le(Nat.add(Nat.mul(8n, e_u(e)), 1n+T.val(e_sg(e))), T.val(e_o(e))), M.Both(T.Le(T.val(e_o(e)), Nat.add(Nat.mul(15n, e_u(e)), T.val(e_mg(e)))), M.Both({M.side_gap() == e_sg(e) : U32}, M.Both({M.middle() == e_mg(e) : U32}, M.Both(T.Le(e_now(e), 19n), M.Both(T.Le(1n, e_m(e)), T.Le(e_owed(e), Nat.mul(4n, e_m(e))))))))))))))
 
 def gear_fast(+e: Env, all: Gear(e)) -> Dr.Speed(e_o(e), e_g(e), 43003360, e_v(e), 5n):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, x9))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x0
 
 def gear_wide(+e: Env, all: Gear(e)) -> Dr.Wide(e_o(e), e_v(e), 5n, 12n):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, x9))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x1
 
 def gear_slow(+e: Env, all: Gear(e)) -> Dr.Speed(e_o(e), e_g(e), 18790482, e_u(e), 12n):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, x9))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x2
 
 def gear_broad(+e: Env, all: Gear(e)) -> Dr.Wide(e_o(e), e_u(e), 12n, 28n):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, x9))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x3
 
 def gear_back(+e: Env, all: Gear(e)) -> T.Le(Nat.add(Nat.mul(17n, e_u(e)), T.val(e_g(e))), T.val(e_o(e))):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, x9))))))))) = all
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x4
 
-def gear_side(+e: Env, all: Gear(e)) -> T.Le(Nat.add(Nat.mul(8n, e_u(e)), T.val(375809633)), T.val(e_o(e))):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, x9))))))))) = all
+def gear_side(+e: Env, all: Gear(e)) -> T.Le(Nat.add(Nat.mul(8n, e_u(e)), 1n+T.val(e_sg(e))), T.val(e_o(e))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x5
 
-def gear_mid(+e: Env, all: Gear(e)) -> T.Le(T.val(e_o(e)), Nat.add(Nat.mul(15n, e_u(e)), T.val(268435456))):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, x9))))))))) = all
+def gear_mid(+e: Env, all: Gear(e)) -> T.Le(T.val(e_o(e)), Nat.add(Nat.mul(15n, e_u(e)), T.val(e_mg(e)))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x6
 
-def gear_clock(+e: Env, all: Gear(e)) -> T.Le(e_now(e), 19n):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, x9))))))))) = all
+def gear_sgap(+e: Env, all: Gear(e)) -> {M.side_gap() == e_sg(e) : U32}:
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x7
 
-def gear_one(+e: Env, all: Gear(e)) -> T.Le(1n, e_m(e)):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, x9))))))))) = all
+def gear_mgap(+e: Env, all: Gear(e)) -> {M.middle() == e_mg(e) : U32}:
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x8
 
-def gear_asked(+e: Env, all: Gear(e)) -> T.Le(e_owed(e), Nat.mul(4n, e_m(e))):
-  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, x9))))))))) = all
+def gear_clock(+e: Env, all: Gear(e)) -> T.Le(e_now(e), 19n):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
   x9
+
+def gear_one(+e: Env, all: Gear(e)) -> T.Le(1n, e_m(e)):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
+  x10
+
+def gear_asked(+e: Env, all: Gear(e)) -> T.Le(e_owed(e), Nat.mul(4n, e_m(e))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, x11))))))))))) = all
+  x11
 
 def Holds(+e: Env, +n: Nat, +w: B.Work) -> Data:
   Sigma<&2, &2, Z, +z => Sigma<&2, &2, +List<Nat>, +todo => M.Both({w == work_at(z, todo) : B.Work}, M.Both(Gear(e), Facts(e, n, z, todo)))>>
