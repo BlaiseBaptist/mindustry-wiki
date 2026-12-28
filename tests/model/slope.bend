@@ -1,0 +1,133 @@
+import Base
+import ../../model/Blocks.bend as B
+import ../../model/Game.bend as Game
+import ../../model/Handover.bend as H
+import ../../model/Law.bend as L
+import ../../model/Machine.bend as M
+import ../../model/PortFacts.bend as F
+import ../../model/Ports.bend as P
+import ../../model/Rate.bend as R
+import ../../model/Service.bend as V
+import ../../model/Slope.bend as S
+
+# One phase conveyor is the coal inlet and the sand inlet, at a corner.
+def double_port() -> B.Design:
+  B.Design{B.Layout{4n, 2n, [
+      B.Tile{B.Phase{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 1n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 3n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 3n, 1n, Game.East{}, None{}, None{}, [Game.Link{1n, 0n}]}]},
+    [P.Inlet{0n, 0n, Game.West{}, M.Coal{}, R.Rate{3n, 1n}},
+     P.Inlet{0n, 0n, Game.South{}, M.Sand{}, R.Rate{3n, 0n}}],
+    [P.Outlet{3n, 0n, Game.East{}}],
+    [Game.Link{3n, 1n}]}
+
+# The same on one side: the two outside feeders overlap, so the law refuses it.
+def one_side() -> B.Design:
+  B.Design{B.Layout{4n, 2n, [
+      B.Tile{B.Phase{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 1n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 3n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 3n, 1n, Game.East{}, None{}, None{}, [Game.Link{1n, 0n}]}]},
+    [P.Inlet{0n, 0n, Game.West{}, M.Coal{}, R.Rate{3n, 1n}},
+     P.Inlet{0n, 0n, Game.West{}, M.Sand{}, R.Rate{3n, 0n}}],
+    [P.Outlet{3n, 0n, Game.East{}}],
+    [Game.Link{3n, 1n}]}
+
+# Eight smelters with power in 9 x 4, of which one gets anything.
+def idle_lit() -> B.Design:
+  B.Design{B.Layout{9n, 4n, [
+      B.Tile{B.Sorter{}, 0n, 0n, Game.East{}, Some{M.Coal{}}, None{}, []},
+      B.Tile{B.Conveyor{}, 0n, 1n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 4n, 2n, Game.East{}, None{}, None{}, [Game.Link{1n, 0n}, Game.Link{3n, 0n}, Game.Link{5n, 0n}, Game.Link{7n, 0n}, Game.Link{0n, 2n}, Game.Link{2n, 2n}, Game.Link{5n, 2n}, Game.Link{7n, 2n}]},
+      B.Tile{B.Smelter{}, 1n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 5n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 7n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 0n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 2n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 5n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 7n, 2n, Game.East{}, None{}, None{}, []}]},
+    [P.Inlet{0n, 0n, Game.West{}, M.Coal{}, R.Rate{3n, 1n}},
+     P.Inlet{0n, 0n, Game.South{}, M.Sand{}, R.Rate{3n, 0n}}],
+    [P.Outlet{0n, 1n, Game.West{}}],
+    [Game.Link{4n, 2n}]}
+
+def ask() -> R.Request:
+  R.Request{R.Rate{3n, 1n}, R.Rate{3n, 1n}, R.Rate{3n, 0n}}
+
+# ---- What the laws say of them ----
+
+def double_legal() -> {L.legal(double_port(), ask()) == True{} : Bool}:
+  {==}
+
+def one_side_refused() -> {L.legal(one_side(), ask()) == False{} : Bool}:
+  {==}
+
+def idle_legal() -> {L.legal(idle_lit(), ask()) == True{} : Bool}:
+  {==}
+
+def idle_powered() -> {F.powered(idle_lit()) == 8n : Nat}:
+  {==}
+
+def idle_usable() -> {S.usable(idle_lit()) == 1n : Nat}:
+  {==}
+
+def idle_area() -> {F.area(idle_lit()) == 36n : Nat}:
+  {==}
+
+def double_usable() -> {S.usable(double_port()) == 1n : Nat}:
+  {==}
+
+def idle_certified() -> {H.certifies(B.init(B.job(idle_lit())), S.marks(idle_lit())) == True{} : Bool}:
+  {==}
+
+def double_certified() -> {H.certifies(B.init(B.job(double_port())), S.marks(double_port())) == True{} : Bool}:
+  {==}
+
+# ---- Running ----
+
+def upto(n: Nat, t: V.Tally<B.Live>) -> V.Tally<B.Live>:
+  V.count(~B.Live, ~B.beat, n, t)
+
+def fault_of(x: B.Live) -> Bool:
+  match x:
+    case B.Live{m, B.State{cells, order, levels, clock, warm, fault}}:
+      fault
+
+def silicon_of(t: V.Tally<B.Live>) -> Nat:
+  match t:
+    case V.Tally{a, b, c, s}:
+      a
+
+def told(+before: Nat, x: V.Tally<B.Live>) -> String:
+  match x:
+    case V.Tally{+a, b, c, s}:
+      Nat.show(Nat.sub(a, before)) ++ (" " ++ Nat.show(M.ones(fault_of(s))))
+
+def later(+t: V.Tally<B.Live>, +n: Nat) -> String:
+  told(silicon_of(t), upto(n, t))
+
+def show(+name: String, +d: B.Design, +rs: +List<R.Rate>, +t: M.Timing, +n: Nat) -> IO(Unit):
+  IO.print(name ++ (" " ++ (Nat.show(M.ones(L.offers(d, rs, ask()))) ++ (" " ++
+    later(upto(n, V.fresh(B.Live, B.init(B.Job{L.supplied(d, rs), t, B.no_luck()}))), n)))))
+
+# name, 1 if the law asks for this supply, silicon in 3600 ticks after 3600 to start (90 is full), fault
+def main() -> IO(Unit):
+  do IO<Unit>:
+    show("idle_lit x1 Nominal", idle_lit(), [R.Rate{3n, 1n}, R.Rate{3n, 0n}], M.Nominal{}, 3600n)
+    show("idle_lit x1 Float", idle_lit(), [R.Rate{3n, 1n}, R.Rate{3n, 0n}], M.Float{}, 3600n)
+    show("idle_lit coal-max Nominal", idle_lit(), [R.Rate{11n, 0n}, R.Rate{3n, 0n}], M.Nominal{}, 3600n)
+    show("idle_lit coal-max Float", idle_lit(), [R.Rate{11n, 0n}, R.Rate{3n, 0n}], M.Float{}, 3600n)
+    show("idle_lit sand-max Nominal", idle_lit(), [R.Rate{3n, 1n}, R.Rate{11n, 0n}], M.Nominal{}, 3600n)
+    show("idle_lit sand-max Float", idle_lit(), [R.Rate{3n, 1n}, R.Rate{11n, 0n}], M.Float{}, 3600n)
+    show("idle_lit both-max Nominal", idle_lit(), [R.Rate{11n, 0n}, R.Rate{11n, 0n}], M.Nominal{}, 3600n)
+    show("idle_lit both-max Float", idle_lit(), [R.Rate{11n, 0n}, R.Rate{11n, 0n}], M.Float{}, 3600n)
+    show("double_port x1 Nominal", double_port(), [R.Rate{3n, 1n}, R.Rate{3n, 0n}], M.Nominal{}, 3600n)
+    show("double_port x1 Float", double_port(), [R.Rate{3n, 1n}, R.Rate{3n, 0n}], M.Float{}, 3600n)
+    show("double_port coal-max Nominal", double_port(), [R.Rate{11n, 0n}, R.Rate{3n, 0n}], M.Nominal{}, 3600n)
+    show("double_port coal-max Float", double_port(), [R.Rate{11n, 0n}, R.Rate{3n, 0n}], M.Float{}, 3600n)
+    show("double_port sand-max Nominal", double_port(), [R.Rate{3n, 1n}, R.Rate{11n, 0n}], M.Nominal{}, 3600n)
+    show("double_port sand-max Float", double_port(), [R.Rate{3n, 1n}, R.Rate{11n, 0n}], M.Float{}, 3600n)
+    show("double_port both-max Nominal", double_port(), [R.Rate{11n, 0n}, R.Rate{11n, 0n}], M.Nominal{}, 3600n)
+    show("double_port both-max Float", double_port(), [R.Rate{11n, 0n}, R.Rate{11n, 0n}], M.Float{}, 3600n)
