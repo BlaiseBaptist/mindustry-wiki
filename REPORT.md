@@ -1,7 +1,13 @@
 INTERIM - search-mid16 (k = 16 to 20), branch claude/bend-search-mid16, folder explore/search-mid16
 
-No print accepted yet. Closest: 17 smelters in 11x9 = 99 and 16 in 12x8 = 96 run nearly or fully at a few orders but still
-pause or leak in many; 10x9 and 10x10 stop at 15 of 16. The search is running (annealing with sim2 as judge, code grown from explore/search-mid11).
+No print accepted yet. Scores of the search (0 = no pause in 40 test cases, 0.5 and more = smelters missing), full speed:
+k=16 12x8 0.10, 13x7 0.16; k=17 11x9 0.16; k=19 20x6 0.06 (repair of k19-20x6). Searches for lower rates (above 1.5(k-1)) have begun.
+
+## k19-20x6 (from claude/bend-window2)
+- It was tested there with sand 28.5 + 28.5; P10 wants 30 + 27. At 30 + 27 and exact supply 132 of 160 random orders pause.
+- No single choice decides it: smelters at both far ends run short by under 1.5 % (results/k19-20x6-why.txt).
+- A lower request doesn't cure it (sampled): at 27.01 silicon/s, everything exact, 14 of 14 orders lose about 40 silicon in 4 million
+  ticks and go on losing. When a store is full for a moment an item is refused, and with coal and sand both exact it is never made up.
 
 ## What spreads one full coal inlet (measured in sim2, results/capacities.txt; 24 random orders each)
 | Path | items/s |
