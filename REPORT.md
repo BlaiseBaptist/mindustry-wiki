@@ -30,6 +30,11 @@ packing of 8 or more smelters with 2 or more tiles left (results/touch.txt); in 
 Each took under a second, 2x24 69 core seconds. A run excludes only if the supply is one that P11 allows for every rate the print
 could be asked for (from 1.5 x smelters up to what the block carries) and the output is at most (k - 1) x 1.5.
 
+**Compared with claude/bend-search-thin (07f3c89).** Its limits rest on one more assumption, argued there and not proved: an outlet that hands
+items out in turn can't also carry coal or sand. Mine doesn't assume it: the filter refuses such an outlet only where coal or sand surely
+comes to it, all others are simulated. Both exclude 2x20 and 2x21 for k = 8 and 2x24 for k = 9; nothing contradicts. Its limits leave
+4x10 for k = 8 and 4x10, 4x11 for k = 9 open, which are out here.
+
 ## A fault in the filter that others use
 `ends` in explore/sat/small/src/main.rs (also at 9428f18) says an unlinked bridge end hands items to every side no CHOSEN bridge links from.
 An open tile in line may still become that bridge, so the filter can drop a set that holds a good print. Found with MONO=1, fixed here
