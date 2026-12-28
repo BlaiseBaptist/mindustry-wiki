@@ -10,7 +10,7 @@ Based on a53d849, with claude/bend-keep fc38b71 and claude/bend-more 5e2f5d4 mer
 
 ## Computed only (explore/eight/sim, Rust), not proved
 The machine equals the compiled B.step in the whole state: 36,000 ticks a print with random cases, and 80,000 on the cases below.
-1. Nominal: no failure at 8.0. About 1,900 runs a print of 100,000 to 1,000,000 ticks, Float included, exact and larger supply,
+1. No failure at 8.0 in runs of this length. About 3,000 runs a print of 100,000 to 1,000,000 ticks, Float included, exact and larger supply,
    random orders; at most 2,375 smelter-ticks behind, nearly all of it from the start.
 2. Neither print has spare time. Asked for 9.0 with 11 coal and 30 sand, both make 8.00000 a second in every order tried (Nominal
    and Float, 732 and 671 runs). Smelters A and B, fed through the silicon sorter, do one craft in 60 ticks: 11 unloader turns.
@@ -23,8 +23,9 @@ The machine equals the compiled B.step in the whole state: 36,000 ticks a print 
 
    Orders and counters: lines 1 and 2 of explore/eight/sim/cases.txt. 400,000,000 ticks are 77 days, so shorter runs miss it.
 4. top is NOT settled. It has failing orders when the drift is made about 111 and 1,101 times faster (slow=10, slow=100): lines 3 and 4
-   of cases.txt, with supplies above the use, from 833 to 880 and from 843 to 895 in 60,000,000 ticks at slow=10. About 2 in 220
-   orders at slow=100 with larger supply, none in 152 with exact supply. A run at the real speed was stopped before it ended.
+   of cases.txt, with supplies above the use, from 843 to 895 and from 833 to 880 in 60,000,000 ticks at slow=10. 2 of 145
+   orders at slow=100 with larger supply, none of 36 with full and none of 152 with exact supply. One more run at slow=100 got
+   to 4001 behind and was not looked into. A run at the real speed was stopped before it ended.
 5. A little below 8.0 no failure was seen: 7.99 and 7.999 a second, Float, larger supply, 20 to 26 runs of 2,000,000 ticks each.
    At 8.3 both fall behind at once.
 
