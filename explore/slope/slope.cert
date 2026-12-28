@@ -1,0 +1,63 @@
+# Certificate for: area >= rho k + const. Format in BOUND.md, checked by check.py.
+bound 58019/12500 -51669201/50000000
+cost k=4 node=1 L=1 E=1 Vf=1 Vo=1 Vs=1 DO=1 DB=1 DS=1 X=1 Uo=1 Us=1 N=1 IEc=1 IEs=1 Mt=9 Mr=9
+row nodes 142857/2000000 -1 k=-1 node=14
+row coal 1588123/20000000 0 cB=1 cE=1 cI=1 cM=1 cO=1 cU=1 cV=1 k=-3/2
+row sand 1588123/20000000 0 k=-3 sB=1 sE=1 sI=1 sM=1 sO=1 sU=1 sV=1
+row silicon 17343227/100000000 0 gB=1 gL=1 gM=1 gN=1 gS=1 gU=1 gV=1 gX=1 k=-1
+row coal-E 3703689/50000000 0 cE=-1 oE=3/2
+row sand-E 3703689/50000000 0 oE=3 sE=-1
+row coal-V 1588143/20000000 0 Vf=3/2 cV=-1
+row sand-V 1588143/20000000 0 Vf=3 sV=-1
+row coal-O 1712981/25000000 0 cO=-1 oO=3/2
+row sand-O 1712981/25000000 0 oO=3 sO=-1
+row coal-B 1712981/25000000 0 cB=-1 oB=3/2
+row sand-B 1712981/25000000 0 oB=3 sB=-1
+row coal-M 3703689/50000000 0 cM=-1 oM=3/2
+row sand-M 3703689/50000000 0 oM=3 sM=-1
+row coal-I 428239/6250000 0 cI=-1 oIc=3/2
+row sand-I 428239/6250000 0 oIs=3 sI=-1
+row inlets-coal 26221937/100000000 0 IDc=1 IEc=1 ILc=1 IVc=1 k=-1/20
+row inlets-sand 26221937/100000000 0 IDs=1 IEs=1 ILs=1 IVs=1 k=-1/10
+row small-coal 27620313/50000000 1 IDc=-1 IVc=-1
+row small-sand 27620313/50000000 1 IDs=-1 IVs=-1
+row sides-E 333333/1000000 0 E=3 eD=-1 eM=-1 oE=-1
+row edge-Ic 10277737/100000000 0 IEc=2 oIc=-1
+row edge-Is 20555473/100000000 0 IEs=2 oIs=-1
+row sides-Ic 1/1000000 0 IEc=3 icD=-1 icM=-1 oIc=-1
+row sides-Is 1/1000000 0 IEs=3 isD=-1 isM=-1 oIs=-1
+row sides-L 26222137/100000000 0 L=3 gL=-1 hL=-1 qL=-1
+row sides-V 17343327/100000000 0 Vf=3 Vo=3 Vs=3 gV=-1 hV=-1 qV=-1
+row front-Vo 1497237/12500000 0 Vo=1 vD=-1 vM=-1
+row sides-Mt 3669999/5000000 0 Mt=12 gM=-1 hM=-1 qM=-1
+row sides-Mr 333333/1000000 0 Mr=12 mD=-1 mM=-1 oM=-1
+row inlet-L 26222037/100000000 0 ILc=-1 ILs=-1 hL=1
+row inlet-V 17343227/100000000 0 IVc=-1 IVs=-1 hV=1
+row inlet-D 3645127/100000000 0 IDc=-1 IDs=-1 aB=1 aO=1
+row sides-DO 192711/625000 0 DO=2 aO=-1 oO=-1 wO=-1 yO=2
+row count-DO 1916619/5000000 0 DO=1 yO=-1
+row in-DO 583381/2500000 0 aO=1 yO=-1
+row sides-DB 48177187/100000000 0 DB=2 aB=-1 bB=-1 nB=-1 tB=-1 yB=2
+row count-DB 3645527/100000000 0 DB=1 yB=-1
+row in-DB 1113299/2500000 0 aB=1 nB=1 yB=-1
+row out-DB 48176987/100000000 0 bB=1 yB=-1
+row ore-DB 192711/625000 0 oB=-1 tB=1
+row silicon-DB 17343327/100000000 0 gB=-1 tB=1
+row w-DB 1/1000000 0 bB=1 wB=-1
+row sides-DS 33333267/100000000 0 DS=2 gS=-1 qS=-1 yS=1
+row count-DS 33333367/100000000 0 DS=1 yS=-1
+row sides-X 999999/2000000 0 X=2 gX=-1 nX=-1
+row need-N 3645127/100000000 0 N=-1 nB=1 nX=1
+row three-N 2716127/50000000 0 N=3 gN=-1
+row three-Us 17343327/100000000 0 Us=3 gU=-1
+row rate-U 1588143/20000000 0 N=11 Uo=11 cU=-1 fuD=-1 fuM=-1 gN=-3/2 sU=-1
+row uD 1/1000000 0 N=4 Uo=4 uD=-1 uM=-1
+row rate-L 533337/100000000 0 L=40 cE=-1 feD=-1 feM=-1 sE=-1
+row rate-Ic 1088891/100000000 0 IEc=30 cI=-1 ficD=-1 ficM=-1
+row rate-Is 1088891/100000000 0 IEs=30 fisD=-1 fisM=-1 sI=-1
+row rate-vD 1088891/100000000 0 fvD=-1 vD=11
+row rate-vM 1/1000000 0 fvM=-1 vM=11
+row rate-Mt 533337/100000000 0 Mt=36 cM=-1 fmD=-1 fmM=-1 sM=-1
+row rate-feD 555553/100000000 0 eD=60 feD=-1
+row rate-fmD 555553/100000000 0 fmD=-1 mD=60
+row through-D 1088791/100000000 0 IDc=30 IDs=30 cB=-1 cO=-1 feD=1 ficD=1 fisD=1 fmD=1 fuD=1 fvD=1 fwD=-1 sB=-1 sO=-1
