@@ -2339,14 +2339,55 @@ def ovens(ps: +List<B.Part>) -> Nat:
     case Con{p, r}:
       Nat.add(bit(glows(p)), ovens(r))
 
-def parts_of(m: B.Plant) -> +List<B.Part>:
-  match m:
-    case B.Plant{ps, feeds}:
-      ps
+# Smelters of a design that have power, as model/Final.bend defines them.
+def lit_ovens(ps: +List<B.Part>) -> Nat:
+  match ps:
+    case Nil{}:
+      0n
+    case Con{B.Oven{True{}, gain, full, near}, r}:
+      1n+lit_ovens(r)
+    case Con{p, r}:
+      lit_ovens(r)
 
-# How many smelters of the design have power.
-def powered(+d: B.Design) -> Nat:
-  ovens(parts_of(B.compile(B.job(d))))
+def lit_plant(p: B.Plant) -> Nat:
+  match p:
+    case B.Plant{parts, feeds}:
+      lit_ovens(parts)
+
+def powered(d: B.Design) -> Nat:
+  +e = d
+  lit_plant(B.compile(B.job(e)))
+
+def lit_is(ps: +List<B.Part>) -> {ovens(ps) == lit_ovens(ps) : Nat}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{p, +r}:
+      match p:
+        case B.Oven{on, gain, full, near}:
+          match on:
+            case True{}:
+              Equal.cong(Nat, Nat, x => 1n+x, ovens(r), lit_ovens(r), lit_is(r))
+            case False{}:
+              lit_is(r)
+        case B.Track{a, b, c, d, e}:
+          lit_is(r)
+        case B.Hub{a}:
+          lit_is(r)
+        case B.Cross{a}:
+          lit_is(r)
+        case B.Span{a, b, c, d, e}:
+          lit_is(r)
+        case B.Gate{a, b, c}:
+          lit_is(r)
+        case B.Lifter{a, b, c}:
+          lit_is(r)
+        case B.Stack{a, b, c}:
+          lit_is(r)
+        case B.Sink{}:
+          lit_is(r)
+        case B.Fixed{}:
+          lit_is(r)
 
 def and_false(b: Bool) -> {False{} == Bool.and(b, False{}) : Bool}:
   match b:
@@ -3266,6 +3307,8 @@ def powered_lit(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +
   +on = {current(pl, B.grid_nodes(grid, B.shift(tiles)), B.grid_of(B.leads(ins, B.shift(tiles), B.tlen(B.shift(tiles))))) : +List<Bool>}
   %ovens_parts(pl, 0n, pl, M.Nominal{}, on, Nil{}) :
     {Nat.is_le(powered(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), _) == True{} : Bool}
+  %lit_is(B.trays(B.has_tray(pl), B.parts(pl, 0n, pl, M.Nominal{}, on, Nil{}), pl, Nil{})) :
+    {Nat.is_le(_, ovens(B.parts(pl, 0n, pl, M.Nominal{}, on, Nil{}))) == True{} : Bool}
   ovens_trays(B.has_tray(pl), B.parts(pl, 0n, pl, M.Nominal{}, on, Nil{}), pl, Nil{})
 
 def poles_up(+m: Nat, +l: Nat, +n: Nat, h: Yes(Nat.is_le(m, l)), y: Yes(Nat.is_le(1n+l, Nat.mul(n, 14n)))) -> Yes(Nat.is_le(F.poles(m), n)):
@@ -4744,6 +4787,25 @@ def ports_all(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, os: +List<P.Outlet>, 
         Pl.and_l(B.outlet_at(B.find(tiles, 0n, x, y), b, x, y, d), B.outlets_ok(more, tiles, b), ov), pick(ins, M.Coal{}, c), pick(ins, M.Sand{}, s))
 
 # ---- The laws ----
+
+def groups_enough(a: Nat, +d: Nat, r: Nat) -> Yes(Nat.is_le(a, Nat.add(Nat.mul(F.groups(a, d, r), 1n+d), r))):
+  match a r:
+    case 0n +r:
+      A.zero_le(r)
+    case 1n++p 0n:
+      %Equal.sym(Nat, Nat.add(Nat.add(d, Nat.mul(F.groups(p, d, d), 1n+d)), 0n), Nat.add(d, Nat.mul(F.groups(p, d, d), 1n+d)),
+        A.add_zero(Nat.add(d, Nat.mul(F.groups(p, d, d), 1n+d)))) : {Nat.is_le(p, _) == True{} : Bool}
+      %A.add_comm(Nat.mul(F.groups(p, d, d), 1n+d), d) : {Nat.is_le(p, _) == True{} : Bool}
+      groups_enough(p, d, d)
+    case 1n++p 1n++q:
+      %Equal.sym(Nat, Nat.add(Nat.mul(F.groups(p, d, q), 1n+d), 1n+q), 1n+Nat.add(Nat.mul(F.groups(p, d, q), 1n+d), q),
+        A.add_succ(Nat.mul(F.groups(p, d, q), 1n+d), q)) : {Nat.is_le(1n+p, _) == True{} : Bool}
+      groups_enough(p, d, q)
+
+# F.poles(m) is (m + 1) / 14 rounded up: with F.groups_le, the least n with m + 1 <= 14 n.
+def poles_enough(+m: Nat) -> Yes(Nat.is_le(1n+m, Nat.mul(F.poles(m), 14n))):
+  %A.add_zero(Nat.mul(F.poles(m), 14n)) : {Nat.is_le(1n+m, _) == True{} : Bool}
+  groups_enough(1n+m, 13n, 0n)
 
 # The floor: four tiles per powered smelter, p for the ports, and a node for
 # every 14 of the powered smelters and the supply, rounded up.
