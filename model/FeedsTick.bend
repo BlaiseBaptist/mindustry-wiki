@@ -359,3 +359,99 @@ def roll_s(cl: CL, +nap: Nat, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr
       move2_s(M.lead(p, sp, li), q, sp, li, c, s, m, pr, t, f)
     case C3{p, q, y}:
       move3_s(M.lead(p, sp, li), q, y, sp, li, c, s, m, pr, t, f)
+
+# The exit belt (cell 3) sells silicon to the sink
+# -------------------------------------------------
+#
+# It reads no cell: on the full Work it only adds to the sold count.
+
+def fw(g: M.Work, k: Nat) -> M.Work:
+  match g:
+    case M.Work{cells, d, td, so, wr, lo}:
+      M.Work{cells, d, td, Nat.add(k, so), wr, lo}
+
+def mw(k: Nat) -> M.Work:
+  M.Work{Nil{}, Nil{}, Nil{}, k, False{}, False{}}
+
+def lift3(g: M.Work, w: M.Work) -> M.Work:
+  match g:
+    case M.Work{cells, d, td, so, wr, lo}:
+      match w:
+        case M.Work{c2, d2, t2, so2, wr2, lo2}:
+          M.Work{cells, d, td, Nat.add(so2, so), Bool.or(wr2, wr), lo}
+
+def lift3m(g: M.Work, x: M.Moved) -> M.Moved:
+  match x:
+    case M.Moved{b, w}:
+      M.Moved{b, lift3(g, w)}
+
+def sink() -> M.Exit:
+  M.Sink{}
+
+def move1_ke(e: Bool, +p: U32, g: M.Work, +k: Nat) ->
+    {M.one.go(M.exits(e, sink(), M.Silicon{}, fw(g, k)), M.Silicon{}, p, fw(g, k)) ==
+     lift3m(g, M.one.go(M.exits(e, sink(), M.Silicon{}, mw(k)), M.Silicon{}, p, mw(k))) : M.Moved}:
+  match e:
+    case True{}:
+      match g:
+        case M.Work{cells, d, td, so, wr, lo}:
+          {==}
+    case False{}:
+      match g:
+        case M.Work{cells, d, td, so, wr, lo}:
+          {==}
+
+def move1_k(+p: U32, g: M.Work, +k: Nat) ->
+    {M.move1(M.Silicon{}, p, sink(), fw(g, k)) == lift3m(g, M.move1(M.Silicon{}, p, sink(), mw(k))) : M.Moved}:
+  move1_ke(U32.is_le(M.one(), p), p, g, k)
+
+def move2_ke(e: Bool, +p: U32, +q: U32, +sp: U32, +li: U32, g: M.Work, +k: Nat) ->
+    {M.two.go(M.exits(e, sink(), M.Silicon{}, fw(g, k)), M.Silicon{}, p, M.Silicon{}, q, sp, li, sink(), fw(g, k)) ==
+     lift3m(g, M.two.go(M.exits(e, sink(), M.Silicon{}, mw(k)), M.Silicon{}, p, M.Silicon{}, q, sp, li, sink(), mw(k))) : M.Moved}:
+  match e:
+    case True{}:
+      match g:
+        case M.Work{cells, d, td, so, wr, lo}:
+          move1_k(M.lead(q, sp, li), M.Work{cells, d, td, so, wr, lo}, 1n+k)
+    case False{}:
+      match g:
+        case M.Work{cells, d, td, so, wr, lo}:
+          {==}
+
+def move2_k(+p: U32, +q: U32, +sp: U32, +li: U32, g: M.Work, +k: Nat) ->
+    {M.move2(M.Silicon{}, p, M.Silicon{}, q, sp, li, sink(), fw(g, k)) ==
+     lift3m(g, M.move2(M.Silicon{}, p, M.Silicon{}, q, sp, li, sink(), mw(k))) : M.Moved}:
+  move2_ke(U32.is_le(M.one(), p), p, q, sp, li, g, k)
+
+def move3_ke(e: Bool, +p: U32, +q: U32, +y: U32, +sp: U32, +li: U32, g: M.Work, +k: Nat) ->
+    {M.three.go(M.exits(e, sink(), M.Silicon{}, fw(g, k)), M.Silicon{}, p, M.Silicon{}, q, M.Silicon{}, y, sp, li, sink(), fw(g, k)) ==
+     lift3m(g, M.three.go(M.exits(e, sink(), M.Silicon{}, mw(k)), M.Silicon{}, p, M.Silicon{}, q, M.Silicon{}, y, sp, li, sink(), mw(k))) : M.Moved}:
+  match e:
+    case True{}:
+      match g:
+        case M.Work{cells, d, td, so, wr, lo}:
+          move2_k(M.lead(q, sp, li), y, sp, li, M.Work{cells, d, td, so, wr, lo}, 1n+k)
+    case False{}:
+      match g:
+        case M.Work{cells, d, td, so, wr, lo}:
+          {==}
+
+def move3_k(+p: U32, +q: U32, +y: U32, +sp: U32, +li: U32, g: M.Work, +k: Nat) ->
+    {M.move3(M.Silicon{}, p, M.Silicon{}, q, M.Silicon{}, y, sp, li, sink(), fw(g, k)) ==
+     lift3m(g, M.move3(M.Silicon{}, p, M.Silicon{}, q, M.Silicon{}, y, sp, li, sink(), mw(k))) : M.Moved}:
+  move3_ke(U32.is_le(M.one(), p), p, q, y, sp, li, g, k)
+
+def roll_k(cl: CL, +nap: Nat, +sp: U32, +li: U32, g: M.Work) ->
+    {M.roll(cload(M.Silicon{}, cl), nap, sp, sink(), li, fw(g, 0n)) ==
+     lift3m(g, M.roll(cload(M.Silicon{}, cl), nap, sp, sink(), li, mw(0n))) : M.Moved}:
+  match cl:
+    case CE{}:
+      match g:
+        case M.Work{cells, d, td, so, wr, lo}:
+          {==}
+    case C1{p}:
+      move1_k(M.lead(p, sp, li), g, 0n)
+    case C2{p, q}:
+      move2_k(M.lead(p, sp, li), q, sp, li, g, 0n)
+    case C3{p, q, y}:
+      move3_k(M.lead(p, sp, li), q, y, sp, li, g, 0n)
