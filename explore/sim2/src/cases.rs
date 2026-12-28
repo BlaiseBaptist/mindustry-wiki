@@ -184,6 +184,17 @@ pub fn random(seed: u64, wide: bool) -> Site {
         }
         place(&mut site, p);
     }
+    if wide && seed % 4 == 0 {
+        for _ in 0..2 + d.below(2) {
+            let p = Place::new(MassDriver, d.below(w + 30) - 10, h + 4 + d.below(20), 0);
+            place(&mut site, p.clone());
+            // Something to fill or empty it.
+            for x in [p.x - 1, p.x + 3] {
+                let block = d.pick(&[Conveyor, Titanium, Router, Unloader, Void, Bridge]);
+                place(&mut site, Place::new(block, x, p.y + d.below(3), 0));
+            }
+        }
+    }
     let n = site.places.len();
     // Shuffle the placement order.
     for i in (1..n).rev() {
@@ -195,10 +206,11 @@ pub fn random(seed: u64, wide: bool) -> Site {
         let others: Vec<(i32, i32)> = site.places.iter().filter(|q| match p.block {
             Bridge => q.block == Bridge && (q.x == p.x || q.y == p.y) && (q.x - p.x).abs() + (q.y - p.y).abs() <= 5,
             Phase => q.block == Phase && (q.x == p.x || q.y == p.y),
+            MassDriver => q.block == MassDriver && (q.x, q.y) != (p.x, p.y),
             Node => q.block.uses_power() || q.block == Node,
             _ => false,
         }).map(|q| (q.x, q.y)).collect();
-        if matches!(p.block, Bridge | Phase) && !others.is_empty() && d.chance(75) {
+        if matches!(p.block, Bridge | Phase | MassDriver) && !others.is_empty() && d.chance(75) {
             site.places[i].to = Some(d.pick(&others));
         }
         if p.block == Node {
@@ -230,6 +242,17 @@ pub fn random(seed: u64, wide: bool) -> Site {
             backs.push((usize::MAX, 0, Place::new(Void, x - D4[r].0, y - D4[r].1, 0)));
         } else {
             site.places.push(Place::new(Void, x, y, 0));
+        }
+    }
+    for i in 0..site.places.len() {
+        if site.places[i].block == MassDriver {
+            if d.chance(90) {
+                site.grid.push(i);
+            }
+            let (x, y) = (site.places[i].x, site.places[i].y);
+            if d.chance(60) {
+                backs.push((i, d.pick(&[SAND, COAL, SILICON]), Place::new(Conveyor, x + 1, y - 1, 1)));
+            }
         }
     }
     for (entry, item, p) in backs {

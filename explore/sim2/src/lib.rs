@@ -8,6 +8,7 @@
 //! for _ in 0..72000 { world.tick(); }
 //! println!("{} silicon", world.delivered(sim2::SILICON));
 //! ```
+mod driver;
 pub mod json;
 pub mod print;
 mod stack;
@@ -98,7 +99,7 @@ impl Block {
             Distributor => 8,
             Overflow | Underflow => 6,
             Unloader => 55,
-            MassDriver => 375,
+            MassDriver => 375, // 125 titanium, 75 silicon, 125 lead, 50 thorium
             Node => 8,
             Void => 0,
         }

@@ -95,6 +95,7 @@ public class Compare implements ApplicationListener {
     boolean run() throws Exception {
         Groups.clear();
         Vars.state.teams = new Teams();
+        Groups.bullet.clear();
         Time.clear(); Time.setInternalTime(0); Time.delta = 1f; Vars.state.tick = 0;
         Vars.world.loadGenerator(160, 160, tiles -> tiles.each((x, y) -> tiles.set(x, y, new Tile(x, y, Blocks.stone, Blocks.air, Blocks.air))));
         Vars.state.rules = new Rules();
@@ -275,6 +276,11 @@ public class Compare implements ApplicationListener {
                 out.add(s.state, s.link == -1 ? 0 : 1, bits(s.cooldown), id(s.lastItem));
                 items(out, b);
                 out.add(b.cdump);
+            } else if (b instanceof MassDriver.MassDriverBuild d) {
+                items(out, b);
+                out.add(d.state.ordinal(), bits(d.rotation), bits(d.reloadCounter), b.cdump);
+                out.add(d.waitingShooters.size);
+                for (Building w : d.waitingShooters) out.add(id(w));
             } else if (b.block == counter) {
                 int[] c = sunk.getOrDefault(b, new int[4]);
                 out.add(c[0], c[1], c[2]);
