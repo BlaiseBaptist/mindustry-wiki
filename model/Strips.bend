@@ -2,6 +2,7 @@ import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Cycle.bend as C
+import ./Final.bend as F
 import ./Game.bend as Game
 import ./Handover.bend as H
 import ./Law.bend as L
@@ -299,3 +300,70 @@ def cut_off(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), +l
     (%b : Service.delivers(~B.Live, ~B.step, ~B.silicon, r, _, n)
      %a : Service.delivers(~B.Live, ~B.step, ~B.silicon, r, B.init(B.Job{_, M.Nominal{}, l}), n)
      full_kept(q, d, n, l, w))))), four)
+
+# ---- In units ----
+# A share of at least 31 units of 0.15 silicon a second (Final.units) needs four smelters.
+
+def both_double(+a: Nat, +pp: Nat, +kk: Nat) ->
+    {Nat.mul(Nat.mul(Nat.mul(30n, kk), Nat.mul(3n, pp)), 2n) == Nat.mul(Nat.mul(Nat.mul(60n, pp), kk), 3n) : Nat}:
+  +z = Nat.mul(pp, kk)
+  +l1 = {Equal.trans(Nat, Nat.mul(Nat.mul(30n, kk), Nat.mul(3n, pp)), Nat.mul(30n, Nat.mul(kk, Nat.mul(3n, pp))), Nat.mul(90n, z), A.mul_assoc(30n, kk, Nat.mul(3n, pp)),
+    (%Equal.sym(Nat, Nat.mul(kk, Nat.mul(3n, pp)), Nat.mul(3n, Nat.mul(kk, pp)), Rate.mul_left(kk, 3n, pp)) : {Nat.mul(30n, _) == Nat.mul(90n, z) : Nat}
+     %A.mul_comm(pp, kk) : {Nat.mul(30n, Nat.mul(3n, _)) == Nat.mul(90n, z) : Nat}
+     Equal.sym(Nat, Nat.mul(90n, z), Nat.mul(30n, Nat.mul(3n, z)), A.mul_assoc(30n, 3n, z)))) :
+    {Nat.mul(Nat.mul(30n, kk), Nat.mul(3n, pp)) == Nat.mul(90n, z) : Nat}}
+  %Equal.sym(Nat, Nat.mul(Nat.mul(30n, kk), Nat.mul(3n, pp)), Nat.mul(90n, z), l1) : {Nat.mul(_, 2n) == Nat.mul(Nat.mul(Nat.mul(60n, pp), kk), 3n) : Nat}
+  %Equal.sym(Nat, Nat.mul(Nat.mul(60n, pp), kk), Nat.mul(60n, z), A.mul_assoc(60n, pp, kk)) : {Nat.mul(Nat.mul(90n, z), 2n) == Nat.mul(_, 3n) : Nat}
+  %A.mul_comm(2n, Nat.mul(90n, z)) : {_ == Nat.mul(Nat.mul(60n, z), 3n) : Nat}
+  %A.mul_comm(3n, Nat.mul(60n, z)) : {Nat.mul(2n, Nat.mul(90n, z)) == _ : Nat}
+  Equal.trans(Nat, Nat.mul(2n, Nat.mul(90n, z)), Nat.mul(180n, z), Nat.mul(3n, Nat.mul(60n, z)),
+    Equal.sym(Nat, Nat.mul(180n, z), Nat.mul(2n, Nat.mul(90n, z)), A.mul_assoc(2n, 90n, z)), A.mul_assoc(3n, 60n, z))
+
+def three_do(+a: Nat, +p: Nat, +c: Rate.Rate, +s: Rate.Rate, +k: Nat, +e: M.Yes(H.ample(Rate.per_tick(Rate.Rate{1n+a, p}), 1n+k, 3n))) ->
+    M.Yes(Nat.is_le(F.units(M.split(F.ask(a, p, c, s), Nat.sub(1n+k, 1n))), 30n)):
+  +top = Nat.mul(Nat.mul(30n, 1n+k), Nat.mul(3n, 1n+p))
+  %Equal.sym(Nat, F.units(M.split(F.ask(a, p, c, s), Nat.sub(1n+k, 1n))), F.ceil(F.units(F.ask(a, p, c, s)), k), F.share_units(a, p, c, s, k)) : M.Yes(Nat.is_le(_, 30n))
+  F.ceil_least(F.units(F.ask(a, p, c, s)), k, 30n, F.ceil_least(Nat.mul(1n+a, 20n), F.thrice(p), Nat.mul(30n, 1n+k),
+    Rate.le_mul_cancel(Nat.mul(1n+a, 20n), top, 1n,
+      (%Equal.sym(Nat, Nat.mul(Nat.mul(1n+a, 20n), 2n), Nat.mul(1n+a, 40n), A.mul_assoc(1n+a, 20n, 2n)) : M.Yes(Nat.is_le(_, Nat.mul(top, 2n)))
+       %Equal.sym(Nat, Nat.mul(top, 2n), Nat.mul(Nat.mul(Nat.mul(60n, 1n+p), 1n+k), 3n), both_double(a, 1n+p, 1n+k)) : M.Yes(Nat.is_le(Nat.mul(1n+a, 40n), _))
+       e))))
+
+def no_if(b: Bool, f: @+e:M.Yes(b) -> Empty) -> {b == False{} : Bool}:
+  match b:
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, f({==}))
+    case False{}:
+      {==}
+
+def share_four(+q: Rate.Request, +n: Nat, +want: H.Wanted(q), +pos: M.Yes(Nat.is_lt(0n, n)), +u: M.Yes(Nat.is_le(31n, F.units(M.split(q, Nat.sub(n, 1n)))))) -> Needs_four(q, n):
+  match q n:
+    case Rate.Request{Rate.Rate{0n, +p}, +c, +s} +n:
+      Empty.absurd(Needs_four(Rate.Request{Rate.Rate{0n, p}, c, s}, n), M.clash(want))
+    case Rate.Request{Rate.Rate{1n++a, +p}, +c, +s} 0n:
+      Empty.absurd(Needs_four(F.ask(a, p, c, s), 0n), M.clash(pos))
+    case Rate.Request{Rate.Rate{1n++a, +p}, +c, +s} 1n++k:
+      no_if(H.ample(Rate.per_tick(Rate.Rate{1n+a, p}), 1n+k, 3n), +e =>
+        M.clash(A.le_trans(31n, F.units(M.split(F.ask(a, p, c, s), Nat.sub(1n+k, 1n))), 30n, u, three_do(a, p, c, s, k, e))))
+
+# ---- What is left of SharedSize's `last` ----
+# A test for one design that the kernel can carry out: a luck and a number of ticks for `fails`.
+
+type Trial is Data:
+  Trial{luck: B.Luck, ticks: Nat}
+
+def tried(+d: B.Design, t: Trial) -> Bool:
+  match t:
+    case Trial{+l, +k}:
+      fails(d, l, k)
+
+def try_fails(+q: Rate.Request, +d: B.Design, +n: Nat, +four: Needs_four(q, n), t: Trial, +e: M.Yes(tried(d, t)), w: L.works(q, d, n)) -> Empty:
+  match t:
+    case Trial{+l, +k}:
+      fails_four(q, d, n, four, l, k, e, w)
+
+# `last` says that no design with a drawing of SharedSize.left_22 works. A test for each such design is
+# all it still needs, for each share of at least 31 units.
+def last_by(+q: Rate.Request, +d: B.Design, +n: Nat, +want: H.Wanted(q), +pos: M.Yes(Nat.is_lt(0n, n)),
+    +u: M.Yes(Nat.is_le(31n, F.units(M.split(q, Nat.sub(n, 1n))))), +t: Trial, +e: M.Yes(tried(d, t)), w: L.works(q, d, n)) -> Empty:
+  try_fails(q, d, n, share_four(q, n, want, pos, u), t, e, w)

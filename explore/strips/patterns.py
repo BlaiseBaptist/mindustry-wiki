@@ -1,7 +1,7 @@
 import re,collections,sys
 def load():
     for l in open(sys.argv[1]):
-        n,rot,t,ex,dry,worst=re.match(r'\((\d), 0\) rot(\d+) \[(.*?)\] (\[\(.*\]) \| dry (\d)/4 worst (\d+)',l).groups()
+        n,rot,t,ex,dry,worst=re.match(r'\((\d), 0\) rot(\d+) \[(.*?)\] (\[\(.*\]) \| dry (\d+)/\d+ worst (\d+)',l).groups()
         ks=re.findall(r'\w+(?:\([^)]*\))?',t)
         ex=[(int(a),int(b),c) for a,b,c in re.findall(r'\((\d), (\d), (\w+(?:\(\d\))?)\)',ex)]
         yield n,int(rot),ks,ex,int(dry),int(worst)
