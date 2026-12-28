@@ -6,6 +6,8 @@
 - `lim K W H [threads] [seconds] [folder]`: the new search. The folder gets one line per finished block of jobs, so a run can be stopped
   and continued. `CUTS` (bits, default 15) switches cuts, `PLACE` picks the placement order, `SHARED=0` keeps the inlets on two blocks.
 - `COMPARE=1 lim K W H`: every print of the uncut filter and every choice of outlets, each simulated alone, against the new search.
+- `ABOVE=1`: any rate above (m - 1) x 1.5 will do, m = smelters - `SPARE`. `DARK=i`: smelter i has no power. `BRUTE=N`: random whole prints
+  simulated without the filter; each that works must pass it. `LAZY=0 STATIC=1 MONO=1`: opening tiles again must never turn yes into no.
 - `lim one DRAWING CJ CS SJ SS`: one tiling with its inlets. `follow`: `sim2 drift`, but it can be continued. `touch.py`: how many smelters can be fed at all.
 
 ## The search
@@ -14,9 +16,9 @@ sim2 runs it with open tiles as `Block::Unknown`. If coal or sand leaves, or sme
 the same happens in every print of the set, and the set is out. If the run asks an open tile ("would you take this item?"), the
 set splits by the answer. A set that passes 14 scenes (neighbour order x supply) with no open tile left is a survivor.
 
-A run counts as failed if (a) coal or sand gets out, (b) the state repeats exactly and a smelter stood still in the period, or
-(c) there is no exact repeat, and in the second half of at least a million ticks the smelters stand still for 1 % or more of the time.
-(c) is a measurement, not a proof; it is counted apart ("stops without exact repeat").
+A run counts as failed if (a) coal or sand gets out, (b) the state repeats exactly and too little silicon is made in the period, or
+(c) there is no exact repeat, and the second half misses 1 % of one smelter in a million ticks, or 10 % in 300,000; with `ABOVE`, the second
+half of 300,000 ticks or more isn't 0.0075 silicon/s better than one smelter fewer would be. (c) is a measurement, not a proof; it is counted apart ("stops without exact repeat").
 
 ## Cuts, each with its reason
 | bit | cut | reason |
@@ -36,3 +38,14 @@ it is the print with an inert tile there; a bridge that is linked to must be of 
   from the start and fall asleep in the same tick, handing the free place on to the last block that was asked.
 - `drift_to` stops at a trap and, if asked, in the tick of the first leak. An unloader beside an `Unknown` stops early if nobody gives.
 - The four test files of explore/sim2 pass.
+
+## Fixed here, also wrong in explore/sat/small
+`ends`: an unlinked bridge end hands nothing to a side a bridge links from. While tiles are open, one in line may become such a bridge, so
+that side can't be counted as an outlet for coal or sand. Before the fix the filter refused `Span(1,99) Belt(1,1) Wild` but not
+`Span(1,99) Belt(1,1) Span(1,0)` (4x3, two smelters, `SPARE=1`).
+
+With smelters to spare, an unloader is a sure source of coal or sand only if it touches more smelters than there are to spare.
+
+## Mass drivers
+Left out: 9 tiles, and one alone accepts nothing (`MassDriver.acceptItem` asks for a valid link, so a second one, 18 tiles). The boxes here have
+at most 13 tiles besides the smelters.
