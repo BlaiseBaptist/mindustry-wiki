@@ -517,7 +517,7 @@ supplies, and drives them to zero. The second pass matters: the first 9x5 and
 | Check | k = 1 to 5 | k = 6 to 10 |
 | --- | --- | --- |
 | Rounded timing (`Nominal`): the state repeats, every smelter at full speed | **all** orders (2, 2, 96, 288, 110,592) | 60 to 200 random orders |
-| Game timing (`Float`), 2 simulated hours | 6 random orders, k = 4 and 5: no loss after 15 minutes | 6 to 40 random orders, k = 7 to 10: no loss after 30 minutes |
+| Game timing (`Float`), 2 simulated hours | 6 random orders: no loss after 15 minutes | 6 to 40 random orders: no loss after 15 minutes, 30 for k = 10 |
 | Real game (server jar), 100 to 300 s | 48 to 96 runs with random orders | 32 to 48 runs with random orders |
 
 A smelter does stand still now and then at the start, while buffers fill. For
