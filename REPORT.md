@@ -1,4 +1,4 @@
-INTERIM (model/FloorSmall.bend under way: the computed column for k = 3, 4, 5 moved into Bend; everything below stands) (branch claude/bend-fable-floor; files: model/Floor.bend, explore/fable-floor/, REPORT.md)
+INTERIM (model/FloorSmall.bend: k = 3 is proved and pushed; k = 4 and k = 5 under way; everything below stands) (branch claude/bend-fable-floor; files: model/Floor.bend, model/FloorSmall.bend, explore/fable-floor/, REPORT.md)
 Model: line omitted on purpose (this session may not put model identifiers in pushed files).
 
 # Floors on area for a print with k running smelters (paper proof: explore/fable-floor/FLOOR.md)
@@ -15,7 +15,7 @@ Model: line omitted on purpose (this session may not put model identifiers in pu
 | k | proved in Bend | computed (port_search.py) | best print, from the coordinator | least area |
 | 1 | 8  | -                               | 4x2 = 8        | 8, exact             |
 | 2 | 12 | -                               | 6x2, 4x3 = 12  | 12, exact            |
-| 3 | 16 | no 8x2 or 4x4; 17 is prime: 18  | 9x2, 6x3 = 18  | 18, exact (computed) |
+| 3 | 18 | (now in Bend)                   | 9x2, 6x3 = 18  | 18, exact            |
 | 4 | 20 | none at 20, 21; 23 is prime: 22 | 6x4 = 24       | 22 or 24             |
 | 5 | 24 | none at 24 to 27: 28            | none sent      | 28 at least          |
 | 6 | 28 | 29 (four helpers needed)        | 7x5 = 35       | 29 to 35             |
@@ -38,9 +38,24 @@ and silicon mixed. I could not exclude it with certain rules and found no print 
     def two_need_twelve(+ps, +a, +b, +c, +s, +o, the arguments of floor_ports for runs [a, b] and
         ports [c, s, o]) -> Yes(Nat.is_le(12n, area(ps)))   # also three_need_sixteen, four_need_twenty
     def ports_with(+k: Nat, p: Nat) -> Nat                  # 4k + p + ceil((k+1)/14)
+## model/FloorSmall.bend (new): the computed column moved into Bend. So far k = 3.
+    def three_need_eighteen(+ps, +a, +b, +d, +c, +s, +o: Game.Tile, +rs: +List<+List<At>>,
+        the eight arguments of F.three_need_sixteen,
+        +belts: P.Yes(Bool.and(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)))),
+        +clear: P.Yes(P.separate([a, b, d, c, s, o])),
+        routed: P.Yes(Nat.is_le(F.sum(ps, F.Belts{}, ps), 3n)) ->
+          P.Yes(served([a, b, d], rs, ps, c, s, o))) -> P.Yes(Nat.is_le(18n, F.area(ps)))
+  `routed` is the only flow fact: IF the print has at most three tiles that move items, coal
+  reaches each running smelter from c, sand from s, and its silicon reaches o, handed from tile to
+  touching tile (`path`: each tile on the way is a tile of ps that moves items and touches the one
+  before; the last touches the smelter). `belts`, `clear` are geometry: ports are 1x1, the six
+  listed tiles do not overlap. Proof: area <= 16 leaves three such tiles (counting), so every tile
+  on a route is a port (a fourth would be a fourth port for floor_ports); then the kernel runs
+  every placement of 3 smelters and 3 ports in every box of 16 tiles, and of 3 smelters in 17.
 ## Verdicts seen (bend 2.0.41, lean 4.34.0, both sha256 as given). No @unsafe, holes or assumed lemmas.
     $BEND model/Floor.bend --verdict                 -> ALL PROOFS CHECK
-    $BEND explore/fable-floor/Prints.bend --verdict  -> ALL PROOFS CHECK
+    $BEND model/FloorSmall.bend --verdict            -> ALL PROOFS CHECK (11 s)
+    $BEND explore/fable-floor/Prints.bend --verdict  -> ALL PROOFS CHECK (uses three_need_eighteen on the 9x2)
 ## Proved, computed, found
 - Proved in Bend: all five laws (counting, and for `floor` the geometry of two smelters per belt).
 - Computed in Bend (Prints.bend, `ported_*`, every argument by `{==}`): footprints of the measured
@@ -51,8 +66,9 @@ and silicon mixed. I could not exclude it with certain rules and found no print 
 ## Assumptions and gaps
 - The laws take the flow and power facts as arguments; FLOOR.md section 8 says why each holds.
   Port tiles are taken to be different tiles, as the correction counts them.
-- Not in Bend: the exclusion of 16 for k = 3 and everything else in the search column; "a tile on
-  the edge touches at most two smelters" (it would add one tile from k = 7 only).
+- `routed` is not derived from per-block rules: Game.Tile has no bridge or unloader. On paper (FLOOR.md 8):
+  with three such tiles each is a port; an unloader or unlinked bridge end takes nothing from outside,
+  so it could only be the outlet, and coal or sand in it would leave the print. Not in Bend: k >= 4 rows.
 - The rate term has no honest tile rate (sorters and gates pass items in the same tick), so
   throughput gives no proved term. P12: the laws are about where tiles stand, so they hold for
   every neighbour order and counter state.
