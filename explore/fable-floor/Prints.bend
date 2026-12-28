@@ -1,6 +1,8 @@
 import Base
 import ../../model/Game.bend as Game
 import ../../model/FloorTight.bend as F
+import ../../model/Arith.bend as A
+import ../../model/FloorSmall.bend as S
 
 # Prints checked against the floor. Each satisfies the arguments of F.floor
 # by computation, so the floor applies to it, and its area is compared with
@@ -410,3 +412,52 @@ def one_ported() -> F.Yes(Nat.is_le(F.ports_with(1n, 3n), F.area(one()))):
 
 def one_ported_tight() -> {F.area(one()) == F.ports_with(1n, 3n) : Nat}:
   {==}
+
+# model/FloorSmall.bend on these footprints.
+
+# In the 4 by 2 each port touches the smelter: the empty route serves.
+def one_served() -> F.Yes(S.served(one_runs(), [[]], one(),
+    Game.Tile{Game.Conveyor{}, 0n, 0n, Game.East{}, []},
+    Game.Tile{Game.Conveyor{}, 0n, 1n, Game.East{}, []},
+    Game.Tile{Game.Conveyor{}, 3n, 0n, Game.East{}, []})):
+  {==}
+
+# A route with a step: from the tile at (0, 1) over the tile at (0, 0).
+def one_route() -> F.Yes(S.path([S.At{0n, 0n}], one(), 1n, 0n, 0n, 1n)):
+  {==}
+
+# The 9 by 2 passes every argument of three_need_eighteen. It has five tiles
+# that move items, so the flow fact asks nothing of it.
+def ported_three_least() -> F.Yes(Nat.is_le(18n, F.area(ported_three()))):
+  S.three_need_eighteen(ported_three(),
+    Game.Tile{Game.Smelter{}, 0n, 0n, Game.East{}, []},
+    Game.Tile{Game.Smelter{}, 4n, 0n, Game.East{}, []},
+    Game.Tile{Game.Smelter{}, 7n, 0n, Game.East{}, []},
+    Game.Tile{Game.Conveyor{}, 2n, 0n, Game.East{}, []},
+    Game.Tile{Game.Conveyor{}, 3n, 0n, Game.South{}, []},
+    Game.Tile{Game.Conveyor{}, 2n, 1n, Game.North{}, []},
+    [], {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==},
+    e => Empty.absurd(F.Yes(S.served(ported_three_runs(), [], ported_three(),
+      Game.Tile{Game.Conveyor{}, 2n, 0n, Game.East{}, []},
+      Game.Tile{Game.Conveyor{}, 3n, 0n, Game.South{}, []},
+      Game.Tile{Game.Conveyor{}, 2n, 1n, Game.North{}, []})), A.false_true(e)))
+
+def ported_three_exact() -> {F.area(ported_three()) == 18n : Nat}:
+  {==}
+
+# The 6 by 4 passes every argument of four_need_twenty_two: its ports stand in
+# the first and last row, and it has seven tiles that move items.
+def ported_four_least() -> F.Yes(Nat.is_le(22n, F.area(ported_four()))):
+  S.four_need_twenty_two(ported_four(),
+    Game.Tile{Game.Smelter{}, 0n, 0n, Game.East{}, []},
+    Game.Tile{Game.Smelter{}, 4n, 0n, Game.East{}, []},
+    Game.Tile{Game.Smelter{}, 2n, 1n, Game.East{}, []},
+    Game.Tile{Game.Smelter{}, 0n, 2n, Game.East{}, []},
+    Game.Tile{Game.Conveyor{}, 3n, 3n, Game.North{}, []},
+    Game.Tile{Game.Conveyor{}, 5n, 3n, Game.East{}, []},
+    Game.Tile{Game.Conveyor{}, 2n, 0n, Game.South{}, []},
+    [], {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}, {==},
+    e => Empty.absurd(F.Yes(S.served(ported_four_runs(), [], ported_four(),
+      Game.Tile{Game.Conveyor{}, 3n, 3n, Game.North{}, []},
+      Game.Tile{Game.Conveyor{}, 5n, 3n, Game.East{}, []},
+      Game.Tile{Game.Conveyor{}, 2n, 0n, Game.South{}, []})), A.false_true(e)))
