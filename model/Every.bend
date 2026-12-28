@@ -2333,7 +2333,9 @@ def best(Works, decide_works, legal_of, q, c):
 def works_legal(+q: Rate.Request, +d: B.Design, +n: Nat, w: L.works(q, d, n)) ->
     M.Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))) & L.works(q, d, n):
   (+ok, runs) = w
-  (ok, (ok, runs))
+  +s = M.split(q, Nat.sub(n, 1n))
+  (M.left(B.legal(d, s), L.enough(L.inlets(d), M.Coal{}, L.use(s, M.Coal{})) && L.enough(L.inlets(d), M.Sand{}, L.use(s, M.Sand{})), ok),
+    (ok, runs))
 
 # Law.works is one instance. With a closed decision
 #   decide_works(q, d, n) -> L.works(q, d, n) | (L.works(q, d, n) -> Empty)
