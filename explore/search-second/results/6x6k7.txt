@@ -1,0 +1,39 @@
+tiling 0: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 2), (2, 4), (4, 0)] has too few smelters that touch a free cell
+tiling 1: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 2), (2, 4), (4, 1)] has too few smelters that touch a free cell
+tiling 2: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 2), (2, 4), (4, 2)] has too few smelters that touch a free cell
+tiling 3: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 2), (3, 4), (4, 0)] has too few smelters that touch a free cell
+tiling 4: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 2), (3, 4), (4, 1)] has too few smelters that touch a free cell
+tiling 5: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 2), (3, 4), (4, 2)] has too few smelters that touch a free cell
+tiling 6: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 2), (4, 0), (4, 4)] has too few smelters that touch a free cell
+tiling 7: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 2), (4, 1), (4, 3)] has too few smelters that touch a free cell
+tiling 8: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 2), (4, 1), (4, 4)] has too few smelters that touch a free cell
+tiling 9: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 2), (4, 2), (4, 4)] has too few smelters that touch a free cell
+tiling 10: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 3), (4, 0), (4, 2)] has too few smelters that touch a free cell
+tiling 11: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 3), (4, 0), (4, 3)] has too few smelters that touch a free cell
+tiling 12: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 3), (4, 0), (4, 4)] has too few smelters that touch a free cell
+tiling 13: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 3), (4, 1), (4, 3)] has too few smelters that touch a free cell
+tiling 14: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 3), (4, 1), (4, 4)] has too few smelters that touch a free cell
+tiling 15: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 3), (4, 2), (4, 4)] has too few smelters that touch a free cell
+tiling 16: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 4), (4, 0), (4, 2)] has too few smelters that touch a free cell
+tiling 17: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 4), (4, 0), (4, 3)] has too few smelters that touch a free cell
+tiling 18: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 4), (4, 0), (4, 4)] has too few smelters that touch a free cell
+tiling 19: [(0, 0), (0, 2), (0, 4), (2, 0), (2, 4), (4, 1), (4, 3)] has too few smelters that touch a free cell
+tiling 20: [(0, 0), (0, 2), (0, 4), (2, 1), (2, 3), (4, 0), (4, 2)] has too few smelters that touch a free cell
+tiling 21: [(0, 0), (0, 2), (0, 4), (2, 1), (2, 3), (4, 0), (4, 3)] has too few smelters that touch a free cell
+tiling 22: [(0, 0), (0, 2), (0, 4), (2, 1), (2, 3), (4, 0), (4, 4)] has too few smelters that touch a free cell
+tiling 23: [(0, 0), (0, 2), (0, 4), (2, 1), (2, 3), (4, 1), (4, 3)] has too few smelters that touch a free cell
+tiling 26: [(0, 0), (0, 2), (0, 4), (2, 2), (3, 0), (3, 4), (4, 2)] has too few smelters that touch a free cell
+tiling 27: [(0, 0), (0, 2), (0, 4), (2, 2), (3, 0), (4, 2), (4, 4)] has too few smelters that touch a free cell
+tiling 28: [(0, 0), (0, 2), (0, 4), (2, 2), (4, 0), (4, 2), (4, 4)] has too few smelters that touch a free cell
+tiling 29: [(0, 0), (0, 2), (1, 4), (2, 0), (2, 2), (3, 4), (4, 1)] has too few smelters that touch a free cell
+tiling 30: [(0, 0), (0, 2), (1, 4), (2, 0), (2, 2), (3, 4), (4, 2)] has too few smelters that touch a free cell
+tiling 31: [(0, 0), (0, 2), (1, 4), (2, 0), (2, 2), (4, 1), (4, 4)] has too few smelters that touch a free cell
+tiling 32: [(0, 0), (0, 2), (1, 4), (2, 0), (2, 2), (4, 2), (4, 4)] has too few smelters that touch a free cell
+tiling 37: [(0, 0), (0, 2), (2, 0), (2, 2), (2, 4), (4, 2), (4, 4)] has too few smelters that touch a free cell
+tiling 38: [(0, 1), (0, 3), (2, 0), (2, 2), (2, 4), (4, 1), (4, 3)] has too few smelters that touch a free cell
+tiling 24: [(0, 0), (0, 2), (0, 4), (2, 1), (3, 4), (4, 0), (4, 2)] solves 2617 cuts [2173, 242, 0, 0, 8, 158] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 25.2s
+tiling 25: [(0, 0), (0, 2), (0, 4), (2, 1), (4, 0), (4, 2), (4, 4)] solves 1563 cuts [1426, 57, 0, 0, 0, 64] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 19.9s
+tiling 33: [(0, 0), (0, 2), (1, 4), (2, 1), (3, 4), (4, 0), (4, 2)] solves 3808 cuts [2910, 394, 0, 0, 16, 424] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 26.5s
+tiling 34: [(0, 0), (0, 2), (1, 4), (2, 2), (3, 0), (3, 4), (4, 2)] solves 4327 cuts [3527, 25, 0, 0, 1, 673] candidates 16 different 16 runs [64, 0, 0, 0] left 0 in 31.7s
+tiling 35: [(0, 0), (0, 2), (1, 4), (2, 2), (3, 0), (4, 2), (4, 4)] solves 2761 cuts [1938, 337, 0, 0, 0, 422] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 15.1s
+tiling 36: [(0, 0), (0, 2), (1, 4), (2, 2), (3, 4), (4, 0), (4, 2)] solves 310 cuts [124, 0, 0, 0, 0, 122] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 0.9s

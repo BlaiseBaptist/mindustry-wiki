@@ -1,0 +1,6 @@
+tiling 0: [(0, 0), (2, 0), (4, 0)] has too few smelters that touch a free cell
+tiling 1: [(0, 0), (2, 0), (5, 0)] has too few smelters that touch a free cell
+tiling 2: [(0, 0), (2, 0), (6, 0)] has too few smelters that touch a free cell
+tiling 5: [(1, 0), (3, 0), (5, 0)] has too few smelters that touch a free cell
+tiling 3: [(0, 0), (3, 0), (5, 0)] solves 358 cuts [261, 0, 0, 0, 0, 61] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 0.7s
+tiling 4: [(0, 0), (3, 0), (6, 0)] solves 352 cuts [254, 41, 0, 0, 0, 41] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 0.9s

@@ -1,0 +1,19 @@
+tiling 0: [(0, 0), (2, 0), (4, 0), (6, 0)] has too few smelters that touch a free cell
+tiling 1: [(0, 0), (2, 0), (4, 0), (7, 0)] has too few smelters that touch a free cell
+tiling 2: [(0, 0), (2, 0), (4, 0), (8, 0)] has too few smelters that touch a free cell
+tiling 3: [(0, 0), (2, 0), (4, 0), (9, 0)] has too few smelters that touch a free cell
+tiling 4: [(0, 0), (2, 0), (5, 0), (7, 0)] has too few smelters that touch a free cell
+tiling 5: [(0, 0), (2, 0), (5, 0), (8, 0)] has too few smelters that touch a free cell
+tiling 6: [(0, 0), (2, 0), (5, 0), (9, 0)] has too few smelters that touch a free cell
+tiling 7: [(0, 0), (2, 0), (6, 0), (8, 0)] has too few smelters that touch a free cell
+tiling 8: [(0, 0), (2, 0), (6, 0), (9, 0)] has too few smelters that touch a free cell
+tiling 9: [(0, 0), (2, 0), (7, 0), (9, 0)] has too few smelters that touch a free cell
+tiling 10: [(0, 0), (3, 0), (5, 0), (7, 0)] has too few smelters that touch a free cell
+tiling 15: [(0, 0), (4, 0), (6, 0), (8, 0)] has too few smelters that touch a free cell
+tiling 16: [(1, 0), (3, 0), (5, 0), (7, 0)] has too few smelters that touch a free cell
+tiling 17: [(1, 0), (3, 0), (5, 0), (8, 0)] has too few smelters that touch a free cell
+tiling 11: [(0, 0), (3, 0), (5, 0), (8, 0)] solves 2257 cuts [1725, 58, 0, 0, 0, 410] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 11.0s
+tiling 12: [(0, 0), (3, 0), (5, 0), (9, 0)] solves 1129 cuts [890, 61, 0, 0, 0, 134] candidates 104 different 104 runs [416, 0, 0, 0] left 0 in 5.8s
+tiling 13: [(0, 0), (3, 0), (6, 0), (8, 0)] solves 2357 cuts [1787, 78, 0, 0, 0, 428] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 10.5s
+tiling 14: [(0, 0), (3, 0), (6, 0), (9, 0)] solves 3090 cuts [2309, 352, 0, 0, 0, 225] candidates 3688 different 3688 runs [13408, 1344, 0, 0] left 0 in 25.1s
+tiling 18: [(1, 0), (3, 0), (6, 0), (8, 0)] solves 2437 cuts [1627, 0, 0, 0, 0, 710] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 8.8s

@@ -13,6 +13,7 @@ mod check;
 mod lp;
 mod model;
 mod proof;
+mod range;
 mod tiling;
 mod trial;
 use cadical_sys::{CaDiCal, Status};
@@ -408,6 +409,17 @@ fn main() {
                 });
             }));
             println!("{name}: {} tilings done, see {path}", to - from);
+        }
+        // range FILE W H K ORDERS TICKS: lines of layouts, as a search leaves them.
+        Some("range") => {
+            let lines: Vec<String> = std::fs::read_to_string(&args[1]).unwrap().lines().filter(|l| l.starts_with("left")).map(|l| l.into()).collect();
+            let next = AtomicUsize::new(0);
+            let (w, h, k, n, ticks) = (num(2), num(3), num(4) as usize, num(5) as u64, num(6) as u64);
+            std::thread::scope(|s| (0..opt("--threads").map_or(4, |v| v.parse().unwrap())).for_each(|_| { s.spawn(|| while let Some(l) = lines.get(next.fetch_add(1, Relaxed)) {
+                let r = range::range(l, w, h, k, n, ticks);
+                let good: Vec<String> = r.iter().filter(|r| r.1 > 0).map(|r| format!("{:.2}:{}", r.0, r.1)).collect();
+                println!("{} of {n} orders | {}", good.join(" "), l.rsplit(": [").next().unwrap());
+            }); }));
         }
         Some("check") => std::thread::scope(|s| args[1..].iter().for_each(|f| { s.spawn(move || println!("{f}: {}", check::print(f))); })),
         Some("random") => std::thread::scope(|s| (0..4).for_each(|i| { let (w, h, k, n) = (num(1), num(2), num(3) as usize, num(4) as u64); let c = args.get(5).map_or(k, |v| v.parse().unwrap()); s.spawn(move || println!("{w}x{h} k={k} of {c}: {:?} tried, excluded, wrongly", check::random(w, h, k, c, 11 + i, n))); })),

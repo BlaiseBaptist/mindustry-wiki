@@ -1,0 +1,6 @@
+tiling 0: [(0, 0), (0, 2), (2, 0), (2, 2), (4, 0), (4, 2)] has too few smelters that touch a free cell
+tiling 1: [(0, 0), (0, 2), (2, 0), (2, 2), (4, 0), (5, 2)] has too few smelters that touch a free cell
+tiling 2: [(0, 0), (0, 2), (2, 0), (2, 2), (5, 0), (5, 2)] has too few smelters that touch a free cell
+tiling 3: [(0, 0), (0, 2), (2, 0), (3, 2), (4, 0), (5, 2)] has too few smelters that touch a free cell
+tiling 4: [(0, 0), (0, 2), (2, 0), (3, 2), (5, 0), (5, 2)] has too few smelters that touch a free cell
+tiling 5: [(0, 0), (1, 2), (2, 0), (3, 2), (4, 0), (5, 2)] has too few smelters that touch a free cell

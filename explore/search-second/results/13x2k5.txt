@@ -1,0 +1,28 @@
+tiling 0: [(0, 0), (2, 0), (4, 0), (6, 0), (8, 0)] has too few smelters that touch a free cell
+tiling 1: [(0, 0), (2, 0), (4, 0), (6, 0), (9, 0)] has too few smelters that touch a free cell
+tiling 2: [(0, 0), (2, 0), (4, 0), (6, 0), (10, 0)] has too few smelters that touch a free cell
+tiling 3: [(0, 0), (2, 0), (4, 0), (6, 0), (11, 0)] has too few smelters that touch a free cell
+tiling 4: [(0, 0), (2, 0), (4, 0), (7, 0), (9, 0)] has too few smelters that touch a free cell
+tiling 5: [(0, 0), (2, 0), (4, 0), (7, 0), (10, 0)] has too few smelters that touch a free cell
+tiling 6: [(0, 0), (2, 0), (4, 0), (7, 0), (11, 0)] has too few smelters that touch a free cell
+tiling 7: [(0, 0), (2, 0), (4, 0), (8, 0), (10, 0)] has too few smelters that touch a free cell
+tiling 8: [(0, 0), (2, 0), (4, 0), (8, 0), (11, 0)] has too few smelters that touch a free cell
+tiling 9: [(0, 0), (2, 0), (4, 0), (9, 0), (11, 0)] has too few smelters that touch a free cell
+tiling 10: [(0, 0), (2, 0), (5, 0), (7, 0), (9, 0)] has too few smelters that touch a free cell
+tiling 11: [(0, 0), (2, 0), (5, 0), (7, 0), (10, 0)] has too few smelters that touch a free cell
+tiling 12: [(0, 0), (2, 0), (5, 0), (7, 0), (11, 0)] has too few smelters that touch a free cell
+tiling 13: [(0, 0), (2, 0), (5, 0), (8, 0), (10, 0)] has too few smelters that touch a free cell
+tiling 14: [(0, 0), (2, 0), (5, 0), (8, 0), (11, 0)] has too few smelters that touch a free cell
+tiling 15: [(0, 0), (2, 0), (5, 0), (9, 0), (11, 0)] has too few smelters that touch a free cell
+tiling 16: [(0, 0), (2, 0), (6, 0), (8, 0), (10, 0)] has too few smelters that touch a free cell
+tiling 17: [(0, 0), (2, 0), (6, 0), (8, 0), (11, 0)] has too few smelters that touch a free cell
+tiling 18: [(0, 0), (3, 0), (5, 0), (7, 0), (9, 0)] has too few smelters that touch a free cell
+tiling 19: [(0, 0), (3, 0), (5, 0), (7, 0), (10, 0)] has too few smelters that touch a free cell
+tiling 20: [(0, 0), (3, 0), (5, 0), (7, 0), (11, 0)] has too few smelters that touch a free cell
+tiling 23: [(0, 0), (3, 0), (6, 0), (8, 0), (10, 0)] has too few smelters that touch a free cell
+tiling 24: [(0, 0), (4, 0), (6, 0), (8, 0), (10, 0)] has too few smelters that touch a free cell
+tiling 25: [(1, 0), (3, 0), (5, 0), (7, 0), (9, 0)] has too few smelters that touch a free cell
+tiling 26: [(1, 0), (3, 0), (5, 0), (7, 0), (10, 0)] has too few smelters that touch a free cell
+tiling 27: [(1, 0), (3, 0), (5, 0), (8, 0), (10, 0)] has too few smelters that touch a free cell
+tiling 21: [(0, 0), (3, 0), (5, 0), (8, 0), (10, 0)] solves 1275 cuts [997, 0, 0, 0, 0, 214] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 5.4s
+tiling 22: [(0, 0), (3, 0), (5, 0), (8, 0), (11, 0)] solves 972 cuts [777, 21, 0, 0, 0, 138] candidates 0 different 0 runs [0, 0, 0, 0] left 0 in 4.5s
