@@ -1,50 +1,50 @@
-from K = 2923 on any one print that fits beats every number of copies
-by the formulas no print holds more than 3380 smelters: k = 3380 needs Some((16384, "box")) tiles, k = 3381 none
+from K = 2943 on any one print that fits beats every number of copies
+by the formulas no print holds more than 3533 smelters: k = 3533 needs Some((16384, "lp")) tiles, k = 3534 none
 
 copies win --set 9=50
-number of copies certain: K = 1-10
-score certain too: K = 1-5,7
-one print wins now, but that is open: K = 
-several copies win among the known prints: K = 11-3380
+number of copies certain: K = 1-9
+score certain too: K = 
+one print wins now, but that is open: K = 10
+several copies win among the known prints: K = 11-3533
 
 copies win --set 9=52
-number of copies certain: K = 1-10
-score certain too: K = 1-5,7
-one print wins now, but that is open: K = 
-several copies win among the known prints: K = 11-3380
+number of copies certain: K = 1-9
+score certain too: K = 
+one print wins now, but that is open: K = 10
+several copies win among the known prints: K = 11-3533
 
 copies win --set 9=54
-number of copies certain: K = 1-10
-score certain too: K = 1-5,7
-one print wins now, but that is open: K = 
-several copies win among the known prints: K = 11-3380
+number of copies certain: K = 1-9
+score certain too: K = 
+one print wins now, but that is open: K = 10
+several copies win among the known prints: K = 11-3533
+
+copies win --strip 11=540
+number of copies certain: K = 1-9,11-3034
+score certain too: K = 
+one print wins now, but that is open: K = 10
+several copies win among the known prints: K = 3035-3533
 
 copies win --strip 11=550
-number of copies certain: K = 1-2978
-score certain too: K = 1-5,7
-one print wins now, but that is open: K = 
-several copies win among the known prints: K = 2979-3380
-
-copies win --strip 11=560
-number of copies certain: K = 1-17,19,21-23,25,27-31,33-35,37,39-41,43,45-47,49,51-53,55,57-61,63-65,67,69-71,73,75-77,79,81-83,85,87-89,91,93-95,97,99-101,103,105,107,109,111,113,115,117,119-121,123,125,127,129-131,.. (2524 in all, the last 2925)
-score certain too: K = 1-5,7
-one print wins now, but that is open: K = 18,20,24,26,32,36,38,42,44,48,50,54,56,62,66,68,72,74,78,80,84,86,90,92,96,98,102,104,106,108,110,112,114,116,118,122,124,126,128,132,.. (401 in all, the last 2922)
-several copies win among the known prints: K = 2926-3380
+number of copies certain: K = 1-9,11-2978
+score certain too: K = 
+one print wins now, but that is open: K = 10
+several copies win among the known prints: K = 2979-3533
 
 copies win --strip 11=600
-number of copies certain: K = 1-16
-score certain too: K = 1-5,7
-one print wins now, but that is open: K = 17-2730
-several copies win among the known prints: K = 2731-3380
+number of copies certain: K = 1-9,11,13,15
+score certain too: K = 
+one print wins now, but that is open: K = 10,12,14,16-2730
+several copies win among the known prints: K = 2731-3533
 
 copies win --strip 11=650
-number of copies certain: K = 1-15
-score certain too: K = 1-5,7
-one print wins now, but that is open: K = 16-2520
-several copies win among the known prints: K = 2521-3380
+number of copies certain: K = 1-9
+score certain too: K = 
+one print wins now, but that is open: K = 10-2520
+several copies win among the known prints: K = 2521-3533
 
-copies win --strip 11=600 --floor 9=500
+copies win --strip 11=600 --floor 5=500
 number of copies certain: K = 1-261,263-273,275-277,279-297,299-301,303-313,315-325,327-333,335-345,347-357,359-361,363-381,383-385,387-393,395-397,399-421,423-445,447-453,455-457,459-465,467-477,479-481,483-501,503-513,515-523,525,527-537,539-541,543-547,549-553,555,557-561,563-565,567-585,587-595,597-603,605-613,615-621,623-625,627,.. (1918 in all, the last 2709)
-score certain too: K = 1-5,7
+score certain too: K = 
 one print wins now, but that is open: K = 262,274,278,298,302,314,326,334,346,358,362,382,386,394,398,422,446,454,458,466,478,482,502,514,524,526,538,542,548,554,556,562,566,586,596,604,614,622,626,628,.. (812 in all, the last 2730)
-several copies win among the known prints: K = 2731-3380
+several copies win among the known prints: K = 2731-3533

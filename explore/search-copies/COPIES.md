@@ -5,14 +5,16 @@ c B(k) 1.2^(c-1), where B(k) is the least area of a print in which k smelters ru
 
 ## 1. What is used about prints
 
-One fact, for every k >= 1: **B(k) >= p k - q** with p = 23361/5000 = 4.6722 and q = 63620441/50000000 =
-1.27240882 (`bound.cert` on claude/bend-window2: exact arithmetic, the rows argued from the game's source).
+One fact, for every k >= 1: **B(k) >= p k - q** with p = 23187/5000 = 4.6374 and q = 45074983/50000000 =
+0.90149966 (`bound/shared.cert`, `python3 bound/check.py bound/shared.cert`: exact arithmetic, the rows argued from the game's source).
+It is the linear program of claude/bend-window2, changed because rule R2 lets one block be the coal and the sand inlet.
+Before R2: p = 4.6722, q = 1.2724. If a shared block carries at most 30/s: p = 4.66041, q = 1.2461 (`shared30.cert`).
 Any other pair with q >= 0 and p > q can be put in below. Nothing is used about layouts, or about A(k) rising.
 
 ## 2. One print wins when it has at most 1.2 p K - 2.4 q tiles
 
 **Theorem.** Let K >= 2. If one print of area a serves K and a <= 1.2 (p K - 2 q), then no number c >= 2 of prints
-beats it, whether the prints are equal or of different sizes. With today's limit: **a <= 5.60664 K - 3.0538**.
+beats it, whether the prints are equal or of different sizes. With today's limit: **a <= 5.56488 K - 2.1636**.
 
 Proof. Let c >= 2 prints have k_1 + .. + k_c >= K smelters. We may take c <= K: with more prints, one can be
 left out and the rest still have K (if K prints with at least one smelter each are kept, they have K), which
@@ -21,26 +23,27 @@ p K - q c, and their score at least f(c) = 1.2^(c-1) (p K - q c). For 2 <= c < K
 
     f(c+1) >= f(c)  <=>  1.2 (p K - q c - q) >= p K - q c  <=>  p K >= q (c + 6),
 
-and c + 6 <= K + 5, so p K >= q (K + 5) is enough: (p - q) K >= 5 q, or 3.39979 K >= 6.36205, true from K = 2.
+and c + 6 <= K + 5, so p K >= q (K + 5) is enough: (p - q) K >= 5 q, or 3.7359 K >= 4.5075, true from K = 2.
 So every score is at least f(2) = 1.2 (p K - 2 q) >= a, the score of the one print, and a tie goes to it. []
 
 model/Whole.bend, `fewer_copies_win_f`, is the case q = 0, checked by the kernel. It has no constant: for f k <= B(k)
-at every k one must take f <= the least (p k - q)/k, which is 3.4 at k = 1, unless small k are given better floors.
+at every k one must take f <= the least (p k - q)/k, which is 3.7 at k = 1, unless small k are given better floors.
 
 **Same for c copies against more** (needed where copies are forced): if c prints of total area T serve K >= c + 1 and
 T <= 1.2 (p K - (c+1) q), no larger number beats them. Same proof, starting at c + 1.
 
 ## 3. What follows for all K
 
-1. **K >= 2923: if one print can serve K at all, one print wins.** Its area is at most 128 * 128 = 16384, and
-   5.60664 * 2923 - 3.0538 = 16385.2.
-2. **K <= 10: one print wins, whatever the open areas are.** Section 2 is too weak for some of these; the program
-   uses the L(k) of the table. Two copies score at least 2.4 L(ceil(K/2)), and every best known area is well below.
-3. **11 <= K <= 2922: decided by one number.** One print wins for certain once it has at most sure(K) tiles
+1. **K >= 2945: if one print can serve K at all, one print wins.** Its area is at most 128 * 128 = 16384, and
+   5.56488 * 2945 - 2.1636 = 16386.4. (2943 by the program, which rounds the limits up to real boxes.)
+2. **K <= 9: one print wins, whatever the open areas are.** Section 2 is too weak for some of these; the program
+   uses the L(k) of the table. Two copies score at least 2.4 L(ceil(K/2)), and no best known area is above that. K = 4 is a tie
+   (24 = 2.4 * 10), which one print wins. K = 10 fails only if five smelters fit in 24 tiles (2 x 24 scores 57.6, one 10x6 60).
+3. **10 <= K <= 2944: decided by one number.** One print wins for certain once it has at most sure(K) tiles
    (results/single.txt; section 2 gives nearly the same for large K), and loses for now while no print of at most
    single(K) tiles is known. Between the two it wins today and the matter stays open.
-4. **A family of a K + b tiles** (all K from some K0) settles every K >= max(K0, (b + 3.0538)/(5.60664 - a)) if a < 5.60664.
-   The 6-tile strip doesn't: 6 > 5.60664. It would with a limit B(k) >= 5 k + b/2.4 for k >= K0/2, because then
+4. **A family of a K + b tiles** (all K from some K0) settles every K >= max(K0, (b + 2.1636)/(5.56488 - a)) if a < 5.56488.
+   The 6-tile strip doesn't: 6 > 5.56488. It would with a limit B(k) >= 5 k + b/2.4 for k >= K0/2, because then
    2.4 B(ceil(K/2)) >= 6 K + b, and three or more score at least 1.44 * 5 K = 7.2 K.
    So 6 tiles a smelter and "at most two copies can never win" meet exactly at the limit 5.
 5. **Among known prints only** one print wins as soon as its area is at most 1.2 d K, d the least known A(k)/k. Today
@@ -65,9 +68,8 @@ for example for every k divisible by 20. So:
 
 Let M be the largest k with a print. For K > M at least ceil(K/M) copies are forced. The number of copies then follows
 section 2's second statement: the least possible number wins if its total is at most 1.2 (p K - (c+1) q), that is about
-5.6 tiles a smelter. M <= 3380: 0.15 k inlet tiles and one outlet must stand on the 508 edge tiles (area alone:
-3506). If silicon can only leave at 11/s a tile (titanium belt outside), M <= 1770; at 40/s, 2700. A pattern of
-6 tiles a smelter ends at 2730. The score grows by 1.2 for every further copy: K = 100 with ten 10x6 scores 3095.8.
+5.56 tiles a smelter. M <= 3533 by area. If every inlet and outlet needs a face of the box for itself (512 faces), M is lower:
+1782 when a face lets out 11 silicon/s (titanium belt outside), 2560 at 30/s, 2720 at 40/s. A pattern of 6 tiles a smelter ends at 2730. The score grows by 1.2 for every further copy: K = 100 with ten 10x6 scores 3095.8.
 
 ## 6. Requests that aren't a multiple of 1.5
 

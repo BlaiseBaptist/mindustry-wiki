@@ -1,0 +1,74 @@
+# Certificate for: area >= rho k + const. Format in BOUND.md, checked by check.py.
+bound 466041/100000 -3894187/3125000
+cost k=4 node=1 L=1 E=1 Vf=1 Vo=1 Vs=1 DO=1 DB=1 DS=1 X=1 Uo=1 Us=1 N=1 IEc=1 IEs=1 IEb=1 Mt=9 Mr=9
+row nodes 142857/2000000 -1 k=-1 node=14
+row coal 4545309/50000000 0 cB=1 cE=1 cI=1 cIb=1 cM=1 cO=1 cU=1 cV=1 k=-3/2
+row sand 1912591/25000000 0 k=-3 sB=1 sE=1 sI=1 sIb=1 sM=1 sO=1 sU=1 sV=1
+row silicon 5779977/25000000 0 gB=1 gL=1 gM=1 gN=1 gS=1 gU=1 gV=1 gX=1 k=-1
+row coal-E 148353/2000000 0 cE=-1 oE=3/2
+row sand-E 1195479/20000000 0 oE=3 sE=-1
+row coal-V 4198687/50000000 0 Vf=3/2 cV=-1
+row sand-V 6957119/100000000 0 Vf=3 sV=-1
+row coal-O 1386689/20000000 0 cO=-1 oO=3/2
+row sand-O 5493191/100000000 0 oO=3 sO=-1
+row coal-B 1386689/20000000 0 cB=-1 oB=3/2
+row sand-B 5493191/100000000 0 oB=3 sB=-1
+row coal-M 720127/50000000 0 cM=-1 oM=3/2
+row coal-I 1386669/20000000 0 cI=-1 oIc=3/2
+row sand-I 5493091/100000000 0 oIs=3 sI=-1
+row coal-Ib 1386669/20000000 0 cIb=-1 oIb=3/2
+row sand-Ib 5493091/100000000 0 oIb=3 sIb=-1
+row inlets-sand 144967/6250000 0 IDb=1 IDs=1 IEb=1 IEs=1 ILb=1 ILs=1 IVb=1 IVs=1 k=-1/10
+row inlets-coal-max 1300021/6250000 1 IDb=-1 IDc=-1 IEb=-1 IEc=-1 ILb=-1 ILc=-1 IVb=-1 IVc=-1 k=1/20
+row small-coal 8783669/20000000 1 IDb=-1 IDc=-1 IVb=-1 IVc=-1
+row small-sand 67038153/100000000 1 IDb=-1 IDs=-1 IVb=-1 IVs=-1
+row sides-E 29058761/100000000 0 E=3 eD=-1 eM=-1 oE=-1
+row edge-Ic 5199809/50000000 0 IEc=2 oIc=-1
+row edge-Is 16478873/100000000 0 IEs=2 oIs=-1
+row edge-Ib 209989/781250 0 IEb=2 oIb=-1
+row sides-Ib 1/125000 0 IEb=3 ibD=-1 ibM=-1 oIb=-1
+row sides-Ic 1/200000 0 IEc=3 icD=-1 icM=-1 oIc=-1
+row sides-Is 1/200000 0 IEs=3 isD=-1 isM=-1 oIs=-1
+row sides-L 2890001/12500000 0 L=3 gL=-1 hL=-1 qL=-1
+row sides-V 11088747/50000000 0 Vf=3 Vo=3 Vs=3 gV=-1 hV=-1 qV=-1
+row front-V 188503/20000000 0 Vo=3 Vs=3 gV=-1
+row front-Vo 1610481/10000000 0 Vo=1 vD=-1 vM=-1
+row sides-Mt 27064317/50000000 0 Mt=12 gM=-1 hM=-1 qM=-1
+row sides-Mr 1080241/50000000 0 Mr=12 mD=-1 mM=-1 oM=-1
+row inlet-L 5779977/25000000 0 ILb=-1 ILc=-1 ILs=-1 hL=1
+row inlet-V 11088697/50000000 0 IVb=-1 IVc=-1 IVs=-1 hV=1
+row into-D 1/250000 0 IDb=1 IDc=1 IDs=1 aB=-1 aO=-1 eD=1 ibD=1 icD=1 isD=1 mD=1 uD=1 vD=1
+row sides-DO 13439921/50000000 0 DO=2 aO=-1 oO=-1 wO=-1 yO=2
+row count-DO 46240217/100000000 0 DO=1 yO=-1
+row in-DO 3759783/50000000 0 aO=1 yO=-1
+row sides-DB 999999/2000000 0 DB=2 aB=-1 bB=-1 nB=-1 tB=-1 yB=2
+row in-DB 200001/400000 0 aB=1 yB=-1
+row out-DB 199999/400000 0 bB=1 yB=-1
+row ore-DB 13439921/50000000 0 oB=-1 tB=1
+row silicon-DB 2890001/12500000 0 gB=-1 tB=1
+row w-DB 1/1000000 0 bB=1 wB=-1
+row sides-DS 33333267/100000000 0 DS=2 gS=-1 qS=-1 yS=1
+row count-DS 33333367/100000000 0 DS=1 yS=-1
+row sides-X 999999/2000000 0 X=2 gX=-1 nX=-1
+row need-N 14225897/50000000 0 N=-1 nB=1 nX=1
+row three-N 9483931/100000000 0 N=3 gN=-1
+row three-Us 2890001/12500000 0 Us=3 gU=-1
+row rate-U 4545359/50000000 0 N=11 Uo=11 cU=-1 fuD=-1 fuM=-1 gN=-3/2 sU=-1
+row uD 1/200000 0 N=4 Uo=4 uD=-1 uM=-1
+row rate-L 765997/100000000 0 L=40 cE=-1 feD=-1 feM=-1 sE=-1
+row rate-E 213727/100000000 0 E=60 cE=-1 feD=-1 feM=-1 sE=-1
+row rate-Ic 2157373/100000000 0 IEc=30 cI=-1 ficD=-1 ficM=-1
+row rate-Is 2157373/100000000 0 IEs=30 fisD=-1 fisM=-1 sI=-1
+row rate-Ib 2157373/100000000 0 IEb=30 cIb=-1 fibD=-1 fibM=-1 sIb=-1
+row rate-vD 366007/25000000 0 fvD=-1 vD=11
+row rate-vM 1/1000000 0 fvM=-1 vM=11
+row rate-Mt 6957119/100000000 0 Mt=36 cM=-1 fmD=-1 fmM=-1 sM=-1
+row rate-feD 30269/6250000 0 eD=60 feD=-1
+row rate-fmD 9/25000 0 fmD=-1 mD=60
+row rate-feM 484311/100000000 0 eM=60 feM=-1
+row rate-ficM 13/100000000 0 ficM=-1 icM=30
+row rate-fisM 13/100000000 0 fisM=-1 isM=30
+row rate-fibM 3/25000000 0 fibM=-1 ibM=60
+row rate-fuM 9/25000000 0 fuM=-1 uM=11
+row through-D 2157273/100000000 0 IDb=60 IDc=30 IDs=30 cB=-1 cO=-1 feD=1 fibD=1 ficD=1 fisD=1 fmD=1 fuD=1 fvD=1 fwD=-1 sB=-1 sO=-1
+row through-M 138669/20000000 0 ILb=60 ILc=30 ILs=30 IVb=60 IVc=30 IVs=30 cE=-1 cM=-1 cV=-1 feD=-1 fibM=1 ficM=1 fisM=1 fmD=-1 fuM=1 fvD=-1 fwD=1 sE=-1 sM=-1 sV=-1

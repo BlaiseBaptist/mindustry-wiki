@@ -167,10 +167,10 @@ fn different_sizes() {
 
 #[test]
 fn limits_by_trying_every_box() {
-    for k in (1..200u64).chain((200..3400).step_by(97)).chain(3370..3390) {
-        let ports = k.div_ceil(20) + k.div_ceil(10) + 1;
-        // 4.6722 k - 1.27240882, in units of 1e-8, and the count of model/Floor.bend.
-        let fits = |a: u64| a as i64 * 100_000_000 >= 467_220_000 * k as i64 - 127_240_882 && a >= 4 * k + ports + (k + 1).div_ceil(14);
+    for k in (1..200u64).chain((200..3500).step_by(97)).chain(3500..3540) {
+        let ports = k.div_ceil(10);
+        // 4.6374 k - 0.90149966, in units of 1e-8, and plain counting.
+        let fits = |a: u64| a as i64 * 100_000_000 >= 463_740_000 * k as i64 - 90_149_966 && a >= 4 * k + ports + (k + 1).div_ceil(14);
         let mut least: Option<u64> = None;
         for w in 2..=128u64 {
             for h in 2..=128u64 {

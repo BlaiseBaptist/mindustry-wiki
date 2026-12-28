@@ -1,14 +1,14 @@
 K | copies x k | tiles each | score | total cost | copies | area | c copies of k win if B(k) <= t (c: k: t)
-1 | 1 x 1 | 8 | 8 | 66 | certain | least | -
-2 | 1 x 2 | 12 | 12 | 129 | certain | least | -
-3 | 1 x 3 | 18 | 18 | 191 | certain | least | -
-4 | 1 x 4 | 24 | 24 | 335 | certain | least | -
-5 | 1 x 5 | 28 | 28 | 442 | certain | least | -
+1 | 1 x 1 | 8 | 8 | 66 | certain | open | -
+2 | 1 x 2 | 12 | 12 | 129 | certain | open | -
+3 | 1 x 3 | 18 | 18 | 191 | certain | open | -
+4 | 1 x 4 | 24 | 24 | 335 | certain | open | -
+5 | 1 x 5 | 28 | 28 | 442 | certain | open | -
 6 | 1 x 6 | 35 | 35 | 504 | certain | open | -
-7 | 1 x 7 | 40 | 40 | 667 | certain | least | -
+7 | 1 x 7 | 40 | 40 | 667 | certain | open | -
 8 | 1 x 8 | 45 | 45 | 804 | certain | open | -
 9 | 1 x 9 | 50 | 50 | 870 | certain | open | -
-10 | 1 x 10 | 60 | 60 | 999 | certain | open | -
+10 | 1 x 10 | 60 | 60 | 999 | OPEN | open | 2: 5: 24
 11 | 11 x 1 | 8 | 544.8728.. | 726 | OPEN | open | 1: 11: 544
 12 | 2 x 6 | 35 | 84 | 1008 | OPEN | open | 1: 12: 84
 13 | 13 x 1 | 8 | 927.2744.. | 858 | OPEN | open | 1: 13: 927
@@ -22,7 +22,7 @@ K | copies x k | tiles each | score | total cost | copies | area | c copies of k
 21 | 3 x 7 | 40 | 172.8 | 2001 | OPEN | open | 1: 21: 172
 22 | 11 x 2 | 12 | 817.3092.. | 1419 | OPEN | open | 1: 22: 817; 2: 11: 340
 23 | 23 x 1 | 8 | 10157.9304.. | 1518 | OPEN | open | 1: 23: 10157
-24 | 3 x 8 | 45 | 194.4 | 2412 | OPEN | open | 1: 24: 194; 2: 12: 81
+24 | 3 x 8 | 45 | 194.4 | 2412 | OPEN | open | 1: 24: 194; 2: 12: 81; 4: 6: 28
 25 | 5 x 5 | 28 | 290.304 | 2210 | OPEN | open | 1: 25: 290
 26 | 13 x 2 | 12 | 1390.9116.. | 1677 | OPEN | open | 1: 26: 1390; 2: 13: 579
 27 | 3 x 9 | 50 | 216 | 2610 | OPEN | open | 1: 27: 216
@@ -38,8 +38,8 @@ K | copies x k | tiles each | score | total cost | copies | area | c copies of k
 37 | 37 x 1 | 8 | 209805.3549.. | 2442 | OPEN | open | 1: 37: 209805
 38 | 19 x 2 | 12 | 6070.1199.. | 2451 | OPEN | open | 1: 38: 6070; 2: 19: 2529
 39 | 13 x 3 | 18 | 2086.3675.. | 2483 | OPEN | open | 1: 39: 2086; 3: 13: 482
-40 | 4 x 10 | 60 | 414.72 | 3996 | OPEN | open | 1: 40: 414; 2: 20: 172
-number of copies certain: K = 1-10
-score certain too: K = 1-5,7
-one print wins now, but that is open: K = 
+40 | 4 x 10 | 60 | 414.72 | 3996 | OPEN | open | 1: 40: 414; 2: 20: 172; 5: 8: 39
+number of copies certain: K = 1-9
+score certain too: K = 
+one print wins now, but that is open: K = 10
 several copies win among the known prints: K = 11-40

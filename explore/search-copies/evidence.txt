@@ -1,5 +1,6 @@
 # git blob (first 12 digits) | accepted, sampled or rejected | why
-# accepted: sim2 drift, 10^10 ticks, every neighbour order and counter start, five supplies, direct and by belt.
+# accepted: sim2 drift, 10^10 ticks, every neighbour order and counter start, five supplies, direct and by belt. The later rule R1
+# (every supply up to a full inlet) is tested apart, see results/supply-range.txt.
 # sampled: full speed in the real game or in random orders only. A file that isn't listed is not used.
 e9508518d8e2 | accepted | k=1, drift run here
 c5cba1c758ca | accepted | k=2, drift run here and on bend-blocks

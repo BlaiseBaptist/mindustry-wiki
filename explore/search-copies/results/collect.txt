@@ -1,4 +1,4 @@
-table.txt: known prints for 10 sizes, limits up to k = 3380
+table.txt: known prints for 10 sizes, limits up to k = 3533
 not in evidence.txt, no worse than the table: k = 1, 8 tiles, 2x4 15af891ae737 claude/bend-sat2:explore/sat/prints/k1-2x4-exact.json
 not in evidence.txt, no worse than the table: k = 1, 8 tiles, 4x2 a009918bd120 claude/bend-tricks:tests/fixtures/banks/tricks/k1-4x2.json
 not in evidence.txt, no worse than the table: k = 2, 12 tiles, 4x3 ffa54435cbea claude/bend-tricks:tests/fixtures/banks/tricks/armored-inlet.json

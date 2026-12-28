@@ -1,11 +1,44 @@
-# k | L(k) | where it comes from. All computed or counted by others, none proved for every print in Bend
-# except k = 1, 2, 3 (Floor.bend and FloorSmall.bend of claude/bend-fable-floor, whose facts about flow are arguments).
-# Used only where it is above the formulas of src/limit.rs.
-1 | 8 | counted
-2 | 12 | counted
-3 | 18 | counted (bend-fable-floor)
-4 | 24 | search (bend-sat2), 22 by every order of 136 candidates (bend-blocks)
-5 | 28 | search (bend-sat2, bend-fable-floor)
-6 | 34 | search (bend-sat2), 8x4 by filter and simulation
-7 | 40 | search (bend-sat2), 36 and 38 by filter and simulation
-8 | 42 | search (bend-sat2)
+# k | L(k) | where it comes from. Used only where it is above the formulas of src/limit.rs.
+# `whole`: python3 bound/make.py --table 40, the linear program of bound/ in whole numbers. Computed in floating point by
+# HiGHS, no certificate. All exhaustive searches so far (bend-sat2, bend-fable-floor, bend-blocks) assume that coal inlet, sand inlet and
+# outlet are different tiles. Rule R2 (28 December) allows one tile for two of them, so none of them is used here.
+1 | 6 | whole
+2 | 10 | whole
+3 | 16 | whole
+4 | 20 | whole
+5 | 24 | whole
+6 | 28 | whole
+7 | 34 | whole
+8 | 38 | whole
+9 | 42 | whole
+10 | 46 | whole
+11 | 52 | whole
+12 | 56 | whole
+13 | 62 | whole
+14 | 66 | whole
+15 | 72 | whole
+16 | 76 | whole
+17 | 80 | whole
+18 | 84 | whole
+19 | 90 | whole
+20 | 94 | whole
+21 | 98 | whole
+22 | 102 | whole
+23 | 108 | whole
+24 | 112 | whole
+25 | 116 | whole
+26 | 120 | whole
+27 | 126 | whole
+28 | 132 | whole
+29 | 136 | whole
+30 | 140 | whole
+31 | 146 | whole
+32 | 150 | whole
+33 | 154 | whole
+34 | 158 | whole
+35 | 164 | whole
+36 | 168 | whole
+37 | 172 | whole
+38 | 176 | whole
+39 | 182 | whole
+40 | 186 | whole
