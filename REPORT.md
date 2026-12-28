@@ -31,8 +31,8 @@ So the model's 4x2 never does anything the short machine does not, tick for tick
 ## Not proved (what remains for the task)
 - `T.tireless(~Run, ~mstep, ~mdial, run0(M.Float{}, l, cn, cd, sn, sd), 1n)` for supplies at or above 1.5 coal/s and
   3 sand/s: the bounded potential itself. tireless_4x2 turns it into the theorem asked for. It needs, on the short
-  machine: the outlet never fills the smelter (m < 10), and for each inlet line that the next item reaches the
-  smelter before the stock runs out (belt positions against craft progress), also once belts and backlog are full.
+  machine: explore/fable-whole/fourruns/INVARIANT.md states the invariant I intend to prove (deadlines per belt item
+  against craft progress; bound 68 lost ticks). Tested, not proved: sim/ghost.py, 60 random supplies, no violation.
 - That the 4x2 never faults (lost update loop); the 4x3 on the tick model (gate, armored belt): not started.
 - No algorithm and no optimality proof for every request.
 
