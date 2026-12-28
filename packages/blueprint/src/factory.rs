@@ -15,6 +15,11 @@
 //! layout shares configs with, and `factory` copies the changed links back into the closure's
 //! copy of that option (see [`DeferredTileFallback::shares`]).
 
+mod dense;
+mod memo;
+mod mixed;
+mod strips;
+
 use std::cell::{Cell as StdCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -25,23 +30,27 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::consts::{
-    BUS_MAX, BUS_MAX_PHASE, DUCT_MAX, PHASE, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_IMPORT_MAX, SCHEM_MAX,
+    BUS_MAX, BUS_MAX_PHASE, DIRS, DUCT_MAX, PHASE, PIPE_MAX, PIPE_MAX_EXTERNAL, SCHEM_IMPORT_MAX, SCHEM_MAX, SERPULO_BRIDGE,
+    SIDES,
 };
+use crate::contacts::{feeder_touches_crafter, raw_reaches_outlet};
 use crate::fixtures::{arg, arg_or_default, block_power, encode};
-use crate::hub_anneal::hub_anneal_pack;
-use crate::hub_ports::{attach_input_vaults, run_nn_packer};
+use crate::hub_flow::{contested, starves};
+use crate::hub_ports::{attach_input_vaults, STRICT};
 use crate::js::{self, Truthy};
-use crate::layout::layout;
 use crate::minimize_phases::minimize_phases;
-use crate::pack_inlets::{inlets_packed, pack_inlets};
+use crate::pack_inlets::{inlets_packed, pack_inlets, single_inlets};
 use crate::plan::{direct_ports, feed};
 use crate::registry::Outcome;
+use crate::shrink::shrink;
 use crate::tile_copies::tile_copies;
 use crate::types::{
     FactoryOpts, Fed, FedProduct, FeedOpts, HubOpts, Lay, LayoutArgs, Overdrive, Plan, Rates, Stage, TileCopiesOpts,
-    TiledLay,
+    TiledLay, Tile,
 };
-use crate::unit_tree::unit_tree_pack;
+use crate::unit_modules::{lay_row, modules, row_size, rows, single_rows, Row};
+use crate::unit_tree::{domed_copies, domed_t5, unit_tree_pack};
+use memo::Memo;
 
 /// `factory`/`factoryCore` result: `Err(why)` is the JS `{ why }`.
 ///
@@ -214,6 +223,11 @@ fn lay_of(r: Result<Option<Lay>, String>) -> Result<Lay, String> {
     r?.ok_or_else(|| "Cannot read properties of undefined (reading 'width')".to_string())
 }
 
+/// Releases whose recipes and transport the hand-checked layouts were simulated on.
+fn verified_version(version: &str) -> bool {
+    ["160.8", "160.9"].contains(&version)
+}
+
 fn area(l: &Lay) -> i32 {
     l.width * l.height
 }
@@ -228,6 +242,17 @@ fn machine_area(fed: &Fed) -> f64 {
             None => s.count * (s.size * s.size) as f64,
         })
         .sum()
+}
+
+/// A hub keeps one part-full inlet per item. Phase fabric alone has its own purpose-built banks and
+/// is left to them. Pulverizer copies join through their own tiled export, which needs the packed hub.
+fn one_inlet_hub(lay: Lay, fed: &Fed) -> Option<Lay> {
+    if let [only] = fed.stages.as_slice() {
+        if only.block == "phase-weaver" || only.block == "pulverizer" {
+            return Some(lay);
+        }
+    }
+    single_inlets(lay)
 }
 
 fn fits_schem(l: &Lay) -> bool {
@@ -251,12 +276,76 @@ fn better(a: &FactoryOut, b: &FactoryOut) -> bool {
 
 /// An armored inlet feeding a hub sustains 10 items/s, not the 11/s of a
 /// bridge chain. Reject overloaded candidates before comparing placements.
-fn hub_inputs_fit(lay: &Lay) -> bool {
+fn hub_inputs_fit(lay: &Lay, fed: &Fed) -> bool {
     lay.ports
         .items
         .values()
         .flatten()
         .all(|port| port.block != "armored-conveyor" || port.rate <= 10.0 + 1e-9)
+        && (!STRICT.get() || !contested(fed) && {
+            // Judge what is exported: minimizing rewrites some of the packer's bridges.
+            let mut lay = lay.clone();
+            minimize_phases(&mut lay, BUS_MAX);
+            hub_ends_deliver(&lay) && !feeder_touches_crafter(&lay)
+        })
+}
+
+/// A chain's last bridge only unloads into a neighbor that takes items, never back toward a sender.
+fn hub_ends_deliver(lay: &Lay) -> bool {
+    let bridge = |t: &Tile| t.block == PHASE || t.block == SERPULO_BRIDGE;
+    let mut at = HashMap::new();
+    for t in &lay.tiles {
+        let lo = js::lo(t.size);
+        for x in 0..t.size {
+            for y in 0..t.size {
+                at.insert([t.x - lo + x, t.y - lo + y], t);
+            }
+        }
+    }
+    let mut senders: HashMap<[i32; 2], Vec<[i32; 2]>> = HashMap::new();
+    for t in lay.tiles.iter().filter(|t| bridge(t)) {
+        if let Some([dx, dy]) = t.point() {
+            let side = [-dx.signum(), -dy.signum()];
+            senders.entry([t.x + dx, t.y + dy]).or_default().push(side);
+        }
+    }
+    // An OUT on the side a link arrives from never gets an item.
+    let faces_sender = |p: &crate::types::ProductPort| {
+        let side = SIDES.iter().position(|s| *s == p.side).map(|d| DIRS[d]);
+        at.get(&p.at).is_some_and(|t| bridge(t) && t.point().is_none())
+            && senders.get(&p.at).is_some_and(|from| from.iter().any(|d| Some(*d) == side))
+    };
+    if lay.ports.products.values().flat_map(|p| p.outlets_or_self()).any(faces_sender) {
+        return false;
+    }
+    let exits: Vec<[i32; 2]> = lay
+        .ports
+        .products
+        .values()
+        .flat_map(|p| p.outlets_or_self())
+        .map(|p| p.at)
+        .chain(lay.ports.excess)
+        .chain(lay.ports.byproducts.iter().map(|b| b.at))
+        .collect();
+    lay.tiles.iter().filter(|t| bridge(t) && t.point().is_none()).all(|end| {
+        let pos = [end.x, end.y];
+        let Some(from) = senders.get(&pos).filter(|_| !exits.contains(&pos)) else {
+            return true;
+        };
+        DIRS.iter().filter(|d| !from.iter().any(|f| f == *d)).any(|&[dx, dy]| {
+            at.get(&[end.x + dx, end.y + dy]).is_some_and(|n| {
+                if n.block.starts_with("power-node") || n.block == "unloader" {
+                    false
+                } else if bridge(n) {
+                    n.point().is_some_and(|[x, y]| [x.signum(), y.signum()] != [-dx, -dy])
+                } else if n.block.ends_with("conveyor") {
+                    DIRS[n.rot as usize] != [-dx, -dy]
+                } else {
+                    true
+                }
+            })
+        })
+    })
 }
 
 /// `x?.length` truthy.
@@ -287,6 +376,7 @@ fn counts_small(fed: &Fed) -> bool {
 /// fields are set: every base they are spread over has the layout defaults for the others.
 #[derive(Clone, Copy, Default)]
 struct Profile {
+    inset_routes: bool,
     banked_lanes: bool,
     compact: bool,
     fold: i32,
@@ -336,6 +426,7 @@ impl Profile {
     }
 
     fn apply(&self, a: &mut LayoutArgs) {
+        a.inset_routes = self.inset_routes;
         if self.banked_lanes {
             a.banked_lanes = true;
         }
@@ -367,10 +458,18 @@ impl Profile {
 }
 
 // --- factoryCore -------------------------------------------------------------------------------
+#[path = "domed_t4.rs"]
+mod domed_t4;
+mod open_t5;
+
 
 /// factoryCore's closure state.
 struct Core {
     ctx: Rc<FactoryCtx>,
+    /// Whether the paired-row, wet-bank and generator-bank layouts may replace others.
+    banks: bool,
+    /// One of them did, so this search may differ from one without them.
+    banked: bool,
     erekir: bool,
     /// Serpulo logistics alone don't imply Serpulo-only recipes.
     serpulo_only: bool,
@@ -389,6 +488,7 @@ struct Core {
     deep_bank: Vec<String>,
     deep_bank_tries: u32,
     why: Option<String>,
+    memo: Rc<Memo>,
 }
 
 impl Core {
@@ -397,6 +497,209 @@ impl Core {
             optimize_grid: self.serpulo_only,
             ..LayoutArgs::from_fed(fed)
         }
+    }
+
+    // Like the T4 module, this runs after the search.
+    fn prefer_weaver_bank(&self, winner: FactoryOut) -> FactoryOut {
+        let FactoryCtx { plan, opts } = self.ctx.as_ref();
+        if !self.combine
+            || self.erekir
+            || self.fueled
+            || opts.input_vault
+            || opts.generation.is_some()
+            || plan.lines.len() != 1
+            || plan.lines[0].block != "phase-weaver"
+            || !plan.credits.is_empty()
+            || winner.copies > 64.0
+        {
+            return winner;
+        }
+        let mut best = None;
+        for n in 1..=(winner.copies as i32 + 6).min(64) {
+            let copies = n as f64;
+            let Ok(fed) = self.sized(copies, 1.0, None) else {
+                continue;
+            };
+            if fed.why.is_some() || fed.stages.len() != 1 || fed.stages[0].count > 8.0 {
+                continue;
+            }
+            if fed.stages[0].count < 2.0 {
+                break;
+            }
+            let mut args = LayoutArgs::from_fed(&fed);
+            args.overdrive = self.overdrive.clone();
+            args.phase = true;
+            let Some(lay) = crate::layout::compact_row(&args).and_then(single_inlets).filter(fits_schem) else {
+                continue;
+            };
+            let candidate = FactoryOut::new(fed, lay, copies);
+            if area(&candidate.lay) as f64 * copies <= area(&winner.lay) as f64 * winner.copies
+                && better(&candidate, best.as_ref().unwrap_or(&winner))
+            {
+                best = Some(candidate);
+            }
+        }
+        let Some(mut bank) = best else { return winner };
+        // Keep an existing one-schematic export if the new copies cannot join.
+        if winner.copies == 1.0 && bank.copies > 1.0 {
+            let mut single = bank.lay.clone();
+            minimize_phases(&mut single, BUS_MAX / bank.copies);
+            if tile_copies(&single, bank.copies, &TileCopiesOpts::default()).is_none() {
+                return winner;
+            }
+        }
+        // An older bank may itself need its alternate wiring to tile.
+        // Do not replace that fallback with an untileable primary layout.
+        if winner.copies > 1.0 {
+            let mut original = winner.lay.clone();
+            minimize_phases(&mut original, BUS_MAX / winner.copies);
+            bank.tile_fallback = if tile_copies(&original, winner.copies, &TileCopiesOpts::default()).is_some() {
+                // A single placement needs no tiled alternative. Retain the
+                // existing export rather than changing its copy semantics.
+                if bank.copies == 1.0 {
+                    return winner;
+                }
+                Some(TileFallback::Ready(TiledLay {
+                    lay: original,
+                    copies: winner.copies,
+                }))
+            } else {
+                winner.tile_fallback
+            };
+        }
+        bank
+    }
+
+    /// Replace the winner with a checked hand-off module when that saves tiles without a worse
+    /// placement score. Like the weaver bank, this runs after the search so it cannot move it.
+    fn prefer_unit_module(&self, winner: FactoryOut) -> FactoryOut {
+        let FactoryCtx { plan, opts } = self.ctx.as_ref();
+        if !self.combine
+            || !self.serpulo_only
+            || self.no_excess
+            || self.overdrive.is_some()
+            || opts.input_vault
+            || opts.generation.is_some()
+            || !opts.game_version.as_deref().is_some_and(verified_version)
+            || plan.unit_lanes.len() != 1
+            || plan.targets.len() != 1
+            || !plan.tail.is_empty()
+            || !plan.credits.is_empty()
+            || plan
+                .lines
+                .iter()
+                .any(|s| !["silicon-smelter", "graphite-press", "kiln"].contains(&s.block.as_str()))
+        {
+            return winner;
+        }
+        let res = &plan.unit_lanes[0].res;
+        let Some(&rate) = plan.targets.get(res) else {
+            return winner;
+        };
+        let tiles = |f: &FactoryOut| area(&f.lay) as f64 * f.copies;
+        let mut best: Option<FactoryOut> = None;
+        let modules = modules(res);
+        // `extra` rows are single big modules; they only count when no inlet needs merging.
+        let mut all: Vec<(f64, Row, bool)> = rows(&modules, rate).into_iter().map(|(c, r)| (c, r, false)).collect();
+        all.extend(single_rows(&modules, rate).into_iter().map(|(c, r)| (c, r, true)));
+        let size = |(c, r, _): &(f64, Row, bool)| {
+            let (w, h) = row_size(r);
+            f64::from(w * h) * c
+        };
+        all.sort_by(|a, b| size(a).total_cmp(&size(b)).then(a.0.total_cmp(&b.0)));
+        for (copies, row, extra) in all {
+            let (w, h) = row_size(&row);
+            let total = f64::from(w * h) * copies;
+            // Rows come least tiles first, so nothing later can save any. Past 64 copies the
+            // search itself stops comparing placement scores.
+            if total > tiles(best.as_ref().unwrap_or(&winner)) {
+                break;
+            }
+            if copies > 64.0 && copies > winner.copies {
+                continue;
+            }
+            let Some(candidate) = self.sized(copies, 1.0, None).ok().and_then(|fed| {
+                let raw = lay_row(&row, &fed)?;
+                if extra && !inlets_packed(&raw) {
+                    return None;
+                }
+                let lay = single_inlets(raw)?;
+                Some(FactoryOut::new(fed, lay, copies))
+            }) else {
+                continue;
+            };
+            let fits = copies > 64.0 || !better(&winner, &candidate);
+            // Among rows the incumbent's score allows, the fewest tiles wins.
+            let smaller = |b: &FactoryOut| {
+                if !extra {
+                    return better(&candidate, b);
+                }
+                (tiles(&candidate), candidate.copies) < (tiles(b), b.copies) || tiles(&candidate) == tiles(b) && better(&candidate, b)
+            };
+            if fits && best.as_ref().is_none_or(smaller) {
+                best = Some(candidate);
+            }
+        }
+        let Some(mut module) = best.filter(|b| tiles(b) < tiles(&winner) || better(b, &winner)) else {
+            return winner;
+        };
+        // One schematic already is the combined export. Otherwise keep the old one as a
+        // fallback in case the new copies cannot stand together.
+        if module.copies > 1.0 && winner.copies > 1.0 {
+            let mut original = winner.lay.clone();
+            minimize_phases(&mut original, BUS_MAX / winner.copies);
+            module.tile_fallback = if tile_copies(&original, winner.copies, &TileCopiesOpts::default()).is_some() {
+                Some(TileFallback::Ready(TiledLay {
+                    lay: original,
+                    copies: winner.copies,
+                }))
+            } else {
+                winner.tile_fallback
+            };
+            module.horizon_tile = winner.horizon_tile;
+        }
+        module
+    }
+
+    fn search(&mut self) -> Result<FactoryResult, String> {
+        let result = match self.run()? {
+            Ok(winner) => {
+                let winner = domed_t4::prefer_module(self, self.prefer_weaver_bank(winner));
+                let winner = self.prefer_unit_module(winner);
+                Ok(self.prefer_dense(winner))
+            }
+            Err(why) => Err(why),
+        };
+        let opts = &self.ctx.opts;
+        // Compact the chosen module, not the copy search: a cheaper repeated
+        // module must not displace a single factory with shared raw inlets.
+        if opts.erekir || opts.overdrive.is_some() || opts.generation.is_some() || opts.input_vault {
+            return Ok(result.map(|winner| self.prefer_direct_strips(winner)));
+        }
+        let result = result.map(mixed::compact_surge).map(|winner| self.prefer_direct_strips(winner));
+        Ok(result.map(|winner| open_t5::prefer_open(self, winner)))
+    }
+
+    /// The first copy count above `from` whose module still fits with input vaults around it.
+    fn vaulted_module(&mut self, from: f64) -> Result<Option<FactoryOut>, String> {
+        if !self.serpulo_only || !self.ctx.opts.input_vault {
+            return Ok(None);
+        }
+        for copies in (from as i32 + 1)..=64 {
+            let copies = f64::from(copies);
+            let fed = self.sized(copies, 1.0, None)?;
+            let Some(mut module) = self.try_fueled(fed, copies)? else {
+                continue;
+            };
+            let (_, wrapped) = apply_options(module.lay, &self.ctx.opts)?;
+            if let Some(wrapped) = wrapped {
+                module.lay = wrapped;
+                module.phase = module.lay.phase;
+                module.tile_fallback = None;
+                return Ok(Some(module));
+            }
+        }
+        Ok(None)
     }
 
     fn new(ctx: Rc<FactoryCtx>) -> Core {
@@ -422,6 +725,8 @@ impl Core {
             .map(|l| l.res.clone())
             .collect();
         Core {
+            banks: true,
+            banked: false,
             erekir: o.erekir,
             serpulo_only: !o.erekir
                 && !plan
@@ -441,6 +746,7 @@ impl Core {
             deep_bank,
             deep_bank_tries: 0,
             why: None,
+            memo: Rc::default(),
             ctx,
         }
     }
@@ -604,6 +910,31 @@ impl Core {
             })
     }
 
+    // The dual silicon bank and split-face surge bank are equally tall. Try routing
+    // inlets through free cells on the bottom row, keeping the upper outlet clear.
+    fn inset_surge(&self, fed: &Fed) -> Option<Profile> {
+        let [si, surge] = fed.stages.as_slice() else {
+            return None;
+        };
+        if si.block != "silicon-smelter"
+            || surge.block != "surge-smelter"
+            || self.ctx.opts.input_vault
+            || fed.raw.values().any(|&rate| rate > BUS_MAX_PHASE + 1e-9)
+            || si.count < 4.0
+            || surge.count < 4.0
+            || self.overdrive.is_some()
+            || self.generator.is_some()
+            || fed.products.len() != 1
+            || !fed.products.contains_key("surge-alloy")
+        {
+            return None;
+        }
+        Some(Profile {
+            inset_routes: true,
+            ..Profile::fold(SCHEM_MAX).banked()
+        })
+    }
+
     /// `foldWidths(fed)`.
     fn fold_widths(fed: &Fed) -> Vec<i32> {
         // With no crafting panels to arrange, the turned payload lane
@@ -643,7 +974,7 @@ impl Core {
             if retry {
                 a.compact_across = !a.compact_across;
             }
-            let Ok(Some(lay)) = layout(&rest.fed.stages, &a) else {
+            let Ok(Some(lay)) = self.memo.layout(&rest.fed.stages, &a) else {
                 continue;
             };
             if fits_schem(&lay) && (area(&lay) < area(&rest.lay) || !retry && area(&lay) == area(&rest.lay)) {
@@ -653,6 +984,23 @@ impl Core {
             }
         }
         rest
+    }
+
+    fn paired_lay(&mut self, fed: &Fed) -> Option<Lay> {
+        if self.erekir
+            || self.overdrive.is_some()
+            || self.generator.is_some()
+            || !self.banks
+            || !crate::layout::paired::eligible(fed)
+        {
+            return None;
+        }
+        let mut args = LayoutArgs::from_fed(fed);
+        args.split_raw = true;
+        args.paired_rows = true;
+        args.flush_phase = true;
+        let lay = self.memo.layout(&fed.stages, &args).ok().flatten()?;
+        (fits_schem(&lay) && inlets_packed(&lay)).then_some(lay)
     }
 
     /// `packed(option)`.
@@ -707,8 +1055,7 @@ impl Core {
     fn try_verified_folded(&mut self) -> Result<Option<FactoryOut>, String> {
         let ctx = Rc::clone(&self.ctx);
         let plan = &ctx.plan;
-        let gv = ctx.opts.game_version.as_deref().unwrap_or("undefined");
-        if gv != "160.8"
+        if !ctx.opts.game_version.as_deref().is_some_and(verified_version)
             || self.erekir
             || self.no_excess
             || self.overdrive.is_some()
@@ -806,13 +1153,14 @@ impl Core {
             return Ok(None);
         }
         let mut lay: Option<Lay> = None;
+        let mut others: Vec<Lay> = Vec::new();
         for profile in &profiles {
             let mut args = self.layout_args(&fed);
             args.banked_lanes = true;
             args.compact = true;
             profile.apply(&mut args);
             args.credits = self.credits();
-            let candidate = match lay_of(layout(&fed.stages, &args)) {
+            let candidate = match lay_of(self.memo.layout(&fed.stages, &args)) {
                 Ok(l) => l,
                 Err(e) => {
                     if !starts_any(
@@ -835,7 +1183,9 @@ impl Core {
                 continue;
             }
             if lay.as_ref().is_none_or(|l| area(&candidate) < area(l)) {
-                lay = Some(candidate);
+                others.extend(lay.replace(candidate));
+            } else {
+                others.push(candidate);
             }
             if profile.bay_first && profile.split_banks && copies == 5.0 {
                 break;
@@ -893,6 +1243,34 @@ impl Core {
             tiers != four || copies == 5.0 && (mixed || !["antumbra", "aegires"].contains(&lane.res.as_str()));
         let mut out = FactoryOut::with_phase(fed, lay, true, copies);
         out.folded_fast = Some(folded_fast);
+        // Keep a profile whose copies join for the tiled export, if the smallest one's don't.
+        let joins = |l: &Lay| {
+            let mut l = l.clone();
+            minimize_phases(&mut l, BUS_MAX / copies);
+            tile_copies(&l, copies, &TileCopiesOpts::default()).is_some()
+        };
+        if copies > 1.0 && !joins(&out.lay) {
+            others.sort_by_key(area);
+            let mut spare = others.into_iter().find(joins);
+            for fold in [24, 28, 32, 36, 40] {
+                for turn in [false, true] {
+                    if spare.is_some() {
+                        break;
+                    }
+                    let mut args = self.layout_args(&out.fed);
+                    args.banked_lanes = true;
+                    args.compact = true;
+                    let profile = Profile::fold(fold);
+                    if turn { profile.turn() } else { profile }.apply(&mut args);
+                    args.credits = self.credits();
+                    // Any layout error only means this width doesn't work.
+                    spare = lay_of(self.memo.layout(&out.fed.stages, &args))
+                        .ok()
+                        .filter(|l| fits_schem(l) && inlets_packed(l) && joins(l));
+                }
+            }
+            out.tile_fallback = spare.map(|lay| TileFallback::Ready(TiledLay { lay, copies }));
+        }
         Ok(Some(out))
     }
 
@@ -901,8 +1279,7 @@ impl Core {
         let ctx = Rc::clone(&self.ctx);
         let plan = &ctx.plan;
         let stock = "silicon-smelter,graphite-press,kiln,plastanium-compressor,surge-smelter,phase-weaver";
-        let gv = ctx.opts.game_version.as_deref().unwrap_or("undefined");
-        if gv != "160.8"
+        if !ctx.opts.game_version.as_deref().is_some_and(verified_version)
             || self.erekir
             || self.no_excess
             || self.fueled
@@ -971,7 +1348,7 @@ impl Core {
             args.compact = true;
             profile.apply(&mut args);
             args.credits = self.credits();
-            let candidate = match lay_of(layout(&fed.stages, &args)) {
+            let candidate = match lay_of(self.memo.layout(&fed.stages, &args)) {
                 Ok(l) => l,
                 Err(e) => {
                     if !starts_any(
@@ -1053,6 +1430,29 @@ impl Core {
         Ok(lay.map(|lay| FactoryOut::with_phase(fed, lay, true, copies)))
     }
 
+    /// A complete T5 line under one dome.
+    fn try_domed_t5(&self) -> Result<Option<FactoryOut>, String> {
+        let FactoryCtx { plan, opts } = self.ctx.as_ref();
+        let Some(od) = &self.overdrive else { return Ok(None) };
+        if !self.combine
+            || !self.serpulo_only
+            || !opts.game_version.as_deref().is_some_and(verified_version)
+            || self.no_excess
+            || self.fueled
+            || opts.input_vault
+            || opts.generation.is_some()
+            || plan.unit_lanes.len() != 1
+            || plan.targets.len() != 1
+            || !plan.tail.is_empty()
+            || !plan.credits.is_empty()
+        {
+            return Ok(None);
+        }
+        let copies = domed_copies(plan.targets.first().map_or(0.0, |(_, &rate)| rate));
+        let fed = self.sized(copies, 1.0, None)?;
+        Ok(domed_t5(&fed, od).and_then(single_inlets).map(|lay| FactoryOut::new(fed, lay, copies)))
+    }
+
     /// tryLayout's `tryDirect(parallel)`.
     fn try_direct(
         &self,
@@ -1072,7 +1472,7 @@ impl Core {
             args.dedicated = Some(dedicated);
             args.overdrive = self.fuel_od(fed);
             args.fuel_near = fuel_near;
-            match lay_of(layout(&fed.stages, &args)) {
+            match lay_of(self.memo.layout(&fed.stages, &args)) {
                 Ok(lay) => {
                     if fits_schem(&lay) {
                         return Ok(Some(
@@ -1115,6 +1515,18 @@ impl Core {
                     "the generators alone exceed the game's {SCHEM_MAX}-tile schematic size limit"
                 ));
                 return Ok(None);
+            }
+        }
+        if erekir
+            && self.generator.is_none()
+            && self.overdrive.is_none()
+            && fed.stages.len() == 1
+            && fed.stages[0].block == "electrolyzer"
+        {
+            let mut args = LayoutArgs::from_fed(fed);
+            args.erekir = true;
+            if let Some(lay) = crate::layout::compact_row(&args).filter(fits_schem) {
+                return Ok(Some(FactoryOut::with_phase(fed.clone(), lay, false, copies)));
             }
         }
         let direct = self.try_direct(fed, copies, fuel_near, false)?;
@@ -1160,13 +1572,14 @@ impl Core {
                             .into_iter()
                             .map(|f| Profile::fold(f).banked().turn()),
                     );
+                    variants.extend(self.inset_surge(fed));
                 }
                 for extra in &variants {
                     let mut args = self.layout_args(fed);
                     args.overdrive = self.overdrive.clone();
                     extra.apply(&mut args);
                     args.credits = self.credits();
-                    match lay_of(layout(&fed.stages, &args)) {
+                    match lay_of(self.memo.layout(&fed.stages, &args)) {
                         Ok(lay) => {
                             if fits_schem(&lay)
                                 && lay.ports.excess.is_none()
@@ -1184,6 +1597,14 @@ impl Core {
                     }
                 }
             }
+            // Below two banks the separate lanes over several copies use fewer tiles.
+            let two_banks = fed.raw.get("coal").is_some_and(|&c| c >= 2. * crate::consts::BUS_MAX_PHASE);
+            if let Some(lay) = two_banks.then(|| self.paired_lay(fed)).flatten() {
+                if lay.ports.excess.is_none() && banked.as_ref().is_none_or(|b| area(&lay) < area(&b.lay)) {
+                    self.banked = true;
+                    banked = Some(opt(lay, true));
+                }
+            }
             // Only layouts with a separate path for every item: nothing needs an EXCESS exit.
             if !erekir && fed.unit_fits {
                 let mut lane_opt: Option<FactoryOut> = None;
@@ -1194,7 +1615,7 @@ impl Core {
                     args.lane_pitch = lane_pitch;
                     args.credits = self.credits();
                     args.fuel_near = fuel_near;
-                    match lay_of(layout(&fed.stages, &args)) {
+                    match lay_of(self.memo.layout(&fed.stages, &args)) {
                         Ok(lay) => {
                             if fits_schem(&lay) {
                                 let option = self.packed(Some(opt(lay, false).with_args(args)));
@@ -1240,7 +1661,7 @@ impl Core {
                         args.unit_turn = 1;
                         args.compact = true;
                         args.credits = self.credits();
-                        match lay_of(layout(&fed.stages, &args)) {
+                        match lay_of(self.memo.layout(&fed.stages, &args)) {
                             Ok(lay) => {
                                 if fits_schem(&lay) && inlets_packed(&lay) {
                                     let option = opt(lay, false);
@@ -1287,7 +1708,7 @@ impl Core {
                         extra.apply(&mut args);
                         args.credits = self.credits();
                         args.fuel_near = fuel_near;
-                        match lay_of(layout(&fed.stages, &args)) {
+                        match lay_of(self.memo.layout(&fed.stages, &args)) {
                             Ok(lay) => {
                                 if fits_schem(&lay) && lay.ports.excess.is_none() {
                                     let o = if inlets_packed(&lay) {
@@ -1329,7 +1750,22 @@ impl Core {
         // Several wirings can work. Keep the one with the smallest footprint
         // (the first of equal ones, in the order below).
         let mut options: Vec<FactoryOut> = Vec::new();
+        if !erekir
+            && self.generator.is_none()
+            && self.overdrive.is_none()
+            && fed.stages.len() == 2
+            && self.fits(fed, BUS_MAX, fed.load, None)
+            && fed.products.contains_key("spore-pod")
+        {
+            if let Some(lay) = crate::layout::compact_row(&LayoutArgs::from_fed(fed)).filter(fits_schem) {
+                options.push(opt(lay, false));
+            }
+        }
         let raw_len = fed.raw.len();
+        if let Some(lay) = self.paired_lay(fed) {
+            self.banked = true;
+            options.push(opt(lay, true));
+        }
         if !erekir && self.overdrive.is_none() && self.generator.is_none() && fed.stages.len() == 1 && {
             let single = &fed.stages[0];
             // A full row of twenty smelters consumes exactly two phase belts of sand
@@ -1367,7 +1803,7 @@ impl Core {
             let mut args = self.layout_args(fed);
             args.split_raw = true;
             args.flush_phase = true;
-            match lay_of(layout(&fed.stages, &args)) {
+            match lay_of(self.memo.layout(&fed.stages, &args)) {
                 Ok(lay) => options.push(opt(lay, true)),
                 Err(e) => {
                     if !starts_any(&e, FOLD_CATCH) {
@@ -1427,7 +1863,7 @@ impl Core {
                 let mut args = self.layout_args(fed);
                 args.erekir = erekir;
                 args.unit_shelf = unit_shelf;
-                match lay_of(layout(&fed.stages, &args)) {
+                match lay_of(self.memo.layout(&fed.stages, &args)) {
                     Ok(lay) => {
                         if fits_schem(&lay) {
                             options.push(opt(lay, false).with_args(args));
@@ -1463,11 +1899,18 @@ impl Core {
                         .all(|(k, &r)| fed.products.contains_key(k) && r * s.count <= DUCT_MAX)
             })
         {
+            if self.generator.is_none() && self.overdrive.is_none() && !ox_stages.is_empty() {
+                let mut args = LayoutArgs::from_fed(fed);
+                args.erekir = true;
+                if let Some(lay) = crate::layout::compact_row(&args).filter(fits_schem) {
+                    options.push(opt(lay, false));
+                }
+            }
             for isolated_items in [7, 11, 16, 22, 32] {
                 let mut args = self.layout_args(fed);
                 args.erekir = erekir;
                 args.isolated_items = isolated_items;
-                match lay_of(layout(&fed.stages, &args)) {
+                match lay_of(self.memo.layout(&fed.stages, &args)) {
                     Ok(lay) => {
                         if fits_schem(&lay) {
                             options.push(opt(lay, false).with_args(args));
@@ -1512,7 +1955,7 @@ impl Core {
                     args.bus_max = max;
                     let mut with = args.clone();
                     with.attempted = Some(Rc::clone(&attempted));
-                    match layout(&fed.stages, &with) {
+                    match self.memo.layout(&fed.stages, &with) {
                         Ok(None) => continue,
                         Ok(Some(lay)) => {
                             if fits_schem(&lay) {
@@ -1573,7 +2016,7 @@ impl Core {
                     args.fuel_near = fuel_near;
                     let mut with = args.clone();
                     with.attempted = Some(Rc::clone(&attempted));
-                    match layout(&fed.stages, &with) {
+                    match self.memo.layout(&fed.stages, &with) {
                         Ok(None) => continue,
                         Ok(Some(lay)) => {
                             if fits_schem(&lay) {
@@ -1753,7 +2196,7 @@ impl Core {
                 args.compact = true;
                 args.compact_across = true;
                 args.credits = self.credits();
-                match lay_of(layout(&fed.stages, &args)) {
+                match lay_of(self.memo.layout(&fed.stages, &args)) {
                     Ok(lay) => {
                         if fits_schem(&lay) && lay.ports.excess.is_none() {
                             options.push(opt(lay, false));
@@ -1836,6 +2279,7 @@ impl Core {
                     });
                 }
             }
+            profiles.extend(self.inset_surge(fed));
             for profile in profiles {
                 let mut args = self.layout_args(fed);
                 args.overdrive = od.clone();
@@ -1845,7 +2289,7 @@ impl Core {
                 args.compact = true;
                 profile.apply(&mut args);
                 args.credits = self.credits();
-                match lay_of(layout(&fed.stages, &args)) {
+                match lay_of(self.memo.layout(&fed.stages, &args)) {
                     Ok(lay) => {
                         if fits_schem(&lay) && lay.ports.excess.is_none() && inlets_packed(&lay) {
                             options.push(opt(lay, true));
@@ -1935,7 +2379,7 @@ impl Core {
                 args.fuel_near = fuel_near;
                 let mut with = args.clone();
                 with.attempted = Some(Rc::clone(&attempted));
-                match layout(&fed.stages, &with) {
+                match self.memo.layout(&fed.stages, &with) {
                     Ok(Some(lay)) => {
                         if fits_schem(&lay) {
                             options.push(FactoryOut::with_phase(fed.clone(), lay, flush_phase, copies).with_args(args));
@@ -1974,6 +2418,28 @@ impl Core {
         let rounds = if self.generator.is_some() { 12 } else { 4 };
         for _ in 0..rounds {
             let mut f = self.try_layout(&fed, copies, false)?;
+            if self.banks && !self.erekir && self.overdrive.is_none() && self.generation().is_none() {
+                if let Some(lay) = crate::layout::wet_layout(&fed)
+                    .filter(|l| copies == 1.0 || inlets_packed(l))
+                    .and_then(single_inlets)
+                {
+                    if fits_schem(&lay)
+                        && f.as_ref().is_none_or(|o| area(&lay) < area(&o.lay))
+                    {
+                        let phase = lay.phase;
+                        f = Some(FactoryOut::with_phase(fed.clone(), lay, phase, copies));
+                        self.banked = true;
+                    }
+                }
+            }
+            if self.banks && self.generator.is_some() && !self.erekir && self.overdrive.is_none() {
+                if let Some(lay) = crate::layout::generator_bank(&fed) {
+                    if f.as_ref().is_none_or(|old| area(&lay) < area(&old.lay)) {
+                        f = Some(FactoryOut::with_phase(fed.clone(), lay, false, copies));
+                        self.banked = true;
+                    }
+                }
+            }
             if self.fueled {
                 let near = self.try_layout(&fed, copies, true)?;
                 if let Some(near) = near {
@@ -1997,7 +2463,12 @@ impl Core {
                     no_excess: self.no_excess,
                     combine: self.combine,
                 };
-                if let Some(h) = hub_anneal_pack(&fed, &opts).filter(hub_inputs_fit) {
+                if let Some(h) = self
+                    .memo
+                    .hub_anneal_pack(&fed, &opts)
+                    .and_then(|h| one_inlet_hub(h, &fed))
+                    .filter(|h| hub_inputs_fit(h, &fed))
+                {
                     if f.as_ref().is_none_or(|f| area(&h) < area(&f.lay)) {
                         let phase = h.phase;
                         f = Some(FactoryOut::with_phase(fed.clone(), h, phase, copies));
@@ -2045,7 +2516,7 @@ impl Core {
         };
         if self.erekir
             || self.overdrive.is_some()
-            || ctx.opts.game_version.as_deref() != Some("160.8")
+            || !ctx.opts.game_version.as_deref().is_some_and(verified_version)
             || !plan.tail.is_empty()
             || !plan.credits.is_empty()
             || plan.targets.len() != 1
@@ -2082,7 +2553,7 @@ impl Core {
             layout_args.credits = self.credits();
             let mut banked = layout_args.clone();
             banked.banked_lanes = true;
-            let bank = lay_of(layout(&fed.stages, &banked))?;
+            let bank = lay_of(self.memo.layout(&fed.stages, &banked))?;
             if bank.width == 13 && bank.height == 24 && inlets_packed(&bank) {
                 let opts = TileCopiesOpts {
                     balanced_eight: true,
@@ -2093,7 +2564,7 @@ impl Core {
                     return Ok(Some(TiledLay { lay: tile, copies }));
                 }
             }
-            let lay = pack_inlets(&lay_of(layout(&fed.stages, &layout_args))?, true, &Rates::new());
+            let lay = pack_inlets(&lay_of(self.memo.layout(&fed.stages, &layout_args))?, true, &Rates::new());
             let Some(lay) = lay.filter(|l| l.width == 15 && l.height == 25) else {
                 return Ok(None);
             };
@@ -2124,7 +2595,10 @@ impl Core {
             && !self.erekir
             && self.overdrive.is_none()
             && self.generation().is_none()
-            && (!opts.game_version.truthy() || opts.game_version.as_deref() == Some("160.8"))
+            && opts
+                .game_version
+                .as_deref()
+                .is_none_or(|v| v.is_empty() || verified_version(v))
             && plan.unit_lanes.len() == 1
             && plan.credits.is_empty();
         let tree = if tree_eligible { unit_tree_pack(&first) } else { None };
@@ -2132,7 +2606,12 @@ impl Core {
             let phase = t.phase;
             FactoryOut::with_phase(first.clone(), t, phase, 1.0)
         });
-        let prefer_tree = |f: &FactoryOut| combined_units.as_ref().is_some_and(|cu| better(cu, f));
+        // For short chains a tree must save tiles too: fewer placements alone is not enough.
+        let short = plan.unit_lanes.iter().all(|l| l.chain.len() <= 3);
+        let tree_wins = |tree: &FactoryOut, f: &FactoryOut| {
+            better(tree, f) && (!short || area(&tree.lay) as f64 * tree.copies <= area(&f.lay) as f64 * f.copies)
+        };
+        let prefer_tree = |f: &FactoryOut| combined_units.as_ref().is_some_and(|cu| tree_wins(cu, f));
         let folded = self.try_verified_folded()?;
         if let Some(folded) = &folded {
             if folded.folded_fast.truthy() {
@@ -2148,8 +2627,15 @@ impl Core {
             None => self.try_verified_banked()?,
         };
         let hub_eligible = self.combine && !self.erekir && self.generation().is_none() && self.has_bus;
-        let nn_combined = if hub_eligible && self.overdrive.is_none() {
-            run_nn_packer(&first, self.jam_free, opts.wasm_seed).filter(hub_inputs_fit)
+        // The neural packer gets raw items, not external liquids. Its dry hub can
+        // otherwise win on area with no water/oil inlet (or no liquid outlet).
+        let wet_production = plan.unit_lanes.is_empty()
+            && (!first.liquids.is_empty() || first.products.values().any(|p| p.kind == "liquid"));
+        let nn_combined = if hub_eligible && self.overdrive.is_none() && !wet_production {
+            self.memo
+                .run_nn_packer(&first, self.jam_free, opts.wasm_seed)
+                .and_then(|h| one_inlet_hub(h, &first))
+                .filter(|h| hub_inputs_fit(h, &first))
         } else {
             None
         };
@@ -2160,7 +2646,10 @@ impl Core {
                 no_excess: self.no_excess,
                 combine: self.combine,
             };
-            hub_anneal_pack(&first, &hub_opts).filter(hub_inputs_fit)
+            self.memo
+                .hub_anneal_pack(&first, &hub_opts)
+                .and_then(|h| one_inlet_hub(h, &first))
+                .filter(|h| hub_inputs_fit(h, &first))
         } else {
             None
         };
@@ -2217,7 +2706,7 @@ impl Core {
             };
             let normal = core.try_fueled(fed, copies)?;
             Ok(match tree {
-                Some(t) if normal.as_ref().is_none_or(|o| better(&t, o)) => Some(t),
+                Some(t) if normal.as_ref().is_none_or(|o| tree_wins(&t, o)) => Some(t),
                 _ => normal,
             })
         };
@@ -2424,11 +2913,35 @@ fn apply_options(mut lay: Lay, opts: &FactoryOpts) -> Result<(Lay, Option<Lay>),
     Ok((lay, Some(next)))
 }
 
+/// `factory_once`, repeated with strict hub merging only when its layout cannot deliver.
+/// Working layouts keep their first result, whatever candidates the strict pass would drop.
+pub fn factory(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String> {
+    let first = factory_once(plan, opts)?;
+    let broken = !opts.erekir
+        && first.as_ref().is_ok_and(|r| {
+            r.lay.stuck_merge
+                || !hub_ends_deliver(&r.lay)
+                || feeder_touches_crafter(&r.lay)
+                || raw_reaches_outlet(&r.lay)
+                || starves(&r.lay, &r.fed)
+        });
+    if !broken {
+        return Ok(first);
+    }
+    STRICT.set(true);
+    let again = factory_once(plan, opts);
+    STRICT.set(false);
+    Ok(match again {
+        Ok(Ok(res)) => Ok(res),
+        _ => first,
+    })
+}
+
 /// `factory(plan, { erekir, overdrive, noExcess, generation, gameVersion, combine, inputVault,
 /// wasmSeed })`: factoryCore plus minimizePhases / input vaults on the result.
 ///
 /// `Err` is an exception the JS would throw; `Ok(Err(why))` is `{ why }`.
-pub fn factory(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String> {
+fn factory_once(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String> {
     let mut res = match factory_core(plan, opts)? {
         Ok(res) => res,
         Err(why) => return Ok(Err(why)),
@@ -2440,25 +2953,24 @@ pub fn factory(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String>
             // Vaults and unloaders occupy space outside the bare factory.
             // If they don't fit, retry smaller modules at the same total
             // demand. Never substitute the unwrapped schematic.
-            let mut core = Core::new(Rc::new(FactoryCtx {
+            let ctx = Rc::new(FactoryCtx {
                 plan: plan.clone(),
                 opts: opts.clone(),
-            }));
-            if core.serpulo_only && opts.input_vault {
-                for copies in (res.copies as i32 + 1)..=64 {
-                    let copies = f64::from(copies);
-                    let fed = core.sized(copies, 1.0, None)?;
-                    let Some(mut module) = core.try_fueled(fed, copies)? else {
-                        continue;
-                    };
-                    let (_, wrapped) = apply_options(module.lay, opts)?;
-                    if let Some(wrapped) = wrapped {
-                        module.lay = wrapped;
-                        module.phase = module.lay.phase;
-                        module.tile_fallback = None;
-                        return Ok(Ok(module));
+            });
+            let mut core = Core::new(Rc::clone(&ctx));
+            let mut module = core.vaulted_module(res.copies)?;
+            if core.banked {
+                let mut plain = Core::new(ctx);
+                plain.banks = false;
+                plain.memo = Rc::clone(&core.memo);
+                if let Some(plain) = plain.vaulted_module(res.copies)? {
+                    if module.as_ref().is_none_or(|m| !no_larger_tiles(m, &plain)) {
+                        module = Some(plain);
                     }
                 }
+            }
+            if let Some(module) = module {
+                return Ok(Ok(module));
             }
             return Ok(Err(
                 "input vault could not fit within the game's schematic size limit".into()
@@ -2496,7 +3008,28 @@ pub fn factory(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String>
     if let Some(h) = &mut res.horizon_tile {
         h.apply_options = true;
     }
+    if !opts.erekir {
+        tighten(&mut res, opts);
+        strips::prefer_surge_sandwich(plan, opts, &mut res);
+    }
     Ok(Ok(res))
+}
+
+/// Work limit of the last shrinking pass (cells visited), about a second in WASM.
+const SHRINK_EFFORT: u64 = 10_000_000;
+
+/// Shrink the chosen layout, whatever built it. Tiled exports keep using the layout as it was
+/// (see [`Lay::tile_from`]).
+fn tighten(res: &mut FactoryOut, opts: &FactoryOpts) {
+    if res.lay.fixed {
+        return;
+    }
+    let Some(small) = shrink(&res.lay, &res.fed, opts.overdrive.as_ref(), SHRINK_EFFORT) else {
+        return;
+    };
+    let loose = std::mem::replace(&mut res.lay, small);
+    res.lay.tile_from = Some(Box::new(loose));
+    res.phase = res.lay.phase;
 }
 
 /// `factoryCore(plan, {...})`. `Err` is an exception the JS would throw; `Ok(Err(why))` is
@@ -2506,7 +3039,67 @@ pub fn factory_core(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, St
         plan: plan.clone(),
         opts: opts.clone(),
     });
-    Core::new(ctx).run()
+    let core = Core::new(Rc::clone(&ctx));
+    let domed = core.try_domed_t5()?;
+    // Only a trickle leaves the general search so few crafters that it can win.
+    let domed = match domed {
+        Some(d) if plan.targets.values().any(|&rate| rate > 0.2 / 60.0 + 1e-9) => return Ok(Ok(d)),
+        d => d,
+    };
+    let result = search_all(core, ctx, opts)?;
+    if let Some(d) = domed {
+        // The winner still gets tightened, so compare it at that size.
+        let small = |w: &FactoryOut| {
+            let mut lay = w.lay.clone();
+            minimize_phases(&mut lay, BUS_MAX / w.copies);
+            let small = shrink(&lay, &w.fed, opts.overdrive.as_ref(), SHRINK_EFFORT);
+            placement_score(area(small.as_ref().unwrap_or(&lay)), w.copies)
+        };
+        return Ok(Ok(match result {
+            Ok(winner) if small(&winner) <= score(&d) => winner,
+            _ => d,
+        }));
+    }
+    Ok(result)
+}
+
+/// The general search, with and without the banks.
+fn search_all(mut core: Core, ctx: Rc<FactoryCtx>, opts: &FactoryOpts) -> Result<FactoryResult, String> {
+    let result = core.search()?;
+    if !core.banked {
+        return Ok(result);
+    }
+    // The banks can also move the copy search, so compare whole searches.
+    let mut plain = Core::new(ctx);
+    plain.banks = false;
+    plain.memo = Rc::clone(&core.memo);
+    Ok(match (result, plain.search()?) {
+        (Ok(banked), Ok(plain)) if !no_larger(&banked, &plain, opts)? => Ok(plain),
+        (Err(_), plain) => plain,
+        (banked, _) => banked,
+    })
+}
+
+/// Whether `a` needs no more tiles than `b` and places no worse, as exported.
+fn no_larger(a: &FactoryOut, b: &FactoryOut, opts: &FactoryOpts) -> Result<bool, String> {
+    // `factory` adds input vaults around the chosen layout; one too big for them loses.
+    let footprint = |f: &FactoryOut| -> Result<i32, String> {
+        if !opts.input_vault || opts.erekir {
+            return Ok(area(&f.lay));
+        }
+        let (_, wrapped) = apply_options(f.lay.clone(), opts)?;
+        Ok(wrapped.as_ref().map_or(i32::MAX, area))
+    };
+    let (x, y) = (footprint(a)?, footprint(b)?);
+    Ok(x != i32::MAX && no_larger_at(x, a.copies, y, b.copies))
+}
+
+fn no_larger_at(a: i32, a_copies: f64, b: i32, b_copies: f64) -> bool {
+    f64::from(a) * a_copies <= f64::from(b) * b_copies && placement_score(a, a_copies) <= placement_score(b, b_copies)
+}
+
+fn no_larger_tiles(a: &FactoryOut, b: &FactoryOut) -> bool {
+    no_larger_at(area(&a.lay), a.copies, area(&b.lay), b.copies)
 }
 
 /// Call a deferred `tileFallback()`.

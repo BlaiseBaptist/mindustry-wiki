@@ -7,6 +7,7 @@ use indexmap::IndexMap;
 use serde_json::Value;
 
 use crate::consts::{BUS_MAX, DIRS, MAX_LINKS, R, RANGE, SCHEM_MAX, SIDES, U};
+use crate::contacts::copies_mix;
 use crate::fixtures::{arg, arg_or_default, encode, undefined};
 use crate::js;
 use crate::minimize_phases::minimize_phases;
@@ -17,6 +18,35 @@ use crate::types::{Config, InputVault, Lay, OverdrivePorts, Ports, Pt, Rates, Ti
 
 fn half(t: &Tile) -> i32 {
     js::lo(t.size)
+}
+fn splitter_touches_outlet(lay: &Lay, base: usize) -> bool {
+    let Some(product) = lay.ports.products.get("phase-fabric") else {
+        return false;
+    };
+    let outlets = product.outlets_or_self();
+    lay.tiles[base..].iter().filter(|t| t.block != "power-node").any(|t| {
+        let x = t.x - half(t);
+        let y = t.y - half(t);
+        outlets.iter().any(|p| {
+            DIRS.iter()
+                .any(|[dx, dy]| (x..x + t.size).contains(&(p.at[0] + dx)) && (y..y + t.size).contains(&(p.at[1] + dy)))
+        })
+    })
+}
+
+/// The conveyor a player brings to an inlet must not collect a weaver's output.
+fn feeder_touches_weaver(lay: &Lay) -> bool {
+    lay.ports.items.values().flatten().any(|p| {
+        let Some(side) = SIDES.iter().position(|s| *s == p.from) else {
+            return false;
+        };
+        let [x, y] = [p.at[0] + DIRS[side][0], p.at[1] + DIRS[side][1]];
+        lay.tiles.iter().filter(|t| t.block == "phase-weaver").any(|t| {
+            let span = |v: i32, lo: i32| (lo..lo + t.size).contains(&v);
+            DIRS.iter()
+                .any(|[dx, dy]| span(x + dx, t.x - half(t)) && span(y + dy, t.y - half(t)))
+        })
+    })
 }
 
 /// One candidate grid of copies.
@@ -37,10 +67,42 @@ struct Grid {
 /// `tiles.splice` does not disturb the indices `occupied`, `nodes` and `powered` hold (the JS
 /// keeps object references there).
 pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay> {
+    if let Some(loose) = &lay.tile_from {
+        let mut loose = loose.as_ref().clone();
+        // The caller may have filled in the power budget since.
+        loose.ports.generation = lay.ports.generation.clone();
+        // The loose layout usually has more room for splitters, but its seams may lack a power
+        // link or a clear feeder that the shrunk one has.
+        return tile_copies(&loose, copies, opts).or_else(|| {
+            let mut tight = lay.clone();
+            tight.tile_from = None;
+            let opts = TileCopiesOpts {
+                clear_ports: true,
+                ..opts.clone()
+            };
+            tile_copies(&tight, copies, &opts)
+        });
+    }
     if copies < 2.0 || copies > (SCHEM_MAX * SCHEM_MAX) as f64 / (lay.width * lay.height) as f64 {
         return None;
     }
     let ports = &lay.ports;
+    let weaver_bank = lay
+        .rows
+        .as_ref()
+        .is_some_and(|rows| rows.len() == 1 && rows[0].block == "phase-weaver")
+        && lay.tiles.iter().any(|t| t.block == "vault");
+    // Weaver rows take sand from above and below through bridges that only a bridge in line can
+    // feed, and full inlets leave no slack for splitters. Stacked copies leave no room for either.
+    let weaver_rows = !weaver_bank
+        && lay.rows.as_ref().is_some_and(|rows| rows.len() == 1 && rows[0].block == "phase-weaver")
+        && lay.tiles.iter().any(|t| t.block == "unloader" && t.config.as_ref().is_some_and(|c| c.item.is_some()));
+    // Joining copies that each need two sand inlets starves one of them.
+    let wide_alloy = lay.ports.items.get("sand").is_some_and(|ps| ps.len() > 1)
+        && ["surge-smelter", "unloader"].iter().all(|b| lay.tiles.iter().any(|t| t.block == *b));
+    if weaver_rows || wide_alloy {
+        return None;
+    }
     let native = ports.erekir();
     let node_block = if native { "beam-node" } else { "power-node" };
     let is_node = |t: &Tile| {
@@ -323,6 +385,29 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
         if !safe || reserved.iter().any(|k| occupied.contains_key(k)) {
             continue;
         }
+        // An external feeder in a seam must not collect from the next
+        // bank. A weaver can dump sideways into the feeder itself.
+        if weaver_bank
+            && reserved.iter().any(|&[x, y]| {
+                DIRS.iter().any(|[dx, dy]| {
+                    occupied
+                        .get(&[x + dx, y + dy])
+                        .is_some_and(|&i| arena[i].block == "phase-weaver")
+                })
+            })
+        {
+            continue;
+        }
+        // A bridge end or machine would unload into the belt at the next copy's port.
+        if opts.clear_ports
+            && reserved.iter().any(|&[x, y]| {
+                let beside = DIRS.iter().filter_map(|[dx, dy]| occupied.get(&[x + dx, y + dy]));
+                let copies: HashSet<_> = beside.map(|&i| &arena[i]).filter(|t| !is_node(t)).map(|t| t.copy).collect();
+                copies.len() > 1
+            })
+        {
+            continue;
+        }
         // Do not let adjacent copies dump items or liquids into one another.
         for (&[x, y], &a) in &occupied {
             for [dx, dy] in [DIRS[R as usize], DIRS[U as usize]] {
@@ -358,8 +443,19 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
         }
         if !nodes.is_empty() && !native {
             let mut connected: HashSet<i32> = HashSet::from([0]);
-            let node_range = |t: &Tile| if t.block == "power-node-large" { 14.5 } else { RANGE as f64 };
-            let node_max_links = |t: &Tile| if t.block == "power-node-large" { 15 } else { MAX_LINKS };
+            let node_range = |t: &Tile| {
+                if t.block == "power-node-large" {
+                    14.5
+                } else {
+                    RANGE as f64
+                }
+            };
+            // The player's power source links to `ports.node`, so it keeps one link free.
+            let root = ports.node;
+            let node_max_links = |t: &Tile| {
+                let max = if t.block == "power-node-large" { 15 } else { MAX_LINKS };
+                max - usize::from(root == Some([t.x, t.y]))
+            };
             let reach_box = |nx: i32, ny: i32, nsize: i32, bx: i32, by: i32, bsize: i32, range: f64| -> bool {
                 let no = (nsize - 1) as f64 / 2.0 - js::floor_div(nsize - 1, 2) as f64;
                 let bo = (bsize - 1) as f64 / 2.0 - js::floor_div(bsize - 1, 2) as f64;
@@ -368,9 +464,8 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                 let dy = js::max2(0.0, ((ny as f64 + no) - (by as f64 + bo)).abs() - bh);
                 dx * dx + dy * dy <= range * range
             };
-            let reach = |a: &Tile, bx: i32, by: i32, bsize: i32| {
-                reach_box(a.x, a.y, a.size, bx, by, bsize, node_range(a))
-            };
+            let reach =
+                |a: &Tile, bx: i32, by: i32, bsize: i32| reach_box(a.x, a.y, a.size, bx, by, bsize, node_range(a));
             let join = |arena: &mut Vec<Tile>, a: usize, b: usize| {
                 let (ax, ay, bx, by) = (arena[a].x, arena[a].y, arena[b].x, arena[b].y);
                 link_push(&mut arena[a], [bx - ax, by - ay]);
@@ -381,12 +476,18 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                 let starts: Vec<usize> = nodes
                     .iter()
                     .copied()
-                    .filter(|&n| connected.contains(&arena[n].copy.unwrap_or(-1)) && n_links(&arena[n]) < node_max_links(&arena[n]))
+                    .filter(|&n| {
+                        connected.contains(&arena[n].copy.unwrap_or(-1))
+                            && n_links(&arena[n]) < node_max_links(&arena[n])
+                    })
                     .collect();
                 let goals: Vec<usize> = nodes
                     .iter()
                     .copied()
-                    .filter(|&n| !connected.contains(&arena[n].copy.unwrap_or(-1)) && n_links(&arena[n]) < node_max_links(&arena[n]))
+                    .filter(|&n| {
+                        !connected.contains(&arena[n].copy.unwrap_or(-1))
+                            && n_links(&arena[n]) < node_max_links(&arena[n])
+                    })
                     .collect();
                 // (x, y, prev, origin)
                 let mut queue: Vec<(i32, i32, Option<usize>, Option<usize>)> = starts
@@ -401,7 +502,10 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                     let b = goals.iter().copied().find(|&b| {
                         let bt = &arena[b];
                         match origin {
-                            Some(o) => reach(&arena[o], bt.x, bt.y, bt.size) || reach(bt, arena[o].x, arena[o].y, arena[o].size),
+                            Some(o) => {
+                                reach(&arena[o], bt.x, bt.y, bt.size)
+                                    || reach(bt, arena[o].x, arena[o].y, arena[o].size)
+                            }
                             None => reach_box(px, py, 1, bt.x, bt.y, bt.size, RANGE as f64) || reach(bt, px, py, 1),
                         }
                     });
@@ -441,7 +545,13 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                         linked = true;
                         break;
                     }
-                    let step_range = origin.map_or(RANGE, |o| if arena[o].block == "power-node-large" { 15 } else { RANGE });
+                    let step_range = origin.map_or(RANGE, |o| {
+                        if arena[o].block == "power-node-large" {
+                            15
+                        } else {
+                            RANGE
+                        }
+                    });
                     for x in 0.max(px - step_range)..=(width - 1).min(px + step_range) {
                         for y in 0.max(py - step_range)..=(height - 1).min(py + step_range) {
                             let k = [x, y];
@@ -528,12 +638,51 @@ pub fn tile_copies(lay: &Lay, copies: f64, opts: &TileCopiesOpts) -> Option<Lay>
                 ..Default::default()
             };
             if let Some(mut result) = pack_inlets(&candidate, false, &IndexMap::new()) {
+                // A receiving bridge dumps to every side, not just the
+                // labeled OUT. Reject an inlet splitter against that face.
+                if weaver_bank && (splitter_touches_outlet(&result, candidate.tiles.len()) || feeder_touches_weaver(&result))
+                {
+                    continue;
+                }
+                // A shrunk layout passes power on through its machines and phase conveyors.
+                if !native && !one_grid(&result) {
+                    continue;
+                }
+                let phased = result.clone();
                 minimize_phases(&mut result, BUS_MAX);
+                if !native && !one_grid(&result) {
+                    result = phased;
+                }
+                if !native && copies_mix(&result) {
+                    continue;
+                }
                 return Some(result);
             }
         }
     }
     None
+}
+
+/// Whether the power nodes' links hold every node and powered block in one grid.
+fn one_grid(lay: &Lay) -> bool {
+    let is_node = |t: &Tile| t.block == "power-node" || t.block == "power-node-large";
+    let mut links: HashMap<Pt, Vec<Pt>> = HashMap::new();
+    for t in lay.tiles.iter().filter(|t| is_node(t)) {
+        let at = [t.x, t.y];
+        links.entry(at).or_default();
+        for [dx, dy] in t.links().into_iter().flatten() {
+            let to = [t.x + dx, t.y + dy];
+            links.entry(at).or_default().push(to);
+            links.entry(to).or_default().push(at);
+        }
+    }
+    let Some(&start) = links.keys().next() else { return true };
+    let mut seen = HashSet::from([start]);
+    let mut stack = vec![start];
+    while let Some(p) = stack.pop() {
+        stack.extend(links[&p].iter().copied().filter(|&q| seen.insert(q)));
+    }
+    seen.len() == links.len()
 }
 
 /// `a.config.links.push(d)` (a node built here always has links).

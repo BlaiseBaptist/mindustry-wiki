@@ -29,6 +29,41 @@ pub fn inlets_packed(lay: &Lay) -> bool {
     })
 }
 
+/// The layout with each item's part-full inlets merged into one, or nothing if they can't be.
+/// Every purpose-built module goes through this: whoever builds it connects each inlet by hand.
+pub fn single_inlets(lay: Lay) -> Option<Lay> {
+    let merged = if inlets_packed(&lay) {
+        lay
+    } else {
+        let raw = Rates::new();
+        let merged = pack_inlets(&lay, false, &raw)
+            .or_else(|| lay.ports.excess.is_none().then(|| pack_inlets(&lay, true, &raw)).flatten())?;
+        (merged.width.max(merged.height) <= SCHEM_MAX).then_some(merged)?
+    };
+    feeds_reach_inlets(&merged).then_some(merged)
+}
+
+/// Whether the tile outside every inlet, where the supplier's last belt stands, is free. The
+/// merger may route a bridge there, and then nobody can connect that inlet by hand.
+fn feeds_reach_inlets(lay: &Lay) -> bool {
+    if lay.ports.erekir() {
+        return true;
+    }
+    let mut taken: HashSet<Pt> = HashSet::new();
+    for t in &lay.tiles {
+        let off = js::lo(t.size);
+        for a in 0..t.size {
+            for b in 0..t.size {
+                taken.insert([t.x + a - off, t.y + b - off]);
+            }
+        }
+    }
+    lay.ports.items.values().flatten().all(|p| {
+        let Some(d) = SIDES.iter().position(|s| *s == p.from) else { return true };
+        !taken.contains(&step1(p.at, d as i32))
+    })
+}
+
 /// `step([x, y], dir, d)`. A `dir` of -1 (an `angle` that found no direction) panics where the
 /// JS would throw a TypeError on `dirs[-1][0]`.
 fn step(p: Pt, dir: i32, d: i32) -> Pt {
@@ -567,6 +602,7 @@ impl Packer<'_> {
                 && self.clear(back)
                 && back != entry_key
                 && !near(start, |q, side| self.can_spill(self.placed_at(q), side))
+                && !near(back, |q, side| self.can_spill(self.placed_at(q), side))
             {
                 return Some(Tail {
                     f: fi,
@@ -1665,10 +1701,17 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
     let xy = |t: &Tile| (t.x as f64, t.y as f64);
     let reaches = |a: (f64, f64), b: (f64, f64)| js::hypot2(a.0 - b.0, a.1 - b.1) <= RANGE as f64;
     let node_max_links = |pk: &Packer, a: usize| {
-        if pk.tiles[a].block == "power-node-large" { 15 } else { MAX_LINKS }
+        let t = &pk.tiles[a];
+        let max = if t.block == "power-node-large" { 15 } else { MAX_LINKS };
+        // The player's power source links to `ports.node`, so it keeps one link free.
+        max - usize::from(ports.node == Some([t.x, t.y]))
     };
     let node_reaches = |n: &Tile, bx: i32, by: i32, bsize: i32| -> bool {
-        let range = if n.block == "power-node-large" { 14.5 } else { RANGE as f64 };
+        let range = if n.block == "power-node-large" {
+            14.5
+        } else {
+            RANGE as f64
+        };
         let no = (n.size - 1) as f64 / 2.0 - crate::js::floor_div(n.size - 1, 2) as f64;
         let bo = (bsize - 1) as f64 / 2.0 - crate::js::floor_div(bsize - 1, 2) as f64;
         let bh = bsize as f64 / 2.0;
@@ -1708,15 +1751,14 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
                     }
                     let other = nodes.iter().copied().find(|&a| {
                         n_links(&pk, a) < node_max_links(&pk, a)
-                            && (node_reaches(&pk.tiles[a], x, y, 1)
-                                || {
-                                    let ot = &pk.tiles[a];
-                                    let oo = (ot.size - 1) as f64 / 2.0 - crate::js::floor_div(ot.size - 1, 2) as f64;
-                                    let oh = ot.size as f64 / 2.0;
-                                    let dx = js::max2(0.0, (x as f64 - (ot.x as f64 + oo)).abs() - oh);
-                                    let dy = js::max2(0.0, (y as f64 - (ot.y as f64 + oo)).abs() - oh);
-                                    dx * dx + dy * dy <= (RANGE as f64) * (RANGE as f64)
-                                })
+                            && (node_reaches(&pk.tiles[a], x, y, 1) || {
+                                let ot = &pk.tiles[a];
+                                let oo = (ot.size - 1) as f64 / 2.0 - crate::js::floor_div(ot.size - 1, 2) as f64;
+                                let oh = ot.size as f64 / 2.0;
+                                let dx = js::max2(0.0, (x as f64 - (ot.x as f64 + oo)).abs() - oh);
+                                let dy = js::max2(0.0, (y as f64 - (ot.y as f64 + oo)).abs() - oh);
+                                dx * dx + dy * dy <= (RANGE as f64) * (RANGE as f64)
+                            })
                     });
                     if !nodes.is_empty() && other.is_none() {
                         continue;
@@ -1872,7 +1914,56 @@ pub fn pack_inlets(lay: &Lay, backpressure: bool, raw: &Rates) -> Option<Lay> {
         od.targets = od.targets.iter().copied().map(mv).collect();
         od.feeds = od.feeds.iter().map(|ps| ps.iter().copied().map(mv).collect()).collect();
     }
+    link_dead_feeds(&mut out);
     Some(out)
+}
+
+/// A new feed can end beside the old, unlinked inlet bridge, which refuses a neighbour that
+/// merely dumps. Where nothing else can take its items, link the two.
+fn link_dead_feeds(lay: &mut Lay) {
+    let mut at = HashMap::new();
+    for (i, t) in lay.tiles.iter().enumerate() {
+        let lo = js::lo(t.size);
+        for x in 0..t.size {
+            for y in 0..t.size {
+                at.insert([t.x - lo + x, t.y - lo + y], i);
+            }
+        }
+    }
+    let fed: Vec<(Pt, Pt)> = lay
+        .tiles
+        .iter()
+        .filter(|t| t.block == PHASE)
+        .filter_map(|t| t.point().map(|[dx, dy]| ([t.x + dx, t.y + dy], [-dx.signum(), -dy.signum()])))
+        .collect();
+    let mut links = Vec::new();
+    for (i, t) in lay.tiles.iter().enumerate() {
+        let pos = [t.x, t.y];
+        let senders: Vec<Pt> = fed.iter().filter(|f| f.0 == pos).map(|f| f.1).collect();
+        if t.block != PHASE || t.point().is_some() || senders.is_empty() {
+            continue;
+        }
+        if lay.ports.products.values().flat_map(|p| p.outlets_or_self()).any(|p| p.at == pos) {
+            continue;
+        }
+        let near: Vec<(Pt, &Tile)> = DIRS
+            .iter()
+            .filter(|d| !senders.contains(d))
+            .filter_map(|&d| at.get(&[t.x + d[0], t.y + d[1]]).map(|&n| (d, &lay.tiles[n])))
+            .collect();
+        let dead = near.iter().all(|(_, n)| {
+            n.block.starts_with("power-node") || n.block == "unloader" || n.block == PHASE && n.point().is_none()
+        });
+        if let Some((d, _)) = near.iter().find(|(_, n)| dead && n.block == PHASE) {
+            links.push((i, *d));
+        }
+    }
+    for (i, d) in links {
+        lay.tiles[i].config = Some(Config {
+            point: Some(d),
+            ..Default::default()
+        });
+    }
 }
 
 // --- port-check adapters -----------------------------------------------------------------------

@@ -82,7 +82,7 @@ impl Ctx<'_> {
         Ok(())
     }
 
-    fn split_row(&mut self, n: i32, ox: i32, oy: i32, preceding: i32) -> Result<(), String> {
+    pub(super) fn split_row(&mut self, n: i32, ox: i32, oy: i32, preceding: i32) -> Result<(), String> {
         let s = self.stages[0].clone();
         let width = ox + 2 * n;
         let made = s.item_outputs.keys().next().cloned();
@@ -224,7 +224,11 @@ impl Ctx<'_> {
         for _i in 1..self.lines[furnace].n {
             self.shelf_place(&fs, 1, -2, R)?;
         }
-        let ox_x0 = if self.lines[furnace].n == 1 && !oxides.is_empty() { 2 } else { 4 };
+        let ox_x0 = if self.lines[furnace].n == 1 && !oxides.is_empty() {
+            2
+        } else {
+            4
+        };
         if ox_x0 == 2 {
             let p = self.put1("duct", 0, 0, R)?;
             self.pickups.insert(p);

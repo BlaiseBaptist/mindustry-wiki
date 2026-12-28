@@ -4,22 +4,34 @@
 //! is the [`Pack`] struct and the closures are its methods. Tiles are referred to by index into
 //! `Pack::tiles` (the JS holds tile objects in `powered`, `outlets`, job lists and the board).
 
+mod dense;
+mod domed;
+mod domed_t4;
+pub(crate) use domed::{domed_copies, domed_t5, open_copies, open_t5};
+pub use domed_t4::t4_pack;
+pub(crate) use domed_t4::{MODULE_RATE, PLAIN_RATE};
+
 use std::collections::{HashMap, HashSet};
 
 use indexmap::{IndexMap, IndexSet};
 use serde_json::Value;
 
+use crate::pack_inlets::single_inlets;
 use crate::consts::{BUS_MAX, DIRS, L, MAX_LINKS, PHASE, R, RANGE, SCHEM_MAX, SERPULO_BRIDGE, SIDES, U};
 use crate::fixtures::{arg, encode, undefined};
 use crate::js::{self, Truthy};
 use crate::registry::Outcome;
 use crate::shared::{append, belt_for, tag_rate, unit_capacity};
-use crate::types::{Config, Fed, Lay, Port, Ports, ProductPort, Stage, Tile};
+use crate::types::{Config, Fed, FedProduct, Lay, Port, Ports, ProductPort, Stage, Tile};
+
+#[path = "unit_cooling.rs"]
+mod cooling;
 
 /// A power-tree search step: cell, first step of its chain, and the source tile.
 type Step = (i32, i32, Option<(i32, i32, usize)>, usize);
 
 /// A bridge job (`{from, to, item}` in banks/starters, `{to, item, speed}` in raws).
+#[derive(Clone)]
 struct Job {
     from: Option<Vec<usize>>,
     to: usize,
@@ -33,6 +45,7 @@ struct Job {
 }
 
 /// unitTreePack's local state.
+#[derive(Clone)]
 struct Pack {
     chain: Vec<Stage>,
     product_rate: f64,
@@ -51,6 +64,16 @@ struct Pack {
     jobs: Vec<Job>,
     /// `jobs = starters` has been executed.
     to_starters: bool,
+    /// Jobs to wire before all others, because an earlier try left them no path.
+    rush: Vec<usize>,
+    /// The job that found no path.
+    stuck: Option<usize>,
+    /// Y coordinate of the payload trunk (for `wire_unit_banks` side-edge limit).
+    trunk_y: i32,
+    /// Omit right-edge inlets (when an on-site block is placed to the right).
+    no_right_edge: bool,
+    /// Measure laser range to a block's edge, as the game does, not its center.
+    edge_reach: bool,
 }
 
 fn cell(x: i32, y: i32) -> i32 {
@@ -70,6 +93,32 @@ fn gt(a: Option<f64>, b: f64) -> bool {
 }
 
 impl Pack {
+    fn new(chain: Vec<Stage>, product: &FedProduct) -> Pack {
+        Pack {
+            chain,
+            product_rate: product.rate,
+            product_kind: product.kind.clone(),
+            product_at_least: product.at_least,
+            product_naval: product.naval,
+            tiles: vec![],
+            occ: HashSet::new(),
+            powered: vec![],
+            outlets: vec![],
+            items: IndexMap::new(),
+            liquids: IndexMap::new(),
+            width: 0,
+            height: 0,
+            valid: true,
+            jobs: vec![],
+            to_starters: false,
+            rush: vec![],
+            stuck: None,
+            trunk_y: 0,
+            no_right_edge: false,
+            edge_reach: false,
+        }
+    }
+
     /// Coordinates here refer to the lower left, not the tile anchor.
     fn put(&mut self, block: &str, x: i32, y: i32, size: i32, rot: i32, config: Option<Config>, power: bool) -> usize {
         for i in x..x + size {
@@ -250,7 +299,7 @@ impl Pack {
         out
     }
 
-    fn trunk(&mut self, y: i32, reach: i32, tap: &dyn Fn(i32) -> bool) {
+    fn trunk(&mut self, center: i32, y: i32, reach: i32, tap: &dyn Fn(i32) -> bool) {
         for i in -reach..=reach {
             let turn = i == 0 || i.abs() == reach;
             let block = if tap(i.abs()) {
@@ -260,7 +309,7 @@ impl Pack {
             };
             self.put(
                 block,
-                28 + 3 * i,
+                center - 1 + 3 * i,
                 y,
                 3,
                 if turn {
@@ -287,10 +336,32 @@ fn raw_rate(fed: &Fed, k: &str) -> f64 {
 /// Stock Serpulo payload lanes. Build from the mouths back: all exits are
 /// on an outside face, and every new branch starts with a full 3x3 throat.
 pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
+    if fed.stages.last()?.lane.as_ref()?.len() == 5 {
+        let mut best: Option<Lay> = None;
+        for trunk in [35, 36, 37, 38, 39, 40] {
+            if let Some(l) = dense::pack_12w_compact(fed, dense::Shelf { phase: 10, surge: 18, silicon: 23, trunk }).and_then(single_inlets) {
+                if best.as_ref().is_none_or(|b| l.width * l.height < b.width * b.height) {
+                    best = Some(l);
+                }
+                break;
+            }
+        }
+        if let Some(l) = pack(fed, dense::Shelf { phase: 10, surge: 20, silicon: 26, trunk: 39 }).and_then(single_inlets) {
+            if best.as_ref().is_none_or(|b| l.width * l.height < b.width * b.height) {
+                best = Some(l);
+            }
+        }
+        if best.is_some() {
+            return best;
+        }
+    }
+    pack(fed, dense::Shelf { phase: 13, surge: 23, silicon: 29, trunk: 44 }).and_then(single_inlets)
+}
+fn pack(fed: &Fed, shelf: dense::Shelf) -> Option<Lay> {
     if fed.why.truthy() || fed.products.len() != 1 {
         return None;
     }
-    let (res, product) = fed.products.iter().next().map(|(k, v)| (k.clone(), v.clone()))?;
+    let (res, product) = fed.products.iter().next().map(|(k, v)| (k.clone(), v))?;
     let chain = fed.stages.last()?.lane.clone()?;
     if product.kind != "unit"
         || fed
@@ -300,8 +371,8 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
     {
         return None;
     }
-    // These panels assume the stock chain, including external oil and
-    // cryofluid. Never substitute a bank for an imported intermediate.
+    // Match the entire stock chain, including the source of coolant.
+    // Never substitute a bank for an imported intermediate.
     let upgrades = [
         "additive-reconstructor",
         "multiplicative-reconstructor",
@@ -328,24 +399,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
     let clen = chain.len();
     let c0_unit = chain[0].unit_config.clone();
 
-    let mut pk = Pack {
-        chain: chain.clone(),
-        product_rate: product.rate,
-        product_kind: product.kind.clone(),
-        product_at_least: product.at_least,
-        product_naval: product.naval,
-        tiles: vec![],
-        occ: HashSet::new(),
-        powered: vec![],
-        outlets: vec![],
-        items: IndexMap::new(),
-        liquids: IndexMap::new(),
-        width: 0,
-        height: 0,
-        valid: true,
-        jobs: vec![],
-        to_starters: false,
-    };
+    let mut pk = Pack::new(chain.clone(), product);
     let stage_run = |out: &str| fed.stages.iter().find(|s| s.out == out).and_then(|s| s.run);
 
     if clen == 1 && c0_unit.as_deref() == Some("dagger") && stock == "silicon-smelter" && n <= 16.0 {
@@ -497,129 +551,169 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         pk.inlet("titanium", r * 40.0, 10, 6, U);
         pk.route(&[[6, 0], [6, 6]], r * 40.0, Some("titanium"));
     } else {
-        // Keep the narrow lower tiers separate from the five wide banks:
+        // Water extractors and mixers join the strip as one block on its right.
+        let cools = stock == "cryofluid-mixer,graphite-press,kiln,phase-weaver,plastanium-compressor,silicon-smelter,surge-smelter,water-extractor";
+        // Size each bank for one T5 per 300 seconds, including transfer slack,
+        // or 270 seconds beside a cooling block, with a third T5 compressor.
+        // The centered starter strip needs at least three 12-tile banks.
+        let cycle = if cools { 270.0 } else { 300.0 };
+        let mut banks = (product.rate * cycle - 1e-9).ceil() as i32;
+        if cools {
+            // Slower banks still take less room than separate copies.
+            banks = banks.max(3);
+        }
+        let cooled = cools && cooling::fits(banks, product.rate);
+        // Other starters retain their existing full-size profile only.
+        let supported = cooled || match res.as_str() {
+            "reign" | "toxopid" => true,
+            "corvus" | "eclipse" | "oct" | "omura" | "navanax" => (product.rate * 60.0 - 1.0).abs() < 1e-8,
+            _ => false,
+        };
+        // Keep the narrow lower tiers separate from the wide banks:
         // route their pickups first, then the raw feeds, then the collectors.
         if clen == 5
-            && count(&chain[4]) == 5.0
-            && (product.rate * 60.0 - 1.0).abs() < 1e-8
-            && ["reign", "corvus", "toxopid", "eclipse", "oct", "omura", "navanax"].contains(&res.as_str())
-            && stock == "graphite-press,kiln,phase-weaver,plastanium-compressor,silicon-smelter,surge-smelter"
+            && (3..=5).contains(&banks)
+            && count(&chain[4]) <= banks as f64
+            && supported
+            && (cooled || stock == "graphite-press,kiln,phase-weaver,plastanium-compressor,silicon-smelter,surge-smelter")
         {
-            // Only these T4 payloads fit the router's three-tile limit. Use
-            // two paired branches and a direct middle one. A third exponential
-            // avoids starving the fifth output during the first 600 seconds.
-            let split = ["scepter", "arkyid", "vela"].contains(&chain[3].out.as_str());
+            // Only these T4 payloads fit the router's three-tile limit. Pair
+            // the outer banks symmetrically when there are at least four.
+            // The three-bank strip has a direct T4 under each T5.
+            let split = banks >= 4 && ["scepter", "arkyid", "vela"].contains(&chain[3].out.as_str());
+            let bank_rate = product.rate / banks as f64;
+            let fast = js::max2(1.0, bank_rate * 300.0);
+            let cut = 44 - shelf.trunk;
+            if cooled && cut != 0 {
+                return None;
+            }
             let mut branches: HashMap<i32, usize> = HashMap::new();
-            for j in 0..5 {
+            for j in 0..banks {
                 let x = 12 * j;
-                let shared = split && j != 2;
+                let shared = split && (j < 2 || j >= banks - 2);
                 let tx = if shared {
                     if j < 2 {
                         11
                     } else {
-                        47
+                        12 * (banks - 1) - 1
                     }
                 } else {
                     x + 5
                 };
-                let t5 = pk.unit(4, x + 1, 54, U);
+                let t5 = pk.unit(4, x + 1, 54 - cut, U);
                 if let std::collections::hash_map::Entry::Vacant(e) = branches.entry(tx) {
-                    let t4 = pk.unit(3, tx - 3, 47, U);
+                    let t4 = pk.unit(3, tx - 3, 47 - cut, U);
                     e.insert(t4);
                     pk.raw(t4, "titanium", if shared { 7.0 } else { 5.0 });
                     if shared {
-                        pk.put("payload-router", tx - 1, 54, 3, 0, None, false);
+                        pk.put("payload-router", tx - 1, 54 - cut, 3, 0, None, false);
                     }
                 }
                 let t4 = branches[&tx];
-                let short_riser = shared && (j == 0 || j == 3);
-                pk.cold(
-                    x + if shared { 11 } else { 10 },
-                    62,
-                    3,
-                    if short_riser { 210.0 } else { 270.0 },
-                    "cryofluid",
-                );
-                if shared {
-                    pk.p("liquid-router", x + 10, 61);
+                let short_riser = shared && (j == 0 || j == banks - 2);
+                if !cooled {
+                    pk.cold(
+                        x + if shared { 11 } else { 10 },
+                        62 - cut,
+                        3,
+                        if short_riser { 210.0 } else { 270.0 },
+                        "cryofluid",
+                    );
                 }
-                let mut y = 61;
-                while y >= if short_riser { 58 } else { 53 } {
+                // Beside the cooling block, a phase conduit is the last riser.
+                let hop = cooled && j == banks - 1;
+                if shared && !hop {
+                    pk.p("liquid-router", x + 10, 61 - cut);
+                }
+                let mut y = 61 - cut;
+                while !hop && y >= if short_riser { 58 - cut } else { 53 - cut } {
                     pk.p("liquid-router", x + if shared { 11 } else { 10 }, y);
                     y -= 1;
                 }
                 if !short_riser {
-                    let mut dx = if shared { 10 } else { 9 };
+                    let mut dx = if shared && !hop { 10 } else { 9 };
                     while dx >= if shared { 3 } else { 9 } {
-                        pk.p("liquid-router", x + dx, 53);
+                        pk.p("liquid-router", x + dx, 53 - cut);
                         dx -= 1;
                     }
                     if !shared {
-                        pk.p("liquid-router", x + 9, 52);
+                        pk.p("liquid-router", x + 9, 52 - cut);
                     }
                 }
-                let comp = pk.compressors(x, 2);
-                let (lower, upper) = (comp[0].clone(), comp[1].clone());
-                pk.send(&lower, t4, "plastanium");
-                pk.send(&upper, t5, "plastanium");
-                // Pair one surge bank and one phase-weaver bank per T5. Copper
-                // and thorium limit the output to 500 and 350 per 300 s; the
-                // other feeds include capacity to fill the initial buffers.
-                let bank = pk.put("vault", x + 4, 13, 3, 0, None, false);
-                let surge = pk.put("vault", x + 4, 23, 3, 0, None, false);
-                let silicon = pk.put("vault", x + 4, 29, 3, 0, None, false);
-                let mut smelt = vec![];
-                let mut weave = vec![];
-                let mut alloy = vec![];
-                for d in [-1, 1] {
-                    let a = x + if d < 0 { 1 } else { 8 };
-                    let seam = x + 5 + d * 2;
-                    let mut si = vec![];
-                    for y in [12, 15] {
-                        smelt.push(pk.machine("silicon-smelter", a, y));
-                        pk.unload(seam, if y == 12 { 13 } else { 15 }, None);
-                        si.push(pk.machine("silicon-smelter", a, y + 16));
-                        pk.unload(seam, if y == 12 { 29 } else { 31 }, None);
+                if cooled {
+                    let comp = pk.compressors(x, if fast > 1.0 + 1e-9 { 3 } else { 2 });
+                    let (lower, upper) = (comp[0].clone(), comp[1].clone());
+                    pk.send(&lower, t4, "plastanium");
+                    pk.send(&upper, t5, "plastanium");
+                    // Pair one surge bank and one phase-weaver bank per T5. Copper
+                    // and thorium meter 500 alloy and 350 fabric per unit; the
+                    // other feeds include capacity to fill the initial buffers.
+                    let bank = pk.put("vault", x + 4, 13, 3, 0, None, false);
+                    let surge = pk.put("vault", x + 4, 23, 3, 0, None, false);
+                    let silicon = pk.put("vault", x + 4, 29, 3, 0, None, false);
+                    let mut smelt = vec![];
+                    let mut weave = vec![];
+                    let mut alloy = vec![];
+                    for d in [-1, 1] {
+                        let a = x + if d < 0 { 1 } else { 8 };
+                        let seam = x + 5 + d * 2;
+                        let mut si = vec![];
+                        for y in [12, 15] {
+                            smelt.push(pk.machine("silicon-smelter", a, y));
+                            pk.unload(seam, if y == 12 { 13 } else { 15 }, None);
+                            si.push(pk.machine("silicon-smelter", a, y + 16));
+                            pk.unload(seam, if y == 12 { 29 } else { 31 }, None);
+                        }
+                        let col = x + if d < 0 { 3 } else { 6 };
+                        weave.push(pk.machine("phase-weaver", col, 10));
+                        pk.unload(col + if d < 0 { 1 } else { 0 }, 12, None);
+                        if d < 0 {
+                            weave.push(pk.machine("phase-weaver", col, 17));
+                            pk.unload(x + 4, 16, None);
+                        }
+                        si.push(pk.machine("silicon-smelter", col, if d < 0 { 26 } else { 33 }));
+                        pk.unload(col + if d < 0 { 1 } else { 0 }, if d < 0 { 28 } else { 32 }, None);
+                        pk.send(&si, if d < 0 { t4 } else { t5 }, "silicon");
+                        alloy.push(pk.machine("surge-smelter", x + if d < 0 { 0 } else { 8 }, 23));
+                        pk.unload(seam, 23, None);
+                        pk.unload(seam, 25, None);
                     }
-                    let col = x + if d < 0 { 3 } else { 6 };
-                    weave.push(pk.machine("phase-weaver", col, 10));
-                    pk.unload(col + if d < 0 { 1 } else { 0 }, 12, None);
-                    if d < 0 {
-                        weave.push(pk.machine("phase-weaver", col, 17));
-                        pk.unload(x + 4, 16, None);
-                    }
-                    si.push(pk.machine("silicon-smelter", col, if d < 0 { 26 } else { 33 }));
-                    pk.unload(col + if d < 0 { 1 } else { 0 }, if d < 0 { 28 } else { 32 }, None);
-                    pk.send(&si, if d < 0 { t4 } else { t5 }, "silicon");
-                    alloy.push(pk.machine("surge-smelter", x + if d < 0 { 0 } else { 8 }, 23));
-                    pk.unload(seam, 23, None);
-                    pk.unload(seam, 25, None);
+                    alloy.push(pk.machine("surge-smelter", x + 4, 19));
+                    pk.unload(x + 4, 22, None);
+                    pk.unload(x + 6, 22, None);
+                    pk.send(&smelt, surge, "silicon");
+                    pk.send(&weave, t5, "phase-fabric");
+                    pk.send(&alloy, t5, "surge-alloy");
+                    pk.raw(bank, "coal", 6.0);
+                    pk.raw(bank, "thorium", bank_rate * 350.0 * 4.0);
+                    pk.raw(bank, "sand", 71.0 / 3.0 * fast);
+                    pk.raw(surge, "copper", bank_rate * 500.0 * 3.0);
+                    pk.raw(surge, "lead", 7.0 * fast);
+                    pk.raw(surge, "titanium", 3.5 * fast);
+                    pk.raw(silicon, "coal", 9.0);
+                    pk.raw(silicon, "sand", 18.0);
+                } else {
+                    shelf.place(&mut pk, x, t4, t5, bank_rate);
                 }
-                alloy.push(pk.machine("surge-smelter", x + 4, 19));
-                pk.unload(x + 4, 22, None);
-                pk.unload(x + 6, 22, None);
-                pk.send(&smelt, surge, "silicon");
-                pk.send(&weave, t5, "phase-fabric");
-                pk.send(&alloy, t5, "surge-alloy");
-                pk.raw(bank, "coal", 6.0);
-                pk.raw(bank, "thorium", 14.0 / 3.0);
-                pk.raw(bank, "sand", 71.0 / 3.0);
-                pk.raw(surge, "copper", 5.0);
-                pk.raw(surge, "lead", 7.0);
-                pk.raw(surge, "titanium", 3.5);
-                pk.raw(silicon, "coal", 9.0);
-                pk.raw(silicon, "sand", 18.0);
+            }
+            if cooled {
+                pk.join_risers(banks, split);
             }
             // A trunk with two lateral arms. Each tap has a conveyor between it
             // and the next router, so it cannot return a payload to its sender.
             pk.to_starters = true;
-            pk.trunk(44, if split { 6 } else { 8 }, &|i| i == 0 || (!split && i == 4));
-            pk.unit(0, 20, 39, R);
-            let u1 = pk.unit(1, 23, 39, R);
-            let u2 = pk.unit(2, 26, 39, U);
-            let lower = pk.put("vault", 16, 39, 3, 0, None, false);
-            pk.unload(19, 40, None);
-            let m0 = pk.machine("silicon-smelter", 16, 37);
+            // Center the original 60-wide starter strip between the banks.
+            let shift = 6 * (banks - 5);
+            let reach = 2 * (banks - if split { 2 } else { 1 });
+            // The inner banks of an unsplit strip sit 2 or 4 trunk pieces from its center.
+            let inner = if banks == 4 { 2 } else { 4 };
+            pk.trunk(29 + shift, 44 - cut, reach, &|i| i == 0 || (!split && i == inner && i < reach));
+            pk.unit(0, 20 + shift, 39 - cut, R);
+            let u1 = pk.unit(1, 23 + shift, 39 - cut, R);
+            let u2 = pk.unit(2, 26 + shift, 39 - cut, U);
+            let lower = pk.put("vault", 16 + shift, 39 - cut, 3, 0, None, false);
+            pk.unload(19 + shift, 40 - cut, None);
+            let m0 = pk.machine("silicon-smelter", 16 + shift, 37 - cut);
             pk.raw(m0, "coal", 1.5);
             pk.raw(m0, "sand", 3.0);
             let nova = c0_unit.as_deref() == Some("nova");
@@ -629,42 +723,48 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                 }
             }
             if nova {
-                let sm = pk.machine("silicon-smelter", 14, 39);
+                let sm = pk.machine("silicon-smelter", 14 + shift, 39 - cut);
                 pk.raw(sm, "coal", 1.5);
                 pk.raw(sm, "sand", 3.0);
             }
-            let extra = pk.put("vault", 35, 39, 3, 0, None, false);
+            let extra = pk.put("vault", 35 + shift, 39 - cut, 3, 0, None, false);
             pk.raw(extra, "coal", 9.0);
             pk.raw(extra, "sand", 13.0);
             pk.raw(extra, "lead", 2.0);
             let mut front = vec![];
             for dx in [32, 39] {
-                for y in [38, 41] {
-                    front.push(pk.machine("silicon-smelter", dx, y));
-                    pk.unload(if dx == 32 { 34 } else { 38 }, if y == 38 { 39 } else { 41 }, None);
+                for y in [38 - cut, 41 - cut] {
+                    front.push(pk.machine("silicon-smelter", dx + shift, y));
+                    pk.unload(
+                        shift + if dx == 32 { 34 } else { 38 },
+                        if y == 38 - cut { 39 - cut } else { 41 - cut },
+                        None,
+                    );
                 }
             }
             let mut press = vec![];
             for k in 0..2 {
-                press.push(pk.machine("graphite-press", 12 + 2 * k, 36));
+                press.push(pk.machine("graphite-press", 12 + shift + 2 * k, 36 - cut));
                 pk.raw(press[k as usize], "coal", 4.0 / 3.0);
             }
             pk.send(&press, u1, "graphite");
             let last = front.pop()?;
             pk.send(&[last], u1, "silicon");
             pk.send(&front, u2, "silicon");
-            let kiln = pk.machine("kiln", 35, 36);
-            pk.unload(35, 38, None);
+            let kiln = pk.machine("kiln", 35 + shift, 36 - cut);
+            pk.unload(35 + shift, 38 - cut, None);
             pk.send(&[kiln], u2, "metaglass");
             pk.raw(u2, "titanium", 2.7);
             // Risso's 45 s build is too slow to prime both arms alone.
             if chain[0].inputs.get("metaglass").is_some_and(|v| v.truthy()) {
-                let k = pk.machine("kiln", 14, 39);
+                let k = pk.machine("kiln", 14 + shift, 39 - cut);
                 pk.raw(k, "sand", 2.0);
                 pk.raw(k, "lead", 2.0);
-                pk.unit(0, 23, 36, U);
-                let more = pk.machine("silicon-smelter", 21, 36);
-                let glass = pk.machine("kiln", 24, 34);
+                pk.unit(0, 23 + shift, 36 - cut, U);
+                let more = pk.machine("silicon-smelter", 21 + shift, 36 - cut);
+                // With four banks a silicon smelter already stands below the factory.
+                let (gx, gy) = if banks == 4 { (26, 36) } else { (24, 34) };
+                let glass = pk.machine("kiln", gx + shift, gy - cut);
                 pk.raw(more, "sand", 3.0);
                 pk.raw(more, "coal", 1.5);
                 pk.raw(glass, "sand", 2.0);
@@ -705,7 +805,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
             pk.to_starters = true;
             // Two multiplicatives flank the additive's router. Both arms of
             // the trunk can deliver into the middle exponential.
-            pk.trunk(29, 8, &|i| i == 4 || i == 1);
+            pk.trunk(29, 29, 8, &|i| i == 4 || i == 1);
             // A single factory feeds the additive directly. Slower base units
             // need two or three faces of a common payload conveyor instead.
             fn silicon_for(pk: &mut Pack, x: i32, y: i32) {
@@ -796,10 +896,30 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         } else {
             return None;
         }
-        if !pk.valid || !wire_unit_banks(&mut pk, &chain, fed) {
+        if !pk.valid {
+            return None;
+        }
+        if cooled {
+            // No raw feed can enter from the cooling block's side, so the usual order
+            // may block a job. Try again with that job first.
+            pk = loop {
+                let mut wired = pk.clone();
+                if wire_unit_banks(&mut wired, &chain, fed, cooled) {
+                    break wired;
+                }
+                let stuck = wired.stuck.filter(|j| pk.rush.len() < 8 && !pk.rush.contains(j))?;
+                pk.rush.insert(0, stuck);
+            };
+            pk.cooling(banks)?;
+        } else if !wire_unit_banks(&mut pk, &chain, fed, cooled) {
             return None;
         }
     }
+    finish_pack(pk, res, product.rate)
+}
+
+/// Power the placed machines and describe the ports.
+fn finish_pack(mut pk: Pack, res: String, product_rate: f64) -> Option<Lay> {
     if pk.outlets.is_empty() || !pk.valid || pk.width > SCHEM_MAX || pk.height > SCHEM_MAX {
         return None;
     }
@@ -808,24 +928,65 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         p.rate /= olen;
     }
 
+    let root = power_tree(&mut pk)?;
+    let phase = pk.tiles.iter().any(|t| t.block == PHASE);
+    let node = Some([pk.tiles[root].x, pk.tiles[root].y]);
+    let powered = pk.powered.iter().map(|&t| [pk.tiles[t].x, pk.tiles[t].y]).collect();
+    let mut outlet0 = pk.outlets[0].clone();
+    outlet0.rate = product_rate;
+    outlet0.outlets = Some(pk.outlets.clone());
+    let mut products = IndexMap::new();
+    products.insert(res, outlet0);
+    Some(Lay {
+        tiles: pk.tiles,
+        width: pk.width,
+        height: pk.height,
+        phase,
+        ports: Ports {
+            items: pk.items,
+            liquids: pk.liquids,
+            products,
+            node,
+            powered,
+            excess: None,
+            byproducts: vec![],
+            seeds: vec![],
+            ..Default::default()
+        },
+        ..Default::default()
+    })
+}
+
+/// Connect every powered tile through one tree of power nodes and return its root.
+fn power_tree(pk: &mut Pack) -> Option<usize> {
     // Grow a single laser tree. Reserve two links on each node for neighbours.
     let mut nodes: Vec<usize> = vec![];
     let mut left: IndexSet<usize> = pk.powered.iter().copied().collect();
     let dist = |a: (i32, i32), b: (i32, i32)| (a.0 - b.0).pow(2) + (a.1 - b.1).pow(2);
     let r2 = RANGE.pow(2);
+    let extra = if pk.edge_reach { 3 } else { 0 };
+    let in_reach = |pk: &Pack, u: usize, (x, y): (i32, i32)| {
+        let t = &pk.tiles[u];
+        if !pk.edge_reach {
+            return dist((t.x, t.y), (x, y)) <= r2;
+        }
+        let (h, off) = (f64::from(t.size) / 2.0, f64::from((t.size - 1) % 2) / 2.0);
+        let gap = |a: i32, b: i32| ((f64::from(a - b) - off).abs() - h).max(0.0);
+        gap(x, t.x).powi(2) + gap(y, t.y).powi(2) <= f64::from(r2)
+    };
     while let Some(&t) = left.iter().next() {
         let tp = (pk.tiles[t].x, pk.tiles[t].y);
         let mut best: Option<(i32, i32, Vec<usize>)> = None;
         let mut score = 0.0;
-        for x in 0.max(tp.0 - RANGE)..=(pk.width - 1).min(tp.0 + RANGE) {
-            for y in 0.max(tp.1 - RANGE)..=(pk.height - 1).min(tp.1 + RANGE) {
-                if pk.occ.contains(&cell(x, y)) || dist(tp, (x, y)) > r2 {
+        for x in 0.max(tp.0 - RANGE - extra)..=(pk.width - 1).min(tp.0 + RANGE + extra) {
+            for y in 0.max(tp.1 - RANGE - extra)..=(pk.height - 1).min(tp.1 + RANGE + extra) {
+                if pk.occ.contains(&cell(x, y)) || !in_reach(&pk, t, (x, y)) {
                     continue;
                 }
                 let hits: Vec<usize> = left
                     .iter()
                     .copied()
-                    .filter(|&u| dist((pk.tiles[u].x, pk.tiles[u].y), (x, y)) <= r2)
+                    .filter(|&u| in_reach(&pk, u, (x, y)))
                     .take(MAX_LINKS - 2)
                     .collect();
                 let s = hits.len() as f64 + 1.0 / (2.0 + dist((x, y), tp) as f64);
@@ -860,9 +1021,9 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         let mut best = i32::MAX;
         let mut ab: Option<(usize, usize)> = None;
         for &u in &group {
-            if has_room(&pk, &group, u) {
+            if has_room(pk, &group, u) {
                 for &v in &nodes {
-                    let d = dist(pos(&pk, u), pos(&pk, v));
+                    let d = dist(pos(pk, u), pos(pk, v));
                     if d < best {
                         ab = Some((u, v));
                         best = d;
@@ -875,7 +1036,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
             let mut queue: Vec<Step> = group
                 .iter()
                 .copied()
-                .filter(|&t| has_room(&pk, &group, t))
+                .filter(|&t| has_room(pk, &group, t))
                 .map(|t| (pk.tiles[t].x, pk.tiles[t].y, None, t))
                 .collect();
             let mut seen: HashSet<i32> = HashSet::new();
@@ -892,7 +1053,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
                         seen.insert(cell(x, y));
                         // A queue entry that is a real tile has no `first`: its steps start there.
                         let first = tfirst.unwrap_or((x, y, tidx));
-                        if nodes.iter().any(|&nn| dist(pos(&pk, nn), (x, y)) <= r2) {
+                        if nodes.iter().any(|&nn| dist(pos(pk, nn), (x, y)) <= r2) {
                             mid = Some(first);
                             break 'outer;
                         }
@@ -929,32 +1090,7 @@ pub fn unit_tree_pack(fed: &Fed) -> Option<Lay> {
         }
         group.push(b);
     }
-    let phase = pk.tiles.iter().any(|t| t.block == PHASE);
-    let node = Some([pk.tiles[group[0]].x, pk.tiles[group[0]].y]);
-    let powered = pk.powered.iter().map(|&t| [pk.tiles[t].x, pk.tiles[t].y]).collect();
-    let mut outlet0 = pk.outlets[0].clone();
-    outlet0.rate = product.rate;
-    outlet0.outlets = Some(pk.outlets.clone());
-    let mut products = IndexMap::new();
-    products.insert(res, outlet0);
-    Some(Lay {
-        tiles: pk.tiles,
-        width: pk.width,
-        height: pk.height,
-        phase,
-        ports: Ports {
-            items: pk.items,
-            liquids: pk.liquids,
-            products,
-            node,
-            powered,
-            excess: None,
-            byproducts: vec![],
-            seeds: vec![],
-            ..Default::default()
-        },
-        ..Default::default()
-    })
+    Some(group[0])
 }
 
 // --- wireUnitBanks -----------------------------------------------------------------------------
@@ -1032,11 +1168,19 @@ impl Board {
     }
 }
 
-fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed) -> bool {
+fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed, cooled: bool) -> bool {
     // Flat cell IDs keep the searches bounded by the board, independent
     // of recipe rate. Enumerate each receiver's perimeter only once.
-    let w: i64 = 60;
-    let h: i64 = if chain.len() == 5 { 63 } else { 39 };
+    let (w, h, top): (i64, i64, i64) = if chain.len() == 5 {
+        if cooled {
+            (pk.outlets.len() as i64 * 12 - 1, 63, 44)
+        } else {
+            let top = if pk.trunk_y > 0 { pk.trunk_y as i64 } else { pk.height as i64 - 19 };
+            (pk.width as i64, pk.height as i64, top)
+        }
+    } else {
+        (60, 39, 29)
+    };
     let mut bd = Board {
         w,
         h,
@@ -1056,10 +1200,11 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed) -> bool {
     for x in 0..w {
         bd.edge.push((x, U));
     }
-    let top = if chain.len() == 5 { 44 } else { 29 };
     for y in 1..top {
         bd.edge.push((y * w, R));
-        bd.edge.push((y * w + w - 1, L));
+        if !cooled && !pk.no_right_edge {
+            bd.edge.push((y * w + w - 1, L));
+        }
     }
     bd.hazard.insert("unloader".to_string());
     for s in fed.stages.iter().filter(|s| !s.unit) {
@@ -1108,6 +1253,8 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed) -> bool {
             }
         });
         let Some(&end) = cands.first() else {
+            #[cfg(test)]
+            eprintln!("cands empty for job {ji} item={} to={} ({:?})", j.item, j.to, pk.tiles[j.to].block);
             return false;
         };
         bd.locked.insert(end);
@@ -1115,16 +1262,17 @@ fn wire_unit_banks(pk: &mut Pack, chain: &[Stage], fed: &Fed) -> bool {
     // Each job is a directed bridge tree. Later sources may join an
     // existing segment but may not approach the outlet from its dump
     // side. Senders reject side-loads only on the face they point at.
-    let mut seq: Vec<usize> = vec![];
+    let mut seq: Vec<usize> = pk.rush.clone();
     for list in [0u8, 2, 1] {
         for (i, j) in pk.jobs.iter().enumerate() {
-            if j.list == list {
+            if j.list == list && !pk.rush.contains(&i) {
                 seq.push(i);
             }
         }
     }
     for &ji in &seq {
         if !wire(pk, &mut bd, ji, false) {
+            pk.stuck = Some(ji);
             return false;
         }
     }
@@ -1285,6 +1433,8 @@ fn wire(pk: &mut Pack, bd: &mut Board, ji: usize, cheap: bool) -> bool {
             (finish, end)
         };
         if finish < 0 {
+            #[cfg(test)]
+            eprintln!("wire finish<0 ji={ji} item={item} terminals={:?} starts={} q={}", terminals.iter().map(|&p| (p%w, p/w)).collect::<Vec<_>>(), starts.len(), q.len());
             return false;
         }
         let mut path = vec![end];

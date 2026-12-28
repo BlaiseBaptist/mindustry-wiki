@@ -215,6 +215,9 @@ impl Book<'_> {
     }
 }
 
+/// Two touching panels would mix their items; a free column between them helps.
+pub(super) const MIXED_PANELS: &str = "no jam-free lanes: touching panels would mix two lanes";
+
 fn fail(why: impl std::fmt::Display) -> String {
     format!("no jam-free lanes: {why}")
 }
@@ -961,7 +964,7 @@ impl Ctx<'_> {
                 }
             }
         } else {
-            let gx = if unit_rows.is_empty() { 0 } else { 1 };
+            let gx = if unit_rows.is_empty() && !a.panel_gap { 0 } else { 1 };
             for &r in &crafter_rows {
                 let mut done = false;
                 let mut py = 0;
@@ -1430,7 +1433,11 @@ impl Ctx<'_> {
         for points in &local_links {
             self.chain(points)?;
         }
-        let bx: [i32; 4] = if a.bay_first {
+        let bx: [i32; 4] = if a.inset_routes {
+            // Leave room for the intermediate to turn past the rightmost collector.
+            let right = rows.iter().map(|r| r.x + r.w).max().unwrap_or(0);
+            [-1, right + 1, 0, y_top]
+        } else if a.bay_first {
             [0, fold - 1, -2, y_top - 1]
         } else if a.compact_across && a.fold_order == 2 && rows.iter().any(|r| r.s.block == "silicon-arc-furnace") {
             [-1, fold - 1, -1, y_top - 1]
@@ -1508,8 +1515,26 @@ impl Ctx<'_> {
             };
             return Err(fail(format!("no folded route for {what} into {into}")));
         }
+        if routes.values().flatten().any(|to| self.spills_into_lane(to.t)) {
+            return Err(MIXED_PANELS.into());
+        }
         self.lane_box = true;
         Ok(())
+    }
+
+    /// A lane's last bridge unloads on every side but the one it was linked from, so a bridge of
+    /// another lane beside it takes those items unless it links back towards it.
+    fn spills_into_lane(&self, end: T) -> bool {
+        let e = &self.ts[end];
+        e.point().is_none()
+            && DIRS.iter().any(|d| {
+                self.at_tile(e.x + d[0], e.y + d[1]).is_some_and(|n| {
+                    let n = &self.ts[n];
+                    (n.block == PHASE || n.block == SERPULO_BRIDGE)
+                        && n.point()
+                            .is_some_and(|p| [p[0].signum(), p[1].signum()] != [-d[0], -d[1]] && [n.x + p[0], n.y + p[1]] != [e.x, e.y])
+                })
+            })
     }
 
     /// `panel(r)`: pick a folded row's shape.

@@ -10,16 +10,49 @@
 //!   `liquids`: conduit networks; `overdrive`: projectors and fuel; `compact`: compaction;
 //!   `power`: power nodes / beam nodes.
 
+mod alloys;
+pub(crate) use alloys::alloy_module;
+mod blast;
+pub(crate) use blast::blast_module;
+mod boosted;
+pub(crate) use boosted::{boosted_alloy, boosted_fabric};
 mod bus;
 mod compact;
 mod ctx;
+mod fabric;
+pub(crate) use fabric::fabric_rows;
 mod feeds;
+mod field;
+pub(crate) use field::item_field;
 mod flush;
+mod generators;
+pub(crate) use generators::generator_bank;
 mod lanes;
+mod melters;
+pub(crate) use melters::melter_bank;
 mod liquids;
 mod overdrive;
+mod mixers;
+pub(crate) use mixers::mixer_module;
+mod oxide;
+pub(crate) mod paired;
+mod pods;
+pub(crate) use pods::pod_module;
 mod power;
+mod pyratite;
+pub(crate) use pyratite::pyratite_module;
+mod pulverizers;
+pub(crate) use pulverizers::pulverizer_bank;
+mod pumps;
+pub(crate) use pumps::{extractor_bank, pump_bank};
 mod special;
+mod spores;
+mod strips;
+pub(crate) use strips::spore_strip;
+mod weavers;
+mod wet;
+
+pub(crate) use wet::wet_layout;
 
 use std::rc::Rc;
 
@@ -44,6 +77,36 @@ use ctx::{Ctx, Line, T};
 ///   signature (it adds new signatures to that shared set).
 /// - `Ok(Some(lay))`: the layout. It may recurse once with `preferBridge: true` and return that.
 pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String> {
+    layout_inner(order, args, None)
+}
+
+pub(crate) fn compact_row(args: &LayoutArgs) -> Option<Lay> {
+    layout_inner(&args.fed.stages, args, Some(Row::Compact)).ok().flatten()
+}
+
+/// Purpose-built rows that skip the generic transport search.
+enum Row {
+    Compact,
+    Wet(wet::Bank),
+    Generators(generators::Bank),
+    Strip(strips::Strip),
+    Field(field::Field),
+    Blast,
+    Pods(pods::Field),
+    Mixers(mixers::Mixers),
+    Alloys(alloys::Alloys),
+    Fabric(fabric::Fabric),
+    /// Columns of pyratite mixers.
+    Pyratite(i32),
+    Boosted(boosted::Boosted),
+    Weavers(boosted::Weavers),
+    Pumps,
+    Extractors,
+    Melters,
+    Pulverizers,
+}
+
+fn layout_inner(order: &[Stage], args: &LayoutArgs, row: Option<Row>) -> Result<Option<Lay>, String> {
     let mut a = args.clone();
     // `lanes ||= bankedLanes`
     a.lanes = a.lanes || a.banked_lanes;
@@ -378,6 +441,53 @@ pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String>
         spots: Vec::new(),
     };
 
+    match row {
+        Some(Row::Compact) => {
+            return match (erekir, order.len()) {
+                (false, 1) => c.weaver_bank(),
+                (false, _) => c.spore_row(),
+                (true, 1) => c.electrolysis_row(),
+                (true, _) => c.oxide_row(),
+            };
+        }
+        Some(Row::Wet(bank)) => {
+            c.wet_row(bank)?;
+            let nodes = c.place_power(true)?;
+            return Ok(Some(c.finish(&nodes)));
+        }
+        Some(Row::Generators(bank)) => return bank.place(&mut c).map(Some),
+        Some(Row::Strip(strip)) => return strip.place(&mut c).map(Some),
+        Some(Row::Field(field)) => return field.place(&mut c).map(Some),
+        Some(Row::Blast) => return c.blast_rows().map(Some),
+        Some(Row::Pods(field)) => return c.pod_field(&field).map(Some),
+        Some(Row::Pyratite(columns)) => return c.pyratite_rows(columns).map(Some),
+        Some(Row::Mixers(mixers)) => return mixers.place(&mut c).map(Some),
+        Some(Row::Alloys(alloys)) => return alloys.place(&mut c).map(Some),
+        Some(Row::Weavers(block)) => return block.place(&mut c).map(Some),
+        Some(Row::Boosted(block)) => return block.place(&mut c).map(Some),
+        Some(Row::Fabric(fabric)) => return fabric.place(&mut c).map(Some),
+        Some(Row::Pumps) => {
+            c.pump_row()?;
+            let nodes = c.place_power(true)?;
+            return Ok(Some(c.finish(&nodes)));
+        }
+        Some(Row::Extractors) => {
+            c.extractor_row()?;
+            let nodes = c.place_power(true)?;
+            return Ok(Some(c.finish(&nodes)));
+        }
+        Some(Row::Melters) => {
+            c.melter_rows()?;
+            let nodes = c.place_power(true)?;
+            return Ok(Some(c.finish(&nodes)));
+        }
+        Some(Row::Pulverizers) => {
+            c.pulverizer_rows()?;
+            let nodes = c.place_power(true)?;
+            return Ok(Some(c.finish(&nodes)));
+        }
+        None => {}
+    }
     if a.dedicated.is_some() {
         c.dedicated()?;
     }
@@ -385,7 +495,11 @@ pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String>
         return Ok(None);
     }
     if a.split_raw {
-        c.split_raw()?;
+        if a.paired_rows {
+            c.paired_rows()?;
+        } else {
+            c.split_raw()?;
+        }
     }
     if a.unit_shelf != 0 {
         c.unit_shelf()?;
@@ -395,7 +509,15 @@ pub fn layout(order: &[Stage], args: &LayoutArgs) -> Result<Option<Lay>, String>
     }
     c.bus()?;
     if a.lanes {
-        c.lanes()?;
+        match c.lanes() {
+            Err(e) if e == lanes::MIXED_PANELS && !a.panel_gap => {
+                let mut apart = args.clone();
+                apart.panel_gap = true;
+                apart.attempted = None;
+                return layout(order, &apart);
+            }
+            laid => laid?,
+        }
     }
     c.item_feeds()?;
     if erekir && a.dedicated.is_none() {
@@ -486,6 +608,10 @@ pub(crate) fn json_num(x: f64) -> String {
 impl Ctx<'_> {
     /// The final `ports`, tile shift and `outLay`.
     fn finish(&mut self, nodes: &[power::Node]) -> Lay {
+        self.finish_with_outlets(nodes, &IndexMap::new())
+    }
+
+    fn finish_with_outlets(&mut self, nodes: &[power::Node], groups: &IndexMap<String, Vec<T>>) -> Lay {
         let a = self.a;
         let all = self.all_tiles();
         let min_x = all.iter().map(|&t| self.ts[t].x - self.tlo(t)).min().unwrap();
@@ -558,16 +684,18 @@ impl Ctx<'_> {
             }
             let o = self.outs.get(res).expect("product outlet").clone();
             let mut port = outlet(self, &o, &p);
-            if self.dedicated_outs.len() > 1
+            let outlets = groups.get(res).unwrap_or(&self.dedicated_outs);
+            if outlets.len() > 1
                 && (a.split_raw
+                    || a.erekir && outlets.contains(&o.t)
                     || a.dedicated
                         .as_ref()
                         .and_then(|d| d.output.as_ref())
                         .is_some_and(|o| &o.0 == res))
             {
-                let n = self.dedicated_outs.len() as f64;
+                let n = outlets.len() as f64;
                 port.outlets = Some(
-                    self.dedicated_outs
+                    outlets
                         .iter()
                         .map(|&t| {
                             let q = ProductPort {

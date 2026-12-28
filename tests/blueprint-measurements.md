@@ -33,7 +33,70 @@ score adds a separate 20% compounding penalty for each additional copy.
 If a request is blocked, the report lists the reason and leaves the suite
 totals null rather than counting a missing factory as a saving.
 
-### Serpulo stress results (v160.9)
+### Results with one part-full inlet per item (v160.9)
+
+Whoever builds a schematic connects every inlet by hand. So each item now
+enters a copy through at most one part-full inlet, and only full 30/s phase
+inlets repeat. Compared with the generator before this change, counting
+every copy:
+
+| Suite | Tiles before | Tiles after | Change | Shrank | Grew |
+|---|---:|---:|---:|---:|---:|
+| Serpulo stress, 1,000 | 5,530,754 | 2,352,264 | -57.5% | 967 | 4 |
+| Original mixed, 1,000 | 273,108 | 173,239 | -36.6% | 741 | 13 |
+| Erekir, 183 | 46,059 | 28,982 | -37.1% | 56 | 0 |
+
+| Stress group | Requests | Before | After | Change |
+|---|---:|---:|---:|---:|
+| T5 units | 210 | 3,827,286 | 1,680,614 | -56.1% |
+| T4 units | 140 | 600,104 | 174,384 | -70.9% |
+| T1 to T3 units | 210 | 149,366 | 114,207 | -23.5% |
+| Surge alloy and phase fabric | 90 | 357,873 | 99,323 | -72.2% |
+| Blast compound and pyratite | 70 | 292,272 | 134,029 | -54.1% |
+| Everything else | 280 | 303,853 | 149,707 | -50.7% |
+
+Requests that broke the inlet rule fell from 67 to 0 in the stress suite
+and from 19 to 0 in the original suite.
+
+**Larger than before.** `stress-horizon-21` (756 to 990 tiles),
+`stress-cryo-150` (119 to 126), `stress-cryo-300` (190 to 231),
+`stress-oil-300` (140 to 168), and 13 small `silicon-graphite`,
+`graphite-pyratite` and `silicon-pyratite` requests.
+
+**Combined export lost.** `stress-poly-8`, `stress-poly-10` and
+`stress-nx-silicon-30` are smaller but no longer join their copies into one
+schematic.
+
+**Limits found with requests outside the suites.** Rows of phase weavers
+with unlike sand inlets reach about 93% of full speed, so they get spare
+weavers. A domed T4 module makes nothing until its vault holds 1,000
+metaglass, so it is not used below 0.3 units/min per copy. Domed T4 and T5
+modules label some inlets 30/s although slow requests use far less. These
+requests still fall short:
+
+- `phase-fabric=20&silicon=20` makes nothing, and the combined export of
+  `phase-fabric=11.3` is 4% short. Both were so before this change.
+- `phase-fabric=64&pyratite=8.8` is 3.7% short on phase fabric.
+- `pyratite=7.3&od=overdrive-dome&odf=1&nx=1` makes 57%, against 67% before.
+
+**Simulation.** Each of the 2,615 stress and original exports ran in the
+headless game, and 2,602 passed. Most items, liquids and T1 to T3 units ran
+for 14,400 game seconds, T5 for 24,000 and T4 for 28,800; the second half is
+measured. Exports that only just missed ran again for up to 72,000. The
+other 13 make their total rate but miss the exact count at an outlet:
+
+- `stress-flare-30-tiled`, `stress-risso-6.25`, `size-risso-4.5` and
+  `size-risso-6` split their units unevenly between outlets, by up to 3%.
+- `size-metaglass-phase-fabric-11` is 7 items over in 39,600.
+- `size-dome-surge-alloy-11`, `size-projector-surge-alloy-11`,
+  `size-surge-smelter-11`, `size-projector-silicon-24-tiled`,
+  `stress-blast-silicon-30`, `stress-nx-graphite-120-tiled` and
+  `stress-(nx-)phase-fabric-15` are at most 5 items off in 50,000 or more.
+
+`nx-locus-mixed`, its tiled export and `tiled-shared-arkyid` contain an
+Erekir furnace and need `-Dplanet=any`.
+
+### Earlier stress results (v160.9)
 
 With the same 1,000 requests, the generator at `9f26991` wired 986.
 Nine melter grids failed to connect power and five silicon factories

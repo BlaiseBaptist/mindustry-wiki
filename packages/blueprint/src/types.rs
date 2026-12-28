@@ -309,6 +309,9 @@ pub struct TileCopiesOpts {
     pub balanced_eight: bool,
     pub vertical_clearance: i32,
     pub pitches: Vec<i32>,
+    /// No belt a player brings to one copy may touch another copy.
+    #[serde(skip)]
+    pub clear_ports: bool,
 }
 
 impl Default for TileCopiesOpts {
@@ -317,6 +320,7 @@ impl Default for TileCopiesOpts {
             balanced_eight: false,
             vertical_clearance: 0,
             pitches: vec![0, 1, 2, 3, 5, 7],
+            clear_ports: false,
         }
     }
 }
@@ -381,13 +385,19 @@ pub struct LayoutArgs {
     pub isolated_items: i32,
     pub unit_shelf: i32,
     pub split_raw: bool,
+    #[serde(skip)]
+    pub paired_rows: bool,
     pub fold: i32,
     pub fold_order: i32,
+    pub inset_routes: bool,
     pub bay_first: bool,
     pub split_banks: bool,
     pub compact_across: bool,
     pub unit_turn: i32,
     pub prefer_bridge: bool,
+    /// Keep a free column between folded panels.
+    #[serde(skip)]
+    pub panel_gap: bool,
 }
 
 impl Default for LayoutArgs {
@@ -417,13 +427,16 @@ impl Default for LayoutArgs {
             isolated_items: 0,
             unit_shelf: 0,
             split_raw: false,
+            paired_rows: false,
             fold: 0,
             fold_order: 0,
+            inset_routes: false,
             bay_first: false,
             split_banks: false,
             compact_across: false,
             unit_turn: 0,
             prefer_bridge: false,
+            panel_gap: false,
         }
     }
 }
@@ -704,6 +717,12 @@ pub struct Lay {
     pub ports: Ports,
     /// Whether the layout needs phase conveyors (and so power for them).
     pub phase: bool,
+    /// A merged port whose bank cannot hand its items on to the collector.
+    #[serde(skip)]
+    pub stuck_merge: bool,
+    /// Hand-made layout whose relays the shrinker would misread.
+    #[serde(skip)]
+    pub fixed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rows: Option<Vec<LayRow>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -726,6 +745,11 @@ pub struct Lay {
     pub phase_count: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub port_count: Option<i32>,
+    /// The layout as it was before the last shrinking pass. Copies are joined from this one: a
+    /// shrunk layout is only sound on its own, not with another copy against its edges, so it is
+    /// used only if this one can't join, and then with every port clear of the other copies.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tile_from: Option<Box<Lay>>,
 }
 
 /// `{lay, copies}`: a tiled alternative (`tileFallback` / `horizonTile()` results).
