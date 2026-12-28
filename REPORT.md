@@ -28,7 +28,6 @@ moves items; P10 gives h >= k - ceil(k/20) (this step on paper):
     def floor_with(+d: Nat, +k: Nat) -> Nat   # 4k + 2k + ceil(k/(1+d)) + ceil((k+1)/14)
     def shared_with(+k: Nat, h: Nat) -> Nat   # 4k + ceil(h/4) + ceil((k+1)/14)
     def area(+ps: +List<Game.Tile>) -> Nat    # width * height of the tight box
-
 ## Verdicts seen (bend 2.0.41, lean 4.34.0, both sha256 as given)
     $BEND model/Floor.bend --verdict                 -> ALL PROOFS CHECK
     $BEND explore/fable-floor/Prints.bend --verdict  -> ALL PROOFS CHECK
