@@ -1,6 +1,6 @@
-INTERIM (the last checks of tests/model/timing.bend are running): P8 is defined, decidable and implies P.runs; a quick condition implies it and the 4x2 and 7x2 meet it. For all blocks and every luck a computable condition implies Law.runs. Law.keeps is proved only at listed supply rates, not at all of them.
+FINISHED: P8 is defined, decidable and implies P.runs; a quick condition implies it and the 4x2 and 7x2 meet it. For all blocks and every luck a computable condition implies Law.runs. Law.keeps is proved only at listed supply rates, not at all of them.
 
-**Verdicts seen** (`$BEND <file> --verdict`): `model/Timing.bend`, `model/TimingBlocks.bend`, `model/Law.bend` and `tests/model/timing.bend` each printed ALL PROOFS CHECK. The last takes about 15 minutes here; raise PROOF_TIMEOUT_MS (now 15 minutes) on a slower machine.
+**Verdicts seen** (`$BEND <file> --verdict`): `model/Timing.bend`, `model/TimingBlocks.bend`, `model/Law.bend` and `tests/model/timing.bend` each printed ALL PROOFS CHECK. The last took 829 s here, close to the 900 s limit in tests/general-proofs.mjs: raise PROOF_TIMEOUT_MS on a slower machine. Its compiled main (40 expectations) was run in parts, and all of them hold.
 
 **Signatures to rely on** (T = Timing, W = TimingBlocks; every one is proved, no @unsafe, holes or assumed lemmas)
 - `T.runs8(q, d, n) = P.runs(q, d, n) & T.busy(T.float(d), q, n)`; `T.runs8_decide(q, d, n)`; `T.runs8_runs(q, d, n, claim) : P.runs(q, d, n)`.
@@ -21,15 +21,17 @@ INTERIM (the last checks of tests/model/timing.bend are running): P8 is defined,
 **Proved by the kernel:** all of the above, and `single_5_runs8`, `pair_5_runs8`: the 4x2 and 7x2 of Ports.bend meet runs8 with 5 coal and 5 sand per second on offer per inlet.
 
 **Computed** (compiled Bend evaluates the condition; not kernel proofs)
-- At exact rates: 4x2, 7x2, 14x2 never wait (Ports). `quick_runs` holds for the 4x2 over all 24 starts and the 6x2 over all 4 (Blocks; checked against the tiles of claude/bend-table b336ef1).
-- `quick_keeps`, every luck: 4x2 and 6x2 at a fifth more and at full belts; 4x2 with one belt full and the other exact.
+- At exact rates: 4x2, 7x2, 14x2 never wait (Ports). `quick_runs` holds for the 4x2 over all 24 starts the 2x6 (cost 127) over all 4 and the 6x2 over all 4 (Blocks). The 4x2 and 2x6 have the tiles and rates of rows 1 and 2 of model/Table.bend on claude/bend-swap 02110fc.
+- `quick_keeps`, every luck: 4x2, 2x6 and 6x2 at a fifth more and at full belts; 4x2 with one belt full and the other exact.
 - `stops`: explore/law/k2-cost126.json at 2% more. So its Law.keeps is false.
-- Half of the full rate, where smelters wait: the 4x2 for one start; the rest is running.
+- Half of the full rate, where smelters wait: each of the 24 starts of the 4x2 (loop of 5,592,400 ticks) and the 4 starts each of the 2x6 and the 6x2 (11,184,800).
 - Finding a cover is a search, not trusted. "No cover found" refutes nothing.
 
-**Which requests of a table row this settles.** At full belts: every request the row serves, in any number of copies, for k = 1 and 2 (what Law.keeps asks at those rates). At its own rates (Law.runs): the full rate for one copy, k = 1 and 2, and half of it as said above. Every other request below the full rate is open for Law.runs, and so is every rate in between for Law.keeps. For k = 3 and up nothing is settled. So no `Runs(k, q)` is proved.
+**Which requests of a table row this settles.** At full belts: every request the row serves, in any number of copies, for k = 1 and 2 (what Law.keeps asks at those rates). At its own rates (Law.runs): the full rate for one copy, k = 1 and 2, and half of it. Every other request below the full rate is open for Law.runs, and so is every rate in between for Law.keeps. For k = 3 and up nothing is settled. So no `Runs(k, q)` is proved.
 
-**P12** is covered by proof, not by sampled orders: every order and counter start gives the same start state as one in a finite, checked list (`W.start_same`). The list is a product over blocks: 24 for the 4x2, 4 for the 6x2, 576 for the 4x3 and 103,680 for the 6x3 (both not run).
+**Can Law.keeps be decided for all rates?** Not settled; details in the last section of model/TIMING.md. No short list of rates is enough: k2-cost126 works at some rates between 3 and 3.15 coal/s and jams for ever at others, closely interleaved. I found no proof that it can be decided and none that it can't. Proposal: let the supply be any arrivals that keep up with the use, instead of one constant rate. That is a finite graph.
+
+**P12** is covered by proof, not by sampled orders: every order and counter start gives the same start state as one in a finite, checked list (`W.start_same`). The list is a product over blocks: 24 for the 4x2, 4 for the 2x6 and the 6x2, 576 for the 4x3 and 103,680 for the 6x3 (both not run).
 
 **Real-game results.** All side results agree: stops at 1.6 (plain) and 1.5, 1.6, 3 (titanium); works at 3, 4.5 (plain) and 4.5, 9 (titanium), both tile orders; coal and sand on one belt stops at a tenth more; 7x2 and 14x2 work.
 - Not tested: 7x3 k = 3 and 3x9 k = 4 have no fixture.
@@ -38,7 +40,7 @@ INTERIM (the last checks of tests/model/timing.bend are running): P8 is defined,
 **Gaps**
 1. **P11 / Law.keeps for all rates is not proved for any print.** The rates are infinitely many. Just above exact use the belts fill arbitrarily slowly, so no finite list of runs covers them. `quick_keeps` covers exactly the rates in its list. So no print here has a proof of `Law.works`.
 2. At exact rates the covers (about 1,000 states for the 4x2) are too large for the kernel, so those are only computed. No block print has a kernel proof.
-3. Requests below the full rate: a loop settles one request at one choice of rates. A computable condition for all of them needs an invariant such as the one on claude/bend-three; its Behind.bend was not there yet, and I did not start one of my own.
+3. Requests below the full rate: a loop settles one request at one choice of rates. A computable condition for all of them needs a bound on how far the smelters fall behind. Behind.bend (claude/bend-three 7ea1828) turns such a bound into Law.runs and Law.keeps, but takes the bound as given. My check computes no such bound, so I did not build on it.
 4. The 7x2 and 14x2 fixtures use more inlets than P10 allows.
 5. The game's source was not read for this; the tick is as given in Ports.bend and Blocks.bend.
 6. All timers start together, as Law.bend says.

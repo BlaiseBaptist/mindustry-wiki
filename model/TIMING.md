@@ -87,8 +87,8 @@ of that file, with no exception. No block but the smelter reads a craft clock, a
 4. `each` asks for a Nominal loop and a Float cover for every choice of one rep per block.
 
 `quick_runs` is all this together, and `quick_runs_runs` proves that it implies `Law.runs(o, q, d, n)` for any update order o.
-The proof is not a test of a few orders. But the list grows as a product over the blocks: the 4x2 has 24 choices, the 6x2 has
-4 and the 4x3 has 576. The 6x3 of the table has 103,680, because its underflow gates and its middle smelter have many
+The proof is not a test of a few orders. But the list grows as a product over the blocks: the 4x2 has 24 choices, the 2x6 and the
+6x2 have 4 and the 4x3 has 576. The 6x3 of the table has 103,680, because its underflow gates and its middle smelter have many
 neighbours. That is too many to run, so nothing is claimed for it.
 
 ### Requests below the full rate
@@ -106,8 +106,9 @@ A loop settles one request at one choice of rates. A row of the table serves inf
 inlet rates, and `Law.keeps` asks every rate from the request's use upward. That is still open. What is missing is
 a cover for states in which smelters wait: a version of `swap` for ticks that are not full work, and a stock of work done
 ahead for each state of the cover. Even that would settle one rate at a time. All rates at once needs an argument about how
-belts fill, for example that more supply never makes a smelter work less. That is not true of every print: k2-cost126
-stops because it gets more. So it would have to be proved for each print.
+belts fill: a bound on how far the smelters can fall behind, which `model/Behind.bend` (claude/bend-three) turns into
+`Law.runs` and `Law.keeps`. It is not enough to say that more supply never makes a smelter work less, since that is not true of every print: k2-cost126
+stops because it gets more. The bound has to be proved for each print.
 
 ### More supply than is used (P11)
 
@@ -116,8 +117,9 @@ list of rates, and `quick_keeps_at` proves what `Law.keeps` asks at the rates in
 rate. A finite list of runs can't reach the rest: a hair more than is used takes any length of time to fill the belts,
 and stops them at every filling on the way. `keeps_if` says what is left: the same for every rate on offer.
 
-`stops` goes the other way. One rate on offer at which the Nominal loop makes too little refutes `Law.keeps`
-(`stops_fails`). It refutes the print with a plain coal belt beside a smelter, `explore/law/k2-cost126.json`, at 2% more.
+`stops` and `misses_keeps` go the other way (`misses_runs` for `Law.runs`). One rate on offer at which the Nominal loop
+makes too little silicon, or the Float loop does too little work, refutes `Law.keeps`. It refutes the print with a plain
+coal belt beside a smelter, `explore/law/k2-cost126.json`, at 2% more.
 
 ## Results
 
@@ -138,14 +140,51 @@ the theorem the claim follows, if one trusts the compiler. All are in `tests/mod
 | coal and sand on one belt | a tenth more | stops within 20 minutes | computed |
 | 4x2 (Blocks), all 24 starts | exact | `Law.runs`* | computed |
 | 4x2 (Blocks), all 24 starts | a fifth more; full belts | `keeps` at these rates | computed |
-| 6x2 (Blocks), all 4 starts | a fifth more; full belts | `keeps` at these rates | computed |
+| 2x6 of cost 127 and 6x2 (Blocks), all 4 starts | a fifth more; full belts | `keeps` at these rates | computed |
 | 4x2 (Blocks), all 24 starts | a full coal belt, exact sand; exact coal, a full sand belt | `keeps` at these rates* | computed |
-| 6x2 (Blocks), all 4 starts | exact | `Law.runs`* | computed |
-| 4x2 and 6x2 (Blocks), any request a row serves, any copies | full belts | `keeps` at these rates | kernel, from the check above |
-| 4x2 (Blocks), half the full rate, one start | exact for the request | makes and works enough | computed |
+| 2x6 and 6x2 (Blocks), all 4 starts | exact | `Law.runs`* | computed |
+| 4x2, 2x6 and 6x2 (Blocks), any request a row serves, any copies | full belts | `keeps` at these rates | kernel, from the check above |
+| 4x2 (24 starts), 2x6 and 6x2 (4 starts each), half the full rate | exact for the request | makes and works enough (4x2, one start; the rest*) | computed |
 | k2-cost126 (Blocks) | 2% more | `Law.keeps` is false | computed |
 
 The definition agrees with every real-game result that could be tested here. The 7x3 for k = 3 and the 3x9 for k = 4 have
 no fixture, so they were not. Plain conveyor at 1.5 coal per second is on neither list of the task: it ran for 20
 minutes in the game and does so here. Followed on by a C++ copy of the model it jams after 44,739,299 ticks. P8 says for
 ever, so P8 refuses it. 20 minutes in the game can't show that.
+
+## Can `Law.keeps` be decided for all rates?
+
+This section is paper and small runs. Nothing in it is proved in Bend, and the runs are not in the repository.
+
+**What a rate does.** A feed's backlog grows by the rate each tick and is cut at 5 items. At the cut the phase is lost, whatever
+the rate was. If the print then never empties the backlog, the feed is always ready, and the print runs on as if there were
+no rate. So the rate matters only up to then, by the tick at which the backlog first fills. The closer the supply is to the
+use, the longer that takes, without limit.
+
+**A short list of rates is not enough.** k2-cost126, one start, Nominal timing, sand at 9 per second, coal from 3.040 to 3.149
+in steps of 0.001: after 30,000 ticks every run was back in the same state 40 ticks later, so its fate is settled. It jams at 89 of
+the 110 rates and works at 21, in turns: 3.107 works, 3.106 and 3.108 don't. In steps of 0.0001 more such turns appear. In
+20,000 ticks it also works at every coal rate from 3 to 10.7 in steps of 0.7. The table's 4x2 and 2x6 made what is asked at
+each of 120 coal rates in steps of 0.01 above the use (30,000 ticks).
+
+**What can be decided.**
+- That a print fails: try rates and starts in turn. `misses_keeps` turns one failure into a proof of `Law.keeps -> Empty`.
+- One varying feed, all others always ready: which loop the print ends in depends on the rate through its continued fraction,
+  read by a finite machine. So the set of rates for each loop can be computed. This is a sketch.
+- Two feeds with rates of their own, as every print has: I have no proof that it can be decided, and none that it can't. The
+  arrivals are then a rotation of a torus with two free angles, and the step above has no counterpart that I know of.
+
+**Proposed supply.** The smallest change I see that keeps the meaning "more supply than is used does no harm": in each tick an
+inlet brings 0 or 1 item, in any pattern, as long as in every stretch of t ticks in which its backlog is not full it brings
+at least floor(r t) items, where r per tick is the least rate `offers` allows it now.
+- Every constant rate from r up to one item a tick is such a pattern, so the new law should imply `Law.keeps`. It is
+  stricter: it also covers a supply that comes in bursts.
+- It is decidable. The surplus over r t needs only a bounded counter in steps of 1 / den(r), so state and counters form a
+  finite graph. A print fails exactly if some loop that can be reached makes too little silicon or does too little work.
+- It still refuses k2-cost126, which fails at constant rates.
+- The prints of the table seem to meet it: with random arrivals of this kind the 4x2, 2x6 and 6x3 fell behind by at most 3, 5 and
+  23 silicon in about 300,000 ticks, with one start each and under Nominal timing. The invariant of claude/bend-three also uses
+  only that the supply adds at least what is asked. Random runs can miss a failure: k2-cost126 passed them too.
+
+The other way out is to allow only rates with denominators up to a bound. That is a finite list and decidable at once, but it says
+less: a grid of 0.7 per second would accept k2-cost126.
