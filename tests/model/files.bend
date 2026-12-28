@@ -7,6 +7,7 @@ import ../../model/Final.bend as F
 import ../../model/Game.bend as Game
 import ../../model/Rate.bend as R
 import ../../model/Supply.bend as Supply
+import ../../model/Yield.bend as Y
 import ./law.bend as D
 
 # Checked by --verdict.
@@ -158,7 +159,7 @@ def hands_over(+m: W.Measure, -Works: F.Rule(), +q: R.Request, w: Works(q, D.p_4
 
 # The main theorem, one request per other case.
 def Tables(+q: R.Request) -> Type:
-  Supply.Fits(q) -> F.Serves(W.Filing(F.loose), q, F.prints())
+  Y.Wants(q) -> Supply.Fits(q) -> F.Serves(W.Filing(F.loose), q, F.prints())
 
 def shows(+m: W.Measure, +q: R.Request, serve: Tables(q)) -> Shape:
   kind(m, F.loose, q, W.best(m, q, serve))

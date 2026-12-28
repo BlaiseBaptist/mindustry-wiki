@@ -994,6 +994,21 @@ def Served(-Works: Rule(), +q: R.Request, +r: Row) -> Type:
 def Serves(-Works: Rule(), +q: R.Request, +rows: +List<Row>) -> Type:
   @r:Row -> Member(r, rows) -> Served(Works, q, r)
 
+# The same for the one row that is chosen for q, which is all that is used.
+def Chosen(-Works: Rule(), +q: R.Request, rows: +List<Row>) -> Type:
+  match rows:
+    case Nil{}:
+      Unit
+    case Con{+r, t}:
+      Served(Works, q, choose(t, needed(q), r))
+
+def chosen_of(-Works: Rule(), +q: R.Request, rows: +List<Row>, serve: Serves(Works, q, rows)) -> Chosen(Works, q, rows):
+  match rows:
+    case Nil{}:
+      Unit{}
+    case Con{+r, +t}:
+      serve(choose(t, needed(q), r), choose_in(t, needed(q), r))
+
 # d in n copies serves q, and nothing that serves q has a lower score, or the
 # same score with fewer copies. About cost it says nothing.
 def Certain(-Works: Rule(), +q: R.Request) -> Type:
@@ -1040,14 +1055,14 @@ def with_print(-Works: Rule(), +q: R.Request, +r: Row, +low: Plan, pk: Yes(Nat.i
   judged(Works, wins(Plan{area(d), times_used(r, needed(q))}, low), q, d, times_used(r, needed(q)), low,
     used_pos(r, needed(q), pk), w, floor, {==})
 
-def with_table(-Works: Rule(), +q: R.Request, rows: +List<Row>, +low: Plan, pk: Yes(Nat.is_lt(0n, needed(q))), serve: Serves(Works, q, rows),
+def with_table(-Works: Rule(), +q: R.Request, rows: +List<Row>, +low: Plan, pk: Yes(Nat.is_lt(0n, needed(q))), serve: Chosen(Works, q, rows),
     floor: Floor(Works, q, low)) -> Verdict(Works, q):
   match rows:
     case Nil{}:
       Inr{Inr{Inl{(low, floor)}}}
     case Con{+r, +t}:
       +got = choose(t, needed(q), r)
-      with_print(Works, q, got, low, pk, serve(got, choose_in(t, needed(q), r)), floor)
+      with_print(Works, q, got, low, pk, serve, floor)
 
 # Nothing wanted, or too little for it
 # ------------------------------------
@@ -1122,22 +1137,24 @@ def starved(Works, strict, q, short):
 # The evidence a request has enough coal and sand comes with the use of the table.
 def supplied(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))),
     -Works: Rule(), b1: Bool, b2: Bool, +a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate, rows: +List<Row>, strict: Stricter(Works), size: Size(Works, limit),
-    serve: Supply.Fits(ask(a, p, c, s)) -> Serves(Works, ask(a, p, c, s), rows),
+    serve: Y.Wants(ask(a, p, c, s)) -> Supply.Fits(ask(a, p, c, s)) -> Chosen(Works, ask(a, p, c, s), rows),
     e1: {R.is_le(R.Rate{1n+a, p}, c) == b1 : Bool}, e2: {R.is_le(R.scale(2n, R.Rate{1n+a, p}), s) == b2 : Bool}) -> Verdict(Works, ask(a, p, c, s)):
   match b1 b2:
     case True{} True{}:
       with_table(Works, ask(a, p, c, s), rows, lowest(~limit, needed(ask(a, p, c, s))), ceil_pos(Nat.mul(1n+a, 40n), tick(p), {==}),
-        serve((e1, e2)), floor_holds(~limit, ~rises, Works, a, p, c, s, strict, size))
+        serve({==}, (e1, e2)), floor_holds(~limit, ~rises, Works, a, p, c, s, strict, size))
     case False{} _:
       Inr{Inr{Inr{Inl{starved(Works, strict, ask(a, p, c, s), Inl{e1})}}}}
     case True{} False{}:
       Inr{Inr{Inr{Inl{starved(Works, strict, ask(a, p, c, s), Inr{e2})}}}}
 
 # For every request: the verdict, computed. rows is the table of known prints,
-# which may be empty and may differ per request.
+# which may be empty and may differ per request. The chosen print has to serve q
+# only if q wants something: no design is legal for a request of nothing
+# (Table.idle_never), so for that the argument could not be given.
 def answer(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))),
     -Works: Rule(), strict: Stricter(Works), size: Size(Works, limit), +q: R.Request, rows: +List<Row>,
-    serve: Supply.Fits(q) -> Serves(Works, q, rows)) -> Verdict(Works, q):
+    serve: Y.Wants(q) -> Supply.Fits(q) -> Chosen(Works, q, rows)) -> Verdict(Works, q):
   match q:
     case R.Request{R.Rate{0n, +p}, +c, +s}:
       Inr{Inr{Inr{Inr{blank(Works, R.Request{R.Rate{0n, p}, c, s}, {==})}}}}
@@ -1721,33 +1738,33 @@ def prints() -> +List<Row>:
 # Law.works, for a request whose coal and sand suffice.
 law best:
   for +q: R.Request
-  for serve: Supply.Fits(q) -> Serves(loose, q, prints())
+  for serve: Y.Wants(q) -> Supply.Fits(q) -> Serves(loose, q, prints())
   Verdict(loose, q)
 
 def best(q, serve):
-  answer(~tight, ~tight_rises, loose, loose_strict(), tight_size(), q, prints(), serve)
+  answer(~tight, ~tight_rises, loose, loose_strict(), tight_size(), q, prints(), want => fit => chosen_of(loose, q, prints(), serve(want, fit)))
 
 # The same with any table.
 law best_table:
   for +q: R.Request
-  for rows: +List<Row>
-  for serve: Supply.Fits(q) -> Serves(loose, q, rows)
+  for +rows: +List<Row>
+  for serve: Y.Wants(q) -> Supply.Fits(q) -> Serves(loose, q, rows)
   Verdict(loose, q)
 
 def best_table(q, rows, serve):
-  answer(~tight, ~tight_rises, loose, loose_strict(), tight_size(), q, rows, serve)
+  answer(~tight, ~tight_rises, loose, loose_strict(), tight_size(), q, rows, want => fit => chosen_of(loose, q, rows, serve(want, fit)))
 
 # Against designs in which no block is two ports, the limit is one tile higher.
 # The filed 9x6 and 10x6 prints have two outlets on one block, so prints() may
 # not be passed here as it is.
 law best_counted:
   for +q: R.Request
-  for rows: +List<Row>
-  for serve: Supply.Fits(q) -> Serves(spread, q, rows)
+  for +rows: +List<Row>
+  for serve: Y.Wants(q) -> Supply.Fits(q) -> Serves(spread, q, rows)
   Verdict(spread, q)
 
 def best_counted(q, rows, serve):
-  answer(~counted, ~counted_rises, spread, spread_strict(), counted_size(), q, rows, serve)
+  answer(~counted, ~counted_rises, spread, spread_strict(), counted_size(), q, rows, want => fit => chosen_of(spread, q, rows, serve(want, fit)))
 
 # For any stricter rule, with the searched limits for 1 to 8 smelters. They hold
 # only for rivals the searches cover: Works has to say so.
@@ -1756,11 +1773,11 @@ law best_searched:
   for strict: Stricter(Works)
   for size: Size(Works, searched)
   for +q: R.Request
-  for serve: Supply.Fits(q) -> Serves(Works, q, prints())
+  for serve: Y.Wants(q) -> Supply.Fits(q) -> Serves(Works, q, prints())
   Verdict(Works, q)
 
 def best_searched(Works, strict, size, q, serve):
-  answer(~rising, ~rising_rises, Works, strict, eased(Works, size), q, prints(), serve)
+  answer(~rising, ~rising_rises, Works, strict, eased(Works, size), q, prints(), want => fit => chosen_of(Works, q, prints(), serve(want, fit)))
 
 # And with 42 tiles for 9 smelters assumed too.
 law best_stretched:
@@ -1768,11 +1785,11 @@ law best_stretched:
   for strict: Stricter(Works)
   for size: Size(Works, stretched)
   for +q: R.Request
-  for serve: Supply.Fits(q) -> Serves(Works, q, prints())
+  for serve: Y.Wants(q) -> Supply.Fits(q) -> Serves(Works, q, prints())
   Verdict(Works, q)
 
 def best_stretched(Works, strict, size, q, serve):
-  answer(~stretched, ~stretched_rises, Works, strict, size, q, prints(), serve)
+  answer(~stretched, ~stretched_rises, Works, strict, size, q, prints(), want => fit => chosen_of(Works, q, prints(), serve(want, fit)))
 
 # The same decisions in numbers
 # -----------------------------

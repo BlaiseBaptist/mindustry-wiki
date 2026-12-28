@@ -9,6 +9,7 @@ import ./Law.bend as L
 import ./Ports.bend as P
 import ./Rate.bend as R
 import ./Supply.bend as Supply
+import ./Yield.bend as Y
 import ./Zlib.bend as Z
 import ../Objective.bend as Obj
 
@@ -400,25 +401,25 @@ def with_print(+m: Measure, -Works: F.Rule(), +q: R.Request, +r: F.Row, +low: F.
   judged(m, Works, F.wins(F.Plan{F.area(d), n}, low), q, d, n, low, ok, F.used_pos(r, F.needed(q), pk), works, floor, {==})
 
 def with_table(+m: Measure, -Works: F.Rule(), +q: R.Request, rows: +List<F.Row>, +low: F.Plan,
-    pk: Yes(Nat.is_lt(0n, F.needed(q))), serve: F.Serves(Filing(Works), q, rows), floor: F.Floor(Works, q, low)) ->
+    pk: Yes(Nat.is_lt(0n, F.needed(q))), serve: F.Chosen(Filing(Works), q, rows), floor: F.Floor(Works, q, low)) ->
     Verdict(m, Works, q):
   match rows:
     case Nil{}:
       Inr{Inr{Inl{(low, floor_files(m, Works, q, low, floor))}}}
     case Con{+r, +t}:
       +got = F.choose(t, F.needed(q), r)
-      with_print(m, Works, q, got, low, pk, serve(got, F.choose_in(t, F.needed(q), r)), floor)
+      with_print(m, Works, q, got, low, pk, serve, floor)
 
 def supplied(~limit: Nat -> Nat,
     ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))), +m: Measure, -Works: F.Rule(), b1: Bool, b2: Bool, +a: Nat, +p: Nat,
     +c: R.Rate, +s: R.Rate, rows: +List<F.Row>, strict: F.Stricter(Works), size: F.Size(Works, limit),
-    serve: Supply.Fits(F.ask(a, p, c, s)) -> F.Serves(Filing(Works), F.ask(a, p, c, s), rows),
+    serve: Y.Wants(F.ask(a, p, c, s)) -> Supply.Fits(F.ask(a, p, c, s)) -> F.Chosen(Filing(Works), F.ask(a, p, c, s), rows),
     e1: {R.is_le(R.Rate{1n+a, p}, c) == b1 : Bool}, e2: {R.is_le(R.scale(2n, R.Rate{1n+a, p}), s) == b2 : Bool}) ->
     Verdict(m, Works, F.ask(a, p, c, s)):
   match b1 b2:
     case True{} True{}:
       with_table(m, Works, F.ask(a, p, c, s), rows, F.lowest(~limit, F.needed(F.ask(a, p, c, s))),
-        F.ceil_pos(Nat.mul(1n+a, 40n), F.tick(p), {==}), serve((e1, e2)),
+        F.ceil_pos(Nat.mul(1n+a, 40n), F.tick(p), {==}), serve({==}, (e1, e2)),
         F.floor_holds(~limit, ~rises, Works, a, p, c, s, strict, size))
     case False{} _:
       Inr{Inr{Inr{Inl{unserved_files(Works, F.ask(a, p, c, s), F.starved(Works, strict, F.ask(a, p, c, s), Inl{e1}))}}}}
@@ -435,7 +436,7 @@ law answer:
   for size: F.Size(Works, limit)
   for +q: R.Request
   for rows: +List<F.Row>
-  for serve: Supply.Fits(q) -> F.Serves(Filing(Works), q, rows)
+  for serve: Y.Wants(q) -> Supply.Fits(q) -> F.Chosen(Filing(Works), q, rows)
   Verdict(m, Works, q)
 
 def answer(limit, rises, m, Works, strict, size, q, rows, serve):
@@ -495,11 +496,12 @@ def certain_for(limit, rises, m, Works, strict, size, a, p, c, s, best, rows, K,
 law best:
   for +m: Measure
   for +q: R.Request
-  for serve: Supply.Fits(q) -> F.Serves(Filing(F.loose), q, F.prints())
+  for serve: Y.Wants(q) -> Supply.Fits(q) -> F.Serves(Filing(F.loose), q, F.prints())
   Verdict(m, F.loose, q)
 
 def best(m, q, serve):
-  answer(~F.tight, ~F.tight_rises, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
+  answer(~F.tight, ~F.tight_rises, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(),
+    want => fit => F.chosen_of(Filing(F.loose), q, F.prints(), serve(want, fit)))
 
 # One smelter and two are certain.
 law best_one:

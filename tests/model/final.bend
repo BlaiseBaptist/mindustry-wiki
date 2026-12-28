@@ -156,7 +156,7 @@ def kind(-Works: F.Rule(), -q: R.Request, v: F.Verdict(Works, q)) -> Shape:
       Nothing{}
 
 def Tables(+q: R.Request) -> Type:
-  Supply.Fits(q) -> F.Serves(F.loose, q, F.prints())
+  Y.Wants(q) -> Supply.Fits(q) -> F.Serves(F.loose, q, F.prints())
 
 def shows(+q: R.Request, serve: Tables(q)) -> Shape:
   kind(F.loose, q, F.best(q, serve))
@@ -188,7 +188,7 @@ def nothing_dry(s: Tables(no_coal())) -> {shows(no_coal(), s) == Nothing{} : Sha
   {==}
 
 # Without a table only the limit is left.
-def unknown(s: Supply.Fits(fed(3n)) -> F.Serves(F.loose, fed(3n), [])) ->
+def unknown(s: Y.Wants(fed(3n)) -> Supply.Fits(fed(3n)) -> F.Serves(F.loose, fed(3n), [])) ->
     {kind(F.loose, fed(3n), F.best_table(fed(3n), [], s)) == Limit{} : Shape}:
   {==}
 
