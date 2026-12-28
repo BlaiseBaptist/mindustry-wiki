@@ -1,0 +1,156 @@
+{
+ "name": "k3 6x3",
+ "status": "untested",
+ "print": {
+  "x": 9,
+  "y": 9,
+  "width": 6,
+  "height": 3,
+  "area": 18,
+  "cost": 192,
+  "drawing": [
+   "N^CCW.",
+   "AACCBB",
+   "AAVVBB"
+  ],
+  "ports": [
+   {
+    "item": "coal",
+    "x": 11,
+    "y": 9,
+    "from": "south",
+    "rate": 4.5
+   },
+   {
+    "item": "sand",
+    "x": 12,
+    "y": 9,
+    "from": "south",
+    "rate": 9
+   }
+  ]
+ },
+ "tiles": [
+  {
+   "block": "silicon-smelter",
+   "x": 9,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "underflow-gate",
+   "x": 11,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "underflow-gate",
+   "x": 12,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 13,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 11,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 9,
+   "y": 11,
+   "rot": 0,
+   "links": [
+    [
+     13,
+     9
+    ],
+    [
+     11,
+     10
+    ]
+   ]
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 10,
+   "y": 11,
+   "rot": 1
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 13,
+   "y": 11,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 11,
+   "y": 8,
+   "rot": 1,
+   "outside": true
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 12,
+   "y": 8,
+   "rot": 1,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 10,
+   "y": 12,
+   "rot": 1,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 13,
+   "y": 12,
+   "rot": 1,
+   "outside": true
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 11,
+   "y": 8,
+   "from": "south",
+   "rate": 4.5
+  },
+  {
+   "item": "sand",
+   "x": 12,
+   "y": 8,
+   "from": "south",
+   "rate": 9
+  }
+ ],
+ "outlets": [
+  {
+   "x": 10,
+   "y": 12,
+   "side": "north"
+  },
+  {
+   "x": 13,
+   "y": 12,
+   "side": "north"
+  }
+ ],
+ "nodes": [
+  [
+   9,
+   11
+  ]
+ ],
+ "want": 4.5
+}
