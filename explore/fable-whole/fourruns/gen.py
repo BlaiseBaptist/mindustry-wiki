@@ -42,8 +42,8 @@ def emit(s):
 exec(open(os.path.join(HERE, 'sections.py')).read())
 
 sys.path.insert(0, HERE)
-import belts, line, lists, feed, clock, loop, tick
-LINES = line.common() + line.line(40) + line.line(20) + lists.text() + feed.common() + feed.feed(40, 1) + feed.feed(20, 2) + clock.text() + loop.text() + tick.text()
+import belts, line, lists, feed, clock, loop, tick, final
+LINES = line.common() + line.line(40) + line.line(20) + lists.text() + feed.common() + feed.feed(40, 1) + feed.feed(20, 2) + clock.text() + loop.text() + tick.text() + final.text()
 emit(belts.text())
 emit(LINES)
 

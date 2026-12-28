@@ -8,6 +8,12 @@ import ./Rate.bend as R
 import ./Timing.bend as T
 import ./Cycle.bend as C
 import ../Inventory.bend as I
+import ./Law.bend as L
+import ./Behind.bend as H
+import ./Table.bend as Tb
+import ./KeepUp.bend as KU
+import ./Yield.bend as Y
+import ./Supply.bend as Supply
 
 # The 4x2 print for one smelter on the tick model of Blocks.bend, for every
 # neighbour order (Luck), every supply and both timings. See REPORT.md for
@@ -7093,3 +7099,273 @@ def keep(+t: M.Timing, +kd: Nat, +md: Nat, +ks: +List<Which>, +r1: R.Rate, +r2: 
                   Empty.absurd(Post(t, kd, md, ks, r1, r2, cc, sg, rc, U{Z{a, s, 0n, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, order, l1, l2, clock, warm, True{}}, mtick(ks, gain_of(t), full_of(t), r1, r2, U{Z{a, s, 0n, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, order, l1, l2, clock, warm, True{}})), inv)
             case 1n+(+mm):
               Empty.absurd(Post(t, kd, md, ks, r1, r2, cc, sg, rc, U{Z{a, s, 1n+mm, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, order, l1, l2, clock, warm, fault}, mtick(ks, gain_of(t), full_of(t), r1, r2, U{Z{a, s, 1n+mm, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, order, l1, l2, clock, warm, fault})), inv)
+
+# ---- For ever ----
+
+def o3_sz(b: Pos, +d3: Nat, +lo: U32, +cc: Nat, +o3: Out3(b, d3, lo, cc, 0n, 0n)) -> Le(sz(b), 1n):
+  match b:
+    case P0{}:
+      {==}
+    case P1{p}:
+      {==}
+    case P2{+p, +q}:
+      Empty.absurd(Le(2n, 1n), o3)
+    case P3{+p, +q, +r}:
+      Empty.absurd(Le(3n, 1n), o3)
+
+def inv_rl(u: U, +t: M.Timing, +md: Nat, +u1: Nat, +u2: Nat, +cc: Nat, +sg: Nat, +rc: Nat, +inv: Inv(t, md, u1, u2, cc, sg, rc, u)) -> Le(1n+rc, md):
+  match u:
+    case U{z, +order, +l1, +l2, clock, +warm, fault}:
+      match z:
+        case Z{+a, +s, m, +pr, tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, n5, n6}:
+          match m:
+            case 0n:
+              match fault:
+                case False{}:
+                  (+t1, +v0) = inv
+                  (+t2, +v1) = v0
+                  (+dl1, +v2) = v1
+                  (+dl2, +v3) = v2
+                  (+d3, +v4) = v3
+                  (+s1, +jr0) = v4
+                  (+lf1, +jr1) = jr0
+                  (+z1, +jr2) = jr1
+                  (+kk1, +jr3) = jr2
+                  (+s2, +jr4) = jr3
+                  (+lf2, +jr5) = jr4
+                  (+z2, +jr6) = jr5
+                  (+kk2, +jr7) = jr6
+                  (+o3, +jr8) = jr7
+                  (+z3, +jr9) = jr8
+                  (+ck, +jr10) = jr9
+                  (+rl, +jr11) = jr10
+                  (+wm, +cn) = jr11
+                  rl
+                case True{}:
+                  Empty.absurd(Le(1n+rc, md), inv)
+            case 1n+(+mm):
+              Empty.absurd(Le(1n+rc, md), inv)
+
+def inv_sz(u: U, +t: M.Timing, +md: Nat, +u1: Nat, +u2: Nat, +cc: Nat, +sg: Nat, +rc: Nat, +inv: Inv(t, md, u1, u2, cc, sg, rc, u)) -> Le(usz(u), 1n):
+  match u:
+    case U{z, +order, +l1, +l2, clock, +warm, fault}:
+      match z:
+        case Z{+a, +s, m, +pr, tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, n5, n6}:
+          match m:
+            case 0n:
+              match fault:
+                case False{}:
+                  (+t1, +v0) = inv
+                  (+t2, +v1) = v0
+                  (+dl1, +v2) = v1
+                  (+dl2, +v3) = v2
+                  (+d3, +v4) = v3
+                  (+s1, +jr0) = v4
+                  (+lf1, +jr1) = jr0
+                  (+z1, +jr2) = jr1
+                  (+kk1, +jr3) = jr2
+                  (+s2, +jr4) = jr3
+                  (+lf2, +jr5) = jr4
+                  (+z2, +jr6) = jr5
+                  (+kk2, +jr7) = jr6
+                  (+o3, +jr8) = jr7
+                  (+z3, +jr9) = jr8
+                  (+ck, +jr10) = jr9
+                  (+rl, +jr11) = jr10
+                  (+wm, +cn) = jr11
+                  o3_sz(b3, d3, lo3, cc, o3)
+                case True{}:
+                  Empty.absurd(Le(sz(b3), 1n), inv)
+            case 1n+(+mm):
+              Empty.absurd(Le(sz(b3), 1n), inv)
+
+def cn_start() -> Cn([0n, 1n, 2n, 3n, 5n, 6n, 7n], Nil{}, 0n, 0n, 0n):
+  ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, {==})))))))))
+
+# The start: 39 steps of the first craft left, an allowance of 70, feeds a full interval away.
+def inv0(t: M.Timing, +md: Nat, +u1: Nat, +u2: Nat, +md1: Le(1n, md)) -> Inv(t, md, u1, u2, 39n, 70n, 0n, u0()):
+  (40n, (20n, (D0{}, (D0{}, (0n, (T.lin(T.Claim{T.Plus{T.K{109n}, T.K{40n}}, T.Plus{T.Plus{T.K{39n}, T.K{70n}}, T.Times{40n, T.Plus{T.Plus{T.K{0n}, T.K{0n}}, T.K{1n}}}}}, [], [], Unit{}, {==}), (k6(), ({==}, (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.K{0n}}, T.Plus{T.Times{40n, T.V{1n}}, T.V{2n}}}, [T.Claim{T.Times{40n, T.V{0n}}, T.V{2n}}], [Nat.mul(md, u1), Nat.mul(md, 0n), Nat.mul(Nat.mul(md, u1), 40n)], (A.le_of_eq(Nat.mul(40n, Nat.mul(md, u1)), Nat.mul(Nat.mul(md, u1), 40n), A.mul_comm(40n, Nat.mul(md, u1))), Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.K{109n}, T.K{20n}}, T.Plus{T.Plus{T.K{39n}, T.K{70n}}, T.Times{20n, T.Plus{T.Plus{T.K{0n}, T.K{0n}}, T.K{1n}}}}}, [], [], Unit{}, {==}), (k6(), ({==}, (T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.K{0n}}, T.Plus{T.Times{20n, T.V{1n}}, T.V{2n}}}, [T.Claim{T.Times{20n, T.V{0n}}, T.V{2n}}], [Nat.mul(md, u2), Nat.mul(md, 0n), Nat.mul(Nat.mul(md, u2), 20n)], (A.le_of_eq(Nat.mul(20n, Nat.mul(md, u2)), Nat.mul(Nat.mul(md, u2), 20n), A.mul_comm(20n, Nat.mul(md, u2))), Unit{}), {==}), (k6(), ({==}, (clk0(t), (md1, ({==}, cn_start()))))))))))))))))))
+
+def ldial_emb(x: Run) -> {L.dial(emb(x)) == mdial(x) : T.Dial}:
+  match x:
+    case Run{Env{ks, g, fu, r1, r2}, U{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, order, l1, l2, clock, warm, fault}}:
+      {==}
+
+# What a tick delivers.
+def dv(k: Tk) -> Nat:
+  match k:
+    case Tk{+u, sold, coal, sand}:
+      M.deliver(fault_of(u), sold)
+
+def sil_tk(k: Tk) -> {M.silicon_in(B.report_of(after_of(k))) == dv(k) : Nat}:
+  match k:
+    case Tk{u, sold, coal, sand}:
+      {==}
+
+def sil_eq(+ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate, +u: U) -> {B.silicon(emb(Run{Env{ks, g, fu, r1, r2}, u})) == dv(mtick(ks, g, fu, r1, r2, u)) : Nat}:
+  %Equal.sym(B.After, B.tick(B.Plant{parts(g, fu, ways(ks)), feeds2(r1, r2)}, state(u)), after_of(mtick(ks, g, fu, r1, r2, u)), tick_eq(u, ks, g, fu, r1, r2)) :
+    {M.silicon_in(B.report_of(_)) == dv(mtick(ks, g, fu, r1, r2, u)) : Nat}
+  sil_tk(mtick(ks, g, fu, r1, r2, u))
+
+def lab_eq_N(+x: Run) -> {H.labour_in(~M.Nominal{}, emb(x)) == T.between(M.Nominal{}, mdial(x), mdial(mstep(x))) : Nat}:
+  %Equal.sym(B.Live, B.step(emb(x)), emb(mstep(x)), step_eq(x)) : {T.between(M.Nominal{}, L.dial(emb(x)), L.dial(_)) == T.between(M.Nominal{}, mdial(x), mdial(mstep(x))) : Nat}
+  %Equal.sym(T.Dial, L.dial(emb(mstep(x))), mdial(mstep(x)), ldial_emb(mstep(x))) : {T.between(M.Nominal{}, L.dial(emb(x)), _) == T.between(M.Nominal{}, mdial(x), mdial(mstep(x))) : Nat}
+  %Equal.sym(T.Dial, L.dial(emb(x)), mdial(x), ldial_emb(x)) : {T.between(M.Nominal{}, _, mdial(mstep(x))) == T.between(M.Nominal{}, mdial(x), mdial(mstep(x))) : Nat}
+  {==}
+
+# The work of 1 + p ticks: this tick's and the rest's.
+def wm_N(+ks: +List<Which>, +r1: R.Rate, +r2: R.Rate, +p: Nat, +u: U, k: Tk) -> Nat:
+  match k:
+    case Tk{+v, sold, coal, sand}:
+      Nat.add(mw(M.Nominal{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v})))
+
+def wm_eta_N(+ks: +List<Which>, +r1: R.Rate, +r2: R.Rate, +p: Nat, +u: U, k: Tk) ->
+    {Nat.add(mw(M.Nominal{}, ks, r1, r2, u, u_of(k)), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u_of(k)}))) == wm_N(ks, r1, r2, p, u, k) : Nat}:
+  match k:
+    case Tk{v, sold, coal, sand}:
+      {==}
+
+def madew_N(+ks: +List<Which>, +r1: R.Rate, +r2: R.Rate, +p: Nat, +u: U) -> {C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), 1n+p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})) == wm_N(ks, r1, r2, p, u, mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u)) : Nat}:
+  %Equal.sym(Nat, H.labour_in(~M.Nominal{}, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})), T.between(M.Nominal{}, mdial(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u}), mdial(mstep(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u}))), lab_eq_N(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})) :
+    {Nat.add(_, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, B.step(emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})))) == wm_N(ks, r1, r2, p, u, mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u)) : Nat}
+  %Equal.sym(B.Live, B.step(emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})), emb(mstep(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})), step_eq(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})) :
+    {Nat.add(T.between(M.Nominal{}, mdial(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u}), mdial(mstep(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u}))), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, _)) == wm_N(ks, r1, r2, p, u, mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u)) : Nat}
+  wm_eta_N(ks, r1, r2, p, u, mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u))
+
+# The smelter falls behind the demand by no more than the allowance: kd n <= md work(n) + md sg + md.
+def beh_N(n: Nat, k: Tk, +u: U, +kd: Nat, +md: Nat, +ks: +List<Which>, +r1: R.Rate, +r2: R.Rate, +cc: Nat, +sg: Nat, +rc: Nat, +h3: M.Yes(has3(ks)), +sup1: Le(Nat.mul(kd, R.den(r1)), Nat.mul(40n, Nat.mul(md, R.num(r1)))), +sup2: Le(Nat.mul(kd, R.den(r2)), Nat.mul(20n, Nat.mul(md, R.num(r2)))), +md1: Le(1n, md), +kdmd: Le(kd, md), +e: {k == mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u) : Tk}, +inv: Inv(M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, u), +post: Post(M.Nominal{}, kd, md, ks, r1, r2, cc, sg, rc, u, k)) -> Le(Nat.add(Nat.mul(kd, n), rc), Nat.add(Nat.add(Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), n, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u}))), Nat.mul(md, sg)), md)):
+  match n:
+    case 0n:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}}, [T.Claim{T.V{0n}, T.K{0n}}, T.Claim{T.Plus{T.K{1n}, T.V{1n}}, T.V{4n}}], [Nat.mul(kd, 0n), rc, Nat.mul(md, 0n), Nat.mul(md, sg), md], (A.le_of_eq(Nat.mul(kd, 0n), 0n, A.mul_zero(kd)), (inv_rl(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{})), {==})
+    case 1n+(+p):
+      match k:
+        case Tk{+v, +sold, coal, sand}:
+          (+cc2, +w0) = post
+          (+sg2, +w1) = w0
+          (+rc2, +w2) = w1
+          (+inv2, +w3) = w2
+          (+acc, +slt) = w3
+          %Equal.sym(Nat, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), 1n+p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})), wm_N(ks, r1, r2, p, u, mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u)), madew_N(ks, r1, r2, p, u)) : Le(Nat.add(Nat.mul(kd, 1n+p), rc), Nat.add(Nat.add(Nat.mul(md, _), Nat.mul(md, sg)), md))
+          %e : Le(Nat.add(Nat.mul(kd, 1n+p), rc), Nat.add(Nat.add(Nat.mul(md, wm_N(ks, r1, r2, p, u, _)), Nat.mul(md, sg)), md))
+          T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}}, [T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{5n}}, T.V{6n}}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{7n}}, T.V{8n}}}, T.Claim{T.Plus{T.V{7n}, T.V{8n}}, T.Plus{T.Plus{T.V{5n}, T.V{6n}}, T.V{4n}}}], [Nat.mul(kd, 1n+p), rc, Nat.mul(md, Nat.add(mw(M.Nominal{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v})))), Nat.mul(md, sg), md, Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v}))), Nat.mul(md, sg2), Nat.mul(kd, p), rc2], ({T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.V{3n}}, T.Plus{T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.V{6n}}, T.V{7n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{8n}, T.V{6n}}}, T.Claim{T.Plus{T.V{9n}, T.V{2n}}, T.V{4n}}, T.Claim{T.Plus{T.Plus{T.V{8n}, T.V{1n}}, T.V{3n}}, T.Plus{T.Plus{T.V{9n}, T.V{5n}}, T.V{7n}}}], [Nat.mul(kd, 1n+p), rc, Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v}))), Nat.mul(md, sg2), Nat.mul(md, Nat.add(mw(M.Nominal{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v})))), Nat.mul(md, sg), Nat.mul(kd, p), rc2, kd, Nat.mul(md, mw(M.Nominal{}, ks, r1, r2, u, v))], (A.le_of_eq(Nat.mul(kd, 1n+p), Nat.add(kd, Nat.mul(kd, p)), A.mul_succ(kd, p)), (A.le_of_eq(Nat.add(Nat.mul(md, mw(M.Nominal{}, ks, r1, r2, u, v)), Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v})))), Nat.mul(md, Nat.add(mw(M.Nominal{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v})))), Equal.sym(Nat, Nat.mul(md, Nat.add(mw(M.Nominal{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v})))), Nat.add(Nat.mul(md, mw(M.Nominal{}, ks, r1, r2, u, v)), Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v})))), A.mul_add(md, mw(M.Nominal{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v}))))), (acc, Unit{}))), {==}) : Le(Nat.add(Nat.add(Nat.add(Nat.mul(kd, 1n+p), rc), Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v})))), Nat.mul(md, sg2)), Nat.add(Nat.add(Nat.add(Nat.mul(md, Nat.add(mw(M.Nominal{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v})))), Nat.mul(md, sg)), Nat.mul(kd, p)), rc2))}, (beh_N(p, mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, v), v, kd, md, ks, r1, r2, cc2, sg2, rc2, h3, sup1, sup2, md1, kdmd, {==}, inv2, keep(M.Nominal{}, kd, md, ks, r1, r2, cc2, sg2, rc2, v, h3, sup1, sup2, md1, kdmd, inv2)), Unit{})), {==})
+
+def lab_eq_F(+x: Run) -> {H.labour_in(~M.Float{}, emb(x)) == T.between(M.Float{}, mdial(x), mdial(mstep(x))) : Nat}:
+  %Equal.sym(B.Live, B.step(emb(x)), emb(mstep(x)), step_eq(x)) : {T.between(M.Float{}, L.dial(emb(x)), L.dial(_)) == T.between(M.Float{}, mdial(x), mdial(mstep(x))) : Nat}
+  %Equal.sym(T.Dial, L.dial(emb(mstep(x))), mdial(mstep(x)), ldial_emb(mstep(x))) : {T.between(M.Float{}, L.dial(emb(x)), _) == T.between(M.Float{}, mdial(x), mdial(mstep(x))) : Nat}
+  %Equal.sym(T.Dial, L.dial(emb(x)), mdial(x), ldial_emb(x)) : {T.between(M.Float{}, _, mdial(mstep(x))) == T.between(M.Float{}, mdial(x), mdial(mstep(x))) : Nat}
+  {==}
+
+# The work of 1 + p ticks: this tick's and the rest's.
+def wm_F(+ks: +List<Which>, +r1: R.Rate, +r2: R.Rate, +p: Nat, +u: U, k: Tk) -> Nat:
+  match k:
+    case Tk{+v, sold, coal, sand}:
+      Nat.add(mw(M.Float{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, v})))
+
+def wm_eta_F(+ks: +List<Which>, +r1: R.Rate, +r2: R.Rate, +p: Nat, +u: U, k: Tk) ->
+    {Nat.add(mw(M.Float{}, ks, r1, r2, u, u_of(k)), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u_of(k)}))) == wm_F(ks, r1, r2, p, u, k) : Nat}:
+  match k:
+    case Tk{v, sold, coal, sand}:
+      {==}
+
+def madew_F(+ks: +List<Which>, +r1: R.Rate, +r2: R.Rate, +p: Nat, +u: U) -> {C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), 1n+p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u})) == wm_F(ks, r1, r2, p, u, mtick(ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2, u)) : Nat}:
+  %Equal.sym(Nat, H.labour_in(~M.Float{}, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u})), T.between(M.Float{}, mdial(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u}), mdial(mstep(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u}))), lab_eq_F(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u})) :
+    {Nat.add(_, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, B.step(emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u})))) == wm_F(ks, r1, r2, p, u, mtick(ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2, u)) : Nat}
+  %Equal.sym(B.Live, B.step(emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u})), emb(mstep(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u})), step_eq(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u})) :
+    {Nat.add(T.between(M.Float{}, mdial(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u}), mdial(mstep(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u}))), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, _)) == wm_F(ks, r1, r2, p, u, mtick(ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2, u)) : Nat}
+  wm_eta_F(ks, r1, r2, p, u, mtick(ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2, u))
+
+# The smelter falls behind the demand by no more than the allowance: kd n <= md work(n) + md sg + md.
+def beh_F(n: Nat, k: Tk, +u: U, +kd: Nat, +md: Nat, +ks: +List<Which>, +r1: R.Rate, +r2: R.Rate, +cc: Nat, +sg: Nat, +rc: Nat, +h3: M.Yes(has3(ks)), +sup1: Le(Nat.mul(kd, R.den(r1)), Nat.mul(40n, Nat.mul(md, R.num(r1)))), +sup2: Le(Nat.mul(kd, R.den(r2)), Nat.mul(20n, Nat.mul(md, R.num(r2)))), +md1: Le(1n, md), +kdmd: Le(kd, md), +e: {k == mtick(ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2, u) : Tk}, +inv: Inv(M.Float{}, md, R.den(r1), R.den(r2), cc, sg, rc, u), +post: Post(M.Float{}, kd, md, ks, r1, r2, cc, sg, rc, u, k)) -> Le(Nat.add(Nat.mul(kd, n), rc), Nat.add(Nat.add(Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), n, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u}))), Nat.mul(md, sg)), md)):
+  match n:
+    case 0n:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}}, [T.Claim{T.V{0n}, T.K{0n}}, T.Claim{T.Plus{T.K{1n}, T.V{1n}}, T.V{4n}}], [Nat.mul(kd, 0n), rc, Nat.mul(md, 0n), Nat.mul(md, sg), md], (A.le_of_eq(Nat.mul(kd, 0n), 0n, A.mul_zero(kd)), (inv_rl(u, M.Float{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{})), {==})
+    case 1n+(+p):
+      match k:
+        case Tk{+v, +sold, coal, sand}:
+          (+cc2, +w0) = post
+          (+sg2, +w1) = w0
+          (+rc2, +w2) = w1
+          (+inv2, +w3) = w2
+          (+acc, +slt) = w3
+          %Equal.sym(Nat, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), 1n+p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, u})), wm_F(ks, r1, r2, p, u, mtick(ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2, u)), madew_F(ks, r1, r2, p, u)) : Le(Nat.add(Nat.mul(kd, 1n+p), rc), Nat.add(Nat.add(Nat.mul(md, _), Nat.mul(md, sg)), md))
+          %e : Le(Nat.add(Nat.mul(kd, 1n+p), rc), Nat.add(Nat.add(Nat.mul(md, wm_F(ks, r1, r2, p, u, _)), Nat.mul(md, sg)), md))
+          T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}}, [T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{5n}}, T.V{6n}}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{7n}}, T.V{8n}}}, T.Claim{T.Plus{T.V{7n}, T.V{8n}}, T.Plus{T.Plus{T.V{5n}, T.V{6n}}, T.V{4n}}}], [Nat.mul(kd, 1n+p), rc, Nat.mul(md, Nat.add(mw(M.Float{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, v})))), Nat.mul(md, sg), md, Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, v}))), Nat.mul(md, sg2), Nat.mul(kd, p), rc2], ({T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.V{3n}}, T.Plus{T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.V{6n}}, T.V{7n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{8n}, T.V{6n}}}, T.Claim{T.Plus{T.V{9n}, T.V{2n}}, T.V{4n}}, T.Claim{T.Plus{T.Plus{T.V{8n}, T.V{1n}}, T.V{3n}}, T.Plus{T.Plus{T.V{9n}, T.V{5n}}, T.V{7n}}}], [Nat.mul(kd, 1n+p), rc, Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, v}))), Nat.mul(md, sg2), Nat.mul(md, Nat.add(mw(M.Float{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, v})))), Nat.mul(md, sg), Nat.mul(kd, p), rc2, kd, Nat.mul(md, mw(M.Float{}, ks, r1, r2, u, v))], (A.le_of_eq(Nat.mul(kd, 1n+p), Nat.add(kd, Nat.mul(kd, p)), A.mul_succ(kd, p)), (A.le_of_eq(Nat.add(Nat.mul(md, mw(M.Float{}, ks, r1, r2, u, v)), Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, v})))), Nat.mul(md, Nat.add(mw(M.Float{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, v})))), Equal.sym(Nat, Nat.mul(md, Nat.add(mw(M.Float{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, v})))), Nat.add(Nat.mul(md, mw(M.Float{}, ks, r1, r2, u, v)), Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, v})))), A.mul_add(md, mw(M.Float{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, v}))))), (acc, Unit{}))), {==}) : Le(Nat.add(Nat.add(Nat.add(Nat.mul(kd, 1n+p), rc), Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, v})))), Nat.mul(md, sg2)), Nat.add(Nat.add(Nat.add(Nat.mul(md, Nat.add(mw(M.Float{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), p, emb(Run{Env{ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2}, v})))), Nat.mul(md, sg)), Nat.mul(kd, p)), rc2))}, (beh_F(p, mtick(ks, gain_of(M.Float{}), full_of(M.Float{}), r1, r2, v), v, kd, md, ks, r1, r2, cc2, sg2, rc2, h3, sup1, sup2, md1, kdmd, {==}, inv2, keep(M.Float{}, kd, md, ks, r1, r2, cc2, sg2, rc2, v, h3, sup1, sup2, md1, kdmd, inv2)), Unit{})), {==})
+
+# The silicon of 1 + p ticks.
+def sm(+ks: +List<Which>, +r1: R.Rate, +r2: R.Rate, +p: Nat, k: Tk) -> Nat:
+  match k:
+    case Tk{+v, +sold, coal, sand}:
+      Nat.add(M.deliver(fault_of(v), sold), C.made(~B.Live, ~B.step, ~B.silicon, p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v})))
+
+def sm_eta(+ks: +List<Which>, +r1: R.Rate, +r2: R.Rate, +p: Nat, k: Tk) -> {Nat.add(dv(k), C.made(~B.Live, ~B.step, ~B.silicon, p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u_of(k)}))) == sm(ks, r1, r2, p, k) : Nat}:
+  match k:
+    case Tk{v, sold, coal, sand}:
+      {==}
+
+def mades(+ks: +List<Which>, +r1: R.Rate, +r2: R.Rate, +p: Nat, +u: U) -> {C.made(~B.Live, ~B.step, ~B.silicon, 1n+p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})) == sm(ks, r1, r2, p, mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u)) : Nat}:
+  %Equal.sym(Nat, B.silicon(emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})), dv(mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u)), sil_eq(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u)) :
+    {Nat.add(_, C.made(~B.Live, ~B.step, ~B.silicon, p, B.step(emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})))) == sm(ks, r1, r2, p, mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u)) : Nat}
+  %Equal.sym(B.Live, B.step(emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})), emb(mstep(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})), step_eq(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})) :
+    {Nat.add(dv(mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u)), C.made(~B.Live, ~B.step, ~B.silicon, p, _)) == sm(ks, r1, r2, p, mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u)) : Nat}
+  sm_eta(ks, r1, r2, p, mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u))
+
+# Under Nominal every 40 steps of work become a silicon, but for the craft in progress and the item on the outlet.
+def sel(n: Nat, k: Tk, +u: U, +kd: Nat, +md: Nat, +ks: +List<Which>, +r1: R.Rate, +r2: R.Rate, +cc: Nat, +sg: Nat, +rc: Nat, +h3: M.Yes(has3(ks)), +sup1: Le(Nat.mul(kd, R.den(r1)), Nat.mul(40n, Nat.mul(md, R.num(r1)))), +sup2: Le(Nat.mul(kd, R.den(r2)), Nat.mul(20n, Nat.mul(md, R.num(r2)))), +md1: Le(1n, md), +kdmd: Le(kd, md), +e: {k == mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u) : Tk}, +inv: Inv(M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, u), +post: Post(M.Nominal{}, kd, md, ks, r1, r2, cc, sg, rc, u, k)) -> Le(Nat.add(C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), n, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})), Nat.mul(40n, usz(u))), Nat.add(Nat.add(Nat.mul(40n, C.made(~B.Live, ~B.step, ~B.silicon, n, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u}))), 40n), cc)):
+  match n:
+    case 0n:
+      T.lin(T.Claim{T.Plus{T.K{0n}, T.Times{40n, T.V{0n}}}, T.Plus{T.Plus{T.K{0n}, T.K{40n}}, T.V{1n}}}, [T.Claim{T.Times{39n, T.V{0n}}, T.K{39n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u), cc], ({T.lin(T.Claim{T.Times{39n, T.V{0n}}, T.K{39n}}, [T.Claim{T.Times{37n, T.V{0n}}, T.K{37n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{37n, T.V{0n}}, T.K{37n}}, [T.Claim{T.Times{35n, T.V{0n}}, T.K{35n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{35n, T.V{0n}}, T.K{35n}}, [T.Claim{T.Times{33n, T.V{0n}}, T.K{33n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{33n, T.V{0n}}, T.K{33n}}, [T.Claim{T.Times{31n, T.V{0n}}, T.K{31n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{31n, T.V{0n}}, T.K{31n}}, [T.Claim{T.Times{29n, T.V{0n}}, T.K{29n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{29n, T.V{0n}}, T.K{29n}}, [T.Claim{T.Times{27n, T.V{0n}}, T.K{27n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{27n, T.V{0n}}, T.K{27n}}, [T.Claim{T.Times{25n, T.V{0n}}, T.K{25n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{25n, T.V{0n}}, T.K{25n}}, [T.Claim{T.Times{23n, T.V{0n}}, T.K{23n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{23n, T.V{0n}}, T.K{23n}}, [T.Claim{T.Times{21n, T.V{0n}}, T.K{21n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{21n, T.V{0n}}, T.K{21n}}, [T.Claim{T.Times{19n, T.V{0n}}, T.K{19n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{19n, T.V{0n}}, T.K{19n}}, [T.Claim{T.Times{17n, T.V{0n}}, T.K{17n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{17n, T.V{0n}}, T.K{17n}}, [T.Claim{T.Times{15n, T.V{0n}}, T.K{15n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{15n, T.V{0n}}, T.K{15n}}, [T.Claim{T.Times{13n, T.V{0n}}, T.K{13n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{13n, T.V{0n}}, T.K{13n}}, [T.Claim{T.Times{11n, T.V{0n}}, T.K{11n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{11n, T.V{0n}}, T.K{11n}}, [T.Claim{T.Times{9n, T.V{0n}}, T.K{9n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{9n, T.V{0n}}, T.K{9n}}, [T.Claim{T.Times{7n, T.V{0n}}, T.K{7n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{7n, T.V{0n}}, T.K{7n}}, [T.Claim{T.Times{5n, T.V{0n}}, T.K{5n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{5n, T.V{0n}}, T.K{5n}}, [T.Claim{T.Times{3n, T.V{0n}}, T.K{3n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], ({T.lin(T.Claim{T.Times{3n, T.V{0n}}, T.K{3n}}, [T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{1n}}], [usz(u)], (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(3n, usz(u)), 3n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(5n, usz(u)), 5n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(7n, usz(u)), 7n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(9n, usz(u)), 9n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(11n, usz(u)), 11n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(13n, usz(u)), 13n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(15n, usz(u)), 15n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(17n, usz(u)), 17n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(19n, usz(u)), 19n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(21n, usz(u)), 21n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(23n, usz(u)), 23n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(25n, usz(u)), 25n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(27n, usz(u)), 27n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(29n, usz(u)), 29n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(31n, usz(u)), 31n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(33n, usz(u)), 33n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(35n, usz(u)), 35n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(37n, usz(u)), 37n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{}))), {==}) : Le(Nat.mul(39n, usz(u)), 39n)}, (inv_sz(u, M.Nominal{}, md, R.den(r1), R.den(r2), cc, sg, rc, inv), Unit{})), {==})
+    case 1n+(+p):
+      match k:
+        case Tk{+v, +sold, coal, sand}:
+          (+cc2, +w0) = post
+          (+sg2, +w1) = w0
+          (+rc2, +w2) = w1
+          (+inv2, +w3) = w2
+          (+acc, +slt) = w3
+          %Equal.sym(Nat, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), 1n+p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})), wm_N(ks, r1, r2, p, u, mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u)), madew_N(ks, r1, r2, p, u)) : Le(Nat.add(_, Nat.mul(40n, usz(u))), Nat.add(Nat.add(Nat.mul(40n, C.made(~B.Live, ~B.step, ~B.silicon, 1n+p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u}))), 40n), cc))
+          %e : Le(Nat.add(wm_N(ks, r1, r2, p, u, _), Nat.mul(40n, usz(u))), Nat.add(Nat.add(Nat.mul(40n, C.made(~B.Live, ~B.step, ~B.silicon, 1n+p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u}))), 40n), cc))
+          %Equal.sym(Nat, C.made(~B.Live, ~B.step, ~B.silicon, 1n+p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, u})), sm(ks, r1, r2, p, mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, u)), mades(ks, r1, r2, p, u)) : Le(Nat.add(Nat.add(mw(M.Nominal{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v}))), Nat.mul(40n, usz(u))), Nat.add(Nat.add(Nat.mul(40n, _), 40n), cc))
+          %e : Le(Nat.add(Nat.add(mw(M.Nominal{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v}))), Nat.mul(40n, usz(u))), Nat.add(Nat.add(Nat.mul(40n, sm(ks, r1, r2, p, _)), 40n), cc))
+          T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.Plus{T.Plus{T.Times{40n, T.Plus{T.V{3n}, T.V{4n}}}, T.K{40n}}, T.V{5n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Times{40n, T.V{2n}}}, T.V{6n}}, T.Plus{T.Plus{T.Times{40n, T.V{3n}}, T.Times{40n, T.V{7n}}}, T.V{5n}}}, T.Claim{T.Plus{T.V{1n}, T.Times{40n, T.V{7n}}}, T.Plus{T.Plus{T.Times{40n, T.V{4n}}, T.K{40n}}, T.V{6n}}}], [mw(M.Nominal{}, ks, r1, r2, u, v), C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v})), usz(u), M.deliver(fault_of(v), sold), C.made(~B.Live, ~B.step, ~B.silicon, p, emb(Run{Env{ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2}, v})), cc, cc2, usz(v)], (slt, (sel(p, mtick(ks, gain_of(M.Nominal{}), full_of(M.Nominal{}), r1, r2, v), v, kd, md, ks, r1, r2, cc2, sg2, rc2, h3, sup1, sup2, md1, kdmd, {==}, inv2, keep(M.Nominal{}, kd, md, ks, r1, r2, cc2, sg2, rc2, v, h3, sup1, sup2, md1, kdmd, inv2)), Unit{})), {==})
+
+def beh_at_N(+t: Nat, +kd: Nat, +md: Nat, +cn: Nat, +cd: Nat, +sn: Nat, +sd: Nat, +l: B.Luck, +sup1: Le(Nat.mul(kd, R.den(R.per_tick(R.Rate{cn, cd}))), Nat.mul(40n, Nat.mul(md, R.num(R.per_tick(R.Rate{cn, cd}))))), +sup2: Le(Nat.mul(kd, R.den(R.per_tick(R.Rate{sn, sd}))), Nat.mul(20n, Nat.mul(md, R.num(R.per_tick(R.Rate{sn, sd}))))), +md1: Le(1n, md), +kdmd: Le(kd, md)) -> Le(Nat.mul(kd, t), Nat.add(Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), t, B.init(B.Job{p4x2(cn, cd, sn, sd), M.Nominal{}, l}))), Nat.add(Nat.mul(md, 70n), md))):
+  %Equal.sym(B.Live, B.init(B.Job{p4x2(cn, cd, sn, sd), M.Nominal{}, l}), emb(run0(M.Nominal{}, l, cn, cd, sn, sd)), init_eq(M.Nominal{}, l, cn, cd, sn, sd)) : Le(Nat.mul(kd, t), Nat.add(Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), t, _)), Nat.add(Nat.mul(md, 70n), md)))
+  T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}}], [Nat.mul(kd, t), Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), t, emb(run0(M.Nominal{}, l, cn, cd, sn, sd)))), Nat.mul(md, 70n), md], (beh_N(t, mtick(order_of(l), gain_of(M.Nominal{}), full_of(M.Nominal{}), R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}), u0()), u0(), kd, md, order_of(l), R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}), 39n, 70n, 0n, order_has3(l), sup1, sup2, md1, kdmd, {==}, inv0(M.Nominal{}, md, R.den(R.per_tick(R.Rate{cn, cd})), R.den(R.per_tick(R.Rate{sn, sd})), md1), keep(M.Nominal{}, kd, md, order_of(l), R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}), 39n, 70n, 0n, u0(), order_has3(l), sup1, sup2, md1, kdmd, inv0(M.Nominal{}, md, R.den(R.per_tick(R.Rate{cn, cd})), R.den(R.per_tick(R.Rate{sn, sd})), md1))), Unit{}), {==})
+
+def beh_at_F(+t: Nat, +kd: Nat, +md: Nat, +cn: Nat, +cd: Nat, +sn: Nat, +sd: Nat, +l: B.Luck, +sup1: Le(Nat.mul(kd, R.den(R.per_tick(R.Rate{cn, cd}))), Nat.mul(40n, Nat.mul(md, R.num(R.per_tick(R.Rate{cn, cd}))))), +sup2: Le(Nat.mul(kd, R.den(R.per_tick(R.Rate{sn, sd}))), Nat.mul(20n, Nat.mul(md, R.num(R.per_tick(R.Rate{sn, sd}))))), +md1: Le(1n, md), +kdmd: Le(kd, md)) -> Le(Nat.mul(kd, t), Nat.add(Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), t, B.init(B.Job{p4x2(cn, cd, sn, sd), M.Float{}, l}))), Nat.add(Nat.mul(md, 70n), md))):
+  %Equal.sym(B.Live, B.init(B.Job{p4x2(cn, cd, sn, sd), M.Float{}, l}), emb(run0(M.Float{}, l, cn, cd, sn, sd)), init_eq(M.Float{}, l, cn, cd, sn, sd)) : Le(Nat.mul(kd, t), Nat.add(Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), t, _)), Nat.add(Nat.mul(md, 70n), md)))
+  T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}}], [Nat.mul(kd, t), Nat.mul(md, C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Float{}, z)), t, emb(run0(M.Float{}, l, cn, cd, sn, sd)))), Nat.mul(md, 70n), md], (beh_F(t, mtick(order_of(l), gain_of(M.Float{}), full_of(M.Float{}), R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}), u0()), u0(), kd, md, order_of(l), R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}), 39n, 70n, 0n, order_has3(l), sup1, sup2, md1, kdmd, {==}, inv0(M.Float{}, md, R.den(R.per_tick(R.Rate{cn, cd})), R.den(R.per_tick(R.Rate{sn, sd})), md1), keep(M.Float{}, kd, md, order_of(l), R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}), 39n, 70n, 0n, u0(), order_has3(l), sup1, sup2, md1, kdmd, inv0(M.Float{}, md, R.den(R.per_tick(R.Rate{cn, cd})), R.den(R.per_tick(R.Rate{sn, sd})), md1))), Unit{}), {==})
+
+def sel_at(+t: Nat, +kd: Nat, +md: Nat, +cn: Nat, +cd: Nat, +sn: Nat, +sd: Nat, +l: B.Luck, +sup1: Le(Nat.mul(kd, R.den(R.per_tick(R.Rate{cn, cd}))), Nat.mul(40n, Nat.mul(md, R.num(R.per_tick(R.Rate{cn, cd}))))), +sup2: Le(Nat.mul(kd, R.den(R.per_tick(R.Rate{sn, sd}))), Nat.mul(20n, Nat.mul(md, R.num(R.per_tick(R.Rate{sn, sd}))))), +md1: Le(1n, md), +kdmd: Le(kd, md)) -> Le(C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), t, B.init(B.Job{p4x2(cn, cd, sn, sd), M.Nominal{}, l})), Nat.add(Nat.mul(40n, C.made(~B.Live, ~B.step, ~B.silicon, t, B.init(B.Job{p4x2(cn, cd, sn, sd), M.Nominal{}, l}))), 79n)):
+  %Equal.sym(B.Live, B.init(B.Job{p4x2(cn, cd, sn, sd), M.Nominal{}, l}), emb(run0(M.Nominal{}, l, cn, cd, sn, sd)), init_eq(M.Nominal{}, l, cn, cd, sn, sd)) : Le(C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), t, _), Nat.add(Nat.mul(40n, C.made(~B.Live, ~B.step, ~B.silicon, t, B.init(B.Job{p4x2(cn, cd, sn, sd), M.Nominal{}, l}))), 79n))
+  %Equal.sym(B.Live, B.init(B.Job{p4x2(cn, cd, sn, sd), M.Nominal{}, l}), emb(run0(M.Nominal{}, l, cn, cd, sn, sd)), init_eq(M.Nominal{}, l, cn, cd, sn, sd)) : Le(C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), t, emb(run0(M.Nominal{}, l, cn, cd, sn, sd))), Nat.add(Nat.mul(40n, C.made(~B.Live, ~B.step, ~B.silicon, t, _)), 79n))
+  T.lin(T.Claim{T.V{0n}, T.Plus{T.Times{40n, T.V{1n}}, T.K{79n}}}, [T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.Plus{T.Times{40n, T.V{1n}}, T.K{40n}}, T.K{39n}}}], [C.made(~B.Live, ~B.step, ~(z => H.labour_in(~M.Nominal{}, z)), t, emb(run0(M.Nominal{}, l, cn, cd, sn, sd))), C.made(~B.Live, ~B.step, ~B.silicon, t, emb(run0(M.Nominal{}, l, cn, cd, sn, sd)))], (sel(t, mtick(order_of(l), gain_of(M.Nominal{}), full_of(M.Nominal{}), R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}), u0()), u0(), kd, md, order_of(l), R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}), 39n, 70n, 0n, order_has3(l), sup1, sup2, md1, kdmd, {==}, inv0(M.Nominal{}, md, R.den(R.per_tick(R.Rate{cn, cd})), R.den(R.per_tick(R.Rate{sn, sd})), md1), keep(M.Nominal{}, kd, md, order_of(l), R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}), 39n, 70n, 0n, u0(), order_has3(l), sup1, sup2, md1, kdmd, inv0(M.Nominal{}, md, R.den(R.per_tick(R.Rate{cn, cd})), R.den(R.per_tick(R.Rate{sn, sd})), md1))), Unit{}), {==})
+
+# ---- The claim for the 4x2 ----
+
+def sup_coal(+a: Nat, +p: Nat, +cn: Nat, +cd: Nat, +h: R.Le(R.Rate{a, p}, R.Rate{cn, cd})) -> Le(Nat.mul(Nat.mul(2n, a), R.den(R.per_tick(R.Rate{cn, cd}))), Nat.mul(40n, Nat.mul(Nat.mul(3n, 1n+p), R.num(R.per_tick(R.Rate{cn, cd}))))):
+  T.lin(T.Claim{T.V{0n}, T.Times{40n, T.V{1n}}}, [T.Claim{T.V{0n}, T.Times{120n, T.V{2n}}}, T.Claim{T.Times{120n, T.V{2n}}, T.Times{120n, T.V{3n}}}, T.Claim{T.Times{40n, T.Times{3n, T.V{3n}}}, T.Times{40n, T.V{1n}}}], [Nat.mul(Nat.mul(2n, a), Nat.mul(60n, 1n+cd)), Nat.mul(Nat.mul(3n, 1n+p), cn), Nat.mul(cn, 1n+p), Nat.mul(1n+p, cn)], ({T.lin(T.Claim{T.V{0n}, T.Times{120n, T.V{1n}}}, [T.Claim{T.V{0n}, T.Times{60n, T.V{2n}}}, T.Claim{T.Times{60n, T.V{2n}}, T.Times{60n, T.Times{2n, T.V{3n}}}}, T.Claim{T.Times{120n, T.V{3n}}, T.Times{120n, T.V{1n}}}], [Nat.mul(Nat.mul(2n, a), Nat.mul(60n, 1n+cd)), Nat.mul(cn, 1n+p), Nat.mul(Nat.mul(2n, a), 1n+cd), Nat.mul(a, 1n+cd)], (A.le_of_eq(Nat.mul(Nat.mul(2n, a), Nat.mul(60n, 1n+cd)), Nat.mul(60n, Nat.mul(Nat.mul(2n, a), 1n+cd)), R.mul_left(Nat.mul(2n, a), 60n, 1n+cd)), (A.mul_le_mul_l(60n, Nat.mul(Nat.mul(2n, a), 1n+cd), Nat.mul(2n, Nat.mul(a, 1n+cd)), A.le_of_eq(Nat.mul(Nat.mul(2n, a), 1n+cd), Nat.mul(2n, Nat.mul(a, 1n+cd)), A.mul_assoc(2n, a, 1n+cd))), (A.mul_le_mul_l(120n, Nat.mul(a, 1n+cd), Nat.mul(cn, 1n+p), h), Unit{}))), {==}) : Le(Nat.mul(Nat.mul(2n, a), Nat.mul(60n, 1n+cd)), Nat.mul(120n, Nat.mul(cn, 1n+p)))}, (A.mul_le_mul_l(120n, Nat.mul(cn, 1n+p), Nat.mul(1n+p, cn), A.le_of_eq(Nat.mul(cn, 1n+p), Nat.mul(1n+p, cn), A.mul_comm(cn, 1n+p))), (A.mul_le_mul_l(40n, Nat.mul(3n, Nat.mul(1n+p, cn)), Nat.mul(Nat.mul(3n, 1n+p), cn), A.le_of_eq(Nat.mul(3n, Nat.mul(1n+p, cn)), Nat.mul(Nat.mul(3n, 1n+p), cn), Equal.sym(Nat, Nat.mul(Nat.mul(3n, 1n+p), cn), Nat.mul(3n, Nat.mul(1n+p, cn)), A.mul_assoc(3n, 1n+p, cn)))), Unit{}))), {==})
+
+def sup_sand(+a: Nat, +p: Nat, +sn: Nat, +sd: Nat, +h: R.Le(R.scale(2n, R.Rate{a, p}), R.Rate{sn, sd})) -> Le(Nat.mul(Nat.mul(2n, a), R.den(R.per_tick(R.Rate{sn, sd}))), Nat.mul(20n, Nat.mul(Nat.mul(3n, 1n+p), R.num(R.per_tick(R.Rate{sn, sd}))))):
+  T.lin(T.Claim{T.V{0n}, T.Times{20n, T.V{1n}}}, [T.Claim{T.V{0n}, T.Times{60n, T.V{2n}}}, T.Claim{T.Times{20n, T.Times{3n, T.V{2n}}}, T.Times{20n, T.V{1n}}}], [Nat.mul(Nat.mul(2n, a), Nat.mul(60n, 1n+sd)), Nat.mul(Nat.mul(3n, 1n+p), sn), Nat.mul(1n+p, sn)], ({T.lin(T.Claim{T.V{0n}, T.Times{60n, T.V{1n}}}, [T.Claim{T.V{0n}, T.Times{60n, T.V{2n}}}, T.Claim{T.Times{60n, T.V{2n}}, T.Times{60n, T.V{3n}}}, T.Claim{T.Times{60n, T.V{3n}}, T.Times{60n, T.V{1n}}}], [Nat.mul(Nat.mul(2n, a), Nat.mul(60n, 1n+sd)), Nat.mul(1n+p, sn), Nat.mul(Nat.mul(2n, a), 1n+sd), Nat.mul(sn, 1n+p)], (A.le_of_eq(Nat.mul(Nat.mul(2n, a), Nat.mul(60n, 1n+sd)), Nat.mul(60n, Nat.mul(Nat.mul(2n, a), 1n+sd)), R.mul_left(Nat.mul(2n, a), 60n, 1n+sd)), (A.mul_le_mul_l(60n, Nat.mul(Nat.mul(2n, a), 1n+sd), Nat.mul(sn, 1n+p), h), (A.mul_le_mul_l(60n, Nat.mul(sn, 1n+p), Nat.mul(1n+p, sn), A.le_of_eq(Nat.mul(sn, 1n+p), Nat.mul(1n+p, sn), A.mul_comm(sn, 1n+p))), Unit{}))), {==}) : Le(Nat.mul(Nat.mul(2n, a), Nat.mul(60n, 1n+sd)), Nat.mul(60n, Nat.mul(1n+p, sn)))}, (A.mul_le_mul_l(20n, Nat.mul(3n, Nat.mul(1n+p, sn)), Nat.mul(Nat.mul(3n, 1n+p), sn), A.le_of_eq(Nat.mul(3n, Nat.mul(1n+p, sn)), Nat.mul(Nat.mul(3n, 1n+p), sn), Equal.sym(Nat, Nat.mul(Nat.mul(3n, 1n+p), sn), Nat.mul(3n, Nat.mul(1n+p, sn)), A.mul_assoc(3n, 1n+p, sn)))), Unit{})), {==})
+
+def rate_fits(+a: Nat, +p: Nat, le: R.Le(R.Rate{a, p}, Tb.most(1n))) -> Le(Nat.mul(2n, a), Nat.mul(3n, 1n+p)):
+  A.le_trans(Nat.mul(2n, a), Nat.mul(a, 2n), Nat.mul(3n, 1n+p), A.le_of_eq(Nat.mul(2n, a), Nat.mul(a, 2n), A.mul_comm(2n, a)), le)
+
+def steady4(r: R.Rate, c: R.Rate, s: R.Rate, +l: B.Luck, +le: R.Le(r, Tb.most(1n)), +h: KU.Enough(Tb.base_of(Tb.chosen(1n)), r, c, s)) -> H.Steady(KU.begin(Tb.chosen(1n), c, s, M.Nominal{}, l), KU.begin(Tb.chosen(1n), c, s, M.Float{}, l), r):
+  match r c s:
+    case R.Rate{+a, +p} R.Rate{+cn, +cd} R.Rate{+sn, +sd}:
+      (+h1, +h2) = h
+      (+hc, +hs) = h1
+      ((Nat.add(Nat.mul(Nat.mul(3n, 1n+p), 70n), Nat.mul(3n, 1n+p)), +t => beh_at_N(t, Nat.mul(2n, a), Nat.mul(3n, 1n+p), cn, cd, sn, sd, l, sup_coal(a, p, cn, cd, hc), sup_sand(a, p, sn, sd, hs), T.lin(T.Claim{T.K{1n}, T.Times{3n, T.Plus{T.K{1n}, T.V{0n}}}}, [], [p], Unit{}, {==}), rate_fits(a, p, le))),
+        ((79n, +t => sel_at(t, Nat.mul(2n, a), Nat.mul(3n, 1n+p), cn, cd, sn, sd, l, sup_coal(a, p, cn, cd, hc), sup_sand(a, p, sn, sd, hs), T.lin(T.Claim{T.K{1n}, T.Times{3n, T.Plus{T.K{1n}, T.V{0n}}}}, [], [p], Unit{}, {==}), rate_fits(a, p, le))),
+          (Nat.add(Nat.mul(Nat.mul(3n, 1n+p), 70n), Nat.mul(3n, 1n+p)), +t => beh_at_F(t, Nat.mul(2n, a), Nat.mul(3n, 1n+p), cn, cd, sn, sd, l, sup_coal(a, p, cn, cd, hc), sup_sand(a, p, sn, sd, hs), T.lin(T.Claim{T.K{1n}, T.Times{3n, T.Plus{T.K{1n}, T.V{0n}}}}, [], [p], Unit{}, {==}), rate_fits(a, p, le)))))
+
+# At any rate up to 1.5 silicon a second, with at least the coal and sand that rate uses, for every luck:
+# the 4x2 falls behind by a bounded amount under both timings, and under Nominal its work becomes silicon.
+def four_keeps() -> KU.KeepUp(Tb.chosen(1n), Tb.most(1n)):
+  +r => +some => +le => +c => +s => +h => +l => steady4(r, c, s, l, le, h)
+
+# The table's first row runs and keeps running, for every request that wants something and fits.
+def four_runs(+q: R.Request, +want: Y.Wants(q), fit: Supply.Fits(q)) -> Tb.Runs(1n, q):
+  KU.row_run(1n, four_keeps(), four_keeps(), q, {==}, want, fit)
