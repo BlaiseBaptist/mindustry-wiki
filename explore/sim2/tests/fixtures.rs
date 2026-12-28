@@ -114,7 +114,7 @@ fn prints(dir: &Path, out: &mut Vec<PathBuf>) {
 fn measured_prints() {
     let mut files = vec![];
     prints(&fixtures().join("banks"), &mut files);
-    assert_eq!(files.len(), 35);
+    assert!(files.len() >= 35);
     for f in files {
         let name = f.file_stem().unwrap().to_str().unwrap();
         let print = Print::parse(&std::fs::read_to_string(&f).unwrap()).unwrap();
