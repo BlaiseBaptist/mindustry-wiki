@@ -211,8 +211,11 @@ def shunt(k: Kinds, front: Maybe<&2, Mark>) -> Bool:
       per(a, land(main_of(m), M.Coal{}, worth(a, M.Coal{})), land(main_of(m), M.Sand{}, worth(a, M.Sand{})),
         land(main_of(m), M.Silicon{}, worth(a, M.Silicon{})))
 
-def silicon_out(k: Kinds, ok: Bool) -> Bool:
-  imp(allow(k, M.Silicon{}), ok)
+# A smelter hands out nothing but its silicon.
+def output(k: Kinds) -> Kinds:
+  match k:
+    case Kinds{coal, sand, silicon, stuck}:
+      Kinds{False{}, False{}, silicon, stuck}
 
 # The block at i hands nothing to where it is not marked.
 def sends(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, p: B.Part, +m: Mark) -> Bool:
@@ -221,7 +224,7 @@ def sends(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, p: B.Part, +m: Mark)
       flow(parts, ms, main_of(m), front, rot, B.From{i, True{}, False{}, False{}, False{}, False{}})
     case B.Oven{powered, gain, full, near}:
       imp(fed(powered, main_of(m)), allow(main_of(m), M.Silicon{})) &&
-        around(near, B.all_sides(), parts, ms, main_of(m), B.plain(i))
+        around(near, B.all_sides(), parts, ms, output(main_of(m)), B.plain(i))
     case B.Hub{near}:
       around(near, B.all_sides(), parts, ms, main_of(m), B.plain(i))
     case B.Cross{+near}:
@@ -235,8 +238,9 @@ def sends(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, p: B.Part, +m: Mark)
           flow(parts, ms, main_of(m), Some{k}, d, B.linked(i))
         case None{}:
           around(near, open, parts, ms, main_of(m), B.plain(i))
-    case B.Stack{dock, front, near}:
-      around(near, B.all_sides(), parts, ms, main_of(m), B.plain(i)) && shunt(main_of(m), mark_at(ms, front))
+    case B.Stack{+dock, front, near}:
+      imp(B.unloads(dock), around(near, B.all_sides(), parts, ms, main_of(m), B.plain(i))) &&
+        (B.unloads(dock) || shunt(main_of(m), mark_at(ms, front)))
     case o:
       True{}
 
@@ -382,7 +386,7 @@ def hold(+parts: +List<B.Part>, +ms: +List<Mark>, i: Nat, +p: B.Part, +m: Mark, 
     case B.Lift{timer, last, partners}:
       partners_ok(partners, parts, ms, i, set_of(p), main_of(m))
     case B.Tray{last, count, full, cool, warm, turn}:
-      held_ok(main_of(m), last)
+      held_ok(main_of(m), last) && (full || Nat.is_eq(count, 0n))
     case B.Still{}:
       True{}
 
@@ -1256,7 +1260,7 @@ def tray_in_ok(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m:
       B.tray_in(loads && (cold && (same && (few && behind))), item, count, cool, warm, turn)):
   match loads cold same few behind:
     case True{} True{} True{} True{} True{}:
-      (allowed(main_of(m), item, n, l), mass_up(p, m, B.Tray{last, count, full, cool, warm, turn},
+      (M.joined(allow(main_of(m), item), True{}, allowed(main_of(m), item, n, l), {==}), mass_up(p, m, B.Tray{last, count, full, cool, warm, turn},
         B.Tray{Some{item}, 1n+count, True{}, cool, warm, turn}, n,
         tray_more(m, last, count, item, n, Equal.sym(Bool, True{}, Nat.is_eq(count, 0n) || B.is_item(last, item), s),
           worth_le(main_of(m), item, n, l)), {==}))
@@ -2041,3 +2045,1021 @@ def roll_ok(load: M.Load, +nap: Nat, +speed: U32, +lim: U32, +parts: +List<B.Par
         three3(allow(main_of(m), a), allow(main_of(m), b), allow(main_of(m), c), lo), fl,
         leave_ok(U32.is_le(M.one(), M.lead(y, speed, lim)), parts, ms, t, i, front, rot, main_of(m), a, w, hw, fl,
           one3(allow(main_of(m), a), allow(main_of(m), b), allow(main_of(m), c), lo)))
+
+# ---- dump(): the first neighbour that takes ----
+
+def offered(o: B.Offer, item: M.Item) -> Bool:
+  match o:
+    case B.Offer{sand, coal, silicon, open, skip}:
+      choice(item, coal, sand, silicon)
+
+def open_of(o: B.Offer) -> B.Sides:
+  match o:
+    case B.Offer{sand, coal, silicon, open, skip}:
+      open
+
+def Picked(got: Maybe<&2, M.Item>, +parts: +List<B.Part>, +ms: +List<Mark>, +k: Kinds, +to: Nat, +dir: Game.Rot, +f: B.From,
+  +o: B.Offer) -> Data:
+  match got:
+    case None{}:
+      Unit
+    case Some{+item}:
+      M.Both(M.Yes(offered(o, item)), M.Yes(imp(allow(k, item), flow1(parts, ms, k, Some{to}, dir, f, item))))
+
+def Spotted(got: Maybe<&2, B.Found>, +parts: +List<B.Part>, +ms: +List<Mark>, +k: Kinds, +f: B.From, +o: B.Offer) -> Data:
+  match got:
+    case None{}:
+      Unit
+    case Some{B.Found{j, +to, +dir, +item}}:
+      M.Both(M.Yes(offered(o, item)), M.Yes(imp(allow(k, item), flow1(parts, ms, k, Some{to}, dir, f, item))))
+
+def imp_fn(a: Bool, -b: Bool, g: M.Yes(a) -> M.Yes(b)) -> M.Yes(imp(a, b)):
+  match a:
+    case True{}:
+      g({==})
+    case False{}:
+      {==}
+
+def flow_imp(+parts: +List<B.Part>, +ms: +List<Mark>, +k: Kinds, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From,
+  +item: M.Item, +e: M.Yes(flow(parts, ms, k, to, dir, f))) -> M.Yes(imp(allow(k, item), flow1(parts, ms, k, to, dir, f, item))):
+  imp_fn(allow(k, item), flow1(parts, ms, k, to, dir, f, item), al => flow_get(parts, ms, k, to, dir, f, item, e, al))
+
+def pick_ok(b: Bool, s: Bool, sand: Bool, x: Bool, coal: Bool, y: Bool, silicon: Bool, z: Bool, +open: B.Sides, +skip: Maybe<&2, Nat>,
+  +parts: +List<B.Part>, +ms: +List<Mark>, +k: Kinds, +to: Nat, +dir: Game.Rot, +f: B.From,
+  +h: M.Yes(imp(b, flow(parts, ms, k, Some{to}, dir, f)))) ->
+    Picked(B.first3((b && s) && (sand && x), (b && s) && (coal && y), (b && s) && (silicon && z)), parts, ms, k, to, dir, f,
+      B.Offer{sand, coal, silicon, open, skip}):
+  match b s sand x coal y silicon z:
+    case False{} s sand x coal y silicon z:
+      Unit{}
+    case True{} False{} sand x coal y silicon z:
+      Unit{}
+    case True{} True{} True{} True{} coal y silicon z:
+      ({==}, flow_imp(parts, ms, k, Some{to}, dir, f, M.Sand{}, h))
+    case True{} True{} True{} False{} True{} True{} silicon z:
+      ({==}, flow_imp(parts, ms, k, Some{to}, dir, f, M.Coal{}, h))
+    case True{} True{} True{} False{} True{} False{} True{} True{}:
+      ({==}, flow_imp(parts, ms, k, Some{to}, dir, f, M.Silicon{}, h))
+    case True{} True{} True{} False{} True{} False{} True{} False{}:
+      Unit{}
+    case True{} True{} True{} False{} True{} False{} False{} z:
+      Unit{}
+    case True{} True{} True{} False{} False{} y True{} True{}:
+      ({==}, flow_imp(parts, ms, k, Some{to}, dir, f, M.Silicon{}, h))
+    case True{} True{} True{} False{} False{} y True{} False{}:
+      Unit{}
+    case True{} True{} True{} False{} False{} y False{} z:
+      Unit{}
+    case True{} True{} False{} x True{} True{} silicon z:
+      ({==}, flow_imp(parts, ms, k, Some{to}, dir, f, M.Coal{}, h))
+    case True{} True{} False{} x True{} False{} True{} True{}:
+      ({==}, flow_imp(parts, ms, k, Some{to}, dir, f, M.Silicon{}, h))
+    case True{} True{} False{} x True{} False{} True{} False{}:
+      Unit{}
+    case True{} True{} False{} x True{} False{} False{} z:
+      Unit{}
+    case True{} True{} False{} x False{} y True{} True{}:
+      ({==}, flow_imp(parts, ms, k, Some{to}, dir, f, M.Silicon{}, h))
+    case True{} True{} False{} x False{} y True{} False{}:
+      Unit{}
+    case True{} True{} False{} x False{} y False{} z:
+      Unit{}
+
+def wants_ok(+parts: +List<B.Part>, +ms: +List<Mark>, +cells: +List<B.Cell>, +k: Kinds, o: B.Offer, +to: Nat, +dir: Game.Rot, +f: B.From,
+  +h: M.Yes(imp(B.bit(open_of(o), dir), flow(parts, ms, k, Some{to}, dir, f)))) ->
+    Picked(B.wants(parts, cells, f, o, B.Way{to, dir}), parts, ms, k, to, dir, f, o):
+  match o:
+    case B.Offer{sand, coal, silicon, +open, +skip}:
+      pick_ok(B.bit(open, dir), Bool.not(B.skipped(skip, to)),
+        sand, B.accepts(3n, parts, cells, Some{to}, List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, cells, to), dir, f, M.Sand{}),
+        coal, B.accepts(3n, parts, cells, Some{to}, List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, cells, to), dir, f, M.Coal{}),
+        silicon, B.accepts(3n, parts, cells, Some{to}, List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, cells, to), dir, f, M.Silicon{}),
+        open, skip, parts, ms, k, to, dir, f, h)
+
+def due_ok(now: Bool, +parts: +List<B.Part>, +ms: +List<Mark>, +cells: +List<B.Cell>, +k: Kinds, +o: B.Offer, +to: Nat, +dir: Game.Rot, +f: B.From,
+  +h: M.Yes(imp(B.bit(open_of(o), dir), flow(parts, ms, k, Some{to}, dir, f)))) ->
+    Picked(B.due(now, parts, cells, f, o, B.Way{to, dir}), parts, ms, k, to, dir, f, o):
+  match now:
+    case True{}:
+      wants_ok(parts, ms, cells, k, o, to, dir, f, h)
+    case False{}:
+      Unit{}
+
+def found_ok(got: Maybe<&2, M.Item>, +to: Nat, +dir: Game.Rot, +j: Nat, -rest: Unit -> Maybe<&2, B.Found>, +parts: +List<B.Part>, +ms: +List<Mark>,
+  +k: Kinds, +f: B.From, +o: B.Offer, p: Picked(got, parts, ms, k, to, dir, f, o), r: Spotted(rest(Unit{}), parts, ms, k, f, o)) ->
+    Spotted(B.found(got, B.Way{to, dir}, j, rest), parts, ms, k, f, o):
+  match got:
+    case Some{+i}:
+      p
+    case None{}:
+      r
+
+def seek_ok(ways: +List<B.Way>, +j: Nat, +turn: Nat, +late: Bool, +parts: +List<B.Part>, +ms: +List<Mark>, +cells: +List<B.Cell>,
+  +k: Kinds, +f: B.From, +o: B.Offer, +h: M.Yes(around(ways, open_of(o), parts, ms, k, f))) ->
+    Spotted(B.seek(ways, j, turn, late, parts, cells, f, o), parts, ms, k, f, o):
+  match ways:
+    case Nil{}:
+      Unit{}
+    case Con{B.Way{+to, +dir}, +rest}:
+      +here = imp(B.bit(open_of(o), dir), flow(parts, ms, k, Some{to}, dir, f))
+      +more = around(rest, open_of(o), parts, ms, k, f)
+      +now = Bool.not(Bool.xor(Nat.is_le(turn, j), late))
+      found_ok(B.due(now, parts, cells, f, o, B.Way{to, dir}), to, dir, j,
+        u => B.seek(rest, 1n+j, turn, late, parts, cells, f, o), parts, ms, k, f, o,
+        due_ok(now, parts, ms, cells, k, o, to, dir, f, M.left(here, more, h)),
+        seek_ok(rest, 1n+j, turn, late, parts, ms, cells, k, f, o, M.right(here, more, h)))
+
+def early_ok(got: Maybe<&2, B.Found>, +ways: +List<B.Way>, +turn: Nat, +parts: +List<B.Part>, +ms: +List<Mark>, +cells: +List<B.Cell>,
+  +k: Kinds, +f: B.From, +o: B.Offer, +h: M.Yes(around(ways, open_of(o), parts, ms, k, f)), g: Spotted(got, parts, ms, k, f, o)) ->
+    Spotted(B.or_early(got, ways, turn, parts, cells, f, o), parts, ms, k, f, o):
+  match got:
+    case Some{B.Found{j, +to, +dir, +item}}:
+      g
+    case None{}:
+      seek_ok(ways, 0n, turn, False{}, parts, ms, cells, k, f, o, h)
+
+def scan_ok(+ways: +List<B.Way>, +turn: Nat, +parts: +List<B.Part>, +ms: +List<Mark>, +cells: +List<B.Cell>,
+  +k: Kinds, +f: B.From, +o: B.Offer, +h: M.Yes(around(ways, open_of(o), parts, ms, k, f))) ->
+    Spotted(B.scan(ways, turn, parts, cells, f, o), parts, ms, k, f, o):
+  early_ok(B.seek(ways, 0n, turn, True{}, parts, cells, f, o), ways, turn, parts, ms, cells, k, f, o, h,
+    seek_ok(ways, 0n, turn, True{}, parts, ms, cells, k, f, o, h))
+
+# What was sent was on offer, and the work moved by its worth.
+def Went(got: Maybe<&2, B.Sent>, +parts: +List<B.Part>, +ms: +List<Mark>, +x: Maybe<&2, Nat>, +k: Kinds, +o: B.Offer, +w: B.Work) -> Data:
+  match got:
+    case None{}:
+      Unit
+    case Some{B.Sent{turn, +item, +v}}:
+      M.Both(M.Yes(offered(o, item)), Step(parts, ms, x, w, worth(k, item), v))
+
+# Whatever is on offer may stand here.
+def offers(o: B.Offer, k: Kinds) -> Bool:
+  match o k:
+    case B.Offer{sand, coal, silicon, open, skip} Kinds{kc, ks, ksi, stuck}:
+      imp(coal, kc) && (imp(sand, ks) && imp(silicon, ksi))
+
+def offers_get(o: B.Offer, k: Kinds, item: M.Item, +e: M.Yes(offers(o, k)), +f: M.Yes(offered(o, item))) -> M.Yes(allow(k, item)):
+  match o k item:
+    case B.Offer{+sand, +coal, +silicon, open, skip} Kinds{+kc, +ks, +ksi, stuck} M.Coal{}:
+      imp_get(coal, kc, one3(imp(coal, kc), imp(sand, ks), imp(silicon, ksi), e), f)
+    case B.Offer{+sand, +coal, +silicon, open, skip} Kinds{+kc, +ks, +ksi, stuck} M.Sand{}:
+      imp_get(sand, ks, two3(imp(coal, kc), imp(sand, ks), imp(silicon, ksi), e), f)
+    case B.Offer{+sand, +coal, +silicon, open, skip} Kinds{+kc, +ks, +ksi, stuck} M.Silicon{}:
+      imp_get(silicon, ksi, three3(imp(coal, kc), imp(sand, ks), imp(silicon, ksi), e), f)
+
+def emit_ok(got: Maybe<&2, B.Found>, +parts: +List<B.Part>, +ms: +List<Mark>, +x: Maybe<&2, Nat>, +t: B.Tick, +k: Kinds, +f: B.From, +o: B.Offer,
+  +w: B.Work, +hw: M.Yes(sane(parts, ms, w)), +ho: M.Yes(offers(o, k)), g: Spotted(got, parts, ms, k, f, o)) ->
+    Went(B.emit(got, parts, t, f, w), parts, ms, x, k, o, w):
+  match got:
+    case None{}:
+      Unit{}
+    case Some{B.Found{j, +to, +dir, +item}}:
+      (+a, b) = g
+      (a, hand_ok(3n, parts, ms, x, t, Some{to}, List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, B.cells_of(w), to), dir, f, item, w,
+        worth(k, item), hw, {==}, {==}, imp_get(allow(k, item), flow1(parts, ms, k, Some{to}, dir, f, item), b, offers_get(o, k, item, ho, a))))
+
+def unload_ok(+parts: +List<B.Part>, +ms: +List<Mark>, +x: Maybe<&2, Nat>, +t: B.Tick, +i: Nat, +near: +List<B.Way>, +turn: Nat, +k: Kinds,
+  +o: B.Offer, +w: B.Work, +hw: M.Yes(sane(parts, ms, w)), +ho: M.Yes(offers(o, k)),
+  +h: M.Yes(around(near, open_of(o), parts, ms, k, B.plain(i)))) -> Went(B.unload(parts, t, i, near, turn, o, w), parts, ms, x, k, o, w):
+  emit_ok(B.scan(near, turn, parts, B.cells_of(w), B.plain(i), o), parts, ms, x, t, k, B.plain(i), o, w, hw, ho,
+    scan_ok(near, turn, parts, ms, B.cells_of(w), k, B.plain(i), o, h))
+
+# ---- Routers ----
+
+# The old cell bounds the new one, and nothing else changed.
+def kept_same(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +b: Nat, +c: B.Cell,
+  +hw: M.Yes(sane(parts, ms, w)), +hc: M.Yes(hold(parts, ms, i, p, m, c)), +le: T.Le(mass(p, m, c), b)) ->
+    Kept(parts, ms, i, p, m, w, b, B.Moved{c, w}):
+  (hc, (hw, (A.add_le_add_l(energy(parts, ms, Some{i}, w), mass(p, m, c), b, le), A.le_refl(owing(parts, ms, w)))))
+
+# n silicon went and none is left.
+def kept_gone(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +v: B.Work, +n: Nat, +c: B.Cell,
+  +a: Step(parts, ms, Some{i}, w, n, v), +hc: M.Yes(hold(parts, ms, i, p, m, c)), +e: {0n == progress_of(c) : Nat},
+  +le: T.Le(silicons(m, c), 0n)) -> Kept(parts, ms, i, p, m, w, Nat.mul(40n, n), B.Moved{c, v}):
+  kept_more(parts, ms, i, p, m, w, Nat.add(Nat.mul(40n, n), 0n), Nat.mul(40n, n), B.Moved{c, v},
+    A.le_of_eq(Nat.add(Nat.mul(40n, n), 0n), Nat.mul(40n, n), A.add_zero(Nat.mul(40n, n))),
+    kept_after(parts, ms, i, p, m, w, v, n, 0n, B.Moved{c, v}, a,
+      kept_still(parts, ms, i, p, m, v, 0n, c, sane_after(parts, ms, Some{i}, w, n, v, a), hc, e, le)))
+
+def hub_sent_ok(go: Bool, item: M.Item, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +from: Nat, +gate: Bool, +age: Nat,
+  +sand: Nat, +coal: Nat, +silicon: Nat, +j: Nat, +to: Nat, +dir: Game.Rot, +w: B.Work, +hw: M.Yes(sane(parts, ms, w)),
+  +al: M.Yes(allow(main_of(m), item)), +fl: M.Yes(flow1(parts, ms, main_of(m), Some{to}, dir, B.plain(i), item))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, worth(main_of(m), item)),
+      B.hub_send(go, parts, t, i, item, from, gate, age, sand, coal, silicon, j, to, dir, w)):
+  match go item:
+    case True{} M.Sand{}:
+      kept_gone(parts, ms, i, p, m, w, B.hand(3n, parts, t, Some{to}, List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, B.cells_of(w), to), dir, B.plain(i), M.Sand{}, w),
+        worth(main_of(m), M.Sand{}), B.Held{None{}, 0n, False{}, 0n, 1n+j, coal, silicon},
+        hand_ok(3n, parts, ms, Some{i}, t, Some{to}, List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, B.cells_of(w), to), dir, B.plain(i), M.Sand{}, w,
+          worth(main_of(m), M.Sand{}), hw, {==}, {==}, fl), {==}, {==}, {==})
+    case True{} M.Coal{}:
+      kept_gone(parts, ms, i, p, m, w, B.hand(3n, parts, t, Some{to}, List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, B.cells_of(w), to), dir, B.plain(i), M.Coal{}, w),
+        worth(main_of(m), M.Coal{}), B.Held{None{}, 0n, False{}, 0n, sand, 1n+j, silicon},
+        hand_ok(3n, parts, ms, Some{i}, t, Some{to}, List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, B.cells_of(w), to), dir, B.plain(i), M.Coal{}, w,
+          worth(main_of(m), M.Coal{}), hw, {==}, {==}, fl), {==}, {==}, {==})
+    case True{} M.Silicon{}:
+      kept_gone(parts, ms, i, p, m, w, B.hand(3n, parts, t, Some{to}, List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, B.cells_of(w), to), dir, B.plain(i), M.Silicon{}, w),
+        worth(main_of(m), M.Silicon{}), B.Held{None{}, 0n, False{}, 0n, sand, coal, 1n+j},
+        hand_ok(3n, parts, ms, Some{i}, t, Some{to}, List.get(&2, B.Part, parts, to), List.get(&2, B.Cell, B.cells_of(w), to), dir, B.plain(i), M.Silicon{}, w,
+          worth(main_of(m), M.Silicon{}), hw, {==}, {==}, fl), {==}, {==}, {==})
+    case False{} +item:
+      kept_still(parts, ms, i, p, m, w, worth(main_of(m), item), B.Held{Some{item}, from, gate, age, sand, coal, silicon}, hw, al, {==},
+        A.le_refl(worth(main_of(m), item)))
+
+def is_only(item: M.Item, it: M.Item, +skip: Maybe<&2, Nat>, e: M.Yes(offered(B.only(item, skip), it))) -> {item == it : M.Item}:
+  match item it:
+    case M.Coal{} M.Coal{}:
+      {==}
+    case M.Coal{} M.Sand{}:
+      Empty.absurd({M.Coal{} == M.Sand{} : M.Item}, M.clash(e))
+    case M.Coal{} M.Silicon{}:
+      Empty.absurd({M.Coal{} == M.Silicon{} : M.Item}, M.clash(e))
+    case M.Sand{} M.Coal{}:
+      Empty.absurd({M.Sand{} == M.Coal{} : M.Item}, M.clash(e))
+    case M.Sand{} M.Sand{}:
+      {==}
+    case M.Sand{} M.Silicon{}:
+      Empty.absurd({M.Sand{} == M.Silicon{} : M.Item}, M.clash(e))
+    case M.Silicon{} M.Coal{}:
+      Empty.absurd({M.Silicon{} == M.Coal{} : M.Item}, M.clash(e))
+    case M.Silicon{} M.Sand{}:
+      Empty.absurd({M.Silicon{} == M.Sand{} : M.Item}, M.clash(e))
+    case M.Silicon{} M.Silicon{}:
+      {==}
+
+def only_offers(item: M.Item, +skip: Maybe<&2, Nat>, k: Kinds, h: M.Yes(allow(k, item))) -> M.Yes(offers(B.only(item, skip), k)):
+  match item k:
+    case M.Coal{} Kinds{+c, +s, +si, st}:
+      M.joined(c, True{}, h, {==})
+    case M.Sand{} Kinds{+c, +s, +si, st}:
+      M.joined(s, True{}, h, {==})
+    case M.Silicon{} Kinds{+c, +s, +si, st}:
+      h
+
+def only_open(item: M.Item, +skip: Maybe<&2, Nat>) -> {B.all_sides() == open_of(B.only(item, skip)) : B.Sides}:
+  match item:
+    case M.Coal{}:
+      {==}
+    case M.Sand{}:
+      {==}
+    case M.Silicon{}:
+      {==}
+
+def hub_go_ok(got: Maybe<&2, B.Found>, +item: M.Item, +skip: Maybe<&2, Nat>, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +from: Nat,
+  +gate: Bool, +age: Nat, +sand: Nat, +coal: Nat, +silicon: Nat, +w: B.Work, +hw: M.Yes(sane(parts, ms, w)),
+  +al: M.Yes(allow(main_of(m), item)), g: Spotted(got, parts, ms, main_of(m), B.plain(i), B.only(item, skip))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, worth(main_of(m), item)),
+      B.hub_go(got, parts, t, i, item, from, gate, age, sand, coal, silicon, w)):
+  match got:
+    case None{}:
+      kept_still(parts, ms, i, p, m, w, worth(main_of(m), item), B.Held{Some{item}, from, gate, age, sand, coal, silicon}, hw, al, {==},
+        A.le_refl(worth(main_of(m), item)))
+    case Some{B.Found{+j, +to, +dir, +it}}:
+      (a, +b) = g
+      hub_sent_ok(Nat.is_le(8n, age) || Bool.not(B.slow(List.get(&2, B.Part, parts, to))), item, parts, ms, t, i, p, m, from, gate, age, sand, coal,
+        silicon, j, to, dir, w, hw, al, imp_get(allow(main_of(m), item), flow1(parts, ms, main_of(m), Some{to}, dir, B.plain(i), item),
+          (%Equal.sym(M.Item, item, it, is_only(item, it, skip, a)) :
+            M.Yes(imp(allow(main_of(m), _), flow1(parts, ms, main_of(m), Some{to}, dir, B.plain(i), _)))
+          b), al))
+
+def hub_update(held: Maybe<&2, M.Item>, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +from: Nat,
+  +gate: Bool, +age: Nat, +sand: Nat, +coal: Nat, +silicon: Nat, +near: +List<B.Way>, +w: B.Work, +hw: M.Yes(sane(parts, ms, w)),
+  +hc: M.Yes(held_ok(main_of(m), held)), +ar: M.Yes(around(near, B.all_sides(), parts, ms, main_of(m), B.plain(i)))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, held_worth(main_of(m), held)),
+      B.hub(held, from, gate, age, sand, coal, silicon, parts, t, i, near, w)):
+  match held:
+    case None{}:
+      kept_still(parts, ms, i, p, m, w, 0n, B.Held{None{}, from, gate, age, sand, coal, silicon}, hw, {==}, {==}, {==})
+    case Some{+a}:
+      +sk = B.skip_if(gate, from)
+      hub_go_ok(B.scan(near, B.cycle(a, sand, coal, silicon), parts, B.cells_of(w), B.plain(i), B.only(a, sk)), a, sk,
+        parts, ms, t, i, p, m, from, gate, Nat.min(8n, 1n+age), sand, coal, silicon, w, hw, hc,
+        scan_ok(near, B.cycle(a, sand, coal, silicon), parts, ms, B.cells_of(w), main_of(m), B.plain(i), B.only(a, sk),
+          (%only_open(a, sk) : M.Yes(around(near, _, parts, ms, main_of(m), B.plain(i)))
+          ar)))
+
+# ---- Junctions ----
+
+# A lane or a buffer from which items may have gone. c is what the work and it may weigh.
+def Past(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +k: Kinds, +w: B.Work, +b: Nat, r: B.Passed) -> Data:
+  match r:
+    case B.Passed{+rest, +v}:
+      M.Both(M.Yes(queue_ok(k, rest)), M.Both(M.Yes(sane(parts, ms, v)),
+        M.Both(T.Le(Nat.add(energy(parts, ms, Some{i}, v), Nat.mul(40n, queue_worth(k, rest))), Nat.add(energy(parts, ms, Some{i}, w), Nat.mul(40n, b))),
+          T.Le(owing(parts, ms, v), owing(parts, ms, w)))))
+
+def past_still(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +k: Kinds, +w: B.Work, +q: +List<B.Parcel>, +hw: M.Yes(sane(parts, ms, w)),
+  +hq: M.Yes(queue_ok(k, q))) -> Past(parts, ms, i, k, w, queue_worth(k, q), B.Passed{q, w}):
+  (hq, (hw, (A.le_refl(Nat.add(energy(parts, ms, Some{i}, w), Nat.mul(40n, queue_worth(k, q)))), A.le_refl(owing(parts, ms, w)))))
+
+def lane_go_ok(got: Maybe<&2, B.Work>, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +k: Kinds, +item: M.Item, +age: Nat, +rest: +List<B.Parcel>, +w: B.Work,
+  +hw: M.Yes(sane(parts, ms, w)), +hq: M.Yes(queue_ok(k, Con{B.Parcel{item, age}, rest})), g: Maybe_step(parts, ms, Some{i}, w, worth(k, item), got)) ->
+    Past(parts, ms, i, k, w, Nat.add(worth(k, item), queue_worth(k, rest)), B.lane_go(got, item, age, rest, w)):
+  match got:
+    case Some{+v}:
+      (sv, g2) = g
+      (+e, o) = g2
+      (M.right(allow(k, item), queue_ok(k, rest), hq), (sv, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.V{1n}}}, T.Plus{T.V{2n}, T.Times{40n, T.Plus{T.V{3n}, T.V{1n}}}}},
+        [T.Claim{T.V{0n}, T.Plus{T.V{2n}, T.Times{40n, T.V{3n}}}}], [energy(parts, ms, Some{i}, v), queue_worth(k, rest), energy(parts, ms, Some{i}, w), worth(k, item)],
+        (e, Unit{}), {==}), o)))
+    case None{}:
+      past_still(parts, ms, i, k, w, Con{B.Parcel{item, age}, rest}, hw, hq)
+
+def ripe_ok(ripe: Bool, +parts: +List<B.Part>, +ms: +List<Mark>, +x: Maybe<&2, Nat>, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item,
+  +w: B.Work, +c: Nat, +hw: M.Yes(sane(parts, ms, w)), +sp: M.Yes(spill(3n, parts, ms, to, B.part_at(parts, to), dir, f, item, c))) ->
+    Maybe_step(parts, ms, x, w, c, B.ripe_give(ripe, parts, t, to, dir, f, item, w)):
+  match ripe:
+    case True{}:
+      give_ok(parts, ms, x, t, to, dir, f, item, w, c, hw, sp)
+    case False{}:
+      Unit{}
+
+def lane_ok(q: +List<B.Parcel>, +wait: Nat, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +k: Kinds, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From,
+  +w: B.Work, +hw: M.Yes(sane(parts, ms, w)), +hq: M.Yes(queue_ok(k, q)), +fl: M.Yes(flow(parts, ms, k, to, dir, f))) ->
+    Past(parts, ms, i, k, w, queue_worth(k, q), B.lane(q, wait, parts, t, to, dir, f, w)):
+  match q:
+    case Nil{}:
+      past_still(parts, ms, i, k, w, Nil{}, hw, hq)
+    case Con{B.Parcel{+item, +age}, +rest}:
+      lane_go_ok(B.ripe_give(Nat.is_le(wait, age), parts, t, to, dir, f, item, w), parts, ms, i, k, item, age, rest, w, hw, hq,
+        ripe_ok(Nat.is_le(wait, age), parts, ms, Some{i}, t, to, dir, f, item, w, worth(k, item), hw,
+          flow_get(parts, ms, k, to, dir, f, item, fl, M.left(allow(k, item), queue_ok(k, rest), hq))))
+
+def older_ok(+k: Kinds, q: +List<B.Parcel>, +cap: Nat, +h: M.Yes(queue_ok(k, q))) -> M.Yes(queue_ok(k, B.older(q, cap))):
+  match q:
+    case Nil{}:
+      {==}
+    case Con{B.Parcel{+item, age}, +rest}:
+      M.joined(allow(k, item), queue_ok(k, B.older(rest, cap)), M.left(allow(k, item), queue_ok(k, rest), h),
+        older_ok(k, rest, cap, M.right(allow(k, item), queue_ok(k, rest), h)))
+
+def older_worth(+k: Kinds, q: +List<B.Parcel>, +cap: Nat) -> {queue_worth(k, B.older(q, cap)) == queue_worth(k, q) : Nat}:
+  match q:
+    case Nil{}:
+      {==}
+    case Con{B.Parcel{+item, age}, +rest}:
+      Equal.cong(Nat, Nat, z => Nat.add(worth(k, item), z), queue_worth(k, B.older(rest, cap)), queue_worth(k, rest), older_worth(k, rest, cap))
+
+# The lanes updated so far hold `have` silicon and held b.
+def Ledger(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +w: B.Work, +v: B.Work, +have: Nat, +b: Nat) -> Data:
+  M.Both(M.Yes(sane(parts, ms, v)), M.Both(T.Le(Nat.add(energy(parts, ms, Some{i}, v), Nat.mul(40n, have)),
+    Nat.add(energy(parts, ms, Some{i}, w), Nat.mul(40n, b))), T.Le(owing(parts, ms, v), owing(parts, ms, w))))
+
+def ledger_add(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +w: B.Work, +v: B.Work, +u: B.Work, +have: Nat, +b: Nat, +k: Kinds, +rest: +List<B.Parcel>, +q: Nat,
+  a: Ledger(parts, ms, i, w, v, have, b), p: Past(parts, ms, i, k, v, q, B.Passed{rest, u})) ->
+    Ledger(parts, ms, i, w, u, Nat.add(have, queue_worth(k, rest)), Nat.add(b, q)):
+  (s1, a2) = a
+  (+e1, o1) = a2
+  (q2, p2) = p
+  (s2, p3) = p2
+  (+e2, o2) = p3
+  (s2, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.Plus{T.V{1n}, T.V{2n}}}}, T.Plus{T.V{3n}, T.Times{40n, T.Plus{T.V{4n}, T.V{5n}}}}},
+    [T.Claim{T.Plus{T.V{6n}, T.Times{40n, T.V{1n}}}, T.Plus{T.V{3n}, T.Times{40n, T.V{4n}}}},
+      T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.V{2n}}}, T.Plus{T.V{6n}, T.Times{40n, T.V{5n}}}}],
+    [energy(parts, ms, Some{i}, u), have, queue_worth(k, rest), energy(parts, ms, Some{i}, w), b, q, energy(parts, ms, Some{i}, v)],
+    (e1, (e2, Unit{})), {==}), A.le_trans(owing(parts, ms, u), owing(parts, ms, v), owing(parts, ms, w), o2, o1)))
+
+def past_sane(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +k: Kinds, +v: B.Work, +q: Nat, +rest: +List<B.Parcel>, +u: B.Work,
+  p: Past(parts, ms, i, k, v, q, B.Passed{rest, u})) -> M.Yes(sane(parts, ms, u)):
+  (q2, p2) = p
+  (s2, p3) = p2
+  s2
+
+def past_queue(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +k: Kinds, +v: B.Work, +q: Nat, +rest: +List<B.Parcel>, +u: B.Work,
+  p: Past(parts, ms, i, k, v, q, B.Passed{rest, u})) -> M.Yes(queue_ok(k, rest)):
+  (q2, p2) = p
+  q2
+
+def lanes_done(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +u: B.Work, +tock: Bool,
+  +e: +List<B.Parcel>, +n: +List<B.Parcel>, +w2: +List<B.Parcel>, +s: +List<B.Parcel>,
+  +qe: Nat, +qn: Nat, +qw: Nat, +qs: Nat, +oe: M.Yes(queue_ok(slot(m, Game.East{}), e)), +on: M.Yes(queue_ok(slot(m, Game.North{}), n)),
+  +ow: M.Yes(queue_ok(slot(m, Game.West{}), w2)), +os: M.Yes(queue_ok(slot(m, Game.South{}), s)),
+  a: Ledger(parts, ms, i, w, u, Nat.add(Nat.add(Nat.add(queue_worth(slot(m, Game.East{}), e), queue_worth(slot(m, Game.North{}), n)),
+    queue_worth(slot(m, Game.West{}), w2)), queue_worth(slot(m, Game.South{}), s)), Nat.add(Nat.add(Nat.add(qe, qn), qw), qs))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, Nat.add(qe, Nat.add(qn, Nat.add(qw, qs)))),
+      B.Moved{B.Lanes{tock, B.older(e, 26n), B.older(n, 26n), B.older(w2, 26n), B.older(s, 26n)}, u}):
+  (su, a2) = a
+  (+le, o) = a2
+  +ke = slot(m, Game.East{})
+  +kn = slot(m, Game.North{})
+  +kw = slot(m, Game.West{})
+  +ks = slot(m, Game.South{})
+  +c = {B.Lanes{tock, B.older(e, 26n), B.older(n, 26n), B.older(w2, 26n), B.older(s, 26n)} : B.Cell}
+  (lanes_mk(m, B.older(e, 26n), B.older(n, 26n), B.older(w2, 26n), B.older(s, 26n), older_ok(ke, e, 26n, oe), older_ok(kn, n, 26n, on),
+    older_ok(kw, w2, 26n, ow), older_ok(ks, s, 26n, os)), (su, (
+    (%Equal.sym(Nat, mass(p, m, c), Nat.mul(40n, silicons(m, c)), flat_mass(p, m, c, {==})) :
+      T.Le(Nat.add(energy(parts, ms, Some{i}, u), _), Nat.add(energy(parts, ms, Some{i}, w), Nat.mul(40n, Nat.add(qe, Nat.add(qn, Nat.add(qw, qs))))))
+    %Equal.sym(Nat, queue_worth(ke, B.older(e, 26n)), queue_worth(ke, e), older_worth(ke, e, 26n)) :
+      T.Le(Nat.add(energy(parts, ms, Some{i}, u), Nat.mul(40n, Nat.add(_, Nat.add(queue_worth(kn, B.older(n, 26n)), Nat.add(queue_worth(kw, B.older(w2, 26n)), queue_worth(ks, B.older(s, 26n))))))),
+        Nat.add(energy(parts, ms, Some{i}, w), Nat.mul(40n, Nat.add(qe, Nat.add(qn, Nat.add(qw, qs))))))
+    %Equal.sym(Nat, queue_worth(kn, B.older(n, 26n)), queue_worth(kn, n), older_worth(kn, n, 26n)) :
+      T.Le(Nat.add(energy(parts, ms, Some{i}, u), Nat.mul(40n, Nat.add(queue_worth(ke, e), Nat.add(_, Nat.add(queue_worth(kw, B.older(w2, 26n)), queue_worth(ks, B.older(s, 26n))))))),
+        Nat.add(energy(parts, ms, Some{i}, w), Nat.mul(40n, Nat.add(qe, Nat.add(qn, Nat.add(qw, qs))))))
+    %Equal.sym(Nat, queue_worth(kw, B.older(w2, 26n)), queue_worth(kw, w2), older_worth(kw, w2, 26n)) :
+      T.Le(Nat.add(energy(parts, ms, Some{i}, u), Nat.mul(40n, Nat.add(queue_worth(ke, e), Nat.add(queue_worth(kn, n), Nat.add(_, queue_worth(ks, B.older(s, 26n))))))),
+        Nat.add(energy(parts, ms, Some{i}, w), Nat.mul(40n, Nat.add(qe, Nat.add(qn, Nat.add(qw, qs))))))
+    %Equal.sym(Nat, queue_worth(ks, B.older(s, 26n)), queue_worth(ks, s), older_worth(ks, s, 26n)) :
+      T.Le(Nat.add(energy(parts, ms, Some{i}, u), Nat.mul(40n, Nat.add(queue_worth(ke, e), Nat.add(queue_worth(kn, n), Nat.add(queue_worth(kw, w2), _))))),
+        Nat.add(energy(parts, ms, Some{i}, w), Nat.mul(40n, Nat.add(qe, Nat.add(qn, Nat.add(qw, qs))))))
+    T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}}}},
+        T.Plus{T.V{5n}, T.Times{40n, T.Plus{T.V{6n}, T.Plus{T.V{7n}, T.Plus{T.V{8n}, T.V{9n}}}}}}},
+      [T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}, T.V{4n}}}},
+        T.Plus{T.V{5n}, T.Times{40n, T.Plus{T.Plus{T.Plus{T.V{6n}, T.V{7n}}, T.V{8n}}, T.V{9n}}}}}],
+      [energy(parts, ms, Some{i}, u), queue_worth(ke, e), queue_worth(kn, n), queue_worth(kw, w2), queue_worth(ks, s), energy(parts, ms, Some{i}, w), qe, qn, qw, qs],
+      (le, Unit{}), {==})), o)))
+
+def past_ledger(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +w: B.Work, +u: B.Work, +k: Kinds, +rest: +List<B.Parcel>, +q: Nat,
+  p: Past(parts, ms, i, k, w, q, B.Passed{rest, u})) -> Ledger(parts, ms, i, w, u, queue_worth(k, rest), q):
+  (q2, p2) = p
+  p2
+
+def cross_s_ok(r: B.Passed, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +near: B.Four, +w: B.Work, +e: +List<B.Parcel>, +n: +List<B.Parcel>, +w2: +List<B.Parcel>, +v: B.Work, +qe: Nat, +qn: Nat, +qw: Nat, +qs: Nat, +o0: M.Yes(queue_ok(slot(m, Game.East{}), e)), +o1: M.Yes(queue_ok(slot(m, Game.North{}), n)), +o2: M.Yes(queue_ok(slot(m, Game.West{}), w2)), a: Ledger(parts, ms, i, w, v, Nat.add(Nat.add(queue_worth(slot(m, Game.East{}), e), queue_worth(slot(m, Game.North{}), n)), queue_worth(slot(m, Game.West{}), w2)), Nat.add(Nat.add(qe, qn), qw)), g: Past(parts, ms, i, slot(m, Game.South{}), v, qs, r)) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, Nat.add(qe, Nat.add(qn, Nat.add(qw, qs)))), B.cross_s(r, e, n, w2, t)):
+  match r:
+    case B.Passed{+s, +u}:
+      +h = g
+      lanes_done(parts, ms, i, p, m, w, u, B.tock_of(t), e, n, w2, s, qe, qn, qw, qs, o0, o1, o2, past_queue(parts, ms, i, slot(m, Game.South{}), v, qs, s, u, h), ledger_add(parts, ms, i, w, v, u, Nat.add(Nat.add(queue_worth(slot(m, Game.East{}), e), queue_worth(slot(m, Game.North{}), n)), queue_worth(slot(m, Game.West{}), w2)), Nat.add(Nat.add(qe, qn), qw), slot(m, Game.South{}), s, qs, a, h))
+
+def cross_w_ok(r: B.Passed, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +near: B.Four, +w: B.Work, +e: +List<B.Parcel>, +n: +List<B.Parcel>, +v: B.Work, +qe: Nat, +qn: Nat, +qw: Nat, +s: +List<B.Parcel>, +o0: M.Yes(queue_ok(slot(m, Game.East{}), e)), +o1: M.Yes(queue_ok(slot(m, Game.North{}), n)), +o3: M.Yes(queue_ok(slot(m, Game.South{}), s)), +f3: M.Yes(flow(parts, ms, slot(m, Game.South{}), B.pick4(near, Game.South{}), Game.South{}, B.plain(i))), a: Ledger(parts, ms, i, w, v, Nat.add(queue_worth(slot(m, Game.East{}), e), queue_worth(slot(m, Game.North{}), n)), Nat.add(qe, qn)), g: Past(parts, ms, i, slot(m, Game.West{}), v, qw, r)) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, Nat.add(qe, Nat.add(qn, Nat.add(qw, queue_worth(slot(m, Game.South{}), s))))), B.cross_w(r, e, n, s, parts, t, i, near)):
+  match r:
+    case B.Passed{+w2, +u}:
+      +h = g
+      cross_s_ok(B.lane(s, 26n, parts, t, B.pick4(near, Game.South{}), Game.South{}, B.plain(i), u), parts, ms, t, i, p, m, near, w, e, n, w2, u, qe, qn, qw, queue_worth(slot(m, Game.South{}), s), o0, o1, past_queue(parts, ms, i, slot(m, Game.West{}), v, qw, w2, u, h), ledger_add(parts, ms, i, w, v, u, Nat.add(queue_worth(slot(m, Game.East{}), e), queue_worth(slot(m, Game.North{}), n)), Nat.add(qe, qn), slot(m, Game.West{}), w2, qw, a, h), lane_ok(s, 26n, parts, ms, t, i, slot(m, Game.South{}), B.pick4(near, Game.South{}), Game.South{}, B.plain(i), u, past_sane(parts, ms, i, slot(m, Game.West{}), v, qw, w2, u, h), o3, f3))
+
+def cross_n_ok(r: B.Passed, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +near: B.Four, +w: B.Work, +e: +List<B.Parcel>, +v: B.Work, +qe: Nat, +qn: Nat, +w2: +List<B.Parcel>, +s: +List<B.Parcel>, +o0: M.Yes(queue_ok(slot(m, Game.East{}), e)), +o2: M.Yes(queue_ok(slot(m, Game.West{}), w2)), +o3: M.Yes(queue_ok(slot(m, Game.South{}), s)), +f2: M.Yes(flow(parts, ms, slot(m, Game.West{}), B.pick4(near, Game.West{}), Game.West{}, B.plain(i))), +f3: M.Yes(flow(parts, ms, slot(m, Game.South{}), B.pick4(near, Game.South{}), Game.South{}, B.plain(i))), a: Ledger(parts, ms, i, w, v, queue_worth(slot(m, Game.East{}), e), qe), g: Past(parts, ms, i, slot(m, Game.North{}), v, qn, r)) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, Nat.add(qe, Nat.add(qn, Nat.add(queue_worth(slot(m, Game.West{}), w2), queue_worth(slot(m, Game.South{}), s))))), B.cross_n(r, e, w2, s, parts, t, i, near)):
+  match r:
+    case B.Passed{+n, +u}:
+      +h = g
+      cross_w_ok(B.lane(w2, 26n, parts, t, B.pick4(near, Game.West{}), Game.West{}, B.plain(i), u), parts, ms, t, i, p, m, near, w, e, n, u, qe, qn, queue_worth(slot(m, Game.West{}), w2), s, o0, past_queue(parts, ms, i, slot(m, Game.North{}), v, qn, n, u, h), o3, f3, ledger_add(parts, ms, i, w, v, u, queue_worth(slot(m, Game.East{}), e), qe, slot(m, Game.North{}), n, qn, a, h), lane_ok(w2, 26n, parts, ms, t, i, slot(m, Game.West{}), B.pick4(near, Game.West{}), Game.West{}, B.plain(i), u, past_sane(parts, ms, i, slot(m, Game.North{}), v, qn, n, u, h), o2, f2))
+
+def cross_e_ok(r: B.Passed, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +near: B.Four, +w: B.Work, +qe: Nat, +n: +List<B.Parcel>, +w2: +List<B.Parcel>, +s: +List<B.Parcel>, +o1: M.Yes(queue_ok(slot(m, Game.North{}), n)), +o2: M.Yes(queue_ok(slot(m, Game.West{}), w2)), +o3: M.Yes(queue_ok(slot(m, Game.South{}), s)), +f1: M.Yes(flow(parts, ms, slot(m, Game.North{}), B.pick4(near, Game.North{}), Game.North{}, B.plain(i))), +f2: M.Yes(flow(parts, ms, slot(m, Game.West{}), B.pick4(near, Game.West{}), Game.West{}, B.plain(i))), +f3: M.Yes(flow(parts, ms, slot(m, Game.South{}), B.pick4(near, Game.South{}), Game.South{}, B.plain(i))), g: Past(parts, ms, i, slot(m, Game.East{}), w, qe, r)) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, Nat.add(qe, Nat.add(queue_worth(slot(m, Game.North{}), n), Nat.add(queue_worth(slot(m, Game.West{}), w2), queue_worth(slot(m, Game.South{}), s))))), B.cross_e(r, n, w2, s, parts, t, i, near)):
+  match r:
+    case B.Passed{+e, +u}:
+      +h = g
+      cross_n_ok(B.lane(n, 26n, parts, t, B.pick4(near, Game.North{}), Game.North{}, B.plain(i), u), parts, ms, t, i, p, m, near, w, e, u, qe, queue_worth(slot(m, Game.North{}), n), w2, s, past_queue(parts, ms, i, slot(m, Game.East{}), w, qe, e, u, h), o2, o3, f2, f3, past_ledger(parts, ms, i, w, u, slot(m, Game.East{}), e, qe, h), lane_ok(n, 26n, parts, ms, t, i, slot(m, Game.North{}), B.pick4(near, Game.North{}), Game.North{}, B.plain(i), u, past_sane(parts, ms, i, slot(m, Game.East{}), w, qe, e, u, h), o1, f1))
+
+def cross_update(+parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +near: B.Four, +w: B.Work, +hw: M.Yes(sane(parts, ms, w)),
+  +e: +List<B.Parcel>, +n: +List<B.Parcel>, +w2: +List<B.Parcel>, +s: +List<B.Parcel>, +h: M.Yes(lanes4(m, e, n, w2, s)), +sd: M.Yes(sends(parts, ms, i, B.Cross{near}, m))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, silicons(m, B.Lanes{True{}, e, n, w2, s})), B.cross(e, n, w2, s, parts, t, i, near, w)):
+  +fr = M.right(flow(parts, ms, slot(m, Game.East{}), B.pick4(near, Game.East{}), Game.East{}, B.plain(i)), flow(parts, ms, slot(m, Game.North{}), B.pick4(near, Game.North{}), Game.North{}, B.plain(i)) && (flow(parts, ms, slot(m, Game.West{}), B.pick4(near, Game.West{}), Game.West{}, B.plain(i)) && flow(parts, ms, slot(m, Game.South{}), B.pick4(near, Game.South{}), Game.South{}, B.plain(i))), sd)
+  cross_e_ok(B.lane(e, 26n, parts, t, B.pick4(near, Game.East{}), Game.East{}, B.plain(i), w), parts, ms, t, i, p, m, near, w, queue_worth(slot(m, Game.East{}), e), n, w2, s, lanes_n(m, e, n, w2, s, h), lanes_w(m, e, n, w2, s, h), lanes_s(m, e, n, w2, s, h), one3(flow(parts, ms, slot(m, Game.North{}), B.pick4(near, Game.North{}), Game.North{}, B.plain(i)), flow(parts, ms, slot(m, Game.West{}), B.pick4(near, Game.West{}), Game.West{}, B.plain(i)), flow(parts, ms, slot(m, Game.South{}), B.pick4(near, Game.South{}), Game.South{}, B.plain(i)), fr), two3(flow(parts, ms, slot(m, Game.North{}), B.pick4(near, Game.North{}), Game.North{}, B.plain(i)), flow(parts, ms, slot(m, Game.West{}), B.pick4(near, Game.West{}), Game.West{}, B.plain(i)), flow(parts, ms, slot(m, Game.South{}), B.pick4(near, Game.South{}), Game.South{}, B.plain(i)), fr), three3(flow(parts, ms, slot(m, Game.North{}), B.pick4(near, Game.North{}), Game.North{}, B.plain(i)), flow(parts, ms, slot(m, Game.West{}), B.pick4(near, Game.West{}), Game.West{}, B.plain(i)), flow(parts, ms, slot(m, Game.South{}), B.pick4(near, Game.South{}), Game.South{}, B.plain(i)), fr),
+    lane_ok(e, 26n, parts, ms, t, i, slot(m, Game.East{}), B.pick4(near, Game.East{}), Game.East{}, B.plain(i), w, hw, lanes_e(m, e, n, w2, s, h), M.left(flow(parts, ms, slot(m, Game.East{}), B.pick4(near, Game.East{}), Game.East{}, B.plain(i)), flow(parts, ms, slot(m, Game.North{}), B.pick4(near, Game.North{}), Game.North{}, B.plain(i)) && (flow(parts, ms, slot(m, Game.West{}), B.pick4(near, Game.West{}), Game.West{}, B.plain(i)) && flow(parts, ms, slot(m, Game.South{}), B.pick4(near, Game.South{}), Game.South{}, B.plain(i))), sd)))
+
+# ---- Bridges and phase conveyors ----
+
+def Drew(+k: Kinds, +n: Nat, r: B.Taken) -> Data:
+  match r:
+    case B.Taken{+item, sand, coal, +silicon, take}:
+      M.Both(M.Yes(store_ok(k, coal, sand, silicon)), M.Both(M.Yes(held_ok(k, item)),
+        T.Le(Nat.add(held_worth(k, item), Nat.mul(silicon, worth(k, M.Silicon{}))), Nat.mul(n, worth(k, M.Silicon{})))))
+
+def three_of(-a: Bool, -b: Bool, -c: Bool, x: M.Yes(a), y: M.Yes(b), z: M.Yes(c)) -> M.Yes(a && (b && c)):
+  and3(a, b, c, x, y, z)
+
+def take_sand_ok(sand: Nat, coal: Nat, silicon: Nat, +k: Kinds, +h: M.Yes(store_ok(k, coal, sand, silicon))) -> Drew(k, silicon, B.take_sand(sand, coal, silicon)):
+  match sand coal silicon:
+    case 1n++z +coal +silicon:
+      (three_of(imp(some(coal), allow(k, M.Coal{})), imp(some(z), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})),
+        one3(imp(some(coal), allow(k, M.Coal{})), imp(some(1n+z), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), h), imp_mk(some(z), allow(k, M.Sand{}), two3(imp(some(coal), allow(k, M.Coal{})), imp(some(1n+z), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), h)), three3(imp(some(coal), allow(k, M.Coal{})), imp(some(1n+z), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), h)),
+        (two3(imp(some(coal), allow(k, M.Coal{})), imp(some(1n+z), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), h), A.le_refl(Nat.mul(silicon, worth(k, M.Silicon{})))))
+    case 0n 1n++z +silicon:
+      (three_of(imp(some(z), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})),
+        imp_mk(some(z), allow(k, M.Coal{}), one3(imp(some(1n+z), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), h)), two3(imp(some(1n+z), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), h), three3(imp(some(1n+z), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), h)),
+        (one3(imp(some(1n+z), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), h), A.le_refl(Nat.mul(silicon, worth(k, M.Silicon{})))))
+    case 0n 0n 1n++z:
+      (three_of(imp(some(0n), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(z), allow(k, M.Silicon{})),
+        one3(imp(some(0n), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(1n+z), allow(k, M.Silicon{})), h), two3(imp(some(0n), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(1n+z), allow(k, M.Silicon{})), h), imp_mk(some(z), allow(k, M.Silicon{}), three3(imp(some(0n), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(1n+z), allow(k, M.Silicon{})), h))),
+        (three3(imp(some(0n), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(1n+z), allow(k, M.Silicon{})), h), A.le_refl(Nat.mul(1n+z, worth(k, M.Silicon{})))))
+    case 0n 0n 0n:
+      ({==}, ({==}, {==}))
+
+def take_coal_ok(coal: Nat, silicon: Nat, sand: Nat, +k: Kinds, +h: M.Yes(store_ok(k, coal, sand, silicon))) -> Drew(k, silicon, B.take_coal(coal, silicon, sand)):
+  match coal silicon sand:
+    case 1n++z +silicon +sand:
+      (three_of(imp(some(z), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})),
+        imp_mk(some(z), allow(k, M.Coal{}), one3(imp(some(1n+z), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), h)), two3(imp(some(1n+z), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), h), three3(imp(some(1n+z), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), h)),
+        (one3(imp(some(1n+z), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), h), A.le_refl(Nat.mul(silicon, worth(k, M.Silicon{})))))
+    case 0n 1n++z +sand:
+      (three_of(imp(some(0n), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(z), allow(k, M.Silicon{})),
+        one3(imp(some(0n), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(1n+z), allow(k, M.Silicon{})), h), two3(imp(some(0n), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(1n+z), allow(k, M.Silicon{})), h), imp_mk(some(z), allow(k, M.Silicon{}), three3(imp(some(0n), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(1n+z), allow(k, M.Silicon{})), h))),
+        (three3(imp(some(0n), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(1n+z), allow(k, M.Silicon{})), h), A.le_refl(Nat.mul(1n+z, worth(k, M.Silicon{})))))
+    case 0n 0n 1n++z:
+      (three_of(imp(some(0n), allow(k, M.Coal{})), imp(some(z), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})),
+        one3(imp(some(0n), allow(k, M.Coal{})), imp(some(1n+z), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})), h), imp_mk(some(z), allow(k, M.Sand{}), two3(imp(some(0n), allow(k, M.Coal{})), imp(some(1n+z), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})), h)), three3(imp(some(0n), allow(k, M.Coal{})), imp(some(1n+z), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})), h)),
+        (two3(imp(some(0n), allow(k, M.Coal{})), imp(some(1n+z), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})), h), A.le_refl(Nat.mul(0n, worth(k, M.Silicon{})))))
+    case 0n 0n 0n:
+      ({==}, ({==}, {==}))
+
+def take_silicon_ok(silicon: Nat, sand: Nat, coal: Nat, +k: Kinds, +h: M.Yes(store_ok(k, coal, sand, silicon))) -> Drew(k, silicon, B.take_silicon(silicon, sand, coal)):
+  match silicon sand coal:
+    case 1n++z +sand +coal:
+      (three_of(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(z), allow(k, M.Silicon{})),
+        one3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(1n+z), allow(k, M.Silicon{})), h), two3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(1n+z), allow(k, M.Silicon{})), h), imp_mk(some(z), allow(k, M.Silicon{}), three3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(1n+z), allow(k, M.Silicon{})), h))),
+        (three3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(1n+z), allow(k, M.Silicon{})), h), A.le_refl(Nat.mul(1n+z, worth(k, M.Silicon{})))))
+    case 0n 1n++z +coal:
+      (three_of(imp(some(coal), allow(k, M.Coal{})), imp(some(z), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})),
+        one3(imp(some(coal), allow(k, M.Coal{})), imp(some(1n+z), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})), h), imp_mk(some(z), allow(k, M.Sand{}), two3(imp(some(coal), allow(k, M.Coal{})), imp(some(1n+z), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})), h)), three3(imp(some(coal), allow(k, M.Coal{})), imp(some(1n+z), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})), h)),
+        (two3(imp(some(coal), allow(k, M.Coal{})), imp(some(1n+z), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})), h), A.le_refl(Nat.mul(0n, worth(k, M.Silicon{})))))
+    case 0n 0n 1n++z:
+      (three_of(imp(some(z), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})),
+        imp_mk(some(z), allow(k, M.Coal{}), one3(imp(some(1n+z), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})), h)), two3(imp(some(1n+z), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})), h), three3(imp(some(1n+z), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})), h)),
+        (one3(imp(some(1n+z), allow(k, M.Coal{})), imp(some(0n), allow(k, M.Sand{})), imp(some(0n), allow(k, M.Silicon{})), h), A.le_refl(Nat.mul(0n, worth(k, M.Silicon{})))))
+    case 0n 0n 0n:
+      ({==}, ({==}, {==}))
+
+def take3_ok(tk: M.Item, +sand: Nat, +coal: Nat, +silicon: Nat, +k: Kinds, +h: M.Yes(store_ok(k, coal, sand, silicon))) ->
+    Drew(k, silicon, B.take3(tk, sand, coal, silicon)):
+  match tk:
+    case M.Sand{}:
+      take_sand_ok(sand, coal, silicon, k, h)
+    case M.Coal{}:
+      take_coal_ok(coal, silicon, sand, k, h)
+    case M.Silicon{}:
+      take_silicon_ok(silicon, sand, coal, k, h)
+
+def room_ok(room: Bool, +tk: M.Item, +sand: Nat, +coal: Nat, +silicon: Nat, +k: Kinds, +h: M.Yes(store_ok(k, coal, sand, silicon))) ->
+    Drew(k, silicon, B.room_take(room, tk, sand, coal, silicon)):
+  match room:
+    case True{}:
+      take3_ok(tk, sand, coal, silicon, k, h)
+    case False{}:
+      (h, ({==}, A.le_refl(Nat.mul(silicon, worth(k, M.Silicon{})))))
+
+def pushed_ok(item: Maybe<&2, M.Item>, +k: Kinds, +q: +List<B.Parcel>, +hq: M.Yes(queue_ok(k, q)), +hi: M.Yes(held_ok(k, item))) ->
+    M.Yes(queue_ok(k, B.pushed(item, q))):
+  match item:
+    case None{}:
+      hq
+    case Some{+a}:
+      queue_more(k, q, a, 0n, hq, hi)
+
+def pushed_worth(item: Maybe<&2, M.Item>, +k: Kinds, +q: +List<B.Parcel>) ->
+    {queue_worth(k, B.pushed(item, q)) == Nat.add(queue_worth(k, q), held_worth(k, item)) : Nat}:
+  match item:
+    case None{}:
+      Equal.sym(Nat, Nat.add(queue_worth(k, q), 0n), queue_worth(k, q), A.add_zero(queue_worth(k, q)))
+    case Some{+a}:
+      queue_add(k, q, a, 0n)
+
+def out_ok(beat: Bool, +q: +List<B.Parcel>, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +k: Kinds, +to: Nat, +dir: Game.Rot,
+  +w: B.Work, +hw: M.Yes(sane(parts, ms, w)), +hq: M.Yes(queue_ok(k, q)), +fl: M.Yes(flow(parts, ms, k, Some{to}, dir, B.linked(i)))) ->
+    Past(parts, ms, i, k, w, queue_worth(k, q), B.bridge_out(beat, q, parts, t, i, to, dir, w)):
+  match beat:
+    case True{}:
+      lane_ok(q, 74n, parts, ms, t, i, k, Some{to}, dir, B.linked(i), w, hw, hq, fl)
+    case False{}:
+      past_still(parts, ms, i, k, w, q, hw, hq)
+
+def bridge_done_ok(r: B.Passed, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +sand: Nat, +coal: Nat, +silicon: Nat,
+  +tk: M.Item, +turn: Nat, +q: Nat, +b: Nat, +st: M.Yes(store_ok(main_of(m), coal, sand, silicon)),
+  +le: T.Le(Nat.add(q, Nat.mul(silicon, worth(main_of(m), M.Silicon{}))), b), g: Past(parts, ms, i, main_of(m), w, q, r)) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, b), B.bridge_done(r, sand, coal, silicon, tk, turn)):
+  match r:
+    case B.Passed{+rest, +v}:
+      (q2, g2) = g
+      (s2, g3) = g2
+      (+e2, o2) = g3
+      +si = Nat.mul(silicon, worth(main_of(m), M.Silicon{}))
+      (M.joined(store_ok(main_of(m), coal, sand, silicon), queue_ok(main_of(m), rest), st, q2), (s2, (
+        (%Equal.sym(Nat, mass(p, m, B.Stock{sand, coal, silicon, tk, turn, rest, 0n, False{}}), Nat.mul(40n, Nat.add(si, queue_worth(main_of(m), rest))),
+          flat_mass(p, m, B.Stock{sand, coal, silicon, tk, turn, rest, 0n, False{}}, {==})) :
+          T.Le(Nat.add(energy(parts, ms, Some{i}, v), _), Nat.add(energy(parts, ms, Some{i}, w), Nat.mul(40n, b)))
+        T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.Plus{T.V{1n}, T.V{2n}}}}, T.Plus{T.V{3n}, T.Times{40n, T.V{4n}}}},
+          T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.V{2n}}}, T.Plus{T.V{3n}, T.Times{40n, T.V{5n}}}} <> forty(T.Claim{T.Plus{T.V{5n}, T.V{1n}}, T.V{4n}}),
+          [energy(parts, ms, Some{i}, v), si, queue_worth(main_of(m), rest), energy(parts, ms, Some{i}, w), b, q],
+          (e2, forty_facts(T.Claim{T.Plus{T.V{5n}, T.V{1n}}, T.V{4n}},
+            [energy(parts, ms, Some{i}, v), si, queue_worth(main_of(m), rest), energy(parts, ms, Some{i}, w), b, q], le)), {==})), o2)))
+
+def bridge_ok(tk: B.Taken, +buffer: +List<B.Parcel>, +turn: Nat, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark,
+  +to: Nat, +dir: Game.Rot, +w: B.Work, +n: Nat, +hw: M.Yes(sane(parts, ms, w)), +hq: M.Yes(queue_ok(main_of(m), buffer)),
+  +fl: M.Yes(flow(parts, ms, main_of(m), Some{to}, dir, B.linked(i))), g: Drew(main_of(m), n, tk)) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, Nat.add(Nat.mul(n, worth(main_of(m), M.Silicon{})), queue_worth(main_of(m), buffer))),
+      B.bridge(tk, buffer, turn, parts, t, i, to, dir, w)):
+  match tk:
+    case B.Taken{+item, +sand, +coal, +silicon, +take}:
+      (st, g2) = g
+      (+hi, le) = g2
+      +k = main_of(m)
+      bridge_done_ok(B.bridge_out(B.beat_of(t), B.pushed(item, buffer), parts, t, i, to, dir, w), parts, ms, i, p, m, w, sand, coal, silicon, take, turn,
+        queue_worth(k, B.pushed(item, buffer)), Nat.add(Nat.mul(n, worth(k, M.Silicon{})), queue_worth(k, buffer)), st,
+        (%Equal.sym(Nat, queue_worth(k, B.pushed(item, buffer)), Nat.add(queue_worth(k, buffer), held_worth(k, item)), pushed_worth(item, k, buffer)) :
+          T.Le(Nat.add(_, Nat.mul(silicon, worth(k, M.Silicon{}))), Nat.add(Nat.mul(n, worth(k, M.Silicon{})), queue_worth(k, buffer)))
+        T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.V{3n}, T.V{0n}}}, [T.Claim{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}],
+          [queue_worth(k, buffer), held_worth(k, item), Nat.mul(silicon, worth(k, M.Silicon{})), Nat.mul(n, worth(k, M.Silicon{}))], (le, Unit{}), {==})),
+        out_ok(B.beat_of(t), B.pushed(item, buffer), parts, ms, t, i, k, to, dir, w, hw, pushed_ok(item, k, buffer, hq, hi), fl))
+
+# A phase conveyor uses no buffer.
+def kept_stock(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +sand: Nat, +coal: Nat, +silicon: Nat, +tk: M.Item,
+  +turn: Nat, +count: Nat, +had: Bool, +s: Nat, +hw: M.Yes(sane(parts, ms, w)), +st: M.Yes(store_ok(main_of(m), coal, sand, silicon)),
+  +le: T.Le(Nat.mul(silicon, worth(main_of(m), M.Silicon{})), s)) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, s), B.Moved{B.Stock{sand, coal, silicon, tk, turn, Nil{}, count, had}, w}):
+  kept_still(parts, ms, i, p, m, w, s, B.Stock{sand, coal, silicon, tk, turn, Nil{}, count, had}, hw,
+    M.joined(store_ok(main_of(m), coal, sand, silicon), True{}, st, {==}), {==},
+    T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.V{1n}}, [T.Claim{T.V{0n}, T.V{1n}}], [Nat.mul(silicon, worth(main_of(m), M.Silicon{})), s], (le, Unit{}), {==}))
+
+def self_land(+k: Kinds, +item: M.Item, a: M.Yes(allow(k, item))) -> M.Yes(land(k, item, worth(k, item))):
+  M.joined(allow(k, item), Nat.is_le(worth(k, item), worth(k, item)), a, A.le_refl(worth(k, item)))
+
+def plain_mass(+p: B.Part, +m: Mark, +sand: Nat, +coal: Nat, +silicon: Nat, +tk: M.Item, +turn: Nat, +count: Nat, +had: Bool) ->
+    {mass(p, m, B.Stock{sand, coal, silicon, tk, turn, Nil{}, count, had}) == Nat.mul(40n, Nat.mul(silicon, worth(main_of(m), M.Silicon{}))) : Nat}:
+  %A.add_zero(Nat.mul(silicon, worth(main_of(m), M.Silicon{}))) :
+    {mass(p, m, B.Stock{sand, coal, silicon, tk, turn, Nil{}, count, had}) == Nat.mul(40n, _) : Nat}
+  flat_mass(p, m, B.Stock{sand, coal, silicon, tk, turn, Nil{}, count, had}, {==})
+
+def kept_stock_add(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +c: B.Cell, +d: B.Cell, +n: Nat, +si: Nat, +s: Nat,
+  +hw: M.Yes(sane(parts, ms, w)), +le: T.Le(Nat.add(n, si), s),
+  +ce: {mass(p, m, c) == Nat.mul(40n, si) : Nat},
+  g: M.Both(M.Yes(hold(parts, ms, i, p, m, d)), T.Le(mass(p, m, d), Nat.add(mass(p, m, c), Nat.mul(40n, n))))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, s), B.Moved{d, w}):
+  (h2, l2) = g
+  kept_same(parts, ms, i, p, m, w, Nat.mul(40n, s), d, hw, h2,
+    T.lin(T.Claim{T.V{0n}, T.Times{40n, T.V{1n}}}, T.Claim{T.V{0n}, T.Plus{T.Times{40n, T.V{3n}}, T.Times{40n, T.V{2n}}}} <> forty(T.Claim{T.Plus{T.V{2n}, T.V{3n}}, T.V{1n}}),
+      [mass(p, m, d), s, n, si],
+      ((%ce : T.Le(mass(p, m, d), Nat.add(_, Nat.mul(40n, n)))
+        l2), forty_facts(T.Claim{T.Plus{T.V{2n}, T.V{3n}}, T.V{1n}}, [mass(p, m, d), s, n, si], le)), {==}))
+
+def phase_back_ok(got: Maybe<&2, B.Work>, +item: M.Item, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +sand: Nat, +coal: Nat,
+  +silicon: Nat, +tk: M.Item, +turn: Nat, +count: Nat, +s: Nat, +hw: M.Yes(sane(parts, ms, w)), +st: M.Yes(store_ok(main_of(m), coal, sand, silicon)),
+  +al: M.Yes(allow(main_of(m), item)), +le: T.Le(Nat.add(worth(main_of(m), item), Nat.mul(silicon, worth(main_of(m), M.Silicon{}))), s),
+  g: Maybe_step(parts, ms, Some{i}, w, worth(main_of(m), item), got)) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, s), B.phase_back(got, item, sand, coal, silicon, tk, turn, count, w)):
+  match got:
+    case Some{+v}:
+      +e = g
+      +k = main_of(m)
+      +si = Nat.mul(silicon, worth(k, M.Silicon{}))
+      +r = {B.Moved{B.Stock{sand, coal, silicon, tk, turn, Nil{}, count, True{}}, v} : B.Moved}
+      kept_more(parts, ms, i, p, m, w, Nat.mul(40n, Nat.add(worth(k, item), si)), Nat.mul(40n, s), r, A.mul_le_mul_l(40n, Nat.add(worth(k, item), si), s, le),
+        kept_join(parts, ms, i, p, m, w, worth(k, item), si, r, kept_after(parts, ms, i, p, m, w, v, worth(k, item), Nat.mul(40n, si), r, e,
+          kept_stock(parts, ms, i, p, m, v, sand, coal, silicon, tk, turn, count, True{}, si, sane_after(parts, ms, Some{i}, w, worth(k, item), v, e), st, A.le_refl(si)))))
+    case None{}:
+      +k = main_of(m)
+      +si = Nat.mul(silicon, worth(k, M.Silicon{}))
+      +c = {B.Stock{sand, coal, silicon, tk, turn, Nil{}, count, True{}} : B.Cell}
+      +h = {M.joined(store_ok(k, coal, sand, silicon), True{}, st, {==}) : M.Yes(hold(parts, ms, i, p, m, c))}
+      kept_stock_add(parts, ms, i, p, m, w, c, B.stock_add(item, sand, coal, silicon, tk, turn, Nil{}, count, True{}), worth(k, item), si, s, hw, le,
+        plain_mass(p, m, sand, coal, silicon, tk, turn, count, True{}),
+        stock_ok(parts, ms, i, p, m, sand, coal, silicon, tk, turn, Nil{}, count, True{}, item, worth(k, item), h, self_land(k, item, al)))
+
+def phase_sent_ok(r: B.Taken, +n: Nat, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +count: Nat, +turn: Nat,
+  +to: Nat, +dir: Game.Rot, +w: B.Work, +hw: M.Yes(sane(parts, ms, w)), +fl: M.Yes(flow(parts, ms, main_of(m), Some{to}, dir, B.linked(i))),
+  g: Drew(main_of(m), n, r)) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, Nat.mul(n, worth(main_of(m), M.Silicon{}))), B.phase_sent(r, count, turn, parts, t, i, to, dir, w)):
+  match r:
+    case B.Taken{item, +sand, +coal, +silicon, +take}:
+      match item:
+        case None{}:
+          (st, g2) = g
+          (hi, le) = g2
+          kept_stock(parts, ms, i, p, m, w, sand, coal, silicon, take, turn, count, True{}, Nat.mul(n, worth(main_of(m), M.Silicon{})), hw, st, le)
+        case Some{+a}:
+          (st, g2) = g
+          (+hi, le) = g2
+          phase_back_ok(B.give(parts, t, Some{to}, dir, B.linked(i), a, w), a, parts, ms, i, p, m, w, sand, coal, silicon, take, turn, count,
+            Nat.mul(n, worth(main_of(m), M.Silicon{})), hw, st, hi, le,
+            give_ok(parts, ms, Some{i}, t, Some{to}, dir, B.linked(i), a, w, worth(main_of(m), a), hw,
+              flow_get(parts, ms, main_of(m), Some{to}, dir, B.linked(i), a, fl, hi)))
+
+def phase_go_ok(now: Bool, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +count: Nat, +tk: M.Item, +sand: Nat,
+  +coal: Nat, +silicon: Nat, +turn: Nat, +to: Nat, +dir: Game.Rot, +w: B.Work, +hw: M.Yes(sane(parts, ms, w)),
+  +st: M.Yes(store_ok(main_of(m), coal, sand, silicon)), +fl: M.Yes(flow(parts, ms, main_of(m), Some{to}, dir, B.linked(i)))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, Nat.mul(silicon, worth(main_of(m), M.Silicon{}))),
+      B.phase_go(now, count, tk, sand, coal, silicon, turn, parts, t, i, to, dir, w)):
+  match now:
+    case False{}:
+      kept_stock(parts, ms, i, p, m, w, sand, coal, silicon, tk, turn, count, True{}, Nat.mul(silicon, worth(main_of(m), M.Silicon{})), hw, st,
+        A.le_refl(Nat.mul(silicon, worth(main_of(m), M.Silicon{}))))
+    case True{}:
+      phase_sent_ok(B.take3(tk, sand, coal, silicon), silicon, parts, ms, t, i, p, m, Nat.sub(count, 2n), turn, to, dir, w, hw, fl,
+        take3_ok(tk, sand, coal, silicon, main_of(m), st))
+
+def less_worth(n: Nat, +v: Nat, h: M.Yes(B.has(n))) -> T.Le(Nat.add(v, Nat.mul(Nat.sub(n, 1n), v)), Nat.mul(n, v)):
+  match n:
+    case 0n:
+      no_yes(T.Le(Nat.add(v, 0n), 0n), h)
+    case 1n:
+      A.le_refl(Nat.add(v, 0n))
+    case 2n++z:
+      A.le_refl(Nat.add(v, Nat.mul(1n+z, v)))
+
+def less_some(n: Nat, -b: Bool, h: M.Yes(imp(some(n), b))) -> M.Yes(imp(some(Nat.sub(n, 1n)), b)):
+  match n:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n+z:
+      h
+
+def has_some(n: Nat, -b: Bool, h: M.Yes(imp(some(n), b))) -> M.Yes(imp(B.has(n), b)):
+  match n:
+    case 0n:
+      {==}
+    case 1n+z:
+      h
+
+# An end hands on what it has.
+def less_ok(item: M.Item, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +v: B.Work, +sand: Nat, +coal: Nat,
+  +silicon: Nat, +tk: M.Item, +j: Nat, +buffer: +List<B.Parcel>, +count: Nat, +hw: M.Yes(sane(parts, ms, w)),
+  +st: M.Yes(store_ok(main_of(m), coal, sand, silicon)), +hq: M.Yes(queue_ok(main_of(m), buffer)),
+  +o: M.Yes(choice(item, B.has(coal), B.has(sand), B.has(silicon))), +a: Step(parts, ms, Some{i}, w, worth(main_of(m), item), v)) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, Nat.add(Nat.mul(silicon, worth(main_of(m), M.Silicon{})), queue_worth(main_of(m), buffer))),
+      B.Moved{B.stock_less(item, sand, coal, silicon, tk, j, buffer, count), v}):
+  match item:
+    case M.Coal{}:
+      +k = main_of(m)
+      +c = {B.Stock{sand, Nat.sub(coal, 1n), silicon, tk, j, buffer, count, False{}} : B.Cell}
+      +left = Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer))
+      kept_more(parts, ms, i, p, m, w, Nat.add(Nat.mul(40n, worth(k, M.Coal{})), Nat.mul(40n, left)), Nat.mul(40n, Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer))), B.Moved{c, v},
+        (%A.mul_add(40n, worth(k, M.Coal{}), left) : T.Le(_, Nat.mul(40n, Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer))))
+        A.mul_le_mul_l(40n, Nat.add(worth(k, M.Coal{}), left), Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer)),
+          T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{3n}}],
+            [worth(k, M.Coal{}), Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer), Nat.mul(silicon, worth(k, M.Silicon{}))], (A.le_refl(Nat.mul(silicon, worth(k, M.Silicon{}))), Unit{}), {==}))),
+        kept_after(parts, ms, i, p, m, w, v, worth(k, M.Coal{}), Nat.mul(40n, left), B.Moved{c, v}, a,
+          kept_still(parts, ms, i, p, m, v, left, c, sane_after(parts, ms, Some{i}, w, worth(k, M.Coal{}), v, a),
+            M.joined(store_ok(k, Nat.sub(coal, 1n), sand, silicon), queue_ok(k, buffer), three_of(imp(some(Nat.sub(coal, 1n)), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})),
+              less_some(coal, allow(k, M.Coal{}), one3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), st)), two3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), st), three3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), st)), hq), {==}, A.le_refl(left))))
+    case M.Sand{}:
+      +k = main_of(m)
+      +c = {B.Stock{Nat.sub(sand, 1n), coal, silicon, tk, j, buffer, count, False{}} : B.Cell}
+      +left = Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer))
+      kept_more(parts, ms, i, p, m, w, Nat.add(Nat.mul(40n, worth(k, M.Sand{})), Nat.mul(40n, left)), Nat.mul(40n, Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer))), B.Moved{c, v},
+        (%A.mul_add(40n, worth(k, M.Sand{}), left) : T.Le(_, Nat.mul(40n, Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer))))
+        A.mul_le_mul_l(40n, Nat.add(worth(k, M.Sand{}), left), Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer)),
+          T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{3n}}],
+            [worth(k, M.Sand{}), Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer), Nat.mul(silicon, worth(k, M.Silicon{}))], (A.le_refl(Nat.mul(silicon, worth(k, M.Silicon{}))), Unit{}), {==}))),
+        kept_after(parts, ms, i, p, m, w, v, worth(k, M.Sand{}), Nat.mul(40n, left), B.Moved{c, v}, a,
+          kept_still(parts, ms, i, p, m, v, left, c, sane_after(parts, ms, Some{i}, w, worth(k, M.Sand{}), v, a),
+            M.joined(store_ok(k, coal, Nat.sub(sand, 1n), silicon), queue_ok(k, buffer), three_of(imp(some(coal), allow(k, M.Coal{})), imp(some(Nat.sub(sand, 1n)), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})),
+              one3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), st), less_some(sand, allow(k, M.Sand{}), two3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), st)), three3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), st)), hq), {==}, A.le_refl(left))))
+    case M.Silicon{}:
+      +k = main_of(m)
+      +c = {B.Stock{sand, coal, Nat.sub(silicon, 1n), tk, j, buffer, count, False{}} : B.Cell}
+      +left = Nat.add(Nat.mul(Nat.sub(silicon, 1n), worth(k, M.Silicon{})), queue_worth(k, buffer))
+      kept_more(parts, ms, i, p, m, w, Nat.add(Nat.mul(40n, worth(k, M.Silicon{})), Nat.mul(40n, left)), Nat.mul(40n, Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer))), B.Moved{c, v},
+        (%A.mul_add(40n, worth(k, M.Silicon{}), left) : T.Le(_, Nat.mul(40n, Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer))))
+        A.mul_le_mul_l(40n, Nat.add(worth(k, M.Silicon{}), left), Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer)),
+          T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{3n}}],
+            [worth(k, M.Silicon{}), Nat.mul(Nat.sub(silicon, 1n), worth(k, M.Silicon{})), queue_worth(k, buffer), Nat.mul(silicon, worth(k, M.Silicon{}))], (less_worth(silicon, worth(k, M.Silicon{}), o), Unit{}), {==}))),
+        kept_after(parts, ms, i, p, m, w, v, worth(k, M.Silicon{}), Nat.mul(40n, left), B.Moved{c, v}, a,
+          kept_still(parts, ms, i, p, m, v, left, c, sane_after(parts, ms, Some{i}, w, worth(k, M.Silicon{}), v, a),
+            M.joined(store_ok(k, coal, sand, Nat.sub(silicon, 1n)), queue_ok(k, buffer), three_of(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(Nat.sub(silicon, 1n)), allow(k, M.Silicon{})),
+              one3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), st), two3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), st), less_some(silicon, allow(k, M.Silicon{}), three3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), imp(some(silicon), allow(k, M.Silicon{})), st))), hq), {==}, A.le_refl(left))))
+
+def out_go_ok(s: Maybe<&2, B.Sent>, +open: B.Sides, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +sand: Nat, +coal: Nat,
+  +silicon: Nat, +tk: M.Item, +turn: Nat, +buffer: +List<B.Parcel>, +count: Nat, +hw: M.Yes(sane(parts, ms, w)),
+  +st: M.Yes(store_ok(main_of(m), coal, sand, silicon)), +hq: M.Yes(queue_ok(main_of(m), buffer)),
+  g: Went(s, parts, ms, Some{i}, main_of(m), B.Offer{B.has(sand), B.has(coal), B.has(silicon), open, None{}}, w)) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, Nat.add(Nat.mul(silicon, worth(main_of(m), M.Silicon{})), queue_worth(main_of(m), buffer))),
+      B.out_go(s, sand, coal, silicon, tk, turn, buffer, count, w)):
+  match s:
+    case None{}:
+      kept_still(parts, ms, i, p, m, w, Nat.add(Nat.mul(silicon, worth(main_of(m), M.Silicon{})), queue_worth(main_of(m), buffer)),
+        B.Stock{sand, coal, silicon, tk, turn, buffer, count, False{}}, hw, M.joined(store_ok(main_of(m), coal, sand, silicon), queue_ok(main_of(m), buffer), st, hq),
+        {==}, A.le_refl(Nat.add(Nat.mul(silicon, worth(main_of(m), M.Silicon{})), queue_worth(main_of(m), buffer))))
+    case Some{B.Sent{+j, +item, +v}}:
+      (o, a) = g
+      less_ok(item, parts, ms, i, p, m, w, v, sand, coal, silicon, tk, j, buffer, count, hw, st, hq, o, a)
+
+def stock_offers(+sand: Nat, +coal: Nat, +silicon: Nat, +open: B.Sides, k: Kinds, +st: M.Yes(store_ok(k, coal, sand, silicon))) ->
+    M.Yes(offers(B.Offer{B.has(sand), B.has(coal), B.has(silicon), open, None{}}, k)):
+  match k:
+    case Kinds{+c, +s, +si, stuck}:
+      and3(imp(B.has(coal), c), imp(B.has(sand), s), imp(B.has(silicon), si),
+        has_some(coal, c, one3(imp(some(coal), c), imp(some(sand), s), imp(some(silicon), si), st)),
+        has_some(sand, s, two3(imp(some(coal), c), imp(some(sand), s), imp(some(silicon), si), st)),
+        has_some(silicon, si, three3(imp(some(coal), c), imp(some(sand), s), imp(some(silicon), si), st)))
+
+def end_ok(+parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +open: B.Sides, +near: +List<B.Way>, +sand: Nat, +coal: Nat,
+  +silicon: Nat, +tk: M.Item, +turn: Nat, +buffer: +List<B.Parcel>, +count: Nat, +hw: M.Yes(sane(parts, ms, w)),
+  +st: M.Yes(store_ok(main_of(m), coal, sand, silicon)), +hq: M.Yes(queue_ok(main_of(m), buffer)),
+  +ar: M.Yes(around(near, open, parts, ms, main_of(m), B.plain(i)))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, Nat.add(Nat.mul(silicon, worth(main_of(m), M.Silicon{})), queue_worth(main_of(m), buffer))),
+      B.hand_out(sand, coal, silicon, tk, turn, buffer, count, parts, t, i, open, near, w)):
+  +o = {B.Offer{B.has(sand), B.has(coal), B.has(silicon), open, None{}} : B.Offer}
+  out_go_ok(B.emit(B.scan(near, turn, parts, B.cells_of(w), B.plain(i), o), parts, t, B.plain(i), w), open, parts, ms, i, p, m, w, sand, coal, silicon, tk, turn,
+    buffer, count, hw, st, hq,
+    unload_ok(parts, ms, Some{i}, t, i, near, turn, main_of(m), o, w, hw, stock_offers(sand, coal, silicon, open, main_of(m), st), ar))
+
+def span_update(to: Maybe<&2, B.Way>, phase: Bool, +powered: Bool, +open: B.Sides, +near: +List<B.Way>, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat,
+  +p: B.Part, +m: Mark, +w: B.Work, +sand: Nat, +coal: Nat, +silicon: Nat, +tk: M.Item, +turn: Nat, +buffer: +List<B.Parcel>, +count: Nat, +had: Bool,
+  +hw: M.Yes(sane(parts, ms, w)), +st: M.Yes(store_ok(main_of(m), coal, sand, silicon)), +hq: M.Yes(queue_ok(main_of(m), buffer)),
+  +sd: M.Yes(sends(parts, ms, i, B.Span{phase, powered, to, open, near}, m))) ->
+    Kept(parts, ms, i, p, m, w, Nat.mul(40n, Nat.add(Nat.mul(silicon, worth(main_of(m), M.Silicon{})), queue_worth(main_of(m), buffer))),
+      B.span(to, phase, powered, open, near, sand, coal, silicon, tk, turn, buffer, count, had, parts, t, i, w)):
+  match to phase:
+    case None{} phase:
+      end_ok(parts, ms, t, i, p, m, w, open, near, sand, coal, silicon, tk, turn, buffer, count, hw, st, hq, sd)
+    case Some{B.Way{+j, +d}} False{}:
+      +k = main_of(m)
+      %older_worth(k, buffer, 74n) :
+        Kept(parts, ms, i, p, m, w, Nat.mul(40n, Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), _)),
+          B.bridge(B.room_take(Nat.is_lt(B.qlen(buffer), 14n), tk, sand, coal, silicon), B.older(buffer, 74n), turn, parts, t, i, j, d, w))
+      bridge_ok(B.room_take(Nat.is_lt(B.qlen(buffer), 14n), tk, sand, coal, silicon), B.older(buffer, 74n), turn, parts, ms, t, i, p, m, j, d, w, silicon, hw,
+        older_ok(k, buffer, 74n, hq), sd, room_ok(Nat.is_lt(B.qlen(buffer), 14n), tk, sand, coal, silicon, k, st))
+    case Some{B.Way{+j, +d}} True{}:
+      +k = main_of(m)
+      +c2 = Nat.add(count, M.ones(B.warm_of(t) && (powered && had)))
+      +r = B.phase_go(Nat.is_le(2n, c2), c2, tk, sand, coal, silicon, turn, parts, t, i, j, d, w)
+      kept_more(parts, ms, i, p, m, w, Nat.mul(40n, Nat.mul(silicon, worth(k, M.Silicon{}))),
+        Nat.mul(40n, Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer))), r,
+        A.mul_le_mul_l(40n, Nat.mul(silicon, worth(k, M.Silicon{})), Nat.add(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer)),
+          A.le_add_r(Nat.mul(silicon, worth(k, M.Silicon{})), queue_worth(k, buffer))),
+        phase_go_ok(Nat.is_le(2n, c2), parts, ms, t, i, p, m, c2, tk, sand, coal, silicon, turn, j, d, w, hw, st, sd))
+
+# ---- Smelters ----
+
+# One tick of a craft of 40 ticks of 1: the clock moves by at most 1, and a full one starts again.
+def beats(unfinished: Bool, +p: U32, +r: U32, +full: U32) -> Bool:
+  match unfinished:
+    case True{}:
+      Nat.is_le(U32.to_nat(M.within(r)), 1n+U32.to_nat(p)) && seated(40n, M.within(r))
+    case False{}:
+      Nat.is_le(Nat.add(40n, U32.to_nat(M.within((r - full : U32)))), 1n+U32.to_nat(p)) && seated(40n, M.within((r - full : U32)))
+
+def beat_at(+p: U32) -> Bool:
+  +r = M.rounded((p + 1 : U32))
+  beats(U32.is_lt(r, 40), p, r, 40)
+
+def beat_all(n: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++z:
+      beat_at(U32.from_nat(z)) && beat_all(z)
+
+def beat_or(b: Bool, +z: Nat, +p: U32, +all: M.Yes(beat_all(1n+z)), s: M.Yes(b || seated(z, p)), +e: {b == U32.is_eq(p, U32.from_nat(z)) : Bool},
+  more: M.Yes(seated(z, p)) -> M.Yes(beat_at(p))) -> M.Yes(beat_at(p)):
+  match b:
+    case True{}:
+      %Equal.sym(U32, p, U32.from_nat(z), M.u32_sound(p, U32.from_nat(z), Equal.sym(Bool, True{}, U32.is_eq(p, U32.from_nat(z)), e))) : M.Yes(beat_at(_))
+      M.left(beat_at(U32.from_nat(z)), beat_all(z), all)
+    case False{}:
+      more(s)
+
+def beat_get(n: Nat, +p: U32, +all: M.Yes(beat_all(n)), +s: M.Yes(seated(n, p))) -> M.Yes(beat_at(p)):
+  match n:
+    case 0n:
+      no_yes(M.Yes(beat_at(p)), s)
+    case 1n++z:
+      beat_or(U32.is_eq(p, U32.from_nat(z)), z, p, all, s, {==}, e => beat_get(z, p, M.right(beat_at(U32.from_nat(z)), beat_all(z), all), e))
+
+def timed_beat(+gain: U32, +full: U32, +p: U32, +h: M.Yes(imp(U32.is_eq(gain, 1) && U32.is_eq(full, 40), seated(40n, p)))) ->
+    M.Yes(imp(U32.is_eq(gain, 1) && U32.is_eq(full, 40),
+      beats(U32.is_lt(M.rounded((p + gain : U32)), full), p, M.rounded((p + gain : U32)), full))):
+  imp_fn(U32.is_eq(gain, 1) && U32.is_eq(full, 40), beats(U32.is_lt(M.rounded((p + gain : U32)), full), p, M.rounded((p + gain : U32)), full),
+    +e =>
+      %Equal.sym(U32, gain, 1, M.u32_sound(gain, 1, M.left(U32.is_eq(gain, 1), U32.is_eq(full, 40), e))) :
+        M.Yes(beats(U32.is_lt(M.rounded((p + _ : U32)), full), p, M.rounded((p + _ : U32)), full))
+      %Equal.sym(U32, full, 40, M.u32_sound(full, 40, M.right(U32.is_eq(gain, 1), U32.is_eq(full, 40), e))) :
+        M.Yes(beats(U32.is_lt(M.rounded((p + 1 : U32)), _), p, M.rounded((p + 1 : U32)), _))
+      beat_get(40n, p, {==}, imp_get(U32.is_eq(gain, 1) && U32.is_eq(full, 40), seated(40n, p), h, e)))
+
+def output_worth(k: Kinds, item: M.Item) -> {worth(output(k), item) == worth(k, item) : Nat}:
+  match k item:
+    case Kinds{c, s, si, st} M.Coal{}:
+      {==}
+    case Kinds{c, s, si, st} M.Sand{}:
+      {==}
+    case Kinds{c, s, si, st} M.Silicon{}:
+      {==}
+
+def output_offers(k: Kinds, h: M.Yes(allow(k, M.Silicon{}))) -> M.Yes(offers(B.silicon_only(), output(k))):
+  match k:
+    case Kinds{c, s, si, st}:
+      h
+
+# The clock and the stores of a smelter.
+def smelt_mass(+p: B.Part, +m: Mark, +made: Nat, +progress: U32) -> Nat:
+  Nat.add(Nat.mul(40n, Nat.mul(made, worth(main_of(m), M.Silicon{}))), when(useful(p, m) && timed(p), U32.to_nat(progress)))
+
+def silicon_gone(item: M.Item, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +v: B.Work, +coal: Nat, +sand: Nat, +made: Nat,
+  +progress: U32, +turn: Nat, +hc: M.Yes(hold(parts, ms, i, p, m, B.Smelt{coal, sand, made, progress, turn})), +o: M.Yes(offered(B.silicon_only(), item)),
+  a: Step(parts, ms, Some{i}, w, worth(output(main_of(m)), item), v)) ->
+    Kept(parts, ms, i, p, m, w, smelt_mass(p, m, 1n+made, progress), B.Moved{B.Smelt{coal, sand, made, progress, turn}, v}):
+  match item:
+    case M.Coal{}:
+      no_yes(Kept(parts, ms, i, p, m, w, smelt_mass(p, m, 1n+made, progress), B.Moved{B.Smelt{coal, sand, made, progress, turn}, v}), o)
+    case M.Sand{}:
+      no_yes(Kept(parts, ms, i, p, m, w, smelt_mass(p, m, 1n+made, progress), B.Moved{B.Smelt{coal, sand, made, progress, turn}, v}), o)
+    case M.Silicon{}:
+      (sv, a2) = a
+      (+e1, o1) = a2
+      (hc, (sv, (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Times{40n, T.V{1n}}, T.V{2n}}}, T.Plus{T.V{3n}, T.Plus{T.Times{40n, T.Plus{T.V{4n}, T.V{1n}}}, T.V{2n}}}},
+        [T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.Times{40n, T.V{4n}}}}],
+        [energy(parts, ms, Some{i}, v), Nat.mul(made, worth(main_of(m), M.Silicon{})), when(useful(p, m) && timed(p), U32.to_nat(progress)),
+          energy(parts, ms, Some{i}, w), worth(main_of(m), M.Silicon{})],
+        ((%output_worth(main_of(m), M.Silicon{}) : T.Le(energy(parts, ms, Some{i}, v), Nat.add(energy(parts, ms, Some{i}, w), Nat.mul(40n, _)))
+          e1), Unit{}), {==}), o1)))
+
+# The hold of a smelter does not look at the turn, and with one silicon less it still holds.
+def smelt_less(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +coal: Nat, +sand: Nat, +made: Nat, +progress: U32, +turn: Nat, +j: Nat,
+  +h: M.Yes(hold(parts, ms, i, p, m, B.Smelt{coal, sand, 1n+made, progress, turn}))) ->
+    M.Yes(hold(parts, ms, i, p, m, B.Smelt{coal, sand, made, progress, j})):
+  +k = main_of(m)
+  +a = imp(some(coal), allow(k, M.Coal{}))
+  +b = imp(some(sand), allow(k, M.Sand{}))
+  +so = store_ok(k, coal, sand, 1n+made)
+  +cl = imp(timed(p), seated(40n, progress))
+  +st = two3(is_oven(p), so, cl, h)
+  and3(is_oven(p), store_ok(k, coal, sand, made), cl, one3(is_oven(p), so, cl, h),
+    and3(a, b, imp(some(made), allow(k, M.Silicon{})), one3(a, b, allow(k, M.Silicon{}), st), two3(a, b, allow(k, M.Silicon{}), st),
+      imp_mk(some(made), allow(k, M.Silicon{}), three3(a, b, allow(k, M.Silicon{}), st))), three3(is_oven(p), so, cl, h))
+
+def crafted_ok(out: Maybe<&2, B.Sent>, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +coal: Nat, +sand: Nat, +made: Nat,
+  +progress: U32, +turn: Nat, +hw: M.Yes(sane(parts, ms, w)), +hc: M.Yes(hold(parts, ms, i, p, m, B.Smelt{coal, sand, 1n+made, progress, turn})),
+  g: Went(out, parts, ms, Some{i}, output(main_of(m)), B.silicon_only(), w)) ->
+    Kept(parts, ms, i, p, m, w, smelt_mass(p, m, 1n+made, progress), B.crafted(out, coal, sand, made, progress, turn, w)):
+  match out:
+    case Some{B.Sent{+j, +item, +v}}:
+      (o, a) = g
+      silicon_gone(item, parts, ms, i, p, m, w, v, coal, sand, made, progress, j, smelt_less(parts, ms, i, p, m, coal, sand, made, progress, turn, j, hc), o, a)
+    case None{}:
+      kept_same(parts, ms, i, p, m, w, smelt_mass(p, m, 1n+made, progress), B.Smelt{coal, sand, 1n+made, progress, turn}, hw, hc,
+        A.le_refl(smelt_mass(p, m, 1n+made, progress)))
+
+def dumped_ok(out: Maybe<&2, B.Sent>, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +coal: Nat, +sand: Nat, +made: Nat,
+  +progress: U32, +turn: Nat, +hw: M.Yes(sane(parts, ms, w)), +hc: M.Yes(hold(parts, ms, i, p, m, B.Smelt{coal, sand, 1n+made, progress, turn})),
+  g: Went(out, parts, ms, Some{i}, output(main_of(m)), B.silicon_only(), w)) ->
+    Kept(parts, ms, i, p, m, w, smelt_mass(p, m, 1n+made, progress), B.dumped(out, coal, sand, made, progress, turn, w)):
+  match out:
+    case Some{B.Sent{+j, +item, +v}}:
+      (o, a) = g
+      silicon_gone(item, parts, ms, i, p, m, w, v, coal, sand, made, progress, j, smelt_less(parts, ms, i, p, m, coal, sand, made, progress, turn, j, hc), o, a)
+    case None{}:
+      kept_same(parts, ms, i, p, m, w, smelt_mass(p, m, 1n+made, progress), B.Smelt{coal, sand, 1n+made, progress, turn}, hw, hc,
+        A.le_refl(smelt_mass(p, m, 1n+made, progress)))
+
+def kept_trans(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +b: Nat, +c: B.Cell, +v: B.Work, r: B.Moved,
+  k1: Kept(parts, ms, i, p, m, w, b, B.Moved{c, v}), k2: Kept(parts, ms, i, p, m, v, mass(p, m, c), r)) -> Kept(parts, ms, i, p, m, w, b, r):
+  match r:
+    case B.Moved{+d, +u}:
+      (h1, a1) = k1
+      (s1, a2) = a1
+      (+e1, o1) = a2
+      (h2, b1) = k2
+      (s2, b2) = b1
+      (+e2, o2) = b2
+      (h2, (s2, (A.le_trans(Nat.add(energy(parts, ms, Some{i}, u), mass(p, m, d)), Nat.add(energy(parts, ms, Some{i}, v), mass(p, m, c)),
+        Nat.add(energy(parts, ms, Some{i}, w), b), e2, e1), A.le_trans(owing(parts, ms, u), owing(parts, ms, v), owing(parts, ms, w), o2, o1))))
+
+def oven_unload(+parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +m: Mark, +near: +List<B.Way>, +turn: Nat, +w: B.Work,
+  +hw: M.Yes(sane(parts, ms, w)), +al: M.Yes(allow(main_of(m), M.Silicon{})),
+  +ar: M.Yes(around(near, B.all_sides(), parts, ms, output(main_of(m)), B.plain(i)))) ->
+    Went(B.unload(parts, t, i, near, turn, B.silicon_only(), w), parts, ms, Some{i}, output(main_of(m)), B.silicon_only(), w):
+  unload_ok(parts, ms, Some{i}, t, i, near, turn, output(main_of(m)), B.silicon_only(), w, hw, output_offers(main_of(m), al), ar)
+
+def kept_sane(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +b: Nat, +c: B.Cell, +v: B.Work,
+  k: Kept(parts, ms, i, p, m, w, b, B.Moved{c, v})) -> M.Yes(sane(parts, ms, v)):
+  (h, k2) = k
+  (s, k3) = k2
+  s
+
+def kept_hold(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +b: Nat, +c: B.Cell, +v: B.Work,
+  k: Kept(parts, ms, i, p, m, w, b, B.Moved{c, v})) -> M.Yes(hold(parts, ms, i, p, m, c)):
+  (h, k2) = k
+  h
+
+def made_some(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +coal: Nat, +sand: Nat, +made: Nat, +progress: U32, +turn: Nat,
+  +h: M.Yes(hold(parts, ms, i, p, m, B.Smelt{coal, sand, 1n+made, progress, turn}))) -> M.Yes(allow(main_of(m), M.Silicon{})):
+  +k = main_of(m)
+  three3(imp(some(coal), allow(k, M.Coal{})), imp(some(sand), allow(k, M.Sand{})), allow(k, M.Silicon{}),
+    two3(is_oven(p), store_ok(k, coal, sand, 1n+made), imp(timed(p), seated(40n, progress)), h))
+
+def dump_ok(fire: Bool, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +p: B.Part, +m: Mark, +near: +List<B.Way>, +w: B.Work, +b: Nat, r: B.Moved,
+  +ar: M.Yes(around(near, B.all_sides(), parts, ms, output(main_of(m)), B.plain(i))), +k: Kept(parts, ms, i, p, m, w, b, r)) ->
+    Kept(parts, ms, i, p, m, w, b, B.dump(fire, parts, t, i, near, r)):
+  match fire:
+    case False{}:
+      k
+    case True{}:
+      match r:
+        case B.Moved{B.Smelt{+coal, +sand, 0n, +progress, +turn}, +v}:
+          k
+        case B.Moved{B.Smelt{+coal, +sand, 1n++made, +progress, +turn}, +v}:
+          kept_trans(parts, ms, i, p, m, w, b, B.Smelt{coal, sand, 1n+made, progress, turn}, v,
+            B.dumped(B.unload(parts, t, i, near, turn, B.silicon_only(), v), coal, sand, made, progress, turn, v), k,
+            dumped_ok(B.unload(parts, t, i, near, turn, B.silicon_only(), v), parts, ms, i, p, m, v, coal, sand, made, progress, turn,
+              kept_sane(parts, ms, i, p, m, w, b, B.Smelt{coal, sand, 1n+made, progress, turn}, v, k),
+              kept_hold(parts, ms, i, p, m, w, b, B.Smelt{coal, sand, 1n+made, progress, turn}, v, k),
+              oven_unload(parts, ms, t, i, m, near, turn, v, kept_sane(parts, ms, i, p, m, w, b, B.Smelt{coal, sand, 1n+made, progress, turn}, v, k),
+                made_some(parts, ms, i, p, m, coal, sand, made, progress, turn, kept_hold(parts, ms, i, p, m, w, b, B.Smelt{coal, sand, 1n+made, progress, turn}, v, k)), ar)))
+        case B.Moved{B.Belt{+z0, +z1, +z2}, +v}:
+          k
+        case B.Moved{B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}, +v}:
+          k
+        case B.Moved{B.Lanes{+z0, +z1, +z2, +z3, +z4}, +v}:
+          k
+        case B.Moved{B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}, +v}:
+          k
+        case B.Moved{B.Flips{+z0, +z1, +z2, +z3}, +v}:
+          k
+        case B.Moved{B.Lift{+z0, +z1, +z2}, +v}:
+          k
+        case B.Moved{B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}, +v}:
+          k
+        case B.Moved{B.Still{}, +v}:
+          k
