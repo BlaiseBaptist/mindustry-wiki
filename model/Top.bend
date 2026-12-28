@@ -183,6 +183,9 @@ def Room(+j: Nat, +a: Nat) -> Type:
 #   K = 4: Room(4, 24)     K = 8: Room(8, 45)
 #   K = 5: Room(5, 28)     K = 9: Room(9, 54)
 #   K = 6: Room(6, 35)     K = 10: Room(10, 60), and Room(5, 25) for two copies
+# where the first area is the print's, X.area_at(K). Room(6, 35) is false if
+# k6_8x4 of tests/model/top.bend works, and Room(9, 54) if the 10x5 for nine
+# smelters does: neither is proved to work, but both do in the tick model.
 def asked(+K: Nat, +j: Nat) -> Bool:
   (Nat.is_eq(j, K) && (Nat.is_le(3n, K) && Nat.is_le(K, 10n))) || (Nat.is_eq(K, 10n) && Nat.is_eq(j, 5n))
 
