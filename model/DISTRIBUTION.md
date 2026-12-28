@@ -457,7 +457,7 @@ have run. JSON: `k<k>-<w>x<h>.json`.
 | 6 | 7x5 | 35 | 504 | 28 | 1, 2, 3, 4a, 6 |
 | 7 | 8x5 | 40 | 667 | 32 | 1, 2, 3, 4a, 4b, 6 |
 | 8 | 9x5 | 45 | 804 | 36 | 1, 2, 3, 4a, 6 |
-| 9 | 9x6 | 54 | 990 | 40 | 1, 2, 3, 4a, 4b, 6 |
+| 9 | 10x5 | 50 | 870 | 40 | 1, 2, 3, 4a, 6 |
 | 10 | 10x6 | 60 | 999 | 44 | 1, 2, 3, 4a, 6 |
 
 ```
@@ -468,12 +468,11 @@ A A v N      A A v N B B    A A C C B B    D D C C N v    D D U C C E E
                                            A A 6 U B B    N A A U 6 B B
 
 k = 6            k = 7              k = 8                k = 9
-E E X P 1 F F    E E . F F i G G    F F U P G G ^ H H    i P 4 2 H H I I 5
-E E D D V F F    E E N F F U G G    F F E E G G N H H    F F G G H H I I O
-3 U D D C C >    3 1 U s D D 2 P    R X E E U D D U 3    F F G G U s O E E
-A A B B C C N    A A B B D D C C    A A U B B D D C C    c U C C D D U E E
-A A B B 6 U .    A A B B 1 V C C    A A s B B 2 P C C    A A C C D D U B B
-                                                         A A 6 V P N 3 B B
+E E X P 1 F F    E E . F F i G G    F F U P G G ^ H H    G G P 2 H H U 6 I I
+E E D D V F F    E E N F F U G G    F F E E G G N H H    G G E E H H F F I I
+3 U D D C C >    3 1 U s D D 2 P    R X E E U D D U 3    3 U E E c s F F D D
+A A B B C C N    A A B B D D C C    A A U B B D D C C    A A N B B O C C D D
+A A B B 6 U .    A A B B 1 V C C    A A s B B 2 P C C    A A O B B P C C U 6
 
 k = 10
 I I R ^ J J P U 3 O
@@ -496,7 +495,7 @@ Where the inputs enter (columns and rows count from 0, rows from the bottom):
 | 6 | north at 4 | north at 3 |
 | 7 | south at 5 | east at row 2 |
 | 8 | north at 3 | south at 6 |
-| 9 | south at 4 | north at 1 |
+| 9 | south at 5 | north at 2 |
 | 10 | north at 6 | south at 5 |
 
 **How the bigger ones work.** The sand end P sits between smelters and feeds two or

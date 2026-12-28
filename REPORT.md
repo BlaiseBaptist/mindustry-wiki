@@ -15,10 +15,10 @@ branch claude/bend-tricks.
 ## Smallest prints
 | k | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| box | 4x2 | 6x2 | 6x3 | 6x4 | 7x4 | 7x5 | 8x5 | 9x5 | 9x6 | 10x6 |
-| tiles | 8 | 12 | 18 | 24 | 28 | 35 | 40 | 45 | 54 | 60 |
+| box | 4x2 | 6x2 | 6x3 | 6x4 | 7x4 | 7x5 | 8x5 | 9x5 | 10x5 | 10x6 |
+| tiles | 8 | 12 | 18 | 24 | 28 | 35 | 40 | 45 | 50 | 60 |
 
-k = 8 was 48. The earlier 9x6 failed some orders; this one is a new drawing.
+k = 8 was 48. For k = 9 the earlier 9x6 failed some orders; 10x5 is a new print.
 
 ## Output I saw
 - `$BEND model/Runs.bend --verdict` on the starting commit: ALL PROOFS CHECK.
