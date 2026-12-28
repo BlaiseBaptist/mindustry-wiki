@@ -1,7 +1,6 @@
 PAUSED (branch claude/bend-search-lim9, work in explore/search-lim9/): limits and a print for k = 8 and 9, by the rate asked for
 
-Marks: PROVED (Bend), COMPUTED (a Rust program went through everything, assumptions at the end), TESTED (samples), UNFINISHED.
-Nothing here is PROVED. No print here is "accepted".
+Marks: COMPUTED (a Rust program went through everything, assumptions at the end), TESTED (samples), UNFINISHED. Nothing is PROVED, no print here is "accepted".
 
 # Result
 - TESTED: **a k = 8 print in 7x6 = 42 tiles for 10.5 to 11 silicon/s** (45 was known). COMPUTED: above 11/s no print of this box works.
@@ -27,9 +26,8 @@ A smelter gets coal and sand only from a tile it touches that is neither smelter
 | --- | --- | --- |
 | up to 39 | COMPUTED, touch alone (38: at most 6) | COMPUTED, touch alone (at most 6) |
 | 40 | touch alone: 20x2, 10x4 at most 8, 8x5 at most 8 | 20x2 static; 10x4, 8x5 by simulation; with 9 smelters touch alone |
-| 41 | no box | no box |
 | 42 | touch alone | 21x2 static; 7x6 with 8: 40 survivors; with 9 static |
-| 43, 45, 47 | touch alone or no box | 45, 47 not asked |
+| 41, 43, 45, 47 | touch alone or no box | 41, 43 no box; 45, 47 not asked |
 | 44 | 22x2 touch alone; 11x4 static | 22x2 static and simulation; 11x4 with 9 by simulation; **11x4 with 8 UNFINISHED** |
 | 46 | 23x2 static | not asked |
 | 48, 49 | 24x2 static; 12x4, 8x6 with 10 static, with 11 touch; **12x4, 8x6, 7x7 with 9 UNFINISHED** | not asked |
@@ -46,17 +44,15 @@ prints. Fixed here, all rows above run after that. Static exclusions of claude/b
   6x3 UNFINISHED: an older version reported four; one of them, looked at, fails in the present program.
 - 10x5 of claude/bend-tricks at 13.5/s: drift finished 2 of 10 settings, all orders good (results/drift-k9-10x5.txt). UNFINISHED.
 
-# F1 to F3, R1 to R4: none of F1, F2, F3 assumed. Both inlets may share a block, silicon may pass over an inlet block. No use of port_search.py.
+F1 to F3, R1 to R4: none of F1, F2, F3 assumed. Both inlets may share a block, silicon may pass over an inlet block. No use of port_search.py.
 
 # Assumptions
 1. The node is a tile of the print (all that the touch rows use). 2. P10: one inlet an item, a phase conveyor above 11/s; block rules as in
 explore/sat/README.md of claude/bend-sat2. 3. Simulated rows: out if it fails in ONE neighbour order and ONE placement order; some runs have no
 exact repeat and are judged by 300,000 ticks or more (README.md). Mass drivers are left out by argument (README.md).
-
 # RULE QUESTIONS
 - May one placement order rule a print out? Taken as yes. If a print needs to work in only one, the simulated rows are open and the static stay.
 - May the grid's node stand beside the print's node and use no link? Taken as yes. If no, fewer prints are left, and no limit falls.
-
 # Stopped, next step
 Running: the rate test of the 7x6 and the 6x3 comparison. Next: `sim2 drift` on k8-7x6-6 and why the backlog grows; then
 `FEW=4 EVERY=1 ABOVE=1 lim 9 12 4 4 1e9 DIR`, the same for 9 8 6, 8 11 4, 9 7 7 (12x4 perhaps 3 to 10 core hours, 11x4 over 100, from small samples; 8x6 and 7x7 not measured).
