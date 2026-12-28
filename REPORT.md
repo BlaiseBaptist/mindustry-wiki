@@ -1,6 +1,5 @@
-FINISHED as far as I can take it (branch claude/bend-fable-flow); what is missing is listed under Gaps. By rule
-P9 the Flow proof is stopped; the work is the Bend tick model of the full block list, `model/Blocks.bend`.
-Game source: v160.9 tarball by plain curl, kept outside the repo.
+FINISHED as far as I can take it (branch claude/bend-fable-flow); what is missing is under Gaps. By rule P9
+the Flow proof is stopped; the work is the Bend tick model `model/Blocks.bend`. Game source: v160.9 by curl.
 ## model/Blocks.bend (the earlier signatures are unchanged; the last eight lines are new)
 ```
 type Block   Smelter Node Conveyor Titanium Armored Plastanium Junction Bridge Phase Sorter Inverted Router
