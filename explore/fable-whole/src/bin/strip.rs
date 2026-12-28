@@ -13,7 +13,7 @@ fn main() {
         // walk down from the tile bound until something runs
         loop {
             if k == 0 { println!("h={h} p={p}: nothing"); break; }
-            let spec = sat::Spec { w: p as i32, h: h as i32, k, outlets: (k + 6) / 7, links: 9, chain: 2 * (p + h), corner2: false, dirty: false, wrap: true };
+            let spec = sat::Spec { w: p as i32, h: h as i32, k, outlets: (k + 6) / 7, links: 9, chain: 2 * (p + h), corner2: false, dirty: false, wrap: true, mixed: sat::env_flag("MIXED") };
             match sat::find(spec, tries, secs, &format!("strip{}_{}_{}_{}", std::process::id(), h, p, k)) {
                 Outcome::Found(l, t) => {
                     println!("h={h} p={p}: {k} smelters per period, {:.3} tiles per smelter ({t} rejected)", (h * p) as f64 / k as f64);

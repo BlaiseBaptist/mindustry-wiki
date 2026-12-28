@@ -9,7 +9,7 @@ fn main() {
     let outlets = a.get(3).copied().unwrap_or((k + 6) / 7);
     let tries: usize = std::env::var("TRIES").ok().and_then(|s| s.parse().ok()).unwrap_or(50);
     let secs: u64 = std::env::var("SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
-    let spec = sat::Spec { w, h, k, outlets, links: 9, chain: (w + h) as usize * 2, corner2: std::env::var("CORNER2").is_ok(), dirty: std::env::var("DIRTY").is_ok(), wrap: std::env::var("WRAP").is_ok() };
+    let spec = sat::Spec { w, h, k, outlets, links: 9, chain: (w + h) as usize * 2, corner2: std::env::var("CORNER2").is_ok(), dirty: std::env::var("DIRTY").is_ok(), wrap: std::env::var("WRAP").is_ok(), mixed: sat::env_flag("MIXED") };
     let mut m = sat::Model::build(spec);
     for t in 0..tries {
         match m.cnf.solve(&format!("s{k}_{w}x{h}_{}", std::process::id()), secs) {

@@ -159,3 +159,33 @@ impl Layout {
         l
     }
 }
+
+impl Layout {
+    /// Tile order: smelters, belts (row by row from the bottom), nodes. Links are dropped.
+    pub fn normalize(&mut self) {
+        let n = self.tiles.len();
+        let mut idx: Vec<usize> = (0..n).collect();
+        let rank = |b: Block| match b { Block::Smelter => 0, Block::Node => 2, _ => 1 };
+        idx.sort_by_key(|&i| (rank(self.tiles[i].block), self.tiles[i].y, self.tiles[i].x));
+        let mut inv = vec![0; n];
+        for (new, &old) in idx.iter().enumerate() { inv[old] = new; }
+        self.tiles = idx.iter().map(|&o| self.tiles[o].clone()).collect();
+        for i in self.inlets.iter_mut() { i.tile = inv[i.tile]; }
+        self.links.clear(); self.grid = None;
+    }
+
+    /// Repeats the columns [from, from + p) r more times, moving everything to their right.
+    pub fn stretch(&self, from: i32, p: i32, r: i32) -> Layout {
+        let mut l = Layout::default();
+        let mut map = vec![];
+        for (i, t) in self.tiles.iter().enumerate() {
+            let reps: Vec<i32> = if t.x >= from + p { vec![t.x + r * p] } else if t.x >= from { (0..=r).map(|j| t.x + j * p).collect() } else { vec![t.x] };
+            for x in reps { map.push(i); l.tiles.push(Tile { x, ..t.clone() }); }
+        }
+        for (new, &old) in map.iter().enumerate() {
+            for inl in &self.inlets { if inl.tile == old { l.inlets.push(Inlet { tile: new, ..inl.clone() }); } }
+        }
+        l.normalize();
+        l
+    }
+}

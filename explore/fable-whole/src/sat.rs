@@ -94,12 +94,20 @@ pub struct Spec {
     pub dirty: bool,
     /// The box repeats every w columns: a strip without ends (only top and bottom are ring).
     pub wrap: bool,
+    /// Allow coal and sand on one belt (rule P8 makes such prints jam; default off).
+    pub mixed: bool,
 }
+
+pub fn env_flag(name: &str) -> bool { std::env::var(name).is_ok() }
 
 pub struct Model {
     pub spec: Spec, pub cnf: Cnf,
-    anchor: Vec<i32>, belt: Vec<[i32; 4]>, node: Vec<i32>, ic: Vec<i32>, ia: Vec<i32>, coal: Vec<i32>, sand: Vec<i32>, out: Vec<i32>,
+    anchor: Vec<i32>, belt: Vec<[i32; 4]>, node: Vec<i32>, ic: Vec<i32>, ia: Vec<i32>, coal: Vec<i32>, sand: Vec<i32>, out: Vec<i32>, empty: Vec<i32>,
 }
+
+/// What a cell holds, for fixing part of a box to a known pattern.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Kind { Empty, Node, Anchor, Covered, Belt(u8) }
 
 impl Model {
     pub fn build(spec: Spec) -> Model {
@@ -138,6 +146,7 @@ impl Model {
             for v in [coal[c], sand[c], out[c]] { f.add(&[-v, isbelt[c]]); }
             f.add(&[-isbelt[c], coal[c], sand[c], out[c]]);
             f.add(&[-out[c], -coal[c]]); f.add(&[-out[c], -sand[c]]);
+            if !spec.mixed { f.add(&[-coal[c], -sand[c]]); }
             for i in 1..r { f.add(&[-rank[c][i], rank[c][i - 1]]); }
             let ring = (!wrap && (x == 0 || x == w - 1)) || y == 0 || y == h - 1;
             if !ring { f.add(&[-ic[c]]); f.add(&[-ia[c]]); }
@@ -215,7 +224,26 @@ impl Model {
             }
             for q in 0..n { f.at_most(&per_node[q].clone(), spec.links); }
         }
-        Model { spec, cnf: f, anchor, belt, node, ic, ia, coal, sand, out }
+        Model { spec, cnf: f, anchor, belt, node, ic, ia, coal, sand, out, empty }
+    }
+
+    pub fn kind(&self, m: &[bool], x: i32, y: i32) -> Kind {
+        let c = (y * self.spec.w + x) as usize;
+        if m[self.anchor[c] as usize] { return Kind::Anchor; }
+        if m[self.node[c] as usize] { return Kind::Node; }
+        for d in 0..4 { if m[self.belt[c][d] as usize] { return Kind::Belt(d as u8); } }
+        if m[self.empty[c] as usize] { Kind::Empty } else { Kind::Covered }
+    }
+
+    pub fn fix(&mut self, x: i32, y: i32, k: Kind) {
+        let c = (y * self.spec.w + x) as usize;
+        match k {
+            Kind::Empty => self.cnf.add(&[self.empty[c]]),
+            Kind::Node => self.cnf.add(&[self.node[c]]),
+            Kind::Anchor => self.cnf.add(&[self.anchor[c]]),
+            Kind::Belt(d) => self.cnf.add(&[self.belt[c][d as usize]]),
+            Kind::Covered => { self.cnf.add(&[-self.anchor[c]]); self.cnf.add(&[-self.empty[c]]); self.cnf.add(&[-self.node[c]]); for d in 0..4 { self.cnf.add(&[-self.belt[c][d]]); } }
+        }
     }
 
     /// Forbid this arrangement of blocks (used when the simulator rejects a candidate).
@@ -274,6 +302,32 @@ pub enum Outcome { Found(Layout, usize), Unsat(usize), Unknown, GaveUp }
 
 /// SAT candidates until one passes the simulator.
 pub fn find(spec: Spec, tries: usize, secs: u64, tag: &str) -> Outcome {
+    let m = Model::build(spec);
+    find_in(m, tries, secs, tag).0
+}
+
+/// The same for a model that already has cells fixed; also returns the SAT model of the answer.
+pub fn find_in(mut m: Model, tries: usize, secs: u64, tag: &str) -> (Outcome, Option<(Model, Vec<bool>)>) {
+    let k = m.spec.k;
+    for t in 0..tries {
+        match m.cnf.solve(tag, secs) {
+            None => return (Outcome::Unknown, None),
+            Some(None) => return (Outcome::Unsat(t), None),
+            Some(Some(model)) => {
+                let mut l = m.decode(&model);
+                let wired = crate::power::wire(&mut l);
+                let v = crate::sim::judge(&l, 500_000);
+                if wired && matches!(&v, Ok(Some(v)) if v.full && v.smelters >= k) { return (Outcome::Found(l, t), Some((m, model))); }
+                if std::env::var("DEBUG").is_ok() { for r in l.render() { eprintln!("{r}"); } eprintln!("wired {wired} {:?}", v); }
+                if wired { m.block(&model); } else { m.block_power(&model); }
+            }
+        }
+    }
+    (Outcome::GaveUp, None)
+}
+
+#[allow(dead_code)]
+fn find_old(spec: Spec, tries: usize, secs: u64, tag: &str) -> Outcome {
     let k = spec.k;
     let mut m = Model::build(spec);
     for t in 0..tries {

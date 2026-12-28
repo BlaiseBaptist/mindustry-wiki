@@ -8,7 +8,7 @@ fn main() {
     let a: Vec<usize> = std::env::args().skip(1).take(3).map(|s| s.parse().unwrap()).collect();
     let (k, w, h) = (a[0], a[1] as i32, a[2] as i32);
     let max: usize = std::env::var("TRIES").ok().and_then(|s| s.parse().ok()).unwrap_or(100000);
-    let spec = sat::Spec { w, h, k, outlets: (k + 7) / 8, links: 10, chain: (w * h) as usize, corner2: std::env::var("CORNER2").is_ok(), dirty: true, wrap: false };
+    let spec = sat::Spec { w, h, k, outlets: (k + 7) / 8, links: 10, chain: (w * h) as usize, corner2: std::env::var("CORNER2").is_ok(), dirty: true, wrap: false, mixed: sat::env_flag("MIXED") };
     let mut m = sat::Model::build(spec);
     let (mut cands, mut sims, mut unwired) = (0usize, 0usize, 0usize);
     let mut seed: u64 = 12345;

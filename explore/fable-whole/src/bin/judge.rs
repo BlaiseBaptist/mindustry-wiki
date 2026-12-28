@@ -15,7 +15,9 @@ fn main() {
         let mut l = Layout::parse(&r, true);
         let wired = power::wire(&mut l);
         let (w, h) = l.dims();
-        match sim::judge(&l, 2_000_000) {
+        let mode = std::env::var("FLOAT").ok();
+        let verdict = match mode.as_deref() { Some("rich") => sim::judge_float(&l, true, 400_000_000), Some(_) => sim::judge_float(&l, false, 1_000_000_000), None => sim::judge(&l, 2_000_000) };
+        match verdict {
             Ok(Some(v)) => {
                 if !v.full { fails += 1; }
                 println!("{} {name}: {w}x{h} area {} cost {} smelters {} wired {wired} | repeats from tick {} every {} : silicon {} coal {} sand {} fault {}",

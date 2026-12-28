@@ -389,3 +389,33 @@ pub fn judge(l: &Layout, limit: u64) -> Result<Option<Verdict>, Reject> {
     let k = l.smelters();
     Ok(Some(Verdict { smelters: k, start: t - lam, period: lam, silicon, coal, sand, fault: st.fault, full: !st.fault && silicon * 40 == k as u64 * lam }))
 }
+
+/// Rule P8: Float timing (the game's), for ever. With `rich` every inlet is offered 25% more than
+/// its smelter uses, so the feed belts fill and stay full; otherwise the exact nominal rates.
+/// Runs until the whole state repeats (Brent) and then requires every smelter to craft at full
+/// Float speed over one period: 69905 crafts every 2796201 ticks. None: no repeat within `limit`.
+pub fn judge_float(l: &Layout, rich: bool, limit: u64) -> Result<Option<Verdict>, Reject> {
+    let mut l2 = l.clone();
+    for i in l2.inlets.iter_mut() { i.num = 0; i.den = 1; }
+    let (mut m, order) = compile_ports(&l2, Timing::Float)?;
+    if rich { for f in m.feeds.iter_mut() { f.num *= 5; f.den *= 4; } }
+    let mut st = m.start(order);
+    let (mut power, mut lam) = (1u64, 0u64);
+    let mut saved = st.clone();
+    let mut t = 0u64;
+    loop {
+        m.tick(&mut st); t += 1; lam += 1;
+        if st == saved { break; }
+        if lam == power { saved = st.clone(); power *= 2; lam = 0; }
+        if t > limit { return Ok(None); }
+    }
+    let (mut silicon, mut coal, mut sand) = (0u64, 0u64, 0u64);
+    for _ in 0..lam {
+        let r = m.tick(&mut st);
+        silicon += r.silicon as u64;
+        for (i, f) in m.feeds.iter().enumerate() { if f.item == 0 { coal += r.taken[i] as u64 } else { sand += r.taken[i] as u64 } }
+    }
+    let k = l.smelters() as u64;
+    let full = !st.fault && (silicon as u128) * 2796201 == (k as u128) * 69905 * (lam as u128);
+    Ok(Some(Verdict { smelters: k as usize, start: t - lam, period: lam, silicon, coal, sand, fault: st.fault, full }))
+}

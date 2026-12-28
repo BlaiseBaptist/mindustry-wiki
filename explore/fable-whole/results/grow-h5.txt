@@ -1,0 +1,36 @@
+period 20x5 with 14 smelters:
+     aaccaacc  a   ca c   
+     <vvvvvv>ss<ussl<u>ss 
+     NssssssNSsruSsrrulSs 
+     sSsSsSssssssssssssss 
+     sDssrrDSsSsSsSsSsSsS 
+     ^DSsl<D^^^^^^^^^^^^^ 
+     a   ca accaaccaaccac 
+  w=40 k=27: candidates failed
+  w=40 k=26: candidates failed
+  w=40 k=25: candidates failed
+  w=40 k=24: candidates failed
+  w=40 k=23: candidates failed
+  w=40 k=22: candidates failed
+  w=40 k=21: candidates failed
+  w=40 k=20: candidates failed
+  w=40 k=19: candidates failed
+  w=40 k=18: candidates failed
+  w=40 k=17: candidates failed
+  w=40 k=16: candidates failed
+  w=40 k=15: candidates failed
+  w=40 k=14: candidates failed
+  w=40 k=13: candidates failed
+  w=40 k=12: candidates failed
+  w=40 k=11: candidates failed
+  w=40 k=10: candidates failed
+  w=40 k=9: candidates failed
+  w=40 k=8: candidates failed
+  w=40 k=7: candidates failed
+  w=40 k=6: candidates failed
+  w=40 k=5: candidates failed
+  w=40 k=4: candidates failed
+  w=40 k=3: candidates failed
+  w=40 k=2: candidates failed
+  w=40 k=1: candidates failed
+base w=40: nothing

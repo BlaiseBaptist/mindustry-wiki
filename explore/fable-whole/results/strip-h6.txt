@@ -115,3 +115,12 @@ h=6 p=16: 13 smelters per period, 7.385 tiles per smelter (3 rejected)
      sSsSsDNSsSsSsDNS 
      ^^^^^DN^^^^^^DD^ 
      acaca  caacac  c 
+h=6 p=17: 14 smelters per period, 7.286 tiles per smelter (0 rejected)
+     aac caca caacac c 
+     vvvuvvvvuvvvvvvuv 
+     sssussssussssssus 
+     sSs.SsSsuSsSsSsuS 
+     .ssssNssssssDssss 
+     NSsSsDSsSsSsDSsSs 
+     >uD^^D^^^^^^D^^^^ 
+     ca ac cacaca acac 

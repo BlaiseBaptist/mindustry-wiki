@@ -1,0 +1,10 @@
+h=7 p=8: 7 smelters per period, 8.000 tiles per smelter (0 rejected)
+     ccaacaca 
+     v>DD<vvv 
+     s.DDNsss 
+     sssssSsS 
+     DSsSsDss 
+     DssssDSs 
+     DSsSsDur 
+     D^^^^Du< 
+      caca ac 
