@@ -1,4 +1,8 @@
+mod cell;
+mod game;
+mod side;
 mod model;
+mod strip;
 mod density;
 mod brute;
 mod table;
@@ -17,6 +21,11 @@ fn usage() -> ! {
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
+    if a.get(1).map_or(false, |s| s == "periodic") {
+        // window periodic <seconds> [seed]
+        side::hunt_periodic(a[2].parse().unwrap(), a.get(3).map_or(1, |v| v.parse().unwrap()));
+        return;
+    }
     if a.len() < 3 {
         usage()
     }
@@ -31,6 +40,38 @@ fn main() {
             let w: usize = a[2].parse().unwrap();
             let cert = a.iter().position(|s| s == "--cert").map(|i| a[i + 1].clone());
             density::density(Opts { w, noleak }, cert);
+        }
+        "strip" => {
+            let power = !a.iter().any(|s| s == "--nopower");
+            strip::run(cell::Opt { noback: a.iter().any(|s| s == "--noback"), w: a[2].parse().unwrap(), noleak, power, flip: !a.iter().any(|s| s == "--draw") });
+        }
+        "lengths" => {
+            let power = !a.iter().any(|s| s == "--nopower");
+            strip::lengths(cell::Opt { noback: a.iter().any(|s| s == "--noback"), w: a[2].parse().unwrap(), noleak, power, flip: true }, a[3].parse().unwrap());
+        }
+        // window side <file> [ticks]: layouts separated by blank lines
+        "side" => {
+            let t = std::fs::read_to_string(&a[2]).unwrap();
+            let ticks = a.get(3).map_or(20000, |v| v.parse().unwrap());
+            for (i, b) in t.split("\n\n").enumerate() {
+                let rows: Vec<String> = b.lines().filter(|r| !r.is_empty() && !r.starts_with("//")).map(|r| r.to_string()).collect();
+                if !rows.is_empty() {
+                    side::study(&format!("layout {}", i + 1), &rows, ticks);
+                }
+            }
+        }
+        // window hunt <file> <seconds>: random belts, items and rates
+        "hunt" => {
+            let t = std::fs::read_to_string(&a[2]).unwrap();
+            let secs: f64 = a[3].parse().unwrap();
+            for b in t.split("\n\n") {
+                let rows: Vec<String> = b.lines().filter(|r| !r.is_empty() && !r.starts_with("//")).map(|r| r.to_string()).collect();
+                if !rows.is_empty() {
+                    println!("== {}", rows.join(" / "));
+                    side::search(&rows, side::Outside::Burst, secs, 1);
+                    side::search(&rows, side::Outside::Belt, secs, 2);
+                }
+            }
         }
         "check" => density::check(&a[2]),
         "table" => table::table(&a[2], a.get(3).map_or(40, |v| v.parse().unwrap())),

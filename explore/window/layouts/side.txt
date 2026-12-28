@@ -1,0 +1,17 @@
+// control: the 7x2 print known to work in the game
+}##.##{
+}##v##{
+
+// the 6.75 pattern, one period and its left end
+}##^V##^V.
+.########.
+.A}##AA##{
+
+// two periods
+}##^V##^V}##^V##^V.
+.########.########.
+.A}##AA##{A}##AA##{
+
+// one smelter behind an inlet of the next
+}##}##.
+}##v##{
