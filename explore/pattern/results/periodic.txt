@@ -1,0 +1,13 @@
+12 cells to try
+PERIODIC h=3 p=7 s=3 density 7.000: none
+PERIODIC h=4 p=7 s=4 density 7.000: none
+PERIODIC h=5 p=7 s=5 density 7.000: none
+PERIODIC h=6 p=7 s=6 density 7.000: none
+PERIODIC h=3 p=12 s=5 density 7.200: none
+PERIODIC h=4 p=9 s=5 density 7.200: none
+PERIODIC h=6 p=6 s=5 density 7.200: none
+PERIODIC h=3 p=14 s=6 density 7.000: none
+PERIODIC h=5 p=10 s=7 density 7.143: none
+PERIODIC h=4 p=11 s=6 density 7.333: none
+PERIODIC h=4 p=14 s=8 density 7.000: none
+PERIODIC h=4 p=13 s=7 density 7.429: none

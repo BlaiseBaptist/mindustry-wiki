@@ -1,0 +1,13 @@
+SCAN k=5 area 32: none found in shapes [(2, 16), (4, 8), (8, 4), (16, 2)]
+SCAN k=5 area 33: none found in shapes [(3, 11), (11, 3)]
+SCAN k=5 area 34: none found in shapes [(2, 17), (17, 2)]
+SCAN k=6 area 38: none found in shapes [(2, 19), (19, 2)]
+SCAN k=6 area 39: none found in shapes [(3, 13), (13, 3)]
+SCAN k=6 area 40: none found in shapes [(2, 20), (4, 10), (5, 8), (8, 5), (10, 4), (20, 2)]
+SCAN k=6 area 41: none found in shapes []
+SCAN k=7 area 44: none found in shapes [(2, 22), (4, 11), (11, 4), (22, 2)]
+SCAN k=7 area 45: none found in shapes [(3, 15), (5, 9), (9, 5), (15, 3)]
+SCAN k=7 area 46: none found in shapes [(2, 23), (23, 2)]
+SCAN k=7 area 47: none found in shapes []
+SCAN k=7 best area 48 (all orders run: true)
+SCAN k=3: areas 20, 21 none; k=4: areas 26, 27 none (same command)

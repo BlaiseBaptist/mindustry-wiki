@@ -1,0 +1,100 @@
+Legend, left: > ^ < v conveyor, r u l d titanium, S/s smelter, N node. Right: C coal inlet, A sand inlet, O outlet, - other belt, # smelter.
+Inlets are fed from outside across the edge they sit on: from behind where the belt's back faces out, else from the side.
+
+== column k=4 (2 x 7k/2; one period = 7 rows, 2 smelters): k=4 box 2x14 area 28 cost 246 violations Check { dead: 0, contaminated: 0, unfed: 0, no_out: 0, unpowered: 0, bad_inlet: 0, overloaded_node: 0, notes: [] }
+  vv   AC
+  ss   ##
+  Ss   ##
+  <N   ON
+  ss   ##
+  Ss   ##
+  ^^   AC
+  vv   AC
+  ss   ##
+  Ss   ##
+  <N   ON
+  ss   ##
+  Ss   ##
+  ^^   AC
+  grid -> node Some((1, 3)); N(1, 3)->S(0, 8)
+
+== column k=5 (odd tail): k=5 box 2x18 area 36 cost 312 violations Check { dead: 0, contaminated: 0, unfed: 0, no_out: 0, unpowered: 0, bad_inlet: 0, overloaded_node: 0, notes: [] }
+  <N   ON
+  ss   ##
+  Ss   ##
+  ^^   AC
+  vv   AC
+  ss   ##
+  Ss   ##
+  <N   ON
+  ss   ##
+  Ss   ##
+  ^^   AC
+  vv   AC
+  ss   ##
+  Ss   ##
+  <N   ON
+  ss   ##
+  Ss   ##
+  ^^   AC
+  grid -> node Some((1, 10)); N(1, 10)->S(0, 4) N(1, 10)->S(0, 15)
+
+== slabs k=6 (7 x k): k=6 box 7x6 area 42 cost 365 violations Check { dead: 0, contaminated: 0, unfed: 0, no_out: 0, unpowered: 0, bad_inlet: 0, overloaded_node: 0, notes: [] }
+  >ssuss<   C##O##C
+  >SsuSs<   A##-##A
+  >ssuss<   C##-##C
+  >SsuSs<   A##-##A
+  >ssNss<   C##N##C
+  >SsdSs<   A##O##A
+  grid -> node Some((3, 1)); N(3, 1)->S(1, 2) N(3, 1)->S(4, 2) N(3, 1)->S(1, 4) N(3, 1)->S(4, 4)
+
+== band3 k=4 (3 x 2.5k): k=4 box 10x3 area 30 cost 248 violations Check { dead: 0, contaminated: 0, unfed: 0, no_out: 0, unpowered: 0, bad_inlet: 0, overloaded_node: 0, notes: [] }
+  ss^ssss^ss   ##O####O##
+  Ss^SsSs^Ss   ##-####-##
+  ^^N^^^^N^^   ACNACACNAC
+  grid -> node Some((2, 0)); N(2, 0)->N(7, 0) N(7, 0)->N(2, 0) N(7, 0)->S(0, 1) N(2, 0)->S(3, 1) N(7, 0)->S(5, 1) N(2, 0)->S(8, 1)
+
+== band6 k=8 (6 x 1.25k): k=8 box 10x6 area 60 cost 482 violations Check { dead: 0, contaminated: 0, unfed: 0, no_out: 0, unpowered: 0, bad_inlet: 0, overloaded_node: 0, notes: [] }
+  vv^vvvv^vv   ACOACACOAC
+  ss^ssss^ss   ##-####-##
+  Ss^SsSs^Ss   ##-####-##
+  ssNssssNss   ##N####N##
+  SsvSsSsvSs   ##-####-##
+  ^^v^^^^v^^   ACOACACOAC
+  grid -> node Some((2, 2)); N(2, 2)->N(7, 2) N(7, 2)->N(2, 2) N(7, 2)->S(0, 3) N(2, 2)->S(3, 3) N(7, 2)->S(5, 3) N(2, 2)->S(8, 3)
+
+== edge band, 6 smelters per outlet: k=12 box 26x5 area 130 cost 820 violations Check { dead: 0, contaminated: 0, unfed: 0, no_out: 0, unpowered: 0, bad_inlet: 0, overloaded_node: 0, notes: [] }
+  ..N....N....N....N....N....   ..N....N....N....N....N....
+  rrrrrrrrrrrrdrrrrrrrrrrrrd.   --------------------------.
+  ssssssssssssdssssssssssssd.   ############-############-.
+  SsSsSsSsSsSsdSsSsSsSsSsSsd.   ############-############-.
+  ^^^^^^^^^^^^d^^^^^^^^^^^^d.   ACACACACACACOACACACACACACO.
+  grid -> node Some((7, 4)); N(7, 4)->N(2, 4) N(2, 4)->N(7, 4) N(7, 4)->N(12, 4) N(12, 4)->N(7, 4) N(12, 4)->N(17, 4) N(17, 4)->N(12, 4) N(17, 4)->N(22, 4) N(22, 4)->N(17, 4) N(2, 4)->S(0, 1) N(2, 4)->S(2, 1) N(2, 4)->S(4, 1) N(12, 4)->S(6, 1) N(7, 4)->S(8, 1) N(17, 4)->S(10, 1) N(12, 4)->S(13, 1) N(22, 4)->S(15, 1) N(22, 4)->S(17, 1) N(17, 4)->S(19, 1) N(22, 4)->S(21, 1) N(17, 4)->S(23, 1)
+
+== frame 24x24 (same construction as 128x128): k=34 box 24x24 area 576 cost 2342 violations Check { dead: 0, contaminated: 0, unfed: 0, no_out: 0, unpowered: 0, bad_inlet: 0, overloaded_node: 0, notes: [] }
+  uvvvvvvvvvvuvvvvvvvvvvvv   OACACACACACOACACACACACAC
+  ussssssssssussssssssssss   -##########-############
+  uSsSsSsSsSsuSsSsSsSsSsSs   -##########-############
+  ullllllllllullllllllllll   ------------------------
+  .N....N....N....N....N..   .N....N....N....N....N..
+  >ssd....................   C##-....................
+  >Ssd...............Nrrrr   A##-...............N---O
+  >ssdN...............uss<   C##-N...............-##C
+  >Ssd................uSs<   A##-................-##A
+  >ssd................uss<   C##-................-##C
+  >Ssd................uSs<   A##-................-##A
+  >ssd...............Nuss<   C##-...............N-##C
+  >SsdN...............uSs<   A##-N...............-##A
+  >ssd................uss<   C##-................-##C
+  >Ssd................uSs<   A##-................-##A
+  >ssd................uss<   C##-................-##C
+  >Ssd...............NuSs<   A##-...............N-##A
+  llllN...............uss<   O---N...............-##C
+  ....................uSs<   ....................-##A
+  ..N....N....N....N....N.   ..N....N....N....N....N.
+  rrrrrrrrrrrrdrrrrrrrrrrd   ------------------------
+  ssssssssssssdssssssssssd   ############-##########-
+  SsSsSsSsSsSsdSsSsSsSsSsd   ############-##########-
+  ^^^^^^^^^^^^d^^^^^^^^^^d   ACACACACACACOACACACACACO
+  grid -> node Some((17, 4)); N(17, 4)->N(12, 4) N(12, 4)->N(17, 4) N(17, 4)->N(22, 4) N(22, 4)->N(17, 4) N(17, 4)->N(19, 7) N(19, 7)->N(17, 4) N(12, 4)->N(7, 4) N(7, 4)->N(12, 4) N(19, 7)->N(19, 12) N(19, 12)->N(19, 7) N(7, 4)->N(2, 4) N(2, 4)->N(7, 4) N(7, 4)->N(4, 6) N(4, 6)->N(7, 4) N(19, 12)->N(19, 17) N(19, 17)->N(19, 12) N(4, 6)->N(4, 11) N(4, 11)->N(4, 6) N(19, 17)->N(16, 19) N(16, 19)->N(19, 17) N(19, 17)->N(21, 19) N(21, 19)->N(19, 17) N(4, 11)->N(4, 16) N(4, 16)->N(4, 11) N(16, 19)->N(11, 19) N(11, 19)->N(16, 19) N(4, 16)->N(1, 19) N(1, 19)->N(4, 16) N(4, 16)->N(6, 19) N(6, 19)->N(4, 16) N(2, 4)->S(0, 1) N(2, 4)->S(2, 1) N(4, 6)->S(4, 1) N(12, 4)->S(6, 1) N(2, 4)->S(8, 1) N(7, 4)->S(10, 1) N(12, 4)->S(13, 1) N(22, 4)->S(15, 1) N(22, 4)->S(17, 1) N(19, 7)->S(19, 1) N(22, 4)->S(21, 1) N(19, 12)->S(21, 7) N(19, 7)->S(21, 9) N(19, 12)->S(21, 11) N(21, 19)->S(21, 13) N(16, 19)->S(21, 15) N(21, 19)->S(22, 21) N(19, 17)->S(20, 21) N(16, 19)->S(18, 21) N(11, 19)->S(16, 21) N(11, 19)->S(14, 21) N(6, 19)->S(12, 21) N(6, 19)->S(9, 21) N(1, 19)->S(7, 21) N(1, 19)->S(5, 21) N(4, 16)->S(3, 21) N(1, 19)->S(1, 21) N(4, 11)->S(1, 15) N(4, 11)->S(1, 13) N(4, 6)->S(1, 11) N(2, 4)->S(1, 9) N(7, 4)->S(1, 7)
+

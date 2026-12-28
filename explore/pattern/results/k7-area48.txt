@@ -1,0 +1,19 @@
+== scan k=7 area 48: k=7 box 4x12 area 48 cost 418 violations Check { dead: 0, contaminated: 0, unfed: 0, no_out: 0, unpowered: 0, bad_inlet: 0, overloaded_node: 0, notes: [] }
+  vvdv   ACAC
+  ssss   ####
+  SsSs   ####
+  <ss>   O##O
+  >Ss<   A##C
+  Nss<   N##C
+  >Ss>   A##O
+  >ss<   A##C
+  lSs>   O##O
+  ssss   ####
+  SsSs   ####
+  ^u^^   ACAC
+  grid -> node Some((0, 6)); N(0, 6)->S(0, 1) N(0, 6)->S(2, 1) N(0, 6)->S(1, 3) N(0, 6)->S(1, 7) N(0, 6)->S(0, 9) N(0, 6)->S(2, 9)
+  order 0: RUNS cycle from tick 335 period 80 : silicon 14 coal 14 sand 28 per period (need 14 14 28)
+  order 1: RUNS cycle from tick 335 period 80 : silicon 14 coal 14 sand 28 per period (need 14 14 28)
+  order 2: RUNS cycle from tick 335 period 80 : silicon 14 coal 14 sand 28 per period (need 14 14 28)
+  order 3: RUNS cycle from tick 335 period 80 : silicon 14 coal 14 sand 28 per period (need 14 14 28)
+SCAN k=7 best area 48 (all orders run: true)

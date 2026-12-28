@@ -1,0 +1,48 @@
+{
+  "inlets": [
+    {
+      "from": "west",
+      "item": "coal",
+      "rate": 1.5,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "from": "east",
+      "item": "sand",
+      "rate": 3.0,
+      "x": 1,
+      "y": 0
+    }
+  ],
+  "name": "k01-2x3-exact: 1 smelters, 2x3",
+  "nodes": [
+    [
+      0,
+      2
+    ]
+  ],
+  "outlets": [
+    {
+      "side": "south",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "tiles": [
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "block": "power-node",
+      "links": [],
+      "rot": 0,
+      "x": 0,
+      "y": 2
+    }
+  ],
+  "want": 1.5
+}

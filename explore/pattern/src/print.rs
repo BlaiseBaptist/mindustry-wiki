@@ -1,0 +1,312 @@
+//! Prints as text, power links, automatic outlets, JSON in the format of
+//! tests/fixtures/banks, and the acceptance test used by the searches.
+//!
+//! Text, rows from the top: S/s smelter (S lower left), N node, > ^ < v conveyor,
+//! r u l d titanium, 0 1 2 3 armored (rot 0..3), U unset unloader, C coal, A sand,
+//! Q silicon unloader, c a q sorters (coal, sand, silicon), i j k inverted sorters
+//! (coal, sand, silicon), O overflow gate, G underflow gate, R router, J junction,
+//! P phase conveyor, B bridge conveyor, . empty. Bridge links are given apart.
+use crate::blocks::*;
+use std::collections::HashMap;
+
+#[derive(Clone, Debug)]
+pub struct Print {
+    pub w: i32,
+    pub h: i32,
+    pub tiles: Vec<Tile>,
+    pub inlets: Vec<Inlet>,
+    pub outlets: Vec<Outlet>,
+    pub links: Vec<Vec<usize>>, // per tile: tiles its laser links reach
+    pub grid: usize,            // tile index of the grid's node
+    pub power: Vec<bool>,
+}
+
+pub fn kind(c: char) -> Option<(K, u8)> {
+    let belt = |s, a| K::Belt { speed: s, armored: a };
+    Some(match c {
+        '>' => (belt(0, false), 0),
+        '^' => (belt(0, false), 1),
+        '<' => (belt(0, false), 2),
+        'v' => (belt(0, false), 3),
+        'r' => (belt(1, false), 0),
+        'u' => (belt(1, false), 1),
+        'l' => (belt(1, false), 2),
+        'd' => (belt(1, false), 3),
+        '0'..='3' => (belt(1, true), c as u8 - b'0'),
+        'N' => (K::Node, 0),
+        'U' => (K::Unloader(3), 0),
+        'C' => (K::Unloader(COAL), 0),
+        'A' => (K::Unloader(SAND), 0),
+        'Q' => (K::Unloader(SIL), 0),
+        'c' => (K::Sorter { item: COAL, inv: false }, 0),
+        'a' => (K::Sorter { item: SAND, inv: false }, 0),
+        'q' => (K::Sorter { item: SIL, inv: false }, 0),
+        'i' => (K::Sorter { item: COAL, inv: true }, 0),
+        'j' => (K::Sorter { item: SAND, inv: true }, 0),
+        'k' => (K::Sorter { item: SIL, inv: true }, 0),
+        'O' => (K::Gate { under: false }, 0),
+        'G' => (K::Gate { under: true }, 0),
+        'R' => (K::Router, 0),
+        'J' => (K::Junction, 0),
+        'P' => (K::Phase, 0),
+        'B' => (K::Bridge, 0),
+        'S' => (K::Smelter, 0),
+        _ => return None,
+    })
+}
+
+pub fn letter(t: &Tile) -> char {
+    for c in ">^<vruld0123NUCAQcaqijkOGRJPBS".chars() {
+        if kind(c) == Some((t.k, t.rot)) {
+            return c;
+        }
+    }
+    '?'
+}
+
+pub fn name(k: K) -> (&'static str, u32) {
+    match k {
+        K::Smelter => ("silicon-smelter", 55),
+        K::Node => ("power-node", 8),
+        K::Belt { armored: true, .. } => ("armored-conveyor", 3),
+        K::Belt { speed: 0, .. } => ("conveyor", 1),
+        K::Belt { .. } => ("titanium-conveyor", 3),
+        K::Unloader(_) => ("unloader", 55),
+        K::Sorter { inv: false, .. } => ("sorter", 4),
+        K::Sorter { .. } => ("inverted-sorter", 4),
+        K::Gate { under: false } => ("overflow-gate", 6),
+        K::Gate { .. } => ("underflow-gate", 6),
+        K::Router => ("router", 3),
+        K::Junction => ("junction", 3),
+        K::Phase => ("phase-conveyor", 32),
+        K::Bridge => ("bridge-conveyor", 12),
+        K::Sink => ("sink", 0),
+    }
+}
+pub const ITEM: [&str; 3] = ["sand", "coal", "silicon"];
+pub const SIDE: [&str; 4] = ["east", "north", "west", "south"];
+
+fn reach(n: i32, s: i32, size: i32) -> i32 {
+    let c = 2 * n + 1;
+    (2 * s - c).max(0) + (c - (2 * s + 2 * size)).max(0)
+}
+/// Laser range: less than 6 tiles from the node's centre to the target's edge.
+pub fn in_range(n: &Tile, t: &Tile) -> bool {
+    let (a, b) = (reach(n.x, t.x, size(t.k)), reach(n.y, t.y, size(t.k)));
+    a * a + b * b < 144
+}
+fn touches(a: &Tile, b: &Tile) -> bool {
+    let gx = (b.x - (a.x + size(a.k))).max(a.x - (b.x + size(b.k)));
+    let gy = (b.y - (a.y + size(a.k))).max(a.y - (b.y + size(b.k)));
+    (gx == 0 && gy < 0) || (gy == 0 && gx < 0)
+}
+
+impl Print {
+    pub fn parse(rows: &[String], bridges: &[((i32, i32), (i32, i32))], inlets: Vec<Inlet>) -> Print {
+        let h = rows.len() as i32;
+        let w = rows[0].chars().count() as i32;
+        let mut tiles = vec![];
+        let map: HashMap<_, _> = bridges.iter().copied().collect();
+        for (r, row) in rows.iter().enumerate() {
+            for (x, c) in row.chars().enumerate() {
+                if let Some((k, rot)) = kind(c) {
+                    let p = (x as i32, h - 1 - r as i32);
+                    tiles.push(Tile { k, x: p.0, y: p.1, rot, to: map.get(&p).copied() });
+                }
+            }
+        }
+        Print::build(w, h, tiles, inlets)
+    }
+
+    /// Smelters first (the order matters for races), then the rest as given.
+    pub fn build(w: i32, h: i32, mut tiles: Vec<Tile>, inlets: Vec<Inlet>) -> Print {
+        tiles.sort_by_key(|t| t.k != K::Smelter);
+        let n = tiles.len();
+        let mut p = Print { w, h, tiles, inlets, outlets: vec![], links: vec![vec![]; n], grid: 0, power: vec![false; n] };
+        p.auto_outlets();
+        p.auto_power();
+        p
+    }
+
+    pub fn k(&self) -> usize {
+        self.tiles.iter().filter(|t| t.k == K::Smelter).count()
+    }
+    pub fn cost(&self) -> u32 {
+        self.tiles.iter().map(|t| name(t.k).1).sum()
+    }
+
+    /// One outside belt per edge smelter, on a tile side no inlet uses, plus belts that
+    /// point out of the box.
+    pub fn auto_outlets(&mut self) {
+        self.outlets.clear();
+        for t in &self.tiles {
+            if t.k == K::Smelter {
+                let sides = [(t.x, -1, 3u8), (t.x + 1, -1, 3), (t.x, self.h, 1), (t.x + 1, self.h, 1), (-1, t.y, 2), (-1, t.y + 1, 2), (self.w, t.y, 0), (self.w, t.y + 1, 0)];
+                // The first free edge tile that touches the smelter from outside.
+                let free = sides.iter().find(|&&(x, y, s)| {
+                    let (ix, iy) = (x - DX[s as usize], y - DY[s as usize]);
+                    ix >= t.x && iy >= t.y && ix < t.x + 2 && iy < t.y + 2 && !self.inlets.iter().any(|i| (i.x, i.y, i.from) == (ix, iy, s))
+                });
+                if let Some(&(x, y, s)) = free {
+                    self.outlets.push(Outlet { x: x - DX[s as usize], y: y - DY[s as usize], side: s });
+                }
+            } else if let K::Belt { .. } = t.k {
+                let (x, y) = (t.x + DX[t.rot as usize], t.y + DY[t.rot as usize]);
+                if x < 0 || y < 0 || x >= self.w || y >= self.h {
+                    self.outlets.push(Outlet { x: t.x, y: t.y, side: t.rot });
+                }
+            }
+        }
+    }
+
+    /// Links: free touches first, then a tree of lasers, at most 10 per node with the grid's.
+    pub fn auto_power(&mut self) -> bool {
+        let n = self.tiles.len();
+        let nodes: Vec<usize> = (0..n).filter(|&i| self.tiles[i].k == K::Node).collect();
+        let users: Vec<usize> = (0..n).filter(|&i| self.tiles[i].k == K::Smelter || self.tiles[i].k == K::Phase && self.tiles[i].to.is_some()).collect();
+        let mut best = 0;
+        for &g in &nodes {
+            let mut links = vec![vec![]; n];
+            let mut on = vec![false; n];
+            let mut count = vec![0; n];
+            count[g] = 1;
+            on[g] = true;
+            loop {
+                // spread through touches (node with anything powered)
+                let mut more = true;
+                while more {
+                    more = false;
+                    for &a in &nodes {
+                        for &b in nodes.iter().chain(&users) {
+                            if on[a] != on[b] && a != b && touches(&self.tiles[a], &self.tiles[b]) {
+                                on[a] = true;
+                                on[b] = true;
+                                more = true;
+                            }
+                        }
+                    }
+                }
+                // a laser: from an unpowered node to a powered user (a bridge), then node to node,
+                // then the powered node with most room to an unpowered user
+                let mut pick: Option<(i32, usize, usize)> = None;
+                for &a in &nodes {
+                    if count[a] >= 10 {
+                        continue;
+                    }
+                    for &b in nodes.iter().chain(&users) {
+                        if on[a] == on[b] || !in_range(&self.tiles[a], &self.tiles[b]) {
+                            continue;
+                        }
+                        let nn = self.tiles[b].k == K::Node;
+                        if nn && count[b] >= 10 {
+                            continue;
+                        }
+                        if !on[a] && !nn || nn || on[a] {
+                            let s = if !nn && !on[a] { 0 } else if nn { 20 } else {
+                                let others = nodes.iter().filter(|&&m| m != a && count[m] < 10 && in_range(&self.tiles[m], &self.tiles[b])).count() as i32;
+                                40 + count[a] as i32 + 20 * others
+                            };
+                            if pick.map_or(true, |p| s < p.0) {
+                                pick = Some((s, a, b));
+                            }
+                        }
+                    }
+                }
+                let Some((_, a, b)) = pick else { break };
+                links[a].push(b);
+                count[a] += 1;
+                if self.tiles[b].k == K::Node {
+                    links[b].push(a);
+                    count[b] += 1;
+                }
+                on[a] = true;
+                on[b] = true;
+            }
+            let got = users.iter().filter(|&&u| on[u]).count() + 1;
+            if got > best {
+                best = got;
+                self.links = links;
+                self.grid = g;
+                self.power = on;
+            }
+            if got == users.len() + 1 {
+                return true;
+            }
+        }
+        false
+    }
+    pub fn all_power(&self) -> bool {
+        (0..self.tiles.len()).all(|i| self.power[i] || !(self.tiles[i].k == K::Smelter || self.tiles[i].k == K::Phase && self.tiles[i].to.is_some()))
+    }
+
+    pub fn rows(&self) -> Vec<String> {
+        let mut g = vec![vec!['.'; self.w as usize]; self.h as usize];
+        for t in &self.tiles {
+            for dy in 0..size(t.k) {
+                for dx in 0..size(t.k) {
+                    g[(self.h - 1 - t.y - dy) as usize][(t.x + dx) as usize] = if size(t.k) == 2 && (dx, dy) != (0, 0) { 's' } else { letter(t) };
+                }
+            }
+        }
+        g.into_iter().map(|r| r.into_iter().collect()).collect()
+    }
+
+    /// Exact inlet rates: all inlets of an item full (30/s) but the last.
+    pub fn rates(&self) -> Vec<f64> {
+        let k = self.k() as f64;
+        let mut left = [3.0 * k, 1.5 * k];
+        self.inlets.iter().map(|i| {
+            let r = left[i.item as usize].min(30.0);
+            left[i.item as usize] -= r;
+            r
+        }).collect()
+    }
+    /// What each inlet can carry at most: 30/s on a phase conveyor, 11/s otherwise.
+    pub fn caps(&self) -> Vec<f64> {
+        self.inlets.iter().map(|i| if self.tiles.iter().any(|t| t.k == K::Phase && (t.x, t.y) == (i.x, i.y)) { 30.0 } else { 11.0 }).collect()
+    }
+    /// P10: the least number of inlets, each within its block's capacity.
+    pub fn legal_inlets(&self) -> bool {
+        let k = self.k();
+        let n = |it| self.inlets.iter().filter(|i| i.item == it).count();
+        n(COAL) == k.div_ceil(20) && n(SAND) == k.div_ceil(10) && self.rates().iter().zip(self.caps()).all(|(r, c)| *r <= c)
+    }
+    pub fn sim(&self, rates: &[f64]) -> Sim {
+        Sim::new(&self.tiles, &self.inlets, &self.outlets, &self.power, rates)
+    }
+    /// Silicon delivered in `n` ticks after `warm` ticks; None on a wrong item.
+    pub fn made(&self, rates: &[f64], warm: u32, n: u32) -> Option<u64> {
+        let mut s = self.sim(rates);
+        s.run(warm);
+        let a = s.sold;
+        s.run(n);
+        if s.fault { None } else { Some(s.sold - a) }
+    }
+
+    pub fn json(&self, title: &str, rates: &[f64]) -> String {
+        use serde_json::json;
+        let tiles: Vec<_> = self.tiles.iter().enumerate().map(|(i, t)| {
+            let mut o = json!({"block": name(t.k).0, "x": t.x, "y": t.y, "rot": t.rot});
+            match t.k {
+                K::Node => o["links"] = json!(self.links[i].iter().map(|&j| [self.tiles[j].x, self.tiles[j].y]).collect::<Vec<_>>()),
+                K::Unloader(it) if it < 3 => o["item"] = json!(ITEM[it as usize]),
+                K::Sorter { item, .. } => o["item"] = json!(ITEM[item as usize]),
+                _ => {}
+            }
+            if let Some((x, y)) = t.to {
+                o["to"] = json!([x, y]);
+            }
+            o
+        }).collect();
+        let g = &self.tiles[self.grid];
+        let j = json!({
+            "name": title,
+            "tiles": tiles,
+            "inlets": self.inlets.iter().zip(rates).map(|(i, r)| json!({"item": ITEM[i.item as usize], "x": i.x, "y": i.y, "from": SIDE[i.from as usize], "rate": r})).collect::<Vec<_>>(),
+            "outlets": self.outlets.iter().map(|o| json!({"x": o.x, "y": o.y, "side": SIDE[o.side as usize]})).collect::<Vec<_>>(),
+            "nodes": [[g.x, g.y]],
+            "want": 1.5 * self.k() as f64
+        });
+        serde_json::to_string_pretty(&j).unwrap()
+    }
+}

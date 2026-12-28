@@ -1,0 +1,65 @@
+{
+  "inlets": [
+    {
+      "from": "west",
+      "item": "coal",
+      "rate": 11.0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "from": "south",
+      "item": "sand",
+      "rate": 11.0,
+      "x": 3,
+      "y": 0
+    }
+  ],
+  "name": "k02-2x5-full: 2 smelters, 5x2",
+  "nodes": [
+    [
+      2,
+      1
+    ]
+  ],
+  "outlets": [
+    {
+      "side": "south",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "side": "south",
+      "x": 4,
+      "y": 0
+    }
+  ],
+  "tiles": [
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 3,
+      "y": 0
+    },
+    {
+      "block": "power-node",
+      "links": [],
+      "rot": 0,
+      "x": 2,
+      "y": 1
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 2,
+      "y": 0
+    }
+  ],
+  "want": 3.0
+}
