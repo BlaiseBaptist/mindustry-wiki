@@ -1,75 +1,60 @@
-INTERIM (search for clean k=4 cost still running)
+UNFINISHED (session handed over; one search was still running, see "Unfinished")
 # Banks of smelters: smallest single prints running k smelters (exploration, no proofs)
-Code and data: explore/ (README.md there has commands, rules as implemented, every prune). Tile
-lists in tile order with links and ports: explore/layouts/*-tiles.txt (`banks check` output).
-Simulator: Rust copy of model/Machine.bend's tick, many feeds/sinks. `node explore/validate.mjs`:
-"18 as expected, 0 not" = 17 recorded traces match bit for bit every tick; the 18th ("powered by
-the source") differs exactly as the Bend model does. Search timing: Nominal, as asked.
+Proved: nothing (no Bend or Lean used). Computed: everything below, with explore/ (README.md there:
+commands, the rules as implemented, every prune). Tile lists with links/ports: explore/layouts/*-tiles.txt.
+Simulator = Rust copy of model/Machine.bend's tick, many feeds/sinks. `node explore/validate.mjs` prints
+"18 as expected, 0 not": 17 recorded traces match bit for bit on every tick, the 18th ("powered by the
+source") differs exactly as the Bend model does. Search timing: Nominal.
 
-## 1. Exact search (exhaustive under assumptions A1, A2, 4 tile orders; see explore/README.md)
-Rows from the top; > ^ < v conveyors, S/s smelter, N node. Rot 0 E,1 N,2 W,3 S. Smelters listed first.
-| k | area | cost | print | lower areas |
-|---|------|------|-------|-------------|
-| 1 | 4x2=8 | 66 | `>ssN` / `>Ss>` | 8 = 6k+2, minimal |
-| 2 | 7x2=14 | 123 | `>ssNss<` / `>SsvSs<` | 14 = 6k+2; cost 123 is the least any print can cost |
-| 3 | 3x7=21 | 181 | `>ss`/`>Ss`/`ss>`/`Ss<`/`^N>`/`>ss`/`>Ss` | area 20: no print passes even the static checks |
-| 4 | 3x9=27 | 238 | `ss<`/`Ss<`/`<ss`/`>Ss`/`vN^`/`ss<`/`Ss>`/`>ss`/`>Ss` | area 26: none; 27 is the bound |
-All periodic from tick 120 (k=1: 108), period 40, k silicon per 40 ticks. Cost is the minimum at
-that area (phase 2 tried every speed/inlet/feed/order choice up to the best cost).
-k=2 tiles: smelter (1,0),(4,0); conveyor (0,0)r0 (3,0)r3 (6,0)r2 (0,1)r0 (6,1)r2; node (3,1) no links,
-grid on it. Inlets coal (0,0), sand (0,1), coal (6,0), sand (6,1), all fed from behind; outlet (3,0) south.
-k=3, k=4: full tile lists, links (one node, links to the two smelters it does not touch), feed sides
-and outlets in explore/layouts/search-k3.txt and search-k4.txt.
+## 1. Exact search (exhaustive under A1, A2 and 4 tile orders, see section 4)
+Rows top first; > ^ < v conveyor, S/s smelter, N node. All periodic from tick <=120, period 40, k per 40 ticks.
+| k | area | cost | print | why smaller fails |
+|---|------|------|-------|---|
+| 1 | 4x2=8 | 66 | `>ssN`/`>Ss>` | 8 = 6k+2 |
+| 2 | 7x2=14 | 123 | `>ssNss<`/`>SsvSs<` | 14 = 6k+2; 123 = least any print can cost |
+| 3 | 3x7=21 | 181 | `>ss`/`>Ss`/`ss>`/`Ss<`/`^N>`/`>ss`/`>Ss` | area 20: no structure passes static checks |
+| 4 | 3x9=27 | 238 | `ss<`/`Ss<`/`<ss`/`>Ss`/`vN^`/`ss<`/`Ss>`/`>ss`/`>Ss` | area 26: none |
+Cost = minimum at that area (every speed/inlet/feed/order choice up to it). k=2 tiles: smelters (1,0),(4,0);
+conveyors (0,0)r0 (3,0)r3 (6,0)r2 (0,1)r0 (6,1)r2; node (3,1), no links, grid on it; inlets coal (0,0),
+sand (0,1), coal (6,0), sand (6,1), fed from behind; outlet (3,0) south. k=3,4: layouts/k3-tiles.txt, k4-tiles.txt.
+**Caveat.** The k=3 and k=4 optima work only by an exact phase lock: a smelter's exit list contains
+another smelter's inlet belt, which under Nominal is never open when silicon is offered. Under Float
+timing both fault at tick 30,758,280; k1, k2, the 4-smelter strip and the clean k=3 print run at full
+rate past 33M Float ticks. "Clean" (no smelter exit leads to a smelter input, BANKS_CLEAN=1): k=3 best
+area 22, cost 181 (2x11, layouts/k3-clean-tiles.txt; no clean structure at 21); k=4: no clean structure
+at 27, the 14x2 strip gives 28 at cost 246; cheapest clean area-28 cost NOT settled (search unfinished).
 
-**Caveat (important).** The k=3 and k=4 optima are not "clean": a smelter's exit list includes
-another smelter's inlet belt, and the print works only because under Nominal timing that belt is
-never open when the smelter offers silicon (an exact phase lock). Under Float timing (the game's
-rounding) both prints fault at tick 30,758,280 (silicon reaches an inlet). Restricting to clean
-prints (no smelter exit leads to a smelter): k=3 best is area 22, cost 181 (2x11, layouts/
-search-k3-clean.txt; area 21 has no clean structure); k=4 best clean area is 28 (no clean structure
-at 27); the 14x2 strip below costs 246 (the cheapest clean area-28 print: see section 4).
-k=1 and k=2 are clean, and run 4M ticks under Float at full rate.
+## 2. Patterns for large k (best found, simulated, all clean)
+- 2-high strip, unit `>ssNss<` over `>SsvSs<`: area 7k (k even), 7k+1 (odd: add `>ssN`/`>Ss>`, k=5 18x2
+  checked). Each node touches 2 smelters and links one of the next unit (4.5 tiles). k <= 36 (126x2).
+- 6-high (gen/six.py): stacked pairs, inlets on rows 0 and 5, a shared column every 2 pairs: area 7.5k
+  (k = 0 mod 4), 7.5k+3 (k = 2 mod 4). k=102 fits 128x6 (area 768); k=20 ran 4M Float ticks.
+- Largest k in 128x128 found: 228, pinwheel ring of edge bands (gen/ring.py 128 7; upstream-first order
+  only); groups of 6 give 224 in plain order. Model fact: a titanium line carries at most 7 smelters (8
+  fails), a conveyor 3. For large k, copies beat one print (score of 2 six-high copies ~ 9k).
 
-## 2. Patterns for large k (best found; all simulated, all clean)
-- 2-high strip, unit `>ssNss<` over `>SsvSs<` repeated: area 7k (k even; odd k adds a 4x2 end,
-  7k+1). Power: each node touches its two smelters and links one smelter of the next unit
-  (4.5 tiles). k=36 in 126x2 (area 252) runs. Width 3.5k, so 36 is its limit.
-- 6-high, explore/gen/six.py: stacked pairs, inlets on rows 0 and 5, a shared column after every
-  two pairs (outlet, belt, node, empty, belt, outlet): area 7.5k (k = 0 mod 4), 7.5k+3 (k = 2 mod 4).
-  k=102 fits in 128x6 (area 768) and runs.
-- Largest k in 128x128: 228, a pinwheel ring of four edge bands (gen/ring.py 128 7): inlets on the
-  edge, smelters packed behind, a titanium line to a gap column every 7 smelters. Works only in
-  upstream-first order; with groups of 6, k=224 works in plain order. In the model a titanium line
-  carries at most 7 smelters' silicon (8 fails), a conveyor line 3.
-Score note: for large k, copies beat one print (two 6-high copies cost 2 x 3.75k x 1.2 = 9k area).
+## 3. Lower bound (argued on paper, not proved; box W x H, k smelters at full rate)
+(a) Belts push only forward, so an inlet's items reach one block; all coal/sand is consumed (rates sum
+    to the request), so each inlet path ends at a smelter: >= 2k inlet tiles (one item type each).
+(b) Each smelter needs an adjacent belt (not facing it) reaching an outlet; a tree of m such belts has
+    <= 2m+1 free sides, so with M silicon belts k <= 3M, M >= ceil(k/3); they are not inlet tiles.
+(c) Power: spanning tree on n nodes + k smelters, every edge at a node; a node has 4 touches + 10 slots,
+    one grid slot: 14n - 1 >= n + k - 1, so n >= ceil(k/13).
+    Area >= 6k + ceil(k/3) + ceil(k/13) = 8, 14, 20, 27 for k=1..4 (met at k=1,2,4 under Nominal).
+(d) Needs a model fact (outlet passes <= 8 items per 40 ticks): 2k + ceil(k/8) <= 2(W+H) - 4; in
+    128x128 k <= 239 (found 228). Gaps: 7k and 7.5k patterns against ~6.41k. Clean prints: no better
+    bound argued; search shows clean needs 22 (k=3) and 28 (k=4).
 
-## 3. Lower bounds (argued, not proved; F = from the rules; T = needs a model fact)
-For any print with k smelters at full rate, box W x H:
-(a) F: belts only push forward, so each inlet's items reach exactly one block; all coal and sand
-    are consumed (rates sum to the request), so each inlet path ends at a smelter; each smelter
-    needs a coal inlet and a sand inlet, which are different tiles: at least 2k inlet tiles.
-(b) F: each smelter needs an adjacent belt (not facing it) whose path ends at an outlet. A tree of
-    m such belts has at most 4m - 2(m-1) - 1 = 2m+1 free sides; with T trees and M belts,
-    k <= 2M + T <= 3M, so M >= ceil(k/3). These are not inlet tiles (silicon would jam them).
-(c) F: power needs a spanning tree on n nodes + k smelters (n + k - 1 edges, each at a node). A node
-    touches at most 4 tiles and has 10 link slots, one node gives one to the grid: 14n - 1 >= n+k-1,
-    n >= ceil(k/13).
-    Area >= 6k + ceil(k/3) + ceil(k/13): 8, 14, 20, 27 for k = 1..4 (met at k = 1, 2, 4).
-(d) T: inlets and outlets are distinct edge tiles; an outlet passes at most 8 items per 40 ticks
-    (titanium moves 0.08 a tick, items keep 0.4 apart): 2k + ceil(k/8) <= 2(W+H) - 4. In 128x128
-    this gives k <= 239 (found 228).
-Gaps: k <= 36: 7k against ~6.41k; 37..102: 7.5k against ~6.41k. Clean prints are not covered by
-a better bound; the search shows clean needs 22 at k=3 and 28 at k=4 (bound 20, 27).
+## 4. Assumptions and gaps
+- Exhaustive only under A1 (exactly one coal and one sand inlet per smelter), A2 (no dead-end or
+  looping belts), tile order one of 4 (smelters, then belts row-major / reversed / downstream-first /
+  upstream-first, nodes last). Other prunes are sound or domination arguments (explore/README.md).
+- Rule choices: outlet = any belt facing out of the tight box; side-fed inlets enter at the middle;
+  the model's 2 dummy feeder belts and sink kept; power by graph connectivity (smelters bridge nodes,
+  adjacent nodes share), matching relayed in-game measurements but not Machine.bend.
+- Float only spot-checked (<= 33M ticks; a full drift cycle is ~112M).
 
-## 4. Gaps and assumptions
-- Exhaustive only under: A1 exactly one coal and one sand inlet per smelter; A2 no dead-end or
-  looping belts; tile order one of 4 (smelters first, then belts row-major, reversed,
-  downstream-first, upstream-first, nodes last). Other prunes are sound (explore/README.md).
-- Nominal timing; Float only spot-checked. Neighbor order for belts placed before a smelter is the
-  model's (smelters are listed first, so it does not arise).
-- New-rule details I had to choose: outlet = any belt facing out of the tight box; side-fed inlet
-  enters at the middle (model's side entry); the model's 2 dummy feeder belts and sink kept in the
-  update list; power by graph connectivity (smelters bridge nodes; adjacent nodes share), which
-  matches the in-game measurements relayed to me but is not in Machine.bend.
-- k >= 5 not searched exhaustively (k=4 took minutes per area; k=5 areas 33+ are far larger).
-- No Bend or Lean used; nothing here is proved by the kernel.
+## Unfinished / next
+- `BANKS_CLEAN=1 banks search 4 27 29` was at area 28 (>1.5 CPU-hours) when stopped: cheapest clean
+  k=4 print. Next: k=5 search (areas 33+, needs stronger pruning), a Float survey of all area-21 k=3
+  prints (`banks survey 3 21 32000000`), and a better 2D pattern for 103..228 than the 128x128 ring.

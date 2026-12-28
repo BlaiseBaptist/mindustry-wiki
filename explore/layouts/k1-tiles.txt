@@ -1,0 +1,17 @@
+all inlet, feed and order choices tried: works true
+4x2 area 8 cost 66 order RowMajor
+>ssN
+>Ss>
+belt speeds in tile order (c conveyor, T titanium): ccc
+tiles (block x y rot links):
+  silicon-smelter 1 0 0
+  conveyor 0 0 0
+  conveyor 3 0 0
+  conveyor 0 1 0
+  power-node 3 1 0 links=[]
+grid attaches to node at 3,1
+  inlet Coal at 0,0 fed from behind
+  inlet Sand at 0,1 fed from behind
+  outlet at 3,0 facing east
+simulation (Nominal): first silicon tick 136, state repeats from tick 120 with period 40, 1 silicon per period = 1 per 40 ticks
+
