@@ -100,9 +100,14 @@ floor(w/2) floor(h/2) >= k:
 
 ## The upper side for large k
 
-P10 decides the unit. ceil(k/20) coal inlets, all but one full, means about 20 smelters have to live on one coal
-inlet and two sand inlets. Good small prints (9 smelters in 10x5, 10 in 10x6, from claude/bend-tricks) have one coal
-inlet each, so putting them side by side in one print breaks P10. Joining two needs one coal inlet to feed both
-halves. What stands in the way: a linked phase or bridge tile takes items from every side but the one its link
-leaves by, so a smelter beside it pushes silicon in, and an unset unloader anything. Only an armored conveyor refuses
-its sides, and it carries 11/s, less than the 13.5 to 15/s the second half needs.
+P10 decides the unit: ceil(k/20) coal inlets, all but one full, so about 20 smelters live on one coal inlet and
+two sand inlets. Good small prints (9 smelters in 10x5, 10 in 10x6, from claude/bend-tricks) have a coal inlet each,
+so side by side in one print they break P10. One coal inlet has to feed both halves. What stands in the way: a
+linked phase or bridge tile takes items from every side but the one its link leaves by, so a smelter beside it
+pushes silicon in. Only an armored conveyor refuses its sides, and it carries 11/s, less than the 15/s the
+second half needs.
+
+`dense grow` with `DRAIN=1` joins two prints with both coal inlets and then takes the second one down to nothing
+while the search adapts. From two 10x6 it made `../candidates/k19-20x6.json` (6.32 tiles a smelter) and
+`../candidates/k20-20x7.json` (7.0). Neither passes P12; REPORT.md says how far they get. Units of 19 also can't
+be repeated in one print: 38 smelters would need one coal inlet at 30/s and one at 27/s, not twice 28.5/s.

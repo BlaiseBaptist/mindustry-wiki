@@ -97,3 +97,10 @@ every strip of width w with k >= 1 smelters and E >= (k+1)/14 empty cells has
 
 A proof checker needs the column generator (`step` in `src/model.rs`) plus
 the state list; the state counts are 86 / 791 / 9291 / ~101k for w = 2..5.
+
+## Newer parts (whole Distribution set, rules P9 to P12)
+
+- `bound/`: linear program for tiles per smelter with exact certificates and an independent checker, see `bound/BOUND.md`.
+- `dense/`: search for dense prints, judged by `explore/sim2`; `check.sh PRINT` runs the real game (needs `vendor/`)
+  and random orders. Commands are listed at the top of `dense/src/main.rs`.
+- `prints/`: prints that passed. `candidates/`: larger ones that do NOT pass every neighbor order.
