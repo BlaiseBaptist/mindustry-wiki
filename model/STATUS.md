@@ -1,6 +1,14 @@
 # Which silicon blueprint is best, and what is proved
 
-The state of this branch. `model/Law.bend` and `model/Blocks.bend` hold the law.
+**The official law is `Rule.works` in `model/Rule.bend`** (decided on 28 December 2026): a print must keep its request however unevenly
+coal and sand arrive, as long as they don't fall behind the guaranteed rate. **The proofs have not been updated to it.** Everything below
+that is called proved is about the earlier law, `Law.works`, which asks for steady supplies only. `Rule.works` implies `Law.works`
+(`works_steady`), so the size limits hold for the new law too. What has to be proved again is that each print runs, also for the 4x2 and
+the 2x6. Until then no answer is proved under the new law. By an exact computer check the 4x2 and the 2x6 do meet its supply rule; the
+6x3 of cost 185, the 6x4 of cost 277 and all prints for six and more smelters haven't been checked (claude/bend-blocks 7906655,
+`explore/sim2/irregular/README.md`).
+
+`model/Law.bend` and `model/Blocks.bend` hold the earlier law and the game's rules.
 
 The question: for a calculator request (silicon a second, and the coal and sand it may use), which blueprint, in how many copies, has the
 lowest score: width x height x copies x 1.2^(copies - 1)? `model/Law.bend` says what "works" means. "Proved" below means that
@@ -8,7 +16,7 @@ lowest score: width x height x copies x 1.2^(copies - 1)? `model/Law.bend` says 
 
 ## The result
 
-- **Up to 3 silicon a second the answer is proved, with nothing left to assume.** Up to 1.5 it is the 4x2 (8 tiles), above that the 2x6
+- **Up to 3 silicon a second the answer is proved under `Law.works`, with nothing left to assume.** Up to 1.5 it is the 4x2 (8 tiles), above that the 2x6
   (12 tiles). For every such request whose coal and sand suffice, the print works, and no design in any number of copies has a lower
   score, or the same score with fewer copies. That this print is also the cheapest of its score is not proved.
 - **Above 3 the theorem has two kinds of open arguments** (`Top.top` in `model/Top.bend`): `Run(q)`, that the chosen print runs, and
@@ -109,6 +117,7 @@ Each branch has a REPORT.md with details. The branches are not merged; they are 
 
 ## What to do first
 
+0. Prove `AnySupply.keeps_any` for the 4x2 and the 2x6, and state `Certain` and `Top` with `Rule.works`.
 1. Finish `model/ThreeRuns.bend` (claude/bend-three) and `model/Flow.bend` (claude/bend-flow). Together they would settle 3 to 4.5 silicon a
    second, the next range.
 2. Look at the open long runs of the 10x5. If one fails, take row 9 out as row 10 was.

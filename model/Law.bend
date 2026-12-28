@@ -197,6 +197,7 @@ def works_in(+o: Order, +q: Rate.Request, +d: B.Design, +n: Nat) -> Type:
   M.Yes(legal(d, M.split(q, Nat.sub(n, 1n)))) & (runs(o, q, d, n) & keeps(o, q, d, n))
 
 # The law: the blocks update in the file's order.
+# Rule.works is the official law now. It is stricter (uneven supply) and implies this one.
 def works(+q: Rate.Request, +d: B.Design, +n: Nat) -> Type:
   works_in(Filed{}, q, d, n)
 
