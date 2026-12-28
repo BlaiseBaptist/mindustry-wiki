@@ -180,7 +180,7 @@ pub enum Counters {
 pub enum Via {
     /// Sim.java's way: the feed puts items straight on the inlet belt.
     Direct,
-    /// Through real titanium conveyors outside, or an outside phase conveyor for a phase inlet.
+    /// Through two more titanium conveyors outside if they fit, or an outside phase conveyor for a phase inlet.
     Belt,
 }
 

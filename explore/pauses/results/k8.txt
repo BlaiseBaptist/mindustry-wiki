@@ -1,0 +1,2 @@
+tests/fixtures/banks/tricks/k8-8x6.json: 1174136684544 orders in 1184 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock exact
+  no pause in the second half: 1174136684544 in 1184 runs; at most 89 ticks lost after tick 6000, 0 in the second half, last pause at 41943840; 400000080 ticks or more

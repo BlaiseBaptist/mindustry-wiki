@@ -1,5 +1,6 @@
 """Settles the 136 candidates of explore/sat/results/new/k4-2x11.txt with sim2, in every neighbor order.
-   python3 k4_2x11.py [more options for sim2 drift]"""
+   python3 k4_2x11.py [more options for sim2 drift]
+   TICKS: ticks a run (default 2e8). SAVE=directory: only write the prints there."""
 import itertools, json, re, subprocess, sys, tempfile, collections, os
 from concurrent.futures import ThreadPoolExecutor
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')
@@ -38,18 +39,35 @@ for n, line in enumerate(l for l in open(root + '/explore/sat/results/new/k4-2x1
             outlets = [{'x': movers[m][0], 'y': movers[m][1], 'side': SIDE[d]} for m, d in some]
             prints.append((n, types, ports, some, {'name': f'{n}', 'tiles': tiles, 'inlets': inlets, 'outlets': outlets, 'nodes': [list(inert[0])], 'want': 6}))
 
+SUPPLIES = [[], ['--supply', '1.2'], ['--supply', '1.5'], ['--coal', '3'], ['--sand', '1.8']]
+
+if os.environ.get('SAVE'):  # only write the prints, for `sim2 cases`
+    for i, p in enumerate(prints):
+        json.dump(p[4], open(f"{os.environ['SAVE']}/{i:03}.json", 'w'))
+    sys.exit()
+
 def run(p):
+    """Exact supply; if no order comes back to a state exactly with less than full speed, the next supply too."""
+    out = []
     with tempfile.NamedTemporaryFile('w', suffix='.json') as f:
         json.dump(p[4], f); f.flush()
-        # the inlets are phase conveyors, some unlinked: only a phase conveyor outside can feed them
-        r = subprocess.run([root + '/explore/sim2/target/release/sim2', 'drift', '--via', 'belt', '--ticks', '20000000', '--limit', '2000', *sys.argv[1:], f.name], capture_output=True, text=True)
-    lines = r.stdout.splitlines()
-    return p, lines[0].split(': ', 1)[-1] if lines else r.stderr, [l.strip() for l in lines[1:]]
+        for supply in SUPPLIES:
+            # the inlets are phase conveyors, some unlinked: only a phase conveyor outside can feed them
+            r = subprocess.run([root + '/explore/sim2/target/release/sim2', 'drift', '--via', 'belt', '--ticks', os.environ.get('TICKS', '200000000'),
+                '--limit', '2000', '--past-leaks', *supply, *sys.argv[1:], f.name], capture_output=True, text=True)
+            lines = r.stdout.splitlines()
+            if not lines: raise RuntimeError(r.stderr)
+            out.append((lines[0].split(': ', 1)[-1], [l.strip() for l in lines[1:]]))
+            if any('the same: ' in l for l in lines): break
+    return p, out
 
 total = collections.Counter()
 with ThreadPoolExecutor(4) as pool:
-    for (n, types, ports, some, _), head, verdicts in pool.map(run, prints):
-        kinds = ' + '.join(sorted(v.split(':')[0] for v in verdicts)) or head
-        total[kinds + ('' if ' 0 left open' in head else ' (orders left open)')] += 1
-        print(f'{n:3} ports {ports} outlets {list(some)} {types}\n      {head.split(", supply")[0]}\n      ' + '\n      '.join(verdicts))
+    for (n, types, ports, some, _), out in pool.map(run, prints):
+        kinds = {re.sub(r': \d+ in .*', '', v) for v in out[-1][1] if not v.startswith('for example')}
+        settled = any('the same: ' in v for v in out[-1][1])
+        total['settled: ' + ('coal or sand leaves for ever' if any(', repeats exactly' in k for k in kinds) else 'jams or runs slow for ever') if settled else 'OPEN'] += 1
+        print(f'{n:3} ports {ports} outlets {list(some)} {types}')
+        for head, verdicts in out:
+            print('      ' + head + ''.join('\n        ' + v for v in verdicts))
 print(f'{n + 1} candidates, {len(prints)} with a choice of outlets:', dict(total))

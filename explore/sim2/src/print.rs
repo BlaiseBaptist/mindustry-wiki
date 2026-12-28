@@ -189,7 +189,15 @@ impl Print {
                     entry = push(&mut site, Place::new(block, end.0, end.1, back));
                 }
                 if options.via == Via::Belt {
+                    // Two more, as far as there is room for them and the feed behind.
+                    let free = |site: &Site, (x, y): (i32, i32)| !site.places.iter().any(|q| {
+                        let s = q.block.size();
+                        (q.x..q.x + s).contains(&x) && (q.y..q.y + s).contains(&y)
+                    });
                     for _ in 0..2 {
+                        if !free(&site, step(end, i.from, 1)) || !free(&site, step(end, i.from, 2)) {
+                            break;
+                        }
                         end = step(end, i.from, 1);
                         entry = push(&mut site, Place::new(Block::Titanium, end.0, end.1, back));
                     }

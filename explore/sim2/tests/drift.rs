@@ -22,7 +22,7 @@ fn skipping_changes_nothing() {
                 let o = Options { supply, via, neighbors, exact_clock: true, ..Options::default() };
                 let p = print(f);
                 for limit in [2_900_000, 12_000_000] {
-                    let d = drift(p.world(&o).unwrap(), limit, u64::MAX);
+                    let d = drift(p.world(&o).unwrap(), limit, u64::MAX, false);
                     let mut w = p.world(&o).unwrap();
                     (0..d.ticks).for_each(|_| w.tick());
                     let (mut a, mut b) = (vec![], vec![]);
@@ -47,14 +47,14 @@ fn covered_orders_behave_the_same() {
         let p = Print::parse(&std::fs::read_to_string(dir.join(f)).unwrap()).unwrap();
         let o = Options { supply, exact_clock: true, ..Options::default() };
         let all = Orders::new(&p.site(&o).unwrap().0, &o).unwrap();
-        let (runs, left) = sweep(&all, 3_000_000, u64::MAX, 40).unwrap();
+        let (runs, left) = sweep(&all, 3_000_000, u64::MAX, 40, false).unwrap();
         let count = |v: &mut dyn Iterator<Item = u128>| v.sum::<u128>();
         assert_eq!(count(&mut runs.iter().map(|r| r.0.count())) + count(&mut left.iter().map(|p| p.count())), all.count(), "{f}");
         println!("{f}: {} runs cover {} of {}", runs.len(), count(&mut runs.iter().map(|r| r.0.count())), all.count());
         for (n, (part, d)) in runs.iter().enumerate() {
             for k in 0..4 {
                 let one = orders::Part(part.0.iter().map(|w| vec![w[(n * 7 + k * 5 + w.len() / 2) % w.len()]]).collect());
-                let e = drift(all.first(&one), 3_000_000, u64::MAX);
+                let e = drift(all.first(&one), 3_000_000, u64::MAX, false);
                 assert_eq!((&e.pauses, &e.idle, e.ticks, e.leak), (&d.pauses, &d.idle, d.ticks, d.leak), "{f} {one:?}");
             }
         }

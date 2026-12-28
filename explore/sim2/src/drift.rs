@@ -64,6 +64,9 @@ pub struct Repeat {
     pub ticks: u64,
     /// Ticks each smelter stands still in a round.
     pub idle: Vec<u64>,
+    /// Coal and sand, and silicon, that leave in a round.
+    pub leaked: u64,
+    pub silicon: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -101,6 +104,9 @@ fn hash(v: &[u32]) -> u128 {
     (a as u128) << 64 | b as u128
 }
 
+/// What `marks` keeps of a state: when, ticks stood still, coal and sand out, silicon out.
+type Mark = (u64, Vec<u64>, [u64; 2]);
+
 /// Patterns are looked for every so many ticks: 3 crafts, 22 turns of an unloader.
 const GRID: u64 = 120;
 
@@ -108,13 +114,19 @@ struct Run {
     w: World,
     skipped: u64,
     out: Drift,
-    /// Exact states at slips of the first smelter.
-    marks: HashMap<u128, (u64, Vec<u64>)>,
+    /// Exact states at slips (any smelter's: some may be jammed).
+    marks: HashMap<u128, Mark>,
     key: Vec<u32>,
     slipped: bool,
+    /// What left in the skipped ticks, like `left`.
+    left: [u64; 2],
 }
 
 impl Run {
+    /// Coal and sand, and silicon, that have left.
+    fn left(&self) -> [u64; 2] {
+        [self.left[0] + self.w.delivered(SAND) + self.w.delivered(COAL), self.left[1] + self.w.delivered(SILICON)]
+    }
     fn time(&self) -> u64 {
         self.w.now as u64 + self.skipped
     }
@@ -129,12 +141,12 @@ impl Run {
                 self.w.tick();
                 if !self.w.slips().is_empty() {
                     self.slipped = true;
-                    if self.w.slips()[0] == 0 && self.out.repeat.is_none() {
+                    if self.out.repeat.is_none() {
                         self.w.key(&mut self.key);
-                        let (now, idle) = (self.time(), self.idle());
-                        if let Some((start, was)) = self.marks.insert(hash(&self.key), (now, idle.clone())) {
+                        let (now, idle, left) = (self.time(), self.idle(), self.left());
+                        if let Some((start, was, had)) = self.marks.insert(hash(&self.key), (now, idle.clone(), left)) {
                             let idle = idle.iter().zip(&was).map(|(a, b)| a - b).collect();
-                            self.out.repeat = Some(Repeat { start, ticks: now - start, idle });
+                            self.out.repeat = Some(Repeat { start, ticks: now - start, idle, leaked: left[0] - had[0], silicon: left[1] - had[1] });
                         }
                     }
                 }
@@ -152,22 +164,22 @@ impl Run {
     }
 }
 
-/// Runs `w`, made with Float timing, up to tick `limit`, until it repeats exactly or
+/// Runs `w`, made with Float timing, up to tick `limit`, until it repeats exactly or (without `past_leaks`)
 /// leaks, or until `budget` ticks were really simulated.
-pub fn drift(w: World, limit: u64, budget: u64) -> Drift {
+pub fn drift(w: World, limit: u64, budget: u64, past_leaks: bool) -> Drift {
     let o = orbit();
     let n = w.idle().len();
     let out = Drift { ticks: 0, simulated: 0, idle: vec![0; n], pauses: vec![], steady: 0, leak: None, repeat: None, end: None };
-    let mut r = Run { w, skipped: 0, out, marks: HashMap::new(), key: vec![], slipped: false };
+    let mut r = Run { w, skipped: 0, out, marks: HashMap::new(), key: vec![], slipped: false, left: [0; 2] };
     let mut seen: HashMap<u128, u64> = HashMap::new();
     let (mut shape, mut again, mut exact) = (vec![], vec![], vec![]);
-    while r.time() < limit && (r.w.now as u64) < budget && r.out.repeat.is_none() && r.out.leak.is_none() {
+    while r.time() < limit && (r.w.now as u64) < budget && r.out.repeat.is_none() && (past_leaks || r.out.leak.is_none()) {
         r.go(GRID);
         r.w.shape(&mut shape);
         let Some(t) = seen.insert(hash(&shape), r.w.now as u64) else { continue };
         // One round of the pattern, watched.
         let round = r.w.now as u64 - t;
-        let (crafts, idle, timers, start) = (r.w.crafts(), r.w.idle(), r.w.timers(), r.time());
+        let (crafts, idle, timers, start, had) = (r.w.crafts(), r.w.idle(), r.w.timers(), r.time(), r.left());
         r.w.key(&mut exact);
         r.w.probe();
         r.slipped = false;
@@ -178,9 +190,10 @@ pub fn drift(w: World, limit: u64, budget: u64) -> Drift {
             continue;
         }
         let extra: Vec<u64> = r.w.idle().iter().zip(&idle).map(|(a, b)| a - b).collect();
+        let left = [0, 1].map(|i| r.left()[i] - had[i]);
         r.w.key(&mut again);
         if again == exact {
-            r.out.repeat = Some(Repeat { start, ticks: round, idle: extra });
+            r.out.repeat = Some(Repeat { start, ticks: round, idle: extra, leaked: left[0], silicon: left[1] });
             break;
         }
         // How many more rounds go the same way.
@@ -214,6 +227,7 @@ pub fn drift(w: World, limit: u64, budget: u64) -> Drift {
             let timers: Vec<u32> = ends.iter().map(|(t, g)| (t + g * rounds as i64) as u32).collect();
             r.w.refit(&roots, &timers);
             r.skipped += rounds * round;
+            r.left = [0, 1].map(|i| r.left[i] + left[i] * rounds);
         }
         seen.clear();
     }
@@ -226,7 +240,7 @@ pub fn drift(w: World, limit: u64, budget: u64) -> Drift {
 
 /// `drift` for every order, by parts that behave the same, on all processors. Stops after `runs` runs;
 /// the second list is what they left open.
-pub fn sweep(all: &orders::Orders, limit: u64, budget: u64, runs: usize) -> Result<(Vec<(orders::Part, Drift)>, Vec<orders::Part>), String> {
+pub fn sweep(all: &orders::Orders, limit: u64, budget: u64, runs: usize, past_leaks: bool) -> Result<(Vec<(orders::Part, Drift)>, Vec<orders::Part>), String> {
     use std::sync::Mutex;
     // Open parts, runs begun, runs under way.
     let state = Mutex::new((vec![all.whole()?], 0, 0));
@@ -247,7 +261,7 @@ pub fn sweep(all: &orders::Orders, limit: u64, budget: u64, runs: usize) -> Resu
                     (st.1, st.2) = (st.1 + 1, st.2 + 1);
                     st.0.swap_remove(i)
                 };
-                let mut d = drift(all.first(&part), limit, budget);
+                let mut d = drift(all.first(&part), limit, budget, past_leaks);
                 let covered = all.covered(&part, &d.end.take().unwrap());
                 let rest = part.without(&covered);
                 let mut st = state.lock().unwrap();

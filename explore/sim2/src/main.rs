@@ -13,6 +13,7 @@
 //! --supply F, --coal F, --sand F, --neighbors placed|reversed|SEED, --tiles placed|reversed|SEED (the placement order),
 //! --counters zero|SEED, --clock TICKS, --power last|first, --json, --wide,
 //! --fast (titanium conveyors for the plain ones outside the print, which take its silicon away),
+//! --past-leaks (drift goes on after coal or sand got out, to find what repeats),
 //! --order N,N,... (for run and cases: one way for each choice, as sim2 drift prints them)
 //! --mix (fuzz with random neighbors, counters, clock and power order)
 use sim2::orders::Orders;
@@ -31,7 +32,7 @@ fn main() {
     let mut o = Options::default();
     let (mut seconds, mut ticks, mut json, mut seed, mut count, mut wide) = (1200, None, false, 1, 100, false);
     let (mut limit, mut tiles, mut mix) = (20_000, Neighbors::Placed, false);
-    let (mut one, mut fast) = (None, false);
+    let (mut one, mut fast, mut past) = (None, false, false);
     let mut files = vec![];
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
@@ -60,6 +61,7 @@ fn main() {
             "--limit" => limit = number(&value()),
             "--order" => one = Some(value().split(',').map(|n| number(n) as usize).collect::<Vec<_>>()),
             "--fast" => fast = true,
+            "--past-leaks" => past = true,
             "--mix" => mix = true,
             "--json" => json = true,
             "--wide" => wide = true,
@@ -78,7 +80,7 @@ fn main() {
                     }
                     p
                 }).and_then(|p| match command.as_str() {
-                    "drift" => drifts(f, &p, &o, ticks.unwrap_or(1_000_000_000), limit as usize),
+                    "drift" => drifts(f, &p, &o, ticks.unwrap_or(1_000_000_000), limit as usize, past),
                     "orders" => orders(f, &p, &o, seconds, ticks.unwrap_or(4_000_000), limit, count),
                     "run" => run(f, &p, &o, seconds, json, &one),
                     "speed" => speed(&p, &o, ticks.unwrap_or(5_000_000)),
@@ -242,12 +244,12 @@ fn orders(f: &str, p: &Print, o: &Options, seconds: u64, ticks: u64, limit: u64,
     Ok(seen.keys().all(|s| s == "ok" || s == "full speed for ever"))
 }
 
-fn drifts(f: &str, p: &Print, o: &Options, ticks: u64, runs: usize) -> Result<bool, String> {
+fn drifts(f: &str, p: &Print, o: &Options, ticks: u64, runs: usize, past: bool) -> Result<bool, String> {
     use std::collections::BTreeMap;
     let o = Options { exact_clock: o.clock == 0, timing: Timing::Float, ..o.clone() };
     let (site, _) = p.site(&o)?;
     let all = Orders::new(&site, &o)?;
-    let (runs, left) = drift::sweep(&all, ticks, 200_000_000, runs)?;
+    let (runs, left) = drift::sweep(&all, ticks, 200_000_000, runs, past)?;
     let left: u128 = left.iter().map(|p| p.count()).sum();
     println!("{f}: {} orders in {} runs, {left} left open, supply {} coal {} sand {} {:?}{}, clock {}", all.count(), runs.len(),
         o.supply, o.extra[1], o.extra[0], o.via, if p.outside.iter().all(|t| t.block != Block::Conveyor) { "" } else { ", plain belts outside" }, if o.clock == 0 { "exact".into() } else { format!("from {}", o.clock) });
@@ -256,9 +258,11 @@ fn drifts(f: &str, p: &Print, o: &Options, ticks: u64, runs: usize) -> Result<bo
     for (part, d) in &runs {
         let late = d.idle_after(d.ticks / 2);
         let verdict = match (&d.repeat, d.leak) {
-            (_, Some(_)) => "LEAK".into(),
+            (Some(r), Some(_)) if r.leaked > 0 => "LEAK: coal or sand leaves for ever, repeats exactly".into(),
+            (None, Some(_)) => String::from("LEAK"),
+            (Some(r), Some(_)) if r.idle.iter().all(|&i| i == 0) => "LEAK: only at first".into(),
             (Some(r), _) if r.idle.iter().all(|&i| i == 0) => "proved: repeats exactly without pauses".into(),
-            (Some(_), _) => "RETURN: repeats exactly with pauses".into(),
+            (Some(_), _) => format!("RETURN: repeats exactly with pauses{}", if d.leak.is_some() { ", leaks before" } else { "" }),
             _ if late == 0 => "no pause in the second half".into(),
             _ => String::from("RETURN: still pauses in the second half"),
         };
@@ -268,10 +272,11 @@ fn drifts(f: &str, p: &Print, o: &Options, ticks: u64, runs: usize) -> Result<bo
     for (v, (n, runs, lost, late, least, last)) in &seen {
         println!("  {v}: {n} in {runs} runs; at most {lost} ticks lost after tick 6000, {late} in the second half, last pause at {last}; {least} ticks or more");
     }
-    if let Some((part, d)) = runs.iter().find(|(_, d)| d.leak.is_none() && (d.idle_after(d.ticks / 2) > 0 || d.repeat.as_ref().is_some_and(|r| r.idle.iter().any(|&i| i > 0)))) {
+    // For example one that repeats, if any.
+    if let Some((part, d)) = runs.iter().filter(|(_, d)| (past || d.leak.is_none()) && (d.idle_after(d.ticks / 2) > 0 || d.repeat.as_ref().is_some_and(|r| r.leaked > 0 || r.idle.iter().any(|&i| i > 0)))).max_by_key(|(_, d)| d.repeat.is_some()) {
         let ways: Vec<String> = part.0.iter().map(|w| w[0].to_string()).collect();
         println!("  for example --order {}: (tick, smelter, ticks) {:?}{}", ways.join(","), d.pauses.iter().filter(|p| p.0 > 6000).take(8).collect::<Vec<_>>(),
-            d.repeat.as_ref().map_or(String::new(), |r| format!(", from tick {} every {} ticks {:?}", r.start, r.ticks, r.idle)));
+            d.repeat.as_ref().map_or(String::new(), |r| format!(", from tick {} on every {} ticks the same: smelters stand still {:?}, {} coal and sand and {} silicon leave", r.start, r.ticks, r.idle, r.leaked, r.silicon)));
     }
-    Ok(left == 0 && !seen.keys().any(|v| v.starts_with("RETURN") || v == "LEAK"))
+    Ok(left == 0 && !seen.keys().any(|v| v.starts_with("RETURN") || v.starts_with("LEAK")))
 }
