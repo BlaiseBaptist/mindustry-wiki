@@ -294,8 +294,9 @@ laws are about where tiles stand, so they hold whatever the order.
 `port_search.py` tries every way to stand k smelters, a node and helpers in
 a box, with rules that every working print must meet (they are listed at the
 top of the script, each from the v160.9 source or `model/DISTRIBUTION.md`
-on t3/bend-laws-snapshot). "None" is therefore a lower bound; it is
-computed, not proved in Bend.
+on t3/bend-laws-snapshot). "None" is therefore a lower bound. The rows for
+exactly three helpers and the boxes that cannot hold the smelters are now
+proved in Bend (below); the rest is computed only.
 
 With exactly three helpers (area 4k + 4) they are the three ports and items
 can only move between tiles that touch: an unlinked bridge end takes nothing
@@ -310,9 +311,9 @@ they do not tile a box with it:
 |---|------|------------------------------------------|--------------------------|------------|
 | 1 | 8    | 4x2 passes                               | 4x2 = 8                  | 8, exact   |
 | 2 | 12   | 6x2 and 4x3 pass                         | 6x2, 4x3 = 12            | 12, exact  |
-| 3 | 16   | 8x2, 4x4: none. 17 is prime. 9x2, 6x3 pass | 9x2, 6x3 = 18          | 18, exact (bound computed) |
-| 4 | 20   | 10x2, 5x4, 7x3: none. 11x2 passes. 23 is prime | 6x4 = 24           | 22 or 24   |
-| 5 | 24   | 24 to 27: none. 14x2 and 7x4 pass        | none sent to me          | 28 at least |
+| 3 | 18   | 8x2, 4x4: none. 17 is prime. 9x2, 6x3 pass | 9x2, 6x3 = 18          | 18, exact  |
+| 4 | 22, not 23 | 10x2, 5x4, 7x3: none. 11x2 passes. 23 is prime | 6x4 = 24     | 24 (see below) |
+| 5 | 26, not 27 | 24 to 27: none. 14x2 and 7x4 pass  | none sent to me          | 28 at least (26 computed only) |
 | 6 | 28   | not searched                             | 7x5 = 35                 | 29 to 35   |
 
 (A box of prime area is one tile wide and cannot hold a smelter. That three
@@ -324,8 +325,66 @@ The 11x2 that passes for k = 4 is `A A x B B C C y D D z` with two cells in
 each of x, y, z. B and C touch one column each, so coal, sand and silicon for
 two smelters must cross the other two by phase links that carry all three
 items mixed. I could not rule that out with rules that are certain, and I
-did not find a print that does it. So the least area for four smelters is
-22 or 24.
+did not find a print that does it. The coordinator reports that
+claude/bend-blocks tried all 136 candidates in 11x2 in every neighbour order
+and each fails, so the least area for four smelters is 24. That run is not
+mine and not part of the Bend proof here.
+
+### In Bend: model/FloorSmall.bend
+
+    three_need_eighteen      three running smelters: area >= 18
+    four_need_twenty_two     four: area >= 22
+    four_not_twenty_three    four: area is not 23
+    five_need_twenty_six     five: area >= 26
+    five_not_twenty_seven    five: area is not 27
+
+The `not` theorems need only the smelters: they stand apart inside the box,
+and the kernel finds no way to stand them in any box of that area.
+
+The `need` theorems take the arguments of `floor_ports`, three port tiles c,
+s, o, and one fact about item flow, `routed`:
+
+    if at most three tiles of the print move items, then for every running
+    smelter there is a route to c, one to s and one to o; a route is a list
+    of tiles of the print that move items, each touching the one before,
+    the first touching the port (or the port itself touches the smelter),
+    the last touching the smelter.
+
+**Open:** `routed` is an open assumption for `Law.works`. The reason given for
+it says that an unlinked bridge end cannot be an inlet. Under `Law.works` it
+can (an outside bridge feeds it), so items may reach a smelter over a link
+instead of over touching tiles. `clear` also assumes that the coal, sand and
+outlet tiles are different, which `Law.works` does not ask. Until both are
+settled, 18, 22 and 26 are not proved for `Law.works`.
+
+This is the paragraph above ("with exactly three helpers ... items can only
+move between tiles that touch") as a statement about tiles. It is assumed,
+not derived: the tile model has no bridges or unloaders, and the 9 by 2
+shows the "if" is needed, since there unloaders carry coal and sand from
+smelter to smelter. For four and five smelters the theorems also take
+`edged`: each port is in the first or last row or column of the box (P9).
+Without it the claim is false in this model: a 4 by 5 with the ports in the
+middle row feeds four smelters.
+
+The proof, for k smelters and an area of at most 4k + 4:
+
+1. `floor_ports` gives area >= 4k + 4, so the area is 4k + 4, and its
+   counting leaves at most three tiles that move items (`few`).
+2. So `routed` applies. A tile on a route moves items; if it stood on none
+   of c, s, o it would be a fourth port tile for `floor_ports`, which needs
+   4k + 5 tiles (`spot_port`). So every route runs over the ports only, and
+   each smelter touches a port that is joined through ports to c, one
+   joined to s and one joined to o (`feds_of`, by induction on the route).
+3. What is left is a claim about numbers: corners of k smelters and three
+   unit tiles in a box of 4k + 4 tiles, apart from each other, the ports on
+   the edge, each smelter fed as in step 2. The box is moved to the origin
+   (`*_peel_*`) and the kernel runs through every case (`*_l_*`, one run
+   for each box and each corner of the first smelter).
+
+Not in Bend: four smelters in 22 tiles and five in 26. Those boxes (11 by 2
+and 13 by 2) leave room for five tiles that move items, so `routed` says
+nothing and the rules for bridges and unloaders in `port_search.py` would
+have to be stated tile by tile.
 
 The footprints of the measured prints are in `Prints.bend` under the names
 `ported_*`; each passes the arguments of `floor_ports`, and the 6 by 2 also
