@@ -86,7 +86,7 @@ pub fn order_inlets(inlets: &mut [Inlet], k: usize) {
         assert!(left < 1e-9);
     }
 }
-/// Every tile next to a seam faces a tile of its own kind, or something that takes no part. Returns what does not.
+/// What can cross the seams between pieces, `owner` telling which piece a tile belongs to.
 pub fn seams(p: &Print, owner: impl Fn(i32, i32) -> usize) -> Vec<String> {
     let at = |x: i32, y: i32| p.tiles.iter().find(|t| (t.x..t.x + t.block.size()).contains(&x) && (t.y..t.y + t.block.size()).contains(&y));
     let inert = |t: Option<&Place>| t.is_none_or(|t| t.block == Block::Node);
@@ -100,15 +100,22 @@ pub fn seams(p: &Print, owner: impl Fn(i32, i32) -> usize) -> Vec<String> {
         // A start that links straight over the seam takes nothing from there, and hands nothing out there.
         let over = |s: &Place, x: i32, y: i32, u: i32, v: i32| s.block == Block::Phase && s.to.is_some_and(|t| ((t.0 - x).signum(), (t.1 - y).signum()) == (u - x, v - y));
         if over(a, x, y, u, v) || over(b, u, v, x, y) { continue; }
-        if a.block != b.block || a.item != b.item || a.to.is_some() != b.to.is_some() { bad.push(format!("{} at {x},{y} faces {} at {u},{v}", a.block.name(), b.block.name())); }
+// Who can hand something to whom: a smelter and an unloader or a start (which takes from all sides but its link's),
+        // a phase end and a smelter or a start, an unloader and a smelter or a start. An end takes only from its own
+        // links, an unloader takes nothing from phase conveyors, and a start hands out only over its link.
+        let kind = |t: &Place| match t.block { Block::Smelter => 0, Block::Unloader => 1, Block::Phase if t.to.is_none() && !p.outlets.iter().any(|o| (o.x, o.y) == (t.x, t.y)) => 2, Block::Phase => 3, _ => 4 };
+        let (m, n) = (kind(a).min(kind(b)), kind(a).max(kind(b)));
+        if n == 4 || !matches!((m, n), (0, 0) | (1, 1) | (1, 2) | (2, 2) | (3, 3)) { bad.push(format!("{} at {x},{y} faces {} at {u},{v}", a.block.name(), b.block.name())); }
     } } }
     bad
 }
 
-/// Faults at the seams of a rest `r` right of `b` and under it; None: no power link reaches over.
-pub fn fits(b: &Print, r: &Print, size: (i32, i32)) -> Option<usize> {
+/// What crosses the seams of a rest `r` right of `b` and under it; Err: no power link reaches over.
+pub fn fits(b: &Print, r: &Print, size: (i32, i32)) -> Result<Vec<String>, String> {
     let s = b.size();
-    let side = try_join("", &[b.clone(), moved(r, size, (s.0, 0), false, false)]).ok()?;
-    let top = try_join("", &[r.clone(), moved(b, s, (0, size.1), true, true)]).ok()?;
-    Some(seams(&side, |x, _| (x >= s.0) as usize).len() + seams(&top, |_, y| (y >= size.1) as usize).len())
+    let side = try_join("", &[b.clone(), moved(r, size, (s.0, 0), false, false)])?;
+    let top = try_join("", &[r.clone(), moved(b, s, (0, size.1), true, true)])?;
+    let mut all = seams(&side, |x, _| (x >= s.0) as usize);
+    all.extend(seams(&top, |_, y| (y >= size.1) as usize).into_iter().map(|s| format!("top {s}")));
+    Ok(all)
 }

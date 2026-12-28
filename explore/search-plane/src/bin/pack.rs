@@ -31,7 +31,7 @@ fn main() {
                         if let Ok(f) = std::env::var("BESIDE") {
                             let b = sim2::print::Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap();
                             let n = search_plane::plane::fits(&b, &q, (v[0] as i32, v[1] as i32));
-                            if n != Some(0) { println!("no: seam {n:?}"); continue; }
+                            if n != Ok(vec![]) { println!("no: seam {n:?}"); continue; }
                         }
                         let o = search_plane::print::outside(&q);
                         if let Some(why) = search_plane::judge::rates_for(q.smelters()).into_iter().rev().find_map(|w| search_plane::judge::serves(&o, w, n, 1800, 8.0)) { println!("no: {why}"); continue; }
