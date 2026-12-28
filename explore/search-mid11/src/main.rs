@@ -527,9 +527,9 @@ fn judge(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
     let mut all = vec![];
     for (n, &s) in SUPPLIES[..2].iter().enumerate() {
         let Some(o) = orders(&print, s, Via::Direct, n == 1) else { return k + 3.0 };
-        // A big print may take a while to fill: what comes close gets a second, longer look.
+        // The smelters start with a few items, or a big print would take minutes to fill.
         let mut s = short(o.sample(n as u64 * 7), ticks / 2, ticks / 2, k);
-        if s > 0.02 && s < 1.6 { s = s.min(short(o.sample(n as u64 * 7), 6000, ticks, k)); }
+        if s > 0.02 && s < 0.5 { s = s.min(short(o.sample(n as u64 * 7), 5000, ticks / 2, k)); }
         sum += s / 2.0;
         if sum > 1.5 || sum > 0.03 && 0.5 + sum > limit { return 0.5 + sum * 2.0 / (n + 1) as f64; }
         all.push(o);
@@ -587,6 +587,7 @@ fn steady(w: &mut World, settle: u64, ticks: u64) -> bool {
 fn short(mut w: World, half: u64, ticks: u64, k: f64) -> f64 {
     let need = asked(k as usize) / 1.5;
     let ticks = half + ticks;
+    w.prime(4);
     for _ in 0..half { w.tick(); }
     let a = w.crafts();
     let sent = w.delivered(SILICON);
@@ -722,7 +723,7 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, heat: f6
                         Some((p, dw, dk)) => (p.extend(*dw, *dk, &mut rng), heat),
                     } };
                     let salt = 1 + rng.below(1_000_000) as u64;
-                    let mut cost = judge(&p, 1600, 99.0, salt);
+                    let mut cost = judge(&p, 2000, 99.0, salt);
                     let (mut top, mut top_plan) = (cost, p.clone());
                     let steps = 6000 * k as u64 * slow / if again { 2 } else { 1 };
                     for n in 0..steps {
@@ -731,7 +732,7 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, heat: f6
                         let mut q = p.clone();
                         if !q.change(&mut rng) { continue; }
                         let limit = cost - heat * rng.unit().max(1e-9).ln();
-                        let c = judge(&q, 1600, limit, salt);
+                        let c = judge(&q, 2000, limit, salt);
                         evals.fetch_add(1, Ordering::Relaxed);
                         if c <= limit {
                             (p, cost) = (q, c);
@@ -889,7 +890,7 @@ fn range(f: &str, count: u64) {
         ask(w);
         let q = p.print().unwrap();
         // most rates that fail do so at once
-        let r = if judge(&p, 1600, 0.4, 1) >= 0.4 { Err("fails in most orders".into()) } else { test(&q, count, 60, 20) };
+        let r = if judge(&p, 2000, 0.4, 1) >= 0.4 { Err("fails in most orders".into()) } else { test(&q, count, 60, 20) };
         println!("{f}: {w:.2}/s {}", match &r { Ok(()) => "serves".into(), Err(e) => format!("no: {}", &e[..e.len().min(110)]) });
         if r.is_ok() { good.push(w); }
     }
@@ -962,7 +963,7 @@ fn main() {
         Some("grow") => {
             let ps: Vec<Print> = a[4..].iter().map(|f| load(f)).collect();
             let p = Plan::join(&ps);
-            println!("start {:.3}\n{}", judge(&p, 1600, 99.0, 1), p.print().map(|p| draw(&p)).unwrap_or_default());
+            println!("start {:.3}\n{}", judge(&p, 2000, 99.0, 1), p.print().map(|p| draw(&p)).unwrap_or_default());
             search(p.w, p.h, p.ovens.len(), n(1).unwrap(), n(2).unwrap(), n(3).unwrap(), 0.12, Some((p, 0, 0)));
         }
         Some("polish") => {
@@ -989,7 +990,7 @@ fn main() {
         Some("judge") => for f in &a[1..] {
             let p = Plan::join(&[load(f)]);
             let t = Instant::now();
-            println!("{f}: cut off {} judge {:.4} in {:?}\n{}", cut_off(&p), judge(&p, 1600, 99.0, 1), t.elapsed(), draw(&p.print().unwrap()));
+            println!("{f}: cut off {} judge {:.4} in {:?}\n{}", cut_off(&p), judge(&p, 2000, 99.0, 1), t.elapsed(), draw(&p.print().unwrap()));
         },
         Some("show") => for f in &a[1..] { println!("{f}\n{}", draw(&load(f))); },
         _ => println!("see the top of src/main.rs"),

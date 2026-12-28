@@ -900,6 +900,14 @@ impl World {
         self.shadows[me].as_ref().map_or(vec![], |s| s.alts.iter().map(|a| a.way).chain(s.same.iter().copied()).collect())
     }
 
+    /// Puts coal and sand into every smelter, to skip most of the filling up (search-mid11).
+    pub fn prime(&mut self, items: u32) {
+        for o in &mut self.ovens {
+            o.items[SAND as usize] = items;
+            o.items[COAL as usize] = items;
+        }
+    }
+
     pub fn tick(&mut self) {
         self.now += 1;
         self.clock = self.base + self.now;
