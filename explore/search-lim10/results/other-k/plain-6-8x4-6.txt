@@ -1,0 +1,110 @@
+k=6 of 6, w=7500, 8x4: 54 tilings
+0 refuted 1 nodes 0.0 s
+2 refuted 1 nodes 0.0 s
+1 refuted 1 nodes 0.1 s
+4 refuted 1 nodes 0.0 s
+3 refuted 1 nodes 0.1 s
+5 refuted 1 nodes 0.0 s
+6 refuted 1 nodes 0.0 s
+8 refuted 1 nodes 0.0 s
+9 refuted 1 nodes 0.0 s
+10 refuted 1 nodes 0.0 s
+11 refuted 1 nodes 0.0 s
+12 refuted 1 nodes 0.0 s
+7 found 48 nodes 0.6 s, in sim2 at best wrong item 0.000
+  pEE%oFF*
+  %EE%oFF%
+  AABBCCDD
+  AABBCCDD
+  coal at (0, 3)  sand at (0, 3)
+
+14 refuted 1 nodes 0.0 s
+15 refuted 1 nodes 0.0 s
+16 refuted 1 nodes 0.0 s
+17 refuted 1 nodes 0.0 s
+18 refuted 1 nodes 0.0 s
+19 refuted 1 nodes 0.0 s
+20 refuted 1 nodes 0.0 s
+21 refuted 1 nodes 0.0 s
+22 refuted 1 nodes 0.0 s
+13 found 17 nodes 0.2 s, in sim2 at best wrong item 0.000
+  <EE^FFp=
+  %EE%FFDD
+  AABBCCDD
+  AABBCC%*
+  coal at (7, 3)  sand at (6, 3)
+
+23 refuted 1 nodes 0.0 s
+24 refuted 1 nodes 0.0 s
+26 refuted 1 nodes 0.0 s
+25 refuted 1 nodes 0.0 s
+28 refuted 1 nodes 0.0 s
+27 refuted 1 nodes 0.0 s
+29 refuted 1 nodes 0.0 s
+30 refuted 3 nodes 0.1 s
+31 found 32 nodes 0.2 s, in sim2 at best wrong item 0.000
+  pDDEE=FF
+  oDDEE%FF
+  AABB%CC*
+  AABB%CCp
+  coal at (7, 0)  sand at (7, 0)
+
+33 refuted 1 nodes 0.0 s
+34 refuted 1 nodes 0.0 s
+32 found 6 nodes 0.1 s, in sim2 at best wrong item 0.000
+  nDDpEEFF
+  %DD%EEFF
+  AABB%CC%
+  AABBvCC*
+  coal at (0, 3)  sand at (3, 3)
+
+35 found 13 nodes 0.1 s, in sim2 at best wrong item 5.450
+  =EE*p%FF
+  %EE%DDFF
+  AABBDDCC
+  AABBv%CC
+  coal at (0, 3)  sand at (0, 3)
+
+37 refuted 1 nodes 0.0 s
+38 refuted 1 nodes 0.0 s
+39 refuted 1 nodes 0.0 s
+40 refuted 1 nodes 0.0 s
+41 refuted 9 nodes 0.1 s
+42 refuted 7 nodes 0.1 s
+43 refuted 1 nodes 0.0 s
+44 refuted 369 nodes 5.9 s
+36 refuted 427 nodes 4.3 s
+46 refuted 1 nodes 0.0 s
+45 found 374 nodes 3.5 s, in sim2 at best wrong item 6.490
+  DD^EE*FF
+  DD#EE%FF
+  AA#BBCCv
+  AApBBCC=
+  coal at (7, 1)  sand at (7, 0)
+
+47 refuted 653 nodes 5.3 s
+49 refuted 1 nodes 0.0 s
+50 found 8 nodes 0.1 s, in sim2 at best wrong item 0.000
+  EE%uFF%>
+  EECCFFDD
+  AACCBBDD
+  AA%pBB%*
+  coal at (3, 3)  sand at (3, 0)
+
+48 found 11 nodes 0.2 s, in sim2 at best wrong item 6.800
+  DD+EE%FF
+  DD#EE*FF
+  AApBB%CC
+  AA=BB=CC
+  coal at (2, 0)  sand at (5, 0)
+
+52 refuted 1 nodes 0.0 s
+53 refuted 7 nodes 0.1 s
+51 found 25 nodes 0.4 s, in sim2 at best wrong item 3.050
+  EE%p*%FF
+  EECCDDFF
+  AACCDDBB
+  AA%##+BB
+  coal at (5, 0)  sand at (3, 3)
+
+k=6 of 6, w=7500, 8x4: refuted 45, found 9, gave up 0, 14 s

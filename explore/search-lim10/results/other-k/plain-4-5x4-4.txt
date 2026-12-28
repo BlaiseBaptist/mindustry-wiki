@@ -1,0 +1,6 @@
+k=4 of 4, w=4500, 5x4: 4 tilings
+0 refuted 1 nodes 0.0 s
+1 refuted 1 nodes 0.0 s
+2 refuted 1 nodes 0.0 s
+3 refuted 1 nodes 0.0 s
+k=4 of 4, w=4500, 5x4: refuted 4, found 0, gave up 0, 0 s

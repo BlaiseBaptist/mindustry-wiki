@@ -1,0 +1,7 @@
+k=8 of 9, w=10500, 19x2: 5 tilings
+0 refuted 1 nodes 0.0 s
+1 refuted 1 nodes 0.0 s
+2 refuted 1 nodes 0.0 s
+3 refuted 1 nodes 0.0 s
+4 refuted 1 nodes 0.0 s
+k=8 of 9, w=10500, 19x2: refuted 5, found 0, gave up 0, 0 s

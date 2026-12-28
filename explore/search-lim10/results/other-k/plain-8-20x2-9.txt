@@ -1,0 +1,32 @@
+k=8 of 9, w=10500, 20x2: 30 tilings
+1 refuted 1 nodes 0.0 s
+0 refuted 1 nodes 0.0 s
+3 refuted 1 nodes 0.0 s
+2 refuted 1 nodes 0.0 s
+5 refuted 1 nodes 0.0 s
+4 refuted 1 nodes 0.0 s
+7 refuted 1 nodes 0.0 s
+6 refuted 1 nodes 0.0 s
+9 refuted 1 nodes 0.0 s
+8 refuted 1 nodes 0.0 s
+10 refuted 1 nodes 0.0 s
+11 refuted 1 nodes 0.0 s
+12 refuted 1 nodes 0.0 s
+14 refuted 1 nodes 0.0 s
+13 refuted 1 nodes 0.0 s
+16 refuted 1 nodes 0.0 s
+15 refuted 1 nodes 0.0 s
+18 refuted 1 nodes 0.0 s
+17 refuted 1 nodes 0.0 s
+19 refuted 1 nodes 0.0 s
+20 refuted 1 nodes 0.0 s
+22 refuted 1 nodes 0.0 s
+21 refuted 1 nodes 0.0 s
+24 refuted 1 nodes 0.0 s
+23 refuted 1 nodes 0.0 s
+25 refuted 1 nodes 0.0 s
+26 refuted 1 nodes 0.0 s
+27 refuted 1 nodes 0.0 s
+28 refuted 1 nodes 0.0 s
+29 refuted 1 nodes 0.0 s
+k=8 of 9, w=10500, 20x2: refuted 30, found 0, gave up 0, 0 s

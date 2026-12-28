@@ -1,0 +1,5 @@
+k=5 of 5, w=6000, 11x2: 3 tilings
+0 refuted 1 nodes 0.0 s
+1 refuted 1 nodes 0.0 s
+2 refuted 1 nodes 0.0 s
+k=5 of 5, w=6000, 11x2: refuted 3, found 0, gave up 0, 0 s

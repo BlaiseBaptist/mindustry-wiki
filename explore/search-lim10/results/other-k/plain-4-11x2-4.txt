@@ -1,0 +1,37 @@
+k=4 of 4, w=4500, 11x2: 19 tilings
+1 refuted 1 nodes 0.0 s
+0 refuted 1 nodes 0.0 s
+2 refuted 1 nodes 0.0 s
+3 refuted 1 nodes 0.0 s
+5 refuted 1 nodes 0.0 s
+4 refuted 1 nodes 0.0 s
+7 refuted 1 nodes 0.0 s
+6 refuted 1 nodes 0.0 s
+9 refuted 1 nodes 0.0 s
+8 refuted 1 nodes 0.0 s
+10 refuted 1 nodes 0.0 s
+12 found 16 nodes 0.1 s, in sim2 at best wrong item 1.500
+  AA^BBCCo#DD
+  AApBBCC*=DD
+  coal at (7, 1)  sand at (8, 1)
+
+11 found 111 nodes 0.7 s, in sim2 at best jammed 0.000
+  AApBBCC%DD=
+  AA=BBCC*DDb
+  coal at (10, 0)  sand at (10, 0)
+
+13 found 114 nodes 0.5 s, in sim2 at best wrong item 2.300
+  AApBB%CCDD=
+  AA%BB*CCDDo
+  coal at (10, 0)  sand at (10, 0)
+
+15 refuted 1 nodes 0.0 s
+16 refuted 1 nodes 0.0 s
+17 refuted 1 nodes 0.0 s
+18 refuted 9 nodes 0.0 s
+14 found 7 nodes 0.0 s, in sim2 at best wrong item 0.000
+  AA%BB%CCuDD
+  AAvBB*CCuDD
+  coal at (8, 1)  sand at (8, 0)
+
+k=4 of 4, w=4500, 11x2: refuted 15, found 4, gave up 0, 1 s

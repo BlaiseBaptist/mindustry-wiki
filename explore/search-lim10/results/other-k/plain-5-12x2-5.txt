@@ -1,0 +1,14 @@
+k=5 of 5, w=6000, 12x2: 12 tilings
+1 refuted 1 nodes 0.0 s
+0 refuted 1 nodes 0.0 s
+2 refuted 1 nodes 0.0 s
+3 refuted 1 nodes 0.0 s
+4 refuted 1 nodes 0.0 s
+5 refuted 1 nodes 0.0 s
+6 refuted 1 nodes 0.0 s
+8 refuted 1 nodes 0.0 s
+7 refuted 1 nodes 0.0 s
+10 refuted 1 nodes 0.0 s
+9 refuted 1 nodes 0.0 s
+11 refuted 1 nodes 0.0 s
+k=5 of 5, w=6000, 12x2: refuted 12, found 0, gave up 0, 0 s

@@ -1,0 +1,333 @@
+k=8 of 8, w=10500, 7x6: 219 tilings
+0 refuted 1 nodes 0.0 s
+1 refuted 1 nodes 0.0 s
+2 refuted 1 nodes 0.0 s
+4 refuted 1 nodes 0.0 s
+3 refuted 1 nodes 0.0 s
+6 refuted 1 nodes 0.0 s
+7 refuted 1 nodes 0.0 s
+5 refuted 1 nodes 0.0 s
+8 refuted 1 nodes 0.0 s
+10 refuted 1 nodes 0.0 s
+9 refuted 1 nodes 0.0 s
+12 refuted 1 nodes 0.0 s
+11 refuted 1 nodes 0.0 s
+13 refuted 1 nodes 0.0 s
+14 refuted 1 nodes 0.0 s
+16 refuted 1 nodes 0.0 s
+17 refuted 1 nodes 0.0 s
+18 refuted 1 nodes 0.0 s
+15 refuted 1 nodes 0.0 s
+19 refuted 1 nodes 0.0 s
+20 refuted 1 nodes 0.0 s
+21 refuted 1 nodes 0.0 s
+22 refuted 1 nodes 0.0 s
+23 refuted 1 nodes 0.0 s
+24 refuted 1 nodes 0.0 s
+25 refuted 1 nodes 0.0 s
+26 refuted 1 nodes 0.0 s
+27 refuted 1 nodes 0.0 s
+28 refuted 1 nodes 0.0 s
+29 refuted 1 nodes 0.0 s
+30 refuted 1 nodes 0.0 s
+32 refuted 1 nodes 0.0 s
+33 refuted 1 nodes 0.0 s
+34 refuted 1 nodes 0.0 s
+31 refuted 1 nodes 0.1 s
+35 refuted 1 nodes 0.0 s
+37 refuted 1 nodes 0.0 s
+36 refuted 1 nodes 0.0 s
+38 refuted 1 nodes 0.0 s
+40 refuted 1 nodes 0.0 s
+41 refuted 1 nodes 0.0 s
+39 refuted 1 nodes 0.0 s
+42 refuted 1 nodes 0.0 s
+44 refuted 1 nodes 0.0 s
+45 refuted 1 nodes 0.0 s
+43 refuted 1 nodes 0.0 s
+47 refuted 1 nodes 0.0 s
+48 refuted 1 nodes 0.0 s
+46 refuted 1 nodes 0.0 s
+49 refuted 1 nodes 0.0 s
+51 refuted 1 nodes 0.0 s
+50 refuted 1 nodes 0.0 s
+52 refuted 1 nodes 0.0 s
+53 refuted 1 nodes 0.0 s
+55 refuted 1 nodes 0.0 s
+54 refuted 1 nodes 0.0 s
+56 refuted 1 nodes 0.0 s
+57 refuted 1 nodes 0.0 s
+58 refuted 1 nodes 0.0 s
+60 refuted 1 nodes 0.0 s
+59 refuted 1 nodes 0.0 s
+61 refuted 1 nodes 0.0 s
+63 refuted 1 nodes 0.0 s
+62 refuted 1 nodes 0.0 s
+65 refuted 1 nodes 0.0 s
+66 refuted 1 nodes 0.0 s
+64 refuted 1 nodes 0.0 s
+68 refuted 1 nodes 0.0 s
+69 refuted 1 nodes 0.0 s
+67 refuted 1 nodes 0.0 s
+70 refuted 1 nodes 0.0 s
+71 refuted 1 nodes 0.0 s
+72 refuted 1 nodes 0.0 s
+73 refuted 1 nodes 0.0 s
+75 refuted 1 nodes 0.0 s
+74 refuted 1 nodes 0.0 s
+76 refuted 1 nodes 0.0 s
+78 refuted 35 nodes 0.6 s
+77 refuted 43 nodes 0.7 s
+80 refuted 1 nodes 0.0 s
+79 refuted 1 nodes 0.1 s
+81 refuted 1 nodes 0.0 s
+82 refuted 1 nodes 0.0 s
+84 refuted 1 nodes 0.0 s
+85 refuted 1 nodes 0.0 s
+86 refuted 1 nodes 0.0 s
+87 refuted 1 nodes 0.0 s
+88 refuted 1 nodes 0.0 s
+89 refuted 1 nodes 0.0 s
+90 refuted 1 nodes 0.0 s
+91 refuted 1 nodes 0.0 s
+92 refuted 1 nodes 0.0 s
+93 refuted 1 nodes 0.0 s
+94 refuted 1 nodes 0.0 s
+95 refuted 1 nodes 0.0 s
+96 refuted 1 nodes 0.0 s
+83 refuted 21 nodes 0.6 s
+98 refuted 1 nodes 0.0 s
+99 refuted 1 nodes 0.0 s
+100 refuted 1 nodes 0.0 s
+101 refuted 1 nodes 0.0 s
+102 refuted 1 nodes 0.0 s
+103 refuted 1 nodes 0.0 s
+104 refuted 1 nodes 0.0 s
+105 refuted 1 nodes 0.0 s
+106 refuted 1 nodes 0.0 s
+107 refuted 1 nodes 0.0 s
+108 refuted 1 nodes 0.0 s
+109 refuted 1 nodes 0.0 s
+97 refuted 35 nodes 0.6 s
+111 refuted 1 nodes 0.0 s
+112 refuted 1 nodes 0.0 s
+110 refuted 1 nodes 0.0 s
+113 refuted 1 nodes 0.0 s
+114 refuted 1 nodes 0.0 s
+115 refuted 1 nodes 0.0 s
+116 refuted 1 nodes 0.0 s
+117 refuted 1 nodes 0.0 s
+118 refuted 1 nodes 0.0 s
+119 refuted 1 nodes 0.0 s
+121 refuted 1 nodes 0.0 s
+120 refuted 1 nodes 0.0 s
+123 refuted 1 nodes 0.0 s
+124 refuted 1 nodes 0.0 s
+125 refuted 1 nodes 0.0 s
+122 refuted 1 nodes 0.0 s
+126 refuted 1 nodes 0.0 s
+128 refuted 1 nodes 0.0 s
+129 refuted 1 nodes 0.0 s
+130 refuted 1 nodes 0.0 s
+127 refuted 1 nodes 0.0 s
+132 refuted 1 nodes 0.0 s
+131 refuted 1 nodes 0.0 s
+133 refuted 1 nodes 0.0 s
+134 refuted 1 nodes 0.0 s
+135 refuted 1 nodes 0.0 s
+136 refuted 1 nodes 0.0 s
+138 refuted 1 nodes 0.0 s
+139 refuted 1 nodes 0.0 s
+137 refuted 1 nodes 0.0 s
+140 refuted 1 nodes 0.0 s
+142 refuted 1 nodes 0.0 s
+143 refuted 1 nodes 0.0 s
+141 refuted 1 nodes 0.0 s
+144 refuted 1 nodes 0.0 s
+145 refuted 1 nodes 0.0 s
+147 refuted 1 nodes 0.0 s
+146 refuted 1 nodes 0.0 s
+148 refuted 1 nodes 0.0 s
+150 refuted 1 nodes 0.0 s
+149 refuted 1 nodes 0.0 s
+152 refuted 1 nodes 0.0 s
+153 refuted 1 nodes 0.0 s
+151 refuted 1 nodes 0.1 s
+154 refuted 1 nodes 0.0 s
+155 refuted 1 nodes 0.0 s
+156 refuted 1 nodes 0.0 s
+158 refuted 1 nodes 0.0 s
+159 refuted 1 nodes 0.0 s
+160 found 29 nodes 0.4 s, in sim2 at best wrong item 2.070
+  pGG%HH*
+  oGG%HH%
+  oDDEEFF
+  %DDEEFF
+  AABB%CC
+  AABBvCC
+  coal at (0, 3)  sand at (0, 5)
+
+161 refuted 1 nodes 0.0 s
+162 refuted 1 nodes 0.0 s
+157 found 35 nodes 0.3 s, in sim2 at best wrong item 6.560
+  GG=pHH=
+  GGo#HH%
+  *DDEEFF
+  %DDEEFF
+  AABB%CC
+  AABB%CC
+  coal at (2, 5)  sand at (6, 5)
+
+163 refuted 1 nodes 0.0 s
+164 refuted 1 nodes 0.0 s
+165 refuted 1 nodes 0.1 s
+167 refuted 11 nodes 0.5 s
+168 refuted 1 nodes 0.0 s
+169 refuted 73 nodes 1.2 s
+166 found 214 nodes 1.8 s, in sim2 at best wrong item 0.000
+  GG%HH#p
+  GG#HHFF
+  *DDEEFF
+  %DDEE%%
+  AABB%CC
+  AABBvCC
+  coal at (6, 5)  sand at (6, 5)
+
+170 found 18 nodes 0.2 s, in sim2 at best wrong item 0.000
+  FFGG^HH
+  FFGG%HH
+  }DD%EEp
+  %DD%EE=
+  AABB*CC
+  AABB%CC
+  coal at (0, 3)  sand at (6, 3)
+
+171 found 18 nodes 0.2 s, in sim2 at best wrong item 0.000
+  FFpGGHH
+  FF=GGHH
+  %DD%EE%
+  %DD%EEu
+  AABB*CC
+  AABB%CC
+  coal at (6, 2)  sand at (2, 5)
+
+172 found 118 nodes 1.7 s, in sim2 at best wrong item 0.000
+  GG=p%HH
+  GG%FFHH
+  *DDFFEE
+  %DD%%EE
+  AABB#CC
+  AABBvCC
+  coal at (2, 5)  sand at (3, 5)
+
+173 found 701 nodes 12.8 s, in sim2 at best wrong item 0.000
+  *GG%oHH
+  pGGFFHH
+  >DDFFEE
+  %DD%%EE
+  AABB#CC
+  AABBvCC
+  coal at (4, 5)  sand at (0, 4)
+
+175 refuted 41 nodes 0.6 s
+174 refuted 105 nodes 3.2 s
+176 found 766 nodes 9.1 s, in sim2 at best wrong item 0.000
+  *%GGnHH
+  FFGG%HH
+  FFDDEE%
+  <%DDEEp
+  AABB%CC
+  AABB%CC
+  coal at (4, 5)  sand at (6, 2)
+
+177 found 43 nodes 0.2 s, in sim2 at best wrong item 0.000
+  p==GGHH
+  FF%GGHH
+  FFDDEE#
+  %=DDEEp
+  AABB*CC
+  AABB%CC
+  coal at (0, 5)  sand at (0, 5)
+
+179 refuted 1257 nodes 21.9 s
+178 refuted 1229 nodes 16.5 s
+181 refuted 1 nodes 0.0 s
+180 gave up 2020 nodes 44.0 s
+182 gave up 2036 nodes 58.8 s
+184 refuted 1 nodes 0.0 s
+185 refuted 1 nodes 0.0 s
+186 refuted 1 nodes 0.0 s
+187 refuted 1 nodes 0.0 s
+188 refuted 1 nodes 0.0 s
+189 refuted 1 nodes 0.0 s
+190 refuted 1 nodes 0.0 s
+191 refuted 1 nodes 0.0 s
+192 refuted 1 nodes 0.0 s
+193 refuted 1 nodes 0.0 s
+194 refuted 1 nodes 0.0 s
+195 refuted 1 nodes 0.0 s
+196 refuted 1 nodes 0.0 s
+197 refuted 1 nodes 0.0 s
+198 refuted 1 nodes 0.0 s
+183 refuted 105 nodes 1.8 s
+200 refuted 1 nodes 0.1 s
+201 refuted 1 nodes 0.0 s
+199 found 24 nodes 0.3 s, in sim2 at best wrong item 5.360
+  GG%HH#p
+  GG*HHFF
+  %DDEEFF
+  %DDEECC
+  AABB%CC
+  AABB=p=
+  coal at (4, 0)  sand at (5, 0)
+
+202 refuted 29 nodes 0.6 s
+204 refuted 43 nodes 1.1 s
+205 refuted 1 nodes 0.0 s
+206 refuted 1 nodes 0.0 s
+207 refuted 1 nodes 0.0 s
+208 refuted 1 nodes 0.0 s
+209 refuted 1 nodes 0.0 s
+210 refuted 1 nodes 0.0 s
+211 found 50 nodes 0.7 s, in sim2 at best wrong item 5.880
+  GG+=%HH
+  GG#FFHH
+  DD%FFEE
+  DDCC>EE
+  AACCBB%
+  AAopBB*
+  coal at (2, 5)  sand at (3, 5)
+
+203 found 621 nodes 18.2 s, in sim2 at best wrong item 0.000
+  GGpHH%=
+  GG#HHFF
+  DD#EEFF
+  DD+EECC
+  AA=BBCC
+  AApBB%*
+  coal at (2, 5)  sand at (6, 5)
+
+213 refuted 1 nodes 0.0 s
+214 refuted 1 nodes 0.1 s
+212 found 12 nodes 0.1 s, in sim2 at best wrong item 3.450
+  vGGp#HH
+  %GGFFHH
+  DD*FFEE
+  DDCC%EE
+  AACCBB+
+  AA%=BB=
+  coal at (6, 1)  sand at (6, 0)
+
+216 refuted 1 nodes 0.0 s
+217 refuted 1 nodes 0.0 s
+218 refuted 1 nodes 0.0 s
+215 found 27 nodes 0.8 s, in sim2 at best wrong item 2.700
+  GG^*%HH
+  GG#FFHH
+  DD%FFEE
+  DDCC%EE
+  AACC=BB
+  AAoopBB
+  coal at (3, 0)  sand at (4, 0)
+
+k=8 of 8, w=10500, 7x6: refuted 203, found 14, gave up 2, 114 s

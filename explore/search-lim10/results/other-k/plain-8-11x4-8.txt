@@ -1,0 +1,1366 @@
+k=8 of 8, w=10500, 11x4: 779 tilings
+1 refuted 1 nodes 0.0 s
+0 refuted 1 nodes 0.0 s
+3 refuted 1 nodes 0.0 s
+2 refuted 1 nodes 0.0 s
+4 refuted 1 nodes 0.0 s
+5 refuted 1 nodes 0.0 s
+7 refuted 1 nodes 0.0 s
+6 refuted 1 nodes 0.0 s
+8 refuted 1 nodes 0.1 s
+9 refuted 1 nodes 0.1 s
+11 refuted 1 nodes 0.0 s
+12 refuted 1 nodes 0.0 s
+13 refuted 1 nodes 0.0 s
+10 refuted 1 nodes 0.1 s
+14 refuted 1 nodes 0.0 s
+15 refuted 1 nodes 0.0 s
+16 refuted 1 nodes 0.1 s
+18 refuted 1 nodes 0.0 s
+19 refuted 1 nodes 0.0 s
+17 refuted 1 nodes 0.1 s
+20 refuted 1 nodes 0.1 s
+21 refuted 1 nodes 0.0 s
+22 refuted 1 nodes 0.0 s
+24 refuted 1 nodes 0.1 s
+23 refuted 1 nodes 0.1 s
+26 refuted 1 nodes 0.0 s
+25 refuted 1 nodes 0.1 s
+27 refuted 1 nodes 0.1 s
+28 refuted 1 nodes 0.1 s
+30 refuted 1 nodes 0.0 s
+29 refuted 1 nodes 0.1 s
+31 found 128 nodes 5.0 s, in sim2 at best wrong item 6.190
+  *FF=pGG=HH=
+  %FFo#GG%HHp
+  AABBCCDDEEo
+  AABBCCDDEE*
+  coal at (3, 3)  sand at (7, 3)
+
+32 found 517 nodes 12.4 s, in sim2 at best wrong item 3.850
+  *FF=pGG=*HH
+  %FFo#GG%oHH
+  AABBCCDDEE%
+  AABBCCDDEE>
+  coal at (3, 3)  sand at (7, 3)
+
+33 refuted 1 nodes 0.0 s
+34 refuted 1 nodes 0.0 s
+35 refuted 1 nodes 0.1 s
+36 refuted 1 nodes 0.0 s
+37 refuted 1 nodes 0.0 s
+38 refuted 1 nodes 0.0 s
+39 refuted 1 nodes 0.0 s
+40 refuted 1 nodes 0.0 s
+41 refuted 1 nodes 0.0 s
+42 refuted 1 nodes 0.0 s
+43 refuted 1 nodes 0.0 s
+44 refuted 1 nodes 0.0 s
+45 refuted 1 nodes 0.0 s
+46 refuted 1 nodes 0.0 s
+47 refuted 1 nodes 0.1 s
+48 refuted 1 nodes 0.0 s
+49 refuted 1 nodes 0.1 s
+50 refuted 1 nodes 0.0 s
+51 refuted 1 nodes 0.0 s
+52 refuted 1 nodes 0.0 s
+53 refuted 1 nodes 0.0 s
+54 refuted 1 nodes 0.1 s
+55 refuted 1 nodes 0.0 s
+56 refuted 1 nodes 0.0 s
+57 refuted 1 nodes 0.0 s
+58 refuted 1 nodes 0.0 s
+59 refuted 1 nodes 0.0 s
+60 refuted 1 nodes 0.0 s
+61 refuted 1 nodes 0.0 s
+62 refuted 1 nodes 0.0 s
+63 refuted 1 nodes 0.1 s
+64 refuted 1 nodes 0.0 s
+65 refuted 1 nodes 0.0 s
+66 refuted 1 nodes 0.1 s
+67 refuted 1 nodes 0.0 s
+68 refuted 1 nodes 0.0 s
+69 refuted 1 nodes 0.0 s
+70 refuted 1 nodes 0.0 s
+71 refuted 1 nodes 0.0 s
+72 refuted 1 nodes 0.0 s
+73 refuted 1 nodes 0.1 s
+74 refuted 1 nodes 0.0 s
+76 refuted 1 nodes 0.0 s
+77 refuted 1 nodes 0.0 s
+75 refuted 1 nodes 0.0 s
+79 refuted 1 nodes 0.0 s
+78 refuted 1 nodes 0.1 s
+80 refuted 1 nodes 0.0 s
+82 refuted 1 nodes 0.1 s
+81 refuted 1 nodes 0.1 s
+83 refuted 1 nodes 0.0 s
+84 refuted 1 nodes 0.0 s
+85 refuted 1 nodes 0.0 s
+86 found 17 nodes 0.4 s, in sim2 at best wrong item 0.000
+  pFF*=GGHH=p
+  oFF%oGGHH{{
+  AABBCCDD%EE
+  AABBCCDDvEE
+  coal at (4, 3)  sand at (10, 3)
+
+87 found 128 nodes 1.7 s, in sim2 at best wrong item 6.850
+  *FFp^GG=HH=
+  %FF#oGG%HH=
+  AABBCCDD%EE
+  AABBCCDD*EE
+  coal at (7, 3)  sand at (10, 2)
+
+88 found 544 nodes 14.3 s, in sim2 at best wrong item 0.000
+  pFF*=GG*=HH
+  oFF%oGG%oHH
+  AABBCCDD#EE
+  AABBCCDDpEE
+  coal at (0, 3)  sand at (8, 0)
+
+89 found 239 nodes 12.7 s, in sim2 at best wrong item 0.000
+  =FF=p*GGHH=
+  %FF##%GGHHp
+  AABBCCDD*EE
+  AABBCCDD%EE
+  coal at (4, 3)  sand at (0, 3)
+
+91 refuted 1 nodes 0.1 s
+92 refuted 1 nodes 0.0 s
+93 refuted 1 nodes 0.0 s
+94 refuted 1 nodes 0.0 s
+95 refuted 1 nodes 0.0 s
+96 refuted 1 nodes 0.0 s
+97 refuted 1 nodes 0.0 s
+98 refuted 1 nodes 0.0 s
+99 refuted 1 nodes 0.0 s
+100 refuted 1 nodes 0.1 s
+101 refuted 1 nodes 0.0 s
+102 refuted 1 nodes 0.0 s
+103 refuted 1 nodes 0.1 s
+104 refuted 1 nodes 0.0 s
+105 found 228 nodes 7.6 s, in sim2 at best wrong item 0.000
+  p*=FF=GGHH=
+  }}oFF%GGHHp
+  AABBCCDD*EE
+  AABBCCDD%EE
+  coal at (0, 2)  sand at (5, 3)
+
+90 gave up 2031 nodes 87.8 s
+107 refuted 1 nodes 0.0 s
+108 refuted 1 nodes 0.0 s
+109 refuted 1 nodes 0.1 s
+110 refuted 1 nodes 0.0 s
+111 refuted 1 nodes 0.0 s
+112 refuted 1 nodes 0.0 s
+113 refuted 1 nodes 0.0 s
+114 refuted 1 nodes 0.0 s
+115 refuted 1 nodes 0.0 s
+116 refuted 1 nodes 0.0 s
+117 refuted 1 nodes 0.0 s
+118 refuted 1 nodes 0.0 s
+119 refuted 1 nodes 0.0 s
+120 refuted 1 nodes 0.1 s
+121 refuted 1 nodes 0.0 s
+122 refuted 1 nodes 0.0 s
+123 refuted 1 nodes 0.0 s
+124 refuted 1 nodes 0.0 s
+125 refuted 1 nodes 0.0 s
+126 refuted 1 nodes 0.0 s
+127 refuted 1 nodes 0.1 s
+128 refuted 1 nodes 0.0 s
+129 refuted 1 nodes 0.0 s
+130 refuted 1 nodes 0.0 s
+131 refuted 1 nodes 0.0 s
+132 refuted 1 nodes 0.0 s
+133 refuted 1 nodes 0.1 s
+134 refuted 1 nodes 0.0 s
+135 refuted 1 nodes 0.0 s
+136 refuted 1 nodes 0.0 s
+137 found 87 nodes 2.0 s, in sim2 at best wrong item 0.000
+  pFF*^GGHH=p
+  oFF%oGGHHEE
+  AABBCCDD%EE
+  AABBCCDDv>{
+  coal at (10, 3)  sand at (10, 3)
+
+138 refuted 1 nodes 0.0 s
+139 refuted 1 nodes 0.0 s
+140 refuted 1 nodes 0.0 s
+141 refuted 1 nodes 0.0 s
+142 refuted 1 nodes 0.0 s
+143 refuted 1 nodes 0.0 s
+144 refuted 1 nodes 0.0 s
+145 refuted 1 nodes 0.0 s
+146 refuted 1 nodes 0.0 s
+147 refuted 1 nodes 0.0 s
+148 refuted 1 nodes 0.0 s
+149 refuted 1 nodes 0.0 s
+150 refuted 1 nodes 0.0 s
+151 refuted 1 nodes 0.0 s
+152 refuted 1 nodes 0.0 s
+153 refuted 1 nodes 0.0 s
+154 refuted 1 nodes 0.0 s
+155 refuted 1 nodes 0.0 s
+156 refuted 1 nodes 0.1 s
+157 refuted 1 nodes 0.0 s
+158 refuted 1 nodes 0.0 s
+159 refuted 1 nodes 0.0 s
+160 refuted 1 nodes 0.0 s
+161 refuted 1 nodes 0.0 s
+162 refuted 1 nodes 0.0 s
+163 refuted 1 nodes 0.0 s
+164 refuted 1 nodes 0.0 s
+165 refuted 1 nodes 0.0 s
+166 refuted 1 nodes 0.1 s
+167 refuted 1 nodes 0.0 s
+168 refuted 1 nodes 0.0 s
+169 refuted 1 nodes 0.1 s
+170 refuted 1 nodes 0.1 s
+171 refuted 1 nodes 0.0 s
+172 refuted 1 nodes 0.0 s
+173 refuted 1 nodes 0.0 s
+174 refuted 1 nodes 0.0 s
+175 refuted 1 nodes 0.0 s
+176 refuted 1 nodes 0.0 s
+177 refuted 1 nodes 0.0 s
+178 refuted 1 nodes 0.0 s
+179 refuted 1 nodes 0.0 s
+180 refuted 1 nodes 0.0 s
+181 refuted 1 nodes 0.0 s
+182 refuted 1 nodes 0.0 s
+183 refuted 1 nodes 0.1 s
+184 refuted 1 nodes 0.1 s
+185 refuted 1 nodes 0.1 s
+186 refuted 1 nodes 0.1 s
+187 refuted 1 nodes 0.0 s
+188 refuted 1 nodes 0.0 s
+189 refuted 1 nodes 0.0 s
+190 refuted 1 nodes 0.0 s
+191 refuted 1 nodes 0.0 s
+192 refuted 1 nodes 0.0 s
+193 refuted 1 nodes 0.1 s
+194 refuted 1 nodes 0.0 s
+195 refuted 1 nodes 0.1 s
+196 refuted 1 nodes 0.0 s
+197 refuted 1 nodes 0.0 s
+198 refuted 1 nodes 0.0 s
+199 refuted 1 nodes 0.1 s
+200 refuted 1 nodes 0.0 s
+106 gave up 2068 nodes 89.4 s
+201 refuted 1 nodes 0.1 s
+202 refuted 1 nodes 0.0 s
+203 found 40 nodes 1.6 s, in sim2 at best wrong item 8.840
+  pFF=GGHH=p=
+  oFF%GGHH##=
+  AABBCC*DDEE
+  AABBCC%DDEE
+  coal at (8, 3)  sand at (3, 3)
+
+205 found 129 nodes 3.4 s, in sim2 at best wrong item 0.000
+  pFF=GG=%HHp
+  #FF%GG#%HHo
+  AABBCC#DDEE
+  AABBCC*DDEE
+  coal at (0, 3)  sand at (3, 3)
+
+204 found 252 nodes 8.0 s, in sim2 at best wrong item 5.500
+  *FF^GGpHH=*
+  %FF%GG#HH%%
+  AABBCC#DDEE
+  AABBCCvDDEE
+  coal at (9, 3)  sand at (6, 3)
+
+206 refuted 1 nodes 0.1 s
+207 found 39 nodes 1.9 s, in sim2 at best wrong item 3.570
+  =FF=pGGHH==
+  %FFo#GGHHop
+  AABBCC*DDEE
+  AABBCC%DDEE
+  coal at (9, 3)  sand at (10, 2)
+
+209 refuted 1 nodes 0.0 s
+208 found 127 nodes 1.9 s, in sim2 at best wrong item 5.500
+  vFFo%GGpHH%
+  %FFo%GG%HH+
+  AABBCC*DDEE
+  AABBCC%DDEE
+  coal at (10, 2)  sand at (7, 3)
+
+211 refuted 1 nodes 0.0 s
+212 refuted 1 nodes 0.0 s
+213 refuted 1 nodes 0.0 s
+214 refuted 1 nodes 0.0 s
+215 refuted 1 nodes 0.0 s
+216 refuted 1 nodes 0.0 s
+217 refuted 1 nodes 0.0 s
+218 refuted 1 nodes 0.0 s
+219 refuted 1 nodes 0.0 s
+220 refuted 1 nodes 0.0 s
+221 refuted 1 nodes 0.0 s
+222 refuted 1 nodes 0.0 s
+223 refuted 1 nodes 0.0 s
+210 found 42 nodes 2.0 s, in sim2 at best wrong item 0.000
+  =FFp*=GGHHp
+  %FF##^GGHH#
+  AABBCC%DDEE
+  AABBCCvDDEE
+  coal at (3, 3)  sand at (0, 3)
+
+225 refuted 1 nodes 0.0 s
+226 found 39 nodes 1.1 s, in sim2 at best wrong item 6.900
+  ==vFF=GGHHp
+  p##FF%GGHH#
+  AABBCC*DDEE
+  AABBCC%DDEE
+  coal at (2, 3)  sand at (0, 3)
+
+227 refuted 1 nodes 0.0 s
+228 refuted 1 nodes 0.0 s
+229 refuted 1 nodes 0.1 s
+230 refuted 1 nodes 0.1 s
+231 refuted 1 nodes 0.0 s
+232 refuted 1 nodes 0.0 s
+233 refuted 1 nodes 0.0 s
+234 refuted 1 nodes 0.0 s
+235 refuted 1 nodes 0.0 s
+236 refuted 1 nodes 0.0 s
+237 refuted 1 nodes 0.0 s
+238 refuted 1 nodes 0.0 s
+239 refuted 1 nodes 0.0 s
+240 refuted 1 nodes 0.0 s
+241 refuted 1 nodes 0.0 s
+242 refuted 1 nodes 0.0 s
+243 refuted 1 nodes 0.0 s
+244 refuted 1 nodes 0.0 s
+245 refuted 1 nodes 0.0 s
+224 found 114 nodes 2.9 s, in sim2 at best wrong item 6.440
+  *p=FFGG=HHp
+  >##FFGG%HHo
+  AABBCC*DDEE
+  AABBCC%DDEE
+  coal at (0, 2)  sand at (7, 3)
+
+246 found 40 nodes 1.0 s, in sim2 at best wrong item 0.000
+  pFF=GGHH=%p
+  oFF%GGHH%EE
+  AABBCC*DDEE
+  AABBCC%DD<%
+  coal at (10, 3)  sand at (3, 3)
+
+248 found 317 nodes 5.8 s, in sim2 at best wrong item 6.130
+  *FF=*GGHH%=
+  %FFo%GGHHEE
+  AABBCC%DDEE
+  AABBCC%DD#p
+  coal at (9, 0)  sand at (3, 3)
+
+249 refuted 1 nodes 0.0 s
+250 refuted 1 nodes 0.0 s
+251 refuted 1 nodes 0.0 s
+247 found 450 nodes 8.2 s, in sim2 at best wrong item 5.800
+  *FF^GGpHH=<
+  %FF%GG#HHEE
+  AABBCC#DDEE
+  AABBCC-DD*b
+  coal at (10, 3)  sand at (6, 3)
+
+253 refuted 1 nodes 0.0 s
+254 refuted 1 nodes 0.0 s
+255 refuted 1 nodes 0.0 s
+256 refuted 1 nodes 0.0 s
+257 refuted 1 nodes 0.0 s
+258 refuted 1 nodes 0.0 s
+259 refuted 1 nodes 0.0 s
+260 refuted 1 nodes 0.0 s
+261 refuted 1 nodes 0.0 s
+262 refuted 1 nodes 0.1 s
+263 refuted 1 nodes 0.0 s
+264 refuted 1 nodes 0.1 s
+265 refuted 1 nodes 0.0 s
+266 refuted 1 nodes 0.0 s
+267 refuted 1 nodes 0.0 s
+268 refuted 1 nodes 0.0 s
+269 refuted 1 nodes 0.0 s
+270 refuted 1 nodes 0.0 s
+271 refuted 1 nodes 0.0 s
+272 refuted 1 nodes 0.0 s
+273 refuted 1 nodes 0.0 s
+274 refuted 1 nodes 0.0 s
+275 refuted 1 nodes 0.0 s
+276 refuted 1 nodes 0.0 s
+277 refuted 1 nodes 0.0 s
+278 refuted 5 nodes 0.2 s
+279 refuted 37 nodes 0.8 s
+252 found 109 nodes 3.3 s, in sim2 at best wrong item 0.000
+  =*=FFGGHH%p
+  p#oFFGGHHEE
+  AABBCC%DDEE
+  AABBCCvDD%*
+  coal at (0, 2)  sand at (0, 3)
+
+281 refuted 1 nodes 0.0 s
+282 refuted 1 nodes 0.0 s
+283 refuted 1 nodes 0.0 s
+284 refuted 1 nodes 0.0 s
+285 refuted 1 nodes 0.0 s
+286 refuted 1 nodes 0.0 s
+287 refuted 1 nodes 0.0 s
+288 refuted 1 nodes 0.0 s
+289 refuted 1 nodes 0.0 s
+290 refuted 1 nodes 0.0 s
+291 refuted 1 nodes 0.0 s
+292 refuted 1 nodes 0.0 s
+293 refuted 1 nodes 0.0 s
+294 refuted 1 nodes 0.0 s
+280 found 130 nodes 3.0 s, in sim2 at best wrong item 5.670
+  *EE=FFpGGHH
+  %EE%FF#GGHH
+  AABBCC#DD%>
+  AABBCCvDDn*
+  coal at (3, 3)  sand at (6, 3)
+
+296 found 94 nodes 1.7 s, in sim2 at best wrong item 0.000
+  <FF=GGop=HH
+  %FF%GGEE%HH
+  AABBCCEEDD>
+  AABBCC%*DD^
+  coal at (6, 3)  sand at (3, 3)
+
+297 refuted 1 nodes 0.0 s
+298 refuted 1 nodes 0.0 s
+299 refuted 1 nodes 0.0 s
+300 refuted 1 nodes 0.0 s
+301 refuted 1 nodes 0.0 s
+302 refuted 1 nodes 0.0 s
+303 refuted 1 nodes 0.0 s
+304 refuted 1 nodes 0.0 s
+305 refuted 1 nodes 0.0 s
+306 refuted 1 nodes 0.0 s
+307 refuted 1 nodes 0.0 s
+308 refuted 1 nodes 0.0 s
+309 refuted 1 nodes 0.0 s
+310 refuted 1 nodes 0.0 s
+311 refuted 1 nodes 0.0 s
+312 refuted 1 nodes 0.0 s
+313 refuted 1 nodes 0.0 s
+314 refuted 1 nodes 0.0 s
+315 refuted 1 nodes 0.0 s
+316 refuted 1 nodes 0.0 s
+317 refuted 1 nodes 0.0 s
+318 refuted 1 nodes 0.0 s
+319 refuted 1 nodes 0.0 s
+320 refuted 1 nodes 0.0 s
+321 refuted 1 nodes 0.0 s
+322 refuted 1 nodes 0.0 s
+295 found 767 nodes 16.8 s, in sim2 at best wrong item 5.110
+  *FF=GGp=HH=
+  %FF%GGEEHH<
+  AABBCCEEDD%
+  AABBCC%%DD*
+  coal at (10, 3)  sand at (3, 3)
+
+324 refuted 23 nodes 0.5 s
+325 found 59 nodes 1.9 s, in sim2 at best wrong item 0.000
+  ^EEoFF%GGHH
+  %EE%FFnGGHH
+  AABBCCn%DD%
+  AABBCCp*DD=
+  coal at (3, 3)  sand at (6, 0)
+
+323 found 208 nodes 3.9 s, in sim2 at best wrong item 0.000
+  pEE=FFGGHH=
+  oEE%FFGGHH+
+  AABBCC%%DDo
+  AABBCC=*DDp
+  coal at (10, 2)  sand at (6, 0)
+
+327 refuted 1 nodes 0.0 s
+328 refuted 1 nodes 0.0 s
+329 refuted 1 nodes 0.0 s
+330 refuted 1 nodes 0.0 s
+331 refuted 1 nodes 0.0 s
+332 refuted 1 nodes 0.0 s
+333 refuted 1 nodes 0.0 s
+334 refuted 1 nodes 0.0 s
+335 refuted 1 nodes 0.0 s
+336 refuted 1 nodes 0.0 s
+337 refuted 1 nodes 0.0 s
+338 refuted 1 nodes 0.0 s
+326 found 52 nodes 1.1 s, in sim2 at best wrong item 6.830
+  >EEpoFFGGHH
+  %EE%#FFGGHH
+  AABBCC%oDD%
+  AABBCC*oDD^
+  coal at (0, 3)  sand at (3, 3)
+
+339 found 52 nodes 0.7 s, in sim2 at best wrong item 3.110
+  >FF=GGp>HH=
+  %FF%GGEEHH%
+  AABBCCEE%DD
+  AABBCC%*vDD
+  coal at (7, 3)  sand at (3, 3)
+
+341 refuted 1 nodes 0.0 s
+342 refuted 1 nodes 0.0 s
+343 refuted 1 nodes 0.0 s
+344 refuted 1 nodes 0.0 s
+345 refuted 1 nodes 0.0 s
+346 refuted 1 nodes 0.0 s
+347 refuted 1 nodes 0.0 s
+348 refuted 1 nodes 0.0 s
+349 refuted 1 nodes 0.0 s
+350 refuted 1 nodes 0.0 s
+351 refuted 1 nodes 0.0 s
+352 found 189 nodes 3.1 s, in sim2 at best wrong item 5.910
+  pFF=GG=p%HH
+  #FF%GG%EEHH
+  AABBCC*EEDD
+  AABBCC#%#DD
+  coal at (3, 3)  sand at (7, 3)
+
+340 found 176 nodes 3.8 s, in sim2 at best wrong item 0.000
+  ^FF^GGop^HH
+  %FF%GGEE#HH
+  AABBCCEE%DD
+  AABBCC%**DD
+  coal at (6, 3)  sand at (7, 3)
+
+354 refuted 1 nodes 0.0 s
+355 refuted 1 nodes 0.0 s
+356 found 14 nodes 0.4 s, in sim2 at best wrong item 6.430
+  vp=FFGGp#HH
+  >##FFGGEEHH
+  AABBCC%EEDD
+  AABBCCv*%DD
+  coal at (0, 3)  sand at (1, 3)
+
+357 refuted 1 nodes 0.0 s
+358 refuted 1 nodes 0.0 s
+359 refuted 1 nodes 0.0 s
+360 refuted 1 nodes 0.0 s
+361 refuted 1 nodes 0.0 s
+362 refuted 1 nodes 0.0 s
+363 refuted 1 nodes 0.0 s
+364 refuted 1 nodes 0.1 s
+365 refuted 1 nodes 0.1 s
+366 refuted 1 nodes 0.1 s
+353 found 121 nodes 1.8 s, in sim2 at best wrong item 4.240
+  pFF%=GG=%HH
+  oFF%oGGEEHH
+  AABBCC%EEDD
+  AABBCC*p%DD
+  coal at (7, 3)  sand at (7, 0)
+
+367 refuted 1 nodes 0.1 s
+369 refuted 1 nodes 0.0 s
+368 refuted 1 nodes 0.1 s
+370 refuted 1 nodes 0.0 s
+372 refuted 1 nodes 0.0 s
+373 refuted 1 nodes 0.0 s
+374 refuted 1 nodes 0.0 s
+371 refuted 1 nodes 0.0 s
+375 refuted 1 nodes 0.0 s
+376 refuted 1 nodes 0.0 s
+377 refuted 1 nodes 0.0 s
+379 refuted 1 nodes 0.0 s
+378 refuted 1 nodes 0.1 s
+380 refuted 23 nodes 1.0 s
+382 refuted 1 nodes 0.1 s
+383 refuted 1 nodes 0.0 s
+384 refuted 1 nodes 0.0 s
+385 refuted 1 nodes 0.0 s
+386 refuted 1 nodes 0.0 s
+387 refuted 1 nodes 0.0 s
+388 refuted 1 nodes 0.0 s
+389 refuted 1 nodes 0.0 s
+390 refuted 1 nodes 0.0 s
+391 refuted 1 nodes 0.0 s
+392 refuted 1 nodes 0.0 s
+393 refuted 1 nodes 0.0 s
+394 refuted 1 nodes 0.0 s
+395 refuted 1 nodes 0.0 s
+396 refuted 1 nodes 0.1 s
+397 refuted 1 nodes 0.0 s
+398 refuted 1 nodes 0.0 s
+399 refuted 1 nodes 0.0 s
+400 refuted 1 nodes 0.0 s
+401 refuted 1 nodes 0.0 s
+402 refuted 1 nodes 0.0 s
+403 refuted 1 nodes 0.0 s
+404 refuted 1 nodes 0.0 s
+405 refuted 1 nodes 0.0 s
+406 refuted 1 nodes 0.1 s
+381 found 24 nodes 1.0 s, in sim2 at best wrong item 4.140
+  pEE^FFGG=HH
+  #EE%FFGG#HH
+  AABBCC=*pDD
+  AABBCCp^=DD
+  coal at (8, 0)  sand at (6, 0)
+
+407 refuted 3 nodes 0.1 s
+409 found 47 nodes 1.1 s, in sim2 at best wrong item 0.000
+  pFFGG=%HHop
+  #FFGG*%HHEE
+  AABB%CCDDEE
+  AABB=CCDD%=
+  coal at (10, 3)  sand at (4, 0)
+
+408 found 299 nodes 5.1 s, in sim2 at best wrong item 0.000
+  pFFGG=HHp==
+  #FFGG%HH#EE
+  AABB*CCDDEE
+  AABB%CCDD=p
+  coal at (8, 3)  sand at (5, 3)
+
+411 found 346 nodes 5.9 s, in sim2 at best wrong item 5.940
+  *FFpGG=HH%=
+  %FF=GGpHHEE
+  AABB*CCDDEE
+  AABB%CCDD%*
+  coal at (6, 3)  sand at (3, 3)
+
+410 found 514 nodes 9.1 s, in sim2 at best wrong item 6.450
+  *FFpGGHH==%
+  %FF#GGHH%EE
+  AABB%CCDDEE
+  AABB=CCDD*p
+  coal at (4, 0)  sand at (8, 3)
+
+413 refuted 3 nodes 0.1 s
+412 found 53 nodes 1.3 s, in sim2 at best wrong item 0.800
+  <FFp*GGHH%=
+  %FF}uGGHHEE
+  AABB#CCDDEE
+  AABB=CCDD%p
+  coal at (10, 3)  sand at (3, 3)
+
+414 found 319 nodes 7.2 s, in sim2 at best wrong item 0.000
+  p#FFGG*HH%>
+  =%FFGGpHHEE
+  AABB%CCDDEE
+  AABBvCCDD%*
+  coal at (0, 3)  sand at (0, 3)
+
+415 found 213 nodes 5.8 s, in sim2 at best wrong item 6.080
+  *=FFpGGHH%*
+  n%FF#GGHHEE
+  AABB#CCDDEE
+  AABB=CCDD%p
+  coal at (1, 3)  sand at (4, 3)
+
+416 refuted 1 nodes 0.0 s
+417 refuted 1 nodes 0.0 s
+418 refuted 1 nodes 0.0 s
+419 refuted 1 nodes 0.0 s
+420 refuted 1 nodes 0.0 s
+421 refuted 1 nodes 0.0 s
+422 refuted 1 nodes 0.0 s
+423 refuted 1 nodes 0.0 s
+424 refuted 1 nodes 0.0 s
+425 refuted 1 nodes 0.0 s
+426 refuted 1 nodes 0.0 s
+427 refuted 1 nodes 0.0 s
+429 refuted 1 nodes 0.0 s
+428 refuted 1 nodes 0.0 s
+430 refuted 1 nodes 0.0 s
+431 refuted 1 nodes 0.0 s
+432 refuted 1 nodes 0.0 s
+433 refuted 1 nodes 0.1 s
+434 refuted 47 nodes 1.3 s
+436 found 536 nodes 11.2 s, in sim2 at best wrong item 7.000
+  pEEFF%GG=HH
+  #EEFF*GG%HH
+  AABBpCCDD=p
+  AABB%CCDD*=
+  coal at (10, 0)  sand at (10, 1)
+
+435 found 1068 nodes 29.0 s, in sim2 at best wrong item 0.000
+  pEEFF%GGHH=
+  #EEFF*GGHHp
+  AABBpCCDD==
+  AABBvCCDDop
+  coal at (10, 0)  sand at (10, 0)
+
+438 refuted 1 nodes 0.0 s
+439 found 446 nodes 10.1 s, in sim2 at best wrong item 4.800
+  *EEpFFGG=HH
+  %EE#FFGG%HH
+  AABB=CCDDp*
+  AABB%CCDDov
+  coal at (9, 0)  sand at (8, 3)
+
+437 found 1459 nodes 30.9 s, in sim2 at best wrong item 0.000
+  pEEFF==GGHH
+  #EEFF*%GGHH
+  AABBpCCDD=^
+  AABB#CCDDop
+  coal at (10, 0)  sand at (10, 0)
+
+441 refuted 1 nodes 0.0 s
+442 refuted 109 nodes 1.8 s
+440 found 520 nodes 8.4 s, in sim2 at best wrong item 0.000
+  =EEpFF%GGHH
+  %EE#FF*GGHH
+  AABB=CCDD=^
+  AABB%CCDDp^
+  coal at (3, 3)  sand at (0, 3)
+
+444 refuted 1 nodes 0.0 s
+445 refuted 1 nodes 0.0 s
+446 refuted 1 nodes 0.0 s
+447 refuted 1 nodes 0.0 s
+448 refuted 1 nodes 0.0 s
+449 refuted 1 nodes 0.0 s
+450 refuted 1 nodes 0.0 s
+451 refuted 1 nodes 0.0 s
+452 refuted 1 nodes 0.0 s
+453 refuted 1 nodes 0.0 s
+454 refuted 1 nodes 0.0 s
+455 refuted 1 nodes 0.0 s
+456 refuted 1 nodes 0.0 s
+457 refuted 1 nodes 0.0 s
+458 refuted 1 nodes 0.1 s
+459 found 47 nodes 0.8 s, in sim2 at best wrong item 5.700
+  pEEFFGG=HHp
+  #EEFFGGoHHo
+  AABB%CCpDD=
+  AABBvCC*DD=
+  coal at (10, 0)  sand at (10, 3)
+
+443 refuted 1207 nodes 27.8 s
+461 found 120 nodes 2.6 s, in sim2 at best wrong item 5.840
+  pEEFF=GGHH=
+  oEEFF*GGHH+
+  AABB%CC%DDp
+  AABBvCC%DD=
+  coal at (10, 0)  sand at (10, 1)
+
+460 found 222 nodes 3.6 s, in sim2 at best wrong item 5.130
+  pEEFFGG==HH
+  oEEFFGG<%HH
+  AABB%CC*DD%
+  AABBvCCpDD*
+  coal at (7, 3)  sand at (7, 0)
+
+462 found 15 nodes 0.3 s, in sim2 at best wrong item 0.000
+  pEEFF=GG<HH
+  #EEFF%GG%HH
+  AABB*CC%DD>
+  AABB%CC}DDp
+  coal at (8, 3)  sand at (10, 0)
+
+463 found 128 nodes 2.3 s, in sim2 at best wrong item 6.780
+  pEEFF*=GGHH
+  oEEFF{%GGHH
+  AABB=CCpDD%
+  AABBpCCoDD=
+  coal at (10, 0)  sand at (4, 0)
+
+464 found 1125 nodes 21.5 s, in sim2 at best wrong item 3.810
+  uEE*FFGGHH>
+  %EE%FFGGHH<
+  AABB=CC%DDp
+  AABBpCC=DD<
+  coal at (7, 0)  sand at (4, 0)
+
+466 found 58 nodes 0.8 s, in sim2 at best wrong item 7.060
+  =EEpFF=GGHH
+  %EE#FF%GGHH
+  AABB*CC%DD%
+  AABB%CC^DDn
+  coal at (6, 3)  sand at (0, 3)
+
+465 found 546 nodes 6.7 s, in sim2 at best wrong item 0.000
+  pEE=FFGG=HH
+  #EE%FFGG%HH
+  AABB%CC*DDp
+  AABB<CC%DDv
+  coal at (4, 0)  sand at (10, 1)
+
+467 refuted 71 nodes 2.3 s
+469 refuted 1 nodes 0.0 s
+470 refuted 1 nodes 0.0 s
+471 refuted 1 nodes 0.0 s
+472 refuted 1 nodes 0.0 s
+473 refuted 1 nodes 0.0 s
+474 refuted 1 nodes 0.1 s
+468 found 733 nodes 13.5 s, in sim2 at best wrong item 0.000
+  >oEEFFGG%HH
+  p=EEFFGG=HH
+  AABB%CCpDD=
+  AABBvCC*DDp
+  coal at (10, 0)  sand at (10, 0)
+
+475 refuted 7 nodes 0.2 s
+477 found 10 nodes 0.2 s, in sim2 at best wrong item 0.000
+  <FF=GGp=%HH
+  %FF%GGoEEHH
+  AABBvCCEEDD
+  AABBvCC*%DD
+  coal at (3, 3)  sand at (6, 3)
+
+476 found 48 nodes 0.5 s, in sim2 at best wrong item 0.000
+  pFFGG=*=%HH
+  #FFGG%%EEHH
+  AABB%CCEEDD
+  AABBuCCp%DD
+  coal at (4, 0)  sand at (7, 0)
+
+478 found 20 nodes 0.4 s, in sim2 at best wrong item 6.520
+  pFF*=GG%%HH
+  %FF<#GGEEHH
+  AABB#CCEEDD
+  AABBpCC=%DD
+  coal at (7, 0)  sand at (4, 0)
+
+479 found 54 nodes 0.9 s, in sim2 at best wrong item 7.030
+  p%FFGG==%HH
+  o>FFGG%EEHH
+  AABB*CCEEDD
+  AABB%CCpoDD
+  coal at (7, 3)  sand at (7, 0)
+
+481 refuted 13 nodes 0.5 s
+482 refuted 1 nodes 0.0 s
+483 refuted 1 nodes 0.0 s
+484 refuted 1 nodes 0.0 s
+485 refuted 1 nodes 0.0 s
+486 refuted 1 nodes 0.0 s
+487 refuted 1 nodes 0.0 s
+488 refuted 1 nodes 0.1 s
+489 refuted 1 nodes 0.0 s
+490 refuted 1 nodes 0.1 s
+491 refuted 1 nodes 0.0 s
+492 refuted 1 nodes 0.0 s
+493 refuted 1 nodes 0.1 s
+494 refuted 1 nodes 0.0 s
+480 found 47 nodes 0.8 s, in sim2 at best wrong item 7.990
+  n>FF*GG=%HH
+  n%FF#GGEEHH
+  AABB%CCEEDD
+  AABB%CCpoDD
+  coal at (7, 3)  sand at (7, 0)
+
+495 refuted 1 nodes 0.0 s
+496 found 18 nodes 0.3 s, in sim2 at best wrong item 0.000
+  pEEFFGG%HH=
+  #EEFFGG*HH%
+  AABB%CCo#DD
+  AABB=CCppDD
+  coal at (4, 0)  sand at (8, 0)
+
+497 found 20 nodes 0.9 s, in sim2 at best wrong item 0.000
+  pEEFFGG*=HH
+  #EEFFGG#oHH
+  AABB%CC#%DD
+  AABB=CCpnDD
+  coal at (7, 0)  sand at (4, 0)
+
+498 found 443 nodes 10.3 s, in sim2 at best wrong item 0.000
+  pEEFF=GGHHp
+  #EEFFpGGHH=
+  AABB=CC=%DD
+  AABBpCC**DD
+  coal at (10, 3)  sand at (10, 3)
+
+500 refuted 1 nodes 0.0 s
+499 found 216 nodes 8.3 s, in sim2 at best wrong item 3.310
+  pEEFFpGG=HH
+  oEEFF*GG%HH
+  AABB%CC%*DD
+  AABBvCCooDD
+  coal at (7, 0)  sand at (5, 3)
+
+502 found 41 nodes 1.3 s, in sim2 at best wrong item 5.220
+  =EE=FFGGpHH
+  %EE%FFGG#HH
+  AABB*CCooDD
+  AABBpCC}=DD
+  coal at (0, 3)  sand at (3, 3)
+
+501 found 1995 nodes 40.5 s, in sim2 at best wrong item 5.880
+  *EEpFFGGHH%
+  %EE=FFGGHH=
+  AABB%CC%oDD
+  AABB*CCopDD
+  coal at (10, 2)  sand at (8, 0)
+
+504 found 16 nodes 0.7 s, in sim2 at best wrong item 6.180
+  poEEFFGG=HH
+  o=EEFFGGpHH
+  AABB%CCo#DD
+  AABBvCC*vDD
+  coal at (0, 2)  sand at (0, 3)
+
+505 refuted 1 nodes 0.0 s
+506 refuted 1 nodes 0.0 s
+503 refuted 427 nodes 10.0 s
+508 refuted 1 nodes 0.0 s
+509 refuted 27 nodes 0.8 s
+510 refuted 1 nodes 0.0 s
+511 refuted 1 nodes 0.0 s
+512 refuted 1 nodes 0.0 s
+513 refuted 1 nodes 0.0 s
+514 refuted 1 nodes 0.0 s
+515 refuted 1 nodes 0.0 s
+516 refuted 1 nodes 0.0 s
+517 refuted 1 nodes 0.0 s
+518 refuted 1 nodes 0.0 s
+519 found 81 nodes 2.0 s, in sim2 at best wrong item 2.000
+  {FF=*%GGHH=
+  %FFpEEGGHHo
+  AABBEECCDD#
+  AABB=%CCDDp
+  coal at (4, 0)  sand at (10, 0)
+
+520 found 120 nodes 1.7 s, in sim2 at best wrong item 6.130
+  *FF=p%GG=HH
+  %FF%EEGG%HH
+  AABBEECCDD*
+  AABBp%CCDD=
+  coal at (8, 3)  sand at (10, 0)
+
+521 found 57 nodes 0.9 s, in sim2 at best wrong item 6.720
+  {FFp*==GGHH
+  %FF#EE%GGHH
+  AABBEECCDD#
+  AABB%=CCDDp
+  coal at (6, 3)  sand at (5, 3)
+
+522 refuted 471 nodes 14.7 s
+507 refuted 919 nodes 34.0 s
+524 found 21 nodes 0.4 s, in sim2 at best wrong item 3.000
+  p=FF*p=GGHH
+  #oFFEE%GGHH
+  AABBEECCDDo
+  AABB%=CCDDp
+  coal at (6, 3)  sand at (0, 3)
+
+523 found 363 nodes 8.4 s, in sim2 at best wrong item 6.760
+  *=FF=pGG%HH
+  =pFFEEGG=HH
+  AABBEECCDD%
+  AABB%%CCDD*
+  coal at (1, 3)  sand at (0, 2)
+
+525 refuted 1 nodes 0.0 s
+526 refuted 1 nodes 0.0 s
+527 refuted 1 nodes 0.0 s
+528 refuted 1 nodes 0.0 s
+529 refuted 1 nodes 0.0 s
+530 refuted 1 nodes 0.0 s
+531 refuted 1 nodes 0.0 s
+532 refuted 1 nodes 0.0 s
+534 refuted 1 nodes 0.0 s
+535 refuted 1 nodes 0.0 s
+533 refuted 1 nodes 0.0 s
+536 refuted 5 nodes 0.2 s
+538 found 1767 nodes 40.9 s, in sim2 at best wrong item 6.350
+  pEEFFGG=%HH
+  oEEFFGGo%HH
+  AABBo=CCDDp
+  AABBp*CCDD=
+  coal at (10, 0)  sand at (10, 1)
+
+537 gave up 2046 nodes 57.3 s
+540 found 549 nodes 13.3 s, in sim2 at best wrong item 7.410
+  pEEFF*GG=HH
+  #EEFF#GG%HH
+  AABB=pCCDDp
+  AABBpvCCDD=
+  coal at (10, 0)  sand at (10, 1)
+
+541 refuted 87 nodes 5.8 s
+542 refuted 1 nodes 0.0 s
+539 found 619 nodes 21.6 s, in sim2 at best wrong item 0.000
+  pEEFF=GGHH=
+  oEEFF#GGHHp
+  AABB*#CCDDo
+  AABBopCCDD=
+  coal at (10, 2)  sand at (10, 3)
+
+544 refuted 1 nodes 0.0 s
+543 found 176 nodes 3.1 s, in sim2 at best wrong item 0.000
+  =EEpFFGG^HH
+  %EE#FFGG%HH
+  AABB*%CCDD^
+  AABB%=CCDDp
+  coal at (3, 3)  sand at (0, 3)
+
+546 refuted 1 nodes 0.0 s
+547 refuted 1 nodes 0.0 s
+548 refuted 1 nodes 0.0 s
+549 refuted 1 nodes 0.0 s
+550 refuted 1 nodes 0.0 s
+551 refuted 1 nodes 0.0 s
+552 refuted 1 nodes 0.0 s
+553 found 284 nodes 4.0 s, in sim2 at best wrong item 0.000
+  =FFp-%GGHH=
+  %FFoEEGGHH%
+  AABBEECC-DD
+  AABB-*CCbDD
+  coal at (10, 3)  sand at (3, 3)
+
+545 refuted 573 nodes 11.9 s
+555 refuted 1 nodes 0.0 s
+556 found 12 nodes 0.3 s, in sim2 at best wrong item 0.000
+  #oFFp%GGHH=
+  =%FFEEGGHHp
+  AABBEECC%DD
+  AABB%*CCvDD
+  coal at (4, 3)  sand at (10, 2)
+
+557 found 16 nodes 0.4 s, in sim2 at best wrong item 7.510
+  <=FF%pGG%HH
+  >%FFEEGG%HH
+  AABBEECC#DD
+  AABB%*CCvDD
+  coal at (1, 3)  sand at (5, 3)
+
+558 refuted 1 nodes 0.0 s
+559 refuted 1 nodes 0.0 s
+560 refuted 1 nodes 0.0 s
+561 refuted 1 nodes 0.0 s
+562 refuted 1 nodes 0.0 s
+563 refuted 1 nodes 0.0 s
+564 refuted 1 nodes 0.0 s
+565 refuted 1 nodes 0.0 s
+566 refuted 1 nodes 0.0 s
+567 refuted 1 nodes 0.0 s
+568 refuted 1 nodes 0.0 s
+554 found 121 nodes 3.2 s, in sim2 at best wrong item 0.000
+  *FFp}}GG%HH
+  %FF%EEGG*HH
+  AABBEECC*DD
+  AABB%>CC%DD
+  coal at (5, 3)  sand at (3, 3)
+
+569 found 12 nodes 0.2 s, in sim2 at best wrong item 0.000
+  pEEFFGGHH=n
+  oEEFFGGHH%%
+  AABBo%CC%DD
+  AABBv*CCpDD
+  coal at (10, 3)  sand at (8, 0)
+
+570 found 13 nodes 0.3 s, in sim2 at best wrong item 7.800
+  pEEFFGG=HH<
+  #EEFFGG%HHp
+  AABB%*CC%DD
+  AABBo%CC%DD
+  coal at (10, 3)  sand at (10, 2)
+
+571 found 120 nodes 2.2 s, in sim2 at best wrong item 0.000
+  pEEFFGGp=HH
+  #EEFFGG##HH
+  AABB%*CC}DD
+  AABBo%CCnDD
+  coal at (8, 0)  sand at (7, 3)
+
+572 found 245 nodes 6.7 s, in sim2 at best wrong item 5.250
+  pEEFF%GGHH=
+  #EEFF*GGHH%
+  AABBooCC%DD
+  AABBpoCC%DD
+  coal at (5, 0)  sand at (4, 0)
+
+573 found 574 nodes 21.3 s, in sim2 at best wrong item 0.000
+  pEEFFpGG=HH
+  #EEFF=GG#HH
+  AABB%*CCpDD
+  AABBn=CC=DD
+  coal at (4, 0)  sand at (5, 3)
+
+574 refuted 1 nodes 0.0 s
+576 refuted 1 nodes 0.0 s
+577 found 68 nodes 1.2 s, in sim2 at best wrong item 0.000
+  p=EEFFGGpHH
+  >oEEFFGGuHH
+  AABBu%CC{DD
+  AABBu*CC%DD
+  coal at (0, 3)  sand at (0, 3)
+
+575 found 49 nodes 0.9 s, in sim2 at best wrong item 4.810
+  %EEpFFGG^HH
+  %EE%FFGGpHH
+  AABB=%CC=DD
+  AABBo*CC%DD
+  coal at (4, 0)  sand at (3, 3)
+
+578 refuted 1 nodes 0.0 s
+580 refuted 1 nodes 0.0 s
+579 refuted 1 nodes 0.0 s
+581 refuted 1 nodes 0.0 s
+582 refuted 1 nodes 0.0 s
+584 refuted 1 nodes 0.0 s
+585 refuted 1 nodes 0.0 s
+586 refuted 1 nodes 0.0 s
+587 refuted 1 nodes 0.0 s
+588 refuted 1 nodes 0.0 s
+589 refuted 1 nodes 0.0 s
+590 found 130 nodes 1.8 s, in sim2 at best wrong item 5.750
+  =FF=%=GGHHp
+  %FF%EEGGHHo
+  AABBEE#CCDD
+  AABB*p#CCDD
+  coal at (5, 3)  sand at (5, 0)
+
+591 refuted 1 nodes 0.0 s
+583 found 155 nodes 4.1 s, in sim2 at best wrong item 0.000
+  pEEFFGGHH=p
+  #EEFFGGHHDD
+  AABBo%CC%DD
+  AABBo*CCo<%
+  coal at (10, 3)  sand at (10, 3)
+
+592 refuted 1 nodes 0.0 s
+594 refuted 1 nodes 0.1 s
+595 refuted 1 nodes 0.0 s
+596 refuted 1 nodes 0.0 s
+597 refuted 1 nodes 0.1 s
+598 refuted 1 nodes 0.1 s
+599 refuted 1 nodes 0.0 s
+600 refuted 1 nodes 0.1 s
+601 refuted 1 nodes 0.0 s
+602 refuted 1 nodes 0.1 s
+603 refuted 1 nodes 0.1 s
+593 found 143 nodes 3.8 s, in sim2 at best wrong item 6.430
+  p=FF#pGGHHp
+  =%FFEEGGHH#
+  AABBEE%CCDD
+  AABB%*vCCDD
+  coal at (4, 3)  sand at (5, 3)
+
+605 refuted 3 nodes 0.2 s
+606 refuted 1 nodes 0.0 s
+607 refuted 1 nodes 0.0 s
+608 refuted 1 nodes 0.0 s
+604 found 82 nodes 3.6 s, in sim2 at best wrong item 0.000
+  pEEFFGGnHH=
+  #EEFFGG%HH%
+  AABB##%CCDD
+  AABBpv*CCDD
+  coal at (7, 3)  sand at (4, 0)
+
+610 refuted 1 nodes 0.1 s
+609 found 28 nodes 0.7 s, in sim2 at best wrong item 3.640
+  pFFGG*%HHp=
+  #FFGGDDHHEE
+  AABB%DDCCEE
+  AABB=}}CC%=
+  coal at (5, 0)  sand at (9, 3)
+
+612 refuted 1 nodes 0.0 s
+613 refuted 1 nodes 0.0 s
+614 refuted 1 nodes 0.0 s
+615 refuted 1 nodes 0.0 s
+616 refuted 1 nodes 0.0 s
+617 refuted 1 nodes 0.1 s
+611 found 33 nodes 1.7 s, in sim2 at best wrong item 0.000
+  pEEFFGGHH%=
+  oEEFFGGHHDD
+  AABB##*CCDD
+  AABB=p=CCp=
+  coal at (5, 0)  sand at (6, 0)
+
+619 refuted 1 nodes 0.1 s
+618 found 24 nodes 0.7 s, in sim2 at best wrong item 0.000
+  pFFGG=op#HH
+  oFFGGDDEEHH
+  AABB%DDEECC
+  AABB+=*=%CC
+  coal at (4, 0)  sand at (5, 0)
+
+621 refuted 1 nodes 0.0 s
+622 gave up 2100 nodes 73.0 s
+620 found 270 nodes 15.4 s, in sim2 at best wrong item 4.390
+  pEEFFGG=%HH
+  oEEFFGGDDHH
+  AABB#*oDDCC
+  AABB#+#p%CC
+  coal at (4, 0)  sand at (7, 0)
+
+624 refuted 1 nodes 0.0 s
+625 found 44 nodes 1.3 s, in sim2 at best wrong item 0.000
+  FFp}GG=HH%^
+  FF#*GG%HHEE
+  AA#BBCCDDEE
+  AA=BBCCDD%p
+  coal at (2, 3)  sand at (6, 3)
+
+626 refuted 1 nodes 0.1 s
+627 refuted 1 nodes 0.0 s
+623 found 111 nodes 4.0 s, in sim2 at best wrong item 5.700
+  FFpGG%oHH=p
+  FF#GG*%HHEE
+  AA#BBCCDDEE
+  AA=BBCCDD%p
+  coal at (9, 3)  sand at (10, 3)
+
+629 found 814 nodes 28.7 s, in sim2 at best wrong item 0.000
+  pFFGGo*HH%*
+  =FFGG^pHHEE
+  AA%BBCCDDEE
+  AAvBBCCDD%<
+  coal at (0, 3)  sand at (0, 3)
+
+628 gave up 2071 nodes 54.2 s
+630 refuted 1 nodes 0.1 s
+632 refuted 1 nodes 0.1 s
+633 refuted 1 nodes 0.0 s
+634 found 371 nodes 9.0 s, in sim2 at best wrong item 7.830
+  ==FFGG=HHp=
+  opFFGG%HHEE
+  AA*BBCCDDEE
+  AA%BBCCDD%*
+  coal at (0, 2)  sand at (6, 3)
+
+635 refuted 1 nodes 0.0 s
+636 refuted 1 nodes 0.0 s
+637 refuted 1 nodes 0.0 s
+638 refuted 1 nodes 0.0 s
+639 refuted 1 nodes 0.0 s
+631 found 1110 nodes 24.6 s, in sim2 at best wrong item 0.000
+  pFF%GGnHH%*
+  *FF%GG%HHEE
+  AA%BBCCDDEE
+  AAvBBCCDD%*
+  coal at (6, 3)  sand at (0, 3)
+
+640 gave up 2003 nodes 94.2 s
+641 gave up 2094 nodes 82.7 s
+642 refuted 1 nodes 0.0 s
+643 refuted 1 nodes 0.0 s
+644 refuted 1 nodes 0.0 s
+645 refuted 1 nodes 0.0 s
+646 refuted 1 nodes 0.0 s
+647 refuted 7 nodes 0.2 s
+649 refuted 1 nodes 0.0 s
+650 refuted 1 nodes 0.0 s
+651 refuted 1 nodes 0.0 s
+652 refuted 1 nodes 0.0 s
+653 found 19 nodes 0.6 s, in sim2 at best wrong item 6.860
+  EEpFFGG%HH=
+  EE#FFGG*HHp
+  AA#BBCC=DD=
+  AA=BBCCpDD}
+  coal at (2, 0)  sand at (2, 3)
+
+654 found 15 nodes 0.5 s, in sim2 at best wrong item 5.030
+  EE=FFGG=pHH
+  EE#FFGGo%HH
+  AA#BBCC#DD%
+  AApBBCC*DD=
+  coal at (2, 3)  sand at (2, 0)
+
+648 found 1729 nodes 39.1 s, in sim2 at best wrong item 0.000
+  *EEFF^GG%HH
+  %EEFF%GG%HH
+  AA=BBCCDD=p
+  AApBBCCDDn*
+  coal at (9, 0)  sand at (10, 1)
+
+656 found 39 nodes 0.8 s, in sim2 at best wrong item 7.040
+  EEpFF%GG=HH
+  EE#FF{GG%HH
+  AA#BBCC*DD^
+  AA=BBCCpDD%
+  coal at (2, 0)  sand at (2, 3)
+
+655 found 74 nodes 1.9 s, in sim2 at best wrong item 7.750
+  EEpFF=GGHH^
+  EE#FF%GGHHp
+  AA#BBCC%DDn
+  AA=BBCC*DD=
+  coal at (5, 3)  sand at (2, 3)
+
+657 found 33 nodes 1.3 s, in sim2 at best wrong item 4.380
+  EE=*FFGGHHp
+  EEo%FFGGHHo
+  AA#BBCC%DD<
+  AApBBCC=DDu
+  coal at (7, 0)  sand at (2, 0)
+
+659 refuted 1 nodes 0.0 s
+660 refuted 1 nodes 0.1 s
+661 refuted 1 nodes 0.0 s
+662 found 51 nodes 1.4 s, in sim2 at best wrong item 4.640
+  pEEFF%GGHH=
+  >EEFF*GGHHo
+  AA%BBCC%DD#
+  AA=BBCC=DDp
+  coal at (7, 0)  sand at (2, 0)
+
+663 found 35 nodes 0.7 s, in sim2 at best wrong item 0.000
+  pEEFF%GGpHH
+  =EEFF*GG=HH
+  AA%BBCC%DD^
+  AAvBBCCvDDv
+  coal at (0, 3)  sand at (0, 3)
+
+658 found 429 nodes 12.7 s, in sim2 at best wrong item 4.680
+  EEpoFFGG%HH
+  EE==FFGGpHH
+  AApBBCC*DDp
+  AA=BBCC%DD=
+  coal at (10, 0)  sand at (10, 1)
+
+665 found 548 nodes 11.8 s, in sim2 at best wrong item 2.130
+  *EE^FFGG^HH
+  %EE%FFGG%HH
+  AApBBCC=DD=
+  AA=BBCCpDD*
+  coal at (2, 0)  sand at (7, 0)
+
+666 refuted 1 nodes 0.0 s
+664 found 1155 nodes 32.7 s, in sim2 at best wrong item 0.000
+  *EE^FFGGHH*
+  %EE%FFGGHHo
+  AA=BBCC%DDp
+  AApBBCC=DD<
+  coal at (2, 0)  sand at (7, 0)
+
+668 found 174 nodes 6.9 s, in sim2 at best wrong item 2.520
+  FFpGG^*=%HH
+  FF#GG%>EEHH
+  AAvBBCCEEDD
+  AAoBBCC^%DD
+  coal at (7, 0)  sand at (7, 3)
+
+667 gave up 2040 nodes 77.8 s
+669 found 79 nodes 4.0 s, in sim2 at best wrong item 7.690
+  FF=-GG=b#HH
+  FFpoGG%EEHH
+  AA%BBCCEEDD
+  AA=BBCC*%DD
+  coal at (2, 0)  sand at (6, 3)
+
+670 found 983 nodes 34.9 s, in sim2 at best wrong item 8.060
+  FF==*GGp%HH
+  FF#p=GGEEHH
+  AA#BBCCEEDD
+  AApBBCC%#DD
+  coal at (3, 3)  sand at (2, 0)
+
+671 refuted 1 nodes 0.0 s
+672 found 59 nodes 2.1 s, in sim2 at best wrong item 5.880
+  pFFGG*=%%HH
+  oFFGGn%EEHH
+  AA%BBCCEEDD
+  AA=BBCCp#DD
+  coal at (2, 0)  sand at (7, 0)
+
+673 found 96 nodes 3.2 s, in sim2 at best wrong item 0.000
+  pFFnGG%v%HH
+  =FF*GGpEEHH
+  AA%BBCCEEDD
+  AAvBBCC%%DD
+  coal at (3, 3)  sand at (0, 3)
+
+674 found 1225 nodes 24.8 s, in sim2 at best wrong item 0.000
+  *FFp=GGp%HH
+  %FF*%GGEEHH
+  AA%BBCCEEDD
+  AA<BBCC%#DD
+  coal at (2, 0)  sand at (3, 3)
+
