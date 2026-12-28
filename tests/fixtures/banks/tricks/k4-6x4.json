@@ -1,0 +1,233 @@
+{
+ "name": "k4 6x4",
+ "status": "full speed in v160.9: exact supply, both +50%, coal x3, sand x1.8, each also with tiles reversed; same in the simulator for six neighbour orders",
+ "print": {
+  "x": 9,
+  "y": 9,
+  "width": 6,
+  "height": 4,
+  "area": 24,
+  "cost": 335,
+  "drawing": [
+   "DD6O<P",
+   "DDCCNv",
+   "AACCBB",
+   "AA6UBB"
+  ],
+  "ports": [
+   {
+    "item": "coal",
+    "x": 12,
+    "y": 12,
+    "from": "north",
+    "rate": 6.0
+   },
+   {
+    "item": "sand",
+    "x": 14,
+    "y": 12,
+    "from": "east",
+    "rate": 12
+   }
+  ]
+ },
+ "tiles": [
+  {
+   "block": "silicon-smelter",
+   "x": 9,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 11,
+   "y": 9,
+   "rot": 0,
+   "item": "silicon"
+  },
+  {
+   "block": "unloader",
+   "x": 12,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 13,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 11,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 9,
+   "y": 11,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 13,
+   "y": 11,
+   "rot": 0,
+   "links": [
+    [
+     9,
+     9
+    ],
+    [
+     9,
+     11
+    ],
+    [
+     16,
+     10
+    ]
+   ]
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 14,
+   "y": 11,
+   "rot": 3
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 11,
+   "y": 12,
+   "rot": 0,
+   "item": "silicon"
+  },
+  {
+   "block": "overflow-gate",
+   "x": 12,
+   "y": 12,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 13,
+   "y": 12,
+   "rot": 2
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 14,
+   "y": 12,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 12,
+   "y": 13,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 17,
+   "y": 12,
+   "rot": 0,
+   "outside": true,
+   "to": [
+    14,
+    12
+   ]
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 18,
+   "y": 12,
+   "rot": 2,
+   "outside": true
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 17,
+   "y": 13,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 11,
+   "y": 8,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 11,
+   "y": 13,
+   "rot": 1,
+   "outside": true
+  },
+  {
+   "block": "power-node",
+   "x": 16,
+   "y": 10,
+   "rot": 0,
+   "outside": true,
+   "links": [
+    [
+     13,
+     11
+    ],
+    [
+     17,
+     12
+    ]
+   ]
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 12,
+   "y": 13,
+   "from": "north",
+   "rate": 6.0
+  },
+  {
+   "item": "sand",
+   "x": 18,
+   "y": 12,
+   "from": "east",
+   "rate": 6.0
+  },
+  {
+   "item": "sand",
+   "x": 17,
+   "y": 13,
+   "from": "north",
+   "rate": 6.0
+  }
+ ],
+ "outlets": [
+  {
+   "x": 11,
+   "y": 8,
+   "side": "south"
+  },
+  {
+   "x": 11,
+   "y": 13,
+   "side": "north"
+  }
+ ],
+ "nodes": [
+  [
+   16,
+   10
+  ],
+  [
+   13,
+   11
+  ]
+ ],
+ "want": 6.0
+}
