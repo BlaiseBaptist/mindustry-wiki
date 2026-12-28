@@ -116,6 +116,20 @@ def solve(rows, rhs):
         if bi < n: x[bi] = b[i]
     return x
 
+def whole(rows, rhs, x, goal):
+    """Whole weights near the simplex solution x that still give the goal."""
+    import itertools, math
+    if all(v.denominator == 1 for v in x): return x
+    def ok(y): return all(sum(r * v for r, v in zip(row, y)) >= g0 for row, g0 in zip(rows, rhs))
+    opts = [[v] if v.denominator == 1 else [Fraction(math.floor(v)), Fraction(math.ceil(v))] for v in x]
+    for y in itertools.product(*opts):
+        if ok(y): return list(y)
+    for span in (1, 2, 3):
+        opts = [[Fraction(max(0, math.floor(v) + i)) for i in range(-span, span + 2)] for v in x]
+        for y in itertools.product(*opts):
+            if ok(y): return list(y)
+    raise ValueError('lin: no whole weights for ' + goal)
+
 def lin_flat(goal, hyps, atoms=None):
     """goal: 'a <= b'; hyps: list of ('a <= b', proof term). Returns a Bend proof of le(goal)."""
     atoms = atoms or {}
@@ -136,13 +150,7 @@ def lin_flat(goal, hyps, atoms=None):
     rhs = [g.get(k, 0) for k in keys]
     x = solve(rows, rhs) if hs else ([] if all(v <= 0 for v in rhs) else None)
     if x is None: raise ValueError('lin: does not follow: %s from %s' % (goal, [h for h, p in hyps]))
-    if any(v.denominator != 1 for v in x):
-        from math import lcm
-        k = 1
-        for v in x: k = lcm(k, v.denominator)
-        x = [v * k for v in x]
-        for row, g0 in zip(rows, rhs):
-            if sum(r * v for r, v in zip(row, x)) < g0: raise ValueError('lin: fractional weights for ' + goal)
+    x = whole(rows, rhs, x, goal)
     idx = {v: i for i, v in enumerate(order)}
     used = []
     for ((a, b), p), w in zip(hs, x):
@@ -190,13 +198,7 @@ def lin(goal, hyps, atoms=None, width=3):
     rhs = [g.get(k, 0) for k in keys]
     x = solve(rows, rhs) if hs else ([] if all(v <= 0 for v in rhs) else None)
     if x is None: raise ValueError('lin: does not follow: %s from %s' % (goal, [h for h, p in hyps]))
-    if any(v.denominator != 1 for v in x):
-        from math import lcm
-        k = 1
-        for v in x: k = lcm(k, v.denominator)
-        x = [v * k for v in x]
-        for row, g0 in zip(rows, rhs):
-            if sum(r * v for r, v in zip(row, x)) < g0: raise ValueError('lin: fractional weights for ' + goal)
+    x = whole(rows, rhs, x, goal)
     used = []
     for ((a, b), h, p), w in zip(hs, x):
         for _ in range(int(w)): used.append((a, b, h, p))

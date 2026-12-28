@@ -2266,46 +2266,49 @@ def k4() -> M.No(T.tall32(0)):
 def k5() -> M.No(T.tall32(18790450)):
   {==}
 
-def k6() -> M.No(T.tall32(32)):
+def k6() -> T.Below(M.gap(), M.one()):
   {==}
 
-def k7() -> Le(32n, T.val(32)):
+def k7() -> M.No(T.tall32(32)):
   {==}
 
-def k8() -> T.Under(M.one(), 1073741824):
+def k8() -> Le(32n, T.val(32)):
   {==}
 
-def k9() -> M.Yes(T.capped(M.one(), M.one())):
+def k9() -> T.Under(M.one(), 1073741824):
   {==}
 
-def k10() -> T.Below(0, M.one()):
+def k10() -> M.Yes(T.capped(M.one(), M.one())):
   {==}
 
-def k11() -> M.No(T.tall32(96)):
+def k11() -> T.Below(0, M.one()):
   {==}
 
-def k12() -> Le(96n, T.val(96)):
+def k12() -> M.No(T.tall32(96)):
   {==}
 
-def k13() -> Le(T.val(0), 0n):
+def k13() -> Le(96n, T.val(96)):
   {==}
 
-def k14() -> T.Under(speed(), 536870912):
+def k14() -> Le(T.val(0), 0n):
   {==}
 
-def k15() -> M.Yes(T.capped((M.one() + speed() : U32), 1073741824)):
+def k15() -> T.Under(speed(), 536870912):
   {==}
 
-def k16() -> T.Below((18790450 + 32 : U32), speed()):
+def k16() -> M.Yes(T.capped((M.one() + speed() : U32), 1073741824)):
   {==}
 
-def k17() -> M.No(T.tall32(M.gap())):
+def k17() -> T.Below((18790450 + 32 : U32), speed()):
   {==}
 
-def k18() -> M.No(T.tall32(214748464)):
+def k18() -> M.No(T.tall32(M.gap())):
   {==}
 
-def k19() -> T.Below((M.gap() + 96 : U32), 214748464):
+def k19() -> M.No(T.tall32(214748464)):
+  {==}
+
+def k20() -> T.Below((M.gap() + 96 : U32), 214748464):
   {==}
 
 def below_refl(+x: U32) -> T.Below(x, x):
@@ -2359,7 +2362,7 @@ def lead_core(+o: U32, +p: U32, +s: U32, +w: U32, +D1: U32, +D0: U32, +r: U32,
   +tp: M.No(T.tall32(p)), +ts: M.No(T.tall32(s)), +tw: M.No(T.tall32(w)), +t1: M.No(T.tall32(D1)), +t0: M.No(T.tall32(D0)), +tr: M.No(T.tall32(r)),
   +hr: Le(T.val((p + s : U32)), Nat.add(T.val(r), 32n)), +hw: T.Below((w + 32 : U32), s),
   +h: T.Below(o, (p + D1 : U32)), +t: T.Below(D1, (D0 + w : U32))) -> T.Below(o, (r + D0 : U32)):
-  T.val_le(o, (r + D0 : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.Plus{T.Plus{T.Plus{T.V{3n}, T.V{4n}}, T.V{5n}}, T.K{32n}}}, T.Claim{T.Plus{T.V{4n}, T.K{32n}}, T.V{2n}}, T.Claim{T.Plus{T.V{5n}, T.V{3n}}, T.V{1n}}], [T.val(o), T.val((r + D0 : U32)), T.val((w + 32 : U32)), T.val(D0), T.val(w), T.val(r)], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}, T.K{32n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{5n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{6n}}}, T.Claim{T.V{6n}, T.Plus{T.V{4n}, T.K{32n}}}, T.Claim{T.V{1n}, T.V{5n}}], [T.val(o), T.val((w + 32 : U32)), T.val(D0), T.val(w), T.val(r), T.val(s), T.val((p + s : U32))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{5n}, T.V{6n}}}, T.Claim{T.V{6n}, T.Plus{T.V{2n}, T.V{3n}}}, T.Claim{T.Plus{T.V{5n}, T.V{1n}}, T.V{4n}}], [T.val(o), T.val(s), T.val(D0), T.val(w), T.val((p + s : U32)), T.val(p), T.val((D0 + w : U32))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.V{3n}}, T.Claim{T.V{3n}, T.Plus{T.V{1n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{2n}}], [T.val(o), T.val(p), T.val((D0 + w : U32)), T.val((p + D1 : U32)), T.val(D1)], (T.le_val(o, (p + D1 : U32), h), (T.add_most(p, D1, tp, t1), (T.le_val(D1, (D0 + w : U32), t), Unit{}))), {==}) : Le(T.val(o), Nat.add(T.val(p), T.val((D0 + w : U32))))}, (T.add_most(D0, w, t0, tw), (T.add_least(p, s, tp, ts), Unit{}))), {==}) : Le(Nat.add(T.val(o), T.val(s)), Nat.add(Nat.add(T.val(D0), T.val(w)), T.val((p + s : U32))))}, (hr, (T.le_val((w + 32 : U32), s, hw), Unit{}))), {==}) : Le(Nat.add(T.val(o), T.val((w + 32 : U32))), Nat.add(Nat.add(Nat.add(T.val(D0), T.val(w)), T.val(r)), 32n))}, (add_k(w, 32, 32n, tw, k6(), k7()), (T.add_least(r, D0, tr, t0), Unit{}))), {==}))
+  T.val_le(o, (r + D0 : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.Plus{T.Plus{T.Plus{T.V{3n}, T.V{4n}}, T.V{5n}}, T.K{32n}}}, T.Claim{T.Plus{T.V{4n}, T.K{32n}}, T.V{2n}}, T.Claim{T.Plus{T.V{5n}, T.V{3n}}, T.V{1n}}], [T.val(o), T.val((r + D0 : U32)), T.val((w + 32 : U32)), T.val(D0), T.val(w), T.val(r)], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}, T.K{32n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{5n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{6n}}}, T.Claim{T.V{6n}, T.Plus{T.V{4n}, T.K{32n}}}, T.Claim{T.V{1n}, T.V{5n}}], [T.val(o), T.val((w + 32 : U32)), T.val(D0), T.val(w), T.val(r), T.val(s), T.val((p + s : U32))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{5n}, T.V{6n}}}, T.Claim{T.V{6n}, T.Plus{T.V{2n}, T.V{3n}}}, T.Claim{T.Plus{T.V{5n}, T.V{1n}}, T.V{4n}}], [T.val(o), T.val(s), T.val(D0), T.val(w), T.val((p + s : U32)), T.val(p), T.val((D0 + w : U32))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.V{3n}}, T.Claim{T.V{3n}, T.Plus{T.V{1n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{2n}}], [T.val(o), T.val(p), T.val((D0 + w : U32)), T.val((p + D1 : U32)), T.val(D1)], (T.le_val(o, (p + D1 : U32), h), (T.add_most(p, D1, tp, t1), (T.le_val(D1, (D0 + w : U32), t), Unit{}))), {==}) : Le(T.val(o), Nat.add(T.val(p), T.val((D0 + w : U32))))}, (T.add_most(D0, w, t0, tw), (T.add_least(p, s, tp, ts), Unit{}))), {==}) : Le(Nat.add(T.val(o), T.val(s)), Nat.add(Nat.add(T.val(D0), T.val(w)), T.val((p + s : U32))))}, (hr, (T.le_val((w + 32 : U32), s, hw), Unit{}))), {==}) : Le(Nat.add(T.val(o), T.val((w + 32 : U32))), Nat.add(Nat.add(Nat.add(T.val(D0), T.val(w)), T.val(r)), 32n))}, (add_k(w, 32, 32n, tw, k7(), k8()), (T.add_least(r, D0, tr, t0), Unit{}))), {==}))
 
 # The lead item: within D1 of the end before its move, within D0 after it.
 def lead_gen(+p: U32, +s: U32, +w: U32, +D1: U32, +D0: U32,
@@ -2385,15 +2388,15 @@ def above_if(c: Bool, +a: U32, +b: U32, +z: U32, +ta: T.Below(a, M.one()), +hz: 
       +hb = {T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}], [T.val(b), T.val(a)], (T.lt_val(b, a, e), Unit{}), {==}) : Le(T.val(b), T.val(a))}
       +in = {T.below_trans((a - b : U32), a, M.one(), T.val_le((a - b : U32), a,
           T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{1n}}], [T.val((a - b : U32)), T.val(a), T.val(b)], (T.sub_val(a, b, hb), Unit{}), {==})), ta) : T.Below((a - b : U32), M.one())}
-      +top = {T.lt_of((a - b : U32), M.one(), 1073741824, in, k8()) : T.Under((a - b : U32), 1073741824)}
+      +top = {T.lt_of((a - b : U32), M.one(), 1073741824, in, k9()) : T.Under((a - b : U32), 1073741824)}
       (T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{32n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.V{2n}}}, T.Claim{T.V{3n}, T.Plus{T.V{1n}, T.K{32n}}}], [T.val(a), T.val(M.rounded((a - b : U32))), T.val(b), T.val((a - b : U32))], (T.sub_keeps(a, b), (T.round_loses((a - b : U32), top), Unit{})), {==}),
-        T.rounded_under((a - b : U32), M.one(), M.one(), in, top, k9()))
+        T.rounded_under((a - b : U32), M.one(), M.one(), in, top, k10()))
     case False{}:
       (T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{32n}}}, [T.Claim{T.V{0n}, T.V{2n}}], [T.val(a), T.val(z), T.val(b)], (T.nlt_val(b, a, e), Unit{}), {==}), hz)
 
 def above_val(+a: U32, +b: U32, +ta: T.Below(a, M.one())) ->
     M.Both(Le(T.val(a), Nat.add(Nat.add(T.val(M.above(a, b)), T.val(b)), 32n)), T.Below(M.above(a, b), M.one())):
-  above_if(U32.is_lt(b, a), a, b, 0, ta, k10(), {==})
+  above_if(U32.is_lt(b, a), a, b, 0, ta, k11(), {==})
 
 def above_lo(+a: U32, +b: U32, +ta: T.Below(a, M.one())) -> Le(T.val(a), Nat.add(Nat.add(T.val(M.above(a, b)), T.val(b)), 32n)):
   T.first(Le(T.val(a), Nat.add(Nat.add(T.val(M.above(a, b)), T.val(b)), 32n)), T.Below(M.above(a, b), M.one()), above_val(a, b, ta))
@@ -2411,7 +2414,7 @@ def jam_core(+o: U32, +q: U32, +ahead: U32, +g: U32, +g96: U32, +Dp: U32, +D: U3
   +hg: T.Below((g + 96 : U32), g96), +hp: T.Below(o, (ahead + Dp : U32)), +t2: T.Below((Dp + g96 : U32), D),
   +f: Le(T.val(ahead), Nat.add(Nat.add(Nat.add(T.val(A2), T.val(q)), T.val(g)), 64n)),
   +hr: Le(T.val((q + A2 : U32)), Nat.add(T.val(r), 32n))) -> T.Below(o, (r + D : U32)):
-  T.val_le(o, (r + D : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Plus{T.V{2n}, T.V{3n}}}, T.Claim{T.Plus{T.V{2n}, T.V{3n}}, T.V{1n}}], [T.val(o), T.val((r + D : U32)), T.val(r), T.val(D)], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.Plus{T.Plus{T.V{4n}, T.V{1n}}, T.V{2n}}, T.K{96n}}}, T.Claim{T.V{5n}, T.V{3n}}, T.Claim{T.Plus{T.V{4n}, T.K{96n}}, T.V{5n}}], [T.val(o), T.val(r), T.val(D), T.val(g96), T.val(g), T.val((g + 96 : U32))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}, T.K{96n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.V{5n}, T.V{2n}}, T.V{3n}}, T.K{96n}}}, T.Claim{T.V{6n}, T.V{4n}}, T.Claim{T.Plus{T.V{5n}, T.V{1n}}, T.V{6n}}], [T.val(o), T.val(g96), T.val(g), T.val(r), T.val(D), T.val(Dp), T.val((Dp + g96 : U32))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}, T.K{96n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{4n}}, T.V{5n}}, T.V{2n}}, T.K{64n}}}, T.Claim{T.Plus{T.V{5n}, T.V{4n}}, T.V{6n}}, T.Claim{T.V{6n}, T.Plus{T.V{3n}, T.K{32n}}}], [T.val(o), T.val(Dp), T.val(g), T.val(r), T.val(A2), T.val(q), T.val((q + A2 : U32))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}, T.V{4n}}, T.K{64n}}}, [T.Claim{T.V{0n}, T.V{5n}}, T.Claim{T.V{5n}, T.Plus{T.V{6n}, T.V{1n}}}, T.Claim{T.V{6n}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}, T.K{64n}}}], [T.val(o), T.val(Dp), T.val(A2), T.val(q), T.val(g), T.val((ahead + Dp : U32)), T.val(ahead)], (T.le_val(o, (ahead + Dp : U32), hp), (T.add_most(ahead, Dp, ta, tDp), (f, Unit{}))), {==}) : Le(T.val(o), Nat.add(Nat.add(Nat.add(Nat.add(T.val(Dp), T.val(A2)), T.val(q)), T.val(g)), 64n))}, (T.add_least(q, A2, tq, tA), (hr, Unit{}))), {==}) : Le(T.val(o), Nat.add(Nat.add(Nat.add(T.val(Dp), T.val(g)), T.val(r)), 96n))}, (T.le_val((Dp + g96 : U32), D, t2), (T.add_least(Dp, g96, tDp, tg96), Unit{}))), {==}) : Le(Nat.add(T.val(o), T.val(g96)), Nat.add(Nat.add(Nat.add(T.val(g), T.val(r)), T.val(D)), 96n))}, (T.le_val((g + 96 : U32), g96, hg), (add_k(g, 96, 96n, tg, k11(), k12()), Unit{}))), {==}) : Le(T.val(o), Nat.add(T.val(r), T.val(D)))}, (T.add_least(r, D, tr, tD), Unit{})), {==}))
+  T.val_le(o, (r + D : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Plus{T.V{2n}, T.V{3n}}}, T.Claim{T.Plus{T.V{2n}, T.V{3n}}, T.V{1n}}], [T.val(o), T.val((r + D : U32)), T.val(r), T.val(D)], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.Plus{T.Plus{T.V{4n}, T.V{1n}}, T.V{2n}}, T.K{96n}}}, T.Claim{T.V{5n}, T.V{3n}}, T.Claim{T.Plus{T.V{4n}, T.K{96n}}, T.V{5n}}], [T.val(o), T.val(r), T.val(D), T.val(g96), T.val(g), T.val((g + 96 : U32))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}, T.K{96n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.V{5n}, T.V{2n}}, T.V{3n}}, T.K{96n}}}, T.Claim{T.V{6n}, T.V{4n}}, T.Claim{T.Plus{T.V{5n}, T.V{1n}}, T.V{6n}}], [T.val(o), T.val(g96), T.val(g), T.val(r), T.val(D), T.val(Dp), T.val((Dp + g96 : U32))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}, T.K{96n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{4n}}, T.V{5n}}, T.V{2n}}, T.K{64n}}}, T.Claim{T.Plus{T.V{5n}, T.V{4n}}, T.V{6n}}, T.Claim{T.V{6n}, T.Plus{T.V{3n}, T.K{32n}}}], [T.val(o), T.val(Dp), T.val(g), T.val(r), T.val(A2), T.val(q), T.val((q + A2 : U32))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}, T.V{4n}}, T.K{64n}}}, [T.Claim{T.V{0n}, T.V{5n}}, T.Claim{T.V{5n}, T.Plus{T.V{6n}, T.V{1n}}}, T.Claim{T.V{6n}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}, T.K{64n}}}], [T.val(o), T.val(Dp), T.val(A2), T.val(q), T.val(g), T.val((ahead + Dp : U32)), T.val(ahead)], (T.le_val(o, (ahead + Dp : U32), hp), (T.add_most(ahead, Dp, ta, tDp), (f, Unit{}))), {==}) : Le(T.val(o), Nat.add(Nat.add(Nat.add(Nat.add(T.val(Dp), T.val(A2)), T.val(q)), T.val(g)), 64n))}, (T.add_least(q, A2, tq, tA), (hr, Unit{}))), {==}) : Le(T.val(o), Nat.add(Nat.add(Nat.add(T.val(Dp), T.val(g)), T.val(r)), 96n))}, (T.le_val((Dp + g96 : U32), D, t2), (T.add_least(Dp, g96, tDp, tg96), Unit{}))), {==}) : Le(Nat.add(T.val(o), T.val(g96)), Nat.add(Nat.add(Nat.add(T.val(g), T.val(r)), T.val(D)), 96n))}, (T.le_val((g + 96 : U32), g96, hg), (add_k(g, 96, 96n, tg, k12(), k13()), Unit{}))), {==}) : Le(T.val(o), Nat.add(T.val(r), T.val(D)))}, (T.add_least(r, D, tr, tD), Unit{})), {==}))
 
 # The step of a follower is the speed s (free) or what is left behind the item ahead, A2.
 def follow_st(c: Bool, +q: U32, +ahead: U32, +g: U32, +s: U32, +w: U32, +g96: U32, +Dq: U32, +Dp: U32, +D: U32, +A2: U32,
@@ -2471,10 +2474,10 @@ def dels12() -> +List<U32>:
 def del(d: Nat) -> U32:
   T.lim_at(d, 0, dels())
 
-def k20() -> T.Below(M.one(), (M.gap() + del(18n) : U32)):
+def k21() -> T.Below(M.one(), (M.gap() + del(18n) : U32)):
   {==}
 
-def k21() -> T.Under((M.gap() + del(17n) : U32), M.one()):
+def k22() -> T.Under((M.gap() + del(17n) : U32), M.one()):
   {==}
 
 
@@ -2621,7 +2624,7 @@ def pos_new() -> pos(29n, 0):
   {==}
 
 def pos_end(+p: U32, +tp: T.Below(p, M.one()), +h: pos(0n, p)) -> T.Below(M.one(), p):
-  add_zero(M.one(), p, 0, T.small(p, M.one(), tp, k1()), k4(), k13(), h)
+  add_zero(M.one(), p, 0, T.small(p, M.one(), tp, k1()), k4(), k14(), h)
 
 def pos_at(+p: U32, +tp: T.Below(p, M.one()), +h: T.Below(M.one(), p)) -> pos(0n, p):
   T.below_trans(M.one(), p, (p + 0 : U32), h, self_add(p, 0, T.small(p, M.one(), tp, k1()), k4()))
@@ -2635,7 +2638,7 @@ def in_belt(+x: U32, h: M.AtMost(x)) -> T.Below(x, M.one()):
 
 # The lead item moves: one visit less.
 def lead_far(+p: U32, +d: Nat, +tp: T.Below(p, M.one()), +h: pos(1n+d, p)) -> pos(d, M.lead(p, speed(), M.one())):
-  lead_gen(p, speed(), 18790450, del(1n+d), del(d), tp, k14(), k15(), k5(), del_tall(1n+d), del_tall(d), k16(), h, del_next(d))
+  lead_gen(p, speed(), 18790450, del(1n+d), del(d), tp, k15(), k16(), k5(), del_tall(1n+d), del_tall(d), k17(), h, del_next(d))
 
 def pk(c: Bool, x: Nat, y: Nat) -> Nat:
   match c:
@@ -2698,13 +2701,13 @@ def free_of(dq: Nat, +m: Nat, h: Le(A.pred(dq), m)) -> T.Below(del(dq), (del(m) 
 def follow_far(+q: U32, +ahead: U32, +dq: Nat, +dp: Nat, +tq: T.Below(q, M.one()), +ta: T.Below(ahead, M.one()),
   +hq: pos(dq, q), +hp: pos(dp, ahead), +fit: Le(dp, 54n)) -> pos(mx(A.pred(dq), 12n+dp), M.follow(q, ahead, speed(), M.one())):
   +m = {mx(A.pred(dq), 12n+dp) : Nat}
-  follow_gen(q, ahead, M.gap(), speed(), 18790450, 214748464, del(dq), del(dp), del(m), tq, ta, k14(), k15(), k5(), k17(), k18(),
-    del_tall(dq), del_tall(dp), del_tall(m), k16(), k19(), hq, hp, free_of(dq, m, le_mx_l(A.pred(dq), 12n+dp)),
+  follow_gen(q, ahead, M.gap(), speed(), 18790450, 214748464, del(dq), del(dp), del(m), tq, ta, k15(), k16(), k5(), k18(), k19(),
+    del_tall(dq), del_tall(dp), del_tall(m), k17(), k20(), hq, hp, free_of(dq, m, le_mx_l(A.pred(dq), 12n+dp)),
     T.below_trans((del(dp) + 214748464 : U32), del(12n+dp), del(m), del_far(dp, fit), del_mono(12n+dp, m, le_mx_r(A.pred(dq), 12n+dp))))
 
 # An item behind an open entrance is within 18 visits of the end.
 def open18(+p: U32, +tp: T.Below(p, M.one()), +h: T.Below(M.gap(), p)) -> pos(18n, p):
-  T.below_trans(M.one(), (M.gap() + del(18n) : U32), (p + del(18n) : U32), k20(),
+  T.below_trans(M.one(), (M.gap() + del(18n) : U32), (p + del(18n) : U32), k21(),
     T.shift_le(M.gap(), p, del(18n), T.small(p, M.one(), tp, k1()), del_tall(18n), h))
 
 def shut_core(+o: U32, +g: U32, +lo: U32, +D: U32, +tlo: M.No(T.tall32(lo)), +tg: M.No(T.tall32(g)), +tD: M.No(T.tall32(D)), +c: M.No(U32.is_le(g, lo)),
@@ -2717,8 +2720,8 @@ def shut18.if(c: Bool, +lo: U32, +d: Nat, +tlo: T.Below(lo, M.one()), +shut: M.N
     case True{}:
       e
     case False{}:
-      Empty.absurd(Le(18n, d), shut_core(M.one(), M.gap(), lo, del(17n), T.small(lo, M.one(), tlo, k1()), k17(), del_tall(17n), shut,
-        pos_mono(d, 17n, lo, tlo, A.succ_le_of_lt(d, 18n, A.lt_of_le_false(18n, d, e)), h), k21()))
+      Empty.absurd(Le(18n, d), shut_core(M.one(), M.gap(), lo, del(17n), T.small(lo, M.one(), tlo, k1()), k18(), del_tall(17n), shut,
+        pos_mono(d, 17n, lo, tlo, A.succ_le_of_lt(d, 18n, A.lt_of_le_false(18n, d, e)), h), k22()))
 
 # An item behind a shut entrance is at least 18 visits from the end.
 def shut18(+lo: U32, +d: Nat, +tlo: T.Below(lo, M.one()), +shut: M.No(U32.is_le(M.gap(), lo)), +h: pos(d, lo)) -> Le(18n, d):
@@ -2746,3 +2749,487 @@ def low_r(+a: U32, +b: U32) -> T.Below(M.lower(a, b), b):
 
 def pos_low(+d: Nat, +a: U32, +b: U32, ha: pos(d, a), hb: pos(d, b)) -> pos(d, M.lower(a, b)):
   pos_pick(U32.is_lt(b, a), M.one(), b, a, del(d), hb, ha)
+
+# ---- The schedule of an inlet line ----
+
+type Dl is Data:
+  D0{}
+  D1{d: Nat}
+  D2{d: Nat, e: Nat}
+  D3{d: Nat, e: Nat, f: Nat}
+
+def yes_no(b: Bool, y: M.Yes(b), n: M.No(b)) -> Empty:
+  match b:
+    case True{}:
+      A.false_true(Equal.sym(Bool, True{}, False{}, n))
+    case False{}:
+      A.false_true(y)
+
+def pred_le(d: Nat) -> Le(A.pred(d), d):
+  match d:
+    case 0n:
+      {==}
+    case 1n+(+k):
+      A.le_succ(k)
+
+def le_succ_pred(d: Nat) -> Le(d, 1n+A.pred(d)):
+  match d:
+    case 0n:
+      {==}
+    case 1n+(+k):
+      A.le_refl(1n+k)
+
+def pred_step(e: Nat, h: Le(1n, e)) -> Le(1n+A.pred(e), e):
+  match e:
+    case 0n:
+      Empty.absurd(Le(1n, 0n), M.clash(h))
+    case 1n+(+k):
+      A.le_refl(1n+k)
+
+def mx_le.if(c: Bool, -a: Nat, -b: Nat, -r: Nat, ha: Le(a, r), hb: Le(b, r)) -> Le(pk(c, b, a), r):
+  match c:
+    case True{}:
+      hb
+    case False{}:
+      ha
+
+def mx_le(+a: Nat, +b: Nat, -r: Nat, ha: Le(a, r), hb: Le(b, r)) -> Le(mx(a, b), r):
+  mx_le.if(Nat.is_le(a, b), a, b, r, ha, hb)
+
+def mx_le3.if(c: Bool, -a: Nat, -b: Nat, -k: Nat, -j: Nat, -r: Nat, ha: Le(Nat.add(Nat.add(a, k), j), r), hb: Le(Nat.add(Nat.add(b, k), j), r)) ->
+    Le(Nat.add(Nat.add(pk(c, b, a), k), j), r):
+  match c:
+    case True{}:
+      hb
+    case False{}:
+      ha
+
+def mx_le3(+a: Nat, +b: Nat, -k: Nat, -j: Nat, -r: Nat, ha: Le(Nat.add(Nat.add(a, k), j), r), hb: Le(Nat.add(Nat.add(b, k), j), r)) ->
+    Le(Nat.add(Nat.add(mx(a, b), k), j), r):
+  mx_le3.if(Nat.is_le(a, b), a, b, k, j, r, ha, hb)
+
+# The lead item is not at the end after its move: it had at least one visit to go.
+def not_end(d: Nat, +p1: U32, +ip1: T.Below(p1, M.one()), +e: M.No(U32.is_le(M.one(), p1)), +h: pos(A.pred(d), p1)) -> Le(1n+A.pred(d), d):
+  match d:
+    case 0n:
+      Empty.absurd(Le(1n, 0n), yes_no(U32.is_le(M.one(), p1), pos_end(p1, ip1, h), e))
+    case 1n+(+k):
+      A.le_refl(1n+k)
+
+# An inlet belt after its visit, x the stock of the smelter.
+def moved(+x: Nat, b: Pos) -> Out:
+  match b:
+    case P0{}:
+      Out{x, P0{}, M.one()}
+    case P1{+p}:
+      mv1(x, M.lead(p, speed(), M.one()))
+    case P2{+p, +q}:
+      mv2(x, M.lead(p, speed(), M.one()), q)
+    case P3{+p, +q, +r}:
+      mv3(x, M.lead(p, speed(), M.one()), q, r)
+
+# What the entrance knows of the belt after a visit: lo is at or behind every item.
+def LoF(b: Pos, dl: Dl, +lo: U32) -> Data:
+  match b dl:
+    case P0{} D0{}:
+      T.Below(M.gap(), lo)
+    case P1{+p} D1{+d}:
+      M.Both(T.Below(lo, p), pos(d, lo))
+    case P2{+p, +q} D2{+d, +e}:
+      M.Both(T.Below(lo, p), M.Both(T.Below(lo, q), pos(e, lo)))
+    case P3{+p, +q, +r} D3{+d, +e, +f}:
+      M.Both(T.Below(lo, p), M.Both(T.Below(lo, q), M.Both(T.Below(lo, r), pos(f, lo))))
+    case _ _:
+      Empty
+
+# ---- A line with period 40 ----
+
+def I40(+c: Nat, +x: Nat, +j: Nat, +d: Nat, +vs: Nat, +vb: Nat) -> Data:
+  Le(Nat.add(Nat.add(d, 80n), vb), Nat.add(Nat.add(c, Nat.mul(40n, Nat.add(x, j))), vs))
+
+def F40(+c: Nat, +x: Nat, +n: Nat, +tu: Nat) -> Data:
+  Le(Nat.add(109n, tu), Nat.add(c, Nat.mul(40n, Nat.add(Nat.add(x, n), 1n))))
+
+# c = cc + sigma, x the stock, vs and vb: the smelter and this belt were visited in this tick (0 or 1).
+def Sch40(+c: Nat, +x: Nat, +vs: Nat, +vb: Nat, +tu: Nat, b: Pos, dl: Dl) -> Data:
+  match b dl:
+    case P0{} D0{}:
+      F40(c, x, 0n, tu)
+    case P1{+p} D1{+d}:
+      M.Both(T.Below(p, M.one()), M.Both(pos(d, p), M.Both(I40(c, x, 1n, d, vs, vb), M.Both(F40(c, x, 1n, tu), Le(d, 53n)))))
+    case P2{+p, +q} D2{+d, +e}:
+      M.Both(T.Below(p, M.one()), M.Both(T.Below(q, M.one()), M.Both(pos(d, p), M.Both(pos(e, q), M.Both(I40(c, x, 1n, d, vs, vb), M.Both(I40(c, x, 2n, e, vs, vb), M.Both(F40(c, x, 2n, tu), M.Both(Le(d, e), M.Both(Le(12n, e), M.Both(Le(e, 53n), Le(Nat.add(d, 12n), 53n)))))))))))
+    case P3{+p, +q, +r} D3{+d, +e, +f}:
+      M.Both(T.Below(p, M.one()), M.Both(T.Below(q, M.one()), M.Both(T.Below(r, M.one()), M.Both(pos(d, p), M.Both(pos(e, q), M.Both(pos(f, r), M.Both(I40(c, x, 1n, d, vs, vb), M.Both(I40(c, x, 2n, e, vs, vb), M.Both(I40(c, x, 3n, f, vs, vb), M.Both(F40(c, x, 3n, tu), M.Both(Le(d, e), M.Both(Le(e, f), M.Both(Le(12n, e), M.Both(Le(12n, f), M.Both(Le(f, 53n), M.Both(Le(Nat.add(e, 12n), 53n), Le(Nat.add(d, 24n), 53n)))))))))))))))))
+    case _ _:
+      Empty
+
+# After the belt's visit: new deadlines for what is left on it.
+def Res40(+c: Nat, +vs: Nat, +tu: Nat, o: Out) -> Type:
+  match o:
+    case Out{+x, +b, +lo}:
+      &dl:Dl -> M.Both(Sch40(c, x, vs, 1n, tu, b, dl), LoF(b, dl, lo))
+
+def core1_40.at(end: Bool, room: Bool, +c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p1: U32, +d: Nat,
+  +ip1: T.Below(p1, M.one()), +pp1: pos(A.pred(d), p1), +i1: I40(c, x, 1n, d, vs, 0n), +ff: F40(c, x, 1n, tu), +bd: Le(d, 53n),
+  +e1: {U32.is_le(M.one(), p1) == end : Bool}, +e2: {Nat.is_lt(x, 10n) == room : Bool}) -> Res40(c, vs, tu, m1(end, room, x, p1)):
+  match end:
+    case False{}:
+      (D1{A.pred(d)}, ((ip1, (pp1, (T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{4n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{4n}}], [A.pred(d), c, x, vs, d], (i1, (not_end(d, p1, ip1, e1, pp1), Unit{})), {==}), (ff, T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.V{1n}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}))))), (below_refl(p1), pp1)))
+    case True{}:
+      match room:
+        case True{}:
+          (D0{}, (T.lin(T.Claim{T.Plus{T.K{109n}, T.V{0n}}, T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.K{0n}}, T.K{1n}}}}}, [T.Claim{T.Plus{T.K{109n}, T.V{0n}}, T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.Plus{T.V{2n}, T.K{1n}}, T.K{1n}}}}}], [tu, c, x], (ff, Unit{}), {==}), k6()))
+        case False{}:
+          (D1{A.pred(d)}, ((ip1, (pp1, (T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.K{90n}, T.Times{9n, T.V{2n}}}, T.Claim{T.K{90n}, T.Times{9n, T.V{2n}}}, T.Claim{T.V{0n}, T.K{53n}}], [A.pred(d), c, x, vs], ({T.lin(T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, [T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, [T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, [T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, [T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(30n, Nat.mul(3n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(50n, Nat.mul(5n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(70n, Nat.mul(7n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(90n, Nat.mul(9n, x))}, ({T.lin(T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, [T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, [T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, [T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, [T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(30n, Nat.mul(3n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(50n, Nat.mul(5n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(70n, Nat.mul(7n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(90n, Nat.mul(9n, x))}, (T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.V{1n}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}), Unit{}))), {==}), (ff, T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.V{1n}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}))))), (below_refl(p1), pp1)))
+
+def core1_40(+c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p: U32, +d: Nat,
+  +ip: T.Below(p, M.one()), +pp: pos(d, p), +i1: I40(c, x, 1n, d, vs, 0n), +ff: F40(c, x, 1n, tu), +bd: Le(d, 53n)) -> Res40(c, vs, tu, mv1(x, M.lead(p, speed(), M.one()))):
+  core1_40.at(U32.is_le(M.one(), M.lead(p, speed(), M.one())), Nat.is_lt(x, 10n), c, x, vs, tu, M.lead(p, speed(), M.one()), d,
+    in_belt(M.lead(p, speed(), M.one()), M.lead_ok(p, speed(), M.one())), lead_far(p, A.pred(d), ip, pos_mono(d, 1n+A.pred(d), p, ip, le_succ_pred(d), pp)), i1, ff, bd, {==}, {==})
+
+def stay2_40(+c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p1: U32, +q: U32, +d: Nat, +e: Nat,
+  +ip1: T.Below(p1, M.one()), +iq: T.Below(q, M.one()), +pp1: pos(A.pred(d), p1), +pq: pos(e, q), +i1n: I40(c, x, 1n, A.pred(d), vs, 1n), +i2: I40(c, x, 2n, e, vs, 0n), +ff: F40(c, x, 2n, tu),
+  +de: Le(d, e), +e12: Le(12n, e), +be: Le(e, 53n), +bd: Le(Nat.add(d, 12n), 53n)) -> Res40(c, vs, tu, stay2(x, p1, M.follow(q, p1, speed(), M.one()))):
+  +iQ = {in_belt(M.follow(q, p1, speed(), M.one()), M.follow_ok(q, p1, speed(), M.one())) : T.Below(M.follow(q, p1, speed(), M.one()), M.one())}
+  +pQ = {follow_far(q, p1, e, A.pred(d), iq, ip1, pq, pp1, T.lin(T.Claim{T.V{0n}, T.K{54n}}, [T.Claim{T.Plus{T.V{1n}, T.K{12n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==})) : pos(mx(A.pred(e), Nat.add(12n, A.pred(d))), M.follow(q, p1, speed(), M.one()))}
+  +le12 = {le_mx_r(A.pred(e), Nat.add(12n, A.pred(d))) : Le(Nat.add(12n, A.pred(d)), mx(A.pred(e), Nat.add(12n, A.pred(d))))}
+  +de1 = {T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.K{12n}, T.V{0n}}, T.V{1n}}], [A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d)))], (le12, Unit{}), {==}) : Le(A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d))))}
+  +i2n = {mx_le3(A.pred(e), Nat.add(12n, A.pred(d)), 80n, 1n, Nat.add(Nat.add(c, Nat.mul(40n, Nat.add(x, 2n))), vs),
+      T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{4n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}, T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{4n}}], [A.pred(e), c, x, vs, e], (i2, (pred_step(e, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.K{12n}, T.V{0n}}], [e], (e12, Unit{}), {==})), Unit{})), {==}),
+      T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{12n}, T.V{0n}}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}], [A.pred(d), c, x, vs], (i1n, Unit{}), {==})) : I40(c, x, 2n, mx(A.pred(e), Nat.add(12n, A.pred(d))), vs, 1n)}
+  (D2{A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d)))}, ((ip1, (iQ, (pp1, (pQ, (i1n, (i2n, (ff, (de1, (T.lin(T.Claim{T.K{12n}, T.V{0n}}, [T.Claim{T.Plus{T.K{12n}, T.V{1n}}, T.V{0n}}], [mx(A.pred(e), Nat.add(12n, A.pred(d))), A.pred(d)], (le12, Unit{}), {==}), (mx_le(A.pred(e), Nat.add(12n, A.pred(d)), 53n, T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.V{1n}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(e), e], (be, (pred_le(e), Unit{})), {==}), T.lin(T.Claim{T.Plus{T.K{12n}, T.V{0n}}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{12n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==})), T.lin(T.Claim{T.Plus{T.V{0n}, T.K{12n}}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{12n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}))))))))))),
+    (low_l(p1, M.follow(q, p1, speed(), M.one())), (low_r(p1, M.follow(q, p1, speed(), M.one())), pos_low(mx(A.pred(e), Nat.add(12n, A.pred(d))), p1, M.follow(q, p1, speed(), M.one()), pos_mono(A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d))), p1, ip1, de1, pp1), pQ)))))
+
+def core2_40.at(end: Bool, room: Bool, +c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p1: U32, +q: U32, +d: Nat, +e: Nat,
+  +ip1: T.Below(p1, M.one()), +iq: T.Below(q, M.one()), +pp1: pos(A.pred(d), p1), +pq: pos(e, q), +i1: I40(c, x, 1n, d, vs, 0n), +i2: I40(c, x, 2n, e, vs, 0n), +ff: F40(c, x, 2n, tu),
+  +de: Le(d, e), +e12: Le(12n, e), +be: Le(e, 53n), +bd: Le(Nat.add(d, 12n), 53n),
+  +e1: {U32.is_le(M.one(), p1) == end : Bool}, +e2: {Nat.is_lt(x, 10n) == room : Bool}) -> Res40(c, vs, tu, m2(end, room, x, p1, q)):
+  match end:
+    case False{}:
+      stay2_40(c, x, vs, tu, p1, q, d, e, ip1, iq, pp1, pq, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{4n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{4n}}], [A.pred(d), c, x, vs, d], (i1, (not_end(d, p1, ip1, e1, pp1), Unit{})), {==}), i2, ff, de, e12, be, bd)
+    case True{}:
+      match room:
+        case True{}:
+          core1_40(c, 1n+x, vs, tu, q, e, iq, pq, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}], [e, c, x, vs], (i2, Unit{}), {==}),
+            T.lin(T.Claim{T.Plus{T.K{109n}, T.V{0n}}, T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.K{1n}}, T.K{1n}}}}}, [T.Claim{T.Plus{T.K{109n}, T.V{0n}}, T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.Plus{T.V{2n}, T.K{2n}}, T.K{1n}}}}}], [tu, c, x], (ff, Unit{}), {==}), be)
+        case False{}:
+          stay2_40(c, x, vs, tu, p1, q, d, e, ip1, iq, pp1, pq, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.K{90n}, T.Times{9n, T.V{2n}}}, T.Claim{T.K{90n}, T.Times{9n, T.V{2n}}}, T.Claim{T.V{0n}, T.K{53n}}], [A.pred(d), c, x, vs], ({T.lin(T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, [T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, [T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, [T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, [T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(30n, Nat.mul(3n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(50n, Nat.mul(5n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(70n, Nat.mul(7n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(90n, Nat.mul(9n, x))}, ({T.lin(T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, [T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, [T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, [T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, [T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(30n, Nat.mul(3n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(50n, Nat.mul(5n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(70n, Nat.mul(7n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(90n, Nat.mul(9n, x))}, (T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{12n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}), Unit{}))), {==}), i2, ff, de, e12, be, bd)
+
+def core2_40(+c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p: U32, +q: U32, +d: Nat, +e: Nat,
+  +ip: T.Below(p, M.one()), +iq: T.Below(q, M.one()), +pp: pos(d, p), +pq: pos(e, q), +i1: I40(c, x, 1n, d, vs, 0n), +i2: I40(c, x, 2n, e, vs, 0n), +ff: F40(c, x, 2n, tu),
+  +de: Le(d, e), +e12: Le(12n, e), +be: Le(e, 53n), +bd: Le(Nat.add(d, 12n), 53n)) -> Res40(c, vs, tu, mv2(x, M.lead(p, speed(), M.one()), q)):
+  core2_40.at(U32.is_le(M.one(), M.lead(p, speed(), M.one())), Nat.is_lt(x, 10n), c, x, vs, tu, M.lead(p, speed(), M.one()), q, d, e,
+    in_belt(M.lead(p, speed(), M.one()), M.lead_ok(p, speed(), M.one())), iq, lead_far(p, A.pred(d), ip, pos_mono(d, 1n+A.pred(d), p, ip, le_succ_pred(d), pp)), pq, i1, i2, ff, de, e12, be, bd, {==}, {==})
+
+def stay3_40(+c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p1: U32, +q: U32, +r: U32, +d: Nat, +e: Nat, +f: Nat,
+  +ip1: T.Below(p1, M.one()), +iq: T.Below(q, M.one()), +ir: T.Below(r, M.one()), +pp1: pos(A.pred(d), p1), +pq: pos(e, q), +pr: pos(f, r),
+  +i1n: I40(c, x, 1n, A.pred(d), vs, 1n), +i2: I40(c, x, 2n, e, vs, 0n), +i3: I40(c, x, 3n, f, vs, 0n), +ff: F40(c, x, 3n, tu),
+  +de: Le(d, e), +ef: Le(e, f), +e12: Le(12n, e), +f12: Le(12n, f), +bf: Le(f, 53n), +be: Le(Nat.add(e, 12n), 53n), +bd: Le(Nat.add(d, 24n), 53n)) ->
+    Res40(c, vs, tu, stay3q(x, p1, M.follow(q, p1, speed(), M.one()), r)):
+  +iQ = {in_belt(M.follow(q, p1, speed(), M.one()), M.follow_ok(q, p1, speed(), M.one())) : T.Below(M.follow(q, p1, speed(), M.one()), M.one())}
+  +pQ = {follow_far(q, p1, e, A.pred(d), iq, ip1, pq, pp1, T.lin(T.Claim{T.V{0n}, T.K{54n}}, [T.Claim{T.Plus{T.V{1n}, T.K{24n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==})) : pos(mx(A.pred(e), Nat.add(12n, A.pred(d))), M.follow(q, p1, speed(), M.one()))}
+  +le12 = {le_mx_r(A.pred(e), Nat.add(12n, A.pred(d))) : Le(Nat.add(12n, A.pred(d)), mx(A.pred(e), Nat.add(12n, A.pred(d))))}
+  +de1 = {T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.K{12n}, T.V{0n}}, T.V{1n}}], [A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d)))], (le12, Unit{}), {==}) : Le(A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d))))}
+  +i2n = {mx_le3(A.pred(e), Nat.add(12n, A.pred(d)), 80n, 1n, Nat.add(Nat.add(c, Nat.mul(40n, Nat.add(x, 2n))), vs),
+      T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{4n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}, T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{4n}}], [A.pred(e), c, x, vs, e], (i2, (pred_step(e, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.K{12n}, T.V{0n}}], [e], (e12, Unit{}), {==})), Unit{})), {==}),
+      T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{12n}, T.V{0n}}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}], [A.pred(d), c, x, vs], (i1n, Unit{}), {==})) : I40(c, x, 2n, mx(A.pred(e), Nat.add(12n, A.pred(d))), vs, 1n)}
+  +be1 = {mx_add_le(A.pred(e), Nat.add(12n, A.pred(d)), 12n, 53n, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{12n}}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{12n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(e), e], (be, (pred_le(e), Unit{})), {==}),
+      T.lin(T.Claim{T.Plus{T.Plus{T.K{12n}, T.V{0n}}, T.K{12n}}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{24n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==})) : Le(Nat.add(mx(A.pred(e), Nat.add(12n, A.pred(d))), 12n), 53n)}
+  +iR = {in_belt(M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one()), M.follow_ok(r, M.follow(q, p1, speed(), M.one()), speed(), M.one())) : T.Below(M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one()), M.one())}
+  +pR = {follow_far(r, M.follow(q, p1, speed(), M.one()), f, mx(A.pred(e), Nat.add(12n, A.pred(d))), ir, iQ, pr, pQ, T.lin(T.Claim{T.V{0n}, T.K{54n}}, [T.Claim{T.Plus{T.V{0n}, T.K{12n}}, T.K{53n}}], [mx(A.pred(e), Nat.add(12n, A.pred(d)))], (be1, Unit{}), {==})) : pos(mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one()))}
+  +lf12 = {le_mx_r(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))) : Le(Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d)))), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))))}
+  +ef1 = {T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.K{12n}, T.V{0n}}, T.V{1n}}], [mx(A.pred(e), Nat.add(12n, A.pred(d))), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d)))))], (lf12, Unit{}), {==}) : Le(mx(A.pred(e), Nat.add(12n, A.pred(d))), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))))}
+  +i3n = {mx_le3(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d)))), 80n, 1n, Nat.add(Nat.add(c, Nat.mul(40n, Nat.add(x, 3n))), vs),
+      T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{3n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{4n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{3n}}}}, T.V{3n}}}, T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{4n}}], [A.pred(f), c, x, vs, f], (i3, (pred_step(f, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.K{12n}, T.V{0n}}], [f], (f12, Unit{}), {==})), Unit{})), {==}),
+      T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{12n}, T.V{0n}}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{3n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}], [mx(A.pred(e), Nat.add(12n, A.pred(d))), c, x, vs], (i2n, Unit{}), {==})) : I40(c, x, 3n, mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), vs, 1n)}
+  +lo2 = {M.lower(p1, M.follow(q, p1, speed(), M.one())) : U32}
+  (D3{A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d))), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d)))))}, ((ip1, (iQ, (iR, (pp1, (pQ, (pR, (i1n, (i2n, (i3n, (ff, (de1, (ef1, (T.lin(T.Claim{T.K{12n}, T.V{0n}}, [T.Claim{T.Plus{T.K{12n}, T.V{1n}}, T.V{0n}}], [mx(A.pred(e), Nat.add(12n, A.pred(d))), A.pred(d)], (le12, Unit{}), {==}), (T.lin(T.Claim{T.K{12n}, T.V{0n}}, [T.Claim{T.Plus{T.K{12n}, T.V{1n}}, T.V{0n}}], [mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), mx(A.pred(e), Nat.add(12n, A.pred(d)))], (lf12, Unit{}), {==}), (mx_le(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d)))), 53n, T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.V{1n}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(f), f], (bf, (pred_le(f), Unit{})), {==}), T.lin(T.Claim{T.Plus{T.K{12n}, T.V{0n}}, T.K{53n}}, [T.Claim{T.Plus{T.V{0n}, T.K{12n}}, T.K{53n}}], [mx(A.pred(e), Nat.add(12n, A.pred(d)))], (be1, Unit{}), {==})), (be1, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{24n}}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{24n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}))))))))))))))))),
+    (T.below_trans(M.lower(lo2, M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one())), lo2, p1, low_l(lo2, M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one())), low_l(p1, M.follow(q, p1, speed(), M.one()))), (T.below_trans(M.lower(lo2, M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one())), lo2, M.follow(q, p1, speed(), M.one()), low_l(lo2, M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one())), low_r(p1, M.follow(q, p1, speed(), M.one()))), (low_r(lo2, M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one())), pos_low(mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), lo2, M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one()), pos_low(mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), p1, M.follow(q, p1, speed(), M.one()), pos_mono(A.pred(d), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), p1, ip1, T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.V{2n}}, T.Claim{T.V{2n}, T.V{1n}}], [A.pred(d), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), mx(A.pred(e), Nat.add(12n, A.pred(d)))], (de1, (ef1, Unit{})), {==}), pp1), pos_mono(mx(A.pred(e), Nat.add(12n, A.pred(d))), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), M.follow(q, p1, speed(), M.one()), iQ, ef1, pQ)), pR))))))
+
+def core3_40.at(end: Bool, room: Bool, +c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p1: U32, +q: U32, +r: U32, +d: Nat, +e: Nat, +f: Nat,
+  +ip1: T.Below(p1, M.one()), +iq: T.Below(q, M.one()), +ir: T.Below(r, M.one()), +pp1: pos(A.pred(d), p1), +pq: pos(e, q), +pr: pos(f, r),
+  +i1: I40(c, x, 1n, d, vs, 0n), +i2: I40(c, x, 2n, e, vs, 0n), +i3: I40(c, x, 3n, f, vs, 0n), +ff: F40(c, x, 3n, tu),
+  +de: Le(d, e), +ef: Le(e, f), +e12: Le(12n, e), +f12: Le(12n, f), +bf: Le(f, 53n), +be: Le(Nat.add(e, 12n), 53n), +bd: Le(Nat.add(d, 24n), 53n),
+  +e1: {U32.is_le(M.one(), p1) == end : Bool}, +e2: {Nat.is_lt(x, 10n) == room : Bool}) -> Res40(c, vs, tu, m3(end, room, x, p1, q, r)):
+  match end:
+    case False{}:
+      stay3_40(c, x, vs, tu, p1, q, r, d, e, f, ip1, iq, ir, pp1, pq, pr, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{4n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{4n}}], [A.pred(d), c, x, vs, d], (i1, (not_end(d, p1, ip1, e1, pp1), Unit{})), {==}), i2, i3, ff, de, ef, e12, f12, bf, be, bd)
+    case True{}:
+      match room:
+        case True{}:
+          core2_40(c, 1n+x, vs, tu, q, r, e, f, iq, ir, pq, pr, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}], [e, c, x, vs], (i2, Unit{}), {==}),
+            T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.K{2n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{3n}}}}, T.V{3n}}}], [f, c, x, vs], (i3, Unit{}), {==}),
+            T.lin(T.Claim{T.Plus{T.K{109n}, T.V{0n}}, T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.K{2n}}, T.K{1n}}}}}, [T.Claim{T.Plus{T.K{109n}, T.V{0n}}, T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.Plus{T.V{2n}, T.K{3n}}, T.K{1n}}}}}], [tu, c, x], (ff, Unit{}), {==}), ef, f12, bf, be)
+        case False{}:
+          stay3_40(c, x, vs, tu, p1, q, r, d, e, f, ip1, iq, ir, pp1, pq, pr, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{40n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.K{90n}, T.Times{9n, T.V{2n}}}, T.Claim{T.K{90n}, T.Times{9n, T.V{2n}}}, T.Claim{T.V{0n}, T.K{53n}}], [A.pred(d), c, x, vs], ({T.lin(T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, [T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, [T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, [T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, [T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(30n, Nat.mul(3n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(50n, Nat.mul(5n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(70n, Nat.mul(7n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(90n, Nat.mul(9n, x))}, ({T.lin(T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, [T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, [T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, [T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, [T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(30n, Nat.mul(3n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(50n, Nat.mul(5n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(70n, Nat.mul(7n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(90n, Nat.mul(9n, x))}, (T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{24n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}), Unit{}))), {==}), i2, i3, ff, de, ef, e12, f12, bf, be, bd)
+
+def core3_40(+c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p: U32, +q: U32, +r: U32, +d: Nat, +e: Nat, +f: Nat,
+  +ip: T.Below(p, M.one()), +iq: T.Below(q, M.one()), +ir: T.Below(r, M.one()), +pp: pos(d, p), +pq: pos(e, q), +pr: pos(f, r),
+  +i1: I40(c, x, 1n, d, vs, 0n), +i2: I40(c, x, 2n, e, vs, 0n), +i3: I40(c, x, 3n, f, vs, 0n), +ff: F40(c, x, 3n, tu),
+  +de: Le(d, e), +ef: Le(e, f), +e12: Le(12n, e), +f12: Le(12n, f), +bf: Le(f, 53n), +be: Le(Nat.add(e, 12n), 53n), +bd: Le(Nat.add(d, 24n), 53n)) ->
+    Res40(c, vs, tu, mv3(x, M.lead(p, speed(), M.one()), q, r)):
+  core3_40.at(U32.is_le(M.one(), M.lead(p, speed(), M.one())), Nat.is_lt(x, 10n), c, x, vs, tu, M.lead(p, speed(), M.one()), q, r, d, e, f,
+    in_belt(M.lead(p, speed(), M.one()), M.lead_ok(p, speed(), M.one())), iq, ir, lead_far(p, A.pred(d), ip, pos_mono(d, 1n+A.pred(d), p, ip, le_succ_pred(d), pp)), pq, pr,
+    i1, i2, i3, ff, de, ef, e12, f12, bf, be, bd, {==}, {==})
+
+def visit_40(+c: Nat, +x: Nat, +vs: Nat, +tu: Nat, b: Pos, dl: Dl, +sch: Sch40(c, x, vs, 0n, tu, b, dl)) -> Res40(c, vs, tu, moved(x, b)):
+  match b dl:
+    case P0{} D0{}:
+      (D0{}, (sch, k6()))
+    case P1{+p} D1{+d}:
+      (+ip, +r0) = sch
+      (+pp, +r1) = r0
+      (+i1, +r2) = r1
+      (+ff, +bd) = r2
+      core1_40(c, x, vs, tu, p, d, ip, pp, i1, ff, bd)
+    case P2{+p, +q} D2{+d, +e}:
+      (+ip, +r0) = sch
+      (+iq, +r1) = r0
+      (+pp, +r2) = r1
+      (+pq, +r3) = r2
+      (+i1, +r4) = r3
+      (+i2, +r5) = r4
+      (+ff, +r6) = r5
+      (+de, +r7) = r6
+      (+e12, +r8) = r7
+      (+be, +bd) = r8
+      core2_40(c, x, vs, tu, p, q, d, e, ip, iq, pp, pq, i1, i2, ff, de, e12, be, bd)
+    case P3{+p, +q, +r} D3{+d, +e, +f}:
+      (+ip, +r0) = sch
+      (+iq, +r1) = r0
+      (+ir, +r2) = r1
+      (+pp, +r3) = r2
+      (+pq, +r4) = r3
+      (+pr, +r5) = r4
+      (+i1, +r6) = r5
+      (+i2, +r7) = r6
+      (+i3, +r8) = r7
+      (+ff, +r9) = r8
+      (+de, +r10) = r9
+      (+ef, +r11) = r10
+      (+e12, +r12) = r11
+      (+f12, +r13) = r12
+      (+bf, +r14) = r13
+      (+be, +bd) = r14
+      core3_40(c, x, vs, tu, p, q, r, d, e, f, ip, iq, ir, pp, pq, pr, i1, i2, i3, ff, de, ef, e12, f12, bf, be, bd)
+    case P0{} D1{+d}:
+      Empty.absurd(Res40(c, vs, tu, moved(x, P0{})), sch)
+    case P0{} D2{+d, +e}:
+      Empty.absurd(Res40(c, vs, tu, moved(x, P0{})), sch)
+    case P0{} D3{+d, +e, +f}:
+      Empty.absurd(Res40(c, vs, tu, moved(x, P0{})), sch)
+    case P1{+p} D0{}:
+      Empty.absurd(Res40(c, vs, tu, moved(x, P1{p})), sch)
+    case P1{+p} D2{+d, +e}:
+      Empty.absurd(Res40(c, vs, tu, moved(x, P1{p})), sch)
+    case P1{+p} D3{+d, +e, +f}:
+      Empty.absurd(Res40(c, vs, tu, moved(x, P1{p})), sch)
+    case P2{+p, +q} D0{}:
+      Empty.absurd(Res40(c, vs, tu, moved(x, P2{p, q})), sch)
+    case P2{+p, +q} D1{+d}:
+      Empty.absurd(Res40(c, vs, tu, moved(x, P2{p, q})), sch)
+    case P2{+p, +q} D3{+d, +e, +f}:
+      Empty.absurd(Res40(c, vs, tu, moved(x, P2{p, q})), sch)
+    case P3{+p, +q, +r} D0{}:
+      Empty.absurd(Res40(c, vs, tu, moved(x, P3{p, q, r})), sch)
+    case P3{+p, +q, +r} D1{+d}:
+      Empty.absurd(Res40(c, vs, tu, moved(x, P3{p, q, r})), sch)
+    case P3{+p, +q, +r} D2{+d, +e}:
+      Empty.absurd(Res40(c, vs, tu, moved(x, P3{p, q, r})), sch)
+
+# ---- A line with period 20 ----
+
+def I20(+c: Nat, +x: Nat, +j: Nat, +d: Nat, +vs: Nat, +vb: Nat) -> Data:
+  Le(Nat.add(Nat.add(d, 80n), vb), Nat.add(Nat.add(c, Nat.mul(20n, Nat.add(x, j))), vs))
+
+def F20(+c: Nat, +x: Nat, +n: Nat, +tu: Nat) -> Data:
+  Le(Nat.add(109n, tu), Nat.add(c, Nat.mul(20n, Nat.add(Nat.add(x, n), 1n))))
+
+# c = cc + sigma, x the stock, vs and vb: the smelter and this belt were visited in this tick (0 or 1).
+def Sch20(+c: Nat, +x: Nat, +vs: Nat, +vb: Nat, +tu: Nat, b: Pos, dl: Dl) -> Data:
+  match b dl:
+    case P0{} D0{}:
+      F20(c, x, 0n, tu)
+    case P1{+p} D1{+d}:
+      M.Both(T.Below(p, M.one()), M.Both(pos(d, p), M.Both(I20(c, x, 1n, d, vs, vb), M.Both(F20(c, x, 1n, tu), Le(d, 53n)))))
+    case P2{+p, +q} D2{+d, +e}:
+      M.Both(T.Below(p, M.one()), M.Both(T.Below(q, M.one()), M.Both(pos(d, p), M.Both(pos(e, q), M.Both(I20(c, x, 1n, d, vs, vb), M.Both(I20(c, x, 2n, e, vs, vb), M.Both(F20(c, x, 2n, tu), M.Both(Le(d, e), M.Both(Le(12n, e), M.Both(Le(e, 53n), Le(Nat.add(d, 12n), 53n)))))))))))
+    case P3{+p, +q, +r} D3{+d, +e, +f}:
+      M.Both(T.Below(p, M.one()), M.Both(T.Below(q, M.one()), M.Both(T.Below(r, M.one()), M.Both(pos(d, p), M.Both(pos(e, q), M.Both(pos(f, r), M.Both(I20(c, x, 1n, d, vs, vb), M.Both(I20(c, x, 2n, e, vs, vb), M.Both(I20(c, x, 3n, f, vs, vb), M.Both(F20(c, x, 3n, tu), M.Both(Le(d, e), M.Both(Le(e, f), M.Both(Le(12n, e), M.Both(Le(12n, f), M.Both(Le(f, 53n), M.Both(Le(Nat.add(e, 12n), 53n), Le(Nat.add(d, 24n), 53n)))))))))))))))))
+    case _ _:
+      Empty
+
+# After the belt's visit: new deadlines for what is left on it.
+def Res20(+c: Nat, +vs: Nat, +tu: Nat, o: Out) -> Type:
+  match o:
+    case Out{+x, +b, +lo}:
+      &dl:Dl -> M.Both(Sch20(c, x, vs, 1n, tu, b, dl), LoF(b, dl, lo))
+
+def core1_20.at(end: Bool, room: Bool, +c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p1: U32, +d: Nat,
+  +ip1: T.Below(p1, M.one()), +pp1: pos(A.pred(d), p1), +i1: I20(c, x, 1n, d, vs, 0n), +ff: F20(c, x, 1n, tu), +bd: Le(d, 53n),
+  +e1: {U32.is_le(M.one(), p1) == end : Bool}, +e2: {Nat.is_lt(x, 10n) == room : Bool}) -> Res20(c, vs, tu, m1(end, room, x, p1)):
+  match end:
+    case False{}:
+      (D1{A.pred(d)}, ((ip1, (pp1, (T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{4n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{4n}}], [A.pred(d), c, x, vs, d], (i1, (not_end(d, p1, ip1, e1, pp1), Unit{})), {==}), (ff, T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.V{1n}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}))))), (below_refl(p1), pp1)))
+    case True{}:
+      match room:
+        case True{}:
+          (D0{}, (T.lin(T.Claim{T.Plus{T.K{109n}, T.V{0n}}, T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.K{0n}}, T.K{1n}}}}}, [T.Claim{T.Plus{T.K{109n}, T.V{0n}}, T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.Plus{T.V{2n}, T.K{1n}}, T.K{1n}}}}}], [tu, c, x], (ff, Unit{}), {==}), k6()))
+        case False{}:
+          (D1{A.pred(d)}, ((ip1, (pp1, (T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.K{110n}, T.Times{11n, T.V{2n}}}, T.Claim{T.K{10n}, T.V{2n}}, T.Claim{T.V{0n}, T.K{53n}}], [A.pred(d), c, x, vs], ({T.lin(T.Claim{T.K{110n}, T.Times{11n, T.V{0n}}}, [T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, [T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, [T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, [T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, [T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(30n, Nat.mul(3n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(50n, Nat.mul(5n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(70n, Nat.mul(7n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(90n, Nat.mul(9n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(110n, Nat.mul(11n, x))}, (A.le_of_lt_false(x, 10n, e2), (T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.V{1n}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}), Unit{}))), {==}), (ff, T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.V{1n}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}))))), (below_refl(p1), pp1)))
+
+def core1_20(+c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p: U32, +d: Nat,
+  +ip: T.Below(p, M.one()), +pp: pos(d, p), +i1: I20(c, x, 1n, d, vs, 0n), +ff: F20(c, x, 1n, tu), +bd: Le(d, 53n)) -> Res20(c, vs, tu, mv1(x, M.lead(p, speed(), M.one()))):
+  core1_20.at(U32.is_le(M.one(), M.lead(p, speed(), M.one())), Nat.is_lt(x, 10n), c, x, vs, tu, M.lead(p, speed(), M.one()), d,
+    in_belt(M.lead(p, speed(), M.one()), M.lead_ok(p, speed(), M.one())), lead_far(p, A.pred(d), ip, pos_mono(d, 1n+A.pred(d), p, ip, le_succ_pred(d), pp)), i1, ff, bd, {==}, {==})
+
+def stay2_20(+c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p1: U32, +q: U32, +d: Nat, +e: Nat,
+  +ip1: T.Below(p1, M.one()), +iq: T.Below(q, M.one()), +pp1: pos(A.pred(d), p1), +pq: pos(e, q), +i1n: I20(c, x, 1n, A.pred(d), vs, 1n), +i2: I20(c, x, 2n, e, vs, 0n), +ff: F20(c, x, 2n, tu),
+  +de: Le(d, e), +e12: Le(12n, e), +be: Le(e, 53n), +bd: Le(Nat.add(d, 12n), 53n)) -> Res20(c, vs, tu, stay2(x, p1, M.follow(q, p1, speed(), M.one()))):
+  +iQ = {in_belt(M.follow(q, p1, speed(), M.one()), M.follow_ok(q, p1, speed(), M.one())) : T.Below(M.follow(q, p1, speed(), M.one()), M.one())}
+  +pQ = {follow_far(q, p1, e, A.pred(d), iq, ip1, pq, pp1, T.lin(T.Claim{T.V{0n}, T.K{54n}}, [T.Claim{T.Plus{T.V{1n}, T.K{12n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==})) : pos(mx(A.pred(e), Nat.add(12n, A.pred(d))), M.follow(q, p1, speed(), M.one()))}
+  +le12 = {le_mx_r(A.pred(e), Nat.add(12n, A.pred(d))) : Le(Nat.add(12n, A.pred(d)), mx(A.pred(e), Nat.add(12n, A.pred(d))))}
+  +de1 = {T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.K{12n}, T.V{0n}}, T.V{1n}}], [A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d)))], (le12, Unit{}), {==}) : Le(A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d))))}
+  +i2n = {mx_le3(A.pred(e), Nat.add(12n, A.pred(d)), 80n, 1n, Nat.add(Nat.add(c, Nat.mul(20n, Nat.add(x, 2n))), vs),
+      T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{4n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}, T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{4n}}], [A.pred(e), c, x, vs, e], (i2, (pred_step(e, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.K{12n}, T.V{0n}}], [e], (e12, Unit{}), {==})), Unit{})), {==}),
+      T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{12n}, T.V{0n}}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}], [A.pred(d), c, x, vs], (i1n, Unit{}), {==})) : I20(c, x, 2n, mx(A.pred(e), Nat.add(12n, A.pred(d))), vs, 1n)}
+  (D2{A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d)))}, ((ip1, (iQ, (pp1, (pQ, (i1n, (i2n, (ff, (de1, (T.lin(T.Claim{T.K{12n}, T.V{0n}}, [T.Claim{T.Plus{T.K{12n}, T.V{1n}}, T.V{0n}}], [mx(A.pred(e), Nat.add(12n, A.pred(d))), A.pred(d)], (le12, Unit{}), {==}), (mx_le(A.pred(e), Nat.add(12n, A.pred(d)), 53n, T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.V{1n}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(e), e], (be, (pred_le(e), Unit{})), {==}), T.lin(T.Claim{T.Plus{T.K{12n}, T.V{0n}}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{12n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==})), T.lin(T.Claim{T.Plus{T.V{0n}, T.K{12n}}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{12n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}))))))))))),
+    (low_l(p1, M.follow(q, p1, speed(), M.one())), (low_r(p1, M.follow(q, p1, speed(), M.one())), pos_low(mx(A.pred(e), Nat.add(12n, A.pred(d))), p1, M.follow(q, p1, speed(), M.one()), pos_mono(A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d))), p1, ip1, de1, pp1), pQ)))))
+
+def core2_20.at(end: Bool, room: Bool, +c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p1: U32, +q: U32, +d: Nat, +e: Nat,
+  +ip1: T.Below(p1, M.one()), +iq: T.Below(q, M.one()), +pp1: pos(A.pred(d), p1), +pq: pos(e, q), +i1: I20(c, x, 1n, d, vs, 0n), +i2: I20(c, x, 2n, e, vs, 0n), +ff: F20(c, x, 2n, tu),
+  +de: Le(d, e), +e12: Le(12n, e), +be: Le(e, 53n), +bd: Le(Nat.add(d, 12n), 53n),
+  +e1: {U32.is_le(M.one(), p1) == end : Bool}, +e2: {Nat.is_lt(x, 10n) == room : Bool}) -> Res20(c, vs, tu, m2(end, room, x, p1, q)):
+  match end:
+    case False{}:
+      stay2_20(c, x, vs, tu, p1, q, d, e, ip1, iq, pp1, pq, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{4n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{4n}}], [A.pred(d), c, x, vs, d], (i1, (not_end(d, p1, ip1, e1, pp1), Unit{})), {==}), i2, ff, de, e12, be, bd)
+    case True{}:
+      match room:
+        case True{}:
+          core1_20(c, 1n+x, vs, tu, q, e, iq, pq, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}], [e, c, x, vs], (i2, Unit{}), {==}),
+            T.lin(T.Claim{T.Plus{T.K{109n}, T.V{0n}}, T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.K{1n}}, T.K{1n}}}}}, [T.Claim{T.Plus{T.K{109n}, T.V{0n}}, T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.Plus{T.V{2n}, T.K{2n}}, T.K{1n}}}}}], [tu, c, x], (ff, Unit{}), {==}), be)
+        case False{}:
+          stay2_20(c, x, vs, tu, p1, q, d, e, ip1, iq, pp1, pq, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.K{110n}, T.Times{11n, T.V{2n}}}, T.Claim{T.K{10n}, T.V{2n}}, T.Claim{T.V{0n}, T.K{53n}}], [A.pred(d), c, x, vs], ({T.lin(T.Claim{T.K{110n}, T.Times{11n, T.V{0n}}}, [T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, [T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, [T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, [T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, [T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(30n, Nat.mul(3n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(50n, Nat.mul(5n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(70n, Nat.mul(7n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(90n, Nat.mul(9n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(110n, Nat.mul(11n, x))}, (A.le_of_lt_false(x, 10n, e2), (T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{12n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}), Unit{}))), {==}), i2, ff, de, e12, be, bd)
+
+def core2_20(+c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p: U32, +q: U32, +d: Nat, +e: Nat,
+  +ip: T.Below(p, M.one()), +iq: T.Below(q, M.one()), +pp: pos(d, p), +pq: pos(e, q), +i1: I20(c, x, 1n, d, vs, 0n), +i2: I20(c, x, 2n, e, vs, 0n), +ff: F20(c, x, 2n, tu),
+  +de: Le(d, e), +e12: Le(12n, e), +be: Le(e, 53n), +bd: Le(Nat.add(d, 12n), 53n)) -> Res20(c, vs, tu, mv2(x, M.lead(p, speed(), M.one()), q)):
+  core2_20.at(U32.is_le(M.one(), M.lead(p, speed(), M.one())), Nat.is_lt(x, 10n), c, x, vs, tu, M.lead(p, speed(), M.one()), q, d, e,
+    in_belt(M.lead(p, speed(), M.one()), M.lead_ok(p, speed(), M.one())), iq, lead_far(p, A.pred(d), ip, pos_mono(d, 1n+A.pred(d), p, ip, le_succ_pred(d), pp)), pq, i1, i2, ff, de, e12, be, bd, {==}, {==})
+
+def stay3_20(+c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p1: U32, +q: U32, +r: U32, +d: Nat, +e: Nat, +f: Nat,
+  +ip1: T.Below(p1, M.one()), +iq: T.Below(q, M.one()), +ir: T.Below(r, M.one()), +pp1: pos(A.pred(d), p1), +pq: pos(e, q), +pr: pos(f, r),
+  +i1n: I20(c, x, 1n, A.pred(d), vs, 1n), +i2: I20(c, x, 2n, e, vs, 0n), +i3: I20(c, x, 3n, f, vs, 0n), +ff: F20(c, x, 3n, tu),
+  +de: Le(d, e), +ef: Le(e, f), +e12: Le(12n, e), +f12: Le(12n, f), +bf: Le(f, 53n), +be: Le(Nat.add(e, 12n), 53n), +bd: Le(Nat.add(d, 24n), 53n)) ->
+    Res20(c, vs, tu, stay3q(x, p1, M.follow(q, p1, speed(), M.one()), r)):
+  +iQ = {in_belt(M.follow(q, p1, speed(), M.one()), M.follow_ok(q, p1, speed(), M.one())) : T.Below(M.follow(q, p1, speed(), M.one()), M.one())}
+  +pQ = {follow_far(q, p1, e, A.pred(d), iq, ip1, pq, pp1, T.lin(T.Claim{T.V{0n}, T.K{54n}}, [T.Claim{T.Plus{T.V{1n}, T.K{24n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==})) : pos(mx(A.pred(e), Nat.add(12n, A.pred(d))), M.follow(q, p1, speed(), M.one()))}
+  +le12 = {le_mx_r(A.pred(e), Nat.add(12n, A.pred(d))) : Le(Nat.add(12n, A.pred(d)), mx(A.pred(e), Nat.add(12n, A.pred(d))))}
+  +de1 = {T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.K{12n}, T.V{0n}}, T.V{1n}}], [A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d)))], (le12, Unit{}), {==}) : Le(A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d))))}
+  +i2n = {mx_le3(A.pred(e), Nat.add(12n, A.pred(d)), 80n, 1n, Nat.add(Nat.add(c, Nat.mul(20n, Nat.add(x, 2n))), vs),
+      T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{4n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}, T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{4n}}], [A.pred(e), c, x, vs, e], (i2, (pred_step(e, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.K{12n}, T.V{0n}}], [e], (e12, Unit{}), {==})), Unit{})), {==}),
+      T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{12n}, T.V{0n}}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}], [A.pred(d), c, x, vs], (i1n, Unit{}), {==})) : I20(c, x, 2n, mx(A.pred(e), Nat.add(12n, A.pred(d))), vs, 1n)}
+  +be1 = {mx_add_le(A.pred(e), Nat.add(12n, A.pred(d)), 12n, 53n, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{12n}}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{12n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(e), e], (be, (pred_le(e), Unit{})), {==}),
+      T.lin(T.Claim{T.Plus{T.Plus{T.K{12n}, T.V{0n}}, T.K{12n}}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{24n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==})) : Le(Nat.add(mx(A.pred(e), Nat.add(12n, A.pred(d))), 12n), 53n)}
+  +iR = {in_belt(M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one()), M.follow_ok(r, M.follow(q, p1, speed(), M.one()), speed(), M.one())) : T.Below(M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one()), M.one())}
+  +pR = {follow_far(r, M.follow(q, p1, speed(), M.one()), f, mx(A.pred(e), Nat.add(12n, A.pred(d))), ir, iQ, pr, pQ, T.lin(T.Claim{T.V{0n}, T.K{54n}}, [T.Claim{T.Plus{T.V{0n}, T.K{12n}}, T.K{53n}}], [mx(A.pred(e), Nat.add(12n, A.pred(d)))], (be1, Unit{}), {==})) : pos(mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one()))}
+  +lf12 = {le_mx_r(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))) : Le(Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d)))), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))))}
+  +ef1 = {T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.K{12n}, T.V{0n}}, T.V{1n}}], [mx(A.pred(e), Nat.add(12n, A.pred(d))), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d)))))], (lf12, Unit{}), {==}) : Le(mx(A.pred(e), Nat.add(12n, A.pred(d))), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))))}
+  +i3n = {mx_le3(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d)))), 80n, 1n, Nat.add(Nat.add(c, Nat.mul(20n, Nat.add(x, 3n))), vs),
+      T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{3n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{4n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{3n}}}}, T.V{3n}}}, T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{4n}}], [A.pred(f), c, x, vs, f], (i3, (pred_step(f, T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.K{12n}, T.V{0n}}], [f], (f12, Unit{}), {==})), Unit{})), {==}),
+      T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.K{12n}, T.V{0n}}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{3n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}], [mx(A.pred(e), Nat.add(12n, A.pred(d))), c, x, vs], (i2n, Unit{}), {==})) : I20(c, x, 3n, mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), vs, 1n)}
+  +lo2 = {M.lower(p1, M.follow(q, p1, speed(), M.one())) : U32}
+  (D3{A.pred(d), mx(A.pred(e), Nat.add(12n, A.pred(d))), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d)))))}, ((ip1, (iQ, (iR, (pp1, (pQ, (pR, (i1n, (i2n, (i3n, (ff, (de1, (ef1, (T.lin(T.Claim{T.K{12n}, T.V{0n}}, [T.Claim{T.Plus{T.K{12n}, T.V{1n}}, T.V{0n}}], [mx(A.pred(e), Nat.add(12n, A.pred(d))), A.pred(d)], (le12, Unit{}), {==}), (T.lin(T.Claim{T.K{12n}, T.V{0n}}, [T.Claim{T.Plus{T.K{12n}, T.V{1n}}, T.V{0n}}], [mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), mx(A.pred(e), Nat.add(12n, A.pred(d)))], (lf12, Unit{}), {==}), (mx_le(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d)))), 53n, T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.V{1n}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(f), f], (bf, (pred_le(f), Unit{})), {==}), T.lin(T.Claim{T.Plus{T.K{12n}, T.V{0n}}, T.K{53n}}, [T.Claim{T.Plus{T.V{0n}, T.K{12n}}, T.K{53n}}], [mx(A.pred(e), Nat.add(12n, A.pred(d)))], (be1, Unit{}), {==})), (be1, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{24n}}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{24n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}))))))))))))))))),
+    (T.below_trans(M.lower(lo2, M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one())), lo2, p1, low_l(lo2, M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one())), low_l(p1, M.follow(q, p1, speed(), M.one()))), (T.below_trans(M.lower(lo2, M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one())), lo2, M.follow(q, p1, speed(), M.one()), low_l(lo2, M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one())), low_r(p1, M.follow(q, p1, speed(), M.one()))), (low_r(lo2, M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one())), pos_low(mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), lo2, M.follow(r, M.follow(q, p1, speed(), M.one()), speed(), M.one()), pos_low(mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), p1, M.follow(q, p1, speed(), M.one()), pos_mono(A.pred(d), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), p1, ip1, T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.V{2n}}, T.Claim{T.V{2n}, T.V{1n}}], [A.pred(d), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), mx(A.pred(e), Nat.add(12n, A.pred(d)))], (de1, (ef1, Unit{})), {==}), pp1), pos_mono(mx(A.pred(e), Nat.add(12n, A.pred(d))), mx(A.pred(f), Nat.add(12n, mx(A.pred(e), Nat.add(12n, A.pred(d))))), M.follow(q, p1, speed(), M.one()), iQ, ef1, pQ)), pR))))))
+
+def core3_20.at(end: Bool, room: Bool, +c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p1: U32, +q: U32, +r: U32, +d: Nat, +e: Nat, +f: Nat,
+  +ip1: T.Below(p1, M.one()), +iq: T.Below(q, M.one()), +ir: T.Below(r, M.one()), +pp1: pos(A.pred(d), p1), +pq: pos(e, q), +pr: pos(f, r),
+  +i1: I20(c, x, 1n, d, vs, 0n), +i2: I20(c, x, 2n, e, vs, 0n), +i3: I20(c, x, 3n, f, vs, 0n), +ff: F20(c, x, 3n, tu),
+  +de: Le(d, e), +ef: Le(e, f), +e12: Le(12n, e), +f12: Le(12n, f), +bf: Le(f, 53n), +be: Le(Nat.add(e, 12n), 53n), +bd: Le(Nat.add(d, 24n), 53n),
+  +e1: {U32.is_le(M.one(), p1) == end : Bool}, +e2: {Nat.is_lt(x, 10n) == room : Bool}) -> Res20(c, vs, tu, m3(end, room, x, p1, q, r)):
+  match end:
+    case False{}:
+      stay3_20(c, x, vs, tu, p1, q, r, d, e, f, ip1, iq, ir, pp1, pq, pr, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{4n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{4n}}], [A.pred(d), c, x, vs, d], (i1, (not_end(d, p1, ip1, e1, pp1), Unit{})), {==}), i2, i3, ff, de, ef, e12, f12, bf, be, bd)
+    case True{}:
+      match room:
+        case True{}:
+          core2_20(c, 1n+x, vs, tu, q, r, e, f, iq, ir, pq, pr, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{2n}}}}, T.V{3n}}}], [e, c, x, vs], (i2, Unit{}), {==}),
+            T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.K{2n}}}}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{3n}}}}, T.V{3n}}}], [f, c, x, vs], (i3, Unit{}), {==}),
+            T.lin(T.Claim{T.Plus{T.K{109n}, T.V{0n}}, T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.K{2n}}, T.K{1n}}}}}, [T.Claim{T.Plus{T.K{109n}, T.V{0n}}, T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.Plus{T.V{2n}, T.K{3n}}, T.K{1n}}}}}], [tu, c, x], (ff, Unit{}), {==}), ef, f12, bf, be)
+        case False{}:
+          stay3_20(c, x, vs, tu, p1, q, r, d, e, f, ip1, iq, ir, pp1, pq, pr, T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.K{80n}}, T.K{1n}}, T.Plus{T.Plus{T.V{1n}, T.Times{20n, T.Plus{T.V{2n}, T.K{1n}}}}, T.V{3n}}}, [T.Claim{T.K{110n}, T.Times{11n, T.V{2n}}}, T.Claim{T.K{10n}, T.V{2n}}, T.Claim{T.V{0n}, T.K{53n}}], [A.pred(d), c, x, vs], ({T.lin(T.Claim{T.K{110n}, T.Times{11n, T.V{0n}}}, [T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{90n}, T.Times{9n, T.V{0n}}}, [T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{70n}, T.Times{7n, T.V{0n}}}, [T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{50n}, T.Times{5n, T.V{0n}}}, [T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], ({T.lin(T.Claim{T.K{30n}, T.Times{3n, T.V{0n}}}, [T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}, T.Claim{T.K{10n}, T.V{0n}}], [x], (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(30n, Nat.mul(3n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(50n, Nat.mul(5n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(70n, Nat.mul(7n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(90n, Nat.mul(9n, x))}, (A.le_of_lt_false(x, 10n, e2), (A.le_of_lt_false(x, 10n, e2), Unit{}))), {==}) : Le(110n, Nat.mul(11n, x))}, (A.le_of_lt_false(x, 10n, e2), (T.lin(T.Claim{T.V{0n}, T.K{53n}}, [T.Claim{T.Plus{T.V{1n}, T.K{24n}}, T.K{53n}}, T.Claim{T.V{0n}, T.V{1n}}], [A.pred(d), d], (bd, (pred_le(d), Unit{})), {==}), Unit{}))), {==}), i2, i3, ff, de, ef, e12, f12, bf, be, bd)
+
+def core3_20(+c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p: U32, +q: U32, +r: U32, +d: Nat, +e: Nat, +f: Nat,
+  +ip: T.Below(p, M.one()), +iq: T.Below(q, M.one()), +ir: T.Below(r, M.one()), +pp: pos(d, p), +pq: pos(e, q), +pr: pos(f, r),
+  +i1: I20(c, x, 1n, d, vs, 0n), +i2: I20(c, x, 2n, e, vs, 0n), +i3: I20(c, x, 3n, f, vs, 0n), +ff: F20(c, x, 3n, tu),
+  +de: Le(d, e), +ef: Le(e, f), +e12: Le(12n, e), +f12: Le(12n, f), +bf: Le(f, 53n), +be: Le(Nat.add(e, 12n), 53n), +bd: Le(Nat.add(d, 24n), 53n)) ->
+    Res20(c, vs, tu, mv3(x, M.lead(p, speed(), M.one()), q, r)):
+  core3_20.at(U32.is_le(M.one(), M.lead(p, speed(), M.one())), Nat.is_lt(x, 10n), c, x, vs, tu, M.lead(p, speed(), M.one()), q, r, d, e, f,
+    in_belt(M.lead(p, speed(), M.one()), M.lead_ok(p, speed(), M.one())), iq, ir, lead_far(p, A.pred(d), ip, pos_mono(d, 1n+A.pred(d), p, ip, le_succ_pred(d), pp)), pq, pr,
+    i1, i2, i3, ff, de, ef, e12, f12, bf, be, bd, {==}, {==})
+
+def visit_20(+c: Nat, +x: Nat, +vs: Nat, +tu: Nat, b: Pos, dl: Dl, +sch: Sch20(c, x, vs, 0n, tu, b, dl)) -> Res20(c, vs, tu, moved(x, b)):
+  match b dl:
+    case P0{} D0{}:
+      (D0{}, (sch, k6()))
+    case P1{+p} D1{+d}:
+      (+ip, +r0) = sch
+      (+pp, +r1) = r0
+      (+i1, +r2) = r1
+      (+ff, +bd) = r2
+      core1_20(c, x, vs, tu, p, d, ip, pp, i1, ff, bd)
+    case P2{+p, +q} D2{+d, +e}:
+      (+ip, +r0) = sch
+      (+iq, +r1) = r0
+      (+pp, +r2) = r1
+      (+pq, +r3) = r2
+      (+i1, +r4) = r3
+      (+i2, +r5) = r4
+      (+ff, +r6) = r5
+      (+de, +r7) = r6
+      (+e12, +r8) = r7
+      (+be, +bd) = r8
+      core2_20(c, x, vs, tu, p, q, d, e, ip, iq, pp, pq, i1, i2, ff, de, e12, be, bd)
+    case P3{+p, +q, +r} D3{+d, +e, +f}:
+      (+ip, +r0) = sch
+      (+iq, +r1) = r0
+      (+ir, +r2) = r1
+      (+pp, +r3) = r2
+      (+pq, +r4) = r3
+      (+pr, +r5) = r4
+      (+i1, +r6) = r5
+      (+i2, +r7) = r6
+      (+i3, +r8) = r7
+      (+ff, +r9) = r8
+      (+de, +r10) = r9
+      (+ef, +r11) = r10
+      (+e12, +r12) = r11
+      (+f12, +r13) = r12
+      (+bf, +r14) = r13
+      (+be, +bd) = r14
+      core3_20(c, x, vs, tu, p, q, r, d, e, f, ip, iq, ir, pp, pq, pr, i1, i2, i3, ff, de, ef, e12, f12, bf, be, bd)
+    case P0{} D1{+d}:
+      Empty.absurd(Res20(c, vs, tu, moved(x, P0{})), sch)
+    case P0{} D2{+d, +e}:
+      Empty.absurd(Res20(c, vs, tu, moved(x, P0{})), sch)
+    case P0{} D3{+d, +e, +f}:
+      Empty.absurd(Res20(c, vs, tu, moved(x, P0{})), sch)
+    case P1{+p} D0{}:
+      Empty.absurd(Res20(c, vs, tu, moved(x, P1{p})), sch)
+    case P1{+p} D2{+d, +e}:
+      Empty.absurd(Res20(c, vs, tu, moved(x, P1{p})), sch)
+    case P1{+p} D3{+d, +e, +f}:
+      Empty.absurd(Res20(c, vs, tu, moved(x, P1{p})), sch)
+    case P2{+p, +q} D0{}:
+      Empty.absurd(Res20(c, vs, tu, moved(x, P2{p, q})), sch)
+    case P2{+p, +q} D1{+d}:
+      Empty.absurd(Res20(c, vs, tu, moved(x, P2{p, q})), sch)
+    case P2{+p, +q} D3{+d, +e, +f}:
+      Empty.absurd(Res20(c, vs, tu, moved(x, P2{p, q})), sch)
+    case P3{+p, +q, +r} D0{}:
+      Empty.absurd(Res20(c, vs, tu, moved(x, P3{p, q, r})), sch)
+    case P3{+p, +q, +r} D1{+d}:
+      Empty.absurd(Res20(c, vs, tu, moved(x, P3{p, q, r})), sch)
+    case P3{+p, +q, +r} D2{+d, +e}:
+      Empty.absurd(Res20(c, vs, tu, moved(x, P3{p, q, r})), sch)
