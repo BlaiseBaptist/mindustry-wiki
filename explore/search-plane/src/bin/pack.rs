@@ -26,6 +26,12 @@ fn main() {
                 let (s, p, e) = pack(v[0] as i32, v[1] as i32, v[2] as usize, sides, over, fixed, extra, outlets, &mut rng, v[5] as usize, &|| t.elapsed().as_secs() >= v[3]);
                 if e > 0.0 {
                     let q = search_plane::print::export(&s, &p, &format!("k{} {}x{}", v[2], v[0], v[1]));
+                    // JUDGE=orders: only what passes a quick test in sim2 is kept.
+                    if let Some(n) = std::env::var("JUDGE").ok().and_then(|x| x.parse().ok()) {
+                        let o = search_plane::print::outside(&q);
+                        if let Some(why) = search_plane::judge::rates_for(q.smelters()).into_iter().rev().find_map(|w| search_plane::judge::serves(&o, w, n, 600, 8.0)) { println!("no: {why}"); continue; }
+                        println!("passed, cost {}", q.cost());
+                    }
                     let dir = std::env::var("OUT").unwrap_or("/tmp".into());
                     std::fs::write(format!("{dir}/k{}-{}x{}-{}-{th}-{}.json", v[2], v[0], v[1], v[4], t.elapsed().as_millis()), q.json()).unwrap();
                     // MAX: stop after so many.
