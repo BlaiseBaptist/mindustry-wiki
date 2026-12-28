@@ -93,11 +93,13 @@ def tick_sound(+x: U32, -j: Nat, e: {tick_of(x) == Some{j} : Maybe<&2, Nat>}) ->
 
 # One update at progress x = j: either it is still unfinished and reads j + 1,
 # or j is 39, the craft ends and the progress is 0 again.
+def StepB(u: Bool, +p: U32, +j: Nat) -> Type:
+  M.Both(M.Yes(u), {tick_of(M.within(p)) == Some{1n+j} : Maybe<&2, Nat>}) |
+    M.Both({j == 39n : Nat}, M.Both(M.No(u),
+      {tick_of(M.within((p - 40 : U32))) == Some{0n} : Maybe<&2, Nat>}))
+
 def Step(+x: U32, +j: Nat) -> Type:
-  M.Both(M.Yes(U32.is_lt(M.rounded((x + 1 : U32)), 40)),
-      {tick_of(M.within(M.rounded((x + 1 : U32)))) == Some{1n+j} : Maybe<&2, Nat>}) |
-    M.Both({j == 39n : Nat}, M.Both(M.No(U32.is_lt(M.rounded((x + 1 : U32)), 40)),
-      {tick_of(M.within((M.rounded((x + 1 : U32)) - 40 : U32))) == Some{0n} : Maybe<&2, Nat>}))
+  StepB(U32.is_lt(M.rounded((x + 1 : U32)), 40), M.rounded((x + 1 : U32)), j)
 
 def table(j: Nat, le: I.covers(j, 39n)) -> Step(U32.from_nat(j), j):
   match j:
@@ -578,3 +580,428 @@ def total_drop(+v: Nat, +hand: Nat, +px: Nat, +sold: Nat, +c: Nat, +b: Nat,
   Rep.le_trans(total(hand, px, sold, c), total(Nat.add(v, hand), px, sold, c), b,
     I.combine(hand, Nat.add(v, hand), Nat.add(px, rest(sold, c)), Nat.add(px, rest(sold, c)),
       I.prepend(hand, v, hand, Rep.le_refl(hand)), Rep.le_refl(Nat.add(px, rest(sold, c)))), h)
+
+# ---- Offers ----
+
+# Cell f takes the item, and counts it for at most v.
+def takes(f: Maybe<&2, Info>, +item: M.Item, +v: Nat) -> Bool:
+  match f:
+    case None{}:
+      False{}
+    case Some{g}:
+      match g:
+        case Lane{+nc, +ns, o}:
+          allowed(nc, ns, item) && Nat.is_le(worth(o, item), v)
+        case Core{nc, ns, live, mine}:
+          allowed(nc, ns, item)
+        case Rest{}:
+          True{}
+
+def sink_fit(item: M.Item, +v: Nat) -> Bool:
+  match item:
+    case M.Coal{}:
+      True{}
+    case M.Sand{}:
+      True{}
+    case M.Silicon{}:
+      Nat.is_le(40n, v)
+
+# An item worth v may go through this exit.
+def fits(+infos: +List<Info>, exit: M.Exit, item: M.Item, +v: Nat) -> Bool:
+  match exit:
+    case M.Wall{}:
+      True{}
+    case M.Sink{}:
+      sink_fit(item, v)
+    case M.Into{i, side}:
+      takes(info_at(infos, i), item, v)
+
+def Got(+f: Maybe<&2, Info>, +c: M.Cell, +v: Nat, o: Maybe<&2, M.Cell>) -> Data:
+  match o:
+    case None{}:
+      Unit
+    case Some{+d}:
+      M.Both(InfoOk(f, d), I.covers(psi_of(f, d), Nat.add(v, psi_of(f, c))))
+
+def pushed_ok(+nc: Bool, +ns: Bool, +o: Bool, load: M.Load, +item: M.Item, +y: U32, +low: U32, +nap: Nat, +v: Nat,
+  +ok: M.Yes(load_ok(nc, ns, load)), +al: M.Yes(allowed(nc, ns, item)), +le: I.covers(worth(o, item), v)) ->
+    Got(Some{Lane{nc, ns, o}}, M.Belt{load, low, nap}, v, M.woken(low, M.push(load, item, y))):
+  match load:
+    case M.Empty{}:
+      (M.joined(allowed(nc, ns, item), True{}, al, {==}),
+        I.combine(worth(o, item), v, 0n, 0n, le, Unit{}))
+    case M.One{+a, p}:
+      (M.joined(allowed(nc, ns, a), allowed(nc, ns, item) && True{}, M.left(allowed(nc, ns, a), True{}, ok),
+          M.joined(allowed(nc, ns, item), True{}, al, {==})),
+        (%A.add_left_comm(worth(o, a), v, 0n) :
+          I.covers(Nat.add(worth(o, a), Nat.add(worth(o, item), 0n)), _)
+         I.combine(worth(o, a), worth(o, a), Nat.add(worth(o, item), 0n), Nat.add(v, 0n), Rep.le_refl(worth(o, a)),
+           I.combine(worth(o, item), v, 0n, 0n, le, Unit{}))))
+    case M.Two{+a, p, +b, q}:
+      (M.joined(allowed(nc, ns, a), allowed(nc, ns, b) && (allowed(nc, ns, item) && True{}),
+          M.left(allowed(nc, ns, a), allowed(nc, ns, b) && True{}, ok),
+          M.joined(allowed(nc, ns, b), allowed(nc, ns, item) && True{},
+            M.left(allowed(nc, ns, b), True{}, M.right(allowed(nc, ns, a), allowed(nc, ns, b) && True{}, ok)),
+            M.joined(allowed(nc, ns, item), True{}, al, {==}))),
+        (%A.add_left_comm(worth(o, a), v, Nat.add(worth(o, b), 0n)) :
+          I.covers(Nat.add(worth(o, a), Nat.add(worth(o, b), Nat.add(worth(o, item), 0n))), _)
+         %A.add_left_comm(worth(o, b), v, 0n) :
+          I.covers(Nat.add(worth(o, a), Nat.add(worth(o, b), Nat.add(worth(o, item), 0n))), Nat.add(worth(o, a), _))
+         I.combine(worth(o, a), worth(o, a), Nat.add(worth(o, b), Nat.add(worth(o, item), 0n)),
+           Nat.add(worth(o, b), Nat.add(v, 0n)), Rep.le_refl(worth(o, a)),
+           I.combine(worth(o, b), worth(o, b), Nat.add(worth(o, item), 0n), Nat.add(v, 0n), Rep.le_refl(worth(o, b)),
+             I.combine(worth(o, item), v, 0n, 0n, le, Unit{})))))
+    case M.Three{a, p, b, q, c, r}:
+      Unit{}
+
+def enter_ok(free: Bool, +nc: Bool, +ns: Bool, +o: Bool, load: M.Load, +item: M.Item, +y: U32, +low: U32, +nap: Nat,
+  +v: Nat, +ok: M.Yes(load_ok(nc, ns, load)), +al: M.Yes(allowed(nc, ns, item)), +le: I.covers(worth(o, item), v)) ->
+    Got(Some{Lane{nc, ns, o}}, M.Belt{load, low, nap}, v, M.enter(free, load, item, y, low)):
+  match free:
+    case True{}:
+      pushed_ok(nc, ns, o, load, item, y, low, nap, v, ok, al, le)
+    case False{}:
+      Unit{}
+
+def got_no(+f: Info, +c: M.Cell, +side: Bool, +item: M.Item, +v: Nat, e: {False{} == True{} : Bool}) ->
+    Got(Some{f}, c, v, M.receive(c, side, item)):
+  Empty.absurd(Got(Some{f}, c, v, M.receive(c, side, item)), M.clash(e))
+
+def core_coal(room: Bool, nc: Bool, +ns: Bool, +live: Bool, +mine: Bool, +coal: Nat, +sand: Nat, +made: Nat,
+  +progress: U32, +turn: Nat, +v: Nat,
+  +ok: M.Yes(clean(Core{nc, ns, live, mine}, M.Smelt{coal, sand, made, progress, turn})),
+  +al: M.Yes(Bool.not(nc))) ->
+    Got(Some{Core{nc, ns, live, mine}}, M.Smelt{coal, sand, made, progress, turn}, v,
+      M.add_coal(room, coal, sand, made, progress, turn)):
+  match room nc:
+    case False{} nc:
+      Unit{}
+    case True{} True{}:
+      Empty.absurd(Got(Some{Core{True{}, ns, live, mine}}, M.Smelt{coal, sand, made, progress, turn}, v,
+        Some{M.Smelt{1n+coal, sand, made, progress, turn}}), M.clash(al))
+    case True{} False{}:
+      (ok, I.prepend(stock(mine, made, progress), v, stock(mine, made, progress),
+        Rep.le_refl(stock(mine, made, progress))))
+
+def core_sand(room: Bool, +nc: Bool, ns: Bool, +live: Bool, +mine: Bool, +coal: Nat, +sand: Nat, +made: Nat,
+  +progress: U32, +turn: Nat, +v: Nat,
+  +ok: M.Yes(clean(Core{nc, ns, live, mine}, M.Smelt{coal, sand, made, progress, turn})),
+  +al: M.Yes(Bool.not(ns))) ->
+    Got(Some{Core{nc, ns, live, mine}}, M.Smelt{coal, sand, made, progress, turn}, v,
+      M.add_sand(room, coal, sand, made, progress, turn)):
+  match room ns:
+    case False{} ns:
+      Unit{}
+    case True{} True{}:
+      Empty.absurd(Got(Some{Core{nc, True{}, live, mine}}, M.Smelt{coal, sand, made, progress, turn}, v,
+        Some{M.Smelt{coal, 1n+sand, made, progress, turn}}), M.clash(al))
+    case True{} False{}:
+      (ok, I.prepend(stock(mine, made, progress), v, stock(mine, made, progress),
+        Rep.le_refl(stock(mine, made, progress))))
+
+def core_ok(item: M.Item, +nc: Bool, +ns: Bool, +live: Bool, +mine: Bool, +coal: Nat, +sand: Nat, +made: Nat,
+  +progress: U32, +turn: Nat, +side: Bool, +v: Nat,
+  +ok: M.Yes(clean(Core{nc, ns, live, mine}, M.Smelt{coal, sand, made, progress, turn})),
+  +al: M.Yes(allowed(nc, ns, item))) ->
+    Got(Some{Core{nc, ns, live, mine}}, M.Smelt{coal, sand, made, progress, turn}, v,
+      M.receive(M.Smelt{coal, sand, made, progress, turn}, side, item)):
+  match item:
+    case M.Coal{}:
+      core_coal(Nat.is_lt(coal, 10n), nc, ns, live, mine, coal, sand, made, progress, turn, v, ok, al)
+    case M.Sand{}:
+      core_sand(Nat.is_lt(sand, 10n), nc, ns, live, mine, coal, sand, made, progress, turn, v, ok, al)
+    case M.Silicon{}:
+      Unit{}
+
+def receive_info(+g: Info, c: M.Cell, +side: Bool, +item: M.Item, +v: Nat, +ok: M.Yes(clean(g, c)),
+  +tk: M.Yes(takes(Some{g}, item, v))) -> Got(Some{g}, c, v, M.receive(c, side, item)):
+  match g c:
+    case Lane{+nc, +ns, +o} M.Belt{load, +low, +nap}:
+      enter_ok(M.open(low, side), nc, ns, o, load, item, M.entry(side), low, nap, v, ok,
+        M.left(allowed(nc, ns, item), Nat.is_le(worth(o, item), v), tk),
+        A.covers_of_le(worth(o, item), v, M.right(allowed(nc, ns, item), Nat.is_le(worth(o, item), v), tk)))
+    case Lane{+nc, +ns, +o} M.Smelt{+coal, +sand, +made, +progress, +turn}:
+      got_no(Lane{nc, ns, o}, M.Smelt{coal, sand, made, progress, turn}, side, item, v, ok)
+    case Lane{+nc, +ns, +o} M.Still{}:
+      got_no(Lane{nc, ns, o}, M.Still{}, side, item, v, ok)
+    case Core{+nc, +ns, +live, +mine} M.Belt{+load, +low, +nap}:
+      got_no(Core{nc, ns, live, mine}, M.Belt{load, low, nap}, side, item, v, ok)
+    case Core{+nc, +ns, +live, +mine} M.Smelt{+coal, +sand, +made, +progress, +turn}:
+      core_ok(item, nc, ns, live, mine, coal, sand, made, progress, turn, side, v, ok, tk)
+    case Core{+nc, +ns, +live, +mine} M.Still{}:
+      got_no(Core{nc, ns, live, mine}, M.Still{}, side, item, v, ok)
+    case Rest{} M.Belt{+load, +low, +nap}:
+      got_no(Rest{}, M.Belt{load, low, nap}, side, item, v, ok)
+    case Rest{} M.Smelt{+coal, +sand, +made, +progress, +turn}:
+      got_no(Rest{}, M.Smelt{coal, sand, made, progress, turn}, side, item, v, ok)
+    case Rest{} M.Still{}:
+      Unit{}
+
+def receive_ok(f: Maybe<&2, Info>, +c: M.Cell, +side: Bool, +item: M.Item, +v: Nat, +ok: InfoOk(f, c),
+  +tk: M.Yes(takes(f, item, v))) -> Got(f, c, v, M.receive(c, side, item)):
+  match f:
+    case None{}:
+      Empty.absurd(Got(None{}, c, v, M.receive(c, side, item)), M.clash(tk))
+    case Some{g}:
+      receive_info(g, c, side, item, v, ok, tk)
+
+# A sleeping cell is a belt, so waking it adds no counted smelter.
+def asleep_info(+g: Info, c: M.Cell, +ok: M.Yes(clean(g, c))) ->
+    {Nat.mul(M.ones(M.asleep(c)), kappa(g)) == 0n : Nat}:
+  match g:
+    case Lane{nc, ns, o}:
+      A.mul_zero(M.ones(M.asleep(c)))
+    case Rest{}:
+      A.mul_zero(M.ones(M.asleep(c)))
+    case Core{+nc, +ns, +live, +mine}:
+      match c:
+        case M.Belt{+load, +low, +nap}:
+          Empty.absurd({Nat.mul(M.ones(M.asleep(M.Belt{load, low, nap})), kappa(Core{nc, ns, live, mine})) == 0n : Nat},
+            M.clash(ok))
+        case M.Smelt{coal, sand, made, progress, turn}:
+          {==}
+        case M.Still{}:
+          {==}
+
+def asleep_zero(f: Maybe<&2, Info>, +c: M.Cell, +ok: InfoOk(f, c)) ->
+    {Nat.mul(M.ones(M.asleep(c)), kappa_of(f)) == 0n : Nat}:
+  match f:
+    case None{}:
+      A.mul_zero(M.ones(M.asleep(c)))
+    case Some{g}:
+      asleep_info(g, c, ok)
+
+def stored_hole(+infos: +List<Info>, +hole: Maybe<&2, Nat>, got: Maybe<&2, M.Cell>, +woke: Bool, +k: Nat, +v: Nat,
+  +hand: Nat, +e: Nat, +b1: Nat, +b2: Nat, +cells: +List<M.Cell>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat,
+  wrong: Bool, lost: Bool, +c0: M.Cell, +at: {M.look(cells, k) == Some{c0} : Maybe<&2, M.Cell>},
+  +g: Got(info_at(infos, k), c0, v, got),
+  +z: {Nat.mul(M.ones(woke), kappa_of(info_at(infos, k))) == 0n : Nat},
+  +h: Hole(infos, hole, Nat.add(v, hand), e, b1, b2, M.Work{cells, done, todo, sold, wrong, lost})) ->
+    MaybeHole(infos, hole, hand, e, b1, b2, M.stored(got, woke, k, M.Work{cells, done, todo, sold, wrong, lost})):
+  match got:
+    case None{}:
+      Unit{}
+    case Some{+c}:
+      (ok, le) = g
+      (cl, r) = h
+      (p1, p2) = r
+      (clean_set(infos, cells, k, c, cl, ok),
+        ((%cnt_wake(woke, infos, k, todo, z) :
+            I.covers(total(hand, pex(infos, M.put(cells, k, c), hole), sold, _), b1)
+          total_pass(v, hand, pex(infos, cells, hole), pex(infos, M.put(cells, k, c), hole), sold, cnt(infos, todo),
+            b1, p1, set_le(infos, cells, k, hole, c0, c, v, at, le))),
+         (%cnt_wake(woke, infos, k, todo, z) : I.covers(Nat.add(e, Nat.add(cnt(infos, done), _)), b2)
+          p2)))
+
+def hand_hole(+infos: +List<Info>, +hole: Maybe<&2, Nat>, target: Maybe<&2, M.Cell>, +k: Nat, +side: Bool,
+  +item: M.Item, +v: Nat, +hand: Nat, +e: Nat, +b1: Nat, +b2: Nat, +cells: +List<M.Cell>, +done: +List<Nat>,
+  +todo: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool,
+  +at: {M.look(cells, k) == target : Maybe<&2, M.Cell>}, +mo: MaybeOk(info_at(infos, k), target),
+  +tk: M.Yes(takes(info_at(infos, k), item, v)),
+  +h: Hole(infos, hole, Nat.add(v, hand), e, b1, b2, M.Work{cells, done, todo, sold, wrong, lost})) ->
+    MaybeHole(infos, hole, hand, e, b1, b2,
+      M.hand(target, k, side, item, M.Work{cells, done, todo, sold, wrong, lost})):
+  match target:
+    case None{}:
+      Unit{}
+    case Some{+c}:
+      stored_hole(infos, hole, M.receive(c, side, item), M.asleep(c), k, v, hand, e, b1, b2, cells, done, todo, sold,
+        wrong, lost, c, at, receive_ok(info_at(infos, k), c, side, item, v, mo, tk),
+        asleep_zero(info_at(infos, k), c, mo), h)
+
+def ship_hole(+infos: +List<Info>, +hole: Maybe<&2, Nat>, item: M.Item, +v: Nat, +hand: Nat, +e: Nat, +b1: Nat,
+  +b2: Nat, w: M.Work, +fit: M.Yes(sink_fit(item, v)), +h: Hole(infos, hole, Nat.add(v, hand), e, b1, b2, w)) ->
+    Hole(infos, hole, hand, e, b1, b2, M.ship(item, w)):
+  match item w:
+    case M.Silicon{} M.Work{+cells, done, +todo, +sold, wrong, lost}:
+      (cl, r) = h
+      (p1, p2) = r
+      (cl, (total_sell(v, hand, pex(infos, cells, hole), sold, cnt(infos, todo), b1, p1, A.covers_of_le(40n, v, fit)),
+        p2))
+    case M.Coal{} M.Work{+cells, done, +todo, +sold, wrong, lost}:
+      (cl, r) = h
+      (p1, p2) = r
+      (cl, (total_drop(v, hand, pex(infos, cells, hole), sold, cnt(infos, todo), b1, p1), p2))
+    case M.Sand{} M.Work{+cells, done, +todo, +sold, wrong, lost}:
+      (cl, r) = h
+      (p1, p2) = r
+      (cl, (total_drop(v, hand, pex(infos, cells, hole), sold, cnt(infos, todo), b1, p1), p2))
+
+def into_hole(+infos: +List<Info>, +hole: Maybe<&2, Nat>, +k: Nat, +side: Bool, +item: M.Item, +v: Nat, +hand: Nat,
+  +e: Nat, +b1: Nat, +b2: Nat, w: M.Work, +tk: M.Yes(takes(info_at(infos, k), item, v)),
+  +h: Hole(infos, hole, Nat.add(v, hand), e, b1, b2, w)) ->
+    MaybeHole(infos, hole, hand, e, b1, b2, M.offer(M.Into{k, side}, item, w)):
+  match w:
+    case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
+      (cl, r) = h
+      hand_hole(infos, hole, M.look(cells, k), k, side, item, v, hand, e, b1, b2, cells, done, todo, sold, wrong, lost,
+        {==}, clean_get(infos, cells, k, cl), tk, h)
+
+# Offering an item worth v: if it is taken, the total is still within b1.
+def offer_hole(+infos: +List<Info>, +hole: Maybe<&2, Nat>, exit: M.Exit, +item: M.Item, +v: Nat, +hand: Nat,
+  +e: Nat, +b1: Nat, +b2: Nat, +w: M.Work, +fit: M.Yes(fits(infos, exit, item, v)),
+  +h: Hole(infos, hole, Nat.add(v, hand), e, b1, b2, w)) ->
+    MaybeHole(infos, hole, hand, e, b1, b2, M.offer(exit, item, w)):
+  match exit:
+    case M.Wall{}:
+      Unit{}
+    case M.Sink{}:
+      ship_hole(infos, hole, item, v, hand, e, b1, b2, w, fit, h)
+    case M.Into{+k, +side}:
+      into_hole(infos, hole, k, side, item, v, hand, e, b1, b2, w, fit, h)
+
+def exits_hole(end: Bool, +infos: +List<Info>, +hole: Maybe<&2, Nat>, +exit: M.Exit, +item: M.Item, +v: Nat,
+  +hand: Nat, +e: Nat, +b1: Nat, +b2: Nat, +w: M.Work, +fit: M.Yes(fits(infos, exit, item, v)),
+  +h: Hole(infos, hole, Nat.add(v, hand), e, b1, b2, w)) ->
+    MaybeHole(infos, hole, hand, e, b1, b2, M.exits(end, exit, item, w)):
+  match end:
+    case True{}:
+      offer_hole(infos, hole, exit, item, v, hand, e, b1, b2, w, fit, h)
+    case False{}:
+      Unit{}
+
+# ---- Belts ----
+
+def imp(a: Bool, b: Bool) -> Bool:
+  match a:
+    case True{}:
+      b
+    case False{}:
+      True{}
+
+def imp_use(a: Bool, -b: Bool, i: M.Yes(imp(a, b)), x: M.Yes(a)) -> M.Yes(b):
+  match a:
+    case True{}:
+      i
+    case False{}:
+      Empty.absurd(M.Yes(b), M.clash(x))
+
+# A belt's exit suits every item the belt may hold.
+def track_ok(+infos: +List<Info>, +nc: Bool, +ns: Bool, +o: Bool, +exit: M.Exit) -> Bool:
+  imp(allowed(nc, ns, M.Coal{}), fits(infos, exit, M.Coal{}, worth(o, M.Coal{}))) &&
+    (imp(allowed(nc, ns, M.Sand{}), fits(infos, exit, M.Sand{}, worth(o, M.Sand{}))) &&
+      fits(infos, exit, M.Silicon{}, worth(o, M.Silicon{})))
+
+def track_fit(+infos: +List<Info>, +nc: Bool, +ns: Bool, +o: Bool, +exit: M.Exit, item: M.Item,
+  +tk: M.Yes(track_ok(infos, nc, ns, o, exit)), +al: M.Yes(allowed(nc, ns, item))) ->
+    M.Yes(fits(infos, exit, item, worth(o, item))):
+  match item:
+    case M.Coal{}:
+      imp_use(allowed(nc, ns, M.Coal{}), fits(infos, exit, M.Coal{}, worth(o, M.Coal{})),
+        M.left(imp(allowed(nc, ns, M.Coal{}), fits(infos, exit, M.Coal{}, worth(o, M.Coal{}))),
+          imp(allowed(nc, ns, M.Sand{}), fits(infos, exit, M.Sand{}, worth(o, M.Sand{}))) &&
+            fits(infos, exit, M.Silicon{}, worth(o, M.Silicon{})), tk), al)
+    case M.Sand{}:
+      imp_use(allowed(nc, ns, M.Sand{}), fits(infos, exit, M.Sand{}, worth(o, M.Sand{})),
+        M.left(imp(allowed(nc, ns, M.Sand{}), fits(infos, exit, M.Sand{}, worth(o, M.Sand{}))),
+          fits(infos, exit, M.Silicon{}, worth(o, M.Silicon{})),
+          M.right(imp(allowed(nc, ns, M.Coal{}), fits(infos, exit, M.Coal{}, worth(o, M.Coal{}))),
+            imp(allowed(nc, ns, M.Sand{}), fits(infos, exit, M.Sand{}, worth(o, M.Sand{}))) &&
+              fits(infos, exit, M.Silicon{}, worth(o, M.Silicon{})), tk)), al)
+    case M.Silicon{}:
+      M.right(imp(allowed(nc, ns, M.Sand{}), fits(infos, exit, M.Sand{}, worth(o, M.Sand{}))),
+        fits(infos, exit, M.Silicon{}, worth(o, M.Silicon{})),
+        M.right(imp(allowed(nc, ns, M.Coal{}), fits(infos, exit, M.Coal{}, worth(o, M.Coal{}))),
+          imp(allowed(nc, ns, M.Sand{}), fits(infos, exit, M.Sand{}, worth(o, M.Sand{}))) &&
+            fits(infos, exit, M.Silicon{}, worth(o, M.Silicon{})), tk))
+
+# An updated cell, about to be stored at i: it is clean and its worth is in hand.
+def Mid(+infos: +List<Info>, +f: Maybe<&2, Info>, +i: Nat, +e: Nat, +b1: Nat, +b2: Nat, r: M.Moved) -> Data:
+  match r:
+    case M.Moved{+c, w}:
+      M.Both(InfoOk(f, c), Hole(infos, Some{i}, psi_of(f, c), e, b1, b2, w))
+
+def mid_no(+infos: +List<Info>, +f: Maybe<&2, Info>, +i: Nat, +e: Nat, +b1: Nat, +b2: Nat, +r: M.Moved, x: Empty) ->
+    Mid(infos, f, i, e, b1, b2, r):
+  Empty.absurd(Mid(infos, f, i, e, b1, b2, r), x)
+
+def one_ok(left: Maybe<&2, M.Work>, +infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +o: Bool, +a: M.Item,
+  +p: U32, +w: M.Work, +e: Nat, +b1: Nat, +b2: Nat, +mh: MaybeHole(infos, Some{i}, 0n, e, b1, b2, left),
+  +oa: M.Yes(allowed(nc, ns, a)), +h: Hole(infos, Some{i}, Nat.add(worth(o, a), 0n), e, b1, b2, w)) ->
+    Mid(infos, Some{Lane{nc, ns, o}}, i, e, b1, b2, M.one.go(left, a, p, w)):
+  match left:
+    case Some{v}:
+      ({==}, mh)
+    case None{}:
+      (M.joined(allowed(nc, ns, a), True{}, oa, {==}), h)
+
+def move1_ok(+infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +o: Bool, +a: M.Item, +p: U32, +exit: M.Exit,
+  +w: M.Work, +e: Nat, +b1: Nat, +b2: Nat, +tk: M.Yes(track_ok(infos, nc, ns, o, exit)),
+  +oa: M.Yes(allowed(nc, ns, a)), +h: Hole(infos, Some{i}, Nat.add(worth(o, a), 0n), e, b1, b2, w)) ->
+    Mid(infos, Some{Lane{nc, ns, o}}, i, e, b1, b2, M.move1(a, p, exit, w)):
+  one_ok(M.leave(p, exit, a, w), infos, i, nc, ns, o, a, p, w, e, b1, b2,
+    exits_hole(U32.is_le(M.one(), p), infos, Some{i}, exit, a, worth(o, a), 0n, e, b1, b2, w,
+      track_fit(infos, nc, ns, o, exit, a, tk, oa), h), oa, h)
+
+def two_ok(left: Maybe<&2, M.Work>, +infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +o: Bool, +a: M.Item,
+  +p: U32, +b: M.Item, +q: U32, +speed: U32, +limit: U32, +exit: M.Exit, +w: M.Work, +e: Nat, +b1: Nat, +b2: Nat,
+  +tk: M.Yes(track_ok(infos, nc, ns, o, exit)),
+  +mh: MaybeHole(infos, Some{i}, Nat.add(worth(o, b), 0n), e, b1, b2, left),
+  +oa: M.Yes(allowed(nc, ns, a)), +ob: M.Yes(allowed(nc, ns, b)),
+  +h: Hole(infos, Some{i}, Nat.add(worth(o, a), Nat.add(worth(o, b), 0n)), e, b1, b2, w)) ->
+    Mid(infos, Some{Lane{nc, ns, o}}, i, e, b1, b2, M.two.go(left, a, p, b, q, speed, limit, exit, w)):
+  match left:
+    case Some{+v}:
+      move1_ok(infos, i, nc, ns, o, b, M.lead(q, speed, limit), exit, v, e, b1, b2, tk, ob, mh)
+    case None{}:
+      (M.joined(allowed(nc, ns, a), allowed(nc, ns, b) && True{}, oa,
+        M.joined(allowed(nc, ns, b), True{}, ob, {==})), h)
+
+def move2_ok(+infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +o: Bool, +a: M.Item, +p: U32, +b: M.Item, +q: U32,
+  +speed: U32, +limit: U32, +exit: M.Exit, +w: M.Work, +e: Nat, +b1: Nat, +b2: Nat,
+  +tk: M.Yes(track_ok(infos, nc, ns, o, exit)), +oa: M.Yes(allowed(nc, ns, a)), +ob: M.Yes(allowed(nc, ns, b)),
+  +h: Hole(infos, Some{i}, Nat.add(worth(o, a), Nat.add(worth(o, b), 0n)), e, b1, b2, w)) ->
+    Mid(infos, Some{Lane{nc, ns, o}}, i, e, b1, b2, M.move2(a, p, b, q, speed, limit, exit, w)):
+  two_ok(M.leave(p, exit, a, w), infos, i, nc, ns, o, a, p, b, q, speed, limit, exit, w, e, b1, b2, tk,
+    exits_hole(U32.is_le(M.one(), p), infos, Some{i}, exit, a, worth(o, a), Nat.add(worth(o, b), 0n), e, b1, b2, w,
+      track_fit(infos, nc, ns, o, exit, a, tk, oa), h), oa, ob, h)
+
+def three_ok(left: Maybe<&2, M.Work>, +infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +o: Bool, +a: M.Item,
+  +p: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32, +speed: U32, +limit: U32, +exit: M.Exit, +w: M.Work, +e: Nat,
+  +b1: Nat, +b2: Nat, +tk: M.Yes(track_ok(infos, nc, ns, o, exit)),
+  +mh: MaybeHole(infos, Some{i}, Nat.add(worth(o, b), Nat.add(worth(o, c), 0n)), e, b1, b2, left),
+  +oa: M.Yes(allowed(nc, ns, a)), +ob: M.Yes(allowed(nc, ns, b)), +oc: M.Yes(allowed(nc, ns, c)),
+  +h: Hole(infos, Some{i}, Nat.add(worth(o, a), Nat.add(worth(o, b), Nat.add(worth(o, c), 0n))), e, b1, b2, w)) ->
+    Mid(infos, Some{Lane{nc, ns, o}}, i, e, b1, b2, M.three.go(left, a, p, b, q, c, r, speed, limit, exit, w)):
+  match left:
+    case Some{+v}:
+      move2_ok(infos, i, nc, ns, o, b, M.lead(q, speed, limit), c, r, speed, limit, exit, v, e, b1, b2, tk, ob, oc, mh)
+    case None{}:
+      (M.joined(allowed(nc, ns, a), allowed(nc, ns, b) && (allowed(nc, ns, c) && True{}), oa,
+        M.joined(allowed(nc, ns, b), allowed(nc, ns, c) && True{}, ob,
+          M.joined(allowed(nc, ns, c), True{}, oc, {==}))), h)
+
+def move3_ok(+infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +o: Bool, +a: M.Item, +p: U32, +b: M.Item, +q: U32,
+  +c: M.Item, +r: U32, +speed: U32, +limit: U32, +exit: M.Exit, +w: M.Work, +e: Nat, +b1: Nat, +b2: Nat,
+  +tk: M.Yes(track_ok(infos, nc, ns, o, exit)), +oa: M.Yes(allowed(nc, ns, a)), +ob: M.Yes(allowed(nc, ns, b)),
+  +oc: M.Yes(allowed(nc, ns, c)),
+  +h: Hole(infos, Some{i}, Nat.add(worth(o, a), Nat.add(worth(o, b), Nat.add(worth(o, c), 0n))), e, b1, b2, w)) ->
+    Mid(infos, Some{Lane{nc, ns, o}}, i, e, b1, b2, M.move3(a, p, b, q, c, r, speed, limit, exit, w)):
+  three_ok(M.leave(p, exit, a, w), infos, i, nc, ns, o, a, p, b, q, c, r, speed, limit, exit, w, e, b1, b2, tk,
+    exits_hole(U32.is_le(M.one(), p), infos, Some{i}, exit, a, worth(o, a),
+      Nat.add(worth(o, b), Nat.add(worth(o, c), 0n)), e, b1, b2, w, track_fit(infos, nc, ns, o, exit, a, tk, oa), h),
+    oa, ob, oc, h)
+
+# A belt's update: what it hands on is taken at no more than its worth here.
+def roll_ok(load: M.Load, +infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +o: Bool, +nap: Nat, +speed: U32,
+  +exit: M.Exit, +limit: U32, +w: M.Work, +e: Nat, +b1: Nat, +b2: Nat,
+  +tk: M.Yes(track_ok(infos, nc, ns, o, exit)), +ok: M.Yes(load_ok(nc, ns, load)),
+  +h: Hole(infos, Some{i}, load_worth(o, load), e, b1, b2, w)) ->
+    Mid(infos, Some{Lane{nc, ns, o}}, i, e, b1, b2, M.roll(load, nap, speed, exit, limit, w)):
+  match load:
+    case M.Empty{}:
+      ({==}, h)
+    case M.One{+a, +p}:
+      move1_ok(infos, i, nc, ns, o, a, M.lead(p, speed, limit), exit, w, e, b1, b2, tk,
+        M.left(allowed(nc, ns, a), True{}, ok), h)
+    case M.Two{+a, +p, +b, +q}:
+      move2_ok(infos, i, nc, ns, o, a, M.lead(p, speed, limit), b, q, speed, limit, exit, w, e, b1, b2, tk,
+        M.left(allowed(nc, ns, a), allowed(nc, ns, b) && True{}, ok),
+        M.left(allowed(nc, ns, b), True{}, M.right(allowed(nc, ns, a), allowed(nc, ns, b) && True{}, ok)), h)
+    case M.Three{+a, +p, +b, +q, +c, +r}:
+      move3_ok(infos, i, nc, ns, o, a, M.lead(p, speed, limit), b, q, c, r, speed, limit, exit, w, e, b1, b2, tk,
+        M.left(allowed(nc, ns, a), allowed(nc, ns, b) && (allowed(nc, ns, c) && True{}), ok),
+        M.left(allowed(nc, ns, b), allowed(nc, ns, c) && True{},
+          M.right(allowed(nc, ns, a), allowed(nc, ns, b) && (allowed(nc, ns, c) && True{}), ok)),
+        M.left(allowed(nc, ns, c), True{}, M.right(allowed(nc, ns, b), allowed(nc, ns, c) && True{},
+          M.right(allowed(nc, ns, a), allowed(nc, ns, b) && (allowed(nc, ns, c) && True{}), ok))), h)
