@@ -313,9 +313,6 @@ def behind_full(c: Nat, +xs: +List<P.Inlet>, +i: M.Item, +w: Rate.Rate, +e: {B.i
       %left_twice(w, k) : M.Yes(gaps(xs, i, _))
       h
 
-def one_full(k: Rate.Rate) -> {Rate.scale(1n, E.thirty()) == E.thirty() : Rate.Rate}:
-  {==}
-
 def gaps_go(same: Bool, full: Bool, +w: Rate.Rate, +i: M.Item, +r: Rate.Rate, +xs: +List<P.Inlet>, +ef: {L.full(r) == full : Bool},
   +le: Rate.Le(w, P.counted(same, r, P.total(xs, i))), +s: M.Yes(Nat.is_le(Nat.add(M.ones(same && Bool.not(full)), L.slack(xs, i)), 1n)),
   +tr: Rate.Le(r, E.thirty()), +top: M.Yes(topped(xs)),
@@ -1044,16 +1041,6 @@ def fault_starts(s: B.Site, l: B.Luck, -m: B.Plant, a: Bool, -b: Bool, e: {a == 
 
 def unplaced(+d: B.Design, +l: B.Luck, +t: M.Timing, +e: {B.placed(d) == False{} : Bool}) -> M.Yes(faulty(B.init(B.Job{d, t, l}))):
   fault_starts(B.site(d), l, B.plant_of(B.site(d), t, l), B.placed(d), B.dock_short(B.site(d), l), e)
-
-# A design that delivers silicon can be placed.
-def placed_go(+q: Rate.Request, +d: B.Design, +n: Nat, +some: E.Pos(Rate.num(T.wanted_of(q))), +l: B.Luck,
-  o: M.Yes(B.placed(d)) | {B.placed(d) == False{} : Bool}, w: L.delivers(B.init(B.Job{d, M.Nominal{}, l}), q, n)) -> M.Yes(B.placed(d)):
-  match o:
-    case Inl{y}:
-      y
-    case Inr{+e}:
-      Empty.absurd(M.Yes(B.placed(d)), dead_is_idle(Rate.per_tick(T.wanted_of(q)), B.init(B.Job{d, M.Nominal{}, l}), n, tick_num(T.wanted_of(q), some),
-        unplaced(d, l, M.Nominal{}, e), w))
 
 # ---- A settled design draws no more than its budget ----
 
@@ -6474,9 +6461,6 @@ def moved_of(+us: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +
    (%e : M.Yes(ins_in(ins, _)); inlets_in_box(ins, us, io)),
    (%e : M.Yes(outs_in(outs, _)); outlets_in_box(outs, us, oo)),
    gr, fi)
-
-def move_mk(+w: Nat, +h: Nat, +ts: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +gs: +List<Game.Link>) -> B.Design:
-  mk(w, h, Pl.move_tiles(ts, 4n, 4n), Pl.move_ins(ins, 4n, 4n), Pl.move_outs(outs, 4n, 4n), Pl.move_links(gs, 4n, 4n))
 
 def pulled(+l: Nat, +o: Nat, +r: Nat, +p: Nat, +us: +List<B.Tile>) -> +List<B.Tile>:
   pull_tiles(B.Bounds{l, o, 8n+r, 8n+p}, us)
