@@ -175,7 +175,7 @@ impl Print {
                 site.places.push(p);
                 site.places.len() - 1
             };
-            if tile.block == Block::Phase && (options.via == Via::Belt || i.rate * options.supply > 11.0) {
+            if tile.block == Block::Phase && (options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
                 // An outside phase conveyor two tiles away, with power of its own.
                 end = step(end, i.from, 2);
                 let mut p = Place::new(Block::Phase, end.0, end.1, back);
@@ -309,7 +309,7 @@ impl Print {
         let outlets: Vec<f64> = w.voids().iter().zip(&voids).map(|(a, b)| (a[2] - b[2]) as f64 / window).collect();
         let rate: f64 = outlets.iter().sum();
         let inlets: Vec<_> = (0..fed.len())
-            .map(|i| (site.feeds[i].item, site.feeds[i].rate * options.supply, (w.fed()[i] - fed[i]) as f64 / window))
+            .map(|i| (site.feeds[i].item, options.rate(site.feeds[i].item, site.feeds[i].rate), (w.fed()[i] - fed[i]) as f64 / window))
             .collect();
         let smelters = w.crafts().iter().zip(&crafts).map(|(a, b)| (a - b) as f64 / window).collect();
         for (i, on) in w.powered().iter().enumerate() {

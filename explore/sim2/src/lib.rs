@@ -8,6 +8,7 @@
 //! for _ in 0..72000 { world.tick(); }
 //! println!("{} silicon", world.delivered(sim2::SILICON));
 //! ```
+pub mod drift;
 mod driver;
 pub mod json;
 pub mod orders;
@@ -191,12 +192,22 @@ pub struct Options {
     pub via: Via,
     /// Multiplies every inlet rate.
     pub supply: f64,
+    /// The same for sand and coal alone.
+    pub extra: [f64; 2],
     pub counters: Counters,
     /// `Time.time` before the first tick. It is a 32-bit float: from 2^24 ticks (78 hours) on it only
     /// counts in twos, from 2^25 in fours, and timers get coarser. `Nominal` has an exact clock.
     pub clock: i64,
     /// Power is on in the first tick already, as in the running game (Sim.java starts one tick later).
     pub power_first: bool,
+    /// A clock that never gets coarser, also with `Float`.
+    pub exact_clock: bool,
+}
+impl Options {
+    /// The rate of a feed, with `supply` and `extra`.
+    pub fn rate(&self, item: u8, rate: f64) -> f64 {
+        rate * self.supply * self.extra.get(item as usize).unwrap_or(&1.0)
+    }
 }
 impl Default for Options {
     fn default() -> Self {
@@ -206,9 +217,11 @@ impl Default for Options {
             neighbors: Neighbors::Placed,
             via: Via::Direct,
             supply: 1.0,
+            extra: [1.0; 2],
             counters: Counters::Zero,
             clock: 0,
             power_first: false,
+            exact_clock: false,
         }
     }
 }

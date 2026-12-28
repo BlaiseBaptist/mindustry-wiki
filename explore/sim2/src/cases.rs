@@ -50,7 +50,7 @@ pub fn write(name: &str, site: &Site, o: &Options, ticks: u64) -> String {
         writeln!(s, "G\t{g}").unwrap();
     }
     for f in &site.feeds {
-        writeln!(s, "F\t{}\t{}\t{}\t{}", f.entry, f.back, sim2::print::item_name(f.item), f.rate * o.supply).unwrap();
+        writeln!(s, "F\t{}\t{}\t{}\t{}", f.entry, f.back, sim2::print::item_name(f.item), o.rate(f.item, f.rate)).unwrap();
     }
     s += "H\t";
     let (mut h, mut state) = (0x811c9dc5, vec![]);

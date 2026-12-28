@@ -2,12 +2,15 @@
 //! sim2 forever [options] design.json...  find the repeating state (Nominal timing, exact feeds)
 //! sim2 orders [options] design.json...   try every neighbor order and start of the unloaders'
 //!                                        counters, or --count random ones if above --limit
+//! sim2 drift [options] design.json...   Float timing for --ticks N (default 1e9), skipping what repeats:
+//!                                        do pauses keep coming back? All orders,
+//!                                        in parts that behave the same, at most --limit runs
 //! sim2 cases [options] design.json...    write cases for game/Compare.java
 //! sim2 fuzz [options]                    the same for random prints (--seed, --count)
 //! sim2 show [options] cases.txt NAME T   print the state after tick T of a case
 //! sim2 speed [options] design.json...    ticks a second
 //! Options: --seconds N, --ticks N, --timing float|nominal, --feed float|exact, --via direct|belt,
-//! --supply F, --neighbors placed|reversed|SEED, --tiles placed|reversed|SEED (the placement order),
+//! --supply F, --coal F, --sand F, --neighbors placed|reversed|SEED, --tiles placed|reversed|SEED (the placement order),
 //! --counters zero|SEED, --clock TICKS, --power last|first, --json, --wide,
 //! --mix (fuzz with random neighbors, counters, clock and power order)
 use sim2::orders::Orders;
@@ -36,6 +39,8 @@ fn main() {
             "--seed" => seed = number(&value()),
             "--count" => count = number(&value()),
             "--supply" => o.supply = value().parse().unwrap_or_else(|_| die("bad --supply")),
+            "--coal" => o.extra[COAL as usize] = value().parse().unwrap_or_else(|_| die("bad --coal")),
+            "--sand" => o.extra[SAND as usize] = value().parse().unwrap_or_else(|_| die("bad --sand")),
             "--timing" => o.timing = if value() == "nominal" { Timing::Nominal } else { Timing::Float },
             "--feed" => o.feed = if value() == "float" { FeedCount::Float } else { FeedCount::Exact },
             "--via" => o.via = if value() == "belt" { Via::Belt } else { Via::Direct },
@@ -58,10 +63,11 @@ fn main() {
         }
     }
     match command.as_str() {
-        "run" | "forever" | "speed" | "orders" => {
+        "run" | "forever" | "speed" | "orders" | "drift" => {
             let mut bad = false;
             for f in &files {
                 let result = load(f).map(|p| p.reordered(tiles)).and_then(|p| match command.as_str() {
+                    "drift" => drifts(f, &p, &o, ticks.unwrap_or(1_000_000_000), limit as usize),
                     "orders" => orders(f, &p, &o, seconds, ticks.unwrap_or(4_000_000), limit, count),
                     "run" => run(f, &p, &o, seconds, json),
                     "speed" => speed(&p, &o, ticks.unwrap_or(5_000_000)),
@@ -203,4 +209,33 @@ fn orders(f: &str, p: &Print, o: &Options, seconds: u64, ticks: u64, limit: u64,
         println!("  {status}: {n}, first {first}, lowest rate {rate:.4}");
     }
     Ok(seen.keys().all(|s| s == "ok" || s == "full speed for ever"))
+}
+
+fn drifts(f: &str, p: &Print, o: &Options, ticks: u64, runs: usize) -> Result<bool, String> {
+    use std::collections::BTreeMap;
+    let o = Options { exact_clock: o.clock == 0, timing: Timing::Float, ..o.clone() };
+    let (site, _) = p.site(&o)?;
+    let all = Orders::new(&site, &o)?;
+    let (runs, left) = drift::sweep(&all, ticks, 200_000_000, runs)?;
+    let left: u128 = left.iter().map(|p| p.count()).sum();
+    println!("{f}: {} orders in {} runs, {left} left open, supply {} coal {} sand {} {:?}, clock {}", all.count(), runs.len(),
+        o.supply, o.extra[1], o.extra[0], o.via, if o.clock == 0 { "exact".into() } else { format!("from {}", o.clock) });
+    // Verdict: how often, the first, most ticks lost, most in the second half
+    let mut seen = BTreeMap::<String, (u128, usize, u64, u64, u64)>::new();
+    for (part, d) in &runs {
+        let late = d.idle_after(d.ticks / 2);
+        let verdict = match (&d.repeat, d.leak) {
+            (_, Some(_)) => "LEAK".into(),
+            (Some(r), _) if r.idle.iter().all(|&i| i == 0) => "proved: repeats exactly without pauses".into(),
+            (Some(_), _) => "RETURN: repeats exactly with pauses".into(),
+            _ if late == 0 => "no pause in the second half".into(),
+            _ => String::from("RETURN: still pauses in the second half"),
+        };
+        let e = seen.entry(verdict).or_insert((0, 0, 0, 0, u64::MAX));
+        *e = (e.0 + part.count(), e.1 + 1, e.2.max(d.idle_after(6000)), e.3.max(late), e.4.min(d.ticks));
+    }
+    for (v, (n, runs, lost, late, least)) in &seen {
+        println!("  {v}: {n} in {runs} runs; at most {lost} ticks lost after tick 6000, {late} in the second half; {least} ticks or more");
+    }
+    Ok(left == 0 && !seen.keys().any(|v| v.starts_with("RETURN") || v == "LEAK"))
 }
