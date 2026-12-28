@@ -152,7 +152,7 @@ impl State {
         for i in 0..3 { if !done[i] { s.want[i].push(1 << lab[i]); } }
         for t in s.tok.iter_mut() { *t = Tok { class: P, need: 7, give: 7, lab }; }
         s.nodes = nodes;
-        s.near = 1;
+        s.near = c.laser as u8;
         s.left = left;
         s.exit = exit;
         for r in 0..c.h as u8 { for sends in [false, true] { s.links.push(Link { row: r, sends, age: 1, used: true, tag: SKY, t: if sends { LT { need: 4, give: 3, lab } } else { LT { need: 3, give: 4, lab } } }); } }
