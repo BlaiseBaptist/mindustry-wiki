@@ -1,0 +1,2 @@
+k=6 7x4: 16 smelter placements
+DONE k=6 7x4: 0 candidates simulated, 0 passed 55 s, 0 pass every check

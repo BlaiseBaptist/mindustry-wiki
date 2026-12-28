@@ -1,0 +1,21 @@
+{
+  "name": "k4 chain",
+  "tiles": [
+    {"block":"silicon-smelter","x":4,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":8,"y":0,"rot":0},
+    {"block":"sorter","x":6,"y":0,"rot":0,"item":"sand"},
+    {"block":"inverted-sorter","x":7,"y":0,"rot":0,"item":"sand"},
+    {"block":"titanium-conveyor","x":6,"y":1,"rot":1},
+    {"block":"unloader","x":10,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":11,"y":0,"rot":0},
+    {"block":"titanium-conveyor","x":13,"y":1,"rot":1},
+    {"block":"unloader","x":3,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":1,"y":0,"rot":0},
+    {"block":"titanium-conveyor","x":0,"y":1,"rot":1},
+    {"block":"power-node","x":7,"y":1,"rot":0,"links":[[4,0],[11,0],[1,0]]}
+  ],
+  "inlets": [{"item":"coal","x":6,"y":0,"from":"south","rate":6}, {"item":"sand","x":7,"y":0,"from":"south","rate":12}],
+  "outlets": [{"x":6,"y":1,"side":"north"}, {"x":13,"y":1,"side":"north"}, {"x":0,"y":1,"side":"north"}],
+  "nodes": [[7,1]],
+  "want": 6
+}

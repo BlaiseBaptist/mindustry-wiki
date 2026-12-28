@@ -1,0 +1,2 @@
+k=10 11x4: 36 smelter placements
+DONE k=10 11x4: 0 candidates simulated, 0 passed 55 s, 0 pass every check

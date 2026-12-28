@@ -1,4 +1,4 @@
-FINISHED - branch claude/bend-fable-whole. Files: model/Whole.bend, explore/fable-whole/, REPORT.md.
+INTERIM - branch claude/bend-fable-whole. Files: model/Whole.bend, explore/fable-whole/, REPORT.md.
 (No "Model:" line: my standing rules forbid model identifiers in pushed files.)
 The goal is NOT reached: no algorithm and no optimality proof for every request. What exists is below.
 

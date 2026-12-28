@@ -1,0 +1,2 @@
+k=3 8x2: 10 smelter placements
+DONE k=3 8x2: 2108960 candidates simulated, 0 passed 55 s, 0 pass every check

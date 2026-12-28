@@ -1,0 +1,14 @@
+[package]
+name = "blocksearch"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Exhaustive search for prints of exactly 4k+4 tiles, run on explore/sim2 (from t3/bend-laws-snapshot)"
+
+[dependencies]
+sim2 = { path = "../../sim2" }
+
+[profile.release]
+opt-level = 3
+
+[workspace]

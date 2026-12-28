@@ -1,0 +1,2 @@
+k=7 8x4: 24 smelter placements
+DONE k=7 8x4: 0 candidates simulated, 0 passed 55 s, 0 pass every check
