@@ -21,12 +21,12 @@ struct Cell {
     hop: i32,
     /// Edge tiles that are not belts: the sides (a bit each) over which silicon may leave.
     out: u8,
-    /// 1 sand (the full one), 2 coal, 3 sand (the rest, from 11 smelters on)
+    /// Bits: 1 sand (the full inlet), 2 coal, 4 sand (the rest, from 11 smelters on). One block may be several.
     inlet: u8,
 }
 const EMPTY: Cell = Cell { block: Block::Void, rot: 0, item: NO_ITEM, hop: 0, out: 0, inlet: 0 };
 
-/// Item and rate of the inlet with this code: all sand inlets but one are full at 30/s (P10).
+/// Item and rate of the inlet with this bit: all sand inlets but one are full at 30/s (P10).
 fn feed(code: u8, k: usize) -> (u8, f64) {
     let k = k as f64;
     match code {
@@ -119,7 +119,7 @@ impl Plan {
             if edge.len() < sands + 1 || p.holes().len() < sands + 2 {
                 continue;
             }
-            for code in [2u8, 1, 3].into_iter().take(1 + sands) {
+            for code in [2u8, 1, 4].into_iter().take(1 + sands) {
                 loop {
                     let i = edge[rng.below(edge.len())];
                     if p.cells[i].inlet == 0 {
@@ -144,7 +144,7 @@ impl Plan {
     }
     /// The inlet tile: above 11/s it has to be a phase conveyor.
     fn port(&self, i: usize, code: u8, rng: &mut Rng) -> Cell {
-        let need = feed(code, self.ovens.len()).1;
+        let need: f64 = [1, 2, 4].iter().filter(|&b| code & b != 0).map(|&b| feed(b, self.ovens.len()).1).sum();
         let mut c = if need > 11.0 || rng.below(3) == 0 { Cell { block: Block::Phase, ..EMPTY } } else { self.role(i, rng) };
         while matches!(c.block, Block::Void | Block::Node | Block::Unloader) || c.block == Block::Conveyor && need > 4.0 {
             c = self.role(i, rng);
@@ -157,7 +157,7 @@ impl Plan {
             c.rot = (c.rot + 2) % 4;
         }
         c.inlet = code;
-        c.out = 0;
+        c.out = if o.len() == 2 && !c.block.is_belt() && rng.below(3) == 0 { 1 << o[rng.below(2)] } else { 0 };
         c
     }
     /// Links a bridge to a random hole in range.
@@ -218,7 +218,20 @@ impl Plan {
     }
     fn change(&mut self, rng: &mut Rng) -> bool {
         let holes = self.holes();
-        match rng.below(12) {
+        match rng.below(13) {
+            12 => {
+                // one inlet moves to another tile, which may be an inlet already
+                let from: Vec<usize> = holes.iter().copied().filter(|&i| self.cells[i].inlet > 0).collect();
+                let edge: Vec<usize> = holes.iter().copied().filter(|&i| !self.outer(i).is_empty()).collect();
+                let i = from[rng.below(from.len())];
+                let j = if rng.below(3) == 0 { from[rng.below(from.len())] } else { edge[rng.below(edge.len())] };
+                if i == j { return false; }
+                let bits: Vec<u8> = [1, 2, 4].into_iter().filter(|b| self.cells[i].inlet & b != 0).collect();
+                let b = bits[rng.below(bits.len())];
+                let left = self.cells[i].inlet & !b;
+                self.cells[j] = self.port(j, self.cells[j].inlet | b, rng);
+                self.cells[i] = if left == 0 { self.role(i, rng) } else { self.port(i, left, rng) };
+            }
             0..=5 => {
                 let i = holes[rng.below(holes.len())];
                 self.cells[i] = match self.cells[i].inlet {
@@ -254,7 +267,7 @@ impl Plan {
                         n.hop = 0;
                         if rng.below(3) > 0 { n = self.link(i, n, rng); }
                     }
-                    _ => n.out = if n.out > 0 && rng.below(3) > 0 || c.inlet > 0 || matches!(c.block, Block::Node | Block::Void) { 0 } else { self.sides(i, rng) },
+                    _ => n.out = if n.out > 0 && rng.below(3) > 0 || c.inlet > 0 && self.outer(i).len() < 2 || matches!(c.block, Block::Node | Block::Void) { 0 } else { self.sides(i, rng) },
                 }
                 if n.inlet > 0 && n.block.is_belt() && self.outer(i).contains(&n.rot) { return false; }
                 self.cells[i] = n;
@@ -324,8 +337,8 @@ impl Plan {
                     c.rot = r(if dx > 0 { 0 } else if dy > 0 { 1 } else if dx < 0 { 2 } else { 3 });
                     c.hop = dx.abs() + dy.abs();
                 }
-                if let Some(i) = p.inlets.iter().find(|i| (i.x, i.y) == (t.x, t.y)) {
-                    if i.item == SAND { if sand < 2 { c.inlet = 1 + 2 * sand; sand += 1; } } else if coals > 0 { c.inlet = 2; coals -= 1; }
+                for i in p.inlets.iter().filter(|i| (i.x, i.y) == (t.x, t.y)) {
+                    if i.item == SAND { if sand < 2 { c.inlet |= 1 + 3 * sand; sand += 1; } } else if coals > 0 { c.inlet |= 2; coals -= 1; }
                 }
                 if !t.block.is_belt() { p.outlets.iter().filter(|o| (o.x, o.y) == (t.x, t.y)).for_each(|o| c.out |= 1 << r(o.side)); }
                 let i = plan.at(x, y);
@@ -369,8 +382,8 @@ impl Plan {
             if left > 0 { continue; }
             // a bridge over the new columns may have lost its other end
             let k = p.ovens.len();
-            for code in [2u8, 1, 3].into_iter().take(1 + k.div_ceil(10)) {
-                while p.cells.iter().filter(|c| c.inlet == code).count() < 1 {
+            for code in [2u8, 1, 4].into_iter().take(1 + k.div_ceil(10)) {
+                while p.cells.iter().filter(|c| c.inlet & code != 0).count() < 1 {
                     let edge: Vec<usize> = p.holes().into_iter().filter(|&i| !p.outer(i).is_empty() && p.cells[i].inlet == 0).collect();
                     if edge.is_empty() { break; }
                     let i = edge[rng.below(edge.len())];
@@ -410,9 +423,15 @@ impl Plan {
             p.tiles.push(t);
             let outer = self.outer(i);
             if c.inlet > 0 {
+                let outer: Vec<usize> = outer.iter().copied().filter(|&d| c.out >> d & 1 == 0).collect();
                 let from = if c.block.is_belt() && outer.contains(&((c.rot + 2) % 4)) { (c.rot + 2) % 4 } else { *outer.iter().find(|&&d| !(c.block.is_belt() && c.rot == d))? };
-                let (item, rate) = feed(c.inlet, k);
-                p.inlets.push(Inlet { item, x, y, from, rate });
+                for b in [1, 2, 4] {
+                    if c.inlet & b != 0 {
+                        let (item, rate) = feed(b, k);
+                        p.inlets.push(Inlet { item, x, y, from, rate });
+                    }
+                }
+                p.outlets.extend((0..4).filter(|d| c.out >> d & 1 != 0).map(|side| Outlet { x, y, side }));
             } else if c.block.is_belt() && outer.contains(&c.rot) {
                 p.outlets.push(Outlet { x, y, side: c.rot });
             } else {
@@ -452,7 +471,9 @@ impl Plan {
     }
 }
 
-const SUPPLIES: [(f64, f64); 5] = [(1.0, 1.0), (3.0, 1.8), (1.0, 1.8), (3.0, 1.0), (1.5, 1.5)];
+/// Factors for coal and sand; 99 means as much as the inlet block carries (R1: every rate in between counts).
+const SUPPLIES: [(f64, f64); 14] = [(1.0, 1.0), (99.0, 99.0), (1.02, 1.02), (1.1, 1.1), (1.0, 99.0), (99.0, 1.0), (1.05, 1.05), (1.01, 1.01), (1.2, 1.2),
+    (1.5, 1.5), (3.0, 1.8), (1.0, 1.05), (1.05, 1.0), (1.02, 1.5)];
 
 /// The print with its rates multiplied, up to what the inlet block can carry.
 fn supplied(p: &Print, (coal, sand): (f64, f64)) -> Print {
@@ -494,14 +515,23 @@ fn judge(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
         all.push(o);
     }
     if sum > 0.03 { return 0.5 + sum; }
-    for &s in &SUPPLIES[2..] { all.extend(orders(&print, s, Via::Direct)); }
-    let (mut bad, runs) = (0, 120);
+    for (n, &s) in SUPPLIES[2..].iter().enumerate() { all.extend(orders(&print, s, if n % 3 == 1 { Via::Belt } else { Via::Direct })); }
+    let (mut bad, runs) = (0.0, 60);
     for n in 0..runs {
         let mut w = all[n % all.len()].sample(salt * 1000 + n as u64);
-        if !steady(&mut w, 18_000, 24_000) { bad += 1; }
-        if 0.5 * bad as f64 / runs as f64 > limit { break; }
+        // A run with pauses counts half, and up to twice that if they are long.
+        let lost = pauses(&mut w, 12_000, 18_000);
+        if lost > 0 { bad += 0.5 + 0.5 * (lost as f64 / (k * 100.0)).min(1.0); }
+        if 0.5 * bad / runs as f64 > limit { break; }
     }
-    0.5 * bad as f64 / runs as f64
+    0.5 * bad / runs as f64
+}
+fn pauses(w: &mut World, settle: u64, ticks: u64) -> u64 {
+    for _ in 0..settle { w.tick(); }
+    let a: u64 = w.idle().iter().sum();
+    for _ in settle..ticks { w.tick(); }
+    let lost = w.idle().iter().sum::<u64>() - a;
+    if w.powered().iter().all(|&x| x) && w.delivered(SAND) + w.delivered(COAL) == 0 { lost } else { lost.max(1000) }
 }
 fn steady(w: &mut World, settle: u64, ticks: u64) -> bool {
     for _ in 0..settle { w.tick(); }
@@ -560,7 +590,9 @@ fn draw(p: &Print) -> String {
     for (n, t) in p.tiles.iter().enumerate() {
         let item = |i: Option<u8>| match i { Some(SAND) => 's', Some(COAL) => 'c', Some(SILICON) => 'i', _ => '0' };
         let arrow = ['>', '^', '<', 'v'];
-        let inlet = p.inlets.iter().find(|i| (i.x, i.y) == (t.x, t.y)).map(|i| if i.item == COAL { 'C' } else if p.inlets.iter().any(|j| j.item == SAND && j.rate > i.rate) { 'T' } else { 'S' });
+        // S and T: the full and the other sand inlet, C coal, W both sands, X coal and T, Y coal and S, Z all.
+        let mask: usize = p.inlets.iter().filter(|i| (i.x, i.y) == (t.x, t.y)).map(|i| if i.item == COAL { 2 } else if p.inlets.iter().any(|j| j.item == SAND && j.rate > i.rate) { 4 } else { 1 }).sum();
+        let inlet = (mask > 0).then(|| ['?', 'S', 'C', 'Y', 'T', 'W', 'X', 'Z'][mask]);
         let link = t.to.map_or('*', |(x, y)| arrow[if x > t.x { 0 } else if y > t.y { 1 } else if x < t.x { 2 } else { 3 }]);
         let mut s: String = match t.block {
             Block::Smelter => { let c = (b'A' + (n % 26) as u8) as char; [c, c].iter().collect() }
@@ -614,7 +646,7 @@ fn read(text: &str) -> Plan {
                 t.rot = d;
                 t.hop = (1..=12).find(|n| p.inside(x + D4[d].0 * n, y + D4[d].1 * n) && tok(x + D4[d].0 * n, y + D4[d].1 * n).0 == a).unwrap_or(0);
             }
-            t.inlet = match c { 'S' => 1, 'C' => 2, 'T' => 3, _ => 0 };
+            t.inlet = match c { 'S' => 1, 'C' => 2, 'T' => 4, 'W' => 5, 'X' => 6, 'Y' => 3, 'Z' => 7, _ => 0 };
             if c == 'o' && !t.block.is_belt() { p.outer(i).iter().for_each(|d| t.out |= 1 << d); }
             p.cells[i] = t;
         }
@@ -622,7 +654,7 @@ fn read(text: &str) -> Plan {
     p
 }
 
-fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, start: Option<(Plan, i32, usize)>) {
+fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, heat: f64, start: Option<(Plan, i32, usize)>) {
     let start = &start;
     if (((w / 2) * (h / 2)) as usize) < k { return println!("{w}x{h} can't hold {k} smelters"); }
     let stop = Instant::now() + Duration::from_secs(seconds);
@@ -638,16 +670,16 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, start: O
                 let sands = k.div_ceil(10);
                 while Instant::now() < stop && !found.load(Ordering::Relaxed) {
                     let (mut p, hot) = match start {
-                        None => (Plan::random(w, h, k, sands, &mut rng), 0.35),
-                        Some((p, 0, 0)) => (p.clone(), 0.12),
-                        Some((p, dw, dk)) => (p.extend(*dw, *dk, &mut rng), 0.2),
+                        None => (Plan::random(w, h, k, sands, &mut rng), heat),
+                        Some((p, 0, 0)) => (p.clone(), heat),
+                        Some((p, dw, dk)) => (p.extend(*dw, *dk, &mut rng), heat),
                     };
                     let mut cost = judge(&p, 1600, 99.0, 1);
                     let (mut top, mut top_plan) = (cost, p.clone());
                     let steps = 6000 * k as u64 * slow;
                     for n in 0..steps {
                         if n % 16 == 0 && (Instant::now() > stop || found.load(Ordering::Relaxed)) { break; }
-                        let heat = hot * (0.01f64 / hot).powf(n as f64 / steps as f64);
+                        let heat = hot * (0.002f64 / hot).powf(n as f64 / steps as f64);
                         let mut q = p.clone();
                         if !q.change(&mut rng) { continue; }
                         let limit = cost - heat * rng.unit().max(1e-9).ln();
@@ -658,7 +690,7 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, start: O
                             if cost < top { (top, top_plan) = (cost, p.clone()); }
                             if cost < 0.004 && judge(&p, 1600, 0.0, 2 + n) == 0.0 {
                                 let print = p.print().unwrap();
-                                match test(&print, 60, 1000).and_then(|_| test(&print, 400, 500)) {
+                                match test(&print, 24, 700).and_then(|_| test(&print, 100, 500)) {
                                     Ok(()) => {
                                         std::fs::create_dir_all("out").unwrap();
                                         let f = format!("out/r{k}-{w}x{h}-{seed}-{t}.json");
@@ -747,9 +779,9 @@ fn cut_off(p: &Plan) -> usize {
         let mut got = vec![false; p.ovens.len()];
         for i in 0..n {
             let c = p.cells[i];
-            if c.inlet > 0 && (c.inlet == 2) == (item == COAL) {
+            if c.inlet & if item == COAL { 2 } else { 5 } != 0 {
                 let o = p.outer(i);
-                let from = if c.block.is_belt() { 4 } else { o[0] };
+                let from = if c.block.is_belt() { 4 } else { *o.iter().find(|&&d| c.out >> d & 1 == 0).unwrap_or(&o[0]) };
                 todo.push((i, from));
             }
         }
@@ -803,17 +835,22 @@ fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let n = |i: usize| a.get(i).and_then(|s| s.parse::<u64>().ok());
     match a.first().map(String::as_str) {
-        Some("search") => search(n(1).unwrap() as i32, n(2).unwrap() as i32, n(3).unwrap() as usize, n(4).unwrap_or(60), n(5).unwrap_or(1), n(6).unwrap_or(1), None),
+        Some("search") => search(n(1).unwrap() as i32, n(2).unwrap() as i32, n(3).unwrap() as usize, n(4).unwrap_or(60), n(5).unwrap_or(1), n(6).unwrap_or(1), 0.35, None),
         Some("grow") => {
             let ps: Vec<Print> = a[4..].iter().map(|f| load(f)).collect();
             let p = Plan::join(&ps);
             println!("start {:.3}\n{}", judge(&p, 1600, 99.0, 1), p.print().map(|p| draw(&p)).unwrap_or_default());
-            search(p.w, p.h, p.ovens.len(), n(1).unwrap(), n(2).unwrap(), n(3).unwrap(), Some((p, 0, 0)));
+            search(p.w, p.h, p.ovens.len(), n(1).unwrap(), n(2).unwrap(), n(3).unwrap(), 0.12, Some((p, 0, 0)));
+        }
+        Some("polish") => {
+            // polish SECONDS SEED SLOWER THOUSANDTHS FILE: from one print, as hot as THOUSANDTHS of a smelter
+            let p = Plan::join(&[load(&a[5])]);
+            search(p.w, p.h, p.ovens.len(), n(1).unwrap(), n(2).unwrap(), n(3).unwrap(), n(4).unwrap() as f64 / 1000.0, Some((p, 0, 0)));
         }
         Some("extend") => {
             let ps: Vec<Print> = a[6..].iter().map(|f| load(f)).collect();
             let (p, dw, dk) = (Plan::join(&ps), n(4).unwrap() as i32, n(5).unwrap() as usize);
-            search(p.w + dw, p.h, p.ovens.len() + dk, n(1).unwrap(), n(2).unwrap(), n(3).unwrap(), Some((p, dw, dk)));
+            search(p.w + dw, p.h, p.ovens.len() + dk, n(1).unwrap(), n(2).unwrap(), n(3).unwrap(), 0.25, Some((p, dw, dk)));
         }
         Some("read") => {
             let p = read(&std::fs::read_to_string(&a[1]).unwrap());
