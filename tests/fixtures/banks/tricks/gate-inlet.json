@@ -1,0 +1,152 @@
+{
+ "name": "trick gate-inlet, k3 6x3",
+ "status": "untested",
+ "print": {
+  "x": 9,
+  "y": 9,
+  "width": 6,
+  "height": 3,
+  "area": 18,
+  "cost": 191,
+  "drawing": [
+   "BBOOCC",
+   "BBAACC",
+   ".vAAN>"
+  ],
+  "ports": [
+   {
+    "item": "coal",
+    "x": 12,
+    "y": 11,
+    "from": "north",
+    "rate": 4.5
+   },
+   {
+    "item": "sand",
+    "x": 11,
+    "y": 11,
+    "from": "north",
+    "rate": 9
+   }
+  ]
+ },
+ "tiles": [
+  {
+   "block": "titanium-conveyor",
+   "x": 10,
+   "y": 9,
+   "rot": 3
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 11,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 13,
+   "y": 9,
+   "rot": 0,
+   "links": [
+    [
+     9,
+     10
+    ]
+   ]
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 14,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 9,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 13,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "overflow-gate",
+   "x": 11,
+   "y": 11,
+   "rot": 0
+  },
+  {
+   "block": "overflow-gate",
+   "x": 12,
+   "y": 11,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 12,
+   "y": 12,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 11,
+   "y": 12,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 10,
+   "y": 8,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 15,
+   "y": 9,
+   "rot": 0,
+   "outside": true
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 12,
+   "y": 12,
+   "from": "north",
+   "rate": 4.5
+  },
+  {
+   "item": "sand",
+   "x": 11,
+   "y": 12,
+   "from": "north",
+   "rate": 9
+  }
+ ],
+ "outlets": [
+  {
+   "x": 10,
+   "y": 8,
+   "side": "south"
+  },
+  {
+   "x": 15,
+   "y": 9,
+   "side": "east"
+  }
+ ],
+ "nodes": [
+  [
+   13,
+   9
+  ]
+ ],
+ "want": 4.5
+}

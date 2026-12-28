@@ -1,0 +1,129 @@
+{
+ "name": "trick silicon-unloader-outlet, k2 6x3",
+ "status": "untested",
+ "print": {
+  "x": 9,
+  "y": 9,
+  "width": 6,
+  "height": 3,
+  "area": 18,
+  "cost": 185,
+  "drawing": [
+   "BBi...",
+   "BBAAN.",
+   "OOAA.."
+  ],
+  "ports": [
+   {
+    "item": "coal",
+    "x": 10,
+    "y": 9,
+    "from": "south",
+    "rate": 3.0
+   },
+   {
+    "item": "sand",
+    "x": 9,
+    "y": 9,
+    "from": "south",
+    "rate": 6
+   }
+  ]
+ },
+ "tiles": [
+  {
+   "block": "overflow-gate",
+   "x": 9,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "overflow-gate",
+   "x": 10,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 11,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 9,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 13,
+   "y": 10,
+   "rot": 0,
+   "links": [
+    [
+     9,
+     10
+    ]
+   ]
+  },
+  {
+   "block": "unloader",
+   "x": 11,
+   "y": 11,
+   "rot": 0,
+   "item": "silicon"
+  },
+  {
+   "block": "conveyor",
+   "x": 10,
+   "y": 8,
+   "rot": 1,
+   "outside": true
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 9,
+   "y": 8,
+   "rot": 1,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 11,
+   "y": 12,
+   "rot": 1,
+   "outside": true
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 10,
+   "y": 8,
+   "from": "south",
+   "rate": 3.0
+  },
+  {
+   "item": "sand",
+   "x": 9,
+   "y": 8,
+   "from": "south",
+   "rate": 6
+  }
+ ],
+ "outlets": [
+  {
+   "x": 11,
+   "y": 12,
+   "side": "north"
+  }
+ ],
+ "nodes": [
+  [
+   13,
+   10
+  ]
+ ],
+ "want": 3.0
+}

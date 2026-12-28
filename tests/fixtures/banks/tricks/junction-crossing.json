@@ -1,0 +1,153 @@
+{
+ "name": "trick junction-crossing, k2 5x3",
+ "status": "untested",
+ "print": {
+  "x": 9,
+  "y": 9,
+  "width": 5,
+  "height": 3,
+  "area": 15,
+  "cost": 135,
+  "drawing": [
+   "AAZBB",
+   "AAXBB",
+   "vN^5."
+  ],
+  "ports": [
+   {
+    "item": "coal",
+    "x": 11,
+    "y": 9,
+    "from": "south",
+    "rate": 3.0
+   },
+   {
+    "item": "sand",
+    "x": 11,
+    "y": 11,
+    "from": "north",
+    "rate": 6
+   }
+  ]
+ },
+ "tiles": [
+  {
+   "block": "titanium-conveyor",
+   "x": 9,
+   "y": 9,
+   "rot": 3
+  },
+  {
+   "block": "power-node",
+   "x": 10,
+   "y": 9,
+   "rot": 0,
+   "links": [
+    [
+     12,
+     10
+    ]
+   ]
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 11,
+   "y": 9,
+   "rot": 1
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 12,
+   "y": 9,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 9,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "junction",
+   "x": 11,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 12,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "sorter",
+   "x": 11,
+   "y": 11,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 11,
+   "y": 8,
+   "rot": 1,
+   "outside": true
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 11,
+   "y": 12,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 9,
+   "y": 8,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 12,
+   "y": 8,
+   "rot": 3,
+   "outside": true
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 11,
+   "y": 8,
+   "from": "south",
+   "rate": 3.0
+  },
+  {
+   "item": "sand",
+   "x": 11,
+   "y": 12,
+   "from": "north",
+   "rate": 6
+  }
+ ],
+ "outlets": [
+  {
+   "x": 9,
+   "y": 8,
+   "side": "south"
+  },
+  {
+   "x": 12,
+   "y": 8,
+   "side": "south"
+  }
+ ],
+ "nodes": [
+  [
+   10,
+   9
+  ]
+ ],
+ "want": 3.0
+}
