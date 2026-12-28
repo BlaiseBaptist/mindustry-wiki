@@ -1,6 +1,5 @@
 INTERIM (branch claude/bend-fable-flow). By rule P9 the Flow proof is stopped; the work is the Bend tick model
 of the full block list, `model/Blocks.bend`. Game source: v160.9 tarball by plain curl, kept outside the repo.
-
 ## model/Blocks.bend (the earlier signatures are unchanged; the last eight lines are new)
 ```
 type Block   Smelter Node Conveyor Titanium Armored Plastanium Junction Bridge Phase Sorter Inverted Router
@@ -36,9 +35,7 @@ its room). NOT proved: that no print is Wild; measured: the fullest state took 3
 2400 ticks, 197 random sites). `legal`: placed, box at most 128, a smelter, an outlet, each port a distribution
 block facing out of the tight box, inlet rate at most 30/s on a phase conveyor, 4/s on a plain one, else 11/s,
 per item within the budget and at most ceil(budget / 30) inlets (P10 as I read it).
-Verdict seen, each file alone: `$BEND model/Blocks.bend --verdict`, `$BEND tests/model/blocks.bend --verdict`
--> `ALL PROOFS CHECK`.
-
+Verdict seen, each alone with `--verdict`: model/Blocks.bend, tests/model/blocks.bend -> `ALL PROOFS CHECK`.
 ## What is tested (evidence, not proof)
 Against explore/sim2 of t3/bend-laws-snapshot at 9ee9d02, exact feed, with explore/fable-flow/fixture.py,
 fuzz.py, peak.py. "Equal": what EVERY BUILDING HOLDS is the same after EVERY tick.
@@ -49,18 +46,14 @@ fuzz.py, peak.py. "Equal": what EVERY BUILDING HOLDS is the same after EVERY tic
   timings, shuffled orders; items ride the plastanium in 103): all equal. Every block but the mass driver.
 One bug was found this way and fixed (node links stored twice; wrong only from 5 links on a node).
 Computed (run, not kernel-evaluated): the 4x3 repeats from tick 352 with period 40; `decide` and `decide_all`
-say it runs 3/s, not 3.5/s, two copies run 6/s. `loop_at(job(k2_4x3()), 352n, 39n, {==})` passes the plain
-check but `--verdict` says "out of fuel"; 40 ticks in one `{==}` pass: cut a kernel run into pieces.
-
+say it runs 3/s, not 3.5/s. `--verdict` runs out of fuel on 392 ticks in one `{==}`; 40 ticks pass: cut runs.
 ## Gaps and assumptions (every one)
-- Not modelled: the mass driver (a print with one faults from tick 0). Its bolts fly by float trigonometry
-  on absolute positions; sim2 has it, the Bend model does not.
+- Not modelled: the mass driver (float trigonometry on absolute positions; sim2 has it). Such a print faults.
 - `decide` and `decide_all` take one Timing and Luck (`job`: Nominal, placement order, counters 0). Nothing is
   proved about `runs_always` (P8, P12); no repeat is to be expected under Float timing. P11 is not stated.
 - Fuel: the update loop (4 per block), a handover (3) and the plastanium replay (64 per block and step) fault
   when they run out, so a "runs" never rests on them; that they never run out is not proved.
 - Unloader counters are kept as ranks (only their order matters); one that wraps at 2^31 - 1 is left out.
-- A plastanium conveyor as an inlet counts as 11/s (my choice). Mass driver cost: source 375, rule text 425.
-  A sorter set to an item other than sand, coal, silicon cannot be written.
-- Flow (the first task) is stopped: `model/Flow.bend`, `tests/model/flow.bend` print `ALL PROOFS CHECK`, but
-  `tick_paid`, `made_le`, `enough` hold for the old Ports model only, not the new blocks.
+  A plastanium inlet counts as 11/s (my choice). Mass driver cost: source 375, rule text 425. A sorter set
+  to an item other than sand, coal, silicon cannot be written.
+- Flow (the first task) is stopped: Flow.bend and tests/model/flow.bend check, for the old Ports model only.
