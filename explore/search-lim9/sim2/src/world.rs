@@ -18,7 +18,7 @@ pub struct Place {
     pub to: Option<(i32, i32)>,
     /// A node's configured links. `Some` of an empty list still clears earlier links.
     pub links: Option<Vec<(i32, i32)>>,
-    /// Of an `Unknown`: bit 3 * d + item: may take the item moving in direction d; bit 12 + item: may be an unloader for it; bit 15: there may be nothing.
+    /// Of an `Unknown`: bit 3 * d + item: may take the item moving in direction d; bit 12 + item: may be an unloader for it; bit 15: there may be nothing. Of a real block: bit 31: it gets no power.
     pub hint: u32,
 }
 impl Place {
@@ -425,7 +425,8 @@ impl World {
     pub fn with_neighbors(site: &Site, options: &Options, near: Vec<Vec<usize>>) -> Result<World, String> {
         let places = &site.places;
         let n = places.len();
-        let on = power(site, &near);
+        let mut on = power(site, &near);
+        for (o, p) in on.iter_mut().zip(places.iter()) { *o &= p.hint >> 31 == 0; }
         let docks = stack::docks(places, &near);
         // 60f / 11f and the tick are whole multiples of 2^-21.
         let (unit, unload) = match options.timing {

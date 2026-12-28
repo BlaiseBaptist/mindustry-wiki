@@ -97,7 +97,7 @@ fn geos(w: i32, h: i32, k: usize) -> Vec<Geo> {
             let mut mv = vec![];
             for (i, &p) in free.iter().enumerate() { if m >> i & 1 == 1 { mv.push(p); } }
             let g = geo_of(w, h, &s, &mv, &[]);
-            if g.touch.iter().any(|t| t.is_empty()) { continue; }
+            if g.touch.iter().filter(|t| t.is_empty()).count() > spare() { continue; }
             // With distributors: one, or two that don't overlap, then the other movers single. Three
             // would need 12 tiles, two single ports (phase conveyors) and a node besides.
             if mv.len() >= 6 {
@@ -399,6 +399,15 @@ fn dist(edges: &[(u16, u16)], starts: impl Iterator<Item = u16>, w: &[i64; 16], 
     }
 }
 
+/// The least a print must spend: the n - spare smelters with the cheapest ways at full speed (none can do more).
+fn cheapest(n: usize, d: &[i64; 384]) -> i64 {
+    let v = &d[SM as usize..SM as usize + n];
+    if spare() == 0 { return v.iter().sum(); }
+    let mut v = v.to_vec();
+    v.sort();
+    v[..n - spare()].iter().sum()
+}
+
 struct Nets<'a> { coal: &'a [(u16, u16)], sand: &'a [(u16, u16)], sil: &'a [(u16, u16)], start: [u16; 2], exits: u64 }
 
 /// Cut C. Every item a smelter needs, and every silicon it makes, uses each mover on its way once at least. With weights w on
@@ -409,11 +418,11 @@ fn overload(n: usize, nets: &Nets, w: &[i64; 16], t: &[T]) -> bool {
     for (e, s, q) in [(nets.coal, nets.start[0], 150), (nets.sand, nets.start[1], 300)] {
         let mut d = [1 << 40; 384];
         dist(e, [s].into_iter(), w, false, &mut d);
-        need += q * (0..n).map(|i| d[SM as usize + i]).sum::<i64>();
+        need += q * cheapest(n, &d);
     }
     let mut d = [1 << 40; 384];
     dist(nets.sil, (0..64).filter(|b| nets.exits >> b & 1 == 1).map(|b| EX + b), w, true, &mut d);
-    need += 150 * (0..n).map(|i| d[SM as usize + i]).sum::<i64>();
+    need += 150 * cheapest(n, &d);
     need > room
 }
 
@@ -437,7 +446,7 @@ fn overloaded(n: usize, nets: &Nets, t: &[T], full: bool) -> bool {
 fn feasible(g: &Geo, t: &[T], ports: [(u8, u8); 2], cuts: u32, closed: u64) -> Option<(u64, [[u32; 16]; 3])> {
     let ns = g.smelters.len();
     if cuts & 4 == 4 && !powered(g, t) { return None; }
-    let all = (1u32 << ns) - 1;
+    let few = |m: u32| (m.count_ones() as usize) < ns - spare();
     let mut seen = [[0u32; 16]; 3];
     // the ways matter only if some mover on them is limited
     let limited = t.iter().any(|&x| matches!(x, Unloader(_) | Belt(0, _) | Span(0, 0..=98)));
@@ -448,27 +457,32 @@ fn feasible(g: &Geo, t: &[T], ports: [(u8, u8); 2], cuts: u32, closed: u64) -> O
         if matches!(t[p.0 as usize], Span(..)) { f.push(p.0, 4, 0) } else { f.enter(p.0, (p.1 + 2) % 4, 0, true) }
         if f.stack.is_empty() { return None; }
         f.run();
-        if f.smelters != all { return None; }
+        if few(f.smelters) { return None; }
     }
     let mut f = Flood::new(g, t, SILICON, ports);
     f.closed = closed;
-    for s in 0..ns { f.craft(s as u8); }
+    // only a smelter that gets both makes silicon
+    let fed = fc.smelters & fs.smelters;
+    if few(fed) { return None; }
+    for s in 0..ns { if fed >> s & 1 == 1 { f.craft(s as u8); } }
     f.run();
     (seen[COAL as usize], seen[SAND as usize], seen[SILICON as usize]) = (fc.seen, fs.seen, f.seen);
     let mut nets = Nets { coal: &fc.edges, sand: &fs.edges, sil: &f.edges, start: [fc.start, fs.start], exits: 0 };
     let mut exits = f.exits;
     if exits == 0 { return None; }
     // which smelters get to an exit in e
-    let ends = |e: u64| { let mut d = [1 << 40; 384]; dist(nets.sil, (0..64).filter(|b| e >> b & 1 == 1).map(|b| EX + b), &[0; 16], true, &mut d); (0..ns).all(|i| d[SM as usize + i] == 0) };
+    let ends = |e: u64| { let mut d = [1 << 40; 384]; dist(nets.sil, (0..64).filter(|b| e >> b & 1 == 1).map(|b| EX + b), &[0; 16], true, &mut d); !few((0..ns).filter(|&i| fed >> i & 1 == 1 && d[SM as usize + i] == 0).fold(0, |a, i| a | 1 << i)) };
     if !ends(exits) { return None; }
     let bits = seen.map(|v| v.iter().enumerate().fold(0u32, |a, (j, x)| if *x != 0 { a | 1 << j } else { a }));
-    if (bits[0] | bits[1] | bits[2]).count_ones() as usize != t.len() { return None; }
+    // bit 16: keep prints that are the same as another one
+    let same = cuts & 16 == 0;
+    if same && (bits[0] | bits[1] | bits[2]).count_ones() as usize != t.len() { return None; }
     let l = (0..64u32).filter(|&b| exits >> b & 1 == 1 && leaks(g, t, ports, &bits, ((b / 4) as u8, (b % 4) as u8))).fold(0u64, |a, b| a | 1 << b);
     exits &= !l;
     if exits == 0 || l != 0 && !ends(exits) { return None; }
     // A block that no item can enter is the same as a node or an empty tile: that print is
     // counted with the tile inert.
-    if t.iter().enumerate().any(|(j, x)| match *x {
+    if same && t.iter().enumerate().any(|(j, x)| match *x {
         // A sorter set to an item that never comes is a sorter set to nothing.
         Sorter(i, _) if i < 3 => bits[i as usize] >> j & 1 == 0,
         // An armored conveyor without a block at its sides that it would refuse is a titanium one.
@@ -544,7 +558,7 @@ fn powered(g: &Geo, t: &[T]) -> bool {
     if (0..t.len()).any(|j| sends(j) && !g.inert.iter().any(|&a| reach(a, g.movers[j], 1))) { return false; }
     if g.inert.len() > 1 { return true; }
     let a = g.inert[0];
-    let users = g.smelters.iter().filter(|&&p| !near(a, p, 2)).count() + (0..t.len()).filter(|&j| sends(j) && !near(a, g.movers[j], 1)).count();
+    let users = g.smelters.iter().filter(|&&p| !near(a, p, 2)).count().saturating_sub(spare()) + (0..t.len()).filter(|&j| sends(j) && !near(a, g.movers[j], 1)).count();
     let all = g.movers.iter().chain(&g.inert).chain(&g.smelters);
     let (w, h) = (all.clone().map(|p| p.0).max().unwrap(), all.map(|p| p.1).max().unwrap());
     let (w, h) = (w.max(g.smelters.iter().map(|p| p.0 + 1).max().unwrap()), h.max(g.smelters.iter().map(|p| p.1 + 1).max().unwrap()));
@@ -554,11 +568,11 @@ fn powered(g: &Geo, t: &[T]) -> bool {
 /// Cut P: every smelter, and every phase conveyor that sends, needs a node: beside it or within laser range (`linkValid`: the
 /// edge less than 6 tiles from the node's centre). Only inert tiles can be nodes.
 fn lit(g: &Geo) -> bool {
-    g.smelters.iter().all(|&(x, y)| g.inert.iter().any(|&(a, b)| {
+    g.smelters.iter().filter(|&&(x, y)| !g.inert.iter().any(|&(a, b)| {
         let gap = |c: i32, lo: i32| (2 * lo - c).max(c - 2 * (lo + 2)).max(0);
         let (dx, dy) = (gap(2 * a + 1, x), gap(2 * b + 1, y));
         dx * dx + dy * dy < 144
-    }))
+    })).count() <= spare()
 }
 
 fn types(g: &Geo, j: usize) -> Vec<T> {
@@ -588,11 +602,11 @@ fn links_ok(t: &[T]) -> bool {
 /// The design as sim2 (and tests/fixtures/banks) writes it.
 fn design(g: &Geo, t: &[T], ports: [(u8, u8); 2], exits: u64, order: &[usize]) -> Print {
     let (ns, nm) = (g.smelters.len(), g.movers.len());
-    let mut p = Print { want: 1.5 * ns as f64, ..Print::default() };
+    let mut p = Print { want: 1.5 * (ns - spare()) as f64, ..Print::default() };
     let node = *g.inert.iter().min_by_key(|n| g.smelters.iter().map(|s| (s.0 - n.0).abs().max((s.1 - n.1).abs())).max()).unwrap();
     for &i in order {
         let mut return_to = false;
-        let tile = if i < ns { Place::new(Block::Smelter, g.smelters[i].0, g.smelters[i].1, 0) }
+        let tile = if i < ns { let mut q = Place::new(Block::Smelter, g.smelters[i].0, g.smelters[i].1, 0); if DARK.load(Ordering::Relaxed) == i { q.hint = 1 << 31; } q }
         else if i == ns + nm {
             let mut q = Place::new(Block::Node, node.0, node.1, 0);
             let near = |x: i32, y: i32, s: i32| (node.0 >= x - 1 && node.0 <= x + s && node.1 >= y && node.1 < y + s) || (node.1 >= y - 1 && node.1 <= y + s && node.0 >= x && node.0 < x + s);
@@ -623,7 +637,7 @@ fn design(g: &Geo, t: &[T], ports: [(u8, u8); 2], exits: u64, order: &[usize]) -
     }
     for (i, &(j, d)) in ports.iter().enumerate() {
         let (x, y) = g.movers[j as usize];
-        p.inlets.push(Inlet { item: [COAL, SAND][i], x, y, from: d as usize, rate: [1.5, 3.0][i] * ns as f64 });
+        p.inlets.push(Inlet { item: [COAL, SAND][i], x, y, from: d as usize, rate: [1.5, 3.0][i] * (ns - spare()) as f64 });
     }
     for j in 0..nm { for d in 0..4 { if exits >> (j * 4 + d) & 1 == 1 { p.outlets.push(Outlet { x: g.movers[j].0, y: g.movers[j].1, side: d }); } } }
     p.nodes.push(node);
@@ -752,6 +766,8 @@ fn main() {
     // which cuts: 1 throughput, 2 same action, 4 laser range, 8 corners. Default all.
     let cuts: u32 = std::env::var("CUTS").map_or(15, |x| x.parse().unwrap());
     let (list, dry, mono) = (std::env::var("LIST").is_ok(), std::env::var("STATIC").is_ok(), std::env::var("MONO").is_ok());
+    SPARE.store(std::env::var("SPARE").map_or(0, |x| x.parse().unwrap()), Ordering::Relaxed);
+    DARK.store(std::env::var("DARK").map_or(99, |x| x.parse().unwrap()), Ordering::Relaxed);
     let shared = std::env::var("SHARED").map_or(true, |x| x != "0");
     let lazy = std::env::var("LAZY").map_or(true, |x| x != "0");
     let every: usize = std::env::var("EVERY").map_or(2, |x| x.parse().unwrap());
@@ -761,7 +777,7 @@ fn main() {
     let nplace: usize = std::env::var("PLACES").map_or(3, |x| x.parse().unwrap());
     let mut start = std::time::Instant::now();
     let gs: Vec<Geo> = geos(w, h, k).into_iter().filter(|g| cuts & 4 == 0 || lit(g)).collect();
-    let big = [1.5 * k as f64 > 11.0, 3.0 * k as f64 > 11.0];
+    let big = [1.5 * (k - spare()) as f64 > 11.0, 3.0 * (k - spare()) as f64 > 11.0];
     // jobs: geometry x coal port x sand port
     let raw: Vec<(usize, [(u8, u8); 2])> = gs.iter().enumerate().flat_map(|(i, g)| {
         let ports: Vec<(u8, u8)> = (0..g.movers.len()).flat_map(|j| (0..4).filter(|&d| g.side[j][d].is_none()).map(|d| (j as u8, d as u8)).collect::<Vec<_>>()).collect();
@@ -779,9 +795,36 @@ fn main() {
         } }
         v
     }).collect();
-    let mut jobs = raw;
+    let mut jobs = raw.clone();
     let mut r = 88172645463325252u64;
     for i in (1..jobs.len()).rev() { r ^= r << 13; r ^= r >> 7; r ^= r << 17; jobs.swap(i, (r % (i as u64 + 1)) as usize); }
+    // BRUTE=N: N random whole prints a thread, simulated without any filter. Whatever works must pass the filter.
+    if let Ok(x) = std::env::var("BRUTE") {
+        let total: u64 = x.parse().unwrap();
+        let (good, bad, all) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
+        std::thread::scope(|sc| { for q in 0..threads as u64 { let (gs, jobs, good, bad, all, start) = (&gs, &raw, &good, &bad, &all, &start); sc.spawn(move || {
+            let mut r = 88172645463325252u64 ^ (q + 1 + std::env::var("SEED").map_or(0, |x| x.parse::<u64>().unwrap()) * 64) << 20;
+            let mut die = |n: usize| { r ^= r << 13; r ^= r >> 7; r ^= r << 17; (r >> 11) as usize % n };
+            for _ in 0..total {
+                if start.elapsed().as_secs_f64() > limit { break; }
+                let (gi, ports) = jobs[die(jobs.len())];
+                let g = &gs[gi];
+                let t: Vec<T> = (0..g.movers.len()).map(|j| { let v: Vec<T> = types(g, j).into_iter().filter(|&t| (0..2).all(|i| ports[i].0 as usize != j || port_ok(t, ports[i].1, big[i]))).collect(); if v.is_empty() { Wild } else { v[die(v.len())] } }).collect();
+                if t.contains(&Wild) || !links_ok(&t) { continue; }
+                let sides: Vec<u64> = (0..t.len()).flat_map(|j| (0..4).map(move |d| (j, d))).filter(|&(j, d)| g.side[j][d].is_none() && !ports.contains(&(j as u8, d as u8))).map(|(j, d)| 1u64 << (j * 4 + d)).collect();
+                let e: u64 = sides.iter().filter(|_| die(2) == 0).sum();
+                if e == 0 { continue; }
+                all.fetch_add(1, Ordering::Relaxed);
+                let order: Vec<usize> = (0..=g.smelters.len() + t.len()).collect();
+                if fails(g, &t, ports, e, &order) { continue; }
+                good.fetch_add(1, Ordering::Relaxed);
+                let shut = sides.iter().sum::<u64>() & !e;
+                if feasible(g, &t, ports, 17, shut).is_none_or(|(x, _)| x & e == 0) { bad.fetch_add(1, Ordering::Relaxed); println!("REFUSED ports {ports:?} open {:?} smelters {:?} movers {:?}: {}", (0..64u32).filter(|&b| e >> b & 1 == 1).map(|b| (b / 4, b % 4)).collect::<Vec<_>>(), g.smelters, g.movers, text(&t)); }
+            }
+        }); } });
+        println!("{k} smelters, silicon of {}, {w}x{h}: {} random prints simulated, {} work, {} of them refused by the filter; {:.0}s", k - spare(), all.into_inner(), good.into_inner(), bad.into_inner(), start.elapsed().as_secs_f64());
+        return;
+    }
     let comp = std::env::var("COMPARE").is_ok();
     #[allow(non_snake_case)]
     let BLOCK: usize = if comp { 1 } else { 8 };
@@ -942,18 +985,31 @@ fn judge(g: &Geo, t: &[T], ports: [(u8, u8); 2], exits: u64, places: usize, c: &
 
 /// Does the finished print fail in one of the lazy search's scenes, by simulation alone?
 fn fails(g: &Geo, t: &[T], ports: [(u8, u8); 2], open: u64, order: &[usize]) -> bool {
-    let need = [1.5 * g.smelters.len() as f64, 3.0 * g.smelters.len() as f64];
+    let k = (g.smelters.len() - spare()) as f64;
+    let need = [1.5 * k, 3.0 * k];
     let p = design(g, t, ports, open, order);
     SCENES.iter().any(|&(nb, f)| {
         let st = site(&p, [f[0] * need[0], f[1] * need[1]], true);
         let o = Options { neighbors: nb, exact_clock: true, ..Options::default() };
-        let mut d = sim2::drift::drift_to(World::new(&st, &o).unwrap(), 100_000_000, 12_000, true, true);
-        if !late(&d) && d.leak.is_none() && d.repeat.is_none() && d.idle_after(d.ticks / 2) > 0 { d = sim2::drift::drift_to(World::new(&st, &o).unwrap(), 100_000_000, 400_000, true, true); }
-        late(&d) || d.leak.is_some() || d.repeat.as_ref().is_some_and(|r| r.idle.iter().any(|&i| i > 0))
+        let (d, _) = drive(&|| World::new(&st, &o).unwrap());
+        late(&d) || d.leak.is_some() || short(&d)
     })
 }
-/// Long enough, no exact repeat (an unloader's timer drifts on), but smelters stand still for 1 % or more of the second half.
-fn late(d: &sim2::drift::Drift) -> bool { d.repeat.is_none() && d.leak.is_none() && d.ticks >= 1_000_000 && d.idle_after(d.ticks / 2) * 100 >= d.ticks / 2 }
+/// How many smelters more than the silicon asked for needs (`SPARE`): so many may stand still, or all may run slower.
+/// `DARK=i`: smelter i gets no power (99: all do).
+static DARK: AtomicUsize = AtomicUsize::new(99);
+static SPARE: AtomicUsize = AtomicUsize::new(0);
+fn spare() -> usize { SPARE.load(Ordering::Relaxed) }
+/// Long enough, no exact repeat (an unloader's timer drifts on), but in the second half the print misses 1 % or more of one smelter.
+fn late(d: &sim2::drift::Drift) -> bool { d.repeat.is_none() && d.leak.is_none() && d.ticks >= 1_000_000 && d.idle_after(d.ticks / 2).saturating_sub(spare() as u64 * (d.ticks / 2)) * 100 >= d.ticks / 2 }
+/// Follows a print; again with a longer budget if that may decide it.
+fn drive(new: &dyn Fn() -> World) -> (sim2::drift::Drift, u64) {
+    let d = sim2::drift::drift_to(new(), 100_000_000, 12_000, true, true);
+    if !late(&d) && d.leak.is_none() && d.repeat.is_none() && d.end.as_ref().unwrap().trap().is_none() && d.idle_after(d.ticks / 2) > spare() as u64 * (d.ticks / 2) { return (sim2::drift::drift_to(new(), 100_000_000, 400_000, true, true), 2); }
+    (d, 1)
+}
+/// It makes less silicon than asked, for ever.
+fn short(d: &sim2::drift::Drift) -> bool { d.repeat.as_ref().is_some_and(|r| r.idle.iter().sum::<u64>() > spare() as u64 * r.ticks) }
 
 /// The lazy search against every single print of the uncut filter, simulated alone.
 fn compare(g: &Geo, ports: [(u8, u8); 2], big: [bool; 2], few: usize, every: usize, n: &mut [u64; 8]) {
@@ -1129,7 +1185,7 @@ impl Lazy<'_> {
             } }
             for i in 0..3u8 { if s.dom[j].iter().any(|&x| x == Unloader(3) || x == Unloader(i)) { q.hint |= 1 << (12 + i); } }
         }
-        let need = [1.5 * ns as f64, 3.0 * ns as f64];
+        let need = [1.5 * (ns - spare()) as f64, 3.0 * (ns - spare()) as f64];
         for scene in s.scene..SCENES.len() {
             let (nb, f) = SCENES[scene];
             let mut st = site(&p, [f[0] * need[0], f[1] * need[1]], true);
@@ -1141,10 +1197,8 @@ impl Lazy<'_> {
                 st.places.push(q);
             } } }
             let o = Options { neighbors: nb, exact_clock: true, ..Options::default() };
-            let w = match World::new(&st, &o) { Ok(w) => w, Err(e) => panic!("{e}: {}", text(&t)) };
-            self.c[3] += 1;
-            let mut d = sim2::drift::drift_to(w, 100_000_000, 12_000, true, true);
-            if !late(&d) && d.leak.is_none() && d.repeat.is_none() && d.end.as_ref().unwrap().trap().is_none() && d.idle_after(d.ticks / 2) > 0 { self.c[3] += 1; d = sim2::drift::drift_to(World::new(&st, &o).unwrap(), 100_000_000, 400_000, true, true); }
+            let (d, runs) = drive(&|| match World::new(&st, &o) { Ok(w) => w, Err(e) => panic!("{e}: {}", text(&t)) });
+            self.c[3] += runs;
             if let Some((b, dir, item)) = d.end.as_ref().unwrap().trap() {
                 self.c[2] += 1;
                 let q = &st.places[b];
@@ -1163,7 +1217,7 @@ impl Lazy<'_> {
                 return;
             }
             let slack = late(&d);
-            let bad = slack || d.leak.is_some() || d.repeat.as_ref().is_some_and(|r| r.idle.iter().any(|&i| i > 0));
+            let bad = slack || d.leak.is_some() || short(&d);
             if bad {
                 self.c[if slack { 11 } else if d.leak.is_some() { 4 } else { 5 }] += 1;
                 self.c[8] += t.iter().filter(|&&x| x == Wild).count() as u64;

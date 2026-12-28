@@ -1,0 +1,4 @@
+1 smelters, silicon of 1, 4x2: 118000 random prints simulated, 2498 work, 0 of them refused by the filter; 60s
+2 smelters, silicon of 1, 4x3: 261632 random prints simulated, 341 work, 0 of them refused by the filter; 60s
+2 smelters, silicon of 2, 6x2: 471688 random prints simulated, 9 work, 0 of them refused by the filter; 60s
+2 smelters, silicon of 1, 6x2: 237470 random prints simulated, 393 work, 0 of them refused by the filter; 60s

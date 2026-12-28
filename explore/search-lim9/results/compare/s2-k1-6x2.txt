@@ -1,0 +1,1 @@
+k=2 6x2: 29 of 140 port choices, uncut prints 29419, in a surviving set 1461, not in one or cut 27958, surviving sets without cuts 1446, with cuts 930, prints not in one that pass in the fixed placement order 0 (all but 0 fail in another), VIOLATIONS 0; 121s
