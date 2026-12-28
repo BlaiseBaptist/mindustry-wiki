@@ -8947,3 +8947,378 @@ def Goal() -> Type:
 
 def goal() -> Goal():
   q => d => n => td => w => chains(q, d, n, td, w)
+
+# ---- When a design is not tidy ----
+
+def aims(to: Maybe<&2, Game.Link>, l: Game.Link) -> Bool:
+  match l:
+    case Game.Link{x, y}:
+      B.points_at(to, x, y)
+
+def crossed_at(m: Maybe<&2, B.Spot>, +x: Nat, +y: Nat, +s: Game.Rot, +rate: Rate.Rate) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{B.Spot{k, B.Tile{b, tx, ty, rot, set, to, ls}}}:
+      B.is_phase(b) && (B.fast(rate) && aims(to, spot_out(x, y, s, G2{})))
+
+def crossed_in(ins: +List<P.Inlet>, +ts: +List<B.Tile>) -> Bool:
+  match ins:
+    case Nil{}:
+      False{}
+    case Con{P.Inlet{+x, +y, +s, i, +rate}, r}:
+      crossed_at(find_at(ts, port_cell(x, y), 0n), x, y, s, rate) || crossed_in(r, ts)
+
+# Some inlet for more than 11 items a second is on a phase conveyor whose own link points at the
+# spot two tiles outside that inlet.
+def crossed(+d: B.Design) -> Bool:
+  crossed_in(L.inlets(d), places(d))
+
+def dist_up(a: Nat) -> {B.dist(2n+a, a) == 2n : Nat}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+b:
+      dist_up(b)
+
+def dist_down(a: Nat) -> {B.dist(a, 2n+a) == 2n : Nat}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+b:
+      dist_down(b)
+
+def dist_none(a: Nat) -> {B.dist(a, a) == 0n : Nat}:
+  match a:
+    case 0n:
+      {==}
+    case 1n+b:
+      dist_none(b)
+
+def one_cell(+a: Nat, +p: Nat, +h: M.Yes(M.inside(a, p, 1n))) -> M.Yes(Nat.is_eq(p, a)):
+  +le = {M.left(Nat.is_le(p, a), Nat.is_lt(a, Nat.add(p, 1n)), h) : M.Yes(Nat.is_le(p, a))}
+  +lt = {M.right(Nat.is_le(p, a), Nat.is_lt(a, Nat.add(p, 1n)), h) : M.Yes(Nat.is_lt(a, Nat.add(p, 1n)))}
+  (%A.le_antisym(p, a, le, A.succ_le_of_lt(a, 1n+p, (%PF.add_one(p) : M.Yes(Nat.is_lt(a, _))
+    lt))) : M.Yes(Nat.is_eq(p, _))
+    nat_same(p))
+
+def way_holds(b: Bool, -w: B.Way, +h: M.Yes(b)) -> M.Yes(Bool.not(no_way(B.way_or(b, w)))):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+
+def link_fits(+b: B.Block, +k: M.Yes(B.same_span(b, b)), +qx: Nat, +qy: Nat, +to: Maybe<&2, Game.Link>, +i: Nat, +rot: Game.Rot, +set: Maybe<&2, M.Item>, +ls: +List<Game.Link>, +sx: Nat, +sy: Nat, +px: Nat, +py: Nat, +cx: M.Yes(M.inside(px, qx, 1n)), +cy: M.Yes(M.inside(py, qy, 1n)),
+  +al: M.Yes(Nat.is_eq(sx, px) || Nat.is_eq(sy, py)), +dx: M.Yes(Nat.is_le(B.dist(sx, px), B.reach(b))), +dy: M.Yes(Nat.is_le(B.dist(sy, py), B.reach(b))), +np: M.Yes(Bool.not(B.points_at(to, sx, sy)))) -> M.Yes(Bool.not(no_way(B.link_hit(Some{B.Spot{i, B.Tile{b, qx, qy, rot, set, to, ls}}}, b, sx, sy, px, py)))):
+  +a6 = Bool.not(B.points_at(to, sx, sy))
+  +a5 = Nat.is_le(B.dist(sy, py), B.reach(b)) && a6
+  +a4 = Nat.is_le(B.dist(sx, px), B.reach(b)) && a5
+  +a3 = (Nat.is_eq(sx, px) || Nat.is_eq(sy, py)) && a4
+  +a2 = Nat.is_eq(qy, py) && a3
+  way_holds(B.same_span(b, b) && (Nat.is_eq(qx, px) && a2), B.Way{i, B.link_dir(sx, sy, px, py)}, M.joined(B.same_span(b, b), Nat.is_eq(qx, px) && a2, k, M.joined(Nat.is_eq(qx, px), a2, one_cell(px, qx, cx), M.joined(Nat.is_eq(qy, py), a3, one_cell(py, qy, cy),
+    M.joined(Nat.is_eq(sx, px) || Nat.is_eq(sy, py), a4, al, M.joined(Nat.is_le(B.dist(sx, px), B.reach(b)), a5, dx, M.joined(Nat.is_le(B.dist(sy, py), B.reach(b)), a6, dy, np)))))))
+
+def within(+n: Nat, +m: Nat, +r: Nat, +e: {n == m : Nat}, +h: M.Yes(Nat.is_le(m, r))) -> M.Yes(Nat.is_le(n, r)):
+  %Equal.sym(Nat, n, m, e) : M.Yes(Nat.is_le(_, r))
+  h
+
+def bridge_holds(s: Game.Rot, +x: Nat, +y: Nat, +qx: Nat, +qy: Nat, +to: Maybe<&2, Game.Link>, +i: Nat, +rot: Game.Rot, +set: Maybe<&2, M.Item>, +ls: +List<Game.Link>, +ts: +List<B.Tile>, +f: {find_at(ts, port_cell(x, y), 0n) == Some{B.Spot{i, B.Tile{B.Bridge{}, qx, qy, rot, set, to, ls}}} : Maybe<&2, B.Spot>},
+  +c: M.Yes(over_link(B.Tile{B.Bridge{}, qx, qy, rot, set, to, ls}, port_cell(x, y))), +np: M.Yes(Bool.not(aims(to, spot_out(x, y, s, G2{}))))) -> M.Yes(linked_at(far_tile(B.Bridge{}, x, y, s), ts)):
+  match s:
+    case Game.East{}:
+      %Equal.sym(Maybe<&2, B.Spot>, find_at(ts, port_cell(x, y), 0n), Some{B.Spot{i, B.Tile{B.Bridge{}, qx, qy, rot, set, to, ls}}}, f) : M.Yes(Bool.not(no_way(B.link_hit(_, B.Bridge{}, 6n+x, 4n+y, 4n+x, 4n+y))))
+      link_fits(B.Bridge{}, {==}, qx, qy, to, i, rot, set, ls, 6n+x, 4n+y, 4n+x, 4n+y, M.left(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), M.right(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), or_r(Nat.is_eq(6n+x, 4n+x), Nat.is_eq(4n+y, 4n+y), nat_same(4n+y)),
+        within(B.dist(6n+x, 4n+x), 2n, 4n, dist_up(4n+x), {==}), within(B.dist(4n+y, 4n+y), 0n, 4n, dist_none(4n+y), {==}), np)
+    case Game.North{}:
+      %Equal.sym(Maybe<&2, B.Spot>, find_at(ts, port_cell(x, y), 0n), Some{B.Spot{i, B.Tile{B.Bridge{}, qx, qy, rot, set, to, ls}}}, f) : M.Yes(Bool.not(no_way(B.link_hit(_, B.Bridge{}, 4n+x, 6n+y, 4n+x, 4n+y))))
+      link_fits(B.Bridge{}, {==}, qx, qy, to, i, rot, set, ls, 4n+x, 6n+y, 4n+x, 4n+y, M.left(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), M.right(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), or_l(Nat.is_eq(4n+x, 4n+x), Nat.is_eq(6n+y, 4n+y), nat_same(4n+x)),
+        within(B.dist(4n+x, 4n+x), 0n, 4n, dist_none(4n+x), {==}), within(B.dist(6n+y, 4n+y), 2n, 4n, dist_up(4n+y), {==}), np)
+    case Game.West{}:
+      %Equal.sym(Maybe<&2, B.Spot>, find_at(ts, port_cell(x, y), 0n), Some{B.Spot{i, B.Tile{B.Bridge{}, qx, qy, rot, set, to, ls}}}, f) : M.Yes(Bool.not(no_way(B.link_hit(_, B.Bridge{}, 2n+x, 4n+y, 4n+x, 4n+y))))
+      link_fits(B.Bridge{}, {==}, qx, qy, to, i, rot, set, ls, 2n+x, 4n+y, 4n+x, 4n+y, M.left(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), M.right(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), or_r(Nat.is_eq(2n+x, 4n+x), Nat.is_eq(4n+y, 4n+y), nat_same(4n+y)),
+        within(B.dist(2n+x, 4n+x), 2n, 4n, dist_down(2n+x), {==}), within(B.dist(4n+y, 4n+y), 0n, 4n, dist_none(4n+y), {==}), np)
+    case Game.South{}:
+      %Equal.sym(Maybe<&2, B.Spot>, find_at(ts, port_cell(x, y), 0n), Some{B.Spot{i, B.Tile{B.Bridge{}, qx, qy, rot, set, to, ls}}}, f) : M.Yes(Bool.not(no_way(B.link_hit(_, B.Bridge{}, 4n+x, 2n+y, 4n+x, 4n+y))))
+      link_fits(B.Bridge{}, {==}, qx, qy, to, i, rot, set, ls, 4n+x, 2n+y, 4n+x, 4n+y, M.left(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), M.right(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), or_l(Nat.is_eq(4n+x, 4n+x), Nat.is_eq(2n+y, 4n+y), nat_same(4n+x)),
+        within(B.dist(4n+x, 4n+x), 0n, 4n, dist_none(4n+x), {==}), within(B.dist(2n+y, 4n+y), 2n, 4n, dist_down(2n+y), {==}), np)
+
+def phase_holds(s: Game.Rot, +x: Nat, +y: Nat, +qx: Nat, +qy: Nat, +to: Maybe<&2, Game.Link>, +i: Nat, +rot: Game.Rot, +set: Maybe<&2, M.Item>, +ls: +List<Game.Link>, +ts: +List<B.Tile>, +f: {find_at(ts, port_cell(x, y), 0n) == Some{B.Spot{i, B.Tile{B.Phase{}, qx, qy, rot, set, to, ls}}} : Maybe<&2, B.Spot>},
+  +c: M.Yes(over_link(B.Tile{B.Phase{}, qx, qy, rot, set, to, ls}, port_cell(x, y))), +np: M.Yes(Bool.not(aims(to, spot_out(x, y, s, G2{}))))) -> M.Yes(linked_at(far_tile(B.Phase{}, x, y, s), ts)):
+  match s:
+    case Game.East{}:
+      %Equal.sym(Maybe<&2, B.Spot>, find_at(ts, port_cell(x, y), 0n), Some{B.Spot{i, B.Tile{B.Phase{}, qx, qy, rot, set, to, ls}}}, f) : M.Yes(Bool.not(no_way(B.link_hit(_, B.Phase{}, 6n+x, 4n+y, 4n+x, 4n+y))))
+      link_fits(B.Phase{}, {==}, qx, qy, to, i, rot, set, ls, 6n+x, 4n+y, 4n+x, 4n+y, M.left(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), M.right(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), or_r(Nat.is_eq(6n+x, 4n+x), Nat.is_eq(4n+y, 4n+y), nat_same(4n+y)),
+        within(B.dist(6n+x, 4n+x), 2n, 12n, dist_up(4n+x), {==}), within(B.dist(4n+y, 4n+y), 0n, 12n, dist_none(4n+y), {==}), np)
+    case Game.North{}:
+      %Equal.sym(Maybe<&2, B.Spot>, find_at(ts, port_cell(x, y), 0n), Some{B.Spot{i, B.Tile{B.Phase{}, qx, qy, rot, set, to, ls}}}, f) : M.Yes(Bool.not(no_way(B.link_hit(_, B.Phase{}, 4n+x, 6n+y, 4n+x, 4n+y))))
+      link_fits(B.Phase{}, {==}, qx, qy, to, i, rot, set, ls, 4n+x, 6n+y, 4n+x, 4n+y, M.left(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), M.right(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), or_l(Nat.is_eq(4n+x, 4n+x), Nat.is_eq(6n+y, 4n+y), nat_same(4n+x)),
+        within(B.dist(4n+x, 4n+x), 0n, 12n, dist_none(4n+x), {==}), within(B.dist(6n+y, 4n+y), 2n, 12n, dist_up(4n+y), {==}), np)
+    case Game.West{}:
+      %Equal.sym(Maybe<&2, B.Spot>, find_at(ts, port_cell(x, y), 0n), Some{B.Spot{i, B.Tile{B.Phase{}, qx, qy, rot, set, to, ls}}}, f) : M.Yes(Bool.not(no_way(B.link_hit(_, B.Phase{}, 2n+x, 4n+y, 4n+x, 4n+y))))
+      link_fits(B.Phase{}, {==}, qx, qy, to, i, rot, set, ls, 2n+x, 4n+y, 4n+x, 4n+y, M.left(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), M.right(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), or_r(Nat.is_eq(2n+x, 4n+x), Nat.is_eq(4n+y, 4n+y), nat_same(4n+y)),
+        within(B.dist(2n+x, 4n+x), 2n, 12n, dist_down(2n+x), {==}), within(B.dist(4n+y, 4n+y), 0n, 12n, dist_none(4n+y), {==}), np)
+    case Game.South{}:
+      %Equal.sym(Maybe<&2, B.Spot>, find_at(ts, port_cell(x, y), 0n), Some{B.Spot{i, B.Tile{B.Phase{}, qx, qy, rot, set, to, ls}}}, f) : M.Yes(Bool.not(no_way(B.link_hit(_, B.Phase{}, 4n+x, 2n+y, 4n+x, 4n+y))))
+      link_fits(B.Phase{}, {==}, qx, qy, to, i, rot, set, ls, 4n+x, 2n+y, 4n+x, 4n+y, M.left(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), M.right(M.inside(4n+x, qx, 1n), M.inside(4n+y, qy, 1n), c), or_l(Nat.is_eq(4n+x, 4n+x), Nat.is_eq(2n+y, 4n+y), nat_same(4n+x)),
+        within(B.dist(4n+x, 4n+x), 0n, 12n, dist_none(4n+x), {==}), within(B.dist(2n+y, 4n+y), 2n, 12n, dist_down(2n+y), {==}), np)
+
+def aims_none(l: Game.Link) -> M.Yes(Bool.not(aims(None{}, l))):
+  match l:
+    case Game.Link{x, y}:
+      {==}
+
+def not_l(a: Bool, -b: Bool, +h: M.Yes(Bool.not(a || b))) -> M.Yes(Bool.not(a)):
+  match a:
+    case True{}:
+      h
+    case False{}:
+      {==}
+
+def not_r(a: Bool, +b: Bool, +h: M.Yes(Bool.not(a || b))) -> M.Yes(Bool.not(b)):
+  match a:
+    case True{}:
+      Empty.absurd(M.Yes(Bool.not(b)), M.clash(h))
+    case False{}:
+      h
+
+def belt_linked(+b: B.Block, +k: M.Yes(B.is_belt(b)), +x: Nat, +y: Nat, +s: Game.Rot, +ts: +List<B.Tile>, +q: B.Tile, +h: {Some{in_tile(b, x, y, s)} == Some{q} : Maybe<&2, B.Tile>}) -> M.Yes(linked_at(q, ts)):
+  (%some_eq(in_tile(b, x, y, s), q, h) : M.Yes(linked_at(_, ts))
+    or_l(Bool.not(is_span(B.block_of(in_tile(b, x, y, s)))), Bool.not(no_way(B.link_way(ts, in_tile(b, x, y, s)))), (%Equal.sym(B.Block, B.block_of(in_tile(b, x, y, s)), b, in_block(b, x, y, s)) : M.Yes(Bool.not(is_span(_)))
+      (%Equal.sym(Bool, is_span(b), False{}, belt_no_span(b, k)) : M.Yes(Bool.not(_))
+        {==}))))
+
+def belt_case(a: Bool, +b: B.Block, +k: M.Yes(B.is_belt(b)), +x: Nat, +y: Nat, +s: Game.Rot, +ts: +List<B.Tile>, +q: B.Tile, +h: {ext(B.belt_entry(a, b), x, y, s) == Some{q} : Maybe<&2, B.Tile>}) -> M.Yes(linked_at(q, ts)):
+  match a:
+    case True{}:
+      Empty.absurd(M.Yes(linked_at(q, ts)), no_some(q, h))
+    case False{}:
+      belt_linked(b, k, x, y, s, ts, q, h)
+
+def bridge_case(to: Maybe<&2, Game.Link>, +x: Nat, +y: Nat, +s: Game.Rot, +qx: Nat, +qy: Nat, +i: Nat, +rot: Game.Rot, +set: Maybe<&2, M.Item>, +ls: +List<Game.Link>, +ts: +List<B.Tile>, +q: B.Tile, +f: {find_at(ts, port_cell(x, y), 0n) == Some{B.Spot{i, B.Tile{B.Bridge{}, qx, qy, rot, set, to, ls}}} : Maybe<&2, B.Spot>},
+  +c: M.Yes(over_link(B.Tile{B.Bridge{}, qx, qy, rot, set, to, ls}, port_cell(x, y))), +h: {ext(B.bridge_entry(B.no_link(to), B.Bridge{}), x, y, s) == Some{q} : Maybe<&2, B.Tile>}) -> M.Yes(linked_at(q, ts)):
+  match to:
+    case None{}:
+      (%some_eq(far_tile(B.Bridge{}, x, y, s), q, h) : M.Yes(linked_at(_, ts))
+        bridge_holds(s, x, y, qx, qy, None{}, i, rot, set, ls, ts, f, c, aims_none(spot_out(x, y, s, G2{}))))
+    case Some{l}:
+      belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+
+def phase_case(to: Maybe<&2, Game.Link>, fa: Bool, +x: Nat, +y: Nat, +s: Game.Rot, +qx: Nat, +qy: Nat, +i: Nat, +rot: Game.Rot, +set: Maybe<&2, M.Item>, +ls: +List<Game.Link>, +ts: +List<B.Tile>, +q: B.Tile, +f: {find_at(ts, port_cell(x, y), 0n) == Some{B.Spot{i, B.Tile{B.Phase{}, qx, qy, rot, set, to, ls}}} : Maybe<&2, B.Spot>},
+  +c: M.Yes(over_link(B.Tile{B.Phase{}, qx, qy, rot, set, to, ls}, port_cell(x, y))), +np: M.Yes(Bool.not(fa && aims(to, spot_out(x, y, s, G2{})))), +h: {ext(B.bridge_entry(B.no_link(to) || fa, B.Phase{}), x, y, s) == Some{q} : Maybe<&2, B.Tile>}) -> M.Yes(linked_at(q, ts)):
+  match to fa:
+    case None{} fa:
+      (%some_eq(far_tile(B.Phase{}, x, y, s), q, h) : M.Yes(linked_at(_, ts))
+        phase_holds(s, x, y, qx, qy, None{}, i, rot, set, ls, ts, f, c, aims_none(spot_out(x, y, s, G2{}))))
+    case Some{+l} True{}:
+      (%some_eq(far_tile(B.Phase{}, x, y, s), q, h) : M.Yes(linked_at(_, ts))
+        phase_holds(s, x, y, qx, qy, Some{l}, i, rot, set, ls, ts, f, c, np))
+    case Some{+l} False{}:
+      belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+
+def ext_case(t: B.Tile, +i: Nat, +x: Nat, +y: Nat, +s: Game.Rot, +rate: Rate.Rate, +ts: +List<B.Tile>, +q: B.Tile, +f: {find_at(ts, port_cell(x, y), 0n) == Some{B.Spot{i, t}} : Maybe<&2, B.Spot>}, +c: M.Yes(over_link(t, port_cell(x, y))), +np: M.Yes(Bool.not(crossed_at(Some{B.Spot{i, t}}, x, y, s, rate))),
+  +h: {ext(B.entry_kind(Some{B.Spot{i, t}}, s, rate), x, y, s) == Some{q} : Maybe<&2, B.Tile>}) -> M.Yes(linked_at(q, ts)):
+  match t:
+    case B.Tile{b, +qx, +qy, +rot, +set, +to, +ls}:
+      match b:
+        case B.Smelter{}:
+          belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+        case B.Node{}:
+          belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+        case B.Conveyor{}:
+          belt_case(P.same_rot(rot, B.back(s)), B.Conveyor{}, {==}, x, y, s, ts, q, h)
+        case B.Titanium{}:
+          belt_case(P.same_rot(rot, B.back(s)), B.Titanium{}, {==}, x, y, s, ts, q, h)
+        case B.Armored{}:
+          belt_case(P.same_rot(rot, B.back(s)), B.Armored{}, {==}, x, y, s, ts, q, h)
+        case B.Plastanium{}:
+          belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+        case B.Junction{}:
+          belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+        case B.Bridge{}:
+          bridge_case(to, x, y, s, qx, qy, i, rot, set, ls, ts, q, f, c, h)
+        case B.Phase{}:
+          phase_case(to, B.fast(rate), x, y, s, qx, qy, i, rot, set, ls, ts, q, f, c, np, h)
+        case B.Sorter{}:
+          belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+        case B.Inverted{}:
+          belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+        case B.Router{}:
+          belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+        case B.Distributor{}:
+          belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+        case B.Overflow{}:
+          belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+        case B.Underflow{}:
+          belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+        case B.Unloader{}:
+          belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+        case B.Driver{}:
+          belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+        case B.Void{}:
+          belt_linked(B.Titanium{}, {==}, x, y, s, ts, q, h)
+
+def ext_linked(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +x: Nat, +y: Nat, +s: Game.Rot, +it: M.Item, +rate: Rate.Rate, +q: B.Tile, +h: {ext_in(B.shift(tiles), P.Inlet{x, y, s, it, rate}) == Some{q} : Maybe<&2, B.Tile>}, +np: M.Yes(Bool.not(crossed_at(find_at(ground(tiles, ins, outs), port_cell(x, y), 0n), x, y, s, rate))), st: Stand(tiles, ins, outs, x, y, s)) -> M.Yes(linked_at(q, ground(tiles, ins, outs))):
+  (+i, h1) = st
+  (+u, h2) = h1
+  (eu, h3) = h2
+  (eg, h4) = h3
+  (+c, h5) = h4
+  (lt, h6) = h5
+  (o, h7) = h6
+  (+fu, f0) = h7
+  +fg = {f0 : {find_at(ground(tiles, ins, outs), port_cell(x, y), 0n) == Some{B.Spot{i, u}} : Maybe<&2, B.Spot>}}
+  ext_case(u, i, x, y, s, rate, ground(tiles, ins, outs), q, fg, c, (%fg : M.Yes(Bool.not(crossed_at(_, x, y, s, rate)))
+    np), (%fu : {ext(B.entry_kind(_, s, rate), x, y, s) == Some{q} : Maybe<&2, B.Tile>}
+      h))
+
+def in_rate(p: P.Inlet) -> Rate.Rate:
+  match p:
+    case P.Inlet{x, y, s, i, q}:
+      q
+
+def crossed_one(+p: P.Inlet, +ts: +List<B.Tile>, +x: Nat, +y: Nat, +s: Game.Rot, +it: M.Item, +rate: Rate.Rate, eq: {p == P.Inlet{x, y, s, it, rate} : P.Inlet}, +h: M.Yes(Bool.not(crossed_at(find_at(ts, port_cell(in_x(p), in_y(p)), 0n), in_x(p), in_y(p), in_side(p), in_rate(p))))) -> M.Yes(Bool.not(crossed_at(find_at(ts, port_cell(x, y), 0n), x, y, s, rate))):
+  (%eq : M.Yes(Bool.not(crossed_at(find_at(ts, port_cell(in_x(_), in_y(_)), 0n), in_x(_), in_y(_), in_side(_), in_rate(_))))
+    h)
+
+def crossed_none(ins: +List<P.Inlet>, n: Nat, +ts: +List<B.Tile>, +x: Nat, +y: Nat, +s: Game.Rot, +it: M.Item, +rate: Rate.Rate, +e: InAt(ins, n, P.Inlet{x, y, s, it, rate}), +h: M.Yes(Bool.not(crossed_in(ins, ts)))) -> M.Yes(Bool.not(crossed_at(find_at(ts, port_cell(x, y), 0n), x, y, s, rate))):
+  match ins n:
+    case Nil{} +n:
+      Empty.absurd(M.Yes(Bool.not(crossed_at(find_at(ts, port_cell(x, y), 0n), x, y, s, rate))), no_in(n, P.Inlet{x, y, s, it, rate}, e))
+    case Con{P.Inlet{+x0, +y0, +s0, +i0, +r0}, +r} 0n:
+      crossed_one(P.Inlet{x0, y0, s0, i0, r0}, ts, x, y, s, it, rate, inlet_eq(P.Inlet{x0, y0, s0, i0, r0}, P.Inlet{x, y, s, it, rate}, e), not_l(crossed_at(find_at(ts, port_cell(x0, y0), 0n), x0, y0, s0, r0), crossed_in(r, ts), h))
+    case Con{P.Inlet{+x0, +y0, +s0, +i0, +r0}, +r} 1n++m:
+      crossed_none(r, m, ts, x, y, s, it, rate, e, not_r(crossed_at(find_at(ts, port_cell(x0, y0), 0n), x0, y0, s0, r0), crossed_in(r, ts), h))
+
+def extra_linked(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +q: B.Tile, +nc: M.Yes(Bool.not(crossed_in(ins, ground(tiles, ins, outs)))), +n: Nat, p: P.Inlet, +e: InAt(ins, n, p), +h: {ext_in(B.shift(tiles), p) == Some{q} : Maybe<&2, B.Tile>}) -> M.Yes(linked_at(q, ground(tiles, ins, outs))):
+  match p:
+    case P.Inlet{+x, +y, +s, +it, +rate}:
+      ext_linked(tiles, ins, outs, x, y, s, it, rate, q, h, crossed_none(ins, n, ground(tiles, ins, outs), x, y, s, it, rate, e, nc), stand_in(tiles, ins, outs, w, n, P.Inlet{x, y, s, it, rate}, e))
+
+def fresh_linked(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +q: B.Tile, +nc: M.Yes(Bool.not(crossed_in(ins, ground(tiles, ins, outs)))), h: ExtraOf(ins, B.shift(tiles), q)) -> M.Yes(linked_at(q, ground(tiles, ins, outs))):
+  (+n, a) = h
+  (+p, b) = a
+  (+e, g) = b
+  extra_linked(tiles, ins, outs, w, q, nc, n, p, e, g)
+
+def plain_linked(+l: Game.Link, +b: B.Block, +r: Game.Rot, +ts: +List<B.Tile>, +q: B.Tile, eq: {B.outside(b, l, r, None{}) == q : B.Tile}, +n: {is_span(b) == False{} : Bool}) -> M.Yes(linked_at(q, ts)):
+  (%eq : M.Yes(linked_at(_, ts))
+    or_l(Bool.not(is_span(B.block_of(B.outside(b, l, r, None{})))), Bool.not(no_way(B.link_way(ts, B.outside(b, l, r, None{})))), (%Equal.sym(B.Block, B.block_of(B.outside(b, l, r, None{})), b, outside_block(l, b, r, None{})) : M.Yes(Bool.not(is_span(_)))
+      (%Equal.sym(Bool, is_span(b), False{}, n) : M.Yes(Bool.not(_))
+        {==}))))
+
+def drain_linked(+outs: +List<P.Outlet>, -vs: +List<B.Tile>, +ts: +List<B.Tile>, +q: B.Tile, h: Drained(outs, vs, q)) -> M.Yes(linked_at(q, ts)):
+  (n, a) = h
+  (+o, b) = a
+  (e, c) = b
+  (eq, d) = c
+  plain_linked(spot_out(out_x(o), out_y(o), out_side(o), G1{}), B.Conveyor{}, out_side(o), ts, q, Equal.trans(B.Tile, B.outside(B.Conveyor{}, spot_out(out_x(o), out_y(o), out_side(o), G1{}), out_side(o), None{}), out_tile(o), q, Equal.sym(B.Tile, out_tile(o), B.outside(B.Conveyor{}, spot_out(out_x(o), out_y(o), out_side(o), G1{}), out_side(o), None{}), out_same(o)), eq), {==})
+
+def back_linked(l: B.Lead, +ts: +List<B.Tile>, +q: B.Tile, +h: {PF.back_tile(l) == q : B.Tile}) -> M.Yes(linked_at(q, ts)):
+  match l:
+    case B.Lead{i, en, +at, +dir, w}:
+      plain_linked(at, B.Conveyor{}, dir, ts, q, h, {==})
+
+def backs_linked(+ls: +List<B.Lead>, +ts: +List<B.Tile>, +q: B.Tile, h: &n:Nat -> (&l:B.Lead -> (LeadAt(ls, n, l) & {PF.back_tile(l) == q : B.Tile}))) -> M.Yes(linked_at(q, ts)):
+  (n, a) = h
+  (+l, b) = a
+  (e, g) = b
+  back_linked(l, ts, q, g)
+
+def sink_linked(+outs: +List<P.Outlet>, +ts: +List<B.Tile>, +q: B.Tile, h: Voided(outs, q)) -> M.Yes(linked_at(q, ts)):
+  (n, a) = h
+  (+o, b) = a
+  (+g, c) = b
+  (e, eq) = c
+  plain_linked(spot_out(out_x(o), out_y(o), out_side(o), g), B.Void{}, out_side(o), ts, q, Equal.trans(B.Tile, B.outside(B.Void{}, spot_out(out_x(o), out_y(o), out_side(o), g), out_side(o), None{}), void_tile(o, g), q, Equal.sym(B.Tile, void_tile(o, g), B.outside(B.Void{}, spot_out(out_x(o), out_y(o), out_side(o), g), out_side(o), None{}), void_same(o, g)), eq), {==})
+
+# Every block outside has its link, if no inlet is crossed.
+def out_linked(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +nc: M.Yes(Bool.not(crossed_in(ins, ground(tiles, ins, outs)))), +j: Nat, +q: B.Tile, +e: At(ground(tiles, ins, outs), j, q), +ge: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), j))) -> M.Yes(linked_at(q, ground(tiles, ins, outs))):
+  +us = B.shift(tiles)
+  +ex = extras(tiles, ins)
+  +de = drawn_out(tiles, outs)
+  +bs = B.backs(back_leads(tiles, ins))
+  +vs = sinks(tiles, outs)
+  split_at(us, j, List.append(&2, B.Tile, ex, List.append(&2, B.Tile, de, List.append(&2, B.Tile, bs, vs))), q, i => M.Yes(linked_at(q, ground(tiles, ins, outs))), e, u => +a => off(j, B.tlen(B.shift(tiles)), M.Yes(linked_at(q, ground(tiles, ins, outs))), at_short(us, j, q, a), ge),
+    +j1 => +e1 => q1 => split_at(ex, j1, List.append(&2, B.Tile, de, List.append(&2, B.Tile, bs, vs)), q, i => M.Yes(linked_at(q, ground(tiles, ins, outs))), e1, u => +a => fresh_linked(tiles, ins, outs, w, q, nc, extra_at(ins, us, B.tlen(B.shift(tiles)), j1, q, a)),
+      +j2 => +e2 => q2 => split_at(de, j2, List.append(&2, B.Tile, bs, vs), q, i => M.Yes(linked_at(q, ground(tiles, ins, outs))), e2, u => +a => drain_linked(outs, vs, ground(tiles, ins, outs), q, drain_at(outs, us, j2, q, a)),
+        +j3 => +e3 => q3 => split_at(bs, j3, vs, q, i => M.Yes(linked_at(q, ground(tiles, ins, outs))), e3, u => +a => backs_linked(back_leads(tiles, ins), ground(tiles, ins, outs), q, backs_at(back_leads(tiles, ins), j3, q, a)), +j4 => +e4 => q4 => sink_linked(outs, ground(tiles, ins, outs), q, voids_at(outs, us, j4, q, e4))))))
+
+def Loose(+qs: +List<B.Tile>, +k: Nat, +n: Nat, +ts: +List<B.Tile>) -> Type:
+  &j:Nat -> (&q:B.Tile -> (At(qs, j, q) & (M.Yes(Nat.is_le(n, Nat.add(j, k))) & {linked_at(q, ts) == False{} : Bool})))
+
+def loose_more(+u: B.Tile, +r: +List<B.Tile>, +k: Nat, +n: Nat, +ts: +List<B.Tile>, h: Loose(r, 1n+k, n, ts)) -> Loose(u <> r, k, n, ts):
+  (+j, a) = h
+  (+q, b) = a
+  (e, c) = b
+  (ge, f) = c
+  (1n+j, (q, (e, ((%A.add_succ(j, k) : M.Yes(Nat.is_le(n, _))
+    ge), f))))
+
+def bool_or(b: Bool) -> M.Yes(b) | {b == False{} : Bool}:
+  match b:
+    case True{}:
+      Inl{{==}}
+    case False{}:
+      Inr{{==}}
+
+def tidied_more(+u: B.Tile, +r: +List<B.Tile>, +k: Nat, +n: Nat, +ts: +List<B.Tile>, a: M.Yes(linked_at(u, ts)) | {linked_at(u, ts) == False{} : Bool}, b: M.Yes(Nat.is_lt(k, n)) | {Nat.is_lt(k, n) == False{} : Bool}, m: M.Yes(tidied(r, 1n+k, n, ts)) | Loose(r, 1n+k, n, ts)) -> M.Yes(tidied(u <> r, k, n, ts)) | Loose(u <> r, k, n, ts):
+  match a b m:
+    case a b Inr{l}:
+      Inr{loose_more(u, r, k, n, ts, l)}
+    case Inl{x} b Inl{t}:
+      Inl{M.joined(Nat.is_lt(k, n) || linked_at(u, ts), tidied(r, 1n+k, n, ts), or_r(Nat.is_lt(k, n), linked_at(u, ts), x), t)}
+    case Inr{x} Inl{y} Inl{t}:
+      Inl{M.joined(Nat.is_lt(k, n) || linked_at(u, ts), tidied(r, 1n+k, n, ts), or_l(Nat.is_lt(k, n), linked_at(u, ts), y), t)}
+    case Inr{x} Inr{y} Inl{t}:
+      Inr{(0n, (u, ({==}, (A.le_of_lt_false(k, n, y), x))))}
+
+def tidied_or(qs: +List<B.Tile>, +k: Nat, +n: Nat, +ts: +List<B.Tile>) -> M.Yes(tidied(qs, k, n, ts)) | Loose(qs, k, n, ts):
+  match qs:
+    case Nil{}:
+      Inl{{==}}
+    case Con{+u, +r}:
+      tidied_more(u, r, k, n, ts, bool_or(linked_at(u, ts)), bool_or(Nat.is_lt(k, n)), tidied_or(r, {1n+k : Nat}, n, ts))
+
+def loose_no(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +nc: M.Yes(Bool.not(crossed_in(ins, ground(tiles, ins, outs)))), h: Loose(ground(tiles, ins, outs), 0n, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))) -> Empty:
+  (+j, a) = h
+  (+q, b) = a
+  (+e, c) = b
+  (ge, f) = c
+  not_void(linked_at(q, ground(tiles, ins, outs)), f, out_linked(tiles, ins, outs, w, nc, j, q, e, (%A.add_zero(j) : M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), _))
+    ge)))
+
+def tidied_all(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +nc: M.Yes(Bool.not(crossed_in(ins, ground(tiles, ins, outs)))), h: M.Yes(tidied(ground(tiles, ins, outs), 0n, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))) | Loose(ground(tiles, ins, outs), 0n, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))) -> M.Yes(tidied(ground(tiles, ins, outs), 0n, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))):
+  match h:
+    case Inl{t}:
+      t
+    case Inr{l}:
+      Empty.absurd(M.Yes(tidied(ground(tiles, ins, outs), 0n, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))), loose_no(tiles, ins, outs, w, nc, l))
+
+def world_of(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, q: Rate.Request, +lg: M.Yes(B.legal(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, q))) -> World(tiles, ins, outs):
+  match q:
+    case Rate.Request{+wa, +cb, +sb}:
+      +b = B.bounds(tiles)
+      +d0 = {B.Design{B.Layout{w, h, tiles}, ins, outs, grid} : B.Design}
+      +t6 = Rate.is_le(P.total(ins, M.Coal{}), cb) && (Rate.is_le(P.total(ins, M.Sand{}), sb) && (B.minimal(B.inlets_of(ins, M.Coal{}), cb) && (B.minimal(B.inlets_of(ins, M.Sand{}), sb) && (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles))))))
+      +t5 = B.outlets_ok(outs, tiles, b) && t6
+      +t4 = B.inlets_ok(ins, tiles, b) && t5
+      +t3 = B.some_outlet(outs) && t4
+      +t2 = Nat.is_lt(0n, B.smelters(tiles)) && t3
+      +x4 = {M.right(B.some_outlet(outs), t4, M.right(Nat.is_lt(0n, B.smelters(tiles)), t3, M.right(B.box_ok(b), t2, M.right(B.placed(d0), B.box_ok(b) && t2, lg)))) : M.Yes(t4)}
+      +pl = {M.left(B.placed(d0), B.box_ok(b) && t2, lg) : M.Yes(B.placed(d0))}
+      (M.right(B.all_modelled(tiles), B.apart(ground(tiles, ins, outs)), pl), (M.left(B.all_modelled(tiles), B.apart(ground(tiles, ins, outs)), pl), (M.left(B.inlets_ok(ins, tiles, b), t5, x4), M.left(B.outlets_ok(outs, tiles, b), t6, M.right(B.inlets_ok(ins, tiles, b), t5, x4)))))
+
+# A legal design that is not tidy has a crossed inlet.
+def tidy_uncrossed(d: B.Design, +q: Rate.Request, +lg: M.Yes(B.legal(d, q)), +nc: M.Yes(Bool.not(crossed(d)))) -> M.Yes(tidy(d)):
+  match d:
+    case B.Design{B.Layout{+w, +h, +tiles}, +ins, +outs, +grid}:
+      (%shift_len(tiles) : M.Yes(tidied(ground(tiles, ins, outs), 0n, _, ground(tiles, ins, outs)))
+        tidied_all(tiles, ins, outs, world_of(w, h, tiles, ins, outs, grid, q, lg), nc, tidied_or(ground(tiles, ins, outs), 0n, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))))
+
+def chains_open(+q: Rate.Request, +d: B.Design, +n: Nat, +nc: M.Yes(Bool.not(crossed(d))), +w: Worked(q, d, n)) -> Chains(q, d, n):
+  chains_go(q, d, n, tidy_uncrossed(d, M.split(q, Nat.sub(n, 1n)), both_a(M.Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))), M.Yes(H.ample(Rate.per_tick(T.wanted_of(q)), n, makers(d))), w), nc), w)
+
+# The statement, for every design without a crossed inlet.
+def chains_uncrossed(+q: Rate.Request, +d: B.Design, +n: Nat, +nc: M.Yes(Bool.not(crossed(d))), w: L.works(q, d, n)) -> Chains(q, d, n):
+  chains_open(q, d, n, nc, worked(q, d, n, w))
