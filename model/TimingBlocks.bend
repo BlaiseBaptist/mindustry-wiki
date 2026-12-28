@@ -3,6 +3,7 @@ import ./Game.bend as Game
 import ./Blocks.bend as B
 import ./Arith.bend as A
 import ./Cycle.bend as C
+import ../Inventory.bend as I
 import ./Law.bend as Law
 import ./Machine.bend as M
 import ./Ports.bend as P
@@ -2557,11 +2558,52 @@ def serving_serves(x, q, n, i, p, ok):
 
 # ---- One print, one luck ----
 
+# ---- The Float half from a loop ----
+
+def shift(x: B.Live) -> Service.Tally<B.Live>:
+  T.shift_on(~B.Live, ~B.step, ~Law.dial, x)
+
+def shifts(x: B.Live) -> {shift(x) == Service.Tally{T.work_on(~B.Live, ~B.step, ~Law.dial, x), T.nought(~B.Live, x), T.nought(~B.Live, x), B.step(x)} : Service.Tally<B.Live>}:
+  {==}
+
+def labour_of(q: Rate.Request) -> Rate.Rate:
+  Rate.per_tick(T.labour(T.wanted_of(q)))
+
+def shift_round(+x: B.Live, +i: Nat, +p: Nat) -> Service.Tally<B.Live>:
+  Service.lap(~B.Live, ~shift, 1n+p, Service.head(~B.Live, ~shift, i, x))
+
+def hard(+x: B.Live, +r: Rate.Rate, +n: Nat, +i: Nat, +p: Nat) -> Bool:
+  Service.enough(Rate.num(r), Rate.den(r), n, 1n+p, Service.silicon_of(B.Live, shift_round(x, i, p)))
+
+# After i ticks from x the state comes back every p + 1 ticks, and in that loop the
+# smelters do the labour of q. They may wait, so this also settles a request of
+# less than the full rate. Under Float a loop is millions of ticks long.
+def labouring(+x: B.Live, +q: Rate.Request, +n: Nat, +i: Nat, +p: Nat) -> Bool:
+  back(x, i, p) && hard(x, labour_of(q), n, i, p)
+
+law labouring_busy:
+  for +x: B.Live
+  for +q: Rate.Request
+  for +n: Nat
+  for +i: Nat
+  for +p: Nat
+  for +ok: M.Yes(labouring(x, q, n, i, p))
+  Law.busy(x, q, n)
+
+def labouring_busy(x, q, n, i, p, ok):
+  +r = {labour_of(q) : Rate.Rate}
+  Service.does_deliver(~B.Live, ~B.step, ~(y => T.work_on(~B.Live, ~B.step, ~Law.dial, y)), r, n, x, i, p, returns(x, i, p, M.left(back(x, i, p), hard(x, r, n, i, p), ok)),
+    Service.silicon_of(B.Live, Service.head(~B.Live, ~shift, i, x)), Service.silicon_of(B.Live, shift_round(x, i, p)),
+    u => Service.silicon_ok(~B.Live, ~B.step, ~(y => T.work_on(~B.Live, ~B.step, ~Law.dial, y)), ~(y => T.nought(~B.Live, y)), ~(y => T.nought(~B.Live, y)), ~shift, ~shifts, i, 1n+p, x),
+    M.right(back(x, i, p), hard(x, r, n, i, p), ok))
+
 # What a run shows about one luck, found by a program nobody has to trust: the
 # Nominal run repeats after i ticks with period p + 1, and c is a cover of the
-# Float run from tick w on.
+# Float run from tick w on. Or, where smelters wait, the Float run repeats after
+# j ticks with period r + 1.
 type Proof is Data:
   Proof{i: Nat, p: Nat, w: Nat, c: T.Cover<B.Live>}
+  Loops{i: Nat, p: Nat, j: Nat, r: Nat}
 
 # held: with the budgets of coal and sand, as Law.runs asks; without them, as
 # Law.keeps asks.
@@ -2590,6 +2632,8 @@ def proves(+held: Bool, +o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, 
   match f:
     case Proof{i, p, w, +c}:
       making(held, Law.start(o, B.Job{d, M.Nominal{}, l}), q, n, i, p) && (T.within_reach(q, T.smelters_of(B.Live, c), n) && quick(Law.start(o, B.Job{d, M.Float{}, l}), w, c))
+    case Loops{i, p, j, r}:
+      making(held, Law.start(o, B.Job{d, M.Nominal{}, l}), q, n, i, p) && labouring(Law.start(o, B.Job{d, M.Float{}, l}), q, n, j, r)
 
 def Fine(+held: Bool, +o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, +l: B.Luck) -> Type:
   Makes(held, Law.start(o, B.Job{d, M.Nominal{}, l}), q, n) & Law.busy(Law.start(o, B.Job{d, M.Float{}, l}), q, n)
@@ -2614,6 +2658,11 @@ def proves_fine(held, o, q, d, n, l, f, ok):
       +ok2 = {M.right(a, b && e, ok) : M.Yes(b && e)}
       (making_makes(held, Law.start(o, B.Job{d, M.Nominal{}, l}), q, n, i, p, M.left(a, b && e, ok)),
         quick_busy(Law.start(o, B.Job{d, M.Float{}, l}), q, n, w, c, M.left(b, e, ok2), M.right(b, e, ok2)))
+    case Loops{+i, +p, +j, +r}:
+      +a = {making(held, Law.start(o, B.Job{d, M.Nominal{}, l}), q, n, i, p) : Bool}
+      +b = {labouring(Law.start(o, B.Job{d, M.Float{}, l}), q, n, j, r) : Bool}
+      (making_makes(held, Law.start(o, B.Job{d, M.Nominal{}, l}), q, n, i, p, M.left(a, b, ok)),
+        labouring_busy(Law.start(o, B.Job{d, M.Float{}, l}), q, n, j, r, M.right(a, b, ok)))
 
 # ---- Every luck comes down to a finite list ----
 
@@ -3779,6 +3828,93 @@ law keeps_if:
 def keeps_if(o, q, d, n, all):
   all
 
+# ---- Smaller requests and more copies ----
+
+# What one copy does at rate r, n copies do at rate n r, and so at any less.
+def more(+n: Nat, +a: Nat, +d: Nat, +t: Nat, +m: Nat, +c: Nat,
+  +h: T.Le(Nat.mul(a, t), Nat.add(Nat.mul(Nat.mul(d, 1n), m), c))) ->
+    T.Le(Nat.mul(Nat.mul(n, a), t), Nat.add(Nat.mul(d, Nat.mul(n, m)), Nat.mul(n, c))):
+  +h2 = {(%A.mul_one(d) : T.Le(Nat.mul(a, t), Nat.add(Nat.mul(_, m), c))
+      h) : T.Le(Nat.mul(a, t), Nat.add(Nat.mul(d, m), c))}
+  %Equal.sym(Nat, Nat.mul(Nat.mul(n, a), t), Nat.mul(n, Nat.mul(a, t)), A.mul_assoc(n, a, t)) :
+    T.Le(_, Nat.add(Nat.mul(d, Nat.mul(n, m)), Nat.mul(n, c)))
+  %Rate.mul_left(n, d, m) : T.Le(Nat.mul(n, Nat.mul(a, t)), Nat.add(_, Nat.mul(n, c)))
+  %A.mul_add(n, Nat.mul(d, m), c) : T.Le(Nat.mul(n, Nat.mul(a, t)), _)
+  A.mul_le_mul_l(n, Nat.mul(a, t), Nat.add(Nat.mul(d, m), c), h2)
+
+def many_copies(~S: Data, ~step: S -> S, ~out: S -> Nat, r: Rate.Rate, +s: S, +n: Nat,
+  claim: C.sustained(~S, ~step, ~out, Rate.num(r), Nat.mul(Rate.den(r), 1n), s)) -> Service.delivers(~S, ~step, ~out, Rate.scale(n, r), s, n):
+  match r:
+    case Rate.Rate{+a, +e}:
+      (+c, all) = claim
+      (Nat.mul(n, c), +t =>
+        (%Equal.sym(Nat, Service.fleet_made(~S, ~step, ~out, t, Service.copies(S, n, s)), Nat.mul(n, C.made(~S, ~step, ~out, t, s)),
+           Service.copies_made(~S, ~step, ~out, t, n, s)) :
+           I.covers(Nat.mul(Nat.mul(n, a), t), Nat.add(Nat.mul(1n+e, _), Nat.mul(n, c)))
+         T.as_covers(Nat.mul(Nat.mul(n, a), t), Nat.add(Nat.mul(1n+e, Nat.mul(n, C.made(~S, ~step, ~out, t, s))), Nat.mul(n, c)),
+           more(n, a, 1n+e, t, C.made(~S, ~step, ~out, t, s), c,
+             T.as_le(Nat.mul(a, t), Nat.add(Nat.mul(Nat.mul(1n+e, 1n), C.made(~S, ~step, ~out, t, s)), c), all(t))))))
+
+def more_copies(~S: Data, ~step: S -> S, ~out: S -> Nat, +r: Rate.Rate, +s: S, +n: Nat,
+  claim: Service.delivers(~S, ~step, ~out, r, s, 1n)) -> Service.delivers(~S, ~step, ~out, Rate.scale(n, r), s, n):
+  many_copies(~S, ~step, ~out, r, s, n, Service.one_delivers(~S, ~step, ~out, r, s, 1n, claim))
+
+def tick_scale(+n: Nat, r: Rate.Rate) -> {Rate.per_tick(Rate.scale(n, r)) == Rate.scale(n, Rate.per_tick(r)) : Rate.Rate}:
+  match r:
+    case Rate.Rate{a, +p}:
+      {==}
+
+def labour_scale(+n: Nat, w: Rate.Rate) -> {T.labour(Rate.scale(n, w)) == Rate.scale(n, T.labour(w)) : Rate.Rate}:
+  match w:
+    case Rate.Rate{+a, +p}:
+      Equal.cong(Nat, Rate.Rate, x => Rate.Rate{x, p}, Nat.mul(40n, Nat.mul(n, a)), Nat.mul(n, Nat.mul(40n, a)), Rate.mul_left(40n, n, a))
+
+def delivers_more(+x: B.Live, +q: Rate.Request, +q2: Rate.Request, +n: Nat, +le: Rate.Le(T.wanted_of(q2), Rate.scale(n, T.wanted_of(q))),
+  claim: Law.delivers(x, q, 1n)) -> Law.delivers(x, q2, n):
+  +w = {T.wanted_of(q) : Rate.Rate}
+  +w2 = {T.wanted_of(q2) : Rate.Rate}
+  Service.delivers_less(~B.Live, ~B.step, ~B.silicon, Rate.scale(n, Rate.per_tick(w)), Rate.per_tick(w2), x, n,
+    (%tick_scale(n, w) : Rate.Le(Rate.per_tick(w2), _)
+     Service.per_tick_mono(w2, Rate.scale(n, w), le)),
+    more_copies(~B.Live, ~B.step, ~B.silicon, Rate.per_tick(w), x, n, claim))
+
+def busy_more(+x: B.Live, +q: Rate.Request, +q2: Rate.Request, +n: Nat, +le: Rate.Le(T.wanted_of(q2), Rate.scale(n, T.wanted_of(q))),
+  claim: Law.busy(x, q, 1n)) -> Law.busy(x, q2, n):
+  +w = {T.wanted_of(q) : Rate.Rate}
+  +w2 = {T.wanted_of(q2) : Rate.Rate}
+  Service.delivers_less(~B.Live, ~B.step, ~(y => T.work_on(~B.Live, ~B.step, ~Law.dial, y)), Rate.scale(n, Rate.per_tick(T.labour(w))), Rate.per_tick(T.labour(w2)), x, n,
+    (%tick_scale(n, T.labour(w)) : Rate.Le(Rate.per_tick(T.labour(w2)), _)
+     Service.per_tick_mono(T.labour(w2), Rate.scale(n, T.labour(w)),
+       (%labour_scale(n, w) : Rate.Le(T.labour(w2), _)
+        Rate.scale_mono(40n, w2, Rate.scale(n, w), le)))),
+    more_copies(~B.Live, ~B.step, ~(y => T.work_on(~B.Live, ~B.step, ~Law.dial, y)), Rate.per_tick(T.labour(w)), x, n, claim))
+
+def both_more(+x: B.Live, +y: B.Live, +q: Rate.Request, +q2: Rate.Request, +n: Nat, +le: Rate.Le(T.wanted_of(q2), Rate.scale(n, T.wanted_of(q))),
+  h: Law.delivers(x, q, 1n) & Law.busy(y, q, 1n)) -> Law.delivers(x, q2, n) & Law.busy(y, q2, n):
+  (a, b) = h
+  (delivers_more(x, q, q2, n, le, a), busy_more(y, q, q2, n, le, b))
+
+# One copy that keeps working at the rates rs for the request q shows it for n
+# copies and every request of at most n times q, for designs that differ in the
+# inlets' own rates only. With q the full rate of a print this settles every
+# request that the print serves, at the rates rs.
+law keeps_less:
+  for +o: Law.Order
+  for +q: Rate.Request
+  for +q2: Rate.Request
+  for +d: B.Design
+  for +d2: B.Design
+  for +n: Nat
+  for +rs: +List<Rate.Rate>
+  for +le: Rate.Le(T.wanted_of(q2), Rate.scale(n, T.wanted_of(q)))
+  for +same: {Law.supplied(d, rs) == Law.supplied(d2, rs) : B.Design}
+  for claim: keeps_at(o, q, d, 1n, rs)
+  keeps_at(o, q2, d2, n, rs)
+
+def keeps_less(o, q, q2, d, d2, n, rs, le, same, claim):
+  %same : @l:B.Luck -> Law.delivers(Law.start(o, B.Job{_, M.Nominal{}, l}), q2, n) & Law.busy(Law.start(o, B.Job{_, M.Float{}, l}), q2, n)
+  +l => both_more(Law.start(o, B.Job{Law.supplied(d, rs), M.Nominal{}, l}), Law.start(o, B.Job{Law.supplied(d, rs), M.Float{}, l}), q, q2, n, le, claim(l))
+
 # ---- Prints that stop ----
 
 # At the rates rs, which may be offered, and with the luck l, the Nominal run
@@ -3807,3 +3943,102 @@ def stops_fails(o, q, d, n, rs, l, i, p, ok):
   +x = {Law.start(o, B.Job{Law.supplied(d, rs), M.Nominal{}, l}) : B.Live}
   keeps => starving_stops(x, q, n, i, p, M.right(a, starving(x, q, n, i, p), ok),
     first_half(Law.delivers(x, q, n), Law.busy(Law.start(o, B.Job{Law.supplied(d, rs), M.Float{}, l}), q, n), keeps(rs, M.left(a, starving(x, q, n, i, p), ok), l)))
+
+# The Float run is back after p + 1 ticks and its smelters do less than the
+# labour of q.
+def slacking(+x: B.Live, +q: Rate.Request, +n: Nat, +i: Nat, +p: Nat) -> Bool:
+  back(x, i, p) && Bool.not(hard(x, labour_of(q), n, i, p))
+
+law slacking_stops:
+  for +x: B.Live
+  for +q: Rate.Request
+  for +n: Nat
+  for +i: Nat
+  for +p: Nat
+  for +ok: M.Yes(slacking(x, q, n, i, p))
+  Law.busy(x, q, n) -> Empty
+
+def slacking_stops(x, q, n, i, p, ok):
+  +r = {labour_of(q) : Rate.Rate}
+  +b = {hard(x, r, n, i, p) : Bool}
+  claim => Service.not_deliver(~B.Live, ~B.step, ~(y => T.work_on(~B.Live, ~B.step, ~Law.dial, y)), r, n, x, i, 1n+p, returns(x, i, p, M.left(back(x, i, p), Bool.not(b), ok)),
+    Service.silicon_of(B.Live, Service.head(~B.Live, ~shift, i, x)), Service.silicon_of(B.Live, shift_round(x, i, p)),
+    Service.silicon_ok(~B.Live, ~B.step, ~(y => T.work_on(~B.Live, ~B.step, ~Law.dial, y)), ~(y => T.nought(~B.Live, y)), ~(y => T.nought(~B.Live, y)), ~shift, ~shifts, i, 1n+p, x),
+    T.no_of(b, M.right(back(x, i, p), Bool.not(b), ok)), claim)
+
+# What shows that a start fails: the Nominal loop makes too little silicon, or
+# the Float loop does too little work.
+type Miss is Data:
+  Short{i: Nat, p: Nat}
+  Slack{j: Nat, r: Nat}
+
+def misses(+o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, +l: B.Luck, m: Miss) -> Bool:
+  match m:
+    case Short{i, p}:
+      starving(Law.start(o, B.Job{d, M.Nominal{}, l}), q, n, i, p)
+    case Slack{j, r}:
+      slacking(Law.start(o, B.Job{d, M.Float{}, l}), q, n, j, r)
+
+def second_half(-A: Type, -Z: Type, h: A & Z) -> Z:
+  (a, z) = h
+  z
+
+law misses_stops:
+  for +o: Law.Order
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  for +l: B.Luck
+  for m: Miss
+  for +ok: M.Yes(misses(o, q, d, n, l, m))
+  Law.delivers(Law.start(o, B.Job{d, M.Nominal{}, l}), q, n) & Law.busy(Law.start(o, B.Job{d, M.Float{}, l}), q, n) -> Empty
+
+def misses_stops(o, q, d, n, l, m, ok):
+  match m:
+    case Short{+i, +p}:
+      h => starving_stops(Law.start(o, B.Job{d, M.Nominal{}, l}), q, n, i, p, ok,
+        first_half(Law.delivers(Law.start(o, B.Job{d, M.Nominal{}, l}), q, n), Law.busy(Law.start(o, B.Job{d, M.Float{}, l}), q, n), h))
+    case Slack{+j, +r}:
+      h => slacking_stops(Law.start(o, B.Job{d, M.Float{}, l}), q, n, j, r, ok,
+        second_half(Law.delivers(Law.start(o, B.Job{d, M.Nominal{}, l}), q, n), Law.busy(Law.start(o, B.Job{d, M.Float{}, l}), q, n), h))
+
+def silicon_part(+x: B.Live, q: Rate.Request, +n: Nat, h: Law.serves(x, q, n)) -> Law.delivers(x, q, n):
+  match q:
+    case Rate.Request{+w, +c, +s}:
+      (a, z) = h
+      a
+
+# One bad start refutes Law.runs.
+law misses_runs:
+  for +o: Law.Order
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  for +l: B.Luck
+  for +m: Miss
+  for +ok: M.Yes(misses(o, q, d, n, l, m))
+  Law.runs(o, q, d, n) -> Empty
+
+def served_part(+x: B.Live, +y: B.Live, +q: Rate.Request, +n: Nat, h: Law.serves(x, q, n) & Law.busy(y, q, n)) -> Law.delivers(x, q, n) & Law.busy(y, q, n):
+  (a, b) = h
+  (silicon_part(x, q, n, a), b)
+
+def misses_runs(o, q, d, n, l, m, ok):
+  runs => misses_stops(o, q, d, n, l, m, ok,
+    served_part(Law.start(o, B.Job{d, M.Nominal{}, l}), Law.start(o, B.Job{d, M.Float{}, l}), q, n, runs(l)))
+
+# One bad start at rates on offer refutes Law.keeps.
+law misses_keeps:
+  for +o: Law.Order
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  for +rs: +List<Rate.Rate>
+  for +l: B.Luck
+  for +m: Miss
+  for +on: M.Yes(Law.offers(d, rs, M.split(q, Nat.sub(n, 1n))))
+  for +ok: M.Yes(misses(o, q, Law.supplied(d, rs), n, l, m))
+  Law.keeps(o, q, d, n) -> Empty
+
+def misses_keeps(o, q, d, n, rs, l, m, on, ok):
+  keeps => misses_stops(o, q, Law.supplied(d, rs), n, l, m, ok, keeps(rs, on, l))

@@ -2407,6 +2407,41 @@ def stops_by(r: Maybe<(Nat & Nat)>, +q: R.Request, +d: B.Design, +rs: +List<R.Ra
 def stops_at(+q: R.Request, +d: B.Design, +rs: +List<R.Rate>) -> Nat:
   stops_by(Rep.search(~B.Live, ~B.step, ~B.same_live, 20n, Law.start(Law.Filed{}, B.Job{Law.supplied(d, rs), M.Nominal{}, B.no_luck()})), q, d, rs)
 
+# With belts full of coal and sand, the 4x2 and the 6x2 also keep working for n
+# copies and every request of at most the full rate: one check settles them all.
+def full_belts(+r: R.Rate) -> +List<R.Rate>:
+  [r, r]
+
+def part_of(+w: R.Rate) -> R.Request:
+  R.Request{w, w, R.scale(2n, w)}
+
+def part_4x2(+w: R.Rate, +n: Nat, +le: R.Le(w, R.scale(n, R.Rate{3n, 1n})),
+  one: W.keeps_at(Law.Filed{}, D.p_4x2_ask(), D.p_4x2(), 1n, full_belts(R.Rate{4n, 0n}))) ->
+    W.keeps_at(Law.Filed{}, part_of(w), Law.supplied(D.p_4x2(), [w, R.scale(2n, w)]), n, full_belts(R.Rate{4n, 0n})):
+  W.keeps_less(Law.Filed{}, D.p_4x2_ask(), part_of(w), D.p_4x2(), Law.supplied(D.p_4x2(), [w, R.scale(2n, w)]), n, full_belts(R.Rate{4n, 0n}), le, {==}, one)
+
+def part_6x2(+w: R.Rate, +n: Nat, +le: R.Le(w, R.scale(n, R.Rate{3n, 0n})),
+  one: W.keeps_at(Law.Filed{}, D.p_k2_6x2_ask(), D.p_k2_6x2(), 1n, full_belts(R.Rate{11n, 0n}))) ->
+    W.keeps_at(Law.Filed{}, part_of(w), Law.supplied(D.p_k2_6x2(), [w, R.scale(2n, w)]), n, full_belts(R.Rate{11n, 0n})):
+  W.keeps_less(Law.Filed{}, D.p_k2_6x2_ask(), part_of(w), D.p_k2_6x2(), Law.supplied(D.p_k2_6x2(), [w, R.scale(2n, w)]), n, full_belts(R.Rate{11n, 0n}), le, {==}, one)
+
+def slack_by(r: Maybe<(Nat & Nat)>, +q: R.Request, +d: B.Design) -> Nat:
+  match r:
+    case Some{(j, p)}:
+      M.ones(W.misses(Law.Filed{}, q, d, 1n, B.no_luck(), W.Slack{j, p}))
+    case None{}:
+      9n
+
+# 1 if the Float run does too little work at the design's own rates.
+def slack_at(+q: R.Request, +d: B.Design) -> Nat:
+  slack_by(Rep.search(~B.Live, ~B.step, ~B.same_live, 20n, Law.start(Law.Filed{}, B.Job{d, M.Float{}, B.no_luck()})), q, d)
+
+# At half its rate a smelter waits. The 4x2 then repeats every 5,592,400 ticks
+# under Float, and does the labour of the request.
+def half_4x2() -> Nat:
+  M.ones(W.proves(True{}, Law.Filed{}, part_of(R.Rate{3n, 3n}), Law.supplied(D.p_4x2(), [R.Rate{3n, 3n}, R.Rate{3n, 1n}]), 1n, B.no_luck(),
+    W.Loops{148n, 79n, 228n, 5592399n}))
+
 def main() -> IO(Unit):
   do IO<Unit>:
     expect("4x2 keeps its smelter busy", 1n, works(1n, single(tenths(15n), tenths(30n))))
@@ -2444,4 +2479,6 @@ def main() -> IO(Unit):
     expect("any blocks: the 6x2 with full belts, every luck", 1n, keeps_with(D.p_k2_6x2_ask(), D.p_k2_6x2(), [R.Rate{11n, 0n}, R.Rate{11n, 0n}], 1200n))
     expect("any blocks: the 4x2 with a fifth more, every luck", 1n, keeps_with(D.p_4x2_ask(), D.p_4x2(), [R.Rate{9n, 4n}, R.Rate{18n, 4n}], 3000n))
     expect("any blocks: the 6x2 with a fifth more, every luck", 1n, keeps_with(D.p_k2_6x2_ask(), D.p_k2_6x2(), [R.Rate{18n, 4n}, R.Rate{36n, 4n}], 3000n))
+    expect("any blocks: the 4x2 at half its rate, one start", 1n, half_4x2())
     expect("any blocks: a coal belt beside a smelter stops at 2 percent more", 1n, stops_at(D.p_k2_cost126_ask(), D.p_k2_cost126(), [R.Rate{153n, 49n}, R.Rate{153n, 24n}]))
+    expect("any blocks: under Float as well", 1n, slack_at(D.p_k2_cost126_ask(), Law.supplied(D.p_k2_cost126(), [R.Rate{153n, 49n}, R.Rate{153n, 24n}])))

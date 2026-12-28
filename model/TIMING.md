@@ -88,7 +88,26 @@ of that file, with no exception. No block but the smelter reads a craft clock, a
 
 `quick_runs` is all this together, and `quick_runs_runs` proves that it implies `Law.runs(o, q, d, n)` for any update order o.
 The proof is not a test of a few orders. But the list grows as a product over the blocks: the 4x2 has 24 choices, the 6x2 has
-4 and the 4x3 has 576.
+4 and the 4x3 has 576. The 6x3 of the table has 103,680, because its underflow gates and its middle smelter have many
+neighbours. That is too many to run, so nothing is claimed for it.
+
+### Requests below the full rate
+
+`Law.busy` asks for the labour of the request. Below the full rate the smelters may wait, so a cover, which says that no
+smelter ever waits, is too strong when the supply is below full use too. Two things cover such requests:
+
+- `keeps_less`: if one copy keeps working at the supply rates rs for the full rate, then n copies do at rs for every request
+  of at most n times the full rate. So one check at full supply settles all requests of a row of the table at that supply.
+- `labouring` (`Loops` in a proof): the Float run repeats after j ticks every r + 1 ticks, and in that loop the smelters do
+  the labour of the request, waiting or not. `labouring_busy` proves that this is enough. At half its rate the 4x2 repeats
+  every 5,592,400 ticks: about a minute of compiled Bend, far too long for the kernel.
+
+A loop settles one request at one choice of rates. A row of the table serves infinitely many requests, each with its own
+inlet rates, and `Law.keeps` asks every rate from the request's use upward. That is still open. What is missing is
+a cover for states in which smelters wait: a version of `swap` for ticks that are not full work, and a stock of work done
+ahead for each state of the cover. Even that would settle one rate at a time. All rates at once needs an argument about how
+belts fill, for example that more supply never makes a smelter work less. That is not true of every print: k2-cost126
+stops because it gets more. So it would have to be proved for each print.
 
 ### More supply than is used (P11)
 
@@ -120,6 +139,10 @@ the theorem the claim follows, if one trusts the compiler. All are in `tests/mod
 | 4x2 (Blocks), all 24 starts | exact | `Law.runs`* | computed |
 | 4x2 (Blocks), all 24 starts | a fifth more; full belts | `keeps` at these rates | computed |
 | 6x2 (Blocks), all 4 starts | a fifth more; full belts | `keeps` at these rates | computed |
+| 4x2 (Blocks), all 24 starts | a full coal belt, exact sand; exact coal, a full sand belt | `keeps` at these rates* | computed |
+| 6x2 (Blocks), all 4 starts | exact | `Law.runs`* | computed |
+| 4x2 and 6x2 (Blocks), any request a row serves, any copies | full belts | `keeps` at these rates | kernel, from the check above |
+| 4x2 (Blocks), half the full rate, one start | exact for the request | makes and works enough | computed |
 | k2-cost126 (Blocks) | 2% more | `Law.keeps` is false | computed |
 
 The definition agrees with every real-game result that could be tested here. The 7x3 for k = 3 and the 3x9 for k = 4 have
