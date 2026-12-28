@@ -8398,3 +8398,174 @@ def back_walk(r: +List<Stop>, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs
           tile_do(List.get(&2, B.Tile, ground(tiles, ins, outs), i), ground(tiles, ins, outs), i, item, {==}, step_from(ground(tiles, ins, outs), item, b, a, h), Found(tiles, ins, outs, False{}, item, a), +t => +e => back_turn(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, h, c <> r2, lb,
             +eu => back_walk(Stop{i2, d2, n2} <> r2, tiles, ins, outs, al, item, b, t, eu, lb),
             +nb => +nv => tile_do(List.get(&2, B.Tile, ground(tiles, ins, outs), i2), ground(tiles, ins, outs), i2, item, {==}, step_from(ground(tiles, ins, outs), item, c, b, h2), Source(tiles, ins, outs, item, b), +t2 => +e2 => source_cons(tiles, ins, outs, al, item, b, t, e, i2, d2, n2, t2, e2, r2, lc, h2, +eu2 => back_walk(r2, tiles, ins, outs, al, item, c, t2, eu2, lc), nb, nv)), role(tiles, ins, outs, world(tiles, ins, outs, al), i, t, e)))
+
+# ---- The walk out to an outlet ----
+
+def low_at(xs: +List<B.Tile>, i: Nat, +ys: +List<B.Tile>, +t: B.Tile, +e: At(List.append(&2, B.Tile, xs, ys), i, t), +h: M.Yes(Nat.is_lt(i, B.tlen(xs)))) -> At(xs, i, t):
+  match xs i:
+    case Nil{} 0n:
+      Empty.absurd(At(Nil{}, 0n, t), M.clash(h))
+    case Nil{} 1n+j:
+      Empty.absurd(At(Nil{}, 1n+j, t), M.clash(h))
+    case Con{x, r} 0n:
+      e
+    case Con{x, +r} 1n+j:
+      low_at(r, j, ys, t, e, h)
+
+def no_feeds() -> +List<B.Feed>:
+  Nil{}
+
+# The stop after an outside block that is no sink.
+def Then(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +b: Stop) -> Type:
+  &i:Nat -> (&d:Game.Rot -> (&n:Nat -> (&t:B.Tile -> (At(ground(tiles, ins, outs), i, t) & (M.Yes(step(ground(tiles, ins, outs), M.Silicon{}, b, Stop{i, d, n})) &
+    (@e:At(B.shift(tiles), i, t) -> @c:M.Yes(calm(t, Stop{i, d, n})) -> Found(tiles, ins, outs, True{}, M.Silicon{}, Stop{i, d, n})))))))
+
+def Later(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +b: Stop, +t: B.Tile) -> Type:
+  @nv:{is_void(B.block_of(t)) == False{} : Bool} -> Then(tiles, ins, outs, b)
+
+def out_loop(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +ca: M.Yes(calm(ta, a)), +j: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), j, t), +c: M.Yes(calm(t, Stop{j, d, n})), +x: Nat, +y: Nat, +s: Game.Rot, +m: Nat, ps: Pushes(ta, x, y, G1{}),
+  h: FromBelt(t, ground(tiles, ins, outs), M.Silicon{}, m, j, Stop{j, d, n}, x, y, s), ih: @e:At(B.shift(tiles), j, t) -> @c:M.Yes(calm(t, Stop{j, d, n})) -> Found(tiles, ins, outs, True{}, M.Silicon{}, Stop{j, d, n})) -> Found(tiles, ins, outs, True{}, M.Silicon{}, a):
+  (g, r) = ps
+  (+k, o1) = r
+  (+oa, r2) = h
+  +o = {o1 : M.Yes(over_link(ta, port_cell(x, y)))}
+  +eg = {in_site(tiles, ins, outs, at_of(a), ta, ea) : At(ground(tiles, ins, outs), at_of(a), ta)}
+  +ij = {one_block(ground(tiles, ins, outs), at_of(a), j, ta, t, port_cell(x, y), eg, e, o, oa, world_apart(tiles, ins, outs, w)) : {at_of(a) == j : Nat}}
+  +tt = {same_tile(ground(tiles, ins, outs), at_of(a), j, ta, t, port_cell(x, y), eg, e, o, oa, world_apart(tiles, ins, outs, w)) : {ta == t : B.Tile}}
+  +av = {loop_same(tiles, ins, outs, w, x, y, at_of(a), ta, eg, a, {==}, ca, k, o, Stop{j, d, n}, t, e, c, oa) : {a == Stop{j, d, n} : Stop}}
+  (%Equal.sym(Stop, a, Stop{j, d, n}, av) : Found(tiles, ins, outs, True{}, M.Silicon{}, _)
+    ih((%ij : At(B.shift(tiles), _, t)
+      (%tt : At(B.shift(tiles), at_of(a), _)
+        ea)))(c))
+
+def belt_on(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, b: Stop, +k0: B.Block, +k: M.Yes(B.is_belt(k0)), +x: Nat, +y: Nat, +s: Game.Rot, +t: B.Tile, +j: Nat, +v: Stop, +h: M.Yes(hopped(in_tile(k0, x, y, s), t, ground(tiles, ins, outs), M.Silicon{}, b, j, v))) -> FromBelt(t, ground(tiles, ins, outs), M.Silicon{}, deep_of(b), j, v, x, y, s):
+  match b:
+    case Stop{+i, +d, +n}:
+      from_belt(k0, k, x, y, s, t, ground(tiles, ins, outs), M.Silicon{}, i, d, n, j, v, h)
+
+def out_belt(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +i: Nat, +d: Game.Rot, +n: Nat, +ta: B.Tile, +ea: At(B.shift(tiles), i, ta), +ca: M.Yes(calm(ta, Stop{i, d, n})), +b: Stop, +t: B.Tile, +e: At(ground(tiles, ins, outs), at_of(b), t), +hp: M.Yes(hopped(ta, t, ground(tiles, ins, outs), M.Silicon{}, Stop{i, d, n}, at_of(b), b)),
+  +n0: Nat, +p: P.Inlet, +ep: InAt(ins, n0, p), +k0: B.Block, +k: M.Yes(B.is_belt(k0)), +eq: {in_tile(k0, in_x(p), in_y(p), in_side(p)) == t : B.Tile}, h: Then(tiles, ins, outs, b)) -> Found(tiles, ins, outs, True{}, M.Silicon{}, Stop{i, d, n}):
+  (+j, z1) = h
+  (+d2, z2) = z1
+  (+n2, z3) = z2
+  (+t2, z4) = z3
+  (+e2, z5) = z4
+  (+h2, ih) = z5
+  +qe = {Equal.sym(B.Tile, in_tile(k0, in_x(p), in_y(p), in_side(p)), t, eq) : {t == in_tile(k0, in_x(p), in_y(p), in_side(p)) : B.Tile}}
+  +w = world(tiles, ins, outs, al)
+  out_loop(tiles, ins, outs, w, Stop{i, d, n}, ta, ea, ca, j, d2, n2, t2, e2, calm_step(ground(tiles, ins, outs), M.Silicon{}, b, Stop{j, d2, n2}, t2, e2, h2), in_x(p), in_y(p), in_side(p), deep_of(b),
+    push_of(tiles, ins, outs, w, i, d, n, ta, ea, M.Silicon{}, n0, p, ep, k0, k, b, (%qe : At(ground(tiles, ins, outs), at_of(b), _)
+      e), (%qe : M.Yes(hopped(ta, _, ground(tiles, ins, outs), M.Silicon{}, Stop{i, d, n}, at_of(b), b))
+        hp)), belt_on(tiles, ins, outs, b, k0, k, in_x(p), in_y(p), in_side(p), t2, j, Stop{j, d2, n2}, (%qe : M.Yes(hopped(_, t2, ground(tiles, ins, outs), M.Silicon{}, b, j, Stop{j, d2, n2}))
+          step_hop(ground(tiles, ins, outs), M.Silicon{}, b, Stop{j, d2, n2}, t, t2, e, e2, h2))), ih)
+
+def out_span(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(step(ground(tiles, ins, outs), M.Silicon{}, a, Stop{i, d, n})), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), +sp: M.Yes(is_span(B.block_of(t))), k: SpanIn(ins, t), th: Then(tiles, ins, outs, Stop{i, d, n})) -> Found(tiles, ins, outs, True{}, M.Silicon{}, a):
+  (+j, z1) = th
+  (+d2, z2) = z1
+  (+n2, z3) = z2
+  (+t2, z4) = z3
+  (+e2, z5) = z4
+  (+h2, ih) = z5
+  +lt = {span_in_own(tiles, ins, outs, al, t, k, M.Silicon{}, i, e, nb, d, n, j, Stop{j, d2, n2}, t2, e2, {==}, step_hop(ground(tiles, ins, outs), M.Silicon{}, Stop{i, d, n}, Stop{j, d2, n2}, t, t2, e, e2, h2)) : M.Yes(Nat.is_lt(j, B.tlen(B.shift(tiles))))}
+  found_cons(tiles, ins, outs, True{}, M.Silicon{}, a, Stop{i, d, n}, own_stay(tiles, ins, outs, a, ta, ea), h, found_cons(tiles, ins, outs, True{}, M.Silicon{}, Stop{i, d, n}, Stop{j, d2, n2}, span_stay(tiles, ins, outs, i, d, n, t, e, sp), h2,
+    ih(low_at(B.shift(tiles), j, rim_of(tiles, ins, outs), t2, e2, lt))(calm_step(ground(tiles, ins, outs), M.Silicon{}, Stop{i, d, n}, Stop{j, d2, n2}, t2, e2, h2))))
+
+# Silicon that is handed to the outside of an outlet leaves the print there.
+def out_done(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +i: Nat, +d: Game.Rot, +n: Nat, +ta: B.Tile, +ea: At(B.shift(tiles), i, ta), +n0: Nat, +o: P.Outlet, +eo: OutAt(outs, n0, o), h: Lets(ta, ground(tiles, ins, outs), M.Silicon{}, i, d, out_x(o), out_y(o), out_side(o))) -> Found(tiles, ins, outs, True{}, M.Silicon{}, Stop{i, d, n}):
+  (+g, v) = h
+  found_one(tiles, ins, outs, True{}, M.Silicon{}, Stop{i, d, n}, own_stay(tiles, ins, outs, Stop{i, d, n}, ta, ea), leaves_from(outs, n0, o, ground(tiles, ins, outs), Stop{i, d, n}, eo,
+    (%Equal.sym(Maybe<&2, B.Spot>, find_at(ground(tiles, ins, outs), port_cell(out_x(o), out_y(o)), 0n), Some{B.Spot{i, ta}}, found_at(ground(tiles, ins, outs), i, ta, port_cell(out_x(o), out_y(o)), in_site(tiles, ins, outs, i, ta, ea), v, world_apart(tiles, ins, outs, w))) : M.Yes(let_out(_, ground(tiles, ins, outs), out_side(o), Stop{i, d, n}))
+      M.joined(Nat.is_eq(i, i), gives(ta, ground(tiles, ins, outs), i, d, out_side(o), M.Silicon{}), nat_same(i), g))))
+
+def out_at(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +i: Nat, +d: Game.Rot, +n: Nat, +ta: B.Tile, +ea: At(B.shift(tiles), i, ta), +n0: Nat, +o: P.Outlet, +eo: OutAt(outs, n0, o), +g: Gap, +b0: B.Block, +one: {B.size(b0) == 1n : Nat}, +nu: M.Yes(Bool.not(is_unloader(b0))), +ns: {is_span(b0) == False{} : Bool}, +b: Stop, +t: B.Tile, +e: At(ground(tiles, ins, outs), at_of(b), t),
+  +hp: M.Yes(hopped(ta, t, ground(tiles, ins, outs), M.Silicon{}, Stop{i, d, n}, at_of(b), b)), +qe: {t == B.outside(b0, spot_out(out_x(o), out_y(o), out_side(o), g), out_side(o), None{}) : B.Tile}) -> Found(tiles, ins, outs, True{}, M.Silicon{}, Stop{i, d, n}):
+  +q = {B.outside(b0, spot_out(out_x(o), out_y(o), out_side(o), g), out_side(o), None{}) : B.Tile}
+  out_done(tiles, ins, outs, w, i, d, n, ta, ea, n0, o, eo, let_go(tiles, ground(tiles, ins, outs), i, ta, ea, out_x(o), out_y(o), out_side(o), g, b0, out_side(o), one, nu, M.Silicon{}, d, looks(tiles, ins, outs, out_x(o), out_y(o), out_side(o), stand_out(tiles, ins, outs, w, n0, o, eo)),
+    touch_ways(ta, q, ground(tiles, ins, outs), M.Silicon{}, i, d, n, at_of(b), b, (%qe : At(ground(tiles, ins, outs), at_of(b), _)
+      e), {==}, (%Equal.sym(B.Block, B.block_of(q), b0, outside_block(spot_out(out_x(o), out_y(o), out_side(o), g), b0, out_side(o), None{})) : {is_span(_) == False{} : Bool}
+        ns), (%qe : M.Yes(hopped(ta, _, ground(tiles, ins, outs), M.Silicon{}, Stop{i, d, n}, at_of(b), b))
+      hp))))
+
+def out_belt_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +i: Nat, +d: Game.Rot, +n: Nat, +ta: B.Tile, +ea: At(B.shift(tiles), i, ta), +ca: M.Yes(calm(ta, Stop{i, d, n})), +b: Stop, +t: B.Tile, +e: At(ground(tiles, ins, outs), at_of(b), t), +hp: M.Yes(hopped(ta, t, ground(tiles, ins, outs), M.Silicon{}, Stop{i, d, n}, at_of(b), b)),
+  +n0: Nat, +p: P.Inlet, +ep: InAt(ins, n0, p), +k0: B.Block, +k: M.Yes(B.is_belt(k0)), +eq: {in_tile(k0, in_x(p), in_y(p), in_side(p)) == t : B.Tile}, nx: Later(tiles, ins, outs, b, t)) -> Found(tiles, ins, outs, True{}, M.Silicon{}, Stop{i, d, n}):
+  out_belt(tiles, ins, outs, al, i, d, n, ta, ea, ca, b, t, e, hp, n0, p, ep, k0, k, eq, nx(in_solid(k0, k, in_x(p), in_y(p), in_side(p), t, eq)))
+
+def out_span_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(step(ground(tiles, ins, outs), M.Silicon{}, a, Stop{i, d, n})), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)),
+  +n0: Nat, +p: P.Inlet, +ep: InAt(ins, n0, p), +b: B.Block, +k: M.Yes(is_span(b)), +eq: {far_tile(b, in_x(p), in_y(p), in_side(p)) == t : B.Tile}, nx: Later(tiles, ins, outs, Stop{i, d, n}, t)) -> Found(tiles, ins, outs, True{}, M.Silicon{}, a):
+  out_span(tiles, ins, outs, al, a, ta, ea, i, d, n, t, e, h, nb, far_spans(b, k, in_x(p), in_y(p), in_side(p), t, eq), (n0, (p, (ep, (b, (k, eq))))), nx(far_solid(b, k, in_x(p), in_y(p), in_side(p), t, eq)))
+
+def out_side_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +i: Nat, +d: Game.Rot, +n: Nat, +ta: B.Tile, +ea: At(B.shift(tiles), i, ta), +ca: M.Yes(calm(ta, Stop{i, d, n})), +j: Nat, +d2: Game.Rot, +n2: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), j, t), +h: M.Yes(step(ground(tiles, ins, outs), M.Silicon{}, Stop{i, d, n}, Stop{j, d2, n2})),
+  +hp: M.Yes(hopped(ta, t, ground(tiles, ins, outs), M.Silicon{}, Stop{i, d, n}, j, Stop{j, d2, n2})), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), j)), nx: Later(tiles, ins, outs, Stop{j, d2, n2}, t), x: BeltIn(ins, t) | (SpanIn(ins, t) | BeltOut(outs, ground(tiles, ins, outs), t))) -> Found(tiles, ins, outs, True{}, M.Silicon{}, Stop{i, d, n}):
+  match x:
+    case Inl{z}:
+      (+n0, z1) = z
+      (+p, z2) = z1
+      (+ep, z3) = z2
+      (+b, z4) = z3
+      (+k, z5) = z4
+      out_belt_go(tiles, ins, outs, al, i, d, n, ta, ea, ca, Stop{j, d2, n2}, t, e, hp, n0, p, ep, b, k, z5, nx)
+    case Inr{Inl{z}}:
+      (+n0, z1) = z
+      (+p, z2) = z1
+      (+ep, z3) = z2
+      (+b, z4) = z3
+      (+k, z5) = z4
+      out_span_go(tiles, ins, outs, al, Stop{i, d, n}, ta, ea, j, d2, n2, t, e, h, nb, n0, p, ep, b, k, z5, nx)
+    case Inr{Inr{z}}:
+      (+n0, z1) = z
+      (+o, z2) = z1
+      (+eo, z3) = z2
+      (+eq, z4) = z3
+      out_at(tiles, ins, outs, world(tiles, ins, outs, al), i, d, n, ta, ea, n0, o, eo, G1{}, B.Conveyor{}, {==}, {==}, {==}, Stop{j, d2, n2}, t, e, hp, Equal.trans(B.Tile, t, out_tile(o), B.outside(B.Conveyor{}, spot_out(out_x(o), out_y(o), out_side(o), G1{}), out_side(o), None{}), Equal.sym(B.Tile, out_tile(o), t, eq), out_same(o)))
+
+def out_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +i: Nat, +d: Game.Rot, +n: Nat, +ta: B.Tile, +ea: At(B.shift(tiles), i, ta), +ca: M.Yes(calm(ta, Stop{i, d, n})), +j: Nat, +d2: Game.Rot, +n2: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), j, t), +h: M.Yes(step(ground(tiles, ins, outs), M.Silicon{}, Stop{i, d, n}, Stop{j, d2, n2})),
+  +hp: M.Yes(hopped(ta, t, ground(tiles, ins, outs), M.Silicon{}, Stop{i, d, n}, j, Stop{j, d2, n2})), ih: @e:At(B.shift(tiles), j, t) -> @c:M.Yes(calm(t, Stop{j, d2, n2})) -> Found(tiles, ins, outs, True{}, M.Silicon{}, Stop{j, d2, n2}), nx: Later(tiles, ins, outs, Stop{j, d2, n2}, t), x: Role(tiles, ins, outs, j, t)) -> Found(tiles, ins, outs, True{}, M.Silicon{}, Stop{i, d, n}):
+  match x:
+    case Inl{z}:
+      (eu, lt) = z
+      found_cons(tiles, ins, outs, True{}, M.Silicon{}, Stop{i, d, n}, Stop{j, d2, n2}, own_stay(tiles, ins, outs, Stop{i, d, n}, ta, ea), h, ih(eu)(calm_step(ground(tiles, ins, outs), M.Silicon{}, Stop{i, d, n}, Stop{j, d2, n2}, t, e, h)))
+    case Inr{Inl{z}}:
+      (lo, k) = z
+      out_side_go(tiles, ins, outs, al, i, d, n, ta, ea, ca, j, d2, n2, t, e, h, hp, both_a(M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), j)), M.Yes(Nat.is_lt(j, low(tiles, ins, outs))), lo), nx, k)
+    case Inr{Inr{Inl{z}}}:
+      (hj, k) = z
+      Empty.absurd(Found(tiles, ins, outs, True{}, M.Silicon{}, Stop{i, d, n}), own_supply(tiles, ins, outs, world(tiles, ins, outs, al), i, ta, ea, t, k, M.Silicon{}, d, n, j, Stop{j, d2, n2}, e, {==}, hp))
+    case Inr{Inr{Inr{z}}}:
+      (+n0, z1) = z
+      (+o, z2) = z1
+      (+g, z3) = z2
+      (+eo, eq) = z3
+      out_at(tiles, ins, outs, world(tiles, ins, outs, al), i, d, n, ta, ea, n0, o, eo, g, B.Void{}, {==}, {==}, {==}, Stop{j, d2, n2}, t, e, hp, Equal.trans(B.Tile, t, void_tile(o, g), B.outside(B.Void{}, spot_out(out_x(o), out_y(o), out_side(o), g), out_side(o), None{}), Equal.sym(B.Tile, void_tile(o, g), t, eq), void_same(o, g)))
+
+def ends_void(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +b: Stop, +t: B.Tile, +e: At(ground(tiles, ins, outs), at_of(b), t), +l: Lives(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, b, Nil{})) -> M.Yes(is_void(B.block_of(t))):
+  (%e : M.Yes(void_at(_))
+    l)
+
+def out_end(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +l: Lives(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, a, Nil{})) -> Found(tiles, ins, outs, True{}, M.Silicon{}, a):
+  Empty.absurd(Found(tiles, ins, outs, True{}, M.Silicon{}, a), own_sink(tiles, ins, outs, world(tiles, ins, outs, al), at_of(a), ta, ea, ends_void(tiles, ins, outs, a, ta, in_site(tiles, ins, outs, at_of(a), ta, ea), l)))
+
+# A trail of silicon gives a list from a to an outlet.
+def out_walk(r: +List<Stop>, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +i: Nat, +d: Game.Rot, +n: Nat, +ta: B.Tile, +ea: At(B.shift(tiles), i, ta), +ca: M.Yes(calm(ta, Stop{i, d, n})), +l: Lives(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, Stop{i, d, n}, r)) -> Found(tiles, ins, outs, True{}, M.Silicon{}, Stop{i, d, n}):
+  match r:
+    case Nil{}:
+      out_end(tiles, ins, outs, al, Stop{i, d, n}, ta, ea, l)
+    case Con{Stop{+j, +d2, +n2}, r1}:
+      match r1:
+        case Nil{}:
+          +a = {Stop{i, d, n} : Stop}
+          +b = {Stop{j, d2, n2} : Stop}
+          +h = {live_step(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, a, b, Nil{}, l) : M.Yes(step(ground(tiles, ins, outs), M.Silicon{}, a, b))}
+          +lb = {live_rest(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, a, b, Nil{}, l) : Lives(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, b, Nil{})}
+          tile_do(List.get(&2, B.Tile, ground(tiles, ins, outs), j), ground(tiles, ins, outs), j, M.Silicon{}, {==}, step_into(ground(tiles, ins, outs), M.Silicon{}, a, b, h), Found(tiles, ins, outs, True{}, M.Silicon{}, a), +t => +e => out_go(tiles, ins, outs, al, i, d, n, ta, ea, ca, j, d2, n2, t, e, h, step_hop(ground(tiles, ins, outs), M.Silicon{}, a, b, ta, t, in_site(tiles, ins, outs, i, ta, ea), e, h),
+            +eu => c => out_end(tiles, ins, outs, al, b, t, eu, lb), +nv => Empty.absurd(Then(tiles, ins, outs, b), not_void(is_void(B.block_of(t)), nv, ends_void(tiles, ins, outs, b, t, e, lb))), role(tiles, ins, outs, world(tiles, ins, outs, al), j, t, e)))
+        case Con{Stop{+j2, +d3, +n3}, +r2}:
+          +a = {Stop{i, d, n} : Stop}
+          +b = {Stop{j, d2, n2} : Stop}
+          +c = {Stop{j2, d3, n3} : Stop}
+          +h = {live_step(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, a, b, c <> r2, l) : M.Yes(step(ground(tiles, ins, outs), M.Silicon{}, a, b))}
+          +lb = {live_rest(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, a, b, c <> r2, l) : Lives(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, b, c <> r2)}
+          +h2 = {live_step(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, b, c, r2, lb) : M.Yes(step(ground(tiles, ins, outs), M.Silicon{}, b, c))}
+          +lc = {live_rest(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, b, c, r2, lb) : Lives(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, c, r2)}
+          tile_do(List.get(&2, B.Tile, ground(tiles, ins, outs), j), ground(tiles, ins, outs), j, M.Silicon{}, {==}, step_into(ground(tiles, ins, outs), M.Silicon{}, a, b, h), Found(tiles, ins, outs, True{}, M.Silicon{}, a), +t => +e => out_go(tiles, ins, outs, al, i, d, n, ta, ea, ca, j, d2, n2, t, e, h, step_hop(ground(tiles, ins, outs), M.Silicon{}, a, b, ta, t, in_site(tiles, ins, outs, i, ta, ea), e, h),
+            +eu => +cb => out_walk(Stop{j2, d3, n3} <> r2, tiles, ins, outs, al, j, d2, n2, t, eu, cb, lb),
+            +nv => tile_do(List.get(&2, B.Tile, ground(tiles, ins, outs), j2), ground(tiles, ins, outs), j2, M.Silicon{}, {==}, step_into(ground(tiles, ins, outs), M.Silicon{}, b, c, h2), Then(tiles, ins, outs, b), +t2 => +e2 => (j2, (d3, (n3, (t2, (e2, (h2, +eu2 => +cc => out_walk(r2, tiles, ins, outs, al, j2, d3, n3, t2, eu2, cc, lc)))))))), role(tiles, ins, outs, world(tiles, ins, outs, al), j, t, e)))
