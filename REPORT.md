@@ -1,4 +1,4 @@
-FINISHED: session "final", branch claude/bend-final
+INTERIM: session "final", branch claude/bend-final
 
 New: model/Final.bend, tests/model/final.bend. model/Law.bend is the shared text. model/Blocks.bend and
 tests/model/blocks.bend are 95673f1, unchanged. Each of the five prints ALL PROOFS CHECK with --verdict.
@@ -40,16 +40,15 @@ tests/model/blocks.bend are 95673f1, unchanged. Each of the five prints ALL PROO
 - `best_stretched`: as before, also assuming that 9 smelters cover at least 42 tiles.
 - `best_loose`: Works = L.works, limit 4m+1+ceil((m+1)/14) (one tile may be every port; unproved), table per request.
 ## Which answer for K smelters. Score = area x copies x 1.2^(copies-1); y = best known print, x = lower limit
-K=1..10 (first three limits; stretched 8, 9) are kernel-checked; the rest is F.grade run compiled. All 150 rows of the
-searched, stretched, counted and 14x4 tables agree with a separate brute force over all pairs in exact fractions.
+K=1..10 (first three limits; stretched 8, 9) are kernel-checked; the rest is F.grade run compiled. All 90 rows of the
+searched, stretched and counted tables agree with a separate brute force over all pairs in exact fractions.
 Searched: certain for K = 1 2 3 4 5 7 (8 12 18 24 28 40); gap K=6 32..35, K=8 40..45 (stretched 42..45), K=9 40..54
 (stretched 42..54), K=10 44..60. Counted alone: certain K = 1, 2; gap 3: 16..18, 4: 20..24, 5: 24..28, 6: 28..35,
 7: 32..40, 8: 36..45, 9: 40..54, 10: 44..60. From K = 11 all three limits give the same gaps (x is one big print):
 11: 48..84, 12: 52..84, 13: 56..96, 14: 61..96, 15: 65..108, 16: 69..108, 17: 73..129.6, 18: 77..129.6, 19: 81..144,
 20: 85..144, 21: 89..172.8, 22: 93..194.4, 23: 97..194.4, 24: 101..194.4, 25: 105..233.28, 26: 109..233.28,
 27: 113..233.28, 28: 118..259.2, 29: 122..259.2, 30: 126..259.2.
-With the 14x4 print for k = 10 (`wide_prints`; each copy's coal and sand share above 30/s) y is 56 at 10, 134.4 at 19-20 and
-241.92 at 28-30. `best_loose` is a gap for every K, with x two tiles lower than counted (K=1: 6..8, K=2: 10..12).
+`best_loose` is a gap for every K, with x two tiles lower than counted (K=1: 6..8, K=2: 10..12).
 ## Gaps and notes
 - No print is proved to meet L.works here, and none of the areas is measured from a design: Serves asks for both.
 - model/Best.bend does not check at 3ae7401: it calls Objective.no_worse with 4 arguments, the new one takes 6. So `Enough`,

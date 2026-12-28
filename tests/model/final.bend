@@ -251,9 +251,9 @@ def counted_10() -> {F.grade(~F.counted, F.prints(), 10n) ==
     F.Grade{False{}, 10n, F.Plan{60n, 1n}, F.Plan{44n, 1n}} : F.Grade}:
   {==}
 
-# Law.works as it stands, with two inlets an item allowed.
-def loose_1() -> {F.grade(~F.bare, F.wide_prints(), 1n) == F.Grade{False{}, 1n, F.Plan{8n, 1n}, F.Plan{6n, 1n}} : F.Grade}:
+# Law.works as it stands: one tile may be all the ports.
+def loose_1() -> {F.grade(~F.bare, F.prints(), 1n) == F.Grade{False{}, 1n, F.Plan{8n, 1n}, F.Plan{6n, 1n}} : F.Grade}:
   {==}
 
-def loose_10() -> {F.grade(~F.bare, F.wide_prints(), 10n) == F.Grade{False{}, 10n, F.Plan{56n, 1n}, F.Plan{42n, 1n}} : F.Grade}:
+def loose_10() -> {F.grade(~F.bare, F.prints(), 10n) == F.Grade{False{}, 10n, F.Plan{60n, 1n}, F.Plan{42n, 1n}} : F.Grade}:
   {==}

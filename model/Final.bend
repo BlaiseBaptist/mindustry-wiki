@@ -1153,9 +1153,12 @@ def dry_legal(+d: B.Design, +w: R.Rate, +c: R.Rate, +s: R.Rate, +k: Nat, no: Yes
     ok: Yes(B.legal(d, M.split(R.Request{w, c, s}, k)))) -> Empty:
   dry_inlets(d, c, s, k, no, legal_inlets(d, M.share(w, k), M.share(c, k), M.share(s, k), ok))
 
-def legal_of(-q: R.Request, -d: B.Design, -n: Nat, w: L.works(q, d, n)) -> Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))):
+def legal_of1(-q: R.Request, -d: B.Design, -n: Nat, w: L.works1(q, d, n)) -> Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))):
   (ok, rest) = w
   ok
+
+def legal_of(+q: R.Request, +d: B.Design, +n: Nat, w: L.works(q, d, n)) -> Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))):
+  legal_of1(q, d, n, L.works_works1(q, d, n, w))
 
 # A print needs an inlet for coal and one for sand, so without a supply of
 # either nothing is allowed, even when no silicon is wanted. No assumption.
@@ -1575,16 +1578,10 @@ def bare_rises(m: Nat) -> Yes(Nat.is_le(bare(m), bare(1n+m))):
     A.add_le_add_r(Nat.mul(4n, k), Nat.mul(4n, 1n+k), 1n, A.mul_le_mul_l(4n, k, 1n+k, A.le_succ(k))),
     ceil_rises(1n+k, 13n))
 
-# The best prints known for 1 to 10 smelters with one inlet an item.
+# The best prints known for 1 to 10 smelters.
 def prints() -> +List<Row>:
   [row(1n, 8n), row(2n, 12n), row(3n, 18n), row(4n, 24n), row(5n, 28n), row(6n, 35n), row(7n, 40n), row(8n, 45n),
     row(9n, 54n), row(10n, 60n)]
-
-# Where a copy may have two inlets an item, 14 by 4 holds 10 smelters. Law.works
-# allows that when each copy's share of coal and of sand is above 30 a second.
-def wide_prints() -> +List<Row>:
-  [row(1n, 8n), row(2n, 12n), row(3n, 18n), row(4n, 24n), row(5n, 28n), row(6n, 35n), row(7n, 40n), row(8n, 45n),
-    row(9n, 54n), row(10n, 56n)]
 
 # The answer with the counting law, for rivals with separate port tiles.
 law best_counted:
