@@ -598,3 +598,501 @@ def Chains(+q: Rate.Request, +d: B.Design, +n: Nat) -> Type:
 # What this file is to prove.
 def Goal() -> Type:
   @q:Rate.Request -> @d:B.Design -> @n:Nat -> L.works(q, d, n) -> Chains(q, d, n)
+
+# ---- The search finds only trails, and misses none ----
+
+def or_do(a: Bool, -b: Bool, -Z: Type, h: M.Yes(a || b), f: M.Yes(a) -> Z, g: M.Yes(b) -> Z) -> Z:
+  match a:
+    case True{}:
+      f({==})
+    case False{}:
+      g(h)
+
+def or_l(a: Bool, -b: Bool, h: M.Yes(a)) -> M.Yes(a || b):
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd(M.Yes(b), M.clash(h))
+
+def or_r(a: Bool, -b: Bool, h: M.Yes(b)) -> M.Yes(a || b):
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      h
+
+def not_both(-b: Bool, x: M.Yes(b), y: M.Yes(Bool.not(b))) -> Empty:
+  M.clash((%x : M.Yes(Bool.not(_))
+    y))
+
+def rot_true(d: Game.Rot, e: Game.Rot, h: M.Yes(P.same_rot(d, e))) -> {d == e : Game.Rot}:
+  match d e:
+    case Game.East{} Game.East{}:
+      {==}
+    case Game.North{} Game.North{}:
+      {==}
+    case Game.West{} Game.West{}:
+      {==}
+    case Game.South{} Game.South{}:
+      {==}
+    case Game.East{} Game.North{}:
+      Empty.absurd({Game.East{} == Game.North{} : Game.Rot}, M.clash(h))
+    case Game.East{} Game.West{}:
+      Empty.absurd({Game.East{} == Game.West{} : Game.Rot}, M.clash(h))
+    case Game.East{} Game.South{}:
+      Empty.absurd({Game.East{} == Game.South{} : Game.Rot}, M.clash(h))
+    case Game.North{} Game.East{}:
+      Empty.absurd({Game.North{} == Game.East{} : Game.Rot}, M.clash(h))
+    case Game.North{} Game.West{}:
+      Empty.absurd({Game.North{} == Game.West{} : Game.Rot}, M.clash(h))
+    case Game.North{} Game.South{}:
+      Empty.absurd({Game.North{} == Game.South{} : Game.Rot}, M.clash(h))
+    case Game.West{} Game.East{}:
+      Empty.absurd({Game.West{} == Game.East{} : Game.Rot}, M.clash(h))
+    case Game.West{} Game.North{}:
+      Empty.absurd({Game.West{} == Game.North{} : Game.Rot}, M.clash(h))
+    case Game.West{} Game.South{}:
+      Empty.absurd({Game.West{} == Game.South{} : Game.Rot}, M.clash(h))
+    case Game.South{} Game.East{}:
+      Empty.absurd({Game.South{} == Game.East{} : Game.Rot}, M.clash(h))
+    case Game.South{} Game.North{}:
+      Empty.absurd({Game.South{} == Game.North{} : Game.Rot}, M.clash(h))
+    case Game.South{} Game.West{}:
+      Empty.absurd({Game.South{} == Game.West{} : Game.Rot}, M.clash(h))
+
+def nat_true(a: Nat, b: Nat, h: M.Yes(Nat.is_eq(a, b))) -> {a == b : Nat}:
+  match a b:
+    case 0n 0n:
+      {==}
+    case 0n 1n+q:
+      Empty.absurd({0n == 1n+q : Nat}, M.clash(h))
+    case 1n+p 0n:
+      Empty.absurd({1n+p == 0n : Nat}, M.clash(h))
+    case 1n++p 1n++q:
+      Equal.cong(Nat, Nat, n => 1n+n, p, q, nat_true(p, q, h))
+
+def nat_same(a: Nat) -> M.Yes(Nat.is_eq(a, a)):
+  match a:
+    case 0n:
+      {==}
+    case 1n+p:
+      nat_same(p)
+
+def stop_true(a: Stop, b: Stop, +h: M.Yes(same_stop(a, b))) -> {a == b : Stop}:
+  match a b:
+    case Stop{+i, +d, +n} Stop{+j, +e, +m}:
+      +r = {M.right(Nat.is_eq(i, j), P.same_rot(d, e) && Nat.is_eq(n, m), h) : M.Yes(P.same_rot(d, e) && Nat.is_eq(n, m))}
+      %nat_true(i, j, M.left(Nat.is_eq(i, j), P.same_rot(d, e) && Nat.is_eq(n, m), h)) : {Stop{i, d, n} == Stop{_, e, m} : Stop}
+      %rot_true(d, e, M.left(P.same_rot(d, e), Nat.is_eq(n, m), r)) : {Stop{i, d, n} == Stop{i, _, m} : Stop}
+      %nat_true(n, m, M.right(P.same_rot(d, e), Nat.is_eq(n, m), r)) : {Stop{i, d, n} == Stop{i, d, _} : Stop}
+      {==}
+
+def stop_same(a: Stop) -> M.Yes(same_stop(a, a)):
+  match a:
+    case Stop{+i, +d, +n}:
+      M.joined(Nat.is_eq(i, i), P.same_rot(d, d) && Nat.is_eq(n, n), nat_same(i), M.joined(P.same_rot(d, d), Nat.is_eq(n, n), H.same_rot_self(d), nat_same(n)))
+
+def mem(bs: +List<Stop>, +v: Stop) -> Bool:
+  match bs:
+    case Nil{}:
+      False{}
+    case Con{b, r}:
+      same_stop(b, v) || mem(r, v)
+
+def start_at(a: Maybe<&2, Stop>, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item) -> Bool:
+  match a:
+    case None{}:
+      False{}
+    case Some{a}:
+      start(on, fs, ts, item, a)
+
+# A route, that ends at a start.
+def sound(t: Trail, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item) -> Bool:
+  match t:
+    case Trail{+h, +r}:
+      route(h <> r, on, ts, item) && start_at(last(h <> r), on, fs, ts, item)
+
+def all_sound(xs: +List<Trail>, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{t, r}:
+      sound(t, on, fs, ts, item) && all_sound(r, on, fs, ts, item)
+
+def sound_opt(t: Maybe<&2, Trail>, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item) -> Bool:
+  match t:
+    case None{}:
+      True{}
+    case Some{t}:
+      sound(t, on, fs, ts, item)
+
+def new_of(s: Sieve) -> +List<Trail>:
+  match s:
+    case Sieve{new, rest}:
+      new
+
+def rest_of(s: Sieve) -> +List<Stop>:
+  match s:
+    case Sieve{new, rest}:
+      rest
+
+def hit_sound(yes: Bool, +b: Stop, +h: Stop, +r: +List<Stop>, more: @u:Unit -> Maybe<&2, Trail>, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item,
+  +e: {along(on, ts, item, b, h) == yes : Bool}, +s: M.Yes(sound(Trail{h, r}, on, fs, ts, item)), k: M.Yes(sound_opt(more(Unit{}), on, fs, ts, item))) ->
+    M.Yes(sound_opt(hit_if(yes, Trail{b, h <> r}, more), on, fs, ts, item)):
+  match yes:
+    case True{}:
+      M.joined(along(on, ts, item, b, h) && route(h <> r, on, ts, item), start_at(last(h <> r), on, fs, ts, item),
+        M.joined(along(on, ts, item, b, h), route(h <> r, on, ts, item), e, M.left(route(h <> r, on, ts, item), start_at(last(h <> r), on, fs, ts, item), s)),
+        M.right(route(h <> r, on, ts, item), start_at(last(h <> r), on, fs, ts, item), s))
+    case False{}:
+      k
+
+def hits_sound(front: +List<Trail>, +b: Stop, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +s: M.Yes(all_sound(front, on, fs, ts, item))) ->
+    M.Yes(sound_opt(hit(front, b, on, ts, item), on, fs, ts, item)):
+  match front:
+    case Nil{}:
+      {==}
+    case Con{Trail{+h, +r}, +more}:
+      hit_sound(along(on, ts, item, b, h), b, h, r, u => hit(more, b, on, ts, item), on, fs, ts, item, {==},
+        M.left(sound(Trail{h, r}, on, fs, ts, item), all_sound(more, on, fs, ts, item), s),
+        hits_sound(more, b, on, fs, ts, item, M.right(sound(Trail{h, r}, on, fs, ts, item), all_sound(more, on, fs, ts, item), s)))
+
+def sort_sound(t: Maybe<&2, Trail>, -b: Stop, s: Sieve, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +a: M.Yes(sound_opt(t, on, fs, ts, item)),
+  +k: M.Yes(all_sound(new_of(s), on, fs, ts, item))) -> M.Yes(all_sound(new_of(sort_in(t, b, s)), on, fs, ts, item)):
+  match t s:
+    case None{} Sieve{new, rest}:
+      k
+    case Some{+t} Sieve{+new, rest}:
+      M.joined(sound(t, on, fs, ts, item), all_sound(new, on, fs, ts, item), a, k)
+
+def sieve_sound(bs: +List<Stop>, +front: +List<Trail>, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +s: M.Yes(all_sound(front, on, fs, ts, item))) ->
+    M.Yes(all_sound(new_of(sieve(bs, front, on, ts, item)), on, fs, ts, item)):
+  match bs:
+    case Nil{}:
+      {==}
+    case Con{+b, +more}:
+      sort_sound(hit(front, b, on, ts, item), b, sieve(more, front, on, ts, item), on, fs, ts, item, hits_sound(front, b, on, fs, ts, item, s),
+        sieve_sound(more, front, on, fs, ts, item, s))
+
+def begun_sound(yes: Bool, +b: Stop, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +e: {start(on, fs, ts, item, b) == yes : Bool}) ->
+    M.Yes(sound_opt(begin_if(yes, b), on, fs, ts, item)):
+  match yes:
+    case True{}:
+      e
+    case False{}:
+      {==}
+
+def begin_sound(bs: +List<Stop>, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item) -> M.Yes(all_sound(new_of(begin(bs, on, fs, ts, item)), on, fs, ts, item)):
+  match bs:
+    case Nil{}:
+      {==}
+    case Con{+b, +more}:
+      sort_sound(begin_if(start(on, fs, ts, item, b), b), b, begin(more, on, fs, ts, item), on, fs, ts, item, begun_sound(start(on, fs, ts, item, b), b, on, fs, ts, item, {==}),
+        begin_sound(more, on, fs, ts, item))
+
+def join_sound(xs: +List<Trail>, +ys: +List<Trail>, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +a: M.Yes(all_sound(xs, on, fs, ts, item)), +b: M.Yes(all_sound(ys, on, fs, ts, item))) ->
+    M.Yes(all_sound(List.append(&2, Trail, xs, ys), on, fs, ts, item)):
+  match xs:
+    case Nil{}:
+      b
+    case Con{+t, +r}:
+      M.joined(sound(t, on, fs, ts, item), all_sound(List.append(&2, Trail, r, ys), on, fs, ts, item), M.left(sound(t, on, fs, ts, item), all_sound(r, on, fs, ts, item), a),
+        join_sound(r, ys, on, fs, ts, item, M.right(sound(t, on, fs, ts, item), all_sound(r, on, fs, ts, item), a), b))
+
+def grow_sound(fuel: Nat, s: Sieve, +found: +List<Trail>, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +a: M.Yes(all_sound(new_of(s), on, fs, ts, item)),
+  +b: M.Yes(all_sound(found, on, fs, ts, item))) -> M.Yes(all_sound(grow(fuel, s, found, on, ts, item), on, fs, ts, item)):
+  match fuel s:
+    case 0n Sieve{new, rest}:
+      b
+    case 1n+p Sieve{+new, +rest}:
+      grow_sound(p, sieve(rest, new, on, ts, item), List.append(&2, Trail, new, found), on, fs, ts, item, sieve_sound(rest, new, on, fs, ts, item, a),
+        join_sound(new, found, on, fs, ts, item, a, b))
+
+def reach_sound(+on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item) -> M.Yes(all_sound(reach(on, fs, ts, item), on, fs, ts, item)):
+  +bs = stops(ts, 0n)
+  grow_sound({1n+List.length(&2, Stop, bs) : Nat}, begin(bs, on, fs, ts, item), Nil{}, on, fs, ts, item, begin_sound(bs, on, fs, ts, item), {==})
+
+# No trail found is one step from v.
+def free(xs: +List<Trail>, +v: Stop, +on: Bool, +ts: +List<B.Tile>, +item: M.Item) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{Trail{h, t}, r}:
+      Bool.not(along(on, ts, item, v, h)) && free(r, v, on, ts, item)
+
+# For the stop itself: a trail to it was found, or there is none and z holds.
+def told(t: Maybe<&2, Trail>, +v: Stop, z: Bool) -> Bool:
+  match t:
+    case None{}:
+      z
+    case Some{t}:
+      head_is(t, v)
+
+def hit_or(yes: Bool, +b: Stop, +xs: +List<Stop>, more: @u:Unit -> Maybe<&2, Trail>, -z: Bool, k: M.Yes(told(more(Unit{}), b, z))) ->
+    M.Yes(told(hit_if(yes, Trail{b, xs}, more), b, Bool.not(yes) && z)):
+  match yes:
+    case True{}:
+      stop_same(b)
+    case False{}:
+      k
+
+def hits_or(front: +List<Trail>, +b: Stop, +on: Bool, +ts: +List<B.Tile>, +item: M.Item) -> M.Yes(told(hit(front, b, on, ts, item), b, free(front, b, on, ts, item))):
+  match front:
+    case Nil{}:
+      {==}
+    case Con{Trail{+h, +r}, +more}:
+      hit_or(along(on, ts, item, b, h), b, h <> r, u => hit(more, b, on, ts, item), free(more, b, on, ts, item), hits_or(more, b, on, ts, item))
+
+# v is found, or still waits and z holds.
+def due(s: Sieve, +v: Stop, z: Bool) -> Bool:
+  match s:
+    case Sieve{new, rest}:
+      has(new, v) || (mem(rest, v) && z)
+
+def due_more(t: Maybe<&2, Trail>, +b: Stop, s: Sieve, +v: Stop, +z: Bool, +h: M.Yes(due(s, v, z))) -> M.Yes(due(sort_in(t, b, s), v, z)):
+  match t s:
+    case None{} Sieve{+new, +rest}:
+      or_do(has(new, v), mem(rest, v) && z, M.Yes(has(new, v) || ((same_stop(b, v) || mem(rest, v)) && z)), h, x => or_l(has(new, v), (same_stop(b, v) || mem(rest, v)) && z, x),
+        +y => or_r(has(new, v), (same_stop(b, v) || mem(rest, v)) && z, M.joined(same_stop(b, v) || mem(rest, v), z, or_r(same_stop(b, v), mem(rest, v), M.left(mem(rest, v), z, y)), M.right(mem(rest, v), z, y))))
+    case Some{+t} Sieve{+new, +rest}:
+      or_do(has(new, v), mem(rest, v) && z, M.Yes((head_is(t, v) || has(new, v)) || (mem(rest, v) && z)), h,
+        x => or_l(head_is(t, v) || has(new, v), mem(rest, v) && z, or_r(head_is(t, v), has(new, v), x)),
+        y => or_r(head_is(t, v) || has(new, v), mem(rest, v) && z, y))
+
+def due_here(t: Maybe<&2, Trail>, +v: Stop, s: Sieve, +z: Bool, +h: M.Yes(told(t, v, z))) -> M.Yes(due(sort_in(t, v, s), v, z)):
+  match t s:
+    case None{} Sieve{+new, +rest}:
+      or_r(has(new, v), (same_stop(v, v) || mem(rest, v)) && z, M.joined(same_stop(v, v) || mem(rest, v), z, or_l(same_stop(v, v), mem(rest, v), stop_same(v)), h))
+    case Some{+t} Sieve{+new, +rest}:
+      or_l(head_is(t, v) || has(new, v), mem(rest, v) && z, or_l(head_is(t, v), has(new, v), h))
+
+def sieve_due(bs: +List<Stop>, +front: +List<Trail>, +v: Stop, +on: Bool, +ts: +List<B.Tile>, +item: M.Item, +m: M.Yes(mem(bs, v))) ->
+    M.Yes(due(sieve(bs, front, on, ts, item), v, free(front, v, on, ts, item))):
+  match bs:
+    case Nil{}:
+      Empty.absurd(M.Yes(False{}), M.clash(m))
+    case Con{+b, +more}:
+      +z = free(front, v, on, ts, item)
+      or_do(same_stop(b, v), mem(more, v), M.Yes(due(sort_in(hit(front, b, on, ts, item), b, sieve(more, front, on, ts, item)), v, z)), m,
+        x => (%Equal.sym(Stop, b, v, stop_true(b, v, x)) : M.Yes(due(sort_in(hit(front, _, on, ts, item), _, sieve(more, front, on, ts, item)), v, z))
+          due_here(hit(front, v, on, ts, item), v, sieve(more, front, on, ts, item), z, hits_or(front, v, on, ts, item))),
+        y => due_more(hit(front, b, on, ts, item), b, sieve(more, front, on, ts, item), v, z, sieve_due(more, front, v, on, ts, item, y)))
+
+def or_assoc(a: Bool, +b: Bool, -c: Bool, -z: Bool, h: M.Yes((a || b) || c), k: M.Yes(b || c) -> M.Yes(z)) -> M.Yes(a || z):
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      k(h)
+
+def has_join(xs: +List<Trail>, +ys: +List<Trail>, +v: Stop, h: M.Yes(has(xs, v) || has(ys, v))) -> M.Yes(has(List.append(&2, Trail, xs, ys), v)):
+  match xs:
+    case Nil{}:
+      h
+    case Con{+t, +r}:
+      or_assoc(head_is(t, v), has(r, v), has(ys, v), has(List.append(&2, Trail, r, ys), v), h, k => has_join(r, ys, v, k))
+
+def free_join(xs: +List<Trail>, +ys: +List<Trail>, +v: Stop, +on: Bool, +ts: +List<B.Tile>, +item: M.Item, +a: M.Yes(free(xs, v, on, ts, item)), +b: M.Yes(free(ys, v, on, ts, item))) ->
+    M.Yes(free(List.append(&2, Trail, xs, ys), v, on, ts, item)):
+  match xs:
+    case Nil{}:
+      b
+    case Con{Trail{+h, +t}, +r}:
+      M.joined(Bool.not(along(on, ts, item, v, h)), free(List.append(&2, Trail, r, ys), v, on, ts, item), M.left(Bool.not(along(on, ts, item, v, h)), free(r, v, on, ts, item), a),
+        free_join(r, ys, v, on, ts, item, M.right(Bool.not(along(on, ts, item, v, h)), free(r, v, on, ts, item), a), b))
+
+# ---- The search ends in time ----
+
+def none_new(new: +List<Trail>) -> Bool:
+  match new:
+    case Nil{}:
+      True{}
+    case Con{t, r}:
+      False{}
+
+def slen(bs: +List<Stop>) -> Nat:
+  List.length(&2, Stop, bs)
+
+# Nothing new, or enough fuel for all that waits.
+def fuelled(s: Sieve, fuel: Nat) -> Bool:
+  match s:
+    case Sieve{new, rest}:
+      none_new(new) || Nat.is_le(1n+slen(rest), fuel)
+
+# Nothing new and all wait, or fewer than n wait.
+def fewer(s: Sieve, +n: Nat) -> Bool:
+  match s:
+    case Sieve{+new, +rest}:
+      Nat.is_le(slen(rest), n) && (none_new(new) || Nat.is_le(1n+slen(rest), n))
+
+def fewer_more(t: Maybe<&2, Trail>, -b: Stop, s: Sieve, +n: Nat, +h: M.Yes(fewer(s, n))) -> M.Yes(fewer(sort_in(t, b, s), 1n+n)):
+  match t s:
+    case None{} Sieve{+new, +rest}:
+      h
+    case Some{+t} Sieve{+new, +rest}:
+      +l = {M.left(Nat.is_le(slen(rest), n), none_new(new) || Nat.is_le(1n+slen(rest), n), h) : M.Yes(Nat.is_le(slen(rest), n))}
+      M.joined(Nat.is_le(slen(rest), 1n+n), Nat.is_le(slen(rest), n), A.le_trans(slen(rest), n, 1n+n, l, A.le_succ(n)), l)
+
+def sieve_fewer(bs: +List<Stop>, +front: +List<Trail>, +on: Bool, +ts: +List<B.Tile>, +item: M.Item) -> M.Yes(fewer(sieve(bs, front, on, ts, item), slen(bs))):
+  match bs:
+    case Nil{}:
+      {==}
+    case Con{+b, +more}:
+      fewer_more(hit(front, b, on, ts, item), b, sieve(more, front, on, ts, item), slen(more), sieve_fewer(more, front, on, ts, item))
+
+def begin_fewer(bs: +List<Stop>, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item) -> M.Yes(fewer(begin(bs, on, fs, ts, item), slen(bs))):
+  match bs:
+    case Nil{}:
+      {==}
+    case Con{+b, +more}:
+      fewer_more(begin_if(start(on, fs, ts, item, b), b), b, begin(more, on, fs, ts, item), slen(more), begin_fewer(more, on, fs, ts, item))
+
+def fewer_fuel(s: Sieve, +n: Nat, +p: Nat, +h: M.Yes(fewer(s, n)), +le: M.Yes(Nat.is_le(n, p))) -> M.Yes(fuelled(s, p)):
+  match s:
+    case Sieve{+new, +rest}:
+      or_do(none_new(new), Nat.is_le(1n+slen(rest), n), M.Yes(none_new(new) || Nat.is_le(1n+slen(rest), p)), M.right(Nat.is_le(slen(rest), n), none_new(new) || Nat.is_le(1n+slen(rest), n), h),
+        x => or_l(none_new(new), Nat.is_le(1n+slen(rest), p), x), y => or_r(none_new(new), Nat.is_le(1n+slen(rest), p), A.le_trans(1n+slen(rest), n, p, y, le)))
+
+def sieve_none(bs: +List<Stop>, +on: Bool, +ts: +List<B.Tile>, +item: M.Item) -> {sieve(bs, Nil{}, on, ts, item) == Sieve{Nil{}, bs} : Sieve}:
+  match bs:
+    case Nil{}:
+      {==}
+    case Con{+b, +more}:
+      Equal.cong(Sieve, Sieve, s => sort_in(None{}, b, s), sieve(more, Nil{}, on, ts, item), Sieve{Nil{}, more}, sieve_none(more, on, ts, item))
+
+def next_fuel(new: +List<Trail>, +rest: +List<Stop>, +p: Nat, +on: Bool, +ts: +List<B.Tile>, +item: M.Item, +h: M.Yes(fuelled(Sieve{new, rest}, 1n+p))) ->
+    M.Yes(fuelled(sieve(rest, new, on, ts, item), p)):
+  match new:
+    case Nil{}:
+      %Equal.sym(Sieve, sieve(rest, Nil{}, on, ts, item), Sieve{Nil{}, rest}, sieve_none(rest, on, ts, item)) : M.Yes(fuelled(_, p))
+      {==}
+    case Con{+t, +r}:
+      fewer_fuel(sieve(rest, Con{t, r}, on, ts, item), slen(rest), p, sieve_fewer(rest, Con{t, r}, on, ts, item), h)
+
+# ---- What the search leaves out ----
+
+# v is new, or found, or waits with none of the found one step from it.
+def told_of(s: Sieve, +found: +List<Trail>, +v: Stop, +on: Bool, +ts: +List<B.Tile>, +item: M.Item) -> Bool:
+  match s:
+    case Sieve{new, rest}:
+      (has(new, v) || has(found, v)) || (mem(rest, v) && free(found, v, on, ts, item))
+
+def found_due(s: Sieve, +found: +List<Trail>, +v: Stop, +on: Bool, +ts: +List<B.Tile>, +item: M.Item, +h: M.Yes(due(s, v, free(found, v, on, ts, item)))) -> M.Yes(told_of(s, found, v, on, ts, item)):
+  match s:
+    case Sieve{+new, +rest}:
+      +w = mem(rest, v) && free(found, v, on, ts, item)
+      or_do(has(new, v), w, M.Yes((has(new, v) || has(found, v)) || w), h, x => or_l(has(new, v) || has(found, v), w, or_l(has(new, v), has(found, v), x)),
+        y => or_r(has(new, v) || has(found, v), w, y))
+
+def found_old(s: Sieve, +found: +List<Trail>, +v: Stop, +on: Bool, +ts: +List<B.Tile>, +item: M.Item, +h: M.Yes(has(found, v))) -> M.Yes(told_of(s, found, v, on, ts, item)):
+  match s:
+    case Sieve{+new, +rest}:
+      or_l(has(new, v) || has(found, v), mem(rest, v) && free(found, v, on, ts, item), or_r(has(new, v), has(found, v), h))
+
+def due_z(s: Sieve, +v: Stop, +z: Bool, +y: Bool, +h: M.Yes(due(s, v, z)), +k: M.Yes(H.imp(z, y))) -> M.Yes(due(s, v, y)):
+  match s:
+    case Sieve{+new, +rest}:
+      or_do(has(new, v), mem(rest, v) && z, M.Yes(has(new, v) || (mem(rest, v) && y)), h, x => or_l(has(new, v), mem(rest, v) && y, x),
+        +w => or_r(has(new, v), mem(rest, v) && y, M.joined(mem(rest, v), y, M.left(mem(rest, v), z, w), H.imp_get(z, y, k, M.right(mem(rest, v), z, w)))))
+
+def next_told(+new: +List<Trail>, +rest: +List<Stop>, +found: +List<Trail>, +v: Stop, +on: Bool, +ts: +List<B.Tile>, +item: M.Item, +h: M.Yes(told_of(Sieve{new, rest}, found, v, on, ts, item))) ->
+    M.Yes(told_of(sieve(rest, new, on, ts, item), List.append(&2, Trail, new, found), v, on, ts, item)):
+  +all = List.append(&2, Trail, new, found)
+  +s = sieve(rest, new, on, ts, item)
+  or_do(has(new, v) || has(found, v), mem(rest, v) && free(found, v, on, ts, item), M.Yes(told_of(s, all, v, on, ts, item)), h,
+    x => found_old(s, all, v, on, ts, item, has_join(new, found, v, x)),
+    +y => found_due(s, all, v, on, ts, item, due_z(s, v, free(new, v, on, ts, item), free(all, v, on, ts, item), sieve_due(rest, new, v, on, ts, item, M.left(mem(rest, v), free(found, v, on, ts, item), y)),
+      H.imp_fn(free(new, v, on, ts, item), free(all, v, on, ts, item), f => free_join(new, found, v, on, ts, item, f, M.right(mem(rest, v), free(found, v, on, ts, item), y))))))
+
+def last_told(new: +List<Trail>, +rest: +List<Stop>, +found: +List<Trail>, +v: Stop, +on: Bool, +ts: +List<B.Tile>, +item: M.Item, +f: M.Yes(fuelled(Sieve{new, rest}, 0n)),
+  +h: M.Yes(told_of(Sieve{new, rest}, found, v, on, ts, item))) -> M.Yes(has(found, v) || free(found, v, on, ts, item)):
+  match new:
+    case Nil{}:
+      or_do(has(found, v), mem(rest, v) && free(found, v, on, ts, item), M.Yes(has(found, v) || free(found, v, on, ts, item)), h, x => or_l(has(found, v), free(found, v, on, ts, item), x),
+        y => or_r(has(found, v), free(found, v, on, ts, item), M.right(mem(rest, v), free(found, v, on, ts, item), y)))
+    case Con{t, r}:
+      Empty.absurd(M.Yes(has(found, v) || free(found, v, on, ts, item)), M.clash(f))
+
+def grow_told(fuel: Nat, s: Sieve, +found: +List<Trail>, +v: Stop, +on: Bool, +ts: +List<B.Tile>, +item: M.Item, +f: M.Yes(fuelled(s, fuel)), +h: M.Yes(told_of(s, found, v, on, ts, item))) ->
+    M.Yes(has(grow(fuel, s, found, on, ts, item), v) || free(grow(fuel, s, found, on, ts, item), v, on, ts, item)):
+  match fuel s:
+    case 0n Sieve{+new, +rest}:
+      last_told(new, rest, found, v, on, ts, item, f, h)
+    case 1n++p Sieve{+new, +rest}:
+      grow_told(p, sieve(rest, new, on, ts, item), List.append(&2, Trail, new, found), v, on, ts, item, next_fuel(new, rest, p, on, ts, item, f), next_told(new, rest, found, v, on, ts, item, h))
+
+def last_kept(new: +List<Trail>, +rest: +List<Stop>, +found: +List<Trail>, +v: Stop, +f: M.Yes(fuelled(Sieve{new, rest}, 0n)), +h: M.Yes(has(new, v) || has(found, v))) -> M.Yes(has(found, v)):
+  match new:
+    case Nil{}:
+      h
+    case Con{t, r}:
+      Empty.absurd(M.Yes(has(found, v)), M.clash(f))
+
+# What was found stays found.
+def grow_keeps(fuel: Nat, s: Sieve, +found: +List<Trail>, +v: Stop, +on: Bool, +ts: +List<B.Tile>, +item: M.Item, +f: M.Yes(fuelled(s, fuel)), +h: M.Yes(has(new_of(s), v) || has(found, v))) ->
+    M.Yes(has(grow(fuel, s, found, on, ts, item), v)):
+  match fuel s:
+    case 0n Sieve{+new, +rest}:
+      last_kept(new, rest, found, v, f, h)
+    case 1n++p Sieve{+new, +rest}:
+      +all = List.append(&2, Trail, new, found)
+      grow_keeps(p, sieve(rest, new, on, ts, item), all, v, on, ts, item, next_fuel(new, rest, p, on, ts, item, f), or_r(has(new_of(sieve(rest, new, on, ts, item)), v), has(all, v), has_join(new, found, v, h)))
+
+def begun_told(yes: Bool, +b: Stop) -> M.Yes(told(begin_if(yes, b), b, Bool.not(yes))):
+  match yes:
+    case True{}:
+      stop_same(b)
+    case False{}:
+      {==}
+
+def begin_due(bs: +List<Stop>, +v: Stop, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +m: M.Yes(mem(bs, v))) ->
+    M.Yes(due(begin(bs, on, fs, ts, item), v, Bool.not(start(on, fs, ts, item, v)))):
+  match bs:
+    case Nil{}:
+      Empty.absurd(M.Yes(False{}), M.clash(m))
+    case Con{+b, +more}:
+      +z = Bool.not(start(on, fs, ts, item, v))
+      or_do(same_stop(b, v), mem(more, v), M.Yes(due(sort_in(begin_if(start(on, fs, ts, item, b), b), b, begin(more, on, fs, ts, item)), v, z)), m,
+        x => (%Equal.sym(Stop, b, v, stop_true(b, v, x)) : M.Yes(due(sort_in(begin_if(start(on, fs, ts, item, _), _), _, begin(more, on, fs, ts, item)), v, z))
+          due_here(begin_if(start(on, fs, ts, item, v), v), v, begin(more, on, fs, ts, item), z, begun_told(start(on, fs, ts, item, v), v))),
+        y => due_more(begin_if(start(on, fs, ts, item, b), b), b, begin(more, on, fs, ts, item), v, z, begin_due(more, v, on, fs, ts, item, y)))
+
+def begin_fuel(+on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item) -> M.Yes(fuelled(begin(stops(ts, 0n), on, fs, ts, item), 1n+slen(stops(ts, 0n)))):
+  +bs = stops(ts, 0n)
+  fewer_fuel(begin(bs, on, fs, ts, item), slen(bs), {1n+slen(bs) : Nat}, begin_fewer(bs, on, fs, ts, item), A.le_succ(slen(bs)))
+
+def reach_told(+on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +v: Stop, +m: M.Yes(mem(stops(ts, 0n), v))) ->
+    M.Yes(has(reach(on, fs, ts, item), v) || free(reach(on, fs, ts, item), v, on, ts, item)):
+  +bs = stops(ts, 0n)
+  +s = begin(bs, on, fs, ts, item)
+  grow_told({1n+slen(bs) : Nat}, s, Nil{}, v, on, ts, item, begin_fuel(on, fs, ts, item),
+    found_due(s, Nil{}, v, on, ts, item, due_z(s, v, Bool.not(start(on, fs, ts, item, v)), True{}, begin_due(bs, v, on, fs, ts, item, m), H.imp_mk(Bool.not(start(on, fs, ts, item, v)), True{}, {==}))))
+
+def due_new(s: Sieve, +v: Stop, +a: Bool, +h: M.Yes(due(s, v, Bool.not(a))), +k: M.Yes(a)) -> M.Yes(has(new_of(s), v) || False{}):
+  match s:
+    case Sieve{+new, +rest}:
+      or_do(has(new, v), mem(rest, v) && Bool.not(a), M.Yes(has(new, v) || False{}), h, x => or_l(has(new, v), False{}, x),
+        y => Empty.absurd(M.Yes(has(new, v) || False{}), not_both(a, k, M.right(mem(rest, v), Bool.not(a), y))))
+
+# Every start is found.
+def reach_start(+on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +v: Stop, +m: M.Yes(mem(stops(ts, 0n), v)), +h: M.Yes(start(on, fs, ts, item, v))) -> M.Yes(has(reach(on, fs, ts, item), v)):
+  +bs = stops(ts, 0n)
+  +s = begin(bs, on, fs, ts, item)
+  grow_keeps({1n+slen(bs) : Nat}, s, Nil{}, v, on, ts, item, begin_fuel(on, fs, ts, item), due_new(s, v, start(on, fs, ts, item, v), begin_due(bs, v, on, fs, ts, item, m), h))
+
+def free_no(xs: +List<Trail>, +a: Stop, +v: Stop, +on: Bool, +ts: +List<B.Tile>, +item: M.Item, +h: M.Yes(has(xs, a)), +e: M.Yes(along(on, ts, item, v, a)), +f: M.Yes(free(xs, v, on, ts, item))) -> Empty:
+  match xs:
+    case Nil{}:
+      M.clash(h)
+    case Con{Trail{+b, +t}, +r}:
+      or_do(same_stop(b, a), has(r, a), Empty, h,
+        x => not_both(along(on, ts, item, v, a), e, (%stop_true(b, a, x) : M.Yes(Bool.not(along(on, ts, item, v, _)))
+          M.left(Bool.not(along(on, ts, item, v, b)), free(r, v, on, ts, item), f))),
+        y => free_no(r, a, v, on, ts, item, y, e, M.right(Bool.not(along(on, ts, item, v, b)), free(r, v, on, ts, item), f)))
+
+# What is one step from a found stop is found.
+def reach_closed(+on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, +v: Stop, +m: M.Yes(mem(stops(ts, 0n), v)), +h: M.Yes(has(reach(on, fs, ts, item), a)),
+  +e: M.Yes(along(on, ts, item, v, a))) -> M.Yes(has(reach(on, fs, ts, item), v)):
+  +r = reach(on, fs, ts, item)
+  or_do(has(r, v), free(r, v, on, ts, item), M.Yes(has(r, v)), reach_told(on, fs, ts, item, v, m), x => x, f => Empty.absurd(M.Yes(has(r, v)), free_no(r, a, v, on, ts, item, h, e, f)))
