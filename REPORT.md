@@ -19,8 +19,8 @@ STATIC = no candidate is left at all, no simulation needed. SIM = every candidat
 
 - Boxes not listed can't hold k smelters. Open ones were empty under the old port rule: 8x4 (582947 candidates), 9x4, 6x6, 19x2 in 3 orders, 21x2
   STATIC, 7x6 (11262900 candidates, one order, short warm-up). Only the shared inlets are missing.
-- Assumptions of every exclusion: explore/sat/README.md, 1 to 6. The rule that finds sure leaks (`leaks`) assumes that silicon alone never keeps
-  a block full for ever; the program and its block rules are not kernel-checked.
+- Assumptions: explore/sat/README.md, 1 to 6. The rule that finds sure leaks (`leaks`) assumes that silicon alone never keeps
+  a block full for ever. All STATIC rows but 21x2 hold without it (`NOLEAK=1`). The program and its block rules are not kernel-checked.
 - The k = 5 print is explore/sat/prints/new-k5-4x7.json (cost 492). `sim2 drift` of claude/bend-blocks, 10^10 ticks, all 73728 neighbour
   orders, 5 supplies x direct/belt: no order open, none with pauses that come back (results/new/k5-4x7.txt). Not run in the real game.
 - The k = 6 print 7x5 has a useless unlinked bridge at (15,10): same speed without it in sim2, cost 505 instead of 517.
