@@ -1,4 +1,0 @@
-ssNssCssNss
-SsUSsPSsUSs
-in coal 3 0 south
-in sand 5 0 south

@@ -102,7 +102,7 @@ fn touches(a: &Tile, b: &Tile) -> bool {
 }
 
 impl Print {
-    pub fn parse(rows: &[String], bridges: &[((i32, i32), (i32, i32))], inlets: Vec<Inlet>) -> Print {
+    pub fn parse(rows: &[String], bridges: &[((i32, i32), (i32, i32))], inlets: Vec<Inlet>, outs: Vec<Outlet>) -> Print {
         let h = rows.len() as i32;
         let w = rows[0].chars().count() as i32;
         let mut tiles = vec![];
@@ -115,14 +115,14 @@ impl Print {
                 }
             }
         }
-        Print::build(w, h, tiles, inlets)
+        Print::build(w, h, tiles, inlets, outs)
     }
 
     /// Smelters first (the order matters for races), then the rest as given.
-    pub fn build(w: i32, h: i32, mut tiles: Vec<Tile>, inlets: Vec<Inlet>) -> Print {
+    pub fn build(w: i32, h: i32, mut tiles: Vec<Tile>, inlets: Vec<Inlet>, outlets: Vec<Outlet>) -> Print {
         tiles.sort_by_key(|t| t.k != K::Smelter);
         let n = tiles.len();
-        let mut p = Print { w, h, tiles, inlets, outlets: vec![], links: vec![vec![]; n], grid: 0, power: vec![false; n] };
+        let mut p = Print { w, h, tiles, inlets, outlets, links: vec![vec![]; n], grid: 0, power: vec![false; n] };
         p.auto_outlets();
         p.auto_power();
         p
@@ -135,25 +135,14 @@ impl Print {
         self.tiles.iter().map(|t| name(t.k).1).sum()
     }
 
-    /// One outside belt per edge smelter, on a tile side no inlet uses, plus belts that
-    /// point out of the box.
+    /// Belts that point out of the box are outlets; other outlet blocks are given.
     pub fn auto_outlets(&mut self) {
-        self.outlets.clear();
         for t in &self.tiles {
-            if t.k == K::Smelter {
-                let sides = [(t.x, -1, 3u8), (t.x + 1, -1, 3), (t.x, self.h, 1), (t.x + 1, self.h, 1), (-1, t.y, 2), (-1, t.y + 1, 2), (self.w, t.y, 0), (self.w, t.y + 1, 0)];
-                // The first free edge tile that touches the smelter from outside.
-                let free = sides.iter().find(|&&(x, y, s)| {
-                    let (ix, iy) = (x - DX[s as usize], y - DY[s as usize]);
-                    ix >= t.x && iy >= t.y && ix < t.x + 2 && iy < t.y + 2 && !self.inlets.iter().any(|i| (i.x, i.y, i.from) == (ix, iy, s))
-                });
-                if let Some(&(x, y, s)) = free {
-                    self.outlets.push(Outlet { x: x - DX[s as usize], y: y - DY[s as usize], side: s });
-                }
-            } else if let K::Belt { .. } = t.k {
+            if let K::Belt { .. } = t.k {
                 let (x, y) = (t.x + DX[t.rot as usize], t.y + DY[t.rot as usize]);
-                if x < 0 || y < 0 || x >= self.w || y >= self.h {
-                    self.outlets.push(Outlet { x: t.x, y: t.y, side: t.rot });
+                let o = Outlet { x: t.x, y: t.y, side: t.rot };
+                if (x < 0 || y < 0 || x >= self.w || y >= self.h) && !self.outlets.contains(&o) {
+                    self.outlets.push(o);
                 }
             }
         }
@@ -261,15 +250,31 @@ impl Print {
             r
         }).collect()
     }
-    /// What each inlet can carry at most: 30/s on a phase conveyor, 11/s otherwise.
+    fn block(&self, x: i32, y: i32) -> Option<K> {
+        self.tiles.iter().find(|t| x >= t.x && y >= t.y && x < t.x + size(t.k) && y < t.y + size(t.k)).map(|t| t.k)
+    }
+    /// What each inlet can carry at most: 30/s on a phase conveyor, 4/s on a plain one, else 11/s.
     pub fn caps(&self) -> Vec<f64> {
-        self.inlets.iter().map(|i| if self.tiles.iter().any(|t| t.k == K::Phase && (t.x, t.y) == (i.x, i.y)) { 30.0 } else { 11.0 }).collect()
+        self.inlets.iter().map(|i| match self.block(i.x, i.y) {
+            Some(K::Phase) => 30.0,
+            Some(K::Belt { speed: 0, .. }) => 4.0,
+            _ => 11.0,
+        }).collect()
+    }
+    /// Ports are distinct edge tiles, none of them a smelter or node.
+    pub fn legal_ports(&self) -> bool {
+        let mut seen = std::collections::HashSet::new();
+        let edge = |x: i32, y: i32, s: u8| { let (u, v) = (x + DX[s as usize], y + DY[s as usize]); u < 0 || v < 0 || u >= self.w || v >= self.h };
+        let good = |x, y| !matches!(self.block(x, y), None | Some(K::Smelter) | Some(K::Node));
+        self.inlets.iter().all(|i| edge(i.x, i.y, i.from) && good(i.x, i.y) && seen.insert((i.x, i.y)))
+            && !self.outlets.is_empty()
+            && self.outlets.iter().all(|o| edge(o.x, o.y, o.side) && good(o.x, o.y) && !self.inlets.iter().any(|i| (i.x, i.y) == (o.x, o.y)))
     }
     /// P10: the least number of inlets, each within its block's capacity.
     pub fn legal_inlets(&self) -> bool {
         let k = self.k();
         let n = |it| self.inlets.iter().filter(|i| i.item == it).count();
-        n(COAL) == k.div_ceil(20) && n(SAND) == k.div_ceil(10) && self.rates().iter().zip(self.caps()).all(|(r, c)| *r <= c)
+        self.legal_ports() && n(COAL) == k.div_ceil(20) && n(SAND) == k.div_ceil(10) && self.rates().iter().zip(self.caps()).all(|(r, c)| *r <= c)
     }
     pub fn sim(&self, rates: &[f64]) -> Sim {
         Sim::new(&self.tiles, &self.inlets, &self.outlets, &self.power, rates)

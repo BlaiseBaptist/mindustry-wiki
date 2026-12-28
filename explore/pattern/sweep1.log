@@ -1,0 +1,74 @@
+# impossible k=3 7x2=14: no packing hangs together
+# impossible k=4 9x2=18: no packing hangs together
+# impossible k=5 11x2=22: no packing hangs together
+# impossible k=5 12x2=24: no packing hangs together
+# none k=5 6x4=24 in 50s, 1 packings (all), 399459 runs, best score 0.490
+#   ssNUss
+#   SsssSs
+#   ssSsss
+#   SsPUSs
+#   in coal 5 0 south
+#   in sand 2 0 south
+# none k=5 13x2=26 in 50s, 4 packings (all), 379018 runs, best score 0.660
+#   ssPssUssssPss
+#   SsqSsNSsSsPSs
+#   in coal 2 0 south
+#   in sand 10 0 south
+#   to 10 1 2 1
+# FOUND k=5 14x2=28 cost 547 after 0s
+ssUssNssPssUss
+SsASsUSsiSsNSs
+in coal 8 0 south
+in sand 8 1 north
+# impossible k=6 13x2=26: no packing hangs together
+# impossible k=6 14x2=28: no packing hangs together
+# impossible k=6 7x4=28: no packing hangs together
+# none k=6 15x2=30 in 50s, 1 packings (all), 379390 runs, best score 0.417
+#   ssPssssCssssPss
+#   SsUSsSsNSsSsPSs
+#   in coal 0 1 north
+#   in sand 12 0 south
+#   to 12 1 2 1
+# none k=6 6x5=30 in 50s, 1 packings (all), 229839 runs, best score 0.910
+#   ssssss
+#   SsSsSs
+#   POcUqN
+#   ssssss
+#   SsSsSs
+#   in coal 2 0 south
+#   in sand 0 2 west
+# none k=6 16x2=32 in 50s, 13 packings (all), 323907 runs, best score 0.717
+#   ssUssNssPssssPss
+#   SsPSsUSsUSsSsOSs
+#   in coal 4 0 south
+#   in sand 2 0 south
+#   to 8 1 13 1
+# FOUND k=6 8x4=32 cost 497 after 1s
+ssNssPss
+SsUSsUSs
+0sssscss
+OSsSsiSs
+in coal 4 3 north
+in sand 5 3 north
+# impossible k=7 15x2=30: no packing hangs together
+# impossible k=7 16x2=32: no packing hangs together
+# impossible k=7 8x4=32: no packing hangs together
+# impossible k=7 17x2=34: no packing hangs together
+# none k=7 18x2=36 in 50s, 5 packings (all), 325204 runs, best score 0.500
+#   ssissssPssssNssqss
+#   SsNSsSsPSsSsUSsPSs
+#   in coal 15 1 north
+#   in sand 7 1 north
+#   to 7 0 15 0
+# FOUND k=7 9x4=36 cost 683 after 10s
+ssssssNss
+SsSsSsOSs
+UssUssUss
+PSsPSsUSs
+in coal 4 0 south
+in sand 3 0 south
+# impossible k=8 17x2=34: no packing hangs together
+# impossible k=8 18x2=36: no packing hangs together
+# impossible k=8 9x4=36: no packing hangs together
+# impossible k=8 6x6=36: no packing hangs together
+# impossible k=8 19x2=38: no packing hangs together

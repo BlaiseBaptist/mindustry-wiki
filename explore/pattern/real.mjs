@@ -1,4 +1,4 @@
-// Runs prints with block ports (rule P9) and phase conveyor inlets (P10) in the real game,
+// Runs prints with ports on any distribution block of the print (P9) and phase conveyor inlets (P10) in the real game,
 // through dumper/Sim.java. Needs vendor/server-release.jar and vendor/assets.
 //   SECONDS=1200 JOBS=4 node explore/pattern/real.mjs design.json...
 // Outside the print it adds: a titanium conveyor pushing into each inlet block, a powered
@@ -34,6 +34,7 @@ function expand(d) {
   for (const i of d.inlets) {
     const s = SIDES.indexOf(i.from), t = at.get([i.x, i.y] + ''), [ox, oy] = go([i.x, i.y], s);
     if (ox >= 0 && oy >= 0 && ox < W && oy < H) throw Error(`inlet ${i.x},${i.y} is not on the edge`);
+    if (SIZE[t?.block] || t?.block === 'power-node' || !t) throw Error(`inlet ${i.x},${i.y} is not a distribution block`);
     let port;
     if (t.block === 'phase-conveyor') {
       port = go([i.x, i.y], s, 4);
@@ -47,6 +48,7 @@ function expand(d) {
   const outlets = d.outlets.map(o => {
     const s = SIDES.indexOf(o.side), t = at.get([o.x, o.y] + '');
     let p = [o.x, o.y];
+    if (SIZE[t?.block] || t?.block === 'power-node' || !t) throw Error(`outlet ${o.x},${o.y} is not a distribution block`);
     if (!belt(t.block)) { p = go(p, s); add({ block: 'titanium-conveyor', x: p[0], y: p[1], rot: s }); }
     keep(go(p, s));
     return { kind: 'item', at: [p[0] + S, p[1] + S], side: o.side, rate: 0 };

@@ -91,8 +91,8 @@ struct Pb {
 struct Feed {
     b: u16,
     item: u8,
-    rate: f64,
-    acc: f64,
+    rate: f32,
+    acc: f32,
     src: u16,
     back: bool,
 }
@@ -127,9 +127,9 @@ impl Sim {
         for (i, f) in inlets.iter().enumerate() {
             let at = tiles.iter().position(|t| f.x >= t.x && f.y >= t.y && f.x < t.x + size(t.k) && f.y < t.y + size(t.k)).unwrap();
             if tiles[at].k == K::Phase {
-                feeds.push(Feed { b: at as u16, item: f.item, rate: rates[i] / 60.0, acc: 0.0, src: NONE, back: true });
+                feeds.push(Feed { b: at as u16, item: f.item, rate: rates[i] as f32 / 60.0, acc: 0.0, src: NONE, back: true });
             } else {
-                feeds.push(Feed { b: all.len() as u16, item: f.item, rate: rates[i] / 60.0, acc: 0.0, src: NONE, back: false });
+                feeds.push(Feed { b: all.len() as u16, item: f.item, rate: rates[i] as f32 / 60.0, acc: 0.0, src: NONE, back: false });
                 all.push(Tile { k: K::Belt { speed: 1, armored: false }, x: f.x + DX[f.from as usize], y: f.y + DY[f.from as usize], rot: (f.from + 2) % 4, to: None });
             }
         }
@@ -620,13 +620,70 @@ impl Sim {
         None
     }
 
+    /// P12: neighbour orders come from hash codes and an unloader's counters may start stale.
+    /// Puts every order, dump position and counter in a random state.
+    pub fn shuffle(&mut self, mut seed: u64) {
+        let mut n = |m: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            ((seed >> 20) % m.max(1) as u64) as usize
+        };
+        for b in &mut self.b {
+            for i in (1..b.prox.len()).rev() {
+                b.prox.swap(i, n(i + 1));
+            }
+            for i in (1..b.poss.len()).rev() {
+                b.poss.swap(i, n(i + 1));
+            }
+            for p in &mut b.poss {
+                p.used = n(1000) as u32;
+            }
+            b.flip = n(16) as u8;
+            if b.prox.len() > 0 {
+                b.dump = n(b.prox.len()) as u8;
+            }
+        }
+    }
+
+    /// For the trace check: buildings, neighbours and direct feeds exactly as recorded.
+    pub fn recorded(all: &[Tile], prox: Vec<Vec<u16>>, power: &[bool], direct: &[(u16, u16, u8, f64)]) -> Sim {
+        let mut s = Sim::new(all, &[], &[], power, &[]);
+        for (i, p) in prox.into_iter().enumerate() {
+            s.b[i].poss = if let K::Unloader(_) = all[i].k { p.iter().filter(|&&q| all[q as usize].k != K::Node).map(|&q| Pb { b: q, lf: 0.0, load: false, unload: false, used: 0 }).collect() } else { vec![] };
+            s.b[i].prox = p;
+        }
+        for &(src, b, item, rate) in direct {
+            s.feeds.push(Feed { b, item, rate: rate as f32 / 60.0, acc: 0.0, src, back: false });
+        }
+        s
+    }
+    pub fn put(&mut self, i: usize, items: [u8; 3]) {
+        self.b[i].items = items;
+    }
+    /// Belt contents front first, or the item counts.
+    pub fn look(&self, i: usize) -> (Vec<(u8, f32)>, [u8; 3]) {
+        let b = &self.b[i];
+        ((0..b.len as usize).map(|j| (b.ids[j], b.ys[j])).collect(), b.items)
+    }
+
     pub fn step(&mut self) {
         self.t += 1;
         for f in 0..self.feeds.len() {
+            if self.feeds[f].src != NONE {
+                let (b, it, src) = (self.feeds[f].b, self.feeds[f].item, self.feeds[f].src);
+                self.feeds[f].acc += self.feeds[f].rate;
+                while self.feeds[f].acc >= 1.0 && self.accept(src, b, it) {
+                    self.handle(src, b, it);
+                    self.feeds[f].acc -= 1.0;
+                    self.fed[it as usize] += 1;
+                }
+                self.feeds[f].acc = self.feeds[f].acc.min(5.0);
+                continue;
+            }
             let fd = &mut self.feeds[f];
             fd.acc += fd.rate;
             let (b, it, back) = (fd.b, fd.item, fd.back);
-            let _ = fd.src;
             while self.feeds[f].acc >= 1.0 {
                 let c = &mut self.b[b as usize];
                 if back {
