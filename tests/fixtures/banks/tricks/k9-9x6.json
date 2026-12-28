@@ -7,19 +7,19 @@
   "width": 9,
   "height": 6,
   "area": 54,
-  "cost": 986,
+  "cost": 990,
   "drawing": [
-   "XPV6HHIIR",
-   "FFGGHHII2",
-   "FFGGUsWEE",
-   "UUCCDDUEE",
+   "iP42HHII5",
+   "FFGGHHIIO",
+   "FFGGUsOEE",
+   "cUCCDDUEE",
    "AACCDDUBB",
-   "AAiPON3BB"
+   "AA6VPN3BB"
   ],
   "ports": [
    {
     "item": "coal",
-    "x": 12,
+    "x": 13,
     "y": 9,
     "from": "south",
     "rate": 13.5
@@ -41,20 +41,20 @@
    "rot": 0
   },
   {
-   "block": "unloader",
+   "block": "inverted-sorter",
    "x": 11,
    "y": 9,
    "rot": 0,
    "item": "silicon"
   },
   {
-   "block": "phase-conveyor",
+   "block": "underflow-gate",
    "x": 12,
    "y": 9,
    "rot": 0
   },
   {
-   "block": "overflow-gate",
+   "block": "phase-conveyor",
    "x": 13,
    "y": 9,
    "rot": 0
@@ -98,8 +98,8 @@
      13
     ],
     [
-     10,
-     6
+     11,
+     5
     ]
    ]
   },
@@ -138,7 +138,8 @@
    "block": "unloader",
    "x": 9,
    "y": 11,
-   "rot": 0
+   "rot": 0,
+   "item": "coal"
   },
   {
    "block": "unloader",
@@ -184,7 +185,7 @@
    "item": "sand"
   },
   {
-   "block": "inverted-sorter",
+   "block": "overflow-gate",
    "x": 15,
    "y": 12,
    "rot": 0
@@ -202,17 +203,17 @@
    "rot": 0
   },
   {
-   "block": "sorter",
+   "block": "overflow-gate",
    "x": 17,
    "y": 13,
-   "rot": 0,
-   "item": "sand"
+   "rot": 0
   },
   {
-   "block": "junction",
+   "block": "unloader",
    "x": 9,
    "y": 14,
-   "rot": 0
+   "rot": 0,
+   "item": "silicon"
   },
   {
    "block": "phase-conveyor",
@@ -221,45 +222,47 @@
    "rot": 0
   },
   {
-   "block": "underflow-gate",
+   "block": "inverted-sorter",
    "x": 11,
    "y": 14,
-   "rot": 0
+   "rot": 0,
+   "item": "coal"
   },
   {
-   "block": "inverted-sorter",
+   "block": "sorter",
    "x": 12,
    "y": 14,
    "rot": 0,
-   "item": "silicon"
+   "item": "sand"
   },
   {
-   "block": "router",
+   "block": "inverted-sorter",
    "x": 17,
    "y": 14,
-   "rot": 0
+   "rot": 0,
+   "item": "sand"
   },
   {
    "block": "phase-conveyor",
-   "x": 12,
+   "x": 13,
    "y": 6,
    "rot": 0,
    "outside": true,
    "to": [
-    12,
+    13,
     9
    ]
   },
   {
    "block": "titanium-conveyor",
-   "x": 12,
+   "x": 13,
    "y": 5,
    "rot": 1,
    "outside": true
   },
   {
    "block": "titanium-conveyor",
-   "x": 13,
+   "x": 14,
    "y": 6,
    "rot": 2,
    "outside": true
@@ -312,16 +315,16 @@
   },
   {
    "block": "conveyor",
-   "x": 18,
-   "y": 13,
-   "rot": 0,
+   "x": 11,
+   "y": 15,
+   "rot": 1,
    "outside": true
   },
   {
    "block": "conveyor",
-   "x": 9,
-   "y": 15,
-   "rot": 1,
+   "x": 8,
+   "y": 14,
+   "rot": 2,
    "outside": true
   },
   {
@@ -329,13 +332,6 @@
    "x": 12,
    "y": 15,
    "rot": 1,
-   "outside": true
-  },
-  {
-   "block": "conveyor",
-   "x": 18,
-   "y": 14,
-   "rot": 0,
    "outside": true
   },
   {
@@ -346,14 +342,21 @@
    "outside": true
   },
   {
+   "block": "conveyor",
+   "x": 9,
+   "y": 15,
+   "rot": 1,
+   "outside": true
+  },
+  {
    "block": "power-node",
-   "x": 10,
-   "y": 6,
+   "x": 11,
+   "y": 5,
    "rot": 0,
    "outside": true,
    "links": [
     [
-     12,
+     13,
      6
     ],
     [
@@ -362,31 +365,31 @@
     ],
     [
      7,
-     11
+     9
     ]
    ]
   },
   {
    "block": "power-node",
    "x": 7,
-   "y": 11,
+   "y": 9,
    "rot": 0,
    "outside": true,
    "links": [
     [
-     10,
-     6
+     11,
+     5
     ],
     [
-     7,
-     16
+     6,
+     13
     ]
    ]
   },
   {
    "block": "power-node",
-   "x": 7,
-   "y": 16,
+   "x": 6,
+   "y": 13,
    "rot": 0,
    "outside": true,
    "links": [
@@ -396,7 +399,7 @@
     ],
     [
      7,
-     11
+     9
     ]
    ]
   }
@@ -404,14 +407,14 @@
  "inlets": [
   {
    "item": "coal",
-   "x": 12,
+   "x": 13,
    "y": 5,
    "from": "south",
    "rate": 6.75
   },
   {
    "item": "coal",
-   "x": 13,
+   "x": 14,
    "y": 6,
    "from": "east",
    "rate": 6.75
@@ -450,14 +453,14 @@
    "side": "south"
   },
   {
-   "x": 18,
-   "y": 13,
-   "side": "east"
-  },
-  {
-   "x": 9,
+   "x": 11,
    "y": 15,
    "side": "north"
+  },
+  {
+   "x": 8,
+   "y": 14,
+   "side": "west"
   },
   {
    "x": 12,
@@ -465,28 +468,28 @@
    "side": "north"
   },
   {
-   "x": 18,
-   "y": 14,
-   "side": "east"
+   "x": 17,
+   "y": 15,
+   "side": "north"
   },
   {
-   "x": 17,
+   "x": 9,
    "y": 15,
    "side": "north"
   }
  ],
  "nodes": [
   [
-   10,
-   6
+   11,
+   5
   ],
   [
    7,
-   11
+   9
   ],
   [
-   7,
-   16
+   6,
+   13
   ],
   [
    14,
