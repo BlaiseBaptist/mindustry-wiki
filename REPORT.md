@@ -1,4 +1,4 @@
-FINISHED - branch claude/bend-fable-whole. The "3 silicon/s for ever" theorem for the 4x3 is NOT proved; see "Not proved".
+INTERIM - branch claude/bend-fable-whole. The "3 silicon/s for ever" theorem for the 4x3 is NOT proved; see "Not proved".
 Files: model/Whole.bend, model/Four.bend, explore/fable-whole/ (NEWRULES.md is the full analysis), REPORT.md.
 (No "Model:" line: my standing rules forbid model identifiers in pushed files.)
 
