@@ -37,7 +37,7 @@ fn show(p: &Print) {
 
 /// Per supply, how long each smelter stands still in four quarters of `ticks`.
 fn idle(p: &Print, ticks: u64) {
-    for (n, r) in supplies(p) {
+    for (n, r) in supplies(p).into_iter().take(if ticks < 100_000 { 1 } else { 5 }) {
         let opt = sim2::Options { via: sim2::Via::Belt, ..Default::default() };
         let s = site(&to_sim2(p, &r), &opt).unwrap();
         let mut w = sim2::orders::Orders::new(&s, &opt).unwrap().sample(0);

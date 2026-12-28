@@ -1,0 +1,18 @@
+ss^jssJPssu<ss
+SsssSsssSsssSs
+^USsUrSsUCSsUq
+ssAUssCAssNUss
+SsssSsssSsssSs
+NQSsPiSsRJSsPQ
+in coal 7 5 north
+in sand 4 0 south
+in sand 12 0 south
+out 13 3 east
+out 5 0 south
+out 6 5 north
+out 13 0 east
+out 3 5 north
+out 9 0 south
+out 13 0 south
+out 8 0 south
+out 1 0 south

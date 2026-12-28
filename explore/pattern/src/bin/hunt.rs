@@ -264,6 +264,15 @@ fn valid(s: &mut St, needs: &[f64]) -> bool {
         && coal_at().map_or(true, |c| (s.ins[0].x, s.ins[0].y, s.ins[0].from) == c)
 }
 
+/// The inlets that must take all they can carry, as (feed of the test, inlet). Feeds are grouped by item.
+fn full(p: &Print, q: &[f64]) -> Vec<(usize, usize)> {
+    let caps = p.caps();
+    let mut items: Vec<u8> = vec![];
+    for i in &p.inlets { if !items.contains(&i.item) { items.push(i.item) } }
+    let order: Vec<usize> = items.iter().flat_map(|it| (0..p.inlets.len()).filter(|&j| p.inlets[j].item == *it).collect::<Vec<_>>()).collect();
+    let need = p.rates();
+    order.into_iter().enumerate().filter(|&(_, j)| q[j] >= caps[j] && need[j] >= caps[j]).collect()
+}
 /// The supplies without those that differ only by what an inlet can't take anyway.
 fn distinct(p: &Print) -> Vec<(&'static str, Vec<f64>)> {
     let c = p.caps();
@@ -304,14 +313,9 @@ fn score(s: &St, k: usize, floor: f64) -> f64 {
         let stood: u64 = m.idle().iter().zip(&idle).map(|(a, b)| a - b).sum();
         v = v.min(1.0) - 0.05 * (stood as f64 / (k as f64 * n as f64)).sqrt();
         // A full inlet that refuses an item loses it for good.
-        let caps = p.caps();
-        for (i, f) in site.feeds.iter().enumerate() {
-            let cap = p.inlets.iter().zip(&caps).filter(|(q, _)| q.item == f.item).map(|(_, c)| *c).fold(0.0, f64::max);
-            let ask = q.iter().zip(&p.inlets).filter(|(_, q)| q.item == f.item).map(|(r, _)| *r).fold(0.0, f64::max);
-            if ask < cap { continue }
-            let n_of = site.feeds.iter().filter(|g| g.item == f.item).count() as f64;
-            let want = q.iter().zip(&p.inlets).filter(|(_, q)| q.item == f.item).map(|(r, _)| *r).sum::<f64>() / n_of * n as f64 / 60.0;
-            let lost = 1.0 - (m.fed()[i] - fed[i]) as f64 / want - 2.0 / want;
+        for (i, j) in full(&p, &q) {
+            let want = q[j].min(p.caps()[j]) * n as f64 / 60.0;
+            let lost = 1.0 - ((m.fed()[i] - fed[i]) as f64 + 2.0) / want;
             v -= 0.05 * lost.max(0.0).sqrt();
         }
         v += 0.1 * pow / k as f64;
@@ -331,7 +335,7 @@ fn score(s: &St, k: usize, floor: f64) -> f64 {
         let mut m = sim2::orders::Orders::new(&s, &opt).unwrap().sample(20 + j as u64);
         let (warm, n) = if long() { (40_000, 60_000) } else if k > 12 { (6000, 6000) } else { (2000, 4000) };
         for _ in 0..warm { m.tick() }
-        let (idle, fed) = (m.idle(), m.fed().iter().sum::<u64>());
+        let (idle, fed) = (m.idle(), m.fed());
         let mut low = 0;
         for t in 0..n {
             m.tick();
@@ -341,10 +345,9 @@ fn score(s: &St, k: usize, floor: f64) -> f64 {
         if m.delivered(SAND) + m.delivered(COAL) > 0 { return 0.9 }
         let stood: u64 = m.idle().iter().zip(&idle).map(|(a, b)| a - b).sum();
         pen += (stood as f64 / (k as f64 * n as f64)).sqrt() * 0.5;
-        let caps = p.caps();
-        if q.iter().zip(&caps).all(|(r, c)| r >= c) {
-            let want = q.iter().sum::<f64>() * n as f64 / 60.0;
-            let lost = (1.0 - (m.fed().iter().sum::<u64>() - fed + 3) as f64 / want).max(0.0).sqrt();
+        for (i, j) in full(&p, q) {
+            let want = p.caps()[j] * n as f64 / 60.0;
+            let lost = (1.0 - (m.fed()[i] - fed[i] + 2) as f64 / want).max(0.0).sqrt();
             pen += 2.0 * lost;
             refused += lost;
         }
