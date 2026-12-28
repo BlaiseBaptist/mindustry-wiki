@@ -643,10 +643,6 @@ def makers(d: B.Design) -> Nat:
 def Chains(+q: Rate.Request, +d: B.Design, +n: Nat) -> Type:
   M.Yes(H.ample(Rate.per_tick(T.wanted_of(q)), n, makers(d))) & (@i:Nat -> M.Yes(maker(d, i)) -> Chained(d, i))
 
-# What this file is to prove.
-def Goal() -> Type:
-  @q:Rate.Request -> @d:B.Design -> @n:Nat -> L.works(q, d, n) -> Chains(q, d, n)
-
 # ---- The search finds only trails, and misses none ----
 
 def or_do(a: Bool, -b: Bool, -Z: Type, h: M.Yes(a || b), f: M.Yes(a) -> Z, g: M.Yes(b) -> Z) -> Z:
@@ -8569,3 +8565,385 @@ def out_walk(r: +List<Stop>, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs:
           tile_do(List.get(&2, B.Tile, ground(tiles, ins, outs), j), ground(tiles, ins, outs), j, M.Silicon{}, {==}, step_into(ground(tiles, ins, outs), M.Silicon{}, a, b, h), Found(tiles, ins, outs, True{}, M.Silicon{}, a), +t => +e => out_go(tiles, ins, outs, al, i, d, n, ta, ea, ca, j, d2, n2, t, e, h, step_hop(ground(tiles, ins, outs), M.Silicon{}, a, b, ta, t, in_site(tiles, ins, outs, i, ta, ea), e, h),
             +eu => +cb => out_walk(Stop{j2, d3, n3} <> r2, tiles, ins, outs, al, j, d2, n2, t, eu, cb, lb),
             +nv => tile_do(List.get(&2, B.Tile, ground(tiles, ins, outs), j2), ground(tiles, ins, outs), j2, M.Silicon{}, {==}, step_into(ground(tiles, ins, outs), M.Silicon{}, b, c, h2), Then(tiles, ins, outs, b), +t2 => +e2 => (j2, (d3, (n3, (t2, (e2, (h2, +eu2 => +cc => out_walk(r2, tiles, ins, outs, al, j2, d3, n3, t2, eu2, cc, lc)))))))), role(tiles, ins, outs, world(tiles, ins, outs, al), j, t, e)))
+
+# ---- The lists of a maker ----
+
+def trail_of(xs: +List<Trail>, +on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +b: Stop, +so: M.Yes(all_sound(xs, on, fs, ts, item)), +h: M.Yes(has(xs, b))) -> (&r:+List<Stop> -> Lives(on, fs, ts, item, b, r)):
+  match xs:
+    case Nil{}:
+      Empty.absurd((&r:+List<Stop> -> Lives(on, fs, ts, item, b, r)), M.clash(h))
+    case Con{Trail{+c, +r}, +more}:
+      +one = sound(Trail{c, r}, on, fs, ts, item)
+      or_do(same_stop(c, b), has(more, b), (&r:+List<Stop> -> Lives(on, fs, ts, item, b, r)), h,
+        +x => (r, (%stop_true(c, b, x) : Lives(on, fs, ts, item, _, r)
+          M.left(one, all_sound(more, on, fs, ts, item), so))), +x => trail_of(more, on, fs, ts, item, b, M.right(one, all_sound(more, on, fs, ts, item), so), x))
+
+def reached(+on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +b: Stop, +h: M.Yes(has(reach(on, fs, ts, item), b))) -> (&r:+List<Stop> -> Lives(on, fs, ts, item, b, r)):
+  trail_of(reach(on, fs, ts, item), on, fs, ts, item, b, reach_sound(on, fs, ts, item), h)
+
+# For any design at all, and with nothing said about where a list runs: every maker has a trail of
+# coal and one of sand that start where a supply enters the site, and one of silicon to a sink.
+# Between, only steps.
+def Trailed(+d: B.Design, +i: Nat) -> Type:
+  (&r:+List<Stop> -> Lives(False{}, feeds(d), places(d), M.Coal{}, body(i), r)) & ((&r:+List<Stop> -> Lives(False{}, feeds(d), places(d), M.Sand{}, body(i), r)) & (&r:+List<Stop> -> Lives(True{}, Nil{}, places(d), M.Silicon{}, body(i), r)))
+
+def maker_lit(+d: B.Design, +i: Nat, +h: M.Yes(maker(d, i))) -> M.Yes(lit(List.get(&2, B.Part, parts(d), i))):
+  M.left(lit(List.get(&2, B.Part, parts(d), i)), has(reach(False{}, feeds(d), places(d), M.Coal{}), body(i)) && (has(reach(False{}, feeds(d), places(d), M.Sand{}), body(i)) && has(reach(True{}, Nil{}, places(d), M.Silicon{}), body(i))), h)
+
+def trailed(+d: B.Design, +i: Nat, +h: M.Yes(maker(d, i))) -> Trailed(d, i):
+  +l = lit(List.get(&2, B.Part, parts(d), i))
+  +c = has(reach(False{}, feeds(d), places(d), M.Coal{}), body(i))
+  +s = has(reach(False{}, feeds(d), places(d), M.Sand{}), body(i))
+  +o = has(reach(True{}, Nil{}, places(d), M.Silicon{}), body(i))
+  +r = {M.right(l, c && (s && o), h) : M.Yes(c && (s && o))}
+  (reached(False{}, feeds(d), places(d), M.Coal{}, body(i), M.left(c, s && o, r)), (reached(False{}, feeds(d), places(d), M.Sand{}, body(i), M.left(s, o, M.right(c, s && o, r))),
+    reached(True{}, Nil{}, places(d), M.Silicon{}, body(i), M.right(s, o, M.right(c, s && o, r)))))
+
+# ---- A maker is one of the print's smelters ----
+
+def lit_block(b: B.Block, any: Bool, +x: Nat, +y: Nat, +rot: Game.Rot, +set: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +ts: +List<B.Tile>, +on: +List<Bool>, +k: Nat, +h: M.Yes(lit(Some{full_part(any, ts, on, k, B.Tile{b, x, y, rot, set, to, ls})}))) -> M.Yes(is_oven_block(b)):
+  match b any:
+    case B.Smelter{} True{}:
+      {==}
+    case B.Smelter{} False{}:
+      {==}
+    case B.Node{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Node{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Conveyor{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Conveyor{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Titanium{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Titanium{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Armored{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Armored{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Plastanium{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Plastanium{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Junction{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Junction{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Bridge{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Bridge{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Phase{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Phase{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Sorter{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Sorter{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Inverted{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Inverted{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Router{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Router{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Distributor{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Distributor{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Overflow{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Overflow{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Underflow{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Underflow{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Unloader{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Unloader{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Driver{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Driver{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Void{} True{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Void{} False{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+
+def lit_smelter(t: B.Tile, +ts: +List<B.Tile>, +on: +List<Bool>, +k: Nat, +h: M.Yes(lit(Some{full_part(B.has_tray(ts), ts, on, k, t)}))) -> M.Yes(is_oven_block(B.block_of(t))):
+  match t:
+    case B.Tile{b, +x, +y, +rot, +set, +to, +ls}:
+      lit_block(b, B.has_tray(ts), x, y, rot, set, to, ls, ts, on, k, h)
+
+def not_oven_a(b: B.Block, +k: M.Yes(B.is_belt(b))) -> {is_oven_block(b) == False{} : Bool}:
+  match b:
+    case B.Node{}:
+      {==}
+    case B.Conveyor{}:
+      {==}
+    case B.Titanium{}:
+      {==}
+    case B.Armored{}:
+      {==}
+    case B.Plastanium{}:
+      {==}
+    case B.Junction{}:
+      {==}
+    case B.Bridge{}:
+      {==}
+    case B.Phase{}:
+      {==}
+    case B.Sorter{}:
+      {==}
+    case B.Inverted{}:
+      {==}
+    case B.Router{}:
+      {==}
+    case B.Distributor{}:
+      {==}
+    case B.Overflow{}:
+      {==}
+    case B.Underflow{}:
+      {==}
+    case B.Unloader{}:
+      {==}
+    case B.Driver{}:
+      {==}
+    case B.Void{}:
+      {==}
+    case B.Smelter{}:
+      Empty.absurd({is_oven_block(B.Smelter{}) == False{} : Bool}, M.clash(k))
+
+def not_oven_b(b: B.Block, +k: M.Yes(is_span(b))) -> {is_oven_block(b) == False{} : Bool}:
+  match b:
+    case B.Node{}:
+      {==}
+    case B.Conveyor{}:
+      {==}
+    case B.Titanium{}:
+      {==}
+    case B.Armored{}:
+      {==}
+    case B.Plastanium{}:
+      {==}
+    case B.Junction{}:
+      {==}
+    case B.Bridge{}:
+      {==}
+    case B.Phase{}:
+      {==}
+    case B.Sorter{}:
+      {==}
+    case B.Inverted{}:
+      {==}
+    case B.Router{}:
+      {==}
+    case B.Distributor{}:
+      {==}
+    case B.Overflow{}:
+      {==}
+    case B.Underflow{}:
+      {==}
+    case B.Unloader{}:
+      {==}
+    case B.Driver{}:
+      {==}
+    case B.Void{}:
+      {==}
+    case B.Smelter{}:
+      Empty.absurd({is_oven_block(B.Smelter{}) == False{} : Bool}, M.clash(k))
+
+def oven_no(+l: Game.Link, +b: B.Block, +r: Game.Rot, +to: Maybe<&2, Game.Link>, +t: B.Tile, eq: {B.outside(b, l, r, to) == t : B.Tile}, +n: {is_oven_block(b) == False{} : Bool}, +h: M.Yes(is_oven_block(B.block_of(t)))) -> Empty:
+  M.clash((%n : M.Yes(_)
+    (%outside_block(l, b, r, to) : M.Yes(is_oven_block(_))
+      (%Equal.sym(B.Tile, B.outside(b, l, r, to), t, eq) : M.Yes(is_oven_block(B.block_of(_)))
+        h))))
+
+def oven_side(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +t: B.Tile, +h: M.Yes(is_oven_block(B.block_of(t))), x: BeltIn(ins, t) | (SpanIn(ins, t) | BeltOut(outs, ground(tiles, ins, outs), t))) -> Empty:
+  match x:
+    case Inl{z}:
+      (n0, z1) = z
+      (+p, z2) = z1
+      (ep, z3) = z2
+      (+b, z4) = z3
+      (k, eq) = z4
+      oven_no(spot_out(in_x(p), in_y(p), in_side(p), G1{}), b, B.back(in_side(p)), None{}, t, eq, not_oven_a(b, k), h)
+    case Inr{Inl{z}}:
+      (n0, z1) = z
+      (+p, z2) = z1
+      (ep, z3) = z2
+      (+b, z4) = z3
+      (k, eq) = z4
+      oven_no(spot_out(in_x(p), in_y(p), in_side(p), G2{}), b, B.back(in_side(p)), Some{port_cell(in_x(p), in_y(p))}, t, eq, not_oven_b(b, k), h)
+    case Inr{Inr{z}}:
+      (n0, z1) = z
+      (+o, z2) = z1
+      (eo, z3) = z2
+      (eq, z4) = z3
+      oven_no(spot_out(out_x(o), out_y(o), out_side(o), G1{}), B.Conveyor{}, out_side(o), None{}, t, Equal.trans(B.Tile, B.outside(B.Conveyor{}, spot_out(out_x(o), out_y(o), out_side(o), G1{}), out_side(o), None{}), out_tile(o), t, Equal.sym(B.Tile, out_tile(o), B.outside(B.Conveyor{}, spot_out(out_x(o), out_y(o), out_side(o), G1{}), out_side(o), None{}), out_same(o)), eq), {==}, h)
+
+def oven_own(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +i: Nat, +t: B.Tile, +h: M.Yes(is_oven_block(B.block_of(t))), x: Role(tiles, ins, outs, i, t)) -> At(B.shift(tiles), i, t):
+  match x:
+    case Inl{z}:
+      (e, lt) = z
+      e
+    case Inr{Inl{z}}:
+      (lo, k) = z
+      Empty.absurd(At(B.shift(tiles), i, t), oven_side(tiles, ins, outs, t, h, k))
+    case Inr{Inr{Inl{z}}}:
+      (hj, z0) = z
+      (n0, z1) = z0
+      (+p, z2) = z1
+      (ep, z3) = z2
+      (eq, z4) = z3
+      Empty.absurd(At(B.shift(tiles), i, t), oven_no(spot_out(in_x(p), in_y(p), in_side(p), gap_of(entry_in(B.shift(tiles), p))), B.Conveyor{}, B.back(in_side(p)), None{}, t, eq, {==}, h))
+    case Inr{Inr{Inr{z}}}:
+      (n0, z1) = z
+      (+o, z2) = z1
+      (+g, z3) = z2
+      (eo, eq) = z3
+      Empty.absurd(At(B.shift(tiles), i, t), oven_no(spot_out(out_x(o), out_y(o), out_side(o), g), B.Void{}, out_side(o), None{}, t, Equal.trans(B.Tile, B.outside(B.Void{}, spot_out(out_x(o), out_y(o), out_side(o), g), out_side(o), None{}), void_tile(o, g), t, Equal.sym(B.Tile, void_tile(o, g), B.outside(B.Void{}, spot_out(out_x(o), out_y(o), out_side(o), g), out_side(o), None{}), void_same(o, g)), eq), {==}, h))
+
+def stands_here(m: Maybe<&2, B.Tile>, +ts: +List<B.Tile>, +k: Nat, +e: {List.get(&2, B.Tile, ts, k) == m : Maybe<&2, B.Tile>}, +dir: Game.Rot, +a: Stop, +h: M.Yes(fed_stop(m, k, dir, a)), -Z: Type, go: @t:B.Tile -> At(ts, at_of(a), t) -> Z) -> Z:
+  match m:
+    case None{}:
+      Empty.absurd(Z, M.clash(h))
+    case Some{+t}:
+      go(t)((%Equal.sym(Nat, at_of(a), k, stop_at(B.block_of(t), k, dir, 0n, a, h)) : At(ts, _, t)
+        e))
+
+def stands_feed(en: Maybe<&2, Nat>, +ts: +List<B.Tile>, +dir: Game.Rot, +a: Stop, +h: M.Yes(fed_here(en, ts, dir, a)), -Z: Type, go: @t:B.Tile -> At(ts, at_of(a), t) -> Z) -> Z:
+  match en:
+    case None{}:
+      Empty.absurd(Z, M.clash(h))
+    case Some{+k}:
+      stands_here(List.get(&2, B.Tile, ts, k), ts, k, {==}, dir, a, h, Z, go)
+
+def either(a: Bool, -b: Bool, +h: M.Yes(a || b)) -> M.Yes(a) | M.Yes(b):
+  match a:
+    case True{}:
+      Inl{{==}}
+    case False{}:
+      Inr{h}
+
+def stands_or(en: Maybe<&2, Nat>, +i: M.Item, +dir: Game.Rot, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, -c: Bool, -Z: Type, go: @t:B.Tile -> At(ts, at_of(a), t) -> Z, more: M.Yes(c) -> (@t:B.Tile -> At(ts, at_of(a), t) -> Z) -> Z, x: M.Yes(M.same_item(i, item) && fed_here(en, ts, dir, a)) | M.Yes(c)) -> Z:
+  match x:
+    case Inl{+h}:
+      stands_feed(en, ts, dir, a, M.right(M.same_item(i, item), fed_here(en, ts, dir, a), h), Z, go)
+    case Inr{h}:
+      more(h)(go)
+
+def stands_begin(fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, +h: M.Yes(fed_at(fs, ts, item, a)), -Z: Type, go: @t:B.Tile -> At(ts, at_of(a), t) -> Z) -> Z:
+  match fs:
+    case Nil{}:
+      Empty.absurd(Z, M.clash(h))
+    case Con{B.Feed{+en, +dir, bk, +i, rt}, +r}:
+      stands_or(en, i, dir, ts, item, a, fed_at(r, ts, item, a), Z, go, +x => g => stands_begin(r, ts, item, a, x, Z, g), either(M.same_item(i, item) && fed_here(en, ts, dir, a), fed_at(r, ts, item, a), h))
+
+# Where a trail of a supply stands, there is a block.
+def stands(r: +List<Stop>, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +item: M.Item, +a: Stop, +l: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, a, r), -Z: Type, go: @t:B.Tile -> At(ground(tiles, ins, outs), at_of(a), t) -> Z) -> Z:
+  match r:
+    case Nil{}:
+      stands_begin(feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, a, l, Z, go)
+    case Con{+b, +r2}:
+      tile_do(List.get(&2, B.Tile, ground(tiles, ins, outs), at_of(a)), ground(tiles, ins, outs), at_of(a), item, {==}, step_into(ground(tiles, ins, outs), item, b, a, live_step(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, a, b, r2, l)), Z, go)
+
+# ---- Found lists, as the statement has them ----
+
+def gone_in(m: Maybe<&2, Stop>, +w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +item: M.Item, +g: M.Yes(gone(m, False{}, ins, outs, ground(tiles, ins, outs), item))) -> M.Yes(enters_at(m, B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, item)):
+  match m:
+    case None{}:
+      g
+    case Some{a}:
+      g
+
+def gone_out(m: Maybe<&2, Stop>, +w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +g: M.Yes(gone(m, True{}, ins, outs, ground(tiles, ins, outs), M.Silicon{}))) -> M.Yes(leaves_at(m, B.Design{B.Layout{w, h, tiles}, ins, outs, grid})):
+  match m:
+    case None{}:
+      g
+    case Some{a}:
+      g
+
+def as_brought(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +item: M.Item, +i: Nat, f: Found(tiles, ins, outs, False{}, item, body(i))) -> (&xs:+List<Stop> -> M.Yes(brought(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, item, i, xs))):
+  (+ys, z) = f
+  (+rs, g) = z
+  +d = {B.Design{B.Layout{w, h, tiles}, ins, outs, grid} : B.Design}
+  +xs = {body(i) <> ys : +List<Stop>}
+  (xs, M.joined(is_first(first(xs), i) && enters_at(last(xs), d, item), route(xs, False{}, places(d), item) && stays(xs, places(d), own(d)), M.joined(is_first(first(xs), i), enters_at(last(xs), d, item), stop_same(body(i)), gone_in(last(xs), w, h, tiles, ins, outs, grid, item, g)),
+    (%shift_len(tiles) : M.Yes(route(xs, False{}, ground(tiles, ins, outs), item) && stays(xs, ground(tiles, ins, outs), _))
+      rs)))
+
+def as_carried(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +i: Nat, f: Found(tiles, ins, outs, True{}, M.Silicon{}, body(i))) -> (&xs:+List<Stop> -> M.Yes(carried(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i, xs))):
+  (+ys, z) = f
+  (+rs, g) = z
+  +d = {B.Design{B.Layout{w, h, tiles}, ins, outs, grid} : B.Design}
+  +xs = {body(i) <> ys : +List<Stop>}
+  (xs, M.joined(is_first(first(xs), i) && leaves_at(last(xs), d), route(xs, True{}, places(d), M.Silicon{}) && stays(xs, places(d), own(d)), M.joined(is_first(first(xs), i), leaves_at(last(xs), d), stop_same(body(i)), gone_out(last(xs), w, h, tiles, ins, outs, grid, g)),
+    (%shift_len(tiles) : M.Yes(route(xs, True{}, ground(tiles, ins, outs), M.Silicon{}) && stays(xs, ground(tiles, ins, outs), _))
+      rs)))
+
+def all_of(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, q: Rate.Request, +lg: M.Yes(B.legal(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, q)), +td: M.Yes(tidy(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}))) -> All(tiles, ins, outs):
+  match q:
+    case Rate.Request{+wa, +cb, +sb}:
+      +b = B.bounds(tiles)
+      +d0 = {B.Design{B.Layout{w, h, tiles}, ins, outs, grid} : B.Design}
+      +t6 = Rate.is_le(P.total(ins, M.Coal{}), cb) && (Rate.is_le(P.total(ins, M.Sand{}), sb) && (B.minimal(B.inlets_of(ins, M.Coal{}), cb) && (B.minimal(B.inlets_of(ins, M.Sand{}), sb) && (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles))))))
+      +t5 = B.outlets_ok(outs, tiles, b) && t6
+      +t4 = B.inlets_ok(ins, tiles, b) && t5
+      +t3 = B.some_outlet(outs) && t4
+      +t2 = Nat.is_lt(0n, B.smelters(tiles)) && t3
+      +x4 = {M.right(B.some_outlet(outs), t4, M.right(Nat.is_lt(0n, B.smelters(tiles)), t3, M.right(B.box_ok(b), t2, M.right(B.placed(d0), B.box_ok(b) && t2, lg)))) : M.Yes(t4)}
+      +pl = {M.left(B.placed(d0), B.box_ok(b) && t2, lg) : M.Yes(B.placed(d0))}
+      ((M.right(B.all_modelled(tiles), B.apart(ground(tiles, ins, outs)), pl), (M.left(B.all_modelled(tiles), B.apart(ground(tiles, ins, outs)), pl), (M.left(B.inlets_ok(ins, tiles, b), t5, x4), M.left(B.outlets_ok(outs, tiles, b), t6, M.right(B.inlets_ok(ins, tiles, b), t5, x4))))),
+        (%Equal.sym(Nat, B.tlen(B.shift(tiles)), List.length(&2, B.Tile, tiles), shift_len(tiles)) : M.Yes(tidied(ground(tiles, ins, outs), 0n, _, ground(tiles, ins, outs)))
+          td))
+
+def lists_of(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +al: All(tiles, ins, outs), +i: Nat, +t: B.Tile, +e: At(B.shift(tiles), i, t), +cs: +List<Stop>, +lc: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), M.Coal{}, body(i), cs), +ss: +List<Stop>, +ls: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), M.Sand{}, body(i), ss), +os: +List<Stop>,
+  +lo: Lives(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, body(i), os)) -> Chained(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i):
+  (as_brought(w, h, tiles, ins, outs, grid, M.Coal{}, i, back_walk(cs, tiles, ins, outs, al, M.Coal{}, body(i), t, e, lc)), (as_brought(w, h, tiles, ins, outs, grid, M.Sand{}, i, back_walk(ss, tiles, ins, outs, al, M.Sand{}, body(i), t, e, ls)),
+    as_carried(w, h, tiles, ins, outs, grid, i, out_walk(os, tiles, ins, outs, al, i, Game.East{}, 0n, t, e, calm_body(t, i, body(i), stop_same(body(i))), lo))))
+
+def own_tile(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +al: All(tiles, ins, outs), +i: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +lt: M.Yes(lit(List.get(&2, B.Part, parts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), i)))) -> At(B.shift(tiles), i, t):
+  +on = B.power(ground(tiles, ins, outs), B.grid_nodes(grid, B.shift(tiles)), B.grid_of(B.leads(ins, B.shift(tiles), B.tlen(B.shift(tiles)))))
+  oven_own(tiles, ins, outs, i, t, lit_smelter(t, ground(tiles, ins, outs), on, i, (%part_here(ground(tiles, ins, outs), on, i, t, e) : M.Yes(lit(_))
+    lt)), role(tiles, ins, outs, world(tiles, ins, outs, al), i, t, e))
+
+def lists_at(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +al: All(tiles, ins, outs), +i: Nat, +lt: M.Yes(lit(List.get(&2, B.Part, parts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), i))), +cs: +List<Stop>, +lc: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), M.Coal{}, body(i), cs), +ss: +List<Stop>, +ls: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), M.Sand{}, body(i), ss),
+  +os: +List<Stop>, +lo: Lives(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, body(i), os)) -> Chained(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i):
+  stands(cs, tiles, ins, outs, M.Coal{}, body(i), lc, Chained(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i), +t => +e => lists_of(w, h, tiles, ins, outs, grid, al, i, t, own_tile(w, h, tiles, ins, outs, grid, al, i, t, e, lt), cs, lc, ss, ls, os, lo))
+
+def lists_go(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +al: All(tiles, ins, outs), +i: Nat, +lt: M.Yes(lit(List.get(&2, B.Part, parts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), i))), x: Trailed(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i)) -> Chained(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i):
+  (a, r) = x
+  (+cs, lc) = a
+  (b, c) = r
+  (+ss, ls) = b
+  (+os, lo) = c
+  lists_at(w, h, tiles, ins, outs, grid, al, i, lt, cs, lc, ss, ls, os, lo)
+
+# Every maker of a legal, tidy design has its three lists.
+def chained(d: B.Design, +q: Rate.Request, +i: Nat, +lg: M.Yes(B.legal(d, q)), +td: M.Yes(tidy(d)), +m: M.Yes(maker(d, i))) -> Chained(d, i):
+  match d:
+    case B.Design{B.Layout{+w, +h, +tiles}, +ins, +outs, +grid}:
+      +d0 = {B.Design{B.Layout{w, h, tiles}, ins, outs, grid} : B.Design}
+      lists_go(w, h, tiles, ins, outs, grid, all_of(w, h, tiles, ins, outs, grid, q, lg, td), i, maker_lit(d0, i, m), trailed(d0, i, m))
+
+# The statement, for every tidy design.
+def chains_go(+q: Rate.Request, +d: B.Design, +n: Nat, +td: M.Yes(tidy(d)), w: Worked(q, d, n)) -> Chains(q, d, n):
+  (+lg, am) = w
+  (am, +i => +m => chained(d, M.split(q, Nat.sub(n, 1n)), i, lg, td, m))
+
+def chains(+q: Rate.Request, +d: B.Design, +n: Nat, +td: M.Yes(tidy(d)), w: L.works(q, d, n)) -> Chains(q, d, n):
+  chains_go(q, d, n, td, worked(q, d, n, w))
+
+# What this file proves. For a design that is not tidy, `trailed` still gives the three trails.
+def Goal() -> Type:
+  @q:Rate.Request -> @d:B.Design -> @n:Nat -> M.Yes(tidy(d)) -> L.works(q, d, n) -> Chains(q, d, n)
+
+def goal() -> Goal():
+  q => d => n => td => w => chains(q, d, n, td, w)
