@@ -280,7 +280,7 @@ impl Piece {
                 if let Near::Over(o) = near {
                     let bad = match self.kind[i] {
                         End(_) | Lift(_) => matches!(o, Over::Smelter | Over::Relay | Over::Out(false)),
-                        Out => takes(i, d) && matches!(o, Over::Lift | Over::End),
+                        Out => takes(i, d) && matches!(o, Over::Lift | Over::End | Over::Smelter),
                         Relay(_) => lane.unwrap().to.unwrap().1 != d && matches!(o, Over::Smelter | Over::Lift | Over::End),
                         _ => false,
                     };

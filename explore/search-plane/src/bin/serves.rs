@@ -10,7 +10,8 @@ fn main() {
     let (loss, base, threads) = (get("LOSS", 6.0), get("SEED", 0.0) as u64, get("TH", 4.0) as usize);
     for f in &a[2..] {
         let p = Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap();
-        let ws = rates_for(p.smelters());
+        // K: the rates for so many smelters, if the print has spare ones.
+        let ws = rates_for(get("K", p.smelters() as f64) as usize);
         let jobs = (ws.len() * RANGE.len() * 2) as u64 * orders;
         let (next, bad) = (AtomicU64::new(0), Mutex::new(vec![(0, f64::MIN, String::new()); ws.len()]));
         std::thread::scope(|s| for _ in 0..threads { s.spawn(|| loop {

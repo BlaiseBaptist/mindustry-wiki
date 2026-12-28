@@ -22,7 +22,8 @@ pub fn moved(p: &Print, (w, h): (i32, i32), (x, y): (i32, i32), mx: bool, my: bo
 }
 
 /// Joins pieces that don't overlap and gives them one power net. Panics if the nodes have no room for that.
-pub fn join(name: &str, parts: &[Print]) -> Print {
+pub fn join(name: &str, parts: &[Print]) -> Print { try_join(name, parts).unwrap() }
+pub fn try_join(name: &str, parts: &[Print]) -> Result<Print, String> {
     let mut p = Print { name: name.into(), ..Print::default() };
     // The net of each node, and all node to node links.
     let (mut nodes, mut net, mut free, mut pairs): (Vec<(i32, i32)>, Vec<usize>, Vec<i32>, Vec<(usize, usize)>) = Default::default();
@@ -59,7 +60,7 @@ pub fn join(name: &str, parts: &[Print]) -> Print {
             let key = (free[a].min(free[b]), free[a] + free[b]);
             if best.is_none_or(|(k, _, _)| key > k) { best = Some((key, a, b)); }
         } }
-        let (_, a, b) = best.unwrap_or_else(|| panic!("the pieces' nodes cannot be joined: room {free:?}, nets {net:?}"));
+        let Some((_, a, b)) = best else { return Err(format!("the pieces' nodes cannot be joined: room {free:?}, nets {net:?}")) };
         free[a] -= 1;
         free[b] -= 1;
         pairs.push((a, b));
@@ -72,7 +73,7 @@ pub fn join(name: &str, parts: &[Print]) -> Print {
     for t in &mut p.tiles { if let Some(l) = &mut t.links { l.retain(|l| !nodes.contains(l)); } }
     for (i, l) in all { p.tiles[i].links.as_mut().unwrap().push(l); }
     p.want = 1.5 * p.smelters() as f64;
-    p
+    Ok(p)
 }
 
 pub struct Piece { pub print: Print, pub size: (i32, i32) }
@@ -102,4 +103,12 @@ pub fn seams(p: &Print, owner: impl Fn(i32, i32) -> usize) -> Vec<String> {
         if a.block != b.block || a.item != b.item || a.to.is_some() != b.to.is_some() { bad.push(format!("{} at {x},{y} faces {} at {u},{v}", a.block.name(), b.block.name())); }
     } } }
     bad
+}
+
+/// Faults at the seams of a rest `r` right of `b` and under it; None: no power link reaches over.
+pub fn fits(b: &Print, r: &Print, size: (i32, i32)) -> Option<usize> {
+    let s = b.size();
+    let side = try_join("", &[b.clone(), moved(r, size, (s.0, 0), false, false)]).ok()?;
+    let top = try_join("", &[r.clone(), moved(b, s, (0, size.1), true, true)]).ok()?;
+    Some(seams(&side, |x, _| (x >= s.0) as usize).len() + seams(&top, |_, y| (y >= size.1) as usize).len())
 }

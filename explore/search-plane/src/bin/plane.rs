@@ -1,11 +1,13 @@
 //! plane K [OUT.json]: the smallest print of the family for K smelters.
 //! plane stack AB.json A.json: the stack of I on A, and A alone, for the checks.
 //! plane all: exact area and cost for every k, and whether each builds without a fault at its seams.
-use search_plane::{family::*, plane::seams, print::outside};
+use search_plane::{family::*, plane::{order_inlets, seams}, print::outside};
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let ps = Pieces::load(&std::env::var("PIECES").unwrap_or("modules".into()));
-    let best = |k: usize| ps.plans(k).into_iter().map(|p| { let q = ps.build(k, &p); (p.w * p.h, q.cost() as i64, p, q) }).min_by_key(|t| (t.0, t.1));
+    // One spare smelter if k ends in 19: the inlets stay as few, and the pieces of 20 serve that rate too.
+    let best = |k: usize| [k, k + 1].into_iter().filter(|&m| m == k || m % 20 == 0).flat_map(|m| ps.plans(m).into_iter().map(move |p| (m, p)))
+        .map(|(m, p)| { let mut q = ps.build(m, &p); order_inlets(&mut q.inlets, k); q.want = 1.5 * k as f64; (p.w * p.h, q.cost() as i64, p, q) }).min_by_key(|t| (t.0, t.1));
     let row = |k: usize| best(k).map(|(area, cost, p, q)| {
         let bad = seams(&q, |x, y| ps.owner(k, &p, x, y));
         (format!("{k}\t{}x{}\t{area}\t{:.3}\t{cost}\t{}\t{}\t{}", p.w, p.h, area as f64 / k as f64, q.inlets.len(), q.outlets.len(), bad.len()), q, bad)

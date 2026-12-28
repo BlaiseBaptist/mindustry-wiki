@@ -1,9 +1,26 @@
 //! trim IN.json OUT.json [SEED]: takes out what a bare piece can do without. After each removal it must still serve all
 //! five rates at all supplies (one order each, 600 s; LOSS items may be missing), and at the end with 4 orders of 3000 s.
-//! A node keeps two free slots, so that pieces can be joined.
-use search_plane::{judge::*, mini::Rng, print::outside};
+//! It must still be possible to join it with its neighbours: BESIDE=B.json for a rest; else its own mirror image to the
+//! right, and on it (TOP=1) or ON=I.json on it.
+use search_plane::{judge::*, mini::Rng, plane::{moved, try_join}, print::outside};
 use sim2::{print::Print, Block};
 fn good(p: &Print, orders: u64, seconds: u64, loss: f64) -> bool {
+    // It joins with what stands beside, on and under it.
+    let load = |f: String| Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap();
+    let (w, h) = p.size();
+    let ok = |parts: &[Print]| try_join("", parts).is_ok();
+    if let Ok(b) = std::env::var("BESIDE") {
+        let b = load(b);
+        let s = b.size();
+        if !ok(&[moved(&b, s, (0, 0), false, false), moved(p, (w, h), (s.0, 0), false, false)]) { return false; }
+        if !ok(&[moved(p, (w, h), (0, 0), false, false), moved(&b, s, (0, h), true, true)]) { return false; }
+    } else {
+        let me = moved(p, (w, h), (0, 0), false, false);
+        // In a row of three, the middle one is linked twice.
+        if !ok(&[me.clone(), moved(p, (w, h), (w, 0), true, false), moved(p, (w, h), (-w, 0), true, false)]) { return false; }
+        if std::env::var("TOP").is_ok() && !ok(&[me.clone(), moved(p, (w, h), (w, 0), true, false), moved(p, (w, h), (0, h), false, true)]) { return false; }
+        if let Ok(i) = std::env::var("ON") { let i = load(i); let s = i.size(); if !ok(&[me, moved(p, (w, h), (w, 0), true, false), moved(&i, s, (0, h), false, false)]) { return false; } }
+    }
     // Links made to and from each node.
     let nodes: Vec<(i32, i32)> = p.tiles.iter().filter(|t| t.block == Block::Node).map(|t| (t.x, t.y)).collect();
     let used = |n: (i32, i32)| p.tiles.iter().filter_map(|t| t.links.as_ref().map(|l| if (t.x, t.y) == n { l.len() } else { l.iter().filter(|&&x| x == n).count() })).sum::<usize>();
