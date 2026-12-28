@@ -41,3 +41,19 @@ built). The limit proved for u can't be stated for `powered`: `idle_lit` is lega
 | `rate-*`, `through-*` | rates read from the constants in Blocks.bend (unloader 11 moves in 60 ticks). **No bound on what a block passes in n ticks is proved.** The slope proved in Slope.bend uses none of these rows. |
 
 lanes.cert (4.7410) also needs one item per store. The law doesn't say that, so it isn't used.
+
+## What the rate rows are worth
+
+`make.py` with rows left out (computed with scipy, no certificate kept):
+
+| Rows | Slope |
+| --- | --- |
+| all | 4.6415 |
+| without `rate-*` and `through-*` | 4.4548 |
+| of those, only `rate-U` (an unloader moves 11 items a second) | 4.6214 |
+| without `rate-U` alone | 4.4548 |
+
+Slope.bend proves 4.5159 without rates. That is more than the program gets without them, because the proof counts
+the sides and the ways of each block and the program doesn't. The next step up is a Bend proof of `rate-U`. It also
+needs the coal and sand each smelter burns, so the count has to be of work done, not of usable smelters. At most
+0.126 tiles a smelter are left in this program.

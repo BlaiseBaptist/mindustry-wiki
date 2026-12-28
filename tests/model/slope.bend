@@ -53,6 +53,20 @@ def idle_lit() -> B.Design:
     [P.Outlet{0n, 1n, Game.West{}}],
     [Game.Link{4n, 2n}]}
 
+# tests/fixtures/banks/tricks/k2-4x3.json: two smelters, 3 silicon a second.
+def two_4x3() -> B.Design:
+  B.Design{B.Layout{4n, 3n, [
+      B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 2n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Armored{}, 0n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Overflow{}, 1n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 2n, 0n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 3n, 0n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}]}]},
+    [P.Inlet{1n, 2n, Game.North{}, M.Coal{}, R.Rate{3n, 0n}},
+     P.Inlet{0n, 2n, Game.West{}, M.Sand{}, R.Rate{6n, 0n}}],
+    [P.Outlet{2n, 0n, Game.South{}}],
+    [Game.Link{3n, 0n}]}
+
 def ask() -> R.Request:
   R.Request{R.Rate{3n, 1n}, R.Rate{3n, 1n}, R.Rate{3n, 0n}}
 
@@ -83,6 +97,20 @@ def idle_certified() -> {H.certifies(B.init(B.job(idle_lit())), S.marks(idle_lit
   {==}
 
 def double_certified() -> {H.certifies(B.init(B.job(double_port())), S.marks(double_port())) == True{} : Bool}:
+  {==}
+
+# A known print: both smelters count, and 12 tiles against a limit of 11.
+def two_usable() -> {S.usable(two_4x3()) == 2n : Nat}:
+  {==}
+
+def two_area() -> {F.area(two_4x3()) == 12n : Nat}:
+  {==}
+
+def two_certified() -> {H.certifies(B.init(B.job(two_4x3())), S.marks(two_4x3())) == True{} : Bool}:
+  {==}
+
+# The limit for 1 to 14 usable smelters.
+def limits() -> {[S.best_limit(1n), S.best_limit(2n), S.best_limit(3n), S.best_limit(4n), S.best_limit(5n), S.best_limit(6n), S.best_limit(7n), S.best_limit(8n), S.best_limit(9n), S.best_limit(10n), S.best_limit(11n), S.best_limit(12n), S.best_limit(13n), S.best_limit(14n)] == [7n, 11n, 15n, 19n, 24n, 28n, 33n, 37n, 41n, 46n, 50n, 55n, 59n, 65n] : +List<Nat>}:
   {==}
 
 # ---- Running ----
