@@ -11,6 +11,7 @@ import ./Ports.bend as P
 import ./Rate.bend as R
 import ./Supply.bend as Supply
 import ./Timing.bend as T
+import ./Yield.bend as Y
 
 # The table of prints for 1 to 10 smelters, and Final.Serves for it up to what
 # only a run shows: Law.runs and Law.keeps of each print.
@@ -23,6 +24,60 @@ import ./Timing.bend as T
 
 def Yes(b: Bool) -> Data:
   {b == True{} : Bool}
+
+# Small facts about ports and requests
+# ------------------------------------
+
+def off(xs: +List<P.Inlet>, +x: Nat, +y: Nat, +item: M.Item) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{P.Inlet{a, b, from, i, rate}, r}:
+      Bool.not(M.same_item(i, item) && (Nat.is_eq(a, x) && Nat.is_eq(b, y))) && off(r, x, y, item)
+
+def sand_off(xs: +List<P.Inlet>, +all: +List<P.Inlet>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{P.Inlet{+a, +b, from, i, rate}, r}:
+      (M.same_item(i, M.Coal{}) || off(all, a, b, M.Coal{})) && sand_off(r, all)
+
+def outlets_off(xs: +List<P.Outlet>, +all: +List<P.Inlet>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{P.Outlet{+a, +b, dir}, r}:
+      off(all, a, b, M.Coal{}) && (off(all, a, b, M.Sand{}) && outlets_off(r, all))
+
+# No tile is an inlet for both items, or an inlet and an outlet.
+def ports_apart(d: B.Design) -> Bool:
+  match d:
+    case B.Design{l, +ins, outs, grid}:
+      sand_off(ins, ins) && outlets_off(outs, ins)
+
+def not_below(+x: Nat) -> {Nat.is_lt(x, 0n) == False{} : Bool}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+p:
+      {==}
+
+def no_inlet(n: Nat, +c: R.Rate, z: {R.num(c) == 0n : Nat}) -> {B.minimal(n, c) == False{} : Bool}:
+  match n:
+    case 0n:
+      {==}
+    case 1n++j:
+      %Equal.sym(Nat, R.num(c), 0n, z) : {Nat.is_lt(Nat.mul(30n, Nat.mul(j, R.den(c))), _) == False{} : Bool}
+      not_below(Nat.mul(30n, Nat.mul(j, R.den(c))))
+
+# An item with no supply has no inlet it may use.
+def no_share(+c: R.Rate, +k: Nat, +n: Nat, e: Yes(Nat.is_eq(R.num(c), 0n))) -> {B.minimal(n, M.share(c, k)) == False{} : Bool}:
+  match c:
+    case R.Rate{+a, +p}:
+      no_inlet(n, M.share(R.Rate{a, p}, k), A.eq_of_is_eq(a, 0n, e))
+
+def refused(-b: Bool, ok: Yes(b), no: {b == False{} : Bool}) -> Empty:
+  A.false_true(Equal.trans(Bool, False{}, b, True{}, Equal.sym(Bool, b, False{}, no), ok))
 
 # base has two inlets, coal first and sand second.
 type Print is Data:
@@ -419,7 +474,7 @@ def lit_count(ps: +List<B.Tile>, +k: Nat, +on: +List<Bool>) -> Nat:
       Nat.add(M.ones(smelter(B.block_of(t)) && B.bool_at(on, k)), lit_count(rest, 1n+k, on))
 
 def ovens_oven(t: M.Timing, on: Bool, -ws: +List<B.Way>, -ps: +List<B.Part>) ->
-    {F.lit_ovens(B.oven(t, on, ws) <> ps) == Nat.add(M.ones(on), F.lit_ovens(ps)) : Nat}:
+    {Y.lit_ovens(B.oven(t, on, ws) <> ps) == Nat.add(M.ones(on), Y.lit_ovens(ps)) : Nat}:
   match t on:
     case M.Float{} True{}:
       {==}
@@ -431,7 +486,7 @@ def ovens_oven(t: M.Timing, on: Bool, -ws: +List<B.Way>, -ps: +List<B.Part>) ->
       {==}
 
 def no_oven_lifter(t: M.Timing, -item: Maybe<&2, M.Item>, -ps: +List<B.Part>) ->
-    {F.lit_ovens(B.lifter_part(t, item) <> ps) == F.lit_ovens(ps) : Nat}:
+    {Y.lit_ovens(B.lifter_part(t, item) <> ps) == Y.lit_ovens(ps) : Nat}:
   match t:
     case M.Float{}:
       {==}
@@ -440,8 +495,8 @@ def no_oven_lifter(t: M.Timing, -item: Maybe<&2, M.Item>, -ps: +List<B.Part>) ->
 
 def ovens_part(b: B.Block, -rot: Game.Rot, -item: Maybe<&2, M.Item>, -t: B.Tile, timing: M.Timing, -places: +List<B.Tile>, -i: Nat,
   on: Bool, -ws: +List<B.Way>, -ps: +List<B.Part>) ->
-    {F.lit_ovens(B.part_of(b, rot, item, t, timing, places, i, on, ws) <> ps) ==
-      Nat.add(M.ones(smelter(b) && on), F.lit_ovens(ps)) : Nat}:
+    {Y.lit_ovens(B.part_of(b, rot, item, t, timing, places, i, on, ws) <> ps) ==
+      Nat.add(M.ones(smelter(b) && on), Y.lit_ovens(ps)) : Nat}:
   match b:
     case B.Smelter{}:
       ovens_oven(timing, on, ws, ps)
@@ -487,7 +542,7 @@ law ovens_parts:
   for +timing: M.Timing
   for +on: +List<Bool>
   for +orders: +List<B.Row>
-  {F.lit_ovens(B.parts(ps, k, places, timing, on, orders)) == lit_count(ps, k, on) : Nat}
+  {Y.lit_ovens(B.parts(ps, k, places, timing, on, orders)) == lit_count(ps, k, on) : Nat}
 
 def ovens_parts(ps, k, places, timing, on, orders):
   match ps:
@@ -495,12 +550,12 @@ def ovens_parts(ps, k, places, timing, on, orders):
       {==}
     case Con{+t, +rest}:
       +more = {B.parts(rest, 1n+k, places, timing, on, orders) : +List<B.Part>}
-      Equal.trans(Nat, F.lit_ovens(B.parts(t <> rest, k, places, timing, on, orders)),
-        Nat.add(M.ones(smelter(B.block_of(t)) && B.bool_at(on, k)), F.lit_ovens(more)),
+      Equal.trans(Nat, Y.lit_ovens(B.parts(t <> rest, k, places, timing, on, orders)),
+        Nat.add(M.ones(smelter(B.block_of(t)) && B.bool_at(on, k)), Y.lit_ovens(more)),
         lit_count(t <> rest, k, on),
         ovens_part(B.block_of(t), B.rot_of(t), B.set_of(t), t, timing, places, k, B.bool_at(on, k),
           B.permute(B.row_at(orders, k), B.near(places, 0n, t)), more),
-        Equal.cong(Nat, Nat, x => Nat.add(M.ones(smelter(B.block_of(t)) && B.bool_at(on, k)), x), F.lit_ovens(more),
+        Equal.cong(Nat, Nat, x => Nat.add(M.ones(smelter(B.block_of(t)) && B.bool_at(on, k)), x), Y.lit_ovens(more),
           lit_count(rest, 1n+k, on), ovens_parts(rest, 1n+k, places, timing, on, orders)))
 
 def nodes_of(s: B.Site) -> +List<Nat>:
@@ -515,13 +570,13 @@ def own_of(s: B.Site) -> +List<Nat>:
 
 def lit_site(s: B.Site, +timing: M.Timing, +orders: +List<B.Row>, -used: +List<B.Row>,
   no: {B.has_tray(B.places_of(s)) == False{} : Bool}) ->
-    {F.lit_plant(B.plant_of(s, timing, B.Luck{orders, used})) ==
+    {Y.lit_plant(B.plant_of(s, timing, B.Luck{orders, used})) ==
       lit_count(B.places_of(s), 0n, B.power(B.places_of(s), nodes_of(s), own_of(s))) : Nat}:
   match s:
     case B.Site{+places, feeds, +nodes, +own}:
       +ps = {B.parts(places, 0n, places, timing, B.power(places, nodes, own), orders) : +List<B.Part>}
       %Equal.sym(Bool, B.has_tray(places), False{}, no) :
-        {F.lit_ovens(B.trays(_, ps, places, orders)) == lit_count(places, 0n, B.power(places, nodes, own)) : Nat}
+        {Y.lit_ovens(B.trays(_, ps, places, orders)) == lit_count(places, 0n, B.power(places, nodes, own)) : Nat}
       ovens_parts(places, 0n, places, timing, B.power(places, nodes, own), orders)
 
 # The kernel copies what it has not worked out yet, so Final.powered of a print
@@ -1055,7 +1110,7 @@ def Sound(+p: Print) -> Type:
 
 # The inlets are on different tiles, and none is an outlet.
 def Apart(+p: Print) -> Type:
-  @+coal:R.Rate -> @+sand:R.Rate -> Yes(F.ports_apart(made(p, coal, sand)))
+  @+coal:R.Rate -> @+sand:R.Rate -> Yes(ports_apart(made(p, coal, sand)))
 
 def Good(+k: Nat, +p: Print) -> Type:
   Tiles(k, p) & (Lit(k, p) & (Sound(p) & Apart(p)))
@@ -1245,14 +1300,14 @@ def cost_good(+k: Nat, +p: Print, g: Good(k, p), +coal: R.Rate, +sand: R.Rate) -
     cost_same(made(p, coal, sand), base_of(p), tiles_free(p, coal, sand)), c)
 
 def lit_powered(+k: Nat, +d: B.Design, r: {B.has_tray(B.places_of(B.site(d))) == False{} : Bool} & {lit_of(B.site(d)) == k : Nat}) ->
-    {F.powered(d) == k : Nat}:
+    {Y.powered(d) == k : Nat}:
   (no, n) = r
   +s = {B.site(d) : B.Site}
   +mid = {lit_count(B.places_of(s), 0n, B.power(B.places_of(s), nodes_of(s), own_of(s))) : Nat}
-  Equal.trans(Nat, F.powered(d), mid, k, lit_site(s, M.Nominal{}, Nil{}, Nil{}, no),
+  Equal.trans(Nat, Y.powered(d), mid, k, lit_site(s, M.Nominal{}, Nil{}, Nil{}, no),
     Equal.trans(Nat, mid, lit_of(s), k, Equal.sym(Nat, lit_of(s), mid, lit_of_is(s)), n))
 
-def powered_good(+k: Nat, +p: Print, g: Good(k, p), +coal: R.Rate, +sand: R.Rate) -> {F.powered(made(p, coal, sand)) == k : Nat}:
+def powered_good(+k: Nat, +p: Print, g: Good(k, p), +coal: R.Rate, +sand: R.Rate) -> {Y.powered(made(p, coal, sand)) == k : Nat}:
   (t, more) = g
   (lit, rest) = more
   lit_powered(k, made(p, coal, sand), lit(coal, sand))
@@ -1428,14 +1483,14 @@ def twice_share(w: R.Rate, -m: Nat) -> {R.scale(2n, M.share(w, m)) == M.share(R.
     case R.Rate{a, p}:
       {==}
 
-def capped_rate(w: R.Rate, +c: R.Rate, +s: R.Rate, +m: Nat, +k: Nat, h: F.Enough(R.Request{w, c, s}, Nat.mul(1n+m, k))) ->
+def capped_rate(w: R.Rate, +c: R.Rate, +s: R.Rate, +m: Nat, +k: Nat, h: Y.Enough(R.Request{w, c, s}, Nat.mul(1n+m, k))) ->
     R.Le(M.share(w, m), most(k)):
   match w:
     case R.Rate{+a, +p}:
       capped(a, p, m, k, h)
 
 def legal_at(+k: Nat, +p: Print, caps: Carried(k, p), sound: Sound(p), +w: R.Rate, +c: R.Rate, +s: R.Rate, +m: Nat, +pw: positive(w), +wc: R.Le(w, c),
-  +zs: R.Le(R.scale(2n, w), s), +h: F.Enough(R.Request{w, c, s}, Nat.mul(1n+m, k))) ->
+  +zs: R.Le(R.scale(2n, w), s), +h: Y.Enough(R.Request{w, c, s}, Nat.mul(1n+m, k))) ->
     Yes(L.legal(made(p, M.share(w, m), R.scale(2n, M.share(w, m))), R.Request{M.share(w, m), M.share(c, m), M.share(s, m)})):
   (cc, cs) = caps
   +v = {M.share(w, m) : R.Rate}
@@ -1452,7 +1507,7 @@ def legal_at(+k: Nat, +p: Print, caps: Carried(k, p), sound: Sound(p), +w: R.Rat
       share_le(R.scale(2n, w), s, m, zs)))
 
 # No copies hold no smelters.
-def no_copies(w: R.Rate, -c: R.Rate, -s: R.Rate, pw: positive(w), h: F.Enough(R.Request{w, c, s}, 0n)) -> Empty:
+def no_copies(w: R.Rate, -c: R.Rate, -s: R.Rate, pw: positive(w), h: Y.Enough(R.Request{w, c, s}, 0n)) -> Empty:
   match w:
     case R.Rate{0n, p}:
       A.false_true(pw)
@@ -1466,8 +1521,8 @@ def pred_of(+m: Nat) -> {Nat.sub(1n+m, 1n) == m : Nat}:
     case 1n+p:
       {==}
 
-def legal_from(+k: Nat, +p: Print, caps: Carried(k, p), sound: Sound(p), q: R.Request, n: Nat, +want: F.Wants(q), fit: Supply.Fits(q),
-  +enough: F.Enough(q, Nat.mul(n, k))) -> Yes(L.legal(design_of(p, q, n), M.split(q, Nat.sub(n, 1n)))):
+def legal_from(+k: Nat, +p: Print, caps: Carried(k, p), sound: Sound(p), q: R.Request, n: Nat, +want: Y.Wants(q), fit: Supply.Fits(q),
+  +enough: Y.Enough(q, Nat.mul(n, k))) -> Yes(L.legal(design_of(p, q, n), M.split(q, Nat.sub(n, 1n)))):
   match q n:
     case R.Request{+w, +c, +s} 0n:
       Empty.absurd(Yes(L.legal(design_of(p, R.Request{w, c, s}, 0n), M.split(R.Request{w, c, s}, Nat.sub(0n, 1n)))),
@@ -1487,9 +1542,9 @@ law legal_good:
   for g: Good(k, p)
   for +q: R.Request
   for +n: Nat
-  for +want: F.Wants(q)
+  for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
-  for +enough: F.Enough(q, Nat.mul(n, k))
+  for +enough: Y.Enough(q, Nat.mul(n, k))
   Yes(L.legal(design_of(p, q, n), M.split(q, Nat.sub(n, 1n))))
 
 def legal_good(k, p, g, q, n, want, fit, enough):
@@ -1509,9 +1564,9 @@ law legal:
   for +q: R.Request
   for +n: Nat
   for +ok: Yes(listed(k))
-  for +want: F.Wants(q)
+  for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
-  for +enough: F.Enough(q, Nat.mul(n, k))
+  for +enough: Y.Enough(q, Nat.mul(n, k))
   Yes(L.legal(design(k, q, n), M.split(q, Nat.sub(n, 1n))))
 
 def legal(k, q, n, ok, want, fit, enough):
@@ -1523,7 +1578,7 @@ law idle_never:
   for +q: R.Request
   for +d: B.Design
   for +m: Nat
-  for none: Yes(Nat.is_eq(R.num(F.wanted(q)), 0n))
+  for none: Yes(Nat.is_eq(R.num(Y.wanted(q)), 0n))
   for ok: Yes(L.legal(d, M.split(q, m)))
   Empty
 
@@ -1534,12 +1589,12 @@ def idle_never(q, d, m, none, ok):
       +ins = {L.inlets(d) : +List<P.Inlet>}
       +u = {M.share(w, m) : R.Rate}
       +rest = Bool.and(B.minimal(B.inlets_of(ins, M.Coal{}), u), Nat.is_le(L.slack(ins, M.Coal{}), 1n))
-      F.refused(B.minimal(B.inlets_of(ins, M.Coal{}), u),
+      refused(B.minimal(B.inlets_of(ins, M.Coal{}), u),
         M.left(B.minimal(B.inlets_of(ins, M.Coal{}), u), Nat.is_le(L.slack(ins, M.Coal{}), 1n),
           M.right(R.is_le(u, P.total(ins, M.Coal{})), rest,
             M.left(L.enough(ins, M.Coal{}, u), L.enough(ins, M.Sand{}, L.use(a, M.Sand{})),
               M.right(B.legal(d, a), Bool.and(L.enough(ins, M.Coal{}, u), L.enough(ins, M.Sand{}, L.use(a, M.Sand{}))), ok)))),
-        F.no_share(w, m, B.inlets_of(ins, M.Coal{}), none))
+        no_share(w, m, B.inlets_of(ins, M.Coal{}), none))
 
 # The numbers and the file
 # ------------------------
@@ -1589,7 +1644,7 @@ law numbers:
   for +n: Nat
   for +ok: Yes(listed(k))
   {F.area(design(k, q, n)) == area_at(k) : Nat} & ({F.cost(design(k, q, n)) == cost_at(k) : Nat} &
-    {F.powered(design(k, q, n)) == k : Nat})
+    {Y.powered(design(k, q, n)) == k : Nat})
 
 def numbers(k, q, n, ok):
   +c = {L.use(M.split(q, Nat.sub(n, 1n)), M.Coal{}) : R.Rate}
@@ -1604,10 +1659,10 @@ def copies(+k: Nat, +q: R.Request) -> Nat:
   F.times_used(F.row(k, area_at(k)), F.needed(q))
 
 def held(w: R.Rate, -c: R.Rate, -s: R.Rate, +j: Nat, pw: positive(w)) ->
-    F.Enough(R.Request{w, c, s}, Nat.mul(F.ceil(F.needed(R.Request{w, c, s}), j), 1n+j)):
+    Y.Enough(R.Request{w, c, s}, Nat.mul(F.ceil(F.needed(R.Request{w, c, s}), j), 1n+j)):
   match w:
     case R.Rate{0n, p}:
-      Empty.absurd(F.Enough(R.Request{R.Rate{0n, p}, c, s},
+      Empty.absurd(Y.Enough(R.Request{R.Rate{0n, p}, c, s},
         Nat.mul(F.ceil(F.needed(R.Request{R.Rate{0n, p}, c, s}), j), 1n+j)), A.false_true(pw))
     case R.Rate{1n++a, +p}:
       +x = {Nat.mul(1n+a, 40n) : Nat}
@@ -1620,13 +1675,13 @@ law copies_enough:
   for k: Nat
   for q: R.Request
   for ok: Yes(listed(k))
-  for want: F.Wants(q)
-  F.Enough(q, Nat.mul(copies(k, q), k))
+  for want: Y.Wants(q)
+  Y.Enough(q, Nat.mul(copies(k, q), k))
 
 def copies_enough(k, q, ok, want):
   match k q:
     case 0n _:
-      Empty.absurd(F.Enough(q, Nat.mul(copies(0n, q), 0n)), A.false_true(ok))
+      Empty.absurd(Y.Enough(q, Nat.mul(copies(0n, q), 0n)), A.false_true(ok))
     case 1n++j R.Request{w, c, s}:
       held(w, c, s, j, want)
 
@@ -1639,13 +1694,10 @@ def Runs(+k: Nat, +q: R.Request) -> Type:
 # A rule that asks at most Law.works and separate port tiles. Final.loose and
 # Final.spread are two.
 def Milder(-Works: F.Rule()) -> Type:
-  @q:R.Request -> @d:B.Design -> @n:Nat -> L.works(q, d, n) -> Yes(F.ports_apart(d)) -> Works(q, d, n)
+  @q:R.Request -> @d:B.Design -> @n:Nat -> L.works(q, d, n) -> Yes(ports_apart(d)) -> Works(q, d, n)
 
 def loose_milder() -> Milder(F.loose):
   q => d => n => w => apart => w
-
-def spread_milder() -> Milder(F.spread):
-  q => d => n => w => apart => (w, apart)
 
 # The same for any print.
 def RunsOf(+k: Nat, +p: Print, +q: R.Request) -> Type:
@@ -1662,7 +1714,7 @@ law served_good:
   for g: Good(k, p)
   for +q: R.Request
   for +ok: Yes(listed(k))
-  for +want: F.Wants(q)
+  for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   for run: RunsOf(k, p, q)
   F.Served(Works, q, F.row(k, area_in(p)))
@@ -1687,7 +1739,7 @@ law served:
   for +k: Nat
   for +q: R.Request
   for +ok: Yes(listed(k))
-  for +want: F.Wants(q)
+  for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   for run: Runs(k, q)
   F.Served(Works, q, F.row(k, area_at(k)))
@@ -1745,7 +1797,7 @@ law serves_each:
 def serves_each(Works, q, each):
   r => i => serve_row(Works, q, each, r, find(r, i))
 
-def row_run(-Works: F.Rule(), mild: Milder(Works), +q: R.Request, +want: F.Wants(q), fit: Supply.Fits(q),
+def row_run(-Works: F.Rule(), mild: Milder(Works), +q: R.Request, +want: Y.Wants(q), fit: Supply.Fits(q),
   runs: @k:Nat -> Yes(listed(k)) -> Runs(k, q), +k: Nat, +ok: Yes(listed(k))) -> F.Served(Works, q, F.row(k, area_at(k))):
   served(Works, mild, k, q, ok, want, fit, runs(k, ok))
 
@@ -1754,7 +1806,7 @@ law serves:
   for -Works: F.Rule()
   for mild: Milder(Works)
   for +q: R.Request
-  for +want: F.Wants(q)
+  for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   for runs: @k:Nat -> Yes(listed(k)) -> Runs(k, q)
   F.Serves(Works, q, F.prints())
