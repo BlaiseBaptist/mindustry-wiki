@@ -33,16 +33,18 @@ to it, silicon counts added, wrong-item flags or-ed), provided
   whole loop, the swap Machine.requeue does (last queued entry to the front) must be the
   swap the sleeper's group does alone and must not reorder the other group's entries (`Home`).
 
-## Finding (computed by running the model; kernel-checked version is still to come)
+## The claim is false as stated (kernel-checked, tests/model/compose.bend)
 
-The claim as stated is FALSE because of the shared update order. Two copies of the repo's
-4x2 print joined one after the other: alone a copy delivers its first silicon on tick 136,
-together they deliver on ticks 135 and 136 and stay one tick apart (seen for 2000 ticks).
-At tick 60 the first copy's sleeping output belt pulls the second copy's entries forward.
-The long-run rate was the same in that run.
+`$BEND tests/model/compose.bend --verdict` -> `ALL PROOFS CHECK`. One tick, three cells:
+group A is one empty belt about to fall asleep; group B is a smelter one update short of a
+craft and out of coal, and a belt holding the coal. `alone_a`, `alone_b`: each alone delivers 0
+silicon this tick. `together`: joined in placement order they deliver 1. A's sleeping belt
+moves B's belt ahead of B's smelter in the shared update order. Every hypothesis of `sim`
+but `Calm` holds there. (Also seen by running: two 4x2 prints joined deliver on ticks 135
+and 136 where each alone delivers on 136, for 2000 ticks; same long-run rate.)
 
 ## Still missing
 
 - The tick-level theorem for Ports.tick (feeds, faults, reports add) and many ticks.
 - The simple sufficient condition (no belt of either group falls asleep in the tick).
-- The kernel-checked counterexample and tests/model/compose.bend.
+- A concrete instance of the theorem in tests/model/compose.bend.
