@@ -1,0 +1,14 @@
+What was run on the 23x5 pairs (Float timing, exact supply = full inlets: coal 30/s, sand 2 x 30/s, fed directly).
+
+1. sim2 orders --count 60 --seconds 900 (random neighbour orders and counters, tiles in file order, second half measured)
+k20-23x5-a: ok but smelters paused: 40, lowest rate 29.9956;  short: 20, lowest rate 29.9578
+k20-23x5-b: ok but smelters paused: 44, lowest rate 29.9956;  short: 16, lowest rate 29.5022
+
+2. strip long 40 2400 (40 random orders over 8 placement orders of the tiles; smelter ticks lost in each quarter of
+2400 s, out of 720000; then coal+sand taken a second, out of 90; then coal+sand that got out)
+k20-23x5-a: 26 of 40 still lose ticks in the last quarter; middle [4982, 190, 35, 3] 89.962 0;  worst [13276, 9600, 9600, 9600] 88.843 0
+k20-23x5-b: 31 of 40 still lose ticks in the last quarter; middle [4774, 112, 14, 6] 89.964 0;  worst [4693, 0, 23, 164] 89.975 0
+k20-23x5-c: 24 of 40 still lose ticks in the last quarter; middle [5046, 20, 12, 2] 89.964 0;  worst [4360, 342, 2445, 2769] 89.849 0
+
+3. strip-k20, k40, k100: sim2 run --seconds 2 only: the file is valid and has a grid link. The shown smelter counts repeat module
+by module. This says nothing about the rate.

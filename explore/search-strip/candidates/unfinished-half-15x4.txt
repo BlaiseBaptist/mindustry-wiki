@@ -1,0 +1,4 @@
+FF  FF  U0  GG  GG  +io NN  HH  HH  +io II  II  JJ  JJ  ^=o 
+FF  FF  U0  GG  GG  !i  U0  HH  HH  U0  II  II  JJ  JJ  +i  
+AA  AA  +i  BB  BB  U0  CC  CC  Us  DD  DD  U0  EE  EE  U0  
+AA  AA  rro BB  BB  p*S CC  CC  U0  DD  DD  U0  EE  EE  p*C 

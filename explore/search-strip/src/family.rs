@@ -1,8 +1,10 @@
 //! The family: one end piece and any number of equal modules of 20 smelters, side by side.
+//! A module is pieces/half.txt and its mirror image. The end pieces pieces/endNN.txt (NN = k mod 20, right
+//! edge inert) were not searched yet, so only multiples of 20 can be made.
 use crate::*;
 
-/// Puts pieces side by side. Nothing may pass a seam but power: a single link from a node of one
-/// piece to a node or smelter of the next.
+/// Puts pieces side by side. Nothing may pass a seam but power: by two nodes that touch,
+/// or a single link from a node of one piece to a node or smelter of the next.
 pub fn glue(pieces: &[Plan]) -> Result<Print, String> {
     for (n, p) in pieces.windows(2).enumerate() {
         for (y, (&a, &b)) in p[0].column(p[0].w - 1).iter().zip(&p[1].column(0)).enumerate() {
@@ -42,6 +44,11 @@ pub fn glue(pieces: &[Plan]) -> Result<Print, String> {
         g(t.x, u.x).pow(2) + g(t.y, u.y).pow(2)
     };
     for n in 1..pieces.len() {
+        // Two nodes that touch across the seam need no link.
+        if nodes[n - 1].iter().any(|&i| nodes[n].iter().any(|&j| {
+            let (t, u) = (&whole.tiles[i], &whole.tiles[j]);
+            t.x + 1 == u.x && t.y == u.y
+        })) { continue; }
         let mut ways = vec![];
         for (a, b) in [(n - 1, n), (n, n - 1)] {
             for &i in &nodes[a] {
@@ -81,7 +88,7 @@ pub fn make(k: usize) -> Result<Print, String> {
         let mut pieces = vec![];
         if rest > 0 { pieces.push(piece(&format!("end{rest:02}"))?); }
         for _ in 0..n {
-            let m = piece("module")?;
+            let m = piece("half")?.pair();
             pieces.push(if flip { m.flip() } else { m });
         }
         match glue(&pieces) { Ok(p) => return Ok(p), Err(e) => error = e }
