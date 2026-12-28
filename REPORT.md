@@ -1,4 +1,4 @@
-INTERIM, two runs are ending (branch claude/bend-search-cheap; all work is in explore/search-cheap)
+PAUSED, not final (branch claude/bend-search-cheap; all work is in explore/search-cheap)
 
 # Least total cost at the least area, at the full rate of k x 1.5 silicon/s
 | k | area | cheapest that passed | was | cheaper totals |
@@ -6,10 +6,13 @@ INTERIM, two runs are ending (branch claude/bend-search-cheap; all work is in ex
 | 2 | 12 | 127 | 127 | none works |
 | 3 | 18 | **185** | 192 | none works |
 | 4 | 24 | **277** | 335 | none works |
-| 5 | 28 | **440** | 442 | none works up to 380; 391 to 439 open |
+| 5 | 28 | **440** | 442 | none works up to 380 (7x4: 390); 391 to 439 open |
 | 7 | 40 | 667 (the known print) | 667 | OPEN: no total excluded; candidates below |
 
 "None works" is an exhaustive computation under the assumptions below, not a formal proof. It holds for the full rate only.
+
+Status: PROVED: nothing. COMPUTER-CHECKED: the exclusions for k = 2, 3, 4 (all cheaper totals) and k = 5 (up to 380), and the prints 127, 185, 277, 440. UNFINISHED: k = 5 above that, all of k = 7.
+Stopped while running: k = 5, 7x4 up to 395 (575 of 892 inlet choices begun), and the search near the k = 7 print. Next step: test candidates/, then rerun those two.
 
 ## Proved
 Nothing in Bend. That a smelter more than k is too dear is arithmetic: 3 x 55 + 8 = 173 > 127, 4 x 55 + 8 = 228 > 185, 5 x 55 + 8 + 32 = 315 > 277.
@@ -20,7 +23,7 @@ Every tiling by smelters, inlet side, block, setting, link and outlet choice. `r
   filter (6x2 1,162,736 fills, 4x3 296,384 fills); the lazy search without filter.
 - k = 3, 6x3 and 9x2, up to 184: none, in each of 201 placement orders. Without the filter: not finished.
 - k = 4, 6x4, 8x3 and 12x2, up to 276: none, in each of 31 placement orders. Without the filter: not run.
-- k = 5: 7x4 up to 390 and 14x2 up to 380: none, in one placement order each. 7x4 up to 395 is running.
+- k = 5: 7x4 up to 390 and 14x2 up to 380: none, in ONE placement order each.
   With a sixth smelter (k = 5's rate asked, one may idle or be dark): nothing up to 442 passes the static filter, both boxes.
 - k = 7: 8x5 and 10x4 not finished at any useful cost; 20x2 finished up to 455 (nothing). No limit follows for 40 tiles. An eighth smelter was not searched (it costs at least 480).
 - Ties, up to symmetry: k = 2 two; k = 3 forty at 185; k = 4 eight at 277 (`results/*-ties.jsonl`).
@@ -48,7 +51,8 @@ both at 1.01 to 1.2 (alone also 1.5, sand 1.8); each and both at the inlet's ful
 The other ties: k = 3 passed this search's own drift check with at most 2,000 runs for the orders; k = 4 only the first order for 50,000 ticks.
 
 ## Only tested in part
-k = 7: candidates at 664 and 618 came out of a run that is ending; not verified with `settings.sh`.
+k = 7: UNFINISHED. candidates/ holds 4 prints (costs 618, 664) from the stopped run near the 667 print. Its log was lost, so whether
+they passed or were left open is unknown. Treat them as untested; next: `./settings.sh SIM2 candidates/*.json`.
 
 ## Failed
 - failed/k7-8x5-cost612-some-orders-pause.json: an interim report gave 612 for k = 7. Wrong: at the exact supply it keeps pausing in 2,654,208 of about 31.9 million orders.
