@@ -1005,3 +1005,500 @@ def roll_ok(load: M.Load, +infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +o
           M.right(allowed(nc, ns, a), allowed(nc, ns, b) && (allowed(nc, ns, c) && True{}), ok)),
         M.left(allowed(nc, ns, c), True{}, M.right(allowed(nc, ns, b), allowed(nc, ns, c) && True{},
           M.right(allowed(nc, ns, a), allowed(nc, ns, b) && (allowed(nc, ns, c) && True{}), ok))), h)
+
+# ---- Smelters ----
+
+def all_fit(+infos: +List<Info>, outs: +List<M.Exit>, +v: Nat) -> Bool:
+  match outs:
+    case Nil{}:
+      True{}
+    case Con{x, rest}:
+      fits(infos, x, M.Silicon{}, v) && all_fit(infos, rest, v)
+
+def MaybeSent(+infos: +List<Info>, +hole: Maybe<&2, Nat>, +hand: Nat, +e: Nat, +b1: Nat, +b2: Nat,
+  o: Maybe<&2, M.Sent>) -> Data:
+  match o:
+    case None{}:
+      Unit
+    case Some{s}:
+      match s:
+        case M.Sent{t, v}:
+          Hole(infos, hole, hand, e, b1, b2, v)
+
+def due_hole(now: Bool, +infos: +List<Info>, +hole: Maybe<&2, Nat>, +exit: M.Exit, +v: Nat, +hand: Nat, +e: Nat,
+  +b1: Nat, +b2: Nat, +w: M.Work, +fit: M.Yes(fits(infos, exit, M.Silicon{}, v)),
+  +h: Hole(infos, hole, Nat.add(v, hand), e, b1, b2, w)) ->
+    MaybeHole(infos, hole, hand, e, b1, b2, M.due(now, exit, w)):
+  match now:
+    case True{}:
+      offer_hole(infos, hole, exit, M.Silicon{}, v, hand, e, b1, b2, w, fit, h)
+    case False{}:
+      Unit{}
+
+def try_hole(sent: Maybe<&2, M.Work>, +k: Nat, -rest: Unit -> Maybe<&2, M.Sent>, +infos: +List<Info>,
+  +hole: Maybe<&2, Nat>, +hand: Nat, +e: Nat, +b1: Nat, +b2: Nat,
+  +mh: MaybeHole(infos, hole, hand, e, b1, b2, sent), +mr: MaybeSent(infos, hole, hand, e, b1, b2, rest(Unit{}))) ->
+    MaybeSent(infos, hole, hand, e, b1, b2, M.try(sent, k, rest)):
+  match sent:
+    case Some{v}:
+      mh
+    case None{}:
+      mr
+
+def seek_hole(outs: +List<M.Exit>, +k: Nat, +turn: Nat, +late: Bool, +w: M.Work, +infos: +List<Info>,
+  +hole: Maybe<&2, Nat>, +v: Nat, +hand: Nat, +e: Nat, +b1: Nat, +b2: Nat, +af: M.Yes(all_fit(infos, outs, v)),
+  +h: Hole(infos, hole, Nat.add(v, hand), e, b1, b2, w)) ->
+    MaybeSent(infos, hole, hand, e, b1, b2, M.seek(outs, k, turn, late, w)):
+  match outs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +rest}:
+      try_hole(M.due(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), x, w), k,
+        u => M.seek(rest, 1n+k, turn, late, w), infos, hole, hand, e, b1, b2,
+        due_hole(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), infos, hole, x, v, hand, e, b1, b2, w,
+          M.left(fits(infos, x, M.Silicon{}, v), all_fit(infos, rest, v), af), h),
+        seek_hole(rest, 1n+k, turn, late, w, infos, hole, v, hand, e, b1, b2,
+          M.right(fits(infos, x, M.Silicon{}, v), all_fit(infos, rest, v), af), h))
+
+def or_early_hole(found: Maybe<&2, M.Sent>, +outs: +List<M.Exit>, +turn: Nat, +w: M.Work, +infos: +List<Info>,
+  +hole: Maybe<&2, Nat>, +hand: Nat, +e: Nat, +b1: Nat, +b2: Nat,
+  +mf: MaybeSent(infos, hole, hand, e, b1, b2, found),
+  +ms: MaybeSent(infos, hole, hand, e, b1, b2, M.seek(outs, 0n, turn, False{}, w))) ->
+    MaybeSent(infos, hole, hand, e, b1, b2, M.or_early(found, outs, turn, w)):
+  match found:
+    case Some{f}:
+      mf
+    case None{}:
+      ms
+
+# A smelter's unloading: its silicon, worth v, goes only where v is enough.
+def unload_hole(+outs: +List<M.Exit>, +turn: Nat, +w: M.Work, +infos: +List<Info>, +hole: Maybe<&2, Nat>, +v: Nat,
+  +hand: Nat, +e: Nat, +b1: Nat, +b2: Nat, +af: M.Yes(all_fit(infos, outs, v)),
+  +h: Hole(infos, hole, Nat.add(v, hand), e, b1, b2, w)) ->
+    MaybeSent(infos, hole, hand, e, b1, b2, M.unload(outs, turn, w)):
+  or_early_hole(M.seek(outs, 0n, turn, True{}, w), outs, turn, w, infos, hole, hand, e, b1, b2,
+    seek_hole(outs, 0n, turn, True{}, w, infos, hole, v, hand, e, b1, b2, af, h),
+    seek_hole(outs, 0n, turn, False{}, w, infos, hole, v, hand, e, b1, b2, af, h))
+
+def hole_cast(+infos: +List<Info>, +hole: Maybe<&2, Nat>, -a: Nat, -b: Nat, +e: Nat, +b1: Nat, +b2: Nat, +w: M.Work,
+  eq: {a == b : Nat}, h: Hole(infos, hole, a, e, b1, b2, w)) -> Hole(infos, hole, b, e, b1, b2, w):
+  %eq : Hole(infos, hole, _, e, b1, b2, w)
+  h
+
+def hole_drop(+infos: +List<Info>, +hole: Maybe<&2, Nat>, +v: Nat, +hand: Nat, +e: Nat, +b1: Nat, +b2: Nat,
+  w: M.Work, +h: Hole(infos, hole, Nat.add(v, hand), e, b1, b2, w)) -> Hole(infos, hole, hand, e, b1, b2, w):
+  match w:
+    case M.Work{+cells, done, +todo, +sold, wrong, lost}:
+      (cl, r) = h
+      (p1, p2) = r
+      (cl, (total_drop(v, hand, pex(infos, cells, hole), sold, cnt(infos, todo), b1, p1), p2))
+
+def stock_succ(mine: Bool, -made: Nat, -progress: U32) ->
+    {stock(mine, 1n+made, progress) == Nat.add(worth(mine, M.Silicon{}), stock(mine, made, progress)) : Nat}:
+  match mine:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+# A silicon in the buffer is unloaded or stays.
+def sent_ok(out: Maybe<&2, M.Sent>, +infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +mine: Bool, +coal: Nat,
+  +sand: Nat, +made: Nat, +progress: U32, +turn: Nat, +w: M.Work, +e: Nat, +b1: Nat, +b2: Nat,
+  +ms: MaybeSent(infos, Some{i}, stock(mine, made, progress), e, b1, b2, out),
+  +ok: M.Yes(clean(Core{nc, ns, True{}, mine}, M.Smelt{coal, sand, made, progress, turn})),
+  +h: Hole(infos, Some{i}, stock(mine, 1n+made, progress), e, b1, b2, w)) ->
+    Mid(infos, Some{Core{nc, ns, True{}, mine}}, i, e, b1, b2, M.crafted(out, coal, sand, made, progress, turn, w)):
+  match out:
+    case Some{s}:
+      match s:
+        case M.Sent{t, v}:
+          (ok, ms)
+    case None{}:
+      (ok, h)
+
+def dumped_ok(out: Maybe<&2, M.Sent>, +infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +mine: Bool, +coal: Nat,
+  +sand: Nat, +made: Nat, +progress: U32, +turn: Nat, +w: M.Work, +e: Nat, +b1: Nat, +b2: Nat,
+  +ms: MaybeSent(infos, Some{i}, stock(mine, made, progress), e, b1, b2, out),
+  +ok: M.Yes(clean(Core{nc, ns, True{}, mine}, M.Smelt{coal, sand, made, progress, turn})),
+  +h: Hole(infos, Some{i}, stock(mine, 1n+made, progress), e, b1, b2, w)) ->
+    Mid(infos, Some{Core{nc, ns, True{}, mine}}, i, e, b1, b2, M.dumped(out, coal, sand, made, progress, turn, w)):
+  match out:
+    case Some{s}:
+      match s:
+        case M.Sent{t, v}:
+          (ok, ms)
+    case None{}:
+      (ok, h)
+
+def dump_live(live: Bool, +infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +mine: Bool, +coal: Nat, +sand: Nat,
+  +made: Nat, +progress: U32, +turn: Nat, +outs: +List<M.Exit>, +w: M.Work, +e: Nat, +b1: Nat, +b2: Nat,
+  +fit: M.Yes(imp(live, all_fit(infos, outs, worth(mine, M.Silicon{})))),
+  +ok: M.Yes(clean(Core{nc, ns, live, mine}, M.Smelt{coal, sand, 1n+made, progress, turn})),
+  +h: Hole(infos, Some{i}, stock(mine, 1n+made, progress), e, b1, b2, w)) ->
+    Mid(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2,
+      M.dumped(M.unload(outs, turn, w), coal, sand, made, progress, turn, w)):
+  match live:
+    case False{}:
+      mid_no(infos, Some{Core{nc, ns, False{}, mine}}, i, e, b1, b2,
+        M.dumped(M.unload(outs, turn, w), coal, sand, made, progress, turn, w),
+        M.clash(M.right(none_if(ns, sand), Nat.is_eq(1n+made, 0n) && Maybe.is_some(&2, Nat, tick_of(progress)),
+          M.right(none_if(nc, coal), none_if(ns, sand) &&
+            (Nat.is_eq(1n+made, 0n) && Maybe.is_some(&2, Nat, tick_of(progress))), ok))))
+    case True{}:
+      dumped_ok(M.unload(outs, turn, w), infos, i, nc, ns, mine, coal, sand, made, progress, turn, w, e, b1, b2,
+        unload_hole(outs, turn, w, infos, Some{i}, worth(mine, M.Silicon{}), stock(mine, made, progress), e, b1, b2,
+          fit, hole_cast(infos, Some{i}, stock(mine, 1n+made, progress),
+            Nat.add(worth(mine, M.Silicon{}), stock(mine, made, progress)), e, b1, b2, w,
+            stock_succ(mine, made, progress), h)), ok, h)
+
+def dump_made(made: Nat, +live: Bool, +infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +mine: Bool, +coal: Nat,
+  +sand: Nat, +progress: U32, +turn: Nat, +outs: +List<M.Exit>, +w: M.Work, +e: Nat, +b1: Nat, +b2: Nat,
+  +fit: M.Yes(imp(live, all_fit(infos, outs, worth(mine, M.Silicon{})))),
+  +m: Mid(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2, M.Moved{M.Smelt{coal, sand, made, progress, turn}, w})) ->
+    Mid(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2,
+      M.dump(True{}, outs, M.Moved{M.Smelt{coal, sand, made, progress, turn}, w})):
+  match made:
+    case 0n:
+      m
+    case 1n++k:
+      (ok, h) = m
+      dump_live(live, infos, i, nc, ns, mine, coal, sand, k, progress, turn, outs, w, e, b1, b2, fit, ok, h)
+
+# The unloading tick.
+def dump_ok(fire: Bool, r: M.Moved, +live: Bool, +infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +mine: Bool,
+  +outs: +List<M.Exit>, +e: Nat, +b1: Nat, +b2: Nat,
+  +fit: M.Yes(imp(live, all_fit(infos, outs, worth(mine, M.Silicon{})))),
+  +m: Mid(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2, r)) ->
+    Mid(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2, M.dump(fire, outs, r)):
+  match fire:
+    case False{}:
+      m
+    case True{}:
+      match r:
+        case M.Moved{c, +w}:
+          match c:
+            case M.Belt{load, low, nap}:
+              m
+            case M.Still{}:
+              m
+            case M.Smelt{+coal, +sand, made, +progress, +turn}:
+              dump_made(made, live, infos, i, nc, ns, mine, coal, sand, progress, turn, outs, w, e, b1, b2, fit, m)
+
+def stock_step(mine: Bool, +made: Nat, +x: U32, +y: U32, +j: Nat,
+  et: {tick_of(x) == Some{j} : Maybe<&2, Nat>}, e1: {tick_of(y) == Some{1n+j} : Maybe<&2, Nat>}) ->
+    {Nat.add(M.ones(mine), stock(mine, made, x)) == stock(mine, made, y) : Nat}:
+  match mine:
+    case False{}:
+      {==}
+    case True{}:
+      %Equal.sym(Maybe<&2, Nat>, tick_of(x), Some{j}, et) :
+        {1n+Nat.add(Nat.mul(made, 40n), unwrap(_)) == Nat.add(Nat.mul(made, 40n), unwrap(tick_of(y))) : Nat}
+      %Equal.sym(Maybe<&2, Nat>, tick_of(y), Some{1n+j}, e1) :
+        {1n+Nat.add(Nat.mul(made, 40n), j) == Nat.add(Nat.mul(made, 40n), unwrap(_)) : Nat}
+      Equal.sym(Nat, Nat.add(Nat.mul(made, 40n), 1n+j), 1n+Nat.add(Nat.mul(made, 40n), j),
+        A.add_succ(Nat.mul(made, 40n), j))
+
+def stock_done(mine: Bool, +made: Nat, +x: U32, +y: U32, +j: Nat,
+  et: {tick_of(x) == Some{j} : Maybe<&2, Nat>}, e39: {j == 39n : Nat},
+  e0: {tick_of(y) == Some{0n} : Maybe<&2, Nat>}) ->
+    {Nat.add(M.ones(mine), stock(mine, made, x)) == stock(mine, 1n+made, y) : Nat}:
+  match mine:
+    case False{}:
+      {==}
+    case True{}:
+      %Equal.sym(Maybe<&2, Nat>, tick_of(x), Some{j}, et) :
+        {1n+Nat.add(Nat.mul(made, 40n), unwrap(_)) == Nat.add(Nat.mul(1n+made, 40n), unwrap(tick_of(y))) : Nat}
+      %Equal.sym(Maybe<&2, Nat>, tick_of(y), Some{0n}, e0) :
+        {1n+Nat.add(Nat.mul(made, 40n), j) == Nat.add(Nat.mul(1n+made, 40n), unwrap(_)) : Nat}
+      %Equal.sym(Nat, j, 39n, e39) :
+        {1n+Nat.add(Nat.mul(made, 40n), _) == Nat.add(Nat.mul(1n+made, 40n), 0n) : Nat}
+      %Equal.sym(Nat, Nat.add(Nat.mul(made, 40n), 39n), Nat.add(39n, Nat.mul(made, 40n)),
+          A.add_comm(Nat.mul(made, 40n), 39n)) :
+        {1n+_ == Nat.add(Nat.mul(1n+made, 40n), 0n) : Nat}
+      %Equal.sym(Nat, Nat.add(Nat.mul(made, 40n), 0n), Nat.mul(made, 40n), A.add_zero(Nat.mul(made, 40n))) :
+        {40n+Nat.mul(made, 40n) == 40n+_ : Nat}
+      {==}
+
+def heat_more(+p: U32, +j: Nat, +e1: {tick_of(M.within(p)) == Some{1n+j} : Maybe<&2, Nat>}, +mine: Bool, +c: Nat,
+  +s: Nat, +made: Nat, +progress: U32, +turn: Nat, +outs: +List<M.Exit>, +w: M.Work, +infos: +List<Info>, +i: Nat,
+  +e: Nat, +b1: Nat, +b2: Nat, +et: {tick_of(progress) == Some{j} : Maybe<&2, Nat>},
+  +h: Hole(infos, Some{i}, Nat.add(M.ones(mine), stock(mine, made, progress)), e, b1, b2, w)) ->
+    Mid(infos, Some{Core{False{}, False{}, True{}, mine}}, i, e, b1, b2,
+      M.heat(True{}, c, s, made, p, 40, turn, outs, w)):
+  ((%Equal.sym(Maybe<&2, Nat>, tick_of(M.within(p)), Some{1n+j}, e1) : M.Yes(Maybe.is_some(&2, Nat, _)); {==}),
+    hole_cast(infos, Some{i}, Nat.add(M.ones(mine), stock(mine, made, progress)),
+      stock(mine, made, M.within(p)), e, b1, b2, w, stock_step(mine, made, progress, M.within(p), j, et, e1), h))
+
+def heat_done(+p: U32, +j: Nat, +e39: {j == 39n : Nat},
+  +e0: {tick_of(M.within((p - 40 : U32))) == Some{0n} : Maybe<&2, Nat>}, +mine: Bool, +c: Nat,
+  +s: Nat, +made: Nat, +progress: U32, +turn: Nat, +outs: +List<M.Exit>, +w: M.Work, +infos: +List<Info>, +i: Nat,
+  +e: Nat, +b1: Nat, +b2: Nat, +et: {tick_of(progress) == Some{j} : Maybe<&2, Nat>},
+  +fit: M.Yes(all_fit(infos, outs, worth(mine, M.Silicon{}))),
+  +h: Hole(infos, Some{i}, Nat.add(M.ones(mine), stock(mine, made, progress)), e, b1, b2, w)) ->
+    Mid(infos, Some{Core{False{}, False{}, True{}, mine}}, i, e, b1, b2,
+      M.heat(False{}, c, s, made, p, 40, turn, outs, w)):
+  sent_ok(M.unload(outs, turn, w), infos, i, False{}, False{}, mine, c, s, made, M.within((p - 40 : U32)), turn,
+    w, e, b1, b2,
+    unload_hole(outs, turn, w, infos, Some{i}, worth(mine, M.Silicon{}),
+      stock(mine, made, M.within((p - 40 : U32))), e, b1, b2, fit,
+      hole_cast(infos, Some{i}, stock(mine, 1n+made, M.within((p - 40 : U32))),
+        Nat.add(worth(mine, M.Silicon{}), stock(mine, made, M.within((p - 40 : U32)))), e, b1, b2, w,
+        stock_succ(mine, made, M.within((p - 40 : U32))),
+        hole_cast(infos, Some{i}, Nat.add(M.ones(mine), stock(mine, made, progress)),
+          stock(mine, 1n+made, M.within((p - 40 : U32))), e, b1, b2, w,
+          stock_done(mine, made, progress, M.within((p - 40 : U32)), j, et, e39, e0), h))),
+    (%Equal.sym(Maybe<&2, Nat>, tick_of(M.within((p - 40 : U32))), Some{0n}, e0) :
+      M.Yes(Maybe.is_some(&2, Nat, _)); {==}),
+    hole_cast(infos, Some{i}, Nat.add(M.ones(mine), stock(mine, made, progress)),
+      stock(mine, 1n+made, M.within((p - 40 : U32))), e, b1, b2, w,
+      stock_done(mine, made, progress, M.within((p - 40 : U32)), j, et, e39, e0), h))
+
+# One powered update with both inputs: a tick of progress, or a finished craft.
+def heat_ok(unfinished: Bool, +p: U32, +j: Nat, st: StepB(unfinished, p, j), +mine: Bool, +c: Nat, +s: Nat,
+  +made: Nat, +progress: U32, +turn: Nat, +outs: +List<M.Exit>, +w: M.Work, +infos: +List<Info>, +i: Nat, +e: Nat,
+  +b1: Nat, +b2: Nat, +et: {tick_of(progress) == Some{j} : Maybe<&2, Nat>},
+  +fit: M.Yes(all_fit(infos, outs, worth(mine, M.Silicon{}))),
+  +h: Hole(infos, Some{i}, Nat.add(M.ones(mine), stock(mine, made, progress)), e, b1, b2, w)) ->
+    Mid(infos, Some{Core{False{}, False{}, True{}, mine}}, i, e, b1, b2,
+      M.heat(unfinished, c, s, made, p, 40, turn, outs, w)):
+  match unfinished st:
+    case True{} Inl{x}:
+      (yes, e1) = x
+      heat_more(p, j, e1, mine, c, s, made, progress, turn, outs, w, infos, i, e, b1, b2, et, h)
+    case True{} Inr{x}:
+      (e39, r) = x
+      (no, e0) = r
+      mid_no(infos, Some{Core{False{}, False{}, True{}, mine}}, i, e, b1, b2,
+        M.heat(True{}, c, s, made, p, 40, turn, outs, w), A.true_false(no))
+    case False{} Inl{x}:
+      (yes, e1) = x
+      mid_no(infos, Some{Core{False{}, False{}, True{}, mine}}, i, e, b1, b2,
+        M.heat(False{}, c, s, made, p, 40, turn, outs, w), M.clash(yes))
+    case False{} Inr{x}:
+      (e39, r) = x
+      (no, e0) = r
+      heat_done(p, j, e39, e0, mine, c, s, made, progress, turn, outs, w, infos, i, e, b1, b2, et, fit, h)
+
+def craft_t(+progress: U32, +j: Nat, tk: Ticked(progress, j, 40n), +mine: Bool, +c: Nat, +s: Nat, +made: Nat,
+  +turn: Nat, +outs: +List<M.Exit>, +w: M.Work, +infos: +List<Info>, +i: Nat, +e: Nat, +b1: Nat, +b2: Nat,
+  +et: {tick_of(progress) == Some{j} : Maybe<&2, Nat>},
+  +fit: M.Yes(all_fit(infos, outs, worth(mine, M.Silicon{}))),
+  +h: Hole(infos, Some{i}, Nat.add(M.ones(mine), stock(mine, made, progress)), e, b1, b2, w)) ->
+    Mid(infos, Some{Core{False{}, False{}, True{}, mine}}, i, e, b1, b2,
+      M.heat(U32.is_lt(M.rounded((progress + 1 : U32)), 40), c, s, made, M.rounded((progress + 1 : U32)), 40, turn,
+        outs, w)):
+  (px, lj) = tk
+  heat_ok(U32.is_lt(M.rounded((progress + 1 : U32)), 40), M.rounded((progress + 1 : U32)), j,
+    (%Equal.sym(U32, progress, U32.from_nat(j), px) : Step(_, j); table(j, lj)),
+    mine, c, s, made, progress, turn, outs, w, infos, i, e, b1, b2, et, fit, h)
+
+def craft_at(+progress: U32, t: Maybe<&2, Nat>, +et: {tick_of(progress) == t : Maybe<&2, Nat>},
+  y: M.Yes(Maybe.is_some(&2, Nat, t)), +mine: Bool, +c: Nat, +s: Nat, +made: Nat,
+  +turn: Nat, +outs: +List<M.Exit>, +w: M.Work, +infos: +List<Info>, +i: Nat, +e: Nat, +b1: Nat, +b2: Nat,
+  +fit: M.Yes(all_fit(infos, outs, worth(mine, M.Silicon{}))),
+  +h: Hole(infos, Some{i}, Nat.add(M.ones(mine), stock(mine, made, progress)), e, b1, b2, w)) ->
+    Mid(infos, Some{Core{False{}, False{}, True{}, mine}}, i, e, b1, b2,
+      M.heat(U32.is_lt(M.rounded((progress + 1 : U32)), 40), c, s, made, M.rounded((progress + 1 : U32)), 40, turn,
+        outs, w)):
+  match t:
+    case None{}:
+      mid_no(infos, Some{Core{False{}, False{}, True{}, mine}}, i, e, b1, b2,
+        M.heat(U32.is_lt(M.rounded((progress + 1 : U32)), 40), c, s, made, M.rounded((progress + 1 : U32)), 40, turn,
+          outs, w), M.clash(y))
+    case Some{+j}:
+      craft_t(progress, j, tick_sound(progress, j, et), mine, c, s, made, turn, outs, w, infos, i, e, b1, b2, et,
+        fit, h)
+
+def craft_ok(nc: Bool, ns: Bool, live: Bool, +mine: Bool, +c: Nat, +s: Nat, +made: Nat, +progress: U32, +turn: Nat,
+  +outs: +List<M.Exit>, +w: M.Work, +infos: +List<Info>, +i: Nat, +e: Nat, +b1: Nat, +b2: Nat,
+  +ok: M.Yes(clean(Core{nc, ns, live, mine}, M.Smelt{1n+c, 2n+s, made, progress, turn})),
+  dead: M.Yes(live || (nc || ns)),
+  +fit: M.Yes(imp(live, all_fit(infos, outs, worth(mine, M.Silicon{})))),
+  +h: Hole(infos, Some{i}, Nat.add(M.ones(mine), stock(mine, made, progress)), e, b1, b2, w)) ->
+    Mid(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2,
+      M.heat(U32.is_lt(M.rounded((progress + 1 : U32)), 40), c, s, made, M.rounded((progress + 1 : U32)), 40, turn,
+        outs, w)):
+  match nc ns live:
+    case True{} ns live:
+      mid_no(infos, Some{Core{True{}, ns, live, mine}}, i, e, b1, b2,
+        M.heat(U32.is_lt(M.rounded((progress + 1 : U32)), 40), c, s, made, M.rounded((progress + 1 : U32)), 40, turn,
+          outs, w), M.clash(ok))
+    case False{} True{} live:
+      mid_no(infos, Some{Core{False{}, True{}, live, mine}}, i, e, b1, b2,
+        M.heat(U32.is_lt(M.rounded((progress + 1 : U32)), 40), c, s, made, M.rounded((progress + 1 : U32)), 40, turn,
+          outs, w), M.clash(ok))
+    case False{} False{} False{}:
+      mid_no(infos, Some{Core{False{}, False{}, False{}, mine}}, i, e, b1, b2,
+        M.heat(U32.is_lt(M.rounded((progress + 1 : U32)), 40), c, s, made, M.rounded((progress + 1 : U32)), 40, turn,
+          outs, w), M.clash(dead))
+    case False{} False{} True{}:
+      craft_at(progress, tick_of(progress), {==}, ok, mine, c, s, made, turn, outs, w, infos, i, e, b1, b2, fit, h)
+
+# A smelter crafts only if it is live; a counted one gains one tick of worth.
+def cook_ok(powered: Bool, lt: Bool, coal: Nat, sand: Nat, +nc: Bool, +ns: Bool, +live: Bool, +mine: Bool,
+  +made: Nat, +progress: U32, +turn: Nat, +outs: +List<M.Exit>, +w: M.Work, +infos: +List<Info>, +i: Nat, +e: Nat,
+  +b1: Nat, +b2: Nat, +ok: M.Yes(clean(Core{nc, ns, live, mine}, M.Smelt{coal, sand, made, progress, turn})),
+  dead: M.Yes(live || (Bool.not(powered) || (nc || ns))),
+  +fit: M.Yes(imp(live, all_fit(infos, outs, worth(mine, M.Silicon{})))),
+  +h: Hole(infos, Some{i}, Nat.add(M.ones(mine), stock(mine, made, progress)), e, b1, b2, w)) ->
+    Mid(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2,
+      M.cook(powered && lt, coal, sand, made, progress, turn, 1, 40, outs, w)):
+  match powered lt coal sand:
+    case False{} lt c s:
+      (ok, hole_drop(infos, Some{i}, M.ones(mine), stock(mine, made, progress), e, b1, b2, w, h))
+    case True{} False{} c s:
+      (ok, hole_drop(infos, Some{i}, M.ones(mine), stock(mine, made, progress), e, b1, b2, w, h))
+    case True{} True{} 0n s:
+      (ok, hole_drop(infos, Some{i}, M.ones(mine), stock(mine, made, progress), e, b1, b2, w, h))
+    case True{} True{} 1n+c 0n:
+      (ok, hole_drop(infos, Some{i}, M.ones(mine), stock(mine, made, progress), e, b1, b2, w, h))
+    case True{} True{} 1n+c 1n:
+      (ok, hole_drop(infos, Some{i}, M.ones(mine), stock(mine, made, progress), e, b1, b2, w, h))
+    case True{} True{} 1n++c 2n++s:
+      craft_ok(nc, ns, live, mine, c, s, made, progress, turn, outs, w, infos, i, e, b1, b2, ok, dead, fit, h)
+
+# ---- Sound infos ----
+
+def and1(a: Bool, -b: Bool, -c: Bool, -d: Bool, e: M.Yes(a && (b && (c && d)))) -> M.Yes(a):
+  M.left(a, b && (c && d), e)
+
+def and2(a: Bool, b: Bool, -c: Bool, -d: Bool, e: M.Yes(a && (b && (c && d)))) -> M.Yes(b):
+  M.left(b, c && d, M.right(a, b && (c && d), e))
+
+def and3(a: Bool, b: Bool, c: Bool, -d: Bool, e: M.Yes(a && (b && (c && d)))) -> M.Yes(c):
+  M.left(c, d, M.right(b, c && d, M.right(a, b && (c && d), e)))
+
+def and4(a: Bool, b: Bool, c: Bool, -d: Bool, e: M.Yes(a && (b && (c && d)))) -> M.Yes(d):
+  M.right(c, d, M.right(b, c && d, M.right(a, b && (c && d), e)))
+
+# A smelter under Nominal timing. One that is not live lacks power or an input;
+# a live one unloads only where its silicon is worth no more than it is here.
+def oven_ok(+infos: +List<Info>, +nc: Bool, +ns: Bool, +live: Bool, +mine: Bool, powered: Bool, gain: U32, full: U32,
+  outs: +List<M.Exit>) -> Bool:
+  U32.is_eq(gain, 1) && (U32.is_eq(full, 40) && ((live || (Bool.not(powered) || (nc || ns))) &&
+    imp(live, all_fit(infos, outs, worth(mine, M.Silicon{})))))
+
+def part_ok(+infos: +List<Info>, g: Info, q: M.Part) -> Bool:
+  match g q:
+    case Lane{+nc, +ns, +o} M.Track{speed, +exit, aligned}:
+      track_ok(infos, nc, ns, o, exit)
+    case Core{+nc, +ns, +live, +mine} M.Oven{powered, gain, full, outs}:
+      oven_ok(infos, nc, ns, live, mine, powered, gain, full, outs)
+    case Rest{} M.Fixed{}:
+      True{}
+    case _ _:
+      False{}
+
+def site_ok(+infos: +List<Info>, f: Maybe<&2, Info>, p: Maybe<&2, M.Part>) -> Bool:
+  match f p:
+    case None{} None{}:
+      True{}
+    case None{} Some{q}:
+      False{}
+    case Some{g} None{}:
+      False{}
+    case Some{g} Some{q}:
+      part_ok(infos, g, q)
+
+# ---- One update ----
+
+def oven_upd(+infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +live: Bool, +mine: Bool, +powered: Bool, +gain: U32,
+  +full: U32, +outs: +List<M.Exit>, +coal: Nat, +sand: Nat, +made: Nat, +progress: U32, +turn: Nat, +fire: Bool,
+  +w: M.Work, +e: Nat, +b1: Nat, +b2: Nat,
+  +st: M.Yes(oven_ok(infos, nc, ns, live, mine, powered, gain, full, outs)),
+  +ok: M.Yes(clean(Core{nc, ns, live, mine}, M.Smelt{coal, sand, made, progress, turn})),
+  +h: Hole(infos, Some{i}, Nat.add(M.ones(mine), stock(mine, made, progress)), e, b1, b2, w)) ->
+    Mid(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2,
+      M.dump(fire, outs, M.cook(powered && Nat.is_lt(made, 10n), coal, sand, made, progress, turn, gain, full, outs, w))):
+  %Equal.sym(U32, gain, 1, M.u32_sound(gain, 1, and1(U32.is_eq(gain, 1), U32.is_eq(full, 40),
+      live || (Bool.not(powered) || (nc || ns)), imp(live, all_fit(infos, outs, worth(mine, M.Silicon{}))), st))) :
+    Mid(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2,
+      M.dump(fire, outs, M.cook(powered && Nat.is_lt(made, 10n), coal, sand, made, progress, turn, _, full, outs, w)))
+  %Equal.sym(U32, full, 40, M.u32_sound(full, 40, and2(U32.is_eq(gain, 1), U32.is_eq(full, 40),
+      live || (Bool.not(powered) || (nc || ns)), imp(live, all_fit(infos, outs, worth(mine, M.Silicon{}))), st))) :
+    Mid(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2,
+      M.dump(fire, outs, M.cook(powered && Nat.is_lt(made, 10n), coal, sand, made, progress, turn, 1, _, outs, w)))
+  dump_ok(fire, M.cook(powered && Nat.is_lt(made, 10n), coal, sand, made, progress, turn, 1, 40, outs, w), live, infos,
+    i, nc, ns, mine, outs, e, b1, b2,
+    and4(U32.is_eq(gain, 1), U32.is_eq(full, 40), live || (Bool.not(powered) || (nc || ns)),
+      imp(live, all_fit(infos, outs, worth(mine, M.Silicon{}))), st),
+    cook_ok(powered, Nat.is_lt(made, 10n), coal, sand, nc, ns, live, mine, made, progress, turn, outs, w, infos, i, e,
+      b1, b2, ok,
+      and3(U32.is_eq(gain, 1), U32.is_eq(full, 40), live || (Bool.not(powered) || (nc || ns)),
+        imp(live, all_fit(infos, outs, worth(mine, M.Silicon{}))), st),
+      and4(U32.is_eq(gain, 1), U32.is_eq(full, 40), live || (Bool.not(powered) || (nc || ns)),
+        imp(live, all_fit(infos, outs, worth(mine, M.Silicon{}))), st), h))
+
+def core_upd(c: M.Cell, +infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +live: Bool, +mine: Bool, +powered: Bool,
+  +gain: U32, +full: U32, +outs: +List<M.Exit>, +fire: Bool, +w: M.Work, +e: Nat, +b1: Nat, +b2: Nat,
+  +st: M.Yes(oven_ok(infos, nc, ns, live, mine, powered, gain, full, outs)),
+  +ok: M.Yes(clean(Core{nc, ns, live, mine}, c)),
+  +h: Hole(infos, Some{i}, Nat.add(M.ones(mine), psi(Core{nc, ns, live, mine}, c)), e, b1, b2, w)) ->
+    Mid(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2,
+      M.update(Some{M.Oven{powered, gain, full, outs}}, c, fire, w)):
+  match c:
+    case M.Belt{+load, +low, +nap}:
+      mid_no(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2, M.Moved{M.Belt{load, low, nap}, w}, M.clash(ok))
+    case M.Smelt{+coal, +sand, +made, +progress, +turn}:
+      oven_upd(infos, i, nc, ns, live, mine, powered, gain, full, outs, coal, sand, made, progress, turn, fire, w, e,
+        b1, b2, st, ok, h)
+    case M.Still{}:
+      mid_no(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2, M.Moved{M.Still{}, w}, M.clash(ok))
+
+def belt_upd(c: M.Cell, +infos: +List<Info>, +i: Nat, +nc: Bool, +ns: Bool, +o: Bool, +speed: U32, +exit: M.Exit,
+  +aligned: Bool, +fire: Bool, w: M.Work, +e: Nat, +b1: Nat, +b2: Nat,
+  +tk: M.Yes(track_ok(infos, nc, ns, o, exit)), +ok: M.Yes(clean(Lane{nc, ns, o}, c)),
+  +h: Hole(infos, Some{i}, psi(Lane{nc, ns, o}, c), e, b1, b2, w)) ->
+    Mid(infos, Some{Lane{nc, ns, o}}, i, e, b1, b2, M.update(Some{M.Track{speed, exit, aligned}}, c, fire, w)):
+  match c:
+    case M.Belt{load, low, +nap}:
+      match w:
+        case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
+          roll_ok(load, infos, i, nc, ns, o, nap, speed, exit, M.limit(aligned, exit, cells),
+            M.Work{cells, done, todo, sold, wrong, lost}, e, b1, b2, tk, ok, h)
+    case M.Smelt{coal, sand, made, progress, turn}:
+      (ok, h)
+    case M.Still{}:
+      (ok, h)
+
+def part_upd(g: Info, q: M.Part, +c: M.Cell, +fire: Bool, +w: M.Work, +infos: +List<Info>, +i: Nat, +e: Nat, +b1: Nat,
+  +b2: Nat, +st: M.Yes(part_ok(infos, g, q)), +ok: M.Yes(clean(g, c)),
+  +h: Hole(infos, Some{i}, Nat.add(kappa(g), psi(g, c)), e, b1, b2, w)) ->
+    Mid(infos, Some{g}, i, e, b1, b2, M.update(Some{q}, c, fire, w)):
+  match g q:
+    case Lane{+nc, +ns, +o} M.Track{+speed, +exit, +aligned}:
+      belt_upd(c, infos, i, nc, ns, o, speed, exit, aligned, fire, w, e, b1, b2, st, ok, h)
+    case Lane{+nc, +ns, +o} M.Oven{+powered, +gain, +full, +outs}:
+      mid_no(infos, Some{Lane{nc, ns, o}}, i, e, b1, b2, M.update(Some{M.Oven{powered, gain, full, outs}}, c, fire, w),
+        M.clash(st))
+    case Lane{+nc, +ns, +o} M.Fixed{}:
+      mid_no(infos, Some{Lane{nc, ns, o}}, i, e, b1, b2, M.update(Some{M.Fixed{}}, c, fire, w), M.clash(st))
+    case Core{+nc, +ns, +live, +mine} M.Track{+speed, +exit, +aligned}:
+      mid_no(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2,
+        M.update(Some{M.Track{speed, exit, aligned}}, c, fire, w), M.clash(st))
+    case Core{+nc, +ns, +live, +mine} M.Oven{+powered, +gain, +full, +outs}:
+      core_upd(c, infos, i, nc, ns, live, mine, powered, gain, full, outs, fire, w, e, b1, b2, st, ok, h)
+    case Core{+nc, +ns, +live, +mine} M.Fixed{}:
+      mid_no(infos, Some{Core{nc, ns, live, mine}}, i, e, b1, b2, M.update(Some{M.Fixed{}}, c, fire, w), M.clash(st))
+    case Rest{} M.Track{+speed, +exit, +aligned}:
+      mid_no(infos, Some{Rest{}}, i, e, b1, b2, M.update(Some{M.Track{speed, exit, aligned}}, c, fire, w), M.clash(st))
+    case Rest{} M.Oven{+powered, +gain, +full, +outs}:
+      mid_no(infos, Some{Rest{}}, i, e, b1, b2, M.update(Some{M.Oven{powered, gain, full, outs}}, c, fire, w),
+        M.clash(st))
+    case Rest{} M.Fixed{}:
+      (ok, h)
+
+# Updating a cell whose info fits its part.
+def update_ok(part: Maybe<&2, M.Part>, f: Maybe<&2, Info>, +c: M.Cell, +fire: Bool, +w: M.Work, +infos: +List<Info>,
+  +i: Nat, +e: Nat, +b1: Nat, +b2: Nat, +st: M.Yes(site_ok(infos, f, part)), +ok: InfoOk(f, c),
+  +h: Hole(infos, Some{i}, Nat.add(kappa_of(f), psi_of(f, c)), e, b1, b2, w)) ->
+    Mid(infos, f, i, e, b1, b2, M.update(part, c, fire, w)):
+  match part f:
+    case None{} None{}:
+      (Unit{}, h)
+    case None{} Some{+g}:
+      mid_no(infos, Some{g}, i, e, b1, b2, M.Moved{c, w}, M.clash(st))
+    case Some{+q} None{}:
+      mid_no(infos, None{}, i, e, b1, b2, M.update(Some{q}, c, fire, w), M.clash(st))
+    case Some{q} Some{g}:
+      part_upd(g, q, c, fire, w, infos, i, e, b1, b2, st, ok, h)
