@@ -1,10 +1,10 @@
 # k | L(k) | from | A(k) | cost | print and status
 1 | 8 | ports | 8 | 66 | 4x2 accepted e9508518d8e2 4x2.json
 2 | 12 | ports | 12 | 129 | 6x2 accepted c5cba1c758ca k2-6x2.json
-3 | 18 | search (bend-sat2, bend-fable-floor) | 18 | 191 | 6x3 accepted d04201ad6dd7 gate-inlet.json
+3 | 18 | counted (bend-fable-floor) | 18 | 191 | 6x3 accepted d04201ad6dd7 gate-inlet.json
 4 | 24 | search (bend-sat2), 22 by every order of 136 candidates (bend-blocks) | 24 | 335 | 6x4 accepted add47f9c6fa7 k4-6x4.json
 5 | 28 | search (bend-sat2, bend-fable-floor) | 28 | 442 | 7x4 accepted 42a57dfef165 k5-7x4.json
-6 | 32 | search (bend-sat2) | 35 | 504 | 7x5 accepted 8476d4a3c7e3 k6-7x5.json
+6 | 34 | search (bend-sat2), 8x4 by filter and simulation | 35 | 504 | 7x5 accepted 8476d4a3c7e3 k6-7x5.json
 7 | 40 | search (bend-sat2), 36 and 38 by filter and simulation | 40 | 667 | 8x5 accepted d6da6624a3c7 k7-8x5.json
 8 | 42 | search (bend-sat2) | 45 | 804 | 9x5 sampled 61ad7aeed8f8 k8-9x5.json
 9 | 42 | box | 50 | 870 | 10x5 sampled 4eaf9a302a5f k9-10x5.json

@@ -11,7 +11,7 @@ Score c * A(k) * 1.2^(c-1) for c equal prints of k smelters, c k >= K. `./rebuil
   | K | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 24 | 30 | 40 |
   |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
   | wins today with | 84 | 84 | 96 | 96 | 108 | 108 | 120 | 120 | 144 | 144 | 194 | 259 | 414 |
-  | certain with | 76 | 76 | 96 | 96 | 100 | 100 | 100 | 100 | 110 | 110 | 134 | 168 | 225 |
+  | certain with | 81 | 81 | 96 | 96 | 100 | 100 | 100 | 100 | 110 | 110 | 134 | 168 | 225 |
   | limit L(K) | 52 | 56 | 60 | 66 | 70 | 74 | 80 | 84 | 88 | 94 | 112 | 140 | 186 |
 
 - **K >= 2923: if a single print can serve K, it wins** (its area is at most 16384). Above the largest k that fits copies are forced.
@@ -24,7 +24,7 @@ Score c * A(k) * 1.2^(c-1) for c equal prints of k smelters, c k >= K. `./rebuil
 ## What kind of claim
 - **Proved on paper, not in Bend:** the theorem above and its corollaries, given area >= 4.6722 k - 1.2724 (bend-window2, itself argued from the source).
 - **Exhaustively computed, exact integers:** the winner for every K to 3380, given table.txt; certainty over all values L(k) <= B(k) <= A(k).
-  It takes over the limits of others: k = 3, 4, 5, 7 and L(6) = 32, L(8) = 42 (bend-sat2, bend-blocks), k = 1, 2 (counting), the LP for the rest,
+  It takes over the limits of others: k = 4, 5, 7 and L(6) = 34, L(8) = 42 (bend-sat2, bend-blocks), k = 1, 2, 3 (bend-fable-floor), the LP for the rest,
   rounded up to a box with two sides <= 128, room for k smelters, and an edge for the ports.
 - **Tested:** `cargo test --release`, 5 tests pass: a separately written brute force agrees on 6,000 random tables (all c, k and all open values), on the
   real table to K = 40, on different sizes, and on every box for the limits.

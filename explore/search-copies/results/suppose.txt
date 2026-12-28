@@ -38,9 +38,9 @@ one print wins now, but that is open: K = 17-2730
 several copies win among the known prints: K = 2731-3380
 
 copies win --strip 11=650
-number of copies certain: K = 1-11,13-15
+number of copies certain: K = 1-15
 score certain too: K = 1-5,7
-one print wins now, but that is open: K = 12,16-2520
+one print wins now, but that is open: K = 16-2520
 several copies win among the known prints: K = 2521-3380
 
 copies win --strip 11=600 --floor 9=500
