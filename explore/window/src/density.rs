@@ -379,6 +379,7 @@ pub fn check(f: &str) {
         }
     }
     // a print of length 1 has no smelter; lengths >= 2 use first + middle* + last
+    println!("BOUND w={} noleak={} m={} rho={} lam={} const={}", w, noleak as u8, m, rho, lam, alpha + beta);
     println!(
         "CERTIFICATE OK: w={} noleak={} states={} edges={}\n  every strip of width {} with k>=1 smelters: {}*area >= ({} + {}/14)*k + {}/14 + ({})\n  density per smelter >= {:.5}",
         w,

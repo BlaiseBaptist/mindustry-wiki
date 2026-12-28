@@ -1,5 +1,7 @@
 mod model;
 mod density;
+mod brute;
+mod table;
 
 use model::*;
 use std::collections::HashMap;
@@ -31,6 +33,21 @@ fn main() {
             density::density(Opts { w, noleak }, cert);
         }
         "check" => density::check(&a[2]),
+        "table" => table::table(&a[2], a.get(3).map_or(40, |v| v.parse().unwrap())),
+        "compare" => {
+            // window compare <w> <len> <maxfree> [--noleak]
+            let w: usize = a[2].parse().unwrap();
+            let len: usize = a[3].parse().unwrap();
+            let maxfree: usize = a[4].parse().unwrap();
+            let o = Opts { w, noleak };
+            let dp = dp_mask(o, len);
+            let (bf, skipped) = brute::feasible(o, len, maxfree);
+            println!(
+                "w={} len={} noleak={} dp={:b} brute={:b} skipped={:b} {}",
+                w, len, noleak, dp, bf, skipped,
+                if dp & !skipped == bf & !skipped { "AGREE" } else { "DIFFER" }
+            );
+        }
         _ => usage(),
     }
 }
@@ -61,10 +78,38 @@ fn merge(dst: &mut Best, src: &Best, dk: u32, de: i8) {
     }
 }
 
+/// Smelter counts achievable at exactly this length (bitmask), by the DP.
+fn dp_mask(o: Opts, len: usize) -> u64 {
+    let mut cur: HashMap<State, Best> = HashMap::new();
+    let mut b0 = [-1i8; KMAX];
+    b0[0] = 0;
+    cur.insert(State::start(o.w), b0);
+    for l in 1..=len {
+        let mut next: HashMap<State, Best> = HashMap::new();
+        for (st, b) in cur.iter() {
+            step(&o, st, l == 1, l == len, &mut |c, s, dk| {
+                let e = next.entry(s).or_insert([-1i8; KMAX]);
+                merge(e, b, dk, empties(c));
+            });
+        }
+        cur = next;
+    }
+    let mut m = 0u64;
+    for b in cur.values() {
+        for k in 1..KMAX {
+            if b[k] >= nodes_needed(k) as i8 {
+                m |= 1 << k;
+            }
+        }
+    }
+    m
+}
+
 /// Exact minimum strip length for each smelter count k, by layers. A layout
 /// counts only if it has at least nodes_needed(k) empty cells for nodes.
 fn exact(o: Opts, maxlen: usize) {
     let w = o.w;
+    println!("# exact w={} maxlen={} noleak={}", w, maxlen, o.noleak);
     let mut layers: Vec<HashMap<State, Best>> = vec![];
     let mut l0 = HashMap::new();
     let mut b0 = [-1i8; KMAX];

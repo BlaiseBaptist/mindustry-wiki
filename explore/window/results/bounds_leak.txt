@@ -1,0 +1,4 @@
+BOUND w=2 noleak=0 m=4 rho=26 lam=4 const=0
+BOUND w=3 noleak=0 m=4 rho=27 lam=0 const=0
+BOUND w=4 noleak=0 m=12 rho=89 lam=3 const=-64
+BOUND w=5 noleak=0 m=4 rho=29 lam=1 const=-26
