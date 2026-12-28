@@ -6,7 +6,8 @@ while IFS= read -r l; do
   [ -z "$l" ] && continue
   grep -qxF "$l" logs/done && continue
   f=logs/$(echo "$l" | tr ' /' '_-').log
-  ./target/release/mid11 $l > "$f" 2>&1
+  # a line may start with "RATE=w"
+  env $(echo "$l" | grep -oE "^RATE=[0-9.]+") ./target/release/mid11 ${l#RATE=* } > "$f" 2>&1
   { echo "# $l"; tail -1 "$f"; grep -h FOUND "$f"; } >> logs/summary.txt
   echo "$l" >> logs/done
 done < "$1"

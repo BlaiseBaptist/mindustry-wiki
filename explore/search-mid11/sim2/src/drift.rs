@@ -83,6 +83,8 @@ pub struct Drift {
     /// When the first coal or sand got out.
     pub leak: Option<u64>,
     pub repeat: Option<Repeat>,
+    /// Silicon that left, skipped ticks included (search-mid11).
+    pub silicon: u64,
     /// The world at the end. Its own tick count leaves out what was skipped.
     pub end: Option<World>,
 }
@@ -169,7 +171,7 @@ impl Run {
 pub fn drift(w: World, limit: u64, budget: u64, past_leaks: bool) -> Drift {
     let o = orbit();
     let n = w.idle().len();
-    let out = Drift { ticks: 0, simulated: 0, idle: vec![0; n], pauses: vec![], steady: 0, leak: None, repeat: None, end: None };
+    let out = Drift { ticks: 0, simulated: 0, idle: vec![0; n], pauses: vec![], steady: 0, leak: None, repeat: None, silicon: 0, end: None };
     let mut r = Run { w, skipped: 0, out, marks: HashMap::new(), key: vec![], slipped: false, left: [0; 2] };
     let mut seen: HashMap<u128, u64> = HashMap::new();
     let (mut shape, mut again, mut exact) = (vec![], vec![], vec![]);
@@ -234,6 +236,7 @@ pub fn drift(w: World, limit: u64, budget: u64, past_leaks: bool) -> Drift {
     r.out.idle = r.idle();
     r.out.ticks = r.time();
     r.out.simulated = r.w.now as u64;
+    r.out.silicon = r.left()[1];
     r.out.end = Some(r.w);
     r.out
 }
