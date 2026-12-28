@@ -1,0 +1,72 @@
+{
+ "name": "side belt conveyor coal 4.5/s smelterFirst",
+ "tiles": [
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 1,
+   "y": 0,
+   "rot": 1
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 3,
+   "rot": 3
+  },
+  {
+   "block": "conveyor",
+   "x": 2,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 2,
+   "y": 2,
+   "rot": 0,
+   "links": []
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 0,
+   "y": 0,
+   "from": "west",
+   "rate": 4.5
+  },
+  {
+   "item": "sand",
+   "x": 0,
+   "y": 3,
+   "from": "north",
+   "rate": 3
+  }
+ ],
+ "outlets": [
+  {
+   "x": 2,
+   "y": 1,
+   "side": "east"
+  }
+ ],
+ "nodes": [
+  [
+   2,
+   2
+  ]
+ ],
+ "want": 1.5
+}
