@@ -1,5 +1,5 @@
 """Tests the invariant of INVARIANT.md after every single block update of mini.py. A test, not a proof.
-Usage: ghost.py SEED RUNS TICKS"""
+Usage: ghost.py SEED RUNS TICKS [slow: the 2x6 only]"""
 import random, sys
 from mini import *
 VS = {SLOW: (29, 12, 17), FAST: (13, 5, 7)}      # ticks to the end, ticks between items, open when at most
@@ -63,7 +63,7 @@ def run(seed, ticks):
     for m in (1, 2):                                             # coal wn/wd, sand twice that, or more, up to 11
         k = rnd.choice([1, 1, 7, 50, rnd.randint(1, 1000)]); lo, hi = m * wn * k, 11 * wd * k
         num = min(hi, rnd.choice([lo, lo, lo + 1, lo + lo // 50 + 1, hi, rnd.randint(lo, hi)])); r.append((num, 60 * wd * k))
-    a = (rnd.choice(['Float', 'Nominal']), rnd.choice(['gb', 'bg']), rnd.choice([SLOW, FAST, FAST]), rnd.choice(['gn', 'ng']))
+    a = (rnd.choice(['Float', 'Nominal']), rnd.choice(['gb', 'bg']), SLOW if 'slow' in sys.argv else rnd.choice([SLOW, FAST, FAST]), rnd.choice(['gn', 'ng']))
     g = Ghost((wn, wd), *a)
     if a[2] == FAST: g.order = [0, 3, 1, 6, 7, 8, 9, 10]
     for t in range(ticks): g.tick(*r)
