@@ -1,1 +1,1 @@
-k=2 6x2: 86 of 86 port choices, uncut prints 588, in a surviving set 87, not in one or cut 501, surviving sets without cuts 87, with cuts 64, prints not in one that pass in the fixed placement order 0 (all but 0 fail in another), VIOLATIONS 0; 1s
+k=2 6x2: 86 of 86 port choices, uncut prints 588, in a surviving set 87, not in one or cut 501, surviving sets without cuts 87, with cuts 64, prints not in one that pass in the fixed placement order 0 (all but 0 fail in another), VIOLATIONS 0; 2s

@@ -43,8 +43,9 @@ boxes of 40 tiles and 2x21 for k = 8 I have redone: still out.
 ## Only tested or sampled
 - Control: asked for more than 7.5/s in 8x4 the search finds the print k6-8x4-partial of claude/bend-small.
 - The filter: millions of random whole prints of 1 to 3 smelters simulated without it; it refuses none that works (results/random-prints.txt).
-- The search against each print of the uncut filter alone, on small boxes at full speed (results/compare): none lost that works.
-- The 10x5 of claude/bend-tricks: `drift` finished three of ten settings, all orders good. The 13x4 is left to claude/bend-window2.
+- The search against each print of the uncut filter alone, on small boxes (results/compare): being run again with the present program. An
+  older one, which let runs without a verdict pass, reported five prints on 6x3 that a cut drops though they seemed to work; not settled yet.
+- The 10x5 of claude/bend-tricks: `drift` finished two of ten settings, all orders good. The 13x4 is left to claude/bend-window2.
 
 ## Assumptions of an exclusion
 1. The node takes a tile of the print. Rows by touch use only this.
