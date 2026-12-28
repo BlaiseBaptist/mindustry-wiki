@@ -205,3 +205,30 @@ def beats_two() -> Laws.no_worse(128n, 1n, 5000n, 54n, 2n, 0n):
 # A better score never spans more.
 def span_shrinks() -> M.Yes(Nat.is_le(Laws.span(40n, 2n), Laws.span(100n, 1n))):
   M.span_le(100n, 1n, 0n, 40n, 2n, 0n, Inl{{==}})
+
+# Long layouts
+# ------------
+
+# `far` builds a box 131 tiles long: no valid layout, yet `generate_all` judges
+# its file as a rival, with no bound on the answer's span.
+def far_wide() -> M.Yes(M.wvalid(far())):
+  {==}
+
+def far_norm() -> {M.wnorm(far()) == Game.Layout{128n, 2n, [smelter(0n, 0n), smelter(129n, 0n)]} :
+    Game.Layout}:
+  {==}
+
+# Its normal form, whose tiles sit past the header, goes through a file.
+def far_back() -> {M.seen(M.wencode(M.wnorm(far()))) == Some{M.wnorm(far())} : M.Print()}:
+  M.wround(M.wnorm(far()), {==})
+
+def far_placed_wide() -> Lift.placed(Game.Layout, M.seen, l => M.wvalid(l), M.encode(far())):
+  M.placed_wide(M.encode(far()), far_rival())
+
+# A valid first blueprint, dead links and all, serves once normalized.
+def messy_wide() -> M.Yes(M.wvalid(M.norm(messy()))):
+  M.norm_wvalid(messy(), {==})
+
+# Its raw form does not: a link 90000 tiles away is too long for a file.
+def messy_not_wide() -> {M.wvalid(messy()) == False{} : Bool}:
+  {==}
