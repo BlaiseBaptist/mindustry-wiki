@@ -1,0 +1,33 @@
+# FOUND k=7 8x5=40 cost 666 after 43s
+OkssPUss
+ssSsssSs
+SsUUSs0>
+NssssUss
+2SsSsqSs
+in coal 0 4 west
+in sand 4 4 north
+out 1 4 north
+out 5 0 south
+# FOUND k=8 8x6=48 cost 838 after 67s
+P^ssPPjA
+ssSsssss
+SsRASsSs
+NUssUUqr
+ssSsssss
+Ssv2SsSs
+in coal 4 5 north
+in sand 5 5 north
+out 0 5 north
+out 0 5 west
+# none k=9 9x6=54 in 90s, 34282 packings (all), 132844 runs, best score 0.999
+#   i^ssNPJss
+#   ssSsssGSs
+#   SslUSsssC
+#   uUssAUSsU
+#   ssSsssCss
+#   SsQPSsaSs
+#   in coal 3 0 south
+#   in sand 5 5 north
+#   out 6 0 south
+#   out 2 0 south
+#   out 6 5 north

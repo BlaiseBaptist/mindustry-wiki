@@ -29,18 +29,8 @@ fn show(p: &Print) {
     let bad = judge(p, 40, 216_000, false);
     println!("  sim2, 5 supplies x 40 neighbour orders x 1 hour: {}", if bad.is_empty() { "all full speed".into() } else { format!("{} fail: {}", bad.len(), bad[0]) });
     // P12: random neighbour orders, dump positions and stale unloader counters (own simulator)
-    let mut n = 0;
-    for (_, r) in supplies(p) {
-        for seed in 1..41u64 {
-            let mut s = p.sim(&r);
-            s.shuffle(seed * 0x9E3779B97F4A7C15);
-            s.run(20000);
-            let a = s.sold;
-            s.run(40000);
-            if s.fault || ((s.sold - a) as f64) < 1000.0 * p.k() as f64 - 2.0 * p.k() as f64 { n += 1 }
-        }
-    }
-    println!("  stale counters, 200 runs: {n} fail");
+    let n = stale(p, 200, false);
+    println!("  stale counters, 1000 runs: {n} fail");
 }
 
 fn main() {

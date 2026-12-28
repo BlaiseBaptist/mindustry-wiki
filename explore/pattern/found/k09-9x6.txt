@@ -1,0 +1,11 @@
+# FOUND k=9 9x6=54 cost 980 after 32s
+ss^^ssUss
+SsssSsNSs
+PASsAUssG
+ss0CssSsk
+SsssSsUss
+3CSsaOPSs
+in coal 0 3 west
+in sand 6 0 south
+out 8 2 east
+out 4 0 south

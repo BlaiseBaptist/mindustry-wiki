@@ -379,10 +379,9 @@ pub fn judge(p: &Print, orders: u64, ticks: u64, stop: bool) -> Vec<String> {
         for o in 0..orders {
             let neighbors = match o { 0 => sim2::Neighbors::Placed, 1 => sim2::Neighbors::Reversed, s => sim2::Neighbors::Shuffled(s) };
             let opt = sim2::Options { neighbors, via: sim2::Via::Belt, ..Default::default() };
-            let e = match q.site(&opt) {
+            let e = match site(&q, &opt) {
                 Err(e) => Some(e),
-                Ok((_, notes)) if !notes.is_empty() => Some(notes.join("; ")),
-                Ok((site, _)) => match sim2::World::new(&site, &opt) {
+                Ok(site) => match sim2::World::new(&site, &opt) {
                     Err(e) => Some(e),
                     Ok(mut w) => {
                         for _ in 0..ticks / 3 { w.tick() }
@@ -403,4 +402,57 @@ pub fn judge(p: &Print, orders: u64, ticks: u64, stop: bool) -> Vec<String> {
         }
     }
     bad
+}
+
+/// P12 with random neighbour orders, dump positions and stale unloader counters (own simulator):
+/// how many of `runs` runs per supply fall short.
+pub fn stale(p: &Print, runs: u64, stop: bool) -> usize {
+    let mut n = 0;
+    for (_, r) in supplies(p) {
+        for seed in 1..=runs {
+            let mut s = p.sim(&r);
+            s.shuffle(seed * 0x9E3779B97F4A7C15);
+            s.run(20000);
+            let a = s.sold;
+            s.run(40000);
+            if s.fault || ((s.sold - a) as f64) < 1000.0 * p.k() as f64 - 2.0 * p.k() as f64 {
+                n += 1;
+                if stop { return n }
+            }
+        }
+    }
+    n
+}
+
+/// The acceptance test of the searches.
+pub fn accept(p: &Print) -> bool {
+    judge(p, 6, 24_000, true).is_empty() && stale(p, 20, true) == 0 && judge(p, 60, 72_000, true).is_empty() && stale(p, 200, true) == 0
+}
+
+/// sim2's test bench with the outside phase conveyors three tiles further out, so that they do not
+/// stand beside an outlet's sink. Fails when a block delivers into a sink that is not its own.
+pub fn site(q: &sim2::print::Print, opt: &sim2::Options) -> Result<sim2::Site, String> {
+    let (mut site, notes) = q.site(opt)?;
+    if notes.is_empty() { return Ok(site) }
+    for i in &q.inlets {
+        let (dx, dy) = sim2::D4[i.from];
+        if !q.tiles.iter().any(|t| (t.x, t.y) == (i.x, i.y) && t.block == sim2::Block::Phase) { continue }
+        for p in site.places[q.tiles.len()..].iter_mut() {
+            let (a, b) = (p.x - i.x, p.y - i.y);
+            if a * dx + b * dy > 0 && a * dy == 0 && b * dx == 0 { p.x += 3 * dx; p.y += 3 * dy; }
+        }
+    }
+    for (n, v) in site.places.iter().enumerate().filter(|(_, p)| p.block == sim2::Block::Void) {
+        let into = site.places.iter().enumerate().filter(|(m, p)| {
+            let s = p.block.size();
+            *m != n && !matches!(p.block, sim2::Block::Node | sim2::Block::Void) && (0..4usize).any(|d| {
+                let (x, y) = (v.x + sim2::D4[d].0, v.y + sim2::D4[d].1);
+                let inside = x >= p.x && y >= p.y && x < p.x + s && y < p.y + s;
+                let belt = matches!(p.block, sim2::Block::Conveyor | sim2::Block::Titanium | sim2::Block::Armored);
+                inside && (!belt || (d + 2) % 4 == p.rot)
+            })
+        }).count();
+        if into != 1 { return Err(format!("{into} blocks deliver into the sink at {},{}", v.x, v.y)) }
+    }
+    Ok(site)
 }

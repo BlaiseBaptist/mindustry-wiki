@@ -1,0 +1,28 @@
+# FOUND k=9 9x6=54 cost 980 after 32s
+ss^^ssUss
+SsssSsNSs
+PASsAUssG
+ss0CssSsk
+SsssSsUss
+3CSsaOPSs
+in coal 0 3 west
+in sand 6 0 south
+out 8 2 east
+out 4 0 south
+# none k=10 10x6=60 in 240s, 20000 packings+, 390187 runs, best score 0.991
+#   ssuPssQPss
+#   SsssSsssSs
+#   NUSsUUSsUQ
+#   ssBUssUAss
+#   SsssSsssSs
+#   a2SsQPSsQN
+#   in coal 7 5 north
+#   in sand 5 0 south
+#   out 9 3 east
+#   out 4 0 south
+#   out 0 0 west
+#   out 6 5 north
+#   out 3 5 north
+#   out 0 0 south
+#   out 8 0 south
+# impossible k=7 13x3=39: no packing hangs together

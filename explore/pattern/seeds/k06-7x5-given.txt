@@ -1,0 +1,11 @@
+ssJPcss
+SsssGSs
+qUSsssa
+ssssSsB
+SsSskUN
+in coal 4 4 north
+in sand 3 4 north
+out 4 0 south
+out 0 2 west
+out 6 2 east
+out 2 4 north

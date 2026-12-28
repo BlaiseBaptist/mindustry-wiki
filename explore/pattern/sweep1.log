@@ -95,3 +95,27 @@ in sand 2 4 north
 out 0 2 west
 # impossible k=6 14x2=28: no packing hangs together
 # impossible k=6 7x4=28: no packing hangs together
+# none k=6 15x2=30 in 45s, 1 packings (all), 522991 runs, best score 0.150
+#   ssPssssCssssPss
+#   SsPSsSsNSsSsqSs
+#   in coal 12 0 south
+#   in sand 2 0 south
+#   out 2 1 north
+#   to 2 1 12 1
+# impossible k=6 6x5=30: no packing hangs together
+# none k=6 16x2=32 in 45s, 13 packings (all), 422236 runs, best score 0.550
+#   ssNssOssQssssvss
+#   SsOSsPSsUSsSsNSs
+#   in coal 5 1 north
+#   in sand 5 0 south
+#   out 2 0 south
+#   out 8 1 north
+# none k=6 8x4=32 in 45s, 45 packings (all), 330130 runs, best score 0.850
+#   ssNQssU1
+#   SsssSsss
+#   ssSsssSs
+#   SskUSsOP
+#   in coal 6 0 south
+#   in sand 7 0 east
+#   out 2 0 south
+#   out 3 3 north

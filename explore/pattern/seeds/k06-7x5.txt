@@ -1,0 +1,10 @@
+Rss^Nss
+<SsssSs
+ssUSsUQ
+SsssUss
+OcSsPSs
+in coal 0 0 west
+in sand 4 0 south
+out 1 0 south
+out 6 2 east
+out 0 4 west

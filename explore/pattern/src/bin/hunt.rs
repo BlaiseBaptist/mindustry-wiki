@@ -152,8 +152,60 @@ fn retarget(s: &mut St, i: usize, r: &mut Rng) {
     }
 }
 
+/// Slides a smelter one tile; the two vacated tiles take the letters it runs over.
+fn slide(s: &mut St, r: &mut Rng) {
+    let j = r.n(s.sm.len());
+    let d = r.n(4);
+    let (x, y) = s.sm[j];
+    let (u, v) = (x + DX[d], y + DY[d]);
+    if u < 0 || v < 0 || u + 1 >= s.w || v + 1 >= s.h { return }
+    let own = |a: i32, b: i32, x: i32, y: i32| a >= x && b >= y && a < x + 2 && b < y + 2;
+    let mut fresh = vec![];
+    let mut old = vec![];
+    for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+        if !own(u + dx, v + dy, x, y) { fresh.push(s.i(u + dx, v + dy)) }
+        if !own(x + dx, y + dy, u, v) { old.push(s.i(x + dx, y + dy)) }
+    }
+    if fresh.iter().any(|&i| s.g[i] == 'S') { return }
+    for (&a, &b) in fresh.iter().zip(&old) {
+        s.g[b] = s.g[a];
+        s.g[a] = 'S';
+        s.to[a] = None;
+        s.to[b] = None;
+        let (w, p) = (s.w, (a as i32 % s.w, a as i32 / s.w));
+        let q = (b as i32 % w, b as i32 / w);
+        for t in s.to.iter_mut() { if *t == Some(p) { *t = Some(q) } }
+        for i in s.ins.iter_mut() { if (i.x, i.y) == p { i.x = q.0; i.y = q.1 } }
+        for o in s.outs.iter_mut() { if (o.x, o.y) == p { o.x = q.0; o.y = q.1 } }
+    }
+    s.sm[j] = (u, v);
+}
+fn tidy(s: &mut St) {
+    let (w, h) = (s.w, s.h);
+    for i in 0..s.g.len() {
+        if let Some((x, y)) = s.to[i] {
+            let (a, b) = (i as i32 % w, i as i32 / w);
+            let r = if s.g[i] == 'P' { 12 } else { 4 };
+            let same = (a == x && (b - y).abs() <= r) || (b == y && (a - x).abs() <= r);
+            if s.g[i] != s.g[s.i(x, y)] || !same || !"PB".contains(s.g[i]) { s.to[i] = None }
+        }
+    }
+    let edge = |x: i32, y: i32, d: u8| { let (u, v) = (x + DX[d as usize], y + DY[d as usize]); u < 0 || v < 0 || u >= w || v >= h };
+    for i in s.ins.iter_mut() { if !edge(i.x, i.y, i.from) { if let Some(d) = (0..4).find(|&d| edge(i.x, i.y, d)) { i.from = d } } }
+    s.outs.retain(|o| edge(o.x, o.y, o.side));
+}
+/// SIDES=digits limits the sides ports may face (0 east .. 3 south); COALAT=x,y,side fixes the
+/// first coal inlet.
+fn sides() -> &'static Vec<u8> {
+    static S: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    S.get_or_init(|| std::env::var("SIDES").unwrap_or("0123".into()).bytes().map(|b| b - b'0').collect())
+}
+fn coal_at() -> Option<(i32, i32, u8)> {
+    static S: std::sync::OnceLock<Option<(i32, i32, u8)>> = std::sync::OnceLock::new();
+    *S.get_or_init(|| std::env::var("COALAT").ok().map(|v| { let q: Vec<i32> = v.split(',').map(|x| x.parse().unwrap()).collect(); (q[0], q[1], q[2] as u8) }))
+}
 fn edge(s: &St, r: &mut Rng) -> (i32, i32, u8) {
-    let side = r.n(4) as u8;
+    let side = sides()[r.n(sides().len())];
     let (x, y) = match side {
         0 => (s.w - 1, r.n(s.h as usize) as i32),
         1 => (r.n(s.w as usize) as i32, s.h - 1),
@@ -165,7 +217,7 @@ fn edge(s: &St, r: &mut Rng) -> (i32, i32, u8) {
 const TAKES: &str = "rlud0123caqijkOGPB><^vRJ";
 fn set_inlet(s: &mut St, j: usize, need: f64, r: &mut Rng) {
     for _ in 0..60 {
-        let (x, y, side) = edge(s, r);
+        let (x, y, side) = if j == 0 { coal_at().unwrap_or(edge(s, r)) } else { edge(s, r) };
         let i = s.i(x, y);
         if s.g[i] == 'S' || s.ins.iter().enumerate().any(|(q, a)| q != j && (a.x, a.y) == (x, y)) {
             continue;
@@ -207,6 +259,9 @@ fn valid(s: &mut St, needs: &[f64]) -> bool {
     // an inlet belt must not point out of the box
     let p = s.print();
     !p.outlets.is_empty() && p.legal_ports()
+        && p.outlets.iter().all(|o| sides().contains(&o.side))
+        && s.ins.iter().all(|i| sides().contains(&i.from))
+        && coal_at().map_or(true, |c| (s.ins[0].x, s.ins[0].y, s.ins[0].from) == c)
 }
 
 fn score(s: &St, k: usize) -> f64 {
@@ -214,8 +269,9 @@ fn score(s: &St, k: usize) -> f64 {
     let pow = (0..k).filter(|&i| p.power[i]).count() as f64;
     let (warm, n) = (1200, 1600);
     let mut worst = f64::MAX;
-    for (_, q) in supplies(&p).into_iter().take(4) {
-        let opt = sim2::Options { neighbors: sim2::Neighbors::Placed, via: sim2::Via::Direct, ..Default::default() };
+    for (o, (_, q)) in supplies(&p).into_iter().take(4).enumerate() {
+        let near = [sim2::Neighbors::Placed, sim2::Neighbors::Reversed, sim2::Neighbors::Shuffled(2), sim2::Neighbors::Shuffled(3)][o];
+        let opt = sim2::Options { neighbors: near, via: sim2::Via::Direct, ..Default::default() };
         let Ok(mut m) = to_sim2(&p, &q).world(&opt) else { return 0.0 };
         for _ in 0..warm { m.tick() }
         let (a, c) = (m.delivered(SIL), m.crafts());
@@ -236,6 +292,34 @@ fn score(s: &St, k: usize) -> f64 {
     worst
 }
 
+/// A start state from a design file (the format of `prints`), placed at (ox, oy) in the box.
+fn seed_state(path: &str, w: i32, h: i32, ox: i32, oy: i32) -> St {
+    let text = std::fs::read_to_string(path).unwrap();
+    let side = |s: &str| SIDE.iter().position(|q| *q == s).unwrap() as u8;
+    let rows: Vec<&str> = text.lines().filter(|l| !l.is_empty() && !l.starts_with('#') && !["in ", "out ", "to "].iter().any(|p| l.starts_with(p))).collect();
+    let mut s = St { w, h, sm: vec![], g: vec!['.'; (w * h) as usize], to: vec![None; (w * h) as usize], ins: vec![], outs: vec![] };
+    for (r, row) in rows.iter().enumerate() {
+        for (x, c) in row.chars().enumerate() {
+            let (x, y) = (x as i32 + ox, (rows.len() - 1 - r) as i32 + oy);
+            let i = s.i(x, y);
+            s.g[i] = if c == 's' { 'S' } else { c };
+            if c == 'S' { s.sm.push((x, y)) }
+        }
+    }
+    for l in text.lines() {
+        let f: Vec<&str> = l.split_whitespace().collect();
+        let n = |i: usize| f[i].parse::<i32>().unwrap();
+        match f.first() {
+            Some(&"in") => s.ins.push(Inlet { item: (f[1] == "coal") as u8, x: n(2) + ox, y: n(3) + oy, from: side(f[4]) }),
+            Some(&"out") => s.outs.push(Outlet { x: n(1) + ox, y: n(2) + oy, side: side(f[3]) }),
+            Some(&"to") => { let i = s.i(n(1) + ox, n(2) + oy); s.to[i] = Some((n(3) + ox, n(4) + oy)) }
+            _ => {}
+        }
+    }
+    s.ins.sort_by_key(|i| i.item != COAL);
+    s
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let v = |i: usize| a[i].parse::<usize>().unwrap();
@@ -245,15 +329,18 @@ fn main() {
     let best = Arc::new(Mutex::new((0.0f64, String::new())));
     let runs = Arc::new(AtomicU64::new(0));
     let t0 = Instant::now();
+    let from = std::env::var("FROM").ok();
+    let heat: f64 = std::env::var("HEAT").ok().map_or(if from.is_some() { 0.008 } else { 0.03 }, |h| h.parse().unwrap());
     let phases = k.div_ceil(10) + k.div_ceil(20) + 1; // port tiles: inlets and an outlet
     let mut list = vec![];
-    let cut = packings(k, w, h, phases, 200_000, None, &mut list);
+    let cut = from.is_some() || packings(k, w, h, phases, if k > 9 { 20_000 } else { 200_000 }, None, &mut list);
     if !cut && list.is_empty() {
         println!("# impossible k={k} {w}x{h}={}: no packing hangs together", w * h);
         return;
     }
     let list = Arc::new(list);
     let hs: Vec<_> = (0..th).map(|t| {
+        let from = from.clone();
         let (done, best, alpha, runs, list) = (done.clone(), best.clone(), alpha.clone(), runs.clone(), list.clone());
         std::thread::spawn(move || {
             let mut r = Rng(0x9E3779B97F4A7C15u64.wrapping_mul((seed * 64 + t + 1) as u64) | 1);
@@ -268,7 +355,7 @@ fn main() {
                 }
             }
             while !done.load(Ordering::Relaxed) && t0.elapsed().as_secs() < secs as u64 {
-                let sm = if cut {
+                let sm = if from.is_some() { vec![] } else if cut {
                     let mut o = vec![];
                     packings(k, w, h, phases, 1, Some(&mut r), &mut o);
                     let Some(x) = o.pop() else { continue };
@@ -281,27 +368,36 @@ fn main() {
                         s.g[i] = 'S';
                     }
                 }
-                let free = s.free();
+                let mut free = s.free();
                 for &i in &free {
                     s.g[i] = alpha[r.n(alpha.len())];
                 }
-                for j in 0..s.ins.len() {
+                for j in 0..if from.is_some() { 0 } else { s.ins.len() } {
                     s.ins[j].x = -1;
                     set_inlet(&mut s, j, needs[j], &mut r);
                     if s.ins[j].x < 0 { break }
                 }
-                for _ in 0..3 { set_outlet(&mut s, &mut r) }
-                if s.ins.iter().any(|i| i.x < 0) || !valid(&mut s, &needs) { continue }
+                for _ in 0..if from.is_some() { 0 } else { 3 } { set_outlet(&mut s, &mut r) }
+                if from.is_none() && (s.ins.iter().any(|i| i.x < 0) || !valid(&mut s, &needs)) { continue }
+                if let Some(f) = &from {
+                    let mut f = f.split(',');
+                    let path = f.next().unwrap();
+                    let (ox, oy) = (f.next().map_or(0, |x| x.parse().unwrap()), f.next().map_or(0, |x| x.parse().unwrap()));
+                    s = seed_state(path, w, h, ox, oy);
+                    assert!(s.sm.len() == k && s.ins.len() == needs.len(), "seed has {} smelters, {} inlets", s.sm.len(), s.ins.len());
+                    free = s.free();
+                }
                 let mut cur = score(&s, k);
-                let steps = 250 * free.len().max(4);
+                let steps = 250 * free.len() * free.len().max(8) / 8;
                 let mut top = cur;
                 let mut since = 0;
                 for n in 0..steps {
                     if n % 64 == 0 && (done.load(Ordering::Relaxed) || t0.elapsed().as_secs() >= secs as u64) { return }
-                    let temp = 0.03 * (1.0 - n as f64 / steps as f64) + 0.001;
+                    let temp = heat * (1.0 - n as f64 / steps as f64) + 0.0005;
                     let mut q = s.clone();
                     for _ in 0..1 + r.n(2) {
-                        match r.n(11) {
+                        match r.n(12) {
+                            11 => { slide(&mut q, &mut r); free = q.free() }
                             10 => set_outlet(&mut q, &mut r),
                             0 | 1 => { let j = r.n(q.ins.len()); set_inlet(&mut q, j, needs[j], &mut r) }
                             2 => { // swap two free cells
@@ -312,17 +408,17 @@ fn main() {
                             _ => { let i = free[r.n(free.len())]; q.g[i] = alpha[r.n(alpha.len())]; retarget(&mut q, i, &mut r) }
                         }
                     }
-                    for i in 0..q.g.len() { if let Some((x, y)) = q.to[i] { if q.g[q.i(x, y)] != q.g[i] { q.to[i] = None } } }
-                    if !valid(&mut q, &needs) { continue }
+                    tidy(&mut q);
+                    if !valid(&mut q, &needs) { free = s.free(); continue }
                     let v = score(&q, k);
                     runs.fetch_add(1, Ordering::Relaxed);
-                    if v >= cur || r.f() < ((v - cur) / temp).exp() { s = q; cur = v; }
+                    if v >= cur || r.f() < ((v - cur) / temp).exp() { s = q; cur = v; } else { free = s.free() }
                     if cur > top + 1e-9 { top = cur; since = 0 } else { since += 1 }
                     if cur > best.lock().unwrap().0 {
                         let mut b = best.lock().unwrap();
                         if cur > b.0 { *b = (cur, dump(&s)) }
                     }
-                    if cur > 0.985 && judge(&s.print(), 12, 40000, true).is_empty() {
+                    if cur > 0.985 && v == cur && accept(&s.print()) {
                         if !done.swap(true, Ordering::Relaxed) {
                             let p = s.print();
                             println!("# FOUND k={k} {w}x{h}={} cost {} after {:.0}s", w * h, p.cost(), t0.elapsed().as_secs_f64());
@@ -330,7 +426,7 @@ fn main() {
                         }
                         return;
                     }
-                    if since > steps / 4 { break }
+                    if since > steps / 3 { break }
                 }
             }
         })

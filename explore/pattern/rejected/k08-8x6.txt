@@ -1,0 +1,11 @@
+# FOUND k=8 8x6=48 cost 838 after 67s
+P^ssPPjA
+ssSsssss
+SsRASsSs
+NUssUUqr
+ssSsssss
+Ssv2SsSs
+in coal 4 5 north
+in sand 5 5 north
+out 0 5 north
+out 0 5 west
