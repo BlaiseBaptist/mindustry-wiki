@@ -8,6 +8,10 @@ Any machine, any number of smelters, any bound; no print in it. Proved in Bend, 
 - counted: give, per state, the work held as coal and as sand (`coal`, `sand`: any Nat), with a ghost G if wanted. Show per
   tick, for each line, `Line`: held + owed <= held' + per * work, or full <= held'; and `Reason`: owed <= per * work, or
   coal' < coal_full, or sand' < sand_full. Then `Behind(owed, per, most, s)`: owed * t <= per * work(t) + most for all t.
+  counted_by is the same where each tick's proof picks the next ghost itself (`Turn`); it is the easier one to use.
+- sells_by: `Sells`, from a per-tick `Stage`: work + held <= 40 silicon + held', with held bounded.
+- frugal_fed: `Frugal` for every plant with a coal feed and then a sand feed at r and 2 r a second, whatever its blocks. All
+  ten rows of the table have these feeds.
 - busy_behind: Behind gives Timing.busy_on for n copies. sold_behind: Behind and `Sells` (work <= 40 silicon + kept) give
   the silicon. draws_drawn: one copy's draw to that of n.
 - runs_behind, keeps_behind: from `Steady` (Behind and Sells under Nominal, Behind under Float, at the share of the request)
@@ -43,7 +47,7 @@ random neighbour orders and unloader counters, and in every third case a random 
 - L.runs and L.keeps are not proved for k3_6x3 yet. L.legal for every request: model/Table.bend on claude/bend-table.
 
 ## Next
-Frugal for every print with one coal and one sand inlet; then whether laws per block about B.step can replace a short machine
+Whether laws per block about B.step can replace a short machine
 per print; then model/ThreeRuns.bend.
 
 ## Run again

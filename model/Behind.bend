@@ -3,8 +3,10 @@ import ../Inventory.bend as I
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Cycle.bend as C
+import ./Game.bend as Game
 import ./Law.bend as L
 import ./Machine.bend as M
+import ./Ports.bend as P
 import ./Rate.bend as R
 import ./Service.bend as S
 import ./Timing.bend as T
@@ -215,8 +217,42 @@ def tick_on(+owed: Nat, +done: Nat, +ca: Nat, +cb: Nat, +cf: Nat, +sa: Nat, +sb:
     case Inr{+none}:
       (0n, (A.lt_le(Nat.add(d, owed), done, none), even(cb, cf, sb, sf, most, fc, fs)))
 
-# The tick at x, and the rest by more.
-def climb_go(-S: Data, +t: Nat, +owed: Nat, +per: Nat, +w: Nat, +r: Nat, +most: Nat, +d: Nat, +coal: Nat, +cf: Nat, +sand: Nat, +sf: Nat,
+# What a tick has to show: some ghost for the state after it, and how the two
+# lines and the smelters did.
+def Turn(~S: Data, ~step: S -> S, ~work: S -> Nat, ~E: Data, ~G: Data, ~Inv: E -> G -> S -> Data,
+  ~coal: E -> G -> S -> Nat, ~sand: E -> G -> S -> Nat, ~owed: E -> Nat, ~per: E -> Nat, ~coal_full: E -> Nat,
+  ~sand_full: E -> Nat, +e: E, +g: G, +x: S) -> Type:
+  &h:G -> (Inv(e, h, step(x)) &
+    (Line(coal(e, g, x), coal(e, h, step(x)), owed(e), Nat.mul(per(e), work(x)), coal_full(e)) &
+      (Line(sand(e, g, x), sand(e, h, step(x)), owed(e), Nat.mul(per(e), work(x)), sand_full(e)) &
+        Reason(owed(e), Nat.mul(per(e), work(x)), coal(e, h, step(x)), coal_full(e), sand(e, h, step(x)), sand_full(e)))))
+
+# The same with a new ghost of the proof's choice for every tick.
+law counted_by:
+  for ~S: Data
+  for ~step: S -> S
+  for ~work: S -> Nat
+  for ~E: Data
+  for ~G: Data
+  for ~Inv: E -> G -> S -> Data
+  for ~coal: E -> G -> S -> Nat
+  for ~sand: E -> G -> S -> Nat
+  for ~owed: E -> Nat
+  for ~per: E -> Nat
+  for ~coal_full: E -> Nat
+  for ~sand_full: E -> Nat
+  for ~most: E -> Nat
+  for ~turn: @+e:E -> @+g:G -> @+x:S -> @+i:Inv(e, g, x) ->
+    Turn(~S, ~step, ~work, ~E, ~G, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, e, g, x)
+  for ~coal_fits: @+e:E -> T.Le(coal_full(e), most(e))
+  for ~sand_fits: @+e:E -> T.Le(sand_full(e), most(e))
+  for +e: E
+  for +g: G
+  for +s: S
+  for +i: Inv(e, g, s)
+  Behind(~S, ~step, ~work, owed(e), per(e), most(e), s)
+
+def climb_go(+t: Nat, +owed: Nat, +per: Nat, +w: Nat, +r: Nat, +most: Nat, +d: Nat, +coal: Nat, +cf: Nat, +sand: Nat, +sf: Nat,
   now: Tick(owed, Nat.mul(per, w), d, coal, cf, sand, sf, most),
   more: @+e:Nat -> @+l:Lag(e, coal, cf, sand, sf, most) -> T.Le(Nat.add(Nat.mul(owed, t), e), Nat.add(Nat.mul(per, r), most))) ->
     T.Le(Nat.add(Nat.mul(owed, 1n+t), d), Nat.add(Nat.mul(per, Nat.add(w, r)), most)):
@@ -224,18 +260,35 @@ def climb_go(-S: Data, +t: Nat, +owed: Nat, +per: Nat, +w: Nat, +r: Nat, +most: 
   (sum, lag) = both
   booked(owed, per, t, w, r, most, d, e, sum, more(e, lag))
 
-def climb(
-  ~S: Data, ~step: S -> S, ~work: S -> Nat, ~E: Data, ~G: Data, ~Inv: E -> G -> S -> Data, ~next: E -> G -> S -> G,
+# The whole of a tick, given what it shows and the claim for the ticks after it.
+def climb_turn(
+  ~S: Data, ~step: S -> S, ~work: S -> Nat, ~E: Data, ~G: Data, ~Inv: E -> G -> S -> Data,
   ~coal: E -> G -> S -> Nat, ~sand: E -> G -> S -> Nat, ~owed: E -> Nat, ~per: E -> Nat, ~coal_full: E -> Nat,
   ~sand_full: E -> Nat, ~most: E -> Nat,
-  ~keep: @+e:E -> @+g:G -> @+x:S -> @+i:Inv(e, g, x) -> Inv(e, next(e, g, x), step(x)),
-  ~coal_line: @+e:E -> @+g:G -> @+x:S -> @+i:Inv(e, g, x) ->
-    Line(coal(e, g, x), coal(e, next(e, g, x), step(x)), owed(e), Nat.mul(per(e), work(x)), coal_full(e)),
-  ~sand_line: @+e:E -> @+g:G -> @+x:S -> @+i:Inv(e, g, x) ->
-    Line(sand(e, g, x), sand(e, next(e, g, x), step(x)), owed(e), Nat.mul(per(e), work(x)), sand_full(e)),
-  ~reason: @+e:E -> @+g:G -> @+x:S -> @+i:Inv(e, g, x) ->
-    Reason(owed(e), Nat.mul(per(e), work(x)), coal(e, next(e, g, x), step(x)), coal_full(e),
-      sand(e, next(e, g, x), step(x)), sand_full(e)),
+  +p: Nat, +e: E, +g: G, +x: S, +d: Nat,
+  +lag: Lag(d, coal(e, g, x), coal_full(e), sand(e, g, x), sand_full(e), most(e)),
+  +fc: T.Le(coal_full(e), most(e)), +fs: T.Le(sand_full(e), most(e)),
+  now: Turn(~S, ~step, ~work, ~E, ~G, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, e, g, x),
+  more: @+h:G -> @+i:Inv(e, h, step(x)) -> @+f:Nat -> @+l:Lag(f, coal(e, h, step(x)), coal_full(e), sand(e, h, step(x)), sand_full(e), most(e)) ->
+    T.Le(Nat.add(Nat.mul(owed(e), p), f), Nat.add(Nat.mul(per(e), C.made(~S, ~step, ~work, p, step(x))), most(e)))) ->
+    T.Le(Nat.add(Nat.mul(owed(e), 1n+p), d), Nat.add(Nat.mul(per(e), C.made(~S, ~step, ~work, 1n+p, x)), most(e))):
+  (+h, r1) = now
+  (i, r2) = r1
+  (lc, r3) = r2
+  (ls, why) = r3
+  climb_go(p, owed(e), per(e), work(x), C.made(~S, ~step, ~work, p, step(x)), most(e), d,
+    coal(e, h, step(x)), coal_full(e), sand(e, h, step(x)), sand_full(e),
+    tick_on(owed(e), Nat.mul(per(e), work(x)), coal(e, g, x), coal(e, h, step(x)), coal_full(e),
+      sand(e, g, x), sand(e, h, step(x)), sand_full(e), most(e), d, lag, fc, fs, lc, ls, why,
+      A.le_or_gt(Nat.mul(per(e), work(x)), Nat.add(d, owed(e)))),
+    more(h, i))
+
+def climb(
+  ~S: Data, ~step: S -> S, ~work: S -> Nat, ~E: Data, ~G: Data, ~Inv: E -> G -> S -> Data,
+  ~coal: E -> G -> S -> Nat, ~sand: E -> G -> S -> Nat, ~owed: E -> Nat, ~per: E -> Nat, ~coal_full: E -> Nat,
+  ~sand_full: E -> Nat, ~most: E -> Nat,
+  ~turn: @+e:E -> @+g:G -> @+x:S -> @+i:Inv(e, g, x) ->
+    Turn(~S, ~step, ~work, ~E, ~G, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, e, g, x),
   ~coal_fits: @+e:E -> T.Le(coal_full(e), most(e)), ~sand_fits: @+e:E -> T.Le(sand_full(e), most(e)),
   t: Nat, +e: E, +g: G, +x: S, +i: Inv(e, g, x), +d: Nat,
   +lag: Lag(d, coal(e, g, x), coal_full(e), sand(e, g, x), sand_full(e), most(e))) ->
@@ -249,22 +302,22 @@ def climb(
         (M.fst(T.Le(d, most(e)), M.Both(T.Le(Nat.add(d, coal_full(e)), Nat.add(coal(e, g, x), most(e))),
           T.Le(Nat.add(d, sand_full(e)), Nat.add(sand(e, g, x), most(e)))), lag), Unit{}), {==})
     case 1n++p:
-      climb_go(S, p, owed(e), per(e), work(x), C.made(~S, ~step, ~work, p, step(x)), most(e), d,
-        coal(e, next(e, g, x), step(x)), coal_full(e), sand(e, next(e, g, x), step(x)), sand_full(e),
-        tick_on(owed(e), Nat.mul(per(e), work(x)), coal(e, g, x), coal(e, next(e, g, x), step(x)), coal_full(e),
-          sand(e, g, x), sand(e, next(e, g, x), step(x)), sand_full(e), most(e), d, lag, coal_fits(e), sand_fits(e),
-          coal_line(e, g, x, i), sand_line(e, g, x, i), reason(e, g, x, i),
-          A.le_or_gt(Nat.mul(per(e), work(x)), Nat.add(d, owed(e)))),
-        +f => +l => climb(~S, ~step, ~work, ~E, ~G, ~Inv, ~next, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, ~most, ~keep, ~coal_line, ~sand_line, ~reason, ~coal_fits, ~sand_fits,
-          p, e, next(e, g, x), step(x), keep(e, g, x, i), f, l))
+      climb_turn(~S, ~step, ~work, ~E, ~G, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, ~most, p, e, g, x, d, lag, coal_fits(e), sand_fits(e), turn(e, g, x, i),
+        +h => +j => +f => +l => climb(~S, ~step, ~work, ~E, ~G, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, ~most, ~turn, ~coal_fits, ~sand_fits, p, e, h, step(x), j, f, l))
 
-def counted(S, step, work, E, G, Inv, next, coal, sand, owed, per, coal_full, sand_full, most, keep, coal_line, sand_line, reason, coal_fits, sand_fits, e, g, s, i):
+def counted_by(S, step, work, E, G, Inv, coal, sand, owed, per, coal_full, sand_full, most, turn, coal_fits, sand_fits, e, g, s, i):
   +t =>
     T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.V{1n}, T.V{2n}}}],
       [Nat.mul(owed(e), t), Nat.mul(per(e), C.made(~S, ~step, ~work, t, s)), most(e)],
-      (climb(~S, ~step, ~work, ~E, ~G, ~Inv, ~next, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, ~most, ~keep, ~coal_line, ~sand_line, ~reason, ~coal_fits, ~sand_fits,
+      (climb(~S, ~step, ~work, ~E, ~G, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, ~most, ~turn, ~coal_fits, ~sand_fits,
         t, e, g, s, i, 0n, even(coal(e, g, s), coal_full(e), sand(e, g, s), sand_full(e), most(e), coal_fits(e), sand_fits(e))), Unit{}),
       {==})
+
+def counted(S, step, work, E, G, Inv, next, coal, sand, owed, per, coal_full, sand_full, most, keep, coal_line, sand_line, reason,
+  coal_fits, sand_fits, e, g, s, i):
+  counted_by(~S, ~step, ~work, ~E, ~G, ~Inv, ~coal, ~sand, ~owed, ~per, ~coal_full, ~sand_full, ~most,
+    ~(+e => +g => +x => +i => (next(e, g, x), (keep(e, g, x, i), (coal_line(e, g, x, i), (sand_line(e, g, x, i), reason(e, g, x, i)))))),
+    ~coal_fits, ~sand_fits, e, g, s, i)
 
 # ---- From the lag to rates ----
 #
@@ -390,6 +443,67 @@ def busy_behind(S, step, dial, w, c, d, j, most, s, lag):
 # The silicon of all the work done, but for what stays in the print.
 def Sells(~S: Data, ~step: S -> S, ~work: S -> Nat, ~silicon: S -> Nat, +kept: Nat, +s: S) -> Type:
   @+t:Nat -> T.Le(C.made(~S, ~step, ~work, t, s), Nat.add(Nat.mul(40n, C.made(~S, ~step, ~silicon, t, s)), kept))
+
+# A tick turns work into silicon, or into something held: made, on a belt, or
+# begun. held never passes kept.
+def Stage(~S: Data, ~step: S -> S, ~work: S -> Nat, ~silicon: S -> Nat, ~E: Data, ~G: Data, ~Inv: E -> G -> S -> Data,
+  ~held: E -> G -> S -> Nat, +e: E, +g: G, +x: S) -> Type:
+  &h:G -> (Inv(e, h, step(x)) & T.Le(Nat.add(work(x), held(e, g, x)), Nat.add(Nat.mul(40n, silicon(x)), held(e, h, step(x)))))
+
+def stage_on(+w: Nat, +r: Nat, +s: Nat, +q: Nat, +a: Nat, +b: Nat, +kept: Nat,
+  +now: T.Le(Nat.add(w, a), Nat.add(Nat.mul(40n, s), b)), +more: T.Le(Nat.add(r, b), Nat.add(Nat.mul(40n, q), kept))) ->
+    T.Le(Nat.add(Nat.add(w, r), a), Nat.add(Nat.mul(40n, Nat.add(s, q)), kept)):
+  T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{4n}}, T.Plus{T.Times{40n, T.Plus{T.V{2n}, T.V{3n}}}, T.V{6n}}},
+    [T.Claim{T.Plus{T.V{0n}, T.V{4n}}, T.Plus{T.Times{40n, T.V{2n}}, T.V{5n}}},
+      T.Claim{T.Plus{T.V{1n}, T.V{5n}}, T.Plus{T.Times{40n, T.V{3n}}, T.V{6n}}}],
+    [w, r, s, q, a, b, kept], (now, (more, Unit{})), {==})
+
+def stage_turn(~S: Data, ~step: S -> S, ~work: S -> Nat, ~silicon: S -> Nat, ~E: Data, ~G: Data, ~Inv: E -> G -> S -> Data,
+  ~held: E -> G -> S -> Nat, ~kept: E -> Nat, +p: Nat, +e: E, +g: G, +x: S,
+  now: Stage(~S, ~step, ~work, ~silicon, ~E, ~G, ~Inv, ~held, e, g, x),
+  more: @+h:G -> @+i:Inv(e, h, step(x)) -> T.Le(Nat.add(C.made(~S, ~step, ~work, p, step(x)), held(e, h, step(x))),
+    Nat.add(Nat.mul(40n, C.made(~S, ~step, ~silicon, p, step(x))), kept(e)))) ->
+    T.Le(Nat.add(C.made(~S, ~step, ~work, 1n+p, x), held(e, g, x)), Nat.add(Nat.mul(40n, C.made(~S, ~step, ~silicon, 1n+p, x)), kept(e))):
+  (+h, rest) = now
+  (i, le) = rest
+  stage_on(work(x), C.made(~S, ~step, ~work, p, step(x)), silicon(x), C.made(~S, ~step, ~silicon, p, step(x)), held(e, g, x),
+    held(e, h, step(x)), kept(e), le, more(h, i))
+
+def stages(~S: Data, ~step: S -> S, ~work: S -> Nat, ~silicon: S -> Nat, ~E: Data, ~G: Data, ~Inv: E -> G -> S -> Data,
+  ~held: E -> G -> S -> Nat, ~kept: E -> Nat,
+  ~turn: @+e:E -> @+g:G -> @+x:S -> @+i:Inv(e, g, x) -> Stage(~S, ~step, ~work, ~silicon, ~E, ~G, ~Inv, ~held, e, g, x),
+  ~cap: @+e:E -> @+g:G -> @+x:S -> @+i:Inv(e, g, x) -> T.Le(held(e, g, x), kept(e)),
+  t: Nat, +e: E, +g: G, +x: S, +i: Inv(e, g, x)) ->
+    T.Le(Nat.add(C.made(~S, ~step, ~work, t, x), held(e, g, x)), Nat.add(Nat.mul(40n, C.made(~S, ~step, ~silicon, t, x)), kept(e))):
+  match t:
+    case 0n:
+      cap(e, g, x, i)
+    case 1n++p:
+      stage_turn(~S, ~step, ~work, ~silicon, ~E, ~G, ~Inv, ~held, ~kept, p, e, g, x, turn(e, g, x, i),
+        +h => +j => stages(~S, ~step, ~work, ~silicon, ~E, ~G, ~Inv, ~held, ~kept, ~turn, ~cap, p, e, h, step(x), j))
+
+law sells_by:
+  for ~S: Data
+  for ~step: S -> S
+  for ~work: S -> Nat
+  for ~silicon: S -> Nat
+  for ~E: Data
+  for ~G: Data
+  for ~Inv: E -> G -> S -> Data
+  for ~held: E -> G -> S -> Nat
+  for ~kept: E -> Nat
+  for ~turn: @+e:E -> @+g:G -> @+x:S -> @+i:Inv(e, g, x) -> Stage(~S, ~step, ~work, ~silicon, ~E, ~G, ~Inv, ~held, e, g, x)
+  for ~cap: @+e:E -> @+g:G -> @+x:S -> @+i:Inv(e, g, x) -> T.Le(held(e, g, x), kept(e))
+  for +e: E
+  for +g: G
+  for +s: S
+  for +i: Inv(e, g, s)
+  Sells(~S, ~step, ~work, ~silicon, kept(e), s)
+
+def sells_by(S, step, work, silicon, E, G, Inv, held, kept, turn, cap, e, g, s, i):
+  +t => T.lin(T.Claim{T.V{0n}, T.Plus{T.Times{40n, T.V{2n}}, T.V{3n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{40n, T.V{2n}}, T.V{3n}}}],
+    [C.made(~S, ~step, ~work, t, s), held(e, g, s), C.made(~S, ~step, ~silicon, t, s), kept(e)],
+    (stages(~S, ~step, ~work, ~silicon, ~E, ~G, ~Inv, ~held, ~kept, ~turn, ~cap, t, e, g, s, i), Unit{}), {==})
 
 # Silicon: what the work was for. For any machine and any way to count its work.
 law sold_behind:
@@ -547,3 +661,238 @@ def keeps_behind(o, q, d, j, steady):
       +rs => +ok => +l =>
         made_ok(L.start(o, B.Job{L.supplied(d, rs), M.Nominal{}, l}), L.start(o, B.Job{L.supplied(d, rs), M.Float{}, l}), w, c, s, j,
           steady(rs, ok, l))
+
+# ---- What a print takes, if it has one coal inlet and then one sand inlet ----
+#
+# A feed's level never falls below 0, so it hands out no more than comes in.
+# True for every print of that kind, whatever its blocks.
+
+def Fits(+unit: Nat, f: B.Fill, +top: Nat) -> Data:
+  match f:
+    case B.Fill{level, count, w}:
+      T.Le(Nat.add(Nat.mul(count, unit), level), top)
+
+def gave(got: Maybe<&2, B.Work>, +level: Nat, +unit: Nat, +count: Nat, +w: B.Work, +top: Nat, +ripe: T.Le(unit, level),
+  +h: T.Le(Nat.add(Nat.mul(count, unit), level), top)) -> Fits(unit, B.fed(got, level, unit, count, w), top):
+  match got:
+    case Some{v}:
+      T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.V{4n}},
+        [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{3n}}, T.Claim{T.Plus{T.V{1n}, T.V{3n}}, T.V{4n}}],
+        [unit, Nat.mul(count, unit), Nat.sub(level, unit), level, top],
+        (A.le_of_eq(Nat.add(unit, Nat.sub(level, unit)), level, A.add_sub_of_le(unit, level, ripe)), (h, Unit{})), {==})
+    case None{}:
+      h
+
+def round_ok(ripe: Bool, +parts: +List<B.Part>, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item,
+  +w: B.Work, +level: Nat, +unit: Nat, +count: Nat, +top: Nat, +e: {Nat.is_le(unit, level) == ripe : Bool},
+  +h: T.Le(Nat.add(Nat.mul(count, unit), level), top)) ->
+    Fits(unit, B.fed(B.ripe_give(ripe, parts, t, to, dir, f, item, w), level, unit, count, w), top):
+  match ripe:
+    case True{}:
+      gave(B.give(parts, t, to, dir, f, item, w), level, unit, count, w, top, e, h)
+    case False{}:
+      h
+
+def rounds_ok(n: Nat, +parts: +List<B.Part>, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +back: Nat, +unit: Nat,
+  +item: M.Item, f: B.Fill, +top: Nat, +h: Fits(unit, f, top)) -> Fits(unit, B.fill.go(n, parts, t, to, dir, back, unit, item, f), top):
+  match n f:
+    case 0n f:
+      h
+    case 1n+p B.Fill{+level, +count, +w}:
+      rounds_ok(p, parts, t, to, dir, back, unit, item,
+        B.fed(B.ripe_give(Nat.is_le(unit, level), parts, t, to, dir, B.supply(back), item, w), level, unit, count, w), top,
+        round_ok(Nat.is_le(unit, level), parts, t, to, dir, B.supply(back), item, w, level, unit, count, top, {==}, h))
+
+def min_le(+a: Nat, +b: Nat) -> T.Le(Nat.min(a, b), a):
+  match a b:
+    case 0n b:
+      {==}
+    case 1n++p 0n:
+      {==}
+    case 1n++p 1n++q:
+      min_le(p, q)
+
+def capped_ok(+unit: Nat, f: B.Fill, +top: Nat, +h: Fits(unit, f, top)) -> Fits(unit, B.capped(unit, f), top):
+  match f:
+    case B.Fill{+level, +count, w}:
+      A.le_trans(Nat.add(Nat.mul(count, unit), Nat.min(level, Nat.mul(5n, unit))), Nat.add(Nat.mul(count, unit), level), top,
+        A.add_le_add_l(Nat.mul(count, unit), Nat.min(level, Nat.mul(5n, unit)), level, min_le(level, Nat.mul(5n, unit))), h)
+
+def fill_ok(+to: Maybe<&2, Nat>, +dir: Game.Rot, +back: Nat, +item: M.Item, +r: R.Rate, +parts: +List<B.Part>, +t: B.Tick,
+  +level: Nat, +w: B.Work) ->
+    Fits(R.den(r), B.fill(B.Feed{to, dir, back, item, r}, parts, t, level, w), Nat.add(R.num(r), level)):
+  capped_ok(R.den(r), B.fill.go(6n, parts, t, to, dir, back, R.den(r), item, B.Fill{Nat.add(R.num(r), level), 0n, w}),
+    Nat.add(R.num(r), level),
+    rounds_ok(6n, parts, t, to, dir, back, R.den(r), item, B.Fill{Nat.add(R.num(r), level), 0n, w}, Nat.add(R.num(r), level),
+      A.le_refl(Nat.add(R.num(r), level))))
+
+# What the two feeds placed and what they have left.
+def Poured(p: B.Pour, +rc: R.Rate, +rs: R.Rate, +lc: Nat, +ls: Nat) -> Data:
+  match p:
+    case B.Pour{+levels, +coal, +sand, w}:
+      M.Both(T.Le(Nat.add(Nat.mul(coal, R.den(rc)), P.head0(levels)), Nat.add(R.num(rc), lc)),
+        T.Le(Nat.add(Nat.mul(sand, R.den(rs)), P.head0(P.tail0(levels))), Nat.add(R.num(rs), ls)))
+
+def second(f: B.Fill, +rc: R.Rate, +rs: R.Rate, +lc: Nat, +ls: Nat, +l1: Nat, +c1: Nat, +w1: B.Work,
+  +h1: T.Le(Nat.add(Nat.mul(c1, R.den(rc)), l1), Nat.add(R.num(rc), lc)), +h2: Fits(R.den(rs), f, Nat.add(R.num(rs), ls))) ->
+    Poured(B.absorb(f, B.Pour{[l1], c1, 0n, w1}, M.Sand{}), rc, rs, lc, ls):
+  match f:
+    case B.Fill{level, count, w}:
+      (h1, h2)
+
+def first(f: B.Fill, +e2: Maybe<&2, Nat>, +d2: Game.Rot, +b2: Nat, +parts: +List<B.Part>, +t: B.Tick, +rc: R.Rate, +rs: R.Rate,
+  +lc: Nat, +ls: Nat, +w0: B.Work, +h1: Fits(R.den(rc), f, Nat.add(R.num(rc), lc))) ->
+    Poured(B.pour([B.Feed{e2, d2, b2, M.Sand{}, rs}], parts, t, [ls], B.absorb(f, B.Pour{Nil{}, 0n, 0n, w0}, M.Coal{})), rc, rs, lc, ls):
+  match f:
+    case B.Fill{+level, +count, +w}:
+      second(B.fill(B.Feed{e2, d2, b2, M.Sand{}, rs}, parts, t, ls, w), rc, rs, lc, ls, level, count, w, h1,
+        fill_ok(e2, d2, b2, M.Sand{}, rs, parts, t, ls, w))
+
+# The rest of the tick changes neither.
+def Took(r: B.After, +rc: R.Rate, +rs: R.Rate, +lc: Nat, +ls: Nat) -> Data:
+  match r:
+    case B.After{B.State{cells, order, +levels, clock, warm, fault}, M.Report{silicon, +coal, +sand}}:
+      M.Both(T.Le(Nat.add(Nat.mul(coal, R.den(rc)), P.head0(levels)), Nat.add(R.num(rc), lc)),
+        T.Le(Nat.add(Nat.mul(sand, R.den(rs)), P.head0(P.tail0(levels))), Nat.add(R.num(rs), ls)))
+
+def close_ok(p: B.Pour, +clock: Nat, +fault: Bool, +rc: R.Rate, +rs: R.Rate, +lc: Nat, +ls: Nat, +h: Poured(p, rc, rs, lc, ls)) ->
+    Took(B.close(p, clock, fault), rc, rs, lc, ls):
+  match p:
+    case B.Pour{levels, coal, sand, B.Work{cells, done, todo, sold, wrong, lost}}:
+      h
+
+def ran_ok(p: B.Pour, +parts: +List<B.Part>, +t: B.Tick, +rc: R.Rate, +rs: R.Rate, +lc: Nat, +ls: Nat, +h: Poured(p, rc, rs, lc, ls)) ->
+    Poured(B.ran(parts, t, p), rc, rs, lc, ls):
+  match p:
+    case B.Pour{levels, coal, sand, w}:
+      h
+
+def coal_level(s: B.State) -> Nat:
+  match s:
+    case B.State{cells, order, levels, clock, warm, fault}:
+      P.head0(levels)
+
+def sand_level(s: B.State) -> Nat:
+  match s:
+    case B.State{cells, order, levels, clock, warm, fault}:
+      P.head0(P.tail0(levels))
+
+# A plant with these two feeds.
+def fed_plant(+parts: +List<B.Part>, +e1: Maybe<&2, Nat>, +d1: Game.Rot, +b1: Nat, +rc: R.Rate, +e2: Maybe<&2, Nat>,
+  +d2: Game.Rot, +b2: Nat, +rs: R.Rate) -> B.Plant:
+  B.Plant{parts, [B.Feed{e1, d1, b1, M.Coal{}, rc}, B.Feed{e2, d2, b2, M.Sand{}, rs}]}
+
+def tick_took(+parts: +List<B.Part>, +e1: Maybe<&2, Nat>, +d1: Game.Rot, +b1: Nat, +rc: R.Rate, +e2: Maybe<&2, Nat>,
+  +d2: Game.Rot, +b2: Nat, +rs: R.Rate, s: B.State) ->
+    Took(B.tick(fed_plant(parts, e1, d1, b1, rc, e2, d2, b2, rs), s), rc, rs, coal_level(s), sand_level(s)):
+  match s:
+    case B.State{+cells, +order, +levels, +clock, +warm, +fault}:
+      +now = {B.later(clock) : Nat}
+      +t = {B.tick_of(now, warm) : B.Tick}
+      +w0 = {B.Work{cells, Nil{}, order, 0n, False{}, False{}} : B.Work}
+      +acc = {B.absorb(B.fill(B.Feed{e1, d1, b1, M.Coal{}, rc}, parts, t, P.head0(levels), w0), B.Pour{Nil{}, 0n, 0n, w0}, M.Coal{}) : B.Pour}
+      close_ok(B.ran(parts, t, B.pour([B.Feed{e2, d2, b2, M.Sand{}, rs}], parts, t, P.tail0(levels), acc)), now, fault, rc, rs,
+        P.head0(levels), P.head0(P.tail0(levels)),
+        ran_ok(B.pour([B.Feed{e2, d2, b2, M.Sand{}, rs}], parts, t, P.tail0(levels), acc), parts, t, rc, rs,
+          P.head0(levels), P.head0(P.tail0(levels)),
+          first(B.fill(B.Feed{e1, d1, b1, M.Coal{}, rc}, parts, t, P.head0(levels), w0), e2, d2, b2, parts, t, rc, rs,
+            P.head0(levels), P.head0(P.tail0(levels)), w0,
+            fill_ok(e1, d1, b1, M.Coal{}, rc, parts, t, P.head0(levels), w0))))
+
+def state_of(r: B.After) -> B.State:
+  match r:
+    case B.After{s, report}:
+      s
+
+def after_is(+m: B.Plant, r: B.After) -> {B.after(m, r) == B.Live{m, state_of(r)} : B.Live}:
+  match r:
+    case B.After{s, report}:
+      {==}
+
+def took_coal(r: B.After, +rc: R.Rate, +rs: R.Rate, +lc: Nat, +ls: Nat, +h: Took(r, rc, rs, lc, ls)) ->
+    T.Le(Nat.add(Nat.mul(R.den(rc), M.coal_in(B.report_of(r))), coal_level(state_of(r))), Nat.add(R.num(rc), lc)):
+  match r:
+    case B.After{B.State{cells, order, +levels, clock, warm, fault}, M.Report{silicon, +coal, +sand}}:
+      %A.mul_comm(coal, R.den(rc)) : T.Le(Nat.add(_, P.head0(levels)), Nat.add(R.num(rc), lc))
+      M.fst(T.Le(Nat.add(Nat.mul(coal, R.den(rc)), P.head0(levels)), Nat.add(R.num(rc), lc)),
+        T.Le(Nat.add(Nat.mul(sand, R.den(rs)), P.head0(P.tail0(levels))), Nat.add(R.num(rs), ls)), h)
+
+def took_sand(r: B.After, +rc: R.Rate, +rs: R.Rate, +lc: Nat, +ls: Nat, +h: Took(r, rc, rs, lc, ls)) ->
+    T.Le(Nat.add(Nat.mul(R.den(rs), M.sand_in(B.report_of(r))), sand_level(state_of(r))), Nat.add(R.num(rs), ls)):
+  match r:
+    case B.After{B.State{cells, order, +levels, clock, warm, fault}, M.Report{silicon, +coal, +sand}}:
+      %A.mul_comm(sand, R.den(rs)) : T.Le(Nat.add(_, P.head0(P.tail0(levels))), Nat.add(R.num(rs), ls))
+      M.snd(T.Le(Nat.add(Nat.mul(coal, R.den(rc)), P.head0(levels)), Nat.add(R.num(rc), lc)),
+        T.Le(Nat.add(Nat.mul(sand, R.den(rs)), P.head0(P.tail0(levels))), Nat.add(R.num(rs), ls)), h)
+
+# den (now + later) <= num (1 + t) + level
+def drawn_on(+num: Nat, +den: Nat, +t: Nat, +now: Nat, +more: Nat, +a: Nat, +b: Nat,
+  +h: T.Le(Nat.add(Nat.mul(den, now), b), Nat.add(num, a)), +i: T.Le(Nat.mul(den, more), Nat.add(Nat.mul(num, t), b))) ->
+    T.Le(Nat.mul(den, Nat.add(now, more)), Nat.add(Nat.mul(num, 1n+t), a)):
+  %Equal.sym(Nat, Nat.mul(num, 1n+t), Nat.add(num, Nat.mul(num, t)), A.mul_succ(num, t)) :
+    T.Le(Nat.mul(den, Nat.add(now, more)), Nat.add(_, a))
+  %Equal.sym(Nat, Nat.mul(den, Nat.add(now, more)), Nat.add(Nat.mul(den, now), Nat.mul(den, more)), A.mul_add(den, now, more)) :
+    T.Le(_, Nat.add(Nat.add(num, Nat.mul(num, t)), a))
+  T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}},
+    [T.Claim{T.Plus{T.V{0n}, T.V{5n}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{1n}, T.Plus{T.V{3n}, T.V{5n}}}],
+    [Nat.mul(den, now), Nat.mul(den, more), num, Nat.mul(num, t), a, b], (h, (i, Unit{})), {==})
+
+def coal_drawn(t: Nat, +parts: +List<B.Part>, +e1: Maybe<&2, Nat>, +d1: Game.Rot, +b1: Nat, +rc: R.Rate, +e2: Maybe<&2, Nat>,
+  +d2: Game.Rot, +b2: Nat, +rs: R.Rate, +s: B.State) ->
+    T.Le(Nat.mul(R.den(rc), C.made(~B.Live, ~B.step, ~B.coal, t, B.Live{fed_plant(parts, e1, d1, b1, rc, e2, d2, b2, rs), s})),
+      Nat.add(Nat.mul(R.num(rc), t), coal_level(s))):
+  match t:
+    case 0n:
+      %Equal.sym(Nat, Nat.mul(R.den(rc), 0n), 0n, A.mul_zero(R.den(rc))) : T.Le(_, Nat.add(Nat.mul(R.num(rc), 0n), coal_level(s)))
+      A.zero_le(Nat.add(Nat.mul(R.num(rc), 0n), coal_level(s)))
+    case 1n++n:
+      +m = {fed_plant(parts, e1, d1, b1, rc, e2, d2, b2, rs) : B.Plant}
+      +r = {B.tick(m, s) : B.After}
+      %Equal.sym(B.Live, B.after(m, r), B.Live{m, state_of(r)}, after_is(m, r)) :
+        T.Le(Nat.mul(R.den(rc), Nat.add(M.coal_in(B.report_of(r)), C.made(~B.Live, ~B.step, ~B.coal, n, _))),
+          Nat.add(Nat.mul(R.num(rc), 1n+n), coal_level(s)))
+      drawn_on(R.num(rc), R.den(rc), n, M.coal_in(B.report_of(r)), C.made(~B.Live, ~B.step, ~B.coal, n, B.Live{m, state_of(r)}),
+        coal_level(s), coal_level(state_of(r)),
+        took_coal(r, rc, rs, coal_level(s), sand_level(s), tick_took(parts, e1, d1, b1, rc, e2, d2, b2, rs, s)),
+        coal_drawn(n, parts, e1, d1, b1, rc, e2, d2, b2, rs, state_of(r)))
+
+def sand_drawn(t: Nat, +parts: +List<B.Part>, +e1: Maybe<&2, Nat>, +d1: Game.Rot, +b1: Nat, +rc: R.Rate, +e2: Maybe<&2, Nat>,
+  +d2: Game.Rot, +b2: Nat, +rs: R.Rate, +s: B.State) ->
+    T.Le(Nat.mul(R.den(rs), C.made(~B.Live, ~B.step, ~B.sand, t, B.Live{fed_plant(parts, e1, d1, b1, rc, e2, d2, b2, rs), s})),
+      Nat.add(Nat.mul(R.num(rs), t), sand_level(s))):
+  match t:
+    case 0n:
+      %Equal.sym(Nat, Nat.mul(R.den(rs), 0n), 0n, A.mul_zero(R.den(rs))) : T.Le(_, Nat.add(Nat.mul(R.num(rs), 0n), sand_level(s)))
+      A.zero_le(Nat.add(Nat.mul(R.num(rs), 0n), sand_level(s)))
+    case 1n++n:
+      +m = {fed_plant(parts, e1, d1, b1, rc, e2, d2, b2, rs) : B.Plant}
+      +r = {B.tick(m, s) : B.After}
+      %Equal.sym(B.Live, B.after(m, r), B.Live{m, state_of(r)}, after_is(m, r)) :
+        T.Le(Nat.mul(R.den(rs), Nat.add(M.sand_in(B.report_of(r)), C.made(~B.Live, ~B.step, ~B.sand, n, _))),
+          Nat.add(Nat.mul(R.num(rs), 1n+n), sand_level(s)))
+      drawn_on(R.num(rs), R.den(rs), n, M.sand_in(B.report_of(r)), C.made(~B.Live, ~B.step, ~B.sand, n, B.Live{m, state_of(r)}),
+        sand_level(s), sand_level(state_of(r)),
+        took_sand(r, rc, rs, coal_level(s), sand_level(s), tick_took(parts, e1, d1, b1, rc, e2, d2, b2, rs, s)),
+        sand_drawn(n, parts, e1, d1, b1, rc, e2, d2, b2, rs, state_of(r)))
+
+# Its feeds at r coal and 2 r sand a second: what runs_behind asks for.
+law frugal_fed:
+  for +parts: +List<B.Part>
+  for +e1: Maybe<&2, Nat>
+  for +d1: Game.Rot
+  for +b1: Nat
+  for +e2: Maybe<&2, Nat>
+  for +d2: Game.Rot
+  for +b2: Nat
+  for +r: R.Rate
+  for +s: B.State
+  Frugal(B.Live{fed_plant(parts, e1, d1, b1, R.per_tick(r), e2, d2, b2, R.per_tick(R.scale(2n, r))), s}, r)
+
+def frugal_fed(parts, e1, d1, b1, e2, d2, b2, r, s):
+  +rc = {R.per_tick(r) : R.Rate}
+  +rs = {R.per_tick(R.scale(2n, r)) : R.Rate}
+  +x = {B.Live{fed_plant(parts, e1, d1, b1, rc, e2, d2, b2, rs), s} : B.Live}
+  ((coal_level(s), +t => A.covers_of_le(Nat.mul(R.den(rc), C.made(~B.Live, ~B.step, ~B.coal, t, x)), Nat.add(Nat.mul(R.num(rc), t), coal_level(s)),
+      coal_drawn(t, parts, e1, d1, b1, rc, e2, d2, b2, rs, s))),
+    (sand_level(s), +t => A.covers_of_le(Nat.mul(R.den(rs), C.made(~B.Live, ~B.step, ~B.sand, t, x)), Nat.add(Nat.mul(R.num(rs), t), sand_level(s)),
+      sand_drawn(t, parts, e1, d1, b1, rc, e2, d2, b2, rs, s))))
