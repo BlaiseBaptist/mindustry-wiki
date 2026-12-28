@@ -4,8 +4,8 @@
 usage: BEND=.../bend designs.py leak.txt [NAME...]   writes designs/NAME.bend; no names: all 28
 
 Each run is cut into pieces of 8 ticks between states written out in full, which `bend` prints: the
-kernel can't carry a whole run in one step. K is the first tick with a fault at full supply when every
-block between the smelters serves the outside first.
+kernel can't carry a whole run in one step. The supply is full, and every block between the smelters serves the
+outside first; `fault_tick` is the first tick with a fault then.
 """
 import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -77,9 +77,8 @@ def picked():
         if sk not in best or c<best[sk][0]: best[sk]=(c,ks,ex,rot,n)
     return sorted(best.items(), key=lambda x: x[1][0])
 
-K=[17,16,16,17,32,34,33,33,33,33,33,33,34,33,34,33,33,34,34,33,48,48,49]
 STEP=8
-jobs=[(f'leak_{i}',ks,ex,rot,n,K[i]) for i,(sk,(c,ks,ex,rot,n)) in enumerate(picked())]
+jobs=[(f'leak_{i}',ks,ex,rot,n,1) for i,(sk,(c,ks,ex,rot,n)) in enumerate(picked())]
 seen=set()
 for n,rot,ks,ex,d,w in load():
     if d:
@@ -188,7 +187,32 @@ def {name}_fails(+q: R.Request, +n: Nat, +a: R.Rate, +b: R.Rate, +four: S.Needs_
 '''
     return o
 
+def fault_tick(g):
+    t=printed(f'k_{g[0]}',design(*g[1:5],g[0])+f'''
+def stop(b: Bool, k: Nat, more: Unit -> Nat) -> Nat:
+  match b:
+    case True{{}}:
+      k
+    case False{{}}:
+      more(Unit{{}})
+
+def first(f: Nat, +k: Nat, +x: B.Live) -> Nat:
+  match f:
+    case 0n:
+      0n
+    case 1n+g:
+      stop(S.faulted(x), k, u => first(g, 1n+k, B.step(x)))
+
+def main() -> Nat:
+  first(500n, 0n, B.init(B.Job{{S.filled({g[0]}(R.Rate{{0n, 0n}}, R.Rate{{0n, 0n}})), M.Nominal{{}}, sink_first()}}))
+''')
+    return int(t.strip().split('n')[0])
+
 def write(g):
+    if g[5]:
+        g=g[:5]+(fault_tick(g),)
+        print(g[0], 'faults at tick', g[5], g[1], g[2], flush=True)
+        if not g[5]: raise SystemExit(g[0]+' has no fault in 500 ticks')
     open(f'{HERE}/designs/{g[0]}.bend','w').write(H+text(g,facts([g])[0]).rstrip()+'\n')
 
 if __name__ == '__main__':

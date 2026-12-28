@@ -71,32 +71,32 @@ def leak_9_state() -> {B.start(leak_9_site(), sink_first(), False{}) == leak_9_a
 def leak_9_begun() -> {B.init(B.Job{leak_9_full(), M.Nominal{}, sink_first()}) == B.Live{leak_9_plant(), leak_9_at0()} : B.Live}:
   S.begun(leak_9_full(), sink_first(), leak_9_site(), leak_9_plant(), leak_9_at0(), leak_9_sited(), leak_9_placed(), leak_9_docks(), leak_9_parts(), leak_9_state())
 
-def leak_9_end32() -> M.Yes(S.faulted(C.run(~B.Live, ~B.step, 1n, B.Live{leak_9_plant(), leak_9_at32()}))):
+def leak_9_end32() -> M.Yes(S.faulted(C.run(~B.Live, ~B.step, 2n, B.Live{leak_9_plant(), leak_9_at32()}))):
   {==}
 
 def leak_9_from24() -> {C.run(~B.Live, ~B.step, 8n, B.Live{leak_9_plant(), leak_9_at24()}) == B.Live{leak_9_plant(), leak_9_at32()} : B.Live}:
   {==}
 
-def leak_9_end24() -> M.Yes(S.faulted(C.run(~B.Live, ~B.step, Nat.add(8n, 1n), B.Live{leak_9_plant(), leak_9_at24()}))):
-  S.onward(8n, 1n, B.Live{leak_9_plant(), leak_9_at24()}, B.Live{leak_9_plant(), leak_9_at32()}, leak_9_from24(), leak_9_end32())
+def leak_9_end24() -> M.Yes(S.faulted(C.run(~B.Live, ~B.step, Nat.add(8n, 2n), B.Live{leak_9_plant(), leak_9_at24()}))):
+  S.onward(8n, 2n, B.Live{leak_9_plant(), leak_9_at24()}, B.Live{leak_9_plant(), leak_9_at32()}, leak_9_from24(), leak_9_end32())
 
 def leak_9_from16() -> {C.run(~B.Live, ~B.step, 8n, B.Live{leak_9_plant(), leak_9_at16()}) == B.Live{leak_9_plant(), leak_9_at24()} : B.Live}:
   {==}
 
-def leak_9_end16() -> M.Yes(S.faulted(C.run(~B.Live, ~B.step, Nat.add(8n, Nat.add(8n, 1n)), B.Live{leak_9_plant(), leak_9_at16()}))):
-  S.onward(8n, Nat.add(8n, 1n), B.Live{leak_9_plant(), leak_9_at16()}, B.Live{leak_9_plant(), leak_9_at24()}, leak_9_from16(), leak_9_end24())
+def leak_9_end16() -> M.Yes(S.faulted(C.run(~B.Live, ~B.step, Nat.add(8n, Nat.add(8n, 2n)), B.Live{leak_9_plant(), leak_9_at16()}))):
+  S.onward(8n, Nat.add(8n, 2n), B.Live{leak_9_plant(), leak_9_at16()}, B.Live{leak_9_plant(), leak_9_at24()}, leak_9_from16(), leak_9_end24())
 
 def leak_9_from8() -> {C.run(~B.Live, ~B.step, 8n, B.Live{leak_9_plant(), leak_9_at8()}) == B.Live{leak_9_plant(), leak_9_at16()} : B.Live}:
   {==}
 
-def leak_9_end8() -> M.Yes(S.faulted(C.run(~B.Live, ~B.step, Nat.add(8n, Nat.add(8n, Nat.add(8n, 1n))), B.Live{leak_9_plant(), leak_9_at8()}))):
-  S.onward(8n, Nat.add(8n, Nat.add(8n, 1n)), B.Live{leak_9_plant(), leak_9_at8()}, B.Live{leak_9_plant(), leak_9_at16()}, leak_9_from8(), leak_9_end16())
+def leak_9_end8() -> M.Yes(S.faulted(C.run(~B.Live, ~B.step, Nat.add(8n, Nat.add(8n, Nat.add(8n, 2n))), B.Live{leak_9_plant(), leak_9_at8()}))):
+  S.onward(8n, Nat.add(8n, Nat.add(8n, 2n)), B.Live{leak_9_plant(), leak_9_at8()}, B.Live{leak_9_plant(), leak_9_at16()}, leak_9_from8(), leak_9_end16())
 
 def leak_9_from0() -> {C.run(~B.Live, ~B.step, 8n, B.Live{leak_9_plant(), leak_9_at0()}) == B.Live{leak_9_plant(), leak_9_at8()} : B.Live}:
   {==}
 
-def leak_9_end0() -> M.Yes(S.faulted(C.run(~B.Live, ~B.step, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, 1n)))), B.Live{leak_9_plant(), leak_9_at0()}))):
-  S.onward(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, 1n))), B.Live{leak_9_plant(), leak_9_at0()}, B.Live{leak_9_plant(), leak_9_at8()}, leak_9_from0(), leak_9_end8())
+def leak_9_end0() -> M.Yes(S.faulted(C.run(~B.Live, ~B.step, Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, 2n)))), B.Live{leak_9_plant(), leak_9_at0()}))):
+  S.onward(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, 2n))), B.Live{leak_9_plant(), leak_9_at0()}, B.Live{leak_9_plant(), leak_9_at8()}, leak_9_from0(), leak_9_end8())
 
 def leak_9_fails(+q: R.Request, +n: Nat, +a: R.Rate, +b: R.Rate, +want: H.Wanted(q), w: L.works(q, leak_9(a, b), n)) -> Empty:
-  S.leak_fails(q, leak_9(a, b), n, want, sink_first(), Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, 1n)))), S.leaks_from(leak_9(a, b), sink_first(), Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, 1n)))), leak_9_full(), B.Live{leak_9_plant(), leak_9_at0()}, leak_9_filled(a, b), leak_9_begun(), leak_9_end0()), w)
+  S.leak_fails(q, leak_9(a, b), n, want, sink_first(), Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, 2n)))), S.leaks_from(leak_9(a, b), sink_first(), Nat.add(8n, Nat.add(8n, Nat.add(8n, Nat.add(8n, 2n)))), leak_9_full(), B.Live{leak_9_plant(), leak_9_at0()}, leak_9_filled(a, b), leak_9_begun(), leak_9_end0()), w)
