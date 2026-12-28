@@ -7,6 +7,7 @@
 //!     SIDES: where ports may be, some of n, s, e, w
 //!   strip test MODE ORDERS SECONDS FILE...   random neighbour orders under every supply of the mode
 //!   strip make K [draw]     the family's print for K smelters
+//!   strip long ORDERS SECONDS FILE...     smelter ticks lost in each quarter of a run, at the rates in the file
 //!   strip show FILE... | read FILE | pair FILE (a half's drawing to the pair's JSON)
 use sim2::print::{Inlet, Outlet, Print};
 use sim2::orders::Orders;
@@ -563,10 +564,22 @@ fn run(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
     let (mut bad, runs) = (0, 120);
     for n in 0..runs {
         let mut w = all[n % all.len()].sample(salt * 1000 + n as u64);
-        if !steady(&mut w, 18_000, 24_000) { bad += 1; }
+        // At exactly full supply nothing lost is made up for: allow 1 smelter tick in 2000 there.
+        let fine = if p.mode == Mode::Full { loses(&mut w, 18_000, 26_000, k as u64 * 4) } else { steady(&mut w, 18_000, 24_000) };
+        if !fine { bad += 1; }
         if 0.5 * bad as f64 / runs as f64 > limit { break; }
     }
     0.5 * bad as f64 / runs as f64
+}
+/// Whether at most `most` smelter ticks are lost after `settle`, and nothing but silicon leaves.
+fn loses(w: &mut World, settle: u64, ticks: u64, most: u64) -> bool {
+    for _ in 0..settle { w.tick(); }
+    let a: u64 = w.idle().iter().sum();
+    for n in settle..ticks {
+        w.tick();
+        if n % 500 == 0 && w.idle().iter().sum::<u64>() > a + most { return false; }
+    }
+    w.idle().iter().sum::<u64>() <= a + most && w.powered().iter().all(|&x| x) && w.delivered(SAND) + w.delivered(COAL) == 0
 }
 fn steady(w: &mut World, settle: u64, ticks: u64) -> bool {
     for _ in 0..settle { w.tick(); }
@@ -614,7 +627,9 @@ fn test(p: &Print, mode: Mode, count: u64, seconds: u64) -> Result<(), String> {
                 t.spawn(|| loop {
                     let n = next.fetch_add(1, Ordering::Relaxed);
                     if n >= count || bad.load(Ordering::Relaxed) > 20 { break; }
-                    if !steady(&mut o[n as usize % 8].sample(77_000 + n), 60_000, 60_000 + seconds * 60) { bad.fetch_add(1, Ordering::Relaxed); }
+                    let mut w = o[n as usize % 8].sample(77_000 + n);
+                    let good = if mode == Mode::Full { loses(&mut w, 60_000, 60_000 + seconds * 60, p.smelters() as u64 * seconds * 60 / 5000) } else { steady(&mut w, 60_000, 60_000 + seconds * 60) };
+                    if !good { bad.fetch_add(1, Ordering::Relaxed); }
                 });
             });
             let bad = bad.load(Ordering::Relaxed);
@@ -622,6 +637,31 @@ fn test(p: &Print, mode: Mode, count: u64, seconds: u64) -> Result<(), String> {
         }
     }
     if lost.is_empty() { Ok(()) } else { Err(lost.join("; ")) }
+}
+
+fn long(f: &str, p: &Print, count: u64, seconds: u64) {
+    let o: Vec<Orders> = (0..8).filter_map(|n| orders(&if n == 0 { p.clone() } else { p.reordered(Neighbors::Shuffled(n)) }, (1.0, 1.0), Via::Direct)).collect();
+    let next = std::sync::atomic::AtomicU64::new(0);
+    let all = Mutex::new(vec![]);
+    std::thread::scope(|t| for _ in 0..4 {
+        t.spawn(|| loop {
+            let n = next.fetch_add(1, Ordering::Relaxed);
+            if n >= count { break; }
+            let mut w = o[n as usize % 8].sample(5_000 + n);
+            let mut lost = vec![0];
+            for _ in 0..4 {
+                for _ in 0..seconds * 15 { w.tick(); }
+                lost.push(w.idle().iter().sum::<u64>());
+            }
+            let lost: Vec<u64> = lost.windows(2).map(|w| w[1] - w[0]).collect();
+            let fed: u64 = w.fed().iter().sum();
+            all.lock().unwrap().push((lost[3], lost, fed as f64 / seconds as f64, w.delivered(SAND) + w.delivered(COAL)));
+        });
+    });
+    let mut all = all.into_inner().unwrap();
+    all.sort_by_key(|a| a.0);
+    let bad = all.iter().filter(|a| a.0 > 0).count();
+    println!("{f}: {bad} of {count} still lose ticks in the last quarter of {seconds} s; middle and worst: {:?} {:?}", all[all.len() / 2], all[all.len() - 1]);
 }
 
 fn draw(p: &Print) -> String {
@@ -782,6 +822,7 @@ fn main() {
         Some("read") => println!("{}", read(&std::fs::read_to_string(&a[1]).unwrap()).print().unwrap().json()),
         Some("pair") => println!("{}", read(&std::fs::read_to_string(&a[1]).unwrap()).pair().print().unwrap().json()),
         Some("test") => for f in &a[4..] { println!("{f}: {:?}", test(&print(f), mode(&a[1]), n(2), n(3))); },
+        Some("long") => for f in &a[3..] { long(f, &print(f), n(1), n(2)); },
         Some("show") => for f in &a[1..] { println!("{f}\n{}", draw(&print(f))); },
         _ => println!("see the top of src/main.rs"),
     }
