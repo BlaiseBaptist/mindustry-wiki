@@ -13,11 +13,16 @@ import ./Timing.bend as T
 
 # When does a print of any blocks work, for ever, whatever the game leaves open?
 #
-# Law.works asks it: the print is legal, under Nominal timing it serves the
-# request, and under Float every smelter that has to run crafts at full speed
-# but for a bounded number of ticks, for every order of every block's neighbours
-# and every start of the unloaders' counters. Here `quick_works` is a condition
-# that can be computed, and `quick_works_works` proves that it implies Law.works.
+# Law.runs asks it at the design's own rates, for every order of every block's
+# neighbours and every start of the unloaders' counters: Nominal timing serves
+# the request, and under Float the smelters lose only a bounded number of ticks.
+# Law.keeps asks the same for every rate the outside may offer instead.
+#
+# quick_runs can be computed, and quick_runs_runs proves that it implies
+# Law.runs, for any order in which the blocks update. quick_keeps does it for
+# the second half, but only at the rates in its list (quick_keeps_at): the rates
+# on offer are infinitely many, and no condition here covers them all. stops
+# refutes Law.keeps from one rate at which the print makes too little.
 #
 # The first part shows that no block looks at a craft clock but the smelter it
 # belongs to, for every block of Blocks.bend: the lemmas called f_dye say that f
@@ -1381,38 +1386,6 @@ def pour_dye(+feeds: +List<B.Feed>, +parts: +List<B.Part>, +t: B.Tick, +levels: 
     case Con{+f, +rest}:
       Equal.trans(B.Pour, B.pour(rest, parts, t, P.tail0(levels), B.absorb(B.fill(f, parts, t, P.head0(levels), B.work_of(pour_dyed(acc, hs))), pour_dyed(acc, hs), B.item_of(f))), B.pour(rest, parts, t, P.tail0(levels), pour_dyed(B.absorb(B.fill(f, parts, t, P.head0(levels), B.work_of(acc)), acc, B.item_of(f)), hs)), pour_dyed(B.pour(rest, parts, t, P.tail0(levels), B.absorb(B.fill(f, parts, t, P.head0(levels), B.work_of(acc)), acc, B.item_of(f))), hs), Equal.cong(B.Pour, B.Pour, y_ => B.pour(rest, parts, t, P.tail0(levels), y_), B.absorb(B.fill(f, parts, t, P.head0(levels), B.work_of(pour_dyed(acc, hs))), pour_dyed(acc, hs), B.item_of(f)), pour_dyed(B.absorb(B.fill(f, parts, t, P.head0(levels), B.work_of(acc)), acc, B.item_of(f)), hs), Equal.trans(B.Pour, B.absorb(B.fill(f, parts, t, P.head0(levels), B.work_of(pour_dyed(acc, hs))), pour_dyed(acc, hs), B.item_of(f)), B.absorb(fill_dyed(B.fill(f, parts, t, P.head0(levels), B.work_of(acc)), hs), pour_dyed(acc, hs), B.item_of(f)), pour_dyed(B.absorb(B.fill(f, parts, t, P.head0(levels), B.work_of(acc)), acc, B.item_of(f)), hs), Equal.cong(B.Fill, B.Pour, y_ => B.absorb(y_, pour_dyed(acc, hs), B.item_of(f)), B.fill(f, parts, t, P.head0(levels), B.work_of(pour_dyed(acc, hs))), fill_dyed(B.fill(f, parts, t, P.head0(levels), B.work_of(acc)), hs), Equal.trans(B.Fill, B.fill(f, parts, t, P.head0(levels), B.work_of(pour_dyed(acc, hs))), B.fill(f, parts, t, P.head0(levels), dyed(B.work_of(acc), hs)), fill_dyed(B.fill(f, parts, t, P.head0(levels), B.work_of(acc)), hs), Equal.cong(B.Work, B.Fill, y_ => B.fill(f, parts, t, P.head0(levels), y_), B.work_of(pour_dyed(acc, hs)), dyed(B.work_of(acc), hs), work_of_dye(acc, hs)), fill_dye(f, parts, t, P.head0(levels), B.work_of(acc), hs))), absorb_dye(B.fill(f, parts, t, P.head0(levels), B.work_of(acc)), acc, B.item_of(f), hs))), pour_dye(rest, parts, t, P.tail0(levels), B.absorb(B.fill(f, parts, t, P.head0(levels), B.work_of(acc)), acc, B.item_of(f)), hs))
 
-def pure_dye(+c: Maybe<&2, B.Cell>, +item: M.Item, +hs: +List<U32>, +hv: Maybe<&2, U32>) ->
-    {B.pure(toned(c, hv), item) == B.pure(c, item) : Bool}:
-  match c:
-    case None{}:
-      {==}
-    case Some{B.Belt{+load, +low, +nap}}:
-      {==}
-    case Some{B.Smelt{+coal6_, +sand7_, +made8_, +progress9_, +turn10_}}:
-      {==}
-    case Some{B.Held{+held, +from, +gate, +age, +sand, +coal, +silicon}}:
-      {==}
-    case Some{B.Lanes{+seen, +e, +n, +w, +s}}:
-      {==}
-    case Some{B.Stock{+sand, +coal, +silicon, +take, +turn, +buffer, +count, +had}}:
-      {==}
-    case Some{B.Flips{+e31_, +n32_, +w33_, +s34_}}:
-      {==}
-    case Some{B.Lift{+timer35_, +last36_, +partners37_}}:
-      {==}
-    case Some{B.Tray{+last38_, +count39_, +full40_, +cool41_, +warm42_, +turn43_}}:
-      {==}
-    case Some{B.Still{}}:
-      {==}
-
-def pure_all_dye(+feeds: +List<B.Feed>, +cells: +List<B.Cell>, +hs: +List<U32>) ->
-    {B.pure_all(feeds, dye(cells, hs)) == B.pure_all(feeds, cells) : Bool}:
-  match feeds:
-    case Nil{}:
-      {==}
-    case Con{B.Feed{+entry, +dir, +back, +item, +rate}, +rest}:
-      Equal.trans(Bool, B.pure(B.cell_at(dye(cells, hs), entry), item) && B.pure_all(rest, dye(cells, hs)), B.pure(B.cell_at(cells, entry), item) && B.pure_all(rest, dye(cells, hs)), B.pure(B.cell_at(cells, entry), item) && B.pure_all(rest, cells), Equal.cong(Bool, Bool, y_ => y_ && B.pure_all(rest, dye(cells, hs)), B.pure(B.cell_at(dye(cells, hs), entry), item), B.pure(B.cell_at(cells, entry), item), Equal.trans(Bool, B.pure(B.cell_at(dye(cells, hs), entry), item), B.pure(toned(B.cell_at(cells, entry), wordm(hs, entry)), item), B.pure(B.cell_at(cells, entry), item), Equal.cong(Maybe<&2, B.Cell>, Bool, y_ => B.pure(y_, item), B.cell_at(dye(cells, hs), entry), toned(B.cell_at(cells, entry), wordm(hs, entry)), cell_at_dye(cells, entry, hs)), pure_dye(B.cell_at(cells, entry), item, hs, wordm(hs, entry)))), Equal.cong(Bool, Bool, y_ => B.pure(B.cell_at(cells, entry), item) && y_, B.pure_all(rest, dye(cells, hs)), B.pure_all(rest, cells), pure_all_dye(rest, cells, hs)))
-
 # ---- One update ----
 
 # Every update but that of a powered, full-speed smelter.
@@ -2355,13 +2328,13 @@ def coat_end(cells: +List<B.Cell>, c: +List<Bool>, vs: +List<U32>, as: +List<U32
 
 # ---- A whole tick under other clocks ----
 
-def end_of(+m: B.Plant, +feeds: +List<B.Feed>, p: B.Pour, clock: Nat, fault: Bool) -> B.Live:
-  B.after(m, B.close(feeds, p, clock, fault))
+def end_of(+m: B.Plant, p: B.Pour, clock: Nat, fault: Bool) -> B.Live:
+  B.after(m, B.close(p, clock, fault))
 
-def end_two(+m: B.Plant, +feeds: +List<B.Feed>, +levels: +List<Nat>, +coal: Nat, +sand: Nat, w: B.Work, +w2: B.Work, +now: Nat, +fault: Bool, +ks: +List<Bool>, +c: +List<Bool>,
+def end_two(+m: B.Plant, +levels: +List<Nat>, +coal: Nat, +sand: Nat, w: B.Work, +w2: B.Work, +now: Nat, +fault: Bool, +ks: +List<Bool>, +c: +List<Bool>,
   +vs: +List<U32>, +as: +List<U32>, +bs: +List<U32>, +f: T.Flags(c, vs), +r: RanIn(ks, w, w2, as, bs, T.spread(ks, vs)),
-  +e: {T.clocks_in(Law.dial(end_of(m, feeds, B.Pour{levels, coal, sand, w}, now, fault))) == T.paces(T.marks(c)) : +List<U32>}) ->
-    {end_of(m, feeds, B.Pour{levels, coal, sand, w2}, now, fault) == paint(T.paces(vs), end_of(m, feeds, B.Pour{levels, coal, sand, w}, now, fault)) : B.Live}:
+  +e: {T.clocks_in(Law.dial(end_of(m, B.Pour{levels, coal, sand, w}, now, fault))) == T.paces(T.marks(c)) : +List<U32>}) ->
+    {end_of(m, B.Pour{levels, coal, sand, w2}, now, fault) == paint(T.paces(vs), end_of(m, B.Pour{levels, coal, sand, w}, now, fault)) : B.Live}:
   match w:
     case B.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
       +w1 = {B.Work{cells, done, todo, sold, wrong, lost} : B.Work}
@@ -2373,24 +2346,20 @@ def end_two(+m: B.Plant, +feeds: +List<B.Feed>, +levels: +List<Nat>, +coal: Nat,
       +k = {T.bits_sound(kinds(cells), ks, T.second(T.Ties(ks, as, bs, T.spread(ks, vs)), M.Yes(T.same_bits(kinds(cells), ks)), q3)) : {kinds(cells) == ks : +List<Bool>}}
       +t = {(%Equal.sym(+List<Bool>, kinds(cells), ks, k) : T.Ties(_, as, bs, T.spread(_, vs))
         T.first(T.Ties(ks, as, bs, T.spread(ks, vs)), M.Yes(T.same_bits(kinds(cells), ks)), q3)) : T.Ties(kinds(cells), as, bs, T.spread(kinds(cells), vs))}
-      +p = {B.pure_all(feeds, cells) : Bool}
       +rest = {List.reverse.go(&2, Nat, done, todo) : +List<Nat>}
       %Equal.sym(B.Work, w2, dyed(w1, bs), R1) :
-        {end_of(m, feeds, B.Pour{levels, coal, sand, _}, now, fault) == paint(T.paces(vs), end_of(m, feeds, B.Pour{levels, coal, sand, w1}, now, fault)) : B.Live}
-      %Equal.sym(Bool, B.pure_all(feeds, dye(cells, bs)), p, pure_all_dye(feeds, cells, bs)) :
-        {B.Live{m, B.State{dye(cells, bs), rest, levels, now, True{}, fault || (lost || (wrong || Bool.not(_)))}} ==
-          B.Live{m, B.State{coat(T.paces(vs), cells), rest, levels, now, True{}, fault || (lost || (wrong || Bool.not(p)))}} : B.Live}
-      Equal.cong(+List<B.Cell>, B.Live, y => B.Live{m, B.State{y, rest, levels, now, True{}, fault || (lost || (wrong || Bool.not(p)))}}, dye(cells, bs), dye(cells, T.spread(kinds(cells), T.paces(vs))),
+        {end_of(m, B.Pour{levels, coal, sand, _}, now, fault) == paint(T.paces(vs), end_of(m, B.Pour{levels, coal, sand, w1}, now, fault)) : B.Live}
+      Equal.cong(+List<B.Cell>, B.Live, y => B.Live{m, B.State{y, rest, levels, now, True{}, fault || (lost || wrong)}}, dye(cells, bs), dye(cells, T.spread(kinds(cells), T.paces(vs))),
         coat_end(cells, c, vs, as, bs, f, e, inv, t))
 
-def ran_two(+m: B.Plant, +parts: +List<B.Part>, +t: B.Tick, +feeds: +List<B.Feed>, p: B.Pour, +now: Nat, +fault: Bool, +ks: +List<Bool>, +c: +List<Bool>, +vs: +List<U32>, +as: +List<U32>,
+def ran_two(+m: B.Plant, +parts: +List<B.Part>, +t: B.Tick, p: B.Pour, +now: Nat, +fault: Bool, +ks: +List<Bool>, +c: +List<Bool>, +vs: +List<U32>, +as: +List<U32>,
   +tt: T.Ties(ks, as, T.spread(ks, vs), T.spread(ks, vs)), +f: T.Flags(c, vs), inv: {pour_dyed(p, as) == p : B.Pour}, +ok: M.Yes(clean(fuel_of(parts), parts, t, ks, B.work_of(p))),
-  +e: {T.clocks_in(Law.dial(end_of(m, feeds, B.ran(parts, t, p), now, fault))) == T.paces(T.marks(c)) : +List<U32>}) ->
-    {end_of(m, feeds, B.ran(parts, t, pour_dyed(p, T.spread(ks, vs))), now, fault) == paint(T.paces(vs), end_of(m, feeds, B.ran(parts, t, p), now, fault)) : B.Live}:
+  +e: {T.clocks_in(Law.dial(end_of(m, B.ran(parts, t, p), now, fault))) == T.paces(T.marks(c)) : +List<U32>}) ->
+    {end_of(m, B.ran(parts, t, pour_dyed(p, T.spread(ks, vs))), now, fault) == paint(T.paces(vs), end_of(m, B.ran(parts, t, p), now, fault)) : B.Live}:
   match p:
     case B.Pour{+levels, +coal, +sand, +w}:
       +bs = {T.spread(ks, vs) : +List<U32>}
-      end_two(m, feeds, levels, coal, sand, B.run(fuel_of(parts), parts, t, w), B.run(fuel_of(parts), parts, t, dyed(w, bs)), now, fault, ks, c, vs,
+      end_two(m, levels, coal, sand, B.run(fuel_of(parts), parts, t, w), B.run(fuel_of(parts), parts, t, dyed(w, bs)), now, fault, ks, c, vs,
         hued(fuel_of(parts), parts, t, w, as), hued(fuel_of(parts), parts, t, w, bs), f,
         run_two(fuel_of(parts), parts, t, ks, w, as, bs, bs, Equal.trans(+List<B.Cell>, dye(B.cells_of(w), as), B.cells_of(dyed(w, as)), B.cells_of(w), cells_dyed(w, as),
           Equal.cong(B.Pour, +List<B.Cell>, y => B.cells_of(B.work_of(y)), B.Pour{levels, coal, sand, dyed(w, as)}, B.Pour{levels, coal, sand, w}, inv)), tt, ok), e)
@@ -2421,8 +2390,8 @@ def blocks_swap(x, c, vs, f, t, e):
       +m = {B.Plant{parts, feeds} : B.Plant}
       +p = {B.pour(feeds, parts, tk, levels, start_pour(coat(T.marks(c), cells), order)) : B.Pour}
       %Equal.sym(B.Pour, B.pour(feeds, parts, tk, levels, start_pour(coat(vs, cells), order)), pour_dyed(p, bs), pour_twice(feeds, parts, tk, levels, cells, order, T.marks(c), vs)) :
-        {end_of(m, feeds, B.ran(parts, tk, _), now, fault) == paint(T.paces(vs), end_of(m, feeds, B.ran(parts, tk, p), now, fault)) : B.Live}
-      ran_two(m, parts, tk, feeds, p, now, fault, ks, c, vs, as, T.ties_start(ks, c, vs, f), f,
+        {end_of(m, B.ran(parts, tk, _), now, fault) == paint(T.paces(vs), end_of(m, B.ran(parts, tk, p), now, fault)) : B.Live}
+      ran_two(m, parts, tk, p, now, fault, ks, c, vs, as, T.ties_start(ks, c, vs, f), f,
         Equal.sym(B.Pour, p, pour_dyed(p, as), pour_twice(feeds, parts, tk, levels, cells, order, T.marks(c), T.marks(c))),
         (%kinds_dye(cells, as) : M.Yes(clean(fuel_of(parts), parts, tk, _, B.work_of(p)))
          t), e)
@@ -2463,79 +2432,128 @@ def blocks_whole(y):
 
 # ---- The condition for one start ----
 
-# After w ticks the job is in a state of the cover c, and the check of
+# After w ticks from x the print is in a state of the cover c, and the check of
 # Timing.covered says yes: from each state of c, one craft on time and one late
 # craft are full work of every smelter and lead back into c.
-def quick(+j: B.Job, +w: Nat, +c: T.Cover<B.Live>) -> Bool:
-  T.covered(~B.Live, ~B.step, ~Law.dial, ~paint, ~in_line, ~B.same_live, c, C.run(~B.Live, ~B.step, w, B.init(j)))
+def quick(+x: B.Live, +w: Nat, +c: T.Cover<B.Live>) -> Bool:
+  T.covered(~B.Live, ~B.step, ~Law.dial, ~paint, ~in_line, ~B.same_live, c, C.run(~B.Live, ~B.step, w, x))
 
 # Only a bounded number of smelter-ticks is ever lost.
 law quick_tireless:
-  for +j: B.Job
+  for +x: B.Live
   for +w: Nat
   for +c: T.Cover<B.Live>
-  for +ok: M.Yes(quick(j, w, c))
-  T.tireless(~B.Live, ~B.step, ~Law.dial, B.init(j), T.smelters_of(B.Live, c))
+  for +ok: M.Yes(quick(x, w, c))
+  T.tireless(~B.Live, ~B.step, ~Law.dial, x, T.smelters_of(B.Live, c))
 
-def quick_tireless(j, w, c, ok):
-  T.tireless_later(~B.Live, ~B.step, ~Law.dial, w, B.init(j), T.smelters_of(B.Live, c),
+def quick_tireless(x, w, c, ok):
+  T.tireless_later(~B.Live, ~B.step, ~Law.dial, w, x, T.smelters_of(B.Live, c),
     T.cover_tireless(~B.Live, ~B.step, ~Law.dial, ~paint, ~in_line, ~B.same_live, ~blocks_swap, ~blocks_read, ~blocks_again, ~blocks_whole, ~B.live_sound,
-      c, C.run(~B.Live, ~B.step, w, B.init(j)), ok))
+      c, C.run(~B.Live, ~B.step, w, x), ok))
 
 law quick_busy:
-  for +j: B.Job
+  for +x: B.Live
   for +q: Rate.Request
   for +n: Nat
   for +w: Nat
   for +c: T.Cover<B.Live>
   for +reach: M.Yes(T.within_reach(q, T.smelters_of(B.Live, c), n))
-  for +ok: M.Yes(quick(j, w, c))
-  Law.busy(j, q, n)
+  for +ok: M.Yes(quick(x, w, c))
+  Law.busy(x, q, n)
 
-def quick_busy(j, q, n, w, c, reach, ok):
-  T.tireless_busy(~B.Live, ~B.step, ~Law.dial, B.init(j), q, T.smelters_of(B.Live, c), n, reach, quick_tireless(j, w, c, ok))
+def quick_busy(x, q, n, w, c, reach, ok):
+  T.tireless_busy(~B.Live, ~B.step, ~Law.dial, x, q, T.smelters_of(B.Live, c), n, reach, quick_tireless(x, w, c, ok))
 
 # ---- The Nominal half ----
 
-def said(-Q: Type, d: Q | (Q -> Empty), ok: M.Yes(Service.verdict(Q, d))) -> Q:
-  match d:
-    case Inl{p}:
-      p
-    case Inr{no}:
-      Empty.absurd(Q, M.clash(ok))
+# The state after i ticks from x is back after p + 1 more.
+def back(+x: B.Live, +i: Nat, +p: Nat) -> Bool:
+  B.same_live(Rep.run(~B.Live, ~B.step, i, x), Rep.run(~B.Live, ~B.step, Nat.add(i, 1n+p), x))
 
-# The state after i ticks is back after p + 1 more, and that loop delivers.
-def serving_if(b: Bool, +j: B.Job, +q: Rate.Request, +n: Nat, +i: Nat, +p: Nat,
-  e: {B.same_live(Rep.run(~B.Live, ~B.step, i, B.init(j)), Rep.run(~B.Live, ~B.step, Nat.add(i, 1n+p), B.init(j))) == b : Bool}) -> Bool:
-  match b:
-    case True{}:
-      Service.verdict(B.serves(j, q, n), B.serves_from(j, q, n, B.loop_at(j, i, p, e)))
-    case False{}:
-      False{}
+def returns(+x: B.Live, +i: Nat, +p: Nat, +ok: M.Yes(back(x, i, p))) -> Rep.repeat_at(~B.Live, ~B.step, x, i, 1n+p):
+  B.live_sound(Rep.run(~B.Live, ~B.step, i, x), Rep.run(~B.Live, ~B.step, Nat.add(i, 1n+p), x), ok)
 
-def serving(+j: B.Job, +q: Rate.Request, +n: Nat, +i: Nat, +p: Nat) -> Bool:
-  serving_if(B.same_live(Rep.run(~B.Live, ~B.step, i, B.init(j)), Rep.run(~B.Live, ~B.step, Nat.add(i, 1n+p), B.init(j))), j, q, n, i, p, {==})
+# What the loop makes and takes.
+def round(+x: B.Live, +i: Nat, +p: Nat) -> Service.Tally<B.Live>:
+  Service.lap(~B.Live, ~B.beat, 1n+p, Service.head(~B.Live, ~B.beat, i, x))
 
-def serving_so(b: Bool, +j: B.Job, +q: Rate.Request, +n: Nat, +i: Nat, +p: Nat,
-  +e: {B.same_live(Rep.run(~B.Live, ~B.step, i, B.init(j)), Rep.run(~B.Live, ~B.step, Nat.add(i, 1n+p), B.init(j))) == b : Bool},
-  ok: M.Yes(serving_if(b, j, q, n, i, p, e))) -> B.serves(j, q, n):
-  match b:
-    case True{}:
-      said(B.serves(j, q, n), B.serves_from(j, q, n, B.loop_at(j, i, p, e)), ok)
-    case False{}:
-      Empty.absurd(B.serves(j, q, n), M.clash(ok))
+def rich(+x: B.Live, +r: Rate.Rate, +n: Nat, +i: Nat, +p: Nat) -> Bool:
+  Service.enough(Rate.num(r), Rate.den(r), n, 1n+p, Service.silicon_of(B.Live, round(x, i, p)))
 
-law serving_serves:
-  for +j: B.Job
+def frugal(+x: B.Live, +c: Rate.Rate, +s: Rate.Rate, +n: Nat, +i: Nat, +p: Nat) -> Bool:
+  Service.within(Rate.num(c), Rate.den(c), n, 1n+p, Service.coal_of(B.Live, round(x, i, p))) &&
+    Service.within(Rate.num(s), Rate.den(s), n, 1n+p, Service.sand_of(B.Live, round(x, i, p)))
+
+# The loop makes the silicon that q asks for.
+def delivering(+x: B.Live, +q: Rate.Request, +n: Nat, +i: Nat, +p: Nat) -> Bool:
+  back(x, i, p) && rich(x, Rate.per_tick(T.wanted_of(q)), n, i, p)
+
+law delivering_delivers:
+  for +x: B.Live
   for +q: Rate.Request
   for +n: Nat
   for +i: Nat
   for +p: Nat
-  for +ok: M.Yes(serving(j, q, n, i, p))
-  B.serves(j, q, n)
+  for +ok: M.Yes(delivering(x, q, n, i, p))
+  Law.delivers(x, q, n)
 
-def serving_serves(j, q, n, i, p, ok):
-  serving_so(B.same_live(Rep.run(~B.Live, ~B.step, i, B.init(j)), Rep.run(~B.Live, ~B.step, Nat.add(i, 1n+p), B.init(j))), j, q, n, i, p, {==}, ok)
+def delivering_delivers(x, q, n, i, p, ok):
+  +r = {Rate.per_tick(T.wanted_of(q)) : Rate.Rate}
+  Service.does_deliver(~B.Live, ~B.step, ~B.silicon, r, n, x, i, p, returns(x, i, p, M.left(back(x, i, p), rich(x, r, n, i, p), ok)),
+    Service.silicon_of(B.Live, Service.head(~B.Live, ~B.beat, i, x)), Service.silicon_of(B.Live, round(x, i, p)),
+    u => Service.silicon_ok(~B.Live, ~B.step, ~B.silicon, ~B.coal, ~B.sand, ~B.beat, ~B.beats, i, 1n+p, x), M.right(back(x, i, p), rich(x, r, n, i, p), ok))
+
+# The loop makes less than q asks for.
+def starving(+x: B.Live, +q: Rate.Request, +n: Nat, +i: Nat, +p: Nat) -> Bool:
+  back(x, i, p) && Bool.not(rich(x, Rate.per_tick(T.wanted_of(q)), n, i, p))
+
+law starving_stops:
+  for +x: B.Live
+  for +q: Rate.Request
+  for +n: Nat
+  for +i: Nat
+  for +p: Nat
+  for +ok: M.Yes(starving(x, q, n, i, p))
+  Law.delivers(x, q, n) -> Empty
+
+def starving_stops(x, q, n, i, p, ok):
+  +r = {Rate.per_tick(T.wanted_of(q)) : Rate.Rate}
+  +b = {rich(x, r, n, i, p) : Bool}
+  claim => Service.not_deliver(~B.Live, ~B.step, ~B.silicon, r, n, x, i, 1n+p, returns(x, i, p, M.left(back(x, i, p), Bool.not(b), ok)),
+    Service.silicon_of(B.Live, Service.head(~B.Live, ~B.beat, i, x)), Service.silicon_of(B.Live, round(x, i, p)),
+    Service.silicon_ok(~B.Live, ~B.step, ~B.silicon, ~B.coal, ~B.sand, ~B.beat, ~B.beats, i, 1n+p, x), T.no_of(b, M.right(back(x, i, p), Bool.not(b), ok)), claim)
+
+# The loop also keeps to q's budgets of coal and sand.
+def serving(+x: B.Live, q: Rate.Request, +n: Nat, +i: Nat, +p: Nat) -> Bool:
+  match q:
+    case Rate.Request{+w, +c, +s}:
+      delivering(x, Rate.Request{w, c, s}, n, i, p) && frugal(x, Rate.per_tick(c), Rate.per_tick(s), n, i, p)
+
+law serving_serves:
+  for +x: B.Live
+  for +q: Rate.Request
+  for +n: Nat
+  for +i: Nat
+  for +p: Nat
+  for +ok: M.Yes(serving(x, q, n, i, p))
+  Law.serves(x, q, n)
+
+def serving_serves(x, q, n, i, p, ok):
+  match q:
+    case Rate.Request{+w, +c, +s}:
+      +cr = {Rate.per_tick(c) : Rate.Rate}
+      +sr = {Rate.per_tick(s) : Rate.Rate}
+      +a = {delivering(x, Rate.Request{w, c, s}, n, i, p) : Bool}
+      +b = {frugal(x, cr, sr, n, i, p) : Bool}
+      +fr = {M.right(a, b, ok) : M.Yes(b)}
+      +c1 = {Service.within(Rate.num(cr), Rate.den(cr), n, 1n+p, Service.coal_of(B.Live, round(x, i, p))) : Bool}
+      +s1 = {Service.within(Rate.num(sr), Rate.den(sr), n, 1n+p, Service.sand_of(B.Live, round(x, i, p))) : Bool}
+      +e = {returns(x, i, p, M.left(back(x, i, p), rich(x, Rate.per_tick(w), n, i, p), M.left(a, b, ok))) : Rep.repeat_at(~B.Live, ~B.step, x, i, 1n+p)}
+      (delivering_delivers(x, Rate.Request{w, c, s}, n, i, p, M.left(a, b, ok)),
+        (Service.does_draw(~B.Live, ~B.step, ~B.coal, cr, n, x, i, p, e, Service.coal_of(B.Live, Service.head(~B.Live, ~B.beat, i, x)), Service.coal_of(B.Live, round(x, i, p)),
+          u => Service.coal_ok(~B.Live, ~B.step, ~B.silicon, ~B.coal, ~B.sand, ~B.beat, ~B.beats, i, 1n+p, x), M.left(c1, s1, fr)),
+         Service.does_draw(~B.Live, ~B.step, ~B.sand, sr, n, x, i, p, e, Service.sand_of(B.Live, Service.head(~B.Live, ~B.beat, i, x)), Service.sand_of(B.Live, round(x, i, p)),
+          u => Service.sand_ok(~B.Live, ~B.step, ~B.silicon, ~B.coal, ~B.sand, ~B.beat, ~B.beats, i, 1n+p, x), M.right(c1, s1, fr))))
 
 # ---- One print, one luck ----
 
@@ -2545,44 +2563,57 @@ def serving_serves(j, q, n, i, p, ok):
 type Proof is Data:
   Proof{i: Nat, p: Nat, w: Nat, c: T.Cover<B.Live>}
 
-def proves(+q: Rate.Request, +d: B.Design, +n: Nat, +l: B.Luck, f: Proof) -> Bool:
+# held: with the budgets of coal and sand, as Law.runs asks; without them, as
+# Law.keeps asks.
+def making(held: Bool, +x: B.Live, +q: Rate.Request, +n: Nat, +i: Nat, +p: Nat) -> Bool:
+  match held:
+    case True{}:
+      serving(x, q, n, i, p)
+    case False{}:
+      delivering(x, q, n, i, p)
+
+def Makes(held: Bool, +x: B.Live, +q: Rate.Request, +n: Nat) -> Type:
+  match held:
+    case True{}:
+      Law.serves(x, q, n)
+    case False{}:
+      Law.delivers(x, q, n)
+
+def making_makes(held: Bool, +x: B.Live, +q: Rate.Request, +n: Nat, +i: Nat, +p: Nat, +ok: M.Yes(making(held, x, q, n, i, p))) -> Makes(held, x, q, n):
+  match held:
+    case True{}:
+      serving_serves(x, q, n, i, p, ok)
+    case False{}:
+      delivering_delivers(x, q, n, i, p, ok)
+
+def proves(+held: Bool, +o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, +l: B.Luck, f: Proof) -> Bool:
   match f:
     case Proof{i, p, w, +c}:
-      serving(B.Job{d, M.Nominal{}, l}, q, n, i, p) && (T.within_reach(q, T.smelters_of(B.Live, c), n) && quick(B.Job{d, M.Float{}, l}, w, c))
+      making(held, Law.start(o, B.Job{d, M.Nominal{}, l}), q, n, i, p) && (T.within_reach(q, T.smelters_of(B.Live, c), n) && quick(Law.start(o, B.Job{d, M.Float{}, l}), w, c))
 
-def Fine(+q: Rate.Request, +d: B.Design, +n: Nat, +l: B.Luck) -> Type:
-  B.serves(B.Job{d, M.Nominal{}, l}, q, n) & Law.busy(B.Job{d, M.Float{}, l}, q, n)
+def Fine(+held: Bool, +o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, +l: B.Luck) -> Type:
+  Makes(held, Law.start(o, B.Job{d, M.Nominal{}, l}), q, n) & Law.busy(Law.start(o, B.Job{d, M.Float{}, l}), q, n)
 
 law proves_fine:
+  for +held: Bool
+  for +o: Law.Order
   for +q: Rate.Request
   for +d: B.Design
   for +n: Nat
   for +l: B.Luck
   for f: Proof
-  for +ok: M.Yes(proves(q, d, n, l, f))
-  Fine(q, d, n, l)
+  for +ok: M.Yes(proves(held, o, q, d, n, l, f))
+  Fine(held, o, q, d, n, l)
 
-def proves_fine(q, d, n, l, f, ok):
+def proves_fine(held, o, q, d, n, l, f, ok):
   match f:
     case Proof{+i, +p, +w, +c}:
-      +a = {serving(B.Job{d, M.Nominal{}, l}, q, n, i, p) : Bool}
+      +a = {making(held, Law.start(o, B.Job{d, M.Nominal{}, l}), q, n, i, p) : Bool}
       +b = {T.within_reach(q, T.smelters_of(B.Live, c), n) : Bool}
-      +e = {quick(B.Job{d, M.Float{}, l}, w, c) : Bool}
+      +e = {quick(Law.start(o, B.Job{d, M.Float{}, l}), w, c) : Bool}
       +ok2 = {M.right(a, b && e, ok) : M.Yes(b && e)}
-      (serving_serves(B.Job{d, M.Nominal{}, l}, q, n, i, p, M.left(a, b && e, ok)),
-        quick_busy(B.Job{d, M.Float{}, l}, q, n, w, c, M.left(b, e, ok2), M.right(b, e, ok2)))
-
-# If every luck has its proof, the print works.
-law works_if:
-  for +q: Rate.Request
-  for +d: B.Design
-  for +n: Nat
-  for ok: M.Yes(B.legal(d, M.split(q, Nat.sub(n, 1n))))
-  for all: @l:B.Luck -> Fine(q, d, n, l)
-  Law.works(q, d, n)
-
-def works_if(q, d, n, ok, all):
-  (ok, all)
+      (making_makes(held, Law.start(o, B.Job{d, M.Nominal{}, l}), q, n, i, p, M.left(a, b && e, ok)),
+        quick_busy(Law.start(o, B.Job{d, M.Float{}, l}), q, n, w, c, M.left(b, e, ok2), M.right(b, e, ok2)))
 
 # ---- Every luck comes down to a finite list ----
 
@@ -3575,83 +3606,204 @@ def site_in(s: B.Site, l: B.Luck, +repss: +List<Reps>, +ok: M.Yes(site_ok(s, rep
 # ---- Every luck ----
 
 # Each choice of reps has its proof.
-def each(+q: Rate.Request, +d: B.Design, +n: Nat, rows: +List<Reps>, fs: +List<Proof>) -> Bool:
+def each(+held: Bool, +o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, rows: +List<Reps>, fs: +List<Proof>) -> Bool:
   match rows fs:
     case Nil{} fs:
       True{}
     case Con{Reps{cs}, r} Con{f, more}:
-      proves(q, d, n, luck_from(cs), f) && each(q, d, n, r, more)
+      proves(held, o, q, d, n, luck_from(cs), f) && each(held, o, q, d, n, r, more)
     case Con{c, r} Nil{}:
       False{}
 
-def each_fine(+q: Rate.Request, +d: B.Design, +n: Nat, +cs: +List<Choice>, rows: +List<Reps>, fs: +List<Proof>, +ok: M.Yes(each(q, d, n, rows, fs)), h: T.In(Reps, Reps{cs}, rows)) -> Fine(q, d, n, luck_from(cs)):
+def each_fine(+held: Bool, +o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, +cs: +List<Choice>, rows: +List<Reps>, fs: +List<Proof>, +ok: M.Yes(each(held, o, q, d, n, rows, fs)), h: T.In(Reps, Reps{cs}, rows)) ->
+    Fine(held, o, q, d, n, luck_from(cs)):
   match rows fs:
     case Nil{} fs:
-      Empty.absurd(Fine(q, d, n, luck_from(cs)), h)
+      Empty.absurd(Fine(held, o, q, d, n, luck_from(cs)), h)
     case Con{Reps{+ys}, +r} Con{+f, +more}:
       (b, g) = h
       match b:
         case True{}:
-          %Equal.cong(Reps, +List<Choice>, y => reps_of(y), Reps{ys}, Reps{cs}, Equal.sym(Reps, Reps{cs}, Reps{ys}, g)) : Fine(q, d, n, luck_from(_))
-          proves_fine(q, d, n, luck_from(ys), f, M.left(proves(q, d, n, luck_from(ys), f), each(q, d, n, r, more), ok))
+          %Equal.cong(Reps, +List<Choice>, y => reps_of(y), Reps{ys}, Reps{cs}, Equal.sym(Reps, Reps{cs}, Reps{ys}, g)) : Fine(held, o, q, d, n, luck_from(_))
+          proves_fine(held, o, q, d, n, luck_from(ys), f, M.left(proves(held, o, q, d, n, luck_from(ys), f), each(held, o, q, d, n, r, more), ok))
         case False{}:
-          each_fine(q, d, n, cs, r, more, M.right(proves(q, d, n, luck_from(ys), f), each(q, d, n, r, more), ok), g)
+          each_fine(held, o, q, d, n, cs, r, more, M.right(proves(held, o, q, d, n, luck_from(ys), f), each(held, o, q, d, n, r, more), ok), g)
     case Con{c, r} Nil{}:
-      Empty.absurd(Fine(q, d, n, luck_from(cs)), M.clash(ok))
+      Empty.absurd(Fine(held, o, q, d, n, luck_from(cs)), M.clash(ok))
 
-# The whole condition: the print is legal, the reps cover every order of every
-# block's neighbours and every start of every unloader's counters, and each
-# choice of reps has a Nominal loop that serves and a Float cover.
-def quick_works(+q: Rate.Request, +d: B.Design, +n: Nat, +repss: +List<Reps>, fs: +List<Proof>) -> Bool:
-  B.legal(d, M.split(q, Nat.sub(n, 1n))) && (site_ok(B.site(d), repss) && each(q, d, n, combos(repss), fs))
+# The reps cover every order of every block's neighbours and every start of
+# every unloader's counters, and each choice of reps has a Nominal loop that
+# makes enough and a Float cover.
+def quick_all(+held: Bool, +o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, +repss: +List<Reps>, fs: +List<Proof>) -> Bool:
+  site_ok(B.site(d), repss) && each(held, o, q, d, n, combos(repss), fs)
 
-def fine_as(+q: Rate.Request, +d: B.Design, +n: Nat, +l: B.Luck, +m: B.Luck,
-  +a: {B.init(B.Job{d, M.Nominal{}, l}) == B.init(B.Job{d, M.Nominal{}, m}) : B.Live}, +b: {B.init(B.Job{d, M.Float{}, l}) == B.init(B.Job{d, M.Float{}, m}) : B.Live}, h: Fine(q, d, n, m)) -> Fine(q, d, n, l):
+def start_put(o: Law.Order, x: B.Live) -> B.Live:
+  match o:
+    case Law.Filed{}:
+      x
+    case Law.Built{ks}:
+      Law.reorder(x, ks)
+
+def start_is(o: Law.Order, +j: B.Job) -> {Law.start(o, j) == start_put(o, B.init(j)) : B.Live}:
+  match o:
+    case Law.Filed{}:
+      {==}
+    case Law.Built{ks}:
+      {==}
+
+def start_like(+o: Law.Order, +j: B.Job, +k: B.Job, +e: {B.init(j) == B.init(k) : B.Live}) -> {Law.start(o, j) == Law.start(o, k) : B.Live}:
+  Equal.trans(B.Live, Law.start(o, j), start_put(o, B.init(j)), Law.start(o, k), start_is(o, j),
+    Equal.trans(B.Live, start_put(o, B.init(j)), start_put(o, B.init(k)), Law.start(o, k), Equal.cong(B.Live, B.Live, y => start_put(o, y), B.init(j), B.init(k), e),
+      Equal.sym(B.Live, Law.start(o, k), start_put(o, B.init(k)), start_is(o, k))))
+
+def fine_as(+held: Bool, +o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, +l: B.Luck, +m: B.Luck,
+  +a: {Law.start(o, B.Job{d, M.Nominal{}, l}) == Law.start(o, B.Job{d, M.Nominal{}, m}) : B.Live}, +b: {Law.start(o, B.Job{d, M.Float{}, l}) == Law.start(o, B.Job{d, M.Float{}, m}) : B.Live}, h: Fine(held, o, q, d, n, m)) -> Fine(held, o, q, d, n, l):
   (x, y) = h
-  ((%Equal.sym(B.Live, B.init(B.Job{d, M.Nominal{}, l}), B.init(B.Job{d, M.Nominal{}, m}), a) : Service.serves(~B.Live, ~B.step, ~B.silicon, ~B.coal, ~B.sand, q, _, n)
+  ((%Equal.sym(B.Live, Law.start(o, B.Job{d, M.Nominal{}, l}), Law.start(o, B.Job{d, M.Nominal{}, m}), a) : Makes(held, _, q, n)
     x),
-   (%Equal.sym(B.Live, B.init(B.Job{d, M.Float{}, l}), B.init(B.Job{d, M.Float{}, m}), b) : T.busy_on(~B.Live, ~B.step, ~Law.dial, _, q, n)
+   (%Equal.sym(B.Live, Law.start(o, B.Job{d, M.Float{}, l}), Law.start(o, B.Job{d, M.Float{}, m}), b) : Law.busy(_, q, n)
     y))
 
-def fine_all(+q: Rate.Request, +d: B.Design, +n: Nat, +repss: +List<Reps>, +fs: +List<Proof>, +ok: M.Yes(site_ok(B.site(d), repss)), +each_ok: M.Yes(each(q, d, n, combos(repss), fs)), +l: B.Luck) -> Fine(q, d, n, l):
-  +cs = {site_stands(B.site(d), l, repss) : +List<Choice>}
-  fine_as(q, d, n, l, luck_from(cs), start_same(B.site(d), Bool.not(B.placed(d)), M.Nominal{}, l, repss, ok), start_same(B.site(d), Bool.not(B.placed(d)), M.Float{}, l, repss, ok),
-    each_fine(q, d, n, cs, combos(repss), fs, each_ok, site_in(B.site(d), l, repss, ok)))
-
-law quick_works_works:
+law quick_all_fine:
+  for +held: Bool
+  for +o: Law.Order
   for +q: Rate.Request
   for +d: B.Design
   for +n: Nat
   for +repss: +List<Reps>
   for +fs: +List<Proof>
-  for +ok: M.Yes(quick_works(q, d, n, repss, fs))
-  Law.works(q, d, n)
-
-def quick_works_works(q, d, n, repss, fs, ok):
-  +a = {B.legal(d, M.split(q, Nat.sub(n, 1n))) : Bool}
-  +b = {site_ok(B.site(d), repss) : Bool}
-  +c = {each(q, d, n, combos(repss), fs) : Bool}
-  +o = {M.right(a, b && c, ok) : M.Yes(b && c)}
-  works_if(q, d, n, M.left(a, b && c, ok), +l => fine_all(q, d, n, repss, fs, M.left(b, c, o), M.right(b, c, o), l))
-
-def float_half(+q: Rate.Request, +d: B.Design, +n: Nat, +l: B.Luck, h: Fine(q, d, n, l)) -> Law.busy(B.Job{d, M.Float{}, l}, q, n):
-  (x, y) = h
-  y
-
-# The Float half alone, for every luck.
-law quick_works_busy:
-  for +q: Rate.Request
-  for +d: B.Design
-  for +n: Nat
-  for +repss: +List<Reps>
-  for +fs: +List<Proof>
-  for +ok: M.Yes(quick_works(q, d, n, repss, fs))
+  for +ok: M.Yes(quick_all(held, o, q, d, n, repss, fs))
   for +l: B.Luck
-  Law.busy(B.Job{d, M.Float{}, l}, q, n)
+  Fine(held, o, q, d, n, l)
 
-def quick_works_busy(q, d, n, repss, fs, ok, l):
-  +a = {B.legal(d, M.split(q, Nat.sub(n, 1n))) : Bool}
-  +b = {site_ok(B.site(d), repss) : Bool}
-  +c = {each(q, d, n, combos(repss), fs) : Bool}
-  +o = {M.right(a, b && c, ok) : M.Yes(b && c)}
-  float_half(q, d, n, l, fine_all(q, d, n, repss, fs, M.left(b, c, o), M.right(b, c, o), l))
+def quick_all_fine(held, o, q, d, n, repss, fs, ok, l):
+  +a = {site_ok(B.site(d), repss) : Bool}
+  +b = {each(held, o, q, d, n, combos(repss), fs) : Bool}
+  +o1 = {M.left(a, b, ok) : M.Yes(a)}
+  +cs = {site_stands(B.site(d), l, repss) : +List<Choice>}
+  fine_as(held, o, q, d, n, l, luck_from(cs),
+    start_like(o, B.Job{d, M.Nominal{}, l}, B.Job{d, M.Nominal{}, luck_from(cs)}, start_same(B.site(d), Bool.not(B.placed(d)), M.Nominal{}, l, repss, o1)),
+    start_like(o, B.Job{d, M.Float{}, l}, B.Job{d, M.Float{}, luck_from(cs)}, start_same(B.site(d), Bool.not(B.placed(d)), M.Float{}, l, repss, o1)),
+    each_fine(held, o, q, d, n, cs, combos(repss), fs, M.right(a, b, ok), site_in(B.site(d), l, repss, o1)))
+
+# ---- The first half of the law: at the design's own rates ----
+
+def quick_runs(+o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, +repss: +List<Reps>, fs: +List<Proof>) -> Bool:
+  quick_all(True{}, o, q, d, n, repss, fs)
+
+law quick_runs_runs:
+  for +o: Law.Order
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  for +repss: +List<Reps>
+  for +fs: +List<Proof>
+  for +ok: M.Yes(quick_runs(o, q, d, n, repss, fs))
+  Law.runs(o, q, d, n)
+
+def quick_runs_runs(o, q, d, n, repss, fs, ok):
+  l => quick_all_fine(True{}, o, q, d, n, repss, fs, ok, l)
+
+# ---- The second half: at other rates ----
+
+# What Law.keeps asks for one choice rs of the rates.
+def keeps_at(+o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, +rs: +List<Rate.Rate>) -> Type:
+  @l:B.Luck -> Law.delivers(Law.start(o, B.Job{Law.supplied(d, rs), M.Nominal{}, l}), q, n) &
+    Law.busy(Law.start(o, B.Job{Law.supplied(d, rs), M.Float{}, l}), q, n)
+
+# One choice of the rates and what shows that the print keeps working at it.
+type Tried is Data:
+  Tried{rs: +List<Rate.Rate>, repss: +List<Reps>, fs: +List<Proof>}
+
+type Rates is Data:
+  Rates{rs: +List<Rate.Rate>}
+
+def rates_of(ts: +List<Tried>) -> +List<Rates>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case Con{Tried{rs, repss, fs}, r}:
+      Rates{rs} <> rates_of(r)
+
+def quick_at(+o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, t: Tried) -> Bool:
+  match t:
+    case Tried{rs, repss, fs}:
+      quick_all(False{}, o, q, Law.supplied(d, rs), n, repss, fs)
+
+def quick_keeps(+o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, ts: +List<Tried>) -> Bool:
+  match ts:
+    case Nil{}:
+      True{}
+    case Con{t, r}:
+      quick_at(o, q, d, n, t) && quick_keeps(o, q, d, n, r)
+
+def rates_in(r: Rates) -> +List<Rate.Rate>:
+  match r:
+    case Rates{rs}:
+      rs
+
+# It covers the rates in the list, and no others.
+law quick_keeps_at:
+  for +o: Law.Order
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  for ts: +List<Tried>
+  for +ok: M.Yes(quick_keeps(o, q, d, n, ts))
+  for +rs: +List<Rate.Rate>
+  for h: T.In(Rates, Rates{rs}, rates_of(ts))
+  keeps_at(o, q, d, n, rs)
+
+def quick_keeps_at(o, q, d, n, ts, ok, rs, h):
+  match ts:
+    case Nil{}:
+      Empty.absurd(keeps_at(o, q, d, n, rs), h)
+    case Con{Tried{+ys, +repss, +fs}, +r}:
+      (b, g) = h
+      match b:
+        case True{}:
+          %Equal.cong(Rates, +List<Rate.Rate>, y => rates_in(y), Rates{ys}, Rates{rs}, Equal.sym(Rates, Rates{rs}, Rates{ys}, g)) : keeps_at(o, q, d, n, _)
+          l => quick_all_fine(False{}, o, q, Law.supplied(d, ys), n, repss, fs, M.left(quick_all(False{}, o, q, Law.supplied(d, ys), n, repss, fs), quick_keeps(o, q, d, n, r), ok), l)
+        case False{}:
+          quick_keeps_at(o, q, d, n, r, M.right(quick_all(False{}, o, q, Law.supplied(d, ys), n, repss, fs), quick_keeps(o, q, d, n, r), ok), rs, g)
+
+# Law.keeps itself, from something that holds at every rate on offer.
+law keeps_if:
+  for +o: Law.Order
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  for all: @rs:+List<Rate.Rate> -> M.Yes(Law.offers(d, rs, M.split(q, Nat.sub(n, 1n)))) -> keeps_at(o, q, d, n, rs)
+  Law.keeps(o, q, d, n)
+
+def keeps_if(o, q, d, n, all):
+  all
+
+# ---- Prints that stop ----
+
+# At the rates rs, which may be offered, and with the luck l, the Nominal run
+# is back after p + 1 ticks and makes too little.
+def stops(+o: Law.Order, +q: Rate.Request, +d: B.Design, +n: Nat, +rs: +List<Rate.Rate>, +l: B.Luck, +i: Nat, +p: Nat) -> Bool:
+  Law.offers(d, rs, M.split(q, Nat.sub(n, 1n))) && starving(Law.start(o, B.Job{Law.supplied(d, rs), M.Nominal{}, l}), q, n, i, p)
+
+def first_half(-A: Type, -Z: Type, h: A & Z) -> A:
+  (a, z) = h
+  a
+
+law stops_fails:
+  for +o: Law.Order
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  for +rs: +List<Rate.Rate>
+  for +l: B.Luck
+  for +i: Nat
+  for +p: Nat
+  for +ok: M.Yes(stops(o, q, d, n, rs, l, i, p))
+  Law.keeps(o, q, d, n) -> Empty
+
+def stops_fails(o, q, d, n, rs, l, i, p, ok):
+  +a = {Law.offers(d, rs, M.split(q, Nat.sub(n, 1n))) : Bool}
+  +x = {Law.start(o, B.Job{Law.supplied(d, rs), M.Nominal{}, l}) : B.Live}
+  keeps => starving_stops(x, q, n, i, p, M.right(a, starving(x, q, n, i, p), ok),
+    first_half(Law.delivers(x, q, n), Law.busy(Law.start(o, B.Job{Law.supplied(d, rs), M.Float{}, l}), q, n), keeps(rs, M.left(a, starving(x, q, n, i, p), ok), l)))
