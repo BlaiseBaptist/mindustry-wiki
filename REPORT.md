@@ -1,4 +1,4 @@
-FINISHED: session "final", branch claude/bend-final
+INTERIM: session "final", branch claude/bend-rate. The text below is still that of claude/bend-final.
 
 One top theorem for every silicon request, for designs and blueprint files: model/Top.bend, Final.bend, Files.bend,
 Table.bend (from the snapshot at 5e0e27d, adapted; k = 2 is the 2x6 of cost 127), their tests and table_swap.bend. Yield.bend and

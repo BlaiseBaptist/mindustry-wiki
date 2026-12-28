@@ -58,16 +58,16 @@ def Rest(+k: Nat, +q: R.Request) -> Type:
   X.Yes(X.listed(k)) -> X.Yes(Bool.not(Nat.is_eq(k, 2n))) -> X.Runs(k, q)
 
 def row(+k: Nat, +q: R.Request, +ok: X.Yes(X.listed(k)), +want: Y.Wants(q), fit: Supply.Fits(q), mine: X.RunsOf(2n, two(), q),
-  rest: @k:Nat -> Rest(k, q)) -> F.Served(F.loose, q, F.row(k, X.area_at(k))):
+  rest: @k:Nat -> Rest(k, q)) -> F.Served(F.loose, q, X.row_at(k)):
   match k:
     case 0n:
-      X.served(F.loose, X.loose_milder(), 0n, q, ok, want, fit, rest(0n)(ok)({==}))
+      X.served(0n, q, ok, want, fit, rest(0n)(ok)({==}))
     case 1n:
-      X.served(F.loose, X.loose_milder(), 1n, q, ok, want, fit, rest(1n)(ok)({==}))
+      X.served(1n, q, ok, want, fit, rest(1n)(ok)({==}))
     case 2n:
-      X.served_good(F.loose, X.loose_milder(), 2n, two(), good(), q, ok, want, fit, mine)
+      X.served_good(2n, two(), good(), {==}, q, want, fit, mine)
     case 3n++r:
-      X.served(F.loose, X.loose_milder(), 3n+r, q, ok, want, fit, rest(3n+r)(ok)({==}))
+      X.served(3n+r, q, ok, want, fit, rest(3n+r)(ok)({==}))
 
 law serves:
   for +q: R.Request
@@ -75,7 +75,7 @@ law serves:
   for fit: Supply.Fits(q)
   for mine: X.RunsOf(2n, two(), q)
   for rest: @k:Nat -> Rest(k, q)
-  F.Serves(F.loose, q, F.prints())
+  F.Serves(F.loose, q, X.prints())
 
 def serves(q, want, fit, mine, rest):
   X.serves_each(F.loose, q, k => ok => row(k, q, ok, want, fit, mine, rest))

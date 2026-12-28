@@ -395,6 +395,26 @@ def needed(q: R.Request) -> Nat:
     case R.Request{w, c, s}:
       count_of(w)
 
+# 3 (1 + p) - 1
+def thrice(+p: Nat) -> Nat:
+  Nat.add(p, Nat.mul(2n, 1n+p))
+
+def units_of(w: R.Rate) -> Nat:
+  match w:
+    case R.Rate{0n, p}:
+      1n
+    case R.Rate{1n+a, +p}:
+      ceil(Nat.mul(1n+a, 20n), thrice(p))
+
+# The rate q wants in units of 0.15 silicon a second, a tenth of a smelter,
+# rounded up. A print whose largest rate is u units serves q in n copies if
+# units(q) <= n u, and the share of one of n copies is units(q) / n, rounded up
+# (share_units). So the rate matters between full steps too.
+def units(q: R.Request) -> Nat:
+  match q:
+    case R.Request{w, c, s}:
+      units_of(w)
+
 def ask(a: Nat, p: Nat, c: R.Rate, s: R.Rate) -> R.Request:
   R.Request{R.Rate{1n+a, p}, c, s}
 
@@ -822,12 +842,18 @@ def hold_of(+a: Nat, +p: Nat, -cb: R.Rate, -sb: R.Rate, +m: Nat, +c: Nat, e: Y.E
   %A.mul_comm(c, m) : Yes(Nat.is_le(needed(ask(a, p, cb, sb)), _))
   least_of(a, p, cb, sb, Nat.mul(c, m), e)
 
-# 60 (1 + k) (1 + p), written in two ways.
+# t (1 + k) b, written in two ways.
+def share_mul(+t: Nat, +k: Nat, +b: Nat) -> {Nat.mul(t, Nat.mul(1n+k, b)) == Nat.mul(1n+k, Nat.mul(t, b)) : Nat}:
+  Equal.trans(Nat, Nat.mul(t, Nat.mul(1n+k, b)), Nat.mul(Nat.mul(1n+k, t), b), Nat.mul(1n+k, Nat.mul(t, b)),
+    (%A.mul_comm(t, 1n+k) : {Nat.mul(t, Nat.mul(1n+k, b)) == Nat.mul(_, b) : Nat}
+     Equal.sym(Nat, Nat.mul(Nat.mul(t, 1n+k), b), Nat.mul(t, Nat.mul(1n+k, b)), A.mul_assoc(t, 1n+k, b))),
+    A.mul_assoc(1n+k, t, b))
+
 def share_den(+p: Nat, +k: Nat) -> {1n+tick(Nat.add(p, Nat.mul(k, 1n+p))) == Nat.mul(1n+k, 1n+tick(p)) : Nat}:
-  Equal.trans(Nat, Nat.mul(60n, Nat.mul(1n+k, 1n+p)), Nat.mul(Nat.mul(1n+k, 60n), 1n+p), Nat.mul(1n+k, Nat.mul(60n, 1n+p)),
-    (%A.mul_comm(60n, 1n+k) : {Nat.mul(60n, Nat.mul(1n+k, 1n+p)) == Nat.mul(_, 1n+p) : Nat}
-     Equal.sym(Nat, Nat.mul(Nat.mul(60n, 1n+k), 1n+p), Nat.mul(60n, Nat.mul(1n+k, 1n+p)), A.mul_assoc(60n, 1n+k, 1n+p))),
-    A.mul_assoc(1n+k, 60n, 1n+p))
+  share_mul(60n, k, 1n+p)
+
+def share_den_3(+p: Nat, +k: Nat) -> {1n+thrice(Nat.add(p, Nat.mul(k, 1n+p))) == Nat.mul(1n+k, 1n+thrice(p)) : Nat}:
+  share_mul(3n, k, 1n+p)
 
 # Rounding up twice is rounding up once.
 def ceil_twice(+x: Nat, +t: Nat, +k: Nat, +u: Nat, +e: {1n+u == Nat.mul(1n+k, 1n+t) : Nat}) -> {ceil(x, u) == ceil(ceil(x, t), k) : Nat}:
@@ -862,6 +888,50 @@ law share_exact:
 def share_exact(a, p, cb, sb, k):
   %Equal.sym(Nat, Nat.sub(1n+k, 1n), k, less_one(k)) : {needed(M.split(ask(a, p, cb, sb), _)) == ceil(needed(ask(a, p, cb, sb)), k) : Nat}
   ceil_twice(Nat.mul(1n+a, 40n), tick(p), k, tick(Nat.add(p, Nat.mul(k, 1n+p))), share_den(p, k))
+
+# The share of one of 1 + k copies is ceil(U / (1 + k)) units if q wants U.
+law share_units:
+  for +a: Nat
+  for +p: Nat
+  for +cb: R.Rate
+  for +sb: R.Rate
+  for +k: Nat
+  {units(M.split(ask(a, p, cb, sb), Nat.sub(1n+k, 1n))) == ceil(units(ask(a, p, cb, sb)), k) : Nat}
+
+def share_units(a, p, cb, sb, k):
+  %Equal.sym(Nat, Nat.sub(1n+k, 1n), k, less_one(k)) : {units(M.split(ask(a, p, cb, sb), _)) == ceil(units(ask(a, p, cb, sb)), k) : Nat}
+  ceil_twice(Nat.mul(1n+a, 20n), thrice(p), k, thrice(Nat.add(p, Nat.mul(k, 1n+p))), share_den_3(p, k))
+
+# Ten units are a smelter.
+def ceil_double(+x: Nat, +t: Nat, +u: Nat, +e: {1n+u == Nat.mul(2n, 1n+t) : Nat}) -> {ceil(Nat.mul(x, 2n), u) == ceil(x, t) : Nat}:
+  A.le_antisym(ceil(Nat.mul(x, 2n), u), ceil(x, t),
+    ceil_least(Nat.mul(x, 2n), u, ceil(x, t),
+      (%Equal.sym(Nat, 1n+u, Nat.mul(2n, 1n+t), e) : Yes(Nat.is_le(Nat.mul(x, 2n), Nat.mul(ceil(x, t), _)))
+       %A.mul_comm(1n+t, 2n) : Yes(Nat.is_le(Nat.mul(x, 2n), Nat.mul(ceil(x, t), _)))
+       %A.mul_assoc(ceil(x, t), 1n+t, 2n) : Yes(Nat.is_le(Nat.mul(x, 2n), _))
+       A.mul_le_mul_r(x, Nat.mul(ceil(x, t), 1n+t), 2n, ceil_enough(x, t)))),
+    ceil_least(x, t, ceil(Nat.mul(x, 2n), u), R.le_mul_cancel(x, Nat.mul(ceil(Nat.mul(x, 2n), u), 1n+t), 1n,
+      (%Equal.sym(Nat, Nat.mul(Nat.mul(ceil(Nat.mul(x, 2n), u), 1n+t), 2n), Nat.mul(ceil(Nat.mul(x, 2n), u), Nat.mul(1n+t, 2n)),
+          A.mul_assoc(ceil(Nat.mul(x, 2n), u), 1n+t, 2n)) : Yes(Nat.is_le(Nat.mul(x, 2n), _))
+       %Equal.sym(Nat, Nat.mul(1n+t, 2n), Nat.mul(2n, 1n+t), A.mul_comm(1n+t, 2n)) :
+         Yes(Nat.is_le(Nat.mul(x, 2n), Nat.mul(ceil(Nat.mul(x, 2n), u), _)))
+       %e : Yes(Nat.is_le(Nat.mul(x, 2n), Nat.mul(ceil(Nat.mul(x, 2n), u), _)))
+       ceil_enough(Nat.mul(x, 2n), u)))))
+
+law needed_units:
+  for +a: Nat
+  for +p: Nat
+  for +cb: R.Rate
+  for +sb: R.Rate
+  {needed(ask(a, p, cb, sb)) == ceil(units(ask(a, p, cb, sb)), 9n) : Nat}
+
+def needed_units(a, p, cb, sb):
+  +x = {Nat.mul(1n+a, 20n) : Nat}
+  +b = {1n+p : Nat}
+  %A.mul_assoc(1n+a, 20n, 2n) : {ceil(_, tick(p)) == ceil(ceil(x, thrice(p)), 9n) : Nat}
+  Equal.trans(Nat, ceil(Nat.mul(x, 2n), tick(p)), ceil(x, A.pred(Nat.mul(30n, b))), ceil(ceil(x, thrice(p)), 9n),
+    ceil_double(x, A.pred(Nat.mul(30n, b)), tick(p), A.mul_assoc(2n, 30n, b)),
+    ceil_twice(x, thrice(p), 9n, A.pred(Nat.mul(30n, b)), A.mul_assoc(10n, 3n, b)))
 
 def rival(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))),
     -Works: Rule(), +a: Nat, +p: Nat, +cb: R.Rate, +sb: R.Rate, size: Size(Works, limit),
@@ -937,12 +1007,17 @@ def by_share(limit, rises, Works, strict, size):
 # The table of prints
 # -------------------
 
-# A print with 1 + less smelters running and its area.
+# A print whose largest rate is 1 + less units (`units`), and its area.
 type Row is Data:
   Row{less: Nat, area: Nat}
 
+# A print of k smelters that all work: 1.5 a second for each.
 def row(k: Nat, a: Nat) -> Row:
-  Row{A.pred(k), a}
+  Row{A.pred(Nat.mul(k, 10n)), a}
+
+# A print of any largest rate, u units of 0.15 a second. Round it down.
+def part(u: Nat, a: Nat) -> Row:
+  Row{A.pred(u), a}
 
 def tiles(r: Row) -> Nat:
   match r:
@@ -954,7 +1029,7 @@ def holds(r: Row) -> Nat:
     case Row{less, a}:
       1n+less
 
-# How many copies of the print hold K smelters.
+# How many copies of the print make K units.
 def times_used(r: Row, +K: Nat) -> Nat:
   match r:
     case Row{+less, a}:
@@ -970,7 +1045,7 @@ def keep(b: Bool, r: Row, s: Row) -> Row:
     case False{}:
       s
 
-# The row that scores lowest for K smelters.
+# The row that scores lowest for K units, each in its own least number of copies.
 def choose(rows: +List<Row>, +K: Nat, +best: Row) -> Row:
   match rows:
     case Nil{}:
@@ -1060,8 +1135,8 @@ def enough_copies(+K: Nat, x: Row, +c: Nat, hold: Yes(Nat.is_le(K, Nat.mul(c, ho
     case Row{+less, +a}:
       more(a, ceil(K, less), c, ceil_least(K, less, c, hold))
 
-# The best known: no print of the table, in any number of copies that holds K
-# smelters, beats the chosen one.
+# The best known: no print of the table, in any number of copies that makes K
+# units, beats the chosen one.
 law best_known:
   for +K: Nat
   for +best: Row
@@ -1081,7 +1156,7 @@ def best_known(K, best, rows, x, i, c, hold):
 
 # The print of a row as a design that serves q.
 def Served(-Works: Rule(), +q: R.Request, +r: Row) -> Type:
-  &d:B.Design -> {area(d) == tiles(r) : Nat} & Works(q, d, times_used(r, needed(q)))
+  &d:B.Design -> {area(d) == tiles(r) : Nat} & Works(q, d, times_used(r, units(q)))
 
 def Serves(-Works: Rule(), +q: R.Request, +rows: +List<Row>) -> Type:
   @r:Row -> Member(r, rows) -> Served(Works, q, r)
@@ -1092,14 +1167,14 @@ def Chosen(-Works: Rule(), +q: R.Request, rows: +List<Row>) -> Type:
     case Nil{}:
       Unit
     case Con{+r, t}:
-      Served(Works, q, choose(t, needed(q), r))
+      Served(Works, q, choose(t, units(q), r))
 
 def chosen_of(-Works: Rule(), +q: R.Request, rows: +List<Row>, serve: Serves(Works, q, rows)) -> Chosen(Works, q, rows):
   match rows:
     case Nil{}:
       Unit{}
     case Con{+r, +t}:
-      serve(choose(t, needed(q), r), choose_in(t, needed(q), r))
+      serve(choose(t, units(q), r), choose_in(t, units(q), r))
 
 # d in n copies serves q, and nothing that serves q has a lower score, or the
 # same score with fewer copies. About cost it says nothing.
@@ -1140,20 +1215,20 @@ def used_pos(r: Row, +K: Nat, pk: Yes(Nat.is_lt(0n, K))) -> Yes(Nat.is_lt(0n, ti
     case Row{+less, a}:
       ceil_pos(K, less, pk)
 
-def with_print(-Works: Rule(), +q: R.Request, +r: Row, +low: Plan, pk: Yes(Nat.is_lt(0n, needed(q))), s: Served(Works, q, r), floor: Floor(Works, q, low)) ->
+def with_print(-Works: Rule(), +q: R.Request, +r: Row, +low: Plan, pk: Yes(Nat.is_lt(0n, units(q))), s: Served(Works, q, r), floor: Floor(Works, q, low)) ->
     Verdict(Works, q):
   (+d, rest) = s
   (e, w) = rest
-  judged(Works, wins(Plan{area(d), times_used(r, needed(q))}, low), q, d, times_used(r, needed(q)), low,
-    used_pos(r, needed(q), pk), w, floor, {==})
+  judged(Works, wins(Plan{area(d), times_used(r, units(q))}, low), q, d, times_used(r, units(q)), low,
+    used_pos(r, units(q), pk), w, floor, {==})
 
-def with_table(-Works: Rule(), +q: R.Request, rows: +List<Row>, +low: Plan, pk: Yes(Nat.is_lt(0n, needed(q))), serve: Chosen(Works, q, rows),
+def with_table(-Works: Rule(), +q: R.Request, rows: +List<Row>, +low: Plan, pk: Yes(Nat.is_lt(0n, units(q))), serve: Chosen(Works, q, rows),
     floor: Floor(Works, q, low)) -> Verdict(Works, q):
   match rows:
     case Nil{}:
       Inr{Inr{Inl{(low, floor)}}}
     case Con{+r, +t}:
-      +got = choose(t, needed(q), r)
+      +got = choose(t, units(q), r)
       with_print(Works, q, got, low, pk, serve, floor)
 
 # Nothing wanted, or too little for it
@@ -1226,19 +1301,39 @@ def starved(Works, strict, q, short):
 # The theorem
 # -----------
 
-# The evidence a request has enough coal and sand comes with the use of the table.
-def supplied(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))),
-    -Works: Rule(), b1: Bool, b2: Bool, +a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate, rows: +List<Row>, strict: Stricter(Works), size: Size(Works, limit),
-    serve: Y.Wants(ask(a, p, c, s)) -> Supply.Fits(ask(a, p, c, s)) -> Chosen(Works, ask(a, p, c, s), rows),
+# What is left when q wants something and has the coal and sand.
+def supplied(-Works: Rule(), b1: Bool, b2: Bool, +a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate, strict: Stricter(Works),
+    serve: Y.Wants(ask(a, p, c, s)) -> Supply.Fits(ask(a, p, c, s)) -> Verdict(Works, ask(a, p, c, s)),
     e1: {R.is_le(R.Rate{1n+a, p}, c) == b1 : Bool}, e2: {R.is_le(R.scale(2n, R.Rate{1n+a, p}), s) == b2 : Bool}) -> Verdict(Works, ask(a, p, c, s)):
   match b1 b2:
     case True{} True{}:
-      with_table(Works, ask(a, p, c, s), rows, lowest(~limit, needed(ask(a, p, c, s))), ceil_pos(Nat.mul(1n+a, 40n), tick(p), {==}),
-        serve({==}, (e1, e2)), floor_holds(~limit, ~least, Works, a, p, c, s, size))
+      serve({==}, (e1, e2))
     case False{} _:
       Inr{Inr{Inr{Inl{starved(Works, strict, ask(a, p, c, s), Inl{e1})}}}}
     case True{} False{}:
       Inr{Inr{Inr{Inl{starved(Works, strict, ask(a, p, c, s), Inr{e2})}}}}
+
+def sorted(-Works: Rule(), strict: Stricter(Works), +q: R.Request, serve: Y.Wants(q) -> Supply.Fits(q) -> Verdict(Works, q)) -> Verdict(Works, q):
+  match q:
+    case R.Request{R.Rate{0n, +p}, +c, +s}:
+      Inr{Inr{Inr{Inr{blank(Works, R.Request{R.Rate{0n, p}, c, s}, {==})}}}}
+    case R.Request{R.Rate{1n++a, +p}, +c, +s}:
+      supplied(Works, R.is_le(R.Rate{1n+a, p}, c), R.is_le(R.scale(2n, R.Rate{1n+a, p}), s), a, p, c, s, strict, serve, {==}, {==})
+
+def units_pos(q: R.Request, want: Y.Wants(q)) -> Yes(Nat.is_lt(0n, units(q))):
+  match q:
+    case R.Request{R.Rate{0n, p}, c, s}:
+      {==}
+    case R.Request{R.Rate{1n++a, +p}, c, s}:
+      ceil_pos(Nat.mul(1n+a, 20n), thrice(p), {==})
+
+def floor_for(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))),
+    -Works: Rule(), q: R.Request, want: Y.Wants(q), size: Size(Works, limit)) -> Floor(Works, q, lowest(~limit, needed(q))):
+  match q:
+    case R.Request{R.Rate{0n, p}, c, s}:
+      Empty.absurd(Floor(Works, R.Request{R.Rate{0n, p}, c, s}, lowest(~limit, needed(R.Request{R.Rate{0n, p}, c, s}))), A.false_true(want))
+    case R.Request{R.Rate{1n++a, +p}, +c, +s}:
+      floor_holds(~limit, ~least, Works, a, p, c, s, size)
 
 # For every request: the verdict, computed. rows is the table of known prints,
 # which may be empty and may differ per request. The chosen print has to serve q
@@ -1247,12 +1342,82 @@ def supplied(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limi
 def answer(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))),
     -Works: Rule(), strict: Stricter(Works), size: Size(Works, limit), +q: R.Request, rows: +List<Row>,
     serve: Y.Wants(q) -> Supply.Fits(q) -> Chosen(Works, q, rows)) -> Verdict(Works, q):
+  sorted(Works, strict, q, +want => fit =>
+    with_table(Works, q, rows, lowest(~limit, needed(q)), units_pos(q, want), serve(want, fit), floor_for(~limit, ~least, Works, q, want, size)))
+
+# The limits for q itself
+# -----------------------
+
+# What serves q in n copies covers at least a tiles. This is about q alone, and
+# not about other requests that need as many smelters.
+def Area(-Works: Rule(), +q: R.Request, +n: Nat, +a: Nat) -> Type:
+  @d:B.Design -> Works(q, d, n) -> Yes(Nat.is_le(a, area(d)))
+
+# What serves q in n copies does not beat best.
+def Room(-Works: Rule(), +q: R.Request, +best: Plan, +n: Nat) -> Type:
+  @d:B.Design -> Works(q, d, n) -> Beats(best, Plan{area(d), n})
+
+# An area is enough if best wins against it. The test is computed.
+def room_of(-Works: Rule(), +q: R.Request, +best: Plan, +n: Nat, +a: Nat, +e: Yes(wins(best, Plan{a, n})), big: Area(Works, q, n, a)) ->
+    Room(Works, q, best, n):
+  +d => w => beats_trans(best, Plan{a, n}, Plan{area(d), n}, wins_true(best, Plan{a, n}, e), bigger(a, area(d), n, big(d, w)))
+
+# The proved limit does not settle rivals in 1 + k copies.
+def open(~limit: Nat -> Nat, +best: Plan, +K: Nat, +k: Nat) -> Bool:
+  Bool.not(wins(best, Plan{limit(ceil(K, k)), 1n+k}))
+
+# A Room for each number of copies that is open, and for no other.
+def Rooms(~limit: Nat -> Nat, -Works: Rule(), +q: R.Request, +best: Plan) -> Type:
+  @k:Nat -> Yes(open(~limit, best, needed(q), k)) -> Room(Works, q, best, 1n+k)
+
+def closed(~limit: Nat -> Nat, -Works: Rule(), b: Bool, +a: Nat, +p: Nat, +cb: R.Rate, +sb: R.Rate, size: Size(Works, limit), +best: Plan,
+    rooms: Rooms(~limit, Works, ask(a, p, cb, sb), best), +d: B.Design, +k: Nat, w: Works(ask(a, p, cb, sb), d, 1n+k),
+    +e: {wins(best, Plan{limit(ceil(needed(ask(a, p, cb, sb)), k)), 1n+k}) == b : Bool}) -> Beats(best, Plan{area(d), 1n+k}):
+  match b:
+    case True{}:
+      +j = {ceil(needed(ask(a, p, cb, sb)), k) : Nat}
+      beats_trans(best, Plan{limit(j), 1n+k}, Plan{area(d), 1n+k}, wins_true(best, Plan{limit(j), 1n+k}, e),
+        bigger(limit(j), area(d), 1n+k,
+          (%share_exact(a, p, cb, sb, k) : Yes(Nat.is_le(limit(_), area(d)))
+           size(ask(a, p, cb, sb), d, 1n+k, {==}, {==}, w))))
+    case False{}:
+      rooms(k, (%Equal.sym(Bool, wins(best, Plan{limit(ceil(needed(ask(a, p, cb, sb)), k)), 1n+k}), False{}, e) : Yes(Bool.not(_)); {==}), d, w)
+
+def rooms_go(~limit: Nat -> Nat, -Works: Rule(), +a: Nat, +p: Nat, +cb: R.Rate, +sb: R.Rate, size: Size(Works, limit), +best: Plan,
+    rooms: Rooms(~limit, Works, ask(a, p, cb, sb), best), +d: B.Design, c: Nat, pc: Yes(Nat.is_lt(0n, c)), w: Works(ask(a, p, cb, sb), d, c)) ->
+    Beats(best, Plan{area(d), c}):
+  match c:
+    case 0n:
+      Empty.absurd(Beats(best, Plan{area(d), 0n}), A.false_true(pc))
+    case 1n++k:
+      closed(~limit, Works, wins(best, Plan{limit(ceil(needed(ask(a, p, cb, sb)), k)), 1n+k}), a, p, cb, sb, size, best, rooms, d, k, w, {==})
+
+# With its Rooms, nothing that serves q beats best.
+law floor_rooms:
+  for ~limit: Nat -> Nat
+  for -Works: Rule()
+  for q: R.Request
+  for want: Y.Wants(q)
+  for size: Size(Works, limit)
+  for +best: Plan
+  for rooms: Rooms(~limit, Works, q, best)
+  Floor(Works, q, best)
+
+def floor_rooms(limit, Works, q, want, size, best, rooms):
   match q:
-    case R.Request{R.Rate{0n, +p}, +c, +s}:
-      Inr{Inr{Inr{Inr{blank(Works, R.Request{R.Rate{0n, p}, c, s}, {==})}}}}
+    case R.Request{R.Rate{0n, p}, c, s}:
+      Empty.absurd(Floor(Works, R.Request{R.Rate{0n, p}, c, s}, best), A.false_true(want))
     case R.Request{R.Rate{1n++a, +p}, +c, +s}:
-      supplied(~limit, ~least, Works, R.is_le(R.Rate{1n+a, p}, c), R.is_le(R.scale(2n, R.Rate{1n+a, p}), s), a, p, c, s, rows,
-        strict, size, serve, {==}, {==})
+      +d => +n => pn => w => rooms_go(~limit, Works, a, p, c, s, size, best, rooms, d, n, pn, w)
+
+# The print of a row, once nothing beats its plan.
+def certain_row(-Works: Rule(), +q: R.Request, +r: Row, pk: Yes(Nat.is_lt(0n, units(q))), s: Served(Works, q, r),
+    floor: Floor(Works, q, offer(r, units(q)))) -> Certain(Works, q):
+  (+d, rest) = s
+  (+same, w) = rest
+  (d, (times_used(r, units(q)), (used_pos(r, units(q), pk), (w,
+    %Equal.sym(Nat, area(d), tiles(r), same) : Floor(Works, q, Plan{_, times_used(r, units(q))})
+    floor))))
 
 # Cost
 # ----
@@ -1734,35 +1899,21 @@ law counted_size:
 def counted_size():
   by_share(~counted, ~counted_rises, spread, spread_strict(), counted_power())
 
-# The best prints known for 1 to 10 smelters with one inlet an item.
-def prints() -> +List<Row>:
-  [row(1n, 8n), row(2n, 12n), row(3n, 18n), row(4n, 24n), row(5n, 28n), row(6n, 35n), row(7n, 40n), row(8n, 45n),
-    row(9n, 54n), row(10n, 60n)]
-
-# THE MAIN THEOREM. For every request, against every design in any number of
-# copies that meets Law.works. The one argument: each print of the table meets
-# Law.works, for a request whose coal and sand suffice.
+# For every request, against every design in any number of copies that meets
+# Law.works. The one argument: each print of the table meets Law.works, for a
+# request whose coal and sand suffice. Table.prints is the table in use.
 law best:
-  for +q: R.Request
-  for serve: Y.Wants(q) -> Supply.Fits(q) -> Serves(loose, q, prints())
-  Verdict(loose, q)
-
-def best(q, serve):
-  answer(~tight, ~tight_least, loose, loose_strict(), tight_size(), q, prints(), want => fit => chosen_of(loose, q, prints(), serve(want, fit)))
-
-# The same with any table.
-law best_table:
   for +q: R.Request
   for +rows: +List<Row>
   for serve: Y.Wants(q) -> Supply.Fits(q) -> Serves(loose, q, rows)
   Verdict(loose, q)
 
-def best_table(q, rows, serve):
+def best(q, rows, serve):
   answer(~tight, ~tight_least, loose, loose_strict(), tight_size(), q, rows, want => fit => chosen_of(loose, q, rows, serve(want, fit)))
 
 # Against designs in which no block is two ports, the limit is one tile higher.
-# The filed 9x6 and 10x6 prints have two outlets on one block, so prints() may
-# not be passed here as it is.
+# The filed 9x6 and 10x6 prints have two outlets on one block, so Table.prints
+# may not be passed here as it is.
 law best_counted:
   for +q: R.Request
   for +rows: +List<Row>
@@ -1779,74 +1930,92 @@ law best_searched:
   for strict: Stricter(Works)
   for size: Size(Works, searched)
   for +q: R.Request
-  for serve: Y.Wants(q) -> Supply.Fits(q) -> Serves(Works, q, prints())
+  for +rows: +List<Row>
+  for serve: Y.Wants(q) -> Supply.Fits(q) -> Serves(Works, q, rows)
   Verdict(Works, q)
 
-def best_searched(Works, strict, size, q, serve):
-  answer(~searched, ~searched_least, Works, strict, size, q, prints(), want => fit => chosen_of(Works, q, prints(), serve(want, fit)))
+def best_searched(Works, strict, size, q, rows, serve):
+  answer(~searched, ~searched_least, Works, strict, size, q, rows, want => fit => chosen_of(Works, q, rows, serve(want, fit)))
 
 # The same decisions in numbers
 # -----------------------------
 
-# The plan of the chosen print, the lowest possible, and whether they decide it.
+# The largest rate of the chosen print and its plan for U units, the lowest
+# possible plan, and whether they decide it.
 type Grade is Data:
-  Grade{sure: Bool, smelters: Nat, plan: Plan, low: Plan}
+  Grade{sure: Bool, holds: Nat, plan: Plan, low: Plan}
 
-def grade_row(r: Row, +K: Nat, +low: Plan) -> Grade:
+def grade_row(r: Row, +U: Nat, +low: Plan) -> Grade:
   +s = r
-  Grade{wins(offer(s, K), low), holds(s), offer(s, K), low}
+  Grade{wins(offer(s, U), low), holds(s), offer(s, U), low}
 
-def grade_with(rows: +List<Row>, +K: Nat, +low: Plan) -> Grade:
+def grade_with(rows: +List<Row>, +U: Nat, +low: Plan) -> Grade:
   match rows:
     case Nil{}:
       Grade{False{}, 0n, Plan{0n, 0n}, low}
     case Con{+r, t}:
-      grade_row(choose(t, K, r), K, low)
+      grade_row(choose(t, U, r), U, low)
 
-def grade(~limit: Nat -> Nat, rows: +List<Row>, +K: Nat) -> Grade:
-  grade_with(rows, K, lowest(~limit, K))
+def grade(~limit: Nat -> Nat, rows: +List<Row>, +U: Nat) -> Grade:
+  grade_with(rows, U, lowest(~limit, ceil(U, 9n)))
 
-def certain_go(-Works: Rule(), +q: R.Request, +r: Row, +low: Plan, pk: Yes(Nat.is_lt(0n, needed(q))), s: Served(Works, q, r), floor: Floor(Works, q, low),
-    +e: Yes(wins(offer(r, needed(q)), low))) -> Certain(Works, q):
-  (+d, rest) = s
-  (+same, w) = rest
-  (d, (times_used(r, needed(q)), (used_pos(r, needed(q), pk), (w, +x => +c => +pc => y =>
-    beats_trans(Plan{area(d), times_used(r, needed(q))}, low, Plan{area(x), c},
-      (%Equal.sym(Nat, area(d), tiles(r), same) : Beats(Plan{_, times_used(r, needed(q))}, low)
-       wins_true(offer(r, needed(q)), low, e)), floor(x, c, pc, y))))))
+# Certain from one full print
+# ---------------------------
 
-# From the numbers to the theorem, for one K at a time: if q needs K smelters
-# and grade is sure at K, the chosen print is certain for q.
-def certain_for(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))),
-    -Works: Rule(), strict: Stricter(Works), size: Size(Works, limit), +a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate, +best: Row, +rows: +List<Row>,
-    +K: Nat, +need: {needed(ask(a, p, c, s)) == K : Nat}, +e: Yes(wins(offer(choose(rows, K, best), K), lowest(~limit, K))),
-    serve: Served(Works, ask(a, p, c, s), choose(rows, K, best))) -> Certain(Works, ask(a, p, c, s)):
-  certain_go(Works, ask(a, p, c, s), choose(rows, K, best), lowest(~limit, needed(ask(a, p, c, s))),
-    ceil_pos(Nat.mul(1n+a, 40n), tick(p), {==}), serve, floor_holds(~limit, ~least, Works, a, p, c, s, size),
-    (%Equal.sym(Nat, needed(ask(a, p, c, s)), K, need) : Yes(wins(offer(choose(rows, K, best), _), lowest(~limit, _)))
-     e))
-
-# One smelter and two are certain, for every request that needs so many.
-law best_one:
+# A full print of 1 + j smelters is used ceil(K / (1 + j)) times if q needs K.
+law full_used:
   for +a: Nat
   for +p: Nat
   for +c: R.Rate
   for +s: R.Rate
-  for +need: {needed(ask(a, p, c, s)) == 1n : Nat}
-  for serve: Served(loose, ask(a, p, c, s), row(1n, 8n))
-  Certain(loose, ask(a, p, c, s))
+  for +j: Nat
+  for +t: Nat
+  {offer(row(1n+j, t), units(ask(a, p, c, s))) == Plan{t, ceil(needed(ask(a, p, c, s)), j)} : Plan}
 
-def best_one(a, p, c, s, need, serve):
-  certain_for(~tight, ~tight_least, loose, loose_strict(), tight_size(), a, p, c, s, row(1n, 8n), Nil{}, 1n, need, {==}, serve)
+def full_used(a, p, c, s, j, t):
+  +U = {units(ask(a, p, c, s)) : Nat}
+  %Equal.sym(Nat, needed(ask(a, p, c, s)), ceil(U, 9n), needed_units(a, p, c, s)) : {Plan{t, ceil(U, A.pred(Nat.mul(1n+j, 10n)))} == Plan{t, ceil(_, j)} : Plan}
+  %Equal.sym(Nat, ceil(U, A.pred(Nat.mul(1n+j, 10n))), ceil(ceil(U, 9n), j), ceil_twice(U, 9n, j, A.pred(Nat.mul(1n+j, 10n)), {==})) :
+    {Plan{t, _} == Plan{t, ceil(ceil(U, 9n), j)} : Plan}
+  {==}
 
-law best_two:
+# If q needs K smelters and a full print of the table reaches the limit at K,
+# the chosen print, which is no worse, is certain for q.
+law certain_for:
+  for ~limit: Nat -> Nat
+  for ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m)))
+  for -Works: Rule()
+  for size: Size(Works, limit)
   for +a: Nat
   for +p: Nat
   for +c: R.Rate
   for +s: R.Rate
-  for +need: {needed(ask(a, p, c, s)) == 2n : Nat}
-  for serve: Served(loose, ask(a, p, c, s), row(2n, 12n))
-  Certain(loose, ask(a, p, c, s))
+  for +best: Row
+  for +rows: +List<Row>
+  for +j: Nat
+  for +t: Nat
+  for i: Member(row(1n+j, t), best <> rows)
+  for +K: Nat
+  for +need: {needed(ask(a, p, c, s)) == K : Nat}
+  for +e: Yes(wins(Plan{t, ceil(K, j)}, lowest(~limit, K)))
+  for serve: Served(Works, ask(a, p, c, s), choose(rows, units(ask(a, p, c, s)), best))
+  Certain(Works, ask(a, p, c, s))
 
-def best_two(a, p, c, s, need, serve):
-  certain_for(~tight, ~tight_least, loose, loose_strict(), tight_size(), a, p, c, s, row(2n, 12n), Nil{}, 2n, need, {==}, serve)
+def reaches(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))),
+    -Works: Rule(), size: Size(Works, limit), +a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate, +best: Row, +rows: +List<Row>, +j: Nat, +t: Nat,
+    i: Member(row(1n+j, t), best <> rows), +K: Nat, +need: {needed(ask(a, p, c, s)) == K : Nat}, +e: Yes(wins(Plan{t, ceil(K, j)}, lowest(~limit, K)))) ->
+    Floor(Works, ask(a, p, c, s), offer(choose(rows, units(ask(a, p, c, s)), best), units(ask(a, p, c, s)))):
+  +q = {ask(a, p, c, s) : R.Request}
+  +low = {lowest(~limit, needed(ask(a, p, c, s))) : Plan}
+  +got = {offer(choose(rows, units(ask(a, p, c, s)), best), units(ask(a, p, c, s))) : Plan}
+  +one = {Plan{t, ceil(needed(ask(a, p, c, s)), j)} : Plan}
+  first = {(%full_used(a, p, c, s, j, t) : Beats(got, _); choose_any(units(ask(a, p, c, s)), best, rows, row(1n+j, t), i)) :
+    Beats(offer(choose(rows, units(ask(a, p, c, s)), best), units(ask(a, p, c, s))), Plan{t, ceil(needed(ask(a, p, c, s)), j)})}
+  next = {wins_true(one, low, (%Equal.sym(Nat, needed(ask(a, p, c, s)), K, need) : Yes(wins(Plan{t, ceil(_, j)}, lowest(~limit, _))); e)) :
+    Beats(Plan{t, ceil(needed(ask(a, p, c, s)), j)}, lowest(~limit, needed(ask(a, p, c, s))))}
+  +d => +n => pn => w => beats_trans(got, one, Plan{area(d), n}, first,
+    beats_trans(one, low, Plan{area(d), n}, next, rival(~limit, ~least, Works, a, p, c, s, size, d, n, pn, w)))
+
+def certain_for(limit, least, Works, size, a, p, c, s, best, rows, j, t, i, K, need, e, serve):
+  certain_row(Works, ask(a, p, c, s), choose(rows, units(ask(a, p, c, s)), best), units_pos(ask(a, p, c, s), {==}), serve,
+    reaches(~limit, ~least, Works, size, a, p, c, s, best, rows, j, t, i, K, need, e))
