@@ -24,8 +24,11 @@ vm.runInNewContext(readFileSync(join(root, 'gen/blueprint.js'), 'utf8'), { modul
 const { encode } = module_.exports;
 
 const SIDES = ['east', 'north', 'west', 'south'], D = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-const SIZE = { 'silicon-smelter': 2, conveyor: 1, 'titanium-conveyor': 1, 'power-node': 1 };
-const BELTS = ['conveyor', 'titanium-conveyor'];
+const SIZE = { 'silicon-smelter': 2, conveyor: 1, 'titanium-conveyor': 1, 'armored-conveyor': 1, 'plastanium-conveyor': 1, junction: 1,
+  'bridge-conveyor': 1, 'phase-conveyor': 1, sorter: 1, 'inverted-sorter': 1, router: 1, distributor: 2, 'overflow-gate': 1,
+  'underflow-gate': 1, unloader: 1, 'mass-driver': 3, 'power-node': 1 };
+const ITEMS = { sand: 4, coal: 5, silicon: 9 };
+const BELTS = ['conveyor', 'titanium-conveyor', 'armored-conveyor'];
 const SHIFT = 8; // room for the test's blocks left of and below the design
 const key = (x, y) => x + ',' + y;
 const step = ([x, y], dir, n = 1) => [x + D[dir][0] * n, y + D[dir][1] * n];
@@ -112,14 +115,14 @@ function sourceTile({ at, reserved }, [nx, ny]) {
 async function schematic(design, tiles) {
   const moved = tiles.map(t => ({
     block: t.block, x: t.x + SHIFT, y: t.y + SHIFT, rot: t.rot, size: SIZE[t.block] || 1,
-    config: t.links ? { links: t.links.map(([x, y]) => [x - t.x, y - t.y]) } : null
+    config: t.item ? { item: t.item } : t.to ? { point: [t.to[0] - t.x, t.to[1] - t.y] } : t.links ? { links: t.links.map(([x, y]) => [x - t.x, y - t.y]) } : null
   }));
   const lay = {
     tiles: moved,
     width: Math.max(...moved.map(t => t.x + t.size)) + SHIFT,
     height: Math.max(...moved.map(t => t.y + t.size)) + SHIFT
   };
-  return Buffer.from(await encode(lay, { name: design.name, description: '' }, {}, deflateSync));
+  return Buffer.from(await encode(lay, { name: design.name, description: '' }, ITEMS, deflateSync));
 }
 
 function ports(design, inlets, node) {

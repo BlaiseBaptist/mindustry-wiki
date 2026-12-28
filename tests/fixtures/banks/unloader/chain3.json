@@ -1,0 +1,153 @@
+{
+ "name": "unloader chain of 3",
+ "tiles": [
+  {
+   "block": "silicon-smelter",
+   "x": 1,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 2,
+   "y": 2,
+   "rot": 1
+  },
+  {
+   "block": "unloader",
+   "x": 3,
+   "y": 0,
+   "rot": 0,
+   "item": "coal"
+  },
+  {
+   "block": "unloader",
+   "x": 3,
+   "y": 1,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "power-node",
+   "x": 3,
+   "y": 2,
+   "rot": 0,
+   "links": [
+    [
+     1,
+     0
+    ],
+    [
+     4,
+     0
+    ]
+   ]
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 4,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 5,
+   "y": 2,
+   "rot": 1
+  },
+  {
+   "block": "unloader",
+   "x": 6,
+   "y": 0,
+   "rot": 0,
+   "item": "coal"
+  },
+  {
+   "block": "unloader",
+   "x": 6,
+   "y": 1,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "power-node",
+   "x": 6,
+   "y": 2,
+   "rot": 0,
+   "links": [
+    [
+     4,
+     0
+    ],
+    [
+     7,
+     0
+    ]
+   ]
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 7,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 8,
+   "y": 2,
+   "rot": 1
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 0,
+   "y": 1,
+   "rot": 0
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 0,
+   "y": 0,
+   "from": "west",
+   "rate": 4.5
+  },
+  {
+   "item": "sand",
+   "x": 0,
+   "y": 1,
+   "from": "west",
+   "rate": 9
+  }
+ ],
+ "outlets": [
+  {
+   "x": 2,
+   "y": 2,
+   "side": "north"
+  },
+  {
+   "x": 5,
+   "y": 2,
+   "side": "north"
+  },
+  {
+   "x": 8,
+   "y": 2,
+   "side": "north"
+  }
+ ],
+ "nodes": [
+  [
+   3,
+   2
+  ]
+ ],
+ "want": 4.5
+}
