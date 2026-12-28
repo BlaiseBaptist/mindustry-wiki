@@ -1,0 +1,122 @@
+{
+ "name": "k1 4x2",
+ "status": "untested",
+ "print": {
+  "x": 9,
+  "y": 9,
+  "width": 4,
+  "height": 2,
+  "area": 8,
+  "cost": 73,
+  "drawing": [
+   "AA4<",
+   "AAvN"
+  ],
+  "ports": [
+   {
+    "item": "coal",
+    "x": 11,
+    "y": 10,
+    "from": "north",
+    "rate": 1.5
+   },
+   {
+    "item": "sand",
+    "x": 12,
+    "y": 10,
+    "from": "north",
+    "rate": 3
+   }
+  ]
+ },
+ "tiles": [
+  {
+   "block": "silicon-smelter",
+   "x": 9,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 11,
+   "y": 9,
+   "rot": 3
+  },
+  {
+   "block": "power-node",
+   "x": 12,
+   "y": 9,
+   "rot": 0,
+   "links": [
+    [
+     9,
+     9
+    ]
+   ]
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 11,
+   "y": 10,
+   "rot": 0,
+   "item": "coal"
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 12,
+   "y": 10,
+   "rot": 2
+  },
+  {
+   "block": "conveyor",
+   "x": 11,
+   "y": 11,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 12,
+   "y": 11,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 11,
+   "y": 8,
+   "rot": 3,
+   "outside": true
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 11,
+   "y": 11,
+   "from": "north",
+   "rate": 1.5
+  },
+  {
+   "item": "sand",
+   "x": 12,
+   "y": 11,
+   "from": "north",
+   "rate": 3
+  }
+ ],
+ "outlets": [
+  {
+   "x": 11,
+   "y": 8,
+   "side": "south"
+  }
+ ],
+ "nodes": [
+  [
+   12,
+   9
+  ]
+ ],
+ "want": 1.5
+}
