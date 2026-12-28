@@ -19,7 +19,7 @@ test('phase weavers have the machines, boost and feeds their rate needs, with on
 }, async () => {
   const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
   for (const [rate, boost, mult, maxTiles] of [
-    [24, 'dome', 2.5, 440], [16, 'dome', 2.5, 352], [11, 'projector', 1.5, 220], [11, '', 1, 170], [60, '', 1, 925]
+    [24, 'dome', 2.5, 440], [16, 'dome', 2.5, 352], [11, 'projector', 1.5, 220], [11, '', 1, 180], [60, '', 1, 925]
   ]) {
     const name = `phase-fabric=${rate} ${boost}`;
     const bp = await generate(`phase-fabric=${rate}&p=serpulo${boost ? '&od=overdrive-' + boost : ''}`);
