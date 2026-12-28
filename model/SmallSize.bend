@@ -594,20 +594,488 @@ def left_30() -> +List<S.Drawing>:
   [S.Drawing{[S.Cell{1n, 1n}, S.Cell{3n, 1n}, S.Cell{5n, 1n}, S.Cell{1n, 4n}, S.Cell{3n, 4n}, S.Cell{5n, 4n}]},
     S.Drawing{[S.Cell{1n, 1n}, S.Cell{4n, 1n}, S.Cell{1n, 3n}, S.Cell{4n, 3n}, S.Cell{1n, 5n}, S.Cell{4n, 5n}]}]
 
+# ---- One box at a time ----
+
+# Each {==} below goes through one box, or through the ways in which the first
+# smelter stands on some of its cells, so that none needs much of the kernel's fuel.
+def box_scan(+w: Nat, +h: Nat, +k: Nat, +flow: Bool, +spare: +List<S.Drawing>) -> Bool:
+  S.scan(S.cells(A.pred(w), A.pred(h)), k, flow, w, h, spare, Nil{})
+
+# The first smelter stands on one of the first m cells.
+def starts(m: Nat, cs: +List<S.Cell>, +k: Nat, +flow: Bool, +w: Nat, +h: Nat, +spare: +List<S.Drawing>) -> Bool:
+  match m cs:
+    case 0n _:
+      True{}
+    case 1n+p Nil{}:
+      True{}
+    case 1n+p Con{+c, +r}:
+      S.scan(r, k, flow, w, h, spare, [c]) && starts(p, r, k, flow, w, h, spare)
+
+def drop(m: Nat, cs: +List<S.Cell>) -> +List<S.Cell>:
+  match m cs:
+    case 0n cs:
+      cs
+    case 1n+p Nil{}:
+      Nil{}
+    case 1n+p Con{c, r}:
+      drop(p, r)
+
+def first_join(m: Nat, cs: +List<S.Cell>, +k: Nat, +flow: Bool, +w: Nat, +h: Nat, +spare: +List<S.Drawing>, +x: S.Yes(starts(m, cs, k, flow, w, h, spare)),
+    y: S.Yes(S.scan(drop(m, cs), k, flow, w, h, spare, Nil{}))) -> S.Yes(S.scan(cs, k, flow, w, h, spare, Nil{})):
+  match m cs:
+    case 0n cs:
+      y
+    case 1n+p Nil{}:
+      y
+    case 1n+p Con{+c, +r}:
+      +a = {S.scan(r, k, flow, w, h, spare, [c]) : Bool}
+      +b = {S.scan(r, k, flow, w, h, spare, Nil{}) : Bool}
+      PF.or_r(Bool.not(Nat.is_le(k, Nat.add(1n+S.len(r), 0n))), b && a,
+        Pl.and_i(b, a, first_join(p, r, k, flow, w, h, spare, Pl.and_r(a, starts(p, r, k, flow, w, h, spare), x), y),
+          Pl.and_l(a, starts(p, r, k, flow, w, h, spare), x)))
+
+# These laws are stated for any box, so that the kernel does not go through the
+# scan again to compare two ways of writing it.
+def box_first(+m: Nat, +w: Nat, +h: Nat, +k: Nat, +flow: Bool, +spare: +List<S.Drawing>, +x: S.Yes(starts(m, S.cells(A.pred(w), A.pred(h)), k, flow, w, h, spare)),
+    y: S.Yes(S.scan(drop(m, S.cells(A.pred(w), A.pred(h))), k, flow, w, h, spare, Nil{}))) -> S.Yes(box_scan(w, h, k, flow, spare)):
+  first_join(m, S.cells(A.pred(w), A.pred(h)), k, flow, w, h, spare, x, y)
+
+# All these boxes are gone through.
+def each_box(ks: +List<S.Cell>, +k: Nat, +flow: Bool, +spare: +List<S.Drawing>) -> Bool:
+  match ks:
+    case Nil{}:
+      True{}
+    case Con{S.Cell{+w, +h}, r}:
+      box_scan(w, h, k, flow, spare) && each_box(r, k, flow, spare)
+
+def add_box(+w: Nat, +h: Nat, +r: +List<S.Cell>, +k: Nat, +flow: Bool, +spare: +List<S.Drawing>, x: S.Yes(box_scan(w, h, k, flow, spare)), y: S.Yes(each_box(r, k, flow, spare))) ->
+    S.Yes(each_box(S.Cell{w, h} <> r, k, flow, spare)):
+  Pl.and_i(box_scan(w, h, k, flow, spare), each_box(r, k, flow, spare), x, y)
+
+def box_of(b: S.Cell, +k: Nat, +flow: Bool, +spare: +List<S.Drawing>) -> Bool:
+  match b:
+    case S.Cell{+w, +h}:
+      box_scan(w, h, k, flow, spare)
+
+def each_at(ks: +List<S.Cell>, +k: Nat, +flow: Bool, +spare: +List<S.Drawing>, +w: Nat, +h: Nat, i: S.Yes(S.has(ks, S.Cell{w, h})), +y: S.Yes(each_box(ks, k, flow, spare))) ->
+    S.Yes(box_scan(w, h, k, flow, spare)):
+  match ks:
+    case Nil{}:
+      Empty.absurd(S.Yes(box_scan(w, h, k, flow, spare)), A.false_true(i))
+    case Con{S.Cell{+a, +b}, +r}:
+      S.either(S.same(S.Cell{a, b}, S.Cell{w, h}), S.has(r, S.Cell{w, h}), S.Yes(box_scan(w, h, k, flow, spare)), i,
+        e => (%S.same_eq(S.Cell{a, b}, S.Cell{w, h}, e) : S.Yes(box_of(_, k, flow, spare)) Pl.and_l(box_scan(a, b, k, flow, spare), each_box(r, k, flow, spare), y)),
+        e => each_at(r, k, flow, spare, w, h, e, Pl.and_r(box_scan(a, b, k, flow, spare), each_box(r, k, flow, spare), y)))
+
+# Every box of one of the areas is in ks.
+def covered(bs: +List<S.Cell>, +areas: +List<Nat>, +ks: +List<S.Cell>) -> Bool:
+  match bs:
+    case Nil{}:
+      True{}
+    case Con{S.Cell{+w, +h}, r}:
+      (Bool.not(B.has_nat(areas, Nat.mul(w, h))) || S.has(ks, S.Cell{w, h})) && covered(r, areas, ks)
+
+def either_box(b: Bool, -c: Bool, -d: Bool, y: S.Yes(Bool.not(b) || c), f: S.Yes(c) -> S.Yes(d)) -> S.Yes(Bool.not(b) || d):
+  match b:
+    case True{}:
+      f(y)
+    case False{}:
+      {==}
+
+def boxes_from(bs: +List<S.Cell>, +areas: +List<Nat>, +k: Nat, +flow: Bool, +spare: +List<S.Drawing>, +ks: +List<S.Cell>, +c: S.Yes(covered(bs, areas, ks)),
+    +y: S.Yes(each_box(ks, k, flow, spare))) -> S.Yes(S.boxes(bs, areas, k, flow, spare)):
+  match bs:
+    case Nil{}:
+      {==}
+    case Con{S.Cell{+w, +h}, +r}:
+      +n = {B.has_nat(areas, Nat.mul(w, h)) : Bool}
+      +i = {S.has(ks, S.Cell{w, h}) : Bool}
+      Pl.and_i(Bool.not(n) || box_scan(w, h, k, flow, spare), S.boxes(r, areas, k, flow, spare),
+        either_box(n, i, box_scan(w, h, k, flow, spare), Pl.and_l(Bool.not(n) || i, covered(r, areas, ks), c), e => each_at(ks, k, flow, spare, w, h, e, y)),
+        boxes_from(r, areas, k, flow, spare, ks, Pl.and_r(Bool.not(n) || i, covered(r, areas, ks), c), y))
+
+def clean_from(+top: Nat, +k: Nat, +flow: Bool, +areas: +List<Nat>, +spare: +List<S.Drawing>, +ks: +List<S.Cell>, +c: S.Yes(covered(S.cells(top, top), areas, ks)),
+    +y: S.Yes(each_box(ks, k, flow, spare))) -> S.Clean(top, k, flow, areas, spare):
+  boxes_from(S.cells(top, top), areas, k, flow, spare, ks, c, y)
+
+def cover_27() -> S.Yes(covered(S.cells(19n, 19n), S.upto(5n, 27n), [S.Cell{3n, 9n}, S.Cell{9n, 3n}, S.Cell{2n, 14n}, S.Cell{4n, 7n}, S.Cell{7n, 4n}, S.Cell{14n, 2n}, S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}])):
+  {==}
+
+def cover_31() -> S.Yes(covered(S.cells(19n, 19n), S.upto(5n, 31n), [S.Cell{2n, 16n}, S.Cell{4n, 8n}, S.Cell{8n, 4n}, S.Cell{16n, 2n}, S.Cell{3n, 11n}, S.Cell{11n, 3n}, S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}])):
+  {==}
+
+def seen_6_3x9() -> S.Yes(box_scan(3n, 9n, 6n, True{}, left_30())):
+  {==}
+
+def seen_6_9x3() -> S.Yes(box_scan(9n, 3n, 6n, True{}, left_30())):
+  {==}
+
+def seen_6_2x14() -> S.Yes(box_scan(2n, 14n, 6n, True{}, left_30())):
+  {==}
+
+def seen_6_4x7() -> S.Yes(box_scan(4n, 7n, 6n, True{}, left_30())):
+  {==}
+
+def seen_6_7x4() -> S.Yes(box_scan(7n, 4n, 6n, True{}, left_30())):
+  {==}
+
+def seen_6_14x2() -> S.Yes(box_scan(14n, 2n, 6n, True{}, left_30())):
+  {==}
+
+def seen_6_2x15_1() -> S.Yes(starts(1n, S.cells(A.pred(2n), A.pred(15n)), 6n, True{}, 2n, 15n, left_30())):
+  {==}
+
+def seen_6_2x15_2() -> S.Yes(S.scan(drop(1n, S.cells(A.pred(2n), A.pred(15n))), 6n, True{}, 2n, 15n, left_30(), Nil{})):
+  {==}
+
+def seen_6_2x15() -> S.Yes(box_scan(2n, 15n, 6n, True{}, left_30())):
+  box_first(1n, 2n, 15n, 6n, True{}, left_30(), seen_6_2x15_1(),
+    seen_6_2x15_2())
+
+def seen_6_3x10() -> S.Yes(box_scan(3n, 10n, 6n, True{}, left_30())):
+  {==}
+
+def seen_6_5x6_1() -> S.Yes(starts(1n, S.cells(A.pred(5n), A.pred(6n)), 6n, True{}, 5n, 6n, left_30())):
+  {==}
+
+def seen_6_5x6_2() -> S.Yes(S.scan(drop(1n, S.cells(A.pred(5n), A.pred(6n))), 6n, True{}, 5n, 6n, left_30(), Nil{})):
+  {==}
+
+def seen_6_5x6() -> S.Yes(box_scan(5n, 6n, 6n, True{}, left_30())):
+  box_first(1n, 5n, 6n, 6n, True{}, left_30(), seen_6_5x6_1(),
+    seen_6_5x6_2())
+
+def seen_6_6x5_1() -> S.Yes(starts(2n, S.cells(A.pred(6n), A.pred(5n)), 6n, True{}, 6n, 5n, left_30())):
+  {==}
+
+def seen_6_6x5_2() -> S.Yes(S.scan(drop(2n, S.cells(A.pred(6n), A.pred(5n))), 6n, True{}, 6n, 5n, left_30(), Nil{})):
+  {==}
+
+def seen_6_6x5() -> S.Yes(box_scan(6n, 5n, 6n, True{}, left_30())):
+  box_first(2n, 6n, 5n, 6n, True{}, left_30(), seen_6_6x5_1(),
+    seen_6_6x5_2())
+
+def seen_6_10x3() -> S.Yes(box_scan(10n, 3n, 6n, True{}, left_30())):
+  {==}
+
+def seen_6_15x2_1() -> S.Yes(starts(1n, S.cells(A.pred(15n), A.pred(2n)), 6n, True{}, 15n, 2n, left_30())):
+  {==}
+
+def seen_6_15x2_2() -> S.Yes(S.scan(drop(1n, S.cells(A.pred(15n), A.pred(2n))), 6n, True{}, 15n, 2n, left_30(), Nil{})):
+  {==}
+
+def seen_6_15x2() -> S.Yes(box_scan(15n, 2n, 6n, True{}, left_30())):
+  box_first(1n, 15n, 2n, 6n, True{}, left_30(), seen_6_15x2_1(),
+    seen_6_15x2_2())
+
 def seen_6() -> S.Clean(19n, 6n, True{}, S.upto(5n, 27n), left_30()):
+  clean_from(19n, 6n, True{}, S.upto(5n, 27n), left_30(), [S.Cell{3n, 9n}, S.Cell{9n, 3n}, S.Cell{2n, 14n}, S.Cell{4n, 7n}, S.Cell{7n, 4n}, S.Cell{14n, 2n}, S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], cover_27(),
+    add_box(3n, 9n, [S.Cell{9n, 3n}, S.Cell{2n, 14n}, S.Cell{4n, 7n}, S.Cell{7n, 4n}, S.Cell{14n, 2n}, S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 6n, True{}, left_30(), seen_6_3x9(),
+      add_box(9n, 3n, [S.Cell{2n, 14n}, S.Cell{4n, 7n}, S.Cell{7n, 4n}, S.Cell{14n, 2n}, S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 6n, True{}, left_30(), seen_6_9x3(),
+      add_box(2n, 14n, [S.Cell{4n, 7n}, S.Cell{7n, 4n}, S.Cell{14n, 2n}, S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 6n, True{}, left_30(), seen_6_2x14(),
+      add_box(4n, 7n, [S.Cell{7n, 4n}, S.Cell{14n, 2n}, S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 6n, True{}, left_30(), seen_6_4x7(),
+      add_box(7n, 4n, [S.Cell{14n, 2n}, S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 6n, True{}, left_30(), seen_6_7x4(),
+      add_box(14n, 2n, [S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 6n, True{}, left_30(), seen_6_14x2(),
+      add_box(2n, 15n, [S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 6n, True{}, left_30(), seen_6_2x15(),
+      add_box(3n, 10n, [S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 6n, True{}, left_30(), seen_6_3x10(),
+      add_box(5n, 6n, [S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 6n, True{}, left_30(), seen_6_5x6(),
+      add_box(6n, 5n, [S.Cell{10n, 3n}, S.Cell{15n, 2n}], 6n, True{}, left_30(), seen_6_6x5(),
+      add_box(10n, 3n, [S.Cell{15n, 2n}], 6n, True{}, left_30(), seen_6_10x3(),
+      add_box(15n, 2n, Nil{}, 6n, True{}, left_30(), seen_6_15x2(),
+      {==})))))))))))))
+
+def seen_6_more_3x9() -> S.Yes(box_scan(3n, 9n, 7n, False{}, Nil{})):
+  {==}
+
+def seen_6_more_9x3() -> S.Yes(box_scan(9n, 3n, 7n, False{}, Nil{})):
+  {==}
+
+def seen_6_more_2x14() -> S.Yes(box_scan(2n, 14n, 7n, False{}, Nil{})):
+  {==}
+
+def seen_6_more_4x7() -> S.Yes(box_scan(4n, 7n, 7n, False{}, Nil{})):
+  {==}
+
+def seen_6_more_7x4() -> S.Yes(box_scan(7n, 4n, 7n, False{}, Nil{})):
+  {==}
+
+def seen_6_more_14x2() -> S.Yes(box_scan(14n, 2n, 7n, False{}, Nil{})):
+  {==}
+
+def seen_6_more_2x15() -> S.Yes(box_scan(2n, 15n, 7n, False{}, Nil{})):
+  {==}
+
+def seen_6_more_3x10() -> S.Yes(box_scan(3n, 10n, 7n, False{}, Nil{})):
+  {==}
+
+def seen_6_more_5x6() -> S.Yes(box_scan(5n, 6n, 7n, False{}, Nil{})):
+  {==}
+
+def seen_6_more_6x5() -> S.Yes(box_scan(6n, 5n, 7n, False{}, Nil{})):
+  {==}
+
+def seen_6_more_10x3() -> S.Yes(box_scan(10n, 3n, 7n, False{}, Nil{})):
+  {==}
+
+def seen_6_more_15x2() -> S.Yes(box_scan(15n, 2n, 7n, False{}, Nil{})):
   {==}
 
 def seen_6_more() -> S.Clean(19n, 7n, False{}, S.upto(5n, 27n), Nil{}):
-  {==}
+  clean_from(19n, 7n, False{}, S.upto(5n, 27n), Nil{}, [S.Cell{3n, 9n}, S.Cell{9n, 3n}, S.Cell{2n, 14n}, S.Cell{4n, 7n}, S.Cell{7n, 4n}, S.Cell{14n, 2n}, S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], cover_27(),
+    add_box(3n, 9n, [S.Cell{9n, 3n}, S.Cell{2n, 14n}, S.Cell{4n, 7n}, S.Cell{7n, 4n}, S.Cell{14n, 2n}, S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 7n, False{}, Nil{}, seen_6_more_3x9(),
+      add_box(9n, 3n, [S.Cell{2n, 14n}, S.Cell{4n, 7n}, S.Cell{7n, 4n}, S.Cell{14n, 2n}, S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 7n, False{}, Nil{}, seen_6_more_9x3(),
+      add_box(2n, 14n, [S.Cell{4n, 7n}, S.Cell{7n, 4n}, S.Cell{14n, 2n}, S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 7n, False{}, Nil{}, seen_6_more_2x14(),
+      add_box(4n, 7n, [S.Cell{7n, 4n}, S.Cell{14n, 2n}, S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 7n, False{}, Nil{}, seen_6_more_4x7(),
+      add_box(7n, 4n, [S.Cell{14n, 2n}, S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 7n, False{}, Nil{}, seen_6_more_7x4(),
+      add_box(14n, 2n, [S.Cell{2n, 15n}, S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 7n, False{}, Nil{}, seen_6_more_14x2(),
+      add_box(2n, 15n, [S.Cell{3n, 10n}, S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 7n, False{}, Nil{}, seen_6_more_2x15(),
+      add_box(3n, 10n, [S.Cell{5n, 6n}, S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 7n, False{}, Nil{}, seen_6_more_3x10(),
+      add_box(5n, 6n, [S.Cell{6n, 5n}, S.Cell{10n, 3n}, S.Cell{15n, 2n}], 7n, False{}, Nil{}, seen_6_more_5x6(),
+      add_box(6n, 5n, [S.Cell{10n, 3n}, S.Cell{15n, 2n}], 7n, False{}, Nil{}, seen_6_more_6x5(),
+      add_box(10n, 3n, [S.Cell{15n, 2n}], 7n, False{}, Nil{}, seen_6_more_10x3(),
+      add_box(15n, 2n, Nil{}, 7n, False{}, Nil{}, seen_6_more_15x2(),
+      {==})))))))))))))
 
 def seen_6_left() -> S.Yes(shut_all(S.cells(19n, 19n), S.upto(5n, 27n), left_30())):
   {==}
 
-def seen_7() -> S.Clean(19n, 7n, True{}, S.upto(5n, 31n), Nil{}):
+def seen_7_2x16_1() -> S.Yes(starts(1n, S.cells(A.pred(2n), A.pred(16n)), 7n, True{}, 2n, 16n, Nil{})):
   {==}
 
-def seen_7_more() -> S.Clean(19n, 8n, False{}, S.upto(5n, 31n), Nil{}):
+def seen_7_2x16_2() -> S.Yes(S.scan(drop(1n, S.cells(A.pred(2n), A.pred(16n))), 7n, True{}, 2n, 16n, Nil{}, Nil{})):
   {==}
+
+def seen_7_2x16() -> S.Yes(box_scan(2n, 16n, 7n, True{}, Nil{})):
+  box_first(1n, 2n, 16n, 7n, True{}, Nil{}, seen_7_2x16_1(),
+    seen_7_2x16_2())
+
+def seen_7_4x8_1() -> S.Yes(starts(1n, S.cells(A.pred(4n), A.pred(8n)), 7n, True{}, 4n, 8n, Nil{})):
+  {==}
+
+def seen_7_4x8_2() -> S.Yes(starts(5n, drop(1n, S.cells(A.pred(4n), A.pred(8n))), 7n, True{}, 4n, 8n, Nil{})):
+  {==}
+
+def seen_7_4x8_3() -> S.Yes(S.scan(drop(5n, drop(1n, S.cells(A.pred(4n), A.pred(8n)))), 7n, True{}, 4n, 8n, Nil{}, Nil{})):
+  {==}
+
+def seen_7_4x8() -> S.Yes(box_scan(4n, 8n, 7n, True{}, Nil{})):
+  box_first(1n, 4n, 8n, 7n, True{}, Nil{}, seen_7_4x8_1(),
+    first_join(5n, drop(1n, S.cells(A.pred(4n), A.pred(8n))), 7n, True{}, 4n, 8n, Nil{}, seen_7_4x8_2(),
+    seen_7_4x8_3()))
+
+def seen_7_8x4_1() -> S.Yes(starts(1n, S.cells(A.pred(8n), A.pred(4n)), 7n, True{}, 8n, 4n, Nil{})):
+  {==}
+
+def seen_7_8x4_2() -> S.Yes(starts(7n, drop(1n, S.cells(A.pred(8n), A.pred(4n))), 7n, True{}, 8n, 4n, Nil{})):
+  {==}
+
+def seen_7_8x4_3() -> S.Yes(S.scan(drop(7n, drop(1n, S.cells(A.pred(8n), A.pred(4n)))), 7n, True{}, 8n, 4n, Nil{}, Nil{})):
+  {==}
+
+def seen_7_8x4() -> S.Yes(box_scan(8n, 4n, 7n, True{}, Nil{})):
+  box_first(1n, 8n, 4n, 7n, True{}, Nil{}, seen_7_8x4_1(),
+    first_join(7n, drop(1n, S.cells(A.pred(8n), A.pred(4n))), 7n, True{}, 8n, 4n, Nil{}, seen_7_8x4_2(),
+    seen_7_8x4_3()))
+
+def seen_7_16x2_1() -> S.Yes(starts(1n, S.cells(A.pred(16n), A.pred(2n)), 7n, True{}, 16n, 2n, Nil{})):
+  {==}
+
+def seen_7_16x2_2() -> S.Yes(S.scan(drop(1n, S.cells(A.pred(16n), A.pred(2n))), 7n, True{}, 16n, 2n, Nil{}, Nil{})):
+  {==}
+
+def seen_7_16x2() -> S.Yes(box_scan(16n, 2n, 7n, True{}, Nil{})):
+  box_first(1n, 16n, 2n, 7n, True{}, Nil{}, seen_7_16x2_1(),
+    seen_7_16x2_2())
+
+def seen_7_3x11() -> S.Yes(box_scan(3n, 11n, 7n, True{}, Nil{})):
+  {==}
+
+def seen_7_11x3_1() -> S.Yes(starts(3n, S.cells(A.pred(11n), A.pred(3n)), 7n, True{}, 11n, 3n, Nil{})):
+  {==}
+
+def seen_7_11x3_2() -> S.Yes(S.scan(drop(3n, S.cells(A.pred(11n), A.pred(3n))), 7n, True{}, 11n, 3n, Nil{}, Nil{})):
+  {==}
+
+def seen_7_11x3() -> S.Yes(box_scan(11n, 3n, 7n, True{}, Nil{})):
+  box_first(3n, 11n, 3n, 7n, True{}, Nil{}, seen_7_11x3_1(),
+    seen_7_11x3_2())
+
+def seen_7_2x17_1() -> S.Yes(starts(1n, S.cells(A.pred(2n), A.pred(17n)), 7n, True{}, 2n, 17n, Nil{})):
+  {==}
+
+def seen_7_2x17_2() -> S.Yes(starts(1n, drop(1n, S.cells(A.pred(2n), A.pred(17n))), 7n, True{}, 2n, 17n, Nil{})):
+  {==}
+
+def seen_7_2x17_3() -> S.Yes(S.scan(drop(1n, drop(1n, S.cells(A.pred(2n), A.pred(17n)))), 7n, True{}, 2n, 17n, Nil{}, Nil{})):
+  {==}
+
+def seen_7_2x17() -> S.Yes(box_scan(2n, 17n, 7n, True{}, Nil{})):
+  box_first(1n, 2n, 17n, 7n, True{}, Nil{}, seen_7_2x17_1(),
+    first_join(1n, drop(1n, S.cells(A.pred(2n), A.pred(17n))), 7n, True{}, 2n, 17n, Nil{}, seen_7_2x17_2(),
+    seen_7_2x17_3()))
+
+def seen_7_17x2_1() -> S.Yes(starts(1n, S.cells(A.pred(17n), A.pred(2n)), 7n, True{}, 17n, 2n, Nil{})):
+  {==}
+
+def seen_7_17x2_2() -> S.Yes(starts(1n, drop(1n, S.cells(A.pred(17n), A.pred(2n))), 7n, True{}, 17n, 2n, Nil{})):
+  {==}
+
+def seen_7_17x2_3() -> S.Yes(S.scan(drop(1n, drop(1n, S.cells(A.pred(17n), A.pred(2n)))), 7n, True{}, 17n, 2n, Nil{}, Nil{})):
+  {==}
+
+def seen_7_17x2() -> S.Yes(box_scan(17n, 2n, 7n, True{}, Nil{})):
+  box_first(1n, 17n, 2n, 7n, True{}, Nil{}, seen_7_17x2_1(),
+    first_join(1n, drop(1n, S.cells(A.pred(17n), A.pred(2n))), 7n, True{}, 17n, 2n, Nil{}, seen_7_17x2_2(),
+    seen_7_17x2_3()))
+
+def seen_7_5x7_1() -> S.Yes(starts(1n, S.cells(A.pred(5n), A.pred(7n)), 7n, True{}, 5n, 7n, Nil{})):
+  {==}
+
+def seen_7_5x7_2() -> S.Yes(starts(1n, drop(1n, S.cells(A.pred(5n), A.pred(7n))), 7n, True{}, 5n, 7n, Nil{})):
+  {==}
+
+def seen_7_5x7_3() -> S.Yes(starts(1n, drop(1n, drop(1n, S.cells(A.pred(5n), A.pred(7n)))), 7n, True{}, 5n, 7n, Nil{})):
+  {==}
+
+def seen_7_5x7_4() -> S.Yes(starts(2n, drop(1n, drop(1n, drop(1n, S.cells(A.pred(5n), A.pred(7n))))), 7n, True{}, 5n, 7n, Nil{})):
+  {==}
+
+def seen_7_5x7_5() -> S.Yes(S.scan(drop(2n, drop(1n, drop(1n, drop(1n, S.cells(A.pred(5n), A.pred(7n)))))), 7n, True{}, 5n, 7n, Nil{}, Nil{})):
+  {==}
+
+def seen_7_5x7() -> S.Yes(box_scan(5n, 7n, 7n, True{}, Nil{})):
+  box_first(1n, 5n, 7n, 7n, True{}, Nil{}, seen_7_5x7_1(),
+    first_join(1n, drop(1n, S.cells(A.pred(5n), A.pred(7n))), 7n, True{}, 5n, 7n, Nil{}, seen_7_5x7_2(),
+    first_join(1n, drop(1n, drop(1n, S.cells(A.pred(5n), A.pred(7n)))), 7n, True{}, 5n, 7n, Nil{}, seen_7_5x7_3(),
+    first_join(2n, drop(1n, drop(1n, drop(1n, S.cells(A.pred(5n), A.pred(7n))))), 7n, True{}, 5n, 7n, Nil{}, seen_7_5x7_4(),
+    seen_7_5x7_5()))))
+
+def seen_7_7x5_1() -> S.Yes(starts(1n, S.cells(A.pred(7n), A.pred(5n)), 7n, True{}, 7n, 5n, Nil{})):
+  {==}
+
+def seen_7_7x5_2() -> S.Yes(starts(1n, drop(1n, S.cells(A.pred(7n), A.pred(5n))), 7n, True{}, 7n, 5n, Nil{})):
+  {==}
+
+def seen_7_7x5_3() -> S.Yes(starts(1n, drop(1n, drop(1n, S.cells(A.pred(7n), A.pred(5n)))), 7n, True{}, 7n, 5n, Nil{})):
+  {==}
+
+def seen_7_7x5_4() -> S.Yes(starts(2n, drop(1n, drop(1n, drop(1n, S.cells(A.pred(7n), A.pred(5n))))), 7n, True{}, 7n, 5n, Nil{})):
+  {==}
+
+def seen_7_7x5_5() -> S.Yes(S.scan(drop(2n, drop(1n, drop(1n, drop(1n, S.cells(A.pred(7n), A.pred(5n)))))), 7n, True{}, 7n, 5n, Nil{}, Nil{})):
+  {==}
+
+def seen_7_7x5() -> S.Yes(box_scan(7n, 5n, 7n, True{}, Nil{})):
+  box_first(1n, 7n, 5n, 7n, True{}, Nil{}, seen_7_7x5_1(),
+    first_join(1n, drop(1n, S.cells(A.pred(7n), A.pred(5n))), 7n, True{}, 7n, 5n, Nil{}, seen_7_7x5_2(),
+    first_join(1n, drop(1n, drop(1n, S.cells(A.pred(7n), A.pred(5n)))), 7n, True{}, 7n, 5n, Nil{}, seen_7_7x5_3(),
+    first_join(2n, drop(1n, drop(1n, drop(1n, S.cells(A.pred(7n), A.pred(5n))))), 7n, True{}, 7n, 5n, Nil{}, seen_7_7x5_4(),
+    seen_7_7x5_5()))))
+
+def seen_7() -> S.Clean(19n, 7n, True{}, S.upto(5n, 31n), Nil{}):
+  clean_from(19n, 7n, True{}, S.upto(5n, 31n), Nil{}, [S.Cell{2n, 16n}, S.Cell{4n, 8n}, S.Cell{8n, 4n}, S.Cell{16n, 2n}, S.Cell{3n, 11n}, S.Cell{11n, 3n}, S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], cover_31(),
+    add_box(2n, 16n, [S.Cell{4n, 8n}, S.Cell{8n, 4n}, S.Cell{16n, 2n}, S.Cell{3n, 11n}, S.Cell{11n, 3n}, S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 7n, True{}, Nil{}, seen_7_2x16(),
+      add_box(4n, 8n, [S.Cell{8n, 4n}, S.Cell{16n, 2n}, S.Cell{3n, 11n}, S.Cell{11n, 3n}, S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 7n, True{}, Nil{}, seen_7_4x8(),
+      add_box(8n, 4n, [S.Cell{16n, 2n}, S.Cell{3n, 11n}, S.Cell{11n, 3n}, S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 7n, True{}, Nil{}, seen_7_8x4(),
+      add_box(16n, 2n, [S.Cell{3n, 11n}, S.Cell{11n, 3n}, S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 7n, True{}, Nil{}, seen_7_16x2(),
+      add_box(3n, 11n, [S.Cell{11n, 3n}, S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 7n, True{}, Nil{}, seen_7_3x11(),
+      add_box(11n, 3n, [S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 7n, True{}, Nil{}, seen_7_11x3(),
+      add_box(2n, 17n, [S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 7n, True{}, Nil{}, seen_7_2x17(),
+      add_box(17n, 2n, [S.Cell{5n, 7n}, S.Cell{7n, 5n}], 7n, True{}, Nil{}, seen_7_17x2(),
+      add_box(5n, 7n, [S.Cell{7n, 5n}], 7n, True{}, Nil{}, seen_7_5x7(),
+      add_box(7n, 5n, Nil{}, 7n, True{}, Nil{}, seen_7_7x5(),
+      {==})))))))))))
+
+def seen_7_more_2x16() -> S.Yes(box_scan(2n, 16n, 8n, False{}, Nil{})):
+  {==}
+
+def seen_7_more_4x8_1() -> S.Yes(starts(5n, S.cells(A.pred(4n), A.pred(8n)), 8n, False{}, 4n, 8n, Nil{})):
+  {==}
+
+def seen_7_more_4x8_2() -> S.Yes(S.scan(drop(5n, S.cells(A.pred(4n), A.pred(8n))), 8n, False{}, 4n, 8n, Nil{}, Nil{})):
+  {==}
+
+def seen_7_more_4x8() -> S.Yes(box_scan(4n, 8n, 8n, False{}, Nil{})):
+  box_first(5n, 4n, 8n, 8n, False{}, Nil{}, seen_7_more_4x8_1(),
+    seen_7_more_4x8_2())
+
+def seen_7_more_8x4_1() -> S.Yes(starts(7n, S.cells(A.pred(8n), A.pred(4n)), 8n, False{}, 8n, 4n, Nil{})):
+  {==}
+
+def seen_7_more_8x4_2() -> S.Yes(S.scan(drop(7n, S.cells(A.pred(8n), A.pred(4n))), 8n, False{}, 8n, 4n, Nil{}, Nil{})):
+  {==}
+
+def seen_7_more_8x4() -> S.Yes(box_scan(8n, 4n, 8n, False{}, Nil{})):
+  box_first(7n, 8n, 4n, 8n, False{}, Nil{}, seen_7_more_8x4_1(),
+    seen_7_more_8x4_2())
+
+def seen_7_more_16x2() -> S.Yes(box_scan(16n, 2n, 8n, False{}, Nil{})):
+  {==}
+
+def seen_7_more_3x11() -> S.Yes(box_scan(3n, 11n, 8n, False{}, Nil{})):
+  {==}
+
+def seen_7_more_11x3_1() -> S.Yes(starts(4n, S.cells(A.pred(11n), A.pred(3n)), 8n, False{}, 11n, 3n, Nil{})):
+  {==}
+
+def seen_7_more_11x3_2() -> S.Yes(S.scan(drop(4n, S.cells(A.pred(11n), A.pred(3n))), 8n, False{}, 11n, 3n, Nil{}, Nil{})):
+  {==}
+
+def seen_7_more_11x3() -> S.Yes(box_scan(11n, 3n, 8n, False{}, Nil{})):
+  box_first(4n, 11n, 3n, 8n, False{}, Nil{}, seen_7_more_11x3_1(),
+    seen_7_more_11x3_2())
+
+def seen_7_more_2x17() -> S.Yes(box_scan(2n, 17n, 8n, False{}, Nil{})):
+  {==}
+
+def seen_7_more_17x2() -> S.Yes(box_scan(17n, 2n, 8n, False{}, Nil{})):
+  {==}
+
+def seen_7_more_5x7_1() -> S.Yes(starts(1n, S.cells(A.pred(5n), A.pred(7n)), 8n, False{}, 5n, 7n, Nil{})):
+  {==}
+
+def seen_7_more_5x7_2() -> S.Yes(starts(2n, drop(1n, S.cells(A.pred(5n), A.pred(7n))), 8n, False{}, 5n, 7n, Nil{})):
+  {==}
+
+def seen_7_more_5x7_3() -> S.Yes(S.scan(drop(2n, drop(1n, S.cells(A.pred(5n), A.pred(7n)))), 8n, False{}, 5n, 7n, Nil{}, Nil{})):
+  {==}
+
+def seen_7_more_5x7() -> S.Yes(box_scan(5n, 7n, 8n, False{}, Nil{})):
+  box_first(1n, 5n, 7n, 8n, False{}, Nil{}, seen_7_more_5x7_1(),
+    first_join(2n, drop(1n, S.cells(A.pred(5n), A.pred(7n))), 8n, False{}, 5n, 7n, Nil{}, seen_7_more_5x7_2(),
+    seen_7_more_5x7_3()))
+
+def seen_7_more_7x5_1() -> S.Yes(starts(1n, S.cells(A.pred(7n), A.pred(5n)), 8n, False{}, 7n, 5n, Nil{})):
+  {==}
+
+def seen_7_more_7x5_2() -> S.Yes(starts(1n, drop(1n, S.cells(A.pred(7n), A.pred(5n))), 8n, False{}, 7n, 5n, Nil{})):
+  {==}
+
+def seen_7_more_7x5_3() -> S.Yes(starts(2n, drop(1n, drop(1n, S.cells(A.pred(7n), A.pred(5n)))), 8n, False{}, 7n, 5n, Nil{})):
+  {==}
+
+def seen_7_more_7x5_4() -> S.Yes(S.scan(drop(2n, drop(1n, drop(1n, S.cells(A.pred(7n), A.pred(5n))))), 8n, False{}, 7n, 5n, Nil{}, Nil{})):
+  {==}
+
+def seen_7_more_7x5() -> S.Yes(box_scan(7n, 5n, 8n, False{}, Nil{})):
+  box_first(1n, 7n, 5n, 8n, False{}, Nil{}, seen_7_more_7x5_1(),
+    first_join(1n, drop(1n, S.cells(A.pred(7n), A.pred(5n))), 8n, False{}, 7n, 5n, Nil{}, seen_7_more_7x5_2(),
+    first_join(2n, drop(1n, drop(1n, S.cells(A.pred(7n), A.pred(5n)))), 8n, False{}, 7n, 5n, Nil{}, seen_7_more_7x5_3(),
+    seen_7_more_7x5_4())))
+
+def seen_7_more() -> S.Clean(19n, 8n, False{}, S.upto(5n, 31n), Nil{}):
+  clean_from(19n, 8n, False{}, S.upto(5n, 31n), Nil{}, [S.Cell{2n, 16n}, S.Cell{4n, 8n}, S.Cell{8n, 4n}, S.Cell{16n, 2n}, S.Cell{3n, 11n}, S.Cell{11n, 3n}, S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], cover_31(),
+    add_box(2n, 16n, [S.Cell{4n, 8n}, S.Cell{8n, 4n}, S.Cell{16n, 2n}, S.Cell{3n, 11n}, S.Cell{11n, 3n}, S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 8n, False{}, Nil{}, seen_7_more_2x16(),
+      add_box(4n, 8n, [S.Cell{8n, 4n}, S.Cell{16n, 2n}, S.Cell{3n, 11n}, S.Cell{11n, 3n}, S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 8n, False{}, Nil{}, seen_7_more_4x8(),
+      add_box(8n, 4n, [S.Cell{16n, 2n}, S.Cell{3n, 11n}, S.Cell{11n, 3n}, S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 8n, False{}, Nil{}, seen_7_more_8x4(),
+      add_box(16n, 2n, [S.Cell{3n, 11n}, S.Cell{11n, 3n}, S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 8n, False{}, Nil{}, seen_7_more_16x2(),
+      add_box(3n, 11n, [S.Cell{11n, 3n}, S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 8n, False{}, Nil{}, seen_7_more_3x11(),
+      add_box(11n, 3n, [S.Cell{2n, 17n}, S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 8n, False{}, Nil{}, seen_7_more_11x3(),
+      add_box(2n, 17n, [S.Cell{17n, 2n}, S.Cell{5n, 7n}, S.Cell{7n, 5n}], 8n, False{}, Nil{}, seen_7_more_2x17(),
+      add_box(17n, 2n, [S.Cell{5n, 7n}, S.Cell{7n, 5n}], 8n, False{}, Nil{}, seen_7_more_17x2(),
+      add_box(5n, 7n, [S.Cell{7n, 5n}], 8n, False{}, Nil{}, seen_7_more_5x7(),
+      add_box(7n, 5n, Nil{}, 8n, False{}, Nil{}, seen_7_more_7x5(),
+      {==})))))))))))
 
 # ---- Six smelters need 32 tiles, seven need 36 ----
 
