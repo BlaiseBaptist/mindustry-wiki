@@ -13,11 +13,16 @@ not proved in Bend. (An earlier push said 4.7633: it forgot that a junction can 
 
 ## Prints (upper side), in explore/window/prints/
 Found by explore/window/dense (annealing with explore/sim2 as judge); one coal and one sand inlet:
-  k=8: 9x5 = 45 (5.63 a smelter; best before: 48)   k=5: 7x4 = 28 (equals the known best)
-k=8 evidence: sim2 Nominal, full speed for ever in 100 random neighbor/counter orders x 5 supplies (exact, coal x3,
-sand x1.8, both, x1.5); Float timing, 40 orders x 5 supplies x 2 feeds, 6000 s, no pause after the first 1000 s;
-real game, 1200 s, 4 supplies x 2 tile orders, all full speed. Not all 1.7e13 orders were tried: evidence, not proof.
-k=9: my 9x6 = 54 fails most neighbor orders and is withdrawn. Searches for k=9 and for larger k are running.
+  k=9: 13x4 = 52 (5.78 a smelter)   k=5: 7x4 = 28 (equals the known best)
+k=9 evidence: sim2, Float timing, 1000 random neighbor/counter orders x 5 supplies (exact, coal x3, sand x1.8,
+both, x1.5) fed directly and 100 x 5 through real belts, 1500 s, no pause after the first 1000 s; real game, 1200 s
+(second half measured), 4 supplies x 2 tile orders, all full speed. A sample of the orders: evidence, not proof.
+The k=5 print had 1000 orders x 5 supplies x 2 feeds, 300 s, no pause after 100 s.
+WITHDRAWN, do not use:
+  k=8: 9x5 = 45 (pushed in 9669339 as good). With coal x3 and sand x1.8, 20 of 1500 random orders stay short for
+  ever (11.857 of 12 silicon/s, the same after 4000 s and 6000 s). The 100 orders tried before had missed it.
+  k=9: the first 9x6 = 54 (fails most orders). Searches for a robust k=8 and for larger k are running.
+Slip: commit 0490ccf added build output (dense/target2, 2 MB). It is untracked now but stays in the history.
 
 ## Old block set (smelters, plain/titanium belts, nodes; any number of inlets): density floor 6.75
 Exhaustively computed (two automata), not Bend-proved: a box of short side w with k smelters has

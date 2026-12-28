@@ -2,8 +2,9 @@
 //! simulated annealing with explore/sim2 as the judge.
 //!   dense search W H K SECONDS [SEED] [SLOWER]   prints that run are written to out/
 //!   dense grow SECONDS SEED SLOWER FILE...            the same, starting from prints side by side
+//!   dense extend SECONDS SEED SLOWER DW DK FILE...    from prints side by side with DW columns and DK smelters more
 //!   dense test ORDERS SECONDS FILE...                 random neighbor orders under every supply
-//!   dense show FILE...
+//!   dense show FILE...                               drawings; read FILE turns a drawing into JSON
 use sim2::print::{Inlet, Outlet, Print};
 use sim2::orders::Orders;
 use sim2::*;
@@ -316,6 +317,56 @@ impl Plan {
         plan
     }
 
+    /// Inserts `dw` columns at a random place that cuts no smelter (or at an end) and puts `dk` smelters there.
+    fn extend(&self, dw: i32, dk: usize, rng: &mut Rng) -> Plan {
+        loop {
+            let at = rng.below(self.w as usize + 1) as i32;
+            if self.ovens.iter().any(|o| o.0 == at - 1) && rng.below(8) > 0 { continue; }
+            let w = self.w + dw;
+            let mut p = Plan { w, h: self.h, ovens: vec![], map: vec![-1; (w * self.h) as usize], cells: vec![EMPTY; (w * self.h) as usize] };
+            for y in 0..self.h {
+                for x in 0..self.w {
+                    let i = p.at(if x < at { x } else { x + dw }, y);
+                    p.cells[i] = self.cells[self.at(x, y)];
+                }
+            }
+            for &(x, y) in &self.ovens {
+                p.put(p.ovens.len(), if x < at - 1 || x < at && dw == 0 { x } else if x < at { x } else { x + dw }, y);
+            }
+            for i in p.holes() {
+                let x = i as i32 % w;
+                if x >= at && x < at + dw { p.cells[i] = p.role(i, rng); }
+            }
+            let mut left = dk;
+            for _ in 0..400 {
+                if left == 0 { break; }
+                let (x, y) = (rng.below(w as usize - 1) as i32, rng.below(self.h as usize - 1) as i32);
+                let spots = [(0, 0), (1, 0), (0, 1), (1, 1)].map(|d| p.at(x + d.0, y + d.1));
+                if spots.iter().all(|&i| p.map[i] < 0 && p.cells[i].inlet == 0) { p.put(p.ovens.len(), x, y); left -= 1; continue; }
+                let (o, d) = (rng.below(p.ovens.len()), rng.below(4));
+                let mut q = p.clone();
+                if q.slide(o, d, rng) { p = q; }
+            }
+            if left > 0 { continue; }
+            // a bridge over the new columns may have lost its other end
+            let k = p.ovens.len();
+            for (item, per) in [(COAL, 20), (SAND, 10)] {
+                while p.cells.iter().filter(|c| c.inlet == 1 + item).count() < k.div_ceil(per) {
+                    let edge: Vec<usize> = p.holes().into_iter().filter(|&i| !p.outer(i).is_empty() && p.cells[i].inlet == 0).collect();
+                    if edge.is_empty() { break; }
+                    let i = edge[rng.below(edge.len())];
+                    p.cells[i] = p.port(i, item, rng);
+                }
+            }
+            for i in p.holes() {
+                if p.outer(i).is_empty() { p.cells[i].out = false; }
+                // small prints may have had another block as their inlet
+                if p.cells[i].inlet > 0 && p.cells[i].block != Block::Phase { p.cells[i] = p.port(i, p.cells[i].inlet - 1, rng); }
+            }
+            return p;
+        }
+    }
+
     fn print(&self) -> Option<Print> {
         let k = self.ovens.len();
         let mut p = Print { name: format!("{}x{} k={k}", self.w, self.h), want: 1.5 * k as f64, ..Print::default() };
@@ -420,10 +471,10 @@ fn judge(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
     }
     if sum > 0.03 { return 0.5 + sum; }
     for &s in &SUPPLIES[2..] { all.extend(orders(&print, s, Via::Direct)); }
-    let (mut bad, runs) = (0, 200);
+    let (mut bad, runs) = (0, 120);
     for n in 0..runs {
         let mut w = all[n % all.len()].sample(salt * 1000 + n as u64);
-        if !steady(&mut w, 9000, 15000) { bad += 1; }
+        if !steady(&mut w, 18_000, 24_000) { bad += 1; }
         if 0.5 * bad as f64 / runs as f64 > limit { break; }
     }
     0.5 * bad as f64 / runs as f64
@@ -462,12 +513,13 @@ fn test(p: &Print, count: u64, seconds: u64) -> Result<(), String> {
     let mut lost = vec![];
     for s in SUPPLIES {
         for via in [Via::Direct, Via::Belt] {
+            let count = if via == Via::Belt { count.min(100) } else { count };
             let o = orders(p, s, via).ok_or("bad ports")?;
             let (next, bad) = (std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0));
             std::thread::scope(|t| for _ in 0..4 {
                 t.spawn(|| loop {
                     let n = next.fetch_add(1, Ordering::Relaxed);
-                    if n >= count { break; }
+                    if n >= count || bad.load(Ordering::Relaxed) > 20 { break; }
                     if !steady(&mut o.sample(77_000 + n), 60_000, 60_000 + seconds * 60) { bad.fetch_add(1, Ordering::Relaxed); }
                 });
             });
@@ -509,7 +561,44 @@ fn draw(p: &Print) -> String {
     g.iter().rev().map(|r| r.iter().map(|s| format!("{s:<4}")).collect::<String>() + "\n").collect()
 }
 
-fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, start: Option<Plan>) {
+/// The plan of a drawing as `draw` makes it: four characters a tile, top row first.
+fn read(text: &str) -> Plan {
+    let rows: Vec<Vec<char>> = text.lines().map(|l| format!("{l:<400}").chars().collect()).collect();
+    let (w, h) = (text.lines().map(|l| l.trim_end().len().div_ceil(4)).max().unwrap() as i32, rows.len() as i32);
+    let mut p = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize] };
+    let tok = |x: i32, y: i32| { let r = &rows[(h - 1 - y) as usize]; let i = x as usize * 4; (r[i], r[i + 1], r[i + 2]) };
+    let arrow = |c: char| "> ^ < v".split(' ').position(|a| a.starts_with(c));
+    for y in 0..h {
+        for x in 0..w {
+            let (a, b, c) = tok(x, y);
+            let i = p.at(x, y);
+            if a.is_ascii_uppercase() && a == b && a != 'N' {
+                if p.map[i] < 0 { p.put(p.ovens.len(), x, y); }
+                continue;
+            }
+            let item = match b { 's' => SAND, 'c' => COAL, 'i' => SILICON, _ => NO_ITEM };
+            let mut t = EMPTY;
+            t.block = match (a, b) {
+                ('N', _) => Block::Node, ('U', _) => Block::Unloader, ('+', _) => Block::Sorter, ('!', _) => Block::InvertedSorter,
+                ('o', _) => Block::Overflow, ('u', _) => Block::Underflow, ('b', _) => Block::Bridge, ('p', _) => Block::Phase,
+                ('j', _) => Block::Junction, ('r', _) => Block::Router, (_, '-') => Block::Conveyor, (_, '=') => Block::Titanium, (_, '#') => Block::Armored,
+                _ => Block::Void,
+            };
+            if "U+!".contains(a) { t.item = item; }
+            if t.block.is_belt() { t.rot = arrow(a).unwrap(); }
+            if let (Block::Bridge | Block::Phase, Some(d)) = (t.block, arrow(b)) {
+                t.rot = d;
+                t.hop = (1..=12).find(|n| p.inside(x + D4[d].0 * n, y + D4[d].1 * n) && tok(x + D4[d].0 * n, y + D4[d].1 * n).0 == a).unwrap_or(0);
+            }
+            t.inlet = match c { 'S' => 1 + SAND, 'C' => 1 + COAL, _ => 0 };
+            t.out = c == 'o' && !t.block.is_belt();
+            p.cells[i] = t;
+        }
+    }
+    p
+}
+
+fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, start: Option<(Plan, i32, usize)>) {
     let start = &start;
     if (((w / 2) * (h / 2)) as usize) < k { return println!("{w}x{h} can't hold {k} smelters"); }
     let stop = Instant::now() + Duration::from_secs(seconds);
@@ -524,8 +613,11 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, start: O
                 (0..20).for_each(|_| { rng.next(); });
                 let sands = k.div_ceil(10);
                 while Instant::now() < stop && !found.load(Ordering::Relaxed) {
-                    let mut p = start.clone().unwrap_or_else(|| Plan::random(w, h, k, sands, &mut rng));
-                    let hot = if start.is_some() { 0.12 } else { 0.35 };
+                    let (mut p, hot) = match start {
+                        None => (Plan::random(w, h, k, sands, &mut rng), 0.35),
+                        Some((p, 0, 0)) => (p.clone(), 0.12),
+                        Some((p, dw, dk)) => (p.extend(*dw, *dk, &mut rng), 0.2),
+                    };
                     let mut cost = judge(&p, 1600, 99.0, 1);
                     let (mut top, mut top_plan) = (cost, p.clone());
                     let steps = 6000 * k as u64 * slow;
@@ -542,7 +634,7 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, start: O
                             if cost < top { (top, top_plan) = (cost, p.clone()); }
                             if cost < 0.004 && judge(&p, 1600, 0.0, 2 + n) == 0.0 {
                                 let print = p.print().unwrap();
-                                match test(&print, 60, 2000) {
+                                match test(&print, 60, 1000).and_then(|_| test(&print, 400, 500)) {
                                     Ok(()) => {
                                         std::fs::create_dir_all("out").unwrap();
                                         let f = format!("out/r{k}-{w}x{h}-{seed}-{t}.json");
@@ -559,6 +651,12 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, start: O
                     let mut b = best.lock().unwrap();
                     if top < *b {
                         *b = top;
+                        if top < 0.5 {
+                            if let Some(p) = top_plan.print() {
+                                std::fs::create_dir_all("out").unwrap();
+                                std::fs::write(format!("out/best-k{k}-{w}x{h}-{seed}.json"), p.json()).unwrap();
+                            }
+                        }
                         println!("cost {top:.3}\n{}", top_plan.print().map(|p| draw(&p)).unwrap_or_default());
                     }
                 }
@@ -577,7 +675,16 @@ fn main() {
             let ps: Vec<Print> = a[4..].iter().map(|f| Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap()).collect();
             let p = Plan::join(&ps);
             println!("start {:.3}\n{}", judge(&p, 1600, 99.0, 1), p.print().map(|p| draw(&p)).unwrap_or_default());
-            search(p.w, p.h, p.ovens.len(), n(1).unwrap(), n(2).unwrap(), n(3).unwrap(), Some(p));
+            search(p.w, p.h, p.ovens.len(), n(1).unwrap(), n(2).unwrap(), n(3).unwrap(), Some((p, 0, 0)));
+        }
+        Some("extend") => {
+            let ps: Vec<Print> = a[6..].iter().map(|f| Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap()).collect();
+            let (p, dw, dk) = (Plan::join(&ps), n(4).unwrap() as i32, n(5).unwrap() as usize);
+            search(p.w + dw, p.h, p.ovens.len() + dk, n(1).unwrap(), n(2).unwrap(), n(3).unwrap(), Some((p, dw, dk)));
+        }
+        Some("read") => {
+            let p = read(&std::fs::read_to_string(&a[1]).unwrap());
+            println!("{}", p.print().unwrap().json());
         }
         Some("test") => for f in &a[3..] {
             let p = Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap();
