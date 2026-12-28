@@ -5143,3 +5143,130 @@ def sink14_visit(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +fa
   %sink14_seen(e, z, rest) : Holds(e, f, _)
   (Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), z_out(z), z_side(z), z_n11(z), z_n12(z), Con{14n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, (rest, ({==}, (gear, (facts_a(e, 1n+f, z, Con{14n, rest}, facts), (facts_b(e, 1n+f, z, Con{14n, rest}, facts), (facts_c(e, 1n+f, z, Con{14n, rest}, facts), (facts_stall(e, 1n+f, z, Con{14n, rest}, facts), (facts_warm(e, 1n+f, z, Con{14n, rest}, facts), (facts_coal(e, 1n+f, z, Con{14n, rest}, facts), (facts_sand(e, 1n+f, z, Con{14n, rest}, facts), (facts_out(e, 1n+f, z, Con{14n, rest}, facts), (facts_side(e, 1n+f, z, Con{14n, rest}, facts), (facts_ci(e, 1n+f, z, Con{14n, rest}, facts), (facts_si(e, 1n+f, z, Con{14n, rest}, facts), (facts_o6(e, 1n+f, z, Con{14n, rest}, facts), (facts_o10(e, 1n+f, z, Con{14n, rest}, facts), (facts_ta(e, 1n+f, z, Con{14n, rest}, facts), (facts_tb(e, 1n+f, z, Con{14n, rest}, facts), (facts_tc(e, 1n+f, z, Con{14n, rest}, facts), (facts_kept(e, 1n+f, z, Con{14n, rest}, facts), idle_14(f, z, rest, facts_ord(e, 1n+f, z, Con{14n, rest}, facts)))))))))))))))))))))))
 
+
+# ---- The update list ----
+
+def visit_at(+e: Env, +f: Nat, +z: Z, i: Nat, +rest: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{i, rest}), +kn: {known(i) == True{} : Bool}) -> Holds(e, f, B.visit(List.get(&2, B.Cell, cells(z), i), List.get(&2, B.Part, plan(e), i), plan(e), e_k(e), i, B.Work{cells(z), z_done(z), rest, z_sold(z), False{}, False{}})):
+  match i:
+    case 0n:
+      a_visit(e, f, z, rest, gear, facts)
+    case 1n:
+      Empty.absurd(Holds(e, f, B.visit(List.get(&2, B.Cell, cells(z), 1n), List.get(&2, B.Part, plan(e), 1n), plan(e), e_k(e), 1n, B.Work{cells(z), z_done(z), rest, z_sold(z), False{}, False{}})), A.false_true(kn))
+    case 2n:
+      Empty.absurd(Holds(e, f, B.visit(List.get(&2, B.Cell, cells(z), 2n), List.get(&2, B.Part, plan(e), 2n), plan(e), e_k(e), 2n, B.Work{cells(z), z_done(z), rest, z_sold(z), False{}, False{}})), A.false_true(kn))
+    case 3n:
+      c_visit(e, f, z, rest, gear, facts)
+    case 4n:
+      b_visit(e, f, z, rest, gear, facts)
+    case 5n:
+      Empty.absurd(Holds(e, f, B.visit(List.get(&2, B.Cell, cells(z), 5n), List.get(&2, B.Part, plan(e), 5n), plan(e), e_k(e), 5n, B.Work{cells(z), z_done(z), rest, z_sold(z), False{}, False{}})), A.false_true(kn))
+    case 6n:
+      out_visit(e, f, z, rest, gear, facts)
+    case 7n:
+      Empty.absurd(Holds(e, f, B.visit(List.get(&2, B.Cell, cells(z), 7n), List.get(&2, B.Part, plan(e), 7n), plan(e), e_k(e), 7n, B.Work{cells(z), z_done(z), rest, z_sold(z), False{}, False{}})), A.false_true(kn))
+    case 8n:
+      coal_visit(e, f, z, rest, gear, facts)
+    case 9n:
+      sand_visit(e, f, z, rest, gear, facts)
+    case 10n:
+      side_visit(e, f, z, rest, gear, facts)
+    case 11n:
+      n11_visit(e, f, z, rest, gear, facts)
+    case 12n:
+      n12_visit(e, f, z, rest, gear, facts)
+    case 13n:
+      sink13_visit(e, f, z, rest, gear, facts)
+    case 14n:
+      sink14_visit(e, f, z, rest, gear, facts)
+    case 15n++r:
+      Empty.absurd(Holds(e, f, B.visit(List.get(&2, B.Cell, cells(z), 15n+r), List.get(&2, B.Part, plan(e), 15n+r), plan(e), e_k(e), 15n+r, B.Work{cells(z), z_done(z), rest, z_sold(z), False{}, False{}})), A.false_true(kn))
+
+def hall(e: Env) -> Or.Hall:
+  +y = e
+  Or.Hall{plan(y), e_k(y)}
+
+def next_is(+e: Env, +z: Z, +i: Nat, +rest: +List<Nat>) -> {B.visit(List.get(&2, B.Cell, cells(z), i), List.get(&2, B.Part, plan(e), i), plan(e), e_k(e), i, B.Work{cells(z), z_done(z), rest, z_sold(z), False{}, False{}}) == Or.next(Or.parts_of(hall(e)), Or.tick_of(hall(e)), work_at(z, Con{i, rest})) : B.Work}:
+  {==}
+
+def turn_at(+e: Env, +n: Nat, +z: Z, todo: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+n, z, todo), +m: {Or.more(work_at(z, todo)) == True{} : Bool}) -> Holds(e, n, Or.next(Or.parts_of(hall(e)), Or.tick_of(hall(e)), work_at(z, todo))):
+  match todo:
+    case Nil{}:
+      Empty.absurd(Holds(e, n, Or.next(Or.parts_of(hall(e)), Or.tick_of(hall(e)), work_at(z, Nil{}))), A.false_true(m))
+    case Con{+i, +rest}:
+      %next_is(e, z, i, rest) : Holds(e, n, _)
+      visit_at(e, n, z, i, rest, gear, facts, M.fst(M.Yes(known(i)), Or.All(~known, rest), ord_todo(1n+n, z, Con{i, rest}, facts_ord(e, 1n+n, z, Con{i, rest}, facts))))
+
+def turn_in(+e: Env, +n: Nat, +w: B.Work, h: Holds(e, 1n+n, w), +m: {Or.more(w) == True{} : Bool}) -> Holds(e, n, Or.next(Or.parts_of(hall(e)), Or.tick_of(hall(e)), w)):
+  (+z, h1) = h
+  (+todo, h2) = h1
+  (eq0, h3) = h2
+  (gear, facts) = h3
+  +eq = eq0
+  %Equal.sym(B.Work, w, work_at(z, todo), eq) : Holds(e, n, Or.next(Or.parts_of(hall(e)), Or.tick_of(hall(e)), _))
+  turn_at(e, n, z, todo, gear, facts, (%eq : {Or.more(_) == True{} : Bool}
+    m))
+
+# When the list is empty.
+def Over(+e: Env, +w: B.Work) -> Data:
+  Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Z, +z => M.Both({w == work_at(z, Nil{}) : B.Work}, M.Both(Gear(e), Facts(e, n, z, Nil{})))>>
+
+def over_at(+e: Env, +n: Nat, +z: Z, todo: +List<Nat>, +gear: Gear(e), +facts: Facts(e, n, z, todo), +m: {Or.more(work_at(z, todo)) == False{} : Bool}) -> Over(e, work_at(z, todo)):
+  match todo:
+    case Nil{}:
+      (n, (z, ({==}, (gear, facts))))
+    case Con{+i, +rest}:
+      Empty.absurd(Over(e, work_at(z, Con{i, rest})), A.true_false(m))
+
+def over_in(+e: Env, +n: Nat, +w: B.Work, h: Holds(e, n, w), +m: {Or.more(w) == False{} : Bool}) -> Over(e, w):
+  (+z, h1) = h
+  (+todo, h2) = h1
+  (eq0, h3) = h2
+  (gear, facts) = h3
+  +eq = eq0
+  %Equal.sym(B.Work, w, work_at(z, todo), eq) : Over(e, _)
+  over_at(e, n, z, todo, gear, facts, (%eq : {Or.more(_) == False{} : Bool}
+    m))
+
+def short_at(+e: Env, +z: Z, todo: +List<Nat>, +facts: Facts(e, 0n, z, todo), +m: {Or.more(work_at(z, todo)) == True{} : Bool}) -> Empty:
+  match todo:
+    case Nil{}:
+      A.false_true(m)
+    case Con{+i, +rest}:
+      A.false_true(T.lin(T.Claim{T.K{1n}, T.K{0n}}, [T.Claim{T.Plus{T.V{0n}, T.Times{2n, T.Plus{T.K{1n}, T.V{1n}}}}, T.K{0n}}], [dozing(z), M.len(rest)], (ord_fuel(0n, z, Con{i, rest}, facts_ord(e, 0n, z, Con{i, rest}, facts)), Unit{}), {==}))
+
+def short_in(+e: Env, +w: B.Work, h: Holds(e, 0n, w), +m: {Or.more(w) == True{} : Bool}, +v: B.Work) -> Over(e, v):
+  (+z, h1) = h
+  (+todo, h2) = h1
+  (eq0, h3) = h2
+  (gear, facts) = h3
+  +eq = eq0
+  Empty.absurd(Over(e, v), short_at(e, z, todo, facts, (%eq : {Or.more(_) == True{} : Bool}
+    m)))
+
+# One round: the list is empty, or a visit and then the rest.
+def loop_step(b: Bool, +f: Nat, +e: Env, +w: B.Work, +h: Holds(e, 1n+f, w), +m: {Or.more(w) == b : Bool},
+  then: @+h1:Holds(e, f, Or.next(Or.parts_of(hall(e)), Or.tick_of(hall(e)), w)) -> Over(e, B.run(f, Or.parts_of(hall(e)), Or.tick_of(hall(e)), Or.next(Or.parts_of(hall(e)), Or.tick_of(hall(e)), w)))) -> Over(e, B.run(1n+f, Or.parts_of(hall(e)), Or.tick_of(hall(e)), w)):
+  match b:
+    case False{}:
+      %Equal.sym(B.Work, B.run(1n+f, Or.parts_of(hall(e)), Or.tick_of(hall(e)), w), w, Or.run_stops(f, Or.parts_of(hall(e)), Or.tick_of(hall(e)), w, m)) : Over(e, _)
+      over_in(e, 1n+f, w, h, m)
+    case True{}:
+      %Equal.sym(B.Work, B.run(1n+f, Or.parts_of(hall(e)), Or.tick_of(hall(e)), w), B.run(f, Or.parts_of(hall(e)), Or.tick_of(hall(e)), Or.next(Or.parts_of(hall(e)), Or.tick_of(hall(e)), w)), Or.run_next(f, Or.parts_of(hall(e)), Or.tick_of(hall(e)), w, m)) : Over(e, _)
+      then(turn_in(e, f, w, h, m))
+
+def loop_end(b: Bool, +e: Env, +w: B.Work, +h: Holds(e, 0n, w), +m: {Or.more(w) == b : Bool}) -> Over(e, B.run(0n, Or.parts_of(hall(e)), Or.tick_of(hall(e)), w)):
+  match b:
+    case False{}:
+      %Equal.sym(B.Work, B.run(0n, Or.parts_of(hall(e)), Or.tick_of(hall(e)), w), w, Or.run_dry(Or.parts_of(hall(e)), Or.tick_of(hall(e)), w, m)) : Over(e, _)
+      over_in(e, 0n, w, h, m)
+    case True{}:
+      short_in(e, w, h, m, B.run(0n, Or.parts_of(hall(e)), Or.tick_of(hall(e)), w))
+
+# The whole update loop: from the facts after the feeds to the facts at its end.
+def loop_is(fuel: Nat, +e: Env, +w: B.Work, +h: Holds(e, fuel, w)) -> Over(e, B.run(fuel, Or.parts_of(hall(e)), Or.tick_of(hall(e)), w)):
+  match fuel:
+    case 0n:
+      loop_end(Or.more(w), e, w, h, {==})
+    case 1n++f:
+      loop_step(Or.more(w), f, e, w, h, {==}, +h1 => loop_is(f, e, Or.next(Or.parts_of(hall(e)), Or.tick_of(hall(e)), w), h1))
+
