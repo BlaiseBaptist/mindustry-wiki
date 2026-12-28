@@ -1,0 +1,10 @@
+[package]
+name = "strip"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+sim2 = { path = "../sim2" }
+
+[profile.release]
+opt-level = 3
