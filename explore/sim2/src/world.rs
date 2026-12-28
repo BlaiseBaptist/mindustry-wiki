@@ -91,6 +91,7 @@ struct Oven {
     cdump: usize,
     dumped: i64,
     crafts: u64,
+    idle: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -217,6 +218,8 @@ const WHOLE: u64 = 60_000_000;
 pub struct World {
     /// Ticks so far.
     pub now: i64,
+    /// The first 20 pauses after tick `SETTLED`: the tick and which smelter stood still.
+    pub pauses: Vec<(i64, usize)>,
     /// `Time.time`, always whole.
     clock: i64,
     base: i64,
@@ -339,6 +342,9 @@ fn past(clock: i64, since: i64, wait: i64) -> bool {
     clock as f32 >= since as f32 + wait as f32
 }
 
+/// Ticks that a print gets to come up to speed before its pauses are noted.
+pub const SETTLED: i64 = 6000;
+
 /// `Integer.MAX_VALUE`, where the unloader's counters wrap.
 pub const MAX: u32 = i32::MAX as u32;
 
@@ -386,6 +392,7 @@ impl World {
         };
         let mut w = World {
             now: 0,
+            pauses: vec![],
             clock: options.clock,
             base: options.clock,
             timing: options.timing,
@@ -437,7 +444,7 @@ impl World {
                     w.belts.len() - 1
                 }
                 Block::Smelter => {
-                    w.ovens.push(Oven { items: [0; ITEMS], progress: 0.0, cdump: 0, dumped: 0, crafts: 0 });
+                    w.ovens.push(Oven { items: [0; ITEMS], progress: 0.0, cdump: 0, dumped: 0, crafts: 0, idle: 0 });
                     w.ovens.len() - 1
                 }
                 Block::Router | Block::Distributor => {
@@ -919,6 +926,11 @@ impl World {
         let whole = if self.timing == Timing::Float { 1.0 } else { 40.0 };
         if runs {
             o.progress += if self.timing == Timing::Float { 1f32 / 40f32 } else { 1.0 };
+        } else {
+            o.idle += 1;
+            if self.now > SETTLED && self.pauses.len() < 20 {
+                self.pauses.push((self.now, s));
+            }
         }
         if o.progress >= whole {
             o.items[COAL as usize] -= 1;
@@ -1341,6 +1353,10 @@ impl World {
         self.ovens.iter().map(|o| o.crafts).collect()
     }
     /// Whether each smelter has power, in placement order.
+    /// Ticks each smelter has stood still, for want of items, room or power.
+    pub fn idle(&self) -> Vec<u64> {
+        self.ovens.iter().map(|o| o.idle).collect()
+    }
     pub fn powered(&self) -> Vec<bool> {
         self.info.iter().filter(|i| i.block == Block::Smelter).map(|i| i.powered).collect()
     }

@@ -130,12 +130,13 @@ fn run(f: &str, p: &Print, o: &Options, seconds: u64, json: bool) -> Result<bool
     if json {
         let quoted = |s: &str| format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""));
         let inlets: Vec<String> = r.inlets.iter().map(|i| format!("{{\"item\":\"{}\",\"asked\":{},\"fed\":{:.4}}}", item_name(i.0), i.1, i.2)).collect();
-        println!("{{\"file\":{},\"name\":{},\"status\":\"{}\",\"width\":{w},\"height\":{h},\"cost\":{cost},\"rate\":{:.4},\"want\":{},\"outlets\":[{}],\"smelters\":[{}],\"inlets\":[{}],\"problems\":[{}]}}",
-            quoted(f), quoted(&p.name), r.status, r.rate, p.want, list(&r.outlets), list(&r.smelters), inlets.join(","),
+        println!("{{\"file\":{},\"name\":{},\"status\":\"{}\",\"width\":{w},\"height\":{h},\"cost\":{cost},\"rate\":{:.4},\"want\":{},\"outlets\":[{}],\"smelters\":[{}],\"idle\":{:?},\"pauses\":{},\"inlets\":[{}],\"problems\":[{}]}}",
+            quoted(f), quoted(&p.name), r.status, r.rate, p.want, list(&r.outlets), list(&r.smelters), r.idle, format!("{:?}", r.pauses).replace('(', "[").replace(')', "]"), inlets.join(","),
             r.problems.iter().map(|s| quoted(s)).collect::<Vec<_>>().join(","));
     } else {
         let mut s = format!("{f}: {}, {:.4} silicon/s (want {}), {w}x{h}, cost {cost}\n", r.status, r.rate, p.want);
         writeln!(s, "  smelters {}   outlets {}", list(&r.smelters), list(&r.outlets)).unwrap();
+        writeln!(s, "  ticks stood still in the second half {:?}, (tick, smelter) after tick 6000 {:?}", r.idle, r.pauses).unwrap();
         for i in &r.inlets {
             writeln!(s, "  inlet {}: {:.4}/s of {}", item_name(i.0), i.2, i.1).unwrap();
         }
