@@ -29,7 +29,7 @@ Conveyor.acceptItem, Building.acceptItem/dump). They were NOT replayed against t
 ## Not proved
 - That the 4x3 makes 3 silicon/s for ever under Float timing for every supply at or above its use. That needs
   the tick model of gate, armored belt and feed (model/Blocks.bend was not there) and a "monotone supply"
-  lemma about buffer counts; Four.bend has no ticks at all. Evidence instead: sim2, 600 s, 5 orders, 4 supplies.
+  lemma about buffer counts; Four.bend has no ticks at all. Evidence instead: sim2, 300 s, 5 orders, 4 supplies.
 - No algorithm and no optimality proof for every request.
 
 ## Proved: model/Whole.bend
