@@ -6,6 +6,7 @@ import ../../model/Ports.bend as P
 import ../../model/Blocks.bend as B
 import ../../model/Rate.bend as R
 import ../../model/Service.bend as V
+import ../../model/Repeat.bend as Rep
 
 # Bounds on the trusted block table of model/Game.bend, by cases on Block.
 
@@ -334,6 +335,32 @@ def totals.go(t: V.Tally<B.Live>) -> Nat:
 def totals(n: Nat, d: B.Design) -> Nat:
   totals.go(tallied(n, d))
 
+# A request in halves of an item a second: silicon wanted, coal and sand budgets.
+def ask(w: Nat, c: Nat, s: Nat) -> R.Request:
+  R.Request{R.Rate{w, 1n}, R.Rate{c, 1n}, R.Rate{s, 1n}}
+
+def said(+q: R.Request, +d: B.Design, +n: Nat, a: (B.runs(q, d, n) | (B.runs(q, d, n) -> Empty)) | Unit) -> Nat:
+  match a:
+    case Inl{x}:
+      M.ones(V.verdict(B.runs(q, d, n), x))
+    case Inr{u}:
+      2n
+
+# 1: runs. 0: does not. 2: no repeat within 2^k ticks.
+def answer(k: Nat, +q: R.Request, +d: B.Design, +n: Nat) -> Nat:
+  said(q, d, n, B.decide(k, q, d, n))
+
+def period.go(r: Maybe<(Nat & Nat)>) -> Nat:
+  match r:
+    case None{}:
+      0n
+    case Some{(i, p)}:
+      Nat.add(Nat.mul(1000n, i), 1n+p)
+
+# 1000 * the first tick whose state comes back + the period, or 0.
+def period(k: Nat, d: B.Design) -> Nat:
+  period.go(Rep.search(~B.Live, ~B.step, ~B.same_live, k, B.init(B.job(d))))
+
 # Expected numbers: explore/sim2 (count of delivered silicon and of coal and
 # sand fed, Nominal timing, exact feed) after the same number of ticks.
 def main() -> IO(Unit):
@@ -352,3 +379,9 @@ def main() -> IO(Unit):
     expect("unloader chain of 2, 2400 ticks", 115120240n, totals(2400n, chain2()))
     expect("unloader chain of 3, 2400 ticks", 172180360n, totals(2400n, chain3()))
     expect("unloader chain of 3, extra supply, 2400 ticks", 174207381n, totals(2400n, chain3_extra()))
+    expect("4x3 legal for 3/s", 1n, M.ones(B.legal(k2_4x3(), ask(6n, 6n, 12n))))
+    expect("4x3, first repeated tick and period", 352040n, period(11n, k2_4x3()))
+    expect("4x3 runs 3/s", 1n, answer(11n, ask(6n, 6n, 12n), k2_4x3(), 1n))
+    expect("4x3 runs 3.5/s", 0n, answer(11n, ask(7n, 6n, 12n), k2_4x3(), 1n))
+    expect("4x3, two copies run 6/s", 1n, answer(11n, ask(12n, 12n, 24n), k2_4x3(), 2n))
+    expect("4x3, no repeat within 256 ticks", 2n, answer(8n, ask(6n, 6n, 12n), k2_4x3(), 1n))

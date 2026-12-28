@@ -2936,3 +2936,1369 @@ def beat(x: Live) -> Service.Tally<Live>:
   match x:
     case Live{+m, s}:
       tally(m, tick(m, s))
+
+# ---- Equality ----
+# Written by explore/fable-flow/eqgen.py, checked like everything else.
+# BEGIN eqgen
+def same_rot(x: Game.Rot, y: Game.Rot) -> Bool:
+  match x y:
+    case Game.East{} Game.East{}:
+      True{}
+    case Game.North{} Game.North{}:
+      True{}
+    case Game.West{} Game.West{}:
+      True{}
+    case Game.South{} Game.South{}:
+      True{}
+    case _ _:
+      False{}
+
+def rot_sound(x: Game.Rot, y: Game.Rot, +ok: M.Yes(same_rot(x, y))) -> {x == y : Game.Rot}:
+  match x y:
+    case Game.East{} Game.East{}:
+      {==}
+    case Game.East{} Game.North{}:
+      Empty.absurd({Game.East{} == Game.North{} : Game.Rot}, M.clash(ok))
+    case Game.East{} Game.West{}:
+      Empty.absurd({Game.East{} == Game.West{} : Game.Rot}, M.clash(ok))
+    case Game.East{} Game.South{}:
+      Empty.absurd({Game.East{} == Game.South{} : Game.Rot}, M.clash(ok))
+    case Game.North{} Game.East{}:
+      Empty.absurd({Game.North{} == Game.East{} : Game.Rot}, M.clash(ok))
+    case Game.North{} Game.North{}:
+      {==}
+    case Game.North{} Game.West{}:
+      Empty.absurd({Game.North{} == Game.West{} : Game.Rot}, M.clash(ok))
+    case Game.North{} Game.South{}:
+      Empty.absurd({Game.North{} == Game.South{} : Game.Rot}, M.clash(ok))
+    case Game.West{} Game.East{}:
+      Empty.absurd({Game.West{} == Game.East{} : Game.Rot}, M.clash(ok))
+    case Game.West{} Game.North{}:
+      Empty.absurd({Game.West{} == Game.North{} : Game.Rot}, M.clash(ok))
+    case Game.West{} Game.West{}:
+      {==}
+    case Game.West{} Game.South{}:
+      Empty.absurd({Game.West{} == Game.South{} : Game.Rot}, M.clash(ok))
+    case Game.South{} Game.East{}:
+      Empty.absurd({Game.South{} == Game.East{} : Game.Rot}, M.clash(ok))
+    case Game.South{} Game.North{}:
+      Empty.absurd({Game.South{} == Game.North{} : Game.Rot}, M.clash(ok))
+    case Game.South{} Game.West{}:
+      Empty.absurd({Game.South{} == Game.West{} : Game.Rot}, M.clash(ok))
+    case Game.South{} Game.South{}:
+      {==}
+
+def rot_same(x: Game.Rot) -> M.Yes(same_rot(x, x)):
+  match x:
+    case Game.East{}:
+      {==}
+    case Game.North{}:
+      {==}
+    case Game.West{}:
+      {==}
+    case Game.South{}:
+      {==}
+
+def same_held(x: Maybe<&2, M.Item>, y: Maybe<&2, M.Item>) -> Bool:
+  match x y:
+    case None{} None{}:
+      True{}
+    case Some{a0} Some{b0}:
+      M.same_item(a0, b0)
+    case _ _:
+      False{}
+
+def held_sound(x: Maybe<&2, M.Item>, y: Maybe<&2, M.Item>, +ok: M.Yes(same_held(x, y))) -> {x == y : Maybe<&2, M.Item>}:
+  match x y:
+    case None{} None{}:
+      {==}
+    case None{} Some{b0}:
+      Empty.absurd({None{} == Some{b0} : Maybe<&2, M.Item>}, M.clash(ok))
+    case Some{a0} None{}:
+      Empty.absurd({Some{a0} == None{} : Maybe<&2, M.Item>}, M.clash(ok))
+    case Some{+a0} Some{+b0}:
+      %M.item_sound(a0, b0, ok) : {Some{a0} == Some{_} : Maybe<&2, M.Item>}
+      {==}
+
+def held_same(x: Maybe<&2, M.Item>) -> M.Yes(same_held(x, x)):
+  match x:
+    case None{}:
+      {==}
+    case Some{+a0}:
+      M.item_same(a0)
+
+def same_parcel(x: Parcel, y: Parcel) -> Bool:
+  match x y:
+    case Parcel{a0, a1} Parcel{b0, b1}:
+      M.same_item(a0, b0) && (Nat.is_eq(a1, b1))
+
+def parcel_sound(x: Parcel, y: Parcel, +ok: M.Yes(same_parcel(x, y))) -> {x == y : Parcel}:
+  match x y:
+    case Parcel{+a0, +a1} Parcel{+b0, +b1}:
+      s0 = M.left(M.same_item(a0, b0), Nat.is_eq(a1, b1), ok)
+      r0 = M.right(M.same_item(a0, b0), Nat.is_eq(a1, b1), ok)
+      %M.item_sound(a0, b0, s0) : {Parcel{a0, a1} == Parcel{_, b1} : Parcel}
+      %M.nat_sound(a1, b1, r0) : {Parcel{a0, a1} == Parcel{a0, _} : Parcel}
+      {==}
+
+def parcel_same(x: Parcel) -> M.Yes(same_parcel(x, x)):
+  match x:
+    case Parcel{+a0, +a1}:
+      M.joined(M.same_item(a0, a0), Nat.is_eq(a1, a1), M.item_same(a0), M.nat_same(a1))
+
+def same_parcels(x: +List<Parcel>, y: +List<Parcel>) -> Bool:
+  match x y:
+    case Nil{} Nil{}:
+      True{}
+    case Con{a, b} Con{u, v}:
+      same_parcel(a, u) && same_parcels(b, v)
+    case _ _:
+      False{}
+
+def parcels_sound(x: +List<Parcel>, y: +List<Parcel>, +ok: M.Yes(same_parcels(x, y))) -> {x == y : +List<Parcel>}:
+  match x y:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{u, v}:
+      Empty.absurd({Nil{} == Con{u, v} : +List<Parcel>}, M.clash(ok))
+    case Con{a, b} Nil{}:
+      Empty.absurd({Con{a, b} == Nil{} : +List<Parcel>}, M.clash(ok))
+    case Con{+a, +b} Con{+u, +v}:
+      s0 = M.left(same_parcel(a, u), same_parcels(b, v), ok)
+      r0 = M.right(same_parcel(a, u), same_parcels(b, v), ok)
+      %parcel_sound(a, u, s0) : {Con{a, b} == Con{_, v} : +List<Parcel>}
+      %parcels_sound(b, v, r0) : {Con{a, b} == Con{a, _} : +List<Parcel>}
+      {==}
+
+def parcels_same(x: +List<Parcel>) -> M.Yes(same_parcels(x, x)):
+  match x:
+    case Nil{}:
+      {==}
+    case Con{+a, +b}:
+      M.joined(same_parcel(a, a), same_parcels(b, b), parcel_same(a), parcels_same(b))
+
+def same_partner(x: Partner, y: Partner) -> Bool:
+  match x y:
+    case Partner{a0, a1, a2} Partner{b0, b1, b2}:
+      Nat.is_eq(a0, b0) && (same_rot(a1, b1) && (Nat.is_eq(a2, b2)))
+
+def partner_sound(x: Partner, y: Partner, +ok: M.Yes(same_partner(x, y))) -> {x == y : Partner}:
+  match x y:
+    case Partner{+a0, +a1, +a2} Partner{+b0, +b1, +b2}:
+      s0 = M.left(Nat.is_eq(a0, b0), same_rot(a1, b1) && (Nat.is_eq(a2, b2)), ok)
+      +r0 = M.right(Nat.is_eq(a0, b0), same_rot(a1, b1) && (Nat.is_eq(a2, b2)), ok)
+      s1 = M.left(same_rot(a1, b1), Nat.is_eq(a2, b2), r0)
+      r1 = M.right(same_rot(a1, b1), Nat.is_eq(a2, b2), r0)
+      %M.nat_sound(a0, b0, s0) : {Partner{a0, a1, a2} == Partner{_, b1, b2} : Partner}
+      %rot_sound(a1, b1, s1) : {Partner{a0, a1, a2} == Partner{a0, _, b2} : Partner}
+      %M.nat_sound(a2, b2, r1) : {Partner{a0, a1, a2} == Partner{a0, a1, _} : Partner}
+      {==}
+
+def partner_same(x: Partner) -> M.Yes(same_partner(x, x)):
+  match x:
+    case Partner{+a0, +a1, +a2}:
+      M.joined(Nat.is_eq(a0, a0), same_rot(a1, a1) && (Nat.is_eq(a2, a2)), M.nat_same(a0), M.joined(same_rot(a1, a1), Nat.is_eq(a2, a2), rot_same(a1), M.nat_same(a2)))
+
+def same_partners(x: +List<Partner>, y: +List<Partner>) -> Bool:
+  match x y:
+    case Nil{} Nil{}:
+      True{}
+    case Con{a, b} Con{u, v}:
+      same_partner(a, u) && same_partners(b, v)
+    case _ _:
+      False{}
+
+def partners_sound(x: +List<Partner>, y: +List<Partner>, +ok: M.Yes(same_partners(x, y))) -> {x == y : +List<Partner>}:
+  match x y:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{u, v}:
+      Empty.absurd({Nil{} == Con{u, v} : +List<Partner>}, M.clash(ok))
+    case Con{a, b} Nil{}:
+      Empty.absurd({Con{a, b} == Nil{} : +List<Partner>}, M.clash(ok))
+    case Con{+a, +b} Con{+u, +v}:
+      s0 = M.left(same_partner(a, u), same_partners(b, v), ok)
+      r0 = M.right(same_partner(a, u), same_partners(b, v), ok)
+      %partner_sound(a, u, s0) : {Con{a, b} == Con{_, v} : +List<Partner>}
+      %partners_sound(b, v, r0) : {Con{a, b} == Con{a, _} : +List<Partner>}
+      {==}
+
+def partners_same(x: +List<Partner>) -> M.Yes(same_partners(x, x)):
+  match x:
+    case Nil{}:
+      {==}
+    case Con{+a, +b}:
+      M.joined(same_partner(a, a), same_partners(b, b), partner_same(a), partners_same(b))
+
+def same_cell(x: Cell, y: Cell) -> Bool:
+  match x y:
+    case Belt{a0, a1, a2} Belt{b0, b1, b2}:
+      M.same_load(a0, b0) && (U32.is_eq(a1, b1) && (Nat.is_eq(a2, b2)))
+    case Smelt{a0, a1, a2, a3, a4} Smelt{b0, b1, b2, b3, b4}:
+      Nat.is_eq(a0, b0) && (Nat.is_eq(a1, b1) && (Nat.is_eq(a2, b2) && (U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4)))))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Held{b0, b1, b2, b3, b4, b5, b6}:
+      same_held(a0, b0) && (Nat.is_eq(a1, b1) && (M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)))))))
+    case Lanes{a0, a1, a2, a3, a4} Lanes{b0, b1, b2, b3, b4}:
+      M.same_bool(a0, b0) && (same_parcels(a1, b1) && (same_parcels(a2, b2) && (same_parcels(a3, b3) && (same_parcels(a4, b4)))))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Nat.is_eq(a0, b0) && (Nat.is_eq(a1, b1) && (Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))))))))
+    case Flips{a0, a1, a2, a3} Flips{b0, b1, b2, b3}:
+      M.same_bool(a0, b0) && (M.same_bool(a1, b1) && (M.same_bool(a2, b2) && (M.same_bool(a3, b3))))
+    case Lift{a0, a1, a2} Lift{b0, b1, b2}:
+      U32.is_eq(a0, b0) && (M.same_item(a1, b1) && (same_partners(a2, b2)))
+    case Still{} Still{}:
+      True{}
+    case _ _:
+      False{}
+
+def cell_sound(x: Cell, y: Cell, +ok: M.Yes(same_cell(x, y))) -> {x == y : Cell}:
+  match x y:
+    case Belt{+a0, +a1, +a2} Belt{+b0, +b1, +b2}:
+      s0 = M.left(M.same_load(a0, b0), U32.is_eq(a1, b1) && (Nat.is_eq(a2, b2)), ok)
+      +r0 = M.right(M.same_load(a0, b0), U32.is_eq(a1, b1) && (Nat.is_eq(a2, b2)), ok)
+      s1 = M.left(U32.is_eq(a1, b1), Nat.is_eq(a2, b2), r0)
+      r1 = M.right(U32.is_eq(a1, b1), Nat.is_eq(a2, b2), r0)
+      %M.load_sound(a0, b0, s0) : {Belt{a0, a1, a2} == Belt{_, b1, b2} : Cell}
+      %M.u32_sound(a1, b1, s1) : {Belt{a0, a1, a2} == Belt{a0, _, b2} : Cell}
+      %M.nat_sound(a2, b2, r1) : {Belt{a0, a1, a2} == Belt{a0, a1, _} : Cell}
+      {==}
+    case Belt{a0, a1, a2} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Belt{a0, a1, a2} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Belt{a0, a1, a2} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Belt{a0, a1, a2} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Belt{a0, a1, a2} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Belt{a0, a1, a2} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Lift{b0, b1, b2}:
+      Empty.absurd({Belt{a0, a1, a2} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Still{}:
+      Empty.absurd({Belt{a0, a1, a2} == Still{} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Belt{b0, b1, b2}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Smelt{+a0, +a1, +a2, +a3, +a4} Smelt{+b0, +b1, +b2, +b3, +b4}:
+      s0 = M.left(Nat.is_eq(a0, b0), Nat.is_eq(a1, b1) && (Nat.is_eq(a2, b2) && (U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4)))), ok)
+      +r0 = M.right(Nat.is_eq(a0, b0), Nat.is_eq(a1, b1) && (Nat.is_eq(a2, b2) && (U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4)))), ok)
+      s1 = M.left(Nat.is_eq(a1, b1), Nat.is_eq(a2, b2) && (U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4))), r0)
+      +r1 = M.right(Nat.is_eq(a1, b1), Nat.is_eq(a2, b2) && (U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4))), r0)
+      s2 = M.left(Nat.is_eq(a2, b2), U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4)), r1)
+      +r2 = M.right(Nat.is_eq(a2, b2), U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4)), r1)
+      s3 = M.left(U32.is_eq(a3, b3), Nat.is_eq(a4, b4), r2)
+      r3 = M.right(U32.is_eq(a3, b3), Nat.is_eq(a4, b4), r2)
+      %M.nat_sound(a0, b0, s0) : {Smelt{a0, a1, a2, a3, a4} == Smelt{_, b1, b2, b3, b4} : Cell}
+      %M.nat_sound(a1, b1, s1) : {Smelt{a0, a1, a2, a3, a4} == Smelt{a0, _, b2, b3, b4} : Cell}
+      %M.nat_sound(a2, b2, s2) : {Smelt{a0, a1, a2, a3, a4} == Smelt{a0, a1, _, b3, b4} : Cell}
+      %M.u32_sound(a3, b3, s3) : {Smelt{a0, a1, a2, a3, a4} == Smelt{a0, a1, a2, _, b4} : Cell}
+      %M.nat_sound(a4, b4, r3) : {Smelt{a0, a1, a2, a3, a4} == Smelt{a0, a1, a2, a3, _} : Cell}
+      {==}
+    case Smelt{a0, a1, a2, a3, a4} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Lift{b0, b1, b2}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Still{}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Still{} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Belt{b0, b1, b2}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6} Held{+b0, +b1, +b2, +b3, +b4, +b5, +b6}:
+      s0 = M.left(same_held(a0, b0), Nat.is_eq(a1, b1) && (M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)))))), ok)
+      +r0 = M.right(same_held(a0, b0), Nat.is_eq(a1, b1) && (M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)))))), ok)
+      s1 = M.left(Nat.is_eq(a1, b1), M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6))))), r0)
+      +r1 = M.right(Nat.is_eq(a1, b1), M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6))))), r0)
+      s2 = M.left(M.same_bool(a2, b2), Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)))), r1)
+      +r2 = M.right(M.same_bool(a2, b2), Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)))), r1)
+      s3 = M.left(Nat.is_eq(a3, b3), Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6))), r2)
+      +r3 = M.right(Nat.is_eq(a3, b3), Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6))), r2)
+      s4 = M.left(Nat.is_eq(a4, b4), Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)), r3)
+      +r4 = M.right(Nat.is_eq(a4, b4), Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)), r3)
+      s5 = M.left(Nat.is_eq(a5, b5), Nat.is_eq(a6, b6), r4)
+      r5 = M.right(Nat.is_eq(a5, b5), Nat.is_eq(a6, b6), r4)
+      %held_sound(a0, b0, s0) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{_, b1, b2, b3, b4, b5, b6} : Cell}
+      %M.nat_sound(a1, b1, s1) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, _, b2, b3, b4, b5, b6} : Cell}
+      %M.bool_sound(a2, b2, s2) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, _, b3, b4, b5, b6} : Cell}
+      %M.nat_sound(a3, b3, s3) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, a2, _, b4, b5, b6} : Cell}
+      %M.nat_sound(a4, b4, s4) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, a2, a3, _, b5, b6} : Cell}
+      %M.nat_sound(a5, b5, s5) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, a2, a3, a4, _, b6} : Cell}
+      %M.nat_sound(a6, b6, r5) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, a2, a3, a4, a5, _} : Cell}
+      {==}
+    case Held{a0, a1, a2, a3, a4, a5, a6} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Lift{b0, b1, b2}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Still{}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Still{} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Belt{b0, b1, b2}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Lanes{+a0, +a1, +a2, +a3, +a4} Lanes{+b0, +b1, +b2, +b3, +b4}:
+      s0 = M.left(M.same_bool(a0, b0), same_parcels(a1, b1) && (same_parcels(a2, b2) && (same_parcels(a3, b3) && (same_parcels(a4, b4)))), ok)
+      +r0 = M.right(M.same_bool(a0, b0), same_parcels(a1, b1) && (same_parcels(a2, b2) && (same_parcels(a3, b3) && (same_parcels(a4, b4)))), ok)
+      s1 = M.left(same_parcels(a1, b1), same_parcels(a2, b2) && (same_parcels(a3, b3) && (same_parcels(a4, b4))), r0)
+      +r1 = M.right(same_parcels(a1, b1), same_parcels(a2, b2) && (same_parcels(a3, b3) && (same_parcels(a4, b4))), r0)
+      s2 = M.left(same_parcels(a2, b2), same_parcels(a3, b3) && (same_parcels(a4, b4)), r1)
+      +r2 = M.right(same_parcels(a2, b2), same_parcels(a3, b3) && (same_parcels(a4, b4)), r1)
+      s3 = M.left(same_parcels(a3, b3), same_parcels(a4, b4), r2)
+      r3 = M.right(same_parcels(a3, b3), same_parcels(a4, b4), r2)
+      %M.bool_sound(a0, b0, s0) : {Lanes{a0, a1, a2, a3, a4} == Lanes{_, b1, b2, b3, b4} : Cell}
+      %parcels_sound(a1, b1, s1) : {Lanes{a0, a1, a2, a3, a4} == Lanes{a0, _, b2, b3, b4} : Cell}
+      %parcels_sound(a2, b2, s2) : {Lanes{a0, a1, a2, a3, a4} == Lanes{a0, a1, _, b3, b4} : Cell}
+      %parcels_sound(a3, b3, s3) : {Lanes{a0, a1, a2, a3, a4} == Lanes{a0, a1, a2, _, b4} : Cell}
+      %parcels_sound(a4, b4, r3) : {Lanes{a0, a1, a2, a3, a4} == Lanes{a0, a1, a2, a3, _} : Cell}
+      {==}
+    case Lanes{a0, a1, a2, a3, a4} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Lift{b0, b1, b2}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Still{}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Still{} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Belt{b0, b1, b2}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7} Stock{+b0, +b1, +b2, +b3, +b4, +b5, +b6, +b7}:
+      s0 = M.left(Nat.is_eq(a0, b0), Nat.is_eq(a1, b1) && (Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))))))), ok)
+      +r0 = M.right(Nat.is_eq(a0, b0), Nat.is_eq(a1, b1) && (Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))))))), ok)
+      s1 = M.left(Nat.is_eq(a1, b1), Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7)))))), r0)
+      +r1 = M.right(Nat.is_eq(a1, b1), Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7)))))), r0)
+      s2 = M.left(Nat.is_eq(a2, b2), M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))))), r1)
+      +r2 = M.right(Nat.is_eq(a2, b2), M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))))), r1)
+      s3 = M.left(M.same_item(a3, b3), Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7)))), r2)
+      +r3 = M.right(M.same_item(a3, b3), Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7)))), r2)
+      s4 = M.left(Nat.is_eq(a4, b4), same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))), r3)
+      +r4 = M.right(Nat.is_eq(a4, b4), same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))), r3)
+      s5 = M.left(same_parcels(a5, b5), Nat.is_eq(a6, b6) && (M.same_bool(a7, b7)), r4)
+      +r5 = M.right(same_parcels(a5, b5), Nat.is_eq(a6, b6) && (M.same_bool(a7, b7)), r4)
+      s6 = M.left(Nat.is_eq(a6, b6), M.same_bool(a7, b7), r5)
+      r6 = M.right(Nat.is_eq(a6, b6), M.same_bool(a7, b7), r5)
+      %M.nat_sound(a0, b0, s0) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{_, b1, b2, b3, b4, b5, b6, b7} : Cell}
+      %M.nat_sound(a1, b1, s1) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, _, b2, b3, b4, b5, b6, b7} : Cell}
+      %M.nat_sound(a2, b2, s2) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, _, b3, b4, b5, b6, b7} : Cell}
+      %M.item_sound(a3, b3, s3) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, _, b4, b5, b6, b7} : Cell}
+      %M.nat_sound(a4, b4, s4) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, a3, _, b5, b6, b7} : Cell}
+      %parcels_sound(a5, b5, s5) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, a3, a4, _, b6, b7} : Cell}
+      %M.nat_sound(a6, b6, s6) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, a3, a4, a5, _, b7} : Cell}
+      %M.bool_sound(a7, b7, r6) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, a3, a4, a5, a6, _} : Cell}
+      {==}
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Lift{b0, b1, b2}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Still{}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Still{} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Belt{b0, b1, b2}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Flips{+a0, +a1, +a2, +a3} Flips{+b0, +b1, +b2, +b3}:
+      s0 = M.left(M.same_bool(a0, b0), M.same_bool(a1, b1) && (M.same_bool(a2, b2) && (M.same_bool(a3, b3))), ok)
+      +r0 = M.right(M.same_bool(a0, b0), M.same_bool(a1, b1) && (M.same_bool(a2, b2) && (M.same_bool(a3, b3))), ok)
+      s1 = M.left(M.same_bool(a1, b1), M.same_bool(a2, b2) && (M.same_bool(a3, b3)), r0)
+      +r1 = M.right(M.same_bool(a1, b1), M.same_bool(a2, b2) && (M.same_bool(a3, b3)), r0)
+      s2 = M.left(M.same_bool(a2, b2), M.same_bool(a3, b3), r1)
+      r2 = M.right(M.same_bool(a2, b2), M.same_bool(a3, b3), r1)
+      %M.bool_sound(a0, b0, s0) : {Flips{a0, a1, a2, a3} == Flips{_, b1, b2, b3} : Cell}
+      %M.bool_sound(a1, b1, s1) : {Flips{a0, a1, a2, a3} == Flips{a0, _, b2, b3} : Cell}
+      %M.bool_sound(a2, b2, s2) : {Flips{a0, a1, a2, a3} == Flips{a0, a1, _, b3} : Cell}
+      %M.bool_sound(a3, b3, r2) : {Flips{a0, a1, a2, a3} == Flips{a0, a1, a2, _} : Cell}
+      {==}
+    case Flips{a0, a1, a2, a3} Lift{b0, b1, b2}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Still{}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Still{} : Cell}, M.clash(ok))
+    case Lift{a0, a1, a2} Belt{b0, b1, b2}:
+      Empty.absurd({Lift{a0, a1, a2} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Lift{a0, a1, a2} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Lift{a0, a1, a2} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Lift{a0, a1, a2} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Lift{a0, a1, a2} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Lift{a0, a1, a2} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Lift{a0, a1, a2} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Lift{a0, a1, a2} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Lift{a0, a1, a2} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Lift{a0, a1, a2} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Lift{a0, a1, a2} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Lift{+a0, +a1, +a2} Lift{+b0, +b1, +b2}:
+      s0 = M.left(U32.is_eq(a0, b0), M.same_item(a1, b1) && (same_partners(a2, b2)), ok)
+      +r0 = M.right(U32.is_eq(a0, b0), M.same_item(a1, b1) && (same_partners(a2, b2)), ok)
+      s1 = M.left(M.same_item(a1, b1), same_partners(a2, b2), r0)
+      r1 = M.right(M.same_item(a1, b1), same_partners(a2, b2), r0)
+      %M.u32_sound(a0, b0, s0) : {Lift{a0, a1, a2} == Lift{_, b1, b2} : Cell}
+      %M.item_sound(a1, b1, s1) : {Lift{a0, a1, a2} == Lift{a0, _, b2} : Cell}
+      %partners_sound(a2, b2, r1) : {Lift{a0, a1, a2} == Lift{a0, a1, _} : Cell}
+      {==}
+    case Lift{a0, a1, a2} Still{}:
+      Empty.absurd({Lift{a0, a1, a2} == Still{} : Cell}, M.clash(ok))
+    case Still{} Belt{b0, b1, b2}:
+      Empty.absurd({Still{} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Still{} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Still{} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Still{} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Still{} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Still{} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Still{} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Still{} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Still{} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Still{} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Still{} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Still{} Lift{b0, b1, b2}:
+      Empty.absurd({Still{} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Still{} Still{}:
+      {==}
+
+def cell_same(x: Cell) -> M.Yes(same_cell(x, x)):
+  match x:
+    case Belt{+a0, +a1, +a2}:
+      M.joined(M.same_load(a0, a0), U32.is_eq(a1, a1) && (Nat.is_eq(a2, a2)), M.load_same(a0), M.joined(U32.is_eq(a1, a1), Nat.is_eq(a2, a2), M.u32_same(a1), M.nat_same(a2)))
+    case Smelt{+a0, +a1, +a2, +a3, +a4}:
+      M.joined(Nat.is_eq(a0, a0), Nat.is_eq(a1, a1) && (Nat.is_eq(a2, a2) && (U32.is_eq(a3, a3) && (Nat.is_eq(a4, a4)))), M.nat_same(a0), M.joined(Nat.is_eq(a1, a1), Nat.is_eq(a2, a2) && (U32.is_eq(a3, a3) && (Nat.is_eq(a4, a4))), M.nat_same(a1), M.joined(Nat.is_eq(a2, a2), U32.is_eq(a3, a3) && (Nat.is_eq(a4, a4)), M.nat_same(a2), M.joined(U32.is_eq(a3, a3), Nat.is_eq(a4, a4), M.u32_same(a3), M.nat_same(a4)))))
+    case Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6}:
+      M.joined(same_held(a0, a0), Nat.is_eq(a1, a1) && (M.same_bool(a2, a2) && (Nat.is_eq(a3, a3) && (Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5) && (Nat.is_eq(a6, a6)))))), held_same(a0), M.joined(Nat.is_eq(a1, a1), M.same_bool(a2, a2) && (Nat.is_eq(a3, a3) && (Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5) && (Nat.is_eq(a6, a6))))), M.nat_same(a1), M.joined(M.same_bool(a2, a2), Nat.is_eq(a3, a3) && (Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5) && (Nat.is_eq(a6, a6)))), M.bool_same(a2), M.joined(Nat.is_eq(a3, a3), Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5) && (Nat.is_eq(a6, a6))), M.nat_same(a3), M.joined(Nat.is_eq(a4, a4), Nat.is_eq(a5, a5) && (Nat.is_eq(a6, a6)), M.nat_same(a4), M.joined(Nat.is_eq(a5, a5), Nat.is_eq(a6, a6), M.nat_same(a5), M.nat_same(a6)))))))
+    case Lanes{+a0, +a1, +a2, +a3, +a4}:
+      M.joined(M.same_bool(a0, a0), same_parcels(a1, a1) && (same_parcels(a2, a2) && (same_parcels(a3, a3) && (same_parcels(a4, a4)))), M.bool_same(a0), M.joined(same_parcels(a1, a1), same_parcels(a2, a2) && (same_parcels(a3, a3) && (same_parcels(a4, a4))), parcels_same(a1), M.joined(same_parcels(a2, a2), same_parcels(a3, a3) && (same_parcels(a4, a4)), parcels_same(a2), M.joined(same_parcels(a3, a3), same_parcels(a4, a4), parcels_same(a3), parcels_same(a4)))))
+    case Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7}:
+      M.joined(Nat.is_eq(a0, a0), Nat.is_eq(a1, a1) && (Nat.is_eq(a2, a2) && (M.same_item(a3, a3) && (Nat.is_eq(a4, a4) && (same_parcels(a5, a5) && (Nat.is_eq(a6, a6) && (M.same_bool(a7, a7))))))), M.nat_same(a0), M.joined(Nat.is_eq(a1, a1), Nat.is_eq(a2, a2) && (M.same_item(a3, a3) && (Nat.is_eq(a4, a4) && (same_parcels(a5, a5) && (Nat.is_eq(a6, a6) && (M.same_bool(a7, a7)))))), M.nat_same(a1), M.joined(Nat.is_eq(a2, a2), M.same_item(a3, a3) && (Nat.is_eq(a4, a4) && (same_parcels(a5, a5) && (Nat.is_eq(a6, a6) && (M.same_bool(a7, a7))))), M.nat_same(a2), M.joined(M.same_item(a3, a3), Nat.is_eq(a4, a4) && (same_parcels(a5, a5) && (Nat.is_eq(a6, a6) && (M.same_bool(a7, a7)))), M.item_same(a3), M.joined(Nat.is_eq(a4, a4), same_parcels(a5, a5) && (Nat.is_eq(a6, a6) && (M.same_bool(a7, a7))), M.nat_same(a4), M.joined(same_parcels(a5, a5), Nat.is_eq(a6, a6) && (M.same_bool(a7, a7)), parcels_same(a5), M.joined(Nat.is_eq(a6, a6), M.same_bool(a7, a7), M.nat_same(a6), M.bool_same(a7))))))))
+    case Flips{+a0, +a1, +a2, +a3}:
+      M.joined(M.same_bool(a0, a0), M.same_bool(a1, a1) && (M.same_bool(a2, a2) && (M.same_bool(a3, a3))), M.bool_same(a0), M.joined(M.same_bool(a1, a1), M.same_bool(a2, a2) && (M.same_bool(a3, a3)), M.bool_same(a1), M.joined(M.same_bool(a2, a2), M.same_bool(a3, a3), M.bool_same(a2), M.bool_same(a3))))
+    case Lift{+a0, +a1, +a2}:
+      M.joined(U32.is_eq(a0, a0), M.same_item(a1, a1) && (same_partners(a2, a2)), M.u32_same(a0), M.joined(M.same_item(a1, a1), same_partners(a2, a2), M.item_same(a1), partners_same(a2)))
+    case Still{}:
+      {==}
+
+def same_cells(x: +List<Cell>, y: +List<Cell>) -> Bool:
+  match x y:
+    case Nil{} Nil{}:
+      True{}
+    case Con{a, b} Con{u, v}:
+      same_cell(a, u) && same_cells(b, v)
+    case _ _:
+      False{}
+
+def cells_sound(x: +List<Cell>, y: +List<Cell>, +ok: M.Yes(same_cells(x, y))) -> {x == y : +List<Cell>}:
+  match x y:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{u, v}:
+      Empty.absurd({Nil{} == Con{u, v} : +List<Cell>}, M.clash(ok))
+    case Con{a, b} Nil{}:
+      Empty.absurd({Con{a, b} == Nil{} : +List<Cell>}, M.clash(ok))
+    case Con{+a, +b} Con{+u, +v}:
+      s0 = M.left(same_cell(a, u), same_cells(b, v), ok)
+      r0 = M.right(same_cell(a, u), same_cells(b, v), ok)
+      %cell_sound(a, u, s0) : {Con{a, b} == Con{_, v} : +List<Cell>}
+      %cells_sound(b, v, r0) : {Con{a, b} == Con{a, _} : +List<Cell>}
+      {==}
+
+def cells_same(x: +List<Cell>) -> M.Yes(same_cells(x, x)):
+  match x:
+    case Nil{}:
+      {==}
+    case Con{+a, +b}:
+      M.joined(same_cell(a, a), same_cells(b, b), cell_same(a), cells_same(b))
+
+def same_state(x: State, y: State) -> Bool:
+  match x y:
+    case State{a0, a1, a2, a3, a4, a5} State{b0, b1, b2, b3, b4, b5}:
+      same_cells(a0, b0) && (M.same_nats(a1, b1) && (M.same_nats(a2, b2) && (Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5))))))
+
+def state_sound(x: State, y: State, +ok: M.Yes(same_state(x, y))) -> {x == y : State}:
+  match x y:
+    case State{+a0, +a1, +a2, +a3, +a4, +a5} State{+b0, +b1, +b2, +b3, +b4, +b5}:
+      s0 = M.left(same_cells(a0, b0), M.same_nats(a1, b1) && (M.same_nats(a2, b2) && (Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5))))), ok)
+      +r0 = M.right(same_cells(a0, b0), M.same_nats(a1, b1) && (M.same_nats(a2, b2) && (Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5))))), ok)
+      s1 = M.left(M.same_nats(a1, b1), M.same_nats(a2, b2) && (Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5)))), r0)
+      +r1 = M.right(M.same_nats(a1, b1), M.same_nats(a2, b2) && (Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5)))), r0)
+      s2 = M.left(M.same_nats(a2, b2), Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5))), r1)
+      +r2 = M.right(M.same_nats(a2, b2), Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5))), r1)
+      s3 = M.left(Nat.is_eq(a3, b3), M.same_bool(a4, b4) && (M.same_bool(a5, b5)), r2)
+      +r3 = M.right(Nat.is_eq(a3, b3), M.same_bool(a4, b4) && (M.same_bool(a5, b5)), r2)
+      s4 = M.left(M.same_bool(a4, b4), M.same_bool(a5, b5), r3)
+      r4 = M.right(M.same_bool(a4, b4), M.same_bool(a5, b5), r3)
+      %cells_sound(a0, b0, s0) : {State{a0, a1, a2, a3, a4, a5} == State{_, b1, b2, b3, b4, b5} : State}
+      %M.nats_sound(a1, b1, s1) : {State{a0, a1, a2, a3, a4, a5} == State{a0, _, b2, b3, b4, b5} : State}
+      %M.nats_sound(a2, b2, s2) : {State{a0, a1, a2, a3, a4, a5} == State{a0, a1, _, b3, b4, b5} : State}
+      %M.nat_sound(a3, b3, s3) : {State{a0, a1, a2, a3, a4, a5} == State{a0, a1, a2, _, b4, b5} : State}
+      %M.bool_sound(a4, b4, s4) : {State{a0, a1, a2, a3, a4, a5} == State{a0, a1, a2, a3, _, b5} : State}
+      %M.bool_sound(a5, b5, r4) : {State{a0, a1, a2, a3, a4, a5} == State{a0, a1, a2, a3, a4, _} : State}
+      {==}
+
+def state_same(x: State) -> M.Yes(same_state(x, x)):
+  match x:
+    case State{+a0, +a1, +a2, +a3, +a4, +a5}:
+      M.joined(same_cells(a0, a0), M.same_nats(a1, a1) && (M.same_nats(a2, a2) && (Nat.is_eq(a3, a3) && (M.same_bool(a4, a4) && (M.same_bool(a5, a5))))), cells_same(a0), M.joined(M.same_nats(a1, a1), M.same_nats(a2, a2) && (Nat.is_eq(a3, a3) && (M.same_bool(a4, a4) && (M.same_bool(a5, a5)))), M.nats_same(a1), M.joined(M.same_nats(a2, a2), Nat.is_eq(a3, a3) && (M.same_bool(a4, a4) && (M.same_bool(a5, a5))), M.nats_same(a2), M.joined(Nat.is_eq(a3, a3), M.same_bool(a4, a4) && (M.same_bool(a5, a5)), M.nat_same(a3), M.joined(M.same_bool(a4, a4), M.same_bool(a5, a5), M.bool_same(a4), M.bool_same(a5))))))
+
+def same_way(x: Way, y: Way) -> Bool:
+  match x y:
+    case Way{a0, a1} Way{b0, b1}:
+      Nat.is_eq(a0, b0) && (same_rot(a1, b1))
+
+def way_sound(x: Way, y: Way, +ok: M.Yes(same_way(x, y))) -> {x == y : Way}:
+  match x y:
+    case Way{+a0, +a1} Way{+b0, +b1}:
+      s0 = M.left(Nat.is_eq(a0, b0), same_rot(a1, b1), ok)
+      r0 = M.right(Nat.is_eq(a0, b0), same_rot(a1, b1), ok)
+      %M.nat_sound(a0, b0, s0) : {Way{a0, a1} == Way{_, b1} : Way}
+      %rot_sound(a1, b1, r0) : {Way{a0, a1} == Way{a0, _} : Way}
+      {==}
+
+def way_same(x: Way) -> M.Yes(same_way(x, x)):
+  match x:
+    case Way{+a0, +a1}:
+      M.joined(Nat.is_eq(a0, a0), same_rot(a1, a1), M.nat_same(a0), rot_same(a1))
+
+def same_ways(x: +List<Way>, y: +List<Way>) -> Bool:
+  match x y:
+    case Nil{} Nil{}:
+      True{}
+    case Con{a, b} Con{u, v}:
+      same_way(a, u) && same_ways(b, v)
+    case _ _:
+      False{}
+
+def ways_sound(x: +List<Way>, y: +List<Way>, +ok: M.Yes(same_ways(x, y))) -> {x == y : +List<Way>}:
+  match x y:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{u, v}:
+      Empty.absurd({Nil{} == Con{u, v} : +List<Way>}, M.clash(ok))
+    case Con{a, b} Nil{}:
+      Empty.absurd({Con{a, b} == Nil{} : +List<Way>}, M.clash(ok))
+    case Con{+a, +b} Con{+u, +v}:
+      s0 = M.left(same_way(a, u), same_ways(b, v), ok)
+      r0 = M.right(same_way(a, u), same_ways(b, v), ok)
+      %way_sound(a, u, s0) : {Con{a, b} == Con{_, v} : +List<Way>}
+      %ways_sound(b, v, r0) : {Con{a, b} == Con{a, _} : +List<Way>}
+      {==}
+
+def ways_same(x: +List<Way>) -> M.Yes(same_ways(x, x)):
+  match x:
+    case Nil{}:
+      {==}
+    case Con{+a, +b}:
+      M.joined(same_way(a, a), same_ways(b, b), way_same(a), ways_same(b))
+
+def same_link(x: Maybe<&2, Way>, y: Maybe<&2, Way>) -> Bool:
+  match x y:
+    case None{} None{}:
+      True{}
+    case Some{a0} Some{b0}:
+      same_way(a0, b0)
+    case _ _:
+      False{}
+
+def link_sound(x: Maybe<&2, Way>, y: Maybe<&2, Way>, +ok: M.Yes(same_link(x, y))) -> {x == y : Maybe<&2, Way>}:
+  match x y:
+    case None{} None{}:
+      {==}
+    case None{} Some{b0}:
+      Empty.absurd({None{} == Some{b0} : Maybe<&2, Way>}, M.clash(ok))
+    case Some{a0} None{}:
+      Empty.absurd({Some{a0} == None{} : Maybe<&2, Way>}, M.clash(ok))
+    case Some{+a0} Some{+b0}:
+      %way_sound(a0, b0, ok) : {Some{a0} == Some{_} : Maybe<&2, Way>}
+      {==}
+
+def link_same(x: Maybe<&2, Way>) -> M.Yes(same_link(x, x)):
+  match x:
+    case None{}:
+      {==}
+    case Some{+a0}:
+      way_same(a0)
+
+def same_four(x: Four, y: Four) -> Bool:
+  match x y:
+    case Four{a0, a1, a2, a3} Four{b0, b1, b2, b3}:
+      M.same_port(a0, b0) && (M.same_port(a1, b1) && (M.same_port(a2, b2) && (M.same_port(a3, b3))))
+
+def four_sound(x: Four, y: Four, +ok: M.Yes(same_four(x, y))) -> {x == y : Four}:
+  match x y:
+    case Four{+a0, +a1, +a2, +a3} Four{+b0, +b1, +b2, +b3}:
+      s0 = M.left(M.same_port(a0, b0), M.same_port(a1, b1) && (M.same_port(a2, b2) && (M.same_port(a3, b3))), ok)
+      +r0 = M.right(M.same_port(a0, b0), M.same_port(a1, b1) && (M.same_port(a2, b2) && (M.same_port(a3, b3))), ok)
+      s1 = M.left(M.same_port(a1, b1), M.same_port(a2, b2) && (M.same_port(a3, b3)), r0)
+      +r1 = M.right(M.same_port(a1, b1), M.same_port(a2, b2) && (M.same_port(a3, b3)), r0)
+      s2 = M.left(M.same_port(a2, b2), M.same_port(a3, b3), r1)
+      r2 = M.right(M.same_port(a2, b2), M.same_port(a3, b3), r1)
+      %M.port_sound(a0, b0, s0) : {Four{a0, a1, a2, a3} == Four{_, b1, b2, b3} : Four}
+      %M.port_sound(a1, b1, s1) : {Four{a0, a1, a2, a3} == Four{a0, _, b2, b3} : Four}
+      %M.port_sound(a2, b2, s2) : {Four{a0, a1, a2, a3} == Four{a0, a1, _, b3} : Four}
+      %M.port_sound(a3, b3, r2) : {Four{a0, a1, a2, a3} == Four{a0, a1, a2, _} : Four}
+      {==}
+
+def four_same(x: Four) -> M.Yes(same_four(x, x)):
+  match x:
+    case Four{+a0, +a1, +a2, +a3}:
+      M.joined(M.same_port(a0, a0), M.same_port(a1, a1) && (M.same_port(a2, a2) && (M.same_port(a3, a3))), M.port_same(a0), M.joined(M.same_port(a1, a1), M.same_port(a2, a2) && (M.same_port(a3, a3)), M.port_same(a1), M.joined(M.same_port(a2, a2), M.same_port(a3, a3), M.port_same(a2), M.port_same(a3))))
+
+def same_sides(x: Sides, y: Sides) -> Bool:
+  match x y:
+    case Sides{a0, a1, a2, a3} Sides{b0, b1, b2, b3}:
+      M.same_bool(a0, b0) && (M.same_bool(a1, b1) && (M.same_bool(a2, b2) && (M.same_bool(a3, b3))))
+
+def sides_sound(x: Sides, y: Sides, +ok: M.Yes(same_sides(x, y))) -> {x == y : Sides}:
+  match x y:
+    case Sides{+a0, +a1, +a2, +a3} Sides{+b0, +b1, +b2, +b3}:
+      s0 = M.left(M.same_bool(a0, b0), M.same_bool(a1, b1) && (M.same_bool(a2, b2) && (M.same_bool(a3, b3))), ok)
+      +r0 = M.right(M.same_bool(a0, b0), M.same_bool(a1, b1) && (M.same_bool(a2, b2) && (M.same_bool(a3, b3))), ok)
+      s1 = M.left(M.same_bool(a1, b1), M.same_bool(a2, b2) && (M.same_bool(a3, b3)), r0)
+      +r1 = M.right(M.same_bool(a1, b1), M.same_bool(a2, b2) && (M.same_bool(a3, b3)), r0)
+      s2 = M.left(M.same_bool(a2, b2), M.same_bool(a3, b3), r1)
+      r2 = M.right(M.same_bool(a2, b2), M.same_bool(a3, b3), r1)
+      %M.bool_sound(a0, b0, s0) : {Sides{a0, a1, a2, a3} == Sides{_, b1, b2, b3} : Sides}
+      %M.bool_sound(a1, b1, s1) : {Sides{a0, a1, a2, a3} == Sides{a0, _, b2, b3} : Sides}
+      %M.bool_sound(a2, b2, s2) : {Sides{a0, a1, a2, a3} == Sides{a0, a1, _, b3} : Sides}
+      %M.bool_sound(a3, b3, r2) : {Sides{a0, a1, a2, a3} == Sides{a0, a1, a2, _} : Sides}
+      {==}
+
+def sides_same(x: Sides) -> M.Yes(same_sides(x, x)):
+  match x:
+    case Sides{+a0, +a1, +a2, +a3}:
+      M.joined(M.same_bool(a0, a0), M.same_bool(a1, a1) && (M.same_bool(a2, a2) && (M.same_bool(a3, a3))), M.bool_same(a0), M.joined(M.same_bool(a1, a1), M.same_bool(a2, a2) && (M.same_bool(a3, a3)), M.bool_same(a1), M.joined(M.same_bool(a2, a2), M.same_bool(a3, a3), M.bool_same(a2), M.bool_same(a3))))
+
+def same_valve(x: Valve, y: Valve) -> Bool:
+  match x y:
+    case Sort{} Sort{}:
+      True{}
+    case Invert{} Invert{}:
+      True{}
+    case Over{} Over{}:
+      True{}
+    case Under{} Under{}:
+      True{}
+    case _ _:
+      False{}
+
+def valve_sound(x: Valve, y: Valve, +ok: M.Yes(same_valve(x, y))) -> {x == y : Valve}:
+  match x y:
+    case Sort{} Sort{}:
+      {==}
+    case Sort{} Invert{}:
+      Empty.absurd({Sort{} == Invert{} : Valve}, M.clash(ok))
+    case Sort{} Over{}:
+      Empty.absurd({Sort{} == Over{} : Valve}, M.clash(ok))
+    case Sort{} Under{}:
+      Empty.absurd({Sort{} == Under{} : Valve}, M.clash(ok))
+    case Invert{} Sort{}:
+      Empty.absurd({Invert{} == Sort{} : Valve}, M.clash(ok))
+    case Invert{} Invert{}:
+      {==}
+    case Invert{} Over{}:
+      Empty.absurd({Invert{} == Over{} : Valve}, M.clash(ok))
+    case Invert{} Under{}:
+      Empty.absurd({Invert{} == Under{} : Valve}, M.clash(ok))
+    case Over{} Sort{}:
+      Empty.absurd({Over{} == Sort{} : Valve}, M.clash(ok))
+    case Over{} Invert{}:
+      Empty.absurd({Over{} == Invert{} : Valve}, M.clash(ok))
+    case Over{} Over{}:
+      {==}
+    case Over{} Under{}:
+      Empty.absurd({Over{} == Under{} : Valve}, M.clash(ok))
+    case Under{} Sort{}:
+      Empty.absurd({Under{} == Sort{} : Valve}, M.clash(ok))
+    case Under{} Invert{}:
+      Empty.absurd({Under{} == Invert{} : Valve}, M.clash(ok))
+    case Under{} Over{}:
+      Empty.absurd({Under{} == Over{} : Valve}, M.clash(ok))
+    case Under{} Under{}:
+      {==}
+
+def valve_same(x: Valve) -> M.Yes(same_valve(x, x)):
+  match x:
+    case Sort{}:
+      {==}
+    case Invert{}:
+      {==}
+    case Over{}:
+      {==}
+    case Under{}:
+      {==}
+
+def same_part(x: Part, y: Part) -> Bool:
+  match x y:
+    case Track{a0, a1, a2, a3, a4} Track{b0, b1, b2, b3, b4}:
+      U32.is_eq(a0, b0) && (M.same_bool(a1, b1) && (same_rot(a2, b2) && (M.same_port(a3, b3) && (M.same_bool(a4, b4)))))
+    case Oven{a0, a1, a2, a3} Oven{b0, b1, b2, b3}:
+      M.same_bool(a0, b0) && (U32.is_eq(a1, b1) && (U32.is_eq(a2, b2) && (same_ways(a3, b3))))
+    case Hub{a0} Hub{b0}:
+      same_ways(a0, b0)
+    case Cross{a0} Cross{b0}:
+      same_four(a0, b0)
+    case Span{a0, a1, a2, a3, a4} Span{b0, b1, b2, b3, b4}:
+      M.same_bool(a0, b0) && (M.same_bool(a1, b1) && (same_link(a2, b2) && (same_sides(a3, b3) && (same_ways(a4, b4)))))
+    case Gate{a0, a1, a2} Gate{b0, b1, b2}:
+      same_valve(a0, b0) && (same_held(a1, b1) && (same_four(a2, b2)))
+    case Lifter{a0, a1, a2} Lifter{b0, b1, b2}:
+      same_held(a0, b0) && (U32.is_eq(a1, b1) && (U32.is_eq(a2, b2)))
+    case Sink{} Sink{}:
+      True{}
+    case Fixed{} Fixed{}:
+      True{}
+    case _ _:
+      False{}
+
+def part_sound(x: Part, y: Part, +ok: M.Yes(same_part(x, y))) -> {x == y : Part}:
+  match x y:
+    case Track{+a0, +a1, +a2, +a3, +a4} Track{+b0, +b1, +b2, +b3, +b4}:
+      s0 = M.left(U32.is_eq(a0, b0), M.same_bool(a1, b1) && (same_rot(a2, b2) && (M.same_port(a3, b3) && (M.same_bool(a4, b4)))), ok)
+      +r0 = M.right(U32.is_eq(a0, b0), M.same_bool(a1, b1) && (same_rot(a2, b2) && (M.same_port(a3, b3) && (M.same_bool(a4, b4)))), ok)
+      s1 = M.left(M.same_bool(a1, b1), same_rot(a2, b2) && (M.same_port(a3, b3) && (M.same_bool(a4, b4))), r0)
+      +r1 = M.right(M.same_bool(a1, b1), same_rot(a2, b2) && (M.same_port(a3, b3) && (M.same_bool(a4, b4))), r0)
+      s2 = M.left(same_rot(a2, b2), M.same_port(a3, b3) && (M.same_bool(a4, b4)), r1)
+      +r2 = M.right(same_rot(a2, b2), M.same_port(a3, b3) && (M.same_bool(a4, b4)), r1)
+      s3 = M.left(M.same_port(a3, b3), M.same_bool(a4, b4), r2)
+      r3 = M.right(M.same_port(a3, b3), M.same_bool(a4, b4), r2)
+      %M.u32_sound(a0, b0, s0) : {Track{a0, a1, a2, a3, a4} == Track{_, b1, b2, b3, b4} : Part}
+      %M.bool_sound(a1, b1, s1) : {Track{a0, a1, a2, a3, a4} == Track{a0, _, b2, b3, b4} : Part}
+      %rot_sound(a2, b2, s2) : {Track{a0, a1, a2, a3, a4} == Track{a0, a1, _, b3, b4} : Part}
+      %M.port_sound(a3, b3, s3) : {Track{a0, a1, a2, a3, a4} == Track{a0, a1, a2, _, b4} : Part}
+      %M.bool_sound(a4, b4, r3) : {Track{a0, a1, a2, a3, a4} == Track{a0, a1, a2, a3, _} : Part}
+      {==}
+    case Track{a0, a1, a2, a3, a4} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Hub{b0}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Hub{b0} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Cross{b0}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Cross{b0} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Gate{b0, b1, b2}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Lifter{b0, b1, b2}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Sink{}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Sink{} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Fixed{}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Fixed{} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Oven{+a0, +a1, +a2, +a3} Oven{+b0, +b1, +b2, +b3}:
+      s0 = M.left(M.same_bool(a0, b0), U32.is_eq(a1, b1) && (U32.is_eq(a2, b2) && (same_ways(a3, b3))), ok)
+      +r0 = M.right(M.same_bool(a0, b0), U32.is_eq(a1, b1) && (U32.is_eq(a2, b2) && (same_ways(a3, b3))), ok)
+      s1 = M.left(U32.is_eq(a1, b1), U32.is_eq(a2, b2) && (same_ways(a3, b3)), r0)
+      +r1 = M.right(U32.is_eq(a1, b1), U32.is_eq(a2, b2) && (same_ways(a3, b3)), r0)
+      s2 = M.left(U32.is_eq(a2, b2), same_ways(a3, b3), r1)
+      r2 = M.right(U32.is_eq(a2, b2), same_ways(a3, b3), r1)
+      %M.bool_sound(a0, b0, s0) : {Oven{a0, a1, a2, a3} == Oven{_, b1, b2, b3} : Part}
+      %M.u32_sound(a1, b1, s1) : {Oven{a0, a1, a2, a3} == Oven{a0, _, b2, b3} : Part}
+      %M.u32_sound(a2, b2, s2) : {Oven{a0, a1, a2, a3} == Oven{a0, a1, _, b3} : Part}
+      %ways_sound(a3, b3, r2) : {Oven{a0, a1, a2, a3} == Oven{a0, a1, a2, _} : Part}
+      {==}
+    case Oven{a0, a1, a2, a3} Hub{b0}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Hub{b0} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Cross{b0}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Cross{b0} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Gate{b0, b1, b2}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Lifter{b0, b1, b2}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Sink{}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Sink{} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Fixed{}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Fixed{} : Part}, M.clash(ok))
+    case Hub{a0} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Hub{a0} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Hub{a0} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Hub{a0} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Hub{+a0} Hub{+b0}:
+      %ways_sound(a0, b0, ok) : {Hub{a0} == Hub{_} : Part}
+      {==}
+    case Hub{a0} Cross{b0}:
+      Empty.absurd({Hub{a0} == Cross{b0} : Part}, M.clash(ok))
+    case Hub{a0} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Hub{a0} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Hub{a0} Gate{b0, b1, b2}:
+      Empty.absurd({Hub{a0} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Hub{a0} Lifter{b0, b1, b2}:
+      Empty.absurd({Hub{a0} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Hub{a0} Sink{}:
+      Empty.absurd({Hub{a0} == Sink{} : Part}, M.clash(ok))
+    case Hub{a0} Fixed{}:
+      Empty.absurd({Hub{a0} == Fixed{} : Part}, M.clash(ok))
+    case Cross{a0} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Cross{a0} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Cross{a0} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Cross{a0} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Cross{a0} Hub{b0}:
+      Empty.absurd({Cross{a0} == Hub{b0} : Part}, M.clash(ok))
+    case Cross{+a0} Cross{+b0}:
+      %four_sound(a0, b0, ok) : {Cross{a0} == Cross{_} : Part}
+      {==}
+    case Cross{a0} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Cross{a0} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Cross{a0} Gate{b0, b1, b2}:
+      Empty.absurd({Cross{a0} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Cross{a0} Lifter{b0, b1, b2}:
+      Empty.absurd({Cross{a0} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Cross{a0} Sink{}:
+      Empty.absurd({Cross{a0} == Sink{} : Part}, M.clash(ok))
+    case Cross{a0} Fixed{}:
+      Empty.absurd({Cross{a0} == Fixed{} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Hub{b0}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Hub{b0} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Cross{b0}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Cross{b0} : Part}, M.clash(ok))
+    case Span{+a0, +a1, +a2, +a3, +a4} Span{+b0, +b1, +b2, +b3, +b4}:
+      s0 = M.left(M.same_bool(a0, b0), M.same_bool(a1, b1) && (same_link(a2, b2) && (same_sides(a3, b3) && (same_ways(a4, b4)))), ok)
+      +r0 = M.right(M.same_bool(a0, b0), M.same_bool(a1, b1) && (same_link(a2, b2) && (same_sides(a3, b3) && (same_ways(a4, b4)))), ok)
+      s1 = M.left(M.same_bool(a1, b1), same_link(a2, b2) && (same_sides(a3, b3) && (same_ways(a4, b4))), r0)
+      +r1 = M.right(M.same_bool(a1, b1), same_link(a2, b2) && (same_sides(a3, b3) && (same_ways(a4, b4))), r0)
+      s2 = M.left(same_link(a2, b2), same_sides(a3, b3) && (same_ways(a4, b4)), r1)
+      +r2 = M.right(same_link(a2, b2), same_sides(a3, b3) && (same_ways(a4, b4)), r1)
+      s3 = M.left(same_sides(a3, b3), same_ways(a4, b4), r2)
+      r3 = M.right(same_sides(a3, b3), same_ways(a4, b4), r2)
+      %M.bool_sound(a0, b0, s0) : {Span{a0, a1, a2, a3, a4} == Span{_, b1, b2, b3, b4} : Part}
+      %M.bool_sound(a1, b1, s1) : {Span{a0, a1, a2, a3, a4} == Span{a0, _, b2, b3, b4} : Part}
+      %link_sound(a2, b2, s2) : {Span{a0, a1, a2, a3, a4} == Span{a0, a1, _, b3, b4} : Part}
+      %sides_sound(a3, b3, s3) : {Span{a0, a1, a2, a3, a4} == Span{a0, a1, a2, _, b4} : Part}
+      %ways_sound(a4, b4, r3) : {Span{a0, a1, a2, a3, a4} == Span{a0, a1, a2, a3, _} : Part}
+      {==}
+    case Span{a0, a1, a2, a3, a4} Gate{b0, b1, b2}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Lifter{b0, b1, b2}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Sink{}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Sink{} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Fixed{}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Fixed{} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Gate{a0, a1, a2} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Gate{a0, a1, a2} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Hub{b0}:
+      Empty.absurd({Gate{a0, a1, a2} == Hub{b0} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Cross{b0}:
+      Empty.absurd({Gate{a0, a1, a2} == Cross{b0} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Gate{a0, a1, a2} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Gate{+a0, +a1, +a2} Gate{+b0, +b1, +b2}:
+      s0 = M.left(same_valve(a0, b0), same_held(a1, b1) && (same_four(a2, b2)), ok)
+      +r0 = M.right(same_valve(a0, b0), same_held(a1, b1) && (same_four(a2, b2)), ok)
+      s1 = M.left(same_held(a1, b1), same_four(a2, b2), r0)
+      r1 = M.right(same_held(a1, b1), same_four(a2, b2), r0)
+      %valve_sound(a0, b0, s0) : {Gate{a0, a1, a2} == Gate{_, b1, b2} : Part}
+      %held_sound(a1, b1, s1) : {Gate{a0, a1, a2} == Gate{a0, _, b2} : Part}
+      %four_sound(a2, b2, r1) : {Gate{a0, a1, a2} == Gate{a0, a1, _} : Part}
+      {==}
+    case Gate{a0, a1, a2} Lifter{b0, b1, b2}:
+      Empty.absurd({Gate{a0, a1, a2} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Sink{}:
+      Empty.absurd({Gate{a0, a1, a2} == Sink{} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Fixed{}:
+      Empty.absurd({Gate{a0, a1, a2} == Fixed{} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Lifter{a0, a1, a2} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Lifter{a0, a1, a2} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Hub{b0}:
+      Empty.absurd({Lifter{a0, a1, a2} == Hub{b0} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Cross{b0}:
+      Empty.absurd({Lifter{a0, a1, a2} == Cross{b0} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Lifter{a0, a1, a2} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Gate{b0, b1, b2}:
+      Empty.absurd({Lifter{a0, a1, a2} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Lifter{+a0, +a1, +a2} Lifter{+b0, +b1, +b2}:
+      s0 = M.left(same_held(a0, b0), U32.is_eq(a1, b1) && (U32.is_eq(a2, b2)), ok)
+      +r0 = M.right(same_held(a0, b0), U32.is_eq(a1, b1) && (U32.is_eq(a2, b2)), ok)
+      s1 = M.left(U32.is_eq(a1, b1), U32.is_eq(a2, b2), r0)
+      r1 = M.right(U32.is_eq(a1, b1), U32.is_eq(a2, b2), r0)
+      %held_sound(a0, b0, s0) : {Lifter{a0, a1, a2} == Lifter{_, b1, b2} : Part}
+      %M.u32_sound(a1, b1, s1) : {Lifter{a0, a1, a2} == Lifter{a0, _, b2} : Part}
+      %M.u32_sound(a2, b2, r1) : {Lifter{a0, a1, a2} == Lifter{a0, a1, _} : Part}
+      {==}
+    case Lifter{a0, a1, a2} Sink{}:
+      Empty.absurd({Lifter{a0, a1, a2} == Sink{} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Fixed{}:
+      Empty.absurd({Lifter{a0, a1, a2} == Fixed{} : Part}, M.clash(ok))
+    case Sink{} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Sink{} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Sink{} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Sink{} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Sink{} Hub{b0}:
+      Empty.absurd({Sink{} == Hub{b0} : Part}, M.clash(ok))
+    case Sink{} Cross{b0}:
+      Empty.absurd({Sink{} == Cross{b0} : Part}, M.clash(ok))
+    case Sink{} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Sink{} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Sink{} Gate{b0, b1, b2}:
+      Empty.absurd({Sink{} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Sink{} Lifter{b0, b1, b2}:
+      Empty.absurd({Sink{} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Sink{} Sink{}:
+      {==}
+    case Sink{} Fixed{}:
+      Empty.absurd({Sink{} == Fixed{} : Part}, M.clash(ok))
+    case Fixed{} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Fixed{} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Fixed{} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Fixed{} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Fixed{} Hub{b0}:
+      Empty.absurd({Fixed{} == Hub{b0} : Part}, M.clash(ok))
+    case Fixed{} Cross{b0}:
+      Empty.absurd({Fixed{} == Cross{b0} : Part}, M.clash(ok))
+    case Fixed{} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Fixed{} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Fixed{} Gate{b0, b1, b2}:
+      Empty.absurd({Fixed{} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Fixed{} Lifter{b0, b1, b2}:
+      Empty.absurd({Fixed{} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Fixed{} Sink{}:
+      Empty.absurd({Fixed{} == Sink{} : Part}, M.clash(ok))
+    case Fixed{} Fixed{}:
+      {==}
+
+def part_same(x: Part) -> M.Yes(same_part(x, x)):
+  match x:
+    case Track{+a0, +a1, +a2, +a3, +a4}:
+      M.joined(U32.is_eq(a0, a0), M.same_bool(a1, a1) && (same_rot(a2, a2) && (M.same_port(a3, a3) && (M.same_bool(a4, a4)))), M.u32_same(a0), M.joined(M.same_bool(a1, a1), same_rot(a2, a2) && (M.same_port(a3, a3) && (M.same_bool(a4, a4))), M.bool_same(a1), M.joined(same_rot(a2, a2), M.same_port(a3, a3) && (M.same_bool(a4, a4)), rot_same(a2), M.joined(M.same_port(a3, a3), M.same_bool(a4, a4), M.port_same(a3), M.bool_same(a4)))))
+    case Oven{+a0, +a1, +a2, +a3}:
+      M.joined(M.same_bool(a0, a0), U32.is_eq(a1, a1) && (U32.is_eq(a2, a2) && (same_ways(a3, a3))), M.bool_same(a0), M.joined(U32.is_eq(a1, a1), U32.is_eq(a2, a2) && (same_ways(a3, a3)), M.u32_same(a1), M.joined(U32.is_eq(a2, a2), same_ways(a3, a3), M.u32_same(a2), ways_same(a3))))
+    case Hub{+a0}:
+      ways_same(a0)
+    case Cross{+a0}:
+      four_same(a0)
+    case Span{+a0, +a1, +a2, +a3, +a4}:
+      M.joined(M.same_bool(a0, a0), M.same_bool(a1, a1) && (same_link(a2, a2) && (same_sides(a3, a3) && (same_ways(a4, a4)))), M.bool_same(a0), M.joined(M.same_bool(a1, a1), same_link(a2, a2) && (same_sides(a3, a3) && (same_ways(a4, a4))), M.bool_same(a1), M.joined(same_link(a2, a2), same_sides(a3, a3) && (same_ways(a4, a4)), link_same(a2), M.joined(same_sides(a3, a3), same_ways(a4, a4), sides_same(a3), ways_same(a4)))))
+    case Gate{+a0, +a1, +a2}:
+      M.joined(same_valve(a0, a0), same_held(a1, a1) && (same_four(a2, a2)), valve_same(a0), M.joined(same_held(a1, a1), same_four(a2, a2), held_same(a1), four_same(a2)))
+    case Lifter{+a0, +a1, +a2}:
+      M.joined(same_held(a0, a0), U32.is_eq(a1, a1) && (U32.is_eq(a2, a2)), held_same(a0), M.joined(U32.is_eq(a1, a1), U32.is_eq(a2, a2), M.u32_same(a1), M.u32_same(a2)))
+    case Sink{}:
+      {==}
+    case Fixed{}:
+      {==}
+
+def same_parts(x: +List<Part>, y: +List<Part>) -> Bool:
+  match x y:
+    case Nil{} Nil{}:
+      True{}
+    case Con{a, b} Con{u, v}:
+      same_part(a, u) && same_parts(b, v)
+    case _ _:
+      False{}
+
+def parts_sound(x: +List<Part>, y: +List<Part>, +ok: M.Yes(same_parts(x, y))) -> {x == y : +List<Part>}:
+  match x y:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{u, v}:
+      Empty.absurd({Nil{} == Con{u, v} : +List<Part>}, M.clash(ok))
+    case Con{a, b} Nil{}:
+      Empty.absurd({Con{a, b} == Nil{} : +List<Part>}, M.clash(ok))
+    case Con{+a, +b} Con{+u, +v}:
+      s0 = M.left(same_part(a, u), same_parts(b, v), ok)
+      r0 = M.right(same_part(a, u), same_parts(b, v), ok)
+      %part_sound(a, u, s0) : {Con{a, b} == Con{_, v} : +List<Part>}
+      %parts_sound(b, v, r0) : {Con{a, b} == Con{a, _} : +List<Part>}
+      {==}
+
+def parts_same(x: +List<Part>) -> M.Yes(same_parts(x, x)):
+  match x:
+    case Nil{}:
+      {==}
+    case Con{+a, +b}:
+      M.joined(same_part(a, a), same_parts(b, b), part_same(a), parts_same(b))
+
+def same_feed(x: Feed, y: Feed) -> Bool:
+  match x y:
+    case Feed{a0, a1, a2, a3, a4} Feed{b0, b1, b2, b3, b4}:
+      M.same_port(a0, b0) && (same_rot(a1, b1) && (Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (M.same_rate(a4, b4)))))
+
+def feed_sound(x: Feed, y: Feed, +ok: M.Yes(same_feed(x, y))) -> {x == y : Feed}:
+  match x y:
+    case Feed{+a0, +a1, +a2, +a3, +a4} Feed{+b0, +b1, +b2, +b3, +b4}:
+      s0 = M.left(M.same_port(a0, b0), same_rot(a1, b1) && (Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (M.same_rate(a4, b4)))), ok)
+      +r0 = M.right(M.same_port(a0, b0), same_rot(a1, b1) && (Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (M.same_rate(a4, b4)))), ok)
+      s1 = M.left(same_rot(a1, b1), Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (M.same_rate(a4, b4))), r0)
+      +r1 = M.right(same_rot(a1, b1), Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (M.same_rate(a4, b4))), r0)
+      s2 = M.left(Nat.is_eq(a2, b2), M.same_item(a3, b3) && (M.same_rate(a4, b4)), r1)
+      +r2 = M.right(Nat.is_eq(a2, b2), M.same_item(a3, b3) && (M.same_rate(a4, b4)), r1)
+      s3 = M.left(M.same_item(a3, b3), M.same_rate(a4, b4), r2)
+      r3 = M.right(M.same_item(a3, b3), M.same_rate(a4, b4), r2)
+      %M.port_sound(a0, b0, s0) : {Feed{a0, a1, a2, a3, a4} == Feed{_, b1, b2, b3, b4} : Feed}
+      %rot_sound(a1, b1, s1) : {Feed{a0, a1, a2, a3, a4} == Feed{a0, _, b2, b3, b4} : Feed}
+      %M.nat_sound(a2, b2, s2) : {Feed{a0, a1, a2, a3, a4} == Feed{a0, a1, _, b3, b4} : Feed}
+      %M.item_sound(a3, b3, s3) : {Feed{a0, a1, a2, a3, a4} == Feed{a0, a1, a2, _, b4} : Feed}
+      %M.rate_sound(a4, b4, r3) : {Feed{a0, a1, a2, a3, a4} == Feed{a0, a1, a2, a3, _} : Feed}
+      {==}
+
+def feed_same(x: Feed) -> M.Yes(same_feed(x, x)):
+  match x:
+    case Feed{+a0, +a1, +a2, +a3, +a4}:
+      M.joined(M.same_port(a0, a0), same_rot(a1, a1) && (Nat.is_eq(a2, a2) && (M.same_item(a3, a3) && (M.same_rate(a4, a4)))), M.port_same(a0), M.joined(same_rot(a1, a1), Nat.is_eq(a2, a2) && (M.same_item(a3, a3) && (M.same_rate(a4, a4))), rot_same(a1), M.joined(Nat.is_eq(a2, a2), M.same_item(a3, a3) && (M.same_rate(a4, a4)), M.nat_same(a2), M.joined(M.same_item(a3, a3), M.same_rate(a4, a4), M.item_same(a3), M.rate_same(a4)))))
+
+def same_feeds(x: +List<Feed>, y: +List<Feed>) -> Bool:
+  match x y:
+    case Nil{} Nil{}:
+      True{}
+    case Con{a, b} Con{u, v}:
+      same_feed(a, u) && same_feeds(b, v)
+    case _ _:
+      False{}
+
+def feeds_sound(x: +List<Feed>, y: +List<Feed>, +ok: M.Yes(same_feeds(x, y))) -> {x == y : +List<Feed>}:
+  match x y:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{u, v}:
+      Empty.absurd({Nil{} == Con{u, v} : +List<Feed>}, M.clash(ok))
+    case Con{a, b} Nil{}:
+      Empty.absurd({Con{a, b} == Nil{} : +List<Feed>}, M.clash(ok))
+    case Con{+a, +b} Con{+u, +v}:
+      s0 = M.left(same_feed(a, u), same_feeds(b, v), ok)
+      r0 = M.right(same_feed(a, u), same_feeds(b, v), ok)
+      %feed_sound(a, u, s0) : {Con{a, b} == Con{_, v} : +List<Feed>}
+      %feeds_sound(b, v, r0) : {Con{a, b} == Con{a, _} : +List<Feed>}
+      {==}
+
+def feeds_same(x: +List<Feed>) -> M.Yes(same_feeds(x, x)):
+  match x:
+    case Nil{}:
+      {==}
+    case Con{+a, +b}:
+      M.joined(same_feed(a, a), same_feeds(b, b), feed_same(a), feeds_same(b))
+
+def same_plant(x: Plant, y: Plant) -> Bool:
+  match x y:
+    case Plant{a0, a1} Plant{b0, b1}:
+      same_parts(a0, b0) && (same_feeds(a1, b1))
+
+def plant_sound(x: Plant, y: Plant, +ok: M.Yes(same_plant(x, y))) -> {x == y : Plant}:
+  match x y:
+    case Plant{+a0, +a1} Plant{+b0, +b1}:
+      s0 = M.left(same_parts(a0, b0), same_feeds(a1, b1), ok)
+      r0 = M.right(same_parts(a0, b0), same_feeds(a1, b1), ok)
+      %parts_sound(a0, b0, s0) : {Plant{a0, a1} == Plant{_, b1} : Plant}
+      %feeds_sound(a1, b1, r0) : {Plant{a0, a1} == Plant{a0, _} : Plant}
+      {==}
+
+def plant_same(x: Plant) -> M.Yes(same_plant(x, x)):
+  match x:
+    case Plant{+a0, +a1}:
+      M.joined(same_parts(a0, a0), same_feeds(a1, a1), parts_same(a0), feeds_same(a1))
+
+def same_live(x: Live, y: Live) -> Bool:
+  match x y:
+    case Live{a0, a1} Live{b0, b1}:
+      same_plant(a0, b0) && (same_state(a1, b1))
+
+def live_sound(x: Live, y: Live, +ok: M.Yes(same_live(x, y))) -> {x == y : Live}:
+  match x y:
+    case Live{+a0, +a1} Live{+b0, +b1}:
+      s0 = M.left(same_plant(a0, b0), same_state(a1, b1), ok)
+      r0 = M.right(same_plant(a0, b0), same_state(a1, b1), ok)
+      %plant_sound(a0, b0, s0) : {Live{a0, a1} == Live{_, b1} : Live}
+      %state_sound(a1, b1, r0) : {Live{a0, a1} == Live{a0, _} : Live}
+      {==}
+
+def live_same(x: Live) -> M.Yes(same_live(x, x)):
+  match x:
+    case Live{+a0, +a1}:
+      M.joined(same_plant(a0, a0), same_state(a1, a1), plant_same(a0), state_same(a1))
+# END eqgen
+
+# ---- The counts of a tick ----
+
+def tally_ok(m: Plant, r: After) -> {tally(m, r) == Service.Tally{M.silicon_in(report_of(r)),
+    M.coal_in(report_of(r)), M.sand_in(report_of(r)), after(m, r)} : Service.Tally<Live>}:
+  match r:
+    case After{s, M.Report{a, b, c}}:
+      {==}
+
+# beat is step with the three counters.
+law beats:
+  for x: Live
+  {beat(x) == Service.Tally{silicon(x), coal(x), sand(x), step(x)} : Service.Tally<Live>}
+
+def beats(x):
+  match x:
+    case Live{+m, +s}:
+      tally_ok(m, tick(m, s))
+
+law live_complete:
+  for +x: Live
+  for y: Live
+  for e: {x == y : Live}
+  {same_live(x, y) == True{} : Bool}
+
+def live_complete(x, y, e):
+  %e : {same_live(x, _) == True{} : Bool}
+  live_same(x)
+
+# ---- Legality: the port rules ----
+
+# The tight box: right and top are one past the last tile.
+type Bounds is Data:
+  Bounds{left: Nat, bottom: Nat, right: Nat, top: Nat}
+
+def widen(b: Bounds, +x: Nat, +y: Nat, +s: Nat) -> Bounds:
+  match b:
+    case Bounds{left, bottom, right, top}:
+      Bounds{Nat.min(left, x), Nat.min(bottom, y), Nat.max(right, Nat.add(x, s)), Nat.max(top, Nat.add(y, s))}
+
+def bounds(ts: +List<Tile>) -> Bounds:
+  match ts:
+    case Nil{}:
+      Bounds{0n, 0n, 0n, 0n}
+    case Con{Tile{+b, +x, +y, rot, item, to, links}, Nil{}}:
+      Bounds{x, y, Nat.add(x, size(b)), Nat.add(y, size(b))}
+    case Con{Tile{+b, x, y, rot, item, to, links}, rest}:
+      widen(bounds(rest), x, y, size(b))
+
+def box_ok(b: Bounds) -> Bool:
+  match b:
+    case Bounds{left, bottom, right, top}:
+      Nat.is_le(Nat.sub(right, left), Game.max_side()) && Nat.is_le(Nat.sub(top, bottom), Game.max_side())
+
+# The tile next to x, y on the given side lies outside the box.
+def looks_out(b: Bounds, x: Nat, y: Nat, side: Game.Rot) -> Bool:
+  match b:
+    case Bounds{left, bottom, right, top}:
+      match side:
+        case Game.East{}:
+          Nat.is_le(right, 1n+x)
+        case Game.North{}:
+          Nat.is_le(top, 1n+y)
+        case Game.West{}:
+          Nat.is_le(x, left)
+        case Game.South{}:
+          Nat.is_le(y, bottom)
+
+# A port is a distribution block: not a smelter and not a node.
+def is_port(b: Block) -> Bool:
+  match b:
+    case Smelter{}:
+      False{}
+    case Node{}:
+      False{}
+    case Void{}:
+      False{}
+    case o:
+      True{}
+
+# Items a second an inlet may take: 30 on a phase conveyor, 4 on a plain
+# conveyor, 11 on anything else (rule P10).
+def carries(b: Block) -> Rate.Rate:
+  match b:
+    case Phase{}:
+      Rate.Rate{30n, 0n}
+    case Conveyor{}:
+      Rate.Rate{4n, 0n}
+    case o:
+      Rate.Rate{11n, 0n}
+
+def is_input(i: M.Item) -> Bool:
+  match i:
+    case M.Silicon{}:
+      False{}
+    case o:
+      True{}
+
+def inlet_at(s: Maybe<&2, Spot>, +b: Bounds, x: Nat, y: Nat, from: Game.Rot, item: M.Item, rate: Rate.Rate) -> Bool:
+  match s:
+    case None{}:
+      False{}
+    case Some{Spot{k, Tile{+blk, tx, ty, rot, set, to, links}}}:
+      is_port(blk) && (looks_out(b, x, y, from) && (is_input(item) && Rate.is_le(rate, carries(blk))))
+
+def inlets_ok(ins: +List<P.Inlet>, +tiles: +List<Tile>, +b: Bounds) -> Bool:
+  match ins:
+    case Nil{}:
+      True{}
+    case Con{P.Inlet{+x, +y, from, item, rate}, rest}:
+      inlet_at(find(tiles, 0n, x, y), b, x, y, from, item, rate) && inlets_ok(rest, tiles, b)
+
+# An outlet that is a belt points out.
+def outlet_at(s: Maybe<&2, Spot>, +b: Bounds, x: Nat, y: Nat, +dir: Game.Rot) -> Bool:
+  match s:
+    case None{}:
+      False{}
+    case Some{Spot{k, Tile{+blk, tx, ty, rot, set, to, links}}}:
+      is_port(blk) && (looks_out(b, x, y, dir) && (Bool.not(is_belt(blk)) || P.same_rot(rot, dir)))
+
+def outlets_ok(outs: +List<P.Outlet>, +tiles: +List<Tile>, +b: Bounds) -> Bool:
+  match outs:
+    case Nil{}:
+      True{}
+    case Con{P.Outlet{+x, +y, dir}, rest}:
+      outlet_at(find(tiles, 0n, x, y), b, x, y, dir) && outlets_ok(rest, tiles, b)
+
+def inlets_of(ins: +List<P.Inlet>, +item: M.Item) -> Nat:
+  match ins:
+    case Nil{}:
+      0n
+    case Con{P.Inlet{x, y, from, i, rate}, rest}:
+      Nat.add(M.ones(M.same_item(i, item)), inlets_of(rest, item))
+
+# At least one inlet, and no more than the budget needs at 30 items a
+# second each: count <= ceil(budget / 30).
+def minimal(count: Nat, +budget: Rate.Rate) -> Bool:
+  match count:
+    case 0n:
+      False{}
+    case 1n+c:
+      Nat.is_lt(Nat.mul(30n, Nat.mul(c, Rate.den(budget))), Rate.num(budget))
+
+def smelters(ts: +List<Tile>) -> Nat:
+  match ts:
+    case Nil{}:
+      0n
+    case Con{Tile{Smelter{}, x, y, rot, item, to, links}, rest}:
+      1n+smelters(rest)
+    case Con{t, rest}:
+      smelters(rest)
+
+def all_nodes(gs: +List<Game.Link>, +tiles: +List<Tile>) -> Bool:
+  match gs:
+    case Nil{}:
+      True{}
+    case Con{Game.Link{x, y}, rest}:
+      is_some(is_node_spot(find(tiles, 0n, x, y))) && all_nodes(rest, tiles)
+
+def some_link(gs: +List<Game.Link>) -> Bool:
+  match gs:
+    case Nil{}:
+      False{}
+    case Con{g, rest}:
+      True{}
+
+def some_outlet(os: +List<P.Outlet>) -> Bool:
+  match os:
+    case Nil{}:
+      False{}
+    case Con{o, rest}:
+      True{}
+
+# The port rules that can be read off the design, for the budget q of one
+# copy. What only a run shows (only silicon leaves, nothing but its own item
+# reaches an inlet block) is a fault of the model instead.
+def ports_ok(d: Design, q: Rate.Request) -> Bool:
+  match d:
+    case Design{Layout{w, h, +tiles}, +ins, +outs, +grid}:
+      match q:
+        case Rate.Request{wanted, +coal_budget, +sand_budget}:
+          +b = bounds(tiles)
+          box_ok(b) && (Nat.is_lt(0n, smelters(tiles)) && (some_outlet(outs) &&
+            (inlets_ok(ins, tiles, b) && (outlets_ok(outs, tiles, b) &&
+            (Rate.is_le(P.total(ins, M.Coal{}), coal_budget) && (Rate.is_le(P.total(ins, M.Sand{}), sand_budget) &&
+            (minimal(inlets_of(ins, M.Coal{}), coal_budget) && (minimal(inlets_of(ins, M.Sand{}), sand_budget) &&
+            (some_link(grid) && (P.distinct(grid) && all_nodes(grid, tiles)))))))))))
+
+def legal(+d: Design, q: Rate.Request) -> Bool:
+  placed(d) && ports_ok(d, q)
+
+# ---- Runs ----
+
+# n copies share the request equally. Nominal timing, the neighbours in
+# placement order, the unloaders' counters at zero.
+def runs(+q: Rate.Request, +d: Design, +n: Nat) -> Type:
+  M.Yes(legal(d, M.split(q, Nat.sub(n, 1n)))) & serves(job(d), q, n)
+
+# Rules P8 and P12: under either timing, for every order of every block's
+# neighbours and every start of the unloaders' counters.
+def runs_always(+q: Rate.Request, +d: Design, +n: Nat) -> Type:
+  M.Yes(legal(d, M.split(q, Nat.sub(n, 1n)))) & (@t:M.Timing -> @l:Luck -> serves(Job{d, t, l}, q, n))
+
+# A repeat that was found: the state after i ticks comes back p + 1 ticks later.
+def loop_at(+j: Job, +i: Nat, +p: Nat,
+  e: M.Yes(same_live(Rep.run(~Live, ~step, i, init(j)), Rep.run(~Live, ~step, Nat.add(i, 1n+p), init(j))))) ->
+    Rep.cycle(~Live, ~step, init(j)):
+  (i, 1n+p, Unit{}, live_sound(Rep.run(~Live, ~step, i, init(j)), Rep.run(~Live, ~step, Nat.add(i, 1n+p), init(j)), e))
+
+# Any repeat settles whether the job serves the request.
+def serves_from(+j: Job, q: Rate.Request, +n: Nat, loop: Rep.cycle(~Live, ~step, init(j))) ->
+    serves(j, q, n) | (serves(j, q, n) -> Empty):
+  Service.decide_from(~Live, ~step, ~silicon, ~coal, ~sand, ~beat, ~beats, q, init(j), n, loop)
+
+def fst_of(-A: Type, -B: Type, p: A & B) -> A:
+  (a, b) = p
+  a
+
+def snd_of(-A: Type, -B: Type, p: A & B) -> B:
+  (a, b) = p
+  b
+
+def gate(b: Bool, -P: Type, d: P | (P -> Empty)) -> (M.Yes(b) & P) | ((M.Yes(b) & P) -> Empty):
+  match b:
+    case True{}:
+      match d:
+        case Inl{p}:
+          Inl{({==}, p)}
+        case Inr{no}:
+          Inr{both => no(snd_of(M.Yes(True{}), P, both))}
+    case False{}:
+      Inr{both => M.clash(fst_of(M.Yes(False{}), P, both))}
+
+# With a repeat of the one copy, runs is decided.
+def decide_from(+q: Rate.Request, +d: Design, +n: Nat, loop: Rep.cycle(~Live, ~step, init(job(d)))) ->
+    runs(q, d, n) | (runs(q, d, n) -> Empty):
+  gate(legal(d, M.split(q, Nat.sub(n, 1n))), serves(job(d), q, n), serves_from(job(d), q, n, loop))
+
+def loop_if(b: Bool, +j: Job, +i: Nat, +p: Nat,
+  e: {same_live(Rep.run(~Live, ~step, i, init(j)), Rep.run(~Live, ~step, Nat.add(i, 1n+p), init(j))) == b : Bool}) ->
+    Rep.cycle(~Live, ~step, init(j)) | Unit:
+  match b:
+    case True{}:
+      Inl{loop_at(j, i, p, e)}
+    case False{}:
+      Inr{Unit{}}
+
+def loop_of(r: Maybe<(Nat & Nat)>, +j: Job) -> Rep.cycle(~Live, ~step, init(j)) | Unit:
+  match r:
+    case None{}:
+      Inr{Unit{}}
+    case Some{(+i, +p)}:
+      loop_if(same_live(Rep.run(~Live, ~step, i, init(j)), Rep.run(~Live, ~step, Nat.add(i, 1n+p), init(j))), j, i, p,
+        {==})
+
+# The first repeat within 2^k ticks, if there is one; checked again, so
+# nothing about the search is assumed.
+def repeat_within(+k: Nat, +j: Job) -> Rep.cycle(~Live, ~step, init(j)) | Unit:
+  loop_of(Rep.search(~Live, ~step, ~same_live, k, init(j)), j)
+
+def decided(+q: Rate.Request, +d: Design, +n: Nat, loop: Rep.cycle(~Live, ~step, init(job(d))) | Unit) ->
+    (runs(q, d, n) | (runs(q, d, n) -> Empty)) | Unit:
+  match loop:
+    case Inl{c}:
+      Inl{decide_from(q, d, n, c)}
+    case Inr{u}:
+      Inr{Unit{}}
+
+# Answers whenever the run repeats within 2^k ticks. That some k is enough
+# for every design is not proved here (see REPORT).
+def decide(+k: Nat, +q: Rate.Request, +d: Design, +n: Nat) -> (runs(q, d, n) | (runs(q, d, n) -> Empty)) | Unit:
+  decided(q, d, n, repeat_within(k, job(d)))
