@@ -625,10 +625,10 @@ def small_seven(+q: Rate.Request, +d: B.Design, +n: Nat, +p: S.Yes(Nat.is_le(7n,
 
 # ---- By the smelters that one copy's share of the request needs ----
 
-# Top.bend's Room(k, a), where `touches` may be asked of a design that holds
-# exactly the k smelters its share needs. A design that holds more is covered.
+# `touches`, asked of a design that holds exactly k smelters while its share
+# needs k or more, so all of them. A design that holds more is covered.
 def Touching(+k: Nat) -> Type:
-  @q:Rate.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> S.Yes(Nat.is_lt(0n, n)) -> {Fi.share_needs(q, n) == k : Nat} -> {S.smelters_of(d) == k : Nat} ->
+  @q:Rate.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> S.Yes(Nat.is_lt(0n, n)) -> S.Yes(Nat.is_le(k, Fi.share_needs(q, n))) -> {S.smelters_of(d) == k : Nat} ->
     L.works(q, d, n) -> S.Yes(S.touches(d))
 
 def fine(+k: Nat, +d: B.Design) -> Bool:
@@ -711,7 +711,7 @@ def told(b: Bool, -t: Bool, no: S.Yes(Bool.not(Bool.not(b) || t))) -> S.Yes(b):
     case False{}:
       Empty.absurd(S.Yes(False{}), A.false_true(no))
 
-def fine_of(+k: Nat, +q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: S.Yes(Nat.is_lt(0n, n)), +e: {Fi.share_needs(q, n) == k : Nat},
+def fine_of(+k: Nat, +q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), +pn: S.Yes(Nat.is_lt(0n, n)), +e: S.Yes(Nat.is_le(k, Fi.share_needs(q, n))),
     touch: Touching(k), w: L.works(q, d, n), b: S.Yes(fine(k, d)) | S.Yes(Bool.not(fine(k, d)))) -> Fine(k, q, d, n):
   match b:
     case Inl{y}:
@@ -720,19 +720,60 @@ def fine_of(+k: Nat, +q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q),
       Empty.absurd(Fine(k, q, d, n), Pl.not_yes(fine(k, d), no, PF.or_r(Bool.not(Nat.is_eq(S.smelters_of(d), k)), S.touches(d),
         touch(q, d, n, want, pn, e, A.eq_of_is_eq(S.smelters_of(d), k, told(Nat.is_eq(S.smelters_of(d), k), S.touches(d), no)), w))))
 
-# The type is Top.Room(j, a), written out so that Top.bend need not be read.
-def Room(+j: Nat, +a: Nat) -> Type:
-  @q:Rate.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> S.Yes(Nat.is_lt(0n, n)) -> {Fi.share_needs(q, n) == j : Nat} ->
+# A share that needs k smelters or more covers at least a tiles.
+def Needing(+k: Nat, +a: Nat) -> Type:
+  @q:Rate.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> S.Yes(Nat.is_lt(0n, n)) -> S.Yes(Nat.is_le(k, Fi.share_needs(q, n))) ->
     L.works(q, d, n) -> S.Yes(Nat.is_le(a, Fi.area(d)))
 
-def room_six(touch: Touching(6n)) -> Room(6n, 32n):
-  +q => +d => +n => +want => +pn => +e => w =>
-    (%e : S.Yes(Nat.is_le(limit_six(_), Fi.area(d)))
-     Fi.by_share(~limit_six, ~six_rises, q => d => n => Fine(6n, q, d, n), fine_strict(6n), six_power())(q, d, n, want, pn,
-       fine_of(6n, q, d, n, want, pn, e, touch, w, Pl.decide(fine(6n, d)))))
+def lowered(b: Bool, +a: Nat, +c: Nat, y: S.Yes(b), h: S.Yes(Nat.is_le(raise_to(b, a), c))) -> S.Yes(Nat.is_le(a, c)):
+  match b:
+    case True{}:
+      h
+    case False{}:
+      Empty.absurd(S.Yes(Nat.is_le(a, c)), A.false_true(y))
 
-def room_seven(touch: Touching(7n)) -> Room(7n, 36n):
+def needing_six(touch: Touching(6n)) -> Needing(6n, 32n):
   +q => +d => +n => +want => +pn => +e => w =>
-    (%e : S.Yes(Nat.is_le(limit_seven(_), Fi.area(d)))
-     Fi.by_share(~limit_seven, ~seven_rises, q => d => n => Fine(7n, q, d, n), fine_strict(7n), seven_power())(q, d, n, want, pn,
-       fine_of(7n, q, d, n, want, pn, e, touch, w, Pl.decide(fine(7n, d)))))
+    lowered(Nat.is_le(6n, Fi.share_needs(q, n)), 32n, Fi.area(d), e,
+      Fi.by_share(~limit_six, ~six_rises, q => d => n => Fine(6n, q, d, n), fine_strict(6n), six_power())(q, d, n, want, pn,
+        fine_of(6n, q, d, n, want, pn, e, touch, w, Pl.decide(fine(6n, d)))))
+
+def needing_seven(touch: Touching(7n)) -> Needing(7n, 36n):
+  +q => +d => +n => +want => +pn => +e => w =>
+    lowered(Nat.is_le(7n, Fi.share_needs(q, n)), 36n, Fi.area(d), e,
+      Fi.by_share(~limit_seven, ~seven_rises, q => d => n => Fine(7n, q, d, n), fine_strict(7n), seven_power())(q, d, n, want, pn,
+        fine_of(7n, q, d, n, want, pn, e, touch, w, Pl.decide(fine(7n, d)))))
+
+# In units of 0.15 silicon a second, a tenth of a smelter: Top.From(u, a),
+# written out so that Top.bend need not be read.
+def From(+u: Nat, +a: Nat) -> Type:
+  @q:Rate.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> S.Yes(Nat.is_lt(0n, n)) -> S.Yes(Nat.is_le(u, Fi.units(M.split(q, Nat.sub(n, 1n))))) ->
+    L.works(q, d, n) -> S.Yes(Nat.is_le(a, Fi.area(d)))
+
+# u > 10 k units need more than k smelters.
+def more_than(+u: Nat, +k: Nat, +e: S.Yes(Nat.is_lt(Nat.mul(k, 10n), u)), o: S.Yes(Nat.is_le(1n+k, Fi.ceil(u, 9n))) | S.Yes(Nat.is_lt(Fi.ceil(u, 9n), 1n+k))) ->
+    S.Yes(Nat.is_le(1n+k, Fi.ceil(u, 9n))):
+  match o:
+    case Inl{y}:
+      y
+    case Inr{y}:
+      Empty.absurd(S.Yes(Nat.is_le(1n+k, Fi.ceil(u, 9n))), A.lt_not_le(Nat.mul(k, 10n), u, e,
+        A.le_trans(u, Nat.mul(Fi.ceil(u, 9n), 10n), Nat.mul(k, 10n), Fi.ceil_enough(u, 9n), A.mul_le_mul_r(Fi.ceil(u, 9n), k, 10n, PF.lt_succ_e(Fi.ceil(u, 9n), k, y)))))
+
+def share_more(+q: Rate.Request, +x: Nat, +k: Nat, +want: Y.Wants(q), +e: S.Yes(Nat.is_lt(Nat.mul(k, 10n), Fi.units(M.split(q, x))))) -> S.Yes(Nat.is_le(1n+k, Fi.needed(M.split(q, x)))):
+  match q:
+    case Rate.Request{Rate.Rate{0n, p}, c, s}:
+      Empty.absurd(S.Yes(Nat.is_le(1n+k, Fi.needed(M.split(Rate.Request{Rate.Rate{0n, p}, c, s}, x)))), A.false_true(want))
+    case Rate.Request{Rate.Rate{1n++a, +p}, +c, +s}:
+      +r = {Nat.add(p, Nat.mul(x, 1n+p)) : Nat}
+      +u = {Fi.units(Fi.ask(a, r, M.share(c, x), M.share(s, x))) : Nat}
+      %Equal.sym(Nat, Fi.needed(Fi.ask(a, r, M.share(c, x), M.share(s, x))), Fi.ceil(u, 9n), Fi.needed_units(a, r, M.share(c, x), M.share(s, x))) : S.Yes(Nat.is_le(1n+k, _))
+      more_than(u, k, e, A.le_or_gt(1n+k, Fi.ceil(u, 9n)))
+
+def from_six(touch: Touching(6n)) -> From(51n, 32n):
+  +q => +d => +n => +want => +pn => +e => w =>
+    needing_six(touch)(q, d, n, want, pn, share_more(q, Nat.sub(n, 1n), 5n, want, A.lt_le_trans(50n, 51n, Fi.units(M.split(q, Nat.sub(n, 1n))), {==}, e)), w)
+
+def from_seven(touch: Touching(7n)) -> From(61n, 36n):
+  +q => +d => +n => +want => +pn => +e => w =>
+    needing_seven(touch)(q, d, n, want, pn, share_more(q, Nat.sub(n, 1n), 6n, want, A.lt_le_trans(60n, 61n, Fi.units(M.split(q, Nat.sub(n, 1n))), {==}, e)), w)
