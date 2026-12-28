@@ -118,8 +118,9 @@ blocks and sides, and every type and setting of each moving block: conveyor, tit
 conveyor (4 rotations each), junction, bridge and phase conveyor (unlinked or linked to any tile in range),
 sorter and inverted sorter (sand, coal, silicon, none), router, overflow and underflow gate, unloader (sand,
 coal, silicon, none). Plain blocks: `T` in `small/src/main.rs`. `check.py` turns real-game prints into the
-text that `small check` reads; all six prints of tests/fixtures/banks/tricks pass the filter (`results/new/check.txt`),
-the k = 6 one after its unlinked bridge is taken out, which nothing can enter: it runs the same without it (cost 505, not 517).
+text that `small check` reads; the six prints for k = 2, 3, 4 and 6 in tests/fixtures/banks/tricks pass the filter (`results/new/check.txt`),
+the k = 6 one after its unlinked bridge is taken out, which nothing can enter: it runs the same without it (cost 505, not 517),
+and with its sorter(sand), where only coal and silicon come, written as an empty sorter.
 
 **Static filter (`feasible`).** For each item it floods the places the item can get to, a superset of what the
 source allows; blocks not chosen yet pass everything everywhere. A print is dropped only when some smelter
@@ -132,8 +133,19 @@ can't get coal, can't get sand, or has no way for its silicon to an outlet. Bloc
   accepts only from links (`checkAccept`) and gives to every side.
 - `Unloader`: accepts nothing; takes its item, or any, from smelters and plastanium; gives to every side.
 - `GenericCrafter`: accepts coal and sand, never silicon; `offload` and `dump` give silicon to any neighbour.
-- Two exits are ruled out because coal or sand leaves for sure: an unset unloader beside a smelter facing an
-  outlet, and a bridge or phase end facing an outlet when an inlet's own link chain ends at it.
+- An outlet that coal or sand surely gets to is not an outlet (`leaks`, `pumps`, `supplied`). The belt outside always
+  takes, so a block that hands an item to an outlet never fills up for it. "Item i surely comes to j" starts at the
+  inlet and goes on from j to a neighbour when only i can get into j (by the flood) and j serves its neighbours in
+  turn: conveyor, junction, router, distributor, bridge, phase conveyor, sorter, overflow gate straight on. It also
+  starts at an unset unloader beside a smelter: `Unloader.comparator` serves blocks that can't be unloaded first.
+- Equal prints are counted once: a mover no item can enter is inert; a sorter set to an item that can't get to it is
+  a sorter set to nothing; an armored conveyor with nothing at its sides that it would refuse is a titanium one.
+
+**Fail first.** Before each choice the search drops every type that the filter refuses while the open tiles may still
+be anything, then fills the tile with the fewest types left. That needs a monotone filter: opening tiles
+again must never turn "possible" into "refused". The first version broke this in one place (an open tile may become
+plastanium, which an unloader beside it empties), so it could lose prints. Fixed, every exclusion rerun, none changed.
+`MONO=1` tests it: every 97th static solution with every set of its movers opened again.
 
 **Assumptions of an impossibility result.**
 1. The ports are blocks of the print (corrected P9), one item type is pushed into each inlet block, so coal and
