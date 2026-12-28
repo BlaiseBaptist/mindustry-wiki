@@ -2436,8 +2436,15 @@ def without(xs: +List<Nat>, +b: Nat) -> +List<Nat>:
     case Con{+x, rest}:
       drop_if(Nat.is_eq(x, b), x, without(rest, b))
 
+def add_new(has: Bool, xs: +List<Nat>, b: Nat) -> +List<Nat>:
+  match has:
+    case True{}:
+      xs
+    case False{}:
+      List.append(&2, Nat, xs, [b])
+
 def with(+xs: +List<Nat>, +b: Nat) -> +List<Nat>:
-  drop_if(has_nat(xs, b), b, List.append(&2, Nat, xs, [b]))
+  add_new(has_nat(xs, b), xs, b)
 
 def set_row(rs: +List<Row>, i: Nat, xs: +List<Nat>) -> +List<Row>:
   List.set(&2, Row, rs, i, Row{xs})

@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 """Turns a print fixture (tests/fixtures/banks/**/*.json) into a Bend design for model/Blocks.bend.
 
-usage: fixture.py NAME FILE.json          prints `def NAME() -> B.Design`
-       fixture.py --trace N NAME FILE.json  prints a whole program that lists the totals of N ticks
+usage: fixture.py NAME FILE.json
+           prints `def NAME() -> B.Design`
+       fixture.py --trace N TIMING NAME FILE.json [NEAR]
+           prints a whole program that lists the totals of N ticks. NEAR: every building's neighbours
+           in the order to try them, as a JSON list of lists (what explore/sim2 reports); default placed.
+       fixture.py --holds N TIMING NAME FILE.json [NEAR [USED]]
+           the same, but each line lists what every building holds. USED: per building, the starting
+           counters of an unloader's neighbours.
 
 Every tile of the file is placed, the outside belts too, and the ports are the file's.
 """
@@ -74,13 +80,88 @@ def loop(n: Nat, +t: Nat, +x: V.Tally<B.Live>) -> IO(Unit):
         loop(p, 1n+t, V.count(~B.Live, ~B.beat, 1n, x))
 
 def main() -> IO(Unit):
-  loop(%dn, 0n, V.fresh(B.Live, B.init(B.Job{%s(), M.%s{}, B.no_luck()})))
+  loop(%dn, 0n, V.fresh(B.Live, B.init(B.Job{%s(), M.%s{}, %s})))
+'''
+
+
+def luck(near, used=None):
+    """Blocks.Luck for the given orders: each number picks one of the neighbours left, in placement order.
+    used: per building, the starting counters of an unloader's neighbours, in the order of `near`."""
+    if near is None:
+        return 'B.no_luck()'
+    rows = []
+    for order in near:
+        left = sorted(order)
+        codes = []
+        for who in order:
+            codes.append(left.index(who))
+            left.remove(who)
+        rows.append('B.Row{[' + ', '.join(f'{c}n' for c in codes) + ']}')
+    counters = ', '.join('B.Row{[' + ', '.join(f'{u}n' for u in row) + ']}' for row in used or [])
+    return 'B.Luck{[' + ', '.join(rows) + '], [' + counters + ']}'
+
+
+HOLDS = '''
+def parcels(q: +List<B.Parcel>, +item: M.Item) -> Nat:
+  match q:
+    case Nil{}:
+      0n
+    case Con{B.Parcel{i, age}, rest}:
+      Nat.add(M.ones(M.same_item(i, item)), parcels(rest, item))
+
+# How many of an item a building holds.
+def holds(c: B.Cell, +item: M.Item) -> Nat:
+  match c:
+    case B.Belt{load, low, nap}:
+      B.belt_count(load, item)
+    case B.Smelt{coal, sand, made, progress, turn}:
+      B.pick3(item, sand, coal, made)
+    case B.Held{held, from, gate, age, sand, coal, silicon}:
+      B.held_count(held, item)
+    case B.Lanes{seen, e, n, w, s}:
+      Nat.add(parcels(e, item), Nat.add(parcels(n, item), Nat.add(parcels(w, item), parcels(s, item))))
+    case B.Stock{sand, coal, silicon, take, turn, buffer, count, had}:
+      Nat.add(B.pick3(item, sand, coal, silicon), parcels(buffer, item))
+    case o:
+      0n
+
+def row(cs: +List<B.Cell>) -> String:
+  match cs:
+    case Nil{}:
+      ""
+    case Con{+c, rest}:
+      " " ++ Nat.show(holds(c, M.Sand{})) ++ "." ++ Nat.show(holds(c, M.Coal{})) ++ "." ++
+        Nat.show(holds(c, M.Silicon{})) ++ row(rest)
+
+def cells_of(x: V.Tally<B.Live>) -> +List<B.Cell>:
+  match x:
+    case V.Tally{a, b, c, B.Live{m, B.State{cells, order, levels, clock, warm, fault}}}:
+      cells
+
+def loop(n: Nat, +t: Nat, +x: V.Tally<B.Live>) -> IO(Unit):
+  match n:
+    case 0n:
+      IO.print(Nat.show(t) ++ row(cells_of(x)))
+    case 1n+p:
+      do IO<Unit>:
+        IO.print(Nat.show(t) ++ row(cells_of(x)))
+        loop(p, 1n+t, V.count(~B.Live, ~B.beat, 1n, x))
+
+def main() -> IO(Unit):
+  loop(%dn, 0n, V.fresh(B.Live, B.init(B.Job{%s(), M.%s{}, %s})))
 '''
 
 if __name__ == '__main__':
     args = sys.argv[1:]
-    if args[0] == '--trace':
+    if args[0] == '--holds':
+        # the same, but each line lists what every building holds: sand.coal.silicon
         ticks, timing, name, path = int(args[1]), args[2], args[3], args[4]
-        print(HEAD + design(name, json.load(open(path))) + TRACE % (ticks, name, timing))
+        near = json.loads(args[5]) if len(args) > 5 else None
+        used = json.loads(args[6]) if len(args) > 6 else None
+        print(HEAD + design(name, json.load(open(path))) + HOLDS % (ticks, name, timing, luck(near, used)))
+    elif args[0] == '--trace':
+        ticks, timing, name, path = int(args[1]), args[2], args[3], args[4]
+        near = json.loads(args[5]) if len(args) > 5 else None
+        print(HEAD + design(name, json.load(open(path))) + TRACE % (ticks, name, timing, luck(near)))
     else:
         print(design(args[0], json.load(open(args[1]))))

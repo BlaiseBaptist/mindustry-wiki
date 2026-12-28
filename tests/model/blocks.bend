@@ -126,7 +126,7 @@ def k2_4x3_trial() -> B.Design:
     [link(4n, 1n)]}
 
 # The other prints of tests/fixtures/banks on t3/bend-laws-snapshot, as explore/fable-flow/fixture.py writes
-# them: every tile of the file is placed, the outside belts too.
+# them: every tile of the file is placed, the outside blocks too, and the grid connects to the first node.
 
 # 4x2.json
 def p4x2() -> B.Design:
@@ -304,6 +304,174 @@ def chain3_extra() -> B.Design:
     [Game.Link{3n, 2n}]}
 
 
+# tricks/k5-7x4.json
+def k5_7x4() -> B.Design:
+  B.Design{B.Layout{9n, 9n, [
+      B.Tile{B.Node{}, 2n, 1n, Game.East{}, None{}, None{}, [Game.Link{7n, 1n}, Game.Link{5n, 2n}, Game.Link{2n, 3n}, Game.Link{7n, 3n}, Game.Link{0n, 4n}]},
+      B.Tile{B.Smelter{}, 3n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 5n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Inverted{}, 6n, 1n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Smelter{}, 7n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 2n, 2n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 5n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 2n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 4n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 7n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 4n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Inverted{}, 5n, 4n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Overflow{}, 6n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 6n, 5n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 4n, 7n, Game.East{}, None{}, Some{Game.Link{4n, 4n}}, []},
+      B.Tile{B.Titanium{}, 4n, 8n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 3n, 7n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 6n, 0n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 1n, 2n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 5n, 5n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 0n, 4n, Game.East{}, None{}, None{}, [Game.Link{2n, 1n}, Game.Link{4n, 7n}]}]},
+    [P.Inlet{6n, 5n, Game.North{}, M.Coal{}, R.Rate{15n, 1n}},
+     P.Inlet{4n, 8n, Game.North{}, M.Sand{}, R.Rate{15n, 1n}},
+     P.Inlet{3n, 7n, Game.West{}, M.Sand{}, R.Rate{15n, 1n}}],
+    [P.Outlet{6n, 0n, Game.South{}},
+     P.Outlet{1n, 2n, Game.West{}},
+     P.Outlet{5n, 5n, Game.North{}}],
+    [Game.Link{0n, 4n}]}
+
+
+# tricks/k6-7x5.json
+def k6_7x5() -> B.Design:
+  B.Design{B.Layout{9n, 10n, [
+      B.Tile{B.Smelter{}, 1n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Inverted{}, 5n, 1n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Unloader{}, 6n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 7n, 1n, Game.East{}, None{}, None{}, [Game.Link{1n, 1n}, Game.Link{3n, 1n}, Game.Link{5n, 2n}, Game.Link{3n, 3n}, Game.Link{1n, 4n}, Game.Link{6n, 4n}, Game.Link{7n, 7n}]},
+      B.Tile{B.Smelter{}, 5n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Bridge{}, 7n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 1n, 3n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Unloader{}, 2n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 7n, 3n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Smelter{}, 1n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Underflow{}, 5n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 6n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Junction{}, 3n, 5n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 4n, 5n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 5n, 5n, Game.East{}, Some{M.Coal{}}, None{}, []},
+      B.Tile{B.Titanium{}, 5n, 6n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 4n, 8n, Game.East{}, None{}, Some{Game.Link{4n, 5n}}, []},
+      B.Tile{B.Titanium{}, 4n, 9n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 3n, 8n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 5n, 0n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 0n, 3n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 8n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 3n, 6n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 7n, 7n, Game.East{}, None{}, None{}, [Game.Link{7n, 1n}, Game.Link{4n, 8n}]}]},
+    [P.Inlet{5n, 6n, Game.North{}, M.Coal{}, R.Rate{9n, 0n}},
+     P.Inlet{4n, 9n, Game.North{}, M.Sand{}, R.Rate{9n, 0n}},
+     P.Inlet{3n, 8n, Game.West{}, M.Sand{}, R.Rate{9n, 0n}}],
+    [P.Outlet{5n, 0n, Game.South{}},
+     P.Outlet{0n, 3n, Game.West{}},
+     P.Outlet{8n, 3n, Game.East{}},
+     P.Outlet{3n, 6n, Game.North{}}],
+    [Game.Link{7n, 7n}]}
+
+
+# tricks/k7-8x5.json
+def k7_8x5() -> B.Design:
+  B.Design{B.Layout{13n, 8n, [
+      B.Tile{B.Smelter{}, 1n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 5n, 1n, Game.East{}, Some{M.Coal{}}, None{}, []},
+      B.Tile{B.Underflow{}, 6n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 7n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 5n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 1n, 3n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Sorter{}, 2n, 3n, Game.East{}, Some{M.Coal{}}, None{}, []},
+      B.Tile{B.Unloader{}, 3n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 4n, 3n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Sorter{}, 7n, 3n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Phase{}, 8n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 1n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 3n, 4n, Game.East{}, None{}, None{}, [Game.Link{1n, 1n}, Game.Link{3n, 1n}, Game.Link{7n, 1n}, Game.Link{5n, 2n}, Game.Link{7n, 4n}, Game.Link{8n, 7n}]},
+      B.Tile{B.Smelter{}, 4n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 6n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 7n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 3n, 5n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Unloader{}, 6n, 5n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Titanium{}, 6n, 0n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 11n, 3n, Game.East{}, None{}, Some{Game.Link{8n, 3n}}, []},
+      B.Tile{B.Titanium{}, 12n, 3n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 11n, 4n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 11n, 2n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 5n, 0n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 0n, 3n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 6n, 6n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 8n, 7n, Game.East{}, None{}, None{}, [Game.Link{3n, 4n}, Game.Link{11n, 3n}]}]},
+    [P.Inlet{6n, 0n, Game.South{}, M.Coal{}, R.Rate{21n, 1n}},
+     P.Inlet{12n, 3n, Game.East{}, M.Sand{}, R.Rate{7n, 0n}},
+     P.Inlet{11n, 4n, Game.North{}, M.Sand{}, R.Rate{7n, 0n}},
+     P.Inlet{11n, 2n, Game.South{}, M.Sand{}, R.Rate{7n, 0n}}],
+    [P.Outlet{5n, 0n, Game.South{}},
+     P.Outlet{0n, 3n, Game.West{}},
+     P.Outlet{6n, 6n, Game.North{}}],
+    [Game.Link{8n, 7n}]}
+
+
+# tricks/k8-8x6.json
+def k8_8x6() -> B.Design:
+  B.Design{B.Layout{10n, 14n, [
+      B.Tile{B.Smelter{}, 1n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Inverted{}, 5n, 1n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Unloader{}, 6n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 7n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 8n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 5n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 7n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Inverted{}, 1n, 3n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Smelter{}, 2n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 4n, 3n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Unloader{}, 1n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 4n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 6n, 4n, Game.East{}, Some{M.Coal{}}, None{}, []},
+      B.Tile{B.Smelter{}, 7n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 1n, 5n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 3n, 5n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Inverted{}, 6n, 5n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Sorter{}, 3n, 6n, Game.East{}, Some{M.Coal{}}, None{}, []},
+      B.Tile{B.Junction{}, 4n, 6n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 5n, 6n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 6n, 6n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 7n, 6n, Game.East{}, None{}, None{}, [Game.Link{1n, 1n}, Game.Link{3n, 1n}, Game.Link{5n, 2n}, Game.Link{7n, 2n}, Game.Link{2n, 3n}, Game.Link{4n, 4n}, Game.Link{1n, 5n}, Game.Link{7n, 9n}]},
+      B.Tile{B.Inverted{}, 8n, 6n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 5n, 9n, Game.East{}, None{}, Some{Game.Link{5n, 6n}}, []},
+      B.Tile{B.Titanium{}, 5n, 10n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 4n, 9n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 6n, 12n, Game.East{}, None{}, Some{Game.Link{6n, 6n}}, []},
+      B.Tile{B.Titanium{}, 6n, 13n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 5n, 12n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 7n, 12n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 5n, 0n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 9n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 0n, 3n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 3n, 7n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 4n, 7n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 8n, 7n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 7n, 9n, Game.East{}, None{}, None{}, [Game.Link{7n, 6n}, Game.Link{5n, 9n}, Game.Link{6n, 12n}]}]},
+    [P.Inlet{5n, 10n, Game.North{}, M.Coal{}, R.Rate{6n, 0n}},
+     P.Inlet{4n, 9n, Game.West{}, M.Coal{}, R.Rate{6n, 0n}},
+     P.Inlet{6n, 13n, Game.North{}, M.Sand{}, R.Rate{8n, 0n}},
+     P.Inlet{5n, 12n, Game.West{}, M.Sand{}, R.Rate{8n, 0n}},
+     P.Inlet{7n, 12n, Game.East{}, M.Sand{}, R.Rate{8n, 0n}}],
+    [P.Outlet{5n, 0n, Game.South{}},
+     P.Outlet{9n, 1n, Game.East{}},
+     P.Outlet{0n, 3n, Game.West{}},
+     P.Outlet{3n, 7n, Game.North{}},
+     P.Outlet{4n, 7n, Game.North{}},
+     P.Outlet{8n, 7n, Game.North{}}],
+    [Game.Link{7n, 9n}]}
+
+
 def count(n: Nat, t: V.Tally<B.Live>) -> V.Tally<B.Live>:
   V.count(~B.Live, ~B.beat, n, t)
 
@@ -379,6 +547,10 @@ def main() -> IO(Unit):
     expect("unloader chain of 2, 2400 ticks", 115120240n, totals(2400n, chain2()))
     expect("unloader chain of 3, 2400 ticks", 172180360n, totals(2400n, chain3()))
     expect("unloader chain of 3, extra supply, 2400 ticks", 174207381n, totals(2400n, chain3_extra()))
+    expect("7x4 for five smelters, 2400 ticks", 254300592n, totals(2400n, k5_7x4()))
+    expect("7x5 for six smelters, 2400 ticks", 297360704n, totals(2400n, k6_7x5()))
+    expect("8x5 for seven smelters, 2400 ticks", 368420838n, totals(2400n, k7_8x5()))
+    expect("8x6 for eight smelters, 2400 ticks", 409480937n, totals(2400n, k8_8x6()))
     expect("4x3 legal for 3/s", 1n, M.ones(B.legal(k2_4x3(), ask(6n, 6n, 12n))))
     expect("4x3, first repeated tick and period", 352040n, period(11n, k2_4x3()))
     expect("4x3 runs 3/s", 1n, answer(11n, ask(6n, 6n, 12n), k2_4x3(), 1n))
