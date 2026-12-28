@@ -1,7 +1,19 @@
-INTERIM: k3_6x3, the print of the table's row for k = 3. Invariant found and tested; nothing proved in Bend yet.
+INTERIM: the counting law and its way to Law.runs and Law.keeps are proved (model/Behind.bend). k3_6x3 itself: invariant
+tested, no print proved yet.
 
-Branch claude/bend-three, from t3/bend-laws-snapshot 3a5b59e. No Bend proof is started: the go-ahead was to be a line in
-REPORT.md on claude/bend-two that the generator carries over. At 8ceef37 it says "The method does, the script does not".
+Branch claude/bend-three, from t3/bend-laws-snapshot 3a5b59e.
+
+## Ready for others: model/Behind.bend (verdict seen: ALL PROOFS CHECK)
+Any machine, any number of smelters, any bound; no print in it. Proved in Bend, no assumption:
+- counted: give, per state, the work held as coal and as sand (`coal`, `sand`: any Nat), with a ghost G if wanted. Show per
+  tick, for each line, `Line`: held + owed <= held' + per * work, or full <= held'; and `Reason`: owed <= per * work, or
+  coal' < coal_full, or sand' < sand_full. Then `Behind(owed, per, most, s)`: owed * t <= per * work(t) + most for all t.
+- busy_behind: Behind gives Timing.busy_on for n copies. sold_behind: Behind and `Sells` (work <= 40 silicon + kept) give
+  the silicon. draws_drawn: one copy's draw to that of n.
+- runs_behind, keeps_behind: from `Steady` (Behind and Sells under Nominal, Behind under Float, at the share of the request)
+  for every luck to L.runs(o, q, d, 1n+j) and L.keeps(o, q, d, 1n+j), for every order o, request q and design d. runs also
+  wants `Frugal` (the draw) and `Affords(q)` (budgets >= use).
+For a share of a / (1 + p) silicon a second: owed = 2 a, per = 3 (1 + p).
 
 ## Result
 k3_6x3 is the easier one, and the table needs no change. The invariant covers EVERY request up to the full 4.5 a second and
@@ -28,10 +40,11 @@ random neighbour orders and unloader counters, and in every third case a random 
 ## Gaps
 - The induct tests are on abstract states and take E at its least value; that more E only helps is argued, not checked.
 - That the ghosts follow the U32 belt positions (rounding) is tested by ghost.py, not proved.
-- L.runs and L.keeps are not proved for any print here. L.legal of this print is a computation in tests/model/law.bend.
+- L.runs and L.keeps are not proved for k3_6x3 yet. L.legal for every request: model/Table.bend on claude/bend-table.
 
-## Next, after the go-ahead: model/ThreeRuns.bend
-legal, then the short machine equal to B.step, then `runs` and `keeps` from one lemma, for every request.
+## Next
+Frugal for every print with one coal and one sand inlet; then whether laws per block about B.step can replace a short machine
+per print; then model/ThreeRuns.bend.
 
 ## Run again
     $BEND explore/three/sim/drive.bend -o build/drive.mjs
