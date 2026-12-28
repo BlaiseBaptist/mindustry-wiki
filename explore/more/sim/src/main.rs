@@ -1,8 +1,9 @@
 //! more PLANTS cases K SEED N TICKS [full]        random cases as text, for trace and trace.mjs
 //! more PLANTS trace < cases                      the state after every tick
-//! more PLANTS survey K SEED SECONDS TICKS [mode] how far the smelters fall behind the request
+//! more PLANTS survey K SEED SECONDS TICKS [full|built|close] how far the smelters fall behind the request
 //! more PLANTS jams K SEED SECONDS TICKS [wild]   what is held when supply is refused or a smelter is idle
 //! more PLANTS hunt K SEED SECONDS GOAL           the same by hill climbing on supply, luck and order
+//! more PLANTS jump 4 SEED SECONDS TICKS N [weak]  is the 6x4's candidate kept from made-up states that satisfy it?
 //! PLANTS: folder with plant files K-0 (Nominal) and K-1 (Float) from trace.mjs.
 mod machine;
 use machine::*;
@@ -57,6 +58,8 @@ fn main() {
                 let (m, mut x) = plant(&c, &base(c.k, c.float)); for _ in 0..v[6] { x.step(&m); writeln!(out, "{}", x.show()).unwrap(); } } }
         "jams" => jams(&a, [&base(num(3) as usize, false), &base(num(3) as usize, true)]),
         "hunt" => hunt(&a, [&base(num(3) as usize, false), &base(num(3) as usize, true)]),
+        "map" => map(&a, [&base(num(3) as usize, false), &base(num(3) as usize, true)]),
+        "jump" => jump(&a, [&base(4, false), &base(4, true)]),
         "survey" => survey(&a, [&base(num(3) as usize, false), &base(num(3) as usize, true)]),
         _ => panic!("see the top of main.rs"),
     }
@@ -66,7 +69,11 @@ fn survey(a: &[String], base: [&Plant; 2]) {
     let mode = a.get(7).map(|s| s.as_str()).unwrap_or(""); let mut r = Rng(a[4].parse::<u64>().unwrap() * 104729 + 3); let t0 = Instant::now();
     let (mut n, mut worst, mut grew, mut faults, mut kept, mut made) = (0u64, 0f64, 0u64, 0u64, 0i64, 0u8);
     while t0.elapsed().as_secs_f64() < secs {
-        let c = case(&mut r, k, base[1], mode.contains("full"), mode.contains("built")); let (m, mut x) = plant(&c, base[c.float as usize]);
+        let mut c = case(&mut r, k, base[1], mode.contains("full"), mode.contains("built"));
+        // close: rates within a few percent above the use, one or both, with many different steps
+        if mode.contains("close") { let mut near = |u: (u64, u64), top: u64| { let d = 1000 + r.below(9000); let lo = (u.0 * d).div_ceil(u.1 + 1); ((lo + r.below(1 + lo / 16)).min(top * d), d - 1) };
+            let (a, b) = (near(c.ask, 11), near((2 * c.ask.0, c.ask.1), 30)); match n % 3 { 0 => c.coal = a, 1 => c.sand = b, _ => { c.coal = a; c.sand = b; } } }
+        let (m, mut x) = plant(&c, base[c.float as usize]);
         let (owed, per) = (2 * c.ask.0 as i64, 3 * (c.ask.1 as i64 + 1)); let (mut d, mut top, mut half, mut work, mut sold) = (0i64, 0i64, 0i64, 0i64, 0i64);
         for t in 0..ticks {
             x.step(&m); d = (d + owed - per * x.worked as i64).max(0); top = top.max(d); work += x.worked as i64; sold += x.sold as i64; kept = kept.max(work - 40 * sold);
@@ -133,7 +140,7 @@ fn hunt(a: &[String], base: [&Plant; 2]) {
             for f in m.feeds.iter_mut() { f.num = p[if f.item == COAL { 0 } else { 1 }]; }
             for t in 0..step { x.step(&m); let e = held(&m, &x, c.float);
                 let v = if goal == 4 { // a smelter idle while both totals are at their marks: 0 or more breaks the counting
-                        let full = match k { 4 => [1500.0, 1160.0], 5 => [1990.0, 1240.0], _ => [2660.0, 1300.0] };
+                        let full = match k { 4 => [1400.0, 1080.0], 5 => [1870.0, 1120.0], _ => [2660.0, 1300.0] };
                         if x.worked < k as u32 && (b as u64 * step + t > 0) { (e[0] - full[0]).min(e[1] - full[1]) } else { f64::MIN } }
                     else if goal < 2 { let j = m.feeds.iter().position(|f| f.item == [COAL, SAND][goal]).unwrap(); if x.levels[j] == 30000 { -e[goal] } else { f64::MIN } }
                     else { let z = goal - 2; if (b as u64 * step + t > 0) && m.parts.iter().enumerate().any(|(i, p)| matches!(p, Part::Oven { .. }) && x.busy >> i & 1 == 0 && matches!(x.cells[i], Cell::Smelt { have, .. } if if z == 0 { have[COAL] == 0 } else { have[SAND] < 2 })) { e[z] } else { f64::MIN } };
@@ -160,4 +167,65 @@ fn hunt(a: &[String], base: [&Plant; 2]) {
         if best > best_all { best_all = best; line = at; }
     }
     println!("k {k} {}: {:.0} after {starts} starts, {line}", ["coal refused, least held", "sand refused, least held", "idle without coal, most held", "idle without sand, most held", "idle, both totals over their marks by"][goal], if goal == 4 { best_all } else { best_all.abs() });
+}
+
+/// 6x4: the most of an item in B, C (coal) or everywhere else (sand) and outside, for each stock of A and D.
+/// Climbs from schedules that reached a high value for some pair.
+fn map(a: &[String], base: [&Plant; 2]) {
+    let k: usize = a[3].parse().unwrap(); let secs: f64 = a[5].parse().unwrap(); let item = if a[6] == "coal" { COAL } else { SAND }; let (p, q): (usize, usize) = (a[7].parse().unwrap(), a[8].parse().unwrap());
+    let mut r = Rng(a[4].parse::<u64>().unwrap() * 104729 + 3); let t0 = Instant::now(); let top = [1100u64, 3000];
+    let mut best = vec![[-1i64; 11]; 11]; let mut from: Vec<Vec<Option<(Case, Vec<[u64; 2]>)>>> = vec![vec![None; 11]; 11];
+    let level = |r: &mut Rng, z: usize| match r.below(5) { 0 => 0, 1 | 2 => top[z], _ => r.below(top[z] + 1) };
+    let mut runs = 0u64;
+    while t0.elapsed().as_secs_f64() < secs {
+        runs += 1; let (x0, y0) = (r.below(11) as usize, r.below(11) as usize);
+        let (c, plan) = match (&from[x0][y0], r.below(8)) { (Some((c, plan)), 1..) => { let (mut c2, mut p2) = (c.clone(), plan.clone());
+                for _ in 0..1 + r.below(3) { match r.below(8) { 0 => { let i = r.below(c2.orders.len() as u64) as usize; for v in c2.orders[i].iter_mut() { *v = r.below(7) as u8; } for v in c2.used[i].iter_mut() { *v = r.below(5) as u8; } }
+                    1 => c2.float ^= true,
+                    2 => { let i = r.below(48) as usize; p2.remove(i); p2.push([1100, 3000]); }
+                    _ => { let i = r.below(48) as usize; let n = 1 + r.below(8) as usize; let z = r.below(2) as usize; let v = level(&mut r, z); for w in p2.iter_mut().skip(i).take(n) { w[z] = v; } } } } (c2, p2) }
+            _ => { let c = case(&mut r, k, base[1], false, runs % 2 == 0); let mut p = vec![]; while p.len() < 48 { let v = [level(&mut r, 0), level(&mut r, 1)]; for _ in 0..1 + r.below(16) { if p.len() < 48 { p.push(v); } } } (c, p) } };
+        let (mut m, mut x) = plant(&c, base[c.float as usize]); for f in m.feeds.iter_mut() { f.den = 6000; }
+        let mut keep = vec![];
+        for v in &plan { for f in m.feeds.iter_mut() { f.num = v[if f.item == COAL { 0 } else { 1 }]; }
+            for _ in 0..40 { x.step(&m); let mut e = 0i64; let (mut h, mut g) = (0, 0);
+                for (i, cell) in x.cells.iter().enumerate() { match cell { Cell::Smelt { have, .. } => if i == p { h = have[item] as usize } else if i == q { g = have[item] as usize } else { e += have[item] as i64 },
+                    Cell::Stock { have, .. } => e += have[item] as i64, Cell::Belt { n, item: it, .. } => e += it[..*n as usize].iter().filter(|z| **z as usize == item).count() as i64, _ => {} } }
+                for (j, f) in m.feeds.iter().enumerate() { if f.item == item { e += (x.levels[j] / f.den) as i64; } }
+                if e > best[h][g] { best[h][g] = e; keep.push((h, g)); } } }
+        for (h, g) in keep { from[h][g] = Some((c.clone(), plan.clone())); }
+    }
+    println!("{} runs {runs}: most elsewhere, rows part {p} holds 0..10, columns part {q} holds 0..10", a[6]);
+    for l in best { println!("   {}", l.iter().map(|v| format!("{v:3}")).collect::<String>()); }
+}
+
+/// The 6x4 from made-up states: any stock, crafts, unloader turn and flip bits allowed by the candidate
+///   D >= 2 -> A >= 9,   D <= 1 -> coal in B, C and outside <= 2 A + 9        (A, D, B, C: parts 0, 3, 4, 5)
+/// and then N, whether each line of the counting holds: refused -> at its mark; idle -> one total under its mark.
+/// weak: leaves the second line of the candidate out.
+fn jump(a: &[String], base: [&Plant; 2]) {
+    let mut r = Rng(a[4].parse::<u64>().unwrap() * 104729 + 3); let secs: f64 = a[5].parse().unwrap(); let ticks: u64 = a[6].parse().unwrap(); let c0: i64 = a[7].parse().unwrap(); let weak = a.len() > 8;
+    let t0 = Instant::now(); let (mut n, mut bad) = (0u64, [0u64; 4]); let mut first: [Option<String>; 4] = Default::default();
+    let ok = |x: &Live, m: &Plant| -> [bool; 2] { let h = |i: usize| if let Cell::Smelt { have, .. } = x.cells[i] { have[COAL] as i64 } else { 0 };
+        let mut e = h(4) + h(5); for c in &x.cells { if let Cell::Belt { n, item, .. } = c { e += item[..*n as usize].iter().filter(|z| **z as usize == COAL).count() as i64; } }
+        for (j, f) in m.feeds.iter().enumerate() { if f.item == COAL { e += (x.levels[j] / f.den) as i64; } }
+        [h(3) < 2 || h(0) >= 9, h(3) >= 2 || e <= 2 * h(0) + c0] };
+    while t0.elapsed().as_secs_f64() < secs {
+        let c = case(&mut r, 4, base[1], false, true); let (mut m, mut x) = plant(&c, base[c.float as usize]); for f in m.feeds.iter_mut() { f.den = 6000; }
+        // some ticks first, so that belts and stacks hold what they can; then new stocks
+        for f in m.feeds.iter_mut() { f.num = r.below(if f.item == COAL { 1101 } else { 3001 }); }
+        for _ in 0..r.below(400) { x.step(&m); }
+        loop { for i in [0usize, 3, 4, 5] { let v = [r.below(11) as u8, r.below(11) as u8, 0]; let p0 = r.below(40) as u32; let p0 = if c.float { p0 * 13421773 } else { p0 };
+                if let Cell::Smelt { have, p, .. } = &mut x.cells[i] { *have = v; *p = if v[0] >= 2 && v[1] >= 1 { p0 } else { 0 }; } }
+            if let Cell::Lift { last, timer, .. } = &mut x.cells[2] { *last = r.below(3) as u8; *timer = 11 * r.below(6) as u32; }
+            let k = ok(&x, &m); if k[0] && (k[1] || weak) { break; } }
+        n += 1; let mut seen = [false; 4]; let start = format!("coal,sand {:?}", ovens(&x).iter().map(|h| [h[1], h[0]]).collect::<Vec<_>>()); let mut turn = 0;
+        for t in 0..ticks { if t == turn { turn = t + 20 + r.below(300); for f in m.feeds.iter_mut() { let top = if f.item == COAL { 1100 } else { 3000 }; f.num = match r.below(3) { 0 => 0, 1 => top, _ => r.below(top + 1) }; } }
+            x.step(&m); let e = held(&m, &x, c.float); let k = ok(&x, &m); let full = [1400.0, 1080.0]; let mut low = false;
+            for (j, f) in m.feeds.iter().enumerate() { let i = if f.item == COAL { 0 } else { 1 }; low |= x.levels[j] == 5 * f.den && e[i] < full[i]; }
+            let now = [!k[0], !k[1], low, x.worked < 4 && x.clock != 0 && e[0] >= full[0] && e[1] >= full[1]];
+            for i in 0..4 { if now[i] && !seen[i] { seen[i] = true; bad[i] += 1; if first[i].is_none() { first[i] = Some(format!("tick {t} from {start}: now {:?}", ovens(&x).iter().map(|h| [h[1], h[0]]).collect::<Vec<_>>())); } } } }
+    }
+    println!("6x4, {n} made-up starts of {ticks} ticks, N = {c0}{}: broken by", if weak { ", second line left out" } else { "" });
+    for i in 0..4 { println!("   {:7} {} {}", bad[i], ["D >= 2 -> A >= 9", "D <= 1 -> rest <= 2 A + N", "refused -> at the mark", "idle -> one under the mark"][i], first[i].clone().unwrap_or_default()); }
 }
