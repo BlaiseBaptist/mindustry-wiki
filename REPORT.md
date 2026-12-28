@@ -19,9 +19,12 @@ INTERIM: session "small", branch claude/bend-small. Six and seven smelters neede
 ## Boxes searched at the law's rate (COMPUTED; block-level search, then explore/sim2)
 | needed | box | finished | static candidates | highest rate found |
 | --- | --- | --- | --- | --- |
-| 6 | 8x4 = 32 | running, 7000 of 9208 port choices | 581,000 so far | 8.0/s in tests, 7.95/s with exact supply in every order tried |
+| 6 | 8x4 = 32 | yes, from 7.53/s; above 8.0/s running | 799,419, of which 224 prints work | 8.0/s; 7.95/s at exact supply in every order tried |
 | 6 | 17x2 = 34 | running | about 6 million | - |
 | 7 | 9x4 = 36 | yes, 3 placement orders | 9,390 | none works; best start 3.7 smelters' worth |
 | 7 | 6x6 = 36 | yes, 3 placement orders | 9,048 | none works; best start 1.0 smelters' worth |
 | 7 | 19x2 = 38 | yes, 3 placement orders | 5,800 | none works; best start 2.0 smelters' worth |
 A 33-tile box (11x3) cannot hold six smelters.
+
+## Full speed only: explore/small/FULL-SPEED.md names every exclusion, all sizes, that has to be redone at the law's rate.
+For 3, 4 and 5 smelters needed the limits 18, 24 and 28 rest on no rate.
