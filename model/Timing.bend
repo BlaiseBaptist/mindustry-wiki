@@ -1252,14 +1252,26 @@ def near_hi(+s: U32, +half: U32, +k: Nat, +even: Bool, +m: U32, +ts: M.No(tall32
 def crest(+t: U32, +hi: U32) -> U32:
   M.pick(U32.is_le(t, (hi - 1 : U32)), t, (hi - 1 : U32))
 
-def under_crest.if(b: Bool, +s: U32, +t: U32, +hi: U32, +a: Below(s, t), +c: Under(s, hi)) -> Below(s, M.pick(b, t, (hi - 1 : U32))):
+def pred_le(+x: Nat, +h: Nat, +m: Nat, +o: Nat, +a: Le(1n+x, h), +b: Le(h, Nat.add(m, o)), +c: Le(o, 1n)) -> Le(x, m):
+  lin(Claim{V{0n}, V{2n}}, [Claim{Plus{K{1n}, V{0n}}, V{1n}}, Claim{V{1n}, Plus{V{2n}, V{3n}}}, Claim{V{3n}, K{1n}}],
+    [x, h, m, o], (a, (b, (c, Unit{}))), {==})
+
+def pick_le(b: Bool, +s: U32, +t: U32, +u: U32, a: Below(s, t), c: Below(s, u)) -> Below(s, M.pick(b, t, u)):
   match b:
     case True{}:
       a
     case False{}:
-      val_le(s, (hi - 1 : U32), lin(Claim{V{0n}, V{2n}},
-        [Claim{Plus{K{1n}, V{0n}}, V{1n}}, Claim{V{1n}, Plus{V{2n}, V{3n}}}, Claim{V{3n}, K{1n}}],
-        [val(s), val(hi), val((hi - 1 : U32)), val(1)], (lt_val(s, hi, c), (sub_keeps(hi, 1), ({==}, Unit{}))), {==}))
+      c
+
+def sub_one(+x: U32) -> Le(val(x), Nat.add(val((x - 1 : U32)), val(1))):
+  sub_keeps(x, 1)
+
+def one_least() -> Le(val(1), 1n):
+  {==}
+
+def under_crest.if(+b: Bool, +s: U32, +t: U32, +hi: U32, +a: Below(s, t), +c: Under(s, hi)) -> Below(s, M.pick(b, t, (hi - 1 : U32))):
+  pick_le(b, s, t, (hi - 1 : U32), a,
+    val_le(s, (hi - 1 : U32), pred_le(val(s), val(hi), val((hi - 1 : U32)), val(1), lt_val(s, hi, c), sub_one(hi), one_least())))
 
 # What rounding does to values up to t on this rung stays within T.
 def holds_cap(r: Rung, +t: U32, +T: U32) -> Bool:
@@ -1647,9 +1659,16 @@ def tempo_v(+speed: U32, +gp: U32, +s: Nat, +g: Nat, +ok: Tempo(speed, gp, s, g)
   second(Le(Nat.add(val(gp), 96n), g), Under(speed, 536870912),
     second(Le(Nat.add(s, 32n), val(speed)), M.Both(Le(Nat.add(val(gp), 96n), g), Under(speed, 536870912)), ok))
 
+def to_32(+a: Nat, +b: Nat, +o: Nat, +h: Le(a, Nat.add(b, o)), +e: Le(o, 32n)) -> Le(a, Nat.add(b, 32n)):
+  A.le_trans(a, Nat.add(b, o), Nat.add(b, 32n), h, A.add_le_add_l(b, o, 32n, e))
+
+def least_32() -> Le(val(32), 32n):
+  {==}
+
 def round_least(+x: U32, +t: U32, +T: U32, +le: Below(x, t), +top: Under(x, 1073741824), +ok: M.Yes(capped(t, T))) ->
     Le(val(x), Nat.add(val(M.rounded(x)), 32n)):
-  first(Le(val(x), Nat.add(val(M.rounded(x)), val(32))), Le(val(M.rounded(x)), val(T)), rounds(x, t, T, le, top, ok))
+  to_32(val(x), val(M.rounded(x)), val(32),
+    first(Le(val(x), Nat.add(val(M.rounded(x)), val(32))), Le(val(M.rounded(x)), val(T)), rounds(x, t, T, le, top, ok)), least_32())
 
 def round_loses(+x: U32, +top: Under(x, 1073741824)) -> Le(val(x), Nat.add(val(M.rounded(x)), 32n)):
   round_least(x, 1073741823, 1073741824, lt_down(x, 1073741824, top), top, {==})
@@ -1715,17 +1734,29 @@ def diff_one(+a: U32, +b: U32, +o: U32, +h: Le(val(b), val(a)), +le: Below(a, o)
   val_le((a - b : U32), o, lin(Claim{V{0n}, V{1n}}, [Claim{Plus{V{0n}, V{2n}}, V{3n}}, Claim{V{3n}, V{1n}}],
     [val((a - b : U32)), val(o), val(b), val(a)], (sub_val(a, b, h), (le_val(a, o, le), Unit{})), {==}))
 
+def as_true(+a: Nat, +r: U32, +c: Nat, h: Le(a, Nat.add(val(r), c))) -> Le(a, Nat.add(val(M.pick(True{}, r, 0)), c)):
+  h
+
+def pad(+a: Nat, +z: Nat, +b: Nat, +h: Le(a, b)) -> Le(a, Nat.add(z, Nat.add(b, 32n))):
+  lin(Claim{V{0n}, Plus{V{2n}, Plus{V{1n}, K{32n}}}}, [Claim{V{0n}, V{1n}}], [a, b, z], (h, Unit{}), {==})
+
+def as_false(+a: Nat, +r: U32, +o: U32, +b: Nat, +h: Le(a, b)) -> Le(a, Nat.add(val(M.pick(False{}, r, o)), Nat.add(b, 32n))):
+  pad(a, val(o), b, h)
+
+def above_sum(+a: Nat, +r: Nat, +b: Nat, +x: Nat, +h: Le(a, Nat.add(x, b)), +k: Le(x, Nat.add(r, 32n))) -> Le(a, Nat.add(r, Nat.add(b, 32n))):
+  lin(Claim{V{0n}, Plus{V{1n}, Plus{V{2n}, K{32n}}}}, [Claim{V{0n}, Plus{V{3n}, V{2n}}}, Claim{V{3n}, Plus{V{1n}, K{32n}}}],
+    [a, r, b, x], (h, (k, Unit{})), {==})
+
 # max(a - b, 0), rounded, loses at most 32 and stays at most one.
 def above_least(+a: U32, +b: U32, b0: Bool, +e: {U32.is_lt(b, a) == b0 : Bool}, +le: Below(a, M.one())) ->
     Le(val(a), Nat.add(val(M.pick(b0, M.rounded((a - b : U32)), 0)), Nat.add(val(b), 32n))):
   match b0:
     case True{}:
       +x = {(a - b : U32) : U32}
-      lin(Claim{V{0n}, Plus{V{1n}, Plus{V{2n}, K{32n}}}}, [Claim{V{0n}, Plus{V{3n}, V{2n}}}, Claim{V{3n}, Plus{V{1n}, K{32n}}}],
-        [val(a), val(M.rounded(x)), val(b), val(x)],
-        (sub_keeps(a, b), (round_loses(x, lt_of(x, M.one(), 1073741824, diff_one(a, b, M.one(), le_val(b, a, lt_le(b, a, e)), le), {==})), Unit{})), {==})
+      as_true(val(a), M.rounded(x), Nat.add(val(b), 32n), above_sum(val(a), val(M.rounded(x)), val(b), val(x),
+        sub_keeps(a, b), round_loses(x, lt_of(x, M.one(), 1073741824, diff_one(a, b, M.one(), le_val(b, a, lt_le(b, a, e)), le), {==}))))
     case False{}:
-      lin(Claim{V{0n}, Plus{K{0n}, Plus{V{1n}, K{32n}}}}, [Claim{V{0n}, V{1n}}], [val(a), val(b)], (nlt_val(b, a, e), Unit{}), {==})
+      as_false(val(a), M.rounded((a - b : U32)), 0, val(b), nlt_val(b, a, e))
 
 def above_one(+a: U32, +b: U32, b0: Bool, +e: {U32.is_lt(b, a) == b0 : Bool}, +le: Below(a, M.one())) ->
     Below(M.pick(b0, M.rounded((a - b : U32)), 0), M.one()):
@@ -1884,6 +1915,15 @@ def Went(~E: Data, ~R: E -> +List<M.Item> -> M.Work -> Data, ~Stuck: E -> Data, 
     case None{}:
       Stuck(e)
 
+def went(~E: Data, ~R: E -> +List<M.Item> -> M.Work -> Data, ~Stuck: E -> Data, o: Maybe<&2, M.Work>, +e: E, +rest: +List<M.Item>,
+  yes: @+v:M.Work -> @+q:{o == Some{v} : Maybe<&2, M.Work>} -> R(e, rest, v), no: @+q:{o == None{} : Maybe<&2, M.Work>} -> Stuck(e)) ->
+    Went(~E, ~R, ~Stuck, e, rest, o):
+  match o:
+    case Some{+v}:
+      yes(v, {==})
+    case None{}:
+      no({==})
+
 def Lying(l: M.Load) -> Data:
   match l:
     case M.Empty{}:
@@ -1953,43 +1993,47 @@ def one_out(~E: Data, ~R: E -> +List<M.Item> -> M.Work -> Data, ~Stuck: E -> Dat
       ({==}, (lie, ({==}, (h, (False{}, ho)))))
 
 def one_rule(~E: Data, ~R: E -> +List<M.Item> -> M.Work -> Data, ~Stuck: E -> Data, ~exit: E -> M.Exit,
-  ~leave: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+h:R(e, x <> r, w) -> Went(~E, ~R, ~Stuck, e, r, M.offer(exit(e), x, w)),
+  ~leave: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+v:M.Work -> @+h:R(e, x <> r, w) -> @+o:{M.offer(exit(e), x, w) == Some{v} : Maybe<&2, M.Work>} -> R(e, r, v),
+  ~refuse: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+h:R(e, x <> r, w) -> @+o:{M.offer(exit(e), x, w) == None{} : Maybe<&2, M.Work>} -> Stuck(e),
   b: Bool, +e: E, +t: Nat, +g: Nat, +f: Nat, +a: M.Item, +p: U32, +w: M.Work, +lie: Below(p, M.one()), +h: R(e, [a], w),
   +c: Unless(b, Le(t, Nat.add(val(p), f)))) ->
     Rolled(~E, ~R, ~Stuck, e, t, g, f, M.one.go(M.exits(b, exit(e), a, w), a, p, w)):
   match b:
     case True{}:
-      one_out(~E, ~R, ~Stuck, M.offer(exit(e), a, w), e, t, g, f, a, p, w, lie, h, leave(e, a, Nil{}, w, h))
+      one_out(~E, ~R, ~Stuck, M.offer(exit(e), a, w), e, t, g, f, a, p, w, lie, h, went(~E, ~R, ~Stuck, M.offer(exit(e), a, w), e, Nil{}, v => o => leave(e, a, Nil{}, w, v, h, o), o => refuse(e, a, Nil{}, w, h, o)))
     case False{}:
       ({==}, (lie, ({==}, (h, (True{}, c)))))
 
 def two_out(~E: Data, ~R: E -> +List<M.Item> -> M.Work -> Data, ~Stuck: E -> Data, ~exit: E -> M.Exit,
-  ~leave: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+h:R(e, x <> r, w) -> Went(~E, ~R, ~Stuck, e, r, M.offer(exit(e), x, w)),
+  ~leave: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+v:M.Work -> @+h:R(e, x <> r, w) -> @+o:{M.offer(exit(e), x, w) == Some{v} : Maybe<&2, M.Work>} -> R(e, r, v),
+  ~refuse: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+h:R(e, x <> r, w) -> @+o:{M.offer(exit(e), x, w) == None{} : Maybe<&2, M.Work>} -> Stuck(e),
   o: Maybe<&2, M.Work>, +e: E, +t: Nat, +g: Nat, +f: Nat, +speed: U32, +s: Nat, +ok: Tempo(speed, M.gap(), s, g),
   +a: M.Item, +p: U32, +b: M.Item, +q: U32, +w: M.Work, +lie: Below(p, M.one()), +lq: Below(q, M.one()), +h: R(e, [a, b], w),
   +cq: Le(t, Nat.add(val(q), Nat.add(s, f))), +ho: Went(~E, ~R, ~Stuck, e, [b], o)) ->
     Rolled(~E, ~R, ~Stuck, e, t, g, f, M.two.go(o, a, p, b, q, speed, M.one(), exit(e), w)):
   match o:
     case Some{+v}:
-      one_rule(~E, ~R, ~Stuck, ~exit, ~leave, U32.is_le(M.one(), M.lead(q, speed, M.one())), e, t, g, f, b, M.lead(q, speed, M.one()), v,
+      one_rule(~E, ~R, ~Stuck, ~exit, ~leave, ~refuse, U32.is_le(M.one(), M.lead(q, speed, M.one())), e, t, g, f, b, M.lead(q, speed, M.one()), v,
         lead_one(q, speed), ho, lead_at(q, speed, s, g, ok, lq, t, f, cq))
     case None{}:
       ({==}, ((lie, follow_one(q, p, speed)), ({==}, (h, (False{}, ho)))))
 
 def two_rule(~E: Data, ~R: E -> +List<M.Item> -> M.Work -> Data, ~Stuck: E -> Data, ~exit: E -> M.Exit,
-  ~leave: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+h:R(e, x <> r, w) -> Went(~E, ~R, ~Stuck, e, r, M.offer(exit(e), x, w)),
+  ~leave: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+v:M.Work -> @+h:R(e, x <> r, w) -> @+o:{M.offer(exit(e), x, w) == Some{v} : Maybe<&2, M.Work>} -> R(e, r, v),
+  ~refuse: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+h:R(e, x <> r, w) -> @+o:{M.offer(exit(e), x, w) == None{} : Maybe<&2, M.Work>} -> Stuck(e),
   end: Bool, +e: E, +t: Nat, +g: Nat, +f: Nat, +speed: U32, +s: Nat, +ok: Tempo(speed, M.gap(), s, g),
   +a: M.Item, +p: U32, +b: M.Item, +q: U32, +w: M.Work, +lie: Below(p, M.one()), +lq: Below(q, M.one()), +h: R(e, [a, b], w),
   +cp: Unless(end, Le(Nat.add(t, g), Nat.add(val(p), f))), +cq: Le(t, Nat.add(val(q), Nat.add(s, f)))) ->
     Rolled(~E, ~R, ~Stuck, e, t, g, f, M.two.go(M.exits(end, exit(e), a, w), a, p, b, q, speed, M.one(), exit(e), w)):
   match end:
     case True{}:
-      two_out(~E, ~R, ~Stuck, ~exit, ~leave, M.offer(exit(e), a, w), e, t, g, f, speed, s, ok, a, p, b, q, w, lie, lq, h, cq, leave(e, a, [b], w, h))
+      two_out(~E, ~R, ~Stuck, ~exit, ~leave, ~refuse, M.offer(exit(e), a, w), e, t, g, f, speed, s, ok, a, p, b, q, w, lie, lq, h, cq, went(~E, ~R, ~Stuck, M.offer(exit(e), a, w), e, [b], v => o => leave(e, a, [b], w, v, h, o), o => refuse(e, a, [b], w, h, o)))
     case False{}:
       ({==}, ((lie, follow_one(q, p, speed)), ({==}, (h, (True{}, (cp, follow_at(q, p, speed, s, g, ok, t, f, lq, lie, cp, cq)))))))
 
 def three_out(~E: Data, ~R: E -> +List<M.Item> -> M.Work -> Data, ~Stuck: E -> Data, ~exit: E -> M.Exit,
-  ~leave: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+h:R(e, x <> r, w) -> Went(~E, ~R, ~Stuck, e, r, M.offer(exit(e), x, w)),
+  ~leave: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+v:M.Work -> @+h:R(e, x <> r, w) -> @+o:{M.offer(exit(e), x, w) == Some{v} : Maybe<&2, M.Work>} -> R(e, r, v),
+  ~refuse: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+h:R(e, x <> r, w) -> @+o:{M.offer(exit(e), x, w) == None{} : Maybe<&2, M.Work>} -> Stuck(e),
   o: Maybe<&2, M.Work>, +e: E, +t: Nat, +g: Nat, +f: Nat, +speed: U32, +s: Nat, +ok: Tempo(speed, M.gap(), s, g),
   +a: M.Item, +p: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32, +w: M.Work, +lie: Below(p, M.one()), +lq: Below(q, M.one()), +lr: Below(r, M.one()),
   +h: R(e, [a, b, c], w), +cq: Le(Nat.add(t, g), Nat.add(val(q), Nat.add(s, f))), +cr: Le(t, Nat.add(val(r), Nat.add(s, f))),
@@ -1997,13 +2041,14 @@ def three_out(~E: Data, ~R: E -> +List<M.Item> -> M.Work -> Data, ~Stuck: E -> D
     Rolled(~E, ~R, ~Stuck, e, t, g, f, M.three.go(o, a, p, b, q, c, r, speed, M.one(), exit(e), w)):
   match o:
     case Some{+v}:
-      two_rule(~E, ~R, ~Stuck, ~exit, ~leave, U32.is_le(M.one(), M.lead(q, speed, M.one())), e, t, g, f, speed, s, ok, b, M.lead(q, speed, M.one()), c, r, v,
+      two_rule(~E, ~R, ~Stuck, ~exit, ~leave, ~refuse, U32.is_le(M.one(), M.lead(q, speed, M.one())), e, t, g, f, speed, s, ok, b, M.lead(q, speed, M.one()), c, r, v,
         lead_one(q, speed), lr, ho, lead_at(q, speed, s, g, ok, lq, Nat.add(t, g), f, cq), cr)
     case None{}:
       ({==}, ((lie, (follow_one(q, p, speed), follow_one(r, M.follow(q, p, speed, M.one()), speed))), ({==}, (h, (False{}, ho)))))
 
 def three_rule(~E: Data, ~R: E -> +List<M.Item> -> M.Work -> Data, ~Stuck: E -> Data, ~exit: E -> M.Exit,
-  ~leave: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+h:R(e, x <> r, w) -> Went(~E, ~R, ~Stuck, e, r, M.offer(exit(e), x, w)),
+  ~leave: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+v:M.Work -> @+h:R(e, x <> r, w) -> @+o:{M.offer(exit(e), x, w) == Some{v} : Maybe<&2, M.Work>} -> R(e, r, v),
+  ~refuse: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+h:R(e, x <> r, w) -> @+o:{M.offer(exit(e), x, w) == None{} : Maybe<&2, M.Work>} -> Stuck(e),
   end: Bool, +e: E, +t: Nat, +g: Nat, +f: Nat, +speed: U32, +s: Nat, +ok: Tempo(speed, M.gap(), s, g),
   +a: M.Item, +p: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32, +w: M.Work, +lie: Below(p, M.one()), +lq: Below(q, M.one()), +lr: Below(r, M.one()),
   +h: R(e, [a, b, c], w), +cp: Unless(end, Le(Nat.add(Nat.add(t, g), g), Nat.add(val(p), f))),
@@ -2011,8 +2056,8 @@ def three_rule(~E: Data, ~R: E -> +List<M.Item> -> M.Work -> Data, ~Stuck: E -> 
     Rolled(~E, ~R, ~Stuck, e, t, g, f, M.three.go(M.exits(end, exit(e), a, w), a, p, b, q, c, r, speed, M.one(), exit(e), w)):
   match end:
     case True{}:
-      three_out(~E, ~R, ~Stuck, ~exit, ~leave, M.offer(exit(e), a, w), e, t, g, f, speed, s, ok, a, p, b, q, c, r, w, lie, lq, lr, h, cq, cr,
-        leave(e, a, [b, c], w, h))
+      three_out(~E, ~R, ~Stuck, ~exit, ~leave, ~refuse, M.offer(exit(e), a, w), e, t, g, f, speed, s, ok, a, p, b, q, c, r, w, lie, lq, lr, h, cq, cr,
+        went(~E, ~R, ~Stuck, M.offer(exit(e), a, w), e, [b, c], v => o => leave(e, a, [b, c], w, v, h, o), o => refuse(e, a, [b, c], w, h, o)))
     case False{}:
       +q1 = {M.follow(q, p, speed, M.one()) : U32}
       +c1 = {follow_at(q, p, speed, s, g, ok, Nat.add(t, g), f, lq, lie, cp, cq) : Le(Nat.add(t, g), Nat.add(val(q1), f))}
@@ -2022,7 +2067,8 @@ def three_rule(~E: Data, ~R: E -> +List<M.Item> -> M.Work -> Data, ~Stuck: E -> 
 # The rule for a whole belt whose exit is not lined up with another belt: with a
 # credit of one full step more than f before, it has f after, or it is stuck.
 def roll_rule(~E: Data, ~R: E -> +List<M.Item> -> M.Work -> Data, ~Stuck: E -> Data, ~exit: E -> M.Exit,
-  ~leave: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+h:R(e, x <> r, w) -> Went(~E, ~R, ~Stuck, e, r, M.offer(exit(e), x, w)),
+  ~leave: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+v:M.Work -> @+h:R(e, x <> r, w) -> @+o:{M.offer(exit(e), x, w) == Some{v} : Maybe<&2, M.Work>} -> R(e, r, v),
+  ~refuse: @+e:E -> @+x:M.Item -> @+r:+List<M.Item> -> @+w:M.Work -> @+h:R(e, x <> r, w) -> @+o:{M.offer(exit(e), x, w) == None{} : Maybe<&2, M.Work>} -> Stuck(e),
   l: M.Load, +nap: Nat, +e: E, +t: Nat, +g: Nat, +f: Nat, +speed: U32, +s: Nat, +ok: Tempo(speed, M.gap(), s, g), +w: M.Work,
   +lie: Lying(l), +h: R(e, items(l), w), +c: Clear(t, g, Nat.add(s, f), l)) ->
     Rolled(~E, ~R, ~Stuck, e, t, g, f, M.roll(l, nap, speed, exit(e), M.one(), w)):
@@ -2030,19 +2076,19 @@ def roll_rule(~E: Data, ~R: E -> +List<M.Item> -> M.Work -> Data, ~Stuck: E -> D
     case M.Empty{}:
       ({==}, (Unit{}, (Unit{}, (h, (True{}, Unit{})))))
     case M.One{+a, +p}:
-      one_rule(~E, ~R, ~Stuck, ~exit, ~leave, U32.is_le(M.one(), M.lead(p, speed, M.one())), e, t, g, f, a, M.lead(p, speed, M.one()), w,
+      one_rule(~E, ~R, ~Stuck, ~exit, ~leave, ~refuse, U32.is_le(M.one(), M.lead(p, speed, M.one())), e, t, g, f, a, M.lead(p, speed, M.one()), w,
         lead_one(p, speed), h, lead_at(p, speed, s, g, ok, lie, t, f, c))
     case M.Two{+a, +p, +b, +q}:
       (+lp, +lq) = lie
       (+cp, +cq) = c
-      two_rule(~E, ~R, ~Stuck, ~exit, ~leave, U32.is_le(M.one(), M.lead(p, speed, M.one())), e, t, g, f, speed, s, ok, a, M.lead(p, speed, M.one()), b, q, w,
+      two_rule(~E, ~R, ~Stuck, ~exit, ~leave, ~refuse, U32.is_le(M.one(), M.lead(p, speed, M.one())), e, t, g, f, speed, s, ok, a, M.lead(p, speed, M.one()), b, q, w,
         lead_one(p, speed), lq, h, lead_at(p, speed, s, g, ok, lp, Nat.add(t, g), f, cp), cq)
     case M.Three{+a, +p, +b, +q, +c0, +r}:
       (+lp, +l2) = lie
       (+lq, +lr) = l2
       (+cp, +c2) = c
       (+cq, +cr) = c2
-      three_rule(~E, ~R, ~Stuck, ~exit, ~leave, U32.is_le(M.one(), M.lead(p, speed, M.one())), e, t, g, f, speed, s, ok, a, M.lead(p, speed, M.one()), b, q, c0, r, w,
+      three_rule(~E, ~R, ~Stuck, ~exit, ~leave, ~refuse, U32.is_le(M.one(), M.lead(p, speed, M.one())), e, t, g, f, speed, s, ok, a, M.lead(p, speed, M.one()), b, q, c0, r, w,
         lead_one(p, speed), lq, lr, h, lead_at(p, speed, s, g, ok, lp, Nat.add(Nat.add(t, g), g), f, cp), cq, cr)
 
 # ---- The update order and the cells ----
@@ -2149,6 +2195,17 @@ def Then(~E: Data, ~Q: E -> M.Work -> Data, +e: E, o: Maybe<&2, M.Work>) -> Data
     case None{}:
       Unit
 
+def then(~E: Data, ~Q: E -> M.Work -> Data, o: Maybe<&2, M.Work>, +e: E, f: @+v:M.Work -> @+q:{o == Some{v} : Maybe<&2, M.Work>} -> Q(e, v)) -> Then(~E, ~Q, e, o):
+  match o:
+    case Some{+v}:
+      f(v, {==})
+    case None{}:
+      Unit{}
+
+def and_then(~E: Data, ~Q: E -> M.Work -> Data, +e: E, +o: Maybe<&2, M.Work>, +v: M.Work, +q: {o == Some{v} : Maybe<&2, M.Work>}, +h: Then(~E, ~Q, e, o)) -> Q(e, v):
+  (%q : Then(~E, ~Q, e, _)
+   h)
+
 def ThenSent(~E: Data, ~Q: E -> M.Work -> Data, +e: E, o: Maybe<&2, M.Sent>) -> Data:
   match o:
     case Some{M.Sent{t, v}}:
@@ -2199,17 +2256,17 @@ def carry1.out(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item ->
       (h, (m, Unit{}))
 
 def carry1(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   b: Bool, +e: E, +exit: M.Exit, +a: M.Item, +p: U32, +w: M.Work, +h: Q(e, w), +m: May(e, exit, a)) ->
     BeltDone(~E, ~Q, ~May, e, exit, M.one.go(M.exits(b, exit, a, w), a, p, w)):
   match b:
     case True{}:
-      carry1.out(~E, ~Q, ~May, M.offer(exit, a, w), e, exit, a, p, w, keep(e, exit, a, w, h, m), h, m)
+      carry1.out(~E, ~Q, ~May, M.offer(exit, a, w), e, exit, a, p, w, then(~E, ~Q, M.offer(exit, a, w), e, v => o => keep(e, exit, a, w, v, h, m, o)), h, m)
     case False{}:
       (h, (m, Unit{}))
 
 def carry2.out(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   o: Maybe<&2, M.Work>, +e: E, +exit: M.Exit, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +speed: U32, +limit: U32, +w: M.Work,
   +th: Then(~E, ~Q, e, o), +h: Q(e, w), +m: May(e, exit, a), +n: May(e, exit, b)) ->
     BeltDone(~E, ~Q, ~May, e, exit, M.two.go(o, a, p, b, q, speed, limit, exit, w)):
@@ -2220,18 +2277,18 @@ def carry2.out(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item ->
       (h, (m, (n, Unit{})))
 
 def carry2(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   end: Bool, +e: E, +exit: M.Exit, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +speed: U32, +limit: U32, +w: M.Work,
   +h: Q(e, w), +m: May(e, exit, a), +n: May(e, exit, b)) ->
     BeltDone(~E, ~Q, ~May, e, exit, M.two.go(M.exits(end, exit, a, w), a, p, b, q, speed, limit, exit, w)):
   match end:
     case True{}:
-      carry2.out(~E, ~Q, ~May, ~keep, M.offer(exit, a, w), e, exit, a, p, b, q, speed, limit, w, keep(e, exit, a, w, h, m), h, m, n)
+      carry2.out(~E, ~Q, ~May, ~keep, M.offer(exit, a, w), e, exit, a, p, b, q, speed, limit, w, then(~E, ~Q, M.offer(exit, a, w), e, v => o => keep(e, exit, a, w, v, h, m, o)), h, m, n)
     case False{}:
       (h, (m, (n, Unit{})))
 
 def carry3.out(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   o: Maybe<&2, M.Work>, +e: E, +exit: M.Exit, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32, +speed: U32, +limit: U32, +w: M.Work,
   +th: Then(~E, ~Q, e, o), +h: Q(e, w), +m: May(e, exit, a), +n: May(e, exit, b), +k: May(e, exit, c)) ->
     BeltDone(~E, ~Q, ~May, e, exit, M.three.go(o, a, p, b, q, c, r, speed, limit, exit, w)):
@@ -2242,18 +2299,18 @@ def carry3.out(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item ->
       (h, (m, (n, (k, Unit{}))))
 
 def carry3(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   end: Bool, +e: E, +exit: M.Exit, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +c: M.Item, +r: U32, +speed: U32, +limit: U32, +w: M.Work,
   +h: Q(e, w), +m: May(e, exit, a), +n: May(e, exit, b), +k: May(e, exit, c)) ->
     BeltDone(~E, ~Q, ~May, e, exit, M.three.go(M.exits(end, exit, a, w), a, p, b, q, c, r, speed, limit, exit, w)):
   match end:
     case True{}:
-      carry3.out(~E, ~Q, ~May, ~keep, M.offer(exit, a, w), e, exit, a, p, b, q, c, r, speed, limit, w, keep(e, exit, a, w, h, m), h, m, n, k)
+      carry3.out(~E, ~Q, ~May, ~keep, M.offer(exit, a, w), e, exit, a, p, b, q, c, r, speed, limit, w, then(~E, ~Q, M.offer(exit, a, w), e, v => o => keep(e, exit, a, w, v, h, m, o)), h, m, n, k)
     case False{}:
       (h, (m, (n, (k, Unit{}))))
 
 def carry_roll(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   l: M.Load, +nap: Nat, +e: E, +exit: M.Exit, +speed: U32, +limit: U32, +w: M.Work, +h: Q(e, w), +m: MayAll(~E, ~May, e, exit, items(l))) ->
     BeltDone(~E, ~Q, ~May, e, exit, M.roll(l, nap, speed, exit, limit, w)):
   match l:
@@ -2275,11 +2332,11 @@ def carry_roll(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item ->
 # ---- Smelters ----
 
 def carry_due(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   now: Bool, +e: E, +exit: M.Exit, +w: M.Work, +h: Q(e, w), +m: May(e, exit, M.Silicon{})) -> Then(~E, ~Q, e, M.due(now, exit, w)):
   match now:
     case True{}:
-      keep(e, exit, M.Silicon{}, w, h, m)
+      then(~E, ~Q, M.offer(exit, M.Silicon{}, w), e, v => o => keep(e, exit, M.Silicon{}, w, v, h, m, o))
     case False{}:
       Unit{}
 
@@ -2292,7 +2349,7 @@ def carry_try(~E: Data, ~Q: E -> M.Work -> Data, sent: Maybe<&2, M.Work>, +e: E,
       hr
 
 def carry_seek(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   outs: +List<M.Exit>, +e: E, +k: Nat, +turn: Nat, +late: Bool, +w: M.Work, +h: Q(e, w), +m: MayOuts(~E, ~May, e, outs)) ->
     ThenSent(~E, ~Q, e, M.seek(outs, k, turn, late, w)):
   match outs:
@@ -2305,7 +2362,7 @@ def carry_seek(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item ->
         carry_seek(~E, ~Q, ~May, ~keep, rest, e, 1n+k, turn, late, w, h, m2))
 
 def carry_early(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   found: Maybe<&2, M.Sent>, +e: E, +outs: +List<M.Exit>, +turn: Nat, +w: M.Work, th: ThenSent(~E, ~Q, e, found), +h: Q(e, w), +m: MayOuts(~E, ~May, e, outs)) ->
     ThenSent(~E, ~Q, e, M.or_early(found, outs, turn, w)):
   match found:
@@ -2315,7 +2372,7 @@ def carry_early(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -
       carry_seek(~E, ~Q, ~May, ~keep, outs, e, 0n, turn, False{}, w, h, m)
 
 def carry_unload(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   +e: E, +outs: +List<M.Exit>, +turn: Nat, +w: M.Work, +h: Q(e, w), +m: MayOuts(~E, ~May, e, outs)) -> ThenSent(~E, ~Q, e, M.unload(outs, turn, w)):
   carry_early(~E, ~Q, ~May, ~keep, M.seek(outs, 0n, turn, True{}, w), e, outs, turn, w,
     carry_seek(~E, ~Q, ~May, ~keep, outs, e, 0n, turn, True{}, w, h, m), h, m)
@@ -2344,7 +2401,7 @@ def carry_dumped(~E: Data, ~Q: E -> M.Work -> Data, out: Maybe<&2, M.Sent>, +e: 
       h
 
 def carry_heat(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   unfinished: Bool, +e: E, +a: Nat, +b: Nat, +made: Nat, +p: U32, +full: U32, +turn: Nat, +outs: +List<M.Exit>, +w: M.Work, +h: Q(e, w), +m: MayOuts(~E, ~May, e, outs)) ->
     OvenDone(~E, ~Q, e, M.heat(unfinished, a, b, made, p, full, turn, outs, w)):
   match unfinished:
@@ -2355,7 +2412,7 @@ def carry_heat(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item ->
         carry_unload(~E, ~Q, ~May, ~keep, e, outs, turn, w, h, m), h)
 
 def carry_cook(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   ready: Bool, a: Nat, b: Nat, +e: E, +made: Nat, +p: U32, +turn: Nat, +g: U32, +full: U32, +outs: +List<M.Exit>, +w: M.Work, +h: Q(e, w), +m: MayOuts(~E, ~May, e, outs)) ->
     OvenDone(~E, ~Q, e, M.cook(ready, a, b, made, p, turn, g, full, outs, w)):
   match ready a b:
@@ -2371,7 +2428,7 @@ def carry_cook(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item ->
       h
 
 def carry_dump(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   fire: Bool, r: M.Moved, +e: E, +outs: +List<M.Exit>, +h: OvenDone(~E, ~Q, e, r), +m: MayOuts(~E, ~May, e, outs)) -> OvenDone(~E, ~Q, e, M.dump(fire, outs, r)):
   match fire:
     case False{}:
@@ -2408,7 +2465,7 @@ def track_cell(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item ->
       h
 
 def update_rule(~E: Data, ~Q: E -> M.Work -> Data, ~May: E -> M.Exit -> M.Item -> Data,
-  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> Then(~E, ~Q, e, M.offer(exit, x, w)),
+  ~keep: @+e:E -> @+exit:M.Exit -> @+x:M.Item -> @+w:M.Work -> @+v:M.Work -> @+h:Q(e, w) -> @+m:May(e, exit, x) -> @+o:{M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>} -> Q(e, v),
   +part: Maybe<&2, M.Part>, c: M.Cell, +fire: Bool, +e: E, w: M.Work, +h: Q(e, w), +m: MayCell(~E, ~May, e, part, c)) ->
     Done(~E, ~Q, ~May, e, part, M.update(part, c, fire, w)):
   match part c w:
