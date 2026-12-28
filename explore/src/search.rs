@@ -745,7 +745,9 @@ fn finish(ctx: &mut Ctx) {
         eprintln!("undecided structure:\n{}", show(d));
     }
     if let Some(f) = f {
-        ctx.best_cost.fetch_min(f.cost as u64, Ordering::Relaxed);
+        if std::env::var("BANKS_ALL").is_err() {
+            ctx.best_cost.fetch_min(f.cost as u64, Ordering::Relaxed);
+        }
         ctx.out.lock().unwrap().push(f);
     }
 }
@@ -958,6 +960,31 @@ pub fn cli(args: &[String]) {
                     println!("Float timing, 1,000,000 ticks after tick {}: {} silicon, nominal {:.1}, fault {:?}", float_ticks, got, want, fault);
                 }
             }
+        }
+        "survey" => {
+            // Every structure's cheapest working choice at one area, each run under Float.
+            std::env::set_var("BANKS_ALL", "1");
+            let k: usize = args[1].parse().unwrap();
+            let area: i32 = args[2].parse().unwrap();
+            let ticks: u64 = args[3].parse().unwrap();
+            let (v, n, _) = search_area(k, area, 1 << 20, false, false, u64::MAX);
+            println!("{} structures, {} with a working choice", n, v.len());
+            let fs = Mutex::new(v.into_iter().enumerate().collect::<Vec<_>>());
+            let survivors = Mutex::new(vec![]);
+            std::thread::scope(|s| {
+                for _ in 0..4 {
+                    s.spawn(|| loop {
+                        let job = fs.lock().unwrap().pop();
+                        let (i, f) = match job { Some(j) => j, None => break };
+                        let (got, want, fault) = float_check(&f, ticks, 1_000_000);
+                        println!("#{} cost {} float: {} of {:.0}, fault {:?}\n{}", i, f.cost, got, want, fault, show(&f.design));
+                        if fault.is_none() && got as f64 >= want - 2.0 { survivors.lock().unwrap().push(f); }
+                    });
+                }
+            });
+            let sv = survivors.into_inner().unwrap();
+            println!("{} survive Float", sv.len());
+            for f in &sv { println!("{}", describe(f)); }
         }
         "structures" => {
             let k: usize = args[1].parse().unwrap();
