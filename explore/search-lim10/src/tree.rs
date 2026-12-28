@@ -1,0 +1,109 @@
+//! Branch and bound over what each free cell is. Every leaf keeps multipliers that bound theta below 1.
+use crate::lp::{bound, Solver, ONE};
+use crate::model::*;
+
+/// A finished search below one tiling.
+pub enum Node {
+    /// multipliers that prove theta < 1
+    Leaf(Vec<(u32, i64)>),
+    /// the columns in `off` are 0 in the first branch; the others of `all` are 0 in the second
+    Split { all: Vec<usize>, off: Vec<usize>, kids: Box<[Node; 2]> },
+}
+
+pub enum End { Refuted(Node), Found(Vec<f64>), GaveUp }
+
+pub struct Search<'a> { pub m: &'a Model, pub s: Solver, pub ub: Vec<i64>, pub nodes: u64, pub limit: u64, pub tries: usize }
+
+impl<'a> Search<'a> {
+    pub fn new(m: &'a Model, limit: u64) -> Self { Search { m, s: Solver::new(&m.lp), ub: m.lp.ub.clone(), nodes: 0, limit, tries: std::env::var("TRIES").ok().and_then(|s| s.parse().ok()).unwrap_or(8) } }
+
+    /// Sets of columns of which exactly (or at most) one is 1.
+    fn groups(&self) -> impl Iterator<Item = Vec<(usize, usize)>> + '_ {
+        // (column, class)
+        self.m.ty.iter().map(|v| v.iter().map(|&(t, z)| (z, t.class())).collect())
+            .chain(self.m.port.iter().map(|p| p.iter().flatten().map(|&z| (z, 0)).collect()))
+            .chain([vec![(self.m.count[0], 0), (self.m.count[1], 1)]])
+    }
+
+    /// Splits worth trying: how far the solution is from it, the columns set to 0 in the first branch, and all
+    /// of the group.
+    fn splits(&self) -> Vec<(f64, Vec<usize>, Vec<usize>)> {
+        let mut out = vec![];
+        let cells = self.m.ty.len();
+        for (at, g) in self.groups().enumerate() {
+            // where the inlets are comes first, then the nodes, then what the inlets are
+            let inlet = at < cells && self.m.port.iter().any(|p| p[at].is_some_and(|z| self.s.x[z] > 1.0 - 1e-6));
+            let first = if at >= cells { 40.0 } else if inlet { 20.0 } else { 0.0 };
+            let open: Vec<(usize, usize)> = g.into_iter().filter(|c| self.ub[c.0] == 1).collect();
+            if open.len() < 2 { continue; }
+            let x = |c: usize| self.s.x[c].clamp(0.0, 1.0);
+            let all: Vec<usize> = open.iter().map(|c| c.0).collect();
+            let mut push = |score: f64, keep: &dyn Fn(&(usize, usize)) -> bool| {
+                let off: Vec<usize> = open.iter().filter(|c| !keep(c)).map(|c| c.0).collect();
+                if off.len() < all.len() && !off.is_empty() { out.push((score, off, all.clone())); }
+            };
+            let mut class = [0.0f64; CLASSES];
+            for &(c, k) in &open { class[k] += x(c); }
+            let mut mixed = false;
+            for k in 0..CLASSES {
+                let far = class[k].min(1.0 - class[k]);
+                if far > 1e-6 { mixed = true; push(first + 1.0 + far + if k == 0 && at < cells { 30.0 } else { 0.0 }, &|c| c.1 == k); }
+            }
+            if !mixed { for &(c, _) in &open { let far = x(c).min(1.0 - x(c)); if far > 1e-6 { push(first + far, &|d| d.0 == c); } } }
+        }
+        out.sort_by(|a, b| b.0.total_cmp(&a.0));
+        if let Some(top) = out.first().map(|b| b.0) { out.retain(|b| b.0 > top - 5.0); }
+        out
+    }
+
+    /// The next split. Tries the likely ones for a few iterations each.
+    fn pick(&mut self) -> Option<(Vec<usize>, Vec<usize>)> {
+        let mut v = self.splits();
+        if v.is_empty() { return None; }
+        v.truncate(self.tries.max(1));
+        if v.len() > 1 {
+            let now = self.s.x[0];
+            let basis = self.s.basis();
+            let mut best = (-1.0, 0);
+            for (i, (_, off, all)) in v.iter().enumerate() {
+                let mut gain = [0.0; 2];
+                for b in 0..2 {
+                    let zero: Vec<usize> = if b == 0 { off.clone() } else { all.iter().copied().filter(|c| !off.contains(c)).collect() };
+                    for &c in &zero { self.ub[c] = 0; }
+                    self.s.set(&zero, &self.ub);
+                    // what lies below 1 is worth no more
+                    gain[b] = (now - self.s.probe(60).unwrap_or(now).max(0.999)).max(0.0);
+                    for &c in &zero { self.ub[c] = 1; }
+                    self.s.set(&zero, &self.ub);
+                    self.s.restore(&basis);
+                }
+                let score = gain[0].max(1e-4) * gain[1].max(1e-4);
+                if score > best.0 { best = (score, i); }
+            }
+            v.swap(0, best.1);
+        }
+        let b = v.swap_remove(0);
+        Some((b.1, b.2))
+    }
+
+    pub fn run(&mut self) -> End {
+        self.nodes += 1;
+        if self.nodes > self.limit { return End::GaveUp; }
+        let Some(y) = self.s.solve() else { return End::GaveUp };
+        if bound(&self.m.lp, &self.ub, &y) < ONE { return End::Refuted(Node::Leaf(y)); }
+        let Some((off, all)) = self.pick() else { return End::Found(self.s.x.clone()) };
+        let mut kids = vec![];
+        for b in 0..2 {
+            let zero: Vec<usize> = if b == 0 { off.clone() } else { all.iter().copied().filter(|c| !off.contains(c)).collect() };
+            for &c in &zero { self.ub[c] = 0; }
+            self.s.set(&zero, &self.ub);
+            let r = self.run();
+            for &c in &zero { self.ub[c] = 1; }
+            self.s.set(&zero, &self.ub);
+            match r { End::Refuted(n) => kids.push(n), other => return other }
+        }
+        let b = kids.pop().unwrap();
+        let a = kids.pop().unwrap();
+        End::Refuted(Node::Split { all, off, kids: Box::new([a, b]) })
+    }
+}

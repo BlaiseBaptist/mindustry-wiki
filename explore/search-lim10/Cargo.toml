@@ -1,0 +1,11 @@
+[package]
+name = "lim10"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+highs-sys = "1.16.1"
+sim2 = { path = "../sim2" }
+
+[profile.release]
+debug = 1
