@@ -1,0 +1,5 @@
+300 s, 30 orders
+new-k5-4x7.json 4x7 cost 492 150 of 150 full speed {'exact': '30/30', '+50%': '30/30', 'coal x3': '30/30', 'sand x1.8': '30/30', '+2%': '30/30'} []
+1200 s, 5 orders
+new-k5-4x7.json 4x7 cost 492 25 of 25 full speed {'exact': '5/5', '+50%': '5/5', 'coal x3': '5/5', 'sand x1.8': '5/5', '+2%': '5/5'} []
+../prints/new-k5-4x7.json: FULL SPEED for ever (Nominal): from tick 4096 every 240 ticks crafts [6, 6, 6, 6, 6], silicon out 30, fed [30, 60]

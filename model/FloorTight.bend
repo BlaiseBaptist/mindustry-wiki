@@ -355,6 +355,8 @@ def reach(+t: Game.Tile) -> +List<Cell>:
 #   Slot:  belt t leads out of the box and s covers a cell diagonally behind it.
 #   Power: node t touches s or lists a link to it, once per side and link.
 #   Help:  t is a tile of some block that moves items, and s touches it.
+#   Serve: the same, but not on the side t is turned to.
+#   Port:  t is a tile of some block that moves items, and s stands on it.
 type Count is Data:
   Here{}
   Feed{}
@@ -362,6 +364,8 @@ type Count is Data:
   Slot{}
   Power{}
   Help{}
+  Serve{}
+  Port{}
 
 # s is a smelter standing where t stands.
 def same(+s: Game.Tile, +t: Game.Tile) -> Bool:
@@ -384,6 +388,10 @@ def open(k: Count, +ps: +List<Game.Tile>, +t: Game.Tile) -> Bool:
       is_node(t)
     case Help{}:
       is_belt(t)
+    case Serve{}:
+      is_belt(t)
+    case Port{}:
+      is_belt(t)
 
 # The cells of t that a smelter must cover to count.
 def cells(k: Count, +ps: +List<Game.Tile>, +t: Game.Tile) -> +List<Cell>:
@@ -400,6 +408,10 @@ def cells(k: Count, +ps: +List<Game.Tile>, +t: Game.Tile) -> +List<Cell>:
       reach(t)
     case Help{}:
       [near(Game.East{}, t), near(Game.North{}, t), near(Game.West{}, t), near(Game.South{}, t)]
+    case Serve{}:
+      taps(rot(t), t)
+    case Port{}:
+      [spot(t)]
 
 def fit(k: Count, s: Game.Tile, t: Game.Tile) -> Bool:
   match k:
@@ -414,6 +426,10 @@ def fit(k: Count, s: Game.Tile, t: Game.Tile) -> Bool:
     case Power{}:
       True{}
     case Help{}:
+      True{}
+    case Serve{}:
+      True{}
+    case Port{}:
       True{}
 
 # How much t counts for s, if it counts.
@@ -2236,3 +2252,192 @@ def floor_shared(+ps: +List<Game.Tile>, +runs: +List<Game.Tile>, +inner: +List<G
       (%plain_sum(ps, ps) : {Nat.is_le(_, P.area_sum(ps)) == True{} : Bool}
        plain_census(ps, ps))),
     P.packed(ps, apart))
+
+# The new block list with ports inside the print
+#
+# Every inlet and every outlet is a tile of the print that moves items, on
+# its edge; nothing outside feeds or empties a smelter directly. The tile
+# list is again a footprint, and now each tile that moves items is drawn
+# turned towards the side its sand comes from (the outside for an inlet, the
+# belt before it, the far end of its bridge link, the smelter an unloader
+# takes from). It hands sand on to at most the three other sides.
+#   served: each running smelter gets its sand from a tile next to it that
+#           moves items, on one of the three sides the tile is not turned to.
+#   ported: the tiles of `ports` (the coal inlets, the sand inlets and the
+#           outlets) are tiles of the print that move items.
+#   rated:  what the tiles that move items pass in all. Each running smelter
+#           takes and gives `load` units a second through such tiles, and
+#           one tile passes at most 1 + d units a second.
+
+def serve_belts(ts: +List<Game.Tile>, +ps: +List<Game.Tile>) ->
+    {caps(ts, Serve{}, ps) == Nat.mul(3n, sum(ts, Belts{}, ps)) : Nat}:
+  match ts:
+    case Nil{}:
+      {==}
+    case +t <> +us:
+      %Equal.sym(Nat, Nat.mul(3n, Nat.add(val(Belts{}, ps, t), sum(us, Belts{}, ps))),
+        Nat.add(Nat.mul(3n, val(Belts{}, ps, t)), Nat.mul(3n, sum(us, Belts{}, ps))),
+        A.mul_add(3n, val(Belts{}, ps, t), sum(us, Belts{}, ps))) :
+        {Nat.add(gate(is_belt(t), 3n), caps(us, Serve{}, ps)) == _ : Nat}
+      %Equal.sym(Nat, caps(us, Serve{}, ps), Nat.mul(3n, sum(us, Belts{}, ps)), serve_belts(us, ps)) :
+        {Nat.add(gate(is_belt(t), 3n), _) ==
+          Nat.add(Nat.mul(3n, val(Belts{}, ps, t)), Nat.mul(3n, sum(us, Belts{}, ps))) : Nat}
+      %Equal.sym(Nat, gate(is_belt(t), 3n), Nat.mul(3n, val(Belts{}, ps, t)), triple(is_belt(t))) :
+        {Nat.add(_, Nat.mul(3n, sum(us, Belts{}, ps))) ==
+          Nat.add(Nat.mul(3n, val(Belts{}, ps, t)), Nat.mul(3n, sum(us, Belts{}, ps))) : Nat}
+      {==}
+
+def port_belts(ts: +List<Game.Tile>, +ps: +List<Game.Tile>) ->
+    {caps(ts, Port{}, ps) == sum(ts, Belts{}, ps) : Nat}:
+  match ts:
+    case Nil{}:
+      {==}
+    case +t <> +us:
+      %Equal.sym(Nat, caps(us, Port{}, ps), sum(us, Belts{}, ps), port_belts(us, ps)) :
+        {Nat.add(gate(is_belt(t), 1n), _) == Nat.add(gate(is_belt(t), 1n), sum(us, Belts{}, ps)) : Nat}
+      {==}
+
+# The fewest tiles that move items: one for every three smelters, one for
+# each port, and enough to pass k * load units at 1 + d units a tile.
+def helpers(+k: Nat, p: Nat, load: Nat, d: Nat) -> Nat:
+  Nat.max(Nat.max(outlets(k, 2n), p), outlets(Nat.mul(k, load), d))
+
+def ported_with(+k: Nat, p: Nat, load: Nat, d: Nat) -> Nat:
+  Nat.add(Nat.mul(4n, k), Nat.add(helpers(k, p, load, d), poles(k)))
+
+def ported_settle(+k: Nat, +p: Nat, +load: Nat, +d: Nat, +s: Nat, +b: Nat, +n: Nat, +a: Nat,
+    hs: Yes(Nat.is_le(k, s)), hb: Yes(Nat.is_le(helpers(k, p, load, d), b)),
+    hn: Yes(Nat.is_le(poles(k), n)),
+    all: Yes(Nat.is_le(Nat.add(Nat.mul(4n, s), Nat.add(b, n)), a))) ->
+    Yes(Nat.is_le(ported_with(k, p, load, d), a)):
+  A.le_trans(ported_with(k, p, load, d), Nat.add(Nat.mul(4n, s), Nat.add(b, n)), a,
+    A.add_le_add(Nat.mul(4n, k), Nat.mul(4n, s), Nat.add(helpers(k, p, load, d), poles(k)),
+      Nat.add(b, n), A.mul_le_mul_l(4n, k, s, hs),
+      A.add_le_add(helpers(k, p, load, d), b, poles(k), n, hb, hn)),
+    all)
+
+# The floor for the new block list with ports inside the print: 4 k tiles of
+# smelters, max(ceil(k / 3), ports, ceil(k * load / (1 + d))) tiles that move
+# items, and ceil((k + 1) / 14) nodes.
+def floor_ported(+ps: +List<Game.Tile>, +runs: +List<Game.Tile>, +ports: +List<Game.Tile>,
+    +load: Nat, +d: Nat,
+    +apart: Yes(P.separate(ps)),
+    +distinct: Yes(P.separate(runs)),
+    +apart_ports: Yes(P.separate(ports)),
+    +placed: Yes(enough(runs, Here{}, ps, 1n, ps)),
+    +served: Yes(enough(runs, Serve{}, ps, 1n, ps)),
+    +ported: Yes(enough(ports, Port{}, ps, 1n, ps)),
+    +rated: Yes(Nat.is_le(Nat.mul(number(runs), load), Nat.mul(1n+d, sum(ps, Belts{}, ps)))),
+    +lit: Yes(enough(runs, Power{}, ps, 1n, ps)),
+    +limited: Yes(capped(ps)),
+    +grid: Yes(Nat.is_le(1n, sum(ps, Spare{}, ps)))) ->
+    Yes(Nat.is_le(ported_with(number(runs), number(ports), load, d), area(ps))):
+  A.le_trans(ported_with(number(runs), number(ports), load, d), P.area_sum(ps), area(ps),
+    ported_settle(number(runs), number(ports), load, d, caps(ps, Here{}, ps),
+      sum(ps, Belts{}, ps), sum(ps, Nodes{}, ps), P.area_sum(ps),
+      (%A.mul_one(number(runs)) : {Nat.is_le(_, caps(ps, Here{}, ps)) == True{} : Bool}
+       tallied(runs, Here{}, ps, 1n, ps, distinct, placed)),
+      P.max_le(Nat.max(outlets(number(runs), 2n), number(ports)),
+        outlets(Nat.mul(number(runs), load), d), sum(ps, Belts{}, ps),
+        P.max_le(outlets(number(runs), 2n), number(ports), sum(ps, Belts{}, ps),
+          outs_ge(number(runs), 2n, sum(ps, Belts{}, ps),
+            (%serve_belts(ps, ps) : {Nat.is_le(number(runs), _) == True{} : Bool}
+             %A.mul_one(number(runs)) : {Nat.is_le(_, caps(ps, Serve{}, ps)) == True{} : Bool}
+             tallied(runs, Serve{}, ps, 1n, ps, distinct, served))),
+          (%port_belts(ps, ps) : {Nat.is_le(number(ports), _) == True{} : Bool}
+           %A.mul_one(number(ports)) : {Nat.is_le(_, caps(ps, Port{}, ps)) == True{} : Bool}
+           tallied(ports, Port{}, ps, 1n, ps, apart_ports, ported))),
+        outs_ge(Nat.mul(number(runs), load), d, sum(ps, Belts{}, ps), rated)),
+      poles_ge(number(runs), caps(ps, Power{}, ps), sum(ps, Spare{}, ps), sum(ps, Nodes{}, ps),
+        (%A.mul_one(number(runs)) : {Nat.is_le(_, caps(ps, Power{}, ps)) == True{} : Bool}
+         tallied(runs, Power{}, ps, 1n, ps, distinct, lit)),
+        grid, power_sum(ps, ps, limited)),
+      (%plain_sum(ps, ps) : {Nat.is_le(_, P.area_sum(ps)) == True{} : Bool}
+       plain_census(ps, ps))),
+    P.packed(ps, apart))
+
+# The port count alone: 4 k tiles of smelters, the port tiles, the nodes.
+# It needs no fact about who serves whom.
+def ports_with(+k: Nat, p: Nat) -> Nat:
+  Nat.add(Nat.mul(4n, k), Nat.add(p, poles(k)))
+
+def ports_settle(+k: Nat, +p: Nat, +s: Nat, +b: Nat, +n: Nat, +a: Nat,
+    hs: Yes(Nat.is_le(k, s)), hb: Yes(Nat.is_le(p, b)),
+    hn: Yes(Nat.is_le(poles(k), n)),
+    all: Yes(Nat.is_le(Nat.add(Nat.mul(4n, s), Nat.add(b, n)), a))) ->
+    Yes(Nat.is_le(ports_with(k, p), a)):
+  A.le_trans(ports_with(k, p), Nat.add(Nat.mul(4n, s), Nat.add(b, n)), a,
+    A.add_le_add(Nat.mul(4n, k), Nat.mul(4n, s), Nat.add(p, poles(k)),
+      Nat.add(b, n), A.mul_le_mul_l(4n, k, s, hs),
+      A.add_le_add(p, b, poles(k), n, hb, hn)),
+    all)
+
+def floor_ports(+ps: +List<Game.Tile>, +runs: +List<Game.Tile>, +ports: +List<Game.Tile>,
+    +apart: Yes(P.separate(ps)),
+    +distinct: Yes(P.separate(runs)),
+    +apart_ports: Yes(P.separate(ports)),
+    +placed: Yes(enough(runs, Here{}, ps, 1n, ps)),
+    +ported: Yes(enough(ports, Port{}, ps, 1n, ps)),
+    +lit: Yes(enough(runs, Power{}, ps, 1n, ps)),
+    +limited: Yes(capped(ps)),
+    +grid: Yes(Nat.is_le(1n, sum(ps, Spare{}, ps)))) ->
+    Yes(Nat.is_le(ports_with(number(runs), number(ports)), area(ps))):
+  A.le_trans(ports_with(number(runs), number(ports)), P.area_sum(ps), area(ps),
+    ports_settle(number(runs), number(ports), caps(ps, Here{}, ps),
+      sum(ps, Belts{}, ps), sum(ps, Nodes{}, ps), P.area_sum(ps),
+      (%A.mul_one(number(runs)) : {Nat.is_le(_, caps(ps, Here{}, ps)) == True{} : Bool}
+       tallied(runs, Here{}, ps, 1n, ps, distinct, placed)),
+      (%port_belts(ps, ps) : {Nat.is_le(number(ports), _) == True{} : Bool}
+       %A.mul_one(number(ports)) : {Nat.is_le(_, caps(ps, Port{}, ps)) == True{} : Bool}
+       tallied(ports, Port{}, ps, 1n, ps, apart_ports, ported)),
+      poles_ge(number(runs), caps(ps, Power{}, ps), sum(ps, Spare{}, ps), sum(ps, Nodes{}, ps),
+        (%A.mul_one(number(runs)) : {Nat.is_le(_, caps(ps, Power{}, ps)) == True{} : Bool}
+         tallied(runs, Power{}, ps, 1n, ps, distinct, lit)),
+        grid, power_sum(ps, ps, limited)),
+      (%plain_sum(ps, ps) : {Nat.is_le(_, P.area_sum(ps)) == True{} : Bool}
+       plain_census(ps, ps))),
+    P.packed(ps, apart))
+
+# One coal inlet c, one sand inlet s and an outlet o: the least for up to
+# ten smelters. Two running smelters need 12 tiles, three 16, four 20.
+def two_need_twelve(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile,
+    +c: Game.Tile, +s: Game.Tile, +o: Game.Tile,
+    +apart: Yes(P.separate(ps)),
+    +distinct: Yes(P.separate([a, b])),
+    +apart_ports: Yes(P.separate([c, s, o])),
+    +placed: Yes(enough([a, b], Here{}, ps, 1n, ps)),
+    +ported: Yes(enough([c, s, o], Port{}, ps, 1n, ps)),
+    +lit: Yes(enough([a, b], Power{}, ps, 1n, ps)),
+    +limited: Yes(capped(ps)),
+    +grid: Yes(Nat.is_le(1n, sum(ps, Spare{}, ps)))) ->
+    Yes(Nat.is_le(12n, area(ps))):
+  floor_ports(ps, [a, b], [c, s, o], apart, distinct, apart_ports, placed, ported, lit,
+    limited, grid)
+
+def three_need_sixteen(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile,
+    +c: Game.Tile, +s: Game.Tile, +o: Game.Tile,
+    +apart: Yes(P.separate(ps)),
+    +distinct: Yes(P.separate([a, b, d])),
+    +apart_ports: Yes(P.separate([c, s, o])),
+    +placed: Yes(enough([a, b, d], Here{}, ps, 1n, ps)),
+    +ported: Yes(enough([c, s, o], Port{}, ps, 1n, ps)),
+    +lit: Yes(enough([a, b, d], Power{}, ps, 1n, ps)),
+    +limited: Yes(capped(ps)),
+    +grid: Yes(Nat.is_le(1n, sum(ps, Spare{}, ps)))) ->
+    Yes(Nat.is_le(16n, area(ps))):
+  floor_ports(ps, [a, b, d], [c, s, o], apart, distinct, apart_ports, placed, ported, lit,
+    limited, grid)
+
+def four_need_twenty(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile,
+    +e: Game.Tile, +c: Game.Tile, +s: Game.Tile, +o: Game.Tile,
+    +apart: Yes(P.separate(ps)),
+    +distinct: Yes(P.separate([a, b, d, e])),
+    +apart_ports: Yes(P.separate([c, s, o])),
+    +placed: Yes(enough([a, b, d, e], Here{}, ps, 1n, ps)),
+    +ported: Yes(enough([c, s, o], Port{}, ps, 1n, ps)),
+    +lit: Yes(enough([a, b, d, e], Power{}, ps, 1n, ps)),
+    +limited: Yes(capped(ps)),
+    +grid: Yes(Nat.is_le(1n, sum(ps, Spare{}, ps)))) ->
+    Yes(Nat.is_le(20n, area(ps))):
+  floor_ports(ps, [a, b, d, e], [c, s, o], apart, distinct, apart_ports, placed, ported, lit,
+    limited, grid)

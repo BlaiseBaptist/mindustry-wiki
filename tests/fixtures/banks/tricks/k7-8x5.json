@@ -1,6 +1,6 @@
 {
  "name": "k7 8x5",
- "status": "in the simulator only: full speed at exact supply, both +50%, coal x3 and sand x1.8 for 4,000 random neighbour orders each; not yet in the game",
+ "status": "full speed in v160.9: exact supply, both +50%, coal x3, sand x1.8, each also with tiles reversed; same in the simulator for 4,000 random neighbour orders at each supply",
  "print": {
   "x": 9,
   "y": 9,

@@ -1,0 +1,2621 @@
+import Base
+import ../Inventory.bend as I
+import ./Game.bend as Game
+import ./Machine.bend as M
+import ./Ports.bend as P
+import ./Rate.bend as Rate
+import ./Repeat.bend as Rep
+import ./Service.bend as Service
+
+# A tick model of silicon prints built from Serpulo's whole Distribution
+# category, restated from the v160.9 source (core/src/mindustry/...):
+# Conveyor, ArmoredConveyor, Junction, BufferedItemBridge, ItemBridge, Sorter,
+# OverflowGate, Router, Unloader, GenericCrafter and BuildingComp.
+# It keeps Machine's floats, belts and smelters and Ports' feeds and service.
+# Not modelled yet: plastanium conveyors and mass drivers (a print with one
+# faults from the start). BLOCKS.md is still to be written; REPORT.md lists
+# what was compared with what.
+
+# ---- Vocabulary ----
+
+type Block is Data:
+  Smelter{}
+  Node{}
+  Conveyor{}
+  Titanium{}
+  Armored{}
+  Plastanium{}
+  Junction{}
+  Bridge{}
+  Phase{}
+  Sorter{}
+  Inverted{}
+  Router{}
+  Distributor{}
+  Overflow{}
+  Underflow{}
+  Unloader{}
+  Driver{}
+  # The outside's item sink behind an outlet. Not a block of a print.
+  Void{}
+
+# x, y is the lower left tile. item is the setting of a sorter or unloader,
+# to the absolute target of a bridge, links those of a node.
+type Tile is Data:
+  Tile{block: Block, x: Nat, y: Nat, rot: Game.Rot, item: Maybe<&2, M.Item>, to: Maybe<&2, Game.Link>,
+    links: +List<Game.Link>}
+
+type Layout is Data:
+  Layout{width: Nat, height: Nat, tiles: +List<Tile>}
+
+def size(b: Block) -> Nat:
+  match b:
+    case Smelter{}:
+      2n
+    case Distributor{}:
+      2n
+    case Driver{}:
+      3n
+    case o:
+      1n
+
+# Construction items, summed over item types (Blocks.java).
+def cost(b: Block) -> Nat:
+  match b:
+    case Smelter{}:
+      55n
+    case Node{}:
+      8n
+    case Conveyor{}:
+      1n
+    case Titanium{}:
+      3n
+    case Armored{}:
+      3n
+    case Plastanium{}:
+      3n
+    case Junction{}:
+      3n
+    case Bridge{}:
+      12n
+    case Phase{}:
+      32n
+    case Sorter{}:
+      4n
+    case Inverted{}:
+      4n
+    case Router{}:
+      3n
+    case Distributor{}:
+      8n
+    case Overflow{}:
+      6n
+    case Underflow{}:
+      6n
+    case Unloader{}:
+      55n
+    case Driver{}:
+      375n
+    case Void{}:
+      0n
+
+# ---- Directions ----
+
+def left(r: Game.Rot) -> Game.Rot:
+  match r:
+    case Game.East{}:
+      Game.North{}
+    case Game.North{}:
+      Game.West{}
+    case Game.West{}:
+      Game.South{}
+    case Game.South{}:
+      Game.East{}
+
+def back(r: Game.Rot) -> Game.Rot:
+  left(left(r))
+
+def right(r: Game.Rot) -> Game.Rot:
+  left(left(left(r)))
+
+# ---- The fixed machine ----
+
+# A neighbour and the side it is on.
+type Way is Data:
+  Way{to: Nat, dir: Game.Rot}
+
+# nearby(dir) of a 1x1 block.
+type Four is Data:
+  Four{e: Maybe<&2, Nat>, n: Maybe<&2, Nat>, w: Maybe<&2, Nat>, s: Maybe<&2, Nat>}
+
+type Sides is Data:
+  Sides{e: Bool, n: Bool, w: Bool, s: Bool}
+
+type Valve is Data:
+  Sort{}
+  Invert{}
+  Over{}
+  Under{}
+
+type Part is Data:
+  # front is the block it faces; aligned: that is a belt facing the same way.
+  Track{speed: U32, armored: Bool, rot: Game.Rot, front: Maybe<&2, Nat>, aligned: Bool}
+  Oven{powered: Bool, gain: U32, full: U32, near: +List<Way>}
+  # Router and distributor.
+  Hub{near: +List<Way>}
+  Cross{near: Four}
+  # Bridge and phase conveyor. to: the valid link. open: sides no link comes in from.
+  Span{phase: Bool, powered: Bool, to: Maybe<&2, Way>, open: Sides, near: +List<Way>}
+  Gate{kind: Valve, item: Maybe<&2, M.Item>, near: Four}
+  # unit is added each tick; a move costs full.
+  Lifter{item: Maybe<&2, M.Item>, unit: U32, full: U32}
+  Sink{}
+  Fixed{}
+
+# An item in a queue and its age at the owner's next update.
+type Parcel is Data:
+  Parcel{item: M.Item, age: Nat}
+
+type Partner is Data:
+  Partner{to: Nat, dir: Game.Rot, used: Nat}
+
+type Cell is Data:
+  Belt{load: M.Load, low: U32, nap: Nat}
+  Smelt{coal: Nat, sand: Nat, made: Nat, progress: U32, turn: Nat}
+  # sand, coal, silicon: where the next search of the neighbours starts, per item.
+  Held{item: Maybe<&2, M.Item>, from: Nat, gate: Bool, age: Nat, sand: Nat, coal: Nat, silicon: Nat}
+  # seen: the tick's parity at the last update.
+  Lanes{seen: Bool, e: +List<Parcel>, n: +List<Parcel>, w: +List<Parcel>, s: +List<Parcel>}
+  # take: the item the next take starts at. count and had are the phase conveyor's.
+  Stock{sand: Nat, coal: Nat, silicon: Nat, take: M.Item, turn: Nat, buffer: +List<Parcel>, count: Nat, had: Bool}
+  Flips{e: Bool, n: Bool, w: Bool, s: Bool}
+  Lift{timer: U32, last: M.Item, partners: +List<Partner>}
+  Still{}
+
+# Who hands an item over: its index, whether it is a conveyor, a sorter or
+# gate, one of those fed by another, an overflow gate, a bridge along its link.
+type From is Data:
+  From{index: Nat, belt: Bool, inst: Bool, third: Bool, over: Bool, link: Bool}
+
+# What is the same for every update of a tick: the smelters' 5-tick timer, the
+# bridges' 4-tick timer, the parity, and that power has started.
+type Tick is Data:
+  Tick{fire: Bool, beat: Bool, tock: Bool, warm: Bool}
+
+type Work is Data:
+  Work{cells: +List<Cell>, done: +List<Nat>, todo: +List<Nat>, sold: Nat, wrong: Bool, lost: Bool}
+
+type Moved is Data:
+  Moved{cell: Cell, work: Work}
+
+def plain(i: Nat) -> From:
+  From{i, False{}, False{}, False{}, False{}, False{}}
+
+def cells_of(w: Work) -> +List<Cell>:
+  match w:
+    case Work{cells, done, todo, sold, wrong, lost}:
+      cells
+
+def lose(w: Work) -> Work:
+  match w:
+    case Work{cells, done, todo, sold, wrong, lost}:
+      Work{cells, done, todo, sold, wrong, True{}}
+
+def part_at(parts: +List<Part>, i: Maybe<&2, Nat>) -> Maybe<&2, Part>:
+  match i:
+    case None{}:
+      None{}
+    case Some{k}:
+      List.get(&2, Part, parts, k)
+
+def cell_at(cells: +List<Cell>, i: Maybe<&2, Nat>) -> Maybe<&2, Cell>:
+  match i:
+    case None{}:
+      None{}
+    case Some{k}:
+      List.get(&2, Cell, cells, k)
+
+def pick4(f: Four, d: Game.Rot) -> Maybe<&2, Nat>:
+  match f:
+    case Four{e, n, w, s}:
+      match d:
+        case Game.East{}:
+          e
+        case Game.North{}:
+          n
+        case Game.West{}:
+          w
+        case Game.South{}:
+          s
+
+def bit(f: Sides, d: Game.Rot) -> Bool:
+  match f:
+    case Sides{e, n, w, s}:
+      match d:
+        case Game.East{}:
+          e
+        case Game.North{}:
+          n
+        case Game.West{}:
+          w
+        case Game.South{}:
+          s
+
+def is_some(m: Maybe<&2, Nat>) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{k}:
+      True{}
+
+def same_set(set: Maybe<&2, M.Item>, item: M.Item) -> Bool:
+  match set:
+    case None{}:
+      False{}
+    case Some{i}:
+      M.same_item(i, item)
+
+# ---- Accepting: acceptItem ----
+
+def qlen(w: +List<Parcel>) -> Nat:
+  match w:
+    case Nil{}:
+      0n
+    case Con{h, t}:
+      1n+qlen(t)
+
+def fresh_age(seen: Bool, tock: Bool) -> Nat:
+  M.ones(Bool.not(Bool.xor(seen, tock)))
+
+def queued(ok: Bool, q: +List<Parcel>, item: M.Item, age: Nat) -> Maybe<&2, +List<Parcel>>:
+  match ok:
+    case True{}:
+      Some{List.append(&2, Parcel, q, [Parcel{item, age}])}
+    case False{}:
+      None{}
+
+def belted(l: Maybe<&2, M.Load>, low: U32) -> Maybe<&2, Cell>:
+  match l:
+    case None{}:
+      None{}
+    case Some{v}:
+      Some{Belt{v, low, 0n}}
+
+def belt_in(free: Bool, load: M.Load, item: M.Item, y: U32, low: U32) -> Maybe<&2, Cell>:
+  match free:
+    case False{}:
+      None{}
+    case True{}:
+      belted(M.push(load, item, y), low)
+
+# Conveyor.acceptItem and ArmoredConveyor's: from behind or the side, never
+# head-on; an armored belt takes a side entry only from a conveyor.
+def belt_take(e: M.Exit, +armored: Bool, +belt: Bool, load: M.Load, item: M.Item, +low: U32) -> Maybe<&2, Cell>:
+  match e:
+    case M.Into{k, +side}:
+      belt_in(M.open(low, side) && (Bool.not(armored) || (belt || Bool.not(side))), load, item, M.entry(side), low)
+    case o:
+      None{}
+
+def guard(ok: Bool, c: Cell) -> Maybe<&2, Cell>:
+  match ok:
+    case True{}:
+      Some{c}
+    case False{}:
+      None{}
+
+# GenericCrafter.acceptItem: coal and sand, fewer than 10 of each.
+def oven_take(+coal: Nat, +sand: Nat, made: Nat, progress: U32, turn: Nat, item: M.Item) -> Maybe<&2, Cell>:
+  match item:
+    case M.Coal{}:
+      guard(Nat.is_lt(coal, 10n), Smelt{1n+coal, sand, made, progress, turn})
+    case M.Sand{}:
+      guard(Nat.is_lt(sand, 10n), Smelt{coal, 1n+sand, made, progress, turn})
+    case M.Silicon{}:
+      None{}
+
+def index_of(f: From) -> Nat:
+  match f:
+    case From{index, belt, inst, third, over, link}:
+      index
+
+def belt_of(f: From) -> Bool:
+  match f:
+    case From{index, belt, inst, third, over, link}:
+      belt
+
+def inst_of(f: From) -> Bool:
+  match f:
+    case From{index, belt, inst, third, over, link}:
+      inst
+
+def third_of(f: From) -> Bool:
+  match f:
+    case From{index, belt, inst, third, over, link}:
+      third
+
+def over_of(f: From) -> Bool:
+  match f:
+    case From{index, belt, inst, third, over, link}:
+      over
+
+def link_of(f: From) -> Bool:
+  match f:
+    case From{index, belt, inst, third, over, link}:
+      link
+
+# Router.acceptItem: only when empty.
+def hub_take(held: Maybe<&2, M.Item>, +f: From, item: M.Item, sand: Nat, coal: Nat, silicon: Nat) -> Maybe<&2, Cell>:
+  match held:
+    case None{}:
+      Some{Held{Some{item}, index_of(f), over_of(f), 0n, sand, coal, silicon}}
+    case Some{i}:
+      None{}
+
+def lane_ok(q: +List<Parcel>, to: Maybe<&2, Nat>) -> Bool:
+  Nat.is_lt(qlen(q), 6n) && is_some(to)
+
+def add(q: +List<Parcel>, item: M.Item, age: Nat) -> +List<Parcel>:
+  List.append(&2, Parcel, q, [Parcel{item, age}])
+
+# Junction.acceptItem: room in the lane of this direction and some block beyond.
+def cross_take(+near: Four, +seen: Bool, +e: +List<Parcel>, +n: +List<Parcel>, +w: +List<Parcel>, +s: +List<Parcel>,
+  dir: Game.Rot, item: M.Item, tock: Bool) -> Maybe<&2, Cell>:
+  match dir:
+    case Game.East{}:
+      guard(lane_ok(e, pick4(near, Game.East{})), Lanes{seen, add(e, item, fresh_age(seen, tock)), n, w, s})
+    case Game.North{}:
+      guard(lane_ok(n, pick4(near, Game.North{})), Lanes{seen, e, add(n, item, fresh_age(seen, tock)), w, s})
+    case Game.West{}:
+      guard(lane_ok(w, pick4(near, Game.West{})), Lanes{seen, e, n, add(w, item, fresh_age(seen, tock)), s})
+    case Game.South{}:
+      guard(lane_ok(s, pick4(near, Game.South{})), Lanes{seen, e, n, w, add(s, item, fresh_age(seen, tock))})
+
+# checkAccept: a linked bridge takes from every side but the one its link points to.
+def not_ahead(to: Maybe<&2, Way>, dir: Game.Rot) -> Bool:
+  match to:
+    case None{}:
+      False{}
+    case Some{Way{k, d}}:
+      Bool.not(P.same_rot(back(dir), d))
+
+def stock_add(item: M.Item, sand: Nat, coal: Nat, silicon: Nat, take: M.Item, turn: Nat, buffer: +List<Parcel>,
+  count: Nat, had: Bool) -> Cell:
+  match item:
+    case M.Sand{}:
+      Stock{1n+sand, coal, silicon, take, turn, buffer, count, had}
+    case M.Coal{}:
+      Stock{sand, 1n+coal, silicon, take, turn, buffer, count, had}
+    case M.Silicon{}:
+      Stock{sand, coal, 1n+silicon, take, turn, buffer, count, had}
+
+# ItemBridge.acceptItem: fewer than 10 items (those on the link don't count),
+# from a bridge linked to it, or from the sides if it has a link itself.
+def span_take(to: Maybe<&2, Way>, +sand: Nat, +coal: Nat, +silicon: Nat, take: M.Item, turn: Nat,
+  buffer: +List<Parcel>, count: Nat, had: Bool, dir: Game.Rot, f: From, item: M.Item) -> Maybe<&2, Cell>:
+  guard(Nat.is_lt(Nat.add(sand, Nat.add(coal, silicon)), 10n) && (link_of(f) || not_ahead(to, dir)),
+    stock_add(item, sand, coal, silicon, take, turn, buffer, count, had))
+
+# acceptItem and handleItem of a block that holds items: its cell with the item added.
+def take(part: Maybe<&2, Part>, cell: Maybe<&2, Cell>, +dir: Game.Rot, +f: From, item: M.Item, tock: Bool) ->
+    Maybe<&2, Cell>:
+  match part:
+    case Some{Track{speed, armored, rot, front, aligned}}:
+      match cell:
+        case Some{Belt{load, low, nap}}:
+          belt_take(M.meet(0n, dir, rot), armored, belt_of(f), load, item, low)
+        case o:
+          None{}
+    case Some{Oven{powered, gain, full, near}}:
+      match cell:
+        case Some{Smelt{coal, sand, made, progress, turn}}:
+          oven_take(coal, sand, made, progress, turn, item)
+        case o:
+          None{}
+    case Some{Hub{near}}:
+      match cell:
+        case Some{Held{held, from, gate, age, sand, coal, silicon}}:
+          hub_take(held, f, item, sand, coal, silicon)
+        case o:
+          None{}
+    case Some{Cross{near}}:
+      match cell:
+        case Some{Lanes{seen, e, n, w, s}}:
+          cross_take(near, seen, e, n, w, s, dir, item, tock)
+        case o:
+          None{}
+    case Some{Span{phase, powered, to, open, near}}:
+      match cell:
+        case Some{Stock{sand, coal, silicon, tk, turn, buffer, count, had}}:
+          span_take(to, sand, coal, silicon, tk, turn, buffer, count, had, dir, f, item)
+        case o:
+          None{}
+    case o:
+      None{}
+
+# ---- Sorters and gates: getTileTarget ----
+
+# Where a sorter or gate sends an item, and the flip bit it toggles.
+type Pick is Data:
+  Stay{}
+  Go{turn: Game.Rot, flip: Maybe<&2, Game.Rot>}
+
+# Both sides accept: they take turns, by the bit.
+def split(first: Game.Rot, okf: Bool, second: Game.Rot, oks: Bool, at: Game.Rot, flipped: Bool) -> Pick:
+  match okf oks:
+    case True{} True{}:
+      match flipped:
+        case False{}:
+          Go{first, Some{at}}
+        case True{}:
+          Go{second, Some{at}}
+    case True{} False{}:
+      Go{first, None{}}
+    case False{} True{}:
+      Go{second, None{}}
+    case False{} False{}:
+      Stay{}
+
+def or_front(p: Pick, ok: Bool, dir: Game.Rot) -> Pick:
+  match p:
+    case Stay{}:
+      match ok:
+        case True{}:
+          Go{dir, None{}}
+        case False{}:
+          Stay{}
+    case o:
+      o
+
+# A sorter sends its item straight on; an inverted one every other item.
+def straight(kind: Valve, set: Maybe<&2, M.Item>, item: M.Item) -> Bool:
+  match kind:
+    case Sort{}:
+      same_set(set, item)
+    case Invert{}:
+      Bool.not(same_set(set, item))
+    case o:
+      False{}
+
+# okf, oka, okb: whether the block ahead, to the right and to the left would
+# take the item. A sorter's bit is named by the direction of travel and its
+# right side comes first; a gate's by the side the item came from, left first.
+def plan(kind: Valve, +ahead: Bool, +dir: Game.Rot, +okf: Bool, +oka: Bool, +okb: Bool, +flips: Sides) -> Pick:
+  match kind:
+    case Over{}:
+      match okf:
+        case True{}:
+          Go{dir, None{}}
+        case False{}:
+          split(left(dir), okb, right(dir), oka, back(dir), bit(flips, back(dir)))
+    case Under{}:
+      or_front(split(left(dir), okb, right(dir), oka, back(dir), bit(flips, back(dir))), okf, dir)
+    case o:
+      match ahead:
+        case True{}:
+          or_front(Stay{}, okf, dir)
+        case False{}:
+          split(right(dir), oka, left(dir), okb, dir, bit(flips, dir))
+
+def going(p: Pick) -> Bool:
+  match p:
+    case Stay{}:
+      False{}
+    case Go{turn, flip}:
+      True{}
+
+def heading(p: Pick, dir: Game.Rot) -> Game.Rot:
+  match p:
+    case Stay{}:
+      dir
+    case Go{turn, flip}:
+      turn
+
+def target(near: Four, p: Pick) -> Maybe<&2, Nat>:
+  match p:
+    case Stay{}:
+      None{}
+    case Go{turn, flip}:
+      pick4(near, turn)
+
+def or0(m: Maybe<&2, Nat>) -> Nat:
+  match m:
+    case None{}:
+      0n
+    case Some{k}:
+      k
+
+def is_over(kind: Valve) -> Bool:
+  match kind:
+    case Over{}:
+      True{}
+    case o:
+      False{}
+
+# What a sorter or gate looks like to the block it hands on to.
+def onward(me: Maybe<&2, Nat>, kind: Valve, f: From) -> From:
+  From{or0(me), False{}, True{}, inst_of(f), is_over(kind), False{}}
+
+def taken(c: Maybe<&2, Cell>) -> Bool:
+  match c:
+    case None{}:
+      False{}
+    case Some{v}:
+      True{}
+
+# acceptItem(source, item) of the block `me`. A sorter or gate asks the blocks
+# it could hand on to; two in a row work and a third refuses, so fuel 3 is enough.
+def accepts(fuel: Nat, +parts: +List<Part>, +cells: +List<Cell>, +me: Maybe<&2, Nat>, part: Maybe<&2, Part>,
+  cell: Maybe<&2, Cell>, +dir: Game.Rot, +f: From, +item: M.Item) -> Bool:
+  match fuel:
+    case 0n:
+      False{}
+    case 1n++p:
+      match part:
+        case Some{Gate{+kind, set, +near}}:
+          match cell:
+            case Some{Flips{e, n, w, s}}:
+              Bool.not(third_of(f)) && going(plan(kind, straight(kind, set, item), dir,
+                accepts(p, parts, cells, pick4(near, dir), part_at(parts, pick4(near, dir)),
+                  cell_at(cells, pick4(near, dir)), dir, onward(me, kind, f), item),
+                accepts(p, parts, cells, pick4(near, right(dir)), part_at(parts, pick4(near, right(dir))),
+                  cell_at(cells, pick4(near, right(dir))), right(dir), onward(me, kind, f), item),
+                accepts(p, parts, cells, pick4(near, left(dir)), part_at(parts, pick4(near, left(dir))),
+                  cell_at(cells, pick4(near, left(dir))), left(dir), onward(me, kind, f), item),
+                Sides{e, n, w, s}))
+            case o:
+              False{}
+        case Some{Sink{}}:
+          True{}
+        case o:
+          taken(take(o, cell, dir, f, item, False{}))
+
+# ---- Handing over: handleItem ----
+
+def asleep(c: Maybe<&2, Cell>) -> Bool:
+  match c:
+    case Some{Belt{load, low, nap}}:
+      Nat.is_eq(nap, 60n)
+    case o:
+      False{}
+
+def put(+i: Nat, c: Cell, woke: Bool, w: Work) -> Work:
+  match w:
+    case Work{cells, done, todo, sold, wrong, lost}:
+      Work{List.set(&2, Cell, cells, i, c), done, M.wake(woke, i, todo), sold, wrong, lost}
+
+# A belt that was asleep goes to the end of the update order.
+def stored(got: Maybe<&2, Cell>, woke: Bool, me: Maybe<&2, Nat>, w: Work) -> Work:
+  match got:
+    case None{}:
+      lose(w)
+    case Some{c}:
+      match me:
+        case None{}:
+          lose(w)
+        case Some{+i}:
+          put(i, c, woke, w)
+
+# The outside takes silicon; anything else is a fault.
+def ship(item: M.Item, w: Work) -> Work:
+  match item w:
+    case M.Silicon{} Work{cells, done, todo, sold, wrong, lost}:
+      Work{cells, done, todo, 1n+sold, wrong, lost}
+    case o Work{cells, done, todo, sold, wrong, lost}:
+      Work{cells, done, todo, sold, True{}, lost}
+
+def toggle(f: Sides, d: Game.Rot) -> Cell:
+  match f:
+    case Sides{e, n, w, s}:
+      match d:
+        case Game.East{}:
+          Flips{Bool.not(e), n, w, s}
+        case Game.North{}:
+          Flips{e, Bool.not(n), w, s}
+        case Game.West{}:
+          Flips{e, n, Bool.not(w), s}
+        case Game.South{}:
+          Flips{e, n, w, Bool.not(s)}
+
+def flip(me: Maybe<&2, Nat>, p: Pick, f: Sides, w: Work) -> Work:
+  match p:
+    case Go{turn, Some{d}}:
+      stored(Some{toggle(f, d)}, False{}, me, w)
+    case o:
+      w
+
+def tock_of(t: Tick) -> Bool:
+  match t:
+    case Tick{fire, beat, tock, warm}:
+      tock
+
+# handleItem(source, item) of the block `me`, which accepted it.
+def hand(fuel: Nat, +parts: +List<Part>, +t: Tick, +me: Maybe<&2, Nat>, part: Maybe<&2, Part>,
+  +cell: Maybe<&2, Cell>, +dir: Game.Rot, +f: From, +item: M.Item, +w: Work) -> Work:
+  match fuel:
+    case 0n:
+      lose(w)
+    case 1n++p:
+      match part:
+        case Some{Gate{+kind, set, +near}}:
+          match cell:
+            case Some{Flips{e, n, w2, s}}:
+              +pick = plan(kind, straight(kind, set, item), dir,
+                accepts(p, parts, cells_of(w), pick4(near, dir), part_at(parts, pick4(near, dir)),
+                  cell_at(cells_of(w), pick4(near, dir)), dir, onward(me, kind, f), item),
+                accepts(p, parts, cells_of(w), pick4(near, right(dir)), part_at(parts, pick4(near, right(dir))),
+                  cell_at(cells_of(w), pick4(near, right(dir))), right(dir), onward(me, kind, f), item),
+                accepts(p, parts, cells_of(w), pick4(near, left(dir)), part_at(parts, pick4(near, left(dir))),
+                  cell_at(cells_of(w), pick4(near, left(dir))), left(dir), onward(me, kind, f), item),
+                Sides{e, n, w2, s})
+              +v = flip(me, pick, Sides{e, n, w2, s}, w)
+              hand(p, parts, t, target(near, pick), part_at(parts, target(near, pick)),
+                cell_at(cells_of(v), target(near, pick)), heading(pick, dir), onward(me, kind, f), item, v)
+            case o:
+              lose(w)
+        case Some{Sink{}}:
+          ship(item, w)
+        case o:
+          stored(take(o, cell, dir, f, item, tock_of(t)), asleep(cell), me, w)
+
+def sent(ok: Bool, +parts: +List<Part>, +t: Tick, +to: Maybe<&2, Nat>, dir: Game.Rot, f: From, item: M.Item,
+  +w: Work) -> Maybe<&2, Work>:
+  match ok:
+    case True{}:
+      Some{hand(3n, parts, t, to, part_at(parts, to), cell_at(cells_of(w), to), dir, f, item, w)}
+    case False{}:
+      None{}
+
+# acceptItem, then handleItem. None: refused, and nothing changed.
+def give(+parts: +List<Part>, +t: Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: From, +item: M.Item, +w: Work) ->
+    Maybe<&2, Work>:
+  sent(accepts(3n, parts, cells_of(w), to, part_at(parts, to), cell_at(cells_of(w), to), dir, f, item),
+    parts, t, to, dir, f, item, w)
+
+# ---- Belts: ConveyorBuild.updateTile, as Machine's ----
+
+type Lane is Data:
+  Lane{me: Nat, front: Maybe<&2, Nat>, rot: Game.Rot}
+
+def low_of(c: Maybe<&2, Cell>) -> U32:
+  match c:
+    case Some{Belt{load, low, nap}}:
+      low
+    case o:
+      M.one()
+
+# An item stops where the gap to the next belt's rearmost item is kept.
+def limit(aligned: Bool, front: Maybe<&2, Nat>, cells: +List<Cell>) -> U32:
+  match aligned:
+    case True{}:
+      M.rounded((M.one() - M.above(M.gap(), low_of(cell_at(cells, front))) : U32))
+    case False{}:
+      M.one()
+
+def exits(end: Bool, +parts: +List<Part>, +t: Tick, ln: Lane, item: M.Item, w: Work) -> Maybe<&2, Work>:
+  match end:
+    case True{}:
+      match ln:
+        case Lane{me, front, rot}:
+          give(parts, t, front, rot, From{me, True{}, False{}, False{}, False{}, False{}}, item, w)
+    case False{}:
+      None{}
+
+def leave(+p: U32, +parts: +List<Part>, +t: Tick, ln: Lane, item: M.Item, w: Work) -> Maybe<&2, Work>:
+  exits(U32.is_le(M.one(), p), parts, t, ln, item, w)
+
+def one.go(gone: Maybe<&2, Work>, a: M.Item, +p: U32, w: Work) -> Moved:
+  match gone:
+    case Some{v}:
+      Moved{Belt{M.Empty{}, M.one(), 0n}, v}
+    case None{}:
+      Moved{Belt{M.One{a, p}, p, 0n}, w}
+
+def move1(+a: M.Item, +p: U32, +parts: +List<Part>, +t: Tick, ln: Lane, +w: Work) -> Moved:
+  one.go(leave(p, parts, t, ln, a, w), a, p, w)
+
+def two.go(gone: Maybe<&2, Work>, a: M.Item, +p: U32, b: M.Item, +q: U32, +speed: U32, +lim: U32,
+  +parts: +List<Part>, +t: Tick, ln: Lane, w: Work) -> Moved:
+  match gone:
+    case Some{v}:
+      move1(b, M.lead(q, speed, lim), parts, t, ln, v)
+    case None{}:
+      +q1 = M.follow(q, p, speed, lim)
+      Moved{Belt{M.Two{a, p, b, q1}, M.lower(p, q1), 0n}, w}
+
+def move2(+a: M.Item, +p: U32, b: M.Item, q: U32, speed: U32, lim: U32, +parts: +List<Part>, +t: Tick,
+  +ln: Lane, +w: Work) -> Moved:
+  two.go(leave(p, parts, t, ln, a, w), a, p, b, q, speed, lim, parts, t, ln, w)
+
+def three.go(gone: Maybe<&2, Work>, a: M.Item, +p: U32, b: M.Item, +q: U32, c: M.Item, +r: U32, +speed: U32,
+  +lim: U32, +parts: +List<Part>, +t: Tick, ln: Lane, w: Work) -> Moved:
+  match gone:
+    case Some{v}:
+      move2(b, M.lead(q, speed, lim), c, r, speed, lim, parts, t, ln, v)
+    case None{}:
+      +q1 = M.follow(q, p, speed, lim)
+      +r1 = M.follow(r, q1, speed, lim)
+      Moved{Belt{M.Three{a, p, b, q1, c, r1}, M.lower(M.lower(p, q1), r1), 0n}, w}
+
+def move3(+a: M.Item, +p: U32, b: M.Item, q: U32, c: M.Item, r: U32, speed: U32, lim: U32,
+  +parts: +List<Part>, +t: Tick, +ln: Lane, +w: Work) -> Moved:
+  three.go(leave(p, parts, t, ln, a, w), a, p, b, q, c, r, speed, lim, parts, t, ln, w)
+
+def roll(load: M.Load, +nap: Nat, +speed: U32, +lim: U32, +parts: +List<Part>, +t: Tick, ln: Lane, w: Work) ->
+    Moved:
+  match load:
+    case M.Empty{}:
+      Moved{Belt{M.Empty{}, M.one(), M.doze(Nat.is_lt(nap, 60n), nap)}, w}
+    case M.One{a, p}:
+      move1(a, M.lead(p, speed, lim), parts, t, ln, w)
+    case M.Two{a, p, b, q}:
+      move2(a, M.lead(p, speed, lim), b, q, speed, lim, parts, t, ln, w)
+    case M.Three{a, p, b, q, c, r}:
+      move3(a, M.lead(p, speed, lim), b, q, c, r, speed, lim, parts, t, ln, w)
+
+# ---- Offering to the neighbours in turn: offload, dump and Router.getTileTarget ----
+
+# Which items are offered (tried in the order sand, coal, silicon), on which
+# sides, and a neighbour that is left out.
+type Offer is Data:
+  Offer{sand: Bool, coal: Bool, silicon: Bool, open: Sides, skip: Maybe<&2, Nat>}
+
+# The neighbour that accepts, its place in the list, and the item it takes.
+type Found is Data:
+  Found{k: Nat, to: Nat, dir: Game.Rot, item: M.Item}
+
+def all_sides() -> Sides:
+  Sides{True{}, True{}, True{}, True{}}
+
+def only(item: M.Item, skip: Maybe<&2, Nat>) -> Offer:
+  match item:
+    case M.Sand{}:
+      Offer{True{}, False{}, False{}, all_sides(), skip}
+    case M.Coal{}:
+      Offer{False{}, True{}, False{}, all_sides(), skip}
+    case M.Silicon{}:
+      Offer{False{}, False{}, True{}, all_sides(), skip}
+
+def first3(a: Bool, b: Bool, c: Bool) -> Maybe<&2, M.Item>:
+  match a b c:
+    case True{} y z:
+      Some{M.Sand{}}
+    case False{} True{} z:
+      Some{M.Coal{}}
+    case False{} False{} True{}:
+      Some{M.Silicon{}}
+    case False{} False{} False{}:
+      None{}
+
+def skipped(skip: Maybe<&2, Nat>, to: Nat) -> Bool:
+  match skip:
+    case None{}:
+      False{}
+    case Some{k}:
+      Nat.is_eq(k, to)
+
+def wants(+parts: +List<Part>, +cells: +List<Cell>, +f: From, o: Offer, way: Way) -> Maybe<&2, M.Item>:
+  match o:
+    case Offer{sand, coal, silicon, open, skip}:
+      match way:
+        case Way{+to, +dir}:
+          +ok = bit(open, dir) && Bool.not(skipped(skip, to))
+          first3(
+            ok && (sand && accepts(3n, parts, cells, Some{to}, List.get(&2, Part, parts, to),
+              List.get(&2, Cell, cells, to), dir, f, M.Sand{})),
+            ok && (coal && accepts(3n, parts, cells, Some{to}, List.get(&2, Part, parts, to),
+              List.get(&2, Cell, cells, to), dir, f, M.Coal{})),
+            ok && (silicon && accepts(3n, parts, cells, Some{to}, List.get(&2, Part, parts, to),
+              List.get(&2, Cell, cells, to), dir, f, M.Silicon{})))
+
+def due(now: Bool, +parts: +List<Part>, +cells: +List<Cell>, +f: From, o: Offer, way: Way) -> Maybe<&2, M.Item>:
+  match now:
+    case True{}:
+      wants(parts, cells, f, o, way)
+    case False{}:
+      None{}
+
+def found(item: Maybe<&2, M.Item>, way: Way, k: Nat, rest: Unit -> Maybe<&2, Found>) -> Maybe<&2, Found>:
+  match item:
+    case Some{i}:
+      match way:
+        case Way{to, dir}:
+          Some{Found{k, to, dir, i}}
+    case None{}:
+      rest(Unit{})
+
+# late: the neighbours from turn on; otherwise the ones before it.
+def seek(ways: +List<Way>, +k: Nat, +turn: Nat, +late: Bool, +parts: +List<Part>, +cells: +List<Cell>, +f: From,
+  +o: Offer) -> Maybe<&2, Found>:
+  match ways:
+    case Nil{}:
+      None{}
+    case Con{+way, rest}:
+      found(due(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), parts, cells, f, o, way), way, k,
+        u => seek(rest, 1n+k, turn, late, parts, cells, f, o))
+
+def or_early(got: Maybe<&2, Found>, ways: +List<Way>, turn: Nat, +parts: +List<Part>, +cells: +List<Cell>,
+  +f: From, +o: Offer) -> Maybe<&2, Found>:
+  match got:
+    case Some{x}:
+      Some{x}
+    case None{}:
+      seek(ways, 0n, turn, False{}, parts, cells, f, o)
+
+# The first neighbour, from turn on and round again, that takes an offered item.
+def scan(+ways: +List<Way>, +turn: Nat, +parts: +List<Part>, +cells: +List<Cell>, +f: From, +o: Offer) ->
+    Maybe<&2, Found>:
+  or_early(seek(ways, 0n, turn, True{}, parts, cells, f, o), ways, turn, parts, cells, f, o)
+
+# The next turn, the item that went and the work after it.
+type Sent is Data:
+  Sent{turn: Nat, item: M.Item, work: Work}
+
+def emit(got: Maybe<&2, Found>, +parts: +List<Part>, +t: Tick, f: From, +w: Work) -> Maybe<&2, Sent>:
+  match got:
+    case None{}:
+      None{}
+    case Some{Found{k, +to, dir, +item}}:
+      Some{Sent{1n+k, item, hand(3n, parts, t, Some{to}, List.get(&2, Part, parts, to),
+        List.get(&2, Cell, cells_of(w), to), dir, f, item, w)}}
+
+def unload(+parts: +List<Part>, +t: Tick, +me: Nat, near: +List<Way>, turn: Nat, o: Offer, +w: Work) ->
+    Maybe<&2, Sent>:
+  emit(scan(near, turn, parts, cells_of(w), plain(me), o), parts, t, plain(me), w)
+
+# ---- Smelters: GenericCrafter, as Machine's ----
+
+def silicon_only() -> Offer:
+  only(M.Silicon{}, None{})
+
+# A new silicon goes straight out if a neighbour takes it, else into the buffer.
+def crafted(out: Maybe<&2, Sent>, coal: Nat, sand: Nat, made: Nat, progress: U32, turn: Nat, w: Work) -> Moved:
+  match out:
+    case Some{Sent{k, item, v}}:
+      Moved{Smelt{coal, sand, made, progress, k}, v}
+    case None{}:
+      Moved{Smelt{coal, sand, 1n+made, progress, turn}, w}
+
+def heat(unfinished: Bool, coal: Nat, sand: Nat, made: Nat, +progress: U32, full: U32, +turn: Nat,
+  +parts: +List<Part>, +t: Tick, +me: Nat, near: +List<Way>, +w: Work) -> Moved:
+  match unfinished:
+    case True{}:
+      Moved{Smelt{1n+coal, 2n+sand, made, M.within(progress), turn}, w}
+    case False{}:
+      crafted(unload(parts, t, me, near, turn, silicon_only(), w), coal, sand, made,
+        M.within((progress - full : U32)), turn, w)
+
+def cook(ready: Bool, coal: Nat, sand: Nat, made: Nat, +progress: U32, turn: Nat, gain: U32, +full: U32,
+  +parts: +List<Part>, +t: Tick, +me: Nat, near: +List<Way>, w: Work) -> Moved:
+  match ready coal sand:
+    case True{} 1n+c 2n+s:
+      +p = M.rounded((progress + gain : U32))
+      heat(U32.is_lt(p, full), c, s, made, p, full, turn, parts, t, me, near, w)
+    case _ c s:
+      Moved{Smelt{c, s, made, progress, turn}, w}
+
+def dumped(out: Maybe<&2, Sent>, coal: Nat, sand: Nat, made: Nat, progress: U32, turn: Nat, w: Work) -> Moved:
+  match out:
+    case Some{Sent{k, item, v}}:
+      Moved{Smelt{coal, sand, made, progress, k}, v}
+    case None{}:
+      Moved{Smelt{coal, sand, 1n+made, progress, turn}, w}
+
+# Every 5 ticks one silicon from the buffer is offered.
+def dump(fire: Bool, +parts: +List<Part>, +t: Tick, +me: Nat, near: +List<Way>, r: Moved) -> Moved:
+  match fire:
+    case False{}:
+      r
+    case True{}:
+      match r:
+        case Moved{Smelt{coal, sand, 1n+made, progress, +turn}, +w}:
+          dumped(unload(parts, t, me, near, turn, silicon_only(), w), coal, sand, made, progress, turn, w)
+        case Moved{c, w}:
+          Moved{c, w}
+
+def fire_of(t: Tick) -> Bool:
+  match t:
+    case Tick{fire, beat, tock, warm}:
+      fire
+
+def beat_of(t: Tick) -> Bool:
+  match t:
+    case Tick{fire, beat, tock, warm}:
+      beat
+
+def warm_of(t: Tick) -> Bool:
+  match t:
+    case Tick{fire, beat, tock, warm}:
+      warm
+
+# ---- Routers and distributors: RouterBuild.updateTile ----
+
+def cycle(item: M.Item, sand: Nat, coal: Nat, silicon: Nat) -> Nat:
+  match item:
+    case M.Sand{}:
+      sand
+    case M.Coal{}:
+      coal
+    case M.Silicon{}:
+      silicon
+
+def emptied(item: M.Item, k: Nat, sand: Nat, coal: Nat, silicon: Nat) -> Cell:
+  match item:
+    case M.Sand{}:
+      Held{None{}, 0n, False{}, 0n, k, coal, silicon}
+    case M.Coal{}:
+      Held{None{}, 0n, False{}, 0n, sand, k, silicon}
+    case M.Silicon{}:
+      Held{None{}, 0n, False{}, 0n, sand, coal, k}
+
+# Routers, distributors, sorters and gates get an item only after 8 ticks.
+def slow(p: Maybe<&2, Part>) -> Bool:
+  match p:
+    case Some{Hub{near}}:
+      True{}
+    case Some{Gate{kind, item, near}}:
+      True{}
+    case o:
+      False{}
+
+def hub_send(go: Bool, +parts: +List<Part>, +t: Tick, +me: Nat, +item: M.Item, from: Nat, gate: Bool, age: Nat,
+  sand: Nat, coal: Nat, silicon: Nat, k: Nat, +to: Nat, dir: Game.Rot, +w: Work) -> Moved:
+  match go:
+    case True{}:
+      Moved{emptied(item, 1n+k, sand, coal, silicon), hand(3n, parts, t, Some{to}, List.get(&2, Part, parts, to),
+        List.get(&2, Cell, cells_of(w), to), dir, plain(me), item, w)}
+    case False{}:
+      Moved{Held{Some{item}, from, gate, age, sand, coal, silicon}, w}
+
+def hub_go(got: Maybe<&2, Found>, +parts: +List<Part>, +t: Tick, me: Nat, item: M.Item, from: Nat, gate: Bool,
+  +age: Nat, sand: Nat, coal: Nat, silicon: Nat, w: Work) -> Moved:
+  match got:
+    case None{}:
+      Moved{Held{Some{item}, from, gate, age, sand, coal, silicon}, w}
+    case Some{Found{k, +to, dir, it}}:
+      hub_send(Nat.is_le(8n, age) || Bool.not(slow(List.get(&2, Part, parts, to))), parts, t, me, item, from,
+        gate, age, sand, coal, silicon, k, to, dir, w)
+
+# The giver is left out if it is an overflow gate.
+def skip_if(gate: Bool, from: Nat) -> Maybe<&2, Nat>:
+  match gate:
+    case True{}:
+      Some{from}
+    case False{}:
+      None{}
+
+def hub(held: Maybe<&2, M.Item>, +from: Nat, +gate: Bool, age: Nat, +sand: Nat, +coal: Nat, +silicon: Nat,
+  +parts: +List<Part>, +t: Tick, +me: Nat, near: +List<Way>, +w: Work) -> Moved:
+  match held:
+    case None{}:
+      Moved{Held{None{}, from, gate, age, sand, coal, silicon}, w}
+    case Some{+i}:
+      hub_go(scan(near, cycle(i, sand, coal, silicon), parts, cells_of(w), plain(me), only(i, skip_if(gate, from))),
+        parts, t, me, i, from, gate, Nat.min(8n, 1n+age), sand, coal, silicon, w)
+
+# ---- Junctions: JunctionBuild.updateTile ----
+
+type Passed is Data:
+  Passed{rest: +List<Parcel>, work: Work}
+
+def ripe_give(ripe: Bool, +parts: +List<Part>, +t: Tick, to: Maybe<&2, Nat>, dir: Game.Rot, f: From, item: M.Item,
+  w: Work) -> Maybe<&2, Work>:
+  match ripe:
+    case True{}:
+      give(parts, t, to, dir, f, item, w)
+    case False{}:
+      None{}
+
+def lane_go(got: Maybe<&2, Work>, item: M.Item, age: Nat, rest: +List<Parcel>, w: Work) -> Passed:
+  match got:
+    case Some{v}:
+      Passed{rest, v}
+    case None{}:
+      Passed{Parcel{item, age} <> rest, w}
+
+# The front item of a lane leaves once it has waited `wait` ticks and is accepted.
+def lane(q: +List<Parcel>, wait: Nat, +parts: +List<Part>, +t: Tick, to: Maybe<&2, Nat>, dir: Game.Rot, f: From,
+  +w: Work) -> Passed:
+  match q:
+    case Nil{}:
+      Passed{Nil{}, w}
+    case Con{Parcel{+item, +age}, rest}:
+      lane_go(ripe_give(Nat.is_le(wait, age), parts, t, to, dir, f, item, w), item, age, rest, w)
+
+def older(q: +List<Parcel>, +cap: Nat) -> +List<Parcel>:
+  match q:
+    case Nil{}:
+      Nil{}
+    case Con{Parcel{item, age}, rest}:
+      Parcel{item, Nat.min(cap, 1n+age)} <> older(rest, cap)
+
+def cross_s(ps: Passed, e: +List<Parcel>, n: +List<Parcel>, w: +List<Parcel>, +t: Tick) -> Moved:
+  match ps:
+    case Passed{s, v}:
+      Moved{Lanes{tock_of(t), older(e, 26n), older(n, 26n), older(w, 26n), older(s, 26n)}, v}
+
+def cross_w(pw: Passed, e: +List<Parcel>, n: +List<Parcel>, s: +List<Parcel>, +parts: +List<Part>, +t: Tick,
+  +me: Nat, near: Four) -> Moved:
+  match pw:
+    case Passed{w, v}:
+      cross_s(lane(s, 26n, parts, t, pick4(near, Game.South{}), Game.South{}, plain(me), v), e, n, w, t)
+
+def cross_n(pn: Passed, e: +List<Parcel>, w: +List<Parcel>, s: +List<Parcel>, +parts: +List<Part>, +t: Tick,
+  +me: Nat, +near: Four) -> Moved:
+  match pn:
+    case Passed{n, v}:
+      cross_w(lane(w, 26n, parts, t, pick4(near, Game.West{}), Game.West{}, plain(me), v), e, n, s, parts, t, me,
+        near)
+
+def cross_e(pe: Passed, n: +List<Parcel>, w: +List<Parcel>, s: +List<Parcel>, +parts: +List<Part>, +t: Tick,
+  +me: Nat, +near: Four) -> Moved:
+  match pe:
+    case Passed{e, v}:
+      cross_n(lane(n, 26n, parts, t, pick4(near, Game.North{}), Game.North{}, plain(me), v), e, w, s, parts, t, me,
+        near)
+
+def cross(e: +List<Parcel>, n: +List<Parcel>, w: +List<Parcel>, s: +List<Parcel>, +parts: +List<Part>, +t: Tick,
+  +me: Nat, +near: Four, v: Work) -> Moved:
+  cross_e(lane(e, 26n, parts, t, pick4(near, Game.East{}), Game.East{}, plain(me), v), n, w, s, parts, t, me, near)
+
+# ---- Bridges and phase conveyors: ItemBridge, BufferedItemBridge ----
+
+# ItemModule.take: the next item held, in id order from the last one taken.
+type Taken is Data:
+  Taken{item: Maybe<&2, M.Item>, sand: Nat, coal: Nat, silicon: Nat, take: M.Item}
+
+def take_sand(sand: Nat, coal: Nat, silicon: Nat) -> Taken:
+  match sand coal silicon:
+    case 1n+p c s:
+      Taken{Some{M.Sand{}}, p, c, s, M.Coal{}}
+    case 0n 1n+p s:
+      Taken{Some{M.Coal{}}, 0n, p, s, M.Silicon{}}
+    case 0n 0n 1n+p:
+      Taken{Some{M.Silicon{}}, 0n, 0n, p, M.Sand{}}
+    case 0n 0n 0n:
+      Taken{None{}, 0n, 0n, 0n, M.Sand{}}
+
+def take_coal(coal: Nat, silicon: Nat, sand: Nat) -> Taken:
+  match coal silicon sand:
+    case 1n+p s a:
+      Taken{Some{M.Coal{}}, a, p, s, M.Silicon{}}
+    case 0n 1n+p a:
+      Taken{Some{M.Silicon{}}, a, 0n, p, M.Sand{}}
+    case 0n 0n 1n+p:
+      Taken{Some{M.Sand{}}, p, 0n, 0n, M.Coal{}}
+    case 0n 0n 0n:
+      Taken{None{}, 0n, 0n, 0n, M.Coal{}}
+
+def take_silicon(silicon: Nat, sand: Nat, coal: Nat) -> Taken:
+  match silicon sand coal:
+    case 1n+p a c:
+      Taken{Some{M.Silicon{}}, a, c, p, M.Sand{}}
+    case 0n 1n+p c:
+      Taken{Some{M.Sand{}}, p, c, 0n, M.Coal{}}
+    case 0n 0n 1n+p:
+      Taken{Some{M.Coal{}}, 0n, p, 0n, M.Silicon{}}
+    case 0n 0n 0n:
+      Taken{None{}, 0n, 0n, 0n, M.Silicon{}}
+
+def take3(take: M.Item, sand: Nat, coal: Nat, silicon: Nat) -> Taken:
+  match take:
+    case M.Sand{}:
+      take_sand(sand, coal, silicon)
+    case M.Coal{}:
+      take_coal(coal, silicon, sand)
+    case M.Silicon{}:
+      take_silicon(silicon, sand, coal)
+
+def room_take(room: Bool, take: M.Item, sand: Nat, coal: Nat, silicon: Nat) -> Taken:
+  match room:
+    case True{}:
+      take3(take, sand, coal, silicon)
+    case False{}:
+      Taken{None{}, sand, coal, silicon, take}
+
+def pushed(item: Maybe<&2, M.Item>, buffer: +List<Parcel>) -> +List<Parcel>:
+  match item:
+    case Some{i}:
+      add(buffer, i, 0n)
+    case None{}:
+      buffer
+
+def linked(me: Nat) -> From:
+  From{me, False{}, False{}, False{}, False{}, True{}}
+
+def bridge_out(beat: Bool, q: +List<Parcel>, +parts: +List<Part>, +t: Tick, me: Nat, to: Nat, dir: Game.Rot,
+  w: Work) -> Passed:
+  match beat:
+    case True{}:
+      lane(q, 74n, parts, t, Some{to}, dir, linked(me), w)
+    case False{}:
+      Passed{q, w}
+
+def bridge_done(ps: Passed, sand: Nat, coal: Nat, silicon: Nat, take: M.Item, turn: Nat) -> Moved:
+  match ps:
+    case Passed{rest, v}:
+      Moved{Stock{sand, coal, silicon, take, turn, rest, 0n, False{}}, v}
+
+# One item a tick goes onto the link (at most 14 there); 74 ticks later it can
+# leave, on every fourth tick.
+def bridge(tk: Taken, buffer: +List<Parcel>, turn: Nat, +parts: +List<Part>, +t: Tick, me: Nat, to: Nat,
+  dir: Game.Rot, w: Work) -> Moved:
+  match tk:
+    case Taken{item, sand, coal, silicon, take}:
+      bridge_done(bridge_out(beat_of(t), pushed(item, buffer), parts, t, me, to, dir, w), sand, coal, silicon, take,
+        turn)
+
+def phase_back(got: Maybe<&2, Work>, i: M.Item, sand: Nat, coal: Nat, silicon: Nat, take: M.Item, turn: Nat,
+  count: Nat, w: Work) -> Moved:
+  match got:
+    case Some{v}:
+      Moved{Stock{sand, coal, silicon, take, turn, Nil{}, count, True{}}, v}
+    case None{}:
+      Moved{stock_add(i, sand, coal, silicon, take, turn, Nil{}, count, True{}), w}
+
+def phase_sent(tk: Taken, count: Nat, turn: Nat, +parts: +List<Part>, +t: Tick, me: Nat, to: Nat, dir: Game.Rot,
+  +w: Work) -> Moved:
+  match tk:
+    case Taken{item, sand, coal, silicon, take}:
+      match item:
+        case None{}:
+          Moved{Stock{sand, coal, silicon, take, turn, Nil{}, count, True{}}, w}
+        case Some{+i}:
+          phase_back(give(parts, t, Some{to}, dir, linked(me), i, w), i, sand, coal, silicon, take, turn, count, w)
+
+# A powered phase conveyor sends one item every second tick.
+def phase_go(now: Bool, +count: Nat, take: M.Item, sand: Nat, coal: Nat, silicon: Nat, turn: Nat,
+  +parts: +List<Part>, +t: Tick, me: Nat, to: Nat, dir: Game.Rot, w: Work) -> Moved:
+  match now:
+    case False{}:
+      Moved{Stock{sand, coal, silicon, take, turn, Nil{}, count, True{}}, w}
+    case True{}:
+      phase_sent(take3(take, sand, coal, silicon), Nat.sub(count, 2n), turn, parts, t, me, to, dir, w)
+
+def stock_less(item: M.Item, sand: Nat, coal: Nat, silicon: Nat, take: M.Item, turn: Nat, buffer: +List<Parcel>,
+  count: Nat) -> Cell:
+  match item:
+    case M.Sand{}:
+      Stock{Nat.sub(sand, 1n), coal, silicon, take, turn, buffer, count, False{}}
+    case M.Coal{}:
+      Stock{sand, Nat.sub(coal, 1n), silicon, take, turn, buffer, count, False{}}
+    case M.Silicon{}:
+      Stock{sand, coal, Nat.sub(silicon, 1n), take, turn, buffer, count, False{}}
+
+def out_go(s: Maybe<&2, Sent>, sand: Nat, coal: Nat, silicon: Nat, take: M.Item, turn: Nat, buffer: +List<Parcel>,
+  count: Nat, w: Work) -> Moved:
+  match s:
+    case None{}:
+      Moved{Stock{sand, coal, silicon, take, turn, buffer, count, False{}}, w}
+    case Some{Sent{k, item, v}}:
+      Moved{stock_less(item, sand, coal, silicon, take, k, buffer, count), v}
+
+def has(n: Nat) -> Bool:
+  Nat.is_lt(0n, n)
+
+# An end without a link hands one item a tick to a neighbour, not on a side
+# where a link comes in.
+def hand_out(+sand: Nat, +coal: Nat, +silicon: Nat, take: M.Item, +turn: Nat, buffer: +List<Parcel>, count: Nat,
+  +parts: +List<Part>, +t: Tick, +me: Nat, open: Sides, near: +List<Way>, +w: Work) -> Moved:
+  out_go(emit(scan(near, turn, parts, cells_of(w), plain(me), Offer{has(sand), has(coal), has(silicon), open, None{}}),
+    parts, t, plain(me), w), sand, coal, silicon, take, turn, buffer, count, w)
+
+def span(to: Maybe<&2, Way>, phase: Bool, +powered: Bool, open: Sides, near: +List<Way>, sand: Nat, coal: Nat,
+  silicon: Nat, take: M.Item, turn: Nat, +buffer: +List<Parcel>, +count: Nat, +had: Bool, +parts: +List<Part>,
+  +t: Tick, +me: Nat, w: Work) -> Moved:
+  match to:
+    case None{}:
+      hand_out(sand, coal, silicon, take, turn, buffer, count, parts, t, me, open, near, w)
+    case Some{Way{k, d}}:
+      match phase:
+        case False{}:
+          bridge(room_take(Nat.is_lt(qlen(buffer), 14n), take, sand, coal, silicon), older(buffer, 74n), turn, parts,
+            t, me, k, d, w)
+        case True{}:
+          phase_go(Nat.is_le(2n, Nat.add(count, M.ones(warm_of(t) && (powered && had)))),
+            Nat.add(count, M.ones(warm_of(t) && (powered && had))), take, sand, coal, silicon, turn, parts, t, me, k,
+            d, w)
+
+# ---- One update ----
+
+def update(part: Maybe<&2, Part>, c: Cell, +parts: +List<Part>, +t: Tick, +i: Nat, +w: Work) -> Moved:
+  match part:
+    case Some{Track{speed, armored, rot, +front, aligned}}:
+      match c:
+        case Belt{load, low, nap}:
+          roll(load, nap, speed, limit(aligned, front, cells_of(w)), parts, t, Lane{i, front, rot}, w)
+        case o:
+          Moved{o, w}
+    case Some{Oven{powered, gain, full, +near}}:
+      match c:
+        case Smelt{coal, sand, +made, progress, turn}:
+          dump(fire_of(t), parts, t, i, near, cook(powered && (warm_of(t) && Nat.is_lt(made, 10n)), coal, sand, made,
+            progress, turn, gain, full, parts, t, i, near, w))
+        case o:
+          Moved{o, w}
+    case Some{Hub{near}}:
+      match c:
+        case Held{held, from, gate, age, sand, coal, silicon}:
+          hub(held, from, gate, age, sand, coal, silicon, parts, t, i, near, w)
+        case o:
+          Moved{o, w}
+    case Some{Cross{near}}:
+      match c:
+        case Lanes{seen, e, n, w2, s}:
+          cross(e, n, w2, s, parts, t, i, near, w)
+        case o:
+          Moved{o, w}
+    case Some{Span{phase, powered, to, open, near}}:
+      match c:
+        case Stock{sand, coal, silicon, take, turn, buffer, count, had}:
+          span(to, phase, powered, open, near, sand, coal, silicon, take, turn, buffer, count, had, parts, t, i, w)
+        case o:
+          Moved{o, w}
+    case o:
+      Moved{c, w}
+
+# ---- One tick ----
+
+def cell_asleep(c: Cell) -> Bool:
+  match c:
+    case Belt{load, low, nap}:
+      Nat.is_eq(nap, 60n)
+    case o:
+      False{}
+
+# Removing a sleeping belt moves the last entry of the order into its place.
+def requeue(gone: Bool, c: Cell, +i: Nat, w: Work) -> Work:
+  match gone:
+    case True{}:
+      match w:
+        case Work{cells, done, todo, sold, wrong, lost}:
+          Work{List.set(&2, Cell, cells, i, c), done, M.swap(todo), sold, wrong, lost}
+    case False{}:
+      match w:
+        case Work{cells, done, todo, sold, wrong, lost}:
+          Work{List.set(&2, Cell, cells, i, c), i <> done, todo, sold, wrong, lost}
+
+def settle(i: Nat, r: Moved) -> Work:
+  match r:
+    case Moved{+c, w}:
+      requeue(cell_asleep(c), c, i, w)
+
+def visit(cell: Maybe<&2, Cell>, part: Maybe<&2, Part>, +parts: +List<Part>, +t: Tick, +i: Nat, w: Work) -> Work:
+  match cell:
+    case None{}:
+      match w:
+        case Work{cells, done, todo, sold, wrong, lost}:
+          Work{cells, i <> done, todo, sold, wrong, True{}}
+    case Some{c}:
+      settle(i, update(part, c, parts, t, i, w))
+
+def run(fuel: Nat, +parts: +List<Part>, +t: Tick, w: Work) -> Work:
+  match fuel:
+    case 0n:
+      match w:
+        case Work{cells, done, Nil{}, sold, wrong, lost}:
+          Work{cells, done, Nil{}, sold, wrong, lost}
+        case Work{cells, done, todo, sold, wrong, lost}:
+          Work{cells, done, todo, sold, wrong, True{}}
+    case 1n+f:
+      match w:
+        case Work{cells, done, Nil{}, sold, wrong, lost}:
+          Work{cells, done, Nil{}, sold, wrong, lost}
+        case Work{+cells, done, Con{+i, rest}, sold, wrong, lost}:
+          run(f, parts, t, visit(List.get(&2, Cell, cells, i), List.get(&2, Part, parts, i), parts, t, i,
+            Work{cells, done, rest, sold, wrong, lost}))
+
+# ---- Feeding ----
+
+# entry is handed items as if the outside belt `back` had them, moving in dir.
+type Feed is Data:
+  Feed{entry: Maybe<&2, Nat>, dir: Game.Rot, back: Nat, item: M.Item, rate: Rate.Rate}
+
+type Plant is Data:
+  Plant{parts: +List<Part>, feeds: +List<Feed>}
+
+# warm: a tick has passed, so power is on. clock counts to 20.
+type State is Data:
+  State{cells: +List<Cell>, order: +List<Nat>, levels: +List<Nat>, clock: Nat, warm: Bool, fault: Bool}
+
+type After is Data:
+  After{state: State, report: M.Report}
+
+type Live is Data:
+  Live{plant: Plant, state: State}
+
+# A feed's backlog, the items it placed this tick, and the work so far.
+type Fill is Data:
+  Fill{level: Nat, count: Nat, work: Work}
+
+def fed(took: Maybe<&2, Work>, level: Nat, unit: Nat, count: Nat, w: Work) -> Fill:
+  match took:
+    case Some{v}:
+      Fill{Nat.sub(level, unit), 1n+count, v}
+    case None{}:
+      Fill{level, count, w}
+
+def supply(back: Nat) -> From:
+  From{back, True{}, False{}, False{}, False{}, False{}}
+
+def fill.go(n: Nat, +parts: +List<Part>, +t: Tick, +entry: Maybe<&2, Nat>, +dir: Game.Rot, +back: Nat, +unit: Nat,
+  +item: M.Item, f: Fill) -> Fill:
+  match n:
+    case 0n:
+      f
+    case 1n+p:
+      match f:
+        case Fill{+level, count, +w}:
+          fill.go(p, parts, t, entry, dir, back, unit, item,
+            fed(ripe_give(Nat.is_le(unit, level), parts, t, entry, dir, supply(back), item, w), level, unit, count, w))
+
+def capped(unit: Nat, f: Fill) -> Fill:
+  match f:
+    case Fill{level, count, w}:
+      Fill{Nat.min(level, Nat.mul(5n, unit)), count, w}
+
+# At most five items wait, so six rounds are as good as the trial's while loop
+# for a feed of at most one item a tick.
+def fill(f: Feed, +parts: +List<Part>, +t: Tick, level: Nat, w: Work) -> Fill:
+  match f:
+    case Feed{entry, dir, back, item, +rate}:
+      capped(Rate.den(rate), fill.go(6n, parts, t, entry, dir, back, Rate.den(rate), item,
+        Fill{Nat.add(Rate.num(rate), level), 0n, w}))
+
+# The feeds so far: their new backlogs, the coal and sand they placed, the work.
+type Pour is Data:
+  Pour{levels: +List<Nat>, coal: Nat, sand: Nat, work: Work}
+
+def absorb(f: Fill, acc: Pour, item: M.Item) -> Pour:
+  match f:
+    case Fill{level, count, w}:
+      match acc:
+        case Pour{levels, coal, sand, old}:
+          match item:
+            case M.Coal{}:
+              Pour{List.append(&2, Nat, levels, [level]), P.plus(count, coal), sand, w}
+            case M.Sand{}:
+              Pour{List.append(&2, Nat, levels, [level]), coal, P.plus(count, sand), w}
+            case M.Silicon{}:
+              Pour{List.append(&2, Nat, levels, [level]), coal, sand, w}
+
+def work_of(p: Pour) -> Work:
+  match p:
+    case Pour{levels, coal, sand, w}:
+      w
+
+def item_of(f: Feed) -> M.Item:
+  match f:
+    case Feed{entry, dir, back, item, rate}:
+      item
+
+# Each feed in turn.
+def pour(feeds: +List<Feed>, +parts: +List<Part>, +t: Tick, +levels: +List<Nat>, +acc: Pour) -> Pour:
+  match feeds:
+    case Nil{}:
+      acc
+    case Con{+f, rest}:
+      pour(rest, parts, t, P.tail0(levels),
+        absorb(fill(f, parts, t, P.head0(levels), work_of(acc)), acc, item_of(f)))
+
+def load_pure(l: M.Load, +item: M.Item) -> Bool:
+  match l:
+    case M.Empty{}:
+      True{}
+    case M.One{a, p}:
+      M.same_item(a, item)
+    case M.Two{a, p, b, q}:
+      M.same_item(a, item) && M.same_item(b, item)
+    case M.Three{a, p, b, q, c, r}:
+      M.same_item(a, item) && (M.same_item(b, item) && M.same_item(c, item))
+
+def all_are(q: +List<Parcel>, +item: M.Item) -> Bool:
+  match q:
+    case Nil{}:
+      True{}
+    case Con{Parcel{i, age}, rest}:
+      M.same_item(i, item) && all_are(rest, item)
+
+def none_but(item: M.Item, sand: Nat, coal: Nat, silicon: Nat) -> Bool:
+  match item:
+    case M.Sand{}:
+      Nat.is_eq(coal, 0n) && Nat.is_eq(silicon, 0n)
+    case M.Coal{}:
+      Nat.is_eq(sand, 0n) && Nat.is_eq(silicon, 0n)
+    case M.Silicon{}:
+      Nat.is_eq(sand, 0n) && Nat.is_eq(coal, 0n)
+
+def held_pure(held: Maybe<&2, M.Item>, item: M.Item) -> Bool:
+  match held:
+    case None{}:
+      True{}
+    case Some{i}:
+      M.same_item(i, item)
+
+# The block a feed hands to holds nothing but the feed's item.
+def pure(c: Maybe<&2, Cell>, +item: M.Item) -> Bool:
+  match c:
+    case Some{Belt{load, low, nap}}:
+      load_pure(load, item)
+    case Some{Held{held, from, gate, age, sand, coal, silicon}}:
+      held_pure(held, item)
+    case Some{Lanes{seen, e, n, w, s}}:
+      all_are(e, item) && (all_are(n, item) && (all_are(w, item) && all_are(s, item)))
+    case Some{Stock{sand, coal, silicon, take, turn, buffer, count, had}}:
+      none_but(item, sand, coal, silicon) && all_are(buffer, item)
+    case o:
+      True{}
+
+def pure_all(feeds: +List<Feed>, +cells: +List<Cell>) -> Bool:
+  match feeds:
+    case Nil{}:
+      True{}
+    case Con{Feed{entry, dir, back, item, rate}, rest}:
+      pure(cell_at(cells, entry), item) && pure_all(rest, cells)
+
+def finish(+fault: Bool, cells: +List<Cell>, order: +List<Nat>, levels: +List<Nat>, clock: Nat, sold: Nat,
+  coal_in: Nat, sand_in: Nat) -> After:
+  After{State{cells, order, levels, clock, True{}, fault}, M.Report{M.deliver(fault, sold), coal_in, sand_in}}
+
+# A fault: the update loop failed (never, see REPORT), something other than
+# silicon left, or another item reached a block that a feed hands to.
+def close(feeds: +List<Feed>, p: Pour, clock: Nat, fault: Bool) -> After:
+  match p:
+    case Pour{levels, coal, sand, w}:
+      match w:
+        case Work{+cells, done, todo, sold, wrong, lost}:
+          finish(fault || (lost || (wrong || Bool.not(pure_all(feeds, cells)))),
+            cells, List.reverse.go(&2, Nat, done, todo), levels, clock, sold, coal, sand)
+
+def ran(+parts: +List<Part>, +t: Tick, p: Pour) -> Pour:
+  match p:
+    case Pour{levels, coal, sand, w}:
+      Pour{levels, coal, sand, run(Nat.mul(4n, List.length(&2, Part, parts)), parts, t, w)}
+
+def later(clock: Nat) -> Nat:
+  match clock:
+    case 19n+c:
+      0n
+    case c:
+      1n+c
+
+def rem5(n: Nat) -> Nat:
+  match n:
+    case 5n+p:
+      rem5(p)
+    case c:
+      c
+
+def rem4(n: Nat) -> Nat:
+  match n:
+    case 4n+p:
+      rem4(p)
+    case c:
+      c
+
+def rem2(n: Nat) -> Nat:
+  match n:
+    case 2n+p:
+      rem2(p)
+    case c:
+      c
+
+# The smelters' timer fires when the tick number divides by 5, the bridges' by 4.
+def tick_of(+now: Nat, warm: Bool) -> Tick:
+  Tick{Nat.is_eq(rem5(now), 0n), Nat.is_eq(rem4(now), 0n), Nat.is_eq(rem2(now), 0n), warm}
+
+def tick(+m: Plant, s: State) -> After:
+  match m:
+    case Plant{+parts, +feeds}:
+      match s:
+        case State{cells, order, +levels, clock, warm, fault}:
+          +now = later(clock)
+          +t = tick_of(now, warm)
+          close(feeds, ran(parts, t, pour(feeds, parts, t, levels,
+            Pour{Nil{}, 0n, 0n, Work{cells, Nil{}, order, 0n, False{}, False{}}})), now, fault)
+
+# ---- The design and what stands outside it ----
+
+# The grid connects to the nodes at the positions in grid.
+type Design is Data:
+  Design{layout: Layout, inlets: +List<P.Inlet>, outlets: +List<P.Outlet>, grid: +List<Game.Link>}
+
+type Row is Data:
+  Row{xs: +List<Nat>}
+
+# What the game leaves open (rule P12). orders: per building of the site, a
+# code for the order of its neighbours (each number picks one of those left;
+# none: placement order). used: per building, the starting counters of an
+# unloader's neighbours.
+type Luck is Data:
+  Luck{orders: +List<Row>, used: +List<Row>}
+
+type Job is Data:
+  Job{design: Design, timing: M.Timing, luck: Luck}
+
+def is_belt(b: Block) -> Bool:
+  match b:
+    case Conveyor{}:
+      True{}
+    case Titanium{}:
+      True{}
+    case Armored{}:
+      True{}
+    case o:
+      False{}
+
+def is_node(b: Block) -> Bool:
+  match b:
+    case Node{}:
+      True{}
+    case o:
+      False{}
+
+def uses_power(b: Block) -> Bool:
+  match b:
+    case Smelter{}:
+      True{}
+    case Phase{}:
+      True{}
+    case Driver{}:
+      True{}
+    case o:
+      False{}
+
+# Sorters and gates never update; nor do nodes.
+def updates(b: Block) -> Bool:
+  match b:
+    case Node{}:
+      False{}
+    case Sorter{}:
+      False{}
+    case Inverted{}:
+      False{}
+    case Overflow{}:
+      False{}
+    case Underflow{}:
+      False{}
+    case o:
+      True{}
+
+# Coordinates in the site are 4 more than the layout's, so that what stands
+# outside the print has room.
+def shift_link(k: Game.Link) -> Game.Link:
+  match k:
+    case Game.Link{x, y}:
+      Game.Link{4n+x, 4n+y}
+
+def shift_links(ks: +List<Game.Link>) -> +List<Game.Link>:
+  match ks:
+    case Nil{}:
+      Nil{}
+    case Con{k, rest}:
+      shift_link(k) <> shift_links(rest)
+
+def shift_to(to: Maybe<&2, Game.Link>) -> Maybe<&2, Game.Link>:
+  match to:
+    case None{}:
+      None{}
+    case Some{k}:
+      Some{shift_link(k)}
+
+def shift(ts: +List<Tile>) -> +List<Tile>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case Con{Tile{b, x, y, rot, item, to, links}, rest}:
+      Tile{b, 4n+x, 4n+y, rot, item, shift_to(to), shift_links(links)} <> shift(rest)
+
+type Spot is Data:
+  Spot{index: Nat, tile: Tile}
+
+def covers(t: Tile, +x: Nat, +y: Nat) -> Bool:
+  match t:
+    case Tile{+b, tx, ty, rot, item, to, links}:
+      M.inside(x, tx, size(b)) && M.inside(y, ty, size(b))
+
+def hit(yes: Bool, k: Nat, t: Tile, rest: Unit -> Maybe<&2, Spot>) -> Maybe<&2, Spot>:
+  match yes:
+    case True{}:
+      Some{Spot{k, t}}
+    case False{}:
+      rest(Unit{})
+
+# The building that covers a tile.
+def find(ts: +List<Tile>, +k: Nat, +x: Nat, +y: Nat) -> Maybe<&2, Spot>:
+  match ts:
+    case Nil{}:
+      None{}
+    case Con{+t, rest}:
+      hit(covers(t, x, y), k, t, u => find(rest, 1n+k, x, y))
+
+def ahead(x: Nat, y: Nat, d: Game.Rot, n: Nat) -> Game.Link:
+  match d:
+    case Game.East{}:
+      Game.Link{Nat.add(n, x), y}
+    case Game.North{}:
+      Game.Link{x, Nat.add(n, y)}
+    case Game.West{}:
+      Game.Link{Nat.sub(x, n), y}
+    case Game.South{}:
+      Game.Link{x, Nat.sub(y, n)}
+
+def outside(b: Block, at: Game.Link, rot: Game.Rot, to: Maybe<&2, Game.Link>) -> Tile:
+  match at:
+    case Game.Link{x, y}:
+      Tile{b, x, y, rot, None{}, to, Nil{}}
+
+# How an inlet is supplied (the calculator's test, tests/model-banks.mjs):
+# a belt that points away from the supply takes it directly; any other block
+# from a belt just outside, of its own kind if it is a belt and titanium
+# otherwise; a phase conveyor asked for more than 11 items a second from an
+# outside phase conveyor two tiles away with power of its own.
+type Entry is Data:
+  Direct{}
+  Pushed{b: Block}
+  Beamed{}
+
+def belt_entry(aligned: Bool, b: Block) -> Entry:
+  match aligned:
+    case True{}:
+      Direct{}
+    case False{}:
+      Pushed{b}
+
+def phase_entry(fast: Bool) -> Entry:
+  match fast:
+    case True{}:
+      Beamed{}
+    case False{}:
+      Pushed{Titanium{}}
+
+def entry_of(b: Block, aligned: Bool, fast: Bool) -> Entry:
+  match b:
+    case Conveyor{}:
+      belt_entry(aligned, Conveyor{})
+    case Titanium{}:
+      belt_entry(aligned, Titanium{})
+    case Armored{}:
+      belt_entry(aligned, Armored{})
+    case Phase{}:
+      phase_entry(fast)
+    case o:
+      Pushed{Titanium{}}
+
+# More than 11 items a second.
+def fast(r: Rate.Rate) -> Bool:
+  match r:
+    case Rate.Rate{n, p}:
+      Nat.is_lt(Nat.mul(11n, 1n+p), n)
+
+def entry_kind(s: Maybe<&2, Spot>, from: Game.Rot, rate: Rate.Rate) -> Entry:
+  match s:
+    case None{}:
+      Pushed{Titanium{}}
+    case Some{Spot{k, Tile{b, x, y, rot, item, to, links}}}:
+      entry_of(b, P.same_rot(rot, back(from)), fast(rate))
+
+def spot_index(s: Maybe<&2, Spot>) -> Maybe<&2, Nat>:
+  match s:
+    case None{}:
+      None{}
+    case Some{Spot{k, t}}:
+      Some{k}
+
+# A feed before its outside belt has a number: the block it hands to, where
+# that belt stands, and the direction the items move.
+type Lead is Data:
+  Lead{item: M.Item, entry: Maybe<&2, Nat>, at: Game.Link, dir: Game.Rot, rate: Rate.Rate}
+
+# What one inlet adds: maybe a block outside, its feed, and whether that
+# block has power of its own.
+type Led is Data:
+  Led{extra: Maybe<&2, Tile>, lead: Lead, own: Bool}
+
+def led(e: Entry, s: Maybe<&2, Spot>, +k: Nat, +x: Nat, +y: Nat, +from: Game.Rot, item: M.Item, rate: Rate.Rate) ->
+    Led:
+  match e:
+    case Direct{}:
+      Led{None{}, Lead{item, spot_index(s), ahead(x, y, from, 1n), back(from), rate}, False{}}
+    case Pushed{b}:
+      Led{Some{outside(b, ahead(x, y, from, 1n), back(from), None{})},
+        Lead{item, Some{k}, ahead(x, y, from, 2n), back(from), rate}, False{}}
+    case Beamed{}:
+      Led{Some{outside(Phase{}, ahead(x, y, from, 2n), back(from), Some{Game.Link{x, y}})},
+        Lead{item, Some{k}, ahead(x, y, from, 3n), back(from), rate}, True{}}
+
+type Leads is Data:
+  Leads{extra: +List<Tile>, leads: +List<Lead>, grid: +List<Nat>}
+
+def next(l: Led, k: Nat) -> Nat:
+  match l:
+    case Led{None{}, lead, own}:
+      k
+    case Led{Some{t}, lead, own}:
+      1n+k
+
+def cons_tile(t: Maybe<&2, Tile>, ts: +List<Tile>) -> +List<Tile>:
+  match t:
+    case None{}:
+      ts
+    case Some{x}:
+      x <> ts
+
+def cons_if(yes: Bool, k: Nat, ks: +List<Nat>) -> +List<Nat>:
+  match yes:
+    case True{}:
+      k <> ks
+    case False{}:
+      ks
+
+def join(l: Led, k: Nat, rest: Leads) -> Leads:
+  match l:
+    case Led{extra, lead, own}:
+      match rest:
+        case Leads{es, ls, gs}:
+          Leads{cons_tile(extra, es), lead <> ls, cons_if(own, k, gs)}
+
+# k: the number the next outside block gets.
+def leads(ins: +List<P.Inlet>, +tiles: +List<Tile>, +k: Nat) -> Leads:
+  match ins:
+    case Nil{}:
+      Leads{Nil{}, Nil{}, Nil{}}
+    case Con{P.Inlet{+x, +y, +from, item, +rate}, rest}:
+      +l = led(entry_kind(find(tiles, 0n, 4n+x, 4n+y), from, rate), find(tiles, 0n, 4n+x, 4n+y), k, 4n+x, 4n+y, from,
+        item, rate)
+      join(l, k, leads(rest, tiles, next(l, k)))
+
+def extra_of(l: Leads) -> +List<Tile>:
+  match l:
+    case Leads{es, ls, gs}:
+      es
+
+def leads_of(l: Leads) -> +List<Lead>:
+  match l:
+    case Leads{es, ls, gs}:
+      ls
+
+def grid_of(l: Leads) -> +List<Nat>:
+  match l:
+    case Leads{es, ls, gs}:
+      gs
+
+# An outlet: a belt that points out hands straight to the outside's sink;
+# any other block to a conveyor just outside, pointing away.
+def faces_out(s: Maybe<&2, Spot>, dir: Game.Rot) -> Bool:
+  match s:
+    case None{}:
+      False{}
+    case Some{Spot{k, Tile{b, x, y, rot, item, to, links}}}:
+      is_belt(b) && P.same_rot(rot, dir)
+
+type Drains is Data:
+  Drains{extra: +List<Tile>, voids: +List<Tile>}
+
+def drain(direct: Bool, +x: Nat, +y: Nat, +dir: Game.Rot, rest: Drains) -> Drains:
+  match direct:
+    case True{}:
+      match rest:
+        case Drains{es, vs}:
+          Drains{es, outside(Void{}, ahead(x, y, dir, 1n), dir, None{}) <> vs}
+    case False{}:
+      match rest:
+        case Drains{es, vs}:
+          Drains{outside(Conveyor{}, ahead(x, y, dir, 1n), dir, None{}) <> es,
+            outside(Void{}, ahead(x, y, dir, 2n), dir, None{}) <> vs}
+
+def drains(outs: +List<P.Outlet>, +tiles: +List<Tile>) -> Drains:
+  match outs:
+    case Nil{}:
+      Drains{Nil{}, Nil{}}
+    case Con{P.Outlet{+x, +y, +dir}, rest}:
+      drain(faces_out(find(tiles, 0n, 4n+x, 4n+y), dir), 4n+x, 4n+y, dir, drains(rest, tiles))
+
+def drain_extra(d: Drains) -> +List<Tile>:
+  match d:
+    case Drains{es, vs}:
+      es
+
+def voids_of(d: Drains) -> +List<Tile>:
+  match d:
+    case Drains{es, vs}:
+      vs
+
+def keep(yes: Bool, l: Lead, rest: +List<Lead>) -> +List<Lead>:
+  match yes:
+    case True{}:
+      l <> rest
+    case False{}:
+      rest
+
+def lead_item(l: Lead) -> M.Item:
+  match l:
+    case Lead{item, entry, at, dir, rate}:
+      item
+
+# The leads of one item, or all the others.
+def group(ls: +List<Lead>, +item: M.Item, +want: Bool) -> +List<Lead>:
+  match ls:
+    case Nil{}:
+      Nil{}
+    case Con{+l, rest}:
+      keep(Bool.not(Bool.xor(M.same_item(lead_item(l), item), want)), l, group(rest, item, want))
+
+def first_item(ls: +List<Lead>) -> M.Item:
+  match ls:
+    case Nil{}:
+      M.Coal{}
+    case Con{l, rest}:
+      lead_item(l)
+
+# The outside belts stand grouped by item, the first inlet's item first.
+def grouped(+ls: +List<Lead>) -> +List<Lead>:
+  List.append(&2, Lead, group(ls, first_item(ls), True{}), group(ls, first_item(ls), False{}))
+
+def backs(ls: +List<Lead>) -> +List<Tile>:
+  match ls:
+    case Nil{}:
+      Nil{}
+    case Con{Lead{item, entry, at, dir, rate}, rest}:
+      outside(Conveyor{}, at, dir, None{}) <> backs(rest)
+
+def feeds_of(ls: +List<Lead>, +k: Nat) -> +List<Feed>:
+  match ls:
+    case Nil{}:
+      Nil{}
+    case Con{Lead{item, entry, at, dir, rate}, rest}:
+      Feed{entry, dir, k, item, Rate.per_tick(rate)} <> feeds_of(rest, 1n+k)
+
+def is_node_spot(s: Maybe<&2, Spot>) -> Maybe<&2, Nat>:
+  match s:
+    case Some{Spot{k, Tile{Node{}, x, y, rot, item, to, links}}}:
+      Some{k}
+    case o:
+      None{}
+
+def cons_some(k: Maybe<&2, Nat>, ks: +List<Nat>) -> +List<Nat>:
+  match k:
+    case None{}:
+      ks
+    case Some{x}:
+      x <> ks
+
+def grid_nodes(gs: +List<Game.Link>, +tiles: +List<Tile>) -> +List<Nat>:
+  match gs:
+    case Nil{}:
+      Nil{}
+    case Con{Game.Link{x, y}, rest}:
+      cons_some(is_node_spot(find(tiles, 0n, 4n+x, 4n+y)), grid_nodes(rest, tiles))
+
+# Everything that is placed: the print, the belts outside the inlets, those
+# outside the outlets, the supply belts and the sinks, in this order. nodes:
+# the nodes the grid connects to. own: outside blocks with power of their own.
+type Site is Data:
+  Site{places: +List<Tile>, feeds: +List<Feed>, nodes: +List<Nat>, own: +List<Nat>}
+
+def tlen(ts: +List<Tile>) -> Nat:
+  List.length(&2, Tile, ts)
+
+def site_of(+ts: +List<Tile>, +ld: Leads, +dr: Drains, grid: +List<Game.Link>) -> Site:
+  Site{
+    List.append(&2, Tile, ts, List.append(&2, Tile, extra_of(ld), List.append(&2, Tile, drain_extra(dr),
+      List.append(&2, Tile, backs(grouped(leads_of(ld))), voids_of(dr))))),
+    feeds_of(grouped(leads_of(ld)), Nat.add(tlen(ts), Nat.add(tlen(extra_of(ld)), tlen(drain_extra(dr))))),
+    grid_nodes(grid, ts), grid_of(ld)}
+
+def site(d: Design) -> Site:
+  match d:
+    case Design{Layout{w, h, tiles}, inlets, outlets, grid}:
+      +ts = shift(tiles)
+      site_of(ts, leads(inlets, ts, tlen(ts)), drains(outlets, ts), grid)
+
+# ---- Neighbours: proximity ----
+
+# The side of p that touches q.
+def touching(p: Tile, q: Tile) -> Maybe<&2, Game.Rot>:
+  match p:
+    case Tile{+pb, +px, +py, pr, pi, pt, pl}:
+      match q:
+        case Tile{+qb, +qx, +qy, qr, qi, qt, ql}:
+          +ox = Nat.is_lt(px, Nat.add(qx, size(qb))) && Nat.is_lt(qx, Nat.add(px, size(pb)))
+          +oy = Nat.is_lt(py, Nat.add(qy, size(qb))) && Nat.is_lt(qy, Nat.add(py, size(pb)))
+          M.toward(oy && Nat.is_eq(qx, Nat.add(px, size(pb))), ox && Nat.is_eq(qy, Nat.add(py, size(pb))),
+            oy && Nat.is_eq(Nat.add(qx, size(qb)), px), ox && Nat.is_eq(Nat.add(qy, size(qb)), py))
+
+def way_if(side: Maybe<&2, Game.Rot>, k: Nat, rest: +List<Way>) -> +List<Way>:
+  match side:
+    case None{}:
+      rest
+    case Some{d}:
+      Way{k, d} <> rest
+
+# The buildings that touch p, in placement order.
+def near(qs: +List<Tile>, +k: Nat, +p: Tile) -> +List<Way>:
+  match qs:
+    case Nil{}:
+      Nil{}
+    case Con{q, rest}:
+      way_if(touching(p, q), k, near(rest, 1n+k, p))
+
+# The n-th element, or the last.
+def nth(ws: +List<Way>, n: Nat) -> Maybe<&2, Way>:
+  match ws:
+    case Nil{}:
+      None{}
+    case Con{h, Nil{}}:
+      Some{h}
+    case Con{h, t}:
+      match n:
+        case 0n:
+          Some{h}
+        case 1n+p:
+          nth(t, p)
+
+def drop(ws: +List<Way>, n: Nat) -> +List<Way>:
+  match ws:
+    case Nil{}:
+      Nil{}
+    case Con{h, Nil{}}:
+      Nil{}
+    case Con{h, t}:
+      match n:
+        case 0n:
+          t
+        case 1n+p:
+          h <> drop(t, p)
+
+def cons_way(w: Maybe<&2, Way>, ws: +List<Way>) -> +List<Way>:
+  match w:
+    case None{}:
+      ws
+    case Some{x}:
+      x <> ws
+
+# Any code gives an order of all the neighbours, and every order has a code.
+def permute(codes: +List<Nat>, +ws: +List<Way>) -> +List<Way>:
+  match codes:
+    case Nil{}:
+      ws
+    case Con{+c, cs}:
+      cons_way(nth(ws, c), permute(cs, drop(ws, c)))
+
+def row_get(r: Maybe<&2, Row>) -> +List<Nat>:
+  match r:
+    case None{}:
+      Nil{}
+    case Some{Row{xs}}:
+      xs
+
+def row_at(rs: +List<Row>, i: Nat) -> +List<Nat>:
+  row_get(List.get(&2, Row, rs, i))
+
+def set4(f: Four, d: Game.Rot, k: Nat) -> Four:
+  match f:
+    case Four{e, n, w, s}:
+      match d:
+        case Game.East{}:
+          Four{Some{k}, n, w, s}
+        case Game.North{}:
+          Four{e, Some{k}, w, s}
+        case Game.West{}:
+          Four{e, n, Some{k}, s}
+        case Game.South{}:
+          Four{e, n, w, Some{k}}
+
+def four(ws: +List<Way>) -> Four:
+  match ws:
+    case Nil{}:
+      Four{None{}, None{}, None{}, None{}}
+    case Con{Way{k, d}, rest}:
+      set4(four(rest), d, k)
+
+# ---- Bridge links: ItemBridge.linkValid ----
+
+def same_span(a: Block, b: Block) -> Bool:
+  match a b:
+    case Bridge{} Bridge{}:
+      True{}
+    case Phase{} Phase{}:
+      True{}
+    case _ _:
+      False{}
+
+def reach(b: Block) -> Nat:
+  match b:
+    case Bridge{}:
+      4n
+    case Phase{}:
+      12n
+    case o:
+      0n
+
+def dist(+a: Nat, +b: Nat) -> Nat:
+  Nat.add(Nat.sub(a, b), Nat.sub(b, a))
+
+def points_at(to: Maybe<&2, Game.Link>, x: Nat, y: Nat) -> Bool:
+  match to:
+    case None{}:
+      False{}
+    case Some{Game.Link{a, b}}:
+      Nat.is_eq(a, x) && Nat.is_eq(b, y)
+
+def rot_or(m: Maybe<&2, Game.Rot>) -> Game.Rot:
+  match m:
+    case Some{d}:
+      d
+    case None{}:
+      Game.South{}
+
+def link_dir(+x: Nat, +y: Nat, +tx: Nat, +ty: Nat) -> Game.Rot:
+  rot_or(M.toward(Nat.is_lt(x, tx), Nat.is_lt(y, ty), Nat.is_lt(tx, x), True{}))
+
+def way_or(yes: Bool, w: Way) -> Maybe<&2, Way>:
+  match yes:
+    case True{}:
+      Some{w}
+    case False{}:
+      None{}
+
+# The target must be the same kind of bridge, in line, in range, and must not
+# link back.
+def link_hit(s: Maybe<&2, Spot>, +b: Block, +x: Nat, +y: Nat, +tx: Nat, +ty: Nat) -> Maybe<&2, Way>:
+  match s:
+    case None{}:
+      None{}
+    case Some{Spot{k, Tile{qb, qx, qy, qrot, qitem, qto, qlinks}}}:
+      way_or(same_span(b, qb) && (Nat.is_eq(qx, tx) && (Nat.is_eq(qy, ty) &&
+        ((Nat.is_eq(x, tx) || Nat.is_eq(y, ty)) && (Nat.is_le(dist(x, tx), reach(b)) &&
+        (Nat.is_le(dist(y, ty), reach(b)) && Bool.not(points_at(qto, x, y))))))),
+        Way{k, link_dir(x, y, tx, ty)})
+
+def link_way(+places: +List<Tile>, t: Tile) -> Maybe<&2, Way>:
+  match t:
+    case Tile{b, +x, +y, rot, item, to, links}:
+      match to:
+        case None{}:
+          None{}
+        case Some{Game.Link{+tx, +ty}}:
+          link_hit(find(places, 0n, tx, ty), b, x, y, tx, ty)
+
+def comes(w: Maybe<&2, Way>, i: Nat, d: Game.Rot) -> Bool:
+  match w:
+    case None{}:
+      False{}
+    case Some{Way{k, e}}:
+      Nat.is_eq(k, i) && P.same_rot(back(e), d)
+
+# Whether some link arrives at building i on its side d.
+def any_comes(ps: +List<Tile>, +places: +List<Tile>, +i: Nat, +d: Game.Rot) -> Bool:
+  match ps:
+    case Nil{}:
+      False{}
+    case Con{p, rest}:
+      comes(link_way(places, p), i, d) || any_comes(rest, places, i, d)
+
+def open_sides(+places: +List<Tile>, +i: Nat) -> Sides:
+  Sides{Bool.not(any_comes(places, places, i, Game.East{})), Bool.not(any_comes(places, places, i, Game.North{})),
+    Bool.not(any_comes(places, places, i, Game.West{})), Bool.not(any_comes(places, places, i, Game.South{}))}
+
+# ---- Power: PowerNode ----
+
+def has_nat(xs: +List<Nat>, +b: Nat) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{x, rest}:
+      Nat.is_eq(x, b) || has_nat(rest, b)
+
+def drop_if(yes: Bool, x: Nat, rest: +List<Nat>) -> +List<Nat>:
+  match yes:
+    case True{}:
+      rest
+    case False{}:
+      x <> rest
+
+def without(xs: +List<Nat>, +b: Nat) -> +List<Nat>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+x, rest}:
+      drop_if(Nat.is_eq(x, b), x, without(rest, b))
+
+def with(+xs: +List<Nat>, +b: Nat) -> +List<Nat>:
+  drop_if(has_nat(xs, b), b, List.append(&2, Nat, xs, [b]))
+
+def set_row(rs: +List<Row>, i: Nat, xs: +List<Nat>) -> +List<Row>:
+  List.set(&2, Row, rs, i, Row{xs})
+
+def unlink_one(+rs: +List<Row>, +a: Nat, b: Nat) -> +List<Row>:
+  set_row(rs, a, without(row_at(rs, a), b))
+
+def unlink(rs: +List<Row>, +a: Nat, +b: Nat) -> +List<Row>:
+  unlink_one(unlink_one(rs, a, b), b, a)
+
+def link_one(+rs: +List<Row>, +a: Nat, b: Nat) -> +List<Row>:
+  set_row(rs, a, with(row_at(rs, a), b))
+
+def link(rs: +List<Row>, +a: Nat, +b: Nat) -> +List<Row>:
+  link_one(link_one(rs, a, b), b, a)
+
+def block_of(t: Tile) -> Block:
+  match t:
+    case Tile{b, x, y, rot, item, to, links}:
+      b
+
+# In half tiles: how far the nearest edge of a block from lo, of the given
+# size, is from c on one axis.
+def gap(+c: Nat, +lo: Nat, s: Nat) -> Nat:
+  Nat.add(Nat.sub(Nat.mul(2n, lo), c), Nat.sub(c, Nat.mul(2n, Nat.add(lo, s))))
+
+def square(+a: Nat) -> Nat:
+  Nat.mul(a, a)
+
+# PowerNode.overlaps: the target's edge is less than 6 tiles from the node's centre.
+def laser(node: Tile, other: Tile) -> Bool:
+  match node:
+    case Tile{+nb, nx, ny, nr, ni, nt, nl}:
+      match other:
+        case Tile{+ob, ox, oy, orr, oi, ot, ol}:
+          Nat.is_lt(Nat.add(square(gap(Nat.add(Nat.mul(2n, nx), size(nb)), ox, size(ob))),
+            square(gap(Nat.add(Nat.mul(2n, ny), size(nb)), oy, size(ob)))), 144n)
+
+def has_power(+b: Block) -> Bool:
+  uses_power(b) || is_node(b)
+
+def rlen(xs: +List<Nat>) -> Nat:
+  List.length(&2, Nat, xs)
+
+# The building's own tile: the middle of a 3x3 block, else the lower left.
+def own_tile(t: Tile, tx: Nat, ty: Nat) -> Bool:
+  match t:
+    case Tile{Driver{}, x, y, rot, item, to, links}:
+      Nat.is_eq(1n+x, tx) && Nat.is_eq(1n+y, ty)
+    case Tile{b, x, y, rot, item, to, links}:
+      Nat.is_eq(x, tx) && Nat.is_eq(y, ty)
+
+def toggle_go(undo: Bool, ok: Bool, rs: +List<Row>, a: Nat, b: Nat) -> +List<Row>:
+  match undo ok:
+    case True{} _:
+      unlink(rs, a, b)
+    case False{} True{}:
+      link(rs, a, b)
+    case False{} False{}:
+      rs
+
+# A node's configured link. Naming a linked building's own tile removes the
+# link; otherwise it is made if the target takes power, is in range (from
+# either end, for two nodes) and both have a slot free.
+def relink(hit: Maybe<&2, Spot>, +rs: +List<Row>, +a: Nat, +pa: Tile, +tx: Nat, +ty: Nat) -> +List<Row>:
+  match hit:
+    case None{}:
+      rs
+    case Some{Spot{+b, +q}}:
+      toggle_go(own_tile(q, tx, ty) && has_nat(row_at(rs, a), b),
+        Bool.not(Nat.is_eq(a, b)) && (has_power(block_of(q)) &&
+          ((laser(pa, q) || (is_node(block_of(q)) && laser(q, pa))) &&
+          ((Bool.not(is_node(block_of(q))) || (Nat.is_lt(rlen(row_at(rs, b)), 10n) || has_nat(row_at(rs, b), a))) &&
+          Nat.is_lt(rlen(row_at(rs, a)), 10n)))),
+        rs, a, b)
+
+def clear(olds: +List<Nat>, +rs: +List<Row>, +a: Nat) -> +List<Row>:
+  match olds:
+    case Nil{}:
+      rs
+    case Con{o, rest}:
+      clear(rest, unlink(rs, a, o), a)
+
+def node_links(ks: +List<Game.Link>, +places: +List<Tile>, +rs: +List<Row>, +a: Nat, +pa: Tile) -> +List<Row>:
+  match ks:
+    case Nil{}:
+      rs
+    case Con{Game.Link{+tx, +ty}, rest}:
+      node_links(rest, places, relink(find(places, 0n, tx, ty), rs, a, pa, tx, ty), a, pa)
+
+def node_of(t: Tile) -> Maybe<&2, +List<Game.Link>>:
+  match t:
+    case Tile{Node{}, x, y, rot, item, to, links}:
+      Some{links}
+    case o:
+      None{}
+
+def wire_one(ks: Maybe<&2, +List<Game.Link>>, +places: +List<Tile>, +rs: +List<Row>, +k: Nat, +t: Tile) ->
+    +List<Row>:
+  match ks:
+    case None{}:
+      rs
+    case Some{links}:
+      node_links(links, places, clear(row_at(rs, k), rs, k), k, t)
+
+# The nodes' configurations, applied in placement order. A node's
+# configuration first drops the links other nodes made to it.
+def wire(ps: +List<Tile>, +k: Nat, +places: +List<Tile>, +rs: +List<Row>) -> +List<Row>:
+  match ps:
+    case Nil{}:
+      rs
+    case Con{+t, rest}:
+      wire(rest, 1n+k, places, wire_one(node_of(t), places, rs, k, t))
+
+def no_rows(ps: +List<Tile>) -> +List<Row>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{t, rest}:
+      Row{Nil{}} <> no_rows(rest)
+
+# A node and anything it touches share power; two users that touch don't.
+def is_side(m: Maybe<&2, Game.Rot>) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{d}:
+      True{}
+
+def near_power(+p: Tile, +q: Tile) -> Bool:
+  is_side(touching(p, q)) && (has_power(block_of(p)) && (has_power(block_of(q)) &&
+    (is_node(block_of(p)) || is_node(block_of(q)))))
+
+def any_on(ps: +List<Tile>, on: +List<Bool>, +k: Nat, +pi: Tile, +mine: +List<Nat>) -> Bool:
+  match ps on:
+    case Con{pj, rest} Con{o, os}:
+      (o && (has_nat(mine, k) || near_power(pi, pj))) || any_on(rest, os, 1n+k, pi, mine)
+    case _ _:
+      False{}
+
+def round(ps: +List<Tile>, old: +List<Bool>, +k: Nat, +places: +List<Tile>, +on: +List<Bool>, +rs: +List<Row>) ->
+    +List<Bool>:
+  match ps old:
+    case Con{+p, rest} Con{o, os}:
+      (o || any_on(places, on, 0n, p, row_at(rs, k))) <> round(rest, os, 1n+k, places, on, rs)
+    case _ _:
+      Nil{}
+
+def spread(fuel: Nat, +places: +List<Tile>, +rs: +List<Row>, +on: +List<Bool>) -> +List<Bool>:
+  match fuel:
+    case 0n:
+      on
+    case 1n+f:
+      spread(f, places, rs, round(places, on, 0n, places, on, rs))
+
+def members(ps: +List<Tile>) -> Nat:
+  match ps:
+    case Nil{}:
+      0n
+    case Con{t, rest}:
+      Nat.add(M.ones(has_power(block_of(t))), members(rest))
+
+# The grid's own link needs a free slot on its node.
+def lit_first(ps: +List<Tile>, +k: Nat, +nodes: +List<Nat>, +own: +List<Nat>, +rs: +List<Row>) -> +List<Bool>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{t, rest}:
+      ((has_nat(nodes, k) && Nat.is_lt(rlen(row_at(rs, k)), 10n)) || has_nat(own, k)) <>
+        lit_first(rest, 1n+k, nodes, own, rs)
+
+# Which buildings have power.
+def power(+places: +List<Tile>, nodes: +List<Nat>, own: +List<Nat>) -> +List<Bool>:
+  +rs = wire(places, 0n, places, no_rows(places))
+  spread(members(places), places, rs, lit_first(places, 0n, nodes, own, rs))
+
+# ---- From the site to the machine ----
+
+def belt_facing(t: Maybe<&2, Tile>, rot: Game.Rot) -> Bool:
+  match t:
+    case None{}:
+      False{}
+    case Some{Tile{b, x, y, r, item, to, links}}:
+      is_belt(b) && P.same_rot(r, rot)
+
+def tile_at(places: +List<Tile>, i: Maybe<&2, Nat>) -> Maybe<&2, Tile>:
+  match i:
+    case None{}:
+      None{}
+    case Some{k}:
+      List.get(&2, Tile, places, k)
+
+def track(speed: U32, armored: Bool, +rot: Game.Rot, +front: Maybe<&2, Nat>, places: +List<Tile>) -> Part:
+  Track{speed, armored, rot, front, belt_facing(tile_at(places, front), rot)}
+
+# Float adds 1f / 40f to the progress each tick; Nominal counts 40 ticks.
+def oven(t: M.Timing, on: Bool, ws: +List<Way>) -> Part:
+  match t:
+    case M.Float{}:
+      Oven{on, 13421773, M.one(), ws}
+    case M.Nominal{}:
+      Oven{on, 1, 40, ws}
+
+# Float: a tick and 60f / 11f in units of 2^-21, both exact. Nominal: 11 moves in 60 ticks.
+def lifter(t: M.Timing, item: Maybe<&2, M.Item>) -> Part:
+  match t:
+    case M.Float{}:
+      Lifter{item, 2097152, 11439011}
+    case M.Nominal{}:
+      Lifter{item, 11, 60}
+
+def part_of(b: Block, +rot: Game.Rot, item: Maybe<&2, M.Item>, +t: Tile, timing: M.Timing, +places: +List<Tile>,
+  +i: Nat, on: Bool, +ws: +List<Way>) -> Part:
+  match b:
+    case Smelter{}:
+      oven(timing, on, ws)
+    case Conveyor{}:
+      track(18790482, False{}, rot, pick4(four(ws), rot), places)
+    case Titanium{}:
+      track(43003360, False{}, rot, pick4(four(ws), rot), places)
+    case Armored{}:
+      track(43003360, True{}, rot, pick4(four(ws), rot), places)
+    case Junction{}:
+      Cross{four(ws)}
+    case Bridge{}:
+      Span{False{}, on, link_way(places, t), open_sides(places, i), ws}
+    case Phase{}:
+      Span{True{}, on, link_way(places, t), open_sides(places, i), ws}
+    case Sorter{}:
+      Gate{Sort{}, item, four(ws)}
+    case Inverted{}:
+      Gate{Invert{}, item, four(ws)}
+    case Overflow{}:
+      Gate{Over{}, item, four(ws)}
+    case Underflow{}:
+      Gate{Under{}, item, four(ws)}
+    case Router{}:
+      Hub{ws}
+    case Distributor{}:
+      Hub{ws}
+    case Unloader{}:
+      lifter(timing, item)
+    case Void{}:
+      Sink{}
+    case o:
+      Fixed{}
+
+def rot_of(t: Tile) -> Game.Rot:
+  match t:
+    case Tile{b, x, y, rot, item, to, links}:
+      rot
+
+def set_of(t: Tile) -> Maybe<&2, M.Item>:
+  match t:
+    case Tile{b, x, y, rot, item, to, links}:
+      item
+
+def bool_at(bs: +List<Bool>, k: Nat) -> Bool:
+  match bs:
+    case Nil{}:
+      False{}
+    case Con{b, rest}:
+      match k:
+        case 0n:
+          b
+        case 1n+p:
+          bool_at(rest, p)
+
+def parts(ps: +List<Tile>, +k: Nat, +places: +List<Tile>, +timing: M.Timing, +on: +List<Bool>, +orders: +List<Row>) ->
+    +List<Part>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{+t, rest}:
+      part_of(block_of(t), rot_of(t), set_of(t), t, timing, places, k, bool_at(on, k),
+        permute(row_at(orders, k), near(places, 0n, t))) <> parts(rest, 1n+k, places, timing, on, orders)
+
+def partners(ws: +List<Way>, +used: +List<Nat>) -> +List<Partner>:
+  match ws:
+    case Nil{}:
+      Nil{}
+    case Con{Way{to, dir}, rest}:
+      Partner{to, dir, P.head0(used)} <> partners(rest, P.tail0(used))
+
+# A sorter or gate keeps its turns in the bits of its rotation.
+def flips_of(rot: Game.Rot) -> Cell:
+  match rot:
+    case Game.East{}:
+      Flips{False{}, False{}, False{}, False{}}
+    case Game.North{}:
+      Flips{True{}, False{}, False{}, False{}}
+    case Game.West{}:
+      Flips{False{}, True{}, False{}, False{}}
+    case Game.South{}:
+      Flips{True{}, True{}, False{}, False{}}
+
+def fresh(b: Block, rot: Game.Rot, ws: +List<Way>, used: +List<Nat>) -> Cell:
+  match b:
+    case Smelter{}:
+      Smelt{0n, 0n, 0n, 0, 0n}
+    case Conveyor{}:
+      Belt{M.Empty{}, M.one(), 0n}
+    case Titanium{}:
+      Belt{M.Empty{}, M.one(), 0n}
+    case Armored{}:
+      Belt{M.Empty{}, M.one(), 0n}
+    case Junction{}:
+      Lanes{True{}, Nil{}, Nil{}, Nil{}, Nil{}}
+    case Bridge{}:
+      Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}}
+    case Phase{}:
+      Stock{0n, 0n, 0n, M.Sand{}, 0n, Nil{}, 0n, False{}}
+    case Sorter{}:
+      flips_of(rot)
+    case Inverted{}:
+      flips_of(rot)
+    case Overflow{}:
+      flips_of(rot)
+    case Underflow{}:
+      flips_of(rot)
+    case Router{}:
+      Held{None{}, 0n, False{}, 0n, 0n, 0n, 0n}
+    case Distributor{}:
+      Held{None{}, 0n, False{}, 0n, 0n, 0n, 0n}
+    case Unloader{}:
+      Lift{0, M.Silicon{}, partners(ws, used)}
+    case o:
+      Still{}
+
+def cells(ps: +List<Tile>, +k: Nat, +places: +List<Tile>, +orders: +List<Row>, +used: +List<Row>) -> +List<Cell>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{+t, rest}:
+      fresh(block_of(t), rot_of(t), permute(row_at(orders, k), near(places, 0n, t)), row_at(used, k)) <>
+        cells(rest, 1n+k, places, orders, used)
+
+def cons_nat(yes: Bool, k: Nat, ks: +List<Nat>) -> +List<Nat>:
+  match yes:
+    case True{}:
+      k <> ks
+    case False{}:
+      ks
+
+# The update order starts as the placement order of the blocks that update.
+def order(ps: +List<Tile>, +k: Nat) -> +List<Nat>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{t, rest}:
+      cons_nat(updates(block_of(t)), k, order(rest, 1n+k))
+
+def zeros(feeds: +List<Feed>) -> +List<Nat>:
+  match feeds:
+    case Nil{}:
+      Nil{}
+    case Con{f, rest}:
+      0n <> zeros(rest)
+
+def overlap(p: Tile, q: Tile) -> Bool:
+  match p:
+    case Tile{+pb, +px, +py, pr, pi, pt, pl}:
+      match q:
+        case Tile{+qb, +qx, +qy, qr, qi, qt, ql}:
+          (Nat.is_lt(px, Nat.add(qx, size(qb))) && Nat.is_lt(qx, Nat.add(px, size(pb)))) &&
+            (Nat.is_lt(py, Nat.add(qy, size(qb))) && Nat.is_lt(qy, Nat.add(py, size(pb))))
+
+def clear_of(qs: +List<Tile>, +p: Tile) -> Bool:
+  match qs:
+    case Nil{}:
+      True{}
+    case Con{q, rest}:
+      Bool.not(overlap(p, q)) && clear_of(rest, p)
+
+def apart(ps: +List<Tile>) -> Bool:
+  match ps:
+    case Nil{}:
+      True{}
+    case Con{p, +rest}:
+      clear_of(rest, p) && apart(rest)
+
+# Plastanium conveyors and mass drivers are not modelled yet.
+def modelled(b: Block) -> Bool:
+  match b:
+    case Plastanium{}:
+      False{}
+    case Driver{}:
+      False{}
+    case Void{}:
+      False{}
+    case o:
+      True{}
+
+def all_modelled(ts: +List<Tile>) -> Bool:
+  match ts:
+    case Nil{}:
+      True{}
+    case Con{t, rest}:
+      modelled(block_of(t)) && all_modelled(rest)
+
+def tiles_of(d: Design) -> +List<Tile>:
+  match d:
+    case Design{Layout{w, h, tiles}, inlets, outlets, grid}:
+      tiles
+
+def places_of(s: Site) -> +List<Tile>:
+  match s:
+    case Site{places, feeds, nodes, own}:
+      places
+
+# No two blocks of the site overlap, and every block of the print is modelled.
+def placed(+d: Design) -> Bool:
+  all_modelled(tiles_of(d)) && apart(places_of(site(d)))
+
+def plant_of(s: Site, timing: M.Timing, luck: Luck) -> Plant:
+  match s:
+    case Site{+places, feeds, nodes, own}:
+      match luck:
+        case Luck{orders, used}:
+          Plant{parts(places, 0n, places, timing, power(places, nodes, own), orders), feeds}
+
+def compile(j: Job) -> Plant:
+  match j:
+    case Job{d, t, luck}:
+      plant_of(site(d), t, luck)
+
+def start(s: Site, luck: Luck, fault: Bool) -> State:
+  match s:
+    case Site{+places, feeds, nodes, own}:
+      match luck:
+        case Luck{orders, used}:
+          State{cells(places, 0n, places, orders, used), order(places, 0n), zeros(feeds), 0n, False{}, fault}
+
+def design_of(j: Job) -> Design:
+  match j:
+    case Job{d, t, luck}:
+      d
+
+def luck_of(j: Job) -> Luck:
+  match j:
+    case Job{d, t, luck}:
+      luck
+
+# A design that can't be placed faults from the start; every other rule is
+# legal's, checked apart from the ticks.
+def init(+j: Job) -> Live:
+  Live{compile(j), start(site(design_of(j)), luck_of(j), Bool.not(placed(design_of(j))))}
+
+def after(m: Plant, r: After) -> Live:
+  match r:
+    case After{s, report}:
+      Live{m, s}
+
+def step(x: Live) -> Live:
+  match x:
+    case Live{+m, s}:
+      after(m, tick(m, s))
+
+def report_of(r: After) -> M.Report:
+  match r:
+    case After{s, report}:
+      report
+
+# What the coming tick delivers and takes.
+def report(x: Live) -> M.Report:
+  match x:
+    case Live{+m, s}:
+      report_of(tick(m, s))
+
+def silicon(x: Live) -> Nat:
+  M.silicon_in(report(x))
+
+def coal(x: Live) -> Nat:
+  M.coal_in(report(x))
+
+def sand(x: Live) -> Nat:
+  M.sand_in(report(x))
+
+# Placement order of the neighbours and counters at zero.
+def no_luck() -> Luck:
+  Luck{Nil{}, Nil{}}
+
+def job(+d: Design) -> Job:
+  Job{d, M.Nominal{}, no_luck()}
+
+def serves(+j: Job, q: Rate.Request, +n: Nat) -> Type:
+  Service.serves(~Live, ~step, ~silicon, ~coal, ~sand, q, init(j), n)
+
+def tally(m: Plant, r: After) -> Service.Tally<Live>:
+  match r:
+    case After{s, M.Report{a, b, c}}:
+      Service.Tally{a, b, c, Live{m, s}}
+
+# One tick with its counts, computed once.
+def beat(x: Live) -> Service.Tally<Live>:
+  match x:
+    case Live{+m, s}:
+      tally(m, tick(m, s))
