@@ -42,22 +42,22 @@ def one_fed(+coal: R.Rate, +sand: R.Rate) -> B.Design:
     [P.Outlet{3n, 0n, Game.East{}}],
     [Game.Link{3n, 1n}]}
 
-# p_k2_6x2
+# p_k2_cost127
 def two() -> B.Layout:
-  B.Layout{6n, 2n, [
+  B.Layout{2n, 6n, [
       B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Titanium{}, 2n, 0n, Game.South{}, None{}, None{}, []},
-      B.Tile{B.Node{}, 3n, 0n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}]},
-      B.Tile{B.Smelter{}, 4n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Sorter{}, 2n, 1n, Game.East{}, Some{M.Sand{}}, None{}, []},
-      B.Tile{B.Inverted{}, 3n, 1n, Game.East{}, Some{M.Sand{}}, None{}, []}]}
+      B.Tile{B.Smelter{}, 0n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 0n, 2n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Conveyor{}, 1n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Inverted{}, 0n, 3n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Node{}, 1n, 3n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}]}]}
 
 def two_fed(+coal: R.Rate, +sand: R.Rate) -> B.Design:
   B.Design{two(),
-    [P.Inlet{2n, 1n, Game.North{}, M.Coal{}, coal},
-     P.Inlet{3n, 1n, Game.North{}, M.Sand{}, sand}],
-    [P.Outlet{2n, 0n, Game.South{}}],
-    [Game.Link{3n, 0n}]}
+    [P.Inlet{0n, 2n, Game.West{}, M.Coal{}, coal},
+     P.Inlet{0n, 3n, Game.West{}, M.Sand{}, sand}],
+    [P.Outlet{1n, 2n, Game.East{}}],
+    [Game.Link{1n, 3n}]}
 
 # p_k3_6x3
 def three() -> B.Layout:
@@ -429,7 +429,7 @@ def cost_at(k: Nat) -> Nat:
     case 1n:
       66n
     case 2n:
-      129n
+      127n
     case 3n:
       192n
     case 4n:

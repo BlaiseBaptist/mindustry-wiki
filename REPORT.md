@@ -1,9 +1,9 @@
-FINISHED: Final.Serves for the ten prints, from Law.runs and Law.keeps of each print alone
+INTERIM: k = 2 is now the 2x6 for 127 (p_k2_cost127); making rows easy to swap is under way
 
 New: model/Table.bend, tests/model/table.bend. Base: t3/bend-laws-snapshot at 0052dea.
 Taken unchanged from claude/bend-placing at adc1bfa, because Table.bend imports it: model/BlockPlace.bend.
-Prints: 4x2, k2-6x2, k3-6x3, k4-6x4, k5-7x4, k6-7x5, k7-8x5, k8-9x5, k9-9x6, k10-10x6, tile for tile those of
-tests/model/law.bend (proved there by {==} for every q and n). For k = 2, 6x2 (cost 129) was taken over 4x3 (130).
+Prints: 4x2, k2-cost127, k3-6x3, k4-6x4, k5-7x4, k6-7x5, k7-8x5, k8-9x5, k9-9x6, k10-10x6, tile for tile those of
+tests/model/law.bend (proved there by {==} for every q and n). k = 2 was k2-6x2 (cost 129) before.
 
 ## Signatures (model/Table.bend; F = Final, L = Law, X = this file)
     def design(k: Nat, +q: R.Request, +n: Nat) -> B.Design   # rates: L.use of one copy's share
@@ -20,7 +20,7 @@ tests/model/law.bend (proved there by {==} for every q and n). For k = 2, 6x2 (c
 - numbers: area, cost and powered of design(k, q, n), with the functions of Final.bend:
       k        1   2    3    4    5    6    7    8    9    10
       area     8   12   18   24   28   35   40   45   54   60
-      cost     66  129  192  335  442  504  667  804  990  999
+      cost     66  127  192  335  442  504  667  804  990  999
       powered  1   2    3    4    5    6    7    8    9    10
 - legal: if F.Wants(q), Supply.Fits(q) and F.Enough(q, n * k), then L.legal(design(k, q, n), M.split(q, n - 1)).
   No request is an exception. n = 0 can't meet Enough.
