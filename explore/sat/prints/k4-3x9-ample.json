@@ -1,0 +1,182 @@
+{
+ "name": "old blocks, k4-3x9-ample",
+ "tiles": [
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 5,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 7,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 2,
+   "y": 3,
+   "rot": 2
+  },
+  {
+   "block": "power-node",
+   "x": 1,
+   "y": 4,
+   "rot": 0,
+   "links": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     7
+    ]
+   ]
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 1,
+   "y": 5,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 2,
+   "y": 4,
+   "rot": 1
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 1,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 4,
+   "rot": 3
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 2,
+   "y": 7,
+   "rot": 2
+  },
+  {
+   "block": "conveyor",
+   "x": 2,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 6,
+   "rot": 2
+  },
+  {
+   "block": "conveyor",
+   "x": 2,
+   "y": 8,
+   "rot": 2
+  }
+ ],
+ "inlets": [
+  {
+   "item": "sand",
+   "x": 0,
+   "y": 0,
+   "from": "south",
+   "rate": 5
+  },
+  {
+   "item": "coal",
+   "x": 0,
+   "y": 1,
+   "from": "west",
+   "rate": 5
+  },
+  {
+   "item": "sand",
+   "x": 2,
+   "y": 3,
+   "from": "east",
+   "rate": 10
+  },
+  {
+   "item": "coal",
+   "x": 0,
+   "y": 4,
+   "from": "west",
+   "rate": 5
+  },
+  {
+   "item": "coal",
+   "x": 2,
+   "y": 4,
+   "from": "east",
+   "rate": 10
+  },
+  {
+   "item": "sand",
+   "x": 0,
+   "y": 5,
+   "from": "west",
+   "rate": 5
+  },
+  {
+   "item": "coal",
+   "x": 2,
+   "y": 7,
+   "from": "east",
+   "rate": 10
+  },
+  {
+   "item": "sand",
+   "x": 2,
+   "y": 8,
+   "from": "east",
+   "rate": 5
+  }
+ ],
+ "outlets": [
+  {
+   "x": 2,
+   "y": 2,
+   "side": "east"
+  },
+  {
+   "x": 0,
+   "y": 6,
+   "side": "west"
+  }
+ ],
+ "nodes": [
+  [
+   1,
+   4
+  ]
+ ],
+ "want": 6.0
+}

@@ -1,0 +1,190 @@
+{
+ "name": "old blocks, k4-2x14-exact",
+ "tiles": [
+  {
+   "block": "conveyor",
+   "x": 1,
+   "y": 13,
+   "rot": 3
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 13,
+   "rot": 3
+  },
+  {
+   "block": "conveyor",
+   "x": 1,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 1,
+   "y": 7,
+   "rot": 1
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 0,
+   "y": 7,
+   "rot": 1
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 1,
+   "y": 6,
+   "rot": 3
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 0,
+   "y": 6,
+   "rot": 3
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 3,
+   "rot": 2
+  },
+  {
+   "block": "conveyor",
+   "x": 1,
+   "y": 0,
+   "rot": 1
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 0,
+   "rot": 1
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 4,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 8,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 11,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 1,
+   "y": 3,
+   "rot": 0,
+   "links": [
+    [
+     0,
+     10
+    ]
+   ]
+  },
+  {
+   "block": "power-node",
+   "x": 0,
+   "y": 10,
+   "rot": 0,
+   "links": [
+    [
+     1,
+     3
+    ]
+   ]
+  }
+ ],
+ "inlets": [
+  {
+   "item": "sand",
+   "x": 0,
+   "y": 0,
+   "from": "south",
+   "rate": 3
+  },
+  {
+   "item": "coal",
+   "x": 1,
+   "y": 0,
+   "from": "south",
+   "rate": 1.5
+  },
+  {
+   "item": "sand",
+   "x": 0,
+   "y": 6,
+   "from": "west",
+   "rate": 3
+  },
+  {
+   "item": "coal",
+   "x": 1,
+   "y": 6,
+   "from": "east",
+   "rate": 1.5
+  },
+  {
+   "item": "sand",
+   "x": 0,
+   "y": 7,
+   "from": "west",
+   "rate": 3
+  },
+  {
+   "item": "coal",
+   "x": 1,
+   "y": 7,
+   "from": "east",
+   "rate": 1.5
+  },
+  {
+   "item": "sand",
+   "x": 0,
+   "y": 13,
+   "from": "north",
+   "rate": 3
+  },
+  {
+   "item": "coal",
+   "x": 1,
+   "y": 13,
+   "from": "north",
+   "rate": 1.5
+  }
+ ],
+ "outlets": [
+  {
+   "x": 1,
+   "y": 10,
+   "side": "east"
+  },
+  {
+   "x": 0,
+   "y": 3,
+   "side": "west"
+  }
+ ],
+ "nodes": [
+  [
+   1,
+   3
+  ]
+ ],
+ "want": 6.0
+}

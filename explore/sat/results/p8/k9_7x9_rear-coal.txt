@@ -1,0 +1,2 @@
+# k=9 7x9 rules=rear,coal stopped, 1 solutions up to symmetry (1 models)
+<v<v<v</ssssss>/SsSsSsv/>ssvss</>SsvSsN/>ssvssv/>SsvSs</>ssvssv/>SsvSs<

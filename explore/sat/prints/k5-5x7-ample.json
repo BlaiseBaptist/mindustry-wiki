@@ -1,0 +1,230 @@
+{
+ "name": "old blocks, k5-5x7-ample",
+ "tiles": [
+  {
+   "block": "titanium-conveyor",
+   "x": 4,
+   "y": 4,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 1,
+   "y": 6,
+   "rot": 3
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 4,
+   "y": 0,
+   "rot": 1
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 2,
+   "y": 4,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 1,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 3,
+   "y": 0,
+   "rot": 3
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 4,
+   "y": 6,
+   "rot": 2
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 1,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 4,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 3,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 4,
+   "y": 3,
+   "rot": 3
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 6,
+   "rot": 3
+  },
+  {
+   "block": "conveyor",
+   "x": 4,
+   "y": 5,
+   "rot": 2
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 0,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 2,
+   "y": 5,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 3,
+   "y": 4,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 3,
+   "y": 3,
+   "rot": 0,
+   "links": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     2,
+     5
+    ]
+   ]
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 0,
+   "y": 3,
+   "rot": 0
+  }
+ ],
+ "inlets": [
+  {
+   "item": "sand",
+   "x": 0,
+   "y": 0,
+   "from": "west",
+   "rate": 10
+  },
+  {
+   "item": "coal",
+   "x": 0,
+   "y": 1,
+   "from": "west",
+   "rate": 10
+  },
+  {
+   "item": "coal",
+   "x": 4,
+   "y": 0,
+   "from": "east",
+   "rate": 10
+  },
+  {
+   "item": "sand",
+   "x": 4,
+   "y": 3,
+   "from": "east",
+   "rate": 10
+  },
+  {
+   "item": "coal",
+   "x": 0,
+   "y": 2,
+   "from": "west",
+   "rate": 5
+  },
+  {
+   "item": "sand",
+   "x": 0,
+   "y": 3,
+   "from": "west",
+   "rate": 10
+  },
+  {
+   "item": "coal",
+   "x": 0,
+   "y": 6,
+   "from": "north",
+   "rate": 5
+  },
+  {
+   "item": "sand",
+   "x": 1,
+   "y": 6,
+   "from": "north",
+   "rate": 5
+  },
+  {
+   "item": "coal",
+   "x": 4,
+   "y": 5,
+   "from": "east",
+   "rate": 5
+  },
+  {
+   "item": "sand",
+   "x": 4,
+   "y": 6,
+   "from": "north",
+   "rate": 10
+  }
+ ],
+ "outlets": [
+  {
+   "x": 4,
+   "y": 4,
+   "side": "east"
+  },
+  {
+   "x": 3,
+   "y": 0,
+   "side": "south"
+  }
+ ],
+ "nodes": [
+  [
+   3,
+   3
+  ]
+ ],
+ "want": 7.5
+}
