@@ -307,6 +307,8 @@ two smelters, so for k >= 3 the three ports are joined in one group on the
 edge. Such a group touches at most three smelters, and when it touches three
 they do not tile a box with it:
 
+**Note on the search column:** This search assumes that an unloader takes only from smelters, that an inlet up to 11/s is never a bridge end, and that an inlet above 11/s is always a phase conveyor end. Law.works allows all three, so 'none' here does not cover every legal print.
+
 | k | Bend | search                                   | best print (coordinator) | least area |
 |---|------|------------------------------------------|--------------------------|------------|
 | 1 | 8    | 4x2 passes                               | 4x2 = 8                  | 8, exact   |
