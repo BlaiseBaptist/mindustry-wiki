@@ -1,4 +1,4 @@
-INTERIM: the 6x4 for four smelters without an unloader (cost 277, model/SixByFour.bend). Branch claude/bend-more.
+PAUSED: the 6x4 for four smelters without an unloader (cost 277, model/SixByFour.bend). Branch claude/bend-more.
 The goal is NOT reached: neither Behind.Steady nor Runs(4, q) is proved for this print. Stopped on request; k = 5 not begun.
 
 ## Proved in Bend for the 6x4, no assumption left open unless named here
@@ -20,7 +20,11 @@ claude/bend-keep's row_run. Steps and traps: explore/more/SIXBYFOUR.md. Not begu
 It keeps up in 13,986 runs (any request, close rates above the use, both timings, all orders), at most 1,225 smelter-ticks behind;
 the machine equals the compiled B.step on it for 72,000 ticks.
 
-The verdict of every .bend file is still being taken.
+## Verdicts of the files
+- --verdict seen to pass: SixByFour, Plant, Coal, Sand, Half, Calm. SixByFourBelts and SixByFourState were changed a little after
+  their last --verdict; since then only the plain check of these two passed. SixByFourOrder has had only the plain check.
+- A run of --verdict over all 119 .bend files was stopped at 39. 36 passed. Not: LAWS.bend (8 TODOs), Serving.bend (1 TODO),
+  explore/fable-floor/small/hand.bend (its imports are not there). None is of this task. The other 80 were not run again.
 
 # The task before: the prints with unloaders, 6x4 and 7x4. Runs is NOT proved for them.
 ## Proved in Bend: model/FourUp.bend (--verdict prints ALL PROOFS CHECK, 15 s)
