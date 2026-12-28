@@ -7,13 +7,13 @@
   "width": 9,
   "height": 5,
   "area": 45,
-  "cost": 823,
+  "cost": 804,
   "drawing": [
-   "FFUPGG3HH",
-   "FFEEGGUHH",
-   "bbEEUDDUZ",
+   "FFUPGG^HH",
+   "FFEEGGNHH",
+   "RXEEUDDU3",
    "AAUBBDDCC",
-   "AANBB6PCC"
+   "AAsBB2PCC"
   ],
   "ports": [
    {
@@ -40,40 +40,11 @@
    "rot": 0
   },
   {
-   "block": "power-node",
+   "block": "unloader",
    "x": 11,
    "y": 9,
    "rot": 0,
-   "links": [
-    [
-     16,
-     9
-    ],
-    [
-     14,
-     10
-    ],
-    [
-     11,
-     11
-    ],
-    [
-     9,
-     12
-    ],
-    [
-     13,
-     12
-    ],
-    [
-     16,
-     12
-    ],
-    [
-     8,
-     14
-    ]
-   ]
+   "item": "sand"
   },
   {
    "block": "silicon-smelter",
@@ -82,11 +53,11 @@
    "rot": 0
   },
   {
-   "block": "inverted-sorter",
+   "block": "sorter",
    "x": 14,
    "y": 9,
    "rot": 0,
-   "item": "silicon"
+   "item": "sand"
   },
   {
    "block": "phase-conveyor",
@@ -113,20 +84,16 @@
    "rot": 0
   },
   {
-   "block": "bridge-conveyor",
+   "block": "router",
    "x": 9,
    "y": 11,
    "rot": 0
   },
   {
-   "block": "bridge-conveyor",
+   "block": "junction",
    "x": 10,
    "y": 11,
-   "rot": 0,
-   "to": [
-    9,
-    11
-   ]
+   "rot": 0
   },
   {
    "block": "silicon-smelter",
@@ -150,7 +117,8 @@
    "block": "sorter",
    "x": 17,
    "y": 11,
-   "rot": 0
+   "rot": 0,
+   "item": "silicon"
   },
   {
    "block": "silicon-smelter",
@@ -165,10 +133,36 @@
    "rot": 0
   },
   {
-   "block": "unloader",
+   "block": "power-node",
    "x": 15,
    "y": 12,
-   "rot": 0
+   "rot": 0,
+   "links": [
+    [
+     9,
+     9
+    ],
+    [
+     12,
+     9
+    ],
+    [
+     16,
+     9
+    ],
+    [
+     11,
+     11
+    ],
+    [
+     9,
+     12
+    ],
+    [
+     14,
+     16
+    ]
+   ]
   },
   {
    "block": "silicon-smelter",
@@ -189,11 +183,10 @@
    "rot": 0
   },
   {
-   "block": "sorter",
+   "block": "titanium-conveyor",
    "x": 15,
    "y": 13,
-   "rot": 0,
-   "item": "silicon"
+   "rot": 1
   },
   {
    "block": "phase-conveyor",
@@ -282,8 +275,8 @@
   },
   {
    "block": "power-node",
-   "x": 8,
-   "y": 14,
+   "x": 14,
+   "y": 16,
    "rot": 0,
    "outside": true,
    "links": [
@@ -292,36 +285,36 @@
      16
     ],
     [
-     11,
-     9
+     15,
+     12
     ],
     [
-     7,
-     9
+     19,
+     13
     ]
    ]
   },
   {
    "block": "power-node",
-   "x": 7,
-   "y": 9,
+   "x": 19,
+   "y": 13,
    "rot": 0,
    "outside": true,
    "links": [
     [
-     8,
-     14
+     14,
+     16
     ],
     [
-     12,
-     7
+     18,
+     8
     ]
    ]
   },
   {
    "block": "power-node",
-   "x": 12,
-   "y": 7,
+   "x": 18,
+   "y": 8,
    "rot": 0,
    "outside": true,
    "links": [
@@ -330,8 +323,8 @@
      6
     ],
     [
-     7,
-     9
+     19,
+     13
     ]
    ]
   }
@@ -397,20 +390,20 @@
  ],
  "nodes": [
   [
-   8,
-   14
+   14,
+   16
   ],
   [
-   7,
-   9
+   19,
+   13
   ],
   [
-   12,
-   7
+   18,
+   8
   ],
   [
-   11,
-   9
+   15,
+   12
   ]
  ],
  "want": 12.0
