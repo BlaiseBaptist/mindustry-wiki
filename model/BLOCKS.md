@@ -100,7 +100,8 @@ blocks. (A counter also wraps to 0 at 2^31-1. That takes over a year and is left
 - Runs if powered with at least 1 coal, 2 sand and at most 9 silicon: `progress += 0.025f`. If any is missing it
   stands still and keeps its progress.
 - At `progress >= 1`: takes 1 coal and 2 sand, offers the silicon to its neighbors in turn (else keeps it), then
-  `progress %= 1`. This takes 40 ticks, except that rounding costs about one tick in 2.8 million.
+  `progress %= 1`. This takes 40 ticks, except that rounding costs about one tick in 2.8 million. So smelters
+  drift against feeds and unloaders, and a print can first pause after days (see REPORT.md).
 - Then, if the clock is at least 5 past the last time: offers one silicon from its store in turn, and notes the
   time even if there was none.
 - It hands silicon to **whatever accepts it**: a router that feeds it, a passing belt, a junction.

@@ -187,7 +187,8 @@ fn orders(f: &str, p: &Print, o: &Options, seconds: u64, ticks: u64, limit: u64,
                     }
                 } else {
                     let r = p.measure_world(&site, &notes, w, o, seconds);
-                    (r.status, r.rate)
+                    // A print that runs at full speed for ever never pauses.
+                    (if r.status == "ok" && !r.pauses.is_empty() { "ok, but smelters paused" } else { r.status }, r.rate)
                 };
                 let mut seen = seen.lock().unwrap();
                 let e = seen.entry(status.into()).or_insert((0, n, rate));
