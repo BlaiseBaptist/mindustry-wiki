@@ -2182,3 +2182,1519 @@ def c_pass(+h: Here, +n: Nat, +w: B.Work, +v: B.Work, +i: SideWent(h, n, w), l: 
   (near, land) = l1
   c_pass_on(h, n, w, v, i, y, near, land)
 
+
+# ---- The update list after a visit ----
+
+def wake_same(b: Bool, +xs: +List<Nat>, +i: Nat, +k: Nat, +ne: {Or.one(i, k) == 0n : Nat}) -> {Or.tally(M.wake(b, i, xs), k) == Or.tally(xs, k) : Nat}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      Equal.trans(Nat, Or.tally(M.wake(True{}, i, xs), k), Nat.add(Or.tally(xs, k), Or.one(i, k)), Or.tally(xs, k), Or.count_wake(xs, i, k),
+        (%Equal.sym(Nat, Or.one(i, k), 0n, ne) : {Nat.add(Or.tally(xs, k), _) == Or.tally(xs, k) : Nat}
+          A.add_zero(Or.tally(xs, k))))
+
+def wake_more(b: Bool, +xs: +List<Nat>, +i: Nat, +ne: {Or.one(i, i) == 1n : Nat}) -> {Or.tally(M.wake(b, i, xs), i) == Nat.add(Or.tally(xs, i), M.ones(b)) : Nat}:
+  match b:
+    case False{}:
+      Equal.sym(Nat, Nat.add(Or.tally(xs, i), 0n), Or.tally(xs, i), A.add_zero(Or.tally(xs, i)))
+    case True{}:
+      %ne : {Or.tally(M.wake(True{}, i, xs), i) == Nat.add(Or.tally(xs, i), _) : Nat}
+      Or.count_wake(xs, i, i)
+
+def wake_len(b: Bool, +xs: +List<Nat>, +i: Nat) -> {M.len(M.wake(b, i, xs)) == Nat.add(M.len(xs), M.ones(b)) : Nat}:
+  match b:
+    case False{}:
+      Equal.sym(Nat, Nat.add(M.len(xs), 0n), M.len(xs), A.add_zero(M.len(xs)))
+    case True{}:
+      Equal.trans(Nat, M.len(M.wake(True{}, i, xs)), 1n+M.len(xs), Nat.add(M.len(xs), 1n), Or.len_wake(xs, i), plus_one(M.len(xs)))
+
+def wake_all(b: Bool, +xs: +List<Nat>, +i: Nat, +a: Or.All(~known, xs), +g: M.Yes(known(i))) -> Or.All(~known, M.wake(b, i, xs)):
+  match b:
+    case False{}:
+      a
+    case True{}:
+      Or.all_wake(~known, xs, i, a, g)
+
+def awake_8(+n: Nat, +z: Z, +rest: +List<Nat>, +s: Strip, +o: Ord(1n+n, z, Con{8n, rest}), +nn: T.Le(nods(s_nap(s)), 0n)) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), s, z_sand(z), z_out(z), z_side(z), z_n11(z), z_n12(z), Con{8n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, rest):
+  (ord_da(1n+n, z, Con{8n, rest}, o), (ord_qa(1n+n, z, Con{8n, rest}, o), (ord_db(1n+n, z, Con{8n, rest}, o), (ord_qb(1n+n, z, Con{8n, rest}, o), (ord_dc(1n+n, z, Con{8n, rest}, o), (ord_qc(1n+n, z, Con{8n, rest}, o), (T.lin(T.Claim{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.V{2n}}}}, [], [Or.tally(rest, 8n), Or.tally(z_done(z), 8n), nods(s_nap(s))], Unit{}, {==}), (ord_in_sand(1n+n, z, Con{8n, rest}, o), (ord_in_out(1n+n, z, Con{8n, rest}, o), (ord_in_side(1n+n, z, Con{8n, rest}, o), (M.snd(M.Yes(known(8n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{8n, rest}, o)), (({==}, ord_done(1n+n, z, Con{8n, rest}, o)), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.Plus{T.V{8n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, T.Claim{T.V{2n}, T.K{0n}}], [M.len(rest), M.len(z_done(z)), nods(s_nap(s)), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), nods(s_nap(z_coal(z)))], (ord_len(1n+n, z, Con{8n, rest}, o), (nn, Unit{})), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{8n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{6n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.V{0n}, T.K{0n}}], [nods(s_nap(s)), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(rest), n, nods(s_nap(z_coal(z)))], (ord_fuel(1n+n, z, Con{8n, rest}, o), (nn, Unit{})), {==}))))))))))))))
+
+def asleep_8(+n: Nat, +z: Z, +rest: +List<Nat>, +s: Strip, +o: Ord(1n+n, z, Con{8n, rest}), +one: T.Le(1n, nods(s_nap(s))), +top: T.Le(nods(s_nap(s)), 1n)) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), s, z_sand(z), z_out(z), z_side(z), z_n11(z), z_n12(z), z_done(z), z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, M.swap(rest)):
+  (ord_da(1n+n, z, Con{8n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 0n), Or.tally(rest, 0n), Or.count_swap(rest, 0n)) : {Nat.add(_, M.ones(p_seen(z_a(z)))) == 1n : Nat}
+    ord_qa(1n+n, z, Con{8n, rest}, o)), (ord_db(1n+n, z, Con{8n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 4n), Or.tally(rest, 4n), Or.count_swap(rest, 4n)) : {Nat.add(_, M.ones(p_seen(z_b(z)))) == 1n : Nat}
+    ord_qb(1n+n, z, Con{8n, rest}, o)), (ord_dc(1n+n, z, Con{8n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 3n), Or.tally(rest, 3n), Or.count_swap(rest, 3n)) : {Nat.add(_, M.ones(p_seen(z_c(z)))) == 1n : Nat}
+    ord_qc(1n+n, z, Con{8n, rest}, o)), (T.lin(T.Claim{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}}, [T.Claim{T.K{1n}, T.V{2n}}], [Or.tally(M.swap(rest), 8n), Or.tally(z_done(z), 8n), nods(s_nap(s))], (one, Unit{}), {==}), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 9n), Or.tally(rest, 9n), Or.count_swap(rest, 9n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 9n), nods(s_nap(z_sand(z))))))
+    ord_in_sand(1n+n, z, Con{8n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 6n), Or.tally(rest, 6n), Or.count_swap(rest, 6n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 6n), nods(s_nap(z_out(z))))))
+    ord_in_out(1n+n, z, Con{8n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 10n), Or.tally(rest, 10n), Or.count_swap(rest, 10n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 10n), nods(s_nap(z_side(z))))))
+    ord_in_side(1n+n, z, Con{8n, rest}, o)), (Or.all_swap(~known, rest, M.snd(M.Yes(known(8n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{8n, rest}, o))), (ord_done(1n+n, z, Con{8n, rest}, o), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{8n}}, T.Plus{T.V{1n}, T.Plus{T.V{9n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, T.Claim{T.V{2n}, T.K{1n}}, T.Claim{T.V{0n}, T.V{8n}}], [M.len(M.swap(rest)), M.len(z_done(z)), nods(s_nap(s)), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(rest), nods(s_nap(z_coal(z)))], (ord_len(1n+n, z, Con{8n, rest}, o), (top, (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), Unit{}))), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{8n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{9n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{6n}, T.V{9n}}, T.Claim{T.V{6n}, T.V{9n}}], [nods(s_nap(s)), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(M.swap(rest)), n, nods(s_nap(z_coal(z))), M.len(rest)], (ord_fuel(1n+n, z, Con{8n, rest}, o), (top, (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), Unit{})))), {==}))))))))))))))
+
+def awake_9(+n: Nat, +z: Z, +rest: +List<Nat>, +s: Strip, +o: Ord(1n+n, z, Con{9n, rest}), +nn: T.Le(nods(s_nap(s)), 0n)) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), s, z_out(z), z_side(z), z_n11(z), z_n12(z), Con{9n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, rest):
+  (ord_da(1n+n, z, Con{9n, rest}, o), (ord_qa(1n+n, z, Con{9n, rest}, o), (ord_db(1n+n, z, Con{9n, rest}, o), (ord_qb(1n+n, z, Con{9n, rest}, o), (ord_dc(1n+n, z, Con{9n, rest}, o), (ord_qc(1n+n, z, Con{9n, rest}, o), (ord_in_coal(1n+n, z, Con{9n, rest}, o), (T.lin(T.Claim{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.V{2n}}}}, [], [Or.tally(rest, 9n), Or.tally(z_done(z), 9n), nods(s_nap(s))], Unit{}, {==}), (ord_in_out(1n+n, z, Con{9n, rest}, o), (ord_in_side(1n+n, z, Con{9n, rest}, o), (M.snd(M.Yes(known(9n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{9n, rest}, o)), (({==}, ord_done(1n+n, z, Con{9n, rest}, o)), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{8n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, T.Claim{T.V{3n}, T.K{0n}}], [M.len(rest), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(s)), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), nods(s_nap(z_sand(z)))], (ord_len(1n+n, z, Con{9n, rest}, o), (nn, Unit{})), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{8n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{6n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.V{1n}, T.K{0n}}], [nods(s_nap(z_coal(z))), nods(s_nap(s)), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(rest), n, nods(s_nap(z_sand(z)))], (ord_fuel(1n+n, z, Con{9n, rest}, o), (nn, Unit{})), {==}))))))))))))))
+
+def asleep_9(+n: Nat, +z: Z, +rest: +List<Nat>, +s: Strip, +o: Ord(1n+n, z, Con{9n, rest}), +one: T.Le(1n, nods(s_nap(s))), +top: T.Le(nods(s_nap(s)), 1n)) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), s, z_out(z), z_side(z), z_n11(z), z_n12(z), z_done(z), z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, M.swap(rest)):
+  (ord_da(1n+n, z, Con{9n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 0n), Or.tally(rest, 0n), Or.count_swap(rest, 0n)) : {Nat.add(_, M.ones(p_seen(z_a(z)))) == 1n : Nat}
+    ord_qa(1n+n, z, Con{9n, rest}, o)), (ord_db(1n+n, z, Con{9n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 4n), Or.tally(rest, 4n), Or.count_swap(rest, 4n)) : {Nat.add(_, M.ones(p_seen(z_b(z)))) == 1n : Nat}
+    ord_qb(1n+n, z, Con{9n, rest}, o)), (ord_dc(1n+n, z, Con{9n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 3n), Or.tally(rest, 3n), Or.count_swap(rest, 3n)) : {Nat.add(_, M.ones(p_seen(z_c(z)))) == 1n : Nat}
+    ord_qc(1n+n, z, Con{9n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 8n), Or.tally(rest, 8n), Or.count_swap(rest, 8n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 8n), nods(s_nap(z_coal(z))))))
+    ord_in_coal(1n+n, z, Con{9n, rest}, o)), (T.lin(T.Claim{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}}, [T.Claim{T.K{1n}, T.V{2n}}], [Or.tally(M.swap(rest), 9n), Or.tally(z_done(z), 9n), nods(s_nap(s))], (one, Unit{}), {==}), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 6n), Or.tally(rest, 6n), Or.count_swap(rest, 6n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 6n), nods(s_nap(z_out(z))))))
+    ord_in_out(1n+n, z, Con{9n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 10n), Or.tally(rest, 10n), Or.count_swap(rest, 10n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 10n), nods(s_nap(z_side(z))))))
+    ord_in_side(1n+n, z, Con{9n, rest}, o)), (Or.all_swap(~known, rest, M.snd(M.Yes(known(9n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{9n, rest}, o))), (ord_done(1n+n, z, Con{9n, rest}, o), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{8n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{9n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, T.Claim{T.V{3n}, T.K{1n}}, T.Claim{T.V{0n}, T.V{8n}}], [M.len(M.swap(rest)), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(s)), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(rest), nods(s_nap(z_sand(z)))], (ord_len(1n+n, z, Con{9n, rest}, o), (top, (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), Unit{}))), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{8n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{9n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.V{6n}, T.V{9n}}, T.Claim{T.V{6n}, T.V{9n}}], [nods(s_nap(z_coal(z))), nods(s_nap(s)), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(M.swap(rest)), n, nods(s_nap(z_sand(z))), M.len(rest)], (ord_fuel(1n+n, z, Con{9n, rest}, o), (top, (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), Unit{})))), {==}))))))))))))))
+
+def awake_6(+n: Nat, +z: Z, +rest: +List<Nat>, +s: Strip, +o: Ord(1n+n, z, Con{6n, rest}), +nn: T.Le(nods(s_nap(s)), 0n)) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), s, z_side(z), z_n11(z), z_n12(z), Con{6n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, rest):
+  (ord_da(1n+n, z, Con{6n, rest}, o), (ord_qa(1n+n, z, Con{6n, rest}, o), (ord_db(1n+n, z, Con{6n, rest}, o), (ord_qb(1n+n, z, Con{6n, rest}, o), (ord_dc(1n+n, z, Con{6n, rest}, o), (ord_qc(1n+n, z, Con{6n, rest}, o), (ord_in_coal(1n+n, z, Con{6n, rest}, o), (ord_in_sand(1n+n, z, Con{6n, rest}, o), (T.lin(T.Claim{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.V{2n}}}}, [], [Or.tally(rest, 6n), Or.tally(z_done(z), 6n), nods(s_nap(s))], Unit{}, {==}), (ord_in_side(1n+n, z, Con{6n, rest}, o), (M.snd(M.Yes(known(6n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{6n, rest}, o)), (({==}, ord_done(1n+n, z, Con{6n, rest}, o)), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{8n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, T.Claim{T.V{4n}, T.K{0n}}], [M.len(rest), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(s)), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), nods(s_nap(z_out(z)))], (ord_len(1n+n, z, Con{6n, rest}, o), (nn, Unit{})), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{8n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{6n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.V{2n}, T.K{0n}}], [nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(s)), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(rest), n, nods(s_nap(z_out(z)))], (ord_fuel(1n+n, z, Con{6n, rest}, o), (nn, Unit{})), {==}))))))))))))))
+
+def asleep_6(+n: Nat, +z: Z, +rest: +List<Nat>, +s: Strip, +o: Ord(1n+n, z, Con{6n, rest}), +one: T.Le(1n, nods(s_nap(s))), +top: T.Le(nods(s_nap(s)), 1n)) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), s, z_side(z), z_n11(z), z_n12(z), z_done(z), z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, M.swap(rest)):
+  (ord_da(1n+n, z, Con{6n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 0n), Or.tally(rest, 0n), Or.count_swap(rest, 0n)) : {Nat.add(_, M.ones(p_seen(z_a(z)))) == 1n : Nat}
+    ord_qa(1n+n, z, Con{6n, rest}, o)), (ord_db(1n+n, z, Con{6n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 4n), Or.tally(rest, 4n), Or.count_swap(rest, 4n)) : {Nat.add(_, M.ones(p_seen(z_b(z)))) == 1n : Nat}
+    ord_qb(1n+n, z, Con{6n, rest}, o)), (ord_dc(1n+n, z, Con{6n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 3n), Or.tally(rest, 3n), Or.count_swap(rest, 3n)) : {Nat.add(_, M.ones(p_seen(z_c(z)))) == 1n : Nat}
+    ord_qc(1n+n, z, Con{6n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 8n), Or.tally(rest, 8n), Or.count_swap(rest, 8n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 8n), nods(s_nap(z_coal(z))))))
+    ord_in_coal(1n+n, z, Con{6n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 9n), Or.tally(rest, 9n), Or.count_swap(rest, 9n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 9n), nods(s_nap(z_sand(z))))))
+    ord_in_sand(1n+n, z, Con{6n, rest}, o)), (T.lin(T.Claim{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}}, [T.Claim{T.K{1n}, T.V{2n}}], [Or.tally(M.swap(rest), 6n), Or.tally(z_done(z), 6n), nods(s_nap(s))], (one, Unit{}), {==}), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 10n), Or.tally(rest, 10n), Or.count_swap(rest, 10n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 10n), nods(s_nap(z_side(z))))))
+    ord_in_side(1n+n, z, Con{6n, rest}, o)), (Or.all_swap(~known, rest, M.snd(M.Yes(known(6n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{6n, rest}, o))), (ord_done(1n+n, z, Con{6n, rest}, o), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{8n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{9n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, T.Claim{T.V{4n}, T.K{1n}}, T.Claim{T.V{0n}, T.V{8n}}], [M.len(M.swap(rest)), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(s)), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(rest), nods(s_nap(z_out(z)))], (ord_len(1n+n, z, Con{6n, rest}, o), (top, (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), Unit{}))), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{8n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{9n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.V{2n}, T.K{1n}}, T.Claim{T.V{6n}, T.V{9n}}, T.Claim{T.V{6n}, T.V{9n}}], [nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(s)), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(M.swap(rest)), n, nods(s_nap(z_out(z))), M.len(rest)], (ord_fuel(1n+n, z, Con{6n, rest}, o), (top, (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), Unit{})))), {==}))))))))))))))
+
+def awake_10(+n: Nat, +z: Z, +rest: +List<Nat>, +s: Strip, +o: Ord(1n+n, z, Con{10n, rest}), +nn: T.Le(nods(s_nap(s)), 0n)) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), z_out(z), s, z_n11(z), z_n12(z), Con{10n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, rest):
+  (ord_da(1n+n, z, Con{10n, rest}, o), (ord_qa(1n+n, z, Con{10n, rest}, o), (ord_db(1n+n, z, Con{10n, rest}, o), (ord_qb(1n+n, z, Con{10n, rest}, o), (ord_dc(1n+n, z, Con{10n, rest}, o), (ord_qc(1n+n, z, Con{10n, rest}, o), (ord_in_coal(1n+n, z, Con{10n, rest}, o), (ord_in_sand(1n+n, z, Con{10n, rest}, o), (ord_in_out(1n+n, z, Con{10n, rest}, o), (T.lin(T.Claim{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.V{2n}}}}, [], [Or.tally(rest, 10n), Or.tally(z_done(z), 10n), nods(s_nap(s))], Unit{}, {==}), (M.snd(M.Yes(known(10n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{10n, rest}, o)), (({==}, ord_done(1n+n, z, Con{10n, rest}, o)), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{8n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, T.Claim{T.V{5n}, T.K{0n}}], [M.len(rest), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(s)), nods(z_n11(z)), nods(z_n12(z)), nods(s_nap(z_side(z)))], (ord_len(1n+n, z, Con{10n, rest}, o), (nn, Unit{})), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{8n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{6n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.V{3n}, T.K{0n}}], [nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(s)), nods(z_n11(z)), nods(z_n12(z)), M.len(rest), n, nods(s_nap(z_side(z)))], (ord_fuel(1n+n, z, Con{10n, rest}, o), (nn, Unit{})), {==}))))))))))))))
+
+def asleep_10(+n: Nat, +z: Z, +rest: +List<Nat>, +s: Strip, +o: Ord(1n+n, z, Con{10n, rest}), +one: T.Le(1n, nods(s_nap(s))), +top: T.Le(nods(s_nap(s)), 1n)) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), z_out(z), s, z_n11(z), z_n12(z), z_done(z), z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, M.swap(rest)):
+  (ord_da(1n+n, z, Con{10n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 0n), Or.tally(rest, 0n), Or.count_swap(rest, 0n)) : {Nat.add(_, M.ones(p_seen(z_a(z)))) == 1n : Nat}
+    ord_qa(1n+n, z, Con{10n, rest}, o)), (ord_db(1n+n, z, Con{10n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 4n), Or.tally(rest, 4n), Or.count_swap(rest, 4n)) : {Nat.add(_, M.ones(p_seen(z_b(z)))) == 1n : Nat}
+    ord_qb(1n+n, z, Con{10n, rest}, o)), (ord_dc(1n+n, z, Con{10n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 3n), Or.tally(rest, 3n), Or.count_swap(rest, 3n)) : {Nat.add(_, M.ones(p_seen(z_c(z)))) == 1n : Nat}
+    ord_qc(1n+n, z, Con{10n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 8n), Or.tally(rest, 8n), Or.count_swap(rest, 8n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 8n), nods(s_nap(z_coal(z))))))
+    ord_in_coal(1n+n, z, Con{10n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 9n), Or.tally(rest, 9n), Or.count_swap(rest, 9n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 9n), nods(s_nap(z_sand(z))))))
+    ord_in_sand(1n+n, z, Con{10n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 6n), Or.tally(rest, 6n), Or.count_swap(rest, 6n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 6n), nods(s_nap(z_out(z))))))
+    ord_in_out(1n+n, z, Con{10n, rest}, o)), (T.lin(T.Claim{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}}, [T.Claim{T.K{1n}, T.V{2n}}], [Or.tally(M.swap(rest), 10n), Or.tally(z_done(z), 10n), nods(s_nap(s))], (one, Unit{}), {==}), (Or.all_swap(~known, rest, M.snd(M.Yes(known(10n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{10n, rest}, o))), (ord_done(1n+n, z, Con{10n, rest}, o), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{8n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{9n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, T.Claim{T.V{5n}, T.K{1n}}, T.Claim{T.V{0n}, T.V{8n}}], [M.len(M.swap(rest)), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(s)), nods(z_n11(z)), nods(z_n12(z)), M.len(rest), nods(s_nap(z_side(z)))], (ord_len(1n+n, z, Con{10n, rest}, o), (top, (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), Unit{}))), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{8n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{9n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.V{3n}, T.K{1n}}, T.Claim{T.V{6n}, T.V{9n}}, T.Claim{T.V{6n}, T.V{9n}}], [nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(s)), nods(z_n11(z)), nods(z_n12(z)), M.len(M.swap(rest)), n, nods(s_nap(z_side(z))), M.len(rest)], (ord_fuel(1n+n, z, Con{10n, rest}, o), (top, (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), Unit{})))), {==}))))))))))))))
+
+def awake_11(+n: Nat, +z: Z, +rest: +List<Nat>, +k: Nat, +o: Ord(1n+n, z, Con{11n, rest}), +nn: T.Le(nods(k), 0n)) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), z_out(z), z_side(z), k, z_n12(z), Con{11n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, rest):
+  (ord_da(1n+n, z, Con{11n, rest}, o), (ord_qa(1n+n, z, Con{11n, rest}, o), (ord_db(1n+n, z, Con{11n, rest}, o), (ord_qb(1n+n, z, Con{11n, rest}, o), (ord_dc(1n+n, z, Con{11n, rest}, o), (ord_qc(1n+n, z, Con{11n, rest}, o), (ord_in_coal(1n+n, z, Con{11n, rest}, o), (ord_in_sand(1n+n, z, Con{11n, rest}, o), (ord_in_out(1n+n, z, Con{11n, rest}, o), (ord_in_side(1n+n, z, Con{11n, rest}, o), (M.snd(M.Yes(known(11n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{11n, rest}, o)), (({==}, ord_done(1n+n, z, Con{11n, rest}, o)), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{8n}, T.V{7n}}}}}}}}, T.K{11n}}, T.Claim{T.V{6n}, T.K{0n}}], [M.len(rest), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(k), nods(z_n12(z)), nods(z_n11(z))], (ord_len(1n+n, z, Con{11n, rest}, o), (nn, Unit{})), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{8n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{6n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.V{4n}, T.K{0n}}], [nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(k), nods(z_n12(z)), M.len(rest), n, nods(z_n11(z))], (ord_fuel(1n+n, z, Con{11n, rest}, o), (nn, Unit{})), {==}))))))))))))))
+
+def asleep_11(+n: Nat, +z: Z, +rest: +List<Nat>, +k: Nat, +o: Ord(1n+n, z, Con{11n, rest}), +one: T.Le(1n, nods(k)), +top: T.Le(nods(k), 1n)) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), z_out(z), z_side(z), k, z_n12(z), z_done(z), z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, M.swap(rest)):
+  (ord_da(1n+n, z, Con{11n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 0n), Or.tally(rest, 0n), Or.count_swap(rest, 0n)) : {Nat.add(_, M.ones(p_seen(z_a(z)))) == 1n : Nat}
+    ord_qa(1n+n, z, Con{11n, rest}, o)), (ord_db(1n+n, z, Con{11n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 4n), Or.tally(rest, 4n), Or.count_swap(rest, 4n)) : {Nat.add(_, M.ones(p_seen(z_b(z)))) == 1n : Nat}
+    ord_qb(1n+n, z, Con{11n, rest}, o)), (ord_dc(1n+n, z, Con{11n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 3n), Or.tally(rest, 3n), Or.count_swap(rest, 3n)) : {Nat.add(_, M.ones(p_seen(z_c(z)))) == 1n : Nat}
+    ord_qc(1n+n, z, Con{11n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 8n), Or.tally(rest, 8n), Or.count_swap(rest, 8n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 8n), nods(s_nap(z_coal(z))))))
+    ord_in_coal(1n+n, z, Con{11n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 9n), Or.tally(rest, 9n), Or.count_swap(rest, 9n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 9n), nods(s_nap(z_sand(z))))))
+    ord_in_sand(1n+n, z, Con{11n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 6n), Or.tally(rest, 6n), Or.count_swap(rest, 6n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 6n), nods(s_nap(z_out(z))))))
+    ord_in_out(1n+n, z, Con{11n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 10n), Or.tally(rest, 10n), Or.count_swap(rest, 10n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 10n), nods(s_nap(z_side(z))))))
+    ord_in_side(1n+n, z, Con{11n, rest}, o)), (Or.all_swap(~known, rest, M.snd(M.Yes(known(11n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{11n, rest}, o))), (ord_done(1n+n, z, Con{11n, rest}, o), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{8n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{9n}, T.V{7n}}}}}}}}, T.K{11n}}, T.Claim{T.V{6n}, T.K{1n}}, T.Claim{T.V{0n}, T.V{8n}}], [M.len(M.swap(rest)), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(k), nods(z_n12(z)), M.len(rest), nods(z_n11(z))], (ord_len(1n+n, z, Con{11n, rest}, o), (top, (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), Unit{}))), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{8n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{9n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.V{4n}, T.K{1n}}, T.Claim{T.V{6n}, T.V{9n}}, T.Claim{T.V{6n}, T.V{9n}}], [nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(k), nods(z_n12(z)), M.len(M.swap(rest)), n, nods(z_n11(z)), M.len(rest)], (ord_fuel(1n+n, z, Con{11n, rest}, o), (top, (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), Unit{})))), {==}))))))))))))))
+
+def awake_12(+n: Nat, +z: Z, +rest: +List<Nat>, +k: Nat, +o: Ord(1n+n, z, Con{12n, rest}), +nn: T.Le(nods(k), 0n)) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), z_out(z), z_side(z), z_n11(z), k, Con{12n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, rest):
+  (ord_da(1n+n, z, Con{12n, rest}, o), (ord_qa(1n+n, z, Con{12n, rest}, o), (ord_db(1n+n, z, Con{12n, rest}, o), (ord_qb(1n+n, z, Con{12n, rest}, o), (ord_dc(1n+n, z, Con{12n, rest}, o), (ord_qc(1n+n, z, Con{12n, rest}, o), (ord_in_coal(1n+n, z, Con{12n, rest}, o), (ord_in_sand(1n+n, z, Con{12n, rest}, o), (ord_in_out(1n+n, z, Con{12n, rest}, o), (ord_in_side(1n+n, z, Con{12n, rest}, o), (M.snd(M.Yes(known(12n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{12n, rest}, o)), (({==}, ord_done(1n+n, z, Con{12n, rest}, o)), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{8n}}}}}}}}, T.K{11n}}, T.Claim{T.V{7n}, T.K{0n}}], [M.len(rest), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(k), nods(z_n12(z))], (ord_len(1n+n, z, Con{12n, rest}, o), (nn, Unit{})), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{8n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{6n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.V{5n}, T.K{0n}}], [nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(k), M.len(rest), n, nods(z_n12(z))], (ord_fuel(1n+n, z, Con{12n, rest}, o), (nn, Unit{})), {==}))))))))))))))
+
+def asleep_12(+n: Nat, +z: Z, +rest: +List<Nat>, +k: Nat, +o: Ord(1n+n, z, Con{12n, rest}), +one: T.Le(1n, nods(k)), +top: T.Le(nods(k), 1n)) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), z_out(z), z_side(z), z_n11(z), k, z_done(z), z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, M.swap(rest)):
+  (ord_da(1n+n, z, Con{12n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 0n), Or.tally(rest, 0n), Or.count_swap(rest, 0n)) : {Nat.add(_, M.ones(p_seen(z_a(z)))) == 1n : Nat}
+    ord_qa(1n+n, z, Con{12n, rest}, o)), (ord_db(1n+n, z, Con{12n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 4n), Or.tally(rest, 4n), Or.count_swap(rest, 4n)) : {Nat.add(_, M.ones(p_seen(z_b(z)))) == 1n : Nat}
+    ord_qb(1n+n, z, Con{12n, rest}, o)), (ord_dc(1n+n, z, Con{12n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 3n), Or.tally(rest, 3n), Or.count_swap(rest, 3n)) : {Nat.add(_, M.ones(p_seen(z_c(z)))) == 1n : Nat}
+    ord_qc(1n+n, z, Con{12n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 8n), Or.tally(rest, 8n), Or.count_swap(rest, 8n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 8n), nods(s_nap(z_coal(z))))))
+    ord_in_coal(1n+n, z, Con{12n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 9n), Or.tally(rest, 9n), Or.count_swap(rest, 9n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 9n), nods(s_nap(z_sand(z))))))
+    ord_in_sand(1n+n, z, Con{12n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 6n), Or.tally(rest, 6n), Or.count_swap(rest, 6n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 6n), nods(s_nap(z_out(z))))))
+    ord_in_out(1n+n, z, Con{12n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.swap(rest), 10n), Or.tally(rest, 10n), Or.count_swap(rest, 10n)) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 10n), nods(s_nap(z_side(z))))))
+    ord_in_side(1n+n, z, Con{12n, rest}, o)), (Or.all_swap(~known, rest, M.snd(M.Yes(known(12n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{12n, rest}, o))), (ord_done(1n+n, z, Con{12n, rest}, o), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{8n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{9n}}}}}}}}, T.K{11n}}, T.Claim{T.V{7n}, T.K{1n}}, T.Claim{T.V{0n}, T.V{8n}}], [M.len(M.swap(rest)), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(k), M.len(rest), nods(z_n12(z))], (ord_len(1n+n, z, Con{12n, rest}, o), (top, (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), Unit{}))), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{8n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{9n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.V{5n}, T.K{1n}}, T.Claim{T.V{6n}, T.V{9n}}, T.Claim{T.V{6n}, T.V{9n}}], [nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(k), M.len(M.swap(rest)), n, nods(z_n12(z)), M.len(rest)], (ord_fuel(1n+n, z, Con{12n, rest}, o), (top, (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), (A.le_of_eq(M.len(M.swap(rest)), M.len(rest), M.swapped_len(rest)), Unit{})))), {==}))))))))))))))
+
+# It was listed, so it was not seen yet, and is not listed again.
+def once_more(x: Nat, y: Nat, +h: {Nat.add(1n+x, y) == 1n : Nat}) -> {Nat.add(x, 1n) == 1n : Nat}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+r:
+      Empty.absurd({Nat.add(1n+r, 1n) == 1n : Nat}, A.false_true(Equal.cong(Nat, Bool, w => Nat.is_le(w, 1n), Nat.add(2n+r, y), 1n, h)))
+
+def once_seen(x: Nat, y: Nat, +d: Nat, +h: {Nat.add(1n+x, y) == 1n : Nat}, +k: {d == y : Nat}) -> {1n+d == 1n : Nat}:
+  match x y:
+    case 0n 0n:
+      %Equal.sym(Nat, d, 0n, k) : {1n+_ == 1n : Nat}
+      {==}
+    case 0n 1n+r:
+      Empty.absurd({1n+d == 1n : Nat}, A.false_true(Equal.cong(Nat, Bool, w => Nat.is_le(w, 1n), 2n+r, 1n, h)))
+    case 1n+r +y2:
+      Empty.absurd({1n+d == 1n : Nat}, A.false_true(Equal.cong(Nat, Bool, w => Nat.is_le(w, 1n), Nat.add(2n+r, y2), 1n, h)))
+
+# The nap of the smelter's belt went over to the list, if it woke.
+def cooked_a(+n: Nat, +z: Z, +rest: +List<Nat>, +p: Pot, +s: Strip, +woke: Bool, +o: Ord(1n+n, z, Con{0n, rest}), +sp: {p_seen(p) == True{} : Bool},
+  +fore: T.Le(Nat.add(nods(s_nap(s)), M.ones(woke)), nods(s_nap(z_out(z)))), +back: T.Le(nods(s_nap(z_out(z))), Nat.add(nods(s_nap(s)), M.ones(woke)))) -> Ord(n, Z{p, z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), s, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, M.wake(woke, 6n, rest)):
+  ((%Equal.sym(Bool, p_seen(p), True{}, sp) : {1n+Or.tally(z_done(z), 0n) == M.ones(_) : Nat}
+    once_seen(Or.tally(rest, 0n), M.ones(p_seen(z_a(z))), Or.tally(z_done(z), 0n), ord_qa(1n+n, z, Con{0n, rest}, o), ord_da(1n+n, z, Con{0n, rest}, o))), ((%Equal.sym(Bool, p_seen(p), True{}, sp) : {Nat.add(Or.tally(M.wake(woke, 6n, rest), 0n), M.ones(_)) == 1n : Nat}
+    %Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 0n), Or.tally(rest, 0n), wake_same(woke, rest, 6n, 0n, {==})) : {Nat.add(_, 1n) == 1n : Nat}
+    once_more(Or.tally(rest, 0n), M.ones(p_seen(z_a(z))), ord_qa(1n+n, z, Con{0n, rest}, o))), (ord_db(1n+n, z, Con{0n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 4n), Or.tally(rest, 4n), wake_same(woke, rest, 6n, 4n, {==})) : {Nat.add(_, M.ones(p_seen(z_b(z)))) == 1n : Nat}
+    ord_qb(1n+n, z, Con{0n, rest}, o)), (ord_dc(1n+n, z, Con{0n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 3n), Or.tally(rest, 3n), wake_same(woke, rest, 6n, 3n, {==})) : {Nat.add(_, M.ones(p_seen(z_c(z)))) == 1n : Nat}
+    ord_qc(1n+n, z, Con{0n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 8n), Or.tally(rest, 8n), wake_same(woke, rest, 6n, 8n, {==})) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 8n), nods(s_nap(z_coal(z))))))
+    ord_in_coal(1n+n, z, Con{0n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 9n), Or.tally(rest, 9n), wake_same(woke, rest, 6n, 9n, {==})) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 9n), nods(s_nap(z_sand(z))))))
+    ord_in_sand(1n+n, z, Con{0n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 6n), Nat.add(Or.tally(rest, 6n), M.ones(woke)), wake_more(woke, rest, 6n, {==})) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 6n), nods(s_nap(s)))))
+    T.lin(T.Claim{T.K{1n}, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}}, [T.Claim{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.V{2n}, T.V{4n}}}}, T.Claim{T.V{4n}, T.Plus{T.V{3n}, T.V{1n}}}], [Or.tally(rest, 6n), M.ones(woke), Or.tally(z_done(z), 6n), nods(s_nap(s)), nods(s_nap(z_out(z)))], (ord_in_out(1n+n, z, Con{0n, rest}, o), (back, Unit{})), {==})), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 10n), Or.tally(rest, 10n), wake_same(woke, rest, 6n, 10n, {==})) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 10n), nods(s_nap(z_side(z))))))
+    ord_in_side(1n+n, z, Con{0n, rest}, o)), (wake_all(woke, rest, 6n, M.snd(M.Yes(known(0n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{0n, rest}, o)), {==}), (({==}, ord_done(1n+n, z, Con{0n, rest}, o)), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{8n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{9n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, T.Claim{T.Plus{T.V{4n}, T.V{10n}}, T.V{9n}}, T.Claim{T.V{0n}, T.Plus{T.V{8n}, T.V{10n}}}], [M.len(M.wake(woke, 6n, rest)), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(s)), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(rest), nods(s_nap(z_out(z))), M.ones(woke)], (ord_len(1n+n, z, Con{0n, rest}, o), (fore, (A.le_of_eq(M.len(M.wake(woke, 6n, rest)), Nat.add(M.len(rest), M.ones(woke)), wake_len(woke, rest, 6n)), Unit{}))), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{8n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{9n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.Plus{T.V{2n}, T.V{10n}}, T.V{8n}}, T.Claim{T.Plus{T.V{2n}, T.V{10n}}, T.V{8n}}, T.Claim{T.V{8n}, T.K{1n}}, T.Claim{T.V{6n}, T.Plus{T.V{9n}, T.V{10n}}}, T.Claim{T.V{6n}, T.Plus{T.V{9n}, T.V{10n}}}], [nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(s)), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(M.wake(woke, 6n, rest)), n, nods(s_nap(z_out(z))), M.len(rest), M.ones(woke)], (ord_fuel(1n+n, z, Con{0n, rest}, o), (fore, (fore, (T.bit_le(Nat.is_eq(s_nap(z_out(z)), 60n)), (A.le_of_eq(M.len(M.wake(woke, 6n, rest)), Nat.add(M.len(rest), M.ones(woke)), wake_len(woke, rest, 6n)), (A.le_of_eq(M.len(M.wake(woke, 6n, rest)), Nat.add(M.len(rest), M.ones(woke)), wake_len(woke, rest, 6n)), Unit{})))))), {==}))))))))))))))
+
+# The nap of the smelter's belt went over to the list, if it woke.
+def cooked_b(+n: Nat, +z: Z, +rest: +List<Nat>, +p: Pot, +s: Strip, +woke: Bool, +o: Ord(1n+n, z, Con{4n, rest}), +sp: {p_seen(p) == True{} : Bool},
+  +fore: T.Le(Nat.add(nods(s_nap(s)), M.ones(woke)), nods(s_nap(z_out(z)))), +back: T.Le(nods(s_nap(z_out(z))), Nat.add(nods(s_nap(s)), M.ones(woke)))) -> Ord(n, Z{z_a(z), p, z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), s, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, M.wake(woke, 6n, rest)):
+  (ord_da(1n+n, z, Con{4n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 0n), Or.tally(rest, 0n), wake_same(woke, rest, 6n, 0n, {==})) : {Nat.add(_, M.ones(p_seen(z_a(z)))) == 1n : Nat}
+    ord_qa(1n+n, z, Con{4n, rest}, o)), ((%Equal.sym(Bool, p_seen(p), True{}, sp) : {1n+Or.tally(z_done(z), 4n) == M.ones(_) : Nat}
+    once_seen(Or.tally(rest, 4n), M.ones(p_seen(z_b(z))), Or.tally(z_done(z), 4n), ord_qb(1n+n, z, Con{4n, rest}, o), ord_db(1n+n, z, Con{4n, rest}, o))), ((%Equal.sym(Bool, p_seen(p), True{}, sp) : {Nat.add(Or.tally(M.wake(woke, 6n, rest), 4n), M.ones(_)) == 1n : Nat}
+    %Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 4n), Or.tally(rest, 4n), wake_same(woke, rest, 6n, 4n, {==})) : {Nat.add(_, 1n) == 1n : Nat}
+    once_more(Or.tally(rest, 4n), M.ones(p_seen(z_b(z))), ord_qb(1n+n, z, Con{4n, rest}, o))), (ord_dc(1n+n, z, Con{4n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 3n), Or.tally(rest, 3n), wake_same(woke, rest, 6n, 3n, {==})) : {Nat.add(_, M.ones(p_seen(z_c(z)))) == 1n : Nat}
+    ord_qc(1n+n, z, Con{4n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 8n), Or.tally(rest, 8n), wake_same(woke, rest, 6n, 8n, {==})) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 8n), nods(s_nap(z_coal(z))))))
+    ord_in_coal(1n+n, z, Con{4n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 9n), Or.tally(rest, 9n), wake_same(woke, rest, 6n, 9n, {==})) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 9n), nods(s_nap(z_sand(z))))))
+    ord_in_sand(1n+n, z, Con{4n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 6n), Nat.add(Or.tally(rest, 6n), M.ones(woke)), wake_more(woke, rest, 6n, {==})) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 6n), nods(s_nap(s)))))
+    T.lin(T.Claim{T.K{1n}, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}}, [T.Claim{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.V{2n}, T.V{4n}}}}, T.Claim{T.V{4n}, T.Plus{T.V{3n}, T.V{1n}}}], [Or.tally(rest, 6n), M.ones(woke), Or.tally(z_done(z), 6n), nods(s_nap(s)), nods(s_nap(z_out(z)))], (ord_in_out(1n+n, z, Con{4n, rest}, o), (back, Unit{})), {==})), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 6n, rest), 10n), Or.tally(rest, 10n), wake_same(woke, rest, 6n, 10n, {==})) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 10n), nods(s_nap(z_side(z))))))
+    ord_in_side(1n+n, z, Con{4n, rest}, o)), (wake_all(woke, rest, 6n, M.snd(M.Yes(known(4n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{4n, rest}, o)), {==}), (({==}, ord_done(1n+n, z, Con{4n, rest}, o)), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{8n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{9n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, T.Claim{T.Plus{T.V{4n}, T.V{10n}}, T.V{9n}}, T.Claim{T.V{0n}, T.Plus{T.V{8n}, T.V{10n}}}], [M.len(M.wake(woke, 6n, rest)), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(s)), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(rest), nods(s_nap(z_out(z))), M.ones(woke)], (ord_len(1n+n, z, Con{4n, rest}, o), (fore, (A.le_of_eq(M.len(M.wake(woke, 6n, rest)), Nat.add(M.len(rest), M.ones(woke)), wake_len(woke, rest, 6n)), Unit{}))), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{8n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{9n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.Plus{T.V{2n}, T.V{10n}}, T.V{8n}}, T.Claim{T.Plus{T.V{2n}, T.V{10n}}, T.V{8n}}, T.Claim{T.V{8n}, T.K{1n}}, T.Claim{T.V{6n}, T.Plus{T.V{9n}, T.V{10n}}}, T.Claim{T.V{6n}, T.Plus{T.V{9n}, T.V{10n}}}], [nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(s)), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(M.wake(woke, 6n, rest)), n, nods(s_nap(z_out(z))), M.len(rest), M.ones(woke)], (ord_fuel(1n+n, z, Con{4n, rest}, o), (fore, (fore, (T.bit_le(Nat.is_eq(s_nap(z_out(z)), 60n)), (A.le_of_eq(M.len(M.wake(woke, 6n, rest)), Nat.add(M.len(rest), M.ones(woke)), wake_len(woke, rest, 6n)), (A.le_of_eq(M.len(M.wake(woke, 6n, rest)), Nat.add(M.len(rest), M.ones(woke)), wake_len(woke, rest, 6n)), Unit{})))))), {==}))))))))))))))
+
+# The nap of the smelter's belt went over to the list, if it woke.
+def cooked_c(+n: Nat, +z: Z, +rest: +List<Nat>, +p: Pot, +s: Strip, +woke: Bool, +o: Ord(1n+n, z, Con{3n, rest}), +sp: {p_seen(p) == True{} : Bool},
+  +fore: T.Le(Nat.add(nods(s_nap(s)), M.ones(woke)), nods(s_nap(z_side(z)))), +back: T.Le(nods(s_nap(z_side(z))), Nat.add(nods(s_nap(s)), M.ones(woke)))) -> Ord(n, Z{z_a(z), z_b(z), p, z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), z_out(z), s, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, M.wake(woke, 10n, rest)):
+  (ord_da(1n+n, z, Con{3n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 10n, rest), 0n), Or.tally(rest, 0n), wake_same(woke, rest, 10n, 0n, {==})) : {Nat.add(_, M.ones(p_seen(z_a(z)))) == 1n : Nat}
+    ord_qa(1n+n, z, Con{3n, rest}, o)), (ord_db(1n+n, z, Con{3n, rest}, o), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 10n, rest), 4n), Or.tally(rest, 4n), wake_same(woke, rest, 10n, 4n, {==})) : {Nat.add(_, M.ones(p_seen(z_b(z)))) == 1n : Nat}
+    ord_qb(1n+n, z, Con{3n, rest}, o)), ((%Equal.sym(Bool, p_seen(p), True{}, sp) : {1n+Or.tally(z_done(z), 3n) == M.ones(_) : Nat}
+    once_seen(Or.tally(rest, 3n), M.ones(p_seen(z_c(z))), Or.tally(z_done(z), 3n), ord_qc(1n+n, z, Con{3n, rest}, o), ord_dc(1n+n, z, Con{3n, rest}, o))), ((%Equal.sym(Bool, p_seen(p), True{}, sp) : {Nat.add(Or.tally(M.wake(woke, 10n, rest), 3n), M.ones(_)) == 1n : Nat}
+    %Equal.sym(Nat, Or.tally(M.wake(woke, 10n, rest), 3n), Or.tally(rest, 3n), wake_same(woke, rest, 10n, 3n, {==})) : {Nat.add(_, 1n) == 1n : Nat}
+    once_more(Or.tally(rest, 3n), M.ones(p_seen(z_c(z))), ord_qc(1n+n, z, Con{3n, rest}, o))), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 10n, rest), 8n), Or.tally(rest, 8n), wake_same(woke, rest, 10n, 8n, {==})) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 8n), nods(s_nap(z_coal(z))))))
+    ord_in_coal(1n+n, z, Con{3n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 10n, rest), 9n), Or.tally(rest, 9n), wake_same(woke, rest, 10n, 9n, {==})) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 9n), nods(s_nap(z_sand(z))))))
+    ord_in_sand(1n+n, z, Con{3n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 10n, rest), 6n), Or.tally(rest, 6n), wake_same(woke, rest, 10n, 6n, {==})) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 6n), nods(s_nap(z_out(z))))))
+    ord_in_out(1n+n, z, Con{3n, rest}, o)), ((%Equal.sym(Nat, Or.tally(M.wake(woke, 10n, rest), 10n), Nat.add(Or.tally(rest, 10n), M.ones(woke)), wake_more(woke, rest, 10n, {==})) : T.Le(1n, Nat.add(_, Nat.add(Or.tally(z_done(z), 10n), nods(s_nap(s)))))
+    T.lin(T.Claim{T.K{1n}, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}}, [T.Claim{T.K{1n}, T.Plus{T.V{0n}, T.Plus{T.V{2n}, T.V{4n}}}}, T.Claim{T.V{4n}, T.Plus{T.V{3n}, T.V{1n}}}], [Or.tally(rest, 10n), M.ones(woke), Or.tally(z_done(z), 10n), nods(s_nap(s)), nods(s_nap(z_side(z)))], (ord_in_side(1n+n, z, Con{3n, rest}, o), (back, Unit{})), {==})), (wake_all(woke, rest, 10n, M.snd(M.Yes(known(3n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{3n, rest}, o)), {==}), (({==}, ord_done(1n+n, z, Con{3n, rest}, o)), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{8n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{9n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, T.Claim{T.Plus{T.V{5n}, T.V{10n}}, T.V{9n}}, T.Claim{T.V{0n}, T.Plus{T.V{8n}, T.V{10n}}}], [M.len(M.wake(woke, 10n, rest)), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(s)), nods(z_n11(z)), nods(z_n12(z)), M.len(rest), nods(s_nap(z_side(z))), M.ones(woke)], (ord_len(1n+n, z, Con{3n, rest}, o), (fore, (A.le_of_eq(M.len(M.wake(woke, 10n, rest)), Nat.add(M.len(rest), M.ones(woke)), wake_len(woke, rest, 10n)), Unit{}))), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{8n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{9n}}}}, T.Plus{T.K{1n}, T.V{7n}}}, T.Claim{T.Plus{T.V{3n}, T.V{10n}}, T.V{8n}}, T.Claim{T.Plus{T.V{3n}, T.V{10n}}, T.V{8n}}, T.Claim{T.V{8n}, T.K{1n}}, T.Claim{T.V{6n}, T.Plus{T.V{9n}, T.V{10n}}}, T.Claim{T.V{6n}, T.Plus{T.V{9n}, T.V{10n}}}], [nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(s)), nods(z_n11(z)), nods(z_n12(z)), M.len(M.wake(woke, 10n, rest)), n, nods(s_nap(z_side(z))), M.len(rest), M.ones(woke)], (ord_fuel(1n+n, z, Con{3n, rest}, o), (fore, (fore, (T.bit_le(Nat.is_eq(s_nap(z_side(z)), 60n)), (A.le_of_eq(M.len(M.wake(woke, 10n, rest)), Nat.add(M.len(rest), M.ones(woke)), wake_len(woke, rest, 10n)), (A.le_of_eq(M.len(M.wake(woke, 10n, rest)), Nat.add(M.len(rest), M.ones(woke)), wake_len(woke, rest, 10n)), Unit{})))))), {==}))))))))))))))
+
+def idle_13(+n: Nat, +z: Z, +rest: +List<Nat>, +o: Ord(1n+n, z, Con{13n, rest})) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), z_out(z), z_side(z), z_n11(z), z_n12(z), Con{13n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, rest):
+  (ord_da(1n+n, z, Con{13n, rest}, o), (ord_qa(1n+n, z, Con{13n, rest}, o), (ord_db(1n+n, z, Con{13n, rest}, o), (ord_qb(1n+n, z, Con{13n, rest}, o), (ord_dc(1n+n, z, Con{13n, rest}, o), (ord_qc(1n+n, z, Con{13n, rest}, o), (ord_in_coal(1n+n, z, Con{13n, rest}, o), (ord_in_sand(1n+n, z, Con{13n, rest}, o), (ord_in_out(1n+n, z, Con{13n, rest}, o), (ord_in_side(1n+n, z, Con{13n, rest}, o), (M.snd(M.Yes(known(13n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{13n, rest}, o)), (({==}, ord_done(1n+n, z, Con{13n, rest}, o)), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}], [M.len(rest), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z))], (ord_len(1n+n, z, Con{13n, rest}, o), Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{6n}}}}, T.Plus{T.K{1n}, T.V{7n}}}], [nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(rest), n], (ord_fuel(1n+n, z, Con{13n, rest}, o), Unit{}), {==}))))))))))))))
+
+def idle_14(+n: Nat, +z: Z, +rest: +List<Nat>, +o: Ord(1n+n, z, Con{14n, rest})) -> Ord(n, Z{z_a(z), z_b(z), z_c(z), z_f1(z), z_f2(z), z_f7(z), z_coal(z), z_sand(z), z_out(z), z_side(z), z_n11(z), z_n12(z), Con{14n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), z_v10(z), z_l10(z)}, rest):
+  (ord_da(1n+n, z, Con{14n, rest}, o), (ord_qa(1n+n, z, Con{14n, rest}, o), (ord_db(1n+n, z, Con{14n, rest}, o), (ord_qb(1n+n, z, Con{14n, rest}, o), (ord_dc(1n+n, z, Con{14n, rest}, o), (ord_qc(1n+n, z, Con{14n, rest}, o), (ord_in_coal(1n+n, z, Con{14n, rest}, o), (ord_in_sand(1n+n, z, Con{14n, rest}, o), (ord_in_out(1n+n, z, Con{14n, rest}, o), (ord_in_side(1n+n, z, Con{14n, rest}, o), (M.snd(M.Yes(known(14n)), Or.All(~known, rest), ord_todo(1n+n, z, Con{14n, rest}, o)), (({==}, ord_done(1n+n, z, Con{14n, rest}, o)), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.Plus{T.K{1n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}}}}}, T.K{11n}}], [M.len(rest), M.len(z_done(z)), nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z))], (ord_len(1n+n, z, Con{14n, rest}, o), Unit{}), {==}), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.V{6n}}}, T.V{7n}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}}}, T.Times{2n, T.Plus{T.K{1n}, T.V{6n}}}}, T.Plus{T.K{1n}, T.V{7n}}}], [nods(s_nap(z_coal(z))), nods(s_nap(z_sand(z))), nods(s_nap(z_out(z))), nods(s_nap(z_side(z))), nods(z_n11(z)), nods(z_n12(z)), M.len(rest), n], (ord_fuel(1n+n, z, Con{14n, rest}, o), Unit{}), {==}))))))))))))))
+
+
+# ---- What a smelter's update does to the facts ----
+
+def Honest(t: M.Timing, +x: Nat, +y: Nat) -> Data:
+  match t:
+    case M.Float{}:
+      Unit
+    case M.Nominal{}:
+      T.Le(x, y)
+
+# Belt 6 or 10 was visited or got an item: n came.
+def gets(n: Nat, v: Bool) -> Bool:
+  match n:
+    case 0n:
+      v
+    case 1n+k:
+      True{}
+
+def lays(n: Nat, l: Nat) -> Nat:
+  match n:
+    case 0n:
+      l
+    case 1n+k:
+      0n
+
+def few(+u: Nat, m: Nat, +le: T.Le(30n, u), +h: T.Le(Nat.mul(u, m), 88n)) -> T.Le(m, 2n):
+  match m:
+    case 0n:
+      {==}
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n++r:
+      Empty.absurd(T.Le(3n+r, 2n), A.false_true(A.le_trans(90n, Nat.mul(u, 3n), 88n, A.mul_le_mul_r(30n, u, 3n, le), A.le_trans(Nat.mul(u, 3n), Nat.mul(u, 3n+r), 88n, A.mul_le_mul_l(u, 3n, 3n+r, A.zero_le(r)), h))))
+
+def heavy_c(+x: Nat, +l: Nat, +h: T.Le(x, 23n), +k: T.Le(l, 117n)) -> T.Le(Nat.add(Nat.mul(40n, x), l), 1037n):
+  A.add_le_add(Nat.mul(40n, x), 920n, l, 117n, A.mul_le_mul_l(40n, x, 23n, h), k)
+
+def heavy_s(+x: Nat, +l: Nat, +h: T.Le(x, 24n), +k: T.Le(l, 117n)) -> T.Le(Nat.add(Nat.mul(20n, x), l), 597n):
+  A.add_le_add(Nat.mul(20n, x), 480n, l, 117n, A.mul_le_mul_l(20n, x, 24n, h), k)
+
+def cold(warm: Bool, +m: Nat, +cx: Nat, +e: {Bool.and(warm, Nat.is_lt(m, 10n)) == False{} : Bool}, +le: T.Le(m, 2n), w: St.OneOf({warm == True{} : Bool}, T.Le(cx, 1037n))) -> T.Le(cx, 1037n):
+  match warm w:
+    case False{} Inl{x}:
+      Empty.absurd(T.Le(cx, 1037n), A.false_true(x))
+    case False{} Inr{x}:
+      x
+    case True{} Inr{x}:
+      x
+    case True{} Inl{x}:
+      Empty.absurd(T.Le(cx, 1037n), A.false_true(A.le_trans(10n, m, 2n, A.le_of_lt_false(m, 10n, e), le)))
+
+def unseen(b: Bool, +x: Nat, +h: {Nat.add(1n+x, M.ones(b)) == 1n : Nat}) -> {b == False{} : Bool}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, A.false_true(A.le_trans(2n, 2n+x, 1n, A.zero_le(x), (%A.add_comm(x, 1n) : T.Le(1n+_, 1n)
+        A.le_of_eq(1n+Nat.add(x, 1n), 1n, h)))))
+
+def shift_start(+t: M.Timing, seen: Bool, +did: Nat, +p0: U32, +p: U32, +no: {seen == False{} : Bool}, x: Shift(t, seen, did, p0, p)) -> M.Both({did == 0n : Nat}, {p == p0 : U32}):
+  match seen:
+    case False{}:
+      x
+    case True{}:
+      Empty.absurd(M.Both({did == 0n : Nat}, {p == p0 : U32}), A.true_false(no))
+
+def shift_go(+t: M.Timing, +did: Nat, +p0: U32, +p: U32, +q: U32, +e: {p == p0 : U32}, x: St.OneOf(M.Both({did == 1n : Nat}, {q == T.pace(t, p) : U32}), M.Both({did == 0n : Nat}, {q == p : U32}))) -> Shift(t, True{}, did, p0, q):
+  %e : Shift(t, True{}, did, _, q)
+  x
+
+def ones_le(+b: Bool) -> T.Le(M.ones(b), 1n):
+  T.bit_le(b)
+
+def bare_row(+o: U32, +v: Nat, +c: Nat, +it: M.Item, d: Dr.Due, load: M.Load, r: Dr.Row(o, v, c, it, d, load), +none: {Dr.many(d) == 0n : Nat}) -> {load == M.Empty{} : M.Load}:
+  match d load:
+    case Dr.D0{} M.Empty{}:
+      {==}
+    case Dr.D0{} M.One{+a, +p}:
+      Empty.absurd({M.One{a, p} == M.Empty{} : M.Load}, r)
+    case Dr.D0{} M.Two{+a, +p, +b, +q}:
+      Empty.absurd({M.Two{a, p, b, q} == M.Empty{} : M.Load}, r)
+    case Dr.D0{} M.Three{+a, +p, +b, +q, +k, +w}:
+      Empty.absurd({M.Three{a, p, b, q, k, w} == M.Empty{} : M.Load}, r)
+    case Dr.D1{e} l:
+      Empty.absurd({l == M.Empty{} : M.Load}, A.false_true(Equal.cong(Nat, Bool, w => Nat.is_le(w, 0n), 1n, 0n, none)))
+    case Dr.D2{e, f} l:
+      Empty.absurd({l == M.Empty{} : M.Load}, A.false_true(Equal.cong(Nat, Bool, w => Nat.is_le(w, 0n), 2n, 0n, none)))
+    case Dr.D3{e, f, h} l:
+      Empty.absurd({l == M.Empty{} : M.Load}, A.false_true(Equal.cong(Nat, Bool, w => Nat.is_le(w, 0n), 3n, 0n, none)))
+
+def draw_on(+e: Env, +p: Nat, +full: Nat, +a: Nat, +h: Nat, +y: Nat, +y2: Nat, +s: Strip, +ah: Nat, +ah2: Nat, +le: T.Le(y, y2), +at: T.Le(ah, ah2), x: Drawing(e, p, full, a, h, y, s, ah)) -> Drawing(e, p, full, a, h, y2, s, ah2):
+  match x:
+    case Inl{z}:
+      (g, low) = z
+      Inl{(St.line_grows(e_m(e), e_owed(e), Nat.mul(e_m(e), p), p, full, a, h, y, 7n, Dr.rear(s_due(s)), y2, le, g), low)}
+    case Inr{z}:
+      (g, some) = z
+      Inr{(St.line_grows(e_m(e), e_owed(e), Nat.mul(e_m(e), p), p, full, a, h, y, 8n, Dr.rear(s_due(s)), y2, le, g), A.le_trans(1n, ah, ah2, some, at))}
+
+def timer_on(fire: Bool, seen: Bool, +made: Nat, +v: Bool, n: Nat, +r: Nat, +r2: Nat, +same: St.OneOf({r2 == r : Nat}, T.Le(1n, n)), x: Timer(fire, seen, made, v, r)) -> Timer(fire, seen, made, gets(n, v), r2):
+  match fire seen n same:
+    case True{} True{} 1n++k +y:
+      Inr{Inl{{==}}}
+    case True{} True{} 0n Inl{y}:
+      %Equal.sym(Nat, r2, r, y) : Timer(True{}, True{}, made, v, _)
+      x
+    case True{} True{} 0n Inr{y}:
+      Empty.absurd(Timer(True{}, True{}, made, v, r2), A.false_true(y))
+    case True{} False{} +k +y:
+      Unit{}
+    case False{} True{} +k +y:
+      Unit{}
+    case False{} False{} +k +y:
+      Unit{}
+
+def timer_new(fire: Bool, +made: Nat, +v: Bool, n: Nat, +r: Nat, +r2: Nat, +same: St.OneOf({r2 == r : Nat}, T.Le(1n, n)), x: St.OneOf({fire == False{} : Bool}, St.OneOf({made == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, r))))) -> Timer(fire, True{}, made, gets(n, v), r2):
+  match fire n same x:
+    case False{} +k +y +w:
+      Unit{}
+    case True{} 1n++k +y +w:
+      Inr{Inl{{==}}}
+    case True{} 0n +y Inl{w}:
+      Empty.absurd(Timer(True{}, True{}, made, v, r2), A.true_false(w))
+    case True{} 0n +y Inr{Inl{w}}:
+      Inl{w}
+    case True{} 0n +y Inr{Inr{Inl{w}}}:
+      Empty.absurd(Timer(True{}, True{}, made, v, r2), A.false_true(w))
+    case True{} 0n Inl{y} Inr{Inr{Inr{w}}}:
+      %Equal.sym(Nat, r2, r, y) : Timer(True{}, True{}, made, v, _)
+      Inr{Inr{w}}
+    case True{} 0n Inr{y} Inr{Inr{Inr{w}}}:
+      Empty.absurd(Timer(True{}, True{}, made, v, r2), A.false_true(y))
+
+def kept_on(t: M.Timing, +h0: Nat, +did: Nat, +left: Nat, +si: Nat, +did2: Nat, +left2: Nat, +si2: Nat, +fin: Nat, +a: Honest(t, Nat.add(did2, left2), Nat.add(Nat.add(did, left), Nat.mul(40n, fin))), +b: T.Le(Nat.add(si, fin), si2),
+  +x: Kept(t, h0, did, left, si)) -> Kept(t, h0, did2, left2, si2):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      +m = {A.mul_le_mul_l(40n, Nat.add(si, fin), si2, b) : T.Le(Nat.mul(40n, Nat.add(si, fin)), Nat.mul(40n, si2))}
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.Times{40n, T.V{3n}}, T.K{117n}}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{4n}, T.V{5n}}}, T.Plus{T.Times{40n, T.V{6n}}, T.K{117n}}}, T.Claim{T.Plus{T.V{1n}, T.V{2n}}, T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Times{40n, T.V{7n}}}}, T.Claim{T.Times{40n, T.Plus{T.V{6n}, T.V{7n}}}, T.Times{40n, T.V{3n}}}], [h0, did2, left2, si2, did, left, si, fin], (x, (a, (m, Unit{}))), {==})
+
+def honest_le(t: M.Timing, +x: Nat, +y: Nat, +x2: Nat, +y2: Nat, +a: T.Le(Nat.add(x2, y), Nat.add(x, y2)), +h: Honest(t, x, y)) -> Honest(t, x2, y2):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.Plus{T.V{3n}, T.V{1n}}}, T.Claim{T.V{3n}, T.V{2n}}], [x2, y2, y, x], (a, (h, Unit{})), {==})
+
+def out_lane_on(+o: U32, +v: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +la: Lane(o, v, 5n, 12n, M.Silicon{}, s0), +gr: OutGrew(o, v, n, s0, s, woke)) -> Lane(o, v, 5n, 12n, M.Silicon{}, s):
+  match n:
+    case 0n:
+      %Equal.sym(Strip, s, s0, M.fst({s == s0 : Strip}, {woke == False{} : Bool}, gr)) : Lane(o, v, 5n, 12n, M.Silicon{}, _)
+      la
+    case 1n++m:
+      outnew_lane(o, v, 1n+m, s0, s, woke, gr)
+
+def out_many_on(+o: U32, +v: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +gr: OutGrew(o, v, n, s0, s, woke)) -> {Dr.many(s_due(s)) == Nat.add(Dr.many(s_due(s0)), n) : Nat}:
+  match n:
+    case 0n:
+      %Equal.sym(Strip, s, s0, M.fst({s == s0 : Strip}, {woke == False{} : Bool}, gr)) : {Dr.many(s_due(_)) == Nat.add(Dr.many(s_due(s0)), 0n) : Nat}
+      Equal.sym(Nat, Nat.add(Dr.many(s_due(s0)), 0n), Dr.many(s_due(s0)), A.add_zero(Dr.many(s_due(s0))))
+    case 1n++m:
+      outnew_many(o, v, 1n+m, s0, s, woke, gr)
+
+def out_nap_on(+o: U32, +v: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +gr: OutGrew(o, v, n, s0, s, woke)) -> {Nat.add(nods(s_nap(s)), M.ones(woke)) == nods(s_nap(s0)) : Nat}:
+  match n:
+    case 0n:
+      %Equal.sym(Strip, s, s0, M.fst({s == s0 : Strip}, {woke == False{} : Bool}, gr)) : {Nat.add(nods(s_nap(_)), M.ones(woke)) == nods(s_nap(s0)) : Nat}
+      %Equal.sym(Bool, woke, False{}, M.snd({s == s0 : Strip}, {woke == False{} : Bool}, gr)) : {Nat.add(nods(s_nap(s0)), M.ones(_)) == nods(s_nap(s0)) : Nat}
+      A.add_zero(nods(s_nap(s0)))
+    case 1n++m:
+      %Equal.sym(Nat, s_nap(s), 0n, outnew_nap(o, v, 1n+m, s0, s, woke, gr)) : {Nat.add(nods(_), M.ones(woke)) == nods(s_nap(s0)) : Nat}
+      %Equal.sym(Bool, woke, Nat.is_eq(s_nap(s0), 60n), outnew_woke(o, v, 1n+m, s0, s, woke, gr)) : {M.ones(_) == nods(s_nap(s0)) : Nat}
+      {==}
+
+def out_same(+o: U32, +v: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +gr: OutGrew(o, v, n, s0, s, woke)) -> St.OneOf({Dr.rear(s_due(s)) == Dr.rear(s_due(s0)) : Nat}, T.Le(1n, n)):
+  match n:
+    case 0n:
+      Inl{Equal.cong(Strip, Nat, w => Dr.rear(s_due(w)), s, s0, M.fst({s == s0 : Strip}, {woke == False{} : Bool}, gr))}
+    case 1n++m:
+      Inr{A.zero_le(m)}
+
+def phase_late(+l: Nat, +many: Nat, +ah: Nat, +ah2: Nat, +at: T.Le(ah, ah2), x: St.OneOf({many == 0n : Nat}, M.Both({l == 0n : Nat}, T.Le(1n, ah)))) -> St.OneOf({many == 0n : Nat}, M.Both({l == 0n : Nat}, T.Le(1n, ah2))):
+  match x:
+    case Inl{y}:
+      Inl{y}
+    case Inr{y}:
+      (z, some) = y
+      Inr{(z, A.le_trans(1n, ah, ah2, some, at))}
+
+def phase_on(v: Bool, +l: Nat, +many: Nat, +ah: Nat, +ah2: Nat, +at: T.Le(ah, ah2), x: Phase(v, l, many, ah)) -> Phase(v, l, many, ah2):
+  match v:
+    case True{}:
+      x
+    case False{}:
+      phase_late(l, many, ah, ah2, at, x)
+
+def out_come(+x: Nat, +y: Nat, +w: Nat, +e: {x == Nat.add(y, 1n+w) : Nat}) -> T.Le(1n, x):
+  T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}, T.V{0n}}], [x, y, w], (A.le_of_eq(Nat.add(y, 1n+w), x, Equal.sym(Nat, x, Nat.add(y, 1n+w), e)), Unit{}), {==})
+
+def out_pot(+e: Env, +w: Nat, +s0: Strip, +s: Strip, +v: Bool, +l: Nat, +m: Nat, +sp: Nat, +ah: Nat, +m2: Nat, +sp2: Nat, +fin: Nat, +four: T.Le(e_lag(e), 4n),
+  +flow: T.Le(Nat.mul(36n, Nat.add(m2, 1n+w)), Nat.mul(36n, Nat.add(m, fin))), +grow: T.Le(Nat.add(sp, Nat.mul(40n, fin)), sp2), +old: Outlet(e, 2n, s0, v, l, Nat.mul(36n, m), sp, ah),
+  rear: St.OneOf(T.Le(Dr.rear(s_due(s)), Nat.add(8n, Nat.mul(5n, 1n+w))), T.Le(Dr.rear(s_due(s)), Nat.add(Dr.rear(s_due(s0)), Nat.mul(5n, 1n+w))))) ->
+    T.Le(Nat.add(Nat.mul(2n, Dr.rear(s_due(s))), Nat.add(Nat.mul(36n, m2), Nat.mul(2n, 1n))), Nat.add(sp2, Nat.mul(2n, 0n))):
+  match rear:
+    case Inl{+g}:
+      T.lin(T.Claim{T.Plus{T.Times{2n, T.V{0n}}, T.Plus{T.Times{36n, T.V{1n}}, T.Times{2n, T.K{1n}}}}, T.Plus{T.V{2n}, T.Times{2n, T.K{0n}}}}, [T.Claim{T.V{0n}, T.Plus{T.K{8n}, T.Times{5n, T.Plus{T.K{1n}, T.V{3n}}}}}, T.Claim{T.V{0n}, T.Plus{T.K{8n}, T.Times{5n, T.Plus{T.K{1n}, T.V{3n}}}}}, T.Claim{T.Times{36n, T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.V{3n}}}}, T.Times{36n, T.Plus{T.V{4n}, T.V{5n}}}}, T.Claim{T.Plus{T.V{6n}, T.Times{40n, T.V{5n}}}, T.V{2n}}, T.Claim{T.Plus{T.Times{2n, T.V{7n}}, T.Plus{T.Times{36n, T.V{4n}}, T.Times{2n, T.V{8n}}}}, T.Plus{T.V{6n}, T.Times{2n, T.V{9n}}}}, T.Claim{T.V{9n}, T.V{10n}}, T.Claim{T.V{9n}, T.V{10n}}, T.Claim{T.V{10n}, T.K{4n}}, T.Claim{T.V{10n}, T.K{4n}}], [Dr.rear(s_due(s)), m2, sp2, w, m, fin, sp, Dr.rear(s_due(s0)), M.ones(v), l, e_lag(e)], (g, (g, (flow, (grow, (outlet_pot(e, 2n, s0, v, l, Nat.mul(36n, m), sp, ah, old), (outlet_lag(e, 2n, s0, v, l, Nat.mul(36n, m), sp, ah, old), (outlet_lag(e, 2n, s0, v, l, Nat.mul(36n, m), sp, ah, old), (four, (four, Unit{}))))))))), {==})
+    case Inr{+g}:
+      T.lin(T.Claim{T.Plus{T.Times{2n, T.V{0n}}, T.Plus{T.Times{36n, T.V{1n}}, T.Times{2n, T.K{1n}}}}, T.Plus{T.V{2n}, T.Times{2n, T.K{0n}}}}, [T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.Times{5n, T.Plus{T.K{1n}, T.V{4n}}}}}, T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.Times{5n, T.Plus{T.K{1n}, T.V{4n}}}}}, T.Claim{T.Times{36n, T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.V{4n}}}}, T.Times{36n, T.Plus{T.V{5n}, T.V{6n}}}}, T.Claim{T.Plus{T.V{7n}, T.Times{40n, T.V{6n}}}, T.V{2n}}, T.Claim{T.Plus{T.Times{2n, T.V{3n}}, T.Plus{T.Times{36n, T.V{5n}}, T.Times{2n, T.V{8n}}}}, T.Plus{T.V{7n}, T.Times{2n, T.V{9n}}}}, T.Claim{T.V{9n}, T.V{10n}}, T.Claim{T.V{9n}, T.V{10n}}, T.Claim{T.V{10n}, T.K{4n}}, T.Claim{T.V{10n}, T.K{4n}}], [Dr.rear(s_due(s)), m2, sp2, Dr.rear(s_due(s0)), w, m, fin, sp, M.ones(v), l, e_lag(e)], (g, (g, (flow, (grow, (outlet_pot(e, 2n, s0, v, l, Nat.mul(36n, m), sp, ah, old), (outlet_lag(e, 2n, s0, v, l, Nat.mul(36n, m), sp, ah, old), (outlet_lag(e, 2n, s0, v, l, Nat.mul(36n, m), sp, ah, old), (four, (four, Unit{}))))))))), {==})
+
+def out_outlet(+e: Env, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +v: Bool, +l: Nat, +m: Nat, +sp: Nat, +ah: Nat, +m2: Nat, +sp2: Nat, +ah2: Nat, +fin: Nat, +gr: OutGrew(e_o(e), e_v(e), n, s0, s, woke), +four: T.Le(e_lag(e), 4n),
+  +flow: T.Le(Nat.mul(36n, Nat.add(m2, n)), Nat.mul(36n, Nat.add(m, fin))), +grow: T.Le(Nat.add(sp, Nat.mul(40n, fin)), sp2), +at: T.Le(ah, ah2), +old: Outlet(e, 2n, s0, v, l, Nat.mul(36n, m), sp, ah)) -> Outlet(e, 2n, s, gets(n, v), lays(n, l), Nat.mul(36n, m2), sp2, ah2):
+  match n:
+    case 0n:
+      %Equal.sym(Strip, s, s0, M.fst({s == s0 : Strip}, {woke == False{} : Bool}, gr)) : Outlet(e, 2n, _, v, l, Nat.mul(36n, m2), sp2, ah2)
+      (outlet_low(e, 2n, s0, v, l, Nat.mul(36n, m), sp, ah, old), (T.lin(T.Claim{T.Plus{T.Times{2n, T.V{0n}}, T.Plus{T.Times{36n, T.V{1n}}, T.Times{2n, T.V{2n}}}}, T.Plus{T.V{3n}, T.Times{2n, T.V{4n}}}}, [T.Claim{T.Times{36n, T.Plus{T.V{1n}, T.K{0n}}}, T.Times{36n, T.Plus{T.V{5n}, T.V{6n}}}}, T.Claim{T.Plus{T.V{7n}, T.Times{40n, T.V{6n}}}, T.V{3n}}, T.Claim{T.Plus{T.Times{2n, T.V{0n}}, T.Plus{T.Times{36n, T.V{5n}}, T.Times{2n, T.V{2n}}}}, T.Plus{T.V{7n}, T.Times{2n, T.V{4n}}}}], [Dr.rear(s_due(s0)), m2, M.ones(v), sp2, l, m, fin, sp], (flow, (grow, (outlet_pot(e, 2n, s0, v, l, Nat.mul(36n, m), sp, ah, old), Unit{}))), {==}),
+        (phase_on(v, l, Dr.many(s_due(s0)), ah, ah2, at, outlet_phase(e, 2n, s0, v, l, Nat.mul(36n, m), sp, ah, old)), outlet_lag(e, 2n, s0, v, l, Nat.mul(36n, m), sp, ah, old))))
+    case 1n++w:
+      (Inl{(out_come(Dr.many(s_due(s)), Dr.many(s_due(s0)), w, outnew_many(e_o(e), e_v(e), 1n+w, s0, s, woke, gr)), outnew_far(e_o(e), e_v(e), 1n+w, s0, s, woke, gr))},
+        (out_pot(e, w, s0, s, v, l, m, sp, ah, m2, sp2, fin, four, flow, grow, old, outnew_rear(e_o(e), e_v(e), 1n+w, s0, s, woke, gr)), ({==}, A.zero_le(e_lag(e)))))
+
+def side_lane_on(+o: U32, +v: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +la: Lane(o, v, 12n, 28n, M.Silicon{}, s0), +gr: SideGrew(o, v, n, s0, s, woke)) -> Lane(o, v, 12n, 28n, M.Silicon{}, s):
+  match n:
+    case 0n:
+      %Equal.sym(Strip, s, s0, M.fst({s == s0 : Strip}, {woke == False{} : Bool}, gr)) : Lane(o, v, 12n, 28n, M.Silicon{}, _)
+      la
+    case 1n++m:
+      sidenew_lane(o, v, 1n+m, s0, s, woke, gr)
+
+def side_many_on(+o: U32, +v: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +gr: SideGrew(o, v, n, s0, s, woke)) -> {Dr.many(s_due(s)) == Nat.add(Dr.many(s_due(s0)), n) : Nat}:
+  match n:
+    case 0n:
+      %Equal.sym(Strip, s, s0, M.fst({s == s0 : Strip}, {woke == False{} : Bool}, gr)) : {Dr.many(s_due(_)) == Nat.add(Dr.many(s_due(s0)), 0n) : Nat}
+      Equal.sym(Nat, Nat.add(Dr.many(s_due(s0)), 0n), Dr.many(s_due(s0)), A.add_zero(Dr.many(s_due(s0))))
+    case 1n++m:
+      sidenew_many(o, v, 1n+m, s0, s, woke, gr)
+
+def side_nap_on(+o: U32, +v: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +gr: SideGrew(o, v, n, s0, s, woke)) -> {Nat.add(nods(s_nap(s)), M.ones(woke)) == nods(s_nap(s0)) : Nat}:
+  match n:
+    case 0n:
+      %Equal.sym(Strip, s, s0, M.fst({s == s0 : Strip}, {woke == False{} : Bool}, gr)) : {Nat.add(nods(s_nap(_)), M.ones(woke)) == nods(s_nap(s0)) : Nat}
+      %Equal.sym(Bool, woke, False{}, M.snd({s == s0 : Strip}, {woke == False{} : Bool}, gr)) : {Nat.add(nods(s_nap(s0)), M.ones(_)) == nods(s_nap(s0)) : Nat}
+      A.add_zero(nods(s_nap(s0)))
+    case 1n++m:
+      %Equal.sym(Nat, s_nap(s), 0n, sidenew_nap(o, v, 1n+m, s0, s, woke, gr)) : {Nat.add(nods(_), M.ones(woke)) == nods(s_nap(s0)) : Nat}
+      %Equal.sym(Bool, woke, Nat.is_eq(s_nap(s0), 60n), sidenew_woke(o, v, 1n+m, s0, s, woke, gr)) : {M.ones(_) == nods(s_nap(s0)) : Nat}
+      {==}
+
+def side_same(+o: U32, +v: Nat, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +gr: SideGrew(o, v, n, s0, s, woke)) -> St.OneOf({Dr.rear(s_due(s)) == Dr.rear(s_due(s0)) : Nat}, T.Le(1n, n)):
+  match n:
+    case 0n:
+      Inl{Equal.cong(Strip, Nat, w => Dr.rear(s_due(w)), s, s0, M.fst({s == s0 : Strip}, {woke == False{} : Bool}, gr))}
+    case 1n++m:
+      Inr{A.zero_le(m)}
+
+def side_come(+x: Nat, +y: Nat, +w: Nat, +e: {x == Nat.add(y, 1n+w) : Nat}) -> T.Le(1n, x):
+  T.lin(T.Claim{T.K{1n}, T.V{0n}}, [T.Claim{T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}, T.V{0n}}], [x, y, w], (A.le_of_eq(Nat.add(y, 1n+w), x, Equal.sym(Nat, x, Nat.add(y, 1n+w), e)), Unit{}), {==})
+
+def side_pot(+e: Env, +w: Nat, +s0: Strip, +s: Strip, +v: Bool, +l: Nat, +m: Nat, +sp: Nat, +ah: Nat, +m2: Nat, +sp2: Nat, +fin: Nat, +four: T.Le(e_lag(e), 4n),
+  +flow: T.Le(Nat.mul(34n, Nat.add(m2, 1n+w)), Nat.mul(34n, Nat.add(m, fin))), +grow: T.Le(Nat.add(sp, Nat.mul(40n, fin)), sp2), +old: Outlet(e, 1n, s0, v, l, Nat.mul(34n, m), sp, ah),
+  rear: St.OneOf(T.Le(Dr.rear(s_due(s)), Nat.add(17n, Nat.mul(12n, 1n+w))), T.Le(Dr.rear(s_due(s)), Nat.add(Dr.rear(s_due(s0)), Nat.mul(12n, 1n+w))))) ->
+    T.Le(Nat.add(Nat.mul(1n, Dr.rear(s_due(s))), Nat.add(Nat.mul(34n, m2), Nat.mul(1n, 1n))), Nat.add(sp2, Nat.mul(1n, 0n))):
+  match rear:
+    case Inl{+g}:
+      T.lin(T.Claim{T.Plus{T.Times{1n, T.V{0n}}, T.Plus{T.Times{34n, T.V{1n}}, T.Times{1n, T.K{1n}}}}, T.Plus{T.V{2n}, T.Times{1n, T.K{0n}}}}, [T.Claim{T.V{0n}, T.Plus{T.K{17n}, T.Times{12n, T.Plus{T.K{1n}, T.V{3n}}}}}, T.Claim{T.Times{34n, T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.V{3n}}}}, T.Times{34n, T.Plus{T.V{4n}, T.V{5n}}}}, T.Claim{T.Plus{T.V{6n}, T.Times{40n, T.V{5n}}}, T.V{2n}}, T.Claim{T.Plus{T.Times{1n, T.V{7n}}, T.Plus{T.Times{34n, T.V{4n}}, T.Times{1n, T.V{8n}}}}, T.Plus{T.V{6n}, T.Times{1n, T.V{9n}}}}, T.Claim{T.V{9n}, T.V{10n}}, T.Claim{T.V{10n}, T.K{4n}}], [Dr.rear(s_due(s)), m2, sp2, w, m, fin, sp, Dr.rear(s_due(s0)), M.ones(v), l, e_lag(e)], (g, (flow, (grow, (outlet_pot(e, 1n, s0, v, l, Nat.mul(34n, m), sp, ah, old), (outlet_lag(e, 1n, s0, v, l, Nat.mul(34n, m), sp, ah, old), (four, Unit{})))))), {==})
+    case Inr{+g}:
+      T.lin(T.Claim{T.Plus{T.Times{1n, T.V{0n}}, T.Plus{T.Times{34n, T.V{1n}}, T.Times{1n, T.K{1n}}}}, T.Plus{T.V{2n}, T.Times{1n, T.K{0n}}}}, [T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.Times{12n, T.Plus{T.K{1n}, T.V{4n}}}}}, T.Claim{T.Times{34n, T.Plus{T.V{1n}, T.Plus{T.K{1n}, T.V{4n}}}}, T.Times{34n, T.Plus{T.V{5n}, T.V{6n}}}}, T.Claim{T.Plus{T.V{7n}, T.Times{40n, T.V{6n}}}, T.V{2n}}, T.Claim{T.Plus{T.Times{1n, T.V{3n}}, T.Plus{T.Times{34n, T.V{5n}}, T.Times{1n, T.V{8n}}}}, T.Plus{T.V{7n}, T.Times{1n, T.V{9n}}}}, T.Claim{T.V{9n}, T.V{10n}}, T.Claim{T.V{10n}, T.K{4n}}], [Dr.rear(s_due(s)), m2, sp2, Dr.rear(s_due(s0)), w, m, fin, sp, M.ones(v), l, e_lag(e)], (g, (flow, (grow, (outlet_pot(e, 1n, s0, v, l, Nat.mul(34n, m), sp, ah, old), (outlet_lag(e, 1n, s0, v, l, Nat.mul(34n, m), sp, ah, old), (four, Unit{})))))), {==})
+
+def side_outlet(+e: Env, n: Nat, +s0: Strip, +s: Strip, +woke: Bool, +v: Bool, +l: Nat, +m: Nat, +sp: Nat, +ah: Nat, +m2: Nat, +sp2: Nat, +ah2: Nat, +fin: Nat, +gr: SideGrew(e_o(e), e_u(e), n, s0, s, woke), +four: T.Le(e_lag(e), 4n),
+  +flow: T.Le(Nat.mul(34n, Nat.add(m2, n)), Nat.mul(34n, Nat.add(m, fin))), +grow: T.Le(Nat.add(sp, Nat.mul(40n, fin)), sp2), +at: T.Le(ah, ah2), +old: Outlet(e, 1n, s0, v, l, Nat.mul(34n, m), sp, ah)) -> Outlet(e, 1n, s, gets(n, v), lays(n, l), Nat.mul(34n, m2), sp2, ah2):
+  match n:
+    case 0n:
+      %Equal.sym(Strip, s, s0, M.fst({s == s0 : Strip}, {woke == False{} : Bool}, gr)) : Outlet(e, 1n, _, v, l, Nat.mul(34n, m2), sp2, ah2)
+      (outlet_low(e, 1n, s0, v, l, Nat.mul(34n, m), sp, ah, old), (T.lin(T.Claim{T.Plus{T.Times{1n, T.V{0n}}, T.Plus{T.Times{34n, T.V{1n}}, T.Times{1n, T.V{2n}}}}, T.Plus{T.V{3n}, T.Times{1n, T.V{4n}}}}, [T.Claim{T.Times{34n, T.Plus{T.V{1n}, T.K{0n}}}, T.Times{34n, T.Plus{T.V{5n}, T.V{6n}}}}, T.Claim{T.Plus{T.V{7n}, T.Times{40n, T.V{6n}}}, T.V{3n}}, T.Claim{T.Plus{T.Times{1n, T.V{0n}}, T.Plus{T.Times{34n, T.V{5n}}, T.Times{1n, T.V{2n}}}}, T.Plus{T.V{7n}, T.Times{1n, T.V{4n}}}}], [Dr.rear(s_due(s0)), m2, M.ones(v), sp2, l, m, fin, sp], (flow, (grow, (outlet_pot(e, 1n, s0, v, l, Nat.mul(34n, m), sp, ah, old), Unit{}))), {==}),
+        (phase_on(v, l, Dr.many(s_due(s0)), ah, ah2, at, outlet_phase(e, 1n, s0, v, l, Nat.mul(34n, m), sp, ah, old)), outlet_lag(e, 1n, s0, v, l, Nat.mul(34n, m), sp, ah, old))))
+    case 1n++w:
+      (Inl{(side_come(Dr.many(s_due(s)), Dr.many(s_due(s0)), w, sidenew_many(e_o(e), e_u(e), 1n+w, s0, s, woke, gr)), sidenew_far(e_o(e), e_u(e), 1n+w, s0, s, woke, gr))},
+        (side_pot(e, w, s0, s, v, l, m, sp, ah, m2, sp2, fin, four, flow, grow, old, sidenew_rear(e_o(e), e_u(e), 1n+w, s0, s, woke, gr)), ({==}, A.zero_le(e_lag(e)))))
+
+
+# ---- A visit to a smelter ----
+
+# What one update does: a, s, m, q and lf are the smelter's coal, sand, silicon, progress
+# and steps left after it. fin: 1 if it ended a craft, did: 1 if it worked, n: silicon given.
+def Books(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32) -> Data:
+  M.Both(T.Le(a, p_coal(p)), M.Both(T.Le(s, p_sand(p)), M.Both(Cr.Craft(t, lf, q), M.Both(St.OneOf(M.Both({did == 1n : Nat}, {q == T.pace(t, p_prog(p)) : U32}), M.Both({did == 0n : Nat}, {q == p_prog(p) : U32})), M.Both(T.Le(Nat.add(m, n), Nat.add(p_made(p), fin)), M.Both(T.Le(Nat.add(p_made(p), fin), Nat.add(m, n)), M.Both(T.Le(Nat.add(p_left(p), Nat.mul(40n, fin)), 1n+lf), M.Both(T.Le(Nat.add(Nat.mul(40n, p_coal(p)), p_left(p)), Nat.add(Nat.mul(40n, a), Nat.add(lf, did))), M.Both(T.Le(Nat.add(Nat.mul(40n, a), lf), Nat.add(Nat.mul(40n, p_coal(p)), p_left(p))), M.Both(T.Le(Nat.add(Nat.mul(20n, p_sand(p)), p_left(p)), Nat.add(Nat.mul(20n, s), Nat.add(lf, did))), M.Both(T.Le(Nat.add(Nat.mul(20n, s), lf), Nat.add(Nat.mul(20n, p_sand(p)), p_left(p))), M.Both(Honest(t, Nat.add(did, lf), Nat.add(p_left(p), Nat.mul(40n, fin))), St.OneOf({did == 1n : Nat}, St.OneOf({ready == False{} : Bool}, St.OneOf(T.Le(p_coal(p), 0n), T.Le(p_sand(p), 1n))))))))))))))))
+
+def books_ca(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(a, p_coal(p)):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x0
+
+def books_sa(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(s, p_sand(p)):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x1
+
+def books_craft(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> Cr.Craft(t, lf, q):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x2
+
+def books_shift(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> St.OneOf(M.Both({did == 1n : Nat}, {q == T.pace(t, p_prog(p)) : U32}), M.Both({did == 0n : Nat}, {q == p_prog(p) : U32})):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x3
+
+def books_out(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(m, n), Nat.add(p_made(p), fin)):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x4
+
+def books_all(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(p_made(p), fin), Nat.add(m, n)):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x5
+
+def books_grow(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(p_left(p), Nat.mul(40n, fin)), 1n+lf):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x6
+
+def books_cx(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(Nat.mul(40n, p_coal(p)), p_left(p)), Nat.add(Nat.mul(40n, a), Nat.add(lf, did))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x7
+
+def books_cy(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(Nat.mul(40n, a), lf), Nat.add(Nat.mul(40n, p_coal(p)), p_left(p))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x8
+
+def books_sx(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(Nat.mul(20n, p_sand(p)), p_left(p)), Nat.add(Nat.mul(20n, s), Nat.add(lf, did))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x9
+
+def books_sy(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> T.Le(Nat.add(Nat.mul(20n, s), lf), Nat.add(Nat.mul(20n, p_sand(p)), p_left(p))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x10
+
+def books_true(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> Honest(t, Nat.add(did, lf), Nat.add(p_left(p), Nat.mul(40n, fin))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x11
+
+def books_stall(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +m: Nat, +q: U32, all: Books(t, p, ready, n, lf, did, fin, a, s, m, q)) -> St.OneOf({did == 1n : Nat}, St.OneOf({ready == False{} : Bool}, St.OneOf(T.Le(p_coal(p), 0n), T.Le(p_sand(p), 1n)))):
+  (x0, (x1, (x2, (x3, (x4, (x5, (x6, (x7, (x8, (x9, (x10, (x11, x12)))))))))))) = all
+  x12
+
+def honest_same(t: M.Timing, +l: Nat) -> Honest(t, Nat.add(0n, l), Nat.add(l, Nat.mul(40n, 0n))):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      T.lin(T.Claim{T.V{0n}, T.Plus{T.V{0n}, T.Times{40n, T.K{0n}}}}, [], [l], Unit{}, {==})
+
+def honest_on(t: M.Timing, l: Nat, +ex: Cr.Exact(t, l)) -> Honest(t, Nat.add(1n, A.pred(l)), Nat.add(l, Nat.mul(40n, 0n))):
+  match t l:
+    case M.Float{} +r:
+      Unit{}
+    case M.Nominal{} 0n:
+      Empty.absurd(T.Le(1n, 0n), A.false_true(ex))
+    case M.Nominal{} 1n++r:
+      T.lin(T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.Times{40n, T.K{0n}}}}, [], [r], Unit{}, {==})
+
+def honest_over(t: M.Timing, +l: Nat, +z: {l == 0n : Nat}) -> Honest(t, 40n, Nat.add(l, Nat.mul(40n, 1n))):
+  match t:
+    case M.Float{}:
+      Unit{}
+    case M.Nominal{}:
+      %Equal.sym(Nat, l, 0n, z) : T.Le(40n, Nat.add(_, Nat.mul(40n, 1n)))
+      {==}
+
+def lacking(+ready: Bool, +x: Nat, +y: Nat, l: Ov.Lacks(ready, x, y)) -> St.OneOf({ready == False{} : Bool}, St.OneOf(T.Le(x, 0n), T.Le(y, 1n))):
+  match l:
+    case Inl{e}:
+      Inl{e}
+    case Inr{Inl{e}}:
+      Inr{Inl{e}}
+    case Inr{Inr{e}}:
+      Inr{Inr{e}}
+
+def books_lack(+x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +t: M.Timing, +ready: Bool, +c: Cr.Craft(t, l, g), l0: Ov.Lacks(ready, x, y)) -> Books(t, Pot{x, y, k, g, u, l, sn, dd}, ready, 0n, l, 0n, 0n, x, y, k, g):
+  +why = {lacking(ready, x, y, l0) : St.OneOf({ready == False{} : Bool}, St.OneOf(T.Le(x, 0n), T.Le(y, 1n)))}
+  (A.le_refl(x), (A.le_refl(y), (c, (Inr{({==}, {==})}, (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.V{0n}, T.K{0n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.V{0n}, T.K{0n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.K{0n}}}, T.Plus{T.K{1n}, T.V{0n}}}, [], [l], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.Plus{T.V{1n}, T.K{0n}}}}, [], [x, l], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}}, [], [x, l], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.Plus{T.V{1n}, T.K{0n}}}}, [], [y, l], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}}, [], [y, l], Unit{}, {==}), (honest_same(t, l), Inr{why}))))))))))))
+
+def books_on(+x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +t: M.Timing, +ready: Bool, +q: U32, +o: Cr.On(t, l, g, q)) -> Books(t, Pot{x, y, k, g, u, l, sn, dd}, ready, 0n, A.pred(l), 1n, 0n, x, y, k, q):
+  +o2 = {M.snd(Cr.Craft(t, A.pred(l), q), M.Both({q == T.pace(t, g) : U32}, Cr.Exact(t, l)), o) : M.Both({q == T.pace(t, g) : U32}, Cr.Exact(t, l))}
+  +up = {St.pred_least(l) : T.Le(l, 1n+A.pred(l))}
+  +dn = {Cr.pred_le(l) : T.Le(A.pred(l), l)}
+  (A.le_refl(x), (A.le_refl(y), (M.fst(Cr.Craft(t, A.pred(l), q), M.Both({q == T.pace(t, g) : U32}, Cr.Exact(t, l)), o), (Inl{({==}, M.fst({q == T.pace(t, g) : U32}, Cr.Exact(t, l), o2))}, (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.V{0n}, T.K{0n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.V{0n}, T.K{0n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.K{0n}}}, T.Plus{T.K{1n}, T.V{1n}}}, [T.Claim{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}], [l, A.pred(l)], (up, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.Plus{T.V{2n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}], [x, l, A.pred(l)], (up, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.V{2n}}}, [T.Claim{T.V{1n}, T.V{2n}}], [x, A.pred(l), l], (dn, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.Plus{T.V{2n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.Plus{T.K{1n}, T.V{2n}}}], [y, l, A.pred(l)], (up, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.V{2n}}}, [T.Claim{T.V{1n}, T.V{2n}}], [y, A.pred(l), l], (dn, Unit{}), {==}), (honest_on(t, l, M.snd({q == T.pace(t, g) : U32}, Cr.Exact(t, l), o2)), Inl{{==}}))))))))))))
+
+def books_gave(+x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +t: M.Timing, +ready: Bool, +q: U32, +o: Cr.Ended(t, l, g, q)) -> Books(t, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, 1n, 39n, 1n, 1n, x, y, k, q):
+  +z = {M.fst({l == 0n : Nat}, M.Both(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}), o) : {l == 0n : Nat}}
+  +o2 = {M.snd({l == 0n : Nat}, M.Both(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}), o) : M.Both(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32})}
+  +lz = {A.le_of_eq(l, 0n, z) : T.Le(l, 0n)}
+  (A.le_succ(x), (T.lin(T.Claim{T.V{0n}, T.Plus{T.K{2n}, T.V{0n}}}, [], [y], Unit{}, {==}), (M.fst(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}, o2), (Inl{({==}, M.snd(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}, o2))}, (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.V{0n}, T.K{1n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.V{0n}, T.K{1n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.K{1n}}}, T.Plus{T.K{1n}, T.K{39n}}}, [T.Claim{T.V{0n}, T.K{0n}}], [l], (lz, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.Plus{T.K{39n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.K{0n}}], [x, l], (lz, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.K{39n}}, T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.V{1n}}}, [], [x, l], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.Plus{T.K{39n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.K{0n}}], [y, l], (lz, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.K{39n}}, T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.V{1n}}}, [], [y, l], Unit{}, {==}), (honest_over(t, l, z), Inl{{==}}))))))))))))
+
+def books_kept(+x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +t: M.Timing, +ready: Bool, +q: U32, +o: Cr.Ended(t, l, g, q)) -> Books(t, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, 0n, 39n, 1n, 1n, x, y, 1n+k, q):
+  +z = {M.fst({l == 0n : Nat}, M.Both(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}), o) : {l == 0n : Nat}}
+  +o2 = {M.snd({l == 0n : Nat}, M.Both(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}), o) : M.Both(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32})}
+  +lz = {A.le_of_eq(l, 0n, z) : T.Le(l, 0n)}
+  (A.le_succ(x), (T.lin(T.Claim{T.V{0n}, T.Plus{T.K{2n}, T.V{0n}}}, [], [y], Unit{}, {==}), (M.fst(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}, o2), (Inl{({==}, M.snd(Cr.Craft(t, 39n, q), {q == T.pace(t, g) : U32}, o2))}, (T.lin(T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{0n}}, T.Plus{T.V{0n}, T.K{1n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.K{0n}}}, [], [k], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.K{1n}}}, T.Plus{T.K{1n}, T.K{39n}}}, [T.Claim{T.V{0n}, T.K{0n}}], [l], (lz, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{40n, T.V{0n}}, T.Plus{T.K{39n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.K{0n}}], [x, l], (lz, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.K{39n}}, T.Plus{T.Times{40n, T.Plus{T.K{1n}, T.V{0n}}}, T.V{1n}}}, [], [x, l], Unit{}, {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.V{1n}}, T.Plus{T.Times{20n, T.V{0n}}, T.Plus{T.K{39n}, T.K{1n}}}}, [T.Claim{T.V{1n}, T.K{0n}}], [y, l], (lz, Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.K{39n}}, T.Plus{T.Times{20n, T.Plus{T.K{2n}, T.V{0n}}}, T.V{1n}}}, [], [y, l], Unit{}, {==}), (honest_over(t, l, z), Inl{{==}}))))))))))))
+
+def books_more(+t: M.Timing, +p: Pot, +ready: Bool, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +a: Nat, +s: Nat, +k: Nat, +q: U32, +b: Books(t, p, ready, n, lf, did, fin, a, s, 1n+k, q)) -> Books(t, p, ready, 1n+n, lf, did, fin, a, s, k, q):
+  (books_ca(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_sa(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_craft(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_shift(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}], [k, n, p_made(p), fin], (books_out(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), Unit{}), {==}), (T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.K{1n}, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.K{1n}, T.V{2n}}, T.V{3n}}}], [p_made(p), fin, k, n], (books_all(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), Unit{}), {==}), (books_grow(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_cx(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_cy(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_sx(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_sy(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), (books_true(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b), books_stall(t, p, ready, n, lf, did, fin, a, s, 1n+k, q, b)))))))))))))
+
+def ACooked(+h: Here, +p: Pot, +ready: Bool, r: B.Moved) -> Data:
+  match r:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w}:
+      Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Nat, +lf => Sigma<&2, &2, Nat, +did => Sigma<&2, &2, Nat, +fin => M.Both(Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m, q), OutWent(h, n, w))>>>>
+    case o:
+      Empty
+
+def ADone(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, r: B.Moved) -> Data:
+  match r:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w}:
+      Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Nat, +lf => Sigma<&2, &2, Nat, +did => Sigma<&2, &2, Nat, +fin => M.Both(Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m, q), M.Both(OutWent(h, n, w), St.OneOf({fire == False{} : Bool}, St.OneOf({m == 0n : Nat}, St.OneOf(T.Le(1n, n), Ov.Stuck(a_oven(h), w))))))>>>>
+    case o:
+      Empty
+
+def a_lacked(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), x0: Ov.Lacks(ready, x, y) & ({a == x : Nat} & ({s == y : Nat} & ({m == k : Nat} & ({q == g : U32} & OutWent(h, 0n, w)))))) -> ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  (why, x1) = x0
+  (ea, x2) = x1
+  (es, x3) = x2
+  (em, x4) = x3
+  (eq, i) = x4
+  %Equal.sym(Nat, a, x, ea) : ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{_, s, m, q, turn}, w})
+  %Equal.sym(Nat, s, y, es) : ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, _, m, q, turn}, w})
+  %Equal.sym(Nat, m, k, em) : ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
+  %Equal.sym(U32, q, g, eq) : ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, k, _, turn}, w})
+  (0n, (l, (0n, (0n, (books_lack(x, y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, c, why), i)))))
+
+def a_worked(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), x0: {U32.is_lt(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)), Cr.full(e_t(h_e(h)))) == True{} : Bool} & ({a == 1n+x : Nat} & ({s == 2n+y : Nat} & ({m == k : Nat} & ({q == M.within(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32))) : U32} & OutWent(h, 0n, w)))))) -> ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  (lt, x1) = x0
+  (ea, x2) = x1
+  (es, x3) = x2
+  (em, x4) = x3
+  (eq, i) = x4
+  %Equal.sym(Nat, a, 1n+x, ea) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{_, s, m, q, turn}, w})
+  %Equal.sym(Nat, s, 2n+y, es) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, _, m, q, turn}, w})
+  %Equal.sym(Nat, m, k, em) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, 2n+y, _, q, turn}, w})
+  %Equal.sym(U32, q, M.within(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32))), eq) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, 2n+y, k, _, turn}, w})
+  (0n, (A.pred(l), (1n, (0n, (books_on(1n+x, 2n+y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, M.within(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32))), Cr.craft_on(e_t(h_e(h)), l, g, c, lt)), i)))))
+
+def a_sent(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), +o: Cr.Ended(e_t(h_e(h)), l, g, q), r: Ov.Kept(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), h, k, 0n, m, w)) -> ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, m, q, turn}, w}):
+  match r:
+    case Inl{z}:
+      (em, i) = z
+      %Equal.sym(Nat, m, k, em) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
+      (1n, (39n, (1n, (1n, (books_gave(x, y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, q, o), i)))))
+    case Inr{z}:
+      (em, z1) = z
+      (i, dry) = z1
+      %Equal.sym(Nat, m, 1n+k, em) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
+      (0n, (39n, (1n, (1n, (books_kept(x, y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, q, o), i)))))
+
+def a_ended(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), x0: {U32.is_lt(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)), Cr.full(e_t(h_e(h)))) == False{} : Bool} & ({a == x : Nat} & ({s == y : Nat} & ({q == M.within((M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)) - Cr.full(e_t(h_e(h))) : U32)) : U32} & Ov.Kept(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), h, k, 0n, m, w))))) -> ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  (lt, x1) = x0
+  (ea, x2) = x1
+  (es, x3) = x2
+  (eq, i) = x3
+  %Equal.sym(Nat, a, x, ea) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{_, s, m, q, turn}, w})
+  %Equal.sym(Nat, s, y, es) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, _, m, q, turn}, w})
+  %Equal.sym(U32, q, M.within((M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)) - Cr.full(e_t(h_e(h))) : U32)), eq) : ACooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, m, _, turn}, w})
+  a_sent(h, ready, x, y, k, g, u, l, sn, dd, turn, w, x, y, m, M.within((M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)) - Cr.full(e_t(h_e(h))) : U32)), c, Cr.craft_over(e_t(h_e(h)), l, g, c, lt), i)
+
+def a_works(+h: Here, +ready: Bool, x: Nat, y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), r: Ov.Works(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), h, x, y, k, g, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), a, s, m, q, w)) -> ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  match x y r:
+    case 1n++x1 2n++y1 Inl{z}:
+      a_worked(h, ready, x1, y1, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case 1n++x1 2n++y1 Inr{z}:
+      a_ended(h, ready, x1, y1, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case 0n +y1 z:
+      Empty.absurd(ACooked(h, Pot{0n, y1, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}), z)
+    case 1n++x1 0n z:
+      Empty.absurd(ACooked(h, Pot{1n+x1, 0n, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}), z)
+    case 1n++x1 1n z:
+      Empty.absurd(ACooked(h, Pot{1n+x1, 1n, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}), z)
+
+def a_cooked(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +c: Cr.Craft(e_t(h_e(h)), l, g), r: B.Moved, x0: Ov.Cooked(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), h, ready, x, y, k, g, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), r)) -> ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, r):
+  match r x0:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w} Inl{z}:
+      a_lacked(h, ready, x, y, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w} Inr{z}:
+      a_works(h, ready, x, y, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case B.Moved{B.Belt{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Belt{q0, q1, q2}, w}), z)
+    case B.Moved{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Held{q0, q1, q2, q3, q4, q5, q6}, w}), z)
+    case B.Moved{B.Lanes{+q0, +q1, +q2, +q3, +q4}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Lanes{q0, q1, q2, q3, q4}, w}), z)
+    case B.Moved{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}, w}), z)
+    case B.Moved{B.Flips{+q0, +q1, +q2, +q3}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Flips{q0, q1, q2, q3}, w}), z)
+    case B.Moved{B.Lift{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Lift{q0, q1, q2}, w}), z)
+    case B.Moved{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Tray{q0, q1, q2, q3, q4, q5}, w}), z)
+    case B.Moved{B.Still{}, +w} z:
+      Empty.absurd(ACooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Still{}, w}), z)
+
+def a_offers(+h: Here, +p: Pot, +ready: Bool, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, fire: Bool, m0: Nat, +b: Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m0, q), x: Ov.Offers(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), h, fire, m0, n, m, w)) -> ADone(h, p, ready, fire, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  match fire m0 x:
+    case True{} 1n++k Inl{z}:
+      (em, i) = z
+      %Equal.sym(Nat, m, k, em) : ADone(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (1n+n, (lf, (did, (fin, (books_more(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, k, q, b), (i, Inr{Inr{Inl{A.zero_le(n)}}}))))))
+    case True{} 1n++k Inr{z}:
+      (em, z1) = z
+      (i, dry) = z1
+      %Equal.sym(Nat, m, 1n+k, em) : ADone(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (n, (lf, (did, (fin, (b, (i, Inr{Inr{Inr{dry}}}))))))
+    case True{} 0n z:
+      (em, i) = z
+      %Equal.sym(Nat, m, 0n, em) : ADone(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (n, (lf, (did, (fin, (b, (i, Inr{Inl{{==}}}))))))
+    case False{} +k z:
+      (em, i) = z
+      %Equal.sym(Nat, m, k, em) : ADone(h, p, ready, False{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (n, (lf, (did, (fin, (b, (i, Inl{{==}}))))))
+
+def a_timed(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m0: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +b: Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m0, q), r: B.Moved, x0: Ov.Timed(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), h, fire, a, s, m0, q, n, r)) -> ADone(h, p, ready, fire, r):
+  match r x0:
+    case B.Moved{B.Smelt{+a1, +s1, +m, +q1, +turn}, +w} z:
+      (ea, z1) = z
+      (es, z2) = z1
+      (eq, i) = z2
+      %Equal.sym(Nat, a1, a, ea) : ADone(h, p, ready, fire, B.Moved{B.Smelt{_, s1, m, q1, turn}, w})
+      %Equal.sym(Nat, s1, s, es) : ADone(h, p, ready, fire, B.Moved{B.Smelt{a, _, m, q1, turn}, w})
+      %Equal.sym(U32, q1, q, eq) : ADone(h, p, ready, fire, B.Moved{B.Smelt{a, s, m, _, turn}, w})
+      a_offers(h, p, ready, turn, w, a, s, m, q, n, lf, did, fin, fire, m0, b, i)
+    case B.Moved{B.Belt{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Belt{q0, q1, q2}, w}), z)
+    case B.Moved{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Held{q0, q1, q2, q3, q4, q5, q6}, w}), z)
+    case B.Moved{B.Lanes{+q0, +q1, +q2, +q3, +q4}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Lanes{q0, q1, q2, q3, q4}, w}), z)
+    case B.Moved{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}, w}), z)
+    case B.Moved{B.Flips{+q0, +q1, +q2, +q3}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Flips{q0, q1, q2, q3}, w}), z)
+    case B.Moved{B.Lift{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Lift{q0, q1, q2}, w}), z)
+    case B.Moved{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Tray{q0, q1, q2, q3, q4, q5}, w}), z)
+    case B.Moved{B.Still{}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.Moved{B.Still{}, w}), z)
+
+def a_tock(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m: Nat, +q: U32, +turn: Nat, +w: B.Work, x0: ACooked(h, p, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w})) -> ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Smelt{a, s, m, q, turn}, w})):
+  (+n, x1) = x0
+  (+lf, x2) = x1
+  (+did, x3) = x2
+  (+fin, x4) = x3
+  (b, i) = x4
+  a_timed(h, p, ready, fire, a, s, m, q, n, lf, did, fin, b, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Smelt{a, s, m, q, turn}, w}),
+    Ov.dump_is(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), ~+e => +n => +w => +h => a_valves(e, n, w, h), ~+e => +n => +w => +v => +h => l => a_pass(e, n, w, v, h, l), h, fire, a, s, m, q, turn, n, w, i))
+
+def a_tick(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, r: B.Moved, x0: ACooked(h, p, ready, r)) -> ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), r)):
+  match r x0:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w} z:
+      a_tock(h, p, ready, fire, a, s, m, q, turn, w, z)
+    case B.Moved{B.Belt{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Belt{q0, q1, q2}, w})), z)
+    case B.Moved{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Held{q0, q1, q2, q3, q4, q5, q6}, w})), z)
+    case B.Moved{B.Lanes{+q0, +q1, +q2, +q3, +q4}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Lanes{q0, q1, q2, q3, q4}, w})), z)
+    case B.Moved{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}, w})), z)
+    case B.Moved{B.Flips{+q0, +q1, +q2, +q3}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Flips{q0, q1, q2, q3}, w})), z)
+    case B.Moved{B.Lift{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Lift{q0, q1, q2}, w})), z)
+    case B.Moved{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Tray{q0, q1, q2, q3, q4, q5}, w})), z)
+    case B.Moved{B.Still{}, +w} z:
+      Empty.absurd(ADone(h, p, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.Moved{B.Still{}, w})), z)
+
+def a_burns(+h: Here, +ready: Bool, +fire: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +c: Cr.Craft(e_t(h_e(h)), l, g), +w: B.Work, +i: OutWent(h, 0n, w)) ->
+    ADone(h, Pot{x, y, k, g, u, l, sn, dd}, ready, fire, B.dump(fire, Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), B.cook(ready, x, y, k, g, u, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), w))):
+  a_tick(h, Pot{x, y, k, g, u, l, sn, dd}, ready, fire, B.cook(ready, x, y, k, g, u, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), w),
+    a_cooked(h, ready, x, y, k, g, u, l, sn, dd, c, B.cook(ready, x, y, k, g, u, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), Ov.parts_of(a_oven(h)), Ov.tick_of(a_oven(h)), Ov.me_of(a_oven(h)), Ov.near_of(a_oven(h)), w),
+      Ov.cook_is(~Here, ~e => n => w => OutWent(e, n, w), ~e => a_oven(e), ~+e => +n => +w => +h => a_valves(e, n, w, h), ~+e => +n => +w => +v => +h => l => a_pass(e, n, w, v, h, l), h, ready, x, y, k, g, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), u, w, i)))
+
+def BCooked(+h: Here, +p: Pot, +ready: Bool, r: B.Moved) -> Data:
+  match r:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w}:
+      Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Nat, +lf => Sigma<&2, &2, Nat, +did => Sigma<&2, &2, Nat, +fin => M.Both(Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m, q), OutWent(h, n, w))>>>>
+    case o:
+      Empty
+
+def BDone(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, r: B.Moved) -> Data:
+  match r:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w}:
+      Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Nat, +lf => Sigma<&2, &2, Nat, +did => Sigma<&2, &2, Nat, +fin => M.Both(Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m, q), M.Both(OutWent(h, n, w), St.OneOf({fire == False{} : Bool}, St.OneOf({m == 0n : Nat}, St.OneOf(T.Le(1n, n), Ov.Stuck(b_oven(h), w))))))>>>>
+    case o:
+      Empty
+
+def b_lacked(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), x0: Ov.Lacks(ready, x, y) & ({a == x : Nat} & ({s == y : Nat} & ({m == k : Nat} & ({q == g : U32} & OutWent(h, 0n, w)))))) -> BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  (why, x1) = x0
+  (ea, x2) = x1
+  (es, x3) = x2
+  (em, x4) = x3
+  (eq, i) = x4
+  %Equal.sym(Nat, a, x, ea) : BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{_, s, m, q, turn}, w})
+  %Equal.sym(Nat, s, y, es) : BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, _, m, q, turn}, w})
+  %Equal.sym(Nat, m, k, em) : BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
+  %Equal.sym(U32, q, g, eq) : BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, k, _, turn}, w})
+  (0n, (l, (0n, (0n, (books_lack(x, y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, c, why), i)))))
+
+def b_worked(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), x0: {U32.is_lt(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)), Cr.full(e_t(h_e(h)))) == True{} : Bool} & ({a == 1n+x : Nat} & ({s == 2n+y : Nat} & ({m == k : Nat} & ({q == M.within(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32))) : U32} & OutWent(h, 0n, w)))))) -> BCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  (lt, x1) = x0
+  (ea, x2) = x1
+  (es, x3) = x2
+  (em, x4) = x3
+  (eq, i) = x4
+  %Equal.sym(Nat, a, 1n+x, ea) : BCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{_, s, m, q, turn}, w})
+  %Equal.sym(Nat, s, 2n+y, es) : BCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, _, m, q, turn}, w})
+  %Equal.sym(Nat, m, k, em) : BCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, 2n+y, _, q, turn}, w})
+  %Equal.sym(U32, q, M.within(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32))), eq) : BCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, 2n+y, k, _, turn}, w})
+  (0n, (A.pred(l), (1n, (0n, (books_on(1n+x, 2n+y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, M.within(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32))), Cr.craft_on(e_t(h_e(h)), l, g, c, lt)), i)))))
+
+def b_sent(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), +o: Cr.Ended(e_t(h_e(h)), l, g, q), r: Ov.Kept(~Here, ~e => n => w => OutWent(e, n, w), ~e => b_oven(e), h, k, 0n, m, w)) -> BCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, m, q, turn}, w}):
+  match r:
+    case Inl{z}:
+      (em, i) = z
+      %Equal.sym(Nat, m, k, em) : BCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
+      (1n, (39n, (1n, (1n, (books_gave(x, y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, q, o), i)))))
+    case Inr{z}:
+      (em, z1) = z
+      (i, dry) = z1
+      %Equal.sym(Nat, m, 1n+k, em) : BCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
+      (0n, (39n, (1n, (1n, (books_kept(x, y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, q, o), i)))))
+
+def b_ended(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), x0: {U32.is_lt(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)), Cr.full(e_t(h_e(h)))) == False{} : Bool} & ({a == x : Nat} & ({s == y : Nat} & ({q == M.within((M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)) - Cr.full(e_t(h_e(h))) : U32)) : U32} & Ov.Kept(~Here, ~e => n => w => OutWent(e, n, w), ~e => b_oven(e), h, k, 0n, m, w))))) -> BCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  (lt, x1) = x0
+  (ea, x2) = x1
+  (es, x3) = x2
+  (eq, i) = x3
+  %Equal.sym(Nat, a, x, ea) : BCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{_, s, m, q, turn}, w})
+  %Equal.sym(Nat, s, y, es) : BCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, _, m, q, turn}, w})
+  %Equal.sym(U32, q, M.within((M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)) - Cr.full(e_t(h_e(h))) : U32)), eq) : BCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, m, _, turn}, w})
+  b_sent(h, ready, x, y, k, g, u, l, sn, dd, turn, w, x, y, m, M.within((M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)) - Cr.full(e_t(h_e(h))) : U32)), c, Cr.craft_over(e_t(h_e(h)), l, g, c, lt), i)
+
+def b_works(+h: Here, +ready: Bool, x: Nat, y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), r: Ov.Works(~Here, ~e => n => w => OutWent(e, n, w), ~e => b_oven(e), h, x, y, k, g, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), a, s, m, q, w)) -> BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  match x y r:
+    case 1n++x1 2n++y1 Inl{z}:
+      b_worked(h, ready, x1, y1, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case 1n++x1 2n++y1 Inr{z}:
+      b_ended(h, ready, x1, y1, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case 0n +y1 z:
+      Empty.absurd(BCooked(h, Pot{0n, y1, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}), z)
+    case 1n++x1 0n z:
+      Empty.absurd(BCooked(h, Pot{1n+x1, 0n, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}), z)
+    case 1n++x1 1n z:
+      Empty.absurd(BCooked(h, Pot{1n+x1, 1n, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}), z)
+
+def b_cooked(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +c: Cr.Craft(e_t(h_e(h)), l, g), r: B.Moved, x0: Ov.Cooked(~Here, ~e => n => w => OutWent(e, n, w), ~e => b_oven(e), h, ready, x, y, k, g, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), r)) -> BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, r):
+  match r x0:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w} Inl{z}:
+      b_lacked(h, ready, x, y, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w} Inr{z}:
+      b_works(h, ready, x, y, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case B.Moved{B.Belt{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Belt{q0, q1, q2}, w}), z)
+    case B.Moved{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}, +w} z:
+      Empty.absurd(BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Held{q0, q1, q2, q3, q4, q5, q6}, w}), z)
+    case B.Moved{B.Lanes{+q0, +q1, +q2, +q3, +q4}, +w} z:
+      Empty.absurd(BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Lanes{q0, q1, q2, q3, q4}, w}), z)
+    case B.Moved{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}, +w} z:
+      Empty.absurd(BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}, w}), z)
+    case B.Moved{B.Flips{+q0, +q1, +q2, +q3}, +w} z:
+      Empty.absurd(BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Flips{q0, q1, q2, q3}, w}), z)
+    case B.Moved{B.Lift{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Lift{q0, q1, q2}, w}), z)
+    case B.Moved{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}, +w} z:
+      Empty.absurd(BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Tray{q0, q1, q2, q3, q4, q5}, w}), z)
+    case B.Moved{B.Still{}, +w} z:
+      Empty.absurd(BCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Still{}, w}), z)
+
+def b_offers(+h: Here, +p: Pot, +ready: Bool, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, fire: Bool, m0: Nat, +b: Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m0, q), x: Ov.Offers(~Here, ~e => n => w => OutWent(e, n, w), ~e => b_oven(e), h, fire, m0, n, m, w)) -> BDone(h, p, ready, fire, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  match fire m0 x:
+    case True{} 1n++k Inl{z}:
+      (em, i) = z
+      %Equal.sym(Nat, m, k, em) : BDone(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (1n+n, (lf, (did, (fin, (books_more(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, k, q, b), (i, Inr{Inr{Inl{A.zero_le(n)}}}))))))
+    case True{} 1n++k Inr{z}:
+      (em, z1) = z
+      (i, dry) = z1
+      %Equal.sym(Nat, m, 1n+k, em) : BDone(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (n, (lf, (did, (fin, (b, (i, Inr{Inr{Inr{dry}}}))))))
+    case True{} 0n z:
+      (em, i) = z
+      %Equal.sym(Nat, m, 0n, em) : BDone(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (n, (lf, (did, (fin, (b, (i, Inr{Inl{{==}}}))))))
+    case False{} +k z:
+      (em, i) = z
+      %Equal.sym(Nat, m, k, em) : BDone(h, p, ready, False{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (n, (lf, (did, (fin, (b, (i, Inl{{==}}))))))
+
+def b_timed(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m0: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +b: Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m0, q), r: B.Moved, x0: Ov.Timed(~Here, ~e => n => w => OutWent(e, n, w), ~e => b_oven(e), h, fire, a, s, m0, q, n, r)) -> BDone(h, p, ready, fire, r):
+  match r x0:
+    case B.Moved{B.Smelt{+a1, +s1, +m, +q1, +turn}, +w} z:
+      (ea, z1) = z
+      (es, z2) = z1
+      (eq, i) = z2
+      %Equal.sym(Nat, a1, a, ea) : BDone(h, p, ready, fire, B.Moved{B.Smelt{_, s1, m, q1, turn}, w})
+      %Equal.sym(Nat, s1, s, es) : BDone(h, p, ready, fire, B.Moved{B.Smelt{a, _, m, q1, turn}, w})
+      %Equal.sym(U32, q1, q, eq) : BDone(h, p, ready, fire, B.Moved{B.Smelt{a, s, m, _, turn}, w})
+      b_offers(h, p, ready, turn, w, a, s, m, q, n, lf, did, fin, fire, m0, b, i)
+    case B.Moved{B.Belt{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.Moved{B.Belt{q0, q1, q2}, w}), z)
+    case B.Moved{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.Moved{B.Held{q0, q1, q2, q3, q4, q5, q6}, w}), z)
+    case B.Moved{B.Lanes{+q0, +q1, +q2, +q3, +q4}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.Moved{B.Lanes{q0, q1, q2, q3, q4}, w}), z)
+    case B.Moved{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.Moved{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}, w}), z)
+    case B.Moved{B.Flips{+q0, +q1, +q2, +q3}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.Moved{B.Flips{q0, q1, q2, q3}, w}), z)
+    case B.Moved{B.Lift{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.Moved{B.Lift{q0, q1, q2}, w}), z)
+    case B.Moved{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.Moved{B.Tray{q0, q1, q2, q3, q4, q5}, w}), z)
+    case B.Moved{B.Still{}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.Moved{B.Still{}, w}), z)
+
+def b_tock(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m: Nat, +q: U32, +turn: Nat, +w: B.Work, x0: BCooked(h, p, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w})) -> BDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), B.Moved{B.Smelt{a, s, m, q, turn}, w})):
+  (+n, x1) = x0
+  (+lf, x2) = x1
+  (+did, x3) = x2
+  (+fin, x4) = x3
+  (b, i) = x4
+  b_timed(h, p, ready, fire, a, s, m, q, n, lf, did, fin, b, B.dump(fire, Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), B.Moved{B.Smelt{a, s, m, q, turn}, w}),
+    Ov.dump_is(~Here, ~e => n => w => OutWent(e, n, w), ~e => b_oven(e), ~+e => +n => +w => +h => b_valves(e, n, w, h), ~+e => +n => +w => +v => +h => l => b_pass(e, n, w, v, h, l), h, fire, a, s, m, q, turn, n, w, i))
+
+def b_tick(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, r: B.Moved, x0: BCooked(h, p, ready, r)) -> BDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), r)):
+  match r x0:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w} z:
+      b_tock(h, p, ready, fire, a, s, m, q, turn, w, z)
+    case B.Moved{B.Belt{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), B.Moved{B.Belt{q0, q1, q2}, w})), z)
+    case B.Moved{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), B.Moved{B.Held{q0, q1, q2, q3, q4, q5, q6}, w})), z)
+    case B.Moved{B.Lanes{+q0, +q1, +q2, +q3, +q4}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), B.Moved{B.Lanes{q0, q1, q2, q3, q4}, w})), z)
+    case B.Moved{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), B.Moved{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}, w})), z)
+    case B.Moved{B.Flips{+q0, +q1, +q2, +q3}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), B.Moved{B.Flips{q0, q1, q2, q3}, w})), z)
+    case B.Moved{B.Lift{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), B.Moved{B.Lift{q0, q1, q2}, w})), z)
+    case B.Moved{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), B.Moved{B.Tray{q0, q1, q2, q3, q4, q5}, w})), z)
+    case B.Moved{B.Still{}, +w} z:
+      Empty.absurd(BDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), B.Moved{B.Still{}, w})), z)
+
+def b_burns(+h: Here, +ready: Bool, +fire: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +c: Cr.Craft(e_t(h_e(h)), l, g), +w: B.Work, +i: OutWent(h, 0n, w)) ->
+    BDone(h, Pot{x, y, k, g, u, l, sn, dd}, ready, fire, B.dump(fire, Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), B.cook(ready, x, y, k, g, u, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), w))):
+  b_tick(h, Pot{x, y, k, g, u, l, sn, dd}, ready, fire, B.cook(ready, x, y, k, g, u, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), w),
+    b_cooked(h, ready, x, y, k, g, u, l, sn, dd, c, B.cook(ready, x, y, k, g, u, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), Ov.parts_of(b_oven(h)), Ov.tick_of(b_oven(h)), Ov.me_of(b_oven(h)), Ov.near_of(b_oven(h)), w),
+      Ov.cook_is(~Here, ~e => n => w => OutWent(e, n, w), ~e => b_oven(e), ~+e => +n => +w => +h => b_valves(e, n, w, h), ~+e => +n => +w => +v => +h => l => b_pass(e, n, w, v, h, l), h, ready, x, y, k, g, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), u, w, i)))
+
+def CCooked(+h: Here, +p: Pot, +ready: Bool, r: B.Moved) -> Data:
+  match r:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w}:
+      Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Nat, +lf => Sigma<&2, &2, Nat, +did => Sigma<&2, &2, Nat, +fin => M.Both(Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m, q), SideWent(h, n, w))>>>>
+    case o:
+      Empty
+
+def CDone(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, r: B.Moved) -> Data:
+  match r:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w}:
+      Sigma<&2, &2, Nat, +n => Sigma<&2, &2, Nat, +lf => Sigma<&2, &2, Nat, +did => Sigma<&2, &2, Nat, +fin => M.Both(Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m, q), M.Both(SideWent(h, n, w), St.OneOf({fire == False{} : Bool}, St.OneOf({m == 0n : Nat}, St.OneOf(T.Le(1n, n), Ov.Stuck(c_oven(h), w))))))>>>>
+    case o:
+      Empty
+
+def c_lacked(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), x0: Ov.Lacks(ready, x, y) & ({a == x : Nat} & ({s == y : Nat} & ({m == k : Nat} & ({q == g : U32} & SideWent(h, 0n, w)))))) -> CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  (why, x1) = x0
+  (ea, x2) = x1
+  (es, x3) = x2
+  (em, x4) = x3
+  (eq, i) = x4
+  %Equal.sym(Nat, a, x, ea) : CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{_, s, m, q, turn}, w})
+  %Equal.sym(Nat, s, y, es) : CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, _, m, q, turn}, w})
+  %Equal.sym(Nat, m, k, em) : CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
+  %Equal.sym(U32, q, g, eq) : CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, k, _, turn}, w})
+  (0n, (l, (0n, (0n, (books_lack(x, y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, c, why), i)))))
+
+def c_worked(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), x0: {U32.is_lt(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)), Cr.full(e_t(h_e(h)))) == True{} : Bool} & ({a == 1n+x : Nat} & ({s == 2n+y : Nat} & ({m == k : Nat} & ({q == M.within(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32))) : U32} & SideWent(h, 0n, w)))))) -> CCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  (lt, x1) = x0
+  (ea, x2) = x1
+  (es, x3) = x2
+  (em, x4) = x3
+  (eq, i) = x4
+  %Equal.sym(Nat, a, 1n+x, ea) : CCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{_, s, m, q, turn}, w})
+  %Equal.sym(Nat, s, 2n+y, es) : CCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, _, m, q, turn}, w})
+  %Equal.sym(Nat, m, k, em) : CCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, 2n+y, _, q, turn}, w})
+  %Equal.sym(U32, q, M.within(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32))), eq) : CCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{1n+x, 2n+y, k, _, turn}, w})
+  (0n, (A.pred(l), (1n, (0n, (books_on(1n+x, 2n+y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, M.within(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32))), Cr.craft_on(e_t(h_e(h)), l, g, c, lt)), i)))))
+
+def c_sent(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), +o: Cr.Ended(e_t(h_e(h)), l, g, q), r: Ov.Kept(~Here, ~e => n => w => SideWent(e, n, w), ~e => c_oven(e), h, k, 0n, m, w)) -> CCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, m, q, turn}, w}):
+  match r:
+    case Inl{z}:
+      (em, i) = z
+      %Equal.sym(Nat, m, k, em) : CCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
+      (1n, (39n, (1n, (1n, (books_gave(x, y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, q, o), i)))))
+    case Inr{z}:
+      (em, z1) = z
+      (i, dry) = z1
+      %Equal.sym(Nat, m, 1n+k, em) : CCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, _, q, turn}, w})
+      (0n, (39n, (1n, (1n, (books_kept(x, y, k, g, u, l, sn, dd, e_t(h_e(h)), ready, q, o), i)))))
+
+def c_ended(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), x0: {U32.is_lt(M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)), Cr.full(e_t(h_e(h)))) == False{} : Bool} & ({a == x : Nat} & ({s == y : Nat} & ({q == M.within((M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)) - Cr.full(e_t(h_e(h))) : U32)) : U32} & Ov.Kept(~Here, ~e => n => w => SideWent(e, n, w), ~e => c_oven(e), h, k, 0n, m, w))))) -> CCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  (lt, x1) = x0
+  (ea, x2) = x1
+  (es, x3) = x2
+  (eq, i) = x3
+  %Equal.sym(Nat, a, x, ea) : CCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{_, s, m, q, turn}, w})
+  %Equal.sym(Nat, s, y, es) : CCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, _, m, q, turn}, w})
+  %Equal.sym(U32, q, M.within((M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)) - Cr.full(e_t(h_e(h))) : U32)), eq) : CCooked(h, Pot{1n+x, 2n+y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{x, y, m, _, turn}, w})
+  c_sent(h, ready, x, y, k, g, u, l, sn, dd, turn, w, x, y, m, M.within((M.rounded((g + Cr.gain(e_t(h_e(h))) : U32)) - Cr.full(e_t(h_e(h))) : U32)), c, Cr.craft_over(e_t(h_e(h)), l, g, c, lt), i)
+
+def c_works(+h: Here, +ready: Bool, x: Nat, y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +c: Cr.Craft(e_t(h_e(h)), l, g), r: Ov.Works(~Here, ~e => n => w => SideWent(e, n, w), ~e => c_oven(e), h, x, y, k, g, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), a, s, m, q, w)) -> CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  match x y r:
+    case 1n++x1 2n++y1 Inl{z}:
+      c_worked(h, ready, x1, y1, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case 1n++x1 2n++y1 Inr{z}:
+      c_ended(h, ready, x1, y1, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case 0n +y1 z:
+      Empty.absurd(CCooked(h, Pot{0n, y1, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}), z)
+    case 1n++x1 0n z:
+      Empty.absurd(CCooked(h, Pot{1n+x1, 0n, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}), z)
+    case 1n++x1 1n z:
+      Empty.absurd(CCooked(h, Pot{1n+x1, 1n, k, g, u, l, sn, dd}, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w}), z)
+
+def c_cooked(+h: Here, +ready: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +c: Cr.Craft(e_t(h_e(h)), l, g), r: B.Moved, x0: Ov.Cooked(~Here, ~e => n => w => SideWent(e, n, w), ~e => c_oven(e), h, ready, x, y, k, g, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), r)) -> CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, r):
+  match r x0:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w} Inl{z}:
+      c_lacked(h, ready, x, y, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w} Inr{z}:
+      c_works(h, ready, x, y, k, g, u, l, sn, dd, turn, w, a, s, m, q, c, z)
+    case B.Moved{B.Belt{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Belt{q0, q1, q2}, w}), z)
+    case B.Moved{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}, +w} z:
+      Empty.absurd(CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Held{q0, q1, q2, q3, q4, q5, q6}, w}), z)
+    case B.Moved{B.Lanes{+q0, +q1, +q2, +q3, +q4}, +w} z:
+      Empty.absurd(CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Lanes{q0, q1, q2, q3, q4}, w}), z)
+    case B.Moved{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}, +w} z:
+      Empty.absurd(CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}, w}), z)
+    case B.Moved{B.Flips{+q0, +q1, +q2, +q3}, +w} z:
+      Empty.absurd(CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Flips{q0, q1, q2, q3}, w}), z)
+    case B.Moved{B.Lift{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Lift{q0, q1, q2}, w}), z)
+    case B.Moved{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}, +w} z:
+      Empty.absurd(CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Tray{q0, q1, q2, q3, q4, q5}, w}), z)
+    case B.Moved{B.Still{}, +w} z:
+      Empty.absurd(CCooked(h, Pot{x, y, k, g, u, l, sn, dd}, ready, B.Moved{B.Still{}, w}), z)
+
+def c_offers(+h: Here, +p: Pot, +ready: Bool, +turn: Nat, +w: B.Work, +a: Nat, +s: Nat, +m: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, fire: Bool, m0: Nat, +b: Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m0, q), x: Ov.Offers(~Here, ~e => n => w => SideWent(e, n, w), ~e => c_oven(e), h, fire, m0, n, m, w)) -> CDone(h, p, ready, fire, B.Moved{B.Smelt{a, s, m, q, turn}, w}):
+  match fire m0 x:
+    case True{} 1n++k Inl{z}:
+      (em, i) = z
+      %Equal.sym(Nat, m, k, em) : CDone(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (1n+n, (lf, (did, (fin, (books_more(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, k, q, b), (i, Inr{Inr{Inl{A.zero_le(n)}}}))))))
+    case True{} 1n++k Inr{z}:
+      (em, z1) = z
+      (i, dry) = z1
+      %Equal.sym(Nat, m, 1n+k, em) : CDone(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (n, (lf, (did, (fin, (b, (i, Inr{Inr{Inr{dry}}}))))))
+    case True{} 0n z:
+      (em, i) = z
+      %Equal.sym(Nat, m, 0n, em) : CDone(h, p, ready, True{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (n, (lf, (did, (fin, (b, (i, Inr{Inl{{==}}}))))))
+    case False{} +k z:
+      (em, i) = z
+      %Equal.sym(Nat, m, k, em) : CDone(h, p, ready, False{}, B.Moved{B.Smelt{a, s, _, q, turn}, w})
+      (n, (lf, (did, (fin, (b, (i, Inl{{==}}))))))
+
+def c_timed(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m0: Nat, +q: U32, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +b: Books(e_t(h_e(h)), p, ready, n, lf, did, fin, a, s, m0, q), r: B.Moved, x0: Ov.Timed(~Here, ~e => n => w => SideWent(e, n, w), ~e => c_oven(e), h, fire, a, s, m0, q, n, r)) -> CDone(h, p, ready, fire, r):
+  match r x0:
+    case B.Moved{B.Smelt{+a1, +s1, +m, +q1, +turn}, +w} z:
+      (ea, z1) = z
+      (es, z2) = z1
+      (eq, i) = z2
+      %Equal.sym(Nat, a1, a, ea) : CDone(h, p, ready, fire, B.Moved{B.Smelt{_, s1, m, q1, turn}, w})
+      %Equal.sym(Nat, s1, s, es) : CDone(h, p, ready, fire, B.Moved{B.Smelt{a, _, m, q1, turn}, w})
+      %Equal.sym(U32, q1, q, eq) : CDone(h, p, ready, fire, B.Moved{B.Smelt{a, s, m, _, turn}, w})
+      c_offers(h, p, ready, turn, w, a, s, m, q, n, lf, did, fin, fire, m0, b, i)
+    case B.Moved{B.Belt{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.Moved{B.Belt{q0, q1, q2}, w}), z)
+    case B.Moved{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.Moved{B.Held{q0, q1, q2, q3, q4, q5, q6}, w}), z)
+    case B.Moved{B.Lanes{+q0, +q1, +q2, +q3, +q4}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.Moved{B.Lanes{q0, q1, q2, q3, q4}, w}), z)
+    case B.Moved{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.Moved{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}, w}), z)
+    case B.Moved{B.Flips{+q0, +q1, +q2, +q3}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.Moved{B.Flips{q0, q1, q2, q3}, w}), z)
+    case B.Moved{B.Lift{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.Moved{B.Lift{q0, q1, q2}, w}), z)
+    case B.Moved{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.Moved{B.Tray{q0, q1, q2, q3, q4, q5}, w}), z)
+    case B.Moved{B.Still{}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.Moved{B.Still{}, w}), z)
+
+def c_tock(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, +a: Nat, +s: Nat, +m: Nat, +q: U32, +turn: Nat, +w: B.Work, x0: CCooked(h, p, ready, B.Moved{B.Smelt{a, s, m, q, turn}, w})) -> CDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), B.Moved{B.Smelt{a, s, m, q, turn}, w})):
+  (+n, x1) = x0
+  (+lf, x2) = x1
+  (+did, x3) = x2
+  (+fin, x4) = x3
+  (b, i) = x4
+  c_timed(h, p, ready, fire, a, s, m, q, n, lf, did, fin, b, B.dump(fire, Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), B.Moved{B.Smelt{a, s, m, q, turn}, w}),
+    Ov.dump_is(~Here, ~e => n => w => SideWent(e, n, w), ~e => c_oven(e), ~+e => +n => +w => +h => c_valves(e, n, w, h), ~+e => +n => +w => +v => +h => l => c_pass(e, n, w, v, h, l), h, fire, a, s, m, q, turn, n, w, i))
+
+def c_tick(+h: Here, +p: Pot, +ready: Bool, +fire: Bool, r: B.Moved, x0: CCooked(h, p, ready, r)) -> CDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), r)):
+  match r x0:
+    case B.Moved{B.Smelt{+a, +s, +m, +q, +turn}, +w} z:
+      c_tock(h, p, ready, fire, a, s, m, q, turn, w, z)
+    case B.Moved{B.Belt{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), B.Moved{B.Belt{q0, q1, q2}, w})), z)
+    case B.Moved{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), B.Moved{B.Held{q0, q1, q2, q3, q4, q5, q6}, w})), z)
+    case B.Moved{B.Lanes{+q0, +q1, +q2, +q3, +q4}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), B.Moved{B.Lanes{q0, q1, q2, q3, q4}, w})), z)
+    case B.Moved{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), B.Moved{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}, w})), z)
+    case B.Moved{B.Flips{+q0, +q1, +q2, +q3}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), B.Moved{B.Flips{q0, q1, q2, q3}, w})), z)
+    case B.Moved{B.Lift{+q0, +q1, +q2}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), B.Moved{B.Lift{q0, q1, q2}, w})), z)
+    case B.Moved{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), B.Moved{B.Tray{q0, q1, q2, q3, q4, q5}, w})), z)
+    case B.Moved{B.Still{}, +w} z:
+      Empty.absurd(CDone(h, p, ready, fire, B.dump(fire, Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), B.Moved{B.Still{}, w})), z)
+
+def c_burns(+h: Here, +ready: Bool, +fire: Bool, +x: Nat, +y: Nat, +k: Nat, +g: U32, +u: Nat, +l: Nat, +sn: Bool, +dd: Nat, +c: Cr.Craft(e_t(h_e(h)), l, g), +w: B.Work, +i: SideWent(h, 0n, w)) ->
+    CDone(h, Pot{x, y, k, g, u, l, sn, dd}, ready, fire, B.dump(fire, Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), B.cook(ready, x, y, k, g, u, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), w))):
+  c_tick(h, Pot{x, y, k, g, u, l, sn, dd}, ready, fire, B.cook(ready, x, y, k, g, u, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), w),
+    c_cooked(h, ready, x, y, k, g, u, l, sn, dd, c, B.cook(ready, x, y, k, g, u, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), Ov.parts_of(c_oven(h)), Ov.tick_of(c_oven(h)), Ov.me_of(c_oven(h)), Ov.near_of(c_oven(h)), w),
+      Ov.cook_is(~Here, ~e => n => w => SideWent(e, n, w), ~e => c_oven(e), ~+e => +n => +w => +h => c_valves(e, n, w, h), ~+e => +n => +w => +v => +h => l => c_pass(e, n, w, v, h, l), h, ready, x, y, k, g, Cr.gain(e_t(h_e(h))), Cr.full(e_t(h_e(h))), u, w, i)))
+
+
+# ---- A visit to a smelter keeps the facts ----
+
+def warm_on(-W: Data, +x: Nat, +y: Nat, +le: T.Le(x, y), h: St.OneOf(W, T.Le(y, 1037n))) -> St.OneOf(W, T.Le(x, 1037n)):
+  match h:
+    case Inl{k}:
+      Inl{k}
+    case Inr{k}:
+      Inr{A.le_trans(x, y, 1037n, le, k)}
+
+def three_most(+o: U32, +v: Nat, +c: Nat, +it: M.Item, d: Dr.Due, load: M.Load, r: Dr.Row(o, v, c, it, d, load)) -> T.Le(Dr.many(d), 3n):
+  match d:
+    case Dr.D0{}:
+      {==}
+    case Dr.D1{e}:
+      {==}
+    case Dr.D2{e, f}:
+      {==}
+    case Dr.D3{e, f, h}:
+      {==}
+
+def low_same(+x: Nat, +y: Nat, +b: Bool, +e: {x == Nat.add(y, M.ones(b)) : Nat}) -> T.Le(y, x):
+  %Equal.sym(Nat, x, Nat.add(y, M.ones(b)), e) : T.Le(y, _)
+  T.lin(T.Claim{T.V{0n}, T.Plus{T.V{0n}, T.V{1n}}}, [], [y, M.ones(b)], Unit{}, {==})
+
+def is_same(+x: Nat, +y: Nat, +e: {x == y : Nat}) -> T.Le(y, x):
+  A.le_of_eq(y, x, Equal.sym(Nat, x, y, e))
+
+def a_few(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest})) -> T.Le(p_made(z_a(z)), 2n):
+  T.lin(T.Claim{T.V{0n}, T.K{2n}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.K{2n}}], [p_made(z_a(z)), p_made(z_b(z))], (few(36n, Nat.add(p_made(z_a(z)), p_made(z_b(z))), {==}, T.lin(T.Claim{T.Times{36n, T.Plus{T.V{0n}, T.V{1n}}}, T.K{88n}}, [T.Claim{T.Plus{T.Times{2n, T.V{2n}}, T.Plus{T.Times{36n, T.Plus{T.V{0n}, T.V{1n}}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}, T.Times{2n, T.V{8n}}}}, T.Claim{T.V{4n}, T.K{39n}}, T.Claim{T.V{5n}, T.K{39n}}, T.Claim{T.V{6n}, T.K{1n}}, T.Claim{T.V{7n}, T.K{1n}}, T.Claim{T.V{8n}, T.V{9n}}, T.Claim{T.V{8n}, T.V{9n}}, T.Claim{T.V{9n}, T.K{4n}}, T.Claim{T.V{9n}, T.K{4n}}], [p_made(z_a(z)), p_made(z_b(z)), Dr.rear(s_due(z_out(z))), M.ones(z_v6(z)), p_left(z_a(z)), p_left(z_b(z)), M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))), z_l6(z), e_lag(e)], (outlet_pot(e, 2n, z_out(z), z_v6(z), z_l6(z), Nat.mul(36n, Nat.add(p_made(z_a(z)), p_made(z_b(z)))), Nat.add(Nat.add(p_left(z_a(z)), p_left(z_b(z))), Nat.add(M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))))), Or.tally(Con{0n, rest}, 6n), facts_o6(e, 1n+f, z, Con{0n, rest}, facts)), (Cr.craft_most(e_t(e), p_left(z_a(z)), p_prog(z_a(z)), potok_craft(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{0n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_b(z)), p_prog(z_b(z)), potok_craft(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{0n, rest}, facts))), (ones_le(p_seen(z_a(z))), (ones_le(p_seen(z_b(z))), (outlet_lag(e, 2n, z_out(z), z_v6(z), z_l6(z), Nat.mul(36n, Nat.add(p_made(z_a(z)), p_made(z_b(z)))), Nat.add(Nat.add(p_left(z_a(z)), p_left(z_b(z))), Nat.add(M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))))), Or.tally(Con{0n, rest}, 6n), facts_o6(e, 1n+f, z, Con{0n, rest}, facts)), (outlet_lag(e, 2n, z_out(z), z_v6(z), z_l6(z), Nat.mul(36n, Nat.add(p_made(z_a(z)), p_made(z_b(z)))), Nat.add(Nat.add(p_left(z_a(z)), p_left(z_b(z))), Nat.add(M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))))), Or.tally(Con{0n, rest}, 6n), facts_o6(e, 1n+f, z, Con{0n, rest}, facts)), (gear_lag(e, gear), (gear_lag(e, gear), Unit{}))))))))), {==})), Unit{}), {==})
+
+def a_short(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +did: Nat,
+  why: St.OneOf({did == 1n : Nat}, St.OneOf({Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)) == False{} : Bool}, St.OneOf(T.Le(p_coal(z_a(z)), 0n), T.Le(p_sand(z_a(z)), 1n))))) -> Stall(1n, did, coal_x(z), sand_x(z)):
+  match why:
+    case Inl{h}:
+      Inl{is_same(did, 1n, h)}
+    case Inr{Inl{h}}:
+      Inr{Inl{cold(B.warm_of(e_k(e)), p_made(z_a(z)), coal_x(z), h, a_few(e, f, z, rest, gear, facts), facts_warm(e, 1n+f, z, Con{0n, rest}, facts))}}
+    case Inr{Inr{Inl{h}}}:
+      Inr{Inl{heavy_c(items(p_coal(z_a(z)), p_coal(z_b(z)), p_coal(z_c(z)), Dr.many(s_due(z_coal(z)))), lefts(z), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}, T.K{23n}}, [T.Claim{T.V{0n}, T.K{0n}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{2n}, T.K{10n}}, T.Claim{T.V{3n}, T.K{3n}}], [p_coal(z_a(z)), p_coal(z_b(z)), p_coal(z_c(z)), Dr.many(s_due(z_coal(z)))], (h, (potok_coal(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{0n, rest}, facts)), (potok_coal(e_t(e), e_pc(e), z_c(z), facts_c(e, 1n+f, z, Con{0n, rest}, facts)), (three_most(e_o(e), e_v(e), 5n, M.Coal{}, s_due(z_coal(z)), s_load(z_coal(z)), lane_row(e_o(e), e_v(e), 5n, 12n, M.Coal{}, z_coal(z), facts_coal(e, 1n+f, z, Con{0n, rest}, facts))), Unit{})))), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.K{117n}}, [T.Claim{T.V{0n}, T.K{39n}}, T.Claim{T.V{1n}, T.K{39n}}, T.Claim{T.V{2n}, T.K{39n}}], [p_left(z_a(z)), p_left(z_b(z)), p_left(z_c(z))], (Cr.craft_most(e_t(e), p_left(z_a(z)), p_prog(z_a(z)), potok_craft(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{0n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_b(z)), p_prog(z_b(z)), potok_craft(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{0n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_c(z)), p_prog(z_c(z)), potok_craft(e_t(e), e_pc(e), z_c(z), facts_c(e, 1n+f, z, Con{0n, rest}, facts))), Unit{}))), {==}))}}
+    case Inr{Inr{Inr{h}}}:
+      Inr{Inr{heavy_s(items(p_sand(z_a(z)), p_sand(z_b(z)), p_sand(z_c(z)), Dr.many(s_due(z_sand(z)))), lefts(z), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}, T.K{24n}}, [T.Claim{T.V{0n}, T.K{1n}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{2n}, T.K{10n}}, T.Claim{T.V{3n}, T.K{3n}}], [p_sand(z_a(z)), p_sand(z_b(z)), p_sand(z_c(z)), Dr.many(s_due(z_sand(z)))], (h, (potok_sand(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{0n, rest}, facts)), (potok_sand(e_t(e), e_pc(e), z_c(z), facts_c(e, 1n+f, z, Con{0n, rest}, facts)), (three_most(e_o(e), e_v(e), 5n, M.Sand{}, s_due(z_sand(z)), s_load(z_sand(z)), lane_row(e_o(e), e_v(e), 5n, 12n, M.Sand{}, z_sand(z), facts_sand(e, 1n+f, z, Con{0n, rest}, facts))), Unit{})))), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.K{117n}}, [T.Claim{T.V{0n}, T.K{39n}}, T.Claim{T.V{1n}, T.K{39n}}, T.Claim{T.V{2n}, T.K{39n}}], [p_left(z_a(z)), p_left(z_b(z)), p_left(z_c(z))], (Cr.craft_most(e_t(e), p_left(z_a(z)), p_prog(z_a(z)), potok_craft(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{0n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_b(z)), p_prog(z_b(z)), potok_craft(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{0n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_c(z)), p_prog(z_c(z)), potok_craft(e_t(e), e_pc(e), z_c(z), facts_c(e, 1n+f, z, Con{0n, rest}, facts))), Unit{}))), {==}))}}
+
+def stall_a(+z: Z, +did: Nat, +cx2: Nat, +sx2: Nat, +dz: T.Le(p_did(z_a(z)), 0n), +sz: T.Le(M.ones(p_seen(z_a(z))), 0n), +c: T.Le(cx2, coal_x(z)), +s: T.Le(sx2, sand_x(z)),
+  one: Stall(1n, did, coal_x(z), sand_x(z)), all: Stall(seens(z), works(z), coal_x(z), sand_x(z))) -> Stall(three(1n, M.ones(p_seen(z_b(z))), M.ones(p_seen(z_c(z)))), three(did, p_did(z_b(z)), p_did(z_c(z))), cx2, sx2):
+  match one all:
+    case Inl{h} Inl{k}:
+      Inl{T.lin(T.Claim{T.Plus{T.K{1n}, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}}, [T.Claim{T.Plus{T.V{5n}, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{6n}, T.Plus{T.V{3n}, T.V{4n}}}}, T.Claim{T.K{1n}, T.V{2n}}, T.Claim{T.V{6n}, T.K{0n}}], [M.ones(p_seen(z_b(z))), M.ones(p_seen(z_c(z))), did, p_did(z_b(z)), p_did(z_c(z)), M.ones(p_seen(z_a(z))), p_did(z_a(z))], (k, (h, (dz, Unit{}))), {==})}
+    case Inr{Inl{h}} k:
+      Inr{Inl{A.le_trans(cx2, coal_x(z), 1037n, c, h)}}
+    case Inr{Inr{h}} k:
+      Inr{Inr{A.le_trans(sx2, sand_x(z), 597n, s, h)}}
+    case Inl{h} Inr{Inl{k}}:
+      Inr{Inl{A.le_trans(cx2, coal_x(z), 1037n, c, k)}}
+    case Inl{h} Inr{Inr{k}}:
+      Inr{Inr{A.le_trans(sx2, sand_x(z), 597n, s, k)}}
+
+def a_new_a(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +b: Books(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> PotOk(e_t(e), e_pa(e), z_a(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})):
+  +od = {facts_ord(e, 1n+f, z, Con{0n, rest}, facts) : Ord(1n+f, z, Con{0n, rest})}
+  +un = {unseen(p_seen(z_a(z)), Or.tally(rest, 0n), ord_qa(1n+f, z, Con{0n, rest}, od)) : {p_seen(z_a(z)) == False{} : Bool}}
+  +pk = {facts_a(e, 1n+f, z, Con{0n, rest}, facts) : PotOk(e_t(e), e_pa(e), z_a(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_a(z)), p_did(z_a(z)), e_pa(e), p_prog(z_a(z)), un, potok_shift(e_t(e), e_pa(e), z_a(z), pk)) : M.Both({p_did(z_a(z)) == 0n : Nat}, {p_prog(z_a(z)) == e_pa(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_a(z)), 0n, M.fst({p_did(z_a(z)) == 0n : Nat}, {p_prog(z_a(z)) == e_pa(e) : U32}, ss)) : T.Le(p_did(z_a(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_a(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_a(z))), 0n)}
+  (A.le_trans(ca, p_coal(z_a(z)), 10n, books_ca(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), potok_coal(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{0n, rest}, facts))), (A.le_trans(sn, p_sand(z_a(z)), 10n, books_sa(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), potok_sand(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{0n, rest}, facts))), (books_craft(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), shift_go(e_t(e), did, e_pa(e), p_prog(z_a(z)), qa, M.snd({p_did(z_a(z)) == 0n : Nat}, {p_prog(z_a(z)) == e_pa(e) : U32}, ss), books_shift(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b)))))
+
+def a_new_stall(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +b: Books(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Stall(seens(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), works(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), coal_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), sand_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})):
+  +od = {facts_ord(e, 1n+f, z, Con{0n, rest}, facts) : Ord(1n+f, z, Con{0n, rest})}
+  +un = {unseen(p_seen(z_a(z)), Or.tally(rest, 0n), ord_qa(1n+f, z, Con{0n, rest}, od)) : {p_seen(z_a(z)) == False{} : Bool}}
+  +pk = {facts_a(e, 1n+f, z, Con{0n, rest}, facts) : PotOk(e_t(e), e_pa(e), z_a(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_a(z)), p_did(z_a(z)), e_pa(e), p_prog(z_a(z)), un, potok_shift(e_t(e), e_pa(e), z_a(z), pk)) : M.Both({p_did(z_a(z)) == 0n : Nat}, {p_prog(z_a(z)) == e_pa(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_a(z)), 0n, M.fst({p_did(z_a(z)) == 0n : Nat}, {p_prog(z_a(z)) == e_pa(e) : U32}, ss)) : T.Le(p_did(z_a(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_a(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_a(z))), 0n)}
+  +cdn = {T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.Times{40n, T.Plus{T.V{7n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{8n}, T.Plus{T.V{5n}, T.V{6n}}}}}, [T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{4n}}, T.Plus{T.Times{40n, T.V{7n}}, T.V{8n}}}], [ca, p_coal(z_b(z)), p_coal(z_c(z)), Dr.many(s_due(z_coal(z))), lf, p_left(z_b(z)), p_left(z_c(z)), p_coal(z_a(z)), p_left(z_a(z))], (books_cy(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==}) : T.Le(coal_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), coal_x(z))}
+  +sdn = {T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.Times{20n, T.Plus{T.V{7n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{8n}, T.Plus{T.V{5n}, T.V{6n}}}}}, [T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{4n}}, T.Plus{T.Times{20n, T.V{7n}}, T.V{8n}}}], [sn, p_sand(z_b(z)), p_sand(z_c(z)), Dr.many(s_due(z_sand(z))), lf, p_left(z_b(z)), p_left(z_c(z)), p_sand(z_a(z)), p_left(z_a(z))], (books_sy(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==}) : T.Le(sand_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), sand_x(z))}
+  stall_a(z, did, coal_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), sand_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), dz, sz, cdn, sdn, a_short(e, f, z, rest, gear, facts, did, books_stall(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b)), facts_stall(e, 1n+f, z, Con{0n, rest}, facts))
+
+def a_new_warm(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +b: Books(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> St.OneOf({B.warm_of(e_k(e)) == True{} : Bool}, T.Le(coal_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), 1037n)):
+  +cdn = {T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.Times{40n, T.Plus{T.V{7n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{8n}, T.Plus{T.V{5n}, T.V{6n}}}}}, [T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{4n}}, T.Plus{T.Times{40n, T.V{7n}}, T.V{8n}}}], [ca, p_coal(z_b(z)), p_coal(z_c(z)), Dr.many(s_due(z_coal(z))), lf, p_left(z_b(z)), p_left(z_c(z)), p_coal(z_a(z)), p_left(z_a(z))], (books_cy(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==}) : T.Le(coal_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), coal_x(z))}
+  +sdn = {T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.Times{20n, T.Plus{T.V{7n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{8n}, T.Plus{T.V{5n}, T.V{6n}}}}}, [T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{4n}}, T.Plus{T.Times{20n, T.V{7n}}, T.V{8n}}}], [sn, p_sand(z_b(z)), p_sand(z_c(z)), Dr.many(s_due(z_sand(z))), lf, p_left(z_b(z)), p_left(z_c(z)), p_sand(z_a(z)), p_left(z_a(z))], (books_sy(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==}) : T.Le(sand_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), sand_x(z))}
+  warm_on({B.warm_of(e_k(e)) == True{} : Bool}, coal_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), coal_x(z), cdn, facts_warm(e, 1n+f, z, Con{0n, rest}, facts))
+
+def a_new_out(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +b: Books(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Lane(e_o(e), e_v(e), 5n, 12n, M.Silicon{}, z_out(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})):
+  out_lane_on(e_o(e), e_v(e), n, z_out(z), st, woke, facts_out(e, 1n+f, z, Con{0n, rest}, facts), gr)
+
+def a_new_ci(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +b: Books(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Drawing(e, 40n, 1237n, e_ac(e), e_hc(e), Nat.add(coal_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), works(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), z_coal(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), Or.tally(M.wake(woke, 6n, rest), 8n)):
+  +od = {facts_ord(e, 1n+f, z, Con{0n, rest}, facts) : Ord(1n+f, z, Con{0n, rest})}
+  +un = {unseen(p_seen(z_a(z)), Or.tally(rest, 0n), ord_qa(1n+f, z, Con{0n, rest}, od)) : {p_seen(z_a(z)) == False{} : Bool}}
+  +pk = {facts_a(e, 1n+f, z, Con{0n, rest}, facts) : PotOk(e_t(e), e_pa(e), z_a(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_a(z)), p_did(z_a(z)), e_pa(e), p_prog(z_a(z)), un, potok_shift(e_t(e), e_pa(e), z_a(z), pk)) : M.Both({p_did(z_a(z)) == 0n : Nat}, {p_prog(z_a(z)) == e_pa(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_a(z)), 0n, M.fst({p_did(z_a(z)) == 0n : Nat}, {p_prog(z_a(z)) == e_pa(e) : U32}, ss)) : T.Le(p_did(z_a(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_a(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_a(z))), 0n)}
+  draw_on(e, 40n, 1237n, e_ac(e), e_hc(e), Nat.add(coal_x(z), works(z)), Nat.add(coal_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), works(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), z_coal(z), Or.tally(Con{0n, rest}, 8n), Or.tally(M.wake(woke, 6n, rest), 8n), T.lin(T.Claim{T.Plus{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.V{7n}, T.Plus{T.V{8n}, T.V{9n}}}}, T.Plus{T.Plus{T.Times{40n, T.Plus{T.V{10n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{11n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.V{12n}, T.Plus{T.V{8n}, T.V{9n}}}}}, [T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{4n}}, T.Plus{T.Times{40n, T.V{10n}}, T.Plus{T.V{11n}, T.V{12n}}}}, T.Claim{T.V{7n}, T.K{0n}}], [p_coal(z_a(z)), p_coal(z_b(z)), p_coal(z_c(z)), Dr.many(s_due(z_coal(z))), p_left(z_a(z)), p_left(z_b(z)), p_left(z_c(z)), p_did(z_a(z)), p_did(z_b(z)), p_did(z_c(z)), ca, lf, did], (books_cx(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), (dz, Unit{})), {==}), is_same(Or.tally(M.wake(woke, 6n, rest), 8n), Or.tally(rest, 8n), wake_same(woke, rest, 6n, 8n, {==})), facts_ci(e, 1n+f, z, Con{0n, rest}, facts))
+
+def a_new_si(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +b: Books(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Drawing(e, 20n, 697n, e_as_(e), e_hs(e), Nat.add(sand_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), works(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), z_sand(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), Or.tally(M.wake(woke, 6n, rest), 9n)):
+  +od = {facts_ord(e, 1n+f, z, Con{0n, rest}, facts) : Ord(1n+f, z, Con{0n, rest})}
+  +un = {unseen(p_seen(z_a(z)), Or.tally(rest, 0n), ord_qa(1n+f, z, Con{0n, rest}, od)) : {p_seen(z_a(z)) == False{} : Bool}}
+  +pk = {facts_a(e, 1n+f, z, Con{0n, rest}, facts) : PotOk(e_t(e), e_pa(e), z_a(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_a(z)), p_did(z_a(z)), e_pa(e), p_prog(z_a(z)), un, potok_shift(e_t(e), e_pa(e), z_a(z), pk)) : M.Both({p_did(z_a(z)) == 0n : Nat}, {p_prog(z_a(z)) == e_pa(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_a(z)), 0n, M.fst({p_did(z_a(z)) == 0n : Nat}, {p_prog(z_a(z)) == e_pa(e) : U32}, ss)) : T.Le(p_did(z_a(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_a(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_a(z))), 0n)}
+  draw_on(e, 20n, 697n, e_as_(e), e_hs(e), Nat.add(sand_x(z), works(z)), Nat.add(sand_x(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), works(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), z_sand(z), Or.tally(Con{0n, rest}, 9n), Or.tally(M.wake(woke, 6n, rest), 9n), T.lin(T.Claim{T.Plus{T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.V{7n}, T.Plus{T.V{8n}, T.V{9n}}}}, T.Plus{T.Plus{T.Times{20n, T.Plus{T.V{10n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{11n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.V{12n}, T.Plus{T.V{8n}, T.V{9n}}}}}, [T.Claim{T.Plus{T.Times{20n, T.V{0n}}, T.V{4n}}, T.Plus{T.Times{20n, T.V{10n}}, T.Plus{T.V{11n}, T.V{12n}}}}, T.Claim{T.V{7n}, T.K{0n}}], [p_sand(z_a(z)), p_sand(z_b(z)), p_sand(z_c(z)), Dr.many(s_due(z_sand(z))), p_left(z_a(z)), p_left(z_b(z)), p_left(z_c(z)), p_did(z_a(z)), p_did(z_b(z)), p_did(z_c(z)), sn, lf, did], (books_sx(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), (dz, Unit{})), {==}), is_same(Or.tally(M.wake(woke, 6n, rest), 9n), Or.tally(rest, 9n), wake_same(woke, rest, 6n, 9n, {==})), facts_si(e, 1n+f, z, Con{0n, rest}, facts))
+
+def a_new_o6(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +b: Books(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Outlet(e, 2n, z_out(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), z_v6(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), z_l6(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), Nat.mul(36n, Nat.add(p_made(z_a(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), p_made(z_b(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})))), Nat.add(Nat.add(p_left(z_a(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), p_left(z_b(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}))), Nat.add(M.ones(p_seen(z_a(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}))), M.ones(p_seen(z_b(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}))))), Or.tally(M.wake(woke, 6n, rest), 6n)):
+  +od = {facts_ord(e, 1n+f, z, Con{0n, rest}, facts) : Ord(1n+f, z, Con{0n, rest})}
+  +un = {unseen(p_seen(z_a(z)), Or.tally(rest, 0n), ord_qa(1n+f, z, Con{0n, rest}, od)) : {p_seen(z_a(z)) == False{} : Bool}}
+  +pk = {facts_a(e, 1n+f, z, Con{0n, rest}, facts) : PotOk(e_t(e), e_pa(e), z_a(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_a(z)), p_did(z_a(z)), e_pa(e), p_prog(z_a(z)), un, potok_shift(e_t(e), e_pa(e), z_a(z), pk)) : M.Both({p_did(z_a(z)) == 0n : Nat}, {p_prog(z_a(z)) == e_pa(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_a(z)), 0n, M.fst({p_did(z_a(z)) == 0n : Nat}, {p_prog(z_a(z)) == e_pa(e) : U32}, ss)) : T.Le(p_did(z_a(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_a(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_a(z))), 0n)}
+  out_outlet(e, n, z_out(z), st, woke, z_v6(z), z_l6(z), Nat.add(p_made(z_a(z)), p_made(z_b(z))), Nat.add(Nat.add(p_left(z_a(z)), p_left(z_b(z))), Nat.add(M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))))), Or.tally(Con{0n, rest}, 6n), Nat.add(ma, p_made(z_b(z))), Nat.add(Nat.add(lf, p_left(z_b(z))), Nat.add(1n, M.ones(p_seen(z_b(z))))), Or.tally(M.wake(woke, 6n, rest), 6n), fin, gr, gear_lag(e, gear), A.mul_le_mul_l(36n, Nat.add(Nat.add(ma, p_made(z_b(z))), n), Nat.add(Nat.add(p_made(z_a(z)), p_made(z_b(z))), fin), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.Plus{T.V{3n}, T.V{1n}}, T.V{4n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.Plus{T.V{3n}, T.V{4n}}}], [ma, p_made(z_b(z)), n, p_made(z_a(z)), fin], (books_out(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==})), T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, T.Times{40n, T.V{4n}}}, T.Plus{T.Plus{T.V{5n}, T.V{1n}}, T.Plus{T.K{1n}, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.V{4n}}}, T.Plus{T.K{1n}, T.V{5n}}}, T.Claim{T.V{2n}, T.K{0n}}], [p_left(z_a(z)), p_left(z_b(z)), M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))), fin, lf], (books_grow(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), (sz, Unit{})), {==}), low_same(Or.tally(M.wake(woke, 6n, rest), 6n), Or.tally(rest, 6n), woke, wake_more(woke, rest, 6n, {==})), facts_o6(e, 1n+f, z, Con{0n, rest}, facts))
+
+def a_new_o10(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +b: Books(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Outlet(e, 1n, z_side(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), z_v10(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), z_l10(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), Nat.mul(34n, p_made(z_c(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}))), Nat.add(p_left(z_c(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), M.ones(p_seen(z_c(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})))), Or.tally(M.wake(woke, 6n, rest), 10n)):
+  (outlet_low(e, 1n, z_side(z), z_v10(z), z_l10(z), Nat.mul(34n, p_made(z_c(z))), Nat.add(p_left(z_c(z)), M.ones(p_seen(z_c(z)))), Or.tally(Con{0n, rest}, 10n), facts_o10(e, 1n+f, z, Con{0n, rest}, facts)), (outlet_pot(e, 1n, z_side(z), z_v10(z), z_l10(z), Nat.mul(34n, p_made(z_c(z))), Nat.add(p_left(z_c(z)), M.ones(p_seen(z_c(z)))), Or.tally(Con{0n, rest}, 10n), facts_o10(e, 1n+f, z, Con{0n, rest}, facts)), (phase_on(z_v10(z), z_l10(z), Dr.many(s_due(z_side(z))), Or.tally(Con{0n, rest}, 10n), Or.tally(M.wake(woke, 6n, rest), 10n), is_same(Or.tally(M.wake(woke, 6n, rest), 10n), Or.tally(rest, 10n), wake_same(woke, rest, 6n, 10n, {==})), outlet_phase(e, 1n, z_side(z), z_v10(z), z_l10(z), Nat.mul(34n, p_made(z_c(z))), Nat.add(p_left(z_c(z)), M.ones(p_seen(z_c(z)))), Or.tally(Con{0n, rest}, 10n), facts_o10(e, 1n+f, z, Con{0n, rest}, facts))), outlet_lag(e, 1n, z_side(z), z_v10(z), z_l10(z), Nat.mul(34n, p_made(z_c(z))), Nat.add(p_left(z_c(z)), M.ones(p_seen(z_c(z)))), Or.tally(Con{0n, rest}, 10n), facts_o10(e, 1n+f, z, Con{0n, rest}, facts)))))
+
+def a_new_ta(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +b: Books(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Timer(B.fire_of(e_k(e)), p_seen(z_a(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), p_made(z_a(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), z_v6(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), Dr.rear(s_due(z_out(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})))):
+  timer_new(B.fire_of(e_k(e)), ma, z_v6(z), n, Dr.rear(s_due(z_out(z))), Dr.rear(s_due(st)), out_same(e_o(e), e_v(e), n, z_out(z), st, woke, gr), ev)
+
+def a_new_tb(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +b: Books(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Timer(B.fire_of(e_k(e)), p_seen(z_b(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), p_made(z_b(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), z_v6(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), Dr.rear(s_due(z_out(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})))):
+  timer_on(B.fire_of(e_k(e)), p_seen(z_b(z)), p_made(z_b(z)), z_v6(z), n, Dr.rear(s_due(z_out(z))), Dr.rear(s_due(st)), out_same(e_o(e), e_v(e), n, z_out(z), st, woke, gr), facts_tb(e, 1n+f, z, Con{0n, rest}, facts))
+
+def a_new_kept(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +b: Books(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Kept(e_t(e), e_h0(e), works(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), lefts(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), silicon(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})):
+  kept_on(e_t(e), e_h0(e), works(z), lefts(z), silicon(z), works(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), lefts(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), silicon(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), fin, honest_le(e_t(e), Nat.add(did, lf), Nat.add(p_left(z_a(z)), Nat.mul(40n, fin)), Nat.add(works(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), lefts(Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), Nat.add(Nat.add(works(z), lefts(z)), Nat.mul(40n, fin)), T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}, T.Plus{T.V{6n}, T.Times{40n, T.V{7n}}}}, T.Plus{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.Plus{T.Plus{T.V{8n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{6n}, T.Plus{T.V{4n}, T.V{5n}}}}, T.Times{40n, T.V{7n}}}}}, [], [did, p_did(z_b(z)), p_did(z_c(z)), lf, p_left(z_b(z)), p_left(z_c(z)), p_left(z_a(z)), fin, p_did(z_a(z))], Unit{}, {==}), books_true(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b)), T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}, T.V{6n}}, T.Plus{T.Plus{T.V{7n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{8n}, T.Plus{T.V{4n}, T.V{5n}}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{6n}}, T.Plus{T.V{7n}, T.V{9n}}}, T.Claim{T.Plus{T.V{3n}, T.V{9n}}, T.V{8n}}], [p_made(z_a(z)), p_made(z_b(z)), p_made(z_c(z)), Dr.many(s_due(z_out(z))), Dr.many(s_due(z_side(z))), z_sold(z), fin, ma, Dr.many(s_due(st)), n], (books_all(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), (A.le_of_eq(Nat.add(Dr.many(s_due(z_out(z))), n), Dr.many(s_due(st)), Equal.sym(Nat, Dr.many(s_due(st)), Nat.add(Dr.many(s_due(z_out(z))), n), out_many_on(e_o(e), e_v(e), n, z_out(z), st, woke, gr))), Unit{})), {==}), facts_kept(e, 1n+f, z, Con{0n, rest}, facts))
+
+def a_new_ord(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +b: Books(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Ord(f, Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}, M.wake(woke, 6n, rest)):
+  +od = {facts_ord(e, 1n+f, z, Con{0n, rest}, facts) : Ord(1n+f, z, Con{0n, rest})}
+  +un = {unseen(p_seen(z_a(z)), Or.tally(rest, 0n), ord_qa(1n+f, z, Con{0n, rest}, od)) : {p_seen(z_a(z)) == False{} : Bool}}
+  +pk = {facts_a(e, 1n+f, z, Con{0n, rest}, facts) : PotOk(e_t(e), e_pa(e), z_a(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_a(z)), p_did(z_a(z)), e_pa(e), p_prog(z_a(z)), un, potok_shift(e_t(e), e_pa(e), z_a(z), pk)) : M.Both({p_did(z_a(z)) == 0n : Nat}, {p_prog(z_a(z)) == e_pa(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_a(z)), 0n, M.fst({p_did(z_a(z)) == 0n : Nat}, {p_prog(z_a(z)) == e_pa(e) : U32}, ss)) : T.Le(p_did(z_a(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_a(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_a(z))), 0n)}
+  cooked_a(f, z, rest, Pot{ca, sn, ma, qa, tu, lf, True{}, did}, st, woke, od, {==}, A.le_of_eq(Nat.add(nods(s_nap(st)), M.ones(woke)), nods(s_nap(z_out(z))), out_nap_on(e_o(e), e_v(e), n, z_out(z), st, woke, gr)), is_same(Nat.add(nods(s_nap(st)), M.ones(woke)), nods(s_nap(z_out(z))), out_nap_on(e_o(e), e_v(e), n, z_out(z), st, woke, gr)))
+
+def a_facts(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{0n, rest}), +b: Books(e_t(e), z_a(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_a(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Facts(e, f, Z{Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_b(z), z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{0n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}, M.wake(woke, 6n, rest)):
+  (a_new_a(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (facts_b(e, 1n+f, z, Con{0n, rest}, facts), (facts_c(e, 1n+f, z, Con{0n, rest}, facts), (a_new_stall(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (a_new_warm(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (facts_coal(e, 1n+f, z, Con{0n, rest}, facts), (facts_sand(e, 1n+f, z, Con{0n, rest}, facts), (a_new_out(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (facts_side(e, 1n+f, z, Con{0n, rest}, facts), (a_new_ci(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (a_new_si(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (a_new_o6(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (a_new_o10(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (a_new_ta(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (a_new_tb(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (facts_tc(e, 1n+f, z, Con{0n, rest}, facts), (a_new_kept(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), a_new_ord(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev))))))))))))))))))
+
+def b_few(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest})) -> T.Le(p_made(z_b(z)), 2n):
+  T.lin(T.Claim{T.V{0n}, T.K{2n}}, [T.Claim{T.Plus{T.V{1n}, T.V{0n}}, T.K{2n}}], [p_made(z_b(z)), p_made(z_a(z))], (few(36n, Nat.add(p_made(z_a(z)), p_made(z_b(z))), {==}, T.lin(T.Claim{T.Times{36n, T.Plus{T.V{0n}, T.V{1n}}}, T.K{88n}}, [T.Claim{T.Plus{T.Times{2n, T.V{2n}}, T.Plus{T.Times{36n, T.Plus{T.V{0n}, T.V{1n}}}, T.Times{2n, T.V{3n}}}}, T.Plus{T.Plus{T.Plus{T.V{4n}, T.V{5n}}, T.Plus{T.V{6n}, T.V{7n}}}, T.Times{2n, T.V{8n}}}}, T.Claim{T.V{4n}, T.K{39n}}, T.Claim{T.V{5n}, T.K{39n}}, T.Claim{T.V{6n}, T.K{1n}}, T.Claim{T.V{7n}, T.K{1n}}, T.Claim{T.V{8n}, T.V{9n}}, T.Claim{T.V{8n}, T.V{9n}}, T.Claim{T.V{9n}, T.K{4n}}, T.Claim{T.V{9n}, T.K{4n}}], [p_made(z_a(z)), p_made(z_b(z)), Dr.rear(s_due(z_out(z))), M.ones(z_v6(z)), p_left(z_a(z)), p_left(z_b(z)), M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))), z_l6(z), e_lag(e)], (outlet_pot(e, 2n, z_out(z), z_v6(z), z_l6(z), Nat.mul(36n, Nat.add(p_made(z_a(z)), p_made(z_b(z)))), Nat.add(Nat.add(p_left(z_a(z)), p_left(z_b(z))), Nat.add(M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))))), Or.tally(Con{4n, rest}, 6n), facts_o6(e, 1n+f, z, Con{4n, rest}, facts)), (Cr.craft_most(e_t(e), p_left(z_a(z)), p_prog(z_a(z)), potok_craft(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{4n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_b(z)), p_prog(z_b(z)), potok_craft(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{4n, rest}, facts))), (ones_le(p_seen(z_a(z))), (ones_le(p_seen(z_b(z))), (outlet_lag(e, 2n, z_out(z), z_v6(z), z_l6(z), Nat.mul(36n, Nat.add(p_made(z_a(z)), p_made(z_b(z)))), Nat.add(Nat.add(p_left(z_a(z)), p_left(z_b(z))), Nat.add(M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))))), Or.tally(Con{4n, rest}, 6n), facts_o6(e, 1n+f, z, Con{4n, rest}, facts)), (outlet_lag(e, 2n, z_out(z), z_v6(z), z_l6(z), Nat.mul(36n, Nat.add(p_made(z_a(z)), p_made(z_b(z)))), Nat.add(Nat.add(p_left(z_a(z)), p_left(z_b(z))), Nat.add(M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))))), Or.tally(Con{4n, rest}, 6n), facts_o6(e, 1n+f, z, Con{4n, rest}, facts)), (gear_lag(e, gear), (gear_lag(e, gear), Unit{}))))))))), {==})), Unit{}), {==})
+
+def b_short(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +did: Nat,
+  why: St.OneOf({did == 1n : Nat}, St.OneOf({Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)) == False{} : Bool}, St.OneOf(T.Le(p_coal(z_b(z)), 0n), T.Le(p_sand(z_b(z)), 1n))))) -> Stall(1n, did, coal_x(z), sand_x(z)):
+  match why:
+    case Inl{h}:
+      Inl{is_same(did, 1n, h)}
+    case Inr{Inl{h}}:
+      Inr{Inl{cold(B.warm_of(e_k(e)), p_made(z_b(z)), coal_x(z), h, b_few(e, f, z, rest, gear, facts), facts_warm(e, 1n+f, z, Con{4n, rest}, facts))}}
+    case Inr{Inr{Inl{h}}}:
+      Inr{Inl{heavy_c(items(p_coal(z_a(z)), p_coal(z_b(z)), p_coal(z_c(z)), Dr.many(s_due(z_coal(z)))), lefts(z), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}, T.K{23n}}, [T.Claim{T.V{1n}, T.K{0n}}, T.Claim{T.V{0n}, T.K{10n}}, T.Claim{T.V{2n}, T.K{10n}}, T.Claim{T.V{3n}, T.K{3n}}], [p_coal(z_a(z)), p_coal(z_b(z)), p_coal(z_c(z)), Dr.many(s_due(z_coal(z)))], (h, (potok_coal(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{4n, rest}, facts)), (potok_coal(e_t(e), e_pc(e), z_c(z), facts_c(e, 1n+f, z, Con{4n, rest}, facts)), (three_most(e_o(e), e_v(e), 5n, M.Coal{}, s_due(z_coal(z)), s_load(z_coal(z)), lane_row(e_o(e), e_v(e), 5n, 12n, M.Coal{}, z_coal(z), facts_coal(e, 1n+f, z, Con{4n, rest}, facts))), Unit{})))), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.K{117n}}, [T.Claim{T.V{0n}, T.K{39n}}, T.Claim{T.V{1n}, T.K{39n}}, T.Claim{T.V{2n}, T.K{39n}}], [p_left(z_a(z)), p_left(z_b(z)), p_left(z_c(z))], (Cr.craft_most(e_t(e), p_left(z_a(z)), p_prog(z_a(z)), potok_craft(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{4n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_b(z)), p_prog(z_b(z)), potok_craft(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{4n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_c(z)), p_prog(z_c(z)), potok_craft(e_t(e), e_pc(e), z_c(z), facts_c(e, 1n+f, z, Con{4n, rest}, facts))), Unit{}))), {==}))}}
+    case Inr{Inr{Inr{h}}}:
+      Inr{Inr{heavy_s(items(p_sand(z_a(z)), p_sand(z_b(z)), p_sand(z_c(z)), Dr.many(s_due(z_sand(z)))), lefts(z), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}, T.K{24n}}, [T.Claim{T.V{1n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{10n}}, T.Claim{T.V{2n}, T.K{10n}}, T.Claim{T.V{3n}, T.K{3n}}], [p_sand(z_a(z)), p_sand(z_b(z)), p_sand(z_c(z)), Dr.many(s_due(z_sand(z)))], (h, (potok_sand(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{4n, rest}, facts)), (potok_sand(e_t(e), e_pc(e), z_c(z), facts_c(e, 1n+f, z, Con{4n, rest}, facts)), (three_most(e_o(e), e_v(e), 5n, M.Sand{}, s_due(z_sand(z)), s_load(z_sand(z)), lane_row(e_o(e), e_v(e), 5n, 12n, M.Sand{}, z_sand(z), facts_sand(e, 1n+f, z, Con{4n, rest}, facts))), Unit{})))), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.K{117n}}, [T.Claim{T.V{0n}, T.K{39n}}, T.Claim{T.V{1n}, T.K{39n}}, T.Claim{T.V{2n}, T.K{39n}}], [p_left(z_a(z)), p_left(z_b(z)), p_left(z_c(z))], (Cr.craft_most(e_t(e), p_left(z_a(z)), p_prog(z_a(z)), potok_craft(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{4n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_b(z)), p_prog(z_b(z)), potok_craft(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{4n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_c(z)), p_prog(z_c(z)), potok_craft(e_t(e), e_pc(e), z_c(z), facts_c(e, 1n+f, z, Con{4n, rest}, facts))), Unit{}))), {==}))}}
+
+def stall_b(+z: Z, +did: Nat, +cx2: Nat, +sx2: Nat, +dz: T.Le(p_did(z_b(z)), 0n), +sz: T.Le(M.ones(p_seen(z_b(z))), 0n), +c: T.Le(cx2, coal_x(z)), +s: T.Le(sx2, sand_x(z)),
+  one: Stall(1n, did, coal_x(z), sand_x(z)), all: Stall(seens(z), works(z), coal_x(z), sand_x(z))) -> Stall(three(M.ones(p_seen(z_a(z))), 1n, M.ones(p_seen(z_c(z)))), three(p_did(z_a(z)), did, p_did(z_c(z))), cx2, sx2):
+  match one all:
+    case Inl{h} Inl{k}:
+      Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{5n}, T.V{1n}}}, T.Plus{T.V{2n}, T.Plus{T.V{6n}, T.V{4n}}}}, T.Claim{T.K{1n}, T.V{3n}}, T.Claim{T.V{6n}, T.K{0n}}], [M.ones(p_seen(z_a(z))), M.ones(p_seen(z_c(z))), p_did(z_a(z)), did, p_did(z_c(z)), M.ones(p_seen(z_b(z))), p_did(z_b(z))], (k, (h, (dz, Unit{}))), {==})}
+    case Inr{Inl{h}} k:
+      Inr{Inl{A.le_trans(cx2, coal_x(z), 1037n, c, h)}}
+    case Inr{Inr{h}} k:
+      Inr{Inr{A.le_trans(sx2, sand_x(z), 597n, s, h)}}
+    case Inl{h} Inr{Inl{k}}:
+      Inr{Inl{A.le_trans(cx2, coal_x(z), 1037n, c, k)}}
+    case Inl{h} Inr{Inr{k}}:
+      Inr{Inr{A.le_trans(sx2, sand_x(z), 597n, s, k)}}
+
+def b_new_b(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +b: Books(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> PotOk(e_t(e), e_pb(e), z_b(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})):
+  +od = {facts_ord(e, 1n+f, z, Con{4n, rest}, facts) : Ord(1n+f, z, Con{4n, rest})}
+  +un = {unseen(p_seen(z_b(z)), Or.tally(rest, 4n), ord_qb(1n+f, z, Con{4n, rest}, od)) : {p_seen(z_b(z)) == False{} : Bool}}
+  +pk = {facts_b(e, 1n+f, z, Con{4n, rest}, facts) : PotOk(e_t(e), e_pb(e), z_b(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_b(z)), p_did(z_b(z)), e_pb(e), p_prog(z_b(z)), un, potok_shift(e_t(e), e_pb(e), z_b(z), pk)) : M.Both({p_did(z_b(z)) == 0n : Nat}, {p_prog(z_b(z)) == e_pb(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_b(z)), 0n, M.fst({p_did(z_b(z)) == 0n : Nat}, {p_prog(z_b(z)) == e_pb(e) : U32}, ss)) : T.Le(p_did(z_b(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_b(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_b(z))), 0n)}
+  (A.le_trans(ca, p_coal(z_b(z)), 10n, books_ca(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), potok_coal(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{4n, rest}, facts))), (A.le_trans(sn, p_sand(z_b(z)), 10n, books_sa(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), potok_sand(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{4n, rest}, facts))), (books_craft(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), shift_go(e_t(e), did, e_pb(e), p_prog(z_b(z)), qa, M.snd({p_did(z_b(z)) == 0n : Nat}, {p_prog(z_b(z)) == e_pb(e) : U32}, ss), books_shift(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b)))))
+
+def b_new_stall(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +b: Books(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Stall(seens(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), works(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), coal_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), sand_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})):
+  +od = {facts_ord(e, 1n+f, z, Con{4n, rest}, facts) : Ord(1n+f, z, Con{4n, rest})}
+  +un = {unseen(p_seen(z_b(z)), Or.tally(rest, 4n), ord_qb(1n+f, z, Con{4n, rest}, od)) : {p_seen(z_b(z)) == False{} : Bool}}
+  +pk = {facts_b(e, 1n+f, z, Con{4n, rest}, facts) : PotOk(e_t(e), e_pb(e), z_b(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_b(z)), p_did(z_b(z)), e_pb(e), p_prog(z_b(z)), un, potok_shift(e_t(e), e_pb(e), z_b(z), pk)) : M.Both({p_did(z_b(z)) == 0n : Nat}, {p_prog(z_b(z)) == e_pb(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_b(z)), 0n, M.fst({p_did(z_b(z)) == 0n : Nat}, {p_prog(z_b(z)) == e_pb(e) : U32}, ss)) : T.Le(p_did(z_b(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_b(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_b(z))), 0n)}
+  +cdn = {T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{7n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{8n}, T.V{6n}}}}}, [T.Claim{T.Plus{T.Times{40n, T.V{1n}}, T.V{5n}}, T.Plus{T.Times{40n, T.V{7n}}, T.V{8n}}}], [p_coal(z_a(z)), ca, p_coal(z_c(z)), Dr.many(s_due(z_coal(z))), p_left(z_a(z)), lf, p_left(z_c(z)), p_coal(z_b(z)), p_left(z_b(z))], (books_cy(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==}) : T.Le(coal_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), coal_x(z))}
+  +sdn = {T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{7n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{8n}, T.V{6n}}}}}, [T.Claim{T.Plus{T.Times{20n, T.V{1n}}, T.V{5n}}, T.Plus{T.Times{20n, T.V{7n}}, T.V{8n}}}], [p_sand(z_a(z)), sn, p_sand(z_c(z)), Dr.many(s_due(z_sand(z))), p_left(z_a(z)), lf, p_left(z_c(z)), p_sand(z_b(z)), p_left(z_b(z))], (books_sy(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==}) : T.Le(sand_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), sand_x(z))}
+  stall_b(z, did, coal_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), sand_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), dz, sz, cdn, sdn, b_short(e, f, z, rest, gear, facts, did, books_stall(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b)), facts_stall(e, 1n+f, z, Con{4n, rest}, facts))
+
+def b_new_warm(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +b: Books(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> St.OneOf({B.warm_of(e_k(e)) == True{} : Bool}, T.Le(coal_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), 1037n)):
+  +cdn = {T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{7n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{8n}, T.V{6n}}}}}, [T.Claim{T.Plus{T.Times{40n, T.V{1n}}, T.V{5n}}, T.Plus{T.Times{40n, T.V{7n}}, T.V{8n}}}], [p_coal(z_a(z)), ca, p_coal(z_c(z)), Dr.many(s_due(z_coal(z))), p_left(z_a(z)), lf, p_left(z_c(z)), p_coal(z_b(z)), p_left(z_b(z))], (books_cy(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==}) : T.Le(coal_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), coal_x(z))}
+  +sdn = {T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{7n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{8n}, T.V{6n}}}}}, [T.Claim{T.Plus{T.Times{20n, T.V{1n}}, T.V{5n}}, T.Plus{T.Times{20n, T.V{7n}}, T.V{8n}}}], [p_sand(z_a(z)), sn, p_sand(z_c(z)), Dr.many(s_due(z_sand(z))), p_left(z_a(z)), lf, p_left(z_c(z)), p_sand(z_b(z)), p_left(z_b(z))], (books_sy(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==}) : T.Le(sand_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), sand_x(z))}
+  warm_on({B.warm_of(e_k(e)) == True{} : Bool}, coal_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), coal_x(z), cdn, facts_warm(e, 1n+f, z, Con{4n, rest}, facts))
+
+def b_new_out(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +b: Books(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Lane(e_o(e), e_v(e), 5n, 12n, M.Silicon{}, z_out(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})):
+  out_lane_on(e_o(e), e_v(e), n, z_out(z), st, woke, facts_out(e, 1n+f, z, Con{4n, rest}, facts), gr)
+
+def b_new_ci(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +b: Books(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Drawing(e, 40n, 1237n, e_ac(e), e_hc(e), Nat.add(coal_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), works(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), z_coal(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), Or.tally(M.wake(woke, 6n, rest), 8n)):
+  +od = {facts_ord(e, 1n+f, z, Con{4n, rest}, facts) : Ord(1n+f, z, Con{4n, rest})}
+  +un = {unseen(p_seen(z_b(z)), Or.tally(rest, 4n), ord_qb(1n+f, z, Con{4n, rest}, od)) : {p_seen(z_b(z)) == False{} : Bool}}
+  +pk = {facts_b(e, 1n+f, z, Con{4n, rest}, facts) : PotOk(e_t(e), e_pb(e), z_b(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_b(z)), p_did(z_b(z)), e_pb(e), p_prog(z_b(z)), un, potok_shift(e_t(e), e_pb(e), z_b(z), pk)) : M.Both({p_did(z_b(z)) == 0n : Nat}, {p_prog(z_b(z)) == e_pb(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_b(z)), 0n, M.fst({p_did(z_b(z)) == 0n : Nat}, {p_prog(z_b(z)) == e_pb(e) : U32}, ss)) : T.Le(p_did(z_b(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_b(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_b(z))), 0n)}
+  draw_on(e, 40n, 1237n, e_ac(e), e_hc(e), Nat.add(coal_x(z), works(z)), Nat.add(coal_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), works(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), z_coal(z), Or.tally(Con{4n, rest}, 8n), Or.tally(M.wake(woke, 6n, rest), 8n), T.lin(T.Claim{T.Plus{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.V{7n}, T.Plus{T.V{8n}, T.V{9n}}}}, T.Plus{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{10n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{11n}, T.V{6n}}}}, T.Plus{T.V{7n}, T.Plus{T.V{12n}, T.V{9n}}}}}, [T.Claim{T.Plus{T.Times{40n, T.V{1n}}, T.V{5n}}, T.Plus{T.Times{40n, T.V{10n}}, T.Plus{T.V{11n}, T.V{12n}}}}, T.Claim{T.V{8n}, T.K{0n}}], [p_coal(z_a(z)), p_coal(z_b(z)), p_coal(z_c(z)), Dr.many(s_due(z_coal(z))), p_left(z_a(z)), p_left(z_b(z)), p_left(z_c(z)), p_did(z_a(z)), p_did(z_b(z)), p_did(z_c(z)), ca, lf, did], (books_cx(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), (dz, Unit{})), {==}), is_same(Or.tally(M.wake(woke, 6n, rest), 8n), Or.tally(rest, 8n), wake_same(woke, rest, 6n, 8n, {==})), facts_ci(e, 1n+f, z, Con{4n, rest}, facts))
+
+def b_new_si(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +b: Books(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Drawing(e, 20n, 697n, e_as_(e), e_hs(e), Nat.add(sand_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), works(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), z_sand(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), Or.tally(M.wake(woke, 6n, rest), 9n)):
+  +od = {facts_ord(e, 1n+f, z, Con{4n, rest}, facts) : Ord(1n+f, z, Con{4n, rest})}
+  +un = {unseen(p_seen(z_b(z)), Or.tally(rest, 4n), ord_qb(1n+f, z, Con{4n, rest}, od)) : {p_seen(z_b(z)) == False{} : Bool}}
+  +pk = {facts_b(e, 1n+f, z, Con{4n, rest}, facts) : PotOk(e_t(e), e_pb(e), z_b(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_b(z)), p_did(z_b(z)), e_pb(e), p_prog(z_b(z)), un, potok_shift(e_t(e), e_pb(e), z_b(z), pk)) : M.Both({p_did(z_b(z)) == 0n : Nat}, {p_prog(z_b(z)) == e_pb(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_b(z)), 0n, M.fst({p_did(z_b(z)) == 0n : Nat}, {p_prog(z_b(z)) == e_pb(e) : U32}, ss)) : T.Le(p_did(z_b(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_b(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_b(z))), 0n)}
+  draw_on(e, 20n, 697n, e_as_(e), e_hs(e), Nat.add(sand_x(z), works(z)), Nat.add(sand_x(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), works(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), z_sand(z), Or.tally(Con{4n, rest}, 9n), Or.tally(M.wake(woke, 6n, rest), 9n), T.lin(T.Claim{T.Plus{T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.V{7n}, T.Plus{T.V{8n}, T.V{9n}}}}, T.Plus{T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{10n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{11n}, T.V{6n}}}}, T.Plus{T.V{7n}, T.Plus{T.V{12n}, T.V{9n}}}}}, [T.Claim{T.Plus{T.Times{20n, T.V{1n}}, T.V{5n}}, T.Plus{T.Times{20n, T.V{10n}}, T.Plus{T.V{11n}, T.V{12n}}}}, T.Claim{T.V{8n}, T.K{0n}}], [p_sand(z_a(z)), p_sand(z_b(z)), p_sand(z_c(z)), Dr.many(s_due(z_sand(z))), p_left(z_a(z)), p_left(z_b(z)), p_left(z_c(z)), p_did(z_a(z)), p_did(z_b(z)), p_did(z_c(z)), sn, lf, did], (books_sx(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), (dz, Unit{})), {==}), is_same(Or.tally(M.wake(woke, 6n, rest), 9n), Or.tally(rest, 9n), wake_same(woke, rest, 6n, 9n, {==})), facts_si(e, 1n+f, z, Con{4n, rest}, facts))
+
+def b_new_o6(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +b: Books(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Outlet(e, 2n, z_out(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), z_v6(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), z_l6(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), Nat.mul(36n, Nat.add(p_made(z_a(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), p_made(z_b(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})))), Nat.add(Nat.add(p_left(z_a(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), p_left(z_b(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}))), Nat.add(M.ones(p_seen(z_a(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}))), M.ones(p_seen(z_b(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}))))), Or.tally(M.wake(woke, 6n, rest), 6n)):
+  +od = {facts_ord(e, 1n+f, z, Con{4n, rest}, facts) : Ord(1n+f, z, Con{4n, rest})}
+  +un = {unseen(p_seen(z_b(z)), Or.tally(rest, 4n), ord_qb(1n+f, z, Con{4n, rest}, od)) : {p_seen(z_b(z)) == False{} : Bool}}
+  +pk = {facts_b(e, 1n+f, z, Con{4n, rest}, facts) : PotOk(e_t(e), e_pb(e), z_b(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_b(z)), p_did(z_b(z)), e_pb(e), p_prog(z_b(z)), un, potok_shift(e_t(e), e_pb(e), z_b(z), pk)) : M.Both({p_did(z_b(z)) == 0n : Nat}, {p_prog(z_b(z)) == e_pb(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_b(z)), 0n, M.fst({p_did(z_b(z)) == 0n : Nat}, {p_prog(z_b(z)) == e_pb(e) : U32}, ss)) : T.Le(p_did(z_b(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_b(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_b(z))), 0n)}
+  out_outlet(e, n, z_out(z), st, woke, z_v6(z), z_l6(z), Nat.add(p_made(z_a(z)), p_made(z_b(z))), Nat.add(Nat.add(p_left(z_a(z)), p_left(z_b(z))), Nat.add(M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))))), Or.tally(Con{4n, rest}, 6n), Nat.add(p_made(z_a(z)), ma), Nat.add(Nat.add(p_left(z_a(z)), lf), Nat.add(M.ones(p_seen(z_a(z))), 1n)), Or.tally(M.wake(woke, 6n, rest), 6n), fin, gr, gear_lag(e, gear), A.mul_le_mul_l(36n, Nat.add(Nat.add(p_made(z_a(z)), ma), n), Nat.add(Nat.add(p_made(z_a(z)), p_made(z_b(z))), fin), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.Plus{T.V{0n}, T.V{3n}}, T.V{4n}}}, [T.Claim{T.Plus{T.V{1n}, T.V{2n}}, T.Plus{T.V{3n}, T.V{4n}}}], [p_made(z_a(z)), ma, n, p_made(z_b(z)), fin], (books_out(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==})), T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, T.Times{40n, T.V{4n}}}, T.Plus{T.Plus{T.V{0n}, T.V{5n}}, T.Plus{T.V{2n}, T.K{1n}}}}, [T.Claim{T.Plus{T.V{1n}, T.Times{40n, T.V{4n}}}, T.Plus{T.K{1n}, T.V{5n}}}, T.Claim{T.V{3n}, T.K{0n}}], [p_left(z_a(z)), p_left(z_b(z)), M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))), fin, lf], (books_grow(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), (sz, Unit{})), {==}), low_same(Or.tally(M.wake(woke, 6n, rest), 6n), Or.tally(rest, 6n), woke, wake_more(woke, rest, 6n, {==})), facts_o6(e, 1n+f, z, Con{4n, rest}, facts))
+
+def b_new_o10(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +b: Books(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Outlet(e, 1n, z_side(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), z_v10(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), z_l10(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), Nat.mul(34n, p_made(z_c(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}))), Nat.add(p_left(z_c(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), M.ones(p_seen(z_c(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})))), Or.tally(M.wake(woke, 6n, rest), 10n)):
+  (outlet_low(e, 1n, z_side(z), z_v10(z), z_l10(z), Nat.mul(34n, p_made(z_c(z))), Nat.add(p_left(z_c(z)), M.ones(p_seen(z_c(z)))), Or.tally(Con{4n, rest}, 10n), facts_o10(e, 1n+f, z, Con{4n, rest}, facts)), (outlet_pot(e, 1n, z_side(z), z_v10(z), z_l10(z), Nat.mul(34n, p_made(z_c(z))), Nat.add(p_left(z_c(z)), M.ones(p_seen(z_c(z)))), Or.tally(Con{4n, rest}, 10n), facts_o10(e, 1n+f, z, Con{4n, rest}, facts)), (phase_on(z_v10(z), z_l10(z), Dr.many(s_due(z_side(z))), Or.tally(Con{4n, rest}, 10n), Or.tally(M.wake(woke, 6n, rest), 10n), is_same(Or.tally(M.wake(woke, 6n, rest), 10n), Or.tally(rest, 10n), wake_same(woke, rest, 6n, 10n, {==})), outlet_phase(e, 1n, z_side(z), z_v10(z), z_l10(z), Nat.mul(34n, p_made(z_c(z))), Nat.add(p_left(z_c(z)), M.ones(p_seen(z_c(z)))), Or.tally(Con{4n, rest}, 10n), facts_o10(e, 1n+f, z, Con{4n, rest}, facts))), outlet_lag(e, 1n, z_side(z), z_v10(z), z_l10(z), Nat.mul(34n, p_made(z_c(z))), Nat.add(p_left(z_c(z)), M.ones(p_seen(z_c(z)))), Or.tally(Con{4n, rest}, 10n), facts_o10(e, 1n+f, z, Con{4n, rest}, facts)))))
+
+def b_new_ta(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +b: Books(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Timer(B.fire_of(e_k(e)), p_seen(z_a(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), p_made(z_a(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), z_v6(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), Dr.rear(s_due(z_out(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})))):
+  timer_on(B.fire_of(e_k(e)), p_seen(z_a(z)), p_made(z_a(z)), z_v6(z), n, Dr.rear(s_due(z_out(z))), Dr.rear(s_due(st)), out_same(e_o(e), e_v(e), n, z_out(z), st, woke, gr), facts_ta(e, 1n+f, z, Con{4n, rest}, facts))
+
+def b_new_tb(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +b: Books(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Timer(B.fire_of(e_k(e)), p_seen(z_b(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), p_made(z_b(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), z_v6(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), Dr.rear(s_due(z_out(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})))):
+  timer_new(B.fire_of(e_k(e)), ma, z_v6(z), n, Dr.rear(s_due(z_out(z))), Dr.rear(s_due(st)), out_same(e_o(e), e_v(e), n, z_out(z), st, woke, gr), ev)
+
+def b_new_kept(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +b: Books(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Kept(e_t(e), e_h0(e), works(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), lefts(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), silicon(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})):
+  kept_on(e_t(e), e_h0(e), works(z), lefts(z), silicon(z), works(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), lefts(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), silicon(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), fin, honest_le(e_t(e), Nat.add(did, lf), Nat.add(p_left(z_b(z)), Nat.mul(40n, fin)), Nat.add(works(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}), lefts(Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)})), Nat.add(Nat.add(works(z), lefts(z)), Nat.mul(40n, fin)), T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}, T.Plus{T.V{6n}, T.Times{40n, T.V{7n}}}}, T.Plus{T.Plus{T.V{1n}, T.V{4n}}, T.Plus{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{8n}, T.V{2n}}}, T.Plus{T.V{3n}, T.Plus{T.V{6n}, T.V{5n}}}}, T.Times{40n, T.V{7n}}}}}, [], [p_did(z_a(z)), did, p_did(z_c(z)), p_left(z_a(z)), lf, p_left(z_c(z)), p_left(z_b(z)), fin, p_did(z_b(z))], Unit{}, {==}), books_true(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b)), T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}, T.V{6n}}, T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{7n}, T.V{2n}}}, T.Plus{T.V{8n}, T.Plus{T.V{4n}, T.V{5n}}}}}, [T.Claim{T.Plus{T.V{1n}, T.V{6n}}, T.Plus{T.V{7n}, T.V{9n}}}, T.Claim{T.Plus{T.V{3n}, T.V{9n}}, T.V{8n}}], [p_made(z_a(z)), p_made(z_b(z)), p_made(z_c(z)), Dr.many(s_due(z_out(z))), Dr.many(s_due(z_side(z))), z_sold(z), fin, ma, Dr.many(s_due(st)), n], (books_all(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), (A.le_of_eq(Nat.add(Dr.many(s_due(z_out(z))), n), Dr.many(s_due(st)), Equal.sym(Nat, Dr.many(s_due(st)), Nat.add(Dr.many(s_due(z_out(z))), n), out_many_on(e_o(e), e_v(e), n, z_out(z), st, woke, gr))), Unit{})), {==}), facts_kept(e, 1n+f, z, Con{4n, rest}, facts))
+
+def b_new_ord(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +b: Books(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Ord(f, Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}, M.wake(woke, 6n, rest)):
+  +od = {facts_ord(e, 1n+f, z, Con{4n, rest}, facts) : Ord(1n+f, z, Con{4n, rest})}
+  +un = {unseen(p_seen(z_b(z)), Or.tally(rest, 4n), ord_qb(1n+f, z, Con{4n, rest}, od)) : {p_seen(z_b(z)) == False{} : Bool}}
+  +pk = {facts_b(e, 1n+f, z, Con{4n, rest}, facts) : PotOk(e_t(e), e_pb(e), z_b(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_b(z)), p_did(z_b(z)), e_pb(e), p_prog(z_b(z)), un, potok_shift(e_t(e), e_pb(e), z_b(z), pk)) : M.Both({p_did(z_b(z)) == 0n : Nat}, {p_prog(z_b(z)) == e_pb(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_b(z)), 0n, M.fst({p_did(z_b(z)) == 0n : Nat}, {p_prog(z_b(z)) == e_pb(e) : U32}, ss)) : T.Le(p_did(z_b(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_b(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_b(z))), 0n)}
+  cooked_b(f, z, rest, Pot{ca, sn, ma, qa, tu, lf, True{}, did}, st, woke, od, {==}, A.le_of_eq(Nat.add(nods(s_nap(st)), M.ones(woke)), nods(s_nap(z_out(z))), out_nap_on(e_o(e), e_v(e), n, z_out(z), st, woke, gr)), is_same(Nat.add(nods(s_nap(st)), M.ones(woke)), nods(s_nap(z_out(z))), out_nap_on(e_o(e), e_v(e), n, z_out(z), st, woke, gr)))
+
+def b_facts(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{4n, rest}), +b: Books(e_t(e), z_b(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_b(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: OutGrew(e_o(e), e_v(e), n, z_out(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_out(z)))))))) -> Facts(e, f, Z{z_a(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, z_c(z), g1, g2, g7, z_coal(z), z_sand(z), st, z_side(z), z_n11(z), z_n12(z), Con{4n, z_done(z)}, z_sold(z), gets(n, z_v6(z)), lays(n, z_l6(z)), z_v10(z), z_l10(z)}, M.wake(woke, 6n, rest)):
+  (facts_a(e, 1n+f, z, Con{4n, rest}, facts), (b_new_b(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (facts_c(e, 1n+f, z, Con{4n, rest}, facts), (b_new_stall(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (b_new_warm(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (facts_coal(e, 1n+f, z, Con{4n, rest}, facts), (facts_sand(e, 1n+f, z, Con{4n, rest}, facts), (b_new_out(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (facts_side(e, 1n+f, z, Con{4n, rest}, facts), (b_new_ci(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (b_new_si(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (b_new_o6(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (b_new_o10(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (b_new_ta(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (b_new_tb(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (facts_tc(e, 1n+f, z, Con{4n, rest}, facts), (b_new_kept(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), b_new_ord(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev))))))))))))))))))
+
+def c_few(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest})) -> T.Le(p_made(z_c(z)), 2n):
+  few(34n, p_made(z_c(z)), {==}, T.lin(T.Claim{T.Times{34n, T.V{0n}}, T.K{88n}}, [T.Claim{T.Plus{T.Times{1n, T.V{1n}}, T.Plus{T.Times{34n, T.V{0n}}, T.Times{1n, T.V{2n}}}}, T.Plus{T.Plus{T.V{3n}, T.V{4n}}, T.Times{1n, T.V{5n}}}}, T.Claim{T.V{3n}, T.K{39n}}, T.Claim{T.V{4n}, T.K{1n}}, T.Claim{T.V{5n}, T.V{6n}}, T.Claim{T.V{6n}, T.K{4n}}], [p_made(z_c(z)), Dr.rear(s_due(z_side(z))), M.ones(z_v10(z)), p_left(z_c(z)), M.ones(p_seen(z_c(z))), z_l10(z), e_lag(e)], (outlet_pot(e, 1n, z_side(z), z_v10(z), z_l10(z), Nat.mul(34n, p_made(z_c(z))), Nat.add(p_left(z_c(z)), M.ones(p_seen(z_c(z)))), Or.tally(Con{3n, rest}, 10n), facts_o10(e, 1n+f, z, Con{3n, rest}, facts)), (Cr.craft_most(e_t(e), p_left(z_c(z)), p_prog(z_c(z)), potok_craft(e_t(e), e_pc(e), z_c(z), facts_c(e, 1n+f, z, Con{3n, rest}, facts))), (ones_le(p_seen(z_c(z))), (outlet_lag(e, 1n, z_side(z), z_v10(z), z_l10(z), Nat.mul(34n, p_made(z_c(z))), Nat.add(p_left(z_c(z)), M.ones(p_seen(z_c(z)))), Or.tally(Con{3n, rest}, 10n), facts_o10(e, 1n+f, z, Con{3n, rest}, facts)), (gear_lag(e, gear), Unit{}))))), {==}))
+
+def c_short(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest}), +did: Nat,
+  why: St.OneOf({did == 1n : Nat}, St.OneOf({Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)) == False{} : Bool}, St.OneOf(T.Le(p_coal(z_c(z)), 0n), T.Le(p_sand(z_c(z)), 1n))))) -> Stall(1n, did, coal_x(z), sand_x(z)):
+  match why:
+    case Inl{h}:
+      Inl{is_same(did, 1n, h)}
+    case Inr{Inl{h}}:
+      Inr{Inl{cold(B.warm_of(e_k(e)), p_made(z_c(z)), coal_x(z), h, c_few(e, f, z, rest, gear, facts), facts_warm(e, 1n+f, z, Con{3n, rest}, facts))}}
+    case Inr{Inr{Inl{h}}}:
+      Inr{Inl{heavy_c(items(p_coal(z_a(z)), p_coal(z_b(z)), p_coal(z_c(z)), Dr.many(s_due(z_coal(z)))), lefts(z), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}, T.K{23n}}, [T.Claim{T.V{2n}, T.K{0n}}, T.Claim{T.V{0n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{3n}, T.K{3n}}], [p_coal(z_a(z)), p_coal(z_b(z)), p_coal(z_c(z)), Dr.many(s_due(z_coal(z)))], (h, (potok_coal(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{3n, rest}, facts)), (potok_coal(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{3n, rest}, facts)), (three_most(e_o(e), e_v(e), 5n, M.Coal{}, s_due(z_coal(z)), s_load(z_coal(z)), lane_row(e_o(e), e_v(e), 5n, 12n, M.Coal{}, z_coal(z), facts_coal(e, 1n+f, z, Con{3n, rest}, facts))), Unit{})))), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.K{117n}}, [T.Claim{T.V{0n}, T.K{39n}}, T.Claim{T.V{1n}, T.K{39n}}, T.Claim{T.V{2n}, T.K{39n}}], [p_left(z_a(z)), p_left(z_b(z)), p_left(z_c(z))], (Cr.craft_most(e_t(e), p_left(z_a(z)), p_prog(z_a(z)), potok_craft(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{3n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_b(z)), p_prog(z_b(z)), potok_craft(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{3n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_c(z)), p_prog(z_c(z)), potok_craft(e_t(e), e_pc(e), z_c(z), facts_c(e, 1n+f, z, Con{3n, rest}, facts))), Unit{}))), {==}))}}
+    case Inr{Inr{Inr{h}}}:
+      Inr{Inr{heavy_s(items(p_sand(z_a(z)), p_sand(z_b(z)), p_sand(z_c(z)), Dr.many(s_due(z_sand(z)))), lefts(z), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}, T.K{24n}}, [T.Claim{T.V{2n}, T.K{1n}}, T.Claim{T.V{0n}, T.K{10n}}, T.Claim{T.V{1n}, T.K{10n}}, T.Claim{T.V{3n}, T.K{3n}}], [p_sand(z_a(z)), p_sand(z_b(z)), p_sand(z_c(z)), Dr.many(s_due(z_sand(z)))], (h, (potok_sand(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{3n, rest}, facts)), (potok_sand(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{3n, rest}, facts)), (three_most(e_o(e), e_v(e), 5n, M.Sand{}, s_due(z_sand(z)), s_load(z_sand(z)), lane_row(e_o(e), e_v(e), 5n, 12n, M.Sand{}, z_sand(z), facts_sand(e, 1n+f, z, Con{3n, rest}, facts))), Unit{})))), {==}), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.K{117n}}, [T.Claim{T.V{0n}, T.K{39n}}, T.Claim{T.V{1n}, T.K{39n}}, T.Claim{T.V{2n}, T.K{39n}}], [p_left(z_a(z)), p_left(z_b(z)), p_left(z_c(z))], (Cr.craft_most(e_t(e), p_left(z_a(z)), p_prog(z_a(z)), potok_craft(e_t(e), e_pa(e), z_a(z), facts_a(e, 1n+f, z, Con{3n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_b(z)), p_prog(z_b(z)), potok_craft(e_t(e), e_pb(e), z_b(z), facts_b(e, 1n+f, z, Con{3n, rest}, facts))), (Cr.craft_most(e_t(e), p_left(z_c(z)), p_prog(z_c(z)), potok_craft(e_t(e), e_pc(e), z_c(z), facts_c(e, 1n+f, z, Con{3n, rest}, facts))), Unit{}))), {==}))}}
+
+def stall_c(+z: Z, +did: Nat, +cx2: Nat, +sx2: Nat, +dz: T.Le(p_did(z_c(z)), 0n), +sz: T.Le(M.ones(p_seen(z_c(z))), 0n), +c: T.Le(cx2, coal_x(z)), +s: T.Le(sx2, sand_x(z)),
+  one: Stall(1n, did, coal_x(z), sand_x(z)), all: Stall(seens(z), works(z), coal_x(z), sand_x(z))) -> Stall(three(M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))), 1n), three(p_did(z_a(z)), p_did(z_b(z)), did), cx2, sx2):
+  match one all:
+    case Inl{h} Inl{k}:
+      Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.K{1n}}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}}, [T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{5n}}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{6n}}}}, T.Claim{T.K{1n}, T.V{4n}}, T.Claim{T.V{6n}, T.K{0n}}], [M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))), p_did(z_a(z)), p_did(z_b(z)), did, M.ones(p_seen(z_c(z))), p_did(z_c(z))], (k, (h, (dz, Unit{}))), {==})}
+    case Inr{Inl{h}} k:
+      Inr{Inl{A.le_trans(cx2, coal_x(z), 1037n, c, h)}}
+    case Inr{Inr{h}} k:
+      Inr{Inr{A.le_trans(sx2, sand_x(z), 597n, s, h)}}
+    case Inl{h} Inr{Inl{k}}:
+      Inr{Inl{A.le_trans(cx2, coal_x(z), 1037n, c, k)}}
+    case Inl{h} Inr{Inr{k}}:
+      Inr{Inr{A.le_trans(sx2, sand_x(z), 597n, s, k)}}
+
+def c_new_c(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest}), +b: Books(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: SideGrew(e_o(e), e_u(e), n, z_side(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_side(z)))))))) -> PotOk(e_t(e), e_pc(e), z_c(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})):
+  +od = {facts_ord(e, 1n+f, z, Con{3n, rest}, facts) : Ord(1n+f, z, Con{3n, rest})}
+  +un = {unseen(p_seen(z_c(z)), Or.tally(rest, 3n), ord_qc(1n+f, z, Con{3n, rest}, od)) : {p_seen(z_c(z)) == False{} : Bool}}
+  +pk = {facts_c(e, 1n+f, z, Con{3n, rest}, facts) : PotOk(e_t(e), e_pc(e), z_c(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_c(z)), p_did(z_c(z)), e_pc(e), p_prog(z_c(z)), un, potok_shift(e_t(e), e_pc(e), z_c(z), pk)) : M.Both({p_did(z_c(z)) == 0n : Nat}, {p_prog(z_c(z)) == e_pc(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_c(z)), 0n, M.fst({p_did(z_c(z)) == 0n : Nat}, {p_prog(z_c(z)) == e_pc(e) : U32}, ss)) : T.Le(p_did(z_c(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_c(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_c(z))), 0n)}
+  (A.le_trans(ca, p_coal(z_c(z)), 10n, books_ca(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), potok_coal(e_t(e), e_pc(e), z_c(z), facts_c(e, 1n+f, z, Con{3n, rest}, facts))), (A.le_trans(sn, p_sand(z_c(z)), 10n, books_sa(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), potok_sand(e_t(e), e_pc(e), z_c(z), facts_c(e, 1n+f, z, Con{3n, rest}, facts))), (books_craft(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), shift_go(e_t(e), did, e_pc(e), p_prog(z_c(z)), qa, M.snd({p_did(z_c(z)) == 0n : Nat}, {p_prog(z_c(z)) == e_pc(e) : U32}, ss), books_shift(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b)))))
+
+def c_new_stall(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest}), +b: Books(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: SideGrew(e_o(e), e_u(e), n, z_side(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_side(z)))))))) -> Stall(seens(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), works(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), coal_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), sand_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})):
+  +od = {facts_ord(e, 1n+f, z, Con{3n, rest}, facts) : Ord(1n+f, z, Con{3n, rest})}
+  +un = {unseen(p_seen(z_c(z)), Or.tally(rest, 3n), ord_qc(1n+f, z, Con{3n, rest}, od)) : {p_seen(z_c(z)) == False{} : Bool}}
+  +pk = {facts_c(e, 1n+f, z, Con{3n, rest}, facts) : PotOk(e_t(e), e_pc(e), z_c(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_c(z)), p_did(z_c(z)), e_pc(e), p_prog(z_c(z)), un, potok_shift(e_t(e), e_pc(e), z_c(z), pk)) : M.Both({p_did(z_c(z)) == 0n : Nat}, {p_prog(z_c(z)) == e_pc(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_c(z)), 0n, M.fst({p_did(z_c(z)) == 0n : Nat}, {p_prog(z_c(z)) == e_pc(e) : U32}, ss)) : T.Le(p_did(z_c(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_c(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_c(z))), 0n)}
+  +cdn = {T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{7n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{8n}}}}}, [T.Claim{T.Plus{T.Times{40n, T.V{2n}}, T.V{6n}}, T.Plus{T.Times{40n, T.V{7n}}, T.V{8n}}}], [p_coal(z_a(z)), p_coal(z_b(z)), ca, Dr.many(s_due(z_coal(z))), p_left(z_a(z)), p_left(z_b(z)), lf, p_coal(z_c(z)), p_left(z_c(z))], (books_cy(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==}) : T.Le(coal_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), coal_x(z))}
+  +sdn = {T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{7n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{8n}}}}}, [T.Claim{T.Plus{T.Times{20n, T.V{2n}}, T.V{6n}}, T.Plus{T.Times{20n, T.V{7n}}, T.V{8n}}}], [p_sand(z_a(z)), p_sand(z_b(z)), sn, Dr.many(s_due(z_sand(z))), p_left(z_a(z)), p_left(z_b(z)), lf, p_sand(z_c(z)), p_left(z_c(z))], (books_sy(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==}) : T.Le(sand_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), sand_x(z))}
+  stall_c(z, did, coal_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), sand_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), dz, sz, cdn, sdn, c_short(e, f, z, rest, gear, facts, did, books_stall(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b)), facts_stall(e, 1n+f, z, Con{3n, rest}, facts))
+
+def c_new_warm(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest}), +b: Books(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: SideGrew(e_o(e), e_u(e), n, z_side(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_side(z)))))))) -> St.OneOf({B.warm_of(e_k(e)) == True{} : Bool}, T.Le(coal_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), 1037n)):
+  +cdn = {T.lin(T.Claim{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{7n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{8n}}}}}, [T.Claim{T.Plus{T.Times{40n, T.V{2n}}, T.V{6n}}, T.Plus{T.Times{40n, T.V{7n}}, T.V{8n}}}], [p_coal(z_a(z)), p_coal(z_b(z)), ca, Dr.many(s_due(z_coal(z))), p_left(z_a(z)), p_left(z_b(z)), lf, p_coal(z_c(z)), p_left(z_c(z))], (books_cy(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==}) : T.Le(coal_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), coal_x(z))}
+  +sdn = {T.lin(T.Claim{T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{7n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{8n}}}}}, [T.Claim{T.Plus{T.Times{20n, T.V{2n}}, T.V{6n}}, T.Plus{T.Times{20n, T.V{7n}}, T.V{8n}}}], [p_sand(z_a(z)), p_sand(z_b(z)), sn, Dr.many(s_due(z_sand(z))), p_left(z_a(z)), p_left(z_b(z)), lf, p_sand(z_c(z)), p_left(z_c(z))], (books_sy(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), Unit{}), {==}) : T.Le(sand_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), sand_x(z))}
+  warm_on({B.warm_of(e_k(e)) == True{} : Bool}, coal_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), coal_x(z), cdn, facts_warm(e, 1n+f, z, Con{3n, rest}, facts))
+
+def c_new_side(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest}), +b: Books(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: SideGrew(e_o(e), e_u(e), n, z_side(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_side(z)))))))) -> Lane(e_o(e), e_u(e), 12n, 28n, M.Silicon{}, z_side(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})):
+  side_lane_on(e_o(e), e_u(e), n, z_side(z), st, woke, facts_side(e, 1n+f, z, Con{3n, rest}, facts), gr)
+
+def c_new_ci(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest}), +b: Books(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: SideGrew(e_o(e), e_u(e), n, z_side(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_side(z)))))))) -> Drawing(e, 40n, 1237n, e_ac(e), e_hc(e), Nat.add(coal_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), works(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})), z_coal(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), Or.tally(M.wake(woke, 10n, rest), 8n)):
+  +od = {facts_ord(e, 1n+f, z, Con{3n, rest}, facts) : Ord(1n+f, z, Con{3n, rest})}
+  +un = {unseen(p_seen(z_c(z)), Or.tally(rest, 3n), ord_qc(1n+f, z, Con{3n, rest}, od)) : {p_seen(z_c(z)) == False{} : Bool}}
+  +pk = {facts_c(e, 1n+f, z, Con{3n, rest}, facts) : PotOk(e_t(e), e_pc(e), z_c(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_c(z)), p_did(z_c(z)), e_pc(e), p_prog(z_c(z)), un, potok_shift(e_t(e), e_pc(e), z_c(z), pk)) : M.Both({p_did(z_c(z)) == 0n : Nat}, {p_prog(z_c(z)) == e_pc(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_c(z)), 0n, M.fst({p_did(z_c(z)) == 0n : Nat}, {p_prog(z_c(z)) == e_pc(e) : U32}, ss)) : T.Le(p_did(z_c(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_c(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_c(z))), 0n)}
+  draw_on(e, 40n, 1237n, e_ac(e), e_hc(e), Nat.add(coal_x(z), works(z)), Nat.add(coal_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), works(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})), z_coal(z), Or.tally(Con{3n, rest}, 8n), Or.tally(M.wake(woke, 10n, rest), 8n), T.lin(T.Claim{T.Plus{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.V{7n}, T.Plus{T.V{8n}, T.V{9n}}}}, T.Plus{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{10n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{11n}}}}, T.Plus{T.V{7n}, T.Plus{T.V{8n}, T.V{12n}}}}}, [T.Claim{T.Plus{T.Times{40n, T.V{2n}}, T.V{6n}}, T.Plus{T.Times{40n, T.V{10n}}, T.Plus{T.V{11n}, T.V{12n}}}}, T.Claim{T.V{9n}, T.K{0n}}], [p_coal(z_a(z)), p_coal(z_b(z)), p_coal(z_c(z)), Dr.many(s_due(z_coal(z))), p_left(z_a(z)), p_left(z_b(z)), p_left(z_c(z)), p_did(z_a(z)), p_did(z_b(z)), p_did(z_c(z)), ca, lf, did], (books_cx(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), (dz, Unit{})), {==}), is_same(Or.tally(M.wake(woke, 10n, rest), 8n), Or.tally(rest, 8n), wake_same(woke, rest, 10n, 8n, {==})), facts_ci(e, 1n+f, z, Con{3n, rest}, facts))
+
+def c_new_si(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest}), +b: Books(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: SideGrew(e_o(e), e_u(e), n, z_side(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_side(z)))))))) -> Drawing(e, 20n, 697n, e_as_(e), e_hs(e), Nat.add(sand_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), works(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})), z_sand(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), Or.tally(M.wake(woke, 10n, rest), 9n)):
+  +od = {facts_ord(e, 1n+f, z, Con{3n, rest}, facts) : Ord(1n+f, z, Con{3n, rest})}
+  +un = {unseen(p_seen(z_c(z)), Or.tally(rest, 3n), ord_qc(1n+f, z, Con{3n, rest}, od)) : {p_seen(z_c(z)) == False{} : Bool}}
+  +pk = {facts_c(e, 1n+f, z, Con{3n, rest}, facts) : PotOk(e_t(e), e_pc(e), z_c(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_c(z)), p_did(z_c(z)), e_pc(e), p_prog(z_c(z)), un, potok_shift(e_t(e), e_pc(e), z_c(z), pk)) : M.Both({p_did(z_c(z)) == 0n : Nat}, {p_prog(z_c(z)) == e_pc(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_c(z)), 0n, M.fst({p_did(z_c(z)) == 0n : Nat}, {p_prog(z_c(z)) == e_pc(e) : U32}, ss)) : T.Le(p_did(z_c(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_c(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_c(z))), 0n)}
+  draw_on(e, 20n, 697n, e_as_(e), e_hs(e), Nat.add(sand_x(z), works(z)), Nat.add(sand_x(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), works(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})), z_sand(z), Or.tally(Con{3n, rest}, 9n), Or.tally(M.wake(woke, 10n, rest), 9n), T.lin(T.Claim{T.Plus{T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{6n}}}}, T.Plus{T.V{7n}, T.Plus{T.V{8n}, T.V{9n}}}}, T.Plus{T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{10n}, T.V{3n}}}}}, T.Plus{T.V{4n}, T.Plus{T.V{5n}, T.V{11n}}}}, T.Plus{T.V{7n}, T.Plus{T.V{8n}, T.V{12n}}}}}, [T.Claim{T.Plus{T.Times{20n, T.V{2n}}, T.V{6n}}, T.Plus{T.Times{20n, T.V{10n}}, T.Plus{T.V{11n}, T.V{12n}}}}, T.Claim{T.V{9n}, T.K{0n}}], [p_sand(z_a(z)), p_sand(z_b(z)), p_sand(z_c(z)), Dr.many(s_due(z_sand(z))), p_left(z_a(z)), p_left(z_b(z)), p_left(z_c(z)), p_did(z_a(z)), p_did(z_b(z)), p_did(z_c(z)), sn, lf, did], (books_sx(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), (dz, Unit{})), {==}), is_same(Or.tally(M.wake(woke, 10n, rest), 9n), Or.tally(rest, 9n), wake_same(woke, rest, 10n, 9n, {==})), facts_si(e, 1n+f, z, Con{3n, rest}, facts))
+
+def c_new_o6(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest}), +b: Books(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: SideGrew(e_o(e), e_u(e), n, z_side(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_side(z)))))))) -> Outlet(e, 2n, z_out(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), z_v6(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), z_l6(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), Nat.mul(36n, Nat.add(p_made(z_a(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})), p_made(z_b(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})))), Nat.add(Nat.add(p_left(z_a(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})), p_left(z_b(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}))), Nat.add(M.ones(p_seen(z_a(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}))), M.ones(p_seen(z_b(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}))))), Or.tally(M.wake(woke, 10n, rest), 6n)):
+  (outlet_low(e, 2n, z_out(z), z_v6(z), z_l6(z), Nat.mul(36n, Nat.add(p_made(z_a(z)), p_made(z_b(z)))), Nat.add(Nat.add(p_left(z_a(z)), p_left(z_b(z))), Nat.add(M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))))), Or.tally(Con{3n, rest}, 6n), facts_o6(e, 1n+f, z, Con{3n, rest}, facts)), (outlet_pot(e, 2n, z_out(z), z_v6(z), z_l6(z), Nat.mul(36n, Nat.add(p_made(z_a(z)), p_made(z_b(z)))), Nat.add(Nat.add(p_left(z_a(z)), p_left(z_b(z))), Nat.add(M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))))), Or.tally(Con{3n, rest}, 6n), facts_o6(e, 1n+f, z, Con{3n, rest}, facts)), (phase_on(z_v6(z), z_l6(z), Dr.many(s_due(z_out(z))), Or.tally(Con{3n, rest}, 6n), Or.tally(M.wake(woke, 10n, rest), 6n), is_same(Or.tally(M.wake(woke, 10n, rest), 6n), Or.tally(rest, 6n), wake_same(woke, rest, 10n, 6n, {==})), outlet_phase(e, 2n, z_out(z), z_v6(z), z_l6(z), Nat.mul(36n, Nat.add(p_made(z_a(z)), p_made(z_b(z)))), Nat.add(Nat.add(p_left(z_a(z)), p_left(z_b(z))), Nat.add(M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))))), Or.tally(Con{3n, rest}, 6n), facts_o6(e, 1n+f, z, Con{3n, rest}, facts))), outlet_lag(e, 2n, z_out(z), z_v6(z), z_l6(z), Nat.mul(36n, Nat.add(p_made(z_a(z)), p_made(z_b(z)))), Nat.add(Nat.add(p_left(z_a(z)), p_left(z_b(z))), Nat.add(M.ones(p_seen(z_a(z))), M.ones(p_seen(z_b(z))))), Or.tally(Con{3n, rest}, 6n), facts_o6(e, 1n+f, z, Con{3n, rest}, facts)))))
+
+def c_new_o10(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest}), +b: Books(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: SideGrew(e_o(e), e_u(e), n, z_side(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_side(z)))))))) -> Outlet(e, 1n, z_side(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), z_v10(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), z_l10(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), Nat.mul(34n, p_made(z_c(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}))), Nat.add(p_left(z_c(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})), M.ones(p_seen(z_c(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})))), Or.tally(M.wake(woke, 10n, rest), 10n)):
+  +od = {facts_ord(e, 1n+f, z, Con{3n, rest}, facts) : Ord(1n+f, z, Con{3n, rest})}
+  +un = {unseen(p_seen(z_c(z)), Or.tally(rest, 3n), ord_qc(1n+f, z, Con{3n, rest}, od)) : {p_seen(z_c(z)) == False{} : Bool}}
+  +pk = {facts_c(e, 1n+f, z, Con{3n, rest}, facts) : PotOk(e_t(e), e_pc(e), z_c(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_c(z)), p_did(z_c(z)), e_pc(e), p_prog(z_c(z)), un, potok_shift(e_t(e), e_pc(e), z_c(z), pk)) : M.Both({p_did(z_c(z)) == 0n : Nat}, {p_prog(z_c(z)) == e_pc(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_c(z)), 0n, M.fst({p_did(z_c(z)) == 0n : Nat}, {p_prog(z_c(z)) == e_pc(e) : U32}, ss)) : T.Le(p_did(z_c(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_c(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_c(z))), 0n)}
+  side_outlet(e, n, z_side(z), st, woke, z_v10(z), z_l10(z), p_made(z_c(z)), Nat.add(p_left(z_c(z)), M.ones(p_seen(z_c(z)))), Or.tally(Con{3n, rest}, 10n), ma, Nat.add(lf, 1n), Or.tally(M.wake(woke, 10n, rest), 10n), fin, gr, gear_lag(e, gear), A.mul_le_mul_l(34n, Nat.add(ma, n), Nat.add(p_made(z_c(z)), fin), books_out(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b)), T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.Times{40n, T.V{2n}}}, T.Plus{T.V{3n}, T.K{1n}}}, [T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.V{2n}}}, T.Plus{T.K{1n}, T.V{3n}}}, T.Claim{T.V{1n}, T.K{0n}}], [p_left(z_c(z)), M.ones(p_seen(z_c(z))), fin, lf], (books_grow(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), (sz, Unit{})), {==}), low_same(Or.tally(M.wake(woke, 10n, rest), 10n), Or.tally(rest, 10n), woke, wake_more(woke, rest, 10n, {==})), facts_o10(e, 1n+f, z, Con{3n, rest}, facts))
+
+def c_new_tc(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest}), +b: Books(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: SideGrew(e_o(e), e_u(e), n, z_side(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_side(z)))))))) -> Timer(B.fire_of(e_k(e)), p_seen(z_c(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})), p_made(z_c(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})), z_v10(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), Dr.rear(s_due(z_side(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})))):
+  timer_new(B.fire_of(e_k(e)), ma, z_v10(z), n, Dr.rear(s_due(z_side(z))), Dr.rear(s_due(st)), side_same(e_o(e), e_u(e), n, z_side(z), st, woke, gr), ev)
+
+def c_new_kept(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest}), +b: Books(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: SideGrew(e_o(e), e_u(e), n, z_side(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_side(z)))))))) -> Kept(e_t(e), e_h0(e), works(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), lefts(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), silicon(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})):
+  kept_on(e_t(e), e_h0(e), works(z), lefts(z), silicon(z), works(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), lefts(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), silicon(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), fin, honest_le(e_t(e), Nat.add(did, lf), Nat.add(p_left(z_c(z)), Nat.mul(40n, fin)), Nat.add(works(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}), lefts(Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))})), Nat.add(Nat.add(works(z), lefts(z)), Nat.mul(40n, fin)), T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}, T.Plus{T.V{6n}, T.Times{40n, T.V{7n}}}}, T.Plus{T.Plus{T.V{2n}, T.V{5n}}, T.Plus{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{8n}}}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{6n}}}}, T.Times{40n, T.V{7n}}}}}, [], [p_did(z_a(z)), p_did(z_b(z)), did, p_left(z_a(z)), p_left(z_b(z)), lf, p_left(z_c(z)), fin, p_did(z_c(z))], Unit{}, {==}), books_true(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b)), T.lin(T.Claim{T.Plus{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.Plus{T.V{4n}, T.V{5n}}}}, T.V{6n}}, T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{7n}}}, T.Plus{T.V{3n}, T.Plus{T.V{8n}, T.V{5n}}}}}, [T.Claim{T.Plus{T.V{2n}, T.V{6n}}, T.Plus{T.V{7n}, T.V{9n}}}, T.Claim{T.Plus{T.V{4n}, T.V{9n}}, T.V{8n}}], [p_made(z_a(z)), p_made(z_b(z)), p_made(z_c(z)), Dr.many(s_due(z_out(z))), Dr.many(s_due(z_side(z))), z_sold(z), fin, ma, Dr.many(s_due(st)), n], (books_all(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa, b), (A.le_of_eq(Nat.add(Dr.many(s_due(z_side(z))), n), Dr.many(s_due(st)), Equal.sym(Nat, Dr.many(s_due(st)), Nat.add(Dr.many(s_due(z_side(z))), n), side_many_on(e_o(e), e_u(e), n, z_side(z), st, woke, gr))), Unit{})), {==}), facts_kept(e, 1n+f, z, Con{3n, rest}, facts))
+
+def c_new_ord(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest}), +b: Books(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: SideGrew(e_o(e), e_u(e), n, z_side(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_side(z)))))))) -> Ord(f, Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}, M.wake(woke, 10n, rest)):
+  +od = {facts_ord(e, 1n+f, z, Con{3n, rest}, facts) : Ord(1n+f, z, Con{3n, rest})}
+  +un = {unseen(p_seen(z_c(z)), Or.tally(rest, 3n), ord_qc(1n+f, z, Con{3n, rest}, od)) : {p_seen(z_c(z)) == False{} : Bool}}
+  +pk = {facts_c(e, 1n+f, z, Con{3n, rest}, facts) : PotOk(e_t(e), e_pc(e), z_c(z))}
+  +ss = {shift_start(e_t(e), p_seen(z_c(z)), p_did(z_c(z)), e_pc(e), p_prog(z_c(z)), un, potok_shift(e_t(e), e_pc(e), z_c(z), pk)) : M.Both({p_did(z_c(z)) == 0n : Nat}, {p_prog(z_c(z)) == e_pc(e) : U32})}
+  +dz = {A.le_of_eq(p_did(z_c(z)), 0n, M.fst({p_did(z_c(z)) == 0n : Nat}, {p_prog(z_c(z)) == e_pc(e) : U32}, ss)) : T.Le(p_did(z_c(z)), 0n)}
+  +sz = {(%Equal.sym(Bool, p_seen(z_c(z)), False{}, un) : T.Le(M.ones(_), 0n)
+    {==}) : T.Le(M.ones(p_seen(z_c(z))), 0n)}
+  cooked_c(f, z, rest, Pot{ca, sn, ma, qa, tu, lf, True{}, did}, st, woke, od, {==}, A.le_of_eq(Nat.add(nods(s_nap(st)), M.ones(woke)), nods(s_nap(z_side(z))), side_nap_on(e_o(e), e_u(e), n, z_side(z), st, woke, gr)), is_same(Nat.add(nods(s_nap(st)), M.ones(woke)), nods(s_nap(z_side(z))), side_nap_on(e_o(e), e_u(e), n, z_side(z), st, woke, gr)))
+
+def c_facts(+e: Env, +f: Nat, +z: Z, +rest: +List<Nat>, +n: Nat, +lf: Nat, +did: Nat, +fin: Nat, +ca: Nat, +sn: Nat, +ma: Nat, +qa: U32, +tu: Nat, +st: Strip, +woke: Bool, +g1: B.Sides, +g2: B.Sides, +g7: B.Sides, +gear: Gear(e), +facts: Facts(e, 1n+f, z, Con{3n, rest}), +b: Books(e_t(e), z_c(z), Bool.and(B.warm_of(e_k(e)), Nat.is_lt(p_made(z_c(z)), 10n)), n, lf, did, fin, ca, sn, ma, qa), +gr: SideGrew(e_o(e), e_u(e), n, z_side(z), st, woke),
+  +ev: St.OneOf({B.fire_of(e_k(e)) == False{} : Bool}, St.OneOf({ma == 0n : Nat}, St.OneOf(T.Le(1n, n), T.Le(1n, Dr.rear(s_due(z_side(z)))))))) -> Facts(e, f, Z{z_a(z), z_b(z), Pot{ca, sn, ma, qa, tu, lf, True{}, did}, g1, g2, g7, z_coal(z), z_sand(z), z_out(z), st, z_n11(z), z_n12(z), Con{3n, z_done(z)}, z_sold(z), z_v6(z), z_l6(z), gets(n, z_v10(z)), lays(n, z_l10(z))}, M.wake(woke, 10n, rest)):
+  (facts_a(e, 1n+f, z, Con{3n, rest}, facts), (facts_b(e, 1n+f, z, Con{3n, rest}, facts), (c_new_c(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (c_new_stall(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (c_new_warm(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (facts_coal(e, 1n+f, z, Con{3n, rest}, facts), (facts_sand(e, 1n+f, z, Con{3n, rest}, facts), (facts_out(e, 1n+f, z, Con{3n, rest}, facts), (c_new_side(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (c_new_ci(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (c_new_si(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (c_new_o6(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (c_new_o10(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (facts_ta(e, 1n+f, z, Con{3n, rest}, facts), (facts_tb(e, 1n+f, z, Con{3n, rest}, facts), (c_new_tc(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), (c_new_kept(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev), c_new_ord(e, f, z, rest, n, lf, did, fin, ca, sn, ma, qa, tu, st, woke, g1, g2, g7, gear, facts, b, gr, ev))))))))))))))))))
+
