@@ -28,9 +28,10 @@ fn rows(file: &str) -> Result<Vec<Vec<String>>, String> {
 /// A file whose supply is built with blocks outside the print can have several feeds for one inlet; it then
 /// lists the print's own under "print": {"ports": ..}, and those count.
 fn inspect(p: &Print, text: &str) -> Result<(u64, (i32, i32), u32), String> {
-    let k = p.smelters() as u64;
-    if k == 0 || (p.want - 1.5 * k as f64).abs() > 1e-6 {
-        return Err("it does not ask for 1.5 silicon a second from each smelter".into());
+    // k is what the print makes, not how many smelters stand in it: some may idle.
+    let k = (p.want / 1.5).round() as u64;
+    if k == 0 || (p.want - 1.5 * k as f64).abs() > 1e-6 || k > p.smelters() as u64 {
+        return Err("it does not ask for a multiple of 1.5 silicon a second that its smelters can make".into());
     }
     let json = sim2::json::Json::parse(text)?;
     let ports: Option<Vec<String>> = json.get("print").and_then(|j| j.get("ports")).and_then(|j| j.arr())
@@ -76,6 +77,13 @@ fn collect(args: &Args) -> Result<(), String> {
         if t.low[k].unwrap() < a {
             t.low[k] = Some(a);
             why[k] = r[2].clone();
+        }
+    }
+    // A print for k + 1 serves k, so a limit for k holds for k + 1 too.
+    for k in 2..t.low.len() {
+        if t.low[k] < t.low[k - 1] {
+            t.low[k] = t.low[k - 1];
+            why[k] = why[k - 1].clone();
         }
     }
     let mut unlisted = vec![];

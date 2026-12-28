@@ -4,6 +4,7 @@
 
 | File | |
 |---|---|
+| `bound/NEED.md` | why the limit holds for k x 1.5 silicon/s made by any number of smelters |
 | `limits.txt` | lower limits for single k; `src/limit.rs` has the formulas for every k |
 | `bound/` | the linear program of claude/bend-window2 with shared inlets (rule R2), its certificates and checker; make.py needs scipy |
 | `evidence.txt` | which print files count, by git blob. New files are reported, not used, until they are listed |

@@ -1,7 +1,9 @@
 # Copies against size: the proof on paper
 
-A request needs K running smelters. c equal prints of k smelters serve it when c k >= K, and score
-c B(k) 1.2^(c-1), where B(k) is the least area of a print in which k smelters run. Fewer copies win a tie.
+A request needs 1.5 K silicon/s. c equal prints that each make 1.5 k silicon/s for ever serve it when c k >= K, and score
+c B(k) 1.2^(c-1), where B(k) is the least area of a print that makes 1.5 k silicon/s, with any
+number of smelters: some may idle or run slower. So B(k) <= B(k + 1): a print for k + 1 serves k too. bound/NEED.md shows that the limit
+below means this. Fewer copies win a tie.
 
 ## 1. What is used about prints
 
@@ -16,7 +18,7 @@ Any other pair with q >= 0 and p > q can be put in below. Nothing is used about 
 **Theorem.** Let K >= 2. If one print of area a serves K and a <= 1.2 (p K - 2 q), then no number c >= 2 of prints
 beats it, whether the prints are equal or of different sizes. With today's limit: **a <= 5.56488 K - 2.1636**.
 
-Proof. Let c >= 2 prints have k_1 + .. + k_c >= K smelters. We may take c <= K: with more prints, one can be
+Proof. Let c >= 2 prints make 1.5 k_i silicon/s with k_1 + .. + k_c >= K. We may take c <= K: with more prints, one can be
 left out and the rest still have K (if K prints with at least one smelter each are kept, they have K), which
 lowers both the area and the factor. Their total area is at least the sum of p k_i - q, so at least
 p K - q c, and their score at least f(c) = 1.2^(c-1) (p K - q c). For 2 <= c < K

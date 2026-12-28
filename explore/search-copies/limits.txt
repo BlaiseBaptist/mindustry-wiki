@@ -1,7 +1,7 @@
 # k | L(k) | where it comes from. Used only where it is above the formulas of src/limit.rs.
 # `whole`: python3 bound/make.py --table 40, the linear program of bound/ in whole numbers. Computed in floating point by
 # HiGHS, no certificate. All exhaustive searches so far (bend-sat2, bend-fable-floor, bend-blocks) assume that coal inlet, sand inlet and
-# outlet are different tiles. Rule R2 (28 December) allows one tile for two of them, so none of them is used here.
+# outlet are different tiles, and bend-sat2 and the 136 candidates of bend-blocks also exactly k smelters. Rule R2 (28 December) allows one tile for two of them, so none of them is used here.
 1 | 6 | whole
 2 | 10 | whole
 3 | 16 | whole
