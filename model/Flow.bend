@@ -2083,10 +2083,9 @@ def enough_boot(+x: P.Live, +infos: +List<Info>, +num: Nat, +den: Nat, bt: BootT
   (inv, z) = bt
   cap(x, infos, num, den, inv, z, s)
 
-# (d, e) for a job: n copies that deliver the wanted rate have, per copy,
-# 40 num <= den n a, where num / den is the wanted rate per tick and a counts
-# the counted smelters in the start order.
-def enough(+j: P.Job, +n: Nat, +infos: +List<Info>, +num: Nat, +den: Nat,
+# (d, e) for a job: if it sustains num / den silicon a tick, then
+# 40 num <= den a, where a counts the counted smelters in the start order.
+def enough(+j: P.Job, +infos: +List<Info>, +num: Nat, +den: Nat,
   +snd: M.Yes(sound(infos, P.compile(j))),
   s: C.sustained(~P.Live, ~P.step, ~P.silicon, num, den, P.init(j))) ->
     I.covers(Nat.mul(40n, num), Nat.mul(den, lawake(infos, P.init(j)))):
