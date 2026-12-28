@@ -2669,3 +2669,234 @@ def tick_core(+pa: +List<M.Part>, +pb: +List<M.Part>, +qa: +List<P.Feed>, +qb: +
     pour_held(qa, la, pour0(start(ca, below(List.length(&2, M.Part, pa), o))), List.length(&2, M.Part, pa), start_held(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o), ra)),
     pour_held(qb, lb, pour0(start(cb, above(List.length(&2, M.Part, pa), o))), List.length(&2, M.Part, pb), start_held(List.length(&2, M.Part, pb), cb, above(List.length(&2, M.Part, pa), o), rb)), calm,
     fed_listed(qa, la, ca, List.length(&2, M.Part, pa), fresh_good(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o), ra)))
+
+# ---- The theorem on Ports plants and states ----
+
+# Every exit and every inlet of the plant points at one of its own parts.
+def Sealed(m: P.Plant) -> Data:
+  match m:
+    case P.Plant{+parts, +feeds}:
+      M.Both(Closed(List.length(&2, M.Part, parts), parts), Ported(List.length(&2, M.Part, parts), feeds))
+
+# The state holds one backlog per inlet.
+def levels_state(s: P.State) -> +List<Nat>:
+  match s:
+    case P.State{cells, order, levels, clock, fault}:
+      levels
+
+def Fed(m: P.Plant, s: P.State) -> Data:
+  match m:
+    case P.Plant{parts, +feeds}:
+      Paired(feeds, levels_state(s))
+
+# In this tick of m from s, every belt that falls asleep is Home (see Home):
+# the groups split at cell n keep their own update orders.
+def CalmTick(+n: Nat, m: P.Plant, s: P.State) -> Data:
+  match m s:
+    case P.Plant{+parts, +feeds} P.State{+cells, +order, +levels, +clock, fault}:
+      Calm(M.tank(List.length(&2, M.Part, parts)), n, parts, Nat.is_eq(M.later(clock), 0n),
+        P.work_of(P.pour(feeds, levels, pour0(start(cells, order)))))
+
+# One tick of join(a, b) is one tick of a and one of b, when the tick is calm.
+def tick_join(a: P.Plant, b: P.Plant, s: P.State, sa: P.State, sb: P.State, seal_a: Sealed(a), seal_b: Sealed(b),
+  joined: Joined(P.size(a), s, sa, sb),
+  ok: P.Steady(P.size(join(a, b)), P.fcount(join(a, b)), P.ftop(join(a, b)), s),
+  oka: P.Steady(P.size(a), P.fcount(a), P.ftop(a), sa), okb: P.Steady(P.size(b), P.fcount(b), P.ftop(b), sb),
+  fed: Fed(a, sa), calm: CalmTick(P.size(a), join(a, b), s)) ->
+    Tocked(P.size(a), P.tick(join(a, b), s), P.tick(a, sa), P.tick(b, sb)):
+  match a b:
+    case P.Plant{+pa, +qa} P.Plant{+pb, +qb}:
+      match s sa sb:
+        case P.State{+c, +o, +l, +k, +f} P.State{+ca, +oa, +la, +ka, +fa} P.State{+cb, +ob, +lb, +kb, +fb}:
+          (+sla, pta0) = seal_a
+          (+slb, ptb0) = seal_b
+          (+ec, j1) = joined
+          (+eda, j2) = j1
+          (+edb, j3) = j2
+          (+el, j4) = j3
+          (eka, j5) = j4
+          (ekb, ef) = j5
+          (g, r1) = ok
+          (lo, r2) = r1
+          (room, r3) = r2
+          (ga, q1) = oka
+          (loa, q2) = q1
+          (rooma, q3) = q2
+          (gb, p1) = okb
+          (lob, p2) = p1
+          (roomb, p3) = p2
+          +pta = {pta0 : Ported(List.length(&2, M.Part, pa), qa)}
+          +ptb = {ptb0 : Ported(List.length(&2, M.Part, pb), qb)}
+          +ra = {(ga, ((%Equal.sym(+List<Nat>, below(List.length(&2, M.Part, pa), o), oa, eda) : M.Listed(List.length(&2, M.Part, pa), _); loa),
+              (%Equal.sym(+List<Nat>, below(List.length(&2, M.Part, pa), o), oa, eda) : I.covers(Nat.add(M.naps(ca), M.len(_)), List.length(&2, M.Part, pa)); rooma))) :
+            Fresh(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o))}
+          +rb = {(gb, ((%Equal.sym(+List<Nat>, above(List.length(&2, M.Part, pa), o), ob, edb) : M.Listed(List.length(&2, M.Part, pb), _); lob),
+              (%Equal.sym(+List<Nat>, above(List.length(&2, M.Part, pa), o), ob, edb) : I.covers(Nat.add(M.naps(cb), M.len(_)), List.length(&2, M.Part, pb)); roomb))) :
+            Fresh(List.length(&2, M.Part, pb), cb, above(List.length(&2, M.Part, pa), o))}
+          %Equal.sym(Bool, f, fa || fb, ef) : Tocked(List.length(&2, M.Part, pa), P.tick(P.Plant{join_parts(pa, pb), List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb))}, P.State{c, o, l, k, _}), P.tick(P.Plant{pa, qa}, P.State{ca, oa, la, ka, fa}), P.tick(P.Plant{pb, qb}, P.State{cb, ob, lb, kb, fb}))
+          %Equal.sym(+List<M.Cell>, c, List.append(&2, M.Cell, ca, cb), ec) : Tocked(List.length(&2, M.Part, pa), P.tick(P.Plant{join_parts(pa, pb), List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb))}, P.State{_, o, l, k, fa || fb}), P.tick(P.Plant{pa, qa}, P.State{ca, oa, la, ka, fa}), P.tick(P.Plant{pb, qb}, P.State{cb, ob, lb, kb, fb}))
+          %Equal.sym(+List<Nat>, l, List.append(&2, Nat, la, lb), el) : Tocked(List.length(&2, M.Part, pa), P.tick(P.Plant{join_parts(pa, pb), List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb))}, P.State{List.append(&2, M.Cell, ca, cb), o, _, k, fa || fb}), P.tick(P.Plant{pa, qa}, P.State{ca, oa, la, ka, fa}), P.tick(P.Plant{pb, qb}, P.State{cb, ob, lb, kb, fb}))
+          %eda : Tocked(List.length(&2, M.Part, pa), P.tick(P.Plant{join_parts(pa, pb), List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb))}, P.State{List.append(&2, M.Cell, ca, cb), o, List.append(&2, Nat, la, lb), k, fa || fb}),
+            P.tick(P.Plant{pa, qa}, P.State{ca, _, la, ka, fa}), P.tick(P.Plant{pb, qb}, P.State{cb, ob, lb, kb, fb}))
+          %edb : Tocked(List.length(&2, M.Part, pa), P.tick(P.Plant{join_parts(pa, pb), List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb))}, P.State{List.append(&2, M.Cell, ca, cb), o, List.append(&2, Nat, la, lb), k, fa || fb}),
+            P.tick(P.Plant{pa, qa}, P.State{ca, below(List.length(&2, M.Part, pa), o), la, ka, fa}),
+            P.tick(P.Plant{pb, qb}, P.State{cb, _, lb, kb, fb}))
+          %eka : Tocked(List.length(&2, M.Part, pa), P.tick(P.Plant{join_parts(pa, pb), List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb))}, P.State{List.append(&2, M.Cell, ca, cb), o, List.append(&2, Nat, la, lb), k, fa || fb}),
+            P.tick(P.Plant{pa, qa}, P.State{ca, below(List.length(&2, M.Part, pa), o), la, _, fa}),
+            P.tick(P.Plant{pb, qb}, P.State{cb, above(List.length(&2, M.Part, pa), o), lb, kb, fb}))
+          %ekb : Tocked(List.length(&2, M.Part, pa), P.tick(P.Plant{join_parts(pa, pb), List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb))}, P.State{List.append(&2, M.Cell, ca, cb), o, List.append(&2, Nat, la, lb), k, fa || fb}),
+            P.tick(P.Plant{pa, qa}, P.State{ca, below(List.length(&2, M.Part, pa), o), la, k, fa}),
+            P.tick(P.Plant{pb, qb}, P.State{cb, above(List.length(&2, M.Part, pa), o), lb, _, fb}))
+          tick_core(pa, pb, qa, qb, ca, cb, o, la, lb, k, fa, fb, sla, slb, pta, ptb, fed,
+            ((%ec : M.Good(List.length(&2, M.Part, join_parts(pa, pb)), _); g), (lo,
+              (%ec : I.covers(Nat.add(M.naps(_), M.len(o)), List.length(&2, M.Part, join_parts(pa, pb))); room))),
+            ra, rb,
+            (%el : Calm(M.tank(List.length(&2, M.Part, join_parts(pa, pb))), List.length(&2, M.Part, pa), join_parts(pa, pb), Nat.is_eq(M.later(k), 0n), P.work_of(P.pour(List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb)), _, pour0(start(List.append(&2, M.Cell, ca, cb), o)))));
+              (%ec : Calm(M.tank(List.length(&2, M.Part, join_parts(pa, pb))), List.length(&2, M.Part, pa), join_parts(pa, pb), Nat.is_eq(M.later(k), 0n), P.work_of(P.pour(List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb)), l, pour0(start(_, o)))));
+                calm)))
+
+# ---- Any number of ticks ----
+
+def paired_snoc(pre: +List<P.Feed>, lv: +List<Nat>, -g: P.Feed, -level: Nat, ok: Paired(pre, lv)) ->
+    Paired(List.append(&2, P.Feed, pre, [g]), List.append(&2, Nat, lv, [level])):
+  match pre lv:
+    case Nil{} Nil{}:
+      Unit{}
+    case Nil{} Con{l, t}:
+      match ok:
+    case Con{h, r} Nil{}:
+      match ok:
+    case Con{h, r} Con{l, t}:
+      paired_snoc(r, t, g, level, ok)
+
+def absorb_paired(x: M.Fill, acc: P.Pour, item: M.Item, +pre: +List<P.Feed>, -g: P.Feed,
+  ok: Paired(pre, levels_of(acc))) -> Paired(List.append(&2, P.Feed, pre, [g]), levels_of(P.absorb(x, acc, item))):
+  match x:
+    case M.Fill{level, count, w}:
+      match acc:
+        case P.Pour{+levels, coal, sand, old}:
+          match item:
+            case M.Coal{}:
+              paired_snoc(pre, levels, g, level, ok)
+            case M.Sand{}:
+              paired_snoc(pre, levels, g, level, ok)
+            case M.Silicon{}:
+              paired_snoc(pre, levels, g, level, ok)
+
+def feeds_nil(pre: +List<P.Feed>) -> {pre == List.append(&2, P.Feed, pre, Nil{}) : +List<P.Feed>}:
+  match pre:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      Equal.cong(+List<P.Feed>, +List<P.Feed>, x => h <> x, t, List.append(&2, P.Feed, t, Nil{}), feeds_nil(t))
+
+def feeds_assoc(pre: +List<P.Feed>, -g: P.Feed, -rest: +List<P.Feed>) ->
+    {List.append(&2, P.Feed, List.append(&2, P.Feed, pre, [g]), rest) == List.append(&2, P.Feed, pre, g <> rest) :
+      +List<P.Feed>}:
+  match pre:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      Equal.cong(+List<P.Feed>, +List<P.Feed>, x => h <> x,
+        List.append(&2, P.Feed, List.append(&2, P.Feed, t, [g]), rest), List.append(&2, P.Feed, t, g <> rest),
+        feeds_assoc(t, g, rest))
+
+# Feeding leaves one backlog per inlet.
+def pour_paired(fs: +List<P.Feed>, +lv: +List<Nat>, +acc: P.Pour, +pre: +List<P.Feed>,
+  ok: Paired(pre, levels_of(acc))) -> Paired(List.append(&2, P.Feed, pre, fs), levels_of(P.pour(fs, lv, acc))):
+  match fs:
+    case Nil{}:
+      %feeds_nil(pre) : Paired(_, levels_of(acc))
+      ok
+    case Con{+g, +rest}:
+      %feeds_assoc(pre, g, rest) : Paired(_, levels_of(P.pour(rest, P.tail0(lv), P.absorb(P.fill(g, P.head0(lv), P.work_of(acc)), acc, P.item_of(g)))))
+      pour_paired(rest, P.tail0(lv), P.absorb(P.fill(g, P.head0(lv), P.work_of(acc)), acc, P.item_of(g)), List.append(&2, P.Feed, pre, [g]),
+        absorb_paired(P.fill(g, P.head0(lv), P.work_of(acc)), acc, P.item_of(g), pre, g, ok))
+
+def ran_levels(+parts: +List<M.Part>, +now: Nat, p: P.Pour) ->
+    {levels_of(p) == levels_of(P.ran(parts, now, p)) : +List<Nat>}:
+  match p:
+    case P.Pour{levels, coal, sand, w}:
+      {==}
+
+def close_fed(-qs: +List<P.Feed>, +feeds: +List<P.Feed>, p: P.Pour, +now: Nat, +fault: Bool,
+  ok: Paired(qs, levels_of(p))) -> Paired(qs, levels_state(P.state_after(P.close(feeds, p, now, fault)))):
+  match p:
+    case P.Pour{levels, coal, sand, M.Work{cells, done, todo, sold, wrong, lost}}:
+      ok
+
+def fed_next(a: P.Plant, sa: P.State) -> Fed(a, P.state_after(P.tick(a, sa))):
+  match a sa:
+    case P.Plant{+parts, +feeds} P.State{+cells, +order, +levels, +clock, +fault}:
+      close_fed(feeds, feeds, P.ran(parts, M.later(clock), P.pour(feeds, levels, pour0(start(cells, order)))), M.later(clock), fault,
+        (%ran_levels(parts, M.later(clock), P.pour(feeds, levels, pour0(start(cells, order)))) : Paired(feeds, _);
+          pour_paired(feeds, levels, pour0(start(cells, order)), Nil{}, Unit{})))
+
+def joined_next(+n: Nat, rw: P.After, ra: P.After, rb: P.After, t: Tocked(n, rw, ra, rb)) ->
+    Joined(n, P.state_after(rw), P.state_after(ra), P.state_after(rb)):
+  match rw ra rb:
+    case P.After{sw, M.Report{iw, cw, dw}} P.After{sa, M.Report{ia, ca, da}} P.After{sb, M.Report{ib, cb, db}}:
+      (j, rest) = t
+      j
+
+# What every tick keeps: s is sa and sb side by side, all within Ports' bounds.
+def Inv(+a: P.Plant, +b: P.Plant, +s: P.State, +sa: P.State, +sb: P.State) -> Data:
+  M.Both(Joined(P.size(a), s, sa, sb),
+    M.Both(P.Steady(P.size(join(a, b)), P.fcount(join(a, b)), P.ftop(join(a, b)), s),
+      M.Both(P.Steady(P.size(a), P.fcount(a), P.ftop(a), sa),
+        M.Both(P.Steady(P.size(b), P.fcount(b), P.ftop(b), sb), Fed(a, sa)))))
+
+def tick_sum(+a: P.Plant, +b: P.Plant, +s: P.State, +sa: P.State, +sb: P.State, +seal_a: Sealed(a), +seal_b: Sealed(b), inv: Inv(a, b, s, sa, sb), calm: CalmTick(P.size(a), join(a, b), s)) ->
+    Tocked(P.size(a), P.tick(join(a, b), s), P.tick(a, sa), P.tick(b, sb)):
+  (j, r1) = inv
+  (ok, r2) = r1
+  (oka, r3) = r2
+  (okb, fed) = r3
+  tick_join(a, b, s, sa, sb, seal_a, seal_b, j, ok, oka, okb, fed, calm)
+
+def tick_inv(+a: P.Plant, +b: P.Plant, +s: P.State, +sa: P.State, +sb: P.State, +seal_a: Sealed(a), +seal_b: Sealed(b), inv: Inv(a, b, s, sa, sb), calm: CalmTick(P.size(a), join(a, b), s)) -> Inv(a, b, P.state_after(P.tick(join(a, b), s)), P.state_after(P.tick(a, sa)), P.state_after(P.tick(b, sb))):
+  (j, r1) = inv
+  (+ok, r2) = r1
+  (+oka, r3) = r2
+  (+okb, fed) = r3
+  (joined_next(P.size(a), P.tick(join(a, b), s), P.tick(a, sa), P.tick(b, sb),
+      tick_join(a, b, s, sa, sb, seal_a, seal_b, j, ok, oka, okb, fed, calm)),
+    (P.tick_ok(join(a, b), s, ok), (P.tick_ok(a, sa, oka), (P.tick_ok(b, sb, okb), fed_next(a, sa)))))
+
+# The state after t ticks.
+def ticks(t: Nat, +m: P.Plant, s: P.State) -> P.State:
+  match t:
+    case 0n:
+      s
+    case 1n+p:
+      ticks(p, m, P.state_after(P.tick(m, s)))
+
+# Each of the first t ticks of m from s is calm.
+def CalmRun(t: Nat, +n: Nat, +m: P.Plant, +s: P.State) -> Data:
+  match t:
+    case 0n:
+      Unit
+    case 1n+p:
+      M.Both(CalmTick(n, m, s), CalmRun(p, n, m, P.state_after(P.tick(m, s))))
+
+# After t calm ticks the whole is still the two groups side by side.
+def run_join(t: Nat, +a: P.Plant, +b: P.Plant, +s: P.State, +sa: P.State, +sb: P.State, +seal_a: Sealed(a), +seal_b: Sealed(b), inv: Inv(a, b, s, sa, sb), calm: CalmRun(t, P.size(a), join(a, b), s)) ->
+    Inv(a, b, ticks(t, join(a, b), s), ticks(t, a, sa), ticks(t, b, sb)):
+  match t:
+    case 0n:
+      inv
+    case 1n+p:
+      (c0, rest) = calm
+      run_join(p, a, b, P.state_after(P.tick(join(a, b), s)), P.state_after(P.tick(a, sa)), P.state_after(P.tick(b, sb)), seal_a, seal_b, tick_inv(a, b, s, sa, sb, seal_a, seal_b, inv, c0), rest)
+
+# At every tick of a calm run the whole's counters are the sums of the groups'.
+def sum_join(t: Nat, +a: P.Plant, +b: P.Plant, +s: P.State, +sa: P.State, +sb: P.State, +seal_a: Sealed(a), +seal_b: Sealed(b), inv: Inv(a, b, s, sa, sb), calm: CalmRun(1n+t, P.size(a), join(a, b), s)) ->
+    Tocked(P.size(a), P.tick(join(a, b), ticks(t, join(a, b), s)), P.tick(a, ticks(t, a, sa)),
+      P.tick(b, ticks(t, b, sb))):
+  match t:
+    case 0n:
+      (c0, u) = calm
+      tick_sum(a, b, s, sa, sb, seal_a, seal_b, inv, c0)
+    case 1n+p:
+      (c0, rest) = calm
+      sum_join(p, a, b, P.state_after(P.tick(join(a, b), s)), P.state_after(P.tick(a, sa)), P.state_after(P.tick(b, sb)), seal_a, seal_b, tick_inv(a, b, s, sa, sb, seal_a, seal_b, inv, c0), rest)
