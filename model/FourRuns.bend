@@ -748,3 +748,668 @@ def visit2(b2: Pos, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo
         move3_2(a, s, m, pr, tn, b1, lo1, n1, P3{p, q, r}, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, t, M.lead(p, speed(), M.one()), q, r, done, todo, sold, lost)) :
         {B.settle(2n, _) == wk(put2(mv3(s, M.lead(p, speed(), M.one()), q, r), a, m, pr, tn, b1, lo1, n1, b3, lo3, n3, n5, n6, done, todo, sold, lost)) : B.Work}
       settled2(mv3(s, M.lead(p, speed(), M.one()), q, r), a, m, pr, tn, b1, lo1, n1, P3{p, q, r}, lo2, n2, b3, lo3, n3, n5, n6, done, todo, sold, lost)
+
+# ---- The outlet belt, in short: every item that reaches its end is sold ----
+
+def e1(end: Bool, x: Nat, +p: U32) -> Out:
+  match end:
+    case False{}:
+      Out{x, P1{p}, p}
+    case True{}:
+      Out{1n+x, P0{}, M.one()}
+
+def ev1(x: Nat, +p: U32) -> Out:
+  e1(U32.is_le(M.one(), p), x, p)
+
+def e2(end: Bool, x: Nat, +p: U32, +q: U32) -> Out:
+  match end:
+    case False{}:
+      stay2(x, p, M.follow(q, p, speed(), M.one()))
+    case True{}:
+      ev1(1n+x, M.lead(q, speed(), M.one()))
+
+def ev2(x: Nat, +p: U32, +q: U32) -> Out:
+  e2(U32.is_le(M.one(), p), x, p, q)
+
+def e3(end: Bool, x: Nat, +p: U32, +q: U32, +r: U32) -> Out:
+  match end:
+    case False{}:
+      stay3q(x, p, M.follow(q, p, speed(), M.one()), r)
+    case True{}:
+      ev2(1n+x, M.lead(q, speed(), M.one()), r)
+
+def ev3(x: Nat, +p: U32, +q: U32, +r: U32) -> Out:
+  e3(U32.is_le(M.one(), p), x, p, q, r)
+
+def moved3(o: Out, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +done: +List<Nat>, +todo: +List<Nat>, +lost: Bool) -> B.Moved:
+  match o:
+    case Out{x, b, lo}:
+      B.Moved{B.Belt{load(M.Silicon{}, b), lo, 0n}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, x, lost)}
+
+def put3(o: Out, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +n5: Nat, +n6: Nat, +done: +List<Nat>, +todo: +List<Nat>, +lost: Bool) -> St:
+  match o:
+    case Out{x, b, lo}:
+      St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b, lo, 0n, n5, n6}, 3n <> done, todo, x, lost}
+
+def settled3(o: Out, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +done: +List<Nat>, +todo: +List<Nat>, +lost: Bool) ->
+    {B.settle(3n, moved3(o, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, todo, lost)) == wk(put3(o, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, n5, n6, done, todo, lost)) : B.Work}:
+  match o:
+    case Out{x, b, lo}:
+      {==}
+
+def one3.at(end: Bool, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +p: U32, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.one.go(B.exits(end, parts(g, fu, near), t, B.Lane{3n, Some{7n}, Game.East{}}, M.Silicon{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)), M.Silicon{}, p, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     moved3(e1(end, sold, p), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, todo, lost) : B.Moved}:
+  match end:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def move1_3(+a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +p: U32, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.move1(M.Silicon{}, p, parts(g, fu, near), t, B.Lane{3n, Some{7n}, Game.East{}}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == moved3(ev1(sold, p), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, todo, lost) : B.Moved}:
+  one3.at(U32.is_le(M.one(), p), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, t, p, done, todo, sold, lost)
+
+def two3.at(end: Bool, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +p: U32, +q: U32, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.two.go(B.exits(end, parts(g, fu, near), t, B.Lane{3n, Some{7n}, Game.East{}}, M.Silicon{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)), M.Silicon{}, p, M.Silicon{}, q, speed(), M.one(), parts(g, fu, near), t, B.Lane{3n, Some{7n}, Game.East{}}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     moved3(e2(end, sold, p, q), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, todo, lost) : B.Moved}:
+  match end:
+    case False{}:
+      {==}
+    case True{}:
+      move1_3(a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, t, M.lead(q, speed(), M.one()), done, todo, 1n+sold, lost)
+
+def move2_3(+a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +p: U32, +q: U32, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.move2(M.Silicon{}, p, M.Silicon{}, q, speed(), M.one(), parts(g, fu, near), t, B.Lane{3n, Some{7n}, Game.East{}}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == moved3(ev2(sold, p, q), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, todo, lost) : B.Moved}:
+  two3.at(U32.is_le(M.one(), p), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, t, p, q, done, todo, sold, lost)
+
+def three3.at(end: Bool, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +p: U32, +q: U32, +r: U32, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.three.go(B.exits(end, parts(g, fu, near), t, B.Lane{3n, Some{7n}, Game.East{}}, M.Silicon{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)), M.Silicon{}, p, M.Silicon{}, q, M.Silicon{}, r, speed(), M.one(), parts(g, fu, near), t, B.Lane{3n, Some{7n}, Game.East{}}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     moved3(e3(end, sold, p, q, r), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, todo, lost) : B.Moved}:
+  match end:
+    case False{}:
+      {==}
+    case True{}:
+      move2_3(a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, t, M.lead(q, speed(), M.one()), r, done, todo, 1n+sold, lost)
+
+def move3_3(+a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +p: U32, +q: U32, +r: U32, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.move3(M.Silicon{}, p, M.Silicon{}, q, M.Silicon{}, r, speed(), M.one(), parts(g, fu, near), t, B.Lane{3n, Some{7n}, Game.East{}}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == moved3(ev3(sold, p, q, r), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, todo, lost) : B.Moved}:
+  three3.at(U32.is_le(M.one(), p), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, t, p, q, r, done, todo, sold, lost)
+
+def vis3(z: Z, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) -> St:
+  match z:
+    case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+      match b3:
+        case P0{}:
+          rest(Nat.is_eq(nap(n3), 60n), Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P0{}, M.one(), nap(n3), n5, n6}, 3n, done, todo, sold, lost)
+        case P1{+p}:
+          put3(ev1(sold, M.lead(p, speed(), M.one())), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, n5, n6, done, todo, lost)
+        case P2{+p, +q}:
+          put3(ev2(sold, M.lead(p, speed(), M.one()), q), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, n5, n6, done, todo, lost)
+        case P3{+p, +q, +r}:
+          put3(ev3(sold, M.lead(p, speed(), M.one()), q, r), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, n5, n6, done, todo, lost)
+
+def idle3(gone: Bool, +d: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.requeue(gone, B.Belt{M.Empty{}, M.one(), d}, 3n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P0{}, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     wk(rest(gone, Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P0{}, M.one(), d, n5, n6}, 3n, done, todo, sold, lost)) : B.Work}:
+  match gone:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def visit3(b3: Pos, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.visit(Some{B.Belt{load(M.Silicon{}, b3), lo3, n3}}, Some{belt(Some{7n})}, parts(g, fu, near), t, 3n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     wk(vis3(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) : B.Work}:
+  match b3:
+    case P0{}:
+      idle3(Nat.is_eq(nap(n3), 60n), nap(n3), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, lo3, n3, n5, n6, done, todo, sold, lost)
+    case P1{+p}:
+      %Equal.sym(B.Moved, B.move1(M.Silicon{}, M.lead(p, speed(), M.one()), parts(g, fu, near), t, B.Lane{3n, Some{7n}, Game.East{}}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P1{p}, lo3, n3, n5, n6}, done, todo, sold, lost)),
+        moved3(ev1(sold, M.lead(p, speed(), M.one())), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P1{p}, lo3, n3, n5, n6, done, todo, lost),
+        move1_3(a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P1{p}, lo3, n3, n5, n6, g, fu, near, t, M.lead(p, speed(), M.one()), done, todo, sold, lost)) :
+        {B.settle(3n, _) == wk(put3(ev1(sold, M.lead(p, speed(), M.one())), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, n5, n6, done, todo, lost)) : B.Work}
+      settled3(ev1(sold, M.lead(p, speed(), M.one())), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P1{p}, lo3, n3, n5, n6, done, todo, lost)
+    case P2{+p, +q}:
+      %Equal.sym(B.Moved, B.move2(M.Silicon{}, M.lead(p, speed(), M.one()), M.Silicon{}, q, speed(), M.one(), parts(g, fu, near), t, B.Lane{3n, Some{7n}, Game.East{}}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P2{p, q}, lo3, n3, n5, n6}, done, todo, sold, lost)),
+        moved3(ev2(sold, M.lead(p, speed(), M.one()), q), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P2{p, q}, lo3, n3, n5, n6, done, todo, lost),
+        move2_3(a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P2{p, q}, lo3, n3, n5, n6, g, fu, near, t, M.lead(p, speed(), M.one()), q, done, todo, sold, lost)) :
+        {B.settle(3n, _) == wk(put3(ev2(sold, M.lead(p, speed(), M.one()), q), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, n5, n6, done, todo, lost)) : B.Work}
+      settled3(ev2(sold, M.lead(p, speed(), M.one()), q), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P2{p, q}, lo3, n3, n5, n6, done, todo, lost)
+    case P3{+p, +q, +r}:
+      %Equal.sym(B.Moved, B.move3(M.Silicon{}, M.lead(p, speed(), M.one()), M.Silicon{}, q, M.Silicon{}, r, speed(), M.one(), parts(g, fu, near), t, B.Lane{3n, Some{7n}, Game.East{}}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P3{p, q, r}, lo3, n3, n5, n6}, done, todo, sold, lost)),
+        moved3(ev3(sold, M.lead(p, speed(), M.one()), q, r), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P3{p, q, r}, lo3, n3, n5, n6, done, todo, lost),
+        move3_3(a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P3{p, q, r}, lo3, n3, n5, n6, g, fu, near, t, M.lead(p, speed(), M.one()), q, r, done, todo, sold, lost)) :
+        {B.settle(3n, _) == wk(put3(ev3(sold, M.lead(p, speed(), M.one()), q, r), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, n5, n6, done, todo, lost)) : B.Work}
+      settled3(ev3(sold, M.lead(p, speed(), M.one()), q, r), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P3{p, q, r}, lo3, n3, n5, n6, done, todo, lost)
+
+# ---- The two empty belts, the node and the sink ----
+
+def vis5(z: Z, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) -> St:
+  match z:
+    case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+      rest(Nat.is_eq(nap(n5), 60n), Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, nap(n5), n6}, 5n, done, todo, sold, lost)
+
+def vis6(z: Z, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) -> St:
+  match z:
+    case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+      rest(Nat.is_eq(nap(n6), 60n), Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, nap(n6)}, 6n, done, todo, sold, lost)
+
+def idle5(gone: Bool, +d: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.requeue(gone, B.Belt{M.Empty{}, M.one(), d}, 5n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == wk(rest(gone, Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, d, n6}, 5n, done, todo, sold, lost)) : B.Work}:
+  match gone:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def idle6(gone: Bool, +d: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.requeue(gone, B.Belt{M.Empty{}, M.one(), d}, 6n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == wk(rest(gone, Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, d}, 6n, done, todo, sold, lost)) : B.Work}:
+  match gone:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def visit5(+a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.visit(Some{B.Belt{M.Empty{}, M.one(), n5}}, Some{belt(Some{1n})}, parts(g, fu, near), t, 5n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == wk(vis5(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) : B.Work}:
+  idle5(Nat.is_eq(nap(n5), 60n), nap(n5), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, todo, sold, lost)
+
+def visit6(+a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.visit(Some{B.Belt{M.Empty{}, M.one(), n6}}, Some{belt(Some{2n})}, parts(g, fu, near), t, 6n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == wk(vis6(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) : B.Work}:
+  idle6(Nat.is_eq(nap(n6), 60n), nap(n6), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, todo, sold, lost)
+
+def visit4(+a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.visit(Some{B.Still{}}, Some{B.Fixed{}}, parts(g, fu, near), t, 4n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == wk(St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, 4n <> done, todo, sold, lost}) : B.Work}:
+  {==}
+
+def visit7(+a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.visit(Some{B.Still{}}, Some{B.Sink{}}, parts(g, fu, near), t, 7n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == wk(St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, 7n <> done, todo, sold, lost}) : B.Work}:
+  {==}
+
+# An index past the last block: the update loop is lost.
+def visit8(+i: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.visit(None{}, None{}, parts(g, fu, near), t, (8n+i), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == wk(St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, (8n+i) <> done, todo, sold, True{}}) : B.Work}:
+  {==}
+
+# ---- The smelter's neighbours ----
+
+# The smelter touches the coal belt, the sand belt, the outlet belt and the node.
+type Which is Data:
+  N1{}
+  N2{}
+  N3{}
+  N4{}
+
+def wayk(k: Which) -> B.Way:
+  match k:
+    case N1{}:
+      way(1n, Game.West{})
+    case N2{}:
+      way(2n, Game.West{})
+    case N3{}:
+      way(3n, Game.East{})
+    case N4{}:
+      way(4n, Game.East{})
+
+def ways(ks: +List<Which>) -> +List<B.Way>:
+  match ks:
+    case Nil{}:
+      Nil{}
+    case Con{k, r}:
+      wayk(k) <> ways(r)
+
+# The outlet belt takes a silicon from the smelter when its entrance is open
+# and it holds fewer than three items.
+def can3(open: Bool, b3: Pos) -> Bool:
+  match open:
+    case False{}:
+      False{}
+    case True{}:
+      match b3:
+        case P0{}:
+          True{}
+        case P1{p}:
+          True{}
+        case P2{p, q}:
+          True{}
+        case P3{p, q, r}:
+          False{}
+
+def pushed(b: Pos) -> Pos:
+  match b:
+    case P0{}:
+      P1{0}
+    case P1{p}:
+      P2{p, 0}
+    case P2{p, q}:
+      P3{p, q, 0}
+    case P3{p, q, r}:
+      P3{p, q, r}
+
+def mpick(h: Bool, k: Nat, later: Maybe<&2, Nat>) -> Maybe<&2, Nat>:
+  match h:
+    case True{}:
+      Some{k}
+    case False{}:
+      later
+
+# Where the search of the neighbours finds the outlet belt: its place in the list.
+def mseek(ks: +List<Which>, +k: Nat, +turn: Nat, +late: Bool, +ok: Bool) -> Maybe<&2, Nat>:
+  match ks:
+    case Nil{}:
+      None{}
+    case Con{N1{}, r}:
+      mseek(r, 1n+k, turn, late, ok)
+    case Con{N2{}, r}:
+      mseek(r, 1n+k, turn, late, ok)
+    case Con{N3{}, r}:
+      mpick(Bool.not(Bool.xor(Nat.is_le(turn, k), late)) && ok, k, mseek(r, 1n+k, turn, late, ok))
+    case Con{N4{}, r}:
+      mseek(r, 1n+k, turn, late, ok)
+
+def mor(x: Maybe<&2, Nat>, y: Maybe<&2, Nat>) -> Maybe<&2, Nat>:
+  match x:
+    case Some{k}:
+      Some{k}
+    case None{}:
+      y
+
+def mscan(+ks: +List<Which>, +turn: Nat, +ok: Bool) -> Maybe<&2, Nat>:
+  mor(mseek(ks, 0n, turn, True{}, ok), mseek(ks, 0n, turn, False{}, ok))
+
+def sought(x: Maybe<&2, Nat>) -> Maybe<&2, B.Found>:
+  match x:
+    case None{}:
+      None{}
+    case Some{k}:
+      Some{B.Found{k, 3n, Game.East{}, M.Silicon{}}}
+
+def wanted(h: Bool) -> Maybe<&2, M.Item>:
+  match h:
+    case True{}:
+      Some{M.Silicon{}}
+    case False{}:
+      None{}
+
+def can_open(b3: Pos, +lo3: U32) -> {B.taken(B.belt_in(True{}, load(M.Silicon{}, b3), M.Silicon{}, 0, lo3)) == can3(True{}, b3) : Bool}:
+  match b3:
+    case P0{}:
+      {==}
+    case P1{p}:
+      {==}
+    case P2{p, q}:
+      {==}
+    case P3{p, q, r}:
+      {==}
+
+def acc3(open: Bool, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +e: {U32.is_le(M.gap(), lo3) == open : Bool}, +g: U32, +fu: U32, +near: +List<B.Way>) -> {B.accepts(3n, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), Some{3n}, Some{belt(Some{7n})}, Some{B.Belt{load(M.Silicon{}, b3), lo3, n3}}, Game.East{}, B.plain(0n), M.Silicon{}) == can3(open, b3) : Bool}:
+  match open:
+    case True{}:
+      %Equal.sym(Bool, U32.is_le(M.gap(), lo3), True{}, e) : {B.taken(B.belt_in(_ && True{}, load(M.Silicon{}, b3), M.Silicon{}, 0, lo3)) == can3(True{}, b3) : Bool}
+      can_open(b3, lo3)
+    case False{}:
+      %Equal.sym(Bool, U32.is_le(M.gap(), lo3), False{}, e) : {B.taken(B.belt_in(_ && True{}, load(M.Silicon{}, b3), M.Silicon{}, 0, lo3)) == False{} : Bool}
+      {==}
+
+def due_N1(now: Bool, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>) ->
+    {B.due(now, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only(), wayk(N1{})) == None{} : Maybe<&2, M.Item>}:
+  match now:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def due_N2(now: Bool, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>) ->
+    {B.due(now, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only(), wayk(N2{})) == None{} : Maybe<&2, M.Item>}:
+  match now:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def due_N4(now: Bool, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>) ->
+    {B.due(now, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only(), wayk(N4{})) == None{} : Maybe<&2, M.Item>}:
+  match now:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def first3_w(ok: Bool) -> {B.first3(False{}, False{}, ok) == wanted(ok) : Maybe<&2, M.Item>}:
+  match ok:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def due_N3(now: Bool, +ok: Bool, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +e3: {B.accepts(3n, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), Some{3n}, Some{belt(Some{7n})}, Some{B.Belt{load(M.Silicon{}, b3), lo3, n3}}, Game.East{}, B.plain(0n), M.Silicon{}) == ok : Bool}) ->
+    {B.due(now, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only(), wayk(N3{})) == wanted(now && ok) : Maybe<&2, M.Item>}:
+  match now:
+    case True{}:
+      %Equal.sym(Bool, B.accepts(3n, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), Some{3n}, Some{belt(Some{7n})}, Some{B.Belt{load(M.Silicon{}, b3), lo3, n3}}, Game.East{}, B.plain(0n), M.Silicon{}), ok, e3) : {B.first3(False{}, False{}, _) == wanted(ok) : Maybe<&2, M.Item>}
+      first3_w(ok)
+    case False{}:
+      {==}
+
+def found_w(h: Bool, +k: Nat, rest: Unit -> Maybe<&2, B.Found>, later: Maybe<&2, Nat>,
+  e: {rest(Unit{}) == sought(later) : Maybe<&2, B.Found>}) ->
+    {B.found(wanted(h), wayk(N3{}), k, rest) == sought(mpick(h, k, later)) : Maybe<&2, B.Found>}:
+  match h:
+    case True{}:
+      {==}
+    case False{}:
+      e
+
+# The search finds the outlet belt or nothing, whatever the order of the neighbours.
+def seek_eq(ks: +List<Which>, +k: Nat, +turn: Nat, +late: Bool, +ok: Bool, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>,
+  +e3: {B.accepts(3n, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), Some{3n}, Some{belt(Some{7n})}, Some{B.Belt{load(M.Silicon{}, b3), lo3, n3}}, Game.East{}, B.plain(0n), M.Silicon{}) == ok : Bool}) ->
+    {B.seek(ways(ks), k, turn, late, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only()) == sought(mseek(ks, k, turn, late, ok)) : Maybe<&2, B.Found>}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{N1{}, +r}:
+      %Equal.sym(Maybe<&2, M.Item>, B.due(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only(), wayk(N1{})), None{},
+        due_N1(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near)) :
+        {B.found(_, wayk(N1{}), k, u => B.seek(ways(r), 1n+k, turn, late, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only())) ==
+         sought(mseek(r, 1n+k, turn, late, ok)) : Maybe<&2, B.Found>}
+      seek_eq(r, 1n+k, turn, late, ok, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, e3)
+    case Con{N2{}, +r}:
+      %Equal.sym(Maybe<&2, M.Item>, B.due(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only(), wayk(N2{})), None{},
+        due_N2(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near)) :
+        {B.found(_, wayk(N2{}), k, u => B.seek(ways(r), 1n+k, turn, late, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only())) ==
+         sought(mseek(r, 1n+k, turn, late, ok)) : Maybe<&2, B.Found>}
+      seek_eq(r, 1n+k, turn, late, ok, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, e3)
+    case Con{N3{}, +r}:
+      %Equal.sym(Maybe<&2, M.Item>, B.due(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only(), wayk(N3{})), wanted(Bool.not(Bool.xor(Nat.is_le(turn, k), late)) && ok),
+        due_N3(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), ok, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, e3)) :
+        {B.found(_, wayk(N3{}), k, u => B.seek(ways(r), 1n+k, turn, late, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only())) ==
+         sought(mpick(Bool.not(Bool.xor(Nat.is_le(turn, k), late)) && ok, k, mseek(r, 1n+k, turn, late, ok))) : Maybe<&2, B.Found>}
+      found_w(Bool.not(Bool.xor(Nat.is_le(turn, k), late)) && ok, k, u => B.seek(ways(r), 1n+k, turn, late, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only()),
+        mseek(r, 1n+k, turn, late, ok), seek_eq(r, 1n+k, turn, late, ok, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, e3))
+    case Con{N4{}, +r}:
+      %Equal.sym(Maybe<&2, M.Item>, B.due(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only(), wayk(N4{})), None{},
+        due_N4(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near)) :
+        {B.found(_, wayk(N4{}), k, u => B.seek(ways(r), 1n+k, turn, late, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only())) ==
+         sought(mseek(r, 1n+k, turn, late, ok)) : Maybe<&2, B.Found>}
+      seek_eq(r, 1n+k, turn, late, ok, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, e3)
+
+def or_eq(x: Maybe<&2, Nat>, +ks: +List<Which>, +turn: Nat, +ok: Bool, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>,
+  +e3: {B.accepts(3n, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), Some{3n}, Some{belt(Some{7n})}, Some{B.Belt{load(M.Silicon{}, b3), lo3, n3}}, Game.East{}, B.plain(0n), M.Silicon{}) == ok : Bool}) ->
+    {B.or_early(sought(x), ways(ks), turn, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only()) ==
+     sought(mor(x, mseek(ks, 0n, turn, False{}, ok))) : Maybe<&2, B.Found>}:
+  match x:
+    case Some{k}:
+      {==}
+    case None{}:
+      seek_eq(ks, 0n, turn, False{}, ok, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, e3)
+
+def scan_eq(+ks: +List<Which>, +turn: Nat, +ok: Bool, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>,
+  +e3: {B.accepts(3n, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), Some{3n}, Some{belt(Some{7n})}, Some{B.Belt{load(M.Silicon{}, b3), lo3, n3}}, Game.East{}, B.plain(0n), M.Silicon{}) == ok : Bool}) ->
+    {B.scan(ways(ks), turn, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only()) == sought(mscan(ks, turn, ok)) : Maybe<&2, B.Found>}:
+  %Equal.sym(Maybe<&2, B.Found>, B.seek(ways(ks), 0n, turn, True{}, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only()),
+    sought(mseek(ks, 0n, turn, True{}, ok)), seek_eq(ks, 0n, turn, True{}, ok, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, e3)) :
+    {B.or_early(_, ways(ks), turn, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only()) == sought(mscan(ks, turn, ok)) : Maybe<&2, B.Found>}
+  or_eq(mseek(ks, 0n, turn, True{}, ok), ks, turn, ok, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, e3)
+
+# ---- The smelter, in short ----
+
+def and_false(b: Bool) -> {b && False{} == False{} : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def mseek_no(ks: +List<Which>, +k: Nat, +turn: Nat, +late: Bool) -> {mseek(ks, k, turn, late, False{}) == None{} : Maybe<&2, Nat>}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{N1{}, r}:
+      mseek_no(r, 1n+k, turn, late)
+    case Con{N2{}, r}:
+      mseek_no(r, 1n+k, turn, late)
+    case Con{N3{}, +r}:
+      %Equal.sym(Bool, Bool.not(Bool.xor(Nat.is_le(turn, k), late)) && False{}, False{}, and_false(Bool.not(Bool.xor(Nat.is_le(turn, k), late)))) :
+        {mpick(_, k, mseek(r, 1n+k, turn, late, False{})) == None{} : Maybe<&2, Nat>}
+      mseek_no(r, 1n+k, turn, late)
+    case Con{N4{}, r}:
+      mseek_no(r, 1n+k, turn, late)
+
+def mscan_no(+ks: +List<Which>, +turn: Nat) -> {mscan(ks, turn, False{}) == None{} : Maybe<&2, Nat>}:
+  %Equal.sym(Maybe<&2, Nat>, mseek(ks, 0n, turn, True{}, False{}), None{}, mseek_no(ks, 0n, turn, True{})) :
+    {mor(_, mseek(ks, 0n, turn, False{}, False{})) == None{} : Maybe<&2, Nat>}
+  mseek_no(ks, 0n, turn, False{})
+
+def sentz(x: Maybe<&2, Nat>, w: B.Work) -> Maybe<&2, B.Sent>:
+  match x:
+    case None{}:
+      None{}
+    case Some{k}:
+      Some{B.Sent{1n+k, M.Silicon{}, w}}
+
+def emit_ok_P0(x: Maybe<&2, Nat>, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +e: {U32.is_le(M.gap(), lo3) == True{} : Bool}, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.emit(sought(x), parts(g, fu, near), t, B.plain(0n), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P0{}, lo3, n3, n5, n6}, done, todo, sold, lost)) == sentz(x, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(P0{}), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)) : Maybe<&2, B.Sent>}:
+  match x:
+    case None{}:
+      {==}
+    case Some{k}:
+      %Equal.sym(Bool, U32.is_le(M.gap(), lo3), True{}, e) :
+        {Some{B.Sent{1n+k, M.Silicon{}, B.stored(B.belt_in(_ && True{}, load(M.Silicon{}, P0{}), M.Silicon{}, 0, lo3), Nat.is_eq(n3, 60n), Some{3n}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P0{}, lo3, n3, n5, n6}, done, todo, sold, lost))}} ==
+         Some{B.Sent{1n+k, M.Silicon{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(P0{}), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)}} : Maybe<&2, B.Sent>}
+      {==}
+
+def emit_ok_P1(x: Maybe<&2, Nat>, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +e: {U32.is_le(M.gap(), lo3) == True{} : Bool}, +p: U32, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.emit(sought(x), parts(g, fu, near), t, B.plain(0n), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P1{p}, lo3, n3, n5, n6}, done, todo, sold, lost)) == sentz(x, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(P1{p}), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)) : Maybe<&2, B.Sent>}:
+  match x:
+    case None{}:
+      {==}
+    case Some{k}:
+      %Equal.sym(Bool, U32.is_le(M.gap(), lo3), True{}, e) :
+        {Some{B.Sent{1n+k, M.Silicon{}, B.stored(B.belt_in(_ && True{}, load(M.Silicon{}, P1{p}), M.Silicon{}, 0, lo3), Nat.is_eq(n3, 60n), Some{3n}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P1{p}, lo3, n3, n5, n6}, done, todo, sold, lost))}} ==
+         Some{B.Sent{1n+k, M.Silicon{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(P1{p}), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)}} : Maybe<&2, B.Sent>}
+      {==}
+
+def emit_ok_P2(x: Maybe<&2, Nat>, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +e: {U32.is_le(M.gap(), lo3) == True{} : Bool}, +p: U32, +q: U32, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.emit(sought(x), parts(g, fu, near), t, B.plain(0n), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P2{p, q}, lo3, n3, n5, n6}, done, todo, sold, lost)) == sentz(x, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(P2{p, q}), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)) : Maybe<&2, B.Sent>}:
+  match x:
+    case None{}:
+      {==}
+    case Some{k}:
+      %Equal.sym(Bool, U32.is_le(M.gap(), lo3), True{}, e) :
+        {Some{B.Sent{1n+k, M.Silicon{}, B.stored(B.belt_in(_ && True{}, load(M.Silicon{}, P2{p, q}), M.Silicon{}, 0, lo3), Nat.is_eq(n3, 60n), Some{3n}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P2{p, q}, lo3, n3, n5, n6}, done, todo, sold, lost))}} ==
+         Some{B.Sent{1n+k, M.Silicon{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(P2{p, q}), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)}} : Maybe<&2, B.Sent>}
+      {==}
+
+# The smelter offers a silicon: the outlet belt takes it or nobody does.
+def unload_eq(open: Bool, +b3: Pos, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +e: {U32.is_le(M.gap(), lo3) == open : Bool}, +ks: +List<Which>, +turn: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.unload(parts(g, fu, near), t, 0n, ways(ks), turn, B.silicon_only(), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == sentz(mscan(ks, turn, can3(open, b3)), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(b3), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)) : Maybe<&2, B.Sent>}:
+  match open:
+    case False{}:
+      %Equal.sym(Maybe<&2, B.Found>, B.scan(ways(ks), turn, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only()), sought(mscan(ks, turn, False{})),
+        scan_eq(ks, turn, False{}, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, acc3(False{}, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, e, g, fu, near))) :
+        {B.emit(_, parts(g, fu, near), t, B.plain(0n), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == sentz(mscan(ks, turn, False{}), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(b3), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)) : Maybe<&2, B.Sent>}
+      %Equal.sym(Maybe<&2, Nat>, mscan(ks, turn, False{}), None{}, mscan_no(ks, turn)) :
+        {B.emit(sought(_), parts(g, fu, near), t, B.plain(0n), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == sentz(mscan(ks, turn, False{}), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(b3), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)) : Maybe<&2, B.Sent>}
+      %Equal.sym(Maybe<&2, Nat>, mscan(ks, turn, False{}), None{}, mscan_no(ks, turn)) :
+        {None{} == sentz(_, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(b3), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)) : Maybe<&2, B.Sent>}
+      {==}
+    case True{}:
+      match b3:
+        case P0{}:
+          %Equal.sym(Maybe<&2, B.Found>, B.scan(ways(ks), turn, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P0{}, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only()), sought(mscan(ks, turn, True{})),
+            scan_eq(ks, turn, True{}, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P0{}, lo3, n3, n5, n6, g, fu, near, acc3(True{}, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P0{}, lo3, n3, n5, n6, e, g, fu, near))) :
+            {B.emit(_, parts(g, fu, near), t, B.plain(0n), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P0{}, lo3, n3, n5, n6}, done, todo, sold, lost)) == sentz(mscan(ks, turn, True{}), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(P0{}), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)) : Maybe<&2, B.Sent>}
+          emit_ok_P0(mscan(ks, turn, True{}), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, lo3, n3, n5, n6, e, g, fu, near, t, done, todo, sold, lost)
+        case P1{+p}:
+          %Equal.sym(Maybe<&2, B.Found>, B.scan(ways(ks), turn, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P1{p}, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only()), sought(mscan(ks, turn, True{})),
+            scan_eq(ks, turn, True{}, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P1{p}, lo3, n3, n5, n6, g, fu, near, acc3(True{}, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P1{p}, lo3, n3, n5, n6, e, g, fu, near))) :
+            {B.emit(_, parts(g, fu, near), t, B.plain(0n), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P1{p}, lo3, n3, n5, n6}, done, todo, sold, lost)) == sentz(mscan(ks, turn, True{}), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(P1{p}), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)) : Maybe<&2, B.Sent>}
+          emit_ok_P1(mscan(ks, turn, True{}), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, lo3, n3, n5, n6, e, p, g, fu, near, t, done, todo, sold, lost)
+        case P2{+p, +q}:
+          %Equal.sym(Maybe<&2, B.Found>, B.scan(ways(ks), turn, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P2{p, q}, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only()), sought(mscan(ks, turn, True{})),
+            scan_eq(ks, turn, True{}, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P2{p, q}, lo3, n3, n5, n6, g, fu, near, acc3(True{}, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P2{p, q}, lo3, n3, n5, n6, e, g, fu, near))) :
+            {B.emit(_, parts(g, fu, near), t, B.plain(0n), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P2{p, q}, lo3, n3, n5, n6}, done, todo, sold, lost)) == sentz(mscan(ks, turn, True{}), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(P2{p, q}), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)) : Maybe<&2, B.Sent>}
+          emit_ok_P2(mscan(ks, turn, True{}), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, lo3, n3, n5, n6, e, p, q, g, fu, near, t, done, todo, sold, lost)
+        case P3{+p, +q, +r}:
+          %Equal.sym(Maybe<&2, B.Found>, B.scan(ways(ks), turn, parts(g, fu, near), cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P3{p, q, r}, lo3, n3, n5, n6}), B.plain(0n), B.silicon_only()), sought(mscan(ks, turn, False{})),
+            scan_eq(ks, turn, False{}, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P3{p, q, r}, lo3, n3, n5, n6, g, fu, near, acc3(True{}, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P3{p, q, r}, lo3, n3, n5, n6, e, g, fu, near))) :
+            {B.emit(_, parts(g, fu, near), t, B.plain(0n), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P3{p, q, r}, lo3, n3, n5, n6}, done, todo, sold, lost)) == sentz(mscan(ks, turn, False{}), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(P3{p, q, r}), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)) : Maybe<&2, B.Sent>}
+          %Equal.sym(Maybe<&2, Nat>, mscan(ks, turn, False{}), None{}, mscan_no(ks, turn)) :
+            {B.emit(sought(_), parts(g, fu, near), t, B.plain(0n), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, P3{p, q, r}, lo3, n3, n5, n6}, done, todo, sold, lost)) == sentz(mscan(ks, turn, False{}), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(P3{p, q, r}), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)) : Maybe<&2, B.Sent>}
+          %Equal.sym(Maybe<&2, Nat>, mscan(ks, turn, False{}), None{}, mscan_no(ks, turn)) :
+            {None{} == sentz(_, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, pushed(P3{p, q, r}), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)) : Maybe<&2, B.Sent>}
+          {==}
+
+# What the smelter's update changes: its own cell, the outlet belt's items and
+# idle ticks, and the update order (a sleeping outlet belt is woken).
+type Ov is Data:
+  Ov{a: Nat, s: Nat, m: Nat, pr: U32, tn: Nat, b3: Pos, n3: Nat, todo: +List<Nat>}
+
+# The silicon goes to the outlet belt (found at place k) or into the buffer.
+def mcrafted(x: Maybe<&2, Nat>, a: Nat, s: Nat, m: Nat, pr: U32, tn: Nat, b3: Pos, +n3: Nat, todo: +List<Nat>) -> Ov:
+  match x:
+    case Some{k}:
+      Ov{a, s, m, pr, 1n+k, pushed(b3), 0n, M.wake(Nat.is_eq(n3, 60n), 3n, todo)}
+    case None{}:
+      Ov{a, s, 1n+m, pr, tn, b3, n3, todo}
+
+def mheat(unfinished: Bool, c: Nat, s2: Nat, m: Nat, +p: U32, fu: U32, +tn: Nat, +ks: +List<Which>, open: Bool, +b3: Pos,
+  +n3: Nat, todo: +List<Nat>) -> Ov:
+  match unfinished:
+    case True{}:
+      Ov{1n+c, 2n+s2, m, M.within(p), tn, b3, n3, todo}
+    case False{}:
+      mcrafted(mscan(ks, tn, can3(open, b3)), c, s2, m, M.within((p - fu : U32)), tn, b3, n3, todo)
+
+def mcook(ready: Bool, a: Nat, s: Nat, m: Nat, +pr: U32, +tn: Nat, +g: U32, +fu: U32, +ks: +List<Which>, open: Bool, +b3: Pos,
+  +n3: Nat, todo: +List<Nat>) -> Ov:
+  match ready a s:
+    case True{} 1n+c 2n+s2:
+      mheat(U32.is_lt(M.rounded((pr + g : U32)), fu), c, s2, m, M.rounded((pr + g : U32)), fu, tn, ks, open, b3, n3, todo)
+    case _ c s2:
+      Ov{c, s2, m, pr, tn, b3, n3, todo}
+
+def mdump(fire: Bool, o: Ov, +ks: +List<Which>, open: Bool) -> Ov:
+  match fire:
+    case False{}:
+      o
+    case True{}:
+      match o:
+        case Ov{a, s, 0n, pr, tn, b3, n3, todo}:
+          Ov{a, s, 0n, pr, tn, b3, n3, todo}
+        case Ov{a, s, 1n+made, pr, +tn, +b3, +n3, todo}:
+          mcrafted(mscan(ks, tn, can3(open, b3)), a, s, made, pr, tn, b3, n3, todo)
+
+# The smelter after its update, before it is put back: the work still holds its old cell.
+def moved0(o: Ov, +a0: Nat, +s0: Nat, +m0: Nat, +pr0: U32, +tn0: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n5: Nat, +n6: Nat, +done: +List<Nat>, +sold: Nat, +lost: Bool) -> B.Moved:
+  match o:
+    case Ov{a, s, m, pr, tn, b3, n3, todo}:
+      B.Moved{B.Smelt{a, s, m, pr, tn}, work(Z{a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)}
+
+def put0(o: Ov, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n5: Nat, +n6: Nat, +done: +List<Nat>, +sold: Nat, +lost: Bool) -> St:
+  match o:
+    case Ov{a, s, m, pr, tn, b3, n3, todo}:
+      St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, 0n <> done, todo, sold, lost}
+
+def settled0(o: Ov, +a0: Nat, +s0: Nat, +m0: Nat, +pr0: U32, +tn0: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n5: Nat, +n6: Nat, +done: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.settle(0n, moved0(o, a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost)) == wk(put0(o, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost)) : B.Work}:
+  match o:
+    case Ov{a, s, m, pr, tn, b3, n3, todo}:
+      {==}
+
+def crafted_eq(x: Maybe<&2, Nat>, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +a0: Nat, +s0: Nat, +m0: Nat, +pr0: U32, +tn0: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n5: Nat, +n6: Nat, +b3: Pos, +n3: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.crafted(sentz(x, work(Z{a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, pushed(b3), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)), a, s, m, pr, tn, work(Z{a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     moved0(mcrafted(x, a, s, m, pr, tn, b3, n3, todo), a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost) : B.Moved}:
+  match x:
+    case Some{k}:
+      {==}
+    case None{}:
+      {==}
+
+def dumped_eq(x: Maybe<&2, Nat>, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +a0: Nat, +s0: Nat, +m0: Nat, +pr0: U32, +tn0: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n5: Nat, +n6: Nat, +b3: Pos, +n3: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.dumped(sentz(x, work(Z{a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, pushed(b3), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)), a, s, m, pr, tn, work(Z{a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     moved0(mcrafted(x, a, s, m, pr, tn, b3, n3, todo), a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost) : B.Moved}:
+  match x:
+    case Some{k}:
+      {==}
+    case None{}:
+      {==}
+
+def heat_eq(unfinished: Bool, +c: Nat, +s2: Nat, +m: Nat, +p: U32, +tn: Nat, +a0: Nat, +s0: Nat, +m0: Nat, +pr0: U32, +tn0: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n5: Nat, +n6: Nat, +b3: Pos, +n3: Nat, +open: Bool, +e: {U32.is_le(M.gap(), lo3) == open : Bool},
+  +ks: +List<Which>, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.heat(unfinished, c, s2, m, p, fu, tn, parts(g, fu, near), t, 0n, ways(ks), work(Z{a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     moved0(mheat(unfinished, c, s2, m, p, fu, tn, ks, open, b3, n3, todo), a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost) : B.Moved}:
+  match unfinished:
+    case True{}:
+      {==}
+    case False{}:
+      %Equal.sym(Maybe<&2, B.Sent>, B.unload(parts(g, fu, near), t, 0n, ways(ks), tn, B.silicon_only(), work(Z{a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)), sentz(mscan(ks, tn, can3(open, b3)), work(Z{a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, pushed(b3), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)),
+        unload_eq(open, b3, a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, lo3, n3, n5, n6, e, ks, tn, g, fu, near, t, done, todo, sold, lost)) :
+        {B.crafted(_, c, s2, m, M.within((p - fu : U32)), tn, work(Z{a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+         moved0(mheat(False{}, c, s2, m, p, fu, tn, ks, open, b3, n3, todo), a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost) : B.Moved}
+      crafted_eq(mscan(ks, tn, can3(open, b3)), c, s2, m, M.within((p - fu : U32)), tn, a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, b3, n3, done, todo, sold, lost)
+
+def cook_eq(ready: Bool, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n5: Nat, +n6: Nat, +b3: Pos, +n3: Nat, +open: Bool, +e: {U32.is_le(M.gap(), lo3) == open : Bool},
+  +ks: +List<Which>, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.cook(ready, a, s, m, pr, tn, g, fu, parts(g, fu, near), t, 0n, ways(ks), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     moved0(mcook(ready, a, s, m, pr, tn, g, fu, ks, open, b3, n3, todo), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost) : B.Moved}:
+  match ready:
+    case False{}:
+      {==}
+    case True{}:
+      match a:
+        case 0n:
+          {==}
+        case 1n+(+c):
+          match s:
+            case 0n:
+              {==}
+            case 1n:
+              {==}
+            case 2n+(+s2):
+              heat_eq(U32.is_lt(M.rounded((pr + g : U32)), fu), c, s2, m, M.rounded((pr + g : U32)), tn, 1n+c, 2n+s2, m, pr, tn,
+                b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, b3, n3, open, e, ks, g, fu, near, t, done, todo, sold, lost)
+
+def dump_eq(fire: Bool, o: Ov, +a0: Nat, +s0: Nat, +m0: Nat, +pr0: U32, +tn0: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +lo3: U32, +n5: Nat, +n6: Nat, +open: Bool, +e: {U32.is_le(M.gap(), lo3) == open : Bool}, +ks: +List<Which>, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.dump(fire, parts(g, fu, near), t, 0n, ways(ks), moved0(o, a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost)) ==
+     moved0(mdump(fire, o, ks, open), a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost) : B.Moved}:
+  match fire:
+    case False{}:
+      {==}
+    case True{}:
+      match o:
+        case Ov{+a, +s, 0n, +pr, +tn, +b3, +n3, +todo}:
+          {==}
+        case Ov{+a, +s, 1n+made, +pr, +tn, +b3, +n3, +todo}:
+          %Equal.sym(Maybe<&2, B.Sent>, B.unload(parts(g, fu, near), t, 0n, ways(ks), tn, B.silicon_only(), work(Z{a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)), sentz(mscan(ks, tn, can3(open, b3)), work(Z{a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, pushed(b3), lo3, 0n, n5, n6}, done, M.wake(Nat.is_eq(n3, 60n), 3n, todo), sold, lost)),
+            unload_eq(open, b3, a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, lo3, n3, n5, n6, e, ks, tn, g, fu, near, t, done, todo, sold, lost)) :
+            {B.dumped(_, a, s, made, pr, tn, work(Z{a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+             moved0(mcrafted(mscan(ks, tn, can3(open, b3)), a, s, made, pr, tn, b3, n3, todo), a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost) : B.Moved}
+          dumped_eq(mscan(ks, tn, can3(open, b3)), a, s, made, pr, tn, a0, s0, m0, pr0, tn0, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, b3, n3, done, todo, sold, lost)
+
+def ready(+t: B.Tick, m: Nat) -> Bool:
+  B.warm_of(t) && Nat.is_lt(m, 10n)
+
+# The smelter's update, in short.
+def vis0(z: Z, +ks: +List<Which>, +g: U32, +fu: U32, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) -> St:
+  match z:
+    case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+      put0(mdump(B.fire_of(t), mcook(ready(t, m), a, s, m, pr, tn, g, fu, ks, U32.is_le(M.gap(), lo3), b3, n3, todo), ks, U32.is_le(M.gap(), lo3)),
+        b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost)
+
+def visit0(+a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +ks: +List<Which>, +g: U32, +fu: U32, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.visit(Some{B.Smelt{a, s, m, pr, tn}}, Some{B.Oven{True{}, g, fu, ways(ks)}}, parts(g, fu, ways(ks)), t, 0n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     wk(vis0(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, ks, g, fu, t, done, todo, sold, lost)) : B.Work}:
+  %Equal.sym(B.Moved, B.cook(ready(t, m), a, s, m, pr, tn, g, fu, parts(g, fu, ways(ks)), t, 0n, ways(ks), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)),
+    moved0(mcook(ready(t, m), a, s, m, pr, tn, g, fu, ks, U32.is_le(M.gap(), lo3), b3, n3, todo), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost),
+    cook_eq(ready(t, m), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, b3, n3, U32.is_le(M.gap(), lo3), {==}, ks, g, fu, ways(ks), t, done, todo, sold, lost)) :
+    {B.settle(0n, B.dump(B.fire_of(t), parts(g, fu, ways(ks)), t, 0n, ways(ks), _)) == wk(vis0(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, ks, g, fu, t, done, todo, sold, lost)) : B.Work}
+  %Equal.sym(B.Moved, B.dump(B.fire_of(t), parts(g, fu, ways(ks)), t, 0n, ways(ks),
+      moved0(mcook(ready(t, m), a, s, m, pr, tn, g, fu, ks, U32.is_le(M.gap(), lo3), b3, n3, todo), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost)),
+    moved0(mdump(B.fire_of(t), mcook(ready(t, m), a, s, m, pr, tn, g, fu, ks, U32.is_le(M.gap(), lo3), b3, n3, todo), ks, U32.is_le(M.gap(), lo3)), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost),
+    dump_eq(B.fire_of(t), mcook(ready(t, m), a, s, m, pr, tn, g, fu, ks, U32.is_le(M.gap(), lo3), b3, n3, todo), a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, U32.is_le(M.gap(), lo3), {==},
+      ks, g, fu, ways(ks), t, done, sold, lost)) :
+    {B.settle(0n, _) == wk(vis0(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, ks, g, fu, t, done, todo, sold, lost)) : B.Work}
+  settled0(mdump(B.fire_of(t), mcook(ready(t, m), a, s, m, pr, tn, g, fu, ks, U32.is_le(M.gap(), lo3), b3, n3, todo), ks, U32.is_le(M.gap(), lo3)), a, s, m, pr, tn,
+    b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost)
