@@ -538,8 +538,9 @@ fn run(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
         let Some(o) = orders(&print, s, Via::Direct) else { return k + 3.0 };
         let mut w = o.sample(n as u64 * 7);
         // Half full from the start, to see what lasts sooner.
-        for b in 0..print.tiles.len() { if print.tiles[b].block == Block::Smelter { for i in [SAND, COAL] { w.put(b, i, 5); } } }
-        sum += short(w, ticks / 4, ticks, k, (limit - 0.5).max(0.0) * first as f64 + 0.5) / first as f64;
+        let ovens: Vec<usize> = (0..print.tiles.len()).filter(|&b| print.tiles[b].block == Block::Smelter).collect();
+        for &b in &ovens { for i in [SAND, COAL] { w.put(b, i, 5); } }
+        sum += short(w, ticks / 4, ticks, k, (limit - 0.5).max(0.0) * first as f64 + 0.5, &ovens) / first as f64;
         if sum > 1.5 || 0.5 + sum > limit { return 0.5 + sum * first as f64 / (n + 1) as f64; }
         all.push(o);
     }
@@ -565,7 +566,7 @@ fn steady(w: &mut World, settle: u64, ticks: u64) -> bool {
     w.idle().iter().sum::<u64>() == a && w.powered().iter().all(|&x| x) && w.delivered(SAND) + w.delivered(COAL) == 0
 }
 /// Smelters' worth of silicon missing between `from` and the end. Gives up halfway if that is far above `limit`.
-fn short(mut w: World, from: u64, ticks: u64, k: f64, limit: f64) -> f64 {
+fn short(mut w: World, from: u64, ticks: u64, k: f64, limit: f64, ovens: &[usize]) -> f64 {
     for _ in 0..from { w.tick(); }
     let a = w.crafts();
     let sent = w.delivered(SILICON);
@@ -576,7 +577,8 @@ fn short(mut w: World, from: u64, ticks: u64, k: f64, limit: f64) -> f64 {
         let most = (till - from) as f64 / 40.0;
         let made: Vec<f64> = w.crafts().iter().zip(&a).map(|(b, a)| ((b - a) as f64 / most).min(1.0)).collect();
         let out = ((w.delivered(SILICON) - sent) as f64 / most).min(k);
-        cost = made.iter().map(|m| 1.0 - m).sum();
+        // A smelter that got one of its two items, or can't get rid of its silicon, is closer than one without any.
+        cost = made.iter().zip(ovens).map(|(m, &b)| (1.0 - m) * { let h = w.holds(b); if h[0] > 5 || h[1] > 5 || h[2] > 5 { 0.8 } else { 1.0 } }).sum();
         // what is made has to leave
         cost += 0.5 * (made.iter().sum::<f64>() - out - 0.04 * k / part as f64).max(0.0);
         let leak = w.delivered(SAND) + w.delivered(COAL);
