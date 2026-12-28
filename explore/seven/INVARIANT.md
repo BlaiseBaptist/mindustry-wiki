@@ -1,6 +1,6 @@
 # The 8x5 (k = 7): how far its smelters can fall behind
 
-Nothing on this page is proved in Bend unless it says so. It is measured with `explore/seven/sim`, a C machine that equals the
+The three conditions below are NOT proved. What is proved in Bend is named as such. It is measured with `explore/seven/sim`, a C machine that equals the
 compiled B.step in the whole state, tick for tick. No failing luck, supply or request is known.
 
     y4  E E . F F U G G      A..G smelters      U15 (5,3) unset: D, F, G share coal and sand
@@ -37,9 +37,11 @@ Why P: with the plain totals alone the claim is false. B can wait for its second
 U8 empties it. The 0.7: when U8 fills A and E, B loses 3 sand while they gain 5, so what they hold counts less than what B holds.
 P grows by 3.67 (U9) - 1 (B) - 1.4 (A, E) - 1.1 (U8's timer) = 0.17 a tick while U9 works for B.
 
-None of the three asks for the supply to be steady or even enough: that a feed adds at least what is asked is used only in
-"Ec (Es) grows by at least L - work unless the backlog is at its cap", which is plain counting. So it holds for any arrivals
-that keep up with the use, not only for a constant rate.
+What is used of the supply: that a feed adds at least what is asked. With it alone Ec and Es grow by at least L - work unless
+the backlog is at its cap (`arrivals_bring` and `item_line` in model/SevenRuns.bend, for any arrivals; `feed_brings` is the
+law's feed). Conditions 1 to 3 are about all states the print can reach, so they also depend on how fast items can come: they
+are tested up to 11 coal and 30 sand a second, what the inlets carry, with any change of the rate at any time. Arrivals in
+bursts of an item in every tick are faster than that and are not tested.
 
 ## Tested (explore/seven/sim)
 - `compare.py`: random requests, supplies up to 11 coal and 30 sand a second, both timings, all lucks: 2,250,000 ticks equal.
@@ -50,9 +52,26 @@ that keep up with the use, not only for a constant rate.
 - Broken variants fail within 20 seconds: no P (idle for sand, -282), weight 0.5 for 0.7 (P short, -316), pf 350 (P short, -301),
   sf 1500 (-197), cf 2800 (-114), cf 2450 (idle for coal, -69), unloaders of 10 a second for 11 (sand at its cap -22,
   P short -322) or of 9 (-116, -259).
-- Not tested yet: one tick from abstract states. The three conditions are not inductive by themselves; the facts behind them
-  (how long an unloader leaves a smelter short, how long a hole lasts while a feed waits) are still to be found.
+- `runs.c`: a steady supply. 0 to 6 % above the use in steps of a thousandth: 4,018 runs of 60,000 ticks, 177 of 600,000;
+  exactly the use: 2,172 and 196; any supply: 1,922 and 175. At most 1,774 behind. In no run of 600,000 ticks was the second
+  half worse than the first by a craft; in the short ones that happens only while a tiny request still fills the print.
+  With unloaders of 8 a second the smelters fall behind without end (21,461 after 60,000 ticks).
+- NOT tested: one tick from abstract states. The three conditions don't carry themselves over a tick; the facts behind them
+  are still to be found, see below.
+
+## What a proof still needs
+1. How long a hole lasts while a feed waits: F and G get coal and sand from D through U15, A and E from B through U8, a step
+   every 5.45 ticks. From that, condition 1. The other session's model/FourUp.bend (claude/bend-more) has what one step does and that
+   an item waits at most two turns.
+2. Idle for coal: a smelter with no coal leaves at most 63 items in the others and on the belt, 2520, so Ec < 2600 if at most
+   2 wait in the backlog. That a longer wait means no smelter is empty comes from 1.
+3. Idle for sand with Ec at its mark: C, D, G only when P's stack is empty; F only when D and G are low too; A and E only
+   when B has no sand to give, so P is low; B by P itself.
+4. Condition 3 when U9 doesn't work for B: D and F have no more sand than B (then D is low, so is the phase conveyor's
+   stack, and Es is far under its mark: 174 to spare), or B is full (then A and E have had their share, or coal is low).
+5. Float timing: the tests allow 0.02 ticks a tick for rounding; a proof has to count it exactly.
 
     gcc -O2 -w -o hunt explore/seven/sim/hunt.c -lm && ./hunt 1 55        # seed, seconds, then w= pf= cf= sf= lift= op= near=
     gcc -O2 -w -o trace explore/seven/sim/trace.c
     bend explore/seven/sim/drive.bend -o drive.mjs && python3 explore/seven/sim/compare.py drive.mjs ./trace 1 150 5000
+    gcc -O2 -w -o runs explore/seven/sim/runs.c && ./runs 1 50 60000 1   # seed, seconds, ticks, mode
