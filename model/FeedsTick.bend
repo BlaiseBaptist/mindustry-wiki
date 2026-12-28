@@ -1,5 +1,6 @@
 import Base
 import ./Machine.bend as M
+import ./Arith.bend as A
 import ./Rate.bend as R
 
 # One tick of the 4x2 print, cell by cell.
@@ -75,175 +76,286 @@ def upo0(f: F0, o: Maybe<&2, M.Work>) -> Maybe<&2, M.Work>:
     case None{}:
       None{}
 
-def stored0(got: Maybe<&2, M.Cell>, +sm: M.Cell, f: F0) ->
-    {M.stored(got, False{}, 0n, at0(sm, f)) == upo0(f, M.stored(got, False{}, 0n, mini0(sm))) : Maybe<&2, M.Work>}:
-  match got:
-    case Some{x}:
+# The coal belt (cell 1) and the sand belt (cell 2) hand items to the smelter.
+# On the full Work, a coal belt only changes the smelter's coal; the lemmas
+# below run it on a one-cell Work whose smelter has only that count
+# (cmini) and put the other fields back (relab, upc).
+
+def relab_c(+s: Nat, +m: Nat, +pr: U32, +t: Nat, x: M.Cell) -> M.Cell:
+  match x:
+    case M.Smelt{c, s0, m0, p0, t0}:
+      M.Smelt{c, s, m, pr, t}
+    case M.Belt{l, lo, n}:
+      M.Belt{l, lo, n}
+    case M.Still{}:
+      M.Still{}
+
+def upc(f: F0, +s: Nat, +m: Nat, +pr: U32, +t: Nat, w: M.Work) -> M.Work:
+  match w:
+    case M.Work{cm, dm, tm, sm, wm, lm}:
+      at0(relab_c(s, m, pr, t, hd(cm)), f)
+
+def upcm(f: F0, +s: Nat, +m: Nat, +pr: U32, +t: Nat, x: M.Moved) -> M.Moved:
+  match x:
+    case M.Moved{b, w}:
+      M.Moved{b, upc(f, s, m, pr, t, w)}
+
+def cmini(c: Nat) -> M.Work:
+  mini0(M.Smelt{c, 0n, 0n, 0, 0n})
+
+def cfull(c: Nat, s: Nat, m: Nat, pr: U32, t: Nat, f: F0) -> M.Work:
+  at0(M.Smelt{c, s, m, pr, t}, f)
+
+def one_cr(r: Bool, +p: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.one.go(M.stored(M.add_coal(r, c, s, m, pr, t), False{}, 0n, cfull(c, s, m, pr, t, f)), M.Coal{}, p, cfull(c, s, m, pr, t, f)) ==
+     upcm(f, s, m, pr, t, M.one.go(M.stored(M.add_coal(r, c, 0n, 0n, 0, 0n), False{}, 0n, cmini(c)), M.Coal{}, p, cmini(c))) : M.Moved}:
+  match r:
+    case True{}:
       match f:
         case F0{rest, d, td, so, wr, lo}:
           {==}
-    case None{}:
+    case False{}:
       match f:
         case F0{rest, d, td, so, wr, lo}:
           {==}
 
-# Handing an item to the smelter.
-def exits0(e: Bool, +a: M.Item, +c: Nat, +s: Nat, +m: Nat, +p: U32, +t: Nat, +f: F0) ->
-    {M.exits(e, into0(), a, at0(smelt(c, s, m, p, t), f)) ==
-     upo0(f, M.exits(e, into0(), a, mini0(smelt(c, s, m, p, t)))) : Maybe<&2, M.Work>}:
+def move1_ce(e: Bool, +p: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.one.go(M.exits(e, into0(), M.Coal{}, cfull(c, s, m, pr, t, f)), M.Coal{}, p, cfull(c, s, m, pr, t, f)) ==
+     upcm(f, s, m, pr, t, M.one.go(M.exits(e, into0(), M.Coal{}, cmini(c)), M.Coal{}, p, cmini(c))) : M.Moved}:
   match e:
     case True{}:
       match f:
         case F0{rest, d, td, so, wr, lo}:
-          stored0(M.receive(smelt(c, s, m, p, t), False{}, a), smelt(c, s, m, p, t), F0{rest, d, td, so, wr, lo})
+          one_cr(Nat.is_lt(c, 10n), p, c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
     case False{}:
-      {==}
-
-def one0(left: Maybe<&2, M.Work>, +a: M.Item, +p: U32, +sm: M.Cell, f: F0) ->
-    {M.one.go(upo0(f, left), a, p, at0(sm, f)) == upm0(f, M.one.go(left, a, p, mini0(sm))) : M.Moved}:
-  match left:
-    case Some{v}:
-      match f:
-        case F0{rest, d, td, so, wr, lo}:
-          {==}
-    case None{}:
       match f:
         case F0{rest, d, td, so, wr, lo}:
           {==}
 
-def move1_0(+a: M.Item, +p: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, +f: F0) ->
-    {M.move1(a, p, into0(), at0(smelt(c, s, m, pr, t), f)) ==
-     upm0(f, M.move1(a, p, into0(), mini0(smelt(c, s, m, pr, t)))) : M.Moved}:
-  +sm = smelt(c, s, m, pr, t)
-  +lm = M.exits(U32.is_le(M.one(), p), into0(), a, mini0(sm))
-  Equal.trans(M.Moved, M.one.go(M.exits(U32.is_le(M.one(), p), into0(), a, at0(sm, f)), a, p, at0(sm, f)),
-    M.one.go(upo0(f, lm), a, p, at0(sm, f)), upm0(f, M.one.go(lm, a, p, mini0(sm))),
-    Equal.cong(Maybe<&2, M.Work>, M.Moved, x => M.one.go(x, a, p, at0(sm, f)),
-      M.exits(U32.is_le(M.one(), p), into0(), a, at0(sm, f)), upo0(f, lm), exits0(U32.is_le(M.one(), p), a, c, s, m, pr, t, f)),
-    one0(lm, a, p, sm, f))
+def move1_c(+p: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.move1(M.Coal{}, p, into0(), cfull(c, s, m, pr, t, f)) ==
+     upcm(f, s, m, pr, t, M.move1(M.Coal{}, p, into0(), cmini(c))) : M.Moved}:
+  move1_ce(U32.is_le(M.one(), p), p, c, s, m, pr, t, f)
 
-def full0(+c: Nat, +s: Nat, +m: Nat, +p: U32, +t: Nat, f: F0) -> M.Work:
-  at0(smelt(c, s, m, p, t), f)
-
-def small0(+c: Nat, +s: Nat, +m: Nat, +p: U32, +t: Nat) -> M.Work:
-  mini0(smelt(c, s, m, p, t))
-
-# Two items on the belt: after the front one enters, the second moves as one.
-def two_c(r: Bool, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +sp: U32, +li: U32,
-    +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
-    {M.two.go(M.stored(M.add_coal(r, c, s, m, pr, t), False{}, 0n, full0(c, s, m, pr, t, f)), a, p, b, q, sp, li, into0(), full0(c, s, m, pr, t, f)) ==
-     upm0(f, M.two.go(M.stored(M.add_coal(r, c, s, m, pr, t), False{}, 0n, small0(c, s, m, pr, t)), a, p, b, q, sp, li, into0(), small0(c, s, m, pr, t))) : M.Moved}:
+def two_cr(r: Bool, +p: U32, +q: U32, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.two.go(M.stored(M.add_coal(r, c, s, m, pr, t), False{}, 0n, cfull(c, s, m, pr, t, f)), M.Coal{}, p, M.Coal{}, q, sp, li, into0(), cfull(c, s, m, pr, t, f)) ==
+     upcm(f, s, m, pr, t, M.two.go(M.stored(M.add_coal(r, c, 0n, 0n, 0, 0n), False{}, 0n, cmini(c)), M.Coal{}, p, M.Coal{}, q, sp, li, into0(), cmini(c))) : M.Moved}:
   match r:
     case True{}:
       match f:
         case F0{rest, d, td, so, wr, lo}:
-          move1_0(b, M.lead(q, sp, li), 1n+c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
+          move1_c(M.lead(q, sp, li), 1n+c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
     case False{}:
-      {==}
-
-def two_s(r: Bool, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +sp: U32, +li: U32,
-    +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
-    {M.two.go(M.stored(M.add_sand(r, c, s, m, pr, t), False{}, 0n, full0(c, s, m, pr, t, f)), a, p, b, q, sp, li, into0(), full0(c, s, m, pr, t, f)) ==
-     upm0(f, M.two.go(M.stored(M.add_sand(r, c, s, m, pr, t), False{}, 0n, small0(c, s, m, pr, t)), a, p, b, q, sp, li, into0(), small0(c, s, m, pr, t))) : M.Moved}:
-  match r:
-    case True{}:
       match f:
         case F0{rest, d, td, so, wr, lo}:
-          move1_0(b, M.lead(q, sp, li), c, 1n+s, m, pr, t, F0{rest, d, td, so, wr, lo})
-    case False{}:
-      {==}
+          {==}
 
-def move2_e(e: Bool, a: M.Item, +p: U32, +b: M.Item, +q: U32, +sp: U32, +li: U32,
-    +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
-    {M.two.go(M.exits(e, into0(), a, full0(c, s, m, pr, t, f)), a, p, b, q, sp, li, into0(), full0(c, s, m, pr, t, f)) ==
-     upm0(f, M.two.go(M.exits(e, into0(), a, small0(c, s, m, pr, t)), a, p, b, q, sp, li, into0(), small0(c, s, m, pr, t))) : M.Moved}:
+def move2_ce(e: Bool, +p: U32, +q: U32, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.two.go(M.exits(e, into0(), M.Coal{}, cfull(c, s, m, pr, t, f)), M.Coal{}, p, M.Coal{}, q, sp, li, into0(), cfull(c, s, m, pr, t, f)) ==
+     upcm(f, s, m, pr, t, M.two.go(M.exits(e, into0(), M.Coal{}, cmini(c)), M.Coal{}, p, M.Coal{}, q, sp, li, into0(), cmini(c))) : M.Moved}:
   match e:
     case True{}:
-      match a:
-        case M.Coal{}:
-          match f:
-            case F0{rest, d, td, so, wr, lo}:
-              two_c(Nat.is_lt(c, 10n), M.Coal{}, p, b, q, sp, li, c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
-        case M.Sand{}:
-          match f:
-            case F0{rest, d, td, so, wr, lo}:
-              two_s(Nat.is_lt(s, 10n), M.Sand{}, p, b, q, sp, li, c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
-        case M.Silicon{}:
-          match f:
-            case F0{rest, d, td, so, wr, lo}:
-              {==}
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          two_cr(Nat.is_lt(c, 10n), p, q, sp, li, c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
     case False{}:
-      {==}
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          {==}
 
-def move2_0(+a: M.Item, +p: U32, +b: M.Item, +q: U32, +sp: U32, +li: U32,
-    +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
-    {M.move2(a, p, b, q, sp, li, into0(), full0(c, s, m, pr, t, f)) ==
-     upm0(f, M.move2(a, p, b, q, sp, li, into0(), small0(c, s, m, pr, t))) : M.Moved}:
-  move2_e(U32.is_le(M.one(), p), a, p, b, q, sp, li, c, s, m, pr, t, f)
+def move2_c(+p: U32, +q: U32, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.move2(M.Coal{}, p, M.Coal{}, q, sp, li, into0(), cfull(c, s, m, pr, t, f)) ==
+     upcm(f, s, m, pr, t, M.move2(M.Coal{}, p, M.Coal{}, q, sp, li, into0(), cmini(c))) : M.Moved}:
+  move2_ce(U32.is_le(M.one(), p), p, q, sp, li, c, s, m, pr, t, f)
 
-def three_c(r: Bool, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +x: M.Item, +y: U32, +sp: U32, +li: U32,
-    +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
-    {M.three.go(M.stored(M.add_coal(r, c, s, m, pr, t), False{}, 0n, full0(c, s, m, pr, t, f)), a, p, b, q, x, y, sp, li, into0(), full0(c, s, m, pr, t, f)) ==
-     upm0(f, M.three.go(M.stored(M.add_coal(r, c, s, m, pr, t), False{}, 0n, small0(c, s, m, pr, t)), a, p, b, q, x, y, sp, li, into0(), small0(c, s, m, pr, t))) : M.Moved}:
+def three_cr(r: Bool, +p: U32, +q: U32, +y: U32, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.three.go(M.stored(M.add_coal(r, c, s, m, pr, t), False{}, 0n, cfull(c, s, m, pr, t, f)), M.Coal{}, p, M.Coal{}, q, M.Coal{}, y, sp, li, into0(), cfull(c, s, m, pr, t, f)) ==
+     upcm(f, s, m, pr, t, M.three.go(M.stored(M.add_coal(r, c, 0n, 0n, 0, 0n), False{}, 0n, cmini(c)), M.Coal{}, p, M.Coal{}, q, M.Coal{}, y, sp, li, into0(), cmini(c))) : M.Moved}:
   match r:
     case True{}:
       match f:
         case F0{rest, d, td, so, wr, lo}:
-          move2_0(b, M.lead(q, sp, li), x, y, sp, li, 1n+c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
+          move2_c(M.lead(q, sp, li), y, sp, li, 1n+c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
     case False{}:
-      {==}
-
-def three_s(r: Bool, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +x: M.Item, +y: U32, +sp: U32, +li: U32,
-    +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
-    {M.three.go(M.stored(M.add_sand(r, c, s, m, pr, t), False{}, 0n, full0(c, s, m, pr, t, f)), a, p, b, q, x, y, sp, li, into0(), full0(c, s, m, pr, t, f)) ==
-     upm0(f, M.three.go(M.stored(M.add_sand(r, c, s, m, pr, t), False{}, 0n, small0(c, s, m, pr, t)), a, p, b, q, x, y, sp, li, into0(), small0(c, s, m, pr, t))) : M.Moved}:
-  match r:
-    case True{}:
       match f:
         case F0{rest, d, td, so, wr, lo}:
-          move2_0(b, M.lead(q, sp, li), x, y, sp, li, c, 1n+s, m, pr, t, F0{rest, d, td, so, wr, lo})
-    case False{}:
-      {==}
+          {==}
 
-def move3_e(e: Bool, a: M.Item, +p: U32, +b: M.Item, +q: U32, +x: M.Item, +y: U32, +sp: U32, +li: U32,
-    +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
-    {M.three.go(M.exits(e, into0(), a, full0(c, s, m, pr, t, f)), a, p, b, q, x, y, sp, li, into0(), full0(c, s, m, pr, t, f)) ==
-     upm0(f, M.three.go(M.exits(e, into0(), a, small0(c, s, m, pr, t)), a, p, b, q, x, y, sp, li, into0(), small0(c, s, m, pr, t))) : M.Moved}:
+def move3_ce(e: Bool, +p: U32, +q: U32, +y: U32, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.three.go(M.exits(e, into0(), M.Coal{}, cfull(c, s, m, pr, t, f)), M.Coal{}, p, M.Coal{}, q, M.Coal{}, y, sp, li, into0(), cfull(c, s, m, pr, t, f)) ==
+     upcm(f, s, m, pr, t, M.three.go(M.exits(e, into0(), M.Coal{}, cmini(c)), M.Coal{}, p, M.Coal{}, q, M.Coal{}, y, sp, li, into0(), cmini(c))) : M.Moved}:
   match e:
     case True{}:
-      match a:
-        case M.Coal{}:
-          match f:
-            case F0{rest, d, td, so, wr, lo}:
-              three_c(Nat.is_lt(c, 10n), M.Coal{}, p, b, q, x, y, sp, li, c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
-        case M.Sand{}:
-          match f:
-            case F0{rest, d, td, so, wr, lo}:
-              three_s(Nat.is_lt(s, 10n), M.Sand{}, p, b, q, x, y, sp, li, c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
-        case M.Silicon{}:
-          match f:
-            case F0{rest, d, td, so, wr, lo}:
-              {==}
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          three_cr(Nat.is_lt(c, 10n), p, q, y, sp, li, c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
     case False{}:
-      {==}
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          {==}
 
-def move3_0(+a: M.Item, +p: U32, +b: M.Item, +q: U32, +x: M.Item, +y: U32, +sp: U32, +li: U32,
-    +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
-    {M.move3(a, p, b, q, x, y, sp, li, into0(), full0(c, s, m, pr, t, f)) ==
-     upm0(f, M.move3(a, p, b, q, x, y, sp, li, into0(), small0(c, s, m, pr, t))) : M.Moved}:
-  move3_e(U32.is_le(M.one(), p), a, p, b, q, x, y, sp, li, c, s, m, pr, t, f)
+def move3_c(+p: U32, +q: U32, +y: U32, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.move3(M.Coal{}, p, M.Coal{}, q, M.Coal{}, y, sp, li, into0(), cfull(c, s, m, pr, t, f)) ==
+     upcm(f, s, m, pr, t, M.move3(M.Coal{}, p, M.Coal{}, q, M.Coal{}, y, sp, li, into0(), cmini(c))) : M.Moved}:
+  move3_ce(U32.is_le(M.one(), p), p, q, y, sp, li, c, s, m, pr, t, f)
 
-# A belt feeding the smelter only touches cell 0.
-def roll0(load: M.Load, +nap: Nat, +sp: U32, +li: U32,
-    +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
-    {M.roll(load, nap, sp, into0(), li, full0(c, s, m, pr, t, f)) ==
-     upm0(f, M.roll(load, nap, sp, into0(), li, small0(c, s, m, pr, t))) : M.Moved}:
-  match load:
-    case M.Empty{}:
+# A belt load that carries one kind of item: only the positions vary.
+type CL is Data:
+  CE{}
+  C1{p: U32}
+  C2{p: U32, q: U32}
+  C3{p: U32, q: U32, y: U32}
+
+def cload(+it: M.Item, cl: CL) -> M.Load:
+  match cl:
+    case CE{}:
+      M.Empty{}
+    case C1{p}:
+      M.One{it, p}
+    case C2{p, q}:
+      M.Two{it, p, it, q}
+    case C3{p, q, y}:
+      M.Three{it, p, it, q, it, y}
+
+# A coal belt feeding the smelter, on the full Work, is the same belt run on cmini.
+def roll_c(cl: CL, +nap: Nat, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.roll(cload(M.Coal{}, cl), nap, sp, into0(), li, cfull(c, s, m, pr, t, f)) ==
+     upcm(f, s, m, pr, t, M.roll(cload(M.Coal{}, cl), nap, sp, into0(), li, cmini(c))) : M.Moved}:
+  match cl:
+    case CE{}:
       {==}
-    case M.One{a, p}:
-      move1_0(a, M.lead(p, sp, li), c, s, m, pr, t, f)
-    case M.Two{a, p, b, q}:
-      move2_0(a, M.lead(p, sp, li), b, q, sp, li, c, s, m, pr, t, f)
-    case M.Three{a, p, b, q, x, y}:
-      move3_0(a, M.lead(p, sp, li), b, q, x, y, sp, li, c, s, m, pr, t, f)
+    case C1{p}:
+      move1_c(M.lead(p, sp, li), c, s, m, pr, t, f)
+    case C2{p, q}:
+      move2_c(M.lead(p, sp, li), q, sp, li, c, s, m, pr, t, f)
+    case C3{p, q, y}:
+      move3_c(M.lead(p, sp, li), q, y, sp, li, c, s, m, pr, t, f)
+
+def relab_s(+c: Nat, +m: Nat, +pr: U32, +t: Nat, x: M.Cell) -> M.Cell:
+  match x:
+    case M.Smelt{c0, s, m0, p0, t0}:
+      M.Smelt{c, s, m, pr, t}
+    case M.Belt{l, lo, n}:
+      M.Belt{l, lo, n}
+    case M.Still{}:
+      M.Still{}
+
+def ups(f: F0, +c: Nat, +m: Nat, +pr: U32, +t: Nat, w: M.Work) -> M.Work:
+  match w:
+    case M.Work{cm, dm, tm, sm, wm, lm}:
+      at0(relab_s(c, m, pr, t, hd(cm)), f)
+
+def upsm(f: F0, +c: Nat, +m: Nat, +pr: U32, +t: Nat, x: M.Moved) -> M.Moved:
+  match x:
+    case M.Moved{b, w}:
+      M.Moved{b, ups(f, c, m, pr, t, w)}
+
+def smini(s: Nat) -> M.Work:
+  mini0(M.Smelt{0n, s, 0n, 0, 0n})
+
+def one_sr(r: Bool, +p: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.one.go(M.stored(M.add_sand(r, c, s, m, pr, t), False{}, 0n, cfull(c, s, m, pr, t, f)), M.Sand{}, p, cfull(c, s, m, pr, t, f)) ==
+     upsm(f, c, m, pr, t, M.one.go(M.stored(M.add_sand(r, 0n, s, 0n, 0, 0n), False{}, 0n, smini(s)), M.Sand{}, p, smini(s))) : M.Moved}:
+  match r:
+    case True{}:
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          {==}
+    case False{}:
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          {==}
+
+def move1_se(e: Bool, +p: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.one.go(M.exits(e, into0(), M.Sand{}, cfull(c, s, m, pr, t, f)), M.Sand{}, p, cfull(c, s, m, pr, t, f)) ==
+     upsm(f, c, m, pr, t, M.one.go(M.exits(e, into0(), M.Sand{}, smini(s)), M.Sand{}, p, smini(s))) : M.Moved}:
+  match e:
+    case True{}:
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          one_sr(Nat.is_lt(s, 10n), p, c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
+    case False{}:
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          {==}
+
+def move1_s(+p: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.move1(M.Sand{}, p, into0(), cfull(c, s, m, pr, t, f)) ==
+     upsm(f, c, m, pr, t, M.move1(M.Sand{}, p, into0(), smini(s))) : M.Moved}:
+  move1_se(U32.is_le(M.one(), p), p, c, s, m, pr, t, f)
+
+def two_sr(r: Bool, +p: U32, +q: U32, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.two.go(M.stored(M.add_sand(r, c, s, m, pr, t), False{}, 0n, cfull(c, s, m, pr, t, f)), M.Sand{}, p, M.Sand{}, q, sp, li, into0(), cfull(c, s, m, pr, t, f)) ==
+     upsm(f, c, m, pr, t, M.two.go(M.stored(M.add_sand(r, 0n, s, 0n, 0, 0n), False{}, 0n, smini(s)), M.Sand{}, p, M.Sand{}, q, sp, li, into0(), smini(s))) : M.Moved}:
+  match r:
+    case True{}:
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          move1_s(M.lead(q, sp, li), c, 1n+s, m, pr, t, F0{rest, d, td, so, wr, lo})
+    case False{}:
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          {==}
+
+def move2_se(e: Bool, +p: U32, +q: U32, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.two.go(M.exits(e, into0(), M.Sand{}, cfull(c, s, m, pr, t, f)), M.Sand{}, p, M.Sand{}, q, sp, li, into0(), cfull(c, s, m, pr, t, f)) ==
+     upsm(f, c, m, pr, t, M.two.go(M.exits(e, into0(), M.Sand{}, smini(s)), M.Sand{}, p, M.Sand{}, q, sp, li, into0(), smini(s))) : M.Moved}:
+  match e:
+    case True{}:
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          two_sr(Nat.is_lt(s, 10n), p, q, sp, li, c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
+    case False{}:
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          {==}
+
+def move2_s(+p: U32, +q: U32, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.move2(M.Sand{}, p, M.Sand{}, q, sp, li, into0(), cfull(c, s, m, pr, t, f)) ==
+     upsm(f, c, m, pr, t, M.move2(M.Sand{}, p, M.Sand{}, q, sp, li, into0(), smini(s))) : M.Moved}:
+  move2_se(U32.is_le(M.one(), p), p, q, sp, li, c, s, m, pr, t, f)
+
+def three_sr(r: Bool, +p: U32, +q: U32, +y: U32, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.three.go(M.stored(M.add_sand(r, c, s, m, pr, t), False{}, 0n, cfull(c, s, m, pr, t, f)), M.Sand{}, p, M.Sand{}, q, M.Sand{}, y, sp, li, into0(), cfull(c, s, m, pr, t, f)) ==
+     upsm(f, c, m, pr, t, M.three.go(M.stored(M.add_sand(r, 0n, s, 0n, 0, 0n), False{}, 0n, smini(s)), M.Sand{}, p, M.Sand{}, q, M.Sand{}, y, sp, li, into0(), smini(s))) : M.Moved}:
+  match r:
+    case True{}:
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          move2_s(M.lead(q, sp, li), y, sp, li, c, 1n+s, m, pr, t, F0{rest, d, td, so, wr, lo})
+    case False{}:
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          {==}
+
+def move3_se(e: Bool, +p: U32, +q: U32, +y: U32, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.three.go(M.exits(e, into0(), M.Sand{}, cfull(c, s, m, pr, t, f)), M.Sand{}, p, M.Sand{}, q, M.Sand{}, y, sp, li, into0(), cfull(c, s, m, pr, t, f)) ==
+     upsm(f, c, m, pr, t, M.three.go(M.exits(e, into0(), M.Sand{}, smini(s)), M.Sand{}, p, M.Sand{}, q, M.Sand{}, y, sp, li, into0(), smini(s))) : M.Moved}:
+  match e:
+    case True{}:
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          three_sr(Nat.is_lt(s, 10n), p, q, y, sp, li, c, s, m, pr, t, F0{rest, d, td, so, wr, lo})
+    case False{}:
+      match f:
+        case F0{rest, d, td, so, wr, lo}:
+          {==}
+
+def move3_s(+p: U32, +q: U32, +y: U32, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.move3(M.Sand{}, p, M.Sand{}, q, M.Sand{}, y, sp, li, into0(), cfull(c, s, m, pr, t, f)) ==
+     upsm(f, c, m, pr, t, M.move3(M.Sand{}, p, M.Sand{}, q, M.Sand{}, y, sp, li, into0(), smini(s))) : M.Moved}:
+  move3_se(U32.is_le(M.one(), p), p, q, y, sp, li, c, s, m, pr, t, f)
+
+# A sand belt feeding the smelter, on the full Work, is the same belt run on smini.
+def roll_s(cl: CL, +nap: Nat, +sp: U32, +li: U32, +c: Nat, +s: Nat, +m: Nat, +pr: U32, +t: Nat, f: F0) ->
+    {M.roll(cload(M.Sand{}, cl), nap, sp, into0(), li, cfull(c, s, m, pr, t, f)) ==
+     upsm(f, c, m, pr, t, M.roll(cload(M.Sand{}, cl), nap, sp, into0(), li, smini(s))) : M.Moved}:
+  match cl:
+    case CE{}:
+      {==}
+    case C1{p}:
+      move1_s(M.lead(p, sp, li), c, s, m, pr, t, f)
+    case C2{p, q}:
+      move2_s(M.lead(p, sp, li), q, sp, li, c, s, m, pr, t, f)
+    case C3{p, q, y}:
+      move3_s(M.lead(p, sp, li), q, y, sp, li, c, s, m, pr, t, f)
