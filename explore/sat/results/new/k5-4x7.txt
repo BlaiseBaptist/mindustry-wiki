@@ -3,3 +3,28 @@ new-k5-4x7.json 4x7 cost 492 150 of 150 full speed {'exact': '30/30', '+50%': '3
 1200 s, 5 orders
 new-k5-4x7.json 4x7 cost 492 25 of 25 full speed {'exact': '5/5', '+50%': '5/5', 'coal x3': '5/5', 'sand x1.8': '5/5', '+2%': '5/5'} []
 ../prints/new-k5-4x7.json: FULL SPEED for ever (Nominal): from tick 4096 every 240 ticks crafts [6, 6, 6, 6, 6], silicon out 30, fed [30, 60]
+
+sim2 drift (claude/bend-blocks 35f7f5e), --ticks 10000000000 --limit 20000: all neighbour orders at once
+== direct --supply 1.2: prints/new-k5-4x7.json: 73728 orders in 56 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock exact
+  proved: repeats exactly without pauses: 73728 in 56 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1440; 30758280 ticks or more
+== direct --supply 1.5: prints/new-k5-4x7.json: 73728 orders in 40 runs, 0 left open, supply 1.5 coal 1 sand 1 Direct, clock exact
+  proved: repeats exactly without pauses: 73728 in 40 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758280 ticks or more
+== direct --coal 3: prints/new-k5-4x7.json: 73728 orders in 56 runs, 0 left open, supply 1 coal 3 sand 1 Direct, clock exact
+  proved: repeats exactly without pauses: 73728 in 56 runs; at most 36 ticks lost after tick 6000, 0 in the second half, last pause at 13981320; 346729200 ticks or more
+== belt --supply 1.2: prints/new-k5-4x7.json: 73728 orders in 56 runs, 0 left open, supply 1.2 coal 1 sand 1 Belt, clock exact
+  proved: repeats exactly without pauses: 73728 in 56 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 30758280 ticks or more
+== belt --supply 1.5: prints/new-k5-4x7.json: 73728 orders in 40 runs, 0 left open, supply 1.5 coal 1 sand 1 Belt, clock exact
+  proved: repeats exactly without pauses: 73728 in 40 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758280 ticks or more
+== direct --sand 1.8: prints/new-k5-4x7.json: 73728 orders in 40 runs, 0 left open, supply 1 coal 1 sand 1.8 Direct, clock exact
+  proved: repeats exactly without pauses: 73728 in 40 runs; at most 69 ticks lost after tick 6000, 9 in the second half, last pause at 425027640; 724216200 ticks or more
+== direct : prints/new-k5-4x7.json: 73728 orders in 56 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock exact
+  no pause in the second half: 4096 in 4 runs; at most 30 ticks lost after tick 6000, 0 in the second half, last pause at 2796600; 10000000080 ticks or more
+  proved: repeats exactly without pauses: 69632 in 52 runs; at most 90 ticks lost after tick 6000, 39 in the second half, last pause at 545263080; 704642760 ticks or more
+== belt : prints/new-k5-4x7.json: 73728 orders in 56 runs, 0 left open, supply 1 coal 1 sand 1 Belt, clock exact
+  no pause in the second half: 8192 in 2 runs; at most 43 ticks lost after tick 6000, 0 in the second half, last pause at 355122120; 10000000080 ticks or more
+  proved: repeats exactly without pauses: 65536 in 54 runs; at most 100 ticks lost after tick 6000, 18 in the second half, last pause at 590002800; 768955560 ticks or more
+== belt --sand 1.8: prints/new-k5-4x7.json: 73728 orders in 40 runs, 0 left open, supply 1 coal 1 sand 1.8 Belt, clock exact
+  proved: repeats exactly without pauses: 73728 in 40 runs; at most 109 ticks lost after tick 6000, 16 in the second half, last pause at 419434320; 749382000 ticks or more
+== belt --coal 3: prints/new-k5-4x7.json: 73728 orders in 56 runs, 0 left open, supply 1 coal 3 sand 1 Belt, clock exact
+  no pause in the second half: 4096 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 2400; 10000000080 ticks or more
+  proved: repeats exactly without pauses: 69632 in 52 runs; at most 39 ticks lost after tick 6000, 0 in the second half, last pause at 5592960; 355117680 ticks or more
