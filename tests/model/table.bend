@@ -9,6 +9,7 @@ import ../../model/Machine.bend as M
 import ../../model/Rate.bend as R
 import ../../model/Supply.bend as Supply
 import ../../model/Table.bend as X
+import ../../model/Yield.bend as Y
 import ./law.bend as Filed
 
 # The designs are the filed ones of law.bend with the request's rates: q is any
@@ -87,10 +88,6 @@ def turned_not() -> {Pl.clean(turned()) == False{} : Bool}:
   {==}
 
 # In the shape Final's theorems take.
-def for_loose(+q: R.Request, +want: F.Wants(q), runs: @k:Nat -> X.Yes(X.listed(k)) -> X.Runs(k, q)) ->
-    Supply.Fits(q) -> F.Serves(F.loose, q, F.prints()):
-  fit => X.serves(F.loose, X.loose_milder(), q, want, fit, runs)
-
-def for_spread(+q: R.Request, +want: F.Wants(q), runs: @k:Nat -> X.Yes(X.listed(k)) -> X.Runs(k, q)) ->
-    Supply.Fits(q) -> F.Serves(F.spread, q, F.prints()):
-  fit => X.serves(F.spread, X.spread_milder(), q, want, fit, runs)
+def for_loose(+q: R.Request, runs: @k:Nat -> X.Yes(X.listed(k)) -> X.Runs(k, q)) ->
+    Y.Wants(q) -> Supply.Fits(q) -> F.Serves(F.loose, q, F.prints()):
+  +want => fit => X.serves(F.loose, X.loose_milder(), q, want, fit, runs)
