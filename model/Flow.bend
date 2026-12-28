@@ -304,20 +304,24 @@ def kappa_of(f: Maybe<&2, Info>) -> Nat:
 def InfoOk(f: Maybe<&2, Info>, c: M.Cell) -> Data:
   match f:
     case None{}:
-      Unit
+      Empty
     case Some{g}:
       M.Yes(clean(g, c))
 
 def info_at(infos: +List<Info>, i: Nat) -> Maybe<&2, Info>:
   List.get(&2, Info, infos, i)
 
-# Every cell that has an info is clean.
+# One info per cell, and every cell is clean.
 def Clean(infos: +List<Info>, cells: +List<M.Cell>) -> Data:
   match infos cells:
+    case Nil{} Nil{}:
+      Unit
+    case Nil{} Con{c, cs}:
+      Empty
+    case Con{f, fs} Nil{}:
+      Empty
     case Con{f, fs} Con{c, cs}:
       M.Both(M.Yes(clean(f, c)), Clean(fs, cs))
-    case _ _:
-      Unit
 
 # The potential of all cells but the one at hole.
 def pex(infos: +List<Info>, cells: +List<M.Cell>, hole: Maybe<&2, Nat>) -> Nat:
@@ -370,20 +374,15 @@ def MaybeOk(f: Maybe<&2, Info>, o: Maybe<&2, M.Cell>) -> Data:
     case Some{c}:
       InfoOk(f, c)
 
-def none_ok(o: Maybe<&2, M.Cell>) -> MaybeOk(None{}, o):
-  match o:
-    case None{}:
-      Unit{}
-    case Some{c}:
-      Unit{}
-
 def clean_get(infos: +List<Info>, cells: +List<M.Cell>, i: Nat, ok: Clean(infos, cells)) ->
     MaybeOk(info_at(infos, i), M.look(cells, i)):
   match infos cells i:
-    case Nil{} cs i:
-      none_ok(M.look(cs, i))
-    case Con{f, fs} Nil{} i:
+    case Nil{} Nil{} i:
       Unit{}
+    case Nil{} Con{c, cs} i:
+      match ok:
+    case Con{f, fs} Nil{} i:
+      match ok:
     case Con{f, fs} Con{c, cs} 0n:
       (x, rest) = ok
       x
@@ -394,10 +393,12 @@ def clean_get(infos: +List<Info>, cells: +List<M.Cell>, i: Nat, ok: Clean(infos,
 def clean_set(infos: +List<Info>, cells: +List<M.Cell>, i: Nat, -c: M.Cell, ok: Clean(infos, cells),
   new: InfoOk(info_at(infos, i), c)) -> Clean(infos, M.put(cells, i, c)):
   match infos cells i:
-    case Nil{} cs i:
+    case Nil{} Nil{} i:
       Unit{}
+    case Nil{} Con{h, cs} i:
+      match ok:
     case Con{f, fs} Nil{} i:
-      Unit{}
+      match ok:
     case Con{f, fs} Con{h, cs} 0n:
       (x, rest) = ok
       (new, rest)
@@ -584,11 +585,11 @@ def total_drop(+v: Nat, +hand: Nat, +px: Nat, +sold: Nat, +c: Nat, +b: Nat,
 
 # ---- Offers ----
 
-# Cell f takes the item, and counts it for at most v.
+# Cell f takes the item, and counts it for at most v. A missing cell takes nothing.
 def takes(f: Maybe<&2, Info>, +item: M.Item, +v: Nat) -> Bool:
   match f:
     case None{}:
-      False{}
+      True{}
     case Some{g}:
       match g:
         case Lane{+nc, +ns, o}:
@@ -742,7 +743,7 @@ def receive_ok(f: Maybe<&2, Info>, +c: M.Cell, +side: Bool, +item: M.Item, +v: N
   +tk: M.Yes(takes(f, item, v))) -> Got(f, c, v, M.receive(c, side, item)):
   match f:
     case None{}:
-      Empty.absurd(Got(None{}, c, v, M.receive(c, side, item)), M.clash(tk))
+      Empty.absurd(Got(None{}, c, v, M.receive(c, side, item)), ok)
     case Some{g}:
       receive_info(g, c, side, item, v, ok, tk)
 
@@ -1496,7 +1497,7 @@ def update_ok(part: Maybe<&2, M.Part>, f: Maybe<&2, Info>, +c: M.Cell, +fire: Bo
     Mid(infos, f, i, e, b1, b2, M.update(part, c, fire, w)):
   match part f:
     case None{} None{}:
-      (Unit{}, h)
+      mid_no(infos, None{}, i, e, b1, b2, M.Moved{c, w}, ok)
     case None{} Some{+g}:
       mid_no(infos, Some{g}, i, e, b1, b2, M.Moved{c, w}, M.clash(st))
     case Some{+q} None{}:
@@ -1844,3 +1845,249 @@ def tick_paid(+m: P.Plant, s: P.State, +infos: +List<Info>, +snd: M.Yes(sound(in
                 M.right(sites_ok(infos, infos, parts), feeds_ok(infos, feeds), snd),
                 (cl, (Rep.le_refl(Nat.add(pex(infos, cells, None{}), cnt(infos, order))),
                   Rep.le_refl(cnt(infos, order)))))))
+
+# ---- Many ticks ----
+
+def Inv(+infos: +List<Info>, x: P.Live) -> Data:
+  match x:
+    case P.Live{m, s}:
+      M.Both(M.Yes(sound(infos, m)), Clean(infos, cells_of(s)))
+
+def lpot(+infos: +List<Info>, x: P.Live) -> Nat:
+  match x:
+    case P.Live{m, s}:
+      pot(infos, s)
+
+def lawake(+infos: +List<Info>, x: P.Live) -> Nat:
+  match x:
+    case P.Live{m, s}:
+      awake(infos, s)
+
+def Stepped(+infos: +List<Info>, +p0: Nat, +a0: Nat, +y: P.Live, +o: Nat) -> Data:
+  M.Both(Inv(infos, y), M.Both(I.covers(Nat.add(lpot(infos, y), Nat.mul(o, 40n)), Nat.add(p0, a0)),
+    I.covers(lawake(infos, y), a0)))
+
+def after_stepped(+m: P.Plant, r: P.After, +infos: +List<Info>, +p0: Nat, +a0: Nat, snd: M.Yes(sound(infos, m)),
+  pd: Paid(infos, p0, a0, r)) -> Stepped(infos, p0, a0, P.after(m, r), sold_of(r)):
+  match r:
+    case P.After{s, report}:
+      (cl, more) = pd
+      ((snd, cl), more)
+
+def step_live(+m: P.Plant, +s: P.State, +infos: +List<Info>, +snd: M.Yes(sound(infos, m)),
+  cl: Clean(infos, cells_of(s))) ->
+    Stepped(infos, pot(infos, s), awake(infos, s), P.step(P.Live{m, s}), P.silicon(P.Live{m, s})):
+  after_stepped(m, P.tick(m, s), infos, pot(infos, s), awake(infos, s), snd, tick_paid(m, s, infos, snd, cl))
+
+def step_stepped(x: P.Live, +infos: +List<Info>, inv: Inv(infos, x)) ->
+    Stepped(infos, lpot(infos, x), lawake(infos, x), P.step(x), P.silicon(x)):
+  match x:
+    case P.Live{+m, +s}:
+      (snd, cl) = inv
+      step_live(m, s, infos, snd, cl)
+
+def made_sum(+o: Nat, +m2: Nat, +p2: Nat, +a2: Nat, +p0: Nat, +a0: Nat, +k: Nat,
+  c1: I.covers(Nat.add(p2, Nat.mul(o, 40n)), Nat.add(p0, a0)), +c2: I.covers(a2, a0),
+  ih: I.covers(Nat.mul(m2, 40n), Nat.add(p2, Nat.mul(k, a2)))) ->
+    I.covers(Nat.mul(Nat.add(o, m2), 40n), Nat.add(p0, Nat.add(a0, Nat.mul(k, a0)))):
+  %Equal.sym(Nat, Nat.mul(Nat.add(o, m2), 40n), Nat.add(Nat.mul(o, 40n), Nat.mul(m2, 40n)), A.add_mul(o, m2, 40n)) :
+    I.covers(_, Nat.add(p0, Nat.add(a0, Nat.mul(k, a0))))
+  %A.add_assoc(p0, a0, Nat.mul(k, a0)) : I.covers(Nat.add(Nat.mul(o, 40n), Nat.mul(m2, 40n)), _)
+  Rep.le_trans(Nat.add(Nat.mul(o, 40n), Nat.mul(m2, 40n)), Nat.add(Nat.add(p2, Nat.mul(o, 40n)), Nat.mul(k, a0)),
+    Nat.add(Nat.add(p0, a0), Nat.mul(k, a0)),
+    (%assoc_r(p2, Nat.mul(o, 40n), Nat.mul(k, a0)) : I.covers(Nat.add(Nat.mul(o, 40n), Nat.mul(m2, 40n)), _)
+     %A.add_left_comm(Nat.mul(o, 40n), p2, Nat.mul(k, a0)) : I.covers(Nat.add(Nat.mul(o, 40n), Nat.mul(m2, 40n)), _)
+     I.combine(Nat.mul(o, 40n), Nat.mul(o, 40n), Nat.mul(m2, 40n), Nat.add(p2, Nat.mul(k, a0)),
+       Rep.le_refl(Nat.mul(o, 40n)),
+       Rep.le_trans(Nat.mul(m2, 40n), Nat.add(p2, Nat.mul(k, a2)), Nat.add(p2, Nat.mul(k, a0)), ih,
+         I.combine(p2, p2, Nat.mul(k, a2), Nat.mul(k, a0), Rep.le_refl(p2), C.le_scale(k, a2, a0, c2))))),
+    I.combine(Nat.add(p2, Nat.mul(o, 40n)), Nat.add(p0, a0), Nat.mul(k, a0), Nat.mul(k, a0), c1,
+      Rep.le_refl(Nat.mul(k, a0))))
+
+def made_next(+k: Nat, +x: P.Live, +infos: +List<Info>,
+  sp: Stepped(infos, lpot(infos, x), lawake(infos, x), P.step(x), P.silicon(x)),
+  ih: Inv(infos, P.step(x)) -> I.covers(Nat.mul(C.made(~P.Live, ~P.step, ~P.silicon, k, P.step(x)), 40n),
+    Nat.add(lpot(infos, P.step(x)), Nat.mul(k, lawake(infos, P.step(x)))))) ->
+    I.covers(Nat.mul(Nat.add(P.silicon(x), C.made(~P.Live, ~P.step, ~P.silicon, k, P.step(x))), 40n),
+      Nat.add(lpot(infos, x), Nat.add(lawake(infos, x), Nat.mul(k, lawake(infos, x))))):
+  (inv2, r) = sp
+  (c1, c2) = r
+  made_sum(P.silicon(x), C.made(~P.Live, ~P.step, ~P.silicon, k, P.step(x)), lpot(infos, P.step(x)),
+    lawake(infos, P.step(x)), lpot(infos, x), lawake(infos, x), k, c1, c2, ih(inv2))
+
+# (d) Over any n ticks a plant with sound infos delivers at most one silicon
+# per 40 ticks and counted smelter, beyond what its potential held.
+def made_le(n: Nat, +x: P.Live, +infos: +List<Info>, inv: Inv(infos, x)) ->
+    I.covers(Nat.mul(C.made(~P.Live, ~P.step, ~P.silicon, n, x), 40n),
+      Nat.add(lpot(infos, x), Nat.mul(n, lawake(infos, x)))):
+  match n:
+    case 0n:
+      Unit{}
+    case 1n++k:
+      made_next(k, x, infos, step_stepped(x, infos, inv), iv => made_le(k, P.step(x), infos, iv))
+
+# ---- Rates ----
+
+def cancel(y: Nat, -t: Nat, -z: Nat, x: I.covers(Nat.add(y, t), Nat.add(y, z))) -> I.covers(t, z):
+  match y:
+    case 0n:
+      x
+    case 1n+p:
+      cancel(p, t, z, x)
+
+# If 40 num > den a, the claim fails by time t unless t <= 40 c.
+def rate_one(+num: Nat, +den: Nat, +a: Nat, +c: Nat, +t: Nat, +m: Nat,
+  h: I.covers(Nat.mul(num, t), Nat.add(Nat.mul(den, m), c)), g: I.covers(Nat.mul(m, 40n), Nat.mul(t, a)),
+  less: I.covers(1n+Nat.mul(den, a), Nat.mul(40n, num))) -> I.covers(t, Nat.mul(40n, c)):
+  cancel(Nat.mul(den, Nat.mul(t, a)), t, Nat.mul(40n, c),
+    (%A.add_comm(t, Nat.mul(den, Nat.mul(t, a))) :
+       I.covers(_, Nat.add(Nat.mul(den, Nat.mul(t, a)), Nat.mul(40n, c)))
+     Rep.le_trans(Nat.add(t, Nat.mul(den, Nat.mul(t, a))), Nat.mul(40n, Nat.mul(num, t)),
+       Nat.add(Nat.mul(den, Nat.mul(t, a)), Nat.mul(40n, c)),
+       (%Rate.mul_left(t, den, a) : I.covers(Nat.add(t, _), Nat.mul(40n, Nat.mul(num, t)))
+        %A.mul_succ(t, Nat.mul(den, a)) : I.covers(_, Nat.mul(40n, Nat.mul(num, t)))
+        %A.mul_comm(t, num) : I.covers(Nat.mul(t, 1n+Nat.mul(den, a)), Nat.mul(40n, _))
+        %Rate.mul_left(t, 40n, num) : I.covers(Nat.mul(t, 1n+Nat.mul(den, a)), _)
+        C.le_scale(t, 1n+Nat.mul(den, a), Nat.mul(40n, num), less)),
+       Rep.le_trans(Nat.mul(40n, Nat.mul(num, t)), Nat.mul(40n, Nat.add(Nat.mul(den, m), c)),
+         Nat.add(Nat.mul(den, Nat.mul(t, a)), Nat.mul(40n, c)),
+         C.le_scale(40n, Nat.mul(num, t), Nat.add(Nat.mul(den, m), c), h),
+         (%Equal.sym(Nat, Nat.mul(40n, Nat.add(Nat.mul(den, m), c)),
+             Nat.add(Nat.mul(40n, Nat.mul(den, m)), Nat.mul(40n, c)), A.mul_add(40n, Nat.mul(den, m), c)) :
+            I.covers(_, Nat.add(Nat.mul(den, Nat.mul(t, a)), Nat.mul(40n, c)))
+          I.combine(Nat.mul(40n, Nat.mul(den, m)), Nat.mul(den, Nat.mul(t, a)), Nat.mul(40n, c), Nat.mul(40n, c),
+            (%Equal.sym(Nat, Nat.mul(40n, Nat.mul(den, m)), Nat.mul(den, Nat.mul(40n, m)),
+                Rate.mul_left(40n, den, m)) : I.covers(_, Nat.mul(den, Nat.mul(t, a)))
+             %Equal.sym(Nat, Nat.mul(40n, m), Nat.mul(m, 40n), A.mul_comm(40n, m)) :
+                I.covers(Nat.mul(den, _), Nat.mul(den, Nat.mul(t, a)))
+             C.le_scale(den, Nat.mul(m, 40n), Nat.mul(t, a), g)),
+            Rep.le_refl(Nat.mul(40n, c))))))))
+
+def rate_cap(+num: Nat, +den: Nat, +a: Nat, +c: Nat, +m: Nat,
+  h: I.covers(Nat.mul(num, 1n+Nat.mul(40n, c)), Nat.add(Nat.mul(den, m), c)),
+  g: I.covers(Nat.mul(m, 40n), Nat.mul(1n+Nat.mul(40n, c), a)),
+  ord: I.covers(Nat.mul(40n, num), Nat.mul(den, a)) | I.covers(1n+Nat.mul(den, a), Nat.mul(40n, num))) ->
+    I.covers(Nat.mul(40n, num), Nat.mul(den, a)):
+  match ord:
+    case Inl{x}:
+      x
+    case Inr{less}:
+      Empty.absurd(I.covers(Nat.mul(40n, num), Nat.mul(den, a)),
+        C.le_clash(Nat.mul(40n, c), rate_one(num, den, a, c, 1n+Nat.mul(40n, c), m, h, g, less)))
+
+# (e) A plant that starts with no potential and sustains num / den silicon a
+# tick has at least 40 num / den counted smelters awake at the start.
+def cap(+x: P.Live, +infos: +List<Info>, +num: Nat, +den: Nat, inv: Inv(infos, x),
+  z: {lpot(infos, x) == 0n : Nat}, s: C.sustained(~P.Live, ~P.step, ~P.silicon, num, den, x)) ->
+    I.covers(Nat.mul(40n, num), Nat.mul(den, lawake(infos, x))):
+  (+c, all) = s
+  rate_cap(num, den, lawake(infos, x), c, C.made(~P.Live, ~P.step, ~P.silicon, 1n+Nat.mul(40n, c), x),
+    all(1n+Nat.mul(40n, c)),
+    (%z : I.covers(Nat.mul(C.made(~P.Live, ~P.step, ~P.silicon, 1n+Nat.mul(40n, c), x), 40n),
+        Nat.add(_, Nat.mul(1n+Nat.mul(40n, c), lawake(infos, x))))
+     made_le(1n+Nat.mul(40n, c), x, infos, inv)),
+    C.le_order(Nat.mul(40n, num), Nat.mul(den, lawake(infos, x))))
+
+# ---- The start ----
+
+def none_zero(b: Bool) -> M.Yes(none_if(b, 0n)):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def FreshT(+g: Info, +q: M.Part) -> Data:
+  M.Both(M.Yes(clean(g, M.fresh(q))), {psi(g, M.fresh(q)) == 0n : Nat})
+
+def fresh_no(+g: Info, +q: M.Part, e: {False{} == True{} : Bool}) -> FreshT(g, q):
+  Empty.absurd(FreshT(g, q), M.clash(e))
+
+def core_zero(mine: Bool) -> {stock(mine, 0n, 0) == 0n : Nat}:
+  match mine:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# A fresh cell is clean and holds nothing.
+def fresh_one(+all: +List<Info>, g: Info, q: M.Part, s: M.Yes(part_ok(all, g, q))) -> FreshT(g, q):
+  match g q:
+    case Lane{+nc, +ns, +o} M.Track{+speed, +exit, +aligned}:
+      ({==}, {==})
+    case Lane{+nc, +ns, +o} M.Oven{+powered, +gain, +full, +outs}:
+      fresh_no(Lane{nc, ns, o}, M.Oven{powered, gain, full, outs}, s)
+    case Lane{+nc, +ns, +o} M.Fixed{}:
+      fresh_no(Lane{nc, ns, o}, M.Fixed{}, s)
+    case Core{+nc, +ns, +live, +mine} M.Track{+speed, +exit, +aligned}:
+      fresh_no(Core{nc, ns, live, mine}, M.Track{speed, exit, aligned}, s)
+    case Core{+nc, +ns, +live, +mine} M.Oven{+powered, +gain, +full, +outs}:
+      (M.joined(none_if(nc, 0n), none_if(ns, 0n) && (none_if(Bool.not(live), 0n) && True{}), none_zero(nc),
+          M.joined(none_if(ns, 0n), none_if(Bool.not(live), 0n) && True{}, none_zero(ns),
+            M.joined(none_if(Bool.not(live), 0n), True{}, none_zero(Bool.not(live)), {==}))),
+        core_zero(mine))
+    case Core{+nc, +ns, +live, +mine} M.Fixed{}:
+      fresh_no(Core{nc, ns, live, mine}, M.Fixed{}, s)
+    case Rest{} M.Track{+speed, +exit, +aligned}:
+      fresh_no(Rest{}, M.Track{speed, exit, aligned}, s)
+    case Rest{} M.Oven{+powered, +gain, +full, +outs}:
+      fresh_no(Rest{}, M.Oven{powered, gain, full, outs}, s)
+    case Rest{} M.Fixed{}:
+      ({==}, {==})
+
+def FreshAll(+infos: +List<Info>, +parts: +List<M.Part>) -> Data:
+  M.Both(Clean(infos, M.fresh_all(parts)), {pex(infos, M.fresh_all(parts), None{}) == 0n : Nat})
+
+def fresh_con(+g: Info, +gs: +List<Info>, +q: M.Part, +qs: +List<M.Part>, one: FreshT(g, q), more: FreshAll(gs, qs)) ->
+    FreshAll(g <> gs, q <> qs):
+  (a, b) = one
+  (c, d) = more
+  ((a, c),
+    (%Equal.sym(Nat, psi(g, M.fresh(q)), 0n, b) :
+       {Nat.add(_, pex(gs, M.fresh_all(qs), None{})) == 0n : Nat}
+     d))
+
+def fresh_all(+all: +List<Info>, infos: +List<Info>, parts: +List<M.Part>,
+  +s: M.Yes(sites_ok(all, infos, parts))) ->
+    FreshAll(infos, parts):
+  match infos parts:
+    case Nil{} Nil{}:
+      (Unit{}, {==})
+    case Nil{} Con{+q, +qs}:
+      Empty.absurd(FreshAll(Nil{}, q <> qs), M.clash(s))
+    case Con{+g, +gs} Nil{}:
+      Empty.absurd(FreshAll(g <> gs, Nil{}), M.clash(s))
+    case Con{+g, +gs} Con{+q, +qs}:
+      fresh_con(g, gs, q, qs, fresh_one(all, g, q, M.left(part_ok(all, g, q), sites_ok(all, gs, qs), s)),
+        fresh_all(all, gs, qs, M.right(part_ok(all, g, q), sites_ok(all, gs, qs), s)))
+
+def BootT(+infos: +List<Info>, +x: P.Live) -> Data:
+  M.Both(Inv(infos, x), {lpot(infos, x) == 0n : Nat})
+
+def boot_pair(+parts: +List<M.Part>, +feeds: +List<P.Feed>, +d: P.Design, +infos: +List<Info>,
+  snd: M.Yes(sound(infos, P.Plant{parts, feeds})), fa: FreshAll(infos, parts)) ->
+    BootT(infos, P.boot(P.Plant{parts, feeds}, d)):
+  (cl, z) = fa
+  ((snd, cl), z)
+
+def boot_ok(m: P.Plant, +d: P.Design, +infos: +List<Info>, +snd: M.Yes(sound(infos, m))) ->
+    BootT(infos, P.boot(m, d)):
+  match m:
+    case P.Plant{+parts, +feeds}:
+      boot_pair(parts, feeds, d, infos, snd,
+        fresh_all(infos, infos, parts, M.left(sites_ok(infos, infos, parts), feeds_ok(infos, feeds), snd)))
+
+def enough_boot(+x: P.Live, +infos: +List<Info>, +num: Nat, +den: Nat, bt: BootT(infos, x),
+  s: C.sustained(~P.Live, ~P.step, ~P.silicon, num, den, x)) ->
+    I.covers(Nat.mul(40n, num), Nat.mul(den, lawake(infos, x))):
+  (inv, z) = bt
+  cap(x, infos, num, den, inv, z, s)
+
+# (d, e) for a job: n copies that deliver the wanted rate have, per copy,
+# 40 num <= den n a, where num / den is the wanted rate per tick and a counts
+# the counted smelters in the start order.
+def enough(+j: P.Job, +n: Nat, +infos: +List<Info>, +num: Nat, +den: Nat,
+  +snd: M.Yes(sound(infos, P.compile(j))),
+  s: C.sustained(~P.Live, ~P.step, ~P.silicon, num, den, P.init(j))) ->
+    I.covers(Nat.mul(40n, num), Nat.mul(den, lawake(infos, P.init(j)))):
+  enough_boot(P.init(j), infos, num, den, boot_ok(P.compile(j), P.design_of(j), infos, snd), s)
