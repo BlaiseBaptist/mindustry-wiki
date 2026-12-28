@@ -425,7 +425,7 @@ def core_run(u, m, p, g, one, all, two, q, pu, want, fit):
 def lower(+p: Tb.Print, +a: R.Rate, +b: R.Rate, +le: R.Le(a, b), h: KeepUp(p, b)) -> KeepUp(p, a):
   +r => +some => +top => h(r, some, R.trans(r, a, b, top, le))
 
-def some_units(k: Nat, ok: M.Yes(Tb.listed(k))) -> M.Yes(Nat.is_lt(0n, Nat.mul(k, 10n))):
+def some_units(k: Nat, ok: M.Yes(Tb.listed(k))) -> M.Yes(Nat.is_lt(0n, Nat.mul(k, 30n))):
   match k:
     case 0n:
       ok
@@ -447,9 +447,9 @@ law good_run:
   Tb.RunsOf(k, p, q)
 
 def good_run(k, p, g, one, all, two, q, ok, want, fit):
-  core_run(Nat.mul(k, 10n), k, p, Tb.core_of(k, p, g),
-    lower(p, Tb.rate(Nat.mul(k, 10n)), Tb.most(k), Tb.full_rate(k), one),
-    lower(p, Tb.rate(Nat.mul(k, 10n)), Tb.most(k), Tb.full_rate(k), all), two, q, some_units(k, ok), want, fit)
+  core_run(Nat.mul(k, 30n), k, p, Tb.core_of(k, p, g),
+    lower(p, Tb.rate(Nat.mul(k, 30n)), Tb.most(k), Tb.full_rate(k), one),
+    lower(p, Tb.rate(Nat.mul(k, 30n)), Tb.most(k), Tb.full_rate(k), all), two, q, some_units(k, ok), want, fit)
 
 # ---- The same, with the claim asked for once ----
 
@@ -513,9 +513,6 @@ def ports_8() -> TwoPorts(Tb.chosen(8n)):
 def ports_9() -> TwoPorts(Tb.chosen(9n)):
   ({==}, c => s => {==})
 
-def ports_10() -> TwoPorts(Tb.chosen(10n)):
-  ({==}, c => s => {==})
-
 def ports_11() -> TwoPorts(Tb.chosen(11n)):
   ({==}, c => s => {==})
 
@@ -542,7 +539,7 @@ def ports(k: Nat, +ok: M.Yes(Tb.listed(k))) -> TwoPorts(Tb.chosen(k)):
     case 9n:
       ports_9()
     case 10n:
-      ports_10()
+      Empty.absurd(TwoPorts(Tb.chosen(10n)), A.false_true(ok))
     case 11n:
       ports_11()
     case 12n+r:

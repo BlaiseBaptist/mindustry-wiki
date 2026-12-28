@@ -447,9 +447,10 @@ this repo's docs added nothing.
 Floor: 4k smelter tiles, two inlets, one outlet, one node. "Best" is the smallest I
 have run. JSON: `k<k>-<w>x<h>.json` in `tests/fixtures/banks/tricks`, except
 `../4x2.json` for k = 1, `k2-2x6-cost127.json` for k = 2, `k3-6x3-cost185.json` for
-k = 3 and `k4-6x4-cost277.json` for k = 4. The 10x5 for k = 9 is
-not filed there yet, as its drift runs are unfinished; the filed print is
-`k9-9x6.json` (54 tiles, cost 990).
+k = 3 and `k4-6x4-cost277.json` for k = 4. The 10x5 for k = 9 is tested, not
+proved: five of its 14 long runs (supply +2 % and +5 % direct; +2 %, +5 % and +20 % by
+belt) did not finish. The 10x6 of cost 994 is `k10-10x6-cost994.json`, a candidate not
+checked here; its drawing is not below, which shows the older 10x6 of cost 999.
 
 | k | Best | Tiles | Cost | Floor 4k + 4 | Tricks (2.x) |
 | ---: | --- | ---: | ---: | ---: | --- |
@@ -462,7 +463,12 @@ not filed there yet, as its drift runs are unfinished; the filed print is
 | 7 | 8x5 | 40 | 667 | 32 | 1, 2, 3, 4a, 4b, 6 |
 | 8 | 9x5 | 45 | 804 | 36 | 1, 2, 3, 4a, 6 |
 | 9 | 10x5 | 50 | 870 | 40 | 1, 2, 3, 4a, 6 |
-| 10 | 10x6 | 60 | 999 | 44 | 1, 2, 3, 4a, 6 |
+| 10 | 10x6 (candidate) | 60 | 994 | 44 | not checked here |
+
+The 10x6 of cost 999 (`k10-10x6.json`) is in doubt and not in model/Table.bend: in long
+runs its pauses come back for ever. For up to 7.95 silicon a second there is an 8x4 of 32 tiles and six
+smelters, `k6-8x4-eight.json` (cost 497). At exactly 8.0 long runs fall behind without
+end. `k6-8x4-eight-top.json` fails when its tiles are placed in reverse.
 
 ```
 k = 1        k = 2    k = 3          k = 4          k = 5

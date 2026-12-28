@@ -609,7 +609,7 @@ def run_copies(own_rates: AllKeepUp(), all_rates: AllKeepUp(), +w: R.Rate, +cb: 
       offered7(r, M.share(cb, j), M.share(sb, j), rs, cap_coal(r, top), cap_sand(r, top), ok))))
 
 def run_many(own_rates: AllKeepUp(), all_rates: AllKeepUp(), +w: R.Rate, +cb: R.Rate, +sb: R.Rate, n: Nat,
-  +want: Y.Wants(R.Request{w, cb, sb}), +afford: H.Affords(R.Request{w, cb, sb}), +enough: Tb.Covers(R.Request{w, cb, sb}, Nat.mul(n, 70n))) ->
+  +want: Y.Wants(R.Request{w, cb, sb}), +afford: H.Affords(R.Request{w, cb, sb}), +enough: Tb.Covers(R.Request{w, cb, sb}, Nat.mul(n, 210n))) ->
     L.runs(L.Filed{}, R.Request{w, cb, sb}, Tb.design(7n, R.Request{w, cb, sb}, n), n) &
       L.keeps(L.Filed{}, R.Request{w, cb, sb}, Tb.design(7n, R.Request{w, cb, sb}, n), n):
   match n:
@@ -620,7 +620,7 @@ def run_many(own_rates: AllKeepUp(), all_rates: AllKeepUp(), +w: R.Rate, +cb: R.
       %Equal.sym(Nat, Nat.sub(1n+j, 1n), j, Tb.pred_of(j)) :
         L.runs(L.Filed{}, R.Request{w, cb, sb}, print7(M.share(w, _), R.scale(2n, M.share(w, _))), 1n+j) &
           L.keeps(L.Filed{}, R.Request{w, cb, sb}, print7(M.share(w, _), R.scale(2n, M.share(w, _))), 1n+j)
-      run_copies(own_rates, all_rates, w, cb, sb, j, want, afford, R.trans(M.share(w, j), Tb.rate(70n), Tb.most(7n), Tb.capped_rate(w, cb, sb, j, 70n, enough), {==}))
+      run_copies(own_rates, all_rates, w, cb, sb, j, want, afford, R.trans(M.share(w, j), Tb.rate(210n), Tb.most(7n), Tb.capped_rate(w, cb, sb, j, 210n, enough), {==}))
 
 def seven_runs(own_rates, all_rates, q, want, fit):
   match q:

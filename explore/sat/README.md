@@ -1,3 +1,7 @@
+> **Warning: `ends` in `small/src/main.rs` is wrong.** It forgets that an open tile may become a bridge linked to an end, so the
+> filter can drop good prints. The repair is `ends` in `explore/search-lim9/small/src/bin/lim.rs` on branch `claude/bend-search-lim9`
+> (commit 4d89ff7). The exclusions below count only where another program repeats them.
+
 # SAT search for minimum-area silicon prints (port rules P1-P7)
 
 An independent check on the exhaustive search: for each box w x h (w <= h;

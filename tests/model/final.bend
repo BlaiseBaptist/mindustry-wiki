@@ -121,10 +121,10 @@ def area_8() -> {F.area(D.p_k8_9x5()) == 45n : Nat}:
 def ports_8() -> {Pf.ports_differ(D.p_k8_9x5()) == True{} : Bool}:
   {==}
 
-def area_9() -> {F.area(D.p_k9_9x6()) == 54n : Nat}:
+def area_9() -> {F.area(D.p_k9_10x5()) == 50n : Nat}:
   {==}
 
-def ports_9() -> {Pf.ports_differ(D.p_k9_9x6()) == False{} : Bool}:
+def ports_9() -> {Pf.ports_differ(D.p_k9_10x5()) == True{} : Bool}:
   {==}
 
 def area_10() -> {F.area(D.p_k10_10x6()) == 60n : Nat}:
@@ -202,154 +202,160 @@ def two_needs() -> {F.needed(F.ask(5n, 1n, R.Rate{6n, 1n}, R.Rate{12n, 1n})) == 
 #
 # Grade{certain, units of the chosen print's largest rate, its area and copies,
 # the lowest possible area and copies}, for full requests of 1 to 10 smelters:
-# ten units (F.units) are a smelter.
+# thirty units (F.units) are a smelter.
 
-def searched_1() -> {F.grade(~F.searched, X.prints(), 10n) ==
-    F.Grade{True{}, 10n, F.Plan{X.area_at(1n), 1n}, F.Plan{8n, 1n}} : F.Grade}:
+def searched_1() -> {F.grade(~F.searched, X.prints(), 30n) ==
+    F.Grade{True{}, 30n, F.Plan{X.area_at(1n), 1n}, F.Plan{8n, 1n}} : F.Grade}:
   {==}
 
-def counted_1() -> {F.grade(~F.counted, X.prints(), 10n) ==
-    F.Grade{True{}, 10n, F.Plan{X.area_at(1n), 1n}, F.Plan{8n, 1n}} : F.Grade}:
+def counted_1() -> {F.grade(~F.counted, X.prints(), 30n) ==
+    F.Grade{True{}, 30n, F.Plan{X.area_at(1n), 1n}, F.Plan{8n, 1n}} : F.Grade}:
   {==}
 
-def searched_2() -> {F.grade(~F.searched, X.prints(), 20n) ==
-    F.Grade{True{}, 20n, F.Plan{X.area_at(2n), 1n}, F.Plan{12n, 1n}} : F.Grade}:
+def searched_2() -> {F.grade(~F.searched, X.prints(), 60n) ==
+    F.Grade{True{}, 60n, F.Plan{X.area_at(2n), 1n}, F.Plan{12n, 1n}} : F.Grade}:
   {==}
 
-def counted_2() -> {F.grade(~F.counted, X.prints(), 20n) ==
-    F.Grade{True{}, 20n, F.Plan{X.area_at(2n), 1n}, F.Plan{12n, 1n}} : F.Grade}:
+def counted_2() -> {F.grade(~F.counted, X.prints(), 60n) ==
+    F.Grade{True{}, 60n, F.Plan{X.area_at(2n), 1n}, F.Plan{12n, 1n}} : F.Grade}:
   {==}
 
-def searched_3() -> {F.grade(~F.searched, X.prints(), 30n) ==
-    F.Grade{True{}, 30n, F.Plan{X.area_at(3n), 1n}, F.Plan{18n, 1n}} : F.Grade}:
+def searched_3() -> {F.grade(~F.searched, X.prints(), 90n) ==
+    F.Grade{True{}, 90n, F.Plan{X.area_at(3n), 1n}, F.Plan{18n, 1n}} : F.Grade}:
   {==}
 
-def counted_3() -> {F.grade(~F.counted, X.prints(), 30n) ==
-    F.Grade{False{}, 30n, F.Plan{X.area_at(3n), 1n}, F.Plan{16n, 1n}} : F.Grade}:
+def counted_3() -> {F.grade(~F.counted, X.prints(), 90n) ==
+    F.Grade{False{}, 90n, F.Plan{X.area_at(3n), 1n}, F.Plan{16n, 1n}} : F.Grade}:
   {==}
 
-def searched_4() -> {F.grade(~F.searched, X.prints(), 40n) ==
-    F.Grade{True{}, 40n, F.Plan{X.area_at(4n), 1n}, F.Plan{24n, 1n}} : F.Grade}:
+def searched_4() -> {F.grade(~F.searched, X.prints(), 120n) ==
+    F.Grade{True{}, 120n, F.Plan{X.area_at(4n), 1n}, F.Plan{24n, 1n}} : F.Grade}:
   {==}
 
-def counted_4() -> {F.grade(~F.counted, X.prints(), 40n) ==
-    F.Grade{False{}, 40n, F.Plan{X.area_at(4n), 1n}, F.Plan{20n, 1n}} : F.Grade}:
+def counted_4() -> {F.grade(~F.counted, X.prints(), 120n) ==
+    F.Grade{False{}, 120n, F.Plan{X.area_at(4n), 1n}, F.Plan{20n, 1n}} : F.Grade}:
   {==}
 
-def searched_5() -> {F.grade(~F.searched, X.prints(), 50n) ==
-    F.Grade{True{}, 50n, F.Plan{X.area_at(5n), 1n}, F.Plan{28n, 1n}} : F.Grade}:
+def searched_5() -> {F.grade(~F.searched, X.prints(), 150n) ==
+    F.Grade{True{}, 150n, F.Plan{X.area_at(5n), 1n}, F.Plan{28n, 1n}} : F.Grade}:
   {==}
 
-def counted_5() -> {F.grade(~F.counted, X.prints(), 50n) ==
-    F.Grade{False{}, 50n, F.Plan{X.area_at(5n), 1n}, F.Plan{24n, 1n}} : F.Grade}:
+def counted_5() -> {F.grade(~F.counted, X.prints(), 150n) ==
+    F.Grade{False{}, 150n, F.Plan{X.area_at(5n), 1n}, F.Plan{24n, 1n}} : F.Grade}:
   {==}
 
-def searched_6() -> {F.grade(~F.searched, X.prints(), 60n) ==
-    F.Grade{False{}, 60n, F.Plan{X.area_at(6n), 1n}, F.Plan{32n, 1n}} : F.Grade}:
+def searched_6() -> {F.grade(~F.searched, X.prints(), 180n) ==
+    F.Grade{False{}, 180n, F.Plan{X.area_at(6n), 1n}, F.Plan{32n, 1n}} : F.Grade}:
   {==}
 
-def counted_6() -> {F.grade(~F.counted, X.prints(), 60n) ==
-    F.Grade{False{}, 60n, F.Plan{X.area_at(6n), 1n}, F.Plan{28n, 1n}} : F.Grade}:
+def counted_6() -> {F.grade(~F.counted, X.prints(), 180n) ==
+    F.Grade{False{}, 180n, F.Plan{X.area_at(6n), 1n}, F.Plan{28n, 1n}} : F.Grade}:
   {==}
 
-def searched_7() -> {F.grade(~F.searched, X.prints(), 70n) ==
-    F.Grade{True{}, 70n, F.Plan{X.area_at(7n), 1n}, F.Plan{40n, 1n}} : F.Grade}:
+def searched_7() -> {F.grade(~F.searched, X.prints(), 210n) ==
+    F.Grade{True{}, 210n, F.Plan{X.area_at(7n), 1n}, F.Plan{40n, 1n}} : F.Grade}:
   {==}
 
-def counted_7() -> {F.grade(~F.counted, X.prints(), 70n) ==
-    F.Grade{False{}, 70n, F.Plan{X.area_at(7n), 1n}, F.Plan{32n, 1n}} : F.Grade}:
+def counted_7() -> {F.grade(~F.counted, X.prints(), 210n) ==
+    F.Grade{False{}, 210n, F.Plan{X.area_at(7n), 1n}, F.Plan{32n, 1n}} : F.Grade}:
   {==}
 
-def searched_8() -> {F.grade(~F.searched, X.prints(), 80n) ==
-    F.Grade{False{}, 80n, F.Plan{X.area_at(8n), 1n}, F.Plan{42n, 1n}} : F.Grade}:
+def searched_8() -> {F.grade(~F.searched, X.prints(), 240n) ==
+    F.Grade{False{}, 240n, F.Plan{X.area_at(8n), 1n}, F.Plan{42n, 1n}} : F.Grade}:
   {==}
 
-def counted_8() -> {F.grade(~F.counted, X.prints(), 80n) ==
-    F.Grade{False{}, 80n, F.Plan{X.area_at(8n), 1n}, F.Plan{36n, 1n}} : F.Grade}:
+def counted_8() -> {F.grade(~F.counted, X.prints(), 240n) ==
+    F.Grade{False{}, 240n, F.Plan{X.area_at(8n), 1n}, F.Plan{36n, 1n}} : F.Grade}:
   {==}
 
-def searched_9() -> {F.grade(~F.searched, X.prints(), 90n) ==
-    F.Grade{False{}, 90n, F.Plan{X.area_at(9n), 1n}, F.Plan{40n, 1n}} : F.Grade}:
+def searched_9() -> {F.grade(~F.searched, X.prints(), 270n) ==
+    F.Grade{False{}, 270n, F.Plan{X.area_at(9n), 1n}, F.Plan{40n, 1n}} : F.Grade}:
   {==}
 
-def counted_9() -> {F.grade(~F.counted, X.prints(), 90n) ==
-    F.Grade{False{}, 90n, F.Plan{X.area_at(9n), 1n}, F.Plan{40n, 1n}} : F.Grade}:
+def counted_9() -> {F.grade(~F.counted, X.prints(), 270n) ==
+    F.Grade{False{}, 270n, F.Plan{X.area_at(9n), 1n}, F.Plan{40n, 1n}} : F.Grade}:
   {==}
 
-def searched_10() -> {F.grade(~F.searched, X.prints(), 100n) ==
-    F.Grade{False{}, 100n, F.Plan{X.area_at(10n), 1n}, F.Plan{44n, 1n}} : F.Grade}:
+def searched_10() -> {F.grade(~F.searched, X.prints(), 300n) ==
+    F.Grade{False{}, 150n, F.Plan{X.area_at(5n), 2n}, F.Plan{44n, 1n}} : F.Grade}:
   {==}
 
-def counted_10() -> {F.grade(~F.counted, X.prints(), 100n) ==
-    F.Grade{False{}, 100n, F.Plan{X.area_at(10n), 1n}, F.Plan{44n, 1n}} : F.Grade}:
+def counted_10() -> {F.grade(~F.counted, X.prints(), 300n) ==
+    F.Grade{False{}, 150n, F.Plan{X.area_at(5n), 2n}, F.Plan{44n, 1n}} : F.Grade}:
   {==}
 
 # Law.works as it stands: the main theorem's limit, and what it was before 7 and
 # 11 were ruled out.
-def tight_1() -> {F.grade(~F.tight, X.prints(), 10n) ==
-    F.Grade{True{}, 10n, F.Plan{X.area_at(1n), 1n}, F.Plan{8n, 1n}} : F.Grade}:
+def tight_1() -> {F.grade(~F.tight, X.prints(), 30n) ==
+    F.Grade{True{}, 30n, F.Plan{X.area_at(1n), 1n}, F.Plan{8n, 1n}} : F.Grade}:
   {==}
 
-def tight_2() -> {F.grade(~F.tight, X.prints(), 20n) ==
-    F.Grade{True{}, 20n, F.Plan{X.area_at(2n), 1n}, F.Plan{12n, 1n}} : F.Grade}:
+def tight_2() -> {F.grade(~F.tight, X.prints(), 60n) ==
+    F.Grade{True{}, 60n, F.Plan{X.area_at(2n), 1n}, F.Plan{12n, 1n}} : F.Grade}:
   {==}
 
-def tight_3() -> {F.grade(~F.tight, X.prints(), 30n) ==
-    F.Grade{False{}, 30n, F.Plan{X.area_at(3n), 1n}, F.Plan{15n, 1n}} : F.Grade}:
+def tight_3() -> {F.grade(~F.tight, X.prints(), 90n) ==
+    F.Grade{False{}, 90n, F.Plan{X.area_at(3n), 1n}, F.Plan{15n, 1n}} : F.Grade}:
   {==}
 
-def tight_4() -> {F.grade(~F.tight, X.prints(), 40n) ==
-    F.Grade{False{}, 40n, F.Plan{X.area_at(4n), 1n}, F.Plan{19n, 1n}} : F.Grade}:
+def tight_4() -> {F.grade(~F.tight, X.prints(), 120n) ==
+    F.Grade{False{}, 120n, F.Plan{X.area_at(4n), 1n}, F.Plan{19n, 1n}} : F.Grade}:
   {==}
 
-def tight_5() -> {F.grade(~F.tight, X.prints(), 50n) ==
-    F.Grade{False{}, 50n, F.Plan{X.area_at(5n), 1n}, F.Plan{23n, 1n}} : F.Grade}:
+def tight_5() -> {F.grade(~F.tight, X.prints(), 150n) ==
+    F.Grade{False{}, 150n, F.Plan{X.area_at(5n), 1n}, F.Plan{23n, 1n}} : F.Grade}:
   {==}
 
-def tight_6() -> {F.grade(~F.tight, X.prints(), 60n) ==
-    F.Grade{False{}, 60n, F.Plan{X.area_at(6n), 1n}, F.Plan{27n, 1n}} : F.Grade}:
+def tight_6() -> {F.grade(~F.tight, X.prints(), 180n) ==
+    F.Grade{False{}, 180n, F.Plan{X.area_at(6n), 1n}, F.Plan{27n, 1n}} : F.Grade}:
   {==}
 
-def tight_7() -> {F.grade(~F.tight, X.prints(), 70n) ==
-    F.Grade{False{}, 70n, F.Plan{X.area_at(7n), 1n}, F.Plan{31n, 1n}} : F.Grade}:
+def tight_7() -> {F.grade(~F.tight, X.prints(), 210n) ==
+    F.Grade{False{}, 210n, F.Plan{X.area_at(7n), 1n}, F.Plan{31n, 1n}} : F.Grade}:
   {==}
 
-def tight_8() -> {F.grade(~F.tight, X.prints(), 80n) ==
-    F.Grade{False{}, 80n, F.Plan{X.area_at(8n), 1n}, F.Plan{35n, 1n}} : F.Grade}:
+def tight_8() -> {F.grade(~F.tight, X.prints(), 240n) ==
+    F.Grade{False{}, 240n, F.Plan{X.area_at(8n), 1n}, F.Plan{35n, 1n}} : F.Grade}:
   {==}
 
-def tight_9() -> {F.grade(~F.tight, X.prints(), 90n) ==
-    F.Grade{False{}, 90n, F.Plan{X.area_at(9n), 1n}, F.Plan{39n, 1n}} : F.Grade}:
+def tight_9() -> {F.grade(~F.tight, X.prints(), 270n) ==
+    F.Grade{False{}, 270n, F.Plan{X.area_at(9n), 1n}, F.Plan{39n, 1n}} : F.Grade}:
   {==}
 
-def tight_10() -> {F.grade(~F.tight, X.prints(), 100n) ==
-    F.Grade{False{}, 100n, F.Plan{X.area_at(10n), 1n}, F.Plan{43n, 1n}} : F.Grade}:
+def tight_10() -> {F.grade(~F.tight, X.prints(), 300n) ==
+    F.Grade{False{}, 150n, F.Plan{X.area_at(5n), 2n}, F.Plan{43n, 1n}} : F.Grade}:
   {==}
 
-def shared_1() -> {F.grade(~F.shared, X.prints(), 10n) ==
-    F.Grade{False{}, 10n, F.Plan{X.area_at(1n), 1n}, F.Plan{7n, 1n}} : F.Grade}:
+def shared_1() -> {F.grade(~F.shared, X.prints(), 30n) ==
+    F.Grade{False{}, 30n, F.Plan{X.area_at(1n), 1n}, F.Plan{7n, 1n}} : F.Grade}:
   {==}
 
-# Between full steps: just above five smelters the 8x4 of 53 units is taken, in
-# one copy up to 53 units (7.95 a second) and in two up to 106 (15.9).
-def step_51() -> {F.grade(~F.tight, X.prints(), 51n) == F.Grade{False{}, 53n, F.Plan{X.area_at(11n), 1n}, F.Plan{27n, 1n}} : F.Grade}:
+# Between full steps: just above five smelters the 8x4 of 159 units is taken, in
+# one copy up to 159 units (7.95 a second) and in two up to 318 (15.9).
+def step_151() -> {F.grade(~F.tight, X.prints(), 151n) == F.Grade{False{}, 159n, F.Plan{X.area_at(11n), 1n}, F.Plan{27n, 1n}} : F.Grade}:
   {==}
 
-def step_53() -> {F.grade(~F.tight, X.prints(), 53n) == F.Grade{False{}, 53n, F.Plan{X.area_at(11n), 1n}, F.Plan{27n, 1n}} : F.Grade}:
+def step_159() -> {F.grade(~F.tight, X.prints(), 159n) == F.Grade{False{}, 159n, F.Plan{X.area_at(11n), 1n}, F.Plan{27n, 1n}} : F.Grade}:
   {==}
 
-def step_54() -> {F.grade(~F.tight, X.prints(), 54n) == F.Grade{False{}, 60n, F.Plan{X.area_at(6n), 1n}, F.Plan{27n, 1n}} : F.Grade}:
+def step_160() -> {F.grade(~F.tight, X.prints(), 160n) == F.Grade{False{}, 180n, F.Plan{X.area_at(6n), 1n}, F.Plan{27n, 1n}} : F.Grade}:
   {==}
 
-def step_106() -> {F.grade(~F.tight, X.prints(), 106n) == F.Grade{False{}, 53n, F.Plan{X.area_at(11n), 2n}, F.Plan{47n, 1n}} : F.Grade}:
+def step_318() -> {F.grade(~F.tight, X.prints(), 318n) == F.Grade{False{}, 159n, F.Plan{X.area_at(11n), 2n}, F.Plan{47n, 1n}} : F.Grade}:
   {==}
 
-def step_107() -> {F.grade(~F.tight, X.prints(), 107n) == F.Grade{False{}, 60n, F.Plan{X.area_at(6n), 2n}, F.Plan{47n, 1n}} : F.Grade}:
+def step_319() -> {F.grade(~F.tight, X.prints(), 319n) == F.Grade{False{}, 180n, F.Plan{X.area_at(6n), 2n}, F.Plan{47n, 1n}} : F.Grade}:
   {==}
 
-# 7.95 a second is 53 units, and 8 is more.
-def units_53() -> {F.units(R.Request{R.Rate{159n, 19n}, R.Rate{159n, 19n}, R.Rate{318n, 19n}}) == 53n : Nat}:
+# 7.95 a second is 159 units, 8 is 160, and the units round up.
+def units_159() -> {F.units(R.Request{R.Rate{159n, 19n}, R.Rate{159n, 19n}, R.Rate{318n, 19n}}) == 159n : Nat}:
   {==}
 
-def units_54() -> {F.units(R.Request{R.Rate{8n, 0n}, R.Rate{8n, 0n}, R.Rate{16n, 0n}}) == 54n : Nat}:
+def units_160() -> {F.units(R.Request{R.Rate{8n, 0n}, R.Rate{8n, 0n}, R.Rate{16n, 0n}}) == 160n : Nat}:
+  {==}
+
+def units_up() -> {F.units(R.Request{R.Rate{1n, 0n}, R.Rate{1n, 0n}, R.Rate{2n, 0n}}) == 20n : Nat}:
+  {==}
+
+def units_third() -> {F.units(R.Request{R.Rate{1n, 2n}, R.Rate{1n, 0n}, R.Rate{2n, 0n}}) == 7n : Nat}:
   {==}

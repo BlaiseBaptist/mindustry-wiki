@@ -1,0 +1,25 @@
+{
+  "name": "k5-7x4-cost440-1",
+  "tiles": [
+    {"block":"silicon-smelter","x":1,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":5,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":3,"y":1,"rot":0},
+    {"block":"silicon-smelter","x":0,"y":2,"rot":0},
+    {"block":"silicon-smelter","x":5,"y":2,"rot":0},
+    {"block":"unloader","x":3,"y":0,"rot":0},
+    {"block":"inverted-sorter","x":4,"y":0,"rot":0,"item":"silicon"},
+    {"block":"conveyor","x":0,"y":1,"rot":2},
+    {"block":"unloader","x":2,"y":2,"rot":0},
+    {"block":"phase-conveyor","x":2,"y":3,"rot":0},
+    {"block":"inverted-sorter","x":3,"y":3,"rot":0,"item":"silicon"},
+    {"block":"overflow-gate","x":4,"y":3,"rot":0},
+    {"block":"power-node","x":0,"y":0,"rot":0,"links":[[5,0],[3,1],[0,2],[5,2]]},
+    {"block":"titanium-conveyor","x":4,"y":-1,"rot":3,"outside":true},
+    {"block":"titanium-conveyor","x":-1,"y":1,"rot":2,"outside":true},
+    {"block":"titanium-conveyor","x":3,"y":4,"rot":1,"outside":true}
+  ],
+  "inlets": [{"item": "coal", "x": 4, "y": 3, "from": "north", "rate": 7.5}, {"item": "sand", "x": 2, "y": 3, "from": "north", "rate": 15}],
+  "outlets": [{"x": 4, "y": -1, "side": "south"}, {"x": -1, "y": 1, "side": "west"}, {"x": 3, "y": 4, "side": "north"}],
+  "nodes": [[0, 0]],
+  "want": 7.5
+}

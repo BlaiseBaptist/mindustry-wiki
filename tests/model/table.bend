@@ -41,10 +41,7 @@ def filed_7(+q: R.Request, +n: Nat) -> {X.design(7n, q, n) == rated(Filed.p_k7_8
 def filed_8(+q: R.Request, +n: Nat) -> {X.design(8n, q, n) == rated(Filed.p_k8_9x5(), q, n) : B.Design}:
   {==}
 
-def filed_9(+q: R.Request, +n: Nat) -> {X.design(9n, q, n) == rated(Filed.p_k9_9x6(), q, n) : B.Design}:
-  {==}
-
-def filed_10(+q: R.Request, +n: Nat) -> {X.design(10n, q, n) == rated(Filed.p_k10_10x6(), q, n) : B.Design}:
+def filed_9(+q: R.Request, +n: Nat) -> {X.design(9n, q, n) == rated(Filed.p_k9_10x5(), q, n) : B.Design}:
   {==}
 
 # 7 silicon a second with 8 coal and 14 sand: two copies of the print for 3.
@@ -70,9 +67,15 @@ def dry_not() -> {L.legal(X.design(3n, seven(), 2n),
     M.split(R.Request{R.Rate{7n, 0n}, R.Rate{8n, 0n}, R.Rate{13n, 0n}}, 1n)) == False{} : Bool}:
   {==}
 
-# The full 15 a second on the print for 10.
-def ten_full() -> X.Yes(L.legal(X.design(10n, R.Request{R.Rate{15n, 0n}, R.Rate{15n, 0n}, R.Rate{30n, 0n}}, 1n),
-    M.split(R.Request{R.Rate{15n, 0n}, R.Rate{15n, 0n}, R.Rate{30n, 0n}}, 0n))):
+def filed_11(+q: R.Request, +n: Nat) -> {X.design(11n, q, n) == rated(Filed.p_k6_8x4_eight(), q, n) : B.Design}:
+  {==}
+
+# 15 a second, ten smelters' worth: no print of its own, so two of the 7x4.
+def ten_full() -> X.Yes(L.legal(X.design(5n, R.Request{R.Rate{15n, 0n}, R.Rate{15n, 0n}, R.Rate{30n, 0n}}, 2n),
+    M.split(R.Request{R.Rate{15n, 0n}, R.Rate{15n, 0n}, R.Rate{30n, 0n}}, 1n))):
+  {==}
+
+def none_for_ten() -> {X.listed(10n) == False{} : Bool}:
   {==}
 
 # Nothing wanted: this design, like any other, is not legal.
@@ -108,6 +111,6 @@ def twice_low() -> R.Request:
 def twice_copies() -> {X.copies(11n, twice_low()) == 2n : Nat}:
   {==}
 
-# Its coal inlet and an outlet are one block.
-def low_shares() -> {X.ports_apart(X.base_of(X.chosen(11n))) == False{} : Bool}:
+# Its ports are on different blocks.
+def low_shares() -> {X.ports_apart(X.base_of(X.chosen(11n))) == True{} : Bool}:
   {==}

@@ -1,6 +1,6 @@
 {
  "name": "k10 10x6",
- "status": "full speed in v160.9: exact supply, both +50%, coal x3, sand x1.8, each also with tiles reversed; neighbour orders not checked here yet",
+ "status": "doubtful, see bend-tricks c9d2f94 (pauses keep coming back at exact supply and at coal x3 in its sim2 drift, 1e9 ticks); our confirmation run did not finish. Before that: full speed in v160.9: exact supply, both +50%, coal x3, sand x1.8, each also with tiles reversed; neighbour orders not checked here yet",
  "print": {
   "x": 9,
   "y": 9,

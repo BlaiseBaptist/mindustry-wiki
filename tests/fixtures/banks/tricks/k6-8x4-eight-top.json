@@ -1,0 +1,155 @@
+{
+ "name": "k6 8x4 eight top",
+ "status": "fails when the tiles are placed in reverse: in v160.9 reversed gives, of 8.0/s, 7.83 at exact supply, 7.00 at +2%, 7.25 with coal at the inlet maximum, 7.50 with sand at maximum and 7.00 with both (30-minute runs). With tiles as listed all five are full speed, and requests of 7.51, 7.6, 7.8/s and 7.51 at +2% are served (reversed not run for the requests). sim2 drift, all 14,155,776 neighbour orders, 1e10 ticks: 7.99978 to 8.0/s direct at exact supply, 8.0 direct at +2% and by belt at exact supply. Not finished: by belt at +2%, both at maximum direct and by belt. Not run: the other drift settings",
+ "print": {
+  "width": 8,
+  "height": 4,
+  "area": 32,
+  "cost": 548
+ },
+ "tiles": [
+  {
+   "block": "power-node",
+   "x": 7,
+   "y": 0,
+   "rot": 0,
+   "links": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     6,
+     2
+    ]
+   ]
+  },
+  {
+   "block": "overflow-gate",
+   "x": 5,
+   "y": 3,
+   "rot": 0
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 2,
+   "y": 3,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 5,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 2,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 7,
+   "y": 1,
+   "rot": 0,
+   "item": "silicon"
+  },
+  {
+   "block": "sorter",
+   "x": 2,
+   "y": 1,
+   "rot": 0,
+   "item": "silicon"
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 2,
+   "y": 0,
+   "rot": 3
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 6,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 3,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 5,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 3,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 5,
+   "y": 3,
+   "from": "north",
+   "rate": 8
+  },
+  {
+   "item": "sand",
+   "x": 2,
+   "y": 3,
+   "from": "north",
+   "rate": 16
+  }
+ ],
+ "outlets": [
+  {
+   "x": 2,
+   "y": 0,
+   "side": "south"
+  },
+  {
+   "x": 7,
+   "y": 1,
+   "side": "east"
+  }
+ ],
+ "nodes": [
+  [
+   7,
+   0
+  ]
+ ],
+ "want": 8
+}

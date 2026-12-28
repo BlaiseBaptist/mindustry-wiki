@@ -128,7 +128,7 @@ def main() -> IO(Unit):
     show("p_k6_7x5", K.p_k6_7x5())
     show("p_k7_8x5", K.p_k7_8x5())
     show("p_k8_9x5", K.p_k8_9x5())
-    show("p_k9_9x6", K.p_k9_9x6())
+    show("p_k9_10x5", K.p_k9_10x5())
     show("p_k10_10x6", K.p_k10_10x6())
     show("p_k2_cost126", K.p_k2_cost126())
     show("p_k2_cost127", K.p_k2_cost127())

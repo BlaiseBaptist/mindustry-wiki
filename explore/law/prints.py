@@ -61,7 +61,7 @@ for f in ['tests/fixtures/banks/4x2.json'] + sorted(glob.glob('tests/fixtures/ba
     if not os.path.exists(f): continue
     d = json.load(open(f)); name = 'p_' + os.path.basename(f)[:-5].replace('-', '_')
     p = print_only(d); k = sum(t['block'] == 'silicon-smelter' for t in p['tiles'])
-    w = Fraction(3 * k, 2); prints.append((name, k, p))
+    w = Fraction(str(d.get('want', Fraction(3 * k, 2)))); prints.append((name, w, p))
     print(F.design(name, p))
     rich = name == 'p_joined'
     want = 'False' if rich else 'True'
@@ -114,9 +114,9 @@ def too_much() -> {L.offers(p_k2_cost126(), [R.Rate{5n, 0n}], p_k2_cost126_ask()
 ''')
 TICKS = int(os.environ.get('TICKS', 3600)); only = os.environ.get('ONLY', '').split()
 print('def main() -> IO(Unit):\n  do IO<Unit>:')
-for name, k, p in prints:
+for name, w, p in prints:
     if only and name not in only: continue
-    use = [Fraction(3 * k, 2) * (2 if i['item'] == 'sand' else 1) for i in p['inlets']]
+    use = [w * (2 if i['item'] == 'sand' else 1) for i in p['inlets']]
     n = {it: sum(i['item'] == it for i in p['inlets']) for it in ('coal', 'sand')}
     use = [u / n[i['item']] for u, i in zip(use, p['inlets'])]
     top = [Fraction(carry(p, i)) for i in p['inlets']]
@@ -127,4 +127,4 @@ for name, k, p in prints:
              'sand-max': [u if c else t for u, t, c in zip(use, top, coal)], 'both-max': top}
     for c, rs in cases.items():
         for t in ('Nominal', 'Float'):
-            print(f'    show("{name} {c} {t} want {TICKS * k // 40}", {name}(), [{", ".join(map(rate, rs))}], {name}_ask(), M.{t}{{}}, {TICKS}n)')
+            print(f'    show("{name} {c} {t} want {TICKS * w // 60}", {name}(), [{", ".join(map(rate, rs))}], {name}_ask(), M.{t}{{}}, {TICKS}n)')

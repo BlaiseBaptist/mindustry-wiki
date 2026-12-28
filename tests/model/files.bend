@@ -51,7 +51,7 @@ def fit_k7_8x5() -> fit(D.p_k7_8x5()):
 def fit_k8_9x5() -> fit(D.p_k8_9x5()):
   {==}
 
-def fit_k9_9x6() -> fit(D.p_k9_9x6()):
+def fit_k9_10x5() -> fit(D.p_k9_10x5()):
   {==}
 
 def fit_k10_10x6() -> fit(D.p_k10_10x6()):

@@ -1,0 +1,47 @@
+# git blob (first 12 digits) | accepted, unconfirmed, sampled or rejected | why | serves rates above this (default: 1.5 (k - 1))
+# accepted: ALL of these passed: sim2 drift for every neighbour order and counter start at the 30 supplies of results/supply-range.txt,
+#   direct and by belt; three rates in results/rates.txt (every order); the real game (v160.9) at full request.
+# sampled: counts in the table, but at least one of these is missing. unconfirmed: counts only with --unconfirmed.
+# A file that isn't listed is not used.
+e9508518d8e2 | accepted | k=1; game: tests/model-banks.mjs
+c5cba1c758ca | accepted | k=2; game: note in the file
+9559a21fa7a9 | accepted | k=2; game: note in the file
+d04201ad6dd7 | sampled | k=3; all orders, no game run noted
+c85905cece8e | accepted | k=3; game: note in the file
+425110d69088 | sampled | k=3; drift at five supplies (bend-blocks) and game; not run at the 30 here
+add47f9c6fa7 | accepted | k=4; game: note in the file
+42a57dfef165 | accepted | k=5, cost 442; game: note in the file
+f1e78ce42997 | sampled | k=5; drift on bend-sat2, no game
+8476d4a3c7e3 | sampled | k=6; game; drift at ten settings by the note in the file; the 30 here only in 100 random orders each
+d6da6624a3c7 | sampled | k=7; the same
+61ad7aeed8f8 | sampled | k=8, game, 4000 random orders a supply
+4eaf9a302a5f | sampled | k=9, game, random orders
+8deffa167b73 | sampled | k=9, game, 1000 random orders a supply
+6da1e7c8f7f0 | sampled | k=9, game, 4000 random orders a supply, every order at exact supply
+d94f0bb27e33 | rejected | k=10; withdrawn by bend-tricks: loses 0.1 % for ever in some orders at exact supply and coal x3 (sim2 drift)
+27ea0186a56e | unconfirmed | up to 7.95/s, bend-small; sim2 in every order with Nominal timing (results/rates.txt), Float in samples; drift and the game to come
+8712666c1ae1 | accepted | k=2, cost 127; game: the same design is 43bcec100eed of bend-blocks
+a01558462a70 | accepted | k=3, cost 185; game: the same design is 4ad97c063f50 of bend-crossed
+224461554bff | accepted | k=4, cost 277; game: the same design is f41451ff4277 of bend-crossed
+ed70495007dc | sampled | k=5, cost 440 (bend-tricks); all orders at the 30 supplies here; game run only by the report of bend-tricks, the file says untested
+a671b52aa9f0 | sampled | k=6, cost 502 (bend-tricks)
+5270be8d7311 | sampled | k=8, cost 802 (bend-tricks)
+0f4da2df40c2 | sampled | k=9, cost 868 (bend-tricks)
+6076ce465434 | unconfirmed | k=40, 20x12 (bend-search-plane); a few orders in results/rates.txt, no drift, no game | 45
+2049dffa033a | unconfirmed | k=80, 20x24 (bend-search-plane), not run here
+24d6773066b0 | unconfirmed | k=480, 120x24 (bend-search-plane), not run here
+ac066b14022d | rejected | k=16, 12x8 (bend-search-mid16, interim): 19.9/s of 22.55/s at exact supply here, 3 random orders
+61c97088e6d7 | rejected | k=19, 20x6 (bend-search-mid16, interim): short in 14 of 14 orders by that report; sim2 refuses its outside here
+50889f9186ee | rejected | k=10; the same design
+0a9c63feb919 | rejected | k=10; the same design
+c56c6250b05d | unconfirmed | up to 8/s, bend-small: 7 supplies, 40 random orders each (Float), 3000 orders (Nominal); no drift, no game
+bd599339e32e | unconfirmed | the same, cost 548
+02a965760c70 | sampled | k=10, 10x6 (bend-pattern2): random orders at 5 supplies, full request only; game; no drift. It replaces the withdrawn 10x6
+51a051d83e1a | rejected | 23x5 strip modules of bend-search-strip: by its results/module-tests.txt some orders keep losing at 30/s (29.5 to 29.6); lower requests never run
+60e3ed71f2f1 | rejected | 23x5 strip modules of bend-search-strip: by its results/module-tests.txt some orders keep losing at 30/s (29.5 to 29.6); lower requests never run
+42a5dd759641 | rejected | 23x5 strip modules of bend-search-strip: by its results/module-tests.txt some orders keep losing at 30/s (29.5 to 29.6); lower requests never run
+1cff120ba205 | rejected | 23x5 strip modules of bend-search-strip: by its results/module-tests.txt some orders keep losing at 30/s (29.5 to 29.6); lower requests never run
+bbf1d569d52a | rejected | 23x5 strip modules of bend-search-strip: by its results/module-tests.txt some orders keep losing at 30/s (29.5 to 29.6); lower requests never run
+3ec315923fcc | rejected | 23x5 strip modules of bend-search-strip: by its results/module-tests.txt some orders keep losing at 30/s (29.5 to 29.6); lower requests never run
+a792d721c9d8 | rejected | 23x5 strip modules of bend-search-strip: by its results/module-tests.txt some orders keep losing at 30/s (29.5 to 29.6); lower requests never run
+1dbd88363ce8 | rejected | 23x5 strip modules of bend-search-strip: by its results/module-tests.txt some orders keep losing at 30/s (29.5 to 29.6); lower requests never run

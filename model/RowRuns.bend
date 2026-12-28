@@ -32,12 +32,12 @@ def steady_as(-x: B.Live, -y: B.Live, -u: B.Live, -v: B.Live, -r: R.Rate, e: {x 
   %f : H.Steady(x, _, r)
   h
 
-def two_keeps() -> K.KeepUp(Tb.chosen(2n), Tb.rate(20n)):
+def two_keeps() -> K.KeepUp(Tb.chosen(2n), Tb.rate(60n)):
   +r => +some => +le => +c => +s => +h => +l =>
     steady_as(Two.start_at(c, s, M.Nominal{}, l), Two.start_at(c, s, M.Float{}, l),
       K.begin(Tb.chosen(2n), c, s, M.Nominal{}, l), K.begin(Tb.chosen(2n), c, s, M.Float{}, l), r,
       same_two(c, s, M.Nominal{}, l), same_two(c, s, M.Float{}, l),
-      keeps_two(r, R.trans(r, Tb.rate(20n), Tb.most(2n), le, {==}), c, s, enough(Tb.base_of(Tb.chosen(2n)), r, c, s, h), l))
+      keeps_two(r, R.trans(r, Tb.rate(60n), Tb.most(2n), le, {==}), c, s, enough(Tb.base_of(Tb.chosen(2n)), r, c, s, h), l))
 
 law runs_two:
   for +q: R.Request

@@ -518,7 +518,7 @@ def every_against(+d: B.Design, +q: R.Request, -p: Nat, -s: Nat, -j: Nat, -a: Na
     every(q, d, 1n, want, {==}, needs, works)), no)
 
 # The form in use is about q alone. At this rate it asks for the 8x4's own area.
-def k6_8x4_units() -> {F.units(k6_8x4_ask()) == 53n : Nat}:
+def k6_8x4_units() -> {F.units(k6_8x4_ask()) == 159n : Nat}:
   {==}
 
 def k6_8x4_area() -> {F.area(k6_8x4()) == X.area_at(11n) : Nat}:

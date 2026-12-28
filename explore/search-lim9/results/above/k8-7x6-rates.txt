@@ -1,0 +1,75 @@
+lim rate prints/k8-7x6-N.json 16 60 10.51 10.6 10.75 10.9 11 (first N = 6, then N = 1)
+== 6
+asked 10.51: 240 runs of 60 min, 5 short, 0 leak; least rate 10.4983, largest backlog 100 items, grew by at most 21.0
+asked 10.6: 240 runs of 60 min, 2 short, 0 leak; least rate 10.5883, largest backlog 99 items, grew by at most 9.8
+asked 10.75: 240 runs of 60 min, 1 short, 0 leak; least rate 10.7411, largest backlog 100 items, grew by at most 14.8
+asked 10.9: 160 runs of 60 min, 2 short, 0 leak; least rate 10.8917, largest backlog 100 items, grew by at most 11.9
+asked 11: 80 runs of 60 min, 0 short, 0 leak; least rate 10.9889, largest backlog 102 items, grew by at most 3.0
+== 1
+asked 10.51: 240 runs of 60 min, 2 short, 0 leak; least rate 10.4961, largest backlog 99 items, grew by at most 9.5
+asked 10.6: 240 runs of 60 min, 3 short, 0 leak; least rate 10.5850, largest backlog 99 items, grew by at most 21.0
+asked 10.75: 240 runs of 60 min, 0 short, 0 leak; least rate 10.7394, largest backlog 100 items, grew by at most 3.0
+asked 10.9: 160 runs of 60 min, 0 short, 0 leak; least rate 10.8872, largest backlog 100 items, grew by at most 2.4
+asked 11: 80 runs of 60 min, 0 short, 0 leak; least rate 10.9856, largest backlog 102 items, grew by at most 2.0
+
+all survivors, lim rate ... 6 40 10.55 11 (stopped at number 31)
+1: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5283, largest backlog 98 items, grew by at most 1.4
+1: asked 11: 30 runs of 40 min, 0 short, 0 leak; least rate 10.9908, largest backlog 102 items, grew by at most 2.0
+2: asked 10.55: 90 runs of 40 min, 1 short, 0 leak; least rate 10.5283, largest backlog 98 items, grew by at most 9.0
+2: asked 11: 30 runs of 40 min, 0 short, 0 leak; least rate 10.9908, largest backlog 102 items, grew by at most 2.0
+3: asked 10.55: 90 runs of 40 min, 1 short, 0 leak; least rate 10.5283, largest backlog 98 items, grew by at most 9.0
+3: asked 11: 30 runs of 40 min, 0 short, 0 leak; least rate 10.9908, largest backlog 102 items, grew by at most 2.0
+4: asked 10.55: 90 runs of 40 min, 1 short, 0 leak; least rate 10.5275, largest backlog 100 items, grew by at most 9.0
+4: asked 11: 30 runs of 40 min, 0 short, 0 leak; least rate 10.9900, largest backlog 102 items, grew by at most 2.0
+5: asked 10.55: 90 runs of 40 min, 1 short, 0 leak; least rate 10.5283, largest backlog 99 items, grew by at most 9.0
+5: asked 11: 30 runs of 40 min, 0 short, 0 leak; least rate 10.9900, largest backlog 102 items, grew by at most 2.0
+6: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5425, largest backlog 99 items, grew by at most 1.0
+6: asked 11: 30 runs of 40 min, 0 short, 0 leak; least rate 10.9917, largest backlog 102 items, grew by at most 3.0
+7: asked 10.55: 90 runs of 40 min, 1 short, 0 leak; least rate 10.5425, largest backlog 99 items, grew by at most 9.0
+7: asked 11: 30 runs of 40 min, 0 short, 0 leak; least rate 10.9917, largest backlog 102 items, grew by at most 3.0
+8: asked 10.55: 90 runs of 40 min, 1 short, 0 leak; least rate 10.5425, largest backlog 99 items, grew by at most 9.0
+8: asked 11: 30 runs of 40 min, 0 short, 0 leak; least rate 10.9917, largest backlog 102 items, grew by at most 3.0
+9: asked 10.55: 90 runs of 40 min, 1 short, 0 leak; least rate 10.5425, largest backlog 99 items, grew by at most 8.9
+9: asked 11: 30 runs of 40 min, 0 short, 0 leak; least rate 10.9917, largest backlog 102 items, grew by at most 3.0
+10: asked 10.55: 90 runs of 40 min, 1 short, 0 leak; least rate 10.5425, largest backlog 99 items, grew by at most 8.9
+10: asked 11: 30 runs of 40 min, 0 short, 0 leak; least rate 10.9917, largest backlog 102 items, grew by at most 3.0
+11: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 102 items, grew by at most 1.9
+11: asked 11: 30 runs of 40 min, 16 short, 0 leak; least rate 10.9625, largest backlog 182 items, grew by at most 44.0
+12: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 102 items, grew by at most 1.3
+12: asked 11: 30 runs of 40 min, 16 short, 0 leak; least rate 10.9625, largest backlog 182 items, grew by at most 44.0
+13: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 102 items, grew by at most 1.3
+13: asked 11: 30 runs of 40 min, 16 short, 0 leak; least rate 10.9625, largest backlog 182 items, grew by at most 44.0
+14: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 103 items, grew by at most 1.3
+14: asked 11: 30 runs of 40 min, 15 short, 0 leak; least rate 10.9625, largest backlog 183 items, grew by at most 44.0
+16: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 102 items, grew by at most 1.3
+16: asked 11: 30 runs of 40 min, 13 short, 0 leak; least rate 10.9758, largest backlog 157 items, grew by at most 28.0
+17: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 102 items, grew by at most 1.3
+17: asked 11: 30 runs of 40 min, 13 short, 0 leak; least rate 10.9758, largest backlog 157 items, grew by at most 28.0
+18: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 102 items, grew by at most 1.3
+18: asked 11: 30 runs of 40 min, 13 short, 0 leak; least rate 10.9758, largest backlog 157 items, grew by at most 28.0
+19: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 103 items, grew by at most 1.6
+19: asked 11: 30 runs of 40 min, 15 short, 0 leak; least rate 10.9758, largest backlog 158 items, grew by at most 28.0
+20: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 102 items, grew by at most 1.5
+20: asked 11: 30 runs of 40 min, 14 short, 0 leak; least rate 10.9758, largest backlog 158 items, grew by at most 28.0
+21: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5483, largest backlog 65 items, grew by at most 1.8
+21: asked 11: 30 runs of 40 min, 3 short, 0 leak; least rate 10.9858, largest backlog 69 items, grew by at most 8.0
+22: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 65 items, grew by at most 1.8
+22: asked 11: 30 runs of 40 min, 3 short, 0 leak; least rate 10.9858, largest backlog 69 items, grew by at most 8.0
+23: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 65 items, grew by at most 1.8
+23: asked 11: 30 runs of 40 min, 3 short, 0 leak; least rate 10.9858, largest backlog 69 items, grew by at most 8.0
+24: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 66 items, grew by at most 1.8
+24: asked 11: 30 runs of 40 min, 3 short, 0 leak; least rate 10.9867, largest backlog 70 items, grew by at most 9.0
+25: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 66 items, grew by at most 1.8
+25: asked 11: 30 runs of 40 min, 3 short, 0 leak; least rate 10.9858, largest backlog 69 items, grew by at most 9.0
+26: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 65 items, grew by at most 1.4
+26: asked 11: 30 runs of 40 min, 1 short, 0 leak; least rate 10.9833, largest backlog 68 items, grew by at most 15.0
+27: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 65 items, grew by at most 1.4
+27: asked 11: 30 runs of 40 min, 1 short, 0 leak; least rate 10.9833, largest backlog 68 items, grew by at most 15.0
+28: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 65 items, grew by at most 1.4
+28: asked 11: 30 runs of 40 min, 1 short, 0 leak; least rate 10.9833, largest backlog 68 items, grew by at most 15.0
+29: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 66 items, grew by at most 1.2
+29: asked 11: 30 runs of 40 min, 1 short, 0 leak; least rate 10.9833, largest backlog 69 items, grew by at most 15.0
+30: asked 10.55: 90 runs of 40 min, 0 short, 0 leak; least rate 10.5475, largest backlog 66 items, grew by at most 1.5
+30: asked 11: 30 runs of 40 min, 1 short, 0 leak; least rate 10.9833, largest backlog 68 items, grew by at most 15.0
+31: asked 10.55: 90 runs of 40 min, 2 short, 0 leak; least rate 10.5375, largest backlog 65 items, grew by at most 15.5
+31: asked 11: 30 runs of 40 min, 29 short, 0 leak; least rate 10.9267, largest backlog 234 items, grew by at most 85.0

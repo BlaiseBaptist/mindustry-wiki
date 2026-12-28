@@ -1,0 +1,550 @@
+{
+ "name": "B: 20 smelters, 10x12, ports below",
+ "tiles": [
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 3,
+   "y": 4,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 3,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 6,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 8,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 1,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 4,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 5,
+   "y": 3,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 8,
+   "y": 3,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 8,
+   "y": 7,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 7,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 2,
+   "y": 6,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 5,
+   "y": 6,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 7,
+   "y": 5,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 6,
+   "y": 8,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 2,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 5,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 3,
+   "y": 8,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 8,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 2,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 3,
+   "y": 0,
+   "rot": 0,
+   "links": [
+    [
+     0,
+     0
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     7,
+     5
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     7,
+     4
+    ],
+    [
+     2,
+     5
+    ]
+   ]
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 4,
+   "y": 0,
+   "rot": 0,
+   "to": [
+    4,
+    3
+   ]
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 5,
+   "y": 0,
+   "rot": 0,
+   "to": [
+    5,
+    9
+   ]
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 6,
+   "y": 0,
+   "rot": 0,
+   "to": [
+    6,
+    5
+   ]
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 7,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 2,
+   "y": 1,
+   "rot": 0,
+   "to": [
+    2,
+    0
+   ]
+  },
+  {
+   "block": "power-node",
+   "x": 5,
+   "y": 1,
+   "rot": 0,
+   "links": [
+    [
+     3,
+     0
+    ],
+    [
+     7,
+     7
+    ]
+   ]
+  },
+  {
+   "block": "unloader",
+   "x": 0,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 5,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 8,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 9,
+   "y": 2,
+   "rot": 0,
+   "links": [
+    [
+     5,
+     1
+    ],
+    [
+     8,
+     7
+    ],
+    [
+     6,
+     8
+    ]
+   ]
+  },
+  {
+   "block": "power-node",
+   "x": 0,
+   "y": 3,
+   "rot": 0,
+   "links": [
+    [
+     3,
+     0
+    ],
+    [
+     0,
+     9
+    ],
+    [
+     2,
+     8
+    ],
+    [
+     2,
+     9
+    ]
+   ]
+  },
+  {
+   "block": "unloader",
+   "x": 3,
+   "y": 3,
+   "rot": 0
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 4,
+   "y": 3,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 7,
+   "y": 3,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 2,
+   "y": 4,
+   "rot": 0
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 7,
+   "y": 4,
+   "rot": 0,
+   "to": [
+    7,
+    0
+   ]
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 2,
+   "y": 5,
+   "rot": 0,
+   "to": [
+    2,
+    0
+   ]
+  },
+  {
+   "block": "unloader",
+   "x": 5,
+   "y": 5,
+   "rot": 0
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 6,
+   "y": 5,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 9,
+   "y": 5,
+   "rot": 0,
+   "item": "coal"
+  },
+  {
+   "block": "power-node",
+   "x": 0,
+   "y": 6,
+   "rot": 0,
+   "links": []
+  },
+  {
+   "block": "unloader",
+   "x": 1,
+   "y": 6,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 4,
+   "y": 6,
+   "rot": 0,
+   "links": [
+    [
+     9,
+     2
+    ],
+    [
+     0,
+     6
+    ],
+    [
+     8,
+     10
+    ],
+    [
+     7,
+     11
+    ]
+   ]
+  },
+  {
+   "block": "unloader",
+   "x": 9,
+   "y": 6,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 4,
+   "y": 7,
+   "rot": 0
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 7,
+   "y": 7,
+   "rot": 0,
+   "to": [
+    7,
+    0
+   ]
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 2,
+   "y": 8,
+   "rot": 0,
+   "to": [
+    2,
+    0
+   ]
+  },
+  {
+   "block": "unloader",
+   "x": 5,
+   "y": 8,
+   "rot": 0
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 2,
+   "y": 9,
+   "rot": 0,
+   "to": [
+    2,
+    0
+   ]
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 5,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 8,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 9,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 4,
+   "y": 10,
+   "rot": 0,
+   "links": [
+    [
+     0,
+     6
+    ]
+   ]
+  },
+  {
+   "block": "unloader",
+   "x": 7,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 0,
+   "y": 11,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "unloader",
+   "x": 1,
+   "y": 11,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 4,
+   "y": 11,
+   "rot": 0
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 7,
+   "y": 11,
+   "rot": 0,
+   "to": [
+    7,
+    0
+   ]
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 6,
+   "y": 0,
+   "from": "south",
+   "rate": 30
+  },
+  {
+   "item": "sand",
+   "x": 5,
+   "y": 0,
+   "from": "south",
+   "rate": 30
+  },
+  {
+   "item": "sand",
+   "x": 4,
+   "y": 0,
+   "from": "south",
+   "rate": 30
+  }
+ ],
+ "outlets": [
+  {
+   "x": 2,
+   "y": 0,
+   "side": "south"
+  },
+  {
+   "x": 7,
+   "y": 0,
+   "side": "south"
+  }
+ ],
+ "nodes": [
+  [
+   0,
+   3
+  ]
+ ],
+ "want": 30
+}

@@ -33,7 +33,7 @@ def seven_claim(a: Z.AllKeepUp()) -> K.KeepUp(Tb.chosen(7n), Tb.most(7n)):
       same7(c, s, M.Nominal{}, l), same7(c, s, M.Float{}, l), a(r, le, c, s, enough7(r, c, s, h), l))
 
 def seven_runs(a: Z.AllKeepUp(), b: Z.AllKeepUp(), +q: R.Request, +want: Y.Wants(q), fit: Supply.Fits(q)) -> Tb.Runs(7n, q):
-  K.row_run(7n, K.lower(Tb.chosen(7n), Tb.rate(70n), Tb.most(7n), {==}, seven_claim(a)), K.lower(Tb.chosen(7n), Tb.rate(70n), Tb.most(7n), {==}, seven_claim(b)), q, {==}, want, fit)
+  K.row_run(7n, K.lower(Tb.chosen(7n), Tb.rate(210n), Tb.most(7n), {==}, seven_claim(a)), K.lower(Tb.chosen(7n), Tb.rate(210n), Tb.most(7n), {==}, seven_claim(b)), q, {==}, want, fit)
 
 # ---- A smaller largest rate ----
 

@@ -1,0 +1,27 @@
+{
+  "name": "k8-7x6-1",
+  "tiles": [
+    {"block":"silicon-smelter","x":0,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":2,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":5,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":1,"y":2,"rot":0},
+    {"block":"silicon-smelter","x":4,"y":2,"rot":0},
+    {"block":"silicon-smelter","x":0,"y":4,"rot":0},
+    {"block":"silicon-smelter","x":2,"y":4,"rot":0},
+    {"block":"silicon-smelter","x":5,"y":4,"rot":0},
+    {"block":"sorter","x":4,"y":0,"rot":0,"item":"silicon"},
+    {"block":"unloader","x":4,"y":1,"rot":0},
+    {"block":"inverted-sorter","x":0,"y":2,"rot":0,"item":"silicon"},
+    {"block":"unloader","x":3,"y":2,"rot":0,"item":"sand"},
+    {"block":"phase-conveyor","x":6,"y":2,"rot":0},
+    {"block":"unloader","x":0,"y":3,"rot":0},
+    {"block":"unloader","x":3,"y":3,"rot":0},
+    {"block":"overflow-gate","x":6,"y":3,"rot":0},
+    {"block":"unloader","x":4,"y":5,"rot":0,"item":"silicon"},
+    {"block":"power-node","x":4,"y":4,"rot":0,"links":[[0,0],[2,0],[5,0],[1,2],[0,4]]}
+  ],
+  "inlets": [{"item":"coal","x":6,"y":3,"from":"east","rate":11}, {"item":"sand","x":6,"y":2,"from":"east","rate":22}],
+  "outlets": [{"x":4,"y":0,"side":"south"}, {"x":0,"y":2,"side":"west"}, {"x":4,"y":5,"side":"north"}],
+  "nodes": [[4,4]],
+  "want": 11
+}

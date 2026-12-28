@@ -232,6 +232,34 @@ def p_k5_7x4_ask() -> R.Request:
 def p_k5_7x4_legal() -> {L.legal(p_k5_7x4(), p_k5_7x4_ask()) == True{} : Bool}:
   {==}
 
+def p_k6_8x4_eight() -> B.Design:
+  B.Design{B.Layout{8n, 4n, [
+      B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 5n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 0n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 6n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Router{}, 2n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Overflow{}, 7n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 2n, 1n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Sorter{}, 7n, 1n, Game.East{}, Some{M.Coal{}}, None{}, []},
+      B.Tile{B.Unloader{}, 2n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 5n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 2n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 5n, 3n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}, Game.Link{3n, 0n}, Game.Link{5n, 0n}, Game.Link{0n, 2n}]}]},
+    [P.Inlet{7n, 0n, Game.South{}, M.Coal{}, R.Rate{8n, 0n}},
+     P.Inlet{2n, 3n, Game.North{}, M.Sand{}, R.Rate{16n, 0n}}],
+    [P.Outlet{2n, 0n, Game.South{}},
+     P.Outlet{7n, 1n, Game.East{}}],
+    [Game.Link{5n, 3n}]}
+
+def p_k6_8x4_eight_ask() -> R.Request:
+  R.Request{R.Rate{8n, 0n}, R.Rate{8n, 0n}, R.Rate{16n, 0n}}
+
+def p_k6_8x4_eight_legal() -> {L.legal(p_k6_8x4_eight(), p_k6_8x4_eight_ask()) == True{} : Bool}:
+  {==}
+
 def p_k6_7x5() -> B.Design:
   B.Design{B.Layout{7n, 5n, [
       B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
@@ -334,50 +362,44 @@ def p_k8_9x5_ask() -> R.Request:
 def p_k8_9x5_legal() -> {L.legal(p_k8_9x5(), p_k8_9x5_ask()) == True{} : Bool}:
   {==}
 
-def p_k9_9x6() -> B.Design:
-  B.Design{B.Layout{9n, 6n, [
+def p_k9_10x5() -> B.Design:
+  B.Design{B.Layout{10n, 5n, [
       B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Inverted{}, 2n, 0n, Game.East{}, Some{M.Silicon{}}, None{}, []},
-      B.Tile{B.Underflow{}, 3n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Phase{}, 4n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Node{}, 5n, 0n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}, Game.Link{7n, 0n}, Game.Link{2n, 1n}, Game.Link{7n, 2n}, Game.Link{0n, 3n}, Game.Link{2n, 3n}, Game.Link{4n, 4n}, Game.Link{6n, 4n}]},
-      B.Tile{B.Sorter{}, 6n, 0n, Game.East{}, Some{M.Silicon{}}, None{}, []},
-      B.Tile{B.Smelter{}, 7n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 2n, 1n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 4n, 1n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Unloader{}, 6n, 1n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Unloader{}, 0n, 2n, Game.East{}, Some{M.Coal{}}, None{}, []},
+      B.Tile{B.Overflow{}, 2n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 5n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 6n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 8n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Inverted{}, 9n, 0n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Node{}, 2n, 1n, Game.East{}, None{}, None{}, [Game.Link{6n, 0n}, Game.Link{8n, 1n}, Game.Link{6n, 2n}, Game.Link{0n, 3n}, Game.Link{4n, 3n}, Game.Link{8n, 3n}]},
+      B.Tile{B.Overflow{}, 5n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 8n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 0n, 2n, Game.East{}, Some{M.Silicon{}}, None{}, []},
       B.Tile{B.Unloader{}, 1n, 2n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Unloader{}, 6n, 2n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 7n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 2n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 4n, 2n, Game.East{}, Some{M.Coal{}}, None{}, []},
+      B.Tile{B.Unloader{}, 5n, 2n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Smelter{}, 6n, 2n, Game.East{}, None{}, None{}, []},
       B.Tile{B.Smelter{}, 0n, 3n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 2n, 3n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Unloader{}, 4n, 3n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Unloader{}, 5n, 3n, Game.East{}, Some{M.Sand{}}, None{}, []},
-      B.Tile{B.Overflow{}, 6n, 3n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 4n, 4n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 6n, 4n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Overflow{}, 8n, 4n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Unloader{}, 0n, 5n, Game.East{}, Some{M.Silicon{}}, None{}, []},
-      B.Tile{B.Phase{}, 1n, 5n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Inverted{}, 2n, 5n, Game.East{}, Some{M.Coal{}}, None{}, []},
-      B.Tile{B.Sorter{}, 3n, 5n, Game.East{}, Some{M.Sand{}}, None{}, []},
-      B.Tile{B.Inverted{}, 8n, 5n, Game.East{}, Some{M.Sand{}}, None{}, []}]},
-    [P.Inlet{4n, 0n, Game.South{}, M.Coal{}, R.Rate{27n, 1n}},
-     P.Inlet{1n, 5n, Game.North{}, M.Sand{}, R.Rate{27n, 0n}}],
-    [P.Outlet{2n, 0n, Game.South{}},
-     P.Outlet{6n, 0n, Game.South{}},
-     P.Outlet{2n, 5n, Game.North{}},
-     P.Outlet{0n, 5n, Game.West{}},
-     P.Outlet{3n, 5n, Game.North{}},
-     P.Outlet{8n, 5n, Game.North{}},
-     P.Outlet{0n, 5n, Game.North{}}],
-    [Game.Link{5n, 0n}]}
+      B.Tile{B.Smelter{}, 4n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 8n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 2n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 3n, 4n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Unloader{}, 6n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Inverted{}, 7n, 4n, Game.East{}, Some{M.Silicon{}}, None{}, []}]},
+    [P.Inlet{5n, 0n, Game.South{}, M.Coal{}, R.Rate{27n, 1n}},
+     P.Inlet{2n, 4n, Game.North{}, M.Sand{}, R.Rate{27n, 0n}}],
+    [P.Outlet{7n, 4n, Game.North{}},
+     P.Outlet{9n, 0n, Game.South{}},
+     P.Outlet{0n, 2n, Game.West{}},
+     P.Outlet{2n, 0n, Game.South{}},
+     P.Outlet{3n, 4n, Game.North{}}],
+    [Game.Link{2n, 1n}]}
 
-def p_k9_9x6_ask() -> R.Request:
+def p_k9_10x5_ask() -> R.Request:
   R.Request{R.Rate{27n, 1n}, R.Rate{27n, 1n}, R.Rate{27n, 0n}}
 
-def p_k9_9x6_legal() -> {L.legal(p_k9_9x6(), p_k9_9x6_ask()) == True{} : Bool}:
+def p_k9_10x5_legal() -> {L.legal(p_k9_10x5(), p_k9_10x5_ask()) == True{} : Bool}:
   {==}
 
 def p_k10_10x6() -> B.Design:
@@ -748,6 +770,18 @@ def main() -> IO(Unit):
     show("p_k5_7x4 sand-max Float want 450", p_k5_7x4(), [R.Rate{15n, 1n}, R.Rate{30n, 0n}], p_k5_7x4_ask(), M.Float{}, 3600n)
     show("p_k5_7x4 both-max Nominal want 450", p_k5_7x4(), [R.Rate{11n, 0n}, R.Rate{30n, 0n}], p_k5_7x4_ask(), M.Nominal{}, 3600n)
     show("p_k5_7x4 both-max Float want 450", p_k5_7x4(), [R.Rate{11n, 0n}, R.Rate{30n, 0n}], p_k5_7x4_ask(), M.Float{}, 3600n)
+    show("p_k6_8x4_eight x1 Nominal want 480", p_k6_8x4_eight(), [R.Rate{8n, 0n}, R.Rate{16n, 0n}], p_k6_8x4_eight_ask(), M.Nominal{}, 3600n)
+    show("p_k6_8x4_eight x1 Float want 480", p_k6_8x4_eight(), [R.Rate{8n, 0n}, R.Rate{16n, 0n}], p_k6_8x4_eight_ask(), M.Float{}, 3600n)
+    show("p_k6_8x4_eight x1.02 Nominal want 480", p_k6_8x4_eight(), [R.Rate{204n, 24n}, R.Rate{408n, 24n}], p_k6_8x4_eight_ask(), M.Nominal{}, 3600n)
+    show("p_k6_8x4_eight x1.02 Float want 480", p_k6_8x4_eight(), [R.Rate{204n, 24n}, R.Rate{408n, 24n}], p_k6_8x4_eight_ask(), M.Float{}, 3600n)
+    show("p_k6_8x4_eight x1.2 Nominal want 480", p_k6_8x4_eight(), [R.Rate{48n, 4n}, R.Rate{96n, 4n}], p_k6_8x4_eight_ask(), M.Nominal{}, 3600n)
+    show("p_k6_8x4_eight x1.2 Float want 480", p_k6_8x4_eight(), [R.Rate{48n, 4n}, R.Rate{96n, 4n}], p_k6_8x4_eight_ask(), M.Float{}, 3600n)
+    show("p_k6_8x4_eight coal-max Nominal want 480", p_k6_8x4_eight(), [R.Rate{11n, 0n}, R.Rate{16n, 0n}], p_k6_8x4_eight_ask(), M.Nominal{}, 3600n)
+    show("p_k6_8x4_eight coal-max Float want 480", p_k6_8x4_eight(), [R.Rate{11n, 0n}, R.Rate{16n, 0n}], p_k6_8x4_eight_ask(), M.Float{}, 3600n)
+    show("p_k6_8x4_eight sand-max Nominal want 480", p_k6_8x4_eight(), [R.Rate{8n, 0n}, R.Rate{30n, 0n}], p_k6_8x4_eight_ask(), M.Nominal{}, 3600n)
+    show("p_k6_8x4_eight sand-max Float want 480", p_k6_8x4_eight(), [R.Rate{8n, 0n}, R.Rate{30n, 0n}], p_k6_8x4_eight_ask(), M.Float{}, 3600n)
+    show("p_k6_8x4_eight both-max Nominal want 480", p_k6_8x4_eight(), [R.Rate{11n, 0n}, R.Rate{30n, 0n}], p_k6_8x4_eight_ask(), M.Nominal{}, 3600n)
+    show("p_k6_8x4_eight both-max Float want 480", p_k6_8x4_eight(), [R.Rate{11n, 0n}, R.Rate{30n, 0n}], p_k6_8x4_eight_ask(), M.Float{}, 3600n)
     show("p_k6_7x5 x1 Nominal want 540", p_k6_7x5(), [R.Rate{9n, 0n}, R.Rate{18n, 0n}], p_k6_7x5_ask(), M.Nominal{}, 3600n)
     show("p_k6_7x5 x1 Float want 540", p_k6_7x5(), [R.Rate{9n, 0n}, R.Rate{18n, 0n}], p_k6_7x5_ask(), M.Float{}, 3600n)
     show("p_k6_7x5 x1.02 Nominal want 540", p_k6_7x5(), [R.Rate{459n, 49n}, R.Rate{459n, 24n}], p_k6_7x5_ask(), M.Nominal{}, 3600n)
@@ -784,18 +818,18 @@ def main() -> IO(Unit):
     show("p_k8_9x5 sand-max Float want 720", p_k8_9x5(), [R.Rate{12n, 0n}, R.Rate{30n, 0n}], p_k8_9x5_ask(), M.Float{}, 3600n)
     show("p_k8_9x5 both-max Nominal want 720", p_k8_9x5(), [R.Rate{30n, 0n}, R.Rate{30n, 0n}], p_k8_9x5_ask(), M.Nominal{}, 3600n)
     show("p_k8_9x5 both-max Float want 720", p_k8_9x5(), [R.Rate{30n, 0n}, R.Rate{30n, 0n}], p_k8_9x5_ask(), M.Float{}, 3600n)
-    show("p_k9_9x6 x1 Nominal want 810", p_k9_9x6(), [R.Rate{27n, 1n}, R.Rate{27n, 0n}], p_k9_9x6_ask(), M.Nominal{}, 3600n)
-    show("p_k9_9x6 x1 Float want 810", p_k9_9x6(), [R.Rate{27n, 1n}, R.Rate{27n, 0n}], p_k9_9x6_ask(), M.Float{}, 3600n)
-    show("p_k9_9x6 x1.02 Nominal want 810", p_k9_9x6(), [R.Rate{1377n, 99n}, R.Rate{1377n, 49n}], p_k9_9x6_ask(), M.Nominal{}, 3600n)
-    show("p_k9_9x6 x1.02 Float want 810", p_k9_9x6(), [R.Rate{1377n, 99n}, R.Rate{1377n, 49n}], p_k9_9x6_ask(), M.Float{}, 3600n)
-    show("p_k9_9x6 x1.2 Nominal want 810", p_k9_9x6(), [R.Rate{81n, 4n}, R.Rate{30n, 0n}], p_k9_9x6_ask(), M.Nominal{}, 3600n)
-    show("p_k9_9x6 x1.2 Float want 810", p_k9_9x6(), [R.Rate{81n, 4n}, R.Rate{30n, 0n}], p_k9_9x6_ask(), M.Float{}, 3600n)
-    show("p_k9_9x6 coal-max Nominal want 810", p_k9_9x6(), [R.Rate{30n, 0n}, R.Rate{27n, 0n}], p_k9_9x6_ask(), M.Nominal{}, 3600n)
-    show("p_k9_9x6 coal-max Float want 810", p_k9_9x6(), [R.Rate{30n, 0n}, R.Rate{27n, 0n}], p_k9_9x6_ask(), M.Float{}, 3600n)
-    show("p_k9_9x6 sand-max Nominal want 810", p_k9_9x6(), [R.Rate{27n, 1n}, R.Rate{30n, 0n}], p_k9_9x6_ask(), M.Nominal{}, 3600n)
-    show("p_k9_9x6 sand-max Float want 810", p_k9_9x6(), [R.Rate{27n, 1n}, R.Rate{30n, 0n}], p_k9_9x6_ask(), M.Float{}, 3600n)
-    show("p_k9_9x6 both-max Nominal want 810", p_k9_9x6(), [R.Rate{30n, 0n}, R.Rate{30n, 0n}], p_k9_9x6_ask(), M.Nominal{}, 3600n)
-    show("p_k9_9x6 both-max Float want 810", p_k9_9x6(), [R.Rate{30n, 0n}, R.Rate{30n, 0n}], p_k9_9x6_ask(), M.Float{}, 3600n)
+    show("p_k9_10x5 x1 Nominal want 810", p_k9_10x5(), [R.Rate{27n, 1n}, R.Rate{27n, 0n}], p_k9_10x5_ask(), M.Nominal{}, 3600n)
+    show("p_k9_10x5 x1 Float want 810", p_k9_10x5(), [R.Rate{27n, 1n}, R.Rate{27n, 0n}], p_k9_10x5_ask(), M.Float{}, 3600n)
+    show("p_k9_10x5 x1.02 Nominal want 810", p_k9_10x5(), [R.Rate{1377n, 99n}, R.Rate{1377n, 49n}], p_k9_10x5_ask(), M.Nominal{}, 3600n)
+    show("p_k9_10x5 x1.02 Float want 810", p_k9_10x5(), [R.Rate{1377n, 99n}, R.Rate{1377n, 49n}], p_k9_10x5_ask(), M.Float{}, 3600n)
+    show("p_k9_10x5 x1.2 Nominal want 810", p_k9_10x5(), [R.Rate{81n, 4n}, R.Rate{30n, 0n}], p_k9_10x5_ask(), M.Nominal{}, 3600n)
+    show("p_k9_10x5 x1.2 Float want 810", p_k9_10x5(), [R.Rate{81n, 4n}, R.Rate{30n, 0n}], p_k9_10x5_ask(), M.Float{}, 3600n)
+    show("p_k9_10x5 coal-max Nominal want 810", p_k9_10x5(), [R.Rate{30n, 0n}, R.Rate{27n, 0n}], p_k9_10x5_ask(), M.Nominal{}, 3600n)
+    show("p_k9_10x5 coal-max Float want 810", p_k9_10x5(), [R.Rate{30n, 0n}, R.Rate{27n, 0n}], p_k9_10x5_ask(), M.Float{}, 3600n)
+    show("p_k9_10x5 sand-max Nominal want 810", p_k9_10x5(), [R.Rate{27n, 1n}, R.Rate{30n, 0n}], p_k9_10x5_ask(), M.Nominal{}, 3600n)
+    show("p_k9_10x5 sand-max Float want 810", p_k9_10x5(), [R.Rate{27n, 1n}, R.Rate{30n, 0n}], p_k9_10x5_ask(), M.Float{}, 3600n)
+    show("p_k9_10x5 both-max Nominal want 810", p_k9_10x5(), [R.Rate{30n, 0n}, R.Rate{30n, 0n}], p_k9_10x5_ask(), M.Nominal{}, 3600n)
+    show("p_k9_10x5 both-max Float want 810", p_k9_10x5(), [R.Rate{30n, 0n}, R.Rate{30n, 0n}], p_k9_10x5_ask(), M.Float{}, 3600n)
     show("p_k10_10x6 x1 Nominal want 900", p_k10_10x6(), [R.Rate{15n, 0n}, R.Rate{30n, 0n}], p_k10_10x6_ask(), M.Nominal{}, 3600n)
     show("p_k10_10x6 x1 Float want 900", p_k10_10x6(), [R.Rate{15n, 0n}, R.Rate{30n, 0n}], p_k10_10x6_ask(), M.Float{}, 3600n)
     show("p_k10_10x6 x1.02 Nominal want 900", p_k10_10x6(), [R.Rate{153n, 9n}, R.Rate{30n, 0n}], p_k10_10x6_ask(), M.Nominal{}, 3600n)
