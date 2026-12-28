@@ -1,56 +1,53 @@
-FINISHED
-# A better slope than 4 1/14 (claude/bend-slope)
+INTERIM: session "floor", branch claude/bend-scan. Paused by instruction; NO file of this branch has printed its --verdict yet.
+Goal (42 tiles for eight smelters) not reached. Laws for 26, 30, 36 and 40 tiles without the flow fact are written; the kernel run was cut off.
 
-Base: t3/bend-laws-snapshot at 5e0e27d, with claude/bend-final at 59d4425 merged. Files: model/Slope.bend, tests/model/slope.bend, explore/slope/.
+Merged: t3/bend-laws-snapshot a53d849, claude/bend-slope, claude/bend-rate f0ccb2f, claude/bend-small 4fe1a48. Law.bend and Blocks.bend unchanged.
 
-## Result: slope 569/126 = 4.5159, with no open argument
+## The idea
+A smelter that works gets its raw items from a mover beside it, so it stands beside a free cell. At least as many smelters do as the share
+needs, whatever idle ones there are. In the scan this alone leaves nothing below 36 tiles for seven and below 40 for eight.
+It needs neither `touches` nor any other named fact.
 
-    best_limit(u) = 4u + max(2, ceil(4u/9)) + ceil((u+1)/14)
+## State of each file
+| file | state |
+| --- | --- |
+| model/ScanSize.bend, all but its last section | plain check (no --verdict): ALL PROOFS CHECK. --verdict NOT seen |
+| model/ScanSize.bend, last section (seen_five, seen_six_free, seen_seven) | not seen to pass; a --verdict run was under way |
+| model/ScanEight.bend (seen_eight) | not seen to pass; a --verdict run was under way |
+| model/ScanEightMore.bend (40 and 41 tiles) | UNFINISHED, not seen to pass: a plain check ran for 5 minutes without an answer |
+| tests/model/scansize.bend, tests/model/scaneight.bend | written, never run |
 
-`usable(d)` counts the smelters with power that raw items can reach and whose silicon can leave. It takes the
-place of `powered(d)`, for which this limit is false: `idle_lit` is legal, has 8 powered smelters, 1 usable and area 36; the limit at 8 is 37. No rates are used.
+An earlier ScanSize.bend that imported SmallSize.bend FAILED --verdict: "In SmallSize seen_6: out of fuel". The import is gone. SmallSize's session
+reports that it passes on its own; importing it under a larger file does not.
 
-**Proved in Bend** (model/Slope.bend; Yes(b) is {b == True{} : Bool}, O is PortFacts, Fin is Final):
+## Statements in model/ScanSize.bend
+    def reach(+d, +q, +k, +y: Yes(B.legal(d, q)), +l: Yes(k <= Slope.usable(d))) -> Yes(touching(Need{False{}, k}, d))     (plain check only)
+    def legal_met(d, q, top, areas, k, need, spare, c: Clean(top, k, need, areas, spare), ...) -> Yes(S.listed(spare, S.drawing_of(d)))
+    def free_works(q, d, n, top, k, len, see: Free(top, k, len), ...) -> Yes(4 k + 3 + len <= Fi.area(d))
+    def bound_works(... touch: Touching(k), see: Bound(top, k, len, spare) ...)      open argument: Touching(k), the corrected flow fact of
+                                                                                     claude/bend-flow e8d9e66 (`settled`, copied word for word)
+    room_five_free: Room(5n, 26n)   room_six_free: Room(6n, 30n)   room_seven: Room(7n, 36n)   ScanEight.room_eight: Room(8n, 40n)
+The section "Blocks that touch, and their cells" is copied from Flow.bend; it can be imported once that file is final.
 
-    best_law(+q, +d, +n, w: L.works(q, d, n), +m: Yes(Nat.is_lt(0n, usable(d)))) -> Yes(Nat.is_le(best_limit(usable(d)), O.area(d)))
-    best_legal(+d, +q, +m: Yes(Nat.is_lt(0n, usable(d))), +y: Yes(B.legal(d, q))) -> Yes(Nat.is_le(best_limit(usable(d)), O.area(d)))
-    certified(+d, +q, +y: Yes(B.legal(d, q))) -> Yes(H.certifies(B.init(B.job(d)), marks(d)))
-    usable_ample(+q, +d, +n, w: L.works(q, d, n)) -> Yes(H.ample(Rate.per_tick(T.wanted_of(q)), n, usable(d)))
-    share_usable(+q, +d, +n, want: Y.Wants(q), pn: Yes(Nat.is_lt(0n, n)), w: L.works(q, d, n)) -> Yes(Nat.is_le(Fin.share_needs(q, n), usable(d)))
-    limit_rises(m: Nat) -> Yes(Nat.is_le(best_limit(m), best_limit(1n+m)))
-    size_share() -> Fin.Size(Fin.loose, best_limit)
-    top_rises(m: Nat) -> Yes(Nat.is_le(top_limit(m), top_limit(1n+m)))
-    size_top() -> Fin.Size(Fin.loose, top_limit)
-    best_usable(+q, +rows: +List<Fin.Row>, serve: Y.Wants(q) -> Supply.Fits(q) -> Fin.Serves(Fin.loose, q, rows)) -> Fin.Verdict(Fin.loose, q)
-    rate_law(+q, +d, +n, +want: Y.Wants(q), pn: Yes(Nat.is_lt(0n, n)), w: L.works(q, d, n)) -> Yes(Nat.is_le(rate_limit(share_rate(q, n)), Fin.area(d)))
-    rate_rises(+r: Rate.Rate, +s: Rate.Rate, h: Yes(Rate.is_le(r, s))) -> Yes(Nat.is_le(rate_limit(r), rate_limit(s)))
-    pass_most(+vs: +List<Visit>, +set, +unit, +full, +parts, +me, +c: B.Cell, +s: Yes(sane_lift(unit, full)), +old: T.Below(timer_of(c), full))
-      -> T.Le(Nat.mul(T.val(full), pass_count(vs, set, unit, full, parts, me, c)), Nat.add(T.val(timer_of(c)), Nat.mul(T.val(unit), visits(vs))))
-    eleven(+vs, +set, +parts, +me, +c, +e: {T.val(timer_of(c)) == 0n : Nat}) -> T.Le(Nat.mul(pass_count(vs, set, 11, 60, parts, me, c), 60n), Nat.mul(visits(vs), 11n))
+## Results as Top.From(u, a)
+| u | a | how sure |
+| --- | --- | --- |
+| 41 | 26 | computed; Bend file written, kernel scan not seen to pass; no open argument |
+| 51 | 30 | the same |
+| 61 | 36 | the same |
+| 71 | 40 | the same |
+| 71 | 42 | unfinished; open arguments Touching(8n) and Shut_40 (no legal design stands as in the 20 drawings below) |
 
-- `top_limit` is the larger of `best_limit` and `Fin.tight`: 8 12 15 19 24 28 33 37 41 46 for 1 to 10 smelters.
-- `best_usable` is Final.answer with size_top, for Law.works itself. It still takes the table of prints.
-- `rate_limit(r) = top_limit(ceil(r / 1.5))`, r in silicon a second; `share_rate(q, n)` is what one of n copies is asked for. Kernel checks: 19 at 6, 24 at 7.5, 28 at 7.95, 41 at 13.5. The known prints there have 24, 28, 32 and 50 tiles.
-- `eleven_float` is `pass_most` with the Float constants, 2097152 and 11439011, for any first timer up to full.
+## Computed only (Python scan of the same boxes)
+- Eight or nine smelters, eight beside a free cell: none in 35 to 39 tiles. In 40: 22 drawings in 10x4, 15 in 8x5, one in 20x2. 41 has no box.
+- With `settled`: 11 in 10x4 and 9 in 8x5 are left (left_40 in ScanEightMore.bend, with the same on their sides). `touches` alone therefore
+  does not give 42. Nine smelters in 40 tiles: at most six touch a free cell, so idle ones are excluded without a flow fact.
+- To close the 20: in some, a group of free cells has only one or two open sides, but coal in, sand in and silicon out need three. This needs
+  the routes of each item, and bridges and phase conveyors can join the groups. In others every group has three or more: those need block rules.
+- Nine smelters: the free-cell condition leaves nothing in 39 to 43 tiles, ten drawings in 11x4 = 44 and six in 23x2 = 46. It gives nothing
+  beyond the slope limit of 46.
 
-## The unloader
-`pass_most` holds for any list of updates of one unloader, set or not, with any plant state at each of them. It uses no lemma of FourUp.bend: those need the gates' state, this doesn't. It counts an update that changes any block's contents as one pass. Tested: the unloader of k3-9x2 makes 660 in 3600 updates on states of that print, exactly 11 a second.
-Not proved: that a block has one update a tick, that other updates leave its timer alone, that a pass is one item.
-
-**Not done: the rate row for whole prints**, so the slope is still 4.5159. Computed, area by the program for k smelters' work:
-
-| k | 1-8 | 9 | 10 | 12 | 16 | 20 | 50 | 100 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| best_limit | - | 41 | 46 | 55 | 74 | 91 | 227 | 453 |
-| with the unloader row | no higher | 42 | 46 | 56 | 75 | 93 | 231 | 463 |
-
-It gives nothing at 6, 7.5 and 7.95 a second, and 1 tile at 13.5. Missing for it:
-1. a ledger over B.step for the whole plant: the coal and sand that smelters get from unloaders, plus the silicon unloaders take, is at most the sum of their passes plus a constant (the size of Handover.bend);
-2. a new count of tiles in which an unloader pays by what it passes, and smelters by work done. By hand this looks like 1/2 for the 4/9, slope 4.5714 (argued, not proved).
-
-## Verdicts seen
-- `model/Slope.bend --verdict`: `ALL PROOFS CHECK`
-- `tests/model/slope.bend --verdict`: `ALL PROOFS CHECK`. Kernel checks: the limits above, `best_limit` for 1 to 14, `idle_lit` and `double_port` legal, `one_side` refused, k2-4x3 has 2 usable smelters on 12 tiles.
-- Its main (tests, not proof): `idle_lit` makes 90 of 90 silicon in 3600 ticks at all four supplies in both timings; the unloader run above.
-
-explore/slope/AUDIT.md: audit of the window2 rows: `in-DB` and k = `powered` fail, `inlets-*` fail as counts of blocks.
+## To go on
+1. `$BEND model/ScanSize.bend --verdict`, then ScanEight.bend. If fuel runs out, give each scan its own file or split `Free` by area.
+2. ScanEightMore.bend: split seen_eight_left and seen_eight_more by box; then prove Shut_40.
+3. Run the two tests.
