@@ -534,6 +534,18 @@ fn run(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
     let Some(print) = p.print() else { return k + 3.0 };
     let mut sum = 0.0;
     let mut all = vec![];
+    if p.mode == Mode::Half && std::env::var("PAIR").is_ok() {
+        // Halves that run by themselves are judged on in pairs, at the one supply that a pair has.
+        for (n, &s) in list[..first].iter().enumerate() {
+            let Some(o) = orders(&print, s, Via::Direct) else { return k + 3.0 };
+            let ovens: Vec<usize> = (0..print.tiles.len()).filter(|&b| print.tiles[b].block == Block::Smelter).collect();
+            let mut w = o.sample(n as u64 * 7);
+            for &b in &ovens { for i in [SAND, COAL] { w.put(b, i, 5); } }
+            sum += short(w, ticks / 4, ticks, k, (limit - 0.5).max(0.0) * first as f64 + 0.5, &ovens) / first as f64;
+            if sum > 1.5 || 0.5 + sum > limit { return 0.5 + sum * first as f64 / (n + 1) as f64; }
+        }
+        return if sum > 0.3 { 0.5 + sum } else { run(&p.pair(), ticks, limit, salt) };
+    }
     for (n, &s) in list[..first].iter().enumerate() {
         let Some(o) = orders(&print, s, Via::Direct) else { return k + 3.0 };
         let mut w = o.sample(n as u64 * 7);
