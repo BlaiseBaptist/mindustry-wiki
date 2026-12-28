@@ -8,6 +8,8 @@ import ./Rate.bend as Rate
 import ./Ports.bend as P
 import ./Service.bend as Service
 import ./Blocks.bend as B
+import ./Timing.bend as T
+import ./Law.bend as L
 
 # The machine of all blocks never outgrows a fixed room, and never runs out of fuel.
 #
@@ -6175,3 +6177,595 @@ def calm_small(+n: Nat, +j: B.Job, le: I.covers(wide(j), 40n)) -> M.Yes(B.calm(n
 # So decide_all's third answer never comes for a design that can be placed.
 def never_wild(+d: B.Design, +ok: M.Yes(B.placed(d))) -> B.Wild(d) -> Empty:
   wild => wild(+n => calm_placed(n, B.job(d), ok))
+
+# ---- The machine of the law: the blocks update in any order they may have been built ----
+
+def low(-a: Nat, +b: Nat, x: I.covers(1n+a, b)) -> I.covers(1n, b):
+  match b:
+    case 0n:
+      x
+    case 1n+c:
+      Unit{}
+
+# What occurs in a list whose entries are below n is below n.
+def seen_at(same: Bool, +x: Nat, +j: Nat, -c: Nat, -n: Nat, e: {Nat.is_eq(x, j) == same : Bool}, lt: I.covers(1n+x, n),
+  o: I.covers(1n, Nat.add(M.ones(same), c)), more: I.covers(1n, c) -> I.covers(1n+j, n)) -> I.covers(1n+j, n):
+  match same:
+    case True{}:
+      %A.eq_of_is_eq(x, j, e) : I.covers(1n+_, n)
+      lt
+    case False{}:
+      more(o)
+
+def seen_below(xs: +List<Nat>, +n: Nat, +j: Nat, l: M.Listed(n, xs), o: I.covers(1n, L.count(xs, j))) -> I.covers(1n+j, n):
+  match xs:
+    case Nil{}:
+      Empty.absurd(I.covers(1n+j, n), o)
+    case Con{+x, +rest}:
+      (lt, more) = l
+      seen_at(Nat.is_eq(x, j), x, j, L.count(rest, j), n, {==}, lt, o, y => seen_below(rest, n, j, more, y))
+
+# Each entry of xs occurs in ys.
+def In(xs: +List<Nat>, +ys: +List<Nat>) -> Data:
+  match xs:
+    case Nil{}:
+      Unit
+    case Con{x, r}:
+      M.Both(I.covers(1n, L.count(ys, x)), In(r, ys))
+
+def in_more(xs: +List<Nat>, +ys: +List<Nat>, +y: Nat, o: In(xs, ys)) -> In(xs, y <> ys):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, r}:
+      (a, b) = o
+      (Rep.le_trans(1n, L.count(ys, x), Nat.add(M.ones(Nat.is_eq(y, x)), L.count(ys, x)), a,
+        lin([M.ones(Nat.is_eq(y, x)), L.count(ys, x)], V{1n}, P{V{0n}, V{1n}}, {==})), in_more(r, ys, y, b))
+
+def in_self(xs: +List<Nat>) -> In(xs, xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +r}:
+      ((%Equal.sym(Bool, Nat.is_eq(x, x), True{}, A.is_eq_refl(x)) : I.covers(1n, Nat.add(M.ones(_), L.count(r, x))); Unit{}),
+        in_more(r, r, x, in_self(r)))
+
+def in_listed(xs: +List<Nat>, +all: +List<Nat>, +ys: +List<Nat>, +n: Nat, o: In(xs, all), +w: M.Yes(L.within(xs, all, ys)),
+  +l: M.Listed(n, ys)) -> M.Listed(n, xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +rest}:
+      (a, b) = o
+      (seen_below(ys, n, x, l,
+          (%A.eq_of_is_eq(L.count(all, x), L.count(ys, x), M.left(Nat.is_eq(L.count(all, x), L.count(ys, x)), L.within(rest, all, ys), w)) :
+            I.covers(1n, _); a)),
+        in_listed(rest, all, ys, n, b, M.right(Nat.is_eq(L.count(all, x), L.count(ys, x)), L.within(rest, all, ys), w), l))
+
+# What occurs in xs occurs as often in ys.
+def alike_at(same: Bool, +x: Nat, +j: Nat, +all: +List<Nat>, +ys: +List<Nat>, -c: Nat, e: {Nat.is_eq(x, j) == same : Bool},
+  h: {L.count(all, x) == L.count(ys, x) : Nat}, o: I.covers(1n, Nat.add(M.ones(same), c)),
+  more: I.covers(1n, c) -> {L.count(all, j) == L.count(ys, j) : Nat}) -> {L.count(all, j) == L.count(ys, j) : Nat}:
+  match same:
+    case True{}:
+      %A.eq_of_is_eq(x, j, e) : {L.count(all, _) == L.count(ys, _) : Nat}
+      h
+    case False{}:
+      more(o)
+
+def alike(xs: +List<Nat>, +all: +List<Nat>, +ys: +List<Nat>, +j: Nat, +w: M.Yes(L.within(xs, all, ys)), o: I.covers(1n, L.count(xs, j))) ->
+    {L.count(all, j) == L.count(ys, j) : Nat}:
+  match xs:
+    case Nil{}:
+      Empty.absurd({L.count(all, j) == L.count(ys, j) : Nat}, o)
+    case Con{+x, +rest}:
+      alike_at(Nat.is_eq(x, j), x, j, all, ys, L.count(rest, j), {==},
+        A.eq_of_is_eq(L.count(all, x), L.count(ys, x), M.left(Nat.is_eq(L.count(all, x), L.count(ys, x)), L.within(rest, all, ys), w)), o,
+        y => alike(rest, all, ys, j, M.right(Nat.is_eq(L.count(all, x), L.count(ys, x)), L.within(rest, all, ys), w), y))
+
+# The filed order has each block once.
+def not_same(+k: Nat, +j: Nat, lt: I.covers(1n+j, k)) -> {Nat.is_eq(k, j) == False{} : Bool}:
+  match k j:
+    case 0n _:
+      Empty.absurd({Nat.is_eq(0n, j) == False{} : Bool}, lt)
+    case 1n+p 0n:
+      {==}
+    case 1n+p 1n+q:
+      not_same(p, q, lt)
+
+def none_cons(yes: Bool, +k: Nat, +ks: +List<Nat>, +j: Nat, e: {Nat.is_eq(k, j) == False{} : Bool}, o: {L.count(ks, j) == 0n : Nat}) ->
+    {L.count(B.cons_nat(yes, k, ks), j) == 0n : Nat}:
+  match yes:
+    case True{}:
+      %Equal.sym(Bool, Nat.is_eq(k, j), False{}, e) : {Nat.add(M.ones(_), L.count(ks, j)) == 0n : Nat}
+      o
+    case False{}:
+      o
+
+def none_low(ps: +List<B.Tile>, +k: Nat, +j: Nat, +lt: I.covers(1n+j, k)) -> {L.count(B.order(ps, k), j) == 0n : Nat}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{t, +rest}:
+      none_cons(B.updates(B.block_of(t)), k, B.order(rest, 1n+k), j, not_same(k, j, lt), none_low(rest, 1n+k, j, I.grow(1n+j, k, lt)))
+
+def once_same(same: Bool, +k: Nat, +j: Nat, -c: Nat, e: {Nat.is_eq(k, j) == same : Bool}, z: {k == j : Nat} -> {c == 0n : Nat}, le: I.covers(c, 1n)) ->
+    I.covers(Nat.add(M.ones(same), c), 1n):
+  match same:
+    case True{}:
+      %Equal.sym(Nat, c, 0n, z(A.eq_of_is_eq(k, j, e))) : I.covers(1n+_, 1n)
+      Unit{}
+    case False{}:
+      le
+
+def once_cons(yes: Bool, +k: Nat, +ks: +List<Nat>, +j: Nat, z: {k == j : Nat} -> {L.count(ks, j) == 0n : Nat}, le: I.covers(L.count(ks, j), 1n)) ->
+    I.covers(L.count(B.cons_nat(yes, k, ks), j), 1n):
+  match yes:
+    case True{}:
+      once_same(Nat.is_eq(k, j), k, j, L.count(ks, j), {==}, z, le)
+    case False{}:
+      le
+
+def low_of(+k: Nat, -j: Nat, +rest: +List<B.Tile>, e: {k == j : Nat}) -> {L.count(B.order(rest, 1n+k), j) == 0n : Nat}:
+  %e : {L.count(B.order(rest, 1n+k), _) == 0n : Nat}
+  none_low(rest, 1n+k, k, Rep.le_refl(1n+k))
+
+def once(ps: +List<B.Tile>, +k: Nat, +j: Nat) -> I.covers(L.count(B.order(ps, k), j), 1n):
+  match ps:
+    case Nil{}:
+      Unit{}
+    case Con{t, +rest}:
+      once_cons(B.updates(B.block_of(t)), k, B.order(rest, 1n+k), j, e => low_of(k, j, rest, e), once(rest, 1n+k, j))
+
+def once_in(+c: Nat, -d: Nat, same: I.covers(1n, c) -> {c == d : Nat}, le: I.covers(d, 1n)) -> I.covers(c, 1n):
+  match c:
+    case 0n:
+      Unit{}
+    case 1n+p:
+      %Equal.sym(Nat, 1n+p, d, same(Unit{})) : I.covers(_, 1n)
+      le
+
+# So a list with the same counts is no longer than the site.
+def total(k: Nat, +xs: +List<Nat>) -> Nat:
+  match k:
+    case 0n:
+      0n
+    case 1n++j:
+      Nat.add(L.count(xs, j), total(j, xs))
+
+def total_more(k: Nat, +x: Nat, +xs: +List<Nat>) -> I.covers(total(k, xs), total(k, x <> xs)):
+  match k:
+    case 0n:
+      Unit{}
+    case 1n++j:
+      I.combine(L.count(xs, j), Nat.add(M.ones(Nat.is_eq(x, j)), L.count(xs, j)), total(j, xs), total(j, x <> xs),
+        lin([M.ones(Nat.is_eq(x, j)), L.count(xs, j)], V{1n}, P{V{0n}, V{1n}}, {==}), total_more(j, x, xs))
+
+def before_or(+x: Nat, +j: Nat, lt: I.covers(1n+x, 1n+j), ne: {Nat.is_eq(x, j) == False{} : Bool}) -> I.covers(1n+x, j):
+  match x j:
+    case 0n 0n:
+      Empty.absurd(I.covers(1n, 0n), A.true_false(ne))
+    case 0n 1n+q:
+      Unit{}
+    case 1n+p 0n:
+      lt
+    case 1n+p 1n+q:
+      before_or(p, q, lt, ne)
+
+def total_at(same: Bool, +x: Nat, +j: Nat, +c: Nat, +t: Nat, +u: Nat, +e: {Nat.is_eq(x, j) == same : Bool}, lt: I.covers(1n+x, 1n+j),
+  grown: I.covers(t, u), more: I.covers(1n+x, j) -> I.covers(1n+t, u)) -> I.covers(1n+Nat.add(c, t), Nat.add(Nat.add(M.ones(same), c), u)):
+  match same:
+    case True{}:
+      I.combine(c, c, t, u, Rep.le_refl(c), grown)
+    case False{}:
+      lin1([c, t, u], P{K{1n}, V{1n}}, V{2n}, P{K{1n}, P{V{0n}, V{1n}}}, P{V{0n}, V{2n}}, {==},
+        more(before_or(x, j, lt, e)))
+
+def total_cons(k: Nat, +x: Nat, +xs: +List<Nat>, +lt: I.covers(1n+x, k)) -> I.covers(1n+total(k, xs), total(k, x <> xs)):
+  match k:
+    case 0n:
+      lt
+    case 1n++j:
+      total_at(Nat.is_eq(x, j), x, j, L.count(xs, j), total(j, xs), total(j, x <> xs), {==}, lt, total_more(j, x, xs), y => total_cons(j, x, xs, y))
+
+def len_total(xs: +List<Nat>, +n: Nat, l: M.Listed(n, xs)) -> I.covers(M.len(xs), total(n, xs)):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +r}:
+      (lt, more) = l
+      Rep.le_trans(1n+M.len(r), 1n+total(n, r), total(n, x <> r), len_total(r, n, more), total_cons(n, x, r, lt))
+
+def total_max(k: Nat, +ks: +List<Nat>, +ps: +List<B.Tile>, +w: M.Yes(L.within(ks, ks, B.order(ps, 0n)))) -> I.covers(total(k, ks), k):
+  match k:
+    case 0n:
+      Unit{}
+    case 1n++j:
+      I.combine(L.count(ks, j), 1n, total(j, ks), j,
+        once_in(L.count(ks, j), L.count(B.order(ps, 0n), j), y => alike(ks, ks, B.order(ps, 0n), j, w, y), once(ps, 0n, j)), total_max(j, ks, ps, w))
+
+def built_listed(+ks: +List<Nat>, +ps: +List<B.Tile>, w: M.Yes(L.within(ks, ks, B.order(ps, 0n)))) -> M.Listed(B.tlen(ps), ks):
+  in_listed(ks, ks, B.order(ps, 0n), B.tlen(ps), in_self(ks), w, order_listed(ps, 0n, B.tlen(ps), Rep.le_refl(B.tlen(ps))))
+
+def built_len(+ks: +List<Nat>, +ps: +List<B.Tile>, +w: M.Yes(L.within(ks, ks, B.order(ps, 0n)))) -> I.covers(M.len(ks), B.tlen(ps)):
+  Rep.le_trans(M.len(ks), total(B.tlen(ps), ks), B.tlen(ps), len_total(ks, B.tlen(ps), built_listed(ks, ps, w)), total_max(B.tlen(ps), ks, ps, w))
+
+def start_built(+places: +List<B.Tile>, +feeds: +List<B.Feed>, +orders: +List<B.Row>, +used: +List<B.Row>, +fault: Bool, +l: Nat,
+  x: Tight(l, places, places), +ks: +List<Nat>, +w: M.Yes(L.within(ks, ks, B.order(places, 0n)))) ->
+    StateOk(B.tlen(places), l, B.feed_room(feeds), B.State{B.cells(places, 0n, places, orders, used), ks,
+      B.zeros(feeds), 0n, False{}, fault}):
+  +n = {B.tlen(places) : Nat}
+  +cs = {B.cells(places, 0n, places, orders, used) : +List<B.Cell>}
+  +light = {cells_light(places, 0n, places, orders, used) : {tired(cs) == 0n : Nat}}
+  +room = {I.combine(naps(cs), 0n, M.len(ks), n,
+    (%light : I.covers(naps(cs), _); naps_tired(cs)), built_len(ks, places, w)) :
+      I.covers(Nat.add(naps(cs), M.len(ks)), n)}
+  +good = {cells_good(places, 0n, places, orders, used, l, x) : Good(n, n, l, cs)}
+  ((good, (Unit{}, (built_listed(ks, places, w), (room,
+      tank_ok(0n, 0n, naps(cs), M.len(ks), tired(cs), n, room, tired_le(n, cs, n, l, good)))))),
+    (zeros_cost(feeds), Unit{}))
+
+def built_ok(s: B.Site, luck: B.Luck, timing: M.Timing, +fault: Bool, +l: Nat, k: SiteOk(s), x: TightSite(l, s),
+  +ks: +List<Nat>, +w: M.Yes(L.within(ks, ks, L.filed_order(B.Live{B.plant_of(s, timing, luck), B.start(s, luck, fault)})))) ->
+    Kept(l, L.reorder(B.Live{B.plant_of(s, timing, luck), B.start(s, luck, fault)}, ks)):
+  match s:
+    case B.Site{+places, +feeds, +nodes, +own}:
+      match luck:
+        case B.Luck{+orders, +used}:
+          +tm = timing
+          +e = {Equal.sym(Nat, List.length(&2, B.Part, all_parts(places, tm, nodes, own, orders)), B.tlen(places),
+            all_len(places, tm, nodes, own, orders)) :
+            {B.tlen(places) == List.length(&2, B.Part, all_parts(places, tm, nodes, own, orders)) : Nat}}
+          (((%e : Parts(_, all_parts(places, tm, nodes, own, orders));
+              trays_ok(B.has_tray(places), B.parts(places, 0n, places, tm, B.power(places, nodes, own), orders), places, orders,
+                parts_ok(places, 0n, places, tm, B.power(places, nodes, own), orders))),
+              (%e : Feeds(_, feeds); k)),
+            (%e : StateOk(_, l, B.feed_room(feeds), B.State{B.cells(places, 0n, places, orders, used), ks,
+                B.zeros(feeds), 0n, False{}, fault});
+              start_built(places, feeds, orders, used, fault, l, x, ks, w)))
+
+def begin_ok(o: L.Order, +j: B.Job, +l: Nat, x: TightSite(l, B.site(B.design_of(j))), ok: M.Yes(L.is_order(o, j))) -> Kept(l, L.start(o, j)):
+  match o:
+    case L.Filed{}:
+      init_ok(j, l, x)
+    case L.Built{+ks}:
+      match j:
+        case B.Job{+d, +timing, +luck}:
+          +order = {L.filed_order(B.init(B.Job{d, timing, luck})) : +List<Nat>}
+          built_ok(B.site(d), luck, timing, Bool.not(B.placed(d)) || B.dock_short(B.site(d), luck), l, site_ok(d), x, ks,
+            M.left(L.within(ks, ks, order), L.within(order, order, ks), ok))
+
+def reorder_plant(x: B.Live, ks: +List<Nat>) -> {B.live_plant(L.reorder(x, ks)) == B.live_plant(x) : B.Plant}:
+  match x:
+    case B.Live{m, B.State{cells, order, levels, clock, warm, fault}}:
+      {==}
+
+def begin_plant(o: L.Order, +j: B.Job) -> {B.live_plant(L.start(o, j)) == B.compile(j) : B.Plant}:
+  match o:
+    case L.Filed{}:
+      {==}
+    case L.Built{ks}:
+      reorder_plant(B.init(j), ks)
+
+def begin_cycle(+o: L.Order, +j: B.Job, ok: M.Yes(L.is_order(o, j))) -> Rep.cycle(~B.Live, ~B.step, L.start(o, j)):
+  Rep.first_repeat(~B.Live, ~B.step, ~B.same_live, ~(x => y => +e => B.live_sound(x, y, e)),
+    ~(+x => y => e => B.live_complete(x, y, e)), ~B.Job, ~B.code, ~(+j => +x => Safe(j, x)), ~(+j => bound(j)),
+    ~(+j => +x => ok => safe_step(j, x, ok)), ~(+j => +x => ok => coded(j, x, ok)),
+    ~(+j => +x => +y => a => b => e => code_inj(j, x, y, a, b, e)), ~(+j => bits(j)),
+    ~(+j => Rep.le_refl(bound(j))), j, L.start(o, j),
+    (begin_plant(o, j), begin_ok(o, j, wide(j), tight_site(B.site(B.design_of(j))), ok)))
+
+# ---- The three questions of the law, decided ----
+
+# Silicon, coal and sand of one job, in any order the blocks may have been built.
+def decide_serves(+o: L.Order, +j: B.Job, +q: Rate.Request, +n: Nat, ok: M.Yes(L.is_order(o, j))) ->
+    L.serves(L.start(o, j), q, n) | (L.serves(L.start(o, j), q, n) -> Empty):
+  Service.decide_from(~B.Live, ~B.step, ~B.silicon, ~B.coal, ~B.sand, ~B.beat, ~B.beats, q, L.start(o, j), n, begin_cycle(o, j, ok))
+
+def silicon_alone(+x: B.Live, +q: Rate.Request, +n: Nat) -> Type:
+  Service.serves(~B.Live, ~B.step, ~B.silicon, ~(x => T.nought(~B.Live, x)), ~(x => T.nought(~B.Live, x)),
+    Rate.Request{T.wanted_of(q), T.idle(), T.idle()}, x, n)
+
+def silicon_beat(x: B.Live) -> Service.Tally<B.Live>:
+  +y = x
+  Service.Tally{B.silicon(y), 0n, 0n, B.step(y)}
+
+def silicon_beats(+x: B.Live) -> {silicon_beat(x) == Service.Tally{B.silicon(x), T.nought(~B.Live, x), T.nought(~B.Live, x), B.step(x)} : Service.Tally<B.Live>}:
+  {==}
+
+def alone_from(+x: B.Live, +q: Rate.Request, +n: Nat, v: silicon_alone(x, q, n) | (silicon_alone(x, q, n) -> Empty)) ->
+    L.delivers(x, q, n) | (L.delivers(x, q, n) -> Empty):
+  match v:
+    case Inl{yes}:
+      (made, rest) = yes
+      Inl{made}
+    case Inr{no}:
+      Inr{b => no((b, (T.draws_nothing(~B.Live, ~B.step, Rate.per_tick(T.idle()), x, n),
+        T.draws_nothing(~B.Live, ~B.step, Rate.per_tick(T.idle()), x, n))))}
+
+# Silicon alone, as L.keeps asks for it.
+def decide_delivers(+o: L.Order, +j: B.Job, +q: Rate.Request, +n: Nat, ok: M.Yes(L.is_order(o, j))) ->
+    L.delivers(L.start(o, j), q, n) | (L.delivers(L.start(o, j), q, n) -> Empty):
+  alone_from(L.start(o, j), q, n, Service.decide_from(~B.Live, ~B.step, ~B.silicon, ~(x => T.nought(~B.Live, x)), ~(x => T.nought(~B.Live, x)),
+    ~silicon_beat, ~(+x => silicon_beats(x)), Rate.Request{T.wanted_of(q), T.idle(), T.idle()}, L.start(o, j), n, begin_cycle(o, j, ok)))
+
+# The smelters' work, with a bounded number of ticks lost.
+def decide_busy(+o: L.Order, +j: B.Job, +q: Rate.Request, +n: Nat, ok: M.Yes(L.is_order(o, j))) ->
+    L.busy(L.start(o, j), q, n) | (L.busy(L.start(o, j), q, n) -> Empty):
+  T.busy_on_decide(~B.Live, ~B.step, ~L.dial, L.start(o, j), q, n, begin_cycle(o, j, ok))
+
+# ---- What a router finds is the item it holds ----
+
+def Same(+item: M.Item, i: Maybe<&2, M.Item>) -> Data:
+  match i:
+    case None{}:
+      Unit
+    case Some{x}:
+      {x == item : M.Item}
+
+def SameFound(+item: M.Item, o: Maybe<&2, B.Found>) -> Data:
+  match o:
+    case None{}:
+      Unit
+    case Some{B.Found{k, to, dir, i}}:
+      {i == item : M.Item}
+
+def first_same(-item: M.Item, a: Bool, b: Bool, c: Bool, x: M.Yes(a) -> {M.Sand{} == item : M.Item}, y: M.Yes(b) -> {M.Coal{} == item : M.Item},
+  z: M.Yes(c) -> {M.Silicon{} == item : M.Item}) -> Same(item, B.first3(a, b, c)):
+  match a b c:
+    case True{} b c:
+      x({==})
+    case False{} True{} c:
+      y({==})
+    case False{} False{} True{}:
+      z({==})
+    case False{} False{} False{}:
+      Unit{}
+
+def never(ok: Bool, -a: M.Item, -b: M.Item, e: M.Yes(ok && False{})) -> {a == b : M.Item}:
+  Empty.absurd({a == b : M.Item}, M.clash(M.right(ok, False{}, e)))
+
+def wants_same(+parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, item: M.Item, +skip: Maybe<&2, Nat>, way: B.Way) ->
+    Same(item, B.wants(parts, cells, f, B.only(item, skip), way)):
+  match item:
+    case M.Sand{}:
+      match way:
+        case B.Way{+to, +dir}:
+          +ok = {B.bit(B.all_sides(), dir) && Bool.not(B.skipped(skip, to)) : Bool}
+          first_same(M.Sand{},
+            ok && (True{} && ask(3n, parts, cells, Some{to}, dir, f, M.Sand{})),
+            ok && (False{} && ask(3n, parts, cells, Some{to}, dir, f, M.Coal{})),
+            ok && (False{} && ask(3n, parts, cells, Some{to}, dir, f, M.Silicon{})),
+            e => {==}, e => never(ok, M.Coal{}, M.Sand{}, e), e => never(ok, M.Silicon{}, M.Sand{}, e))
+    case M.Coal{}:
+      match way:
+        case B.Way{+to, +dir}:
+          +ok = {B.bit(B.all_sides(), dir) && Bool.not(B.skipped(skip, to)) : Bool}
+          first_same(M.Coal{},
+            ok && (False{} && ask(3n, parts, cells, Some{to}, dir, f, M.Sand{})),
+            ok && (True{} && ask(3n, parts, cells, Some{to}, dir, f, M.Coal{})),
+            ok && (False{} && ask(3n, parts, cells, Some{to}, dir, f, M.Silicon{})),
+            e => never(ok, M.Sand{}, M.Coal{}, e), e => {==}, e => never(ok, M.Silicon{}, M.Coal{}, e))
+    case M.Silicon{}:
+      match way:
+        case B.Way{+to, +dir}:
+          +ok = {B.bit(B.all_sides(), dir) && Bool.not(B.skipped(skip, to)) : Bool}
+          first_same(M.Silicon{},
+            ok && (False{} && ask(3n, parts, cells, Some{to}, dir, f, M.Sand{})),
+            ok && (False{} && ask(3n, parts, cells, Some{to}, dir, f, M.Coal{})),
+            ok && (True{} && ask(3n, parts, cells, Some{to}, dir, f, M.Silicon{})),
+            e => never(ok, M.Sand{}, M.Silicon{}, e), e => never(ok, M.Coal{}, M.Silicon{}, e), e => {==})
+
+def due_same(on: Bool, +parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +item: M.Item, +skip: Maybe<&2, Nat>, way: B.Way) ->
+    Same(item, B.due(on, parts, cells, f, B.only(item, skip), way)):
+  match on:
+    case True{}:
+      wants_same(parts, cells, f, item, skip, way)
+    case False{}:
+      Unit{}
+
+def found_same(way: B.Way, got: Maybe<&2, M.Item>, -k: Nat, rest: Unit -> Maybe<&2, B.Found>, -item: M.Item, x: Same(item, got),
+  y: @u:Unit -> SameFound(item, rest(u))) -> SameFound(item, B.found(got, way, k, rest)):
+  match way:
+    case B.Way{to, dir}:
+      match got:
+        case Some{i}:
+          x
+        case None{}:
+          y(Unit{})
+
+def seek_same(ways: +List<B.Way>, +k: Nat, +turn: Nat, +late: Bool, +parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +item: M.Item, +skip: Maybe<&2, Nat>) ->
+    SameFound(item, B.seek(ways, k, turn, late, parts, cells, f, B.only(item, skip))):
+  match ways:
+    case Nil{}:
+      Unit{}
+    case Con{+way, +rest}:
+      found_same(way, B.due(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), parts, cells, f, B.only(item, skip), way), k,
+        u => B.seek(rest, 1n+k, turn, late, parts, cells, f, B.only(item, skip)), item,
+        due_same(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), parts, cells, f, item, skip, way),
+        u => seek_same(rest, 1n+k, turn, late, parts, cells, f, item, skip))
+
+def early_same(got: Maybe<&2, B.Found>, ways: +List<B.Way>, +turn: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +item: M.Item, +skip: Maybe<&2, Nat>,
+  x: SameFound(item, got)) -> SameFound(item, B.or_early(got, ways, turn, parts, cells, f, B.only(item, skip))):
+  match got:
+    case Some{y}:
+      x
+    case None{}:
+      seek_same(ways, 0n, turn, False{}, parts, cells, f, item, skip)
+
+def takes_it(+parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, -item: M.Item, o: Maybe<&2, B.Found>, x: Takes(parts, cells, f, o),
+  e: SameFound(item, o)) -> TakesIt(parts, cells, f, item, o):
+  match o:
+    case None{}:
+      Unit{}
+    case Some{B.Found{k, +to, +dir, i}}:
+      %e : M.Yes(ask(3n, parts, cells, Some{to}, dir, f, _))
+      x
+
+# A router's search finds a block that takes the item it holds.
+def scan_it(+ways: +List<B.Way>, +turn: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +item: M.Item, +skip: Maybe<&2, Nat>) ->
+    TakesIt(parts, cells, f, item, B.scan(ways, turn, parts, cells, f, B.only(item, skip))):
+  takes_it(parts, cells, f, item, B.scan(ways, turn, parts, cells, f, B.only(item, skip)), scan_takes(ways, turn, parts, cells, f, B.only(item, skip)),
+    early_same(B.seek(ways, 0n, turn, True{}, parts, cells, f, B.only(item, skip)), ways, turn, parts, cells, f, item, skip,
+      seek_same(ways, 0n, turn, True{}, parts, cells, f, item, skip)))
+
+# Routers and sorters' hubs: the item that leaves is never lost.
+def hub_lost(held: Maybe<&2, M.Item>, +from: Nat, +gate: Bool, +age: Nat, +sand: Nat, +coal: Nat, +silicon: Nat,
+  +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +near: +List<B.Way>, +w: B.Work) ->
+    MovedLost(lost_of(w), B.hub(held, from, gate, age, sand, coal, silicon, parts, t, me, near, w)):
+  match held:
+    case None{}:
+      {==}
+    case Some{+i}:
+      hub_go_lost(B.scan(near, B.cycle(i, sand, coal, silicon), parts, B.cells_of(w), B.plain(me), B.only(i, B.skip_if(gate, from))),
+        parts, t, me, i, from, gate, Nat.min(8n, 1n+age), sand, coal, silicon, w,
+        scan_it(near, B.cycle(i, sand, coal, silicon), parts, B.cells_of(w), B.plain(me), i, B.skip_if(gate, from)))
+
+# ---- The replay of the plastanium conveyors ----
+
+# Without plastanium conveyors nothing is replayed.
+def no_tray(any: Bool, -places: +List<B.Tile>, -orders: +List<B.Row>, e: M.No(any)) -> M.No(B.short_of(B.docked(any, places, orders))):
+  match any:
+    case True{}:
+      Empty.absurd(M.No(B.short_of(B.docked(True{}, places, orders))), A.true_false(e))
+    case False{}:
+      {==}
+
+def replay_none(+s: B.Site, +l: B.Luck, e: M.No(B.has_tray(B.places_of(s)))) -> M.No(B.dock_short(s, l)):
+  no_tray(B.has_tray(B.places_of(s)), B.places_of(s), B.orders_of(l), e)
+
+def busy_short(n: B.Net, -i: Nat, -b: Bool) -> {B.short_of(B.set_busy(n, i, b)) == B.short_of(n) : Bool}:
+  match n:
+    case B.Net{docks, busy, short}:
+      {==}
+
+def dock_short_same(n: B.Net, -i: Nat, -d: B.Dock) -> {B.short_of(B.set_dock(n, i, d)) == B.short_of(n) : Bool}:
+  match n:
+    case B.Net{docks, busy, short}:
+      {==}
+
+def ran_out(n: B.Net) -> M.Yes(B.short_of(B.ran_short(n))):
+  match n:
+    case B.Net{docks, busy, short}:
+      {==}
+
+def entered_short(changed: Bool, +to: Nat, +d: B.Dock, -ws: +List<B.Way>, -stack: +List<B.Frame>, +net: B.Net) ->
+    {B.short_of(B.net_of(B.entered(changed, to, d, ws, stack, net))) == B.short_of(net) : Bool}:
+  match changed:
+    case False{}:
+      {==}
+    case True{}:
+      Equal.trans(Bool, B.short_of(B.set_busy(B.set_dock(net, to, d), to, True{})), B.short_of(B.set_dock(net, to, d)), B.short_of(net),
+        busy_short(B.set_dock(net, to, d), to, True{}), dock_short_same(net, to, d))
+
+def call_short(ok: Bool, +to: Nat, +places: +List<B.Tile>, +rings: +List<B.Ring>, +placed: Nat, +stack: +List<B.Frame>, +net: B.Net) ->
+    {B.short_of(B.net_of(B.call_on(ok, to, places, rings, placed, stack, net))) == B.short_of(net) : Bool}:
+  match ok:
+    case False{}:
+      {==}
+    case True{}:
+      +d = {B.new_dock(places, B.ring_at(rings, to), B.rot_at(places, Some{to}), placed, B.docks_of(net)) : B.Dock}
+      entered_short(Bool.not(B.same_docks(d, B.dock_at(B.docks_of(net), Some{to}))), to, d, B.ring_at(rings, to), stack, net)
+
+# A replay that once ran out stays marked.
+def walk_short(fuel: Nat, stack: +List<B.Frame>, +places: +List<B.Tile>, +rings: +List<B.Ring>, +placed: Nat, +net: B.Net, +s: M.Yes(B.short_of(net))) ->
+    M.Yes(B.short_of(B.walk(fuel, stack, places, rings, placed, net))):
+  match fuel:
+    case 0n:
+      match stack:
+        case Nil{}:
+          s
+        case Con{f, more}:
+          ran_out(net)
+    case 1n++p:
+      match stack:
+        case Nil{}:
+          s
+        case Con{B.Frame{+at, todo}, +more}:
+          match todo:
+            case Nil{}:
+              walk_short(p, more, places, rings, placed, B.set_busy(net, at, False{}),
+                Equal.trans(Bool, B.short_of(B.set_busy(net, at, False{})), B.short_of(net), True{}, busy_short(net, at, False{}), s))
+            case Con{B.Way{+to, dir}, +rest}:
+              +ok = {B.told(to, places, placed, net) : Bool}
+              +st = {B.Frame{at, rest} <> more : +List<B.Frame>}
+              walk_short(p, B.stack_of(B.call_on(ok, to, places, rings, placed, st, net)), places, rings, placed,
+                B.net_of(B.call_on(ok, to, places, rings, placed, st, net)),
+                Equal.trans(Bool, B.short_of(B.net_of(B.call_on(ok, to, places, rings, placed, st, net))), B.short_of(net), True{},
+                  call_short(ok, to, places, rings, placed, st, net), s))
+
+def lay_short(ps: +List<B.Tile>, +i: Nat, +places: +List<B.Tile>, +rings: +List<B.Ring>, +fuel: Nat, +net: B.Net, s: M.Yes(B.short_of(net))) ->
+    M.Yes(B.short_of(B.lay(ps, i, places, rings, fuel, net))):
+  match ps:
+    case Nil{}:
+      s
+    case Con{t, +rest}:
+      +st = {[B.Frame{i, B.Way{i, Game.East{}} <> B.ring_at(rings, i)}] : +List<B.Frame>}
+      lay_short(rest, 1n+i, places, rings, fuel, B.walk(fuel, st, places, rings, 1n+i, net), walk_short(fuel, st, places, rings, 1n+i, net, s))
+
+def walk_done(x: Nat, -places: +List<B.Tile>, -rings: +List<B.Ring>, -placed: Nat, -net: B.Net) -> {B.walk(x, Nil{}, places, rings, placed, net) == net : B.Net}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+p:
+      {==}
+
+def both_ways(-b: Bool, x: M.Yes(b), y: M.No(b)) -> Empty:
+  A.true_false(Equal.trans(Bool, True{}, b, False{}, Equal.sym(Bool, b, True{}, x), y))
+
+# A replay that comes to its end is the whole replay: more steps change nothing.
+def walk_more(fuel: Nat, +x: Nat, stack: +List<B.Frame>, +places: +List<B.Tile>, +rings: +List<B.Ring>, +placed: Nat, +net: B.Net,
+  s: M.No(B.short_of(B.walk(fuel, stack, places, rings, placed, net)))) ->
+    {B.walk(Nat.add(fuel, x), stack, places, rings, placed, net) == B.walk(fuel, stack, places, rings, placed, net) : B.Net}:
+  match fuel:
+    case 0n:
+      match stack:
+        case Nil{}:
+          walk_done(x, places, rings, placed, net)
+        case Con{+f, +more}:
+          Empty.absurd({B.walk(x, f <> more, places, rings, placed, net) == B.ran_short(net) : B.Net}, both_ways(B.short_of(B.ran_short(net)), ran_out(net), s))
+    case 1n++p:
+      match stack:
+        case Nil{}:
+          {==}
+        case Con{B.Frame{+at, todo}, +more}:
+          match todo:
+            case Nil{}:
+              walk_more(p, x, more, places, rings, placed, B.set_busy(net, at, False{}), s)
+            case Con{B.Way{+to, dir}, +rest}:
+              +ok = {B.told(to, places, placed, net) : Bool}
+              +st = {B.Frame{at, rest} <> more : +List<B.Frame>}
+              walk_more(p, x, B.stack_of(B.call_on(ok, to, places, rings, placed, st, net)), places, rings, placed,
+                B.net_of(B.call_on(ok, to, places, rings, placed, st, net)), s)
+
+def either_short(b: Bool, x: M.Yes(b) -> Empty) -> M.No(b):
+  match b:
+    case True{}:
+      Empty.absurd(M.No(True{}), x({==}))
+    case False{}:
+      {==}
+
+def lay_more(ps: +List<B.Tile>, +i: Nat, +places: +List<B.Tile>, +rings: +List<B.Ring>, +fuel: Nat, +x: Nat, +net: B.Net,
+  +s: M.No(B.short_of(B.lay(ps, i, places, rings, fuel, net)))) ->
+    {B.lay(ps, i, places, rings, Nat.add(fuel, x), net) == B.lay(ps, i, places, rings, fuel, net) : B.Net}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{t, +rest}:
+      +st = {[B.Frame{i, B.Way{i, Game.East{}} <> B.ring_at(rings, i)}] : +List<B.Frame>}
+      +one = {B.walk(fuel, st, places, rings, 1n+i, net) : B.Net}
+      +here = {either_short(B.short_of(one), y => both_ways(B.short_of(B.lay(rest, 1n+i, places, rings, fuel, one)),
+        lay_short(rest, 1n+i, places, rings, fuel, one, y), s)) : M.No(B.short_of(one))}
+      %Equal.sym(B.Net, B.walk(Nat.add(fuel, x), st, places, rings, 1n+i, net), one, walk_more(fuel, x, st, places, rings, 1n+i, net, here)) :
+        {B.lay(rest, 1n+i, places, rings, Nat.add(fuel, x), _) == B.lay(rest, 1n+i, places, rings, fuel, one) : B.Net}
+      lay_more(rest, 1n+i, places, rings, fuel, x, one, s)
+
+# The docks of a design with plastanium conveyors, replayed with x more steps per placement.
+def replay(+x: Nat, +places: +List<B.Tile>, +orders: +List<B.Row>) -> B.Net:
+  B.lay(places, 0n, places, B.rings(places, 0n, places, orders), Nat.add(Nat.mul(64n, 1n+B.tlen(places)), x),
+    B.Net{B.hauls(places), B.idle(places), False{}})
+
+def replay_exact(+x: Nat, +places: +List<B.Tile>, +orders: +List<B.Row>, s: M.No(B.short_of(B.docked(True{}, places, orders)))) ->
+    {replay(x, places, orders) == B.docked(True{}, places, orders) : B.Net}:
+  lay_more(places, 0n, places, B.rings(places, 0n, places, orders), Nat.mul(64n, 1n+B.tlen(places)), x,
+    B.Net{B.hauls(places), B.idle(places), False{}}, s)
