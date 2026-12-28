@@ -3,6 +3,7 @@
 //! Grown from explore/search-mid11 (itself from explore/window/dense).
 //!   mid16 search W H K SECONDS SEED SLOWER THREADS [SMALLER PRINT...]   prints that run go to out/, the pool to pool/
 //!   mid16 test RUNS SECONDS FILE...                 random neighbor orders, counters and rates
+//!   mid16 accept TICKS BUDGET RUNS FILE...          sim2 drift at all rates, to results/accept/
 //!   mid16 judge|show FILE...                        read FILE turns a drawing into JSON
 use sim2::print::{Inlet, Outlet, Print};
 use sim2::orders::Orders;
@@ -60,6 +61,8 @@ struct Plan {
     /// -1 hole, else the smelter.
     map: Vec<i16>,
     cells: Vec<Cell>,
+    /// Tiles near smelters that miss something; changes happen there more often.
+    hot: Vec<usize>,
 }
 
 impl Plan {
@@ -88,7 +91,7 @@ impl Plan {
     }
     fn random(w: i32, h: i32, k: usize, sands: usize, rng: &mut Rng) -> Plan {
         loop {
-            let mut p = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize] };
+            let mut p = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize], hot: vec![] };
             // Fill with smelters: random spots, packed towards a random corner order.
             let mut spots: Vec<(i32, i32)> = (0..(w - 1) * (h - 1)).map(|i| (i % (w - 1), i / (w - 1))).collect();
             for i in (1..spots.len()).rev() {
@@ -221,7 +224,7 @@ impl Plan {
         for step in 0..(t & 3) + (t >> 2) {
             let mirror = t >> 2 == 1 && step == 0;
             let (w, h) = if mirror { (p.w, p.h) } else { (p.h, p.w) };
-            let mut q = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize] };
+            let mut q = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize], hot: vec![] };
             let side = |d: usize| if mirror { [2, 1, 0, 3][d] } else { (d + 1) % 4 };
             for i in p.holes() {
                 let (x, y) = (i as i32 % p.w, i as i32 / p.w);
@@ -253,11 +256,16 @@ impl Plan {
         true
     }
     fn change(&mut self, rng: &mut Rng) -> bool {
-        let holes = self.holes();
+        let mut holes = self.holes();
+        if !self.hot.is_empty() && rng.below(2) == 0 {
+            let near: Vec<usize> = holes.iter().copied().filter(|i| self.hot.contains(i)).collect();
+            if !near.is_empty() { holes = near; }
+        }
         match rng.below(14) {
             12 => return self.pair(&holes, rng),
             13 => {
                 // an inlet moves to another tile of the edge
+                let holes = self.holes();
                 let from: Vec<usize> = holes.iter().copied().filter(|&i| self.cells[i].inlet > 0).collect();
                 let to: Vec<usize> = holes.iter().copied().filter(|&i| !self.outer(i).is_empty()).collect();
                 let (i, j) = (from[rng.below(from.len())], to[rng.below(to.len())]);
@@ -274,7 +282,8 @@ impl Plan {
                 };
             }
             6 | 7 => {
-                let (i, j) = (holes[rng.below(holes.len())], holes[rng.below(holes.len())]);
+                let any = self.holes();
+                let (i, j) = (holes[rng.below(holes.len())], any[rng.below(any.len())]);
                 if i == j { return false; }
                 self.cells.swap(i, j);
                 for q in [i, j] {
@@ -308,7 +317,8 @@ impl Plan {
             }
             _ => {
                 // slide one or two smelters
-                let o = rng.below(self.ovens.len());
+                let near: Vec<usize> = if rng.below(2) == 0 { self.hot.iter().filter(|&&i| self.map[i] >= 0).map(|&i| self.map[i] as usize).collect() } else { vec![] };
+                let o = if near.is_empty() { rng.below(self.ovens.len()) } else { near[rng.below(near.len())] };
                 let d = rng.below(4);
                 if !self.slide(o, d, rng) { return false; }
                 if rng.below(3) == 0 {
@@ -319,6 +329,13 @@ impl Plan {
             }
         }
         true
+    }
+    /// Marks the tiles within two of a smelter that misses a tenth of its work or more.
+    fn mark(&mut self, miss: &[f64]) {
+        self.hot = (0..self.map.len()).filter(|&i| {
+            let (x, y) = (i as i32 % self.w, i as i32 / self.w);
+            self.ovens.iter().zip(miss).any(|(o, &m)| m > 0.1 && x >= o.0 - 2 && x <= o.0 + 3 && y >= o.1 - 2 && y <= o.1 + 3)
+        }).collect();
     }
     fn slide(&mut self, o: usize, d: usize, rng: &mut Rng) -> bool {
         let (x, y) = self.ovens[o];
@@ -351,7 +368,7 @@ impl Plan {
     fn join(prints: &[Print]) -> Plan {
         let h = prints[0].size().1;
         let w = prints.iter().map(|p| p.size().0).sum();
-        let mut plan = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize] };
+        let mut plan = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize], hot: vec![] };
         let mut left = 0;
         let k: usize = prints.iter().map(|p| p.smelters()).sum();
         let (mut coals, mut sand) = (k.div_ceil(20), 0u8);
@@ -484,7 +501,9 @@ fn orders(p: &Print, supply: Supply, via: Via) -> Option<Orders> {
 /// 0.5 and more: smelters' worth of silicon missing, plus fines. Below: half the share of random neighbor
 /// orders, counters and supplies in which some smelter pauses or something but silicon leaves. Stops early
 /// when the result is sure to be above `limit`.
-fn judge(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
+fn judge(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 { judge_by(p, ticks, limit, salt, &mut vec![]) }
+/// Also says how much each smelter misses.
+fn judge_by(p: &Plan, ticks: u64, limit: f64, salt: u64, miss: &mut Vec<f64>) -> f64 {
     let k = p.ovens.len() as f64;
     let least = cut_off(p) as f64;
     if 0.5 + least > limit { return 0.5 + least; }
@@ -492,10 +511,10 @@ fn judge(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
     // Flooded first: it fills fastest, and what fails there nearly always fails at the exact rates too.
     let most = limit - 0.5;
     let Some(flood) = orders(&print, SUPPLIES[1], Via::Direct) else { return k + 3.0 };
-    let x = look(flood.sample(7), ticks, k, most + 0.15);
+    let x = look(flood.sample(7), ticks, k, most + 0.15, miss);
     if x > most + 0.15 || x > 1.6 { return 0.5 + x; }
     let Some(exact) = orders(&print, SUPPLIES[0], Via::Direct) else { return k + 3.0 };
-    let y = look(exact.sample(0), ticks, k, 2.0 * most - x);
+    let y = look(exact.sample(0), ticks, k, 2.0 * most - x, miss);
     let sum = (x + y) / 2.0;
     if sum > 0.03 { return 0.5 + sum; }
     let mut all = vec![exact, flood];
@@ -523,20 +542,21 @@ fn steady(w: &mut World, settle: u64, ticks: u64) -> bool {
     w.idle().iter().sum::<u64>() == a && w.powered().iter().all(|&x| x) && w.delivered(SAND) + w.delivered(COAL) == 0
 }
 /// Smelters' worth of silicon missing, looked at longer the closer it comes.
-fn look(mut w: World, ticks: u64, k: f64, most: f64) -> f64 {
+fn look(mut w: World, ticks: u64, k: f64, most: f64, miss: &mut Vec<f64>) -> f64 {
     for _ in 0..ticks / 4 { w.tick(); }
-    let s = short(&mut w, ticks / 4, k);
+    let s = short(&mut w, ticks / 4, k, miss);
     if s > most + 0.8 { return s; }
-    let s = short(&mut w, ticks / 2, k);
+    let s = short(&mut w, ticks / 2, k, miss);
     if s > most + 0.3 || s > 1.6 || s < 0.02 { return s; }
     for _ in 0..ticks { w.tick(); }
-    short(&mut w, ticks, k)
+    short(&mut w, ticks, k, miss)
 }
-fn short(w: &mut World, ticks: u64, k: f64) -> f64 {
+fn short(w: &mut World, ticks: u64, k: f64, miss: &mut Vec<f64>) -> f64 {
     let (a, sent) = (w.crafts(), w.delivered(SILICON));
     for _ in 0..ticks { w.tick(); }
     let most = ticks as f64 / 40.0;
     let made: Vec<f64> = w.crafts().iter().zip(&a).map(|(b, a)| ((b - a) as f64 / most).min(1.0)).collect();
+    *miss = made.iter().map(|m| 1.0 - m).collect();
     if made.iter().sum::<f64>() == 0.0 { return k + 1.0; }
     let out = ((w.delivered(SILICON) - sent) as f64 / most).min(k);
     let mut cost: f64 = made.iter().map(|m| 1.0 - m).sum();
@@ -565,6 +585,45 @@ fn test(p: &Print, count: u64, seconds: u64, threads: u64, seed: u64) -> (u64, u
         });
     });
     (bad.load(Ordering::Relaxed), next.load(Ordering::Relaxed).min(count), notes.into_inner().unwrap())
+}
+
+/// `sim2 drift` at every setting: rates times (coal, sand) straight in and by belt, up to `ticks`, simulating at most
+/// `budget` ticks a run, `runs` runs a setting. One line each goes to results/accept/, and what is there is skipped.
+fn accept(file: &str, p: &Print, ticks: u64, budget: u64, runs: usize) {
+    let name = std::path::Path::new(file).file_stem().unwrap().to_str().unwrap();
+    std::fs::create_dir_all("results/accept").unwrap();
+    let out = format!("results/accept/{name}.txt");
+    let mut set: Vec<(f64, f64)> = [1.0, 1.01, 1.02, 1.05, 1.1, 1.2, 1.5].iter().map(|&f| (f, f)).collect();
+    set.extend([(3.0, 1.0), (1.0, 1.8), (30.0, 30.0)]);
+    for f in [1.01, 1.02, 1.05, 1.1, 1.2] { set.extend([(f, 1.0), (1.0, f)]); }
+    for (coal, sand) in set {
+        for via in [Via::Direct, Via::Belt] {
+            let key = format!("coal x{coal} sand x{sand} {via:?}:");
+            let old = std::fs::read_to_string(&out).unwrap_or_default();
+            if old.contains(&key) { continue; }
+            let t = Instant::now();
+            let o = Options { via, exact_clock: true, ..Options::default() };
+            let mut q = p.clone();
+            for i in &mut q.inlets { i.rate = (i.rate * if i.item == COAL { coal } else { sand }).min(30.0); }
+            let (site, _) = q.site(&o).unwrap();
+            let all = Orders::new(&site, &o).unwrap();
+            let (done, left) = sim2::drift::sweep(&all, ticks, budget, runs, false).unwrap();
+            let total = all.count() as f64;
+            let open: f64 = left.iter().map(|p| p.count() as f64).sum();
+            let same = done.iter().filter(|(_, d)| d.repeat.as_ref().is_some_and(|r| r.leaked == 0 && r.idle.iter().all(|&i| i == 0))).count();
+            let leaks = done.iter().filter(|(_, d)| d.leak.is_some()).count();
+            let late = |d: &sim2::drift::Drift| d.repeat.as_ref().map_or(d.idle_after(d.ticks / 2) > 0, |r| r.idle.iter().any(|&i| i > 0));
+            let back = done.iter().filter(|(_, d)| late(d)).count();
+            let lost = done.iter().map(|(_, d)| d.idle_after(60_000)).max().unwrap_or(0);
+            let last = done.iter().filter_map(|(_, d)| d.pauses.last().map(|p| p.0)).max().unwrap_or(0);
+            let least = done.iter().map(|(_, d)| d.ticks).min().unwrap_or(0);
+            let line = format!("{key} {} runs cover {:.3e} of {total:.3e} orders; {same} repeat exactly without pauses, {back} pause in the second half, {leaks} leak; at most {lost} ticks lost after tick 60000, last pause at {last}, shortest run {least} ticks, {:.0} s\n", done.len(), total - open, t.elapsed().as_secs_f64());
+            print!("{name} {line}");
+            std::fs::write(&out, old + &line).unwrap();
+            if back + leaks > 0 { return println!("{name} FAILS"); }
+        }
+    }
+    println!("{name} passed what was run");
 }
 
 fn draw(p: &Print) -> String {
@@ -602,7 +661,7 @@ fn draw(p: &Print) -> String {
 fn read(text: &str) -> Plan {
     let rows: Vec<Vec<char>> = text.lines().map(|l| format!("{l:<400}").chars().collect()).collect();
     let (w, h) = (text.lines().map(|l| l.trim_end().len().div_ceil(4)).max().unwrap() as i32, rows.len() as i32);
-    let mut p = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize] };
+    let mut p = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize], hot: vec![] };
     let tok = |x: i32, y: i32| { let r = &rows[(h - 1 - y) as usize]; let i = x as usize * 4; (r[i], r[i + 1], r[i + 2]) };
     let arrow = |c: char| "> ^ < v".split(' ').position(|a| a.starts_with(c));
     for y in 0..h {
@@ -692,10 +751,12 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: f64, threads:
                         if !q.change(&mut rng) { continue; }
                         if rng.below(4) == 0 && !q.change(&mut rng) { continue; }
                         let limit = cost - heat * rng.unit().max(1e-9).ln();
-                        let c = judge(&q, 1600, limit, 1);
+                        let mut miss = vec![];
+                        let c = judge_by(&q, 1600, limit, 1, &mut miss);
                         evals.fetch_add(1, Ordering::Relaxed);
                         if c <= limit {
                             (p, cost) = (q, c);
+                            p.mark(&miss);
                             if cost < top { (top, top_plan) = (cost, p.clone()); }
                             if cost < 0.004 && judge(&p, 1600, 0.0, 2 + n) == 0.0 {
                                 let print = p.print().unwrap();
@@ -738,7 +799,7 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: f64, threads:
 /// columns that are left over go between or around them and get random blocks; smelters are added or taken away.
 fn splice(a: &Plan, b: &Plan, w: i32, h: i32, k: usize, rng: &mut Rng) -> Option<Plan> {
     let (a, b) = (a.turned(rng.below(8)), b.turned(rng.below(8)));
-    let mut p = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize] };
+    let mut p = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize], hot: vec![] };
     let up = rng.below(2) == 0;
     let (sw, sh) = if up { (a.w.max(b.w), a.h + b.h) } else { (a.w + b.w, a.h.max(b.h)) };
     if sw > w || sh > h || (w - sw) * h + (h - sh) * w > 45 { return None; }
@@ -911,6 +972,7 @@ fn main() {
             let (bad, runs, notes) = test(&load(f), n(1).unwrap(), n(2).unwrap(), 4, 7);
             println!("{f}: {bad} of {runs} fail {}", notes.join("; "));
         },
+        Some("accept") => for f in &a[4..] { accept(f, &load(f), n(1).unwrap(), n(2).unwrap(), n(3).unwrap() as usize); },
         Some("judge") => for f in &a[1..] {
             let p = Plan::join(&[load(f)]);
             let t = Instant::now();

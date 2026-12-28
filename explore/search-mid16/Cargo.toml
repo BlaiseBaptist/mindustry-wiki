@@ -9,3 +9,6 @@ sim2 = { path = "../sim2" }
 [profile.release]
 opt-level = 3
 debug-assertions = false
+lto = "fat"
+codegen-units = 1
+panic = "abort"
