@@ -209,32 +209,29 @@ fn valid(s: &mut St, needs: &[f64]) -> bool {
     !p.outlets.is_empty() && p.legal_ports()
 }
 
-fn score(s: &St, k: usize, long: bool) -> f64 {
+fn score(s: &St, k: usize) -> f64 {
     let p = s.print();
     let pow = (0..k).filter(|&i| p.power[i]).count() as f64;
-    let (warm, n) = if long { (12000, 36000) } else { (1200, 1600) };
+    let (warm, n) = (1200, 1600);
     let mut worst = f64::MAX;
-    for q in [p.caps(), p.rates()] {
-        let mut m = p.sim(&q);
-        m.run(warm);
-        let (a, c) = (m.sold, m.crafts.clone());
-        m.run(n);
+    for (_, q) in supplies(&p).into_iter().take(4) {
+        let opt = sim2::Options { neighbors: sim2::Neighbors::Placed, via: sim2::Via::Direct, ..Default::default() };
+        let Ok(mut m) = to_sim2(&p, &q).world(&opt) else { return 0.0 };
+        for _ in 0..warm { m.tick() }
+        let (a, c) = (m.delivered(SIL), m.crafts());
+        for _ in 0..n { m.tick() }
         let ideal = k as f64 * n as f64 / 40.0;
-        let mut v = 0.6 * (m.sold - a) as f64 / ideal;
-        let crafts: f64 = (0..k).map(|i| (m.crafts[i] - c[i]) as f64).sum();
-        v += 0.2 * crafts / ideal;
+        let mut v = 0.6 * (m.delivered(SIL) - a) as f64 / ideal;
+        let done = m.crafts();
+        v += 0.2 * (0..k).map(|i| (done[i] - c[i]) as f64).sum::<f64>() / ideal;
         for i in 0..k {
-            let st = m.stock(i);
-            v += 0.05 / k as f64 * ((st[0] >= 2 || m.crafts[i] > 0) as u8 as f64 + (st[1] >= 1 || m.crafts[i] > 0) as u8 as f64);
+            let st = m.holds(i);
+            v += 0.05 / k as f64 * ((st[0] >= 2 || done[i] > 0) as u8 as f64 + (st[1] >= 1 || done[i] > 0) as u8 as f64);
         }
         v += 0.1 * pow / k as f64;
-        if m.fault {
-            v = v * 0.3;
-        }
+        if m.delivered(SAND) + m.delivered(COAL) > 0 { v *= 0.3 }
         worst = worst.min(v);
-        if v < 0.6 {
-            break;
-        }
+        if v < 0.6 { break }
     }
     worst
 }
@@ -295,7 +292,7 @@ fn main() {
                 }
                 for _ in 0..3 { set_outlet(&mut s, &mut r) }
                 if s.ins.iter().any(|i| i.x < 0) || !valid(&mut s, &needs) { continue }
-                let mut cur = score(&s, k, false);
+                let mut cur = score(&s, k);
                 let steps = 250 * free.len().max(4);
                 let mut top = cur;
                 let mut since = 0;
@@ -317,7 +314,7 @@ fn main() {
                     }
                     for i in 0..q.g.len() { if let Some((x, y)) = q.to[i] { if q.g[q.i(x, y)] != q.g[i] { q.to[i] = None } } }
                     if !valid(&mut q, &needs) { continue }
-                    let v = score(&q, k, false);
+                    let v = score(&q, k);
                     runs.fetch_add(1, Ordering::Relaxed);
                     if v >= cur || r.f() < ((v - cur) / temp).exp() { s = q; cur = v; }
                     if cur > top + 1e-9 { top = cur; since = 0 } else { since += 1 }
@@ -325,7 +322,7 @@ fn main() {
                         let mut b = best.lock().unwrap();
                         if cur > b.0 { *b = (cur, dump(&s)) }
                     }
-                    if cur > 0.985 && score(&s, k, true) > 0.9985 {
+                    if cur > 0.985 && judge(&s.print(), 12, 40000, true).is_empty() {
                         if !done.swap(true, Ordering::Relaxed) {
                             let p = s.print();
                             println!("# FOUND k={k} {w}x{h}={} cost {} after {:.0}s", w * h, p.cost(), t0.elapsed().as_secs_f64());

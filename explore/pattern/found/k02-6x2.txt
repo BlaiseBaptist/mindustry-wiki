@@ -1,0 +1,4 @@
+ssuNss
+SsajSs
+in coal 2 0 south
+in sand 3 0 south

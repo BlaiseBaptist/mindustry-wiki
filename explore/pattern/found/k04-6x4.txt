@@ -1,0 +1,10 @@
+# FOUND k=4 6x4=24 cost 495 after 2s
+PssUss
+GSsUSs
+ssPssQ
+SsPSsN
+in coal 0 2 west
+in sand 0 3 north
+out 2 0 south
+out 5 1 east
+to 2 1 2 0

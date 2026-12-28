@@ -26,15 +26,21 @@ pub fn load(path: &str) -> Print {
 fn show(p: &Print) {
     for r in p.rows() { println!("  {r}") }
     println!("  k={} {}x{}={} cost {} power {} ports-ok {}", p.k(), p.w, p.h, p.w * p.h, p.cost(), p.all_power(), p.legal_inlets());
-    let (r, c) = (p.rates(), p.caps());
-    let mid: Vec<f64> = r.iter().zip(&c).map(|(a, b)| (a * 1.1).min(*b)).collect();
-    for (n, q) in [("exact", &r), ("+10%", &mid), ("full", &c)] {
-        let mut s = p.sim(q);
-        s.run(20000);
-        let a = s.sold;
-        s.run(72000);
-        println!("  {n}: {:.4}/s of {} fault {}", (s.sold - a) as f64 / 1200.0, 1.5 * p.k() as f64, s.fault);
+    let bad = judge(p, 40, 216_000, false);
+    println!("  sim2, 5 supplies x 40 neighbour orders x 1 hour: {}", if bad.is_empty() { "all full speed".into() } else { format!("{} fail: {}", bad.len(), bad[0]) });
+    // P12: random neighbour orders, dump positions and stale unloader counters (own simulator)
+    let mut n = 0;
+    for (_, r) in supplies(p) {
+        for seed in 1..41u64 {
+            let mut s = p.sim(&r);
+            s.shuffle(seed * 0x9E3779B97F4A7C15);
+            s.run(20000);
+            let a = s.sold;
+            s.run(40000);
+            if s.fault || ((s.sold - a) as f64) < 1000.0 * p.k() as f64 - 2.0 * p.k() as f64 { n += 1 }
+        }
     }
+    println!("  stale counters, 200 runs: {n} fail");
 }
 
 fn main() {
@@ -45,7 +51,8 @@ fn main() {
         "json" => for f in &a[2..] {
             let p = load(f);
             let base = std::path::Path::new(f).file_stem().unwrap().to_str().unwrap();
-            for (tag, r) in [("exact", p.rates()), ("full", p.caps())] {
+            for (tag, r) in supplies(&p).into_iter().take(4) {
+                let tag = tag.replace(' ', "-");
                 let t = format!("{base}-{tag}");
                 std::fs::File::create(format!("{}/{t}.json", a[1])).unwrap().write_all(p.json(&format!("{t}: {} smelters, {}x{}", p.k(), p.w, p.h), &r).as_bytes()).unwrap();
             }

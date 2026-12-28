@@ -19,6 +19,7 @@ name = "pattern"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "sim2",
 ]
 
 [[package]]
@@ -80,6 +81,10 @@ dependencies = [
  "serde_core",
  "zmij",
 ]
+
+[[package]]
+name = "sim2"
+version = "0.1.0"
 
 [[package]]
 name = "syn"

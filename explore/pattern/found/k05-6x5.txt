@@ -1,0 +1,9 @@
+# FOUND k=5 6x5=30 cost 528 after 10s
+ssPUss
+SsssSs
+qUSsR0
+ssNUss
+SsPOSs
+in coal 3 0 south
+in sand 2 4 north
+out 0 2 west

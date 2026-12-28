@@ -1,0 +1,4 @@
+issN
+aSsr
+in coal 0 1 west
+in sand 0 0 west

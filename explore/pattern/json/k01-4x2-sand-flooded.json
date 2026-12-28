@@ -1,0 +1,68 @@
+{
+  "inlets": [
+    {
+      "from": "west",
+      "item": "coal",
+      "rate": 1.5,
+      "x": 0,
+      "y": 1
+    },
+    {
+      "from": "west",
+      "item": "sand",
+      "rate": 11.0,
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "name": "k01-4x2-sand-flooded: 1 smelters, 4x2",
+  "nodes": [
+    [
+      3,
+      1
+    ]
+  ],
+  "outlets": [
+    {
+      "side": "east",
+      "x": 3,
+      "y": 0
+    }
+  ],
+  "tiles": [
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 1,
+      "y": 0
+    },
+    {
+      "block": "inverted-sorter",
+      "item": "coal",
+      "rot": 0,
+      "x": 0,
+      "y": 1
+    },
+    {
+      "block": "power-node",
+      "links": [],
+      "rot": 0,
+      "x": 3,
+      "y": 1
+    },
+    {
+      "block": "sorter",
+      "item": "sand",
+      "rot": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "block": "titanium-conveyor",
+      "rot": 0,
+      "x": 3,
+      "y": 0
+    }
+  ],
+  "want": 1.5
+}

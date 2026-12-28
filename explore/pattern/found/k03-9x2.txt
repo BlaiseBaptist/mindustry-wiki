@@ -1,0 +1,6 @@
+# FOUND k=3 9x2=18 cost 296 after 3s
+ssNussUss
+SsOaSsQSs
+in coal 3 0 south
+in sand 2 0 south
+out 6 0 south

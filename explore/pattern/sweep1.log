@@ -1,74 +1,97 @@
-# impossible k=3 7x2=14: no packing hangs together
-# impossible k=4 9x2=18: no packing hangs together
-# impossible k=5 11x2=22: no packing hangs together
+# none k=3 8x2=16 in 45s, 3 packings (all), 1222698 runs, best score 0.433
+#   sscssass
+#   SsqSsNSs
+#   in coal 2 0 south
+#   in sand 2 1 north
+#   out 5 1 north
+# none k=3 4x4=16 in 45s, 4 packings (all), 1256952 runs, best score 0.433
+#   ssNu
+#   Ssss
+#   ssSs
+#   SsGO
+#   in coal 3 0 east
+#   in sand 2 0 south
+# FOUND k=3 9x2=18 cost 296 after 3s
+ssNussUss
+SsOaSsQSs
+in coal 3 0 south
+in sand 2 0 south
+out 6 0 south
+# none k=4 10x2=20 in 45s, 1 packings (all), 1204304 runs, best score 0.150
+#   ssNssssPss
+#   SsiSsSsPSs
+#   in coal 2 0 south
+#   in sand 7 1 north
+#   out 7 0 south
+#   to 7 0 7 1
+# impossible k=4 5x4=20: no packing hangs together
+# none k=4 11x2=22 in 45s, 8 packings (all), 618213 runs, best score 0.600
+#   ssPssUssqss
+#   SsOSsNSsUSs
+#   in coal 2 0 south
+#   in sand 2 1 north
+#   out 8 1 north
+# none k=4 12x2=24 in 45s, 26 packings (all), 345560 runs, best score 0.800
+#   ssQssNssPss0
+#   SsUSsUSsaSsC
+#   in coal 8 0 south
+#   in sand 8 1 north
+#   out 2 1 north
+# FOUND k=4 6x4=24 cost 495 after 2s
+PssUss
+GSsUSs
+ssPssQ
+SsPSsN
+in coal 0 2 west
+in sand 0 3 north
+out 2 0 south
+out 5 1 east
+to 2 1 2 0
 # impossible k=5 12x2=24: no packing hangs together
-# none k=5 6x4=24 in 50s, 1 packings (all), 399459 runs, best score 0.490
-#   ssNUss
+# none k=5 6x4=24 in 45s, 1 packings (all), 865734 runs, best score 0.310
+#   sscOss
 #   SsssSs
 #   ssSsss
-#   SsPUSs
-#   in coal 5 0 south
+#   SsNPSs
+#   in coal 3 3 north
+#   in sand 3 0 south
+#   out 2 3 north
+# none k=5 13x2=26 in 45s, 4 packings (all), 536203 runs, best score 0.460
+#   ssassqssssCss
+#   SsPSsUSsSsNSs
+#   in coal 2 1 north
 #   in sand 2 0 south
-# none k=5 13x2=26 in 50s, 4 packings (all), 379018 runs, best score 0.660
-#   ssPssUssssPss
-#   SsqSsNSsSsPSs
-#   in coal 2 0 south
-#   in sand 10 0 south
-#   to 10 1 2 1
-# FOUND k=5 14x2=28 cost 547 after 0s
-ssUssNssPssUss
-SsASsUSsiSsNSs
-in coal 8 0 south
-in sand 8 1 north
-# impossible k=6 13x2=26: no packing hangs together
+#   out 5 1 north
+# none k=5 14x2=28 in 45s, 22 packings (all), 379222 runs, best score 0.660
+#   ssUssUssPsscss
+#   SsQSsNSsGSsNSs
+#   in coal 8 0 south
+#   in sand 8 1 north
+#   out 2 0 south
+#   out 11 1 north
+# none k=5 7x4=28 in 45s, 48 packings (all), 218445 runs, best score 0.924
+#   NassPss
+#   qUSsUSs
+#   ssssqss
+#   SsSsvSs
+#   in coal 1 3 north
+#   in sand 4 3 north
+#   out 0 2 west
+# none k=5 15x2=30 in 45s, 70 packings (all), 167912 runs, best score 0.840
+#   ssNssUPssUssQss
+#   SsUSsicSsNSsUSs
+#   in coal 5 0 south
+#   in sand 6 1 north
+#   out 6 0 south
+#   out 12 1 north
+# FOUND k=5 6x5=30 cost 528 after 10s
+ssPUss
+SsssSs
+qUSsR0
+ssNUss
+SsPOSs
+in coal 3 0 south
+in sand 2 4 north
+out 0 2 west
 # impossible k=6 14x2=28: no packing hangs together
 # impossible k=6 7x4=28: no packing hangs together
-# none k=6 15x2=30 in 50s, 1 packings (all), 379390 runs, best score 0.417
-#   ssPssssCssssPss
-#   SsUSsSsNSsSsPSs
-#   in coal 0 1 north
-#   in sand 12 0 south
-#   to 12 1 2 1
-# none k=6 6x5=30 in 50s, 1 packings (all), 229839 runs, best score 0.910
-#   ssssss
-#   SsSsSs
-#   POcUqN
-#   ssssss
-#   SsSsSs
-#   in coal 2 0 south
-#   in sand 0 2 west
-# none k=6 16x2=32 in 50s, 13 packings (all), 323907 runs, best score 0.717
-#   ssUssNssPssssPss
-#   SsPSsUSsUSsSsOSs
-#   in coal 4 0 south
-#   in sand 2 0 south
-#   to 8 1 13 1
-# FOUND k=6 8x4=32 cost 497 after 1s
-ssNssPss
-SsUSsUSs
-0sssscss
-OSsSsiSs
-in coal 4 3 north
-in sand 5 3 north
-# impossible k=7 15x2=30: no packing hangs together
-# impossible k=7 16x2=32: no packing hangs together
-# impossible k=7 8x4=32: no packing hangs together
-# impossible k=7 17x2=34: no packing hangs together
-# none k=7 18x2=36 in 50s, 5 packings (all), 325204 runs, best score 0.500
-#   ssissssPssssNssqss
-#   SsNSsSsPSsSsUSsPSs
-#   in coal 15 1 north
-#   in sand 7 1 north
-#   to 7 0 15 0
-# FOUND k=7 9x4=36 cost 683 after 10s
-ssssssNss
-SsSsSsOSs
-UssUssUss
-PSsPSsUSs
-in coal 4 0 south
-in sand 3 0 south
-# impossible k=8 17x2=34: no packing hangs together
-# impossible k=8 18x2=36: no packing hangs together
-# impossible k=8 9x4=36: no packing hangs together
-# impossible k=8 6x6=36: no packing hangs together
-# impossible k=8 19x2=38: no packing hangs together

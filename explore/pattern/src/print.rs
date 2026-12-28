@@ -315,3 +315,92 @@ impl Print {
         serde_json::to_string_pretty(&j).unwrap()
     }
 }
+
+/// The same print for explore/sim2, the simulator checked against the game.
+pub fn to_sim2(p: &Print, rates: &[f64]) -> sim2::print::Print {
+    use sim2::{Block as Q, Place};
+    let mut o = sim2::print::Print { want: 1.5 * p.k() as f64, ..Default::default() };
+    for (i, t) in p.tiles.iter().enumerate() {
+        let (b, item) = match t.k {
+            K::Smelter => (Q::Smelter, None),
+            K::Node => (Q::Node, None),
+            K::Belt { armored: true, .. } => (Q::Armored, None),
+            K::Belt { speed: 0, .. } => (Q::Conveyor, None),
+            K::Belt { .. } => (Q::Titanium, None),
+            K::Unloader(i) => (Q::Unloader, Some(i).filter(|i| *i < 3)),
+            K::Sorter { item, inv: false } => (Q::Sorter, Some(item)),
+            K::Sorter { item, .. } => (Q::InvertedSorter, Some(item)),
+            K::Gate { under: false } => (Q::Overflow, None),
+            K::Gate { .. } => (Q::Underflow, None),
+            K::Router => (Q::Router, None),
+            K::Junction => (Q::Junction, None),
+            K::Phase => (Q::Phase, None),
+            K::Bridge => (Q::Bridge, None),
+            K::Sink => (Q::Void, None),
+        };
+        let mut q = Place::new(b, t.x, t.y, t.rot as usize);
+        q.item = item;
+        q.to = t.to;
+        if t.k == K::Node {
+            q.links = Some(p.links[i].iter().map(|&j| (p.tiles[j].x, p.tiles[j].y)).collect());
+        }
+        o.tiles.push(q);
+    }
+    for (i, r) in p.inlets.iter().zip(rates) {
+        o.inlets.push(sim2::print::Inlet { item: i.item, x: i.x, y: i.y, from: i.from as usize, rate: *r });
+    }
+    for q in &p.outlets {
+        o.outlets.push(sim2::print::Outlet { x: q.x, y: q.y, side: q.side as usize });
+    }
+    o.nodes.push((p.tiles[p.grid].x, p.tiles[p.grid].y));
+    o
+}
+
+/// The supplies a print must stand (P8, P11): exact, all flooded, only coal, only sand, 10% over.
+pub fn supplies(p: &Print) -> Vec<(&'static str, Vec<f64>)> {
+    let (r, c) = (p.rates(), p.caps());
+    let mix = |f: &dyn Fn(usize) -> f64| (0..r.len()).map(f).collect::<Vec<f64>>();
+    vec![
+        ("exact", r.clone()),
+        ("flood", c.clone()),
+        ("coal flooded", mix(&|i| if p.inlets[i].item == COAL { c[i] } else { r[i] })),
+        ("sand flooded", mix(&|i| if p.inlets[i].item == SAND { c[i] } else { r[i] })),
+        ("+10%", mix(&|i| (r[i] * 1.1).min(c[i]))),
+    ]
+}
+
+/// Every supply under several neighbour orders for `ticks`, the last two thirds measured.
+/// Returns the failures.
+pub fn judge(p: &Print, orders: u64, ticks: u64, stop: bool) -> Vec<String> {
+    let mut bad = vec![];
+    let want = 1.5 * p.k() as f64;
+    for (n, r) in supplies(p) {
+        let q = to_sim2(p, &r);
+        for o in 0..orders {
+            let neighbors = match o { 0 => sim2::Neighbors::Placed, 1 => sim2::Neighbors::Reversed, s => sim2::Neighbors::Shuffled(s) };
+            let opt = sim2::Options { neighbors, via: sim2::Via::Belt, ..Default::default() };
+            let e = match q.site(&opt) {
+                Err(e) => Some(e),
+                Ok((_, notes)) if !notes.is_empty() => Some(notes.join("; ")),
+                Ok((site, _)) => match sim2::World::new(&site, &opt) {
+                    Err(e) => Some(e),
+                    Ok(mut w) => {
+                        for _ in 0..ticks / 3 { w.tick() }
+                        let a = w.delivered(SIL);
+                        let n = ticks - ticks / 3;
+                        for _ in 0..n { w.tick() }
+                        let got = (w.delivered(SIL) - a) as f64;
+                        let ideal = want * n as f64 / 60.0;
+                        if w.delivered(SAND) + w.delivered(COAL) > 0 { Some("wrong item out".into()) }
+                        else if got < ideal - 2.0 * p.k() as f64 - ideal * 2e-6 { Some(format!("{:.4}/s", got * 60.0 / n as f64)) } else { None }
+                    }
+                },
+            };
+            if let Some(e) = e {
+                bad.push(format!("{n}, order {o}: {e}"));
+                if stop { return bad }
+            }
+        }
+    }
+    bad
+}
