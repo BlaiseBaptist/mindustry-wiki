@@ -52,3 +52,22 @@ All capacities are a thousandth above the number given, for rounding.
   ends have a link coming in or are an inlet, links go to the same kind, and no two belts face each other.
 - **Left out:** mass drivers. They need another one, so two take 18 tiles; with a node and a tile for the inlets
   that needs 60 tiles for ten smelters.
+
+## The assumption "one item per store" (PURE=1)
+
+With `PURE=1` the rows also say that a block that holds items, and each direction of a junction, only ever carries
+one of coal, sand and silicon. Sorters, gates and unloaders hold nothing and stay free. This is an **assumption**, not a consequence of
+the rules: when either item can be in surplus (P11, R1), the surplus fills a shared store and blocks the other, but an
+unset unloader that feeds a belt beside a second, pure supply might get away with it. So results are given with and without it.
+
+Evidence for it: all working prints of tests/fixtures/banks and of the other branches satisfy it. Of the prints that explore/sat/small
+lists for k = 2 (6x2, and 7000 for 4x3), 48 break it and run at exactly the needed supply; all 48 fail in sim2
+with 2 % more supply or another neighbor order. For k = 1 (4x2) and the first 7000 for k = 3 (9x2) none that breaks it runs even at exact supply.
+
+## Tests of the rows
+
+- `cargo test --release`: capacities measured in explore/sim2 under far too much supply never exceed those above.
+- `lim10 fits`: 44 working prints with k = 1 to 10 satisfy all rows.
+- `lim10 static W H < list`, with the lists that explore/sat/small (another author's program) writes with LIST=1. With SIM=1 each refused print
+  runs in sim2. In 17,478 listed prints (4x2, 6x2, 4x3 and 9x2; the last two only the first 7000 each) the rows refuse 5,874; none of
+  them makes full speed at exact supply. A row that is too strict would show here.

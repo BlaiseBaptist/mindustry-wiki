@@ -41,7 +41,7 @@ pub fn bound(lp: &Lp, ub: &[i64], y: &[(u32, i64)]) -> i128 {
     total + d.iter().zip(ub).filter(|(d, _)| **d > 0).map(|(d, u)| d * *u as i128).sum::<i128>()
 }
 
-pub struct Solver { h: *mut c_void, pub x: Vec<f64>, dual: Vec<f64>, pub solves: u64 }
+pub struct Solver { h: *mut c_void, pub x: Vec<f64>, dual: Vec<f64>, pub solves: u64, pub stuck: u64 }
 unsafe impl Send for Solver {}
 
 impl Solver {
@@ -67,7 +67,7 @@ impl Solver {
             let s = Highs_passLp(h, n as HighsInt, m as HighsInt, index.len() as HighsInt, 2, 1, 0.0, cost.as_ptr(), vec![0.0; n].as_ptr(), up.as_ptr(),
                 lo.as_ptr(), hi.as_ptr(), start.as_ptr(), index.as_ptr(), value.as_ptr());
             assert!(s != -1, "passLp");
-            Solver { h, x: vec![0.0; n], dual: vec![0.0; m], solves: 0 }
+            Solver { h, x: vec![0.0; n], dual: vec![0.0; m], solves: 0, stuck: 0 }
         }
     }
     pub fn set(&mut self, cols: &[usize], ub: &[i64]) {
@@ -80,7 +80,7 @@ impl Solver {
         unsafe {
             Highs_setIntOptionValue(self.h, c"simplex_iteration_limit".as_ptr(), iterations);
             Highs_run(self.h);
-            Highs_setIntOptionValue(self.h, c"simplex_iteration_limit".as_ptr(), i32::MAX);
+            Highs_setIntOptionValue(self.h, c"simplex_iteration_limit".as_ptr(), 3000);
             let s = Highs_getModelStatus(self.h);
             // stopped early, the dual simplex has a bound from above
             if s != 7 && s != 14 { return None; }
@@ -93,19 +93,27 @@ impl Solver {
         (c, r)
     }
     pub fn restore(&mut self, b: &(Vec<HighsInt>, Vec<HighsInt>)) { unsafe { Highs_setBasis(self.h, b.0.as_ptr(), b.1.as_ptr()); } }
-    /// The multipliers of an optimal solution; None if HiGHS gave up.
-    pub fn solve(&mut self) -> Option<Vec<(u32, i64)>> {
+    /// The multipliers of a solution, and whether it is optimal. HiGHS sometimes goes round in circles, so it gets a
+    /// limited number of steps and then a fresh start. Any multipliers give a true bound.
+    pub fn solve(&mut self) -> (Vec<(u32, i64)>, bool) {
+        let mut good = false;
         unsafe {
             self.solves += 1;
-            Highs_run(self.h);
-            if Highs_getModelStatus(self.h) != 7 {
-                Highs_clearSolver(self.h);
+            for (limit, strategy, scale) in [(3000, 1, 2), (10000, 1, 2), (10000, 4, 4), (20000, 1, 0)] {
+                Highs_setIntOptionValue(self.h, c"simplex_iteration_limit".as_ptr(), limit);
+                Highs_setIntOptionValue(self.h, c"simplex_strategy".as_ptr(), strategy);
+                Highs_setIntOptionValue(self.h, c"simplex_scale_strategy".as_ptr(), scale);
                 Highs_run(self.h);
-                if Highs_getModelStatus(self.h) != 7 { return None; }
+                good = Highs_getModelStatus(self.h) == 7;
+                if good { break; }
+                self.stuck += 1;
+                Highs_clearSolver(self.h);
             }
             Highs_getSolution(self.h, self.x.as_mut_ptr(), std::ptr::null_mut(), std::ptr::null_mut(), self.dual.as_mut_ptr());
+            for (o, v) in [(c"simplex_iteration_limit", 3000), (c"simplex_strategy", 1), (c"simplex_scale_strategy", 2)] { Highs_setIntOptionValue(self.h, o.as_ptr(), v); }
         }
-        Some(self.dual.iter().enumerate().map(|(r, v)| (r as u32, (-v * ONE as f64).round() as i64)).filter(|v| v.1 != 0).collect())
+        let y = self.dual.iter().enumerate().filter(|v| v.1.is_finite() && v.1.abs() < 1e3).map(|(r, v)| (r as u32, (-v * ONE as f64).round() as i64)).filter(|v| v.1 != 0).collect();
+        (y, good)
     }
 }
 impl Drop for Solver { fn drop(&mut self) { unsafe { Highs_destroy(self.h) } } }

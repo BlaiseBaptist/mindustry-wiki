@@ -40,6 +40,8 @@ pub struct Model {
     pub port: [Vec<Option<usize>>; 2],
     /// exactly one node, more than one
     pub count: [usize; 2],
+    /// other sets of columns of which at most one is 1
+    pub extra: Vec<Vec<usize>>,
 }
 
 /// Direction from a to b in one line, with the distance.
@@ -57,7 +59,9 @@ pub fn toward(a: (i32, i32), b: (i32, i32)) -> Option<(u8, i32)> {
 type V = Vec<(usize, i64)>;
 
 /// `k`: how many of the smelters run at full speed. The others may do anything slower.
-pub fn build(g: &Geo, k: usize) -> Model {
+///
+/// `pure`: assume that a block that holds items (and each direction of a junction) only ever carries one item.
+pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
     let n = g.free.len();
     let all_smelters = g.smelters.len();
     let mut lp = Lp::default();
@@ -328,6 +332,7 @@ pub fn build(g: &Geo, k: usize) -> Model {
     for s in 0..all_smelters {
         let mut bal: [V; 3] = std::array::from_fn(|i| vec![(speed[s], -[1500, 3000, 1500][i])]);
         let mut lit: V = vec![(speed[s], -1)];
+        let mut used: [V; 2] = [vec![(speed[s], -1500)], vec![(speed[s], -3000)]];
         for c in 0..n {
             for d in 0..4 {
                 if g.side[c][d] == Smelter(s) {
@@ -338,12 +343,26 @@ pub fn build(g: &Geo, k: usize) -> Model {
                     let e = back(d);
                     bal[SIL].extend(cat(&cat(&one(si[SIL][c][e], 1), one(ju[SIL][c][e], 1)), gin(SIL, c, e, 0)));
                     bal[SIL].extend(one(pu[SIL][c][e], 1));
+                    // What this smelter uses up itself is at most its need, over any contact (what an unloader
+                    // takes on from it may be more).
+                    for i in [COAL, SAND] {
+                        let need = [1500, 3000][i];
+                        let y = lp.col(need, format!("use{i} {s} {c}"));
+                        used[i].push((y, 1));
+                        let flow = cat(&cat(&one(so[i][c][d], 1), one(ju[i][c][d], 1)), cat(&gout(i, c, d, 0), gout(i, c, d, 1)));
+                        lp.le(cat(&neg(flow), vec![(y, 1)]), 0);
+                        let gives = sum(c, &|t| match t {
+                            Belt(r) => (r as usize == d) as i64, Stack(r) => (r as usize != back(d)) as i64,
+                            Junction | Gate | Router | Dist(_) | Unloader | PhaseEnd | BridgeEnd => 1, _ => 0 });
+                        lp.le(cat(&vec![(y, 1)], gives.iter().map(|&(z, _)| (z, -need)).collect()), 0);
+                    }
                     let node = ty[c][0].1;
                     lit.push((node, 1));
                 }
             }
         }
         for b in bal { lp.eq(b, 0); }
+        for u in used { lp.eq(u, 0); }
         lights.push(lit);
     }
     // power: a laser from a node in range, or touching one
@@ -373,6 +392,33 @@ pub fn build(g: &Geo, k: usize) -> Model {
         lp.le(cat(&lasers[c], vec![(ty[c][0].1, -10)]), 0);
     }
     lp.le(all, 0);
+    let mut extra = vec![];
+    if pure {
+        let mut share = |lp: &mut Lp, name: String, flows: [Vec<V>; 3]| {
+            if flows.iter().filter(|f| f.iter().any(|v| !v.is_empty())).count() < 2 { return; }
+            let w: Vec<usize> = (0..3).map(|i| lp.col(1, format!("only{i} {name}"))).collect();
+            lp.le(w.iter().map(|&x| (x, 1)).collect(), 1);
+            for (i, f) in flows.into_iter().enumerate() { for v in f { if !v.is_empty() {
+                let most = v.iter().map(|x| lp.ub[x.0]).max().unwrap().max(1).min(whole[i]);
+                // several flows into one store: all of the item that the print takes in at most
+                let most = if v.len() > 1 { whole[i] } else { most };
+                lp.le(cat(&v, vec![(w[i], -most)]), 0);
+            } } }
+            extra.push(w);
+        };
+        for c in 0..n {
+            let mut f: [Vec<V>; 3] = Default::default();
+            for i in 0..3 {
+                for d in 0..4 { f[i].push(one(si[i][c][d], 1)); }
+                for l in &li[c] { f[i].push(vec![(l.3[i], 1)]); }
+                for l in &lo[c] { f[i].push(vec![(l.3[i], 1)]); }
+                if i < 2 { if let Some(x) = inj[i][c] { if big[i] { f[i].push(vec![(x, 1)]); } } }
+            }
+            share(&mut lp, format!("{c}"), f);
+            for d in 0..4 { share(&mut lp, format!("{c} lane {d}"), std::array::from_fn(|i| vec![one(ju[i][c][d], 1)])); }
+        }
+    }
+
     // exactly one node, or more
     let count = [lp.col(1, "one node".into()), lp.col(1, "more nodes".into())];
     lp.eq(count.iter().map(|&c| (c, 1)).collect(), 1);
@@ -400,6 +446,6 @@ pub fn build(g: &Geo, k: usize) -> Model {
             lp.le(vec![(at(c, d), 1), (at(b, back(d)), 1), (theta, 1)], 2);
         } }
     }
-    Model { lp, ty, port, count }
+    Model { lp, ty, port, count, extra }
 }
 

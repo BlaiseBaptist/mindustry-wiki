@@ -6,7 +6,7 @@ mod tree;
 use geo::*;
 use model::*;
 use std::io::Write;
-use std::sync::{atomic::*, Mutex};
+use std::sync::Mutex;
 use std::time::Instant;
 
 /// A print of sim2 as a choice of types on its own tiling.
@@ -55,6 +55,53 @@ fn fix(text: &str) -> (Geo, Vec<Ty>, [usize; 2]) {
     (g, ty, port)
 }
 
+/// A print of explore/sat/small for sim2.
+fn simulated(smelters: &[(i32, i32)], movers: &[(i32, i32)], words: &[&str], ports: &[(i32, i32)], exits: &[(usize, usize)], free: &[(i32, i32)]) -> sim2::print::Print {
+    use sim2::{Block as B, print::*, Place};
+    let mut p = Print { want: 1.5 * smelters.len() as f64, ..Print::default() };
+    let nums = |s: &str| -> Vec<usize> { s.split(|c: char| !c.is_ascii_digit()).filter_map(|x| x.parse().ok()).collect() };
+    // small numbers the items sand, coal, silicon as sim2 does
+    let item = |i: usize| (i < 3).then_some(i as u8);
+    let mut dist = vec![];
+    for (j, w) in words.iter().enumerate() {
+        let (x, y) = movers[j];
+        let v = nums(w);
+        let mut t = Place::new(B::Router, x, y, 0);
+        match w.split('(').next().unwrap() {
+            "Belt" => { t.block = [B::Conveyor, B::Titanium, B::Armored, B::Plastanium][v[0]]; t.rot = v[1]; }
+            "Junction" => t.block = B::Junction,
+            "Router" => {}
+            "Span" => { t.block = [B::Bridge, B::Phase][v[0]]; if v[1] != 99 { t.to = Some(movers[v[1]]); } }
+            "Sorter" => { t.block = if w.contains("true") { B::InvertedSorter } else { B::Sorter }; t.item = item(v[0]); }
+            "Gate" => t.block = if w.contains("true") { B::Underflow } else { B::Overflow },
+            "Unloader" => { t.block = B::Unloader; t.item = item(v[0]); }
+            "Dist" => { dist.push((x, y)); continue; }
+            x => panic!("{x}"),
+        }
+        p.tiles.push(t);
+    }
+    while let Some(&(x, y)) = dist.iter().min_by_key(|p| (p.1, p.0)) {
+        p.tiles.push(Place::new(B::Distributor, x, y, 0));
+        dist.retain(|q| !((x..x + 2).contains(&q.0) && (y..y + 2).contains(&q.1)));
+    }
+    for &(x, y) in smelters { p.tiles.push(Place::new(B::Smelter, x, y, 0)); }
+    let need: Vec<(i32, i32)> = smelters.iter().copied().chain(p.tiles.iter().filter(|t| t.block == B::Phase && t.to.is_some()).map(|t| (t.x, t.y))).collect();
+    for &(x, y) in free.iter().filter(|f| !movers.contains(f)) {
+        let mut t = Place::new(B::Node, x, y, 0);
+        t.links = Some(need.iter().copied().take(9).collect());
+        p.nodes.push((x, y));
+        p.tiles.push(t);
+    }
+    p.nodes.truncate(1);
+    let k = smelters.len() as f64;
+    for (i, q) in ports.iter().enumerate() {
+        let (x, y) = movers[q.0 as usize];
+        p.inlets.push(Inlet { item: [sim2::COAL, sim2::SAND][i], x, y, from: q.1 as usize, rate: [1.5, 3.0][i] * k });
+    }
+    for &(j, side) in exits { let (x, y) = movers[j]; p.outlets.push(Outlet { x, y, side }); }
+    p
+}
+
 fn show(g: &Geo, m: &Model, x: &[f64]) -> String {
     let mut s = String::new();
     for (i, l) in g.draw().iter().enumerate() {
@@ -78,6 +125,8 @@ fn show(g: &Geo, m: &Model, x: &[f64]) -> String {
     s
 }
 
+fn pure() -> bool { std::env::var("PURE").is_ok() }
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let num = |i: usize, d: u64| a.get(i).and_then(|s| s.parse().ok()).unwrap_or(d);
@@ -85,7 +134,7 @@ fn main() {
         // lim10 fits print.json...: does the print satisfy every row?
         Some("fits") => for f in &a[1..] {
             let (g, ty, port) = fix(&std::fs::read_to_string(f).unwrap());
-            let m = build(&g, g.smelters.len());
+            let m = build(&g, g.smelters.len(), pure());
             let mut ub = m.lp.ub.clone();
             for (c, v) in m.ty.iter().enumerate() {
                 assert!(v.iter().any(|x| x.0 == ty[c]), "{f}: {:?} {:?}", g.free[c], ty[c]);
@@ -94,45 +143,143 @@ fn main() {
             for i in 0..2 { if port[i] != usize::MAX { for (c, p) in m.port[i].iter().enumerate() { if let Some(p) = p { if c != port[i] { ub[*p] = 0; } } } } }
             let mut s = lp::Solver::new(&m.lp);
             s.set(&(0..ub.len()).collect::<Vec<_>>(), &ub);
-            let y = s.solve();
-            println!("{f}: theta {:.4}, at most {:.4}, ports {port:?} ({} columns, {} rows)", s.x[0], y.map_or(9.0, |y| lp::bound(&m.lp, &ub, &y) as f64 / lp::ONE as f64), ub.len(), m.lp.rows.len());
+            let y = s.solve().0;
+            println!("{f}: theta {:.4}, at most {:.4}, ports {port:?} ({} columns, {} rows)", s.x[0], lp::bound(&m.lp, &ub, &y) as f64 / lp::ONE as f64, ub.len(), m.lp.rows.len());
         },
-        // lim10 box K W H [threads] [nodes per tiling] [from] [to] [smelters in all]
+        // lim10 box K W H [threads] [nodes per part] [from] [to] [smelters in all]
         Some("box") => {
             let (k, w, h) = (num(1, 0) as usize, num(2, 0) as i32, num(3, 0) as i32);
             let all = num(8, k as u64) as usize;
             let t = tilings(w, h, all);
             let (from, to) = (num(6, 0) as usize, (num(7, u64::MAX) as usize).min(t.len()));
-            let limit = num(5, u64::MAX);
+            // a tiling that takes more nodes is cut into parts, which any thread takes up
+            let cut = num(5, 300);
+            let most = std::env::var("MOST").ok().and_then(|s| s.parse().ok()).unwrap_or(u64::MAX);
             eprintln!("k={k} of {all}, {w}x{h}: {} tilings", t.len());
-            let next = AtomicUsize::new(from);
-            let sum = Mutex::new([0usize; 3]);
+            struct Job { nodes: u64, open: usize, time: f64, dead: bool, closed: f64, stuck: u64 }
+            struct Work { next: usize, parts: Vec<(usize, Vec<Vec<usize>>)>, busy: usize, jobs: std::collections::HashMap<usize, Job>, sum: [usize; 3] }
+            let work = Mutex::new(Work { next: from, parts: vec![], busy: 0, jobs: Default::default(), sum: [0; 3] });
             let start = Instant::now();
             std::thread::scope(|sc| for _ in 0..num(4, 4) { sc.spawn(|| loop {
-                let i = next.fetch_add(1, Ordering::SeqCst);
-                if i >= to { break; }
+                let (i, path) = {
+                    let mut q = work.lock().unwrap();
+                    if let Some(p) = q.parts.pop() { q.busy += 1; if q.jobs[&p.0].dead { q.busy -= 1; continue; } p }
+                    else if q.next < to { q.next += 1; q.busy += 1; let i = q.next - 1; q.jobs.insert(i, Job { nodes: 0, open: 1, time: 0.0, dead: false, closed: 0.0, stuck: 0 }); (i, vec![]) }
+                    else if q.busy == 0 { break; }
+                    else { drop(q); std::thread::sleep(std::time::Duration::from_millis(50)); continue; }
+                };
                 let g = Geo::new(w, h, &t[i]);
-                let m = build(&g, k);
-                let mut s = tree::Search::new(&m, limit);
+                let m = build(&g, k, pure());
+                let mut s = tree::Search::new(&m, cut);
+                s.enter(path);
                 let t0 = Instant::now();
                 let r = s.run();
-                let (n, l) = match &r { tree::End::Refuted(_) => (0, "refuted"), tree::End::Found(_) => (1, "found"), tree::End::GaveUp => (2, "gave up") };
-                let mut sum = sum.lock().unwrap();
-                sum[n] += 1;
-                let mut line = format!("{i} {l} {} nodes {:.1} s", s.nodes, t0.elapsed().as_secs_f64());
-                if let tree::End::Found(x) = &r { line += &format!("\n{}", show(&g, &m, x)); }
-                println!("{line}");
-                std::io::stdout().flush().unwrap();
+                let mut q = work.lock().unwrap();
+                q.busy -= 1;
+                let left = std::mem::take(&mut s.open);
+                let job = q.jobs.get_mut(&i).unwrap();
+                job.nodes += s.nodes;
+                job.time += t0.elapsed().as_secs_f64();
+                job.closed += s.closed;
+                job.stuck += s.s.stuck;
+                job.open += left.len();
+                job.open -= 1;
+                if job.dead { continue; }
+                let (nodes, time) = (job.nodes, job.time);
+                let mut line = None;
+                if nodes / 5000 > (nodes - s.nodes) / 5000 { eprintln!("  {i}: {nodes} nodes, {} parts open, {:.4} closed, {} stuck, {time:.0} s", job.open, job.closed, job.stuck); }
+                match &r {
+                    tree::End::Found(x) => { job.dead = true; q.sum[1] += 1; line = Some(format!("{i} found {nodes} nodes {time:.1} s\n{}", show(&g, &m, x))); }
+                    tree::End::GaveUp => { job.dead = true; q.sum[2] += 1; line = Some(format!("{i} solver failed {nodes} nodes {time:.1} s")); }
+                    _ if job.open == 0 => { q.sum[0] += 1; line = Some(format!("{i} refuted {nodes} nodes {time:.1} s")); }
+                    _ if nodes > most => { job.dead = true; q.sum[2] += 1; line = Some(format!("{i} gave up {nodes} nodes {time:.1} s")); }
+                    _ => {}
+                }
+                if let Some(l) = line { println!("{l}"); std::io::stdout().flush().unwrap(); }
+                q.parts.extend(left.into_iter().map(|p| (i, p)));
             }); });
-            let s = sum.into_inner().unwrap();
+            let s = work.into_inner().unwrap().sum;
             println!("k={k} of {all}, {w}x{h}: refuted {}, found {}, gave up {}, {:.0} s", s[0], s[1], s[2], start.elapsed().as_secs_f64());
+        }
+        // lim10 static W H < list: the prints that explore/sat/small lists with LIST=1 (reachability alone, a program of
+        // another author). Prints those that the rows here refuse.
+        Some("static") => {
+            let (w, h) = (num(1, 0) as i32, num(2, 0) as i32);
+            let (mut n, mut bad) = (0, 0);
+            let mut last: Option<(Vec<(i32, i32)>, Geo, Model, lp::Solver)> = None;
+            for line in std::io::stdin().lines().map(|l| l.unwrap()).filter(|l| l.starts_with("STATIC ports")) {
+                let ints = |a: &str, b: &str| -> Vec<(i32, i32)> {
+                    let t = line.split(a).nth(1).unwrap().split(b).next().unwrap();
+                    let v: Vec<i32> = t.split(|c: char| !c.is_ascii_digit()).filter_map(|x| x.parse().ok()).collect();
+                    v.chunks(2).map(|c| (c[0], c[1])).collect()
+                };
+                let (ports, smelters, movers) = (ints("ports [", "]"), ints("smelters [", "]"), ints("movers [", "]"));
+                if last.as_ref().is_none_or(|l| l.0 != smelters) {
+                    let g = Geo::new(w, h, &smelters);
+                    let m = build(&g, smelters.len(), pure());
+                    let s = lp::Solver::new(&m.lp);
+                    last = Some((smelters.clone(), g, m, s));
+                }
+                let (_, g, m, s) = last.as_mut().unwrap();
+                let words: Vec<&str> = line.rsplit("]: ").next().unwrap().split_whitespace().take(movers.len()).collect();
+                let at = |j: usize| g.free.iter().position(|&f| f == movers[j]).unwrap();
+                let args = |s: &str| -> Vec<i32> { s.split(|c: char| !c.is_ascii_digit()).filter_map(|x| x.parse().ok()).collect() };
+                let plast = |s: &str| s.starts_with("Belt(3");
+                let mut ub = m.lp.ub.clone();
+                for c in 0..g.free.len() {
+                    let ok: Vec<Ty> = match movers.iter().position(|&p| p == g.free[c]) {
+                        None => vec![Ty::Node, Ty::Gate],
+                        Some(j) => {
+                            let v = args(words[j]);
+                            vec![match words[j] {
+                                x if plast(x) => {
+                                    let led = (0..movers.len()).any(|i| plast(words[i]) && { let d = D4[args(words[i])[1] as usize]; (movers[i].0 + d.0, movers[i].1 + d.1) == movers[j] });
+                                    if led { Ty::Stack(v[1] as u8) } else { Ty::Load(v[1] as u8) }
+                                }
+                                x if x.starts_with("Belt") => Ty::Belt(v[1] as u8),
+                                x if x.starts_with("Span") => match (v[0], v[1]) { (0, 99) => Ty::BridgeEnd, (1, 99) => Ty::PhaseEnd, (0, t) => Ty::Bridge(at(t as usize)), (_, t) => Ty::Phase(at(t as usize)) },
+                                "Junction" => Ty::Junction,
+                                "Router" => Ty::Router,
+                                x if x.starts_with("Unloader") => Ty::Unloader,
+                                x if x.starts_with("Sorter") || x.starts_with("Gate") => Ty::Gate,
+                                "Dist" => m.ty[c].iter().map(|t| t.0).find(|t| matches!(t, Ty::Dist(q) if g.squares[*q].iter().all(|&a| movers.iter().position(|&p| p == g.free[a]).is_some_and(|j| words[j] == "Dist")))).unwrap(),
+                                x => panic!("{x}"),
+                            }]
+                        }
+                    };
+                    for &(t, z) in &m.ty[c] { if !ok.contains(&t) { ub[z] = 0; } }
+                }
+                for i in 0..2 { for (c, p) in m.port[i].iter().enumerate() { if let Some(p) = p { if c != at(ports[i].0 as usize) { ub[*p] = 0; } } } }
+                s.set(&(0..ub.len()).collect::<Vec<_>>(), &ub);
+                s.solve();
+                n += 1;
+                if s.x[0] < 1.0 - 1e-7 {
+                    bad += 1;
+                    let exits: Vec<(usize, usize)> = ints("exits [", "]").iter().map(|e| (e.0 as usize, e.1 as usize)).collect();
+                    let runs = std::env::var("SIM").is_ok().then(|| {
+                        let p = simulated(&smelters, &movers, &words, &ports, &exits, &g.free);
+                        // exact supply, then more of both or of one item
+                        let mut last = String::new();
+                        for (a, extra) in [(1.0, [1.0, 1.0]), (1.02, [1.0, 1.0]), (1.05, [1.0, 1.0]), (1.2, [1.0, 1.0]), (1.0, [1.1, 1.0]), (1.0, [1.0, 1.1]), (10.0, [1.0, 1.0])] {
+                            for seed in 0..4 {
+                                let neighbors = if seed == 0 { sim2::Neighbors::Placed } else { sim2::Neighbors::Shuffled(seed) };
+                                last = p.measure(&sim2::Options { supply: a, extra, neighbors, ..Default::default() }, 600).map_or("?".to_string(), |r| r.status.to_string());
+                                if last != "ok" { return format!("{last} at {a} {extra:?} order {seed}"); }
+                            }
+                        }
+                        last
+                    });
+                    println!("theta {:.4} {} {line}", s.x[0], runs.unwrap_or_default());
+                }
+            }
+            println!("{n} prints, {bad} refused");
         }
         // lim10 look K W H TILING: the first relaxed solution
         Some("look") => {
             let (k, w, h, i) = (num(1, 0) as usize, num(2, 0) as i32, num(3, 0) as i32, num(4, 0) as usize);
             let g = Geo::new(w, h, &tilings(w, h, k)[i]);
             println!("{}", g.draw().join("\n"));
-            let m = build(&g, k);
+            let m = build(&g, k, pure());
             let mut s = lp::Solver::new(&m.lp);
             s.solve();
             println!("theta {}", s.x[0]);
