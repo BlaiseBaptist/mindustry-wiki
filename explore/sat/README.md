@@ -82,3 +82,30 @@ Tried per print: every static inlet choice, feed sides, integer rate splits
 all-conveyor and (for at most 6 belts) every mixed speed set, and 4 fixed plus
 2 random tile orders, up to `--max-tries` runs (200 by default). So a print
 marked as failing is "failed every try", not "cannot work".
+
+# Redo under P8 (old blocks: smelter, plain and titanium conveyor, node)
+
+| File | What it does |
+| --- | --- |
+| `fast/` | Rust simulator (`trace`, `fixtures`), all-configs search (`search`), long runs (`verify`), DRAT checker (`rupcheck`); `compare.py` checks it against `sim.py`, `fixtures.py` turns bank JSON into configs |
+| `gap.py` | lists the static solutions of a box under the extra rules below |
+| `refute.py` | refutes boxes: CaDiCaL proof, checked by `rupcheck`; kept in `proofs/p8` |
+| `tojson.py`, `prints/` | witnesses in the format of tests/fixtures/banks |
+| `results/p8` | solution lists of the boxes between the old bound and the answer |
+
+## Rules for P8, and why they are necessary
+
+Take as inlets only those whose flow never stops; the others are plain belts.
+
+- `rear` (every supply): no belt b on an inlet's chain has a running smelter S behind it. Items then
+  enter b only from the sides, at 0.5, and never move back below 0.5, and b never holds three. So b
+  always accepts from behind (minitem at least 0.4). S offers to each neighbour in turn, so b gets
+  silicon, which reaches a smelter's input, is refused, and stops the chain for good.
+- `coal`, `sand` (exact supply only): the same for a belt b *beside* S that carries one item. Coal
+  passes at most once in 40 ticks on average, sand once in 20. An item keeps b closed (minitem at most
+  0.7f) for at most 19 updates: on a plain conveyor, 20 additions give 375809696 > 0.7f = 375809632.
+  So b is open for part of every cycle. Under Float a craft takes 41 ticks once in 2796201, so S's
+  offers slide past every phase of the feed before the surplus is one item, and b takes silicon. The
+  one way out is a queue that is there from the start: it needs a smelter that gets 10 items of one kind
+  before the first of the other, that is a chain about 14 belts longer. This is an argument on paper.
+- `unmixed` is not necessary. It only finds witnesses.

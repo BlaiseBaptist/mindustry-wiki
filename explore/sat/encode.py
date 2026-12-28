@@ -30,12 +30,20 @@ def in_range(nx, ny, sx, sy):
 
 
 class Enc:
-    def __init__(self, w, h, k, depth=None, safe=False):
+    def __init__(self, w, h, k, depth=None, safe=False, rules=()):
         """safe adds a NON-necessary restriction used only to find witnesses:
         every belt that can take silicon from a running smelter leads to an
-        outlet. Refutations never use it."""
+        outlet. Refutations never use it.
+        rules: extra clauses for P8 (README.md, "Rules for P8"):
+          'rear'     no belt of an inlet's chain backs onto a running smelter (necessary for
+                     every supply)
+          'coal'     no belt of a coal inlet's chain that no sand reaches runs beside a running
+                     smelter without facing it (necessary for exact supply only)
+          'sand'     the same for a sand chain that no coal reaches (necessary for exact supply only)
+          'unmixed'  no belt carries both coal and sand (NOT necessary: a witness filter)"""
         self.w, self.h, self.k = w, h, k
         self.safe = safe
+        self.rules = set(rules)
         self.pool = IDPool()
         self.cnf = CNF()
         self.cells = [(x, y) for y in range(h) for x in range(w)]
@@ -234,6 +242,37 @@ class Enc:
             add([-R[s]] + em)
             nodes = [v('N', c) for c in self.cells if in_range(c[0], c[1], s[0], s[1])]
             add([-R[s]] + nodes)
+        if self.rules:
+            # UC / US[c]: forced true on every belt of a coal / sand inlet's chain.
+            for name, src in (('UC', CI), ('US', SI)):
+                for c in self.cells:
+                    if c in src:
+                        add([-src[c], v(name, c)])
+                    for d in range(4):
+                        if (c, d) in self.M:
+                            add([-self.M[c, d], -v(name, c), v(name, self.front[c, d])])
+            if 'unmixed' in self.rules:
+                for c in self.cells:
+                    add([-v('UC', c), -v('US', c)])
+            for s in O:
+                fs = set(self.foot(s))
+                for (fx, fy) in fs:
+                    for d in range(4):
+                        b = (fx + DX[d], fy + DY[d])
+                        if b in fs or not self.inside(*b):
+                            continue
+                        if 'rear' in self.rules:
+                            for name in ('UC', 'US'):
+                                add([-R[s], -v('B', b, d), -v(name, b)])
+                        if 'coal' in self.rules:
+                            # b does not face the smelter: b is a belt in one of the other directions
+                            for e in range(4):
+                                if e != opp(d):
+                                    add([-R[s], -v('B', b, e), -v('UC', b), v('SP', b, D)])
+                        if 'sand' in self.rules:
+                            for e in range(4):
+                                if e != opp(d):
+                                    add([-R[s], -v('B', b, e), -v('US', b), v('CP', b, D)])
         if len(R) < k:
             add([])  # not even room for k smelter origins
             return

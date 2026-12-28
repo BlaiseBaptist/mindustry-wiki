@@ -1,0 +1,17 @@
+# k=3 3x7 rules=rear,unmixed complete, 16 solutions up to symmetry (64 models)
+<ss/>Ss/vN^/ss</Ss>/>ss/>Ss
+<ss/>Ss/vN^/ss</Ssv/<ss/>Ss
+>ss/<Ss/ss^/Ss</^N>/>ss/>Ss
+>ss/<Ss/ss^/Ss</^Nv/<ss/>Ss
+>ss/<Ss/vN^/ss</Ss>/>ss/>Ss
+>ss/>Ss/ss>/Ss</^N>/>ss/>Ss
+N^v/>ss/vSs/ss</Ss>/>ss/>Ss
+N^v/>ss/vSs/ss</Ssv/<ss/>Ss
+Nv>/>ss/vSs/ss</Ss>/>ss/>Ss
+Nv>/>ss/vSs/ss</Ssv/<ss/>Ss
+Nv^/>ss/vSs/ss</Ss>/>ss/>Ss
+Nv^/>ss/vSs/ss</Ssv/<ss/>Ss
+Nvv/<ss/vSs/ss</Ss>/>ss/>Ss
+Nvv/<ss/vSs/ss</Ssv/<ss/>Ss
+^ss/>Ss/vN^/ss</Ss>/>ss/>Ss
+^ss/>Ss/vN^/ss</Ssv/<ss/>Ss
