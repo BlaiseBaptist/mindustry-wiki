@@ -4,7 +4,7 @@
       "from": "north",
       "item": "coal",
       "rate": 15.0,
-      "x": 7,
+      "x": 3,
       "y": 5
     },
     {
@@ -18,29 +18,14 @@
   "name": "k10-10x6-exact: 10 smelters, 10x6",
   "nodes": [
     [
-      3,
-      5
+      9,
+      3
     ]
   ],
   "outlets": [
     {
       "side": "south",
-      "x": 4,
-      "y": 0
-    },
-    {
-      "side": "north",
-      "x": 6,
-      "y": 5
-    },
-    {
-      "side": "east",
       "x": 9,
-      "y": 3
-    },
-    {
-      "side": "south",
-      "x": 8,
       "y": 0
     },
     {
@@ -50,7 +35,22 @@
     },
     {
       "side": "south",
+      "x": 4,
+      "y": 0
+    },
+    {
+      "side": "north",
+      "x": 7,
+      "y": 5
+    },
+    {
+      "side": "south",
       "x": 1,
+      "y": 0
+    },
+    {
+      "side": "south",
+      "x": 8,
       "y": 0
     }
   ],
@@ -116,51 +116,33 @@
       "y": 0
     },
     {
-      "block": "titanium-conveyor",
-      "rot": 1,
-      "x": 2,
-      "y": 5
-    },
-    {
-      "block": "power-node",
-      "links": [
-        [
-          0,
-          4
-        ],
-        [
-          0,
-          1
-        ],
-        [
-          4,
-          1
-        ],
-        [
-          6,
-          0
-        ]
-      ],
-      "rot": 0,
-      "x": 3,
-      "y": 5
-    },
-    {
       "block": "unloader",
       "item": "silicon",
       "rot": 0,
-      "x": 6,
+      "x": 2,
       "y": 5
     },
     {
       "block": "phase-conveyor",
       "rot": 0,
+      "x": 3,
+      "y": 5
+    },
+    {
+      "block": "armored-conveyor",
+      "rot": 0,
+      "x": 6,
+      "y": 5
+    },
+    {
+      "block": "conveyor",
+      "rot": 1,
       "x": 7,
       "y": 5
     },
     {
       "block": "titanium-conveyor",
-      "rot": 3,
+      "rot": 1,
       "x": 0,
       "y": 3
     },
@@ -172,7 +154,6 @@
     },
     {
       "block": "unloader",
-      "item": "coal",
       "rot": 0,
       "x": 4,
       "y": 3
@@ -190,21 +171,37 @@
       "y": 3
     },
     {
-      "block": "unloader",
-      "item": "silicon",
+      "block": "power-node",
+      "links": [
+        [
+          6,
+          3
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          6,
+          0
+        ]
+      ],
       "rot": 0,
       "x": 9,
       "y": 3
     },
     {
       "block": "unloader",
-      "item": "sand",
       "rot": 0,
       "x": 2,
       "y": 2
     },
     {
-      "block": "unloader",
+      "block": "junction",
       "rot": 0,
       "x": 3,
       "y": 2
@@ -222,13 +219,31 @@
       "y": 2
     },
     {
-      "block": "titanium-conveyor",
+      "block": "power-node",
+      "links": [
+        [
+          4,
+          4
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          0
+        ]
+      ],
       "rot": 0,
       "x": 0,
       "y": 0
     },
     {
-      "block": "titanium-conveyor",
+      "block": "conveyor",
       "rot": 3,
       "x": 1,
       "y": 0
@@ -247,32 +262,13 @@
       "y": 0
     },
     {
-      "block": "sorter",
-      "item": "sand",
-      "rot": 0,
+      "block": "conveyor",
+      "rot": 3,
       "x": 8,
       "y": 0
     },
     {
-      "block": "power-node",
-      "links": [
-        [
-          4,
-          4
-        ],
-        [
-          8,
-          4
-        ],
-        [
-          6,
-          3
-        ],
-        [
-          2,
-          0
-        ]
-      ],
+      "block": "overflow-gate",
       "rot": 0,
       "x": 9,
       "y": 0

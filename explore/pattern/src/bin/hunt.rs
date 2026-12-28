@@ -270,11 +270,12 @@ fn score(s: &St, k: usize) -> f64 {
     let (warm, n) = (1200, 1600);
     let mut worst = f64::MAX;
     for (o, (_, q)) in supplies(&p).into_iter().take(4).enumerate() {
-        let near = [sim2::Neighbors::Placed, sim2::Neighbors::Reversed, sim2::Neighbors::Shuffled(2), sim2::Neighbors::Shuffled(3)][o];
-        let opt = sim2::Options { neighbors: near, via: sim2::Via::Direct, ..Default::default() };
-        let Ok(mut m) = to_sim2(&p, &q).world(&opt) else { return 0.0 };
+        let opt = sim2::Options { via: sim2::Via::Belt, ..Default::default() };
+        let Ok(site) = site(&to_sim2(&p, &q), &opt) else { return 0.0 };
+        let Ok(all) = sim2::orders::Orders::new(&site, &opt) else { return 0.0 };
+        let mut m = all.sample(o as u64);
         for _ in 0..warm { m.tick() }
-        let (a, c) = (m.delivered(SIL), m.crafts());
+        let (a, c, idle) = (m.delivered(SIL), m.crafts(), m.idle());
         for _ in 0..n { m.tick() }
         let ideal = k as f64 * n as f64 / 40.0;
         let mut v = 0.6 * (m.delivered(SIL) - a) as f64 / ideal;
@@ -284,12 +285,26 @@ fn score(s: &St, k: usize) -> f64 {
             let st = m.holds(i);
             v += 0.05 / k as f64 * ((st[0] >= 2 || done[i] > 0) as u8 as f64 + (st[1] >= 1 || done[i] > 0) as u8 as f64);
         }
+        let stood: u64 = m.idle().iter().zip(&idle).map(|(a, b)| a - b).sum();
+        v = v.min(1.0) - 0.05 * (stood as f64 / (k as f64 * n as f64)).sqrt();
         v += 0.1 * pow / k as f64;
         if m.delivered(SAND) + m.delivered(COAL) > 0 { v *= 0.3 }
         worst = worst.min(v);
         if v < 0.6 { break }
     }
-    worst
+    if worst < 0.9985 { return worst }
+    // Close to right: how many of 48 random orders run without a pause?
+    let mut good = 0;
+    for (n, (_, q)) in supplies(&p).into_iter().take(4).enumerate() {
+        let opt = sim2::Options { via: sim2::Via::Belt, ..Default::default() };
+        let all = sim2::orders::Orders::new(&site(&to_sim2(&p, &q), &opt).unwrap(), &opt).unwrap();
+        for o in 0..if n == 0 { 24 } else { 8 } {
+            good += trial(&p, all.sample(50 + o), 8000).is_none() as usize;
+        }
+        // hopeless: do not spend the time
+        if n == 0 && good < 4 { return 1.0 + good as f64 / 480.0 }
+    }
+    1.0 + good as f64 / 480.0
 }
 
 /// A start state from a design file (the format of `prints`), placed at (ox, oy) in the box.
@@ -418,7 +433,7 @@ fn main() {
                         let mut b = best.lock().unwrap();
                         if cur > b.0 { *b = (cur, dump(&s)) }
                     }
-                    if cur > 0.985 && v == cur && accept(&s.print()) {
+                    if cur > 1.0999 && v == cur && accept(&s.print()) {
                         if !done.swap(true, Ordering::Relaxed) {
                             let p = s.print();
                             println!("# FOUND k={k} {w}x{h}={} cost {} after {:.0}s", w * h, p.cost(), t0.elapsed().as_secs_f64());

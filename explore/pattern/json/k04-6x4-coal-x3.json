@@ -1,0 +1,135 @@
+{
+  "inlets": [
+    {
+      "from": "west",
+      "item": "coal",
+      "rate": 18.0,
+      "x": 0,
+      "y": 2
+    },
+    {
+      "from": "north",
+      "item": "sand",
+      "rate": 12.0,
+      "x": 0,
+      "y": 3
+    }
+  ],
+  "name": "k04-6x4-coal-x3: 4 smelters, 6x4",
+  "nodes": [
+    [
+      5,
+      0
+    ]
+  ],
+  "outlets": [
+    {
+      "side": "south",
+      "x": 2,
+      "y": 0
+    },
+    {
+      "side": "east",
+      "x": 5,
+      "y": 1
+    }
+  ],
+  "tiles": [
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 1,
+      "y": 2
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 4,
+      "y": 2
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 3,
+      "y": 0
+    },
+    {
+      "block": "phase-conveyor",
+      "rot": 0,
+      "x": 0,
+      "y": 3
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 3,
+      "y": 3
+    },
+    {
+      "block": "underflow-gate",
+      "rot": 0,
+      "x": 0,
+      "y": 2
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 3,
+      "y": 2
+    },
+    {
+      "block": "phase-conveyor",
+      "rot": 0,
+      "to": [
+        2,
+        0
+      ],
+      "x": 2,
+      "y": 1
+    },
+    {
+      "block": "unloader",
+      "item": "silicon",
+      "rot": 0,
+      "x": 5,
+      "y": 1
+    },
+    {
+      "block": "phase-conveyor",
+      "rot": 0,
+      "x": 2,
+      "y": 0
+    },
+    {
+      "block": "power-node",
+      "links": [
+        [
+          1,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "rot": 0,
+      "x": 5,
+      "y": 0
+    }
+  ],
+  "want": 6.0
+}

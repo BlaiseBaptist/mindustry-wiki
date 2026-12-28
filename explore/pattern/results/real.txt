@@ -38,3 +38,15 @@ OK   k10-10x6-exact: 10 smelters, 10x6: 15.0000/s of 15, short 0 items in 300s
 OK   k10-10x6-flood: 10 smelters, 10x6: 15.0000/s of 15, short 0 items in 300s
 OK   k10-10x6-sand-flooded: 10 smelters, 10x6: 15.0000/s of 15, short 0 items in 300s
 OK   k10-10x6-coal-flooded: 10 smelters, 10x6: 15.0000/s of 15, short 0 items in 300s
+OK   k10-10x6-+50%: 10 smelters, 10x6: 15.0000/s of 15, short 0 items in 300s
+OK   k10-10x6-coal-x3: 10 smelters, 10x6: 15.0000/s of 15, short 0 items in 300s
+OK   k10-10x6-exact: 10 smelters, 10x6: 15.0000/s of 15, short 0 items in 300s
+OK   k10-10x6-sand-x1.8: 10 smelters, 10x6: 15.0000/s of 15, short 0 items in 300s
+OK   k07-8x5-+50%: 7 smelters, 8x5: 10.5000/s of 10.5, short 0 items in 300s
+OK   k07-8x5-coal-x3: 7 smelters, 8x5: 10.5000/s of 10.5, short 0 items in 300s
+OK   k07-8x5-exact: 7 smelters, 8x5: 10.5000/s of 10.5, short 0 items in 300s
+OK   k07-8x5-sand-x1.8: 7 smelters, 8x5: 10.5000/s of 10.5, short 0 items in 300s
+OK   k05-7x4-+50%: 5 smelters, 7x4: 7.5000/s of 7.5, short 0 items in 300s
+OK   k05-7x4-coal-x3: 5 smelters, 7x4: 7.5000/s of 7.5, short 0 items in 300s
+OK   k05-7x4-exact: 5 smelters, 7x4: 7.5000/s of 7.5, short 0 items in 300s
+OK   k05-7x4-sand-x1.8: 5 smelters, 7x4: 7.5000/s of 7.5, short 0 items in 300s

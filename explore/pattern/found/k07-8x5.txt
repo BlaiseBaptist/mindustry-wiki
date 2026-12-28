@@ -1,10 +1,10 @@
-# FOUND k=7 8x5=40 cost 666 after 43s
-OkssPUss
-ssSsssSs
-SsUUSs0>
-NssssUss
-2SsSsqSs
-in coal 0 4 west
-in sand 4 4 north
-out 1 4 north
-out 5 0 south
+ssAssQss
+SsNSsUSs
+qcUAssaP
+ssssSsss
+SsSscGSs
+in coal 5 0 south
+in sand 7 2 east
+out 4 0 south
+out 0 2 west
+out 5 4 north

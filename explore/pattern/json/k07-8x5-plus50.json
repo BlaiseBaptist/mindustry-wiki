@@ -1,0 +1,188 @@
+{
+  "inlets": [
+    {
+      "from": "south",
+      "item": "coal",
+      "rate": 15.75,
+      "x": 5,
+      "y": 0
+    },
+    {
+      "from": "east",
+      "item": "sand",
+      "rate": 31.5,
+      "x": 7,
+      "y": 2
+    }
+  ],
+  "name": "k07-8x5-+50%: 7 smelters, 8x5",
+  "nodes": [
+    [
+      2,
+      3
+    ]
+  ],
+  "outlets": [
+    {
+      "side": "south",
+      "x": 4,
+      "y": 0
+    },
+    {
+      "side": "west",
+      "x": 0,
+      "y": 2
+    },
+    {
+      "side": "north",
+      "x": 5,
+      "y": 4
+    }
+  ],
+  "tiles": [
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 0,
+      "y": 3
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 3,
+      "y": 3
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 6,
+      "y": 3
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 4,
+      "y": 1
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 2,
+      "y": 0
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 6,
+      "y": 0
+    },
+    {
+      "block": "unloader",
+      "item": "sand",
+      "rot": 0,
+      "x": 2,
+      "y": 4
+    },
+    {
+      "block": "unloader",
+      "item": "silicon",
+      "rot": 0,
+      "x": 5,
+      "y": 4
+    },
+    {
+      "block": "power-node",
+      "links": [
+        [
+          6,
+          3
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          6,
+          0
+        ]
+      ],
+      "rot": 0,
+      "x": 2,
+      "y": 3
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 5,
+      "y": 3
+    },
+    {
+      "block": "sorter",
+      "item": "silicon",
+      "rot": 0,
+      "x": 0,
+      "y": 2
+    },
+    {
+      "block": "sorter",
+      "item": "coal",
+      "rot": 0,
+      "x": 1,
+      "y": 2
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 2,
+      "y": 2
+    },
+    {
+      "block": "unloader",
+      "item": "sand",
+      "rot": 0,
+      "x": 3,
+      "y": 2
+    },
+    {
+      "block": "sorter",
+      "item": "sand",
+      "rot": 0,
+      "x": 6,
+      "y": 2
+    },
+    {
+      "block": "phase-conveyor",
+      "rot": 0,
+      "x": 7,
+      "y": 2
+    },
+    {
+      "block": "sorter",
+      "item": "coal",
+      "rot": 0,
+      "x": 4,
+      "y": 0
+    },
+    {
+      "block": "underflow-gate",
+      "rot": 0,
+      "x": 5,
+      "y": 0
+    }
+  ],
+  "want": 10.5
+}

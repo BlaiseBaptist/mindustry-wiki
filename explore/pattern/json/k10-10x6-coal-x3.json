@@ -1,0 +1,278 @@
+{
+  "inlets": [
+    {
+      "from": "north",
+      "item": "coal",
+      "rate": 45.0,
+      "x": 3,
+      "y": 5
+    },
+    {
+      "from": "south",
+      "item": "sand",
+      "rate": 30.0,
+      "x": 5,
+      "y": 0
+    }
+  ],
+  "name": "k10-10x6-coal-x3: 10 smelters, 10x6",
+  "nodes": [
+    [
+      9,
+      3
+    ]
+  ],
+  "outlets": [
+    {
+      "side": "south",
+      "x": 9,
+      "y": 0
+    },
+    {
+      "side": "north",
+      "x": 2,
+      "y": 5
+    },
+    {
+      "side": "south",
+      "x": 4,
+      "y": 0
+    },
+    {
+      "side": "north",
+      "x": 7,
+      "y": 5
+    },
+    {
+      "side": "south",
+      "x": 1,
+      "y": 0
+    },
+    {
+      "side": "south",
+      "x": 8,
+      "y": 0
+    }
+  ],
+  "tiles": [
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 0,
+      "y": 4
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 4,
+      "y": 4
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 8,
+      "y": 4
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 2,
+      "y": 3
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 6,
+      "y": 3
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 0,
+      "y": 1
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 4,
+      "y": 1
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 8,
+      "y": 1
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 2,
+      "y": 0
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 6,
+      "y": 0
+    },
+    {
+      "block": "unloader",
+      "item": "silicon",
+      "rot": 0,
+      "x": 2,
+      "y": 5
+    },
+    {
+      "block": "phase-conveyor",
+      "rot": 0,
+      "x": 3,
+      "y": 5
+    },
+    {
+      "block": "armored-conveyor",
+      "rot": 0,
+      "x": 6,
+      "y": 5
+    },
+    {
+      "block": "conveyor",
+      "rot": 1,
+      "x": 7,
+      "y": 5
+    },
+    {
+      "block": "titanium-conveyor",
+      "rot": 1,
+      "x": 0,
+      "y": 3
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 1,
+      "y": 3
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 4,
+      "y": 3
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 5,
+      "y": 3
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 8,
+      "y": 3
+    },
+    {
+      "block": "power-node",
+      "links": [
+        [
+          6,
+          3
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          6,
+          0
+        ]
+      ],
+      "rot": 0,
+      "x": 9,
+      "y": 3
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 2,
+      "y": 2
+    },
+    {
+      "block": "junction",
+      "rot": 0,
+      "x": 3,
+      "y": 2
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 6,
+      "y": 2
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 7,
+      "y": 2
+    },
+    {
+      "block": "power-node",
+      "links": [
+        [
+          4,
+          4
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "rot": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "block": "conveyor",
+      "rot": 3,
+      "x": 1,
+      "y": 0
+    },
+    {
+      "block": "inverted-sorter",
+      "item": "coal",
+      "rot": 0,
+      "x": 4,
+      "y": 0
+    },
+    {
+      "block": "phase-conveyor",
+      "rot": 0,
+      "x": 5,
+      "y": 0
+    },
+    {
+      "block": "conveyor",
+      "rot": 3,
+      "x": 8,
+      "y": 0
+    },
+    {
+      "block": "overflow-gate",
+      "rot": 0,
+      "x": 9,
+      "y": 0
+    }
+  ],
+  "want": 15.0
+}

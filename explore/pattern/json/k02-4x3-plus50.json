@@ -1,0 +1,77 @@
+{
+  "inlets": [
+    {
+      "from": "south",
+      "item": "coal",
+      "rate": 4.5,
+      "x": 3,
+      "y": 0
+    },
+    {
+      "from": "south",
+      "item": "sand",
+      "rate": 9.0,
+      "x": 2,
+      "y": 0
+    }
+  ],
+  "name": "k02-4x3-+50%: 2 smelters, 4x3",
+  "nodes": [
+    [
+      0,
+      2
+    ]
+  ],
+  "outlets": [
+    {
+      "side": "north",
+      "x": 1,
+      "y": 2
+    }
+  ],
+  "tiles": [
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 2,
+      "y": 1
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "block": "power-node",
+      "links": [
+        [
+          2,
+          1
+        ]
+      ],
+      "rot": 0,
+      "x": 0,
+      "y": 2
+    },
+    {
+      "block": "conveyor",
+      "rot": 1,
+      "x": 1,
+      "y": 2
+    },
+    {
+      "block": "overflow-gate",
+      "rot": 0,
+      "x": 2,
+      "y": 0
+    },
+    {
+      "block": "underflow-gate",
+      "rot": 0,
+      "x": 3,
+      "y": 0
+    }
+  ],
+  "want": 3.0
+}

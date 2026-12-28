@@ -26,11 +26,13 @@ pub fn load(path: &str) -> Print {
 fn show(p: &Print) {
     for r in p.rows() { println!("  {r}") }
     println!("  k={} {}x{}={} cost {} power {} ports-ok {}", p.k(), p.w, p.h, p.w * p.h, p.cost(), p.all_power(), p.legal_inlets());
-    let bad = judge(p, 40, 216_000, false);
-    println!("  sim2, 5 supplies x 40 neighbour orders x 1 hour: {}", if bad.is_empty() { "all full speed".into() } else { format!("{} fail: {}", bad.len(), bad[0]) });
-    // P12: random neighbour orders, dump positions and stale unloader counters (own simulator)
-    let n = stale(p, 200, false);
-    println!("  stale counters, 1000 runs: {n} fail");
+    let (n, t) = (std::env::var("ORDERS").map_or(200, |v| v.parse().unwrap()), std::env::var("SECS").map_or(1200, |v| v.parse::<u64>().unwrap()));
+    // threads over the orders
+    let bad: Vec<String> = std::thread::scope(|s| {
+        let h: Vec<_> = (0..4u64).map(|j| s.spawn(move || judge(p, 1000 + j * n / 4..1000 + (j + 1) * n / 4, t * 60, false))).collect();
+        h.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    });
+    println!("  sim2, 5 supplies x {n} random orders and counters, {t} s: {}", if bad.is_empty() { "no returning pauses".into() } else { format!("{} fail: {}", bad.len(), bad[0]) });
 }
 
 fn main() {
@@ -42,7 +44,7 @@ fn main() {
             let p = load(f);
             let base = std::path::Path::new(f).file_stem().unwrap().to_str().unwrap();
             for (tag, r) in supplies(&p).into_iter().take(4) {
-                let tag = tag.replace(' ', "-");
+                let tag = tag.replace(' ', "-").replace("+50%", "plus50");
                 let t = format!("{base}-{tag}");
                 std::fs::File::create(format!("{}/{t}.json", a[1])).unwrap().write_all(p.json(&format!("{t}: {} smelters, {}x{}", p.k(), p.w, p.h), &r).as_bytes()).unwrap();
             }

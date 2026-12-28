@@ -1,0 +1,143 @@
+{
+  "inlets": [
+    {
+      "from": "north",
+      "item": "coal",
+      "rate": 22.5,
+      "x": 4,
+      "y": 3
+    },
+    {
+      "from": "north",
+      "item": "sand",
+      "rate": 15.0,
+      "x": 2,
+      "y": 3
+    }
+  ],
+  "name": "k05-7x4-coal-x3: 5 smelters, 7x4",
+  "nodes": [
+    [
+      0,
+      0
+    ]
+  ],
+  "outlets": [
+    {
+      "side": "south",
+      "x": 4,
+      "y": 0
+    },
+    {
+      "side": "north",
+      "x": 3,
+      "y": 3
+    },
+    {
+      "side": "west",
+      "x": 0,
+      "y": 1
+    }
+  ],
+  "tiles": [
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 0,
+      "y": 2
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 5,
+      "y": 2
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 3,
+      "y": 1
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 1,
+      "y": 0
+    },
+    {
+      "block": "silicon-smelter",
+      "rot": 0,
+      "x": 5,
+      "y": 0
+    },
+    {
+      "block": "phase-conveyor",
+      "rot": 0,
+      "x": 2,
+      "y": 3
+    },
+    {
+      "block": "inverted-sorter",
+      "item": "silicon",
+      "rot": 0,
+      "x": 3,
+      "y": 3
+    },
+    {
+      "block": "overflow-gate",
+      "rot": 0,
+      "x": 4,
+      "y": 3
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 2,
+      "y": 2
+    },
+    {
+      "block": "titanium-conveyor",
+      "rot": 2,
+      "x": 0,
+      "y": 1
+    },
+    {
+      "block": "power-node",
+      "links": [
+        [
+          0,
+          2
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "rot": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "block": "unloader",
+      "rot": 0,
+      "x": 3,
+      "y": 0
+    },
+    {
+      "block": "inverted-sorter",
+      "item": "silicon",
+      "rot": 0,
+      "x": 4,
+      "y": 0
+    }
+  ],
+  "want": 7.5
+}

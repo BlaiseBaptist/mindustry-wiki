@@ -356,46 +356,51 @@ pub fn to_sim2(p: &Print, rates: &[f64]) -> sim2::print::Print {
     o
 }
 
-/// The supplies a print must stand (P8, P11): exact, all flooded, only coal, only sand, 10% over.
+/// The supplies a print must stand (P8, P11): exact, +50%, coal x3, sand x1.8, all flooded.
 pub fn supplies(p: &Print) -> Vec<(&'static str, Vec<f64>)> {
     let (r, c) = (p.rates(), p.caps());
-    let mix = |f: &dyn Fn(usize) -> f64| (0..r.len()).map(f).collect::<Vec<f64>>();
-    vec![
-        ("exact", r.clone()),
-        ("flood", c.clone()),
-        ("coal flooded", mix(&|i| if p.inlets[i].item == COAL { c[i] } else { r[i] })),
-        ("sand flooded", mix(&|i| if p.inlets[i].item == SAND { c[i] } else { r[i] })),
-        ("+10%", mix(&|i| (r[i] * 1.1).min(c[i]))),
-    ]
+    let mix = |coal: f64, sand: f64| (0..r.len()).map(|i| r[i] * if p.inlets[i].item == COAL { coal } else { sand }).collect::<Vec<f64>>();
+    vec![("exact", r.clone()), ("coal x3", mix(3.0, 1.0)), ("sand x1.8", mix(1.0, 1.8)), ("+50%", mix(1.5, 1.5)), ("flood", c)]
 }
 
-/// Every supply under several neighbour orders for `ticks`, the last two thirds measured.
-/// Returns the failures.
-pub fn judge(p: &Print, orders: u64, ticks: u64, stop: bool) -> Vec<String> {
+/// One world: `ticks`, of which the second half must be without any pause. None is a pass.
+pub fn trial(p: &Print, mut w: sim2::World, ticks: u64) -> Option<String> {
+    for _ in 0..ticks / 2 { w.tick() }
+    let (sold, idle) = (w.delivered(SIL), w.idle());
+    let n = ticks - ticks / 2;
+    for _ in 0..n { w.tick() }
+    let stood: u64 = w.idle().iter().zip(&idle).map(|(a, b)| a - b).sum();
+    let short = 1.5 * p.k() as f64 * n as f64 / 60.0 * (1.0 - 4e-7) - (w.delivered(SIL) - sold) as f64;
+    if w.delivered(SAND) + w.delivered(COAL) > 0 { return Some("coal or sand left".into()) }
+    if !w.powered().iter().all(|&x| x) { return Some("a smelter without power".into()) }
+    if stood > 0 { return Some(format!("{stood} smelter-ticks stood still in the last {n}")) }
+    if short > 2.0 * p.k() as f64 + 2.0 { return Some(format!("{short:.0} silicon short")) }
+    None
+}
+
+/// `trial`, but pauses may die out: the run is made up to 16 times longer until its second half
+/// has none. What still pauses then is taken to pause for ever.
+pub fn settles(p: &Print, make: &dyn Fn() -> sim2::World, ticks: u64) -> Option<String> {
+    let mut e = None;
+    for f in [1, 4, 16] {
+        e = trial(p, make(), ticks * f);
+        if e.as_ref().map_or(true, |e| !e.contains("stood still")) { return e }
+    }
+    e
+}
+
+/// Random neighbour orders and unloader counters (sim2's `Orders`), each supply. Returns failures.
+pub fn judge(p: &Print, seeds: std::ops::Range<u64>, ticks: u64, stop: bool) -> Vec<String> {
     let mut bad = vec![];
-    let want = 1.5 * p.k() as f64;
     for (n, r) in supplies(p) {
         let q = to_sim2(p, &r);
-        for o in 0..orders {
-            let neighbors = match o { 0 => sim2::Neighbors::Placed, 1 => sim2::Neighbors::Reversed, s => sim2::Neighbors::Shuffled(s) };
-            let opt = sim2::Options { neighbors, via: sim2::Via::Belt, ..Default::default() };
-            let e = match site(&q, &opt) {
-                Err(e) => Some(e),
-                Ok(site) => match sim2::World::new(&site, &opt) {
-                    Err(e) => Some(e),
-                    Ok(mut w) => {
-                        for _ in 0..ticks / 3 { w.tick() }
-                        let a = w.delivered(SIL);
-                        let n = ticks - ticks / 3;
-                        for _ in 0..n { w.tick() }
-                        let got = (w.delivered(SIL) - a) as f64;
-                        let ideal = want * n as f64 / 60.0;
-                        if w.delivered(SAND) + w.delivered(COAL) > 0 { Some("wrong item out".into()) }
-                        else if got < ideal - 2.0 * p.k() as f64 - ideal * 2e-6 { Some(format!("{:.4}/s", got * 60.0 / n as f64)) } else { None }
-                    }
-                },
-            };
-            if let Some(e) = e {
+        let opt = sim2::Options { via: sim2::Via::Belt, ..Default::default() };
+        let all = match site(&q, &opt).and_then(|s| sim2::orders::Orders::new(&s, &opt)) {
+            Ok(a) => a,
+            Err(e) => return vec![e],
+        };
+        for o in seeds.clone() {
+            if let Some(e) = settles(p, &|| all.sample(o), ticks) {
                 bad.push(format!("{n}, order {o}: {e}"));
                 if stop { return bad }
             }
@@ -404,29 +409,9 @@ pub fn judge(p: &Print, orders: u64, ticks: u64, stop: bool) -> Vec<String> {
     bad
 }
 
-/// P12 with random neighbour orders, dump positions and stale unloader counters (own simulator):
-/// how many of `runs` runs per supply fall short.
-pub fn stale(p: &Print, runs: u64, stop: bool) -> usize {
-    let mut n = 0;
-    for (_, r) in supplies(p) {
-        for seed in 1..=runs {
-            let mut s = p.sim(&r);
-            s.shuffle(seed * 0x9E3779B97F4A7C15);
-            s.run(20000);
-            let a = s.sold;
-            s.run(40000);
-            if s.fault || ((s.sold - a) as f64) < 1000.0 * p.k() as f64 - 2.0 * p.k() as f64 {
-                n += 1;
-                if stop { return n }
-            }
-        }
-    }
-    n
-}
-
-/// The acceptance test of the searches.
+/// The acceptance test of the searches. A print that fails one order in 100 passes once in 2,000.
 pub fn accept(p: &Print) -> bool {
-    judge(p, 6, 24_000, true).is_empty() && stale(p, 20, true) == 0 && judge(p, 60, 72_000, true).is_empty() && stale(p, 200, true) == 0
+    judge(p, 0..3, 12_000, true).is_empty() && judge(p, 0..40, 24_000, true).is_empty() && judge(p, 100..250, 72_000, true).is_empty()
 }
 
 /// sim2's test bench with the outside phase conveyors three tiles further out, so that they do not

@@ -1,12 +1,11 @@
-ssuNssQPss
+ssQPss0^ss
 SsssSsssSs
-dUSsCUSsUQ
-ssAUssUUss
+uUSsUUSsUN
+ssUJssUUss
 SsssSsssSs
-rdSsiPSsaN
-in coal 7 5 north
+NvSsiPSsvO
+in coal 3 5 north
 in sand 5 0 south
+out 9 0 south
+out 2 5 north
 out 4 0 south
-out 6 5 north
-out 9 3 east
-out 8 0 south
