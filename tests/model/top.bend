@@ -1,11 +1,17 @@
 import Base
 import ../../model/Arith.bend as A
+import ../../model/Blocks.bend as B
 import ../../model/Files.bend as W
 import ../../model/Final.bend as F
+import ../../model/Game.bend as Game
+import ../../model/Law.bend as L
+import ../../model/Machine.bend as M
+import ../../model/Ports.bend as P
 import ../../model/Rate.bend as R
 import ../../model/Supply.bend as Supply
 import ../../model/Table.bend as X
 import ../../model/Top.bend as Top
+import ../../model/Yield.bend as Y
 
 # Checked by --verdict.
 
@@ -26,7 +32,7 @@ def row_of(+K: Nat, n: Nat, +m: Nat) -> +List<Nat>:
     case 1n++j:
       mark(Top.asked(K, m), Nat.add(Nat.mul(100n, m), Top.room(K, m)), row_of(K, j, 1n+m))
 
-# 100 m + the area asked for, for m = 0 to 29.
+# 100 j + the area asked for, for j = 0 to 29.
 def none_1() -> {row_of(1n, 30n, 0n) == [] : +List<Nat>}:
   {==}
 
@@ -36,25 +42,25 @@ def none_2() -> {row_of(2n, 30n, 0n) == [] : +List<Nat>}:
 def rooms_3() -> {row_of(3n, 30n, 0n) == [318n] : +List<Nat>}:
   {==}
 
-def rooms_4() -> {row_of(4n, 30n, 0n) == [424n, 524n] : +List<Nat>}:
+def rooms_4() -> {row_of(4n, 30n, 0n) == [424n] : +List<Nat>}:
   {==}
 
-def rooms_5() -> {row_of(5n, 30n, 0n) == [528n, 628n] : +List<Nat>}:
+def rooms_5() -> {row_of(5n, 30n, 0n) == [528n] : +List<Nat>}:
   {==}
 
-def rooms_6() -> {row_of(6n, 30n, 0n) == [635n, 735n] : +List<Nat>}:
+def rooms_6() -> {row_of(6n, 30n, 0n) == [635n] : +List<Nat>}:
   {==}
 
-def rooms_7() -> {row_of(7n, 30n, 0n) == [740n, 840n, 940n] : +List<Nat>}:
+def rooms_7() -> {row_of(7n, 30n, 0n) == [740n] : +List<Nat>}:
   {==}
 
-def rooms_8() -> {row_of(8n, 30n, 0n) == [845n, 945n, 1045n] : +List<Nat>}:
+def rooms_8() -> {row_of(8n, 30n, 0n) == [845n] : +List<Nat>}:
   {==}
 
-def rooms_9() -> {row_of(9n, 30n, 0n) == [954n, 1054n, 1154n, 1254n] : +List<Nat>}:
+def rooms_9() -> {row_of(9n, 30n, 0n) == [954n] : +List<Nat>}:
   {==}
 
-def rooms_10() -> {row_of(10n, 30n, 0n) == [525n, 1060n, 1160n, 1260n, 1360n] : +List<Nat>}:
+def rooms_10() -> {row_of(10n, 30n, 0n) == [525n, 1060n] : +List<Nat>}:
   {==}
 
 def none_11() -> {row_of(11n, 30n, 0n) == [] : +List<Nat>}:
@@ -168,3 +174,47 @@ def nothing(run: Top.Run(idle()), rooms: Rooms(idle())) -> {kind(idle(), Top.top
 def nothing_file(+m: W.Measure, run: Top.Run(idle()), rooms: Rooms(idle())) ->
     {kind_file(m, idle(), Top.top_files(m, idle(), run, rooms)) == Nothing{} : Shape}:
   {==}
+
+# Idle smelters
+# -------------
+#
+# These designs have more powered smelters than their request needs. They show
+# that the Rooms are not refuted by them, not that the Rooms are true.
+
+# The filed 4x2 and two smelters that have power and no input: explore/shared/idle.bend
+# of session shared.
+def idle_two() -> B.Design:
+  B.Design{B.Layout{8n, 2n, [
+      B.Tile{B.Smelter{}, 1n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 0n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 3n, 0n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 3n, 1n, Game.East{}, None{}, None{}, [Game.Link{1n, 0n}, Game.Link{4n, 0n}, Game.Link{6n, 0n}]},
+      B.Tile{B.Smelter{}, 4n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 6n, 0n, Game.East{}, None{}, None{}, []}]},
+    [P.Inlet{0n, 0n, Game.West{}, M.Coal{}, R.Rate{3n, 1n}},
+     P.Inlet{0n, 1n, Game.West{}, M.Sand{}, R.Rate{3n, 0n}}],
+    [P.Outlet{3n, 0n, Game.South{}}],
+    [Game.Link{3n, 1n}]}
+
+# The request of the filed 4x2: it needs k smelters for k = 1.
+def meant(+k: Nat) -> R.Request:
+  R.Request{R.Rate{Nat.mul(3n, k), 1n}, R.Rate{Nat.mul(3n, k), 1n}, R.Rate{Nat.mul(3n, k), 0n}}
+
+def idle_two_legal() -> {L.legal(idle_two(), meant(1n)) == True{} : Bool}:
+  {==}
+
+def idle_two_powered() -> {Y.powered(idle_two()) == 3n : Nat}:
+  {==}
+
+def idle_two_area() -> {F.area(idle_two()) == 16n : Nat}:
+  {==}
+
+# The form Room had before, with only the legal part of L.works.
+def Counted(+m: Nat, +a: Nat) -> Type:
+  @q:R.Request -> @d:B.Design -> F.Yes(L.legal(d, q)) -> {Y.powered(d) == m : Nat} -> F.Yes(Nat.is_le(a, F.area(d)))
+
+# It is false: 3 powered smelters on 16 tiles.
+def counted_false(old: Counted(3n, 18n)) -> Empty:
+  A.false_true(%idle_two_area() : F.Yes(Nat.is_le(18n, _))
+    old(meant(1n), idle_two(), idle_two_legal(), idle_two_powered()))

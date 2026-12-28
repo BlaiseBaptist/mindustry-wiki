@@ -19,9 +19,9 @@ import ./Yield.bend as Y
 #   run     Run(q): if q wants something and has the coal and sand for it, the
 #           one print the table picks for q runs, and goes on at every supply
 #           (Law.runs and Law.keeps).
-#   sizes   Room(m, a) for the few m where the proved limit is too low for the
-#           number K of smelters q needs (asked): designs with exactly m powered
-#           smelters cover at least a tiles.
+#   rooms   Room(j, a) for the one or two j where the proved limit is too low for
+#           the number K of smelters q needs (asked): a design whose share of a
+#           request needs j smelters covers at least a tiles.
 # K = 1, 2 and K > 10 ask for no Room. `plain` asks for none at all and then
 # gives a gap for K >= 3.
 
@@ -170,20 +170,21 @@ def picked(+q: R.Request, run: Run(q)) -> Y.Wants(q) -> Supply.Fits(q) -> F.Chos
 # The size limits that are open
 # -----------------------------
 
-# Whatever serves a request with exactly m powered smelters covers a tiles.
-def Room(+m: Nat, +a: Nat) -> Type:
-  @q:R.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> Yes(Nat.is_lt(0n, n)) -> {Y.powered(d) == m : Nat} ->
+# A design that serves a request in n copies, where the share of one copy needs
+# exactly j smelters, covers at least a tiles. The smelters it holds are not
+# counted: it may have idle ones beside those that work.
+def Room(+j: Nat, +a: Nat) -> Type:
+  @q:R.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> Yes(Nat.is_lt(0n, n)) -> {F.share_needs(q, n) == j : Nat} ->
     L.works(q, d, n) -> Yes(Nat.is_le(a, F.area(d)))
 
-# When q needs K smelters, a rival of m is open if the proved limit for m lies
-# below the area of the print for K. For K = 10, two copies of 5 are open too.
-#   K = 3: m = 3           K = 7: m = 7, 8, 9
-#   K = 4: m = 4, 5        K = 8: m = 8, 9, 10
-#   K = 5: m = 5, 6        K = 9: m = 9, 10, 11, 12
-#   K = 6: m = 6, 7        K = 10: m = 5, 10, 11, 12, 13
-def asked(+K: Nat, +m: Nat) -> Bool:
-  Nat.is_lt(m, 14n) && ((X.listed(K) && (Nat.is_le(K, m) && Nat.is_lt(F.tight(m), X.area_at(K)))) ||
-    (Nat.is_eq(K, 10n) && Nat.is_eq(m, 5n)))
+# When q needs K smelters, a rival in one copy has j = K, and in c copies
+# j = ceil(K / c). The proved limit is too low for these only:
+#   K = 3: Room(3, 18)     K = 7: Room(7, 40)
+#   K = 4: Room(4, 24)     K = 8: Room(8, 45)
+#   K = 5: Room(5, 28)     K = 9: Room(9, 54)
+#   K = 6: Room(6, 35)     K = 10: Room(10, 60), and Room(5, 25) for two copies
+def asked(+K: Nat, +j: Nat) -> Bool:
+  (Nat.is_eq(j, K) && (Nat.is_le(3n, K) && Nat.is_le(K, 10n))) || (Nat.is_eq(K, 10n) && Nat.is_eq(j, 5n))
 
 def either(b: Bool, x: Nat, y: Nat) -> Nat:
   match b:
@@ -193,90 +194,73 @@ def either(b: Bool, x: Nat, y: Nat) -> Nat:
       y
 
 # The area asked for: that of the print for K, and 25 for the two copies of 5.
-def room(+K: Nat, +m: Nat) -> Nat:
-  either(Nat.is_le(K, m), X.area_at(K), 25n)
+def room(+K: Nat, +j: Nat) -> Nat:
+  either(Nat.is_eq(j, K), X.area_at(K), 25n)
 
 def Rooms(+K: Nat) -> Type:
-  @m:Nat -> Yes(asked(K, m)) -> Room(m, room(K, m))
+  @j:Nat -> Yes(asked(K, j)) -> Room(j, room(K, j))
 
 # The proved limit, raised where a Room is given.
-def limit(+K: Nat, +m: Nat) -> Nat:
-  either(asked(K, m), room(K, m), F.tight(m))
+def limit(+K: Nat, +j: Nat) -> Nat:
+  either(asked(K, j), room(K, j), F.tight(j))
 
 def raised(b: Bool, +K: Nat, +q: R.Request, +d: B.Design, +n: Nat, rooms: Rooms(K), want: Y.Wants(q), pn: Yes(Nat.is_lt(0n, n)),
-    pm: Yes(Nat.is_lt(0n, Y.powered(d))), w: L.works(q, d, n), +e: {asked(K, Y.powered(d)) == b : Bool}) ->
-    Yes(Nat.is_le(either(b, room(K, Y.powered(d)), F.tight(Y.powered(d))), F.area(d))):
+    w: L.works(q, d, n), +e: {asked(K, F.share_needs(q, n)) == b : Bool}) ->
+    Yes(Nat.is_le(either(b, room(K, F.share_needs(q, n)), F.tight(F.share_needs(q, n))), F.area(d))):
   match b:
     case True{}:
-      rooms(Y.powered(d), e, q, d, n, want, pn, {==}, w)
+      rooms(F.share_needs(q, n), e, q, d, n, want, pn, {==}, w)
     case False{}:
-      F.tight_size()(q, d, n, want, pn, pm, w)
+      F.tight_size()(q, d, n, want, pn, w)
 
-# limit(K) rises below n.
-def steps(+K: Nat, n: Nat) -> Bool:
-  match n:
+def area_eight(k: Nat) -> Yes(Nat.is_le(8n, X.area_at(k))):
+  match k:
     case 0n:
-      True{}
-    case 1n++p:
-      Nat.is_le(limit(K, p), limit(K, 1n+p)) && steps(K, p)
-
-def step_pick(+K: Nat, +p: Nat, +m: Nat, x: Yes(Nat.is_le(limit(K, p), limit(K, 1n+p))), o: Yes(Nat.is_lt(m, p)) | Yes(Nat.is_le(p, m)),
-    le: Yes(Nat.is_le(m, p)), rest: Yes(Nat.is_lt(m, p)) -> Yes(Nat.is_le(limit(K, m), limit(K, 1n+m)))) ->
-    Yes(Nat.is_le(limit(K, m), limit(K, 1n+m))):
-  match o:
-    case Inl{lt}:
-      rest(lt)
-    case Inr{ge}:
-      %A.le_antisym(p, m, ge, le) : Yes(Nat.is_le(limit(K, _), limit(K, 1n+_)))
-      x
-
-def step_of(+K: Nat, n: Nat, +m: Nat, +y: Yes(steps(K, n)), lt: Yes(Nat.is_lt(m, n))) -> Yes(Nat.is_le(limit(K, m), limit(K, 1n+m))):
-  match n:
-    case 0n:
-      Empty.absurd(Yes(Nat.is_le(limit(K, m), limit(K, 1n+m))), A.lt_not_le(m, 0n, lt, A.zero_le(m)))
-    case 1n++p:
-      step_pick(K, p, m, F.both_l(Nat.is_le(limit(K, p), limit(K, 1n+p)), steps(K, p), y), A.lt_or_ge(m, p), A.succ_le_of_lt(m, 1n+p, lt),
-        below => step_of(K, p, m, F.both_r(Nat.is_le(limit(K, p), limit(K, 1n+p)), steps(K, p), y), below))
-
-# ok is computed for each K below. From 14 on the limit is the proved one.
-def limit_rises(~K: Nat, ~ok: Yes(steps(K, 14n)), m: Nat) -> Yes(Nat.is_le(limit(K, m), limit(K, 1n+m))):
-  match m:
-    case 0n:
-      step_of(K, 14n, 0n, ok, {==})
+      {==}
     case 1n:
-      step_of(K, 14n, 1n, ok, {==})
+      {==}
     case 2n:
-      step_of(K, 14n, 2n, ok, {==})
+      {==}
     case 3n:
-      step_of(K, 14n, 3n, ok, {==})
+      {==}
     case 4n:
-      step_of(K, 14n, 4n, ok, {==})
+      {==}
     case 5n:
-      step_of(K, 14n, 5n, ok, {==})
+      {==}
     case 6n:
-      step_of(K, 14n, 6n, ok, {==})
+      {==}
     case 7n:
-      step_of(K, 14n, 7n, ok, {==})
+      {==}
     case 8n:
-      step_of(K, 14n, 8n, ok, {==})
+      {==}
     case 9n:
-      step_of(K, 14n, 9n, ok, {==})
+      {==}
     case 10n:
-      step_of(K, 14n, 10n, ok, {==})
-    case 11n:
-      step_of(K, 14n, 11n, ok, {==})
-    case 12n:
-      step_of(K, 14n, 12n, ok, {==})
-    case 13n:
-      step_of(K, 14n, 13n, ok, {==})
-    case 14n:
-      F.tight_rises(14n)
-    case 15n+j:
-      F.tight_rises(15n+j)
+      {==}
+    case 11n+j:
+      {==}
+
+def room_eight(b: Bool, +K: Nat) -> Yes(Nat.is_le(8n, either(b, X.area_at(K), 25n))):
+  match b:
+    case True{}:
+      area_eight(K)
+    case False{}:
+      {==}
+
+def limit_eight(b: Bool, +K: Nat, +m: Nat) -> Yes(Nat.is_le(8n, either(b, room(K, 1n+m), F.tight(1n+m)))):
+  match b:
+    case True{}:
+      room_eight(Nat.is_eq(1n+m, K), K)
+    case False{}:
+      F.tight_least(m)
+
+# limit(K) is least at 1: one is computed for each K below.
+def limit_least(~K: Nat, ~one: Yes(Nat.is_le(limit(K, 1n), 8n)), m: Nat) -> Yes(Nat.is_le(limit(K, 1n), limit(K, 1n+m))):
+  +j = m
+  A.le_trans(limit(K, 1n), 8n, limit(K, 1n+j), one, limit_eight(asked(K, 1n+j), K, j))
 
 def limit_size(~K: Nat, rooms: Rooms(K)) -> F.Size(F.loose, m => limit(K, m)):
-  +q => +d => +n => want => pn => pm => w =>
-    raised(asked(K, Y.powered(d)), K, q, d, n, rooms, want, pn, pm, w, {==})
+  +q => +d => +n => want => pn => w => raised(asked(K, F.share_needs(q, n)), K, q, d, n, rooms, want, pn, w, {==})
 
 # The theorems
 # ------------
@@ -287,29 +271,29 @@ def by_need(K: Nat, +q: R.Request, serve: Y.Wants(q) -> Supply.Fits(q) -> F.Chos
     F.Verdict(F.loose, q):
   match K:
     case 0n:
-      F.answer(~F.tight, ~F.tight_rises, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
+      F.answer(~F.tight, ~F.tight_least, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
     case 1n:
-      F.answer(~F.tight, ~F.tight_rises, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
+      F.answer(~F.tight, ~F.tight_least, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
     case 2n:
-      F.answer(~F.tight, ~F.tight_rises, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
+      F.answer(~F.tight, ~F.tight_least, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
     case 3n:
-      F.answer(~(m => limit(3n, m)), ~(m => limit_rises(~3n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~3n, rooms), q, F.prints(), serve)
+      F.answer(~(m => limit(3n, m)), ~(m => limit_least(~3n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~3n, rooms), q, F.prints(), serve)
     case 4n:
-      F.answer(~(m => limit(4n, m)), ~(m => limit_rises(~4n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~4n, rooms), q, F.prints(), serve)
+      F.answer(~(m => limit(4n, m)), ~(m => limit_least(~4n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~4n, rooms), q, F.prints(), serve)
     case 5n:
-      F.answer(~(m => limit(5n, m)), ~(m => limit_rises(~5n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~5n, rooms), q, F.prints(), serve)
+      F.answer(~(m => limit(5n, m)), ~(m => limit_least(~5n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~5n, rooms), q, F.prints(), serve)
     case 6n:
-      F.answer(~(m => limit(6n, m)), ~(m => limit_rises(~6n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~6n, rooms), q, F.prints(), serve)
+      F.answer(~(m => limit(6n, m)), ~(m => limit_least(~6n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~6n, rooms), q, F.prints(), serve)
     case 7n:
-      F.answer(~(m => limit(7n, m)), ~(m => limit_rises(~7n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~7n, rooms), q, F.prints(), serve)
+      F.answer(~(m => limit(7n, m)), ~(m => limit_least(~7n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~7n, rooms), q, F.prints(), serve)
     case 8n:
-      F.answer(~(m => limit(8n, m)), ~(m => limit_rises(~8n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~8n, rooms), q, F.prints(), serve)
+      F.answer(~(m => limit(8n, m)), ~(m => limit_least(~8n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~8n, rooms), q, F.prints(), serve)
     case 9n:
-      F.answer(~(m => limit(9n, m)), ~(m => limit_rises(~9n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~9n, rooms), q, F.prints(), serve)
+      F.answer(~(m => limit(9n, m)), ~(m => limit_least(~9n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~9n, rooms), q, F.prints(), serve)
     case 10n:
-      F.answer(~(m => limit(10n, m)), ~(m => limit_rises(~10n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~10n, rooms), q, F.prints(), serve)
+      F.answer(~(m => limit(10n, m)), ~(m => limit_least(~10n, ~{==}, m)), F.loose, F.loose_strict(), limit_size(~10n, rooms), q, F.prints(), serve)
     case 11n+j:
-      F.answer(~F.tight, ~F.tight_rises, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
+      F.answer(~F.tight, ~F.tight_least, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
 
 # THE TOP THEOREM. For every request q: a design and a number of copies that
 # meet Law.works and that no design in any number of copies beats (Certain), or
@@ -331,7 +315,7 @@ law plain:
   F.Verdict(F.loose, q)
 
 def plain(q, run):
-  F.answer(~F.tight, ~F.tight_rises, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), picked(q, run))
+  F.answer(~F.tight, ~F.tight_least, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), picked(q, run))
 
 # The same for files
 # ------------------
@@ -340,29 +324,29 @@ def files_by_need(K: Nat, +m: W.Measure, +q: R.Request,
     serve: Y.Wants(q) -> Supply.Fits(q) -> F.Chosen(W.Filing(F.loose), q, F.prints()), rooms: Rooms(K)) -> W.Verdict(m, F.loose, q):
   match K:
     case 0n:
-      W.answer(~F.tight, ~F.tight_rises, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
+      W.answer(~F.tight, ~F.tight_least, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
     case 1n:
-      W.answer(~F.tight, ~F.tight_rises, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
+      W.answer(~F.tight, ~F.tight_least, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
     case 2n:
-      W.answer(~F.tight, ~F.tight_rises, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
+      W.answer(~F.tight, ~F.tight_least, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
     case 3n:
-      W.answer(~(m => limit(3n, m)), ~(m => limit_rises(~3n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~3n, rooms), q, F.prints(), serve)
+      W.answer(~(m => limit(3n, m)), ~(m => limit_least(~3n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~3n, rooms), q, F.prints(), serve)
     case 4n:
-      W.answer(~(m => limit(4n, m)), ~(m => limit_rises(~4n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~4n, rooms), q, F.prints(), serve)
+      W.answer(~(m => limit(4n, m)), ~(m => limit_least(~4n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~4n, rooms), q, F.prints(), serve)
     case 5n:
-      W.answer(~(m => limit(5n, m)), ~(m => limit_rises(~5n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~5n, rooms), q, F.prints(), serve)
+      W.answer(~(m => limit(5n, m)), ~(m => limit_least(~5n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~5n, rooms), q, F.prints(), serve)
     case 6n:
-      W.answer(~(m => limit(6n, m)), ~(m => limit_rises(~6n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~6n, rooms), q, F.prints(), serve)
+      W.answer(~(m => limit(6n, m)), ~(m => limit_least(~6n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~6n, rooms), q, F.prints(), serve)
     case 7n:
-      W.answer(~(m => limit(7n, m)), ~(m => limit_rises(~7n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~7n, rooms), q, F.prints(), serve)
+      W.answer(~(m => limit(7n, m)), ~(m => limit_least(~7n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~7n, rooms), q, F.prints(), serve)
     case 8n:
-      W.answer(~(m => limit(8n, m)), ~(m => limit_rises(~8n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~8n, rooms), q, F.prints(), serve)
+      W.answer(~(m => limit(8n, m)), ~(m => limit_least(~8n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~8n, rooms), q, F.prints(), serve)
     case 9n:
-      W.answer(~(m => limit(9n, m)), ~(m => limit_rises(~9n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~9n, rooms), q, F.prints(), serve)
+      W.answer(~(m => limit(9n, m)), ~(m => limit_least(~9n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~9n, rooms), q, F.prints(), serve)
     case 10n:
-      W.answer(~(m => limit(10n, m)), ~(m => limit_rises(~10n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~10n, rooms), q, F.prints(), serve)
+      W.answer(~(m => limit(10n, m)), ~(m => limit_least(~10n, ~{==}, m)), m, F.loose, F.loose_strict(), limit_size(~10n, rooms), q, F.prints(), serve)
     case 11n+j:
-      W.answer(~F.tight, ~F.tight_rises, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
+      W.answer(~F.tight, ~F.tight_least, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), serve)
 
 # The top theorem about blueprint files: the answer is the bytes of a file with
 # its ports, grid links and copies, and the rivals are all files with any.
@@ -383,7 +367,7 @@ law plain_files:
   W.Verdict(m, F.loose, q)
 
 def plain_files(m, q, run):
-  W.answer(~F.tight, ~F.tight_rises, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), picked_file(q, run))
+  W.answer(~F.tight, ~F.tight_least, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(), picked_file(q, run))
 
 # Certain for 1 to 10 smelters
 # ----------------------------
@@ -394,10 +378,10 @@ def plain_files(m, q, run):
 def Sure(+K: Nat, +a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate) -> Type:
   X.Runs(K, F.ask(a, p, c, s)) -> Rooms(K) -> F.Certain(F.loose, F.ask(a, p, c, s))
 
-def sure_at(~K: Nat, ~up: Yes(steps(K, 14n)), +ok: Yes(X.listed(K)), +a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate, fit: Supply.Fits(F.ask(a, p, c, s)),
+def sure_at(~K: Nat, ~one: Yes(Nat.is_le(limit(K, 1n), 8n)), +ok: Yes(X.listed(K)), +a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate, fit: Supply.Fits(F.ask(a, p, c, s)),
     +need: {F.needed(F.ask(a, p, c, s)) == K : Nat},
     +e: Yes(F.wins(F.offer(F.choose(Nil{}, K, F.row(K, X.area_at(K))), K), F.lowest(~(m => limit(K, m)), K)))) -> Sure(K, a, p, c, s):
-  run => rooms => F.certain_for(~(m => limit(K, m)), ~(m => limit_rises(~K, ~up, m)), F.loose, F.loose_strict(), limit_size(~K, rooms),
+  run => rooms => F.certain_for(~(m => limit(K, m)), ~(m => limit_least(~K, ~one, m)), F.loose, F.loose_strict(), limit_size(~K, rooms),
     a, p, c, s, F.row(K, X.area_at(K)), Nil{}, K, need, e,
     X.served(F.loose, X.loose_milder(), K, F.ask(a, p, c, s), ok, {==}, fit, run))
 

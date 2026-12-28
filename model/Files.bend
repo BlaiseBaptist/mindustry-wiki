@@ -411,7 +411,7 @@ def with_table(+m: Measure, -Works: F.Rule(), +q: R.Request, rows: +List<F.Row>,
       with_print(m, Works, q, got, low, pk, serve, floor)
 
 def supplied(~limit: Nat -> Nat,
-    ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))), +m: Measure, -Works: F.Rule(), b1: Bool, b2: Bool, +a: Nat, +p: Nat,
+    ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))), +m: Measure, -Works: F.Rule(), b1: Bool, b2: Bool, +a: Nat, +p: Nat,
     +c: R.Rate, +s: R.Rate, rows: +List<F.Row>, strict: F.Stricter(Works), size: F.Size(Works, limit),
     serve: Y.Wants(F.ask(a, p, c, s)) -> Supply.Fits(F.ask(a, p, c, s)) -> F.Chosen(Filing(Works), F.ask(a, p, c, s), rows),
     e1: {R.is_le(R.Rate{1n+a, p}, c) == b1 : Bool}, e2: {R.is_le(R.scale(2n, R.Rate{1n+a, p}), s) == b2 : Bool}) ->
@@ -420,7 +420,7 @@ def supplied(~limit: Nat -> Nat,
     case True{} True{}:
       with_table(m, Works, F.ask(a, p, c, s), rows, F.lowest(~limit, F.needed(F.ask(a, p, c, s))),
         F.ceil_pos(Nat.mul(1n+a, 40n), F.tick(p), {==}), serve({==}, (e1, e2)),
-        F.floor_holds(~limit, ~rises, Works, a, p, c, s, strict, size))
+        F.floor_holds(~limit, ~least, Works, a, p, c, s, size))
     case False{} _:
       Inr{Inr{Inr{Inl{unserved_files(Works, F.ask(a, p, c, s), F.starved(Works, strict, F.ask(a, p, c, s), Inl{e1}))}}}}
     case True{} False{}:
@@ -429,7 +429,7 @@ def supplied(~limit: Nat -> Nat,
 # For every request: the verdict about files. Certain and Gap hand over bytes.
 law answer:
   for ~limit: Nat -> Nat
-  for ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m)))
+  for ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m)))
   for +m: Measure
   for -Works: F.Rule()
   for strict: F.Stricter(Works)
@@ -439,20 +439,20 @@ law answer:
   for serve: Y.Wants(q) -> Supply.Fits(q) -> F.Chosen(Filing(Works), q, rows)
   Verdict(m, Works, q)
 
-def answer(limit, rises, m, Works, strict, size, q, rows, serve):
+def answer(limit, least, m, Works, strict, size, q, rows, serve):
   match q:
     case R.Request{R.Rate{0n, +p}, +c, +s}:
       +q = {R.Request{R.Rate{0n, p}, c, s} : R.Request}
       from_final(m, Works, q, Inr{Inr{Inr{Inr{F.blank(Works, q, {==})}}}})
     case R.Request{R.Rate{1n++a, +p}, +c, +s}:
-      supplied(~limit, ~rises, m, Works, R.is_le(R.Rate{1n+a, p}, c), R.is_le(R.scale(2n, R.Rate{1n+a, p}), s),
+      supplied(~limit, ~least, m, Works, R.is_le(R.Rate{1n+a, p}, c), R.is_le(R.scale(2n, R.Rate{1n+a, p}), s),
         a, p, c, s, rows, strict, size, serve, {==}, {==})
 
 # Final.certain_for: if q needs K smelters and the chosen print is known to be
 # best at K, its file is certain for q.
 law certain_for:
   for ~limit: Nat -> Nat
-  for ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m)))
+  for ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m)))
   for +m: Measure
   for -Works: F.Rule()
   for strict: F.Stricter(Works)
@@ -481,10 +481,10 @@ def certain_go(+m: Measure, -Works: F.Rule(), +q: R.Request, +r: F.Row, +low: F.
       (%Equal.sym(Nat, F.area(d), F.tiles(r), same) : F.Beats(F.Plan{_, n}, low)
        F.wins_true(F.offer(r, F.needed(q)), low, e)), floor(x, c, pc, y)))
 
-def certain_for(limit, rises, m, Works, strict, size, a, p, c, s, best, rows, K, need, e, serve):
+def certain_for(limit, least, m, Works, strict, size, a, p, c, s, best, rows, K, need, e, serve):
   certain_go(m, Works, F.ask(a, p, c, s), F.choose(rows, K, best), F.lowest(~limit, F.needed(F.ask(a, p, c, s))),
     F.ceil_pos(Nat.mul(1n+a, 40n), F.tick(p), {==}), serve,
-    F.floor_holds(~limit, ~rises, Works, a, p, c, s, strict, size),
+    F.floor_holds(~limit, ~least, Works, a, p, c, s, size),
     (%Equal.sym(Nat, F.needed(F.ask(a, p, c, s)), K, need) :
         Yes(F.wins(F.offer(F.choose(rows, K, best), _), F.lowest(~limit, _)))
      e))
@@ -500,7 +500,7 @@ law best:
   Verdict(m, F.loose, q)
 
 def best(m, q, serve):
-  answer(~F.tight, ~F.tight_rises, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(),
+  answer(~F.tight, ~F.tight_least, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(),
     want => fit => F.chosen_of(Filing(F.loose), q, F.prints(), serve(want, fit)))
 
 # One smelter and two are certain.
@@ -515,7 +515,7 @@ law best_one:
   Certain(m, F.loose, F.ask(a, p, c, s))
 
 def best_one(m, a, p, c, s, need, serve):
-  certain_for(~F.tight, ~F.tight_rises, m, F.loose, F.loose_strict(), F.tight_size(), a, p, c, s, F.row(1n, 8n), Nil{}, 1n, need,
+  certain_for(~F.tight, ~F.tight_least, m, F.loose, F.loose_strict(), F.tight_size(), a, p, c, s, F.row(1n, 8n), Nil{}, 1n, need,
     {==}, serve)
 
 law best_two:
@@ -529,7 +529,7 @@ law best_two:
   Certain(m, F.loose, F.ask(a, p, c, s))
 
 def best_two(m, a, p, c, s, need, serve):
-  certain_for(~F.tight, ~F.tight_rises, m, F.loose, F.loose_strict(), F.tight_size(), a, p, c, s, F.row(2n, 12n), Nil{}, 2n, need,
+  certain_for(~F.tight, ~F.tight_least, m, F.loose, F.loose_strict(), F.tight_size(), a, p, c, s, F.row(2n, 12n), Nil{}, 2n, need,
     {==}, serve)
 
 # Cost

@@ -23,9 +23,9 @@ import ./Yield.bend as Y
 # Law.works, from one argument, that the prints of the table work. `answer` is
 # its general form:
 #   Works   the rule a print has to meet, at least as strict as Law.works
-#   Size    a design with m powered smelters covers at least limit(m) tiles
+#   Size    a copy whose share of q needs j smelters covers at least limit(j) tiles
 #   Serves  each print of the table serves q in the number of copies it is used in
-# limit is any function proved monotone. Yield.bend proves that prints that serve
+# limit is any function with its least value at 1. Yield.bend proves that prints that serve
 # q hold enough powered smelters and need no more than its coal and sand, and
 # PortFacts.bend proves Size for the limits `tight` and `counted`.
 
@@ -646,10 +646,11 @@ def better_r(+p: Plan, +r: Plan) -> Beats(better(p, r), r):
 # The limit on every rival
 # ------------------------
 #
-# A rival is c copies of a print with m powered smelters, K <= c m. For each of
-# the endlessly many m, a print has at least limit(ceil(K / c)) tiles, because
-# limit rises. From some c on even limit(1) tiles a copy score no better. So the
-# lowest possible score is the best of finitely many pairs (limit(ceil(K/c)), c).
+# A rival is c copies, and each copy has to make its share of q. The share needs
+# exactly ceil(K / c) smelters if q needs K (share_exact), so a copy covers at
+# least limit(ceil(K / c)) tiles, whatever smelters it holds. From some c on even
+# limit(1) tiles a copy score no better. So the lowest possible score is the best
+# of finitely many pairs (limit(ceil(K/c)), c).
 
 def Rises(limit: Nat -> Nat) -> Type:
   @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m)))
@@ -685,7 +686,7 @@ def seek(~limit: Nat -> Nat, fuel: Nat, done: Bool, +K: Nat, +j: Nat, +best: Pla
       +next = better(best, Plan{limit(ceil(K, j)), 1n+j})
       seek(~limit, f, wins(next, Plan{limit(1n), 2n+j}), K, 1n+j, next)
 
-# No print and copy count holding K smelters scores lower.
+# No copy count whose prints keep to limit scores lower for K smelters.
 def lowest(~limit: Nat -> Nat, +K: Nat) -> Plan:
   seek(~limit, K, wins(Plan{limit(K), 1n}, Plan{limit(1n), 1n}), K, 0n, Plan{limit(K), 1n})
 
@@ -702,58 +703,58 @@ def seek_best(~limit: Nat -> Nat, fuel: Nat, +done: Bool, +K: Nat, +j: Nat, +bes
       beats_trans(last, next, best, seek_best(~limit, f, wins(next, Plan{limit(1n), 2n+j}), K, 1n+j, next),
         better_l(best, Plan{limit(ceil(K, j)), 1n+j}))
 
+def low_le(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))), m: Nat, pm: Yes(Nat.is_lt(0n, m))) ->
+    Yes(Nat.is_le(limit(1n), limit(m))):
+  match m:
+    case 0n:
+      Empty.absurd(Yes(Nat.is_le(limit(1n), limit(0n))), A.false_true(pm))
+    case 1n+p:
+      least(p)
+
 # From 1 + j copies on, limit(1) tiles a copy are too many.
-def past(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))), +best: Plan, +j: Nat, +m: Nat, +c: Nat,
+def past(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))), +best: Plan, +j: Nat, +m: Nat, +c: Nat,
     pm: Yes(Nat.is_lt(0n, m)), hc: Yes(Nat.is_le(1n+j, c)), h: Beats(best, Plan{limit(1n), 1n+j})) ->
     Beats(best, Plan{limit(m), c}):
   beats_trans(best, Plan{limit(1n), 1n+j}, Plan{limit(m), c}, h,
     beats_trans(Plan{limit(1n), 1n+j}, Plan{limit(1n), c}, Plan{limit(m), c}, more(limit(1n), 1n+j, c, hc),
-      bigger(limit(1n), limit(m), c, rises_le(~limit, ~rises, 1n, m, A.succ_le_of_lt(0n, m, pm)))))
+      bigger(limit(1n), limit(m), c, low_le(~limit, ~least, m, pm))))
 
-def here(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))), +K: Nat, +j: Nat, +m: Nat,
-    hold: Yes(Nat.is_le(K, Nat.mul(m, 1n+j)))) -> Beats(Plan{limit(ceil(K, j)), 1n+j}, Plan{limit(m), 1n+j}):
-  bigger(limit(ceil(K, j)), limit(m), 1n+j, rises_le(~limit, ~rises, ceil(K, j), m, ceil_least(K, j, m, hold)))
-
-def at_or_after(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))), +K: Nat, +j: Nat, +best: Plan, +last: Plan,
-    +m: Nat, +c: Nat, +hc: Yes(Nat.is_le(1n+j, c)), +hold: Yes(Nat.is_le(K, Nat.mul(m, c))),
+def at_or_after(~limit: Nat -> Nat, +K: Nat, +j: Nat, +best: Plan, +last: Plan, +k: Nat, +hc: Yes(Nat.is_le(j, k)),
     head: Beats(last, better(best, Plan{limit(ceil(K, j)), 1n+j})),
-    rest: Yes(Nat.is_le(2n+j, c)) -> Beats(last, Plan{limit(m), c}),
-    o: Yes(Nat.is_lt(1n+j, c)) | Yes(Nat.is_le(c, 1n+j))) -> Beats(last, Plan{limit(m), c}):
+    rest: Yes(Nat.is_le(1n+j, k)) -> Beats(last, Plan{limit(ceil(K, k)), 1n+k}),
+    o: Yes(Nat.is_lt(j, k)) | Yes(Nat.is_le(k, j))) -> Beats(last, Plan{limit(ceil(K, k)), 1n+k}):
   match o:
     case Inl{lt}:
-      rest(A.succ_le_of_lt(1n+j, c, lt))
+      rest(A.succ_le_of_lt(j, k, lt))
     case Inr{ge}:
-      +same = A.le_antisym(1n+j, c, hc, ge)
       +new = {Plan{limit(ceil(K, j)), 1n+j} : Plan}
-      %same : Beats(last, Plan{limit(m), _})
-      beats_trans(last, better(best, new), Plan{limit(m), 1n+j}, head,
-        beats_trans(better(best, new), new, Plan{limit(m), 1n+j}, better_r(best, new),
-          here(~limit, ~rises, K, j, m, (%Equal.sym(Nat, 1n+j, c, same) : Yes(Nat.is_le(K, Nat.mul(m, _))); hold))))
+      %A.le_antisym(j, k, hc, ge) : Beats(last, Plan{limit(ceil(K, _)), 1n+_})
+      beats_trans(last, better(best, new), new, head, better_r(best, new))
 
-def seek_rest(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))), fuel: Nat, +done: Bool, +K: Nat, +j: Nat,
-    +best: Plan, +m: Nat, +c: Nat, +pm: Yes(Nat.is_lt(0n, m)), +hc: Yes(Nat.is_le(1n+j, c)),
-    +hold: Yes(Nat.is_le(K, Nat.mul(m, c))), +e: {wins(best, Plan{limit(1n), 1n+j}) == done : Bool}) ->
-    Beats(seek(~limit, fuel, done, K, j, best), Plan{limit(m), c}):
+def seek_rest(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))), fuel: Nat, +done: Bool, +K: Nat, +j: Nat,
+    +best: Plan, +k: Nat, +pk: Yes(Nat.is_lt(0n, ceil(K, k))), +hc: Yes(Nat.is_le(j, k)),
+    +e: {wins(best, Plan{limit(1n), 1n+j}) == done : Bool}) ->
+    Beats(seek(~limit, fuel, done, K, j, best), Plan{limit(ceil(K, k)), 1n+k}):
   match fuel done:
     case 0n _:
-      past(~limit, ~rises, better(best, Plan{limit(1n), 1n+j}), j, m, c, pm, hc, better_r(best, Plan{limit(1n), 1n+j}))
+      past(~limit, ~least, better(best, Plan{limit(1n), 1n+j}), j, ceil(K, k), 1n+k, pk, hc, better_r(best, Plan{limit(1n), 1n+j}))
     case 1n+f True{}:
-      past(~limit, ~rises, best, j, m, c, pm, hc, wins_true(best, Plan{limit(1n), 1n+j}, e))
+      past(~limit, ~least, best, j, ceil(K, k), 1n+k, pk, hc, wins_true(best, Plan{limit(1n), 1n+j}, e))
     case 1n++f False{}:
       +next = better(best, Plan{limit(ceil(K, j)), 1n+j})
       +stop = wins(next, Plan{limit(1n), 2n+j})
-      at_or_after(~limit, ~rises, K, j, best, seek(~limit, f, stop, K, 1n+j, next), m, c, hc, hold,
+      at_or_after(~limit, K, j, best, seek(~limit, f, stop, K, 1n+j, next), k, hc,
         seek_best(~limit, f, stop, K, 1n+j, next),
-        later => seek_rest(~limit, ~rises, f, stop, K, 1n+j, next, m, c, pm, later, hold, {==}),
-        A.lt_or_ge(1n+j, c))
+        later => seek_rest(~limit, ~least, f, stop, K, 1n+j, next, k, pk, later, {==}),
+        A.lt_or_ge(j, k))
 
-# The finiteness of the search: every pair of m smelters and c copies that
-# holds K smelters, of the endlessly many, scores no lower than lowest(K).
-def lowest_holds(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))), +K: Nat, +m: Nat, +c: Nat,
-    pm: Yes(Nat.is_lt(0n, m)), pc: Yes(Nat.is_lt(0n, c)), hold: Yes(Nat.is_le(K, Nat.mul(m, c)))) ->
-    Beats(lowest(~limit, K), Plan{limit(m), c}):
-  seek_rest(~limit, ~rises, K, wins(Plan{limit(K), 1n}, Plan{limit(1n), 1n}), K, 0n, Plan{limit(K), 1n}, m, c, pm,
-    A.succ_le_of_lt(0n, c, pc), hold, {==})
+# The finiteness of the search: with any number 1 + k of copies, of the
+# endlessly many, prints for the share score no lower than lowest(K). limit
+# needs only to have its least value at 1.
+def lowest_holds(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))), +K: Nat, +k: Nat, pK: Yes(Nat.is_lt(0n, K))) ->
+    Beats(lowest(~limit, K), Plan{limit(ceil(K, k)), 1n+k}):
+  seek_rest(~limit, ~least, K, wins(Plan{limit(K), 1n}, Plan{limit(1n), 1n}), K, 0n, Plan{limit(K), 1n}, k, ceil_pos(K, k, pK),
+    A.zero_le(k), {==})
 
 # What the facts say
 # ------------------
@@ -786,7 +787,19 @@ def Rule() -> Type:
 def Stricter(-Works: Rule()) -> Type:
   @q:R.Request -> @d:B.Design -> @n:Nat -> Works(q, d, n) -> L.works(q, d, n)
 
+# The smelters that one of n copies needs for its share of q.
+def share_needs(+q: R.Request, +n: Nat) -> Nat:
+  needed(M.split(q, Nat.sub(n, 1n)))
+
+# A copy that makes the share of j smelters covers at least limit(j) tiles. The
+# smelters it holds do not count: some of them may stand idle.
 def Size(-Works: Rule(), limit: Nat -> Nat) -> Type:
+  @q:R.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> Yes(Nat.is_lt(0n, n)) ->
+    Works(q, d, n) -> Yes(Nat.is_le(limit(share_needs(q, n)), area(d)))
+
+# A design with m powered smelters covers at least limit(m) tiles: what counting
+# tiles gives. by_share turns it into Size if limit rises.
+def Power(-Works: Rule(), limit: Nat -> Nat) -> Type:
   @q:R.Request -> @d:B.Design -> @n:Nat -> Y.Wants(q) -> Yes(Nat.is_lt(0n, n)) -> Yes(Nat.is_lt(0n, Y.powered(d))) ->
     Works(q, d, n) -> Yes(Nat.is_le(limit(Y.powered(d)), area(d)))
 
@@ -809,38 +822,117 @@ def hold_of(+a: Nat, +p: Nat, -cb: R.Rate, -sb: R.Rate, +m: Nat, +c: Nat, e: Y.E
   %A.mul_comm(c, m) : Yes(Nat.is_le(needed(ask(a, p, cb, sb)), _))
   least_of(a, p, cb, sb, Nat.mul(c, m), e)
 
-# L.works can be used only once, and both laws need it. Enough is a test, so
-# it is computed, and Yield.yield is only called to refute that it fails.
-def rival(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))),
-    -Works: Rule(), b: Bool, +a: Nat, +p: Nat, +cb: R.Rate, +sb: R.Rate, strict: Stricter(Works), size: Size(Works, limit),
-    +d: B.Design, +c: Nat, +pc: Yes(Nat.is_lt(0n, c)), w: Works(ask(a, p, cb, sb), d, c),
-    +e: {Nat.is_le(Nat.mul(R.num(R.per_tick(Y.wanted(ask(a, p, cb, sb)))), 40n),
-      Nat.mul(Nat.mul(c, Y.powered(d)), R.den(R.per_tick(Y.wanted(ask(a, p, cb, sb)))))) == b : Bool}) ->
+# 60 (1 + k) (1 + p), written in two ways.
+def share_den(+p: Nat, +k: Nat) -> {1n+tick(Nat.add(p, Nat.mul(k, 1n+p))) == Nat.mul(1n+k, 1n+tick(p)) : Nat}:
+  Equal.trans(Nat, Nat.mul(60n, Nat.mul(1n+k, 1n+p)), Nat.mul(Nat.mul(1n+k, 60n), 1n+p), Nat.mul(1n+k, Nat.mul(60n, 1n+p)),
+    (%A.mul_comm(60n, 1n+k) : {Nat.mul(60n, Nat.mul(1n+k, 1n+p)) == Nat.mul(_, 1n+p) : Nat}
+     Equal.sym(Nat, Nat.mul(Nat.mul(60n, 1n+k), 1n+p), Nat.mul(60n, Nat.mul(1n+k, 1n+p)), A.mul_assoc(60n, 1n+k, 1n+p))),
+    A.mul_assoc(1n+k, 60n, 1n+p))
+
+# Rounding up twice is rounding up once.
+def ceil_twice(+x: Nat, +t: Nat, +k: Nat, +u: Nat, +e: {1n+u == Nat.mul(1n+k, 1n+t) : Nat}) -> {ceil(x, u) == ceil(ceil(x, t), k) : Nat}:
+  A.le_antisym(ceil(x, u), ceil(ceil(x, t), k),
+    ceil_least(x, u, ceil(ceil(x, t), k),
+      (%Equal.sym(Nat, 1n+u, Nat.mul(1n+k, 1n+t), e) : Yes(Nat.is_le(x, Nat.mul(ceil(ceil(x, t), k), _)))
+       %A.mul_assoc(ceil(ceil(x, t), k), 1n+k, 1n+t) : Yes(Nat.is_le(x, _))
+       A.le_trans(x, Nat.mul(ceil(x, t), 1n+t), Nat.mul(Nat.mul(ceil(ceil(x, t), k), 1n+k), 1n+t), ceil_enough(x, t),
+         A.mul_le_mul_r(ceil(x, t), Nat.mul(ceil(ceil(x, t), k), 1n+k), 1n+t, ceil_enough(ceil(x, t), k))))),
+    ceil_least(ceil(x, t), k, ceil(x, u), ceil_least(x, t, Nat.mul(ceil(x, u), 1n+k),
+      (%Equal.sym(Nat, Nat.mul(Nat.mul(ceil(x, u), 1n+k), 1n+t), Nat.mul(ceil(x, u), Nat.mul(1n+k, 1n+t)), A.mul_assoc(ceil(x, u), 1n+k, 1n+t)) :
+          Yes(Nat.is_le(x, _))
+       %e : Yes(Nat.is_le(x, Nat.mul(ceil(x, u), _)))
+       ceil_enough(x, u)))))
+
+def less_one(k: Nat) -> {Nat.sub(1n+k, 1n) == k : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+p:
+      {==}
+
+# If q needs K smelters, the share of one of 1 + k copies needs ceil(K / (1 + k)).
+law share_exact:
+  for +a: Nat
+  for +p: Nat
+  for +cb: R.Rate
+  for +sb: R.Rate
+  for +k: Nat
+  {share_needs(ask(a, p, cb, sb), 1n+k) == ceil(needed(ask(a, p, cb, sb)), k) : Nat}
+
+def share_exact(a, p, cb, sb, k):
+  %Equal.sym(Nat, Nat.sub(1n+k, 1n), k, less_one(k)) : {needed(M.split(ask(a, p, cb, sb), _)) == ceil(needed(ask(a, p, cb, sb)), k) : Nat}
+  ceil_twice(Nat.mul(1n+a, 40n), tick(p), k, tick(Nat.add(p, Nat.mul(k, 1n+p))), share_den(p, k))
+
+def rival(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))),
+    -Works: Rule(), +a: Nat, +p: Nat, +cb: R.Rate, +sb: R.Rate, size: Size(Works, limit),
+    +d: B.Design, c: Nat, pc: Yes(Nat.is_lt(0n, c)), w: Works(ask(a, p, cb, sb), d, c)) ->
     Beats(lowest(~limit, needed(ask(a, p, cb, sb))), Plan{area(d), c}):
+  match c:
+    case 0n:
+      Empty.absurd(Beats(lowest(~limit, needed(ask(a, p, cb, sb))), Plan{area(d), 0n}), A.false_true(pc))
+    case 1n++k:
+      +K = {needed(ask(a, p, cb, sb)) : Nat}
+      beats_trans(lowest(~limit, K), Plan{limit(ceil(K, k)), 1n+k}, Plan{area(d), 1n+k},
+        lowest_holds(~limit, ~least, K, k, ceil_pos(Nat.mul(1n+a, 40n), tick(p), {==})),
+        bigger(limit(ceil(K, k)), area(d), 1n+k,
+          (%share_exact(a, p, cb, sb, k) : Yes(Nat.is_le(limit(_), area(d)))
+           size(ask(a, p, cb, sb), d, 1n+k, {==}, {==}, w))))
+
+def floor_holds(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))),
+    -Works: Rule(), +a: Nat, +p: Nat, +cb: R.Rate, +sb: R.Rate, size: Size(Works, limit)) ->
+    Floor(Works, ask(a, p, cb, sb), lowest(~limit, needed(ask(a, p, cb, sb)))):
+  +d => +c => pc => w => rival(~limit, ~least, Works, a, p, cb, sb, size, d, c, pc, w)
+
+# From the smelters that have power to those the share needs
+# ----------------------------------------------------------
+
+# A design that serves q in n copies has power for the smelters its share needs
+# (Yield.yield). L.works can be used only once and is needed twice. Enough is a
+# test, so it is computed, and yield is only called to refute that it fails.
+def share_go(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))),
+    -Works: Rule(), b: Bool, +a: Nat, +p: Nat, +cb: R.Rate, +sb: R.Rate, strict: Stricter(Works), size: Power(Works, limit),
+    +d: B.Design, +k: Nat, w: Works(ask(a, p, cb, sb), d, 1n+k),
+    +e: {Nat.is_le(Nat.mul(R.num(R.per_tick(Y.wanted(ask(a, p, cb, sb)))), 40n),
+      Nat.mul(Nat.mul(1n+k, Y.powered(d)), R.den(R.per_tick(Y.wanted(ask(a, p, cb, sb)))))) == b : Bool}) ->
+    Yes(Nat.is_le(limit(share_needs(ask(a, p, cb, sb), 1n+k)), area(d))):
   match b:
     case True{}:
-      +K = needed(ask(a, p, cb, sb))
-      +m = Y.powered(d)
-      +hold = hold_of(a, p, cb, sb, m, c, e)
-      +pm = held_pos(m, c, K, ceil_pos(Nat.mul(1n+a, 40n), tick(p), {==}), hold)
-      beats_trans(lowest(~limit, K), Plan{limit(m), c}, Plan{area(d), c},
-        lowest_holds(~limit, ~rises, K, m, c, pm, pc, hold),
-        bigger(limit(m), area(d), c, size(ask(a, p, cb, sb), d, c, {==}, pc, pm, w)))
+      +K = {needed(ask(a, p, cb, sb)) : Nat}
+      +m = {Y.powered(d) : Nat}
+      +hold = {hold_of(a, p, cb, sb, m, 1n+k, e) : Yes(Nat.is_le(K, Nat.mul(m, 1n+k)))}
+      %Equal.sym(Nat, share_needs(ask(a, p, cb, sb), 1n+k), ceil(K, k), share_exact(a, p, cb, sb, k)) : Yes(Nat.is_le(limit(_), area(d)))
+      A.le_trans(limit(ceil(K, k)), limit(m), area(d), rises_le(~limit, ~rises, ceil(K, k), m, ceil_least(K, k, m, hold)),
+        size(ask(a, p, cb, sb), d, 1n+k, {==}, {==}, held_pos(m, 1n+k, K, ceil_pos(Nat.mul(1n+a, 40n), tick(p), {==}), hold), w))
     case False{}:
-      Empty.absurd(Beats(lowest(~limit, needed(ask(a, p, cb, sb))), Plan{area(d), c}),
+      Empty.absurd(Yes(Nat.is_le(limit(share_needs(ask(a, p, cb, sb), 1n+k)), area(d))),
         A.true_false(Equal.trans(Bool, True{}, Nat.is_le(Nat.mul(R.num(R.per_tick(Y.wanted(ask(a, p, cb, sb)))), 40n),
-            Nat.mul(Nat.mul(c, Y.powered(d)), R.den(R.per_tick(Y.wanted(ask(a, p, cb, sb)))))), False{},
+            Nat.mul(Nat.mul(1n+k, Y.powered(d)), R.den(R.per_tick(Y.wanted(ask(a, p, cb, sb)))))), False{},
           Equal.sym(Bool, Nat.is_le(Nat.mul(R.num(R.per_tick(Y.wanted(ask(a, p, cb, sb)))), 40n),
-            Nat.mul(Nat.mul(c, Y.powered(d)), R.den(R.per_tick(Y.wanted(ask(a, p, cb, sb)))))), True{},
-            Y.yield(ask(a, p, cb, sb), d, c, {==}, pc, strict(ask(a, p, cb, sb), d, c, w))), e)))
+            Nat.mul(Nat.mul(1n+k, Y.powered(d)), R.den(R.per_tick(Y.wanted(ask(a, p, cb, sb)))))), True{},
+            Y.yield(ask(a, p, cb, sb), d, 1n+k, {==}, {==}, strict(ask(a, p, cb, sb), d, 1n+k, w))), e)))
 
-def floor_holds(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))),
-    -Works: Rule(), +a: Nat, +p: Nat, +cb: R.Rate, +sb: R.Rate, strict: Stricter(Works), size: Size(Works, limit)) ->
-    Floor(Works, ask(a, p, cb, sb), lowest(~limit, needed(ask(a, p, cb, sb)))):
-  +d => +c => +pc => w => rival(~limit, ~rises,
-    Works, Nat.is_le(Nat.mul(R.num(R.per_tick(Y.wanted(ask(a, p, cb, sb)))), 40n),
-      Nat.mul(Nat.mul(c, Y.powered(d)), R.den(R.per_tick(Y.wanted(ask(a, p, cb, sb)))))),
-    a, p, cb, sb, strict, size, d, c, pc, w, {==})
+def share_for(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))),
+    -Works: Rule(), strict: Stricter(Works), size: Power(Works, limit), q: R.Request, +d: B.Design, n: Nat, want: Y.Wants(q),
+    pn: Yes(Nat.is_lt(0n, n)), w: Works(q, d, n)) -> Yes(Nat.is_le(limit(share_needs(q, n)), area(d))):
+  match q n:
+    case R.Request{R.Rate{0n, p}, cb, sb} +n:
+      Empty.absurd(Yes(Nat.is_le(limit(share_needs(R.Request{R.Rate{0n, p}, cb, sb}, n)), area(d))), A.false_true(want))
+    case R.Request{R.Rate{1n++a, +p}, +cb, +sb} 0n:
+      Empty.absurd(Yes(Nat.is_le(limit(share_needs(R.Request{R.Rate{1n+a, p}, cb, sb}, 0n)), area(d))), A.false_true(pn))
+    case R.Request{R.Rate{1n++a, +p}, +cb, +sb} 1n++k:
+      share_go(~limit, ~rises, Works, Nat.is_le(Nat.mul(R.num(R.per_tick(Y.wanted(ask(a, p, cb, sb)))), 40n),
+        Nat.mul(Nat.mul(1n+k, Y.powered(d)), R.den(R.per_tick(Y.wanted(ask(a, p, cb, sb)))))), a, p, cb, sb, strict, size, d, k, w, {==})
+
+law by_share:
+  for ~limit: Nat -> Nat
+  for ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m)))
+  for -Works: Rule()
+  for strict: Stricter(Works)
+  for size: Power(Works, limit)
+  Size(Works, limit)
+
+def by_share(limit, rises, Works, strict, size):
+  +q => +d => +n => want => pn => w => share_for(~limit, ~rises, Works, strict, size, q, d, n, want, pn, w)
 
 # The table of prints
 # -------------------
@@ -1135,14 +1227,14 @@ def starved(Works, strict, q, short):
 # -----------
 
 # The evidence a request has enough coal and sand comes with the use of the table.
-def supplied(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))),
+def supplied(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))),
     -Works: Rule(), b1: Bool, b2: Bool, +a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate, rows: +List<Row>, strict: Stricter(Works), size: Size(Works, limit),
     serve: Y.Wants(ask(a, p, c, s)) -> Supply.Fits(ask(a, p, c, s)) -> Chosen(Works, ask(a, p, c, s), rows),
     e1: {R.is_le(R.Rate{1n+a, p}, c) == b1 : Bool}, e2: {R.is_le(R.scale(2n, R.Rate{1n+a, p}), s) == b2 : Bool}) -> Verdict(Works, ask(a, p, c, s)):
   match b1 b2:
     case True{} True{}:
       with_table(Works, ask(a, p, c, s), rows, lowest(~limit, needed(ask(a, p, c, s))), ceil_pos(Nat.mul(1n+a, 40n), tick(p), {==}),
-        serve({==}, (e1, e2)), floor_holds(~limit, ~rises, Works, a, p, c, s, strict, size))
+        serve({==}, (e1, e2)), floor_holds(~limit, ~least, Works, a, p, c, s, size))
     case False{} _:
       Inr{Inr{Inr{Inl{starved(Works, strict, ask(a, p, c, s), Inl{e1})}}}}
     case True{} False{}:
@@ -1152,14 +1244,14 @@ def supplied(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit
 # which may be empty and may differ per request. The chosen print has to serve q
 # only if q wants something: no design is legal for a request of nothing
 # (Table.idle_never), so for that the argument could not be given.
-def answer(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))),
+def answer(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))),
     -Works: Rule(), strict: Stricter(Works), size: Size(Works, limit), +q: R.Request, rows: +List<Row>,
     serve: Y.Wants(q) -> Supply.Fits(q) -> Chosen(Works, q, rows)) -> Verdict(Works, q):
   match q:
     case R.Request{R.Rate{0n, +p}, +c, +s}:
       Inr{Inr{Inr{Inr{blank(Works, R.Request{R.Rate{0n, p}, c, s}, {==})}}}}
     case R.Request{R.Rate{1n++a, +p}, +c, +s}:
-      supplied(~limit, ~rises, Works, R.is_le(R.Rate{1n+a, p}, c), R.is_le(R.scale(2n, R.Rate{1n+a, p}), s), a, p, c, s, rows,
+      supplied(~limit, ~least, Works, R.is_le(R.Rate{1n+a, p}, c), R.is_le(R.scale(2n, R.Rate{1n+a, p}), s), a, p, c, s, rows,
         strict, size, serve, {==}, {==})
 
 # Cost
@@ -1274,7 +1366,7 @@ def counted_rises(m: Nat) -> Yes(Nat.is_le(counted(m), counted(1n+m))):
     ceil_rises(1n+k, 13n))
 
 # What the searches found for exactly m smelters, and the counting law above 8.
-# It does not rise: 42 tiles at 8, 40 at 9. This is what a Size law may claim.
+# It does not rise: 42 tiles at 8, 40 at 9. It need not.
 def searched(m: Nat) -> Nat:
   match m:
     case 0n:
@@ -1298,59 +1390,11 @@ def searched(m: Nat) -> Nat:
     case 9n+k:
       counted(9n+k)
 
-# Its largest rising part: a rival may hold more smelters than it needs, so the
-# limit for 8 or more is the 40 tiles of 9.
-def rising(m: Nat) -> Nat:
-  match m:
-    case 0n:
-      0n
-    case 1n:
-      8n
-    case 2n:
-      12n
-    case 3n:
-      18n
-    case 4n:
-      24n
-    case 5n:
-      28n
-    case 6n:
-      32n
-    case 7n:
-      40n
-    case 8n:
-      40n
-    case 9n+k:
-      counted(9n+k)
+def counted_least(m: Nat) -> Yes(Nat.is_le(counted(1n), counted(1n+m))):
+  +k = m
+  rises_le(~counted, ~counted_rises, 1n, 1n+k, A.zero_le(k))
 
-# The same with 42 kept at 9. Its Size law assumes one thing more: a print with
-# 9 powered smelters covers at least 42 tiles.
-def stretched(m: Nat) -> Nat:
-  match m:
-    case 0n:
-      0n
-    case 1n:
-      8n
-    case 2n:
-      12n
-    case 3n:
-      18n
-    case 4n:
-      24n
-    case 5n:
-      28n
-    case 6n:
-      32n
-    case 7n:
-      40n
-    case 8n:
-      42n
-    case 9n:
-      42n
-    case 10n+k:
-      counted(10n+k)
-
-def rising_rises(m: Nat) -> Yes(Nat.is_le(rising(m), rising(1n+m))):
+def searched_least(m: Nat) -> Yes(Nat.is_le(searched(1n), searched(1n+m))):
   match m:
     case 0n:
       {==}
@@ -1368,63 +1412,8 @@ def rising_rises(m: Nat) -> Yes(Nat.is_le(rising(m), rising(1n+m))):
       {==}
     case 7n:
       {==}
-    case 8n:
-      {==}
-    case 9n+k:
-      counted_rises(9n+k)
-
-def stretched_rises(m: Nat) -> Yes(Nat.is_le(stretched(m), stretched(1n+m))):
-  match m:
-    case 0n:
-      {==}
-    case 1n:
-      {==}
-    case 2n:
-      {==}
-    case 3n:
-      {==}
-    case 4n:
-      {==}
-    case 5n:
-      {==}
-    case 6n:
-      {==}
-    case 7n:
-      {==}
-    case 8n:
-      {==}
-    case 9n:
-      {==}
-    case 10n+k:
-      counted_rises(10n+k)
-
-def rising_low(m: Nat) -> Yes(Nat.is_le(rising(m), searched(m))):
-  match m:
-    case 0n:
-      {==}
-    case 1n:
-      {==}
-    case 2n:
-      {==}
-    case 3n:
-      {==}
-    case 4n:
-      {==}
-    case 5n:
-      {==}
-    case 6n:
-      {==}
-    case 7n:
-      {==}
-    case 8n:
-      {==}
-    case 9n++k:
-      A.le_refl(counted(9n+k))
-
-# The facts for the searched limit give those for its rising part.
-def eased(-Works: Rule(), size: Size(Works, searched)) -> Size(Works, rising):
-  +q => +d => +n => want => pn => pm => w =>
-    A.le_trans(rising(Y.powered(d)), searched(Y.powered(d)), area(d), rising_low(Y.powered(d)), size(q, d, n, want, pn, pm, w))
+    case 8n+k:
+      counted_least(8n+k)
 
 # The rule of model/Law.bend, and nothing more.
 def loose(q: R.Request, d: B.Design, n: Nat) -> Type:
@@ -1486,6 +1475,10 @@ def tight_rises(m: Nat) -> Yes(Nat.is_le(tight(m), tight(1n+m))):
       {==}
     case 3n+k:
       shared_rises(3n+k)
+
+def tight_least(m: Nat) -> Yes(Nat.is_le(tight(1n), tight(1n+m))):
+  +k = m
+  rises_le(~tight, ~tight_rises, 1n, 1n+k, A.zero_le(k))
 
 # These limits hold
 # -----------------
@@ -1573,10 +1566,10 @@ def lit_back(+d: B.Design, pm: Yes(Nat.is_lt(0n, Y.powered(d)))) -> Yes(Nat.is_l
   pm
 
 # Every design that serves a request that wants something.
-law shared_size:
-  Size(loose, shared)
+law shared_power:
+  Power(loose, shared)
 
-def shared_size():
+def shared_power():
   +q => +d => +n => want => pn => pm => w => moved(d, 2n, Pf.floor_shared(q, d, n, lit_back(d, pm), w))
 
 def spread_go(+q: R.Request, +d: B.Design, +n: Nat, +pm: Yes(Nat.is_lt(0n, Pf.powered(d))), w: spread(q, d, n)) ->
@@ -1585,10 +1578,10 @@ def spread_go(+q: R.Request, +d: B.Design, +n: Nat, +pm: Yes(Nat.is_lt(0n, Pf.po
   Pf.floor_differ(q, d, n, pm, differ, yes)
 
 # Every such design in which no block is two ports.
-law counted_size:
-  Size(spread, counted)
+law counted_power:
+  Power(spread, counted)
 
-def counted_size():
+def counted_power():
   +q => +d => +n => want => pn => pm => w => moved(d, 3n, spread_go(q, d, n, lit_back(d, pm), w))
 
 def past_two(+l: Nat, +r: Nat, h: Yes(Nat.is_le(2n+l, r))) -> Yes(Nat.is_le(2n, Nat.sub(r, l))):
@@ -1722,11 +1715,24 @@ def tight_of(+q: R.Request, +d: B.Design, +n: Nat, +pm: Yes(Nat.is_lt(0n, Pf.pow
   tight_go(Y.powered(d), area(d), sides_of(d, M.split(q, Nat.sub(n, 1n)), ok),
     moved(d, 2n, Pf.second_law(d, Pf.laws(d, M.split(q, Nat.sub(n, 1n)), pm, ok))))
 
+law tight_power:
+  Power(loose, tight)
+
+def tight_power():
+  +q => +d => +n => want => pn => pm => w => tight_of(q, d, n, lit_back(d, pm), Pf.works_legal(q, d, n, w))
+
+# So the limits hold for the smelters a copy's share needs.
 law tight_size:
   Size(loose, tight)
 
 def tight_size():
-  +q => +d => +n => want => pn => pm => w => tight_of(q, d, n, lit_back(d, pm), Pf.works_legal(q, d, n, w))
+  by_share(~tight, ~tight_rises, loose, loose_strict(), tight_power())
+
+law counted_size:
+  Size(spread, counted)
+
+def counted_size():
+  by_share(~counted, ~counted_rises, spread, spread_strict(), counted_power())
 
 # The best prints known for 1 to 10 smelters with one inlet an item.
 def prints() -> +List<Row>:
@@ -1742,7 +1748,7 @@ law best:
   Verdict(loose, q)
 
 def best(q, serve):
-  answer(~tight, ~tight_rises, loose, loose_strict(), tight_size(), q, prints(), want => fit => chosen_of(loose, q, prints(), serve(want, fit)))
+  answer(~tight, ~tight_least, loose, loose_strict(), tight_size(), q, prints(), want => fit => chosen_of(loose, q, prints(), serve(want, fit)))
 
 # The same with any table.
 law best_table:
@@ -1752,7 +1758,7 @@ law best_table:
   Verdict(loose, q)
 
 def best_table(q, rows, serve):
-  answer(~tight, ~tight_rises, loose, loose_strict(), tight_size(), q, rows, want => fit => chosen_of(loose, q, rows, serve(want, fit)))
+  answer(~tight, ~tight_least, loose, loose_strict(), tight_size(), q, rows, want => fit => chosen_of(loose, q, rows, serve(want, fit)))
 
 # Against designs in which no block is two ports, the limit is one tile higher.
 # The filed 9x6 and 10x6 prints have two outlets on one block, so prints() may
@@ -1764,10 +1770,10 @@ law best_counted:
   Verdict(spread, q)
 
 def best_counted(q, rows, serve):
-  answer(~counted, ~counted_rises, spread, spread_strict(), counted_size(), q, rows, want => fit => chosen_of(spread, q, rows, serve(want, fit)))
+  answer(~counted, ~counted_least, spread, spread_strict(), counted_size(), q, rows, want => fit => chosen_of(spread, q, rows, serve(want, fit)))
 
-# For any stricter rule, with the searched limits for 1 to 8 smelters. They hold
-# only for rivals the searches cover: Works has to say so.
+# For any stricter rule, with the searched limits for a share of 1 to 8 smelters.
+# They hold only for rivals the searches cover: Works has to say so.
 law best_searched:
   for -Works: Rule()
   for strict: Stricter(Works)
@@ -1777,19 +1783,7 @@ law best_searched:
   Verdict(Works, q)
 
 def best_searched(Works, strict, size, q, serve):
-  answer(~rising, ~rising_rises, Works, strict, eased(Works, size), q, prints(), want => fit => chosen_of(Works, q, prints(), serve(want, fit)))
-
-# And with 42 tiles for 9 smelters assumed too.
-law best_stretched:
-  for -Works: Rule()
-  for strict: Stricter(Works)
-  for size: Size(Works, stretched)
-  for +q: R.Request
-  for serve: Y.Wants(q) -> Supply.Fits(q) -> Serves(Works, q, prints())
-  Verdict(Works, q)
-
-def best_stretched(Works, strict, size, q, serve):
-  answer(~stretched, ~stretched_rises, Works, strict, size, q, prints(), want => fit => chosen_of(Works, q, prints(), serve(want, fit)))
+  answer(~searched, ~searched_least, Works, strict, size, q, prints(), want => fit => chosen_of(Works, q, prints(), serve(want, fit)))
 
 # The same decisions in numbers
 # -----------------------------
@@ -1823,12 +1817,12 @@ def certain_go(-Works: Rule(), +q: R.Request, +r: Row, +low: Plan, pk: Yes(Nat.i
 
 # From the numbers to the theorem, for one K at a time: if q needs K smelters
 # and grade is sure at K, the chosen print is certain for q.
-def certain_for(~limit: Nat -> Nat, ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))),
+def certain_for(~limit: Nat -> Nat, ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))),
     -Works: Rule(), strict: Stricter(Works), size: Size(Works, limit), +a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate, +best: Row, +rows: +List<Row>,
     +K: Nat, +need: {needed(ask(a, p, c, s)) == K : Nat}, +e: Yes(wins(offer(choose(rows, K, best), K), lowest(~limit, K))),
     serve: Served(Works, ask(a, p, c, s), choose(rows, K, best))) -> Certain(Works, ask(a, p, c, s)):
   certain_go(Works, ask(a, p, c, s), choose(rows, K, best), lowest(~limit, needed(ask(a, p, c, s))),
-    ceil_pos(Nat.mul(1n+a, 40n), tick(p), {==}), serve, floor_holds(~limit, ~rises, Works, a, p, c, s, strict, size),
+    ceil_pos(Nat.mul(1n+a, 40n), tick(p), {==}), serve, floor_holds(~limit, ~least, Works, a, p, c, s, size),
     (%Equal.sym(Nat, needed(ask(a, p, c, s)), K, need) : Yes(wins(offer(choose(rows, K, best), _), lowest(~limit, _)))
      e))
 
@@ -1843,7 +1837,7 @@ law best_one:
   Certain(loose, ask(a, p, c, s))
 
 def best_one(a, p, c, s, need, serve):
-  certain_for(~tight, ~tight_rises, loose, loose_strict(), tight_size(), a, p, c, s, row(1n, 8n), Nil{}, 1n, need, {==}, serve)
+  certain_for(~tight, ~tight_least, loose, loose_strict(), tight_size(), a, p, c, s, row(1n, 8n), Nil{}, 1n, need, {==}, serve)
 
 law best_two:
   for +a: Nat
@@ -1855,4 +1849,4 @@ law best_two:
   Certain(loose, ask(a, p, c, s))
 
 def best_two(a, p, c, s, need, serve):
-  certain_for(~tight, ~tight_rises, loose, loose_strict(), tight_size(), a, p, c, s, row(2n, 12n), Nil{}, 2n, need, {==}, serve)
+  certain_for(~tight, ~tight_least, loose, loose_strict(), tight_size(), a, p, c, s, row(2n, 12n), Nil{}, 2n, need, {==}, serve)

@@ -203,7 +203,7 @@ def two_needs() -> {F.needed(F.ask(5n, 1n, R.Rate{6n, 1n}, R.Rate{12n, 1n})) == 
 # possible area and copies}. The kernel has no fuel for K = 30, so the rest of
 # the table in REPORT.md comes from running F.grade.
 
-def searched_1() -> {F.grade(~F.rising, F.prints(), 1n) ==
+def searched_1() -> {F.grade(~F.searched, F.prints(), 1n) ==
     F.Grade{True{}, 1n, F.Plan{8n, 1n}, F.Plan{8n, 1n}} : F.Grade}:
   {==}
 
@@ -211,7 +211,7 @@ def counted_1() -> {F.grade(~F.counted, F.prints(), 1n) ==
     F.Grade{True{}, 1n, F.Plan{8n, 1n}, F.Plan{8n, 1n}} : F.Grade}:
   {==}
 
-def searched_2() -> {F.grade(~F.rising, F.prints(), 2n) ==
+def searched_2() -> {F.grade(~F.searched, F.prints(), 2n) ==
     F.Grade{True{}, 2n, F.Plan{12n, 1n}, F.Plan{12n, 1n}} : F.Grade}:
   {==}
 
@@ -219,7 +219,7 @@ def counted_2() -> {F.grade(~F.counted, F.prints(), 2n) ==
     F.Grade{True{}, 2n, F.Plan{12n, 1n}, F.Plan{12n, 1n}} : F.Grade}:
   {==}
 
-def searched_3() -> {F.grade(~F.rising, F.prints(), 3n) ==
+def searched_3() -> {F.grade(~F.searched, F.prints(), 3n) ==
     F.Grade{True{}, 3n, F.Plan{18n, 1n}, F.Plan{18n, 1n}} : F.Grade}:
   {==}
 
@@ -227,7 +227,7 @@ def counted_3() -> {F.grade(~F.counted, F.prints(), 3n) ==
     F.Grade{False{}, 3n, F.Plan{18n, 1n}, F.Plan{16n, 1n}} : F.Grade}:
   {==}
 
-def searched_4() -> {F.grade(~F.rising, F.prints(), 4n) ==
+def searched_4() -> {F.grade(~F.searched, F.prints(), 4n) ==
     F.Grade{True{}, 4n, F.Plan{24n, 1n}, F.Plan{24n, 1n}} : F.Grade}:
   {==}
 
@@ -235,7 +235,7 @@ def counted_4() -> {F.grade(~F.counted, F.prints(), 4n) ==
     F.Grade{False{}, 4n, F.Plan{24n, 1n}, F.Plan{20n, 1n}} : F.Grade}:
   {==}
 
-def searched_5() -> {F.grade(~F.rising, F.prints(), 5n) ==
+def searched_5() -> {F.grade(~F.searched, F.prints(), 5n) ==
     F.Grade{True{}, 5n, F.Plan{28n, 1n}, F.Plan{28n, 1n}} : F.Grade}:
   {==}
 
@@ -243,7 +243,7 @@ def counted_5() -> {F.grade(~F.counted, F.prints(), 5n) ==
     F.Grade{False{}, 5n, F.Plan{28n, 1n}, F.Plan{24n, 1n}} : F.Grade}:
   {==}
 
-def searched_6() -> {F.grade(~F.rising, F.prints(), 6n) ==
+def searched_6() -> {F.grade(~F.searched, F.prints(), 6n) ==
     F.Grade{False{}, 6n, F.Plan{35n, 1n}, F.Plan{32n, 1n}} : F.Grade}:
   {==}
 
@@ -251,7 +251,7 @@ def counted_6() -> {F.grade(~F.counted, F.prints(), 6n) ==
     F.Grade{False{}, 6n, F.Plan{35n, 1n}, F.Plan{28n, 1n}} : F.Grade}:
   {==}
 
-def searched_7() -> {F.grade(~F.rising, F.prints(), 7n) ==
+def searched_7() -> {F.grade(~F.searched, F.prints(), 7n) ==
     F.Grade{True{}, 7n, F.Plan{40n, 1n}, F.Plan{40n, 1n}} : F.Grade}:
   {==}
 
@@ -259,11 +259,7 @@ def counted_7() -> {F.grade(~F.counted, F.prints(), 7n) ==
     F.Grade{False{}, 7n, F.Plan{40n, 1n}, F.Plan{32n, 1n}} : F.Grade}:
   {==}
 
-def searched_8() -> {F.grade(~F.rising, F.prints(), 8n) ==
-    F.Grade{False{}, 8n, F.Plan{45n, 1n}, F.Plan{40n, 1n}} : F.Grade}:
-  {==}
-
-def stretched_8() -> {F.grade(~F.stretched, F.prints(), 8n) ==
+def searched_8() -> {F.grade(~F.searched, F.prints(), 8n) ==
     F.Grade{False{}, 8n, F.Plan{45n, 1n}, F.Plan{42n, 1n}} : F.Grade}:
   {==}
 
@@ -271,19 +267,15 @@ def counted_8() -> {F.grade(~F.counted, F.prints(), 8n) ==
     F.Grade{False{}, 8n, F.Plan{45n, 1n}, F.Plan{36n, 1n}} : F.Grade}:
   {==}
 
-def searched_9() -> {F.grade(~F.rising, F.prints(), 9n) ==
+def searched_9() -> {F.grade(~F.searched, F.prints(), 9n) ==
     F.Grade{False{}, 9n, F.Plan{54n, 1n}, F.Plan{40n, 1n}} : F.Grade}:
-  {==}
-
-def stretched_9() -> {F.grade(~F.stretched, F.prints(), 9n) ==
-    F.Grade{False{}, 9n, F.Plan{54n, 1n}, F.Plan{42n, 1n}} : F.Grade}:
   {==}
 
 def counted_9() -> {F.grade(~F.counted, F.prints(), 9n) ==
     F.Grade{False{}, 9n, F.Plan{54n, 1n}, F.Plan{40n, 1n}} : F.Grade}:
   {==}
 
-def searched_10() -> {F.grade(~F.rising, F.prints(), 10n) ==
+def searched_10() -> {F.grade(~F.searched, F.prints(), 10n) ==
     F.Grade{False{}, 10n, F.Plan{60n, 1n}, F.Plan{44n, 1n}} : F.Grade}:
   {==}
 
