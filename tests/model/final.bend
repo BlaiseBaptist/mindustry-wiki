@@ -2,10 +2,11 @@ import Base
 import ../../model/Blocks.bend as B
 import ../../model/Final.bend as F
 import ../../model/Game.bend as Game
-import ../../model/Machine.bend as M
-import ../../model/Ports.bend as P
+import ../../model/PortFacts.bend as Pf
 import ../../model/Rate.bend as R
 import ../../model/Supply.bend as Supply
+import ../../model/Yield.bend as Y
+import ./law.bend as D
 
 # Checked by --verdict.
 
@@ -66,24 +67,69 @@ def measured() -> {F.area(smelter_alone()) == 4n : Nat}:
 def priced() -> {F.cost(smelter_alone()) == 55n : Nat}:
   {==}
 
-def dark() -> {F.powered(smelter_alone()) == 0n : Nat}:
+def dark() -> {Y.powered(smelter_alone()) == 0n : Nat}:
   {==}
 
-# One sorter that takes coal and sand: Law.works does not forbid it, spread does.
-def one_port() -> B.Design:
-  B.Design{B.Layout{1n, 1n, [B.Tile{B.Sorter{}, 0n, 0n, Game.East{}, None{}, None{}, []}]},
-    [P.Inlet{0n, 0n, Game.West{}, M.Coal{}, R.Rate{1n, 0n}}, P.Inlet{0n, 0n, Game.South{}, M.Sand{}, R.Rate{2n, 0n}}],
-    [P.Outlet{0n, 1n, Game.North{}}], []}
-
-def one_port_out() -> {F.ports_apart(one_port()) == False{} : Bool}:
+# The filed prints have the areas of the table. In 9x6 and 10x6 two outlets
+# share a block. That the prints work is the argument of the main theorem.
+def area_1() -> {F.area(D.p_4x2()) == 8n : Nat}:
   {==}
 
-def two_ports() -> B.Design:
-  B.Design{B.Layout{1n, 1n, []},
-    [P.Inlet{0n, 0n, Game.West{}, M.Coal{}, R.Rate{1n, 0n}}, P.Inlet{1n, 0n, Game.South{}, M.Sand{}, R.Rate{2n, 0n}}],
-    [P.Outlet{0n, 1n, Game.North{}}], []}
+def ports_1() -> {Pf.ports_differ(D.p_4x2()) == True{} : Bool}:
+  {==}
 
-def two_ports_in() -> {F.ports_apart(two_ports()) == True{} : Bool}:
+def area_2() -> {F.area(D.p_k2_4x3()) == 12n : Nat}:
+  {==}
+
+def ports_2() -> {Pf.ports_differ(D.p_k2_4x3()) == True{} : Bool}:
+  {==}
+
+def area_3() -> {F.area(D.p_k3_9x2()) == 18n : Nat}:
+  {==}
+
+def ports_3() -> {Pf.ports_differ(D.p_k3_9x2()) == True{} : Bool}:
+  {==}
+
+def area_4() -> {F.area(D.p_k4_6x4()) == 24n : Nat}:
+  {==}
+
+def ports_4() -> {Pf.ports_differ(D.p_k4_6x4()) == True{} : Bool}:
+  {==}
+
+def area_5() -> {F.area(D.p_k5_7x4()) == 28n : Nat}:
+  {==}
+
+def ports_5() -> {Pf.ports_differ(D.p_k5_7x4()) == True{} : Bool}:
+  {==}
+
+def area_6() -> {F.area(D.p_k6_7x5()) == 35n : Nat}:
+  {==}
+
+def ports_6() -> {Pf.ports_differ(D.p_k6_7x5()) == True{} : Bool}:
+  {==}
+
+def area_7() -> {F.area(D.p_k7_8x5()) == 40n : Nat}:
+  {==}
+
+def ports_7() -> {Pf.ports_differ(D.p_k7_8x5()) == True{} : Bool}:
+  {==}
+
+def area_8() -> {F.area(D.p_k8_9x5()) == 45n : Nat}:
+  {==}
+
+def ports_8() -> {Pf.ports_differ(D.p_k8_9x5()) == True{} : Bool}:
+  {==}
+
+def area_9() -> {F.area(D.p_k9_9x6()) == 54n : Nat}:
+  {==}
+
+def ports_9() -> {Pf.ports_differ(D.p_k9_9x6()) == False{} : Bool}:
+  {==}
+
+def area_10() -> {F.area(D.p_k10_10x6()) == 60n : Nat}:
+  {==}
+
+def ports_10() -> {Pf.ports_differ(D.p_k10_10x6()) == False{} : Bool}:
   {==}
 
 # What kind of answer
@@ -94,10 +140,9 @@ type Shape is Data:
   Between{}
   Limit{}
   Never{}
-  Lacking{}
   Nothing{}
 
-def kind(-q: R.Request, v: F.Verdict(F.spread, q)) -> Shape:
+def kind(-Works: F.Rule(), -q: R.Request, v: F.Verdict(Works, q)) -> Shape:
   match v:
     case Inl{x}:
       Sure{}
@@ -107,52 +152,47 @@ def kind(-q: R.Request, v: F.Verdict(F.spread, q)) -> Shape:
       Limit{}
     case Inr{Inr{Inr{Inl{x}}}}:
       Never{}
-    case Inr{Inr{Inr{Inr{Inl{x}}}}}:
-      Lacking{}
-    case Inr{Inr{Inr{Inr{Inr{x}}}}}:
+    case Inr{Inr{Inr{Inr{x}}}}:
       Nothing{}
 
-def shows(+q: R.Request, yield: F.Yield(F.powered), size: F.Size(F.spread, F.powered, F.counted),
-    serve: Supply.Fits(q) -> F.Serves(F.spread, q, F.prints())) -> Shape:
-  kind(q, F.best_counted(yield, size, q, serve))
+def Tables(+q: R.Request) -> Type:
+  Supply.Fits(q) -> F.Serves(F.loose, q, F.prints())
 
-# No coal at all: proved that nothing serves it, though nothing is wanted.
-def no_coal() -> R.Request:
-  R.Request{R.Rate{0n, 0n}, R.Rate{0n, 0n}, R.Rate{4n, 0n}}
+def shows(+q: R.Request, serve: Tables(q)) -> Shape:
+  kind(F.loose, q, F.best(q, serve))
 
-def never(y: F.Yield(F.powered), z: F.Size(F.spread, F.powered, F.counted), s: Supply.Fits(no_coal()) -> F.Serves(F.spread, no_coal(), F.prints())) ->
-    {shows(no_coal(), y, z, s) == Never{} : Shape}:
-  {==}
-
+# Too little coal, and enough of it but too little sand: nothing serves them.
 def short() -> R.Request:
   R.Request{R.Rate{3n, 1n}, R.Rate{1n, 0n}, R.Rate{3n, 0n}}
 
-def lacking(y: F.Yield(F.powered), z: F.Size(F.spread, F.powered, F.counted), s: Supply.Fits(short()) -> F.Serves(F.spread, short(), F.prints())) ->
-    {shows(short(), y, z, s) == Lacking{} : Shape}:
+def never(s: Tables(short())) -> {shows(short(), s) == Never{} : Shape}:
   {==}
 
+def dry() -> R.Request:
+  R.Request{R.Rate{3n, 1n}, R.Rate{2n, 0n}, R.Rate{2n, 0n}}
+
+def never_dry(s: Tables(dry())) -> {shows(dry(), s) == Never{} : Shape}:
+  {==}
+
+# Nothing wanted is Blank, with coal and sand or without.
 def idle() -> R.Request:
   R.Request{R.Rate{0n, 0n}, R.Rate{1n, 0n}, R.Rate{2n, 0n}}
 
-def nothing(y: F.Yield(F.powered), z: F.Size(F.spread, F.powered, F.counted), s: Supply.Fits(idle()) -> F.Serves(F.spread, idle(), F.prints())) ->
-    {shows(idle(), y, z, s) == Nothing{} : Shape}:
+def nothing(s: Tables(idle())) -> {shows(idle(), s) == Nothing{} : Shape}:
+  {==}
+
+def no_coal() -> R.Request:
+  R.Request{R.Rate{0n, 0n}, R.Rate{0n, 0n}, R.Rate{4n, 0n}}
+
+def nothing_dry(s: Tables(no_coal())) -> {shows(no_coal(), s) == Nothing{} : Shape}:
   {==}
 
 # Without a table only the limit is left.
-def unknown(y: F.Yield(F.powered), z: F.Size(F.spread, F.powered, F.counted), s: Supply.Fits(fed(3n)) -> F.Serves(F.spread, fed(3n), [])) ->
-    {kind(fed(3n), F.answer(~F.powered, ~F.counted, ~F.counted_rises, F.spread, F.spread_strict(), y, z, fed(3n), [], s)) == Limit{} : Shape}:
+def unknown(s: Supply.Fits(fed(3n)) -> F.Serves(F.loose, fed(3n), [])) ->
+    {kind(F.loose, fed(3n), F.best_table(fed(3n), [], s)) == Limit{} : Shape}:
   {==}
 
-# From numbers to the answer: any request that needs two smelters, with the
-# counting law alone. It is stated for any request: with a concrete one the
-# kernel would unfold the whole tick model to compare its two spellings.
-def two_certain(y: F.Yield(F.powered), z: F.Size(F.spread, F.powered, F.counted), +a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate,
-    +need: {F.needed(F.ask(a, p, c, s)) == 2n : Nat},
-    serve: F.Served(F.spread, F.ask(a, p, c, s), F.choose([F.row(2n, 12n), F.row(3n, 18n)], 2n, F.row(1n, 8n)))) ->
-    F.Certain(F.spread, F.ask(a, p, c, s)):
-  F.certain_for(~F.powered, ~F.counted, ~F.counted_rises, F.spread, F.spread_strict(), y, z, a, p, c, s, F.row(1n, 8n),
-    [F.row(2n, 12n), F.row(3n, 18n)], 2n, need, {==}, serve)
-
+# Which requests F.best_two is about.
 def two_needs() -> {F.needed(F.ask(5n, 1n, R.Rate{6n, 1n}, R.Rate{12n, 1n})) == 2n : Nat}:
   {==}
 
@@ -251,9 +291,47 @@ def counted_10() -> {F.grade(~F.counted, F.prints(), 10n) ==
     F.Grade{False{}, 10n, F.Plan{60n, 1n}, F.Plan{44n, 1n}} : F.Grade}:
   {==}
 
-# Law.works as it stands: one tile may be all the ports.
-def loose_1() -> {F.grade(~F.bare, F.prints(), 1n) == F.Grade{False{}, 1n, F.Plan{8n, 1n}, F.Plan{6n, 1n}} : F.Grade}:
+# Law.works as it stands: the main theorem's limit, and what it was before 7 and
+# 11 were ruled out.
+def tight_1() -> {F.grade(~F.tight, F.prints(), 1n) ==
+    F.Grade{True{}, 1n, F.Plan{8n, 1n}, F.Plan{8n, 1n}} : F.Grade}:
   {==}
 
-def loose_10() -> {F.grade(~F.bare, F.prints(), 10n) == F.Grade{False{}, 10n, F.Plan{60n, 1n}, F.Plan{42n, 1n}} : F.Grade}:
+def tight_2() -> {F.grade(~F.tight, F.prints(), 2n) ==
+    F.Grade{True{}, 2n, F.Plan{12n, 1n}, F.Plan{12n, 1n}} : F.Grade}:
+  {==}
+
+def tight_3() -> {F.grade(~F.tight, F.prints(), 3n) ==
+    F.Grade{False{}, 3n, F.Plan{18n, 1n}, F.Plan{15n, 1n}} : F.Grade}:
+  {==}
+
+def tight_4() -> {F.grade(~F.tight, F.prints(), 4n) ==
+    F.Grade{False{}, 4n, F.Plan{24n, 1n}, F.Plan{19n, 1n}} : F.Grade}:
+  {==}
+
+def tight_5() -> {F.grade(~F.tight, F.prints(), 5n) ==
+    F.Grade{False{}, 5n, F.Plan{28n, 1n}, F.Plan{23n, 1n}} : F.Grade}:
+  {==}
+
+def tight_6() -> {F.grade(~F.tight, F.prints(), 6n) ==
+    F.Grade{False{}, 6n, F.Plan{35n, 1n}, F.Plan{27n, 1n}} : F.Grade}:
+  {==}
+
+def tight_7() -> {F.grade(~F.tight, F.prints(), 7n) ==
+    F.Grade{False{}, 7n, F.Plan{40n, 1n}, F.Plan{31n, 1n}} : F.Grade}:
+  {==}
+
+def tight_8() -> {F.grade(~F.tight, F.prints(), 8n) ==
+    F.Grade{False{}, 8n, F.Plan{45n, 1n}, F.Plan{35n, 1n}} : F.Grade}:
+  {==}
+
+def tight_9() -> {F.grade(~F.tight, F.prints(), 9n) ==
+    F.Grade{False{}, 9n, F.Plan{54n, 1n}, F.Plan{39n, 1n}} : F.Grade}:
+  {==}
+
+def tight_10() -> {F.grade(~F.tight, F.prints(), 10n) ==
+    F.Grade{False{}, 10n, F.Plan{60n, 1n}, F.Plan{43n, 1n}} : F.Grade}:
+  {==}
+
+def shared_1() -> {F.grade(~F.shared, F.prints(), 1n) == F.Grade{False{}, 1n, F.Plan{8n, 1n}, F.Plan{7n, 1n}} : F.Grade}:
   {==}

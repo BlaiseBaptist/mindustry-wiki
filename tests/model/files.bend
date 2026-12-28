@@ -110,7 +110,6 @@ type Shape is Data:
   Between{}
   Limit{}
   Never{}
-  Lacking{}
   Nothing{}
 
 def kind(-m: W.Measure, -Works: F.Rule(), -q: R.Request, v: W.Verdict(m, Works, q)) -> Shape:
@@ -123,9 +122,7 @@ def kind(-m: W.Measure, -Works: F.Rule(), -q: R.Request, v: W.Verdict(m, Works, 
       Limit{}
     case Inr{Inr{Inr{Inl{x}}}}:
       Never{}
-    case Inr{Inr{Inr{Inr{Inl{x}}}}}:
-      Lacking{}
-    case Inr{Inr{Inr{Inr{Inr{x}}}}}:
+    case Inr{Inr{Inr{Inr{x}}}}:
       Nothing{}
 
 # A certain winner that passes the check stays certain, for every rule.
@@ -159,41 +156,27 @@ def hands_over(+m: W.Measure, -Works: F.Rule(), +q: R.Request, w: Works(q, D.p_4
       W.entry(D.p_4x2(), 1n) : W.Entry}:
   {==}
 
-# From the arguments of Final.answer, one request per other case.
+# The main theorem, one request per other case.
 def Tables(+q: R.Request) -> Type:
-  Supply.Fits(q) -> F.Serves(W.Filing(F.spread), q, F.prints())
+  Supply.Fits(q) -> F.Serves(W.Filing(F.loose), q, F.prints())
 
-def shows(+m: W.Measure, +q: R.Request, yield: F.Yield(F.powered), size: F.Size(F.spread, F.powered, F.counted), serve: Tables(q)) ->
-    Shape:
-  kind(m, F.spread, q,
-    W.answer(~F.powered, ~F.counted, ~F.counted_rises, m, F.spread, F.spread_strict(), yield, size, q, F.prints(), serve))
-
-def no_coal() -> R.Request:
-  R.Request{R.Rate{0n, 0n}, R.Rate{0n, 0n}, R.Rate{4n, 0n}}
-
-def never(+m: W.Measure, y: F.Yield(F.powered), z: F.Size(F.spread, F.powered, F.counted), s: Tables(no_coal())) ->
-    {shows(m, no_coal(), y, z, s) == Never{} : Shape}:
-  {==}
+def shows(+m: W.Measure, +q: R.Request, serve: Tables(q)) -> Shape:
+  kind(m, F.loose, q, W.best(m, q, serve))
 
 def short() -> R.Request:
   R.Request{R.Rate{3n, 1n}, R.Rate{1n, 0n}, R.Rate{3n, 0n}}
 
-def lacking(+m: W.Measure, y: F.Yield(F.powered), z: F.Size(F.spread, F.powered, F.counted), s: Tables(short())) ->
-    {shows(m, short(), y, z, s) == Lacking{} : Shape}:
+def never(+m: W.Measure, s: Tables(short())) -> {shows(m, short(), s) == Never{} : Shape}:
   {==}
 
 def idle() -> R.Request:
   R.Request{R.Rate{0n, 0n}, R.Rate{1n, 0n}, R.Rate{2n, 0n}}
 
-def nothing(+m: W.Measure, y: F.Yield(F.powered), z: F.Size(F.spread, F.powered, F.counted), s: Tables(idle())) ->
-    {shows(m, idle(), y, z, s) == Nothing{} : Shape}:
+def nothing(+m: W.Measure, s: Tables(idle())) -> {shows(m, idle(), s) == Nothing{} : Shape}:
   {==}
 
-# Any request that needs two smelters, with the counting law alone: the file of
-# the chosen print is best among all files, by what each of them builds.
-def two_certain(y: F.Yield(F.powered), z: F.Size(F.spread, F.powered, F.counted), +a: Nat, +p: Nat, +c: R.Rate, +s: R.Rate,
-    +need: {F.needed(F.ask(a, p, c, s)) == 2n : Nat},
-    serve: F.Served(W.Filing(F.spread), F.ask(a, p, c, s), F.choose([F.row(2n, 12n), F.row(3n, 18n)], 2n, F.row(1n, 8n)))) ->
-    W.Certain(W.Built{}, F.spread, F.ask(a, p, c, s)):
-  W.certain_for(~F.powered, ~F.counted, ~F.counted_rises, W.Built{}, F.spread, F.spread_strict(), y, z, a, p, c, s, F.row(1n, 8n),
-    [F.row(2n, 12n), F.row(3n, 18n)], 2n, need, {==}, serve)
+def no_coal() -> R.Request:
+  R.Request{R.Rate{0n, 0n}, R.Rate{0n, 0n}, R.Rate{4n, 0n}}
+
+def nothing_dry(+m: W.Measure, s: Tables(no_coal())) -> {shows(m, no_coal(), s) == Nothing{} : Shape}:
+  {==}
