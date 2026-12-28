@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Search for prints that meet the arguments of Floor.floor at a given size.
+"""Search for prints that meet the arguments of FloorTight.floor at a given size.
 
 usage: fill_search.py WIDTH HEIGHT K [LIMIT] [apart]
 

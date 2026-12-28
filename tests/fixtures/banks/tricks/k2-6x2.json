@@ -1,6 +1,6 @@
 {
- "name": "k2 6x2 sorters",
- "status": "ran at 3.0 silicon/s in v160.9, exact and flooded",
+ "name": "k2 6x2",
+ "status": "full speed in v160.9: exact supply, both +50%, coal x3, sand x1.8, each also with tiles reversed; in the simulator every neighbour order runs on without returning pauses at ten supply settings (sim2 drift)",
  "print": {
   "x": 9,
   "y": 9,
@@ -9,22 +9,22 @@
   "area": 12,
   "cost": 129,
   "drawing": [
-   "AA^NBB",
-   "AA25BB"
+   "AA25BB",
+   "AAvNBB"
   ],
   "ports": [
    {
     "item": "coal",
     "x": 11,
-    "y": 9,
-    "from": "south",
-    "rate": 3
+    "y": 10,
+    "from": "north",
+    "rate": 3.0
    },
    {
     "item": "sand",
     "x": 12,
-    "y": 9,
-    "from": "south",
+    "y": 10,
+    "from": "north",
     "rate": 6
    }
   ]
@@ -37,35 +37,15 @@
    "rot": 0
   },
   {
-   "block": "sorter",
-   "x": 11,
-   "y": 9,
-   "rot": 0,
-   "item": "sand"
-  },
-  {
-   "block": "inverted-sorter",
-   "x": 12,
-   "y": 9,
-   "rot": 0,
-   "item": "sand"
-  },
-  {
-   "block": "silicon-smelter",
-   "x": 13,
-   "y": 9,
-   "rot": 0
-  },
-  {
    "block": "titanium-conveyor",
    "x": 11,
-   "y": 10,
-   "rot": 1
+   "y": 9,
+   "rot": 3
   },
   {
    "block": "power-node",
    "x": 12,
-   "y": 10,
+   "y": 9,
    "rot": 0,
    "links": [
     [
@@ -75,24 +55,44 @@
    ]
   },
   {
-   "block": "conveyor",
-   "x": 11,
-   "y": 8,
-   "rot": 1,
-   "outside": true
+   "block": "silicon-smelter",
+   "x": 13,
+   "y": 9,
+   "rot": 0
   },
   {
-   "block": "titanium-conveyor",
+   "block": "sorter",
+   "x": 11,
+   "y": 10,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "inverted-sorter",
    "x": 12,
-   "y": 8,
-   "rot": 1,
-   "outside": true
+   "y": 10,
+   "rot": 0,
+   "item": "sand"
   },
   {
    "block": "conveyor",
    "x": 11,
    "y": 11,
-   "rot": 1,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 12,
+   "y": 11,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 11,
+   "y": 8,
+   "rot": 3,
    "outside": true
   }
  ],
@@ -100,30 +100,30 @@
   {
    "item": "coal",
    "x": 11,
-   "y": 8,
-   "from": "south",
-   "rate": 3
+   "y": 11,
+   "from": "north",
+   "rate": 3.0
   },
   {
    "item": "sand",
    "x": 12,
-   "y": 8,
-   "from": "south",
+   "y": 11,
+   "from": "north",
    "rate": 6
   }
  ],
  "outlets": [
   {
    "x": 11,
-   "y": 11,
-   "side": "north"
+   "y": 8,
+   "side": "south"
   }
  ],
  "nodes": [
   [
    12,
-   10
+   9
   ]
  ],
- "want": 3
+ "want": 3.0
 }
