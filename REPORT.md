@@ -1,5 +1,6 @@
-INTERIM (branch claude/bend-fable-flow). By rule P9 the Flow proof is stopped; the work is the Bend tick model
-of the full block list, `model/Blocks.bend`. Game source: v160.9 tarball by plain curl, kept outside the repo.
+FINISHED as far as I can take it (branch claude/bend-fable-flow); what is missing is listed under Gaps. By rule
+P9 the Flow proof is stopped; the work is the Bend tick model of the full block list, `model/Blocks.bend`.
+Game source: v160.9 tarball by plain curl, kept outside the repo.
 ## model/Blocks.bend (the earlier signatures are unchanged; the last eight lines are new)
 ```
 type Block   Smelter Node Conveyor Titanium Armored Plastanium Junction Bridge Phase Sorter Inverted Router
@@ -43,17 +44,17 @@ fuzz.py, peak.py. "Equal": what EVERY BUILDING HOLDS is the same after EVERY tic
   neighbours in placement order, reversed and two shuffles: 352 runs, all equal.
 - Random starting counters of the unloaders with shuffled orders (P12): 15 runs of 2000 ticks, all equal.
 - Random sites of sim2's generator: 583 without and 302 with plastanium conveyors (900-1500 ticks, both
-  timings, shuffled orders; items ride the plastanium in 103): all equal. Every block but the mass driver.
+  timings, shuffled orders; items ride the plastanium in 103) and 59 with unlinked mass drivers: all equal.
 One bug was found this way and fixed (node links stored twice; wrong only from 5 links on a node).
 Computed (run, not kernel-evaluated): the 4x3 repeats from tick 352 with period 40; `decide` and `decide_all`
 say it runs 3/s, not 3.5/s. `--verdict` runs out of fuel on 392 ticks in one `{==}`; 40 ticks pass: cut runs.
 ## Gaps and assumptions (every one)
-- Not modelled: the mass driver (float trigonometry on absolute positions; sim2 has it). Such a print faults.
+- Mass driver: one without a link only stands there and is modelled. A print with a linked one faults from
+  tick 0: bolts fly by float trigonometry on absolute positions, which sim2 has and the Bend model has not.
 - `decide` and `decide_all` take one Timing and Luck (`job`: Nominal, placement order, counters 0). Nothing is
-  proved about `runs_always` (P8, P12); no repeat is to be expected under Float timing. P11 is not stated.
+  proved about `runs_always` (P8, P12). Under Float no state repeats in 131072 ticks (4x3). P11 is not stated.
 - Fuel: the update loop (4 per block), a handover (3) and the plastanium replay (64 per block and step) fault
   when they run out, so a "runs" never rests on them; that they never run out is not proved.
-- Unloader counters are kept as ranks (only their order matters); one that wraps at 2^31 - 1 is left out.
-  A plastanium inlet counts as 11/s (my choice). Mass driver cost: source 375, rule text 425. A sorter set
-  to an item other than sand, coal, silicon cannot be written.
+- Unloader counters are kept as ranks; one that wraps at 2^31 - 1 is left out. A plastanium inlet counts as
+  11/s (my choice). Mass driver cost: source 375, rule 425. Sorters can be set to sand, coal, silicon only.
 - Flow (the first task) is stopped: Flow.bend and tests/model/flow.bend check, for the old Ports model only.

@@ -3004,7 +3004,7 @@ def apart(ps: +List<Tile>) -> Bool:
     case Con{p, +rest}:
       clear_of(rest, p) && apart(rest)
 
-# Mass drivers are not modelled yet.
+# Mass drivers that shoot are not modelled yet.
 def modelled(b: Block) -> Bool:
   match b:
     case Driver{}:
@@ -3014,12 +3014,30 @@ def modelled(b: Block) -> Bool:
     case o:
       True{}
 
+def unlinked(b: Block, to: Maybe<&2, Game.Link>) -> Bool:
+  match b:
+    case Driver{}:
+      match to:
+        case None{}:
+          True{}
+        case Some{l}:
+          False{}
+    case o:
+      False{}
+
+# A mass driver without a link takes no items (MassDriverBuild.acceptItem needs a valid link) and
+# gets none, so it only stands there. No driver of a placed print has a link, so none is shot at.
+def idle_driver(t: Tile) -> Bool:
+  match t:
+    case Tile{b, x, y, rot, item, to, links}:
+      unlinked(b, to)
+
 def all_modelled(ts: +List<Tile>) -> Bool:
   match ts:
     case Nil{}:
       True{}
-    case Con{t, rest}:
-      modelled(block_of(t)) && all_modelled(rest)
+    case Con{+t, rest}:
+      (modelled(block_of(t)) || idle_driver(t)) && all_modelled(rest)
 
 def tiles_of(d: Design) -> +List<Tile>:
   match d:

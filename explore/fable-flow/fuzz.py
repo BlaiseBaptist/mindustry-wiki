@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fixture  # noqa: E402
 
 ITEMS = ['Sand', 'Coal', 'Silicon']
-SHIFT = 3
+SHIFT = 16
 NAMES = dict(fixture.BLOCKS, **{'item-void': 'Void'})
 
 
