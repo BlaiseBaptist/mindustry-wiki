@@ -107,3 +107,49 @@ def fewer_copies_win(+c: Nat, +a: Nat, +t: Nat, +K: Nat, +k: Nat, +b: Nat,
       Nat.mul(Nat.mul(Nat.add(c, 1n+t), b), pow6(1n+t))) == True{} : Bool}:
   core(Nat.mul(c, a), Nat.mul(Nat.add(c, 1n+t), b), K, t, small,
     rival_area(K, Nat.add(c, 1n+t), k, b, floor, enough))
+
+# THE SAME FOR ANY FLOOR. `f` is the number of tiles every running smelter is
+# known to cost: 6 for prints of smelters, belts and nodes (above), 4 when
+# every Distribution block is allowed (a smelter covers 4 tiles), or whatever
+# a stronger counting bound gives after scaling.
+
+def rival_area_f.swap(+f: Nat, +d: Nat, +k: Nat, +b: Nat,
+    +floor: {Nat.is_le(Nat.mul(f, k), b) == True{} : Bool}) ->
+    {Nat.is_le(Nat.mul(f, Nat.mul(d, k)), Nat.mul(d, b)) == True{} : Bool}:
+  %mul_left_comm(d, f, k) : {Nat.is_le(_, Nat.mul(d, b)) == True{} : Bool}
+  A.mul_le_mul_l(d, Nat.mul(f, k), b, floor)
+
+# d copies of a print with k smelters and area b cover at least f*K tiles.
+def rival_area_f(+f: Nat, +K: Nat, +d: Nat, +k: Nat, +b: Nat,
+    +floor: {Nat.is_le(Nat.mul(f, k), b) == True{} : Bool},
+    +enough: {Nat.is_le(K, Nat.mul(d, k)) == True{} : Bool}) ->
+    {Nat.is_le(Nat.mul(f, K), Nat.mul(d, b)) == True{} : Bool}:
+  A.le_trans(Nat.mul(f, K), Nat.mul(f, Nat.mul(d, k)), Nat.mul(d, b),
+    A.mul_le_mul_l(f, K, Nat.mul(d, k), enough),
+    rival_area_f.swap(f, d, k, b, floor))
+
+# If 5x <= 6m and m <= y then x * 5^(1+t) <= y * 6^(1+t).
+def core_f(+x: Nat, +y: Nat, +m: Nat, +t: Nat,
+    small: {Nat.is_le(Nat.mul(5n, x), Nat.mul(6n, m)) == True{} : Bool},
+    +big: {Nat.is_le(m, y) == True{} : Bool}) ->
+    {Nat.is_le(Nat.mul(x, pow5(1n+t)), Nat.mul(y, pow6(1n+t))) == True{} : Bool}:
+  %left_swap(5n, x, pow5(t)) : {Nat.is_le(_, Nat.mul(y, pow6(1n+t))) == True{} : Bool}
+  %left_swap(6n, y, pow6(t)) : {Nat.is_le(Nat.mul(Nat.mul(5n, x), pow5(t)), _) == True{} : Bool}
+  A.le_trans(Nat.mul(Nat.mul(5n, x), pow5(t)), Nat.mul(Nat.mul(6n, m), pow6(t)),
+    Nat.mul(Nat.mul(6n, y), pow6(t)),
+    A.mul_le_mul(Nat.mul(5n, x), Nat.mul(6n, m), pow5(t), pow6(t), small, pow_le(t)),
+    A.mul_le_mul_r(Nat.mul(6n, m), Nat.mul(6n, y), pow6(t), A.mul_le_mul_l(6n, m, y, big)))
+
+# FEWER COPIES WIN BELOW 1.2 * f TILES A SMELTER.
+#   floor   a rival print in which k smelters run covers at least f*k tiles
+#   enough  the rival's c + 1 + t copies hold the K smelters
+#   small   the answer's total area c*a is at most 1.2 * f * K
+# Then c*a * 5^(1+t) <= (c+1+t)*b * 6^(1+t): the rival does not score lower.
+def fewer_copies_win_f(+f: Nat, +c: Nat, +a: Nat, +t: Nat, +K: Nat, +k: Nat, +b: Nat,
+    +floor: {Nat.is_le(Nat.mul(f, k), b) == True{} : Bool},
+    +enough: {Nat.is_le(K, Nat.mul(Nat.add(c, 1n+t), k)) == True{} : Bool},
+    small: {Nat.is_le(Nat.mul(5n, Nat.mul(c, a)), Nat.mul(6n, Nat.mul(f, K))) == True{} : Bool}) ->
+    {Nat.is_le(Nat.mul(Nat.mul(c, a), pow5(1n+t)),
+      Nat.mul(Nat.mul(Nat.add(c, 1n+t), b), pow6(1n+t))) == True{} : Bool}:
+  core_f(Nat.mul(c, a), Nat.mul(Nat.add(c, 1n+t), b), Nat.mul(f, K), t, small,
+    rival_area_f(f, K, Nat.add(c, 1n+t), k, b, floor, enough))

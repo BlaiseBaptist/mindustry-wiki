@@ -1,2 +1,14 @@
 h=8 p=15 k=17: UNKNOWN (time limit)
 h=8 p=15 k=16: UNKNOWN (time limit)
+h=8 p=15 k=15: UNKNOWN (time limit)
+h=8 p=15: 14 smelters per period, 8.571 tiles per smelter (2 rejected)
+     aac accaacacacc 
+     v>Duvvvv>D>Dvvv 
+     v.DussssNDNDvvv 
+     sssuSsSssssssss 
+     sSsulDllSsSsSsS 
+     ssssulssssDllll 
+     SsSsssSsSsDssss 
+     .uu.Ss.u.uDSsSs 
+     >uu<^^>u>uD^^^^ 
+     accacacaca caac 
