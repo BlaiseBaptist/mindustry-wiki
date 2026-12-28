@@ -1,4 +1,4 @@
-FINISHED (branch claude/bend-fable-floor; files: model/Floor.bend, explore/fable-floor/, REPORT.md)
+IN PROGRESS (port correction and tighter new-block bound under way; earlier results below stand) (branch claude/bend-fable-floor; files: model/Floor.bend, explore/fable-floor/, REPORT.md)
 
 Model: line omitted on purpose (this session may not put model identifiers in pushed files).
 
