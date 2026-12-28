@@ -6,6 +6,7 @@ The report of the first task (P8, the quick conditions) is in this file at commi
 **Verdicts seen** (`$BEND <file> --verdict`)
 - `model/AnySupply.bend`: ALL PROOFS CHECK (about 30 s).
 - `tests/model/anysupply.bend`: ALL PROOFS CHECK (just under 4 minutes).
+- `tests/model/timing.bend` (first task), again after the merge of t3/bend-laws-snapshot: ALL PROOFS CHECK (14 minutes).
 
 **Proved in Bend** (no @unsafe, no holes, no assumed lemmas)
 - `keeps_any(o: L.Order, q: Rate.Request, d: B.Design, n: Nat) -> Type`: the statement, see below.
