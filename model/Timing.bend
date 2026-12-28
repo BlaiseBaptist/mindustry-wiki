@@ -3030,3 +3030,1879 @@ def keep_hue(e: Hue, +exit: M.Exit, +x: M.Item, +w: M.Work, +h: Coloured(e, w), 
       +back = {Equal.sym(M.Item, x, now, same) : {now == x : M.Item}}
       %same : Then(~Hue, ~Coloured, Hue{ts, _}, M.offer(exit, x, w))
       keep_hue.at(exit, ts, x, w, (%back : Coloured(Hue{ts, _}, w); h), (%back : M.Yes(welcome(ts, exit, _)); ok))
+
+# ---- One visit ----
+
+def outs_fit(+ts: +List<Tint>, outs: +List<M.Exit>) -> Bool:
+  match outs:
+    case Nil{}:
+      True{}
+    case Con{x, r}:
+      welcome(ts, x, M.Silicon{}) && outs_fit(ts, r)
+
+# A part's kind and exits agree with its tint, whatever it holds.
+def part_fits(+ts: +List<Tint>, part: M.Part, t: Tint) -> Bool:
+  match part t:
+    case M.Track{speed, exit, aligned} OfBelt{+it}:
+      welcome(ts, exit, it)
+    case M.Oven{on, g, full, outs} OfOven{}:
+      outs_fit(ts, outs)
+    case M.Fixed{} OfStill{}:
+      True{}
+    case _ _:
+      False{}
+
+def fit_all(+ts: +List<Tint>, parts: +List<M.Part>, us: +List<Tint>) -> Bool:
+  match parts us:
+    case Nil{} Nil{}:
+      True{}
+    case Con{p, r} Con{u, s}:
+      part_fits(ts, p, u) && fit_all(ts, r, s)
+    case _ _:
+      False{}
+
+# The part, the tint and the cell with one index.
+def Trio(+ts: +List<Tint>, part: Maybe<&2, M.Part>, t: Maybe<&2, Tint>, c: Maybe<&2, M.Cell>) -> Data:
+  match part t c:
+    case Some{+part} Some{+t} Some{c}:
+      M.Both(M.Yes(part_fits(ts, part, t)), Suits(t, c))
+    case None{} None{} None{}:
+      Unit
+    case _ _ _:
+      Empty
+
+def trio(+ts: +List<Tint>, parts: +List<M.Part>, us: +List<Tint>, cells: +List<M.Cell>, i: Nat, +ok: M.Yes(fit_all(ts, parts, us)), h: SuitAll(us, cells)) ->
+    Trio(ts, List.get(&2, M.Part, parts, i), tint_at(us, i), M.look(cells, i)):
+  match parts us cells i:
+    case Nil{} Nil{} Nil{} i:
+      Unit{}
+    case Nil{} Nil{} Con{c, s} i:
+      Empty.absurd(Trio(ts, None{}, None{}, M.look(c <> s, i)), h)
+    case Nil{} Con{u, r} cells i:
+      Empty.absurd(Trio(ts, None{}, tint_at(u <> r, i), M.look(cells, i)), M.clash(ok))
+    case Con{p, q} Nil{} cells i:
+      Empty.absurd(Trio(ts, List.get(&2, M.Part, p <> q, i), None{}, M.look(cells, i)), M.clash(ok))
+    case Con{p, q} Con{u, r} Nil{} i:
+      Empty.absurd(Trio(ts, List.get(&2, M.Part, p <> q, i), tint_at(u <> r, i), None{}), h)
+    case Con{+p, +q} Con{+u, +r} Con{c, s} 0n:
+      (h1, h2) = h
+      (M.left(part_fits(ts, p, u), fit_all(ts, q, r), ok), h1)
+    case Con{+p, +q} Con{+u, +r} Con{c, s} 1n+j:
+      (h1, h2) = h
+      trio(ts, q, r, s, j, M.right(part_fits(ts, p, u), fit_all(ts, q, r), ok), h2)
+
+def hue_items(+ts: +List<Tint>, +exit: M.Exit, xs: +List<M.Item>, +it: M.Item, h: all_of(xs, it), +ok: M.Yes(welcome(ts, exit, it))) ->
+    MayAll(~Hue, ~Fair, Hue{ts, it}, exit, xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{x, r}:
+      (h1, h2) = h
+      ((h1, ok), hue_items(ts, exit, r, it, h2, ok))
+
+def items_hue(+ts: +List<Tint>, +exit: M.Exit, xs: +List<M.Item>, +it: M.Item, h: MayAll(~Hue, ~Fair, Hue{ts, it}, exit, xs)) -> all_of(xs, it):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{x, r}:
+      (h1, h2) = h
+      (h3, h4) = h1
+      (h3, items_hue(ts, exit, r, it, h2))
+
+def hue_outs(+ts: +List<Tint>, outs: +List<M.Exit>, +ok: M.Yes(outs_fit(ts, outs))) -> MayOuts(~Hue, ~Fair, Hue{ts, M.Silicon{}}, outs):
+  match outs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +r}:
+      (({==}, M.left(welcome(ts, x, M.Silicon{}), outs_fit(ts, r), ok)), hue_outs(ts, r, M.right(welcome(ts, x, M.Silicon{}), outs_fit(ts, r), ok)))
+
+# What a part of this tint offers.
+def ware(t: Tint) -> M.Item:
+  match t:
+    case OfBelt{it}:
+      it
+    case o:
+      M.Silicon{}
+
+def hue_cell(+ts: +List<Tint>, part: M.Part, t: Tint, c: M.Cell, +ok: M.Yes(part_fits(ts, part, t)), h: Suits(t, c)) ->
+    MayCell(~Hue, ~Fair, Hue{ts, ware(t)}, Some{part}, c):
+  match part t c:
+    case M.Track{speed, +exit, aligned} OfBelt{+it} M.Belt{+l, low, nap}:
+      hue_items(ts, exit, items(l), it, h, ok)
+    case M.Track{speed, exit, aligned} OfBelt{it} M.Smelt{a, b, m, p, u}:
+      Empty.absurd(MayCell(~Hue, ~Fair, Hue{ts, it}, Some{M.Track{speed, exit, aligned}}, M.Smelt{a, b, m, p, u}), h)
+    case M.Track{speed, exit, aligned} OfBelt{it} M.Still{}:
+      Empty.absurd(MayCell(~Hue, ~Fair, Hue{ts, it}, Some{M.Track{speed, exit, aligned}}, M.Still{}), h)
+    case M.Track{speed, exit, aligned} OfOven{} c:
+      Empty.absurd(MayCell(~Hue, ~Fair, Hue{ts, M.Silicon{}}, Some{M.Track{speed, exit, aligned}}, c), M.clash(ok))
+    case M.Track{speed, exit, aligned} OfStill{} c:
+      Empty.absurd(MayCell(~Hue, ~Fair, Hue{ts, M.Silicon{}}, Some{M.Track{speed, exit, aligned}}, c), M.clash(ok))
+    case M.Oven{on, g, full, outs} OfBelt{it} c:
+      Empty.absurd(MayCell(~Hue, ~Fair, Hue{ts, it}, Some{M.Oven{on, g, full, outs}}, c), M.clash(ok))
+    case M.Oven{on, g, full, outs} OfOven{} M.Belt{l, low, nap}:
+      Empty.absurd(MayCell(~Hue, ~Fair, Hue{ts, M.Silicon{}}, Some{M.Oven{on, g, full, outs}}, M.Belt{l, low, nap}), h)
+    case M.Oven{on, g, full, +outs} OfOven{} M.Smelt{a, b, m, p, u}:
+      hue_outs(ts, outs, ok)
+    case M.Oven{on, g, full, outs} OfOven{} M.Still{}:
+      Empty.absurd(MayCell(~Hue, ~Fair, Hue{ts, M.Silicon{}}, Some{M.Oven{on, g, full, outs}}, M.Still{}), h)
+    case M.Oven{on, g, full, outs} OfStill{} c:
+      Empty.absurd(MayCell(~Hue, ~Fair, Hue{ts, M.Silicon{}}, Some{M.Oven{on, g, full, outs}}, c), M.clash(ok))
+    case M.Fixed{} OfBelt{it} c:
+      Empty.absurd(MayCell(~Hue, ~Fair, Hue{ts, it}, Some{M.Fixed{}}, c), M.clash(ok))
+    case M.Fixed{} OfOven{} c:
+      Empty.absurd(MayCell(~Hue, ~Fair, Hue{ts, M.Silicon{}}, Some{M.Fixed{}}, c), M.clash(ok))
+    case M.Fixed{} OfStill{} M.Belt{l, low, nap}:
+      Empty.absurd(MayCell(~Hue, ~Fair, Hue{ts, M.Silicon{}}, Some{M.Fixed{}}, M.Belt{l, low, nap}), h)
+    case M.Fixed{} OfStill{} M.Smelt{a, b, m, p, u}:
+      Empty.absurd(MayCell(~Hue, ~Fair, Hue{ts, M.Silicon{}}, Some{M.Fixed{}}, M.Smelt{a, b, m, p, u}), h)
+    case M.Fixed{} OfStill{} M.Still{}:
+      Unit{}
+
+def suit_done(+ts: +List<Tint>, part: M.Part, t: Tint, r: M.Moved, +ok: M.Yes(part_fits(ts, part, t)), h: MayCell(~Hue, ~Fair, Hue{ts, ware(t)}, Some{part}, moved_cell(r))) ->
+    Suits(t, moved_cell(r)):
+  match part t r:
+    case M.Track{speed, +exit, aligned} OfBelt{+it} M.Moved{M.Belt{+l, low, nap}, w}:
+      items_hue(ts, exit, items(l), it, h)
+    case M.Track{speed, exit, aligned} OfBelt{it} M.Moved{M.Smelt{a, b, m, p, u}, w}:
+      Empty.absurd(Suits(OfBelt{it}, M.Smelt{a, b, m, p, u}), h)
+    case M.Track{speed, exit, aligned} OfBelt{it} M.Moved{M.Still{}, w}:
+      Empty.absurd(Suits(OfBelt{it}, M.Still{}), h)
+    case M.Track{speed, exit, aligned} OfOven{} r:
+      Empty.absurd(Suits(OfOven{}, moved_cell(r)), M.clash(ok))
+    case M.Track{speed, exit, aligned} OfStill{} r:
+      Empty.absurd(Suits(OfStill{}, moved_cell(r)), M.clash(ok))
+    case M.Oven{on, g, full, outs} OfBelt{it} r:
+      Empty.absurd(Suits(OfBelt{it}, moved_cell(r)), M.clash(ok))
+    case M.Oven{on, g, full, outs} OfOven{} M.Moved{M.Belt{l, low, nap}, w}:
+      Empty.absurd(Suits(OfOven{}, M.Belt{l, low, nap}), h)
+    case M.Oven{on, g, full, +outs} OfOven{} M.Moved{M.Smelt{a, b, m, p, u}, w}:
+      Unit{}
+    case M.Oven{on, g, full, outs} OfOven{} M.Moved{M.Still{}, w}:
+      Empty.absurd(Suits(OfOven{}, M.Still{}), h)
+    case M.Oven{on, g, full, outs} OfStill{} r:
+      Empty.absurd(Suits(OfStill{}, moved_cell(r)), M.clash(ok))
+    case M.Fixed{} OfBelt{it} r:
+      Empty.absurd(Suits(OfBelt{it}, moved_cell(r)), M.clash(ok))
+    case M.Fixed{} OfOven{} r:
+      Empty.absurd(Suits(OfOven{}, moved_cell(r)), M.clash(ok))
+    case M.Fixed{} OfStill{} M.Moved{M.Belt{l, low, nap}, w}:
+      Empty.absurd(Suits(OfStill{}, M.Belt{l, low, nap}), h)
+    case M.Fixed{} OfStill{} M.Moved{M.Smelt{a, b, m, p, u}, w}:
+      Empty.absurd(Suits(OfStill{}, M.Smelt{a, b, m, p, u}), h)
+    case M.Fixed{} OfStill{} M.Moved{M.Still{}, w}:
+      Unit{}
+
+def seat_hue(gone: Bool, +ts: +List<Tint>, +now: M.Item, +i: Nat, +t: Tint, +d: M.Cell, w: M.Work, h: Coloured(Hue{ts, now}, w), a: {tint_at(ts, i) == Some{t} : Maybe<&2, Tint>},
+  new: Suits(t, d)) -> Coloured(Hue{ts, now}, M.requeue(gone, d, i, w)):
+  match gone w:
+    case True{} M.Work{+cells, done, todo, sold, wrong, lost}:
+      (h1, h2) = h
+      (suit_put(ts, cells, i, t, d, h1, a, new), h2)
+    case False{} M.Work{+cells, done, todo, sold, wrong, lost}:
+      (h1, h2) = h
+      (suit_put(ts, cells, i, t, d, h1, a, new), h2)
+
+def settle_hue(r: M.Moved, +ts: +List<Tint>, +now: M.Item, +i: Nat, +t: Tint, h: Coloured(Hue{ts, now}, moved_work(r)), a: {tint_at(ts, i) == Some{t} : Maybe<&2, Tint>},
+  new: Suits(t, moved_cell(r))) -> Coloured(Hue{ts, now}, M.settle(i, r)):
+  match r:
+    case M.Moved{+d, w}:
+      seat_hue(M.asleep(d), ts, now, i, t, d, w, h, a, new)
+
+
+# ---- A visit to a part outside the view ----
+
+def HeldAll(ps: +List<Place>, +w: M.Work) -> Data:
+  match ps:
+    case Nil{}:
+      Unit
+    case Con{p, r}:
+      M.Both(At(p, w), HeldAll(r, w))
+
+def MissAll(ps: +List<Place>, +exit: M.Exit) -> Data:
+  match ps:
+    case Nil{}:
+      Unit
+    case Con{p, r}:
+      M.Both(M.No(hits(exit, index(p))), MissAll(r, exit))
+
+def keep_held(ps: +List<Place>, +exit: M.Exit, +x: M.Item, +w: M.Work, +v: M.Work, h: HeldAll(ps, w), m: MissAll(ps, exit),
+  +o: {M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>}) -> HeldAll(ps, v):
+  match ps:
+    case Nil{}:
+      Unit{}
+    case Con{+p, +r}:
+      (h1, h2) = h
+      (m1, m2) = m
+      (and_then(~Place, ~At, p, M.offer(exit, x, w), v, o, keep_at(p, exit, x, w, h1, m1)), keep_held(r, exit, x, w, v, h2, m2, o))
+
+def SettleMiss(ps: +List<Place>, +j: Nat) -> Data:
+  match ps:
+    case Nil{}:
+      Unit
+    case Con{p, r}:
+      M.Both(M.No(Nat.is_eq(index(p), j)), SettleMiss(r, j))
+
+def settle_held(ps: +List<Place>, +r: M.Moved, +j: Nat, h: HeldAll(ps, moved_work(r)), m: SettleMiss(ps, j)) -> HeldAll(ps, M.settle(j, r)):
+  match ps:
+    case Nil{}:
+      Unit{}
+    case Con{+p, +q}:
+      (h1, h2) = h
+      (m1, m2) = m
+      (settle_at(r, j, p, h1, m1), settle_held(q, r, j, h2, m2))
+
+# Exact places, and one smelter whose stock may change.
+type Frame is Data:
+  Frame{hue: Hue, held: +List<Place>, soft: Place}
+
+def InFrame(e: Frame, w: M.Work) -> Data:
+  match e:
+    case Frame{hue, held, soft}:
+      +v = w
+      M.Both(Coloured(hue, v), M.Both(HeldAll(held, v), LooseAt(soft, v)))
+
+def MayFrame(e: Frame, exit: M.Exit, x: M.Item) -> Data:
+  match e:
+    case Frame{hue, held, soft}:
+      +out = exit
+      M.Both(Fair(hue, out, x), MissAll(held, out))
+
+def keep_frame(+e: Frame, +exit: M.Exit, +x: M.Item, +w: M.Work, +v: M.Work, +h: InFrame(e, w), +m: MayFrame(e, exit, x),
+  +o: {M.offer(exit, x, w) == Some{v} : Maybe<&2, M.Work>}) -> InFrame(e, v):
+  match e:
+    case Frame{+hue, +held, +soft}:
+      +h2 = second(Coloured(hue, w), M.Both(HeldAll(held, w), LooseAt(soft, w)), h)
+      (and_then(~Hue, ~Coloured, hue, M.offer(exit, x, w), v, o, keep_hue(hue, exit, x, w,
+          first(Coloured(hue, w), M.Both(HeldAll(held, w), LooseAt(soft, w)), h), first(Fair(hue, exit, x), MissAll(held, exit), m))),
+        (keep_held(held, exit, x, w, v, first(HeldAll(held, w), LooseAt(soft, w), h2), second(Fair(hue, exit, x), MissAll(held, exit), m), o),
+          and_then(~Place, ~LooseAt, soft, M.offer(exit, x, w), v, o,
+            keep_loose(soft, exit, x, w, second(HeldAll(held, w), LooseAt(soft, w), h2), Unit{}))))
+
+# No exit of the part leads to a held place.
+def exits_of(p: M.Part) -> +List<M.Exit>:
+  match p:
+    case M.Track{speed, exit, aligned}:
+      [exit]
+    case M.Oven{on, g, full, outs}:
+      outs
+    case M.Fixed{}:
+      Nil{}
+
+def misses(ps: +List<Place>, +exit: M.Exit) -> Bool:
+  match ps:
+    case Nil{}:
+      True{}
+    case Con{p, r}:
+      Bool.not(hits(exit, index(p))) && misses(r, exit)
+
+def miss_all(ps: +List<Place>, +exit: M.Exit, +ok: M.Yes(misses(ps, exit))) -> MissAll(ps, exit):
+  match ps:
+    case Nil{}:
+      Unit{}
+    case Con{+p, +r}:
+      (not_no(hits(exit, index(p)), M.left(Bool.not(hits(exit, index(p))), misses(r, exit), ok)),
+        miss_all(r, exit, M.right(Bool.not(hits(exit, index(p))), misses(r, exit), ok)))
+
+def aside(+ps: +List<Place>, outs: +List<M.Exit>) -> Bool:
+  match outs:
+    case Nil{}:
+      True{}
+    case Con{x, r}:
+      misses(ps, x) && aside(ps, r)
+
+def frame_items(+hue: Hue, +ps: +List<Place>, +soft: Place, +exit: M.Exit, xs: +List<M.Item>, h: MayAll(~Hue, ~Fair, hue, exit, xs), +m: MissAll(ps, exit)) ->
+    MayAll(~Frame, ~MayFrame, Frame{hue, ps, soft}, exit, xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{x, r}:
+      (h1, h2) = h
+      ((h1, m), frame_items(hue, ps, soft, exit, r, h2, m))
+
+def frame_outs(+hue: Hue, +ps: +List<Place>, +soft: Place, outs: +List<M.Exit>, h: MayOuts(~Hue, ~Fair, hue, outs), +ok: M.Yes(aside(ps, outs))) ->
+    MayOuts(~Frame, ~MayFrame, Frame{hue, ps, soft}, outs):
+  match outs:
+    case Nil{}:
+      Unit{}
+    case Con{+x, +r}:
+      (h1, h2) = h
+      ((h1, miss_all(ps, x, M.left(misses(ps, x), aside(ps, r), ok))), frame_outs(hue, ps, soft, r, h2, M.right(misses(ps, x), aside(ps, r), ok)))
+
+def frame_cell(+hue: Hue, +ps: +List<Place>, +soft: Place, part: M.Part, c: M.Cell, h: MayCell(~Hue, ~Fair, hue, Some{part}, c), +ok: M.Yes(aside(ps, exits_of(part)))) ->
+    MayCell(~Frame, ~MayFrame, Frame{hue, ps, soft}, Some{part}, c):
+  match part c:
+    case M.Track{speed, +exit, aligned} M.Belt{+l, low, nap}:
+      frame_items(hue, ps, soft, exit, items(l), h, miss_all(ps, exit, M.left(misses(ps, exit), True{}, ok)))
+    case M.Oven{on, g, full, +outs} M.Smelt{a, b, m, p, u}:
+      frame_outs(hue, ps, soft, outs, h, ok)
+    case M.Fixed{} M.Still{}:
+      Unit{}
+    case M.Track{speed, exit, aligned} M.Smelt{a, b, m, p, u}:
+      Empty.absurd(MayCell(~Frame, ~MayFrame, Frame{hue, ps, soft}, Some{M.Track{speed, exit, aligned}}, M.Smelt{a, b, m, p, u}), h)
+    case M.Track{speed, exit, aligned} M.Still{}:
+      Empty.absurd(MayCell(~Frame, ~MayFrame, Frame{hue, ps, soft}, Some{M.Track{speed, exit, aligned}}, M.Still{}), h)
+    case M.Oven{on, g, full, outs} M.Belt{l, low, nap}:
+      Empty.absurd(MayCell(~Frame, ~MayFrame, Frame{hue, ps, soft}, Some{M.Oven{on, g, full, outs}}, M.Belt{l, low, nap}), h)
+    case M.Oven{on, g, full, outs} M.Still{}:
+      Empty.absurd(MayCell(~Frame, ~MayFrame, Frame{hue, ps, soft}, Some{M.Oven{on, g, full, outs}}, M.Still{}), h)
+    case M.Fixed{} M.Belt{l, low, nap}:
+      Empty.absurd(MayCell(~Frame, ~MayFrame, Frame{hue, ps, soft}, Some{M.Fixed{}}, M.Belt{l, low, nap}), h)
+    case M.Fixed{} M.Smelt{a, b, m, p, u}:
+      Empty.absurd(MayCell(~Frame, ~MayFrame, Frame{hue, ps, soft}, Some{M.Fixed{}}, M.Smelt{a, b, m, p, u}), h)
+
+def hue_back(+hue: Hue, +ps: +List<Place>, +soft: Place, +exit: M.Exit, xs: +List<M.Item>, h: MayAll(~Frame, ~MayFrame, Frame{hue, ps, soft}, exit, xs)) ->
+    MayAll(~Hue, ~Fair, hue, exit, xs):
+  match xs:
+    case Nil{}:
+      Unit{}
+    case Con{x, r}:
+      (h1, h2) = h
+      (h3, h4) = h1
+      (h3, hue_back(hue, ps, soft, exit, r, h2))
+
+def outs_back(+hue: Hue, +ps: +List<Place>, +soft: Place, outs: +List<M.Exit>, h: MayOuts(~Frame, ~MayFrame, Frame{hue, ps, soft}, outs)) ->
+    MayOuts(~Hue, ~Fair, hue, outs):
+  match outs:
+    case Nil{}:
+      Unit{}
+    case Con{x, r}:
+      (h1, h2) = h
+      (h3, h4) = h1
+      (h3, outs_back(hue, ps, soft, r, h2))
+
+def cell_hue(+hue: Hue, +ps: +List<Place>, +soft: Place, part: M.Part, c: M.Cell, h: MayCell(~Frame, ~MayFrame, Frame{hue, ps, soft}, Some{part}, c)) ->
+    MayCell(~Hue, ~Fair, hue, Some{part}, c):
+  match part c:
+    case M.Track{speed, +exit, aligned} M.Belt{+l, low, nap}:
+      hue_back(hue, ps, soft, exit, items(l), h)
+    case M.Oven{on, g, full, +outs} M.Smelt{a, b, m, p, u}:
+      outs_back(hue, ps, soft, outs, h)
+    case M.Fixed{} M.Still{}:
+      Unit{}
+    case M.Track{speed, exit, aligned} M.Smelt{a, b, m, p, u}:
+      Empty.absurd(MayCell(~Hue, ~Fair, hue, Some{M.Track{speed, exit, aligned}}, M.Smelt{a, b, m, p, u}), h)
+    case M.Track{speed, exit, aligned} M.Still{}:
+      Empty.absurd(MayCell(~Hue, ~Fair, hue, Some{M.Track{speed, exit, aligned}}, M.Still{}), h)
+    case M.Oven{on, g, full, outs} M.Belt{l, low, nap}:
+      Empty.absurd(MayCell(~Hue, ~Fair, hue, Some{M.Oven{on, g, full, outs}}, M.Belt{l, low, nap}), h)
+    case M.Oven{on, g, full, outs} M.Still{}:
+      Empty.absurd(MayCell(~Hue, ~Fair, hue, Some{M.Oven{on, g, full, outs}}, M.Still{}), h)
+    case M.Fixed{} M.Belt{l, low, nap}:
+      Empty.absurd(MayCell(~Hue, ~Fair, hue, Some{M.Fixed{}}, M.Belt{l, low, nap}), h)
+    case M.Fixed{} M.Smelt{a, b, m, p, u}:
+      Empty.absurd(MayCell(~Hue, ~Fair, hue, Some{M.Fixed{}}, M.Smelt{a, b, m, p, u}), h)
+
+def done_first(+e: Frame, +part: M.Part, r: M.Moved, h: Done(~Frame, ~InFrame, ~MayFrame, e, Some{part}, r)) -> InFrame(e, moved_work(r)):
+  match r:
+    case M.Moved{c, w}:
+      (h1, h2) = h
+      h1
+
+def done_second(+e: Frame, +part: M.Part, r: M.Moved, h: Done(~Frame, ~InFrame, ~MayFrame, e, Some{part}, r)) -> MayCell(~Frame, ~MayFrame, e, Some{part}, moved_cell(r)):
+  match r:
+    case M.Moved{c, w}:
+      (h1, h2) = h
+      h2
+
+# The colour being offered is no part of the colours.
+def rename_hue(w: M.Work, +ts: +List<Tint>, -x: M.Item, +y: M.Item, h: Coloured(Hue{ts, x}, w)) -> Coloured(Hue{ts, y}, w):
+  match w:
+    case M.Work{cells, done, todo, sold, wrong, lost}:
+      h
+
+# The visit's popped work, colours and view, and what they become.
+def pop_kept(+ts: +List<Tint>, +now: M.Item, +ps: +List<Place>, +soft: Place, +i: Nat, +part: M.Part, +t: Tint, +c: M.Cell, +fire: Bool, +w: M.Work,
+  +fit: M.Yes(part_fits(ts, part, t)), +su: Suits(t, c), +at: {tint_at(ts, i) == Some{t} : Maybe<&2, Tint>},
+  +h: Coloured(Hue{ts, ware(t)}, w), +hp: HeldAll(ps, w), +hs: LooseAt(soft, w),
+  +ok: M.Yes(aside(ps, exits_of(part))), +ne: SettleMiss(ps, i), +ns: M.No(Nat.is_eq(index(soft), i))) ->
+    M.Both(Coloured(Hue{ts, now}, M.settle(i, M.update(Some{part}, c, fire, w))),
+      M.Both(HeldAll(ps, M.settle(i, M.update(Some{part}, c, fire, w))), LooseAt(soft, M.settle(i, M.update(Some{part}, c, fire, w))))):
+  +hue = {Hue{ts, ware(t)} : Hue}
+  +e = {Frame{hue, ps, soft} : Frame}
+  +r = {M.update(Some{part}, c, fire, w) : M.Moved}
+  +d = {update_rule(~Frame, ~InFrame, ~MayFrame, ~keep_frame, Some{part}, c, fire, e, w, (h, (hp, hs)),
+      frame_cell(hue, ps, soft, part, c, hue_cell(ts, part, t, c, fit, su), ok)) : Done(~Frame, ~InFrame, ~MayFrame, e, Some{part}, r)}
+  +k = {done_first(e, part, r, d) : InFrame(e, moved_work(r))}
+  +k1 = {first(Coloured(hue, moved_work(r)), M.Both(HeldAll(ps, moved_work(r)), LooseAt(soft, moved_work(r))), k) : Coloured(hue, moved_work(r))}
+  +k2 = {second(Coloured(hue, moved_work(r)), M.Both(HeldAll(ps, moved_work(r)), LooseAt(soft, moved_work(r))), k) : M.Both(HeldAll(ps, moved_work(r)), LooseAt(soft, moved_work(r)))}
+  +new = {suit_done(ts, part, t, r, fit, cell_hue(hue, ps, soft, part, moved_cell(r), done_second(e, part, r, d))) : Suits(t, moved_cell(r))}
+  (rename_hue(M.settle(i, r), ts, ware(t), now, settle_hue(r, ts, ware(t), i, t, k1, at, new)),
+    (settle_held(ps, r, i, first(HeldAll(ps, moved_work(r)), LooseAt(soft, moved_work(r)), k2), ne),
+      settle_loose(r, i, soft, second(HeldAll(ps, moved_work(r)), LooseAt(soft, moved_work(r)), k2), ns)))
+
+# ---- The books of one inlet line ----
+#
+# A smelter, one belt that feeds it, and the inlet on that belt. need: items of
+# this kind per craft; den and gain: the inlet's rate per tick as gain/den;
+# level: the inlet's backlog in units of 1/den items. x is what has to be
+# covered: 1 for each tick lost so far, and `need` for a tick to come. v is what
+# covers it: 40 per item on the belt or in stock, and need for each tick the
+# present craft still takes. The first line says the inlet kept its rate; the
+# second that the line holds its items unless the belt's rear is still free for
+# j ticks at most.
+def Books(+need: Nat, +den: Nat, +level: Nat, +x: Nat, +v: Nat, +j: Nat) -> Data:
+  M.Both(Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, level), Nat.mul(den, v))),
+    M.Both(Le(Nat.add(x, Nat.mul(need, j)), Nat.add(v, 160n)), Le(x, 440n)))
+
+def books_a(+need: Nat, +den: Nat, +level: Nat, +x: Nat, +v: Nat, +j: Nat, +b: Books(need, den, level, x, v, j)) ->
+    Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, level), Nat.mul(den, v))):
+  first(Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, level), Nat.mul(den, v))),
+    M.Both(Le(Nat.add(x, Nat.mul(need, j)), Nat.add(v, 160n)), Le(x, 440n)), b)
+
+def books_b(+need: Nat, +den: Nat, +level: Nat, +x: Nat, +v: Nat, +j: Nat, +b: Books(need, den, level, x, v, j)) ->
+    Le(Nat.add(x, Nat.mul(need, j)), Nat.add(v, 160n)):
+  first(Le(Nat.add(x, Nat.mul(need, j)), Nat.add(v, 160n)), Le(x, 440n),
+    second(Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, level), Nat.mul(den, v))),
+      M.Both(Le(Nat.add(x, Nat.mul(need, j)), Nat.add(v, 160n)), Le(x, 440n)), b))
+
+def books_c(+need: Nat, +den: Nat, +level: Nat, +x: Nat, +v: Nat, +j: Nat, +b: Books(need, den, level, x, v, j)) -> Le(x, 440n):
+  second(Le(Nat.add(x, Nat.mul(need, j)), Nat.add(v, 160n)), Le(x, 440n),
+    second(Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, level), Nat.mul(den, v))),
+      M.Both(Le(Nat.add(x, Nat.mul(need, j)), Nat.add(v, 160n)), Le(x, 440n)), b))
+
+# Scaled inequalities.
+def scale2(+d: Nat, +a: Nat, +b: Nat, +c: Nat, +e: Nat, +h: Le(Nat.add(a, b), Nat.add(c, e))) ->
+    Le(Nat.add(Nat.mul(d, a), Nat.mul(d, b)), Nat.add(Nat.mul(d, c), Nat.mul(d, e))):
+  %A.mul_add(d, a, b) : Le(_, Nat.add(Nat.mul(d, c), Nat.mul(d, e)))
+  %A.mul_add(d, c, e) : Le(Nat.mul(d, Nat.add(a, b)), _)
+  A.mul_le_mul_l(d, Nat.add(a, b), Nat.add(c, e), h)
+
+# x may fall and v change, if x falls by at least as much as v.
+def books_move(+need: Nat, +den: Nat, +level: Nat, +x: Nat, +v: Nat, +j: Nat, +y: Nat, +w: Nat, +b: Books(need, den, level, x, v, j),
+  +h: Le(Nat.add(y, v), Nat.add(x, w)), +c: Le(y, 440n)) -> Books(need, den, level, y, w, j):
+  (lin(Claim{V{0n}, Plus{V{4n}, V{1n}}}, [Claim{Plus{V{0n}, V{2n}}, Plus{V{3n}, V{1n}}}, Claim{V{3n}, Plus{V{4n}, V{2n}}}],
+      [Nat.mul(den, y), Nat.mul(den, w), Nat.mul(den, v), Nat.mul(den, x), Nat.mul(40n, level)],
+      (scale2(den, y, v, x, w, h), (books_a(need, den, level, x, v, j, b), Unit{})), {==}),
+    (lin(Claim{Plus{V{0n}, V{1n}}, Plus{V{2n}, K{160n}}}, [Claim{Plus{V{0n}, V{3n}}, Plus{V{4n}, V{2n}}}, Claim{Plus{V{4n}, V{1n}}, Plus{V{3n}, K{160n}}}],
+      [y, Nat.mul(need, j), w, v, x], (h, (books_b(need, den, level, x, v, j, b), Unit{})), {==}), c))
+
+def times_add(+n: Nat, +k: Nat, +j: Nat, +top: Nat, +h: Le(Nat.mul(n, k), top)) -> Le(Nat.mul(n, Nat.add(k, j)), Nat.add(top, Nat.mul(n, j))):
+  %Equal.sym(Nat, Nat.mul(n, Nat.add(k, j)), Nat.add(Nat.mul(n, k), Nat.mul(n, j)), A.mul_add(n, k, j)) : Le(_, Nat.add(top, Nat.mul(n, j)))
+  A.add_le_add_r(Nat.mul(n, k), top, Nat.mul(n, j), h)
+
+def upto2(+n: Nat, +k: Nat, +le: Le(n, 2n)) -> Le(Nat.mul(n, k), Nat.mul(2n, k)):
+  A.mul_le_mul_r(n, 2n, k, le)
+
+# A full line: 11 items or more. The belt may then stay shut for long.
+def books_full(+need: Nat, +den: Nat, +level: Nat, +x: Nat, +v: Nat, +j: Nat, +b: Books(need, den, level, x, v, j), +two: Le(need, 2n),
+  +full: Le(440n, v)) -> Books(need, den, level, x, v, 44n):
+  (books_a(need, den, level, x, v, j, b),
+    (lin(Claim{Plus{V{0n}, V{1n}}, Plus{V{2n}, K{160n}}}, [Claim{V{0n}, K{440n}}, Claim{V{1n}, K{88n}}, Claim{K{440n}, V{2n}}],
+      [x, Nat.mul(need, 44n), v], (books_c(need, den, level, x, v, j, b), (upto2(need, 44n, two), (full, Unit{}))), {==}),
+      books_c(need, den, level, x, v, j, b)))
+
+# An item enters: the backlog falls by one item.
+def books_push(+need: Nat, +den: Nat, +less: Nat, +x: Nat, +v: Nat, +j: Nat, +i: Nat, +b: Books(need, den, Nat.add(den, less), x, v, j), +two: Le(need, 2n),
+  +le: Le(i, Nat.add(12n, j))) -> Books(need, den, less, x, Nat.add(40n, v), i):
+  +a = {books_a(need, den, Nat.add(den, less), x, v, j, b) : Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, Nat.add(den, less)), Nat.mul(den, v)))}
+  ((%Equal.sym(Nat, Nat.mul(den, Nat.add(40n, v)), Nat.add(Nat.mul(den, 40n), Nat.mul(den, v)), A.mul_add(den, 40n, v)) :
+      Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, less), _))
+    %Equal.sym(Nat, Nat.mul(den, 40n), Nat.mul(40n, den), A.mul_comm(den, 40n)) :
+      Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, less), Nat.add(_, Nat.mul(den, v))))
+    lin(Claim{V{0n}, Plus{Times{40n, V{1n}}, Plus{Times{40n, V{2n}}, V{3n}}}}, [Claim{V{0n}, Plus{Times{40n, Plus{V{2n}, V{1n}}}, V{3n}}}],
+      [Nat.mul(den, x), less, den, Nat.mul(den, v)], (a, Unit{}), {==})),
+    (lin(Claim{Plus{V{0n}, V{1n}}, Plus{Plus{K{40n}, V{2n}}, K{160n}}},
+      [Claim{V{1n}, V{3n}}, Claim{V{3n}, Plus{K{24n}, V{4n}}}, Claim{Plus{V{0n}, V{4n}}, Plus{V{2n}, K{160n}}}],
+      [x, Nat.mul(need, i), v, Nat.mul(need, Nat.add(12n, j)), Nat.mul(need, j)],
+      (A.mul_le_mul_l(need, i, Nat.add(12n, j), le), (times_add(need, 12n, j, 24n, upto2(need, 12n, two)),
+        (books_b(need, den, Nat.add(den, less), x, v, j, b), Unit{}))), {==}),
+      books_c(need, den, Nat.add(den, less), x, v, j, b)))
+
+# Before a tick, with nothing entered yet. Y is the coming tick's bill.
+def Bill(+need: Nat, +den: Nat, +level: Nat, +x: Nat, +v: Nat, +j: Nat) -> Data:
+  M.Both(Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, level), Nat.mul(den, v))),
+    M.Both(Le(Nat.add(x, Nat.mul(need, j)), Nat.add(need, Nat.add(v, 160n))), Le(x, 440n)))
+
+def bill_a(+need: Nat, +den: Nat, +level: Nat, +x: Nat, +v: Nat, +j: Nat, +b: Bill(need, den, level, x, v, j)) ->
+    Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, level), Nat.mul(den, v))):
+  first(Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, level), Nat.mul(den, v))),
+    M.Both(Le(Nat.add(x, Nat.mul(need, j)), Nat.add(need, Nat.add(v, 160n))), Le(x, 440n)), b)
+
+def bill_b(+need: Nat, +den: Nat, +level: Nat, +x: Nat, +v: Nat, +j: Nat, +b: Bill(need, den, level, x, v, j)) ->
+    Le(Nat.add(x, Nat.mul(need, j)), Nat.add(need, Nat.add(v, 160n))):
+  first(Le(Nat.add(x, Nat.mul(need, j)), Nat.add(need, Nat.add(v, 160n))), Le(x, 440n),
+    second(Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, level), Nat.mul(den, v))),
+      M.Both(Le(Nat.add(x, Nat.mul(need, j)), Nat.add(need, Nat.add(v, 160n))), Le(x, 440n)), b))
+
+def bill_c(+need: Nat, +den: Nat, +level: Nat, +x: Nat, +v: Nat, +j: Nat, +b: Bill(need, den, level, x, v, j)) -> Le(x, 440n):
+  second(Le(Nat.add(x, Nat.mul(need, j)), Nat.add(need, Nat.add(v, 160n))), Le(x, 440n),
+    second(Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, level), Nat.mul(den, v))),
+      M.Both(Le(Nat.add(x, Nat.mul(need, j)), Nat.add(need, Nat.add(v, 160n))), Le(x, 440n)), b))
+
+# The backlog grows by a tick's supply, and the coming tick is billed.
+def bill_start(+need: Nat, +den: Nat, +gain: Nat, +level: Nat, +x: Nat, +v: Nat, +j: Nat, +b: Books(need, den, level, x, v, j), +two: Le(need, 2n),
+  +rate: Le(Nat.mul(den, need), Nat.mul(40n, gain)), +low: Le(x, 438n)) -> Bill(need, den, Nat.add(gain, level), Nat.add(need, x), v, j):
+  ((%Equal.sym(Nat, Nat.mul(den, Nat.add(need, x)), Nat.add(Nat.mul(den, need), Nat.mul(den, x)), A.mul_add(den, need, x)) :
+      Le(_, Nat.add(Nat.mul(40n, Nat.add(gain, level)), Nat.mul(den, v)))
+    lin(Claim{Plus{V{0n}, V{1n}}, Plus{Times{40n, Plus{V{2n}, V{3n}}}, V{4n}}},
+      [Claim{V{0n}, Times{40n, V{2n}}}, Claim{V{1n}, Plus{Times{40n, V{3n}}, V{4n}}}],
+      [Nat.mul(den, need), Nat.mul(den, x), gain, level, Nat.mul(den, v)], (rate, (books_a(need, den, level, x, v, j, b), Unit{})), {==})),
+    (lin(Claim{Plus{Plus{V{0n}, V{1n}}, V{2n}}, Plus{V{0n}, Plus{V{3n}, K{160n}}}}, [Claim{Plus{V{1n}, V{2n}}, Plus{V{3n}, K{160n}}}],
+      [need, x, Nat.mul(need, j), v], (books_b(need, den, level, x, v, j, b), Unit{}), {==}),
+      lin(Claim{Plus{V{0n}, V{1n}}, K{440n}}, [Claim{V{0n}, K{2n}}, Claim{V{1n}, K{438n}}], [need, x], (two, (low, Unit{})), {==})))
+
+# An item enters at once: one of the j ticks is already part of the bill.
+def bill_push(+need: Nat, +den: Nat, +less: Nat, +x: Nat, +v: Nat, +j: Nat, +b: Bill(need, den, Nat.add(den, less), x, v, j), +two: Le(need, 2n)) ->
+    Books(need, den, less, x, Nat.add(40n, v), Nat.add(11n, j)):
+  +a = {bill_a(need, den, Nat.add(den, less), x, v, j, b) : Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, Nat.add(den, less)), Nat.mul(den, v)))}
+  ((%Equal.sym(Nat, Nat.mul(den, Nat.add(40n, v)), Nat.add(Nat.mul(den, 40n), Nat.mul(den, v)), A.mul_add(den, 40n, v)) :
+      Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, less), _))
+    %Equal.sym(Nat, Nat.mul(den, 40n), Nat.mul(40n, den), A.mul_comm(den, 40n)) :
+      Le(Nat.mul(den, x), Nat.add(Nat.mul(40n, less), Nat.add(_, Nat.mul(den, v))))
+    lin(Claim{V{0n}, Plus{Times{40n, V{1n}}, Plus{Times{40n, V{2n}}, V{3n}}}}, [Claim{V{0n}, Plus{Times{40n, Plus{V{2n}, V{1n}}}, V{3n}}}],
+      [Nat.mul(den, x), less, den, Nat.mul(den, v)], (a, Unit{}), {==})),
+    (lin(Claim{Plus{V{0n}, V{1n}}, Plus{Plus{K{40n}, V{2n}}, K{160n}}},
+      [Claim{V{1n}, Plus{K{22n}, V{4n}}}, Claim{Plus{V{0n}, V{4n}}, Plus{V{3n}, Plus{V{2n}, K{160n}}}}, Claim{V{3n}, K{2n}}],
+      [x, Nat.mul(need, Nat.add(11n, j)), v, need, Nat.mul(need, j)],
+      (times_add(need, 11n, j, 22n, upto2(need, 11n, two)), (bill_b(need, den, Nat.add(den, less), x, v, j, b), (two, Unit{}))), {==}),
+      bill_c(need, den, Nat.add(den, less), x, v, j, b)))
+
+# Nothing enters though a tick of credit is left.
+def bill_wait(+need: Nat, +den: Nat, +level: Nat, +x: Nat, +v: Nat, +i: Nat, +b: Bill(need, den, level, x, v, 1n+i)) -> Books(need, den, level, x, v, i):
+  +b1 = {bill_b(need, den, level, x, v, 1n+i, b) : Le(Nat.add(x, Nat.mul(need, 1n+i)), Nat.add(need, Nat.add(v, 160n)))}
+  (bill_a(need, den, level, x, v, 1n+i, b),
+    (lin(Claim{Plus{V{0n}, V{1n}}, Plus{V{2n}, K{160n}}}, [Claim{Plus{V{0n}, Plus{V{3n}, V{1n}}}, Plus{V{3n}, Plus{V{2n}, K{160n}}}}],
+      [x, Nat.mul(need, i), v, need],
+      ((%A.mul_succ(need, i) : Le(Nat.add(x, _), Nat.add(need, Nat.add(v, 160n)))
+        b1), Unit{}), {==}),
+      bill_c(need, den, level, x, v, 1n+i, b)))
+
+def lt_next(a: Nat, b: Nat, e: {Nat.is_lt(a, b) == True{} : Bool}) -> Le(1n+a, b):
+  match a b:
+    case 0n 0n:
+      Empty.absurd(Le(1n, 0n), M.clash(e))
+    case 0n 1n+q:
+      A.zero_le(q)
+    case 1n+p 0n:
+      Empty.absurd(Le(2n+p, 0n), M.clash(e))
+    case 1n+p 1n+q:
+      lt_next(p, q, e)
+
+# den x < den (40 + v) gives x <= v + 39.
+def descale(+d: Nat, +x: Nat, +y: Nat, +e: Le(1n+Nat.mul(1n+d, x), Nat.mul(1n+d, y)), b: Bool, +q: {Nat.is_le(1n+x, y) == b : Bool}) -> Le(1n+x, y):
+  match b:
+    case True{}:
+      q
+    case False{}:
+      +le = {lt_next(y, 1n+x, A.lt_of_le_false(1n+x, y, q)) : Le(y, x)}
+      Empty.absurd(Le(1n+x, y), apart(Nat.mul(1n+d, y), Nat.mul(1n+d, x), e, A.mul_le_mul_l(1n+d, y, x, le)))
+
+def dry_sum(+a: Nat, +l: Nat, +d: Nat, +v: Nat, +h: Le(a, Nat.add(Nat.mul(40n, l), v)), +dry: Le(1n+l, d)) -> Le(1n+a, Nat.add(Nat.mul(40n, d), v)):
+  +m = {A.mul_le_mul_l(40n, 1n+l, d, dry) : Le(Nat.mul(40n, 1n+l), Nat.mul(40n, d))}
+  lin(Claim{Plus{K{1n}, V{0n}}, Plus{Times{40n, V{2n}}, V{3n}}}, [Claim{V{0n}, Plus{Times{40n, V{1n}}, V{3n}}}, Claim{Times{40n, Plus{K{1n}, V{1n}}}, Times{40n, V{2n}}}],
+    [a, l, d, v], (h, (m, Unit{})), {==})
+
+# Nothing enters because less than one item waits: the line holds enough.
+def bill_dry(+need: Nat, +d: Nat, +level: Nat, +x: Nat, +v: Nat, +j: Nat, +b: Bill(need, 1n+d, level, x, v, j), +two: Le(need, 2n),
+  +dry: Le(1n+level, 1n+d)) -> Books(need, 1n+d, level, x, v, 44n):
+  +a = {bill_a(need, 1n+d, level, x, v, j, b) : Le(Nat.mul(1n+d, x), Nat.add(Nat.mul(40n, level), Nat.mul(1n+d, v)))}
+  +c = {descale(d, x, Nat.add(40n, v), (%Equal.sym(Nat, Nat.mul(1n+d, Nat.add(40n, v)), Nat.add(Nat.mul(1n+d, 40n), Nat.mul(1n+d, v)), A.mul_add(1n+d, 40n, v)) :
+        Le(1n+Nat.mul(1n+d, x), _)
+      %Equal.sym(Nat, Nat.mul(1n+d, 40n), Nat.mul(40n, 1n+d), A.mul_comm(1n+d, 40n)) :
+        Le(1n+Nat.mul(1n+d, x), Nat.add(_, Nat.mul(1n+d, v)))
+      dry_sum(Nat.mul(1n+d, x), level, 1n+d, Nat.mul(1n+d, v), a, dry)), Nat.is_le(1n+x, Nat.add(40n, v)), {==}) : Le(1n+x, Nat.add(40n, v))}
+  (a, (lin(Claim{Plus{V{0n}, V{1n}}, Plus{V{2n}, K{160n}}}, [Claim{Plus{K{1n}, V{0n}}, Plus{K{40n}, V{2n}}}, Claim{V{1n}, K{88n}}],
+      [x, Nat.mul(need, 44n), v], (c, (upto2(need, 44n, two), Unit{})), {==}), bill_c(need, 1n+d, level, x, v, j, b)))
+
+# At most five items wait.
+def books_cap(+need: Nat, +den: Nat, +level: Nat, +x: Nat, +v: Nat, +j: Nat, +b: Books(need, den, level, x, v, j)) -> Books(need, den, Nat.mul(5n, den), x, v, j):
+  +c = {lin(Claim{V{0n}, Plus{K{200n}, V{2n}}}, [Claim{Plus{V{0n}, V{1n}}, Plus{V{2n}, K{160n}}}], [x, Nat.mul(need, j), v],
+      (books_b(need, den, level, x, v, j, b), Unit{}), {==}) : Le(x, Nat.add(200n, v))}
+  +e = {A.mul_le_mul_l(den, x, Nat.add(200n, v), c) : Le(Nat.mul(den, x), Nat.mul(den, Nat.add(200n, v)))}
+  (lin(Claim{V{0n}, Plus{Times{40n, Times{5n, V{1n}}}, V{2n}}}, [Claim{V{0n}, Plus{Times{200n, V{1n}}, V{2n}}}],
+      [Nat.mul(den, x), den, Nat.mul(den, v)],
+      ((%A.mul_comm(den, 200n) : Le(Nat.mul(den, x), Nat.add(_, Nat.mul(den, v)))
+        %A.mul_add(den, 200n, v) : Le(Nat.mul(den, x), _)
+        e), Unit{}), {==}),
+    (books_b(need, den, level, x, v, j, b), books_c(need, den, level, x, v, j, b)))
+
+# ---- The entrance of a belt ----
+
+# The entrance opens once the rearmost item is at q (from the side: past q).
+def gate_at(side: Bool) -> U32:
+  match side:
+    case True{}:
+      M.side_gap()
+    case False{}:
+      M.gap()
+
+def Gate(side: Bool, +q: U32, +t: Nat) -> Data:
+  match side:
+    case True{}:
+      Le(1n+val(q), t)
+    case False{}:
+      Le(val(q), t)
+
+# How a belt's speed, spacing and entrance fit: 12 ticks clear the entrance for
+# one more item, 44 do whatever lies on the belt, and three items shut it.
+type Beat is Data:
+  Beat{side: Bool, q: U32, t: Nat, g: Nat, s: Nat}
+
+def Rhythm(b: Beat) -> Data:
+  match b:
+    case Beat{+side, +q, +t, +g, +s}:
+      M.Both(Le(g, Nat.mul(12n, s)), M.Both(Le(t, Nat.add(val(M.entry(side)), Nat.mul(12n, s))),
+        M.Both(Le(Nat.add(Nat.add(t, g), g), Nat.mul(44n, s)), M.Both(Le(1n+val(M.one()), Nat.add(Nat.add(t, g), g)),
+          M.Both(Le(t, val(rear(M.Empty{}))), M.Both({q == gate_at(side) : U32}, Gate(side, q, t)))))))
+
+def Free(b: Beat, +u: Nat, l: M.Load) -> Data:
+  match b:
+    case Beat{side, q, t, g, s}:
+      Clear(t, g, Nat.mul(u, s), l)
+
+def len(l: M.Load) -> Nat:
+  match l:
+    case M.Empty{}:
+      0n
+    case M.One{a, p}:
+      1n
+    case M.Two{a, p, b, q}:
+      2n
+    case M.Three{a, p, b, q, c, r}:
+      3n
+
+def raise(+a: Nat, +p: Nat, +f: Nat, +h: Nat, +c: Le(a, Nat.add(p, f)), +le: Le(f, h)) -> Le(a, Nat.add(p, h)):
+  A.le_trans(a, Nat.add(p, f), Nat.add(p, h), c, A.add_le_add_l(p, f, h, le))
+
+def clear_more(l: M.Load, +t: Nat, +g: Nat, +f: Nat, +h: Nat, +le: Le(f, h), c: Clear(t, g, f, l)) -> Clear(t, g, h, l):
+  match l:
+    case M.Empty{}:
+      Unit{}
+    case M.One{a, +p}:
+      raise(t, val(p), f, h, c, le)
+    case M.Two{a, +p, b, +q}:
+      (c1, c2) = c
+      (raise(Nat.add(t, g), val(p), f, h, c1, le), raise(t, val(q), f, h, c2, le))
+    case M.Three{a, +p, b, +q, d, +r}:
+      (c1, c2) = c
+      (c3, c4) = c2
+      (raise(Nat.add(Nat.add(t, g), g), val(p), f, h, c1, le), (raise(Nat.add(t, g), val(q), f, h, c3, le), raise(t, val(r), f, h, c4, le)))
+
+# Any load is clear after 44 ticks.
+def far(+a: Nat, +t: Nat, +g: Nat, +p: Nat, +f: Nat, +h: Le(Nat.add(Nat.add(t, g), g), f), +le: Le(a, Nat.add(Nat.add(t, g), g))) -> Le(a, Nat.add(p, f)):
+  lin(Claim{V{0n}, Plus{V{1n}, V{2n}}}, [Claim{V{0n}, V{3n}}, Claim{V{3n}, V{2n}}], [a, p, f, Nat.add(Nat.add(t, g), g)], (le, (h, Unit{})), {==})
+
+def clear_far.at(l: M.Load, +t: Nat, +g: Nat, +f: Nat, +h: Le(Nat.add(Nat.add(t, g), g), f), +a: Le(t, Nat.add(Nat.add(t, g), g)),
+  +b: Le(Nat.add(t, g), Nat.add(Nat.add(t, g), g))) -> Clear(t, g, f, l):
+  match l:
+    case M.Empty{}:
+      Unit{}
+    case M.One{x, +p}:
+      far(t, t, g, val(p), f, h, a)
+    case M.Two{x, +p, y, +q}:
+      (far(Nat.add(t, g), t, g, val(p), f, h, b), far(t, t, g, val(q), f, h, a))
+    case M.Three{x, +p, y, +q, z, +r}:
+      (far(Nat.add(Nat.add(t, g), g), t, g, val(p), f, h, A.le_refl(Nat.add(Nat.add(t, g), g))),
+        (far(Nat.add(t, g), t, g, val(q), f, h, b), far(t, t, g, val(r), f, h, a)))
+
+def clear_far(l: M.Load, +t: Nat, +g: Nat, +f: Nat, +h: Le(Nat.add(Nat.add(t, g), g), f)) -> Clear(t, g, f, l):
+  +a = {lin(Claim{V{0n}, Plus{Plus{V{0n}, V{1n}}, V{1n}}}, [], [t, g], Unit{}, {==}) : Le(t, Nat.add(Nat.add(t, g), g))}
+  +b = {lin(Claim{Plus{V{0n}, V{1n}}, Plus{Plus{V{0n}, V{1n}}, V{1n}}}, [], [t, g], Unit{}, {==}) : Le(Nat.add(t, g), Nat.add(Nat.add(t, g), g))}
+  clear_far.at(l, t, g, f, h, a, b)
+
+# One more item at y, 12 steps later.
+def later_by(+a: Nat, +g: Nat, +p: Nat, +f: Nat, +w: Nat, +c: Le(a, Nat.add(p, f)), +le: Le(g, w)) -> Le(Nat.add(a, g), Nat.add(p, Nat.add(w, f))):
+  lin(Claim{Plus{V{0n}, V{1n}}, Plus{V{2n}, Plus{V{4n}, V{3n}}}}, [Claim{V{0n}, Plus{V{2n}, V{3n}}}, Claim{V{1n}, V{4n}}], [a, g, p, f, w], (c, (le, Unit{})), {==})
+
+def fresh_at(+t: Nat, +y: Nat, +f: Nat, +w: Nat, +h: Le(t, Nat.add(y, w))) -> Le(t, Nat.add(y, Nat.add(w, f))):
+  lin(Claim{V{0n}, Plus{V{1n}, Plus{V{3n}, V{2n}}}}, [Claim{V{0n}, Plus{V{1n}, V{3n}}}], [t, y, f, w], (h, Unit{}), {==})
+
+# A belt after an offer: refused, or one more item with 12 steps more credit.
+def Entered(+t: Nat, +g: Nat, +f: Nat, +n: Nat, +low0: U32, o: Maybe<&2, M.Cell>) -> Data:
+  match o:
+    case None{}:
+      Unit
+    case Some{M.Belt{+l, low, nap}}:
+      M.Both({nap == 0n : Nat}, M.Both({low == low0 : U32}, M.Both(Lying(l), M.Both({len(l) == 1n+n : Nat}, Clear(t, g, f, l)))))
+    case Some{c}:
+      Empty
+
+def push_entered(l: M.Load, +x: M.Item, +y: U32, +low: U32, +t: Nat, +g: Nat, +f: Nat, +w: Nat, +lie: Lying(l), +c: Clear(t, g, f, l),
+  +ly: Below(y, M.one()), +hg: Le(g, w), +ht: Le(t, Nat.add(val(y), w))) -> Entered(t, g, Nat.add(w, f), len(l), low, M.woken(low, M.push(l, x, y))):
+  match l:
+    case M.Empty{}:
+      ({==}, ({==}, (ly, ({==}, fresh_at(t, val(y), f, w, ht)))))
+    case M.One{a, +p}:
+      ({==}, ({==}, ((lie, ly), ({==}, (later_by(t, g, val(p), f, w, c, hg), fresh_at(t, val(y), f, w, ht))))))
+    case M.Two{a, +p, b, +q}:
+      (+l1, +l2) = lie
+      (+c1, +c2) = c
+      ({==}, ({==}, ((l1, (l2, ly)), ({==}, (later_by(Nat.add(t, g), g, val(p), f, w, c1, hg), (later_by(t, g, val(q), f, w, c2, hg), fresh_at(t, val(y), f, w, ht)))))))
+    case M.Three{a, p, b, q, d, r}:
+      Unit{}
+
+def enter_entered(free: Bool, +l: M.Load, +x: M.Item, +y: U32, +low: U32, +t: Nat, +g: Nat, +f: Nat, +w: Nat, +lie: Lying(l), +c: Clear(t, g, f, l),
+  +ly: Below(y, M.one()), +hg: Le(g, w), +ht: Le(t, Nat.add(val(y), w))) -> Entered(t, g, Nat.add(w, f), len(l), low, M.enter(free, l, x, y, low)):
+  match free:
+    case True{}:
+      push_entered(l, x, y, low, t, g, f, w, lie, c, ly, hg, ht)
+    case False{}:
+      Unit{}
+
+def entry_low(side: Bool) -> Below(M.entry(side), M.one()):
+  match side:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# With no credit needed the entrance is open, and a third place is free.
+def Taken(o: Maybe<&2, M.Cell>) -> Data:
+  match o:
+    case Some{c}:
+      Unit
+    case None{}:
+      Empty
+
+def gate_side(+q: U32, +low: U32, +t: Nat, +h: Le(1n+val(q), t), +le: Le(t, val(low))) -> Under(q, low):
+  val_lt(q, low, A.le_trans(1n+val(q), t, val(low), h, le))
+
+def gate_back(+q: U32, +low: U32, +t: Nat, +h: Le(val(q), t), +le: Le(t, val(low))) -> Below(q, low):
+  val_le(q, low, A.le_trans(val(q), t, val(low), h, le))
+
+def less_g(+t: Nat, +g: Nat, +p: Nat, +h: Le(Nat.add(t, g), p)) -> Le(t, p):
+  lin(Claim{V{0n}, V{2n}}, [Claim{Plus{V{0n}, V{1n}}, V{2n}}], [t, g, p], (h, Unit{}), {==})
+
+def shut_out(+p: U32, +o: U32, +w: Nat, +a: Le(w, val(p)), +le: Below(p, o), +b: Le(1n+val(o), w)) -> Empty:
+  apart(w, val(o), b, A.le_trans(w, val(p), val(o), a, le_val(p, o, le)))
+
+def gate_open(side: Bool, +q: U32, +t: Nat, +low: U32, +e: {q == gate_at(side) : U32}, +h: Gate(side, q, t), +le: Le(t, val(low))) -> M.Yes(M.open(low, side)):
+  match side:
+    case True{}:
+      %e : M.Yes(U32.is_lt(_, low))
+      gate_side(q, low, t, h, le)
+    case False{}:
+      %e : M.Yes(U32.is_le(_, low))
+      gate_back(q, low, t, h, le)
+
+def zeroed(+a: Nat, +p: Nat, +h: Le(a, Nat.add(p, 0n))) -> Le(a, p):
+  (%A.add_zero(p) : Le(a, _)
+   h)
+
+def rear_least(l: M.Load, +t: Nat, +g: Nat, +top: Le(t, val(rear(M.Empty{}))), +c: Clear(t, g, 0n, l)) -> Le(t, val(rear(l))):
+  match l:
+    case M.Empty{}:
+      top
+    case M.One{a, +p}:
+      zeroed(t, val(p), c)
+    case M.Two{a, +p, b, +q}:
+      (+c1, +c2) = c
+      lower_least(p, q, t, U32.is_lt(q, p), less_g(t, g, val(p), zeroed(Nat.add(t, g), val(p), c1)), zeroed(t, val(q), c2))
+    case M.Three{a, +p, b, +q, d, +r}:
+      (+c1, +c2) = c
+      (+c3, +c4) = c2
+      lower_least(M.lower(p, q), r, t, U32.is_lt(r, M.lower(p, q)),
+        lower_least(p, q, t, U32.is_lt(q, p), less_g(t, g, val(p), less_g(Nat.add(t, g), g, val(p), zeroed(Nat.add(Nat.add(t, g), g), val(p), c1))),
+          less_g(t, g, val(q), zeroed(Nat.add(t, g), val(q), c3))), zeroed(t, val(r), c4))
+
+def push_taken(l: M.Load, +x: M.Item, +y: U32, +low: U32, +t: Nat, +g: Nat, +lie: Lying(l), +c: Clear(t, g, 0n, l),
+  +shut: Le(1n+val(M.one()), Nat.add(Nat.add(t, g), g))) -> Taken(M.woken(low, M.push(l, x, y))):
+  match l:
+    case M.Empty{}:
+      Unit{}
+    case M.One{a, p}:
+      Unit{}
+    case M.Two{a, p, b, q}:
+      Unit{}
+    case M.Three{a, +p, b, q, d, r}:
+      (+l1, l2) = lie
+      (+c1, c2) = c
+      Empty.absurd(Taken(M.woken(low, M.push(M.Three{a, p, b, q, d, r}, x, y))),
+        shut_out(p, M.one(), Nat.add(Nat.add(t, g), g), zeroed(Nat.add(Nat.add(t, g), g), val(p), c1), l1, shut))
+
+def open_taken(b: Bool, e: M.Yes(b), +l: M.Load, +x: M.Item, +y: U32, +low: U32, h: Taken(M.woken(low, M.push(l, x, y)))) -> Taken(M.enter(b, l, x, y, low)):
+  match b:
+    case True{}:
+      h
+    case False{}:
+      Empty.absurd(Taken(M.enter(False{}, l, x, y, low)), M.clash(e))
+
+def takes_one(+side: Bool, +l: M.Load, +nap: Nat, +x: M.Item, +t: Nat, +g: Nat, +lie: Lying(l), +c: Clear(t, g, 0n, l),
+  +shut: Le(1n+val(M.one()), Nat.add(Nat.add(t, g), g)), +top: Le(t, val(rear(M.Empty{}))), +q: U32, +e: {q == gate_at(side) : U32}, +gate: Gate(side, q, t)) ->
+    Taken(M.receive(M.Belt{l, rear(l), nap}, side, x)):
+  open_taken(M.open(rear(l), side), gate_open(side, q, t, rear(l), e, gate, rear_least(l, t, g, top, c)), l, x, M.entry(side), rear(l),
+    push_taken(l, x, M.entry(side), rear(l), t, g, lie, c, shut))
+
+# ---- A visit to an inlet belt ----
+
+# A smelter with x of the line's item in stock and o of the other.
+def oven(coal: Bool, x: Nat, o: Nat, m: Nat, p: U32, t: Nat) -> M.Cell:
+  match coal:
+    case True{}:
+      M.Smelt{x, o, m, p, t}
+    case False{}:
+      M.Smelt{o, x, m, p, t}
+
+def brings(coal: Bool) -> M.Item:
+  match coal:
+    case True{}:
+      M.Coal{}
+    case False{}:
+      M.Sand{}
+
+def count_of(xs: +List<M.Item>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{x, r}:
+      1n+count_of(r)
+
+# The smelter k, at the front of the line; total: items on the belt and in stock.
+type Mouth is Data:
+  Mouth{k: Nat, side: Bool, coal: Bool, o: Nat, m: Nat, p: U32, t: Nat, mk: Nat, nk: Nat, total: Nat, held: +List<Place>}
+
+def mouth_exit(e: Mouth) -> M.Exit:
+  match e:
+    case Mouth{k, side, coal, o, m, p, t, mk, nk, total, held}:
+      M.Into{k, side}
+
+def Line(e: Mouth, rest: +List<M.Item>, w: M.Work) -> Data:
+  match e:
+    case Mouth{+k, side, +coal, +o, +m, +p, +t, +mk, +nk, +total, +held}:
+      +v = w
+      +r = rest
+      M.Both(SettleMiss(held, k), M.Both(all_of(r, brings(coal)),
+        +Sigma<Nat, x => M.Both({Nat.add(x, count_of(r)) == total : Nat}, M.Both(Slot(k, oven(coal, x, o, m, p, t), mk, nk, v), HeldAll(held, v)))>))
+
+def Jam(e: Mouth) -> Data:
+  match e:
+    case Mouth{k, side, coal, o, m, p, t, mk, nk, total, held}:
+      Le(11n, total)
+
+def held_put(ps: +List<Place>, +cells: +List<M.Cell>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +k: Nat, +d: M.Cell,
+  h: HeldAll(ps, M.Work{cells, done, todo, sold, wrong, lost}), m: SettleMiss(ps, k)) -> HeldAll(ps, M.Work{M.put(cells, k, d), done, todo, sold, wrong, lost}):
+  match ps:
+    case Nil{}:
+      Unit{}
+    case Con{Place{+i, +c, +a, +b}, +r}:
+      (h1, h2) = h
+      (h3, h4) = h1
+      (m1, m2) = m
+      ((Equal.trans(Maybe<&2, M.Cell>, M.look(M.put(cells, k, d), i), M.look(cells, i), Some{c}, look_other(cells, k, i, d, m1), h3), h4),
+        held_put(r, cells, done, todo, sold, wrong, lost, k, d, h2, m2))
+
+def LineWent(e: Mouth, rest: +List<M.Item>, o: Maybe<&2, M.Work>) -> Data:
+  Went(~Mouth, ~Line, ~Jam, e, rest, o)
+
+def full_line(+x: Nat, +r: Nat, +total: Nat, +le: Le(10n, x), +sum: {Nat.add(1n+x, r) == total : Nat}) -> Le(11n, total):
+  %sum : Le(11n, _)
+  lin(Claim{K{11n}, Plus{Plus{K{1n}, V{0n}}, V{1n}}}, [Claim{K{10n}, V{0n}}], [x, r], (le, Unit{}), {==})
+
+def stocked(room: Bool, coal: Bool, x: Nat, o: Nat, m: Nat, p: U32, t: Nat) -> Maybe<&2, M.Cell>:
+  match room coal:
+    case True{} True{}:
+      Some{M.Smelt{1n+x, o, m, p, t}}
+    case True{} False{}:
+      Some{M.Smelt{o, 1n+x, m, p, t}}
+    case False{} coal:
+      None{}
+
+# What the smelter's stock check decides.
+def fits_in(room: Bool, coal: Bool, +x: Nat, +q: {Nat.is_lt(x, 10n) == room : Bool}, +k: Nat, +side: Bool, +o: Nat, +m: Nat, +p: U32, +t: Nat, +mk: Nat, +nk: Nat,
+  +total: Nat, +held: +List<Place>, +rest: +List<M.Item>, +cells: +List<M.Cell>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool,
+  +fit: SettleMiss(held, k), +all: all_of(rest, brings(coal)), +sum: {Nat.add(1n+x, count_of(rest)) == total : Nat},
+  +at: Is(cells, k, oven(coal, x, o, m, p, t)), +ct: M.Both({cnt(k, todo) == mk : Nat}, {cnt(k, done) == nk : Nat}),
+  +h: HeldAll(held, M.Work{cells, done, todo, sold, wrong, lost})) ->
+    LineWent(Mouth{k, side, coal, o, m, p, t, mk, nk, total, held}, rest,
+      M.stored(stocked(room, coal, x, o, m, p, t), False{}, k, M.Work{cells, done, todo, sold, wrong, lost})):
+  match room coal:
+    case True{} True{}:
+      (fit, (all, (1n+x, (sum, ((look_same(cells, k, M.Smelt{x, o, m, p, t}, M.Smelt{1n+x, o, m, p, t}, at), ct),
+        held_put(held, cells, done, todo, sold, wrong, lost, k, M.Smelt{1n+x, o, m, p, t}, h, fit))))))
+    case True{} False{}:
+      (fit, (all, (1n+x, (sum, ((look_same(cells, k, M.Smelt{o, x, m, p, t}, M.Smelt{o, 1n+x, m, p, t}, at), ct),
+        held_put(held, cells, done, todo, sold, wrong, lost, k, M.Smelt{o, 1n+x, m, p, t}, h, fit))))))
+    case False{} True{}:
+      full_line(x, count_of(rest), total, A.le_of_lt_false(x, 10n, q), sum)
+    case False{} False{}:
+      full_line(x, count_of(rest), total, A.le_of_lt_false(x, 10n, q), sum)
+
+def coal_stock(room: Bool, +x: Nat, +o: Nat, +m: Nat, +p: U32, +t: Nat) -> {M.add_coal(room, x, o, m, p, t) == stocked(room, True{}, x, o, m, p, t) : Maybe<&2, M.Cell>}:
+  match room:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def sand_stock(room: Bool, +x: Nat, +o: Nat, +m: Nat, +p: U32, +t: Nat) -> {M.add_sand(room, o, x, m, p, t) == stocked(room, False{}, x, o, m, p, t) : Maybe<&2, M.Cell>}:
+  match room:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def mouth_receive(coal: Bool, +x: Nat, +o: Nat, +m: Nat, +p: U32, +t: Nat, +side: Bool) ->
+    {M.receive(oven(coal, x, o, m, p, t), side, brings(coal)) == stocked(Nat.is_lt(x, 10n), coal, x, o, m, p, t) : Maybe<&2, M.Cell>}:
+  match coal:
+    case True{}:
+      coal_stock(Nat.is_lt(x, 10n), x, o, m, p, t)
+    case False{}:
+      sand_stock(Nat.is_lt(x, 10n), x, o, m, p, t)
+
+def mouth_awake(coal: Bool, +x: Nat, +o: Nat, +m: Nat, +p: U32, +t: Nat) -> {M.asleep(oven(coal, x, o, m, p, t)) == False{} : Bool}:
+  match coal:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def mouth_went(+e: Mouth, +x: M.Item, +rest: +List<M.Item>, w: M.Work, +h: Line(e, x <> rest, w)) -> LineWent(e, rest, M.offer(mouth_exit(e), x, w)):
+  match e w:
+    case Mouth{+k, +side, +coal, +o, +m, +p, +t, +mk, +nk, +total, +held} M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
+      (+fit, +h1) = h
+      (+all, +h2) = h1
+      (+same, +more) = all
+      (+n, +h3) = h2
+      (+sum, +h4) = h3
+      (+slot, +hs) = h4
+      (+at, +ct) = slot
+      +w0 = {M.Work{cells, done, todo, sold, wrong, lost} : M.Work}
+      +e0 = {Mouth{k, side, coal, o, m, p, t, mk, nk, total, held} : Mouth}
+      +c = {oven(coal, n, o, m, p, t) : M.Cell}
+      +sum2 = {Equal.trans(Nat, 1n+Nat.add(n, count_of(rest)), Nat.add(n, 1n+count_of(rest)), total,
+          Equal.sym(Nat, Nat.add(n, 1n+count_of(rest)), 1n+Nat.add(n, count_of(rest)), A.add_succ(n, count_of(rest))), sum) :
+        {Nat.add(1n+n, count_of(rest)) == total : Nat}}
+      %Equal.sym(M.Item, x, brings(coal), same) : LineWent(e0, rest, M.hand(List.get(&2, M.Cell, cells, k), k, side, _, w0))
+      %Equal.sym(Maybe<&2, M.Cell>, M.look(cells, k), Some{c}, at) : LineWent(e0, rest, M.hand(_, k, side, brings(coal), w0))
+      %Equal.sym(Bool, M.asleep(c), False{}, mouth_awake(coal, n, o, m, p, t)) :
+        LineWent(e0, rest, M.stored(M.receive(c, side, brings(coal)), _, k, w0))
+      %Equal.sym(Maybe<&2, M.Cell>, M.receive(c, side, brings(coal)), stocked(Nat.is_lt(n, 10n), coal, n, o, m, p, t), mouth_receive(coal, n, o, m, p, t, side)) :
+        LineWent(e0, rest, M.stored(_, False{}, k, w0))
+      fits_in(Nat.is_lt(n, 10n), coal, n, {==}, k, side, o, m, p, t, mk, nk, total, held, rest, cells, done, todo, sold, wrong, lost, fit, more, sum2, at, ct, hs)
+
+def mouth_leave(+e: Mouth, +x: M.Item, +rest: +List<M.Item>, +w: M.Work, +v: M.Work, +h: Line(e, x <> rest, w),
+  +o: {M.offer(mouth_exit(e), x, w) == Some{v} : Maybe<&2, M.Work>}) -> Line(e, rest, v):
+  (%o : LineWent(e, rest, _)
+   mouth_went(e, x, rest, w, h))
+
+def mouth_refuse(+e: Mouth, +x: M.Item, +rest: +List<M.Item>, +w: M.Work, +h: Line(e, x <> rest, w),
+  +o: {M.offer(mouth_exit(e), x, w) == None{} : Maybe<&2, M.Work>}) -> Jam(e):
+  (%o : LineWent(e, rest, _)
+   mouth_went(e, x, rest, w, h))
+
+def mouth_roll(+e: Mouth, +l: M.Load, +nap: Nat, +t: Nat, +g: Nat, +f: Nat, +speed: U32, +s: Nat, +ok: Tempo(speed, M.gap(), s, g), +w: M.Work,
+  +lie: Lying(l), +h: Line(e, items(l), w), +c: Clear(t, g, Nat.add(s, f), l)) ->
+    Rolled(~Mouth, ~Line, ~Jam, e, t, g, f, M.roll(l, nap, speed, mouth_exit(e), M.one(), w)):
+  roll_rule(~Mouth, ~Line, ~Jam, ~mouth_exit, ~mouth_leave, ~mouth_refuse, l, nap, e, t, g, f, speed, s, ok, w, lie, h, c)
+
+def count_items(l: M.Load) -> {count_of(items(l)) == len(l) : Nat}:
+  match l:
+    case M.Empty{}:
+      {==}
+    case M.One{a, p}:
+      {==}
+    case M.Two{a, p, b, q}:
+      {==}
+    case M.Three{a, p, b, q, c, r}:
+      {==}
+
+# The rhythm's parts.
+def beat_far(+side: Bool, +q: U32, +t: Nat, +g: Nat, +s: Nat, h: Rhythm(Beat{side, q, t, g, s})) -> Le(Nat.add(Nat.add(t, g), g), Nat.mul(44n, s)):
+  (a, h1) = h
+  (b, h2) = h1
+  (c, h3) = h2
+  c
+
+# A line's belt between visits: load, nap, the smelter's stock, credit.
+type Rest is Data:
+  Rest{l: M.Load, nap: Nat, n: Nat, j: Nat}
+
+def LaneAt(z: Rest, b: Beat, +need: Nat, +den: Nat, +level: Nat, +x: Nat, +y: Nat, e: Mouth, +i: Nat, +w: M.Work) -> Data:
+  match z e:
+    case Rest{+l, +nap, +n, +j} Mouth{+k, side, +coal, +o, +m, +p, +t, +mk, +nk, +total, held}:
+      M.Both(Slot(i, M.Belt{l, rear(l), nap}, 0n, up(M.Belt{l, rear(l), nap}, 0n), w),
+        M.Both(Slot(k, oven(coal, n, o, m, p, t), mk, nk, w), M.Both({Nat.add(n, len(l)) == total : Nat},
+          M.Both(Lying(l), M.Both(Awake(l, nap), M.Both(Free(b, j, l), Books(need, den, level, x, Nat.add(Nat.mul(40n, total), y), j)))))))
+
+# What a line's belt is after its visit, and its smelter.
+def LaneDone(b: Beat, +need: Nat, +den: Nat, +level: Nat, +x: Nat, +y: Nat, e: Mouth, +i: Nat, +w: M.Work) -> Data:
+  +Sigma<Rest, z => LaneAt(z, b, need, den, level, x, y, e, i, w)>
+
+def total_of(e: Mouth) -> Nat:
+  match e:
+    case Mouth{k, side, coal, o, m, p, t, mk, nk, total, held}:
+      total
+
+def forty(+n: Nat, +h: Le(11n, n)) -> Le(440n, Nat.mul(40n, n)):
+  A.mul_le_mul_l(40n, 11n, n, h)
+
+# Either one tick of credit is used, or the line is full and gets 44.
+def lane_credit(b: Bool, +side: Bool, +q: U32, +t: Nat, +g: Nat, +s: Nat, +hf: Le(Nat.add(Nat.add(t, g), g), Nat.mul(44n, s)), +need: Nat, +den: Nat, +level: Nat, +x: Nat, +y: Nat,
+  +j: Nat, +l: M.Load, +e: Mouth, +two: Le(need, 2n), h: Pick(b, Clear(t, g, Nat.mul(j, s), l), Jam(e)),
+  +bk: Books(need, den, level, x, Nat.add(Nat.mul(40n, total_of(e)), y), j)) ->
+    +Sigma<Nat, i => M.Both(Free(Beat{side, q, t, g, s}, i, l), Books(need, den, level, x, Nat.add(Nat.mul(40n, total_of(e)), y), i))>:
+  match b:
+    case True{}:
+      (j, (h, bk))
+    case False{}:
+      match e:
+        case Mouth{k, sd, coal, o, m, p, u, mk, nk, +total, held}:
+          (44n, (clear_far(l, t, g, Nat.mul(44n, s), hf),
+            books_full(need, den, level, x, Nat.add(Nat.mul(40n, total), y), j, bk, two,
+              lin(Claim{K{440n}, Plus{Times{40n, V{0n}}, V{1n}}}, [Claim{K{440n}, Times{40n, V{0n}}}], [total, y], (forty(total, h), Unit{}), {==}))))
+
+def lane_pack(+b: Beat, +need: Nat, +den: Nat, +level: Nat, +x: Nat, +y: Nat, +l: M.Load, +low: U32, +nap: Nat, +n: Nat, +k: Nat, +sd: Bool, +coal: Bool, +o: Nat, +m: Nat, +p: U32, +u: Nat,
+  +mk: Nat, +nk: Nat, +total: Nat, +held: +List<Place>, +i: Nat, +w: M.Work, el: {low == rear(l) : U32},
+  sa: Slot(i, M.Belt{l, low, nap}, 0n, up(M.Belt{l, low, nap}, 0n), w), sk: Slot(k, oven(coal, n, o, m, p, u), mk, nk, w),
+  sum: {Nat.add(n, len(l)) == total : Nat}, lie: Lying(l), aw: Awake(l, nap),
+  c: +Sigma<Nat, z => M.Both(Free(b, z, l), Books(need, den, level, x, Nat.add(Nat.mul(40n, total), y), z))>) ->
+    LaneDone(b, need, den, level, x, y, Mouth{k, sd, coal, o, m, p, u, mk, nk, total, held}, i, w):
+  (j, c1) = c
+  (free, bk) = c1
+  (Rest{l, nap, n, j}, ((%el : Slot(i, M.Belt{l, _, nap}, 0n, up(M.Belt{l, _, nap}, 0n), w)
+    sa), (sk, (sum, (lie, (aw, (free, bk)))))))
+
+def lane_settle(r: M.Moved, +side: Bool, +q: U32, +t: Nat, +g: Nat, +s: Nat, +hf: Le(Nat.add(Nat.add(t, g), g), Nat.mul(44n, s)), +need: Nat, +den: Nat, +level: Nat, +x: Nat, +y: Nat,
+  +j: Nat, +two: Le(need, 2n), +i: Nat, +ca: M.Cell, +k: Nat, +sd: Bool, +coal: Bool, +o: Nat, +m: Nat, +p: U32, +u: Nat, +mk: Nat, +nk: Nat, +total: Nat, +held: +List<Place>,
+  +ne: M.No(Nat.is_eq(k, i)),
+  +bk: Books(need, den, level, x, Nat.add(Nat.mul(40n, total), y), j),
+  +h: Rolled(~Mouth, ~Line, ~Jam, Mouth{k, sd, coal, o, m, p, u, mk, nk, total, Place{i, ca, 0n, 0n} <> held}, t, g, Nat.mul(j, s), r)) ->
+    LaneDone(Beat{side, q, t, g, s}, need, den, level, x, y, Mouth{k, sd, coal, o, m, p, u, mk, nk, total, Place{i, ca, 0n, 0n} <> held}, i, M.settle(i, r)):
+  match r:
+    case M.Moved{M.Smelt{a, b, c, d, e}, w}:
+      Empty.absurd(LaneDone(Beat{side, q, t, g, s}, need, den, level, x, y, Mouth{k, sd, coal, o, m, p, u, mk, nk, total, Place{i, ca, 0n, 0n} <> held}, i, M.settle(i, M.Moved{M.Smelt{a, b, c, d, e}, w})), h)
+    case M.Moved{M.Still{}, w}:
+      Empty.absurd(LaneDone(Beat{side, q, t, g, s}, need, den, level, x, y, Mouth{k, sd, coal, o, m, p, u, mk, nk, total, Place{i, ca, 0n, 0n} <> held}, i, M.settle(i, M.Moved{M.Still{}, w})), h)
+    case M.Moved{M.Belt{+l, +low, +nap}, +w}:
+      (+el, +h1) = h
+      (+lie, +h2) = h1
+      (+aw, +h3) = h2
+      (+line, +h4) = h3
+      (+fit, +l1) = line
+      (+all, +l2) = l1
+      (+n, +l3) = l2
+      (+sum, +l4) = l3
+      (+sk, +l5) = l4
+      (+sa, +l6) = l5
+      (+b, +h5) = h4
+      +e = {Mouth{k, sd, coal, o, m, p, u, mk, nk, total, Place{i, ca, 0n, 0n} <> held} : Mouth}
+      lane_pack(Beat{side, q, t, g, s}, need, den, level, x, y, l, low, nap, n, k, sd, coal, o, m, p, u, mk, nk, total,
+        Place{i, ca, 0n, 0n} <> held, i, M.settle(i, M.Moved{M.Belt{l, low, nap}, w}), el,
+        settle_own(M.Moved{M.Belt{l, low, nap}, w}, i, ca, 0n, 0n, sa),
+        settle_at(M.Moved{M.Belt{l, low, nap}, w}, i, Place{k, oven(coal, n, o, m, p, u), mk, nk}, sk, ne),
+        (%count_items(l) : {Nat.add(n, _) == total : Nat}
+         sum), lie, aw, lane_credit(b, side, q, t, g, s, hf, need, den, level, x, y, j, l, e, two, h5, bk))
+
+# ---- The books of an outlet ----
+#
+# Two smelters may push on to the same belt o. debt: 40 for each silicon still
+# in their buffers and 1 for each tick of craft already done. due: the ticks to
+# go until a tick in which buffers are emptied (every fifth) finds the entrance
+# open. Always debt + 2 due <= 200, so a buffer never fills. In the tick where
+# due reaches 0, `now`, whatever a smelter holds goes out.
+type Hold is Data:
+  Hold{c: M.Cell, m: Nat, n: Nat, j: Nat, due: Nat, fives: Nat}
+
+type Dock is Data:
+  Dock{o: Nat, side: Bool, q: U32, t: Nat, g: Nat, s: Nat, clock: Nat, held: +List<Place>}
+
+def dock_exit(e: Dock) -> M.Exit:
+  match e:
+    case Dock{o, side, q, t, g, s, clock, held}:
+      M.Into{o, side}
+
+# 1 for a cell that is in the update order.
+def aw(c: M.Cell) -> Nat:
+  M.ones(Bool.not(M.asleep(c)))
+
+def Calm(+m: Nat, +due: Nat, +low: U32, +l: M.Load) -> Data:
+  match m:
+    case 0n:
+      OneOf({low == rear(l) : U32}, Le(2n, due))
+    case 1n+k:
+      Unit
+
+def Docked(now: Bool, +debt: Nat, +clock: Nat, +t: Nat, +g: Nat, +s: Nat, c: M.Cell, +m: Nat, +j: Nat, +due: Nat, +fives: Nat) -> Data:
+  match now c:
+    case True{} M.Belt{+l, +low, +nap}:
+      M.Both({clock == 0n : Nat}, M.Both(Le(debt, 200n), M.Both(Lying(l), M.Both(Awake(l, nap), M.Both({low == rear(l) : U32}, Clear(t, g, 0n, l))))))
+    case False{} M.Belt{+l, +low, +nap}:
+      M.Both({Nat.add(due, clock) == Nat.mul(5n, fives) : Nat}, M.Both(Le(1n+j, due), M.Both(Le(Nat.add(debt, Nat.mul(2n, due)), 200n),
+        M.Both(Lying(l), M.Both(Awake(l, nap), M.Both(Calm(m, due, low, l), Clear(t, g, Nat.mul(Nat.add(m, j), s), l)))))))
+    case _ _:
+      Empty
+
+def HoldAt(z: Hold, e: Dock, +now: Bool, +debt: Nat, w: M.Work) -> Data:
+  match z e:
+    case Hold{+c, +m, +n, +j, +due, +fives} Dock{+o, side, q, +t, +g, +s, +clock, +held}:
+      +v = w
+      M.Both(Slot(o, c, m, n, v), M.Both({Nat.add(m, n) == aw(c) : Nat}, M.Both(HeldAll(held, v), Docked(now, debt, clock, t, g, s, c, m, j, due, fives))))
+
+def Out(e: Dock, +now: Bool, +debt: Nat, w: M.Work) -> Data:
+  +v = w
+  +Sigma<Hold, z => HoldAt(z, e, now, debt, v)>
+
+# What the outlet needs of its rhythm and of the held places.
+def Moor(e: Dock) -> Data:
+  match e:
+    case Dock{+o, +side, +q, +t, +g, +s, clock, held}:
+      M.Both(SettleMiss(held, o), Rhythm(Beat{side, q, t, g, s}))
+
+# After an offer of one silicon, worth 40 of debt.
+def OutWent(+e: Dock, now: Bool, +debt: Nat, o: Maybe<&2, M.Work>) -> Data:
+  match o:
+    case Some{v}:
+      Out(e, False{}, debt, v)
+    case None{}:
+      {now == False{} : Bool}
+
+# Less debt is as good.
+def docked_less(now: Bool, +debt: Nat, +less: Nat, +clock: Nat, +t: Nat, +g: Nat, +s: Nat, c: M.Cell, +m: Nat, +j: Nat, +due: Nat, +fives: Nat, +le: Le(less, debt),
+  h: Docked(now, debt, clock, t, g, s, c, m, j, due, fives)) -> Docked(now, less, clock, t, g, s, c, m, j, due, fives):
+  match now c:
+    case True{} M.Belt{l, low, nap}:
+      (a, h1) = h
+      (b, h2) = h1
+      (a, (A.le_trans(less, debt, 200n, le, b), h2))
+    case False{} M.Belt{l, low, nap}:
+      (a, h1) = h
+      (b, h2) = h1
+      (c0, h3) = h2
+      (a, (b, (lin(Claim{Plus{V{0n}, V{1n}}, K{200n}}, [Claim{V{0n}, V{2n}}, Claim{Plus{V{2n}, V{1n}}, K{200n}}], [less, Nat.mul(2n, due), debt], (le, (c0, Unit{})), {==}), h3)))
+    case True{} M.Smelt{a, b, d, p, u}:
+      h
+    case True{} M.Still{}:
+      h
+    case False{} M.Smelt{a, b, d, p, u}:
+      h
+    case False{} M.Still{}:
+      h
+
+def hold_less(z: Hold, +o: Nat, +side: Bool, +q: U32, +t: Nat, +g: Nat, +s: Nat, +clock: Nat, +held: +List<Place>, +now: Bool, +debt: Nat, +less: Nat, +w: M.Work, +le: Le(less, debt),
+  h: HoldAt(z, Dock{o, side, q, t, g, s, clock, held}, now, debt, w)) -> Out(Dock{o, side, q, t, g, s, clock, held}, now, less, w):
+  match z:
+    case Hold{+c, +m, +n, +j, +due, +fives}:
+      (a, h1) = h
+      (b, h2) = h1
+      (d, h3) = h2
+      (Hold{c, m, n, j, due, fives}, (a, (b, (d, docked_less(now, debt, less, clock, t, g, s, c, m, j, due, fives, le, h3)))))
+
+def out_less(e: Dock, +now: Bool, +debt: Nat, +less: Nat, +w: M.Work, +le: Le(less, debt), h: Out(e, now, debt, w)) -> Out(e, now, less, w):
+  match e:
+    case Dock{+o, side, q, +t, +g, +s, +clock, +held}:
+      (z, h1) = h
+      hold_less(z, o, side, q, t, g, s, clock, held, now, debt, less, w, le, h1)
+
+# ---- A silicon goes on to the outlet belt ----
+
+def calm_late(m: Nat, +due: Nat, +low: U32, +l: M.Load, +h: Le(2n, due)) -> Calm(m, due, low, l):
+  match m:
+    case 0n:
+      (False{}, h)
+    case 1n+k:
+      Unit{}
+
+def steps12(+s: Nat, +b: Nat, +a: Nat, +e: {a == Nat.add(12n, b) : Nat}) -> Le(Nat.add(Nat.mul(12n, s), Nat.mul(b, s)), Nat.mul(a, s)):
+  %Equal.sym(Nat, a, Nat.add(12n, b), e) : Le(Nat.add(Nat.mul(12n, s), Nat.mul(b, s)), Nat.mul(_, s))
+  lin(Claim{Plus{Times{12n, V{0n}}, V{1n}}, Plus{V{0n}, Plus{V{0n}, Plus{V{0n}, Plus{V{0n}, Plus{V{0n}, Plus{V{0n}, Plus{V{0n}, Plus{V{0n}, Plus{V{0n}, Plus{V{0n}, Plus{V{0n}, Plus{V{0n}, V{1n}}}}}}}}}}}}}},
+    [], [s, Nat.mul(b, s)], Unit{}, {==})
+
+# The credit after a push, and how much of it is left once m is counted.
+def credit(b: Bool, j: Nat) -> Nat:
+  match b:
+    case True{}:
+      Nat.add(11n, j)
+    case False{}:
+      Nat.add(12n, j)
+
+def credit_ok(b: Bool, +m: Nat, +j: Nat) -> {Nat.add(Nat.add(M.ones(b), m), credit(b, j)) == Nat.add(12n, Nat.add(m, j)) : Nat}:
+  match b:
+    case True{}:
+      Equal.cong(Nat, Nat, x => 1n+x, Nat.add(m, Nat.add(11n, j)), Nat.add(11n, Nat.add(m, j)), A.add_left_comm(m, 11n, j))
+    case False{}:
+      A.add_left_comm(m, 12n, j)
+
+def credit_top(b: Bool, +j: Nat) -> Le(credit(b, j), Nat.add(12n, j)):
+  match b:
+    case True{}:
+      lin(Claim{Plus{K{11n}, V{0n}}, Plus{K{12n}, V{0n}}}, [], [j], Unit{}, {==})
+    case False{}:
+      A.le_refl(Nat.add(12n, j))
+
+# From a tick in which everything goes out: all 12 ticks are new.
+def spare(m: Nat) -> Nat:
+  match m:
+    case 0n:
+      12n
+    case 1n+k:
+      11n
+
+def spare_ok(m: Nat, +le: Le(m, 1n)) -> {Nat.add(m, spare(m)) == 12n : Nat}:
+  match m:
+    case 0n:
+      {==}
+    case 1n+k:
+      match k:
+        case 0n:
+          {==}
+        case 1n+i:
+          Empty.absurd({Nat.add(2n+i, spare(2n+i)) == 12n : Nat}, M.clash(le))
+
+def spare_top(m: Nat) -> Le(1n+spare(m), 15n):
+  match m:
+    case 0n:
+      {==}
+    case 1n+k:
+      {==}
+
+def wake_cnt(b: Bool, +o: Nat, +todo: +List<Nat>, +m: Nat, +e: {cnt(o, todo) == m : Nat}) -> {cnt(o, M.wake(b, o, todo)) == Nat.add(M.ones(b), m) : Nat}:
+  match b:
+    case True{}:
+      Equal.trans(Nat, cnt(o, List.append(&2, Nat, todo, [o])), Nat.add(M.ones(Nat.is_eq(o, o)), cnt(o, todo)), 1n+m, cnt_snoc(o, todo, o),
+        (%Equal.sym(Bool, Nat.is_eq(o, o), True{}, A.is_eq_refl(o)) : {Nat.add(M.ones(_), cnt(o, todo)) == 1n+m : Nat}
+         Equal.cong(Nat, Nat, x => 1n+x, cnt(o, todo), m, e)))
+    case False{}:
+      e
+
+# Counted once after waking.
+def one_count(b: Bool, +m: Nat, +n: Nat, +e: {Nat.add(m, n) == M.ones(Bool.not(b)) : Nat}) -> {Nat.add(Nat.add(M.ones(b), m), n) == 1n : Nat}:
+  match b:
+    case True{}:
+      Equal.cong(Nat, Nat, x => 1n+x, Nat.add(m, n), 0n, e)
+    case False{}:
+      e
+
+def fifth(+due: Nat, +clock: Nat, +fives: Nat, +e: {Nat.add(due, clock) == Nat.mul(5n, fives) : Nat}) ->
+    {Nat.add(Nat.add(15n, due), clock) == Nat.mul(5n, Nat.add(3n, fives)) : Nat}:
+  Equal.trans(Nat, Nat.add(15n, Nat.add(due, clock)), Nat.add(15n, Nat.mul(5n, fives)), Nat.mul(5n, Nat.add(3n, fives)),
+    Equal.cong(Nat, Nat, x => Nat.add(15n, x), Nat.add(due, clock), Nat.mul(5n, fives), e),
+    Equal.sym(Nat, Nat.mul(5n, Nat.add(3n, fives)), Nat.add(15n, Nat.mul(5n, fives)), A.mul_add(5n, 3n, fives)))
+
+def counted(+b: Bool, +m: Nat, +n: Nat, +e: {Nat.add(m, n) == M.ones(Bool.not(b)) : Nat}) -> Le(Nat.add(M.ones(b), m), 1n):
+  %one_count(b, m, n, e) : Le(Nat.add(M.ones(b), m), _)
+  lin(Claim{V{0n}, Plus{V{0n}, V{1n}}}, [], [Nat.add(M.ones(b), m), n], Unit{}, {==})
+
+def before(now: Bool, m: Nat, j: Nat, s: Nat) -> Nat:
+  match now:
+    case True{}:
+      0n
+    case False{}:
+      Nat.mul(Nat.add(m, j), s)
+
+def Pushed(z: Hold, +debt: Nat, +clock: Nat, +t: Nat, +g: Nat, +s: Nat, +c: M.Cell, +m: Nat, +n: Nat) -> Data:
+  match z:
+    case Hold{c2, m2, n2, j, due, fives}:
+      M.Both(M.Both({c2 == c : M.Cell}, M.Both({m2 == m : Nat}, {n2 == n : Nat})),
+        M.Both(Unit, Docked(False{}, debt, clock, t, g, s, c, m, j, due, fives)))
+
+# The belt with one more item, in both cases.
+def dock_push(now: Bool, +b: Bool, +debt: Nat, +clock: Nat, +t: Nat, +g: Nat, +s: Nat, +l: M.Load, +low: U32, +nap: Nat, +m: Nat, +n: Nat, +j: Nat, +due: Nat, +fives: Nat, +l2: M.Load,
+  +cn: {Nat.add(m, n) == M.ones(Bool.not(b)) : Nat}, +h: Docked(now, Nat.add(40n, debt), clock, t, g, s, M.Belt{l, low, nap}, m, j, due, fives), +lie: Lying(l2), +awk: Awake(l2, 0n),
+  +c: Clear(t, g, Nat.add(Nat.mul(12n, s), before(now, m, j, s)), l2)) ->
+    +Sigma<Hold, z => Pushed(z, debt, clock, t, g, s, M.Belt{l2, low, 0n}, Nat.add(M.ones(b), m), n)>:
+  match now:
+    case True{}:
+      (+ck, +h1) = h
+      (+hd, +h2) = h1
+      +m2 = {Nat.add(M.ones(b), m) : Nat}
+      +a1 = {(%Equal.sym(Nat, clock, 0n, ck) : {Nat.add(15n, _) == 15n : Nat}
+          {==}) : {Nat.add(15n, clock) == 15n : Nat}}
+      +a3 = {lin(Claim{Plus{V{0n}, K{30n}}, K{200n}}, [Claim{Plus{K{40n}, V{0n}}, K{200n}}], [debt], (hd, Unit{}), {==}) : Le(Nat.add(debt, 30n), 200n)}
+      +a4 = {(%Equal.sym(Nat, Nat.add(m2, spare(m2)), 12n, spare_ok(m2, counted(b, m, n, cn))) : Le(Nat.add(Nat.mul(12n, s), 0n), Nat.mul(_, s))
+          lin(Claim{Plus{V{0n}, K{0n}}, V{0n}}, [], [Nat.mul(12n, s)], Unit{}, {==})) : Le(Nat.add(Nat.mul(12n, s), 0n), Nat.mul(Nat.add(m2, spare(m2)), s))}
+      (Hold{M.Belt{l2, low, 0n}, m2, n, spare(m2), 15n, 3n}, (({==}, ({==}, {==})), (Unit{},
+        (a1, (spare_top(m2), (a3, (lie, (awk, (calm_late(m2, 15n, low, l2, {==}),
+          clear_more(l2, t, g, Nat.add(Nat.mul(12n, s), 0n), Nat.mul(Nat.add(m2, spare(m2)), s), a4, c))))))))))
+    case False{}:
+      (+h5, +h1) = h
+      (+hj, +h2) = h1
+      (+hd, +h3) = h2
+      +m2 = {Nat.add(M.ones(b), m) : Nat}
+      +j2 = {credit(b, j) : Nat}
+      +a2 = {lin(Claim{Plus{K{1n}, V{0n}}, Plus{K{15n}, V{1n}}}, [Claim{V{0n}, Plus{K{12n}, V{2n}}}, Claim{Plus{K{1n}, V{2n}}, V{1n}}], [j2, due, j],
+          (credit_top(b, j), (hj, Unit{})), {==}) : Le(1n+j2, Nat.add(15n, due))}
+      +a3 = {lin(Claim{Plus{V{0n}, Times{2n, Plus{K{15n}, V{1n}}}}, K{200n}}, [Claim{Plus{Plus{K{40n}, V{0n}}, Times{2n, V{1n}}}, K{200n}}], [debt, due], (hd, Unit{}), {==}) :
+        Le(Nat.add(debt, Nat.mul(2n, Nat.add(15n, due))), 200n)}
+      (Hold{M.Belt{l2, low, 0n}, m2, n, j2, Nat.add(15n, due), Nat.add(3n, fives)}, (({==}, ({==}, {==})), (Unit{},
+        (fifth(due, clock, fives, h5), (a2, (a3, (lie, (awk, (calm_late(m2, Nat.add(15n, due), low, l2, {==}),
+          clear_more(l2, t, g, Nat.add(Nat.mul(12n, s), Nat.mul(Nat.add(m, j), s)), Nat.mul(Nat.add(m2, j2), s), steps12(s, Nat.add(m, j), Nat.add(m2, j2), credit_ok(b, m, j)), c))))))))))
+
+def awake0(l: M.Load) -> Awake(l, 0n):
+  match l:
+    case M.Empty{}:
+      Unit{}
+    case M.One{a, p}:
+      {==}
+    case M.Two{a, p, b, q}:
+      {==}
+    case M.Three{a, p, b, q, c, r}:
+      {==}
+
+# Refused only when the tick allows it.
+def Granted(now: Bool, o: Maybe<&2, M.Cell>) -> Data:
+  match o:
+    case None{}:
+      {now == False{} : Bool}
+    case Some{c}:
+      Unit
+
+def dock_put(z: Hold, +o: Nat, +side: Bool, +q: U32, +t: Nat, +g: Nat, +s: Nat, +clock: Nat, +held: +List<Place>, +debt: Nat, +c: M.Cell, +m: Nat, +n: Nat, +w: M.Work,
+  sl: Slot(o, c, m, n, w), ct: {Nat.add(m, n) == aw(c) : Nat}, hs: HeldAll(held, w), h: Pushed(z, debt, clock, t, g, s, c, m, n)) ->
+    Out(Dock{o, side, q, t, g, s, clock, held}, False{}, debt, w):
+  match z:
+    case Hold{c2, m2, n2, +j, +due, +fives}:
+      (a, h1) = h
+      (u, h2) = h1
+      (Hold{c, m, n, j, due, fives}, (sl, (ct, (hs, h2))))
+
+def dock_puts(+o: Nat, +side: Bool, +q: U32, +t: Nat, +g: Nat, +s: Nat, +clock: Nat, +held: +List<Place>, +debt: Nat, +c: M.Cell, +m: Nat, +n: Nat, +w: M.Work,
+  sl: Slot(o, c, m, n, w), ct: {Nat.add(m, n) == aw(c) : Nat}, hs: HeldAll(held, w), h: +Sigma<Hold, z => Pushed(z, debt, clock, t, g, s, c, m, n)>) ->
+    Out(Dock{o, side, q, t, g, s, clock, held}, False{}, debt, w):
+  (z, zh) = h
+  dock_put(z, o, side, q, t, g, s, clock, held, debt, c, m, n, w, sl, ct, hs, zh)
+
+def held_wake(ps: +List<Place>, +cells: +List<M.Cell>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +k: Nat, +d: M.Cell, +b: Bool,
+  h: HeldAll(ps, M.Work{cells, done, todo, sold, wrong, lost}), m: SettleMiss(ps, k)) -> HeldAll(ps, M.Work{M.put(cells, k, d), done, M.wake(b, k, todo), sold, wrong, lost}):
+  match ps:
+    case Nil{}:
+      Unit{}
+    case Con{Place{+i, +c, +u, +v}, +r}:
+      (h1, h2) = h
+      (h3, h4) = h1
+      (h5, h6) = h4
+      (+m1, m2) = m
+      ((Equal.trans(Maybe<&2, M.Cell>, M.look(M.put(cells, k, d), i), M.look(cells, i), Some{c}, look_other(cells, k, i, d, m1), h3),
+          (Equal.trans(Nat, cnt(i, M.wake(b, k, todo)), cnt(i, todo), u, cnt_wake(b, i, k, todo, m1), h5), h6)),
+        held_wake(r, cells, done, todo, sold, wrong, lost, k, d, b, h2, m2))
+
+def taken_granted(+now: Bool, o: Maybe<&2, M.Cell>, h: Taken(o)) -> Granted(now, o):
+  match o:
+    case None{}:
+      Empty.absurd(Granted(now, None{}), h)
+    case Some{c}:
+      Unit{}
+
+def any_granted(o: Maybe<&2, M.Cell>) -> Granted(False{}, o):
+  match o:
+    case None{}:
+      {==}
+    case Some{c}:
+      Unit{}
+
+def dock_stored(got: Maybe<&2, M.Cell>, +now: Bool, +debt: Nat, +o: Nat, +side: Bool, +q: U32, +t: Nat, +g: Nat, +s: Nat, +clock: Nat, +held: +List<Place>,
+  +l: M.Load, +low: U32, +nap: Nat, +m: Nat, +n: Nat, +j: Nat, +due: Nat, +fives: Nat, +cells: +List<M.Cell>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool,
+  +fit: SettleMiss(held, o), +ent: Entered(t, g, Nat.add(Nat.mul(12n, s), before(now, m, j, s)), len(l), low, got), +gr: Granted(now, got),
+  +sl: Slot(o, M.Belt{l, low, nap}, m, n, M.Work{cells, done, todo, sold, wrong, lost}), +ct: {Nat.add(m, n) == aw(M.Belt{l, low, nap}) : Nat},
+  +hs: HeldAll(held, M.Work{cells, done, todo, sold, wrong, lost}), +h: Docked(now, Nat.add(40n, debt), clock, t, g, s, M.Belt{l, low, nap}, m, j, due, fives)) ->
+    OutWent(Dock{o, side, q, t, g, s, clock, held}, now, debt, M.stored(got, M.asleep(M.Belt{l, low, nap}), o, M.Work{cells, done, todo, sold, wrong, lost})):
+  match got:
+    case None{}:
+      gr
+    case Some{M.Smelt{a, b, d, p, u}}:
+      Empty.absurd(OutWent(Dock{o, side, q, t, g, s, clock, held}, now, debt, M.stored(Some{M.Smelt{a, b, d, p, u}}, M.asleep(M.Belt{l, low, nap}), o, M.Work{cells, done, todo, sold, wrong, lost})), ent)
+    case Some{M.Still{}}:
+      Empty.absurd(OutWent(Dock{o, side, q, t, g, s, clock, held}, now, debt, M.stored(Some{M.Still{}}, M.asleep(M.Belt{l, low, nap}), o, M.Work{cells, done, todo, sold, wrong, lost})), ent)
+    case Some{M.Belt{+l2, +low2, +nap2}}:
+      (+en, +e1) = ent
+      (+el, +e2) = e1
+      (+lie, +e3) = e2
+      (+cnt2, +clr) = e3
+      (+at, +c1) = sl
+      (+ctd, +cdn) = c1
+      +b = {M.asleep(M.Belt{l, low, nap}) : Bool}
+      %Equal.sym(Nat, nap2, 0n, en) : OutWent(Dock{o, side, q, t, g, s, clock, held}, now, debt, M.stored(Some{M.Belt{l2, low2, _}}, b, o, M.Work{cells, done, todo, sold, wrong, lost}))
+      %Equal.sym(U32, low2, low, el) : OutWent(Dock{o, side, q, t, g, s, clock, held}, now, debt, M.stored(Some{M.Belt{l2, _, 0n}}, b, o, M.Work{cells, done, todo, sold, wrong, lost}))
+      dock_puts(o, side, q, t, g, s, clock, held, debt, M.Belt{l2, low, 0n}, Nat.add(M.ones(b), m), n, M.Work{M.put(cells, o, M.Belt{l2, low, 0n}), done, M.wake(b, o, todo), sold, wrong, lost},
+        (look_same(cells, o, M.Belt{l, low, nap}, M.Belt{l2, low, 0n}, at), (wake_cnt(b, o, todo, m, ctd), cdn)), one_count(b, m, n, ct),
+        held_wake(held, cells, done, todo, sold, wrong, lost, o, M.Belt{l2, low, 0n}, b, hs, fit),
+        dock_push(now, b, debt, clock, t, g, s, l, low, nap, m, n, j, due, fives, l2, ct, h, lie, awake0(l2), clr))
+
+# The entrance grants what the tick requires.
+def dock_grant(now: Bool, +debt: Nat, +clock: Nat, +side: Bool, +q: U32, +t: Nat, +g: Nat, +s: Nat, +l: M.Load, +low: U32, +nap: Nat, +m: Nat, +j: Nat, +due: Nat, +fives: Nat,
+  +hr: Rhythm(Beat{side, q, t, g, s}), +h: Docked(now, debt, clock, t, g, s, M.Belt{l, low, nap}, m, j, due, fives)) ->
+    M.Both(Entered(t, g, Nat.add(Nat.mul(12n, s), before(now, m, j, s)), len(l), low, M.receive(M.Belt{l, low, nap}, side, M.Silicon{})),
+      Granted(now, M.receive(M.Belt{l, low, nap}, side, M.Silicon{}))):
+  match now:
+    case True{}:
+      (+r1, +hr1) = hr
+      (+r2, +hr2) = hr1
+      (+r3, +hr3) = hr2
+      (+r4, +hr4) = hr3
+      (+r5, +hr5) = hr4
+      (+r6, +r7) = hr5
+      (+a, +h1) = h
+      (+b, +h2) = h1
+      (+lie, +h3) = h2
+      (+awk, +h4) = h3
+      (+el, +c) = h4
+      (enter_entered(M.open(low, side), l, M.Silicon{}, M.entry(side), low, t, g, 0n, Nat.mul(12n, s), lie, c, entry_low(side), r1, r2),
+        (%Equal.sym(U32, low, rear(l), el) : Granted(True{}, M.receive(M.Belt{l, _, nap}, side, M.Silicon{}))
+         taken_granted(True{}, M.receive(M.Belt{l, rear(l), nap}, side, M.Silicon{}), takes_one(side, l, nap, M.Silicon{}, t, g, lie, c, r4, r5, q, r6, r7))))
+    case False{}:
+      (+r1, +hr1) = hr
+      (+r2, +hr2) = hr1
+      (+a, +h1) = h
+      (+b, +h2) = h1
+      (+d, +h3) = h2
+      (+lie, +h4) = h3
+      (+awk, +h5) = h4
+      (+cm, +c) = h5
+      (enter_entered(M.open(low, side), l, M.Silicon{}, M.entry(side), low, t, g, Nat.mul(Nat.add(m, j), s), Nat.mul(12n, s), lie, c, entry_low(side), r1, r2),
+        any_granted(M.receive(M.Belt{l, low, nap}, side, M.Silicon{})))
+
+def yes_no(b: Bool, y: M.Yes(b), n: M.No(b)) -> Empty:
+  match b:
+    case True{}:
+      A.true_false(n)
+    case False{}:
+      M.clash(y)
+
+def is_belt(c: M.Cell) -> Bool:
+  match c:
+    case M.Belt{l, low, nap}:
+      True{}
+    case o:
+      False{}
+
+def docked_belt(now: Bool, +debt: Nat, +clock: Nat, +t: Nat, +g: Nat, +s: Nat, c: M.Cell, +m: Nat, +j: Nat, +due: Nat, +fives: Nat,
+  h: Docked(now, debt, clock, t, g, s, c, m, j, due, fives)) -> M.Yes(is_belt(c)):
+  match now c:
+    case now M.Belt{l, low, nap}:
+      {==}
+    case True{} M.Smelt{a, b, d, p, u}:
+      Empty.absurd(M.Yes(False{}), h)
+    case False{} M.Smelt{a, b, d, p, u}:
+      Empty.absurd(M.Yes(False{}), h)
+    case True{} M.Still{}:
+      Empty.absurd(M.Yes(False{}), h)
+    case False{} M.Still{}:
+      Empty.absurd(M.Yes(False{}), h)
+
+def dock_not(+c: M.Cell, +m: Nat, +n: Nat, +j: Nat, +due: Nat, +fives: Nat, +o: Nat, +side: Bool, +q: U32, +t: Nat, +g: Nat, +s: Nat, +clock: Nat, +held: +List<Place>, +now: Bool, +debt: Nat, +w: M.Work,
+  +no: M.No(is_belt(c)), +h: HoldAt(Hold{c, m, n, j, due, fives}, Dock{o, side, q, t, g, s, clock, held}, now, Nat.add(40n, debt), w)) ->
+    OutWent(Dock{o, side, q, t, g, s, clock, held}, now, debt, M.offer(M.Into{o, side}, M.Silicon{}, w)):
+  (+sl, +h1) = h
+  (+ct, +h2) = h1
+  (+hs, +hd) = h2
+  Empty.absurd(OutWent(Dock{o, side, q, t, g, s, clock, held}, now, debt, M.offer(M.Into{o, side}, M.Silicon{}, w)),
+    yes_no(is_belt(c), docked_belt(now, Nat.add(40n, debt), clock, t, g, s, c, m, j, due, fives, hd), no))
+
+def dock_went(z: Hold, +o: Nat, +side: Bool, +q: U32, +t: Nat, +g: Nat, +s: Nat, +clock: Nat, +held: +List<Place>, +now: Bool, +debt: Nat, w: M.Work,
+  +fit: SettleMiss(held, o), +hr: Rhythm(Beat{side, q, t, g, s}), +h: HoldAt(z, Dock{o, side, q, t, g, s, clock, held}, now, Nat.add(40n, debt), w)) ->
+    OutWent(Dock{o, side, q, t, g, s, clock, held}, now, debt, M.offer(M.Into{o, side}, M.Silicon{}, w)):
+  match z w:
+    case Hold{M.Belt{+l, +low, +nap}, +m, +n, +j, +due, +fives} M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
+      (+sl, +h1) = h
+      (+at, +c1) = sl
+      (+ct, +h2) = h1
+      (+hs, +hd) = h2
+      +w0 = {M.Work{cells, done, todo, sold, wrong, lost} : M.Work}
+      +c = {M.Belt{l, low, nap} : M.Cell}
+      +gr = dock_grant(now, Nat.add(40n, debt), clock, side, q, t, g, s, l, low, nap, m, j, due, fives, hr, hd)
+      %Equal.sym(Maybe<&2, M.Cell>, M.look(cells, o), Some{c}, at) : OutWent(Dock{o, side, q, t, g, s, clock, held}, now, debt, M.hand(_, o, side, M.Silicon{}, w0))
+      dock_stored(M.receive(c, side, M.Silicon{}), now, debt, o, side, q, t, g, s, clock, held, l, low, nap, m, n, j, due, fives, cells, done, todo, sold, wrong, lost, fit,
+        first(Entered(t, g, Nat.add(Nat.mul(12n, s), before(now, m, j, s)), len(l), low, M.receive(c, side, M.Silicon{})), Granted(now, M.receive(c, side, M.Silicon{})), gr),
+        second(Entered(t, g, Nat.add(Nat.mul(12n, s), before(now, m, j, s)), len(l), low, M.receive(c, side, M.Silicon{})), Granted(now, M.receive(c, side, M.Silicon{})), gr),
+        (at, c1), ct, hs, hd)
+    case Hold{M.Smelt{a, b, d, p, u}, m, n, j, due, fives} w:
+      dock_not(M.Smelt{a, b, d, p, u}, m, n, j, due, fives, o, side, q, t, g, s, clock, held, now, debt, w, {==}, h)
+    case Hold{M.Still{}, m, n, j, due, fives} w:
+      dock_not(M.Still{}, m, n, j, due, fives, o, side, q, t, g, s, clock, held, now, debt, w, {==}, h)
+
+def out_went(+e: Dock, +now: Bool, +debt: Nat, +w: M.Work, +moor: Moor(e), h: Out(e, now, Nat.add(40n, debt), w)) -> OutWent(e, now, debt, M.offer(dock_exit(e), M.Silicon{}, w)):
+  match e:
+    case Dock{+o, +side, +q, +t, +g, +s, +clock, +held}:
+      (+fit, +hr) = moor
+      (z, h1) = h
+      dock_went(z, o, side, q, t, g, s, clock, held, now, debt, w, fit, hr, h1)
+
+# ---- The smelter's visit ----
+
+# How far a craft is: r more ticks after the coming one before it ends, d done.
+type Craft is Data:
+  Craft{r: Nat, d: Nat}
+
+def CraftAt(z: Craft, +p: U32) -> Data:
+  match z:
+    case Craft{+r, d}:
+      M.Both(Ahead(r, p), {Nat.add(d, r) == 39n : Nat})
+
+def left(z: Craft) -> Nat:
+  match z:
+    case Craft{r, d}:
+      r
+
+def gone(z: Craft) -> Nat:
+  match z:
+    case Craft{r, d}:
+      d
+
+# A smelter's share of the debt.
+def owes(+made: Nat, z: Craft) -> Nat:
+  Nat.add(Nat.mul(40n, made), gone(z))
+
+# The outlet is what the visit left: Sent if an item went, else as before.
+def Unloaded(+e: Dock, +now: Bool, +debt: Nat, +w: M.Work, o: Maybe<&2, M.Sent>) -> Data:
+  match o:
+    case Some{M.Sent{t, v}}:
+      Out(e, False{}, debt, v)
+    case None{}:
+      {now == False{} : Bool}
+
+def sent_went(+e: Dock, +now: Bool, +debt: Nat, +w: M.Work, o: Maybe<&2, M.Work>, h: OutWent(e, now, debt, o)) ->
+    Unloaded(e, now, debt, w, M.try(o, 0n, u => None{})):
+  match o:
+    case Some{v}:
+      h
+    case None{}:
+      h
+
+def second_none(+e: Dock, +turn: Nat, +w: M.Work, +q: {Nat.is_le(turn, 0n) == True{} : Bool}) -> {M.seek([dock_exit(e)], 0n, turn, False{}, w) == None{} : Maybe<&2, M.Sent>}:
+  %Equal.sym(Bool, Nat.is_le(turn, 0n), True{}, q) : {M.try(M.due(Bool.not(Bool.xor(_, False{})), dock_exit(e), w), 0n, u => None{}) == None{} : Maybe<&2, M.Sent>}
+  {==}
+
+def first_pass(+e: Dock, +now: Bool, +debt: Nat, +turn: Nat, +w: M.Work, o: Maybe<&2, M.Work>, +q: {Nat.is_le(turn, 0n) == True{} : Bool}, h: OutWent(e, now, debt, o)) ->
+    Unloaded(e, now, debt, w, M.or_early(M.try(o, 0n, u => None{}), [dock_exit(e)], turn, w)):
+  match o:
+    case Some{v}:
+      h
+    case None{}:
+      %Equal.sym(Maybe<&2, M.Sent>, M.seek([dock_exit(e)], 0n, turn, False{}, w), None{}, second_none(e, turn, w, q)) : Unloaded(e, now, debt, w, _)
+      h
+
+# With a single exit, one of the two passes over the exits offers to it once.
+def unload_went(b: Bool, +e: Dock, +now: Bool, +debt: Nat, +turn: Nat, +w: M.Work, +q: {Nat.is_le(turn, 0n) == b : Bool},
+  h: OutWent(e, now, debt, M.offer(dock_exit(e), M.Silicon{}, w))) -> Unloaded(e, now, debt, w, M.unload([dock_exit(e)], turn, w)):
+  match b:
+    case True{}:
+      %Equal.sym(Bool, Nat.is_le(turn, 0n), True{}, q) : Unloaded(e, now, debt, w, M.or_early(M.try(M.due(Bool.not(Bool.xor(_, True{})), dock_exit(e), w), 0n, u => None{}), [dock_exit(e)], turn, w))
+      first_pass(e, now, debt, turn, w, M.offer(dock_exit(e), M.Silicon{}, w), q, h)
+    case False{}:
+      %Equal.sym(Bool, Nat.is_le(turn, 0n), False{}, q) : Unloaded(e, now, debt, w, M.or_early(M.try(M.due(Bool.not(Bool.xor(_, True{})), dock_exit(e), w), 0n, u => None{}), [dock_exit(e)], turn, w))
+      %Equal.sym(Bool, Nat.is_le(turn, 0n), False{}, q) : Unloaded(e, now, debt, w, M.try(M.due(Bool.not(Bool.xor(_, False{})), dock_exit(e), w), 0n, u => None{}))
+      sent_went(e, now, debt, w, M.offer(dock_exit(e), M.Silicon{}, w), h)
+
+# What a smelter's visit does to its stock, its clock and the outlet.
+type Turn is Data:
+  Turn{z: Craft, now: Bool}
+
+def Quiet(q: Bool, now: Bool, +m: Nat) -> Data:
+  match q now:
+    case True{} True{}:
+      {m == 0n : Nat}
+    case _ _:
+      Unit
+
+# The clock before: progress, coal, sand, ticks left.
+type Mark is Data:
+  Mark{p: U32, c: Nat, s: Nat, r: Nat}
+
+def Worked(k: Mark, +p: U32, +c: Nat, +s: Nat, +r: Nat) -> Data:
+  match k:
+    case Mark{+p0, +c0, +s0, +r0}:
+      M.Both({p == pace(M.Float{}, p0) : U32}, M.Both(Le(Nat.add(Nat.mul(40n, c0), r0), Nat.add(Nat.mul(40n, c), 1n+r)),
+        Le(Nat.add(Nat.mul(40n, s0), Nat.mul(2n, r0)), Nat.add(Nat.mul(40n, s), Nat.mul(2n, 1n+r)))))
+
+def Idled(k: Mark, +p: U32, +c: Nat, +s: Nat, +r: Nat) -> Data:
+  match k:
+    case Mark{+p0, +c0, +s0, +r0}:
+      M.Both({p == p0 : U32}, M.Both({c == c0 : Nat}, M.Both({s == s0 : Nat}, M.Both({r == r0 : Nat}, OneOf({c0 == 0n : Nat}, Le(s0, 1n))))))
+
+def TurnAt(y: Turn, +e: Dock, +rest: Nat, +k: Mark, +q: Bool, +c: Nat, +s: Nat, +m: Nat, +p: U32, +w: M.Work) -> Data:
+  match y:
+    case Turn{+z, +now}:
+      M.Both(CraftAt(z, p), M.Both(Out(e, now, Nat.add(owes(m, z), rest), w), M.Both(Quiet(q, now, m), OneOf(Worked(k, p, c, s, left(z)), Idled(k, p, c, s, left(z))))))
+
+def Baked(+e: Dock, +rest: Nat, +k: Mark, +q: Bool, r: M.Moved) -> Data:
+  match r:
+    case M.Moved{M.Smelt{+c, +s, +m, +p, t}, +w}:
+      +Sigma<Turn, y => TurnAt(y, e, rest, k, q, c, s, m, p, w)>
+    case o:
+      Empty
+
+def quiet_off(now: Bool, +m: Nat) -> Quiet(False{}, now, m):
+  match now:
+    case True{}:
+      Unit{}
+    case False{}:
+      Unit{}
+
+def off_quiet(q: Bool, +m: Nat) -> Quiet(q, False{}, m):
+  match q:
+    case True{}:
+      Unit{}
+    case False{}:
+      Unit{}
+
+# One tick further into the craft.
+def onward(z: Craft) -> Craft:
+  match z:
+    case Craft{0n, d}:
+      Craft{0n, d}
+    case Craft{1n+r, d}:
+      Craft{r, 1n+d}
+
+def onward_at(z: Craft, +p: U32, +h: CraftAt(z, p), +e: M.Yes(U32.is_lt(stepped(p), M.one()))) -> CraftAt(onward(z), M.within(stepped(p))):
+  match z:
+    case Craft{0n, +d}:
+      (+a, +b) = h
+      (turn_on(0n, p, a, e), b)
+    case Craft{1n+r, +d}:
+      (+a, +b) = h
+      +r1 = r
+      (turn_on(1n+r1, p, a, e), Equal.trans(Nat, 1n+Nat.add(d, r1), Nat.add(d, 1n+r1), 39n, Equal.sym(Nat, Nat.add(d, 1n+r1), 1n+Nat.add(d, r1), A.add_succ(d, r1)), b))
+
+def onward_owes(z: Craft, +m: Nat, +rest: Nat) -> Le(Nat.add(owes(m, onward(z)), rest), 1n+Nat.add(owes(m, z), rest)):
+  match z:
+    case Craft{0n, +d}:
+      lin(Claim{V{0n}, Plus{K{1n}, V{0n}}}, [], [Nat.add(Nat.add(Nat.mul(40n, m), d), rest)], Unit{}, {==})
+    case Craft{1n+r, +d}:
+      lin(Claim{Plus{Plus{V{0n}, Plus{K{1n}, V{1n}}}, V{2n}}, Plus{K{1n}, Plus{Plus{V{0n}, V{1n}}, V{2n}}}}, [], [Nat.mul(40n, m), d, rest], Unit{}, {==})
+
+def onward_left(z: Craft) -> Le(left(z), 1n+left(onward(z))):
+  match z:
+    case Craft{0n, d}:
+      {==}
+    case Craft{1n+r, d}:
+      A.le_refl(1n+r)
+
+def worked_on(z: Craft, +p: U32, +c: Nat, +s: Nat, +e: M.Yes(U32.is_lt(stepped(p), M.one()))) ->
+    Worked(Mark{p, c, s, left(z)}, M.within(stepped(p)), c, s, left(onward(z))):
+  +z0 = z
+  +a = {onward_left(z0) : Le(left(z0), 1n+left(onward(z0)))}
+  ((%Equal.sym(Bool, U32.is_lt(stepped(p), M.one()), True{}, e) : {M.within(stepped(p)) == M.within(M.pick(_, stepped(p), (stepped(p) - M.one() : U32))) : U32}
+    {==}),
+    (A.add_le_add_l(Nat.mul(40n, c), left(z0), 1n+left(onward(z0)), a),
+      A.add_le_add_l(Nat.mul(40n, s), Nat.mul(2n, left(z0)), Nat.mul(2n, 1n+left(onward(z0))), A.mul_le_mul_l(2n, left(z0), 1n+left(onward(z0)), a))))
+
+def worked_over(+p: U32, +c: Nat, +s: Nat, +r: Nat, +er: {r == 0n : Nat}, +e: M.No(U32.is_lt(stepped(p), M.one()))) ->
+    Worked(Mark{p, 1n+c, 2n+s, r}, M.within((stepped(p) - M.one() : U32)), c, s, 39n):
+  %Equal.sym(Nat, r, 0n, er) : Worked(Mark{p, 1n+c, 2n+s, _}, M.within((stepped(p) - M.one() : U32)), c, s, 39n)
+  ((%Equal.sym(Bool, U32.is_lt(stepped(p), M.one()), False{}, e) :
+      {M.within((stepped(p) - M.one() : U32)) == M.within(M.pick(_, stepped(p), (stepped(p) - M.one() : U32))) : U32}
+    {==}),
+    (lin(Claim{Plus{Times{40n, Plus{K{1n}, V{0n}}}, K{0n}}, Plus{Times{40n, V{0n}}, K{40n}}}, [], [c], Unit{}, {==}),
+      lin(Claim{Plus{Times{40n, Plus{K{2n}, V{0n}}}, K{0n}}, Plus{Times{40n, V{0n}}, K{80n}}}, [], [s], Unit{}, {==})))
+
+def fresh_craft() -> Craft:
+  Craft{39n, 0n}
+
+def full_gone(z: Craft, +p: U32, +h: CraftAt(z, p), +e: {left(z) == 0n : Nat}) -> {gone(z) == 39n : Nat}:
+  match z:
+    case Craft{+r, +d}:
+      (+a, +b) = h
+      Equal.trans(Nat, d, Nat.add(d, 0n), 39n, Equal.sym(Nat, Nat.add(d, 0n), d, A.add_zero(d)),
+        (%e : {Nat.add(d, _) == 39n : Nat}
+         b))
+
+# The tick that ends a craft: the silicon goes out or into the buffer.
+def bake_crafted(o: Maybe<&2, M.Sent>, +e: Dock, +now: Bool, +rest: Nat, +c: Nat, +s: Nat, +m: Nat, +p: U32, +r0: Nat, +t: Nat, +w: M.Work,
+  +er: {r0 == 0n : Nat}, +no: M.No(U32.is_lt(stepped(p), M.one())), +ah: Ahead(39n, M.within((stepped(p) - M.one() : U32))),
+  +h: Out(e, now, Nat.add(40n, Nat.add(owes(m, fresh_craft()), rest)), w), +u: Unloaded(e, now, Nat.add(owes(m, fresh_craft()), rest), w, o)) ->
+    Baked(e, rest, Mark{p, 1n+c, 2n+s, r0}, False{}, M.crafted(o, c, s, m, M.within((stepped(p) - M.one() : U32)), t, w)):
+  match o:
+    case Some{M.Sent{t2, v}}:
+      (Turn{fresh_craft(), False{}}, ((ah, {==}), (u, (Unit{}, (True{}, worked_over(p, c, s, r0, er, no))))))
+    case None{}:
+      (Turn{fresh_craft(), now}, ((ah, {==}), (out_less(e, now, Nat.add(40n, Nat.add(owes(m, fresh_craft()), rest)), Nat.add(owes(1n+m, fresh_craft()), rest), w,
+          lin(Claim{Plus{Plus{Times{40n, Plus{K{1n}, V{0n}}}, K{0n}}, V{1n}}, Plus{K{40n}, Plus{Plus{Times{40n, V{0n}}, K{0n}}, V{1n}}}}, [], [m, rest], Unit{}, {==}), h),
+        (quiet_off(now, 1n+m), (True{}, worked_over(p, c, s, r0, er, no))))))
+
+def over_owes(+m: Nat, +d: Nat, +rest: Nat, +e: {d == 39n : Nat}) -> Le(Nat.add(40n, Nat.add(owes(m, fresh_craft()), rest)), 1n+Nat.add(Nat.add(Nat.mul(40n, m), d), rest)):
+  %Equal.sym(Nat, d, 39n, e) : Le(Nat.add(40n, Nat.add(owes(m, fresh_craft()), rest)), 1n+Nat.add(Nat.add(Nat.mul(40n, m), _), rest))
+  lin(Claim{Plus{K{40n}, Plus{Plus{V{0n}, K{0n}}, V{1n}}}, Plus{K{1n}, Plus{Plus{V{0n}, K{39n}}, V{1n}}}}, [], [Nat.mul(40n, m), rest], Unit{}, {==})
+
+def ahead_of(z: Craft, +p: U32, h: CraftAt(z, p)) -> Ahead(left(z), p):
+  match z:
+    case Craft{r, d}:
+      (a, b) = h
+      a
+
+def bake_heat(b: Bool, +p: U32, +q: {U32.is_lt(stepped(p), M.one()) == b : Bool}, +e: Dock, +moor: Moor(e), +now: Bool, +rest: Nat, +c: Nat, +s: Nat, +m: Nat, +z: Craft, +t: Nat, +w: M.Work,
+  +cz: CraftAt(z, p), +h: Out(e, now, 1n+Nat.add(owes(m, z), rest), w)) ->
+    Baked(e, rest, Mark{p, 1n+c, 2n+s, left(z)}, False{}, M.heat(b, c, s, m, stepped(p), M.one(), t, [dock_exit(e)], w)):
+  match b:
+    case True{}:
+      (Turn{onward(z), now}, (onward_at(z, p, cz, q), (out_less(e, now, 1n+Nat.add(owes(m, z), rest), Nat.add(owes(m, onward(z)), rest), w, onward_owes(z, m, rest), h),
+        (quiet_off(now, m), (True{}, worked_on(z, p, 1n+c, 2n+s, q))))))
+    case False{}:
+      +over = {turn_over(left(z), p, ahead_of(z, p, cz), q) : M.Both({left(z) == 0n : Nat}, Ahead(39n, M.within((stepped(p) - M.one() : U32))))}
+      +er = {first({left(z) == 0n : Nat}, Ahead(39n, M.within((stepped(p) - M.one() : U32))), over) : {left(z) == 0n : Nat}}
+      +debt = {Nat.add(owes(m, fresh_craft()), rest) : Nat}
+      +h2 = {out_less(e, now, 1n+Nat.add(owes(m, z), rest), Nat.add(40n, debt), w, over_owes(m, gone(z), rest, full_gone(z, p, cz, er)), h) : Out(e, now, Nat.add(40n, debt), w)}
+      bake_crafted(M.unload([dock_exit(e)], t, w), e, now, rest, c, s, m, p, left(z), t, w, er, q,
+        second({left(z) == 0n : Nat}, Ahead(39n, M.within((stepped(p) - M.one() : U32))), over), h2,
+        unload_went(Nat.is_le(t, 0n), e, now, debt, t, w, {==}, out_went(e, now, debt, w, moor, h2)))
+
+def idle_bake(+e: Dock, +now: Bool, +rest: Nat, +c: Nat, +s: Nat, +m: Nat, +p: U32, +z: Craft, +t: Nat, +w: M.Work, +cz: CraftAt(z, p),
+  +h: Out(e, now, 1n+Nat.add(owes(m, z), rest), w), +why: OneOf({c == 0n : Nat}, Le(s, 1n))) ->
+    Baked(e, rest, Mark{p, c, s, left(z)}, False{}, M.Moved{M.Smelt{c, s, m, p, t}, w}):
+  (Turn{z, now}, (cz, (out_less(e, now, 1n+Nat.add(owes(m, z), rest), Nat.add(owes(m, z), rest), w, A.le_succ(Nat.add(owes(m, z), rest)), h),
+    (quiet_off(now, m), (False{}, ({==}, ({==}, ({==}, ({==}, why)))))))))
+
+# The tick's craft, for a powered smelter whose buffer has room.
+def bake_cook(c: Nat, s: Nat, +e: Dock, +moor: Moor(e), +now: Bool, +rest: Nat, +m: Nat, +p: U32, +z: Craft, +t: Nat, +w: M.Work,
+  +cz: CraftAt(z, p), +h: Out(e, now, 1n+Nat.add(owes(m, z), rest), w)) ->
+    Baked(e, rest, Mark{p, c, s, left(z)}, False{}, M.cook(True{}, c, s, m, p, t, 13421773, M.one(), [dock_exit(e)], w)):
+  match c s:
+    case 1n++c0 2n++s0:
+      bake_heat(U32.is_lt(stepped(p), M.one()), p, {==}, e, moor, now, rest, c0, s0, m, z, t, w, cz, h)
+    case 0n +s0:
+      idle_bake(e, now, rest, 0n, s0, m, p, z, t, w, cz, h, (True{}, {==}))
+    case 1n++c0 0n:
+      idle_bake(e, now, rest, 1n+c0, 0n, m, p, z, t, w, cz, h, (False{}, {==}))
+    case 1n++c0 1n:
+      idle_bake(e, now, rest, 1n+c0, 1n, m, p, z, t, w, cz, h, (False{}, {==}))
+
+# ---- Emptying the buffer, every fifth tick ----
+
+# Only a tick in which buffers empty can be the one with nothing to go.
+def now_fires(z: Hold, +o: Nat, +side: Bool, +q: U32, +t: Nat, +g: Nat, +s: Nat, +clock: Nat, +held: +List<Place>, +debt: Nat, +w: M.Work,
+  +h: HoldAt(z, Dock{o, side, q, t, g, s, clock, held}, True{}, debt, w)) -> {clock == 0n : Nat}:
+  match z:
+    case Hold{M.Belt{+l, +low, +nap}, +m, +n, +j, +due, +fives}:
+      (+a, +h1) = h
+      (+b, +h2) = h1
+      (+c, +h3) = h2
+      (+d, +h4) = h3
+      d
+    case Hold{M.Smelt{a, b, d, p, u}, +m, +n, +j, +due, +fives}:
+      (+a1, +h1) = h
+      (+b1, +h2) = h1
+      (+c, +h3) = h2
+      Empty.absurd({clock == 0n : Nat}, h3)
+    case Hold{M.Still{}, +m, +n, +j, +due, +fives}:
+      (+a, +h1) = h
+      (+b, +h2) = h1
+      (+c, +h3) = h2
+      Empty.absurd({clock == 0n : Nat}, h3)
+
+def dock_clock(e: Dock) -> Nat:
+  match e:
+    case Dock{o, side, q, t, g, s, clock, held}:
+      clock
+
+def fires(e: Dock, +debt: Nat, +w: M.Work, h: Out(e, True{}, debt, w)) -> {dock_clock(e) == 0n : Nat}:
+  match e:
+    case Dock{+o, +side, +q, +t, +g, +s, +clock, +held}:
+      (z, h1) = h
+      now_fires(z, o, side, q, t, g, s, clock, held, debt, w, h1)
+
+def zero_not(x: Nat, e: {x == 0n : Nat}, f: M.No(Nat.is_eq(x, 0n))) -> Empty:
+  match x:
+    case 0n:
+      A.true_false(f)
+    case 1n+y:
+      A.succ_zero(y, e)
+
+def no_fire(+e: Dock, +debt: Nat, +w: M.Work, +h: Out(e, True{}, debt, w), +f: M.No(Nat.is_eq(dock_clock(e), 0n))) -> Empty:
+  zero_not(dock_clock(e), fires(e, debt, w, h), f)
+
+def quiet_zero(now: Bool) -> Quiet(True{}, now, 0n):
+  match now:
+    case True{}:
+      {==}
+    case False{}:
+      Unit{}
+
+def dry_quiet(now: Bool, +e: Dock, +debt: Nat, +w: M.Work, +m: Nat, +h: Out(e, now, debt, w), +f: M.No(Nat.is_eq(dock_clock(e), 0n))) -> Quiet(True{}, now, m):
+  match now:
+    case True{}:
+      Empty.absurd({m == 0n : Nat}, no_fire(e, debt, w, h, f))
+    case False{}:
+      Unit{}
+
+def owes_one(+m: Nat, +d: Nat, +rest: Nat) -> Le(Nat.add(40n, Nat.add(Nat.add(Nat.mul(40n, m), d), rest)), Nat.add(Nat.add(Nat.mul(40n, 1n+m), d), rest)):
+  lin(Claim{Plus{K{40n}, Plus{Plus{Times{40n, V{0n}}, V{1n}}, V{2n}}}, Plus{Plus{Times{40n, Plus{K{1n}, V{0n}}}, V{1n}}, V{2n}}}, [], [m, d, rest], Unit{}, {==})
+
+def dump_sent(o: Maybe<&2, M.Sent>, +e: Dock, +rest: Nat, +k: Mark, +z: Craft, +now: Bool, +c: Nat, +s: Nat, +m: Nat, +p: U32, +t: Nat, +w: M.Work,
+  +cz: CraftAt(z, p), +h: Out(e, now, Nat.add(owes(1n+m, z), rest), w), +mv: OneOf(Worked(k, p, c, s, left(z)), Idled(k, p, c, s, left(z))),
+  +u: Unloaded(e, now, Nat.add(owes(m, z), rest), w, o)) -> Baked(e, rest, k, True{}, M.dumped(o, c, s, m, p, t, w)):
+  match o:
+    case Some{M.Sent{t2, v}}:
+      (Turn{z, False{}}, (cz, (u, (Unit{}, mv))))
+    case None{}:
+      (Turn{z, now}, (cz, (h, ((%Equal.sym(Bool, now, False{}, u) : Quiet(True{}, _, 1n+m)
+        Unit{}), mv))))
+
+def dump_at(y: Turn, +e: Dock, +moor: Moor(e), +rest: Nat, +k: Mark, +c: Nat, +s: Nat, m: Nat, +p: U32, +t: Nat, +w: M.Work, +h: TurnAt(y, e, rest, k, False{}, c, s, m, p, w)) ->
+    Baked(e, rest, k, True{}, M.dump(True{}, [dock_exit(e)], M.Moved{M.Smelt{c, s, m, p, t}, w})):
+  match y m:
+    case Turn{+z, +now} 0n:
+      (+cz, +h1) = h
+      (+ho, +h2) = h1
+      (+qu, +mv) = h2
+      (Turn{z, now}, (cz, (ho, (quiet_zero(now), mv))))
+    case Turn{+z, +now} 1n++m1:
+      (+cz, +h1) = h
+      (+ho, +h2) = h1
+      (+qu, +mv) = h2
+      +debt = {Nat.add(owes(m1, z), rest) : Nat}
+      dump_sent(M.unload([dock_exit(e)], t, w), e, rest, k, z, now, c, s, m1, p, t, w, cz, ho, mv,
+        unload_went(Nat.is_le(t, 0n), e, now, debt, t, w, {==}, out_went(e, now, debt, w, moor,
+          out_less(e, now, Nat.add(owes(1n+m1, z), rest), Nat.add(40n, debt), w, owes_one(m1, gone(z), rest), ho))))
+
+def hold_at(y: Turn, +e: Dock, +rest: Nat, +k: Mark, +c: Nat, +s: Nat, +m: Nat, +p: U32, +w: M.Work, +f: M.No(Nat.is_eq(dock_clock(e), 0n)),
+  +h: TurnAt(y, e, rest, k, False{}, c, s, m, p, w)) -> TurnAt(y, e, rest, k, True{}, c, s, m, p, w):
+  match y:
+    case Turn{+z, +now}:
+      (+cz, +h1) = h
+      (+ho, +h2) = h1
+      (+qu, +mv) = h2
+      (cz, (ho, (dry_quiet(now, e, Nat.add(owes(m, z), rest), w, m, ho, f), mv)))
+
+def bake_dump(b: Bool, +e: Dock, +moor: Moor(e), +rest: Nat, +k: Mark, r: M.Moved, +q: {Nat.is_eq(dock_clock(e), 0n) == b : Bool}, h: Baked(e, rest, k, False{}, r)) ->
+    Baked(e, rest, k, True{}, M.dump(b, [dock_exit(e)], r)):
+  match b r:
+    case True{} M.Moved{M.Smelt{+c, +s, m, +p, +t}, +w}:
+      (y, h1) = h
+      dump_at(y, e, moor, rest, k, c, s, m, p, t, w, h1)
+    case False{} M.Moved{M.Smelt{+c, +s, +m, +p, +t}, +w}:
+      (+y, h1) = h
+      (y, hold_at(y, e, rest, k, c, s, m, p, w, q, h1))
+    case b M.Moved{M.Belt{l, low, nap}, w}:
+      Empty.absurd(Baked(e, rest, k, True{}, M.dump(b, [dock_exit(e)], M.Moved{M.Belt{l, low, nap}, w})), h)
+    case b M.Moved{M.Still{}, w}:
+      Empty.absurd(Baked(e, rest, k, True{}, M.dump(b, [dock_exit(e)], M.Moved{M.Still{}, w})), h)
+
+# A buffer never fills: debt is at most 200.
+def few(+m: Nat, +d: Nat, +rest: Nat, +h: Le(1n+Nat.add(Nat.add(Nat.mul(40n, m), d), rest), 200n), b: Bool, +q: {Nat.is_lt(m, 10n) == b : Bool}) -> M.Yes(b):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      +ge = {A.le_of_lt_false(m, 10n, q) : Le(10n, m)}
+      Empty.absurd(M.Yes(False{}), M.clash({lin(Claim{K{1n}, K{0n}}, [Claim{Plus{K{1n}, Plus{Plus{Times{40n, V{0n}}, V{1n}}, V{2n}}}, K{200n}}, Claim{Times{40n, K{10n}}, Times{40n, V{0n}}}],
+        [m, d, rest], (h, (A.mul_le_mul_l(40n, 10n, m, ge), Unit{})), {==}) : Le(1n, 0n)}))
+
+def docked_top(now: Bool, +debt: Nat, +clock: Nat, +t: Nat, +g: Nat, +s: Nat, c: M.Cell, +m: Nat, +j: Nat, +due: Nat, +fives: Nat, +h: Docked(now, debt, clock, t, g, s, c, m, j, due, fives)) -> Le(debt, 200n):
+  match now c:
+    case True{} M.Belt{l, low, nap}:
+      (+a, +h1) = h
+      (+b, +h2) = h1
+      b
+    case False{} M.Belt{l, low, nap}:
+      (+a, +h1) = h
+      (+b, +h2) = h1
+      (+c0, +h3) = h2
+      lin(Claim{V{0n}, K{200n}}, [Claim{Plus{V{0n}, V{1n}}, K{200n}}], [debt, Nat.mul(2n, due)], (c0, Unit{}), {==})
+    case now M.Smelt{a, b, d, p, u}:
+      Empty.absurd(Le(debt, 200n), M.clash(docked_belt(now, debt, clock, t, g, s, M.Smelt{a, b, d, p, u}, m, j, due, fives, h)))
+    case now M.Still{}:
+      Empty.absurd(Le(debt, 200n), M.clash(docked_belt(now, debt, clock, t, g, s, M.Still{}, m, j, due, fives, h)))
+
+def hold_top(z: Hold, +o: Nat, +side: Bool, +q: U32, +t: Nat, +g: Nat, +s: Nat, +clock: Nat, +held: +List<Place>, +now: Bool, +debt: Nat, +w: M.Work,
+  +h: HoldAt(z, Dock{o, side, q, t, g, s, clock, held}, now, debt, w)) -> Le(debt, 200n):
+  match z:
+    case Hold{+c, +m, +n, +j, +due, +fives}:
+      (+a, +h1) = h
+      (+b, +h2) = h1
+      (+d, +h3) = h2
+      docked_top(now, debt, clock, t, g, s, c, m, j, due, fives, h3)
+
+def out_top(e: Dock, +now: Bool, +debt: Nat, +w: M.Work, h: Out(e, now, debt, w)) -> Le(debt, 200n):
+  match e:
+    case Dock{+o, +side, +q, +t, +g, +s, +clock, +held}:
+      (z, h1) = h
+      hold_top(z, o, side, q, t, g, s, clock, held, now, debt, w, h1)
+
+# The whole visit.
+def oven_visit(+e: Dock, +moor: Moor(e), +now: Bool, +rest: Nat, +c: Nat, +s: Nat, +m: Nat, +p: U32, +z: Craft, +t: Nat, +w: M.Work,
+  +cz: CraftAt(z, p), +h: Out(e, now, 1n+Nat.add(owes(m, z), rest), w)) ->
+    Baked(e, rest, Mark{p, c, s, left(z)}, True{},
+      M.update(Some{M.Oven{True{}, 13421773, M.one(), [dock_exit(e)]}}, M.Smelt{c, s, m, p, t}, Nat.is_eq(dock_clock(e), 0n), w)):
+  +ok = {few(m, gone(z), rest, out_top(e, now, 1n+Nat.add(owes(m, z), rest), w, h), Nat.is_lt(m, 10n), {==}) : M.Yes(Nat.is_lt(m, 10n))}
+  %Equal.sym(Bool, Nat.is_lt(m, 10n), True{}, ok) : Baked(e, rest, Mark{p, c, s, left(z)}, True{}, M.dump(Nat.is_eq(dock_clock(e), 0n), [dock_exit(e)],
+    M.cook(True{} && _, c, s, m, p, t, 13421773, M.one(), [dock_exit(e)], w)))
+  bake_dump(Nat.is_eq(dock_clock(e), 0n), e, moor, rest, Mark{p, c, s, left(z)}, M.cook(True{}, c, s, m, p, t, 13421773, M.one(), [dock_exit(e)], w), {==},
+    bake_cook(c, s, e, moor, now, rest, m, p, z, t, w, cz, h))
