@@ -40,17 +40,17 @@ def tally(-L: Data, decode: +List<U32> -> Maybe<&2, L>, f: L -> Nat, junk: Nat, 
 
 def model(-L: Data, -R: Data, -decode: +List<U32> -> Maybe<&2, L>, -valid: L -> Bool,
   -runs: R -> L -> Nat -> Type, -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -junk: Nat,
-  -r: R, -a: Nat, -c: Nat) -> Type:
+  -r: R, -a: Nat, -n: Nat, -c: Nat) -> Type:
   Opt.feasible(R, r, x => placed(L, decode, valid, x),
     r => x => n => serves(L, R, decode, runs, r, x, n),
     x => tally(L, decode, w, junk, x), x => tally(L, decode, h, junk, x),
-    x => tally(L, decode, items, junk, x), a, c)
+    x => tally(L, decode, items, junk, x), a, n, c)
 
 # The score that Laws.generate minimizes. Undecodable bytes measure zero.
 def bytes(-L: Data, -R: Data, -decode: +List<U32> -> Maybe<&2, L>, -valid: L -> Bool,
   -runs: R -> L -> Nat -> Type, -w: L -> Nat, -h: L -> Nat, -items: L -> Nat,
-  -r: R, -a: Nat, -c: Nat) -> Type:
-  model(L, R, decode, valid, runs, w, h, items, 0n, r, a, c)
+  -r: R, -a: Nat, -n: Nat, -c: Nat) -> Type:
+  model(L, R, decode, valid, runs, w, h, items, 0n, r, a, n, c)
 
 # What model says about one byte string, given its decoding.
 def facts(-L: Data, -R: Data, -valid: L -> Bool, -runs: R -> L -> Nat -> Type,
@@ -60,27 +60,27 @@ def facts(-L: Data, -R: Data, -valid: L -> Bool, -runs: R -> L -> Nat -> Type,
   (holds(L, l => {valid(l) == True{} : Bool}, m) &
     {Nat.is_lt(0n, Nat.mul(measure(L, w, junk, m), measure(L, h, junk, m))) == True{} : Bool}) &
   holds(L, l => runs(r, l, n), m) &
-  {a == Nat.mul(n, Nat.mul(measure(L, w, junk, m), measure(L, h, junk, m))) : Nat} &
+  {a == Nat.mul(measure(L, w, junk, m), measure(L, h, junk, m)) : Nat} &
   {c == Nat.mul(n, measure(L, items, junk, m)) : Nat}
 
 # The layout-level statements
 # ---------------------------
 
-# n > 0 copies of the valid layout l meet the request and total (a, c).
+# n > 0 copies of the valid layout l, of a tiles each and costing c in all,
+# meet the request.
 def made(-L: Data, -R: Data, -valid: L -> Bool, -runs: R -> L -> Nat -> Type,
-  -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -r: R, -l: L, -a: Nat, -c: Nat) -> Type:
-  &n:Nat ->
-    {Nat.is_lt(0n, n) == True{} : Bool} & {valid(l) == True{} : Bool} & runs(r, l, n) &
-    {a == Nat.mul(n, Nat.mul(w(l), h(l))) : Nat} & {c == Nat.mul(n, items(l)) : Nat}
+  -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -r: R, -l: L, -a: Nat, -n: Nat, -c: Nat) -> Type:
+  {Nat.is_lt(0n, n) == True{} : Bool} & {valid(l) == True{} : Bool} & runs(r, l, n) &
+  {a == Nat.mul(w(l), h(l)) : Nat} & {c == Nat.mul(n, items(l)) : Nat}
 
 def possible(-L: Data, -R: Data, -valid: L -> Bool, -runs: R -> L -> Nat -> Type,
-  -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -r: R, -a: Nat, -c: Nat) -> Type:
-  &l:L -> made(L, R, valid, runs, w, h, items, r, l, a, c)
+  -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -r: R, -a: Nat, -n: Nat, -c: Nat) -> Type:
+  &l:L -> made(L, R, valid, runs, w, h, items, r, l, a, n, c)
 
 # Only layouts accepted by `within`, such as fits or a normal form.
 def found(-L: Data, -R: Data, -within: L -> Bool, -valid: L -> Bool, -runs: R -> L -> Nat -> Type,
-  -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -r: R, -a: Nat, -c: Nat) -> Type:
-  &l:L -> {within(l) == True{} : Bool} & made(L, R, valid, runs, w, h, items, r, l, a, c)
+  -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -r: R, -a: Nat, -n: Nat, -c: Nat) -> Type:
+  &l:L -> {within(l) == True{} : Bool} & made(L, R, valid, runs, w, h, items, r, l, a, n, c)
 
 # Undecodable bytes
 # -----------------
@@ -132,29 +132,30 @@ law junk:
   for -k: Nat
   for -r: R
   for -a: Nat
+  for -n: Nat
   for -c: Nat
-  for e: model(L, R, decode, valid, runs, w, h, items, j, r, a, c)
-  model(L, R, decode, valid, runs, w, h, items, k, r, a, c)
+  for e: model(L, R, decode, valid, runs, w, h, items, j, r, a, n, c)
+  model(L, R, decode, valid, runs, w, h, items, k, r, a, n, c)
 
-def junk(L, R, decode, valid, runs, w, h, items, j, k, r, a, c, e):
-  (+x, n, rest) = e
-  (x, n, rejunk(L, R, valid, runs, w, h, items, j, k, r, decode(x), n, a, c, rest))
+def junk(L, R, decode, valid, runs, w, h, items, j, k, r, a, n, c, e):
+  (+x, rest) = e
+  (x, rejunk(L, R, valid, runs, w, h, items, j, k, r, decode(x), n, a, c, rest))
 
 # Between bytes and layouts
 # -------------------------
 
 def reading(-L: Data, -R: Data, -valid: L -> Bool, -runs: R -> L -> Nat -> Type,
   -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -r: R,
-  m: Maybe<&2, L>, n: Nat, -a: Nat, -c: Nat,
+  m: Maybe<&2, L>, -n: Nat, -a: Nat, -c: Nat,
   e: facts(L, R, valid, runs, w, h, items, 0n, r, m, n, a, c)) ->
-    possible(L, R, valid, runs, w, h, items, r, a, c):
+    possible(L, R, valid, runs, w, h, items, r, a, n, c):
   match m:
     case None{}:
       (pos, (ok, nonempty), works, area, cost) = e
-      Empty.absurd(possible(L, R, valid, runs, w, h, items, r, a, c), ok)
+      Empty.absurd(possible(L, R, valid, runs, w, h, items, r, a, n, c), ok)
     case Some{l}:
       (pos, (ok, nonempty), works, area, cost) = e
-      (l, n, pos, ok, works, area, cost)
+      (l, pos, ok, works, area, cost)
 
 # Needs nothing about encode: any byte string that works decodes to a layout.
 law from_bytes:
@@ -168,17 +169,19 @@ law from_bytes:
   for -items: L -> Nat
   for -r: R
   for -a: Nat
+  for -n: Nat
   for -c: Nat
-  for e: bytes(L, R, decode, valid, runs, w, h, items, r, a, c)
-  possible(L, R, valid, runs, w, h, items, r, a, c)
+  for e: bytes(L, R, decode, valid, runs, w, h, items, r, a, n, c)
+  possible(L, R, valid, runs, w, h, items, r, a, n, c)
 
-def from_bytes(L, R, decode, valid, runs, w, h, items, r, a, c, e):
-  (+x, n, rest) = e
+def from_bytes(L, R, decode, valid, runs, w, h, items, r, a, n, c, e):
+  (+x, rest) = e
   reading(L, R, valid, runs, w, h, items, r, decode(x), n, a, c, rest)
 
-def nonempty(-a: Nat, +n: Nat, +t: Nat, positive: {Nat.is_lt(0n, a) == True{} : Bool},
-  area: {a == Nat.mul(n, t) : Nat}) -> {Nat.is_lt(0n, t) == True{} : Bool}:
-  A.pos_of_mul_r(n, t, %area : {Nat.is_lt(0n, _) == True{} : Bool}; positive)
+def nonempty(-a: Nat, +t: Nat, positive: {Nat.is_lt(0n, a) == True{} : Bool},
+  area: {a == t : Nat}) -> {Nat.is_lt(0n, t) == True{} : Bool}:
+  %area : {Nat.is_lt(0n, _) == True{} : Bool}
+  positive
 
 # Helpers that reuse a layout take it as a + parameter: the BendTT kernel
 # rejects a + on the pattern variable when later types mention it.
@@ -186,15 +189,15 @@ def write(-L: Data, -R: Data, -decode: +List<U32> -> Maybe<&2, L>, encode: L -> 
   -fits: L -> Bool,
   round: @l:L -> {fits(l) == True{} : Bool} -> {decode(encode(l)) == Some{l} : Maybe<&2, L>},
   -valid: L -> Bool, -runs: R -> L -> Nat -> Type, w: L -> Nat, h: L -> Nat, -items: L -> Nat,
-  -r: R, -a: Nat, -c: Nat, positive: {Nat.is_lt(0n, a) == True{} : Bool}, +l: L,
+  -r: R, -a: Nat, -n: Nat, -c: Nat, positive: {Nat.is_lt(0n, a) == True{} : Bool}, +l: L,
   fit: {fits(l) == True{} : Bool},
-  e: made(L, R, valid, runs, w, h, items, r, l, a, c)) ->
-    bytes(L, R, decode, valid, runs, w, h, items, r, a, c):
-  (+n, pos, ok, works, +area, cost) = e
-  (encode(l), n,
+  e: made(L, R, valid, runs, w, h, items, r, l, a, n, c)) ->
+    bytes(L, R, decode, valid, runs, w, h, items, r, a, n, c):
+  (pos, ok, works, +area, cost) = e
+  (encode(l),
     %Equal.sym(Maybe<&2, L>, decode(encode(l)), Some{l}, round(l, fit)) :
       facts(L, R, valid, runs, w, h, items, 0n, r, _, n, a, c)
-    (pos, (ok, nonempty(a, n, Nat.mul(w(l), h(l)), positive, area)), works, area, cost))
+    (pos, (ok, nonempty(a, Nat.mul(w(l), h(l)), positive, area)), works, area, cost))
 
 # Needs the round trip, and a positive area because empty rectangles are
 # not legal schematics.
@@ -212,29 +215,28 @@ law to_bytes:
   for -items: L -> Nat
   for -r: R
   for -a: Nat
+  for -n: Nat
   for -c: Nat
   for positive: {Nat.is_lt(0n, a) == True{} : Bool}
-  for e: found(L, R, fits, valid, runs, w, h, items, r, a, c)
-  bytes(L, R, decode, valid, runs, w, h, items, r, a, c)
+  for e: found(L, R, fits, valid, runs, w, h, items, r, a, n, c)
+  bytes(L, R, decode, valid, runs, w, h, items, r, a, n, c)
 
-def to_bytes(L, R, decode, encode, fits, round, valid, runs, w, h, items, r, a, c, positive, e):
+def to_bytes(L, R, decode, encode, fits, round, valid, runs, w, h, items, r, a, n, c, positive, e):
   (l, fit, rest) = e
-  write(L, R, decode, encode, fits, round, valid, runs, w, h, items, r, a, c, positive, l, fit, rest)
+  write(L, R, decode, encode, fits, round, valid, runs, w, h, items, r, a, n, c, positive, l, fit, rest)
 
-def flat(+n: Nat, +t: Nat, pos: {Nat.is_lt(0n, n) == True{} : Bool},
-  some: {Nat.is_lt(0n, t) == True{} : Bool}, area: {0n == Nat.mul(n, t) : Nat}) -> Empty:
+def flat(+t: Nat, some: {Nat.is_lt(0n, t) == True{} : Bool}, area: {0n == t : Nat}) -> Empty:
   A.false_true(
-    %Equal.sym(Nat, 0n, Nat.mul(n, t), area) : {Nat.is_lt(0n, _) == True{} : Bool}
-    A.mul_pos(n, t, pos, some))
+    %Equal.sym(Nat, 0n, t, area) : {Nat.is_lt(0n, _) == True{} : Bool}
+    some)
 
-def flat_one(-L: Data, w: L -> Nat, h: L -> Nat, +l: L, n: Nat,
-  pos: {Nat.is_lt(0n, n) == True{} : Bool},
+def flat_one(-L: Data, w: L -> Nat, h: L -> Nat, +l: L,
   some: {Nat.is_lt(0n, Nat.mul(w(l), h(l))) == True{} : Bool},
-  area: {0n == Nat.mul(n, Nat.mul(w(l), h(l))) : Nat}) -> Empty:
-  flat(n, Nat.mul(w(l), h(l)), pos, some, area)
+  area: {0n == Nat.mul(w(l), h(l)) : Nat}) -> Empty:
+  flat(Nat.mul(w(l), h(l)), some, area)
 
 def flat_layout(-c: Nat, -L: Data, -R: Data, -valid: L -> Bool, -runs: R -> L -> Nat -> Type,
-  w: L -> Nat, h: L -> Nat, -items: L -> Nat, -r: R, m: Maybe<&2, L>, n: Nat,
+  w: L -> Nat, h: L -> Nat, -items: L -> Nat, -r: R, m: Maybe<&2, L>, -n: Nat,
   e: facts(L, R, valid, runs, w, h, items, 0n, r, m, n, 0n, c)) -> Empty:
   match m:
     case None{}:
@@ -242,54 +244,55 @@ def flat_layout(-c: Nat, -L: Data, -R: Data, -valid: L -> Bool, -runs: R -> L ->
       ok
     case Some{l}:
       (pos, (ok, some), works, area, cost) = e
-      flat_one(L, w, h, l, n, pos, some, area)
+      flat_one(L, w, h, l, some, area)
 
-def no_space(-c: Nat, -L: Data, -R: Data, decode: +List<U32> -> Maybe<&2, L>, -valid: L -> Bool,
+def no_space(-n: Nat, -c: Nat, -L: Data, -R: Data, decode: +List<U32> -> Maybe<&2, L>, -valid: L -> Bool,
   -runs: R -> L -> Nat -> Type, w: L -> Nat, h: L -> Nat, -items: L -> Nat, -r: R,
-  e: bytes(L, R, decode, valid, runs, w, h, items, r, 0n, c)) -> Empty:
-  (+x, n, rest) = e
+  e: bytes(L, R, decode, valid, runs, w, h, items, r, 0n, n, c)) -> Empty:
+  (+x, rest) = e
   flat_layout(c, L, R, valid, runs, w, h, items, r, decode(x), n, rest)
 
 # Carry a decision of any layout-level claim Q over to bytes. Area zero is
 # always refuted, so Q itself may ignore empty rectangles.
-def settle(a: Nat, -c: Nat, -L: Data, -R: Data, decode: +List<U32> -> Maybe<&2, L>,
+def settle(a: Nat, -n: Nat, -c: Nat, -L: Data, -R: Data, decode: +List<U32> -> Maybe<&2, L>,
   encode: L -> +List<U32>, -fits: L -> Bool,
   round: @l:L -> {fits(l) == True{} : Bool} -> {decode(encode(l)) == Some{l} : Maybe<&2, L>},
   -valid: L -> Bool, -runs: R -> L -> Nat -> Type, w: L -> Nat, h: L -> Nat, -items: L -> Nat,
   -r: R, -Q: Type,
-  up: Q -> found(L, R, fits, valid, runs, w, h, items, r, a, c),
-  down: possible(L, R, valid, runs, w, h, items, r, a, c) -> Q,
-  answer: G.decide(Q)) -> G.decide(bytes(L, R, decode, valid, runs, w, h, items, r, a, c)):
+  up: Q -> found(L, R, fits, valid, runs, w, h, items, r, a, n, c),
+  down: possible(L, R, valid, runs, w, h, items, r, a, n, c) -> Q,
+  answer: G.decide(Q)) -> G.decide(bytes(L, R, decode, valid, runs, w, h, items, r, a, n, c)):
   match a:
     case 0n:
-      Inr{e => no_space(c, L, R, decode, valid, runs, w, h, items, r, e)}
+      Inr{e => no_space(n, c, L, R, decode, valid, runs, w, h, items, r, e)}
     case 1n+k:
       match answer:
         case Inl{q}:
-          Inl{to_bytes(L, R, decode, encode, fits, round, valid, runs, w, h, items, r, 1n+k, c, {==},
+          Inl{to_bytes(L, R, decode, encode, fits, round, valid, runs, w, h, items, r, 1n+k, n, c, {==},
             up(q))}
         case Inr{no}:
-          Inr{e => no(down(from_bytes(L, R, decode, valid, runs, w, h, items, r, 1n+k, c, e)))}
+          Inr{e => no(down(from_bytes(L, R, decode, valid, runs, w, h, items, r, 1n+k, n, c, e)))}
 
 def fit_one(-L: Data, -R: Data, -fits: L -> Bool, -valid: L -> Bool, -runs: R -> L -> Nat -> Type,
-  -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -r: R, -a: Nat, -c: Nat,
+  -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -r: R, -a: Nat, -n: Nat, -c: Nat,
   fit: @l:L -> {valid(l) == True{} : Bool} -> {fits(l) == True{} : Bool}, +l: L,
-  e: made(L, R, valid, runs, w, h, items, r, l, a, c)) ->
-    found(L, R, fits, valid, runs, w, h, items, r, a, c):
-  (n, pos, +ok, works, area, cost) = e
-  (l, fit(l, ok), n, pos, ok, works, area, cost)
+  e: made(L, R, valid, runs, w, h, items, r, l, a, n, c)) ->
+    found(L, R, fits, valid, runs, w, h, items, r, a, n, c):
+  (pos, +ok, works, area, cost) = e
+  (l, fit(l, ok), pos, ok, works, area, cost)
 
 def fitted(-L: Data, -R: Data, -fits: L -> Bool, -valid: L -> Bool, -runs: R -> L -> Nat -> Type,
-  -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -r: R, -a: Nat, -c: Nat,
+  -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -r: R, -a: Nat, -n: Nat, -c: Nat,
   fit: @l:L -> {valid(l) == True{} : Bool} -> {fits(l) == True{} : Bool},
-  e: possible(L, R, valid, runs, w, h, items, r, a, c)) ->
-    found(L, R, fits, valid, runs, w, h, items, r, a, c):
+  e: possible(L, R, valid, runs, w, h, items, r, a, n, c)) ->
+    found(L, R, fits, valid, runs, w, h, items, r, a, n, c):
   (l, rest) = e
-  fit_one(L, R, fits, valid, runs, w, h, items, r, a, c, fit, l, rest)
+  fit_one(L, R, fits, valid, runs, w, h, items, r, a, n, c, fit, l, rest)
 
 # A decision over all valid layouts, when every valid layout fits the format.
 law decide:
   for a: Nat
+  for -n: Nat
   for -c: Nat
   for -L: Data
   for -R: Data
@@ -304,13 +307,13 @@ law decide:
   for h: L -> Nat
   for -items: L -> Nat
   for -r: R
-  for answer: G.decide(possible(L, R, valid, runs, w, h, items, r, a, c))
-  G.decide(bytes(L, R, decode, valid, runs, w, h, items, r, a, c))
+  for answer: G.decide(possible(L, R, valid, runs, w, h, items, r, a, n, c))
+  G.decide(bytes(L, R, decode, valid, runs, w, h, items, r, a, n, c))
 
-def decide(a, c, L, R, decode, encode, fits, round, valid, fit, runs, w, h, items, r, answer):
-  settle(a, c, L, R, decode, encode, fits, round, valid, runs, w, h, items, r,
-    possible(L, R, valid, runs, w, h, items, r, a, c),
-    q => fitted(L, R, fits, valid, runs, w, h, items, r, a, c, fit, q), q => q, answer)
+def decide(a, n, c, L, R, decode, encode, fits, round, valid, fit, runs, w, h, items, r, answer):
+  settle(a, n, c, L, R, decode, encode, fits, round, valid, runs, w, h, items, r,
+    possible(L, R, valid, runs, w, h, items, r, a, n, c),
+    q => fitted(L, R, fits, valid, runs, w, h, items, r, a, n, c, fit, q), q => q, answer)
 
 # Normalized layouts
 # ------------------
@@ -333,14 +336,15 @@ def norm_one(
   keep_h: @l:L -> {valid(l) == True{} : Bool} -> {h(norm(l)) == h(l) : Nat},
   keep_items: @l:L -> {valid(l) == True{} : Bool} -> {items(norm(l)) == items(l) : Nat},
   -a: Nat,
+  +n: Nat,
   -c: Nat,
-  +l: L, e: made(L, R, valid, runs, w, h, items, r, l, a, c)
-) -> found(L, R, within, valid, runs, w, h, items, r, a, c):
-  (+n, pos, +ok, works, area, cost) = e
-  (norm(l), inside(l, ok), n, pos, keep_valid(l, ok), keep_runs(l, n, ok, works),
+  +l: L, e: made(L, R, valid, runs, w, h, items, r, l, a, n, c)
+) -> found(L, R, within, valid, runs, w, h, items, r, a, n, c):
+  (pos, +ok, works, area, cost) = e
+  (norm(l), inside(l, ok), pos, keep_valid(l, ok), keep_runs(l, n, ok, works),
     (%Equal.sym(Nat, w(norm(l)), w(l), keep_w(l, ok)) :
-       {a == Nat.mul(n, Nat.mul(_, h(norm(l)))) : Nat}
-     %Equal.sym(Nat, h(norm(l)), h(l), keep_h(l, ok)) : {a == Nat.mul(n, Nat.mul(w(l), _)) : Nat}
+       {a == Nat.mul(_, h(norm(l))) : Nat}
+     %Equal.sym(Nat, h(norm(l)), h(l), keep_h(l, ok)) : {a == Nat.mul(w(l), _) : Nat}
      area),
     (%Equal.sym(Nat, items(norm(l)), items(l), keep_items(l, ok)) : {c == Nat.mul(n, _) : Nat}
      cost))
@@ -365,15 +369,16 @@ law normalize:
   for keep_h: @l:L -> {valid(l) == True{} : Bool} -> {h(norm(l)) == h(l) : Nat}
   for keep_items: @l:L -> {valid(l) == True{} : Bool} -> {items(norm(l)) == items(l) : Nat}
   for -a: Nat
+  for n: Nat
   for -c: Nat
-  for e: possible(L, R, valid, runs, w, h, items, r, a, c)
-  found(L, R, within, valid, runs, w, h, items, r, a, c)
+  for e: possible(L, R, valid, runs, w, h, items, r, a, n, c)
+  found(L, R, within, valid, runs, w, h, items, r, a, n, c)
 
 def normalize(L, R, within, valid, runs, w, h, items, r, norm, inside, keep_valid, keep_runs,
-  keep_w, keep_h, keep_items, a, c, e):
+  keep_w, keep_h, keep_items, a, n, c, e):
   (l, rest) = e
   norm_one(L, R, within, valid, runs, w, h, items, r, norm, inside, keep_valid, keep_runs,
-    keep_w, keep_h, keep_items, a, c, l, rest)
+    keep_w, keep_h, keep_items, a, n, c, l, rest)
 
 # Refuting the normalized layouts refutes all of them.
 law only_normal:
@@ -394,20 +399,21 @@ law only_normal:
   for keep_h: @l:L -> {valid(l) == True{} : Bool} -> {h(norm(l)) == h(l) : Nat}
   for keep_items: @l:L -> {valid(l) == True{} : Bool} -> {items(norm(l)) == items(l) : Nat}
   for -a: Nat
+  for n: Nat
   for -c: Nat
-  for no: found(L, R, normal, valid, runs, w, h, items, r, a, c) -> Empty
-  for e: possible(L, R, valid, runs, w, h, items, r, a, c)
+  for no: found(L, R, normal, valid, runs, w, h, items, r, a, n, c) -> Empty
+  for e: possible(L, R, valid, runs, w, h, items, r, a, n, c)
   Empty
 
 def only_normal(L, R, normal, valid, runs, w, h, items, r, norm, inside, keep_valid, keep_runs,
-  keep_w, keep_h, keep_items, a, c, no, e):
+  keep_w, keep_h, keep_items, a, n, c, no, e):
   no(normalize(L, R, normal, valid, runs, w, h, items, r, norm, inside, keep_valid, keep_runs,
-    keep_w, keep_h, keep_items, a, c, e))
+    keep_w, keep_h, keep_items, a, n, c, e))
 
 def forget(-L: Data, -R: Data, -within: L -> Bool, -valid: L -> Bool, -runs: R -> L -> Nat -> Type,
-  -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -r: R, -a: Nat, -c: Nat,
-  e: found(L, R, within, valid, runs, w, h, items, r, a, c)) ->
-    possible(L, R, valid, runs, w, h, items, r, a, c):
+  -w: L -> Nat, -h: L -> Nat, -items: L -> Nat, -r: R, -a: Nat, -n: Nat, -c: Nat,
+  e: found(L, R, within, valid, runs, w, h, items, r, a, n, c)) ->
+    possible(L, R, valid, runs, w, h, items, r, a, n, c):
   (l, in, rest) = e
   (l, rest)
 
@@ -484,18 +490,20 @@ law decide_normal:
   for ~keep_items: @l:L -> {valid(l) == True{} : Bool} -> {items(norm(l)) == items(l) : Nat}
   for +r: R
   for a: Nat
+  for +n: Nat
   for -c: Nat
-  for answer: G.decide(found(L, R, normal, valid, runs, w, h, items, r, a, c))
-  G.decide(bytes(L, R, decode, valid, runs, w, h, items, r, a, c))
+  for answer: G.decide(found(L, R, normal, valid, runs, w, h, items, r, a, n, c))
+  G.decide(bytes(L, R, decode, valid, runs, w, h, items, r, a, n, c))
 
 def decide_normal(L, R, decode, encode, fits, round, valid, runs, w, h, items, norm, normal,
-  is_normal, norm_fits, keep_valid, keep_runs, keep_w, keep_h, keep_items, r, a, c, answer):
-  settle(a, c, L, R, decode, encode, fits, round, valid, runs, w, h, items, r,
-    found(L, R, normal, valid, runs, w, h, items, r, a, c),
+  is_normal, norm_fits, keep_valid, keep_runs, keep_w, keep_h, keep_items, r, a, n, c, answer):
+  settle(a, n, c, L, R, decode, encode, fits, round, valid, runs, w, h, items, r,
+    found(L, R, normal, valid, runs, w, h, items, r, a, n, c),
     q => normalize(L, R, fits, valid, runs, w, h, items, r, norm, norm_fits, keep_valid,
-      +l => +n => ok => x => keep_runs(r, l, n, ok, x), keep_w, keep_h, keep_items, a, c, forget(L, R, normal, valid, runs, w, h, items, r, a, c, q)),
+      +l => +m => ok => x => keep_runs(r, l, m, ok, x), keep_w, keep_h, keep_items, a, n, c,
+      forget(L, R, normal, valid, runs, w, h, items, r, a, n, c, q)),
     q => normalize(L, R, normal, valid, runs, w, h, items, r, norm, is_normal, keep_valid,
-      +l => +n => ok => x => keep_runs(r, l, n, ok, x), keep_w, keep_h, keep_items, a, c, q),
+      +l => +m => ok => x => keep_runs(r, l, m, ok, x), keep_w, keep_h, keep_items, a, n, c, q),
     answer)
 
 # Any valid layout with a positive area is a seed, normalized or not.
@@ -520,16 +528,17 @@ law seed:
   for keep_h: @l:L -> {valid(l) == True{} : Bool} -> {h(norm(l)) == h(l) : Nat}
   for keep_items: @l:L -> {valid(l) == True{} : Bool} -> {items(norm(l)) == items(l) : Nat}
   for -area: Nat
+  for count: Nat
   for -cost: Nat
   for positive: {Nat.is_lt(0n, area) == True{} : Bool}
-  for start: possible(L, R, valid, runs, w, h, items, r, area, cost)
-  bytes(L, R, decode, valid, runs, w, h, items, r, area, cost)
+  for start: possible(L, R, valid, runs, w, h, items, r, area, count, cost)
+  bytes(L, R, decode, valid, runs, w, h, items, r, area, count, cost)
 
 def seed(L, R, r, decode, encode, fits, round, valid, runs, w, h, items, norm, norm_fits,
-  keep_valid, keep_runs, keep_w, keep_h, keep_items, area, cost, positive, start):
-  to_bytes(L, R, decode, encode, fits, round, valid, runs, w, h, items, r, area, cost, positive,
+  keep_valid, keep_runs, keep_w, keep_h, keep_items, area, count, cost, positive, start):
+  to_bytes(L, R, decode, encode, fits, round, valid, runs, w, h, items, r, area, count, cost, positive,
     normalize(L, R, fits, valid, runs, w, h, items, r, norm, norm_fits, keep_valid, keep_runs,
-      keep_w, keep_h, keep_items, area, cost, start))
+      keep_w, keep_h, keep_items, area, count, cost, start))
 
 # Assembly
 # --------
@@ -561,13 +570,14 @@ law generate:
   for ~price: Nat
   for ~per_tile: @l:L -> {valid(l) == True{} : Bool} ->
     {Nat.is_le(items(l), Nat.mul(price, Nat.mul(w(l), h(l)))) == True{} : Bool}
-  for ~search: @r:R -> @a:Nat -> @c:Nat ->
-    G.decide(found(L, R, normal, valid, runs, w, h, items, r, a, c))
+  for ~search: @r:R -> @a:Nat -> @n:Nat -> @c:Nat ->
+    G.decide(found(L, R, normal, valid, runs, w, h, items, r, a, n, c))
   for +r: R
   for +area: Nat
+  for +count: Nat
   for +cost: Nat
   for positive: {Nat.is_lt(0n, area) == True{} : Bool}
-  for start: possible(L, R, valid, runs, w, h, items, r, area, cost)
+  for start: possible(L, R, valid, runs, w, h, items, r, area, count, cost)
   Opt.result(R, r, x => placed(L, decode, valid, x),
     r => x => n => serves(L, R, decode, runs, r, x, n),
     x => tally(L, decode, w, 0n, x), x => tally(L, decode, h, 0n, x),
@@ -575,20 +585,21 @@ law generate:
 
 def generate(L, R, decode, encode, fits, round, valid, runs, w, h, items, norm, normal,
   is_normal, norm_fits, keep_valid, keep_runs, keep_w, keep_h, keep_items, price, per_tile, search,
-  r, area, cost, positive, start):
-  Laws.generate(~R, ~(r => a => c => bytes(L, R, decode, valid, runs, w, h, items, r, a, c)),
-    ~(+r => +a => +c => decide_normal(~L, ~R, ~decode, ~encode, ~fits, ~round, ~valid, ~runs, ~w, ~h,
-      ~items, ~norm, ~normal, ~is_normal, ~norm_fits, ~keep_valid, ~keep_runs, ~keep_w, ~keep_h,
-      ~keep_items, r, a, c, search(r, a, c))),
+  r, area, count, cost, positive, start):
+  Laws.generate(~R, ~(r => a => n => c => bytes(L, R, decode, valid, runs, w, h, items, r, a, n, c)),
+    ~(+r => +a => +n => +c => decide_normal(~L, ~R, ~decode, ~encode, ~fits, ~round, ~valid, ~runs,
+      ~w, ~h, ~items, ~norm, ~normal, ~is_normal, ~norm_fits, ~keep_valid, ~keep_runs, ~keep_w,
+      ~keep_h, ~keep_items, r, a, n, c, search(r, a, n, c))),
     r, x => placed(L, decode, valid, x), r => x => n => serves(L, R, decode, runs, r, x, n),
     x => tally(L, decode, w, 0n, x), x => tally(L, decode, h, 0n, x),
-    x => tally(L, decode, items, 0n, x), {==}, area, cost,
+    x => tally(L, decode, items, 0n, x), {==}, area, count, cost,
     seed(L, R, r, decode, encode, fits, round, valid, runs, w, h, items, norm, norm_fits,
-      keep_valid, +l => +n => ok => x => keep_runs(r, l, n, ok, x), keep_w, keep_h, keep_items, area, cost, positive, start),
+      keep_valid, +l => +n => ok => x => keep_runs(r, l, n, ok, x), keep_w, keep_h, keep_items,
+      area, count, cost, positive, start),
     Ceiling.caps(~(x => placed(L, decode, valid, x)), ~(x => tally(L, decode, w, 0n, x)),
       ~(x => tally(L, decode, h, 0n, x)), ~(x => tally(L, decode, items, 0n, x)), ~price,
       ~priced(L, decode, valid, w, h, items, price, per_tile),
-      R, r, r => x => n => serves(L, R, decode, runs, r, x, n), area, 0n))
+      R, r, r => x => n => serves(L, R, decode, runs, r, x, n), area, count))
 
 # The BendTT kernel only rechecks a template with hypotheses like `round`
 # once something instantiates it. This is the smallest instance: no layout
@@ -620,13 +631,14 @@ def none_round(l: Unit, fit: {True{} == True{} : Bool}) ->
     case Unit{}:
       {==}
 
-def none_search(-r: Unit, -a: Nat, -c: Nat, e: found(Unit, Unit, none_yes, none_valid, none_runs,
-  none_size, none_size, none_size, r, a, c)) -> Empty:
-  (l, in, n, pos, ok, rest) = e
+def none_search(-r: Unit, -a: Nat, -n: Nat, -c: Nat, e: found(Unit, Unit, none_yes, none_valid,
+  none_runs, none_size, none_size, none_size, r, a, n, c)) -> Empty:
+  (l, in, pos, ok, rest) = e
   A.false_true(ok)
 
-def none(+area: Nat, +cost: Nat, positive: {Nat.is_lt(0n, area) == True{} : Bool},
-  start: possible(Unit, Unit, none_valid, none_runs, none_size, none_size, none_size, Unit{}, area, cost)) ->
+def none(+area: Nat, +count: Nat, +cost: Nat, positive: {Nat.is_lt(0n, area) == True{} : Bool},
+  start: possible(Unit, Unit, none_valid, none_runs, none_size, none_size, none_size, Unit{},
+    area, count, cost)) ->
     Opt.result(Unit, Unit{}, x => placed(Unit, none_decode, none_valid, x),
       r => x => n => serves(Unit, Unit, none_decode, none_runs, r, x, n),
       x => tally(Unit, none_decode, none_size, 0n, x), x => tally(Unit, none_decode, none_size, 0n, x),
@@ -635,4 +647,5 @@ def none(+area: Nat, +cost: Nat, positive: {Nat.is_lt(0n, area) == True{} : Bool
     ~none_runs, ~none_size, ~none_size, ~none_size, ~none_norm, ~none_yes, ~(l => ok => {==}),
     ~(l => ok => {==}), ~(l => ok => ok), ~(r => l => n => ok => works => works), ~(l => ok => {==}),
     ~(l => ok => {==}), ~(l => ok => {==}), ~0n, ~(l => ok => {==}),
-    ~(r => a => c => Inr{e => none_search(r, a, c, e)}), Unit{}, area, cost, positive, start)
+    ~(r => a => n => c => Inr{e => none_search(r, a, n, c, e)}), Unit{}, area, count, cost,
+    positive, start)
