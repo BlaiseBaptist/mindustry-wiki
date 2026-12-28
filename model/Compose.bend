@@ -2006,8 +2006,8 @@ def Paired(feeds: +List<P.Feed>, levels: +List<Nat>) -> Data:
 
 def pour_app(qa: +List<P.Feed>, -qb: +List<P.Feed>, la: +List<Nat>, -lb: +List<Nat>, -acc: P.Pour,
   paired: Paired(qa, la)) ->
-    {P.pour(List.append(&2, P.Feed, qa, qb), List.append(&2, Nat, la, lb), acc) ==
-      P.pour(qb, lb, P.pour(qa, la, acc)) : P.Pour}:
+    {P.pour(qb, lb, P.pour(qa, la, acc)) ==
+      P.pour(List.append(&2, P.Feed, qa, qb), List.append(&2, Nat, la, lb), acc) : P.Pour}:
   match qa la:
     case Nil{} Nil{}:
       {==}
@@ -2388,3 +2388,284 @@ def closed(rw: M.Work, ra: M.Work, rb: M.Work, +n: Nat, +qa: +List<P.Feed>, +qb:
           sil_join((fa || fb) || (l || (x || Bool.not(P.pure_all(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), c)))),
             fa || (l1 || (x1 || Bool.not(P.pure_all(qa, c1)))), fb || (l2 || (x2 || Bool.not(P.pure_all(qb, c2)))),
             s, s1, s2, ef, es))))
+
+# ---- A whole tick ----
+
+# The work a tick starts from.
+def start(cells: +List<M.Cell>, order: +List<Nat>) -> M.Work:
+  M.Work{cells, Nil{}, order, 0n, False{}, False{}}
+
+def pour0(w: M.Work) -> P.Pour:
+  P.Pour{Nil{}, 0n, 0n, w}
+
+# A group alone with queue t; the first group before cells cb in the whole.
+def fal(t: +List<Nat>) -> Frame:
+  Frame{Alone{}, Nil{}, t, 0n, False{}, False{}}
+
+def fwa(cb: +List<M.Cell>, o: +List<Nat>) -> Frame:
+  Frame{Before{cb}, Nil{}, o, 0n, False{}, False{}}
+
+def levels_of(p: P.Pour) -> +List<Nat>:
+  match p:
+    case P.Pour{levels, coal, sand, w}:
+      levels
+
+def coal_of(p: P.Pour) -> Nat:
+  match p:
+    case P.Pour{levels, coal, sand, w}:
+      coal
+
+def sand_of(p: P.Pour) -> Nat:
+  match p:
+    case P.Pour{levels, coal, sand, w}:
+      sand
+
+# The second group in the whole, after the first was fed (pA: fed alone on a probe).
+def fwb(+n: Nat, o: +List<Nat>, pA: P.Pour) -> Frame:
+  match pA:
+    case P.Pour{lva, coa, saa, M.Work{ca, da, ta, sa, xa, la}}:
+      Frame{After{n, ca}, Nil{}, glue(0n, ta, o), Nat.add(sa, 0n), xa || False{}, False{}}
+
+# The whole after feeding, from the two groups fed alone on probes.
+def wpour(+n: Nat, o: +List<Nat>, +pA: P.Pour, pB: P.Pour) -> P.Pour:
+  embed_pour(fwb(n, o, pA), levels_of(pA), Nat.add(coal_of(pA), 0n), Nat.add(sand_of(pA), 0n), pB)
+
+def yard1(+n: Nat, o: +List<Nat>, pA: P.Pour, pB: P.Pour) -> Yard:
+  match pA pB:
+    case P.Pour{lva, coa, saa, M.Work{ca, da, ta, sa, xa, la}} P.Pour{lvb, cob, sab, M.Work{cb, db, tb, sb, xb, lb}}:
+      Yard{ca, cb, Nil{}, glue(n, tb, glue(0n, ta, o)), Nat.add(sa, 0n), Nat.add(sb, 0n), xa || False{}, xb || False{}}
+
+def pour_low(+feeds: +List<P.Feed>, +f: Frame, +fit: Fit(side_of(f)), z: {base(f) == 0n : Nat},
+  +levels: +List<Nat>, +acc: P.Pour, +lv: +List<Nat>, +c0: Nat, +s0: Nat, +n: Nat, ported: Ported(n, feeds),
+  +ok: M.Held(n, 0n, M.tank(n), P.work_of(acc))) ->
+    {embed_pour(f, lv, c0, s0, P.pour(feeds, levels, acc)) ==
+      P.pour(feeds, levels, embed_pour(f, lv, c0, s0, acc)) : P.Pour}:
+  %lift_feeds_zero(feeds) :
+    {embed_pour(f, lv, c0, s0, P.pour(feeds, levels, acc)) ==
+      P.pour(_, levels, embed_pour(f, lv, c0, s0, acc)) : P.Pour}
+  %z : {embed_pour(f, lv, c0, s0, P.pour(feeds, levels, acc)) ==
+    P.pour(lift_feeds(_, feeds), levels, embed_pour(f, lv, c0, s0, acc)) : P.Pour}
+  pour_in(feeds, f, fit, levels, acc, lv, c0, s0, n, ported, ok)
+
+def pour_held(feeds: +List<P.Feed>, +levels: +List<Nat>, +acc: P.Pour, +n: Nat,
+  +ok: M.Held(n, 0n, M.tank(n), P.work_of(acc))) -> M.Held(n, 0n, M.tank(n), P.work_of(P.pour(feeds, levels, acc))):
+  match feeds:
+    case Nil{}:
+      ok
+    case Con{+g, rest}:
+      pour_held(rest, P.tail0(levels), P.absorb(P.fill(g, P.head0(levels), P.work_of(acc)), acc, P.item_of(g)), n,
+        absorb_held(P.fill(g, P.head0(levels), P.work_of(acc)), acc, P.item_of(g), n, P.most(g),
+          P.fill_ok(g, P.head0(levels), P.work_of(acc), n, ok)))
+
+def probe_tank(+n: Nat, +a: +List<M.Cell>, +good: M.Good(n, a)) -> M.Held(n, 0n, M.tank(n), probe(a)):
+  M.refuel(n, 0n, M.triple(Nat.add(M.naps(a), 0n)), probe(a), probe_held(n, a, good))
+
+def held_queue(-n: Nat, -k: Nat, -m: Nat, w: M.Work, ok: M.Held(n, k, m, w)) -> M.Listed(n, queue_of(w)):
+  match w:
+    case M.Work{cells, done, todo, sold, wrong, lost}:
+      (good, r1) = ok
+      (ld, r2) = r1
+      (lt, r3) = r2
+      lt
+
+def app_nil(xs: +List<Nat>) -> {List.append(&2, Nat, xs, Nil{}) == xs : +List<Nat>}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      Equal.cong(+List<Nat>, +List<Nat>, x => h <> x, List.append(&2, Nat, t, Nil{}), t, app_nil(t))
+
+def whole_b(pA: P.Pour, +n: Nat, +nb: Nat, +o: +List<Nat>, +cb: +List<M.Cell>, +qb: +List<P.Feed>, +lb: +List<Nat>,
+  ported: Ported(nb, qb), good: M.Good(nb, cb),
+  fit: {List.length(&2, M.Cell, M.cells_of(P.work_of(pA))) == n : Nat}) ->
+    {wpour(n, o, pA, P.pour(qb, lb, pour0(probe(cb)))) ==
+      P.pour(lift_feeds(n, qb), lb, embed_pour(fwa(cb, o), Nil{}, 0n, 0n, pA)) : P.Pour}:
+  match pA:
+    case P.Pour{+lva, +coa, +saa, M.Work{+ca, da, +ta, +sa, +xa, la}}:
+      %app_nil(lva) :
+        {wpour(n, o, P.Pour{lva, coa, saa, M.Work{ca, da, ta, sa, xa, la}}, P.pour(qb, lb, pour0(probe(cb)))) ==
+          P.pour(lift_feeds(n, qb), lb, P.Pour{_, Nat.add(coa, 0n), Nat.add(saa, 0n),
+            M.Work{List.append(&2, M.Cell, ca, cb), Nil{}, glue(0n, ta, o), Nat.add(sa, 0n), xa || False{}, False{}}}) :
+          P.Pour}
+      %pour_in(qb, fwb(n, o, P.Pour{lva, coa, saa, M.Work{ca, da, ta, sa, xa, la}}), fit, lb, pour0(probe(cb)), lva, Nat.add(coa, 0n), Nat.add(saa, 0n), nb, ported,
+          probe_tank(nb, cb, good)) :
+        {wpour(n, o, P.Pour{lva, coa, saa, M.Work{ca, da, ta, sa, xa, la}}, P.pour(qb, lb, pour0(probe(cb)))) == _ : P.Pour}
+      {==}
+
+def yard_w(pA: P.Pour, pB: P.Pour, +n: Nat, +o: +List<Nat>) ->
+    {whole(yard1(n, o, pA, pB)) == P.work_of(wpour(n, o, pA, pB)) : M.Work}:
+  match pA pB:
+    case P.Pour{+lva, +coa, +saa, M.Work{+ca, da, +ta, +sa, +xa, la}} P.Pour{+lvb, +cob, +sab, M.Work{+cb, db, +tb, +sb, +xb, lb}}:
+      work_eq(List.append(&2, M.Cell, ca, cb), List.append(&2, M.Cell, ca, cb), Nil{}, Nil{}, glue(n, tb, glue(0n, ta, o)), glue(n, tb, glue(0n, ta, o)),
+        Nat.add(Nat.add(sa, 0n), Nat.add(sb, 0n)), Nat.add(sb, Nat.add(sa, 0n)),
+        (xa || False{}) || (xb || False{}), xb || (xa || False{}), False{}, {==}, {==}, {==},
+        Equal.sym(Nat, Nat.add(sb, Nat.add(sa, 0n)), Nat.add(Nat.add(sa, 0n), Nat.add(sb, 0n)),
+          swap_add(sb, Nat.add(sa, 0n))),
+        Equal.sym(Bool, xb || (xa || False{}), (xa || False{}) || (xb || False{}), swap_or(xb, xa || False{})))
+
+def yard_a(pA: P.Pour, pB: P.Pour, +n: Nat, +o: +List<Nat>, listed: M.Listed(n, queue_of(P.work_of(pA)))) ->
+    {low(n, yard1(n, o, pA, pB)) == P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA)) : M.Work}:
+  match pA pB:
+    case P.Pour{+lva, +coa, +saa, M.Work{+ca, da, +ta, +sa, +xa, la}} P.Pour{+lvb, +cob, +sab, M.Work{+cb, db, +tb, +sb, +xb, lb}}:
+      lists_eq(ca, Nil{}, Nil{}, below(n, glue(n, tb, glue(0n, ta, o))), glue(0n, ta, below(n, o)), Nat.add(sa, 0n), xa || False{}, False{},
+        {==},
+        Equal.trans(+List<Nat>, below(n, glue(n, tb, glue(0n, ta, o))), below(n, glue(0n, ta, o)), glue(0n, ta, below(n, o)), below_glue_high(n, tb, glue(0n, ta, o)),
+          below_glue_low(n, ta, o, listed)))
+
+def yard_b(pA: P.Pour, pB: P.Pour, +n: Nat, +o: +List<Nat>, listed: M.Listed(n, queue_of(P.work_of(pA)))) ->
+    {high(n, yard1(n, o, pA, pB)) == P.work_of(embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB)) : M.Work}:
+  match pA pB:
+    case P.Pour{+lva, +coa, +saa, M.Work{+ca, da, +ta, +sa, +xa, la}} P.Pour{+lvb, +cob, +sab, M.Work{+cb, db, +tb, +sb, +xb, lb}}:
+      lists_eq(cb, Nil{}, Nil{}, above(n, glue(n, tb, glue(0n, ta, o))), glue(0n, tb, above(n, o)), Nat.add(sb, 0n), xb || False{}, False{},
+        {==},
+        Equal.trans(+List<Nat>, above(n, glue(n, tb, glue(0n, ta, o))), glue(0n, tb, above(n, glue(0n, ta, o))), glue(0n, tb, above(n, o)),
+          above_glue_high(n, tb, glue(0n, ta, o)),
+          Equal.cong(+List<Nat>, +List<Nat>, x => glue(0n, tb, x), above(n, glue(0n, ta, o)), above(n, o),
+            above_glue_low(n, ta, o, listed))))
+
+# The bounds a tick starts within: Ports.Steady's first three.
+def Fresh(+n: Nat, +cells: +List<M.Cell>, +order: +List<Nat>) -> Data:
+  M.Both(M.Good(n, cells), M.Both(M.Listed(n, order), I.covers(Nat.add(M.naps(cells), M.len(order)), n)))
+
+def fresh_good(-n: Nat, -cells: +List<M.Cell>, -order: +List<Nat>, ok: Fresh(n, cells, order)) -> M.Good(n, cells):
+  (good, rest) = ok
+  good
+
+def start_held(+n: Nat, +cells: +List<M.Cell>, +order: +List<Nat>, ok: Fresh(n, cells, order)) ->
+    M.Held(n, 0n, M.tank(n), start(cells, order)):
+  (good, r1) = ok
+  (l, room) = r1
+  M.refuel(n, 0n, Nat.add(M.len(order), M.triple(M.pending(cells, order))), start(cells, order),
+    (good, (Unit{}, (l, (room, (Rep.le_refl(Nat.add(M.len(order), M.triple(M.pending(cells, order)))), {==}))))))
+
+def fed_a(+q: +List<P.Feed>, +l: +List<Nat>, +c: +List<M.Cell>, +o: +List<Nat>, +n: Nat, ported: Ported(n, q),
+  +good: M.Good(n, c)) ->
+    {embed_pour(fal(o), Nil{}, 0n, 0n, P.pour(q, l, pour0(probe(c)))) == P.pour(q, l, pour0(start(c, o))) : P.Pour}:
+  pour_low(q, fal(o), Unit{}, {==}, l, pour0(probe(c)), Nil{}, 0n, 0n, n, ported, probe_tank(n, c, good))
+
+def fed_len(+q: +List<P.Feed>, +l: +List<Nat>, +c: +List<M.Cell>, +n: Nat, +good: M.Good(n, c)) ->
+    {List.length(&2, M.Cell, M.cells_of(P.work_of(P.pour(q, l, pour0(probe(c)))))) == n : Nat}:
+  good_len(n, M.cells_of(P.work_of(P.pour(q, l, pour0(probe(c))))),
+    held_good(n, 0n, M.tank(n), P.work_of(P.pour(q, l, pour0(probe(c)))),
+      pour_held(q, l, pour0(probe(c)), n, probe_tank(n, c, good))))
+
+def fed_listed(+q: +List<P.Feed>, +l: +List<Nat>, +c: +List<M.Cell>, +n: Nat, +good: M.Good(n, c)) ->
+    M.Listed(n, queue_of(P.work_of(P.pour(q, l, pour0(probe(c)))))):
+  held_queue(n, 0n, M.tank(n), P.work_of(P.pour(q, l, pour0(probe(c)))),
+    pour_held(q, l, pour0(probe(c)), n, probe_tank(n, c, good)))
+
+# Feeding the whole is feeding the first group, then the second after it.
+def fed_w(+qa: +List<P.Feed>, +qb: +List<P.Feed>, +la: +List<Nat>, +lb: +List<Nat>, +ca: +List<M.Cell>,
+  +cb: +List<M.Cell>, +o: +List<Nat>, +n: Nat, +nb: Nat, paired: Paired(qa, la), pta: Ported(n, qa),
+  ptb: Ported(nb, qb), +ga: M.Good(n, ca), +gb: M.Good(nb, cb)) ->
+    {wpour(n, o, P.pour(qa, la, pour0(probe(ca))), P.pour(qb, lb, pour0(probe(cb)))) ==
+      P.pour(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), List.append(&2, Nat, la, lb), pour0(start(List.append(&2, M.Cell, ca, cb), o))) : P.Pour}:
+  %pour_app(qa, lift_feeds(n, qb), la, lb, pour0(start(List.append(&2, M.Cell, ca, cb), o)), paired) :
+    {wpour(n, o, P.pour(qa, la, pour0(probe(ca))), P.pour(qb, lb, pour0(probe(cb)))) == _ : P.Pour}
+  %pour_low(qa, fwa(cb, o), Unit{}, {==}, la, pour0(probe(ca)), Nil{}, 0n, 0n, n, pta, probe_tank(n, ca, ga)) :
+    {wpour(n, o, P.pour(qa, la, pour0(probe(ca))), P.pour(qb, lb, pour0(probe(cb)))) ==
+      P.pour(lift_feeds(n, qb), lb, _) : P.Pour}
+  whole_b(P.pour(qa, la, pour0(probe(ca))), n, nb, o, cb, qb, lb, ptb, gb, fed_len(qa, la, ca, n, ga))
+
+# The three loops of a tick, from the works left by feeding.
+def split3(+pA: P.Pour, +pB: P.Pour, +n: Nat, +nb: Nat, +o: +List<Nat>, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +fw: Nat, +fa: Nat,
+  +fb: Nat, +len: {List.length(&2, M.Part, pa) == n : Nat}, +ca: Closed(n, pa), +cb: Closed(nb, pb),
+  hw: M.Held(Nat.add(n, nb), 0n, fw, P.work_of(wpour(n, o, pA, pB))), ha: M.Held(n, 0n, fa, P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA))),
+  hb: M.Held(nb, 0n, fb, P.work_of(embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB))), calm: Calm(fw, n, join_parts(pa, pb), fire, P.work_of(wpour(n, o, pA, pB))),
+  +listed: M.Listed(n, queue_of(P.work_of(pA)))) ->
+    Split(n, M.run(fw, join_parts(pa, pb), fire, P.work_of(wpour(n, o, pA, pB))), M.run(fa, pa, fire, P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA))),
+      M.run(fb, pb, fire, P.work_of(embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB)))):
+  %yard_w(pA, pB, n, o) :
+    Split(n, M.run(fw, join_parts(pa, pb), fire, _), M.run(fa, pa, fire, P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA))), M.run(fb, pb, fire, P.work_of(embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB))))
+  %yard_a(pA, pB, n, o, listed) :
+    Split(n, M.run(fw, join_parts(pa, pb), fire, whole(yard1(n, o, pA, pB))), M.run(fa, pa, fire, _), M.run(fb, pb, fire, P.work_of(embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB))))
+  %yard_b(pA, pB, n, o, listed) :
+    Split(n, M.run(fw, join_parts(pa, pb), fire, whole(yard1(n, o, pA, pB))), M.run(fa, pa, fire, low(n, yard1(n, o, pA, pB))), M.run(fb, pb, fire, _))
+  sim(fw, yard1(n, o, pA, pB), fa, fb, pa, pb, fire, n, nb, len, ca, cb,
+    (%Equal.sym(M.Work, whole(yard1(n, o, pA, pB)), P.work_of(wpour(n, o, pA, pB)), yard_w(pA, pB, n, o)) : M.Held(Nat.add(n, nb), 0n, fw, _); hw),
+    (%Equal.sym(M.Work, low(n, yard1(n, o, pA, pB)), P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA)), yard_a(pA, pB, n, o, listed)) : M.Held(n, 0n, fa, _); ha),
+    (%Equal.sym(M.Work, high(n, yard1(n, o, pA, pB)), P.work_of(embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB)), yard_b(pA, pB, n, o, listed)) : M.Held(nb, 0n, fb, _); hb),
+    (%Equal.sym(M.Work, whole(yard1(n, o, pA, pB)), P.work_of(wpour(n, o, pA, pB)), yard_w(pA, pB, n, o)) : Calm(fw, n, join_parts(pa, pb), fire, _); calm))
+
+def tock(pA: P.Pour, pB: P.Pour, +n: Nat, +o: +List<Nat>, +pa: +List<M.Part>, +pb: +List<M.Part>, +qa: +List<P.Feed>, +qb: +List<P.Feed>, +now: Nat,
+  +fa: Bool, +fb: Bool,
+  split: Split(n, M.run(M.tank(List.length(&2, M.Part, join_parts(pa, pb))), join_parts(pa, pb), Nat.is_eq(now, 0n), P.work_of(wpour(n, o, pA, pB))), M.run(M.tank(List.length(&2, M.Part, pa)), pa, Nat.is_eq(now, 0n), P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA))),
+    M.run(M.tank(List.length(&2, M.Part, pb)), pb, Nat.is_eq(now, 0n), P.work_of(embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB)))),
+  ported: Ported(n, qa), good: M.Good(n, M.cells_of(M.run(M.tank(List.length(&2, M.Part, pa)), pa, Nat.is_eq(now, 0n), P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA)))))) ->
+    Tocked(n, P.close(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), P.ran(join_parts(pa, pb), now, wpour(n, o, pA, pB)), now, fa || fb), P.close(qa, P.ran(pa, now, embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA)), now, fa),
+      P.close(qb, P.ran(pb, now, embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB)), now, fb)):
+  match pA pB:
+    case P.Pour{+lva, +coa, +saa, +wA} P.Pour{+lvb, +cob, +sab, +wB}:
+      closed(M.run(M.tank(List.length(&2, M.Part, join_parts(pa, pb))), join_parts(pa, pb), Nat.is_eq(now, 0n), embed(fwb(n, o, P.Pour{lva, coa, saa, wA}), wB)),
+        M.run(M.tank(List.length(&2, M.Part, pa)), pa, Nat.is_eq(now, 0n), embed(fal(below(n, o)), wA)), M.run(M.tank(List.length(&2, M.Part, pb)), pb, Nat.is_eq(now, 0n), embed(fal(above(n, o)), wB)), n, qa, qb,
+        lva, lvb, Nat.add(coa, 0n), cob, Nat.add(saa, 0n), sab, now, fa, fb, split, ported, good)
+
+# A tick from any three pours equal to the normal forms.
+def tick_by(+pA: P.Pour, +pB: P.Pour, +pw: P.Pour, +p1: P.Pour, +p2: P.Pour, +n: Nat, +nb: Nat, +o: +List<Nat>, +pa: +List<M.Part>, +pb: +List<M.Part>,
+  +qa: +List<P.Feed>, +qb: +List<P.Feed>, +now: Nat, +fa: Bool, +fb: Bool, +ew: {wpour(n, o, pA, pB) == pw : P.Pour},
+  +ea: {embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA) == p1 : P.Pour}, +eb: {embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB) == p2 : P.Pour}, +len: {List.length(&2, M.Part, pa) == n : Nat}, +ca: Closed(n, pa),
+  +cb: Closed(nb, pb), ported: Ported(n, qa), hw: M.Held(Nat.add(n, nb), 0n, M.tank(List.length(&2, M.Part, join_parts(pa, pb))), P.work_of(pw)),
+  +ha: M.Held(n, 0n, M.tank(List.length(&2, M.Part, pa)), P.work_of(p1)), hb: M.Held(nb, 0n, M.tank(List.length(&2, M.Part, pb)), P.work_of(p2)),
+  calm: Calm(M.tank(List.length(&2, M.Part, join_parts(pa, pb))), n, join_parts(pa, pb), Nat.is_eq(now, 0n), P.work_of(pw)), +listed: M.Listed(n, queue_of(P.work_of(pA)))) ->
+    Tocked(n, P.close(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), P.ran(join_parts(pa, pb), now, pw), now, fa || fb), P.close(qa, P.ran(pa, now, p1), now, fa),
+      P.close(qb, P.ran(pb, now, p2), now, fb)):
+  %ew : Tocked(n, P.close(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), P.ran(join_parts(pa, pb), now, _), now, fa || fb), P.close(qa, P.ran(pa, now, p1), now, fa),
+    P.close(qb, P.ran(pb, now, p2), now, fb))
+  %ea : Tocked(n, P.close(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), P.ran(join_parts(pa, pb), now, wpour(n, o, pA, pB)), now, fa || fb), P.close(qa, P.ran(pa, now, _), now, fa),
+    P.close(qb, P.ran(pb, now, p2), now, fb))
+  %eb : Tocked(n, P.close(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), P.ran(join_parts(pa, pb), now, wpour(n, o, pA, pB)), now, fa || fb), P.close(qa, P.ran(pa, now, embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA)), now, fa),
+    P.close(qb, P.ran(pb, now, _), now, fb))
+  +ha1 = {(%Equal.sym(P.Pour, embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA), p1, ea) : M.Held(n, 0n, M.tank(List.length(&2, M.Part, pa)), P.work_of(_)); ha) : M.Held(n, 0n, M.tank(List.length(&2, M.Part, pa)), P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA)))}
+  tock(pA, pB, n, o, pa, pb, qa, qb, now, fa, fb,
+    split3(pA, pB, n, nb, o, pa, pb, Nat.is_eq(now, 0n), M.tank(List.length(&2, M.Part, join_parts(pa, pb))), M.tank(List.length(&2, M.Part, pa)), M.tank(List.length(&2, M.Part, pb)), len, ca, cb,
+      (%Equal.sym(P.Pour, wpour(n, o, pA, pB), pw, ew) : M.Held(Nat.add(n, nb), 0n, M.tank(List.length(&2, M.Part, join_parts(pa, pb))), P.work_of(_)); hw), ha1,
+      (%Equal.sym(P.Pour, embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB), p2, eb) : M.Held(nb, 0n, M.tank(List.length(&2, M.Part, pb)), P.work_of(_)); hb),
+      (%Equal.sym(P.Pour, wpour(n, o, pA, pB), pw, ew) : Calm(M.tank(List.length(&2, M.Part, join_parts(pa, pb))), n, join_parts(pa, pb), Nat.is_eq(now, 0n), P.work_of(_)); calm), listed),
+    ported,
+    held_good(n, 0n, M.tank(n), M.run(M.tank(List.length(&2, M.Part, pa)), pa, Nat.is_eq(now, 0n), P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA))), M.run_ok(M.tank(List.length(&2, M.Part, pa)), pa, Nat.is_eq(now, 0n), n, P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA)), ha1)))
+
+def len_append(xs: +List<M.Part>, -ys: +List<M.Part>) ->
+    {List.length(&2, M.Part, List.append(&2, M.Part, xs, ys)) ==
+      Nat.add(List.length(&2, M.Part, xs), List.length(&2, M.Part, ys)) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      A.succ_cong(List.length(&2, M.Part, List.append(&2, M.Part, t, ys)),
+        Nat.add(List.length(&2, M.Part, t), List.length(&2, M.Part, ys)), len_append(t, ys))
+
+def len_lift(-k: Nat, ps: +List<M.Part>) ->
+    {List.length(&2, M.Part, lift_parts(k, ps)) == List.length(&2, M.Part, ps) : Nat}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      A.succ_cong(List.length(&2, M.Part, lift_parts(k, t)), List.length(&2, M.Part, t), len_lift(k, t))
+
+def join_len(+pa: +List<M.Part>, +pb: +List<M.Part>) -> {List.length(&2, M.Part, join_parts(pa, pb)) == Nat.add(List.length(&2, M.Part, pa), List.length(&2, M.Part, pb)) : Nat}:
+  %len_lift(List.length(&2, M.Part, pa), pb) : {List.length(&2, M.Part, join_parts(pa, pb)) == Nat.add(List.length(&2, M.Part, pa), _) : Nat}
+  len_append(pa, lift_parts(List.length(&2, M.Part, pa), pb))
+
+# One tick of two groups laid side by side, in components.
+def tick_core(+pa: +List<M.Part>, +pb: +List<M.Part>, +qa: +List<P.Feed>, +qb: +List<P.Feed>, +ca: +List<M.Cell>, +cb: +List<M.Cell>,
+  +o: +List<Nat>, +la: +List<Nat>, +lb: +List<Nat>, +k: Nat, +fa: Bool, +fb: Bool, +sa: Closed(List.length(&2, M.Part, pa), pa),
+  +sb: Closed(List.length(&2, M.Part, pb), pb), +pta: Ported(List.length(&2, M.Part, pa), qa), +ptb: Ported(List.length(&2, M.Part, pb), qb), paired: Paired(qa, la),
+  rw: Fresh(List.length(&2, M.Part, join_parts(pa, pb)), List.append(&2, M.Cell, ca, cb), o), +ra: Fresh(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o)),
+  +rb: Fresh(List.length(&2, M.Part, pb), cb, above(List.length(&2, M.Part, pa), o)),
+  calm: Calm(M.tank(List.length(&2, M.Part, join_parts(pa, pb))), List.length(&2, M.Part, pa), join_parts(pa, pb), Nat.is_eq(M.later(k), 0n), P.work_of(P.pour(List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb)), List.append(&2, Nat, la, lb), pour0(start(List.append(&2, M.Cell, ca, cb), o)))))) ->
+    Tocked(List.length(&2, M.Part, pa), P.tick(P.Plant{join_parts(pa, pb), List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb))}, P.State{List.append(&2, M.Cell, ca, cb), o, List.append(&2, Nat, la, lb), k, fa || fb}),
+      P.tick(P.Plant{pa, qa}, P.State{ca, below(List.length(&2, M.Part, pa), o), la, k, fa}),
+      P.tick(P.Plant{pb, qb}, P.State{cb, above(List.length(&2, M.Part, pa), o), lb, k, fb})):
+  tick_by(P.pour(qa, la, pour0(probe(ca))), P.pour(qb, lb, pour0(probe(cb))), P.pour(List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb)), List.append(&2, Nat, la, lb), pour0(start(List.append(&2, M.Cell, ca, cb), o))),
+    P.pour(qa, la, pour0(start(ca, below(List.length(&2, M.Part, pa), o)))), P.pour(qb, lb, pour0(start(cb, above(List.length(&2, M.Part, pa), o)))), List.length(&2, M.Part, pa), List.length(&2, M.Part, pb), o, pa, pb,
+    qa, qb, M.later(k), fa, fb,
+    fed_w(qa, qb, la, lb, ca, cb, o, List.length(&2, M.Part, pa), List.length(&2, M.Part, pb), paired, pta, ptb, fresh_good(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o), ra),
+      fresh_good(List.length(&2, M.Part, pb), cb, above(List.length(&2, M.Part, pa), o), rb)),
+    fed_a(qa, la, ca, below(List.length(&2, M.Part, pa), o), List.length(&2, M.Part, pa), pta, fresh_good(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o), ra)),
+    fed_a(qb, lb, cb, above(List.length(&2, M.Part, pa), o), List.length(&2, M.Part, pb), ptb, fresh_good(List.length(&2, M.Part, pb), cb, above(List.length(&2, M.Part, pa), o), rb)), {==}, sa, sb, pta,
+    (%join_len(pa, pb) : M.Held(_, 0n, M.tank(List.length(&2, M.Part, join_parts(pa, pb))), P.work_of(P.pour(List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb)), List.append(&2, Nat, la, lb), pour0(start(List.append(&2, M.Cell, ca, cb), o)))));
+      pour_held(List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb)), List.append(&2, Nat, la, lb), pour0(start(List.append(&2, M.Cell, ca, cb), o)), List.length(&2, M.Part, join_parts(pa, pb)),
+        start_held(List.length(&2, M.Part, join_parts(pa, pb)), List.append(&2, M.Cell, ca, cb), o, rw))),
+    pour_held(qa, la, pour0(start(ca, below(List.length(&2, M.Part, pa), o))), List.length(&2, M.Part, pa), start_held(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o), ra)),
+    pour_held(qb, lb, pour0(start(cb, above(List.length(&2, M.Part, pa), o))), List.length(&2, M.Part, pb), start_held(List.length(&2, M.Part, pb), cb, above(List.length(&2, M.Part, pa), o), rb)), calm,
+    fed_listed(qa, la, ca, List.length(&2, M.Part, pa), fresh_good(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o), ra)))
