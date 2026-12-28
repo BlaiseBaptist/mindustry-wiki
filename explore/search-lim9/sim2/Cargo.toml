@@ -1,0 +1,21 @@
+[package]
+name = "sim2"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Tick simulator for prints of every Serpulo distribution block, compared with Mindustry v160.9"
+
+[lib]
+name = "sim2"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sim2"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+
+[workspace]

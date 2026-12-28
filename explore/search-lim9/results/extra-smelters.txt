@@ -1,0 +1,5 @@
+2 21 smelters 10 most that touch a mover 2
+2 22 smelters 10 most that touch a mover 4
+4 11 smelters 10 most that touch a mover 6
+2 23 smelters 10 most that touch a mover 6
+2 23 smelters 11 most that touch a mover 2
