@@ -7,12 +7,12 @@
   "width": 10,
   "height": 5,
   "area": 50,
-  "cost": 870,
+  "cost": 868,
   "drawing": [
    "GGP2HHU6II",
    "GGEEHHFFII",
    "3UEEcsFFDD",
-   "AANBBOCCDD",
+   "AANBBZCCDD",
    "AAOBBPCCU6"
   ],
   "ports": [
@@ -113,7 +113,7 @@
    ]
   },
   {
-   "block": "overflow-gate",
+   "block": "sorter",
    "x": 14,
    "y": 10,
    "rot": 0

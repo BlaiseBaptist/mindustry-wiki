@@ -7,7 +7,7 @@
   "width": 7,
   "height": 4,
   "area": 28,
-  "cost": 442,
+  "cost": 440,
   "drawing": [
    "DDP6OEE",
    "DDUCCEE",
@@ -86,7 +86,7 @@
    "rot": 0
   },
   {
-   "block": "titanium-conveyor",
+   "block": "conveyor",
    "x": 9,
    "y": 10,
    "rot": 2

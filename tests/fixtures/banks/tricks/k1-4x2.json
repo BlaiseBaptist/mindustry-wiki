@@ -7,7 +7,7 @@
   "width": 4,
   "height": 2,
   "area": 8,
-  "cost": 73,
+  "cost": 69,
   "drawing": [
    "AA4<",
    "AAvN"
@@ -37,7 +37,7 @@
    "rot": 0
   },
   {
-   "block": "titanium-conveyor",
+   "block": "conveyor",
    "x": 11,
    "y": 9,
    "rot": 3
@@ -62,7 +62,7 @@
    "item": "coal"
   },
   {
-   "block": "titanium-conveyor",
+   "block": "conveyor",
    "x": 12,
    "y": 10,
    "rot": 2

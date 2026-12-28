@@ -7,7 +7,7 @@
   "width": 7,
   "height": 5,
   "area": 35,
-  "cost": 504,
+  "cost": 502,
   "drawing": [
    "EEXP1FF",
    "EEDDVFF",
@@ -116,7 +116,7 @@
    "rot": 0
   },
   {
-   "block": "titanium-conveyor",
+   "block": "conveyor",
    "x": 15,
    "y": 11,
    "rot": 0

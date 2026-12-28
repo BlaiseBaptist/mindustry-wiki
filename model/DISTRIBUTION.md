@@ -221,7 +221,7 @@ trick. It isn't always the smallest print for its k.
 | Mark | Block | Mark | Block |
 | --- | --- | --- | --- |
 | `N` | power node | `.` | empty |
-| `> ^ < v` | titanium conveyor | `]` | armored conveyor facing east |
+| `> ^ < v` | conveyor or titanium conveyor (the JSON says which) | `]` | armored conveyor facing east |
 | `1 2 3` | sorter: coal, sand, silicon | `4 5 6` | inverted sorter: coal, sand, silicon |
 | `Z` | sorter with no item (all turn) | `W` | inverted sorter with no item (all go straight) |
 | `O` | overflow gate | `V` | underflow gate |
@@ -449,29 +449,29 @@ have run. JSON: `k<k>-<w>x<h>.json`.
 
 | k | Best | Tiles | Cost | Floor 4k + 4 | Tricks (2.x) |
 | ---: | --- | ---: | ---: | ---: | --- |
-| 1 | 4x2 | 8 | 73 | 8 | 1 |
-| 2 | 6x2 | 12 | 129 | 12 | 1 |
-| 3 | 6x3 | 18 | 192 | 16 | 1 (gates) |
+| 1 | 4x2 | 8 | 69 | 8 | 1 |
+| 2 | 6x2 | 12 | 127 | 12 | 1 |
+| 3 | 6x3 | 18 | 187 | 16 | 1 (gates), 4c |
 | 4 | 6x4 | 24 | 335 | 20 | 1, 2, 6 |
-| 5 | 7x4 | 28 | 442 | 24 | 1, 2, 3, 4a, 6 |
-| 6 | 7x5 | 35 | 504 | 28 | 1, 2, 3, 4a, 6 |
+| 5 | 7x4 | 28 | 440 | 24 | 1, 2, 3, 4a, 6 |
+| 6 | 7x5 | 35 | 502 | 28 | 1, 2, 3, 4a, 6 |
 | 7 | 8x5 | 40 | 667 | 32 | 1, 2, 3, 4a, 4b, 6 |
-| 8 | 9x5 | 45 | 804 | 36 | 1, 2, 3, 4a, 6 |
-| 9 | 10x5 | 50 | 870 | 40 | 1, 2, 3, 4a, 6 |
+| 8 | 9x5 | 45 | 802 | 36 | 1, 2, 3, 4a, 6 |
+| 9 | 10x5 | 50 | 868 | 40 | 1, 2, 3, 4a, 6 |
 | 10 | 10x6 | 60 | 999 | 44 | 1, 2, 3, 4a, 6 |
 
 ```
 k = 1        k = 2          k = 3          k = 4          k = 5
-A A 4 <      A A 2 5 B B    N ^ C C W .    D D 6 O < P    D D P 6 O E E
+A A 4 <      A A 2 5 B B    N ^ C C R .    D D 6 O < P    D D P 6 O E E
 A A v N      A A v N B B    A A C C B B    D D C C N v    D D U C C E E
-                            A A V V B B    A A C C B B    < A A C C B B
+                            A A 2 V B B    A A C C B B    < A A C C B B
                                            A A 6 U B B    N A A U 6 B B
 
 k = 6            k = 7              k = 8                k = 9
 E E X P 1 F F    E E . F F i G G    F F U P G G ^ H H    G G P 2 H H U 6 I I
 E E D D V F F    E E N F F U G G    F F E E G G N H H    G G E E H H F F I I
 3 U D D C C >    3 1 U s D D 2 P    R X E E U D D U 3    3 U E E c s F F D D
-A A B B C C N    A A B B D D C C    A A U B B D D C C    A A N B B O C C D D
+A A B B C C N    A A B B D D C C    A A U B B D D C C    A A N B B Z C C D D
 A A B B 6 U .    A A B B 1 V C C    A A s B B 2 P C C    A A O B B P C C U 6
 
 k = 10
