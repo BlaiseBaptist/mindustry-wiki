@@ -1,4 +1,4 @@
-INTERIM: P8 as a block-independent definition (model/Timing.bend). The quick condition for belt prints is not there yet.
+INTERIM: P8 as a block-independent definition and a quick condition that implies it are proved (model/Timing.bend). Not yet shown: that the 4x2 and the 7x2 meet the condition.
 
 `$BEND model/Timing.bend --verdict` printed: ALL PROOFS CHECK
 
@@ -13,4 +13,13 @@ Scouting with a C++ copy of the model (not in the repo, not a proof): under Floa
 task for tests/fixtures/banks/side is reproduced over 72,000 ticks. Followed for ever (until the state repeats), plain
 conveyor passing a smelter at 1.5 coal/s does jam, after 44,739,299 ticks (about 207 hours): 20 minutes cannot show it.
 
-Next: a quick structural condition for belt prints that implies runs8, also with extra supply (P11), and the 4x2 and 7x2 meeting it.
+The quick condition (it replaces the belts-only proof pushed before):
+- `on_time_or_late`: under Float a craft takes 40 ticks, or 41 and is then followed by up to 1,023 crafts of 40.
+- `cover_tireless`: for any machine in which a craft clock is read only to see whether a craft ends. Follow the print
+  from each of a list of states through one craft on time and through one late craft. If all of that is full work and leads
+  back into the list, no smelter ever waits. No belt, gate or sorter is mentioned, so new blocks need no new theorem, only
+  the four small laws (swap, read, again, whole) for the new tick.
+- `ports_swap`, `ports_read`, `ports_again`, `ports_whole`: Ports.bend is such a machine.
+- `quick_runs8(q, d, n, w, c)`: `P.runs`, `within_reach` and the computable `quick(d, w, c)` give `runs8(q, d, n)`.
+
+Next: covers for the 4x2 and the 7x2, then the same laws for model/Blocks.bend.
