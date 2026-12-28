@@ -122,6 +122,8 @@ def holds(c: B.Cell, +item: M.Item) -> Nat:
       Nat.add(parcels(e, item), Nat.add(parcels(n, item), Nat.add(parcels(w, item), parcels(s, item))))
     case B.Stock{sand, coal, silicon, take, turn, buffer, count, had}:
       Nat.add(B.pick3(item, sand, coal, silicon), parcels(buffer, item))
+    case B.Tray{last, count, full, cool, warm, turn}:
+      B.tray_count(last, count, item)
     case o:
       0n
 

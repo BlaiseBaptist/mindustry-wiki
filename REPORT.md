@@ -33,21 +33,22 @@ on nodes of the print. Verdict output seen, each file alone: `$BEND model/Blocks
 ## What is tested (evidence, not proof)
 Reference: explore/sim2 of t3/bend-laws-snapshot at 9ee9d02, exact feed. Tools: explore/fable-flow/fixture.py
 (a fixture as a Bend design; lists totals or what every building holds each tick), fuzz.py, eqgen.py.
-- Running totals of silicon out, coal in, sand in equal at EVERY tick of 2400: the 4x3 with ports on its own
-  blocks and as the fixture has it, 4x2, k2-6x2, k3-6x3, k3-9x2, k4-6x4, k5-7x4, chain2, chain3, chain3-extra;
-  Nominal and Float; neighbours in placement order, reversed and shuffled.
-- What EVERY BUILDING HOLDS equal at every tick: k5-7x4, k6-7x5, k7-8x5, k8-8x6 (1500 ticks, Float); the same
-  with shuffled neighbour orders and random starting counters of the unloaders (15 runs of 2000 ticks, P12).
-- Random sites of sim2's own generator, 25 sites of 600 ticks: equal holdings at every tick. A run over 583
-  more sites and over all 44 bank fixtures (2 timings, 4 orders) was still going at this push.
-Blocks exercised: all but plastanium conveyor and mass driver. One bug found this way and fixed (a node's
-links were stored twice, so it filled its 10 slots early; wrong only from 5 links on a node).
+"Equal" below means: what EVERY BUILDING HOLDS is the same after EVERY tick.
+- All 44 prints of tests/fixtures/banks (the best ones for k = 1..8 among them), 2400 ticks, Nominal and Float,
+  neighbours in placement order, reversed and two shuffles: 352 runs, all equal.
+- Random starting counters of the unloaders with shuffled orders (P12): 15 runs of 2000 ticks, all equal.
+- Random sites of sim2's own generator: 583 without plastanium (1200-1500 ticks, both timings) and 302 with
+  plastanium conveyors (900 ticks, both timings, shuffled orders; items ride the conveyors in 103): all equal.
+Every block but the mass driver is exercised. One bug was found this way and fixed (node links were stored
+twice; wrong only from 5 links on a node). `tests/model/blocks.bend` main keeps 15 of these runs as numbers.
 Computed by `decide` (run, not kernel-checked): the 4x3 repeats from tick 352 with period 40; it runs 3/s,
 not 3.5/s, two copies run 6/s. `loop_at(job(k2_4x3()), 352n, 39n, {==})` passes the plain check (11 s) but
 `--verdict` says "out of fuel"; 40 ticks in one `{==}` pass it. A kernel proof must cut the run into pieces.
-
 ## Gaps and assumptions (every one)
-- Not modelled: plastanium conveyor, mass driver (a print with one faults from tick 0, `placed`).
+- Not modelled: the mass driver (a print with one faults from tick 0, `placed`). Its bolts fly by float
+  trigonometry on absolute positions; sim2 has it, the Bend model does not.
+- Plastanium conveyors: which ones load, carry or unload is a replay of the placements with fuel 64 per block
+  and step; not proved enough (a print that runs out faults). As an inlet one counts as 11/s (my choice).
 - No safety invariant, no codes, so no total `decide`; nothing proved about `runs_always`. P12 is stated only:
   Luck gives every building's neighbour order and the unloaders' starting counters. Counters are kept as
   ranks (only their order matters); a counter that wraps at 2^31 - 1 is left out, as in sim2.

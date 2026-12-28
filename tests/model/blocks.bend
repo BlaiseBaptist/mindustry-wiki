@@ -472,6 +472,73 @@ def k8_8x6() -> B.Design:
     [Game.Link{7n, 9n}]}
 
 
+# A random site of explore/sim2's generator (seed 236) with six plastanium conveyors, three of which
+# carry stacks. The number is what every building holds after 600 ticks there, building k counted k times.
+def tray_site() -> B.Site:
+  B.Site{[
+      B.Tile{B.Plastanium{}, 5n, 3n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Plastanium{}, 5n, 7n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 5n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Plastanium{}, 3n, 4n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Distributor{}, 3n, 5n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Plastanium{}, 5n, 5n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Plastanium{}, 4n, 4n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Plastanium{}, 3n, 3n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Armored{}, 6n, 7n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Armored{}, 2n, 6n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 2n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 6n, 5n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 2n, 4n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 2n, 7n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Void{}, 6n, 6n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 7n, 7n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 1n, 6n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 1n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 7n, 5n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Void{}, 1n, 4n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Void{}, 1n, 7n, Game.East{}, None{}, None{}, []}],
+    [B.Feed{Some{8n}, Game.West{}, 15n, M.Sand{}, R.Rate{1n, 39n}},
+     B.Feed{Some{9n}, Game.East{}, 16n, M.Coal{}, R.Rate{1n, 39n}},
+     B.Feed{Some{10n}, Game.East{}, 17n, M.Sand{}, R.Rate{1n, 19n}},
+     B.Feed{Some{11n}, Game.West{}, 18n, M.Silicon{}, R.Rate{1n, 3n}}],
+    [2n], Nil{}}
+
+def queued(q: +List<B.Parcel>) -> Nat:
+  List.length(&2, B.Parcel, q)
+
+def held(c: B.Cell) -> Nat:
+  match c:
+    case B.Belt{+load, low, nap}:
+      Nat.add(B.belt_count(load, M.Sand{}), Nat.add(B.belt_count(load, M.Coal{}), B.belt_count(load, M.Silicon{})))
+    case B.Smelt{coal, sand, made, progress, turn}:
+      Nat.add(coal, Nat.add(sand, made))
+    case B.Held{+item, from, gate, age, sand, coal, silicon}:
+      Nat.add(B.held_count(item, M.Sand{}), Nat.add(B.held_count(item, M.Coal{}), B.held_count(item, M.Silicon{})))
+    case B.Lanes{seen, e, n, w, s}:
+      Nat.add(queued(e), Nat.add(queued(n), Nat.add(queued(w), queued(s))))
+    case B.Stock{sand, coal, silicon, take, turn, buffer, count, had}:
+      Nat.add(sand, Nat.add(coal, Nat.add(silicon, queued(buffer))))
+    case B.Tray{last, count, full, cool, warm, turn}:
+      count
+    case o:
+      0n
+
+def weigh(cs: +List<B.Cell>, +k: Nat) -> Nat:
+  match cs:
+    case Nil{}:
+      0n
+    case Con{c, rest}:
+      Nat.add(Nat.mul(k, held(c)), weigh(rest, 1n+k))
+
+def weight(x: B.Live) -> Nat:
+  match x:
+    case B.Live{m, B.State{cells, order, levels, clock, warm, fault}}:
+      weigh(cells, 1n)
+
+def tray_run(n: Nat) -> Nat:
+  weight(Rep.run(~B.Live, ~B.step, n,
+    B.Live{B.plant_of(tray_site(), M.Nominal{}, B.no_luck()), B.start(tray_site(), B.no_luck(), False{})}))
+
 def count(n: Nat, t: V.Tally<B.Live>) -> V.Tally<B.Live>:
   V.count(~B.Live, ~B.beat, n, t)
 
@@ -551,6 +618,7 @@ def main() -> IO(Unit):
     expect("7x5 for six smelters, 2400 ticks", 297360704n, totals(2400n, k6_7x5()))
     expect("8x5 for seven smelters, 2400 ticks", 368420838n, totals(2400n, k7_8x5()))
     expect("8x6 for eight smelters, 2400 ticks", 409480937n, totals(2400n, k8_8x6()))
+    expect("plastanium conveyors, 600 ticks", 321n, tray_run(600n))
     expect("4x3 legal for 3/s", 1n, M.ones(B.legal(k2_4x3(), ask(6n, 6n, 12n))))
     expect("4x3, first repeated tick and period", 352040n, period(11n, k2_4x3()))
     expect("4x3 runs 3/s", 1n, answer(11n, ask(6n, 6n, 12n), k2_4x3(), 1n))

@@ -34,6 +34,7 @@ TYPES = [
         ('Stock', ['Nat', 'Nat', 'Nat', 'M.Item', 'Nat', '+List<Parcel>', 'Nat', 'Bool']),
         ('Flips', ['Bool', 'Bool', 'Bool', 'Bool']),
         ('Lift', ['U32', 'M.Item', '+List<Partner>']),
+        ('Tray', ['Maybe<&2, M.Item>', 'Nat', 'Bool', 'Nat', 'Nat', 'Nat']),
         ('Still', []),
     ]),
     ('+List<Cell>', 'cells', 'Cell'),
@@ -44,6 +45,7 @@ TYPES = [
     ('Four', 'four', [('Four', ['Maybe<&2, Nat>'] * 4)]),
     ('Sides', 'sides', [('Sides', ['Bool'] * 4)]),
     ('Valve', 'valve', [('Sort', []), ('Invert', []), ('Over', []), ('Under', [])]),
+    ('Dock', 'dock', [('Hauls', []), ('Loads', []), ('Unloads', [])]),
     ('Part', 'part', [
         ('Track', ['U32', 'Bool', 'Game.Rot', 'Maybe<&2, Nat>', 'Bool']),
         ('Oven', ['Bool', 'U32', 'U32', '+List<Way>']),
@@ -52,6 +54,7 @@ TYPES = [
         ('Span', ['Bool', 'Bool', 'Maybe<&2, Way>', 'Sides', '+List<Way>']),
         ('Gate', ['Valve', 'Maybe<&2, M.Item>', 'Four']),
         ('Lifter', ['Maybe<&2, M.Item>', 'U32', 'U32']),
+        ('Stack', ['Dock', 'Maybe<&2, Nat>', '+List<Way>']),
         ('Sink', []),
         ('Fixed', []),
     ]),

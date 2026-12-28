@@ -137,6 +137,12 @@ type Valve is Data:
   Over{}
   Under{}
 
+# What a plastanium conveyor does: carry stacks on, take items in, or hand them out.
+type Dock is Data:
+  Hauls{}
+  Loads{}
+  Unloads{}
+
 type Part is Data:
   # front is the block it faces; aligned: that is a belt facing the same way.
   Track{speed: U32, armored: Bool, rot: Game.Rot, front: Maybe<&2, Nat>, aligned: Bool}
@@ -149,6 +155,8 @@ type Part is Data:
   Gate{kind: Valve, item: Maybe<&2, M.Item>, near: Four}
   # unit is added each tick; a move costs full.
   Lifter{item: Maybe<&2, M.Item>, unit: U32, full: U32}
+  # Plastanium conveyor. front: the block it points at.
+  Stack{dock: Dock, front: Maybe<&2, Nat>, near: +List<Way>}
   Sink{}
   Fixed{}
 
@@ -170,6 +178,9 @@ type Cell is Data:
   Stock{sand: Nat, coal: Nat, silicon: Nat, take: M.Item, turn: Nat, buffer: +List<Parcel>, count: Nat, had: Bool}
   Flips{e: Bool, n: Bool, w: Bool, s: Bool}
   Lift{timer: U32, last: M.Item, partners: +List<Partner>}
+  # A stack of count items of the kind last. cool: updates until the cooldown is 0; warm: how many
+  # more looks find it above 1 (2 after sending a stack, 1 after getting one, 4/60 less each update).
+  Tray{last: Maybe<&2, M.Item>, count: Nat, full: Bool, cool: Nat, warm: Nat, turn: Nat}
   Still{}
 
 # Who hands an item over: its index, whether it is a conveyor, a sorter or
@@ -396,6 +407,48 @@ def span_take(to: Maybe<&2, Way>, +sand: Nat, +coal: Nat, +silicon: Nat, take: M
   guard(Nat.is_lt(Nat.add(sand, Nat.add(coal, silicon)), 10n) && (link_of(f) || not_ahead(to, dir)),
     stock_add(item, sand, coal, silicon, take, turn, buffer, count, had))
 
+def loads(d: Dock) -> Bool:
+  match d:
+    case Loads{}:
+      True{}
+    case o:
+      False{}
+
+def unloads(d: Dock) -> Bool:
+  match d:
+    case Unloads{}:
+      True{}
+    case o:
+      False{}
+
+def is_item(a: Maybe<&2, M.Item>, item: M.Item) -> Bool:
+  match a:
+    case None{}:
+      False{}
+    case Some{i}:
+      M.same_item(i, item)
+
+def is_place(a: Maybe<&2, Nat>, k: Nat) -> Bool:
+  match a:
+    case None{}:
+      False{}
+    case Some{x}:
+      Nat.is_eq(x, k)
+
+def tray_in(ok: Bool, item: M.Item, count: Nat, cool: Nat, warm: Nat, turn: Nat) -> Maybe<&2, Cell>:
+  match ok:
+    case True{}:
+      Some{Tray{Some{item}, 1n+count, True{}, cool, warm, turn}}
+    case False{}:
+      None{}
+
+# StackConveyor.acceptItem: only a loading one, cooled to 1, with room, holding nothing else, and
+# not from the block it points at.
+def tray_take(dock: Dock, front: Maybe<&2, Nat>, last: Maybe<&2, M.Item>, +count: Nat, cool: Nat, +warm: Nat,
+  turn: Nat, f: From, +item: M.Item) -> Maybe<&2, Cell>:
+  tray_in(loads(dock) && (Nat.is_eq(warm, 0n) && ((Nat.is_eq(count, 0n) || is_item(last, item)) &&
+    (Nat.is_lt(count, 10n) && Bool.not(is_place(front, index_of(f)))))), item, count, cool, warm, turn)
+
 # acceptItem and handleItem of a block that holds items: its cell with the item added.
 def take(part: Maybe<&2, Part>, cell: Maybe<&2, Cell>, +dir: Game.Rot, +f: From, item: M.Item, tock: Bool) ->
     Maybe<&2, Cell>:
@@ -428,6 +481,12 @@ def take(part: Maybe<&2, Part>, cell: Maybe<&2, Cell>, +dir: Game.Rot, +f: From,
       match cell:
         case Some{Stock{sand, coal, silicon, tk, turn, buffer, count, had}}:
           span_take(to, sand, coal, silicon, tk, turn, buffer, count, had, dir, f, item)
+        case o:
+          None{}
+    case Some{Stack{dock, front, near}}:
+      match cell:
+        case Some{Tray{last, count, full, cool, warm, turn}}:
+          tray_take(dock, front, last, count, cool, warm, turn, f, item)
         case o:
           None{}
     case o:
@@ -1245,6 +1304,28 @@ def gives(c: Maybe<&2, Cell>, item: M.Item) -> Bool:
     case o:
       False{}
 
+def count_if(yes: Bool, n: Nat) -> Nat:
+  match yes:
+    case True{}:
+      n
+    case False{}:
+      0n
+
+def tray_count(last: Maybe<&2, M.Item>, count: Nat, item: M.Item) -> Nat:
+  count_if(is_item(last, item), count)
+
+# The same with the block: a plastanium conveyor that does not load can be unloaded too.
+def gives_at(p: Maybe<&2, Part>, c: Maybe<&2, Cell>, +item: M.Item) -> Bool:
+  match p:
+    case Some{Stack{dock, front, near}}:
+      match c:
+        case Some{Tray{last, count, full, cool, warm, turn}}:
+          Bool.not(loads(dock)) && Bool.not(Nat.is_eq(tray_count(last, count, item), 0n))
+        case o:
+          False{}
+    case o:
+      gives(c, item)
+
 def belt_count(l: M.Load, +item: M.Item) -> Nat:
   match l:
     case M.Empty{}:
@@ -1275,6 +1356,8 @@ def load_of(c: Maybe<&2, Cell>, +item: M.Item) -> Nat:
       Nat.mul(30n, held_count(held, item))
     case Some{Stock{sand, coal, silicon, take, turn, buffer, count, had}}:
       Nat.mul(3n, pick3(item, sand, coal, silicon))
+    case Some{Tray{last, count, full, cool, warm, turn}}:
+      Nat.mul(3n, tray_count(last, count, item))
     case o:
       0n
 
@@ -1283,7 +1366,8 @@ def stats(ps: +List<Partner>, +parts: +List<Part>, +cells: +List<Cell>, +me: Nat
     case Nil{}:
       Nil{}
     case Con{Partner{+to, +dir, used}, rest}:
-      Stat{to, dir, used, load_of(List.get(&2, Cell, cells, to), item), gives(List.get(&2, Cell, cells, to), item),
+      Stat{to, dir, used, load_of(List.get(&2, Cell, cells, to), item),
+        gives_at(List.get(&2, Part, parts, to), List.get(&2, Cell, cells, to), item),
         accepts(3n, parts, cells, Some{to}, List.get(&2, Part, parts, to), List.get(&2, Cell, cells, to), dir,
           plain(me), item)} <> stats(rest, parts, cells, me, item)
 
@@ -1469,6 +1553,8 @@ def less_one(c: Maybe<&2, Cell>, item: M.Item) -> Maybe<&2, Cell>:
           Some{Smelt{coal, Nat.sub(sand, 1n), made, progress, turn}}
         case M.Silicon{}:
           Some{Smelt{coal, sand, Nat.sub(made, 1n), progress, turn}}
+    case Some{Tray{last, +count, full, cool, warm, turn}}:
+      Some{Tray{last, Nat.sub(count, 1n), Nat.is_lt(1n, count), cool, warm, turn}}
     case o:
       None{}
 
@@ -1529,6 +1615,89 @@ def lifter(set: Maybe<&2, M.Item>, unit: U32, +full: U32, +timer: U32, last: M.I
   lifting(Nat.is_lt(List.length(&2, Partner, ps), 2n), U32.is_lt(now, full), set, timer, now, full, last, ps, parts,
     t, me, w)
 
+# ---- Plastanium conveyors: StackConveyorBuild.updateTile ----
+
+def tray_offer(last: Maybe<&2, M.Item>) -> Offer:
+  match last:
+    case None{}:
+      Offer{False{}, False{}, False{}, all_sides(), None{}}
+    case Some{i}:
+      only(i, None{})
+
+def tray_done(done: Bool, k: Nat, v: Work, more: Nat -> Work -> Moved) -> Moved:
+  match done:
+    case True{}:
+      Moved{Tray{None{}, 0n, False{}, 0n, 0n, k}, v}
+    case False{}:
+      more(k, v)
+
+def poured(out: Maybe<&2, Sent>, last: Maybe<&2, M.Item>, +count: Nat, turn: Nat, w: Work,
+  more: Nat -> Work -> Moved) -> Moved:
+  match out:
+    case None{}:
+      Moved{Tray{last, count, True{}, 0n, 0n, turn}, w}
+    case Some{Sent{k, item, v}}:
+      tray_done(Nat.is_eq(count, 1n), k, v, more)
+
+# An unloading one hands out item after item, as dump() does, until a round finds no taker.
+def pour_out(fuel: Nat, +last: Maybe<&2, M.Item>, +count: Nat, +turn: Nat, +parts: +List<Part>, +t: Tick, +i: Nat,
+  +near: +List<Way>, +w: Work) -> Moved:
+  match fuel:
+    case 0n:
+      Moved{Tray{last, count, True{}, 0n, 0n, turn}, w}
+    case 1n++p:
+      poured(unload(parts, t, i, near, turn, tray_offer(last), w), last, count, turn, w,
+        k => v => pour_out(p, last, Nat.sub(count, 1n), k, parts, t, i, near, v))
+
+# The whole stack moves to the next plastanium conveyor if that holds none.
+def pass_to(front: Maybe<&2, Nat>, part: Maybe<&2, Part>, cell: Maybe<&2, Cell>, +last: Maybe<&2, M.Item>,
+  +count: Nat, warm: Nat, turn: Nat, w: Work) -> Moved:
+  match front:
+    case None{}:
+      Moved{Tray{last, count, True{}, 0n, warm, turn}, w}
+    case Some{+k}:
+      match part:
+        case Some{Stack{d2, f2, n2}}:
+          match cell:
+            case Some{Tray{l2, c2, full2, cool2, warm2, t2}}:
+              match full2:
+                case True{}:
+                  Moved{Tray{last, count, True{}, 0n, warm, turn}, w}
+                case False{}:
+                  Moved{Tray{last, 0n, False{}, 30n, 15n, turn},
+                    put(k, Tray{last, Nat.add(c2, count), True{}, 16n, 0n, t2}, False{}, w)}
+            case o:
+              Moved{Tray{last, count, True{}, 0n, warm, turn}, w}
+        case o:
+          Moved{Tray{last, count, True{}, 0n, warm, turn}, w}
+
+def pass_on(go: Bool, +front: Maybe<&2, Nat>, last: Maybe<&2, M.Item>, count: Nat, warm: Nat, turn: Nat,
+  +parts: +List<Part>, +w: Work) -> Moved:
+  match go:
+    case False{}:
+      Moved{Tray{last, count, True{}, 0n, warm, turn}, w}
+    case True{}:
+      pass_to(front, part_at(parts, front), cell_at(cells_of(w), front), last, count, warm, turn, w)
+
+def hauling(go: Bool, dock: Dock, front: Maybe<&2, Nat>, near: +List<Way>, last: Maybe<&2, M.Item>, +count: Nat,
+  full: Bool, cool: Nat, warm: Nat, turn: Nat, parts: +List<Part>, t: Tick, i: Nat, w: Work) -> Moved:
+  match go:
+    case False{}:
+      Moved{Tray{last, count, full, cool, warm, turn}, w}
+    case True{}:
+      match dock:
+        case Unloads{}:
+          pour_out(count, last, count, turn, parts, t, i, near, w)
+        case Loads{}:
+          pass_on(Nat.is_lt(9n, count), front, last, count, warm, turn, parts, w)
+        case Hauls{}:
+          pass_on(True{}, front, last, count, warm, turn, parts, w)
+
+# cool and warm are already one update further.
+def haul(dock: Dock, front: Maybe<&2, Nat>, near: +List<Way>, last: Maybe<&2, M.Item>, count: Nat, +full: Bool,
+  +cool: Nat, warm: Nat, turn: Nat, parts: +List<Part>, t: Tick, i: Nat, w: Work) -> Moved:
+  hauling(full && Nat.is_eq(cool, 0n), dock, front, near, last, count, full, cool, warm, turn, parts, t, i, w)
+
 def update(part: Maybe<&2, Part>, c: Cell, +parts: +List<Part>, +t: Tick, +i: Nat, +w: Work) -> Moved:
   match part:
     case Some{Track{speed, armored, rot, +front, aligned}}:
@@ -1566,6 +1735,12 @@ def update(part: Maybe<&2, Part>, c: Cell, +parts: +List<Part>, +t: Tick, +i: Na
       match c:
         case Lift{timer, last, ps}:
           lifter(set, unit, full, timer, last, ps, parts, t, i, w)
+        case o:
+          Moved{o, w}
+    case Some{Stack{dock, front, near}}:
+      match c:
+        case Tray{last, count, full, cool, warm, turn}:
+          haul(dock, front, near, last, count, full, Nat.sub(cool, 1n), Nat.sub(warm, 1n), turn, parts, t, i, w)
         case o:
           Moved{o, w}
     case o:
@@ -2771,6 +2946,8 @@ def fresh(b: Block, rot: Game.Rot, ws: +List<Way>, used: +List<Nat>) -> Cell:
       Held{None{}, 0n, False{}, 0n, 0n, 0n, 0n}
     case Unloader{}:
       Lift{0, M.Silicon{}, ranks(partners(ws, used))}
+    case Plastanium{}:
+      Tray{None{}, 0n, False{}, 0n, 0n, 0n}
     case o:
       Still{}
 
@@ -2826,11 +3003,9 @@ def apart(ps: +List<Tile>) -> Bool:
     case Con{p, +rest}:
       clear_of(rest, p) && apart(rest)
 
-# Plastanium conveyors and mass drivers are not modelled yet.
+# Mass drivers are not modelled yet.
 def modelled(b: Block) -> Bool:
   match b:
-    case Plastanium{}:
-      False{}
     case Driver{}:
       False{}
     case Void{}:
@@ -2859,12 +3034,333 @@ def places_of(s: Site) -> +List<Tile>:
 def placed(+d: Design) -> Bool:
   all_modelled(tiles_of(d)) && apart(places_of(site(d)))
 
+# ---- Plastanium conveyors: which load, carry or unload ----
+# The game decides it whenever a neighbour is placed (StackConveyorBuild.onProximityUpdate), from
+# the neighbours' choices at that moment, so this replays the placements in order.
+
+type Ring is Data:
+  Ring{ways: +List<Way>}
+
+# busy: the ones in the middle of telling their neighbours. short: the fuel ran out.
+type Net is Data:
+  Net{docks: +List<Dock>, busy: +List<Bool>, short: Bool}
+
+# A block being refreshed and the neighbours it has still to tell.
+type Frame is Data:
+  Frame{at: Nat, todo: +List<Way>}
+
+type Walk is Data:
+  Walk{stack: +List<Frame>, net: Net}
+
+def rings(ps: +List<Tile>, +k: Nat, +places: +List<Tile>, +orders: +List<Row>) -> +List<Ring>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{+t, rest}:
+      Ring{permute(row_at(orders, k), near(places, 0n, t))} <> rings(rest, 1n+k, places, orders)
+
+def ring_get(r: Maybe<&2, Ring>) -> +List<Way>:
+  match r:
+    case None{}:
+      Nil{}
+    case Some{Ring{ws}}:
+      ws
+
+def ring_at(rs: +List<Ring>, i: Nat) -> +List<Way>:
+  ring_get(List.get(&2, Ring, rs, i))
+
+def stack_block(b: Block) -> Bool:
+  match b:
+    case Plastanium{}:
+      True{}
+    case o:
+      False{}
+
+def tray_tile(t: Maybe<&2, Tile>) -> Bool:
+  match t:
+    case None{}:
+      False{}
+    case Some{Tile{b, x, y, rot, item, to, links}}:
+      stack_block(b)
+
+def is_tray(places: +List<Tile>, k: Maybe<&2, Nat>) -> Bool:
+  tray_tile(tile_at(places, k))
+
+def rot_get(t: Maybe<&2, Tile>) -> Game.Rot:
+  match t:
+    case None{}:
+      Game.East{}
+    case Some{Tile{b, x, y, rot, item, to, links}}:
+      rot
+
+def rot_at(places: +List<Tile>, k: Maybe<&2, Nat>) -> Game.Rot:
+  rot_get(tile_at(places, k))
+
+def dock_get(d: Maybe<&2, Dock>) -> Dock:
+  match d:
+    case None{}:
+      Hauls{}
+    case Some{v}:
+      v
+
+def dock_at(ds: +List<Dock>, k: Maybe<&2, Nat>) -> Dock:
+  match k:
+    case None{}:
+      Hauls{}
+    case Some{i}:
+      dock_get(List.get(&2, Dock, ds, i))
+
+def docks_of(n: Net) -> +List<Dock>:
+  match n:
+    case Net{docks, busy, short}:
+      docks
+
+def busy_of(n: Net) -> +List<Bool>:
+  match n:
+    case Net{docks, busy, short}:
+      busy
+
+def short_of(n: Net) -> Bool:
+  match n:
+    case Net{docks, busy, short}:
+      short
+
+def set_busy(n: Net, i: Nat, b: Bool) -> Net:
+  match n:
+    case Net{docks, busy, short}:
+      Net{docks, List.set(&2, Bool, busy, i, b), short}
+
+def set_dock(n: Net, i: Nat, d: Dock) -> Net:
+  match n:
+    case Net{docks, busy, short}:
+      Net{List.set(&2, Dock, docks, i, d), busy, short}
+
+def ran_short(n: Net) -> Net:
+  match n:
+    case Net{docks, busy, short}:
+      Net{docks, busy, True{}}
+
+def keep_placed(yes: Bool, j: Nat) -> Maybe<&2, Nat>:
+  match yes:
+    case True{}:
+      Some{j}
+    case False{}:
+      None{}
+
+def earlier(k: Maybe<&2, Nat>, placed: Nat) -> Maybe<&2, Nat>:
+  match k:
+    case None{}:
+      None{}
+    case Some{+j}:
+      keep_placed(Nat.is_lt(j, placed), j)
+
+# The block already placed on side d of a 1x1 block.
+def beside(ws: +List<Way>, d: Game.Rot, placed: Nat) -> Maybe<&2, Nat>:
+  earlier(pick4(four(ws), d), placed)
+
+def turned(a: Game.Rot, b: Game.Rot) -> Bool:
+  P.same_rot(a, b)
+
+# blends(tile, rotation, 2): the plastanium conveyor behind unloads or points here.
+def blend_back(+places: +List<Tile>, docks: +List<Dock>, +o: Maybe<&2, Nat>, rot: Game.Rot) -> Bool:
+  is_tray(places, o) && (unloads(dock_at(docks, o)) || turned(rot_at(places, o), rot))
+
+# blends(tile, rotation, 1 or 3): the one at that side does not unload and points here.
+def blend_side(+places: +List<Tile>, docks: +List<Dock>, +o: Maybe<&2, Nat>, side: Game.Rot) -> Bool:
+  is_tray(places, o) && (Bool.not(unloads(dock_at(docks, o))) && turned(rot_at(places, o), back(side)))
+
+# Some placed plastanium conveyor points at this block.
+def faced(ws: +List<Way>, +places: +List<Tile>, +placed: Nat) -> Bool:
+  match ws:
+    case Nil{}:
+      False{}
+    case Con{Way{+to, dir}, rest}:
+      (Nat.is_lt(to, placed) && (is_tray(places, Some{to}) && turned(rot_at(places, Some{to}), back(dir)))) ||
+        faced(rest, places, placed)
+
+def dock_if(yes: Bool) -> Dock:
+  match yes:
+    case True{}:
+      Loads{}
+    case False{}:
+      Hauls{}
+
+# straight: nothing blends in from a side. front: a plastanium conveyor ahead. behind: one blends
+# in from behind. Loading needs nothing behind (or an unloading one) and nothing pointing here.
+def choose_dock(straight: Bool, front: Bool, behind: Bool, free: Bool) -> Dock:
+  match straight:
+    case False{}:
+      Hauls{}
+    case True{}:
+      match front:
+        case True{}:
+          dock_if(free)
+        case False{}:
+          match behind:
+            case True{}:
+              Unloads{}
+            case False{}:
+              Hauls{}
+
+def new_dock(+places: +List<Tile>, +ws: +List<Way>, +rot: Game.Rot, +placed: Nat, +docks: +List<Dock>) -> Dock:
+  +o = beside(ws, back(rot), placed)
+  +behind = blend_back(places, docks, o, rot)
+  choose_dock(
+    Bool.not(blend_side(places, docks, beside(ws, right(rot), placed), right(rot))) &&
+      Bool.not(blend_side(places, docks, beside(ws, left(rot), placed), left(rot))),
+    is_tray(places, beside(ws, rot, placed)), behind,
+    (Bool.not(behind) || (is_tray(places, o) && unloads(dock_at(docks, o)))) && Bool.not(faced(ws, places, placed)))
+
+def same_docks(a: Dock, +b: Dock) -> Bool:
+  match a:
+    case Hauls{}:
+      Bool.not(loads(b)) && Bool.not(unloads(b))
+    case Loads{}:
+      loads(b)
+    case Unloads{}:
+      unloads(b)
+
+# The block `to` works out its choice again; if it changed, it tells its own neighbours next.
+def entered(changed: Bool, +to: Nat, d: Dock, ws: +List<Way>, stack: +List<Frame>, net: Net) -> Walk:
+  match changed:
+    case False{}:
+      Walk{stack, net}
+    case True{}:
+      Walk{Frame{to, ws} <> stack, set_busy(set_dock(net, to, d), to, True{})}
+
+def enter(tray: Bool, +to: Nat, +places: +List<Tile>, +rings: +List<Ring>, placed: Nat, stack: +List<Frame>,
+  +net: Net) -> Walk:
+  match tray:
+    case False{}:
+      Walk{stack, net}
+    case True{}:
+      +d = new_dock(places, ring_at(rings, to), rot_at(places, Some{to}), placed, docks_of(net))
+      entered(Bool.not(same_docks(d, dock_at(docks_of(net), Some{to}))), to, d, ring_at(rings, to), stack, net)
+
+# A neighbour is told unless it is not placed yet, or is a busy plastanium conveyor that does not unload.
+def call_on(ok: Bool, to: Nat, places: +List<Tile>, rings: +List<Ring>, placed: Nat, stack: +List<Frame>, net: Net) ->
+    Walk:
+  match ok:
+    case False{}:
+      Walk{stack, net}
+    case True{}:
+      enter(True{}, to, places, rings, placed, stack, net)
+
+def stack_of(r: Walk) -> +List<Frame>:
+  match r:
+    case Walk{stack, net}:
+      stack
+
+def net_of(r: Walk) -> Net:
+  match r:
+    case Walk{stack, net}:
+      net
+
+def told(+to: Nat, +places: +List<Tile>, +placed: Nat, +net: Net) -> Bool:
+  Nat.is_lt(to, placed) && (is_tray(places, Some{to}) &&
+    Bool.not(bool_at(busy_of(net), to) && Bool.not(unloads(dock_at(docks_of(net), Some{to})))))
+
+def walk(fuel: Nat, stack: +List<Frame>, +places: +List<Tile>, +rings: +List<Ring>, +placed: Nat, +net: Net) -> Net:
+  match fuel:
+    case 0n:
+      match stack:
+        case Nil{}:
+          net
+        case Con{f, more}:
+          ran_short(net)
+    case 1n++p:
+      match stack:
+        case Nil{}:
+          net
+        case Con{Frame{+at, todo}, more}:
+          match todo:
+            case Nil{}:
+              walk(p, more, places, rings, placed, set_busy(net, at, False{}))
+            case Con{Way{+to, dir}, rest}:
+              +r = call_on(told(to, places, placed, net), to, places, rings, placed, Frame{at, rest} <> more, net)
+              walk(p, stack_of(r), places, rings, placed, net_of(r))
+
+# Each block in turn is placed: it and then its earlier neighbours work out their choice.
+def lay(ps: +List<Tile>, +i: Nat, +places: +List<Tile>, +rings: +List<Ring>, +fuel: Nat, net: Net) -> Net:
+  match ps:
+    case Nil{}:
+      net
+    case Con{t, rest}:
+      lay(rest, 1n+i, places, rings, fuel,
+        walk(fuel, [Frame{i, Way{i, Game.East{}} <> ring_at(rings, i)}], places, rings, 1n+i, net))
+
+def has_tray(ps: +List<Tile>) -> Bool:
+  match ps:
+    case Nil{}:
+      False{}
+    case Con{t, rest}:
+      tray_tile(Some{t}) || has_tray(rest)
+
+def hauls(ps: +List<Tile>) -> +List<Dock>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{t, rest}:
+      Hauls{} <> hauls(rest)
+
+def idle(ps: +List<Tile>) -> +List<Bool>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{t, rest}:
+      False{} <> idle(rest)
+
+def docked(any: Bool, +places: +List<Tile>, orders: +List<Row>) -> Net:
+  match any:
+    case False{}:
+      Net{Nil{}, Nil{}, False{}}
+    case True{}:
+      lay(places, 0n, places, rings(places, 0n, places, orders), Nat.mul(64n, 1n+tlen(places)),
+        Net{hauls(places), idle(places), False{}})
+
+def docks(+places: +List<Tile>, orders: +List<Row>) -> Net:
+  docked(has_tray(places), places, orders)
+
+def stacked(tray: Bool, p: Part, dock: Dock, front: Maybe<&2, Nat>, ws: +List<Way>) -> Part:
+  match tray:
+    case True{}:
+      Stack{dock, front, ws}
+    case False{}:
+      p
+
+def stacks(ps: +List<Part>, +k: Nat, +places: +List<Tile>, +rings: +List<Ring>, +ds: +List<Dock>) -> +List<Part>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{p, rest}:
+      stacked(is_tray(places, Some{k}), p, dock_at(ds, Some{k}),
+        pick4(four(ring_at(rings, k)), rot_at(places, Some{k})), ring_at(rings, k)) <>
+        stacks(rest, 1n+k, places, rings, ds)
+
+# The parts, with the plastanium conveyors put in.
+def trays(any: Bool, ps: +List<Part>, +places: +List<Tile>, +orders: +List<Row>) -> +List<Part>:
+  match any:
+    case False{}:
+      ps
+    case True{}:
+      stacks(ps, 0n, places, rings(places, 0n, places, orders), docks_of(docks(places, orders)))
+
 def plant_of(s: Site, timing: M.Timing, luck: Luck) -> Plant:
   match s:
     case Site{+places, feeds, nodes, own}:
       match luck:
-        case Luck{orders, used}:
-          Plant{parts(places, 0n, places, timing, power(places, nodes, own), orders), feeds}
+        case Luck{+orders, used}:
+          Plant{trays(has_tray(places), parts(places, 0n, places, timing, power(places, nodes, own), orders), places,
+            orders), feeds}
+
+def orders_of(l: Luck) -> +List<Row>:
+  match l:
+    case Luck{orders, used}:
+      orders
+
+# The replay of the plastanium conveyors ran out of fuel: such a print faults.
+def dock_short(s: Site, l: Luck) -> Bool:
+  short_of(docks(places_of(s), orders_of(l)))
 
 def compile(j: Job) -> Plant:
   match j:
@@ -2891,7 +3387,8 @@ def luck_of(j: Job) -> Luck:
 # A design that can't be placed faults from the start; every other rule is
 # legal's, checked apart from the ticks.
 def init(+j: Job) -> Live:
-  Live{compile(j), start(site(design_of(j)), luck_of(j), Bool.not(placed(design_of(j))))}
+  Live{compile(j), start(site(design_of(j)), luck_of(j),
+    Bool.not(placed(design_of(j))) || dock_short(site(design_of(j)), luck_of(j)))}
 
 def after(m: Plant, r: After) -> Live:
   match r:
@@ -3153,6 +3650,8 @@ def same_cell(x: Cell, y: Cell) -> Bool:
       M.same_bool(a0, b0) && (M.same_bool(a1, b1) && (M.same_bool(a2, b2) && (M.same_bool(a3, b3))))
     case Lift{a0, a1, a2} Lift{b0, b1, b2}:
       U32.is_eq(a0, b0) && (M.same_item(a1, b1) && (same_partners(a2, b2)))
+    case Tray{a0, a1, a2, a3, a4, a5} Tray{b0, b1, b2, b3, b4, b5}:
+      same_held(a0, b0) && (Nat.is_eq(a1, b1) && (M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5))))))
     case Still{} Still{}:
       True{}
     case _ _:
@@ -3181,6 +3680,8 @@ def cell_sound(x: Cell, y: Cell, +ok: M.Yes(same_cell(x, y))) -> {x == y : Cell}
       Empty.absurd({Belt{a0, a1, a2} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
     case Belt{a0, a1, a2} Lift{b0, b1, b2}:
       Empty.absurd({Belt{a0, a1, a2} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Belt{a0, a1, a2} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
     case Belt{a0, a1, a2} Still{}:
       Empty.absurd({Belt{a0, a1, a2} == Still{} : Cell}, M.clash(ok))
     case Smelt{a0, a1, a2, a3, a4} Belt{b0, b1, b2}:
@@ -3210,6 +3711,8 @@ def cell_sound(x: Cell, y: Cell, +ok: M.Yes(same_cell(x, y))) -> {x == y : Cell}
       Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
     case Smelt{a0, a1, a2, a3, a4} Lift{b0, b1, b2}:
       Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
     case Smelt{a0, a1, a2, a3, a4} Still{}:
       Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Still{} : Cell}, M.clash(ok))
     case Held{a0, a1, a2, a3, a4, a5, a6} Belt{b0, b1, b2}:
@@ -3245,6 +3748,8 @@ def cell_sound(x: Cell, y: Cell, +ok: M.Yes(same_cell(x, y))) -> {x == y : Cell}
       Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
     case Held{a0, a1, a2, a3, a4, a5, a6} Lift{b0, b1, b2}:
       Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
     case Held{a0, a1, a2, a3, a4, a5, a6} Still{}:
       Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Still{} : Cell}, M.clash(ok))
     case Lanes{a0, a1, a2, a3, a4} Belt{b0, b1, b2}:
@@ -3274,6 +3779,8 @@ def cell_sound(x: Cell, y: Cell, +ok: M.Yes(same_cell(x, y))) -> {x == y : Cell}
       Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
     case Lanes{a0, a1, a2, a3, a4} Lift{b0, b1, b2}:
       Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
     case Lanes{a0, a1, a2, a3, a4} Still{}:
       Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Still{} : Cell}, M.clash(ok))
     case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Belt{b0, b1, b2}:
@@ -3312,6 +3819,8 @@ def cell_sound(x: Cell, y: Cell, +ok: M.Yes(same_cell(x, y))) -> {x == y : Cell}
       Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
     case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Lift{b0, b1, b2}:
       Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
     case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Still{}:
       Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Still{} : Cell}, M.clash(ok))
     case Flips{a0, a1, a2, a3} Belt{b0, b1, b2}:
@@ -3338,6 +3847,8 @@ def cell_sound(x: Cell, y: Cell, +ok: M.Yes(same_cell(x, y))) -> {x == y : Cell}
       {==}
     case Flips{a0, a1, a2, a3} Lift{b0, b1, b2}:
       Empty.absurd({Flips{a0, a1, a2, a3} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
     case Flips{a0, a1, a2, a3} Still{}:
       Empty.absurd({Flips{a0, a1, a2, a3} == Still{} : Cell}, M.clash(ok))
     case Lift{a0, a1, a2} Belt{b0, b1, b2}:
@@ -3361,8 +3872,44 @@ def cell_sound(x: Cell, y: Cell, +ok: M.Yes(same_cell(x, y))) -> {x == y : Cell}
       %M.item_sound(a1, b1, s1) : {Lift{a0, a1, a2} == Lift{a0, _, b2} : Cell}
       %partners_sound(a2, b2, r1) : {Lift{a0, a1, a2} == Lift{a0, a1, _} : Cell}
       {==}
+    case Lift{a0, a1, a2} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Lift{a0, a1, a2} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
     case Lift{a0, a1, a2} Still{}:
       Empty.absurd({Lift{a0, a1, a2} == Still{} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Belt{b0, b1, b2}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Lift{b0, b1, b2}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Tray{+a0, +a1, +a2, +a3, +a4, +a5} Tray{+b0, +b1, +b2, +b3, +b4, +b5}:
+      s0 = M.left(same_held(a0, b0), Nat.is_eq(a1, b1) && (M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5))))), ok)
+      +r0 = M.right(same_held(a0, b0), Nat.is_eq(a1, b1) && (M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5))))), ok)
+      s1 = M.left(Nat.is_eq(a1, b1), M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5)))), r0)
+      +r1 = M.right(Nat.is_eq(a1, b1), M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5)))), r0)
+      s2 = M.left(M.same_bool(a2, b2), Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5))), r1)
+      +r2 = M.right(M.same_bool(a2, b2), Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5))), r1)
+      s3 = M.left(Nat.is_eq(a3, b3), Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5)), r2)
+      +r3 = M.right(Nat.is_eq(a3, b3), Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5)), r2)
+      s4 = M.left(Nat.is_eq(a4, b4), Nat.is_eq(a5, b5), r3)
+      r4 = M.right(Nat.is_eq(a4, b4), Nat.is_eq(a5, b5), r3)
+      %held_sound(a0, b0, s0) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{_, b1, b2, b3, b4, b5} : Cell}
+      %M.nat_sound(a1, b1, s1) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, _, b2, b3, b4, b5} : Cell}
+      %M.bool_sound(a2, b2, s2) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, a1, _, b3, b4, b5} : Cell}
+      %M.nat_sound(a3, b3, s3) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, a1, a2, _, b4, b5} : Cell}
+      %M.nat_sound(a4, b4, s4) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, a1, a2, a3, _, b5} : Cell}
+      %M.nat_sound(a5, b5, r4) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, a1, a2, a3, a4, _} : Cell}
+      {==}
+    case Tray{a0, a1, a2, a3, a4, a5} Still{}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Still{} : Cell}, M.clash(ok))
     case Still{} Belt{b0, b1, b2}:
       Empty.absurd({Still{} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
     case Still{} Smelt{b0, b1, b2, b3, b4}:
@@ -3377,6 +3924,8 @@ def cell_sound(x: Cell, y: Cell, +ok: M.Yes(same_cell(x, y))) -> {x == y : Cell}
       Empty.absurd({Still{} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
     case Still{} Lift{b0, b1, b2}:
       Empty.absurd({Still{} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Still{} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Still{} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
     case Still{} Still{}:
       {==}
 
@@ -3396,6 +3945,8 @@ def cell_same(x: Cell) -> M.Yes(same_cell(x, x)):
       M.joined(M.same_bool(a0, a0), M.same_bool(a1, a1) && (M.same_bool(a2, a2) && (M.same_bool(a3, a3))), M.bool_same(a0), M.joined(M.same_bool(a1, a1), M.same_bool(a2, a2) && (M.same_bool(a3, a3)), M.bool_same(a1), M.joined(M.same_bool(a2, a2), M.same_bool(a3, a3), M.bool_same(a2), M.bool_same(a3))))
     case Lift{+a0, +a1, +a2}:
       M.joined(U32.is_eq(a0, a0), M.same_item(a1, a1) && (same_partners(a2, a2)), M.u32_same(a0), M.joined(M.same_item(a1, a1), same_partners(a2, a2), M.item_same(a1), partners_same(a2)))
+    case Tray{+a0, +a1, +a2, +a3, +a4, +a5}:
+      M.joined(same_held(a0, a0), Nat.is_eq(a1, a1) && (M.same_bool(a2, a2) && (Nat.is_eq(a3, a3) && (Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5))))), held_same(a0), M.joined(Nat.is_eq(a1, a1), M.same_bool(a2, a2) && (Nat.is_eq(a3, a3) && (Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5)))), M.nat_same(a1), M.joined(M.same_bool(a2, a2), Nat.is_eq(a3, a3) && (Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5))), M.bool_same(a2), M.joined(Nat.is_eq(a3, a3), Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5)), M.nat_same(a3), M.joined(Nat.is_eq(a4, a4), Nat.is_eq(a5, a5), M.nat_same(a4), M.nat_same(a5))))))
     case Still{}:
       {==}
 
@@ -3648,6 +4199,47 @@ def valve_same(x: Valve) -> M.Yes(same_valve(x, x)):
     case Under{}:
       {==}
 
+def same_dock(x: Dock, y: Dock) -> Bool:
+  match x y:
+    case Hauls{} Hauls{}:
+      True{}
+    case Loads{} Loads{}:
+      True{}
+    case Unloads{} Unloads{}:
+      True{}
+    case _ _:
+      False{}
+
+def dock_sound(x: Dock, y: Dock, +ok: M.Yes(same_dock(x, y))) -> {x == y : Dock}:
+  match x y:
+    case Hauls{} Hauls{}:
+      {==}
+    case Hauls{} Loads{}:
+      Empty.absurd({Hauls{} == Loads{} : Dock}, M.clash(ok))
+    case Hauls{} Unloads{}:
+      Empty.absurd({Hauls{} == Unloads{} : Dock}, M.clash(ok))
+    case Loads{} Hauls{}:
+      Empty.absurd({Loads{} == Hauls{} : Dock}, M.clash(ok))
+    case Loads{} Loads{}:
+      {==}
+    case Loads{} Unloads{}:
+      Empty.absurd({Loads{} == Unloads{} : Dock}, M.clash(ok))
+    case Unloads{} Hauls{}:
+      Empty.absurd({Unloads{} == Hauls{} : Dock}, M.clash(ok))
+    case Unloads{} Loads{}:
+      Empty.absurd({Unloads{} == Loads{} : Dock}, M.clash(ok))
+    case Unloads{} Unloads{}:
+      {==}
+
+def dock_same(x: Dock) -> M.Yes(same_dock(x, x)):
+  match x:
+    case Hauls{}:
+      {==}
+    case Loads{}:
+      {==}
+    case Unloads{}:
+      {==}
+
 def same_part(x: Part, y: Part) -> Bool:
   match x y:
     case Track{a0, a1, a2, a3, a4} Track{b0, b1, b2, b3, b4}:
@@ -3664,6 +4256,8 @@ def same_part(x: Part, y: Part) -> Bool:
       same_valve(a0, b0) && (same_held(a1, b1) && (same_four(a2, b2)))
     case Lifter{a0, a1, a2} Lifter{b0, b1, b2}:
       same_held(a0, b0) && (U32.is_eq(a1, b1) && (U32.is_eq(a2, b2)))
+    case Stack{a0, a1, a2} Stack{b0, b1, b2}:
+      same_dock(a0, b0) && (M.same_port(a1, b1) && (same_ways(a2, b2)))
     case Sink{} Sink{}:
       True{}
     case Fixed{} Fixed{}:
@@ -3700,6 +4294,8 @@ def part_sound(x: Part, y: Part, +ok: M.Yes(same_part(x, y))) -> {x == y : Part}
       Empty.absurd({Track{a0, a1, a2, a3, a4} == Gate{b0, b1, b2} : Part}, M.clash(ok))
     case Track{a0, a1, a2, a3, a4} Lifter{b0, b1, b2}:
       Empty.absurd({Track{a0, a1, a2, a3, a4} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Stack{b0, b1, b2}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Stack{b0, b1, b2} : Part}, M.clash(ok))
     case Track{a0, a1, a2, a3, a4} Sink{}:
       Empty.absurd({Track{a0, a1, a2, a3, a4} == Sink{} : Part}, M.clash(ok))
     case Track{a0, a1, a2, a3, a4} Fixed{}:
@@ -3728,6 +4324,8 @@ def part_sound(x: Part, y: Part, +ok: M.Yes(same_part(x, y))) -> {x == y : Part}
       Empty.absurd({Oven{a0, a1, a2, a3} == Gate{b0, b1, b2} : Part}, M.clash(ok))
     case Oven{a0, a1, a2, a3} Lifter{b0, b1, b2}:
       Empty.absurd({Oven{a0, a1, a2, a3} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Stack{b0, b1, b2}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Stack{b0, b1, b2} : Part}, M.clash(ok))
     case Oven{a0, a1, a2, a3} Sink{}:
       Empty.absurd({Oven{a0, a1, a2, a3} == Sink{} : Part}, M.clash(ok))
     case Oven{a0, a1, a2, a3} Fixed{}:
@@ -3747,6 +4345,8 @@ def part_sound(x: Part, y: Part, +ok: M.Yes(same_part(x, y))) -> {x == y : Part}
       Empty.absurd({Hub{a0} == Gate{b0, b1, b2} : Part}, M.clash(ok))
     case Hub{a0} Lifter{b0, b1, b2}:
       Empty.absurd({Hub{a0} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Hub{a0} Stack{b0, b1, b2}:
+      Empty.absurd({Hub{a0} == Stack{b0, b1, b2} : Part}, M.clash(ok))
     case Hub{a0} Sink{}:
       Empty.absurd({Hub{a0} == Sink{} : Part}, M.clash(ok))
     case Hub{a0} Fixed{}:
@@ -3766,6 +4366,8 @@ def part_sound(x: Part, y: Part, +ok: M.Yes(same_part(x, y))) -> {x == y : Part}
       Empty.absurd({Cross{a0} == Gate{b0, b1, b2} : Part}, M.clash(ok))
     case Cross{a0} Lifter{b0, b1, b2}:
       Empty.absurd({Cross{a0} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Cross{a0} Stack{b0, b1, b2}:
+      Empty.absurd({Cross{a0} == Stack{b0, b1, b2} : Part}, M.clash(ok))
     case Cross{a0} Sink{}:
       Empty.absurd({Cross{a0} == Sink{} : Part}, M.clash(ok))
     case Cross{a0} Fixed{}:
@@ -3797,6 +4399,8 @@ def part_sound(x: Part, y: Part, +ok: M.Yes(same_part(x, y))) -> {x == y : Part}
       Empty.absurd({Span{a0, a1, a2, a3, a4} == Gate{b0, b1, b2} : Part}, M.clash(ok))
     case Span{a0, a1, a2, a3, a4} Lifter{b0, b1, b2}:
       Empty.absurd({Span{a0, a1, a2, a3, a4} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Stack{b0, b1, b2}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Stack{b0, b1, b2} : Part}, M.clash(ok))
     case Span{a0, a1, a2, a3, a4} Sink{}:
       Empty.absurd({Span{a0, a1, a2, a3, a4} == Sink{} : Part}, M.clash(ok))
     case Span{a0, a1, a2, a3, a4} Fixed{}:
@@ -3822,6 +4426,8 @@ def part_sound(x: Part, y: Part, +ok: M.Yes(same_part(x, y))) -> {x == y : Part}
       {==}
     case Gate{a0, a1, a2} Lifter{b0, b1, b2}:
       Empty.absurd({Gate{a0, a1, a2} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Stack{b0, b1, b2}:
+      Empty.absurd({Gate{a0, a1, a2} == Stack{b0, b1, b2} : Part}, M.clash(ok))
     case Gate{a0, a1, a2} Sink{}:
       Empty.absurd({Gate{a0, a1, a2} == Sink{} : Part}, M.clash(ok))
     case Gate{a0, a1, a2} Fixed{}:
@@ -3847,10 +4453,39 @@ def part_sound(x: Part, y: Part, +ok: M.Yes(same_part(x, y))) -> {x == y : Part}
       %M.u32_sound(a1, b1, s1) : {Lifter{a0, a1, a2} == Lifter{a0, _, b2} : Part}
       %M.u32_sound(a2, b2, r1) : {Lifter{a0, a1, a2} == Lifter{a0, a1, _} : Part}
       {==}
+    case Lifter{a0, a1, a2} Stack{b0, b1, b2}:
+      Empty.absurd({Lifter{a0, a1, a2} == Stack{b0, b1, b2} : Part}, M.clash(ok))
     case Lifter{a0, a1, a2} Sink{}:
       Empty.absurd({Lifter{a0, a1, a2} == Sink{} : Part}, M.clash(ok))
     case Lifter{a0, a1, a2} Fixed{}:
       Empty.absurd({Lifter{a0, a1, a2} == Fixed{} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Stack{a0, a1, a2} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Stack{a0, a1, a2} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Hub{b0}:
+      Empty.absurd({Stack{a0, a1, a2} == Hub{b0} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Cross{b0}:
+      Empty.absurd({Stack{a0, a1, a2} == Cross{b0} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Stack{a0, a1, a2} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Gate{b0, b1, b2}:
+      Empty.absurd({Stack{a0, a1, a2} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Lifter{b0, b1, b2}:
+      Empty.absurd({Stack{a0, a1, a2} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Stack{+a0, +a1, +a2} Stack{+b0, +b1, +b2}:
+      s0 = M.left(same_dock(a0, b0), M.same_port(a1, b1) && (same_ways(a2, b2)), ok)
+      +r0 = M.right(same_dock(a0, b0), M.same_port(a1, b1) && (same_ways(a2, b2)), ok)
+      s1 = M.left(M.same_port(a1, b1), same_ways(a2, b2), r0)
+      r1 = M.right(M.same_port(a1, b1), same_ways(a2, b2), r0)
+      %dock_sound(a0, b0, s0) : {Stack{a0, a1, a2} == Stack{_, b1, b2} : Part}
+      %M.port_sound(a1, b1, s1) : {Stack{a0, a1, a2} == Stack{a0, _, b2} : Part}
+      %ways_sound(a2, b2, r1) : {Stack{a0, a1, a2} == Stack{a0, a1, _} : Part}
+      {==}
+    case Stack{a0, a1, a2} Sink{}:
+      Empty.absurd({Stack{a0, a1, a2} == Sink{} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Fixed{}:
+      Empty.absurd({Stack{a0, a1, a2} == Fixed{} : Part}, M.clash(ok))
     case Sink{} Track{b0, b1, b2, b3, b4}:
       Empty.absurd({Sink{} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
     case Sink{} Oven{b0, b1, b2, b3}:
@@ -3865,6 +4500,8 @@ def part_sound(x: Part, y: Part, +ok: M.Yes(same_part(x, y))) -> {x == y : Part}
       Empty.absurd({Sink{} == Gate{b0, b1, b2} : Part}, M.clash(ok))
     case Sink{} Lifter{b0, b1, b2}:
       Empty.absurd({Sink{} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Sink{} Stack{b0, b1, b2}:
+      Empty.absurd({Sink{} == Stack{b0, b1, b2} : Part}, M.clash(ok))
     case Sink{} Sink{}:
       {==}
     case Sink{} Fixed{}:
@@ -3883,6 +4520,8 @@ def part_sound(x: Part, y: Part, +ok: M.Yes(same_part(x, y))) -> {x == y : Part}
       Empty.absurd({Fixed{} == Gate{b0, b1, b2} : Part}, M.clash(ok))
     case Fixed{} Lifter{b0, b1, b2}:
       Empty.absurd({Fixed{} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Fixed{} Stack{b0, b1, b2}:
+      Empty.absurd({Fixed{} == Stack{b0, b1, b2} : Part}, M.clash(ok))
     case Fixed{} Sink{}:
       Empty.absurd({Fixed{} == Sink{} : Part}, M.clash(ok))
     case Fixed{} Fixed{}:
@@ -3904,6 +4543,8 @@ def part_same(x: Part) -> M.Yes(same_part(x, x)):
       M.joined(same_valve(a0, a0), same_held(a1, a1) && (same_four(a2, a2)), valve_same(a0), M.joined(same_held(a1, a1), same_four(a2, a2), held_same(a1), four_same(a2)))
     case Lifter{+a0, +a1, +a2}:
       M.joined(same_held(a0, a0), U32.is_eq(a1, a1) && (U32.is_eq(a2, a2)), held_same(a0), M.joined(U32.is_eq(a1, a1), U32.is_eq(a2, a2), M.u32_same(a1), M.u32_same(a2)))
+    case Stack{+a0, +a1, +a2}:
+      M.joined(same_dock(a0, a0), M.same_port(a1, a1) && (same_ways(a2, a2)), dock_same(a0), M.joined(M.same_port(a1, a1), same_ways(a2, a2), M.port_same(a1), ways_same(a2)))
     case Sink{}:
       {==}
     case Fixed{}:
@@ -4036,6 +4677,7 @@ def live_same(x: Live) -> M.Yes(same_live(x, x)):
   match x:
     case Live{+a0, +a1}:
       M.joined(same_plant(a0, a0), same_state(a1, a1), plant_same(a0), state_same(a1))
+
 # END eqgen
 
 # ---- The counts of a tick ----
