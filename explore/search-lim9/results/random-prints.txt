@@ -1,4 +1,8 @@
-1 smelters, silicon of 1, 4x2: 118000 random prints simulated, 2498 work, 0 of them refused by the filter; 60s
-2 smelters, silicon of 1, 4x3: 261632 random prints simulated, 341 work, 0 of them refused by the filter; 60s
-2 smelters, silicon of 2, 6x2: 471688 random prints simulated, 9 work, 0 of them refused by the filter; 60s
-2 smelters, silicon of 1, 6x2: 237470 random prints simulated, 393 work, 0 of them refused by the filter; 60s
+ABOVE=1 SPARE=0: 2 smelters, silicon of 2, 5x3: 1017221 random prints simulated, 179 work, 0 of them refused by the filter; 200s
+ABOVE=1 SPARE=1: 3 smelters, silicon of 2, 4x4: 1091281 random prints simulated, 266 work, 0 of them refused by the filter; 200s
+ABOVE=1 SPARE=0: 2 smelters, silicon of 2, 4x3: 1368454 random prints simulated, 506 work, 0 of them refused by the filter; 200s
+ABOVE=1 SPARE=1: 3 smelters, silicon of 2, 6x3: 986903 random prints simulated, 389 work, 0 of them refused by the filter; 200s
+ABOVE=0 SPARE=1: 2 smelters, silicon of 1, 4x3: 420064 random prints simulated, 6828 work, 0 of them refused by the filter; 200s
+ABOVE=1 SPARE=0: 2 smelters, silicon of 2, 6x2: 1166126 random prints simulated, 32 work, 0 of them refused by the filter; 200s
+ABOVE=0 SPARE=0: 2 smelters, silicon of 2, 6x2: 1165007 random prints simulated, 29 work, 0 of them refused by the filter; 200s
+ABOVE=0 SPARE=0: 1 smelters, silicon of 1, 4x2: 272322 random prints simulated, 5646 work, 0 of them refused by the filter; 200s

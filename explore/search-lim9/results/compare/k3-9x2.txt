@@ -1,0 +1,1 @@
+VIOLATION lazy has it true, powered true: ports [(4, 0), (2, 0)] open 20008 smelters [(0, 0), (3, 0), (6, 0)] movers [(2, 0), (5, 0), (8, 0), (2, 1), (8, 1)]: Sorter(2,false) Unloader(3) Belt(0,1) Unloader(3) Sorter(0,true)

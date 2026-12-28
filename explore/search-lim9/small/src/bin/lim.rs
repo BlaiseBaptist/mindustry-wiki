@@ -218,7 +218,7 @@ impl<'a> Flood<'a> {
     /// j is an unloader that can't move silicon, or an unset one beside a smelter: into an outlet it
     /// would pump the smelter's coal and sand too, since the belt outside keeps taking.
     fn pumps(&self, j: u8) -> bool {
-        match self.t[j as usize] { Unloader(0 | 1) => true, Unloader(3) => self.g.side[j as usize].iter().any(|c| matches!(c, Some(Cell::Smelter(_)))), _ => false }
+        match self.t[j as usize] { Unloader(0 | 1) => true, Unloader(3) => beside(self.g, j as usize), _ => false }
     }
     /// Coal or sand surely comes to j, and j hands it to every side that takes it: j is a router,
     /// distributor, or bridge or phase end, and the way from an inlet to j has no other branch. (If
@@ -249,6 +249,12 @@ impl<'a> Flood<'a> {
     }
 }
 
+/// Does mover j surely touch a smelter that gets coal and sand? With smelters to spare it must touch more than those.
+fn beside(g: &Geo, j: usize) -> bool {
+    let m = g.side[j].iter().fold(0u32, |a, c| if let Some(Cell::Smelter(s)) = c { a | 1 << s } else { a });
+    m.count_ones() as usize > spare()
+}
+
 /// Does item i, moving in direction e, always get into the thing at that side of j in the end, when
 /// `o` is an outlet? `free`: movers that never stay full (bit 4), or for junctions the lanes that don't.
 fn goes(g: &Geo, t: &[T], o: (u8, u8), free: &[u32], j: u8, e: u8, i: u8, inst: bool, belt: bool) -> bool {
@@ -274,7 +280,9 @@ fn goes(g: &Geo, t: &[T], o: (u8, u8), free: &[u32], j: u8, e: u8, i: u8, inst: 
 
 /// Sides on which an unlinked bridge or phase end hands items out: not towards a block linked to it.
 fn ends(g: &Geo, t: &[T], j: u8) -> Vec<u8> {
-    (0..4).filter(|&e| !t.iter().enumerate().any(|(m, y)| matches!(y, Span(_, to) if *to == j) && toward(g, j as usize, m) == e)).collect()
+    // an open tile in line may become a bridge linked to j, which then hands out nothing on that side
+    let line = |m: usize| { let (p, q) = (g.movers[j as usize], g.movers[m]); m != j as usize && (p.0 == q.0 && (p.1 - q.1).abs() <= 12 || p.1 == q.1 && (p.0 - q.0).abs() <= 12) };
+    (0..4).filter(|&e| !t.iter().enumerate().any(|(m, y)| (matches!(y, Span(_, to) if *to == j) || *y == Wild && line(m)) && toward(g, j as usize, m) == e)).collect()
 }
 
 /// Would coal or sand surely come out if (j, d) = o were an outlet? `seen`: per item, the movers it can
@@ -313,7 +321,7 @@ fn leaks(g: &Geo, t: &[T], ports: [(u8, u8); 2], seen: &[u32; 3], o: (u8, u8)) -
         // only when no other mover is beside the unloader (an outlet can't be, see `pumps`).
         for (u, x) in t.iter().enumerate() {
             if !matches!(x, Unloader(3)) && *x != Unloader(item) { continue; }
-            if !g.side[u].iter().any(|c| matches!(c, Some(Cell::Smelter(_)))) { continue; }
+            if !beside(g, u) { continue; }
             let alone = g.side[u].iter().filter(|c| matches!(c, Some(Cell::Mover(_)))).count() == 1;
             for e in 0..4u8 { if let Some(Cell::Mover(m)) = g.side[u][e as usize] {
                 if match t[m as usize] {
@@ -402,10 +410,10 @@ fn dist(edges: &[(u16, u16)], starts: impl Iterator<Item = u16>, w: &[i64; 16], 
 /// The least a print must spend: the n - spare smelters with the cheapest ways at full speed (none can do more).
 fn cheapest(n: usize, d: &[i64; 384]) -> i64 {
     let v = &d[SM as usize..SM as usize + n];
-    if spare() == 0 { return v.iter().sum(); }
+    if slack() == 0 { return v.iter().sum(); }
     let mut v = v.to_vec();
     v.sort();
-    v[..n - spare()].iter().sum()
+    v[..n - slack() as usize].iter().sum()
 }
 
 struct Nets<'a> { coal: &'a [(u16, u16)], sand: &'a [(u16, u16)], sil: &'a [(u16, u16)], start: [u16; 2], exits: u64 }
@@ -664,7 +672,8 @@ fn site(p: &Print, rate: [f64; 2], ideal: bool) -> Site {
         if span { q.to = Some((i.x, i.y)); s.grid.push(s.places.len()); }
         s.places.push(q);
         let r = rate[(i.item == SAND) as usize];
-        let r = if r > 0.0 { r } else if span && b == Block::Phase { 30.0 } else { 11.0 };
+        let most = if span && b == Block::Phase { 30.0 } else { 11.0 };
+        let r = if r > 0.0 { r.min(most) } else { most };
         backs.push((s.places.len() - 1, at(o.0, o.1, i.from, 1), back, i.item, r));
     }
     for o in &p.outlets {
@@ -720,7 +729,7 @@ fn check(path: &str) {
         }
         // the geometry may come out mirrored or turned: build it directly from the print
         let g = geo_of(box_[0], box_[1], &sm, &at, &[]);
-        let big = [1.5 * sm.len() as f64 > 11.0, 3.0 * sm.len() as f64 > 11.0];
+        let big = bigs(sm.len());
         let ports = [(ports[0] as u8, ports[1] as u8), (ports[2] as u8, ports[3] as u8)];
         // too many ways to fill bigger boxes
         let listed = if box_[0] * box_[1] - 4 * sm.len() as i32 > 12 { "not looked up".to_string() } else { geos(box_[0], box_[1], sm.len()).iter().any(|h| h.canon == g.canon).to_string() };
@@ -737,6 +746,7 @@ const LAZY: [&str; 12] = ["jobs", "finished", "traps", "runs", "leaks", "stops",
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
+    for (v, n, d) in [(&SPARE, "SPARE", 0), (&ABOVE, "ABOVE", 0), (&DARK, "DARK", 99)] { v.store(std::env::var(n).map_or(d, |x| x.parse().unwrap()), Ordering::Relaxed); }
     if a[0] == "check" { return check(&a[1]); }
     if a[0] == "one" {
         // one ROW/ROW/... CJ CS SJ SS: one drawing (top row first; capitals smelters, small letters open tiles in reading order from
@@ -766,8 +776,6 @@ fn main() {
     // which cuts: 1 throughput, 2 same action, 4 laser range, 8 corners. Default all.
     let cuts: u32 = std::env::var("CUTS").map_or(15, |x| x.parse().unwrap());
     let (list, dry, mono) = (std::env::var("LIST").is_ok(), std::env::var("STATIC").is_ok(), std::env::var("MONO").is_ok());
-    SPARE.store(std::env::var("SPARE").map_or(0, |x| x.parse().unwrap()), Ordering::Relaxed);
-    DARK.store(std::env::var("DARK").map_or(99, |x| x.parse().unwrap()), Ordering::Relaxed);
     let shared = std::env::var("SHARED").map_or(true, |x| x != "0");
     let lazy = std::env::var("LAZY").map_or(true, |x| x != "0");
     let every: usize = std::env::var("EVERY").map_or(2, |x| x.parse().unwrap());
@@ -777,7 +785,7 @@ fn main() {
     let nplace: usize = std::env::var("PLACES").map_or(3, |x| x.parse().unwrap());
     let mut start = std::time::Instant::now();
     let gs: Vec<Geo> = geos(w, h, k).into_iter().filter(|g| cuts & 4 == 0 || lit(g)).collect();
-    let big = [1.5 * (k - spare()) as f64 > 11.0, 3.0 * (k - spare()) as f64 > 11.0];
+    let big = bigs(k);
     // jobs: geometry x coal port x sand port
     let raw: Vec<(usize, [(u8, u8); 2])> = gs.iter().enumerate().flat_map(|(i, g)| {
         let ports: Vec<(u8, u8)> = (0..g.movers.len()).flat_map(|j| (0..4).filter(|&d| g.side[j][d].is_none()).map(|d| (j as u8, d as u8)).collect::<Vec<_>>()).collect();
@@ -788,7 +796,7 @@ fn main() {
         for &c in &ports { for &s in &ports {
             if twice(0, c) || twice(1, s) { continue; }
             // both inlets in one block, from one side: counted once. (30/s a block would rule this out from k = 7 on; SHARED=0 does.)
-            if c.0 == s.0 && (c != s || !shared || !big[0]) { continue; }
+            if c.0 == s.0 && (c != s || !shared || !big[1]) { continue; }
             if c.0 != s.0 && g.dist.iter().any(|d| d.contains(&c.0) && d.contains(&s.0)) { continue; }
             if (0..2).any(|i| big[i] && g.dist.iter().any(|d| d.contains(&[c, s][i].0))) { continue; }
             v.push((i, [c, s]));
@@ -985,7 +993,8 @@ fn judge(g: &Geo, t: &[T], ports: [(u8, u8); 2], exits: u64, places: usize, c: &
 
 /// Does the finished print fail in one of the lazy search's scenes, by simulation alone?
 fn fails(g: &Geo, t: &[T], ports: [(u8, u8); 2], open: u64, order: &[usize]) -> bool {
-    let k = (g.smelters.len() - spare()) as f64;
+    // a supply that is in the range of every rate the print could be asked for
+    let k = g.smelters.len() as f64;
     let need = [1.5 * k, 3.0 * k];
     let p = design(g, t, ports, open, order);
     SCENES.iter().any(|&(nb, f)| {
@@ -1000,16 +1009,34 @@ fn fails(g: &Geo, t: &[T], ports: [(u8, u8); 2], open: u64, order: &[usize]) -> 
 static DARK: AtomicUsize = AtomicUsize::new(99);
 static SPARE: AtomicUsize = AtomicUsize::new(0);
 fn spare() -> usize { SPARE.load(Ordering::Relaxed) }
-/// Long enough, no exact repeat (an unloader's timer drifts on), but in the second half the print misses 1 % or more of one smelter.
-fn late(d: &sim2::drift::Drift) -> bool { d.repeat.is_none() && d.leak.is_none() && d.ticks >= 1_000_000 && d.idle_after(d.ticks / 2).saturating_sub(spare() as u64 * (d.ticks / 2)) * 100 >= d.ticks / 2 }
+/// `ABOVE=1`: with m = smelters - SPARE, any rate above (m - 1) * 1.5 silicon/s will do, not only m * 1.5.
+static ABOVE: AtomicUsize = AtomicUsize::new(0);
+fn above() -> bool { ABOVE.load(Ordering::Relaxed) == 1 }
+/// How many smelters' worth of standing still is too much (from this on with `ABOVE`, more than this without).
+fn slack() -> u64 { spare() as u64 + above() as u64 }
+/// No exact repeat (an unloader's timer drifts on), but in the second half the print misses 1 % or more of one smelter in a run of
+/// a million ticks, or 10 % in one of 300,000. Measured, not proved: counted apart.
+fn late(d: &sim2::drift::Drift) -> bool {
+    let half = d.ticks / 2;
+    let idle = d.idle_after(half);
+    let miss = idle.saturating_sub(slack() * half);
+    // with `ABOVE`: not 0.0075 silicon/s more than one smelter fewer would make
+    if above() && d.ticks >= 300_000 && d.repeat.is_none() && d.leak.is_none() && idle + half / 200 >= slack() * half { return true; }
+    d.repeat.is_none() && d.leak.is_none() && (d.ticks >= 1_000_000 && miss * 100 >= half || d.ticks >= 300_000 && miss * 10 >= half)
+}
 /// Follows a print; again with a longer budget if that may decide it.
 fn drive(new: &dyn Fn() -> World) -> (sim2::drift::Drift, u64) {
     let d = sim2::drift::drift_to(new(), 100_000_000, 12_000, true, true);
-    if !late(&d) && d.leak.is_none() && d.repeat.is_none() && d.end.as_ref().unwrap().trap().is_none() && d.idle_after(d.ticks / 2) > spare() as u64 * (d.ticks / 2) { return (sim2::drift::drift_to(new(), 100_000_000, 400_000, true, true), 2); }
+    if !late(&d) && d.leak.is_none() && d.repeat.is_none() && d.end.as_ref().unwrap().trap().is_none() && d.idle_after(d.ticks / 2) + above() as u64 * d.ticks / 20 > slack() * (d.ticks / 2) { return (sim2::drift::drift_to(new(), 100_000_000, 400_000, true, true), 2); }
     (d, 1)
 }
+/// Above 11/s an inlet must be a phase conveyor: for the least rate asked for (a coal inlet at 10.5 may be anything).
+fn bigs(n: usize) -> [bool; 2] {
+    let least = 1.5 * (n - slack() as usize) as f64 + if above() { 0.01 } else { 0.0 };
+    [least > 11.0, 2.0 * least > 11.0]
+}
 /// It makes less silicon than asked, for ever.
-fn short(d: &sim2::drift::Drift) -> bool { d.repeat.as_ref().is_some_and(|r| r.idle.iter().sum::<u64>() > spare() as u64 * r.ticks) }
+fn short(d: &sim2::drift::Drift) -> bool { d.repeat.as_ref().is_some_and(|r| { let i = r.idle.iter().sum::<u64>(); i > slack() * r.ticks || above() && i == slack() * r.ticks }) }
 
 /// The lazy search against every single print of the uncut filter, simulated alone.
 fn compare(g: &Geo, ports: [(u8, u8); 2], big: [bool; 2], few: usize, every: usize, n: &mut [u64; 8]) {
@@ -1185,7 +1212,7 @@ impl Lazy<'_> {
             } }
             for i in 0..3u8 { if s.dom[j].iter().any(|&x| x == Unloader(3) || x == Unloader(i)) { q.hint |= 1 << (12 + i); } }
         }
-        let need = [1.5 * (ns - spare()) as f64, 3.0 * (ns - spare()) as f64];
+        let need = [1.5 * ns as f64, 3.0 * ns as f64];
         for scene in s.scene..SCENES.len() {
             let (nb, f) = SCENES[scene];
             let mut st = site(&p, [f[0] * need[0], f[1] * need[1]], true);

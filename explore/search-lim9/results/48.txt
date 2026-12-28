@@ -1,8 +1,0 @@
-9 smelters:
-k=9 24x2 area 48 free 12: 11695 geometries, 650485 of 650485 port choices, complete: finished 0, traps 0, runs 0, leaks 0, stops 0, static dead 650485, no verdict 0, open tiles 0, survivors 0, nodes 650485, stops without exact repeat 0; 52 core s, this run 26s
-10 smelters, 13.5/s, with cuts:
-k=10 12x4 area 48 free 8: 229 geometries, 2378 of 2378 port choices, complete: finished 0, traps 0, runs 0, leaks 0, stops 0, static dead 2378, no verdict 0, open tiles 0, survivors 0, nodes 2378, stops without exact repeat 0; 0 core s, this run 0s
-k=10 8x6 area 48 free 8: 144 geometries, 2497 of 2497 port choices, complete: finished 0, traps 0, runs 0, leaks 0, stops 0, static dead 2508, no verdict 0, open tiles 0, survivors 0, nodes 2515, stops without exact repeat 0; 0 core s, this run 0s
-the same without cuts:
-k=10 12x4 area 48 free 8: 284 geometries, 4358 of 4358 port choices, complete: finished 0, traps 9, runs 9, leaks 0, stops 0, static dead 4440, no verdict 0, open tiles 0, survivors 0, nodes 4463, stops without exact repeat 0; 0 core s, this run 0s
-k=10 8x6 area 48 free 8: 144 geometries, 3280 of 3280 port choices, complete: finished 0, traps 5, runs 5, leaks 0, stops 0, static dead 3326, no verdict 0, open tiles 0, survivors 0, nodes 3342, stops without exact repeat 0; 0 core s, this run 0s

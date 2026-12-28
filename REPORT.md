@@ -1,51 +1,52 @@
-INTERIM (branch claude/bend-search-lim9, work in explore/search-lim9/): exhaustive limits for k = 9
+INTERIM (branch claude/bend-search-lim9, work in explore/search-lim9/): limits for k = 8 and 9 by the rate asked for
 
 # Result so far
-**No print of 47 tiles or less makes 9 x 1.5 = 13.5 silicon/s for ever, however many smelters it holds.** At 48 only 4x12 and 6x8 with
-exactly nine smelters are left, at 49 only 7x7 with nine; those runs are under way.
-**For k = 8: no print of 41 tiles or less with nine or more smelters makes 12 silicon/s.** So there a k = 8 print has exactly 8 smelters
-(that case is the task of claude/bend-sat2), and with nine needing 42 or more, the step from 9 to 8 holds.
+**k = 9: no print of 47 tiles or less serves any rate above 12 silicon/s for ever, however many smelters it holds.** At 48 only 4x12 and
+6x8 with exactly nine smelters are left, at 49 only 7x7 with nine.
+**k = 8: no print of 41 tiles or less serves any rate above 10.5/s**, nor does 2x21 = 42. Left: 6x7 with eight smelters (42), 2x22 and
+4x11 with eight (44). All of this holds for EVERY rate above (k - 1) x 1.5, not from some rate on. No box has a print yet (largest R:
+nothing above (k - 1) x 1.5).
 
 ## Proved
 Nothing (no Bend code).
 
 ## Exhaustively computed (assumptions below)
-A smelter gets coal and sand only from a tile it touches that moves items: smelters hand out only silicon and take none. So a print makes
-at most 1.5/s for each smelter that touches a tile that is neither smelter nor the node. small/touch.py goes through all
-packings of 8 or more smelters with 2 or more tiles left (results/touch.txt). "Fed" = most smelters that touch such a tile.
+**By touch alone (no rates, no port rules).** Smelters hand out only silicon and take none, so one gets coal and sand only from a tile it
+touches that is neither smelter nor the node. A rate above (k - 1) x 1.5 needs k such smelters. small/touch.py goes through every
+packing of 8 or more smelters with 2 or more tiles left (results/touch.txt); in brackets smelters: most that touch such a tile.
+- fewer than 8 can: 34 (8: 2), 36 (8: 6), 38 (8: 6, 9: 2), 40 with 9 (6), 42 2x21 with 9 or 10 (6, 2), 44 with 10 (6). 35, 37, 39 hold none.
+- fewer than 9 can: 38 to 43, 45, 47; 2x22 (9: 8, 10: 4); 4x11 with 10 (6); 2x23 with 10, 11 (6, 2); 2x24 with 10, 11 (8, 4);
+  4x12 and 6x8 with 11 (6).
 
-| area | boxes | smelters in the box: fed at most | 13.5/s |
-| --- | --- | --- | --- |
-| 38 | 2x19 | 8: 6, 9: 2 | out |
-| 39, 41, 43, 45, 47 | hold at most 8 (5x9) | 8 | out |
-| 40 | 2x20; 4x10; 5x8 | 8: 8, 9: 4; 8: 8, 9: 6; 8: 8 | out |
-| 42 | 2x21; 6x7 | 9: 6, 10: 2; 9: 8 | out |
-| 44 | 2x22; 4x11 | 9: 8, 10: 4; **9: 9**, 10: 6 | 4x11 with 9: 1134 port choices, no static candidate |
-| 46 | 2x23 | **9: 9**, 10: 6, 11: 2 | 9: 18568 port choices, no static candidate |
-| 48 | 2x24 | **9: 9**, 10: 8, 11: 4 | 9: 650485 port choices, no static candidate: out |
-| 48 | 4x12; 6x8, 10 smelters | **10: 10**, 11: 6 (both) | 4358 and 3280 port choices, no static candidate: out |
-| 48 | 4x12; 6x8, 9 smelters | 9: 9 | open: 2.06 and 2.48 million port choices, running |
-| 49 | 7x7 | 9: 9 (no tenth fits) | open: 5.06 million port choices, to run |
+**By the search** (results/above/quick.txt; port choices tried, survivors):
+| rate | box: smelters | port choices | how | left |
+| --- | --- | --- | --- | --- |
+| > 10.5 | 2x20: 8 | 512 | static filter | 0 |
+| > 10.5 | 4x10: 8; 5x8: 8 | 2299; 2641 | 337 and 930 runs of sets, all stop or leak | 0 |
+| > 10.5 | 2x21: 8; 6x7: 9; 2x22: 9 | 44245; 82; 2144 | static filter | 0 |
+| > 10.5 | 4x11: 9 | 8933 | 262 runs; again with each smelter in turn unpowered (above/dark.txt) | 0 |
+| > 12 | 4x11: 9; 2x23: 9; 2x24: 9 | 349; 11376; 650485 | static filter | 0 |
+| > 12 | 4x12: 10; 6x8: 10 | 2378; 2497 | static filter | 0 |
+Each took under a second, 2x24 69 core seconds. A run excludes only if the supply is one that P11 allows for every rate the print
+could be asked for (from 1.5 x smelters up to what the block carries) and the output is at most (k - 1) x 1.5.
 
-In 4x11 and 2x23 all nine must run at full speed, so the filter may ask that of each. Both were run with my cuts and without
-(results/small-boxes.txt). For k = 8 with nine smelters the first open box is 6x7 = 42 (6 packings feed 8).
+## A fault in the filter that others use
+`ends` in explore/sat/small/src/main.rs (also at 9428f18) says an unlinked bridge end hands items to every side no CHOSEN bridge links from.
+An open tile in line may still become that bridge, so the filter can drop a set that holds a good print. Found with MONO=1, fixed here
+(small/src/bin/lim.rs), all rows above run after the fix. Exclusions of claude/bend-sat2 by its fail-first filter should be run again; its
+boxes of 40 tiles and 2x21 for k = 8 I have redone: still out.
 
 ## R1 to R4, F1 to F3
-- R2 (ports may share a block): redone with both inlets on one block. The rows by touch alone use nothing about ports.
-- R3: silicon was never kept off an inlet block, nothing to redo.
-- F1 (unloaders take only from smelters): not assumed. F2 (an inlet up to 11/s is no bridge end): not assumed, and no such
-  inlet at k = 9. F3 (a phase inlet is an end): not assumed, linked ones are tried. The same holds for explore/sat/small
-  on claude/bend-sat2, from which my filter comes. Nothing rests on port_search.py.
-- k as "13.5/s", not "9 smelters with power": all rows above say that. With ten smelters
-  the filter asks that nine can be fed and emptied and that the ways carry 13.5/s in total; one may idle, be unpowered, or all run slower.
+- R2: both inlets may share a block in every row. R3: silicon was never kept off an inlet block.
+- F1, F2, F3: none assumed. At k = 8 the coal inlet may be any block for rates up to 11/s, a bridge end included. Nothing rests on port_search.py.
 
 ## Only tested or sampled
-- The 10x5 (claude/bend-tricks): drift runs under way, no failure so far. The 13x4 is left to claude/bend-window2.
-- The filter: 1,088,814 random whole prints of 1 and 2 smelters (one or none to spare) simulated without it; 3241 work, it refuses none
-  (results/random-prints.txt). With cuts off it keeps as many prints as the program of claude/bend-sat2 (1578 on 6x2, 16 on 11x2).
-- The new search against each print of the uncut filter alone, on 6 small boxes (results/compare): none lost that works.
+- Control: asked for more than 7.5/s in 8x4 the search finds the print k6-8x4-partial of claude/bend-small.
+- The filter: millions of random whole prints of 1 to 3 smelters simulated without it; it refuses none that works (results/random-prints.txt).
+- The search against each print of the uncut filter alone, on small boxes at full speed (results/compare): none lost that works.
+- The 10x5 of claude/bend-tricks: `drift` finished three of ten settings, all orders good. The 13x4 is left to claude/bend-window2.
 
 ## Assumptions of an exclusion
-1. The node takes a tile of the print. That and the touch rule are all that 38 to 43, 45 and 47 use.
-2. P10: one coal and one sand inlet; 13.5 and 27 items/s are both above 11/s, so both inlet blocks are phase conveyors.
-3. explore/sat/README.md on claude/bend-sat2, "New blocks", for the block rules of the static filter (44 and 46).
+1. The node takes a tile of the print. Rows by touch use only this.
+2. P10: one inlet for each item, a phase conveyor above 11/s. Block rules as in explore/sat/README.md on claude/bend-sat2, "New blocks".
+3. Where runs decide: a print is out if it fails in ONE neighbour order and ONE placement order (sim2, Float).

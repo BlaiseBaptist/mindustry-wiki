@@ -1,0 +1,4 @@
+VIOLATION lazy has it true, powered true: ports [(0, 3), (1, 0)] open 2000 smelters [(0, 0), (2, 0), (4, 1)] movers [(4, 0), (5, 0), (1, 2), (2, 2), (3, 2)]: Belt(0,1) Belt(0,1) Router Sorter(2,true) Unloader(3)
+VIOLATION lazy has it true, powered true: ports [(0, 3), (1, 0)] open 2000 smelters [(0, 0), (2, 0), (4, 1)] movers [(4, 0), (5, 0), (1, 2), (2, 2), (3, 2)]: Belt(2,1) Belt(0,1) Router Sorter(2,true) Unloader(3)
+VIOLATION lazy has it true, powered true: ports [(0, 3), (1, 0)] open 2000 smelters [(0, 0), (2, 0), (4, 1)] movers [(4, 0), (5, 0), (1, 2), (2, 2), (3, 2)]: Belt(2,2) Belt(0,1) Router Sorter(2,true) Unloader(3)
+VIOLATION lazy has it true, powered true: ports [(0, 3), (1, 0)] open 2000 smelters [(0, 0), (2, 0), (4, 1)] movers [(4, 0), (5, 0), (1, 2), (2, 2), (3, 2)]: Belt(0,1) Belt(0,1) Gate(false) Sorter(2,true) Unloader(3)
