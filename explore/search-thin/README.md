@@ -59,5 +59,5 @@ rules, and shares no code with `thin`. Inlets are unlimited there, and of any ki
     target/release/thin brute 8 4 7 4                 # every drawing of one box by brute.rs, no automaton
     target/release/thin compare 9 2 3 1 40            # automaton against brute.rs on random drawings
     (cd check && cargo build --release) && check/target/release/check certs/h2.txt 4
-    (cd try && cargo build --release) && try/target/release/try WITNESSES OUTDIR SECONDS THREADS   # sampling in sim2
+    (cd try && cargo build --release) && try/target/release/try witnesses.txt OUTDIR SECONDS THREADS   # sampling in sim2
     python3 real.py target/release/thin PRINT.json...   # real prints must pass

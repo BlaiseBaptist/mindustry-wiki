@@ -1,40 +1,58 @@
-INTERIM (searches still running). Name search-thin, branch claude/bend-search-thin, work in explore/search-thin/.
+FINISHED. Name search-thin, branch claude/bend-search-thin, work in explore/search-thin/.
 
 # Low boxes, every k, whole Distribution set (P9 to P12, R1 to R4)
+A box of height h is read cell by cell; the prints that pass necessary conditions form a finite automaton, the least length for k is a shortest path.
+Conditions: tiling; coal and sand get from the allowed inlets to k smelters; silicon of each gets to an outlet; no coal or sand through an
+outlet; a node within 6 tiles of each. Reachability only: no capacity, no timing. Details and what each relaxation loses: README.md there.
 
-A print of height h is read cell by cell; the set of prints that pass necessary conditions is a finite automaton.
-Conditions: tiling; coal and sand get from the allowed inlets to k smelters; silicon of each gets to an outlet (each: of the k served);
-no coal or sand through an outlet; a node near each. No rates, no timing.
+## What a limit says
+k = silicon wanted / 1.5, rounded up. "No print of this box serves ANY rate above (k-1) x 1.5/s", so every limit holds for every such rate.
+- More than k smelters are covered: k of them must be fed, powered and deliver; any other is four "mover" tiles, which do all a smelter does,
+  also for unloaders. Reason by the block rules; about 9000 random drawings with unserved smelters: none lost.
+- Rates come in once: an inlet above 11/s is a phase conveyor. Asked only where every rate above (k-1) x 1.5 needs it (sand k >= 5, coal k >= 9).
+- I give no largest rate R for any box: nothing here computes rates.
 
-## What k means here (checked after the note on size limits)
-k = silicon made for ever / 1.5, rounded up. Every limit below reads: no print of this box makes k x 1.5 silicon/s. Prints
-with more than k smelters are covered: at least k of them must be fed, have power and deliver, and the conditions are asked
-of k only. Any other smelter (idle, unpowered or running slowly) is covered by four "mover" tiles, which take, hold and pass on
-all that a smelter does, also to unloaders, and no condition counts against movers. Reason by the block rules (README), and
-tested: about 650 random drawings with 1 to 3 unserved smelters, none lost. The filter never dropped a print for one unfed
-smelter. So no number had to be redone, only the wording; certificates hold with this k.
+## Proved in Bend: nothing.
 
-## Exhaustively computed (Rust, not Bend)
-CORRECTION. The model lacked one outlet: an underflow gate fed from behind, which hands coal and sand to its sides and silicon out.
-Found by feeding static candidates of claude/bend-sat2 (9428f18) for 19x2, k = 7, to my automaton, which refused them all. The height 4 bound
-24/5 k - 16/5 is WITHDRAWN (the run with the gate runs out of memory; 14/3 k - 8/3 holds). 19x2 for k = 7 was redone with the gate and is
-excluded again, but only by power: P5 gives smelters power from nodes of the print alone, within 6 tiles, and one node can't reach 19 columns. Without
-that condition 7 smelters pass; sat2's filter leaves it out, hence its candidates.
-- No print of these boxes serves ANY rate above (k-1) x 1.5/s (every drawing tried, no automaton): k=1: 3x2; 2: 5x2; 3: 7x2, 8x2, 4x4;
-  4: 9x2, 10x2, 5x4; 5: 11x2, 12x2, 6x4; 6: 13x2, 14x2, 7x4; 7: 15x2, 16x2, 8x4; 8: 17x2, 18x2, 9x4, 6x6.
-- For every k and every rate w, k = w/1.5 rounded up, so also with k replaced by w/1.5 (certificate, checked by explore/search-thin/check,
-  which shares no code): height 2: area >= 16/3 k - 4; height 3: area >= 6k; height 4: area >= 14/3 k - 8/3; height 5: area >= 5k.
-  Heights 3 to 5 hold without any condition on power; height 2 uses the 6 tiles.
+## Exhaustively computed (Rust): least length L the conditions allow (a floor, not a print)
+| height | k=1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | 4 | 6 | 9 | 11 | 14 | 17 | 20 | 22 | 25 | 26 to 28 |
+| 3 | 3 | 4 | 6 | 8 | 10 to 16 | 12 to 16 | 14 to 16 | 16 to 18 | 18 to 20 | 20 to 21 |
+| 4 | 2 | 3 | 5 | 6 | 7 | 8 | 9 to 10 | 10 to 11 | 10 to 12 | 11 to 14 |
+"a to b": below a excluded, at b the conditions have a witness (witnesses.txt), between open. k = 11..20: height 2 from (8k - 6)/3 rounded up,
+witnesses at 31 34 37 40 43 45 48 51 54 56; heights 3 and 4 only from the bounds below.
+New against the other branches as far as I saw them: 24x2 for k = 9 is excluded; 19x2 for k = 7 is excluded, but only by power (P5: one node can't
+reach 19 columns; without that condition 7 smelters pass). 22x2 for k = 8 stays open.
 
-## Rates
-Everything here is reachability only: k smelters that can be fed and can deliver. The one use of a rate is that an inlet above 11/s must be
-a phase conveyor. I had asked that by k at full speed; it is now asked only where every rate above (k-1) x 1.5 needs it (sand from k = 5,
-coal from k = 9), and never in the certificates. So every limit holds for every rate above (k-1) x 1.5. No largest rate R is given: no rates here.
-The new 8x4 print for up to 7.95/s (claude/bend-small) passes, as it must.
+For every k, and for real w with k replaced by w/1.5; certificates in certs/, checked by explore/search-thin/check (shares no code):
+| height | area at least | certificate |
+| --- | --- | --- |
+| 2 | 16/3 k - 4 | 3046 states, uses the 6 tiles of power |
+| 3 | 6 k | 8 states, no condition on power |
+| 4 | 14/3 k - 8/3 | 272 states, no condition on power |
+| 5 | 5 k | 13 states, no condition on power |
 
-11x2 for k=4 passes here, as expected: it needs timing.
+Without the automaton, every drawing by a second reading (brute.rs), none passes: k=1: 3x2; 2: 5x2; 3: 7x2, 8x2, 4x4; 4: 9x2, 10x2, 5x4;
+5: 11x2, 12x2, 6x4; 6: 13x2, 14x2, 7x4; 7: 15x2, 16x2, 8x4; 8: 17x2, 18x2, 9x4, 6x6.
 
-## F1 to F3 (false assumptions in port_search.py)
-None is assumed here, and nothing rests on port_search.py or explore/sat/small. F1: an unloader also takes from every
-plastanium-like mover. F2: a bridge end may be an inlet at any rate. F3: a linked phase conveyor may be an inlet above 11/s.
-Nothing had to be redone.
+## Assumptions
+- A block that hands items out in turn (router, distributor, bridge end, unloader) and is an outlet can't also carry coal or sand: it would leak. Argued,
+  not proved. Without it (OPEN=1) the limits are much weaker: even 3x2 passes for k = 1.
+- Linked mass driver pairs are not covered. The programs are not kernel-checked; block rules were read from the v160.9 source.
+
+## Checked
+- All known exclusions agree (k=3: 8x2; k=4: 10x2, 7x3; k=5: 12x2, 8x3, 13x2, 9x3; k=6: 14x2, 7x4, 15x2, 16x2; k=7: 16x2, 8x4, 17x2, 18x2). 11x2 for k=4 needs timing.
+- Every print on the branches with the inlets of R4 passes, the 8x4 for up to 7.95/s too. Automaton against brute.rs on random drawings: no disagreement.
+- F1 to F3: none assumed. Nothing rests on port_search.py or explore/sat/small (old or new).
+
+## Withdrawn on the way
+- The bounds of 430abcc (no inlets were offered; the checker found it), and height 4: 24/5 k - 16/5: the model lacked an underflow gate fed from behind as
+  an outlet. Found by feeding candidates of claude/bend-sat2 (9428f18) to my automaton. Everything above was redone with it.
+
+## Only sampled, or failed
+- Witnesses below the best areas (17x2 k=6; 22x2, 11x4 k=8; 12x4 k=9; 28x2, 14x4 k=10) as real blocks in sim2 (explore/search-thin/try, annealing, 3.9 million
+  runs) at (k-1) x 1.5 + 0.05 silicon/s: no print, at most 29 % of the rate (score with crafts). This says little: the control 7x4, k = 5, where a print
+  exists, wasn't found either (74 %). No new print; there is no prints folder.
+- Slopes 24/5 and 52/11 at height 4 with the gate: out of memory. Height 5 beyond 5k, height 6: too many states. Rates as a count per line: not done.
+## RULE QUESTIONS: none open.

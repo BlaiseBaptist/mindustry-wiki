@@ -1,0 +1,180 @@
+height 2 k 1 length 4 area 8
+M+c+s  s      s      Ou0    
+n      S      s      n      
+
+height 2 k 2 length 6 area 12
+B>+c+s s      s      E      s      s      
+n      S      s      Os112  S      s      
+
+height 2 k 3 length 9 area 18
+On112  s      s      U      s      s      On112  s      s      
+M+c+s  S      s      n      S      s      U      S      s      
+
+height 2 k 4 length 11 area 22
+s      s      E+c+s  s      s      U      s      s      On112  s      s      
+S      s      Ou3    S      s      n      S      s      U      S      s      
+
+height 2 k 5 length 14 area 28
+E      s      s      s      s      On112  s      s      n      s      s      B<     s      s      
+Os112  S      s      S      s      E+c+s  S      s      U      S      s      U      S      s      
+
+height 2 k 6 length 17 area 34
+E+c+s  s      s      B>     s      s      s      s      E      s      s      U      s      s      B<     s      s      
+n      S      s      U      S      s      S      s      Os112  S      s      n      S      s      U      S      s      
+
+height 2 k 7 length 20 area 40
+E+c+s  s      s      B>     s      s      s      s      E      s      s      U      s      s      s      s      On002  M      s      s      
+n      S      s      U      S      s      S      s      Os112  S      s      B>     S      s      S      s      n      E      S      s      
+
+height 2 k 8 length 22 area 44
+E+c+s  s      s      B>     s      s      s      s      On112  s      s      s      s      E      s      s      U      s      s      U      s      s      
+n      S      s      U      S      s      S      s      E      S      s      S      s      Os112  S      s      n      S      s      B<     S      s      
+
+height 2 k 9 length 25 area 50
+s      s      E+c+s  s      s      n      s      s      U      s      s      s      s      On112  s      s      B>     s      s      s      s      n      E      s      s      
+S      s      Os112  S      s      U      S      s      B>     S      s      S      s      E      S      s      U      S      s      S      s      Os002  Os112  S      s      
+
+height 2 k 10 length 28 area 56
+E+c+s  s      s      B>     s      s      s      s      On112  s      s      s      s      E      s      s      U      s      s      U      s      s      n      s      s      U      s      s      
+n      S      s      U      S      s      S      s      E      S      s      S      s      Os112  S      s      n      S      s      B<     S      s      U      S      s      B<     S      s      
+
+height 2 k 11 length 32 area 64
+B>+s   n      s      s      s      s      E      s      s      s      s      E      s      s      n      s      s      B<     s      s      U      s      s      B>     s      s      s      s      E      s      s      B<     
+E+c+s  Os002  S      s      S      s      Os112  S      s      S      s      Os112  S      s      U      S      s      U      S      s      n      S      s      U      S      s      S      s      Os112  S      s      n      
+
+height 2 k 12 length 34 area 68
+B>+s   n      s      s      s      s      E      s      s      s      s      E      s      s      n      s      s      B<     s      s      B>     s      s      s      s      E      s      s      n      s      s      U      s      s      
+E+c+s  Os002  S      s      S      s      Os112  S      s      S      s      Os112  S      s      U      S      s      U      S      s      U      S      s      S      s      Os112  S      s      U      S      s      Os112  S      s      
+
+height 2 k 13 length 37 area 74
+B>+s   n      s      s      s      s      E      s      s      s      s      E      s      s      n      s      s      B<     s      s      U      s      s      B>     s      s      s      s      E      s      s      U      s      s      B<     s      s      
+E+c+s  Os002  S      s      S      s      Os112  S      s      S      s      Os112  S      s      U      S      s      U      S      s      n      S      s      U      S      s      S      s      Os112  S      s      n      S      s      U      S      s      
+
+height 2 k 14 length 40 area 80
+B>+s   n      s      s      s      s      E      s      s      s      s      E      s      s      n      s      s      B<     s      s      B>     s      s      s      s      E      s      s      n      s      s      U      s      s      s      s      On112  s      s      n      
+E+c+s  Os002  S      s      S      s      Os112  S      s      S      s      Os112  S      s      U      S      s      U      S      s      U      S      s      S      s      Os112  S      s      U      S      s      B>     S      s      S      s      E      S      s      B<     
+
+height 2 k 15 length 43 area 86
+B>+s   n      s      s      s      s      E      s      s      s      s      E      s      s      n      s      s      B<     s      s      B>     s      s      s      s      E      s      s      n      s      s      U      s      s      s      s      On112  s      s      Ou1    s      s      n      
+E+c+s  Os002  S      s      S      s      Os112  S      s      S      s      Os112  S      s      U      S      s      U      S      s      U      S      s      S      s      Os112  S      s      U      S      s      B>     S      s      S      s      E      S      s      U      S      s      n      
+
+height 2 k 16 length 45 area 90
+B>+s   n      s      s      s      s      E      s      s      s      s      E      s      s      n      s      s      B<     s      s      B>     s      s      s      s      E      s      s      n      s      s      U      s      s      s      s      On112  s      s      U      s      s      On112  s      s      
+E+c+s  Os002  S      s      S      s      Os112  S      s      S      s      Os112  S      s      U      S      s      U      S      s      U      S      s      S      s      Os112  S      s      U      S      s      B>     S      s      S      s      E      S      s      n      S      s      U      S      s      
+
+height 2 k 17 length 48 area 96
+B>+s   n      s      s      s      s      E      s      s      s      s      E      s      s      n      s      s      B<     s      s      B>     s      s      s      s      E      s      s      n      s      s      U      s      s      s      s      E      s      s      B<     s      s      U      s      s      B<     s      s      
+E+c+s  Os002  S      s      S      s      Os112  S      s      S      s      Os112  S      s      U      S      s      U      S      s      U      S      s      S      s      Os112  S      s      U      S      s      B>     S      s      S      s      Os112  S      s      E      S      s      n      S      s      U      S      s      
+
+height 2 k 18 length 51 area 102
+B>+s   n      s      s      s      s      E      s      s      s      s      E      s      s      n      s      s      B<     s      s      B>     s      s      s      s      E      s      s      n      s      s      U      s      s      s      s      On112  s      s      s      s      On112  s      s      n      s      s      U      s      s      n      
+E+c+s  Os002  S      s      S      s      Os112  S      s      S      s      Os112  S      s      U      S      s      U      S      s      U      S      s      S      s      Os112  S      s      U      S      s      B>     S      s      S      s      E      S      s      S      s      E      S      s      U      S      s      B<     S      s      B<     
+
+height 2 k 19 length 54 area 108
+B>+s   n      s      s      s      s      E      s      s      s      s      E      s      s      n      s      s      B<     s      s      B>     s      s      s      s      E      s      s      n      s      s      U      s      s      s      s      On112  s      s      s      s      On112  s      s      n      s      s      U      s      s      U      s      s      n      
+E+c+s  Os002  S      s      S      s      Os112  S      s      S      s      Os112  S      s      U      S      s      U      S      s      U      S      s      S      s      Os112  S      s      U      S      s      B>     S      s      S      s      E      S      s      S      s      E      S      s      U      S      s      B<     S      s      B<     S      s      B<     
+
+height 2 k 20 length 56 area 112
+B>+s   n      s      s      s      s      E      s      s      s      s      E      s      s      n      s      s      B<     s      s      B>     s      s      s      s      E      s      s      n      s      s      U      s      s      s      s      On112  s      s      s      s      On112  s      s      n      s      s      U      s      s      n      s      s      U      s      s      
+E+c+s  Os002  S      s      S      s      Os112  S      s      S      s      Os112  S      s      U      S      s      U      S      s      U      S      s      S      s      Os112  S      s      U      S      s      B>     S      s      S      s      E      S      s      S      s      E      S      s      U      S      s      B<     S      s      U      S      s      B<     S      s      
+
+height 3 k 1 length 3 area 9
+n      E+c+s  Ou0    
+s      s      M      
+S      s      n      
+
+height 3 k 2 length 4 area 12
+n      E+c+s  s      s      
+s      s      S      s      
+S      s      Os002  n      
+
+height 3 k 3 length 6 area 18
+n      E+c+s  s      s      n      n      
+s      s      S      s      s      s      
+S      s      Os002  U      S      s      
+
+height 3 k 4 length 8 area 24
+n      E+c+s  s      s      U      On002  s      s      
+s      s      S      s      s      s      S      s      
+S      s      Os002  E      S      s      B<     n      
+
+height 3 k 7 length 16 area 48
+n      E+c+s  s      s      B>     s      s      U      B>     s      s      U      U      s      s      E      
+s      s      S      s      U      S      s      s      s      S      s      s      s      S      s      M      
+S      s      Os002  E      Os112  B>     B<     S      s      U      Os002  S      s      B<     n      E      
+
+height 3 k 8 length 18 area 54
+Oe1    n      B<     s      s      U      B>     s      s      U      B<     s      s      s      s      s      s      B<     
+E+c+s  s      s      S      s      s      s      S      s      s      s      S      s      S      s      S      s      M      
+B>     S      s      U      B>     S      s      U      B>     S      s      U      B>     E      Os002  M      n      E      
+
+height 3 k 9 length 20 area 60
+Oe1    n      B<     s      s      U      B<     s      s      U      B<     s      s      s      s      s      s      s      s      B<     
+E+c+s  s      s      S      s      s      s      S      s      s      s      S      s      S      s      S      s      S      s      M      
+B>     S      s      U      B>     S      s      U      B>     S      s      U      B>     E      Os002  M      n      E      Os002  B<     
+
+height 3 k 10 length 21 area 63
+n      E+c+s  s      s      B>     s      s      U      B>     s      s      U      B>     s      s      U      On002  s      s      U      E      
+s      s      S      s      U      S      s      s      s      S      s      s      s      S      s      s      s      S      s      s      s      
+S      s      Os002  E      Os112  B>     B<     S      s      U      B<     S      s      U      n      S      s      B<     B<     S      s      
+
+height 4 k 1 length 2 area 8
+E+c+s  B<     
+Ow002  n      
+s      s      
+S      s      
+
+height 4 k 2 length 3 area 12
+Ow011  s      s      
+E+c+s  S      s      
+s      s      Ou0    
+S      s      n      
+
+height 4 k 3 length 5 area 20
+E+c+s  s      s      On002  B<     
+Ow002  S      s      M      n      
+s      s      U      s      s      
+S      s      n      S      s      
+
+height 4 k 4 length 6 area 24
+n      s      s      s      s      n      
+E+c+s  S      s      S      s      n      
+s      s      U      M      s      s      
+S      s      Os112  n      S      s      
+
+height 4 k 5 length 7 area 28
+n      s      s      s      s      On002  U      
+E+c+s  S      s      S      s      s      s      
+s      s      U      s      s      S      s      
+S      s      Os112  S      s      U      n      
+
+height 4 k 6 length 9 area 36
+Oe1    s      s      B<     s      s      B<     U      B<     
+E+c+s  S      s      U      S      s      U      M      M      
+s      s      n      s      s      s      s      s      s      
+S      s      Os002  S      s      S      s      S      s      
+
+height 4 k 7 length 10 area 40
+Oe1    s      s      B<     s      s      B>     s      s      B<     
+E+c+s  S      s      U      S      s      U      S      s      n      
+s      s      n      s      s      s      s      U      s      s      
+S      s      Os002  S      s      S      s      Os112  S      s      
+
+height 4 k 8 length 11 area 44
+E+c+s  s      s      s      s      On002  U      s      s      B<     n      
+Ow002  S      s      S      s      s      s      S      s      U      n      
+s      s      U      s      s      S      s      s      s      s      s      
+S      s      n      S      s      U      Os002  S      s      S      s      
+
+height 4 k 9 length 12 area 48
+E+c+s  s      s      s      s      On002  U      s      s      s      s      B<     
+Ow002  S      s      S      s      s      s      S      s      S      s      n      
+s      s      U      s      s      S      s      s      s      U      s      s      
+S      s      n      S      s      U      Os002  S      s      Os112  S      s      
+
+height 4 k 10 length 14 area 56
+n      s      s      Oe1    s      s      B<     s      s      U      On002  s      s      B<     
+E+c+s  S      s      U      S      s      U      S      s      s      s      S      s      n      
+s      s      Bv     s      s      s      s      s      s      S      s      s      s      B<     
+S      s      Oe3    S      s      S      s      S      s      U      Os002  S      s      n      
+

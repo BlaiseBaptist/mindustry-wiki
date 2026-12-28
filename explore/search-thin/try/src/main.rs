@@ -22,6 +22,7 @@ impl Try {
         for (d, on) in [x + 1 == self.w, y + 1 == self.h, x == 0, y == 0].into_iter().enumerate() { if on { v.push(d); } }
         v
     }
+    fn rate(&self) -> f64 { 1.5 * (self.k as f64 - 1.0) + 0.05 }
     fn print(&self) -> Print {
         let mut tiles: Vec<Place> = self.smelters.iter().map(|&(x, y)| Place::new(Block::Smelter, x, y, 0)).collect();
         let mut nodes = vec![];
@@ -32,10 +33,11 @@ impl Try {
             if t.block == Block::Node { nodes.push((x, y)); }
             tiles.push(p);
         }
-        let k = self.k as f64;
+        // just above what k - 1 smelters make
+        let k = self.rate();
         let inlet = |item, (i, from): (usize, usize), rate| Inlet { item, x: self.free[i].0, y: self.free[i].1, from, rate };
         let mut outside = vec![];
-        let mut inlets = vec![inlet(COAL, self.coal, 1.5 * k), inlet(SAND, self.sand, 3.0 * k)];
+        let mut inlets = vec![inlet(COAL, self.coal, k), inlet(SAND, self.sand, 2.0 * k)];
         if self.coal == self.sand {
             // both over one side: two outside phase conveyors in line, linked to the same tile, and a node for them
             let ((x, y), d) = (self.free[self.coal.0], self.coal.1);
@@ -52,7 +54,7 @@ impl Try {
             outside.push(Place::new(Block::Node, at(3).0, at(3).1, 0));
         }
         Print { name: format!("k{} {}x{}", self.k, self.w, self.h), tiles, outside, inlets,
-            outlets: vec![Outlet { x: self.free[self.out.0].0, y: self.free[self.out.0].1, side: self.out.1 }], nodes, want: 1.5 * k }
+            outlets: vec![Outlet { x: self.free[self.out.0].0, y: self.free[self.out.0].1, side: self.out.1 }], nodes, want: k }
     }
     fn random(&self, i: usize, r: &mut Rng) -> Tile {
         let item = [SAND, COAL, SILICON][r.below(3)];
@@ -82,7 +84,7 @@ impl Try {
     /// Links must end at a tile of the same block; big inlets must be phase conveyors.
     fn mend(&mut self) {
         if self.coal == self.sand && self.cells[self.coal.0].block != Block::Phase { self.cells[self.coal.0] = Tile { block: Block::Phase, rot: 0, item: None, to: None }; }
-        for i in [(self.coal.0, 1.5), (self.sand.0, 3.0)] { if self.k as f64 * i.1 > 11.0 && self.cells[i.0].block != Block::Phase { self.cells[i.0] = Tile { block: Block::Phase, rot: 0, item: None, to: None }; } }
+        for i in [(self.coal.0, 1.0), (self.sand.0, 2.0)] { if self.rate() * i.1 > 11.0 && self.cells[i.0].block != Block::Phase { self.cells[i.0] = Tile { block: Block::Phase, rot: 0, item: None, to: None }; } }
         for i in 0..self.cells.len() { if let Some(q) = self.cells[i].to { let j = self.free.iter().position(|p| *p == q).unwrap(); if self.cells[j].block != self.cells[i].block { self.cells[i].to = None; } } }
         if !self.cells.iter().any(|c| c.block == Block::Node) { if let Some(i) = (0..self.cells.len()).rev().find(|&i| i != self.coal.0 && i != self.sand.0 && i != self.out.0) { self.cells[i] = Tile { block: Block::Node, rot: 0, item: None, to: None }; } }
     }
@@ -178,7 +180,7 @@ fn main() {
             if hits.iter().all(|h| h.load(Relaxed) > 1) { return; }
             if hits[j].load(Relaxed) > 1 { continue; }
             let mut cur = starts[j].clone();
-            let full = 1.5 * cur.k as f64 * 1.3 + 0.05 * cur.k as f64;
+            let full = cur.rate() * 1.3 + 0.05 * cur.k as f64;
             let mut v = cur.score(40, &o);
             let mut top = v;
             let steps = 30000;
@@ -209,5 +211,5 @@ fn main() {
         }
     }); } });
     let b = best.lock().unwrap();
-    println!("{} runs in {}s; best part of full speed per witness: {}", runs.load(Relaxed), start.elapsed().as_secs(), b.iter().map(|x| format!("{x:.2}")).collect::<Vec<_>>().join(" "));
+    println!("{} runs in {}s; best part of the rate per witness: {}", runs.load(Relaxed), start.elapsed().as_secs(), b.iter().map(|x| format!("{x:.2}")).collect::<Vec<_>>().join(" "));
 }
