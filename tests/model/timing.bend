@@ -2222,7 +2222,7 @@ type BlockHunt is Data:
 def b_follow(+x: B.Live, +cs: +List<T.Row>) -> Maybe<&2, B.Live>:
   T.replay(~B.Live, ~B.step, ~Law.dial, ~W.paint, ~W.in_line, cs, True{}, x)
 
-def b_both_ways(a: Maybe<&2, B.Live>, b: Maybe<&2, B.Live>, k: Nat, +x: B.Live, +seen: +List<B.Live>, todo: +List<B.Live>) -> Hunt:
+def b_both_ways(a: Maybe<&2, B.Live>, b: Maybe<&2, B.Live>, k: Nat, +x: B.Live, +seen: +List<B.Live>, todo: +List<B.Live>) -> BlockHunt:
   match a b:
     case Some{y} Some{z}:
       +vs = T.zeros(k)
@@ -2230,14 +2230,14 @@ def b_both_ways(a: Maybe<&2, B.Live>, b: Maybe<&2, B.Live>, k: Nat, +x: B.Live, 
     case _ _:
       BlockHunt{Nil{}, x <> seen}
 
-def b_expand(known: Bool, +x: B.Live, +todo: +List<B.Live>, +seen: +List<B.Live>, +cs: +List<T.Row>, +ds: +List<T.Row>, k: Nat) -> Hunt:
+def b_expand(known: Bool, +x: B.Live, +todo: +List<B.Live>, +seen: +List<B.Live>, +cs: +List<T.Row>, +ds: +List<T.Row>, k: Nat) -> BlockHunt:
   match known:
     case True{}:
       BlockHunt{todo, seen}
     case False{}:
       b_both_ways(b_follow(x, cs), b_follow(x, ds), k, x, seen, todo)
 
-def b_hunt(fuel: Nat, h: Hunt, +cs: +List<T.Row>, +ds: +List<T.Row>, +k: Nat) -> +List<B.Live>:
+def b_hunt(fuel: Nat, h: BlockHunt, +cs: +List<T.Row>, +ds: +List<T.Row>, +k: Nat) -> +List<B.Live>:
   match fuel h:
     case 0n BlockHunt{todo, seen}:
       seen
