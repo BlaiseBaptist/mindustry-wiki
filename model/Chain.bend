@@ -1,6 +1,7 @@
 import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
+import ./Cycle.bend as Cycle
 import ./Final.bend as Final
 import ./Game.bend as Game
 import ./Handover.bend as H
@@ -4562,3 +4563,165 @@ def turn_enough(q: Rate.Request, +n: Nat, +u: Nat, +h: M.Yes(H.ample(Rate.per_ti
 # design with m makers, Final.Size(Works, makers, limit), then gives the table.
 def yield() -> Final.Yield(makers):
   +q => +d => +n => want => pos => w => turn_enough(q, n, makers(d), enough_of(q, d, n, worked(q, d, n, w)))
+
+# ---- Smelters that are no makers ----
+
+# The cell is no smelter's, or has none of the item.
+def smelt_lacks(item: M.Item, coal: Nat, sand: Nat, made: Nat) -> Bool:
+  match item:
+    case M.Coal{}:
+      Nat.is_eq(coal, 0n)
+    case M.Sand{}:
+      Nat.is_eq(sand, 0n)
+    case M.Silicon{}:
+      Nat.is_eq(made, 0n)
+
+def lacks(item: M.Item, c: Maybe<&2, B.Cell>) -> Bool:
+  match c:
+    case Some{B.Smelt{coal, sand, made, progress, turn}}:
+      smelt_lacks(item, coal, sand, made)
+    case o:
+      True{}
+
+def none_there(k: Nat, -b: Bool, +e: {b == False{} : Bool}, +h: M.Yes(H.imp(H.some(k), b))) -> M.Yes(Nat.is_eq(k, 0n)):
+  match k:
+    case 0n:
+      {==}
+    case 1n+j:
+      Empty.absurd(M.Yes(Nat.is_eq(1n+j, 0n)), M.clash((%e : M.Yes(_)
+        h)))
+
+def store_lacks(item: M.Item, +k: H.Kinds, +coal: Nat, +sand: Nat, +made: Nat, +e: {H.allow(k, item) == False{} : Bool}, +h: M.Yes(H.store_ok(k, coal, sand, made))) -> M.Yes(lacks(item, Some{B.Smelt{coal, sand, made, 0, 0n}})):
+  match item:
+    case M.Coal{}:
+      none_there(coal, H.allow(k, M.Coal{}), e, M.left(H.imp(H.some(coal), H.allow(k, M.Coal{})), H.imp(H.some(sand), H.allow(k, M.Sand{})) && H.imp(H.some(made), H.allow(k, M.Silicon{})), h))
+    case M.Sand{}:
+      none_there(sand, H.allow(k, M.Sand{}), e, M.left(H.imp(H.some(sand), H.allow(k, M.Sand{})), H.imp(H.some(made), H.allow(k, M.Silicon{})), M.right(H.imp(H.some(coal), H.allow(k, M.Coal{})), H.imp(H.some(sand), H.allow(k, M.Sand{})) && H.imp(H.some(made), H.allow(k, M.Silicon{})), h)))
+    case M.Silicon{}:
+      none_there(made, H.allow(k, M.Silicon{}), e, M.right(H.imp(H.some(sand), H.allow(k, M.Sand{})), H.imp(H.some(made), H.allow(k, M.Silicon{})), M.right(H.imp(H.some(coal), H.allow(k, M.Coal{})), H.imp(H.some(sand), H.allow(k, M.Sand{})) && H.imp(H.some(made), H.allow(k, M.Silicon{})), h)))
+
+def other_lacks(item: M.Item, +progress: U32, +turn: Nat, +coal: Nat, +sand: Nat, +made: Nat, +h: M.Yes(lacks(item, Some{B.Smelt{coal, sand, made, 0, 0n}}))) -> M.Yes(lacks(item, Some{B.Smelt{coal, sand, made, progress, turn}})):
+  match item:
+    case M.Coal{}:
+      h
+    case M.Sand{}:
+      h
+    case M.Silicon{}:
+      h
+
+def hold_lacks(c: B.Cell, +item: M.Item, +P: +List<B.Part>, +S: +List<H.Mark>, +i: Nat, +p: B.Part, +m: H.Mark, +e: {H.allow(H.main_of(m), item) == False{} : Bool}, +h: M.Yes(H.hold(P, S, i, p, m, c))) -> M.Yes(lacks(item, Some{c})):
+  match c:
+    case B.Smelt{+coal, +sand, +made, +progress, +turn}:
+      +so = H.store_ok(H.main_of(m), coal, sand, made)
+      +se = H.imp(H.timed(p), H.seated(40n, progress))
+      other_lacks(item, progress, turn, coal, sand, made, store_lacks(item, H.main_of(m), coal, sand, made, e, M.left(so, se, M.right(H.is_oven(p), so && se, h))))
+    case B.Belt{c0, c1, c2}:
+      {==}
+    case B.Held{c0, c1, c2, c3, c4, c5, c6}:
+      {==}
+    case B.Lanes{c0, c1, c2, c3, c4}:
+      {==}
+    case B.Stock{c0, c1, c2, c3, c4, c5, c6, c7}:
+      {==}
+    case B.Flips{c0, c1, c2, c3}:
+      {==}
+    case B.Lift{c0, c1, c2}:
+      {==}
+    case B.Tray{c0, c1, c2, c3, c4, c5}:
+      {==}
+    case B.Still{}:
+      {==}
+
+def mark_or(m: Maybe<&2, H.Mark>) -> H.Mark:
+  match m:
+    case Some{k}:
+      k
+    case None{}:
+      any_mark()
+
+def holds_lack(j: Nat, ps: +List<B.Part>, ks: +List<H.Mark>, cs: +List<B.Cell>, +item: M.Item, +i: Nat, +P: +List<B.Part>, +S: +List<H.Mark>, +m: H.Mark, +em: {List.get(&2, H.Mark, ks, j) == Some{m} : Maybe<&2, H.Mark>},
+  +e: {H.allow(H.main_of(m), item) == False{} : Bool}, +h: M.Yes(H.holds(ps, ks, cs, i, P, S))) -> M.Yes(lacks(item, List.get(&2, B.Cell, cs, j))):
+  match j ps ks cs:
+    case 0n ps ks Nil{}:
+      {==}
+    case 1n+k ps ks Nil{}:
+      {==}
+    case 0n Nil{} Nil{} Con{c, t}:
+      Empty.absurd(M.Yes(lacks(item, Some{c})), M.clash(h))
+    case 1n+k Nil{} Nil{} Con{c, t}:
+      Empty.absurd(M.Yes(lacks(item, List.get(&2, B.Cell, t, k))), M.clash(h))
+    case 0n Nil{} Con{n, s} Con{c, t}:
+      Empty.absurd(M.Yes(lacks(item, Some{c})), M.clash(h))
+    case 1n+k Nil{} Con{n, s} Con{c, t}:
+      Empty.absurd(M.Yes(lacks(item, List.get(&2, B.Cell, t, k))), M.clash(h))
+    case 0n Con{p, r} Nil{} Con{c, t}:
+      Empty.absurd(M.Yes(lacks(item, Some{c})), M.clash(h))
+    case 1n+k Con{p, r} Nil{} Con{c, t}:
+      Empty.absurd(M.Yes(lacks(item, List.get(&2, B.Cell, t, k))), M.clash(h))
+    case 0n Con{+p, +r} Con{+n, +s} Con{+c, +t}:
+      hold_lacks(c, item, P, S, i, p, n, (%Equal.sym(Maybe<&2, H.Mark>, Some{n}, Some{m}, em) : {H.allow(H.main_of(mark_or(_)), item) == False{} : Bool}
+        e), M.left(H.hold(P, S, i, p, n, c), H.holds(r, s, t, 1n+i, P, S), h))
+    case 1n++k Con{+p, +r} Con{+n, +s} Con{+c, +t}:
+      holds_lack(k, r, s, t, item, {1n+i : Nat}, P, S, m, em, e, M.right(H.hold(P, S, i, p, n, c), H.holds(r, s, t, 1n+i, P, S), h))
+
+def and_low(a: Bool, -b: Bool, +e: {b == False{} : Bool}) -> {(a && b) == False{} : Bool}:
+  match a:
+    case True{}:
+      e
+    case False{}:
+      {==}
+
+def smelter_kinds(item: M.Item, +ts: +List<B.Tile>, +fs: +List<B.Feed>, +i: Nat, +rw: M.Yes(H.raw(item)), +e: {has(reach(False{}, fs, ts, item), body(i)) == False{} : Bool}) -> {H.allow(kinds(ts, fs, body(i)), item) == False{} : Bool}:
+  match item:
+    case M.Coal{}:
+      and_low(carries(ts, M.Coal{}, body(i)), has(reach(False{}, fs, ts, M.Coal{}), body(i)), e)
+    case M.Sand{}:
+      and_low(carries(ts, M.Sand{}, body(i)), has(reach(False{}, fs, ts, M.Sand{}), body(i)), e)
+    case M.Silicon{}:
+      Empty.absurd({H.allow(kinds(ts, fs, body(i)), M.Silicon{}) == False{} : Bool}, M.clash(rw))
+
+# If the search finds no coal (or no sand) for smelter i, none is in it after any number of ticks.
+def never_fed(+d: B.Design, +q: Rate.Request, +legal: M.Yes(B.legal(d, q)), +n: Nat, +i: Nat, +x: Nat, +y: Nat, +rot: Game.Rot, +set: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +ls: +List<Game.Link>,
+  +e: At(places(d), i, B.Tile{B.Smelter{}, x, y, rot, set, to, ls}), +item: M.Item, +rw: M.Yes(H.raw(item)), +no: {has(reach(False{}, feeds(d), places(d), item), body(i)) == False{} : Bool}) ->
+    M.Yes(lacks(item, List.get(&2, B.Cell, H.cells_in(B.live_state(Cycle.run(~B.Live, ~B.step, n, B.init(B.job(d))))), i))):
+  +v = Cycle.run(~B.Live, ~B.step, n, B.init(B.job(d)))
+  +P = H.parts_of(B.live_plant(v))
+  +S = design_marks(d)
+  holds_lack(i, P, S, H.cells_in(B.live_state(v)), item, 0n, P, S, mark_of(B.Smelter{}, places(d), feeds(d), i), mark_here(places(d), feeds(d), i, B.Tile{B.Smelter{}, x, y, rot, set, to, ls}, e),
+    smelter_kinds(item, places(d), feeds(d), i, rw, no), H.marked_for_ever(B.init(B.job(d)), S, n, legal_certified(d, q, legal)))
+
+def quiet(fire: Bool, +parts: +List<B.Part>, +t: B.Tick, +i: Nat, +near: +List<B.Way>, +coal: Nat, +sand: Nat, +progress: U32, +turn: Nat, +w: B.Work) ->
+    {B.dump(fire, parts, t, i, near, B.Moved{B.Smelt{coal, sand, 0n, progress, turn}, w}) == B.Moved{B.Smelt{coal, sand, 0n, progress, turn}, w} : B.Moved}:
+  match fire:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def dry_cook(go: Bool, coal: Nat, sand: Nat, +gain: U32, +full: U32, +near: +List<B.Way>, +progress: U32, +turn: Nat, +parts: +List<B.Part>, +t: B.Tick, +i: Nat, +w: B.Work, +h: M.Yes(Nat.is_eq(coal, 0n) || Nat.is_eq(sand, 0n))) ->
+    {B.dump(B.fire_of(t), parts, t, i, near, B.cook(go, coal, sand, 0n, progress, turn, gain, full, parts, t, i, near, w)) == B.Moved{B.Smelt{coal, sand, 0n, progress, turn}, w} : B.Moved}:
+  match go coal sand:
+    case False{} +c +s:
+      quiet(B.fire_of(t), parts, t, i, near, c, s, progress, turn, w)
+    case True{} 0n +s:
+      quiet(B.fire_of(t), parts, t, i, near, 0n, s, progress, turn, w)
+    case True{} 1n++c 0n:
+      quiet(B.fire_of(t), parts, t, i, near, 1n+c, 0n, progress, turn, w)
+    case True{} 1n+c 1n+s:
+      Empty.absurd({B.dump(B.fire_of(t), parts, t, i, near, B.cook(True{}, 1n+c, 1n+s, 0n, progress, turn, gain, full, parts, t, i, near, w)) == B.Moved{B.Smelt{1n+c, 1n+s, 0n, progress, turn}, w} : B.Moved}, M.clash(h))
+
+# Without power, coal or sand an empty smelter's update changes nothing: no silicon is made.
+def idle(powered: Bool, coal: Nat, sand: Nat) -> Bool:
+  Bool.not(powered) || (Nat.is_eq(coal, 0n) || Nat.is_eq(sand, 0n))
+
+def never_makes(powered: Bool, coal: Nat, sand: Nat, +gain: U32, +full: U32, +near: +List<B.Way>, +progress: U32, +turn: Nat, +parts: +List<B.Part>, +t: B.Tick, +i: Nat, +w: B.Work, +h: M.Yes(idle(powered, coal, sand))) ->
+    {B.update(Some{B.Oven{powered, gain, full, near}}, B.Smelt{coal, sand, 0n, progress, turn}, parts, t, i, w) == B.Moved{B.Smelt{coal, sand, 0n, progress, turn}, w} : B.Moved}:
+  match powered coal sand:
+    case False{} +c +s:
+      quiet(B.fire_of(t), parts, t, i, near, c, s, progress, turn, w)
+    case True{} 0n +s:
+      dry_cook(B.warm_of(t) && True{}, 0n, s, gain, full, near, progress, turn, parts, t, i, w, {==})
+    case True{} 1n++c 0n:
+      dry_cook(B.warm_of(t) && True{}, {1n+c : Nat}, 0n, gain, full, near, progress, turn, parts, t, i, w, {==})
+    case True{} 1n+c 1n+s:
+      Empty.absurd({B.update(Some{B.Oven{True{}, gain, full, near}}, B.Smelt{1n+c, 1n+s, 0n, progress, turn}, parts, t, i, w) == B.Moved{B.Smelt{1n+c, 1n+s, 0n, progress, turn}, w} : B.Moved}, M.clash(h))
