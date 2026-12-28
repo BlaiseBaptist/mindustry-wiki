@@ -32,21 +32,18 @@ alone. Each time a belt of side p falls asleep with T still to update, it
 requires keep(g, p, swap T) == swap(keep(g, p, T)) and
 keep(g, not p, swap T) == keep(g, not p, T). It also requires the loop to end
 before its fuel. This is exactly when the shared order keeps each side's own
-order. Sides can nest (apply the theorem again inside a side), but no k-row
-corollary is written.
+order. Sides nest (apply it again inside a side); no k-row corollary is written.
 
 ## The unconditional claim is false (kernel-checked in tests/model/compose.bend)
 Parts: the 4x2 print plus a lone belt 4 that nothing feeds. Order
 [1,4,0,2,3]. Ticks 0..58 are fair, and tick_at(58) is applied there. At
 tick 59 belt 4 falls asleep and swaps the outlet belt ahead of the smelter.
 At tick 134 the whole delivers 1 silicon and the sides alone deliver 0 + 0;
-side True delivers its 1 at tick 135. Computed natively: over all 120 orders,
-24 differ, all with belt 4 in the first two places.
+side True delivers its 1 at tick 135. Native: 24 of 120 orders differ.
 Verdict on the tests: an earlier run printed ALL PROOFS CHECK for every fact
 except the stack instance `stack_58` ("out of fuel" in the kernel). It was cut
 to `stack_10`, and that last run was still going when this was pushed: the
-current file is NOT yet verified. Run `$BEND tests/model/compose.bend
---verdict`. If stack_10 also runs out of fuel, delete it.
+current file is NOT yet verified. Rerun it; drop stack_10 if it runs out of fuel.
 
 ## Gap that matters for "a stack of k rows needs one row's proof"
 In a compiled legal 2-row stack (tests: `stack`, 16 parts), fair holds for
