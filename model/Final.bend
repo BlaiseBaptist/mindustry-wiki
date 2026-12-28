@@ -1578,7 +1578,7 @@ def bare_rises(m: Nat) -> Yes(Nat.is_le(bare(m), bare(1n+m))):
     A.add_le_add_r(Nat.mul(4n, k), Nat.mul(4n, 1n+k), 1n, A.mul_le_mul_l(4n, k, 1n+k, A.le_succ(k))),
     ceil_rises(1n+k, 13n))
 
-# The best prints known for 1 to 10 smelters.
+# The best prints known for 1 to 10 smelters with one inlet an item.
 def prints() -> +List<Row>:
   [row(1n, 8n), row(2n, 12n), row(3n, 18n), row(4n, 24n), row(5n, 28n), row(6n, 35n), row(7n, 40n), row(8n, 45n),
     row(9n, 54n), row(10n, 60n)]
