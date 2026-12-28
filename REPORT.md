@@ -15,18 +15,20 @@ tested: about 650 random drawings with 1 to 3 unserved smelters, none lost. The 
 smelter. So no number had to be redone, only the wording; certificates hold with this k.
 
 ## Exhaustively computed (Rust, not Bend)
-Least length the conditions allow for k x 1.5 silicon/s (a floor, not a print):
-| height | k=1 | 2 | 3 | 4 | 5 | 6 | 7 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 2 | 4 | 6 | 9 | 11 | 14 | 17 | 20 |
-| 3 | 3 | 4 | 6 | 8 or more | | | |
-| 4 | 2 | 3 | 5 | 6 | 7 | 8 | 9 or more |
+CORRECTION. The model lacked one outlet: an underflow gate fed from behind, which hands coal and sand to its sides and silicon out.
+Found by feeding static candidates of claude/bend-sat2 (9428f18) for 19x2, k = 7, to my automaton, which had none. WITHDRAWN until redone:
+"19x2 can't hold k = 7" and the height 4 bound. Being redone with the gate; what is listed below was redone.
+- No print of these boxes serves ANY rate above (k-1) x 1.5/s (every drawing tried, no automaton): k=1: 3x2; 2: 5x2; 3: 7x2, 8x2, 4x4;
+  4: 9x2, 10x2, 5x4; 5: 11x2, 12x2, 6x4; 6: 13x2, 14x2, 7x4; 7: 15x2, 16x2, 8x4; 8: 17x2, 18x2, 9x4, 6x6.
+- For every k and every rate w, k = w/1.5 rounded up, so also with k replaced by w/1.5 (certificate, checked by explore/search-thin/check,
+  which shares no code): height 2: area >= 16/3 k - 4; height 3: area >= 6k; height 5: area >= 5k.
 
-For every k, checked by the separate program explore/search-thin/check (it shares no code): height 2: area >= 16/3 k - 4;
-height 3: area >= 6k; height 4: area >= 24/5 k - 16/5; height 5: area >= 5k. WITHDRAWN: the every-k bounds of commit 430abcc. That run had
-offered no inlets after the first cut; the checker found it. (5.3333 k at height 2 holds again after the fix, now with - 4.)
+## Rates
+Everything here is reachability only: k smelters that can be fed and can deliver. The one use of a rate is that an inlet above 11/s must be
+a phase conveyor. I had asked that by k at full speed; it is now asked only where every rate above (k-1) x 1.5 needs it (sand from k = 5,
+coal from k = 9), and never in the certificates. So every limit holds for every rate above (k-1) x 1.5. No largest rate R is given: no rates here.
+The new 8x4 print for up to 7.95/s (claude/bend-small) passes, as it must.
 
-All known exclusions agree (k=3: 8x2; k=4: 10x2, 7x3; k=5: 12x2, 13x2; k=6: 14x2 to 16x2, 7x4; k=7: 16x2 to 18x2, 8x4).
 11x2 for k=4 passes here, as expected: it needs timing.
 
 ## F1 to F3 (false assumptions in port_search.py)

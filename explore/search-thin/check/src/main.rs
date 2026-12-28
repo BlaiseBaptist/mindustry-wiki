@@ -20,7 +20,7 @@ struct Link { row: usize, sends: bool, age: u8, used: bool, tag: u8 }
 const SKY: u8 = 15;
 #[derive(Clone, Debug, Default)]
 struct State { side: Vec<char>, links: Vec<Link>, need: [u32; 3], give: [Vec<u32>; 3], want: [Vec<u32>; 3], near: u8, dark: u8 }
-struct Head { h: usize, p: i32, q: i32, w: i32, range: u8, laser: bool, items: [bool; 3] }
+struct Head { h: usize, p: i32, q: i32, w: i32, range: u8, laser: bool, open: bool, items: [bool; 3] }
 
 fn parse(l: &str) -> (i32, State) {
     let f: Vec<&str> = l.split('|').collect();
@@ -125,12 +125,16 @@ fn kinds(hd: &Head, s: &State, k: &mut Vec<K>, inl: &mut Vec<[bool; 2]>, f: &mut
         put(K::End, i, 0, k, inl);
         for d in 0..4 { put(K::To(d), i, 0, k, inl); }
     }
+    // with `open` a mover, unloader or end at the edge is an outlet as it is
+    if hd.open { return; }
     for d in [1u8, 3] { if (d == 1 && r + 1 == h) || (d == 3 && r == 0) {
         put(K::OutU, no, 0, k, inl);
         put(K::OutEnd, no, 0, k, inl);
         // in a middle column the only outside face of the tile is the outlet's (h > 1), so it is no inlet
-        for a in [false, true] { for b in [false, true] { for (back, sides) in [(true, false), (false, true)] { put(K::Out(d, [a, b], back, sides), no, 0, k, inl); } } }
+        for a in [false, true] { for b in [false, true] { for (back, sides) in [(true, false), (false, true)] { if !(a && b) { put(K::Out(d, [a, b], back, sides), no, 0, k, inl); } } } }
         put(K::Out(d, no, true, true), no, 0, k, inl);
+        // an underflow gate: from behind to the sides, silicon out
+        put(K::Out(d, [true, true], true, true), no, 0, k, inl);
     } }
 }
 
@@ -228,7 +232,7 @@ impl Column<'_> {
                         let b = x - 100;
                         for r in cells(b) {
                             let me = cl(self.class(r));
-                            if i < 2 && self.inlet[r][i] || i == 2 && matches!(self.k[r], K::Out(..) | K::OutU | K::OutEnd) { return ALL; }
+                            if i < 2 && self.inlet[r][i] || i == 2 && (matches!(self.k[r], K::Out(..) | K::OutU | K::OutEnd) || self.hd.open && (r == 0 || r + 1 == h) && matches!(self.k[r], K::Any | K::Unl | K::End)) { return ALL; }
                             // over side d of row r
                             let open = |d: u8| if i < 2 { self.inn(r, d, i) } else { self.out(p, r, d, i) };
                             let fits = |o: char| if i < 2 { takes(o, me, i) } else { takes(me, o, i) };
@@ -323,7 +327,7 @@ fn main() {
     assert_eq!(f[0], "thin-certificate");
     let n = |k: &str| f[f.iter().position(|x| *x == k).unwrap() + 1];
     let it = n("items");
-    let hd = Head { h: n("h").parse().unwrap(), p: n("p").parse().unwrap(), q: n("q").parse().unwrap(), w: n("w").parse().unwrap(), range: n("range").parse().unwrap(), laser: n("laser") == "true", items: [it.contains('c'), it.contains('s'), it.contains('i')] };
+    let hd = Head { h: n("h").parse().unwrap(), p: n("p").parse().unwrap(), q: n("q").parse().unwrap(), w: n("w").parse().unwrap(), range: n("range").parse().unwrap(), laser: n("laser") == "true", open: n("open") == "true", items: [it.contains('c'), it.contains('s'), it.contains('i')] };
     assert!(hd.p > 0 && hd.q > 0);
     let list: Vec<(i32, State)> = lines.filter(|l| !l.is_empty()).map(parse).collect();
     let mut by: HashMap<String, Vec<usize>> = HashMap::new();

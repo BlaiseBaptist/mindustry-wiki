@@ -26,6 +26,8 @@ pub fn works(b: &Box_, c: &Cfg) -> bool { score(b, c).is_some_and(|(s, k)| s == 
 
 /// None: a rule about single tiles is broken. Else the most smelter needs (of 3 each) met, and the smelters.
 pub fn score(b: &Box_, c: &Cfg) -> Option<(usize, usize)> {
+    let plain: Vec<Vec<Step>>;
+    let b = if c.open { plain = b.cells.iter().map(|v| v.iter().map(|s| Step { cell: match s.cell { Cell::Out(..) => Cell::Mover, Cell::OutU(_) => Cell::Unloader, Cell::OutE(_) => Cell::End, x => x }, ..*s }).collect()).collect(); &Box_ { cells: &plain, ..*b } } else { b };
     let (w, h) = (b.w as i32, b.h as i32);
     let pos: Vec<(i32, i32)> = (0..w).flat_map(|x| (0..h).map(move |y| (x, y))).collect();
     // smelters: which one covers a cell
@@ -78,13 +80,13 @@ pub fn score(b: &Box_, c: &Cfg) -> Option<(usize, usize)> {
     loop {
         let to: Vec<(i32, i32)> = pick.iter().zip(&opts).map(|(&i, o)| o[i]).collect();
         let mutual = (0..starts.len()).any(|i| (0..starts.len()).any(|j| to[i] == starts[j].0 && to[j] == starts[i].0));
-        if !mutual { if let Some(n) = flows(b, &pos, &own, ns, &starts, &to) { best = best.max(Some((n, ns))); if n == 3 * ns { return best; } } }
+        if !mutual { if let Some(n) = flows(b, &pos, &own, ns, &starts, &to, c.open) { best = best.max(Some((n, ns))); if n == 3 * ns { return best; } } }
         let mut i = 0;
         loop { if i == pick.len() { return best; } pick[i] += 1; if pick[i] < opts[i].len() { break; } pick[i] = 0; i += 1; }
     }
 }
 
-fn flows(b: &Box_, pos: &[(i32, i32)], own: &[usize], ns: usize, starts: &[((i32, i32), usize)], to: &[(i32, i32)]) -> Option<usize> {
+fn flows(b: &Box_, pos: &[(i32, i32)], own: &[usize], ns: usize, starts: &[((i32, i32), usize)], to: &[(i32, i32)], open: bool) -> Option<usize> {
     let target = |p: (i32, i32)| starts.iter().position(|s| s.0 == p).map(|i| to[i]);
     // does an end hand out on side d?
     let free = |p: (i32, i32), d: usize| !starts.iter().zip(to).any(|(s, t)| *t == p && (s.1 + 2) % 4 == d);
@@ -139,6 +141,7 @@ fn flows(b: &Box_, pos: &[(i32, i32)], own: &[usize], ns: usize, starts: &[((i32
         let mut todo: Vec<(i32, i32)> = pos.iter().copied().filter(|&(x, y)| own[b.id(x, y)] == s).collect();
         while let Some(p) = todo.pop() {
             if matches!(b.at(p.0, p.1), Some(Cell::Out(..) | Cell::OutU(_) | Cell::OutE(_))) { return true; }
+            if open && matches!(b.at(p.0, p.1), Some(Cell::Mover | Cell::Unloader | Cell::End)) && D.iter().any(|d| b.at(p.0 + d.0, p.1 + d.1).is_none()) { return true; }
             if std::mem::replace(&mut seen[b.id(p.0, p.1)], true) { continue; }
             todo.extend(nx(p, 2));
         }

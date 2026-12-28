@@ -97,6 +97,8 @@ pub struct Cfg {
     pub laser: bool,
     /// for the bound for every k: inlets don't run out
     pub endless: bool,
+    /// no rule about leaks: every mover, unloader or link end at the edge is an outlet too and hands out all it gets
+    pub open: bool,
 }
 
 /// What stands in a cell, for witnesses.
@@ -388,22 +390,22 @@ pub fn place(s: &State, at: At, c: &Cfg, more: bool, f: &mut dyn FnMut(State, u8
     // a mover that isn't an outlet does everything a router and a plastanium conveyor do
     for p in ports(false, [any; 2]) {
         let mut n = s.clone();
-        put(&mut n, P, [(7, 7); 4], p, false);
+        put(&mut n, P, [(7, 7); 4], p, c.open && any);
         f(n, 0, Step { cell: Cell::Mover, coal: p.0, sand: p.1 });
     }
     {
         let mut n = s.clone();
-        put(&mut n, U, [(7, 7); 4], (false, false), false);
+        put(&mut n, U, [(7, 7); 4], (false, false), c.open && any);
         f(n, 0, plain(Cell::Unloader));
     }
     // outlets
     for d in 0..4 {
-        if !outside[d] { continue; }
+        if !outside[d] || c.open { continue; }
         let back = (d + 2) % 4;
         let mut n = s.clone();
         put(&mut n, U, [(4, 4); 4], (false, false), true);
         f(n, 0, plain(Cell::OutU(d as u8)));
-        for (cm, sm, qm) in [(0, 0, 2), (0, 1, 0), (0, 1, 1), (1, 0, 0), (1, 0, 1), (1, 1, 0), (1, 1, 1)] {
+        for (cm, sm, qm) in [(0, 0, 2), (0, 1, 0), (0, 1, 1), (1, 0, 0), (1, 0, 1), (1, 1, 2)] {
             let mode = [cm, sm];
             // an inlet pushes in along the edge if the item goes straight, else from the back
             let may: [bool; 2] = std::array::from_fn(|i| if mode[i] == 0 { outside[(d + 1) % 4] || outside[(d + 3) % 4] } else { outside[back] });
@@ -450,11 +452,11 @@ pub fn place(s: &State, at: At, c: &Cfg, more: bool, f: &mut dyn FnMut(State, u8
             for p in ports(true, [any; 2]) {
                 if closed.is_empty() && wait == 0 && !p.0 && !p.1 { continue; }
                 let mut n = s.clone();
-                let o = put(&mut n, N, sides, p, false);
+                let o = put(&mut n, N, sides, p, c.open && any);
                 links_in(&mut n, o, [0; 2]);
                 f(n, 0, Step { cell: Cell::End, coal: p.0, sand: p.1 });
             }
-            if !closed.is_empty() || wait != 0 { for d in 0..4 { if outside[d] {
+            if !c.open && (!closed.is_empty() || wait != 0) { for d in 0..4 { if outside[d] {
                 let mut n = s.clone();
                 let mut q = sides;
                 for x in &mut q { x.1 &= 4; }
