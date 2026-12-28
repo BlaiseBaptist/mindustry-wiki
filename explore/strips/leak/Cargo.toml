@@ -1,0 +1,8 @@
+[package]
+name = "strips-leak"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+sim2 = { path = "../../sim2" }
+[profile.release]
+debug = false
