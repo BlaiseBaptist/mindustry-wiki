@@ -1,2 +1,2 @@
 k=4 10x2: 15 smelter placements
-DONE k=4 10x2: 277568 candidates simulated, 0 passed 55 s, 0 pass every check
+DONE k=4 10x2: 301120 candidates simulated, 0 passed 55 s, 0 pass every check

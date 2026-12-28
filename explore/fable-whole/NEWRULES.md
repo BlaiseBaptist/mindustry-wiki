@@ -33,12 +33,10 @@ back up on its own path; P12 every neighbour order and every unloader counter st
 - PROVED (model/Whole.bend, `fewer_copies_win_f`): if every print with k running smelters covers
   at least f*k tiles, an answer whose total area is at most 1.2*f*K is not beaten by any answer
   with more copies. With f = 4 (a smelter is 2x2) the threshold is 4.8 tiles a smelter.
-- ARGUED from P10: n copies of one print repeat that print's inlets n times. "Each item gets
-  ceil(rate/30) inlets, all but one full" then allows n >= 2 only when every inlet of the print
-  is full, that is k a multiple of 20. So for a request of K smelters the answer is ONE print with
-  K smelters, or copies of a print with 20, 40, ... smelters. This needs the rule-giver's
-  confirmation: the calculator's tiled exports share inlets between copies, which is not "copies
-  of a print" any more.
+- Copies (coordinator's ruling): each copy brings its own minimal inlets and any number of copies
+  is allowed, penalised only by the score. With A(1) = 8, A(2) = 12, A(3) = 18: two smelters as
+  two copies score 8*2*1.2 = 19.2 > 12, three as 3 copies 34.6 or as 12 + 8 (not one print) -
+  one print wins at k = 2, 3. In general n copies of k cost A(k)*n*1.2^(n-1) against A(nk).
 - COUNTED: a 128x128 box holds at most 3705 smelters by the floor of section 3, so requests above
   that need copies in any case.
 - What must be known about A(k): its exact value for every k that a request can ask for; with
@@ -61,37 +59,43 @@ at most 4. The box must also hold k smelters: floor(W/2)*floor(H/2) >= k.
 Branch claude/bend-fable-floor proves the node and helper counting in Bend (`floor_shared`); the
 port term and the "edge tile touches 2" step are on paper here.
 
-ARGUED, stronger for k = 3: with 16 tiles the four non-smelter tiles are exactly coal inlet, sand
-inlet, outlet, node. The outlet touches at most 2 smelters, so the third smelter's silicon would
-have to pass through an inlet block. Every way I tried leaks coal out or jams. So A(3) >= 18
-(17 is prime). Not exhaustive over all blocks.
+CORRECTION. An earlier version of this file argued on paper that 6x2 cannot hold two smelters
+and that sorters never hand to each other. Both were wrong: the ban on instant-to-instant hand-on
+applies only when the SOURCE is itself instant (Sorter.java line 125), and the 6x2 print of the
+snapshot uses exactly that. Paper arguments about these blocks are not to be trusted; the claims
+below come from exhaustive search on the shared simulator explore/sim2 instead.
 
-## 4. Prints (question 2, upper side)
+## 4. Prints and exhaustive search (question 2, upper side)
 
-k = 1: 4x2 = 8, the old print (smelter, coal belt, sand belt, outlet belt, node). It meets the
-floor, has one coal and one sand inlet, and this branch's simulator runs it for ever under Float
-timing with oversupply. A(1) = 8: COUNTED floor + simulated print. This is the only exact value.
+`blocksearch` (blocksearch/, needs explore/sim2 from t3/bend-laws-snapshot) enumerates EVERY print
+with exactly 4k+4 tiles: all smelter placements, the node on any free tile, and for the coal inlet,
+sand inlet and outlet tile any 1x1 block: the four belts in four rotations, junction, router, both
+gates, both sorters with each setting, bridges linked or not, a phase conveyor end as inlet, an
+unloader as outlet. Each candidate runs under Float timing; survivors run 300 s at exact supply
+and with coal, sand, both doubled, in placed, reversed and three shuffled neighbour orders.
 
-k = 2: CANDIDATE 4x3 = 12, equal to the floor (rows from the top):
+| k | floor 4k+4 | search at the floor                              | best print that passes  |
+|---|-----------|---------------------------------------------------|--------------------------|
+| 1 | 8         | (old 4x2, old-block simulator)                    | 8  = floor: exact        |
+| 2 | 12        | 6x2: 268 prints pass, 4x3: 1992 pass              | 12 = floor: exact        |
+| 3 | 16        | 8x2: 2,108,960 candidates, 4x4: 1,208,960: none   | 18 (9x2), 17 is prime    |
+| 4 | 20        | 10x2: 301,120, 5x4: 602,240: none                 | 24; 22 (11x2) not searched |
+| 5+| 4k+4      | no placement lets every smelter touch an item tile | -                       |
 
-    A G 2 2      A  armored conveyor pointing east: sand inlet, pushed from the west
-    1 1 2 2      G  overflow gate: coal inlet, pushed from the north
-    1 1 O N      O  conveyor pointing south: outlet;  N  node (touches smelter 2, links smelter 1)
+So A(1) = 8, A(2) = 12, A(3) = 18 and A(4) is 22 or 24, as far as sim2 with five neighbour orders
+is the game. Not covered by the search: distributor and mass driver (they do not fit in four free
+tiles), neighbour orders beyond five, supplies other than 1x and 2x. Results: results/blocks-*.txt.
 
-Coal enters G from the north: front is smelter 1, when it is full the sides, where A refuses
-(G is in front of it) and smelter 2 accepts. Sand enters G from A: front is smelter 2, when full
-the sides, where only smelter 1 accepts. The gate holds nothing, so spare coal waits outside and
-spare sand waits on A (P11). Silicon: A refuses a smelter at its side, G has no accepting target
-for silicon from either smelter, O takes it from both. No block ever has two accepting targets,
-and there is no unloader, so neighbour order and counters cannot matter (P12). All from the
-source rules of section 1; not simulated, not run in the game.
-
-k = 3: CANDIDATE 9x2 = 18: columns [outlet, node] S [coal sorter, sand sorter] S [unset unloader,
-outlet] S. The sorters (sort item silicon) split each inlet between the two smelters beside them;
-the unloader levels the third. The unloader makes P12 a real question here.
-
-k >= 4: no print I trust. On paper a 2-high chain costs about 6k tiles, a pinwheel of smelters
-around single service tiles about 5k, against a floor of about 4.42k.
+Prints (prints/new/*.json, run by `chain`: 600 s, 10 neighbour orders, 4 supplies, all "ok"):
+- k = 3, 9x2 = 18: "AA^NBBuCC" / "AA25BBUCC": the 6x2 print, then a column with an unset unloader U
+  (levels coal and sand from B into C) under an unloader set to silicon u, which hands silicon out
+  to the north. An unloader must not touch a belt: my first 9x2 put a belt outlet above U and sim2
+  showed coal and sand leaving through it. A looser variant, 10x2 = 20, also passes.
+- k = 4, 12x2 = 24 passes in sim2 but its sand inlet is a sorter at 12 items/s, which rule P10
+  forbids (above 11/s the inlet tile must be a phase conveyor). The snapshot's 6x4 = 24 is valid.
+- k = 2: my 4x3 (armored conveyor + overflow gate) is among the 1992; the cheapest found costs 126
+  (a plain conveyor as coal inlet) against 128, but that belt runs beside a smelter, so it is
+  less safe (P8 showed such belts fail at some supplies).
 
 ## 5. What limits the area (question 2)
 
@@ -119,9 +123,13 @@ Not with what exists now. Honest account:
   shown to run for every neighbour order and counter start (P12) and every oversupply (P11): a
   model-checking problem with nondeterminism, not one simulation. Feasible for boxes up to about
   20 tiles, not for k >= 5.
-- So exact values are within reach for k = 1 (done), k = 2 (if the candidate is confirmed: the
-  floor is counting, the print has no choices, so "runs for ever" is an invariant proof over a
-  deterministic machine), perhaps k = 3. Beyond that only bounds, with a gap of 0.6k to 1.6k tiles.
+- Exact values so far: k = 1, 2, 3 (section 4), by search rather than proof. The search space at
+  4k+4 is a few million prints; one more free tile multiplies it by about 30 block states and 5
+  roles, so 11x2 for k = 4 (six free tiles) is already about 10^10 candidates without better
+  pruning. Beyond k = 4 only bounds, with a gap of 0.6k to 1.6k tiles.
+- What is proved in Bend for one print: model/Four.bend, the 4x3. It proves where every item
+  can go for every state, neighbour order and flip bit (no choice, no leak). It does not prove the
+  speed: that needs the tick model of gate, armored conveyor and feed under Float timing.
 - The goal itself is not reachable at all sizes by search: P11 quantifies over a continuum of
   supply rates and P12 over all orders. Both must be discharged by proof (monotonicity in the
   supply; a "no choice" invariant), never by enumeration.
@@ -138,10 +146,10 @@ Not with what exists now. Honest account:
    for every neighbour order (P12). Evidence: none beyond reading the code; needed for k = 2.
 5. Monotone supply lemma: if a print runs at exact supply and spare items only ever wait at an
    inlet, it runs at every higher supply (P11). Evidence: old-block simulations at 1.25x to 8x.
-6. A(1) = 8 and A(2) = 12: floor from 2, prints run by 3, 4, 5. Evidence: k = 1 simulated;
-   k = 2 CANDIDATE.
-7. Sharper floors for k >= 3 from 3 by cut arguments (silicon must reach an outlet without
-   entering an input path; an edge tile serves 2 smelters). Evidence: ARGUED for k = 3 only.
+6. A(1) = 8 and A(2) = 12: floor from 2, prints run by 3, 4, 5. Evidence: both prints pass in
+   sim2 and (per the coordinator) in the game; model/Four.bend PROVES lemma 4 for the 4x3.
+7. Sharper floors for k >= 3. Evidence: exhaustive search says no 16-tile print for k = 3 and no
+   20-tile print for k = 4; no proof.
 8. A family of prints for all k with a proof by induction on length (a repeating unit whose
    invariant is preserved). Evidence: none yet; this is the largest missing piece.
 9. The answer function: for a request, the print of 6 or 8, compared against rivals by 1, 2, 7.
