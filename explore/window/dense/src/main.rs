@@ -2,7 +2,7 @@
 //! simulated annealing with explore/sim2 as the judge.
 //!   dense search W H K SECONDS [SEED] [SLOWER]   prints that run are written to out/
 //!   dense grow SECONDS SEED SLOWER FILE...            the same, starting from prints side by side
-//!   dense test FILE...                                every supply, neighbor order and feed style
+//!   dense test ORDERS SECONDS FILE...                 random neighbor orders under every supply
 //!   dense show FILE...
 use sim2::print::{Inlet, Outlet, Print};
 use sim2::orders::Orders;
@@ -423,7 +423,7 @@ fn judge(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
     let (mut bad, runs) = (0, 200);
     for n in 0..runs {
         let mut w = all[n % all.len()].sample(salt * 1000 + n as u64);
-        if !steady(&mut w, 3000, 9000) { bad += 1; }
+        if !steady(&mut w, 9000, 15000) { bad += 1; }
         if 0.5 * bad as f64 / runs as f64 > limit { break; }
     }
     0.5 * bad as f64 / runs as f64
@@ -456,8 +456,8 @@ fn short(mut w: World, ticks: u64, k: f64) -> f64 {
     cost
 }
 
-/// Random neighbor orders and counters under every supply, straight in and through real belts. Any pause
-/// after the first 100 seconds is a failure.
+/// Random neighbor orders and counters under every supply, straight in and through real belts, with the
+/// game's Float timing. Pauses in the first 1000 seconds are fine, any later one is a failure.
 fn test(p: &Print, count: u64, seconds: u64) -> Result<(), String> {
     let mut lost = vec![];
     for s in SUPPLIES {
@@ -468,7 +468,7 @@ fn test(p: &Print, count: u64, seconds: u64) -> Result<(), String> {
                 t.spawn(|| loop {
                     let n = next.fetch_add(1, Ordering::Relaxed);
                     if n >= count { break; }
-                    if !steady(&mut o.sample(77_000 + n), 6000, seconds * 60) { bad.fetch_add(1, Ordering::Relaxed); }
+                    if !steady(&mut o.sample(77_000 + n), 60_000, 60_000 + seconds * 60) { bad.fetch_add(1, Ordering::Relaxed); }
                 });
             });
             let bad = bad.load(Ordering::Relaxed);
@@ -542,7 +542,7 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, start: O
                             if cost < top { (top, top_plan) = (cost, p.clone()); }
                             if cost < 0.004 && judge(&p, 1600, 0.0, 2 + n) == 0.0 {
                                 let print = p.print().unwrap();
-                                match test(&print, 300, 200) {
+                                match test(&print, 60, 2000) {
                                     Ok(()) => {
                                         std::fs::create_dir_all("out").unwrap();
                                         let f = format!("out/r{k}-{w}x{h}-{seed}-{t}.json");
@@ -579,9 +579,9 @@ fn main() {
             println!("start {:.3}\n{}", judge(&p, 1600, 99.0, 1), p.print().map(|p| draw(&p)).unwrap_or_default());
             search(p.w, p.h, p.ovens.len(), n(1).unwrap(), n(2).unwrap(), n(3).unwrap(), Some(p));
         }
-        Some("test") => for f in &a[1..] {
+        Some("test") => for f in &a[3..] {
             let p = Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap();
-            println!("{f}: {:?}", test(&p, 1000, 300));
+            println!("{f}: {:?}", test(&p, n(1).unwrap(), n(2).unwrap()));
         },
         Some("show") => for f in &a[1..] { println!("{f}\n{}", draw(&Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap())); },
         _ => println!("see the top of src/main.rs"),
