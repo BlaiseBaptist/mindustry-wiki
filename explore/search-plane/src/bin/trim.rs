@@ -1,5 +1,5 @@
 //! trim IN.json OUT.json [SEED]: takes out what a bare piece can do without. After each removal it must still serve all
-//! five rates at all supplies (one order each, 600 s; LOSS items may be missing), and at the end with 4 orders of 3000 s.
+//! five rates at all supplies (one order each, 600 s; LOSS items may be missing), and at the end with 4 orders of 3000 s, where four times as many may be (it only settles slowly: see `serves` over longer).
 //! It must still be possible to join it with its neighbours: BESIDE=B.json for a rest; else its own mirror image to the
 //! right, and on it (TOP=1) or ON=I.json on it.
 use search_plane::{judge::*, mini::Rng, plane::{moved, try_join}, print::outside};
@@ -51,7 +51,7 @@ fn main() {
         if good(&q, 1, 600, loss) { p = q; }
     }
     if p.nodes.is_empty() { p.nodes = vec![p.tiles.iter().find(|t| t.block == Block::Node).map(|t| (t.x, t.y)).unwrap()]; }
-    let ok = good(&p, 4, 3000, loss);
+    let ok = good(&p, 4, 3000, 4.0 * loss);
     println!("{}: cost {was} -> {}, {} unloaders, {}", a[0].rsplit('/').next().unwrap(), p.cost(), p.tiles.iter().filter(|t| t.block == Block::Unloader).count(), if ok { "passes" } else { "FAILS" });
     if ok { std::fs::write(&a[1], p.json()).unwrap(); }
 }

@@ -34,7 +34,12 @@ fn main() {
                             if n != Ok(vec![]) { println!("no: seam {n:?}"); continue; }
                         }
                         let o = search_plane::print::outside(&q);
-                        if let Some(why) = search_plane::judge::rates_for(q.smelters()).into_iter().rev().find_map(|w| search_plane::judge::serves(&o, w, n, 1800, 8.0)) { println!("no: {why}"); continue; }
+                        if let Some(why) = search_plane::judge::rates_for(q.smelters()).into_iter().rev().find_map(|w| search_plane::judge::serves(&o, w, n, 1800, 8.0)) {
+                            println!("no: {why}");
+                            // Perhaps it only settles slowly: MAYBE=dir keeps it for a longer look.
+                            if let Ok(d) = std::env::var("MAYBE") { std::fs::write(format!("{d}/k{}-{}x{}-{}-{th}-{}.json", v[2], v[0], v[1], v[4], t.elapsed().as_millis()), q.json()).unwrap(); }
+                            continue;
+                        }
                         println!("passed, cost {}", q.cost());
                     }
                     let dir = std::env::var("OUT").unwrap_or("/tmp".into());
