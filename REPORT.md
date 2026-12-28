@@ -1,7 +1,6 @@
 FINISHED (branch claude/bend-fable-floor; files: model/Floor.bend, explore/fable-floor/, REPORT.md)
 
-Model: line omitted on purpose: this session's configuration forbids model identifiers in
-anything pushed to a repository. Ask the session owner.
+Model: line omitted on purpose (this session may not put model identifiers in pushed files).
 
 # Two floors on area for a print with k running smelters (paper proof: explore/fable-floor/FLOOR.md)
 
@@ -57,5 +56,5 @@ of area 5 holds a 2x2 block). A chain needs 6k - 2 vs g ~ 4.3k; the gap is open.
   on: only blocks that move items hand coal or sand to a smelter; an inlet pushes into one
   block; only nodes power smelters. I did not read the game source (this session's GitHub
   access is this repository only) and model/DISTRIBUTION.md was not on claude/bend-tricks yet.
-- Throughput (unloader 11/s, ports 30/s) and P8/P11 are discussed on paper, not in the bounds.
-- Link lists are read as the links a node holds; laser range and inlet positions are not used.
+- Throughput (unloader 11/s, ports 30/s), P8/P11, laser range and inlet positions are not in the
+  bounds. Link lists are read as the links a node holds.
