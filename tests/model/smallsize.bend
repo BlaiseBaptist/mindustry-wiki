@@ -49,6 +49,41 @@ def k6_8x4_powered() -> {PF.powered(k6_8x4()) == 6n : Nat}:
 def k6_8x4_rich() -> {L.offers(k6_8x4(), [R.Rate{11n, 0n}, R.Rate{30n, 0n}], k6_8x4_ask()) == True{} : Bool}:
   {==}
 
+# The same place for each smelter, other blocks at four places: 8 silicon a second.
+def k6_8x4_eight() -> B.Design:
+  B.Design{B.Layout{8n, 4n, [
+      B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 5n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 0n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 6n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Router{}, 2n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Overflow{}, 7n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 2n, 1n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Sorter{}, 7n, 1n, Game.East{}, Some{M.Coal{}}, None{}, []},
+      B.Tile{B.Unloader{}, 2n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 5n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 2n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 5n, 3n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}, Game.Link{3n, 0n}, Game.Link{5n, 0n}, Game.Link{0n, 2n}]}]},
+    [P.Inlet{7n, 0n, Game.South{}, M.Coal{}, R.Rate{8n, 0n}},
+     P.Inlet{2n, 3n, Game.North{}, M.Sand{}, R.Rate{16n, 0n}}],
+    [P.Outlet{2n, 0n, Game.South{}},
+     P.Outlet{7n, 1n, Game.East{}}],
+    [Game.Link{5n, 3n}]}
+
+def k6_8x4_eight_ask() -> R.Request:
+  R.Request{R.Rate{8n, 0n}, R.Rate{8n, 0n}, R.Rate{16n, 0n}}
+
+def k6_8x4_eight_legal() -> {L.legal(k6_8x4_eight(), k6_8x4_eight_ask()) == True{} : Bool}:
+  {==}
+
+def k6_8x4_eight_area() -> {PF.area(k6_8x4_eight()) == 32n : Nat}:
+  {==}
+
+def k6_8x4_eight_powered() -> {PF.powered(k6_8x4_eight()) == 6n : Nat}:
+  {==}
+
 def upto(n: Nat, t: V.Tally<B.Live>) -> V.Tally<B.Live>:
   V.count(~B.Live, ~B.beat, n, t)
 
@@ -81,3 +116,7 @@ def main() -> IO(Unit):
     show("exact Float want 4770", k6_8x4(), [R.Rate{159n, 19n}, R.Rate{159n, 9n}], k6_8x4_ask(), M.Float{}, 36000n)
     show("full Nominal want 4770", k6_8x4(), [R.Rate{11n, 0n}, R.Rate{30n, 0n}], k6_8x4_ask(), M.Nominal{}, 36000n)
     show("full Float want 4770", k6_8x4(), [R.Rate{11n, 0n}, R.Rate{30n, 0n}], k6_8x4_ask(), M.Float{}, 36000n)
+    show("eight, exact Nominal want 4800", k6_8x4_eight(), [R.Rate{8n, 0n}, R.Rate{16n, 0n}], k6_8x4_eight_ask(), M.Nominal{}, 36000n)
+    show("eight, exact Float want 4800", k6_8x4_eight(), [R.Rate{8n, 0n}, R.Rate{16n, 0n}], k6_8x4_eight_ask(), M.Float{}, 36000n)
+    show("eight, full Nominal want 4800", k6_8x4_eight(), [R.Rate{11n, 0n}, R.Rate{30n, 0n}], k6_8x4_eight_ask(), M.Nominal{}, 36000n)
+    show("eight, full Float want 4800", k6_8x4_eight(), [R.Rate{11n, 0n}, R.Rate{30n, 0n}], k6_8x4_eight_ask(), M.Float{}, 36000n)

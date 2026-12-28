@@ -16,10 +16,15 @@ INTERIM: session "small", branch claude/bend-small. Six and seven smelters neede
 - Verdicts seen: model/SmallSize.bend and tests/model/smallsize.bend `--verdict`: ALL PROOFS CHECK (each about 90 s).
 - The branch merges t3/bend-laws-snapshot 6f7e20e and claude/bend-final 59d4425 (its Final.bend taken unchanged).
 
+## 32 tiles serve 8.0/s, not only 7.95 (TESTED): Top.From(54, 35) is false, From(55, 35) is not refuted
+explore/small/prints/k6-8x4-eight.json and k6-8x4-eight-top.json. sim2: 7 supplies from 8 and 16 to 11 and 30, 40 random orders each,
+2 hours each, Float; 3000 random orders to an exact repeat, Nominal. Bend tick model, one order: 4800 silicon in 10 minutes. No fault.
+The first print (k6-8x4-partial) stays at 7.95: asked for more, 3 in 10 orders at exact supply fall back to 7.95 (Float, 2 hours).
+
 ## Boxes searched at the law's rate (COMPUTED; block-level search, then explore/sim2)
 | needed | box | finished | static candidates | highest rate found |
 | --- | --- | --- | --- | --- |
-| 6 | 8x4 = 32 | yes, from 7.53/s; above 8.0/s running | 799,419, of which 224 prints work | 8.0/s; 7.95/s at exact supply in every order tried |
+| 6 | 8x4 = 32 | yes, from 7.53/s; above 8.0/s running | 799,419, of which 224 prints work | 8.0/s, prints/k6-8x4-eight.json |
 | 6 | 17x2 = 34 | running | about 6 million | - |
 | 7 | 9x4 = 36 | yes, 3 placement orders | 9,390 | none works; best start 3.7 smelters' worth |
 | 7 | 6x6 = 36 | yes, 3 placement orders | 9,048 | none works; best start 1.0 smelters' worth |
