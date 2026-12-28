@@ -6597,3 +6597,558 @@ def all_bare(+ts: +List<B.Tile>, +us: +List<B.Tile>, +ds: +List<B.Dock>, +rs: +L
     case Con{+t, +r}:
       Pl.and_i(bare(World{Site{O.plus(ts, us), ds}, B.tlen(ts), rs, ls}, k, t), each(~World, ~bare, World{Site{O.plus(ts, us), ds}, B.tlen(ts), rs, ls}, r, 1n+k), bare_one(Nat.is_lt(k, B.tlen(ts)), ts, us, ds, rs, ls, k, t, O.here(O.plus(ts, us), k, t, r, s), o, {==}),
         all_bare(ts, us, ds, rs, ls, o, r, 1n+k, O.next(O.plus(ts, us), k, t, r, s)))
+# ---- The parts of the machine and their marks ----
+
+def nom() -> M.Timing:
+  M.Nominal{}
+
+# Block i's part, before the plastanium conveyors are put in.
+def part0(+pl: +List<B.Tile>, +on: +List<Bool>, +os: +List<B.Row>, +i: Nat, +t: B.Tile) -> B.Part:
+  B.part_of(B.block_of(t), B.rot_of(t), B.set_of(t), t, M.Nominal{}, pl, i, B.bool_at(on, i), B.permute(B.row_at(os, i), B.near(pl, 0n, t)))
+
+def rings0(+pl: +List<B.Tile>, +os: +List<B.Row>) -> +List<B.Ring>:
+  B.rings(pl, 0n, pl, os)
+
+def docks0(+pl: +List<B.Tile>, +os: +List<B.Row>) -> +List<B.Dock>:
+  B.docks_of(B.docks(pl, os))
+
+def part1(+pl: +List<B.Tile>, +os: +List<B.Row>, +i: Nat, p: B.Part) -> B.Part:
+  B.stacked(B.is_tray(pl, Some{i}), p, B.dock_at(docks0(pl, os), Some{i}), B.pick4(B.four(B.ring_at(rings0(pl, os), i)), B.rot_at(pl, Some{i})), B.ring_at(rings0(pl, os), i))
+
+def piece(any: Bool, +pl: +List<B.Tile>, +os: +List<B.Row>, +i: Nat, p: B.Part) -> B.Part:
+  match any:
+    case True{}:
+      part1(pl, os, i, p)
+    case False{}:
+      p
+
+def get_part(ps: +List<B.Tile>, +k: Nat, +pl: +List<B.Tile>, +on: +List<Bool>, +os: +List<B.Row>, i: Nat, +t: B.Tile, h: Here(ps, i, t)) ->
+    {List.get(&2, B.Part, B.parts(ps, k, pl, M.Nominal{}, on, os), i) == Some{part0(pl, on, os, Nat.add(i, k), t)} : Maybe<&2, B.Part>}:
+  match ps i:
+    case Nil{} i:
+      Empty.absurd({None{} == Some{part0(pl, on, os, Nat.add(i, k), t)} : Maybe<&2, B.Part>}, none_some(t, h))
+    case Con{+u, +r} 0n:
+      %some_is(u, t, h) : {List.get(&2, B.Part, B.parts(u <> r, k, pl, M.Nominal{}, on, os), 0n) == Some{part0(pl, on, os, k, _)} : Maybe<&2, B.Part>}
+      {==}
+    case Con{+u, +r} 1n++p:
+      %A.add_succ(p, k) : {List.get(&2, B.Part, B.parts(u <> r, k, pl, M.Nominal{}, on, os), 1n+p) == Some{part0(pl, on, os, _, t)} : Maybe<&2, B.Part>}
+      get_part(r, 1n+k, pl, on, os, p, t, h)
+
+def no_some(m: Maybe<&2, B.Part>) -> Type:
+  match m:
+    case None{}:
+      Unit
+    case Some{x}:
+      Empty
+
+def part_map(m: Maybe<&2, B.Part>, +pl: +List<B.Tile>, +os: +List<B.Row>, +k: Nat) -> Maybe<&2, B.Part>:
+  match m:
+    case None{}:
+      None{}
+    case Some{p}:
+      Some{part1(pl, os, k, p)}
+
+def no_part(-p: B.Part, e: {None{} == Some{p} : Maybe<&2, B.Part>}) -> Empty:
+  %e : no_some(_)
+  Unit{}
+
+def get_stack(ps: +List<B.Part>, +k: Nat, +pl: +List<B.Tile>, +os: +List<B.Row>, i: Nat, +p: B.Part, h: {List.get(&2, B.Part, ps, i) == Some{p} : Maybe<&2, B.Part>}) ->
+    {List.get(&2, B.Part, B.stacks(ps, k, pl, rings0(pl, os), docks0(pl, os)), i) == Some{part1(pl, os, Nat.add(i, k), p)} : Maybe<&2, B.Part>}:
+  match ps i:
+    case Nil{} i:
+      Empty.absurd({None{} == Some{part1(pl, os, Nat.add(i, k), p)} : Maybe<&2, B.Part>}, no_part(p, h))
+    case Con{+u, +r} 0n:
+      Equal.cong(Maybe<&2, B.Part>, Maybe<&2, B.Part>, m => part_map(m, pl, os, k), Some{u}, Some{p}, h)
+    case Con{+u, +r} 1n++q:
+      %A.add_succ(q, k) : {List.get(&2, B.Part, B.stacks(u <> r, k, pl, rings0(pl, os), docks0(pl, os)), 1n+q) == Some{part1(pl, os, _, p)} : Maybe<&2, B.Part>}
+      get_stack(r, 1n+k, pl, os, q, p, h)
+
+def get_tray(any: Bool, +ps: +List<B.Part>, +pl: +List<B.Tile>, +os: +List<B.Row>, +i: Nat, +p: B.Part, h: {List.get(&2, B.Part, ps, i) == Some{p} : Maybe<&2, B.Part>}) ->
+    {List.get(&2, B.Part, B.trays(any, ps, pl, os), i) == Some{piece(any, pl, os, i, p)} : Maybe<&2, B.Part>}:
+  match any:
+    case True{}:
+      %A.add_zero(i) : {List.get(&2, B.Part, B.stacks(ps, 0n, pl, rings0(pl, os), docks0(pl, os)), i) == Some{part1(pl, os, _, p)} : Maybe<&2, B.Part>}
+      get_stack(ps, 0n, pl, os, i, p, h)
+    case False{}:
+      h
+
+def rig(+pl: +List<B.Tile>, +on: +List<Bool>, +os: +List<B.Row>) -> +List<B.Part>:
+  B.trays(B.has_tray(pl), B.parts(pl, 0n, pl, M.Nominal{}, on, os), pl, os)
+
+def part_i(+pl: +List<B.Tile>, +on: +List<Bool>, +os: +List<B.Row>, +i: Nat, +t: B.Tile) -> B.Part:
+  piece(B.has_tray(pl), pl, os, i, part0(pl, on, os, i, t))
+
+def get_rig(+pl: +List<B.Tile>, +on: +List<Bool>, +os: +List<B.Row>, +i: Nat, +t: B.Tile, h: Here(pl, i, t)) ->
+    {List.get(&2, B.Part, rig(pl, on, os), i) == Some{part_i(pl, on, os, i, t)} : Maybe<&2, B.Part>}:
+  get_tray(B.has_tray(pl), B.parts(pl, 0n, pl, M.Nominal{}, on, os), pl, os, i, part0(pl, on, os, i, t),
+    (%A.add_zero(i) : {List.get(&2, B.Part, B.parts(pl, 0n, pl, M.Nominal{}, on, os), i) == Some{part0(pl, on, os, _, t)} : Maybe<&2, B.Part>}
+     get_part(pl, 0n, pl, on, os, i, t, h)))
+
+def mark_i(+rs: +List<Nat>, +ls: +List<Nat>, +i: Nat) -> H.Mark:
+  mark(pos(rk(rs, i)), pos(rk(ls, i)))
+
+def get_mark(ps: +List<B.Tile>, +k: Nat, +rs: +List<Nat>, +ls: +List<Nat>, i: Nat, +t: B.Tile, h: Here(ps, i, t)) ->
+    {List.get(&2, H.Mark, marks_go(ps, k, rs, ls), i) == Some{mark_i(rs, ls, Nat.add(i, k))} : Maybe<&2, H.Mark>}:
+  match ps i:
+    case Nil{} i:
+      Empty.absurd({None{} == Some{mark_i(rs, ls, Nat.add(i, k))} : Maybe<&2, H.Mark>}, none_some(t, h))
+    case Con{+u, +r} 0n:
+      {==}
+    case Con{+u, +r} 1n++p:
+      %A.add_succ(p, k) : {List.get(&2, H.Mark, marks_go(u <> r, k, rs, ls), 1n+p) == Some{mark_i(rs, ls, _)} : Maybe<&2, H.Mark>}
+      get_mark(r, 1n+k, rs, ls, p, t, h)
+
+def get_mark0(+pl: +List<B.Tile>, +rs: +List<Nat>, +ls: +List<Nat>, +i: Nat, +t: B.Tile, h: Here(pl, i, t)) ->
+    {List.get(&2, H.Mark, marks_go(pl, 0n, rs, ls), i) == Some{mark_i(rs, ls, i)} : Maybe<&2, H.Mark>}:
+  %A.add_zero(i) : {List.get(&2, H.Mark, marks_go(pl, 0n, rs, ls), i) == Some{mark_i(rs, ls, _)} : Maybe<&2, H.Mark>}
+  get_mark(pl, 0n, rs, ls, i, t, h)
+
+# ---- What the updates can add ----
+
+def busy(on: Bool, sm: Bool, r: Bool, l: Bool) -> Bool:
+  (on && sm) && (r && l)
+
+def pay_part(b: B.Block, -r: Game.Rot, -i: Maybe<&2, M.Item>, -t: B.Tile, -pl: +List<B.Tile>, -k: Nat, on: Bool, -ws: +List<B.Way>, up: Bool, out: Bool) ->
+    Yes(Nat.is_le(H.pay(B.part_of(b, r, i, t, M.Nominal{}, pl, k, on, ws), mark(up, out)), O.bit(busy(on, O.smelts(b), up, out)))):
+  match b on up out:
+    case B.Smelter{} True{} True{} True{}:
+      {==}
+    case B.Smelter{} True{} True{} False{}:
+      {==}
+    case B.Smelter{} True{} False{} True{}:
+      {==}
+    case B.Smelter{} True{} False{} False{}:
+      {==}
+    case B.Smelter{} False{} True{} True{}:
+      {==}
+    case B.Smelter{} False{} True{} False{}:
+      {==}
+    case B.Smelter{} False{} False{} True{}:
+      {==}
+    case B.Smelter{} False{} False{} False{}:
+      {==}
+    case B.Node{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Conveyor{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Titanium{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Armored{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Plastanium{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Junction{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Bridge{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Phase{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Sorter{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Inverted{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Router{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Distributor{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Overflow{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Underflow{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Unloader{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Driver{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+    case B.Void{} +on +up +out:
+      A.zero_le(O.bit(busy(on, False{}, up, out)))
+
+def pay_stack(tray: Bool, -d: B.Dock, -f: Maybe<&2, Nat>, -ws: +List<B.Way>, -p: B.Part, -m: H.Mark, +n: Nat, h: Yes(Nat.is_le(H.pay(p, m), n))) ->
+    Yes(Nat.is_le(H.pay(B.stacked(tray, p, d, f, ws), m), n)):
+  match tray:
+    case True{}:
+      A.zero_le(n)
+    case False{}:
+      h
+
+def pay_piece(any: Bool, +pl: +List<B.Tile>, +os: +List<B.Row>, +i: Nat, -p: B.Part, -m: H.Mark, +n: Nat, h: Yes(Nat.is_le(H.pay(p, m), n))) ->
+    Yes(Nat.is_le(H.pay(piece(any, pl, os, i, p), m), n)):
+  match any:
+    case True{}:
+      pay_stack(B.is_tray(pl, Some{i}), B.dock_at(docks0(pl, os), Some{i}), B.pick4(B.four(B.ring_at(rings0(pl, os), i)), B.rot_at(pl, Some{i})), B.ring_at(rings0(pl, os), i), p, m, n, h)
+    case False{}:
+      h
+
+# The power and the ranks of a site.
+type Crew is Data:
+  Crew{on: +List<Bool>, rs: +List<Nat>, ls: +List<Nat>}
+
+def keen(c: Crew, +i: Nat, +t: B.Tile) -> Bool:
+  match c:
+    case Crew{on, rs, ls}:
+      busy(B.bool_at(on, i), O.sm(t), pos(rk(rs, i)), pos(rk(ls, i)))
+
+def keens(+c: Crew, +i: Nat, +t: B.Tile) -> Nat:
+  O.bit(keen(c, i, t))
+
+def due_le(+pl: +List<B.Tile>, +on: +List<Bool>, +os: +List<B.Row>, +rs: +List<Nat>, +ls: +List<Nat>, +i: Nat, +t: B.Tile, +h: Here(pl, i, t)) ->
+    Yes(Nat.is_le(H.due_of(List.get(&2, B.Part, rig(pl, on, os), i), List.get(&2, H.Mark, marks_go(pl, 0n, rs, ls), i)), keens(Crew{on, rs, ls}, i, t))):
+  %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, rig(pl, on, os), i), Some{part_i(pl, on, os, i, t)}, get_rig(pl, on, os, i, t, h)) :
+    Yes(Nat.is_le(H.due_of(_, List.get(&2, H.Mark, marks_go(pl, 0n, rs, ls), i)), keens(Crew{on, rs, ls}, i, t)))
+  %Equal.sym(Maybe<&2, H.Mark>, List.get(&2, H.Mark, marks_go(pl, 0n, rs, ls), i), Some{mark_i(rs, ls, i)}, get_mark0(pl, rs, ls, i, t, h)) :
+    Yes(Nat.is_le(H.due_of(Some{part_i(pl, on, os, i, t)}, _), keens(Crew{on, rs, ls}, i, t)))
+  pay_piece(B.has_tray(pl), pl, os, i, part0(pl, on, os, i, t), mark_i(rs, ls, i), keens(Crew{on, rs, ls}, i, t),
+    pay_part(B.block_of(t), B.rot_of(t), B.set_of(t), t, pl, i, B.bool_at(on, i), B.permute(B.row_at(os, i), B.near(pl, 0n, t)), pos(rk(rs, i)), pos(rk(ls, i))))
+
+def cons_tally(yes: Bool, +k: Nat, +ks: +List<Nat>, +parts: +List<B.Part>, +ms: +List<H.Mark>, +x: Nat, +c: Nat,
+    y: Yes(Nat.is_le(H.due_of(List.get(&2, B.Part, parts, k), List.get(&2, H.Mark, ms, k)), x)), +z: Yes(Nat.is_le(H.tally(ks, parts, ms), c))) ->
+    Yes(Nat.is_le(H.tally(B.cons_nat(yes, k, ks), parts, ms), Nat.add(x, c))):
+  match yes:
+    case True{}:
+      A.add_le_add(H.due_of(List.get(&2, B.Part, parts, k), List.get(&2, H.Mark, ms, k)), x, H.tally(ks, parts, ms), c, y, z)
+    case False{}:
+      A.le_trans(H.tally(ks, parts, ms), c, Nat.add(x, c), z, A.le_add_l(x, c))
+
+def tally_le(+pl: +List<B.Tile>, +on: +List<Bool>, +os: +List<B.Row>, +rs: +List<Nat>, +ls: +List<Nat>, ks: +List<B.Tile>, +k: Nat, +s: {O.from(pl, k) == ks : +List<B.Tile>}) ->
+    Yes(Nat.is_le(H.tally(B.order(ks, k), rig(pl, on, os), marks_go(pl, 0n, rs, ls)), sum(~Crew, ~keens, Crew{on, rs, ls}, ks, k))):
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      cons_tally(B.updates(B.block_of(t)), k, B.order(r, 1n+k), rig(pl, on, os), marks_go(pl, 0n, rs, ls), keens(Crew{on, rs, ls}, k, t), sum(~Crew, ~keens, Crew{on, rs, ls}, r, 1n+k),
+        due_le(pl, on, os, rs, ls, k, t, O.here(pl, k, t, r, s)), tally_le(pl, on, os, rs, ls, r, 1n+k, O.next(pl, k, t, r, s)))
+
+# ---- A smelter that counts has a source and a way out ----
+
+def bit_mono(a: Bool, b: Bool, f: Yes(a) -> Yes(b)) -> Yes(Nat.is_le(O.bit(a), O.bit(b))):
+  match a:
+    case True{}:
+      %Equal.sym(Bool, b, True{}, f({==})) : Yes(Nat.is_le(1n, O.bit(_)))
+      {==}
+    case False{}:
+      A.zero_le(O.bit(b))
+
+def keens_lit(+on: +List<Bool>, +rs: +List<Nat>, +ls: +List<Nat>, ks: +List<B.Tile>, +k: Nat) -> Yes(Nat.is_le(sum(~Crew, ~keens, Crew{on, rs, ls}, ks, k), O.lights(ks, k, on))):
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      A.add_le_add(keens(Crew{on, rs, ls}, k, t), O.bit(B.bool_at(on, k) && O.sm(t)), sum(~Crew, ~keens, Crew{on, rs, ls}, r, 1n+k), O.lights(r, 1n+k, on),
+        bit_mono(keen(Crew{on, rs, ls}, k, t), B.bool_at(on, k) && O.sm(t), y => Pl.and_l(B.bool_at(on, k) && O.sm(t), pos(rk(rs, k)) && pos(rk(ls, k)), y)),
+        keens_lit(on, rs, ls, r, 1n+k))
+
+def sm_oven(b: B.Block, +d: B.Dock, +w: Maybe<&2, B.Way>, y: Yes(O.smelts(b))) -> {role(b, d, w) == Oven{} : Role}:
+  match b:
+    case B.Smelter{}:
+      {==}
+    case B.Node{}:
+      Empty.absurd({role(B.Node{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Conveyor{}:
+      Empty.absurd({role(B.Conveyor{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Titanium{}:
+      Empty.absurd({role(B.Titanium{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Armored{}:
+      Empty.absurd({role(B.Armored{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Plastanium{}:
+      Empty.absurd({role(B.Plastanium{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Junction{}:
+      Empty.absurd({role(B.Junction{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Bridge{}:
+      Empty.absurd({role(B.Bridge{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Phase{}:
+      Empty.absurd({role(B.Phase{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Sorter{}:
+      Empty.absurd({role(B.Sorter{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Inverted{}:
+      Empty.absurd({role(B.Inverted{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Router{}:
+      Empty.absurd({role(B.Router{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Distributor{}:
+      Empty.absurd({role(B.Distributor{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Overflow{}:
+      Empty.absurd({role(B.Overflow{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Underflow{}:
+      Empty.absurd({role(B.Underflow{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Unloader{}:
+      Empty.absurd({role(B.Unloader{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Driver{}:
+      Empty.absurd({role(B.Driver{}, d, w) == Oven{} : Role}, A.false_true(y))
+    case B.Void{}:
+      Empty.absurd({role(B.Void{}, d, w) == Oven{} : Role}, A.false_true(y))
+
+def sm_kd(m: Site, +j: Nat, +q: B.Tile, y: Yes(O.sm(q))) -> {kd(m, j, q) == Oven{} : Role}:
+  match m:
+    case Site{+all, ds}:
+      sm_oven(B.block_of(q), B.dock_at(ds, Some{j}), B.link_way(all, q), y)
+
+def in_print(b: Bool, +ts: +List<B.Tile>, +us: +List<B.Tile>, +i: Nat, +p: B.Tile, +a: Here(O.plus(ts, us), i, p), +o: Yes(lones(us, ts)), y: Yes(O.sm(p)), +e: {Nat.is_lt(i, B.tlen(ts)) == b : Bool}) -> Yes(b):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd(Yes(False{}), yes_no(O.sm(p), y, odd_plain(B.block_of(p), Pl.and_l(odd(B.block_of(p)), ring(ts, spot(p)), late(ts, us, ts, i, p, a, o, not_lt(i, B.tlen(ts), e))))))
+
+def keen_seed(+ts: +List<B.Tile>, +us: +List<B.Tile>, +ds: +List<B.Dock>, +i: Nat, +p: B.Tile, +a: Here(O.plus(ts, us), i, p), +o: Yes(lones(us, ts)), +y: Yes(O.sm(p))) ->
+    Yes(Bool.not(seed(Site{O.plus(ts, us), ds}, B.tlen(ts), i, p))):
+  not_seed(B.tlen(ts), i, kd(Site{O.plus(ts, us), ds}, i, p), in_print(Nat.is_lt(i, B.tlen(ts)), ts, us, i, p, a, o, y, {==}),
+    (%Equal.sym(Role, kd(Site{O.plus(ts, us), ds}, i, p), Oven{}, sm_kd(Site{O.plus(ts, us), ds}, i, p, y)) : Yes(Bool.not(is_belt(_)))
+     {==}))
+
+def keen_fine(+ts: +List<B.Tile>, +us: +List<B.Tile>, +ds: +List<B.Dock>, +on: +List<Bool>, +rs: +List<Nat>, +ls: +List<Nat>,
+    +cr: Nat, +gr: Grown(True{}, Site{O.plus(ts, us), ds}, B.tlen(ts), rs, cr), +cl: Nat, +gl: Grown(False{}, Site{O.plus(ts, us), ds}, B.tlen(ts), ls, cl),
+    +o: Yes(lones(us, ts)), +i: Nat, +p: B.Tile, +a: Here(O.plus(ts, us), i, p), +y: Yes(keen(Crew{on, rs, ls}, i, p))) ->
+    Yes(fine(World{Site{O.plus(ts, us), ds}, B.tlen(ts), rs, ls}, i, p)):
+  +m = {Site{O.plus(ts, us), ds} : Site}
+  +w = {World{m, B.tlen(ts), rs, ls} : World}
+  +s = {Pl.and_r(B.bool_at(on, i), O.sm(p), Pl.and_l(B.bool_at(on, i) && O.sm(p), pos(rk(rs, i)) && pos(rk(ls, i)), y)) : Yes(O.sm(p))}
+  +z = {Pl.and_r(B.bool_at(on, i) && O.sm(p), pos(rk(rs, i)) && pos(rk(ls, i)), y) : Yes(pos(rk(rs, i)) && pos(rk(ls, i)))}
+  +n = {keen_seed(ts, us, ds, i, p, a, o, s) : Yes(Bool.not(seed(m, B.tlen(ts), i, p)))}
+  Pl.and_i(is_oven(kd(m, i, p)), got(source(w, i, p)) && got(way_out(w, i, p)),
+    (%Equal.sym(Role, kd(m, i, p), Oven{}, sm_kd(m, i, p, s)) : Yes(is_oven(_))
+     {==}),
+    Pl.and_i(got(source(w, i, p)), got(way_out(w, i, p)),
+      rooted_e(True{}, m, B.tlen(ts), rs, cr, gr, i, p, a, Pl.and_l(pos(rk(rs, i)), pos(rk(ls, i)), z), n),
+      rooted_e(False{}, m, B.tlen(ts), ls, cl, gl, i, p, a, Pl.and_r(pos(rk(rs, i)), pos(rk(ls, i)), z), n)))
+
+def four_more(+a: Nat, +b: Nat, +c: Nat, +d: Nat, x: Yes(Nat.is_le(a, c)), y: Yes(Nat.is_le(Nat.mul(4n, b), d))) -> Yes(Nat.is_le(Nat.mul(4n, Nat.add(a, b)), Nat.add(Nat.mul(4n, c), d))):
+  %Equal.sym(Nat, Nat.mul(4n, Nat.add(a, b)), Nat.add(Nat.mul(4n, a), Nat.mul(4n, b)), A.mul_add(4n, a, b)) : Yes(Nat.is_le(_, Nat.add(Nat.mul(4n, c), d)))
+  A.add_le_add(Nat.mul(4n, a), Nat.mul(4n, c), Nat.mul(4n, b), d, A.mul_le_mul_l(4n, a, c, x), y)
+
+def keens_fine(+ts: +List<B.Tile>, +us: +List<B.Tile>, +ds: +List<B.Dock>, +on: +List<Bool>, +rs: +List<Nat>, +ls: +List<Nat>,
+    +cr: Nat, +gr: Grown(True{}, Site{O.plus(ts, us), ds}, B.tlen(ts), rs, cr), +cl: Nat, +gl: Grown(False{}, Site{O.plus(ts, us), ds}, B.tlen(ts), ls, cl),
+    +o: Yes(lones(us, ts)), ks: +List<B.Tile>, +k: Nat, +s: {O.from(O.plus(ts, us), k) == ks : +List<B.Tile>}) ->
+    Yes(Nat.is_le(Nat.mul(4n, sum(~Crew, ~keens, Crew{on, rs, ls}, ks, k)), sum(~World, ~fines, World{Site{O.plus(ts, us), ds}, B.tlen(ts), rs, ls}, ks, k))):
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      +w = {World{Site{O.plus(ts, us), ds}, B.tlen(ts), rs, ls} : World}
+      four_more(keens(Crew{on, rs, ls}, k, t), sum(~Crew, ~keens, Crew{on, rs, ls}, r, 1n+k), O.bit(fine(w, k, t)), sum(~World, ~fines, w, r, 1n+k),
+        bit_mono(keen(Crew{on, rs, ls}, k, t), fine(w, k, t), y => keen_fine(ts, us, ds, on, rs, ls, cr, gr, cl, gl, o, k, t, O.here(O.plus(ts, us), k, t, r, s), y)),
+        keens_fine(ts, us, ds, on, rs, ls, cr, gr, cl, gl, o, r, 1n+k, O.next(O.plus(ts, us), k, t, r, s)))
+
+# ---- The tiles of the movers ----
+
+def gate_none(b: Bool, +k: Nat, +n: Nat, +q: Nat, +l: Yes(Nat.is_le(n, k)), +e: {Nat.is_lt(k, n) == b : Bool}) -> Yes(Nat.is_le(F.gate(b, q), 0n)):
+  match b:
+    case True{}:
+      Empty.absurd(Yes(Nat.is_le(q, 0n)), A.false_true(Equal.trans(Bool, False{}, Nat.is_lt(k, k), True{}, Equal.sym(Bool, Nat.is_lt(k, k), False{}, A.lt_irrefl(k)), A.lt_le_trans(k, n, k, e, l))))
+    case False{}:
+      {==}
+
+def box_out(+m: Site, +n: Nat, +rs: +List<Nat>, +ls: +List<Nat>, us: +List<B.Tile>, +k: Nat, +l: Yes(Nat.is_le(n, k))) -> Yes(Nat.is_le(sum(~World, ~boxed, World{m, n, rs, ls}, us, k), 0n)):
+  match us:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      +w = {World{m, n, rs, ls} : World}
+      A.add_le_add(boxed(w, k, t), 0n, sum(~World, ~boxed, w, r, 1n+k), 0n, gate_none(Nat.is_lt(k, n), k, n, quota(w, k, t), l, {==}),
+        box_out(m, n, rs, ls, r, 1n+k, A.le_trans(n, k, 1n+k, l, A.le_succ(k))))
+
+def nine_plus(+w: World, +k: Nat, +t: B.Tile, +y: Nat, +z: Nat, h: Yes(Nat.is_le(y, Nat.mul(9n, z)))) ->
+    Yes(Nat.is_le(Nat.add(boxed(w, k, t), y), Nat.mul(9n, Nat.add(F.gate(mover(t), O.tiles4(t)), z)))):
+  %Equal.sym(Nat, Nat.mul(9n, Nat.add(F.gate(mover(t), O.tiles4(t)), z)), Nat.add(quota(w, k, t), Nat.mul(9n, z)), A.mul_add(9n, F.gate(mover(t), O.tiles4(t)), z)) :
+    Yes(Nat.is_le(Nat.add(boxed(w, k, t), y), _))
+  A.add_le_add(boxed(w, k, t), quota(w, k, t), y, Nat.mul(9n, z), F.gate_below(Nat.is_lt(k, size_in(w)), quota(w, k, t)), h)
+
+def box_in(+m: Site, +n: Nat, +rs: +List<Nat>, +ls: +List<Nat>, ts: +List<B.Tile>, +us: +List<B.Tile>, +k: Nat, +l: Yes(Nat.is_le(n, Nat.add(B.tlen(ts), k)))) ->
+    Yes(Nat.is_le(sum(~World, ~boxed, World{m, n, rs, ls}, O.plus(ts, us), k), Nat.mul(9n, movers(ts)))):
+  match ts:
+    case Nil{}:
+      box_out(m, n, rs, ls, us, k, l)
+    case Con{+t, +r}:
+      nine_plus(World{m, n, rs, ls}, k, t, sum(~World, ~boxed, World{m, n, rs, ls}, O.plus(r, us), 1n+k), movers(r),
+        box_in(m, n, rs, ls, r, us, 1n+k,
+          (%Equal.sym(Nat, Nat.add(B.tlen(r), 1n+k), 1n+Nat.add(B.tlen(r), k), A.add_succ(B.tlen(r), k)) : Yes(Nat.is_le(n, _))
+           l)))
+
+def movers_shift(ts: +List<B.Tile>) -> {movers(B.shift(ts)) == movers(ts) : Nat}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{B.Tile{+b, +x, +y, +r, +i, +o, +ls}, +rest}:
+      Equal.cong(Nat, Nat, z => Nat.add(F.gate(mover(B.Tile{b, x, y, r, i, o, ls}), O.tiles4(B.Tile{b, x, y, r, i, o, ls})), z), movers(B.shift(rest)), movers(rest), movers_shift(rest))
+
+def len_shift(ts: +List<B.Tile>) -> {B.tlen(B.shift(ts)) == B.tlen(ts) : Nat}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{B.Tile{b, x, y, r, i, o, ls}, +rest}:
+      Equal.cong(Nat, Nat, z => 1n+z, B.tlen(B.shift(rest)), B.tlen(rest), len_shift(rest))
+
+# A block is a smelter, a mover, a node or a mass driver.
+def split_one(b: B.Block, -x: Nat, -y: Nat, -r: Game.Rot, -i: Maybe<&2, M.Item>, -o: Maybe<&2, Game.Link>, -ls: +List<Game.Link>) ->
+    Yes(Nat.is_le(Nat.add(Nat.mul(4n, O.bit(O.smelts(b))), Nat.add(F.gate(mover(B.Tile{b, x, y, r, i, o, ls}), O.tiles4(B.Tile{b, x, y, r, i, o, ls})), O.bit(B.is_node(b)))),
+      Nat.mul(Pl.extent(Game.Tile{O.wide(b), x, y, Game.East{}, Nil{}}), Pl.extent(Game.Tile{O.wide(b), x, y, Game.East{}, Nil{}})))):
+  match b:
+    case B.Smelter{}:
+      {==}
+    case B.Node{}:
+      {==}
+    case B.Conveyor{}:
+      {==}
+    case B.Titanium{}:
+      {==}
+    case B.Armored{}:
+      {==}
+    case B.Plastanium{}:
+      {==}
+    case B.Junction{}:
+      {==}
+    case B.Bridge{}:
+      {==}
+    case B.Phase{}:
+      {==}
+    case B.Sorter{}:
+      {==}
+    case B.Inverted{}:
+      {==}
+    case B.Router{}:
+      {==}
+    case B.Distributor{}:
+      {==}
+    case B.Overflow{}:
+      {==}
+    case B.Underflow{}:
+      {==}
+    case B.Unloader{}:
+      {==}
+    case B.Driver{}:
+      {==}
+    case B.Void{}:
+      {==}
+
+def split_all(ts: +List<B.Tile>) -> Yes(Nat.is_le(Nat.add(O.ovens4(ts), Nat.add(movers(ts), O.nodes(ts))), Pl.area_sum(O.shapes(ts)))):
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{B.Tile{+b, +x, +y, +r, +i, +o, +ls}, +rest}:
+      +t = {B.Tile{b, x, y, r, i, o, ls} : B.Tile}
+      +g = {Game.Tile{O.wide(b), x, y, Game.East{}, Nil{}} : Game.Tile}
+      %O.three_swap(Nat.mul(4n, O.bit(O.sm(t))), F.gate(mover(t), O.tiles4(t)), O.bit(O.nd(t)), O.ovens4(rest), movers(rest), O.nodes(rest)) :
+        Yes(Nat.is_le(_, Nat.add(Nat.mul(Pl.extent(g), Pl.extent(g)), Pl.area_sum(O.shapes(rest)))))
+      A.add_le_add(Nat.add(Nat.mul(4n, O.bit(O.sm(t))), Nat.add(F.gate(mover(t), O.tiles4(t)), O.bit(O.nd(t)))), Nat.mul(Pl.extent(g), Pl.extent(g)),
+        Nat.add(O.ovens4(rest), Nat.add(movers(rest), O.nodes(rest))), Pl.area_sum(O.shapes(rest)), split_one(b, x, y, r, i, o, ls), split_all(rest))
+
+# ---- The limit ----
+
+# 4 u + (4 u / 9 rounded up) + ((u + 1) / 14 rounded up).
+def ninths(+u: Nat) -> Nat:
+  F.groups(Nat.mul(4n, u), 8n, 0n)
+
+def limit(+u: Nat) -> Nat:
+  Nat.add(Nat.mul(4n, u), Nat.add(ninths(u), F.poles(u)))
+
+def ninths_le(+u: Nat, +v: Nat, h: Yes(Nat.is_le(Nat.mul(4n, u), Nat.mul(9n, v)))) -> Yes(Nat.is_le(ninths(u), v)):
+  F.groups_le(Nat.mul(4n, u), 8n, 0n, v,
+    (%Equal.sym(Nat, Nat.add(Nat.mul(v, 9n), 0n), Nat.mul(v, 9n), A.add_zero(Nat.mul(v, 9n))) : Yes(Nat.is_le(Nat.mul(4n, u), _))
+     %A.mul_comm(9n, v) : Yes(Nat.is_le(Nat.mul(4n, u), _))
+     h))
+
+def ground0(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>) -> +List<B.Tile>:
+  O.plus(B.shift(tiles), O.outer(ins, os, B.shift(tiles)))
+
+def site0(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>) -> Site:
+  Site{ground0(tiles, ins, os), docks0(ground0(tiles, ins, os), Nil{})}
+
+def power0(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>) -> +List<Bool>:
+  O.current(ground0(tiles, ins, os), B.grid_nodes(grid, B.shift(tiles)), B.grid_of(B.leads(ins, B.shift(tiles), B.tlen(B.shift(tiles)))))
+
+def raws(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>) -> +List<Nat>:
+  ranks(True{}, site0(tiles, ins, os), B.tlen(B.shift(tiles)))
+
+def outs(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>) -> +List<Nat>:
+  ranks(False{}, site0(tiles, ins, os), B.tlen(B.shift(tiles)))
+
+def count0(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>) -> Nat:
+  sum(~Crew, ~keens, Crew{power0(tiles, ins, os, grid), raws(tiles, ins, os), outs(tiles, ins, os)}, ground0(tiles, ins, os), 0n)
+
+def usable_le(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>) ->
+    Yes(Nat.is_le(usable(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), count0(tiles, ins, os, grid))):
+  +pl = {ground0(tiles, ins, os) : +List<B.Tile>}
+  +on = {power0(tiles, ins, os, grid) : +List<Bool>}
+  +m = {site0(tiles, ins, os) : Site}
+  %len_shift(tiles) : Yes(Nat.is_le(H.tally(B.order(pl, 0n), rig(pl, on, Nil{}), marks_in(m, _)), count0(tiles, ins, os, grid)))
+  tally_le(pl, on, Nil{}, raws(tiles, ins, os), outs(tiles, ins, os), pl, 0n, {==})
+
+# Four for each counted smelter, nine for each tile of a mover.
+def count_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +a: Yes(B.apart(ground0(tiles, ins, os))), +o: Yes(lones(O.outer(ins, os, B.shift(tiles)), B.shift(tiles))),
+    +cr: Nat, +gr: Grown(True{}, site0(tiles, ins, os), B.tlen(B.shift(tiles)), raws(tiles, ins, os), cr), +cl: Nat, +gl: Grown(False{}, site0(tiles, ins, os), B.tlen(B.shift(tiles)), outs(tiles, ins, os), cl)) ->
+    Yes(Nat.is_le(Nat.mul(4n, count0(tiles, ins, os, grid)), Nat.mul(9n, movers(tiles)))):
+  +ts = {B.shift(tiles) : +List<B.Tile>}
+  +us = {O.outer(ins, os, ts) : +List<B.Tile>}
+  +pl = {ground0(tiles, ins, os) : +List<B.Tile>}
+  +ds = {docks0(pl, Nil{}) : +List<B.Dock>}
+  +m = {site0(tiles, ins, os) : Site}
+  +n = {B.tlen(ts) : Nat}
+  +rs = {raws(tiles, ins, os) : +List<Nat>}
+  +ls = {outs(tiles, ins, os) : +List<Nat>}
+  +wd = {World{m, n, rs, ls} : World}
+  %movers_shift(tiles) : Yes(Nat.is_le(Nat.mul(4n, count0(tiles, ins, os, grid)), Nat.mul(9n, _)))
+  A.le_trans(Nat.mul(4n, count0(tiles, ins, os, grid)), sum(~World, ~fines, wd, pl, 0n), Nat.mul(9n, movers(ts)),
+    keens_fine(ts, us, ds, power0(tiles, ins, os, grid), rs, ls, cr, gr, cl, gl, o, pl, 0n, {==}),
+    A.le_trans(sum(~World, ~fines, wd, pl, 0n), sum(~World, ~boxed, wd, pl, 0n), Nat.mul(9n, movers(ts)),
+      four_nine(m, n, rs, ls, cr, gr, cl, gl, a, all_bare(ts, us, ds, rs, ls, o, pl, 0n, {==})),
+      box_in(m, n, rs, ls, ts, us, 0n, (%Equal.sym(Nat, Nat.add(n, 0n), n, A.add_zero(n)) : Yes(Nat.is_le(n, _)) A.le_refl(n)))))
+
+def count_left(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +a: Yes(B.apart(ground0(tiles, ins, os))), +o: Yes(lones(O.outer(ins, os, B.shift(tiles)), B.shift(tiles))),
+    +cr: Nat, +gr: Grown(True{}, site0(tiles, ins, os), B.tlen(B.shift(tiles)), raws(tiles, ins, os), cr), fl: Forest(False{}, site0(tiles, ins, os), B.tlen(B.shift(tiles)), outs(tiles, ins, os))) ->
+    Yes(Nat.is_le(Nat.mul(4n, count0(tiles, ins, os, grid)), Nat.mul(9n, movers(tiles)))):
+  (cl, gl) = fl
+  count_go(tiles, ins, os, grid, a, o, cr, gr, cl, gl)
+
+def count_movers(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, +a: Yes(B.apart(ground0(tiles, ins, os))), +o: Yes(lones(O.outer(ins, os, B.shift(tiles)), B.shift(tiles))),
+    fr: Forest(True{}, site0(tiles, ins, os), B.tlen(B.shift(tiles)), raws(tiles, ins, os)), fl: Forest(False{}, site0(tiles, ins, os), B.tlen(B.shift(tiles)), outs(tiles, ins, os))) ->
+    Yes(Nat.is_le(Nat.mul(4n, count0(tiles, ins, os, grid)), Nat.mul(9n, movers(tiles)))):
+  (cr, gr) = fr
+  count_left(tiles, ins, os, grid, a, o, cr, gr, fl)
+
+def room_go(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>,
+    +a: Yes(B.apart(ground0(tiles, ins, os))), +t: Yes(O.tiled(tiles)), +i: Yes(B.inlets_ok(ins, tiles, B.bounds(tiles))), +z: Yes(B.outlets_ok(os, tiles, B.bounds(tiles))),
+    +m: Yes(Nat.is_lt(0n, usable(B.Design{B.Layout{w, h, tiles}, ins, os, grid})))) -> Yes(Nat.is_le(limit(usable(B.Design{B.Layout{w, h, tiles}, ins, os, grid})), O.area_of(B.bounds(tiles)))):
+  +ts = {B.shift(tiles) : +List<B.Tile>}
+  +us = {O.outer(ins, os, ts) : +List<B.Tile>}
+  +ns = {B.grid_nodes(grid, ts) : +List<Nat>}
+  +own = {B.grid_of(B.leads(ins, ts, B.tlen(ts))) : +List<Nat>}
+  +p = {usable(B.Design{B.Layout{w, h, tiles}, ins, os, grid}) : Nat}
+  +c = {count0(tiles, ins, os, grid) : Nat}
+  +l = {O.lit_up(tiles, ins, os, grid) : Nat}
+  +pc = {usable_le(w, h, tiles, ins, os, grid) : Yes(Nat.is_le(p, c))}
+  +pl = {A.le_trans(p, c, l, pc, keens_lit(power0(tiles, ins, os, grid), raws(tiles, ins, os), outs(tiles, ins, os), ground0(tiles, ins, os), 0n)) : Yes(Nat.is_le(p, l))}
+  +dark = {O.outer_light(ins, os, ts) : Yes(O.light(us))}
+  +at = {O.apart_pre(ts, us, a) : Yes(B.apart(ts))}
+  +ap = {A.le_trans(Nat.mul(4n, p), Nat.mul(4n, c), Nat.mul(9n, movers(tiles)), A.mul_le_mul_l(4n, p, c, pc),
+    count_movers(tiles, ins, os, grid, a, outer_lone(ins, os, tiles, inlets_seen(ins, tiles, at, i), outlets_seen(os, tiles, at, z)),
+      forest(True{}, site0(tiles, ins, os), B.tlen(ts)), forest(False{}, site0(tiles, ins, os), B.tlen(ts)))) : Yes(Nat.is_le(Nat.mul(4n, p), Nat.mul(9n, movers(tiles))))}
+  A.le_trans(limit(p), Nat.add(O.ovens4(tiles), Nat.add(movers(tiles), O.nodes(tiles))), O.area_of(B.bounds(tiles)),
+    A.add_le_add(Nat.mul(4n, p), O.ovens4(tiles), Nat.add(ninths(p), F.poles(p)), Nat.add(movers(tiles), O.nodes(tiles)),
+      (%O.ovens_shift(tiles) : Yes(Nat.is_le(Nat.mul(4n, p), _))
+       A.le_trans(Nat.mul(4n, p), Nat.mul(4n, l), O.ovens4(ts), A.mul_le_mul_l(4n, p, l, pl), O.lights4(ts, us, 0n, O.current(O.plus(ts, us), ns, own), dark))),
+      A.add_le_add(ninths(p), movers(tiles), F.poles(p), O.nodes(tiles), ninths_le(p, movers(tiles), ap),
+        (%O.nodes_shift(tiles) : Yes(Nat.is_le(F.poles(p), _))
+         %O.nodes_plus(ts, us, dark) : Yes(Nat.is_le(F.poles(p), _))
+         O.poles_up(p, l, O.nodes(O.plus(ts, us)), pl, O.reach_most(O.plus(ts, us), ns, own, a, O.grid_nodes_ok(grid, ts, us),
+           O.own_light(ins, ts, B.tlen(ts), us, dark, A.le_refl(B.tlen(ts))), O.one_le(l, A.lt_le_trans(0n, p, l, m, pl))))))),
+    A.le_trans(Nat.add(O.ovens4(tiles), Nat.add(movers(tiles), O.nodes(tiles))), Pl.area_sum(O.shapes(tiles)), O.area_of(B.bounds(tiles)),
+      split_all(tiles), O.packed_box(tiles, t, at)))
+
+def fit_go(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +os: +List<P.Outlet>, +grid: +List<Game.Link>, q: Rate.Request,
+    +a: Yes(B.apart(ground0(tiles, ins, os))), +y0: Yes(B.ports_ok(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, q)), +m: Yes(Nat.is_lt(0n, usable(B.Design{B.Layout{w, h, tiles}, ins, os, grid})))) -> Yes(Nat.is_le(limit(usable(B.Design{B.Layout{w, h, tiles}, ins, os, grid})), O.area_of(B.bounds(tiles)))):
+  match q:
+    case Rate.Request{wanted, +coal, +sand}:
+      +y1 = {Pl.and_r(B.box_ok(B.bounds(tiles)), (Nat.is_lt(0n, B.smelters(tiles)) && (B.some_outlet(os) && (B.inlets_ok(ins, tiles, B.bounds(tiles)) && (B.outlets_ok(os, tiles, B.bounds(tiles)) && (Rate.is_le(P.total(ins, M.Coal{}), coal) && (Rate.is_le(P.total(ins, M.Sand{}), sand) && (B.minimal(B.inlets_of(ins, M.Coal{}), coal) && (B.minimal(B.inlets_of(ins, M.Sand{}), sand) && (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles))))))))))), y0) : Yes((Nat.is_lt(0n, B.smelters(tiles)) && (B.some_outlet(os) && (B.inlets_ok(ins, tiles, B.bounds(tiles)) && (B.outlets_ok(os, tiles, B.bounds(tiles)) && (Rate.is_le(P.total(ins, M.Coal{}), coal) && (Rate.is_le(P.total(ins, M.Sand{}), sand) && (B.minimal(B.inlets_of(ins, M.Coal{}), coal) && (B.minimal(B.inlets_of(ins, M.Sand{}), sand) && (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles))))))))))))}
+      +y2 = {Pl.and_r(Nat.is_lt(0n, B.smelters(tiles)), (B.some_outlet(os) && (B.inlets_ok(ins, tiles, B.bounds(tiles)) && (B.outlets_ok(os, tiles, B.bounds(tiles)) && (Rate.is_le(P.total(ins, M.Coal{}), coal) && (Rate.is_le(P.total(ins, M.Sand{}), sand) && (B.minimal(B.inlets_of(ins, M.Coal{}), coal) && (B.minimal(B.inlets_of(ins, M.Sand{}), sand) && (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles)))))))))), y1) : Yes((B.some_outlet(os) && (B.inlets_ok(ins, tiles, B.bounds(tiles)) && (B.outlets_ok(os, tiles, B.bounds(tiles)) && (Rate.is_le(P.total(ins, M.Coal{}), coal) && (Rate.is_le(P.total(ins, M.Sand{}), sand) && (B.minimal(B.inlets_of(ins, M.Coal{}), coal) && (B.minimal(B.inlets_of(ins, M.Sand{}), sand) && (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles)))))))))))}
+      +y3 = {Pl.and_r(B.some_outlet(os), (B.inlets_ok(ins, tiles, B.bounds(tiles)) && (B.outlets_ok(os, tiles, B.bounds(tiles)) && (Rate.is_le(P.total(ins, M.Coal{}), coal) && (Rate.is_le(P.total(ins, M.Sand{}), sand) && (B.minimal(B.inlets_of(ins, M.Coal{}), coal) && (B.minimal(B.inlets_of(ins, M.Sand{}), sand) && (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles))))))))), y2) : Yes((B.inlets_ok(ins, tiles, B.bounds(tiles)) && (B.outlets_ok(os, tiles, B.bounds(tiles)) && (Rate.is_le(P.total(ins, M.Coal{}), coal) && (Rate.is_le(P.total(ins, M.Sand{}), sand) && (B.minimal(B.inlets_of(ins, M.Coal{}), coal) && (B.minimal(B.inlets_of(ins, M.Sand{}), sand) && (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles))))))))))}
+      +y4 = {Pl.and_r(B.inlets_ok(ins, tiles, B.bounds(tiles)), (B.outlets_ok(os, tiles, B.bounds(tiles)) && (Rate.is_le(P.total(ins, M.Coal{}), coal) && (Rate.is_le(P.total(ins, M.Sand{}), sand) && (B.minimal(B.inlets_of(ins, M.Coal{}), coal) && (B.minimal(B.inlets_of(ins, M.Sand{}), sand) && (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles)))))))), y3) : Yes((B.outlets_ok(os, tiles, B.bounds(tiles)) && (Rate.is_le(P.total(ins, M.Coal{}), coal) && (Rate.is_le(P.total(ins, M.Sand{}), sand) && (B.minimal(B.inlets_of(ins, M.Coal{}), coal) && (B.minimal(B.inlets_of(ins, M.Sand{}), sand) && (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles)))))))))}
+      room_go(w, h, tiles, ins, os, grid, a, O.smelt_some(tiles, Pl.and_l(Nat.is_lt(0n, B.smelters(tiles)), (B.some_outlet(os) && (B.inlets_ok(ins, tiles, B.bounds(tiles)) && (B.outlets_ok(os, tiles, B.bounds(tiles)) && (Rate.is_le(P.total(ins, M.Coal{}), coal) && (Rate.is_le(P.total(ins, M.Sand{}), sand) && (B.minimal(B.inlets_of(ins, M.Coal{}), coal) && (B.minimal(B.inlets_of(ins, M.Sand{}), sand) && (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles)))))))))), y1)), Pl.and_l(B.inlets_ok(ins, tiles, B.bounds(tiles)), (B.outlets_ok(os, tiles, B.bounds(tiles)) && (Rate.is_le(P.total(ins, M.Coal{}), coal) && (Rate.is_le(P.total(ins, M.Sand{}), sand) && (B.minimal(B.inlets_of(ins, M.Coal{}), coal) && (B.minimal(B.inlets_of(ins, M.Sand{}), sand) && (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles)))))))), y3), Pl.and_l(B.outlets_ok(os, tiles, B.bounds(tiles)), (Rate.is_le(P.total(ins, M.Coal{}), coal) && (Rate.is_le(P.total(ins, M.Sand{}), sand) && (B.minimal(B.inlets_of(ins, M.Coal{}), coal) && (B.minimal(B.inlets_of(ins, M.Sand{}), sand) && (B.some_link(grid) && (P.distinct(grid) && B.all_nodes(grid, tiles))))))), y4), m)
+
+# From B.legal alone: a print with u usable smelters covers at least limit(u) tiles.
+def fits_legal(+d: B.Design, +q: Rate.Request, +m: Yes(Nat.is_lt(0n, usable(d))), +y: Yes(B.legal(d, q))) -> Yes(Nat.is_le(limit(usable(d)), O.area(d))):
+  match d:
+    case B.Design{B.Layout{+w, +h, +tiles}, +ins, +os, +grid}:
+      fit_go(w, h, tiles, ins, os, grid, q,
+        Pl.and_r(B.all_modelled(tiles), B.apart(ground0(tiles, ins, os)), Pl.and_l(B.placed(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), B.ports_ok(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, q), y)),
+        Pl.and_r(B.placed(B.Design{B.Layout{w, h, tiles}, ins, os, grid}), B.ports_ok(B.Design{B.Layout{w, h, tiles}, ins, os, grid}, q), y), m)
+
+# The area law: 4 + 1/14 + 4/9 tiles for each smelter that can work for ever.
+def area_law(+q: Rate.Request, +d: B.Design, +n: Nat, w: L.works(q, d, n), +m: Yes(Nat.is_lt(0n, usable(d)))) -> Yes(Nat.is_le(limit(usable(d)), O.area(d))):
+  fits_legal(d, M.split(q, Nat.sub(n, 1n)), m, O.works_legal(q, d, n, w))
