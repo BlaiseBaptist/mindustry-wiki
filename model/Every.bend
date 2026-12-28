@@ -2366,3 +2366,112 @@ def best_legal(+q: Rate.Request, +c: Class) -> Answer(q => d => n => Legal(q, d,
   best(~(q => d => n => Legal(q, d, n)), ~(q => +d => n => decide_legal(q, d, n)),
     ~(q => d => n => w => legal_twice(q, d, n, w)), q, c)
 
+# ---- From the class to every design ----
+
+# A design of the class that does what e does, at the same area and cost.
+def Twin(Works: Rate.Request -> B.Design -> Nat -> Type, +q: Rate.Request, +c: Class, +e: B.Design, +m: Nat) -> Type:
+  &f:B.Design -> M.Yes(fits(c, f)) & Works(q, f, m) & {area(f) == area(e) : Nat} & {cost(f) == cost(e) : Nat}
+
+# What Unbeaten says of the class holds for every design with a twin in it.
+def beats_twin(-Works: Rate.Request -> B.Design -> Nat -> Type, -q: Rate.Request, -c: Class, +d: B.Design, +n: Nat,
+  all: Unbeaten(Works, q, c, d, n), -e: B.Design, +m: Nat, pos: Pos(m), t: Twin(Works, q, c, e, m)) -> no_worse(d, n, e, m):
+  (+f, yes, w, ea, ec) = t
+  %ea : O.no_worse(area(d), n, Nat.mul(n, cost(d)), _, m, Nat.mul(m, cost(e)))
+  %ec : O.no_worse(area(d), n, Nat.mul(n, cost(d)), area(f), m, Nat.mul(m, _))
+  all(f, m, yes, pos, w)
+
+# A rival with a larger box than the score of (d, n) allows loses unseen.
+def beats_larger(+d: B.Design, +n: Nat, +limit: Nat, +e: B.Design, +m: Nat, pos: Pos(m),
+  +room: M.Yes(Nat.is_le(O.span(area(d), n), limit)), +big: M.Yes(Nat.is_lt(limit, area(e)))) -> no_worse(d, n, e, m):
+  O.escape(area(d), n, Nat.mul(n, cost(d)), area(e), m, Nat.mul(m, cost(e)), limit,
+    A.le_lt_trans(0n, limit, area(e), A.zero_le(limit), big), pos, room, Inl{big})
+
+def beats_either(-Works: Rate.Request -> B.Design -> Nat -> Type, -q: Rate.Request, +c: Class, +d: B.Design, +n: Nat,
+  all: Unbeaten(Works, q, c, d, n), +room: M.Yes(Nat.is_le(O.span(area(d), n), area_limit(c))), +e: B.Design, +m: Nat,
+  pos: Pos(m), o: M.Yes(Nat.is_le(area(e), area_limit(c))) | M.Yes(Nat.is_lt(area_limit(c), area(e))),
+  t: M.Yes(Nat.is_le(area(e), area_limit(c))) -> Twin(Works, q, c, e, m)) -> no_worse(d, n, e, m):
+  match o:
+    case Inl{le}:
+      beats_twin(Works, q, c, d, n, all, e, m, pos, t(le))
+    case Inr{big}:
+      beats_larger(d, n, area_limit(c), e, m, pos, room, big)
+
+# The best of a class is the best of all designs, if the class's area limit is
+# at least the score of the answer and every working rival within that limit
+# has a twin in the class.
+law best_of_all:
+  for -Works: Rate.Request -> B.Design -> Nat -> Type
+  for -q: Rate.Request
+  for +c: Class
+  for +d: B.Design
+  for +n: Nat
+  for all: Unbeaten(Works, q, c, d, n)
+  for +room: M.Yes(Nat.is_le(O.span(area(d), n), area_limit(c)))
+  for +e: B.Design
+  for +m: Nat
+  for pos: Pos(m)
+  for twin: M.Yes(Nat.is_le(area(e), area_limit(c))) -> Twin(Works, q, c, e, m)
+  no_worse(d, n, e, m)
+
+def best_of_all(Works, q, c, d, n, all, room, e, m, pos, twin):
+  beats_either(Works, q, c, d, n, all, room, e, m, pos, A.le_or_gt(area(e), area_limit(c)), twin)
+
+# ---- Rates ----
+# An inlet's rate is any fraction, so no finite list has them all, and the
+# budget doesn't help: below it there is always one more.
+
+def all_dens(rs: +List<Rate.Rate>) -> Nat:
+  match rs:
+    case Nil{}:
+      0n
+    case Con{+r, rest}:
+      Nat.add(Rate.den(r), all_dens(rest))
+
+# Smaller than every positive rate of the list.
+def next_rate(rs: +List<Rate.Rate>) -> Rate.Rate:
+  Rate.Rate{1n, all_dens(rs)}
+
+# None of the rates has r's value, except those that are zero.
+def Fresh_rate(rs: +List<Rate.Rate>, +r: Rate.Rate) -> Type:
+  match rs:
+    case Nil{}:
+      Unit
+    case Con{+s, rest}:
+      (Pos(Rate.num(s)) -> M.Yes(Rate.is_le(r, s)) & (Rate.Eq(r, s) -> Empty)) & Fresh_rate(rest, r)
+
+def below_rate(s: Rate.Rate, +k: Nat, +le: M.Yes(Nat.is_le(Rate.den(s), k)), +pos: Pos(Rate.num(s))) ->
+    M.Yes(Nat.is_lt(Nat.mul(1n, Rate.den(s)), Nat.mul(Rate.num(s), 1n+k))):
+  match s:
+    case Rate.Rate{+n, +p}:
+      %Equal.sym(Nat, Nat.mul(1n, 1n+p), 1n+p, A.one_mul(1n+p)) : M.Yes(Nat.is_lt(_, Nat.mul(n, 1n+k)))
+      A.le_lt_trans(1n+p, k, Nat.mul(n, 1n+k), le,
+        A.lt_le_trans(k, 1n+k, Nat.mul(n, 1n+k), A.lt_succ(k), A.le_mul_l(n, 1n+k, pos)))
+
+def fresh_one(+s: Rate.Rate, +k: Nat, +le: M.Yes(Nat.is_le(Rate.den(s), k)), +pos: Pos(Rate.num(s))) ->
+    M.Yes(Rate.is_le(Rate.Rate{1n, k}, s)) & (Rate.Eq(Rate.Rate{1n, k}, s) -> Empty):
+  +lt = below_rate(s, k, le, pos)
+  +x = Nat.mul(1n, Rate.den(s))
+  +y = Nat.mul(Rate.num(s), 1n+k)
+  (A.lt_le(x, y, lt), same => A.lt_not_le(x, y, lt, A.le_of_eq(y, x, Equal.sym(Nat, x, y, same))))
+
+def fresh_rates(rs: +List<Rate.Rate>, +k: Nat, +le: M.Yes(Nat.is_le(all_dens(rs), k))) -> Fresh_rate(rs, Rate.Rate{1n, k}):
+  match rs:
+    case Nil{}:
+      Unit{}
+    case Con{+s, +rest}:
+      (+pos => fresh_one(s, k, A.le_trans(Rate.den(s), Nat.add(Rate.den(s), all_dens(rest)), k,
+        A.le_add_r(Rate.den(s), all_dens(rest)), le), pos),
+       fresh_rates(rest, k, A.le_trans(all_dens(rest), Nat.add(Rate.den(s), all_dens(rest)), k,
+        A.le_add_l(Rate.den(s), all_dens(rest)), le)))
+
+# For every finite list there is a positive rate, below each positive rate of
+# the list (put the budget in the list to have it below the budget), that is
+# worth none of them.
+law one_more_rate:
+  for +rs: +List<Rate.Rate>
+  exs r: Rate.Rate
+  Pos(Rate.num(r)) & Fresh_rate(rs, r)
+
+def one_more_rate(rs):
+  (next_rate(rs), ({==}, fresh_rates(rs, all_dens(rs), A.le_refl(all_dens(rs)))))
+

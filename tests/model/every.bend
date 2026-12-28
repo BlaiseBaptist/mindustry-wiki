@@ -1,5 +1,6 @@
 import Base
 import ../../model/Game.bend as Game
+import ../../model/Arith.bend as A
 import ../../model/Finite.bend as F
 import ../../model/Machine.bend as M
 import ../../model/Ports.bend as P
@@ -88,3 +89,27 @@ def never_legal(+q: R.Request, +d: B.Design, +n: Nat, w: Never(q, d, n)) ->
 def best_never(+q: R.Request, +c: E.Class) -> E.Answer(q => d => n => Never(q, d, n), q, c):
   E.best(~(q => d => n => Never(q, d, n)), ~(q => d => n => decide_never(q, d, n)),
     ~(+q => +d => +n => w => never_legal(q, d, n, w)), q, c)
+
+# ---- The budget doesn't make the rates finite ----
+# One layout, one request, and a legal design for every k: coal at 1/(1+k) a second.
+
+def slower(k: Nat) -> B.Design:
+  B.Design{B.Layout{5n, 2n, [
+      at(B.Smelter{}, 0n, 0n, Game.East{}),
+      at(B.Distributor{}, 2n, 0n, Game.East{}),
+      at(B.Node{}, 4n, 0n, Game.East{})]},
+    [P.Inlet{2n, 1n, Game.North{}, M.Coal{}, R.Rate{1n, k}},
+     P.Inlet{3n, 1n, Game.North{}, M.Sand{}, per_second(6n)}],
+    [P.Outlet{2n, 0n, Game.South{}}],
+    [link(4n, 0n)]}
+
+law endless_rates:
+  for +k: Nat
+  M.Yes(B.legal(slower(k), two()))
+
+def endless_rates(k):
+  +a = R.is_le(R.Rate{1n, k}, per_second(11n))
+  +b = R.is_le(R.Rate{1n, Nat.mul(k, 1n)}, per_second(3n))
+  M.joined(a && True{}, b && True{},
+    M.joined(a, True{}, A.zero_le(Nat.add(k, Nat.mul(10n, 1n+k))), {==}),
+    M.joined(b, True{}, A.zero_le(Nat.add(Nat.mul(k, 1n), Nat.mul(2n, 1n+Nat.mul(k, 1n)))), {==}))
