@@ -1,0 +1,1 @@
+coal x1 sand x1 Direct: 12 runs cover 5.214e23 of 2.316e30 orders; 0 repeat exactly without pauses, 12 pause in the second half, 0 leak; at most 147 ticks lost after tick 60000, last pause at 2927760, shortest run 3000000 ticks, 28 s

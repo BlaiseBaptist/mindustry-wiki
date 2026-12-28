@@ -1,5 +1,0 @@
-coal x1 sand x1 Direct: 8 runs cover 9.874e8 of 2.202e11 orders; 0 repeat exactly without pauses, 0 pause in the second half, 0 leak; at most 96 ticks lost after tick 60000, last pause at 41945040, shortest run 100000080 ticks, 1 s
-coal x1 sand x1 Belt: 8 runs cover 9.874e8 of 2.202e11 orders; 0 repeat exactly without pauses, 0 pause in the second half, 0 leak; at most 96 ticks lost after tick 60000, last pause at 41945040, shortest run 100000080 ticks, 1 s
-coal x1.01 sand x1.01 Direct: 8 runs cover 1.019e9 of 2.202e11 orders; 6 repeat exactly without pauses, 0 pause in the second half, 0 leak; at most 0 ticks lost after tick 60000, last pause at 2280, shortest run 33554520 ticks, 0 s
-coal x1.01 sand x1.01 Belt: 8 runs cover 1.019e9 of 2.202e11 orders; 7 repeat exactly without pauses, 0 pause in the second half, 0 leak; at most 0 ticks lost after tick 60000, last pause at 2280, shortest run 33554520 ticks, 0 s
-coal x1.02 sand x1.02 Direct: 8 runs cover 9.874e8 of 2.202e11 orders; 7 repeat exactly without pauses, 0 pause in the second half, 0 leak; at most 0 ticks lost after tick 60000, last pause at 1080, shortest run 30758280 ticks, 0 s

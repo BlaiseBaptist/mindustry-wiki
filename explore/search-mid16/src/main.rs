@@ -234,7 +234,24 @@ impl Plan {
         c
     }
     /// One of the 8 positions: bit 2 mirrors left and right, then `t & 3` quarter turns counterclockwise.
-    fn turned(&self, t: usize) -> Plan {
+    fn turned(&self, t: usize) -> Plan { self.turn(t) }
+    /// Without column `c` and the smelters that stand in it. Links shorten if they cross it.
+    fn cut(&self, c: i32) -> Plan {
+        let w = self.w - 1;
+        let mut q = Plan { w, h: self.h, ovens: vec![], map: vec![-1; (w * self.h) as usize], cells: vec![EMPTY; (w * self.h) as usize], hot: vec![] };
+        for i in self.holes() {
+            let (x, y) = (i as i32 % self.w, i as i32 / self.w);
+            if x == c { continue; }
+            let mut t = self.cells[i];
+            let to = x + D4[t.rot].0 * t.hop;
+            if t.hop > 0 && (x - c) * (to - c) < 0 { t.hop -= 1; }
+            let j = q.at(x - (x > c) as i32, y);
+            q.cells[j] = t;
+        }
+        for &(x, y) in &self.ovens { if x != c && x + 1 != c { q.put(q.ovens.len(), x - (x > c) as i32, y); } }
+        q
+    }
+    fn turn(&self, t: usize) -> Plan {
         let mut p = self.clone();
         for step in 0..(t & 3) + (t >> 2) {
             let mirror = t >> 2 == 1 && step == 0;
@@ -805,9 +822,11 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: f64, threads:
         let n = seeds[a].ovens.len() + seeds[b].ovens.len();
         n <= k + 1 && n + 3 >= k
     }).collect();
+    // seeds that nearly are what is wanted: cut or filled up
+    let alone: Vec<usize> = (0..seeds.len()).filter(|&a| { let q = &seeds[a]; q.ovens.len() + 2 >= k && q.ovens.len() <= k + 3 && (q.w * q.h - w * h).abs() <= 24 }).collect();
     std::thread::scope(|s| {
         for t in 0..threads {
-            let (pool, evals, finds, fits, file) = (&pool, &evals, &finds, &fits, &file);
+            let (pool, evals, finds, fits, file, alone) = (&pool, &evals, &finds, &fits, &file, &alone);
             s.spawn(move || {
                 let mut rng = Rng(0x9E3779B97F4A7C15u64.wrapping_mul(seed * 64 + t + 1) | 1);
                 (0..20).for_each(|_| { rng.next(); });
@@ -823,7 +842,16 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: f64, threads:
                     let (mut p, hot) = match old {
                         Some((_, p)) => { let h = if from.unwrap() < 0.5 { [0.015, 0.04, 0.1][rng.below(3)] } else { [0.06, 0.15, 0.3][rng.below(3)] }; (p, h) },
                         None => {
-                            let made = if fits.is_empty() || rng.below(6) == 0 { None } else { (0..60).find_map(|_| {
+                            let made = if fits.is_empty() && alone.is_empty() || rng.below(6) == 0 { None } else { (0..60).find_map(|_| {
+                                if !alone.is_empty() && (rng.below(2) == 0 || fits.is_empty()) {
+                                    let mut a = seeds[alone[rng.below(alone.len())]].turned(rng.below(8));
+                                    while a.w > w { a = a.cut(rng.below(a.w as usize) as i32); }
+                                    a = a.turned(1);
+                                    while a.w > h { a = a.cut(rng.below(a.w as usize) as i32); }
+                                    let none = Plan { w: 0, h: 0, ovens: vec![], map: vec![], cells: vec![], hot: vec![] };
+                                    return splice(&a.turned(3), &none, w, h, k, &mut rng);
+                                }
+                                if fits.is_empty() { return None; }
                                 let (a, b) = fits[rng.below(fits.len())];
                                 splice(&seeds[a], &seeds[b], w, h, k, &mut rng)
                             }) };
@@ -853,7 +881,7 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: f64, threads:
                             cases = if new.len() == CASES { new } else { vec![] };
                             p.mark(&miss);
                             if cost < top { (top, top_plan) = (cost, p.clone()); }
-                            if cost < 0.004 && judge(&p, 1600, 0.0, 2 + n) == 0.0 {
+                            if cost < 0.004 && judge(&p, 1600, 0.51, 2 + n) < 0.02 {
                                 let print = p.print().unwrap();
                                 let (bad, runs, notes) = test(&print, 200, 600, 1, n + 1);
                                 if bad == 0 {
@@ -893,7 +921,7 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: f64, threads:
 /// Two plans in random positions (turned, mirrored) side by side or one above the other in a w x h box. Rows or
 /// columns that are left over go between or around them and get random blocks; smelters are added or taken away.
 fn splice(a: &Plan, b: &Plan, w: i32, h: i32, k: usize, rng: &mut Rng) -> Option<Plan> {
-    let (a, b) = (a.turned(rng.below(8)), b.turned(rng.below(8)));
+    let (a, b) = if b.w == 0 { (a.clone(), b.clone()) } else { (a.turned(rng.below(8)), b.turned(rng.below(8))) };
     let mut p = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize], hot: vec![] };
     let up = rng.below(2) == 0;
     let (sw, sh) = if up { (a.w.max(b.w), a.h + b.h) } else { (a.w + b.w, a.h.max(b.h)) };
