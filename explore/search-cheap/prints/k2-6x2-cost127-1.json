@@ -1,0 +1,15 @@
+{
+  "name": "k2-6x2-cost127-1",
+  "tiles": [
+    {"block":"silicon-smelter","x":0,"y":0,"rot":0},
+    {"block":"silicon-smelter","x":4,"y":0,"rot":0},
+    {"block":"conveyor","x":3,"y":0,"rot":3},
+    {"block":"inverted-sorter","x":2,"y":1,"rot":0,"item":"sand"},
+    {"block":"sorter","x":3,"y":1,"rot":0,"item":"sand"},
+    {"block":"power-node","x":2,"y":0,"rot":0,"links":[[4,0]]}
+  ],
+  "inlets": [{"item": "coal", "x": 3, "y": 1, "from": "north", "rate": 3}, {"item": "sand", "x": 2, "y": 1, "from": "north", "rate": 6}],
+  "outlets": [{"x": 3, "y": 0, "side": "south"}],
+  "nodes": [[2, 0]],
+  "want": 3
+}

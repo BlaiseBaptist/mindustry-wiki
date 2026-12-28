@@ -1,0 +1,151 @@
+{
+ "name": "k6 8x4 eight",
+ "status": "preferred of the two 8x4 prints. Tested up to 7.95/s; at exactly 8.0 runs of 400 million ticks fall behind without end. v160.9 at 8.0, 30-minute runs: full speed at +2%, coal at the inlet maximum, sand at the inlet maximum and both at maximum, each with tiles as listed and reversed; at exact supply full speed with tiles reversed (3 of 3), but with tiles as listed most runs give 7.95/s (5 of 6 repeats; one 2-hour run gave 8.0). Requests of 7.51, 7.6 and 7.8/s, and 7.51 at +2%, are served (tiles as listed only). sim2 drift at 8.0, all 1,769,472 neighbour orders, 1e10 ticks, silicon delivered: 7.99998/s direct at exact supply, +2%, coal maximum, sand maximum and both maximum, and by belt at exact supply, +2% and both maximum; a request of 7.8 direct gives 7.8. Not run: drift by belt at coal or sand maximum; drift for the requests other than 7.8 direct; +5%, +20%, +50%, coal x3 and sand x1.8",
+ "print": {
+  "width": 8,
+  "height": 4,
+  "area": 32,
+  "cost": 497
+ },
+ "tiles": [
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 3,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 5,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 3,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 6,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "router",
+   "x": 2,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "overflow-gate",
+   "x": 7,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "sorter",
+   "x": 2,
+   "y": 1,
+   "rot": 0,
+   "item": "silicon"
+  },
+  {
+   "block": "sorter",
+   "x": 7,
+   "y": 1,
+   "rot": 0,
+   "item": "coal"
+  },
+  {
+   "block": "unloader",
+   "x": 2,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 5,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 2,
+   "y": 3,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 5,
+   "y": 3,
+   "rot": 0,
+   "links": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ]
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 7,
+   "y": 0,
+   "from": "south",
+   "rate": 8
+  },
+  {
+   "item": "sand",
+   "x": 2,
+   "y": 3,
+   "from": "north",
+   "rate": 16
+  }
+ ],
+ "outlets": [
+  {
+   "x": 2,
+   "y": 0,
+   "side": "south"
+  },
+  {
+   "x": 7,
+   "y": 1,
+   "side": "east"
+  }
+ ],
+ "nodes": [
+  [
+   5,
+   3
+  ]
+ ],
+ "want": 8
+}

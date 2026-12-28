@@ -1,0 +1,225 @@
+tests/fixtures/banks/4x2.json: 1 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 16777216
+  no pause in the second half: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/4x2.json: 1 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 16777216
+  proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 13981080 ticks or more
+tests/fixtures/banks/4x2.json: 1 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 33554432
+  no pause in the second half: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/4x2.json: 1 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 33554432
+  proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 25165920 ticks or more
+tests/fixtures/banks/4x2.json: 1 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 67108864
+  no pause in the second half: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/4x2.json: 1 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 67108864
+  proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 47535480 ticks or more
+tests/fixtures/banks/4x2.json: 1 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 134217728
+  no pause in the second half: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/4x2.json: 1 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 134217728
+  proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 92274720 ticks or more
+tests/fixtures/banks/4x2.json: 1 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/4x2.json: 1 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/4x2.json: 1 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/4x2.json: 1 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-4x3.json: 4 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 16777216
+  no pause in the second half: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-4x3.json: 4 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 16777216
+  proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 13981200 ticks or more
+tests/fixtures/banks/tricks/k2-4x3.json: 4 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 33554432
+  no pause in the second half: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-4x3.json: 4 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 33554432
+  proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 25166040 ticks or more
+tests/fixtures/banks/tricks/k2-4x3.json: 4 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 67108864
+  no pause in the second half: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-4x3.json: 4 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 67108864
+  proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 47535600 ticks or more
+tests/fixtures/banks/tricks/k2-4x3.json: 4 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 134217728
+  no pause in the second half: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-4x3.json: 4 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 134217728
+  proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 92274840 ticks or more
+tests/fixtures/banks/tricks/k2-4x3.json: 4 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-4x3.json: 4 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-4x3.json: 4 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-4x3.json: 4 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-6x2.json: 2 orders in 2 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 16777216
+  no pause in the second half: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-6x2.json: 2 orders in 2 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 16777216
+  proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 13981080 ticks or more
+tests/fixtures/banks/tricks/k2-6x2.json: 2 orders in 2 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 33554432
+  no pause in the second half: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-6x2.json: 2 orders in 2 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 33554432
+  proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 25165920 ticks or more
+tests/fixtures/banks/tricks/k2-6x2.json: 2 orders in 2 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 67108864
+  no pause in the second half: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-6x2.json: 2 orders in 2 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 67108864
+  proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 47535480 ticks or more
+tests/fixtures/banks/tricks/k2-6x2.json: 2 orders in 2 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 134217728
+  no pause in the second half: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-6x2.json: 2 orders in 2 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 134217728
+  proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 92274720 ticks or more
+tests/fixtures/banks/tricks/k2-6x2.json: 2 orders in 2 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-6x2.json: 2 orders in 2 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-6x2.json: 2 orders in 2 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/tricks/k2-6x2.json: 2 orders in 2 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-6x3.json: 96 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 16777216
+  no pause in the second half: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-6x3.json: 96 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 16777216
+  proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 13981080 ticks or more
+tests/fixtures/banks/tricks/k3-6x3.json: 96 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 33554432
+  no pause in the second half: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-6x3.json: 96 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 33554432
+  proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 25165920 ticks or more
+tests/fixtures/banks/tricks/k3-6x3.json: 96 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 67108864
+  no pause in the second half: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-6x3.json: 96 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 67108864
+  proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 47535480 ticks or more
+tests/fixtures/banks/tricks/k3-6x3.json: 96 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 134217728
+  no pause in the second half: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-6x3.json: 96 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 134217728
+  proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 92274720 ticks or more
+tests/fixtures/banks/tricks/k3-6x3.json: 96 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-6x3.json: 96 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-6x3.json: 96 orders in 1 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-6x3.json: 96 orders in 1 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-9x2.json: 96 orders in 4 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 16777216
+  no pause in the second half: 96 in 4 runs; at most 19 ticks lost after tick 6000, 0 in the second half, last pause at 8389200; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-9x2.json: 96 orders in 4 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 16777216
+  proved: repeats exactly without pauses: 96 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 13981080 ticks or more
+tests/fixtures/banks/tricks/k3-9x2.json: 96 orders in 4 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 33554432
+  no pause in the second half: 96 in 4 runs; at most 32 ticks lost after tick 6000, 0 in the second half, last pause at 5594160; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-9x2.json: 96 orders in 4 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 33554432
+  proved: repeats exactly without pauses: 96 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 25165920 ticks or more
+tests/fixtures/banks/tricks/k3-9x2.json: 96 orders in 4 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 67108864
+  no pause in the second half: 96 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1200; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-9x2.json: 96 orders in 4 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 67108864
+  proved: repeats exactly without pauses: 96 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 47535480 ticks or more
+tests/fixtures/banks/tricks/k3-9x2.json: 96 orders in 4 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 134217728
+  no pause in the second half: 96 in 4 runs; at most 13 ticks lost after tick 6000, 0 in the second half, last pause at 2796480; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-9x2.json: 96 orders in 4 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 134217728
+  proved: repeats exactly without pauses: 96 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 92274720 ticks or more
+tests/fixtures/banks/tricks/k3-9x2.json: 96 orders in 4 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 96 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1560; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-9x2.json: 96 orders in 4 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 96 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-9x2.json: 96 orders in 4 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 96 in 4 runs; at most 2 ticks lost after tick 6000, 0 in the second half, last pause at 16777560; 100000080 ticks or more
+tests/fixtures/banks/tricks/k3-9x2.json: 96 orders in 4 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 96 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1200; 100000080 ticks or more
+tests/fixtures/banks/tricks/k4-6x4.json: 288 orders in 4 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 16777216
+  no pause in the second half: 288 in 4 runs; at most 58 ticks lost after tick 6000, 0 in the second half, last pause at 8388840; 100000080 ticks or more
+tests/fixtures/banks/tricks/k4-6x4.json: 288 orders in 4 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 16777216
+  no pause in the second half: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k4-6x4.json: 288 orders in 4 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 33554432
+  no pause in the second half: 288 in 4 runs; at most 58 ticks lost after tick 6000, 0 in the second half, last pause at 8388840; 100000080 ticks or more
+tests/fixtures/banks/tricks/k4-6x4.json: 288 orders in 4 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 33554432
+  no pause in the second half: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k4-6x4.json: 288 orders in 4 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 67108864
+  no pause in the second half: 288 in 4 runs; at most 58 ticks lost after tick 6000, 0 in the second half, last pause at 8388840; 100000080 ticks or more
+tests/fixtures/banks/tricks/k4-6x4.json: 288 orders in 4 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 67108864
+  no pause in the second half: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k4-6x4.json: 288 orders in 4 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 134217728
+  no pause in the second half: 288 in 4 runs; at most 58 ticks lost after tick 6000, 0 in the second half, last pause at 8388840; 100000080 ticks or more
+tests/fixtures/banks/tricks/k4-6x4.json: 288 orders in 4 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 134217728
+  no pause in the second half: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k4-6x4.json: 288 orders in 4 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 288 in 4 runs; at most 58 ticks lost after tick 6000, 0 in the second half, last pause at 8388840; 100000080 ticks or more
+tests/fixtures/banks/tricks/k4-6x4.json: 288 orders in 4 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k4-6x4.json: 288 orders in 4 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 288 in 4 runs; at most 58 ticks lost after tick 6000, 0 in the second half, last pause at 11190480; 100000080 ticks or more
+tests/fixtures/banks/tricks/k4-6x4.json: 288 orders in 4 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k5-7x4.json: 110592 orders in 8 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 16777216
+  no pause in the second half: 110592 in 8 runs; at most 71 ticks lost after tick 6000, 0 in the second half, last pause at 16777560; 100000080 ticks or more
+tests/fixtures/banks/tricks/k5-7x4.json: 110592 orders in 8 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 16777216
+  proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 13981080 ticks or more
+tests/fixtures/banks/tricks/k5-7x4.json: 110592 orders in 8 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 33554432
+  no pause in the second half: 110592 in 8 runs; at most 71 ticks lost after tick 6000, 0 in the second half, last pause at 16777560; 100000080 ticks or more
+tests/fixtures/banks/tricks/k5-7x4.json: 110592 orders in 8 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 33554432
+  no pause in the second half: 13824 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 100000080 ticks or more
+  proved: repeats exactly without pauses: 96768 in 7 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 25165920 ticks or more
+tests/fixtures/banks/tricks/k5-7x4.json: 110592 orders in 8 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 67108864
+  no pause in the second half: 110592 in 8 runs; at most 71 ticks lost after tick 6000, 0 in the second half, last pause at 16777560; 100000080 ticks or more
+tests/fixtures/banks/tricks/k5-7x4.json: 110592 orders in 8 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 67108864
+  no pause in the second half: 13824 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 100000080 ticks or more
+  proved: repeats exactly without pauses: 96768 in 7 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 47535480 ticks or more
+tests/fixtures/banks/tricks/k5-7x4.json: 110592 orders in 8 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 134217728
+  no pause in the second half: 110592 in 8 runs; at most 71 ticks lost after tick 6000, 0 in the second half, last pause at 19574040; 100000080 ticks or more
+tests/fixtures/banks/tricks/k5-7x4.json: 110592 orders in 8 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 134217728
+  no pause in the second half: 41472 in 3 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 100000080 ticks or more
+  proved: repeats exactly without pauses: 69120 in 5 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 92274720 ticks or more
+tests/fixtures/banks/tricks/k5-7x4.json: 110592 orders in 8 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 110592 in 8 runs; at most 71 ticks lost after tick 6000, 0 in the second half, last pause at 22369920; 100000080 ticks or more
+tests/fixtures/banks/tricks/k5-7x4.json: 110592 orders in 8 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 100000080 ticks or more
+tests/fixtures/banks/tricks/k5-7x4.json: 110592 orders in 8 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 110592 in 8 runs; at most 66 ticks lost after tick 6000, 0 in the second half, last pause at 25166040; 100000080 ticks or more
+tests/fixtures/banks/tricks/k5-7x4.json: 110592 orders in 8 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 2520; 100000080 ticks or more
+tests/fixtures/banks/tricks/k6-7x5.json: 15925248 orders in 36 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 16777216
+  no pause in the second half: 15925248 in 36 runs; at most 39 ticks lost after tick 6000, 0 in the second half, last pause at 11184960; 100000080 ticks or more
+tests/fixtures/banks/tricks/k6-7x5.json: 15925248 orders in 36 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 16777216
+  proved: repeats exactly without pauses: 15925248 in 36 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 13981080 ticks or more
+tests/fixtures/banks/tricks/k6-7x5.json: 15925248 orders in 36 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 33554432
+  no pause in the second half: 15925248 in 36 runs; at most 40 ticks lost after tick 6000, 0 in the second half, last pause at 11184960; 100000080 ticks or more
+tests/fixtures/banks/tricks/k6-7x5.json: 15925248 orders in 36 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 33554432
+  proved: repeats exactly without pauses: 15925248 in 36 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 25165920 ticks or more
+tests/fixtures/banks/tricks/k6-7x5.json: 15925248 orders in 36 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 67108864
+  no pause in the second half: 15925248 in 36 runs; at most 50 ticks lost after tick 6000, 0 in the second half, last pause at 5592600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k6-7x5.json: 15925248 orders in 36 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 67108864
+  no pause in the second half: 2654208 in 6 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 100000080 ticks or more
+  proved: repeats exactly without pauses: 13271040 in 30 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 47535480 ticks or more
+tests/fixtures/banks/tricks/k6-7x5.json: 15925248 orders in 36 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 134217728
+  no pause in the second half: 15925248 in 36 runs; at most 39 ticks lost after tick 6000, 0 in the second half, last pause at 13981320; 100000080 ticks or more
+tests/fixtures/banks/tricks/k6-7x5.json: 15925248 orders in 36 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 134217728
+  no pause in the second half: 5308416 in 12 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 100000080 ticks or more
+  proved: repeats exactly without pauses: 10616832 in 24 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 92274720 ticks or more
+tests/fixtures/banks/tricks/k6-7x5.json: 15925248 orders in 36 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 15925248 in 36 runs; at most 39 ticks lost after tick 6000, 0 in the second half, last pause at 8388720; 100000080 ticks or more
+tests/fixtures/banks/tricks/k6-7x5.json: 15925248 orders in 36 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 268435456
+  no pause in the second half: 15925248 in 36 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 100000080 ticks or more
+tests/fixtures/banks/tricks/k6-7x5.json: 15925248 orders in 66 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 15925248 in 66 runs; at most 35 ticks lost after tick 6000, 0 in the second half, last pause at 8388720; 100000080 ticks or more
+tests/fixtures/banks/tricks/k6-7x5.json: 15925248 orders in 66 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 15925248 in 66 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1800; 100000080 ticks or more
+tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 50 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 16777216
+  no pause in the second half: 382205952 in 50 runs; at most 45 ticks lost after tick 6000, 0 in the second half, last pause at 13981560; 100000080 ticks or more
+tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 44 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 16777216
+  no pause in the second half: 382205952 in 44 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 50 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 33554432
+  no pause in the second half: 382205952 in 50 runs; at most 45 ticks lost after tick 6000, 0 in the second half, last pause at 13981560; 100000080 ticks or more
+tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 44 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 33554432
+  no pause in the second half: 382205952 in 44 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 50 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 67108864
+  no pause in the second half: 382205952 in 50 runs; at most 45 ticks lost after tick 6000, 0 in the second half, last pause at 13981560; 100000080 ticks or more
+tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 44 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 67108864
+  no pause in the second half: 382205952 in 44 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 50 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 134217728
+  no pause in the second half: 382205952 in 50 runs; at most 45 ticks lost after tick 6000, 0 in the second half, last pause at 13981560; 100000080 ticks or more
+tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 44 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 134217728
+  no pause in the second half: 382205952 in 44 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 100000080 ticks or more
+tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 50 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 268435456
+  RETURN: still pauses in the second half: 47775744 in 8 runs; at most 131 ticks lost after tick 6000, 62 in the second half, last pause at 95074200; 100000080 ticks or more
+  no pause in the second half: 334430208 in 42 runs; at most 45 ticks lost after tick 6000, 0 in the second half, last pause at 13981560; 100000080 ticks or more
+  for example --order 0,0,0,0,2,3,0,0,0,0,1: (tick, smelter, ticks) [(2796360, 5, 9), (2796840, 5, 7), (2796960, 6, 6), (2798040, 2, 15), (11184960, 6, 2), (19576320, 3, 14), (33557880, 1, 16), (50334840, 2, 15)]
+tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 44 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 268435456
+  RETURN: still pauses in the second half: 47775744 in 5 runs; at most 95 ticks lost after tick 6000, 54 in the second half, last pause at 92277960; 100000080 ticks or more
+  no pause in the second half: 334430208 in 39 runs; at most 10 ticks lost after tick 6000, 0 in the second half, last pause at 11186280; 100000080 ticks or more
+  for example --order 0,0,0,0,1,2,0,1,0,0,0: (tick, smelter, ticks) [(8391360, 1, 17), (22372920, 2, 16), (39149520, 3, 14), (39149640, 3, 1), (53131080, 1, 16), (69908040, 2, 6), (69908160, 2, 9), (83889000, 3, 16)]
+tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 50 runs, 0 left open, supply 1 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 382205952 in 50 runs; at most 45 ticks lost after tick 6000, 0 in the second half, last pause at 13981560; 100000080 ticks or more
+tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 44 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, clock from 536870912
+  no pause in the second half: 382205952 in 44 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1560; 100000080 ticks or more

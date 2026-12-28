@@ -2,6 +2,7 @@ import Base
 import ./Probe.bend as Probe
 import ./Search.bend as Search
 import ./Optimize.bend as Opt
+import ./Objective.bend as Objective
 
 # A total decision constructs a witness or disproves this exact score.
 def decide(P: Type) -> Type:
@@ -45,64 +46,92 @@ def step(-P: Nat -> Type, answer: decide(P(0n)),
     case Inr{no}:
       advance(P, no, more(Unit{}))
 
-def row(~P: Nat -> Nat -> Type, ~query: @a:Nat -> @c:Nat -> decide(P(a, c)),
+# The costs of one area, as model/ and its tests use them. The request r is
+# an ordinary argument: one compiled search serves them all.
+def row(~R: Data, ~P: R -> Nat -> Nat -> Type,
+  ~query: @r:R -> @a:Nat -> @c:Nat -> decide(P(r, a, c)), +r: R,
   limit: Nat, +a: Nat, +start: Nat,
-  bound: ceiling(limit, c => P(a, Probe.index(c, start)))) ->
-    outcome(c => P(a, Probe.index(c, start))):
+  bound: ceiling(limit, c => P(r, a, Probe.index(c, start)))) ->
+    outcome(c => P(r, a, Probe.index(c, start))):
   match limit:
     case 0n:
-      step(c => P(a, Probe.index(c, start)), query(a, start), u => Inr{bound})
+      step(c => P(r, a, Probe.index(c, start)), query(r, a, start), u => Inr{bound})
     case 1n+k:
-      step(c => P(a, Probe.index(c, start)), query(a, start),
-        u => row(~P, ~query, k, a, 1n+start, bound))
+      step(c => P(r, a, Probe.index(c, start)), query(r, a, start),
+        u => row(~R, ~P, ~query, r, k, a, 1n+start, bound))
 
-# At the seed's area an empty row contradicts the seed itself.
-def last(-P: Nat -> Nat -> Type, c: Nat, seed: P(0n, c),
-  result: outcome(d => P(0n, d))) -> Search.minimum(P):
+# The costs of one cell: n copies of a tiles per copy.
+def cell_row(~R: Data, ~P: R -> Nat -> Nat -> Nat -> Type,
+  ~query: @r:R -> @a:Nat -> @n:Nat -> @c:Nat -> decide(P(r, a, n, c)), +r: R,
+  limit: Nat, +a: Nat, +n: Nat, +start: Nat,
+  bound: ceiling(limit, c => P(r, a, n, Probe.index(c, start)))) ->
+    outcome(c => P(r, a, n, Probe.index(c, start))):
+  match limit:
+    case 0n:
+      step(c => P(r, a, n, Probe.index(c, start)), query(r, a, n, start), u => Inr{bound})
+    case 1n+k:
+      step(c => P(r, a, n, Probe.index(c, start)), query(r, a, n, start),
+        u => cell_row(~R, ~P, ~query, r, k, a, n, 1n+start, bound))
+
+# An inclusive cost ceiling for the cell (a, n).
+def bounds(P: Nat -> Nat -> Nat -> Type, a: Nat, n: Nat) -> Type:
+  &limit:Nat -> ceiling(limit, c => P(a, n, Probe.index(c, 0n)))
+
+# A ceiling for each cell (b, 0..k), then for each cell of the box (0..kb, 0..km).
+def ceilings(k: Nat, P: Nat -> Nat -> Nat -> Type, b: Nat) -> Type:
+  match k:
+    case 0n:
+      bounds(P, b, 0n)
+    case 1n+j:
+      bounds(P, b, 1n+j) & ceilings(j, P, b)
+
+def limits(kb: Nat, km: Nat, P: Nat -> Nat -> Nat -> Type) -> Type:
+  match kb:
+    case 0n:
+      ceilings(km, P, 0n)
+    case 1n+i:
+      ceilings(km, P, 1n+i) & limits(i, km, P)
+
+def settle(-P: Nat -> Nat -> Nat -> Type, -a: Nat, -n: Nat,
+  result: outcome(c => P(a, n, Probe.index(c, 0n)))) -> Search.cell(P, a, n):
   match result:
     case Inl{best}:
-      Search.finish(P, best)
-    case Inr{no}:
-      Empty.absurd(Search.minimum(P), no(c, seed))
+      Inl{Probe.unshift(c => P(a, n, c), best)}
+    case Inr{none}:
+      Inr{Probe.unshift_none(c => P(a, n, c), none)}
 
-def earlier(-P: Nat -> Nat -> Type, result: outcome(d => P(0n, d)),
-  more: Unit -> Search.minimum(a => c => P(1n+a, c))) -> Search.minimum(P):
-  match result:
-    case Inl{best}:
-      Search.finish(P, best)
-    case Inr{no}:
-      Search.next_area(P, no, more(Unit{}))
+def at_cell(~R: Data, ~P: R -> Nat -> Nat -> Nat -> Type,
+  ~query: @r:R -> @a:Nat -> @n:Nat -> @c:Nat -> decide(P(r, a, n, c)), +r: R,
+  +a: Nat, +n: Nat, cap: bounds(P(r), a, n)) -> Search.cell(P(r), a, n):
+  (limit, bound) = cap
+  settle(P(r), a, n, cell_row(~R, ~P, ~query, r, limit, a, n, 0n, bound))
 
-def bounds(P: Nat -> Nat -> Type, a: Nat) -> Type:
-  &limit:Nat -> ceiling(limit, c => P(a, Probe.index(c, 0n)))
-
-def at_area(~P: Nat -> Nat -> Type, ~query: @a:Nat -> @c:Nat -> decide(P(a, c)),
-  +a: Nat, limits: bounds(P, a)) -> outcome(c => P(a, Probe.index(c, 0n))):
-  (limit, bound) = limits
-  row(~P, ~query, limit, a, 0n, bound)
-
-# A ceiling for each area from start through the seed, inclusive.
-def limits(n: Nat, P: Nat -> Nat -> Type, start: Nat) -> Type:
-  match n:
+def decide_cells(~R: Data, ~P: R -> Nat -> Nat -> Nat -> Type,
+  ~query: @r:R -> @a:Nat -> @n:Nat -> @c:Nat -> decide(P(r, a, n, c)), +r: R,
+  k: Nat, +a: Nat, caps: ceilings(k, P(r), a)) -> Search.cells(k, P(r), a):
+  match k:
     case 0n:
-      bounds(P, start)
-    case 1n+k:
-      bounds(P, start) & limits(k, P, 1n+start)
-
-def scan(~P: Nat -> Nat -> Type, ~query: @a:Nat -> @c:Nat -> decide(P(a, c)),
-  remaining: Nat, +start: Nat, cost: Nat, seed: Probe.shifted(P, start, remaining, cost),
-  caps: limits(remaining, P, start)) -> Search.minimum(a => c => Probe.shifted(P, start, a, c)):
-  match remaining:
-    case 0n:
-      last(a => c => Probe.shifted(P, start, a, c), cost, seed,
-        at_area(~P, ~query, start, caps))
-    case 1n+k:
+      at_cell(~R, ~P, ~query, r, a, 0n, caps)
+    case 1n++j:
       (head, tail) = caps
-      earlier(a => c => Probe.shifted(P, start, a, c),
-        at_area(~P, ~query, start, head),
-        u => scan(~P, ~query, k, 1n+start, cost, seed, tail))
+      (at_cell(~R, ~P, ~query, r, a, 1n+j, head), decide_cells(~R, ~P, ~query, r, j, a, tail))
 
-def minimize(~P: Nat -> Nat -> Type, ~query: @a:Nat -> @c:Nat -> decide(P(a, c)),
-  +area: Nat, +cost: Nat, seed: P(area, cost), caps: limits(area, P, 0n)) ->
-    Search.minimum(P):
-  Probe.restore(P, scan(~P, ~query, area, 0n, cost, Probe.reindex(P, area, cost, seed), caps))
+def decide_grid(~R: Data, ~P: R -> Nat -> Nat -> Nat -> Type,
+  ~query: @r:R -> @a:Nat -> @n:Nat -> @c:Nat -> decide(P(r, a, n, c)), +r: R,
+  kb: Nat, +km: Nat, caps: limits(kb, km, P(r))) -> Search.grid(kb, km, P(r)):
+  match kb:
+    case 0n:
+      decide_cells(~R, ~P, ~query, r, km, 0n, caps)
+    case 1n++i:
+      (head, tail) = caps
+      (decide_cells(~R, ~P, ~query, r, km, 1n+i, head), decide_grid(~R, ~P, ~query, r, i, km, tail))
+
+# Decide every cell the seed's score allows: at most span tiles per copy and
+# span copies, each up to its cost ceiling. Past the box the seed wins.
+def minimize(~R: Data, ~P: R -> Nat -> Nat -> Nat -> Type,
+  ~query: @r:R -> @a:Nat -> @n:Nat -> @c:Nat -> decide(P(r, a, n, c)), +r: R,
+  +area: Nat, +copies: Nat, +cost: Nat, seed: P(r, area, copies, cost),
+  caps: limits(Objective.span(area, copies), Objective.span(area, copies), P(r))) ->
+    Search.minimum(P(r)):
+  Search.minimize(P(r), area, copies, cost, seed,
+    decide_grid(~R, ~P, ~query, r, Objective.span(area, copies), Objective.span(area, copies), caps))

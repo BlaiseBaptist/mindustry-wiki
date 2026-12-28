@@ -1,0 +1,1 @@
+# k=9 2x31 rules=rear,coal complete, 0 solutions up to symmetry (0 models)

@@ -1,0 +1,77 @@
+{
+ "name": "bridge-end",
+ "tiles": [
+  {
+   "block": "silicon-smelter",
+   "x": 1,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "bridge-conveyor",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 3,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 3,
+   "y": 1,
+   "rot": 0,
+   "links": []
+  },
+  {
+   "block": "bridge-conveyor",
+   "x": -2,
+   "y": 0,
+   "rot": 0,
+   "to": [
+    0,
+    0
+   ],
+   "outside": true
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": -2,
+   "y": 0,
+   "from": "west",
+   "rate": 1.5
+  },
+  {
+   "item": "sand",
+   "x": 0,
+   "y": 1,
+   "from": "west",
+   "rate": 3
+  }
+ ],
+ "outlets": [
+  {
+   "x": 3,
+   "y": 0,
+   "side": "east"
+  }
+ ],
+ "nodes": [
+  [
+   3,
+   1
+  ]
+ ],
+ "want": 1.5
+}

@@ -1,0 +1,22 @@
+# k=4 3x9 rules=rear,coal complete, 21 solutions up to symmetry (72 models)
+ss</Ss</<ss/>Ss/^ss/>Ss/^N>/>ss/>Ss
+ss</Ss</<ss/>Ss/vN^/ss</Ss>/>ss/>Ss
+ss</Ss</<ss/vSs/vN^/ss^/Ss>/>ss/>Ss
+ss</Ss>/^ss/>Ss/^ss/>Ss/^N>/>ss/>Ss
+ss</Ss>/^ss/>Ss/vN^/ss</Ss>/>ss/>Ss
+ss</Ss>/^ss/>Ss/vN^/ss</Ssv/<ss/>Ss
+ss</Ss>/^ss/vSs/vN^/ss^/Ss>/>ss/>Ss
+ss</Ss>/^ss/vSs/vN^/ss^/Ssv/<ss/>Ss
+ss</Ss^/<Nv/ss</Ssv/ss</Ss>/>ss/>Ss
+ss</Ss^/<Nv/ss</Ssv/ss</Ssv/<ss/>Ss
+ssv/Ss</<Nv/ss</Ssv/ss</Ss>/>ss/>Ss
+ssv/Ss</<Nv/ss</Ssv/ss</Ssv/<ss/>Ss
+ssv/Ss</<ss/>Ss/^ss/>Ss/^N>/>ss/>Ss
+ssv/Ss</<ss/>Ss/^ss/>Ss/^N>/>ss/^Ss
+ssv/Ss</<ss/>Ss/^ss/>Ss/^N>/vss/>Ss
+ssv/Ss</<ss/>Ss/vN^/ss</Ss>/>ss/>Ss
+ssv/Ss</<ss/>Ss/vN^/ss</Ss>/>ss/^Ss
+ssv/Ss</<ss/>Ss/vN^/ss</Ssv/<ss/>Ss
+ssv/Ss</<ss/vSs/vN^/ss^/Ss>/>ss/>Ss
+ssv/Ss</<ss/vSs/vN^/ss^/Ss>/>ss/^Ss
+ssv/Ss</<ss/vSs/vN^/ss^/Ssv/<ss/>Ss

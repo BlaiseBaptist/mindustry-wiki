@@ -1,0 +1,10 @@
+k2-4x3.json: listed true ports ok true static Some([(2, 3)]) types listed true
+k2-6x2.json: listed true ports ok true static Some([(2, 1)]) types listed true
+k3-6x3.json: listed true ports ok true static Some([(2, 1), (3, 1)]) types listed true
+k3-9x2.json: listed true ports ok true static Some([(2, 1), (4, 1)]) types listed true
+k4-6x4.json: listed true ports ok true static Some([(0, 3), (3, 1)]) types listed true
+k6-7x5.json: listed true ports ok true static None types listed true
+k6-nobridge.json: listed true ports ok true static Some([(0, 3), (2, 2), (4, 0), (6, 1)]) types listed true
+k5-7x4.json: listed true ports ok true static Some([(1, 3), (2, 2), (5, 1)]) types listed true
+k7-8x5.json: listed true ports ok true static Some([(0, 3), (2, 2), (10, 1)]) types listed true
+k8-8x6.json: listed not looked up ports ok true static Some([(0, 3), (3, 0), (4, 2), (10, 1), (11, 1), (14, 1)]) types listed true

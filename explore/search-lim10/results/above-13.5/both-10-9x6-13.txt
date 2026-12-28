@@ -1,0 +1,2 @@
+k=10 of 13, w=13500, 9x6: 0 tilings
+k=10 of 13, w=13500, 9x6: refuted 0, found 0, gave up 0, 0 s

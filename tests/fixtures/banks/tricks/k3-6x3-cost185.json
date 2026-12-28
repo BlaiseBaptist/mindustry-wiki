@@ -1,0 +1,102 @@
+{
+ "name": "k3 6x3 cost 185",
+ "status": "full speed in v160.9: exact supply, both +50%, coal x3, sand x1.8 and +2%, each also with tiles reversed; in the simulator every neighbour order repeats exactly without pauses at exact supply, +2%, +5%, +20%, +50%, coal x3 and sand x1.8, direct and by belt (sim2 drift)",
+ "print": {
+  "width": 6,
+  "height": 3,
+  "area": 18,
+  "cost": 185
+ },
+ "tiles": [
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 4,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 2,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 2,
+   "rot": 1
+  },
+  {
+   "block": "conveyor",
+   "x": 4,
+   "y": 2,
+   "rot": 1
+  },
+  {
+   "block": "overflow-gate",
+   "x": 2,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "sorter",
+   "x": 3,
+   "y": 0,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "power-node",
+   "x": 1,
+   "y": 2,
+   "rot": 0,
+   "links": [
+    [
+     4,
+     0
+    ]
+   ]
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 3,
+   "y": 0,
+   "from": "south",
+   "rate": 4.5
+  },
+  {
+   "item": "sand",
+   "x": 2,
+   "y": 0,
+   "from": "south",
+   "rate": 9
+  }
+ ],
+ "outlets": [
+  {
+   "x": 0,
+   "y": 2,
+   "side": "north"
+  },
+  {
+   "x": 4,
+   "y": 2,
+   "side": "north"
+  }
+ ],
+ "nodes": [
+  [
+   1,
+   2
+  ]
+ ],
+ "want": 4.5
+}

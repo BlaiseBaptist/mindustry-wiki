@@ -1,0 +1,4 @@
+# k=4 3x9 rules=rear,unmixed complete, 3 solutions up to symmetry (8 models)
+ss</Ss</<ss/>Ss/vN^/ss</Ss>/>ss/>Ss
+ss</Ss>/^ss/>Ss/vN^/ss</Ss>/>ss/>Ss
+ss</Ss>/^ss/>Ss/vN^/ss</Ssv/<ss/>Ss

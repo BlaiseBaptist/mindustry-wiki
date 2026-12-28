@@ -1,0 +1,129 @@
+{
+ "name": "k2 6x2",
+ "status": "full speed in v160.9: exact supply, both +50%, coal x3, sand x1.8, each also with tiles reversed; in the simulator every neighbour order runs on without returning pauses at ten supply settings (sim2 drift)",
+ "print": {
+  "x": 9,
+  "y": 9,
+  "width": 6,
+  "height": 2,
+  "area": 12,
+  "cost": 129,
+  "drawing": [
+   "AA25BB",
+   "AAvNBB"
+  ],
+  "ports": [
+   {
+    "item": "coal",
+    "x": 11,
+    "y": 10,
+    "from": "north",
+    "rate": 3.0
+   },
+   {
+    "item": "sand",
+    "x": 12,
+    "y": 10,
+    "from": "north",
+    "rate": 6
+   }
+  ]
+ },
+ "tiles": [
+  {
+   "block": "silicon-smelter",
+   "x": 9,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 11,
+   "y": 9,
+   "rot": 3
+  },
+  {
+   "block": "power-node",
+   "x": 12,
+   "y": 9,
+   "rot": 0,
+   "links": [
+    [
+     9,
+     9
+    ]
+   ]
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 13,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "sorter",
+   "x": 11,
+   "y": 10,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 12,
+   "y": 10,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "conveyor",
+   "x": 11,
+   "y": 11,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 12,
+   "y": 11,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 11,
+   "y": 8,
+   "rot": 3,
+   "outside": true
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 11,
+   "y": 11,
+   "from": "north",
+   "rate": 3.0
+  },
+  {
+   "item": "sand",
+   "x": 12,
+   "y": 11,
+   "from": "north",
+   "rate": 6
+  }
+ ],
+ "outlets": [
+  {
+   "x": 11,
+   "y": 8,
+   "side": "south"
+  }
+ ],
+ "nodes": [
+  [
+   12,
+   9
+  ]
+ ],
+ "want": 3.0
+}
