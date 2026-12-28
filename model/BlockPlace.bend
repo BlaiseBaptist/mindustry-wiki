@@ -4250,3 +4250,919 @@ def built_linked(l):
   +ks = survivors(tiles(l))
   %Equal.sym(+List<B.Tile>, tiles(built(l)), settled(ks), tiles_built(l)) : {all_linked(_, _) == True{} : Bool}
   settle_linked(ks, ks, settled(ks), settle_bare(ks, ks))
+
+
+# ---- Area and cost of a moved design ----
+
+def bounds_up(ts: +List<B.Tile>, +bx: Bool, +by: Bool, f: Yes(filled(ts))) ->
+    {up_bounds(B.bounds(ts), bx, by) == B.bounds(up_tiles(ts, bx, by)) : B.Bounds}:
+  match ts:
+    case Nil{}:
+      Empty.absurd({up_bounds(B.Bounds{0n, 0n, 0n, 0n}, bx, by) == B.Bounds{0n, 0n, 0n, 0n} : B.Bounds}, A.false_true(f))
+    case Con{t, r}:
+      cons_up(r, t, bx, by)
+
+def box_area_up(b: B.Bounds, bx: Bool, by: Bool) -> {box_area(b) == box_area(up_bounds(b, bx, by)) : Nat}:
+  match b bx by:
+    case B.Bounds{l, d, r, u} True{} True{}:
+      {==}
+    case B.Bounds{l, d, r, u} True{} False{}:
+      {==}
+    case B.Bounds{l, d, r, u} False{} True{}:
+      {==}
+    case B.Bounds{l, d, r, u} False{} False{}:
+      {==}
+
+def tiles_area_up(ts: +List<B.Tile>, +bx: Bool, +by: Bool) ->
+    {box_area(B.bounds(ts)) == box_area(B.bounds(up_tiles(ts, bx, by))) : Nat}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      %cons_up(r, t, bx, by) : {box_area(B.bounds(t <> r)) == box_area(_) : Nat}
+      box_area_up(B.bounds(t <> r), bx, by)
+
+def move_tiles_area(+dx: Nat, +dy: Nat, +ts: +List<B.Tile>) ->
+    {box_area(B.bounds(ts)) == box_area(B.bounds(move_tiles(ts, dx, dy))) : Nat}:
+  match dx:
+    case 0n:
+      match dy:
+        case 0n:
+          %Equal.sym(+List<B.Tile>, move_tiles(ts, 0n, 0n), ts, z_tiles(ts)) :
+            {box_area(B.bounds(ts)) == box_area(B.bounds(_)) : Nat}
+          {==}
+        case 1n++p:
+          %y_tiles(ts, p) : {box_area(B.bounds(ts)) == box_area(B.bounds(_)) : Nat}
+          %tiles_area_up(move_tiles(ts, 0n, p), False{}, True{}) : {box_area(B.bounds(ts)) == _ : Nat}
+          move_tiles_area(0n, p, ts)
+    case 1n++p:
+      %x_tiles(ts, p, dy) : {box_area(B.bounds(ts)) == box_area(B.bounds(_)) : Nat}
+      %tiles_area_up(move_tiles(ts, p, dy), True{}, False{}) : {box_area(B.bounds(ts)) == _ : Nat}
+      move_tiles_area(p, dy, ts)
+
+def move_block(t: B.Tile, +dx: Nat, +dy: Nat) -> {B.block_of(t) == B.block_of(move_tile(t, dx, dy)) : B.Block}:
+  match t:
+    case B.Tile{b, x, y, rot, item, to, links}:
+      {==}
+
+def move_tiles_cost(ts: +List<B.Tile>, +dx: Nat, +dy: Nat) -> {cost_sum(ts) == cost_sum(move_tiles(ts, dx, dy)) : Nat}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      %move_block(t, dx, dy) :
+        {cost_sum(t <> r) == Nat.add(B.cost(_), cost_sum(move_tiles(r, dx, dy))) : Nat}
+      %move_tiles_cost(r, dx, dy) : {cost_sum(t <> r) == Nat.add(B.cost(B.block_of(t)), _) : Nat}
+      {==}
+
+def layout(d: B.Design) -> B.Layout:
+  match d:
+    case B.Design{l, ins, outs, grid}:
+      l
+
+law move_area:
+  for +dx: Nat
+  for +dy: Nat
+  for d: B.Design
+  {area(layout(d)) == area(layout(move(d, dx, dy))) : Nat}
+
+def move_area(dx, dy, d):
+  match d:
+    case B.Design{B.Layout{w, h, +ts}, ins, outs, grid}:
+      move_tiles_area(dx, dy, ts)
+
+law move_cost:
+  for +dx: Nat
+  for +dy: Nat
+  for d: B.Design
+  {cost(layout(d)) == cost(layout(move(d, dx, dy))) : Nat}
+
+def move_cost(dx, dy, d):
+  match d:
+    case B.Design{B.Layout{w, h, +ts}, ins, outs, grid}:
+      move_tiles_cost(ts, dx, dy)
+
+# ---- To the origin ----
+
+def inlets(d: B.Design) -> +List<Ports.Inlet>:
+  match d:
+    case B.Design{l, ins, os, gs}:
+      ins
+
+def outlets(d: B.Design) -> +List<Ports.Outlet>:
+  match d:
+    case B.Design{l, ins, os, gs}:
+      os
+
+def grid(d: B.Design) -> +List<Game.Link>:
+  match d:
+    case B.Design{l, ins, os, gs}:
+      gs
+
+def back_link(k: Game.Link, dx: Nat, dy: Nat) -> Game.Link:
+  match k:
+    case Game.Link{x, y}:
+      Game.Link{Nat.sub(x, dx), Nat.sub(y, dy)}
+
+def back_links(ks: +List<Game.Link>, +dx: Nat, +dy: Nat) -> +List<Game.Link>:
+  match ks:
+    case Nil{}:
+      Nil{}
+    case Con{k, r}:
+      back_link(k, dx, dy) <> back_links(r, dx, dy)
+
+def back_to(to: Maybe<&2, Game.Link>, dx: Nat, dy: Nat) -> Maybe<&2, Game.Link>:
+  match to:
+    case None{}:
+      None{}
+    case Some{k}:
+      Some{back_link(k, dx, dy)}
+
+def back_tile(t: B.Tile, +dx: Nat, +dy: Nat) -> B.Tile:
+  match t:
+    case B.Tile{b, x, y, rot, item, to, links}:
+      B.Tile{b, Nat.sub(x, dx), Nat.sub(y, dy), rot, item, back_to(to, dx, dy), back_links(links, dx, dy)}
+
+def back_tiles(ts: +List<B.Tile>, +dx: Nat, +dy: Nat) -> +List<B.Tile>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case Con{t, r}:
+      back_tile(t, dx, dy) <> back_tiles(r, dx, dy)
+
+def back_ins(ins: +List<Ports.Inlet>, +dx: Nat, +dy: Nat) -> +List<Ports.Inlet>:
+  match ins:
+    case Nil{}:
+      Nil{}
+    case Con{Ports.Inlet{x, y, from, item, rate}, r}:
+      Ports.Inlet{Nat.sub(x, dx), Nat.sub(y, dy), from, item, rate} <> back_ins(r, dx, dy)
+
+def back_outs(os: +List<Ports.Outlet>, +dx: Nat, +dy: Nat) -> +List<Ports.Outlet>:
+  match os:
+    case Nil{}:
+      Nil{}
+    case Con{Ports.Outlet{x, y, dir}, r}:
+      Ports.Outlet{Nat.sub(x, dx), Nat.sub(y, dy), dir} <> back_outs(r, dx, dy)
+
+# Every position moves left by dx and down by dy.
+def back(d: B.Design, +dx: Nat, +dy: Nat) -> B.Design:
+  match d:
+    case B.Design{B.Layout{w, h, ts}, ins, os, gs}:
+      B.Design{B.Layout{w, h, back_tiles(ts, dx, dy)}, back_ins(ins, dx, dy), back_outs(os, dx, dy),
+        back_links(gs, dx, dy)}
+
+def left(b: B.Bounds) -> Nat:
+  match b:
+    case B.Bounds{l, d, r, u}:
+      l
+
+def bottom(b: B.Bounds) -> Nat:
+  match b:
+    case B.Bounds{l, d, r, u}:
+      d
+
+# The design with the lower left corner of its tiles' box at (0, 0).
+def to_origin(+d: B.Design) -> B.Design:
+  back(d, left(B.bounds(B.tiles_of(d))), bottom(B.bounds(B.tiles_of(d))))
+
+# No position lies left of dx or below dy.
+def past_corner(+dx: Nat, +dy: Nat, x: Nat, y: Nat) -> Bool:
+  Bool.and(Nat.is_le(dx, x), Nat.is_le(dy, y))
+
+def link_past(k: Game.Link, +dx: Nat, +dy: Nat) -> Bool:
+  match k:
+    case Game.Link{x, y}:
+      past_corner(dx, dy, x, y)
+
+def links_past(ks: +List<Game.Link>, +dx: Nat, +dy: Nat) -> Bool:
+  match ks:
+    case Nil{}:
+      True{}
+    case Con{k, r}:
+      Bool.and(link_past(k, dx, dy), links_past(r, dx, dy))
+
+def to_past(to: Maybe<&2, Game.Link>, +dx: Nat, +dy: Nat) -> Bool:
+  match to:
+    case None{}:
+      True{}
+    case Some{k}:
+      link_past(k, dx, dy)
+
+def tile_past(t: B.Tile, +dx: Nat, +dy: Nat) -> Bool:
+  match t:
+    case B.Tile{b, x, y, rot, item, to, links}:
+      Bool.and(past_corner(dx, dy, x, y), Bool.and(to_past(to, dx, dy), links_past(links, dx, dy)))
+
+def tiles_past(ts: +List<B.Tile>, +dx: Nat, +dy: Nat) -> Bool:
+  match ts:
+    case Nil{}:
+      True{}
+    case Con{t, r}:
+      Bool.and(tile_past(t, dx, dy), tiles_past(r, dx, dy))
+
+def ins_past(ins: +List<Ports.Inlet>, +dx: Nat, +dy: Nat) -> Bool:
+  match ins:
+    case Nil{}:
+      True{}
+    case Con{Ports.Inlet{x, y, from, item, rate}, r}:
+      Bool.and(past_corner(dx, dy, x, y), ins_past(r, dx, dy))
+
+def outs_past(os: +List<Ports.Outlet>, +dx: Nat, +dy: Nat) -> Bool:
+  match os:
+    case Nil{}:
+      True{}
+    case Con{Ports.Outlet{x, y, dir}, r}:
+      Bool.and(past_corner(dx, dy, x, y), outs_past(r, dx, dy))
+
+# Moving back and then forth again
+
+def fro_x(+dx: Nat, +dy: Nat, +x: Nat, +y: Nat, e: Yes(past_corner(dx, dy, x, y))) ->
+    {Nat.add(dx, Nat.sub(x, dx)) == x : Nat}:
+  A.add_sub_of_le(dx, x, P.and_l(Nat.is_le(dx, x), Nat.is_le(dy, y), e))
+
+def fro_y(+dx: Nat, +dy: Nat, +x: Nat, +y: Nat, e: Yes(past_corner(dx, dy, x, y))) ->
+    {Nat.add(dy, Nat.sub(y, dy)) == y : Nat}:
+  A.add_sub_of_le(dy, y, P.and_r(Nat.is_le(dx, x), Nat.is_le(dy, y), e))
+
+def fro(+dx: Nat, +dy: Nat, +x: Nat, +y: Nat, +e: Yes(past_corner(dx, dy, x, y))) ->
+    {Game.Link{Nat.add(dx, Nat.sub(x, dx)), Nat.add(dy, Nat.sub(y, dy))} == Game.Link{x, y} : Game.Link}:
+  %Equal.sym(Nat, Nat.add(dx, Nat.sub(x, dx)), x, A.add_sub_of_le(dx, x, P.and_l(Nat.is_le(dx, x), Nat.is_le(dy, y),
+    e))) : {Game.Link{_, Nat.add(dy, Nat.sub(y, dy))} == Game.Link{x, y} : Game.Link}
+  %Equal.sym(Nat, Nat.add(dy, Nat.sub(y, dy)), y, A.add_sub_of_le(dy, y, P.and_r(Nat.is_le(dx, x), Nat.is_le(dy, y),
+    e))) : {Game.Link{x, _} == Game.Link{x, y} : Game.Link}
+  {==}
+
+def fro_links(ks: +List<Game.Link>, +dx: Nat, +dy: Nat, +e: Yes(links_past(ks, dx, dy))) ->
+    {move_links(back_links(ks, dx, dy), dx, dy) == ks : +List<Game.Link>}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{Game.Link{+x, +y}, +r}:
+      +h = past_corner(dx, dy, x, y)
+      %Equal.sym(+List<Game.Link>, move_links(back_links(r, dx, dy), dx, dy), r, fro_links(r, dx, dy,
+        P.and_r(h, links_past(r, dx, dy), e))) :
+        {Game.Link{Nat.add(dx, Nat.sub(x, dx)), Nat.add(dy, Nat.sub(y, dy))} <> _ == Game.Link{x, y} <> r :
+          +List<Game.Link>}
+      %Equal.sym(Game.Link, Game.Link{Nat.add(dx, Nat.sub(x, dx)), Nat.add(dy, Nat.sub(y, dy))}, Game.Link{x, y},
+        fro(dx, dy, x, y, P.and_l(h, links_past(r, dx, dy), e))) : {_ <> r == Game.Link{x, y} <> r : +List<Game.Link>}
+      {==}
+
+def fro_to(to: Maybe<&2, Game.Link>, +dx: Nat, +dy: Nat, +e: Yes(to_past(to, dx, dy))) ->
+    {move_to(back_to(to, dx, dy), dx, dy) == to : Maybe<&2, Game.Link>}:
+  match to:
+    case None{}:
+      {==}
+    case Some{Game.Link{+x, +y}}:
+      %Equal.sym(Game.Link, Game.Link{Nat.add(dx, Nat.sub(x, dx)), Nat.add(dy, Nat.sub(y, dy))}, Game.Link{x, y},
+        fro(dx, dy, x, y, e)) : {Some{_} == Some{Game.Link{x, y}} : Maybe<&2, Game.Link>}
+      {==}
+
+def fro_tile(t: B.Tile, +dx: Nat, +dy: Nat, +e: Yes(tile_past(t, dx, dy))) ->
+    {move_tile(back_tile(t, dx, dy), dx, dy) == t : B.Tile}:
+  match t:
+    case B.Tile{+b, +x, +y, +rot, +item, +to, +links}:
+      +t = {B.Tile{b, x, y, rot, item, to, links} : B.Tile}
+      +h = past_corner(dx, dy, x, y)
+      +g = Bool.and(to_past(to, dx, dy), links_past(links, dx, dy))
+      +xx = Nat.add(dx, Nat.sub(x, dx))
+      +yy = Nat.add(dy, Nat.sub(y, dy))
+      %Equal.sym(Maybe<&2, Game.Link>, move_to(back_to(to, dx, dy), dx, dy), to, fro_to(to, dx, dy,
+        P.and_l(to_past(to, dx, dy), links_past(links, dx, dy), P.and_r(h, g, e)))) :
+        {B.Tile{b, xx, yy, rot, item, _, move_links(back_links(links, dx, dy), dx, dy)} == t : B.Tile}
+      %Equal.sym(+List<Game.Link>, move_links(back_links(links, dx, dy), dx, dy), links, fro_links(links, dx, dy,
+        P.and_r(to_past(to, dx, dy), links_past(links, dx, dy), P.and_r(h, g, e)))) :
+        {B.Tile{b, xx, yy, rot, item, to, _} == t : B.Tile}
+      %Equal.sym(Nat, xx, x, fro_x(dx, dy, x, y, P.and_l(h, g, e))) :
+        {B.Tile{b, _, yy, rot, item, to, links} == t : B.Tile}
+      %Equal.sym(Nat, yy, y, fro_y(dx, dy, x, y, P.and_l(h, g, e))) :
+        {B.Tile{b, x, _, rot, item, to, links} == t : B.Tile}
+      {==}
+
+def fro_tiles(ts: +List<B.Tile>, +dx: Nat, +dy: Nat, +e: Yes(tiles_past(ts, dx, dy))) ->
+    {move_tiles(back_tiles(ts, dx, dy), dx, dy) == ts : +List<B.Tile>}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      %Equal.sym(B.Tile, move_tile(back_tile(t, dx, dy), dx, dy), t, fro_tile(t, dx, dy,
+        P.and_l(tile_past(t, dx, dy), tiles_past(r, dx, dy), e))) :
+        {_ <> move_tiles(back_tiles(r, dx, dy), dx, dy) == t <> r : +List<B.Tile>}
+      %Equal.sym(+List<B.Tile>, move_tiles(back_tiles(r, dx, dy), dx, dy), r, fro_tiles(r, dx, dy,
+        P.and_r(tile_past(t, dx, dy), tiles_past(r, dx, dy), e))) : {t <> _ == t <> r : +List<B.Tile>}
+      {==}
+
+def fro_ins(ps: +List<Ports.Inlet>, +dx: Nat, +dy: Nat, +e: Yes(ins_past(ps, dx, dy))) ->
+    {move_ins(back_ins(ps, dx, dy), dx, dy) == ps : +List<Ports.Inlet>}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{Ports.Inlet{+x, +y, +from, +item, +rate}, +r}:
+      +h = past_corner(dx, dy, x, y)
+      %Equal.sym(+List<Ports.Inlet>, move_ins(back_ins(r, dx, dy), dx, dy), r, fro_ins(r, dx, dy,
+        P.and_r(h, ins_past(r, dx, dy), e))) :
+        {Ports.Inlet{Nat.add(dx, Nat.sub(x, dx)), Nat.add(dy, Nat.sub(y, dy)), from, item, rate} <> _ ==
+          Ports.Inlet{x, y, from, item, rate} <> r : +List<Ports.Inlet>}
+      %Equal.sym(Nat, Nat.add(dx, Nat.sub(x, dx)), x, fro_x(dx, dy, x, y, P.and_l(h, ins_past(r, dx, dy), e))) :
+        {Ports.Inlet{_, Nat.add(dy, Nat.sub(y, dy)), from, item, rate} <> r == Ports.Inlet{x, y, from, item, rate} <> r : +List<Ports.Inlet>}
+      %Equal.sym(Nat, Nat.add(dy, Nat.sub(y, dy)), y, fro_y(dx, dy, x, y, P.and_l(h, ins_past(r, dx, dy), e))) :
+        {Ports.Inlet{x, _, from, item, rate} <> r == Ports.Inlet{x, y, from, item, rate} <> r : +List<Ports.Inlet>}
+      {==}
+
+def fro_outs(ps: +List<Ports.Outlet>, +dx: Nat, +dy: Nat, +e: Yes(outs_past(ps, dx, dy))) ->
+    {move_outs(back_outs(ps, dx, dy), dx, dy) == ps : +List<Ports.Outlet>}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{Ports.Outlet{+x, +y, +dir}, +r}:
+      +h = past_corner(dx, dy, x, y)
+      %Equal.sym(+List<Ports.Outlet>, move_outs(back_outs(r, dx, dy), dx, dy), r, fro_outs(r, dx, dy,
+        P.and_r(h, outs_past(r, dx, dy), e))) :
+        {Ports.Outlet{Nat.add(dx, Nat.sub(x, dx)), Nat.add(dy, Nat.sub(y, dy)), dir} <> _ ==
+          Ports.Outlet{x, y, dir} <> r : +List<Ports.Outlet>}
+      %Equal.sym(Nat, Nat.add(dx, Nat.sub(x, dx)), x, fro_x(dx, dy, x, y, P.and_l(h, outs_past(r, dx, dy), e))) :
+        {Ports.Outlet{_, Nat.add(dy, Nat.sub(y, dy)), dir} <> r == Ports.Outlet{x, y, dir} <> r : +List<Ports.Outlet>}
+      %Equal.sym(Nat, Nat.add(dy, Nat.sub(y, dy)), y, fro_y(dx, dy, x, y, P.and_l(h, outs_past(r, dx, dy), e))) :
+        {Ports.Outlet{x, _, dir} <> r == Ports.Outlet{x, y, dir} <> r : +List<Ports.Outlet>}
+      {==}
+
+def fro_design(d: B.Design, +dx: Nat, +dy: Nat, +a: Yes(tiles_past(B.tiles_of(d), dx, dy)),
+  +b: Yes(ins_past(inlets(d), dx, dy)), +c: Yes(outs_past(outlets(d), dx, dy)),
+  +g: Yes(links_past(grid(d), dx, dy))) -> {move(back(d, dx, dy), dx, dy) == d : B.Design}:
+  match d:
+    case B.Design{B.Layout{+w, +h, +ts}, +ins, +os, +gs}:
+      +d = {B.Design{B.Layout{w, h, ts}, ins, os, gs} : B.Design}
+      +i2 = move_ins(back_ins(ins, dx, dy), dx, dy)
+      +o2 = move_outs(back_outs(os, dx, dy), dx, dy)
+      +g2 = move_links(back_links(gs, dx, dy), dx, dy)
+      %Equal.sym(+List<B.Tile>, move_tiles(back_tiles(ts, dx, dy), dx, dy), ts, fro_tiles(ts, dx, dy, a)) :
+        {B.Design{B.Layout{w, h, _}, i2, o2, g2} == d : B.Design}
+      %Equal.sym(+List<Ports.Inlet>, i2, ins, fro_ins(ins, dx, dy, b)) :
+        {B.Design{B.Layout{w, h, ts}, _, o2, g2} == d : B.Design}
+      %Equal.sym(+List<Ports.Outlet>, o2, os, fro_outs(os, dx, dy, c)) :
+        {B.Design{B.Layout{w, h, ts}, ins, _, g2} == d : B.Design}
+      %Equal.sym(+List<Game.Link>, g2, gs, fro_links(gs, dx, dy, g)) :
+        {B.Design{B.Layout{w, h, ts}, ins, os, _} == d : B.Design}
+      {==}
+
+# A position on a tile lies in the box
+
+def in_corner(b: B.Bounds, c: B.Bounds, +e: Yes(within(b, c))) ->
+    Yes(past_corner(left(c), bottom(c), left(b), bottom(b))):
+  match b:
+    case B.Bounds{+l, +d, +r, +u}:
+      match c:
+        case B.Bounds{+l2, +d2, +r2, +u2}:
+          P.and_l(Bool.and(Nat.is_le(l2, l), Nat.is_le(d2, d)), Bool.and(Nat.is_le(r, r2), Nat.is_le(u, u2)), e)
+
+def past_trans(+dx: Nat, +dy: Nat, +x: Nat, +y: Nat, +u: Nat, +v: Nat, +e: Yes(past_corner(dx, dy, x, y)),
+  +f: Yes(past_corner(x, y, u, v))) -> Yes(past_corner(dx, dy, u, v)):
+  P.and_i(Nat.is_le(dx, u), Nat.is_le(dy, v),
+    A.le_trans(dx, x, u, P.and_l(Nat.is_le(dx, x), Nat.is_le(dy, y), e), P.and_l(Nat.is_le(x, u), Nat.is_le(y, v), f)),
+    A.le_trans(dy, y, v, P.and_r(Nat.is_le(dx, x), Nat.is_le(dy, y), e), P.and_r(Nat.is_le(x, u), Nat.is_le(y, v), f)))
+
+def covers_past(t: B.Tile, +c: B.Bounds, +x: Nat, +y: Nat, +e: Yes(within(tile_box(t), c)), +f: Yes(B.covers(t, x, y))) ->
+    Yes(past_corner(left(c), bottom(c), x, y)):
+  match t:
+    case B.Tile{+b, +tx, +ty, rot, item, to, links}:
+      +s = B.size(b)
+      +ix = Bool.and(Nat.is_le(tx, x), Nat.is_lt(x, Nat.add(tx, s)))
+      +iy = Bool.and(Nat.is_le(ty, y), Nat.is_lt(y, Nat.add(ty, s)))
+      past_trans(left(c), bottom(c), tx, ty, x, y,
+        in_corner(B.Bounds{tx, ty, Nat.add(tx, s), Nat.add(ty, s)}, c, e),
+        P.and_i(Nat.is_le(tx, x), Nat.is_le(ty, y),
+          P.and_l(Nat.is_le(tx, x), Nat.is_lt(x, Nat.add(tx, s)), P.and_l(ix, iy, f)),
+          P.and_l(Nat.is_le(ty, y), Nat.is_lt(y, Nat.add(ty, s)), P.and_r(ix, iy, f))))
+
+def or_yes(+a: Bool, b: Bool, -c: Bool, e: Yes(Bool.or(a, b)), x: Yes(a) -> Yes(c), y: Yes(b) -> Yes(c)) -> Yes(c):
+  match a:
+    case True{}:
+      x({==})
+    case False{}:
+      y(e)
+
+def covered_past(ts: +List<B.Tile>, +c: B.Bounds, +x: Nat, +y: Nat, +e: Yes(all_in(ts, c)),
+  +f: Yes(covered(ts, x, y))) -> Yes(past_corner(left(c), bottom(c), x, y)):
+  match ts:
+    case Nil{}:
+      Empty.absurd(Yes(past_corner(left(c), bottom(c), x, y)), A.false_true(f))
+    case Con{+t, +r}:
+      or_yes(B.covers(t, x, y), covered(r, x, y), past_corner(left(c), bottom(c), x, y), f,
+        +z => covers_past(t, c, x, y, P.and_l(within(tile_box(t), c), all_in(r, c), e), z),
+        +z => covered_past(r, c, x, y, P.and_r(within(tile_box(t), c), all_in(r, c), e), z))
+
+def land_past(k: Game.Link, +ks: +List<B.Tile>, +c: B.Bounds, +e: Yes(all_in(ks, c)), +f: Yes(lands_on(ks, k))) ->
+    Yes(link_past(k, left(c), bottom(c))):
+  match k:
+    case Game.Link{+x, +y}:
+      covered_past(ks, c, x, y, e, f)
+
+def all_land_past(links: +List<Game.Link>, +ks: +List<B.Tile>, +c: B.Bounds, +e: Yes(all_in(ks, c)),
+  +f: Yes(all_land(links, ks))) -> Yes(links_past(links, left(c), bottom(c))):
+  match links:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      P.and_i(link_past(k, left(c), bottom(c)), links_past(r, left(c), bottom(c)),
+        land_past(k, ks, c, e, P.and_l(lands_on(ks, k), all_land(r, ks), f)),
+        all_land_past(r, ks, c, e, P.and_r(lands_on(ks, k), all_land(r, ks), f)))
+
+def to_land_past(to: Maybe<&2, Game.Link>, +ks: +List<B.Tile>, +c: B.Bounds, +e: Yes(all_in(ks, c)),
+  +f: Yes(to_lands(to, ks))) -> Yes(to_past(to, left(c), bottom(c))):
+  match to:
+    case None{}:
+      {==}
+    case Some{+k}:
+      land_past(k, ks, c, e, f)
+
+def tile_land_past(t: B.Tile, +ks: +List<B.Tile>, +c: B.Bounds, +i: Yes(within(tile_box(t), c)),
+  +e: Yes(all_in(ks, c)), +f: Yes(linked(t, ks))) -> Yes(tile_past(t, left(c), bottom(c))):
+  match t:
+    case B.Tile{+b, +x, +y, rot, item, +to, +links}:
+      +dx = left(c)
+      +dy = bottom(c)
+      P.and_i(past_corner(dx, dy, x, y), Bool.and(to_past(to, dx, dy), links_past(links, dx, dy)),
+        in_corner(B.Bounds{x, y, Nat.add(x, B.size(b)), Nat.add(y, B.size(b))}, c, i),
+        P.and_i(to_past(to, dx, dy), links_past(links, dx, dy),
+          to_land_past(to, ks, c, e, P.and_l(to_lands(to, ks), all_land(links, ks), f)),
+          all_land_past(links, ks, c, e, P.and_r(to_lands(to, ks), all_land(links, ks), f))))
+
+def tiles_land_past(ts: +List<B.Tile>, +ks: +List<B.Tile>, +c: B.Bounds, +i: Yes(all_in(ts, c)),
+  +e: Yes(all_in(ks, c)), +f: Yes(all_linked(ts, ks))) -> Yes(tiles_past(ts, left(c), bottom(c))):
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      P.and_i(tile_past(t, left(c), bottom(c)), tiles_past(r, left(c), bottom(c)),
+        tile_land_past(t, ks, c, P.and_l(within(tile_box(t), c), all_in(r, c), i), e,
+          P.and_l(linked(t, ks), all_linked(r, ks), f)),
+        tiles_land_past(r, ks, c, P.and_r(within(tile_box(t), c), all_in(r, c), i), e,
+          P.and_r(linked(t, ks), all_linked(r, ks), f)))
+
+# Legal ports and grid nodes stand on tiles
+
+def some_spot(s: Maybe<&2, B.Spot>) -> Bool:
+  match s:
+    case None{}:
+      False{}
+    case Some{x}:
+      True{}
+
+def hit_covered(yes: Bool, k: Nat, t: B.Tile, r: +List<B.Tile>, +j: Nat, +x: Nat, +y: Nat,
+  ih: {some_spot(B.find(r, j, x, y)) == covered(r, x, y) : Bool}) ->
+    {some_spot(B.hit(yes, k, t, u => B.find(r, j, x, y))) == Bool.or(yes, covered(r, x, y)) : Bool}:
+  match yes:
+    case True{}:
+      {==}
+    case False{}:
+      ih
+
+def find_covered(ts: +List<B.Tile>, +k: Nat, +x: Nat, +y: Nat) ->
+    {some_spot(B.find(ts, k, x, y)) == covered(ts, x, y) : Bool}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      hit_covered(B.covers(t, x, y), k, t, r, 1n+k, x, y, find_covered(r, 1n+k, x, y))
+
+def found(+ts: +List<B.Tile>, +x: Nat, +y: Nat, e: Yes(some_spot(B.find(ts, 0n, x, y)))) -> Yes(covered(ts, x, y)):
+  %find_covered(ts, 0n, x, y) : {_ == True{} : Bool}
+  e
+
+def inlet_spot(s: Maybe<&2, B.Spot>, +b: B.Bounds, x: Nat, y: Nat, from: Game.Rot, item: M.Item, rate: Rate.Rate,
+  e: Yes(B.inlet_at(s, b, x, y, from, item, rate))) -> Yes(some_spot(s)):
+  match s:
+    case None{}:
+      e
+    case Some{t}:
+      {==}
+
+def outlet_spot(s: Maybe<&2, B.Spot>, +b: B.Bounds, x: Nat, y: Nat, dir: Game.Rot,
+  e: Yes(B.outlet_at(s, b, x, y, dir))) -> Yes(some_spot(s)):
+  match s:
+    case None{}:
+      e
+    case Some{t}:
+      {==}
+
+def node_spot(s: Maybe<&2, B.Spot>, e: Yes(B.is_some(B.is_node_spot(s)))) -> Yes(some_spot(s)):
+  match s:
+    case None{}:
+      e
+    case Some{t}:
+      {==}
+
+def ins_land(ins: +List<Ports.Inlet>, +ts: +List<B.Tile>, +b: B.Bounds, +c: B.Bounds, +i: Yes(all_in(ts, c)),
+  +e: Yes(B.inlets_ok(ins, ts, b))) -> Yes(ins_past(ins, left(c), bottom(c))):
+  match ins:
+    case Nil{}:
+      {==}
+    case Con{Ports.Inlet{+x, +y, +from, +item, +rate}, +r}:
+      +s = B.find(ts, 0n, x, y)
+      +h = B.inlet_at(s, b, x, y, from, item, rate)
+      P.and_i(past_corner(left(c), bottom(c), x, y), ins_past(r, left(c), bottom(c)),
+        covered_past(ts, c, x, y, i, found(ts, x, y, inlet_spot(s, b, x, y, from, item, rate,
+          P.and_l(h, B.inlets_ok(r, ts, b), e)))),
+        ins_land(r, ts, b, c, i, P.and_r(h, B.inlets_ok(r, ts, b), e)))
+
+def outs_land(os: +List<Ports.Outlet>, +ts: +List<B.Tile>, +b: B.Bounds, +c: B.Bounds, +i: Yes(all_in(ts, c)),
+  +e: Yes(B.outlets_ok(os, ts, b))) -> Yes(outs_past(os, left(c), bottom(c))):
+  match os:
+    case Nil{}:
+      {==}
+    case Con{Ports.Outlet{+x, +y, +dir}, +r}:
+      +s = B.find(ts, 0n, x, y)
+      +h = B.outlet_at(s, b, x, y, dir)
+      P.and_i(past_corner(left(c), bottom(c), x, y), outs_past(r, left(c), bottom(c)),
+        covered_past(ts, c, x, y, i, found(ts, x, y, outlet_spot(s, b, x, y, dir,
+          P.and_l(h, B.outlets_ok(r, ts, b), e)))),
+        outs_land(r, ts, b, c, i, P.and_r(h, B.outlets_ok(r, ts, b), e)))
+
+def grid_land(gs: +List<Game.Link>, +ts: +List<B.Tile>, +c: B.Bounds, +i: Yes(all_in(ts, c)),
+  +e: Yes(B.all_nodes(gs, ts))) -> Yes(links_past(gs, left(c), bottom(c))):
+  match gs:
+    case Nil{}:
+      {==}
+    case Con{Game.Link{+x, +y}, +r}:
+      +s = B.find(ts, 0n, x, y)
+      +h = B.is_some(B.is_node_spot(s))
+      P.and_i(past_corner(left(c), bottom(c), x, y), links_past(r, left(c), bottom(c)),
+        covered_past(ts, c, x, y, i, found(ts, x, y, node_spot(s, P.and_l(h, B.all_nodes(r, ts), e)))),
+        grid_land(r, ts, c, i, P.and_r(h, B.all_nodes(r, ts), e)))
+
+# Three terms of a long and
+def skip3(a: Bool, b: Bool, c: Bool, -r: Bool, e: Yes(Bool.and(a, Bool.and(b, Bool.and(c, r))))) -> Yes(r):
+  match a b c:
+    case True{} True{} True{}:
+      e
+    case False{} _ _:
+      Empty.absurd(Yes(r), A.false_true(e))
+    case True{} False{} _:
+      Empty.absurd(Yes(r), A.false_true(e))
+    case True{} True{} False{}:
+      Empty.absurd(Yes(r), A.false_true(e))
+
+def Stands(+d: B.Design, +c: B.Bounds) -> Data:
+  Yes(Bool.and(ins_past(inlets(d), left(c), bottom(c)), Bool.and(outs_past(outlets(d), left(c), bottom(c)),
+    links_past(grid(d), left(c), bottom(c)))))
+
+def ports_stand(d: B.Design, q: Rate.Request, +e: Yes(B.ports_ok(d, q))) -> Stands(d, B.bounds(B.tiles_of(d))):
+  match d:
+    case B.Design{B.Layout{w, h, +ts}, +ins, +os, +gs}:
+      match q:
+        case Rate.Request{wanted, +coal, +sand}:
+          +b = B.bounds(ts)
+          +dx = left(b)
+          +dy = bottom(b)
+          +a4 = B.inlets_ok(ins, ts, b)
+          +a5 = B.outlets_ok(os, ts, b)
+          +r9 = Bool.and(B.some_link(gs), Bool.and(Ports.distinct(gs), B.all_nodes(gs, ts)))
+          +r6 = Bool.and(B.minimal(B.inlets_of(ins, M.Sand{}), sand), r9)
+          +r5 = Bool.and(Rate.is_le(Ports.total(ins, M.Coal{}), coal), Bool.and(Rate.is_le(Ports.total(ins, M.Sand{}),
+            sand), Bool.and(B.minimal(B.inlets_of(ins, M.Coal{}), coal), r6)))
+          +p = {skip3(B.box_ok(b), Nat.is_lt(0n, B.smelters(ts)), B.some_outlet(os), Bool.and(a4, Bool.and(a5, r5)), e) :
+            Yes(Bool.and(a4, Bool.and(a5, r5)))}
+          +p5 = {P.and_r(a5, r5, P.and_r(a4, Bool.and(a5, r5), p)) : Yes(r5)}
+          +p6 = {skip3(Rate.is_le(Ports.total(ins, M.Coal{}), coal), Rate.is_le(Ports.total(ins, M.Sand{}), sand),
+            B.minimal(B.inlets_of(ins, M.Coal{}), coal), r6, p5) : Yes(r6)}
+          +p11 = {skip3(B.minimal(B.inlets_of(ins, M.Sand{}), sand), B.some_link(gs), Ports.distinct(gs),
+            B.all_nodes(gs, ts), p6) : Yes(B.all_nodes(gs, ts))}
+          P.and_i(ins_past(ins, dx, dy), Bool.and(outs_past(os, dx, dy), links_past(gs, dx, dy)),
+            ins_land(ins, ts, b, b, bounds_hold(ts), P.and_l(a4, Bool.and(a5, r5), p)),
+            P.and_i(outs_past(os, dx, dy), links_past(gs, dx, dy),
+              outs_land(os, ts, b, b, bounds_hold(ts), P.and_l(a5, r5, P.and_r(a4, Bool.and(a5, r5), p))),
+              grid_land(gs, ts, b, bounds_hold(ts), p11)))
+
+# A design with legal ports whose links all lead to its tiles is its copy at
+# the origin, moved.
+def origin_back(+d: B.Design, q: Rate.Request, +e: Yes(B.ports_ok(d, q)),
+  +f: Yes(all_linked(B.tiles_of(d), B.tiles_of(d)))) ->
+    {move(to_origin(d), left(B.bounds(B.tiles_of(d))), bottom(B.bounds(B.tiles_of(d)))) == d : B.Design}:
+  +ts = B.tiles_of(d)
+  +b = B.bounds(ts)
+  +dx = left(b)
+  +dy = bottom(b)
+  +s = {ports_stand(d, q, e) : Stands(d, b)}
+  +i = ins_past(inlets(d), dx, dy)
+  +o = outs_past(outlets(d), dx, dy)
+  +g = links_past(grid(d), dx, dy)
+  fro_design(d, dx, dy, tiles_land_past(ts, ts, b, bounds_hold(ts), bounds_hold(ts), f),
+    P.and_l(i, Bool.and(o, g), s), P.and_l(o, g, P.and_r(i, Bool.and(o, g), s)),
+    P.and_r(o, g, P.and_r(i, Bool.and(o, g), s)))
+
+
+# ---- The laws ----
+
+# A design works exactly when its moved copy does.
+law works_moved:
+  for +dx: Nat
+  for +dy: Nat
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  (L.works(q, d, n) -> L.works(q, move(d, dx, dy), n)) & (L.works(q, move(d, dx, dy), n) -> L.works(q, d, n))
+
+def works_moved(dx, dy, q, d, n):
+  (w => moved(dx, dy, q, d, n, w), w => moved_back(dx, dy, q, d, n, w))
+
+def corner_x(+d: B.Design) -> Nat:
+  left(B.bounds(B.tiles_of(d)))
+
+def corner_y(+d: B.Design) -> Nat:
+  bottom(B.bounds(B.tiles_of(d)))
+
+# If every link leads to a tile, the copy at the origin works just as well.
+law origin_works:
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  for f: Yes(all_linked(B.tiles_of(d), B.tiles_of(d)))
+  for w: L.works(q, d, n)
+  L.works(q, to_origin(d), n)
+
+def origin_works(q, d, n, f, w):
+  (+ok, all) = w
+  +r = M.split(q, Nat.sub(n, 1n))
+  moved_back(corner_x(d), corner_y(d), q, to_origin(d), n,
+    %Equal.sym(B.Design, move(to_origin(d), corner_x(d), corner_y(d)), d,
+        origin_back(d, r, P.and_r(B.placed(d), B.ports_ok(d, r), ok), f)) : L.works(q, _, n)
+      (ok, all))
+
+# The other way needs the same two facts about d, not about its copy.
+law origin_works_back:
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  for e: Yes(B.ports_ok(d, q))
+  for f: Yes(all_linked(B.tiles_of(d), B.tiles_of(d)))
+  for w: L.works(q, to_origin(d), n)
+  L.works(q, d, n)
+
+def origin_works_back(q, d, n, e, f, w):
+  %origin_back(d, q, e, f) : L.works(q, _, n)
+  moved(corner_x(d), corner_y(d), q, to_origin(d), n, w)
+
+def move_bare(t: B.Tile, +c: B.Bounds, +e: Yes(within(tile_box(t), c))) ->
+    {bare(move_tile(back_tile(t, left(c), bottom(c)), left(c), bottom(c))) == bare(t) : B.Tile}:
+  match t:
+    case B.Tile{+b, +x, +y, rot, item, to, links}:
+      +h = {in_corner(B.Bounds{x, y, Nat.add(x, B.size(b)), Nat.add(y, B.size(b))}, c, e) :
+        Yes(past_corner(left(c), bottom(c), x, y))}
+      +yy = Nat.add(bottom(c), Nat.sub(y, bottom(c)))
+      %Equal.sym(Nat, Nat.add(left(c), Nat.sub(x, left(c))), x, fro_x(left(c), bottom(c), x, y, h)) :
+        {B.Tile{b, _, yy, Game.East{}, None{}, None{}, Nil{}} ==
+          B.Tile{b, x, y, Game.East{}, None{}, None{}, Nil{}} : B.Tile}
+      %Equal.sym(Nat, yy, y, fro_y(left(c), bottom(c), x, y, h)) :
+        {B.Tile{b, x, _, Game.East{}, None{}, None{}, Nil{}} ==
+          B.Tile{b, x, y, Game.East{}, None{}, None{}, Nil{}} : B.Tile}
+      {==}
+
+def move_bares(ts: +List<B.Tile>, +c: B.Bounds, +e: Yes(all_in(ts, c))) ->
+    {bares(move_tiles(back_tiles(ts, left(c), bottom(c)), left(c), bottom(c))) == bares(ts) : +List<B.Tile>}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      +w = within(tile_box(t), c)
+      %Equal.sym(B.Tile, bare(move_tile(back_tile(t, left(c), bottom(c)), left(c), bottom(c))), bare(t),
+        move_bare(t, c, P.and_l(w, all_in(r, c), e))) :
+        {_ <> bares(move_tiles(back_tiles(r, left(c), bottom(c)), left(c), bottom(c))) == bare(t) <> bares(r) :
+          +List<B.Tile>}
+      %Equal.sym(+List<B.Tile>, bares(move_tiles(back_tiles(r, left(c), bottom(c)), left(c), bottom(c))), bares(r),
+        move_bares(r, c, P.and_r(w, all_in(r, c), e))) : {bare(t) <> _ == bare(t) <> bares(r) : +List<B.Tile>}
+      {==}
+
+def back_area(+ts: +List<B.Tile>, +c: B.Bounds, e: Yes(all_in(ts, c))) ->
+    {box_area(B.bounds(back_tiles(ts, left(c), bottom(c)))) == box_area(B.bounds(ts)) : Nat}:
+  +us = back_tiles(ts, left(c), bottom(c))
+  +vs = move_tiles(us, left(c), bottom(c))
+  %Equal.sym(Nat, box_area(B.bounds(us)), box_area(B.bounds(vs)), move_tiles_area(left(c), bottom(c), us)) :
+    {_ == box_area(B.bounds(ts)) : Nat}
+  %Equal.sym(B.Bounds, B.bounds(vs), B.bounds(bares(vs)), bounds_bare(vs)) :
+    {box_area(_) == box_area(B.bounds(ts)) : Nat}
+  %Equal.sym(+List<B.Tile>, bares(vs), bares(ts), move_bares(ts, c, e)) :
+    {box_area(B.bounds(_)) == box_area(B.bounds(ts)) : Nat}
+  %bounds_bare(ts) : {box_area(_) == box_area(B.bounds(ts)) : Nat}
+  {==}
+
+def back_cost(ts: +List<B.Tile>, +dx: Nat, +dy: Nat) -> {cost_sum(back_tiles(ts, dx, dy)) == cost_sum(ts) : Nat}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{B.Tile{+b, x, y, rot, item, to, links}, +r}:
+      %Equal.sym(Nat, cost_sum(back_tiles(r, dx, dy)), cost_sum(r), back_cost(r, dx, dy)) :
+        {Nat.add(B.cost(b), _) == Nat.add(B.cost(b), cost_sum(r)) : Nat}
+      {==}
+
+# Area and cost are the same whatever the links and ports.
+law origin_area:
+  for d: B.Design
+  {area(layout(to_origin(d))) == area(layout(d)) : Nat}
+
+def origin_area(d):
+  match d:
+    case B.Design{B.Layout{w, h, +ts}, ins, os, gs}:
+      back_area(ts, B.bounds(ts), bounds_hold(ts))
+
+law origin_cost:
+  for d: B.Design
+  {cost(layout(to_origin(d))) == cost(layout(d)) : Nat}
+
+def origin_cost(d):
+  match d:
+    case B.Design{B.Layout{w, h, +ts}, ins, os, gs}:
+      back_cost(ts, left(B.bounds(ts)), bottom(B.bounds(ts)))
+
+# The copy's box starts at (0, 0)
+
+def left_up(b: B.Bounds, +bx: Bool, +by: Bool) -> {left(up_bounds(b, bx, by)) == up(bx, left(b)) : Nat}:
+  match b:
+    case B.Bounds{l, d, r, u}:
+      {==}
+
+def bottom_up(b: B.Bounds, +bx: Bool, +by: Bool) -> {bottom(up_bounds(b, bx, by)) == up(by, bottom(b)) : Nat}:
+  match b:
+    case B.Bounds{l, d, r, u}:
+      {==}
+
+def move_filled(ts: +List<B.Tile>, +dx: Nat, +dy: Nat, f: Yes(filled(ts))) -> Yes(filled(move_tiles(ts, dx, dy))):
+  match ts:
+    case Nil{}:
+      f
+    case Con{t, r}:
+      {==}
+
+def move_left(+dx: Nat, +dy: Nat, +ts: +List<B.Tile>, +f: Yes(filled(ts))) ->
+    {left(B.bounds(move_tiles(ts, dx, dy))) == Nat.add(dx, left(B.bounds(ts))) : Nat}:
+  match dx:
+    case 0n:
+      match dy:
+        case 0n:
+          %Equal.sym(+List<B.Tile>, move_tiles(ts, 0n, 0n), ts, z_tiles(ts)) :
+            {left(B.bounds(_)) == left(B.bounds(ts)) : Nat}
+          {==}
+        case 1n++p:
+          +us = move_tiles(ts, 0n, p)
+          +to = {Nat.add(0n, left(B.bounds(ts))) : Nat}
+          %y_tiles(ts, p) : {left(B.bounds(_)) == to : Nat}
+          %bounds_up(us, False{}, True{}, move_filled(ts, 0n, p, f)) : {left(_) == to : Nat}
+          %Equal.sym(Nat, left(up_bounds(B.bounds(us), False{}, True{})), left(B.bounds(us)),
+            left_up(B.bounds(us), False{}, True{})) : {_ == to : Nat}
+          %Equal.sym(Nat, left(B.bounds(us)), Nat.add(0n, left(B.bounds(ts))), move_left(0n, p, ts, f)) :
+            {_ == to : Nat}
+          {==}
+    case 1n++p:
+      +us = move_tiles(ts, p, dy)
+      +to = {1n+Nat.add(p, left(B.bounds(ts))) : Nat}
+      %x_tiles(ts, p, dy) : {left(B.bounds(_)) == to : Nat}
+      %bounds_up(us, True{}, False{}, move_filled(ts, p, dy, f)) : {left(_) == to : Nat}
+      %Equal.sym(Nat, left(up_bounds(B.bounds(us), True{}, False{})), 1n+left(B.bounds(us)),
+        left_up(B.bounds(us), True{}, False{})) : {_ == to : Nat}
+      %Equal.sym(Nat, left(B.bounds(us)), Nat.add(p, left(B.bounds(ts))), move_left(p, dy, ts, f)) :
+        {1n+_ == to : Nat}
+      {==}
+
+def move_bottom(+dx: Nat, +dy: Nat, +ts: +List<B.Tile>, +f: Yes(filled(ts))) ->
+    {bottom(B.bounds(move_tiles(ts, dx, dy))) == Nat.add(dy, bottom(B.bounds(ts))) : Nat}:
+  match dx:
+    case 0n:
+      match dy:
+        case 0n:
+          %Equal.sym(+List<B.Tile>, move_tiles(ts, 0n, 0n), ts, z_tiles(ts)) :
+            {bottom(B.bounds(_)) == bottom(B.bounds(ts)) : Nat}
+          {==}
+        case 1n++p:
+          +us = move_tiles(ts, 0n, p)
+          +to = {1n+Nat.add(p, bottom(B.bounds(ts))) : Nat}
+          %y_tiles(ts, p) : {bottom(B.bounds(_)) == to : Nat}
+          %bounds_up(us, False{}, True{}, move_filled(ts, 0n, p, f)) : {bottom(_) == to : Nat}
+          %Equal.sym(Nat, bottom(up_bounds(B.bounds(us), False{}, True{})), 1n+bottom(B.bounds(us)),
+            bottom_up(B.bounds(us), False{}, True{})) : {_ == to : Nat}
+          %Equal.sym(Nat, bottom(B.bounds(us)), Nat.add(p, bottom(B.bounds(ts))), move_bottom(0n, p, ts, f)) :
+            {1n+_ == to : Nat}
+          {==}
+    case 1n++p:
+      +us = move_tiles(ts, p, dy)
+      +to = {Nat.add(dy, bottom(B.bounds(ts))) : Nat}
+      %x_tiles(ts, p, dy) : {bottom(B.bounds(_)) == to : Nat}
+      %bounds_up(us, True{}, False{}, move_filled(ts, p, dy, f)) : {bottom(_) == to : Nat}
+      %Equal.sym(Nat, bottom(up_bounds(B.bounds(us), True{}, False{})), bottom(B.bounds(us)),
+        bottom_up(B.bounds(us), True{}, False{})) : {_ == to : Nat}
+      %Equal.sym(Nat, bottom(B.bounds(us)), Nat.add(dy, bottom(B.bounds(ts))), move_bottom(p, dy, ts, f)) :
+        {_ == to : Nat}
+      {==}
+
+def cancel(+a: Nat, -b: Nat, e: {a == Nat.add(a, b) : Nat}) -> {b == 0n : Nat}:
+  Equal.sym(Nat, 0n, b, A.add_cancel_l(a, 0n, b,
+    %Equal.sym(Nat, Nat.add(a, 0n), a, A.add_zero(a)) : {_ == Nat.add(a, b) : Nat}
+    e))
+
+def tiles_filled(d: B.Design, q: Rate.Request, e: Yes(B.ports_ok(d, q))) -> Yes(filled(B.tiles_of(d))):
+  match d:
+    case B.Design{B.Layout{+w, +h, ts}, +ins, +os, +gs}:
+      match ts:
+        case Nil{}:
+          %ports_nil(w, h, ins, os, gs, q) : {_ == True{} : Bool}
+          e
+        case Con{t, r}:
+          {==}
+
+def back_filled(ts: +List<B.Tile>, +dx: Nat, +dy: Nat, f: Yes(filled(ts))) -> Yes(filled(back_tiles(ts, dx, dy))):
+  match ts:
+    case Nil{}:
+      f
+    case Con{t, r}:
+      {==}
+
+def origin_filled(d: B.Design, +dx: Nat, +dy: Nat, f: Yes(filled(B.tiles_of(d)))) ->
+    Yes(filled(B.tiles_of(back(d, dx, dy)))):
+  match d:
+    case B.Design{B.Layout{w, h, ts}, ins, os, gs}:
+      back_filled(ts, dx, dy, f)
+
+def tiles_move(d: B.Design, +dx: Nat, +dy: Nat) ->
+    {B.tiles_of(move(d, dx, dy)) == move_tiles(B.tiles_of(d), dx, dy) : +List<B.Tile>}:
+  match d:
+    case B.Design{B.Layout{w, h, ts}, ins, os, gs}:
+      {==}
+
+law origin_corner:
+  for +d: B.Design
+  for +q: Rate.Request
+  for +e: Yes(B.ports_ok(d, q))
+  for +f: Yes(all_linked(B.tiles_of(d), B.tiles_of(d)))
+  {corner_x(to_origin(d)) == 0n : Nat} & {corner_y(to_origin(d)) == 0n : Nat}
+
+def origin_corner(d, q, e, f):
+  +o = to_origin(d)
+  +dx = corner_x(d)
+  +dy = corner_y(d)
+  +fo = {origin_filled(d, dx, dy, tiles_filled(d, q, e)) : Yes(filled(B.tiles_of(o)))}
+  (cancel(dx, corner_x(o),
+     %move_left(dx, dy, B.tiles_of(o), fo) : {dx == _ : Nat}
+     %tiles_move(o, dx, dy) : {dx == left(B.bounds(_)) : Nat}
+     %Equal.sym(B.Design, move(o, dx, dy), d, origin_back(d, q, e, f)) : {dx == corner_x(_) : Nat}
+     {==}),
+   cancel(dy, corner_y(o),
+     %move_bottom(dx, dy, B.tiles_of(o), fo) : {dy == _ : Nat}
+     %tiles_move(o, dx, dy) : {dy == bottom(B.bounds(_)) : Nat}
+     %Equal.sym(B.Design, move(o, dx, dy), d, origin_back(d, q, e, f)) : {dy == corner_y(_) : Nat}
+     {==}))
+
+# ---- Any file, at the origin ----
+
+# What the player builds from file l, with ports and grid chosen for it.
+def pasted(l: B.Layout, ins: +List<Ports.Inlet>, os: +List<Ports.Outlet>, gs: +List<Game.Link>) -> B.Design:
+  B.Design{built(l), ins, os, gs}
+
+def pasted_tiles(l: B.Layout, ins: +List<Ports.Inlet>, os: +List<Ports.Outlet>, gs: +List<Game.Link>) ->
+    {B.tiles_of(pasted(l, ins, os, gs)) == tiles(built(l)) : +List<B.Tile>}:
+  match l:
+    case B.Layout{w, h, ts}:
+      {==}
+
+def pasted_linked(+l: B.Layout, +ins: +List<Ports.Inlet>, +os: +List<Ports.Outlet>, +gs: +List<Game.Link>) ->
+    Yes(all_linked(B.tiles_of(pasted(l, ins, os, gs)), B.tiles_of(pasted(l, ins, os, gs)))):
+  %Equal.sym(+List<B.Tile>, B.tiles_of(pasted(l, ins, os, gs)), tiles(built(l)), pasted_tiles(l, ins, os, gs)) :
+    {all_linked(_, _) == True{} : Bool}
+  built_linked(l)
+
+# So a rival's file, however it overlaps and wherever it lies, can be taken to
+# stand at the origin.
+law pasted_works:
+  for +q: Rate.Request
+  for +l: B.Layout
+  for +ins: +List<Ports.Inlet>
+  for +os: +List<Ports.Outlet>
+  for +gs: +List<Game.Link>
+  for +n: Nat
+  for w: L.works(q, pasted(l, ins, os, gs), n)
+  L.works(q, to_origin(pasted(l, ins, os, gs)), n)
+
+def pasted_works(q, l, ins, os, gs, n, w):
+  origin_works(q, pasted(l, ins, os, gs), n, pasted_linked(l, ins, os, gs), w)
+
+law pasted_area:
+  for +l: B.Layout
+  for +ins: +List<Ports.Inlet>
+  for +os: +List<Ports.Outlet>
+  for +gs: +List<Game.Link>
+  Yes(Nat.is_le(area(layout(to_origin(pasted(l, ins, os, gs)))), area(l)))
+
+def pasted_area(l, ins, os, gs):
+  +d = pasted(l, ins, os, gs)
+  %Equal.sym(Nat, area(layout(to_origin(d))), area(built(l)), origin_area(d)) :
+    {Nat.is_le(_, area(l)) == True{} : Bool}
+  built_area(l)
+
+law pasted_cost:
+  for +l: B.Layout
+  for +ins: +List<Ports.Inlet>
+  for +os: +List<Ports.Outlet>
+  for +gs: +List<Game.Link>
+  Yes(Nat.is_le(cost(layout(to_origin(pasted(l, ins, os, gs)))), cost(l)))
+
+def pasted_cost(l, ins, os, gs):
+  +d = pasted(l, ins, os, gs)
+  %Equal.sym(Nat, cost(layout(to_origin(d))), cost(built(l)), origin_cost(d)) :
+    {Nat.is_le(_, cost(l)) == True{} : Bool}
+  built_cost(l)
