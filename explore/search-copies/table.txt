@@ -3,28 +3,28 @@ print | 8 | 0 | 1.5 | 66 | 4x2 accepted e9508518d8e2 4x2.json
 print | 12 | 1.5 | 3 | 127 | 6x2 accepted 8712666c1ae1 k2-6x2-cost127-1.json
 print | 18 | 3 | 4.5 | 185 | 6x3 accepted a01558462a70 k3-6x3-cost185-1.json
 print | 24 | 4.5 | 6 | 277 | 6x4 accepted 224461554bff k4-6x4-cost277-1.json
-print | 28 | 6 | 7.5 | 440 | 7x4 accepted ed70495007dc k5-7x4.json
-print | 32 | 7.5 | 7.95 | 497 | 8x4 unconfirmed 27ea0186a56e k6-8x4-partial.json
+print | 28 | 6 | 7.5 | 440 | 7x4 sampled ed70495007dc k5-7x4.json
+print | 32 | 7.5 | 8 | 497 | 8x4 unconfirmed c56c6250b05d k6-8x4-eight.json
 print | 35 | 7.5 | 9 | 502 | 7x5 sampled a671b52aa9f0 k6-7x5.json
-print | 40 | 9 | 10.5 | 667 | 8x5 accepted d6da6624a3c7 k7-8x5.json
+print | 40 | 9 | 10.5 | 667 | 8x5 sampled d6da6624a3c7 k7-8x5.json
 print | 45 | 10.5 | 12 | 802 | 9x5 sampled 5270be8d7311 k8-9x5.json
 print | 50 | 12 | 13.5 | 868 | 10x5 sampled 0f4da2df40c2 k9-10x5.json
-print | 60 | 13.5 | 15 | 999 | 10x6 sampled d94f0bb27e33 k10-10x6.json
+print | 60 | 13.5 | 15 | 1092 | 10x6 sampled 02a965760c70 k10-10x6-exact.json
 print | 240 | 45 | 60 | 5252 | 20x12 unconfirmed 6076ce465434 k40-20x12.json
 print | 480 | 118.5 | 120 | 10504 | 20x24 unconfirmed 2049dffa033a k80-20x24.json
 print | 2880 | 718.5 | 720 | 63024 | 120x24 unconfirmed 24d6773066b0 k480-120x24.json
 # a print that serves more than this (silicon/s) | has at least (tiles) | from
-limit | 0 | 8 | static (bend-sat2)
-limit | 1.5 | 12 | static (bend-sat2)
-limit | 3 | 18 | static (bend-sat2)
-limit | 4.5 | 22 | static (bend-sat2)
-limit | 6 | 28 | static (bend-sat2)
-limit | 7.5 | 32 | static (bend-sat2)
-limit | 9 | 36 | static (bend-sat2)
-limit | 10.5 | 42 | static (bend-sat2)
-limit | 12 | 44 | 42 tiles feed at most 8 smelters, 43 hold no more (bend-search-lim9)
-limit | 13.5 | 46 | slope
-limit | 15 | 50 | slope
+limit | 0 | 8 | bend-search-thin
+limit | 1.5 | 12 | bend-search-thin
+limit | 3 | 18 | bend-search-thin (9x2, 6x3; 4x4 excluded)
+limit | 4.5 | 24 | bend-search-thin leaves 11x2; bend-search-second excludes it (and bend-blocks all its 312 prints at full request)
+limit | 6 | 28 | bend-search-thin (14x2, 7x4; 5x5 holds four)
+limit | 7.5 | 32 | bend-search-thin (17x2, 8x4); 6x5 by bend-search-second
+limit | 9 | 40 | bend-search-thin (20x2, 14x3); 9x4 and 6x6 by bend-search-second and bend-small
+limit | 10.5 | 42 | bend-search-lim9
+limit | 12 | 48 | bend-search-lim9
+limit | 13.5 | 52 | bend-search-lim10
+limit | 15 | 52 | bend-search-lim10
 limit | 16.5 | 56 | box
 limit | 18 | 60 | box
 limit | 19.5 | 66 | box

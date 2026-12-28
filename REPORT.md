@@ -1,50 +1,50 @@
-INTERIM - search-copies: which number of copies wins (branch claude/bend-search-copies, folder explore/search-copies)
-Score c * area * 1.2^(c-1) for c equal prints that each serve w/c silicon/s for ever; w is the request, K = ceil(w/1.5). A(w) is the least
-known area that serves w, read from a table of (tiles, rates served, cost). `./rebuild.sh` reads all branches again. Spans below are "above - up to" of w.
+INTERIM, PAUSED - search-copies: which number of copies wins (branch claude/bend-search-copies, folder explore/search-copies)
+Score c * area * 1.2^(c-1) for c equal prints that each serve w/c silicon/s for ever; w is the request, K = ceil(w/1.5). Spans are "above - up to" of w.
+Table by rate rebuilt from all branches on 28 December, 05:04 UTC (`./rebuild.sh`, 10 s). Marks: [PROVED], [COMPUTED] (computer-checked), [TESTED], [UNFINISHED].
 ## Answer
-- **w up to 15 (K = 1 to 10): one print wins at every rate, whatever the open areas turn out to be.**
+- **w up to 7.5: one print wins, with the least possible score.** [COMPUTED] Rests on accepted prints and the limits below.
+- **w = 7.5 to 15: one print wins, whatever the open areas are, IF the sampled prints work.** [COMPUTED from TESTED prints] None of those is accepted. With accepted
+  prints only it is open: 2x18 = 43.2 to 9, 2x24 = 57.6 to 12, 2x28 = 67.2 to 15 (results/winners-accepted.txt).
 
-  | w | 0-1.5 | -3 | -4.5 | -6 | -7.5 | -7.95 | -9 | -10.5 | -12 | -13.5 | -15 |
-  |---|---|---|---|---|---|---|---|---|---|---|---|
-  | A(w), cost | 8, 66 | 12, 127 | 18, 185 | 24, 277 | 28, 440 | 35, 502 (**32, 497** unconfirmed) | 35, 502 | 40, 667 | 45, 802 | 50, 868 | 60, 999 |
-  | no print has fewer than | 8 | 12 | 18 | 22 | 28 | 32 | 32 | 36 | 42 | 44 | 46 |
-
-- **The 8x4 (32 tiles, up to 7.95/s, not yet confirmed) changes scores, not copies:** w = 7.5-7.95 one copy, 32 for 35, then the least possible; w = 15-15.9
-  two copies, 76.8 for 84. Three copies of it (22.5-23.85) score 138.24, more than 2 x 45 = 108. Nothing else changes (results/unconfirmed.txt).
-- **w = 15 to 4443: open, one number decides each.** Among confirmed prints two or more copies win, only because none serves more than 15/s:
-
-  | w | 15-16.5 | 16.5-18 | 18-19.5 | 19.5-21 | 21-22.5 | 22.5-24 | 24-25.5 | 25.5-27 | 27-28.5 | 28.5-30 |
+  | w | 0-1.5 | -3 | -4.5 | -6 | -7.5 | -9 | -10.5 | -12 | -13.5 | -15 |
   |---|---|---|---|---|---|---|---|---|---|---|
-  | wins now | 2x35 = 84 | 2x35 = 84 | 2x40 = 96 | 2x40 = 96 | 2x45 = 108 | 2x45 = 108 | 2x50 = 120 | 2x50 = 120 | 2x60 = 144 | 2x60 = 144 |
-  | one print wins with at most | 84 | 84 | 96 | 96 | 108 | 108 | 120 | 120 | 144 | 144 |
-  | certain with at most | 76 | 76 | 86 | 86 | 100 | 100 | 105 | 105 | 110 | 110 |
-  | no print has fewer than | 50 | 56 | 60 | 66 | 70 | 74 | 78 | 82 | 88 | 92 |
+  | tiles, cost | 8, 66 | 12, 127 | 18, 185 | 24, 277 | 28, 442 | 35, 502 | 40, 667 | 45, 802 | 50, 868 | 60, 1092 |
+  | print is | accepted | accepted | accepted | accepted | accepted | sampled | sampled | sampled | sampled | sampled |
+  | no print has fewer | 8 | 12 | 18 | 24 | 28 | 32 | 40 | 42 | 48 | 52 |
 
-- **Unconfirmed prints of bend-search-plane** (6 tiles a smelter: 240 for 60/s, 480 for 120/s, 2880 for 720/s): one print then wins for w = 45-60 (240 for
-  311 to 415) and 118.5-120, 2 x 240 for 90-118.5. The first served all 8 rates I tried from 45.05 to 60, at every supply, but in 3 random orders only.
-- **w above 4443 (K >= 2963): if a single print can serve w, it wins.** Above 5334/s no print can; copies are forced.
-- **For every w** (paper proof, COPIES.md): one print of at most 5.419 K + 0.17 or 4.8 K + 0.486 w - 0.89 tiles beats any number of copies, also of different
-  sizes. No rounding term is needed: the shares, each rounded up to smelters, add up to at least K.
-  5.4 tiles a smelter would end the question; 6 is certain only up to w = 25.5. That needs a limit of 5 tiles a smelter; 4.61 is known.
-## Limits: at which rates they hold
-- **All limits in use hold for every rate above 1.5 (K-1).** Up to K = 8: bend-sat2's static filter. K = 9: 44 by touch alone (bend-search-lim9). Above: 4K + ceil(4K/9)
-  + ceil((K+1)/14), no rates in it (bend-slope), and the LP limit, taken at the start of the step; both rounded up to a real box.
-- **Extra smelters:** by bend-slope's law a print with a smelter that never works needs at least the tiles listed for each K <= 8, so they don't break bend-sat2's result.
-- **Left out:** full speed only: 8x4, 17x2 (K = 6), 36-38 (K = 7), 42-44 (K = 8), 48 (K = 9), 52 (K = 10). Sampled only: 11x2 for K = 4, rate 0; with it 24 is least.
-- **Correction:** the LP limit I used (4.6374 a smelter) had a false row, found by bend-slope. Now 4.6074 (bound/shared.cert). Shared ports (R2) are allowed for everywhere.
-## What kind of claim
-- **Proved on paper, not in Bend:** the theorem, given bend-slope's law (Bend, but "enough smelters can work" is open there) and the LP rows (argued from the source).
-- **Exhaustively computed, exact integers:** winners and certainty for every real w up to 5334, given table.txt and that a print serves all rates between those tested.
-- **Tested:** `cargo test --release`: a separate brute force agrees on 3,000 random tables (all copies, all values of open areas, 58,000 requests) and on the real table.
-- **Rates, sim2, Nominal, 32 supplies each** (new tool `rates`, results/rates.txt): just above the step, in the middle, at the top. Every order: K = 1 to 5 and the 8x4 at
-  7.55, 7.75, 7.95 and 8: all served exactly. Sampled orders: K = 6 to 10 all served, 6 or more orders a supply; most runs below full speed don't repeat exactly and were counted over 1 to 3 hours.
-- **Drift (Float, full request, 30 supplies), every order:** K = 1 to 5, also the new cheap prints for K = 2, 3, 4. K = 6 to 10 sampled. The 8x4 has no drift run or game run.
-- **Failed:** 12x8 for K = 16 (19.9 of 22.55/s) and 20x6 for K = 19 of bend-search-mid16. Joining two halves behind shared inlets: no construction.
-## Differences between the rules and the files
-1. Objective and LAWS state this score. Best, Scores, Search and Silicon's comment (model/) keep the old order (total area, no 1.2) as I read them at 3ae7401.
-2. One print and a count: copies are EQUAL there; different sizes can't be stated. Whole.bend has no constant.
-3. **sim2 is not the law for an unlinked phase end fed at 11/s or less:** `--via direct` puts a belt there, which it never accepts; Blocks.bend always uses an outside
-   phase conveyor. The cost-277 print for K = 4 seems to stop below 5.5/s for that reason only; by belt it serves every rate tried.
-## RULE QUESTIONS
-1. **May copies differ in size, scored on total area?** No here. Yes changes much of w above 15: 15-16.5 as 50 + 12 scores 74.4 for 84 (results/mixed.txt). The theorem holds for both.
-2. **How fast can an edge tile give silicon away, and may ports share a face?** It moves the largest print between 1782 and 3556 smelters.
+- **w = 15 to 4443: open.** [UNFINISHED] Two or more copies win now only because no confirmed print serves more than 15/s; all rest on sampled prints:
+
+  | w | 15-18 | 18-21 | 21-24 | 24-27 | 27-30 | 30-31.5 | 31.5-36 | 36-40.5 | 40.5-45 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | wins now | 2x35 = 84 | 2x40 = 96 | 2x45 = 108 | 2x50 = 120 | 2x60 = 144 | 3x40 = 172.8 | 3x45 = 194.4 | 3x50 = 216 | 3x60 = 259.2 |
+  | one print is certain with at most | 76 | 96 | 100 | 115 | 124 | 124 | results/single.txt | | |
+- **Unconfirmed prints** (results/unconfirmed.txt): 8x4 = 32 tiles up to 8/s gives 32 for 35 at w = 7.5-8 and 2x32 = 76.8 for 84 at 15-16; no number of copies changes,
+  and three copies of it (138.24) lose. 20x12 = 240 up to 60/s would make one print win for 45-60.
+- **For every w** [PROVED on paper, COPIES.md; not in Bend]: one print of at most 5.419 K + 0.17 or 4.8 K + 0.486 w - 0.89 tiles beats any number of copies, equal or
+  of different sizes. No rounding term. Above 4443/s any single print that can serve w wins; above 5334/s none can. 5.4 tiles a smelter would end the question, 6 is certain to w = 30 only.
+## Limits: every one in use holds for every rate above 1.5 (K-1), for K or more smelters
+- K = 1 to 7 [COMPUTED by others]: bend-search-thin (reachability; assumes that an outlet which hands out in turn leaks) and, for 11x2 (K = 4), 6x5 (K = 6), 9x4 and 6x6 (K = 7), bend-search-second (interim).
+- K = 8, 9: bend-search-lim9 (interim; touch, static filter, sim2 runs). K = 10: bend-search-lim10 (interim; average flows). Above: bend-slope's law [PROVED in Bend] and the LP bound/ [PROVED on paper].
+- Open boxes: 33, 34 (K = 6), 42, 44 (K = 8), 48, 49 (K = 9), 52, 54 and up (K = 10), everything from K = 11. "17x2 has nothing" is so far searched only above 8/s.
+- No longer used: bend-sat2's static limits (bend-search-lim9 found a fault in that filter). Full-speed exclusions were never used. LP row `in-DB` was false: 4.6374 became 4.6074.
+## Prints: tests passed (accepted = all of them). Files by git blob in evidence.txt
+Drift = sim2, Float, full request, every order, 30 supplies, direct and by belt. Rates = sim2, Nominal, 32 supplies, just above the step, middle, top. Game = v160.9, full request.
+| K: tiles, cost | file | serves | drift | rates | game | status |
+|---|---|---|---|---|---|---|
+| 1: 8, 66 | tests/fixtures/banks/4x2.json | 0-1.5 | yes | all orders | yes (tests/model-banks.mjs) | accepted |
+| 2, 3, 4: 127, 185, 277 | bend-search-cheap: explore/search-cheap/prints/k2-6x2-cost127-1, k3-6x3-cost185-1, k4-6x4-cost277-1 | whole step | yes | all orders | the same designs, 5 or 6 supplies | accepted |
+| 5: 28, 442 | bend-blocks: banks/tricks/k5-7x4 | 6-7.5 | yes | all orders | 5 supplies | accepted |
+| 5: 28, 440 | bend-tricks: banks/tricks/k5-7x4 | 6-7.5 | yes | all orders | by its report only | sampled |
+| 6: 35, 502 | bend-tricks: k6-7x5 | 7.5-9 | no | sampled | by its report | sampled |
+| 7: 40, 667 | bend-blocks: k7-8x5 | 9-10.5 | 5 supplies (by its note); 30 in 100 orders each | sampled | 5 supplies | sampled |
+| 8, 9: 45, 50 | bend-tricks: k8-9x5, k9-10x5 | 10.5-12, 12-13.5 | no | sampled | by its report | sampled |
+| 10: 60, 1092 | bend-pattern2: explore/pattern/json/k10-10x6-exact | 15 only tested | no | not run | yes | sampled |
+| 6: 32, 497 | bend-small: k6-8x4-eight | up to 8 | no | not run here (its sister k6-8x4-partial: all orders) | no | unconfirmed |
+| 40: 240 | bend-search-plane: k40-20x12 | 45-60 | no | 3 orders | no | unconfirmed |
+- **Failed:** the 10x6 of cost 999 (withdrawn by bend-tricks, was in this table; my sampled runs had missed it), 12x8 (K = 16), 20x6 (K = 19), the 23x5 strips at 30/s (K = 20).
+- Program [TESTED]: `cargo test --release` agrees with a separate brute force on 3,000 random tables and on this table.
+## RULE QUESTIONS and differences
+1. May copies differ in size? No here. If yes, 15-16.5 is 12 + 50 = 74.4 for 84 (results/mixed.txt). LAWS states equal copies; model/Best, Scores, Search as read at 3ae7401 keep the old order without 1.2.
+2. How fast can an edge tile give silicon away? It moves the largest print between 1782 and 3556 smelters.
+3. sim2 `--via direct` feeds an unlinked phase end from a belt at 11/s or less, which it never accepts; the law uses an outside phase conveyor.
+**Was running:** nothing; the wrap-up report was being written. **Next step:** list new prints in evidence.txt and limits in limits.txt, run `explore/search-copies/rebuild.sh`; first of all drift for K = 6 to 10.

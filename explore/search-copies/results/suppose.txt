@@ -3,48 +3,48 @@ no print serves more than 5334 silicon/s (3556 smelters need 16384 tiles)
 
 copies win --upto 5334 
 number of copies certain: w = 0-15
-score certain too: w = 0-4.5, 6-7.5
+score certain too: w = 0-7.5, 9-10.5
 one print wins now, but that is open: w = none
 several copies win among the known prints: w = 15-5334
 
-copies win --upto 5334 --print 13.5=52
+copies win --upto 5334 --print 13.5=48
 number of copies certain: w = 0-15
-score certain too: w = 0-4.5, 6-7.5
+score certain too: w = 0-7.5, 9-10.5, 12-13.5
 one print wins now, but that is open: w = none
 several copies win among the known prints: w = 15-5334
 
-copies win --upto 5334 --print 13.5=54
+copies win --upto 5334 --print 13.5=49
 number of copies certain: w = 0-15
-score certain too: w = 0-4.5, 6-7.5
+score certain too: w = 0-7.5, 9-10.5
 one print wins now, but that is open: w = none
 several copies win among the known prints: w = 15-5334
 
 copies win --upto 5334 --strip 11=540
 number of copies certain: w = 0-4551
-score certain too: w = 0-4.5, 6-7.5
+score certain too: w = 0-7.5, 9-10.5
 one print wins now, but that is open: w = none
 several copies win among the known prints: w = 4551-5334
 
 copies win --upto 5334 --strip 11=550
-number of copies certain: w = 0-31.5, 33-52.5, 54-61.5, 63-91.5, 93-4092, 4095-4125, 4131-4159.5, 4167-4192.5, 4200-4227, 4230-4260, 4269-4294.5, 4305-4329, 4341-4363.5, 4371-4398, 4407-4432.5, 4443-4467
-score certain too: w = 0-4.5, 6-7.5
-one print wins now, but that is open: w = 31.5-33, 52.5-54, 61.5-63, 91.5-93, 4092-4095, 4125-4131, 4159.5-4167, 4192.5-4200, 4227-4230, 4260-4269, 4294.5-4305, 4329-4341, 4363.5-4371, 4398-4407, 4432.5-4443
+number of copies certain: w = 0-52.5, 54-61.5, 63-91.5, 93-4092, 4095-4125, 4131-4159.5, 4167-4192.5, 4200-4227, 4230-4260, 4269-4294.5, 4305-4329, 4341-4363.5, 4371-4398, 4407-4432.5, 4443-4467
+score certain too: w = 0-7.5, 9-10.5
+one print wins now, but that is open: w = 52.5-54, 61.5-63, 91.5-93, 4092-4095, 4125-4131, 4159.5-4167, 4192.5-4200, 4227-4230, 4260-4269, 4294.5-4305, 4329-4341, 4363.5-4371, 4398-4407, 4432.5-4443
 several copies win among the known prints: w = 4467-5334
 
 copies win --upto 5334 --strip 11=600
-number of copies certain: w = 0-25.5
-score certain too: w = 0-4.5, 6-7.5
-one print wins now, but that is open: w = 25.5-4095
+number of copies certain: w = 0-30
+score certain too: w = 0-7.5, 9-10.5
+one print wins now, but that is open: w = 30-4095
 several copies win among the known prints: w = 4095-5334
 
 copies win --upto 5334 --strip 11=650
-number of copies certain: w = 0-16.5, 18-19.5, 21-22.5
-score certain too: w = 0-4.5, 6-7.5
-one print wins now, but that is open: w = 16.5-18, 19.5-21, 22.5-3780
+number of copies certain: w = 0-16.5, 18-22.5, 24-25.5, 27-28.5
+score certain too: w = 0-7.5, 9-10.5
+one print wins now, but that is open: w = 16.5-18, 22.5-24, 25.5-27, 28.5-3780
 several copies win among the known prints: w = 3780-5334
 
 copies win --upto 5334 --strip 11=600 --floor 5=500
 number of copies certain: w = 0-391.5, 393-409.5, 411-415.5, 417-445.5, 447-451.5, 453-469.5, 471-487.5, 489-499.5, 501-517.5, 519-535.5, 537-541.5, 543-571.5, 573-577.5, 579-589.5, 591-595.5, 597-631.5, 633-667.5, 669-679.5, 681-685.5, 687-697.5, 699-715.5, 717-721.5, 723-751.5, 753-769.5, 771-784.5, .. (412 spans, the last ends at 4063.5)
-score certain too: w = 0-4.5, 6-7.5
+score certain too: w = 0-7.5, 9-10.5
 one print wins now, but that is open: w = 391.5-393, 409.5-411, 415.5-417, 445.5-447, 451.5-453, 469.5-471, 487.5-489, 499.5-501, 517.5-519, 535.5-537, 541.5-543, 571.5-573, 577.5-579, 589.5-591, 595.5-597, 631.5-633, 667.5-669, 679.5-681, 685.5-687, 697.5-699, 715.5-717, 721.5-723, 751.5-753, 769.5-771, 784.5-786, .. (412 spans, the last ends at 4095)
 several copies win among the known prints: w = 4095-5334

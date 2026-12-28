@@ -5,7 +5,7 @@ items on. Smelter i makes 1.5 r_i with 0 <= r_i <= 1, and the r_i add up to u, a
 
 **slope** (model/Slope.bend of claude/bend-slope, checked by the kernel): 4 s + ceil(4 s/9) + ceil((s + 1)/14) tiles for s smelters that
 have power, can be reached by raw items and can get rid of silicon. No rate occurs in it. At least k smelters make something,
-so s >= k (that step is not in Bend yet; bend-slope tested it on 180 designs). An idle smelter that isn't one of the s takes 4
+so s >= k (`share_usable` there, also checked by the kernel). An idle smelter that isn't one of the s takes 4
 tiles more.
 
 **lp** (make.py, shared.cert). Take the rows with u for k, and let smelters cost 4 each. Every row holds for real u:
@@ -25,5 +25,4 @@ So the tiles besides smelters are at least (p - 4) u - q, and the area is at lea
 Changed against claude/bend-window2: one block may be two inlets (R2), and row `in-DB` is weaker (bend-slope found it false:
 an unset unloader can hand ore and silicon through one side). 4.6722 became 4.6074.
 
-**Extra smelters and the exhaustive searches.** bend-sat2 looks at exactly k smelters. With k that work and one more that doesn't, `slope` asks for
-10 14 19 23 28 32 37 41 tiles (k = 1..8), never fewer than the 8 12 18 22 28 32 36 41 taken from there, so extra smelters break none of them.
+**Extra smelters and the searches.** The limits in limits.txt come from searches that allow k or more smelters, so extra ones need no argument here.

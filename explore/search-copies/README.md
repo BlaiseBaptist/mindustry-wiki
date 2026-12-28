@@ -7,9 +7,10 @@ A request is a rate w in silicon/s; every table is in spans "above | up to" of w
 |---|---|
 | `table.txt` | built: known prints (tiles, rates served, cost) and limits (a print for more than this rate has at least so many tiles) |
 | `evidence.txt` | which print files count, by git blob. New files are reported, not used, until they are listed |
-| `limits.txt` | limits from exhaustive searches that hold at every rate of their step; `src/limit.rs` has the formulas |
+| `limits.txt` | limits of the other branches' searches that hold at every rate of their step; `src/limit.rs` has the formulas |
 | `bound/` | the linear program behind one formula, its certificate and checker; `NEED.md`: why the limits are for a rate |
 | `results/winners.txt` | the winner for every w up to 60, and what would change it; `winners-unconfirmed.txt` with the unconfirmed prints, to 120 |
+| `results/winners-accepted.txt` | the same with only the prints that passed every test (evidence.txt) |
 | `results/unconfirmed.txt` | only what those prints change |
 | `results/single.txt` | how small one print must be, against known copies and for certain |
 | `results/mixed.txt` | the other reading: prints of different sizes |

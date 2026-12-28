@@ -8,7 +8,7 @@ Fewer copies win a tie. B is not known; it is a step function that may jump insi
 
 For a print that serves w = 1.5 u, k = ceil(u) (bound/NEED.md):
 
-- **(S)** B(w) >= s k + 1/14 with s = 4 + 4/9 + 1/14 = 569/126 = 4.51587 (Bend, but for one step), no rates used.
+- **(S)** B(w) >= s k + 1/14 with s = 4 + 4/9 + 1/14 = 569/126 = 4.51587 (Bend: `share_usable` and `best_law` of claude/bend-slope), no rates used.
 - **(L)** B(w) >= 4 k + p u - q with p = 0.60742, q = 0.37310316 (paper, exact certificate).
 - B(w) >= 6 (from S for k = 1).
 
@@ -37,11 +37,11 @@ model/Whole.bend, `fewer_copies_win_f`, is the case without constants: f k <= ar
 2. **w > 4443 (K >= 2963): if one print can serve w at all, one print wins.** Its area is at most 128 * 128 = 16384, and the second bound reaches that (by itself from K = 2964; whole boxes give one more).
 3. **15 < w <= 4443: decided by one number.** One print wins for certain once it has at most `sure` tiles (results/single.txt), and
    loses for now while no print of at most `single` tiles is known.
-4. **A family of 6 tiles a smelter** at every size wins from K = 11 to K = 2730 but is certain only to w = 25.5: 6 > 5.53. 5.4 tiles a smelter
+4. **A family of 6 tiles a smelter** at every size wins from K = 11 to K = 2730 but is certain only to w = 30: 6 > 5.53. 5.4 tiles a smelter
    is certain for every size; 5.5 but for a few spans where whole boxes cost too much (results/suppose.txt).
    For 6 to be certain everywhere B must be at least 5 tiles a smelter.
 5. **Rates just above a step.** A print that stops inside a step changes the winner's score only on spans (lo, hi] with ends c R, R its highest rate.
-   The 8x4 (R = 7.95) does so on (7.5, 7.95] with one copy and on (15, 15.9] with two. Three copies would be (22.5, 23.85]: 3 x 32 scores
+   The 8x4 (R = 7.95) does so on (7.5, 7.95] with one copy and on (15, 15.9] with two (a newer 8x4 serves 8: 7.5 to 8 and 15 to 16). Three copies would be (22.5, 23.85]: 3 x 32 scores
    138.24, more than 2 x 45 = 108. No number of copies changes: 32 only makes the score of the same number lower.
 
 ## 4. Why copies can win at all

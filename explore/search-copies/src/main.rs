@@ -3,7 +3,7 @@ use sim2::print::Print;
 use std::collections::BTreeMap;
 use std::process::Command;
 
-const HELP: &str = "copies collect [--fetch] [--any] [--why] [--limits F] [--evidence F] [--out F]
+const HELP: &str = "copies collect [--fetch] [--any] [--accepted] [--why] [--limits F] [--evidence F] [--out F]
     reads every branch claude/bend-* in this clone and writes the table (default table.txt)
 copies win     [options]   the winner for every request, whether it is certain, and what would change it
 copies single  [options]   the most tiles one print may have to beat several
@@ -68,7 +68,7 @@ fn collect(args: &Args) -> Result<(), String> {
         for line in String::from_utf8_lossy(&git(&["ls-tree", "-r", "--full-tree", r])?).lines() {
             let (head, path) = line.split_once('\t').unwrap();
             let hash = head.split(' ').nth(2).unwrap()[..12].to_string();
-            let wanted = path.ends_with(".json") && (path.contains("tests/fixtures/banks/") || path.contains("/prints/") || path.contains("/found/"));
+            let wanted = path.ends_with(".json") && (path.contains("tests/fixtures/banks/") || path.contains("/prints/") || path.contains("/found/") || path.contains("/pattern/json/"));
             if wanted && !path.contains("rejected") {
                 seen.entry(hash).or_insert((r.trim_start_matches("refs/remotes/origin/").into(), path.into()));
             }
@@ -97,6 +97,7 @@ fn collect(args: &Args) -> Result<(), String> {
         let status = evidence.get(hash).map_or("unlisted", |e| e.0.as_str());
         let note = format!("{} {status} {hash} {}", known.note, path.rsplit('/').next().unwrap());
         match status {
+            "sampled" | "unconfirmed" if args.has("--accepted") => {}
             "accepted" | "sampled" | "unconfirmed" => t.add(Known { sure: status != "unconfirmed", note, ..known }),
             "unlisted" => {
                 if args.has("--any") {

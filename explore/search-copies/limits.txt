@@ -1,16 +1,16 @@
 # a print that serves more than this (silicon/s) | has at least (tiles) | where from. Used where it is above src/limit.rs.
-# Only exclusions that use no rates: they hold for every request above 1.5 (k - 1). They are bend-sat2's filter (9428f18,
-# REPORT.md, column "static, any rate"): coal inlet, sand inlet and outlet may share a block. It looks at exactly k smelters. More
-# don't help: with k that work and one that doesn't, 4 (k + 1) + ceil(4k/9) + ceil((k + 1)/14) tiles are needed (model/Slope.bend
-# of bend-slope counts only smelters that can work), which in a real box is at least the number here for each k below.
-# NOT used, because they ask for full speed or rest on samples: 8x4 and 17x2 for k = 6; 36 to 38 tiles for k = 7; 42 to 44 for
-# k = 8; 48 for k = 9 (bend-search-lim9); 52 for k = 10 (bend-search-lim10); 11x2 = 22 for k = 4 (rate 0 in 3 placement orders).
-0 | 8 | static (bend-sat2)
-1.5 | 12 | static (bend-sat2)
-3 | 18 | static (bend-sat2)
-4.5 | 22 | static (bend-sat2)
-6 | 28 | static (bend-sat2)
-7.5 | 32 | static (bend-sat2)
-9 | 36 | static (bend-sat2)
-10.5 | 42 | static (bend-sat2)
-12 | 44 | 42 tiles feed at most 8 smelters, 43 hold no more (bend-search-lim9)
+# Only exclusions that hold for EVERY request above 1.5 (k - 1), for k or more smelters, with coal inlet, sand inlet and outlet allowed
+# to share a block. None rests on the filter of bend-sat2, in which bend-search-lim9 found a fault (`ends`, unlinked bridge ends).
+# bend-search-thin (07f3c89): reachability only, least length for heights 2, 3 and 4. bend-search-second (5913668, interim): SAT and flow cuts.
+# bend-search-lim9 (57770f6, interim): touch, static filter, sim2 runs. bend-search-lim10 (421c6e3, interim): average flows.
+# NOT used, full speed only: bend-small above 8.0/s for 8x4 (32 stays the limit in the whole step).
+0 | 8 | bend-search-thin
+1.5 | 12 | bend-search-thin
+3 | 18 | bend-search-thin (9x2, 6x3; 4x4 excluded)
+4.5 | 24 | bend-search-thin leaves 11x2; bend-search-second excludes it (and bend-blocks all its 312 prints at full request)
+6 | 28 | bend-search-thin (14x2, 7x4; 5x5 holds four)
+7.5 | 32 | bend-search-thin (17x2, 8x4); 6x5 by bend-search-second
+9 | 40 | bend-search-thin (20x2, 14x3); 9x4 and 6x6 by bend-search-second and bend-small
+10.5 | 42 | bend-search-lim9
+12 | 48 | bend-search-lim9
+13.5 | 52 | bend-search-lim10
