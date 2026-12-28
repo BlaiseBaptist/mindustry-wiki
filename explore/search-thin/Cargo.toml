@@ -1,0 +1,8 @@
+[package]
+name = "thin"
+version = "0.1.0"
+edition = "2021"
+
+[profile.release]
+debug = false
+opt-level = 3
