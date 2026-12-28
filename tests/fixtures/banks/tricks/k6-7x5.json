@@ -7,13 +7,13 @@
   "width": 7,
   "height": 5,
   "area": 35,
-  "cost": 517,
+  "cost": 504,
   "drawing": [
    "EEXP1FF",
    "EEDDVFF",
-   "3UDDCC2",
-   "AABBCCb",
-   "AABB6UN"
+   "3UDDCC>",
+   "AABBCCN",
+   "AABB6U."
   ],
   "ports": [
    {
@@ -59,9 +59,15 @@
    "rot": 0
   },
   {
+   "block": "silicon-smelter",
+   "x": 13,
+   "y": 10,
+   "rot": 0
+  },
+  {
    "block": "power-node",
    "x": 15,
-   "y": 9,
+   "y": 10,
    "rot": 0,
    "links": [
     [
@@ -71,10 +77,6 @@
     [
      11,
      9
-    ],
-    [
-     13,
-     10
     ],
     [
      11,
@@ -93,18 +95,6 @@
      15
     ]
    ]
-  },
-  {
-   "block": "silicon-smelter",
-   "x": 13,
-   "y": 10,
-   "rot": 0
-  },
-  {
-   "block": "bridge-conveyor",
-   "x": 15,
-   "y": 10,
-   "rot": 0
   },
   {
    "block": "sorter",
@@ -126,11 +116,10 @@
    "rot": 0
   },
   {
-   "block": "sorter",
+   "block": "titanium-conveyor",
    "x": 15,
    "y": 11,
-   "rot": 0,
-   "item": "sand"
+   "rot": 0
   },
   {
    "block": "silicon-smelter",
@@ -238,7 +227,7 @@
    "links": [
     [
      15,
-     9
+     10
     ],
     [
      12,
@@ -299,7 +288,7 @@
   ],
   [
    15,
-   9
+   10
   ]
  ],
  "want": 9.0

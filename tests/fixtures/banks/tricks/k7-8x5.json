@@ -7,9 +7,9 @@
   "width": 8,
   "height": 5,
   "area": 40,
-  "cost": 722,
+  "cost": 667,
   "drawing": [
-   "EEsFFiGG",
+   "EE.FFiGG",
    "EENFFUGG",
    "31UsDD2P",
    "AABBDDCC",
@@ -165,13 +165,6 @@
    "x": 15,
    "y": 12,
    "rot": 0
-  },
-  {
-   "block": "unloader",
-   "x": 11,
-   "y": 13,
-   "rot": 0,
-   "item": "sand"
   },
   {
    "block": "unloader",

@@ -209,3 +209,234 @@ Common rules (*source*, `entities/comp/BuildingComp.java`, `world/Edges.java`):
   link. A link reaches 6 tiles from the node's centre to the target's nearest edge.
 - One node can therefore run 9 smelters by laser and up to 4 more by touch.
 - Unloaders, bridges, gates, belts and phase *ends* need no power.
+
+## 2. Tricks that save tiles
+
+Each drawing is a whole print from
+[tests/fixtures/banks/tricks](../tests/fixtures/banks/tricks), made to show one
+trick. It isn't always the smallest print for its k.
+
+**Reading a drawing.** Top row is north. A 2x2 block of one letter is a smelter.
+
+| Mark | Block | Mark | Block |
+| --- | --- | --- | --- |
+| `N` | power node | `.` | empty |
+| `> ^ < v` | titanium conveyor | `]` | armored conveyor facing east |
+| `1 2 3` | sorter: coal, sand, silicon | `4 5 6` | inverted sorter: coal, sand, silicon |
+| `Z` | sorter with no item (all turn) | `W` | inverted sorter with no item (all go straight) |
+| `O` | overflow gate | `V` | underflow gate |
+| `U` | unloader with no item | `c s i` | unloader: coal, sand, silicon |
+| `P` | phase conveyor end | `e` | bridge conveyor end |
+| `p b` | linked phase, bridge conveyor | `X R T` | junction, router, plastanium conveyor |
+
+"coal from south at 2" means that the coal enters the print's edge tile in column 2
+(counted from 0), pushed by a belt below it.
+
+### 2.1 One tile as inlet, splitter and outlet (`k2-6x2`, `gate-inlet`)
+
+```
+A A 2 5 B B      coal from north at 2, sand from north at 3
+A A v N B B      silicon leaves south through v
+```
+
+- **Why.** Sorters hold nothing. Coal turns at 2, or passes 5 and reaches B. Sand
+  turns at 5, or passes 2 and reaches A. B's silicon passes 5 and turns at 2 into
+  `v`. The two tiles serve both smelters with both inputs and take silicon out.
+- **Limits.** Two such blocks in a row, not three. A smelter at most two hops
+  away. Each item must have at least one way out that wants it.
+- **Saves.** All belts between smelters. k = 2 needs 12 tiles, the floor.
+
+With overflow gates, the middle smelter A sits under both inlets:
+
+```
+B B O O C C      sand from north at 2, coal from north at 3
+B B A A C C      a gate hands an item to A first, else to B or C,
+. v A A N >      or through the other gate to the far smelter
+```
+
+A gate offers its item ahead first, then to the sides. A's silicon leaves at
+`v` and `>`, B's at `v`, C's at `>`. k = 3 in 18 tiles.
+
+### 2.2 Unloader with no item: feed a smelter through a smelter (`null-unloader`)
+
+```
+. > B B U .      coal from south at 1, sand from north at 1
+. N B B A A      only B is fed by belts
+. > ^ v A A      U carries coal and sand from B to A
+```
+
+- **Why.** The unloader levels each item between the smelters it touches. B's own
+  buffer is the pipe, with separate room for coal and sand.
+- **Limits.** 11 items/s in all, and it wastes turns when loads are close. One full
+  smelter takes 4.5 items/s, so plan for one, at most two, smelters behind one
+  unloader. Nothing beside it may accept coal or sand by mistake. An empty tile or
+  a silicon sorter is fine; a belt, router or bridge start is not.
+- **Saves.** A second pair of feed lines. In the 9x2 print of
+  `t3/bend-laws-snapshot` it adds the third smelter for 6 tiles.
+
+### 2.3 One unloader for three or four smelters (`unloader-triple`, `unloader-quad`)
+
+```
+6 U D D O        coal from west at row 1, sand from west at row 0
+C C D D N        the middle U touches A, B, C and D
+C C U B B        the smelters form a pinwheel around it
+4 A A B B
+P A A > >
+```
+
+- **Why.** Four 2x2 blocks can turn around one centre tile. That is the only way
+  one tile touches four smelters. A tile on the print's edge touches two at most.
+- **Limits.** All flow through the centre shares 11/s. Four smelters need 18/s, so
+  some must have a feed of their own. Here P gives sand to A and C, and coal enters
+  only C, so U carries 4.5 coal + 6 sand = 10.5/s. That is close to the limit: a
+  sister print failed 1 of 48 order runs.
+- **Saves.** Up to three separate connections for one tile. The pinwheel's box is
+  5x5 with 8 tiles left over at its rim, so it only pays inside larger prints.
+
+### 2.4 Silicon out without a belt
+
+**a. Sorter with no item, or set to silicon** (`null-sorter-outlet`)
+
+```
+< N v . ^        coal from south at 2, sand from north at 2
+A A 2 B B        silicon leaves at < and ^
+A A Z B B        coal turns at Z into A or B; sand turns at 2, or
+                 goes on to Z and turns there
+```
+
+A smelter gives its silicon to any sorter beside it, and the sorter passes it on in
+the same tick. **A sorter set to silicon on the edge is a leak-proof outlet**:
+silicon goes straight out, coal and sand can't. Put it opposite the source.
+
+**b. Unloader set to silicon** (`silicon-unloader-outlet`)
+
+```
+B B i . . .      coal from south at 1, sand from south at 0
+B B A A N .      i takes silicon from A and B and pushes it north
+O O A A . .
+```
+
+It can't pump coal or sand. Costs 55; a silicon sorter costs 4 but must face the way
+out. Use `i` when silicon has to turn a corner.
+
+**c. Router that only ever sees silicon** (`router-outlet`)
+
+```
+B B 1 O <        coal from north at 2, sand from north at 3
+B B A A N        R touches only A, so it can hold nothing but silicon
+. R A A R
+```
+
+- **Limits.** Safe only while nothing that carries coal or sand touches it. If one
+  does, it fills with an item nobody takes and jams.
+
+**d. Belt that points away from two smelters** collects from both, as `v` does in 2.1.
+
+- **Saves (all four).** The belt beside each smelter: about 1 tile each, 2 when it
+  would need its own column.
+
+### 2.5 Armored conveyor beside a smelter (`armored-inlet`)
+
+```
+] O B B          sand from west into ], coal from north into O
+A A B B          silicon leaves south at v
+A A v N
+```
+
+- **Why.** A plain belt at `]` would take A's silicon and carry it into the gate.
+  The armored one takes side entries only from conveyors.
+- **Limits.** With its *back* to a smelter it does take silicon.
+- **Saves.** The empty tile between a feed belt and a smelter. k = 2 in 4x3 = 12
+  tiles, also the floor (first found on `t3/bend-laws-snapshot`).
+
+### 2.6 Bridge or phase end as the inlet (`k4-6x4`)
+
+```
+D D 6 O < P      sand from east at P, coal from north at 3
+D D C C N v      P hands sand to < and to v
+A A C C B B      silicon leaves at 6 and at the lower 6
+A A 6 U B B
+```
+
+- **Why.** An unlinked end takes items only through its link, so smelters and belts
+  beside it can't put silicon in. It offers items to three sides. It restarts the
+  count of two instant blocks. It needs no power; its sending partner outside does.
+- **Rates.** Phase 30/s, bridge 11/s. So a phase end is the one block of this list
+  that brings more than 11/s through one tile, except perhaps plastanium (2.9).
+- **Limits.** The end shares one buffer of 10. Send one item type only.
+- **Saves.** Two or three inlet tiles from k = 4 up. The coal and sand rules of one
+  inlet each can't be met without it.
+
+### 2.7 Silicon crossing a feed: junction (`junction-crossing`)
+
+```
+A A Z B B        sand from north at 2, coal from south at 2
+A A X B B        coal passes X and turns at Z
+v N ^ 5 .        silicon leaves south at v and at 5
+```
+
+- **Why.** Each direction has a queue of its own, so coal and silicon don't mix.
+- **Trap that turns out harmless.** A and B also push silicon *across* X. It stops at
+  the other smelter, which refuses it. That queue of 6 fills once and stays full. It
+  doesn't block the coal, which uses another queue.
+- **Limits.** The far block must want whatever enters. 26 ticks of delay.
+- **Saves.** Little over a sorter: use it where a third instant block would be in
+  a row, since a junction restarts that count.
+
+### 2.8 One node for all
+
+A node powers what it touches and nine more by link (the tenth link is the grid's).
+Range is 6 tiles from its centre to the *nearest edge* of the smelter. So one node
+is enough for every print here with one phase or bridge *end* as inlet. Place it
+where it uses a leftover tile; it needn't touch anything. `k8-8x6` has eight smelters
+on one node. Phase ends inside the print need no power, so they need no link.
+
+### 2.9 Plastanium line (`plastanium-feed`)
+
+```
+A A O B B        coal from north at 2, sand from south at 2
+A A T B B        lower T loads, upper T unloads to both sides
+v N T v .        silicon leaves at both v
+```
+
+- **Why.** The unload tile gives to its front and both sides, and a smelter can't put
+  silicon into it. 40/s nominal.
+- **Limits.** The load tile accepts silicon too, so no smelter may touch it. A stack
+  leaves only when it holds 10.
+- **Saves.** Nothing at k = 2: two tiles do what one gate does. Players also tap a
+  moving line with unloaders (*source* allows it on every tile but the load tile). I
+  haven't run that. I also haven't measured a load tile fed from three sides, which
+  might take more than 11/s for 3 items of cost instead of 32.
+
+### 2.10 Bridge over a smelter (`bridge-hop`)
+
+```
+< A A O B B >    coal from west at the lower left b
+b A A b B B N    it hops A, and the right b (the end) gives it to B
+                 and, through O, to A. Sand from north at O.
+```
+
+- **Why.** A linked pair passes over anything. A linked start refuses items from the
+  side it points to, so A can't put silicon in it, though they touch.
+- **Limits.** A smelter on any *other* side of the start does put silicon in. Range
+  4 for a bridge, 12 for a phase conveyor (which then needs power).
+- **Saves.** The way around a smelter, for two tiles and 24 items of cost.
+
+### 2.11 Traps
+
+| Trap | What happens |
+| --- | --- |
+| Router or distributor on a feed, beside a smelter | takes silicon, holds it, jams |
+| Unloader with no item beside a belt, router or bridge start | drains coal and sand out of the print |
+| Three sorters or gates in a row | the third refuses everything |
+| Gate or unset sorter in a feed line, beside a smelter | silicon can go on into the next belt and jam it |
+| Plain belt running beside a smelter | takes its silicon whenever it has a gap |
+| Two smelters behind one unloader at full rate | about 5.5 sand/s in the worst case; 6 are needed |
+| Unlinked phase end fed by a belt | accepts nothing; only a link can fill it |
+
+**Players' sources.** Steam guide
+[3031727399](https://steamcommunity.com/sharedfiles/filedetails/?id=3031727399):
+two instant blocks in a row, bridge ends as containers, sorters with no item,
+unloaders that level. The plastanium guide on mindustryschematics.com: unloaders
+tapping a moving line. I checked each against the source. The Mindustry wiki and
+this repo's docs added nothing.

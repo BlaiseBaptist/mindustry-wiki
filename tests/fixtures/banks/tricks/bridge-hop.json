@@ -1,0 +1,155 @@
+{
+ "name": "trick bridge-hop, k2 7x2",
+ "status": "untested",
+ "print": {
+  "x": 9,
+  "y": 9,
+  "width": 7,
+  "height": 2,
+  "area": 14,
+  "cost": 154,
+  "drawing": [
+   "<AAOBB>",
+   "bAAbBBN"
+  ],
+  "ports": [
+   {
+    "item": "coal",
+    "x": 9,
+    "y": 9,
+    "from": "west",
+    "rate": 3
+   },
+   {
+    "item": "sand",
+    "x": 12,
+    "y": 10,
+    "from": "north",
+    "rate": 6
+   }
+  ]
+ },
+ "tiles": [
+  {
+   "block": "bridge-conveyor",
+   "x": 9,
+   "y": 9,
+   "rot": 0,
+   "to": [
+    12,
+    9
+   ]
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 10,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "bridge-conveyor",
+   "x": 12,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 13,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 15,
+   "y": 9,
+   "rot": 0,
+   "links": [
+    [
+     10,
+     9
+    ]
+   ]
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 9,
+   "y": 10,
+   "rot": 2
+  },
+  {
+   "block": "overflow-gate",
+   "x": 12,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 15,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 8,
+   "y": 9,
+   "rot": 0,
+   "outside": true
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 12,
+   "y": 11,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 8,
+   "y": 10,
+   "rot": 2,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 16,
+   "y": 10,
+   "rot": 0,
+   "outside": true
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 8,
+   "y": 9,
+   "from": "west",
+   "rate": 3
+  },
+  {
+   "item": "sand",
+   "x": 12,
+   "y": 11,
+   "from": "north",
+   "rate": 6
+  }
+ ],
+ "outlets": [
+  {
+   "x": 8,
+   "y": 10,
+   "side": "west"
+  },
+  {
+   "x": 16,
+   "y": 10,
+   "side": "east"
+  }
+ ],
+ "nodes": [
+  [
+   15,
+   9
+  ]
+ ],
+ "want": 3.0
+}
