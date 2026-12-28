@@ -421,10 +421,10 @@ def fit_mates(q: +List<B.Partner>, k: Nat, +n: Nat, +l: Nat, +r: M.Bits(), +j: N
 
 # Bits of one cell, at most.
 def cell_room(+n: Nat, +l: Nat) -> Nat:
-  Nat.add(1500n, Nat.add(Nat.mul(4n, n), Nat.mul(l, 6n+Nat.add(n, l))))
+  Nat.add(Nat.add(Nat.mul(4n, n), Nat.mul(l, 6n+Nat.add(n, l))), 1500n)
 
 def cell_lin() -> Lin:
-  P{P{K{1500n}, P{T{4n, V{0n}}, V{1n}}}, V{2n}}
+  P{P{P{T{4n, V{0n}}, V{1n}}, K{1500n}}, V{2n}}
 
 def cell_env(+n: Nat, +l: Nat, +j: Nat) -> +List<Nat>:
   [n, Nat.mul(l, 6n+Nat.add(n, l)), j]
@@ -3400,8 +3400,8 @@ def AfterOk(+n: Nat, +l: Nat, +room: Nat, a: B.After) -> Data:
     case B.After{s, report}:
       StateOk(n, l, room, s)
 
-def close_ok(+feeds: +List<B.Feed>, p: B.Pour, clock: Nat, fault: Bool, +n: Nat, +l: Nat, -room: Nat,
-  o: PourOk(Ready(n, l, tank(n)), room, p), c: I.covers(clock, 19n)) -> AfterOk(n, l, room, B.close(feeds, p, clock, fault)):
+def close_ok(p: B.Pour, clock: Nat, fault: Bool, +n: Nat, +l: Nat, -room: Nat,
+  o: PourOk(Ready(n, l, tank(n)), room, p), c: I.covers(clock, 19n)) -> AfterOk(n, l, room, B.close(p, clock, fault)):
   match p:
     case B.Pour{levels, coal, sand, w}:
       match w:
@@ -3446,7 +3446,7 @@ def tick_ok(m: B.Plant, s: B.State, +l: Nat, k: PlantOk(m), o: StateOk(blocks_of
           +n = {List.length(&2, B.Part, parts) : Nat}
           +t = {B.tick_of(B.later(clock), warm) : B.Tick}
           +p0 = {B.Pour{Nil{}, 0n, 0n, B.Work{cells, Nil{}, order, 0n, False{}, False{}}} : B.Pour}
-          close_ok(feeds, B.ran(parts, t, B.pour(feeds, parts, t, levels, p0)), B.later(clock), fault, n, l, B.feed_room(feeds),
+          close_ok(B.ran(parts, t, B.pour(feeds, parts, t, levels, p0)), B.later(clock), fault, n, l, B.feed_room(feeds),
             ran_ok(parts, t, B.pour(feeds, parts, t, levels, p0), l, B.feed_room(feeds), ps,
               pour_ok(feeds, parts, t, levels, p0, Ready(n, l, tank(n)), 0n, Rep.le_refl(n), fs, (Unit{}, h))),
             later_ok(clock))
@@ -4341,3 +4341,1837 @@ def decide(+q: Rate.Request, +d: B.Design, +n: Nat) -> B.runs(q, d, n) | (B.runs
 # The same for every job: both timings, every order of the neighbours, every start of the counters.
 def decide_job(+j: B.Job, +q: Rate.Request, +n: Nat) -> B.serves(j, q, n) | (B.serves(j, q, n) -> Empty):
   B.serves_from(j, q, n, job_cycle(j))
+
+# ---- Sorters and gates: three blocks in a row are always enough ----
+
+# acceptItem of the block at `to`.
+def ask(+p: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item) -> Bool:
+  B.accepts(p, parts, cells, to, B.part_at(parts, to), B.cell_at(cells, to), dir, f, item)
+
+# 1 + k steps are enough: a third sorter or gate in a row refuses.
+def Depth(k: Nat, f: B.From) -> Data:
+  match k:
+    case 0n:
+      M.Yes(B.third_of(f))
+    case 1n:
+      M.Yes(B.inst_of(f))
+    case 2n+j:
+      Unit
+
+def deeper(j: Nat, -me: Maybe<&2, Nat>, -kind: B.Valve, f: B.From, d: Depth(1n+j, f)) -> Depth(j, B.onward(me, kind, f)):
+  match j:
+    case 0n:
+      d
+    case 1n:
+      {==}
+    case 2n+i:
+      Unit{}
+
+def refused(third: Bool, -b: Bool, e: M.Yes(third)) -> {(Bool.not(third) && b) == False{} : Bool}:
+  match third:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd({(True{} && b) == False{} : Bool}, M.clash(e))
+
+# The gate's choice.
+def choice(+y: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +near: B.Four, +kind: B.Valve, +set: Maybe<&2, M.Item>,
+  +dir: Game.Rot, +g: B.From, +item: M.Item, +sides: B.Sides) -> B.Pick:
+  B.plan(kind, B.straight(kind, set, item), dir, ask(y, parts, cells, B.pick4(near, dir), dir, g, item),
+    ask(y, parts, cells, B.pick4(near, B.right(dir)), B.right(dir), g, item),
+    ask(y, parts, cells, B.pick4(near, B.left(dir)), B.left(dir), g, item), sides)
+
+def now(+y: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +near: B.Four, +kind: B.Valve, +set: Maybe<&2, M.Item>,
+  +dir: Game.Rot, +g: B.From, +item: M.Item, +sides: B.Sides) -> Bool:
+  B.going(choice(y, parts, cells, near, kind, set, dir, g, item, sides))
+
+# Three equal answers, one equal choice.
+def same_plan(-kind: B.Valve, -ahead: Bool, -dir: Game.Rot, -a: Bool, -b: Bool, -c: Bool, -a2: Bool, -b2: Bool, -c2: Bool, -sides: B.Sides,
+  ea: {a == a2 : Bool}, eb: {b == b2 : Bool}, ec: {c == c2 : Bool}) ->
+    {B.plan(kind, ahead, dir, a, b, c, sides) == B.plan(kind, ahead, dir, a2, b2, c2, sides) : B.Pick}:
+  %ea : {B.plan(kind, ahead, dir, a, b, c, sides) == B.plan(kind, ahead, dir, _, b2, c2, sides) : B.Pick}
+  %eb : {B.plan(kind, ahead, dir, a, b, c, sides) == B.plan(kind, ahead, dir, a, _, c2, sides) : B.Pick}
+  %ec : {B.plan(kind, ahead, dir, a, b, c, sides) == B.plan(kind, ahead, dir, a, b, _, sides) : B.Pick}
+  {==}
+
+def accept_more(k: Nat, +x: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Maybe<&2, Nat>, part: Maybe<&2, B.Part>,
+  cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +item: M.Item, +d: Depth(k, f)) ->
+    {B.accepts(1n+Nat.add(k, x), parts, cells, me, part, cell, dir, f, item) ==
+      B.accepts(1n+k, parts, cells, me, part, cell, dir, f, item) : Bool}:
+  match k:
+    case 0n:
+      match part:
+        case Some{B.Gate{+kind, +set, +near}}:
+          match cell:
+            case Some{B.Flips{+e, +n, +w, +s}}:
+              +g = {B.onward(me, kind, f) : B.From}
+              Equal.trans(Bool, Bool.not(B.third_of(f)) && now(x, parts, cells, near, kind, set, dir, g, item, B.Sides{e, n, w, s}), False{}, Bool.not(B.third_of(f)) && now(0n, parts, cells, near, kind, set, dir, g, item, B.Sides{e, n, w, s}),
+                refused(B.third_of(f), now(x, parts, cells, near, kind, set, dir, g, item, B.Sides{e, n, w, s}), d), Equal.sym(Bool, Bool.not(B.third_of(f)) && now(0n, parts, cells, near, kind, set, dir, g, item, B.Sides{e, n, w, s}), False{}, refused(B.third_of(f), now(0n, parts, cells, near, kind, set, dir, g, item, B.Sides{e, n, w, s}), d)))
+            case None{}:
+              {==}
+            case Some{B.Belt{q0, q1, q2}}:
+              {==}
+            case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+              {==}
+            case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+              {==}
+            case Some{B.Lift{q0, q1, q2}}:
+              {==}
+            case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+              {==}
+            case Some{B.Still{}}:
+              {==}
+        case None{}:
+          {==}
+        case Some{B.Track{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Oven{q0, q1, q2, q3}}:
+          {==}
+        case Some{B.Hub{q0}}:
+          {==}
+        case Some{B.Cross{q0}}:
+          {==}
+        case Some{B.Span{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Lifter{q0, q1, q2}}:
+          {==}
+        case Some{B.Stack{q0, q1, q2}}:
+          {==}
+        case Some{B.Sink{}}:
+          {==}
+        case Some{B.Fixed{}}:
+          {==}
+    case 1n++j:
+      match part:
+        case Some{B.Gate{+kind, +set, +near}}:
+          match cell:
+            case Some{B.Flips{+e, +n, +w, +s}}:
+              +g = {B.onward(me, kind, f) : B.From}
+              +d2 = {deeper(j, me, kind, f, d) : Depth(j, g)}
+              +sides = {B.Sides{e, n, w, s} : B.Sides}
+              Equal.cong(B.Pick, Bool, p => Bool.not(B.third_of(f)) && B.going(p),
+                choice(1n+Nat.add(j, x), parts, cells, near, kind, set, dir, g, item, sides),
+                choice(1n+j, parts, cells, near, kind, set, dir, g, item, sides),
+                same_plan(kind, B.straight(kind, set, item), dir,
+                  ask(1n+Nat.add(j, x), parts, cells, B.pick4(near, dir), dir, g, item),
+                  ask(1n+Nat.add(j, x), parts, cells, B.pick4(near, B.right(dir)), B.right(dir), g, item),
+                  ask(1n+Nat.add(j, x), parts, cells, B.pick4(near, B.left(dir)), B.left(dir), g, item),
+                  ask(1n+j, parts, cells, B.pick4(near, dir), dir, g, item),
+                  ask(1n+j, parts, cells, B.pick4(near, B.right(dir)), B.right(dir), g, item),
+                  ask(1n+j, parts, cells, B.pick4(near, B.left(dir)), B.left(dir), g, item),
+                  sides,
+                  accept_more(j, x, parts, cells, B.pick4(near, dir), B.part_at(parts, B.pick4(near, dir)), B.cell_at(cells, B.pick4(near, dir)), dir, g, item, d2),
+                  accept_more(j, x, parts, cells, B.pick4(near, B.right(dir)), B.part_at(parts, B.pick4(near, B.right(dir))), B.cell_at(cells, B.pick4(near, B.right(dir))), B.right(dir), g, item, d2),
+                  accept_more(j, x, parts, cells, B.pick4(near, B.left(dir)), B.part_at(parts, B.pick4(near, B.left(dir))), B.cell_at(cells, B.pick4(near, B.left(dir))), B.left(dir), g, item, d2)))
+            case None{}:
+              {==}
+            case Some{B.Belt{q0, q1, q2}}:
+              {==}
+            case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+              {==}
+            case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+              {==}
+            case Some{B.Lift{q0, q1, q2}}:
+              {==}
+            case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+              {==}
+            case Some{B.Still{}}:
+              {==}
+        case None{}:
+          {==}
+        case Some{B.Track{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Oven{q0, q1, q2, q3}}:
+          {==}
+        case Some{B.Hub{q0}}:
+          {==}
+        case Some{B.Cross{q0}}:
+          {==}
+        case Some{B.Span{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Lifter{q0, q1, q2}}:
+          {==}
+        case Some{B.Stack{q0, q1, q2}}:
+          {==}
+        case Some{B.Sink{}}:
+          {==}
+        case Some{B.Fixed{}}:
+          {==}
+
+# Three steps are enough for every question: more change nothing.
+def accepts_enough(+x: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item) ->
+    {ask(Nat.add(3n, x), parts, cells, to, dir, f, item) == ask(3n, parts, cells, to, dir, f, item) : Bool}:
+  accept_more(2n, x, parts, cells, to, B.part_at(parts, to), B.cell_at(cells, to), dir, f, item, Unit{})
+
+# ---- A gate's turn does not change what it takes ----
+
+def view(c: B.Cell) -> B.Cell:
+  match c:
+    case B.Flips{a, b, d, e}:
+      B.Flips{False{}, False{}, False{}, False{}}
+    case B.Belt{q0, q1, q2}:
+      B.Belt{q0, q1, q2}
+    case B.Smelt{q0, q1, q2, q3, q4}:
+      B.Smelt{q0, q1, q2, q3, q4}
+    case B.Held{q0, q1, q2, q3, q4, q5, q6}:
+      B.Held{q0, q1, q2, q3, q4, q5, q6}
+    case B.Lanes{q0, q1, q2, q3, q4}:
+      B.Lanes{q0, q1, q2, q3, q4}
+    case B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}:
+      B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}
+    case B.Lift{q0, q1, q2}:
+      B.Lift{q0, q1, q2}
+    case B.Tray{q0, q1, q2, q3, q4, q5}:
+      B.Tray{q0, q1, q2, q3, q4, q5}
+    case B.Still{}:
+      B.Still{}
+
+def view_m(c: Maybe<&2, B.Cell>) -> Maybe<&2, B.Cell>:
+  match c:
+    case None{}:
+      None{}
+    case Some{x}:
+      Some{view(x)}
+
+def blank(cells: +List<B.Cell>) -> +List<B.Cell>:
+  match cells:
+    case Nil{}:
+      Nil{}
+    case Con{c, r}:
+      view(c) <> blank(r)
+
+def blank_get(cells: +List<B.Cell>, i: Nat) -> {view_m(List.get(&2, B.Cell, cells, i)) == List.get(&2, B.Cell, blank(cells), i) : Maybe<&2, B.Cell>}:
+  match cells i:
+    case Nil{} i:
+      {==}
+    case Con{c, r} 0n:
+      {==}
+    case Con{c, r} 1n+j:
+      blank_get(r, j)
+
+def blank_at(+cells: +List<B.Cell>, i: Maybe<&2, Nat>) -> {view_m(B.cell_at(cells, i)) == B.cell_at(blank(cells), i) : Maybe<&2, B.Cell>}:
+  match i:
+    case None{}:
+      {==}
+    case Some{k}:
+      blank_get(cells, k)
+
+def view_or(m: Maybe<&2, B.Cell>) -> B.Cell:
+  match m:
+    case None{}:
+      B.Still{}
+    case Some{x}:
+      view(x)
+
+def some_view(h: B.Cell, old: B.Cell, e: {Some{h} == Some{old} : Maybe<&2, B.Cell>}) -> {view(h) == view(old) : B.Cell}:
+  Equal.cong(Maybe<&2, B.Cell>, B.Cell, m => view_or(m), Some{h}, Some{old}, e)
+
+def blank_set(cells: +List<B.Cell>, i: Nat, +c: B.Cell, +old: B.Cell, +e: {look(cells, i) == Some{old} : Maybe<&2, B.Cell>},
+  +v: {view(c) == view(old) : B.Cell}) -> {blank(put(cells, i, c)) == blank(cells) : +List<B.Cell>}:
+  match cells i:
+    case Nil{} i:
+      {==}
+    case Con{+h, +r} 0n:
+      Equal.cong(B.Cell, +List<B.Cell>, y => y <> blank(r), view(c), view(h),
+        Equal.trans(B.Cell, view(c), view(old), view(h), v,
+          Equal.sym(B.Cell, view(h), view(old), some_view(h, old, e))))
+    case Con{+h, +r} 1n++j:
+      Equal.cong(+List<B.Cell>, +List<B.Cell>, y => view(h) <> y, blank(put(r, j, c)), blank(r), blank_set(r, j, c, old, e, v))
+
+def split_flips(first: Game.Rot, okf: Bool, second: Game.Rot, oks: Bool, at: Game.Rot, x: Bool, y: Bool) ->
+    {B.going(B.split(first, okf, second, oks, at, x)) == B.going(B.split(first, okf, second, oks, at, y)) : Bool}:
+  match okf oks:
+    case True{} True{}:
+      match x y:
+        case False{} False{}:
+          {==}
+        case False{} True{}:
+          {==}
+        case True{} False{}:
+          {==}
+        case True{} True{}:
+          {==}
+    case True{} False{}:
+      {==}
+    case False{} True{}:
+      {==}
+    case False{} False{}:
+      {==}
+
+def front_flips(p: B.Pick, r: B.Pick, ok: Bool, dir: Game.Rot, e: {B.going(p) == B.going(r) : Bool}) ->
+    {B.going(B.or_front(p, ok, dir)) == B.going(B.or_front(r, ok, dir)) : Bool}:
+  match p r ok:
+    case B.Stay{} B.Stay{} ok:
+      {==}
+    case B.Go{a, b} B.Go{c, d} ok:
+      {==}
+    case B.Stay{} B.Go{c, d} True{}:
+      {==}
+    case B.Stay{} B.Go{c, d} False{}:
+      e
+    case B.Go{a, b} B.Stay{} True{}:
+      {==}
+    case B.Go{a, b} B.Stay{} False{}:
+      e
+
+def plan_flips(kind: B.Valve, +ahead: Bool, +dir: Game.Rot, +a: Bool, +b: Bool, +c: Bool, +f: B.Sides, +g: B.Sides) ->
+    {B.going(B.plan(kind, ahead, dir, a, b, c, f)) == B.going(B.plan(kind, ahead, dir, a, b, c, g)) : Bool}:
+  match kind:
+    case B.Over{}:
+      match a:
+        case True{}:
+          {==}
+        case False{}:
+          split_flips(B.left(dir), c, B.right(dir), b, B.back(dir), B.bit(f, B.back(dir)), B.bit(g, B.back(dir)))
+    case B.Under{}:
+      front_flips(B.split(B.left(dir), c, B.right(dir), b, B.back(dir), B.bit(f, B.back(dir))),
+        B.split(B.left(dir), c, B.right(dir), b, B.back(dir), B.bit(g, B.back(dir))), a, dir,
+        split_flips(B.left(dir), c, B.right(dir), b, B.back(dir), B.bit(f, B.back(dir)), B.bit(g, B.back(dir))))
+    case B.Sort{}:
+      match ahead:
+        case True{}:
+          {==}
+        case False{}:
+          split_flips(B.right(dir), b, B.left(dir), c, dir, B.bit(f, dir), B.bit(g, dir))
+    case B.Invert{}:
+      match ahead:
+        case True{}:
+          {==}
+        case False{}:
+          split_flips(B.right(dir), b, B.left(dir), c, dir, B.bit(f, dir), B.bit(g, dir))
+
+def ask_blank(+p: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item,
+  ih: {ask(p, parts, cells, to, dir, f, item) ==
+    B.accepts(p, parts, blank(cells), to, B.part_at(parts, to), view_m(B.cell_at(cells, to)), dir, f, item) : Bool}) ->
+    {ask(p, parts, cells, to, dir, f, item) == ask(p, parts, blank(cells), to, dir, f, item) : Bool}:
+  %blank_at(cells, to) : {ask(p, parts, cells, to, dir, f, item) ==
+    B.accepts(p, parts, blank(cells), to, B.part_at(parts, to), _, dir, f, item) : Bool}
+  ih
+
+def accept_blank(fuel: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +me: Maybe<&2, Nat>, part: Maybe<&2, B.Part>,
+  cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +item: M.Item) ->
+    {B.accepts(fuel, parts, cells, me, part, cell, dir, f, item) ==
+      B.accepts(fuel, parts, blank(cells), me, part, view_m(cell), dir, f, item) : Bool}:
+  match fuel:
+    case 0n:
+      {==}
+    case 1n++p:
+      match part:
+        case Some{B.Gate{+kind, +set, +near}}:
+          match cell:
+            case Some{B.Flips{+e, +n, +w, +s}}:
+              +g = {B.onward(me, kind, f) : B.From}
+              +sides = {B.Sides{e, n, w, s} : B.Sides}
+              +none = {B.Sides{False{}, False{}, False{}, False{}} : B.Sides}
+              +ahead = {B.straight(kind, set, item) : Bool}
+              +bs = {blank(cells) : +List<B.Cell>}
+              Equal.cong(Bool, Bool, y => Bool.not(B.third_of(f)) && y,
+                B.going(choice(p, parts, cells, near, kind, set, dir, g, item, sides)),
+                B.going(choice(p, parts, bs, near, kind, set, dir, g, item, none)),
+                Equal.trans(Bool, B.going(choice(p, parts, cells, near, kind, set, dir, g, item, sides)),
+                  B.going(choice(p, parts, bs, near, kind, set, dir, g, item, sides)),
+                  B.going(choice(p, parts, bs, near, kind, set, dir, g, item, none)),
+                  Equal.cong(B.Pick, Bool, y => B.going(y), choice(p, parts, cells, near, kind, set, dir, g, item, sides),
+                    choice(p, parts, bs, near, kind, set, dir, g, item, sides),
+                    same_plan(kind, ahead, dir,
+                      ask(p, parts, cells, B.pick4(near, dir), dir, g, item),
+                      ask(p, parts, cells, B.pick4(near, B.right(dir)), B.right(dir), g, item),
+                      ask(p, parts, cells, B.pick4(near, B.left(dir)), B.left(dir), g, item),
+                      ask(p, parts, bs, B.pick4(near, dir), dir, g, item),
+                      ask(p, parts, bs, B.pick4(near, B.right(dir)), B.right(dir), g, item),
+                      ask(p, parts, bs, B.pick4(near, B.left(dir)), B.left(dir), g, item),
+                      sides,
+                      ask_blank(p, parts, cells, B.pick4(near, dir), dir, g, item,
+                        accept_blank(p, parts, cells, B.pick4(near, dir), B.part_at(parts, B.pick4(near, dir)), B.cell_at(cells, B.pick4(near, dir)), dir, g, item)),
+                      ask_blank(p, parts, cells, B.pick4(near, B.right(dir)), B.right(dir), g, item,
+                        accept_blank(p, parts, cells, B.pick4(near, B.right(dir)), B.part_at(parts, B.pick4(near, B.right(dir))), B.cell_at(cells, B.pick4(near, B.right(dir))), B.right(dir), g, item)),
+                      ask_blank(p, parts, cells, B.pick4(near, B.left(dir)), B.left(dir), g, item,
+                        accept_blank(p, parts, cells, B.pick4(near, B.left(dir)), B.part_at(parts, B.pick4(near, B.left(dir))), B.cell_at(cells, B.pick4(near, B.left(dir))), B.left(dir), g, item)))),
+                  plan_flips(kind, ahead, dir,
+                    ask(p, parts, bs, B.pick4(near, dir), dir, g, item),
+                    ask(p, parts, bs, B.pick4(near, B.right(dir)), B.right(dir), g, item),
+                    ask(p, parts, bs, B.pick4(near, B.left(dir)), B.left(dir), g, item), sides, none)))
+            case None{}:
+              {==}
+            case Some{B.Belt{q0, q1, q2}}:
+              {==}
+            case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+              {==}
+            case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+              {==}
+            case Some{B.Lift{q0, q1, q2}}:
+              {==}
+            case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+              {==}
+            case Some{B.Still{}}:
+              {==}
+        case None{}:
+          {==}
+        case Some{B.Track{q0, q1, q2, q3, q4}}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{B.Belt{q0, q1, q2}}:
+              {==}
+            case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+              {==}
+            case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+              {==}
+            case Some{B.Flips{q0, q1, q2, q3}}:
+              {==}
+            case Some{B.Lift{q0, q1, q2}}:
+              {==}
+            case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+              {==}
+            case Some{B.Still{}}:
+              {==}
+        case Some{B.Oven{q0, q1, q2, q3}}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{B.Belt{q0, q1, q2}}:
+              {==}
+            case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+              {==}
+            case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+              {==}
+            case Some{B.Flips{q0, q1, q2, q3}}:
+              {==}
+            case Some{B.Lift{q0, q1, q2}}:
+              {==}
+            case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+              {==}
+            case Some{B.Still{}}:
+              {==}
+        case Some{B.Hub{q0}}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{B.Belt{q0, q1, q2}}:
+              {==}
+            case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+              {==}
+            case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+              {==}
+            case Some{B.Flips{q0, q1, q2, q3}}:
+              {==}
+            case Some{B.Lift{q0, q1, q2}}:
+              {==}
+            case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+              {==}
+            case Some{B.Still{}}:
+              {==}
+        case Some{B.Cross{q0}}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{B.Belt{q0, q1, q2}}:
+              {==}
+            case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+              {==}
+            case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+              {==}
+            case Some{B.Flips{q0, q1, q2, q3}}:
+              {==}
+            case Some{B.Lift{q0, q1, q2}}:
+              {==}
+            case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+              {==}
+            case Some{B.Still{}}:
+              {==}
+        case Some{B.Span{q0, q1, q2, q3, q4}}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{B.Belt{q0, q1, q2}}:
+              {==}
+            case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+              {==}
+            case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+              {==}
+            case Some{B.Flips{q0, q1, q2, q3}}:
+              {==}
+            case Some{B.Lift{q0, q1, q2}}:
+              {==}
+            case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+              {==}
+            case Some{B.Still{}}:
+              {==}
+        case Some{B.Lifter{q0, q1, q2}}:
+          {==}
+        case Some{B.Stack{q0, q1, q2}}:
+          match cell:
+            case None{}:
+              {==}
+            case Some{B.Belt{q0, q1, q2}}:
+              {==}
+            case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+              {==}
+            case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+              {==}
+            case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+              {==}
+            case Some{B.Flips{q0, q1, q2, q3}}:
+              {==}
+            case Some{B.Lift{q0, q1, q2}}:
+              {==}
+            case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+              {==}
+            case Some{B.Still{}}:
+              {==}
+        case Some{B.Sink{}}:
+          {==}
+        case Some{B.Fixed{}}:
+          {==}
+
+# ---- What is accepted is handed over without losing it ----
+
+def lost_of(w: B.Work) -> Bool:
+  match w:
+    case B.Work{cells, done, todo, sold, wrong, lost}:
+      lost
+
+def guard_taken(ok: Bool, a: B.Cell, b: B.Cell) -> {B.taken(B.guard(ok, a)) == B.taken(B.guard(ok, b)) : Bool}:
+  match ok:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def cross_tock(+near: B.Four, +seen: Bool, +e: +List<B.Parcel>, +n: +List<B.Parcel>, +w: +List<B.Parcel>, +s: +List<B.Parcel>, dir: Game.Rot, +item: M.Item, +tock: Bool) ->
+    {B.taken(B.cross_take(near, seen, e, n, w, s, dir, item, tock)) == B.taken(B.cross_take(near, seen, e, n, w, s, dir, item, False{})) : Bool}:
+  match dir:
+    case Game.East{}:
+      guard_taken(B.lane_ok(e, B.pick4(near, Game.East{})), B.Lanes{seen, B.add(e, item, B.fresh_age(seen, tock)), n, w, s}, B.Lanes{seen, B.add(e, item, B.fresh_age(seen, False{})), n, w, s})
+    case Game.North{}:
+      guard_taken(B.lane_ok(n, B.pick4(near, Game.North{})), B.Lanes{seen, e, B.add(n, item, B.fresh_age(seen, tock)), w, s}, B.Lanes{seen, e, B.add(n, item, B.fresh_age(seen, False{})), w, s})
+    case Game.West{}:
+      guard_taken(B.lane_ok(w, B.pick4(near, Game.West{})), B.Lanes{seen, e, n, B.add(w, item, B.fresh_age(seen, tock)), s}, B.Lanes{seen, e, n, B.add(w, item, B.fresh_age(seen, False{})), s})
+    case Game.South{}:
+      guard_taken(B.lane_ok(s, B.pick4(near, Game.South{})), B.Lanes{seen, e, n, w, B.add(s, item, B.fresh_age(seen, tock))}, B.Lanes{seen, e, n, w, B.add(s, item, B.fresh_age(seen, False{}))})
+
+def taken_tock(part: Maybe<&2, B.Part>, cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, item: M.Item, tock: Bool) ->
+    {B.taken(B.take(part, cell, dir, f, item, tock)) == B.taken(B.take(part, cell, dir, f, item, False{})) : Bool}:
+  match part:
+    case None{}:
+      {==}
+    case Some{B.Track{q0, q1, q2, q3, q4}}:
+      match cell:
+        case None{}:
+          {==}
+        case Some{B.Belt{q0, q1, q2}}:
+          {==}
+        case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+          {==}
+        case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+          {==}
+        case Some{B.Flips{q0, q1, q2, q3}}:
+          {==}
+        case Some{B.Lift{q0, q1, q2}}:
+          {==}
+        case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+          {==}
+        case Some{B.Still{}}:
+          {==}
+    case Some{B.Oven{q0, q1, q2, q3}}:
+      match cell:
+        case None{}:
+          {==}
+        case Some{B.Belt{q0, q1, q2}}:
+          {==}
+        case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+          {==}
+        case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+          {==}
+        case Some{B.Flips{q0, q1, q2, q3}}:
+          {==}
+        case Some{B.Lift{q0, q1, q2}}:
+          {==}
+        case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+          {==}
+        case Some{B.Still{}}:
+          {==}
+    case Some{B.Hub{q0}}:
+      match cell:
+        case None{}:
+          {==}
+        case Some{B.Belt{q0, q1, q2}}:
+          {==}
+        case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+          {==}
+        case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+          {==}
+        case Some{B.Flips{q0, q1, q2, q3}}:
+          {==}
+        case Some{B.Lift{q0, q1, q2}}:
+          {==}
+        case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+          {==}
+        case Some{B.Still{}}:
+          {==}
+    case Some{B.Cross{+q0}}:
+      match cell:
+        case None{}:
+          {==}
+        case Some{B.Belt{q0, q1, q2}}:
+          {==}
+        case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+          {==}
+        case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+          {==}
+        case Some{B.Flips{q0, q1, q2, q3}}:
+          {==}
+        case Some{B.Lift{q0, q1, q2}}:
+          {==}
+        case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+          {==}
+        case Some{B.Still{}}:
+          {==}
+        case Some{B.Lanes{+seen, +e, +n, +w, +s}}:
+          cross_tock(q0, seen, e, n, w, s, dir, item, tock)
+    case Some{B.Span{q0, q1, q2, q3, q4}}:
+      match cell:
+        case None{}:
+          {==}
+        case Some{B.Belt{q0, q1, q2}}:
+          {==}
+        case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+          {==}
+        case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+          {==}
+        case Some{B.Flips{q0, q1, q2, q3}}:
+          {==}
+        case Some{B.Lift{q0, q1, q2}}:
+          {==}
+        case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+          {==}
+        case Some{B.Still{}}:
+          {==}
+    case Some{B.Gate{q0, q1, q2}}:
+      {==}
+    case Some{B.Lifter{q0, q1, q2}}:
+      {==}
+    case Some{B.Stack{q0, q1, q2}}:
+      match cell:
+        case None{}:
+          {==}
+        case Some{B.Belt{q0, q1, q2}}:
+          {==}
+        case Some{B.Smelt{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}:
+          {==}
+        case Some{B.Lanes{q0, q1, q2, q3, q4}}:
+          {==}
+        case Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}:
+          {==}
+        case Some{B.Flips{q0, q1, q2, q3}}:
+          {==}
+        case Some{B.Lift{q0, q1, q2}}:
+          {==}
+        case Some{B.Tray{q0, q1, q2, q3, q4, q5}}:
+          {==}
+        case Some{B.Still{}}:
+          {==}
+    case Some{B.Sink{}}:
+      {==}
+    case Some{B.Fixed{}}:
+      {==}
+
+def put_lost(-i: Nat, -c: B.Cell, -woke: Bool, w: B.Work) -> {lost_of(B.put(i, c, woke, w)) == lost_of(w) : Bool}:
+  match w:
+    case B.Work{cells, done, todo, sold, wrong, lost}:
+      {==}
+
+def stored_lost(got: Maybe<&2, B.Cell>, -woke: Bool, -i: Nat, w: B.Work, yes: M.Yes(B.taken(got))) ->
+    {lost_of(B.stored(got, woke, Some{i}, w)) == lost_of(w) : Bool}:
+  match got:
+    case None{}:
+      Empty.absurd({lost_of(B.stored(None{}, woke, Some{i}, w)) == lost_of(w) : Bool}, M.clash(yes))
+    case Some{c}:
+      put_lost(i, c, woke, w)
+
+def ship_lost(item: M.Item, w: B.Work) -> {lost_of(B.ship(item, w)) == lost_of(w) : Bool}:
+  match item w:
+    case M.Silicon{} B.Work{cells, done, todo, sold, wrong, lost}:
+      {==}
+    case M.Coal{} B.Work{cells, done, todo, sold, wrong, lost}:
+      {==}
+    case M.Sand{} B.Work{cells, done, todo, sold, wrong, lost}:
+      {==}
+
+def flip_lost(-i: Nat, p: B.Pick, -f: B.Sides, w: B.Work) -> {lost_of(B.flip(Some{i}, p, f, w)) == lost_of(w) : Bool}:
+  match p:
+    case B.Stay{}:
+      {==}
+    case B.Go{turn, None{}}:
+      {==}
+    case B.Go{turn, Some{d}}:
+      put_lost(i, B.toggle(f, d), False{}, w)
+
+def toggle_view(f: B.Sides, d: Game.Rot) -> {view(B.toggle(f, d)) == B.Flips{False{}, False{}, False{}, False{}} : B.Cell}:
+  match f:
+    case B.Sides{e, n, w, s}:
+      match d:
+        case Game.East{}:
+          {==}
+        case Game.North{}:
+          {==}
+        case Game.West{}:
+          {==}
+        case Game.South{}:
+          {==}
+
+def flip_blank(+i: Nat, p: B.Pick, +e: Bool, +n: Bool, +w2: Bool, +s: Bool, w: B.Work,
+  at: {look(B.cells_of(w), i) == Some{B.Flips{e, n, w2, s}} : Maybe<&2, B.Cell>}) ->
+    {blank(B.cells_of(B.flip(Some{i}, p, B.Sides{e, n, w2, s}, w))) == blank(B.cells_of(w)) : +List<B.Cell>}:
+  match p:
+    case B.Stay{}:
+      {==}
+    case B.Go{turn, None{}}:
+      {==}
+    case B.Go{turn, Some{+d}}:
+      match w:
+        case B.Work{cells, done, todo, sold, wrong, lost}:
+          blank_set(cells, i, B.toggle(B.Sides{e, n, w2, s}, d), B.Flips{e, n, w2, s}, at, toggle_view(B.Sides{e, n, w2, s}, d))
+
+# The side a gate chooses takes the item.
+def Chosen(+p: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +near: B.Four, +g: B.From, +item: M.Item, pick: B.Pick) -> Data:
+  match pick:
+    case B.Stay{}:
+      Empty
+    case B.Go{+turn, flip}:
+      M.Yes(ask(p, parts, cells, B.pick4(near, turn), turn, g, item))
+
+def split_chosen(-p: Nat, -parts: +List<B.Part>, -cells: +List<B.Cell>, -near: B.Four, -g: B.From, -item: M.Item, +first: Game.Rot, okf: Bool,
+  +second: Game.Rot, oks: Bool, -at: Game.Rot, flipped: Bool, ef: {ask(p, parts, cells, B.pick4(near, first), first, g, item) == okf : Bool},
+  es: {ask(p, parts, cells, B.pick4(near, second), second, g, item) == oks : Bool}) ->
+    M.Yes(B.going(B.split(first, okf, second, oks, at, flipped))) ->
+      Chosen(p, parts, cells, near, g, item, B.split(first, okf, second, oks, at, flipped)):
+  match okf oks flipped:
+    case True{} True{} False{}:
+      yes => ef
+    case True{} True{} True{}:
+      yes => es
+    case True{} False{} x:
+      yes => ef
+    case False{} True{} x:
+      yes => es
+    case False{} False{} x:
+      yes => M.clash(yes)
+
+def front_chosen(-p: Nat, -parts: +List<B.Part>, -cells: +List<B.Cell>, -near: B.Four, -g: B.From, -item: M.Item, pick: B.Pick, ok: Bool,
+  +dir: Game.Rot, e: {ask(p, parts, cells, B.pick4(near, dir), dir, g, item) == ok : Bool},
+  h: M.Yes(B.going(pick)) -> Chosen(p, parts, cells, near, g, item, pick), yes: M.Yes(B.going(B.or_front(pick, ok, dir)))) ->
+    Chosen(p, parts, cells, near, g, item, B.or_front(pick, ok, dir)):
+  match pick:
+    case B.Stay{}:
+      match ok:
+        case True{}:
+          e
+        case False{}:
+          M.clash(yes)
+    case B.Go{turn, flip}:
+      h({==})
+
+def plan_chosen(-p: Nat, -parts: +List<B.Part>, -cells: +List<B.Cell>, -near: B.Four, -g: B.From, -item: M.Item, kind: B.Valve, ahead: Bool,
+  +dir: Game.Rot, a: Bool, b: Bool, c: Bool, +sides: B.Sides,
+  ea: {ask(p, parts, cells, B.pick4(near, dir), dir, g, item) == a : Bool},
+  eb: {ask(p, parts, cells, B.pick4(near, B.right(dir)), B.right(dir), g, item) == b : Bool},
+  ec: {ask(p, parts, cells, B.pick4(near, B.left(dir)), B.left(dir), g, item) == c : Bool},
+  yes: M.Yes(B.going(B.plan(kind, ahead, dir, a, b, c, sides)))) ->
+    Chosen(p, parts, cells, near, g, item, B.plan(kind, ahead, dir, a, b, c, sides)):
+  match kind:
+    case B.Over{}:
+      match a:
+        case True{}:
+          ea
+        case False{}:
+          split_chosen(p, parts, cells, near, g, item, B.left(dir), c, B.right(dir), b, B.back(dir), B.bit(sides, B.back(dir)), ec, eb, yes)
+    case B.Under{}:
+      +c2 = c
+      +b2 = b
+      front_chosen(p, parts, cells, near, g, item, B.split(B.left(dir), c2, B.right(dir), b2, B.back(dir), B.bit(sides, B.back(dir))), a, dir, ea,
+        split_chosen(p, parts, cells, near, g, item, B.left(dir), c2, B.right(dir), b2, B.back(dir), B.bit(sides, B.back(dir)), ec, eb), yes)
+    case B.Sort{}:
+      match ahead:
+        case True{}:
+          front_chosen(p, parts, cells, near, g, item, B.Stay{}, a, dir, ea, no => M.clash(no), yes)
+        case False{}:
+          split_chosen(p, parts, cells, near, g, item, B.right(dir), b, B.left(dir), c, dir, B.bit(sides, dir), eb, ec, yes)
+    case B.Invert{}:
+      match ahead:
+        case True{}:
+          front_chosen(p, parts, cells, near, g, item, B.Stay{}, a, dir, ea, no => M.clash(no), yes)
+        case False{}:
+          split_chosen(p, parts, cells, near, g, item, B.right(dir), b, B.left(dir), c, dir, B.bit(sides, dir), eb, ec, yes)
+
+def chosen_ask(-p: Nat, -parts: +List<B.Part>, -cells: +List<B.Cell>, -near: B.Four, -g: B.From, -item: M.Item, pick: B.Pick, -dir: Game.Rot,
+  h: Chosen(p, parts, cells, near, g, item, pick)) ->
+    M.Yes(ask(p, parts, cells, B.target(near, pick), B.heading(pick, dir), g, item)):
+  match pick:
+    case B.Stay{}:
+      Empty.absurd(M.Yes(ask(p, parts, cells, None{}, dir, g, item)), h)
+    case B.Go{turn, flip}:
+      h
+
+# The gates' own turns aside, the answers stay the same.
+def ask_same(+p: Nat, +parts: +List<B.Part>, +a: +List<B.Cell>, +b: +List<B.Cell>, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item,
+  e: {blank(b) == blank(a) : +List<B.Cell>}, yes: M.Yes(ask(p, parts, a, to, dir, f, item))) -> M.Yes(ask(p, parts, b, to, dir, f, item)):
+  Equal.trans(Bool, ask(p, parts, b, to, dir, f, item), ask(p, parts, blank(b), to, dir, f, item), True{},
+    ask_blank(p, parts, b, to, dir, f, item, accept_blank(p, parts, b, to, B.part_at(parts, to), B.cell_at(b, to), dir, f, item)),
+    (%Equal.sym(+List<B.Cell>, blank(b), blank(a), e) : {ask(p, parts, _, to, dir, f, item) == True{} : Bool};
+      Equal.trans(Bool, ask(p, parts, blank(a), to, dir, f, item), ask(p, parts, a, to, dir, f, item), True{},
+        Equal.sym(Bool, ask(p, parts, a, to, dir, f, item), ask(p, parts, blank(a), to, dir, f, item),
+          ask_blank(p, parts, a, to, dir, f, item, accept_blank(p, parts, a, to, B.part_at(parts, to), B.cell_at(a, to), dir, f, item))), yes)))
+
+# A gate's turn, then the block it chose.
+def go_on(+p: Nat, +parts: +List<B.Part>, +t: B.Tick, +me: Maybe<&2, Nat>, +near: B.Four, +dir: Game.Rot, +g: B.From, +item: M.Item,
+  +sides: B.Sides, +w: B.Work, +pick: B.Pick) -> B.Work:
+  B.hand(p, parts, t, B.target(near, pick), B.part_at(parts, B.target(near, pick)),
+    B.cell_at(B.cells_of(B.flip(me, pick, sides, w)), B.target(near, pick)), B.heading(pick, dir), g, item, B.flip(me, pick, sides, w))
+
+# More steps change nothing, and nothing is lost.
+def Safely(+k: Nat, +x: Nat, +parts: +List<B.Part>, +t: B.Tick, +me: Maybe<&2, Nat>, +part: Maybe<&2, B.Part>, +cell: Maybe<&2, B.Cell>,
+  +dir: Game.Rot, +f: B.From, +item: M.Item, +w: B.Work) -> Data:
+  M.Both({B.hand(1n+Nat.add(k, x), parts, t, me, part, cell, dir, f, item, w) == B.hand(1n+k, parts, t, me, part, cell, dir, f, item, w) : B.Work},
+    {lost_of(B.hand(1n+k, parts, t, me, part, cell, dir, f, item, w)) == lost_of(w) : Bool})
+
+def take_lost(+part: Maybe<&2, B.Part>, +cell: Maybe<&2, B.Cell>, +dir: Game.Rot, +f: B.From, +item: M.Item, +tock: Bool, -woke: Bool, -i: Nat,
+  w: B.Work, yes: M.Yes(B.taken(B.take(part, cell, dir, f, item, False{})))) ->
+    {lost_of(B.stored(B.take(part, cell, dir, f, item, tock), woke, Some{i}, w)) == lost_of(w) : Bool}:
+  stored_lost(B.take(part, cell, dir, f, item, tock), woke, i, w,
+    Equal.trans(Bool, B.taken(B.take(part, cell, dir, f, item, tock)), B.taken(B.take(part, cell, dir, f, item, False{})), True{},
+      taken_tock(part, cell, dir, f, item, tock), yes))
+
+def gate_done(+j: Nat, +x: Nat, +parts: +List<B.Part>, +t: B.Tick, +i: Nat, +kind: B.Valve, +set: Maybe<&2, M.Item>, +near: B.Four, +dir: Game.Rot, +f: B.From,
+  +item: M.Item, +w: B.Work, +e: Bool, +n: Bool, +w2: Bool, +s: Bool,
+  same: {choice(1n+Nat.add(j, x), parts, B.cells_of(w), near, kind, set, dir, B.onward(Some{i}, kind, f), item, B.Sides{e, n, w2, s}) ==
+    choice(1n+j, parts, B.cells_of(w), near, kind, set, dir, B.onward(Some{i}, kind, f), item, B.Sides{e, n, w2, s}) : B.Pick},
+  ih: M.Both({go_on(1n+Nat.add(j, x), parts, t, Some{i}, near, dir, B.onward(Some{i}, kind, f), item, B.Sides{e, n, w2, s}, w,
+        choice(1n+j, parts, B.cells_of(w), near, kind, set, dir, B.onward(Some{i}, kind, f), item, B.Sides{e, n, w2, s})) ==
+      go_on(1n+j, parts, t, Some{i}, near, dir, B.onward(Some{i}, kind, f), item, B.Sides{e, n, w2, s}, w,
+        choice(1n+j, parts, B.cells_of(w), near, kind, set, dir, B.onward(Some{i}, kind, f), item, B.Sides{e, n, w2, s})) : B.Work},
+    {lost_of(go_on(1n+j, parts, t, Some{i}, near, dir, B.onward(Some{i}, kind, f), item, B.Sides{e, n, w2, s}, w,
+        choice(1n+j, parts, B.cells_of(w), near, kind, set, dir, B.onward(Some{i}, kind, f), item, B.Sides{e, n, w2, s}))) ==
+      lost_of(B.flip(Some{i}, choice(1n+j, parts, B.cells_of(w), near, kind, set, dir, B.onward(Some{i}, kind, f), item, B.Sides{e, n, w2, s}),
+        B.Sides{e, n, w2, s}, w)) : Bool})) ->
+    Safely(1n+j, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Flips{e, n, w2, s}}, dir, f, item, w):
+  (a, b) = ih
+  +g = {B.onward(Some{i}, kind, f) : B.From}
+  +sides = {B.Sides{e, n, w2, s} : B.Sides}
+  +pick = {choice(1n+j, parts, B.cells_of(w), near, kind, set, dir, g, item, sides) : B.Pick}
+  +more = {choice(1n+Nat.add(j, x), parts, B.cells_of(w), near, kind, set, dir, g, item, sides) : B.Pick}
+  ((%Equal.sym(B.Pick, more, pick, same) : {go_on(1n+Nat.add(j, x), parts, t, Some{i}, near, dir, g, item, sides, w, _) ==
+        go_on(1n+j, parts, t, Some{i}, near, dir, g, item, sides, w, pick) : B.Work}; a),
+    Equal.trans(Bool, lost_of(go_on(1n+j, parts, t, Some{i}, near, dir, g, item, sides, w, pick)), lost_of(B.flip(Some{i}, pick, sides, w)),
+      lost_of(w), b, flip_lost(i, pick, sides, w)))
+
+def hand_more(k: Nat, +x: Nat, +parts: +List<B.Part>, +t: B.Tick, +me: Maybe<&2, Nat>, part: Maybe<&2, B.Part>, cell: Maybe<&2, B.Cell>,
+  +dir: Game.Rot, +f: B.From, +item: M.Item, +w: B.Work, +d: Depth(k, f), ep: {B.part_at(parts, me) == part : Maybe<&2, B.Part>},
+  ec: {B.cell_at(B.cells_of(w), me) == cell : Maybe<&2, B.Cell>},
+  yes: M.Yes(B.accepts(1n+k, parts, B.cells_of(w), me, part, cell, dir, f, item))) ->
+    Safely(k, x, parts, t, me, part, cell, dir, f, item, w):
+  match k:
+    case 0n:
+      match me:
+        case None{}:
+          match part:
+            case None{}:
+              Empty.absurd(Safely(0n, x, parts, t, None{}, None{}, cell, dir, f, item, w), M.clash(yes))
+            case Some{B.Track{+q0, +q1, +q2, +q3, +q4}}:
+              Empty.absurd(Safely(0n, x, parts, t, None{}, Some{B.Track{q0, q1, q2, q3, q4}}, cell, dir, f, item, w), not_none(B.Part, B.Track{q0, q1, q2, q3, q4}, ep))
+            case Some{B.Oven{+q0, +q1, +q2, +q3}}:
+              Empty.absurd(Safely(0n, x, parts, t, None{}, Some{B.Oven{q0, q1, q2, q3}}, cell, dir, f, item, w), not_none(B.Part, B.Oven{q0, q1, q2, q3}, ep))
+            case Some{B.Hub{+q0}}:
+              Empty.absurd(Safely(0n, x, parts, t, None{}, Some{B.Hub{q0}}, cell, dir, f, item, w), not_none(B.Part, B.Hub{q0}, ep))
+            case Some{B.Cross{+q0}}:
+              Empty.absurd(Safely(0n, x, parts, t, None{}, Some{B.Cross{q0}}, cell, dir, f, item, w), not_none(B.Part, B.Cross{q0}, ep))
+            case Some{B.Span{+q0, +q1, +q2, +q3, +q4}}:
+              Empty.absurd(Safely(0n, x, parts, t, None{}, Some{B.Span{q0, q1, q2, q3, q4}}, cell, dir, f, item, w), not_none(B.Part, B.Span{q0, q1, q2, q3, q4}, ep))
+            case Some{B.Gate{+q0, +q1, +q2}}:
+              Empty.absurd(Safely(0n, x, parts, t, None{}, Some{B.Gate{q0, q1, q2}}, cell, dir, f, item, w), not_none(B.Part, B.Gate{q0, q1, q2}, ep))
+            case Some{B.Lifter{+q0, +q1, +q2}}:
+              Empty.absurd(Safely(0n, x, parts, t, None{}, Some{B.Lifter{q0, q1, q2}}, cell, dir, f, item, w), not_none(B.Part, B.Lifter{q0, q1, q2}, ep))
+            case Some{B.Stack{+q0, +q1, +q2}}:
+              Empty.absurd(Safely(0n, x, parts, t, None{}, Some{B.Stack{q0, q1, q2}}, cell, dir, f, item, w), not_none(B.Part, B.Stack{q0, q1, q2}, ep))
+            case Some{B.Sink{}}:
+              Empty.absurd(Safely(0n, x, parts, t, None{}, Some{B.Sink{}}, cell, dir, f, item, w), not_none(B.Part, B.Sink{}, ep))
+            case Some{B.Fixed{}}:
+              Empty.absurd(Safely(0n, x, parts, t, None{}, Some{B.Fixed{}}, cell, dir, f, item, w), not_none(B.Part, B.Fixed{}, ep))
+        case Some{+i}:
+          match part:
+            case None{}:
+              Empty.absurd(Safely(0n, x, parts, t, Some{i}, None{}, cell, dir, f, item, w), M.clash(yes))
+            case Some{B.Sink{}}:
+              ({==}, ship_lost(item, w))
+            case Some{B.Track{+q0, +q1, +q2, +q3, +q4}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Track{q0, q1, q2, q3, q4}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Oven{+q0, +q1, +q2, +q3}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Oven{q0, q1, q2, q3}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Hub{+q0}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Hub{q0}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Cross{+q0}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Cross{q0}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Span{+q0, +q1, +q2, +q3, +q4}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Span{q0, q1, q2, q3, q4}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Lifter{+q0, +q1, +q2}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Lifter{q0, q1, q2}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Stack{+q0, +q1, +q2}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Stack{q0, q1, q2}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Fixed{}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Fixed{}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Gate{+kind, +set, +near}}:
+              match cell:
+                case Some{B.Flips{+e, +n, +w2, +s}}:
+                  Empty.absurd(Safely(0n, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Flips{e, n, w2, s}}, dir, f, item, w),
+                    M.clash(Equal.trans(Bool, False{}, Bool.not(B.third_of(f)) && now(0n, parts, B.cells_of(w), near, kind, set, dir, B.onward(Some{i}, kind, f), item, B.Sides{e, n, w2, s}),
+                      True{}, Equal.sym(Bool, Bool.not(B.third_of(f)) && now(0n, parts, B.cells_of(w), near, kind, set, dir, B.onward(Some{i}, kind, f), item, B.Sides{e, n, w2, s}), False{},
+                        refused(B.third_of(f), now(0n, parts, B.cells_of(w), near, kind, set, dir, B.onward(Some{i}, kind, f), item, B.Sides{e, n, w2, s}), d)), yes)))
+                case None{}:
+                  Empty.absurd(Safely(0n, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, None{}, dir, f, item, w), M.clash(yes))
+                case Some{B.Belt{+q0, +q1, +q2}}:
+                  Empty.absurd(Safely(0n, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Belt{q0, q1, q2}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Smelt{+q0, +q1, +q2, +q3, +q4}}:
+                  Empty.absurd(Safely(0n, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Smelt{q0, q1, q2, q3, q4}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}}:
+                  Empty.absurd(Safely(0n, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Lanes{+q0, +q1, +q2, +q3, +q4}}:
+                  Empty.absurd(Safely(0n, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Lanes{q0, q1, q2, q3, q4}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}}:
+                  Empty.absurd(Safely(0n, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Lift{+q0, +q1, +q2}}:
+                  Empty.absurd(Safely(0n, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Lift{q0, q1, q2}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}}:
+                  Empty.absurd(Safely(0n, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Tray{q0, q1, q2, q3, q4, q5}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Still{}}:
+                  Empty.absurd(Safely(0n, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Still{}}, dir, f, item, w), M.clash(yes))
+    case 1n++j:
+      match me:
+        case None{}:
+          match part:
+            case None{}:
+              Empty.absurd(Safely(1n+j, x, parts, t, None{}, None{}, cell, dir, f, item, w), M.clash(yes))
+            case Some{B.Track{+q0, +q1, +q2, +q3, +q4}}:
+              Empty.absurd(Safely(1n+j, x, parts, t, None{}, Some{B.Track{q0, q1, q2, q3, q4}}, cell, dir, f, item, w), not_none(B.Part, B.Track{q0, q1, q2, q3, q4}, ep))
+            case Some{B.Oven{+q0, +q1, +q2, +q3}}:
+              Empty.absurd(Safely(1n+j, x, parts, t, None{}, Some{B.Oven{q0, q1, q2, q3}}, cell, dir, f, item, w), not_none(B.Part, B.Oven{q0, q1, q2, q3}, ep))
+            case Some{B.Hub{+q0}}:
+              Empty.absurd(Safely(1n+j, x, parts, t, None{}, Some{B.Hub{q0}}, cell, dir, f, item, w), not_none(B.Part, B.Hub{q0}, ep))
+            case Some{B.Cross{+q0}}:
+              Empty.absurd(Safely(1n+j, x, parts, t, None{}, Some{B.Cross{q0}}, cell, dir, f, item, w), not_none(B.Part, B.Cross{q0}, ep))
+            case Some{B.Span{+q0, +q1, +q2, +q3, +q4}}:
+              Empty.absurd(Safely(1n+j, x, parts, t, None{}, Some{B.Span{q0, q1, q2, q3, q4}}, cell, dir, f, item, w), not_none(B.Part, B.Span{q0, q1, q2, q3, q4}, ep))
+            case Some{B.Gate{+q0, +q1, +q2}}:
+              Empty.absurd(Safely(1n+j, x, parts, t, None{}, Some{B.Gate{q0, q1, q2}}, cell, dir, f, item, w), not_none(B.Part, B.Gate{q0, q1, q2}, ep))
+            case Some{B.Lifter{+q0, +q1, +q2}}:
+              Empty.absurd(Safely(1n+j, x, parts, t, None{}, Some{B.Lifter{q0, q1, q2}}, cell, dir, f, item, w), not_none(B.Part, B.Lifter{q0, q1, q2}, ep))
+            case Some{B.Stack{+q0, +q1, +q2}}:
+              Empty.absurd(Safely(1n+j, x, parts, t, None{}, Some{B.Stack{q0, q1, q2}}, cell, dir, f, item, w), not_none(B.Part, B.Stack{q0, q1, q2}, ep))
+            case Some{B.Sink{}}:
+              Empty.absurd(Safely(1n+j, x, parts, t, None{}, Some{B.Sink{}}, cell, dir, f, item, w), not_none(B.Part, B.Sink{}, ep))
+            case Some{B.Fixed{}}:
+              Empty.absurd(Safely(1n+j, x, parts, t, None{}, Some{B.Fixed{}}, cell, dir, f, item, w), not_none(B.Part, B.Fixed{}, ep))
+        case Some{+i}:
+          match part:
+            case None{}:
+              Empty.absurd(Safely(1n+j, x, parts, t, Some{i}, None{}, cell, dir, f, item, w), M.clash(yes))
+            case Some{B.Sink{}}:
+              ({==}, ship_lost(item, w))
+            case Some{B.Track{+q0, +q1, +q2, +q3, +q4}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Track{q0, q1, q2, q3, q4}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Oven{+q0, +q1, +q2, +q3}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Oven{q0, q1, q2, q3}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Hub{+q0}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Hub{q0}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Cross{+q0}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Cross{q0}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Span{+q0, +q1, +q2, +q3, +q4}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Span{q0, q1, q2, q3, q4}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Lifter{+q0, +q1, +q2}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Lifter{q0, q1, q2}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Stack{+q0, +q1, +q2}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Stack{q0, q1, q2}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Fixed{}}:
+              +cl = cell
+              ({==}, take_lost(Some{B.Fixed{}}, cl, dir, f, item, B.tock_of(t), B.asleep(cl), i, w, yes))
+            case Some{B.Gate{+kind, +set, +near}}:
+              match cell:
+                case Some{B.Flips{+e, +n, +w2, +s}}:
+                  +cs = {B.cells_of(w) : +List<B.Cell>}
+                  +g = {B.onward(Some{i}, kind, f) : B.From}
+                  +sides = {B.Sides{e, n, w2, s} : B.Sides}
+                  +d2 = {deeper(j, Some{i}, kind, f, d) : Depth(j, g)}
+                  +pick = {choice(1n+j, parts, cs, near, kind, set, dir, g, item, sides) : B.Pick}
+                  +v = {B.flip(Some{i}, pick, sides, w) : B.Work}
+                  +to = {B.target(near, pick) : Maybe<&2, Nat>}
+                  gate_done(j, x, parts, t, i, kind, set, near, dir, f, item, w, e, n, w2, s,
+                    same_plan(kind, B.straight(kind, set, item), dir,
+                      ask(1n+Nat.add(j, x), parts, cs, B.pick4(near, dir), dir, g, item),
+                      ask(1n+Nat.add(j, x), parts, cs, B.pick4(near, B.right(dir)), B.right(dir), g, item),
+                      ask(1n+Nat.add(j, x), parts, cs, B.pick4(near, B.left(dir)), B.left(dir), g, item),
+                      ask(1n+j, parts, cs, B.pick4(near, dir), dir, g, item),
+                      ask(1n+j, parts, cs, B.pick4(near, B.right(dir)), B.right(dir), g, item),
+                      ask(1n+j, parts, cs, B.pick4(near, B.left(dir)), B.left(dir), g, item),
+                      sides,
+                      accept_more(j, x, parts, cs, B.pick4(near, dir), B.part_at(parts, B.pick4(near, dir)), B.cell_at(cs, B.pick4(near, dir)), dir, g, item, d2),
+                      accept_more(j, x, parts, cs, B.pick4(near, B.right(dir)), B.part_at(parts, B.pick4(near, B.right(dir))), B.cell_at(cs, B.pick4(near, B.right(dir))), B.right(dir), g, item, d2),
+                      accept_more(j, x, parts, cs, B.pick4(near, B.left(dir)), B.part_at(parts, B.pick4(near, B.left(dir))), B.cell_at(cs, B.pick4(near, B.left(dir))), B.left(dir), g, item, d2)),
+                    hand_more(j, x, parts, t, to, B.part_at(parts, to), B.cell_at(B.cells_of(v), to), B.heading(pick, dir), g, item, v, d2, {==}, {==},
+                      ask_same(1n+j, parts, cs, B.cells_of(v), to, B.heading(pick, dir), g, item, flip_blank(i, pick, e, n, w2, s, w, ec),
+                        chosen_ask(1n+j, parts, cs, near, g, item, pick, dir,
+                          plan_chosen(1n+j, parts, cs, near, g, item, kind, B.straight(kind, set, item), dir,
+                            ask(1n+j, parts, cs, B.pick4(near, dir), dir, g, item),
+                            ask(1n+j, parts, cs, B.pick4(near, B.right(dir)), B.right(dir), g, item),
+                            ask(1n+j, parts, cs, B.pick4(near, B.left(dir)), B.left(dir), g, item), sides, {==}, {==}, {==},
+                            M.right(Bool.not(B.third_of(f)), B.going(pick), yes))))))
+                case None{}:
+                  Empty.absurd(Safely(1n+j, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, None{}, dir, f, item, w), M.clash(yes))
+                case Some{B.Belt{+q0, +q1, +q2}}:
+                  Empty.absurd(Safely(1n+j, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Belt{q0, q1, q2}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Smelt{+q0, +q1, +q2, +q3, +q4}}:
+                  Empty.absurd(Safely(1n+j, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Smelt{q0, q1, q2, q3, q4}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Held{+q0, +q1, +q2, +q3, +q4, +q5, +q6}}:
+                  Empty.absurd(Safely(1n+j, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Held{q0, q1, q2, q3, q4, q5, q6}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Lanes{+q0, +q1, +q2, +q3, +q4}}:
+                  Empty.absurd(Safely(1n+j, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Lanes{q0, q1, q2, q3, q4}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Stock{+q0, +q1, +q2, +q3, +q4, +q5, +q6, +q7}}:
+                  Empty.absurd(Safely(1n+j, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Stock{q0, q1, q2, q3, q4, q5, q6, q7}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Lift{+q0, +q1, +q2}}:
+                  Empty.absurd(Safely(1n+j, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Lift{q0, q1, q2}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Tray{+q0, +q1, +q2, +q3, +q4, +q5}}:
+                  Empty.absurd(Safely(1n+j, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Tray{q0, q1, q2, q3, q4, q5}}, dir, f, item, w), M.clash(yes))
+                case Some{B.Still{}}:
+                  Empty.absurd(Safely(1n+j, x, parts, t, Some{i}, Some{B.Gate{kind, set, near}}, Some{B.Still{}}, dir, f, item, w), M.clash(yes))
+
+# handleItem after acceptItem: three steps are enough, more change nothing, and the item is not lost.
+def hand_enough(+x: Nat, +parts: +List<B.Part>, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item, +w: B.Work,
+  yes: M.Yes(ask(3n, parts, B.cells_of(w), to, dir, f, item))) ->
+    Safely(2n, x, parts, t, to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, item, w):
+  hand_more(2n, x, parts, t, to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, item, w, Unit{}, {==}, {==}, yes)
+
+# ---- Every place that hands an item over asked first ----
+
+def KeptLost(+lost: Bool, o: Maybe<&2, B.Work>) -> Data:
+  match o:
+    case None{}:
+      Unit
+    case Some{v}:
+      {lost_of(v) == lost : Bool}
+
+def sent_lost(ok: Bool, +parts: +List<B.Part>, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item, +w: B.Work,
+  e: {ask(3n, parts, B.cells_of(w), to, dir, f, item) == ok : Bool}) -> KeptLost(lost_of(w), B.sent(ok, parts, t, to, dir, f, item, w)):
+  match ok:
+    case True{}:
+      M.snd({B.hand(3n, parts, t, to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, item, w) ==
+          B.hand(3n, parts, t, to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, item, w) : B.Work},
+        {lost_of(B.hand(3n, parts, t, to, B.part_at(parts, to), B.cell_at(B.cells_of(w), to), dir, f, item, w)) == lost_of(w) : Bool},
+        hand_enough(0n, parts, t, to, dir, f, item, w, e))
+    case False{}:
+      Unit{}
+
+# Belts, junctions, bridges, feeds and unloaders hand over with give.
+def give_lost(+parts: +List<B.Part>, +t: B.Tick, +to: Maybe<&2, Nat>, +dir: Game.Rot, +f: B.From, +item: M.Item, +w: B.Work) ->
+    KeptLost(lost_of(w), B.give(parts, t, to, dir, f, item, w)):
+  sent_lost(ask(3n, parts, B.cells_of(w), to, dir, f, item), parts, t, to, dir, f, item, w, {==})
+
+# What a search finds takes the item it is found for.
+def Takes(+parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, o: Maybe<&2, B.Found>) -> Data:
+  match o:
+    case None{}:
+      Unit
+    case Some{B.Found{k, +to, +dir, +item}}:
+      M.Yes(ask(3n, parts, cells, Some{to}, dir, f, item))
+
+def Wanted(+parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, way: B.Way, i: Maybe<&2, M.Item>) -> Data:
+  match way:
+    case B.Way{+to, +dir}:
+      match i:
+        case None{}:
+          Unit
+        case Some{+item}:
+          M.Yes(ask(3n, parts, cells, Some{to}, dir, f, item))
+
+def first_wanted(-parts: +List<B.Part>, -cells: +List<B.Cell>, -f: B.From, -to: Nat, -dir: Game.Rot, a: Bool, b: Bool, c: Bool,
+  x: M.Yes(a) -> M.Yes(ask(3n, parts, cells, Some{to}, dir, f, M.Sand{})), y: M.Yes(b) -> M.Yes(ask(3n, parts, cells, Some{to}, dir, f, M.Coal{})),
+  z: M.Yes(c) -> M.Yes(ask(3n, parts, cells, Some{to}, dir, f, M.Silicon{}))) -> Wanted(parts, cells, f, B.Way{to, dir}, B.first3(a, b, c)):
+  match a b c:
+    case True{} b c:
+      x({==})
+    case False{} True{} c:
+      y({==})
+    case False{} False{} True{}:
+      z({==})
+    case False{} False{} False{}:
+      Unit{}
+
+def wants_ok(+parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, o: B.Offer, way: B.Way) -> Wanted(parts, cells, f, way, B.wants(parts, cells, f, o, way)):
+  match o:
+    case B.Offer{+sand, +coal, +silicon, open, skip}:
+      match way:
+        case B.Way{+to, +dir}:
+          +ok = {B.bit(open, dir) && Bool.not(B.skipped(skip, to)) : Bool}
+          first_wanted(parts, cells, f, to, dir,
+            ok && (sand && ask(3n, parts, cells, Some{to}, dir, f, M.Sand{})),
+            ok && (coal && ask(3n, parts, cells, Some{to}, dir, f, M.Coal{})),
+            ok && (silicon && ask(3n, parts, cells, Some{to}, dir, f, M.Silicon{})),
+            e => M.right(sand, ask(3n, parts, cells, Some{to}, dir, f, M.Sand{}), M.right(ok, sand && ask(3n, parts, cells, Some{to}, dir, f, M.Sand{}), e)),
+            e => M.right(coal, ask(3n, parts, cells, Some{to}, dir, f, M.Coal{}), M.right(ok, coal && ask(3n, parts, cells, Some{to}, dir, f, M.Coal{}), e)),
+            e => M.right(silicon, ask(3n, parts, cells, Some{to}, dir, f, M.Silicon{}), M.right(ok, silicon && ask(3n, parts, cells, Some{to}, dir, f, M.Silicon{}), e)))
+
+def due_ok(on: Bool, +parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +o: B.Offer, way: B.Way) -> Wanted(parts, cells, f, way, B.due(on, parts, cells, f, o, way)):
+  match on:
+    case True{}:
+      wants_ok(parts, cells, f, o, way)
+    case False{}:
+      match way:
+        case B.Way{to, dir}:
+          Unit{}
+
+def found_takes(way: B.Way, item: Maybe<&2, M.Item>, -k: Nat, rest: Unit -> Maybe<&2, B.Found>, -parts: +List<B.Part>, -cells: +List<B.Cell>, -f: B.From,
+  x: Wanted(parts, cells, f, way, item), y: @u:Unit -> Takes(parts, cells, f, rest(u))) -> Takes(parts, cells, f, B.found(item, way, k, rest)):
+  match way:
+    case B.Way{to, dir}:
+      match item:
+        case Some{i}:
+          x
+        case None{}:
+          y(Unit{})
+
+def seek_takes(ways: +List<B.Way>, +k: Nat, +turn: Nat, +late: Bool, +parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +o: B.Offer) ->
+    Takes(parts, cells, f, B.seek(ways, k, turn, late, parts, cells, f, o)):
+  match ways:
+    case Nil{}:
+      Unit{}
+    case Con{+way, +rest}:
+      found_takes(way, B.due(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), parts, cells, f, o, way), k,
+        u => B.seek(rest, 1n+k, turn, late, parts, cells, f, o), parts, cells, f,
+        due_ok(Bool.not(Bool.xor(Nat.is_le(turn, k), late)), parts, cells, f, o, way),
+        u => seek_takes(rest, 1n+k, turn, late, parts, cells, f, o))
+
+def early_takes(got: Maybe<&2, B.Found>, ways: +List<B.Way>, +turn: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +o: B.Offer,
+  x: Takes(parts, cells, f, got)) -> Takes(parts, cells, f, B.or_early(got, ways, turn, parts, cells, f, o)):
+  match got:
+    case Some{y}:
+      x
+    case None{}:
+      seek_takes(ways, 0n, turn, False{}, parts, cells, f, o)
+
+def scan_takes(+ways: +List<B.Way>, +turn: Nat, +parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +o: B.Offer) ->
+    Takes(parts, cells, f, B.scan(ways, turn, parts, cells, f, o)):
+  early_takes(B.seek(ways, 0n, turn, True{}, parts, cells, f, o), ways, turn, parts, cells, f, o,
+    seek_takes(ways, 0n, turn, True{}, parts, cells, f, o))
+
+def SentLost(+lost: Bool, o: Maybe<&2, B.Sent>) -> Data:
+  match o:
+    case None{}:
+      Unit
+    case Some{B.Sent{turn, item, v}}:
+      {lost_of(v) == lost : Bool}
+
+def emit_lost(got: Maybe<&2, B.Found>, +parts: +List<B.Part>, +t: B.Tick, +f: B.From, +w: B.Work, x: Takes(parts, B.cells_of(w), f, got)) ->
+    SentLost(lost_of(w), B.emit(got, parts, t, f, w)):
+  match got:
+    case None{}:
+      Unit{}
+    case Some{B.Found{k, +to, +dir, +item}}:
+      sent_lost(True{}, parts, t, Some{to}, dir, f, item, w, x)
+
+# Smelters, plastanium conveyors and bridge ends hand over what scan found.
+def unload_lost(+parts: +List<B.Part>, +t: B.Tick, +me: Nat, +near: +List<B.Way>, +turn: Nat, +o: B.Offer, +w: B.Work) ->
+    SentLost(lost_of(w), B.unload(parts, t, me, near, turn, o, w)):
+  emit_lost(B.scan(near, turn, parts, B.cells_of(w), B.plain(me), o), parts, t, B.plain(me), w,
+    scan_takes(near, turn, parts, B.cells_of(w), B.plain(me), o))
+
+def MovedLost(+lost: Bool, m: B.Moved) -> Data:
+  match m:
+    case B.Moved{c, v}:
+      {lost_of(v) == lost : Bool}
+
+def hub_send_lost(go: Bool, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +item: M.Item, +from: Nat, gate: Bool, +age: Nat, +sand: Nat, +coal: Nat,
+  +silicon: Nat, +k: Nat, +to: Nat, +dir: Game.Rot, +w: B.Work, x: M.Yes(ask(3n, parts, B.cells_of(w), Some{to}, dir, B.plain(me), item))) ->
+    MovedLost(lost_of(w), B.hub_send(go, parts, t, me, item, from, gate, age, sand, coal, silicon, k, to, dir, w)):
+  match go:
+    case True{}:
+      sent_lost(True{}, parts, t, Some{to}, dir, B.plain(me), item, w, x)
+    case False{}:
+      {==}
+
+# A router offers the one item it holds.
+def TakesIt(+parts: +List<B.Part>, +cells: +List<B.Cell>, +f: B.From, +item: M.Item, o: Maybe<&2, B.Found>) -> Data:
+  match o:
+    case None{}:
+      Unit
+    case Some{B.Found{k, +to, +dir, i}}:
+      M.Yes(ask(3n, parts, cells, Some{to}, dir, f, item))
+
+def hub_go_lost(got: Maybe<&2, B.Found>, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +item: M.Item, +from: Nat, gate: Bool, +age: Nat, +sand: Nat,
+  +coal: Nat, +silicon: Nat, +w: B.Work, x: TakesIt(parts, B.cells_of(w), B.plain(me), item, got)) ->
+    MovedLost(lost_of(w), B.hub_go(got, parts, t, me, item, from, gate, age, sand, coal, silicon, w)):
+  match got:
+    case None{}:
+      {==}
+    case Some{B.Found{+k, +to, +dir, i}}:
+      hub_send_lost(Nat.is_le(8n, age) || Bool.not(B.slow(List.get(&2, B.Part, parts, to))), parts, t, me, item, from, gate, age, sand, coal, silicon,
+        k, to, dir, w, x)
+
+# ---- A 1x1 block of a placed design has at most four neighbours ----
+
+def is_dir(m: Maybe<&2, Game.Rot>, d: Game.Rot) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{r}:
+      P.same_rot(r, d)
+
+# The side the tests of touching speak of.
+def On(d: Game.Rot, e: Bool, n: Bool, w: Bool, s: Bool) -> Data:
+  match d:
+    case Game.East{}:
+      M.Yes(e)
+    case Game.North{}:
+      M.Yes(n)
+    case Game.West{}:
+      M.Yes(w)
+    case Game.South{}:
+      M.Yes(s)
+
+def side_on(d: Game.Rot, e: Bool, n: Bool, w: Bool, s: Bool, yes: M.Yes(is_dir(M.toward(e, n, w, s), d))) -> On(d, e, n, w, s):
+  match d e n w s:
+    case Game.East{} True{} True{} True{} True{}:
+      {==}
+    case Game.East{} True{} True{} True{} False{}:
+      {==}
+    case Game.East{} True{} True{} False{} True{}:
+      {==}
+    case Game.East{} True{} True{} False{} False{}:
+      {==}
+    case Game.East{} True{} False{} True{} True{}:
+      {==}
+    case Game.East{} True{} False{} True{} False{}:
+      {==}
+    case Game.East{} True{} False{} False{} True{}:
+      {==}
+    case Game.East{} True{} False{} False{} False{}:
+      {==}
+    case Game.East{} False{} True{} True{} True{}:
+      Empty.absurd(On(Game.East{}, False{}, True{}, True{}, True{}), M.clash(yes))
+    case Game.East{} False{} True{} True{} False{}:
+      Empty.absurd(On(Game.East{}, False{}, True{}, True{}, False{}), M.clash(yes))
+    case Game.East{} False{} True{} False{} True{}:
+      Empty.absurd(On(Game.East{}, False{}, True{}, False{}, True{}), M.clash(yes))
+    case Game.East{} False{} True{} False{} False{}:
+      Empty.absurd(On(Game.East{}, False{}, True{}, False{}, False{}), M.clash(yes))
+    case Game.East{} False{} False{} True{} True{}:
+      Empty.absurd(On(Game.East{}, False{}, False{}, True{}, True{}), M.clash(yes))
+    case Game.East{} False{} False{} True{} False{}:
+      Empty.absurd(On(Game.East{}, False{}, False{}, True{}, False{}), M.clash(yes))
+    case Game.East{} False{} False{} False{} True{}:
+      Empty.absurd(On(Game.East{}, False{}, False{}, False{}, True{}), M.clash(yes))
+    case Game.East{} False{} False{} False{} False{}:
+      Empty.absurd(On(Game.East{}, False{}, False{}, False{}, False{}), M.clash(yes))
+    case Game.North{} True{} True{} True{} True{}:
+      Empty.absurd(On(Game.North{}, True{}, True{}, True{}, True{}), M.clash(yes))
+    case Game.North{} True{} True{} True{} False{}:
+      Empty.absurd(On(Game.North{}, True{}, True{}, True{}, False{}), M.clash(yes))
+    case Game.North{} True{} True{} False{} True{}:
+      Empty.absurd(On(Game.North{}, True{}, True{}, False{}, True{}), M.clash(yes))
+    case Game.North{} True{} True{} False{} False{}:
+      Empty.absurd(On(Game.North{}, True{}, True{}, False{}, False{}), M.clash(yes))
+    case Game.North{} True{} False{} True{} True{}:
+      Empty.absurd(On(Game.North{}, True{}, False{}, True{}, True{}), M.clash(yes))
+    case Game.North{} True{} False{} True{} False{}:
+      Empty.absurd(On(Game.North{}, True{}, False{}, True{}, False{}), M.clash(yes))
+    case Game.North{} True{} False{} False{} True{}:
+      Empty.absurd(On(Game.North{}, True{}, False{}, False{}, True{}), M.clash(yes))
+    case Game.North{} True{} False{} False{} False{}:
+      Empty.absurd(On(Game.North{}, True{}, False{}, False{}, False{}), M.clash(yes))
+    case Game.North{} False{} True{} True{} True{}:
+      {==}
+    case Game.North{} False{} True{} True{} False{}:
+      {==}
+    case Game.North{} False{} True{} False{} True{}:
+      {==}
+    case Game.North{} False{} True{} False{} False{}:
+      {==}
+    case Game.North{} False{} False{} True{} True{}:
+      Empty.absurd(On(Game.North{}, False{}, False{}, True{}, True{}), M.clash(yes))
+    case Game.North{} False{} False{} True{} False{}:
+      Empty.absurd(On(Game.North{}, False{}, False{}, True{}, False{}), M.clash(yes))
+    case Game.North{} False{} False{} False{} True{}:
+      Empty.absurd(On(Game.North{}, False{}, False{}, False{}, True{}), M.clash(yes))
+    case Game.North{} False{} False{} False{} False{}:
+      Empty.absurd(On(Game.North{}, False{}, False{}, False{}, False{}), M.clash(yes))
+    case Game.West{} True{} True{} True{} True{}:
+      Empty.absurd(On(Game.West{}, True{}, True{}, True{}, True{}), M.clash(yes))
+    case Game.West{} True{} True{} True{} False{}:
+      Empty.absurd(On(Game.West{}, True{}, True{}, True{}, False{}), M.clash(yes))
+    case Game.West{} True{} True{} False{} True{}:
+      Empty.absurd(On(Game.West{}, True{}, True{}, False{}, True{}), M.clash(yes))
+    case Game.West{} True{} True{} False{} False{}:
+      Empty.absurd(On(Game.West{}, True{}, True{}, False{}, False{}), M.clash(yes))
+    case Game.West{} True{} False{} True{} True{}:
+      Empty.absurd(On(Game.West{}, True{}, False{}, True{}, True{}), M.clash(yes))
+    case Game.West{} True{} False{} True{} False{}:
+      Empty.absurd(On(Game.West{}, True{}, False{}, True{}, False{}), M.clash(yes))
+    case Game.West{} True{} False{} False{} True{}:
+      Empty.absurd(On(Game.West{}, True{}, False{}, False{}, True{}), M.clash(yes))
+    case Game.West{} True{} False{} False{} False{}:
+      Empty.absurd(On(Game.West{}, True{}, False{}, False{}, False{}), M.clash(yes))
+    case Game.West{} False{} True{} True{} True{}:
+      Empty.absurd(On(Game.West{}, False{}, True{}, True{}, True{}), M.clash(yes))
+    case Game.West{} False{} True{} True{} False{}:
+      Empty.absurd(On(Game.West{}, False{}, True{}, True{}, False{}), M.clash(yes))
+    case Game.West{} False{} True{} False{} True{}:
+      Empty.absurd(On(Game.West{}, False{}, True{}, False{}, True{}), M.clash(yes))
+    case Game.West{} False{} True{} False{} False{}:
+      Empty.absurd(On(Game.West{}, False{}, True{}, False{}, False{}), M.clash(yes))
+    case Game.West{} False{} False{} True{} True{}:
+      {==}
+    case Game.West{} False{} False{} True{} False{}:
+      {==}
+    case Game.West{} False{} False{} False{} True{}:
+      Empty.absurd(On(Game.West{}, False{}, False{}, False{}, True{}), M.clash(yes))
+    case Game.West{} False{} False{} False{} False{}:
+      Empty.absurd(On(Game.West{}, False{}, False{}, False{}, False{}), M.clash(yes))
+    case Game.South{} True{} True{} True{} True{}:
+      Empty.absurd(On(Game.South{}, True{}, True{}, True{}, True{}), M.clash(yes))
+    case Game.South{} True{} True{} True{} False{}:
+      Empty.absurd(On(Game.South{}, True{}, True{}, True{}, False{}), M.clash(yes))
+    case Game.South{} True{} True{} False{} True{}:
+      Empty.absurd(On(Game.South{}, True{}, True{}, False{}, True{}), M.clash(yes))
+    case Game.South{} True{} True{} False{} False{}:
+      Empty.absurd(On(Game.South{}, True{}, True{}, False{}, False{}), M.clash(yes))
+    case Game.South{} True{} False{} True{} True{}:
+      Empty.absurd(On(Game.South{}, True{}, False{}, True{}, True{}), M.clash(yes))
+    case Game.South{} True{} False{} True{} False{}:
+      Empty.absurd(On(Game.South{}, True{}, False{}, True{}, False{}), M.clash(yes))
+    case Game.South{} True{} False{} False{} True{}:
+      Empty.absurd(On(Game.South{}, True{}, False{}, False{}, True{}), M.clash(yes))
+    case Game.South{} True{} False{} False{} False{}:
+      Empty.absurd(On(Game.South{}, True{}, False{}, False{}, False{}), M.clash(yes))
+    case Game.South{} False{} True{} True{} True{}:
+      Empty.absurd(On(Game.South{}, False{}, True{}, True{}, True{}), M.clash(yes))
+    case Game.South{} False{} True{} True{} False{}:
+      Empty.absurd(On(Game.South{}, False{}, True{}, True{}, False{}), M.clash(yes))
+    case Game.South{} False{} True{} False{} True{}:
+      Empty.absurd(On(Game.South{}, False{}, True{}, False{}, True{}), M.clash(yes))
+    case Game.South{} False{} True{} False{} False{}:
+      Empty.absurd(On(Game.South{}, False{}, True{}, False{}, False{}), M.clash(yes))
+    case Game.South{} False{} False{} True{} True{}:
+      Empty.absurd(On(Game.South{}, False{}, False{}, True{}, True{}), M.clash(yes))
+    case Game.South{} False{} False{} True{} False{}:
+      Empty.absurd(On(Game.South{}, False{}, False{}, True{}, False{}), M.clash(yes))
+    case Game.South{} False{} False{} False{} True{}:
+      {==}
+    case Game.South{} False{} False{} False{} False{}:
+      Empty.absurd(On(Game.South{}, False{}, False{}, False{}, False{}), M.clash(yes))
+
+# The interval from q, s long, covers the point x - 1.
+def Reach(+q: Nat, +s: Nat, +x: Nat) -> Data:
+  M.Both(I.covers(1n+q, x), I.covers(x, Nat.add(q, s)))
+
+def reach_ahead(+q: Nat, +s: Nat, +p: Nat, pos: I.covers(1n, s), e: M.Yes(Nat.is_eq(q, Nat.add(p, 1n)))) -> Reach(q, s, 2n+p):
+  %Equal.sym(Nat, q, Nat.add(p, 1n), A.eq_of_is_eq(q, Nat.add(p, 1n), e)) : Reach(_, s, 2n+p)
+  (lin([p, s], P{K{1n}, P{V{0n}, K{1n}}}, P{K{2n}, V{0n}}, {==}),
+    lin1([p, s], K{1n}, V{1n}, P{K{2n}, V{0n}}, P{P{V{0n}, K{1n}}, V{1n}}, {==}, pos))
+
+def reach_behind(+q: Nat, +s: Nat, +p: Nat, pos: I.covers(1n, s), e: M.Yes(Nat.is_eq(Nat.add(q, s), p))) -> Reach(q, s, p):
+  %A.eq_of_is_eq(Nat.add(q, s), p, e) : Reach(q, s, _)
+  (lin1([q, s], K{1n}, V{1n}, P{K{1n}, V{0n}}, P{V{0n}, V{1n}}, {==}, pos), Rep.le_refl(Nat.add(q, s)))
+
+def reach_beside(+q: Nat, +s: Nat, +p: Nat, e: M.Yes(Nat.is_lt(p, Nat.add(q, s)) && Nat.is_lt(q, Nat.add(p, 1n)))) -> Reach(q, s, 1n+p):
+  +both = {e : M.Yes(Nat.is_lt(p, Nat.add(q, s)) && Nat.is_lt(q, Nat.add(p, 1n)))}
+  (lin1([p, q], P{K{1n}, V{1n}}, P{V{0n}, K{1n}}, P{K{1n}, V{1n}}, P{K{1n}, V{0n}}, {==},
+      lt_covers(q, Nat.add(p, 1n), M.right(Nat.is_lt(p, Nat.add(q, s)), Nat.is_lt(q, Nat.add(p, 1n)), both))),
+    lt_covers(p, Nat.add(q, s), M.left(Nat.is_lt(p, Nat.add(q, s)), Nat.is_lt(q, Nat.add(p, 1n)), both)))
+
+# The point beside a 1x1 block at x, y, each coordinate one more.
+def beside_x(d: Game.Rot, x: Nat) -> Nat:
+  match d:
+    case Game.East{}:
+      2n+x
+    case Game.West{}:
+      x
+    case Game.North{}:
+      1n+x
+    case Game.South{}:
+      1n+x
+
+def beside_y(d: Game.Rot, y: Nat) -> Nat:
+  match d:
+    case Game.North{}:
+      2n+y
+    case Game.South{}:
+      y
+    case Game.East{}:
+      1n+y
+    case Game.West{}:
+      1n+y
+
+def Hits(q: B.Tile, +x: Nat, +y: Nat) -> Data:
+  match q:
+    case B.Tile{+b, qx, qy, rot, item, to, links}:
+      M.Both(Reach(qx, B.size(b), x), Reach(qy, B.size(b), y))
+
+def size_pos(b: B.Block) -> I.covers(1n, B.size(b)):
+  match b:
+    case B.Smelter{}:
+      Unit{}
+    case B.Node{}:
+      Unit{}
+    case B.Conveyor{}:
+      Unit{}
+    case B.Titanium{}:
+      Unit{}
+    case B.Armored{}:
+      Unit{}
+    case B.Plastanium{}:
+      Unit{}
+    case B.Junction{}:
+      Unit{}
+    case B.Bridge{}:
+      Unit{}
+    case B.Phase{}:
+      Unit{}
+    case B.Sorter{}:
+      Unit{}
+    case B.Inverted{}:
+      Unit{}
+    case B.Router{}:
+      Unit{}
+    case B.Distributor{}:
+      Unit{}
+    case B.Overflow{}:
+      Unit{}
+    case B.Underflow{}:
+      Unit{}
+    case B.Unloader{}:
+      Unit{}
+    case B.Driver{}:
+      Unit{}
+    case B.Void{}:
+      Unit{}
+
+def oy_of(+py: Nat, +qy: Nat, +s: Nat) -> Bool:
+  Nat.is_lt(py, Nat.add(qy, s)) && Nat.is_lt(qy, Nat.add(py, 1n))
+
+# Whatever touches a 1x1 block on side d covers the point there.
+def touch_hits(d: Game.Rot, +px: Nat, +py: Nat, +b: B.Block, +qx: Nat, +qy: Nat,
+  on: On(d, oy_of(py, qy, B.size(b)) && Nat.is_eq(qx, Nat.add(px, 1n)), oy_of(px, qx, B.size(b)) && Nat.is_eq(qy, Nat.add(py, 1n)),
+    oy_of(py, qy, B.size(b)) && Nat.is_eq(Nat.add(qx, B.size(b)), px), oy_of(px, qx, B.size(b)) && Nat.is_eq(Nat.add(qy, B.size(b)), py))) ->
+    M.Both(Reach(qx, B.size(b), beside_x(d, px)), Reach(qy, B.size(b), beside_y(d, py))):
+  match d:
+    case Game.East{}:
+      +two = {on : M.Yes(oy_of(py, qy, B.size(b)) && Nat.is_eq(qx, Nat.add(px, 1n)))}
+      (reach_ahead(qx, B.size(b), px, size_pos(b), M.right(oy_of(py, qy, B.size(b)), Nat.is_eq(qx, Nat.add(px, 1n)), two)),
+        reach_beside(qy, B.size(b), py, M.left(oy_of(py, qy, B.size(b)), Nat.is_eq(qx, Nat.add(px, 1n)), two)))
+    case Game.North{}:
+      +two = {on : M.Yes(oy_of(px, qx, B.size(b)) && Nat.is_eq(qy, Nat.add(py, 1n)))}
+      (reach_beside(qx, B.size(b), px, M.left(oy_of(px, qx, B.size(b)), Nat.is_eq(qy, Nat.add(py, 1n)), two)),
+        reach_ahead(qy, B.size(b), py, size_pos(b), M.right(oy_of(px, qx, B.size(b)), Nat.is_eq(qy, Nat.add(py, 1n)), two)))
+    case Game.West{}:
+      +two = {on : M.Yes(oy_of(py, qy, B.size(b)) && Nat.is_eq(Nat.add(qx, B.size(b)), px))}
+      (reach_behind(qx, B.size(b), px, size_pos(b), M.right(oy_of(py, qy, B.size(b)), Nat.is_eq(Nat.add(qx, B.size(b)), px), two)),
+        reach_beside(qy, B.size(b), py, M.left(oy_of(py, qy, B.size(b)), Nat.is_eq(Nat.add(qx, B.size(b)), px), two)))
+    case Game.South{}:
+      +two = {on : M.Yes(oy_of(px, qx, B.size(b)) && Nat.is_eq(Nat.add(qy, B.size(b)), py))}
+      (reach_beside(qx, B.size(b), px, M.left(oy_of(px, qx, B.size(b)), Nat.is_eq(Nat.add(qy, B.size(b)), py), two)),
+        reach_behind(qy, B.size(b), py, size_pos(b), M.right(oy_of(px, qx, B.size(b)), Nat.is_eq(Nat.add(qy, B.size(b)), py), two)))
+
+def lt_of(+a: Nat, +b: Nat, x: I.covers(1n+a, b)) -> M.Yes(Nat.is_lt(a, b)):
+  A.lt_of_succ_le(a, b, A.le_of_covers(1n+a, b, x))
+
+def yes_and(a: Bool, -b: Bool, x: M.Yes(a), y: M.Yes(b)) -> M.Yes(a && b):
+  match a:
+    case True{}:
+      y
+    case False{}:
+      x
+
+def meet_axis(+q: Nat, +s: Nat, +r: Nat, +t: Nat, +x: Nat, a: Reach(q, s, x), b: Reach(r, t, x)) ->
+    M.Yes(Nat.is_lt(q, Nat.add(r, t)) && Nat.is_lt(r, Nat.add(q, s))):
+  (a1, a2) = a
+  (b1, b2) = b
+  yes_and(Nat.is_lt(q, Nat.add(r, t)), Nat.is_lt(r, Nat.add(q, s)),
+    lt_of(q, Nat.add(r, t), Rep.le_trans(1n+q, x, Nat.add(r, t), a1, b2)),
+    lt_of(r, Nat.add(q, s), Rep.le_trans(1n+r, x, Nat.add(q, s), b1, a2)))
+
+# Two blocks over one point overlap.
+def both_hit(q: B.Tile, r: B.Tile, +x: Nat, +y: Nat, a: Hits(q, x, y), b: Hits(r, x, y)) -> M.Yes(B.overlap(q, r)):
+  match q r:
+    case B.Tile{+qb, +qx, +qy, qr, qi, qt, ql} B.Tile{+rb, +rx, +ry, rr, ri, rt, rl}:
+      (ax, ay) = a
+      (bx, by) = b
+      yes_and(Nat.is_lt(qx, Nat.add(rx, B.size(rb))) && Nat.is_lt(rx, Nat.add(qx, B.size(qb))),
+        Nat.is_lt(qy, Nat.add(ry, B.size(rb))) && Nat.is_lt(ry, Nat.add(qy, B.size(qb))),
+        meet_axis(qx, B.size(qb), rx, B.size(rb), x, ax, bx), meet_axis(qy, B.size(qb), ry, B.size(rb), y, ay, by))
+
+# An unloader at x, y.
+def lift_at(x: Nat, y: Nat, rot: Game.Rot, item: Maybe<&2, M.Item>, to: Maybe<&2, Game.Link>, links: +List<Game.Link>) -> B.Tile:
+  B.Tile{B.Unloader{}, x, y, rot, item, to, links}
+
+def hits_of(+x: Nat, +y: Nat, -rot: Game.Rot, -item: Maybe<&2, M.Item>, -to: Maybe<&2, Game.Link>, -links: +List<Game.Link>, q: B.Tile, +d: Game.Rot,
+  yes: M.Yes(is_dir(B.touching(lift_at(x, y, rot, item, to, links), q), d))) -> Hits(q, beside_x(d, x), beside_y(d, y)):
+  match q:
+    case B.Tile{+b, +qx, +qy, qr, qi, qt, ql}:
+      touch_hits(d, x, y, b, qx, qy, side_on(d, oy_of(y, qy, B.size(b)) && Nat.is_eq(qx, Nat.add(x, 1n)),
+        oy_of(x, qx, B.size(b)) && Nat.is_eq(qy, Nat.add(y, 1n)), oy_of(y, qy, B.size(b)) && Nat.is_eq(Nat.add(qx, B.size(b)), x),
+        oy_of(x, qx, B.size(b)) && Nat.is_eq(Nat.add(qy, B.size(b)), y), yes))
+
+# How many of qs touch p on side d.
+def tally(qs: +List<B.Tile>, +p: B.Tile, +d: Game.Rot) -> Nat:
+  match qs:
+    case Nil{}:
+      0n
+    case Con{q, r}:
+      Nat.add(M.ones(is_dir(B.touching(p, q), d)), tally(r, p, d))
+
+def not_yes(a: Bool, e: M.Yes(a) -> Empty) -> {a == False{} : Bool}:
+  match a:
+    case True{}:
+      Empty.absurd({True{} == False{} : Bool}, e({==}))
+    case False{}:
+      {==}
+
+def not_both(a: Bool, x: M.Yes(Bool.not(a)), y: M.Yes(a)) -> Empty:
+  match a:
+    case True{}:
+      M.clash(x)
+    case False{}:
+      M.clash(y)
+
+# Nothing apart from q, which is on side d, is on side d.
+def none_else(rs: +List<B.Tile>, +q: B.Tile, +x: Nat, +y: Nat, +rot: Game.Rot, +item: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +links: +List<Game.Link>,
+  +d: Game.Rot, +h: Hits(q, beside_x(d, x), beside_y(d, y)), +far: M.Yes(B.clear_of(rs, q))) ->
+    {tally(rs, lift_at(x, y, rot, item, to, links), d) == 0n : Nat}:
+  match rs:
+    case Nil{}:
+      {==}
+    case Con{+r, +rest}:
+      +p = {lift_at(x, y, rot, item, to, links) : B.Tile}
+      %Equal.sym(Bool, is_dir(B.touching(p, r), d), False{}, not_yes(is_dir(B.touching(p, r), d),
+          yes => not_both(B.overlap(q, r), M.left(Bool.not(B.overlap(q, r)), B.clear_of(rest, q), far),
+            both_hit(q, r, beside_x(d, x), beside_y(d, y), h, hits_of(x, y, rot, item, to, links, r, d, yes))))) :
+        {Nat.add(M.ones(_), tally(rest, p, d)) == 0n : Nat}
+      none_else(rest, q, x, y, rot, item, to, links, d, h, M.right(Bool.not(B.overlap(q, r)), B.clear_of(rest, q), far))
+
+def one_more(on: Bool, -n: Nat, z: M.Yes(on) -> {n == 0n : Nat}, le: I.covers(n, 1n)) -> I.covers(Nat.add(M.ones(on), n), 1n):
+  match on:
+    case True{}:
+      %Equal.sym(Nat, n, 0n, z({==})) : I.covers(1n+_, 1n)
+      Unit{}
+    case False{}:
+      le
+
+def side_one(qs: +List<B.Tile>, +x: Nat, +y: Nat, +rot: Game.Rot, +item: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +links: +List<Game.Link>,
+  +d: Game.Rot, +ok: M.Yes(B.apart(qs))) -> I.covers(tally(qs, lift_at(x, y, rot, item, to, links), d), 1n):
+  match qs:
+    case Nil{}:
+      Unit{}
+    case Con{+q, +rest}:
+      +p = {lift_at(x, y, rot, item, to, links) : B.Tile}
+      one_more(is_dir(B.touching(p, q), d), tally(rest, p, d),
+        yes => none_else(rest, q, x, y, rot, item, to, links, d, hits_of(x, y, rot, item, to, links, q, d, yes),
+          M.left(B.clear_of(rest, q), B.apart(rest), ok)),
+        side_one(rest, x, y, rot, item, to, links, d, M.right(B.clear_of(rest, q), B.apart(rest), ok)))
+
+def four_sum(+qs: +List<B.Tile>, +p: B.Tile) -> Nat:
+  Nat.add(tally(qs, p, Game.East{}), Nat.add(tally(qs, p, Game.North{}), Nat.add(tally(qs, p, Game.West{}), tally(qs, p, Game.South{}))))
+
+def way_sum(m: Maybe<&2, Game.Rot>, -k: Nat, +ws: +List<B.Way>, +e: Nat, +n: Nat, +w: Nat, +s: Nat,
+  x: I.covers(ways(ws), Nat.add(e, Nat.add(n, Nat.add(w, s))))) ->
+    I.covers(ways(B.way_if(m, k, ws)), Nat.add(Nat.add(M.ones(is_dir(m, Game.East{})), e), Nat.add(Nat.add(M.ones(is_dir(m, Game.North{})), n),
+      Nat.add(Nat.add(M.ones(is_dir(m, Game.West{})), w), Nat.add(M.ones(is_dir(m, Game.South{})), s))))):
+  match m:
+    case None{}:
+      x
+    case Some{Game.East{}}:
+      lin1([ways(ws), e, n, w, s], V{0n}, P{V{1n}, P{V{2n}, P{V{3n}, V{4n}}}}, P{K{1n}, V{0n}},
+        P{P{K{1n}, V{1n}}, P{V{2n}, P{V{3n}, V{4n}}}}, {==}, x)
+    case Some{Game.North{}}:
+      lin1([ways(ws), e, n, w, s], V{0n}, P{V{1n}, P{V{2n}, P{V{3n}, V{4n}}}}, P{K{1n}, V{0n}},
+        P{V{1n}, P{P{K{1n}, V{2n}}, P{V{3n}, V{4n}}}}, {==}, x)
+    case Some{Game.West{}}:
+      lin1([ways(ws), e, n, w, s], V{0n}, P{V{1n}, P{V{2n}, P{V{3n}, V{4n}}}}, P{K{1n}, V{0n}},
+        P{V{1n}, P{V{2n}, P{P{K{1n}, V{3n}}, V{4n}}}}, {==}, x)
+    case Some{Game.South{}}:
+      lin1([ways(ws), e, n, w, s], V{0n}, P{V{1n}, P{V{2n}, P{V{3n}, V{4n}}}}, P{K{1n}, V{0n}},
+        P{V{1n}, P{V{2n}, P{V{3n}, P{K{1n}, V{4n}}}}}, {==}, x)
+
+def near_sum(qs: +List<B.Tile>, +k: Nat, +p: B.Tile) -> I.covers(ways(B.near(qs, k, p)), four_sum(qs, p)):
+  match qs:
+    case Nil{}:
+      Unit{}
+    case Con{+q, +rest}:
+      way_sum(B.touching(p, q), k, B.near(rest, 1n+k, p), tally(rest, p, Game.East{}), tally(rest, p, Game.North{}), tally(rest, p, Game.West{}),
+        tally(rest, p, Game.South{}), near_sum(rest, 1n+k, p))
+
+def four_near(+qs: +List<B.Tile>, +x: Nat, +y: Nat, +rot: Game.Rot, +item: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +links: +List<Game.Link>,
+  +ok: M.Yes(B.apart(qs))) -> I.covers(ways(B.near(qs, 0n, lift_at(x, y, rot, item, to, links))), 4n):
+  +p = {lift_at(x, y, rot, item, to, links) : B.Tile}
+  Rep.le_trans(ways(B.near(qs, 0n, p)), four_sum(qs, p), 4n, near_sum(qs, 0n, p),
+    I.combine(tally(qs, p, Game.East{}), 1n, Nat.add(tally(qs, p, Game.North{}), Nat.add(tally(qs, p, Game.West{}), tally(qs, p, Game.South{}))), 3n,
+      side_one(qs, x, y, rot, item, to, links, Game.East{}, ok),
+      I.combine(tally(qs, p, Game.North{}), 1n, Nat.add(tally(qs, p, Game.West{}), tally(qs, p, Game.South{})), 2n,
+        side_one(qs, x, y, rot, item, to, links, Game.North{}, ok),
+        I.combine(tally(qs, p, Game.West{}), 1n, tally(qs, p, Game.South{}), 1n,
+          side_one(qs, x, y, rot, item, to, links, Game.West{}, ok), side_one(qs, x, y, rot, item, to, links, Game.South{}, ok)))))
+
+def snug_four(t: B.Tile, +places: +List<B.Tile>, ok: M.Yes(B.apart(places))) -> Snug(B.block_of(t), 4n, ways(B.near(places, 0n, t))):
+  match t:
+    case B.Tile{b, +x, +y, +rot, +item, +to, +links}:
+      match b:
+        case B.Smelter{}:
+          Unit{}
+        case B.Node{}:
+          Unit{}
+        case B.Conveyor{}:
+          Unit{}
+        case B.Titanium{}:
+          Unit{}
+        case B.Armored{}:
+          Unit{}
+        case B.Plastanium{}:
+          Unit{}
+        case B.Junction{}:
+          Unit{}
+        case B.Bridge{}:
+          Unit{}
+        case B.Phase{}:
+          Unit{}
+        case B.Sorter{}:
+          Unit{}
+        case B.Inverted{}:
+          Unit{}
+        case B.Router{}:
+          Unit{}
+        case B.Distributor{}:
+          Unit{}
+        case B.Overflow{}:
+          Unit{}
+        case B.Underflow{}:
+          Unit{}
+        case B.Unloader{}:
+          four_near(places, x, y, rot, item, to, links, ok)
+        case B.Driver{}:
+          Unit{}
+        case B.Void{}:
+          Unit{}
+
+def tight_four(ps: +List<B.Tile>, +places: +List<B.Tile>, +ok: M.Yes(B.apart(places))) -> Tight(4n, ps, places):
+  match ps:
+    case Nil{}:
+      Unit{}
+    case Con{+t, rest}:
+      (snug_four(t, places, ok), tight_four(rest, places, ok))
+
+def tight_apart(s: B.Site, ok: M.Yes(B.apart(B.places_of(s)))) -> TightSite(4n, s):
+  match s:
+    case B.Site{+places, feeds, nodes, own}:
+      tight_four(places, places, ok)
+
+# ---- The room of Blocks is enough ----
+
+def mul_split(j: Nat, +a: Nat, +b: Nat, +c: Nat, +le: I.covers(Nat.add(a, b), c)) -> I.covers(Nat.add(Nat.mul(j, a), Nat.mul(j, b)), Nat.mul(j, c)):
+  match j:
+    case 0n:
+      Unit{}
+    case 1n++i:
+      lin1([a, b, c, Nat.mul(i, a), Nat.mul(i, b), Nat.mul(i, c)], P{P{V{0n}, V{1n}}, P{V{3n}, V{4n}}}, P{V{2n}, V{5n}},
+        P{P{V{0n}, V{3n}}, P{V{1n}, V{4n}}}, P{V{2n}, V{5n}}, {==},
+        I.combine(Nat.add(a, b), c, Nat.add(Nat.mul(i, a), Nat.mul(i, b)), Nat.mul(i, c), le, mul_split(i, a, b, c, le)))
+
+# What a block may take in Blocks.room.
+def share(+n: Nat) -> Nat:
+  Nat.add(4096n, Nat.mul(32n, n))
+
+def Ample(+n: Nat, +l: Nat) -> Data:
+  I.covers(Nat.add(Nat.add(cell_room(n, l), n), 2n), share(n))
+
+# All of the room but the first 4096.
+def tail_room(+n: Nat, +c: Nat, +feed: Nat) -> Nat:
+  Nat.add(Nat.add(Nat.mul(32n, n), c), feed)
+
+def need_any(+n: Nat, +a: Nat, +b: Nat, +c: Nat, x: I.covers(Nat.add(Nat.add(a, b), 2n), c)) ->
+    I.covers(Nat.add(Nat.mul(n, 1n+a), Nat.mul(n, 1n+b)), Nat.mul(n, c)):
+  mul_split(n, 1n+a, 1n+b, c,
+    lin1([a, b, c], P{P{V{0n}, V{1n}}, K{2n}}, V{2n}, P{P{K{1n}, V{0n}}, P{K{1n}, V{1n}}}, V{2n}, {==}, x))
+
+def need_sum(+a: Nat, +b: Nat, +c: Nat, +feed: Nat, +n: Nat, x: I.covers(Nat.add(a, b), c)) ->
+    I.covers(Nat.add(a, Nat.add(b, Nat.add(feed, 25n))), Nat.add(4096n, tail_room(n, c, feed))):
+  lin1([a, b, c, feed, n], P{V{0n}, V{1n}}, V{2n}, P{V{0n}, P{V{1n}, P{V{3n}, K{25n}}}},
+    P{K{4096n}, P{P{T{32n, V{4n}}, V{2n}}, V{3n}}}, {==}, x)
+
+def need_room(+n: Nat, +l: Nat, +feed: Nat, x: Ample(n, l)) ->
+    I.covers(Nat.add(Nat.mul(n, 1n+cell_room(n, l)), Nat.add(Nat.mul(n, 1n+n), Nat.add(feed, 25n))), Nat.add(4096n, tail_room(n, Nat.mul(n, share(n)), feed))):
+  need_sum(Nat.mul(n, 1n+cell_room(n, l)), Nat.mul(n, 1n+n), Nat.mul(n, share(n)), feed, n, need_any(n, cell_room(n, l), n, share(n), x))
+
+def roomy_four(+n: Nat) -> Ample(n, 4n):
+  lin([n], P{P{P{P{T{4n, V{0n}}, T{4n, P{K{6n}, P{V{0n}, K{4n}}}}}, K{1500n}}, V{0n}}, K{2n}},
+    P{K{4096n}, T{32n, V{0n}}}, {==})
+
+def scale(k: Nat, +a: Nat, +b: Nat, +x: I.covers(a, b)) -> I.covers(Nat.mul(k, a), Nat.mul(k, b)):
+  match k:
+    case 0n:
+      Unit{}
+    case 1n++j:
+      I.combine(a, b, Nat.mul(j, a), Nat.mul(j, b), x, scale(j, a, b, x))
+
+# Up to 40 blocks have room however they lie.
+def roomy_small(+n: Nat, le: I.covers(n, 40n)) -> Ample(n, n):
+  +le2 = {le : I.covers(n, 40n)}
+  lin1([n, Nat.mul(n, 6n+Nat.add(n, n))], P{V{1n}, T{13n, V{0n}}}, P{T{40n, P{K{6n}, P{V{0n}, K{40n}}}}, T{13n, K{40n}}},
+    P{P{P{P{T{4n, V{0n}}, V{1n}}, K{1500n}}, V{0n}}, K{2n}},
+    P{K{4096n}, T{32n, V{0n}}}, {==},
+    I.combine(Nat.mul(n, 6n+Nat.add(n, n)), Nat.mul(40n, 6n+Nat.add(n, 40n)), Nat.mul(13n, n), 520n,
+      Rep.le_trans(Nat.mul(n, 6n+Nat.add(n, n)), Nat.mul(40n, 6n+Nat.add(n, n)), Nat.mul(40n, 6n+Nat.add(n, 40n)),
+        mul_grow(n, 40n, 6n+Nat.add(n, n), le2),
+        lin1([n], T{40n, V{0n}}, T{40n, K{40n}}, T{40n, P{K{6n}, P{V{0n}, V{0n}}}},
+          T{40n, P{K{6n}, P{V{0n}, K{40n}}}}, {==},
+          scale(40n, n, 40n, le2))),
+      scale(13n, n, 40n, le2)))
+
+def spare_tail(+parts: +List<B.Part>, +feeds: +List<B.Feed>, +z: Nat,
+  x: I.covers(z, tail_room(List.length(&2, B.Part, parts), Nat.mul(List.length(&2, B.Part, parts), share(List.length(&2, B.Part, parts))), B.feed_room(feeds)))) -> I.covers(Nat.add(4096n, z), B.spare(B.Plant{parts, feeds})):
+  x
+
+def fits_spare(+m: B.Plant, +s: B.State, x: I.covers(M.blen(B.state_bits(s)), B.spare(m))) -> M.Yes(B.fits(B.Live{m, s})):
+  A.le_of_covers(M.blen(B.state_bits(s)), B.room(m),
+    Rep.le_trans(M.blen(B.state_bits(s)), B.spare(m), B.room(m), x,
+      lin([B.spare(m)], V{0n}, P{K{6n}, V{0n}}, {==})))
+
+def need_total(+n: Nat, +l: Nat, +feed: Nat, +b: Nat, h: I.covers(b, need(n, l, feed)), r: Ample(n, l)) ->
+    I.covers(b, Nat.add(4096n, tail_room(n, Nat.mul(n, share(n)), feed))):
+  Rep.le_trans(b, Nat.add(Nat.mul(n, 1n+cell_room(n, l)), Nat.add(Nat.mul(n, 1n+n), Nat.add(feed, 25n))),
+    Nat.add(4096n, tail_room(n, Nat.mul(n, share(n)), feed)), h, need_room(n, l, feed, r))
+
+def spare_full(+parts: +List<B.Part>, +feeds: +List<B.Feed>) ->
+    I.covers(Nat.add(4096n, tail_room(List.length(&2, B.Part, parts), Nat.mul(List.length(&2, B.Part, parts), share(List.length(&2, B.Part, parts))), B.feed_room(feeds))),
+      B.spare(B.Plant{parts, feeds})):
+  spare_tail(parts, feeds, tail_room(List.length(&2, B.Part, parts), Nat.mul(List.length(&2, B.Part, parts), share(List.length(&2, B.Part, parts))), B.feed_room(feeds)),
+    Rep.le_refl(tail_room(List.length(&2, B.Part, parts), Nat.mul(List.length(&2, B.Part, parts), share(List.length(&2, B.Part, parts))), B.feed_room(feeds))))
+
+def spare_kept(+parts: +List<B.Part>, +feeds: +List<B.Feed>, +l: Nat, +b: Nat, h: I.covers(b, need(List.length(&2, B.Part, parts), l, B.feed_room(feeds))),
+  r: Ample(List.length(&2, B.Part, parts), l)) -> I.covers(b, B.spare(B.Plant{parts, feeds})):
+  Rep.le_trans(b,
+    Nat.add(4096n, tail_room(List.length(&2, B.Part, parts), Nat.mul(List.length(&2, B.Part, parts), share(List.length(&2, B.Part, parts))), B.feed_room(feeds))),
+    B.spare(B.Plant{parts, feeds}), need_total(List.length(&2, B.Part, parts), l, B.feed_room(feeds), b, h, r), spare_full(parts, feeds))
+
+def fits_kept(x: B.Live, +l: Nat, +n: Nat, o: Kept(l, x), e: {n == blocks_of(B.live_plant(x)) : Nat}, r: Ample(n, l)) -> M.Yes(B.fits(x)):
+  match x:
+    case B.Live{m, +s}:
+      match m:
+        case B.Plant{+parts, +feeds}:
+          (k, h) = o
+          fits_spare(B.Plant{parts, feeds}, s,
+            spare_kept(parts, feeds, l, M.blen(B.state_bits(s)), fit_state(s, List.length(&2, B.Part, parts), l, B.feed_room(feeds), h),
+              (%e : Ample(_, l); r)))
+
+def blocks_step(+x: B.Live) -> {blocks_of(B.live_plant(x)) == blocks_of(B.live_plant(B.step(x))) : Nat}:
+  Equal.cong(B.Plant, Nat, m => blocks_of(m), B.live_plant(x), B.live_plant(B.step(x)),
+    Equal.sym(B.Plant, B.live_plant(B.step(x)), B.live_plant(x), B.step_plant(x)))
+
+def calm_kept(k: Nat, +x: B.Live, +l: Nat, +n: Nat, +o: Kept(l, x), +e: {n == blocks_of(B.live_plant(x)) : Nat}, +r: Ample(n, l)) ->
+    M.Yes(B.calm(k, x)):
+  match k:
+    case 0n:
+      fits_kept(x, l, n, o, e, r)
+    case 1n+p:
+      yes_and(B.fits(x), B.calm(p, B.step(x)), fits_kept(x, l, n, o, e, r), calm_kept(p, B.step(x), l, n, step_ok(x, l, o),
+        Equal.trans(Nat, n, blocks_of(B.live_plant(x)), blocks_of(B.live_plant(B.step(x))), e, blocks_step(x)), r))
+
+# A placed design never outgrows the room of Blocks, under both timings and every luck.
+def calm_placed(+n: Nat, +j: B.Job, ok: M.Yes(B.placed(B.design_of(j)))) -> M.Yes(B.calm(n, B.init(j))):
+  calm_kept(n, B.init(j), 4n, blocks_of(B.live_plant(B.init(j))),
+    init_ok(j, 4n, tight_apart(B.site(B.design_of(j)),
+      M.right(B.all_modelled(B.tiles_of(B.design_of(j))), B.apart(B.places_of(B.site(B.design_of(j)))), ok))), {==},
+    roomy_four(blocks_of(B.live_plant(B.init(j)))))
+
+def plant_size(s: B.Site, timing: M.Timing, luck: B.Luck) -> {blocks_of(B.plant_of(s, timing, luck)) == size_of(s) : Nat}:
+  match s:
+    case B.Site{+places, feeds, +nodes, +own}:
+      match luck:
+        case B.Luck{+orders, used}:
+          all_len(places, timing, nodes, own, orders)
+
+def blocks_wide(+j: B.Job) -> {blocks_of(B.live_plant(B.init(j))) == wide(j) : Nat}:
+  match j:
+    case B.Job{+d, +timing, +luck}:
+      plant_size(B.site(d), timing, luck)
+
+# Nor does any other with at most 40 blocks in its site.
+def calm_small(+n: Nat, +j: B.Job, le: I.covers(wide(j), 40n)) -> M.Yes(B.calm(n, B.init(j))):
+  calm_kept(n, B.init(j), wide(j), wide(j), init_ok(j, wide(j), tight_site(B.site(B.design_of(j)))),
+    Equal.sym(Nat, blocks_of(B.live_plant(B.init(j))), wide(j), blocks_wide(j)), roomy_small(wide(j), le))
+
+# So decide_all's third answer never comes for a design that can be placed.
+def never_wild(+d: B.Design, +ok: M.Yes(B.placed(d))) -> B.Wild(d) -> Empty:
+  wild => wild(+n => calm_placed(n, B.job(d), ok))
