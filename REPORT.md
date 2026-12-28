@@ -1,4 +1,10 @@
-INTERIM (searches for smaller boxes still running). Task: item distribution tricks,
+INTERIM.
+
+**k = 10 is withdrawn for now.** `sim2 drift` shows that the 10x6 = 60 print keeps losing
+about 0.1 % for ever (exact supply and coal x3). It passed two-hour runs and the real
+game, which are too short to show it. A replacement is being searched.
+
+ Task: item distribution tricks,
 branch claude/bend-tricks.
 
 ## Delivered

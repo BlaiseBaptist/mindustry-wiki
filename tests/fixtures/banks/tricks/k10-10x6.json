@@ -1,6 +1,6 @@
 {
  "name": "k10 10x6",
- "status": "untested",
+ "status": "fails P8: pauses keep coming back at exact supply and at coal x3 (sim2 drift, 1e9 ticks); full rate in shorter runs",
  "print": {
   "x": 9,
   "y": 9,
