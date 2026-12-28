@@ -5,7 +5,6 @@ A shared phase end may pass 60 items/s (it dumps once a tick and several links c
 Outlets have no row of their own here, so sharing one with an inlet changes nothing.
 
 k is what the print makes: k times 1.5 silicon/s, by k or more smelters (NEED.md says why every row still holds).
-  --spare       with --table: at least one smelter more than k, so some run slower or not at all
 
 Builds the linear program behind the area bound for the new block list, solves it (needs scipy)
 and writes a certificate for check.py. BOUND.md explains every row.
@@ -66,9 +65,10 @@ row('heads', 'eM + icM + isM + ibM + vM + uM + mM + wO + wB + ILc + ILs + IVc + 
 row('head-L', 'hL >= E'); row('head-V', 'hV >= Vf + Vo'); row('head-M', 'hM + hL >= Mr'); row('inlet-L', 'hL >= ILc + ILs + ILb'); row('inlet-V', 'hV >= IVc + IVs + IVb')
 row('into-D', 'eD + icD + isD + ibD + vD + uD + mD + IDc + IDs + IDb >= aO + aB')
 row('inlet-D', 'aO + aB >= IDc + IDs + IDb')
+# in-DB: an unset unloader can bring ore and silicon through one side (explore/slope/AUDIT.md of claude/bend-slope)
 # clusters of splitters (sorters, gates, routers, junctions, distributors)
 row('sides-DO', '2 DO + 2 yO >= oO + aO + wO'); row('count-DO', 'DO >= yO'); row('in-DO', 'aO >= yO')
-row('sides-DB', '2 DB + 2 yB >= tB + aB + bB + nB'); row('count-DB', 'DB >= yB'); row('in-DB', 'aB >= yB'); row('out-DB', 'bB >= yB')
+row('sides-DB', '2 DB + 2 yB >= tB + aB + bB + nB'); row('count-DB', 'DB >= yB'); row('in-DB', 'aB + nB >= yB'); row('out-DB', 'bB >= yB')
 row('ore-DB', 'tB >= oB'); row('silicon-DB', 'tB >= gB'); row('w-DB', 'bB >= wB')
 row('sides-DS', '2 DS + yS >= gS + qS'); row('count-DS', 'DS >= yS')
 row('sides-X', '2 X >= gX + nX')
@@ -101,8 +101,7 @@ def solve(rows, names, k, whole=False):
     A = np.array([[float(r[1].get(v, 0)) for v in names] for r in rows]); b = np.array([-float(r[2]) for r in rows])
     c = np.array([float(COST.get(v, 0)) for v in names]); lo = np.zeros(len(names)); hi = np.full(len(names), np.inf); lo[0] = hi[0] = k
     if whole:
-        free = '|g.$' if '--spare' in sys.argv else ''
-        flow = np.array([0 if re.match(r'[cs](E|I|Ib|V|O|B|M|U)$|f' + free, v) else 1 for v in names])
+        flow = np.array([0 if re.match(r'[cs](E|I|Ib|V|O|B|M|U)$|f', v) else 1 for v in names])
         return milp(c, constraints=LinearConstraint(A, b, np.inf), bounds=Bounds(lo, hi), integrality=flow)
     return linprog(c, A_ub=-A, b_ub=-b, bounds=list(zip(lo, hi)), method='highs-ds')
 
@@ -127,7 +126,7 @@ def main(arg):
     rows, names = program(drop)
     if '--table' in arg:
         for k in range(1, int(arg[arg.index('--table') + 1]) + 1):
-            s = solve(rows, names, k, True); a = round(s.fun) + 4 * ('--spare' in arg); assert s.status == 0, s.message
+            s = solve(rows, names, k, True); a = round(s.fun); assert s.status == 0, s.message
             fits = lambda w, h: (w // 2) * (h // 2) >= k
             box = next(n for n in range(a, 9 * k + 9) if any(n % w == 0 and fits(w, n // w) for w in range(2, n + 1)))
             print(f'k={k}: at least {a} tiles, smallest box that can hold them {box}', flush=True)

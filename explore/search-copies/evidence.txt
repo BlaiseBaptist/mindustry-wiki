@@ -1,6 +1,7 @@
-# git blob (first 12 digits) | accepted, sampled or rejected | why
+# git blob (first 12 digits) | accepted, unconfirmed, sampled or rejected | why | serves rates above this (default: 1.5 (k - 1))
 # accepted: sim2 drift, 10^10 ticks, every neighbour order and counter start, five supplies, direct and by belt. The later rule R1
 # (every supply up to a full inlet) is tested apart, see results/supply-range.txt.
+# unconfirmed: counts only with --unconfirmed.
 # sampled: full speed in the real game or in random orders only. A file that isn't listed is not used.
 e9508518d8e2 | accepted | k=1, drift run here
 c5cba1c758ca | accepted | k=2, drift run here and on bend-blocks
@@ -18,3 +19,16 @@ d6da6624a3c7 | accepted | k=7, drift on bend-blocks
 8deffa167b73 | sampled | k=9, game, 1000 random orders a supply
 6da1e7c8f7f0 | sampled | k=9, game, 4000 random orders a supply, every order at exact supply
 d94f0bb27e33 | sampled | k=10, game
+27ea0186a56e | unconfirmed | up to 7.95/s, bend-small; sim2 in every order with Nominal timing (results/rates.txt), Float in samples; drift and the game to come
+8712666c1ae1 | accepted | k=2, cost 127 (bend-search-cheap); drift at the 30 settings of results/supply-range.txt run here
+a01558462a70 | accepted | k=3, cost 185 (bend-search-cheap); the same
+224461554bff | accepted | k=4, cost 277 (bend-search-cheap); the same
+ed70495007dc | sampled | k=5, cost 440 (bend-tricks)
+a671b52aa9f0 | sampled | k=6, cost 502 (bend-tricks)
+5270be8d7311 | sampled | k=8, cost 802 (bend-tricks)
+0f4da2df40c2 | sampled | k=9, cost 868 (bend-tricks)
+6076ce465434 | unconfirmed | k=40, 20x12 (bend-search-plane); a few orders in results/rates.txt, no drift, no game | 45
+2049dffa033a | unconfirmed | k=80, 20x24 (bend-search-plane), not run here
+24d6773066b0 | unconfirmed | k=480, 120x24 (bend-search-plane), not run here
+ac066b14022d | rejected | k=16, 12x8 (bend-search-mid16, interim): 19.9/s of 22.55/s at exact supply here, 3 random orders
+61c97088e6d7 | rejected | k=19, 20x6 (bend-search-mid16, interim): short in 14 of 14 orders by that report; sim2 refuses its outside here

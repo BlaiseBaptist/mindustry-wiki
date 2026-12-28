@@ -1,0 +1,7 @@
+above | up to (silicon/s) | smelters needed | without: copies x tiles, score | with the unconfirmed prints
+7.5 | 7.95 | 6 | 1 x 35, 35, certain | 1 x 32, 32, certain
+15 | 15.9 | 11 | 2 x 35, 84, open | 2 x 32, 76.8, open
+45 | 48 | 32 | 4 x 45, 311.04, open | 1 x 240, 240, open
+48 | 54 | 36 | 4 x 50, 345.6, open | 1 x 240, 240, open
+54 | 60 | 40 | 4 x 60, 414.72, open | 1 x 240, 240, open
+another number of copies: w = 45-60

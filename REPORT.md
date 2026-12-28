@@ -1,59 +1,50 @@
 INTERIM - search-copies: which number of copies wins (branch claude/bend-search-copies, folder explore/search-copies)
-Score c * A(k) * 1.2^(c-1) for c equal prints, c k >= K. A(k) and L(k) are for a print that makes k x 1.5 silicon/s for ever, with ANY number of
-smelters, so a print for k+1 also serves k; "a print of k" below means this. `./rebuild.sh` reads all branches again and rebuilds everything.
-## Answer (with rules R1 to R4)
-- **K = 1 to 9: one print of k = K wins, whatever the open areas turn out to be.** Best known scores 8 12 18 24 28 35 40 45 50, K = 10: 60.
-  K = 10 stays with one print unless a print of 24 tiles makes 7.5 silicon/s. A(9) = 50, 52 or 54 changes no winner; only scores such as K = 17, 18 (120, 124.8, 129.6).
-- **K = 11 to 2942: open, and one number decides each.** Today two or more copies win from K = 11, only because no print with k > 10 is known.
-  One print for K takes over with at most (tiles), and is certain to stay with at most (tiles):
+Score c * area * 1.2^(c-1) for c equal prints that each serve w/c silicon/s for ever; w is the request, K = ceil(w/1.5). A(w) is the least
+known area that serves w, read from a table of (tiles, rates served, cost). `./rebuild.sh` reads all branches again. Spans below are "above - up to" of w.
+## Answer
+- **w up to 15 (K = 1 to 10): one print wins at every rate, whatever the open areas turn out to be.**
 
-  | K | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 24 | 30 | 40 |
-  |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-  | wins today with | 67 | 84 | 84 | 96 | 96 | 108 | 108 | 120 | 120 | 144 | 144 | 194 | 259 | 414 |
-  | certain with | 57 | 67 | 67 | 81 | 81 | 91 | 91 | 100 | 100 | 110 | 110 | 134 | 172 | 225 |
-  | limit L(K) | 46 | 52 | 56 | 62 | 66 | 72 | 76 | 80 | 84 | 90 | 94 | 112 | 140 | 186 |
+  | w | 0-1.5 | -3 | -4.5 | -6 | -7.5 | -7.95 | -9 | -10.5 | -12 | -13.5 | -15 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|
+  | A(w), cost | 8, 66 | 12, 127 | 18, 185 | 24, 277 | 28, 440 | 35, 502 (**32, 497** unconfirmed) | 35, 502 | 40, 667 | 45, 802 | 50, 868 | 60, 999 |
+  | no print has fewer than | 8 | 12 | 18 | 22 | 28 | 32 | 32 | 36 | 42 | 44 | 46 |
 
-- **K >= 2943: if a single print can serve K, it wins** (its area is at most 16384). Above the largest k that fits, copies are forced.
-- **For every K >= 2** (paper proof, COPIES.md): one print of at most 5.56488 K - 2.1636 tiles beats any number of copies, also of different sizes.
-  Prints of 5.5 tiles a smelter would end the question. A 6-tile strip would win at every K from 11 to 2730, but be certain only for K = 11, 13 and 15;
-  the rest needs a limit of 5 tiles a smelter instead of 4.64.
-- **Why copies can win at all:** only P10/R4 (one inlet can't be doubled) and the 128 x 128 border.
-## What rule R2 (one block, two ports) changed
-- 4k + 4 and the edge count rested on three port tiles; every exhaustive search so far (bend-sat2, bend-fable-floor, bend-blocks) and FloorSmall.bend too. None is used now.
-- The LP limit has no outlet tile, but separate coal and sand inlets. With shared ones: 4.6374 k - 0.9015 (bound/shared.cert, exact check) instead of
-  4.6722 k - 1.2724; if a shared block carries 30/s at most, 4.6604 k - 1.2461. For k <= 40 its whole-number version (floating point, no certificate).
-- L(k) for k = 1 to 8: 6 10 16 20 24 28 34 38, before 8 12 18 24 28 34 40 42. Certain K: 1-9, before 1-10. No single score is proved least now, before 1-5 and 7.
-  If the searches are redone with shared ports and L(5) >= 25 holds, K = 10 is certain again.
-## Does every limit mean k x 1.5 silicon/s, not k smelters?
-- **Used, yes:** the LP limit and plain counting. Every row holds when more than k smelters share the work or idle (bound/NEED.md, paper). In whole numbers
-  a print with a spare smelter needs 4 tiles or more above one without, for every k <= 40 (floating point), so no number and no certain case changes.
-- **Not used (R2 already took them out), and only for exactly k smelters:** bend-sat2, and the 136 candidates of bend-blocks. By the same program a spare smelter
-  could only matter in 16x2 and 8x4 for k = 6 and 19x2 for k = 7. If those fall away, the old L(6), L(7) = 34, 40 become 32, 38: K = 1 to 10 stay certain
-  under the old port reading, but the score 40 for K = 7 is no longer proved least. FloorSmall.bend asks for k running smelters among any others.
+- **The 8x4 (32 tiles, up to 7.95/s, not yet confirmed) changes scores, not copies:** w = 7.5-7.95 one copy, 32 for 35, then the least possible; w = 15-15.9
+  two copies, 76.8 for 84. Three copies of it (22.5-23.85) score 138.24, more than 2 x 45 = 108. Nothing else changes (results/unconfirmed.txt).
+- **w = 15 to 4443: open, one number decides each.** Among confirmed prints two or more copies win, only because none serves more than 15/s:
+
+  | w | 15-16.5 | 16.5-18 | 18-19.5 | 19.5-21 | 21-22.5 | 22.5-24 | 24-25.5 | 25.5-27 | 27-28.5 | 28.5-30 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | wins now | 2x35 = 84 | 2x35 = 84 | 2x40 = 96 | 2x40 = 96 | 2x45 = 108 | 2x45 = 108 | 2x50 = 120 | 2x50 = 120 | 2x60 = 144 | 2x60 = 144 |
+  | one print wins with at most | 84 | 84 | 96 | 96 | 108 | 108 | 120 | 120 | 144 | 144 |
+  | certain with at most | 76 | 76 | 86 | 86 | 100 | 100 | 105 | 105 | 110 | 110 |
+  | no print has fewer than | 50 | 56 | 60 | 66 | 70 | 74 | 78 | 82 | 88 | 92 |
+
+- **Unconfirmed prints of bend-search-plane** (6 tiles a smelter: 240 for 60/s, 480 for 120/s, 2880 for 720/s): one print then wins for w = 45-60 (240 for
+  311 to 415) and 118.5-120, 2 x 240 for 90-118.5. The first served every rate I tried from 57.05 to 60 (3 orders); below 57.05 only a short test.
+- **w above 4443 (K >= 2963): if a single print can serve w, it wins.** Above 5334/s no print can; copies are forced.
+- **For every w** (paper proof, COPIES.md): one print of at most 5.419 K + 0.17 or 4.8 K + 0.486 w - 0.89 tiles beats any number of copies, also of different
+  sizes. No rounding term is needed: the shares, each rounded up to smelters, add up to at least K.
+  5.4 tiles a smelter would end the question; 6 is certain only up to w = 25.5. That needs a limit of 5 tiles a smelter; 4.61 is known.
+## Limits: at which rates they hold
+- **All limits in use hold for every rate above 1.5 (K-1).** Up to K = 8: bend-sat2's static filter. K = 9: 44 by touch alone (bend-search-lim9). Above: 4K + ceil(4K/9)
+  + ceil((K+1)/14), no rates in it (bend-slope), and the LP limit, taken at the start of the step; both rounded up to a real box.
+- **Extra smelters:** by bend-slope's law a print with a smelter that never works needs at least the tiles listed for each K <= 8, so they don't break bend-sat2's result.
+- **Left out:** full speed only: 8x4, 17x2 (K = 6), 36-38 (K = 7), 42-44 (K = 8), 48 (K = 9), 52 (K = 10). Sampled only: 11x2 for K = 4, rate 0; with it 24 is least.
+- **Correction:** the LP limit I used (4.6374 a smelter) had a false row, found by bend-slope. Now 4.6074 (bound/shared.cert). Shared ports (R2) are allowed for everywhere.
 ## What kind of claim
-- **Proved on paper, not in Bend:** the theorem above and its corollaries, given area >= 4.6374 k - 0.9015 (argued from the source, by bend-window2 and my change).
-- **Exhaustively computed, exact integers:** the winner for every K to 3533, given table.txt (limits rounded up to real boxes); certainty over all values L(k) <= B(k) <= A(k).
-- **Tested:** `cargo test --release`, 5 tests pass: a separately written brute force agrees on 6,000 random tables (all c, k and all open values), on the
-  real table to K = 40, on different sizes, and on every box for the limits.
-- **Rule R1, tested at these rates** (30 settings: 1.01, 1.02, 1.05, 1.1 and full, both items or one, direct and by belt; results/supply-range.txt): drift passes for
-  k = 1, 2 (6x2, 4x3), 3 (both 6x3), 4 (6x4), 5 (7x4), no order open. k = 6, 7: 100 random orders each, all at full speed. k = 8, 9 (all three), 10: full output, but
-  many orders pause, 60 orders over 12,000 s never short; whether the pauses end is not settled. I stopped drift on the k = 9 prints: no setting done in 35 minutes.
-- **Failed:** joining two halves behind shared inlets, which would settle all large K.
-## Largest print, forced copies
-- By area no print makes more than 3533 x 1.5 silicon/s. If every port needs a face of the box for itself: 1782 at 11 silicon/s a face, 2720 at 40/s. 6 tiles a smelter end at 2730.
-- For K above the largest M at least ceil(K/M) copies are needed. The least number wins if its prints have about 5.56 tiles a smelter or fewer, by the same proof.
-## Differences between the rules given and the files (3ae7401)
-1. Objective.bend and LAWS.bend state this score, tie rule and total cost exactly. Best, Scores, Search and Silicon's comment (model/) keep
-   the old order: least TOTAL area, then cost, no 1.2 (no_worse with 4 arguments, not 6). I did not run Bend.
-2. All of them have one print and a count: copies are EQUAL. Different sizes can't be stated there.
-3. model/Whole.bend agrees with my theorem, but has no constant, assumes `floor` for every k, and its first half uses 6 tiles a smelter (old blocks only).
-   With f = 4 it needs 4.8 tiles a smelter, which no print has. My version needs 5.56 K - 2.16.
-4. Service and Runs ask only for the total silicon, as the thread now confirms. Runs splits the supply equally over the copies,
-   and uses Nominal timing. Under Float a smelter makes 1.4999995/s, so K = ceil(s/1.5) is right only at the nominal rate. Best.bend answers s = 0 with a conveyor.
-## RULE QUESTIONS (I worked under the first reading of each)
-1. **May a deployment hold spare smelters (c k > K)?** Yes: K = 11 scores 84 (2 x 6). No: 544.9 (11 x 1), and every prime K > 10 gets one-smelter prints.
-2. **s not a multiple of 1.5, or spare smelters: the supply then can't run every smelter at full speed.** Settled: only the silicon counts. A copy must then share a
-   short supply. The ten prints do: 145 runs in sim2 (just over k-1 smelters' supply, five orders each) made 0.9999 or more of it (sampled).
-3. **May copies differ in size, scored on total area?** No here. Yes changes only K >= 11: K = 11 as 9 + 2 scores 74.4 instead of 84, K = 13 as 8 + 5 87.6
-   instead of 96 (results/mixed.txt). One print then needs a little less; the theorem and K <= 9 stay (K = 9 not if A(9) = 54).
-4. **How fast can one edge tile give silicon away, and may two ports share a face?** It decides the largest print (1782, 2720 or up to 3533), so where copies are forced.
+- **Proved on paper, not in Bend:** the theorem, given bend-slope's law (Bend, but "enough smelters can work" is open there) and the LP rows (argued from the source).
+- **Exhaustively computed, exact integers:** winners and certainty for every real w up to 5334, given table.txt and that a print serves all rates between those tested.
+- **Tested:** `cargo test --release`: a separate brute force agrees on 3,000 random tables (all copies, all values of open areas, 58,000 requests) and on the real table.
+- **Rates, sim2, Nominal, 32 supplies each** (new tool `rates`, results/rates.txt): just above the step, in the middle, at the top. Every order: K = 1 to 5 and the 8x4 at
+  7.55, 7.75, 7.95 and 8: all served exactly. Sampled orders: K = 6 and 7 served; K = 8, 9 and 10 running.
+- **Drift (Float, full request, 30 supplies), every order:** K = 1 to 5, also the new cheap prints for K = 2, 3, 4 (K = 5: cost 442; the 440 one is half done). K = 6 to 10 sampled. The 8x4 has no drift run or game run.
+- **Failed:** 12x8 for K = 16 (19.9 of 22.55/s) and 20x6 for K = 19 of bend-search-mid16. Joining two halves behind shared inlets: no construction.
+## Differences between the rules and the files
+1. Objective and LAWS state this score. Best, Scores, Search and Silicon's comment (model/) keep the old order (total area, no 1.2) as I read them at 3ae7401.
+2. One print and a count: copies are EQUAL there; different sizes can't be stated. Whole.bend has no constant.
+3. **sim2 is not the law for an unlinked phase end fed at 11/s or less:** `--via direct` puts a belt there, which it never accepts; Blocks.bend always uses an outside
+   phase conveyor. The cost-277 print for K = 4 seems to stop below 5.5/s for that reason only; by belt it serves every rate tried.
+## RULE QUESTIONS
+1. **May copies differ in size, scored on total area?** No here. Yes changes much of w above 15: 15-16.5 as 50 + 12 scores 74.4 for 84 (results/mixed.txt). The theorem holds for both.
+2. **How fast can an edge tile give silicon away, and may ports share a face?** It moves the largest print between 1782 and 3556 smelters.

@@ -1,5 +1,5 @@
-//! Exact comparison of deployments. c equal prints of k smelters and A(k) tiles score
-//! c * A(k) * 1.2^(c-1); fewer copies win a tie, then the lower total cost. No floating point.
+//! Exact comparison of deployments. c equal prints of a tiles score
+//! c * a * 1.2^(c-1); fewer copies win a tie, then the lower total cost. No floating point.
 pub mod limit;
 pub mod table;
 pub mod decide;
@@ -80,6 +80,12 @@ impl Powers {
             v
         };
         Powers { five: row(5), six: row(6) }
+    }
+
+    /// Copies from 0 to len() - 1 can be compared.
+    #[allow(clippy::len_without_is_empty)]
+    pub fn len(&self) -> usize {
+        self.five.len()
     }
 
     /// Compares tiles * 1.2^(copies-1) for two deployments, `tiles` being the TOTAL of all copies.

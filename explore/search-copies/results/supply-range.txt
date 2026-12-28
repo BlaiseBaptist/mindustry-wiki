@@ -1,422 +1,528 @@
 # supply-range.sh: 30 settings a print. drift = every order for ever; sample = 100 random orders, 600 s.
 # 'paused' and 'short' in the samples include the start; 12,000 s runs (60 orders, k = 8, 9, 10) had no short one.
-4x2 direct --supply 1.01: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more 
-4x2 direct --supply 1.02: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more 
-4x2 direct --supply 1.05: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more 
-4x2 direct --supply 1.1: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more 
-4x2 direct --coal 1.01: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 704642760 ticks or more 
-4x2 direct --coal 1.02: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 704642760 ticks or more 
-4x2 direct --coal 1.05: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 704642760 ticks or more 
-4x2 direct --coal 1.1: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 704642760 ticks or more 
-4x2 direct --sand 1.01: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1711275120 ticks or more 
-4x2 direct --sand 1.02: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1711275120 ticks or more 
-4x2 direct --sand 1.05: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1711275120 ticks or more 
-4x2 direct --sand 1.1: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1711275120 ticks or more 
-4x2 direct --coal 7.333 --sand 3.667: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more 
-4x2 direct --coal 7.333: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 704642760 ticks or more 
-4x2 direct --sand 3.667: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1711275120 ticks or more 
-4x2 belt --supply 1.01: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more 
-4x2 belt --supply 1.02: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more 
-4x2 belt --supply 1.05: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more 
-4x2 belt --supply 1.1: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more 
-4x2 belt --coal 1.01: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 908765520 ticks or more 
-4x2 belt --coal 1.02: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 908765520 ticks or more 
-4x2 belt --coal 1.05: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 908765520 ticks or more 
-4x2 belt --coal 1.1: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 908765520 ticks or more 
-4x2 belt --sand 1.01: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 2195017920 ticks or more 
-4x2 belt --sand 1.02: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 2195017920 ticks or more 
-4x2 belt --sand 1.05: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 2197814160 ticks or more 
-4x2 belt --sand 1.1: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 2197814160 ticks or more 
-4x2 belt --coal 7.333 --sand 3.667: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more 
-4x2 belt --coal 7.333: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 911561640 ticks or more 
-4x2 belt --sand 3.667: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 2197814160 ticks or more 
-gate-inlet direct --supply 1.01: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more 
-gate-inlet direct --supply 1.02: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more 
-gate-inlet direct --supply 1.05: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more 
-gate-inlet direct --supply 1.1: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more 
-gate-inlet direct --coal 1.01: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 198530520 ticks or more 
-gate-inlet direct --coal 1.02: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 204123000 ticks or more 
-gate-inlet direct --coal 1.05: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 220900200 ticks or more 
-gate-inlet direct --coal 1.1: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 243269760 ticks or more 
-gate-inlet direct --sand 1.01: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 905969160 ticks or more 
-gate-inlet direct --sand 1.02: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 905969160 ticks or more 
-gate-inlet direct --sand 1.05: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 905969160 ticks or more 
-gate-inlet direct --sand 1.1: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 905969160 ticks or more 
-gate-inlet direct --coal 2.444 --sand 1.222: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more 
-gate-inlet direct --coal 2.444: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 363506280 ticks or more 
-gate-inlet direct --sand 1.222: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 905969160 ticks or more 
-gate-inlet belt --supply 1.01: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777320 ticks or more 
-gate-inlet belt --supply 1.02: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777320 ticks or more 
-gate-inlet belt --supply 1.05: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777320 ticks or more 
-gate-inlet belt --supply 1.1: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more 
-gate-inlet belt --coal 1.01: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 218103960 ticks or more 
-gate-inlet belt --coal 1.02: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 223696440 ticks or more 
-gate-inlet belt --coal 1.05: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 240473640 ticks or more 
-gate-inlet belt --coal 1.1: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 260046960 ticks or more 
-gate-inlet belt --sand 1.01: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1017817440 ticks or more 
-gate-inlet belt --sand 1.02: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1017817440 ticks or more 
-gate-inlet belt --sand 1.05: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1017817440 ticks or more 
-gate-inlet belt --sand 1.1: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1017817440 ticks or more 
-gate-inlet belt --coal 2.444 --sand 1.222: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more 
-gate-inlet belt --coal 2.444: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 383079720 ticks or more 
-gate-inlet belt --sand 1.222: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1017817440 ticks or more 
-k2-4x3 direct --supply 1.01: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more 
-k2-4x3 direct --supply 1.02: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more 
-k2-4x3 direct --supply 1.05: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more 
-k2-4x3 direct --supply 1.1: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more 
-k2-4x3 direct --coal 1.01: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 123033000 ticks or more 
-k2-4x3 direct --coal 1.02: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 131421600 ticks or more 
-k2-4x3 direct --coal 1.05: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 153791280 ticks or more 
-k2-4x3 direct --coal 1.1: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 181753320 ticks or more 
-k2-4x3 direct --sand 1.01: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 816490920 ticks or more 
-k2-4x3 direct --sand 1.02: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 816490920 ticks or more 
-k2-4x3 direct --sand 1.05: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 816490920 ticks or more 
-k2-4x3 direct --sand 1.1: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 816490920 ticks or more 
-k2-4x3 direct --coal 3.667 --sand 1.833: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more 
-k2-4x3 direct --coal 3.667: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 346729080 ticks or more 
-k2-4x3 direct --sand 1.833: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 816490800 ticks or more 
-k2-4x3 belt --supply 1.01: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more 
-k2-4x3 belt --supply 1.02: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more 
-k2-4x3 belt --supply 1.05: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more 
-k2-4x3 belt --supply 1.1: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more 
-k2-4x3 belt --coal 1.01: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 187345680 ticks or more 
-k2-4x3 belt --coal 1.02: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 195734280 ticks or more 
-k2-4x3 belt --coal 1.05: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 218103960 ticks or more 
-k2-4x3 belt --coal 1.1: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 246066000 ticks or more 
-k2-4x3 belt --sand 1.01: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1023409800 ticks or more 
-k2-4x3 belt --sand 1.02: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1023409800 ticks or more 
-k2-4x3 belt --sand 1.05: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1023409800 ticks or more 
-k2-4x3 belt --sand 1.1: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1023409800 ticks or more 
-k2-4x3 belt --coal 3.667 --sand 1.833: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777440 ticks or more 
-k2-4x3 belt --coal 3.667: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 413838000 ticks or more 
-k2-4x3 belt --sand 1.833: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 1023409800 ticks or more 
-k2-6x2 direct --supply 1.01: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758280 ticks or more 
-k2-6x2 direct --supply 1.02: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758280 ticks or more 
-k2-6x2 direct --supply 1.05: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758280 ticks or more 
-k2-6x2 direct --supply 1.1: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758280 ticks or more 
-k2-6x2 direct --coal 1.01: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 556444080 ticks or more 
-k2-6x2 direct --coal 1.02: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 556444080 ticks or more 
-k2-6x2 direct --coal 1.05: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 556444080 ticks or more 
-k2-6x2 direct --coal 1.1: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 559240320 ticks or more 
-k2-6x2 direct --sand 1.01: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1330991760 ticks or more 
-k2-6x2 direct --sand 1.02: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1330991760 ticks or more 
-k2-6x2 direct --sand 1.05: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1330991760 ticks or more 
-k2-6x2 direct --sand 1.1: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1330991760 ticks or more 
-k2-6x2 direct --coal 3.667 --sand 1.833: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758280 ticks or more 
-k2-6x2 direct --coal 3.667: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 573221280 ticks or more 
-k2-6x2 direct --sand 1.833: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1330991760 ticks or more 
-k2-6x2 belt --supply 1.01: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758400 ticks or more 
-k2-6x2 belt --supply 1.02: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758400 ticks or more 
-k2-6x2 belt --supply 1.05: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758400 ticks or more 
-k2-6x2 belt --supply 1.1: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758400 ticks or more 
-k2-6x2 belt --coal 1.01: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 620756760 ticks or more 
-k2-6x2 belt --coal 1.02: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 620756760 ticks or more 
-k2-6x2 belt --coal 1.05: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 620756760 ticks or more 
-k2-6x2 belt --coal 1.1: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 623553000 ticks or more 
-k2-6x2 belt --sand 1.01: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1537910760 ticks or more 
-k2-6x2 belt --sand 1.02: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1537910760 ticks or more 
-k2-6x2 belt --sand 1.05: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1537910760 ticks or more 
-k2-6x2 belt --sand 1.1: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1537910760 ticks or more 
-k2-6x2 belt --coal 3.667 --sand 1.833: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758280 ticks or more 
-k2-6x2 belt --coal 3.667: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 637533960 ticks or more 
-k2-6x2 belt --sand 1.833: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1537910760 ticks or more 
-k3-6x3 direct --supply 1.01: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more 
-k3-6x3 direct --supply 1.02: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more 
-k3-6x3 direct --supply 1.05: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more 
-k3-6x3 direct --supply 1.1: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 16777320 ticks or more 
-k3-6x3 direct --coal 1.01: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758280 ticks or more 
-k3-6x3 direct --coal 1.02: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758280 ticks or more 
-k3-6x3 direct --coal 1.05: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more 
-k3-6x3 direct --coal 1.1: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 16777320 ticks or more 
-k3-6x3 direct --sand 1.01: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 573221880 ticks or more 
-k3-6x3 direct --sand 1.02: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 576018000 ticks or more 
-k3-6x3 direct --sand 1.05: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 592795320 ticks or more 
-k3-6x3 direct --sand 1.1: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 578814240 ticks or more 
-k3-6x3 direct --coal 2.444 --sand 1.222: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more 
-k3-6x3 direct --coal 2.444: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 254454360 ticks or more 
-k3-6x3 direct --sand 1.222: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 581610480 ticks or more 
-k3-6x3 belt --supply 1.01: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more 
-k3-6x3 belt --supply 1.02: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more 
-k3-6x3 belt --supply 1.05: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more 
-k3-6x3 belt --supply 1.1: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777800 ticks or more 
-k3-6x3 belt --coal 1.01: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more 
-k3-6x3 belt --coal 1.02: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more 
-k3-6x3 belt --coal 1.05: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758280 ticks or more 
-k3-6x3 belt --coal 1.1: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 16777320 ticks or more 
-k3-6x3 belt --sand 1.01: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 690662280 ticks or more 
-k3-6x3 belt --sand 1.02: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 693458520 ticks or more 
-k3-6x3 belt --sand 1.05: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 710235720 ticks or more 
-k3-6x3 belt --sand 1.1: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 696254760 ticks or more 
-k3-6x3 belt --coal 2.444 --sand 1.222: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more 
-k3-6x3 belt --coal 2.444: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 271231800 ticks or more 
-k3-6x3 belt --sand 1.222: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 713031960 ticks or more 
-k4-6x4 direct --supply 1.01: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 2798997360 ticks or more 
-k4-6x4 direct --supply 1.02: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 840; 1400896800 ticks or more 
-k4-6x4 direct --supply 1.05: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 960; 562036560 ticks or more 
-k4-6x4 direct --supply 1.1: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 282416400 ticks or more 
-k4-6x4 direct --coal 1.01: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 192938760 ticks or more 
-k4-6x4 direct --coal 1.02: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 209715240 ticks or more 
-k4-6x4 direct --coal 1.05: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 840; 257250720 ticks or more 
-k4-6x4 direct --coal 1.1: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 346729080 ticks or more 
-k4-6x4 direct --sand 1.01: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 3201650400 ticks or more 
-k4-6x4 direct --sand 1.02: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 17 ticks lost after tick 6000, 0 in the second half, last pause at 11185080; 1775587800 ticks or more 
-k4-6x4 direct --sand 1.05: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 28 ticks lost after tick 6000, 0 in the second half, last pause at 8388840; 953504760 ticks or more 
-k4-6x4 direct --sand 1.1: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 17 ticks lost after tick 6000, 0 in the second half, last pause at 16777560; 676680840 ticks or more 
-k4-6x4 direct --coal 1.833 --sand 1.833: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 30758280 ticks or more 
-k4-6x4 direct --coal 1.833: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 14 ticks lost after tick 6000, 0 in the second half, last pause at 5592600; 598387200 ticks or more 
-k4-6x4 direct --sand 1.833: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 960; 439003680 ticks or more 
-k4-6x4 belt --supply 1.01: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 2798997360 ticks or more 
-k4-6x4 belt --supply 1.02: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 1400896800 ticks or more 
-k4-6x4 belt --supply 1.05: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 960; 562036560 ticks or more 
-k4-6x4 belt --supply 1.1: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 282416400 ticks or more 
-k4-6x4 belt --coal 1.01: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 229288680 ticks or more 
-k4-6x4 belt --coal 1.02: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 248862120 ticks or more 
-k4-6x4 belt --coal 1.05: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 840; 296397480 ticks or more 
-k4-6x4 belt --coal 1.1: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 377487840 ticks or more 
-k4-6x4 belt --sand 1.01: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 20 ticks lost after tick 6000, 0 in the second half, last pause at 2796480; 3268759200 ticks or more 
-k4-6x4 belt --sand 1.02: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 59 ticks lost after tick 6000, 0 in the second half, last pause at 11185080; 1842696600 ticks or more 
-k4-6x4 belt --sand 1.05: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 28 ticks lost after tick 6000, 0 in the second half, last pause at 8388840; 1020613560 ticks or more 
-k4-6x4 belt --sand 1.1: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 17 ticks lost after tick 6000, 0 in the second half, last pause at 16777560; 743789640 ticks or more 
-k4-6x4 belt --coal 1.833 --sand 1.833: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 30758400 ticks or more 
-k4-6x4 belt --coal 1.833: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 14 ticks lost after tick 6000, 0 in the second half, last pause at 5592600; 631941600 ticks or more 
-k4-6x4 belt --sand 1.833: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 506112480 ticks or more 
-k5-7x4 direct --supply 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1800; 2239757040 ticks or more 
-k5-7x4 direct --supply 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1680; 30758280 ticks or more 
-k5-7x4 direct --supply 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 30758280 ticks or more 
-k5-7x4 direct --supply 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 960; 30758280 ticks or more 
-k5-7x4 direct --coal 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1800; 117440520 ticks or more 
-k5-7x4 direct --coal 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1440; 114645360 ticks or more 
-k5-7x4 direct --coal 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1200; 181753200 ticks or more 
-k5-7x4 direct --coal 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 840; 260046840 ticks or more 
-k5-7x4 direct --sand 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 52 ticks lost after tick 6000, 0 in the second half, last pause at 11185200; 327156720 ticks or more 
-k5-7x4 direct --sand 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 71 ticks lost after tick 6000, 0 in the second half, last pause at 5592960; 1398100680 ticks or more 
-k5-7x4 direct --sand 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 71 ticks lost after tick 6000, 0 in the second half, last pause at 11185080; 335545320 ticks or more 
-k5-7x4 direct --sand 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 48 ticks lost after tick 6000, 0 in the second half, last pause at 16778160; 301991040 ticks or more 
-k5-7x4 direct --coal 1.467 --sand 1.467: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 30758280 ticks or more 
-k5-7x4 direct --coal 1.467: 110592 orders in 10 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 10 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 497724240 ticks or more 
-k5-7x4 direct --sand 1.467: 110592 orders in 10 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 10 runs; at most 60 ticks lost after tick 6000, 0 in the second half, last pause at 13981680; 307583400 ticks or more 
-k5-7x4 belt --supply 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1440; 2239757160 ticks or more 
-k5-7x4 belt --supply 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1440; 33554520 ticks or more 
-k5-7x4 belt --supply 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 30758400 ticks or more 
-k5-7x4 belt --supply 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 960; 33554640 ticks or more 
-k5-7x4 belt --coal 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1800; 114644400 ticks or more 
-k5-7x4 belt --coal 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1560; 114645480 ticks or more 
-k5-7x4 belt --coal 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1200; 198530520 ticks or more 
-k5-7x4 belt --coal 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 960; 279621000 ticks or more 
-k5-7x4 belt --sand 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 71 ticks lost after tick 6000, 0 in the second half, last pause at 5592720; 2564116560 ticks or more 
-k5-7x4 belt --sand 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 62 ticks lost after tick 6000, 0 in the second half, last pause at 13981200; 352322640 ticks or more 
-k5-7x4 belt --sand 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 39 ticks lost after tick 6000, 0 in the second half, last pause at 16777440; 768956520 ticks or more 
-k5-7x4 belt --sand 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 30 ticks lost after tick 6000, 0 in the second half, last pause at 22370040; 366302520 ticks or more 
-k5-7x4 belt --coal 1.467 --sand 1.467: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 30758280 ticks or more 
-k5-7x4 belt --coal 1.467: 110592 orders in 10 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 10 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 511705200 ticks or more 
-k5-7x4 belt --sand 1.467: 110592 orders in 10 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 10 runs; at most 75 ticks lost after tick 6000, 0 in the second half, last pause at 11186520; 360711240 ticks or more 
-k10-10x6 direct --supply 1.01: ok: 4, first 1, lowest rate 14.9967 ok, but smelters paused: 81, first 0, lowest rate 14.9933 short: 15, first 6, lowest rate 14.9833 
-k10-10x6 direct --supply 1.02: ok: 7, first 0, lowest rate 15.0000 ok, but smelters paused: 91, first 1, lowest rate 14.9933 short: 2, first 76, lowest rate 14.9867 
-k10-10x6 direct --supply 1.05: ok: 20, first 8, lowest rate 15.0000 ok, but smelters paused: 77, first 0, lowest rate 14.9933 short: 3, first 30, lowest rate 14.9900 
-k10-10x6 direct --supply 1.1: k10-10x6.json: random 100 of 24346898290704384 orders, 600 s each ok: 47, first 1, lowest rate 14.9967 ok, but smelters paused: 53, first 0, lowest rate 14.9933 
-k10-10x6 direct --coal 1.01: ok: 4, first 1, lowest rate 14.9967 ok, but smelters paused: 81, first 0, lowest rate 14.9933 short: 15, first 6, lowest rate 14.9833 
-k10-10x6 direct --coal 1.02: ok: 7, first 0, lowest rate 15.0000 ok, but smelters paused: 91, first 1, lowest rate 14.9933 short: 2, first 76, lowest rate 14.9867 
-k10-10x6 direct --coal 1.05: ok: 20, first 8, lowest rate 15.0000 ok, but smelters paused: 77, first 0, lowest rate 14.9933 short: 3, first 30, lowest rate 14.9900 
-k10-10x6 direct --coal 1.1: k10-10x6.json: random 100 of 24346898290704384 orders, 600 s each ok: 47, first 1, lowest rate 14.9967 ok, but smelters paused: 53, first 0, lowest rate 14.9933 
-k10-10x6 direct --sand 1.01: ok: 10, first 3, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 5, first 2, lowest rate 14.9833 
-k10-10x6 direct --sand 1.02: ok: 10, first 3, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 5, first 2, lowest rate 14.9833 
-k10-10x6 direct --sand 1.05: ok: 10, first 3, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 5, first 2, lowest rate 14.9833 
-k10-10x6 direct --sand 1.1: ok: 10, first 3, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 5, first 2, lowest rate 14.9833 
-k10-10x6 direct --coal 1.467 --sand 1.1: k10-10x6.json: random 100 of 24346898290704384 orders, 600 s each ok: 61, first 1, lowest rate 14.9967 ok, but smelters paused: 39, first 0, lowest rate 14.9933 
-k10-10x6 direct --coal 1.467: k10-10x6.json: random 100 of 24346898290704384 orders, 600 s each ok: 61, first 1, lowest rate 14.9967 ok, but smelters paused: 39, first 0, lowest rate 14.9933 
-k10-10x6 direct --sand 1.1: ok: 10, first 3, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 5, first 2, lowest rate 14.9833 
-k10-10x6 belt --supply 1.01: ok: 3, first 16, lowest rate 15.0000 ok, but smelters paused: 80, first 0, lowest rate 14.9933 short: 17, first 1, lowest rate 14.9767 
-k10-10x6 belt --supply 1.02: ok: 7, first 13, lowest rate 14.9967 ok, but smelters paused: 91, first 0, lowest rate 14.9933 short: 2, first 46, lowest rate 14.9867 
-k10-10x6 belt --supply 1.05: ok: 21, first 5, lowest rate 14.9967 ok, but smelters paused: 77, first 0, lowest rate 14.9933 short: 2, first 28, lowest rate 14.9833 
-k10-10x6 belt --supply 1.1: ok: 48, first 0, lowest rate 14.9967 ok, but smelters paused: 51, first 1, lowest rate 14.9967 short: 1, first 87, lowest rate 14.9900 
-k10-10x6 belt --coal 1.01: ok: 3, first 16, lowest rate 15.0000 ok, but smelters paused: 80, first 0, lowest rate 14.9933 short: 17, first 1, lowest rate 14.9767 
-k10-10x6 belt --coal 1.02: ok: 7, first 13, lowest rate 14.9967 ok, but smelters paused: 91, first 0, lowest rate 14.9933 short: 2, first 46, lowest rate 14.9867 
-k10-10x6 belt --coal 1.05: ok: 21, first 5, lowest rate 14.9967 ok, but smelters paused: 77, first 0, lowest rate 14.9933 short: 2, first 28, lowest rate 14.9833 
-k10-10x6 belt --coal 1.1: ok: 49, first 0, lowest rate 14.9967 ok, but smelters paused: 50, first 1, lowest rate 14.9967 short: 1, first 67, lowest rate 14.9733 
-k10-10x6 belt --sand 1.01: ok: 8, first 4, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 7, first 34, lowest rate 14.9833 
-k10-10x6 belt --sand 1.02: ok: 8, first 4, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 7, first 34, lowest rate 14.9833 
-k10-10x6 belt --sand 1.05: ok: 8, first 4, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 7, first 34, lowest rate 14.9833 
-k10-10x6 belt --sand 1.1: ok: 11, first 0, lowest rate 14.9967 ok, but smelters paused: 85, first 1, lowest rate 14.9933 short: 4, first 13, lowest rate 14.9900 
-k10-10x6 belt --coal 1.467 --sand 1.1: k10-10x6.json: random 100 of 24346898290704384 orders, 600 s each ok: 53, first 0, lowest rate 14.9967 ok, but smelters paused: 47, first 1, lowest rate 14.9933 
-k10-10x6 belt --coal 1.467: ok: 64, first 0, lowest rate 14.9967 ok, but smelters paused: 35, first 4, lowest rate 14.9933 short: 1, first 77, lowest rate 14.9867 
-k10-10x6 belt --sand 1.1: ok: 11, first 0, lowest rate 14.9967 ok, but smelters paused: 85, first 1, lowest rate 14.9933 short: 4, first 13, lowest rate 14.9900 
-k6-7x5 direct --supply 1.01: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 direct --supply 1.02: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 direct --supply 1.05: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 8.9967 
-k6-7x5 direct --supply 1.1: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 direct --coal 1.01: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 direct --coal 1.02: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 direct --coal 1.05: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 direct --coal 1.1: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 direct --sand 1.01: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 direct --sand 1.02: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 direct --sand 1.05: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 direct --sand 1.1: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 direct --coal 1.222 --sand 1.222: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 8.9967 
-k6-7x5 direct --coal 1.222: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 direct --sand 1.222: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 8.9967 
-k6-7x5 belt --supply 1.01: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 belt --supply 1.02: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 belt --supply 1.05: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 belt --supply 1.1: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 belt --coal 1.01: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 belt --coal 1.02: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 8.9967 
-k6-7x5 belt --coal 1.05: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 belt --coal 1.1: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 belt --sand 1.01: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 belt --sand 1.02: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 belt --sand 1.05: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 8.9967 
-k6-7x5 belt --sand 1.1: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 belt --coal 1.222 --sand 1.222: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 belt --coal 1.222: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k6-7x5 belt --sand 1.222: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000 
-k7-8x5 direct --supply 1.01: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --supply 1.02: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --supply 1.05: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --supply 1.1: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --coal 1.01: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --coal 1.02: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --coal 1.05: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --coal 1.1: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --sand 1.01: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --sand 1.02: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --sand 1.05: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --sand 1.1: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --coal 1.048 --sand 1.571: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --coal 1.048: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 direct --sand 1.571: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --supply 1.01: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --supply 1.02: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --supply 1.05: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --supply 1.1: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --coal 1.01: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --coal 1.02: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --coal 1.05: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --coal 1.1: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --sand 1.01: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --sand 1.02: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --sand 1.05: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --sand 1.1: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --coal 1.048 --sand 1.571: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --coal 1.048: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k7-8x5 belt --sand 1.571: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000 
-k8-9x5 direct --supply 1.01: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 11.9967 
-k8-9x5 direct --supply 1.02: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 11.9967 
-k8-9x5 direct --supply 1.05: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 11.9967 
-k8-9x5 direct --supply 1.1: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 12.0000 
-k8-9x5 direct --coal 1.01: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok, but smelters paused: 100, first 0, lowest rate 11.9967 
-k8-9x5 direct --coal 1.02: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 9, first 11, lowest rate 12.0000 ok, but smelters paused: 91, first 0, lowest rate 12.0000 
-k8-9x5 direct --coal 1.05: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 67, first 0, lowest rate 12.0000 ok, but smelters paused: 33, first 1, lowest rate 12.0000 
-k8-9x5 direct --coal 1.1: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 85, first 0, lowest rate 12.0000 ok, but smelters paused: 15, first 2, lowest rate 12.0000 
-k8-9x5 direct --sand 1.01: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 51, first 0, lowest rate 12.0000 ok, but smelters paused: 49, first 2, lowest rate 12.0000 
-k8-9x5 direct --sand 1.02: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 73, first 0, lowest rate 12.0000 ok, but smelters paused: 27, first 4, lowest rate 12.0000 
-k8-9x5 direct --sand 1.05: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 84, first 0, lowest rate 12.0000 ok, but smelters paused: 16, first 3, lowest rate 11.9967 
-k8-9x5 direct --sand 1.1: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 82, first 0, lowest rate 12.0000 ok, but smelters paused: 18, first 2, lowest rate 12.0000 
-k8-9x5 direct --coal 1.833 --sand 1.375: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 12.0000 
-k8-9x5 direct --coal 1.833: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 87, first 0, lowest rate 12.0000 ok, but smelters paused: 13, first 12, lowest rate 12.0000 
-k8-9x5 direct --sand 1.375: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 73, first 0, lowest rate 11.9967 ok, but smelters paused: 27, first 3, lowest rate 12.0000 
-k8-9x5 belt --supply 1.01: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 11.9967 
-k8-9x5 belt --supply 1.02: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 11.9967 
-k8-9x5 belt --supply 1.05: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 12.0000 
-k8-9x5 belt --supply 1.1: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 12.0000 
-k8-9x5 belt --coal 1.01: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 2, first 44, lowest rate 12.0000 ok, but smelters paused: 98, first 0, lowest rate 11.9967 
-k8-9x5 belt --coal 1.02: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 3, first 16, lowest rate 12.0000 ok, but smelters paused: 97, first 0, lowest rate 12.0000 
-k8-9x5 belt --coal 1.05: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 62, first 0, lowest rate 12.0000 ok, but smelters paused: 38, first 1, lowest rate 12.0000 
-k8-9x5 belt --coal 1.1: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 91, first 0, lowest rate 12.0000 ok, but smelters paused: 9, first 27, lowest rate 12.0000 
-k8-9x5 belt --sand 1.01: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 53, first 0, lowest rate 12.0000 ok, but smelters paused: 47, first 1, lowest rate 11.9967 
-k8-9x5 belt --sand 1.02: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 84, first 0, lowest rate 12.0000 ok, but smelters paused: 16, first 5, lowest rate 12.0000 
-k8-9x5 belt --sand 1.05: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 83, first 0, lowest rate 12.0000 ok, but smelters paused: 17, first 2, lowest rate 12.0000 
-k8-9x5 belt --sand 1.1: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 85, first 0, lowest rate 12.0000 ok, but smelters paused: 15, first 9, lowest rate 12.0000 
-k8-9x5 belt --coal 1.833 --sand 1.375: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 11.9967 
-k8-9x5 belt --coal 1.833: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 82, first 0, lowest rate 12.0000 ok, but smelters paused: 18, first 1, lowest rate 12.0000 
-k8-9x5 belt --sand 1.375: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 73, first 0, lowest rate 12.0000 ok, but smelters paused: 27, first 2, lowest rate 12.0000 
-k9-10x5 direct --supply 1.01: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4933 
-k9-10x5 direct --supply 1.02: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-10x5 direct --supply 1.05: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-10x5 direct --supply 1.1: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-10x5 direct --coal 1.01: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4933 
-k9-10x5 direct --coal 1.02: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 92, first 0, lowest rate 13.4967 ok, but smelters paused: 8, first 1, lowest rate 13.5000 
-k9-10x5 direct --coal 1.05: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 99, first 0, lowest rate 13.4967 ok, but smelters paused: 1, first 20, lowest rate 13.5000 
-k9-10x5 direct --coal 1.1: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 99, first 0, lowest rate 13.4967 ok, but smelters paused: 1, first 68, lowest rate 13.5000 
-k9-10x5 direct --sand 1.01: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 78, first 0, lowest rate 13.4967 ok, but smelters paused: 22, first 1, lowest rate 13.4933 
-k9-10x5 direct --sand 1.02: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 72, first 0, lowest rate 13.4967 ok, but smelters paused: 28, first 5, lowest rate 13.4933 
-k9-10x5 direct --sand 1.05: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 79, first 0, lowest rate 13.4933 ok, but smelters paused: 21, first 2, lowest rate 13.4967 
-k9-10x5 direct --sand 1.1: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 75, first 0, lowest rate 13.4967 ok, but smelters paused: 25, first 1, lowest rate 13.4967 
-k9-10x5 direct --coal 1.63 --sand 1.222: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-10x5 direct --coal 1.63: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-10x5 direct --sand 1.222: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 78, first 0, lowest rate 13.4967 ok, but smelters paused: 22, first 1, lowest rate 13.4967 
-k9-10x5 belt --supply 1.01: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4933 
-k9-10x5 belt --supply 1.02: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-10x5 belt --supply 1.05: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-10x5 belt --supply 1.1: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-10x5 belt --coal 1.01: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4933 
-k9-10x5 belt --coal 1.02: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 91, first 0, lowest rate 13.4933 ok, but smelters paused: 9, first 1, lowest rate 13.5000 
-k9-10x5 belt --coal 1.05: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 99, first 0, lowest rate 13.4967 ok, but smelters paused: 1, first 20, lowest rate 13.5000 
-k9-10x5 belt --coal 1.1: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 99, first 0, lowest rate 13.4967 ok, but smelters paused: 1, first 68, lowest rate 13.5000 
-k9-10x5 belt --sand 1.01: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 74, first 0, lowest rate 13.4967 ok, but smelters paused: 26, first 1, lowest rate 13.4933 
-k9-10x5 belt --sand 1.02: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 73, first 0, lowest rate 13.4967 ok, but smelters paused: 27, first 5, lowest rate 13.4967 
-k9-10x5 belt --sand 1.05: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 79, first 0, lowest rate 13.4967 ok, but smelters paused: 21, first 2, lowest rate 13.4967 
-k9-10x5 belt --sand 1.1: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 77, first 0, lowest rate 13.4967 ok, but smelters paused: 23, first 1, lowest rate 13.4967 
-k9-10x5 belt --coal 1.63 --sand 1.222: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-10x5 belt --coal 1.63: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-10x5 belt --sand 1.222: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 77, first 0, lowest rate 13.4967 ok, but smelters paused: 23, first 1, lowest rate 13.4967 
-k9-13x4 direct --supply 1.01: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 92, first 0, lowest rate 13.4967 ok, but smelters paused: 8, first 27, lowest rate 13.5000 
-k9-13x4 direct --supply 1.02: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-13x4 direct --supply 1.05: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 97, first 0, lowest rate 13.4967 ok, but smelters paused: 3, first 58, lowest rate 13.5000 
-k9-13x4 direct --supply 1.1: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-13x4 direct --coal 1.01: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 98, first 0, lowest rate 13.4967 ok, but smelters paused: 2, first 8, lowest rate 13.5000 
-k9-13x4 direct --coal 1.02: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-13x4 direct --coal 1.05: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-13x4 direct --coal 1.1: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-13x4 direct --sand 1.01: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 85, first 1, lowest rate 13.5000 ok, but smelters paused: 15, first 0, lowest rate 13.5000 
-k9-13x4 direct --sand 1.02: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 84, first 0, lowest rate 13.5000 ok, but smelters paused: 16, first 6, lowest rate 13.5000 
-k9-13x4 direct --sand 1.05: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 80, first 0, lowest rate 13.5000 ok, but smelters paused: 20, first 1, lowest rate 13.4967 
-k9-13x4 direct --sand 1.1: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 85, first 1, lowest rate 13.5000 ok, but smelters paused: 15, first 0, lowest rate 13.5000 
-k9-13x4 direct --coal 2.222 --sand 1.111: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-13x4 direct --coal 2.222: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 96, first 0, lowest rate 13.5000 ok, but smelters paused: 4, first 10, lowest rate 13.5000 
-k9-13x4 direct --sand 1.111: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 70, first 0, lowest rate 13.5000 ok, but smelters paused: 30, first 1, lowest rate 13.4967 
-k9-13x4 belt --supply 1.01: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 92, first 0, lowest rate 13.4967 ok, but smelters paused: 8, first 27, lowest rate 13.5000 
-k9-13x4 belt --supply 1.02: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-13x4 belt --supply 1.05: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 97, first 0, lowest rate 13.4967 ok, but smelters paused: 3, first 58, lowest rate 13.5000 
-k9-13x4 belt --supply 1.1: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-13x4 belt --coal 1.01: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 98, first 0, lowest rate 13.4967 ok, but smelters paused: 2, first 8, lowest rate 13.5000 
-k9-13x4 belt --coal 1.02: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-13x4 belt --coal 1.05: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-13x4 belt --coal 1.1: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-13x4 belt --sand 1.01: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 85, first 1, lowest rate 13.5000 ok, but smelters paused: 15, first 0, lowest rate 13.5000 
-k9-13x4 belt --sand 1.02: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 84, first 0, lowest rate 13.5000 ok, but smelters paused: 16, first 6, lowest rate 13.5000 
-k9-13x4 belt --sand 1.05: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 80, first 0, lowest rate 13.5000 ok, but smelters paused: 20, first 1, lowest rate 13.4967 
-k9-13x4 belt --sand 1.1: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 85, first 1, lowest rate 13.5000 ok, but smelters paused: 15, first 0, lowest rate 13.5000 
-k9-13x4 belt --coal 2.222 --sand 1.111: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-13x4 belt --coal 2.222: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 96, first 0, lowest rate 13.5000 ok, but smelters paused: 4, first 10, lowest rate 13.5000 
-k9-13x4 belt --sand 1.111: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 70, first 0, lowest rate 13.5000 ok, but smelters paused: 30, first 1, lowest rate 13.4967 
-k9-9x6 direct --supply 1.01: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-9x6 direct --supply 1.02: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 direct --supply 1.05: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 direct --supply 1.1: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 direct --coal 1.01: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-9x6 direct --coal 1.02: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 direct --coal 1.05: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 direct --coal 1.1: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 direct --sand 1.01: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 65, first 0, lowest rate 13.4967 ok, but smelters paused: 35, first 2, lowest rate 13.5000 
-k9-9x6 direct --sand 1.02: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 67, first 0, lowest rate 13.5000 ok, but smelters paused: 33, first 2, lowest rate 13.4967 
-k9-9x6 direct --sand 1.05: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 65, first 0, lowest rate 13.5000 ok, but smelters paused: 35, first 2, lowest rate 13.5000 
-k9-9x6 direct --sand 1.1: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 58, first 0, lowest rate 13.5000 ok, but smelters paused: 42, first 3, lowest rate 13.5000 
-k9-9x6 direct --coal 1.63 --sand 1.222: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 direct --coal 1.63: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 direct --sand 1.222: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 65, first 0, lowest rate 13.5000 ok, but smelters paused: 35, first 4, lowest rate 13.5000 
-k9-9x6 belt --supply 1.01: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 belt --supply 1.02: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 belt --supply 1.05: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 belt --supply 1.1: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 belt --coal 1.01: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.4967 
-k9-9x6 belt --coal 1.02: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 belt --coal 1.05: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 belt --coal 1.1: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 belt --sand 1.01: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 65, first 0, lowest rate 13.5000 ok, but smelters paused: 35, first 2, lowest rate 13.5000 
-k9-9x6 belt --sand 1.02: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 67, first 0, lowest rate 13.5000 ok, but smelters paused: 33, first 2, lowest rate 13.5000 
-k9-9x6 belt --sand 1.05: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 65, first 0, lowest rate 13.5000 ok, but smelters paused: 35, first 2, lowest rate 13.5000 
-k9-9x6 belt --sand 1.1: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 58, first 0, lowest rate 13.5000 ok, but smelters paused: 42, first 3, lowest rate 13.5000 
-k9-9x6 belt --coal 1.63 --sand 1.222: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 belt --coal 1.63: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000 
-k9-9x6 belt --sand 1.222: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 65, first 0, lowest rate 13.5000 ok, but smelters paused: 35, first 4, lowest rate 13.5000 
+4x2 direct --supply 1.01: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+4x2 direct --supply 1.02: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+4x2 direct --supply 1.05: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+4x2 direct --supply 1.1: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+4x2 direct --coal 1.01: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 704642760 ticks or more
+4x2 direct --coal 1.02: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 704642760 ticks or more
+4x2 direct --coal 1.05: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 704642760 ticks or more
+4x2 direct --coal 1.1: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 704642760 ticks or more
+4x2 direct --sand 1.01: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1711275120 ticks or more
+4x2 direct --sand 1.02: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1711275120 ticks or more
+4x2 direct --sand 1.05: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1711275120 ticks or more
+4x2 direct --sand 1.1: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1711275120 ticks or more
+4x2 direct --coal 7.333 --sand 3.667: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+4x2 direct --coal 7.333: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 704642760 ticks or more
+4x2 direct --sand 3.667: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1711275120 ticks or more
+4x2 belt --supply 1.01: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+4x2 belt --supply 1.02: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+4x2 belt --supply 1.05: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+4x2 belt --supply 1.1: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+4x2 belt --coal 1.01: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 908765520 ticks or more
+4x2 belt --coal 1.02: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 908765520 ticks or more
+4x2 belt --coal 1.05: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 908765520 ticks or more
+4x2 belt --coal 1.1: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 908765520 ticks or more
+4x2 belt --sand 1.01: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 2195017920 ticks or more
+4x2 belt --sand 1.02: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 2195017920 ticks or more
+4x2 belt --sand 1.05: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 2197814160 ticks or more
+4x2 belt --sand 1.1: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 2197814160 ticks or more
+4x2 belt --coal 7.333 --sand 3.667: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+4x2 belt --coal 7.333: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 911561640 ticks or more
+4x2 belt --sand 3.667: proved: repeats exactly without pauses: 1 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 2197814160 ticks or more
+gate-inlet direct --supply 1.01: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more
+gate-inlet direct --supply 1.02: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more
+gate-inlet direct --supply 1.05: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more
+gate-inlet direct --supply 1.1: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more
+gate-inlet direct --coal 1.01: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 198530520 ticks or more
+gate-inlet direct --coal 1.02: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 204123000 ticks or more
+gate-inlet direct --coal 1.05: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 220900200 ticks or more
+gate-inlet direct --coal 1.1: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 243269760 ticks or more
+gate-inlet direct --sand 1.01: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 905969160 ticks or more
+gate-inlet direct --sand 1.02: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 905969160 ticks or more
+gate-inlet direct --sand 1.05: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 905969160 ticks or more
+gate-inlet direct --sand 1.1: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 905969160 ticks or more
+gate-inlet direct --coal 2.444 --sand 1.222: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+gate-inlet direct --coal 2.444: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 363506280 ticks or more
+gate-inlet direct --sand 1.222: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 905969160 ticks or more
+gate-inlet belt --supply 1.01: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777320 ticks or more
+gate-inlet belt --supply 1.02: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777320 ticks or more
+gate-inlet belt --supply 1.05: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777320 ticks or more
+gate-inlet belt --supply 1.1: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more
+gate-inlet belt --coal 1.01: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 218103960 ticks or more
+gate-inlet belt --coal 1.02: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 223696440 ticks or more
+gate-inlet belt --coal 1.05: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 240473640 ticks or more
+gate-inlet belt --coal 1.1: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 260046960 ticks or more
+gate-inlet belt --sand 1.01: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1017817440 ticks or more
+gate-inlet belt --sand 1.02: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1017817440 ticks or more
+gate-inlet belt --sand 1.05: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1017817440 ticks or more
+gate-inlet belt --sand 1.1: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1017817440 ticks or more
+gate-inlet belt --coal 2.444 --sand 1.222: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more
+gate-inlet belt --coal 2.444: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 383079720 ticks or more
+gate-inlet belt --sand 1.222: proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1017817440 ticks or more
+k2-4x3 direct --supply 1.01: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more
+k2-4x3 direct --supply 1.02: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more
+k2-4x3 direct --supply 1.05: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more
+k2-4x3 direct --supply 1.1: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more
+k2-4x3 direct --coal 1.01: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 123033000 ticks or more
+k2-4x3 direct --coal 1.02: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 131421600 ticks or more
+k2-4x3 direct --coal 1.05: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 153791280 ticks or more
+k2-4x3 direct --coal 1.1: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 181753320 ticks or more
+k2-4x3 direct --sand 1.01: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 816490920 ticks or more
+k2-4x3 direct --sand 1.02: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 816490920 ticks or more
+k2-4x3 direct --sand 1.05: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 816490920 ticks or more
+k2-4x3 direct --sand 1.1: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 816490920 ticks or more
+k2-4x3 direct --coal 3.667 --sand 1.833: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more
+k2-4x3 direct --coal 3.667: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 346729080 ticks or more
+k2-4x3 direct --sand 1.833: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 816490800 ticks or more
+k2-4x3 belt --supply 1.01: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more
+k2-4x3 belt --supply 1.02: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more
+k2-4x3 belt --supply 1.05: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more
+k2-4x3 belt --supply 1.1: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 16777440 ticks or more
+k2-4x3 belt --coal 1.01: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 187345680 ticks or more
+k2-4x3 belt --coal 1.02: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 195734280 ticks or more
+k2-4x3 belt --coal 1.05: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 218103960 ticks or more
+k2-4x3 belt --coal 1.1: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 246066000 ticks or more
+k2-4x3 belt --sand 1.01: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1023409800 ticks or more
+k2-4x3 belt --sand 1.02: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1023409800 ticks or more
+k2-4x3 belt --sand 1.05: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1023409800 ticks or more
+k2-4x3 belt --sand 1.1: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 1023409800 ticks or more
+k2-4x3 belt --coal 3.667 --sand 1.833: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777440 ticks or more
+k2-4x3 belt --coal 3.667: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 413838000 ticks or more
+k2-4x3 belt --sand 1.833: proved: repeats exactly without pauses: 4 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 1023409800 ticks or more
+k2-6x2 direct --supply 1.01: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758280 ticks or more
+k2-6x2 direct --supply 1.02: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758280 ticks or more
+k2-6x2 direct --supply 1.05: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758280 ticks or more
+k2-6x2 direct --supply 1.1: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758280 ticks or more
+k2-6x2 direct --coal 1.01: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 556444080 ticks or more
+k2-6x2 direct --coal 1.02: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 556444080 ticks or more
+k2-6x2 direct --coal 1.05: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 556444080 ticks or more
+k2-6x2 direct --coal 1.1: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 559240320 ticks or more
+k2-6x2 direct --sand 1.01: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1330991760 ticks or more
+k2-6x2 direct --sand 1.02: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1330991760 ticks or more
+k2-6x2 direct --sand 1.05: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1330991760 ticks or more
+k2-6x2 direct --sand 1.1: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1330991760 ticks or more
+k2-6x2 direct --coal 3.667 --sand 1.833: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758280 ticks or more
+k2-6x2 direct --coal 3.667: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 573221280 ticks or more
+k2-6x2 direct --sand 1.833: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1330991760 ticks or more
+k2-6x2 belt --supply 1.01: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758400 ticks or more
+k2-6x2 belt --supply 1.02: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758400 ticks or more
+k2-6x2 belt --supply 1.05: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758400 ticks or more
+k2-6x2 belt --supply 1.1: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758400 ticks or more
+k2-6x2 belt --coal 1.01: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 620756760 ticks or more
+k2-6x2 belt --coal 1.02: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 620756760 ticks or more
+k2-6x2 belt --coal 1.05: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 620756760 ticks or more
+k2-6x2 belt --coal 1.1: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 623553000 ticks or more
+k2-6x2 belt --sand 1.01: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1537910760 ticks or more
+k2-6x2 belt --sand 1.02: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1537910760 ticks or more
+k2-6x2 belt --sand 1.05: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1537910760 ticks or more
+k2-6x2 belt --sand 1.1: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1537910760 ticks or more
+k2-6x2 belt --coal 3.667 --sand 1.833: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 30758280 ticks or more
+k2-6x2 belt --coal 3.667: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 637533960 ticks or more
+k2-6x2 belt --sand 1.833: proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1537910760 ticks or more
+k3-6x3 direct --supply 1.01: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3 direct --supply 1.02: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3 direct --supply 1.05: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3 direct --supply 1.1: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 16777320 ticks or more
+k3-6x3 direct --coal 1.01: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758280 ticks or more
+k3-6x3 direct --coal 1.02: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758280 ticks or more
+k3-6x3 direct --coal 1.05: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3 direct --coal 1.1: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 16777320 ticks or more
+k3-6x3 direct --sand 1.01: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 573221880 ticks or more
+k3-6x3 direct --sand 1.02: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 576018000 ticks or more
+k3-6x3 direct --sand 1.05: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 592795320 ticks or more
+k3-6x3 direct --sand 1.1: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 578814240 ticks or more
+k3-6x3 direct --coal 2.444 --sand 1.222: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more
+k3-6x3 direct --coal 2.444: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 254454360 ticks or more
+k3-6x3 direct --sand 1.222: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 581610480 ticks or more
+k3-6x3 belt --supply 1.01: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3 belt --supply 1.02: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3 belt --supply 1.05: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3 belt --supply 1.1: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777800 ticks or more
+k3-6x3 belt --coal 1.01: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3 belt --coal 1.02: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3 belt --coal 1.05: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758280 ticks or more
+k3-6x3 belt --coal 1.1: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 16777320 ticks or more
+k3-6x3 belt --sand 1.01: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 690662280 ticks or more
+k3-6x3 belt --sand 1.02: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 693458520 ticks or more
+k3-6x3 belt --sand 1.05: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 710235720 ticks or more
+k3-6x3 belt --sand 1.1: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 696254760 ticks or more
+k3-6x3 belt --coal 2.444 --sand 1.222: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more
+k3-6x3 belt --coal 2.444: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 271231800 ticks or more
+k3-6x3 belt --sand 1.222: proved: repeats exactly without pauses: 96 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 713031960 ticks or more
+k4-6x4 direct --supply 1.01: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 2798997360 ticks or more
+k4-6x4 direct --supply 1.02: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 840; 1400896800 ticks or more
+k4-6x4 direct --supply 1.05: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 960; 562036560 ticks or more
+k4-6x4 direct --supply 1.1: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 282416400 ticks or more
+k4-6x4 direct --coal 1.01: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 192938760 ticks or more
+k4-6x4 direct --coal 1.02: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 209715240 ticks or more
+k4-6x4 direct --coal 1.05: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 840; 257250720 ticks or more
+k4-6x4 direct --coal 1.1: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 346729080 ticks or more
+k4-6x4 direct --sand 1.01: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 3201650400 ticks or more
+k4-6x4 direct --sand 1.02: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 17 ticks lost after tick 6000, 0 in the second half, last pause at 11185080; 1775587800 ticks or more
+k4-6x4 direct --sand 1.05: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 28 ticks lost after tick 6000, 0 in the second half, last pause at 8388840; 953504760 ticks or more
+k4-6x4 direct --sand 1.1: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 17 ticks lost after tick 6000, 0 in the second half, last pause at 16777560; 676680840 ticks or more
+k4-6x4 direct --coal 1.833 --sand 1.833: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 30758280 ticks or more
+k4-6x4 direct --coal 1.833: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 14 ticks lost after tick 6000, 0 in the second half, last pause at 5592600; 598387200 ticks or more
+k4-6x4 direct --sand 1.833: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 960; 439003680 ticks or more
+k4-6x4 belt --supply 1.01: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 2798997360 ticks or more
+k4-6x4 belt --supply 1.02: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 1400896800 ticks or more
+k4-6x4 belt --supply 1.05: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 960; 562036560 ticks or more
+k4-6x4 belt --supply 1.1: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 282416400 ticks or more
+k4-6x4 belt --coal 1.01: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 229288680 ticks or more
+k4-6x4 belt --coal 1.02: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 248862120 ticks or more
+k4-6x4 belt --coal 1.05: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 840; 296397480 ticks or more
+k4-6x4 belt --coal 1.1: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 377487840 ticks or more
+k4-6x4 belt --sand 1.01: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 20 ticks lost after tick 6000, 0 in the second half, last pause at 2796480; 3268759200 ticks or more
+k4-6x4 belt --sand 1.02: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 59 ticks lost after tick 6000, 0 in the second half, last pause at 11185080; 1842696600 ticks or more
+k4-6x4 belt --sand 1.05: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 28 ticks lost after tick 6000, 0 in the second half, last pause at 8388840; 1020613560 ticks or more
+k4-6x4 belt --sand 1.1: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 17 ticks lost after tick 6000, 0 in the second half, last pause at 16777560; 743789640 ticks or more
+k4-6x4 belt --coal 1.833 --sand 1.833: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 30758400 ticks or more
+k4-6x4 belt --coal 1.833: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 14 ticks lost after tick 6000, 0 in the second half, last pause at 5592600; 631941600 ticks or more
+k4-6x4 belt --sand 1.833: 288 orders in 4 runs, 0 left open, proved: repeats exactly without pauses: 288 in 4 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 506112480 ticks or more
+k5-7x4 direct --supply 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1800; 2239757040 ticks or more
+k5-7x4 direct --supply 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1680; 30758280 ticks or more
+k5-7x4 direct --supply 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 30758280 ticks or more
+k5-7x4 direct --supply 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 960; 30758280 ticks or more
+k5-7x4 direct --coal 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1800; 117440520 ticks or more
+k5-7x4 direct --coal 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1440; 114645360 ticks or more
+k5-7x4 direct --coal 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1200; 181753200 ticks or more
+k5-7x4 direct --coal 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 840; 260046840 ticks or more
+k5-7x4 direct --sand 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 52 ticks lost after tick 6000, 0 in the second half, last pause at 11185200; 327156720 ticks or more
+k5-7x4 direct --sand 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 71 ticks lost after tick 6000, 0 in the second half, last pause at 5592960; 1398100680 ticks or more
+k5-7x4 direct --sand 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 71 ticks lost after tick 6000, 0 in the second half, last pause at 11185080; 335545320 ticks or more
+k5-7x4 direct --sand 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 48 ticks lost after tick 6000, 0 in the second half, last pause at 16778160; 301991040 ticks or more
+k5-7x4 direct --coal 1.467 --sand 1.467: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 30758280 ticks or more
+k5-7x4 direct --coal 1.467: 110592 orders in 10 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 10 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 497724240 ticks or more
+k5-7x4 direct --sand 1.467: 110592 orders in 10 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 10 runs; at most 60 ticks lost after tick 6000, 0 in the second half, last pause at 13981680; 307583400 ticks or more
+k5-7x4 belt --supply 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1440; 2239757160 ticks or more
+k5-7x4 belt --supply 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1440; 33554520 ticks or more
+k5-7x4 belt --supply 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 30758400 ticks or more
+k5-7x4 belt --supply 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 960; 33554640 ticks or more
+k5-7x4 belt --coal 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1800; 114644400 ticks or more
+k5-7x4 belt --coal 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1560; 114645480 ticks or more
+k5-7x4 belt --coal 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1200; 198530520 ticks or more
+k5-7x4 belt --coal 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 960; 279621000 ticks or more
+k5-7x4 belt --sand 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 71 ticks lost after tick 6000, 0 in the second half, last pause at 5592720; 2564116560 ticks or more
+k5-7x4 belt --sand 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 62 ticks lost after tick 6000, 0 in the second half, last pause at 13981200; 352322640 ticks or more
+k5-7x4 belt --sand 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 39 ticks lost after tick 6000, 0 in the second half, last pause at 16777440; 768956520 ticks or more
+k5-7x4 belt --sand 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 30 ticks lost after tick 6000, 0 in the second half, last pause at 22370040; 366302520 ticks or more
+k5-7x4 belt --coal 1.467 --sand 1.467: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 30758280 ticks or more
+k5-7x4 belt --coal 1.467: 110592 orders in 10 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 10 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 511705200 ticks or more
+k5-7x4 belt --sand 1.467: 110592 orders in 10 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 10 runs; at most 75 ticks lost after tick 6000, 0 in the second half, last pause at 11186520; 360711240 ticks or more
+k10-10x6 direct --supply 1.01: ok: 4, first 1, lowest rate 14.9967 ok, but smelters paused: 81, first 0, lowest rate 14.9933 short: 15, first 6, lowest rate 14.9833
+k10-10x6 direct --supply 1.02: ok: 7, first 0, lowest rate 15.0000 ok, but smelters paused: 91, first 1, lowest rate 14.9933 short: 2, first 76, lowest rate 14.9867
+k10-10x6 direct --supply 1.05: ok: 20, first 8, lowest rate 15.0000 ok, but smelters paused: 77, first 0, lowest rate 14.9933 short: 3, first 30, lowest rate 14.9900
+k10-10x6 direct --supply 1.1: k10-10x6.json: random 100 of 24346898290704384 orders, 600 s each ok: 47, first 1, lowest rate 14.9967 ok, but smelters paused: 53, first 0, lowest rate 14.9933
+k10-10x6 direct --coal 1.01: ok: 4, first 1, lowest rate 14.9967 ok, but smelters paused: 81, first 0, lowest rate 14.9933 short: 15, first 6, lowest rate 14.9833
+k10-10x6 direct --coal 1.02: ok: 7, first 0, lowest rate 15.0000 ok, but smelters paused: 91, first 1, lowest rate 14.9933 short: 2, first 76, lowest rate 14.9867
+k10-10x6 direct --coal 1.05: ok: 20, first 8, lowest rate 15.0000 ok, but smelters paused: 77, first 0, lowest rate 14.9933 short: 3, first 30, lowest rate 14.9900
+k10-10x6 direct --coal 1.1: k10-10x6.json: random 100 of 24346898290704384 orders, 600 s each ok: 47, first 1, lowest rate 14.9967 ok, but smelters paused: 53, first 0, lowest rate 14.9933
+k10-10x6 direct --sand 1.01: ok: 10, first 3, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 5, first 2, lowest rate 14.9833
+k10-10x6 direct --sand 1.02: ok: 10, first 3, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 5, first 2, lowest rate 14.9833
+k10-10x6 direct --sand 1.05: ok: 10, first 3, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 5, first 2, lowest rate 14.9833
+k10-10x6 direct --sand 1.1: ok: 10, first 3, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 5, first 2, lowest rate 14.9833
+k10-10x6 direct --coal 1.467 --sand 1.1: k10-10x6.json: random 100 of 24346898290704384 orders, 600 s each ok: 61, first 1, lowest rate 14.9967 ok, but smelters paused: 39, first 0, lowest rate 14.9933
+k10-10x6 direct --coal 1.467: k10-10x6.json: random 100 of 24346898290704384 orders, 600 s each ok: 61, first 1, lowest rate 14.9967 ok, but smelters paused: 39, first 0, lowest rate 14.9933
+k10-10x6 direct --sand 1.1: ok: 10, first 3, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 5, first 2, lowest rate 14.9833
+k10-10x6 belt --supply 1.01: ok: 3, first 16, lowest rate 15.0000 ok, but smelters paused: 80, first 0, lowest rate 14.9933 short: 17, first 1, lowest rate 14.9767
+k10-10x6 belt --supply 1.02: ok: 7, first 13, lowest rate 14.9967 ok, but smelters paused: 91, first 0, lowest rate 14.9933 short: 2, first 46, lowest rate 14.9867
+k10-10x6 belt --supply 1.05: ok: 21, first 5, lowest rate 14.9967 ok, but smelters paused: 77, first 0, lowest rate 14.9933 short: 2, first 28, lowest rate 14.9833
+k10-10x6 belt --supply 1.1: ok: 48, first 0, lowest rate 14.9967 ok, but smelters paused: 51, first 1, lowest rate 14.9967 short: 1, first 87, lowest rate 14.9900
+k10-10x6 belt --coal 1.01: ok: 3, first 16, lowest rate 15.0000 ok, but smelters paused: 80, first 0, lowest rate 14.9933 short: 17, first 1, lowest rate 14.9767
+k10-10x6 belt --coal 1.02: ok: 7, first 13, lowest rate 14.9967 ok, but smelters paused: 91, first 0, lowest rate 14.9933 short: 2, first 46, lowest rate 14.9867
+k10-10x6 belt --coal 1.05: ok: 21, first 5, lowest rate 14.9967 ok, but smelters paused: 77, first 0, lowest rate 14.9933 short: 2, first 28, lowest rate 14.9833
+k10-10x6 belt --coal 1.1: ok: 49, first 0, lowest rate 14.9967 ok, but smelters paused: 50, first 1, lowest rate 14.9967 short: 1, first 67, lowest rate 14.9733
+k10-10x6 belt --sand 1.01: ok: 8, first 4, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 7, first 34, lowest rate 14.9833
+k10-10x6 belt --sand 1.02: ok: 8, first 4, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 7, first 34, lowest rate 14.9833
+k10-10x6 belt --sand 1.05: ok: 8, first 4, lowest rate 14.9967 ok, but smelters paused: 85, first 0, lowest rate 14.9933 short: 7, first 34, lowest rate 14.9833
+k10-10x6 belt --sand 1.1: ok: 11, first 0, lowest rate 14.9967 ok, but smelters paused: 85, first 1, lowest rate 14.9933 short: 4, first 13, lowest rate 14.9900
+k10-10x6 belt --coal 1.467 --sand 1.1: k10-10x6.json: random 100 of 24346898290704384 orders, 600 s each ok: 53, first 0, lowest rate 14.9967 ok, but smelters paused: 47, first 1, lowest rate 14.9933
+k10-10x6 belt --coal 1.467: ok: 64, first 0, lowest rate 14.9967 ok, but smelters paused: 35, first 4, lowest rate 14.9933 short: 1, first 77, lowest rate 14.9867
+k10-10x6 belt --sand 1.1: ok: 11, first 0, lowest rate 14.9967 ok, but smelters paused: 85, first 1, lowest rate 14.9933 short: 4, first 13, lowest rate 14.9900
+k6-7x5 direct --supply 1.01: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 direct --supply 1.02: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 direct --supply 1.05: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 8.9967
+k6-7x5 direct --supply 1.1: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 direct --coal 1.01: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 direct --coal 1.02: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 direct --coal 1.05: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 direct --coal 1.1: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 direct --sand 1.01: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 direct --sand 1.02: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 direct --sand 1.05: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 direct --sand 1.1: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 direct --coal 1.222 --sand 1.222: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 8.9967
+k6-7x5 direct --coal 1.222: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 direct --sand 1.222: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 8.9967
+k6-7x5 belt --supply 1.01: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 belt --supply 1.02: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 belt --supply 1.05: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 belt --supply 1.1: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 belt --coal 1.01: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 belt --coal 1.02: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 8.9967
+k6-7x5 belt --coal 1.05: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 belt --coal 1.1: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 belt --sand 1.01: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 belt --sand 1.02: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 belt --sand 1.05: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 8.9967
+k6-7x5 belt --sand 1.1: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 belt --coal 1.222 --sand 1.222: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 belt --coal 1.222: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k6-7x5 belt --sand 1.222: k6-7x5.json: random 100 of 1990656 orders, 600 s each ok: 100, first 0, lowest rate 9.0000
+k7-8x5 direct --supply 1.01: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --supply 1.02: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --supply 1.05: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --supply 1.1: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --coal 1.01: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --coal 1.02: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --coal 1.05: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --coal 1.1: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --sand 1.01: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --sand 1.02: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --sand 1.05: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --sand 1.1: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --coal 1.048 --sand 1.571: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --coal 1.048: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 direct --sand 1.571: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --supply 1.01: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --supply 1.02: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --supply 1.05: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --supply 1.1: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --coal 1.01: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --coal 1.02: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --coal 1.05: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --coal 1.1: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --sand 1.01: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --sand 1.02: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --sand 1.05: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --sand 1.1: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --coal 1.048 --sand 1.571: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --coal 1.048: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k7-8x5 belt --sand 1.571: k7-8x5.json: random 100 of 95551488 orders, 600 s each ok: 100, first 0, lowest rate 10.5000
+k8-9x5 direct --supply 1.01: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 11.9967
+k8-9x5 direct --supply 1.02: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 11.9967
+k8-9x5 direct --supply 1.05: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 11.9967
+k8-9x5 direct --supply 1.1: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 12.0000
+k8-9x5 direct --coal 1.01: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok, but smelters paused: 100, first 0, lowest rate 11.9967
+k8-9x5 direct --coal 1.02: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 9, first 11, lowest rate 12.0000 ok, but smelters paused: 91, first 0, lowest rate 12.0000
+k8-9x5 direct --coal 1.05: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 67, first 0, lowest rate 12.0000 ok, but smelters paused: 33, first 1, lowest rate 12.0000
+k8-9x5 direct --coal 1.1: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 85, first 0, lowest rate 12.0000 ok, but smelters paused: 15, first 2, lowest rate 12.0000
+k8-9x5 direct --sand 1.01: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 51, first 0, lowest rate 12.0000 ok, but smelters paused: 49, first 2, lowest rate 12.0000
+k8-9x5 direct --sand 1.02: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 73, first 0, lowest rate 12.0000 ok, but smelters paused: 27, first 4, lowest rate 12.0000
+k8-9x5 direct --sand 1.05: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 84, first 0, lowest rate 12.0000 ok, but smelters paused: 16, first 3, lowest rate 11.9967
+k8-9x5 direct --sand 1.1: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 82, first 0, lowest rate 12.0000 ok, but smelters paused: 18, first 2, lowest rate 12.0000
+k8-9x5 direct --coal 1.833 --sand 1.375: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 12.0000
+k8-9x5 direct --coal 1.833: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 87, first 0, lowest rate 12.0000 ok, but smelters paused: 13, first 12, lowest rate 12.0000
+k8-9x5 direct --sand 1.375: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 73, first 0, lowest rate 11.9967 ok, but smelters paused: 27, first 3, lowest rate 12.0000
+k8-9x5 belt --supply 1.01: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 11.9967
+k8-9x5 belt --supply 1.02: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 11.9967
+k8-9x5 belt --supply 1.05: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 12.0000
+k8-9x5 belt --supply 1.1: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 12.0000
+k8-9x5 belt --coal 1.01: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 2, first 44, lowest rate 12.0000 ok, but smelters paused: 98, first 0, lowest rate 11.9967
+k8-9x5 belt --coal 1.02: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 3, first 16, lowest rate 12.0000 ok, but smelters paused: 97, first 0, lowest rate 12.0000
+k8-9x5 belt --coal 1.05: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 62, first 0, lowest rate 12.0000 ok, but smelters paused: 38, first 1, lowest rate 12.0000
+k8-9x5 belt --coal 1.1: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 91, first 0, lowest rate 12.0000 ok, but smelters paused: 9, first 27, lowest rate 12.0000
+k8-9x5 belt --sand 1.01: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 53, first 0, lowest rate 12.0000 ok, but smelters paused: 47, first 1, lowest rate 11.9967
+k8-9x5 belt --sand 1.02: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 84, first 0, lowest rate 12.0000 ok, but smelters paused: 16, first 5, lowest rate 12.0000
+k8-9x5 belt --sand 1.05: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 83, first 0, lowest rate 12.0000 ok, but smelters paused: 17, first 2, lowest rate 12.0000
+k8-9x5 belt --sand 1.1: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 85, first 0, lowest rate 12.0000 ok, but smelters paused: 15, first 9, lowest rate 12.0000
+k8-9x5 belt --coal 1.833 --sand 1.375: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 100, first 0, lowest rate 11.9967
+k8-9x5 belt --coal 1.833: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 82, first 0, lowest rate 12.0000 ok, but smelters paused: 18, first 1, lowest rate 12.0000
+k8-9x5 belt --sand 1.375: k8-9x5.json: random 100 of 3131031158784 orders, 600 s each ok: 73, first 0, lowest rate 12.0000 ok, but smelters paused: 27, first 2, lowest rate 12.0000
+k9-10x5 direct --supply 1.01: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4933
+k9-10x5 direct --supply 1.02: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-10x5 direct --supply 1.05: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-10x5 direct --supply 1.1: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-10x5 direct --coal 1.01: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4933
+k9-10x5 direct --coal 1.02: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 92, first 0, lowest rate 13.4967 ok, but smelters paused: 8, first 1, lowest rate 13.5000
+k9-10x5 direct --coal 1.05: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 99, first 0, lowest rate 13.4967 ok, but smelters paused: 1, first 20, lowest rate 13.5000
+k9-10x5 direct --coal 1.1: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 99, first 0, lowest rate 13.4967 ok, but smelters paused: 1, first 68, lowest rate 13.5000
+k9-10x5 direct --sand 1.01: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 78, first 0, lowest rate 13.4967 ok, but smelters paused: 22, first 1, lowest rate 13.4933
+k9-10x5 direct --sand 1.02: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 72, first 0, lowest rate 13.4967 ok, but smelters paused: 28, first 5, lowest rate 13.4933
+k9-10x5 direct --sand 1.05: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 79, first 0, lowest rate 13.4933 ok, but smelters paused: 21, first 2, lowest rate 13.4967
+k9-10x5 direct --sand 1.1: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 75, first 0, lowest rate 13.4967 ok, but smelters paused: 25, first 1, lowest rate 13.4967
+k9-10x5 direct --coal 1.63 --sand 1.222: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-10x5 direct --coal 1.63: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-10x5 direct --sand 1.222: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 78, first 0, lowest rate 13.4967 ok, but smelters paused: 22, first 1, lowest rate 13.4967
+k9-10x5 belt --supply 1.01: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4933
+k9-10x5 belt --supply 1.02: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-10x5 belt --supply 1.05: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-10x5 belt --supply 1.1: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-10x5 belt --coal 1.01: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4933
+k9-10x5 belt --coal 1.02: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 91, first 0, lowest rate 13.4933 ok, but smelters paused: 9, first 1, lowest rate 13.5000
+k9-10x5 belt --coal 1.05: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 99, first 0, lowest rate 13.4967 ok, but smelters paused: 1, first 20, lowest rate 13.5000
+k9-10x5 belt --coal 1.1: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 99, first 0, lowest rate 13.4967 ok, but smelters paused: 1, first 68, lowest rate 13.5000
+k9-10x5 belt --sand 1.01: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 74, first 0, lowest rate 13.4967 ok, but smelters paused: 26, first 1, lowest rate 13.4933
+k9-10x5 belt --sand 1.02: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 73, first 0, lowest rate 13.4967 ok, but smelters paused: 27, first 5, lowest rate 13.4967
+k9-10x5 belt --sand 1.05: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 79, first 0, lowest rate 13.4967 ok, but smelters paused: 21, first 2, lowest rate 13.4967
+k9-10x5 belt --sand 1.1: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 77, first 0, lowest rate 13.4967 ok, but smelters paused: 23, first 1, lowest rate 13.4967
+k9-10x5 belt --coal 1.63 --sand 1.222: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-10x5 belt --coal 1.63: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-10x5 belt --sand 1.222: k9-10x5.json: random 100 of 220150628352 orders, 600 s each ok: 77, first 0, lowest rate 13.4967 ok, but smelters paused: 23, first 1, lowest rate 13.4967
+k9-13x4 direct --supply 1.01: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 92, first 0, lowest rate 13.4967 ok, but smelters paused: 8, first 27, lowest rate 13.5000
+k9-13x4 direct --supply 1.02: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-13x4 direct --supply 1.05: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 97, first 0, lowest rate 13.4967 ok, but smelters paused: 3, first 58, lowest rate 13.5000
+k9-13x4 direct --supply 1.1: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-13x4 direct --coal 1.01: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 98, first 0, lowest rate 13.4967 ok, but smelters paused: 2, first 8, lowest rate 13.5000
+k9-13x4 direct --coal 1.02: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-13x4 direct --coal 1.05: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-13x4 direct --coal 1.1: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-13x4 direct --sand 1.01: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 85, first 1, lowest rate 13.5000 ok, but smelters paused: 15, first 0, lowest rate 13.5000
+k9-13x4 direct --sand 1.02: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 84, first 0, lowest rate 13.5000 ok, but smelters paused: 16, first 6, lowest rate 13.5000
+k9-13x4 direct --sand 1.05: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 80, first 0, lowest rate 13.5000 ok, but smelters paused: 20, first 1, lowest rate 13.4967
+k9-13x4 direct --sand 1.1: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 85, first 1, lowest rate 13.5000 ok, but smelters paused: 15, first 0, lowest rate 13.5000
+k9-13x4 direct --coal 2.222 --sand 1.111: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-13x4 direct --coal 2.222: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 96, first 0, lowest rate 13.5000 ok, but smelters paused: 4, first 10, lowest rate 13.5000
+k9-13x4 direct --sand 1.111: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 70, first 0, lowest rate 13.5000 ok, but smelters paused: 30, first 1, lowest rate 13.4967
+k9-13x4 belt --supply 1.01: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 92, first 0, lowest rate 13.4967 ok, but smelters paused: 8, first 27, lowest rate 13.5000
+k9-13x4 belt --supply 1.02: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-13x4 belt --supply 1.05: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 97, first 0, lowest rate 13.4967 ok, but smelters paused: 3, first 58, lowest rate 13.5000
+k9-13x4 belt --supply 1.1: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-13x4 belt --coal 1.01: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 98, first 0, lowest rate 13.4967 ok, but smelters paused: 2, first 8, lowest rate 13.5000
+k9-13x4 belt --coal 1.02: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-13x4 belt --coal 1.05: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-13x4 belt --coal 1.1: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-13x4 belt --sand 1.01: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 85, first 1, lowest rate 13.5000 ok, but smelters paused: 15, first 0, lowest rate 13.5000
+k9-13x4 belt --sand 1.02: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 84, first 0, lowest rate 13.5000 ok, but smelters paused: 16, first 6, lowest rate 13.5000
+k9-13x4 belt --sand 1.05: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 80, first 0, lowest rate 13.5000 ok, but smelters paused: 20, first 1, lowest rate 13.4967
+k9-13x4 belt --sand 1.1: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 85, first 1, lowest rate 13.5000 ok, but smelters paused: 15, first 0, lowest rate 13.5000
+k9-13x4 belt --coal 2.222 --sand 1.111: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-13x4 belt --coal 2.222: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 96, first 0, lowest rate 13.5000 ok, but smelters paused: 4, first 10, lowest rate 13.5000
+k9-13x4 belt --sand 1.111: k9-13x4.json: random 100 of 300578991243264 orders, 600 s each ok: 70, first 0, lowest rate 13.5000 ok, but smelters paused: 30, first 1, lowest rate 13.4967
+k9-9x6 direct --supply 1.01: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-9x6 direct --supply 1.02: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 direct --supply 1.05: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 direct --supply 1.1: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 direct --coal 1.01: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-9x6 direct --coal 1.02: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 direct --coal 1.05: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 direct --coal 1.1: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 direct --sand 1.01: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 65, first 0, lowest rate 13.4967 ok, but smelters paused: 35, first 2, lowest rate 13.5000
+k9-9x6 direct --sand 1.02: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 67, first 0, lowest rate 13.5000 ok, but smelters paused: 33, first 2, lowest rate 13.4967
+k9-9x6 direct --sand 1.05: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 65, first 0, lowest rate 13.5000 ok, but smelters paused: 35, first 2, lowest rate 13.5000
+k9-9x6 direct --sand 1.1: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 58, first 0, lowest rate 13.5000 ok, but smelters paused: 42, first 3, lowest rate 13.5000
+k9-9x6 direct --coal 1.63 --sand 1.222: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 direct --coal 1.63: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 direct --sand 1.222: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 65, first 0, lowest rate 13.5000 ok, but smelters paused: 35, first 4, lowest rate 13.5000
+k9-9x6 belt --supply 1.01: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 belt --supply 1.02: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 belt --supply 1.05: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 belt --supply 1.1: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 belt --coal 1.01: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.4967
+k9-9x6 belt --coal 1.02: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 belt --coal 1.05: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 belt --coal 1.1: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 belt --sand 1.01: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 65, first 0, lowest rate 13.5000 ok, but smelters paused: 35, first 2, lowest rate 13.5000
+k9-9x6 belt --sand 1.02: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 67, first 0, lowest rate 13.5000 ok, but smelters paused: 33, first 2, lowest rate 13.5000
+k9-9x6 belt --sand 1.05: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 65, first 0, lowest rate 13.5000 ok, but smelters paused: 35, first 2, lowest rate 13.5000
+k9-9x6 belt --sand 1.1: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 58, first 0, lowest rate 13.5000 ok, but smelters paused: 42, first 3, lowest rate 13.5000
+k9-9x6 belt --coal 1.63 --sand 1.222: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 belt --coal 1.63: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 100, first 0, lowest rate 13.5000
+k9-9x6 belt --sand 1.222: k9-9x6.json: random 100 of 1174136684544 orders, 600 s each ok: 65, first 0, lowest rate 13.5000 ok, but smelters paused: 35, first 4, lowest rate 13.5000
+k2-6x2-cost127-1 direct --supply 1.01: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+k2-6x2-cost127-1 direct --supply 1.02: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+k2-6x2-cost127-1 direct --supply 1.05: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+k2-6x2-cost127-1 direct --supply 1.1: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+k2-6x2-cost127-1 direct --coal 1.01: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 559240320 ticks or more
+k2-6x2-cost127-1 direct --coal 1.02: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 559240320 ticks or more
+k2-6x2-cost127-1 direct --coal 1.05: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 559240320 ticks or more
+k2-6x2-cost127-1 direct --coal 1.1: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 559240320 ticks or more
+k2-6x2-cost127-1 direct --sand 1.01: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1342176600 ticks or more
+k2-6x2-cost127-1 direct --sand 1.02: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1342176600 ticks or more
+k2-6x2-cost127-1 direct --sand 1.05: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1344972840 ticks or more
+k2-6x2-cost127-1 direct --sand 1.1: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1347768960 ticks or more
+k2-6x2-cost127-1 direct --coal 3.667 --sand 1.833: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+k2-6x2-cost127-1 direct --coal 3.667: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 559240320 ticks or more
+k2-6x2-cost127-1 direct --sand 1.833: 2 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1384119600 ticks or more
+k2-6x2-cost127-1 belt --supply 1.01: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+k2-6x2-cost127-1 belt --supply 1.02: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+k2-6x2-cost127-1 belt --supply 1.05: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+k2-6x2-cost127-1 belt --supply 1.1: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+k2-6x2-cost127-1 belt --coal 1.01: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 626349120 ticks or more
+k2-6x2-cost127-1 belt --coal 1.02: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 626349120 ticks or more
+k2-6x2-cost127-1 belt --coal 1.05: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 626349120 ticks or more
+k2-6x2-cost127-1 belt --coal 1.1: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 626349120 ticks or more
+k2-6x2-cost127-1 belt --sand 1.01: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1549095480 ticks or more
+k2-6x2-cost127-1 belt --sand 1.02: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1549095480 ticks or more
+k2-6x2-cost127-1 belt --sand 1.05: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1551891720 ticks or more
+k2-6x2-cost127-1 belt --sand 1.1: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1554687840 ticks or more
+k2-6x2-cost127-1 belt --coal 3.667 --sand 1.833: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 16777320 ticks or more
+k2-6x2-cost127-1 belt --coal 3.667: 2 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 2 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 626349120 ticks or more
+k2-6x2-cost127-1 belt --sand 1.833: 2 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 2 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 120; 1591038480 ticks or more
+k3-6x3-cost185-1 direct --supply 1.01: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3-cost185-1 direct --supply 1.02: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777800 ticks or more
+k3-6x3-cost185-1 direct --supply 1.05: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758400 ticks or more
+k3-6x3-cost185-1 direct --supply 1.1: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3-cost185-1 direct --coal 1.01: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3-cost185-1 direct --coal 1.02: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3-cost185-1 direct --coal 1.05: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777320 ticks or more
+k3-6x3-cost185-1 direct --coal 1.1: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 16777320 ticks or more
+k3-6x3-cost185-1 direct --sand 1.01: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 573221400 ticks or more
+k3-6x3-cost185-1 direct --sand 1.02: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 573221400 ticks or more
+k3-6x3-cost185-1 direct --sand 1.05: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 573221400 ticks or more
+k3-6x3-cost185-1 direct --sand 1.1: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 573221400 ticks or more
+k3-6x3-cost185-1 direct --coal 2.444 --sand 1.222: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more
+k3-6x3-cost185-1 direct --coal 2.444: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 324359520 ticks or more
+k3-6x3-cost185-1 direct --sand 1.222: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 570425160 ticks or more
+k3-6x3-cost185-1 belt --supply 1.01: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 16777440 ticks or more
+k3-6x3-cost185-1 belt --supply 1.02: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 16777920 ticks or more
+k3-6x3-cost185-1 belt --supply 1.05: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758400 ticks or more
+k3-6x3-cost185-1 belt --supply 1.1: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777440 ticks or more
+k3-6x3-cost185-1 belt --coal 1.01: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 16777440 ticks or more
+k3-6x3-cost185-1 belt --coal 1.02: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 16777440 ticks or more
+k3-6x3-cost185-1 belt --coal 1.05: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777440 ticks or more
+k3-6x3-cost185-1 belt --coal 1.1: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 16777440 ticks or more
+k3-6x3-cost185-1 belt --sand 1.01: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 685069440 ticks or more
+k3-6x3-cost185-1 belt --sand 1.02: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 685069440 ticks or more
+k3-6x3-cost185-1 belt --sand 1.05: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 685069440 ticks or more
+k3-6x3-cost185-1 belt --sand 1.1: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 685069440 ticks or more
+k3-6x3-cost185-1 belt --coal 2.444 --sand 1.222: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 16777320 ticks or more
+k3-6x3-cost185-1 belt --coal 2.444: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 346729080 ticks or more
+k3-6x3-cost185-1 belt --sand 1.222: 24 orders in 1 runs, 0 left open, proved: repeats exactly without pauses: 24 in 1 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 685069440 ticks or more
+k4-6x4-cost277-1 direct --supply 1.01: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 30758400 ticks or more
+k4-6x4-cost277-1 direct --supply 1.02: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 30758400 ticks or more
+k4-6x4-cost277-1 direct --supply 1.05: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758400 ticks or more
+k4-6x4-cost277-1 direct --supply 1.1: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758400 ticks or more
+k4-6x4-cost277-1 direct --coal 1.01: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 30758400 ticks or more
+k4-6x4-cost277-1 direct --coal 1.02: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 39147000 ticks or more
+k4-6x4-cost277-1 direct --coal 1.05: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 83886240 ticks or more
+k4-6x4-cost277-1 direct --coal 1.1: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 142606800 ticks or more
+k4-6x4-cost277-1 direct --sand 1.01: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 436207560 ticks or more
+k4-6x4-cost277-1 direct --sand 1.02: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 436207560 ticks or more
+k4-6x4-cost277-1 direct --sand 1.05: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 436207560 ticks or more
+k4-6x4-cost277-1 direct --sand 1.1: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 436207560 ticks or more
+k4-6x4-cost277-1 direct --coal 1.833 --sand 2.5: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 30758280 ticks or more
+k4-6x4-cost277-1 direct --coal 1.833: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 422226480 ticks or more
+k4-6x4-cost277-1 direct --sand 2.5: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 840; 436207440 ticks or more
+k4-6x4-cost277-1 belt --supply 1.01: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 30758400 ticks or more
+k4-6x4-cost277-1 belt --supply 1.02: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 30758400 ticks or more
+k4-6x4-cost277-1 belt --supply 1.05: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 30758400 ticks or more
+k4-6x4-cost277-1 belt --supply 1.1: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 30758400 ticks or more
+k4-6x4-cost277-1 belt --coal 1.01: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 30758400 ticks or more
+k4-6x4-cost277-1 belt --coal 1.02: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 30758400 ticks or more
+k4-6x4-cost277-1 belt --coal 1.05: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 30758400 ticks or more
+k4-6x4-cost277-1 belt --coal 1.1: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 600; 75497640 ticks or more
+k4-6x4-cost277-1 belt --sand 1.01: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 503316360 ticks or more
+k4-6x4-cost277-1 belt --sand 1.02: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 503316360 ticks or more
+k4-6x4-cost277-1 belt --sand 1.05: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 503316360 ticks or more
+k4-6x4-cost277-1 belt --sand 1.1: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 720; 503316360 ticks or more
+k4-6x4-cost277-1 belt --coal 1.833 --sand 2.5: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 360; 30758280 ticks or more
+k4-6x4-cost277-1 belt --coal 1.833: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 240; 380283480 ticks or more
+k4-6x4-cost277-1 belt --sand 2.5: 96 orders in 2 runs, 0 left open, proved: repeats exactly without pauses: 96 in 2 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 840; 503316240 ticks or more
+t-k5-7x4 direct --supply 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1800; 2239757040 ticks or more
+t-k5-7x4 direct --supply 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1680; 30758280 ticks or more
+t-k5-7x4 direct --supply 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1080; 30758280 ticks or more
+t-k5-7x4 direct --supply 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 960; 30758280 ticks or more
+t-k5-7x4 direct --coal 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1800; 117440520 ticks or more
+t-k5-7x4 direct --coal 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1440; 114645360 ticks or more
+t-k5-7x4 direct --coal 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1200; 181753200 ticks or more
+t-k5-7x4 direct --coal 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 840; 260046840 ticks or more
+t-k5-7x4 direct --sand 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 52 ticks lost after tick 6000, 0 in the second half, last pause at 11185200; 327156720 ticks or more
+t-k5-7x4 direct --sand 1.02: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 71 ticks lost after tick 6000, 0 in the second half, last pause at 5592960; 1398100680 ticks or more
+t-k5-7x4 direct --sand 1.05: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 71 ticks lost after tick 6000, 0 in the second half, last pause at 11185080; 335545320 ticks or more
+t-k5-7x4 direct --sand 1.1: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 48 ticks lost after tick 6000, 0 in the second half, last pause at 16778160; 301991040 ticks or more
+t-k5-7x4 direct --coal 1.467 --sand 1.467: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 30758280 ticks or more
+t-k5-7x4 direct --coal 1.467: 110592 orders in 10 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 10 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 480; 497724240 ticks or more
+t-k5-7x4 direct --sand 1.467: 110592 orders in 10 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 10 runs; at most 60 ticks lost after tick 6000, 0 in the second half, last pause at 13981680; 307583400 ticks or more
+t-k5-7x4 belt --supply 1.01: 110592 orders in 8 runs, 0 left open, proved: repeats exactly without pauses: 110592 in 8 runs; at most 0 ticks lost after tick 6000, 0 in the second half, last pause at 1440; 2239757160 ticks or more

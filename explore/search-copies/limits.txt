@@ -1,44 +1,16 @@
-# k | L(k) | where it comes from. Used only where it is above the formulas of src/limit.rs.
-# `whole`: python3 bound/make.py --table 40, the linear program of bound/ in whole numbers. Computed in floating point by
-# HiGHS, no certificate. All exhaustive searches so far (bend-sat2, bend-fable-floor, bend-blocks) assume that coal inlet, sand inlet and
-# outlet are different tiles, and bend-sat2 and the 136 candidates of bend-blocks also exactly k smelters. Rule R2 (28 December) allows one tile for two of them, so none of them is used here.
-1 | 6 | whole
-2 | 10 | whole
-3 | 16 | whole
-4 | 20 | whole
-5 | 24 | whole
-6 | 28 | whole
-7 | 34 | whole
-8 | 38 | whole
-9 | 42 | whole
-10 | 46 | whole
-11 | 52 | whole
-12 | 56 | whole
-13 | 62 | whole
-14 | 66 | whole
-15 | 72 | whole
-16 | 76 | whole
-17 | 80 | whole
-18 | 84 | whole
-19 | 90 | whole
-20 | 94 | whole
-21 | 98 | whole
-22 | 102 | whole
-23 | 108 | whole
-24 | 112 | whole
-25 | 116 | whole
-26 | 120 | whole
-27 | 126 | whole
-28 | 132 | whole
-29 | 136 | whole
-30 | 140 | whole
-31 | 146 | whole
-32 | 150 | whole
-33 | 154 | whole
-34 | 158 | whole
-35 | 164 | whole
-36 | 168 | whole
-37 | 172 | whole
-38 | 176 | whole
-39 | 182 | whole
-40 | 186 | whole
+# a print that serves more than this (silicon/s) | has at least (tiles) | where from. Used where it is above src/limit.rs.
+# Only exclusions that use no rates: they hold for every request above 1.5 (k - 1). They are bend-sat2's filter (9428f18,
+# REPORT.md, column "static, any rate"): coal inlet, sand inlet and outlet may share a block. It looks at exactly k smelters. More
+# don't help: with k that work and one that doesn't, 4 (k + 1) + ceil(4k/9) + ceil((k + 1)/14) tiles are needed (model/Slope.bend
+# of bend-slope counts only smelters that can work), which in a real box is at least the number here for each k below.
+# NOT used, because they ask for full speed or rest on samples: 8x4 and 17x2 for k = 6; 36 to 38 tiles for k = 7; 42 to 44 for
+# k = 8; 48 for k = 9 (bend-search-lim9); 52 for k = 10 (bend-search-lim10); 11x2 = 22 for k = 4 (rate 0 in 3 placement orders).
+0 | 8 | static (bend-sat2)
+1.5 | 12 | static (bend-sat2)
+3 | 18 | static (bend-sat2)
+4.5 | 22 | static (bend-sat2)
+6 | 28 | static (bend-sat2)
+7.5 | 32 | static (bend-sat2)
+9 | 36 | static (bend-sat2)
+10.5 | 42 | static (bend-sat2)
+12 | 44 | 42 tiles feed at most 8 smelters, 43 hold no more (bend-search-lim9)
