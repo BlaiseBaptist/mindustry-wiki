@@ -1,7 +1,6 @@
 # Compose (claude/bend-compose) - handed over, not final
 
-Files: model/Compose.bend, tests/model/compose.bend. Branch merged with
-t3/bend-laws-snapshot 8e0130c so that it imports model/Ports.bend.
+Files: model/Compose.bend, tests/model/compose.bend (merged 8e0130c for Ports.bend).
 `$BEND model/Compose.bend --verdict` printed `ALL PROOFS CHECK` (5 s).
 No @unsafe, no holes, no assumed lemmas.
 
@@ -60,9 +59,5 @@ asleep feeders). Simply ignoring sinks does not work, because a row alone
 swaps its own sink; the condition would have to look at the sides' own runs.
 Also not proved: relabelling, i.e. that a side run within the big index space
 equals the row compiled alone (P.init of the row design).
-
-## What I was about to try
-1. Finish the tests verdict (above).
-2. A weaker fairness condition modulo inert entries (Fixed parts, never-fed
-   Wall belts), checked on all three runs.
-3. A relabelling lemma for the k-row corollary.
+Next steps planned: finish the tests verdict; a fairness condition up to
+inert entries, checked on all three runs; a relabelling lemma for k rows.
