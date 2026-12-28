@@ -390,7 +390,7 @@ impl Plan {
                     c.hop = dx.abs() + dy.abs();
                 }
                 if let Some(i) = p.inlets.iter().find(|i| (i.x, i.y) == (t.x, t.y)) {
-                    if i.item == SAND { if p.inlets.iter().filter(|j| j.item == SAND).count() == 2 { c.inlet = if i.rate >= 30.0 && !(sand & 1 != 0) { sand |= 1; 1 } else { 3 }; } else if sand < 2 { c.inlet = 1 + 2 * sand; sand += 1; } } else if coals > 0 { c.inlet = 2; coals -= 1; }
+                    if i.item == SAND { if p.inlets.iter().filter(|j| j.item == SAND).count() == 2 { let full = p.inlets.iter().filter(|j| j.item == SAND).all(|j| j.rate <= i.rate); c.inlet = if full && sand == 0 { sand = 1; 1 } else { 3 }; } else if sand < 2 { c.inlet = 1 + 2 * sand; sand += 1; } } else if coals > 0 { c.inlet = 2; coals -= 1; }
                 }
                 if !t.block.is_belt() { p.outlets.iter().filter(|o| (o.x, o.y) == (t.x, t.y)).for_each(|o| c.out |= 1 << r(o.side)); }
                 let i = plan.at(x, y);
@@ -446,18 +446,45 @@ impl Plan {
         for n in &nodes {
             for (u, d) in users.iter().zip(&mut done) { *d |= gap(*n, *u).1; }
         }
-        for (i, &n) in nodes.iter().enumerate() {
-            let mut links = vec![];
-            let mut room = 10 - (i == 0) as usize - (i > 0) as usize - (i + 1 < nodes.len()) as usize;
-            if i + 1 < nodes.len() { links.push(nodes[i + 1]); }
-            let mut near: Vec<usize> = (0..users.len()).filter(|&u| !done[u] && gap(n, users[u]).0 < 144).collect();
-            near.sort_by_key(|&u| -gap(n, users[u]).0);
-            for u in near {
-                if room == 0 { break; }
-                room -= 1;
-                done[u] = true;
-                links.push((users[u].0, users[u].1));
+        // Every node joins an earlier one: by laser, or through a user that both reach.
+        let reach = |n: usize, u: usize| gap(nodes[n], users[u]).0 < 144;
+        let mut room = vec![10usize; nodes.len()];
+        room[0] -= 1;
+        let mut first: Vec<Vec<(i32, i32)>> = vec![vec![]; nodes.len()];
+        for j in 1..nodes.len() {
+            let direct = (0..j).filter(|&i| room[i] > 0 && gap(nodes[i], (nodes[j].0, nodes[j].1, 1)).0 < 144).max_by_key(|&i| room[i]);
+            if let Some(i) = direct {
+                if !gap(nodes[i], (nodes[j].0, nodes[j].1, 1)).1 { first[i].push(nodes[j]); room[i] -= 1; room[j] -= 1; }
+                continue;
             }
+            let shared = (0..j).flat_map(|i| (0..users.len()).map(move |u| (i, u))).filter(|&(i, u)| {
+                [i, j].iter().all(|&n| gap(nodes[n], users[u]).1 || reach(n, u) && room[n] > 0)
+            }).min_by_key(|&(i, u)| 2 - gap(nodes[i], users[u]).1 as i32 - gap(nodes[j], users[u]).1 as i32);
+            if let Some((i, u)) = shared {
+                let at = (users[u].0, users[u].1);
+                for n in [i, j] { if !gap(nodes[n], users[u]).1 && !first[n].contains(&at) { first[n].push(at); room[n] -= 1; } }
+                done[u] = true;
+            }
+        }
+        // Which node links which user: a matching, so that nobody goes without if it can be helped.
+        let need: Vec<usize> = (0..users.len()).filter(|&u| !done[u]).collect();
+        let mut held: Vec<Vec<usize>> = vec![vec![]; nodes.len()];
+        fn place(u: usize, reach: &dyn Fn(usize, usize) -> bool, room: &[usize], held: &mut Vec<Vec<usize>>, seen: &mut Vec<bool>) -> bool {
+            for n in 0..room.len() {
+                if seen[n] || !reach(n, u) { continue; }
+                seen[n] = true;
+                if held[n].len() < room[n] { held[n].push(u); return true; }
+                for m in 0..held[n].len() {
+                    let other = held[n][m];
+                    if place(other, reach, room, held, seen) { held[n][m] = u; return true; }
+                }
+            }
+            false
+        }
+        for u in need { place(u, &reach, &room, &mut held, &mut vec![false; nodes.len()]); }
+        for (i, &n) in nodes.iter().enumerate() {
+            let mut links = first[i].clone();
+            links.extend(held[i].iter().map(|&u| (users[u].0, users[u].1)));
             let mut t = Place::new(Block::Node, n.0, n.1, 0);
             t.links = Some(links);
             p.tiles.push(t);
@@ -864,6 +891,48 @@ fn splice(a: &Plan, b: &Plan, w: i32, h: i32, k: usize, rng: &mut Rng) -> Option
     Some(p)
 }
 
+/// Runs `count` random orders at one supply and says which smelters pause, and how often it goes wrong by
+/// which neighbor (its place) comes first at each block whose order counts. For unloaders: by the one longest unused.
+fn why(p: &Print, count: u64, supply: Supply) {
+    let all = orders(p, supply, Via::Direct).unwrap();
+    let (site, _) = supplied(p, supply).site(&Options::default()).unwrap();
+    let choices = all.choices();
+    let runs: Mutex<Vec<(Vec<usize>, Vec<u64>)>> = Mutex::new(vec![]);
+    let next = std::sync::atomic::AtomicU64::new(0);
+    std::thread::scope(|t| for _ in 0..4 { t.spawn(|| loop {
+        let n = next.fetch_add(1, Ordering::Relaxed);
+        if n >= count { break; }
+        let mut rng = Rng((n + 1).wrapping_mul(0x9E3779B97F4A7C15) | 1);
+        (0..9).for_each(|_| { rng.next(); });
+        let picks: Vec<usize> = choices.iter().map(|c| rng.below(c.2 as usize)).collect();
+        let mut w = all.first(&sim2::orders::Part(picks.iter().map(|&k| vec![k]).collect()));
+        for _ in 0..60_000 { w.tick(); }
+        let a = w.idle();
+        for _ in 0..12_000 { w.tick(); }
+        runs.lock().unwrap().push((picks, w.idle().iter().zip(&a).map(|(b, a)| b - a).collect()));
+    }); });
+    let runs = runs.into_inner().unwrap();
+    let bad = |r: &(Vec<usize>, Vec<u64>)| r.1.iter().sum::<u64>() > 0;
+    println!("{} of {} runs pause", runs.iter().filter(|r| bad(r)).count(), runs.len());
+    for (s, o) in p.tiles.iter().filter(|t| t.block == Block::Smelter).enumerate() {
+        let (n, sum) = runs.iter().fold((0, 0), |m, r| (m.0 + (r.1[s] > 0) as u64, m.1 + r.1[s]));
+        if n > 0 { println!("  smelter at {},{}: pauses in {n} runs, {:.0} ticks of 12000 on average there", o.x, o.y, sum as f64 / n as f64); }
+    }
+    let mut lines = vec![];
+    for (c, (b, who, _)) in choices.iter().enumerate() {
+        let split: Vec<(usize, u64, u64)> = (0..who.len()).map(|f| {
+            let of: Vec<_> = runs.iter().filter(|r| r.0[c] % who.len() == f).collect();
+            (who[f], of.iter().filter(|r| bad(r)).count() as u64, of.len() as u64)
+        }).collect();
+        let share: Vec<f64> = split.iter().map(|x| x.1 as f64 / x.2.max(1) as f64).collect();
+        let gap = share.iter().cloned().fold(0.0, f64::max) - share.iter().cloned().fold(1.0, f64::min);
+        let at = |i: usize| format!("{} {},{}", site.places[i].block.name(), site.places[i].x, site.places[i].y);
+        lines.push((gap, format!("  {} first: {}", at(*b), split.iter().map(|x| format!("{} {}/{}", at(x.0), x.1, x.2)).collect::<Vec<_>>().join(" | "))));
+    }
+    lines.sort_by(|a, b| b.0.total_cmp(&a.0));
+    lines.iter().take(6).for_each(|l| println!("{}", l.1));
+}
+
 /// Which smelters get each item at best, and whose silicon can leave, by following items through the
 /// blocks without counting them. Every smelter that misses one of the three costs its whole output, so
 /// this is a lower limit for `short` that costs next to nothing.
@@ -981,6 +1050,8 @@ fn main() {
             let seeds: Vec<Plan> = a[8..].iter().map(|f| Plan::join(&[load(f)])).collect();
             search(n(1).unwrap() as i32, n(2).unwrap() as i32, n(3).unwrap() as usize, n(4).unwrap(), n(5).unwrap(), a[6].parse().unwrap(), n(7).unwrap(), &seeds)
         }
+        Some("why") => why(&load(&a[1]), n(2).unwrap(), [a[3].parse().unwrap(), a[4].parse().unwrap(), a[5].parse().unwrap()]),
+        Some("again") => println!("{}", Plan::join(&[load(&a[1])]).print().unwrap().json()),
         Some("read") => println!("{}", read(&std::fs::read_to_string(&a[1]).unwrap()).print().unwrap().json()),
         Some("test") => for f in &a[3..] {
             let (bad, runs, notes) = test(&load(f), n(1).unwrap(), n(2).unwrap(), 4, 7);

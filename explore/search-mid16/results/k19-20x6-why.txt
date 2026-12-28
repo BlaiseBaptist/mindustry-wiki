@@ -1,0 +1,50 @@
+== k19-20x6-p10a, share of the way from the least rate to what the block carries (coal, full sand, other sand): 0 0 0
+132 of 160 runs pause
+  smelter at 2,0: pauses in 47 runs, 32 ticks of 12000 on average there
+  smelter at 0,1: pauses in 50 runs, 61 ticks of 12000 on average there
+  smelter at 4,1: pauses in 39 runs, 13 ticks of 12000 on average there
+  smelter at 4,4: pauses in 38 runs, 31 ticks of 12000 on average there
+  smelter at 16,4: pauses in 79 runs, 148 ticks of 12000 on average there
+  smelter at 18,3: pauses in 80 runs, 160 ticks of 12000 on average there
+  smelter at 14,3: pauses in 72 runs, 68 ticks of 12000 on average there
+  smelter at 16,1: pauses in 78 runs, 73 ticks of 12000 on average there
+  smelter at 14,0: pauses in 72 runs, 31 ticks of 12000 on average there
+  silicon-smelter 0,3 first: overflow-gate 2,3 55/67 | sorter 0,5 38/51 | inverted-sorter 1,5 39/42
+  unloader 17,3 first: silicon-smelter 16,4 54/59 | silicon-smelter 18,3 36/49 | silicon-smelter 16,1 42/52
+  silicon-smelter 4,1 first: phase-conveyor 4,0 44/53 | junction 5,0 44/48 | sorter 6,2 44/59
+  unloader 3,2 first: silicon-smelter 2,0 42/47 | silicon-smelter 4,1 48/55 | underflow-gate 3,3 42/58
+  phase-conveyor 15,5 first: silicon-smelter 16,4 44/59 | silicon-smelter 14,3 43/51 | junction 14,5 45/50
+  silicon-smelter 2,0 first: overflow-gate 1,0 77/87 | phase-conveyor 4,0 55/73
+== k19-20x6-p10a, share of the way from the least rate to what the block carries (coal, full sand, other sand): 0 1 1
+60 of 160 runs pause
+  smelter at 2,0: pauses in 32 runs, 20 ticks of 12000 on average there
+  smelter at 0,1: pauses in 50 runs, 32 ticks of 12000 on average there
+  smelter at 4,1: pauses in 12 runs, 15 ticks of 12000 on average there
+  smelter at 4,4: pauses in 12 runs, 28 ticks of 12000 on average there
+  smelter at 16,4: pauses in 2 runs, 4 ticks of 12000 on average there
+  smelter at 18,3: pauses in 1 runs, 1 ticks of 12000 on average there
+  smelter at 14,3: pauses in 1 runs, 4 ticks of 12000 on average there
+  smelter at 16,1: pauses in 2 runs, 2 ticks of 12000 on average there
+  phase-conveyor 15,5 first: silicon-smelter 16,4 31/59 | silicon-smelter 14,3 11/51 | junction 14,5 18/50
+  silicon-smelter 4,1 first: phase-conveyor 4,0 15/53 | junction 5,0 14/48 | sorter 6,2 31/59
+  unloader 12,3 first: silicon-smelter 12,4 21/54 | silicon-smelter 10,3 29/64 | silicon-smelter 12,1 10/42
+  silicon-smelter 18,3 first: inverted-sorter 19,2 12/47 | titanium-conveyor 18,5 23/59 | conveyor 19,5 25/54
+  unloader 6,1 first: silicon-smelter 7,0 13/40 | silicon-smelter 4,1 13/41 | underflow-gate 6,0 17/44 | sorter 6,2 17/35
+  unloader 2,2 first: silicon-smelter 2,0 18/51 | silicon-smelter 0,1 16/53 | overflow-gate 2,3 26/56
+== k19-20x6-p10a, share of the way from the least rate to what the block carries (coal, full sand, other sand): 0.4 1 0
+76 of 160 runs pause
+  smelter at 2,0: pauses in 11 runs, 30 ticks of 12000 on average there
+  smelter at 0,1: pauses in 13 runs, 44 ticks of 12000 on average there
+  smelter at 4,1: pauses in 9 runs, 16 ticks of 12000 on average there
+  smelter at 4,4: pauses in 8 runs, 29 ticks of 12000 on average there
+  smelter at 16,4: pauses in 59 runs, 155 ticks of 12000 on average there
+  smelter at 18,3: pauses in 60 runs, 179 ticks of 12000 on average there
+  smelter at 14,3: pauses in 56 runs, 65 ticks of 12000 on average there
+  smelter at 16,1: pauses in 60 runs, 74 ticks of 12000 on average there
+  smelter at 14,0: pauses in 49 runs, 39 ticks of 12000 on average there
+  silicon-smelter 4,1 first: phase-conveyor 4,0 22/53 | junction 5,0 17/48 | sorter 6,2 37/59
+  phase-conveyor 4,0 first: silicon-smelter 2,0 22/57 | silicon-smelter 4,1 24/53 | junction 5,0 30/50
+  silicon-smelter 12,1 first: inverted-sorter 13,0 23/62 | overflow-gate 11,1 26/51 | inverted-sorter 11,2 27/47
+  silicon-smelter 9,1 first: sorter 9,0 20/42 | underflow-gate 10,0 23/41 | overflow-gate 11,1 18/36 | inverted-sorter 11,2 15/41
+  silicon-smelter 0,3 first: overflow-gate 2,3 26/67 | sorter 0,5 26/51 | inverted-sorter 1,5 24/42
+  unloader 12,0 first: silicon-smelter 12,1 18/50 | phase-conveyor 11,0 34/63 | inverted-sorter 13,0 24/47
