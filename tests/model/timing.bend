@@ -1,11 +1,16 @@
 import Base
+import ../../model/Blocks.bend as B
 import ../../model/Cycle.bend as C
 import ../../model/Game.bend as G
+import ../../model/Law.bend as Law
 import ../../model/Machine.bend as M
 import ../../model/Ports.bend as P
 import ../../model/Rate.bend as R
+import ../../model/Repeat.bend as Rep
 import ../../model/Service.bend as V
 import ../../model/Timing.bend as T
+import ../../model/TimingBlocks.bend as W
+import ./law.bend as D
 
 # The definition of P8 (Timing.bend) against the real game: the prints of
 # tests/fixtures/banks and its side folder. --verdict checks the proofs that
@@ -251,9 +256,6 @@ def single_5_x4() -> P.Live:
 
 def single_5_states() -> +List<P.Live>:
   [single_5_x0(), single_5_x1(), single_5_x2(), single_5_x3(), single_5_x4()]
-
-def single_5_cover() -> T.Cover<P.Live>:
-  T.Cover{[0n], 0n, single_5_states()}
 
 def single_5_quiet() -> +List<T.Row>:
   [T.Row{[False{}]}, T.Row{[False{}]}, T.Row{[False{}]}, T.Row{[False{}]}, T.Row{[False{}]}, T.Row{[False{}]}, T.Row{[False{}]}, T.Row{[False{}]}]
@@ -580,9 +582,6 @@ def single_5_ontime0_8() -> {T.follow(single_5_left32(), single_5_y0_8()) == Som
 def single_5_ontime0_0() -> {T.follow(T.plan([0n], T.crafts(1n, Nil{})), single_5_x0()) == Some{single_5_z0()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n], T.crafts(1n, Nil{})), single_5_quiet(), single_5_left32(), single_5_x0(), single_5_y0_8(), single_5_z0(), {==}, {==}, single_5_go0_0(), single_5_ontime0_8())
 
-def single_5_ontime0() -> T.Leads(T.plan([0n], T.crafts(1n, Nil{})), single_5_x0(), 1n, single_5_states()):
-  T.leads(T.plan([0n], T.crafts(1n, Nil{})), single_5_x0(), 1n, single_5_states(), single_5_z0(), single_5_ontime0_0(), {==})
-
 def single_5_late0_32() -> {T.follow(single_5_left9(), single_5_y0_32()) == Some{single_5_l0()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, single_5_left9(), single_5_quiet(), single_5_left1(), single_5_y0_32(), single_5_y0_40(), single_5_l0(), {==}, {==}, single_5_go0_32(), single_5_late0_40())
 
@@ -597,9 +596,6 @@ def single_5_late0_8() -> {T.follow(single_5_left33(), single_5_y0_8()) == Some{
 
 def single_5_late0_0() -> {T.follow(T.plan([0n], T.late(0n)), single_5_x0()) == Some{single_5_l0()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n], T.late(0n)), single_5_quiet(), single_5_left33(), single_5_x0(), single_5_y0_8(), single_5_l0(), {==}, {==}, single_5_go0_0(), single_5_late0_8())
-
-def single_5_late0() -> T.Leads(T.plan([0n], T.late(0n)), single_5_x0(), 1n, single_5_states()):
-  T.leads(T.plan([0n], T.late(0n)), single_5_x0(), 1n, single_5_states(), single_5_l0(), single_5_late0_0(), {==})
 
 def single_5_y1_8() -> P.Live:
   single_5_on(P.State{M.Smelt{10n, 9n, 0n, 13421773, 1n} <> M.Belt{M.Three{M.Coal{}, 491237024, M.Coal{}, 276488512, M.Coal{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Sand{}, 491237024, M.Sand{}, 276488512, M.Sand{}, 56371448}, 56371448, 0n} <> M.Belt{M.One{M.Silicon{}, 169114336}, 169114336, 0n} <> M.Still{} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Still{} <> Nil{}, 0n <> 1n <> 2n <> 7n <> 3n <> Nil{}, 255n <> 255n <> Nil{}, 4n, False{}})
@@ -655,9 +651,6 @@ def single_5_ontime1_8() -> {T.follow(single_5_left32(), single_5_y1_8()) == Som
 def single_5_ontime1_0() -> {T.follow(T.plan([0n], T.crafts(1n, Nil{})), single_5_x1()) == Some{single_5_z1()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n], T.crafts(1n, Nil{})), single_5_quiet(), single_5_left32(), single_5_x1(), single_5_y1_8(), single_5_z1(), {==}, {==}, single_5_go1_0(), single_5_ontime1_8())
 
-def single_5_ontime1() -> T.Leads(T.plan([0n], T.crafts(1n, Nil{})), single_5_x1(), 1n, single_5_states()):
-  T.leads(T.plan([0n], T.crafts(1n, Nil{})), single_5_x1(), 1n, single_5_states(), single_5_z1(), single_5_ontime1_0(), {==})
-
 def single_5_late1_32() -> {T.follow(single_5_left9(), single_5_y1_32()) == Some{single_5_l1()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, single_5_left9(), single_5_quiet(), single_5_left1(), single_5_y1_32(), single_5_y1_40(), single_5_l1(), {==}, {==}, single_5_go1_32(), single_5_late1_40())
 
@@ -672,9 +665,6 @@ def single_5_late1_8() -> {T.follow(single_5_left33(), single_5_y1_8()) == Some{
 
 def single_5_late1_0() -> {T.follow(T.plan([0n], T.late(0n)), single_5_x1()) == Some{single_5_l1()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n], T.late(0n)), single_5_quiet(), single_5_left33(), single_5_x1(), single_5_y1_8(), single_5_l1(), {==}, {==}, single_5_go1_0(), single_5_late1_8())
-
-def single_5_late1() -> T.Leads(T.plan([0n], T.late(0n)), single_5_x1(), 1n, single_5_states()):
-  T.leads(T.plan([0n], T.late(0n)), single_5_x1(), 1n, single_5_states(), single_5_l1(), single_5_late1_0(), {==})
 
 def single_5_y2_8() -> P.Live:
   single_5_on(P.State{M.Smelt{10n, 9n, 0n, 13421773, 1n} <> M.Belt{M.Three{M.Coal{}, 491237024, M.Coal{}, 276488512, M.Coal{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Sand{}, 491237024, M.Sand{}, 276488512, M.Sand{}, 56371448}, 56371448, 0n} <> M.Belt{M.One{M.Silicon{}, 169114336}, 169114336, 0n} <> M.Still{} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Still{} <> Nil{}, 0n <> 1n <> 2n <> 7n <> 3n <> Nil{}, 255n <> 255n <> Nil{}, 3n, False{}})
@@ -730,9 +720,6 @@ def single_5_ontime2_8() -> {T.follow(single_5_left32(), single_5_y2_8()) == Som
 def single_5_ontime2_0() -> {T.follow(T.plan([0n], T.crafts(1n, Nil{})), single_5_x2()) == Some{single_5_z2()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n], T.crafts(1n, Nil{})), single_5_quiet(), single_5_left32(), single_5_x2(), single_5_y2_8(), single_5_z2(), {==}, {==}, single_5_go2_0(), single_5_ontime2_8())
 
-def single_5_ontime2() -> T.Leads(T.plan([0n], T.crafts(1n, Nil{})), single_5_x2(), 1n, single_5_states()):
-  T.leads(T.plan([0n], T.crafts(1n, Nil{})), single_5_x2(), 1n, single_5_states(), single_5_z2(), single_5_ontime2_0(), {==})
-
 def single_5_late2_32() -> {T.follow(single_5_left9(), single_5_y2_32()) == Some{single_5_l2()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, single_5_left9(), single_5_quiet(), single_5_left1(), single_5_y2_32(), single_5_y2_40(), single_5_l2(), {==}, {==}, single_5_go2_32(), single_5_late2_40())
 
@@ -747,9 +734,6 @@ def single_5_late2_8() -> {T.follow(single_5_left33(), single_5_y2_8()) == Some{
 
 def single_5_late2_0() -> {T.follow(T.plan([0n], T.late(0n)), single_5_x2()) == Some{single_5_l2()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n], T.late(0n)), single_5_quiet(), single_5_left33(), single_5_x2(), single_5_y2_8(), single_5_l2(), {==}, {==}, single_5_go2_0(), single_5_late2_8())
-
-def single_5_late2() -> T.Leads(T.plan([0n], T.late(0n)), single_5_x2(), 1n, single_5_states()):
-  T.leads(T.plan([0n], T.late(0n)), single_5_x2(), 1n, single_5_states(), single_5_l2(), single_5_late2_0(), {==})
 
 def single_5_y3_8() -> P.Live:
   single_5_on(P.State{M.Smelt{10n, 9n, 0n, 13421773, 1n} <> M.Belt{M.Three{M.Coal{}, 491237024, M.Coal{}, 276488512, M.Coal{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Sand{}, 491237024, M.Sand{}, 276488512, M.Sand{}, 56371448}, 56371448, 0n} <> M.Belt{M.One{M.Silicon{}, 169114336}, 169114336, 0n} <> M.Still{} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Still{} <> Nil{}, 0n <> 1n <> 2n <> 7n <> 3n <> Nil{}, 255n <> 255n <> Nil{}, 2n, False{}})
@@ -805,9 +789,6 @@ def single_5_ontime3_8() -> {T.follow(single_5_left32(), single_5_y3_8()) == Som
 def single_5_ontime3_0() -> {T.follow(T.plan([0n], T.crafts(1n, Nil{})), single_5_x3()) == Some{single_5_z3()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n], T.crafts(1n, Nil{})), single_5_quiet(), single_5_left32(), single_5_x3(), single_5_y3_8(), single_5_z3(), {==}, {==}, single_5_go3_0(), single_5_ontime3_8())
 
-def single_5_ontime3() -> T.Leads(T.plan([0n], T.crafts(1n, Nil{})), single_5_x3(), 1n, single_5_states()):
-  T.leads(T.plan([0n], T.crafts(1n, Nil{})), single_5_x3(), 1n, single_5_states(), single_5_z3(), single_5_ontime3_0(), {==})
-
 def single_5_late3_32() -> {T.follow(single_5_left9(), single_5_y3_32()) == Some{single_5_l3()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, single_5_left9(), single_5_quiet(), single_5_left1(), single_5_y3_32(), single_5_y3_40(), single_5_l3(), {==}, {==}, single_5_go3_32(), single_5_late3_40())
 
@@ -822,9 +803,6 @@ def single_5_late3_8() -> {T.follow(single_5_left33(), single_5_y3_8()) == Some{
 
 def single_5_late3_0() -> {T.follow(T.plan([0n], T.late(0n)), single_5_x3()) == Some{single_5_l3()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n], T.late(0n)), single_5_quiet(), single_5_left33(), single_5_x3(), single_5_y3_8(), single_5_l3(), {==}, {==}, single_5_go3_0(), single_5_late3_8())
-
-def single_5_late3() -> T.Leads(T.plan([0n], T.late(0n)), single_5_x3(), 1n, single_5_states()):
-  T.leads(T.plan([0n], T.late(0n)), single_5_x3(), 1n, single_5_states(), single_5_l3(), single_5_late3_0(), {==})
 
 def single_5_y4_8() -> P.Live:
   single_5_on(P.State{M.Smelt{10n, 9n, 0n, 13421773, 1n} <> M.Belt{M.Three{M.Coal{}, 491237024, M.Coal{}, 276488512, M.Coal{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Sand{}, 491237024, M.Sand{}, 276488512, M.Sand{}, 56371448}, 56371448, 0n} <> M.Belt{M.One{M.Silicon{}, 169114336}, 169114336, 0n} <> M.Still{} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Still{} <> Nil{}, 0n <> 1n <> 2n <> 7n <> 3n <> Nil{}, 255n <> 255n <> Nil{}, 1n, False{}})
@@ -880,9 +858,6 @@ def single_5_ontime4_8() -> {T.follow(single_5_left32(), single_5_y4_8()) == Som
 def single_5_ontime4_0() -> {T.follow(T.plan([0n], T.crafts(1n, Nil{})), single_5_x4()) == Some{single_5_z4()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n], T.crafts(1n, Nil{})), single_5_quiet(), single_5_left32(), single_5_x4(), single_5_y4_8(), single_5_z4(), {==}, {==}, single_5_go4_0(), single_5_ontime4_8())
 
-def single_5_ontime4() -> T.Leads(T.plan([0n], T.crafts(1n, Nil{})), single_5_x4(), 1n, single_5_states()):
-  T.leads(T.plan([0n], T.crafts(1n, Nil{})), single_5_x4(), 1n, single_5_states(), single_5_z4(), single_5_ontime4_0(), {==})
-
 def single_5_late4_32() -> {T.follow(single_5_left9(), single_5_y4_32()) == Some{single_5_l4()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, single_5_left9(), single_5_quiet(), single_5_left1(), single_5_y4_32(), single_5_y4_40(), single_5_l4(), {==}, {==}, single_5_go4_32(), single_5_late4_40())
 
@@ -898,13 +873,59 @@ def single_5_late4_8() -> {T.follow(single_5_left33(), single_5_y4_8()) == Some{
 def single_5_late4_0() -> {T.follow(T.plan([0n], T.late(0n)), single_5_x4()) == Some{single_5_l4()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n], T.late(0n)), single_5_quiet(), single_5_left33(), single_5_x4(), single_5_y4_8(), single_5_l4(), {==}, {==}, single_5_go4_0(), single_5_late4_8())
 
-def single_5_late4() -> T.Leads(T.plan([0n], T.late(0n)), single_5_x4(), 1n, single_5_states()):
-  T.leads(T.plan([0n], T.late(0n)), single_5_x4(), 1n, single_5_states(), single_5_l4(), single_5_late4_0(), {==})
+def single_5_from5_on() -> +List<P.Live>:
+  Nil{}
 
-def single_5_meets() -> M.Yes(T.quick(single_5(), 413n, single_5_cover())):
-  T.quick_from(single_5(), 413n, [0n], 0n, single_5_states(), single_5_t413(), single_5_warm(), {==}, {==}, {==}, {==},
-    (single_5_ontime0(), (single_5_ontime1(), (single_5_ontime2(), (single_5_ontime3(), (single_5_ontime4(), Unit{}))))),
-    (single_5_late0(), (single_5_late1(), (single_5_late2(), (single_5_late3(), (single_5_late4(), Unit{}))))))
+def single_5_from4_on() -> +List<P.Live>:
+  single_5_x4() <> single_5_from5_on()
+
+def single_5_from3_on() -> +List<P.Live>:
+  single_5_x3() <> single_5_from4_on()
+
+def single_5_from2_on() -> +List<P.Live>:
+  single_5_x2() <> single_5_from3_on()
+
+def single_5_from1_on() -> +List<P.Live>:
+  single_5_x1() <> single_5_from2_on()
+
+def single_5_ontime_from5() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, single_5_from5_on(), T.plan([0n], T.crafts(1n, Nil{})), 1n, single_5_states())):
+  T.loops_none(single_5_from5_on(), T.plan([0n], T.crafts(1n, Nil{})), 1n, single_5_states(), {==})
+
+def single_5_ontime_from4() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, single_5_from4_on(), T.plan([0n], T.crafts(1n, Nil{})), 1n, single_5_states())):
+  T.loops_go(single_5_from4_on(), single_5_x4(), single_5_from5_on(), T.plan([0n], T.crafts(1n, Nil{})), 1n, single_5_states(), single_5_z4(), {==}, single_5_ontime4_0(), {==}, single_5_ontime_from5())
+
+def single_5_ontime_from3() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, single_5_from3_on(), T.plan([0n], T.crafts(1n, Nil{})), 1n, single_5_states())):
+  T.loops_go(single_5_from3_on(), single_5_x3(), single_5_from4_on(), T.plan([0n], T.crafts(1n, Nil{})), 1n, single_5_states(), single_5_z3(), {==}, single_5_ontime3_0(), {==}, single_5_ontime_from4())
+
+def single_5_ontime_from2() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, single_5_from2_on(), T.plan([0n], T.crafts(1n, Nil{})), 1n, single_5_states())):
+  T.loops_go(single_5_from2_on(), single_5_x2(), single_5_from3_on(), T.plan([0n], T.crafts(1n, Nil{})), 1n, single_5_states(), single_5_z2(), {==}, single_5_ontime2_0(), {==}, single_5_ontime_from3())
+
+def single_5_ontime_from1() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, single_5_from1_on(), T.plan([0n], T.crafts(1n, Nil{})), 1n, single_5_states())):
+  T.loops_go(single_5_from1_on(), single_5_x1(), single_5_from2_on(), T.plan([0n], T.crafts(1n, Nil{})), 1n, single_5_states(), single_5_z1(), {==}, single_5_ontime1_0(), {==}, single_5_ontime_from2())
+
+def single_5_ontime_from0() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, single_5_states(), T.plan([0n], T.crafts(1n, Nil{})), 1n, single_5_states())):
+  T.loops_go(single_5_states(), single_5_x0(), single_5_from1_on(), T.plan([0n], T.crafts(1n, Nil{})), 1n, single_5_states(), single_5_z0(), {==}, single_5_ontime0_0(), {==}, single_5_ontime_from1())
+
+def single_5_late_from5() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, single_5_from5_on(), T.plan([0n], T.late(0n)), 1n, single_5_states())):
+  T.loops_none(single_5_from5_on(), T.plan([0n], T.late(0n)), 1n, single_5_states(), {==})
+
+def single_5_late_from4() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, single_5_from4_on(), T.plan([0n], T.late(0n)), 1n, single_5_states())):
+  T.loops_go(single_5_from4_on(), single_5_x4(), single_5_from5_on(), T.plan([0n], T.late(0n)), 1n, single_5_states(), single_5_l4(), {==}, single_5_late4_0(), {==}, single_5_late_from5())
+
+def single_5_late_from3() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, single_5_from3_on(), T.plan([0n], T.late(0n)), 1n, single_5_states())):
+  T.loops_go(single_5_from3_on(), single_5_x3(), single_5_from4_on(), T.plan([0n], T.late(0n)), 1n, single_5_states(), single_5_l3(), {==}, single_5_late3_0(), {==}, single_5_late_from4())
+
+def single_5_late_from2() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, single_5_from2_on(), T.plan([0n], T.late(0n)), 1n, single_5_states())):
+  T.loops_go(single_5_from2_on(), single_5_x2(), single_5_from3_on(), T.plan([0n], T.late(0n)), 1n, single_5_states(), single_5_l2(), {==}, single_5_late2_0(), {==}, single_5_late_from3())
+
+def single_5_late_from1() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, single_5_from1_on(), T.plan([0n], T.late(0n)), 1n, single_5_states())):
+  T.loops_go(single_5_from1_on(), single_5_x1(), single_5_from2_on(), T.plan([0n], T.late(0n)), 1n, single_5_states(), single_5_l1(), {==}, single_5_late1_0(), {==}, single_5_late_from2())
+
+def single_5_late_from0() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, single_5_states(), T.plan([0n], T.late(0n)), 1n, single_5_states())):
+  T.loops_go(single_5_states(), single_5_x0(), single_5_from1_on(), T.plan([0n], T.late(0n)), 1n, single_5_states(), single_5_l0(), {==}, single_5_late0_0(), {==}, single_5_late_from1())
+
+def single_5_meets() -> M.Yes(T.quick(single_5(), 413n, T.Cover{[0n], 0n, single_5_states()})):
+  T.quick_named(single_5(), 413n, [0n], 0n, single_5_states(), single_5_t413(), 1n, {==}, single_5_warm(), {==}, {==}, {==}, {==}, single_5_ontime_from0(), single_5_late_from0())
 
 def single_5_n0() -> V.Tally<P.Live>:
   V.Tally{0n, 0n, 0n, single_5_nominal(P.State{M.Smelt{0n, 0n, 0n, 0, 0n} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Still{} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Still{} <> Nil{}, 0n <> 1n <> 2n <> 3n <> 5n <> 6n <> 7n <> Nil{}, 0n <> 0n <> Nil{}, 0n, False{}})}
@@ -1193,7 +1214,7 @@ def single_5_runs() -> P.runs(single_5_request(), single_5(), 1n):
 
 # P8 for this print.
 def single_5_runs8() -> T.runs8(single_5_request(), single_5(), 1n):
-  T.quick_runs8(single_5_request(), single_5(), 1n, 413n, single_5_cover(), single_5_runs(), {==}, single_5_meets())
+  T.quick_runs8(single_5_request(), single_5(), 1n, 413n, T.Cover{[0n], 0n, single_5_states()}, single_5_runs(), {==}, single_5_meets())
 
 # ---- Proof that the 7x2 meets P8 ----
 #
@@ -1230,9 +1251,6 @@ def pair_5_x4() -> P.Live:
 
 def pair_5_states() -> +List<P.Live>:
   [pair_5_x0(), pair_5_x1(), pair_5_x2(), pair_5_x3(), pair_5_x4()]
-
-def pair_5_cover() -> T.Cover<P.Live>:
-  T.Cover{[0n, 0n], 0n, pair_5_states()}
 
 def pair_5_quiet() -> +List<T.Row>:
   [T.Row{[False{}, False{}]}, T.Row{[False{}, False{}]}, T.Row{[False{}, False{}]}, T.Row{[False{}, False{}]}, T.Row{[False{}, False{}]}, T.Row{[False{}, False{}]}, T.Row{[False{}, False{}]}, T.Row{[False{}, False{}]}]
@@ -1559,9 +1577,6 @@ def pair_5_ontime0_8() -> {T.follow(pair_5_left32(), pair_5_y0_8()) == Some{pair
 def pair_5_ontime0_0() -> {T.follow(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x0()) == Some{pair_5_z0()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_quiet(), pair_5_left32(), pair_5_x0(), pair_5_y0_8(), pair_5_z0(), {==}, {==}, pair_5_go0_0(), pair_5_ontime0_8())
 
-def pair_5_ontime0() -> T.Leads(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x0(), 2n, pair_5_states()):
-  T.leads(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x0(), 2n, pair_5_states(), pair_5_z0(), pair_5_ontime0_0(), {==})
-
 def pair_5_late0_32() -> {T.follow(pair_5_left9(), pair_5_y0_32()) == Some{pair_5_l0()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, pair_5_left9(), pair_5_quiet(), pair_5_left1(), pair_5_y0_32(), pair_5_y0_40(), pair_5_l0(), {==}, {==}, pair_5_go0_32(), pair_5_late0_40())
 
@@ -1576,9 +1591,6 @@ def pair_5_late0_8() -> {T.follow(pair_5_left33(), pair_5_y0_8()) == Some{pair_5
 
 def pair_5_late0_0() -> {T.follow(T.plan([0n, 0n], T.late(0n)), pair_5_x0()) == Some{pair_5_l0()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n, 0n], T.late(0n)), pair_5_quiet(), pair_5_left33(), pair_5_x0(), pair_5_y0_8(), pair_5_l0(), {==}, {==}, pair_5_go0_0(), pair_5_late0_8())
-
-def pair_5_late0() -> T.Leads(T.plan([0n, 0n], T.late(0n)), pair_5_x0(), 2n, pair_5_states()):
-  T.leads(T.plan([0n, 0n], T.late(0n)), pair_5_x0(), 2n, pair_5_states(), pair_5_l0(), pair_5_late0_0(), {==})
 
 def pair_5_y1_8() -> P.Live:
   pair_5_on(P.State{M.Smelt{10n, 9n, 0n, 13421773, 1n} <> M.Smelt{10n, 9n, 0n, 13421773, 1n} <> M.Belt{M.Three{M.Coal{}, 491237024, M.Coal{}, 276488512, M.Coal{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Sand{}, 491237024, M.Sand{}, 276488512, M.Sand{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Coal{}, 491237024, M.Coal{}, 276488512, M.Coal{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Sand{}, 491237024, M.Sand{}, 276488512, M.Sand{}, 56371448}, 56371448, 0n} <> M.Belt{M.Two{M.Silicon{}, 437549920, M.Silicon{}, 268435456}, 268435456, 0n} <> M.Still{} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Still{} <> Nil{}, 0n <> 1n <> 2n <> 3n <> 4n <> 5n <> 12n <> 6n <> Nil{}, 255n <> 255n <> 255n <> 255n <> Nil{}, 4n, False{}})
@@ -1634,9 +1646,6 @@ def pair_5_ontime1_8() -> {T.follow(pair_5_left32(), pair_5_y1_8()) == Some{pair
 def pair_5_ontime1_0() -> {T.follow(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x1()) == Some{pair_5_z1()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_quiet(), pair_5_left32(), pair_5_x1(), pair_5_y1_8(), pair_5_z1(), {==}, {==}, pair_5_go1_0(), pair_5_ontime1_8())
 
-def pair_5_ontime1() -> T.Leads(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x1(), 2n, pair_5_states()):
-  T.leads(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x1(), 2n, pair_5_states(), pair_5_z1(), pair_5_ontime1_0(), {==})
-
 def pair_5_late1_32() -> {T.follow(pair_5_left9(), pair_5_y1_32()) == Some{pair_5_l1()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, pair_5_left9(), pair_5_quiet(), pair_5_left1(), pair_5_y1_32(), pair_5_y1_40(), pair_5_l1(), {==}, {==}, pair_5_go1_32(), pair_5_late1_40())
 
@@ -1651,9 +1660,6 @@ def pair_5_late1_8() -> {T.follow(pair_5_left33(), pair_5_y1_8()) == Some{pair_5
 
 def pair_5_late1_0() -> {T.follow(T.plan([0n, 0n], T.late(0n)), pair_5_x1()) == Some{pair_5_l1()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n, 0n], T.late(0n)), pair_5_quiet(), pair_5_left33(), pair_5_x1(), pair_5_y1_8(), pair_5_l1(), {==}, {==}, pair_5_go1_0(), pair_5_late1_8())
-
-def pair_5_late1() -> T.Leads(T.plan([0n, 0n], T.late(0n)), pair_5_x1(), 2n, pair_5_states()):
-  T.leads(T.plan([0n, 0n], T.late(0n)), pair_5_x1(), 2n, pair_5_states(), pair_5_l1(), pair_5_late1_0(), {==})
 
 def pair_5_y2_8() -> P.Live:
   pair_5_on(P.State{M.Smelt{10n, 9n, 0n, 13421773, 1n} <> M.Smelt{10n, 9n, 0n, 13421773, 1n} <> M.Belt{M.Three{M.Coal{}, 491237024, M.Coal{}, 276488512, M.Coal{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Sand{}, 491237024, M.Sand{}, 276488512, M.Sand{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Coal{}, 491237024, M.Coal{}, 276488512, M.Coal{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Sand{}, 491237024, M.Sand{}, 276488512, M.Sand{}, 56371448}, 56371448, 0n} <> M.Belt{M.Two{M.Silicon{}, 437549920, M.Silicon{}, 268435456}, 268435456, 0n} <> M.Still{} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Still{} <> Nil{}, 0n <> 1n <> 2n <> 3n <> 4n <> 5n <> 12n <> 6n <> Nil{}, 255n <> 255n <> 255n <> 255n <> Nil{}, 3n, False{}})
@@ -1709,9 +1715,6 @@ def pair_5_ontime2_8() -> {T.follow(pair_5_left32(), pair_5_y2_8()) == Some{pair
 def pair_5_ontime2_0() -> {T.follow(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x2()) == Some{pair_5_z2()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_quiet(), pair_5_left32(), pair_5_x2(), pair_5_y2_8(), pair_5_z2(), {==}, {==}, pair_5_go2_0(), pair_5_ontime2_8())
 
-def pair_5_ontime2() -> T.Leads(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x2(), 2n, pair_5_states()):
-  T.leads(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x2(), 2n, pair_5_states(), pair_5_z2(), pair_5_ontime2_0(), {==})
-
 def pair_5_late2_32() -> {T.follow(pair_5_left9(), pair_5_y2_32()) == Some{pair_5_l2()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, pair_5_left9(), pair_5_quiet(), pair_5_left1(), pair_5_y2_32(), pair_5_y2_40(), pair_5_l2(), {==}, {==}, pair_5_go2_32(), pair_5_late2_40())
 
@@ -1726,9 +1729,6 @@ def pair_5_late2_8() -> {T.follow(pair_5_left33(), pair_5_y2_8()) == Some{pair_5
 
 def pair_5_late2_0() -> {T.follow(T.plan([0n, 0n], T.late(0n)), pair_5_x2()) == Some{pair_5_l2()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n, 0n], T.late(0n)), pair_5_quiet(), pair_5_left33(), pair_5_x2(), pair_5_y2_8(), pair_5_l2(), {==}, {==}, pair_5_go2_0(), pair_5_late2_8())
-
-def pair_5_late2() -> T.Leads(T.plan([0n, 0n], T.late(0n)), pair_5_x2(), 2n, pair_5_states()):
-  T.leads(T.plan([0n, 0n], T.late(0n)), pair_5_x2(), 2n, pair_5_states(), pair_5_l2(), pair_5_late2_0(), {==})
 
 def pair_5_y3_8() -> P.Live:
   pair_5_on(P.State{M.Smelt{10n, 9n, 0n, 13421773, 1n} <> M.Smelt{10n, 9n, 0n, 13421773, 1n} <> M.Belt{M.Three{M.Coal{}, 491237024, M.Coal{}, 276488512, M.Coal{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Sand{}, 491237024, M.Sand{}, 276488512, M.Sand{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Coal{}, 491237024, M.Coal{}, 276488512, M.Coal{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Sand{}, 491237024, M.Sand{}, 276488512, M.Sand{}, 56371448}, 56371448, 0n} <> M.Belt{M.Two{M.Silicon{}, 437549920, M.Silicon{}, 268435456}, 268435456, 0n} <> M.Still{} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Still{} <> Nil{}, 0n <> 1n <> 2n <> 3n <> 4n <> 5n <> 12n <> 6n <> Nil{}, 255n <> 255n <> 255n <> 255n <> Nil{}, 2n, False{}})
@@ -1784,9 +1784,6 @@ def pair_5_ontime3_8() -> {T.follow(pair_5_left32(), pair_5_y3_8()) == Some{pair
 def pair_5_ontime3_0() -> {T.follow(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x3()) == Some{pair_5_z3()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_quiet(), pair_5_left32(), pair_5_x3(), pair_5_y3_8(), pair_5_z3(), {==}, {==}, pair_5_go3_0(), pair_5_ontime3_8())
 
-def pair_5_ontime3() -> T.Leads(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x3(), 2n, pair_5_states()):
-  T.leads(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x3(), 2n, pair_5_states(), pair_5_z3(), pair_5_ontime3_0(), {==})
-
 def pair_5_late3_32() -> {T.follow(pair_5_left9(), pair_5_y3_32()) == Some{pair_5_l3()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, pair_5_left9(), pair_5_quiet(), pair_5_left1(), pair_5_y3_32(), pair_5_y3_40(), pair_5_l3(), {==}, {==}, pair_5_go3_32(), pair_5_late3_40())
 
@@ -1801,9 +1798,6 @@ def pair_5_late3_8() -> {T.follow(pair_5_left33(), pair_5_y3_8()) == Some{pair_5
 
 def pair_5_late3_0() -> {T.follow(T.plan([0n, 0n], T.late(0n)), pair_5_x3()) == Some{pair_5_l3()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n, 0n], T.late(0n)), pair_5_quiet(), pair_5_left33(), pair_5_x3(), pair_5_y3_8(), pair_5_l3(), {==}, {==}, pair_5_go3_0(), pair_5_late3_8())
-
-def pair_5_late3() -> T.Leads(T.plan([0n, 0n], T.late(0n)), pair_5_x3(), 2n, pair_5_states()):
-  T.leads(T.plan([0n, 0n], T.late(0n)), pair_5_x3(), 2n, pair_5_states(), pair_5_l3(), pair_5_late3_0(), {==})
 
 def pair_5_y4_8() -> P.Live:
   pair_5_on(P.State{M.Smelt{10n, 9n, 0n, 13421773, 1n} <> M.Smelt{10n, 9n, 0n, 13421773, 1n} <> M.Belt{M.Three{M.Coal{}, 491237024, M.Coal{}, 276488512, M.Coal{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Sand{}, 491237024, M.Sand{}, 276488512, M.Sand{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Coal{}, 491237024, M.Coal{}, 276488512, M.Coal{}, 56371448}, 56371448, 0n} <> M.Belt{M.Three{M.Sand{}, 491237024, M.Sand{}, 276488512, M.Sand{}, 56371448}, 56371448, 0n} <> M.Belt{M.Two{M.Silicon{}, 437549920, M.Silicon{}, 268435456}, 268435456, 0n} <> M.Still{} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Belt{M.Empty{}, 536870912, 60n} <> M.Still{} <> Nil{}, 0n <> 1n <> 2n <> 3n <> 4n <> 5n <> 12n <> 6n <> Nil{}, 255n <> 255n <> 255n <> 255n <> Nil{}, 1n, False{}})
@@ -1859,9 +1853,6 @@ def pair_5_ontime4_8() -> {T.follow(pair_5_left32(), pair_5_y4_8()) == Some{pair
 def pair_5_ontime4_0() -> {T.follow(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x4()) == Some{pair_5_z4()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_quiet(), pair_5_left32(), pair_5_x4(), pair_5_y4_8(), pair_5_z4(), {==}, {==}, pair_5_go4_0(), pair_5_ontime4_8())
 
-def pair_5_ontime4() -> T.Leads(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x4(), 2n, pair_5_states()):
-  T.leads(T.plan([0n, 0n], T.crafts(1n, Nil{})), pair_5_x4(), 2n, pair_5_states(), pair_5_z4(), pair_5_ontime4_0(), {==})
-
 def pair_5_late4_32() -> {T.follow(pair_5_left9(), pair_5_y4_32()) == Some{pair_5_l4()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, pair_5_left9(), pair_5_quiet(), pair_5_left1(), pair_5_y4_32(), pair_5_y4_40(), pair_5_l4(), {==}, {==}, pair_5_go4_32(), pair_5_late4_40())
 
@@ -1877,13 +1868,59 @@ def pair_5_late4_8() -> {T.follow(pair_5_left33(), pair_5_y4_8()) == Some{pair_5
 def pair_5_late4_0() -> {T.follow(T.plan([0n, 0n], T.late(0n)), pair_5_x4()) == Some{pair_5_l4()} : Maybe<&2, P.Live>}:
   T.follow_next(8n, T.plan([0n, 0n], T.late(0n)), pair_5_quiet(), pair_5_left33(), pair_5_x4(), pair_5_y4_8(), pair_5_l4(), {==}, {==}, pair_5_go4_0(), pair_5_late4_8())
 
-def pair_5_late4() -> T.Leads(T.plan([0n, 0n], T.late(0n)), pair_5_x4(), 2n, pair_5_states()):
-  T.leads(T.plan([0n, 0n], T.late(0n)), pair_5_x4(), 2n, pair_5_states(), pair_5_l4(), pair_5_late4_0(), {==})
+def pair_5_from5_on() -> +List<P.Live>:
+  Nil{}
 
-def pair_5_meets() -> M.Yes(T.quick(pair_5(), 413n, pair_5_cover())):
-  T.quick_from(pair_5(), 413n, [0n, 0n], 0n, pair_5_states(), pair_5_t413(), pair_5_warm(), {==}, {==}, {==}, {==},
-    (pair_5_ontime0(), (pair_5_ontime1(), (pair_5_ontime2(), (pair_5_ontime3(), (pair_5_ontime4(), Unit{}))))),
-    (pair_5_late0(), (pair_5_late1(), (pair_5_late2(), (pair_5_late3(), (pair_5_late4(), Unit{}))))))
+def pair_5_from4_on() -> +List<P.Live>:
+  pair_5_x4() <> pair_5_from5_on()
+
+def pair_5_from3_on() -> +List<P.Live>:
+  pair_5_x3() <> pair_5_from4_on()
+
+def pair_5_from2_on() -> +List<P.Live>:
+  pair_5_x2() <> pair_5_from3_on()
+
+def pair_5_from1_on() -> +List<P.Live>:
+  pair_5_x1() <> pair_5_from2_on()
+
+def pair_5_ontime_from5() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, pair_5_from5_on(), T.plan([0n, 0n], T.crafts(1n, Nil{})), 2n, pair_5_states())):
+  T.loops_none(pair_5_from5_on(), T.plan([0n, 0n], T.crafts(1n, Nil{})), 2n, pair_5_states(), {==})
+
+def pair_5_ontime_from4() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, pair_5_from4_on(), T.plan([0n, 0n], T.crafts(1n, Nil{})), 2n, pair_5_states())):
+  T.loops_go(pair_5_from4_on(), pair_5_x4(), pair_5_from5_on(), T.plan([0n, 0n], T.crafts(1n, Nil{})), 2n, pair_5_states(), pair_5_z4(), {==}, pair_5_ontime4_0(), {==}, pair_5_ontime_from5())
+
+def pair_5_ontime_from3() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, pair_5_from3_on(), T.plan([0n, 0n], T.crafts(1n, Nil{})), 2n, pair_5_states())):
+  T.loops_go(pair_5_from3_on(), pair_5_x3(), pair_5_from4_on(), T.plan([0n, 0n], T.crafts(1n, Nil{})), 2n, pair_5_states(), pair_5_z3(), {==}, pair_5_ontime3_0(), {==}, pair_5_ontime_from4())
+
+def pair_5_ontime_from2() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, pair_5_from2_on(), T.plan([0n, 0n], T.crafts(1n, Nil{})), 2n, pair_5_states())):
+  T.loops_go(pair_5_from2_on(), pair_5_x2(), pair_5_from3_on(), T.plan([0n, 0n], T.crafts(1n, Nil{})), 2n, pair_5_states(), pair_5_z2(), {==}, pair_5_ontime2_0(), {==}, pair_5_ontime_from3())
+
+def pair_5_ontime_from1() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, pair_5_from1_on(), T.plan([0n, 0n], T.crafts(1n, Nil{})), 2n, pair_5_states())):
+  T.loops_go(pair_5_from1_on(), pair_5_x1(), pair_5_from2_on(), T.plan([0n, 0n], T.crafts(1n, Nil{})), 2n, pair_5_states(), pair_5_z1(), {==}, pair_5_ontime1_0(), {==}, pair_5_ontime_from2())
+
+def pair_5_ontime_from0() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, pair_5_states(), T.plan([0n, 0n], T.crafts(1n, Nil{})), 2n, pair_5_states())):
+  T.loops_go(pair_5_states(), pair_5_x0(), pair_5_from1_on(), T.plan([0n, 0n], T.crafts(1n, Nil{})), 2n, pair_5_states(), pair_5_z0(), {==}, pair_5_ontime0_0(), {==}, pair_5_ontime_from1())
+
+def pair_5_late_from5() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, pair_5_from5_on(), T.plan([0n, 0n], T.late(0n)), 2n, pair_5_states())):
+  T.loops_none(pair_5_from5_on(), T.plan([0n, 0n], T.late(0n)), 2n, pair_5_states(), {==})
+
+def pair_5_late_from4() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, pair_5_from4_on(), T.plan([0n, 0n], T.late(0n)), 2n, pair_5_states())):
+  T.loops_go(pair_5_from4_on(), pair_5_x4(), pair_5_from5_on(), T.plan([0n, 0n], T.late(0n)), 2n, pair_5_states(), pair_5_l4(), {==}, pair_5_late4_0(), {==}, pair_5_late_from5())
+
+def pair_5_late_from3() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, pair_5_from3_on(), T.plan([0n, 0n], T.late(0n)), 2n, pair_5_states())):
+  T.loops_go(pair_5_from3_on(), pair_5_x3(), pair_5_from4_on(), T.plan([0n, 0n], T.late(0n)), 2n, pair_5_states(), pair_5_l3(), {==}, pair_5_late3_0(), {==}, pair_5_late_from4())
+
+def pair_5_late_from2() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, pair_5_from2_on(), T.plan([0n, 0n], T.late(0n)), 2n, pair_5_states())):
+  T.loops_go(pair_5_from2_on(), pair_5_x2(), pair_5_from3_on(), T.plan([0n, 0n], T.late(0n)), 2n, pair_5_states(), pair_5_l2(), {==}, pair_5_late2_0(), {==}, pair_5_late_from3())
+
+def pair_5_late_from1() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, pair_5_from1_on(), T.plan([0n, 0n], T.late(0n)), 2n, pair_5_states())):
+  T.loops_go(pair_5_from1_on(), pair_5_x1(), pair_5_from2_on(), T.plan([0n, 0n], T.late(0n)), 2n, pair_5_states(), pair_5_l1(), {==}, pair_5_late1_0(), {==}, pair_5_late_from2())
+
+def pair_5_late_from0() -> M.Yes(T.loops(~P.Live, ~P.step, ~T.dial, ~T.paint, ~T.in_line, ~P.same_live, pair_5_states(), T.plan([0n, 0n], T.late(0n)), 2n, pair_5_states())):
+  T.loops_go(pair_5_states(), pair_5_x0(), pair_5_from1_on(), T.plan([0n, 0n], T.late(0n)), 2n, pair_5_states(), pair_5_l0(), {==}, pair_5_late0_0(), {==}, pair_5_late_from1())
+
+def pair_5_meets() -> M.Yes(T.quick(pair_5(), 413n, T.Cover{[0n, 0n], 0n, pair_5_states()})):
+  T.quick_named(pair_5(), 413n, [0n, 0n], 0n, pair_5_states(), pair_5_t413(), 2n, {==}, pair_5_warm(), {==}, {==}, {==}, {==}, pair_5_ontime_from0(), pair_5_late_from0())
 
 def pair_5_n0() -> V.Tally<P.Live>:
   V.Tally{0n, 0n, 0n, pair_5_nominal(P.State{M.Smelt{0n, 0n, 0n, 0, 0n} <> M.Smelt{0n, 0n, 0n, 0, 0n} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Still{} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Belt{M.Empty{}, 536870912, 0n} <> M.Still{} <> Nil{}, 0n <> 1n <> 2n <> 3n <> 4n <> 5n <> 6n <> 8n <> 9n <> 10n <> 11n <> 12n <> Nil{}, 0n <> 0n <> 0n <> 0n <> Nil{}, 0n, False{}})}
@@ -2172,7 +2209,203 @@ def pair_5_runs() -> P.runs(pair_5_request(), pair_5(), 1n):
 
 # P8 for this print.
 def pair_5_runs8() -> T.runs8(pair_5_request(), pair_5(), 1n):
-  T.quick_runs8(pair_5_request(), pair_5(), 1n, 413n, pair_5_cover(), pair_5_runs(), {==}, pair_5_meets())
+  T.quick_runs8(pair_5_request(), pair_5(), 1n, 413n, T.Cover{[0n, 0n], 0n, pair_5_states()}, pair_5_runs(), {==}, pair_5_meets())
+
+# ---- Prints of any blocks, for every luck (TimingBlocks.bend) ----
+#
+# A program finds the reps, the Nominal loops and the covers. Nothing here is
+# trusted: W.quick_runs, W.quick_keeps and W.stops check what comes out.
+
+type BlockHunt is Data:
+  BlockHunt{todo: +List<B.Live>, seen: +List<B.Live>}
+
+def b_follow(+x: B.Live, +cs: +List<T.Row>) -> Maybe<&2, B.Live>:
+  T.replay(~B.Live, ~B.step, ~Law.dial, ~W.paint, ~W.in_line, cs, True{}, x)
+
+def b_both_ways(a: Maybe<&2, B.Live>, b: Maybe<&2, B.Live>, k: Nat, +x: B.Live, +seen: +List<B.Live>, todo: +List<B.Live>) -> Hunt:
+  match a b:
+    case Some{y} Some{z}:
+      +vs = T.zeros(k)
+      BlockHunt{W.paint(vs, y) <> W.paint(vs, z) <> todo, x <> seen}
+    case _ _:
+      BlockHunt{Nil{}, x <> seen}
+
+def b_expand(known: Bool, +x: B.Live, +todo: +List<B.Live>, +seen: +List<B.Live>, +cs: +List<T.Row>, +ds: +List<T.Row>, k: Nat) -> Hunt:
+  match known:
+    case True{}:
+      BlockHunt{todo, seen}
+    case False{}:
+      b_both_ways(b_follow(x, cs), b_follow(x, ds), k, x, seen, todo)
+
+def b_hunt(fuel: Nat, h: Hunt, +cs: +List<T.Row>, +ds: +List<T.Row>, +k: Nat) -> +List<B.Live>:
+  match fuel h:
+    case 0n BlockHunt{todo, seen}:
+      seen
+    case 1n+f BlockHunt{Nil{}, seen}:
+      seen
+    case 1n+f BlockHunt{Con{+x, +r}, +seen}:
+      b_hunt(f, b_expand(T.among(~B.Live, ~B.same_live, x, seen), x, r, seen, cs, ds, k), cs, ds, k)
+
+def b_sooner(yes: Bool, x: Nat, more: Unit -> Nat) -> Nat:
+  match yes:
+    case True{}:
+      x
+    case False{}:
+      more(Unit{})
+
+def b_word_at(vs: +List<U32>, i: Nat) -> U32:
+  match vs i:
+    case Nil{} i:
+      0
+    case Con{v, r} 0n:
+      v
+    case Con{v, r} 1n+j:
+      b_word_at(r, j)
+
+def b_clocks_at(+x: B.Live) -> +List<U32>:
+  T.clocks_in(Law.dial(x))
+
+# The next tick at which smelter i starts a craft.
+def b_craft_start(n: Nat, +i: Nat, +x: B.Live, +w: Nat) -> Nat:
+  match n:
+    case 0n:
+      w
+    case 1n+m:
+      b_sooner(U32.is_lt(b_word_at(b_clocks_at(x), i), 13421760), w, u => b_craft_start(m, i, B.step(x), 1n+w))
+
+# How many ticks clock v is b_behind clock p, if less than n.
+def b_behind(n: Nat, +e: Nat, +v: U32, +p: U32) -> Nat:
+  match n:
+    case 0n:
+      999n
+    case 1n+m:
+      b_sooner(U32.is_eq(v, p), e, u => b_behind(m, 1n+e, T.pace(M.Float{}, v), p))
+
+def b_lags_of(vs: +List<U32>, +p: U32) -> +List<Nat>:
+  match vs:
+    case Nil{}:
+      Nil{}
+    case Con{v, r}:
+      b_behind(200n, 0n, v, p) <> b_lags_of(r, p)
+
+def b_cover_from(+x: B.Live, +lags: +List<Nat>) -> T.Cover<B.Live>:
+  +k = T.size_lags(lags)
+  T.Cover{lags, 0n, b_hunt(20000n, BlockHunt{[W.paint(T.zeros(k), x)], Nil{}}, T.plan(lags, T.crafts(1n, Nil{})), T.plan(lags, T.late(0n)), k)}
+
+def cover_at(+x: B.Live, +i: Nat, +w: Nat) -> T.Cover<B.Live>:
+  +vs = b_clocks_at(x)
+  b_cover_from(x, b_lags_of(vs, b_word_at(vs, i)))
+
+type Found is Data:
+  Found{w: Nat, c: T.Cover<B.Live>}
+
+def found_at(+x: B.Live, +i: Nat, +w: Nat, +n: Nat) -> Found:
+  Found{n, cover_at(C.run(~B.Live, ~B.step, Nat.sub(n, w), x), i, n)}
+
+def good(+x: B.Live, f: Found) -> Bool:
+  match f:
+    case Found{w, +c}:
+      W.quick(x, w, c)
+
+def sooner_f(yes: Bool, a: Found, more: Unit -> Found) -> Found:
+  match yes:
+    case True{}:
+      a
+    case False{}:
+      more(Unit{})
+
+# The first of smelters i, i + 1, ... that can lead.
+def lead(m: Nat, +i: Nat, +x: B.Live, +y: B.Live, +w: Nat) -> Found:
+  match m:
+    case 0n:
+      Found{0n, T.Cover{Nil{}, 0n, Nil{}}}
+    case 1n++p:
+      +f = found_at(y, i, w, b_craft_start(50n, i, y, w))
+      sooner_f(good(x, f), f, u => lead(p, 1n+i, x, y, w))
+
+def count_words(vs: +List<U32>) -> Nat:
+  match vs:
+    case Nil{}:
+      0n
+    case Con{v, r}:
+      1n+count_words(r)
+
+def find(+x: B.Live, +w: Nat) -> Found:
+  lead(count_words(b_clocks_at(x)), 0n, x, C.run(~B.Live, ~B.step, w, x), w)
+
+def paired(r: Maybe<(Nat & Nat)>, f: Found) -> W.Proof:
+  match r f:
+    case Some{(i, p)} Found{w, c}:
+      W.Proof{i, p, w, c}
+    case None{} Found{w, c}:
+      W.Proof{0n, 0n, w, c}
+
+def proof(+d: B.Design, +l: B.Luck, +w: Nat) -> W.Proof:
+  paired(Rep.search(~B.Live, ~B.step, ~B.same_live, 16n, Law.start(Law.Filed{}, B.Job{d, M.Nominal{}, l})), find(Law.start(Law.Filed{}, B.Job{d, M.Float{}, l}), w))
+
+def proofs(rows: +List<W.Reps>, +d: B.Design, +w: Nat) -> +List<W.Proof>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case Con{W.Reps{cs}, r}:
+      proof(d, W.luck_from(cs), w) <> proofs(r, d, w)
+
+# ---- Reps: one for each different block that the orders and starts give ----
+
+def add_rep(old: Bool, c: W.Choice, reps: +List<W.Choice>) -> +List<W.Choice>:
+  match old:
+    case True{}:
+      reps
+    case False{}:
+      c <> reps
+
+def by_start(rows: +List<B.Row>, +cs: +List<Nat>, +ws: +List<B.Way>, +t: B.Tile, +k: Nat, +places: +List<B.Tile>, +on: +List<Bool>, +tray: Bool, +reps: +List<W.Choice>) -> +List<W.Choice>:
+  match rows:
+    case Nil{}:
+      reps
+    case Con{B.Row{+us}, r}:
+      by_start(r, cs, ws, t, k, places, on, tray, add_rep(W.hit(t, k, places, on, tray, ws, us, reps), W.Choice{cs, us}, reps))
+
+def by_order(rows: +List<B.Row>, +t: B.Tile, +k: Nat, +places: +List<B.Tile>, +on: +List<Bool>, +tray: Bool, +reps: +List<W.Choice>) -> +List<W.Choice>:
+  match rows:
+    case Nil{}:
+      reps
+    case Con{B.Row{+cs}, r}:
+      +ws = B.permute(cs, W.near_of(t, places))
+      by_order(r, t, k, places, on, tray, by_start(W.starts_if(W.counts(B.block_of(t)), W.len_ways(ws)), cs, ws, t, k, places, on, tray, reps))
+
+def all_reps(ps: +List<B.Tile>, +k: Nat, +places: +List<B.Tile>, +on: +List<Bool>, +tray: Bool) -> +List<W.Reps>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{+t, r}:
+      W.Reps{by_order(W.codes_of(W.len_ways(W.near_of(t, places))), t, k, places, on, tray, Nil{})} <> all_reps(r, 1n+k, places, on, tray)
+
+def reps_for(s: B.Site) -> +List<W.Reps>:
+  match s:
+    case B.Site{+places, feeds, nodes, own}:
+      all_reps(places, 0n, places, B.power(places, nodes, own), B.has_tray(places))
+
+# 1 if the quick condition says that the print runs for every luck.
+def runs_always(+q: R.Request, +d: B.Design, +w: Nat) -> Nat:
+  +repss = reps_for(B.site(d))
+  M.ones(W.quick_runs(Law.Filed{}, q, d, 1n, repss, proofs(W.combos(repss), d, w)))
+
+def keeps_with(+q: R.Request, +d: B.Design, +rs: +List<R.Rate>, +w: Nat) -> Nat:
+  +e = Law.supplied(d, rs)
+  +repss = reps_for(B.site(e))
+  M.ones(Law.offers(d, rs, q) && W.quick_keeps(Law.Filed{}, q, d, 1n, [W.Tried{rs, repss, proofs(W.combos(repss), e, w)}]))
+
+def stops_by(r: Maybe<(Nat & Nat)>, +q: R.Request, +d: B.Design, +rs: +List<R.Rate>) -> Nat:
+  match r:
+    case Some{(i, p)}:
+      M.ones(W.stops(Law.Filed{}, q, d, 1n, rs, B.no_luck(), i, p))
+    case None{}:
+      9n
+
+# 1 if the print makes too little at the rates rs, so that Law.keeps is false.
+def stops_at(+q: R.Request, +d: B.Design, +rs: +List<R.Rate>) -> Nat:
+  stops_by(Rep.search(~B.Live, ~B.step, ~B.same_live, 20n, Law.start(Law.Filed{}, B.Job{Law.supplied(d, rs), M.Nominal{}, B.no_luck()})), q, d, rs)
 
 def main() -> IO(Unit):
   do IO<Unit>:
@@ -2207,3 +2440,8 @@ def main() -> IO(Unit):
     expect("for ever: at 3/s", 0n, lasting_beside(G.Titanium{}, tenths(30n)))
     expect("for ever: at 4.5/s", 2n, lasting_beside(G.Titanium{}, tenths(45n)))
     expect("for ever: at 9/s", 2n, lasting_beside(G.Titanium{}, tenths(90n)))
+    expect("any blocks: the 4x2 with full belts, every luck", 1n, keeps_with(D.p_4x2_ask(), D.p_4x2(), [R.Rate{4n, 0n}, R.Rate{4n, 0n}], 600n))
+    expect("any blocks: the 6x2 with full belts, every luck", 1n, keeps_with(D.p_k2_6x2_ask(), D.p_k2_6x2(), [R.Rate{11n, 0n}, R.Rate{11n, 0n}], 1200n))
+    expect("any blocks: the 4x2 with a fifth more, every luck", 1n, keeps_with(D.p_4x2_ask(), D.p_4x2(), [R.Rate{9n, 4n}, R.Rate{18n, 4n}], 3000n))
+    expect("any blocks: the 6x2 with a fifth more, every luck", 1n, keeps_with(D.p_k2_6x2_ask(), D.p_k2_6x2(), [R.Rate{18n, 4n}, R.Rate{36n, 4n}], 3000n))
+    expect("any blocks: a coal belt beside a smelter stops at 2 percent more", 1n, stops_at(D.p_k2_cost126_ask(), D.p_k2_cost126(), [R.Rate{153n, 49n}, R.Rate{153n, 24n}]))

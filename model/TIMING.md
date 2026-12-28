@@ -70,4 +70,59 @@ A new tick model needs four laws, stated in `cover_tireless`:
 | `again` | painting twice is painting once |
 | `whole` | painting a state's own clocks changes nothing |
 
-For Ports they are `ports_swap`, `ports_read`, `ports_again` and `ports_whole`.
+For Ports they are `ports_swap`, `ports_read`, `ports_again` and `ports_whole`. For `model/Blocks.bend` they are
+`blocks_swap`, `blocks_read`, `blocks_again` and `blocks_whole` in `model/TimingBlocks.bend`: they hold for every block
+of that file, with no exception. No block but the smelter reads a craft clock, and it reads only its own.
+
+## Any blocks, any luck (`model/TimingBlocks.bend`)
+
+`Law.runs` and `Law.keeps` ask for every order of every block's neighbours and every start of the unloaders' counters
+(P12). Those are infinitely many, and come down to a finite list:
+
+1. A block meets its order only through its list of neighbours, so for n neighbours the n! orders are all there is
+   (`norm_same`, `norm_in`). Plastanium conveyors see the orders of the whole print, but only through these lists.
+2. Only the ranks of an unloader's counters matter, and ranks of ranks are the same ranks (`ranks_twice`).
+3. For each block the condition takes *reps*, orders and starts of which every other gives the same block (`site_ok`).
+   A belt has one rep. A smelter with 4 neighbours has 24.
+4. `each` asks for a Nominal loop and a Float cover for every choice of one rep per block.
+
+`quick_runs` is all this together, and `quick_runs_runs` proves that it implies `Law.runs(o, q, d, n)` for any update order o.
+The proof is not a test of a few orders. But the list grows as a product over the blocks: the 4x2 has 24 choices, the 6x2 has
+4 and the 4x3 has 576.
+
+### More supply than is used (P11)
+
+`Law.keeps` ranges over every rate an inlet may be offered. **No condition here covers them all.** `quick_keeps` takes a
+list of rates, and `quick_keeps_at` proves what `Law.keeps` asks at the rates in that list, for every luck, and at no other
+rate. A finite list of runs can't reach the rest: a hair more than is used takes any length of time to fill the belts,
+and stops them at every filling on the way. `keeps_if` says what is left: the same for every rate on offer.
+
+`stops` goes the other way. One rate on offer at which the Nominal loop makes too little refutes `Law.keeps`
+(`stops_fails`). It refutes the print with a plain coal belt beside a smelter, `explore/law/k2-cost126.json`, at 2% more.
+
+## Results
+
+"Kernel" means that `--verdict` checked the proof. "Computed" means that the compiled program evaluated the condition; by
+the theorem the claim follows, if one trusts the compiler. All are in `tests/model/timing.bend` but the ones marked *.
+
+| print | supply per inlet | answer | how |
+| --- | --- | --- | --- |
+| 4x2 (Ports) | 5 coal, 5 sand | `runs8` | kernel |
+| 7x2 (Ports) | 5 coal, 5 sand | `runs8` | kernel |
+| 4x2, 7x2, 7x2 with titanium outlet, 14x2 (Ports) | exact | never waits | computed |
+| 7x2 (Ports) | 1.7 coal, 3.3 sand | never waits | computed |
+| coal passing a smelter, plain conveyor | 1.5 | no cover found; jams after 207 hours* | see below |
+| the same | 1.6 | no cover found, stops within 20 minutes | computed |
+| the same | 3, 4.5 | never waits, both tile orders | computed |
+| the same, titanium | 1.5, 1.6, 3 | stops within 20 minutes | computed |
+| the same, titanium | 4.5, 9 | never waits, both tile orders | computed |
+| coal and sand on one belt | a tenth more | stops within 20 minutes | computed |
+| 4x2 (Blocks), all 24 starts | exact | `Law.runs`* | computed |
+| 4x2 (Blocks), all 24 starts | a fifth more; full belts | `keeps` at these rates | computed |
+| 6x2 (Blocks), all 4 starts | a fifth more; full belts | `keeps` at these rates | computed |
+| k2-cost126 (Blocks) | 2% more | `Law.keeps` is false | computed |
+
+The definition agrees with every real-game result that could be tested here. The 7x3 for k = 3 and the 3x9 for k = 4 have
+no fixture, so they were not. Plain conveyor at 1.5 coal per second is on neither list of the task: it ran for 20
+minutes in the game and does so here. Followed on by a C++ copy of the model it jams after 44,739,299 ticks. P8 says for
+ever, so P8 refuses it. 20 minutes in the game can't show that.

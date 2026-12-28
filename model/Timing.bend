@@ -4886,3 +4886,50 @@ def loop_from(x, i, m, s, t, a, b, start, reach, again, around, back):
   ((%start : {tallied(i, _) == a : Service.Tally<P.Live>}
     reach), ((%again : {tallied(1n+m, _) == b : Service.Tally<P.Live>}
     around), back))
+
+# The formal kernel follows a print's ticks again whenever it has to unfold a
+# type that mentions them, so the pieces are put together under equations, one
+# state of the cover at a time.
+
+def loops_none(+xs: +List<P.Live>, +cs: +List<Row>, +k: Nat, +states: +List<P.Live>, +e: {xs == Nil{} : +List<P.Live>}) ->
+    M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, xs, cs, k, states)):
+  %Equal.sym(+List<P.Live>, xs, Nil{}, e) : M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, _, cs, k, states))
+  {==}
+
+def loops_next(+xs: +List<P.Live>, +x: P.Live, +r: +List<P.Live>, +cs: +List<Row>, +k: Nat, +states: +List<P.Live>, +e: {xs == x <> r : +List<P.Live>},
+  lead: Leads(cs, x, k, states), +rest: M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, r, cs, k, states))) ->
+    M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, xs, cs, k, states)):
+  %Equal.sym(+List<P.Live>, xs, x <> r, e) : M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, _, cs, k, states))
+  M.joined(returns(~P.Live, ~paint, ~P.same_live, follow(cs, x), k, states), loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, r, cs, k, states), lead, rest)
+
+def loops_go(+xs: +List<P.Live>, +x: P.Live, +r: +List<P.Live>, +cs: +List<Row>, +k: Nat, +states: +List<P.Live>, +z: P.Live, +e: {xs == x <> r : +List<P.Live>},
+  +f: {follow(cs, x) == Some{z} : Maybe<&2, P.Live>}, +i: M.Yes(among(~P.Live, ~P.same_live, paint(zeros(k), z), states)), +rest: M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, r, cs, k, states))) -> M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, xs, cs, k, states)):
+  loops_next(xs, x, r, cs, k, states, e, leads(cs, x, k, states, z, f, i), rest)
+
+def craft_named(+lags: +List<Nat>, +xs: +List<Bool>, +k: Nat, +states: +List<P.Live>, +f: M.Yes(fits_plan(lags, xs)), +h: M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, states, plan(lags, xs), k, states))) ->
+    M.Yes(craft_ok(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, lags, xs, plan(lags, xs), k, states)):
+  +cs = {plan(lags, xs) : +List<Row>}
+  +a = {fits_to(cs, Some{rows(lags, xs)}, rows(lags, Nil{})) : Bool}
+  +l = {loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, states, cs, k, states) : Bool}
+  M.joined(a, some_tick(cs) && l, M.left(a, some_tick(cs), f), M.joined(some_tick(cs), l, M.right(a, some_tick(cs), f), h))
+
+def quick_named(+d: P.Design, +w: Nat, +lags: +List<Nat>, +calm: Nat, +states: +List<P.Live>, +x: P.Live, +k: Nat, +ck: {size_lags(lags) == k : Nat},
+  +reach: {C.run(~P.Live, ~P.step, w, P.init(float(d))) == x : P.Live},
+  +small: M.Yes(Nat.is_le(1n+calm, 1024n)),
+  +start: M.Yes(enters(~P.Live, ~dial, ~paint, ~P.same_live, lags, states, x)),
+  +f: M.Yes(fits_plan(lags, crafts(1n, Nil{}))), +g: M.Yes(fits_plan(lags, late(calm))),
+  +a: M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, states, plan(lags, crafts(1n, Nil{})), k, states)),
+  +b: M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, states, plan(lags, late(calm)), k, states))) -> M.Yes(quick(d, w, Cover{lags, calm, states})):
+  +xs = {crafts(1n, Nil{}) : +List<Bool>}
+  +ys = {late(calm) : +List<Bool>}
+  +c1 = {plan(lags, xs) : +List<Row>}
+  +c2 = {plan(lags, ys) : +List<Row>}
+  +n = {size_lags(lags) : Nat}
+  +b1 = {Nat.is_le(1n+calm, 1024n) : Bool}
+  +b2 = {enters(~P.Live, ~dial, ~paint, ~P.same_live, lags, states, x) : Bool}
+  +b3 = {craft_ok(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, lags, xs, c1, n, states) : Bool}
+  +b4 = {craft_ok(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, lags, ys, c2, n, states) : Bool}
+  %Equal.sym(P.Live, C.run(~P.Live, ~P.step, w, P.init(float(d))), x, reach) : M.Yes(ready(Cover{lags, calm, states}, _))
+  M.joined(b1, b2 && (b3 && b4), small, M.joined(b2, b3 && b4, start, M.joined(b3, b4,
+    craft_named(lags, xs, n, states, f, (%Equal.sym(Nat, n, k, ck) : M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, states, c1, _, states)) a)),
+    craft_named(lags, ys, n, states, g, (%Equal.sym(Nat, n, k, ck) : M.Yes(loops(~P.Live, ~P.step, ~dial, ~paint, ~in_line, ~P.same_live, states, c2, _, states)) b)))))
