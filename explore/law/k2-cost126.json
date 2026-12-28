@@ -1,0 +1,77 @@
+{
+ "name": "k2-3x4-cost126",
+ "tiles": [
+  {
+   "block": "silicon-smelter",
+   "x": 0,
+   "y": 0,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 1,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 2,
+   "y": 0,
+   "rot": 1
+  },
+  {
+   "block": "overflow-gate",
+   "x": 2,
+   "y": 1,
+   "rot": 0
+  },
+  {
+   "block": "conveyor",
+   "x": 0,
+   "y": 2,
+   "rot": 2
+  },
+  {
+   "block": "power-node",
+   "x": 0,
+   "y": 3,
+   "rot": 0,
+   "links": [
+    [
+     0,
+     0
+    ]
+   ]
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 2,
+   "y": 0,
+   "from": "south",
+   "rate": 3
+  },
+  {
+   "item": "sand",
+   "x": 2,
+   "y": 1,
+   "from": "east",
+   "rate": 6
+  }
+ ],
+ "outlets": [
+  {
+   "x": 0,
+   "y": 2,
+   "side": "west"
+  }
+ ],
+ "nodes": [
+  [
+   0,
+   3
+  ]
+ ],
+ "want": 3
+}

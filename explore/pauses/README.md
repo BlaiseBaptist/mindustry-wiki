@@ -19,7 +19,7 @@ outside the print take its silicon away), `k4-2x11.txt`. "--order" picks one ord
 A smelter needs 41 ticks instead of 40 once in 2,796,201 ticks, at another moment for each smelter. That moves it
 against the feeds, the unloaders and the others by one tick. When two of them then want the same item or the same
 gap in the same tick for the first time, a smelter waits a few ticks. This shifts it out of the way and it keeps the new
-distance. After one or a few such shifts (the last at tick 42 million) nothing meets any more.
+distance. After one or a few such shifts (the last at tick 53 million) nothing meets any more.
 
 ## Pauses that return: the clock, a plain belt, and more than 3.75 silicon/s in one outlet
 
@@ -55,7 +55,7 @@ A server that is restarted within 12 days never gets there.
 ## Not covered
 
 - `k6-7x5` had 3 of its 356 runs not back at an exact state after 10 billion ticks, and none for `k8-8x6` in 3 billion in the few
-  tried. An unloader there drifts freely and an exact repeat would take far longer. They had no pause after tick 14 and 51 million.
+  tried. An unloader there drifts freely and an exact repeat would take far longer. They had no pause after tick 14 and 54 million.
 - `clock.sh` runs are 100 million ticks each: "no pause in the second half", often without an exact repeat. For k=8 the coarse clock
   was only sampled (`clock-k6-k8-sampled.txt`, 12 runs a case).
 - By belt means two more titanium conveyors on each supply line. One coal line of `k8-8x6` has no room for them and stays as drawn.
@@ -65,5 +65,6 @@ A server that is restarted within 12 days never gets there.
 None of the 136 candidates works, with any choice of outlets (312 prints), and it isn't a matter of order: all their orders
 fail. For each, `results/k4-2x11.txt` names an order (`--order`), a supply and a state that comes back exactly:
 in 216 coal or sand leaves for ever, in 96 everything jams and nothing leaves. At best one of the four smelters keeps running.
-All need only the exact supply except number 28, which repeats exactly with coal x3. The first 6,000 ticks of all 312 are the
+All need only the exact supply except number 28, which repeats exactly with coal x3. With the tiles placed in reverse or in a shuffled
+order (`--tiles reversed`, `--tiles 7`) the outcome is the same. The first 6,000 ticks of all 312 are the
 same in the server jar.
