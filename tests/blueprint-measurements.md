@@ -80,7 +80,7 @@ other 11 make their total rate but miss the exact count at an outlet:
 - `size-dome-surge-alloy-11`, `size-projector-surge-alloy-11`,
   `size-surge-smelter-11`, `size-projector-silicon-24-tiled`,
   `stress-blast-silicon-30` and `stress-nx-graphite-120-tiled` are at most
-  4 items off in 50,000 or more.
+  5 items off in 50,000 or more.
 
 `nx-locus-mixed`, its tiled export and `tiled-shared-arkyid` contain an
 Erekir furnace and need `-Dplanet=any`.
