@@ -2,7 +2,6 @@ import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Cycle.bend as Cycle
-import ./Final.bend as Final
 import ./Game.bend as Game
 import ./Handover.bend as H
 import ./Law.bend as L
@@ -12,6 +11,7 @@ import ./PortFacts.bend as PF
 import ./Ports.bend as P
 import ./Rate.bend as Rate
 import ./Timing.bend as T
+import ./Yield.bend as Yield
 
 # The ways items take through a print, as lists of blocks.
 #
@@ -4457,7 +4457,7 @@ def one_maker(+q: Rate.Request, +d: B.Design, +n: Nat, +want: H.Wanted(q), +h: M
 
 # ---- Makers and powered smelters ----
 
-def lit_cons(p: B.Part, +n: Nat, +r: +List<B.Part>, +h: T.Le(n, Final.lit_ovens(r))) -> T.Le(Nat.add(M.ones(lit(Some{p})), n), Final.lit_ovens(p <> r)):
+def lit_cons(p: B.Part, +n: Nat, +r: +List<B.Part>, +h: T.Le(n, Yield.lit_ovens(r))) -> T.Le(Nat.add(M.ones(lit(Some{p})), n), Yield.lit_ovens(p <> r)):
   match p:
     case B.Oven{True{}, g, f, ne}:
       h
@@ -4501,12 +4501,12 @@ def lits(ps: +List<B.Part>, j: Nat) -> Nat:
     case Con{+p, r} 1n+k:
       Nat.add(M.ones(lit(Some{p})), lits(r, k))
 
-def lits_low(ps: +List<B.Part>, j: Nat) -> T.Le(lits(ps, j), Final.lit_ovens(ps)):
+def lits_low(ps: +List<B.Part>, j: Nat) -> T.Le(lits(ps, j), Yield.lit_ovens(ps)):
   match ps j:
     case Nil{} 0n:
       {==}
     case Con{+p, +r} 0n:
-      A.zero_le(Final.lit_ovens(p <> r))
+      A.zero_le(Yield.lit_ovens(p <> r))
     case Nil{} 1n+k:
       {==}
     case Con{+p, +r} 1n++k:
@@ -4537,17 +4537,17 @@ def count_lit(+d: B.Design, n: Nat) -> T.Le(count(d, n), lits(parts(d), n)):
       A.add_le_add(M.ones(maker(d, i)), M.ones(l), count(d, i), lits(parts(d), i), lit_fewer(l, has(reach(False{}, feeds(d), places(d), M.Coal{}), body(i)) &&
         (has(reach(False{}, feeds(d), places(d), M.Sand{}), body(i)) && has(reach(True{}, Nil{}, places(d), M.Silicon{}), body(i)))), count_lit(d, i))
 
-def lit_plant_is(p: B.Plant) -> {Final.lit_ovens(H.parts_of(p)) == Final.lit_plant(p) : Nat}:
+def lit_plant_is(p: B.Plant) -> {Yield.lit_ovens(H.parts_of(p)) == Yield.lit_plant(p) : Nat}:
   match p:
     case B.Plant{ps, fs}:
       {==}
 
 # Every maker is a smelter with power.
-def makers_powered(+d: B.Design) -> T.Le(makers(d), Final.powered(d)):
+def makers_powered(+d: B.Design) -> T.Le(makers(d), Yield.powered(d)):
   %lit_plant_is(B.compile(B.job(d))) : T.Le(makers(d), _)
-  A.le_trans(makers(d), lits(parts(d), own(d)), Final.lit_ovens(parts(d)), count_lit(d, own(d)), lits_low(parts(d), own(d)))
+  A.le_trans(makers(d), lits(parts(d), own(d)), Yield.lit_ovens(parts(d)), count_lit(d, own(d)), lits_low(parts(d), own(d)))
 
-def turn_enough(q: Rate.Request, +n: Nat, +u: Nat, +h: M.Yes(H.ample(Rate.per_tick(T.wanted_of(q)), n, u))) -> Final.Enough(q, Nat.mul(n, u)):
+def turn_enough(q: Rate.Request, +n: Nat, +u: Nat, +h: M.Yes(H.ample(Rate.per_tick(T.wanted_of(q)), n, u))) -> Yield.Enough(q, Nat.mul(n, u)):
   match q:
     case Rate.Request{+w, c, s}:
       +r = Rate.per_tick(w)
@@ -4556,9 +4556,8 @@ def turn_enough(q: Rate.Request, +n: Nat, +u: Nat, +h: M.Yes(H.ample(Rate.per_ti
       %A.mul_assoc(dn, n, u) : M.Yes(Nat.is_le(Nat.mul(Rate.num(r), 40n), _))
       h
 
-# Final.answer may count makers where it counts powered smelters: a limit on the tiles of a
-# design with m makers, Final.Size(Works, makers, limit), then gives the table.
-def yield() -> Final.Yield(makers):
+# So a limit on the tiles of a design with m makers gives a limit for the table.
+def yield() -> @q:Rate.Request -> @d:B.Design -> @n:Nat -> Yield.Wants(q) -> M.Yes(Nat.is_lt(0n, n)) -> L.works(q, d, n) -> Yield.Enough(q, Nat.mul(n, makers(d))):
   +q => +d => +n => want => pos => w => turn_enough(q, n, makers(d), enough_of(q, d, n, worked(q, d, n, w)))
 
 # ---- Smelters that are no makers ----
