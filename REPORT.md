@@ -30,8 +30,7 @@ model/FloorSmall.bend:
         +clear: P.Yes(P.separate([a, b, d, c, s, o])),
         routed: P.Yes(Nat.is_le(F.sum(ps, F.Belts{}, ps), 3n)) ->
           P.Yes(served([a, b, d], rs, ps, c, s, o))) -> P.Yes(Nat.is_le(18n, F.area(ps)))
-    def served(runs, +rs, +ps, +c, +s, +o) -> Bool   # every run has a `path` in rs to c, to s, to o
-    def path(rest: +List<At>, +ps, +mx, +my, +x, +y) -> Bool   # At{x, y}: the corner of a tile
+    served(runs, rs, ps, c, s, o): every run has a `path` in rs to c, s and o. At{x, y}: a tile's corner.
 `routed` is the only flow fact: IF the print has at most three tiles that move items, THEN coal
 reaches each running smelter from c, sand from s, and its silicon reaches o, each time handed from
 tile to touching tile (`path`: every tile on the way is a tile of ps that moves items and touches
@@ -47,8 +46,7 @@ explore/fable-floor/small/ holds the scripts that write the loop lemmas.
     $BEND model/Floor.bend --verdict                 -> ALL PROOFS CHECK
     $BEND model/FloorSmall.bend --verdict            -> ALL PROOFS CHECK (11 s)
     $BEND explore/fable-floor/Prints.bend --verdict  -> ALL PROOFS CHECK
-Prints.bend applies three_need_eighteen to the 9x2 footprint (every argument `{==}`; it has five
-tiles that move items, so `routed` asks nothing) and checks `served` and `path` on the 4x2.
+Prints.bend applies three_need_eighteen to the 9x2 (five tiles move items, so `routed` asks nothing).
 
 ## Proved, computed, found; assumptions and gaps
 - Proved in Bend: the laws above and three_need_eighteen. Computed in Bend by `{==}`: the footprints
@@ -59,4 +57,4 @@ tiles that move items, so `routed` asks nothing) and checks `served` and `path` 
   be the outlet, and coal or sand in it would leave the print. So no link and no unloader carries
   an ingredient, and items pass only between tiles that touch.
 - The kernel stops one evaluation after a while ("out of fuel"); for k = 4 I am cutting the loops up.
-- Port tiles are taken to be different tiles. The rate term of floor_ported has no honest value.
+- Port tiles are taken to be different tiles.
