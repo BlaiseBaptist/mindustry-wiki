@@ -48,6 +48,10 @@ pub struct Model {
     pub outs: Vec<[Vec<usize>; 4]>,
     /// other sets of columns of which at most one is 1
     pub extra: Vec<Vec<usize>>,
+    /// with `pure`: per cell, the columns "its store carries only this item"
+    pub only: Vec<Option<[usize; 3]>>,
+    /// the speed of each smelter
+    pub speed: Vec<usize>,
 }
 
 /// Direction from a to b in one line, with the distance.
@@ -64,7 +68,8 @@ pub fn toward(a: (i32, i32), b: (i32, i32)) -> Option<(u8, i32)> {
 
 type V = Vec<(usize, i64)>;
 
-/// `k`: how many of the smelters run at full speed. The others may do anything slower.
+/// `k`: the request in smelters at full speed (1.5 silicon a second each). The box may hold more: then each has a speed
+/// from 0 to 1 and theta * k is their sum. An idle one still holds items, and unloaders may empty it.
 ///
 /// `pure`: assume that a block that holds items (and each direction of a junction) only ever carries one item.
 pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
@@ -398,9 +403,10 @@ pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
         lp.le(cat(&lasers[c], vec![(ty[c][0].1, -10)]), 0);
     }
     lp.le(all, 0);
-    let mut extra = vec![];
+    let mut extra: Vec<Vec<usize>> = vec![];
+    let mut only = vec![None; n];
     if pure {
-        let mut share = |lp: &mut Lp, name: String, flows: [Vec<V>; 3]| {
+        let share = |lp: &mut Lp, name: String, flows: [Vec<V>; 3], extra: &mut Vec<Vec<usize>>| {
             if flows.iter().filter(|f| f.iter().any(|v| !v.is_empty())).count() < 2 { return; }
             let w: Vec<usize> = (0..3).map(|i| lp.col(1, format!("only{i} {name}"))).collect();
             lp.le(w.iter().map(|&x| (x, 1)).collect(), 1);
@@ -420,8 +426,10 @@ pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
                 for l in &lo[c] { f[i].push(vec![(l.3[i], 1)]); }
                 if i < 2 { if let Some(x) = inj[i][c] { if big[i] { f[i].push(vec![(x, 1)]); } } }
             }
-            share(&mut lp, format!("{c}"), f);
-            for d in 0..4 { share(&mut lp, format!("{c} lane {d}"), std::array::from_fn(|i| vec![one(ju[i][c][d], 1)])); }
+            let before = extra.len();
+            share(&mut lp, format!("{c}"), f, &mut extra);
+            if extra.len() > before { only[c] = Some([extra[before][0], extra[before][1], extra[before][2]]); }
+            for d in 0..4 { share(&mut lp, format!("{c} lane {d}"), std::array::from_fn(|i| vec![one(ju[i][c][d], 1)]), &mut extra); }
         }
     }
 
@@ -429,7 +437,7 @@ pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
     let count = [lp.col(1, "one node".into()), lp.col(1, "more nodes".into())];
     lp.eq(count.iter().map(|&c| (c, 1)).collect(), 1);
     let nodes: V = (0..n).map(|c| (ty[c][0].1, 1)).collect();
-    lp.le(cat(&nodes, vec![(count[0], -1), (count[1], -(n as i64))]), 0);
+    lp.le(cat(&nodes, vec![(count[0], -1), (count[1], -(n as i64)), (theta, n as i64)]), n as i64);
     lp.le(cat(&neg(nodes), vec![(count[0], 1), (count[1], 2), (theta, 2)]), 2);
 
     // Without loss: a block nothing gets into, or that hands on to nothing, may as well be a gate, which can do more.
@@ -460,6 +468,6 @@ pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
     let outs = (0..n).map(|c| std::array::from_fn(|d| if g.side[c][d] != Out { vec![] } else {
         [so[SIL][c][d], ju[SIL][c][d]].into_iter().flatten().chain(gout(SIL, c, d, 0).into_iter().chain(gout(SIL, c, d, 1)).map(|x| x.0)).collect()
     })).collect();
-    Model { lp, ty, port, count, extra, gate, pull, outs }
+    Model { lp, ty, port, count, extra, gate, pull, outs, only, speed }
 }
 

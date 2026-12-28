@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Checks what `lim10 certify K W H` writes: python3 check.py K W H < certificate
+"""Checks what `lim10 certify K W H 4 0 99999999 N` writes: python3 check.py N W H < certificate
+
+N is the number of smelters in the box, which may be more than the K that the request needs.
 
 It trusts neither HiGHS nor the search. It checks, with whole numbers only, that
-- every placement of K smelters in the box is the image of a listed tiling under a symmetry of the box,
+- every placement of N smelters in the box is the image of a listed tiling under a symmetry of the box,
 - each split covers all cases: some row says that at most one of the two sets of columns is 1 (columns are 0 or 1),
 - each leaf's multipliers show that column 0 (theta, the share of full speed) is below 1.
 It takes the rows themselves as given; README.md has the reason for each kind.
@@ -82,7 +84,7 @@ def main():
     for p in placements(w, h, k):
         assert p in seen, f'missing: {p}'
         n += 1
-    print(f'k={k} {w}x{h}: all {n} placements refuted, {leaves} leaves checked')
+    print(f'{k} smelters in {w}x{h}: all {n} placements refuted, {leaves} leaves checked')
 
 
 main()

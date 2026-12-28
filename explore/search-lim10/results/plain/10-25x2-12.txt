@@ -1,0 +1,9 @@
+k=10 of 12, 25x2: 7 tilings
+0 refuted 1 nodes 0.0 s
+2 refuted 1 nodes 0.0 s
+1 refuted 1 nodes 0.0 s
+3 refuted 1 nodes 0.0 s
+4 refuted 1 nodes 0.0 s
+5 refuted 1 nodes 0.0 s
+6 refuted 1 nodes 0.0 s
+k=10 of 12, 25x2: refuted 7, found 0, gave up 0, 0 s

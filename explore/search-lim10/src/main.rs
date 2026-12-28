@@ -1,4 +1,6 @@
 //! lim10: which boxes can hold a print for k smelters? README.md explains.
+mod climb;
+mod cuts;
 mod geo;
 mod lp;
 mod model;
@@ -160,10 +162,13 @@ fn realize(g: &Geo, m: &Model, x: &[f64], most: usize, seed: u64) -> (f64, Strin
         }
         for i in 0..2 {
             let c = (0..g.free.len()).find(|&c| m.port[i][c].is_some_and(|z| x[z] > 0.5)).unwrap();
-            let sides: Vec<usize> = (0..4).filter(|&d| g.side[c][d] == Side::Out).collect();
+            let out: Vec<usize> = (0..4).filter(|&d| g.side[c][d] == Side::Out).collect();
+            // not the side on which silicon leaves, if there is another
+            let mut sides: Vec<usize> = out.iter().copied().filter(|&d| !some(&m.outs[c][d])).collect();
+            if sides.is_empty() { sides = out; }
             p.inlets.push(Inlet { item: id[i], x: g.free[c].0, y: g.free[c].1, from: sides[next(sides.len())], rate: [1.5, 3.0][i] * k });
         }
-        for c in 0..g.free.len() { for d in 0..4 { if some(&m.outs[c][d]) { p.outlets.push(Outlet { x: g.free[c].0, y: g.free[c].1, side: d }); } } }
+        for c in 0..g.free.len() { for d in 0..4 { if some(&m.outs[c][d]) && !p.inlets.iter().any(|l| (l.x, l.y) == g.free[c] && l.from == d) { p.outlets.push(Outlet { x: g.free[c].0, y: g.free[c].1, side: d }); } } }
         for i in (1..p.tiles.len()).rev() { p.tiles.swap(i, next(i + 1)); }
         let r = match p.measure(&sim2::Options::default(), 200) {
             Ok(r) => r,
@@ -207,17 +212,22 @@ fn main() {
         // lim10 fits print.json...: does the print satisfy every row?
         Some("fits") => for f in &a[1..] {
             let (g, ty, port) = fix(&std::fs::read_to_string(f).unwrap());
-            let m = build(&g, g.smelters.len(), pure());
+            // LESS=1: ask for one smelter less than the print has
+            let k = g.smelters.len() - std::env::var("LESS").map_or(0, |s| s.parse().unwrap());
+            let m = build(&g, k, pure());
             let mut ub = m.lp.ub.clone();
             for (c, v) in m.ty.iter().enumerate() {
                 assert!(v.iter().any(|x| x.0 == ty[c]), "{f}: {:?} {:?}", g.free[c], ty[c]);
                 for &(t, z) in v { if t != ty[c] { ub[z] = 0; } }
             }
             for i in 0..2 { if port[i] != usize::MAX { for (c, p) in m.port[i].iter().enumerate() { if let Some(p) = p { if c != port[i] { ub[*p] = 0; } } } } }
-            let mut s = lp::Solver::new(&m.lp);
-            s.set(&(0..ub.len()).collect::<Vec<_>>(), &ub);
-            let y = s.solve().0;
-            println!("{f}: theta {:.4}, at most {:.4}, ports {port:?} ({} columns, {} rows)", s.x[0], lp::bound(&m.lp, &ub, &y) as f64 / lp::ONE as f64, ub.len(), m.lp.rows.len());
+            let zero: Vec<usize> = (0..ub.len()).filter(|&c| ub[c] == 0).collect();
+            let mut s = tree::Search::new(&m, 2000).with_cuts(&g);
+            s.enter(vec![zero]);
+            let r = s.run();
+            // Found: a solution in whole numbers, with the cuts
+            let how = match r { tree::End::Found(_) => "fits", tree::End::Refuted(_) if s.open.is_empty() => "REFUSED", _ => "undecided" };
+            println!("{f}: {how}, ports {port:?} ({} nodes, {} columns, {} rows)", s.nodes, ub.len(), m.lp.rows.len());
         },
         // lim10 box K W H [threads] [nodes per part] [from] [to] [smelters in all]
         Some("box") => {
@@ -244,12 +254,13 @@ fn main() {
                 let g = Geo::new(w, h, &t[i]);
                 let m = build(&g, k, pure());
                 let mut s = tree::Search::new(&m, cut);
+                s = s.with_cuts(&g);
                 s.enter(path);
                 let t0 = Instant::now();
                 let r = s.run();
                 let mut q = work.lock().unwrap();
                 q.busy -= 1;
-                if std::env::var("STEPS").is_ok() { eprintln!("{} steps in {} solves, {} cut", s.s.steps, s.s.solves, s.s.cut); }
+                if std::env::var("STEPS").is_ok() { eprintln!("{} steps in {} solves, {} rows added", s.s.steps, s.s.solves, s.lp.rows.len() - m.lp.rows.len()); }
                 let left = std::mem::take(&mut s.open);
                 let job = q.jobs.get_mut(&i).unwrap();
                 job.nodes += s.nodes;
@@ -280,10 +291,10 @@ fn main() {
             let s = work.into_inner().unwrap().sum;
             println!("k={k} of {all}, {w}x{h}: refuted {}, found {}, gave up {}, {:.0} s", s[0], s[1], s[2], start.elapsed().as_secs_f64());
         }
-        // lim10 certify K W H [threads] [from] [to]: the tilings, their rows and the search trees, for check.py
+        // lim10 certify K W H [threads] [from] [to] [smelters in all]: the tilings, their rows and the search trees, for check.py
         Some("certify") => {
             let (k, w, h) = (num(1, 0) as usize, num(2, 0) as i32, num(3, 0) as i32);
-            let t = tilings(w, h, k);
+            let t = tilings(w, h, num(7, k as u64) as usize);
             let (from, to) = (num(5, 0) as usize, (num(6, u64::MAX) as usize).min(t.len()));
             let next = Mutex::new(from);
             fn put(n: &tree::Node, out: &mut String) {
@@ -304,22 +315,42 @@ fn main() {
                 if i >= to { break; }
                 let g = Geo::new(w, h, &t[i]);
                 let m = build(&g, k, pure());
-                let mut s = tree::Search::new(&m, u64::MAX);
+                let mut s = tree::Search::new(&m, u64::MAX).with_cuts(&g);
                 let tree::End::Refuted(tree) = s.run() else { eprintln!("tiling {i} isn't refuted"); continue };
                 let mut out = format!("tiling {}\ncolumns {}\n", g.smelters.iter().map(|p| format!("{},{}", p.0, p.1)).collect::<Vec<_>>().join(" "),
                     m.lp.ub.iter().map(|u| u.to_string()).collect::<Vec<_>>().join(" "));
-                for r in &m.lp.rows { out += &format!("{} {} {}\n", if r.eq { "eq" } else { "le" }, r.rhs, r.terms.iter().map(|(c, a)| format!("{c}:{a}")).collect::<Vec<_>>().join(" ")); }
+                for r in &s.lp.rows { out += &format!("{} {} {}\n", if r.eq { "eq" } else { "le" }, r.rhs, r.terms.iter().map(|(c, a)| format!("{c}:{a}")).collect::<Vec<_>>().join(" ")); }
                 put(&tree, &mut out);
                 out += "end\n";
                 let mut o = std::io::stdout().lock();
                 o.write_all(out.as_bytes()).unwrap();
             }); });
         }
+        // lim10 climb K W H SECONDS [threads] [smelters] [from] [to] [start.json]: annealing in sim2, each tiling for SECONDS
+        Some("climb") => {
+            let (k, w, h) = (num(1, 0) as usize, num(2, 0) as i32, num(3, 0) as i32);
+            let t = tilings(w, h, num(6, k as u64) as usize);
+            let (from, to) = (num(7, 0) as usize, (num(8, u64::MAX) as usize).min(t.len()));
+            let start = a.get(9).map(|f| sim2::print::Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap());
+            let seed = std::env::var("SEED").map_or(1, |s| s.parse().unwrap());
+            let runs = std::env::var("RUNS").map_or(1, |s| s.parse().unwrap());
+            let next = Mutex::new(0);
+            std::thread::scope(|sc| for _ in 0..num(5, 4) { sc.spawn(|| loop {
+                let j = { let mut n = next.lock().unwrap(); *n += 1; *n - 1 };
+                if j >= (to - from) * runs { break; }
+                let i = from + j % (to - from);
+                let g = Geo::new(w, h, &t[i]);
+                let mut c = climb::Climb::new(&g, k, seed * 1000003 + j as u64);
+                let (r, p) = c.run(num(4, 10) as f64, start.as_ref());
+                if let Ok(d) = std::env::var("SAVE") { if r > 0.9 { std::fs::write(format!("{d}/climb-k{k}-{w}x{h}-{i}-{j}.json"), p.json()).unwrap(); } }
+                println!("{i} {r:.4} ({} tried)", c.tried);
+            }); });
+        }
         // lim10 static W H < list: the prints that explore/sat/small lists with LIST=1 (reachability alone, a program of
         // another author). Prints those that the rows here refuse.
         Some("static") => {
             let (w, h) = (num(1, 0) as i32, num(2, 0) as i32);
-            let (mut n, mut bad) = (0, 0);
+            let (mut n, mut bad, mut by_cut) = (0, 0, 0);
             let mut last: Option<(Vec<(i32, i32)>, Geo, Model, lp::Solver)> = None;
             for line in std::io::stdin().lines().map(|l| l.unwrap()).filter(|l| l.starts_with("STATIC ports")) {
                 let ints = |a: &str, b: &str| -> Vec<(i32, i32)> {
@@ -367,6 +398,8 @@ fn main() {
                 s.set(&(0..ub.len()).collect::<Vec<_>>(), &ub);
                 s.solve();
                 n += 1;
+                let cut = s.x[0] > 1.0 - 1e-7 && !cuts::Graph::new(g, m).find(&s.x, 0.001).is_empty();
+                if cut { s.x[0] = 0.0; by_cut += 1; }
                 if s.x[0] < 1.0 - 1e-7 {
                     bad += 1;
                     let exits: Vec<(usize, usize)> = ints("exits [", "]").iter().map(|e| (e.0 as usize, e.1 as usize)).collect();
@@ -386,7 +419,7 @@ fn main() {
                     println!("theta {:.4} {} {line}", s.x[0], runs.unwrap_or_default());
                 }
             }
-            println!("{n} prints, {bad} refused");
+            println!("{n} prints, {bad} refused, {by_cut} of them by a cut");
         }
         // lim10 look K W H TILING: the first relaxed solution
         Some("look") => {

@@ -1,5 +1,6 @@
 //! Branch and bound over what each free cell is. Every leaf keeps multipliers that bound theta below 1.
-use crate::lp::{bound, Solver, ONE};
+use crate::cuts::Graph;
+use crate::lp::{bound, Lp, Row, Solver, ONE};
 use crate::model::*;
 
 /// A finished search below one tiling.
@@ -14,12 +15,16 @@ pub enum Node {
 
 pub enum End { Refuted(Node), Found(Vec<f64>), GaveUp }
 
-pub struct Search<'a> { pub m: &'a Model, pub s: Solver, pub ub: Vec<i64>, pub nodes: u64, pub limit: u64, pub tries: usize, /// the columns set to 0 above here
+pub struct Search<'a> { pub m: &'a Model, /// the model's rows and the cuts found on the way
+    pub lp: Lp, graph: Option<Graph>, pub s: Solver, pub ub: Vec<i64>, pub nodes: u64, pub limit: u64, pub tries: usize, pub rounds: usize, /// the columns set to 0 above here
     pub path: Vec<Vec<usize>>, pub open: Vec<Vec<Vec<usize>>>, /// closed share of the tree, a half for each split
     pub closed: f64 }
 
 impl<'a> Search<'a> {
-    pub fn new(m: &'a Model, limit: u64) -> Self { Search { m, s: Solver::new(&m.lp), ub: m.lp.ub.clone(), nodes: 0, limit, path: vec![], open: vec![], closed: 0.0, tries: std::env::var("TRIES").ok().and_then(|s| s.parse().ok()).unwrap_or(1) } }
+    pub fn new(m: &'a Model, limit: u64) -> Self { Search { m, lp: m.lp.clone(), graph: None, s: Solver::new(&m.lp), ub: m.lp.ub.clone(), nodes: 0, limit, rounds: std::env::var("ROUNDS").ok().and_then(|s| s.parse().ok()).unwrap_or(3), path: vec![], open: vec![], closed: 0.0, tries: std::env::var("TRIES").ok().and_then(|s| s.parse().ok()).unwrap_or(1) } }
+
+    /// Uses the rows of `cuts`.
+    pub fn with_cuts(mut self, g: &crate::geo::Geo) -> Self { self.graph = Some(Graph::new(g, self.m)); self }
 
     /// Goes to the place an open part was left at.
     pub fn enter(&mut self, path: Vec<Vec<usize>>) {
@@ -108,8 +113,23 @@ impl<'a> Search<'a> {
     pub fn run(&mut self) -> End {
         if self.nodes >= self.limit { self.open.push(self.path.clone()); return End::Refuted(Node::Open); }
         self.nodes += 1;
-        let (y, good) = self.s.solve();
-        if bound(&self.m.lp, &self.ub, &y) < ONE { self.closed += 0.5f64.powi(self.path.len() as i32); return End::Refuted(Node::Leaf(y)); }
+        let (mut y, mut good) = self.s.solve();
+        for _ in 0..self.rounds {
+            let Some(graph) = &self.graph else { break };
+            if !good || bound(&self.lp, &self.ub, &y) < ONE { break; }
+            let cuts = graph.find(&self.s.x, 0.1);
+            if cuts.is_empty() { break; }
+            for (v, c) in cuts.into_iter().take(12) {
+                // the smelter's speed <= the sum
+                let mut terms: Vec<(usize, i64)> = vec![(v, 1)];
+                terms.extend(c.into_iter().map(|c| (c, -1)));
+                let r = Row { terms, rhs: 0, eq: false };
+                self.s.add(&r);
+                self.lp.rows.push(r);
+            }
+            (y, good) = self.s.solve();
+        }
+        if bound(&self.lp, &self.ub, &y) < ONE { self.closed += 0.5f64.powi(self.path.len() as i32); return End::Refuted(Node::Leaf(y)); }
         if self.nodes % std::env::var("DEBUG").ok().and_then(|s| s.parse().ok()).unwrap_or(400u64) == 0 && std::env::var("DEBUG").is_ok() {
             eprintln!("--- depth {} theta {:.3}", self.path.len(), self.s.x[0]);
             for (c, v) in self.m.ty.iter().enumerate() {

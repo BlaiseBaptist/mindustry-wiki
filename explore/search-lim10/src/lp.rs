@@ -2,9 +2,10 @@
 use highs_sys::*;
 use std::os::raw::c_void;
 
+#[derive(Clone)]
 pub struct Row { pub terms: Vec<(usize, i64)>, pub rhs: i64, pub eq: bool }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Lp { pub names: Vec<String>, pub ub: Vec<i64>, pub rows: Vec<Row> }
 
 impl Lp {
@@ -84,6 +85,14 @@ impl Solver {
         let up: Vec<f64> = cols.iter().map(|&c| ub[c] as f64 / self.col[c]).collect();
         if !set.is_empty() { unsafe { Highs_changeColsBoundsBySet(self.h, set.len() as HighsInt, set.as_ptr(), vec![0.0; up.len()].as_ptr(), up.as_ptr()); } }
     }
+    /// Adds the last row of lp.
+    pub fn add(&mut self, r: &Row) {
+        assert!(!r.eq && r.terms.iter().all(|t| self.col[t.0] == 1.0));
+        let (i, v): (Vec<HighsInt>, Vec<f64>) = r.terms.iter().map(|t| (t.0 as HighsInt, t.1 as f64)).unzip();
+        unsafe { Highs_addRow(self.h, -Highs_getInfinity(self.h), r.rhs as f64, i.len() as HighsInt, i.as_ptr(), v.as_ptr()); }
+        self.row.push(1.0);
+        self.dual.push(0.0);
+    }
     /// Solves with a cap on iterations and tells theta, or None. For choosing a split.
     pub fn probe(&mut self, iterations: i32) -> Option<f64> {
         unsafe {
@@ -101,7 +110,12 @@ impl Solver {
         unsafe { Highs_getBasis(self.h, c.as_mut_ptr(), r.as_mut_ptr()); }
         (c, r)
     }
-    pub fn restore(&mut self, b: &(Vec<HighsInt>, Vec<HighsInt>)) { unsafe { Highs_setBasis(self.h, b.0.as_ptr(), b.1.as_ptr()); } }
+    pub fn restore(&mut self, b: &(Vec<HighsInt>, Vec<HighsInt>)) {
+        // rows added since then are basic
+        let mut r = b.1.clone();
+        r.resize(self.dual.len(), 1);
+        unsafe { Highs_setBasis(self.h, b.0.as_ptr(), r.as_ptr()); }
+    }
     /// The multipliers of a solution, and whether it is optimal. HiGHS sometimes goes round in circles, so it gets a
     /// limited number of steps and then a fresh start. Any multipliers give a true bound.
     pub fn solve(&mut self) -> (Vec<(u32, i64)>, bool) {
