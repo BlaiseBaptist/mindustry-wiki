@@ -9,7 +9,8 @@
 //! - An unloader compares the counters of its partners, and keeps its last sorted order where they
 //!   are equal. They all rise together until used, so their values don't matter, only which is
 //!   larger and which are equal: n partners can start in n! 2^(n-1) ways.
-//! Plastanium conveyors also choose their role by neighbor order, so all their orders count.
+//! Plastanium conveyors that touch another also choose their role by neighbor order, so all their orders
+//! count. One by itself has no role and moves nothing.
 //!
 //! Left out: a counter that starts so high that it wraps (at 2^31 - 1, after more than a year of use).
 use crate::*;
@@ -37,7 +38,7 @@ impl Orders {
         for (b, all) in near.iter().enumerate() {
             let block = base.block(b);
             let who: Vec<usize> = all.iter().copied().filter(|&n| match block {
-                Block::Plastanium => base.block(n) != Block::Node,
+                Block::Plastanium => base.block(n) != Block::Node && all.iter().any(|&m| base.block(m) == Block::Plastanium),
                 Block::Smelter | Block::Router | Block::Distributor | Block::MassDriver => base.may_take(n, b),
                 Block::Bridge | Block::Phase => !base.sends(b) && base.may_take(n, b),
                 Block::Unloader => matches!(base.block(n), Block::Smelter | Block::Plastanium | Block::MassDriver) || base.may_take(n, b),
@@ -120,7 +121,7 @@ impl Orders {
 
     /// All of them, as one part.
     pub fn whole(&self) -> Result<Part, String> {
-        if self.site.places.iter().any(|p| p.block == Block::Plastanium) {
+        if self.choices.iter().any(|c| self.site.places[c.building].block == Block::Plastanium) {
             return Err("plastanium conveyors choose their role by neighbor order: go through the orders one by one".into());
         }
         Ok(Part(self.choices.iter().map(|c| (0..c.ways as usize).collect()).collect()))

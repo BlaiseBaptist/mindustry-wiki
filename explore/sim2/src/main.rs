@@ -12,6 +12,8 @@
 //! Options: --seconds N, --ticks N, --timing float|nominal, --feed float|exact, --via direct|belt,
 //! --supply F, --coal F, --sand F, --neighbors placed|reversed|SEED, --tiles placed|reversed|SEED (the placement order),
 //! --counters zero|SEED, --clock TICKS, --power last|first, --json, --wide,
+//! --fast (titanium conveyors for the plain ones outside the print, which take its silicon away),
+//! --order N,N,... (for run and cases: one way for each choice, as sim2 drift prints them)
 //! --mix (fuzz with random neighbors, counters, clock and power order)
 use sim2::orders::Orders;
 use sim2::print::{self, item_name, Print};
@@ -29,6 +31,7 @@ fn main() {
     let mut o = Options::default();
     let (mut seconds, mut ticks, mut json, mut seed, mut count, mut wide) = (1200, None, false, 1, 100, false);
     let (mut limit, mut tiles, mut mix) = (20_000, Neighbors::Placed, false);
+    let (mut one, mut fast) = (None, false);
     let mut files = vec![];
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
@@ -55,6 +58,8 @@ fn main() {
             "--clock" => o.clock = number(&value()) as i64,
             "--power" => o.power_first = value() == "first",
             "--limit" => limit = number(&value()),
+            "--order" => one = Some(value().split(',').map(|n| number(n) as usize).collect::<Vec<_>>()),
+            "--fast" => fast = true,
             "--mix" => mix = true,
             "--json" => json = true,
             "--wide" => wide = true,
@@ -66,10 +71,16 @@ fn main() {
         "run" | "forever" | "speed" | "orders" | "drift" => {
             let mut bad = false;
             for f in &files {
-                let result = load(f).map(|p| p.reordered(tiles)).and_then(|p| match command.as_str() {
+                let result = load(f).map(|p| {
+                    let mut p = p.reordered(tiles);
+                    if fast {
+                        p.fast_outlets();
+                    }
+                    p
+                }).and_then(|p| match command.as_str() {
                     "drift" => drifts(f, &p, &o, ticks.unwrap_or(1_000_000_000), limit as usize),
                     "orders" => orders(f, &p, &o, seconds, ticks.unwrap_or(4_000_000), limit, count),
-                    "run" => run(f, &p, &o, seconds, json),
+                    "run" => run(f, &p, &o, seconds, json, &one),
                     "speed" => speed(&p, &o, ticks.unwrap_or(5_000_000)),
                     _ => forever(f, &p, &o, ticks.unwrap_or(4_000_000)),
                 });
@@ -85,9 +96,15 @@ fn main() {
         }
         "cases" => {
             for f in &files {
-                let p = load(f).unwrap_or_else(|e| die(&e)).reordered(tiles);
+                let mut p = load(f).unwrap_or_else(|e| die(&e)).reordered(tiles);
+                if fast {
+                    p.fast_outlets();
+                }
                 match p.site(&o) {
-                    Ok((site, _)) => print!("{}", cases::write(f, &site, &o, ticks.unwrap_or(3000))),
+                    Ok((site, _)) => print!("{}", match &one {
+                        None => cases::write(f, &site, &o, ticks.unwrap_or(3000)),
+                        Some(ways) => cases::write_world(f, &site, chosen(&site, &o, ways), &o, ticks.unwrap_or(3000)),
+                    }),
                     Err(e) => eprintln!("{f}: skipped: {e}"),
                 }
             }
@@ -129,8 +146,22 @@ fn load(f: &str) -> Result<Print, String> {
     Print::parse(&std::fs::read_to_string(f).map_err(|e| e.to_string())?)
 }
 
-fn run(f: &str, p: &Print, o: &Options, seconds: u64, json: bool) -> Result<bool, String> {
-    let r = p.measure(o, seconds)?;
+fn chosen(site: &Site, o: &Options, ways: &[usize]) -> World {
+    let all = Orders::new(site, o).unwrap_or_else(|e| die(&e));
+    if ways.len() != all.choices().len() || ways.iter().zip(all.choices()).any(|(&w, c)| w as u128 >= c.2) {
+        die(&format!("--order needs a way for each of the choices {:?}", all.choices()));
+    }
+    all.first(&orders::Part(ways.iter().map(|&w| vec![w]).collect()))
+}
+
+fn run(f: &str, p: &Print, o: &Options, seconds: u64, json: bool, one: &Option<Vec<usize>>) -> Result<bool, String> {
+    let r = match one {
+        None => p.measure(o, seconds)?,
+        Some(ways) => {
+            let (site, notes) = p.site(o)?;
+            p.measure_world(&site, &notes, chosen(&site, o, ways), o, seconds)
+        }
+    };
     let list = |v: &[f64]| v.iter().map(|x| format!("{x:.4}")).collect::<Vec<_>>().join(", ");
     let ((w, h), cost) = (p.size(), p.cost());
     if json {
@@ -218,10 +249,10 @@ fn drifts(f: &str, p: &Print, o: &Options, ticks: u64, runs: usize) -> Result<bo
     let all = Orders::new(&site, &o)?;
     let (runs, left) = drift::sweep(&all, ticks, 200_000_000, runs)?;
     let left: u128 = left.iter().map(|p| p.count()).sum();
-    println!("{f}: {} orders in {} runs, {left} left open, supply {} coal {} sand {} {:?}, clock {}", all.count(), runs.len(),
-        o.supply, o.extra[1], o.extra[0], o.via, if o.clock == 0 { "exact".into() } else { format!("from {}", o.clock) });
-    // Verdict: how often, the first, most ticks lost, most in the second half
-    let mut seen = BTreeMap::<String, (u128, usize, u64, u64, u64)>::new();
+    println!("{f}: {} orders in {} runs, {left} left open, supply {} coal {} sand {} {:?}{}, clock {}", all.count(), runs.len(),
+        o.supply, o.extra[1], o.extra[0], o.via, if p.outside.iter().all(|t| t.block != Block::Conveyor) { "" } else { ", plain belts outside" }, if o.clock == 0 { "exact".into() } else { format!("from {}", o.clock) });
+    // Verdict: how often, the first, most ticks lost, most in the second half, least length, last pause
+    let mut seen = BTreeMap::<String, (u128, usize, u64, u64, u64, u64)>::new();
     for (part, d) in &runs {
         let late = d.idle_after(d.ticks / 2);
         let verdict = match (&d.repeat, d.leak) {
@@ -231,11 +262,16 @@ fn drifts(f: &str, p: &Print, o: &Options, ticks: u64, runs: usize) -> Result<bo
             _ if late == 0 => "no pause in the second half".into(),
             _ => String::from("RETURN: still pauses in the second half"),
         };
-        let e = seen.entry(verdict).or_insert((0, 0, 0, 0, u64::MAX));
-        *e = (e.0 + part.count(), e.1 + 1, e.2.max(d.idle_after(6000)), e.3.max(late), e.4.min(d.ticks));
+        let e = seen.entry(verdict).or_insert((0, 0, 0, 0, u64::MAX, 0));
+        *e = (e.0 + part.count(), e.1 + 1, e.2.max(d.idle_after(6000)), e.3.max(late), e.4.min(d.ticks), e.5.max(d.pauses.last().map_or(0, |p| p.0)));
     }
-    for (v, (n, runs, lost, late, least)) in &seen {
-        println!("  {v}: {n} in {runs} runs; at most {lost} ticks lost after tick 6000, {late} in the second half; {least} ticks or more");
+    for (v, (n, runs, lost, late, least, last)) in &seen {
+        println!("  {v}: {n} in {runs} runs; at most {lost} ticks lost after tick 6000, {late} in the second half, last pause at {last}; {least} ticks or more");
+    }
+    if let Some((part, d)) = runs.iter().find(|(_, d)| d.leak.is_none() && (d.idle_after(d.ticks / 2) > 0 || d.repeat.as_ref().is_some_and(|r| r.idle.iter().any(|&i| i > 0)))) {
+        let ways: Vec<String> = part.0.iter().map(|w| w[0].to_string()).collect();
+        println!("  for example --order {}: (tick, smelter, ticks) {:?}{}", ways.join(","), d.pauses.iter().filter(|p| p.0 > 6000).take(8).collect::<Vec<_>>(),
+            d.repeat.as_ref().map_or(String::new(), |r| format!(", from tick {} every {} ticks {:?}", r.start, r.ticks, r.idle)));
     }
     Ok(left == 0 && !seen.keys().any(|v| v.starts_with("RETURN") || v == "LEAK"))
 }

@@ -341,6 +341,11 @@ impl Print {
         cycle(self.world(&options)?, limit)
     }
 
+    /// Titanium conveyors for the plain ones outside.
+    pub fn fast_outlets(&mut self) {
+        self.outside.iter_mut().filter(|t| t.block == Block::Conveyor).for_each(|t| t.block = Block::Titanium);
+    }
+
     /// The same print placed in another order, which changes the update order.
     pub fn reordered(&self, order: Neighbors) -> Print {
         let mut p = self.clone();

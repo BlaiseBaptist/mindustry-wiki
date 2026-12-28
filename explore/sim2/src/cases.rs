@@ -17,13 +17,16 @@ fn stride(ticks: u64) -> u64 {
 }
 
 pub fn write(name: &str, site: &Site, o: &Options, ticks: u64) -> String {
-    let mut w = match World::new(site, o) {
-        Ok(w) => w,
+    match World::new(site, o) {
+        Ok(w) => write_world(name, site, w, o, ticks),
         Err(e) => {
             eprintln!("{name}: skipped: {e}");
-            return String::new();
+            String::new()
         }
-    };
+    }
+}
+
+pub fn write_world(name: &str, site: &Site, mut w: World, o: &Options, ticks: u64) -> String {
     assert_eq!(o.timing, Timing::Float, "the game has float timing");
     let every = stride(ticks);
     let mut s = format!("CASE\t{name}\t{ticks}\t{every}\t{}\t{}\t{}\n",
@@ -42,7 +45,7 @@ pub fn write(name: &str, site: &Site, o: &Options, ticks: u64) -> String {
         writeln!(s, "N\t{}", near.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(",")).unwrap();
     }
     for (b, p) in site.places.iter().enumerate() {
-        if p.block == Block::Unloader && o.counters != Counters::Zero {
+        if p.block == Block::Unloader && w.partners(b).iter().any(|p| p.1 > 0) {
             writeln!(s, "U\t{b}\t{}", w.partners(b).iter().map(|p| p.1.to_string()).collect::<Vec<_>>().join(",")).unwrap();
         }
     }
