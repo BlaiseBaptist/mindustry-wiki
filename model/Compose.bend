@@ -2240,3 +2240,991 @@ def pour_rel(fs: +List<P.Feed>, +g: +List<Bool>, +done: +List<P.Feed>, +ls: +Lis
           P.pour(kfeeds(g, True{}, rest), klevels(g, True{}, rest, P.tail0(ls)), nacc(hb, f, lvl, pa)), _)
       pour_rel(rest, g, appP(done, [f]), P.tail0(ls), P.absorb(P.fill(f, lvl, P.work_of(pw)), pw, P.item_of(f)),
         nacc(hb, f, lvl, pa), nacc(Bool.not(hb), f, lvl, pb), pour_pre(g, f, hb, {==}, done, lvl, pw, pa, pb, H))
+
+# The whole's new fault is the or of the sides' (every case).
+def fault_split(fa: Bool, fb: Bool, la: Bool, lb: Bool, wa: Bool, wb: Bool, pa: Bool, pb: Bool) ->
+    {(fa || fb) || ((la || lb) || ((wa || wb) || Bool.not(pa && pb))) ==
+      (fa || (la || (wa || Bool.not(pa)))) || (fb || (lb || (wb || Bool.not(pb)))) : Bool}:
+  match fa fb la lb wa wb pa pb:
+    case True{} True{} True{} True{} True{} True{} True{} True{}:
+      {==}
+    case True{} True{} True{} True{} True{} True{} True{} False{}:
+      {==}
+    case True{} True{} True{} True{} True{} True{} False{} True{}:
+      {==}
+    case True{} True{} True{} True{} True{} True{} False{} False{}:
+      {==}
+    case True{} True{} True{} True{} True{} False{} True{} True{}:
+      {==}
+    case True{} True{} True{} True{} True{} False{} True{} False{}:
+      {==}
+    case True{} True{} True{} True{} True{} False{} False{} True{}:
+      {==}
+    case True{} True{} True{} True{} True{} False{} False{} False{}:
+      {==}
+    case True{} True{} True{} True{} False{} True{} True{} True{}:
+      {==}
+    case True{} True{} True{} True{} False{} True{} True{} False{}:
+      {==}
+    case True{} True{} True{} True{} False{} True{} False{} True{}:
+      {==}
+    case True{} True{} True{} True{} False{} True{} False{} False{}:
+      {==}
+    case True{} True{} True{} True{} False{} False{} True{} True{}:
+      {==}
+    case True{} True{} True{} True{} False{} False{} True{} False{}:
+      {==}
+    case True{} True{} True{} True{} False{} False{} False{} True{}:
+      {==}
+    case True{} True{} True{} True{} False{} False{} False{} False{}:
+      {==}
+    case True{} True{} True{} False{} True{} True{} True{} True{}:
+      {==}
+    case True{} True{} True{} False{} True{} True{} True{} False{}:
+      {==}
+    case True{} True{} True{} False{} True{} True{} False{} True{}:
+      {==}
+    case True{} True{} True{} False{} True{} True{} False{} False{}:
+      {==}
+    case True{} True{} True{} False{} True{} False{} True{} True{}:
+      {==}
+    case True{} True{} True{} False{} True{} False{} True{} False{}:
+      {==}
+    case True{} True{} True{} False{} True{} False{} False{} True{}:
+      {==}
+    case True{} True{} True{} False{} True{} False{} False{} False{}:
+      {==}
+    case True{} True{} True{} False{} False{} True{} True{} True{}:
+      {==}
+    case True{} True{} True{} False{} False{} True{} True{} False{}:
+      {==}
+    case True{} True{} True{} False{} False{} True{} False{} True{}:
+      {==}
+    case True{} True{} True{} False{} False{} True{} False{} False{}:
+      {==}
+    case True{} True{} True{} False{} False{} False{} True{} True{}:
+      {==}
+    case True{} True{} True{} False{} False{} False{} True{} False{}:
+      {==}
+    case True{} True{} True{} False{} False{} False{} False{} True{}:
+      {==}
+    case True{} True{} True{} False{} False{} False{} False{} False{}:
+      {==}
+    case True{} True{} False{} True{} True{} True{} True{} True{}:
+      {==}
+    case True{} True{} False{} True{} True{} True{} True{} False{}:
+      {==}
+    case True{} True{} False{} True{} True{} True{} False{} True{}:
+      {==}
+    case True{} True{} False{} True{} True{} True{} False{} False{}:
+      {==}
+    case True{} True{} False{} True{} True{} False{} True{} True{}:
+      {==}
+    case True{} True{} False{} True{} True{} False{} True{} False{}:
+      {==}
+    case True{} True{} False{} True{} True{} False{} False{} True{}:
+      {==}
+    case True{} True{} False{} True{} True{} False{} False{} False{}:
+      {==}
+    case True{} True{} False{} True{} False{} True{} True{} True{}:
+      {==}
+    case True{} True{} False{} True{} False{} True{} True{} False{}:
+      {==}
+    case True{} True{} False{} True{} False{} True{} False{} True{}:
+      {==}
+    case True{} True{} False{} True{} False{} True{} False{} False{}:
+      {==}
+    case True{} True{} False{} True{} False{} False{} True{} True{}:
+      {==}
+    case True{} True{} False{} True{} False{} False{} True{} False{}:
+      {==}
+    case True{} True{} False{} True{} False{} False{} False{} True{}:
+      {==}
+    case True{} True{} False{} True{} False{} False{} False{} False{}:
+      {==}
+    case True{} True{} False{} False{} True{} True{} True{} True{}:
+      {==}
+    case True{} True{} False{} False{} True{} True{} True{} False{}:
+      {==}
+    case True{} True{} False{} False{} True{} True{} False{} True{}:
+      {==}
+    case True{} True{} False{} False{} True{} True{} False{} False{}:
+      {==}
+    case True{} True{} False{} False{} True{} False{} True{} True{}:
+      {==}
+    case True{} True{} False{} False{} True{} False{} True{} False{}:
+      {==}
+    case True{} True{} False{} False{} True{} False{} False{} True{}:
+      {==}
+    case True{} True{} False{} False{} True{} False{} False{} False{}:
+      {==}
+    case True{} True{} False{} False{} False{} True{} True{} True{}:
+      {==}
+    case True{} True{} False{} False{} False{} True{} True{} False{}:
+      {==}
+    case True{} True{} False{} False{} False{} True{} False{} True{}:
+      {==}
+    case True{} True{} False{} False{} False{} True{} False{} False{}:
+      {==}
+    case True{} True{} False{} False{} False{} False{} True{} True{}:
+      {==}
+    case True{} True{} False{} False{} False{} False{} True{} False{}:
+      {==}
+    case True{} True{} False{} False{} False{} False{} False{} True{}:
+      {==}
+    case True{} True{} False{} False{} False{} False{} False{} False{}:
+      {==}
+    case True{} False{} True{} True{} True{} True{} True{} True{}:
+      {==}
+    case True{} False{} True{} True{} True{} True{} True{} False{}:
+      {==}
+    case True{} False{} True{} True{} True{} True{} False{} True{}:
+      {==}
+    case True{} False{} True{} True{} True{} True{} False{} False{}:
+      {==}
+    case True{} False{} True{} True{} True{} False{} True{} True{}:
+      {==}
+    case True{} False{} True{} True{} True{} False{} True{} False{}:
+      {==}
+    case True{} False{} True{} True{} True{} False{} False{} True{}:
+      {==}
+    case True{} False{} True{} True{} True{} False{} False{} False{}:
+      {==}
+    case True{} False{} True{} True{} False{} True{} True{} True{}:
+      {==}
+    case True{} False{} True{} True{} False{} True{} True{} False{}:
+      {==}
+    case True{} False{} True{} True{} False{} True{} False{} True{}:
+      {==}
+    case True{} False{} True{} True{} False{} True{} False{} False{}:
+      {==}
+    case True{} False{} True{} True{} False{} False{} True{} True{}:
+      {==}
+    case True{} False{} True{} True{} False{} False{} True{} False{}:
+      {==}
+    case True{} False{} True{} True{} False{} False{} False{} True{}:
+      {==}
+    case True{} False{} True{} True{} False{} False{} False{} False{}:
+      {==}
+    case True{} False{} True{} False{} True{} True{} True{} True{}:
+      {==}
+    case True{} False{} True{} False{} True{} True{} True{} False{}:
+      {==}
+    case True{} False{} True{} False{} True{} True{} False{} True{}:
+      {==}
+    case True{} False{} True{} False{} True{} True{} False{} False{}:
+      {==}
+    case True{} False{} True{} False{} True{} False{} True{} True{}:
+      {==}
+    case True{} False{} True{} False{} True{} False{} True{} False{}:
+      {==}
+    case True{} False{} True{} False{} True{} False{} False{} True{}:
+      {==}
+    case True{} False{} True{} False{} True{} False{} False{} False{}:
+      {==}
+    case True{} False{} True{} False{} False{} True{} True{} True{}:
+      {==}
+    case True{} False{} True{} False{} False{} True{} True{} False{}:
+      {==}
+    case True{} False{} True{} False{} False{} True{} False{} True{}:
+      {==}
+    case True{} False{} True{} False{} False{} True{} False{} False{}:
+      {==}
+    case True{} False{} True{} False{} False{} False{} True{} True{}:
+      {==}
+    case True{} False{} True{} False{} False{} False{} True{} False{}:
+      {==}
+    case True{} False{} True{} False{} False{} False{} False{} True{}:
+      {==}
+    case True{} False{} True{} False{} False{} False{} False{} False{}:
+      {==}
+    case True{} False{} False{} True{} True{} True{} True{} True{}:
+      {==}
+    case True{} False{} False{} True{} True{} True{} True{} False{}:
+      {==}
+    case True{} False{} False{} True{} True{} True{} False{} True{}:
+      {==}
+    case True{} False{} False{} True{} True{} True{} False{} False{}:
+      {==}
+    case True{} False{} False{} True{} True{} False{} True{} True{}:
+      {==}
+    case True{} False{} False{} True{} True{} False{} True{} False{}:
+      {==}
+    case True{} False{} False{} True{} True{} False{} False{} True{}:
+      {==}
+    case True{} False{} False{} True{} True{} False{} False{} False{}:
+      {==}
+    case True{} False{} False{} True{} False{} True{} True{} True{}:
+      {==}
+    case True{} False{} False{} True{} False{} True{} True{} False{}:
+      {==}
+    case True{} False{} False{} True{} False{} True{} False{} True{}:
+      {==}
+    case True{} False{} False{} True{} False{} True{} False{} False{}:
+      {==}
+    case True{} False{} False{} True{} False{} False{} True{} True{}:
+      {==}
+    case True{} False{} False{} True{} False{} False{} True{} False{}:
+      {==}
+    case True{} False{} False{} True{} False{} False{} False{} True{}:
+      {==}
+    case True{} False{} False{} True{} False{} False{} False{} False{}:
+      {==}
+    case True{} False{} False{} False{} True{} True{} True{} True{}:
+      {==}
+    case True{} False{} False{} False{} True{} True{} True{} False{}:
+      {==}
+    case True{} False{} False{} False{} True{} True{} False{} True{}:
+      {==}
+    case True{} False{} False{} False{} True{} True{} False{} False{}:
+      {==}
+    case True{} False{} False{} False{} True{} False{} True{} True{}:
+      {==}
+    case True{} False{} False{} False{} True{} False{} True{} False{}:
+      {==}
+    case True{} False{} False{} False{} True{} False{} False{} True{}:
+      {==}
+    case True{} False{} False{} False{} True{} False{} False{} False{}:
+      {==}
+    case True{} False{} False{} False{} False{} True{} True{} True{}:
+      {==}
+    case True{} False{} False{} False{} False{} True{} True{} False{}:
+      {==}
+    case True{} False{} False{} False{} False{} True{} False{} True{}:
+      {==}
+    case True{} False{} False{} False{} False{} True{} False{} False{}:
+      {==}
+    case True{} False{} False{} False{} False{} False{} True{} True{}:
+      {==}
+    case True{} False{} False{} False{} False{} False{} True{} False{}:
+      {==}
+    case True{} False{} False{} False{} False{} False{} False{} True{}:
+      {==}
+    case True{} False{} False{} False{} False{} False{} False{} False{}:
+      {==}
+    case False{} True{} True{} True{} True{} True{} True{} True{}:
+      {==}
+    case False{} True{} True{} True{} True{} True{} True{} False{}:
+      {==}
+    case False{} True{} True{} True{} True{} True{} False{} True{}:
+      {==}
+    case False{} True{} True{} True{} True{} True{} False{} False{}:
+      {==}
+    case False{} True{} True{} True{} True{} False{} True{} True{}:
+      {==}
+    case False{} True{} True{} True{} True{} False{} True{} False{}:
+      {==}
+    case False{} True{} True{} True{} True{} False{} False{} True{}:
+      {==}
+    case False{} True{} True{} True{} True{} False{} False{} False{}:
+      {==}
+    case False{} True{} True{} True{} False{} True{} True{} True{}:
+      {==}
+    case False{} True{} True{} True{} False{} True{} True{} False{}:
+      {==}
+    case False{} True{} True{} True{} False{} True{} False{} True{}:
+      {==}
+    case False{} True{} True{} True{} False{} True{} False{} False{}:
+      {==}
+    case False{} True{} True{} True{} False{} False{} True{} True{}:
+      {==}
+    case False{} True{} True{} True{} False{} False{} True{} False{}:
+      {==}
+    case False{} True{} True{} True{} False{} False{} False{} True{}:
+      {==}
+    case False{} True{} True{} True{} False{} False{} False{} False{}:
+      {==}
+    case False{} True{} True{} False{} True{} True{} True{} True{}:
+      {==}
+    case False{} True{} True{} False{} True{} True{} True{} False{}:
+      {==}
+    case False{} True{} True{} False{} True{} True{} False{} True{}:
+      {==}
+    case False{} True{} True{} False{} True{} True{} False{} False{}:
+      {==}
+    case False{} True{} True{} False{} True{} False{} True{} True{}:
+      {==}
+    case False{} True{} True{} False{} True{} False{} True{} False{}:
+      {==}
+    case False{} True{} True{} False{} True{} False{} False{} True{}:
+      {==}
+    case False{} True{} True{} False{} True{} False{} False{} False{}:
+      {==}
+    case False{} True{} True{} False{} False{} True{} True{} True{}:
+      {==}
+    case False{} True{} True{} False{} False{} True{} True{} False{}:
+      {==}
+    case False{} True{} True{} False{} False{} True{} False{} True{}:
+      {==}
+    case False{} True{} True{} False{} False{} True{} False{} False{}:
+      {==}
+    case False{} True{} True{} False{} False{} False{} True{} True{}:
+      {==}
+    case False{} True{} True{} False{} False{} False{} True{} False{}:
+      {==}
+    case False{} True{} True{} False{} False{} False{} False{} True{}:
+      {==}
+    case False{} True{} True{} False{} False{} False{} False{} False{}:
+      {==}
+    case False{} True{} False{} True{} True{} True{} True{} True{}:
+      {==}
+    case False{} True{} False{} True{} True{} True{} True{} False{}:
+      {==}
+    case False{} True{} False{} True{} True{} True{} False{} True{}:
+      {==}
+    case False{} True{} False{} True{} True{} True{} False{} False{}:
+      {==}
+    case False{} True{} False{} True{} True{} False{} True{} True{}:
+      {==}
+    case False{} True{} False{} True{} True{} False{} True{} False{}:
+      {==}
+    case False{} True{} False{} True{} True{} False{} False{} True{}:
+      {==}
+    case False{} True{} False{} True{} True{} False{} False{} False{}:
+      {==}
+    case False{} True{} False{} True{} False{} True{} True{} True{}:
+      {==}
+    case False{} True{} False{} True{} False{} True{} True{} False{}:
+      {==}
+    case False{} True{} False{} True{} False{} True{} False{} True{}:
+      {==}
+    case False{} True{} False{} True{} False{} True{} False{} False{}:
+      {==}
+    case False{} True{} False{} True{} False{} False{} True{} True{}:
+      {==}
+    case False{} True{} False{} True{} False{} False{} True{} False{}:
+      {==}
+    case False{} True{} False{} True{} False{} False{} False{} True{}:
+      {==}
+    case False{} True{} False{} True{} False{} False{} False{} False{}:
+      {==}
+    case False{} True{} False{} False{} True{} True{} True{} True{}:
+      {==}
+    case False{} True{} False{} False{} True{} True{} True{} False{}:
+      {==}
+    case False{} True{} False{} False{} True{} True{} False{} True{}:
+      {==}
+    case False{} True{} False{} False{} True{} True{} False{} False{}:
+      {==}
+    case False{} True{} False{} False{} True{} False{} True{} True{}:
+      {==}
+    case False{} True{} False{} False{} True{} False{} True{} False{}:
+      {==}
+    case False{} True{} False{} False{} True{} False{} False{} True{}:
+      {==}
+    case False{} True{} False{} False{} True{} False{} False{} False{}:
+      {==}
+    case False{} True{} False{} False{} False{} True{} True{} True{}:
+      {==}
+    case False{} True{} False{} False{} False{} True{} True{} False{}:
+      {==}
+    case False{} True{} False{} False{} False{} True{} False{} True{}:
+      {==}
+    case False{} True{} False{} False{} False{} True{} False{} False{}:
+      {==}
+    case False{} True{} False{} False{} False{} False{} True{} True{}:
+      {==}
+    case False{} True{} False{} False{} False{} False{} True{} False{}:
+      {==}
+    case False{} True{} False{} False{} False{} False{} False{} True{}:
+      {==}
+    case False{} True{} False{} False{} False{} False{} False{} False{}:
+      {==}
+    case False{} False{} True{} True{} True{} True{} True{} True{}:
+      {==}
+    case False{} False{} True{} True{} True{} True{} True{} False{}:
+      {==}
+    case False{} False{} True{} True{} True{} True{} False{} True{}:
+      {==}
+    case False{} False{} True{} True{} True{} True{} False{} False{}:
+      {==}
+    case False{} False{} True{} True{} True{} False{} True{} True{}:
+      {==}
+    case False{} False{} True{} True{} True{} False{} True{} False{}:
+      {==}
+    case False{} False{} True{} True{} True{} False{} False{} True{}:
+      {==}
+    case False{} False{} True{} True{} True{} False{} False{} False{}:
+      {==}
+    case False{} False{} True{} True{} False{} True{} True{} True{}:
+      {==}
+    case False{} False{} True{} True{} False{} True{} True{} False{}:
+      {==}
+    case False{} False{} True{} True{} False{} True{} False{} True{}:
+      {==}
+    case False{} False{} True{} True{} False{} True{} False{} False{}:
+      {==}
+    case False{} False{} True{} True{} False{} False{} True{} True{}:
+      {==}
+    case False{} False{} True{} True{} False{} False{} True{} False{}:
+      {==}
+    case False{} False{} True{} True{} False{} False{} False{} True{}:
+      {==}
+    case False{} False{} True{} True{} False{} False{} False{} False{}:
+      {==}
+    case False{} False{} True{} False{} True{} True{} True{} True{}:
+      {==}
+    case False{} False{} True{} False{} True{} True{} True{} False{}:
+      {==}
+    case False{} False{} True{} False{} True{} True{} False{} True{}:
+      {==}
+    case False{} False{} True{} False{} True{} True{} False{} False{}:
+      {==}
+    case False{} False{} True{} False{} True{} False{} True{} True{}:
+      {==}
+    case False{} False{} True{} False{} True{} False{} True{} False{}:
+      {==}
+    case False{} False{} True{} False{} True{} False{} False{} True{}:
+      {==}
+    case False{} False{} True{} False{} True{} False{} False{} False{}:
+      {==}
+    case False{} False{} True{} False{} False{} True{} True{} True{}:
+      {==}
+    case False{} False{} True{} False{} False{} True{} True{} False{}:
+      {==}
+    case False{} False{} True{} False{} False{} True{} False{} True{}:
+      {==}
+    case False{} False{} True{} False{} False{} True{} False{} False{}:
+      {==}
+    case False{} False{} True{} False{} False{} False{} True{} True{}:
+      {==}
+    case False{} False{} True{} False{} False{} False{} True{} False{}:
+      {==}
+    case False{} False{} True{} False{} False{} False{} False{} True{}:
+      {==}
+    case False{} False{} True{} False{} False{} False{} False{} False{}:
+      {==}
+    case False{} False{} False{} True{} True{} True{} True{} True{}:
+      {==}
+    case False{} False{} False{} True{} True{} True{} True{} False{}:
+      {==}
+    case False{} False{} False{} True{} True{} True{} False{} True{}:
+      {==}
+    case False{} False{} False{} True{} True{} True{} False{} False{}:
+      {==}
+    case False{} False{} False{} True{} True{} False{} True{} True{}:
+      {==}
+    case False{} False{} False{} True{} True{} False{} True{} False{}:
+      {==}
+    case False{} False{} False{} True{} True{} False{} False{} True{}:
+      {==}
+    case False{} False{} False{} True{} True{} False{} False{} False{}:
+      {==}
+    case False{} False{} False{} True{} False{} True{} True{} True{}:
+      {==}
+    case False{} False{} False{} True{} False{} True{} True{} False{}:
+      {==}
+    case False{} False{} False{} True{} False{} True{} False{} True{}:
+      {==}
+    case False{} False{} False{} True{} False{} True{} False{} False{}:
+      {==}
+    case False{} False{} False{} True{} False{} False{} True{} True{}:
+      {==}
+    case False{} False{} False{} True{} False{} False{} True{} False{}:
+      {==}
+    case False{} False{} False{} True{} False{} False{} False{} True{}:
+      {==}
+    case False{} False{} False{} True{} False{} False{} False{} False{}:
+      {==}
+    case False{} False{} False{} False{} True{} True{} True{} True{}:
+      {==}
+    case False{} False{} False{} False{} True{} True{} True{} False{}:
+      {==}
+    case False{} False{} False{} False{} True{} True{} False{} True{}:
+      {==}
+    case False{} False{} False{} False{} True{} True{} False{} False{}:
+      {==}
+    case False{} False{} False{} False{} True{} False{} True{} True{}:
+      {==}
+    case False{} False{} False{} False{} True{} False{} True{} False{}:
+      {==}
+    case False{} False{} False{} False{} True{} False{} False{} True{}:
+      {==}
+    case False{} False{} False{} False{} True{} False{} False{} False{}:
+      {==}
+    case False{} False{} False{} False{} False{} True{} True{} True{}:
+      {==}
+    case False{} False{} False{} False{} False{} True{} True{} False{}:
+      {==}
+    case False{} False{} False{} False{} False{} True{} False{} True{}:
+      {==}
+    case False{} False{} False{} False{} False{} True{} False{} False{}:
+      {==}
+    case False{} False{} False{} False{} False{} False{} True{} True{}:
+      {==}
+    case False{} False{} False{} False{} False{} False{} True{} False{}:
+      {==}
+    case False{} False{} False{} False{} False{} False{} False{} True{}:
+      {==}
+    case False{} False{} False{} False{} False{} False{} False{} False{}:
+      {==}
+
+def deliver_sum(fa: Bool, fb: Bool, +sa: Nat, +sb: Nat) ->
+    {M.deliver(fa || fb, Nat.add(sa, sb)) == M.deliver(fa || fb, Nat.add(M.deliver(fa, sa), M.deliver(fb, sb))) : Nat}:
+  match fa fb:
+    case True{} fb:
+      {==}
+    case False{} True{}:
+      {==}
+    case False{} False{}:
+      {==}
+
+def and_true(b: Bool) -> {b && True{} == b : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def and_assoc(x: Bool, +a: Bool, +b: Bool) -> {x && (a && b) == (x && a) && b : Bool}:
+  match x:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def and_swap(x: Bool, a: Bool, +b: Bool) -> {x && (a && b) == a && (x && b) : Bool}:
+  match x a:
+    case True{} a:
+      {==}
+    case False{} True{}:
+      {==}
+    case False{} False{}:
+      {==}
+
+# ---- Ports.tick: closing ----
+
+# Each inlet belt carries only its own item, every feed checked alike.
+def fpure(f: P.Feed, +c: +List<M.Cell>) -> Bool:
+  match f:
+    case P.Feed{port, side, item, rate}:
+      M.port_pure(M.Feed{port, rate}, item, c)
+
+def pall(fs: +List<P.Feed>, +c: +List<M.Cell>) -> Bool:
+  match fs:
+    case Nil{}:
+      True{}
+    case Con{f, t}:
+      fpure(f, c) && pall(t, c)
+
+def pure_eq(rest: +List<P.Feed>, f: P.Feed, +c: +List<M.Cell>) -> {P.pure_all(f <> rest, c) == fpure(f, c) && pall(rest, c) : Bool}:
+  match rest f:
+    case Nil{} P.Feed{+port, side, +item, +rate}:
+      Equal.sym(Bool, M.port_pure(M.Feed{port, rate}, item, c) && True{}, M.port_pure(M.Feed{port, rate}, item, c),
+        and_true(M.port_pure(M.Feed{port, rate}, item, c)))
+    case Con{+f2, +r2} P.Feed{+port, side, +item, +rate}:
+      Equal.cong(Bool, Bool, x => M.port_pure(M.Feed{port, rate}, item, c) && x,
+        P.pure_all(f2 <> r2, c), fpure(f2, c) && pall(r2, c), pure_eq(r2, f2, c))
+
+def pure_all_eq(fs: +List<P.Feed>, +c: +List<M.Cell>) -> {P.pure_all(fs, c) == pall(fs, c) : Bool}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{f, t}:
+      pure_eq(t, f, c)
+
+def fpure_side(f: P.Feed, +g: +List<Bool>, +p: Bool, +cw: +List<M.Cell>, +cv: +List<M.Cell>,
+  h: {over(cw, g, p, cv) == cv : +List<M.Cell>}, fh: Yes(feed_has(g, p, f))) -> {fpure(f, cw) == fpure(f, cv) : Bool}:
+  match f:
+    case P.Feed{Some{+k}, side, +item, rate}:
+      Equal.cong(Maybe<&2, M.Cell>, Bool, x => M.pure(x, item), List.get(&2, M.Cell, cw, k), List.get(&2, M.Cell, cv, k),
+        Equal.trans(Maybe<&2, M.Cell>, List.get(&2, M.Cell, cw, k), List.get(&2, M.Cell, over(cw, g, p, cv), k),
+          List.get(&2, M.Cell, cv, k),
+          Equal.sym(Maybe<&2, M.Cell>, List.get(&2, M.Cell, over(cw, g, p, cv), k), List.get(&2, M.Cell, cw, k),
+            get_over(cw, g, p, cv, k, fh)),
+          Equal.cong(+List<M.Cell>, Maybe<&2, M.Cell>, r => List.get(&2, M.Cell, r, k), over(cw, g, p, cv), cv, h)))
+    case P.Feed{None{}, side, item, rate}:
+      {==}
+
+def pall_step(+g: +List<Bool>, +f: P.Feed, hb: Bool, +e: {feed_has(g, True{}, f) == hb : Bool}, +t: +List<P.Feed>,
+  +cw: +List<M.Cell>, +ca: +List<M.Cell>, +cb: +List<M.Cell>,
+  ha: {over(cw, g, True{}, ca) == ca : +List<M.Cell>}, hb2: {over(cw, g, False{}, cb) == cb : +List<M.Cell>},
+  ih: {pall(t, cw) == pall(kfeeds(g, True{}, t), ca) && pall(kfeeds(g, False{}, t), cb) : Bool}) ->
+    {fpure(f, cw) && pall(t, cw) == pall(kfeeds(g, True{}, f <> t), ca) && pall(kfeeds(g, False{}, f <> t), cb) : Bool}:
+  match hb:
+    case True{}:
+      %Equal.sym(Bool, feed_has(g, True{}, f), True{}, e) :
+        {fpure(f, cw) && pall(t, cw) == pall(kfeeds.put(_, f, kfeeds(g, True{}, t)), ca) &&
+          pall(kfeeds.put(feed_has(g, False{}, f), f, kfeeds(g, False{}, t)), cb) : Bool}
+      %Equal.sym(Bool, feed_has(g, False{}, f), False{}, feed_other(g, True{}, f, e)) :
+        {fpure(f, cw) && pall(t, cw) == (fpure(f, ca) && pall(kfeeds(g, True{}, t), ca)) &&
+          pall(kfeeds.put(_, f, kfeeds(g, False{}, t)), cb) : Bool}
+      %Equal.sym(Bool, fpure(f, cw), fpure(f, ca), fpure_side(f, g, True{}, cw, ca, ha, e)) :
+        {_ && pall(t, cw) == (fpure(f, ca) && pall(kfeeds(g, True{}, t), ca)) && pall(kfeeds(g, False{}, t), cb) : Bool}
+      %Equal.sym(Bool, pall(t, cw), pall(kfeeds(g, True{}, t), ca) && pall(kfeeds(g, False{}, t), cb), ih) :
+        {fpure(f, ca) && _ == (fpure(f, ca) && pall(kfeeds(g, True{}, t), ca)) && pall(kfeeds(g, False{}, t), cb) : Bool}
+      and_assoc(fpure(f, ca), pall(kfeeds(g, True{}, t), ca), pall(kfeeds(g, False{}, t), cb))
+    case False{}:
+      +fh = feed_side(g, f, e)
+      %Equal.sym(Bool, feed_has(g, True{}, f), False{}, e) :
+        {fpure(f, cw) && pall(t, cw) == pall(kfeeds.put(_, f, kfeeds(g, True{}, t)), ca) &&
+          pall(kfeeds.put(feed_has(g, False{}, f), f, kfeeds(g, False{}, t)), cb) : Bool}
+      %Equal.sym(Bool, feed_has(g, False{}, f), True{}, fh) :
+        {fpure(f, cw) && pall(t, cw) == pall(kfeeds(g, True{}, t), ca) &&
+          pall(kfeeds.put(_, f, kfeeds(g, False{}, t)), cb) : Bool}
+      %Equal.sym(Bool, fpure(f, cw), fpure(f, cb), fpure_side(f, g, False{}, cw, cb, hb2, fh)) :
+        {_ && pall(t, cw) == pall(kfeeds(g, True{}, t), ca) && (fpure(f, cb) && pall(kfeeds(g, False{}, t), cb)) : Bool}
+      %Equal.sym(Bool, pall(t, cw), pall(kfeeds(g, True{}, t), ca) && pall(kfeeds(g, False{}, t), cb), ih) :
+        {fpure(f, cb) && _ == pall(kfeeds(g, True{}, t), ca) && (fpure(f, cb) && pall(kfeeds(g, False{}, t), cb)) : Bool}
+      and_swap(fpure(f, cb), pall(kfeeds(g, True{}, t), ca), pall(kfeeds(g, False{}, t), cb))
+
+def pall_split(fs: +List<P.Feed>, +g: +List<Bool>, +cw: +List<M.Cell>, +ca: +List<M.Cell>, +cb: +List<M.Cell>,
+  +ha: {over(cw, g, True{}, ca) == ca : +List<M.Cell>}, +hb: {over(cw, g, False{}, cb) == cb : +List<M.Cell>}) ->
+    {pall(fs, cw) == pall(kfeeds(g, True{}, fs), ca) && pall(kfeeds(g, False{}, fs), cb) : Bool}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{+f, +t}:
+      pall_step(g, f, feed_has(g, True{}, f), {==}, t, cw, ca, cb, ha, hb, pall_split(t, g, cw, ca, cb, ha, hb))
+
+def pure_split(+fs: +List<P.Feed>, +g: +List<Bool>, +cw: +List<M.Cell>, +ca: +List<M.Cell>, +cb: +List<M.Cell>,
+  ha: {over(cw, g, True{}, ca) == ca : +List<M.Cell>}, hb: {over(cw, g, False{}, cb) == cb : +List<M.Cell>}) ->
+    {P.pure_all(fs, cw) == P.pure_all(kfeeds(g, True{}, fs), ca) && P.pure_all(kfeeds(g, False{}, fs), cb) : Bool}:
+  %Equal.sym(Bool, P.pure_all(fs, cw), pall(fs, cw), pure_all_eq(fs, cw)) : {_ == P.pure_all(kfeeds(g, True{}, fs), ca) && P.pure_all(kfeeds(g, False{}, fs), cb) : Bool}
+  %Equal.sym(Bool, P.pure_all(kfeeds(g, True{}, fs), ca), pall(kfeeds(g, True{}, fs), ca), pure_all_eq(kfeeds(g, True{}, fs), ca)) : {pall(fs, cw) == _ && P.pure_all(kfeeds(g, False{}, fs), cb) : Bool}
+  %Equal.sym(Bool, P.pure_all(kfeeds(g, False{}, fs), cb), pall(kfeeds(g, False{}, fs), cb), pure_all_eq(kfeeds(g, False{}, fs), cb)) : {pall(fs, cw) == pall(kfeeds(g, True{}, fs), ca) && _ : Bool}
+  pall_split(fs, g, cw, ca, cb, ha, hb)
+
+def rg(a: +List<Nat>, b: +List<Nat>) -> +List<Nat>:
+  List.reverse.go(&2, Nat, a, b)
+
+def rg_put(b: Bool, +x: Nat, +a: +List<Nat>, +k: +List<Nat>) -> {rg(a, keep.put(b, x, k)) == rg(keep.put(b, x, a), k) : +List<Nat>}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def keep_rev(d: +List<Nat>, +g: +List<Bool>, +p: Bool, +t: +List<Nat>) -> {keep(g, p, rg(d, t)) == rg(keep(g, p, d), keep(g, p, t)) : +List<Nat>}:
+  match d:
+    case Nil{}:
+      {==}
+    case Con{+x, +ds}:
+      Equal.trans(+List<Nat>, keep(g, p, rg(ds, x <> t)), rg(keep(g, p, ds), keep.put(has(g, p, x), x, keep(g, p, t))),
+        rg(keep.put(has(g, p, x), x, keep(g, p, ds)), keep(g, p, t)),
+        keep_rev(ds, g, p, x <> t), rg_put(has(g, p, x), x, keep(g, p, ds), keep(g, p, t)))
+
+def ord_eq(+g: +List<Bool>, +p: Bool, +dw: +List<Nat>, +tw: +List<Nat>, +da: +List<Nat>, +ta: +List<Nat>,
+  hd: {keep(g, p, dw) == da : +List<Nat>}, ht: {keep(g, p, tw) == ta : +List<Nat>}) -> {keep(g, p, rg(dw, tw)) == rg(da, ta) : +List<Nat>}:
+  %hd : {keep(g, p, rg(dw, tw)) == rg(_, ta) : +List<Nat>}
+  %ht : {keep(g, p, rg(dw, tw)) == rg(keep(g, p, dw), _) : +List<Nat>}
+  keep_rev(dw, g, p, tw)
+
+def sold_out(w: M.Work, a: M.Work, b: M.Work, h: SumsC(cnt(w), cnt(a), cnt(b))) ->
+    {sold_of(w) == Nat.add(sold_of(a), sold_of(b)) : Nat}:
+  match w a b:
+    case M.Work{c, d, t, s, wr, l} M.Work{c2, d2, t2, s2, wr2, l2} M.Work{c3, d3, t3, s3, wr3, l3}:
+      (x, y) = h
+      x
+
+def wrong_out(w: M.Work, a: M.Work, b: M.Work, h: SumsC(cnt(w), cnt(a), cnt(b))) ->
+    {wrong_of(w) == wrong_of(a) || wrong_of(b) : Bool}:
+  match w a b:
+    case M.Work{c, d, t, s, wr, l} M.Work{c2, d2, t2, s2, wr2, l2} M.Work{c3, d3, t3, s3, wr3, l3}:
+      (x, y) = h
+      (u, v) = y
+      u
+
+def lost_out(w: M.Work, a: M.Work, b: M.Work, h: SumsC(cnt(w), cnt(a), cnt(b))) ->
+    {lost_of(w) == lost_of(a) || lost_of(b) : Bool}:
+  match w a b:
+    case M.Work{c, d, t, s, wr, l} M.Work{c2, d2, t2, s2, wr2, l2} M.Work{c3, d3, t3, s3, wr3, l3}:
+      (x, y) = h
+      (u, v) = y
+      v
+
+def fault_eq(+fw: Bool, +fa: Bool, +fb: Bool, +lw: Bool, +la: Bool, +lb: Bool, +ww: Bool, +wa: Bool, +wb: Bool,
+  +pw: Bool, +pa: Bool, +pb: Bool, hf: {fw == fa || fb : Bool}, hl: {lw == la || lb : Bool}, hw: {ww == wa || wb : Bool},
+  hp: {pw == pa && pb : Bool}) ->
+    {fw || (lw || (ww || Bool.not(pw))) == (fa || (la || (wa || Bool.not(pa)))) || (fb || (lb || (wb || Bool.not(pb)))) : Bool}:
+  %Equal.sym(Bool, fw, fa || fb, hf) : {_ || (lw || (ww || Bool.not(pw))) ==
+    (fa || (la || (wa || Bool.not(pa)))) || (fb || (lb || (wb || Bool.not(pb)))) : Bool}
+  %Equal.sym(Bool, lw, la || lb, hl) : {(fa || fb) || (_ || (ww || Bool.not(pw))) ==
+    (fa || (la || (wa || Bool.not(pa)))) || (fb || (lb || (wb || Bool.not(pb)))) : Bool}
+  %Equal.sym(Bool, ww, wa || wb, hw) : {(fa || fb) || ((la || lb) || (_ || Bool.not(pw))) ==
+    (fa || (la || (wa || Bool.not(pa)))) || (fb || (lb || (wb || Bool.not(pb)))) : Bool}
+  %Equal.sym(Bool, pw, pa && pb, hp) : {(fa || fb) || ((la || lb) || ((wa || wb) || Bool.not(_))) ==
+    (fa || (la || (wa || Bool.not(pa)))) || (fb || (lb || (wb || Bool.not(pb)))) : Bool}
+  fault_split(fa, fb, la, lb, wa, wb, pa, pb)
+
+def sil_eq(+fw: Bool, +fa: Bool, +fb: Bool, +sw: Nat, +sa: Nat, +sb: Nat, hf: {fw == fa || fb : Bool}, hs: {sw == Nat.add(sa, sb) : Nat}) ->
+    {M.deliver(fw, sw) == M.deliver(fw, Nat.add(M.deliver(fa, sa), M.deliver(fb, sb))) : Nat}:
+  %Equal.sym(Nat, sw, Nat.add(sa, sb), hs) : {M.deliver(fw, _) == M.deliver(fw, Nat.add(M.deliver(fa, sa), M.deliver(fb, sb))) : Nat}
+  %Equal.sym(Bool, fw, fa || fb, hf) : {M.deliver(_, Nat.add(sa, sb)) == M.deliver(_, Nat.add(M.deliver(fa, sa), M.deliver(fb, sb))) : Nat}
+  deliver_sum(fa, fb, sa, sb)
+
+# ---- Ports.tick: one tick ----
+
+def sc(s: P.State) -> +List<M.Cell>:
+  match s:
+    case P.State{c, o, l, k, f}:
+      c
+
+def so(s: P.State) -> +List<Nat>:
+  match s:
+    case P.State{c, o, l, k, f}:
+      o
+
+def sl(s: P.State) -> +List<Nat>:
+  match s:
+    case P.State{c, o, l, k, f}:
+      l
+
+def sk(s: P.State) -> Nat:
+  match s:
+    case P.State{c, o, l, k, f}:
+      k
+
+def sf(s: P.State) -> Bool:
+  match s:
+    case P.State{c, o, l, k, f}:
+      f
+
+def ast(x: P.After) -> P.State:
+  match x:
+    case P.After{s, r}:
+      s
+
+def arep(x: P.After) -> M.Report:
+  match x:
+    case P.After{s, r}:
+      r
+
+def rsil(r: M.Report) -> Nat:
+  match r:
+    case M.Report{s, c, d}:
+      s
+
+def rcoal(r: M.Report) -> Nat:
+  match r:
+    case M.Report{s, c, d}:
+      c
+
+def rsand(r: M.Report) -> Nat:
+  match r:
+    case M.Report{s, c, d}:
+      d
+
+def nn(parts: +List<M.Part>) -> Nat:
+  Nat.mul(4n, List.length(&2, M.Part, parts))
+
+def fl(fault: Bool, +fs: +List<P.Feed>, +r: M.Work) -> Bool:
+  fault || (lost_of(r) || (wrong_of(r) || Bool.not(P.pure_all(fs, cells_of(r)))))
+
+def resw(+fs: +List<P.Feed>, +now: Nat, +fault: Bool, +pr: P.Pour, +r: M.Work) -> P.After:
+  P.After{P.State{cells_of(r), rg(done_of(r), todo_of(r)), plevels(pr), now, fl(fault, fs, r)},
+    M.Report{M.deliver(fl(fault, fs, r), sold_of(r)), pcoal(pr), psand(pr)}}
+
+def res(+parts: +List<M.Part>, +fs: +List<P.Feed>, +now: Nat, +fault: Bool, +pr: P.Pour) -> P.After:
+  resw(fs, now, fault, pr, M.run(nn(parts), parts, Nat.is_eq(now, 0n), P.work_of(pr)))
+
+def close_eq(+fs: +List<P.Feed>, +l: +List<Nat>, +c: Nat, +s: Nat, r: M.Work, +now: Nat, +fault: Bool) ->
+    {P.close(fs, P.Pour{l, c, s, r}, now, fault) == P.After{P.State{cells_of(r), rg(done_of(r), todo_of(r)), l, now, fl(fault, fs, r)},
+      M.Report{M.deliver(fl(fault, fs, r), sold_of(r)), c, s}} : P.After}:
+  match r:
+    case M.Work{cells, done, todo, sold, wrong, lost}:
+      {==}
+
+def cr_eq(+parts: +List<M.Part>, +fs: +List<P.Feed>, +now: Nat, +fault: Bool, pr: P.Pour) ->
+    {P.close(fs, P.ran(parts, now, pr), now, fault) == res(parts, fs, now, fault, pr) : P.After}:
+  match pr:
+    case P.Pour{+l, +c, +s, +w}:
+      close_eq(fs, l, c, s, M.run(nn(parts), parts, Nat.is_eq(now, 0n), w), now, fault)
+
+def start(+c: +List<M.Cell>, +o: +List<Nat>) -> P.Pour:
+  P.Pour{Nil{}, 0n, 0n, M.Work{c, Nil{}, o, 0n, False{}, False{}}}
+
+def tick_eq(+parts: +List<M.Part>, +fs: +List<P.Feed>, s: P.State, +lv: +List<Nat>, +k: Nat,
+  e1: {sl(s) == lv : +List<Nat>}, e2: {sk(s) == k : Nat}) ->
+    {P.tick(P.Plant{parts, fs}, s) == res(parts, fs, M.later(k), sf(s), P.pour(fs, lv, start(sc(s), so(s)))) : P.After}:
+  match s:
+    case P.State{+c, +o, +l, +kk, +f}:
+      %e1 : {P.tick(P.Plant{parts, fs}, P.State{c, o, l, kk, f}) == res(parts, fs, M.later(k), f, P.pour(fs, _, start(c, o))) : P.After}
+      %e2 : {P.tick(P.Plant{parts, fs}, P.State{c, o, l, kk, f}) == res(parts, fs, M.later(_), f, P.pour(fs, l, start(c, o))) : P.After}
+      cr_eq(parts, fs, M.later(kk), f, P.pour(fs, l, start(c, o)))
+
+# The whole's state and its two sides' states: the cells, the order, the
+# backlogs and the clock of each side are the whole's, restricted to it; the
+# whole has a fault when a side has.
+def GRel(+g: +List<Bool>, +fs: +List<P.Feed>, +s: P.State, +a: P.State, +b: P.State) -> Data:
+  M.Both({over(sc(s), g, True{}, sc(a)) == sc(a) : +List<M.Cell>},
+  M.Both({keep(g, True{}, so(s)) == so(a) : +List<Nat>},
+  M.Both({sl(a) == klevels(g, True{}, fs, sl(s)) : +List<Nat>},
+  M.Both({sk(a) == sk(s) : Nat},
+  M.Both({over(sc(s), g, False{}, sc(b)) == sc(b) : +List<M.Cell>},
+  M.Both({keep(g, False{}, so(s)) == so(b) : +List<Nat>},
+  M.Both({sl(b) == klevels(g, False{}, fs, sl(s)) : +List<Nat>},
+  M.Both({sk(b) == sk(s) : Nat},
+    {sf(s) == sf(a) || sf(b) : Bool}))))))))
+
+# After a tick: the states related again; coal and sand placed add up; the
+# whole delivers the sides' silicon unless it has a fault.
+def TickRel(+g: +List<Bool>, +fs: +List<P.Feed>, +x: P.After, +xa: P.After, +xb: P.After) -> Data:
+  M.Both(GRel(g, fs, ast(x), ast(xa), ast(xb)),
+  M.Both({rcoal(arep(x)) == P.plus(rcoal(arep(xa)), rcoal(arep(xb))) : Nat},
+  M.Both({rsand(arep(x)) == P.plus(rsand(arep(xa)), rsand(arep(xb))) : Nat},
+    {rsil(arep(x)) == M.deliver(sf(ast(x)), Nat.add(rsil(arep(xa)), rsil(arep(xb)))) : Nat})))
+
+def finish_tick2(+fs: +List<P.Feed>, +g: +List<Bool>, +now: Nat, +fw: Bool, +fa: Bool, +fb: Bool,
+  +pw: P.Pour, +pa: P.Pour, +pb: P.Pour, +rw: M.Work, +ra: M.Work, +rb: M.Work,
+  +hca: {over(cells_of(rw), g, True{}, cells_of(ra)) == cells_of(ra) : +List<M.Cell>},
+  hta: {keep(g, True{}, todo_of(rw)) == todo_of(ra) : +List<Nat>}, hda: {keep(g, True{}, done_of(rw)) == done_of(ra) : +List<Nat>},
+  +hcb: {over(cells_of(rw), g, False{}, cells_of(rb)) == cells_of(rb) : +List<M.Cell>},
+  htb: {keep(g, False{}, todo_of(rw)) == todo_of(rb) : +List<Nat>}, hdb: {keep(g, False{}, done_of(rw)) == done_of(rb) : +List<Nat>},
+  +hs: SumsC(cnt(rw), cnt(ra), cnt(rb)),
+  hla: {plevels(pa) == klevels(g, True{}, fs, plevels(pw)) : +List<Nat>},
+  hlb: {plevels(pb) == klevels(g, False{}, fs, plevels(pw)) : +List<Nat>},
+  hco: {pcoal(pw) == P.plus(pcoal(pa), pcoal(pb)) : Nat}, hsa: {psand(pw) == P.plus(psand(pa), psand(pb)) : Nat},
+  +hf: {fw == fa || fb : Bool}) ->
+    TickRel(g, fs, resw(fs, now, fw, pw, rw), resw(kfeeds(g, True{}, fs), now, fa, pa, ra), resw(kfeeds(g, False{}, fs), now, fb, pb, rb)):
+  +ef = fault_eq(fw, fa, fb, lost_of(rw), lost_of(ra), lost_of(rb), wrong_of(rw), wrong_of(ra), wrong_of(rb),
+    P.pure_all(fs, cells_of(rw)), P.pure_all(kfeeds(g, True{}, fs), cells_of(ra)), P.pure_all(kfeeds(g, False{}, fs), cells_of(rb)),
+    hf, lost_out(rw, ra, rb, hs), wrong_out(rw, ra, rb, hs), pure_split(fs, g, cells_of(rw), cells_of(ra), cells_of(rb), hca, hcb))
+  ((hca, (ord_eq(g, True{}, done_of(rw), todo_of(rw), done_of(ra), todo_of(ra), hda, hta), (hla, ({==},
+    (hcb, (ord_eq(g, False{}, done_of(rw), todo_of(rw), done_of(rb), todo_of(rb), hdb, htb), (hlb, ({==}, ef)))))))),
+   (hco, (hsa,
+     sil_eq(fl(fw, fs, rw), fl(fa, kfeeds(g, True{}, fs), ra), fl(fb, kfeeds(g, False{}, fs), rb), sold_of(rw), sold_of(ra), sold_of(rb),
+       ef, sold_out(rw, ra, rb, hs)))))
+
+def finish_tick(+fs: +List<P.Feed>, +g: +List<Bool>, +now: Nat, +fw: Bool, +fa: Bool, +fb: Bool,
+  +pw: P.Pour, +pa: P.Pour, +pb: P.Pour, +rw: M.Work, +ra: M.Work, +rb: M.Work, rr: Rel(g, rw, ra, rb),
+  hla: {plevels(pa) == klevels(g, True{}, fs, plevels(pw)) : +List<Nat>},
+  hlb: {plevels(pb) == klevels(g, False{}, fs, plevels(pw)) : +List<Nat>},
+  hco: {pcoal(pw) == P.plus(pcoal(pa), pcoal(pb)) : Nat}, hsa: {psand(pw) == P.plus(psand(pa), psand(pb)) : Nat},
+  +hf: {fw == fa || fb : Bool}) ->
+    TickRel(g, fs, resw(fs, now, fw, pw, rw), resw(kfeeds(g, True{}, fs), now, fa, pa, ra), resw(kfeeds(g, False{}, fs), now, fb, pb, rb)):
+  (hca, r1) = rr
+  (hta, r2) = r1
+  (hda, r3) = r2
+  (hcb, r4) = r3
+  (htb, r5) = r4
+  (hdb, hs) = r5
+  finish_tick2(fs, g, now, fw, fa, fb, pw, pa, pb, rw, ra, rb, hca, hta, hda, hcb, htb, hdb, hs, hla, hlb, hco, hsa, hf)
+
+def tick_core(+parts: +List<M.Part>, +fs: +List<P.Feed>, +g: +List<Bool>, +now: Nat, +fw: Bool, +fa: Bool, +fb: Bool,
+  +pw: P.Pour, +pa: P.Pour, +pb: P.Pour, acc: AccRel(g, fs, pw, pa, pb), +hf: {fw == fa || fb : Bool},
+  fair: Yes(fair_run(nn(parts), parts, Nat.is_eq(now, 0n), g, P.work_of(pw))),
+  ct: Yes(closed(g, True{}, parts)), cf: Yes(closed(g, False{}, parts))) ->
+    TickRel(g, fs, res(parts, fs, now, fw, pw), res(parts, kfeeds(g, True{}, fs), now, fa, pa),
+      res(parts, kfeeds(g, False{}, fs), now, fb, pb)):
+  (hr, a1) = acc
+  (hla, a2) = a1
+  (hlb, a3) = a2
+  (hlen, a4) = a3
+  (hco, hsa) = a4
+  +RW = M.run(nn(parts), parts, Nat.is_eq(now, 0n), P.work_of(pw))
+  +RA = M.run(nn(parts), parts, Nat.is_eq(now, 0n), P.work_of(pa))
+  +RB = M.run(nn(parts), parts, Nat.is_eq(now, 0n), P.work_of(pb))
+  +rr = run_rel(nn(parts), nn(parts), nn(parts), parts, Nat.is_eq(now, 0n), g, P.work_of(pw), P.work_of(pa), P.work_of(pb),
+    hr, fair, le_refl(nn(parts)), le_refl(nn(parts)), ct, cf)
+  finish_tick(fs, g, now, fw, fa, fb, pw, pa, pb, RW, RA, RB, rr, hla, hlb, hco, hsa, hf)
+
+# The order of the coming tick is fair (computed on the whole alone).
+def fair_tick(+parts: +List<M.Part>, +fs: +List<P.Feed>, +g: +List<Bool>, s: P.State) -> Bool:
+  match s:
+    case P.State{c, o, l, k, f}:
+      fair_run(nn(parts), parts, Nat.is_eq(M.later(k), 0n), g, P.work_of(P.pour(fs, l, start(c, o))))
+
+def acc0(+g: +List<Bool>, +s: P.State, +a: P.State, +b: P.State,
+  hca: {over(sc(s), g, True{}, sc(a)) == sc(a) : +List<M.Cell>}, hoa: {keep(g, True{}, so(s)) == so(a) : +List<Nat>},
+  hcb: {over(sc(s), g, False{}, sc(b)) == sc(b) : +List<M.Cell>}, hob: {keep(g, False{}, so(s)) == so(b) : +List<Nat>}) ->
+    AccRel(g, Nil{}, start(sc(s), so(s)), start(sc(a), so(a)), start(sc(b), so(b))):
+  ((hca, (hoa, ({==}, (hcb, (hob, ({==}, ({==}, ({==}, {==})))))))), ({==}, ({==}, ({==}, ({==}, {==})))))
+
+# THE TICK THEOREM. A print (Ports.tick) and its two sides of the mask g, each
+# run alone with its own feeds: if both sides are closed and the coming tick's
+# order is fair, the states stay related and the counters add up.
+def tick_rel(+parts: +List<M.Part>, +fs: +List<P.Feed>, +g: +List<Bool>, s: P.State, +a: P.State, +b: P.State,
+  H: GRel(g, fs, s, a, b), fair: Yes(fair_tick(parts, fs, g, s)),
+  +ct: Yes(closed(g, True{}, parts)), +cf: Yes(closed(g, False{}, parts))) ->
+    TickRel(g, fs, P.tick(P.Plant{parts, fs}, s), P.tick(P.Plant{parts, kfeeds(g, True{}, fs)}, a),
+      P.tick(P.Plant{parts, kfeeds(g, False{}, fs)}, b)):
+  match s:
+    case P.State{+c, +o, +l, +k, +f}:
+      (hca, h1) = H
+      (hoa, h2) = h1
+      (hla, h3) = h2
+      (hka, h4) = h3
+      (hcb, h5) = h4
+      (hob, h6) = h5
+      (hlb, h7) = h6
+      (hkb, hf) = h7
+      %Equal.sym(P.After, P.tick(P.Plant{parts, fs}, P.State{c, o, l, k, f}), res(parts, fs, M.later(k), f, P.pour(fs, l, start(c, o))),
+          tick_eq(parts, fs, P.State{c, o, l, k, f}, l, k, {==}, {==})) :
+        TickRel(g, fs, _, P.tick(P.Plant{parts, kfeeds(g, True{}, fs)}, a), P.tick(P.Plant{parts, kfeeds(g, False{}, fs)}, b))
+      %Equal.sym(P.After, P.tick(P.Plant{parts, kfeeds(g, True{}, fs)}, a),
+          res(parts, kfeeds(g, True{}, fs), M.later(k), sf(a), P.pour(kfeeds(g, True{}, fs), klevels(g, True{}, fs, l), start(sc(a), so(a)))),
+          tick_eq(parts, kfeeds(g, True{}, fs), a, klevels(g, True{}, fs, l), k, hla, hka)) :
+        TickRel(g, fs, res(parts, fs, M.later(k), f, P.pour(fs, l, start(c, o))), _, P.tick(P.Plant{parts, kfeeds(g, False{}, fs)}, b))
+      %Equal.sym(P.After, P.tick(P.Plant{parts, kfeeds(g, False{}, fs)}, b),
+          res(parts, kfeeds(g, False{}, fs), M.later(k), sf(b), P.pour(kfeeds(g, False{}, fs), klevels(g, False{}, fs, l), start(sc(b), so(b)))),
+          tick_eq(parts, kfeeds(g, False{}, fs), b, klevels(g, False{}, fs, l), k, hlb, hkb)) :
+        TickRel(g, fs, res(parts, fs, M.later(k), f, P.pour(fs, l, start(c, o))),
+          res(parts, kfeeds(g, True{}, fs), M.later(k), sf(a), P.pour(kfeeds(g, True{}, fs), klevels(g, True{}, fs, l), start(sc(a), so(a)))), _)
+      tick_core(parts, fs, g, M.later(k), f, sf(a), sf(b), P.pour(fs, l, start(c, o)),
+        P.pour(kfeeds(g, True{}, fs), klevels(g, True{}, fs, l), start(sc(a), so(a))),
+        P.pour(kfeeds(g, False{}, fs), klevels(g, False{}, fs, l), start(sc(b), so(b))),
+        pour_rel(fs, g, Nil{}, l, start(c, o), start(sc(a), so(a)), start(sc(b), so(b)),
+          acc0(g, P.State{c, o, l, k, f}, a, b, hca, hoa, hcb, hob)),
+        hf, fair, ct, cf)
+
+# ---- Many ticks ----
+
+def tick_n(n: Nat, +m: P.Plant, s: P.State) -> P.State:
+  match n:
+    case 0n:
+      s
+    case 1n+r:
+      tick_n(r, m, ast(P.tick(m, s)))
+
+# Every one of the next n ticks is fair.
+def fair_n(n: Nat, +parts: +List<M.Part>, +fs: +List<P.Feed>, +g: +List<Bool>, +s: P.State) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n+r:
+      fair_tick(parts, fs, g, s) && fair_n(r, parts, fs, g, ast(P.tick(P.Plant{parts, fs}, s)))
+
+def grel_of(+g: +List<Bool>, +fs: +List<P.Feed>, -x: P.After, -xa: P.After, -xb: P.After, t: TickRel(g, fs, x, xa, xb)) ->
+    GRel(g, fs, ast(x), ast(xa), ast(xb)):
+  (r, rest0) = t
+  r
+
+# The tick theorem at tick n (counted from 0): every counter, every tick.
+def tick_at(n: Nat, +parts: +List<M.Part>, +fs: +List<P.Feed>, +g: +List<Bool>, +s: P.State, +a: P.State, +b: P.State,
+  H: GRel(g, fs, s, a, b), +fair: Yes(fair_n(1n+n, parts, fs, g, s)),
+  +ct: Yes(closed(g, True{}, parts)), +cf: Yes(closed(g, False{}, parts))) ->
+    TickRel(g, fs, P.tick(P.Plant{parts, fs}, tick_n(n, P.Plant{parts, fs}, s)),
+      P.tick(P.Plant{parts, kfeeds(g, True{}, fs)}, tick_n(n, P.Plant{parts, kfeeds(g, True{}, fs)}, a)),
+      P.tick(P.Plant{parts, kfeeds(g, False{}, fs)}, tick_n(n, P.Plant{parts, kfeeds(g, False{}, fs)}, b))):
+  match n:
+    case 0n:
+      tick_rel(parts, fs, g, s, a, b, H, M.left(fair_tick(parts, fs, g, s), True{}, fair), ct, cf)
+    case 1n+r:
+      tick_at(r, parts, fs, g, ast(P.tick(P.Plant{parts, fs}, s)), ast(P.tick(P.Plant{parts, kfeeds(g, True{}, fs)}, a)),
+        ast(P.tick(P.Plant{parts, kfeeds(g, False{}, fs)}, b)),
+        grel_of(g, fs, P.tick(P.Plant{parts, fs}, s), P.tick(P.Plant{parts, kfeeds(g, True{}, fs)}, a),
+          P.tick(P.Plant{parts, kfeeds(g, False{}, fs)}, b),
+          tick_rel(parts, fs, g, s, a, b, H,
+            M.left(fair_tick(parts, fs, g, s), fair_n(1n+r, parts, fs, g, ast(P.tick(P.Plant{parts, fs}, s))), fair), ct, cf)),
+        M.right(fair_tick(parts, fs, g, s), fair_n(1n+r, parts, fs, g, ast(P.tick(P.Plant{parts, fs}, s))), fair), ct, cf)
+
+# ---- Starting alone ----
+
+# A side alone: the same cells, its entries of the order, its feeds' backlogs.
+def alone(+g: +List<Bool>, +p: Bool, +fs: +List<P.Feed>, s: P.State) -> P.State:
+  match s:
+    case P.State{c, o, l, k, f}:
+      P.State{c, keep(g, p, o), klevels(g, p, fs, l), k, f}
+
+def or_self(b: Bool) -> {b == b || b : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def alone_rel(+g: +List<Bool>, +fs: +List<P.Feed>, s: P.State) -> GRel(g, fs, s, alone(g, True{}, fs, s), alone(g, False{}, fs, s)):
+  match s:
+    case P.State{+c, +o, +l, +k, +f}:
+      (over_self(c, g, True{}), ({==}, ({==}, ({==}, (over_self(c, g, False{}), ({==}, ({==}, ({==}, or_self(f)))))))))
