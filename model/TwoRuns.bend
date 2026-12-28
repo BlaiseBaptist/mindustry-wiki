@@ -2426,3 +2426,2739 @@ def made_eq(~a: B.Live -> Nat, ~b: Run -> Nat, ~same: @+x:Run -> {a(emb(x)) == b
         {Nat.add(b(x), C.made(~B.Live, ~B.step, ~a, p, _)) == Nat.add(b(x), C.made(~Run, ~mstep, ~b, p, mstep(x))) : Nat}
       Equal.cong(Nat, Nat, m => Nat.add(b(x), m), C.made(~B.Live, ~B.step, ~a, p, emb(mstep(x))), C.made(~Run, ~mstep, ~b, p, mstep(x)),
         made_eq(~a, ~b, ~same, p, mstep(x)))
+
+
+# ---- The items of a belt (supply), speed 43003360 ----
+
+def Le_f(a: Nat, b: Nat) -> Data:
+  {Nat.is_le(a, b) == True{} : Bool}
+# ---- How far an item is from the end of its belt ----
+
+def speed_f() -> U32:
+  43003360
+
+def k1_f() -> M.No(T.tall32(M.one())):
+  {==}
+
+def k2_f() -> M.No(T.tall32(536870912)):
+  {==}
+
+def k3_f() -> M.No(T.tall32(1073741824)):
+  {==}
+
+def k4_f() -> M.No(T.tall32(0)):
+  {==}
+
+def k5_f() -> M.No(T.tall32(43003328)):
+  {==}
+
+def k6_f() -> M.No(T.tall32(32)):
+  {==}
+
+def k7_f() -> Le_f(32n, T.val(32)):
+  {==}
+
+def k8_f() -> T.Under(M.one(), 1073741824):
+  {==}
+
+def k9_f() -> M.Yes(T.capped(M.one(), M.one())):
+  {==}
+
+def k10_f() -> T.Below(0, M.one()):
+  {==}
+
+def k11_f() -> M.No(T.tall32(96)):
+  {==}
+
+def k12_f() -> Le_f(96n, T.val(96)):
+  {==}
+
+def k13_f() -> Le_f(T.val(0), 0n):
+  {==}
+
+def k14_f() -> T.Under(speed_f(), 536870912):
+  {==}
+
+def k15_f() -> M.Yes(T.capped((M.one() + speed_f() : U32), 1073741824)):
+  {==}
+
+def k16_f() -> T.Below((43003328 + 32 : U32), speed_f()):
+  {==}
+
+def k17_f() -> M.No(T.tall32(M.gap())):
+  {==}
+
+def k18_f() -> M.No(T.tall32(214748464)):
+  {==}
+
+def k19_f() -> T.Below((M.gap() + 96 : U32), 214748464):
+  {==}
+
+def below_refl_f(+x: U32) -> T.Below(x, x):
+  T.val_le(x, x, A.le_refl(T.val(x)))
+
+def nlt_below_f(+a: U32, +b: U32, e: M.No(U32.is_lt(a, b))) -> T.Below(b, a):
+  T.val_le(b, a, T.nlt_val(a, b, e))
+
+def pos_pick_f(b: Bool, +o: U32, +x: U32, +y: U32, +D: U32, hx: T.Below(o, (x + D : U32)), hy: T.Below(o, (y + D : U32))) ->
+    T.Below(o, (M.pick(b, x, y) + D : U32)):
+  match b:
+    case True{}:
+      hx
+    case False{}:
+      hy
+
+def self_add_f(+o: U32, +D: U32, +to: M.No(T.tall32(o)), +tD: M.No(T.tall32(D))) -> T.Below(o, (o + D : U32)):
+  T.val_le(o, (o + D : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{1n}}], [T.val(o), T.val((o + D : U32)), T.val(D)], (T.add_least(o, D, to, tD), Unit{}), {==}))
+
+def add_le_f(+a: U32, +b: U32, +h: U32, +k: U32, +th: M.No(T.tall32(h)), +tk: M.No(T.tall32(k)), +x: T.Below(a, h), +y: T.Below(b, k)) ->
+    T.Below((a + b : U32), (h + k : U32)):
+  T.val_le((a + b : U32), (h + k : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.Plus{T.V{1n}, T.V{3n}}}, T.Claim{T.V{3n}, T.V{2n}}], [T.val((a + b : U32)), T.val((h + k : U32)), T.val(k), T.val(b)], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{4n}, T.V{3n}}}, T.Claim{T.Plus{T.V{5n}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{4n}, T.V{5n}}], [T.val((a + b : U32)), T.val(k), T.val((h + k : U32)), T.val(b), T.val(a), T.val(h)], (T.add_most(a, b, T.small(a, h, x, th), T.small(b, k, y, tk)), (T.add_least(h, k, th, tk), (T.le_val(a, h, x), Unit{}))), {==}) : Le_f(Nat.add(T.val((a + b : U32)), T.val(k)), Nat.add(T.val((h + k : U32)), T.val(b)))}, (T.le_val(b, k, y), Unit{})), {==}))
+
+def add_zero_f(+o: U32, +p: U32, +z: U32, +tp: M.No(T.tall32(p)), +tz: M.No(T.tall32(z)), +hz: Le_f(T.val(z), 0n), +h: T.Below(o, (p + z : U32))) -> T.Below(o, p):
+  T.val_le(o, p, T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{1n}, T.V{3n}}}, T.Claim{T.V{3n}, T.K{0n}}], [T.val(o), T.val(p), T.val((p + z : U32)), T.val(z)], (T.le_val(o, (p + z : U32), h), (T.add_most(p, z, tp, tz), (hz, Unit{}))), {==}))
+
+# Adding a small constant k, counted as n.
+def add_k_f(+w: U32, +k: U32, +n: Nat, +tw: M.No(T.tall32(w)), +tk: M.No(T.tall32(k)), +hk: Le_f(n, T.val(k))) -> Le_f(Nat.add(T.val(w), n), T.val((w + k : U32))):
+  T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.V{2n}}, T.Claim{T.V{1n}, T.V{3n}}], [T.val(w), n, T.val((w + k : U32)), T.val(k)], (T.add_least(w, k, tw, tk), (hk, Unit{})), {==})
+
+# A sum of a position and a step no larger than s rounds to 32 less at worst and stays short.
+def round_sum_f(+p: U32, +x: U32, +s: U32, +tp: T.Below(p, M.one()), +xs: T.Below(x, s), +ys: T.Under(s, 536870912),
+  +cap: M.Yes(T.capped((M.one() + s : U32), 1073741824))) ->
+    M.Both(Le_f(T.val((p + x : U32)), Nat.add(T.val(M.rounded((p + x : U32))), 32n)), M.No(T.tall32(M.rounded((p + x : U32))))):
+  +ts = {T.small(s, 536870912, T.lt_le(s, 536870912, ys), k2_f()) : M.No(T.tall32(s))}
+  +top = {T.push_top(p, x, tp, T.lt_of(x, s, 536870912, xs, ys)) : T.Under((p + x : U32), 1073741824)}
+  +le = {add_le_f(p, x, M.one(), s, k1_f(), ts, tp, xs) : T.Below((p + x : U32), (M.one() + s : U32))}
+  (T.round_loses((p + x : U32), top),
+    T.small(M.rounded((p + x : U32)), 1073741824, T.rounded_under((p + x : U32), (M.one() + s : U32), 1073741824, le, top, cap), k3_f()))
+
+def round_lo_f(+p: U32, +x: U32, +s: U32, +tp: T.Below(p, M.one()), +xs: T.Below(x, s), +ys: T.Under(s, 536870912),
+  +cap: M.Yes(T.capped((M.one() + s : U32), 1073741824))) -> Le_f(T.val((p + x : U32)), Nat.add(T.val(M.rounded((p + x : U32))), 32n)):
+  T.first(Le_f(T.val((p + x : U32)), Nat.add(T.val(M.rounded((p + x : U32))), 32n)), M.No(T.tall32(M.rounded((p + x : U32)))), round_sum_f(p, x, s, tp, xs, ys, cap))
+
+def round_nt_f(+p: U32, +x: U32, +s: U32, +tp: T.Below(p, M.one()), +xs: T.Below(x, s), +ys: T.Under(s, 536870912),
+  +cap: M.Yes(T.capped((M.one() + s : U32), 1073741824))) -> M.No(T.tall32(M.rounded((p + x : U32)))):
+  T.second(Le_f(T.val((p + x : U32)), Nat.add(T.val(M.rounded((p + x : U32))), 32n)), M.No(T.tall32(M.rounded((p + x : U32)))), round_sum_f(p, x, s, tp, xs, ys, cap))
+
+# The heart of a free move: r is the rounded sum p + s, and D1 <= D0 + w with w + 32 <= s.
+def lead_core_f(+o: U32, +p: U32, +s: U32, +w: U32, +D1: U32, +D0: U32, +r: U32,
+  +tp: M.No(T.tall32(p)), +ts: M.No(T.tall32(s)), +tw: M.No(T.tall32(w)), +t1: M.No(T.tall32(D1)), +t0: M.No(T.tall32(D0)), +tr: M.No(T.tall32(r)),
+  +hr: Le_f(T.val((p + s : U32)), Nat.add(T.val(r), 32n)), +hw: T.Below((w + 32 : U32), s),
+  +h: T.Below(o, (p + D1 : U32)), +t: T.Below(D1, (D0 + w : U32))) -> T.Below(o, (r + D0 : U32)):
+  T.val_le(o, (r + D0 : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.Plus{T.Plus{T.Plus{T.V{3n}, T.V{4n}}, T.V{5n}}, T.K{32n}}}, T.Claim{T.Plus{T.V{4n}, T.K{32n}}, T.V{2n}}, T.Claim{T.Plus{T.V{5n}, T.V{3n}}, T.V{1n}}], [T.val(o), T.val((r + D0 : U32)), T.val((w + 32 : U32)), T.val(D0), T.val(w), T.val(r)], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}, T.K{32n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{5n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{6n}}}, T.Claim{T.V{6n}, T.Plus{T.V{4n}, T.K{32n}}}, T.Claim{T.V{1n}, T.V{5n}}], [T.val(o), T.val((w + 32 : U32)), T.val(D0), T.val(w), T.val(r), T.val(s), T.val((p + s : U32))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{5n}, T.V{6n}}}, T.Claim{T.V{6n}, T.Plus{T.V{2n}, T.V{3n}}}, T.Claim{T.Plus{T.V{5n}, T.V{1n}}, T.V{4n}}], [T.val(o), T.val(s), T.val(D0), T.val(w), T.val((p + s : U32)), T.val(p), T.val((D0 + w : U32))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.V{3n}}, T.Claim{T.V{3n}, T.Plus{T.V{1n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{2n}}], [T.val(o), T.val(p), T.val((D0 + w : U32)), T.val((p + D1 : U32)), T.val(D1)], (T.le_val(o, (p + D1 : U32), h), (T.add_most(p, D1, tp, t1), (T.le_val(D1, (D0 + w : U32), t), Unit{}))), {==}) : Le_f(T.val(o), Nat.add(T.val(p), T.val((D0 + w : U32))))}, (T.add_most(D0, w, t0, tw), (T.add_least(p, s, tp, ts), Unit{}))), {==}) : Le_f(Nat.add(T.val(o), T.val(s)), Nat.add(Nat.add(T.val(D0), T.val(w)), T.val((p + s : U32))))}, (hr, (T.le_val((w + 32 : U32), s, hw), Unit{}))), {==}) : Le_f(Nat.add(T.val(o), T.val((w + 32 : U32))), Nat.add(Nat.add(Nat.add(T.val(D0), T.val(w)), T.val(r)), 32n))}, (add_k_f(w, 32, 32n, tw, k6_f(), k7_f()), (T.add_least(r, D0, tr, t0), Unit{}))), {==}))
+
+# The lead item: within D1 of the end before its move, within D0 after it.
+def lead_gen_f(+p: U32, +s: U32, +w: U32, +D1: U32, +D0: U32,
+  +tp: T.Below(p, M.one()), +ys: T.Under(s, 536870912), +cap: M.Yes(T.capped((M.one() + s : U32), 1073741824)),
+  +tw: M.No(T.tall32(w)), +t1: M.No(T.tall32(D1)), +t0: M.No(T.tall32(D0)), +hw: T.Below((w + 32 : U32), s),
+  +h: T.Below(M.one(), (p + D1 : U32)), +t: T.Below(D1, (D0 + w : U32))) ->
+    T.Below(M.one(), (M.lead(p, s, M.one()) + D0 : U32)):
+  +r = {M.rounded((p + s : U32)) : U32}
+  +ts = {T.small(s, 536870912, T.lt_le(s, 536870912, ys), k2_f()) : M.No(T.tall32(s))}
+  +hr = {round_lo_f(p, s, s, tp, below_refl_f(s), ys, cap) : Le_f(T.val((p + s : U32)), Nat.add(T.val(M.rounded((p + s : U32))), 32n))}
+  +tr = {round_nt_f(p, s, s, tp, below_refl_f(s), ys, cap) : M.No(T.tall32(M.rounded((p + s : U32))))}
+  +same = {self_add_f(M.one(), D0, k1_f(), t0) : T.Below(M.one(), (M.one() + D0 : U32))}
+  +core = {lead_core_f(M.one(), p, s, w, D1, D0, r, T.small(p, M.one(), tp, k1_f()), ts, tw, t1, t0, tr, hr, hw, h, t) : T.Below(M.one(), (r + D0 : U32))}
+  +low = {pos_pick_f(U32.is_lt(M.one(), r), M.one(), M.one(), r, D0, same, core) : T.Below(M.one(), (M.lower(r, M.one()) + D0 : U32))}
+  pos_pick_f(U32.is_lt(M.one(), M.lower(r, M.one())), M.one(), M.one(), M.lower(r, M.one()), D0, same, low)
+
+# max(a - b, 0) loses 32 at worst and stays on the belt.
+def above_if_f(c: Bool, +a: U32, +b: U32, +z: U32, +ta: T.Below(a, M.one()), +hz: T.Below(z, M.one()), +e: {U32.is_lt(b, a) == c : Bool}) ->
+    M.Both(Le_f(T.val(a), Nat.add(Nat.add(T.val(M.pick(c, M.rounded((a - b : U32)), z)), T.val(b)), 32n)),
+      T.Below(M.pick(c, M.rounded((a - b : U32)), z), M.one())):
+  match c:
+    case True{}:
+      +hb = {T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}], [T.val(b), T.val(a)], (T.lt_val(b, a, e), Unit{}), {==}) : Le_f(T.val(b), T.val(a))}
+      +in = {T.below_trans((a - b : U32), a, M.one(), T.val_le((a - b : U32), a,
+          T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{1n}}], [T.val((a - b : U32)), T.val(a), T.val(b)], (T.sub_val(a, b, hb), Unit{}), {==})), ta) : T.Below((a - b : U32), M.one())}
+      +top = {T.lt_of((a - b : U32), M.one(), 1073741824, in, k8_f()) : T.Under((a - b : U32), 1073741824)}
+      (T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{32n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.V{2n}}}, T.Claim{T.V{3n}, T.Plus{T.V{1n}, T.K{32n}}}], [T.val(a), T.val(M.rounded((a - b : U32))), T.val(b), T.val((a - b : U32))], (T.sub_keeps(a, b), (T.round_loses((a - b : U32), top), Unit{})), {==}),
+        T.rounded_under((a - b : U32), M.one(), M.one(), in, top, k9_f()))
+    case False{}:
+      (T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{32n}}}, [T.Claim{T.V{0n}, T.V{2n}}], [T.val(a), T.val(z), T.val(b)], (T.nlt_val(b, a, e), Unit{}), {==}), hz)
+
+def above_val_f(+a: U32, +b: U32, +ta: T.Below(a, M.one())) ->
+    M.Both(Le_f(T.val(a), Nat.add(Nat.add(T.val(M.above(a, b)), T.val(b)), 32n)), T.Below(M.above(a, b), M.one())):
+  above_if_f(U32.is_lt(b, a), a, b, 0, ta, k10_f(), {==})
+
+def above_lo_f(+a: U32, +b: U32, +ta: T.Below(a, M.one())) -> Le_f(T.val(a), Nat.add(Nat.add(T.val(M.above(a, b)), T.val(b)), 32n)):
+  T.first(Le_f(T.val(a), Nat.add(Nat.add(T.val(M.above(a, b)), T.val(b)), 32n)), T.Below(M.above(a, b), M.one()), above_val_f(a, b, ta))
+
+def above_in_f(+a: U32, +b: U32, +ta: T.Below(a, M.one())) -> T.Below(M.above(a, b), M.one()):
+  T.second(Le_f(T.val(a), Nat.add(Nat.add(T.val(M.above(a, b)), T.val(b)), 32n)), T.Below(M.above(a, b), M.one()), above_val_f(a, b, ta))
+
+# M.follow with the gap as an argument.
+def follow_g_f(+q: U32, ahead: U32, g: U32, s: U32, limit: U32) -> U32:
+  M.within(M.lower(M.rounded((q + M.lower(M.above(M.above(ahead, g), q), s) : U32)), limit))
+
+# A follower held up by the item ahead ends within Dp + g96 of the end.
+def jam_core_f(+o: U32, +q: U32, +ahead: U32, +g: U32, +g96: U32, +Dp: U32, +D: U32, +A2: U32, +r: U32,
+  +tq: M.No(T.tall32(q)), +ta: M.No(T.tall32(ahead)), +tA: M.No(T.tall32(A2)), +tr: M.No(T.tall32(r)), +tg: M.No(T.tall32(g)), +tg96: M.No(T.tall32(g96)), +tDp: M.No(T.tall32(Dp)), +tD: M.No(T.tall32(D)),
+  +hg: T.Below((g + 96 : U32), g96), +hp: T.Below(o, (ahead + Dp : U32)), +t2: T.Below((Dp + g96 : U32), D),
+  +f: Le_f(T.val(ahead), Nat.add(Nat.add(Nat.add(T.val(A2), T.val(q)), T.val(g)), 64n)),
+  +hr: Le_f(T.val((q + A2 : U32)), Nat.add(T.val(r), 32n))) -> T.Below(o, (r + D : U32)):
+  T.val_le(o, (r + D : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Plus{T.V{2n}, T.V{3n}}}, T.Claim{T.Plus{T.V{2n}, T.V{3n}}, T.V{1n}}], [T.val(o), T.val((r + D : U32)), T.val(r), T.val(D)], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.Plus{T.Plus{T.V{4n}, T.V{1n}}, T.V{2n}}, T.K{96n}}}, T.Claim{T.V{5n}, T.V{3n}}, T.Claim{T.Plus{T.V{4n}, T.K{96n}}, T.V{5n}}], [T.val(o), T.val(r), T.val(D), T.val(g96), T.val(g), T.val((g + 96 : U32))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}, T.K{96n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.V{5n}, T.V{2n}}, T.V{3n}}, T.K{96n}}}, T.Claim{T.V{6n}, T.V{4n}}, T.Claim{T.Plus{T.V{5n}, T.V{1n}}, T.V{6n}}], [T.val(o), T.val(g96), T.val(g), T.val(r), T.val(D), T.val(Dp), T.val((Dp + g96 : U32))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}, T.K{96n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{4n}}, T.V{5n}}, T.V{2n}}, T.K{64n}}}, T.Claim{T.Plus{T.V{5n}, T.V{4n}}, T.V{6n}}, T.Claim{T.V{6n}, T.Plus{T.V{3n}, T.K{32n}}}], [T.val(o), T.val(Dp), T.val(g), T.val(r), T.val(A2), T.val(q), T.val((q + A2 : U32))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}, T.V{4n}}, T.K{64n}}}, [T.Claim{T.V{0n}, T.V{5n}}, T.Claim{T.V{5n}, T.Plus{T.V{6n}, T.V{1n}}}, T.Claim{T.V{6n}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}, T.K{64n}}}], [T.val(o), T.val(Dp), T.val(A2), T.val(q), T.val(g), T.val((ahead + Dp : U32)), T.val(ahead)], (T.le_val(o, (ahead + Dp : U32), hp), (T.add_most(ahead, Dp, ta, tDp), (f, Unit{}))), {==}) : Le_f(T.val(o), Nat.add(Nat.add(Nat.add(Nat.add(T.val(Dp), T.val(A2)), T.val(q)), T.val(g)), 64n))}, (T.add_least(q, A2, tq, tA), (hr, Unit{}))), {==}) : Le_f(T.val(o), Nat.add(Nat.add(Nat.add(T.val(Dp), T.val(g)), T.val(r)), 96n))}, (T.le_val((Dp + g96 : U32), D, t2), (T.add_least(Dp, g96, tDp, tg96), Unit{}))), {==}) : Le_f(Nat.add(T.val(o), T.val(g96)), Nat.add(Nat.add(Nat.add(T.val(g), T.val(r)), T.val(D)), 96n))}, (T.le_val((g + 96 : U32), g96, hg), (add_k_f(g, 96, 96n, tg, k11_f(), k12_f()), Unit{}))), {==}) : Le_f(T.val(o), Nat.add(T.val(r), T.val(D)))}, (T.add_least(r, D, tr, tD), Unit{})), {==}))
+
+# The step of a follower is the speed s (free) or what is left behind the item ahead, A2.
+def follow_st_f(c: Bool, +q: U32, +ahead: U32, +g: U32, +s: U32, +w: U32, +g96: U32, +Dq: U32, +Dp: U32, +D: U32, +A2: U32,
+  +tq: T.Below(q, M.one()), +ta: T.Below(ahead, M.one()), +ys: T.Under(s, 536870912), +cap: M.Yes(T.capped((M.one() + s : U32), 1073741824)),
+  +tw: M.No(T.tall32(w)), +tg: M.No(T.tall32(g)), +tg96: M.No(T.tall32(g96)), +tDq: M.No(T.tall32(Dq)), +tDp: M.No(T.tall32(Dp)), +tD: M.No(T.tall32(D)),
+  +hw: T.Below((w + 32 : U32), s), +hg: T.Below((g + 96 : U32), g96),
+  +hq: T.Below(M.one(), (q + Dq : U32)), +hp: T.Below(M.one(), (ahead + Dp : U32)),
+  +t1: T.Below(Dq, (D + w : U32)), +t2: T.Below((Dp + g96 : U32), D),
+  +f: Le_f(T.val(ahead), Nat.add(Nat.add(Nat.add(T.val(A2), T.val(q)), T.val(g)), 64n)), +b2: T.Below(A2, M.one()),
+  +e: {U32.is_lt(s, A2) == c : Bool}) ->
+    T.Below(M.one(), (M.rounded((q + M.pick(c, s, A2) : U32)) + D : U32)):
+  match c:
+    case True{}:
+      +hr = {round_lo_f(q, s, s, tq, below_refl_f(s), ys, cap) : Le_f(T.val((q + s : U32)), Nat.add(T.val(M.rounded((q + s : U32))), 32n))}
+      +tr = {round_nt_f(q, s, s, tq, below_refl_f(s), ys, cap) : M.No(T.tall32(M.rounded((q + s : U32))))}
+      lead_core_f(M.one(), q, s, w, Dq, D, M.rounded((q + s : U32)), T.small(q, M.one(), tq, k1_f()), T.small(s, 536870912, T.lt_le(s, 536870912, ys), k2_f()), tw, tDq, tD, tr, hr, hw, hq, t1)
+    case False{}:
+      +xs = {nlt_below_f(s, A2, e) : T.Below(A2, s)}
+      +hr = {round_lo_f(q, A2, s, tq, xs, ys, cap) : Le_f(T.val((q + A2 : U32)), Nat.add(T.val(M.rounded((q + A2 : U32))), 32n))}
+      +tr = {round_nt_f(q, A2, s, tq, xs, ys, cap) : M.No(T.tall32(M.rounded((q + A2 : U32))))}
+      +r = {M.rounded((q + A2 : U32)) : U32}
+      jam_core_f(M.one(), q, ahead, g, g96, Dp, D, A2, r, T.small(q, M.one(), tq, k1_f()), T.small(ahead, M.one(), ta, k1_f()), T.small(A2, M.one(), b2, k1_f()), tr, tg, tg96, tDp, tD, hg, hp, t2, f, hr)
+
+# A follower: within Dq before its move and behind an item within Dp, within D after it,
+# if D >= Dq - w (free) and D >= Dp + g96 (held up by the item ahead).
+def follow_gen_f(+q: U32, +ahead: U32, +g: U32, +s: U32, +w: U32, +g96: U32, +Dq: U32, +Dp: U32, +D: U32,
+  +tq: T.Below(q, M.one()), +ta: T.Below(ahead, M.one()), +ys: T.Under(s, 536870912), +cap: M.Yes(T.capped((M.one() + s : U32), 1073741824)),
+  +tw: M.No(T.tall32(w)), +tg: M.No(T.tall32(g)), +tg96: M.No(T.tall32(g96)), +tDq: M.No(T.tall32(Dq)), +tDp: M.No(T.tall32(Dp)), +tD: M.No(T.tall32(D)),
+  +hw: T.Below((w + 32 : U32), s), +hg: T.Below((g + 96 : U32), g96),
+  +hq: T.Below(M.one(), (q + Dq : U32)), +hp: T.Below(M.one(), (ahead + Dp : U32)),
+  +t1: T.Below(Dq, (D + w : U32)), +t2: T.Below((Dp + g96 : U32), D)) ->
+    T.Below(M.one(), (follow_g_f(q, ahead, g, s, M.one()) + D : U32)):
+  +A1 = {M.above(ahead, g) : U32}
+  +A2 = {M.above(A1, q) : U32}
+  +f1 = {above_lo_f(ahead, g, ta) : Le_f(T.val(ahead), Nat.add(Nat.add(T.val(A1), T.val(g)), 32n))}
+  +b1 = {above_in_f(ahead, g, ta) : T.Below(A1, M.one())}
+  +f2 = {above_lo_f(A1, q, b1) : Le_f(T.val(A1), Nat.add(Nat.add(T.val(A2), T.val(q)), 32n))}
+  +b2 = {above_in_f(A1, q, b1) : T.Below(A2, M.one())}
+  +f = {T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}, T.K{64n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{4n}, T.V{3n}}, T.K{32n}}}, T.Claim{T.V{4n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{32n}}}], [T.val(ahead), T.val(A2), T.val(q), T.val(g), T.val(A1)], (f1, (f2, Unit{})), {==}) :
+    Le_f(T.val(ahead), Nat.add(Nat.add(Nat.add(T.val(A2), T.val(q)), T.val(g)), 64n))}
+  +r = {M.rounded((q + M.lower(A2, s) : U32)) : U32}
+  +same = {self_add_f(M.one(), D, k1_f(), tD) : T.Below(M.one(), (M.one() + D : U32))}
+  +core = {follow_st_f(U32.is_lt(s, A2), q, ahead, g, s, w, g96, Dq, Dp, D, A2, tq, ta, ys, cap, tw, tg, tg96, tDq, tDp, tD, hw, hg, hq, hp, t1, t2, f, b2, {==}) :
+    T.Below(M.one(), (r + D : U32))}
+  +low = {pos_pick_f(U32.is_lt(M.one(), r), M.one(), M.one(), r, D, same, core) : T.Below(M.one(), (M.lower(r, M.one()) + D : U32))}
+  pos_pick_f(U32.is_lt(M.one(), M.lower(r, M.one())), M.one(), M.one(), M.lower(r, M.one()), D, same, low)
+
+
+# ---- Distances by visits: del_f(d) is what d free visits cover at least ----
+
+def dels_f() -> +List<U32>:
+  [43003328, 86006656, 129009984, 172013312, 215016640, 258019968, 301023296, 344026624, 387029952, 430033280, 473036608, 516039936, 559043264, 602046592, 645049920, 688053248, 731056576, 774059904, 817063232, 860066560, 903069888, 946073216, 989076544, 1032079872, 1075083200, 1118086528, 1161089856, 1204093184, 1247096512, 1290099840]
+
+def dels12_f() -> +List<U32>:
+  [258019968, 301023296, 344026624, 387029952, 430033280, 473036608, 516039936, 559043264, 602046592, 645049920, 688053248, 731056576, 774059904, 817063232, 860066560, 903069888, 946073216, 989076544, 1032079872, 1075083200, 1118086528, 1161089856, 1204093184, 1247096512, 1290099840]
+
+def del_f(d: Nat) -> U32:
+  T.lim_at(d, 0, dels_f())
+
+def k20_f() -> T.Below(M.one(), (M.gap() + del_f(8n) : U32)):
+  {==}
+
+def k21_f() -> T.Under((M.gap() + del_f(7n) : U32), M.one()):
+  {==}
+
+
+# Each entry is short, at least the one before and at most 43003328 more.
+def falls_f(xs: +List<U32>, +low: U32) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{+x, rest}:
+      Bool.not(T.tall32(x)) && (U32.is_le(low, x) && (U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x)))
+
+def falls_ok_f() -> M.Yes(falls_f(dels_f(), 0)):
+  {==}
+
+def del_nt_f(d: Nat, +low: U32, xs: +List<U32>, +tl: M.No(T.tall32(low)), +ok: M.Yes(falls_f(xs, low))) -> M.No(T.tall32(T.lim_at(d, low, xs))):
+  match d:
+    case 0n:
+      tl
+    case 1n+p:
+      match xs:
+        case Nil{}:
+          tl
+        case Con{+x, +rest}:
+          del_nt_f(p, x, rest, T.not_no(T.tall32(x), M.left(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x)), ok)),
+            M.right(U32.is_le(x, (low + 43003328 : U32)), falls_f(rest, x), M.right(U32.is_le(low, x), U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x),
+              M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x)), ok))))
+
+def del_up_f(d: Nat, +low: U32, xs: +List<U32>, +tl: M.No(T.tall32(low)), +ok: M.Yes(falls_f(xs, low))) -> T.Below(T.lim_at(d, low, xs), T.lim_at(1n+d, low, xs)):
+  match d:
+    case 0n:
+      match xs:
+        case Nil{}:
+          below_refl_f(low)
+        case Con{+x, +rest}:
+          M.left(U32.is_le(low, x), U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x),
+            M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x)), ok))
+    case 1n+p:
+      match xs:
+        case Nil{}:
+          below_refl_f(low)
+        case Con{+x, +rest}:
+          del_up_f(p, x, rest, T.not_no(T.tall32(x), M.left(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x)), ok)),
+            M.right(U32.is_le(x, (low + 43003328 : U32)), falls_f(rest, x), M.right(U32.is_le(low, x), U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x),
+              M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x)), ok))))
+
+def del_step_f(d: Nat, +low: U32, xs: +List<U32>, +tl: M.No(T.tall32(low)), +ok: M.Yes(falls_f(xs, low))) ->
+    T.Below(T.lim_at(1n+d, low, xs), (T.lim_at(d, low, xs) + 43003328 : U32)):
+  match d:
+    case 0n:
+      match xs:
+        case Nil{}:
+          self_add_f(low, 43003328, tl, k5_f())
+        case Con{+x, +rest}:
+          M.left(U32.is_le(x, (low + 43003328 : U32)), falls_f(rest, x), M.right(U32.is_le(low, x), U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x),
+            M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x)), ok)))
+    case 1n+p:
+      match xs:
+        case Nil{}:
+          self_add_f(low, 43003328, tl, k5_f())
+        case Con{+x, +rest}:
+          del_step_f(p, x, rest, T.not_no(T.tall32(x), M.left(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x)), ok)),
+            M.right(U32.is_le(x, (low + 43003328 : U32)), falls_f(rest, x), M.right(U32.is_le(low, x), U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x),
+              M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x)), ok))))
+
+def del_ge_f(d: Nat, +low: U32, xs: +List<U32>, +ok: M.Yes(falls_f(xs, low))) -> T.Below(low, T.lim_at(d, low, xs)):
+  match d:
+    case 0n:
+      below_refl_f(low)
+    case 1n+(+p):
+      match xs:
+        case Nil{}:
+          below_refl_f(low)
+        case Con{+x, +rest}:
+          T.below_trans(low, x, T.lim_at(p, x, rest),
+            M.left(U32.is_le(low, x), U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x),
+              M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x)), ok)),
+            del_ge_f(p, x, rest, M.right(U32.is_le(x, (low + 43003328 : U32)), falls_f(rest, x), M.right(U32.is_le(low, x), U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x),
+              M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x)), ok)))))
+
+def del_mono_at_f(a: Nat, b: Nat, +low: U32, xs: +List<U32>, +ok: M.Yes(falls_f(xs, low)), h: Le_f(a, b)) ->
+    T.Below(T.lim_at(a, low, xs), T.lim_at(b, low, xs)):
+  match a b:
+    case 0n q:
+      del_ge_f(q, low, xs, ok)
+    case 1n+p 0n:
+      Empty.absurd(T.Below(T.lim_at(1n+p, low, xs), low), M.clash(h))
+    case 1n+p 1n+q:
+      match xs:
+        case Nil{}:
+          below_refl_f(low)
+        case Con{+x, +rest}:
+          del_mono_at_f(p, q, x, rest, M.right(U32.is_le(x, (low + 43003328 : U32)), falls_f(rest, x), M.right(U32.is_le(low, x), U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x),
+            M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 43003328 : U32)) && falls_f(rest, x)), ok))), h)
+
+def del_tall_f(+d: Nat) -> M.No(T.tall32(del_f(d))):
+  del_nt_f(d, 0, dels_f(), k4_f(), falls_ok_f())
+
+def del_mono_f(+a: Nat, +b: Nat, h: Le_f(a, b)) -> T.Below(del_f(a), del_f(b)):
+  del_mono_at_f(a, b, 0, dels_f(), falls_ok_f(), h)
+
+def del_next_f(+d: Nat) -> T.Below(del_f(1n+d), (del_f(d) + 43003328 : U32)):
+  del_step_f(d, 0, dels_f(), k4_f(), falls_ok_f())
+
+# 5 visits cover the gap between two items and three roundings.
+def far_f(xa: +List<U32>, xb: +List<U32>, +la: U32, +lb: U32) -> Bool:
+  match xa xb:
+    case Con{+x, ra} Con{+y, rb}:
+      U32.is_le((la + 214748464 : U32), lb) && far_f(ra, rb, x, y)
+    case _ _:
+      U32.is_le((la + 214748464 : U32), lb)
+
+def far_ok_f() -> M.Yes(far_f(dels_f(), dels12_f(), 0, 215016640)):
+  {==}
+
+def far_at_f(d: Nat, +la: U32, xa: +List<U32>, +lb: U32, xb: +List<U32>, +ok: M.Yes(far_f(xa, xb, la, lb)),
+  +fa: Le_f(d, T.size_of(xa)), +fb: Le_f(d, T.size_of(xb))) -> T.Below((T.lim_at(d, la, xa) + 214748464 : U32), T.lim_at(d, lb, xb)):
+  match d:
+    case 0n:
+      match xa xb:
+        case Con{+x, +ra} Con{+y, +rb}:
+          M.left(U32.is_le((la + 214748464 : U32), lb), far_f(ra, rb, x, y), ok)
+        case Con{x, ra} Nil{}:
+          ok
+        case Nil{} rb:
+          ok
+    case 1n+p:
+      match xa xb:
+        case Con{+x, +ra} Con{+y, +rb}:
+          far_at_f(p, x, ra, y, rb, M.right(U32.is_le((la + 214748464 : U32), lb), far_f(ra, rb, x, y), ok), fa, fb)
+        case Con{x, ra} Nil{}:
+          Empty.absurd(T.Below((T.lim_at(1n+p, la, Con{x, ra}) + 214748464 : U32), lb), M.clash(fb))
+        case Nil{} rb:
+          Empty.absurd(T.Below((la + 214748464 : U32), T.lim_at(1n+p, lb, rb)), M.clash(fa))
+
+def del_far_f(+d: Nat, +fit: Le_f(d, 25n)) -> T.Below((del_f(d) + 214748464 : U32), del_f(5n+d)):
+  far_at_f(d, 0, dels_f(), 215016640, dels12_f(), far_ok_f(), T.lin(T.Claim{T.V{0n}, T.K{30n}}, [T.Claim{T.V{0n}, T.K{25n}}], [d], (fit, Unit{}), {==}), fit)
+
+# ---- A deadline: the item reaches the end within d visits if nothing stops it ----
+
+def pos_f(d: Nat, p: U32) -> Data:
+  T.Below(M.one(), (p + del_f(d) : U32))
+
+def pos_new_f() -> pos_f(13n, 0):
+  {==}
+
+def pos_end_f(+p: U32, +tp: T.Below(p, M.one()), +h: pos_f(0n, p)) -> T.Below(M.one(), p):
+  add_zero_f(M.one(), p, 0, T.small(p, M.one(), tp, k1_f()), k4_f(), k13_f(), h)
+
+def pos_at_f(+p: U32, +tp: T.Below(p, M.one()), +h: T.Below(M.one(), p)) -> pos_f(0n, p):
+  T.below_trans(M.one(), p, (p + 0 : U32), h, self_add_f(p, 0, T.small(p, M.one(), tp, k1_f()), k4_f()))
+
+def pos_mono_f(+d: Nat, +e: Nat, +p: U32, +tp: T.Below(p, M.one()), +le: Le_f(d, e), +h: pos_f(d, p)) -> pos_f(e, p):
+  T.below_trans(M.one(), (p + del_f(d) : U32), (p + del_f(e) : U32), h,
+    add_le_f(p, del_f(d), p, del_f(e), T.small(p, M.one(), tp, k1_f()), del_tall_f(e), below_refl_f(p), del_mono_f(d, e, le)))
+
+def in_belt_f(+x: U32, h: M.AtMost(x)) -> T.Below(x, M.one()):
+  nlt_below_f(M.one(), x, h)
+
+# The lead item moves: one visit less.
+def lead_far_f(+p: U32, +d: Nat, +tp: T.Below(p, M.one()), +h: pos_f(1n+d, p)) -> pos_f(d, M.lead(p, speed_f(), M.one())):
+  lead_gen_f(p, speed_f(), 43003328, del_f(1n+d), del_f(d), tp, k14_f(), k15_f(), k5_f(), del_tall_f(1n+d), del_tall_f(d), k16_f(), h, del_next_f(d))
+
+def pk_f(c: Bool, x: Nat, y: Nat) -> Nat:
+  match c:
+    case True{}:
+      x
+    case False{}:
+      y
+
+def mx_f(+a: Nat, +b: Nat) -> Nat:
+  pk_f(Nat.is_le(a, b), b, a)
+
+def le_mx_l_f.if(c: Bool, +a: Nat, +b: Nat, e: {Nat.is_le(a, b) == c : Bool}) -> Le_f(a, pk_f(c, b, a)):
+  match c:
+    case True{}:
+      e
+    case False{}:
+      A.le_refl(a)
+
+def le_mx_l_f(+a: Nat, +b: Nat) -> Le_f(a, mx_f(a, b)):
+  le_mx_l_f.if(Nat.is_le(a, b), a, b, {==})
+
+def le_mx_r_f.if(c: Bool, +a: Nat, +b: Nat, e: {Nat.is_le(a, b) == c : Bool}) -> Le_f(b, pk_f(c, b, a)):
+  match c:
+    case True{}:
+      A.le_refl(b)
+    case False{}:
+      A.lt_le(b, a, A.lt_of_le_false(a, b, e))
+
+def le_mx_r_f(+a: Nat, +b: Nat) -> Le_f(b, mx_f(a, b)):
+  le_mx_r_f.if(Nat.is_le(a, b), a, b, {==})
+
+def mx_add_le_f.if(c: Bool, -a: Nat, -b: Nat, -k: Nat, -r: Nat, ha: Le_f(Nat.add(a, k), r), hb: Le_f(Nat.add(b, k), r)) -> Le_f(Nat.add(pk_f(c, b, a), k), r):
+  match c:
+    case True{}:
+      hb
+    case False{}:
+      ha
+
+def mx_add_le_f(+a: Nat, +b: Nat, -k: Nat, -r: Nat, ha: Le_f(Nat.add(a, k), r), hb: Le_f(Nat.add(b, k), r)) -> Le_f(Nat.add(mx_f(a, b), k), r):
+  mx_add_le_f.if(Nat.is_le(a, b), a, b, k, r, ha, hb)
+
+# The same for a deadline that was one more a visit ago.
+def mxp_add_le_f(a: Nat, +b: Nat, -k: Nat, -r: Nat, ha: Le_f(Nat.add(a, k), 1n+r), hb: Le_f(Nat.add(b, k), r)) -> Le_f(Nat.add(mx_f(A.pred(a), b), k), r):
+  match a:
+    case 0n:
+      %Equal.sym(Bool, Nat.is_le(0n, b), True{}, A.zero_le(b)) : Le_f(Nat.add(pk_f(_, b, 0n), k), r)
+      hb
+    case 1n+(+p):
+      mx_add_le_f(p, b, k, r, ha, hb)
+
+def free_of_f(dq: Nat, +m: Nat, h: Le_f(A.pred(dq), m)) -> T.Below(del_f(dq), (del_f(m) + 43003328 : U32)):
+  match dq:
+    case 0n:
+      T.below_trans(del_f(0n), del_f(m), (del_f(m) + 43003328 : U32), del_mono_f(0n, m, A.zero_le(m)), self_add_f(del_f(m), 43003328, del_tall_f(m), k5_f()))
+    case 1n+(+k):
+      T.below_trans(del_f(1n+k), (del_f(k) + 43003328 : U32), (del_f(m) + 43003328 : U32), del_next_f(k),
+        T.shift_le(del_f(k), del_f(m), 43003328, del_tall_f(m), k5_f(), del_mono_f(k, m, h)))
+
+# A follower moves: one visit less, or twelve more than the item ahead.
+def follow_far_f(+q: U32, +ahead: U32, +dq: Nat, +dp: Nat, +tq: T.Below(q, M.one()), +ta: T.Below(ahead, M.one()),
+  +hq: pos_f(dq, q), +hp: pos_f(dp, ahead), +fit: Le_f(dp, 25n)) -> pos_f(mx_f(A.pred(dq), 5n+dp), M.follow(q, ahead, speed_f(), M.one())):
+  +m = {mx_f(A.pred(dq), 5n+dp) : Nat}
+  follow_gen_f(q, ahead, M.gap(), speed_f(), 43003328, 214748464, del_f(dq), del_f(dp), del_f(m), tq, ta, k14_f(), k15_f(), k5_f(), k17_f(), k18_f(),
+    del_tall_f(dq), del_tall_f(dp), del_tall_f(m), k16_f(), k19_f(), hq, hp, free_of_f(dq, m, le_mx_l_f(A.pred(dq), 5n+dp)),
+    T.below_trans((del_f(dp) + 214748464 : U32), del_f(5n+dp), del_f(m), del_far_f(dp, fit), del_mono_f(5n+dp, m, le_mx_r_f(A.pred(dq), 5n+dp))))
+
+# An item behind an open entrance is within 18 visits of the end.
+def opened_f(+p: U32, +tp: T.Below(p, M.one()), +h: T.Below(M.gap(), p)) -> pos_f(8n, p):
+  T.below_trans(M.one(), (M.gap() + del_f(8n) : U32), (p + del_f(8n) : U32), k20_f(),
+    T.shift_le(M.gap(), p, del_f(8n), T.small(p, M.one(), tp, k1_f()), del_tall_f(8n), h))
+
+def shut_core_f(+o: U32, +g: U32, +lo: U32, +D: U32, +tlo: M.No(T.tall32(lo)), +tg: M.No(T.tall32(g)), +tD: M.No(T.tall32(D)), +c: M.No(U32.is_le(g, lo)),
+  +h: T.Below(o, (lo + D : U32)), +k: T.Under((g + D : U32), o)) -> Empty:
+  T.false_le(T.lin(T.Claim{T.K{1n}, T.K{0n}}, [T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Claim{T.Plus{T.V{2n}, T.V{1n}}, T.V{3n}}, T.Claim{T.Plus{T.K{1n}, T.V{3n}}, T.V{0n}}], [T.val(o), T.val(D), T.val(g), T.val((g + D : U32))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.V{3n}}, T.Claim{T.V{3n}, T.Plus{T.V{4n}, T.V{1n}}}, T.Claim{T.Plus{T.K{1n}, T.V{4n}}, T.V{2n}}], [T.val(o), T.val(D), T.val(g), T.val((lo + D : U32)), T.val(lo)], (T.le_val(o, (lo + D : U32), h), (T.add_most(lo, D, tlo, tD), (T.nle_val(g, lo, c), Unit{}))), {==}) : Le_f(Nat.add(T.val(o), 1n), Nat.add(T.val(D), T.val(g)))}, (T.add_least(g, D, tg, tD), (T.lt_val((g + D : U32), o, k), Unit{}))), {==}))
+
+def shut_f.if(c: Bool, +lo: U32, +d: Nat, +tlo: T.Below(lo, M.one()), +shut: M.No(U32.is_le(M.gap(), lo)), +h: pos_f(d, lo),
+  +e: {Nat.is_le(8n, d) == c : Bool}) -> Le_f(8n, d):
+  match c:
+    case True{}:
+      e
+    case False{}:
+      Empty.absurd(Le_f(8n, d), shut_core_f(M.one(), M.gap(), lo, del_f(7n), T.small(lo, M.one(), tlo, k1_f()), k17_f(), del_tall_f(7n), shut,
+        pos_mono_f(d, 7n, lo, tlo, A.succ_le_of_lt(d, 8n, A.lt_of_le_false(8n, d, e)), h), k21_f()))
+
+# An item behind a shut entrance is at least 18 visits from the end.
+def shut_f(+lo: U32, +d: Nat, +tlo: T.Below(lo, M.one()), +shut: M.No(U32.is_le(M.gap(), lo)), +h: pos_f(d, lo)) -> Le_f(8n, d):
+  shut_f.if(Nat.is_le(8n, d), lo, d, tlo, shut, h, {==})
+
+def low_l_f.if(c: Bool, +a: U32, +b: U32, e: {U32.is_lt(b, a) == c : Bool}) -> T.Below(M.pick(c, b, a), a):
+  match c:
+    case True{}:
+      T.lt_le(b, a, e)
+    case False{}:
+      below_refl_f(a)
+
+def low_l_f(+a: U32, +b: U32) -> T.Below(M.lower(a, b), a):
+  low_l_f.if(U32.is_lt(b, a), a, b, {==})
+
+def low_r_f.if(c: Bool, +a: U32, +b: U32, e: {U32.is_lt(b, a) == c : Bool}) -> T.Below(M.pick(c, b, a), b):
+  match c:
+    case True{}:
+      below_refl_f(b)
+    case False{}:
+      nlt_below_f(b, a, e)
+
+def low_r_f(+a: U32, +b: U32) -> T.Below(M.lower(a, b), b):
+  low_r_f.if(U32.is_lt(b, a), a, b, {==})
+
+def pos_low_f(+d: Nat, +a: U32, +b: U32, ha: pos_f(d, a), hb: pos_f(d, b)) -> pos_f(d, M.lower(a, b)):
+  pos_pick_f(U32.is_lt(b, a), M.one(), b, a, del_f(d), hb, ha)
+
+
+# ---- The items of a belt (outlet), speed 18790482 ----
+
+def Le_o(a: Nat, b: Nat) -> Data:
+  {Nat.is_le(a, b) == True{} : Bool}
+# ---- How far an item is from the end of its belt ----
+
+def speed_o() -> U32:
+  18790482
+
+def k1_o() -> M.No(T.tall32(M.one())):
+  {==}
+
+def k2_o() -> M.No(T.tall32(536870912)):
+  {==}
+
+def k3_o() -> M.No(T.tall32(1073741824)):
+  {==}
+
+def k4_o() -> M.No(T.tall32(0)):
+  {==}
+
+def k5_o() -> M.No(T.tall32(18790450)):
+  {==}
+
+def k6_o() -> M.No(T.tall32(32)):
+  {==}
+
+def k7_o() -> Le_o(32n, T.val(32)):
+  {==}
+
+def k8_o() -> T.Under(M.one(), 1073741824):
+  {==}
+
+def k9_o() -> M.Yes(T.capped(M.one(), M.one())):
+  {==}
+
+def k10_o() -> T.Below(0, M.one()):
+  {==}
+
+def k11_o() -> M.No(T.tall32(96)):
+  {==}
+
+def k12_o() -> Le_o(96n, T.val(96)):
+  {==}
+
+def k13_o() -> Le_o(T.val(0), 0n):
+  {==}
+
+def k14_o() -> T.Under(speed_o(), 536870912):
+  {==}
+
+def k15_o() -> M.Yes(T.capped((M.one() + speed_o() : U32), 1073741824)):
+  {==}
+
+def k16_o() -> T.Below((18790450 + 32 : U32), speed_o()):
+  {==}
+
+def k17_o() -> M.No(T.tall32(M.gap())):
+  {==}
+
+def k18_o() -> M.No(T.tall32(214748464)):
+  {==}
+
+def k19_o() -> T.Below((M.gap() + 96 : U32), 214748464):
+  {==}
+
+def below_refl_o(+x: U32) -> T.Below(x, x):
+  T.val_le(x, x, A.le_refl(T.val(x)))
+
+def nlt_below_o(+a: U32, +b: U32, e: M.No(U32.is_lt(a, b))) -> T.Below(b, a):
+  T.val_le(b, a, T.nlt_val(a, b, e))
+
+def pos_pick_o(b: Bool, +o: U32, +x: U32, +y: U32, +D: U32, hx: T.Below(o, (x + D : U32)), hy: T.Below(o, (y + D : U32))) ->
+    T.Below(o, (M.pick(b, x, y) + D : U32)):
+  match b:
+    case True{}:
+      hx
+    case False{}:
+      hy
+
+def self_add_o(+o: U32, +D: U32, +to: M.No(T.tall32(o)), +tD: M.No(T.tall32(D))) -> T.Below(o, (o + D : U32)):
+  T.val_le(o, (o + D : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{1n}}], [T.val(o), T.val((o + D : U32)), T.val(D)], (T.add_least(o, D, to, tD), Unit{}), {==}))
+
+def add_le_o(+a: U32, +b: U32, +h: U32, +k: U32, +th: M.No(T.tall32(h)), +tk: M.No(T.tall32(k)), +x: T.Below(a, h), +y: T.Below(b, k)) ->
+    T.Below((a + b : U32), (h + k : U32)):
+  T.val_le((a + b : U32), (h + k : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.Plus{T.V{1n}, T.V{3n}}}, T.Claim{T.V{3n}, T.V{2n}}], [T.val((a + b : U32)), T.val((h + k : U32)), T.val(k), T.val(b)], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{4n}, T.V{3n}}}, T.Claim{T.Plus{T.V{5n}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{4n}, T.V{5n}}], [T.val((a + b : U32)), T.val(k), T.val((h + k : U32)), T.val(b), T.val(a), T.val(h)], (T.add_most(a, b, T.small(a, h, x, th), T.small(b, k, y, tk)), (T.add_least(h, k, th, tk), (T.le_val(a, h, x), Unit{}))), {==}) : Le_o(Nat.add(T.val((a + b : U32)), T.val(k)), Nat.add(T.val((h + k : U32)), T.val(b)))}, (T.le_val(b, k, y), Unit{})), {==}))
+
+def add_zero_o(+o: U32, +p: U32, +z: U32, +tp: M.No(T.tall32(p)), +tz: M.No(T.tall32(z)), +hz: Le_o(T.val(z), 0n), +h: T.Below(o, (p + z : U32))) -> T.Below(o, p):
+  T.val_le(o, p, T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{1n}, T.V{3n}}}, T.Claim{T.V{3n}, T.K{0n}}], [T.val(o), T.val(p), T.val((p + z : U32)), T.val(z)], (T.le_val(o, (p + z : U32), h), (T.add_most(p, z, tp, tz), (hz, Unit{}))), {==}))
+
+# Adding a small constant k, counted as n.
+def add_k_o(+w: U32, +k: U32, +n: Nat, +tw: M.No(T.tall32(w)), +tk: M.No(T.tall32(k)), +hk: Le_o(n, T.val(k))) -> Le_o(Nat.add(T.val(w), n), T.val((w + k : U32))):
+  T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.V{2n}}, T.Claim{T.V{1n}, T.V{3n}}], [T.val(w), n, T.val((w + k : U32)), T.val(k)], (T.add_least(w, k, tw, tk), (hk, Unit{})), {==})
+
+# A sum of a position and a step no larger than s rounds to 32 less at worst and stays short.
+def round_sum_o(+p: U32, +x: U32, +s: U32, +tp: T.Below(p, M.one()), +xs: T.Below(x, s), +ys: T.Under(s, 536870912),
+  +cap: M.Yes(T.capped((M.one() + s : U32), 1073741824))) ->
+    M.Both(Le_o(T.val((p + x : U32)), Nat.add(T.val(M.rounded((p + x : U32))), 32n)), M.No(T.tall32(M.rounded((p + x : U32))))):
+  +ts = {T.small(s, 536870912, T.lt_le(s, 536870912, ys), k2_o()) : M.No(T.tall32(s))}
+  +top = {T.push_top(p, x, tp, T.lt_of(x, s, 536870912, xs, ys)) : T.Under((p + x : U32), 1073741824)}
+  +le = {add_le_o(p, x, M.one(), s, k1_o(), ts, tp, xs) : T.Below((p + x : U32), (M.one() + s : U32))}
+  (T.round_loses((p + x : U32), top),
+    T.small(M.rounded((p + x : U32)), 1073741824, T.rounded_under((p + x : U32), (M.one() + s : U32), 1073741824, le, top, cap), k3_o()))
+
+def round_lo_o(+p: U32, +x: U32, +s: U32, +tp: T.Below(p, M.one()), +xs: T.Below(x, s), +ys: T.Under(s, 536870912),
+  +cap: M.Yes(T.capped((M.one() + s : U32), 1073741824))) -> Le_o(T.val((p + x : U32)), Nat.add(T.val(M.rounded((p + x : U32))), 32n)):
+  T.first(Le_o(T.val((p + x : U32)), Nat.add(T.val(M.rounded((p + x : U32))), 32n)), M.No(T.tall32(M.rounded((p + x : U32)))), round_sum_o(p, x, s, tp, xs, ys, cap))
+
+def round_nt_o(+p: U32, +x: U32, +s: U32, +tp: T.Below(p, M.one()), +xs: T.Below(x, s), +ys: T.Under(s, 536870912),
+  +cap: M.Yes(T.capped((M.one() + s : U32), 1073741824))) -> M.No(T.tall32(M.rounded((p + x : U32)))):
+  T.second(Le_o(T.val((p + x : U32)), Nat.add(T.val(M.rounded((p + x : U32))), 32n)), M.No(T.tall32(M.rounded((p + x : U32)))), round_sum_o(p, x, s, tp, xs, ys, cap))
+
+# The heart of a free move: r is the rounded sum p + s, and D1 <= D0 + w with w + 32 <= s.
+def lead_core_o(+o: U32, +p: U32, +s: U32, +w: U32, +D1: U32, +D0: U32, +r: U32,
+  +tp: M.No(T.tall32(p)), +ts: M.No(T.tall32(s)), +tw: M.No(T.tall32(w)), +t1: M.No(T.tall32(D1)), +t0: M.No(T.tall32(D0)), +tr: M.No(T.tall32(r)),
+  +hr: Le_o(T.val((p + s : U32)), Nat.add(T.val(r), 32n)), +hw: T.Below((w + 32 : U32), s),
+  +h: T.Below(o, (p + D1 : U32)), +t: T.Below(D1, (D0 + w : U32))) -> T.Below(o, (r + D0 : U32)):
+  T.val_le(o, (r + D0 : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.Plus{T.Plus{T.Plus{T.V{3n}, T.V{4n}}, T.V{5n}}, T.K{32n}}}, T.Claim{T.Plus{T.V{4n}, T.K{32n}}, T.V{2n}}, T.Claim{T.Plus{T.V{5n}, T.V{3n}}, T.V{1n}}], [T.val(o), T.val((r + D0 : U32)), T.val((w + 32 : U32)), T.val(D0), T.val(w), T.val(r)], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}, T.K{32n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{5n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{6n}}}, T.Claim{T.V{6n}, T.Plus{T.V{4n}, T.K{32n}}}, T.Claim{T.V{1n}, T.V{5n}}], [T.val(o), T.val((w + 32 : U32)), T.val(D0), T.val(w), T.val(r), T.val(s), T.val((p + s : U32))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{5n}, T.V{6n}}}, T.Claim{T.V{6n}, T.Plus{T.V{2n}, T.V{3n}}}, T.Claim{T.Plus{T.V{5n}, T.V{1n}}, T.V{4n}}], [T.val(o), T.val(s), T.val(D0), T.val(w), T.val((p + s : U32)), T.val(p), T.val((D0 + w : U32))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.V{3n}}, T.Claim{T.V{3n}, T.Plus{T.V{1n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{2n}}], [T.val(o), T.val(p), T.val((D0 + w : U32)), T.val((p + D1 : U32)), T.val(D1)], (T.le_val(o, (p + D1 : U32), h), (T.add_most(p, D1, tp, t1), (T.le_val(D1, (D0 + w : U32), t), Unit{}))), {==}) : Le_o(T.val(o), Nat.add(T.val(p), T.val((D0 + w : U32))))}, (T.add_most(D0, w, t0, tw), (T.add_least(p, s, tp, ts), Unit{}))), {==}) : Le_o(Nat.add(T.val(o), T.val(s)), Nat.add(Nat.add(T.val(D0), T.val(w)), T.val((p + s : U32))))}, (hr, (T.le_val((w + 32 : U32), s, hw), Unit{}))), {==}) : Le_o(Nat.add(T.val(o), T.val((w + 32 : U32))), Nat.add(Nat.add(Nat.add(T.val(D0), T.val(w)), T.val(r)), 32n))}, (add_k_o(w, 32, 32n, tw, k6_o(), k7_o()), (T.add_least(r, D0, tr, t0), Unit{}))), {==}))
+
+# The lead item: within D1 of the end before its move, within D0 after it.
+def lead_gen_o(+p: U32, +s: U32, +w: U32, +D1: U32, +D0: U32,
+  +tp: T.Below(p, M.one()), +ys: T.Under(s, 536870912), +cap: M.Yes(T.capped((M.one() + s : U32), 1073741824)),
+  +tw: M.No(T.tall32(w)), +t1: M.No(T.tall32(D1)), +t0: M.No(T.tall32(D0)), +hw: T.Below((w + 32 : U32), s),
+  +h: T.Below(M.one(), (p + D1 : U32)), +t: T.Below(D1, (D0 + w : U32))) ->
+    T.Below(M.one(), (M.lead(p, s, M.one()) + D0 : U32)):
+  +r = {M.rounded((p + s : U32)) : U32}
+  +ts = {T.small(s, 536870912, T.lt_le(s, 536870912, ys), k2_o()) : M.No(T.tall32(s))}
+  +hr = {round_lo_o(p, s, s, tp, below_refl_o(s), ys, cap) : Le_o(T.val((p + s : U32)), Nat.add(T.val(M.rounded((p + s : U32))), 32n))}
+  +tr = {round_nt_o(p, s, s, tp, below_refl_o(s), ys, cap) : M.No(T.tall32(M.rounded((p + s : U32))))}
+  +same = {self_add_o(M.one(), D0, k1_o(), t0) : T.Below(M.one(), (M.one() + D0 : U32))}
+  +core = {lead_core_o(M.one(), p, s, w, D1, D0, r, T.small(p, M.one(), tp, k1_o()), ts, tw, t1, t0, tr, hr, hw, h, t) : T.Below(M.one(), (r + D0 : U32))}
+  +low = {pos_pick_o(U32.is_lt(M.one(), r), M.one(), M.one(), r, D0, same, core) : T.Below(M.one(), (M.lower(r, M.one()) + D0 : U32))}
+  pos_pick_o(U32.is_lt(M.one(), M.lower(r, M.one())), M.one(), M.one(), M.lower(r, M.one()), D0, same, low)
+
+# max(a - b, 0) loses 32 at worst and stays on the belt.
+def above_if_o(c: Bool, +a: U32, +b: U32, +z: U32, +ta: T.Below(a, M.one()), +hz: T.Below(z, M.one()), +e: {U32.is_lt(b, a) == c : Bool}) ->
+    M.Both(Le_o(T.val(a), Nat.add(Nat.add(T.val(M.pick(c, M.rounded((a - b : U32)), z)), T.val(b)), 32n)),
+      T.Below(M.pick(c, M.rounded((a - b : U32)), z), M.one())):
+  match c:
+    case True{}:
+      +hb = {T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}], [T.val(b), T.val(a)], (T.lt_val(b, a, e), Unit{}), {==}) : Le_o(T.val(b), T.val(a))}
+      +in = {T.below_trans((a - b : U32), a, M.one(), T.val_le((a - b : U32), a,
+          T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{1n}}], [T.val((a - b : U32)), T.val(a), T.val(b)], (T.sub_val(a, b, hb), Unit{}), {==})), ta) : T.Below((a - b : U32), M.one())}
+      +top = {T.lt_of((a - b : U32), M.one(), 1073741824, in, k8_o()) : T.Under((a - b : U32), 1073741824)}
+      (T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{32n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.V{2n}}}, T.Claim{T.V{3n}, T.Plus{T.V{1n}, T.K{32n}}}], [T.val(a), T.val(M.rounded((a - b : U32))), T.val(b), T.val((a - b : U32))], (T.sub_keeps(a, b), (T.round_loses((a - b : U32), top), Unit{})), {==}),
+        T.rounded_under((a - b : U32), M.one(), M.one(), in, top, k9_o()))
+    case False{}:
+      (T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{32n}}}, [T.Claim{T.V{0n}, T.V{2n}}], [T.val(a), T.val(z), T.val(b)], (T.nlt_val(b, a, e), Unit{}), {==}), hz)
+
+def above_val_o(+a: U32, +b: U32, +ta: T.Below(a, M.one())) ->
+    M.Both(Le_o(T.val(a), Nat.add(Nat.add(T.val(M.above(a, b)), T.val(b)), 32n)), T.Below(M.above(a, b), M.one())):
+  above_if_o(U32.is_lt(b, a), a, b, 0, ta, k10_o(), {==})
+
+def above_lo_o(+a: U32, +b: U32, +ta: T.Below(a, M.one())) -> Le_o(T.val(a), Nat.add(Nat.add(T.val(M.above(a, b)), T.val(b)), 32n)):
+  T.first(Le_o(T.val(a), Nat.add(Nat.add(T.val(M.above(a, b)), T.val(b)), 32n)), T.Below(M.above(a, b), M.one()), above_val_o(a, b, ta))
+
+def above_in_o(+a: U32, +b: U32, +ta: T.Below(a, M.one())) -> T.Below(M.above(a, b), M.one()):
+  T.second(Le_o(T.val(a), Nat.add(Nat.add(T.val(M.above(a, b)), T.val(b)), 32n)), T.Below(M.above(a, b), M.one()), above_val_o(a, b, ta))
+
+# M.follow with the gap as an argument.
+def follow_g_o(+q: U32, ahead: U32, g: U32, s: U32, limit: U32) -> U32:
+  M.within(M.lower(M.rounded((q + M.lower(M.above(M.above(ahead, g), q), s) : U32)), limit))
+
+# A follower held up by the item ahead ends within Dp + g96 of the end.
+def jam_core_o(+o: U32, +q: U32, +ahead: U32, +g: U32, +g96: U32, +Dp: U32, +D: U32, +A2: U32, +r: U32,
+  +tq: M.No(T.tall32(q)), +ta: M.No(T.tall32(ahead)), +tA: M.No(T.tall32(A2)), +tr: M.No(T.tall32(r)), +tg: M.No(T.tall32(g)), +tg96: M.No(T.tall32(g96)), +tDp: M.No(T.tall32(Dp)), +tD: M.No(T.tall32(D)),
+  +hg: T.Below((g + 96 : U32), g96), +hp: T.Below(o, (ahead + Dp : U32)), +t2: T.Below((Dp + g96 : U32), D),
+  +f: Le_o(T.val(ahead), Nat.add(Nat.add(Nat.add(T.val(A2), T.val(q)), T.val(g)), 64n)),
+  +hr: Le_o(T.val((q + A2 : U32)), Nat.add(T.val(r), 32n))) -> T.Below(o, (r + D : U32)):
+  T.val_le(o, (r + D : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Plus{T.V{2n}, T.V{3n}}}, T.Claim{T.Plus{T.V{2n}, T.V{3n}}, T.V{1n}}], [T.val(o), T.val((r + D : U32)), T.val(r), T.val(D)], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.Plus{T.Plus{T.V{4n}, T.V{1n}}, T.V{2n}}, T.K{96n}}}, T.Claim{T.V{5n}, T.V{3n}}, T.Claim{T.Plus{T.V{4n}, T.K{96n}}, T.V{5n}}], [T.val(o), T.val(r), T.val(D), T.val(g96), T.val(g), T.val((g + 96 : U32))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}, T.K{96n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.V{5n}, T.V{2n}}, T.V{3n}}, T.K{96n}}}, T.Claim{T.V{6n}, T.V{4n}}, T.Claim{T.Plus{T.V{5n}, T.V{1n}}, T.V{6n}}], [T.val(o), T.val(g96), T.val(g), T.val(r), T.val(D), T.val(Dp), T.val((Dp + g96 : U32))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}, T.K{96n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{4n}}, T.V{5n}}, T.V{2n}}, T.K{64n}}}, T.Claim{T.Plus{T.V{5n}, T.V{4n}}, T.V{6n}}, T.Claim{T.V{6n}, T.Plus{T.V{3n}, T.K{32n}}}], [T.val(o), T.val(Dp), T.val(g), T.val(r), T.val(A2), T.val(q), T.val((q + A2 : U32))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}, T.V{4n}}, T.K{64n}}}, [T.Claim{T.V{0n}, T.V{5n}}, T.Claim{T.V{5n}, T.Plus{T.V{6n}, T.V{1n}}}, T.Claim{T.V{6n}, T.Plus{T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}, T.K{64n}}}], [T.val(o), T.val(Dp), T.val(A2), T.val(q), T.val(g), T.val((ahead + Dp : U32)), T.val(ahead)], (T.le_val(o, (ahead + Dp : U32), hp), (T.add_most(ahead, Dp, ta, tDp), (f, Unit{}))), {==}) : Le_o(T.val(o), Nat.add(Nat.add(Nat.add(Nat.add(T.val(Dp), T.val(A2)), T.val(q)), T.val(g)), 64n))}, (T.add_least(q, A2, tq, tA), (hr, Unit{}))), {==}) : Le_o(T.val(o), Nat.add(Nat.add(Nat.add(T.val(Dp), T.val(g)), T.val(r)), 96n))}, (T.le_val((Dp + g96 : U32), D, t2), (T.add_least(Dp, g96, tDp, tg96), Unit{}))), {==}) : Le_o(Nat.add(T.val(o), T.val(g96)), Nat.add(Nat.add(Nat.add(T.val(g), T.val(r)), T.val(D)), 96n))}, (T.le_val((g + 96 : U32), g96, hg), (add_k_o(g, 96, 96n, tg, k11_o(), k12_o()), Unit{}))), {==}) : Le_o(T.val(o), Nat.add(T.val(r), T.val(D)))}, (T.add_least(r, D, tr, tD), Unit{})), {==}))
+
+# The step of a follower is the speed s (free) or what is left behind the item ahead, A2.
+def follow_st_o(c: Bool, +q: U32, +ahead: U32, +g: U32, +s: U32, +w: U32, +g96: U32, +Dq: U32, +Dp: U32, +D: U32, +A2: U32,
+  +tq: T.Below(q, M.one()), +ta: T.Below(ahead, M.one()), +ys: T.Under(s, 536870912), +cap: M.Yes(T.capped((M.one() + s : U32), 1073741824)),
+  +tw: M.No(T.tall32(w)), +tg: M.No(T.tall32(g)), +tg96: M.No(T.tall32(g96)), +tDq: M.No(T.tall32(Dq)), +tDp: M.No(T.tall32(Dp)), +tD: M.No(T.tall32(D)),
+  +hw: T.Below((w + 32 : U32), s), +hg: T.Below((g + 96 : U32), g96),
+  +hq: T.Below(M.one(), (q + Dq : U32)), +hp: T.Below(M.one(), (ahead + Dp : U32)),
+  +t1: T.Below(Dq, (D + w : U32)), +t2: T.Below((Dp + g96 : U32), D),
+  +f: Le_o(T.val(ahead), Nat.add(Nat.add(Nat.add(T.val(A2), T.val(q)), T.val(g)), 64n)), +b2: T.Below(A2, M.one()),
+  +e: {U32.is_lt(s, A2) == c : Bool}) ->
+    T.Below(M.one(), (M.rounded((q + M.pick(c, s, A2) : U32)) + D : U32)):
+  match c:
+    case True{}:
+      +hr = {round_lo_o(q, s, s, tq, below_refl_o(s), ys, cap) : Le_o(T.val((q + s : U32)), Nat.add(T.val(M.rounded((q + s : U32))), 32n))}
+      +tr = {round_nt_o(q, s, s, tq, below_refl_o(s), ys, cap) : M.No(T.tall32(M.rounded((q + s : U32))))}
+      lead_core_o(M.one(), q, s, w, Dq, D, M.rounded((q + s : U32)), T.small(q, M.one(), tq, k1_o()), T.small(s, 536870912, T.lt_le(s, 536870912, ys), k2_o()), tw, tDq, tD, tr, hr, hw, hq, t1)
+    case False{}:
+      +xs = {nlt_below_o(s, A2, e) : T.Below(A2, s)}
+      +hr = {round_lo_o(q, A2, s, tq, xs, ys, cap) : Le_o(T.val((q + A2 : U32)), Nat.add(T.val(M.rounded((q + A2 : U32))), 32n))}
+      +tr = {round_nt_o(q, A2, s, tq, xs, ys, cap) : M.No(T.tall32(M.rounded((q + A2 : U32))))}
+      +r = {M.rounded((q + A2 : U32)) : U32}
+      jam_core_o(M.one(), q, ahead, g, g96, Dp, D, A2, r, T.small(q, M.one(), tq, k1_o()), T.small(ahead, M.one(), ta, k1_o()), T.small(A2, M.one(), b2, k1_o()), tr, tg, tg96, tDp, tD, hg, hp, t2, f, hr)
+
+# A follower: within Dq before its move and behind an item within Dp, within D after it,
+# if D >= Dq - w (free) and D >= Dp + g96 (held up by the item ahead).
+def follow_gen_o(+q: U32, +ahead: U32, +g: U32, +s: U32, +w: U32, +g96: U32, +Dq: U32, +Dp: U32, +D: U32,
+  +tq: T.Below(q, M.one()), +ta: T.Below(ahead, M.one()), +ys: T.Under(s, 536870912), +cap: M.Yes(T.capped((M.one() + s : U32), 1073741824)),
+  +tw: M.No(T.tall32(w)), +tg: M.No(T.tall32(g)), +tg96: M.No(T.tall32(g96)), +tDq: M.No(T.tall32(Dq)), +tDp: M.No(T.tall32(Dp)), +tD: M.No(T.tall32(D)),
+  +hw: T.Below((w + 32 : U32), s), +hg: T.Below((g + 96 : U32), g96),
+  +hq: T.Below(M.one(), (q + Dq : U32)), +hp: T.Below(M.one(), (ahead + Dp : U32)),
+  +t1: T.Below(Dq, (D + w : U32)), +t2: T.Below((Dp + g96 : U32), D)) ->
+    T.Below(M.one(), (follow_g_o(q, ahead, g, s, M.one()) + D : U32)):
+  +A1 = {M.above(ahead, g) : U32}
+  +A2 = {M.above(A1, q) : U32}
+  +f1 = {above_lo_o(ahead, g, ta) : Le_o(T.val(ahead), Nat.add(Nat.add(T.val(A1), T.val(g)), 32n))}
+  +b1 = {above_in_o(ahead, g, ta) : T.Below(A1, M.one())}
+  +f2 = {above_lo_o(A1, q, b1) : Le_o(T.val(A1), Nat.add(Nat.add(T.val(A2), T.val(q)), 32n))}
+  +b2 = {above_in_o(A1, q, b1) : T.Below(A2, M.one())}
+  +f = {T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}, T.K{64n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{4n}, T.V{3n}}, T.K{32n}}}, T.Claim{T.V{4n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.K{32n}}}], [T.val(ahead), T.val(A2), T.val(q), T.val(g), T.val(A1)], (f1, (f2, Unit{})), {==}) :
+    Le_o(T.val(ahead), Nat.add(Nat.add(Nat.add(T.val(A2), T.val(q)), T.val(g)), 64n))}
+  +r = {M.rounded((q + M.lower(A2, s) : U32)) : U32}
+  +same = {self_add_o(M.one(), D, k1_o(), tD) : T.Below(M.one(), (M.one() + D : U32))}
+  +core = {follow_st_o(U32.is_lt(s, A2), q, ahead, g, s, w, g96, Dq, Dp, D, A2, tq, ta, ys, cap, tw, tg, tg96, tDq, tDp, tD, hw, hg, hq, hp, t1, t2, f, b2, {==}) :
+    T.Below(M.one(), (r + D : U32))}
+  +low = {pos_pick_o(U32.is_lt(M.one(), r), M.one(), M.one(), r, D, same, core) : T.Below(M.one(), (M.lower(r, M.one()) + D : U32))}
+  pos_pick_o(U32.is_lt(M.one(), M.lower(r, M.one())), M.one(), M.one(), M.lower(r, M.one()), D, same, low)
+
+
+# ---- Distances by visits: del_o(d) is what d free visits cover at least ----
+
+def dels_o() -> +List<U32>:
+  [18790450, 37580900, 56371350, 75161800, 93952250, 112742700, 131533150, 150323600, 169114050, 187904500, 206694950, 225485400, 244275850, 263066300, 281856750, 300647200, 319437650, 338228100, 357018550, 375809000, 394599450, 413389900, 432180350, 450970800, 469761250, 488551700, 507342150, 526132600, 544923050, 563713500, 582503950, 601294400, 620084850, 638875300, 657665750, 676456200, 695246650, 714037100, 732827550, 751618000, 770408450, 789198900, 807989350, 826779800, 845570250, 864360700, 883151150, 901941600, 920732050, 939522500, 958312950, 977103400, 995893850, 1014684300, 1033474750, 1052265200, 1071055650, 1089846100, 1108636550, 1127427000, 1146217450, 1165007900, 1183798350, 1202588800, 1221379250, 1240169700]
+
+def dels12_o() -> +List<U32>:
+  [244275850, 263066300, 281856750, 300647200, 319437650, 338228100, 357018550, 375809000, 394599450, 413389900, 432180350, 450970800, 469761250, 488551700, 507342150, 526132600, 544923050, 563713500, 582503950, 601294400, 620084850, 638875300, 657665750, 676456200, 695246650, 714037100, 732827550, 751618000, 770408450, 789198900, 807989350, 826779800, 845570250, 864360700, 883151150, 901941600, 920732050, 939522500, 958312950, 977103400, 995893850, 1014684300, 1033474750, 1052265200, 1071055650, 1089846100, 1108636550, 1127427000, 1146217450, 1165007900, 1183798350, 1202588800, 1221379250, 1240169700]
+
+def del_o(d: Nat) -> U32:
+  T.lim_at(d, 0, dels_o())
+
+def k20_o() -> T.Below(M.one(), (M.gap() + del_o(18n) : U32)):
+  {==}
+
+def k21_o() -> T.Under((M.gap() + del_o(17n) : U32), M.one()):
+  {==}
+
+
+# Each entry is short, at least the one before and at most 18790450 more.
+def falls_o(xs: +List<U32>, +low: U32) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{+x, rest}:
+      Bool.not(T.tall32(x)) && (U32.is_le(low, x) && (U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x)))
+
+def falls_ok_o() -> M.Yes(falls_o(dels_o(), 0)):
+  {==}
+
+def del_nt_o(d: Nat, +low: U32, xs: +List<U32>, +tl: M.No(T.tall32(low)), +ok: M.Yes(falls_o(xs, low))) -> M.No(T.tall32(T.lim_at(d, low, xs))):
+  match d:
+    case 0n:
+      tl
+    case 1n+p:
+      match xs:
+        case Nil{}:
+          tl
+        case Con{+x, +rest}:
+          del_nt_o(p, x, rest, T.not_no(T.tall32(x), M.left(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x)), ok)),
+            M.right(U32.is_le(x, (low + 18790450 : U32)), falls_o(rest, x), M.right(U32.is_le(low, x), U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x),
+              M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x)), ok))))
+
+def del_up_o(d: Nat, +low: U32, xs: +List<U32>, +tl: M.No(T.tall32(low)), +ok: M.Yes(falls_o(xs, low))) -> T.Below(T.lim_at(d, low, xs), T.lim_at(1n+d, low, xs)):
+  match d:
+    case 0n:
+      match xs:
+        case Nil{}:
+          below_refl_o(low)
+        case Con{+x, +rest}:
+          M.left(U32.is_le(low, x), U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x),
+            M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x)), ok))
+    case 1n+p:
+      match xs:
+        case Nil{}:
+          below_refl_o(low)
+        case Con{+x, +rest}:
+          del_up_o(p, x, rest, T.not_no(T.tall32(x), M.left(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x)), ok)),
+            M.right(U32.is_le(x, (low + 18790450 : U32)), falls_o(rest, x), M.right(U32.is_le(low, x), U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x),
+              M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x)), ok))))
+
+def del_step_o(d: Nat, +low: U32, xs: +List<U32>, +tl: M.No(T.tall32(low)), +ok: M.Yes(falls_o(xs, low))) ->
+    T.Below(T.lim_at(1n+d, low, xs), (T.lim_at(d, low, xs) + 18790450 : U32)):
+  match d:
+    case 0n:
+      match xs:
+        case Nil{}:
+          self_add_o(low, 18790450, tl, k5_o())
+        case Con{+x, +rest}:
+          M.left(U32.is_le(x, (low + 18790450 : U32)), falls_o(rest, x), M.right(U32.is_le(low, x), U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x),
+            M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x)), ok)))
+    case 1n+p:
+      match xs:
+        case Nil{}:
+          self_add_o(low, 18790450, tl, k5_o())
+        case Con{+x, +rest}:
+          del_step_o(p, x, rest, T.not_no(T.tall32(x), M.left(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x)), ok)),
+            M.right(U32.is_le(x, (low + 18790450 : U32)), falls_o(rest, x), M.right(U32.is_le(low, x), U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x),
+              M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x)), ok))))
+
+def del_ge_o(d: Nat, +low: U32, xs: +List<U32>, +ok: M.Yes(falls_o(xs, low))) -> T.Below(low, T.lim_at(d, low, xs)):
+  match d:
+    case 0n:
+      below_refl_o(low)
+    case 1n+(+p):
+      match xs:
+        case Nil{}:
+          below_refl_o(low)
+        case Con{+x, +rest}:
+          T.below_trans(low, x, T.lim_at(p, x, rest),
+            M.left(U32.is_le(low, x), U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x),
+              M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x)), ok)),
+            del_ge_o(p, x, rest, M.right(U32.is_le(x, (low + 18790450 : U32)), falls_o(rest, x), M.right(U32.is_le(low, x), U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x),
+              M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x)), ok)))))
+
+def del_mono_at_o(a: Nat, b: Nat, +low: U32, xs: +List<U32>, +ok: M.Yes(falls_o(xs, low)), h: Le_o(a, b)) ->
+    T.Below(T.lim_at(a, low, xs), T.lim_at(b, low, xs)):
+  match a b:
+    case 0n q:
+      del_ge_o(q, low, xs, ok)
+    case 1n+p 0n:
+      Empty.absurd(T.Below(T.lim_at(1n+p, low, xs), low), M.clash(h))
+    case 1n+p 1n+q:
+      match xs:
+        case Nil{}:
+          below_refl_o(low)
+        case Con{+x, +rest}:
+          del_mono_at_o(p, q, x, rest, M.right(U32.is_le(x, (low + 18790450 : U32)), falls_o(rest, x), M.right(U32.is_le(low, x), U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x),
+            M.right(Bool.not(T.tall32(x)), U32.is_le(low, x) && (U32.is_le(x, (low + 18790450 : U32)) && falls_o(rest, x)), ok))), h)
+
+def del_tall_o(+d: Nat) -> M.No(T.tall32(del_o(d))):
+  del_nt_o(d, 0, dels_o(), k4_o(), falls_ok_o())
+
+def del_mono_o(+a: Nat, +b: Nat, h: Le_o(a, b)) -> T.Below(del_o(a), del_o(b)):
+  del_mono_at_o(a, b, 0, dels_o(), falls_ok_o(), h)
+
+def del_next_o(+d: Nat) -> T.Below(del_o(1n+d), (del_o(d) + 18790450 : U32)):
+  del_step_o(d, 0, dels_o(), k4_o(), falls_ok_o())
+
+# 12 visits cover the gap between two items and three roundings.
+def far_o(xa: +List<U32>, xb: +List<U32>, +la: U32, +lb: U32) -> Bool:
+  match xa xb:
+    case Con{+x, ra} Con{+y, rb}:
+      U32.is_le((la + 214748464 : U32), lb) && far_o(ra, rb, x, y)
+    case _ _:
+      U32.is_le((la + 214748464 : U32), lb)
+
+def far_ok_o() -> M.Yes(far_o(dels_o(), dels12_o(), 0, 225485400)):
+  {==}
+
+def far_at_o(d: Nat, +la: U32, xa: +List<U32>, +lb: U32, xb: +List<U32>, +ok: M.Yes(far_o(xa, xb, la, lb)),
+  +fa: Le_o(d, T.size_of(xa)), +fb: Le_o(d, T.size_of(xb))) -> T.Below((T.lim_at(d, la, xa) + 214748464 : U32), T.lim_at(d, lb, xb)):
+  match d:
+    case 0n:
+      match xa xb:
+        case Con{+x, +ra} Con{+y, +rb}:
+          M.left(U32.is_le((la + 214748464 : U32), lb), far_o(ra, rb, x, y), ok)
+        case Con{x, ra} Nil{}:
+          ok
+        case Nil{} rb:
+          ok
+    case 1n+p:
+      match xa xb:
+        case Con{+x, +ra} Con{+y, +rb}:
+          far_at_o(p, x, ra, y, rb, M.right(U32.is_le((la + 214748464 : U32), lb), far_o(ra, rb, x, y), ok), fa, fb)
+        case Con{x, ra} Nil{}:
+          Empty.absurd(T.Below((T.lim_at(1n+p, la, Con{x, ra}) + 214748464 : U32), lb), M.clash(fb))
+        case Nil{} rb:
+          Empty.absurd(T.Below((la + 214748464 : U32), T.lim_at(1n+p, lb, rb)), M.clash(fa))
+
+def del_far_o(+d: Nat, +fit: Le_o(d, 54n)) -> T.Below((del_o(d) + 214748464 : U32), del_o(12n+d)):
+  far_at_o(d, 0, dels_o(), 225485400, dels12_o(), far_ok_o(), T.lin(T.Claim{T.V{0n}, T.K{66n}}, [T.Claim{T.V{0n}, T.K{54n}}], [d], (fit, Unit{}), {==}), fit)
+
+# ---- A deadline: the item reaches the end within d visits if nothing stops it ----
+
+def pos_o(d: Nat, p: U32) -> Data:
+  T.Below(M.one(), (p + del_o(d) : U32))
+
+def pos_new_o() -> pos_o(29n, 0):
+  {==}
+
+def pos_end_o(+p: U32, +tp: T.Below(p, M.one()), +h: pos_o(0n, p)) -> T.Below(M.one(), p):
+  add_zero_o(M.one(), p, 0, T.small(p, M.one(), tp, k1_o()), k4_o(), k13_o(), h)
+
+def pos_at_o(+p: U32, +tp: T.Below(p, M.one()), +h: T.Below(M.one(), p)) -> pos_o(0n, p):
+  T.below_trans(M.one(), p, (p + 0 : U32), h, self_add_o(p, 0, T.small(p, M.one(), tp, k1_o()), k4_o()))
+
+def pos_mono_o(+d: Nat, +e: Nat, +p: U32, +tp: T.Below(p, M.one()), +le: Le_o(d, e), +h: pos_o(d, p)) -> pos_o(e, p):
+  T.below_trans(M.one(), (p + del_o(d) : U32), (p + del_o(e) : U32), h,
+    add_le_o(p, del_o(d), p, del_o(e), T.small(p, M.one(), tp, k1_o()), del_tall_o(e), below_refl_o(p), del_mono_o(d, e, le)))
+
+def in_belt_o(+x: U32, h: M.AtMost(x)) -> T.Below(x, M.one()):
+  nlt_below_o(M.one(), x, h)
+
+# The lead item moves: one visit less.
+def lead_far_o(+p: U32, +d: Nat, +tp: T.Below(p, M.one()), +h: pos_o(1n+d, p)) -> pos_o(d, M.lead(p, speed_o(), M.one())):
+  lead_gen_o(p, speed_o(), 18790450, del_o(1n+d), del_o(d), tp, k14_o(), k15_o(), k5_o(), del_tall_o(1n+d), del_tall_o(d), k16_o(), h, del_next_o(d))
+
+def pk_o(c: Bool, x: Nat, y: Nat) -> Nat:
+  match c:
+    case True{}:
+      x
+    case False{}:
+      y
+
+def mx_o(+a: Nat, +b: Nat) -> Nat:
+  pk_o(Nat.is_le(a, b), b, a)
+
+def le_mx_l_o.if(c: Bool, +a: Nat, +b: Nat, e: {Nat.is_le(a, b) == c : Bool}) -> Le_o(a, pk_o(c, b, a)):
+  match c:
+    case True{}:
+      e
+    case False{}:
+      A.le_refl(a)
+
+def le_mx_l_o(+a: Nat, +b: Nat) -> Le_o(a, mx_o(a, b)):
+  le_mx_l_o.if(Nat.is_le(a, b), a, b, {==})
+
+def le_mx_r_o.if(c: Bool, +a: Nat, +b: Nat, e: {Nat.is_le(a, b) == c : Bool}) -> Le_o(b, pk_o(c, b, a)):
+  match c:
+    case True{}:
+      A.le_refl(b)
+    case False{}:
+      A.lt_le(b, a, A.lt_of_le_false(a, b, e))
+
+def le_mx_r_o(+a: Nat, +b: Nat) -> Le_o(b, mx_o(a, b)):
+  le_mx_r_o.if(Nat.is_le(a, b), a, b, {==})
+
+def mx_add_le_o.if(c: Bool, -a: Nat, -b: Nat, -k: Nat, -r: Nat, ha: Le_o(Nat.add(a, k), r), hb: Le_o(Nat.add(b, k), r)) -> Le_o(Nat.add(pk_o(c, b, a), k), r):
+  match c:
+    case True{}:
+      hb
+    case False{}:
+      ha
+
+def mx_add_le_o(+a: Nat, +b: Nat, -k: Nat, -r: Nat, ha: Le_o(Nat.add(a, k), r), hb: Le_o(Nat.add(b, k), r)) -> Le_o(Nat.add(mx_o(a, b), k), r):
+  mx_add_le_o.if(Nat.is_le(a, b), a, b, k, r, ha, hb)
+
+# The same for a deadline that was one more a visit ago.
+def mxp_add_le_o(a: Nat, +b: Nat, -k: Nat, -r: Nat, ha: Le_o(Nat.add(a, k), 1n+r), hb: Le_o(Nat.add(b, k), r)) -> Le_o(Nat.add(mx_o(A.pred(a), b), k), r):
+  match a:
+    case 0n:
+      %Equal.sym(Bool, Nat.is_le(0n, b), True{}, A.zero_le(b)) : Le_o(Nat.add(pk_o(_, b, 0n), k), r)
+      hb
+    case 1n+(+p):
+      mx_add_le_o(p, b, k, r, ha, hb)
+
+def free_of_o(dq: Nat, +m: Nat, h: Le_o(A.pred(dq), m)) -> T.Below(del_o(dq), (del_o(m) + 18790450 : U32)):
+  match dq:
+    case 0n:
+      T.below_trans(del_o(0n), del_o(m), (del_o(m) + 18790450 : U32), del_mono_o(0n, m, A.zero_le(m)), self_add_o(del_o(m), 18790450, del_tall_o(m), k5_o()))
+    case 1n+(+k):
+      T.below_trans(del_o(1n+k), (del_o(k) + 18790450 : U32), (del_o(m) + 18790450 : U32), del_next_o(k),
+        T.shift_le(del_o(k), del_o(m), 18790450, del_tall_o(m), k5_o(), del_mono_o(k, m, h)))
+
+# A follower moves: one visit less, or twelve more than the item ahead.
+def follow_far_o(+q: U32, +ahead: U32, +dq: Nat, +dp: Nat, +tq: T.Below(q, M.one()), +ta: T.Below(ahead, M.one()),
+  +hq: pos_o(dq, q), +hp: pos_o(dp, ahead), +fit: Le_o(dp, 54n)) -> pos_o(mx_o(A.pred(dq), 12n+dp), M.follow(q, ahead, speed_o(), M.one())):
+  +m = {mx_o(A.pred(dq), 12n+dp) : Nat}
+  follow_gen_o(q, ahead, M.gap(), speed_o(), 18790450, 214748464, del_o(dq), del_o(dp), del_o(m), tq, ta, k14_o(), k15_o(), k5_o(), k17_o(), k18_o(),
+    del_tall_o(dq), del_tall_o(dp), del_tall_o(m), k16_o(), k19_o(), hq, hp, free_of_o(dq, m, le_mx_l_o(A.pred(dq), 12n+dp)),
+    T.below_trans((del_o(dp) + 214748464 : U32), del_o(12n+dp), del_o(m), del_far_o(dp, fit), del_mono_o(12n+dp, m, le_mx_r_o(A.pred(dq), 12n+dp))))
+
+# An item behind an open entrance is within 18 visits of the end.
+def opened_o(+p: U32, +tp: T.Below(p, M.one()), +h: T.Below(M.gap(), p)) -> pos_o(18n, p):
+  T.below_trans(M.one(), (M.gap() + del_o(18n) : U32), (p + del_o(18n) : U32), k20_o(),
+    T.shift_le(M.gap(), p, del_o(18n), T.small(p, M.one(), tp, k1_o()), del_tall_o(18n), h))
+
+def shut_core_o(+o: U32, +g: U32, +lo: U32, +D: U32, +tlo: M.No(T.tall32(lo)), +tg: M.No(T.tall32(g)), +tD: M.No(T.tall32(D)), +c: M.No(U32.is_le(g, lo)),
+  +h: T.Below(o, (lo + D : U32)), +k: T.Under((g + D : U32), o)) -> Empty:
+  T.false_le(T.lin(T.Claim{T.K{1n}, T.K{0n}}, [T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.V{1n}, T.V{2n}}}, T.Claim{T.Plus{T.V{2n}, T.V{1n}}, T.V{3n}}, T.Claim{T.Plus{T.K{1n}, T.V{3n}}, T.V{0n}}], [T.val(o), T.val(D), T.val(g), T.val((g + D : U32))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.V{3n}}, T.Claim{T.V{3n}, T.Plus{T.V{4n}, T.V{1n}}}, T.Claim{T.Plus{T.K{1n}, T.V{4n}}, T.V{2n}}], [T.val(o), T.val(D), T.val(g), T.val((lo + D : U32)), T.val(lo)], (T.le_val(o, (lo + D : U32), h), (T.add_most(lo, D, tlo, tD), (T.nle_val(g, lo, c), Unit{}))), {==}) : Le_o(Nat.add(T.val(o), 1n), Nat.add(T.val(D), T.val(g)))}, (T.add_least(g, D, tg, tD), (T.lt_val((g + D : U32), o, k), Unit{}))), {==}))
+
+def shut_o.if(c: Bool, +lo: U32, +d: Nat, +tlo: T.Below(lo, M.one()), +shut: M.No(U32.is_le(M.gap(), lo)), +h: pos_o(d, lo),
+  +e: {Nat.is_le(18n, d) == c : Bool}) -> Le_o(18n, d):
+  match c:
+    case True{}:
+      e
+    case False{}:
+      Empty.absurd(Le_o(18n, d), shut_core_o(M.one(), M.gap(), lo, del_o(17n), T.small(lo, M.one(), tlo, k1_o()), k17_o(), del_tall_o(17n), shut,
+        pos_mono_o(d, 17n, lo, tlo, A.succ_le_of_lt(d, 18n, A.lt_of_le_false(18n, d, e)), h), k21_o()))
+
+# An item behind a shut entrance is at least 18 visits from the end.
+def shut_o(+lo: U32, +d: Nat, +tlo: T.Below(lo, M.one()), +shut: M.No(U32.is_le(M.gap(), lo)), +h: pos_o(d, lo)) -> Le_o(18n, d):
+  shut_o.if(Nat.is_le(18n, d), lo, d, tlo, shut, h, {==})
+
+def low_l_o.if(c: Bool, +a: U32, +b: U32, e: {U32.is_lt(b, a) == c : Bool}) -> T.Below(M.pick(c, b, a), a):
+  match c:
+    case True{}:
+      T.lt_le(b, a, e)
+    case False{}:
+      below_refl_o(a)
+
+def low_l_o(+a: U32, +b: U32) -> T.Below(M.lower(a, b), a):
+  low_l_o.if(U32.is_lt(b, a), a, b, {==})
+
+def low_r_o.if(c: Bool, +a: U32, +b: U32, e: {U32.is_lt(b, a) == c : Bool}) -> T.Below(M.pick(c, b, a), b):
+  match c:
+    case True{}:
+      below_refl_o(b)
+    case False{}:
+      nlt_below_o(b, a, e)
+
+def low_r_o(+a: U32, +b: U32) -> T.Below(M.lower(a, b), b):
+  low_r_o.if(U32.is_lt(b, a), a, b, {==})
+
+def pos_low_o(+d: Nat, +a: U32, +b: U32, ha: pos_o(d, a), hb: pos_o(d, b)) -> pos_o(d, M.lower(a, b)):
+  pos_pick_o(U32.is_lt(b, a), M.one(), b, a, del_o(d), hb, ha)
+
+
+
+# ---- Rounding keeps an item past any multiple of 64 it has passed ----
+
+def near_keep(+s: U32, +half: U32, +k: Nat, +c: U32, +even: Bool, +ts: M.No(T.tall32(s)), +th: M.No(T.tall32(half)),
+  +tp: M.No(T.tall32((half - 1 : U32))), +e2: {U32.not(((half + half : U32) - 1 : U32)) == U32{T.high(32n, k)} : U32},
+  +e3: {(c .&. U32{T.high(32n, k)} : U32) == c : U32}, +h: T.Below(c, s)) ->
+    T.Below(c, ((s + M.tie(half, even) : U32) .&. U32.not(((half + half : U32) - 1 : U32)) : U32)):
+  +t = {M.tie(half, even) : U32}
+  %Equal.sym(U32, U32.not(((half + half : U32) - 1 : U32)), U32{T.high(32n, k)}, e2) : T.Below(c, ((s + t : U32) .&. _ : U32))
+  +a = {T.mask_mono_val(k, c, (s + t : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.V{2n}}, T.Claim{T.Plus{T.V{2n}, T.V{3n}}, T.V{1n}}], [T.val(c), T.val((s + t : U32)), T.val(s), T.val(t)], (T.le_val(c, s, h), (T.add_least(s, t, ts, T.tie_short(even, half, tp, th)), Unit{})), {==})) :
+    T.Le(T.val((c .&. U32{T.high(32n, k)} : U32)), T.val(((s + t : U32) .&. U32{T.high(32n, k)} : U32)))}
+  T.val_le(c, ((s + t : U32) .&. U32{T.high(32n, k)} : U32),
+    (%e3 : T.Le(T.val(_), T.val(((s + t : U32) .&. U32{T.high(32n, k)} : U32)))
+      a))
+
+def wide() -> U32:
+  236000000
+
+def wide_over() -> U32:
+  50000000
+
+def wt0() -> M.No(T.tall32(1)):
+  {==}
+
+def wp0() -> M.No(T.tall32((1 - 1 : U32))):
+  {==}
+
+def wm0() -> {U32.not(((1 + 1 : U32) - 1 : U32)) == U32{T.high(32n, 1n)} : U32}:
+  {==}
+
+def wc0() -> {(236000000 .&. U32{T.high(32n, 1n)} : U32) == 236000000 : U32}:
+  {==}
+
+def wn0(+s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.nearest(s, 1)):
+  near_keep(s, 1, 1n, 236000000, U32.is_zero((s .&. (1 + 1 : U32) : U32)), ts, wt0(), wp0(), wm0(), wc0(), h)
+
+def wt1() -> M.No(T.tall32(2)):
+  {==}
+
+def wp1() -> M.No(T.tall32((2 - 1 : U32))):
+  {==}
+
+def wm1() -> {U32.not(((2 + 2 : U32) - 1 : U32)) == U32{T.high(32n, 2n)} : U32}:
+  {==}
+
+def wc1() -> {(236000000 .&. U32{T.high(32n, 2n)} : U32) == 236000000 : U32}:
+  {==}
+
+def wn1(+s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.nearest(s, 2)):
+  near_keep(s, 2, 2n, 236000000, U32.is_zero((s .&. (2 + 2 : U32) : U32)), ts, wt1(), wp1(), wm1(), wc1(), h)
+
+def wt2() -> M.No(T.tall32(4)):
+  {==}
+
+def wp2() -> M.No(T.tall32((4 - 1 : U32))):
+  {==}
+
+def wm2() -> {U32.not(((4 + 4 : U32) - 1 : U32)) == U32{T.high(32n, 3n)} : U32}:
+  {==}
+
+def wc2() -> {(236000000 .&. U32{T.high(32n, 3n)} : U32) == 236000000 : U32}:
+  {==}
+
+def wn2(+s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.nearest(s, 4)):
+  near_keep(s, 4, 3n, 236000000, U32.is_zero((s .&. (4 + 4 : U32) : U32)), ts, wt2(), wp2(), wm2(), wc2(), h)
+
+def wt3() -> M.No(T.tall32(8)):
+  {==}
+
+def wp3() -> M.No(T.tall32((8 - 1 : U32))):
+  {==}
+
+def wm3() -> {U32.not(((8 + 8 : U32) - 1 : U32)) == U32{T.high(32n, 4n)} : U32}:
+  {==}
+
+def wc3() -> {(236000000 .&. U32{T.high(32n, 4n)} : U32) == 236000000 : U32}:
+  {==}
+
+def wn3(+s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.nearest(s, 8)):
+  near_keep(s, 8, 4n, 236000000, U32.is_zero((s .&. (8 + 8 : U32) : U32)), ts, wt3(), wp3(), wm3(), wc3(), h)
+
+def wt4() -> M.No(T.tall32(16)):
+  {==}
+
+def wp4() -> M.No(T.tall32((16 - 1 : U32))):
+  {==}
+
+def wm4() -> {U32.not(((16 + 16 : U32) - 1 : U32)) == U32{T.high(32n, 5n)} : U32}:
+  {==}
+
+def wc4() -> {(236000000 .&. U32{T.high(32n, 5n)} : U32) == 236000000 : U32}:
+  {==}
+
+def wn4(+s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.nearest(s, 16)):
+  near_keep(s, 16, 5n, 236000000, U32.is_zero((s .&. (16 + 16 : U32) : U32)), ts, wt4(), wp4(), wm4(), wc4(), h)
+
+def wt5() -> M.No(T.tall32(32)):
+  {==}
+
+def wp5() -> M.No(T.tall32((32 - 1 : U32))):
+  {==}
+
+def wm5() -> {U32.not(((32 + 32 : U32) - 1 : U32)) == U32{T.high(32n, 6n)} : U32}:
+  {==}
+
+def wc5() -> {(236000000 .&. U32{T.high(32n, 6n)} : U32) == 236000000 : U32}:
+  {==}
+
+def wn5(+s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.nearest(s, 32)):
+  near_keep(s, 32, 6n, 236000000, U32.is_zero((s .&. (32 + 32 : U32) : U32)), ts, wt5(), wp5(), wm5(), wc5(), h)
+
+def wt6() -> M.No(T.tall32(64)):
+  {==}
+
+def wp6() -> M.No(T.tall32((64 - 1 : U32))):
+  {==}
+
+def wm6() -> {U32.not(((64 + 64 : U32) - 1 : U32)) == U32{T.high(32n, 7n)} : U32}:
+  {==}
+
+def wc6() -> {(236000000 .&. U32{T.high(32n, 7n)} : U32) == 236000000 : U32}:
+  {==}
+
+def wn6(+s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.nearest(s, 64)):
+  near_keep(s, 64, 7n, 236000000, U32.is_zero((s .&. (64 + 64 : U32) : U32)), ts, wt6(), wp6(), wm6(), wc6(), h)
+
+def wt7() -> M.No(T.tall32(128)):
+  {==}
+
+def wp7() -> M.No(T.tall32((128 - 1 : U32))):
+  {==}
+
+def wm7() -> {U32.not(((128 + 128 : U32) - 1 : U32)) == U32{T.high(32n, 8n)} : U32}:
+  {==}
+
+def wc7() -> {(236000000 .&. U32{T.high(32n, 8n)} : U32) == 236000000 : U32}:
+  {==}
+
+def wn7(+s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.nearest(s, 128)):
+  near_keep(s, 128, 8n, 236000000, U32.is_zero((s .&. (128 + 128 : U32) : U32)), ts, wt7(), wp7(), wm7(), wc7(), h)
+
+def wg7(b: Bool, +s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.rounded.go(0n, s, 128, b)):
+  wn7(s, ts, h)
+
+def wg6(b: Bool, +s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.rounded.go(1n, s, 64, b)):
+  match b:
+    case True{}:
+      wn6(s, ts, h)
+    case False{}:
+      wg7(U32.is_lt(s, (64 * 67108864 : U32)), s, ts, h)
+
+def wg5(b: Bool, +s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.rounded.go(2n, s, 32, b)):
+  match b:
+    case True{}:
+      wn5(s, ts, h)
+    case False{}:
+      wg6(U32.is_lt(s, (32 * 67108864 : U32)), s, ts, h)
+
+def wg4(b: Bool, +s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.rounded.go(3n, s, 16, b)):
+  match b:
+    case True{}:
+      wn4(s, ts, h)
+    case False{}:
+      wg5(U32.is_lt(s, (16 * 67108864 : U32)), s, ts, h)
+
+def wg3(b: Bool, +s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.rounded.go(4n, s, 8, b)):
+  match b:
+    case True{}:
+      wn3(s, ts, h)
+    case False{}:
+      wg4(U32.is_lt(s, (8 * 67108864 : U32)), s, ts, h)
+
+def wg2(b: Bool, +s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.rounded.go(5n, s, 4, b)):
+  match b:
+    case True{}:
+      wn2(s, ts, h)
+    case False{}:
+      wg3(U32.is_lt(s, (4 * 67108864 : U32)), s, ts, h)
+
+def wg1(b: Bool, +s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.rounded.go(6n, s, 2, b)):
+  match b:
+    case True{}:
+      wn1(s, ts, h)
+    case False{}:
+      wg2(U32.is_lt(s, (2 * 67108864 : U32)), s, ts, h)
+
+def wg0(b: Bool, +s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(236000000, s)) -> T.Below(236000000, M.rounded.go(7n, s, 1, b)):
+  match b:
+    case True{}:
+      wn0(s, ts, h)
+    case False{}:
+      wg1(U32.is_lt(s, (1 * 67108864 : U32)), s, ts, h)
+
+def wide_if(b: Bool, +s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(wide(), s)) -> T.Below(wide(), M.rounded.if(s, b)):
+  match b:
+    case True{}:
+      h
+    case False{}:
+      wg0(U32.is_lt(s, 33554432), s, ts, h)
+
+def wide_round(+s: U32, +ts: M.No(T.tall32(s)), +h: T.Below(wide(), s)) -> T.Below(wide(), M.rounded(s)):
+  wide_if(U32.is_lt(s, 16777216), s, ts, h)
+
+
+
+# ---- An item well behind an open entrance, and the one ahead of it ----
+
+# p is ahead of q on a supply belt. If q has passed a gap, p is past wide().
+def Sp(p: U32, q: U32) -> Data:
+  Either<&2, &2, T.Below(wide(), p), T.Below(q, wide_over())>
+
+def pick_keep(b: Bool, +o: U32, x: U32, y: U32, hx: T.Below(o, x), hy: T.Below(o, y)) -> T.Below(o, M.pick(b, x, y)):
+  match b:
+    case True{}:
+      hx
+    case False{}:
+      hy
+
+def half_nt() -> M.No(T.tall32(1073741824)):
+  {==}
+
+def one_nt() -> M.No(T.tall32(M.one())):
+  {==}
+
+def wide_one() -> T.Below(wide(), M.one()):
+  {==}
+
+def zero_val() -> T.Le(T.val(0), 0n):
+  {==}
+
+def fast_top() -> T.Under(fast(), 536870912):
+  {==}
+
+def half_v() -> M.No(T.tall32(536870912)):
+  {==}
+
+def sum_short(+q: U32, +x: U32, +v: U32, +tq: T.Below(q, M.one()), +xv: T.Below(x, v), +yv: T.Under(v, 536870912)) -> T.Under((q + x : U32), 1073741824):
+  T.push_top(q, x, tq, T.lt_of(x, v, 536870912, xv, yv))
+
+def wide_sum(+q: U32, +x: U32, +v: U32, +tq: T.Below(q, M.one()), +xv: T.Below(x, v), +yv: T.Under(v, 536870912), +h: T.Below(wide(), q)) ->
+    T.Below(wide(), M.within(M.lower(M.rounded((q + x : U32)), M.one()))):
+  +ts = {T.small(q, M.one(), tq, one_nt()) : M.No(T.tall32(q))}
+  +tx = {T.small(x, 536870912, T.lt_le(x, 536870912, T.lt_of(x, v, 536870912, xv, yv)), half_v()) : M.No(T.tall32(x))}
+  +top = {sum_short(q, x, v, tq, xv, yv) : T.Under((q + x : U32), 1073741824)}
+  +up = {T.below_trans(wide(), q, (q + x : U32), h, T.val_le(q, (q + x : U32), T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{1n}}], [T.val(q), T.val((q + x : U32)), T.val(x)], (T.add_least(q, x, ts, tx), Unit{}), {==}))) : T.Below(wide(), (q + x : U32))}
+  +r = {wide_round((q + x : U32), T.small((q + x : U32), 1073741824, T.lt_le((q + x : U32), 1073741824, top), half_nt()), up) : T.Below(wide(), M.rounded((q + x : U32)))}
+  +l = {pick_keep(U32.is_lt(M.one(), M.rounded((q + x : U32))), wide(), M.one(), M.rounded((q + x : U32)), wide_one(), r) :
+    T.Below(wide(), M.lower(M.rounded((q + x : U32)), M.one()))}
+  pick_keep(U32.is_lt(M.one(), M.lower(M.rounded((q + x : U32)), M.one())), wide(), M.one(), M.lower(M.rounded((q + x : U32)), M.one()), wide_one(), l)
+
+def wide_lead(+q: U32, +tq: T.Below(q, M.one()), +h: T.Below(wide(), q)) -> T.Below(wide(), M.lead(q, fast(), M.one())):
+  wide_sum(q, fast(), fast(), tq, below_refl_f(fast()), fast_top(), h)
+
+def wide_follow(+q: U32, +p: U32, +tq: T.Below(q, M.one()), +h: T.Below(wide(), q)) -> T.Below(wide(), M.follow(q, p, fast(), M.one())):
+  wide_sum(q, M.lower(M.above(M.above(p, M.gap()), q), fast()), fast(), tq, low_r_f(M.above(M.above(p, M.gap()), q), fast()), fast_top(), h)
+
+# What is left of wide() behind a gap.
+def rest_z() -> U32:
+  21251632
+
+def z_nt() -> M.No(T.tall32(rest_z())):
+  {==}
+
+def gap_nt() -> M.No(T.tall32(M.gap())):
+  {==}
+
+def over_nt() -> M.No(T.tall32(wide_over())):
+  {==}
+
+def z_gap() -> T.Below(wide(), (rest_z() + M.gap() : U32)):
+  {==}
+
+def z_cap() -> M.Yes(T.capped(rest_z(), rest_z())):
+  {==}
+
+def z_top() -> T.Under(rest_z(), 1073741824):
+  {==}
+
+def z_two() -> M.Yes(T.capped((rest_z() + rest_z() : U32), wide_over())):
+  {==}
+
+def z_both() -> T.Under((rest_z() + rest_z() : U32), 1073741824):
+  {==}
+
+def over_cap() -> M.Yes(T.capped(wide_over(), wide_over())):
+  {==}
+
+def over_top() -> T.Under(wide_over(), 1073741824):
+  {==}
+
+def z_low() -> T.Below(0, rest_z()):
+  {==}
+
+def zero_nt() -> M.No(T.tall32(0)):
+  {==}
+
+def ahead_if(b: Bool, +p: U32, +g: U32, +w: U32, +z: U32, +tz: M.No(T.tall32(z)), +tg: M.No(T.tall32(g)), +zg: T.Below(w, (z + g : U32)), +cap: M.Yes(T.capped(z, z)), +top: T.Under(z, 1073741824), +zl: T.Below(0, z), +e: {U32.is_lt(g, p) == b : Bool}, +h: T.Below(p, w)) -> T.Below(M.pick(b, M.rounded((p - g : U32)), 0), z):
+  match b:
+    case True{}:
+      +hg = {T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}], [T.val(g), T.val(p)], (T.lt_val(g, p, e), Unit{}), {==}) : T.Le(T.val(g), T.val(p))}
+      +in = {T.val_le((p - g : U32), z, T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{3n}}, T.Claim{T.V{3n}, T.Plus{T.V{1n}, T.V{2n}}}], [T.val((p - g : U32)), T.val(z), T.val(g), T.val((z + g : U32))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{3n}}, T.Claim{T.V{3n}, T.V{4n}}, T.Claim{T.V{4n}, T.V{2n}}], [T.val((p - g : U32)), T.val(g), T.val((z + g : U32)), T.val(p), T.val(w)], (T.sub_val(p, g, hg), (T.le_val(p, w, h), (T.le_val(w, (z + g : U32), zg), Unit{}))), {==}) : T.Le(Nat.add(T.val((p - g : U32)), T.val(g)), T.val((z + g : U32)))}, (T.add_most(z, g, tz, tg), Unit{})), {==})) : T.Below((p - g : U32), z)}
+      T.rounded_under((p - g : U32), z, z, in, T.lt_of((p - g : U32), z, 1073741824, in, top), cap)
+    case False{}:
+      zl
+
+# a - q for an a that is at most z.
+def behind_if(b: Bool, +a: U32, +q: U32, +v: U32, +z: U32, +o: U32, +n: U32, +tz: M.No(T.tall32(z)), +to: M.No(T.tall32(o)), +tn: M.No(T.tall32(n)), +zn: T.Le(T.val(n), 0n),
+  +cap: M.Yes(T.capped(z, z)), +top: T.Under(z, 1073741824), +two: M.Yes(T.capped((z + z : U32), o)), +both: T.Under((z + z : U32), 1073741824),
+  +ocap: M.Yes(T.capped(o, o)), +otop: T.Under(o, 1073741824), +e: {U32.is_lt(q, a) == b : Bool}, +ha: T.Below(a, z), +hq: T.Below(q, o)) ->
+    T.Below(M.rounded((q + M.lower(M.pick(b, M.rounded((a - q : U32)), n), v) : U32)), o):
+  match b:
+    case True{}:
+      +hg = {T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}], [T.val(q), T.val(a)], (T.lt_val(q, a, e), Unit{}), {==}) : T.Le(T.val(q), T.val(a))}
+      +qz = {T.below_trans(q, a, z, T.val_le(q, a, hg), ha) : T.Below(q, z)}
+      +in = {T.below_trans((a - q : U32), a, z, T.val_le((a - q : U32), a, T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{1n}}], [T.val((a - q : U32)), T.val(a), T.val(q)], (T.sub_val(a, q, hg), Unit{}), {==})), ha) : T.Below((a - q : U32), z)}
+      +x = {M.lower(M.rounded((a - q : U32)), v) : U32}
+      +xz = {T.below_trans(x, M.rounded((a - q : U32)), z, low_l_f(M.rounded((a - q : U32)), v),
+          T.rounded_under((a - q : U32), z, z, in, T.lt_of((a - q : U32), z, 1073741824, in, top), cap)) : T.Below(x, z)}
+      +s = {add_le_f(q, x, z, z, tz, tz, qz, xz) : T.Below((q + x : U32), (z + z : U32))}
+      T.rounded_under((q + x : U32), (z + z : U32), o, s, T.lt_of((q + x : U32), (z + z : U32), 1073741824, s, both), two)
+    case False{}:
+      +x = {M.lower(n, v) : U32}
+      +s = {T.val_le((q + x : U32), o, T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.V{2n}}, T.Claim{T.V{2n}, T.V{1n}}], [T.val((q + x : U32)), T.val(o), T.val(q)], ({T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Claim{T.V{2n}, T.V{3n}}, T.Claim{T.V{3n}, T.K{0n}}], [T.val((q + x : U32)), T.val(q), T.val(x), T.val(n)], (T.add_most(q, x, T.small(q, o, hq, to), T.small(x, n, low_l_f(n, v), tn)), (T.le_val(x, n, low_l_f(n, v)), (zn, Unit{}))), {==}) : T.Le(T.val((q + x : U32)), T.val(q))}, (T.le_val(q, o, hq), Unit{})), {==})) : T.Below((q + x : U32), o)}
+      T.rounded_under((q + x : U32), o, o, s, T.lt_of((q + x : U32), o, 1073741824, s, otop), ocap)
+
+def below_no(+w: U32, +p: U32, +hp: M.No(U32.is_le(w, p))) -> T.Le(T.val(p), T.val(w)):
+  T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.K{1n}, T.V{0n}}, T.V{1n}}], [T.val(p), T.val(w)], (T.nle_val(w, p, hp), Unit{}), {==})
+
+def low_follow(+q: U32, +p: U32, +hp: M.No(U32.is_le(wide(), p)), +hq: T.Below(q, wide_over())) -> T.Below(M.follow(q, p, fast(), M.one()), wide_over()):
+  +a = {M.above(p, M.gap()) : U32}
+  +pw = {T.val_le(p, wide(), below_no(wide(), p, hp)) : T.Below(p, wide())}
+  +ha = {ahead_if(U32.is_lt(M.gap(), p), p, M.gap(), wide(), rest_z(), z_nt(), gap_nt(), z_gap(), z_cap(), z_top(), z_low(), {==}, pw) : T.Below(a, rest_z())}
+  +r = {M.rounded((q + M.lower(M.above(a, q), fast()) : U32)) : U32}
+  +hr = {behind_if(U32.is_lt(q, a), a, q, fast(), rest_z(), wide_over(), 0, z_nt(), over_nt(), zero_nt(), zero_val(), z_cap(), z_top(), z_two(), z_both(), over_cap(), over_top(), {==}, ha, hq) : T.Below(r, wide_over())}
+  T.below_trans(M.within(M.lower(r, M.one())), M.lower(r, M.one()), wide_over(), low_l_f(M.lower(r, M.one()), M.one()),
+    T.below_trans(M.lower(r, M.one()), r, wide_over(), low_l_f(r, M.one()), hr))
+
+# Only the item ahead moves.
+def sp_up(-p: U32, -p1: U32, -q: U32, s: Sp(p, q), keep: T.Below(wide(), p) -> T.Below(wide(), p1)) -> Sp(p1, q):
+  match s:
+    case Inl{h}:
+      Inl{keep(h)}
+    case Inr{h}:
+      Inr{h}
+
+def sp_on.if(b: Bool, +p: U32, +p1: U32, +q: U32, +e: {U32.is_le(wide(), p1) == b : Bool}, s: Sp(p, q), keep: T.Below(wide(), p) -> T.Below(wide(), p1)) ->
+    Sp(p1, M.follow(q, p1, fast(), M.one())):
+  match b:
+    case True{}:
+      Inl{e}
+    case False{}:
+      match s:
+        case Inl{h}:
+          Empty.absurd(Sp(p1, M.follow(q, p1, fast(), M.one())), M.clash(Equal.trans(Bool, False{}, U32.is_le(wide(), p1), True{}, Equal.sym(Bool, U32.is_le(wide(), p1), False{}, e), keep(h))))
+        case Inr{+h}:
+          Inr{low_follow(q, p1, e, h)}
+
+def sp_on(+p: U32, +p1: U32, +q: U32, s: Sp(p, q), keep: T.Below(wide(), p) -> T.Below(wide(), p1)) -> Sp(p1, M.follow(q, p1, fast(), M.one())):
+  sp_on.if(U32.is_le(wide(), p1), p, p1, q, {==}, s, keep)
+
+
+
+# ---- The visit of a belt ----
+
+def size(b: Pos) -> Nat:
+  match b:
+    case P0{}:
+      0n
+    case P1{p}:
+      1n
+    case P2{p, q}:
+      2n
+    case P3{p, q, r}:
+      3n
+
+def Same(+a: Nat, +b: Nat) -> Data:
+  M.Both(T.Le(a, b), T.Le(b, a))
+
+def same_l(+a: Nat, +b: Nat, h: Same(a, b)) -> T.Le(a, b):
+  (x, y) = h
+  x
+
+def same_r(+a: Nat, +b: Nat, h: Same(a, b)) -> T.Le(b, a):
+  (x, y) = h
+  y
+
+# d: an item on the belt has at most d visits to the end.
+def At_f(d: Nat, +p: U32) -> Data:
+  M.Both(T.Below(p, M.one()), pos_f(d, p))
+
+def at_in_f(-d: Nat, +p: U32, h: At_f(d, p)) -> T.Below(p, M.one()):
+  (a, b) = h
+  a
+
+def at_pos_f(-d: Nat, +p: U32, h: At_f(d, p)) -> pos_f(d, p):
+  (a, b) = h
+  b
+
+def at_up_f(+d: Nat, +e: Nat, +p: U32, +le: T.Le(d, e), +h: At_f(d, p)) -> At_f(e, p):
+  (at_in_f(d, p, h), pos_mono_f(d, e, p, at_in_f(d, p, h), le, at_pos_f(d, p, h)))
+
+def zero_low_f(+p: U32) -> T.Below(0, p):
+  T.val_le(0, p, A.le_trans(T.val(0), 0n, T.val(p), k13_f(), A.zero_le(T.val(p))))
+
+# From anywhere on the belt it is 13 at most.
+def at_any_f(+d: Nat, +p: U32, +tp: T.Below(p, M.one()), +le: T.Le(13n, d)) -> At_f(d, p):
+  (tp, pos_mono_f(13n, d, p, tp, le, T.below_trans(M.one(), (0 + del_f(13n) : U32), (p + del_f(13n) : U32), pos_new_f(),
+    T.shift_le(0, p, del_f(13n), T.small(p, M.one(), tp, k1_f()), del_tall_f(13n), zero_low_f(p)))))
+
+def at_new_f(+d: Nat, +le: T.Le(13n, d)) -> At_f(d, 0):
+  at_any_f(d, 0, k10_f(), le)
+
+def at_lead_f(+p: U32, +d: Nat, +h: At_f(1n+d, p)) -> At_f(d, M.lead(p, fast(), M.one())):
+  (in_belt_f(M.lead(p, fast(), M.one()), M.lead_ok(p, fast(), M.one())), lead_far_f(p, d, at_in_f(1n+d, p, h), at_pos_f(1n+d, p, h)))
+
+def at_lead0_f(+p: U32, +h: At_f(0n, p)) -> At_f(0n, M.lead(p, fast(), M.one())):
+  at_lead_f(p, 0n, at_up_f(0n, 1n, p, {==}, h))
+
+def same_pk_f(c: Bool, +a: Nat) -> T.Le(pk_f(c, a, a), a):
+  match c:
+    case True{}:
+      A.le_refl(a)
+    case False{}:
+      A.le_refl(a)
+
+def at_follow_f.if(b: Bool, +q: U32, +p: U32, +d: Nat, +e: {Nat.is_le(d, 25n) == b : Bool}, +hq: At_f(6n+d, q), +hp: At_f(d, p)) ->
+    At_f(5n+d, M.follow(q, p, fast(), M.one())):
+  match b:
+    case True{}:
+      +to = {in_belt_f(M.follow(q, p, fast(), M.one()), M.follow_ok(q, p, fast(), M.one())) : T.Below(M.follow(q, p, fast(), M.one()), M.one())}
+      (to, pos_mono_f(mx_f(5n+d, 5n+d), 5n+d, M.follow(q, p, fast(), M.one()), to, same_pk_f(Nat.is_le(5n+d, 5n+d), 5n+d),
+        follow_far_f(q, p, 6n+d, d, at_in_f(6n+d, q, hq), at_in_f(d, p, hp), at_pos_f(6n+d, q, hq), at_pos_f(d, p, hp), e)))
+    case False{}:
+      at_any_f(5n+d, M.follow(q, p, fast(), M.one()), in_belt_f(M.follow(q, p, fast(), M.one()), M.follow_ok(q, p, fast(), M.one())),
+        T.lin(T.Claim{T.K{13n}, T.Plus{T.K{5n}, T.V{0n}}}, [T.Claim{T.K{26n}, T.V{0n}}], [d], (A.succ_le_of_lt(25n, d, A.lt_of_le_false(d, 25n, e)), Unit{}), {==}))
+
+# The follower of an item that is d from the end after its own move.
+def at_follow_f(+q: U32, +p: U32, +d: Nat, +hq: At_f(6n+d, q), +hp: At_f(d, p)) -> At_f(5n+d, M.follow(q, p, fast(), M.one())):
+  at_follow_f.if(Nat.is_le(d, 25n), q, p, d, {==}, hq, hp)
+
+def at_low_f(+d: Nat, +a: U32, +b: U32, +ha: At_f(d, a), +hb: At_f(d, b)) -> At_f(d, M.lower(a, b)):
+  (T.below_trans(M.lower(a, b), a, M.one(), low_l_f(a, b), at_in_f(d, a, ha)), pos_low_f(d, a, b, at_pos_f(d, a, ha), at_pos_f(d, b, hb)))
+
+# e: the front item's distance. Each item further back is 5 more.
+def Items_f(+e: Nat, b: Pos) -> Data:
+  match b:
+    case P0{}:
+      Unit
+    case P1{+p}:
+      At_f(e, p)
+    case P2{+p, +q}:
+      M.Both(At_f(e, p), At_f(5n+e, q))
+    case P3{+p, +q, +r}:
+      M.Both(At_f(e, p), M.Both(At_f(5n+e, q), At_f(10n+e, r)))
+
+# The distance of the last item: when it is at the end the belt is empty.
+def len_f(+e: Nat, b: Pos) -> Nat:
+  match b:
+    case P0{}:
+      0n
+    case P1{p}:
+      e
+    case P2{p, q}:
+      5n+e
+    case P3{p, q, r}:
+      10n+e
+
+def not_end_f(+p: U32, +h: At_f(0n, p), +e: M.No(U32.is_le(M.one(), p))) -> Empty:
+  M.clash(Equal.trans(Bool, False{}, U32.is_le(M.one(), p), True{}, Equal.sym(Bool, U32.is_le(M.one(), p), False{}, e),
+    pos_end_f(p, at_in_f(0n, p, h), at_pos_f(0n, p, h))))
+
+# d: an item on the belt has at most d visits to the end.
+def At_o(d: Nat, +p: U32) -> Data:
+  M.Both(T.Below(p, M.one()), pos_o(d, p))
+
+def at_in_o(-d: Nat, +p: U32, h: At_o(d, p)) -> T.Below(p, M.one()):
+  (a, b) = h
+  a
+
+def at_pos_o(-d: Nat, +p: U32, h: At_o(d, p)) -> pos_o(d, p):
+  (a, b) = h
+  b
+
+def at_up_o(+d: Nat, +e: Nat, +p: U32, +le: T.Le(d, e), +h: At_o(d, p)) -> At_o(e, p):
+  (at_in_o(d, p, h), pos_mono_o(d, e, p, at_in_o(d, p, h), le, at_pos_o(d, p, h)))
+
+def zero_low_o(+p: U32) -> T.Below(0, p):
+  T.val_le(0, p, A.le_trans(T.val(0), 0n, T.val(p), k13_o(), A.zero_le(T.val(p))))
+
+# From anywhere on the belt it is 29 at most.
+def at_any_o(+d: Nat, +p: U32, +tp: T.Below(p, M.one()), +le: T.Le(29n, d)) -> At_o(d, p):
+  (tp, pos_mono_o(29n, d, p, tp, le, T.below_trans(M.one(), (0 + del_o(29n) : U32), (p + del_o(29n) : U32), pos_new_o(),
+    T.shift_le(0, p, del_o(29n), T.small(p, M.one(), tp, k1_o()), del_tall_o(29n), zero_low_o(p)))))
+
+def at_new_o(+d: Nat, +le: T.Le(29n, d)) -> At_o(d, 0):
+  at_any_o(d, 0, k10_o(), le)
+
+def at_lead_o(+p: U32, +d: Nat, +h: At_o(1n+d, p)) -> At_o(d, M.lead(p, slow(), M.one())):
+  (in_belt_o(M.lead(p, slow(), M.one()), M.lead_ok(p, slow(), M.one())), lead_far_o(p, d, at_in_o(1n+d, p, h), at_pos_o(1n+d, p, h)))
+
+def at_lead0_o(+p: U32, +h: At_o(0n, p)) -> At_o(0n, M.lead(p, slow(), M.one())):
+  at_lead_o(p, 0n, at_up_o(0n, 1n, p, {==}, h))
+
+def same_pk_o(c: Bool, +a: Nat) -> T.Le(pk_o(c, a, a), a):
+  match c:
+    case True{}:
+      A.le_refl(a)
+    case False{}:
+      A.le_refl(a)
+
+def at_follow_o.if(b: Bool, +q: U32, +p: U32, +d: Nat, +e: {Nat.is_le(d, 54n) == b : Bool}, +hq: At_o(13n+d, q), +hp: At_o(d, p)) ->
+    At_o(12n+d, M.follow(q, p, slow(), M.one())):
+  match b:
+    case True{}:
+      +to = {in_belt_o(M.follow(q, p, slow(), M.one()), M.follow_ok(q, p, slow(), M.one())) : T.Below(M.follow(q, p, slow(), M.one()), M.one())}
+      (to, pos_mono_o(mx_o(12n+d, 12n+d), 12n+d, M.follow(q, p, slow(), M.one()), to, same_pk_o(Nat.is_le(12n+d, 12n+d), 12n+d),
+        follow_far_o(q, p, 13n+d, d, at_in_o(13n+d, q, hq), at_in_o(d, p, hp), at_pos_o(13n+d, q, hq), at_pos_o(d, p, hp), e)))
+    case False{}:
+      at_any_o(12n+d, M.follow(q, p, slow(), M.one()), in_belt_o(M.follow(q, p, slow(), M.one()), M.follow_ok(q, p, slow(), M.one())),
+        T.lin(T.Claim{T.K{29n}, T.Plus{T.K{12n}, T.V{0n}}}, [T.Claim{T.K{55n}, T.V{0n}}], [d], (A.succ_le_of_lt(54n, d, A.lt_of_le_false(d, 54n, e)), Unit{}), {==}))
+
+# The follower of an item that is d from the end after its own move.
+def at_follow_o(+q: U32, +p: U32, +d: Nat, +hq: At_o(13n+d, q), +hp: At_o(d, p)) -> At_o(12n+d, M.follow(q, p, slow(), M.one())):
+  at_follow_o.if(Nat.is_le(d, 54n), q, p, d, {==}, hq, hp)
+
+def at_low_o(+d: Nat, +a: U32, +b: U32, +ha: At_o(d, a), +hb: At_o(d, b)) -> At_o(d, M.lower(a, b)):
+  (T.below_trans(M.lower(a, b), a, M.one(), low_l_o(a, b), at_in_o(d, a, ha)), pos_low_o(d, a, b, at_pos_o(d, a, ha), at_pos_o(d, b, hb)))
+
+# e: the front item's distance. Each item further back is 12 more.
+def Items_o(+e: Nat, b: Pos) -> Data:
+  match b:
+    case P0{}:
+      Unit
+    case P1{+p}:
+      At_o(e, p)
+    case P2{+p, +q}:
+      M.Both(At_o(e, p), At_o(12n+e, q))
+    case P3{+p, +q, +r}:
+      M.Both(At_o(e, p), M.Both(At_o(12n+e, q), At_o(24n+e, r)))
+
+# The distance of the last item: when it is at the end the belt is empty.
+def len_o(+e: Nat, b: Pos) -> Nat:
+  match b:
+    case P0{}:
+      0n
+    case P1{p}:
+      e
+    case P2{p, q}:
+      12n+e
+    case P3{p, q, r}:
+      24n+e
+
+def not_end_o(+p: U32, +h: At_o(0n, p), +e: M.No(U32.is_le(M.one(), p))) -> Empty:
+  M.clash(Equal.trans(Bool, False{}, U32.is_le(M.one(), p), True{}, Equal.sym(Bool, U32.is_le(M.one(), p), False{}, e),
+    pos_end_o(p, at_in_o(0n, p, h), at_pos_o(0n, p, h))))
+
+# ---- A supply belt ----
+
+def stock(k: Sk) -> Nat:
+  match k:
+    case Sk{x, y, f}:
+      Nat.add(x, y)
+
+def Fits(k: Sk) -> Data:
+  match k:
+    case Sk{+x, +y, f}:
+      M.Both(T.Le(x, 10n), T.Le(y, 10n))
+
+def Full(k: Sk) -> Data:
+  match k:
+    case Sk{+x, +y, f}:
+      M.Both(T.Le(10n, x), T.Le(10n, y))
+
+def Took(+k: Sk, m: Maybe<&2, Sk>) -> Data:
+  match m:
+    case None{}:
+      Full(k)
+    case Some{+j}:
+      M.Both(Fits(j), Same(stock(j), 1n+stock(k)))
+
+def took.at(b: Bool, c: Bool, +x: Nat, +y: Nat, f: Bool, +e: {Nat.is_lt(x, 10n) == b : Bool}, +g: {Nat.is_lt(y, 10n) == c : Bool}, +hx: T.Le(x, 10n), +hy: T.Le(y, 10n)) ->
+    Took(Sk{x, y, f}, takes(b, c, Sk{x, y, f})):
+  match b c f:
+    case True{} True{} False{}:
+      ((A.succ_le_of_lt(x, 10n, e), hy), (A.le_refl(1n+Nat.add(x, y)), A.le_refl(1n+Nat.add(x, y))))
+    case True{} True{} True{}:
+      ((hx, A.succ_le_of_lt(y, 10n, g)), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.K{1n}, T.Plus{T.V{0n}, T.V{1n}}}}, [], [x, y], Unit{}, {==}), T.lin(T.Claim{T.Plus{T.K{1n}, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}}, [], [x, y], Unit{}, {==})))
+    case True{} False{} f:
+      ((A.succ_le_of_lt(x, 10n, e), hy), (A.le_refl(1n+Nat.add(x, y)), A.le_refl(1n+Nat.add(x, y))))
+    case False{} True{} f:
+      ((hx, A.succ_le_of_lt(y, 10n, g)), (T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}, T.Plus{T.K{1n}, T.Plus{T.V{0n}, T.V{1n}}}}, [], [x, y], Unit{}, {==}), T.lin(T.Claim{T.Plus{T.K{1n}, T.Plus{T.V{0n}, T.V{1n}}}, T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}}, [], [x, y], Unit{}, {==})))
+    case False{} False{} f:
+      (A.le_of_lt_false(x, 10n, e), A.le_of_lt_false(y, 10n, g))
+
+def took_ok(k: Sk, h: Fits(k)) -> Took(k, through(k)):
+  match k:
+    case Sk{+x, +y, f}:
+      (+hx, +hy) = h
+      took.at(Nat.is_lt(x, 10n), Nat.is_lt(y, 10n), x, y, f, {==}, {==}, hx, hy)
+
+def Space(b: Pos) -> Data:
+  match b:
+    case P0{}:
+      Unit
+    case P1{p}:
+      Unit
+    case P2{+p, +q}:
+      Sp(p, q)
+    case P3{+p, +q, +r}:
+      M.Both(Sp(p, q), Sp(q, r))
+
+# lo is not above the last item. True from a belt's visit to the next feed.
+def Ends(b: Pos, +lo: U32) -> Data:
+  match b:
+    case P0{}:
+      Unit
+    case P1{p}:
+      T.Below(lo, p)
+    case P2{p, q}:
+      T.Below(lo, q)
+    case P3{p, q, r}:
+      T.Below(lo, r)
+
+def Belt_f(+e: Nat, +b: Pos, +lo: U32) -> Data:
+  M.Both(Items_f(e, b), M.Both(At_f(len_f(e, b), lo), Space(b)))
+
+def Some_f(+u: Nat, +b: Pos, +lo: U32) -> Data:
+  Sigma<&2, &2, Nat, +e => M.Both(Belt_f(e, b, lo), M.Both(Ends(b, lo), T.Le(len_f(e, b), u)))>
+
+# After a visit: s items in the smelters and on the belt, the last of them at most u from the end.
+def Done(+s: Nat, +u: Nat, o: Out) -> Data:
+  match o:
+    case Out{+k, +b, +lo}:
+      M.Both(Fits(k), M.Both(Same(Nat.add(stock(k), size(b)), s), Some_f(u, b, lo)))
+
+def Jam(o: Out) -> Data:
+  match o:
+    case Out{+k, b, lo}:
+      Full(k)
+
+def low_one() -> At_f(0n, M.one()):
+  (below_refl_f(M.one()), pos_at_f(M.one(), below_refl_f(M.one()), below_refl_f(M.one())))
+
+def same_on(+a: Nat, +b: Nat, +s: Nat, +h: Same(a, 1n+b), +g: Same(s, 1n+b)) -> Same(a, s):
+  (T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Plus{T.K{1n}, T.V{2n}}}, T.Claim{T.Plus{T.K{1n}, T.V{2n}}, T.V{1n}}], [a, s, b], (same_l(a, 1n+b, h), (same_r(s, 1n+b, g), Unit{})), {==}),
+    T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Plus{T.K{1n}, T.V{2n}}}, T.Claim{T.Plus{T.K{1n}, T.V{2n}}, T.V{1n}}], [s, a, b], (same_l(s, 1n+b, g), (same_r(a, 1n+b, h), Unit{})), {==}))
+
+def add0(+a: Nat, +s: Nat, +h: Same(a, s)) -> Same(Nat.add(a, 0n), s):
+  (T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.V{1n}}, [T.Claim{T.V{0n}, T.V{1n}}], [a, s], (same_l(a, s, h), Unit{}), {==}), T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.K{0n}}}, [T.Claim{T.V{0n}, T.V{1n}}], [s, a], (same_r(a, s, h), Unit{}), {==}))
+
+def shift(+a: Nat, +b: Nat, +n: Nat, +s: Nat, +h: Same(a, 1n+b), +g: Same(Nat.add(b, 1n+n), s)) -> Same(Nat.add(a, n), s):
+  (T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, [T.Claim{T.V{0n}, T.Plus{T.K{1n}, T.V{3n}}}, T.Claim{T.Plus{T.V{3n}, T.Plus{T.K{1n}, T.V{1n}}}, T.V{2n}}], [a, n, s, b], (same_l(a, 1n+b, h), (same_l(Nat.add(b, 1n+n), s, g), Unit{})), {==}),
+    T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.K{1n}, T.V{3n}}, T.V{1n}}, T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.Plus{T.K{1n}, T.V{2n}}}}], [s, a, n, b], (same_r(a, 1n+b, h), (same_r(Nat.add(b, 1n+n), s, g), Unit{})), {==}))
+
+# One item, d from the end after its move.
+def stay1_ok(+k: Sk, +p: U32, +d: Nat, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 1n), s), +hp: At_f(d, p)) -> Done(s, d, Out{k, P1{p}, p}):
+  (fit, (hs, (d, ((hp, (hp, Unit{})), (below_refl_f(p), A.le_refl(d))))))
+
+def gone1_ok(+k: Sk, +j: Sk, +d: Nat, +s: Nat, +hs: Same(Nat.add(stock(k), 1n), s), +t: M.Both(Fits(j), Same(stock(j), 1n+stock(k)))) -> Done(s, d, Out{j, P0{}, M.one()}):
+  (+fj, +hj) = t
+  (fj, (shift(stock(j), stock(k), 0n, s, hj, hs), (0n, ((Unit{}, (low_one(), Unit{})), (Unit{}, A.zero_le(d))))))
+
+def at1_ok(end: Bool, m: Maybe<&2, Sk>, +k: Sk, +p: U32, +d: Nat, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 1n), s), +hp: At_f(d, p), +t: Took(k, m)) ->
+    Done(s, d, at1(end, m, k, p)):
+  match end m:
+    case True{} Some{+j}:
+      gone1_ok(k, j, d, s, hs, t)
+    case True{} None{}:
+      stay1_ok(k, p, d, s, fit, hs, hp)
+    case False{} m:
+      stay1_ok(k, p, d, s, fit, hs, hp)
+
+def mv1_ok(+k: Sk, +p: U32, +d: Nat, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 1n), s), +hp: At_f(d, p)) -> Done(s, d, mv1(k, p)):
+  at1_ok(U32.is_le(M.one(), p), through(k), k, p, d, s, fit, hs, hp, took_ok(k, fit))
+
+def stay2_ok(+k: Sk, +p: U32, +q: U32, +d: Nat, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 2n), s), +hp: At_f(d, p), +hq: At_f(5n+d, q), +hs2: Sp(p, q)) ->
+    Done(s, 5n+d, stay2(k, p, q)):
+  (fit, (hs, (d, (((hp, hq), (at_low_f(5n+d, p, q, at_up_f(d, 5n+d, p, A.le_add_l(5n, d), hp), hq), hs2)), (low_r_f(p, q), A.le_refl(5n+d))))))
+
+def at2_ok(end: Bool, m: Maybe<&2, Sk>, +k: Sk, +p: U32, +q: U32, +d: Nat, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 2n), s), +hp: At_f(d, p), +hq: At_f(6n+d, q), +hs2: Sp(p, q), +t: Took(k, m)) ->
+    Done(s, 5n+d, at2(end, m, k, p, q)):
+  match end m:
+    case True{} Some{+j}:
+      (+fj, +hj) = t
+      mv1_ok(j, M.lead(q, fast(), M.one()), 5n+d, s, fj, shift(stock(j), stock(k), 1n, s, hj, hs), at_lead_f(q, 5n+d, hq))
+    case True{} None{}:
+      stay2_ok(k, p, M.follow(q, p, fast(), M.one()), d, s, fit, hs, hp, at_follow_f(q, p, d, hq, hp), sp_on(p, p, q, hs2, h => h))
+    case False{} m:
+      stay2_ok(k, p, M.follow(q, p, fast(), M.one()), d, s, fit, hs, hp, at_follow_f(q, p, d, hq, hp), sp_on(p, p, q, hs2, h => h))
+
+def mv2_ok(+k: Sk, +p: U32, +q: U32, +d: Nat, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 2n), s), +hp: At_f(d, p), +hq: At_f(6n+d, q), +hs2: Sp(p, q)) ->
+    Done(s, 5n+d, mv2(k, p, q)):
+  at2_ok(U32.is_le(M.one(), p), through(k), k, p, q, d, s, fit, hs, hp, hq, hs2, took_ok(k, fit))
+
+def stay3_ok(+k: Sk, +p: U32, +q: U32, +r: U32, +d: Nat, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 3n), s), +hp: At_f(d, p), +hq: At_f(5n+d, q), +hr: At_f(10n+d, r),
+  +hs2: Sp(p, q), +hs3: Sp(q, r)) -> Done(s, 10n+d, stay3(k, p, q, r)):
+  (fit, (hs, (d, (((hp, (hq, hr)), (at_low_f(10n+d, M.lower(p, q), r, at_low_f(10n+d, p, q, at_up_f(d, 10n+d, p, A.le_add_l(10n, d), hp), at_up_f(5n+d, 10n+d, q, A.le_add_l(5n, 5n+d), hq)), hr), (hs2, hs3))),
+    (low_r_f(M.lower(p, q), r), A.le_refl(10n+d))))))
+
+def jam3_ok(+k: Sk, +p: U32, +q: U32, +r: U32, +d: Nat, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 3n), s), +hp: At_f(d, p), +hq: At_f(6n+d, q), +hr: At_f(11n+d, r),
+  +hs2: Sp(p, q), +hs3: Sp(q, r)) -> Done(s, 10n+d, stay3q(k, p, M.follow(q, p, fast(), M.one()), r)):
+  +q1 = {M.follow(q, p, fast(), M.one()) : U32}
+  +h1 = {at_follow_f(q, p, d, hq, hp) : At_f(5n+d, q1)}
+  stay3_ok(k, p, q1, M.follow(r, q1, fast(), M.one()), d, s, fit, hs, hp, h1, at_follow_f(r, q1, 5n+d, hr, h1), sp_on(p, p, q, hs2, h => h),
+    sp_on(q, q1, r, hs3, h => wide_follow(q, p, at_in_f(6n+d, q, hq), h)))
+
+def at3_ok(end: Bool, m: Maybe<&2, Sk>, +k: Sk, +p: U32, +q: U32, +r: U32, +d: Nat, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 3n), s), +hp: At_f(d, p), +hq: At_f(6n+d, q), +hr: At_f(11n+d, r),
+  +hs2: Sp(p, q), +hs3: Sp(q, r), +t: Took(k, m)) -> Done(s, 10n+d, at3(end, m, k, p, q, r)):
+  match end m:
+    case True{} Some{+j}:
+      (+fj, +hj) = t
+      mv2_ok(j, M.lead(q, fast(), M.one()), r, 5n+d, s, fj, shift(stock(j), stock(k), 2n, s, hj, hs), at_lead_f(q, 5n+d, hq), hr,
+        sp_up(q, M.lead(q, fast(), M.one()), r, hs3, h => wide_lead(q, at_in_f(6n+d, q, hq), h)))
+    case True{} None{}:
+      jam3_ok(k, p, q, r, d, s, fit, hs, hp, hq, hr, hs2, hs3)
+    case False{} m:
+      jam3_ok(k, p, q, r, d, s, fit, hs, hp, hq, hr, hs2, hs3)
+
+def mv3_ok(+k: Sk, +p: U32, +q: U32, +r: U32, +d: Nat, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 3n), s), +hp: At_f(d, p), +hq: At_f(6n+d, q), +hr: At_f(11n+d, r),
+  +hs2: Sp(p, q), +hs3: Sp(q, r)) -> Done(s, 10n+d, mv3(k, p, q, r)):
+  at3_ok(U32.is_le(M.one(), p), through(k), k, p, q, r, d, s, fit, hs, hp, hq, hr, hs2, hs3, took_ok(k, fit))
+
+def up_done(+u: Nat, +v: Nat, +s: Nat, o: Out, +le: T.Le(u, v), h: Done(s, u, o)) -> Done(s, v, o):
+  match o:
+    case Out{+k, +b, +lo}:
+      (a, r1) = h
+      (c, r2) = r1
+      (+e, r3) = r2
+      (x, r4) = r3
+      (y, z) = r4
+      (a, (c, (e, (x, (y, A.le_trans(len_f(e, b), u, v, z, le))))))
+
+# The end of a visit: the last item came one nearer, or both smelters are full.
+def Went(+s: Nat, +t: Nat, +o: Out) -> Data:
+  Either<&2, &2, Done(s, A.pred(t), o), M.Both(Jam(o), Done(s, 10n, o))>
+
+# The front item stood at the end already.
+def top1(end: Bool, m: Maybe<&2, Sk>, +k: Sk, +p: U32, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 1n), s), +hp: At_f(0n, p), +t: Took(k, m)) -> Went(s, 0n, at1(end, m, k, p)):
+  match end m:
+    case True{} Some{+j}:
+      Inl{gone1_ok(k, j, 0n, s, hs, t)}
+    case True{} None{}:
+      Inl{stay1_ok(k, p, 0n, s, fit, hs, hp)}
+    case False{} m:
+      Inl{stay1_ok(k, p, 0n, s, fit, hs, hp)}
+
+def top2(end: Bool, m: Maybe<&2, Sk>, +k: Sk, +p: U32, +q: U32, +s: Nat, +e: {U32.is_le(M.one(), p) == end : Bool}, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 2n), s), +hp: At_f(0n, p), +hq: At_f(5n, q), +hs2: Sp(p, q), +t: Took(k, m)) ->
+    Went(s, 5n, at2(end, m, k, p, q)):
+  match end m:
+    case True{} Some{+j}:
+      (+fj, +hj) = t
+      Inl{mv1_ok(j, M.lead(q, fast(), M.one()), 4n, s, fj, shift(stock(j), stock(k), 1n, s, hj, hs), at_lead_f(q, 4n, hq))}
+    case True{} None{}:
+      Inr{(t, up_done(5n, 10n, s, stay2(k, p, M.follow(q, p, fast(), M.one())), {==}, at2_ok(True{}, None{}, k, p, q, 0n, s, fit, hs, hp, at_up_f(5n, 6n, q, {==}, hq), hs2, t)))}
+    case False{} m:
+      Empty.absurd(Went(s, 5n, at2(False{}, m, k, p, q)), not_end_f(p, hp, e))
+
+def top3(end: Bool, m: Maybe<&2, Sk>, +k: Sk, +p: U32, +q: U32, +r: U32, +s: Nat, +e: {U32.is_le(M.one(), p) == end : Bool}, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 3n), s), +hp: At_f(0n, p), +hq: At_f(5n, q), +hr: At_f(10n, r),
+  +hs2: Sp(p, q), +hs3: Sp(q, r), +t: Took(k, m)) -> Went(s, 10n, at3(end, m, k, p, q, r)):
+  match end m:
+    case True{} Some{+j}:
+      (+fj, +hj) = t
+      Inl{mv2_ok(j, M.lead(q, fast(), M.one()), r, 4n, s, fj, shift(stock(j), stock(k), 2n, s, hj, hs), at_lead_f(q, 4n, hq), hr,
+        sp_up(q, M.lead(q, fast(), M.one()), r, hs3, h => wide_lead(q, at_in_f(5n, q, hq), h)))}
+    case True{} None{}:
+      Inr{(t, at3_ok(True{}, None{}, k, p, q, r, 0n, s, fit, hs, hp, at_up_f(5n, 6n, q, {==}, hq), at_up_f(10n, 11n, r, {==}, hr), hs2, hs3, t))}
+    case False{} m:
+      Empty.absurd(Went(s, 10n, at3(False{}, m, k, p, q, r)), not_end_f(p, hp, e))
+
+def go1_ok(e: Nat, +k: Sk, +p: U32, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 1n), s), +hp: At_f(e, p)) -> Went(s, e, mv1(k, M.lead(p, fast(), M.one()))):
+  match e:
+    case 0n:
+      top1(U32.is_le(M.one(), M.lead(p, fast(), M.one())), through(k), k, M.lead(p, fast(), M.one()), s, fit, hs, at_lead0_f(p, hp), took_ok(k, fit))
+    case 1n+(+d):
+      Inl{mv1_ok(k, M.lead(p, fast(), M.one()), d, s, fit, hs, at_lead_f(p, d, hp))}
+
+def go2_ok(e: Nat, +k: Sk, +p: U32, +q: U32, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 2n), s), +hp: At_f(e, p), +hq: At_f(5n+e, q), +hs2: Sp(p, q)) ->
+    Went(s, 5n+e, mv2(k, M.lead(p, fast(), M.one()), q)):
+  match e:
+    case 0n:
+      top2(U32.is_le(M.one(), M.lead(p, fast(), M.one())), through(k), k, M.lead(p, fast(), M.one()), q, s, {==}, fit, hs, at_lead0_f(p, hp), hq,
+        sp_up(p, M.lead(p, fast(), M.one()), q, hs2, h => wide_lead(p, at_in_f(0n, p, hp), h)), took_ok(k, fit))
+    case 1n+(+d):
+      Inl{mv2_ok(k, M.lead(p, fast(), M.one()), q, d, s, fit, hs, at_lead_f(p, d, hp), hq, sp_up(p, M.lead(p, fast(), M.one()), q, hs2, h => wide_lead(p, at_in_f(1n+d, p, hp), h)))}
+
+def go3_ok(e: Nat, +k: Sk, +p: U32, +q: U32, +r: U32, +s: Nat, +fit: Fits(k), +hs: Same(Nat.add(stock(k), 3n), s), +hp: At_f(e, p), +hq: At_f(5n+e, q), +hr: At_f(10n+e, r), +hs2: Sp(p, q), +hs3: Sp(q, r)) ->
+    Went(s, 10n+e, mv3(k, M.lead(p, fast(), M.one()), q, r)):
+  match e:
+    case 0n:
+      top3(U32.is_le(M.one(), M.lead(p, fast(), M.one())), through(k), k, M.lead(p, fast(), M.one()), q, r, s, {==}, fit, hs, at_lead0_f(p, hp), hq, hr,
+        sp_up(p, M.lead(p, fast(), M.one()), q, hs2, h => wide_lead(p, at_in_f(0n, p, hp), h)), hs3, took_ok(k, fit))
+    case 1n+(+d):
+      Inl{mv3_ok(k, M.lead(p, fast(), M.one()), q, r, d, s, fit, hs, at_lead_f(p, d, hp), hq, hr, sp_up(p, M.lead(p, fast(), M.one()), q, hs2, h => wide_lead(p, at_in_f(1n+d, p, hp), h)), hs3)}
+
+# ---- The outlet belt ----
+
+def Belt_o(+e: Nat, +b: Pos, +lo: U32) -> Data:
+  M.Both(Items_o(e, b), At_o(len_o(e, b), lo))
+
+def Some_o(+u: Nat, +b: Pos, +lo: U32) -> Data:
+  Sigma<&2, &2, Nat, +e => M.Both(Belt_o(e, b, lo), T.Le(len_o(e, b), u))>
+
+# s: silicon on the belt and sold so far in this tick.
+def Sent(+s: Nat, +u: Nat, o: Sold) -> Data:
+  match o:
+    case Sold{+x, +b, +lo}:
+      M.Both(Same(Nat.add(x, size(b)), s), Some_o(u, b, lo))
+
+def low_one_o() -> At_o(0n, M.one()):
+  (below_refl_o(M.one()), pos_at_o(M.one(), below_refl_o(M.one()), below_refl_o(M.one())))
+
+def step_one(+x: Nat, +n: Nat, +s: Nat, +g: Same(Nat.add(x, 1n+n), s)) -> Same(Nat.add(1n+x, n), s):
+  shift(1n+x, x, n, s, (A.le_refl(1n+x), A.le_refl(1n+x)), g)
+
+def o1_ok(end: Bool, +x: Nat, +p: U32, +d: Nat, +s: Nat, +hs: Same(Nat.add(x, 1n), s), +hp: At_o(d, p)) -> Sent(s, d, o1(end, x, p)):
+  match end:
+    case False{}:
+      (hs, (d, ((hp, hp), A.le_refl(d))))
+    case True{}:
+      (step_one(x, 0n, s, hs), (0n, ((Unit{}, low_one_o()), A.zero_le(d))))
+
+def ov1_ok(+x: Nat, +p: U32, +d: Nat, +s: Nat, +hs: Same(Nat.add(x, 1n), s), +hp: At_o(d, p)) -> Sent(s, d, ov1(x, p)):
+  o1_ok(U32.is_le(M.one(), p), x, p, d, s, hs, hp)
+
+def o2_ok(end: Bool, +x: Nat, +p: U32, +q: U32, +d: Nat, +s: Nat, +hs: Same(Nat.add(x, 2n), s), +hp: At_o(d, p), +hq: At_o(13n+d, q)) -> Sent(s, 12n+d, o2(end, x, p, q)):
+  match end:
+    case False{}:
+      +q1 = {M.follow(q, p, slow(), M.one()) : U32}
+      +h1 = {at_follow_o(q, p, d, hq, hp) : At_o(12n+d, q1)}
+      (hs, (d, (((hp, h1), at_low_o(12n+d, p, q1, at_up_o(d, 12n+d, p, A.le_add_l(12n, d), hp), h1)), A.le_refl(12n+d))))
+    case True{}:
+      ov1_ok(1n+x, M.lead(q, slow(), M.one()), 12n+d, s, step_one(x, 1n, s, hs), at_lead_o(q, 12n+d, hq))
+
+def ov2_ok(+x: Nat, +p: U32, +q: U32, +d: Nat, +s: Nat, +hs: Same(Nat.add(x, 2n), s), +hp: At_o(d, p), +hq: At_o(13n+d, q)) -> Sent(s, 12n+d, ov2(x, p, q)):
+  o2_ok(U32.is_le(M.one(), p), x, p, q, d, s, hs, hp, hq)
+
+def o3_ok(end: Bool, +x: Nat, +p: U32, +q: U32, +r: U32, +d: Nat, +s: Nat, +hs: Same(Nat.add(x, 3n), s), +hp: At_o(d, p), +hq: At_o(13n+d, q), +hr: At_o(25n+d, r)) -> Sent(s, 24n+d, o3(end, x, p, q, r)):
+  match end:
+    case False{}:
+      +q1 = {M.follow(q, p, slow(), M.one()) : U32}
+      +h1 = {at_follow_o(q, p, d, hq, hp) : At_o(12n+d, q1)}
+      +r1 = {M.follow(r, q1, slow(), M.one()) : U32}
+      +h2 = {at_follow_o(r, q1, 12n+d, hr, h1) : At_o(24n+d, r1)}
+      (hs, (d, (((hp, (h1, h2)), at_low_o(24n+d, M.lower(p, q1), r1, at_low_o(24n+d, p, q1, at_up_o(d, 24n+d, p, A.le_add_l(24n, d), hp), at_up_o(12n+d, 24n+d, q1, A.le_add_l(12n, 12n+d), h1)), h2)), A.le_refl(24n+d))))
+    case True{}:
+      ov2_ok(1n+x, M.lead(q, slow(), M.one()), r, 12n+d, s, step_one(x, 2n, s, hs), at_lead_o(q, 12n+d, hq), hr)
+
+def ov3_ok(+x: Nat, +p: U32, +q: U32, +r: U32, +d: Nat, +s: Nat, +hs: Same(Nat.add(x, 3n), s), +hp: At_o(d, p), +hq: At_o(13n+d, q), +hr: At_o(25n+d, r)) -> Sent(s, 24n+d, ov3(x, p, q, r)):
+  o3_ok(U32.is_le(M.one(), p), x, p, q, r, d, s, hs, hp, hq, hr)
+
+# With the front item at the end already it leaves.
+def out2(end: Bool, +x: Nat, +p: U32, +q: U32, +s: Nat, +e: {U32.is_le(M.one(), p) == end : Bool}, +hs: Same(Nat.add(x, 2n), s), +hp: At_o(0n, p), +hq: At_o(12n, q)) -> Sent(s, 11n, o2(end, x, p, q)):
+  match end:
+    case False{}:
+      Empty.absurd(Sent(s, 11n, o2(False{}, x, p, q)), not_end_o(p, hp, e))
+    case True{}:
+      ov1_ok(1n+x, M.lead(q, slow(), M.one()), 11n, s, step_one(x, 1n, s, hs), at_lead_o(q, 11n, hq))
+
+def out3(end: Bool, +x: Nat, +p: U32, +q: U32, +r: U32, +s: Nat, +e: {U32.is_le(M.one(), p) == end : Bool}, +hs: Same(Nat.add(x, 3n), s), +hp: At_o(0n, p), +hq: At_o(12n, q), +hr: At_o(24n, r)) -> Sent(s, 23n, o3(end, x, p, q, r)):
+  match end:
+    case False{}:
+      Empty.absurd(Sent(s, 23n, o3(False{}, x, p, q, r)), not_end_o(p, hp, e))
+    case True{}:
+      ov2_ok(1n+x, M.lead(q, slow(), M.one()), r, 11n, s, step_one(x, 2n, s, hs), at_lead_o(q, 11n, hq), hr)
+
+def ogo1(e: Nat, +x: Nat, +p: U32, +s: Nat, +hs: Same(Nat.add(x, 1n), s), +hp: At_o(e, p)) -> Sent(s, A.pred(e), ov1(x, M.lead(p, slow(), M.one()))):
+  match e:
+    case 0n:
+      ov1_ok(x, M.lead(p, slow(), M.one()), 0n, s, hs, at_lead0_o(p, hp))
+    case 1n+(+d):
+      ov1_ok(x, M.lead(p, slow(), M.one()), d, s, hs, at_lead_o(p, d, hp))
+
+def ogo2(e: Nat, +x: Nat, +p: U32, +q: U32, +s: Nat, +hs: Same(Nat.add(x, 2n), s), +hp: At_o(e, p), +hq: At_o(12n+e, q)) -> Sent(s, 11n+e, ov2(x, M.lead(p, slow(), M.one()), q)):
+  match e:
+    case 0n:
+      out2(U32.is_le(M.one(), M.lead(p, slow(), M.one())), x, M.lead(p, slow(), M.one()), q, s, {==}, hs, at_lead0_o(p, hp), hq)
+    case 1n+(+d):
+      ov2_ok(x, M.lead(p, slow(), M.one()), q, d, s, hs, at_lead_o(p, d, hp), hq)
+
+def ogo3(e: Nat, +x: Nat, +p: U32, +q: U32, +r: U32, +s: Nat, +hs: Same(Nat.add(x, 3n), s), +hp: At_o(e, p), +hq: At_o(12n+e, q), +hr: At_o(24n+e, r)) -> Sent(s, 23n+e, ov3(x, M.lead(p, slow(), M.one()), q, r)):
+  match e:
+    case 0n:
+      out3(U32.is_le(M.one(), M.lead(p, slow(), M.one())), x, M.lead(p, slow(), M.one()), q, r, s, {==}, hs, at_lead0_o(p, hp), hq, hr)
+    case 1n+(+d):
+      ov3_ok(x, M.lead(p, slow(), M.one()), q, r, d, s, hs, at_lead_o(p, d, hp), hq, hr)
+
+
+
+# ---- An open entrance brings the ghosts of a supply belt up to date ----
+
+def wide_pos() -> pos_f(7n, wide()):
+  {==}
+
+def wide_nt() -> M.No(T.tall32(wide())):
+  {==}
+
+def gap_wide() -> M.No(U32.is_le(M.gap(), wide_over())):
+  {==}
+
+def at_past_f(+d: Nat, +o: U32, +p: U32, +tp: T.Below(p, M.one()), +ho: pos_f(d, o), +h: T.Below(o, p)) -> At_f(d, p):
+  (tp, T.below_trans(M.one(), (o + del_f(d) : U32), (p + del_f(d) : U32), ho, T.shift_le(o, p, del_f(d), T.small(p, M.one(), tp, k1_f()), del_tall_f(d), h)))
+
+def Fresh(+t: Nat, +b: Pos, +lo: U32) -> Data:
+  Sigma<&2, &2, Nat, +e => M.Both(Belt_f(e, b, lo), M.Both(T.Le(len_f(e, b), t), T.Le(len_f(e, b), 12n)))>
+
+def fresh1.if(c: Bool, +e: Nat, +p: U32, +lo: U32, +q: {Nat.is_le(e, 8n) == c : Bool}, +h: Belt_f(e, P1{p}, lo), +g: At_f(8n, p), +gl: At_f(8n, lo)) -> Fresh(e, P1{p}, lo):
+  match c:
+    case True{}:
+      (e, (h, (A.le_refl(e), A.le_trans(e, 8n, 12n, q, {==}))))
+    case False{}:
+      (8n, ((g, (gl, Unit{})), (A.lt_le(8n, e, A.lt_of_le_false(e, 8n, q)), {==})))
+
+def fresh2.if(c: Bool, +e: Nat, +p: U32, +r: U32, +lo: U32, +q: {Nat.is_le(e, 7n) == c : Bool}, +h: Belt_f(e, P2{p, r}, lo), +g: At_f(7n, p), +gr: At_f(12n, r), +gl: At_f(12n, lo), +hs: Sp(p, r)) ->
+    Fresh(5n+e, P2{p, r}, lo):
+  match c:
+    case True{}:
+      (e, (h, (A.le_refl(5n+e), q)))
+    case False{}:
+      (7n, (((g, gr), (gl, hs)), (A.lt_le(7n, e, A.lt_of_le_false(e, 7n, q)), {==})))
+
+def sp_open(+p: U32, +q: U32, +h: T.Below(M.gap(), q), s: Sp(p, q)) -> T.Below(wide(), p):
+  match s:
+    case Inl{w}:
+      w
+    case Inr{+w}:
+      Empty.absurd(T.Below(wide(), p), M.clash(Equal.trans(Bool, False{}, U32.is_le(M.gap(), wide_over()), True{},
+        Equal.sym(Bool, U32.is_le(M.gap(), wide_over()), False{}, gap_wide()), T.below_trans(M.gap(), q, wide_over(), h, w))))
+
+def is_clash(-X: Data, h: {False{} == True{} : Bool}) -> X:
+  Empty.absurd(X, M.clash(h))
+
+def fresh_ok(open: Bool, b: Pos, +e: Nat, +lo: U32, +c: M.Yes(can(open, b)), +op: {U32.is_le(M.gap(), lo) == open : Bool}, +h: Belt_f(e, b, lo), +n: Ends(b, lo)) -> Fresh(len_f(e, b), b, lo):
+  match open b:
+    case True{} P0{}:
+      (0n, (h, ({==}, {==})))
+    case True{} P1{+p}:
+      (+h1, +h2) = h
+      +hl = {M.fst(At_f(e, lo), Unit, h2) : At_f(e, lo)}
+      +tl = {at_in_f(e, lo, hl) : T.Below(lo, M.one())}
+      +l8 = {(tl, opened_f(lo, tl, op)) : At_f(8n, lo)}
+      fresh1.if(Nat.is_le(e, 8n), e, p, lo, {==}, h, at_past_f(8n, lo, p, at_in_f(e, p, h1), at_pos_f(8n, lo, l8), n), l8)
+    case True{} P2{+p, +q}:
+      (+h1, +h2) = h
+      (+hp, +hq) = h1
+      (+hl, +hs) = h2
+      +tl = {at_in_f(5n+e, lo, hl) : T.Below(lo, M.one())}
+      +l8 = {(tl, opened_f(lo, tl, op)) : At_f(8n, lo)}
+      +tq = {at_in_f(5n+e, q, hq) : T.Below(q, M.one())}
+      +wp = {sp_open(p, q, T.below_trans(M.gap(), lo, q, op, n), hs) : T.Below(wide(), p)}
+      fresh2.if(Nat.is_le(e, 7n), e, p, q, lo, {==}, (h1, (hl, hs)), at_past_f(7n, wide(), p, at_in_f(e, p, hp), wide_pos(), wp),
+        at_up_f(8n, 12n, q, {==}, at_past_f(8n, lo, q, tq, at_pos_f(8n, lo, l8), n)), at_up_f(8n, 12n, lo, {==}, l8), hs)
+    case True{} P3{p, q, r}:
+      is_clash(Fresh(len_f(e, P3{p, q, r}), P3{p, q, r}, lo), c)
+    case False{} b:
+      is_clash(Fresh(len_f(e, b), b, lo), c)
+
+# An item is put on the belt: at most 13 from the end, or 5 more than the last.
+def Newer(+t: Nat, +b: Pos, +lo: U32) -> Data:
+  Sigma<&2, &2, Nat, +e => M.Both(Belt_f(e, b, lo), M.Both(T.Le(13n, len_f(e, b)), T.Le(len_f(e, b), 5n+mx_f(t, 8n))))>
+
+def k10_over() -> T.Below(0, wide_over()):
+  {==}
+
+def mx_five.if(c: Bool, +e: Nat, +q: {Nat.is_le(e, 3n) == c : Bool}) -> T.Le(10n+pk_f(c, 3n, e), 5n+pk_f(c, 8n, 5n+e)):
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      A.le_refl(e)
+
+def mx_five(+e: Nat) -> T.Le(10n+mx_f(e, 3n), 5n+mx_f(5n+e, 8n)):
+  mx_five.if(Nat.is_le(e, 3n), e, {==})
+
+def newer_ok(open: Bool, b: Pos, +e: Nat, +lo: U32, +c: M.Yes(can(open, b)), +h: Belt_f(e, b, lo)) -> Newer(len_f(e, b), pushed(b, 0), lo):
+  match open b:
+    case True{} P0{}:
+      (+h1, +h2) = h
+      +hl = {M.fst(At_f(0n, lo), Unit, h2) : At_f(0n, lo)}
+      (13n, ((at_new_f(13n, {==}), (at_up_f(0n, 13n, lo, {==}, hl), Unit{})), ({==}, {==})))
+    case True{} P1{+p}:
+      (+hp, +h2) = h
+      +hl = {M.fst(At_f(e, lo), Unit, h2) : At_f(e, lo)}
+      +d = {mx_f(e, 8n) : Nat}
+      +le = {le_mx_l_f(e, 8n) : T.Le(e, d)}
+      +l8 = {A.add_le_add_l(5n, 8n, d, le_mx_r_f(e, 8n)) : T.Le(13n, 5n+d)}
+      (d, (((at_up_f(e, d, p, le, hp), at_new_f(5n+d, l8)), (at_up_f(e, 5n+d, lo, A.le_trans(e, d, 5n+d, le, A.le_add_l(5n, d)), hl), Inr{k10_over()})), (l8, A.le_refl(5n+d))))
+    case True{} P2{+p, +q}:
+      (+h1, +h2) = h
+      (+hp, +hq) = h1
+      (+hl, +hs) = h2
+      +d = {mx_f(e, 3n) : Nat}
+      +le = {le_mx_l_f(e, 3n) : T.Le(e, d)}
+      +l8 = {A.add_le_add_l(10n, 3n, d, le_mx_r_f(e, 3n)) : T.Le(13n, 10n+d)}
+      (d, (((at_up_f(e, d, p, le, hp), (at_up_f(5n+e, 5n+d, q, le, hq), at_new_f(10n+d, l8))),
+          (at_up_f(5n+e, 10n+d, lo, A.le_trans(e, d, 5n+d, le, A.le_add_l(5n, d)), hl), (hs, Inr{k10_over()}))), (l8, mx_five(e))))
+    case True{} P3{p, q, r}:
+      is_clash(Newer(len_f(e, P3{p, q, r}), pushed(P3{p, q, r}, 0), lo), c)
+    case False{} b:
+      is_clash(Newer(len_f(e, b), pushed(b, 0), lo), c)
+
+# A shut or full belt has its last item at least 8 from the end.
+def shut_ok(open: Bool, b: Pos, +e: Nat, +lo: U32, +c: M.No(can(open, b)), +op: {U32.is_le(M.gap(), lo) == open : Bool}, +h: Belt_f(e, b, lo)) -> T.Le(8n, len_f(e, b)):
+  match open b:
+    case True{} P0{}:
+      is_clash(T.Le(8n, 0n), Equal.sym(Bool, True{}, False{}, c))
+    case True{} P1{p}:
+      is_clash(T.Le(8n, e), Equal.sym(Bool, True{}, False{}, c))
+    case True{} P2{p, q}:
+      is_clash(T.Le(8n, 5n+e), Equal.sym(Bool, True{}, False{}, c))
+    case True{} P3{p, q, r}:
+      {==}
+    case False{} +b:
+      (h1, +h2) = h
+      +hl = {M.fst(At_f(len_f(e, b), lo), Space(b), h2) : At_f(len_f(e, b), lo)}
+      shut_f(lo, len_f(e, b), at_in_f(len_f(e, b), lo, hl), op, at_pos_f(len_f(e, b), lo, hl))
+
+def mul_up(+m: Nat, +a: Nat, +b: Nat, +h: T.Le(a, b)) -> T.Le(Nat.mul(m, a), Nat.mul(m, b)):
+  A.mul_le_mul_l(m, a, b, h)
+
+def swap_mul(+a: Nat, +b: Nat) -> Same(Nat.mul(a, b), Nat.mul(b, a)):
+  (A.le_of_eq(Nat.mul(a, b), Nat.mul(b, a), A.mul_comm(a, b)), A.le_of_eq(Nat.mul(b, a), Nat.mul(a, b), A.mul_comm(b, a)))
+
+def split_mul(+m: Nat, +a: Nat, +b: Nat) -> Same(Nat.mul(m, Nat.add(a, b)), Nat.add(Nat.mul(m, a), Nat.mul(m, b))):
+  (A.le_of_eq(Nat.mul(m, Nat.add(a, b)), Nat.add(Nat.mul(m, a), Nat.mul(m, b)), A.mul_add(m, a, b)),
+    A.le_of_eq(Nat.add(Nat.mul(m, a), Nat.mul(m, b)), Nat.mul(m, Nat.add(a, b)), Equal.sym(Nat, Nat.mul(m, Nat.add(a, b)), Nat.add(Nat.mul(m, a), Nat.mul(m, b)), A.mul_add(m, a, b))))
+
+def near_one(+a: Nat, +b: Nat, +h: T.Le(a, b)) -> T.Le(Nat.add(a, 1n), Nat.add(1n+b, 0n)):
+  T.lin(T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.K{1n}, T.Plus{T.V{1n}, T.K{0n}}}}, [T.Claim{T.V{0n}, T.V{1n}}], [a, b], (h, Unit{}), {==})
+
+def one_mul(+l: Nat) -> T.Le(Nat.mul(1n, l), l):
+  T.lin(T.Claim{T.Times{1n, T.V{0n}}, T.V{0n}}, [], [l], Unit{}, {==})
+
+# ---- The coal line: what the print holds as coal, in smelter-ticks ----
+#
+# m, l: the smelters owe l / m of a tick a tick. t: coal in both smelters and on
+# the belt. c: ticks both crafts still take at least. g: the feed's credit, 40 m
+# for an item. w: ticks of work done in this tick. d: 1 once the belt had its visit.
+
+def held_c(+t: Nat, +c: Nat) -> Nat:
+  Nat.add(Nat.mul(40n, t), c)
+
+def stock_c(+m: Nat, +t: Nat, +c: Nat, +g: Nat) -> Nat:
+  Nat.add(Nat.mul(m, held_c(t, c)), g)
+
+def K1_c(+m: Nat, +l: Nat, +g: Nat, +n: Nat, +d: Nat) -> Data:
+  T.Le(Nat.add(g, Nat.mul(l, Nat.add(n, d))), Nat.add(Nat.mul(200n, m), Nat.mul(8n, l)))
+
+def K2_c(+m: Nat, +h: Nat, +g: Nat, +n: Nat, +w: Nat, +d: Nat) -> Data:
+  T.Le(Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, d)))), Nat.add(Nat.mul(m, Nat.add(h, Nat.add(w, 14n))), g))
+
+# The credit doesn't run over before the entrance opens, or there is plenty.
+def K_c(+m: Nat, +l: Nat, +h: Nat, +g: Nat, +n: Nat, +w: Nat, +d: Nat) -> Data:
+  Either<&2, &2, K1_c(m, l, g, n, d), K2_c(m, h, g, n, w, d)>
+
+# z: what was held when the tick began.
+def Kept_c(+m: Nat, +l: Nat, +z: Nat, +h: Nat, +g: Nat, +w: Nat) -> Data:
+  Either<&2, &2, T.Le(Nat.add(z, l), Nat.add(Nat.mul(m, Nat.add(h, w)), g)), T.Le(Nat.mul(m, 801n), Nat.add(Nat.mul(m, Nat.add(h, w)), g))>
+
+def K_more_c(+m: Nat, +l: Nat, +h: Nat, +h1: Nat, +g: Nat, +n: Nat, +w: Nat, +w1: Nat, +d: Nat, +le: T.Le(Nat.add(h, w), Nat.add(h1, w1)), k: K_c(m, l, h, g, n, w, d)) -> K_c(m, l, h1, g, n, w1, d):
+  match k:
+    case Inl{a}:
+      Inl{a}
+    case Inr{+a}:
+      Inr{T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.V{2n}}}, T.Claim{T.V{3n}, T.V{1n}}], [Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, d)))), Nat.mul(m, Nat.add(h1, Nat.add(w1, 14n))), g, Nat.mul(m, Nat.add(h, Nat.add(w, 14n)))], (a, (mul_up(m, Nat.add(h, Nat.add(w, 14n)), Nat.add(h1, Nat.add(w1, 14n)), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.K{14n}}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.K{14n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}], [h, w, h1, w1], (le, Unit{}), {==})), Unit{})), {==})}
+
+def Kept_more_c(+m: Nat, +l: Nat, +z: Nat, +h: Nat, +h1: Nat, +g: Nat, +w: Nat, +w1: Nat, +le: T.Le(Nat.add(h, w), Nat.add(h1, w1)), k: Kept_c(m, l, z, h, g, w)) -> Kept_c(m, l, z, h1, g, w1):
+  match k:
+    case Inl{+a}:
+      Inl{A.le_trans(Nat.add(z, l), Nat.add(Nat.mul(m, Nat.add(h, w)), g), Nat.add(Nat.mul(m, Nat.add(h1, w1)), g), a,
+        A.add_le_add_r(Nat.mul(m, Nat.add(h, w)), Nat.mul(m, Nat.add(h1, w1)), g, mul_up(m, Nat.add(h, w), Nat.add(h1, w1), le)))}
+    case Inr{+a}:
+      Inr{A.le_trans(Nat.mul(m, 801n), Nat.add(Nat.mul(m, Nat.add(h, w)), g), Nat.add(Nat.mul(m, Nat.add(h1, w1)), g), a,
+        A.add_le_add_r(Nat.mul(m, Nat.add(h, w)), Nat.mul(m, Nat.add(h1, w1)), g, mul_up(m, Nat.add(h, w), Nat.add(h1, w1), le)))}
+
+# The belt's visit brought the last item nearer.
+def K_near_c(+m: Nat, +l: Nat, +h: Nat, +h1: Nat, +g: Nat, n: Nat, +n1: Nat, +w: Nat, +le: T.Le(h, h1), +up: T.Le(n1, A.pred(n)), +top: T.Le(g, Nat.mul(200n, m)), k: K_c(m, l, h, g, n, w, 0n)) -> K_c(m, l, h1, g, n1, w, 1n):
+  match n:
+    case 0n:
+      Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{200n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{200n, T.V{2n}}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{3n}}], [g, Nat.mul(l, Nat.add(n1, 1n)), m, l, Nat.mul(1n, l)], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{200n, T.V{2n}}, T.V{3n}}}, [T.Claim{T.V{0n}, T.Times{200n, T.V{2n}}}, T.Claim{T.V{1n}, T.V{4n}}, T.Claim{T.V{4n}, T.V{3n}}], [g, Nat.mul(l, Nat.add(n1, 1n)), m, Nat.mul(1n, l), Nat.mul(l, 1n)], (top, (mul_up(l, Nat.add(n1, 1n), 1n, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.K{1n}}, [T.Claim{T.V{0n}, T.K{0n}}], [n1], (up, Unit{}), {==})), (same_l(Nat.mul(l, 1n), Nat.mul(1n, l), swap_mul(l, 1n)), Unit{}))), {==}) : T.Le(Nat.add(g, Nat.mul(l, Nat.add(n1, 1n))), Nat.add(Nat.mul(200n, m), Nat.mul(1n, l)))}, (one_mul(l), Unit{})), {==})}
+    case 1n+(+n):
+      match k:
+        case Inl{+a}:
+          Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{200n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{4n}}, T.Plus{T.Times{200n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, T.Claim{T.V{1n}, T.V{4n}}], [g, Nat.mul(l, Nat.add(n1, 1n)), m, l, Nat.mul(l, Nat.add(1n+n, 0n))], (a, (mul_up(l, Nat.add(n1, 1n), Nat.add(1n+n, 0n), near_one(n1, n, up)), Unit{})), {==})}
+        case Inr{+a}:
+          Inr{T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{3n}, T.Plus{T.V{4n}, T.V{2n}}}, T.Claim{T.V{4n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{3n}}], [Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n1, 1n)))), Nat.mul(m, Nat.add(h1, Nat.add(w, 14n))), g, Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(1n+n, 0n)))), Nat.mul(m, Nat.add(h, Nat.add(w, 14n)))], (a, (mul_up(m, Nat.add(h, Nat.add(w, 14n)), Nat.add(h1, Nat.add(w, 14n)), A.add_le_add_r(h, h1, Nat.add(w, 14n), le)), (mul_up(m, Nat.add(799n, Nat.mul(2n, Nat.add(n1, 1n))), Nat.add(799n, Nat.mul(2n, Nat.add(1n+n, 0n))), T.lin(T.Claim{T.Plus{T.K{799n}, T.Times{2n, T.Plus{T.V{0n}, T.K{1n}}}}, T.Plus{T.K{799n}, T.Times{2n, T.Plus{T.K{1n}, T.Plus{T.V{1n}, T.K{0n}}}}}}, [T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.K{1n}, T.Plus{T.V{1n}, T.K{0n}}}}, T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.K{1n}, T.Plus{T.V{1n}, T.K{0n}}}}], [n1, n], (near_one(n1, n, up), (near_one(n1, n, up), Unit{})), {==})), Unit{}))), {==})}
+
+# The belt waits because both smelters are full.
+def K_jam_c.if(b: Bool, +m: Nat, +l: Nat, +h: Nat, +g: Nat, +n: Nat, +w: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +full: T.Le(800n, h), +n10: T.Le(n, 10n),
+  +e: {Nat.is_le(Nat.add(g, Nat.mul(l, Nat.add(n, 1n))), Nat.add(Nat.mul(200n, m), Nat.mul(8n, l))) == b : Bool}) -> K_c(m, l, h, g, n, w, 1n):
+  match b:
+    case True{}:
+      Inl{e}
+    case False{}:
+      Inr{T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Times{187n, T.V{3n}}}, T.K{1n}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{1n}}], [Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, 1n)))), Nat.mul(m, Nat.add(h, Nat.add(w, 14n))), g, m, Nat.mul(m, 814n)], ({T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Times{187n, T.V{1n}}}, T.K{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Times{194n, T.V{1n}}}, T.K{1n}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.Times{821n, T.V{1n}}}, T.Claim{T.Times{814n, T.V{1n}}, T.V{3n}}], [Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, 1n)))), m, g, Nat.mul(m, 814n), Nat.mul(m, 821n)], ({T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Times{194n, T.V{1n}}}, T.K{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.Times{196n, T.V{1n}}, T.K{1n}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.Times{2n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{3n}}], [Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, 1n)))), m, g, Nat.mul(m, 821n), l], ({T.lin(T.Claim{T.Plus{T.Times{196n, T.V{0n}}, T.K{1n}}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.Times{200n, T.V{0n}}, T.K{1n}}, T.Plus{T.V{1n}, T.Times{3n, T.V{2n}}}}, T.Claim{T.V{2n}, T.Times{2n, T.V{0n}}}, T.Claim{T.V{2n}, T.Times{2n, T.V{0n}}}], [m, g, l], ({T.lin(T.Claim{T.Plus{T.Times{200n, T.V{0n}}, T.K{1n}}, T.Plus{T.V{1n}, T.Times{3n, T.V{2n}}}}, [T.Claim{T.Plus{T.K{1n}, T.Plus{T.Times{200n, T.V{0n}}, T.Times{8n, T.V{2n}}}}, T.Plus{T.V{1n}, T.V{3n}}}, T.Claim{T.V{3n}, T.V{4n}}, T.Claim{T.V{4n}, T.Times{11n, T.V{2n}}}], [m, g, l, Nat.mul(l, Nat.add(n, 1n)), Nat.mul(l, 11n)], (A.succ_le_of_lt(Nat.add(Nat.mul(200n, m), Nat.mul(8n, l)), Nat.add(g, Nat.mul(l, Nat.add(n, 1n))), A.lt_of_le_false(Nat.add(g, Nat.mul(l, Nat.add(n, 1n))), Nat.add(Nat.mul(200n, m), Nat.mul(8n, l)), e)), (mul_up(l, Nat.add(n, 1n), 11n, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.K{11n}}, [T.Claim{T.V{0n}, T.K{10n}}], [n], (n10, Unit{}), {==})), (same_l(Nat.mul(l, 11n), Nat.mul(11n, l), swap_mul(l, 11n)), Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(200n, m), 1n), Nat.add(g, Nat.mul(3n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(196n, m), 1n), Nat.add(g, l))}, (hl, (mul_up(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, 1n))), 821n, T.lin(T.Claim{T.Plus{T.K{799n}, T.Times{2n, T.Plus{T.V{0n}, T.K{1n}}}}, T.K{821n}}, [T.Claim{T.V{0n}, T.K{10n}}, T.Claim{T.V{0n}, T.K{10n}}], [n], (n10, (n10, Unit{})), {==})), Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, 1n)))), Nat.mul(194n, m)), 1n), Nat.add(g, Nat.mul(m, 821n)))}, (same_l(Nat.mul(m, 821n), Nat.mul(821n, m), swap_mul(m, 821n)), (same_r(Nat.mul(m, 814n), Nat.mul(814n, m), swap_mul(m, 814n)), Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, 1n)))), Nat.mul(187n, m)), 1n), Nat.add(g, Nat.mul(m, 814n)))}, (mul_up(m, 814n, Nat.add(h, Nat.add(w, 14n)), T.lin(T.Claim{T.K{814n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.K{14n}}}}, [T.Claim{T.K{800n}, T.V{0n}}], [h, w], (full, Unit{}), {==})), Unit{})), {==})}
+
+def K_jam_c(+m: Nat, +l: Nat, +h: Nat, +g: Nat, +n: Nat, +w: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +full: T.Le(800n, h), +n10: T.Le(n, 10n)) -> K_c(m, l, h, g, n, w, 1n):
+  K_jam_c.if(Nat.is_le(Nat.add(g, Nat.mul(l, Nat.add(n, 1n))), Nat.add(Nat.mul(200n, m), Nat.mul(8n, l))), m, l, h, g, n, w, hl, full, n10, {==})
+
+# ---- The sand line: what the print holds as sand, in smelter-ticks ----
+#
+# m, l: the smelters owe l / m of a tick a tick. t: sand in both smelters and on
+# the belt. c: ticks both crafts still take at least. g: the feed's credit, 20 m
+# for an item. w: ticks of work done in this tick. d: 1 once the belt had its visit.
+
+def held_s(+t: Nat, +c: Nat) -> Nat:
+  Nat.add(Nat.mul(20n, t), c)
+
+def stock_s(+m: Nat, +t: Nat, +c: Nat, +g: Nat) -> Nat:
+  Nat.add(Nat.mul(m, held_s(t, c)), g)
+
+def K1_s(+m: Nat, +l: Nat, +g: Nat, +n: Nat, +d: Nat) -> Data:
+  T.Le(Nat.add(g, Nat.mul(l, Nat.add(n, d))), Nat.add(Nat.mul(100n, m), Nat.mul(8n, l)))
+
+def K2_s(+m: Nat, +h: Nat, +g: Nat, +n: Nat, +w: Nat, +d: Nat) -> Data:
+  T.Le(Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, d)))), Nat.add(Nat.mul(m, Nat.add(h, Nat.add(w, 14n))), g))
+
+# The credit doesn't run over before the entrance opens, or there is plenty.
+def K_s(+m: Nat, +l: Nat, +h: Nat, +g: Nat, +n: Nat, +w: Nat, +d: Nat) -> Data:
+  Either<&2, &2, K1_s(m, l, g, n, d), K2_s(m, h, g, n, w, d)>
+
+# z: what was held when the tick began.
+def Kept_s(+m: Nat, +l: Nat, +z: Nat, +h: Nat, +g: Nat, +w: Nat) -> Data:
+  Either<&2, &2, T.Le(Nat.add(z, l), Nat.add(Nat.mul(m, Nat.add(h, w)), g)), T.Le(Nat.mul(m, 461n), Nat.add(Nat.mul(m, Nat.add(h, w)), g))>
+
+def K_more_s(+m: Nat, +l: Nat, +h: Nat, +h1: Nat, +g: Nat, +n: Nat, +w: Nat, +w1: Nat, +d: Nat, +le: T.Le(Nat.add(h, w), Nat.add(h1, w1)), k: K_s(m, l, h, g, n, w, d)) -> K_s(m, l, h1, g, n, w1, d):
+  match k:
+    case Inl{a}:
+      Inl{a}
+    case Inr{+a}:
+      Inr{T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.V{2n}}}, T.Claim{T.V{3n}, T.V{1n}}], [Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, d)))), Nat.mul(m, Nat.add(h1, Nat.add(w1, 14n))), g, Nat.mul(m, Nat.add(h, Nat.add(w, 14n)))], (a, (mul_up(m, Nat.add(h, Nat.add(w, 14n)), Nat.add(h1, Nat.add(w1, 14n)), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.K{14n}}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.K{14n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}], [h, w, h1, w1], (le, Unit{}), {==})), Unit{})), {==})}
+
+def Kept_more_s(+m: Nat, +l: Nat, +z: Nat, +h: Nat, +h1: Nat, +g: Nat, +w: Nat, +w1: Nat, +le: T.Le(Nat.add(h, w), Nat.add(h1, w1)), k: Kept_s(m, l, z, h, g, w)) -> Kept_s(m, l, z, h1, g, w1):
+  match k:
+    case Inl{+a}:
+      Inl{A.le_trans(Nat.add(z, l), Nat.add(Nat.mul(m, Nat.add(h, w)), g), Nat.add(Nat.mul(m, Nat.add(h1, w1)), g), a,
+        A.add_le_add_r(Nat.mul(m, Nat.add(h, w)), Nat.mul(m, Nat.add(h1, w1)), g, mul_up(m, Nat.add(h, w), Nat.add(h1, w1), le)))}
+    case Inr{+a}:
+      Inr{A.le_trans(Nat.mul(m, 461n), Nat.add(Nat.mul(m, Nat.add(h, w)), g), Nat.add(Nat.mul(m, Nat.add(h1, w1)), g), a,
+        A.add_le_add_r(Nat.mul(m, Nat.add(h, w)), Nat.mul(m, Nat.add(h1, w1)), g, mul_up(m, Nat.add(h, w), Nat.add(h1, w1), le)))}
+
+# The belt's visit brought the last item nearer.
+def K_near_s(+m: Nat, +l: Nat, +h: Nat, +h1: Nat, +g: Nat, n: Nat, +n1: Nat, +w: Nat, +le: T.Le(h, h1), +up: T.Le(n1, A.pred(n)), +top: T.Le(g, Nat.mul(100n, m)), k: K_s(m, l, h, g, n, w, 0n)) -> K_s(m, l, h1, g, n1, w, 1n):
+  match n:
+    case 0n:
+      Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{100n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{100n, T.V{2n}}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{3n}}], [g, Nat.mul(l, Nat.add(n1, 1n)), m, l, Nat.mul(1n, l)], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{100n, T.V{2n}}, T.V{3n}}}, [T.Claim{T.V{0n}, T.Times{100n, T.V{2n}}}, T.Claim{T.V{1n}, T.V{4n}}, T.Claim{T.V{4n}, T.V{3n}}], [g, Nat.mul(l, Nat.add(n1, 1n)), m, Nat.mul(1n, l), Nat.mul(l, 1n)], (top, (mul_up(l, Nat.add(n1, 1n), 1n, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.K{1n}}, [T.Claim{T.V{0n}, T.K{0n}}], [n1], (up, Unit{}), {==})), (same_l(Nat.mul(l, 1n), Nat.mul(1n, l), swap_mul(l, 1n)), Unit{}))), {==}) : T.Le(Nat.add(g, Nat.mul(l, Nat.add(n1, 1n))), Nat.add(Nat.mul(100n, m), Nat.mul(1n, l)))}, (one_mul(l), Unit{})), {==})}
+    case 1n+(+n):
+      match k:
+        case Inl{+a}:
+          Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{100n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{4n}}, T.Plus{T.Times{100n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, T.Claim{T.V{1n}, T.V{4n}}], [g, Nat.mul(l, Nat.add(n1, 1n)), m, l, Nat.mul(l, Nat.add(1n+n, 0n))], (a, (mul_up(l, Nat.add(n1, 1n), Nat.add(1n+n, 0n), near_one(n1, n, up)), Unit{})), {==})}
+        case Inr{+a}:
+          Inr{T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{3n}, T.Plus{T.V{4n}, T.V{2n}}}, T.Claim{T.V{4n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{3n}}], [Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n1, 1n)))), Nat.mul(m, Nat.add(h1, Nat.add(w, 14n))), g, Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(1n+n, 0n)))), Nat.mul(m, Nat.add(h, Nat.add(w, 14n)))], (a, (mul_up(m, Nat.add(h, Nat.add(w, 14n)), Nat.add(h1, Nat.add(w, 14n)), A.add_le_add_r(h, h1, Nat.add(w, 14n), le)), (mul_up(m, Nat.add(459n, Nat.mul(2n, Nat.add(n1, 1n))), Nat.add(459n, Nat.mul(2n, Nat.add(1n+n, 0n))), T.lin(T.Claim{T.Plus{T.K{459n}, T.Times{2n, T.Plus{T.V{0n}, T.K{1n}}}}, T.Plus{T.K{459n}, T.Times{2n, T.Plus{T.K{1n}, T.Plus{T.V{1n}, T.K{0n}}}}}}, [T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.K{1n}, T.Plus{T.V{1n}, T.K{0n}}}}, T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.Plus{T.K{1n}, T.Plus{T.V{1n}, T.K{0n}}}}], [n1, n], (near_one(n1, n, up), (near_one(n1, n, up), Unit{})), {==})), Unit{}))), {==})}
+
+# The belt waits because both smelters are full.
+def K_jam_s.if(b: Bool, +m: Nat, +l: Nat, +h: Nat, +g: Nat, +n: Nat, +w: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +full: T.Le(400n, h), +n10: T.Le(n, 10n),
+  +e: {Nat.is_le(Nat.add(g, Nat.mul(l, Nat.add(n, 1n))), Nat.add(Nat.mul(100n, m), Nat.mul(8n, l))) == b : Bool}) -> K_s(m, l, h, g, n, w, 1n):
+  match b:
+    case True{}:
+      Inl{e}
+    case False{}:
+      Inr{T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Times{27n, T.V{3n}}}, T.K{1n}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{1n}}], [Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, 1n)))), Nat.mul(m, Nat.add(h, Nat.add(w, 14n))), g, m, Nat.mul(m, 414n)], ({T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Times{27n, T.V{1n}}}, T.K{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.Times{94n, T.V{1n}}}, T.K{1n}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.Times{481n, T.V{1n}}}, T.Claim{T.Times{414n, T.V{1n}}, T.V{3n}}], [Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, 1n)))), m, g, Nat.mul(m, 414n), Nat.mul(m, 481n)], ({T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.Times{94n, T.V{1n}}}, T.K{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.Times{96n, T.V{1n}}, T.K{1n}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.Times{2n, T.V{1n}}}, T.Claim{T.V{0n}, T.V{3n}}], [Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, 1n)))), m, g, Nat.mul(m, 481n), l], ({T.lin(T.Claim{T.Plus{T.Times{96n, T.V{0n}}, T.K{1n}}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.Times{100n, T.V{0n}}, T.K{1n}}, T.Plus{T.V{1n}, T.Times{3n, T.V{2n}}}}, T.Claim{T.V{2n}, T.Times{2n, T.V{0n}}}, T.Claim{T.V{2n}, T.Times{2n, T.V{0n}}}], [m, g, l], ({T.lin(T.Claim{T.Plus{T.Times{100n, T.V{0n}}, T.K{1n}}, T.Plus{T.V{1n}, T.Times{3n, T.V{2n}}}}, [T.Claim{T.Plus{T.K{1n}, T.Plus{T.Times{100n, T.V{0n}}, T.Times{8n, T.V{2n}}}}, T.Plus{T.V{1n}, T.V{3n}}}, T.Claim{T.V{3n}, T.V{4n}}, T.Claim{T.V{4n}, T.Times{11n, T.V{2n}}}], [m, g, l, Nat.mul(l, Nat.add(n, 1n)), Nat.mul(l, 11n)], (A.succ_le_of_lt(Nat.add(Nat.mul(100n, m), Nat.mul(8n, l)), Nat.add(g, Nat.mul(l, Nat.add(n, 1n))), A.lt_of_le_false(Nat.add(g, Nat.mul(l, Nat.add(n, 1n))), Nat.add(Nat.mul(100n, m), Nat.mul(8n, l)), e)), (mul_up(l, Nat.add(n, 1n), 11n, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{1n}}, T.K{11n}}, [T.Claim{T.V{0n}, T.K{10n}}], [n], (n10, Unit{}), {==})), (same_l(Nat.mul(l, 11n), Nat.mul(11n, l), swap_mul(l, 11n)), Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(100n, m), 1n), Nat.add(g, Nat.mul(3n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(96n, m), 1n), Nat.add(g, l))}, (hl, (mul_up(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, 1n))), 481n, T.lin(T.Claim{T.Plus{T.K{459n}, T.Times{2n, T.Plus{T.V{0n}, T.K{1n}}}}, T.K{481n}}, [T.Claim{T.V{0n}, T.K{10n}}, T.Claim{T.V{0n}, T.K{10n}}], [n], (n10, (n10, Unit{})), {==})), Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, 1n)))), Nat.mul(94n, m)), 1n), Nat.add(g, Nat.mul(m, 481n)))}, (same_l(Nat.mul(m, 481n), Nat.mul(481n, m), swap_mul(m, 481n)), (same_r(Nat.mul(m, 414n), Nat.mul(414n, m), swap_mul(m, 414n)), Unit{}))), {==}) : T.Le(Nat.add(Nat.add(Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, 1n)))), Nat.mul(27n, m)), 1n), Nat.add(g, Nat.mul(m, 414n)))}, (mul_up(m, 414n, Nat.add(h, Nat.add(w, 14n)), T.lin(T.Claim{T.K{414n}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.K{14n}}}}, [T.Claim{T.K{400n}, T.V{0n}}], [h, w], (full, Unit{}), {==})), Unit{})), {==})}
+
+def K_jam_s(+m: Nat, +l: Nat, +h: Nat, +g: Nat, +n: Nat, +w: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +full: T.Le(400n, h), +n10: T.Le(n, 10n)) -> K_s(m, l, h, g, n, w, 1n):
+  K_jam_s.if(Nat.is_le(Nat.add(g, Nat.mul(l, Nat.add(n, 1n))), Nat.add(Nat.mul(100n, m), Nat.mul(8n, l))), m, l, h, g, n, w, hl, full, n10, {==})
+
+
+
+# ---- The feed of a supply belt ----
+
+def size_push(open: Bool, b: Pos, +c: M.Yes(can(open, b))) -> M.Both({size(pushed(b, 0)) == 1n+size(b) : Nat}, T.Le(size(b), 2n)):
+  match open b:
+    case True{} P0{}:
+      ({==}, {==})
+    case True{} P1{p}:
+      ({==}, {==})
+    case True{} P2{p, q}:
+      ({==}, {==})
+    case True{} P3{p, q, r}:
+      is_clash(M.Both({3n == 4n : Nat}, T.Le(3n, 2n)), c)
+    case False{} b:
+      is_clash(M.Both({size(pushed(b, 0)) == 1n+size(b) : Nat}, T.Le(size(b), 2n)), c)
+
+def mx_le.if(c: Bool, +a: Nat, +b: Nat, +k: Nat, +x: T.Le(a, k), +y: T.Le(b, k)) -> T.Le(pk_f(c, b, a), k):
+  match c:
+    case True{}:
+      y
+    case False{}:
+      x
+
+def mx_le(+a: Nat, +b: Nat, +k: Nat, +x: T.Le(a, k), +y: T.Le(b, k)) -> T.Le(mx_f(a, b), k):
+  mx_le.if(Nat.is_le(a, b), a, b, k, x, y)
+
+# An item leaves the backlog v. Its price a leaves the credit g, or what is left of g does.
+def Paid(+a: Nat, +g: Nat, +u: Nat, +den: Nat) -> Data:
+  Sigma<&2, &2, Nat, +h => M.Both(T.Le(Nat.mul(h, den), Nat.mul(a, u)), M.Both(T.Le(g, Nat.add(h, a)), Either<&2, &2, T.Le(Nat.add(h, a), g), T.Le(h, 0n)>))>
+
+def times_add(+a: Nat, +b: Nat, +c: Nat) -> Same(Nat.mul(Nat.add(a, b), c), Nat.add(Nat.mul(a, c), Nat.mul(b, c))):
+  (A.le_of_eq(Nat.mul(Nat.add(a, b), c), Nat.add(Nat.mul(a, c), Nat.mul(b, c)), A.add_mul(a, b, c)),
+    A.le_of_eq(Nat.add(Nat.mul(a, c), Nat.mul(b, c)), Nat.mul(Nat.add(a, b), c), Equal.sym(Nat, Nat.mul(Nat.add(a, b), c), Nat.add(Nat.mul(a, c), Nat.mul(b, c)), A.add_mul(a, b, c))))
+
+def pay_core(+a: Nat, +g: Nat, +h: Nat, +v: Nat, +u: Nat, +den: Nat, +hv: T.Le(v, Nat.add(den, u)), +hg: T.Le(Nat.add(h, a), g), +c: T.Le(Nat.mul(g, den), Nat.mul(a, v))) -> T.Le(Nat.mul(h, den), Nat.mul(a, u)):
+  T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{3n}}, T.Claim{T.V{3n}, T.V{4n}}, T.Claim{T.V{4n}, T.Plus{T.V{2n}, T.V{1n}}}], [Nat.mul(h, den), Nat.mul(a, u), Nat.mul(a, den), Nat.mul(a, v), Nat.mul(a, Nat.add(den, u))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{3n}}, T.Claim{T.V{3n}, T.V{4n}}, T.Claim{T.V{4n}, T.V{2n}}], [Nat.mul(h, den), Nat.mul(a, den), Nat.mul(a, v), Nat.mul(Nat.add(h, a), den), Nat.mul(g, den)], (same_r(Nat.mul(Nat.add(h, a), den), Nat.add(Nat.mul(h, den), Nat.mul(a, den)), times_add(h, a, den)), (A.mul_le_mul_r(Nat.add(h, a), g, den, hg), (c, Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(h, den), Nat.mul(a, den)), Nat.mul(a, v))}, (mul_up(a, v, Nat.add(den, u), hv), (same_l(Nat.mul(a, Nat.add(den, u)), Nat.add(Nat.mul(a, den), Nat.mul(a, u)), split_mul(a, den, u)), Unit{}))), {==})
+
+def pay.if(b: Bool, +a: Nat, +g: Nat, +v: Nat, +den: Nat, +e: {Nat.is_le(a, g) == b : Bool}, +hd: T.Le(den, v), +c: T.Le(Nat.mul(g, den), Nat.mul(a, v))) -> Paid(a, g, Nat.sub(v, den), den):
+  match b:
+    case True{}:
+      +h = {Nat.sub(g, a) : Nat}
+      +q = {A.add_sub_of_le(a, g, e) : {Nat.add(a, Nat.sub(g, a)) == g : Nat}}
+      +up = {T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, [T.Claim{T.Plus{T.V{1n}, T.V{0n}}, T.V{2n}}], [h, a, g], (A.le_of_eq(Nat.add(a, h), g, q), Unit{}), {==}) : T.Le(Nat.add(h, a), g)}
+      (h, (pay_core(a, g, h, v, Nat.sub(v, den), den, A.le_of_eq(v, Nat.add(den, Nat.sub(v, den)), Equal.sym(Nat, Nat.add(den, Nat.sub(v, den)), v, A.add_sub_of_le(den, v, hd))), up, c),
+        (T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{2n}, T.V{1n}}}], [g, h, a], (A.le_of_eq(g, Nat.add(a, h), Equal.sym(Nat, Nat.add(a, h), g, q)), Unit{}), {==}), Inl{up})))
+    case False{}:
+      (0n, (A.zero_le(Nat.mul(a, Nat.sub(v, den))), (A.lt_le(g, a, A.lt_of_le_false(a, g, e)), Inr{{==}})))
+
+def pay(+a: Nat, +g: Nat, +v: Nat, +den: Nat, +hd: T.Le(den, v), +c: T.Le(Nat.mul(g, den), Nat.mul(a, v))) -> Paid(a, g, Nat.sub(v, den), den):
+  pay.if(Nat.is_le(a, g), a, g, v, den, {==}, hd, c)
+
+def min_up(+p: Nat, +q: Nat, h: Either<&2, &2, {Nat.min(p, q) == p : Nat}, {Nat.min(p, q) == q : Nat}>) -> Either<&2, &2, {Nat.min(1n+p, 1n+q) == 1n+p : Nat}, {Nat.min(1n+p, 1n+q) == 1n+q : Nat}>:
+  match h:
+    case Inl{e}:
+      Inl{Equal.cong(Nat, Nat, x => 1n+x, Nat.min(p, q), p, e)}
+    case Inr{e}:
+      Inr{Equal.cong(Nat, Nat, x => 1n+x, Nat.min(p, q), q, e)}
+
+def min_is(+a: Nat, +b: Nat) -> Either<&2, &2, {Nat.min(a, b) == a : Nat}, {Nat.min(a, b) == b : Nat}>:
+  match a b:
+    case 0n b:
+      Inl{{==}}
+    case 1n+(+p) 0n:
+      Inr{{==}}
+    case 1n+(+p) 1n+(+q):
+      min_up(p, q, min_is(p, q))
+
+def under_min.of(+x: Nat, +a: Nat, +p: Nat, +q: Nat, +hp: T.Le(x, Nat.mul(a, p)), +hq: T.Le(x, Nat.mul(a, q)), h: Either<&2, &2, {Nat.min(p, q) == p : Nat}, {Nat.min(p, q) == q : Nat}>) ->
+    T.Le(x, Nat.mul(a, Nat.min(p, q))):
+  match h:
+    case Inl{e}:
+      %Equal.sym(Nat, Nat.min(p, q), p, e) : T.Le(x, Nat.mul(a, _))
+      hp
+    case Inr{e}:
+      %Equal.sym(Nat, Nat.min(p, q), q, e) : T.Le(x, Nat.mul(a, _))
+      hq
+
+def and_true(a: Bool, b: Bool, +e: M.Yes(a && b)) -> M.Both(M.Yes(a), M.Yes(b)):
+  match a b:
+    case True{} True{}:
+      ({==}, {==})
+    case True{} False{}:
+      is_clash(M.Both(M.Yes(True{}), M.Yes(False{})), e)
+    case False{} b:
+      is_clash(M.Both(M.Yes(False{}), M.Yes(b)), e)
+
+def Was(c: Bool, a: Bool, b: Bool) -> Data:
+  match c:
+    case True{}:
+      M.Both(M.Yes(a), M.Yes(b))
+    case False{}:
+      Unit
+
+def was_ok(a: Bool, b: Bool) -> Was(a && b, a, b):
+  match a b:
+    case True{} True{}:
+      ({==}, {==})
+    case True{} False{}:
+      Unit{}
+    case False{} b:
+      Unit{}
+
+def Maybe_fresh(c: Bool, +e: Nat, +b: Pos, +lo: U32) -> Data:
+  match c:
+    case True{}:
+      Fresh(len_f(e, b), b, lo)
+    case False{}:
+      Unit
+
+def fresh_if(c: Bool, +e: Nat, +b: Pos, +lo: U32, +q: {can(U32.is_le(M.gap(), lo), b) == c : Bool}, +h: Belt_f(e, b, lo), +n: Ends(b, lo)) -> Maybe_fresh(c, e, b, lo):
+  match c:
+    case True{}:
+      fresh_ok(U32.is_le(M.gap(), lo), b, e, lo, q, {==}, h, n)
+    case False{}:
+      Unit{}
+
+def had(c: Bool, +y: M.Yes(c), +e: Nat, +b: Pos, +lo: U32, f: Maybe_fresh(c, e, b, lo)) -> Fresh(len_f(e, b), b, lo):
+  match c:
+    case True{}:
+      f
+    case False{}:
+      is_clash(Fresh(len_f(e, b), b, lo), y)
+
+def and_no(a: Bool, b: Bool, +e: M.No(a && b)) -> Either<&2, &2, M.No(a), M.No(b)>:
+  match a b:
+    case True{} True{}:
+      is_clash(Either<&2, &2, M.No(True{}), M.No(True{})>, Equal.sym(Bool, True{}, False{}, e))
+    case True{} False{}:
+      Inr{{==}}
+    case False{} b:
+      Inl{{==}}
+
+def idle_go(p: Nat, +k: Nat, +open: Bool, +unit: Nat, +v: Nat, +c: Nat, +b: Pos, +n: Nat, +todo: +List<Nat>, +e: M.No(Nat.is_le(unit, v) && can(open, b))) ->
+    {mfill.go(p, k, open, unit, Fd{v, c, b, n, todo}) == Fd{v, c, b, n, todo} : Fd}:
+  match p:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      %Equal.sym(Bool, Nat.is_le(unit, v) && can(open, b), False{}, e) : {mfill.go(p, k, open, unit, mfed(_, k, v, unit, c, b, n, todo)) == Fd{v, c, b, n, todo} : Fd}
+      idle_go(p, k, open, unit, v, c, b, n, todo, e)
+
+def low_credit.if(b: Bool, +a: Nat, +g: Nat, +v: Nat, +den: Nat, +e: {Nat.is_le(g, a) == b : Bool}, +hv: T.Le(1n+v, den), +c: T.Le(Nat.mul(g, den), Nat.mul(a, v))) -> T.Le(g, a):
+  match b:
+    case True{}:
+      e
+    case False{}:
+      Empty.absurd(T.Le(g, a), T.false_le(T.lin(T.Claim{T.K{1n}, T.K{0n}}, [T.Claim{T.V{0n}, T.K{0n}}, T.Claim{T.Plus{T.K{1n}, T.V{1n}}, T.V{0n}}], [den, v], ({T.lin(T.Claim{T.V{0n}, T.K{0n}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.V{3n}}, T.Claim{T.V{3n}, T.V{1n}}], [den, Nat.mul(a, den), Nat.mul(g, den), Nat.mul(a, v)], (A.mul_le_mul_r(1n+a, g, den, A.succ_le_of_lt(a, g, A.lt_of_le_false(g, a, e))), (c, (mul_up(a, v, den, A.le_trans(v, 1n+v, den, A.le_succ(v), hv)), Unit{}))), {==}) : T.Le(den, 0n)}, (hv, Unit{})), {==})))
+
+# A backlog of less than an item is a credit of no more than one.
+def low_credit(+a: Nat, +g: Nat, +v: Nat, +den: Nat, +hv: T.Le(1n+v, den), +c: T.Le(Nat.mul(g, den), Nat.mul(a, v))) -> T.Le(g, a):
+  low_credit.if(Nat.is_le(g, a), a, g, v, den, {==}, hv, c)
+
+# A push: what holds before one, and after.
+def Ripe_c(+m: Nat, +l: Nat, +g: Nat, +n: Nat) -> Data:
+  Either<&2, &2, T.Le(n, 12n), M.Both(T.Le(13n, n), K1_c(m, l, g, n, 0n))>
+
+def Put_c(+m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, f: Fd) -> Data:
+  match f:
+    case Fd{+v, count, +b, i, todo}:
+      Sigma<&2, &2, Nat, +g => Sigma<&2, &2, Nat, +e => M.Both(T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(40n, m), v)), M.Both(Belt_f(e, b, lo), M.Both(T.Le(13n, len_f(e, b)),
+        M.Both(T.Le(len_f(e, b), Nat.add(12n, Nat.mul(5n, size(b)))), M.Both(T.Le(Nat.add(g, Nat.mul(40n, m)), Nat.add(Nat.mul(200n, m), l)), M.Both(K1_c(m, l, g, len_f(e, b), 0n),
+          T.Le(z, stock_c(m, Nat.add(s, size(b)), c, g))))))))>>
+
+def k1_new_c(+m: Nat, +l: Nat, +g: Nat, +h: Nat, +n: Nat, +n1: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hg: T.Le(g, Nat.add(Nat.mul(200n, m), l)), +up: T.Le(n1, 5n+mx_f(n, 8n)), +low: T.Le(n1, 27n),
+  r: Ripe_c(m, l, g, n), p: Either<&2, &2, T.Le(Nat.add(h, Nat.mul(40n, m)), g), T.Le(h, 0n)>) -> K1_c(m, l, h, n1, 0n):
+  match r p:
+    case r Inr{+z}:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{200n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{36n, T.V{2n}}, T.Times{9n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{36n, T.V{2n}}, T.Times{9n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{32n, T.V{2n}}, T.Times{11n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{32n, T.V{2n}}, T.Times{11n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{28n, T.V{2n}}, T.Times{13n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{28n, T.V{2n}}, T.Times{13n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{24n, T.V{2n}}, T.Times{15n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{24n, T.V{2n}}, T.Times{15n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{20n, T.V{2n}}, T.Times{17n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{20n, T.V{2n}}, T.Times{17n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{16n, T.V{2n}}, T.Times{19n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{16n, T.V{2n}}, T.Times{19n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{12n, T.V{2n}}, T.Times{21n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{12n, T.V{2n}}, T.Times{21n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{8n, T.V{2n}}, T.Times{23n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{8n, T.V{2n}}, T.Times{23n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{4n, T.V{2n}}, T.Times{25n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{4n, T.V{2n}}, T.Times{25n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Times{27n, T.V{3n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Times{27n, T.V{2n}}}, [T.Claim{T.V{0n}, T.K{0n}}, T.Claim{T.V{1n}, T.V{3n}}, T.Claim{T.V{3n}, T.Times{27n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), l, Nat.mul(l, 27n)], (z, (mul_up(l, Nat.add(n1, 0n), 27n, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.K{27n}}, [T.Claim{T.V{0n}, T.K{27n}}], [n1], (low, Unit{}), {==})), (same_l(Nat.mul(l, 27n), Nat.mul(27n, l), swap_mul(l, 27n)), Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.mul(27n, l))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(4n, m), Nat.mul(25n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(8n, m), Nat.mul(23n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(12n, m), Nat.mul(21n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(16n, m), Nat.mul(19n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(20n, m), Nat.mul(17n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(24n, m), Nat.mul(15n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(28n, m), Nat.mul(13n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(32n, m), Nat.mul(11n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(36n, m), Nat.mul(9n, l)))}, (hl, Unit{})), {==})
+    case Inl{+t} Inl{+q}:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{200n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{178n, T.V{2n}}, T.Times{9n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{178n, T.V{2n}}, T.Times{9n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{174n, T.V{2n}}, T.Times{11n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{174n, T.V{2n}}, T.Times{11n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{170n, T.V{2n}}, T.Times{13n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{170n, T.V{2n}}, T.Times{13n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{166n, T.V{2n}}, T.Times{15n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{166n, T.V{2n}}, T.Times{15n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{162n, T.V{2n}}, T.Times{17n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{162n, T.V{2n}}, T.Times{17n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.Times{160n, T.V{2n}}, T.V{3n}}, T.V{4n}}}, T.Claim{T.V{4n}, T.Times{17n, T.V{3n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l, Nat.mul(l, 17n)], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.Times{160n, T.V{2n}}, T.V{3n}}, T.V{4n}}}, [T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.V{2n}}}, T.V{5n}}, T.Claim{T.V{5n}, T.Plus{T.Times{200n, T.V{2n}}, T.V{3n}}}, T.Claim{T.V{1n}, T.V{4n}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l, Nat.mul(l, 17n), g], (q, (hg, (mul_up(l, Nat.add(n1, 0n), 17n, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.K{17n}}, [T.Claim{T.V{0n}, T.Plus{T.K{5n}, T.V{1n}}}, T.Claim{T.V{1n}, T.K{12n}}], [n1, mx_f(n, 8n)], (up, (mx_le(n, 8n, 12n, t, {==}), Unit{})), {==})), Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.add(Nat.mul(160n, m), l), Nat.mul(l, 17n)))}, (same_l(Nat.mul(l, 17n), Nat.mul(17n, l), swap_mul(l, 17n)), (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(162n, m), Nat.mul(17n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(166n, m), Nat.mul(15n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(170n, m), Nat.mul(13n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(174n, m), Nat.mul(11n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(178n, m), Nat.mul(9n, l)))}, (hl, Unit{})), {==})
+    case Inr{(+t1, +t2)} Inl{+q}:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{200n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{168n, T.V{2n}}, T.Times{9n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{168n, T.V{2n}}, T.Times{9n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{164n, T.V{2n}}, T.Times{11n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{164n, T.V{2n}}, T.Times{11n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{160n, T.V{2n}}, T.Times{13n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{160n, T.V{2n}}, T.Times{13n, T.V{3n}}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{4n}}, T.Plus{T.Plus{T.Times{160n, T.V{2n}}, T.Times{8n, T.V{3n}}}, T.V{5n}}}, T.Claim{T.V{5n}, T.Plus{T.V{4n}, T.V{6n}}}, T.Claim{T.V{6n}, T.Times{5n, T.V{3n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l, Nat.mul(l, Nat.add(n, 0n)), Nat.mul(l, Nat.add(Nat.add(n, 0n), 5n)), Nat.mul(l, 5n)], ({T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.Plus{T.Times{160n, T.V{3n}}, T.Times{8n, T.V{4n}}}, T.V{5n}}}, [T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.V{3n}}}, T.V{6n}}, T.Claim{T.Plus{T.V{6n}, T.V{2n}}, T.Plus{T.Times{200n, T.V{3n}}, T.Times{8n, T.V{4n}}}}, T.Claim{T.V{1n}, T.V{5n}}], [h, Nat.mul(l, Nat.add(n1, 0n)), Nat.mul(l, Nat.add(n, 0n)), m, l, Nat.mul(l, Nat.add(Nat.add(n, 0n), 5n)), g], (q, (t2, (mul_up(l, Nat.add(n1, 0n), Nat.add(Nat.add(n, 0n), 5n), T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.K{0n}}, T.K{5n}}}, [T.Claim{T.V{0n}, T.Plus{T.K{5n}, T.V{2n}}}, T.Claim{T.V{2n}, T.V{1n}}], [n1, n, mx_f(n, 8n)], (up, (mx_le(n, 8n, n, A.le_refl(n), A.le_trans(8n, 13n, n, {==}, t1)), Unit{})), {==})), Unit{}))), {==}) : T.Le(Nat.add(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.mul(l, Nat.add(n, 0n))), Nat.add(Nat.add(Nat.mul(160n, m), Nat.mul(8n, l)), Nat.mul(l, Nat.add(Nat.add(n, 0n), 5n))))}, (same_l(Nat.mul(l, Nat.add(Nat.add(n, 0n), 5n)), Nat.add(Nat.mul(l, Nat.add(n, 0n)), Nat.mul(l, 5n)), split_mul(l, Nat.add(n, 0n), 5n)), (same_l(Nat.mul(l, 5n), Nat.mul(5n, l), swap_mul(l, 5n)), Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(160n, m), Nat.mul(13n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(164n, m), Nat.mul(11n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(168n, m), Nat.mul(9n, l)))}, (hl, Unit{})), {==})
+
+def paid_top_c(+m: Nat, +l: Nat, +g: Nat, +h: Nat, +hg: T.Le(g, Nat.add(Nat.mul(200n, m), l)), p: Either<&2, &2, T.Le(Nat.add(h, Nat.mul(40n, m)), g), T.Le(h, 0n)>) ->
+    T.Le(Nat.add(h, Nat.mul(40n, m)), Nat.add(Nat.mul(200n, m), l)):
+  match p:
+    case Inl{+q}:
+      A.le_trans(Nat.add(h, Nat.mul(40n, m)), g, Nat.add(Nat.mul(200n, m), l), q, hg)
+    case Inr{+z}:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.V{1n}}}, T.Plus{T.Times{200n, T.V{1n}}, T.V{2n}}}, [T.Claim{T.V{0n}, T.K{0n}}], [h, m, l], (z, Unit{}), {==})
+
+# An item more on the belt is worth what the credit paid.
+def worth_c(+m: Nat, +s: Nat, +n: Nat, +c: Nat, +g: Nat, +h: Nat, +z: Nat, +hz: T.Le(z, stock_c(m, Nat.add(s, n), c, g)), +hg: T.Le(g, Nat.add(h, Nat.mul(40n, m)))) -> T.Le(z, stock_c(m, Nat.add(s, 1n+n), c, h)):
+  T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}}, T.Claim{T.Plus{T.V{3n}, T.V{4n}}, T.V{5n}}, T.Claim{T.V{5n}, T.V{1n}}], [z, Nat.mul(m, held_c(Nat.add(s, 1n+n), c)), h, Nat.mul(m, held_c(Nat.add(s, n), c)), Nat.mul(m, 40n), Nat.mul(m, Nat.add(held_c(Nat.add(s, n), c), 40n))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.Plus{T.V{1n}, T.Times{40n, T.V{5n}}}}, T.Claim{T.Times{40n, T.V{5n}}, T.V{3n}}], [z, h, Nat.mul(m, held_c(Nat.add(s, n), c)), Nat.mul(m, 40n), g, m], (hz, (hg, (same_r(Nat.mul(m, 40n), Nat.mul(40n, m), swap_mul(m, 40n)), Unit{}))), {==}) : T.Le(z, Nat.add(Nat.add(h, Nat.mul(m, held_c(Nat.add(s, n), c))), Nat.mul(m, 40n)))}, (same_r(Nat.mul(m, Nat.add(held_c(Nat.add(s, n), c), 40n)), Nat.add(Nat.mul(m, held_c(Nat.add(s, n), c)), Nat.mul(m, 40n)), split_mul(m, held_c(Nat.add(s, n), c), 40n)), (mul_up(m, Nat.add(held_c(Nat.add(s, n), c), 40n), held_c(Nat.add(s, 1n+n), c), T.lin(T.Claim{T.Plus{T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.V{1n}}}, T.V{2n}}, T.K{40n}}, T.Plus{T.Times{40n, T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}}, T.V{2n}}}, [], [s, n, c], Unit{}, {==})), Unit{}))), {==})
+
+def put_on_c.at(+m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, +v: Nat, +count: Nat, +b: Pos, +todo: +List<Nat>, +g: Nat, +e: Nat, +open: Bool,
+  +hl: T.Le(l, Nat.mul(2n, m)), +can_: M.Yes(can(open, b)), +hd: T.Le(den, v), +hc: T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(40n, m), v)), +hb: Belt_f(e, b, lo),
+  +ht: T.Le(len_f(e, b), Nat.add(12n, Nat.mul(5n, size(b)))), +hg: T.Le(g, Nat.add(Nat.mul(200n, m), l)), +hr: Ripe_c(m, l, g, len_f(e, b)), +hz: T.Le(z, stock_c(m, Nat.add(s, size(b)), c, g)),
+  +pd0: Paid(Nat.mul(40n, m), g, Nat.sub(v, den), den), +nw0: Newer(len_f(e, b), pushed(b, 0), lo), +sz0: M.Both({size(pushed(b, 0)) == 1n+size(b) : Nat}, T.Le(size(b), 2n))) ->
+    Put_c(m, l, den, s, c, lo, z, Fd{Nat.sub(v, den), count, pushed(b, 0), 0n, todo}):
+  (+h, pd) = pd0
+  (+p1, pe) = pd
+  (+p2, +p3) = pe
+  (+e1, nw) = nw0
+  (+n1, nx) = nw
+  (+n2, +n3) = nx
+  (+sz, +s2) = sz0
+  +t1 = {T.lin(T.Claim{T.V{0n}, T.Plus{T.K{12n}, T.Times{5n, T.Plus{T.K{1n}, T.V{1n}}}}}, [T.Claim{T.V{0n}, T.Plus{T.K{5n}, T.V{2n}}}, T.Claim{T.V{2n}, T.Plus{T.K{12n}, T.Times{5n, T.V{1n}}}}], [len_f(e1, pushed(b, 0)), size(b), mx_f(len_f(e, b), 8n)], (n3, (mx_le(len_f(e, b), 8n, Nat.add(12n, Nat.mul(5n, size(b))), ht, T.lin(T.Claim{T.K{8n}, T.Plus{T.K{12n}, T.Times{5n, T.V{0n}}}}, [], [size(b)], Unit{}, {==})), Unit{})), {==}) : T.Le(len_f(e1, pushed(b, 0)), Nat.add(12n, Nat.mul(5n, 1n+size(b))))}
+  (h, (e1, (p1, (n1, (n2, (
+    (%Equal.sym(Nat, size(pushed(b, 0)), 1n+size(b), sz) : T.Le(len_f(e1, pushed(b, 0)), Nat.add(12n, Nat.mul(5n, _)))
+      t1),
+    (paid_top_c(m, l, g, h, hg, p3), (
+      k1_new_c(m, l, g, h, len_f(e, b), len_f(e1, pushed(b, 0)), hl, hg, n3, T.lin(T.Claim{T.V{0n}, T.K{27n}}, [T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.K{25n}}}, T.Claim{T.V{1n}, T.K{2n}}], [len_f(e1, pushed(b, 0)), size(b)], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.K{25n}}}, [T.Claim{T.V{0n}, T.Plus{T.Times{3n, T.V{1n}}, T.K{21n}}}, T.Claim{T.V{1n}, T.K{2n}}, T.Claim{T.V{1n}, T.K{2n}}], [len_f(e1, pushed(b, 0)), size(b)], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.Times{3n, T.V{1n}}, T.K{21n}}}, [T.Claim{T.V{0n}, T.Plus{T.K{12n}, T.Times{5n, T.Plus{T.K{1n}, T.V{1n}}}}}, T.Claim{T.V{1n}, T.K{2n}}, T.Claim{T.V{1n}, T.K{2n}}], [len_f(e1, pushed(b, 0)), size(b)], (t1, (s2, (s2, Unit{}))), {==}) : T.Le(len_f(e1, pushed(b, 0)), Nat.add(Nat.mul(3n, size(b)), 21n))}, (s2, (s2, Unit{}))), {==}) : T.Le(len_f(e1, pushed(b, 0)), Nat.add(size(b), 25n))}, (s2, Unit{})), {==}), hr, p3),
+      (%Equal.sym(Nat, size(pushed(b, 0)), 1n+size(b), sz) : T.Le(z, stock_c(m, Nat.add(s, _), c, h))
+        worth_c(m, s, size(b), c, g, h, z, hz, p2))))))))))
+
+def put_on_c(+m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, +v: Nat, +count: Nat, +b: Pos, +todo: +List<Nat>, +g: Nat, +e: Nat, +open: Bool,
+  +hl: T.Le(l, Nat.mul(2n, m)), +can_: M.Yes(can(open, b)), +hd: T.Le(den, v), +hc: T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(40n, m), v)), +hb: Belt_f(e, b, lo),
+  +ht: T.Le(len_f(e, b), Nat.add(12n, Nat.mul(5n, size(b)))), +hg: T.Le(g, Nat.add(Nat.mul(200n, m), l)), +hr: Ripe_c(m, l, g, len_f(e, b)), +hz: T.Le(z, stock_c(m, Nat.add(s, size(b)), c, g))) ->
+    Put_c(m, l, den, s, c, lo, z, Fd{Nat.sub(v, den), count, pushed(b, 0), 0n, todo}):
+  put_on_c.at(m, l, den, s, c, lo, z, v, count, b, todo, g, e, open, hl, can_, hd, hc, hb, ht, hg, hr, hz,
+    pay(Nat.mul(40n, m), g, v, den, hd, hc), newer_ok(open, b, e, lo, can_, hb), size_push(open, b, can_))
+
+def round_c(cond: Bool, +m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, +k: Nat, +open: Bool, +v: Nat, +count: Nat, +b: Pos, +i: Nat, +todo: +List<Nat>,
+  +e: {(Nat.is_le(den, v) && can(open, b)) == cond : Bool}, +hl: T.Le(l, Nat.mul(2n, m)), +h: Put_c(m, l, den, s, c, lo, z, Fd{v, count, b, i, todo}), +was: Was(cond, Nat.is_le(den, v), can(open, b))) ->
+    Put_c(m, l, den, s, c, lo, z, mfed(cond, k, v, den, count, b, i, todo)):
+  match cond:
+    case True{}:
+      (+g, h1) = h
+      (+d, h2) = h1
+      (+a1, h3) = h2
+      (+a2, h4) = h3
+      (+a3, h5) = h4
+      (+a4, h6) = h5
+      (+a5, h7) = h6
+      (+a6, +a7) = h7
+      (+hd, +hc) = was
+      put_on_c(m, l, den, s, c, lo, z, v, 1n+count, b, M.wake(Nat.is_eq(i, 60n), k, todo), g, d, open, hl, hc, hd, a1, a2, a4,
+        T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.V{1n}, T.V{2n}}}], [g, Nat.mul(200n, m), l, Nat.mul(40n, m)], (a5, Unit{}), {==}), Inr{(a3, a6)}, a7)
+    case False{}:
+      h
+
+def rounds_c(r: Nat, +m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, +k: Nat, +open: Bool, +hl: T.Le(l, Nat.mul(2n, m)), f: Fd, +h: Put_c(m, l, den, s, c, lo, z, f)) ->
+    Put_c(m, l, den, s, c, lo, z, mfill.go(r, k, open, den, f)):
+  match r f:
+    case 0n f:
+      h
+    case 1n+(+p) Fd{+v, +count, +b, +i, +todo}:
+      rounds_c(p, m, l, den, s, c, lo, z, k, open, hl, mfed(Nat.is_le(den, v) && can(open, b), k, v, den, count, b, i, todo),
+        round_c(Nat.is_le(den, v) && can(open, b), m, l, den, s, c, lo, z, k, open, v, count, b, i, todo, {==}, hl, h, was_ok(Nat.is_le(den, v), can(open, b))))
+
+# After the feed: the credit, the belt and the two halves of the invariant.
+def Fed_c(+m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, f: Fd) -> Data:
+  match f:
+    case Fd{+v, count, +b, i, todo}:
+      Sigma<&2, &2, Nat, +g => Sigma<&2, &2, Nat, +e => M.Both(T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(40n, m), v)), M.Both(Belt_f(e, b, lo), M.Both(T.Le(g, Nat.mul(200n, m)),
+        M.Both(K_c(m, l, held_c(Nat.add(s, size(b)), c), g, len_f(e, b), 0n, 0n), Kept_c(m, l, z, held_c(Nat.add(s, size(b)), c), g, 0n)))))>>
+
+# At most five items of backlog are kept: a credit of five items fits.
+def cut_c(+m: Nat, +g: Nat, +v: Nat, +den: Nat, +hg: T.Le(g, Nat.mul(200n, m)), +hc: T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(40n, m), v))) -> T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(40n, m), Nat.min(v, Nat.mul(5n, den)))):
+  +a = {Nat.mul(40n, m) : Nat}
+  under_min.of(Nat.mul(g, den), a, v, Nat.mul(5n, den), hc,
+    T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.V{2n}}, T.Claim{T.V{2n}, T.V{1n}}], [Nat.mul(g, den), Nat.mul(a, Nat.mul(5n, den)), Nat.mul(Nat.mul(a, 5n), den)], (A.mul_le_mul_r(g, Nat.mul(a, 5n), den, T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Times{200n, T.V{2n}}}, T.Claim{T.Times{5n, T.Times{40n, T.V{2n}}}, T.V{1n}}], [g, Nat.mul(a, 5n), m], (hg, (same_r(Nat.mul(a, 5n), Nat.mul(5n, a), swap_mul(a, 5n)), Unit{})), {==})), (A.le_of_eq(Nat.mul(Nat.mul(a, 5n), den), Nat.mul(a, Nat.mul(5n, den)), A.mul_assoc(a, 5n, den)), Unit{})), {==}),
+    min_is(v, Nat.mul(5n, den)))
+
+def plus_0_c(+m: Nat, +h: Nat, +g: Nat, +z: Nat, +l: Nat, +e: T.Le(Nat.add(z, l), Nat.add(Nat.mul(m, h), g))) -> Kept_c(m, l, z, h, g, 0n):
+  Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{4n}, T.V{3n}}}, T.Claim{T.V{4n}, T.V{2n}}], [z, l, Nat.mul(m, Nat.add(h, 0n)), g, Nat.mul(m, h)], (e, (mul_up(m, h, Nat.add(h, 0n), A.le_add_r(h, 0n)), Unit{})), {==})}
+
+def capped_c(+m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, +hl: T.Le(l, Nat.mul(2n, m)), f: Fd, +h: Put_c(m, l, den, s, c, lo, Nat.add(z, l), f)) -> Fed_c(m, l, den, s, c, lo, z, mcap(den, f)):
+  match f:
+    case Fd{+v, +count, +b, +i, +todo}:
+      (+g, h1) = h
+      (+d, h2) = h1
+      (+a1, h3) = h2
+      (+a2, h4) = h3
+      (a3, h5) = h4
+      (a4, h6) = h5
+      (+a5, h7) = h6
+      (+a6, +a7) = h7
+      +top = {T.lin(T.Claim{T.V{0n}, T.Times{200n, T.V{1n}}}, [T.Claim{T.Plus{T.V{0n}, T.Times{40n, T.V{1n}}}, T.Plus{T.Times{200n, T.V{1n}}, T.V{2n}}}, T.Claim{T.V{2n}, T.Times{2n, T.V{1n}}}], [g, m, l], (a5, (hl, Unit{})), {==}) : T.Le(g, Nat.mul(200n, m))}
+      (g, (d, (cut_c(m, g, v, den, top, a1), (a2, (top, (Inl{a6}, plus_0_c(m, held_c(Nat.add(s, size(b)), c), g, z, l, a7)))))))
+
+# Nothing was put on the belt.
+def K_wait_c(+m: Nat, +l: Nat, +h: Nat, +g: Nat, +g1: Nat, +n: Nat, +w: Nat, +hw: T.Le(w, 2n), +up: T.Le(g1, Nat.add(g, l)), +more: T.Le(g, g1), k: K_c(m, l, h, g, n, w, 1n)) -> K_c(m, l, h, g1, n, 0n, 0n):
+  match k:
+    case Inl{+a}:
+      Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{200n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{4n}}, T.Plus{T.Plus{T.Times{200n, T.V{2n}}, T.Times{9n, T.V{3n}}}, T.V{5n}}}, T.Claim{T.Plus{T.V{5n}, T.V{6n}}, T.V{4n}}, T.Claim{T.Times{1n, T.V{3n}}, T.V{6n}}], [g1, Nat.mul(l, Nat.add(n, 0n)), m, l, Nat.mul(l, Nat.add(n, 1n)), Nat.mul(l, n), Nat.mul(l, 1n)], ({T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.Plus{T.Times{200n, T.V{3n}}, T.Times{9n, T.V{4n}}}, T.V{5n}}}, [T.Claim{T.Plus{T.V{6n}, T.V{2n}}, T.Plus{T.Times{200n, T.V{3n}}, T.Times{8n, T.V{4n}}}}, T.Claim{T.V{0n}, T.Plus{T.V{6n}, T.V{4n}}}, T.Claim{T.V{1n}, T.V{5n}}], [g1, Nat.mul(l, Nat.add(n, 0n)), Nat.mul(l, Nat.add(n, 1n)), m, l, Nat.mul(l, n), g], (a, (up, (mul_up(l, Nat.add(n, 0n), n, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.V{0n}}, [], [n], Unit{}, {==})), Unit{}))), {==}) : T.Le(Nat.add(Nat.add(g1, Nat.mul(l, Nat.add(n, 0n))), Nat.mul(l, Nat.add(n, 1n))), Nat.add(Nat.add(Nat.mul(200n, m), Nat.mul(9n, l)), Nat.mul(l, n)))}, (same_r(Nat.mul(l, Nat.add(n, 1n)), Nat.add(Nat.mul(l, n), Nat.mul(l, 1n)), split_mul(l, n, 1n)), (same_r(Nat.mul(l, 1n), Nat.mul(1n, l), swap_mul(l, 1n)), Unit{}))), {==})}
+    case Inr{+a}:
+      Inr{T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.Plus{T.V{1n}, T.V{3n}}}], [Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, 0n)))), Nat.mul(m, Nat.add(h, Nat.add(0n, 14n))), g1, Nat.mul(m, 2n), Nat.mul(m, Nat.add(Nat.add(h, Nat.add(0n, 14n)), 2n))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.V{4n}, T.Plus{T.V{2n}, T.V{5n}}}, T.Claim{T.V{5n}, T.V{3n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{4n}}], [Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, 0n)))), Nat.mul(m, 2n), g1, Nat.mul(m, Nat.add(Nat.add(h, Nat.add(0n, 14n)), 2n)), Nat.mul(m, Nat.add(Nat.add(799n, Nat.mul(2n, Nat.add(n, 0n))), 2n)), Nat.mul(m, Nat.add(h, Nat.add(w, 14n)))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{3n}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{3n}}], [Nat.mul(m, Nat.add(Nat.add(799n, Nat.mul(2n, Nat.add(n, 0n))), 2n)), g1, Nat.mul(m, Nat.add(h, Nat.add(w, 14n))), Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, 1n)))), g], (a, (more, (mul_up(m, Nat.add(Nat.add(799n, Nat.mul(2n, Nat.add(n, 0n))), 2n), Nat.add(799n, Nat.mul(2n, Nat.add(n, 1n))), T.lin(T.Claim{T.Plus{T.Plus{T.K{799n}, T.Times{2n, T.Plus{T.V{0n}, T.K{0n}}}}, T.K{2n}}, T.Plus{T.K{799n}, T.Times{2n, T.Plus{T.V{0n}, T.K{1n}}}}}, [], [n], Unit{}, {==})), Unit{}))), {==}) : T.Le(Nat.mul(m, Nat.add(Nat.add(799n, Nat.mul(2n, Nat.add(n, 0n))), 2n)), Nat.add(g1, Nat.mul(m, Nat.add(h, Nat.add(w, 14n)))))}, (mul_up(m, Nat.add(h, Nat.add(w, 14n)), Nat.add(Nat.add(h, Nat.add(0n, 14n)), 2n), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.K{14n}}}, T.Plus{T.Plus{T.V{0n}, T.Plus{T.K{0n}, T.K{14n}}}, T.K{2n}}}, [T.Claim{T.V{1n}, T.K{2n}}], [h, w], (hw, Unit{}), {==})), (same_r(Nat.mul(m, Nat.add(Nat.add(799n, Nat.mul(2n, Nat.add(n, 0n))), 2n)), Nat.add(Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, 0n)))), Nat.mul(m, 2n)), split_mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, 0n))), 2n)), Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, 0n)))), Nat.mul(m, 2n)), Nat.add(g1, Nat.mul(m, Nat.add(Nat.add(h, Nat.add(0n, 14n)), 2n))))}, (same_l(Nat.mul(m, Nat.add(Nat.add(h, Nat.add(0n, 14n)), 2n)), Nat.add(Nat.mul(m, Nat.add(h, Nat.add(0n, 14n))), Nat.mul(m, 2n)), split_mul(m, Nat.add(h, Nat.add(0n, 14n)), 2n)), Unit{})), {==})}
+
+# The credit runs over only when there is plenty.
+def Over_c(+m: Nat, +l: Nat, +h: Nat, +g: Nat) -> Data:
+  Either<&2, &2, T.Le(Nat.add(g, l), Nat.mul(200n, m)), T.Le(Nat.mul(m, 801n), Nat.add(Nat.mul(m, h), g))>
+
+def over_c(+m: Nat, +l: Nat, +h: Nat, +g: Nat, +n: Nat, +w: Nat, +hw: T.Le(w, 2n), +far: T.Le(8n, n), k: K_c(m, l, h, g, n, w, 1n)) -> Over_c(m, l, h, g):
+  match k:
+    case Inl{+a}:
+      Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Times{200n, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.Times{200n, T.V{2n}}, T.Times{8n, T.V{1n}}}}, T.Claim{T.V{4n}, T.V{3n}}, T.Claim{T.Times{9n, T.V{1n}}, T.V{4n}}], [g, l, m, Nat.mul(l, Nat.add(n, 1n)), Nat.mul(l, 9n)], (a, (mul_up(l, 9n, Nat.add(n, 1n), T.lin(T.Claim{T.K{9n}, T.Plus{T.V{0n}, T.K{1n}}}, [T.Claim{T.K{8n}, T.V{0n}}], [n], (far, Unit{}), {==})), (same_r(Nat.mul(l, 9n), Nat.mul(9n, l), swap_mul(l, 9n)), Unit{}))), {==})}
+    case Inr{+a}:
+      Inr{T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{3n}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.Plus{T.V{0n}, T.V{5n}}, T.V{3n}}, T.Claim{T.V{4n}, T.Plus{T.V{1n}, T.V{5n}}}], [Nat.mul(m, 801n), Nat.mul(m, h), g, Nat.mul(m, Nat.add(801n, 16n)), Nat.mul(m, Nat.add(h, 16n)), Nat.mul(m, 16n)], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{3n}, T.Plus{T.V{4n}, T.V{1n}}}, T.Claim{T.V{0n}, T.V{3n}}, T.Claim{T.V{4n}, T.V{2n}}], [Nat.mul(m, Nat.add(801n, 16n)), g, Nat.mul(m, Nat.add(h, 16n)), Nat.mul(m, Nat.add(799n, Nat.mul(2n, Nat.add(n, 1n)))), Nat.mul(m, Nat.add(h, Nat.add(w, 14n)))], (a, (mul_up(m, Nat.add(801n, 16n), Nat.add(799n, Nat.mul(2n, Nat.add(n, 1n))), T.lin(T.Claim{T.Plus{T.K{801n}, T.K{16n}}, T.Plus{T.K{799n}, T.Times{2n, T.Plus{T.V{0n}, T.K{1n}}}}}, [T.Claim{T.K{8n}, T.V{0n}}, T.Claim{T.K{8n}, T.V{0n}}], [n], (far, (far, Unit{})), {==})), (mul_up(m, Nat.add(h, Nat.add(w, 14n)), Nat.add(h, 16n), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.K{14n}}}, T.Plus{T.V{0n}, T.K{16n}}}, [T.Claim{T.V{1n}, T.K{2n}}], [h, w], (hw, Unit{}), {==})), Unit{}))), {==}) : T.Le(Nat.mul(m, Nat.add(801n, 16n)), Nat.add(g, Nat.mul(m, Nat.add(h, 16n))))}, (same_r(Nat.mul(m, Nat.add(801n, 16n)), Nat.add(Nat.mul(m, 801n), Nat.mul(m, 16n)), split_mul(m, 801n, 16n)), (same_l(Nat.mul(m, Nat.add(h, 16n)), Nat.add(Nat.mul(m, h), Nat.mul(m, 16n)), split_mul(m, h, 16n)), Unit{}))), {==})}
+
+def spill_c.if(b: Bool, +m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +v: Nat, +count: Nat, +b1: Pos, +i: Nat, +todo: +List<Nat>, +g: Nat, +e: Nat, +w: Nat, +hw: T.Le(w, 2n),
+  +q: {Nat.is_le(Nat.add(g, l), Nat.mul(200n, m)) == b : Bool}, +hc: T.Le(Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(40n, m), v)), +hb: Belt_f(e, b1, lo), +hg: T.Le(g, Nat.mul(200n, m)),
+  +k: K_c(m, l, held_c(Nat.add(s, size(b1)), c), g, len_f(e, b1), w, 1n), o: Over_c(m, l, held_c(Nat.add(s, size(b1)), c), g)) ->
+    Fed_c(m, l, den, s, c, lo, stock_c(m, Nat.add(s, size(b1)), c, g), mcap(den, Fd{v, count, b1, i, todo})):
+  match b o:
+    case True{} o:
+      (Nat.add(g, l), (e, (cut_c(m, Nat.add(g, l), v, den, q, hc), (hb, (q, (K_wait_c(m, l, held_c(Nat.add(s, size(b1)), c), g, Nat.add(g, l), len_f(e, b1), w, hw, A.le_refl(Nat.add(g, l)), A.le_add_r(g, l), k),
+        plus_0_c(m, held_c(Nat.add(s, size(b1)), c), Nat.add(g, l), stock_c(m, Nat.add(s, size(b1)), c, g), l,
+          T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}}, [], [Nat.mul(m, held_c(Nat.add(s, size(b1)), c)), g, l], Unit{}, {==}))))))))
+    case False{} Inl{+no}:
+      is_clash(Fed_c(m, l, den, s, c, lo, stock_c(m, Nat.add(s, size(b1)), c, g), mcap(den, Fd{v, count, b1, i, todo})),
+        Equal.trans(Bool, False{}, Nat.is_le(Nat.add(g, l), Nat.mul(200n, m)), True{}, Equal.sym(Bool, Nat.is_le(Nat.add(g, l), Nat.mul(200n, m)), False{}, q), no))
+    case False{} Inr{+big}:
+      +top = {Nat.mul(200n, m) : Nat}
+      +lt = {A.lt_le(top, Nat.add(g, l), A.lt_of_le_false(Nat.add(g, l), top, q)) : T.Le(top, Nat.add(g, l))}
+      (top, (e, (cut_c(m, top, v, den, A.le_refl(top), A.le_trans(Nat.mul(top, den), Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(40n, m), v), A.mul_le_mul_r(top, Nat.add(g, l), den, lt), hc)), (hb, (A.le_refl(top),
+        (K_wait_c(m, l, held_c(Nat.add(s, size(b1)), c), g, top, len_f(e, b1), w, hw, lt, hg, k),
+        Inr{T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{2n}}, T.Claim{T.V{3n}, T.V{1n}}], [Nat.mul(m, 801n), Nat.mul(m, Nat.add(held_c(Nat.add(s, size(b1)), c), 0n)), top, Nat.mul(m, held_c(Nat.add(s, size(b1)), c)), g], (big, (hg, (mul_up(m, held_c(Nat.add(s, size(b1)), c), Nat.add(held_c(Nat.add(s, size(b1)), c), 0n), A.le_add_r(held_c(Nat.add(s, size(b1)), c), 0n)), Unit{}))), {==})}))))))
+
+def why_c(+m: Nat, +l: Nat, +den: Nat, +v: Nat, +g: Nat, +h: Nat, +e: Nat, +b: Pos, +lo: U32, +w: Nat, +hw: T.Le(w, 2n), +hb: Belt_f(e, b, lo), +hc: T.Le(Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(40n, m), v)),
+  +k: K_c(m, l, h, g, len_f(e, b), w, 1n), n: Either<&2, &2, M.No(Nat.is_le(den, v)), M.No(can(U32.is_le(M.gap(), lo), b))>) -> Over_c(m, l, h, g):
+  match n:
+    case Inl{+a}:
+      Inl{T.lin(T.Claim{T.V{0n}, T.Times{200n, T.V{1n}}}, [T.Claim{T.V{0n}, T.Times{40n, T.V{1n}}}], [Nat.add(g, l), m], (low_credit(Nat.mul(40n, m), Nat.add(g, l), v, den, A.succ_le_of_lt(v, den, A.lt_of_le_false(den, v, a)), hc), Unit{}), {==})}
+    case Inr{+a}:
+      over_c(m, l, h, g, len_f(e, b), w, hw, shut_ok(U32.is_le(M.gap(), lo), b, e, lo, a, {==}, hb), k)
+
+def first_c(+m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +v: Nat, +b: Pos, +todo: +List<Nat>, +g: Nat, +open: Bool, +hl: T.Le(l, Nat.mul(2n, m)), +cn: M.Yes(can(open, b)), +hd: T.Le(den, v),
+  +hc: T.Le(Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(40n, m), v)), +hg: T.Le(g, Nat.mul(200n, m)), +t: Nat, +f: Fresh(t, b, lo)) ->
+    Put_c(m, l, den, s, c, lo, Nat.add(stock_c(m, Nat.add(s, size(b)), c, g), l), Fd{Nat.sub(v, den), 1n, pushed(b, 0), 0n, todo}):
+  (+d, f1) = f
+  (+nb, f2) = f1
+  (f3, +n12) = f2
+  put_on_c(m, l, den, s, c, lo, Nat.add(stock_c(m, Nat.add(s, size(b)), c, g), l), v, 1n, b, todo, Nat.add(g, l), d, open, hl, cn, hd, hc, nb,
+    T.lin(T.Claim{T.V{0n}, T.Plus{T.K{12n}, T.Times{5n, T.V{1n}}}}, [T.Claim{T.V{0n}, T.K{12n}}], [len_f(d, b), size(b)], (n12, Unit{}), {==}), A.add_le_add_r(g, Nat.mul(200n, m), l, hg), Inl{n12},
+    T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}}, [], [Nat.mul(m, held_c(Nat.add(s, size(b)), c)), g, l], Unit{}, {==}))
+
+def feed_c.if(cond: Bool, +m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +k: Nat, +v: Nat, +b: Pos, +i: Nat, +todo: +List<Nat>, +g: Nat, +e: Nat, +w: Nat, +hw: T.Le(w, 2n), +hl: T.Le(l, Nat.mul(2n, m)),
+  +q: {(Nat.is_le(den, v) && can(U32.is_le(M.gap(), lo), b)) == cond : Bool}, +hc: T.Le(Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(40n, m), v)), +hb: Belt_f(e, b, lo), +he: Ends(b, lo), +hg: T.Le(g, Nat.mul(200n, m)),
+  +kk: K_c(m, l, held_c(Nat.add(s, size(b)), c), g, len_f(e, b), w, 1n), +was: Was(cond, Nat.is_le(den, v), can(U32.is_le(M.gap(), lo), b)), +fr: Maybe_fresh(can(U32.is_le(M.gap(), lo), b), e, b, lo)) ->
+    Fed_c(m, l, den, s, c, lo, stock_c(m, Nat.add(s, size(b)), c, g), mcap(den, mfill.go(5n, k, U32.is_le(M.gap(), lo), den, mfed(cond, k, v, den, 0n, b, i, todo)))):
+  match cond:
+    case True{}:
+      (+hd, +cn) = was
+      +z = {stock_c(m, Nat.add(s, size(b)), c, g) : Nat}
+      capped_c(m, l, den, s, c, lo, z, hl, mfill.go(5n, k, U32.is_le(M.gap(), lo), den, Fd{Nat.sub(v, den), 1n, pushed(b, 0), 0n, M.wake(Nat.is_eq(i, 60n), k, todo)}),
+        rounds_c(5n, m, l, den, s, c, lo, Nat.add(z, l), k, U32.is_le(M.gap(), lo), hl, Fd{Nat.sub(v, den), 1n, pushed(b, 0), 0n, M.wake(Nat.is_eq(i, 60n), k, todo)},
+          first_c(m, l, den, s, c, lo, v, b, M.wake(Nat.is_eq(i, 60n), k, todo), g, U32.is_le(M.gap(), lo), hl, cn, hd, hc, hg, len_f(e, b), had(can(U32.is_le(M.gap(), lo), b), cn, e, b, lo, fr))))
+    case False{}:
+      %Equal.sym(Fd, mfill.go(5n, k, U32.is_le(M.gap(), lo), den, Fd{v, 0n, b, i, todo}), Fd{v, 0n, b, i, todo}, idle_go(5n, k, U32.is_le(M.gap(), lo), den, v, 0n, b, i, todo, q)) :
+        Fed_c(m, l, den, s, c, lo, stock_c(m, Nat.add(s, size(b)), c, g), mcap(den, _))
+      spill_c.if(Nat.is_le(Nat.add(g, l), Nat.mul(200n, m)), m, l, den, s, c, lo, v, 0n, b, i, todo, g, e, w, hw, {==}, hc, hb, hg, kk,
+        why_c(m, l, den, v, g, held_c(Nat.add(s, size(b)), c), e, b, lo, w, hw, hb, hc, kk, and_no(Nat.is_le(den, v), can(U32.is_le(M.gap(), lo), b), q)))
+
+# num / den items a tick come in, worth at least l.
+def feed_c(+m: Nat, +l: Nat, +num: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +k: Nat, +v: Nat, +b: Pos, +i: Nat, +todo: +List<Nat>, +g: Nat, +e: Nat, +w: Nat, +hw: T.Le(w, 2n), +hl: T.Le(l, Nat.mul(2n, m)),
+  +use: T.Le(Nat.mul(l, den), Nat.mul(Nat.mul(40n, m), num)), +hc: T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(40n, m), v)), +hb: Belt_f(e, b, lo), +he: Ends(b, lo), +hg: T.Le(g, Nat.mul(200n, m)),
+  +kk: K_c(m, l, held_c(Nat.add(s, size(b)), c), g, len_f(e, b), w, 1n)) ->
+    Fed_c(m, l, den, s, c, lo, stock_c(m, Nat.add(s, size(b)), c, g), mfill(k, U32.is_le(M.gap(), lo), num, den, v, b, i, todo)):
+  +v1 = {Nat.add(num, v) : Nat}
+  feed_c.if(Nat.is_le(den, v1) && can(U32.is_le(M.gap(), lo), b), m, l, den, s, c, lo, k, v1, b, i, todo, g, e, w, hw, hl, {==},
+    T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Plus{T.V{2n}, T.V{3n}}}, T.Claim{T.Plus{T.V{2n}, T.V{3n}}, T.V{1n}}], [Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(40n, m), Nat.add(num, v)), Nat.mul(Nat.mul(40n, m), num), Nat.mul(Nat.mul(40n, m), v)], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{3n}, T.V{1n}}, T.Claim{T.V{4n}, T.V{2n}}, T.Claim{T.V{0n}, T.Plus{T.V{4n}, T.V{3n}}}], [Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(40n, m), num), Nat.mul(Nat.mul(40n, m), v), Nat.mul(l, den), Nat.mul(g, den)], (use, (hc, (same_l(Nat.mul(Nat.add(g, l), den), Nat.add(Nat.mul(g, den), Nat.mul(l, den)), times_add(g, l, den)), Unit{}))), {==}) : T.Le(Nat.mul(Nat.add(g, l), den), Nat.add(Nat.mul(Nat.mul(40n, m), num), Nat.mul(Nat.mul(40n, m), v)))}, (same_r(Nat.mul(Nat.mul(40n, m), Nat.add(num, v)), Nat.add(Nat.mul(Nat.mul(40n, m), num), Nat.mul(Nat.mul(40n, m), v)), split_mul(Nat.mul(40n, m), num, v)), Unit{})), {==}), hb, he, hg, kk,
+    was_ok(Nat.is_le(den, v1), can(U32.is_le(M.gap(), lo), b)), fresh_if(can(U32.is_le(M.gap(), lo), b), e, b, lo, {==}, hb, he))
+
+# A push: what holds before one, and after.
+def Ripe_s(+m: Nat, +l: Nat, +g: Nat, +n: Nat) -> Data:
+  Either<&2, &2, T.Le(n, 12n), M.Both(T.Le(13n, n), K1_s(m, l, g, n, 0n))>
+
+def Put_s(+m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, f: Fd) -> Data:
+  match f:
+    case Fd{+v, count, +b, i, todo}:
+      Sigma<&2, &2, Nat, +g => Sigma<&2, &2, Nat, +e => M.Both(T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(20n, m), v)), M.Both(Belt_f(e, b, lo), M.Both(T.Le(13n, len_f(e, b)),
+        M.Both(T.Le(len_f(e, b), Nat.add(12n, Nat.mul(5n, size(b)))), M.Both(T.Le(Nat.add(g, Nat.mul(20n, m)), Nat.add(Nat.mul(100n, m), l)), M.Both(K1_s(m, l, g, len_f(e, b), 0n),
+          T.Le(z, stock_s(m, Nat.add(s, size(b)), c, g))))))))>>
+
+def k1_new_s(+m: Nat, +l: Nat, +g: Nat, +h: Nat, +n: Nat, +n1: Nat, +hl: T.Le(l, Nat.mul(2n, m)), +hg: T.Le(g, Nat.add(Nat.mul(100n, m), l)), +up: T.Le(n1, 5n+mx_f(n, 8n)), +low: T.Le(n1, 27n),
+  r: Ripe_s(m, l, g, n), p: Either<&2, &2, T.Le(Nat.add(h, Nat.mul(20n, m)), g), T.Le(h, 0n)>) -> K1_s(m, l, h, n1, 0n):
+  match r p:
+    case r Inr{+z}:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{100n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{36n, T.V{2n}}, T.Times{9n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{36n, T.V{2n}}, T.Times{9n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{32n, T.V{2n}}, T.Times{11n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{32n, T.V{2n}}, T.Times{11n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{28n, T.V{2n}}, T.Times{13n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{28n, T.V{2n}}, T.Times{13n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{24n, T.V{2n}}, T.Times{15n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{24n, T.V{2n}}, T.Times{15n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{20n, T.V{2n}}, T.Times{17n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{20n, T.V{2n}}, T.Times{17n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{16n, T.V{2n}}, T.Times{19n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{16n, T.V{2n}}, T.Times{19n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{12n, T.V{2n}}, T.Times{21n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{12n, T.V{2n}}, T.Times{21n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{8n, T.V{2n}}, T.Times{23n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{8n, T.V{2n}}, T.Times{23n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{4n, T.V{2n}}, T.Times{25n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{4n, T.V{2n}}, T.Times{25n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Times{27n, T.V{3n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Times{27n, T.V{2n}}}, [T.Claim{T.V{0n}, T.K{0n}}, T.Claim{T.V{1n}, T.V{3n}}, T.Claim{T.V{3n}, T.Times{27n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), l, Nat.mul(l, 27n)], (z, (mul_up(l, Nat.add(n1, 0n), 27n, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.K{27n}}, [T.Claim{T.V{0n}, T.K{27n}}], [n1], (low, Unit{}), {==})), (same_l(Nat.mul(l, 27n), Nat.mul(27n, l), swap_mul(l, 27n)), Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.mul(27n, l))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(4n, m), Nat.mul(25n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(8n, m), Nat.mul(23n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(12n, m), Nat.mul(21n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(16n, m), Nat.mul(19n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(20n, m), Nat.mul(17n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(24n, m), Nat.mul(15n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(28n, m), Nat.mul(13n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(32n, m), Nat.mul(11n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(36n, m), Nat.mul(9n, l)))}, (hl, Unit{})), {==})
+    case Inl{+t} Inl{+q}:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{100n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{98n, T.V{2n}}, T.Times{9n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{98n, T.V{2n}}, T.Times{9n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{94n, T.V{2n}}, T.Times{11n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{94n, T.V{2n}}, T.Times{11n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{90n, T.V{2n}}, T.Times{13n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{90n, T.V{2n}}, T.Times{13n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{86n, T.V{2n}}, T.Times{15n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{86n, T.V{2n}}, T.Times{15n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{82n, T.V{2n}}, T.Times{17n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{82n, T.V{2n}}, T.Times{17n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.Times{80n, T.V{2n}}, T.V{3n}}, T.V{4n}}}, T.Claim{T.V{4n}, T.Times{17n, T.V{3n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l, Nat.mul(l, 17n)], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Plus{T.Times{80n, T.V{2n}}, T.V{3n}}, T.V{4n}}}, [T.Claim{T.Plus{T.V{0n}, T.Times{20n, T.V{2n}}}, T.V{5n}}, T.Claim{T.V{5n}, T.Plus{T.Times{100n, T.V{2n}}, T.V{3n}}}, T.Claim{T.V{1n}, T.V{4n}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l, Nat.mul(l, 17n), g], (q, (hg, (mul_up(l, Nat.add(n1, 0n), 17n, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.K{17n}}, [T.Claim{T.V{0n}, T.Plus{T.K{5n}, T.V{1n}}}, T.Claim{T.V{1n}, T.K{12n}}], [n1, mx_f(n, 8n)], (up, (mx_le(n, 8n, 12n, t, {==}), Unit{})), {==})), Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.add(Nat.mul(80n, m), l), Nat.mul(l, 17n)))}, (same_l(Nat.mul(l, 17n), Nat.mul(17n, l), swap_mul(l, 17n)), (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(82n, m), Nat.mul(17n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(86n, m), Nat.mul(15n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(90n, m), Nat.mul(13n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(94n, m), Nat.mul(11n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(98n, m), Nat.mul(9n, l)))}, (hl, Unit{})), {==})
+    case Inr{(+t1, +t2)} Inl{+q}:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{100n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{88n, T.V{2n}}, T.Times{9n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{88n, T.V{2n}}, T.Times{9n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{84n, T.V{2n}}, T.Times{11n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{84n, T.V{2n}}, T.Times{11n, T.V{3n}}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{80n, T.V{2n}}, T.Times{13n, T.V{3n}}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}, T.Claim{T.V{3n}, T.Times{2n, T.V{2n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{80n, T.V{2n}}, T.Times{13n, T.V{3n}}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{4n}}, T.Plus{T.Plus{T.Times{80n, T.V{2n}}, T.Times{8n, T.V{3n}}}, T.V{5n}}}, T.Claim{T.V{5n}, T.Plus{T.V{4n}, T.V{6n}}}, T.Claim{T.V{6n}, T.Times{5n, T.V{3n}}}], [h, Nat.mul(l, Nat.add(n1, 0n)), m, l, Nat.mul(l, Nat.add(n, 0n)), Nat.mul(l, Nat.add(Nat.add(n, 0n), 5n)), Nat.mul(l, 5n)], ({T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.Plus{T.Times{80n, T.V{3n}}, T.Times{8n, T.V{4n}}}, T.V{5n}}}, [T.Claim{T.Plus{T.V{0n}, T.Times{20n, T.V{3n}}}, T.V{6n}}, T.Claim{T.Plus{T.V{6n}, T.V{2n}}, T.Plus{T.Times{100n, T.V{3n}}, T.Times{8n, T.V{4n}}}}, T.Claim{T.V{1n}, T.V{5n}}], [h, Nat.mul(l, Nat.add(n1, 0n)), Nat.mul(l, Nat.add(n, 0n)), m, l, Nat.mul(l, Nat.add(Nat.add(n, 0n), 5n)), g], (q, (t2, (mul_up(l, Nat.add(n1, 0n), Nat.add(Nat.add(n, 0n), 5n), T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.Plus{T.Plus{T.V{1n}, T.K{0n}}, T.K{5n}}}, [T.Claim{T.V{0n}, T.Plus{T.K{5n}, T.V{2n}}}, T.Claim{T.V{2n}, T.V{1n}}], [n1, n, mx_f(n, 8n)], (up, (mx_le(n, 8n, n, A.le_refl(n), A.le_trans(8n, 13n, n, {==}, t1)), Unit{})), {==})), Unit{}))), {==}) : T.Le(Nat.add(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.mul(l, Nat.add(n, 0n))), Nat.add(Nat.add(Nat.mul(80n, m), Nat.mul(8n, l)), Nat.mul(l, Nat.add(Nat.add(n, 0n), 5n))))}, (same_l(Nat.mul(l, Nat.add(Nat.add(n, 0n), 5n)), Nat.add(Nat.mul(l, Nat.add(n, 0n)), Nat.mul(l, 5n)), split_mul(l, Nat.add(n, 0n), 5n)), (same_l(Nat.mul(l, 5n), Nat.mul(5n, l), swap_mul(l, 5n)), Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(80n, m), Nat.mul(13n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(84n, m), Nat.mul(11n, l)))}, (hl, (hl, Unit{}))), {==}) : T.Le(Nat.add(h, Nat.mul(l, Nat.add(n1, 0n))), Nat.add(Nat.mul(88n, m), Nat.mul(9n, l)))}, (hl, Unit{})), {==})
+
+def paid_top_s(+m: Nat, +l: Nat, +g: Nat, +h: Nat, +hg: T.Le(g, Nat.add(Nat.mul(100n, m), l)), p: Either<&2, &2, T.Le(Nat.add(h, Nat.mul(20n, m)), g), T.Le(h, 0n)>) ->
+    T.Le(Nat.add(h, Nat.mul(20n, m)), Nat.add(Nat.mul(100n, m), l)):
+  match p:
+    case Inl{+q}:
+      A.le_trans(Nat.add(h, Nat.mul(20n, m)), g, Nat.add(Nat.mul(100n, m), l), q, hg)
+    case Inr{+z}:
+      T.lin(T.Claim{T.Plus{T.V{0n}, T.Times{20n, T.V{1n}}}, T.Plus{T.Times{100n, T.V{1n}}, T.V{2n}}}, [T.Claim{T.V{0n}, T.K{0n}}], [h, m, l], (z, Unit{}), {==})
+
+# An item more on the belt is worth what the credit paid.
+def worth_s(+m: Nat, +s: Nat, +n: Nat, +c: Nat, +g: Nat, +h: Nat, +z: Nat, +hz: T.Le(z, stock_s(m, Nat.add(s, n), c, g)), +hg: T.Le(g, Nat.add(h, Nat.mul(20n, m)))) -> T.Le(z, stock_s(m, Nat.add(s, 1n+n), c, h)):
+  T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}}, T.Claim{T.Plus{T.V{3n}, T.V{4n}}, T.V{5n}}, T.Claim{T.V{5n}, T.V{1n}}], [z, Nat.mul(m, held_s(Nat.add(s, 1n+n), c)), h, Nat.mul(m, held_s(Nat.add(s, n), c)), Nat.mul(m, 20n), Nat.mul(m, Nat.add(held_s(Nat.add(s, n), c), 20n))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{3n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.Plus{T.V{1n}, T.Times{20n, T.V{5n}}}}, T.Claim{T.Times{20n, T.V{5n}}, T.V{3n}}], [z, h, Nat.mul(m, held_s(Nat.add(s, n), c)), Nat.mul(m, 20n), g, m], (hz, (hg, (same_r(Nat.mul(m, 20n), Nat.mul(20n, m), swap_mul(m, 20n)), Unit{}))), {==}) : T.Le(z, Nat.add(Nat.add(h, Nat.mul(m, held_s(Nat.add(s, n), c))), Nat.mul(m, 20n)))}, (same_r(Nat.mul(m, Nat.add(held_s(Nat.add(s, n), c), 20n)), Nat.add(Nat.mul(m, held_s(Nat.add(s, n), c)), Nat.mul(m, 20n)), split_mul(m, held_s(Nat.add(s, n), c), 20n)), (mul_up(m, Nat.add(held_s(Nat.add(s, n), c), 20n), held_s(Nat.add(s, 1n+n), c), T.lin(T.Claim{T.Plus{T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.V{1n}}}, T.V{2n}}, T.K{20n}}, T.Plus{T.Times{20n, T.Plus{T.V{0n}, T.Plus{T.K{1n}, T.V{1n}}}}, T.V{2n}}}, [], [s, n, c], Unit{}, {==})), Unit{}))), {==})
+
+def put_on_s.at(+m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, +v: Nat, +count: Nat, +b: Pos, +todo: +List<Nat>, +g: Nat, +e: Nat, +open: Bool,
+  +hl: T.Le(l, Nat.mul(2n, m)), +can_: M.Yes(can(open, b)), +hd: T.Le(den, v), +hc: T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(20n, m), v)), +hb: Belt_f(e, b, lo),
+  +ht: T.Le(len_f(e, b), Nat.add(12n, Nat.mul(5n, size(b)))), +hg: T.Le(g, Nat.add(Nat.mul(100n, m), l)), +hr: Ripe_s(m, l, g, len_f(e, b)), +hz: T.Le(z, stock_s(m, Nat.add(s, size(b)), c, g)),
+  +pd0: Paid(Nat.mul(20n, m), g, Nat.sub(v, den), den), +nw0: Newer(len_f(e, b), pushed(b, 0), lo), +sz0: M.Both({size(pushed(b, 0)) == 1n+size(b) : Nat}, T.Le(size(b), 2n))) ->
+    Put_s(m, l, den, s, c, lo, z, Fd{Nat.sub(v, den), count, pushed(b, 0), 0n, todo}):
+  (+h, pd) = pd0
+  (+p1, pe) = pd
+  (+p2, +p3) = pe
+  (+e1, nw) = nw0
+  (+n1, nx) = nw
+  (+n2, +n3) = nx
+  (+sz, +s2) = sz0
+  +t1 = {T.lin(T.Claim{T.V{0n}, T.Plus{T.K{12n}, T.Times{5n, T.Plus{T.K{1n}, T.V{1n}}}}}, [T.Claim{T.V{0n}, T.Plus{T.K{5n}, T.V{2n}}}, T.Claim{T.V{2n}, T.Plus{T.K{12n}, T.Times{5n, T.V{1n}}}}], [len_f(e1, pushed(b, 0)), size(b), mx_f(len_f(e, b), 8n)], (n3, (mx_le(len_f(e, b), 8n, Nat.add(12n, Nat.mul(5n, size(b))), ht, T.lin(T.Claim{T.K{8n}, T.Plus{T.K{12n}, T.Times{5n, T.V{0n}}}}, [], [size(b)], Unit{}, {==})), Unit{})), {==}) : T.Le(len_f(e1, pushed(b, 0)), Nat.add(12n, Nat.mul(5n, 1n+size(b))))}
+  (h, (e1, (p1, (n1, (n2, (
+    (%Equal.sym(Nat, size(pushed(b, 0)), 1n+size(b), sz) : T.Le(len_f(e1, pushed(b, 0)), Nat.add(12n, Nat.mul(5n, _)))
+      t1),
+    (paid_top_s(m, l, g, h, hg, p3), (
+      k1_new_s(m, l, g, h, len_f(e, b), len_f(e1, pushed(b, 0)), hl, hg, n3, T.lin(T.Claim{T.V{0n}, T.K{27n}}, [T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.K{25n}}}, T.Claim{T.V{1n}, T.K{2n}}], [len_f(e1, pushed(b, 0)), size(b)], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.K{25n}}}, [T.Claim{T.V{0n}, T.Plus{T.Times{3n, T.V{1n}}, T.K{21n}}}, T.Claim{T.V{1n}, T.K{2n}}, T.Claim{T.V{1n}, T.K{2n}}], [len_f(e1, pushed(b, 0)), size(b)], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.Times{3n, T.V{1n}}, T.K{21n}}}, [T.Claim{T.V{0n}, T.Plus{T.K{12n}, T.Times{5n, T.Plus{T.K{1n}, T.V{1n}}}}}, T.Claim{T.V{1n}, T.K{2n}}, T.Claim{T.V{1n}, T.K{2n}}], [len_f(e1, pushed(b, 0)), size(b)], (t1, (s2, (s2, Unit{}))), {==}) : T.Le(len_f(e1, pushed(b, 0)), Nat.add(Nat.mul(3n, size(b)), 21n))}, (s2, (s2, Unit{}))), {==}) : T.Le(len_f(e1, pushed(b, 0)), Nat.add(size(b), 25n))}, (s2, Unit{})), {==}), hr, p3),
+      (%Equal.sym(Nat, size(pushed(b, 0)), 1n+size(b), sz) : T.Le(z, stock_s(m, Nat.add(s, _), c, h))
+        worth_s(m, s, size(b), c, g, h, z, hz, p2))))))))))
+
+def put_on_s(+m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, +v: Nat, +count: Nat, +b: Pos, +todo: +List<Nat>, +g: Nat, +e: Nat, +open: Bool,
+  +hl: T.Le(l, Nat.mul(2n, m)), +can_: M.Yes(can(open, b)), +hd: T.Le(den, v), +hc: T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(20n, m), v)), +hb: Belt_f(e, b, lo),
+  +ht: T.Le(len_f(e, b), Nat.add(12n, Nat.mul(5n, size(b)))), +hg: T.Le(g, Nat.add(Nat.mul(100n, m), l)), +hr: Ripe_s(m, l, g, len_f(e, b)), +hz: T.Le(z, stock_s(m, Nat.add(s, size(b)), c, g))) ->
+    Put_s(m, l, den, s, c, lo, z, Fd{Nat.sub(v, den), count, pushed(b, 0), 0n, todo}):
+  put_on_s.at(m, l, den, s, c, lo, z, v, count, b, todo, g, e, open, hl, can_, hd, hc, hb, ht, hg, hr, hz,
+    pay(Nat.mul(20n, m), g, v, den, hd, hc), newer_ok(open, b, e, lo, can_, hb), size_push(open, b, can_))
+
+def round_s(cond: Bool, +m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, +k: Nat, +open: Bool, +v: Nat, +count: Nat, +b: Pos, +i: Nat, +todo: +List<Nat>,
+  +e: {(Nat.is_le(den, v) && can(open, b)) == cond : Bool}, +hl: T.Le(l, Nat.mul(2n, m)), +h: Put_s(m, l, den, s, c, lo, z, Fd{v, count, b, i, todo}), +was: Was(cond, Nat.is_le(den, v), can(open, b))) ->
+    Put_s(m, l, den, s, c, lo, z, mfed(cond, k, v, den, count, b, i, todo)):
+  match cond:
+    case True{}:
+      (+g, h1) = h
+      (+d, h2) = h1
+      (+a1, h3) = h2
+      (+a2, h4) = h3
+      (+a3, h5) = h4
+      (+a4, h6) = h5
+      (+a5, h7) = h6
+      (+a6, +a7) = h7
+      (+hd, +hc) = was
+      put_on_s(m, l, den, s, c, lo, z, v, 1n+count, b, M.wake(Nat.is_eq(i, 60n), k, todo), g, d, open, hl, hc, hd, a1, a2, a4,
+        T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.V{1n}, T.V{2n}}}], [g, Nat.mul(100n, m), l, Nat.mul(20n, m)], (a5, Unit{}), {==}), Inr{(a3, a6)}, a7)
+    case False{}:
+      h
+
+def rounds_s(r: Nat, +m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, +k: Nat, +open: Bool, +hl: T.Le(l, Nat.mul(2n, m)), f: Fd, +h: Put_s(m, l, den, s, c, lo, z, f)) ->
+    Put_s(m, l, den, s, c, lo, z, mfill.go(r, k, open, den, f)):
+  match r f:
+    case 0n f:
+      h
+    case 1n+(+p) Fd{+v, +count, +b, +i, +todo}:
+      rounds_s(p, m, l, den, s, c, lo, z, k, open, hl, mfed(Nat.is_le(den, v) && can(open, b), k, v, den, count, b, i, todo),
+        round_s(Nat.is_le(den, v) && can(open, b), m, l, den, s, c, lo, z, k, open, v, count, b, i, todo, {==}, hl, h, was_ok(Nat.is_le(den, v), can(open, b))))
+
+# After the feed: the credit, the belt and the two halves of the invariant.
+def Fed_s(+m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, f: Fd) -> Data:
+  match f:
+    case Fd{+v, count, +b, i, todo}:
+      Sigma<&2, &2, Nat, +g => Sigma<&2, &2, Nat, +e => M.Both(T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(20n, m), v)), M.Both(Belt_f(e, b, lo), M.Both(T.Le(g, Nat.mul(100n, m)),
+        M.Both(K_s(m, l, held_s(Nat.add(s, size(b)), c), g, len_f(e, b), 0n, 0n), Kept_s(m, l, z, held_s(Nat.add(s, size(b)), c), g, 0n)))))>>
+
+# At most five items of backlog are kept: a credit of five items fits.
+def cut_s(+m: Nat, +g: Nat, +v: Nat, +den: Nat, +hg: T.Le(g, Nat.mul(100n, m)), +hc: T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(20n, m), v))) -> T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(20n, m), Nat.min(v, Nat.mul(5n, den)))):
+  +a = {Nat.mul(20n, m) : Nat}
+  under_min.of(Nat.mul(g, den), a, v, Nat.mul(5n, den), hc,
+    T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.V{2n}}, T.Claim{T.V{2n}, T.V{1n}}], [Nat.mul(g, den), Nat.mul(a, Nat.mul(5n, den)), Nat.mul(Nat.mul(a, 5n), den)], (A.mul_le_mul_r(g, Nat.mul(a, 5n), den, T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Times{100n, T.V{2n}}}, T.Claim{T.Times{5n, T.Times{20n, T.V{2n}}}, T.V{1n}}], [g, Nat.mul(a, 5n), m], (hg, (same_r(Nat.mul(a, 5n), Nat.mul(5n, a), swap_mul(a, 5n)), Unit{})), {==})), (A.le_of_eq(Nat.mul(Nat.mul(a, 5n), den), Nat.mul(a, Nat.mul(5n, den)), A.mul_assoc(a, 5n, den)), Unit{})), {==}),
+    min_is(v, Nat.mul(5n, den)))
+
+def plus_0_s(+m: Nat, +h: Nat, +g: Nat, +z: Nat, +l: Nat, +e: T.Le(Nat.add(z, l), Nat.add(Nat.mul(m, h), g))) -> Kept_s(m, l, z, h, g, 0n):
+  Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{4n}, T.V{3n}}}, T.Claim{T.V{4n}, T.V{2n}}], [z, l, Nat.mul(m, Nat.add(h, 0n)), g, Nat.mul(m, h)], (e, (mul_up(m, h, Nat.add(h, 0n), A.le_add_r(h, 0n)), Unit{})), {==})}
+
+def capped_s(+m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +z: Nat, +hl: T.Le(l, Nat.mul(2n, m)), f: Fd, +h: Put_s(m, l, den, s, c, lo, Nat.add(z, l), f)) -> Fed_s(m, l, den, s, c, lo, z, mcap(den, f)):
+  match f:
+    case Fd{+v, +count, +b, +i, +todo}:
+      (+g, h1) = h
+      (+d, h2) = h1
+      (+a1, h3) = h2
+      (+a2, h4) = h3
+      (a3, h5) = h4
+      (a4, h6) = h5
+      (+a5, h7) = h6
+      (+a6, +a7) = h7
+      +top = {T.lin(T.Claim{T.V{0n}, T.Times{100n, T.V{1n}}}, [T.Claim{T.Plus{T.V{0n}, T.Times{20n, T.V{1n}}}, T.Plus{T.Times{100n, T.V{1n}}, T.V{2n}}}, T.Claim{T.V{2n}, T.Times{2n, T.V{1n}}}], [g, m, l], (a5, (hl, Unit{})), {==}) : T.Le(g, Nat.mul(100n, m))}
+      (g, (d, (cut_s(m, g, v, den, top, a1), (a2, (top, (Inl{a6}, plus_0_s(m, held_s(Nat.add(s, size(b)), c), g, z, l, a7)))))))
+
+# Nothing was put on the belt.
+def K_wait_s(+m: Nat, +l: Nat, +h: Nat, +g: Nat, +g1: Nat, +n: Nat, +w: Nat, +hw: T.Le(w, 2n), +up: T.Le(g1, Nat.add(g, l)), +more: T.Le(g, g1), k: K_s(m, l, h, g, n, w, 1n)) -> K_s(m, l, h, g1, n, 0n, 0n):
+  match k:
+    case Inl{+a}:
+      Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.Times{100n, T.V{2n}}, T.Times{8n, T.V{3n}}}}, [T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{4n}}, T.Plus{T.Plus{T.Times{100n, T.V{2n}}, T.Times{9n, T.V{3n}}}, T.V{5n}}}, T.Claim{T.Plus{T.V{5n}, T.V{6n}}, T.V{4n}}, T.Claim{T.Times{1n, T.V{3n}}, T.V{6n}}], [g1, Nat.mul(l, Nat.add(n, 0n)), m, l, Nat.mul(l, Nat.add(n, 1n)), Nat.mul(l, n), Nat.mul(l, 1n)], ({T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.Plus{T.Times{100n, T.V{3n}}, T.Times{9n, T.V{4n}}}, T.V{5n}}}, [T.Claim{T.Plus{T.V{6n}, T.V{2n}}, T.Plus{T.Times{100n, T.V{3n}}, T.Times{8n, T.V{4n}}}}, T.Claim{T.V{0n}, T.Plus{T.V{6n}, T.V{4n}}}, T.Claim{T.V{1n}, T.V{5n}}], [g1, Nat.mul(l, Nat.add(n, 0n)), Nat.mul(l, Nat.add(n, 1n)), m, l, Nat.mul(l, n), g], (a, (up, (mul_up(l, Nat.add(n, 0n), n, T.lin(T.Claim{T.Plus{T.V{0n}, T.K{0n}}, T.V{0n}}, [], [n], Unit{}, {==})), Unit{}))), {==}) : T.Le(Nat.add(Nat.add(g1, Nat.mul(l, Nat.add(n, 0n))), Nat.mul(l, Nat.add(n, 1n))), Nat.add(Nat.add(Nat.mul(100n, m), Nat.mul(9n, l)), Nat.mul(l, n)))}, (same_r(Nat.mul(l, Nat.add(n, 1n)), Nat.add(Nat.mul(l, n), Nat.mul(l, 1n)), split_mul(l, n, 1n)), (same_r(Nat.mul(l, 1n), Nat.mul(1n, l), swap_mul(l, 1n)), Unit{}))), {==})}
+    case Inr{+a}:
+      Inr{T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.Plus{T.V{1n}, T.V{3n}}}], [Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, 0n)))), Nat.mul(m, Nat.add(h, Nat.add(0n, 14n))), g1, Nat.mul(m, 2n), Nat.mul(m, Nat.add(Nat.add(h, Nat.add(0n, 14n)), 2n))], ({T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.V{4n}, T.Plus{T.V{2n}, T.V{5n}}}, T.Claim{T.V{5n}, T.V{3n}}, T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{4n}}], [Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, 0n)))), Nat.mul(m, 2n), g1, Nat.mul(m, Nat.add(Nat.add(h, Nat.add(0n, 14n)), 2n)), Nat.mul(m, Nat.add(Nat.add(459n, Nat.mul(2n, Nat.add(n, 0n))), 2n)), Nat.mul(m, Nat.add(h, Nat.add(w, 14n)))], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{3n}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{1n}}, T.Claim{T.V{0n}, T.V{3n}}], [Nat.mul(m, Nat.add(Nat.add(459n, Nat.mul(2n, Nat.add(n, 0n))), 2n)), g1, Nat.mul(m, Nat.add(h, Nat.add(w, 14n))), Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, 1n)))), g], (a, (more, (mul_up(m, Nat.add(Nat.add(459n, Nat.mul(2n, Nat.add(n, 0n))), 2n), Nat.add(459n, Nat.mul(2n, Nat.add(n, 1n))), T.lin(T.Claim{T.Plus{T.Plus{T.K{459n}, T.Times{2n, T.Plus{T.V{0n}, T.K{0n}}}}, T.K{2n}}, T.Plus{T.K{459n}, T.Times{2n, T.Plus{T.V{0n}, T.K{1n}}}}}, [], [n], Unit{}, {==})), Unit{}))), {==}) : T.Le(Nat.mul(m, Nat.add(Nat.add(459n, Nat.mul(2n, Nat.add(n, 0n))), 2n)), Nat.add(g1, Nat.mul(m, Nat.add(h, Nat.add(w, 14n)))))}, (mul_up(m, Nat.add(h, Nat.add(w, 14n)), Nat.add(Nat.add(h, Nat.add(0n, 14n)), 2n), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.K{14n}}}, T.Plus{T.Plus{T.V{0n}, T.Plus{T.K{0n}, T.K{14n}}}, T.K{2n}}}, [T.Claim{T.V{1n}, T.K{2n}}], [h, w], (hw, Unit{}), {==})), (same_r(Nat.mul(m, Nat.add(Nat.add(459n, Nat.mul(2n, Nat.add(n, 0n))), 2n)), Nat.add(Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, 0n)))), Nat.mul(m, 2n)), split_mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, 0n))), 2n)), Unit{}))), {==}) : T.Le(Nat.add(Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, 0n)))), Nat.mul(m, 2n)), Nat.add(g1, Nat.mul(m, Nat.add(Nat.add(h, Nat.add(0n, 14n)), 2n))))}, (same_l(Nat.mul(m, Nat.add(Nat.add(h, Nat.add(0n, 14n)), 2n)), Nat.add(Nat.mul(m, Nat.add(h, Nat.add(0n, 14n))), Nat.mul(m, 2n)), split_mul(m, Nat.add(h, Nat.add(0n, 14n)), 2n)), Unit{})), {==})}
+
+# The credit runs over only when there is plenty.
+def Over_s(+m: Nat, +l: Nat, +h: Nat, +g: Nat) -> Data:
+  Either<&2, &2, T.Le(Nat.add(g, l), Nat.mul(100n, m)), T.Le(Nat.mul(m, 461n), Nat.add(Nat.mul(m, h), g))>
+
+def over_s(+m: Nat, +l: Nat, +h: Nat, +g: Nat, +n: Nat, +w: Nat, +hw: T.Le(w, 2n), +far: T.Le(8n, n), k: K_s(m, l, h, g, n, w, 1n)) -> Over_s(m, l, h, g):
+  match k:
+    case Inl{+a}:
+      Inl{T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Times{100n, T.V{2n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{3n}}, T.Plus{T.Times{100n, T.V{2n}}, T.Times{8n, T.V{1n}}}}, T.Claim{T.V{4n}, T.V{3n}}, T.Claim{T.Times{9n, T.V{1n}}, T.V{4n}}], [g, l, m, Nat.mul(l, Nat.add(n, 1n)), Nat.mul(l, 9n)], (a, (mul_up(l, 9n, Nat.add(n, 1n), T.lin(T.Claim{T.K{9n}, T.Plus{T.V{0n}, T.K{1n}}}, [T.Claim{T.K{8n}, T.V{0n}}], [n], (far, Unit{}), {==})), (same_r(Nat.mul(l, 9n), Nat.mul(9n, l), swap_mul(l, 9n)), Unit{}))), {==})}
+    case Inr{+a}:
+      Inr{T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{3n}, T.Plus{T.V{2n}, T.V{4n}}}, T.Claim{T.Plus{T.V{0n}, T.V{5n}}, T.V{3n}}, T.Claim{T.V{4n}, T.Plus{T.V{1n}, T.V{5n}}}], [Nat.mul(m, 461n), Nat.mul(m, h), g, Nat.mul(m, Nat.add(461n, 16n)), Nat.mul(m, Nat.add(h, 16n)), Nat.mul(m, 16n)], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{3n}, T.Plus{T.V{4n}, T.V{1n}}}, T.Claim{T.V{0n}, T.V{3n}}, T.Claim{T.V{4n}, T.V{2n}}], [Nat.mul(m, Nat.add(461n, 16n)), g, Nat.mul(m, Nat.add(h, 16n)), Nat.mul(m, Nat.add(459n, Nat.mul(2n, Nat.add(n, 1n)))), Nat.mul(m, Nat.add(h, Nat.add(w, 14n)))], (a, (mul_up(m, Nat.add(461n, 16n), Nat.add(459n, Nat.mul(2n, Nat.add(n, 1n))), T.lin(T.Claim{T.Plus{T.K{461n}, T.K{16n}}, T.Plus{T.K{459n}, T.Times{2n, T.Plus{T.V{0n}, T.K{1n}}}}}, [T.Claim{T.K{8n}, T.V{0n}}, T.Claim{T.K{8n}, T.V{0n}}], [n], (far, (far, Unit{})), {==})), (mul_up(m, Nat.add(h, Nat.add(w, 14n)), Nat.add(h, 16n), T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.K{14n}}}, T.Plus{T.V{0n}, T.K{16n}}}, [T.Claim{T.V{1n}, T.K{2n}}], [h, w], (hw, Unit{}), {==})), Unit{}))), {==}) : T.Le(Nat.mul(m, Nat.add(461n, 16n)), Nat.add(g, Nat.mul(m, Nat.add(h, 16n))))}, (same_r(Nat.mul(m, Nat.add(461n, 16n)), Nat.add(Nat.mul(m, 461n), Nat.mul(m, 16n)), split_mul(m, 461n, 16n)), (same_l(Nat.mul(m, Nat.add(h, 16n)), Nat.add(Nat.mul(m, h), Nat.mul(m, 16n)), split_mul(m, h, 16n)), Unit{}))), {==})}
+
+def spill_s.if(b: Bool, +m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +v: Nat, +count: Nat, +b1: Pos, +i: Nat, +todo: +List<Nat>, +g: Nat, +e: Nat, +w: Nat, +hw: T.Le(w, 2n),
+  +q: {Nat.is_le(Nat.add(g, l), Nat.mul(100n, m)) == b : Bool}, +hc: T.Le(Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(20n, m), v)), +hb: Belt_f(e, b1, lo), +hg: T.Le(g, Nat.mul(100n, m)),
+  +k: K_s(m, l, held_s(Nat.add(s, size(b1)), c), g, len_f(e, b1), w, 1n), o: Over_s(m, l, held_s(Nat.add(s, size(b1)), c), g)) ->
+    Fed_s(m, l, den, s, c, lo, stock_s(m, Nat.add(s, size(b1)), c, g), mcap(den, Fd{v, count, b1, i, todo})):
+  match b o:
+    case True{} o:
+      (Nat.add(g, l), (e, (cut_s(m, Nat.add(g, l), v, den, q, hc), (hb, (q, (K_wait_s(m, l, held_s(Nat.add(s, size(b1)), c), g, Nat.add(g, l), len_f(e, b1), w, hw, A.le_refl(Nat.add(g, l)), A.le_add_r(g, l), k),
+        plus_0_s(m, held_s(Nat.add(s, size(b1)), c), Nat.add(g, l), stock_s(m, Nat.add(s, size(b1)), c, g), l,
+          T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}}, [], [Nat.mul(m, held_s(Nat.add(s, size(b1)), c)), g, l], Unit{}, {==}))))))))
+    case False{} Inl{+no}:
+      is_clash(Fed_s(m, l, den, s, c, lo, stock_s(m, Nat.add(s, size(b1)), c, g), mcap(den, Fd{v, count, b1, i, todo})),
+        Equal.trans(Bool, False{}, Nat.is_le(Nat.add(g, l), Nat.mul(100n, m)), True{}, Equal.sym(Bool, Nat.is_le(Nat.add(g, l), Nat.mul(100n, m)), False{}, q), no))
+    case False{} Inr{+big}:
+      +top = {Nat.mul(100n, m) : Nat}
+      +lt = {A.lt_le(top, Nat.add(g, l), A.lt_of_le_false(Nat.add(g, l), top, q)) : T.Le(top, Nat.add(g, l))}
+      (top, (e, (cut_s(m, top, v, den, A.le_refl(top), A.le_trans(Nat.mul(top, den), Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(20n, m), v), A.mul_le_mul_r(top, Nat.add(g, l), den, lt), hc)), (hb, (A.le_refl(top),
+        (K_wait_s(m, l, held_s(Nat.add(s, size(b1)), c), g, top, len_f(e, b1), w, hw, lt, hg, k),
+        Inr{T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{3n}, T.V{4n}}}, T.Claim{T.V{4n}, T.V{2n}}, T.Claim{T.V{3n}, T.V{1n}}], [Nat.mul(m, 461n), Nat.mul(m, Nat.add(held_s(Nat.add(s, size(b1)), c), 0n)), top, Nat.mul(m, held_s(Nat.add(s, size(b1)), c)), g], (big, (hg, (mul_up(m, held_s(Nat.add(s, size(b1)), c), Nat.add(held_s(Nat.add(s, size(b1)), c), 0n), A.le_add_r(held_s(Nat.add(s, size(b1)), c), 0n)), Unit{}))), {==})}))))))
+
+def why_s(+m: Nat, +l: Nat, +den: Nat, +v: Nat, +g: Nat, +h: Nat, +e: Nat, +b: Pos, +lo: U32, +w: Nat, +hw: T.Le(w, 2n), +hb: Belt_f(e, b, lo), +hc: T.Le(Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(20n, m), v)),
+  +k: K_s(m, l, h, g, len_f(e, b), w, 1n), n: Either<&2, &2, M.No(Nat.is_le(den, v)), M.No(can(U32.is_le(M.gap(), lo), b))>) -> Over_s(m, l, h, g):
+  match n:
+    case Inl{+a}:
+      Inl{T.lin(T.Claim{T.V{0n}, T.Times{100n, T.V{1n}}}, [T.Claim{T.V{0n}, T.Times{20n, T.V{1n}}}], [Nat.add(g, l), m], (low_credit(Nat.mul(20n, m), Nat.add(g, l), v, den, A.succ_le_of_lt(v, den, A.lt_of_le_false(den, v, a)), hc), Unit{}), {==})}
+    case Inr{+a}:
+      over_s(m, l, h, g, len_f(e, b), w, hw, shut_ok(U32.is_le(M.gap(), lo), b, e, lo, a, {==}, hb), k)
+
+def first_s(+m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +v: Nat, +b: Pos, +todo: +List<Nat>, +g: Nat, +open: Bool, +hl: T.Le(l, Nat.mul(2n, m)), +cn: M.Yes(can(open, b)), +hd: T.Le(den, v),
+  +hc: T.Le(Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(20n, m), v)), +hg: T.Le(g, Nat.mul(100n, m)), +t: Nat, +f: Fresh(t, b, lo)) ->
+    Put_s(m, l, den, s, c, lo, Nat.add(stock_s(m, Nat.add(s, size(b)), c, g), l), Fd{Nat.sub(v, den), 1n, pushed(b, 0), 0n, todo}):
+  (+d, f1) = f
+  (+nb, f2) = f1
+  (f3, +n12) = f2
+  put_on_s(m, l, den, s, c, lo, Nat.add(stock_s(m, Nat.add(s, size(b)), c, g), l), v, 1n, b, todo, Nat.add(g, l), d, open, hl, cn, hd, hc, nb,
+    T.lin(T.Claim{T.V{0n}, T.Plus{T.K{12n}, T.Times{5n, T.V{1n}}}}, [T.Claim{T.V{0n}, T.K{12n}}], [len_f(d, b), size(b)], (n12, Unit{}), {==}), A.add_le_add_r(g, Nat.mul(100n, m), l, hg), Inl{n12},
+    T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}}, [], [Nat.mul(m, held_s(Nat.add(s, size(b)), c)), g, l], Unit{}, {==}))
+
+def feed_s.if(cond: Bool, +m: Nat, +l: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +k: Nat, +v: Nat, +b: Pos, +i: Nat, +todo: +List<Nat>, +g: Nat, +e: Nat, +w: Nat, +hw: T.Le(w, 2n), +hl: T.Le(l, Nat.mul(2n, m)),
+  +q: {(Nat.is_le(den, v) && can(U32.is_le(M.gap(), lo), b)) == cond : Bool}, +hc: T.Le(Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(20n, m), v)), +hb: Belt_f(e, b, lo), +he: Ends(b, lo), +hg: T.Le(g, Nat.mul(100n, m)),
+  +kk: K_s(m, l, held_s(Nat.add(s, size(b)), c), g, len_f(e, b), w, 1n), +was: Was(cond, Nat.is_le(den, v), can(U32.is_le(M.gap(), lo), b)), +fr: Maybe_fresh(can(U32.is_le(M.gap(), lo), b), e, b, lo)) ->
+    Fed_s(m, l, den, s, c, lo, stock_s(m, Nat.add(s, size(b)), c, g), mcap(den, mfill.go(5n, k, U32.is_le(M.gap(), lo), den, mfed(cond, k, v, den, 0n, b, i, todo)))):
+  match cond:
+    case True{}:
+      (+hd, +cn) = was
+      +z = {stock_s(m, Nat.add(s, size(b)), c, g) : Nat}
+      capped_s(m, l, den, s, c, lo, z, hl, mfill.go(5n, k, U32.is_le(M.gap(), lo), den, Fd{Nat.sub(v, den), 1n, pushed(b, 0), 0n, M.wake(Nat.is_eq(i, 60n), k, todo)}),
+        rounds_s(5n, m, l, den, s, c, lo, Nat.add(z, l), k, U32.is_le(M.gap(), lo), hl, Fd{Nat.sub(v, den), 1n, pushed(b, 0), 0n, M.wake(Nat.is_eq(i, 60n), k, todo)},
+          first_s(m, l, den, s, c, lo, v, b, M.wake(Nat.is_eq(i, 60n), k, todo), g, U32.is_le(M.gap(), lo), hl, cn, hd, hc, hg, len_f(e, b), had(can(U32.is_le(M.gap(), lo), b), cn, e, b, lo, fr))))
+    case False{}:
+      %Equal.sym(Fd, mfill.go(5n, k, U32.is_le(M.gap(), lo), den, Fd{v, 0n, b, i, todo}), Fd{v, 0n, b, i, todo}, idle_go(5n, k, U32.is_le(M.gap(), lo), den, v, 0n, b, i, todo, q)) :
+        Fed_s(m, l, den, s, c, lo, stock_s(m, Nat.add(s, size(b)), c, g), mcap(den, _))
+      spill_s.if(Nat.is_le(Nat.add(g, l), Nat.mul(100n, m)), m, l, den, s, c, lo, v, 0n, b, i, todo, g, e, w, hw, {==}, hc, hb, hg, kk,
+        why_s(m, l, den, v, g, held_s(Nat.add(s, size(b)), c), e, b, lo, w, hw, hb, hc, kk, and_no(Nat.is_le(den, v), can(U32.is_le(M.gap(), lo), b), q)))
+
+# num / den items a tick come in, worth at least l.
+def feed_s(+m: Nat, +l: Nat, +num: Nat, +den: Nat, +s: Nat, +c: Nat, +lo: U32, +k: Nat, +v: Nat, +b: Pos, +i: Nat, +todo: +List<Nat>, +g: Nat, +e: Nat, +w: Nat, +hw: T.Le(w, 2n), +hl: T.Le(l, Nat.mul(2n, m)),
+  +use: T.Le(Nat.mul(l, den), Nat.mul(Nat.mul(20n, m), num)), +hc: T.Le(Nat.mul(g, den), Nat.mul(Nat.mul(20n, m), v)), +hb: Belt_f(e, b, lo), +he: Ends(b, lo), +hg: T.Le(g, Nat.mul(100n, m)),
+  +kk: K_s(m, l, held_s(Nat.add(s, size(b)), c), g, len_f(e, b), w, 1n)) ->
+    Fed_s(m, l, den, s, c, lo, stock_s(m, Nat.add(s, size(b)), c, g), mfill(k, U32.is_le(M.gap(), lo), num, den, v, b, i, todo)):
+  +v1 = {Nat.add(num, v) : Nat}
+  feed_s.if(Nat.is_le(den, v1) && can(U32.is_le(M.gap(), lo), b), m, l, den, s, c, lo, k, v1, b, i, todo, g, e, w, hw, hl, {==},
+    T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Plus{T.V{2n}, T.V{3n}}}, T.Claim{T.Plus{T.V{2n}, T.V{3n}}, T.V{1n}}], [Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(20n, m), Nat.add(num, v)), Nat.mul(Nat.mul(20n, m), num), Nat.mul(Nat.mul(20n, m), v)], ({T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{3n}, T.V{1n}}, T.Claim{T.V{4n}, T.V{2n}}, T.Claim{T.V{0n}, T.Plus{T.V{4n}, T.V{3n}}}], [Nat.mul(Nat.add(g, l), den), Nat.mul(Nat.mul(20n, m), num), Nat.mul(Nat.mul(20n, m), v), Nat.mul(l, den), Nat.mul(g, den)], (use, (hc, (same_l(Nat.mul(Nat.add(g, l), den), Nat.add(Nat.mul(g, den), Nat.mul(l, den)), times_add(g, l, den)), Unit{}))), {==}) : T.Le(Nat.mul(Nat.add(g, l), den), Nat.add(Nat.mul(Nat.mul(20n, m), num), Nat.mul(Nat.mul(20n, m), v)))}, (same_r(Nat.mul(Nat.mul(20n, m), Nat.add(num, v)), Nat.add(Nat.mul(Nat.mul(20n, m), num), Nat.mul(Nat.mul(20n, m), v)), split_mul(Nat.mul(20n, m), num, v)), Unit{})), {==}), hb, he, hg, kk,
+    was_ok(Nat.is_le(den, v1), can(U32.is_le(M.gap(), lo), b)), fresh_if(can(U32.is_le(M.gap(), lo), b), e, b, lo, {==}, hb, he))

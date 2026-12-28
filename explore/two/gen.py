@@ -1542,8 +1542,9 @@ def made_eq(~a: B.Live -> Nat, ~b: Run -> Nat, ~same: @+x:Run -> {{a(emb(x)) == 
         made_eq(~a, ~b, ~same, p, mstep(x)))
 ''')
 text = open(os.path.join(HERE, 'head.bend')).read().rstrip('\n') + '\n' + PLANT + '\n' + '\n'.join(out)
-tail = os.path.join(HERE, 'tail.bend')
-if os.path.exists(tail): text += '\n' + open(tail).read()
+sys.path.insert(0, HERE)
+from tail import tail
+text += '\n' + tail()
 path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'model', 'TwoRuns.bend')
 open(path, 'w').write(text)
 print(len(text.split('\n')), 'lines')

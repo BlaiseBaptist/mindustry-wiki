@@ -19,7 +19,19 @@ supplies per tick) and the state U.
 For another print with gates or two smelters on one belt: scan2 and emit_pick (a smelter's search over two
 neighbours) hold for any print. givec, gives (a supply belt through one or two gates), ok_ and go_ with
 sorter, both, side (silicon through one gate, two gates, from the side) are generated from a small table.
-Not proved yet: the invariant, so neither runs nor keeps.
+
+Also proved there, the parts of the invariant (written by explore/two/tail.py):
+- at_, len_, go1..3_ok, ogo1..3_ok: how far the items are from the end; what a visit of a supply belt
+  (one item given, or a jam) and of the outlet belt does to that, for 1 to 3 items.
+- feed_c, feed_s: a tick's feed keeps the credit, the belt's travel times and the coal (sand) line, for any
+  number and distance of items and any supply that is at least the use. No list of rates.
+Not proved yet: a smelter's visit, the loop over the updates, so neither runs nor keeps.
+
+About model/Behind.bend (session three): counted_by fits this print as it stands, with the whole print's
+stock and work in one count. My proof goes through it; nothing in it needs to change.
+About a stricter supply rule: feed_c and feed_s use of the supply only `use`: it adds at least what is
+asked. Their core, feed_x.if, takes any backlog after the tick's arrivals, so arrivals of 0 or 1 item
+that keep up with the use would fit; the five-item cap of Law's feed is used in cut_x only.
 
 ## For the session that waits: does gen.py carry over to a second print?
 
@@ -46,3 +58,5 @@ so one item can hold up another there.
 - ghost.py: the invariant holds after every block update in 100 runs of 2,500 ticks on both prints and in
   160 more on this one: random requests from 1/36 of the full rate up, supply at the use, just above it
   and up to 11 a second, both timings, all neighbour orders.
+- whole.py: the form being proved (one count for the whole print): 170 runs, and 100 more at rates within
+  5 % above the use in steps of 1 / 20000 (2,000 ticks each), no violation. Two broken versions fail.
