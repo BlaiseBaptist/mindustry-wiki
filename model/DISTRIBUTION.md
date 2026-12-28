@@ -445,12 +445,15 @@ this repo's docs added nothing.
 ## 3. The smallest prints found
 
 Floor: 4k smelter tiles, two inlets, one outlet, one node. "Best" is the smallest I
-have run. JSON: `k<k>-<w>x<h>.json`.
+have run. JSON: `k<k>-<w>x<h>.json` in `tests/fixtures/banks/tricks`, except
+`../4x2.json` for k = 1 and `k2-2x6-cost127.json` for k = 2. The 10x5 for k = 9 is
+not filed there yet, as its drift runs are unfinished; the filed print is
+`k9-9x6.json` (54 tiles, cost 990).
 
 | k | Best | Tiles | Cost | Floor 4k + 4 | Tricks (2.x) |
 | ---: | --- | ---: | ---: | ---: | --- |
 | 1 | 4x2 | 8 | 73 | 8 | 1 |
-| 2 | 6x2 | 12 | 129 | 12 | 1 |
+| 2 | 2x6 | 12 | 127 | 12 | 1 |
 | 3 | 6x3 | 18 | 192 | 16 | 1 (gates) |
 | 4 | 6x4 | 24 | 335 | 20 | 1, 2, 6 |
 | 5 | 7x4 | 28 | 442 | 24 | 1, 2, 3, 4a, 6 |
@@ -461,11 +464,13 @@ have run. JSON: `k<k>-<w>x<h>.json`.
 | 10 | 10x6 | 60 | 999 | 44 | 1, 2, 3, 4a, 6 |
 
 ```
-k = 1        k = 2          k = 3          k = 4          k = 5
-A A 4 <      A A 2 5 B B    N ^ C C W .    D D 6 O < P    D D P 6 O E E
-A A v N      A A v N B B    A A C C B B    D D C C N v    D D U C C E E
-                            A A V V B B    A A C C B B    < A A C C B B
-                                           A A 6 U B B    N A A U 6 B B
+k = 1        k = 2    k = 3          k = 4          k = 5
+A A 4 <      B B      N ^ C C W .    D D 6 O < P    D D P 6 O E E
+A A v N      B B      A A C C B B    D D C C N v    D D U C C E E
+             5 N      A A V V B B    A A C C B B    < A A C C B B
+             2 >                     A A 6 U B B    N A A U 6 B B
+             A A
+             A A
 
 k = 6            k = 7              k = 8                k = 9
 E E X P 1 F F    E E . F F i G G    F F U P G G ^ H H    G G P 2 H H U 6 I I
@@ -483,12 +488,14 @@ C C A A D D B B E E
 2 O A A W P B B 3 4
 ```
 
+In the k = 2 drawing `>` is a plain conveyor.
+
 Where the inputs enter (columns and rows count from 0, rows from the bottom):
 
 | k | Coal from | Sand from |
 | ---: | --- | --- |
 | 1 | north at 2 | north at 3 |
-| 2 | north at 2 | north at 3 |
+| 2 | west at row 2 | west at row 3 |
 | 3 | south at 2 | south at 3 |
 | 4 | north at 3 | east at row 3 |
 | 5 | north at 4 | north at 2 |
