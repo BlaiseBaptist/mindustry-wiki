@@ -1790,3 +1790,601 @@ def sim(fuel: Nat, y: Yard, +fa: Nat, +fb: Nat, +pa: +List<M.Part>, +pb: +List<M
                   fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})), ew) :
               Calm(f, n, join_parts(pa, pb), fire, _);
               more))
+
+# ---- Feeding inside a frame ----
+
+def embed_fill(+f: Frame, x: M.Fill) -> M.Fill:
+  match x:
+    case M.Fill{level, count, w}:
+      M.Fill{level, count, embed(f, w)}
+
+def fed_in(+f: Frame, took: Maybe<&2, M.Work>, -level: Nat, -unit: Nat, -count: Nat, -w: M.Work) ->
+    {embed_fill(f, M.fed(took, level, unit, count, w)) ==
+      M.fed(embed_some(f, took), level, unit, count, embed(f, w)) : M.Fill}:
+  match took:
+    case Some{v}:
+      {==}
+    case None{}:
+      {==}
+
+def go_in(r: Nat, +f: Frame, +fit: Fit(side_of(f)), +port: Nat, +side: Bool, +unit: Nat, +item: M.Item, x: M.Fill,
+  +n: Nat, +lt: I.covers(1n+port, n), +ok: M.Filled(n, x)) ->
+    {embed_fill(f, P.fill.go(r, port, side, unit, item, x)) ==
+      P.fill.go(r, Nat.add(base(f), port), side, unit, item, embed_fill(f, x)) : M.Fill}:
+  match r:
+    case 0n:
+      {==}
+    case 1n++p:
+      match x:
+        case M.Fill{+level, +count, +w}:
+          %exits_in(f, fit, Nat.is_le(unit, level), M.Into{port, side}, item, n, 0n, M.tank(n), w, ok, lt) :
+            {embed_fill(f, P.fill.go(p, port, side, unit, item,
+                M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, w), level, unit, count, w))) ==
+              P.fill.go(p, Nat.add(base(f), port), side, unit, item, M.fed(_, level, unit, count, embed(f, w))) :
+              M.Fill}
+          %fed_in(f, M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, w), level, unit, count, w) :
+            {embed_fill(f, P.fill.go(p, port, side, unit, item,
+                M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, w), level, unit, count, w))) ==
+              P.fill.go(p, Nat.add(base(f), port), side, unit, item, _) : M.Fill}
+          go_in(p, f, fit, port, side, unit, item,
+            M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, w), level, unit, count, w), n, lt,
+            P.filled(port, side, unit, item, level, count, w, n, ok))
+
+def capped_in(+f: Frame, -unit: Nat, x: M.Fill) ->
+    {embed_fill(f, M.capped(unit, x)) == M.capped(unit, embed_fill(f, x)) : M.Fill}:
+  match x:
+    case M.Fill{level, count, w}:
+      {==}
+
+# The feed's belt is one of the group's n cells.
+def PortIn(+n: Nat, g: P.Feed) -> Data:
+  match g:
+    case P.Feed{None{}, side, item, rate}:
+      Unit
+    case P.Feed{Some{i}, side, item, rate}:
+      I.covers(1n+i, n)
+
+def Ported(+n: Nat, feeds: +List<P.Feed>) -> Data:
+  match feeds:
+    case Nil{}:
+      Unit
+    case Con{g, t}:
+      M.Both(PortIn(n, g), Ported(n, t))
+
+def fill_in(+f: Frame, +fit: Fit(side_of(f)), g: P.Feed, +level: Nat, +w: M.Work, +n: Nat, near: PortIn(n, g),
+  ok: M.Held(n, 0n, M.tank(n), w)) ->
+    {embed_fill(f, P.fill(g, level, w)) == P.fill(lift_feed(base(f), g), level, embed(f, w)) : M.Fill}:
+  match g:
+    case P.Feed{None{}, side, item, +rate}:
+      {==}
+    case P.Feed{Some{+i}, +side, +item, +rate}:
+      %go_in(3n, f, fit, i, side, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}, n, near, ok) :
+        {embed_fill(f, M.capped(Rate.den(rate),
+            P.fill.go(3n, i, side, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}))) ==
+          M.capped(Rate.den(rate), _) : M.Fill}
+      capped_in(f, Rate.den(rate),
+        P.fill.go(3n, i, side, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}))
+
+# A pour inside a frame, after backlogs lv and c0 coal and s0 sand of others.
+def embed_pour(+f: Frame, lv: +List<Nat>, c0: Nat, s0: Nat, p: P.Pour) -> P.Pour:
+  match p:
+    case P.Pour{levels, coal, sand, w}:
+      P.Pour{List.append(&2, Nat, lv, levels), Nat.add(coal, c0), Nat.add(sand, s0), embed(f, w)}
+
+def app_assoc(lv: +List<Nat>, -levels: +List<Nat>, -level: Nat) ->
+    {List.append(&2, Nat, lv, List.append(&2, Nat, levels, [level])) ==
+      List.append(&2, Nat, List.append(&2, Nat, lv, levels), [level]) : +List<Nat>}:
+  match lv:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      Equal.cong(+List<Nat>, +List<Nat>, x => h <> x, List.append(&2, Nat, t, List.append(&2, Nat, levels, [level])),
+        List.append(&2, Nat, List.append(&2, Nat, t, levels), [level]), app_assoc(t, levels, level))
+
+def add_plus(+a: Nat, b: Nat) -> {Nat.add(a, b) == P.plus(a, b) : Nat}:
+  match b:
+    case 0n:
+      A.add_zero(a)
+    case 1n++q:
+      Equal.trans(Nat, Nat.add(a, 1n+q), 1n+Nat.add(a, q), 1n+P.plus(a, q), A.add_succ(a, q),
+        A.succ_cong(Nat.add(a, q), P.plus(a, q), add_plus(a, q)))
+
+def plus_shift(+count: Nat, coal: Nat, +c0: Nat) ->
+    {Nat.add(P.plus(count, coal), c0) == P.plus(count, Nat.add(coal, c0)) : Nat}:
+  match coal:
+    case 0n:
+      add_plus(count, c0)
+    case 1n++q:
+      A.succ_cong(Nat.add(P.plus(count, q), c0), P.plus(count, Nat.add(q, c0)), plus_shift(count, q, c0))
+
+def pour_eq(-l1: +List<Nat>, -l2: +List<Nat>, -c1: Nat, -c2: Nat, -s1: Nat, -s2: Nat, -w: M.Work,
+  el: {l1 == l2 : +List<Nat>}, ec: {c1 == c2 : Nat}, es: {s1 == s2 : Nat}) ->
+    {P.Pour{l1, c1, s1, w} == P.Pour{l2, c2, s2, w} : P.Pour}:
+  %el : {P.Pour{l1, c1, s1, w} == P.Pour{_, c2, s2, w} : P.Pour}
+  %ec : {P.Pour{l1, c1, s1, w} == P.Pour{l1, _, s2, w} : P.Pour}
+  %es : {P.Pour{l1, c1, s1, w} == P.Pour{l1, c1, _, w} : P.Pour}
+  {==}
+
+def absorb_in(+f: Frame, +lv: +List<Nat>, +c0: Nat, +s0: Nat, x: M.Fill, acc: P.Pour, item: M.Item) ->
+    {embed_pour(f, lv, c0, s0, P.absorb(x, acc, item)) ==
+      P.absorb(embed_fill(f, x), embed_pour(f, lv, c0, s0, acc), item) : P.Pour}:
+  match x:
+    case M.Fill{+level, +count, +w}:
+      match acc:
+        case P.Pour{+levels, +coal, +sand, old}:
+          match item:
+            case M.Coal{}:
+              pour_eq(List.append(&2, Nat, lv, List.append(&2, Nat, levels, [level])),
+                List.append(&2, Nat, List.append(&2, Nat, lv, levels), [level]), Nat.add(P.plus(count, coal), c0),
+                P.plus(count, Nat.add(coal, c0)), Nat.add(sand, s0), Nat.add(sand, s0), embed(f, w),
+                app_assoc(lv, levels, level), plus_shift(count, coal, c0), {==})
+            case M.Sand{}:
+              pour_eq(List.append(&2, Nat, lv, List.append(&2, Nat, levels, [level])),
+                List.append(&2, Nat, List.append(&2, Nat, lv, levels), [level]), Nat.add(coal, c0),
+                Nat.add(coal, c0), Nat.add(P.plus(count, sand), s0), P.plus(count, Nat.add(sand, s0)), embed(f, w),
+                app_assoc(lv, levels, level), {==}, plus_shift(count, sand, s0))
+            case M.Silicon{}:
+              pour_eq(List.append(&2, Nat, lv, List.append(&2, Nat, levels, [level])),
+                List.append(&2, Nat, List.append(&2, Nat, lv, levels), [level]), Nat.add(coal, c0),
+                Nat.add(coal, c0), Nat.add(sand, s0), Nat.add(sand, s0), embed(f, w),
+                app_assoc(lv, levels, level), {==}, {==})
+
+def item_lift(-k: Nat, g: P.Feed) -> {P.item_of(g) == P.item_of(lift_feed(k, g)) : M.Item}:
+  match g:
+    case P.Feed{port, side, item, rate}:
+      {==}
+
+def work_embed(+f: Frame, -lv: +List<Nat>, -c0: Nat, -s0: Nat, acc: P.Pour) ->
+    {embed(f, P.work_of(acc)) == P.work_of(embed_pour(f, lv, c0, s0, acc)) : M.Work}:
+  match acc:
+    case P.Pour{levels, coal, sand, w}:
+      {==}
+
+def poured_one(+f: Frame, +fit: Fit(side_of(f)), +g: P.Feed, +level: Nat, +acc: P.Pour, +lv: +List<Nat>, +c0: Nat,
+  +s0: Nat, +n: Nat, near: PortIn(n, g), ok: M.Held(n, 0n, M.tank(n), P.work_of(acc))) ->
+    {embed_pour(f, lv, c0, s0, P.absorb(P.fill(g, level, P.work_of(acc)), acc, P.item_of(g))) ==
+      P.absorb(P.fill(lift_feed(base(f), g), level, P.work_of(embed_pour(f, lv, c0, s0, acc))),
+        embed_pour(f, lv, c0, s0, acc), P.item_of(lift_feed(base(f), g))) : P.Pour}:
+  %item_lift(base(f), g) :
+    {embed_pour(f, lv, c0, s0, P.absorb(P.fill(g, level, P.work_of(acc)), acc, P.item_of(g))) ==
+      P.absorb(P.fill(lift_feed(base(f), g), level, P.work_of(embed_pour(f, lv, c0, s0, acc))),
+        embed_pour(f, lv, c0, s0, acc), _) : P.Pour}
+  %work_embed(f, lv, c0, s0, acc) :
+    {embed_pour(f, lv, c0, s0, P.absorb(P.fill(g, level, P.work_of(acc)), acc, P.item_of(g))) ==
+      P.absorb(P.fill(lift_feed(base(f), g), level, _), embed_pour(f, lv, c0, s0, acc), P.item_of(g)) : P.Pour}
+  %fill_in(f, fit, g, level, P.work_of(acc), n, near, ok) :
+    {embed_pour(f, lv, c0, s0, P.absorb(P.fill(g, level, P.work_of(acc)), acc, P.item_of(g))) ==
+      P.absorb(_, embed_pour(f, lv, c0, s0, acc), P.item_of(g)) : P.Pour}
+  absorb_in(f, lv, c0, s0, P.fill(g, level, P.work_of(acc)), acc, P.item_of(g))
+
+def absorb_held(x: M.Fill, acc: P.Pour, item: M.Item, +n: Nat, -top: Nat, c: M.Capped(n, top, x)) ->
+    M.Held(n, 0n, M.tank(n), P.work_of(P.absorb(x, acc, item))):
+  match x:
+    case M.Fill{level, count, w}:
+      match acc:
+        case P.Pour{levels, coal, sand, old}:
+          match item:
+            case M.Coal{}:
+              (lv, held) = c
+              held
+            case M.Sand{}:
+              (lv, held) = c
+              held
+            case M.Silicon{}:
+              (lv, held) = c
+              held
+
+# Feeding a group inside the frame is feeding it alone.
+def pour_in(feeds: +List<P.Feed>, +f: Frame, +fit: Fit(side_of(f)), +levels: +List<Nat>, +acc: P.Pour,
+  +lv: +List<Nat>, +c0: Nat, +s0: Nat, +n: Nat, ported: Ported(n, feeds),
+  +ok: M.Held(n, 0n, M.tank(n), P.work_of(acc))) ->
+    {embed_pour(f, lv, c0, s0, P.pour(feeds, levels, acc)) ==
+      P.pour(lift_feeds(base(f), feeds), levels, embed_pour(f, lv, c0, s0, acc)) : P.Pour}:
+  match feeds:
+    case Nil{}:
+      {==}
+    case Con{+g, +rest}:
+      (near, more) = ported
+      %poured_one(f, fit, g, P.head0(levels), acc, lv, c0, s0, n, near, ok) :
+        {embed_pour(f, lv, c0, s0, P.pour(rest, P.tail0(levels),
+            P.absorb(P.fill(g, P.head0(levels), P.work_of(acc)), acc, P.item_of(g)))) ==
+          P.pour(lift_feeds(base(f), rest), P.tail0(levels), _) : P.Pour}
+      pour_in(rest, f, fit, P.tail0(levels), P.absorb(P.fill(g, P.head0(levels), P.work_of(acc)), acc, P.item_of(g)),
+        lv, c0, s0, n, more,
+        absorb_held(P.fill(g, P.head0(levels), P.work_of(acc)), acc, P.item_of(g), n, P.most(g),
+          P.fill_ok(g, P.head0(levels), P.work_of(acc), n, ok)))
+
+# One backlog per feed.
+def Paired(feeds: +List<P.Feed>, levels: +List<Nat>) -> Data:
+  match feeds levels:
+    case Nil{} Nil{}:
+      Unit
+    case Con{g, r} Con{l, t}:
+      Paired(r, t)
+    case _ _:
+      Empty
+
+def pour_app(qa: +List<P.Feed>, -qb: +List<P.Feed>, la: +List<Nat>, -lb: +List<Nat>, -acc: P.Pour,
+  paired: Paired(qa, la)) ->
+    {P.pour(List.append(&2, P.Feed, qa, qb), List.append(&2, Nat, la, lb), acc) ==
+      P.pour(qb, lb, P.pour(qa, la, acc)) : P.Pour}:
+  match qa la:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{l, t}:
+      match paired:
+    case Con{g, r} Nil{}:
+      match paired:
+    case Con{g, r} Con{l, t}:
+      pour_app(r, qb, t, lb, P.absorb(P.fill(g, l, P.work_of(acc)), acc, P.item_of(g)), paired)
+
+def lift_feed_zero(g: P.Feed) -> {lift_feed(0n, g) == g : P.Feed}:
+  match g:
+    case P.Feed{None{}, side, item, rate}:
+      {==}
+    case P.Feed{Some{i}, side, item, rate}:
+      {==}
+
+def lift_feeds_zero(fs: +List<P.Feed>) -> {lift_feeds(0n, fs) == fs : +List<P.Feed>}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{+g, +t}:
+      %Equal.sym(+List<P.Feed>, lift_feeds(0n, t), t, lift_feeds_zero(t)) :
+        {lift_feed(0n, g) <> _ == g <> t : +List<P.Feed>}
+      Equal.cong(P.Feed, +List<P.Feed>, x => x <> t, lift_feed(0n, g), g, lift_feed_zero(g))
+
+# ---- The end of a tick ----
+
+def rev_keep_low(o: Maybe<&2, Nat>, -h: Nat, -bt: +List<Nat>, -ba: +List<Nat>) ->
+    {List.reverse.go(&2, Nat, bt, keep_low(o, h, ba)) == List.reverse.go(&2, Nat, keep_low(o, h, bt), ba) :
+      +List<Nat>}:
+  match o:
+    case None{}:
+      {==}
+    case Some{j}:
+      {==}
+
+def rev_keep_high(o: Maybe<&2, Nat>, -bt: +List<Nat>, -ba: +List<Nat>) ->
+    {List.reverse.go(&2, Nat, bt, keep_high(o, ba)) == List.reverse.go(&2, Nat, keep_high(o, bt), ba) : +List<Nat>}:
+  match o:
+    case None{}:
+      {==}
+    case Some{j}:
+      {==}
+
+def below_rev(+n: Nat, d: +List<Nat>, +acc: +List<Nat>) ->
+    {below(n, List.reverse.go(&2, Nat, d, acc)) == List.reverse.go(&2, Nat, below(n, d), below(n, acc)) :
+      +List<Nat>}:
+  match d:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      Equal.trans(+List<Nat>, below(n, List.reverse.go(&2, Nat, t, h <> acc)),
+        List.reverse.go(&2, Nat, below(n, t), keep_low(past(n, h), h, below(n, acc))),
+        List.reverse.go(&2, Nat, keep_low(past(n, h), h, below(n, t)), below(n, acc)), below_rev(n, t, h <> acc),
+        rev_keep_low(past(n, h), h, below(n, t), below(n, acc)))
+
+def above_rev(+n: Nat, d: +List<Nat>, +acc: +List<Nat>) ->
+    {above(n, List.reverse.go(&2, Nat, d, acc)) == List.reverse.go(&2, Nat, above(n, d), above(n, acc)) :
+      +List<Nat>}:
+  match d:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      Equal.trans(+List<Nat>, above(n, List.reverse.go(&2, Nat, t, h <> acc)),
+        List.reverse.go(&2, Nat, above(n, t), keep_high(past(n, h), above(n, acc))),
+        List.reverse.go(&2, Nat, keep_high(past(n, h), above(n, t)), above(n, acc)), above_rev(n, t, h <> acc),
+        rev_keep_high(past(n, h), above(n, t), above(n, acc)))
+
+# The next tick's order of a group is the whole's next order restricted to it.
+def rev_low(+n: Nat, +d: +List<Nat>, -t: +List<Nat>, -d1: +List<Nat>, -t1: +List<Nat>,
+  ed: {below(n, d) == d1 : +List<Nat>}, et: {t == Nil{} : +List<Nat>}, e1: {t1 == Nil{} : +List<Nat>}) ->
+    {below(n, List.reverse.go(&2, Nat, d, t)) == List.reverse.go(&2, Nat, d1, t1) : +List<Nat>}:
+  %Equal.sym(+List<Nat>, t, Nil{}, et) :
+    {below(n, List.reverse.go(&2, Nat, d, _)) == List.reverse.go(&2, Nat, d1, t1) : +List<Nat>}
+  %Equal.sym(+List<Nat>, t1, Nil{}, e1) :
+    {below(n, List.reverse.go(&2, Nat, d, Nil{})) == List.reverse.go(&2, Nat, d1, _) : +List<Nat>}
+  %ed : {below(n, List.reverse.go(&2, Nat, d, Nil{})) == List.reverse.go(&2, Nat, _, Nil{}) : +List<Nat>}
+  below_rev(n, d, Nil{})
+
+def rev_high(+n: Nat, +d: +List<Nat>, -t: +List<Nat>, -d2: +List<Nat>, -t2: +List<Nat>,
+  ed: {above(n, d) == d2 : +List<Nat>}, et: {t == Nil{} : +List<Nat>}, e2: {t2 == Nil{} : +List<Nat>}) ->
+    {above(n, List.reverse.go(&2, Nat, d, t)) == List.reverse.go(&2, Nat, d2, t2) : +List<Nat>}:
+  %Equal.sym(+List<Nat>, t, Nil{}, et) :
+    {above(n, List.reverse.go(&2, Nat, d, _)) == List.reverse.go(&2, Nat, d2, t2) : +List<Nat>}
+  %Equal.sym(+List<Nat>, t2, Nil{}, e2) :
+    {above(n, List.reverse.go(&2, Nat, d, Nil{})) == List.reverse.go(&2, Nat, d2, _) : +List<Nat>}
+  %ed : {above(n, List.reverse.go(&2, Nat, d, Nil{})) == List.reverse.go(&2, Nat, _, Nil{}) : +List<Nat>}
+  above_rev(n, d, Nil{})
+
+def bool6(fa: Bool, fb: Bool, x1: Bool, x2: Bool, p1: Bool, p2: Bool) ->
+    {(fa || fb) || (False{} || ((x1 || x2) || Bool.not(p1 && p2))) ==
+      (fa || (False{} || (x1 || Bool.not(p1)))) || (fb || (False{} || (x2 || Bool.not(p2)))) : Bool}:
+  match fa:
+    case True{}:
+      {==}
+    case False{}:
+      match fb:
+        case True{}:
+          match x1:
+            case True{}:
+              {==}
+            case False{}:
+              match p1:
+                case True{}:
+                  {==}
+                case False{}:
+                  {==}
+        case False{}:
+          match x1:
+            case True{}:
+              {==}
+            case False{}:
+              match x2:
+                case True{}:
+                  match p1:
+                    case True{}:
+                      {==}
+                    case False{}:
+                      {==}
+                case False{}:
+                  match p1:
+                    case True{}:
+                      {==}
+                    case False{}:
+                      {==}
+
+# The whole faults exactly when a group does.
+def fault_join(fa: Bool, fb: Bool, -l: Bool, -l1: Bool, -l2: Bool, -x: Bool, x1: Bool, x2: Bool, -pw: Bool, p1: Bool,
+  p2: Bool, nl: M.No(l), nl1: M.No(l1), nl2: M.No(l2), ex: {x == x1 || x2 : Bool}, ep: {pw == p1 && p2 : Bool}) ->
+    {(fa || fb) || (l || (x || Bool.not(pw))) ==
+      (fa || (l1 || (x1 || Bool.not(p1)))) || (fb || (l2 || (x2 || Bool.not(p2)))) : Bool}:
+  %Equal.sym(Bool, l, False{}, nl) :
+    {(fa || fb) || (_ || (x || Bool.not(pw))) ==
+      (fa || (l1 || (x1 || Bool.not(p1)))) || (fb || (l2 || (x2 || Bool.not(p2)))) : Bool}
+  %Equal.sym(Bool, l1, False{}, nl1) :
+    {(fa || fb) || (False{} || (x || Bool.not(pw))) ==
+      (fa || (_ || (x1 || Bool.not(p1)))) || (fb || (l2 || (x2 || Bool.not(p2)))) : Bool}
+  %Equal.sym(Bool, l2, False{}, nl2) :
+    {(fa || fb) || (False{} || (x || Bool.not(pw))) ==
+      (fa || (False{} || (x1 || Bool.not(p1)))) || (fb || (_ || (x2 || Bool.not(p2)))) : Bool}
+  %Equal.sym(Bool, x, x1 || x2, ex) :
+    {(fa || fb) || (False{} || (_ || Bool.not(pw))) ==
+      (fa || (False{} || (x1 || Bool.not(p1)))) || (fb || (False{} || (x2 || Bool.not(p2)))) : Bool}
+  %Equal.sym(Bool, pw, p1 && p2, ep) :
+    {(fa || fb) || (False{} || ((x1 || x2) || Bool.not(_))) ==
+      (fa || (False{} || (x1 || Bool.not(p1)))) || (fb || (False{} || (x2 || Bool.not(p2)))) : Bool}
+  bool6(fa, fb, x1, x2, p1, p2)
+
+def sil_cases(f1: Bool, f2: Bool, -s1: Nat, -s2: Nat) ->
+    {M.deliver(f1 || f2, Nat.add(s1, s2)) == M.deliver(f1 || f2, Nat.add(M.deliver(f1, s1), M.deliver(f2, s2))) : Nat}:
+  match f1:
+    case True{}:
+      {==}
+    case False{}:
+      match f2:
+        case True{}:
+          {==}
+        case False{}:
+          {==}
+
+# Unless it faults, the whole delivers what the groups deliver.
+def sil_join(-fw: Bool, f1: Bool, f2: Bool, -s: Nat, -s1: Nat, -s2: Nat, ef: {fw == f1 || f2 : Bool},
+  es: {s == Nat.add(s1, s2) : Nat}) ->
+    {M.deliver(fw, s) == M.deliver(fw, Nat.add(M.deliver(f1, s1), M.deliver(f2, s2))) : Nat}:
+  %Equal.sym(Bool, fw, f1 || f2, ef) :
+    {M.deliver(_, s) == M.deliver(_, Nat.add(M.deliver(f1, s1), M.deliver(f2, s2))) : Nat}
+  %Equal.sym(Nat, s, Nat.add(s1, s2), es) :
+    {M.deliver(f1 || f2, _) == M.deliver(f1 || f2, Nat.add(M.deliver(f1, s1), M.deliver(f2, s2))) : Nat}
+  sil_cases(f1, f2, s1, s2)
+
+def swap_add(+b: Nat, +a: Nat) -> {Nat.add(b, a) == Nat.add(a, Nat.add(b, 0n)) : Nat}:
+  %Equal.sym(Nat, Nat.add(b, 0n), b, A.add_zero(b)) : {Nat.add(b, a) == Nat.add(a, _) : Nat}
+  A.add_comm(b, a)
+
+def swap_or(b: Bool, a: Bool) -> {b || a == a || (b || False{}) : Bool}:
+  match b:
+    case True{}:
+      match a:
+        case True{}:
+          {==}
+        case False{}:
+          {==}
+    case False{}:
+      match a:
+        case True{}:
+          {==}
+        case False{}:
+          {==}
+
+# ---- Inlet belts stay pure in each group ----
+
+def pure1(g: P.Feed, cells: +List<M.Cell>) -> Bool:
+  match g:
+    case P.Feed{port, side, item, rate}:
+      M.port_pure(M.Feed{port, rate}, item, cells)
+
+def pure(feeds: +List<P.Feed>, +cells: +List<M.Cell>) -> Bool:
+  match feeds:
+    case Nil{}:
+      True{}
+    case Con{g, t}:
+      pure1(g, cells) && pure(t, cells)
+
+def and_true(b: Bool) -> {b == b && True{} : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def pure_cons(g: P.Feed, rest: +List<P.Feed>, +cells: +List<M.Cell>) ->
+    {P.pure_all(g <> rest, cells) == pure1(g, cells) && P.pure_all(rest, cells) : Bool}:
+  match g:
+    case P.Feed{port, side, item, rate}:
+      match rest:
+        case Nil{}:
+          and_true(M.port_pure(M.Feed{port, rate}, item, cells))
+        case Con{h, r}:
+          {==}
+
+def pure_same(feeds: +List<P.Feed>, +cells: +List<M.Cell>) -> {P.pure_all(feeds, cells) == pure(feeds, cells) : Bool}:
+  match feeds:
+    case Nil{}:
+      {==}
+    case Con{+g, +t}:
+      Equal.trans(Bool, P.pure_all(g <> t, cells), pure1(g, cells) && P.pure_all(t, cells),
+        pure1(g, cells) && pure(t, cells), pure_cons(g, t, cells),
+        Equal.cong(Bool, Bool, x => pure1(g, cells) && x, P.pure_all(t, cells), pure(t, cells), pure_same(t, cells)))
+
+def pure_item(-o: Maybe<&2, M.Cell>, -q: Maybe<&2, M.Cell>, +item: M.Item, e: {o == q : Maybe<&2, M.Cell>}) ->
+    {M.pure(o, item) == M.pure(q, item) : Bool}:
+  %e : {M.pure(o, item) == M.pure(_, item) : Bool}
+  {==}
+
+def pure1_low(g: P.Feed, +c1: +List<M.Cell>, -c2: +List<M.Cell>, +n: Nat, near: PortIn(n, g), good: M.Good(n, c1)) ->
+    {pure1(g, c1) == pure1(g, List.append(&2, M.Cell, c1, c2)) : Bool}:
+  match g:
+    case P.Feed{None{}, side, item, rate}:
+      {==}
+    case P.Feed{Some{+i}, side, +item, rate}:
+      pure_item(M.look(c1, i), M.look(List.append(&2, M.Cell, c1, c2), i), item, look_before(n, c1, c2, i, good, near))
+
+def pure1_high(g: P.Feed, +c1: +List<M.Cell>, +c2: +List<M.Cell>) ->
+    {pure1(g, c2) == pure1(lift_feed(List.length(&2, M.Cell, c1), g), List.append(&2, M.Cell, c1, c2)) : Bool}:
+  match g:
+    case P.Feed{None{}, side, item, rate}:
+      {==}
+    case P.Feed{Some{+i}, side, +item, rate}:
+      pure_item(M.look(c2, i), M.look(List.append(&2, M.Cell, c1, c2), Nat.add(List.length(&2, M.Cell, c1), i)), item,
+        look_after(c1, c2, i))
+
+def and_cong(-a: Bool, -b: Bool, -c: Bool, -d: Bool, e1: {a == b : Bool}, e2: {c == d : Bool}) ->
+    {a && c == b && d : Bool}:
+  %e1 : {a && c == _ && d : Bool}
+  %e2 : {a && c == a && _ : Bool}
+  {==}
+
+def pure_low(qa: +List<P.Feed>, +c1: +List<M.Cell>, -c2: +List<M.Cell>, +n: Nat, ported: Ported(n, qa),
+  +good: M.Good(n, c1)) -> {pure(qa, c1) == pure(qa, List.append(&2, M.Cell, c1, c2)) : Bool}:
+  match qa:
+    case Nil{}:
+      {==}
+    case Con{+g, +t}:
+      (near, more) = ported
+      and_cong(pure1(g, c1), pure1(g, List.append(&2, M.Cell, c1, c2)), pure(t, c1),
+        pure(t, List.append(&2, M.Cell, c1, c2)), pure1_low(g, c1, c2, n, near, good),
+        pure_low(t, c1, c2, n, more, good))
+
+def pure_high(qb: +List<P.Feed>, +c1: +List<M.Cell>, +c2: +List<M.Cell>) ->
+    {pure(qb, c2) == pure(lift_feeds(List.length(&2, M.Cell, c1), qb), List.append(&2, M.Cell, c1, c2)) : Bool}:
+  match qb:
+    case Nil{}:
+      {==}
+    case Con{+g, +t}:
+      and_cong(pure1(g, c2), pure1(lift_feed(List.length(&2, M.Cell, c1), g), List.append(&2, M.Cell, c1, c2)),
+        pure(t, c2), pure(lift_feeds(List.length(&2, M.Cell, c1), t), List.append(&2, M.Cell, c1, c2)),
+        pure1_high(g, c1, c2), pure_high(t, c1, c2))
+
+def and_assoc(a: Bool, -b: Bool, -c: Bool) -> {a && (b && c) == (a && b) && c : Bool}:
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def pure_app(xs: +List<P.Feed>, -ys: +List<P.Feed>, +cells: +List<M.Cell>) ->
+    {pure(List.append(&2, P.Feed, xs, ys), cells) == pure(xs, cells) && pure(ys, cells) : Bool}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+g, +t}:
+      Equal.trans(Bool, pure1(g, cells) && pure(List.append(&2, P.Feed, t, ys), cells),
+        pure1(g, cells) && (pure(t, cells) && pure(ys, cells)), (pure1(g, cells) && pure(t, cells)) && pure(ys, cells),
+        Equal.cong(Bool, Bool, x => pure1(g, cells) && x, pure(List.append(&2, P.Feed, t, ys), cells),
+          pure(t, cells) && pure(ys, cells), pure_app(t, ys, cells)),
+        and_assoc(pure1(g, cells), pure(t, cells), pure(ys, cells)))
+
+def pure_join(+qa: +List<P.Feed>, +qb: +List<P.Feed>, +c1: +List<M.Cell>, +c2: +List<M.Cell>, +n: Nat,
+  ported: Ported(n, qa), +good: M.Good(n, c1)) ->
+    {P.pure_all(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), List.append(&2, M.Cell, c1, c2)) ==
+      P.pure_all(qa, c1) && P.pure_all(qb, c2) : Bool}:
+  %Equal.sym(Bool, P.pure_all(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), List.append(&2, M.Cell, c1, c2)),
+      pure(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), List.append(&2, M.Cell, c1, c2)),
+      pure_same(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), List.append(&2, M.Cell, c1, c2))) :
+    {_ == P.pure_all(qa, c1) && P.pure_all(qb, c2) : Bool}
+  %Equal.sym(Bool, P.pure_all(qa, c1), pure(qa, c1), pure_same(qa, c1)) :
+    {pure(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), List.append(&2, M.Cell, c1, c2)) ==
+      _ && P.pure_all(qb, c2) : Bool}
+  %Equal.sym(Bool, P.pure_all(qb, c2), pure(qb, c2), pure_same(qb, c2)) :
+    {pure(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), List.append(&2, M.Cell, c1, c2)) ==
+      pure(qa, c1) && _ : Bool}
+  %Equal.sym(Bool, pure(qa, c1), pure(qa, List.append(&2, M.Cell, c1, c2)), pure_low(qa, c1, c2, n, ported, good)) :
+    {pure(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), List.append(&2, M.Cell, c1, c2)) ==
+      _ && pure(qb, c2) : Bool}
+  %Equal.sym(Bool, pure(qb, c2), pure(lift_feeds(n, qb), List.append(&2, M.Cell, c1, c2)),
+      (%good_len(n, c1, good) :
+        {pure(qb, c2) == pure(lift_feeds(_, qb), List.append(&2, M.Cell, c1, c2)) : Bool};
+        pure_high(qb, c1, c2))) :
+    {pure(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), List.append(&2, M.Cell, c1, c2)) ==
+      pure(qa, List.append(&2, M.Cell, c1, c2)) && _ : Bool}
+  pure_app(qa, lift_feeds(n, qb), List.append(&2, M.Cell, c1, c2))
+
+def fault_of(s: P.State) -> Bool:
+  match s:
+    case P.State{cells, order, levels, clock, fault}:
+      fault
+
+# s is sa and sb side by side: cells and backlogs appended, each group's
+# order the whole's restricted to it, one clock, a fault if either faults.
+def Joined(+n: Nat, s: P.State, sa: P.State, sb: P.State) -> Data:
+  match s sa sb:
+    case P.State{c, o, l, k, f} P.State{ca, oa, la, ka, fa} P.State{cb, ob, lb, kb, fb}:
+      M.Both({c == List.append(&2, M.Cell, ca, cb) : +List<M.Cell>}, M.Both({below(n, o) == oa : +List<Nat>},
+        M.Both({above(n, o) == ob : +List<Nat>}, M.Both({l == List.append(&2, Nat, la, lb) : +List<Nat>},
+          M.Both({k == ka : Nat}, M.Both({k == kb : Nat}, {f == fa || fb : Bool}))))))
+
+# A tick of the whole against the ticks of the groups: the next states are
+# Joined, coal and sand add, and silicon adds unless the whole has faulted.
+def Tocked(+n: Nat, rw: P.After, ra: P.After, rb: P.After) -> Data:
+  match rw ra rb:
+    case P.After{+sw, M.Report{iw, cw, dw}} P.After{sa, M.Report{ia, ca, da}} P.After{sb, M.Report{ib, cb, db}}:
+      M.Both(Joined(n, sw, sa, sb), M.Both({cw == Nat.add(ca, cb) : Nat}, M.Both({dw == Nat.add(da, db) : Nat},
+        {iw == M.deliver(fault_of(sw), Nat.add(ia, ib)) : Nat})))
+
+def closed(rw: M.Work, ra: M.Work, rb: M.Work, +n: Nat, +qa: +List<P.Feed>, +qb: +List<P.Feed>, -lva: +List<Nat>,
+  -lvb: +List<Nat>, +coa: Nat, +cob: Nat, +saa: Nat, +sab: Nat, -now: Nat, +fa: Bool, +fb: Bool,
+  split: Split(n, rw, ra, rb), ported: Ported(n, qa), good: M.Good(n, M.cells_of(ra))) ->
+    Tocked(n, P.close(List.append(&2, P.Feed, qa, lift_feeds(n, qb)),
+        P.Pour{List.append(&2, Nat, lva, lvb), Nat.add(cob, coa), Nat.add(sab, saa), rw}, now, fa || fb),
+      P.close(qa, P.Pour{lva, coa, saa, ra}, now, fa),
+      P.close(qb, P.Pour{lvb, Nat.add(cob, 0n), Nat.add(sab, 0n), rb}, now, fb)):
+  match rw ra rb:
+    case M.Work{+c, +d, t, s, x, l} M.Work{+c1, d1, t1, s1, +x1, l1} M.Work{+c2, d2, t2, s2, +x2, l2}:
+      (+ec, r1) = split
+      (eda, r2) = r1
+      (edb, r3) = r2
+      (+et, r4) = r3
+      (eta, r5) = r4
+      (etb, r6) = r5
+      (es, r7) = r6
+      (ex, r8) = r7
+      (nl, r9) = r8
+      (nla, nlb) = r9
+      +ef = {fault_join(fa, fb, l, l1, l2, x, x1, x2,
+          P.pure_all(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), c), P.pure_all(qa, c1), P.pure_all(qb, c2), nl,
+          nla, nlb, ex,
+          (%Equal.sym(+List<M.Cell>, c, List.append(&2, M.Cell, c1, c2), ec) :
+            {P.pure_all(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), _) ==
+              P.pure_all(qa, c1) && P.pure_all(qb, c2) : Bool};
+            pure_join(qa, qb, c1, c2, n, ported, good))) :
+        {(fa || fb) || (l || (x || Bool.not(P.pure_all(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), c)))) ==
+          (fa || (l1 || (x1 || Bool.not(P.pure_all(qa, c1))))) || (fb || (l2 || (x2 || Bool.not(P.pure_all(qb, c2))))) :
+          Bool}}
+      ((ec, (rev_low(n, d, t, d1, t1, eda, et, eta), (rev_high(n, d, t, d2, t2, edb, et, etb),
+          ({==}, ({==}, ({==}, ef)))))),
+        (swap_add(cob, coa), (swap_add(sab, saa),
+          sil_join((fa || fb) || (l || (x || Bool.not(P.pure_all(List.append(&2, P.Feed, qa, lift_feeds(n, qb)), c)))),
+            fa || (l1 || (x1 || Bool.not(P.pure_all(qa, c1)))), fb || (l2 || (x2 || Bool.not(P.pure_all(qb, c2)))),
+            s, s1, s2, ef, es))))
