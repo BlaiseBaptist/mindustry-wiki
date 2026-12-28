@@ -7291,3 +7291,1110 @@ def begin_fed(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet
 # Every start of a supply.
 def begins(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +b: Stop, +h: M.Yes(fed_at(feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, b))) -> Begin(tiles, ins, outs, item, b):
   begin_fed(tiles, ins, outs, w, item, b, fed_lead(back_leads(tiles, ins), low(tiles, ins, outs), ground(tiles, ins, outs), item, b, h))
+
+# ---- Steps, by the role of the block they start from ----
+
+def linked_at(+q: B.Tile, +ts: +List<B.Tile>) -> Bool:
+  Bool.not(is_span(B.block_of(q))) || Bool.not(no_way(B.link_way(ts, q)))
+
+def tidied(qs: +List<B.Tile>, +k: Nat, +n: Nat, +ts: +List<B.Tile>) -> Bool:
+  match qs:
+    case Nil{}:
+      True{}
+    case Con{+q, +r}:
+      (Nat.is_lt(k, n) || linked_at(q, ts)) && tidied(r, 1n+k, n, ts)
+
+# Every bridge and phase conveyor that stands outside the print has a link that holds. Only a phase
+# conveyor of the print, on an inlet for more than 11 items a second, whose own link points at the
+# spot two tiles outside that inlet, makes this false: each of the two then refuses the other.
+def tidy(+d: B.Design) -> Bool:
+  tidied(places(d), 0n, own(d), places(d))
+
+def tidied_at(qs: +List<B.Tile>, j: Nat, +k: Nat, +n: Nat, +ts: +List<B.Tile>, +q: B.Tile, +e: At(qs, j, q), +h: M.Yes(tidied(qs, k, n, ts)), +ge: M.Yes(Nat.is_le(n, Nat.add(j, k)))) -> M.Yes(linked_at(q, ts)):
+  match qs j:
+    case Nil{} 0n:
+      Empty.absurd(M.Yes(linked_at(q, ts)), no_some(q, e))
+    case Nil{} 1n+j:
+      Empty.absurd(M.Yes(linked_at(q, ts)), no_some(q, e))
+    case Con{+u, +r} 0n:
+      or_do(Nat.is_lt(k, n), linked_at(u, ts), M.Yes(linked_at(q, ts)), M.left(Nat.is_lt(k, n) || linked_at(u, ts), tidied(r, {1n+k : Nat}, n, ts), h), +x => off(k, n, M.Yes(linked_at(q, ts)), x, ge), x => (%some_eq(u, q, e) : M.Yes(linked_at(_, ts))
+        x))
+    case Con{+u, +r} 1n++j:
+      tidied_at(r, j, {1n+k : Nat}, n, ts, q, e, M.right(Nat.is_lt(k, n) || linked_at(u, ts), tidied(r, {1n+k : Nat}, n, ts), h), (%Equal.sym(Nat, Nat.add(j, 1n+k), 1n+Nat.add(j, k), A.add_succ(j, k)) : M.Yes(Nat.is_le(n, _))
+        ge))
+
+def All(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>) -> Data:
+  M.Both(World(tiles, ins, outs), M.Yes(tidied(ground(tiles, ins, outs), 0n, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))))
+
+def world(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, a: All(tiles, ins, outs)) -> World(tiles, ins, outs):
+  (w, t) = a
+  w
+
+def neat(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, a: All(tiles, ins, outs)) -> M.Yes(tidied(ground(tiles, ins, outs), 0n, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))):
+  (w, t) = a
+  t
+
+def linked_out(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +a: All(tiles, ins, outs), +j: Nat, +q: B.Tile, +e: At(ground(tiles, ins, outs), j, q), +ge: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), j))) -> M.Yes(linked_at(q, ground(tiles, ins, outs))):
+  tidied_at(ground(tiles, ins, outs), j, 0n, B.tlen(B.shift(tiles)), ground(tiles, ins, outs), q, e, neat(tiles, ins, outs, a), (%Equal.sym(Nat, Nat.add(j, 0n), j, A.add_zero(j)) : M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), _))
+    ge))
+
+def link_sure(+q: B.Tile, +ts: +List<B.Tile>, b: Bool, +e: {is_span(B.block_of(q)) == b : Bool}, +h: M.Yes(is_span(B.block_of(q))), +g: M.Yes(linked_at(q, ts))) -> M.Yes(Bool.not(no_way(B.link_way(ts, q)))):
+  match b:
+    case True{}:
+      (%e : M.Yes(Bool.not(_) || Bool.not(no_way(B.link_way(ts, q))))
+        g)
+    case False{}:
+      Empty.absurd(M.Yes(Bool.not(no_way(B.link_way(ts, q)))), M.clash((%e : M.Yes(_)
+        h)))
+
+# From a belt outside an inlet.
+def FromBelt(+t: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +n: Nat, +j: Nat, +v: Stop, +x: Nat, +y: Nat, +s: Game.Rot) -> Data:
+  M.Both(M.Yes(over_link(t, port_cell(x, y))), M.Both(M.Yes(takes(t, ts, B.back(s), True{}, item)), M.Yes(same_stop(arrive(B.block_of(t), j, B.back(s), n), v))))
+
+def from_belt_go(+t: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +n: Nat, +j: Nat, +v: Stop, +x: Nat, +y: Nat, +s: Game.Rot, +b: B.Block, +one: {B.size(b) == 1n : Nat}, h: BeltStep(t, ts, item, n, j, v, B.touching(in_tile(b, x, y, s), t), B.back(s))) -> FromBelt(t, ts, item, n, j, v, x, y, s):
+  (+o, r) = h
+  ((%near_cell(s, x, y) : M.Yes(over_link(t, _))
+    fronts(s, G1{}, x, y, B.back(s), t, b, B.back(s), None{}, one, o)), r)
+
+def from_belt(+b: B.Block, +k: M.Yes(B.is_belt(b)), +x: Nat, +y: Nat, +s: Game.Rot, +t: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +h: M.Yes(hopped(in_tile(b, x, y, s), t, ts, item, Stop{i, d, n}, j, v))) -> FromBelt(t, ts, item, n, j, v, x, y, s):
+  from_belt_go(t, ts, item, n, j, v, x, y, s, b, belt_one(b, k), belt_step(spot_out(x, y, s, G1{}), b, B.back(s), t, ts, item, i, d, n, j, v, k, h))
+
+# Two blocks over one cell are one.
+def same_tile(+ts: +List<B.Tile>, +i: Nat, +j: Nat, +t: B.Tile, +q: B.Tile, +l: Game.Link, +ei: At(ts, i, t), +ej: At(ts, j, q), +hi: M.Yes(over_link(t, l)), +hj: M.Yes(over_link(q, l)), +ap: M.Yes(B.apart(ts))) -> {t == q : B.Tile}:
+  at_same(ts, j, t, q, (%one_block(ts, i, j, t, q, l, ei, ej, hi, hj, ap) : At(ts, _, t)
+    ei), ej)
+
+def void_nv(+o: P.Outlet, +g: Gap) -> M.Yes(is_void(B.block_of(void_tile(o, g)))):
+  match o:
+    case P.Outlet{x, y, d}:
+      %Equal.sym(B.Block, B.block_of(B.outside(B.Void{}, spot_out(x, y, d, g), d, None{})), B.Void{}, outside_block(spot_out(x, y, d, g), B.Void{}, d, None{})) : M.Yes(is_void(_))
+      {==}
+
+def void_over(o: P.Outlet) -> M.Yes(over_link(void_tile(o, G2{}), spot_out(out_x(o), out_y(o), out_side(o), G2{}))):
+  match o:
+    case P.Outlet{+x, +y, +d}:
+      self_over(spot_out(x, y, d, G2{}), B.Void{}, d, None{}, {==})
+
+def out_same(o: P.Outlet) -> {out_tile(o) == B.outside(B.Conveyor{}, spot_out(out_x(o), out_y(o), out_side(o), G1{}), out_side(o), None{}) : B.Tile}:
+  match o:
+    case P.Outlet{x, y, d}:
+      {==}
+
+def void_same(o: P.Outlet, +g: Gap) -> {void_tile(o, g) == B.outside(B.Void{}, spot_out(out_x(o), out_y(o), out_side(o), g), out_side(o), None{}) : B.Tile}:
+  match o:
+    case P.Outlet{x, y, d}:
+      {==}
+
+def ahead_belt_go(+x: Nat, +y: Nat, +s: Game.Rot, +g: Gap, +r: Game.Rot, +t: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +n: Nat, +j: Nat, +v: Stop, h: BeltStep(t, ts, item, n, j, v, B.touching(B.outside(B.Conveyor{}, spot_out(x, y, s, g), r, None{}), t), r)) -> M.Yes(over_link(t, step_link(spot_out(x, y, s, g), r))):
+  (+o, z) = h
+  fronts(s, g, x, y, r, t, B.Conveyor{}, r, None{}, {==}, o)
+
+def ahead_belt(+x: Nat, +y: Nat, +s: Game.Rot, +g: Gap, +r: Game.Rot, +t: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +h: M.Yes(hopped(B.outside(B.Conveyor{}, spot_out(x, y, s, g), r, None{}), t, ts, item, Stop{i, d, n}, j, v))) -> M.Yes(over_link(t, step_link(spot_out(x, y, s, g), r))):
+  ahead_belt_go(x, y, s, g, r, t, ts, item, n, j, v, belt_step(spot_out(x, y, s, g), B.Conveyor{}, r, t, ts, item, i, d, n, j, v, {==}, h))
+
+# The conveyor outside an outlet hands to a sink.
+def from_out_belt(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +c: B.Tile, x: BeltOut(outs, ground(tiles, ins, outs), c), +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +t: B.Tile, +ej: At(ground(tiles, ins, outs), j, t), +h: M.Yes(hopped(c, t, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))) -> M.Yes(is_void(B.block_of(t))):
+  (n0, a) = x
+  (+o, a1) = a
+  (e, a2) = a1
+  (+eo, a3) = a2
+  (+k, ek) = a3
+  +eqt = {Equal.trans(B.Tile, c, out_tile(o), B.outside(B.Conveyor{}, spot_out(out_x(o), out_y(o), out_side(o), G1{}), out_side(o), None{}), Equal.sym(B.Tile, out_tile(o), c, eo), out_same(o)) : {c == B.outside(B.Conveyor{}, spot_out(out_x(o), out_y(o), out_side(o), G1{}), out_side(o), None{}) : B.Tile}}
+  +ov = {ahead_belt(out_x(o), out_y(o), out_side(o), G1{}, out_side(o), t, ground(tiles, ins, outs), item, i, d, n, j, v, (%eqt : M.Yes(hopped(_, t, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))
+    h)) : M.Yes(over_link(t, step_link(spot_out(out_x(o), out_y(o), out_side(o), G1{}), out_side(o))))}
+  (%same_tile(ground(tiles, ins, outs), k, j, void_tile(o, G2{}), t, spot_out(out_x(o), out_y(o), out_side(o), G2{}), ek, ej, void_over(o), (%next_cell(out_side(o), out_x(o), out_y(o)) : M.Yes(over_link(t, _))
+    ov), world_apart(tiles, ins, outs, w)) : M.Yes(is_void(B.block_of(_)))
+    void_nv(o, G2{}))
+
+def from_void(+c: B.Tile, +ts: +List<B.Tile>, +outs: +List<P.Outlet>, x: Voided(outs, c), +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +t: B.Tile, +h: M.Yes(hopped(c, t, ts, item, Stop{i, d, n}, j, v))) -> Empty:
+  (n0, a) = x
+  (+o, a1) = a
+  (+g, a2) = a1
+  (e, eo) = a2
+  void_step(spot_out(out_x(o), out_y(o), out_side(o), g), out_side(o), t, ts, item, i, d, n, j, v, (%Equal.trans(B.Tile, c, void_tile(o, g), B.outside(B.Void{}, spot_out(out_x(o), out_y(o), out_side(o), g), out_side(o), None{}), Equal.sym(B.Tile, void_tile(o, g), c, eo), void_same(o, g)) : M.Yes(hopped(_, t, ts, item, Stop{i, d, n}, j, v))
+    h))
+
+# Whatever stands on a port is the print's.
+def is_own(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +x: Nat, +y: Nat, -s: Game.Rot, +j: Nat, +t: B.Tile, +ej: At(ground(tiles, ins, outs), j, t), +ov: M.Yes(over_link(t, port_cell(x, y))), h: Stand(tiles, ins, outs, x, y, s)) -> M.Yes(Nat.is_lt(j, B.tlen(B.shift(tiles)))):
+  (+i, h1) = h
+  (+u, h2) = h1
+  (eu, h3) = h2
+  (+eg, h4) = h3
+  (+c, h5) = h4
+  (lt, h6) = h5
+  (%one_block(ground(tiles, ins, outs), i, j, u, t, port_cell(x, y), eg, ej, c, ov, world_apart(tiles, ins, outs, w)) : M.Yes(Nat.is_lt(_, B.tlen(B.shift(tiles))))
+    lt)
+
+# From the bridge or phase conveyor outside an inlet: to that inlet's block.
+def FromSpan(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +t: B.Tile, +j: Nat, +v: Stop, +x: Nat, +y: Nat) -> Data:
+  M.Both(M.Yes(is_span(B.block_of(t))), M.Both(M.Yes(same_stop(body(j), v)), M.Both(M.Yes(over_link(t, port_cell(x, y))), M.Yes(Nat.is_lt(j, B.tlen(B.shift(tiles)))))))
+
+def span_done(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +t: B.Tile, +j: Nat, +v: Stop, +x: Nat, +y: Nat, +i: Nat, +u: B.Tile, +ei: At(ground(tiles, ins, outs), i, u), +ej: At(ground(tiles, ins, outs), j, t), +ev: {at_of(v) == j : Nat}, +c: M.Yes(over_link(u, port_cell(x, y))), +lt: M.Yes(Nat.is_lt(i, B.tlen(B.shift(tiles)))), h: M.Both(M.Yes(is_span(B.block_of(u))), M.Yes(same_stop(body(i), v)))) -> FromSpan(tiles, ins, outs, t, j, v, x, y):
+  (sp, +sv) = h
+  +ij = {Equal.trans(Nat, i, at_of(v), j, Equal.cong(Stop, Nat, at_of, body(i), v, stop_true(body(i), v, sv)), ev) : {i == j : Nat}}
+  +ut = {at_same(ground(tiles, ins, outs), j, u, t, (%ij : At(ground(tiles, ins, outs), _, u)
+    ei), ej) : {u == t : B.Tile}}
+  ((%ut : M.Yes(is_span(B.block_of(_)))
+    sp), ((%ij : M.Yes(same_stop(body(_), v))
+    sv), ((%ut : M.Yes(over_link(_, port_cell(x, y)))
+    c), (%ij : M.Yes(Nat.is_lt(_, B.tlen(B.shift(tiles))))
+    lt))))
+
+def span_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +b: B.Block, +x: Nat, +y: Nat, +s: Game.Rot, +t: B.Tile, +item: M.Item, +j: Nat, +v: Stop, +ej: At(ground(tiles, ins, outs), j, t), +ev: {at_of(v) == j : Nat}, +h: M.Yes(by_link(B.link_way(ground(tiles, ins, outs), far_tile(b, x, y, s)), v)), st: Stand(tiles, ins, outs, x, y, s)) -> FromSpan(tiles, ins, outs, t, j, v, x, y):
+  (+i, h1) = st
+  (+u, h2) = h1
+  (eu, h3) = h2
+  (+eg, h4) = h3
+  (+c, h5) = h4
+  (+lt, h6) = h5
+  (o, h7) = h6
+  (fu, fg) = h7
+  span_done(tiles, ins, outs, t, j, v, x, y, i, u, eg, ej, ev, c, lt, link_home(spot_out(x, y, s, G2{}), b, B.back(s), x, y, ground(tiles, ins, outs), i, u, v, fg, h))
+
+def from_span(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +a: All(tiles, ins, outs), +b: B.Block, +k: M.Yes(is_span(b)), +x: Nat, +y: Nat, +s: Game.Rot, +i: Nat, +ei: At(ground(tiles, ins, outs), i, far_tile(b, x, y, s)), +ge: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), +t: B.Tile, +item: M.Item, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +ej: At(ground(tiles, ins, outs), j, t), +ev: {at_of(v) == j : Nat},
+  +h: M.Yes(hopped(far_tile(b, x, y, s), t, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v)), st: Stand(tiles, ins, outs, x, y, s)) -> FromSpan(tiles, ins, outs, t, j, v, x, y):
+  +q = {far_tile(b, x, y, s) : B.Tile}
+  +sp = {(%Equal.sym(B.Block, B.block_of(q), b, outside_block(spot_out(x, y, s, G2{}), b, B.back(s), Some{port_cell(x, y)})) : M.Yes(is_span(_))
+    k) : M.Yes(is_span(B.block_of(q)))}
+  span_go(tiles, ins, outs, b, x, y, s, t, item, j, v, ej, ev, span_step(spot_out(x, y, s, G2{}), b, B.back(s), Some{port_cell(x, y)}, t, ground(tiles, ins, outs), item, i, d, n, j, v, k, link_sure(q, ground(tiles, ins, outs), is_span(B.block_of(q)), {==}, sp, linked_out(tiles, ins, outs, a, i, q, ei, ge)), h), st)
+
+# ---- Into the supply belts: never ----
+
+def belt_no_stack(t: B.Tile, +i: Nat, +s: Game.Rot, +h: M.Yes(belt_spot(Some{B.Spot{i, t}}, s)), +g: M.Yes(B.stack_block(B.block_of(t)))) -> Empty:
+  match t:
+    case B.Tile{b, x, y, +rot, set, to, ls}:
+      match b:
+        case B.Smelter{}:
+          M.clash(g)
+        case B.Node{}:
+          M.clash(g)
+        case B.Conveyor{}:
+          M.clash(g)
+        case B.Titanium{}:
+          M.clash(g)
+        case B.Armored{}:
+          M.clash(g)
+        case B.Junction{}:
+          M.clash(g)
+        case B.Bridge{}:
+          M.clash(g)
+        case B.Phase{}:
+          M.clash(g)
+        case B.Sorter{}:
+          M.clash(g)
+        case B.Inverted{}:
+          M.clash(g)
+        case B.Router{}:
+          M.clash(g)
+        case B.Distributor{}:
+          M.clash(g)
+        case B.Overflow{}:
+          M.clash(g)
+        case B.Underflow{}:
+          M.clash(g)
+        case B.Unloader{}:
+          M.clash(g)
+        case B.Driver{}:
+          M.clash(g)
+        case B.Void{}:
+          M.clash(g)
+        case B.Plastanium{}:
+          M.clash(h)
+
+def near_direct(en: B.Entry, -f: Maybe<&2, B.Spot>, -s: Game.Rot, +ok: M.Yes(entry_ok(en, f, s)), +h: M.Yes(is_g1(gap_of(en)))) -> M.Yes(belt_spot(f, s)):
+  match en:
+    case B.Direct{}:
+      ok
+    case B.Pushed{b}:
+      Empty.absurd(M.Yes(belt_spot(f, s)), M.clash(h))
+    case B.Beamed{b}:
+      Empty.absurd(M.Yes(belt_spot(f, s)), M.clash(h))
+
+def no_push(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +i: Nat, +t: B.Tile, +e: At(B.shift(tiles), i, t), +p: P.Inlet, h: Pushes(t, in_x(p), in_y(p), gap_of(entry_in(B.shift(tiles), p)))) -> Empty:
+  (+g, r) = h
+  (+f, c) = r
+  belt_no_stack(t, i, in_side(p), (%found_at(B.shift(tiles), i, t, port_cell(in_x(p), in_y(p)), e, c, apart_left(B.shift(tiles), rim_of(tiles, ins, outs), world_apart(tiles, ins, outs, w))) : M.Yes(belt_spot(_, in_side(p)))
+    near_direct(entry_in(B.shift(tiles), p), find_at(B.shift(tiles), port_cell(in_x(p), in_y(p)), 0n), in_side(p), entry_in_ok(p, B.shift(tiles)), g)), f)
+
+def looks(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +x: Nat, +y: Nat, +s: Game.Rot, h: Stand(tiles, ins, outs, x, y, s)) -> M.Yes(B.looks_out(B.bounds(tiles), x, y, s)):
+  (i, h1) = h
+  (u, h2) = h1
+  (eu, h3) = h2
+  (eg, h4) = h3
+  (c, h5) = h4
+  (lt, h6) = h5
+  (o, h7) = h6
+  o
+
+# The print hands nothing to a supply belt.
+def own_supply(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +i: Nat, +t: B.Tile, +e: At(B.shift(tiles), i, t), +c: B.Tile, x: Supply(ins, B.shift(tiles), ground(tiles, ins, outs), low(tiles, ins, outs), c), +item: M.Item, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +ej: At(ground(tiles, ins, outs), j, c), +ev: {at_of(v) == j : Nat}, +h: M.Yes(hopped(t, c, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))) -> Empty:
+  (+n0, a) = x
+  (+p, a1) = a
+  (+ep, a2) = a1
+  (+eq, a3) = a2
+  +g = gap_of(entry_in(B.shift(tiles), p))
+  +qe = {Equal.sym(B.Tile, supply_tile(in_x(p), in_y(p), in_side(p), g), c, eq) : {c == supply_tile(in_x(p), in_y(p), in_side(p), g) : B.Tile}}
+  no_push(tiles, ins, outs, w, i, t, e, p, push_in(tiles, ground(tiles, ins, outs), i, t, e, in_x(p), in_y(p), in_side(p), g, B.Conveyor{}, {==}, item, d, looks(tiles, ins, outs, in_x(p), in_y(p), in_side(p), stand_in(tiles, ins, outs, w, n0, p, ep)),
+    touch_ways(t, supply_tile(in_x(p), in_y(p), in_side(p), g), ground(tiles, ins, outs), item, i, d, n, j, v, (%qe : At(ground(tiles, ins, outs), j, _)
+      ej), ev, (%Equal.sym(B.Block, B.block_of(supply_tile(in_x(p), in_y(p), in_side(p), g)), B.Conveyor{}, outside_block(spot_out(in_x(p), in_y(p), in_side(p), g), B.Conveyor{}, B.back(in_side(p)), None{})) : {is_span(_) == False{} : Bool}
+        {==}), (%qe : M.Yes(hopped(t, _, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))
+      h))))
+
+# A supply belt hands to a block with a lower number than all supply belts.
+def supply_low(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +c: B.Tile, x: Supply(ins, B.shift(tiles), ground(tiles, ins, outs), low(tiles, ins, outs), c), +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +t: B.Tile, +ej: At(ground(tiles, ins, outs), j, t), +h: M.Yes(hopped(c, t, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))) -> M.Yes(Nat.is_lt(j, low(tiles, ins, outs))):
+  (n0, a) = x
+  (+p, a1) = a
+  (ep, a2) = a1
+  (+eq, a3) = a2
+  (+k, a4) = a3
+  (+u, a5) = a4
+  (+ek, a6) = a5
+  (+ov, lt) = a6
+  +g = gap_of(entry_in(B.shift(tiles), p))
+  (%one_block(ground(tiles, ins, outs), k, j, u, t, step_link(spot_out(in_x(p), in_y(p), in_side(p), g), B.back(in_side(p))), ek, ej, ov,
+    ahead_belt(in_x(p), in_y(p), in_side(p), g, B.back(in_side(p)), t, ground(tiles, ins, outs), item, i, d, n, j, v, (%Equal.sym(B.Tile, supply_tile(in_x(p), in_y(p), in_side(p), g), c, eq) : M.Yes(hopped(_, t, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))
+      h)), world_apart(tiles, ins, outs, w)) : M.Yes(Nat.is_lt(_, low(tiles, ins, outs)))
+    lt)
+
+def belt_own_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +t: B.Tile, +item: M.Item, +n: Nat, +j: Nat, +v: Stop, +x: Nat, +y: Nat, +s: Game.Rot, +ej: At(ground(tiles, ins, outs), j, t), st: Stand(tiles, ins, outs, x, y, s), h: FromBelt(t, ground(tiles, ins, outs), item, n, j, v, x, y, s)) -> M.Yes(Nat.is_lt(j, B.tlen(B.shift(tiles)))):
+  (+o, r) = h
+  is_own(tiles, ins, outs, w, x, y, s, j, t, ej, o, st)
+
+def belt_in_own(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +c: B.Tile, x: BeltIn(ins, c), +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +t: B.Tile, +ej: At(ground(tiles, ins, outs), j, t), +h: M.Yes(hopped(c, t, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))) -> M.Yes(Nat.is_lt(j, B.tlen(B.shift(tiles)))):
+  (+n0, a) = x
+  (+p, a1) = a
+  (+ep, a2) = a1
+  (+b, a3) = a2
+  (+k, eq) = a3
+  belt_own_go(tiles, ins, outs, w, t, item, n, j, v, in_x(p), in_y(p), in_side(p), ej, stand_in(tiles, ins, outs, w, n0, p, ep), from_belt(b, k, in_x(p), in_y(p), in_side(p), t, ground(tiles, ins, outs), item, i, d, n, j, v, (%Equal.sym(B.Tile, in_tile(b, in_x(p), in_y(p), in_side(p)), c, eq) : M.Yes(hopped(_, t, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))
+    h)))
+
+def span_own_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +t: B.Tile, +j: Nat, +v: Stop, +x: Nat, +y: Nat, h: FromSpan(tiles, ins, outs, t, j, v, x, y)) -> M.Yes(Nat.is_lt(j, B.tlen(B.shift(tiles)))):
+  (a, h1) = h
+  (b, h2) = h1
+  (c, lt) = h2
+  lt
+
+def span_in_own(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +c: B.Tile, x: SpanIn(ins, c), +item: M.Item, +i: Nat, +ei: At(ground(tiles, ins, outs), i, c), +ge: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +t: B.Tile, +ej: At(ground(tiles, ins, outs), j, t), +ev: {at_of(v) == j : Nat}, +h: M.Yes(hopped(c, t, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))) -> M.Yes(Nat.is_lt(j, B.tlen(B.shift(tiles)))):
+  (+n0, a) = x
+  (+p, a1) = a
+  (+ep, a2) = a1
+  (+b, a3) = a2
+  (+k, eq) = a3
+  +qe = {Equal.sym(B.Tile, far_tile(b, in_x(p), in_y(p), in_side(p)), c, eq) : {c == far_tile(b, in_x(p), in_y(p), in_side(p)) : B.Tile}}
+  span_own_go(tiles, ins, outs, t, j, v, in_x(p), in_y(p), from_span(tiles, ins, outs, al, b, k, in_x(p), in_y(p), in_side(p), i, (%qe : At(ground(tiles, ins, outs), i, _)
+    ei), ge, t, item, d, n, j, v, ej, ev, (%qe : M.Yes(hopped(_, t, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))
+    h), stand_in(tiles, ins, outs, world(tiles, ins, outs, al), n0, p, ep)))
+
+# ---- The next stop of a trail ----
+
+def tile_do(m: Maybe<&2, B.Tile>, +ts: +List<B.Tile>, +k: Nat, +item: M.Item, +e: {List.get(&2, B.Tile, ts, k) == m : Maybe<&2, B.Tile>}, +h: M.Yes(can_at(m, ts, k, item)), -Z: Type, go: @q:B.Tile -> At(ts, k, q) -> Z) -> Z:
+  match m:
+    case None{}:
+      Empty.absurd(Z, M.clash(h))
+    case Some{+q}:
+      go(q)(e)
+
+def step_from(+ts: +List<B.Tile>, +item: M.Item, +a: Stop, +b: Stop, +h: M.Yes(step(ts, item, a, b))) -> M.Yes(carries(ts, item, a)):
+  +c = carries(ts, item, a) && carries(ts, item, b)
+  M.left(carries(ts, item, a), carries(ts, item, b), M.left(c, hop(List.get(&2, B.Tile, ts, at_of(a)), List.get(&2, B.Tile, ts, at_of(b)), ts, item, a, at_of(b), b), h))
+
+def step_into(+ts: +List<B.Tile>, +item: M.Item, +a: Stop, +b: Stop, +h: M.Yes(step(ts, item, a, b))) -> M.Yes(carries(ts, item, b)):
+  +c = carries(ts, item, a) && carries(ts, item, b)
+  M.right(carries(ts, item, a), carries(ts, item, b), M.left(c, hop(List.get(&2, B.Tile, ts, at_of(a)), List.get(&2, B.Tile, ts, at_of(b)), ts, item, a, at_of(b), b), h))
+
+def step_hop(+ts: +List<B.Tile>, +item: M.Item, +a: Stop, +b: Stop, +p: B.Tile, +q: B.Tile, +ep: At(ts, at_of(a), p), +eq: At(ts, at_of(b), q), +h: M.Yes(step(ts, item, a, b))) -> M.Yes(hopped(p, q, ts, item, a, at_of(b), b)):
+  +c = carries(ts, item, a) && carries(ts, item, b)
+  (%eq : M.Yes(hop(Some{p}, _, ts, item, a, at_of(b), b))
+    (%ep : M.Yes(hop(_, List.get(&2, B.Tile, ts, at_of(b)), ts, item, a, at_of(b), b))
+      M.right(c, hop(List.get(&2, B.Tile, ts, at_of(a)), List.get(&2, B.Tile, ts, at_of(b)), ts, item, a, at_of(b), b), h)))
+
+def settled(+b: B.Block) -> Bool:
+  Bool.not(is_gate(b)) && Bool.not(is_junction(b))
+
+# Any but a gate, a sorter or a junction has only one stop.
+def calm(+q: B.Tile, +v: Stop) -> Bool:
+  Bool.not(settled(B.block_of(q))) || same_stop(body(at_of(v)), v)
+
+def calm_body(+q: B.Tile, +j: Nat, +v: Stop, +h: M.Yes(same_stop(body(j), v))) -> M.Yes(calm(q, v)):
+  or_r(Bool.not(settled(B.block_of(q))), same_stop(body(at_of(v)), v), (%stop_true(body(j), v, h) : M.Yes(same_stop(body(at_of(_)), _))
+    stop_same(body(j))))
+
+def calm_arrive(b: B.Block, +k: Nat, +d: Game.Rot, +n: Nat, +v: Stop, +h: M.Yes(same_stop(arrive(b, k, d, n), v))) -> M.Yes(Bool.not(settled(b)) || same_stop(body(at_of(v)), v)):
+  match b:
+    case B.Smelter{}:
+      calm_body(B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, Nil{}}, k, v, h)
+    case B.Node{}:
+      calm_body(B.Tile{B.Node{}, 0n, 0n, Game.East{}, None{}, None{}, Nil{}}, k, v, h)
+    case B.Conveyor{}:
+      calm_body(B.Tile{B.Conveyor{}, 0n, 0n, Game.East{}, None{}, None{}, Nil{}}, k, v, h)
+    case B.Titanium{}:
+      calm_body(B.Tile{B.Titanium{}, 0n, 0n, Game.East{}, None{}, None{}, Nil{}}, k, v, h)
+    case B.Armored{}:
+      calm_body(B.Tile{B.Armored{}, 0n, 0n, Game.East{}, None{}, None{}, Nil{}}, k, v, h)
+    case B.Plastanium{}:
+      calm_body(B.Tile{B.Plastanium{}, 0n, 0n, Game.East{}, None{}, None{}, Nil{}}, k, v, h)
+    case B.Junction{}:
+      {==}
+    case B.Bridge{}:
+      calm_body(B.Tile{B.Bridge{}, 0n, 0n, Game.East{}, None{}, None{}, Nil{}}, k, v, h)
+    case B.Phase{}:
+      calm_body(B.Tile{B.Phase{}, 0n, 0n, Game.East{}, None{}, None{}, Nil{}}, k, v, h)
+    case B.Sorter{}:
+      {==}
+    case B.Inverted{}:
+      {==}
+    case B.Router{}:
+      calm_body(B.Tile{B.Router{}, 0n, 0n, Game.East{}, None{}, None{}, Nil{}}, k, v, h)
+    case B.Distributor{}:
+      calm_body(B.Tile{B.Distributor{}, 0n, 0n, Game.East{}, None{}, None{}, Nil{}}, k, v, h)
+    case B.Overflow{}:
+      {==}
+    case B.Underflow{}:
+      {==}
+    case B.Unloader{}:
+      calm_body(B.Tile{B.Unloader{}, 0n, 0n, Game.East{}, None{}, None{}, Nil{}}, k, v, h)
+    case B.Driver{}:
+      calm_body(B.Tile{B.Driver{}, 0n, 0n, Game.East{}, None{}, None{}, Nil{}}, k, v, h)
+    case B.Void{}:
+      calm_body(B.Tile{B.Void{}, 0n, 0n, Game.East{}, None{}, None{}, Nil{}}, k, v, h)
+
+def calm_side(m: Maybe<&2, Game.Rot>, +p: B.Tile, +q: B.Tile, +ts: +List<B.Tile>, +item: M.Item, a: Stop, +j: Nat, +v: Stop, +h: M.Yes(by_side(m, p, q, ts, item, a, j, v))) -> M.Yes(calm(q, v)):
+  match m a:
+    case None{} +a:
+      Empty.absurd(M.Yes(calm(q, v)), M.clash(h))
+    case Some{+o} Stop{+i, +d, +n}:
+      +x = same_stop(arrive(B.block_of(q), j, o, n), v)
+      calm_arrive(B.block_of(q), j, o, n, v, M.left(x, shallow(v), M.left(x && shallow(v), (gives(p, ts, i, d, o, item) && takes(q, ts, o, B.is_belt(B.block_of(p)), item)) || draws(B.block_of(p), q, item), h)))
+
+def calm_link(m: Maybe<&2, B.Way>, +q: B.Tile, +v: Stop, +h: M.Yes(by_link(m, v))) -> M.Yes(calm(q, v)):
+  match m:
+    case None{}:
+      Empty.absurd(M.Yes(calm(q, v)), M.clash(h))
+    case Some{B.Way{+k, d}}:
+      calm_body(q, k, v, h)
+
+def calm_hop(+p: B.Tile, +q: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, +j: Nat, +v: Stop, +h: M.Yes(hopped(p, q, ts, item, a, j, v))) -> M.Yes(calm(q, v)):
+  or_do(by_side(B.touching(p, q), p, q, ts, item, a, j, v), by_link(B.link_way(ts, p), v) || by_stack(p, ts, j, v), M.Yes(calm(q, v)), h, x => calm_side(B.touching(p, q), p, q, ts, item, a, j, v, x),
+    y => or_do(by_link(B.link_way(ts, p), v), by_stack(p, ts, j, v), M.Yes(calm(q, v)), y, x => calm_link(B.link_way(ts, p), q, v, x), x => calm_body(q, j, v, M.right(B.stack_block(B.block_of(p)) && B.is_place(ahead_of(ts, p), j), same_stop(Stop{j, Game.East{}, 0n}, v), x))))
+
+# A step to a stop v whose block is q.
+def calm_step(+ts: +List<B.Tile>, +item: M.Item, +a: Stop, +v: Stop, +q: B.Tile, +eq: At(ts, at_of(v), q), +h: M.Yes(step(ts, item, a, v))) -> M.Yes(calm(q, v)):
+  tile_do(List.get(&2, B.Tile, ts, at_of(a)), ts, at_of(a), item, {==}, step_from(ts, item, a, v, h), M.Yes(calm(q, v)), +p => +ep => calm_hop(p, q, ts, item, a, at_of(v), v, step_hop(ts, item, a, v, p, q, ep, eq, h)))
+
+def calm_true(q: B.Tile, +v: Stop, +h: M.Yes(calm(q, v)), +g: M.Yes(B.stack_block(B.block_of(q)))) -> {body(at_of(v)) == v : Stop}:
+  match q:
+    case B.Tile{b, x, y, rot, set, to, ls}:
+      match b:
+        case B.Smelter{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Node{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Conveyor{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Titanium{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Armored{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Junction{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Bridge{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Phase{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Sorter{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Inverted{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Router{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Distributor{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Overflow{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Underflow{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Unloader{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Driver{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Void{}:
+          Empty.absurd({body(at_of(v)) == v : Stop}, M.clash(g))
+        case B.Plastanium{}:
+          stop_true(body(at_of(v)), v, h)
+
+def calm_fed_go(m: Maybe<&2, B.Tile>, +ts: +List<B.Tile>, +k: Nat, +e: {List.get(&2, B.Tile, ts, k) == m : Maybe<&2, B.Tile>}, +d: Game.Rot, +v: Stop, +q: B.Tile, +eq: At(ts, at_of(v), q), +h: M.Yes(fed_stop(m, k, d, v))) -> M.Yes(calm(q, v)):
+  match m:
+    case None{}:
+      Empty.absurd(M.Yes(calm(q, v)), M.clash(h))
+    case Some{+t}:
+      (%at_same(ts, k, t, q, e, (%stop_at(B.block_of(t), k, d, 0n, v, h) : At(ts, _, q)
+        eq)) : M.Yes(calm(_, v))
+        calm_arrive(B.block_of(t), k, d, 0n, v, h))
+
+def calm_fed(m: Maybe<&2, Nat>, +ts: +List<B.Tile>, +d: Game.Rot, +v: Stop, +q: B.Tile, +eq: At(ts, at_of(v), q), +h: M.Yes(fed_here(m, ts, d, v))) -> M.Yes(calm(q, v)):
+  match m:
+    case None{}:
+      Empty.absurd(M.Yes(calm(q, v)), M.clash(h))
+    case Some{+k}:
+      calm_fed_go(List.get(&2, B.Tile, ts, k), ts, k, {==}, d, v, q, eq, h)
+
+def calm_start(fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +v: Stop, +q: B.Tile, +eq: At(ts, at_of(v), q), +h: M.Yes(fed_at(fs, ts, item, v))) -> M.Yes(calm(q, v)):
+  match fs:
+    case Nil{}:
+      Empty.absurd(M.Yes(calm(q, v)), M.clash(h))
+    case Con{B.Feed{+en, +d, bk, +i, rt}, +r}:
+      or_do(M.same_item(i, item) && fed_here(en, ts, d, v), fed_at(r, ts, item, v), M.Yes(calm(q, v)), h, x => calm_fed(en, ts, d, v, q, eq, M.right(M.same_item(i, item), fed_here(en, ts, d, v), x)), x => calm_start(r, ts, item, v, q, eq, x))
+
+# ---- Along a trail ----
+
+def Lives(+on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, +r: +List<Stop>) -> Data:
+  M.Yes(route(a <> r, on, ts, item) && start_at(last(a <> r), on, fs, ts, item))
+
+def live_step(+on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, +b: Stop, +r: +List<Stop>, +h: Lives(on, fs, ts, item, a, b <> r)) -> M.Yes(along(on, ts, item, a, b)):
+  M.left(along(on, ts, item, a, b), route(b <> r, on, ts, item), M.left(along(on, ts, item, a, b) && route(b <> r, on, ts, item), start_at(last(b <> r), on, fs, ts, item), h))
+
+def live_rest(+on: Bool, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, +b: Stop, +r: +List<Stop>, +h: Lives(on, fs, ts, item, a, b <> r)) -> Lives(on, fs, ts, item, b, r):
+  +x = along(on, ts, item, a, b) && route(b <> r, on, ts, item)
+  M.joined(route(b <> r, on, ts, item), start_at(last(b <> r), on, fs, ts, item), M.right(along(on, ts, item, a, b), route(b <> r, on, ts, item), M.left(x, start_at(last(b <> r), on, fs, ts, item), h)), M.right(x, start_at(last(b <> r), on, fs, ts, item), h))
+
+def stay(+a: Stop, +ts: +List<B.Tile>, +n: Nat) -> Bool:
+  Nat.is_lt(at_of(a), n) || span_at(List.get(&2, B.Tile, ts, at_of(a)))
+
+def stays_more(a: Stop, +r: +List<Stop>, +ts: +List<B.Tile>, +n: Nat, +h: M.Yes(stay(a, ts, n)), +g: M.Yes(stays(r, ts, n))) -> M.Yes(stays(a <> r, ts, n)):
+  match a:
+    case Stop{+i, d, m}:
+      M.joined(Nat.is_lt(i, n) || span_at(List.get(&2, B.Tile, ts, i)), stays(r, ts, n), h, g)
+
+# on: the list leaves through an outlet. Else it enters through an inlet for the item.
+def gone(m: Maybe<&2, Stop>, +on: Bool, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +ts: +List<B.Tile>, +item: M.Item) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{+a}:
+      match on:
+        case True{}:
+          leaves(outs, ts, a)
+        case False{}:
+          enters(ins, ts, item, a)
+
+# A list from a, that stays in the print.
+def Found(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +on: Bool, +item: M.Item, +a: Stop) -> Type:
+  &ys:+List<Stop> -> M.Both(M.Yes(route(a <> ys, on, ground(tiles, ins, outs), item) && stays(a <> ys, ground(tiles, ins, outs), B.tlen(B.shift(tiles)))), M.Yes(gone(last(a <> ys), on, ins, outs, ground(tiles, ins, outs), item)))
+
+def found_one(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +on: Bool, +item: M.Item, +a: Stop, +s: M.Yes(stay(a, ground(tiles, ins, outs), B.tlen(B.shift(tiles)))), +g: M.Yes(gone(Some{a}, on, ins, outs, ground(tiles, ins, outs), item))) -> Found(tiles, ins, outs, on, item, a):
+  (Nil{}, (stays_more(a, Nil{}, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), s, {==}), g))
+
+def found_cons(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +on: Bool, +item: M.Item, +a: Stop, +b: Stop, +s: M.Yes(stay(a, ground(tiles, ins, outs), B.tlen(B.shift(tiles)))), +h: M.Yes(along(on, ground(tiles, ins, outs), item, a, b)), f: Found(tiles, ins, outs, on, item, b)) -> Found(tiles, ins, outs, on, item, a):
+  (+ys, r) = f
+  (+x, g) = r
+  +ro = route(b <> ys, on, ground(tiles, ins, outs), item)
+  +sy = stays(b <> ys, ground(tiles, ins, outs), B.tlen(B.shift(tiles)))
+  (b <> ys, (M.joined(along(on, ground(tiles, ins, outs), item, a, b) && ro, stays(a <> (b <> ys), ground(tiles, ins, outs), B.tlen(B.shift(tiles))), M.joined(along(on, ground(tiles, ins, outs), item, a, b), ro, h, M.left(ro, sy, x)), stays_more(a, b <> ys, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), s, M.right(ro, sy, x))), g))
+
+def own_stay(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +a: Stop, +t: B.Tile, +e: At(B.shift(tiles), at_of(a), t)) -> M.Yes(stay(a, ground(tiles, ins, outs), B.tlen(B.shift(tiles)))):
+  or_l(Nat.is_lt(at_of(a), B.tlen(B.shift(tiles))), span_at(List.get(&2, B.Tile, ground(tiles, ins, outs), at_of(a))), at_short(B.shift(tiles), at_of(a), t, e))
+
+def in_site(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +i: Nat, +t: B.Tile, +e: At(B.shift(tiles), i, t)) -> At(ground(tiles, ins, outs), i, t):
+  at_left(B.shift(tiles), i, rim_of(tiles, ins, outs), t, e)
+
+def calm_is(+q: B.Tile, +v: Stop, +h: M.Yes(calm(q, v)), +g: M.Yes(settled(B.block_of(q)))) -> {body(at_of(v)) == v : Stop}:
+  or_do(Bool.not(settled(B.block_of(q))), same_stop(body(at_of(v)), v), {body(at_of(v)) == v : Stop}, h, x => Empty.absurd({body(at_of(v)) == v : Stop}, not_both(settled(B.block_of(q)), g, x)), y => stop_true(body(at_of(v)), v, y))
+
+def belt_kind(b: B.Block, +k: M.Yes(B.is_belt(b))) -> M.Both(M.Yes(settled(b)), {is_void(b) == False{} : Bool}):
+  match b:
+    case B.Smelter{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Smelter{})), {is_void(B.Smelter{}) == False{} : Bool}), M.clash(k))
+    case B.Node{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Node{})), {is_void(B.Node{}) == False{} : Bool}), M.clash(k))
+    case B.Plastanium{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Plastanium{})), {is_void(B.Plastanium{}) == False{} : Bool}), M.clash(k))
+    case B.Junction{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Junction{})), {is_void(B.Junction{}) == False{} : Bool}), M.clash(k))
+    case B.Bridge{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Bridge{})), {is_void(B.Bridge{}) == False{} : Bool}), M.clash(k))
+    case B.Phase{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Phase{})), {is_void(B.Phase{}) == False{} : Bool}), M.clash(k))
+    case B.Sorter{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Sorter{})), {is_void(B.Sorter{}) == False{} : Bool}), M.clash(k))
+    case B.Inverted{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Inverted{})), {is_void(B.Inverted{}) == False{} : Bool}), M.clash(k))
+    case B.Router{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Router{})), {is_void(B.Router{}) == False{} : Bool}), M.clash(k))
+    case B.Distributor{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Distributor{})), {is_void(B.Distributor{}) == False{} : Bool}), M.clash(k))
+    case B.Overflow{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Overflow{})), {is_void(B.Overflow{}) == False{} : Bool}), M.clash(k))
+    case B.Underflow{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Underflow{})), {is_void(B.Underflow{}) == False{} : Bool}), M.clash(k))
+    case B.Unloader{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Unloader{})), {is_void(B.Unloader{}) == False{} : Bool}), M.clash(k))
+    case B.Driver{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Driver{})), {is_void(B.Driver{}) == False{} : Bool}), M.clash(k))
+    case B.Void{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Void{})), {is_void(B.Void{}) == False{} : Bool}), M.clash(k))
+    case B.Conveyor{}:
+      ({==}, {==})
+    case B.Titanium{}:
+      ({==}, {==})
+    case B.Armored{}:
+      ({==}, {==})
+
+def span_kind(b: B.Block, +k: M.Yes(is_span(b))) -> M.Both(M.Yes(settled(b)), {is_void(b) == False{} : Bool}):
+  match b:
+    case B.Smelter{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Smelter{})), {is_void(B.Smelter{}) == False{} : Bool}), M.clash(k))
+    case B.Node{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Node{})), {is_void(B.Node{}) == False{} : Bool}), M.clash(k))
+    case B.Conveyor{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Conveyor{})), {is_void(B.Conveyor{}) == False{} : Bool}), M.clash(k))
+    case B.Titanium{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Titanium{})), {is_void(B.Titanium{}) == False{} : Bool}), M.clash(k))
+    case B.Armored{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Armored{})), {is_void(B.Armored{}) == False{} : Bool}), M.clash(k))
+    case B.Plastanium{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Plastanium{})), {is_void(B.Plastanium{}) == False{} : Bool}), M.clash(k))
+    case B.Junction{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Junction{})), {is_void(B.Junction{}) == False{} : Bool}), M.clash(k))
+    case B.Sorter{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Sorter{})), {is_void(B.Sorter{}) == False{} : Bool}), M.clash(k))
+    case B.Inverted{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Inverted{})), {is_void(B.Inverted{}) == False{} : Bool}), M.clash(k))
+    case B.Router{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Router{})), {is_void(B.Router{}) == False{} : Bool}), M.clash(k))
+    case B.Distributor{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Distributor{})), {is_void(B.Distributor{}) == False{} : Bool}), M.clash(k))
+    case B.Overflow{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Overflow{})), {is_void(B.Overflow{}) == False{} : Bool}), M.clash(k))
+    case B.Underflow{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Underflow{})), {is_void(B.Underflow{}) == False{} : Bool}), M.clash(k))
+    case B.Unloader{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Unloader{})), {is_void(B.Unloader{}) == False{} : Bool}), M.clash(k))
+    case B.Driver{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Driver{})), {is_void(B.Driver{}) == False{} : Bool}), M.clash(k))
+    case B.Void{}:
+      Empty.absurd(M.Both(M.Yes(settled(B.Void{})), {is_void(B.Void{}) == False{} : Bool}), M.clash(k))
+    case B.Bridge{}:
+      ({==}, {==})
+    case B.Phase{}:
+      ({==}, {==})
+
+def stack_settled(b: B.Block, +k: M.Yes(B.stack_block(b))) -> M.Yes(settled(b)):
+  match b:
+    case B.Smelter{}:
+      Empty.absurd(M.Yes(settled(B.Smelter{})), M.clash(k))
+    case B.Node{}:
+      Empty.absurd(M.Yes(settled(B.Node{})), M.clash(k))
+    case B.Conveyor{}:
+      Empty.absurd(M.Yes(settled(B.Conveyor{})), M.clash(k))
+    case B.Titanium{}:
+      Empty.absurd(M.Yes(settled(B.Titanium{})), M.clash(k))
+    case B.Armored{}:
+      Empty.absurd(M.Yes(settled(B.Armored{})), M.clash(k))
+    case B.Junction{}:
+      Empty.absurd(M.Yes(settled(B.Junction{})), M.clash(k))
+    case B.Bridge{}:
+      Empty.absurd(M.Yes(settled(B.Bridge{})), M.clash(k))
+    case B.Phase{}:
+      Empty.absurd(M.Yes(settled(B.Phase{})), M.clash(k))
+    case B.Sorter{}:
+      Empty.absurd(M.Yes(settled(B.Sorter{})), M.clash(k))
+    case B.Inverted{}:
+      Empty.absurd(M.Yes(settled(B.Inverted{})), M.clash(k))
+    case B.Router{}:
+      Empty.absurd(M.Yes(settled(B.Router{})), M.clash(k))
+    case B.Distributor{}:
+      Empty.absurd(M.Yes(settled(B.Distributor{})), M.clash(k))
+    case B.Overflow{}:
+      Empty.absurd(M.Yes(settled(B.Overflow{})), M.clash(k))
+    case B.Underflow{}:
+      Empty.absurd(M.Yes(settled(B.Underflow{})), M.clash(k))
+    case B.Unloader{}:
+      Empty.absurd(M.Yes(settled(B.Unloader{})), M.clash(k))
+    case B.Driver{}:
+      Empty.absurd(M.Yes(settled(B.Driver{})), M.clash(k))
+    case B.Void{}:
+      Empty.absurd(M.Yes(settled(B.Void{})), M.clash(k))
+    case B.Plastanium{}:
+      {==}
+
+def kind_a(-b: B.Block, h: M.Both(M.Yes(settled(b)), {is_void(b) == False{} : Bool})) -> M.Yes(settled(b)):
+  (x, y) = h
+  x
+
+def kind_b(-b: B.Block, h: M.Both(M.Yes(settled(b)), {is_void(b) == False{} : Bool})) -> {is_void(b) == False{} : Bool}:
+  (x, y) = h
+  y
+
+def in_block(+b: B.Block, +x: Nat, +y: Nat, +s: Game.Rot) -> {B.block_of(in_tile(b, x, y, s)) == b : B.Block}:
+  outside_block(spot_out(x, y, s, G1{}), b, B.back(s), None{})
+
+def far_block(+b: B.Block, +x: Nat, +y: Nat, +s: Game.Rot) -> {B.block_of(far_tile(b, x, y, s)) == b : B.Block}:
+  outside_block(spot_out(x, y, s, G2{}), b, B.back(s), Some{port_cell(x, y)})
+
+def not_void(-b: Bool, +a: {b == False{} : Bool}, +h: M.Yes(b)) -> Empty:
+  M.clash((%a : M.Yes(_)
+    h))
+
+def both_a(-A: Data, -C: Data, h: M.Both(A, C)) -> A:
+  (x, y) = h
+  x
+
+def both_b(-A: Data, -C: Data, h: M.Both(A, C)) -> C:
+  (x, y) = h
+  y
+
+def low_high(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>) -> M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), low(tiles, ins, outs))):
+  A.le_add_r(B.tlen(B.shift(tiles)), Nat.add(B.tlen(extras(tiles, ins)), B.tlen(drawn_out(tiles, outs))))
+
+def fresh_at(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +item: M.Item, +b: Stop, h: Fresh(tiles, ins, outs, item, b)) -> M.Both(M.Yes(Nat.is_lt(at_of(b), low(tiles, ins, outs))), M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), at_of(b)))):
+  (n, h1) = h
+  (+p, h2) = h1
+  (+c, h3) = h2
+  (+q, h4) = h3
+  (e, h5) = h4
+  (si, h6) = h5
+  (eq, h7) = h6
+  (a, h8) = h7
+  (+lt, h9) = h8
+  (+ge, sa) = h9
+  %Equal.sym(Nat, at_of(b), c, stop_at(B.block_of(q), c, B.back(in_side(p)), 0n, b, sa)) : M.Both(M.Yes(Nat.is_lt(_, low(tiles, ins, outs))), M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), _)))
+  (lt, ge)
+
+def begin_low(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +b: Stop, +item: M.Item, h: Begin(tiles, ins, outs, item, b)) -> M.Yes(Nat.is_lt(at_of(b), low(tiles, ins, outs))):
+  match h:
+    case Inl{x}:
+      (e, lt) = x
+      A.lt_le_trans(at_of(b), B.tlen(B.shift(tiles)), low(tiles, ins, outs), lt, low_high(tiles, ins, outs))
+    case Inr{f}:
+      both_a(M.Yes(Nat.is_lt(at_of(b), low(tiles, ins, outs))), M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), at_of(b))), fresh_at(tiles, ins, outs, item, b, f))
+
+def before_side(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +b: Stop, +tb: B.Tile, +eb: At(ground(tiles, ins, outs), at_of(b), tb), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), at_of(b))), +nv: {is_void(B.block_of(tb)) == False{} : Bool}, +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(hopped(t, tb, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(b), b)),
+  +lo: M.Both(M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), M.Yes(Nat.is_lt(i, low(tiles, ins, outs)))), k: BeltIn(ins, t) | (SpanIn(ins, t) | BeltOut(outs, ground(tiles, ins, outs), t))) -> Empty:
+  match k:
+    case Inl{z}:
+      off(at_of(b), B.tlen(B.shift(tiles)), Empty, belt_in_own(tiles, ins, outs, world(tiles, ins, outs, al), t, z, item, i, d, n, at_of(b), b, tb, eb, h), nb)
+    case Inr{Inl{z}}:
+      off(at_of(b), B.tlen(B.shift(tiles)), Empty, span_in_own(tiles, ins, outs, al, t, z, item, i, e, both_a(M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), M.Yes(Nat.is_lt(i, low(tiles, ins, outs))), lo), d, n, at_of(b), b, tb, eb, {==}, h), nb)
+    case Inr{Inr{z}}:
+      not_void(is_void(B.block_of(tb)), nv, from_out_belt(tiles, ins, outs, world(tiles, ins, outs, al), t, z, item, i, d, n, at_of(b), b, tb, eb, h))
+
+def is_conveyor_supply(+c: B.Tile, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, x: Supply(ins, B.shift(tiles), ground(tiles, ins, outs), low(tiles, ins, outs), c)) -> {is_void(B.block_of(c)) == False{} : Bool}:
+  (n0, a) = x
+  (+p, a1) = a
+  (ep, a2) = a1
+  (eq, a3) = a2
+  (%eq : {is_void(B.block_of(_)) == False{} : Bool}
+    (%Equal.sym(B.Block, B.block_of(supply_tile(in_x(p), in_y(p), in_side(p), gap_of(entry_in(B.shift(tiles), p)))), B.Conveyor{}, outside_block(spot_out(in_x(p), in_y(p), in_side(p), gap_of(entry_in(B.shift(tiles), p))), B.Conveyor{}, B.back(in_side(p)), None{})) : {is_void(_) == False{} : Bool}
+      {==}))
+
+def sup_side(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +c: Stop, +tc: B.Tile, +ec: At(ground(tiles, ins, outs), at_of(c), tc), +hi: M.Yes(Nat.is_le(low(tiles, ins, outs), at_of(c))), x: Supply(ins, B.shift(tiles), ground(tiles, ins, outs), low(tiles, ins, outs), tc), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(hopped(t, tc, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(c), c)),
+  +lo: M.Both(M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), M.Yes(Nat.is_lt(i, low(tiles, ins, outs)))), k: BeltIn(ins, t) | (SpanIn(ins, t) | BeltOut(outs, ground(tiles, ins, outs), t))) -> Empty:
+  before_side(tiles, ins, outs, al, item, c, tc, ec, A.le_trans(B.tlen(B.shift(tiles)), low(tiles, ins, outs), at_of(c), low_high(tiles, ins, outs), hi), is_conveyor_supply(tc, tiles, ins, outs, x), i, d, n, t, e, h, lo, k)
+
+def sup_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +c: Stop, +tc: B.Tile, +ec: At(ground(tiles, ins, outs), at_of(c), tc), +hi: M.Yes(Nat.is_le(low(tiles, ins, outs), at_of(c))), x: Supply(ins, B.shift(tiles), ground(tiles, ins, outs), low(tiles, ins, outs), tc), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(hopped(t, tc, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(c), c)), r: Role(tiles, ins, outs, i, t)) -> Empty:
+  match r:
+    case Inl{z}:
+      (eu, lt) = z
+      own_supply(tiles, ins, outs, world(tiles, ins, outs, al), i, t, eu, tc, x, item, d, n, at_of(c), c, ec, {==}, h)
+    case Inr{Inl{z}}:
+      (lo, k) = z
+      sup_side(tiles, ins, outs, al, item, c, tc, ec, hi, x, i, d, n, t, e, h, lo, k)
+    case Inr{Inr{Inl{z}}}:
+      (hj, k) = z
+      off(at_of(c), low(tiles, ins, outs), Empty, supply_low(tiles, ins, outs, world(tiles, ins, outs, al), t, k, item, i, d, n, at_of(c), c, tc, ec, h), hi)
+    case Inr{Inr{Inr{k}}}:
+      from_void(t, ground(tiles, ins, outs), outs, k, item, i, d, n, at_of(c), c, tc, h)
+
+# No trail reaches a supply belt.
+def never_supply(r: +List<Stop>, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +c: Stop, +tc: B.Tile, +ec: At(ground(tiles, ins, outs), at_of(c), tc), +hi: M.Yes(Nat.is_le(low(tiles, ins, outs), at_of(c))), x: Supply(ins, B.shift(tiles), ground(tiles, ins, outs), low(tiles, ins, outs), tc), +l: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, c, r)) -> Empty:
+  match r:
+    case Nil{}:
+      off(at_of(c), low(tiles, ins, outs), Empty, begin_low(tiles, ins, outs, c, item, begins(tiles, ins, outs, world(tiles, ins, outs, al), item, c, l)), hi)
+    case Con{Stop{+i, +d, +n}, +r2}:
+      +h = {live_step(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, c, Stop{i, d, n}, r2, l) : M.Yes(step(ground(tiles, ins, outs), item, Stop{i, d, n}, c))}
+      tile_do(List.get(&2, B.Tile, ground(tiles, ins, outs), i), ground(tiles, ins, outs), i, item, {==}, step_from(ground(tiles, ins, outs), item, Stop{i, d, n}, c, h), Empty, +t => +e => sup_go(tiles, ins, outs, al, item, c, tc, ec, hi, x, i, d, n, t, e, step_hop(ground(tiles, ins, outs), item, Stop{i, d, n}, c, t, tc, e, ec, h), role(tiles, ins, outs, world(tiles, ins, outs, al), i, t, e)))
+
+# What comes before an outside block that is no sink: a block of the print.
+def before_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +b: Stop, +tb: B.Tile, +eb: At(ground(tiles, ins, outs), at_of(b), tb), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), at_of(b))), +nv: {is_void(B.block_of(tb)) == False{} : Bool}, +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t),
+  +r: +List<Stop>, +l: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, Stop{i, d, n}, r), +h: M.Yes(hopped(t, tb, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(b), b)), x: Role(tiles, ins, outs, i, t)) -> At(B.shift(tiles), i, t):
+  match x:
+    case Inl{z}:
+      (eu, lt) = z
+      eu
+    case Inr{Inl{z}}:
+      (lo, k) = z
+      Empty.absurd(At(B.shift(tiles), i, t), before_side(tiles, ins, outs, al, item, b, tb, eb, nb, nv, i, d, n, t, e, h, lo, k))
+    case Inr{Inr{Inl{z}}}:
+      (hj, k) = z
+      Empty.absurd(At(B.shift(tiles), i, t), never_supply(r, tiles, ins, outs, al, item, Stop{i, d, n}, t, e, hj, k, l))
+    case Inr{Inr{Inr{k}}}:
+      Empty.absurd(At(B.shift(tiles), i, t), from_void(t, ground(tiles, ins, outs), outs, k, item, i, d, n, at_of(b), b, tb, h))
+
+# Where an outside block that is no sink has the item from.
+def Source(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +item: M.Item, +b: Stop) -> Type:
+  Fresh(tiles, ins, outs, item, b) | (&i:Nat -> (&d:Game.Rot -> (&n:Nat -> (&t:B.Tile -> (At(B.shift(tiles), i, t) & (M.Yes(step(ground(tiles, ins, outs), item, Stop{i, d, n}, b)) & (M.Yes(calm(t, Stop{i, d, n})) & Found(tiles, ins, outs, False{}, item, Stop{i, d, n}))))))))
+
+def source_pick(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +item: M.Item, +b: Stop, +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), at_of(b))), h: Begin(tiles, ins, outs, item, b)) -> Source(tiles, ins, outs, item, b):
+  match h:
+    case Inl{z}:
+      (en, lt) = z
+      off(at_of(b), B.tlen(B.shift(tiles)), Source(tiles, ins, outs, item, b), lt, nb)
+    case Inr{f}:
+      Inl{f}
+
+def source_nil(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +b: Stop, +l: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, b, Nil{}), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), at_of(b)))) -> Source(tiles, ins, outs, item, b):
+  source_pick(tiles, ins, outs, item, b, nb, begins(tiles, ins, outs, w, item, b, l))
+
+def calm_back(r: +List<Stop>, +fs: +List<B.Feed>, +ts: +List<B.Tile>, +item: M.Item, +v: Stop, +q: B.Tile, +eq: At(ts, at_of(v), q), +l: Lives(False{}, fs, ts, item, v, r)) -> M.Yes(calm(q, v)):
+  match r:
+    case Nil{}:
+      calm_start(fs, ts, item, v, q, eq, l)
+    case Con{+e, +r2}:
+      calm_step(ts, item, e, v, q, eq, live_step(False{}, fs, ts, item, v, e, r2, l))
+
+def source_own(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +item: M.Item, +b: Stop, +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +r: +List<Stop>, +l: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, Stop{i, d, n}, r), +h: M.Yes(step(ground(tiles, ins, outs), item, Stop{i, d, n}, b)), +eu: At(B.shift(tiles), i, t),
+  ih: @e:At(B.shift(tiles), i, t) -> Found(tiles, ins, outs, False{}, item, Stop{i, d, n})) -> Source(tiles, ins, outs, item, b):
+  Inr{(i, (d, (n, (t, (eu, (h, (calm_back(r, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, Stop{i, d, n}, t, e, l), ih(eu))))))))}
+
+def source_cons(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +b: Stop, +tb: B.Tile, +eb: At(ground(tiles, ins, outs), at_of(b), tb), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +r: +List<Stop>, +l: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, Stop{i, d, n}, r), +h: M.Yes(step(ground(tiles, ins, outs), item, Stop{i, d, n}, b)),
+  ih: @e:At(B.shift(tiles), i, t) -> Found(tiles, ins, outs, False{}, item, Stop{i, d, n}), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), at_of(b))), +nv: {is_void(B.block_of(tb)) == False{} : Bool}) -> Source(tiles, ins, outs, item, b):
+  source_own(tiles, ins, outs, item, b, i, d, n, t, e, r, l, h, before_go(tiles, ins, outs, al, item, b, tb, eb, nb, nv, i, d, n, t, e, r, l, step_hop(ground(tiles, ins, outs), item, Stop{i, d, n}, b, t, tb, e, eb, h), role(tiles, ins, outs, world(tiles, ins, outs, al), i, t, e)), ih)
+
+# From the outside block of an inlet for the item into the print.
+def fresh_belt(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +n0: Nat, +p: P.Inlet, +ep: InAt(ins, n0, p), +si: M.Yes(M.same_item(in_item(p), item)), h: FromBelt(ta, ground(tiles, ins, outs), item, 0n, at_of(a), a, in_x(p), in_y(p), in_side(p))) -> Found(tiles, ins, outs, False{}, item, a):
+  (+o, r) = h
+  (+tk, sa) = r
+  +eg = {in_site(tiles, ins, outs, at_of(a), ta, ea) : At(ground(tiles, ins, outs), at_of(a), ta)}
+  found_one(tiles, ins, outs, False{}, item, a, own_stay(tiles, ins, outs, a, ta, ea), enters_from(ins, n0, p, ground(tiles, ins, outs), item, a, ep, si, (%Equal.sym(Maybe<&2, B.Spot>, find_at(ground(tiles, ins, outs), port_cell(in_x(p), in_y(p)), 0n), Some{B.Spot{at_of(a), ta}}, found_at(ground(tiles, ins, outs), at_of(a), ta, port_cell(in_x(p), in_y(p)), eg, o, world_apart(tiles, ins, outs, w))) : M.Yes(let_in(_, ground(tiles, ins, outs), B.back(in_side(p)), item, a))
+    M.joined(same_stop(arrive(B.block_of(ta), at_of(a), B.back(in_side(p)), 0n), a), is_span(B.block_of(ta)) || takes(ta, ground(tiles, ins, outs), B.back(in_side(p)), True{}, item), sa, or_r(is_span(B.block_of(ta)), takes(ta, ground(tiles, ins, outs), B.back(in_side(p)), True{}, item), tk)))))
+
+def span_arrive(b: B.Block, +h: M.Yes(is_span(b)), -k: Nat, -d: Game.Rot) -> {arrive(b, k, d, 0n) == body(k) : Stop}:
+  match b:
+    case B.Smelter{}:
+      Empty.absurd({arrive(B.Smelter{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Node{}:
+      Empty.absurd({arrive(B.Node{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Conveyor{}:
+      Empty.absurd({arrive(B.Conveyor{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Titanium{}:
+      Empty.absurd({arrive(B.Titanium{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Armored{}:
+      Empty.absurd({arrive(B.Armored{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Plastanium{}:
+      Empty.absurd({arrive(B.Plastanium{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Junction{}:
+      Empty.absurd({arrive(B.Junction{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Sorter{}:
+      Empty.absurd({arrive(B.Sorter{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Inverted{}:
+      Empty.absurd({arrive(B.Inverted{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Router{}:
+      Empty.absurd({arrive(B.Router{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Distributor{}:
+      Empty.absurd({arrive(B.Distributor{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Overflow{}:
+      Empty.absurd({arrive(B.Overflow{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Underflow{}:
+      Empty.absurd({arrive(B.Underflow{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Unloader{}:
+      Empty.absurd({arrive(B.Unloader{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Driver{}:
+      Empty.absurd({arrive(B.Driver{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Void{}:
+      Empty.absurd({arrive(B.Void{}, k, d, 0n) == body(k) : Stop}, M.clash(h))
+    case B.Bridge{}:
+      {==}
+    case B.Phase{}:
+      {==}
+
+def fresh_span(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +n0: Nat, +p: P.Inlet, +ep: InAt(ins, n0, p), +si: M.Yes(M.same_item(in_item(p), item)), h: FromSpan(tiles, ins, outs, ta, at_of(a), a, in_x(p), in_y(p))) -> Found(tiles, ins, outs, False{}, item, a):
+  (+sp, r) = h
+  (+sa, r2) = r
+  (+o, lt) = r2
+  +eg = {in_site(tiles, ins, outs, at_of(a), ta, ea) : At(ground(tiles, ins, outs), at_of(a), ta)}
+  found_one(tiles, ins, outs, False{}, item, a, own_stay(tiles, ins, outs, a, ta, ea), enters_from(ins, n0, p, ground(tiles, ins, outs), item, a, ep, si, (%Equal.sym(Maybe<&2, B.Spot>, find_at(ground(tiles, ins, outs), port_cell(in_x(p), in_y(p)), 0n), Some{B.Spot{at_of(a), ta}}, found_at(ground(tiles, ins, outs), at_of(a), ta, port_cell(in_x(p), in_y(p)), eg, o, world_apart(tiles, ins, outs, w))) : M.Yes(let_in(_, ground(tiles, ins, outs), B.back(in_side(p)), item, a))
+    M.joined(same_stop(arrive(B.block_of(ta), at_of(a), B.back(in_side(p)), 0n), a), is_span(B.block_of(ta)) || takes(ta, ground(tiles, ins, outs), B.back(in_side(p)), True{}, item),
+      (%Equal.sym(Stop, arrive(B.block_of(ta), at_of(a), B.back(in_side(p)), 0n), body(at_of(a)), span_arrive(B.block_of(ta), sp, at_of(a), B.back(in_side(p)))) : M.Yes(same_stop(_, a))
+        sa), or_l(is_span(B.block_of(ta)), takes(ta, ground(tiles, ins, outs), B.back(in_side(p)), True{}, item), sp)))))
+
+def deep_of(a: Stop) -> Nat:
+  match a:
+    case Stop{i, d, n}:
+      n
+
+def fresh_belt_in(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +h: M.Yes(hopped(t, ta, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(a), a)), +cb: M.Yes(calm(t, Stop{i, d, n})),
+  +n0: Nat, +p: P.Inlet, +ep: InAt(ins, n0, p), +si: M.Yes(M.same_item(in_item(p), item)), +b: B.Block, +k: M.Yes(B.is_belt(b)), +eq: {in_tile(b, in_x(p), in_y(p), in_side(p)) == t : B.Tile}) -> Found(tiles, ins, outs, False{}, item, a):
+  +qe = {Equal.sym(B.Tile, in_tile(b, in_x(p), in_y(p), in_side(p)), t, eq) : {t == in_tile(b, in_x(p), in_y(p), in_side(p)) : B.Tile}}
+  +st = {(%eq : M.Yes(settled(B.block_of(_)))
+    (%Equal.sym(B.Block, B.block_of(in_tile(b, in_x(p), in_y(p), in_side(p))), b, in_block(b, in_x(p), in_y(p), in_side(p))) : M.Yes(settled(_))
+      kind_a(b, belt_kind(b, k)))) : M.Yes(settled(B.block_of(t)))}
+  +dn = {Equal.cong(Stop, Nat, deep_of, Stop{i, d, n}, body(i), Equal.sym(Stop, body(i), Stop{i, d, n}, calm_is(t, Stop{i, d, n}, cb, st))) : {n == 0n : Nat}}
+  fresh_belt(tiles, ins, outs, w, item, a, ta, ea, n0, p, ep, si, (%dn : FromBelt(ta, ground(tiles, ins, outs), item, _, at_of(a), a, in_x(p), in_y(p), in_side(p))
+    from_belt(b, k, in_x(p), in_y(p), in_side(p), ta, ground(tiles, ins, outs), item, i, d, n, at_of(a), a, (%qe : M.Yes(hopped(_, ta, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(a), a))
+      h))))
+
+def fresh_span_in(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(hopped(t, ta, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(a), a)), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)),
+  +n0: Nat, +p: P.Inlet, +ep: InAt(ins, n0, p), +si: M.Yes(M.same_item(in_item(p), item)), +b: B.Block, +k: M.Yes(is_span(b)), +eq: {far_tile(b, in_x(p), in_y(p), in_side(p)) == t : B.Tile}) -> Found(tiles, ins, outs, False{}, item, a):
+  +qe = {Equal.sym(B.Tile, far_tile(b, in_x(p), in_y(p), in_side(p)), t, eq) : {t == far_tile(b, in_x(p), in_y(p), in_side(p)) : B.Tile}}
+  fresh_span(tiles, ins, outs, world(tiles, ins, outs, al), item, a, ta, ea, n0, p, ep, si, from_span(tiles, ins, outs, al, b, k, in_x(p), in_y(p), in_side(p), i, (%qe : At(ground(tiles, ins, outs), i, _)
+    e), nb, ta, item, d, n, at_of(a), a, in_site(tiles, ins, outs, at_of(a), ta, ea), {==}, (%qe : M.Yes(hopped(_, ta, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(a), a))
+    h), stand_in(tiles, ins, outs, world(tiles, ins, outs, al), n0, p, ep)))
+
+def fresh_ext(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(hopped(t, ta, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(a), a)), +cb: M.Yes(calm(t, Stop{i, d, n})), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)),
+  +n0: Nat, +p: P.Inlet, +ep: InAt(ins, n0, p), +si: M.Yes(M.same_item(in_item(p), item)), x: Ext(in_x(p), in_y(p), in_side(p), t)) -> Found(tiles, ins, outs, False{}, item, a):
+  match x:
+    case Inl{z}:
+      (+b, z1) = z
+      (+k, eq) = z1
+      fresh_belt_in(tiles, ins, outs, world(tiles, ins, outs, al), item, a, ta, ea, i, d, n, t, h, cb, n0, p, ep, si, b, k, eq)
+    case Inr{z}:
+      (+b, z1) = z
+      (+k, eq) = z1
+      fresh_span_in(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, h, nb, n0, p, ep, si, b, k, eq)
+
+def fresh_same(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(hopped(t, ta, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(a), a)), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)),
+  +n0: Nat, +p: P.Inlet, +c: Nat, +q: B.Tile, +ep: InAt(ins, n0, p), +si: M.Yes(M.same_item(in_item(p), item)), +eq: {ext_in(B.shift(tiles), p) == Some{q} : Maybe<&2, B.Tile>}, +ec: At(ground(tiles, ins, outs), c, q), +sa: M.Yes(same_stop(arrive(B.block_of(q), c, B.back(in_side(p)), 0n), Stop{i, d, n}))) -> Found(tiles, ins, outs, False{}, item, a):
+  +qt = {at_same(ground(tiles, ins, outs), i, q, t, (%Equal.sym(Nat, i, c, stop_at(B.block_of(q), c, B.back(in_side(p)), 0n, Stop{i, d, n}, sa)) : At(ground(tiles, ins, outs), _, q)
+    ec), e) : {q == t : B.Tile}}
+  fresh_ext(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, h, (%qt : M.Yes(calm(_, Stop{i, d, n}))
+    calm_arrive(B.block_of(q), c, B.back(in_side(p)), 0n, Stop{i, d, n}, sa)), nb, n0, p, ep, si, ext_ways(p, B.shift(tiles), t, (%qt : {ext_in(B.shift(tiles), p) == Some{_} : Maybe<&2, B.Tile>}
+      eq)))
+
+def fresh_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(hopped(t, ta, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(a), a)), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), f: Fresh(tiles, ins, outs, item, Stop{i, d, n})) -> Found(tiles, ins, outs, False{}, item, a):
+  (+n0, h1) = f
+  (+p, h2) = h1
+  (+c, h3) = h2
+  (+q, h4) = h3
+  (+ep, h5) = h4
+  (+si, h6) = h5
+  (+eq, h7) = h6
+  (+ec, h8) = h7
+  (lt, h9) = h8
+  (ge, h10) = h9
+  fresh_same(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, h, nb, n0, p, c, q, ep, si, eq, ec, h10)
+
+# ---- The walk back to an inlet ----
+
+# A plastanium conveyor on a port that hands to the belt pointing at it gets its stack back: the
+# two steps cancel.
+def loop_same(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +x: Nat, +y: Nat, +i: Nat, +t: B.Tile, +ei: At(ground(tiles, ins, outs), i, t), +v: Stop, +ev: {at_of(v) == i : Nat}, +cv: M.Yes(calm(t, v)), +f: M.Yes(B.stack_block(B.block_of(t))), +o: M.Yes(over_link(t, port_cell(x, y))), +a: Stop, +ta: B.Tile, +ea: At(ground(tiles, ins, outs), at_of(a), ta), +ca: M.Yes(calm(ta, a)),
+  +oa: M.Yes(over_link(ta, port_cell(x, y)))) -> {v == a : Stop}:
+  +ij = {one_block(ground(tiles, ins, outs), i, at_of(a), t, ta, port_cell(x, y), ei, ea, o, oa, world_apart(tiles, ins, outs, w)) : {i == at_of(a) : Nat}}
+  +tt = {same_tile(ground(tiles, ins, outs), i, at_of(a), t, ta, port_cell(x, y), ei, ea, o, oa, world_apart(tiles, ins, outs, w)) : {t == ta : B.Tile}}
+  +vb = {calm_is(t, v, cv, stack_settled(B.block_of(t), f)) : {body(at_of(v)) == v : Stop}}
+  +ab = {calm_is(ta, a, ca, (%tt : M.Yes(settled(B.block_of(_)))
+    stack_settled(B.block_of(t), f))) : {body(at_of(a)) == a : Stop}}
+  Equal.trans(Stop, v, body(at_of(v)), a, Equal.sym(Stop, body(at_of(v)), v, vb), Equal.trans(Stop, body(at_of(v)), body(at_of(a)), a, Equal.cong(Nat, Stop, body, at_of(v), at_of(a), Equal.trans(Nat, at_of(v), i, at_of(a), ev, ij)), ab))
+
+def push_of(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +eu: At(B.shift(tiles), i, t), +item: M.Item, +n0: Nat, +p: P.Inlet, +ep: InAt(ins, n0, p), +b: B.Block, +k: M.Yes(B.is_belt(b)), +v: Stop, +ev: At(ground(tiles, ins, outs), at_of(v), in_tile(b, in_x(p), in_y(p), in_side(p))),
+  +h: M.Yes(hopped(t, in_tile(b, in_x(p), in_y(p), in_side(p)), ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(v), v))) -> Pushes(t, in_x(p), in_y(p), G1{}):
+  push_in(tiles, ground(tiles, ins, outs), i, t, eu, in_x(p), in_y(p), in_side(p), G1{}, b, k, item, d, looks(tiles, ins, outs, in_x(p), in_y(p), in_side(p), stand_in(tiles, ins, outs, w, n0, p, ep)),
+    touch_ways(t, in_tile(b, in_x(p), in_y(p), in_side(p)), ground(tiles, ins, outs), item, i, d, n, at_of(v), v, ev, {==}, (%Equal.sym(B.Block, B.block_of(in_tile(b, in_x(p), in_y(p), in_side(p))), b, in_block(b, in_x(p), in_y(p), in_side(p))) : {is_span(_) == False{} : Bool}
+      belt_no_span(b, k)), h))
+
+def back_loop(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(ground(tiles, ins, outs), at_of(a), ta), +ca: M.Yes(calm(ta, a)), +j: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), j, t), +c: M.Yes(calm(t, Stop{j, d, n})), +x: Nat, +y: Nat, +s: Game.Rot, +m: Nat, ps: Pushes(t, x, y, G1{}),
+  h: FromBelt(ta, ground(tiles, ins, outs), item, m, at_of(a), a, x, y, s), f: Found(tiles, ins, outs, False{}, item, Stop{j, d, n})) -> Found(tiles, ins, outs, False{}, item, a):
+  (g, r) = ps
+  (+k, o) = r
+  (oa, r2) = h
+  (%loop_same(tiles, ins, outs, w, x, y, j, t, e, Stop{j, d, n}, {==}, c, k, o, a, ta, ea, ca, oa) : Found(tiles, ins, outs, False{}, item, _)
+    f)
+
+def back_belt_on(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(step(ground(tiles, ins, outs), item, Stop{i, d, n}, a)), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), +n0: Nat, +p: P.Inlet, +ep: InAt(ins, n0, p), +b: B.Block, +k: M.Yes(B.is_belt(b)),
+  +eq: {in_tile(b, in_x(p), in_y(p), in_side(p)) == t : B.Tile}, +eg: At(ground(tiles, ins, outs), at_of(a), ta), +hp: M.Yes(hopped(t, ta, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(a), a)), x: Source(tiles, ins, outs, item, Stop{i, d, n})) -> Found(tiles, ins, outs, False{}, item, a):
+  match x:
+    case Inl{f}:
+      fresh_go(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, hp, nb, f)
+    case Inr{z}:
+      (+j, z1) = z
+      (+d2, z2) = z1
+      (+n2, z3) = z2
+      (+t2, z4) = z3
+      (+e2, z5) = z4
+      (+h2, z6) = z5
+      (+c2, f2) = z6
+      +qe = {Equal.sym(B.Tile, in_tile(b, in_x(p), in_y(p), in_side(p)), t, eq) : {t == in_tile(b, in_x(p), in_y(p), in_side(p)) : B.Tile}}
+      +w = world(tiles, ins, outs, al)
+      +eg2 = {in_site(tiles, ins, outs, j, t2, e2) : At(ground(tiles, ins, outs), j, t2)}
+      back_loop(tiles, ins, outs, w, item, a, ta, eg, calm_step(ground(tiles, ins, outs), item, Stop{i, d, n}, a, ta, eg, h), j, d2, n2, t2, eg2, c2, in_x(p), in_y(p), in_side(p), n, push_of(tiles, ins, outs, w, j, d2, n2, t2, e2, item, n0, p, ep, b, k, Stop{i, d, n}, (%qe : At(ground(tiles, ins, outs), i, _)
+        e), (%qe : M.Yes(hopped(t2, _, ground(tiles, ins, outs), item, Stop{j, d2, n2}, i, Stop{i, d, n}))
+          step_hop(ground(tiles, ins, outs), item, Stop{j, d2, n2}, Stop{i, d, n}, t2, t, eg2, e, h2))),
+        from_belt(b, k, in_x(p), in_y(p), in_side(p), ta, ground(tiles, ins, outs), item, i, d, n, at_of(a), a, (%qe : M.Yes(hopped(_, ta, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(a), a))
+          hp)), f2)
+
+def back_belt(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(step(ground(tiles, ins, outs), item, Stop{i, d, n}, a)), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), +n0: Nat, +p: P.Inlet, +ep: InAt(ins, n0, p), +b: B.Block, +k: M.Yes(B.is_belt(b)),
+  +eq: {in_tile(b, in_x(p), in_y(p), in_side(p)) == t : B.Tile}, x: Source(tiles, ins, outs, item, Stop{i, d, n})) -> Found(tiles, ins, outs, False{}, item, a):
+  +eg = {in_site(tiles, ins, outs, at_of(a), ta, ea) : At(ground(tiles, ins, outs), at_of(a), ta)}
+  +hp = {step_hop(ground(tiles, ins, outs), item, Stop{i, d, n}, a, t, ta, e, eg, h) : M.Yes(hopped(t, ta, ground(tiles, ins, outs), item, Stop{i, d, n}, at_of(a), a))}
+  back_belt_on(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, h, nb, n0, p, ep, b, k, eq, eg, hp, x)
+
+def span_stay(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +sp: M.Yes(is_span(B.block_of(t)))) -> M.Yes(stay(Stop{i, d, n}, ground(tiles, ins, outs), B.tlen(B.shift(tiles)))):
+  or_r(Nat.is_lt(i, B.tlen(B.shift(tiles))), span_at(List.get(&2, B.Tile, ground(tiles, ins, outs), i)), (%Equal.sym(Maybe<&2, B.Tile>, List.get(&2, B.Tile, ground(tiles, ins, outs), i), Some{t}, e) : M.Yes(span_at(_))
+    sp))
+
+def back_span(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(step(ground(tiles, ins, outs), item, Stop{i, d, n}, a)), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), +sp: M.Yes(is_span(B.block_of(t))), x: Source(tiles, ins, outs, item, Stop{i, d, n})) -> Found(tiles, ins, outs, False{}, item, a):
+  match x:
+    case Inl{f}:
+      fresh_go(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, step_hop(ground(tiles, ins, outs), item, Stop{i, d, n}, a, t, ta, e, in_site(tiles, ins, outs, at_of(a), ta, ea), h), nb, f)
+    case Inr{z}:
+      (+j, z1) = z
+      (+d2, z2) = z1
+      (+n2, z3) = z2
+      (t2, z4) = z3
+      (e2, z5) = z4
+      (h2, z6) = z5
+      (c2, f2) = z6
+      found_cons(tiles, ins, outs, False{}, item, a, Stop{i, d, n}, own_stay(tiles, ins, outs, a, ta, ea), h, found_cons(tiles, ins, outs, False{}, item, Stop{i, d, n}, Stop{j, d2, n2}, span_stay(tiles, ins, outs, i, d, n, t, e, sp), h2, f2))
+
+def Asks(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile) -> Type:
+  @nb:M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)) -> @nv:{is_void(B.block_of(t)) == False{} : Bool} -> Source(tiles, ins, outs, item, Stop{i, d, n})
+
+def solid_tile(b: B.Block, +x: Nat, +y: Nat, +rot: Game.Rot, +set: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +h: M.Yes(B.modelled(b) || B.idle_driver(B.Tile{b, x, y, rot, set, to, ls}))) -> {is_void(b) == False{} : Bool}:
+  match b:
+    case B.Smelter{}:
+      {==}
+    case B.Node{}:
+      {==}
+    case B.Conveyor{}:
+      {==}
+    case B.Titanium{}:
+      {==}
+    case B.Armored{}:
+      {==}
+    case B.Plastanium{}:
+      {==}
+    case B.Junction{}:
+      {==}
+    case B.Bridge{}:
+      {==}
+    case B.Phase{}:
+      {==}
+    case B.Sorter{}:
+      {==}
+    case B.Inverted{}:
+      {==}
+    case B.Router{}:
+      {==}
+    case B.Distributor{}:
+      {==}
+    case B.Overflow{}:
+      {==}
+    case B.Underflow{}:
+      {==}
+    case B.Unloader{}:
+      {==}
+    case B.Driver{}:
+      {==}
+    case B.Void{}:
+      Empty.absurd({True{} == False{} : Bool}, M.clash(h))
+
+# No block of the print is a sink.
+def solid_at(ts: +List<B.Tile>, i: Nat, +t: B.Tile, +e: At(B.shift(ts), i, t), +h: M.Yes(B.all_modelled(ts))) -> {is_void(B.block_of(t)) == False{} : Bool}:
+  match ts i:
+    case Nil{} 0n:
+      Empty.absurd({is_void(B.block_of(t)) == False{} : Bool}, no_some(t, e))
+    case Nil{} 1n+j:
+      Empty.absurd({is_void(B.block_of(t)) == False{} : Bool}, no_some(t, e))
+    case Con{B.Tile{+b, +x, +y, +rot, +set, +to, +ls}, +r} 0n:
+      +u = {B.Tile{b, x, y, rot, set, to, ls} : B.Tile}
+      (%some_eq(shift_one(u), t, e) : {is_void(B.block_of(_)) == False{} : Bool}
+        solid_tile(b, x, y, rot, set, to, ls, M.left(B.modelled(b) || B.idle_driver(u), B.all_modelled(r), h)))
+    case Con{B.Tile{+b, +x, +y, +rot, +set, +to, +ls}, +r} 1n++j:
+      solid_at(r, j, t, e, M.right(B.modelled(b) || B.idle_driver(B.Tile{b, x, y, rot, set, to, ls}), B.all_modelled(r), h))
+
+def own_sink(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +i: Nat, +t: B.Tile, +e: At(B.shift(tiles), i, t), +h: M.Yes(is_void(B.block_of(t)))) -> Empty:
+  not_void(is_void(B.block_of(t)), solid_at(tiles, i, t, e, world_model(tiles, ins, outs, w)), h)
+
+def in_solid(+b: B.Block, +k: M.Yes(B.is_belt(b)), +x: Nat, +y: Nat, +s: Game.Rot, +t: B.Tile, eq: {in_tile(b, x, y, s) == t : B.Tile}) -> {is_void(B.block_of(t)) == False{} : Bool}:
+  (%eq : {is_void(B.block_of(_)) == False{} : Bool}
+    (%Equal.sym(B.Block, B.block_of(in_tile(b, x, y, s)), b, in_block(b, x, y, s)) : {is_void(_) == False{} : Bool}
+      kind_b(b, belt_kind(b, k))))
+
+def far_solid(+b: B.Block, +k: M.Yes(is_span(b)), +x: Nat, +y: Nat, +s: Game.Rot, +t: B.Tile, eq: {far_tile(b, x, y, s) == t : B.Tile}) -> {is_void(B.block_of(t)) == False{} : Bool}:
+  (%eq : {is_void(B.block_of(_)) == False{} : Bool}
+    (%Equal.sym(B.Block, B.block_of(far_tile(b, x, y, s)), b, far_block(b, x, y, s)) : {is_void(_) == False{} : Bool}
+      kind_b(b, span_kind(b, k))))
+
+def far_spans(+b: B.Block, +k: M.Yes(is_span(b)), +x: Nat, +y: Nat, +s: Game.Rot, +t: B.Tile, eq: {far_tile(b, x, y, s) == t : B.Tile}) -> M.Yes(is_span(B.block_of(t))):
+  (%eq : M.Yes(is_span(B.block_of(_)))
+    (%Equal.sym(B.Block, B.block_of(far_tile(b, x, y, s)), b, far_block(b, x, y, s)) : M.Yes(is_span(_))
+      k))
+
+def back_belt_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(step(ground(tiles, ins, outs), item, Stop{i, d, n}, a)), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), src: Asks(tiles, ins, outs, item, i, d, n, t),
+  +n0: Nat, +p: P.Inlet, +ep: InAt(ins, n0, p), +b: B.Block, +k: M.Yes(B.is_belt(b)), +eq: {in_tile(b, in_x(p), in_y(p), in_side(p)) == t : B.Tile}) -> Found(tiles, ins, outs, False{}, item, a):
+  back_belt(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, h, nb, n0, p, ep, b, k, eq, src(nb)(in_solid(b, k, in_x(p), in_y(p), in_side(p), t, eq)))
+
+def back_span_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(step(ground(tiles, ins, outs), item, Stop{i, d, n}, a)), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), src: Asks(tiles, ins, outs, item, i, d, n, t),
+  +p: P.Inlet, +b: B.Block, +k: M.Yes(is_span(b)), +eq: {far_tile(b, in_x(p), in_y(p), in_side(p)) == t : B.Tile}) -> Found(tiles, ins, outs, False{}, item, a):
+  back_span(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, h, nb, far_spans(b, k, in_x(p), in_y(p), in_side(p), t, eq), src(nb)(far_solid(b, k, in_x(p), in_y(p), in_side(p), t, eq)))
+
+def back_side(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(step(ground(tiles, ins, outs), item, Stop{i, d, n}, a)), +nb: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), src: Asks(tiles, ins, outs, item, i, d, n, t),
+  x: BeltIn(ins, t) | (SpanIn(ins, t) | BeltOut(outs, ground(tiles, ins, outs), t))) -> Found(tiles, ins, outs, False{}, item, a):
+  match x:
+    case Inl{z}:
+      (+n0, z1) = z
+      (+p, z2) = z1
+      (+ep, z3) = z2
+      (+b, z4) = z3
+      (+k, z5) = z4
+      back_belt_go(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, h, nb, src, n0, p, ep, b, k, z5)
+    case Inr{Inl{z}}:
+      (n0, z1) = z
+      (+p, z2) = z1
+      (ep, z3) = z2
+      (+b, z4) = z3
+      (+k, z5) = z4
+      back_span_go(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, h, nb, src, p, b, k, z5)
+    case Inr{Inr{z}}:
+      Empty.absurd(Found(tiles, ins, outs, False{}, item, a), own_sink(tiles, ins, outs, world(tiles, ins, outs, al), at_of(a), ta, ea, from_out_belt(tiles, ins, outs, world(tiles, ins, outs, al), t, z, item, i, d, n, at_of(a), a, ta, in_site(tiles, ins, outs, at_of(a), ta, ea), step_hop(ground(tiles, ins, outs), item, Stop{i, d, n}, a, t, ta, e, in_site(tiles, ins, outs, at_of(a), ta, ea), h))))
+
+def back_turn(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +h: M.Yes(step(ground(tiles, ins, outs), item, Stop{i, d, n}, a)), +r: +List<Stop>, +l: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, Stop{i, d, n}, r),
+  ih: @e:At(B.shift(tiles), i, t) -> Found(tiles, ins, outs, False{}, item, Stop{i, d, n}), src: Asks(tiles, ins, outs, item, i, d, n, t), x: Role(tiles, ins, outs, i, t)) -> Found(tiles, ins, outs, False{}, item, a):
+  match x:
+    case Inl{z}:
+      (eu, lt) = z
+      found_cons(tiles, ins, outs, False{}, item, a, Stop{i, d, n}, own_stay(tiles, ins, outs, a, ta, ea), h, ih(eu))
+    case Inr{Inl{z}}:
+      (lo, k) = z
+      back_side(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, h, both_a(M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), M.Yes(Nat.is_lt(i, low(tiles, ins, outs))), lo), src, k)
+    case Inr{Inr{Inl{z}}}:
+      (hj, k) = z
+      Empty.absurd(Found(tiles, ins, outs, False{}, item, a), never_supply(r, tiles, ins, outs, al, item, Stop{i, d, n}, t, e, hj, k, l))
+    case Inr{Inr{Inr{k}}}:
+      Empty.absurd(Found(tiles, ins, outs, False{}, item, a), from_void(t, ground(tiles, ins, outs), outs, k, item, i, d, n, at_of(a), a, ta, step_hop(ground(tiles, ins, outs), item, Stop{i, d, n}, a, t, ta, e, in_site(tiles, ins, outs, at_of(a), ta, ea), h)))
+
+def back_end_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), h: Begin(tiles, ins, outs, item, a)) -> Found(tiles, ins, outs, False{}, item, a):
+  match h:
+    case Inl{z}:
+      (en, lt) = z
+      found_one(tiles, ins, outs, False{}, item, a, own_stay(tiles, ins, outs, a, ta, ea), en)
+    case Inr{f}:
+      off(at_of(a), B.tlen(B.shift(tiles)), Found(tiles, ins, outs, False{}, item, a), at_short(B.shift(tiles), at_of(a), ta, ea), both_b(M.Yes(Nat.is_lt(at_of(a), low(tiles, ins, outs))), M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), at_of(a))), fresh_at(tiles, ins, outs, item, a, f)))
+
+def back_end(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +l: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, a, Nil{})) -> Found(tiles, ins, outs, False{}, item, a):
+  back_end_go(tiles, ins, outs, item, a, ta, ea, begins(tiles, ins, outs, world(tiles, ins, outs, al), item, a, l))
+
+# A trail of a supply gives a list from a back to an inlet.
+def back_walk(r: +List<Stop>, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +a: Stop, +ta: B.Tile, +ea: At(B.shift(tiles), at_of(a), ta), +l: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, a, r)) -> Found(tiles, ins, outs, False{}, item, a):
+  match r:
+    case Nil{}:
+      back_end(tiles, ins, outs, al, item, a, ta, ea, l)
+    case Con{Stop{+i, +d, +n}, r1}:
+      match r1:
+        case Nil{}:
+          +b = {Stop{i, d, n} : Stop}
+          +h = {live_step(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, a, b, Nil{}, l) : M.Yes(step(ground(tiles, ins, outs), item, b, a))}
+          +lb = {live_rest(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, a, b, Nil{}, l) : Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, b, Nil{})}
+          tile_do(List.get(&2, B.Tile, ground(tiles, ins, outs), i), ground(tiles, ins, outs), i, item, {==}, step_from(ground(tiles, ins, outs), item, b, a, h), Found(tiles, ins, outs, False{}, item, a), +t => +e => back_turn(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, h, Nil{}, lb,
+            +eu => back_end(tiles, ins, outs, al, item, b, t, eu, lb), +nb => +nv => source_nil(tiles, ins, outs, world(tiles, ins, outs, al), item, b, lb, nb), role(tiles, ins, outs, world(tiles, ins, outs, al), i, t, e)))
+        case Con{Stop{+i2, +d2, +n2}, +r2}:
+          +b = {Stop{i, d, n} : Stop}
+          +c = {Stop{i2, d2, n2} : Stop}
+          +h = {live_step(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, a, b, c <> r2, l) : M.Yes(step(ground(tiles, ins, outs), item, b, a))}
+          +lb = {live_rest(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, a, b, c <> r2, l) : Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, b, c <> r2)}
+          +h2 = {live_step(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, b, c, r2, lb) : M.Yes(step(ground(tiles, ins, outs), item, c, b))}
+          +lc = {live_rest(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, b, c, r2, lb) : Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), item, c, r2)}
+          tile_do(List.get(&2, B.Tile, ground(tiles, ins, outs), i), ground(tiles, ins, outs), i, item, {==}, step_from(ground(tiles, ins, outs), item, b, a, h), Found(tiles, ins, outs, False{}, item, a), +t => +e => back_turn(tiles, ins, outs, al, item, a, ta, ea, i, d, n, t, e, h, c <> r2, lb,
+            +eu => back_walk(Stop{i2, d2, n2} <> r2, tiles, ins, outs, al, item, b, t, eu, lb),
+            +nb => +nv => tile_do(List.get(&2, B.Tile, ground(tiles, ins, outs), i2), ground(tiles, ins, outs), i2, item, {==}, step_from(ground(tiles, ins, outs), item, c, b, h2), Source(tiles, ins, outs, item, b), +t2 => +e2 => source_cons(tiles, ins, outs, al, item, b, t, e, i2, d2, n2, t2, e2, r2, lc, h2, +eu2 => back_walk(r2, tiles, ins, outs, al, item, c, t2, eu2, lc), nb, nv)), role(tiles, ins, outs, world(tiles, ins, outs, al), i, t, e)))
