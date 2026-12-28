@@ -4,7 +4,7 @@
 //! more PLANTS jams K SEED SECONDS TICKS [wild]   what is held when supply is refused or a smelter is idle
 //! more PLANTS hunt K SEED SECONDS GOAL           the same by hill climbing on supply, luck and order
 //! more PLANTS jump 4 SEED SECONDS TICKS N [weak]  is the 6x4's candidate kept from made-up states that satisfy it?
-//! K = 14: the 6x4 of model/FourRuns.bend, without an unloader.
+//! K = 14: the 6x4 of model/Quad.bend, without an unloader.
 //! PLANTS: folder with plant files K-0 (Nominal) and K-1 (Float) from trace.mjs.
 mod machine;
 use machine::*;
@@ -62,6 +62,7 @@ fn main() {
         "hunt" => hunt(&a, [&base(num(3) as usize, false), &base(num(3) as usize, true)]),
         "map" => map(&a, [&base(num(3) as usize, false), &base(num(3) as usize, true)]),
         "jump" => jump(&a, [&base(4, false), &base(4, true)]),
+        "quad" => quad(&a, [&base(14, false), &base(14, true)]),
         "survey" => survey(&a, [&base(num(3) as usize, false), &base(num(3) as usize, true)]),
         _ => panic!("see the top of main.rs"),
     }
@@ -230,4 +231,84 @@ fn jump(a: &[String], base: [&Plant; 2]) {
     }
     println!("6x4, {n} made-up starts of {ticks} ticks, N = {c0}{}: broken by", if weak { ", second line left out" } else { "" });
     for i in 0..4 { println!("   {:7} {} {}", bad[i], ["D >= 2 -> A >= 9", "D <= 1 -> rest <= 2 A + N", "refused -> at the mark", "idle -> one under the mark"][i], first[i].clone().unwrap_or_default()); }
+}
+
+/// Ghosts of the invariant in explore/more/QUAD.md, in 1 / m of a tick's work where they are credits.
+#[derive(Clone, Debug)]
+struct Ghost { a: [i64; 4], g: [i64; 2], coal: Vec<i64>, half: [(Vec<i64>, bool); 2] }
+const OVEN: [usize; 4] = [0, 3, 7, 8]; // A, D (from the side), C, E (from behind); A, C on belt 6, D, E on belt 9
+fn smelt(x: &Live, i: usize) -> ([i64; 3], i64) { if let Cell::Smelt { have, p, .. } = x.cells[i] { ([have[0] as i64, have[1] as i64, have[2] as i64], p as i64) } else { panic!() } }
+fn stock(x: &Live, i: usize) -> (i64, i64) { if let Cell::Stock { have, count, .. } = x.cells[i] { (have[SAND] as i64, count as i64) } else { panic!() } }
+fn belt(x: &Live, i: usize) -> (usize, [u32; 3]) { if let Cell::Belt { n, y, .. } = x.cells[i] { (n as usize, y) } else { panic!() } }
+fn sums(x: &Live, h: &Ghost) -> [i64; 2] { let a: i64 = h.a.iter().sum(); let o = |k: usize| OVEN.iter().map(|i| smelt(x, *i).0[k]).sum::<i64>();
+    [40 * (o(COAL) + belt(x, 1).0 as i64) + a, 20 * (o(SAND) + stock(x, 2).0 + stock(x, 11).0) + a] }
+/// What does not hold between two ticks. l, m: the work asked a tick is l / m.
+fn broken(x: &Live, h: &Ghost, l: i64, m: i64) -> Option<String> {
+    let v = sums(x, h); let (n2, _) = stock(x, 2); let (n11, c11) = stock(x, 11); let w = 2 - c11;
+    if h.g[0] > 200 * m || h.g[1] > 100 * m || h.g.iter().any(|g| *g < 0) { return Some(format!("credit {:?}", h.g)); }
+    let r = (h.coal.last().copied().unwrap_or(0) - 7).max(0);
+    if r > 16 || !(h.g[0] + l * r <= 200 * m || v[0] >= 1477 + 4 * r) { return Some(format!("coal {} r {r} x {}", h.g[0], v[0])); }
+    if n11 == 10 && !(h.g[1] + w * l <= 100 * m || v[1] >= 1177 + 4 * w) { return Some(format!("sand {} w {w} x {}", h.g[1], v[1])); }
+    if n2 == 10 && w == 1 && v[1] < 20 * (50 + n11) - 4 { return Some(format!("full end, x {}", v[1])); }
+    for s in 0..2 { let (a, c) = (h.a[s], h.a[s + 2]); let (ds, back) = (&h.half[s].0, h.half[s].1); let rear = ds.last().copied().unwrap_or(0); let made = smelt(x, OVEN[s]).0[SI];
+        if smelt(x, OVEN[s + 2]).0[SI] > 0 || made > 1 { return Some(format!("silicon waits {s}")); }
+        if back { if rear > 29 || rear + 10 > c { return Some(format!("half {s}: behind {rear} c {c}")); } }
+        else if rear > 41 || rear > a + 2 || (rear > 15 && rear > c + 2) { return Some(format!("half {s}: side {rear} a {a} c {c}")); }
+        if made == 1 { let mut k = 1; while (x.clock as i64 + k) % 5 != 0 || rear > k + 7 { k += 1; } if (!back && rear > 0) || a < rear + 10 || a < 13 + k || c < k { return Some(format!("half {s}: waits, {rear} a {a} k {k}")); } } }
+    None
+}
+fn after(b: &Live, x: &Live, h: &Ghost, l: i64, m: i64) -> Result<Ghost, String> {
+    let mut o = h.clone(); let mut works = 0; let mut craft = [false; 4];
+    for i in 0..4 { let (p, q) = (smelt(b, OVEN[i]).1, smelt(x, OVEN[i]).1); if p != q { works += 1; if q < p { craft[i] = true; o.a[i] = 39; } else { o.a[i] = (o.a[i] - 1).max(0); } } }
+    for (j, item, q, cap) in [(0, COAL, 40 * m, 200 * m), (1, SAND, 20 * m, 100 * m)] { let g = (h.g[j] + l - q * x.took[item] as i64).max(0);
+        if g > cap { let full = sums(x, &o)[j]; if full + cap / m < [1677, 1277][j] { return Err(format!("lost item {j} at {full}")); } } o.g[j] = g.min(cap); }
+    let v = sums(x, &o); if works < 4 && b.warm && v[0] * m + o.g[0] >= 1677 * m && v[1] * m + o.g[1] >= 1277 * m { return Err(format!("idle at {v:?}")); }
+    // coal goes in before every visit
+    let (n, y) = belt(x, 1); let mut e = h.coal.clone(); for _ in 0..x.took[COAL] { let v = e.last().map(|q| q + 5).unwrap_or(0).max(13); e.push(v); }
+    let gone = e.len() - n; if gone == 0 && n > 0 && y[0] == machine::ONE && e[0] <= 1 { e = (0..n as i64).map(|z| if z == 0 { 0 } else { 12 + 5 * (z - 1) }).collect(); } else { for z in e.iter_mut() { *z = (*z - 1).max(0); } e.drain(..gone); }
+    o.coal = e;
+    for s in 0..2 { let i = [6, 9][s]; let made = |y: &Live, k: usize| smelt(y, OVEN[k]).0[SI]; let into = |k: usize| craft[k] as i64 + made(b, k) - made(x, k);
+        let mut left = [into(s), into(s + 2)]; let (e, back) = (&mut o.half[s].0, &mut o.half[s].1); if left.iter().any(|z| *z < 0 || *z > 1) { return Err(format!("belt {i} gets {left:?}")); }
+        for z in &x.order { let z = *z as usize; if z == i { for q in e.iter_mut() { *q = (*q - 1).max(0); } if e.first() == Some(&0) { e.remove(0); } }
+            for q in 0..2 { if z == OVEN[s + 2 * q] && left[q] == 1 { left[q] = 0; let v = e.last().map(|q| q + 12).unwrap_or(0).max([15, 29][q]); e.push(v); *back = q == 1; } } }
+        if e.last().copied().unwrap_or(0) == 0 { *back = false; }
+        if e.len() != belt(x, i).0 && !(e.len() > belt(x, i).0 || b.cells[i] == x.cells[i]) { return Err(format!("belt {i}: {e:?}")); } while e.len() > belt(x, i).0 { e.remove(0); } }
+    Ok(o)
+}
+/// quad SEED SECONDS runs TICKS | jump: the invariant along runs, or one tick from made-up states at its edge.
+fn quad(a: &[String], base: [&Plant; 2]) {
+    let mut r = Rng(a[3].parse::<u64>().unwrap() * 7907 + 5); let secs: f64 = a[4].parse().unwrap(); let t0 = Instant::now(); let jump = a[5] == "jump"; let ticks: u64 = if jump { 1 } else { a[6].parse().unwrap() };
+    let (mut n, mut fails) = (0u64, 0u64); let mut tried = 0u64; let mut edge = [0u64; 4];
+    while t0.elapsed().as_secs_f64() < secs {
+        let c = case(&mut r, 14, base[1], false, true); let (mut m, mut x) = plant(&c, base[c.float as usize]); spoil(&mut m, a.last().unwrap()); let (l, u) = (2 * c.ask.0 as i64, 3 * (c.ask.1 as i64 + 1));
+        let mut h = Ghost { a: [39; 4], g: [0; 2], coal: vec![], half: [(vec![], false), (vec![], false)] };
+        if jump { tried += 1;
+            for f in m.feeds.iter_mut() { f.num = l as u64; f.den = u as u64 * if f.item == COAL { 40 } else { 20 }; }
+            for _ in 0..5 { x.step(&m); } x.clock = r.below(20) as u8; h.a = [0; 4].map(|_: i32| r.below(40) as i64);
+            let rich = r.below(3);
+            for i in 0..4 { let z = if r.below(4) == 0 { r.below(3) } else { 0 }; h.a[i] = if r.below(4) == 0 { r.below(3) as i64 } else { h.a[i] }; let v = |r: &mut Rng| if rich == 0 { 10 - r.below(2) as u8 } else { r.below(11) as u8 };
+                if let Cell::Smelt { have, p, .. } = &mut x.cells[OVEN[i]] { *have = [v(&mut r), v(&mut r), 0]; if z > 0 { have[z as usize - 1] = r.below(2) as u8; } let q = 39 - h.a[i] as u32; *p = if c.float { q * 13421773 } else { q }; } }
+            for i in [2, 11] { if let Cell::Stock { have, count, .. } = &mut x.cells[i] { have[SAND] = if r.below(3) == 0 { r.below(11) as u8 } else { 10 }; if i == 11 { *count = r.below(2) as u8; } } }
+            let mut fill = |r: &mut Rng, i: usize, item: usize, most: i64, gap: i64, v: u32, up: usize| -> Vec<i64> { let k = r.below(up as u64 + 1) as usize; let mut e: Vec<i64> = vec![]; let mut top = most; for _ in 0..k { let low = 0; if top < low { break; } let z = low + r.below((top - low + 1) as u64) as i64; e.insert(0, z); top = z - gap; }
+                let mut y = [0u32; 3]; for (q, z) in e.iter().enumerate() { y[q] = machine::ONE.saturating_sub(*z as u32 * v); if q > 0 { y[q] = y[q].min(y[q - 1].saturating_sub(214748368)); } }
+                x.cells[i] = Cell::Belt { n: e.len() as u8, item: [item as u8; 3], y, low: if e.is_empty() { machine::ONE } else { y[e.len() - 1] }, nap: 0 }; e };
+            h.coal = fill(&mut r, 1, COAL, 23, 5, 43003328, 3); for s in 0..2 { let back = r.below(2) == 0; h.half[s] = (fill(&mut r, [6, 9][s], SI, if back { 29 } else { 41 }, 12, 18790450, 3), back); if back && h.half[s].0.is_empty() { h.half[s].1 = false; } }
+            for s in 0..2 { if r.below(3) == 0 { if let Cell::Smelt { have, .. } = &mut x.cells[OVEN[s]] { have[SI] = 1; } } }
+            x.order = c.order.clone();
+            for j in 0..2 { let top = [200, 100][j] * u; h.g[j] = match r.below(4) { 0 => top, 1 => (top - l * r.below(16) as i64).max(0), _ => r.below(top as u64 + 1) as i64 }; }
+            for (j, f) in m.feeds.iter().enumerate() { let i = if f.item == COAL { 0 } else { 1 }; x.levels[j] = h.g[i] as u64; }
+            if broken(&x, &h, l, u).is_some() { continue; }
+            if x.cells.iter().enumerate().any(|(i, c)| if let Cell::Belt { n, y, .. } = c { let _ = i; (1..*n as usize).any(|q| y[q - 1] < y[q] + 214748368) } else { false }) { continue; }
+            let v = sums(&x, &h); if h.g[0] > 196 * u { edge[0] += 1; } if h.g[1] > 96 * u { edge[1] += 1; } if v[1] > 1100 { edge[2] += 1; } if (0..2).any(|s| smelt(&x, OVEN[s]).0[SI] == 1) { edge[3] += 1; } }
+        n += 1;
+        for t in 0..ticks { let b = x.clone(); x.step(&m); let got = after(&b, &x, &h, l, u).and_then(|o| match broken(&x, &o, l, u) { Some(e) => Err(format!("{e} {o:?}")), None => Ok(o) });
+            match got { Ok(o) => h = o, Err(e) => { fails += 1; if fails < 4 { println!("tick {t} ask {:?} float {} FAILS: {e}\n   before {h:?} l {l} m {u} clock {}\n   {}\n   {}", c.ask, c.float, b.clock, b.show(), x.show()); } break; } } }
+    }
+    println!("quad {} seed {}: {n} cases of {ticks} ticks, {fails} fail; made up {tried}, near the edge {edge:?}", a[5], a[3]);
+}
+
+/// Spoiled prints: the test must see them fail.
+fn spoil(m: &mut Plant, how: &str) {
+    match how { "slow" => if let Part::Track { speed, .. } = &mut m.parts[6] { *speed = *speed / 4 * 3; }, "lazy" => if let Part::Track { speed, .. } = &mut m.parts[1] { *speed /= 5; },
+        "dead" => if let Part::Phase { near, .. } = &mut m.parts[2] { near.retain(|w| w.0 != 5); }, "cut" => if let Part::Gate { near, .. } = &mut m.parts[4] { near[0] = usize::MAX; }, _ => {} }
 }
