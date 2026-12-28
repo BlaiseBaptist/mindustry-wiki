@@ -1,7 +1,11 @@
 INTERIM: Runs for a 6x4 for four smelters without an unloader (cost 277, model/SixByFour.bend).
-- Proved in Bend: its row checks, `good() -> X.Good(4n, four())` (--verdict prints ALL PROOFS CHECK). Runs is not proved yet.
+- Proved in Bend: its row checks, `good() -> X.Good(4n, four())`. Runs is not proved yet. --verdict of each file: ALL PROOFS CHECK.
+- Proved, parts of Runs: SixByFourPlant (the start state for every timing, luck and supply), SixByFourCoal and SixByFourSand (the
+  two supply lines, any request to the full rate), SixByFourHalf (a smelter beside and one behind a silicon belt: neither is
+  stopped by its silicon), SixByFourBelts (the belts' speeds and when they are open).
+- Missing: what each block's visit does to these, one tick, and then Behind.Steady (for claude/bend-keep's row_run).
 - Tested, not proved: it keeps up in 13,986 runs (any request, close rates above the use, both timings, all orders), at most
-  1,225 smelter-ticks behind; the machine equals the compiled B.step on it for 72,000 ticks.
+  1,225 smelter-ticks behind; the machine equals the compiled B.step on it for 72,000 ticks. Invariant: explore/more/SIXBYFOUR.md.
 
 # Report of the task before
 
