@@ -126,7 +126,7 @@ def gives(t: B.Tile, +ts: +List<B.Tile>, +k: Nat, +in: Game.Rot, +out: Game.Rot,
         case B.Distributor{}:
           True{}
         case B.Unloader{}:
-          H.lets(set, item)
+          True{}
         case o:
           False{}
 
@@ -174,19 +174,61 @@ def draws(from: B.Block, by: B.Tile, +item: M.Item) -> Bool:
     case B.Tile{b, x, y, rot, set, to, links}:
       drawn_by(b, from, set, item)
 
+# The block that a 1x1 block faces.
+def ahead_of(+ts: +List<B.Tile>, +t: B.Tile) -> Maybe<&2, Nat>:
+  B.pick4(B.four(B.near(ts, 0n, t)), B.rot_of(t))
+
+# Some plastanium conveyor faces block k.
+def pushed(qs: +List<B.Tile>, +ts: +List<B.Tile>, +k: Nat) -> Bool:
+  match qs:
+    case Nil{}:
+      False{}
+    case Con{+q, rest}:
+      (B.stack_block(B.block_of(q)) && B.is_place(ahead_of(ts, q), k)) || pushed(rest, ts, k)
+
+# Block k, of kind b, can carry the item. An unloader carries the item it is set to, or any if it
+# is set to none. A plastanium conveyor has to face one, or be faced by one.
+def can(b: B.Block, +t: B.Tile, +ts: +List<B.Tile>, +k: Nat, +item: M.Item) -> Bool:
+  match b:
+    case B.Unloader{}:
+      H.lets(B.set_of(t), item) || pushed(ts, ts, k)
+    case B.Plastanium{}:
+      B.is_tray(ts, ahead_of(ts, t)) || pushed(ts, ts, k)
+    case o:
+      True{}
+
+def can_at(t: Maybe<&2, B.Tile>, +ts: +List<B.Tile>, +k: Nat, +item: M.Item) -> Bool:
+  match t:
+    case None{}:
+      False{}
+    case Some{+t}:
+      can(B.block_of(t), t, ts, k, item)
+
+def at_of(a: Stop) -> Nat:
+  match a:
+    case Stop{i, d, n}:
+      i
+
+def carries(+ts: +List<B.Tile>, +item: M.Item, +a: Stop) -> Bool:
+  can_at(List.get(&2, B.Tile, ts, at_of(a)), ts, at_of(a), item)
+
+# At most two sorters and gates in a row.
+def shallow(a: Stop) -> Bool:
+  match a:
+    case Stop{i, d, n}:
+      Nat.is_le(n, 2n)
+
 # Through the side `side` of p, which q touches.
-def by_side(side: Maybe<&2, Game.Rot>, +p: B.Tile, +q: B.Tile, +ts: +List<B.Tile>, +item: M.Item, a: Stop, b: Stop) -> Bool:
+def by_side(side: Maybe<&2, Game.Rot>, +p: B.Tile, +q: B.Tile, +ts: +List<B.Tile>, +item: M.Item, a: Stop, +j: Nat, +b: Stop) -> Bool:
   match side:
     case None{}:
       False{}
     case Some{+out}:
       match a:
         case Stop{+i, +in, +n}:
-          match b:
-            case Stop{+j, +dir, +m}:
-              (same_stop(arrive(B.block_of(q), j, out, n), Stop{j, dir, m}) && Nat.is_le(m, 2n)) &&
-                ((gives(p, ts, i, in, out, item) && takes(q, ts, out, B.is_belt(B.block_of(p)), item)) ||
-                  draws(B.block_of(p), q, item))
+          (same_stop(arrive(B.block_of(q), j, out, n), b) && shallow(b)) &&
+            ((gives(p, ts, i, in, out, item) && takes(q, ts, out, B.is_belt(B.block_of(p)), item)) ||
+              draws(B.block_of(p), q, item))
 
 def by_link(way: Maybe<&2, B.Way>, b: Stop) -> Bool:
   match way:
@@ -195,21 +237,22 @@ def by_link(way: Maybe<&2, B.Way>, b: Stop) -> Bool:
     case Some{B.Way{k, d}}:
       same_stop(Stop{k, Game.East{}, 0n}, b)
 
-def at_of(a: Stop) -> Nat:
-  match a:
-    case Stop{i, d, n}:
-      i
+# A plastanium conveyor hands its whole stack to the block it faces.
+def by_stack(+p: B.Tile, +ts: +List<B.Tile>, +j: Nat, b: Stop) -> Bool:
+  (B.stack_block(B.block_of(p)) && B.is_place(ahead_of(ts, p), j)) && same_stop(Stop{j, Game.East{}, 0n}, b)
 
 def hop(p: Maybe<&2, B.Tile>, q: Maybe<&2, B.Tile>, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, +b: Stop) -> Bool:
   match p q:
     case Some{+p} Some{+q}:
-      by_side(B.touching(p, q), p, q, ts, item, a, b) || by_link(B.link_way(ts, p), b)
+      by_side(B.touching(p, q), p, q, ts, item, a, at_of(b), b) || (by_link(B.link_way(ts, p), b) || by_stack(p, ts, at_of(b), b))
     case _ _:
       False{}
 
-# One step: the item goes from a to b, a block that touches a, or the end of a's link.
+# One step: the item goes from a to b, a block that touches a, or the end of a's link, and both
+# can carry it.
 def step(+ts: +List<B.Tile>, +item: M.Item, +a: Stop, +b: Stop) -> Bool:
-  hop(List.get(&2, B.Tile, ts, at_of(a)), List.get(&2, B.Tile, ts, at_of(b)), ts, item, a, b)
+  (carries(ts, item, a) && carries(ts, item, b)) &&
+    hop(List.get(&2, B.Tile, ts, at_of(a)), List.get(&2, B.Tile, ts, at_of(b)), ts, item, a, b)
 
 # ---- Lists ----
 
