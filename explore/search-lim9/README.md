@@ -48,4 +48,7 @@ With smelters to spare, an unloader is a sure source of coal or sand only if it 
 
 ## Mass drivers
 Left out: 9 tiles, and one alone accepts nothing (`MassDriver.acceptItem` asks for a valid link, so a second one, 18 tiles). The boxes here have
-at most 13 tiles besides the smelters.
+at most 13 tiles besides the smelters. One linked to a driver outside the print would leave at most 13 - 9 - 1 (node) = 3 tiles for both inlets and
+everything else. A driver hands nothing to its neighbours unless another one shoots at it, so coal and sand reach smelters only from those
+three tiles, which touch at most 4 smelters each and must bring both items to eight or more: a coal inlet and a sand inlet that aren't one
+block leave one tile that could pass both, and one block for both leaves two. That is short of 8 smelters that touch both kinds.
