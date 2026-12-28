@@ -17,11 +17,11 @@ smelter. So no number had to be redone, only the wording; certificates hold with
 ## Exhaustively computed (Rust, not Bend)
 CORRECTION. The model lacked one outlet: an underflow gate fed from behind, which hands coal and sand to its sides and silicon out.
 Found by feeding static candidates of claude/bend-sat2 (9428f18) for 19x2, k = 7, to my automaton, which had none. WITHDRAWN until redone:
-"19x2 can't hold k = 7" and the height 4 bound. Being redone with the gate; what is listed below was redone.
+"19x2 can't hold k = 7" and the old height 4 bound (24/5 k - 16/5). Being redone with the gate; what is listed below was redone.
 - No print of these boxes serves ANY rate above (k-1) x 1.5/s (every drawing tried, no automaton): k=1: 3x2; 2: 5x2; 3: 7x2, 8x2, 4x4;
   4: 9x2, 10x2, 5x4; 5: 11x2, 12x2, 6x4; 6: 13x2, 14x2, 7x4; 7: 15x2, 16x2, 8x4; 8: 17x2, 18x2, 9x4, 6x6.
 - For every k and every rate w, k = w/1.5 rounded up, so also with k replaced by w/1.5 (certificate, checked by explore/search-thin/check,
-  which shares no code): height 2: area >= 16/3 k - 4; height 3: area >= 6k; height 5: area >= 5k.
+  which shares no code): height 2: area >= 16/3 k - 4; height 3: area >= 6k; height 4: area >= 14/3 k - 8/3; height 5: area >= 5k.
 
 ## Rates
 Everything here is reachability only: k smelters that can be fed and can deliver. The one use of a rate is that an inlet above 11/s must be
