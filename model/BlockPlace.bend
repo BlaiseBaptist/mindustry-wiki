@@ -9,6 +9,8 @@ import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Law.bend as L
 
+import ./Place.bend as P
+import ./Overlap.bend as O
 
 # ---- Moving a print by one tile ----
 #
@@ -2563,3 +2565,1688 @@ def move_init(+dx: Nat, +dy: Nat, +d: B.Design, +t: M.Timing, +l: B.Luck) ->
       %x_design(d, p, dy) : {B.init(B.Job{d, t, l}) == B.init(B.Job{_, t, l}) : B.Live}
       %init_up(move(d, p, dy), t, l, True{}, False{}) : {B.init(B.Job{d, t, l}) == _ : B.Live}
       move_init(p, dy, d, t, l)
+
+
+# ---- What a player gets from a file ----
+#
+# From Mindustry v160.9, for a paste on clear ground with desktop controls:
+# - Schematics.toPlans sorts the plans by schematicPriority. The sort is stable
+#   and only nodes have a lower priority, so they go last.
+# - InputHandler.flushPlans takes the plans in that order and checks each one
+#   against the plans already queued, before anything is built (validPlace).
+#   A plan that overlaps a queued one is skipped, unless its block can replace
+#   the other's and both have the same position. A mass driver's position in
+#   the game is its middle; nothing replaces it and it replaces nothing.
+# - BuilderComp.addBuild then removes the queued plan at that position.
+
+def Yes(b: Bool) -> Data:
+  P.Yes(b)
+
+def filled(ts: +List<B.Tile>) -> Bool:
+  match ts:
+    case Nil{}:
+      False{}
+    case Con{t, r}:
+      True{}
+
+def put(b: Bool, t: B.Tile, ts: +List<B.Tile>) -> +List<B.Tile>:
+  match b:
+    case False{}:
+      ts
+    case True{}:
+      t <> ts
+
+# In the transportation group. Overlap.bend had only the two belts of these.
+def carries(b: B.Block) -> Bool:
+  match b:
+    case B.Smelter{}:
+      False{}
+    case B.Node{}:
+      False{}
+    case B.Driver{}:
+      False{}
+    case B.Void{}:
+      False{}
+    case o:
+      True{}
+
+# The blocks with a rotation. For them alone quickRotate lets a block replace
+# its own kind, whatever the two rotations.
+def turns(b: B.Block) -> Bool:
+  match b:
+    case B.Conveyor{}:
+      True{}
+    case B.Titanium{}:
+      True{}
+    case B.Armored{}:
+      True{}
+    case B.Plastanium{}:
+      True{}
+    case o:
+      False{}
+
+def is_plain(b: B.Block) -> Bool:
+  match b:
+    case B.Conveyor{}:
+      True{}
+    case B.Titanium{}:
+      True{}
+    case B.Armored{}:
+      True{}
+    case o:
+      False{}
+
+def is_tray(b: B.Block) -> Bool:
+  match b:
+    case B.Plastanium{}:
+      True{}
+    case o:
+      False{}
+
+def kin(a: B.Block, b: B.Block) -> Bool:
+  match a b:
+    case B.Smelter{} B.Smelter{}:
+      True{}
+    case B.Node{} B.Node{}:
+      True{}
+    case B.Conveyor{} B.Conveyor{}:
+      True{}
+    case B.Titanium{} B.Titanium{}:
+      True{}
+    case B.Armored{} B.Armored{}:
+      True{}
+    case B.Plastanium{} B.Plastanium{}:
+      True{}
+    case B.Junction{} B.Junction{}:
+      True{}
+    case B.Bridge{} B.Bridge{}:
+      True{}
+    case B.Phase{} B.Phase{}:
+      True{}
+    case B.Sorter{} B.Sorter{}:
+      True{}
+    case B.Inverted{} B.Inverted{}:
+      True{}
+    case B.Router{} B.Router{}:
+      True{}
+    case B.Distributor{} B.Distributor{}:
+      True{}
+    case B.Overflow{} B.Overflow{}:
+      True{}
+    case B.Underflow{} B.Underflow{}:
+      True{}
+    case B.Unloader{} B.Unloader{}:
+      True{}
+    case B.Driver{} B.Driver{}:
+      True{}
+    case B.Void{} B.Void{}:
+      True{}
+    case _ _:
+      False{}
+
+# Block.canReplace(other), here for a over b: both in the transportation group;
+# a at least as large (the group has anyReplace); not a's own kind, unless it
+# rotates; and Conveyor.canReplace refuses a plastanium conveyor.
+def can_replace(+a: B.Block, +b: B.Block) -> Bool:
+  (carries(a) && carries(b)) && (Nat.is_le(B.size(b), B.size(a)) &&
+    ((Bool.not(kin(a, b)) || turns(a)) && Bool.not(is_plain(a) && is_tray(b))))
+
+def is_node(t: B.Tile) -> Bool:
+  B.is_node(B.block_of(t))
+
+def replaces(t: B.Tile, u: B.Tile) -> Bool:
+  can_replace(B.block_of(t), B.block_of(u))
+
+def tx(t: B.Tile) -> Nat:
+  match t:
+    case B.Tile{b, x, y, rot, item, to, links}:
+      x
+
+def ty(t: B.Tile) -> Nat:
+  match t:
+    case B.Tile{b, x, y, rot, item, to, links}:
+      y
+
+def same_place(+t: B.Tile, +u: B.Tile) -> Bool:
+  Bool.and(Nat.is_eq(tx(t), tx(u)), Nat.is_eq(ty(t), ty(u)))
+
+# validPlace for t against one queued plan u.
+def lands(+t: B.Tile, +u: B.Tile) -> Bool:
+  Bool.or(Bool.not(B.overlap(t, u)), Bool.and(replaces(t, u), same_place(t, u)))
+
+def fits(queue: +List<B.Tile>, +t: B.Tile) -> Bool:
+  match queue:
+    case Nil{}:
+      True{}
+    case +u <> us:
+      Bool.and(lands(t, u), fits(us, t))
+
+# Everything but nodes, which are queued last.
+def early(ts: +List<B.Tile>) -> +List<B.Tile>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case +t <> us:
+      put(Bool.not(is_node(t)), t, early(us))
+
+# Whether a later early plan took the position of t.
+def replaced(us: +List<B.Tile>, +t: B.Tile) -> Bool:
+  match us:
+    case Nil{}:
+      False{}
+    case +u <> r:
+      Bool.or(Bool.and(Bool.not(is_node(u)), same_place(u, t)), replaced(r, t))
+
+def queued(+t: B.Tile, +queue: +List<B.Tile>) -> Bool:
+  Bool.and(Bool.not(is_node(t)), fits(queue, t))
+
+def stays(+t: B.Tile, queue: +List<B.Tile>, rest: +List<B.Tile>) -> Bool:
+  Bool.or(is_node(t), Bool.and(fits(queue, t), Bool.not(replaced(rest, t))))
+
+def close(+t: B.Tile, queue: +List<B.Tile>, +rest: +List<B.Tile>) -> +List<B.Tile>:
+  put(stays(t, queue, rest), t, rest)
+
+# The early plans that survive. Nodes wait in their list positions. The queue
+# keeps replaced plans, as the game's plan tree does: a conveyor can't follow a
+# sorter that replaced a plastanium conveyor.
+def first(ts: +List<B.Tile>, +queue: +List<B.Tile>) -> +List<B.Tile>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case +t <> us:
+      close(t, queue, first(us, put(queued(t, queue), t, queue)))
+
+# Early tiles stay. A node stays if it clears everything kept before it and
+# every early tile after it, since those were queued before any node.
+def clears(+t: B.Tile, queue: +List<B.Tile>, us: +List<B.Tile>) -> Bool:
+  Bool.or(Bool.not(is_node(t)), Bool.and(B.clear_of(queue, t), B.clear_of(early(us), t)))
+
+def second(ts: +List<B.Tile>, +queue: +List<B.Tile>) -> +List<B.Tile>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case +t <> +us:
+      put(clears(t, queue, us), t, second(us, put(clears(t, queue, us), t, queue)))
+
+def survivors(ts: +List<B.Tile>) -> +List<B.Tile>:
+  second(first(ts, Nil{}), Nil{})
+
+# Overlaps go both ways, and tiles at one position overlap.
+
+def cross_comm(+p: Nat, +s: Nat, +q: Nat, +r: Nat) ->
+    {Bool.and(Nat.is_lt(p, Nat.add(q, r)), Nat.is_lt(q, Nat.add(p, s))) ==
+      Bool.and(Nat.is_lt(q, Nat.add(p, s)), Nat.is_lt(p, Nat.add(q, r))) : Bool}:
+  O.and_comm(Nat.is_lt(p, Nat.add(q, r)), Nat.is_lt(q, Nat.add(p, s)))
+
+def overlap_comm(t: B.Tile, u: B.Tile) -> {B.overlap(t, u) == B.overlap(u, t) : Bool}:
+  match t:
+    case B.Tile{+a, +x, +y, r1, i1, t1, l1}:
+      match u:
+        case B.Tile{+b, +v, +w, r2, i2, t2, l2}:
+          +sx = Bool.and(Nat.is_lt(x, Nat.add(v, B.size(b))), Nat.is_lt(v, Nat.add(x, B.size(a))))
+          +sy = Bool.and(Nat.is_lt(y, Nat.add(w, B.size(b))), Nat.is_lt(w, Nat.add(y, B.size(a))))
+          %cross_comm(x, B.size(a), v, B.size(b)) : {Bool.and(sx, sy) == Bool.and(_,
+            Bool.and(Nat.is_lt(w, Nat.add(y, B.size(a))), Nat.is_lt(y, Nat.add(w, B.size(b))))) : Bool}
+          %cross_comm(y, B.size(a), w, B.size(b)) : {Bool.and(sx, sy) == Bool.and(sx, _) : Bool}
+          {==}
+
+def flip(+t: B.Tile, +u: B.Tile, e: Yes(Bool.not(B.overlap(t, u)))) -> Yes(Bool.not(B.overlap(u, t))):
+  %overlap_comm(t, u) : {Bool.not(_) == True{} : Bool}
+  e
+
+def meet(+p: Nat, +q: Nat, +s: Nat, +r: Nat, +e: {p == q : Nat}, ps: Yes(Nat.is_lt(0n, s)),
+    pr: Yes(Nat.is_lt(0n, r))) -> Yes(Bool.and(Nat.is_lt(p, Nat.add(q, r)), Nat.is_lt(q, Nat.add(p, s)))):
+  %e : {Bool.and(Nat.is_lt(p, Nat.add(_, r)), Nat.is_lt(_, Nat.add(p, s))) == True{} : Bool}
+  P.and_i(Nat.is_lt(p, Nat.add(p, r)), Nat.is_lt(p, Nat.add(p, s)), P.add_pos(p, r, pr), P.add_pos(p, s, ps))
+
+def size_pos(b: B.Block) -> Yes(Nat.is_lt(0n, B.size(b))):
+  match b:
+    case B.Smelter{}:
+      {==}
+    case B.Node{}:
+      {==}
+    case B.Conveyor{}:
+      {==}
+    case B.Titanium{}:
+      {==}
+    case B.Armored{}:
+      {==}
+    case B.Plastanium{}:
+      {==}
+    case B.Junction{}:
+      {==}
+    case B.Bridge{}:
+      {==}
+    case B.Phase{}:
+      {==}
+    case B.Sorter{}:
+      {==}
+    case B.Inverted{}:
+      {==}
+    case B.Router{}:
+      {==}
+    case B.Distributor{}:
+      {==}
+    case B.Overflow{}:
+      {==}
+    case B.Underflow{}:
+      {==}
+    case B.Unloader{}:
+      {==}
+    case B.Driver{}:
+      {==}
+    case B.Void{}:
+      {==}
+
+def place_overlap(t: B.Tile, u: B.Tile, +e: Yes(same_place(t, u))) -> Yes(B.overlap(t, u)):
+  match t:
+    case B.Tile{+a, +x, +y, r1, i1, t1, l1}:
+      match u:
+        case B.Tile{+b, +v, +w, r2, i2, t2, l2}:
+          P.and_i(Bool.and(Nat.is_lt(x, Nat.add(v, B.size(b))), Nat.is_lt(v, Nat.add(x, B.size(a)))),
+            Bool.and(Nat.is_lt(y, Nat.add(w, B.size(b))), Nat.is_lt(w, Nat.add(y, B.size(a)))),
+            meet(x, v, B.size(a), B.size(b), A.eq_of_is_eq(x, v, P.and_l(Nat.is_eq(x, v), Nat.is_eq(y, w), e)),
+              size_pos(a), size_pos(b)),
+            meet(y, w, B.size(a), B.size(b), A.eq_of_is_eq(y, w, P.and_r(Nat.is_eq(x, v), Nat.is_eq(y, w), e)),
+              size_pos(a), size_pos(b)))
+
+# Part of a print: some tiles left out, the rest in order. Every way to place
+# a print yields a part of it, so these bounds don't depend on built.
+
+def Part(ts: +List<B.Tile>, us: +List<B.Tile>) -> Type:
+  match ts:
+    case Nil{}:
+      {us == Nil{} : +List<B.Tile>}
+    case t <> r:
+      Part(r, us) | (&vs: +List<B.Tile> -> ({us == t <> vs : +List<B.Tile>} & Part(r, vs)))
+
+def part_put(b: Bool, -t: B.Tile, -ts: +List<B.Tile>, us: +List<B.Tile>,
+    p: Part(ts, us)) -> Part(t <> ts, put(b, t, us)):
+  match b:
+    case False{}:
+      Inl{p}
+    case True{}:
+      Inr{(us, ({==}, p))}
+
+def part_cons(-t: B.Tile, -r: +List<B.Tile>, -ws: +List<B.Tile>, -vs: +List<B.Tile>,
+    q: Part(t <> ws, vs), k: @-ys:+List<B.Tile> -> Part(ws, ys) -> Part(r, ys)) ->
+    Part(t <> r, vs):
+  match q:
+    case Inl{y}:
+      Inl{k(vs, y)}
+    case Inr{(ys, e, y)}:
+      Inr{(ys, (e, k(ys, y)))}
+
+def part_trans(ts: +List<B.Tile>, -us: +List<B.Tile>, -vs: +List<B.Tile>, p: Part(ts, us),
+    q: Part(us, vs)) -> Part(ts, vs):
+  match ts:
+    case Nil{}:
+      %p : Part(_, vs)
+      q
+    case t <> +r:
+      match p:
+        case Inl{x}:
+          Inl{part_trans(r, us, vs, x, q)}
+        case Inr{(ws, e, x)}:
+          part_cons(t, r, ws, vs, (%e : Part(_, vs); q), ys => y => part_trans(r, ws, ys, x, y))
+
+def first_part(ts: +List<B.Tile>, +queue: +List<B.Tile>) -> Part(ts, first(ts, queue)):
+  match ts:
+    case Nil{}:
+      {==}
+    case +t <> +us:
+      part_put(stays(t, queue, first(us, put(queued(t, queue), t, queue))), t, us,
+        first(us, put(queued(t, queue), t, queue)),
+        first_part(us, put(queued(t, queue), t, queue)))
+
+def second_part(ts: +List<B.Tile>, +queue: +List<B.Tile>) -> Part(ts, second(ts, queue)):
+  match ts:
+    case Nil{}:
+      {==}
+    case +t <> +us:
+      part_put(clears(t, queue, us), t, us, second(us, put(clears(t, queue, us), t, queue)),
+        second_part(us, put(clears(t, queue, us), t, queue)))
+
+def survivors_part(+ts: +List<B.Tile>) -> Part(ts, survivors(ts)):
+  part_trans(ts, first(ts, Nil{}), survivors(ts), first_part(ts, Nil{}),
+    second_part(first(ts, Nil{}), Nil{}))
+
+# No overlap among the early survivors
+
+# Every tile of us was accepted by a queue that held t.
+def past(us: +List<B.Tile>, +t: B.Tile) -> Bool:
+  match us:
+    case Nil{}:
+      True{}
+    case +u <> r:
+      Bool.and(lands(u, t), past(r, t))
+
+def all_fit(us: +List<B.Tile>, +queue: +List<B.Tile>) -> Bool:
+  match us:
+    case Nil{}:
+      True{}
+    case +u <> r:
+      Bool.and(fits(queue, u), all_fit(r, queue))
+
+def fit_old(us: +List<B.Tile>, +t: B.Tile, +queue: +List<B.Tile>,
+    +e: Yes(all_fit(us, t <> queue))) -> Yes(all_fit(us, queue)):
+  match us:
+    case Nil{}:
+      {==}
+    case +u <> +r:
+      P.and_i(fits(queue, u), all_fit(r, queue),
+        P.and_r(lands(u, t), fits(queue, u),
+          P.and_l(fits(t <> queue, u), all_fit(r, t <> queue), e)),
+        fit_old(r, t, queue, P.and_r(fits(t <> queue, u), all_fit(r, t <> queue), e)))
+
+def fit_new(us: +List<B.Tile>, +t: B.Tile, +queue: +List<B.Tile>,
+    +e: Yes(all_fit(us, t <> queue))) -> Yes(past(us, t)):
+  match us:
+    case Nil{}:
+      {==}
+    case +u <> +r:
+      P.and_i(lands(u, t), past(r, t),
+        P.and_l(lands(u, t), fits(queue, u),
+          P.and_l(fits(t <> queue, u), all_fit(r, t <> queue), e)),
+        fit_new(r, t, queue, P.and_r(fits(t <> queue, u), all_fit(r, t <> queue), e)))
+
+def apart_step(node: Bool, +u: B.Tile, +r: +List<B.Tile>, +t: B.Tile,
+    +e: Yes(past(put(Bool.not(node), u, early(r)), t)),
+    +n: Yes(Bool.not(Bool.or(Bool.and(Bool.not(node), same_place(u, t)), replaced(r, t)))),
+    ih: Yes(past(early(r), t)) -> Yes(Bool.not(replaced(r, t))) -> Yes(B.clear_of(early(r), t))) ->
+    Yes(B.clear_of(put(Bool.not(node), u, early(r)), t)):
+  match node:
+    case True{}:
+      ih(e, n)
+    case False{}:
+      P.and_i(Bool.not(B.overlap(t, u)), B.clear_of(early(r), t),
+        flip(u, t, O.beside(Bool.not(B.overlap(u, t)), replaces(u, t), same_place(u, t),
+          P.and_l(lands(u, t), past(early(r), t), e),
+          O.nor_l(same_place(u, t), replaced(r, t), n))),
+        ih(P.and_r(lands(u, t), past(early(r), t), e), O.nor_r(same_place(u, t), replaced(r, t), n)))
+
+def past_apart(us: +List<B.Tile>, +t: B.Tile, +e: Yes(past(early(us), t)),
+    +n: Yes(Bool.not(replaced(us, t)))) -> Yes(B.clear_of(early(us), t)):
+  match us:
+    case Nil{}:
+      {==}
+    case +u <> +r:
+      apart_step(is_node(u), u, r, t, e, n, x => y => past_apart(r, t, x, y))
+
+def early_put(b: Bool, +t: B.Tile, -us: +List<B.Tile>) ->
+    {early(put(b, t, us)) == put(Bool.and(b, Bool.not(is_node(t))), t, early(us)) :
+      +List<B.Tile>}:
+  match b:
+    case False{}:
+      {==}
+    case True{}:
+      {==}
+
+def First(+us: +List<B.Tile>, +queue: +List<B.Tile>) -> Data:
+  Yes(Bool.and(all_fit(us, queue), B.apart(us)))
+
+# node, fit and gone stand for is_node(t), fits(queue, t) and replaced(rest, t).
+def first_step(node: Bool, fit: Bool, gone: Bool, +t: B.Tile, +queue: +List<B.Tile>,
+    +us: +List<B.Tile>, f: {fits(queue, t) == fit : Bool},
+    +ih: First(us, put(Bool.and(Bool.not(node), fit), t, queue)),
+    ap: Yes(past(us, t)) -> Yes(Bool.not(gone)) -> Yes(B.clear_of(us, t))) ->
+    First(put(Bool.and(Bool.or(node, Bool.and(fit, Bool.not(gone))), Bool.not(node)), t, us),
+      queue):
+  match node fit gone:
+    case True{} _ _:
+      ih
+    case False{} False{} _:
+      ih
+    case False{} True{} True{}:
+      P.and_i(all_fit(us, queue), B.apart(us),
+        fit_old(us, t, queue, P.and_l(all_fit(us, t <> queue), B.apart(us), ih)),
+        P.and_r(all_fit(us, t <> queue), B.apart(us), ih))
+    case False{} True{} False{}:
+      P.and_i(Bool.and(fits(queue, t), all_fit(us, queue)),
+        Bool.and(B.clear_of(us, t), B.apart(us)),
+        P.and_i(fits(queue, t), all_fit(us, queue), f,
+          fit_old(us, t, queue, P.and_l(all_fit(us, t <> queue), B.apart(us), ih))),
+        P.and_i(B.clear_of(us, t), B.apart(us),
+          ap(fit_new(us, t, queue, P.and_l(all_fit(us, t <> queue), B.apart(us), ih)), {==}),
+          P.and_r(all_fit(us, t <> queue), B.apart(us), ih)))
+
+def first_ok(ts: +List<B.Tile>, +queue: +List<B.Tile>) ->
+    First(early(first(ts, queue)), queue):
+  match ts:
+    case Nil{}:
+      {==}
+    case +t <> +us:
+      +rest = first(us, put(queued(t, queue), t, queue))
+      %Equal.sym(+List<B.Tile>, early(put(stays(t, queue, rest), t, rest)),
+        put(Bool.and(stays(t, queue, rest), Bool.not(is_node(t))), t, early(rest)),
+        early_put(stays(t, queue, rest), t, rest)) : First(_, queue)
+      first_step(is_node(t), fits(queue, t), replaced(rest, t), t, queue, early(rest), {==},
+        first_ok(us, put(queued(t, queue), t, queue)), x => y => past_apart(rest, t, x, y))
+
+# No overlap once the nodes are placed
+
+def all_clear(us: +List<B.Tile>, +queue: +List<B.Tile>) -> Bool:
+  match us:
+    case Nil{}:
+      True{}
+    case +u <> r:
+      Bool.and(B.clear_of(queue, u), all_clear(r, queue))
+
+def clear_push(us: +List<B.Tile>, +t: B.Tile, +queue: +List<B.Tile>,
+    +x: Yes(B.clear_of(us, t)), +e: Yes(all_clear(us, queue))) -> Yes(all_clear(us, t <> queue)):
+  match us:
+    case Nil{}:
+      {==}
+    case +u <> +r:
+      P.and_i(B.clear_of(t <> queue, u), all_clear(r, t <> queue),
+        P.and_i(Bool.not(B.overlap(u, t)), B.clear_of(queue, u),
+          flip(t, u, P.and_l(Bool.not(B.overlap(t, u)), B.clear_of(r, t), x)),
+          P.and_l(B.clear_of(queue, u), all_clear(r, queue), e)),
+        clear_push(r, t, queue, P.and_r(Bool.not(B.overlap(t, u)), B.clear_of(r, t), x),
+          P.and_r(B.clear_of(queue, u), all_clear(r, queue), e)))
+
+def clear_new(us: +List<B.Tile>, +t: B.Tile, +queue: +List<B.Tile>,
+    +e: Yes(all_clear(us, t <> queue))) -> Yes(B.clear_of(us, t)):
+  match us:
+    case Nil{}:
+      {==}
+    case +u <> +r:
+      P.and_i(Bool.not(B.overlap(t, u)), B.clear_of(r, t),
+        flip(u, t, P.and_l(Bool.not(B.overlap(u, t)), B.clear_of(queue, u),
+          P.and_l(B.clear_of(t <> queue, u), all_clear(r, t <> queue), e))),
+        clear_new(r, t, queue, P.and_r(B.clear_of(t <> queue, u), all_clear(r, t <> queue), e)))
+
+def clear_old(us: +List<B.Tile>, +t: B.Tile, +queue: +List<B.Tile>,
+    +e: Yes(all_clear(us, t <> queue))) -> Yes(all_clear(us, queue)):
+  match us:
+    case Nil{}:
+      {==}
+    case +u <> +r:
+      P.and_i(B.clear_of(queue, u), all_clear(r, queue),
+        P.and_r(Bool.not(B.overlap(u, t)), B.clear_of(queue, u),
+          P.and_l(B.clear_of(t <> queue, u), all_clear(r, t <> queue), e)),
+        clear_old(r, t, queue, P.and_r(B.clear_of(t <> queue, u), all_clear(r, t <> queue), e)))
+
+def tail_sep(b: Bool, +t: B.Tile, +us: +List<B.Tile>, e: Yes(B.apart(put(b, t, us)))) ->
+    Yes(B.apart(us)):
+  match b:
+    case False{}:
+      e
+    case True{}:
+      P.and_r(B.clear_of(us, t), B.apart(us), e)
+
+def tail_clear(b: Bool, +t: B.Tile, +us: +List<B.Tile>, +queue: +List<B.Tile>,
+    e: Yes(all_clear(put(b, t, us), queue))) -> Yes(all_clear(us, queue)):
+  match b:
+    case False{}:
+      e
+    case True{}:
+      P.and_r(B.clear_of(queue, t), all_clear(us, queue), e)
+
+# A tile that stays clears both the queue and the early tiles after it.
+def kept_clear(node: Bool, +t: B.Tile, +us: +List<B.Tile>, +queue: +List<B.Tile>,
+    s: Yes(B.apart(put(Bool.not(node), t, us))),
+    c: Yes(all_clear(put(Bool.not(node), t, us), queue)),
+    k: Yes(Bool.or(Bool.not(node), Bool.and(B.clear_of(queue, t), B.clear_of(us, t))))) ->
+    Yes(Bool.and(B.clear_of(queue, t), B.clear_of(us, t))):
+  match node:
+    case True{}:
+      k
+    case False{}:
+      P.and_i(B.clear_of(queue, t), B.clear_of(us, t),
+        P.and_l(B.clear_of(queue, t), all_clear(us, queue), c),
+        P.and_l(B.clear_of(us, t), B.apart(us), s))
+
+def next_clear(b: Bool, +t: B.Tile, +us: +List<B.Tile>, +queue: +List<B.Tile>,
+    c: Yes(all_clear(us, queue)), k: Yes(b) -> Yes(Bool.and(B.clear_of(queue, t), B.clear_of(us, t)))) ->
+    Yes(all_clear(us, put(b, t, queue))):
+  match b:
+    case False{}:
+      c
+    case True{}:
+      clear_push(us, t, queue, P.and_r(B.clear_of(queue, t), B.clear_of(us, t), k({==})), c)
+
+def Second(+us: +List<B.Tile>, +queue: +List<B.Tile>) -> Data:
+  Yes(Bool.and(all_clear(us, queue), B.apart(us)))
+
+def second_step(b: Bool, +t: B.Tile, +us: +List<B.Tile>, +queue: +List<B.Tile>,
+    -x: Bool, k: Yes(b) -> Yes(Bool.and(B.clear_of(queue, t), x)),
+    +ih: Second(us, put(b, t, queue))) -> Second(put(b, t, us), queue):
+  match b:
+    case False{}:
+      ih
+    case True{}:
+      P.and_i(Bool.and(B.clear_of(queue, t), all_clear(us, queue)),
+        Bool.and(B.clear_of(us, t), B.apart(us)),
+        P.and_i(B.clear_of(queue, t), all_clear(us, queue), P.and_l(B.clear_of(queue, t), x, k({==})),
+          clear_old(us, t, queue, P.and_l(all_clear(us, t <> queue), B.apart(us), ih))),
+        P.and_i(B.clear_of(us, t), B.apart(us),
+          clear_new(us, t, queue, P.and_l(all_clear(us, t <> queue), B.apart(us), ih)),
+          P.and_r(all_clear(us, t <> queue), B.apart(us), ih)))
+
+def second_ok(ts: +List<B.Tile>, +queue: +List<B.Tile>, +s: Yes(B.apart(early(ts))),
+    +c: Yes(all_clear(early(ts), queue))) -> Second(second(ts, queue), queue):
+  match ts:
+    case Nil{}:
+      {==}
+    case +t <> +us:
+      second_step(clears(t, queue, us), t, second(us, put(clears(t, queue, us), t, queue)), queue,
+        B.clear_of(early(us), t), k => kept_clear(is_node(t), t, early(us), queue, s, c, k),
+        second_ok(us, put(clears(t, queue, us), t, queue),
+          tail_sep(Bool.not(is_node(t)), t, early(us), s),
+          next_clear(clears(t, queue, us), t, early(us), queue,
+            tail_clear(Bool.not(is_node(t)), t, early(us), queue, c),
+            k => kept_clear(is_node(t), t, early(us), queue, s, c, k))))
+
+def clear_nil(us: +List<B.Tile>) -> Yes(all_clear(us, Nil{})):
+  match us:
+    case Nil{}:
+      {==}
+    case u <> r:
+      clear_nil(r)
+
+def survivors_separate(+ts: +List<B.Tile>) -> Yes(B.apart(survivors(ts))):
+  P.and_r(all_clear(survivors(ts), Nil{}), B.apart(survivors(ts)),
+    second_ok(first(ts, Nil{}), Nil{},
+      P.and_r(all_fit(early(first(ts, Nil{})), Nil{}), B.apart(early(first(ts, Nil{}))),
+        first_ok(ts, Nil{})),
+      clear_nil(early(first(ts, Nil{})))))
+
+# A print without overlaps is built as it is.
+
+def apart_fits(queue: +List<B.Tile>, +t: B.Tile, +e: Yes(B.clear_of(queue, t))) ->
+    Yes(fits(queue, t)):
+  match queue:
+    case Nil{}:
+      {==}
+    case +u <> +us:
+      P.and_i(lands(t, u), fits(us, t),
+        O.or_l(Bool.not(B.overlap(t, u)), Bool.and(replaces(t, u), same_place(t, u)),
+          P.and_l(Bool.not(B.overlap(t, u)), B.clear_of(us, t), e)),
+        apart_fits(us, t, P.and_r(Bool.not(B.overlap(t, u)), B.clear_of(us, t), e)))
+
+def apart_unreplaced(us: +List<B.Tile>, +t: B.Tile, +e: Yes(B.clear_of(us, t))) ->
+    Yes(Bool.not(replaced(us, t))):
+  match us:
+    case Nil{}:
+      {==}
+    case +u <> +r:
+      O.nor_i(Bool.and(Bool.not(is_node(u)), same_place(u, t)), replaced(r, t),
+        P.not_i(Bool.and(Bool.not(is_node(u)), same_place(u, t)), y =>
+          P.not_yes(B.overlap(u, t),
+            flip(t, u, P.and_l(Bool.not(B.overlap(t, u)), B.clear_of(r, t), e)),
+            place_overlap(u, t, P.and_r(Bool.not(is_node(u)), same_place(u, t), y)))),
+        apart_unreplaced(r, t, P.and_r(Bool.not(B.overlap(t, u)), B.clear_of(r, t), e)))
+
+def early_apart_step(b: Bool, +u: B.Tile, +us: +List<B.Tile>, +t: B.Tile,
+    x: Yes(Bool.not(B.overlap(t, u))), y: Yes(B.clear_of(us, t))) -> Yes(B.clear_of(put(b, u, us), t)):
+  match b:
+    case False{}:
+      y
+    case True{}:
+      P.and_i(Bool.not(B.overlap(t, u)), B.clear_of(us, t), x, y)
+
+def early_apart(us: +List<B.Tile>, +t: B.Tile, +e: Yes(B.clear_of(us, t))) ->
+    Yes(B.clear_of(early(us), t)):
+  match us:
+    case Nil{}:
+      {==}
+    case +u <> +r:
+      early_apart_step(Bool.not(is_node(u)), u, early(r), t,
+        P.and_l(Bool.not(B.overlap(t, u)), B.clear_of(r, t), e),
+        early_apart(r, t, P.and_r(Bool.not(B.overlap(t, u)), B.clear_of(r, t), e)))
+
+def put_clear(b: Bool, +t: B.Tile, +us: +List<B.Tile>, +queue: +List<B.Tile>,
+    x: Yes(B.clear_of(us, t)), c: Yes(all_clear(us, queue))) -> Yes(all_clear(us, put(b, t, queue))):
+  match b:
+    case False{}:
+      c
+    case True{}:
+      clear_push(us, t, queue, x, c)
+
+def put_yes(b: Bool, -t: B.Tile, -us: +List<B.Tile>, e: Yes(b)) ->
+    {put(b, t, us) == t <> us : +List<B.Tile>}:
+  match b:
+    case False{}:
+      Empty.absurd({us == t <> us : +List<B.Tile>}, A.false_true(e))
+    case True{}:
+      {==}
+
+def first_same(ts: +List<B.Tile>, +queue: +List<B.Tile>, +s: Yes(B.apart(ts)),
+    +c: Yes(all_clear(ts, queue))) -> {first(ts, queue) == ts : +List<B.Tile>}:
+  match ts:
+    case Nil{}:
+      {==}
+    case +t <> +us:
+      %Equal.sym(+List<B.Tile>, first(us, put(queued(t, queue), t, queue)), us,
+        first_same(us, put(queued(t, queue), t, queue), P.and_r(B.clear_of(us, t), B.apart(us), s),
+          put_clear(queued(t, queue), t, us, queue, P.and_l(B.clear_of(us, t), B.apart(us), s),
+            P.and_r(B.clear_of(queue, t), all_clear(us, queue), c)))) :
+        {close(t, queue, _) == t <> us : +List<B.Tile>}
+      put_yes(stays(t, queue, us), t, us,
+        O.or_r(is_node(t), Bool.and(fits(queue, t), Bool.not(replaced(us, t))),
+          P.and_i(fits(queue, t), Bool.not(replaced(us, t)),
+            apart_fits(queue, t, P.and_l(B.clear_of(queue, t), all_clear(us, queue), c)),
+            apart_unreplaced(us, t, P.and_l(B.clear_of(us, t), B.apart(us), s)))))
+
+def second_same(ts: +List<B.Tile>, +queue: +List<B.Tile>, +s: Yes(B.apart(ts)),
+    +c: Yes(all_clear(ts, queue))) -> {second(ts, queue) == ts : +List<B.Tile>}:
+  match ts:
+    case Nil{}:
+      {==}
+    case +t <> +us:
+      %Equal.sym(+List<B.Tile>, second(us, put(clears(t, queue, us), t, queue)), us,
+        second_same(us, put(clears(t, queue, us), t, queue),
+          P.and_r(B.clear_of(us, t), B.apart(us), s),
+          put_clear(clears(t, queue, us), t, us, queue, P.and_l(B.clear_of(us, t), B.apart(us), s),
+            P.and_r(B.clear_of(queue, t), all_clear(us, queue), c)))) :
+        {put(clears(t, queue, us), t, _) == t <> us : +List<B.Tile>}
+      put_yes(clears(t, queue, us), t, us,
+        O.or_r(Bool.not(is_node(t)), Bool.and(B.clear_of(queue, t), B.clear_of(early(us), t)),
+          P.and_i(B.clear_of(queue, t), B.clear_of(early(us), t),
+            P.and_l(B.clear_of(queue, t), all_clear(us, queue), c),
+            early_apart(us, t, P.and_l(B.clear_of(us, t), B.apart(us), s)))))
+
+def survivors_same(+ts: +List<B.Tile>, +s: Yes(B.apart(ts))) ->
+    {survivors(ts) == ts : +List<B.Tile>}:
+  %Equal.sym(+List<B.Tile>, first(ts, Nil{}), ts, first_same(ts, Nil{}, s, clear_nil(ts))) :
+    {second(_, Nil{}) == ts : +List<B.Tile>}
+  second_same(ts, Nil{}, s, clear_nil(ts))
+
+# Something is always built.
+
+def put_filled(b: Bool, -t: B.Tile, -us: +List<B.Tile>, f: Yes(filled(us))) ->
+    Yes(filled(put(b, t, us))):
+  match b:
+    case False{}:
+      f
+    case True{}:
+      {==}
+
+def first_filled_step(node: Bool, +t: B.Tile, us: +List<B.Tile>) ->
+    Yes(filled(put(Bool.or(node, Bool.not(replaced(us, t))), t, us))):
+  match node us:
+    case True{} _:
+      {==}
+    case False{} Nil{}:
+      {==}
+    case False{} Con{+u, +r}:
+      put_filled(Bool.not(replaced(u <> r, t)), t, u <> r, {==})
+
+def first_filled(ts: +List<B.Tile>, f: Yes(filled(ts))) -> Yes(filled(first(ts, Nil{}))):
+  match ts:
+    case Nil{}:
+      f
+    case +t <> +us:
+      first_filled_step(is_node(t), t, first(us, put(queued(t, Nil{}), t, Nil{})))
+
+def early_filled_step(node: Bool, -t: B.Tile, -us: +List<B.Tile>, -out: +List<B.Tile>,
+    x: Bool, f: Yes(filled(put(Bool.not(node), t, us))),
+    ih: Yes(filled(us)) -> Yes(filled(out))) ->
+    Yes(filled(put(Bool.or(Bool.not(node), x), t, out))):
+  match node:
+    case True{}:
+      put_filled(x, t, out, ih(f))
+    case False{}:
+      {==}
+
+def early_filled(ts: +List<B.Tile>, +queue: +List<B.Tile>, f: Yes(filled(early(ts)))) ->
+    Yes(filled(second(ts, queue))):
+  match ts:
+    case Nil{}:
+      f
+    case +t <> +us:
+      early_filled_step(is_node(t), t, early(us),
+        second(us, put(clears(t, queue, us), t, queue)),
+        Bool.and(B.clear_of(queue, t), B.clear_of(early(us), t)), f,
+        x => early_filled(us, put(clears(t, queue, us), t, queue), x))
+
+# With nothing queued, a node is skipped only for an early tile, which stays.
+def second_filled_step(node: Bool, +t: B.Tile, us: +List<B.Tile>, -out: +List<B.Tile>,
+    ih: Yes(filled(us)) -> Yes(filled(out))) ->
+    Yes(filled(put(Bool.or(Bool.not(node), B.clear_of(us, t)), t, out))):
+  match node us:
+    case False{} _:
+      {==}
+    case True{} Nil{}:
+      {==}
+    case True{} Con{+u, +r}:
+      put_filled(B.clear_of(u <> r, t), t, out, ih({==}))
+
+def second_filled(ts: +List<B.Tile>, f: Yes(filled(ts))) -> Yes(filled(second(ts, Nil{}))):
+  match ts:
+    case Nil{}:
+      f
+    case +t <> +us:
+      second_filled_step(is_node(t), t, early(us), second(us, put(clears(t, Nil{}, us), t, Nil{})),
+        x => early_filled(us, put(clears(t, Nil{}, us), t, Nil{}), x))
+
+
+# ---- Boxes and cost ----
+
+def join(b: B.Bounds, c: B.Bounds) -> B.Bounds:
+  match b:
+    case B.Bounds{l, d, r, u}:
+      match c:
+        case B.Bounds{l2, d2, r2, u2}:
+          B.Bounds{Nat.min(l, l2), Nat.min(d, d2), Nat.max(r, r2), Nat.max(u, u2)}
+
+def tile_box(t: B.Tile) -> B.Bounds:
+  match t:
+    case B.Tile{+b, +x, +y, rot, item, to, links}:
+      B.Bounds{x, y, Nat.add(x, B.size(b)), Nat.add(y, B.size(b))}
+
+def four(a: Bool, b: Bool, c: Bool, d: Bool) -> Bool:
+  Bool.and(Bool.and(a, b), Bool.and(c, d))
+
+# b lies in c.
+def within(b: B.Bounds, c: B.Bounds) -> Bool:
+  match b:
+    case B.Bounds{l, d, r, u}:
+      match c:
+        case B.Bounds{l2, d2, r2, u2}:
+          four(Nat.is_le(l2, l), Nat.is_le(d2, d), Nat.is_le(r, r2), Nat.is_le(u, u2))
+
+def all_in(ts: +List<B.Tile>, +c: B.Bounds) -> Bool:
+  match ts:
+    case Nil{}:
+      True{}
+    case Con{t, r}:
+      Bool.and(within(tile_box(t), c), all_in(r, c))
+
+def four_i(a: Bool, b: Bool, c: Bool, d: Bool, x: Yes(a), y: Yes(b), z: Yes(c), w: Yes(d)) -> Yes(four(a, b, c, d)):
+  match a b c d:
+    case True{} True{} True{} True{}:
+      {==}
+    case False{} _ _ _:
+      x
+    case True{} False{} _ _:
+      y
+    case True{} True{} False{} _:
+      z
+    case True{} True{} True{} False{}:
+      w
+
+def four_1(+a: Bool, +b: Bool, +c: Bool, +d: Bool, e: Yes(four(a, b, c, d))) -> Yes(a):
+  P.and_l(a, b, P.and_l(Bool.and(a, b), Bool.and(c, d), e))
+
+def four_2(+a: Bool, +b: Bool, +c: Bool, +d: Bool, e: Yes(four(a, b, c, d))) -> Yes(b):
+  P.and_r(a, b, P.and_l(Bool.and(a, b), Bool.and(c, d), e))
+
+def four_3(+a: Bool, +b: Bool, +c: Bool, +d: Bool, e: Yes(four(a, b, c, d))) -> Yes(c):
+  P.and_l(c, d, P.and_r(Bool.and(a, b), Bool.and(c, d), e))
+
+def four_4(+a: Bool, +b: Bool, +c: Bool, +d: Bool, e: Yes(four(a, b, c, d))) -> Yes(d):
+  P.and_r(c, d, P.and_r(Bool.and(a, b), Bool.and(c, d), e))
+
+def pick_least(-m: Nat, -a: Nat, -b: Nat, -d: Nat, c: {m == a : Nat} | {m == b : Nat}, x: Yes(Nat.is_le(d, a)),
+  y: Yes(Nat.is_le(d, b))) -> Yes(Nat.is_le(d, m)):
+  match c:
+    case Inl{e}:
+      %Equal.sym(Nat, m, a, e) : {Nat.is_le(d, _) == True{} : Bool}
+      x
+    case Inr{e}:
+      %Equal.sym(Nat, m, b, e) : {Nat.is_le(d, _) == True{} : Bool}
+      y
+
+def le_min(-d: Nat, +a: Nat, +b: Nat, x: Yes(Nat.is_le(d, a)), y: Yes(Nat.is_le(d, b))) ->
+    Yes(Nat.is_le(d, Nat.min(a, b))):
+  pick_least(Nat.min(a, b), a, b, d, P.min_is(a, b), x, y)
+
+def within_refl(b: B.Bounds) -> Yes(within(b, b)):
+  match b:
+    case B.Bounds{+l, +d, +r, +u}:
+      four_i(Nat.is_le(l, l), Nat.is_le(d, d), Nat.is_le(r, r), Nat.is_le(u, u), A.le_refl(l), A.le_refl(d),
+        A.le_refl(r), A.le_refl(u))
+
+def within_trans(b: B.Bounds, c: B.Bounds, e: B.Bounds, +x: Yes(within(b, c)), +y: Yes(within(c, e))) ->
+    Yes(within(b, e)):
+  match b:
+    case B.Bounds{+l, +d, +r, +u}:
+      match c:
+        case B.Bounds{+l2, +d2, +r2, +u2}:
+          match e:
+            case B.Bounds{+l3, +d3, +r3, +u3}:
+              +a1 = Nat.is_le(l2, l)
+              +a2 = Nat.is_le(d2, d)
+              +a3 = Nat.is_le(r, r2)
+              +a4 = Nat.is_le(u, u2)
+              +b1 = Nat.is_le(l3, l2)
+              +b2 = Nat.is_le(d3, d2)
+              +b3 = Nat.is_le(r2, r3)
+              +b4 = Nat.is_le(u2, u3)
+              four_i(Nat.is_le(l3, l), Nat.is_le(d3, d), Nat.is_le(r, r3), Nat.is_le(u, u3),
+                A.le_trans(l3, l2, l, four_1(b1, b2, b3, b4, y), four_1(a1, a2, a3, a4, x)),
+                A.le_trans(d3, d2, d, four_2(b1, b2, b3, b4, y), four_2(a1, a2, a3, a4, x)),
+                A.le_trans(r, r2, r3, four_3(a1, a2, a3, a4, x), four_3(b1, b2, b3, b4, y)),
+                A.le_trans(u, u2, u3, four_4(a1, a2, a3, a4, x), four_4(b1, b2, b3, b4, y)))
+
+def join_l(b: B.Bounds, c: B.Bounds) -> Yes(within(b, join(b, c))):
+  match b:
+    case B.Bounds{+l, +d, +r, +u}:
+      match c:
+        case B.Bounds{+l2, +d2, +r2, +u2}:
+          four_i(Nat.is_le(Nat.min(l, l2), l), Nat.is_le(Nat.min(d, d2), d), Nat.is_le(r, Nat.max(r, r2)),
+            Nat.is_le(u, Nat.max(u, u2)), P.min_le_l(l, l2), P.min_le_l(d, d2), P.max_ge_l(r, r2), P.max_ge_l(u, u2))
+
+def join_r(b: B.Bounds, c: B.Bounds) -> Yes(within(c, join(b, c))):
+  match b:
+    case B.Bounds{+l, +d, +r, +u}:
+      match c:
+        case B.Bounds{+l2, +d2, +r2, +u2}:
+          four_i(Nat.is_le(Nat.min(l, l2), l2), Nat.is_le(Nat.min(d, d2), d2), Nat.is_le(r2, Nat.max(r, r2)),
+            Nat.is_le(u2, Nat.max(u, u2)), P.min_le_r(l, l2), P.min_le_r(d, d2), P.max_ge_r(r, r2), P.max_ge_r(u, u2))
+
+def join_least(b: B.Bounds, c: B.Bounds, e: B.Bounds, +x: Yes(within(b, e)), +y: Yes(within(c, e))) ->
+    Yes(within(join(b, c), e)):
+  match b:
+    case B.Bounds{+l, +d, +r, +u}:
+      match c:
+        case B.Bounds{+l2, +d2, +r2, +u2}:
+          match e:
+            case B.Bounds{+l3, +d3, +r3, +u3}:
+              +a1 = Nat.is_le(l3, l)
+              +a2 = Nat.is_le(d3, d)
+              +a3 = Nat.is_le(r, r3)
+              +a4 = Nat.is_le(u, u3)
+              +b1 = Nat.is_le(l3, l2)
+              +b2 = Nat.is_le(d3, d2)
+              +b3 = Nat.is_le(r2, r3)
+              +b4 = Nat.is_le(u2, u3)
+              four_i(Nat.is_le(l3, Nat.min(l, l2)), Nat.is_le(d3, Nat.min(d, d2)), Nat.is_le(Nat.max(r, r2), r3),
+                Nat.is_le(Nat.max(u, u2), u3),
+                le_min(l3, l, l2, four_1(a1, a2, a3, a4, x), four_1(b1, b2, b3, b4, y)),
+                le_min(d3, d, d2, four_2(a1, a2, a3, a4, x), four_2(b1, b2, b3, b4, y)),
+                P.max_le(r, r2, r3, four_3(a1, a2, a3, a4, x), four_3(b1, b2, b3, b4, y)),
+                P.max_le(u, u2, u3, four_4(a1, a2, a3, a4, x), four_4(b1, b2, b3, b4, y)))
+
+def widen_join(b: B.Bounds, x: Nat, y: Nat, s: Nat) ->
+    {B.widen(b, x, y, s) == join(b, B.Bounds{x, y, Nat.add(x, s), Nat.add(y, s)}) : B.Bounds}:
+  match b:
+    case B.Bounds{l, d, r, u}:
+      {==}
+
+def bounds_cons(t: B.Tile, u: B.Tile, r: +List<B.Tile>) ->
+    {B.bounds(t <> u <> r) == join(B.bounds(u <> r), tile_box(t)) : B.Bounds}:
+  match t:
+    case B.Tile{+b, x, y, rot, item, to, links}:
+      widen_join(B.bounds(u <> r), x, y, B.size(b))
+
+def bounds_one(t: B.Tile) -> {B.bounds(t <> Nil{}) == tile_box(t) : B.Bounds}:
+  match t:
+    case B.Tile{b, x, y, rot, item, to, links}:
+      {==}
+
+def all_wider(ts: +List<B.Tile>, +c: B.Bounds, +e: B.Bounds, +x: Yes(all_in(ts, c)), +y: Yes(within(c, e))) ->
+    Yes(all_in(ts, e)):
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      P.and_i(within(tile_box(t), e), all_in(r, e),
+        within_trans(tile_box(t), c, e, P.and_l(within(tile_box(t), c), all_in(r, c), x), y),
+        all_wider(r, c, e, P.and_r(within(tile_box(t), c), all_in(r, c), x), y))
+
+# The box read from the tiles holds them all,
+def bounds_hold(ts: +List<B.Tile>) -> Yes(all_in(ts, B.bounds(ts))):
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, r}:
+      match r:
+        case Nil{}:
+          %Equal.sym(B.Bounds, B.bounds(t <> Nil{}), tile_box(t), bounds_one(t)) :
+            {Bool.and(within(tile_box(t), _), True{}) == True{} : Bool}
+          P.and_i(within(tile_box(t), tile_box(t)), True{}, within_refl(tile_box(t)), {==})
+        case Con{+u, +s}:
+          +b = B.bounds(u <> s)
+          %Equal.sym(B.Bounds, B.bounds(t <> u <> s), join(b, tile_box(t)), bounds_cons(t, u, s)) :
+            {all_in(t <> u <> s, _) == True{} : Bool}
+          P.and_i(within(tile_box(t), join(b, tile_box(t))), all_in(u <> s, join(b, tile_box(t))),
+            join_r(b, tile_box(t)), all_wider(u <> s, b, join(b, tile_box(t)), bounds_hold(u <> s), join_l(b, tile_box(t))))
+
+# and is the smallest that does.
+def bounds_least(ts: +List<B.Tile>, +c: B.Bounds, f: Yes(filled(ts)), +x: Yes(all_in(ts, c))) ->
+    Yes(within(B.bounds(ts), c)):
+  match ts:
+    case Nil{}:
+      Empty.absurd(Yes(within(B.Bounds{0n, 0n, 0n, 0n}, c)), A.false_true(f))
+    case Con{+t, r}:
+      match r:
+        case Nil{}:
+          %Equal.sym(B.Bounds, B.bounds(t <> Nil{}), tile_box(t), bounds_one(t)) : {within(_, c) == True{} : Bool}
+          P.and_l(within(tile_box(t), c), True{}, x)
+        case Con{+u, +s}:
+          %Equal.sym(B.Bounds, B.bounds(t <> u <> s), join(B.bounds(u <> s), tile_box(t)), bounds_cons(t, u, s)) :
+            {within(_, c) == True{} : Bool}
+          join_least(B.bounds(u <> s), tile_box(t), c,
+            bounds_least(u <> s, c, {==}, P.and_r(within(tile_box(t), c), all_in(u <> s, c), x)),
+            P.and_l(within(tile_box(t), c), all_in(u <> s, c), x))
+
+def box_area(b: B.Bounds) -> Nat:
+  match b:
+    case B.Bounds{left, bottom, right, top}:
+      Nat.mul(Nat.sub(right, left), Nat.sub(top, bottom))
+
+# The area of the tiles' own box. The layout's width and height don't count.
+def area(l: B.Layout) -> Nat:
+  match l:
+    case B.Layout{w, h, ts}:
+      box_area(B.bounds(ts))
+
+def cost_sum(ts: +List<B.Tile>) -> Nat:
+  match ts:
+    case Nil{}:
+      0n
+    case Con{t, r}:
+      Nat.add(B.cost(B.block_of(t)), cost_sum(r))
+
+def cost(l: B.Layout) -> Nat:
+  match l:
+    case B.Layout{w, h, ts}:
+      cost_sum(ts)
+
+def tiles(l: B.Layout) -> +List<B.Tile>:
+  match l:
+    case B.Layout{w, h, ts}:
+      ts
+
+def area_within(b: B.Bounds, c: B.Bounds, +e: Yes(within(b, c))) -> Yes(Nat.is_le(box_area(b), box_area(c))):
+  match b:
+    case B.Bounds{+l, +d, +r, +u}:
+      match c:
+        case B.Bounds{+l2, +d2, +r2, +u2}:
+          +a1 = Nat.is_le(l2, l)
+          +a2 = Nat.is_le(d2, d)
+          +a3 = Nat.is_le(r, r2)
+          +a4 = Nat.is_le(u, u2)
+          A.mul_le_mul(Nat.sub(r, l), Nat.sub(r2, l2), Nat.sub(u, d), Nat.sub(u2, d2),
+            O.sub_mono(l2, l, r, r2, four_1(a1, a2, a3, a4, e), four_3(a1, a2, a3, a4, e)),
+            O.sub_mono(d2, d, u, u2, four_2(a1, a2, a3, a4, e), four_4(a1, a2, a3, a4, e)))
+
+# ---- What a tile is, without its rotation, setting and links ----
+
+def bare(t: B.Tile) -> B.Tile:
+  match t:
+    case B.Tile{b, x, y, rot, item, to, links}:
+      B.Tile{b, x, y, Game.East{}, None{}, None{}, Nil{}}
+
+def bares(ts: +List<B.Tile>) -> +List<B.Tile>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case Con{t, r}:
+      bare(t) <> bares(r)
+
+def box_bare(t: B.Tile) -> {tile_box(t) == tile_box(bare(t)) : B.Bounds}:
+  match t:
+    case B.Tile{b, x, y, rot, item, to, links}:
+      {==}
+
+def block_bare(t: B.Tile) -> {B.block_of(t) == B.block_of(bare(t)) : B.Block}:
+  match t:
+    case B.Tile{b, x, y, rot, item, to, links}:
+      {==}
+
+def overlap_bare(t: B.Tile, u: B.Tile) -> {B.overlap(t, u) == B.overlap(bare(t), bare(u)) : Bool}:
+  match t:
+    case B.Tile{b, x, y, rot, item, to, links}:
+      match u:
+        case B.Tile{b2, x2, y2, rot2, item2, to2, links2}:
+          {==}
+
+def clear_bare(ts: +List<B.Tile>, +t: B.Tile) -> {B.clear_of(ts, t) == B.clear_of(bares(ts), bare(t)) : Bool}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+u, +r}:
+      %overlap_bare(t, u) : {B.clear_of(u <> r, t) == Bool.and(Bool.not(_), B.clear_of(bares(r), bare(t))) : Bool}
+      %clear_bare(r, t) : {B.clear_of(u <> r, t) == Bool.and(Bool.not(B.overlap(t, u)), _) : Bool}
+      {==}
+
+def apart_bare(ts: +List<B.Tile>) -> {B.apart(ts) == B.apart(bares(ts)) : Bool}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      %clear_bare(r, t) : {B.apart(t <> r) == Bool.and(_, B.apart(bares(r))) : Bool}
+      %apart_bare(r) : {B.apart(t <> r) == Bool.and(B.clear_of(r, t), _) : Bool}
+      {==}
+
+def bounds_bare(ts: +List<B.Tile>) -> {B.bounds(ts) == B.bounds(bares(ts)) : B.Bounds}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, r}:
+      match r:
+        case Nil{}:
+          %Equal.sym(B.Bounds, B.bounds(t <> Nil{}), tile_box(t), bounds_one(t)) :
+            {_ == B.bounds(bare(t) <> Nil{}) : B.Bounds}
+          %Equal.sym(B.Bounds, B.bounds(bare(t) <> Nil{}), tile_box(bare(t)), bounds_one(bare(t))) :
+            {tile_box(t) == _ : B.Bounds}
+          box_bare(t)
+        case Con{+u, +s}:
+          %Equal.sym(B.Bounds, B.bounds(t <> u <> s), join(B.bounds(u <> s), tile_box(t)), bounds_cons(t, u, s)) :
+            {_ == B.bounds(bare(t) <> bare(u) <> bares(s)) : B.Bounds}
+          %Equal.sym(B.Bounds, B.bounds(bare(t) <> bare(u) <> bares(s)),
+            join(B.bounds(bare(u) <> bares(s)), tile_box(bare(t))), bounds_cons(bare(t), bare(u), bares(s))) :
+            {join(B.bounds(u <> s), tile_box(t)) == _ : B.Bounds}
+          %box_bare(t) : {join(B.bounds(u <> s), tile_box(t)) == join(B.bounds(bare(u) <> bares(s)), _) : B.Bounds}
+          %bounds_bare(u <> s) : {join(B.bounds(u <> s), tile_box(t)) == join(_, tile_box(t)) : B.Bounds}
+          {==}
+
+def cost_bare(ts: +List<B.Tile>) -> {cost_sum(ts) == cost_sum(bares(ts)) : Nat}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      %block_bare(t) : {cost_sum(t <> r) == Nat.add(B.cost(_), cost_sum(bares(r))) : Nat}
+      %cost_bare(r) : {cost_sum(t <> r) == Nat.add(B.cost(B.block_of(t)), _) : Nat}
+      {==}
+
+# ---- A choice of a file's tiles is no larger and costs no more ----
+
+def part_in(ts: +List<B.Tile>, -us: +List<B.Tile>, +c: B.Bounds, p: Part(ts, us), +f: Yes(all_in(ts, c))) ->
+    Yes(all_in(us, c)):
+  match ts:
+    case Nil{}:
+      %Equal.sym(+List<B.Tile>, us, Nil{}, p) : {all_in(_, c) == True{} : Bool}
+      {==}
+    case Con{+t, +r}:
+      match p:
+        case Inl{q}:
+          part_in(r, us, c, q, P.and_r(within(tile_box(t), c), all_in(r, c), f))
+        case Inr{(vs, e, q)}:
+          %Equal.sym(+List<B.Tile>, us, t <> vs, e) : {all_in(_, c) == True{} : Bool}
+          P.and_i(within(tile_box(t), c), all_in(vs, c), P.and_l(within(tile_box(t), c), all_in(r, c), f),
+            part_in(r, vs, c, q, P.and_r(within(tile_box(t), c), all_in(r, c), f)))
+
+def part_cost(ts: +List<B.Tile>, +us: +List<B.Tile>, p: Part(ts, us)) -> Yes(Nat.is_le(cost_sum(us), cost_sum(ts))):
+  match ts:
+    case Nil{}:
+      %Equal.sym(+List<B.Tile>, us, Nil{}, p) : {Nat.is_le(cost_sum(_), 0n) == True{} : Bool}
+      {==}
+    case Con{+t, +r}:
+      match p:
+        case Inl{q}:
+          A.le_trans(cost_sum(us), cost_sum(r), cost_sum(t <> r), part_cost(r, us, q),
+            A.le_add_l(B.cost(B.block_of(t)), cost_sum(r)))
+        case Inr{(+vs, e, q)}:
+          %Equal.sym(+List<B.Tile>, us, t <> vs, e) : {Nat.is_le(cost_sum(_), cost_sum(t <> r)) == True{} : Bool}
+          A.add_le_add_l(B.cost(B.block_of(t)), cost_sum(vs), cost_sum(r), part_cost(r, vs, q))
+
+def part_box(+ts: +List<B.Tile>, +us: +List<B.Tile>, p: Part(ts, us), f: Yes(filled(us))) ->
+    Yes(within(B.bounds(us), B.bounds(ts))):
+  bounds_least(us, B.bounds(ts), f, part_in(ts, us, B.bounds(ts), p, bounds_hold(ts)))
+
+def part_area(+ts: +List<B.Tile>, us: +List<B.Tile>, p: Part(ts, us)) ->
+    Yes(Nat.is_le(box_area(B.bounds(us)), box_area(B.bounds(ts)))):
+  match us:
+    case Nil{}:
+      A.zero_le(box_area(B.bounds(ts)))
+    case Con{+u, +r}:
+      area_within(B.bounds(u <> r), B.bounds(ts), part_box(ts, u <> r, p, {==}))
+
+# us holds some of the file's tiles, in order, with any rotations, settings and
+# links. However a player's game picks and links them, these two hold: on a
+# phone, with nodes linked by hand, or half built.
+def Drawn(+ts: +List<B.Tile>, +us: +List<B.Tile>) -> Type:
+  Part(bares(ts), bares(us))
+
+def drawn_area(+ts: +List<B.Tile>, +us: +List<B.Tile>, p: Drawn(ts, us)) ->
+    Yes(Nat.is_le(box_area(B.bounds(us)), box_area(B.bounds(ts)))):
+  %Equal.sym(B.Bounds, B.bounds(us), B.bounds(bares(us)), bounds_bare(us)) :
+    {Nat.is_le(box_area(_), box_area(B.bounds(ts))) == True{} : Bool}
+  %Equal.sym(B.Bounds, B.bounds(ts), B.bounds(bares(ts)), bounds_bare(ts)) :
+    {Nat.is_le(box_area(B.bounds(bares(us))), box_area(_)) == True{} : Bool}
+  part_area(bares(ts), bares(us), p)
+
+def drawn_cost(+ts: +List<B.Tile>, +us: +List<B.Tile>, p: Drawn(ts, us)) ->
+    Yes(Nat.is_le(cost_sum(us), cost_sum(ts))):
+  %Equal.sym(Nat, cost_sum(us), cost_sum(bares(us)), cost_bare(us)) :
+    {Nat.is_le(_, cost_sum(ts)) == True{} : Bool}
+  %Equal.sym(Nat, cost_sum(ts), cost_sum(bares(ts)), cost_bare(ts)) :
+    {Nat.is_le(cost_sum(bares(us)), _) == True{} : Bool}
+  part_cost(bares(ts), bares(us), p)
+
+def part_bare(ts: +List<B.Tile>, -us: +List<B.Tile>, p: Part(ts, us)) -> Part(bares(ts), bares(us)):
+  match ts:
+    case Nil{}:
+      %Equal.sym(+List<B.Tile>, us, Nil{}, p) : {bares(_) == Nil{} : +List<B.Tile>}
+      {==}
+    case Con{t, +r}:
+      match p:
+        case Inl{q}:
+          Inl{part_bare(r, us, q)}
+        case Inr{(vs, e, q)}:
+          %Equal.sym(+List<B.Tile>, us, t <> vs, e) : Part(bare(t) <> bares(r), bares(_))
+          Inr{(bares(vs), ({==}, part_bare(r, vs, q)))}
+
+
+# ---- Rotations and links of what gets built ----
+
+# BuildPlan drops the rotation of a block that doesn't rotate: it starts at
+# East, the value a file holds for it when the game wrote the file.
+def face(b: B.Block, rot: Game.Rot) -> Game.Rot:
+  match b:
+    case B.Conveyor{}:
+      rot
+    case B.Titanium{}:
+      rot
+    case B.Armored{}:
+      rot
+    case B.Plastanium{}:
+      rot
+    case o:
+      Game.East{}
+
+def span_or(yes: Bool, t: B.Tile, rest: Unit -> Maybe<&2, B.Tile>) -> Maybe<&2, B.Tile>:
+  match yes:
+    case True{}:
+      Some{t}
+    case False{}:
+      rest(Unit{})
+
+# The next bridge of the same kind to be built.
+def next_span(+b: B.Block, ts: +List<B.Tile>) -> Maybe<&2, B.Tile>:
+  match ts:
+    case Nil{}:
+      None{}
+    case Con{+t, r}:
+      span_or(B.same_span(b, B.block_of(t)), t, u => next_span(b, r))
+
+# ItemBridge.playerPlaced: a bridge just built is linked from the bridge of its
+# kind built before it, if that one has no link, is in line and in range but
+# not next to it, and isn't what the new one links to. The game stores a bridge
+# without a link as a link to nowhere, not as none, so this happens only to
+# files that hold no link at all for it.
+def hooks(b: B.Block, +x: Nat, +y: Nat, u: B.Tile) -> Bool:
+  match u:
+    case B.Tile{k, +ux, +uy, rot, item, to, links}:
+      Bool.and(Bool.or(Nat.is_eq(x, ux), Nat.is_eq(y, uy)),
+        Bool.and(Nat.is_le(Nat.add(B.dist(x, ux), B.dist(y, uy)), B.reach(b)),
+          Bool.and(Nat.is_lt(1n, Nat.add(B.dist(x, ux), B.dist(y, uy))), Bool.not(B.points_at(to, x, y)))))
+
+def spot_of(t: B.Tile) -> Game.Link:
+  match t:
+    case B.Tile{b, x, y, rot, item, to, links}:
+      Game.Link{x, y}
+
+def hook(yes: Bool, u: B.Tile) -> Maybe<&2, Game.Link>:
+  match yes:
+    case True{}:
+      Some{spot_of(u)}
+    case False{}:
+      None{}
+
+def aim(to: Maybe<&2, Game.Link>, +b: B.Block, +x: Nat, +y: Nat, next: Maybe<&2, B.Tile>) -> Maybe<&2, Game.Link>:
+  match to:
+    case Some{k}:
+      Some{k}
+    case None{}:
+      match next:
+        case None{}:
+          None{}
+        case Some{+u}:
+          hook(hooks(b, x, y, u), u)
+
+# Whether a building stands there. A tile that was skipped or replaced doesn't.
+def covered(ts: +List<B.Tile>, +x: Nat, +y: Nat) -> Bool:
+  match ts:
+    case Nil{}:
+      False{}
+    case Con{t, r}:
+      Bool.or(B.covers(t, x, y), covered(r, x, y))
+
+def lands_on(+ks: +List<B.Tile>, k: Game.Link) -> Bool:
+  match k:
+    case Game.Link{x, y}:
+      covered(ks, x, y)
+
+def keep_link(yes: Bool, k: Game.Link, r: +List<Game.Link>) -> +List<Game.Link>:
+  match yes:
+    case True{}:
+      k <> r
+    case False{}:
+      r
+
+# A node skips a link to nothing, and a bridge or driver whose link leads to
+# nothing works as one without a link.
+def cut_links(links: +List<Game.Link>, +ks: +List<B.Tile>) -> +List<Game.Link>:
+  match links:
+    case Nil{}:
+      Nil{}
+    case Con{+k, r}:
+      keep_link(lands_on(ks, k), k, cut_links(r, ks))
+
+def keep_to(yes: Bool, k: Game.Link) -> Maybe<&2, Game.Link>:
+  match yes:
+    case True{}:
+      Some{k}
+    case False{}:
+      None{}
+
+def cut_to(to: Maybe<&2, Game.Link>, +ks: +List<B.Tile>) -> Maybe<&2, Game.Link>:
+  match to:
+    case None{}:
+      None{}
+    case Some{+k}:
+      keep_to(lands_on(ks, k), k)
+
+def finish(t: B.Tile, +r: +List<B.Tile>, +ks: +List<B.Tile>) -> B.Tile:
+  match t:
+    case B.Tile{+b, +x, +y, rot, item, to, links}:
+      B.Tile{b, x, y, face(b, rot), item, cut_to(aim(to, b, x, y, next_span(b, r)), ks), cut_links(links, ks)}
+
+def settle(ts: +List<B.Tile>, +ks: +List<B.Tile>) -> +List<B.Tile>:
+  match ts:
+    case Nil{}:
+      Nil{}
+    case Con{t, +r}:
+      finish(t, r, ks) <> settle(r, ks)
+
+def settled(+ks: +List<B.Tile>) -> +List<B.Tile>:
+  settle(ks, ks)
+
+# What a player gets from a file, in the file's order.
+def built(l: B.Layout) -> B.Layout:
+  match l:
+    case B.Layout{w, h, ts}:
+      B.Layout{w, h, settled(survivors(ts))}
+
+# Settling moves nothing
+
+def finish_bare(t: B.Tile, +r: +List<B.Tile>, +ks: +List<B.Tile>) -> {bare(finish(t, r, ks)) == bare(t) : B.Tile}:
+  match t:
+    case B.Tile{b, x, y, rot, item, to, links}:
+      {==}
+
+def settle_bare(ts: +List<B.Tile>, +ks: +List<B.Tile>) -> {bares(settle(ts, ks)) == bares(ts) : +List<B.Tile>}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      %Equal.sym(B.Tile, bare(finish(t, r, ks)), bare(t), finish_bare(t, r, ks)) :
+        {_ <> bares(settle(r, ks)) == bare(t) <> bares(r) : +List<B.Tile>}
+      %Equal.sym(+List<B.Tile>, bares(settle(r, ks)), bares(r), settle_bare(r, ks)) :
+        {bare(t) <> _ == bare(t) <> bares(r) : +List<B.Tile>}
+      {==}
+
+def tiles_built(l: B.Layout) -> {tiles(built(l)) == settled(survivors(tiles(l))) : +List<B.Tile>}:
+  match l:
+    case B.Layout{w, h, ts}:
+      {==}
+
+def built_bare(+l: B.Layout) -> {bares(tiles(built(l))) == bares(survivors(tiles(l))) : +List<B.Tile>}:
+  %Equal.sym(+List<B.Tile>, tiles(built(l)), settled(survivors(tiles(l))), tiles_built(l)) :
+    {bares(_) == bares(survivors(tiles(l))) : +List<B.Tile>}
+  settle_bare(survivors(tiles(l)), survivors(tiles(l)))
+
+def built_drawn(+l: B.Layout) -> Drawn(tiles(l), tiles(built(l))):
+  %Equal.sym(+List<B.Tile>, bares(tiles(built(l))), bares(survivors(tiles(l))), built_bare(l)) :
+    Part(bares(tiles(l)), _)
+  part_bare(tiles(l), survivors(tiles(l)), survivors_part(tiles(l)))
+
+# What a player gets never overlaps.
+law built_apart:
+  for +l: B.Layout
+  Yes(B.apart(tiles(built(l))))
+
+def built_apart(l):
+  %Equal.sym(Bool, B.apart(tiles(built(l))), B.apart(bares(tiles(built(l)))), apart_bare(tiles(built(l)))) :
+    {_ == True{} : Bool}
+  %Equal.sym(+List<B.Tile>, bares(tiles(built(l))), bares(survivors(tiles(l))), built_bare(l)) :
+    {B.apart(_) == True{} : Bool}
+  %apart_bare(survivors(tiles(l))) : {_ == True{} : Bool}
+  survivors_separate(tiles(l))
+
+def area_of(l: B.Layout) -> {area(l) == box_area(B.bounds(tiles(l))) : Nat}:
+  match l:
+    case B.Layout{w, h, ts}:
+      {==}
+
+def cost_of(l: B.Layout) -> {cost(l) == cost_sum(tiles(l)) : Nat}:
+  match l:
+    case B.Layout{w, h, ts}:
+      {==}
+
+# Its own box has no more area than the box of the file's tiles,
+law built_area:
+  for +l: B.Layout
+  Yes(Nat.is_le(area(built(l)), area(l)))
+
+def built_area(l):
+  %Equal.sym(Nat, area(built(l)), box_area(B.bounds(tiles(built(l)))), area_of(built(l))) :
+    {Nat.is_le(_, area(l)) == True{} : Bool}
+  %Equal.sym(Nat, area(l), box_area(B.bounds(tiles(l))), area_of(l)) :
+    {Nat.is_le(box_area(B.bounds(tiles(built(l)))), _) == True{} : Bool}
+  drawn_area(tiles(l), tiles(built(l)), built_drawn(l))
+
+# and it costs no more.
+law built_cost:
+  for +l: B.Layout
+  Yes(Nat.is_le(cost(built(l)), cost(l)))
+
+def built_cost(l):
+  %Equal.sym(Nat, cost(built(l)), cost_sum(tiles(built(l))), cost_of(built(l))) :
+    {Nat.is_le(_, cost(l)) == True{} : Bool}
+  %Equal.sym(Nat, cost(l), cost_sum(tiles(l)), cost_of(l)) :
+    {Nat.is_le(cost_sum(tiles(built(l))), _) == True{} : Bool}
+  drawn_cost(tiles(l), tiles(built(l)), built_drawn(l))
+
+def filled_bare(ts: +List<B.Tile>) -> {filled(ts) == filled(bares(ts)) : Bool}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{t, r}:
+      {==}
+
+# Something is always built,
+law built_filled:
+  for +l: B.Layout
+  for f: Yes(filled(tiles(l)))
+  Yes(filled(tiles(built(l))))
+
+def built_filled(l, f):
+  %Equal.sym(Bool, filled(tiles(built(l))), filled(bares(tiles(built(l)))), filled_bare(tiles(built(l)))) :
+    {_ == True{} : Bool}
+  %Equal.sym(+List<B.Tile>, bares(tiles(built(l))), bares(survivors(tiles(l))), built_bare(l)) :
+    {filled(_) == True{} : Bool}
+  %filled_bare(survivors(tiles(l))) : {_ == True{} : Bool}
+  second_filled(first(tiles(l), Nil{}), first_filled(tiles(l), f))
+
+# inside the box of the file's tiles.
+law built_within:
+  for +l: B.Layout
+  for f: Yes(filled(tiles(l)))
+  Yes(within(B.bounds(tiles(built(l))), B.bounds(tiles(l))))
+
+def built_within(l, f):
+  +us = tiles(built(l))
+  %Equal.sym(B.Bounds, B.bounds(us), B.bounds(bares(us)), bounds_bare(us)) :
+    {within(_, B.bounds(tiles(l))) == True{} : Bool}
+  %Equal.sym(B.Bounds, B.bounds(tiles(l)), B.bounds(bares(tiles(l))), bounds_bare(tiles(l))) :
+    {within(B.bounds(bares(us)), _) == True{} : Bool}
+  part_box(bares(tiles(l)), bares(us), built_drawn(l), %filled_bare(us) : {_ == True{} : Bool}
+    built_filled(l, f))
+
+# ---- A clean file is built as it is ----
+
+def all_land(links: +List<Game.Link>, +ks: +List<B.Tile>) -> Bool:
+  match links:
+    case Nil{}:
+      True{}
+    case Con{k, r}:
+      Bool.and(lands_on(ks, k), all_land(r, ks))
+
+def to_lands(to: Maybe<&2, Game.Link>, +ks: +List<B.Tile>) -> Bool:
+  match to:
+    case None{}:
+      True{}
+    case Some{k}:
+      lands_on(ks, k)
+
+# Every link of the tile leads to a building.
+def linked(t: B.Tile, +ks: +List<B.Tile>) -> Bool:
+  match t:
+    case B.Tile{b, x, y, rot, item, to, links}:
+      Bool.and(to_lands(to, ks), all_land(links, ks))
+
+def all_linked(ts: +List<B.Tile>, +ks: +List<B.Tile>) -> Bool:
+  match ts:
+    case Nil{}:
+      True{}
+    case Con{t, r}:
+      Bool.and(linked(t, ks), all_linked(r, ks))
+
+# No bridge gets linked by the way it is built.
+def stays_open(to: Maybe<&2, Game.Link>, b: B.Block, +x: Nat, +y: Nat, next: Maybe<&2, B.Tile>) -> Bool:
+  match to:
+    case Some{k}:
+      True{}
+    case None{}:
+      match next:
+        case None{}:
+          True{}
+        case Some{u}:
+          Bool.not(hooks(b, x, y, u))
+
+# It has the rotation it is built with, and doesn't get linked.
+def steady(t: B.Tile, +r: +List<B.Tile>) -> Bool:
+  match t:
+    case B.Tile{+b, x, y, +rot, item, to, links}:
+      Bool.and(Ports.same_rot(face(b, rot), rot), stays_open(to, b, x, y, next_span(b, r)))
+
+def all_steady(ts: +List<B.Tile>) -> Bool:
+  match ts:
+    case Nil{}:
+      True{}
+    case Con{t, +r}:
+      Bool.and(steady(t, r), all_steady(r))
+
+# No overlap, links that lead somewhere, rotations only where they mean
+# something, and no bridge that waits for a link.
+def clean(l: B.Layout) -> Bool:
+  match l:
+    case B.Layout{w, h, +ts}:
+      Bool.and(B.apart(ts), Bool.and(all_linked(ts, ts), all_steady(ts)))
+
+def rot_eq(a: Game.Rot, b: Game.Rot, e: Yes(Ports.same_rot(a, b))) -> {a == b : Game.Rot}:
+  match a b:
+    case Game.East{} Game.East{}:
+      {==}
+    case Game.East{} Game.North{}:
+      Empty.absurd({Game.East{} == Game.North{} : Game.Rot}, A.false_true(e))
+    case Game.East{} Game.West{}:
+      Empty.absurd({Game.East{} == Game.West{} : Game.Rot}, A.false_true(e))
+    case Game.East{} Game.South{}:
+      Empty.absurd({Game.East{} == Game.South{} : Game.Rot}, A.false_true(e))
+    case Game.North{} Game.East{}:
+      Empty.absurd({Game.North{} == Game.East{} : Game.Rot}, A.false_true(e))
+    case Game.North{} Game.North{}:
+      {==}
+    case Game.North{} Game.West{}:
+      Empty.absurd({Game.North{} == Game.West{} : Game.Rot}, A.false_true(e))
+    case Game.North{} Game.South{}:
+      Empty.absurd({Game.North{} == Game.South{} : Game.Rot}, A.false_true(e))
+    case Game.West{} Game.East{}:
+      Empty.absurd({Game.West{} == Game.East{} : Game.Rot}, A.false_true(e))
+    case Game.West{} Game.North{}:
+      Empty.absurd({Game.West{} == Game.North{} : Game.Rot}, A.false_true(e))
+    case Game.West{} Game.West{}:
+      {==}
+    case Game.West{} Game.South{}:
+      Empty.absurd({Game.West{} == Game.South{} : Game.Rot}, A.false_true(e))
+    case Game.South{} Game.East{}:
+      Empty.absurd({Game.South{} == Game.East{} : Game.Rot}, A.false_true(e))
+    case Game.South{} Game.North{}:
+      Empty.absurd({Game.South{} == Game.North{} : Game.Rot}, A.false_true(e))
+    case Game.South{} Game.West{}:
+      Empty.absurd({Game.South{} == Game.West{} : Game.Rot}, A.false_true(e))
+    case Game.South{} Game.South{}:
+      {==}
+
+def no_hook(yes: Bool, u: B.Tile, e: Yes(Bool.not(yes))) -> {hook(yes, u) == None{} : Maybe<&2, Game.Link>}:
+  match yes:
+    case True{}:
+      Empty.absurd({hook(True{}, u) == None{} : Maybe<&2, Game.Link>}, A.false_true(e))
+    case False{}:
+      {==}
+
+def aim_same(to: Maybe<&2, Game.Link>, b: B.Block, +x: Nat, +y: Nat, next: Maybe<&2, B.Tile>,
+  e: Yes(stays_open(to, b, x, y, next))) -> {aim(to, b, x, y, next) == to : Maybe<&2, Game.Link>}:
+  match to:
+    case Some{k}:
+      {==}
+    case None{}:
+      match next:
+        case None{}:
+          {==}
+        case Some{+u}:
+          no_hook(hooks(b, x, y, u), u, e)
+
+def keep_to_same(yes: Bool, k: Game.Link, e: Yes(yes)) -> {keep_to(yes, k) == Some{k} : Maybe<&2, Game.Link>}:
+  match yes:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd({keep_to(False{}, k) == Some{k} : Maybe<&2, Game.Link>}, A.false_true(e))
+
+def keep_link_same(yes: Bool, k: Game.Link, r: +List<Game.Link>, e: Yes(yes)) ->
+    {keep_link(yes, k, r) == k <> r : +List<Game.Link>}:
+  match yes:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd({keep_link(False{}, k, r) == k <> r : +List<Game.Link>}, A.false_true(e))
+
+def cut_to_same(to: Maybe<&2, Game.Link>, +ks: +List<B.Tile>, e: Yes(to_lands(to, ks))) ->
+    {cut_to(to, ks) == to : Maybe<&2, Game.Link>}:
+  match to:
+    case None{}:
+      {==}
+    case Some{+k}:
+      keep_to_same(lands_on(ks, k), k, e)
+
+def cut_links_same(links: +List<Game.Link>, +ks: +List<B.Tile>, +e: Yes(all_land(links, ks))) ->
+    {cut_links(links, ks) == links : +List<Game.Link>}:
+  match links:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      %Equal.sym(+List<Game.Link>, cut_links(r, ks), r, cut_links_same(r, ks, P.and_r(lands_on(ks, k), all_land(r, ks),
+        e))) : {keep_link(lands_on(ks, k), k, _) == k <> r : +List<Game.Link>}
+      keep_link_same(lands_on(ks, k), k, r, P.and_l(lands_on(ks, k), all_land(r, ks), e))
+
+def finish_same(t: B.Tile, +r: +List<B.Tile>, +ks: +List<B.Tile>, +x: Yes(linked(t, ks)), +y: Yes(steady(t, r))) ->
+    {finish(t, r, ks) == t : B.Tile}:
+  match t:
+    case B.Tile{+b, +px, +py, +rot, +item, +to, +links}:
+      +t = {B.Tile{b, px, py, rot, item, to, links} : B.Tile}
+      +open = stays_open(to, b, px, py, next_span(b, r))
+      %Equal.sym(Maybe<&2, Game.Link>, aim(to, b, px, py, next_span(b, r)), to,
+        aim_same(to, b, px, py, next_span(b, r), P.and_r(Ports.same_rot(face(b, rot), rot), open, y))) :
+        {B.Tile{b, px, py, face(b, rot), item, cut_to(_, ks), cut_links(links, ks)} == t : B.Tile}
+      %Equal.sym(Maybe<&2, Game.Link>, cut_to(to, ks), to, cut_to_same(to, ks,
+        P.and_l(to_lands(to, ks), all_land(links, ks), x))) :
+        {B.Tile{b, px, py, face(b, rot), item, _, cut_links(links, ks)} == t : B.Tile}
+      %Equal.sym(+List<Game.Link>, cut_links(links, ks), links, cut_links_same(links, ks,
+        P.and_r(to_lands(to, ks), all_land(links, ks), x))) :
+        {B.Tile{b, px, py, face(b, rot), item, to, _} == t : B.Tile}
+      %Equal.sym(Game.Rot, face(b, rot), rot, rot_eq(face(b, rot), rot, P.and_l(Ports.same_rot(face(b, rot), rot), open,
+        y))) : {B.Tile{b, px, py, _, item, to, links} == t : B.Tile}
+      {==}
+
+def settle_same(ts: +List<B.Tile>, +ks: +List<B.Tile>, +x: Yes(all_linked(ts, ks)), +y: Yes(all_steady(ts))) ->
+    {settle(ts, ks) == ts : +List<B.Tile>}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      %Equal.sym(B.Tile, finish(t, r, ks), t, finish_same(t, r, ks, P.and_l(linked(t, ks), all_linked(r, ks), x),
+        P.and_l(steady(t, r), all_steady(r), y))) : {_ <> settle(r, ks) == t <> r : +List<B.Tile>}
+      %Equal.sym(+List<B.Tile>, settle(r, ks), r, settle_same(r, ks, P.and_r(linked(t, ks), all_linked(r, ks), x),
+        P.and_r(steady(t, r), all_steady(r), y))) : {t <> _ == t <> r : +List<B.Tile>}
+      {==}
+
+law built_same:
+  for l: B.Layout
+  for +c: Yes(clean(l))
+  {built(l) == l : B.Layout}
+
+def built_same(l, c):
+  match l:
+    case B.Layout{w, h, +ts}:
+      +ap = B.apart(ts)
+      +li = all_linked(ts, ts)
+      %Equal.sym(+List<B.Tile>, survivors(ts), ts, survivors_same(ts, P.and_l(ap, Bool.and(li, all_steady(ts)), c))) :
+        {B.Layout{w, h, settled(_)} == B.Layout{w, h, ts} : B.Layout}
+      %Equal.sym(+List<B.Tile>, settled(ts), ts, settle_same(ts, ts,
+        P.and_l(li, all_steady(ts), P.and_r(ap, Bool.and(li, all_steady(ts)), c)),
+        P.and_r(li, all_steady(ts), P.and_r(ap, Bool.and(li, all_steady(ts)), c)))) :
+        {B.Layout{w, h, _} == B.Layout{w, h, ts} : B.Layout}
+      {==}
+
+# ---- Every link in what gets built leads to a building ----
+
+def covers_bare(t: B.Tile, +x: Nat, +y: Nat) -> {B.covers(t, x, y) == B.covers(bare(t), x, y) : Bool}:
+  match t:
+    case B.Tile{b, tx, ty, rot, item, to, links}:
+      {==}
+
+def covered_bare(ts: +List<B.Tile>, +x: Nat, +y: Nat) -> {covered(ts, x, y) == covered(bares(ts), x, y) : Bool}:
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      %covers_bare(t, x, y) : {covered(t <> r, x, y) == Bool.or(_, covered(bares(r), x, y)) : Bool}
+      %covered_bare(r, x, y) : {covered(t <> r, x, y) == Bool.or(B.covers(t, x, y), _) : Bool}
+      {==}
+
+def lands_same(k: Game.Link, +ks: +List<B.Tile>, +us: +List<B.Tile>, e: {bares(us) == bares(ks) : +List<B.Tile>}) ->
+    {lands_on(us, k) == lands_on(ks, k) : Bool}:
+  match k:
+    case Game.Link{+x, +y}:
+      %Equal.sym(Bool, covered(us, x, y), covered(bares(us), x, y), covered_bare(us, x, y)) :
+        {_ == covered(ks, x, y) : Bool}
+      %Equal.sym(Bool, covered(ks, x, y), covered(bares(ks), x, y), covered_bare(ks, x, y)) :
+        {covered(bares(us), x, y) == _ : Bool}
+      %Equal.sym(+List<B.Tile>, bares(us), bares(ks), e) : {covered(_, x, y) == covered(bares(ks), x, y) : Bool}
+      {==}
+
+def keep_to_lands(+yes: Bool, +k: Game.Link, +us: +List<B.Tile>, e: {lands_on(us, k) == yes : Bool}) ->
+    Yes(to_lands(keep_to(yes, k), us)):
+  match yes:
+    case True{}:
+      e
+    case False{}:
+      {==}
+
+def cut_to_lands(to: Maybe<&2, Game.Link>, +ks: +List<B.Tile>, +us: +List<B.Tile>,
+  +e: {bares(us) == bares(ks) : +List<B.Tile>}) -> Yes(to_lands(cut_to(to, ks), us)):
+  match to:
+    case None{}:
+      {==}
+    case Some{+k}:
+      keep_to_lands(lands_on(ks, k), k, us, lands_same(k, ks, us, e))
+
+def keep_link_lands(yes: Bool, +k: Game.Link, +r: +List<Game.Link>, +us: +List<B.Tile>,
+  e: {lands_on(us, k) == yes : Bool}, x: Yes(all_land(r, us))) -> Yes(all_land(keep_link(yes, k, r), us)):
+  match yes:
+    case True{}:
+      P.and_i(lands_on(us, k), all_land(r, us), e, x)
+    case False{}:
+      x
+
+def cut_links_land(links: +List<Game.Link>, +ks: +List<B.Tile>, +us: +List<B.Tile>,
+  +e: {bares(us) == bares(ks) : +List<B.Tile>}) -> Yes(all_land(cut_links(links, ks), us)):
+  match links:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      keep_link_lands(lands_on(ks, k), k, cut_links(r, ks), us, lands_same(k, ks, us, e), cut_links_land(r, ks, us, e))
+
+def finish_linked(t: B.Tile, +r: +List<B.Tile>, +ks: +List<B.Tile>, +us: +List<B.Tile>,
+  +e: {bares(us) == bares(ks) : +List<B.Tile>}) -> Yes(linked(finish(t, r, ks), us)):
+  match t:
+    case B.Tile{+b, +x, +y, rot, item, +to, +links}:
+      P.and_i(to_lands(cut_to(aim(to, b, x, y, next_span(b, r)), ks), us), all_land(cut_links(links, ks), us),
+        cut_to_lands(aim(to, b, x, y, next_span(b, r)), ks, us, e), cut_links_land(links, ks, us, e))
+
+def settle_linked(ts: +List<B.Tile>, +ks: +List<B.Tile>, +us: +List<B.Tile>,
+  +e: {bares(us) == bares(ks) : +List<B.Tile>}) -> Yes(all_linked(settle(ts, ks), us)):
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+t, +r}:
+      P.and_i(linked(finish(t, r, ks), us), all_linked(settle(r, ks), us), finish_linked(t, r, ks, us, e),
+        settle_linked(r, ks, us, e))
+
+law built_linked:
+  for +l: B.Layout
+  Yes(all_linked(tiles(built(l)), tiles(built(l))))
+
+def built_linked(l):
+  +ks = survivors(tiles(l))
+  %Equal.sym(+List<B.Tile>, tiles(built(l)), settled(ks), tiles_built(l)) : {all_linked(_, _) == True{} : Bool}
+  settle_linked(ks, ks, settled(ks), settle_bare(ks, ks))
