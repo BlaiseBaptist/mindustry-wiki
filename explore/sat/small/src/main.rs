@@ -29,7 +29,7 @@ enum Cell { Smelter(u8), Mover(u8), Inert }
 
 /// A tiling with its inert cells.
 #[derive(Clone)]
-struct Geo { smelters: Vec<(i32, i32)>, movers: Vec<(i32, i32)>, inert: Vec<(i32, i32)>,
+struct Geo { canon: Vec<u8>, smelters: Vec<(i32, i32)>, movers: Vec<(i32, i32)>, inert: Vec<(i32, i32)>,
     /// per mover and side: what is there (None: outside the box)
     side: Vec<[Option<Cell>; 4]>, touch: Vec<Vec<(u8, u8)>> }
 
@@ -53,6 +53,31 @@ fn tilings(w: i32, h: i32, k: usize) -> Vec<Vec<(i32, i32)>> {
     out
 }
 
+/// The least drawing of a tiling under the symmetries of its box.
+fn canon(w: i32, h: i32, s: &[(i32, i32)], movers: &[(i32, i32)]) -> Vec<u8> {
+    (0..if w == h { 8 } else { 4 }).map(|t| {
+        let f = |x: i32, y: i32| { let x = if t & 1 == 1 { w - 1 - x } else { x }; let y = if t & 2 == 2 { h - 1 - y } else { y }; if t & 4 == 4 { (y, x) } else { (x, y) } };
+        let mut g = vec![0u8; (w * h) as usize];
+        for &(a, b) in s { let (p, q) = (f(a, b), f(a + 1, b + 1)); g[(p.1.min(q.1) * w + p.0.min(q.0)) as usize] = 1; }
+        for &(x, y) in movers { let (x, y) = f(x, y); g[(y * w + x) as usize] = 2; }
+        g
+    }).min().unwrap()
+}
+
+fn geo_of(w: i32, h: i32, s: &[(i32, i32)], movers: &[(i32, i32)]) -> Geo {
+    let mut cell = vec![Cell::Inert; (w * h) as usize];
+    for (i, &(a, b)) in s.iter().enumerate() { for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] { cell[((b + dy) * w + a + dx) as usize] = Cell::Smelter(i as u8); } }
+    for (i, p) in movers.iter().enumerate() { cell[(p.1 * w + p.0) as usize] = Cell::Mover(i as u8); }
+    let inert = (0..w * h).filter(|&c| cell[c as usize] == Cell::Inert).map(|c| (c % w, c / w)).collect();
+    let side: Vec<[Option<Cell>; 4]> = movers.iter().map(|&(x, y)| std::array::from_fn(|d| {
+        let (u, v) = (x + D4[d].0, y + D4[d].1);
+        (0 <= u && u < w && 0 <= v && v < h).then(|| cell[(v * w + u) as usize])
+    })).collect();
+    // per smelter: (mover, side of the mover on which the smelter is)
+    let touch = (0..s.len()).map(|i| (0..movers.len()).flat_map(|j| (0..4).filter(|&d| side[j][d] == Some(Cell::Smelter(i as u8))).map(|d| (j as u8, d as u8)).collect::<Vec<_>>()).collect()).collect();
+    Geo { canon: canon(w, h, s, movers), smelters: s.to_vec(), movers: movers.to_vec(), inert, side, touch }
+}
+
 fn geos(w: i32, h: i32, k: usize) -> Vec<Geo> {
     let mut seen = std::collections::HashSet::new();
     let mut out = vec![];
@@ -62,31 +87,12 @@ fn geos(w: i32, h: i32, k: usize) -> Vec<Geo> {
         for m in 0u32..1 << free.len() {
             // m: the movers. At least coal inlet, sand inlet, outlet; at least one node.
             if m.count_ones() < 3 || m.count_ones() as usize == free.len() { continue; }
-            // canonical under the symmetries of the box
-            let mut best: Option<Vec<u8>> = None;
-            let mut own = vec![];
-            for t in 0..if w == h { 8 } else { 4 } {
-                let f = |x: i32, y: i32| { let (x, y) = if t & 1 == 1 { (w - 1 - x, y) } else { (x, y) }; let (x, y) = if t & 2 == 2 { (x, h - 1 - y) } else { (x, y) }; if t & 4 == 4 { (y, x) } else { (x, y) } };
-                let mut g = vec![0u8; (w * h) as usize];
-                for &(a, b) in &s { let p = [f(a, b), f(a + 1, b + 1)]; let (a, b) = (p[0].0.min(p[1].0), p[0].1.min(p[1].1)); g[(b * w + a) as usize] = 1; }
-                for (i, &(x, y)) in free.iter().enumerate() { let (x, y) = f(x, y); g[(y * w + x) as usize] = 2 + (m >> i & 1) as u8; }
-                if t == 0 { own = g.clone(); }
-                if best.as_ref().map_or(true, |b| g < *b) { best = Some(g); }
-            }
-            let _ = own;
-            if !seen.insert(best.unwrap()) { continue; }
-            let mut cell = vec![Cell::Inert; (w * h) as usize];
-            for (i, &(a, b)) in s.iter().enumerate() { for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] { cell[((b + dy) * w + a + dx) as usize] = Cell::Smelter(i as u8); } }
-            let (mut movers, mut inert) = (vec![], vec![]);
-            for (i, &p) in free.iter().enumerate() { if m >> i & 1 == 1 { cell[(p.1 * w + p.0) as usize] = Cell::Mover(movers.len() as u8); movers.push(p); } else { inert.push(p); } }
-            let side: Vec<[Option<Cell>; 4]> = movers.iter().map(|&(x, y)| std::array::from_fn(|d| {
-                let (u, v) = (x + D4[d].0, y + D4[d].1);
-                (0 <= u && u < w && 0 <= v && v < h).then(|| cell[(v * w + u) as usize])
-            })).collect();
-            // per smelter: (mover, side of the mover on which the smelter is)
-            let touch: Vec<Vec<(u8, u8)>> = (0..s.len()).map(|i| (0..movers.len()).flat_map(|j| (0..4).filter(|&d| side[j][d] == Some(Cell::Smelter(i as u8))).map(|d| (j as u8, d as u8)).collect::<Vec<_>>()).collect()).collect();
-            if touch.iter().any(|t| t.is_empty()) { continue; }
-            out.push(Geo { smelters: s.clone(), movers, inert, side, touch });
+            if !seen.insert(canon(w, h, &s, &free.iter().enumerate().filter(|(i, _)| m >> i & 1 == 1).map(|(_, &p)| p).collect::<Vec<_>>())) { continue; }
+            let mut mv = vec![];
+            for (i, &p) in free.iter().enumerate() { if m >> i & 1 == 1 { mv.push(p); } }
+            let g = geo_of(w, h, &s, &mv);
+            if g.touch.iter().any(|t| t.is_empty()) { continue; }
+            out.push(g);
         }
     }
     out
@@ -124,7 +130,7 @@ impl<'a> Flood<'a> {
     fn give(&mut self, j: u8, d: u8, n: u8) {
         let belt = matches!(self.t[j as usize], Belt(0..=2, _) | Wild);
         match self.g.side[j as usize][d as usize] {
-            None => if !self.ports.contains(&(j, d)) { self.exits |= 1 << (j * 4 + d); },
+            None => if !self.ports.contains(&(j, d)) && !self.pumps(j) && !self.supplied(j) { self.exits |= 1 << (j * 4 + d); },
             Some(Cell::Smelter(s)) => if self.item != SILICON { self.smelter(s); },
             Some(Cell::Mover(m)) => self.enter(m, d, n, belt),
             Some(Cell::Inert) => {}
@@ -162,6 +168,20 @@ impl<'a> Flood<'a> {
                 Unloader(_) => for e in 0..4 { self.give(j, e, 0); },
             }
         }
+    }
+    /// j is an unloader that can't move silicon, or an unset one beside a smelter: into an outlet it
+    /// would pump the smelter's coal and sand too, since the belt outside keeps taking.
+    fn pumps(&self, j: u8) -> bool {
+        match self.t[j as usize] { Unloader(0 | 1) => true, Unloader(3) => self.g.side[j as usize].iter().any(|c| matches!(c, Some(Cell::Smelter(_)))), _ => false }
+    }
+    /// j is a bridge or phase end, and the block an inlet feeds is j or a chain of links to j: coal or
+    /// sand surely comes to j. It hands it to every side but the link's, so also into an outlet there.
+    fn supplied(&self, j: u8) -> bool {
+        matches!(self.t[j as usize], Span(_, 99)) && self.ports.iter().any(|p| {
+            let mut m = p.0;
+            for _ in 0..self.t.len() { match self.t[m as usize] { Span(_, 99) => return m == j, Span(_, to) => m = to, _ => return false } }
+            false
+        })
     }
     fn inline(&self, a: u8, b: u8, r: i32) -> bool {
         let (p, q) = (self.g.movers[a as usize], self.g.movers[b as usize]);
@@ -266,7 +286,8 @@ fn design(g: &Geo, t: &[T], ports: [(u8, u8); 2], exits: u64, order: &[usize]) -
 /// The print with supply and sinks: a titanium conveyor outside pushes into each inlet; an
 /// unlinked bridge or phase end, and any inlet above 11/s, is fed by a bridge or phase
 /// conveyor two tiles out, with its own power; a titanium conveyor takes from each outlet.
-fn site(p: &Print, rate: [f64; 2]) -> Site {
+/// ideal: the grid also powers every smelter and phase conveyor directly, wherever the nodes are.
+fn site(p: &Print, rate: [f64; 2], ideal: bool) -> Site {
     let mut s = Site { places: p.tiles.clone(), ..Site::default() };
     let at = |x: i32, y: i32, d: usize, n: i32| (x + D4[d].0 * n, y + D4[d].1 * n);
     let mut backs = vec![];
@@ -291,6 +312,7 @@ fn site(p: &Print, rate: [f64; 2]) -> Site {
     for o in &p.outlets { let q = at(o.x, o.y, o.side, 2); s.places.push(Place::new(Block::Void, q.0, q.1, o.side)); }
     let n = p.tiles.iter().position(|t| t.block == Block::Node).unwrap();
     s.grid.insert(0, n);
+    if ideal { for (i, t) in p.tiles.iter().enumerate() { if t.block.uses_power() { s.grid.push(i); } } }
     s
 }
 
@@ -322,14 +344,38 @@ fn runs(s: &Site, k: usize, nb: Neighbors, warm: u64, len: u64) -> Result<(), &'
 
 fn text(t: &[T]) -> String { t.iter().map(|x| format!("{x:?}")).collect::<Vec<_>>().join(" ").replace(", ", ",") }
 
+/// check: reads prints in the text form of check.py and says whether the static filter keeps them.
+fn check(path: &str) {
+    for l in std::fs::read_to_string(path).unwrap().lines() {
+        let f: Vec<&str> = l.split('|').collect();
+        let n = |s: &str| -> Vec<i32> { s.split_whitespace().map(|x| x.parse().unwrap()).collect() };
+        let (box_, sm, ports) = (n(f[1]), n(f[2]), n(f[4]));
+        let sm: Vec<(i32, i32)> = sm.chunks(2).map(|c| (c[0], c[1])).collect();
+        let (mut at, mut ty) = (vec![], vec![]);
+        for m in f[3].split(';') { let v: Vec<&str> = m.split_whitespace().collect(); let u = |i: usize| -> u8 { v[i].parse().unwrap() };
+            at.push((u(0) as i32, u(1) as i32));
+            ty.push(match v[2] { "belt" => Belt(u(3), u(4)), "junction" => Junction, "span" => Span(u(3), u(4)), "sorter" => Sorter(u(3), u(4) == 1), "router" => Router, "gate" => Gate(u(3) == 1), "unloader" => Unloader(u(3)), x => panic!("{x}") });
+        }
+        // the geometry may come out mirrored or turned: build it directly from the print
+        let g = geo_of(box_[0], box_[1], &sm, &at);
+        let big = [1.5 * sm.len() as f64 > 11.0, 3.0 * sm.len() as f64 > 11.0];
+        let ports = [(ports[0] as u8, ports[1] as u8), (ports[2] as u8, ports[3] as u8)];
+        let listed = geos(box_[0], box_[1], sm.len()).iter().any(|h| h.canon == g.canon);
+        println!("{}: listed {} ports ok {} static {:?} types listed {}", f[0], listed, (0..2).all(|i| port_ok(ty[ports[i].0 as usize], ports[i].1, big[i])),
+            feasible(&g, &ty, ports).map(|e| (0..64u32).filter(|&b| e >> b & 1 == 1).map(|b| (b / 4, b % 4)).collect::<Vec<_>>()), (0..ty.len()).all(|j| types(&g, j).contains(&ty[j])));
+    }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
+    if a[0] == "check" { return check(&a[1]); }
     let (k, w, h): (usize, i32, i32) = (a[0].parse().unwrap(), a[1].parse().unwrap(), a[2].parse().unwrap());
     let threads: usize = a.get(3).map_or(4, |x| x.parse().unwrap());
     let (part, parts) = a.get(4).map_or((0, 1), |x| { let (p, q) = x.split_once('/').unwrap(); (p.parse::<usize>().unwrap(), q.parse::<usize>().unwrap()) });
     let limit: u64 = a.get(5).map_or(u64::MAX, |x| x.parse().unwrap());
     let out = a.get(6).cloned();
-    let all = std::env::var("ALL").is_ok();
+    let shuffles: Option<usize> = std::env::var("SHUFFLES").ok().map(|x| x.parse().unwrap());
+    let all = std::env::var("ALL").is_ok() || shuffles.is_some();
     let list = std::env::var("LIST").is_ok();
     let start = std::time::Instant::now();
     let gs = geos(w, h, k);
@@ -340,7 +386,7 @@ fn main() {
         for &c in &ports { for &s in &ports { if c.0 != s.0 { let t = vec![Wild; g.movers.len()]; if feasible(g, &t, [c, s]).is_some() { jobs.push((i, [c, s])); } } } }
     }
     let (n, total) = (AtomicUsize::new(0), jobs.len());
-    let (stat, simmed, good, cut) = (AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicBool::new(false));
+    let (stat, simmed, good, nopower, cut) = (AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicBool::new(false));
     let why = Mutex::new(std::collections::BTreeMap::<&'static str, u64>::new());
     let shown = Mutex::new(0);
     std::thread::scope(|sc| { for _ in 0..threads { sc.spawn(|| loop {
@@ -370,7 +416,11 @@ fn main() {
         let base: Vec<usize> = (0..=ns + nm).collect();
         let mut orders = vec![base.clone(), base.iter().rev().copied().collect::<Vec<_>>()];
         orders.push([(ns..=ns + nm).collect::<Vec<_>>(), (0..ns).collect()].concat());
-        if all {
+        if let Some(n) = shuffles {
+            // random placement orders
+            let mut r = 88172645463325252u64;
+            orders = (0..n).map(|_| { let mut v = base.clone(); for i in (1..v.len()).rev() { r ^= r << 13; r ^= r >> 7; r ^= r << 17; v.swap(i, (r % (i as u64 + 1)) as usize); } v }).collect();
+        } else if all {
             // every placement order (the node does not update, so it stays last)
             orders = vec![vec![]];
             for i in 0..ns + nm { orders = orders.iter().flat_map(|o: &Vec<usize>| (0..=o.len()).map(move |j| { let mut v = o.clone(); v.insert(j, i); v })).collect(); }
@@ -389,13 +439,15 @@ fn main() {
                     let need = [1.5 * k as f64, 3.0 * k as f64];
                     let r = (|| {
                         // both flooded, exact, one flooded; then more neighbor orders
-                        for (i, r) in [[0.0, 0.0], need, [0.0, need[1]], [need[0], 0.0]].into_iter().enumerate() { runs(&site(&p, r), k, Neighbors::Placed, 1500, 2000).or_else(|x| if all && x != "leak" && x != "power" { runs(&site(&p, r), k, Neighbors::Placed, 40000, 4000) } else { Err(x) }).map_err(|x| ["flood ", "exact ", "coal+ ", "sand+ "][i].to_string() + x)?; }
-                        for sd in 0..12u64 { for r in [[0.0, 0.0], need, [0.0, need[1]], [need[0], 0.0]] { runs(&site(&p, r), k, if sd == 0 { Neighbors::Reversed } else { Neighbors::Shuffled(sd) }, 3000, 6000).map_err(|x| "orders ".to_string() + x)?; } }
+                        for (i, r) in [[0.0, 0.0], need, [0.0, need[1]], [need[0], 0.0]].into_iter().enumerate() { runs(&site(&p, r, true), k, Neighbors::Placed, 1500, 2000).or_else(|x| if all && x != "leak" && x != "power" { runs(&site(&p, r, true), k, Neighbors::Placed, 40000, 4000) } else { Err(x) }).map_err(|x| ["flood ", "exact ", "coal+ ", "sand+ "][i].to_string() + x)?; }
+                        for sd in 0..12u64 { for r in [[0.0, 0.0], need, [0.0, need[1]], [need[0], 0.0]] { runs(&site(&p, r, true), k, if sd == 0 { Neighbors::Reversed } else { Neighbors::Shuffled(sd) }, 3000, 6000).map_err(|x| "orders ".to_string() + x)?; } }
                         Ok::<(), String>(())
                     })();
                     match r { Ok(()) => { hit = Some(p); break; } Err(x) => *tally.entry(Box::leak(x.into_boxed_str())).or_default() += 1 }
                 }
                 if let Some(mut p) = hit {
+                    // the print's own node, with its links
+                    if runs(&site(&p, [0.0, 0.0], false), k, Neighbors::Placed, 1500, 2000).is_err() { nopower.fetch_add(1, Ordering::Relaxed); }
                     let id = good.fetch_add(1, Ordering::Relaxed);
                     let mut s = shown.lock().unwrap();
                     *s += 1;
@@ -409,6 +461,6 @@ fn main() {
         let mut wm = why.lock().unwrap();
         for (a, b) in tally { *wm.entry(a).or_default() += b; }
     }); } });
-    println!("k={k} {w}x{h} area {} extra {}: {} geometries, {} port choices, {} static solutions, {} runs, {} work, {} in {:.0}s; fails {:?}", w * h, w * h - 4 * k as i32, gs.len(), total,
-        stat.load(Ordering::Relaxed), simmed.load(Ordering::Relaxed), good.load(Ordering::Relaxed), if cut.load(Ordering::Relaxed) { "STOPPED EARLY" } else { "complete" }, start.elapsed().as_secs_f64(), why.lock().unwrap());
+    println!("k={k} {w}x{h} area {} extra {}: {} geometries, {} port choices, {} static solutions, {} runs, {} work ({} of them not with one node), {} in {:.0}s; fails {:?}", w * h, w * h - 4 * k as i32, gs.len(), total,
+        stat.load(Ordering::Relaxed), simmed.load(Ordering::Relaxed), good.load(Ordering::Relaxed), nopower.load(Ordering::Relaxed), if cut.load(Ordering::Relaxed) { "STOPPED EARLY" } else { "complete" }, start.elapsed().as_secs_f64(), why.lock().unwrap());
 }
