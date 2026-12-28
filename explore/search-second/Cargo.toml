@@ -1,0 +1,17 @@
+[package]
+name = "search-second"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Second, separately written exclusion of small prints: SAT with flow cuts, then sim2"
+
+[dependencies]
+sim2 = { path = "../sim2" }
+cadical-sys = "0.8.0"
+dratify = "0.1.11"
+
+[profile.release]
+opt-level = 3
+debug = 1
+
+[workspace]
