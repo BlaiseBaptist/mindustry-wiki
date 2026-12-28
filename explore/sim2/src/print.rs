@@ -175,7 +175,7 @@ impl Print {
                 site.places.push(p);
                 site.places.len() - 1
             };
-            if tile.block == Block::Phase && (options.via == Via::Belt || i.rate * options.supply > 11.0) {
+            if tile.block == Block::Phase && (options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
                 // An outside phase conveyor two tiles away, with power of its own.
                 end = step(end, i.from, 2);
                 let mut p = Place::new(Block::Phase, end.0, end.1, back);
@@ -189,7 +189,15 @@ impl Print {
                     entry = push(&mut site, Place::new(block, end.0, end.1, back));
                 }
                 if options.via == Via::Belt {
+                    // Two more, as far as there is room for them and the feed behind.
+                    let free = |site: &Site, (x, y): (i32, i32)| !site.places.iter().any(|q| {
+                        let s = q.block.size();
+                        (q.x..q.x + s).contains(&x) && (q.y..q.y + s).contains(&y)
+                    });
                     for _ in 0..2 {
+                        if !free(&site, step(end, i.from, 1)) || !free(&site, step(end, i.from, 2)) {
+                            break;
+                        }
                         end = step(end, i.from, 1);
                         entry = push(&mut site, Place::new(Block::Titanium, end.0, end.1, back));
                     }
@@ -309,7 +317,7 @@ impl Print {
         let outlets: Vec<f64> = w.voids().iter().zip(&voids).map(|(a, b)| (a[2] - b[2]) as f64 / window).collect();
         let rate: f64 = outlets.iter().sum();
         let inlets: Vec<_> = (0..fed.len())
-            .map(|i| (site.feeds[i].item, site.feeds[i].rate * options.supply, (w.fed()[i] - fed[i]) as f64 / window))
+            .map(|i| (site.feeds[i].item, options.rate(site.feeds[i].item, site.feeds[i].rate), (w.fed()[i] - fed[i]) as f64 / window))
             .collect();
         let smelters = w.crafts().iter().zip(&crafts).map(|(a, b)| (a - b) as f64 / window).collect();
         for (i, on) in w.powered().iter().enumerate() {
@@ -339,6 +347,11 @@ impl Print {
     pub fn forever(&self, options: &Options, limit: u64) -> Result<Forever, String> {
         let options = Options { timing: Timing::Nominal, feed: FeedCount::Exact, ..options.clone() };
         cycle(self.world(&options)?, limit)
+    }
+
+    /// Titanium conveyors for the plain ones outside.
+    pub fn fast_outlets(&mut self) {
+        self.outside.iter_mut().filter(|t| t.block == Block::Conveyor).for_each(|t| t.block = Block::Titanium);
     }
 
     /// The same print placed in another order, which changes the update order.

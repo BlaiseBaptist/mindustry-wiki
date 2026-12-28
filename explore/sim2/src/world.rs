@@ -92,6 +92,9 @@ struct Oven {
     dumped: i64,
     crafts: u64,
     idle: u64,
+    /// Progress when this craft began, and the steps since.
+    root: f32,
+    adds: u32,
 }
 
 #[derive(Clone, Debug)]
@@ -144,6 +147,10 @@ struct Partner {
 struct Lifter {
     item: Option<u8>,
     timer: u32,
+    /// Since `probe`: the least the timer was short of acting, the least it was over, and whether it was cut.
+    short: u32,
+    over: u32,
+    cut: bool,
     last: u8,
     partners: Vec<Partner>,
 }
@@ -200,6 +207,31 @@ struct Bolt {
     items: [u32; ITEMS],
 }
 
+/// Another neighbor order or counter start of one building, followed as long as it decides everything
+/// as the real one does.
+#[derive(Clone, Debug)]
+pub(crate) struct Alt {
+    pub way: usize,
+    pub order: Vec<usize>,
+    /// Whose turn it is: `cdump`, or a router's turn by item.
+    turns: [usize; ITEMS],
+    /// Of an unloader.
+    partners: Vec<Partner>,
+}
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Shadow {
+    pub alts: Vec<Alt>,
+    /// Those that reached the same state as the real one.
+    pub same: Vec<usize>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Write {
+    State,
+    Key,
+    Shape,
+}
+
 #[derive(Clone, Debug)]
 struct Source {
     entry: usize,
@@ -241,6 +273,11 @@ pub struct World {
     /// Items each void took, by item.
     voids: Vec<[u64; ITEMS]>,
     sources: Vec<Source>,
+    /// Smelters whose craft took other than 40 steps in this tick.
+    slips: Vec<usize>,
+    exact_clock: bool,
+    /// By building; empty if none are followed.
+    shadows: Vec<Option<Box<Shadow>>>,
     order: Vec<usize>,
     cursor: isize,
     power_on: bool,
@@ -412,6 +449,9 @@ impl World {
             leaving: vec![],
             voids: vec![],
             sources: vec![],
+            slips: vec![],
+            shadows: vec![],
+            exact_clock: options.exact_clock,
             order: (0..n).filter(|&i| places[i].block.updates()).collect(),
             cursor: -1,
             power_on: options.power_first,
@@ -444,7 +484,7 @@ impl World {
                     w.belts.len() - 1
                 }
                 Block::Smelter => {
-                    w.ovens.push(Oven { items: [0; ITEMS], progress: 0.0, cdump: 0, dumped: 0, crafts: 0, idle: 0 });
+                    w.ovens.push(Oven { items: [0; ITEMS], progress: 0.0, cdump: 0, dumped: 0, crafts: 0, idle: 0, root: 0.0, adds: 0 });
                     w.ovens.len() - 1
                 }
                 Block::Router | Block::Distributor => {
@@ -505,7 +545,7 @@ impl World {
                         .iter()
                         .map(|&who| Partner { who, used: 0, load: 0.0, gives: false, takes: false })
                         .collect();
-                    w.lifters.push(Lifter { item: p.item, timer: 0, last: SILICON, partners });
+                    w.lifters.push(Lifter { item: p.item, timer: 0, short: u32::MAX, over: u32::MAX, cut: false, last: SILICON, partners });
                     w.lifters.len() - 1
                 }
                 Block::Plastanium => {
@@ -566,7 +606,7 @@ impl World {
             w.info.push(Info { block: p.block, rot: p.rot, slot, near: sides, powered: on[i] });
         }
         for f in &site.feeds {
-            let rate = f.rate * options.supply;
+            let rate = options.rate(f.item, f.rate);
             w.sources.push(Source {
                 entry: f.entry,
                 back: f.back,
@@ -803,6 +843,9 @@ impl World {
     /// `can` is `canDump` by side of a 1x1 building.
     fn dump(&mut self, me: usize, cdump: usize, items: &[u32; ITEMS], only: u8, can: [bool; 4]) -> (usize, u8) {
         let n = self.near[me].len();
+        if !self.shadows.is_empty() && self.shadows[me].is_some() {
+            self.follow_dump(me, cdump, items, only, can);
+        }
         let mut next = cdump;
         for i in 0..n {
             let to = self.near[me][(i + cdump) % n];
@@ -817,12 +860,53 @@ impl World {
         (next, NO_ITEM)
     }
 
+    /// What a building would hand to `to`, in `dump`.
+    fn offer(&self, me: usize, to: usize, items: &[u32; ITEMS], only: u8, can: [bool; 4]) -> bool {
+        (can == [true; 4] || can[self.side(me, to)])
+            && (0..ITEMS as u8).any(|i| (only == NO_ITEM || only == i) && items[i as usize] > 0 && self.accepts(to, me, i))
+    }
+    fn follow_dump(&mut self, me: usize, cdump: usize, items: &[u32; ITEMS], only: u8, can: [bool; 4]) {
+        let mut s = self.shadows[me].take().unwrap();
+        let near = &self.near[me];
+        let n = near.len();
+        let takers: Vec<usize> = near.iter().copied().filter(|&to| self.offer(me, to, items, only, can)).collect();
+        if !takers.is_empty() {
+            let first = |order: &[usize], from: usize| (0..n).map(|i| (i + from) % n).find(|&i| takers.contains(&order[i])).unwrap();
+            let real = near[first(near, cdump)];
+            s.alts.retain_mut(|a| {
+                let i = first(&a.order, a.turns[0]);
+                a.turns[0] = (i + 1) % n;
+                a.order[i] == real
+            });
+        }
+        self.shadows[me] = Some(s);
+    }
+
+    /// Follows other orders: the building, and for each way its order and counters.
+    pub(crate) fn follow(&mut self, me: usize, ways: Vec<(usize, Vec<usize>, Option<Vec<u32>>)>) {
+        self.shadows.resize(self.info.len(), None);
+        let alts = ways.into_iter().map(|(way, order, used)| Alt {
+            way,
+            partners: used.map_or(vec![], |u| {
+                order.iter().zip(u).map(|(&who, used)| Partner { who, used, load: 0.0, gives: false, takes: false }).collect()
+            }),
+            order,
+            turns: [0; ITEMS],
+        });
+        self.shadows[me] = Some(Box::new(Shadow { alts: alts.collect(), same: vec![] }));
+    }
+    /// The ways of a building that went the same way as the real one so far.
+    pub(crate) fn followed(&self, me: usize) -> Vec<usize> {
+        self.shadows[me].as_ref().map_or(vec![], |s| s.alts.iter().map(|a| a.way).chain(s.same.iter().copied()).collect())
+    }
+
     pub fn tick(&mut self) {
         self.now += 1;
         self.clock = self.base + self.now;
-        if self.clock >= 1 << 24 && self.timing == Timing::Float {
+        if self.clock >= 1 << 24 && self.timing == Timing::Float && !self.exact_clock {
             self.clock = self.clock as f64 as f32 as i64;
         }
+        self.slips.clear();
         if !self.leaving.is_empty() {
             self.leave();
         }
@@ -926,6 +1010,7 @@ impl World {
         let whole = if self.timing == Timing::Float { 1.0 } else { 40.0 };
         if runs {
             o.progress += if self.timing == Timing::Float { 1f32 / 40f32 } else { 1.0 };
+            o.adds += 1;
         } else {
             o.idle += 1;
             if self.now > SETTLED && self.pauses.len() < 20 {
@@ -945,6 +1030,10 @@ impl World {
                 o.items[SILICON as usize] += 1;
             }
             o.progress %= whole;
+            if o.adds != 40 {
+                self.slips.push(s);
+            }
+            (o.root, o.adds) = (o.progress, 0);
         }
         // dumpOutputs
         if self.clock - self.ovens[s].dumped >= 5 {
@@ -970,6 +1059,24 @@ impl World {
         let (item, from, age, start) = (h.item, h.from, h.age, h.cycles[h.item as usize]);
         let n = self.near[me].len();
         let gate = from != NO && self.info[from].block == Block::Overflow;
+        if !self.shadows.is_empty() && self.shadows[me].is_some() {
+            let mut s = self.shadows[me].take().unwrap();
+            let near = &self.near[me];
+            let takers: Vec<usize> = near.iter().copied().filter(|&to| !(to == from && gate) && self.accepts(to, me, item)).collect();
+            if !takers.is_empty() {
+                let first = |order: &[usize], from: usize| (0..n).map(|i| (i + from) % n).find(|&i| takers.contains(&order[i])).unwrap();
+                let real = near[first(near, start)];
+                let slow = matches!(self.info[real].block, Block::Router | Block::Distributor) || self.info[real].block.instant();
+                s.alts.retain_mut(|a| {
+                    let i = first(&a.order, a.turns[item as usize]);
+                    if age >= 8 || !slow {
+                        a.turns[item as usize] = (i + 1) % n;
+                    }
+                    a.order[i] == real
+                });
+            }
+            self.shadows[me] = Some(s);
+        }
         for i in 0..n {
             let to = self.near[me][(i + start) % n];
             if to == from && gate || !self.accepts(to, me, item) {
@@ -1090,15 +1197,42 @@ impl World {
         }
     }
 
+    /// Sorts an unloader's partners for `item`, and says which gets it from which, if it moves.
+    fn choose(&self, partners: &mut [Partner], item: u8) -> Option<(usize, usize)> {
+        for p in partners.iter_mut() {
+            p.load = self.load(p.who, item);
+            p.used = (p.used + 1) % MAX;
+        }
+        // Lowest first: takers that can't give, then by load, then the longest unused.
+        partners.sort_by(|a, b| {
+            (a.gives && !a.takes)
+                .cmp(&(b.gives && !b.takes))
+                .then((a.gives || !a.takes).cmp(&(b.gives || !b.takes)))
+                .then(a.load.partial_cmp(&b.load).unwrap())
+                .then(b.used.cmp(&a.used))
+        });
+        let to = partners.iter().position(|p| p.takes)?;
+        let from = partners.iter().rposition(|p| p.gives)?;
+        if partners[from].load == partners[to].load && partners[from].takes {
+            return None;
+        }
+        partners[to].used = 0;
+        partners[from].used = 0;
+        Some((partners[to].who, partners[from].who))
+    }
+
     /// `UnloaderBuild.updateTile`
     fn lifter(&mut self, me: usize, s: usize) {
         if self.lifters[s].partners.len() < 2 {
             return;
         }
         self.lifters[s].timer += self.unit;
-        if self.lifters[s].timer < self.unload {
+        let t = self.lifters[s].timer;
+        if t < self.unload {
+            self.lifters[s].short = self.lifters[s].short.min(self.unload - t);
             return;
         }
+        self.lifters[s].over = self.lifters[s].over.min(t - self.unload);
         // isPossibleItem: one neighbor gives and another takes.
         let possible = |w: &mut World, item: u8| {
             let (mut giver, mut taker, mut distinct) = (false, false, false);
@@ -1123,28 +1257,30 @@ impl World {
         if let Some(item) = item {
             self.lifters[s].last = item;
             let mut partners = std::mem::take(&mut self.lifters[s].partners);
-            for p in &mut partners {
-                p.load = self.load(p.who, item);
-                p.used = (p.used + 1) % MAX;
+            let swap = self.choose(&mut partners, item);
+            if !self.shadows.is_empty() && self.shadows[me].is_some() {
+                let mut shadow = self.shadows[me].take().unwrap();
+                let Shadow { alts, same } = &mut *shadow;
+                alts.retain_mut(|a| {
+                    for p in &mut a.partners {
+                        let q = partners.iter().find(|q| q.who == p.who).unwrap();
+                        (p.takes, p.gives) = (q.takes, q.gives);
+                    }
+                    if self.choose(&mut a.partners, item) != swap {
+                        return false;
+                    }
+                    let equal = a.partners.iter().zip(&partners).all(|(p, q)| (p.who, p.used) == (q.who, q.used));
+                    if equal {
+                        same.push(a.way);
+                    }
+                    !equal
+                });
+                self.shadows[me] = Some(shadow);
             }
-            // Lowest first: takers that can't give, then by load, then the longest unused.
-            partners.sort_by(|a, b| {
-                (a.gives && !a.takes)
-                    .cmp(&(b.gives && !b.takes))
-                    .then((a.gives || !a.takes).cmp(&(b.gives || !b.takes)))
-                    .then(a.load.partial_cmp(&b.load).unwrap())
-                    .then(b.used.cmp(&a.used))
-            });
-            let to = partners.iter().position(|p| p.takes);
-            let from = partners.iter().rposition(|p| p.gives);
-            if let (Some(to), Some(from)) = (to, from) {
-                if partners[from].load != partners[to].load || !partners[from].takes {
-                    self.hand(partners[to].who, me, item);
-                    self.lift(partners[from].who, item);
-                    partners[to].used = 0;
-                    partners[from].used = 0;
-                    moved = true;
-                }
+            if let Some((to, from)) = swap {
+                self.hand(to, me, item);
+                self.lift(from, item);
+                moved = true;
             }
             self.lifters[s].partners = partners;
         }
@@ -1153,6 +1289,7 @@ impl World {
             l.timer -= self.unload;
         } else {
             l.timer = l.timer.min(self.unload);
+            l.cut = true;
         }
     }
 
@@ -1391,23 +1528,53 @@ impl World {
 
     /// The full state as numbers, the same as game/Compare.java writes.
     pub fn state(&self, out: &mut Vec<u32>) {
-        self.write(out, false, None)
+        self.write(out, Write::State, None)
     }
     /// `state`, one list per building in placement order, then the update order and the feeds.
     pub fn state_groups(&self) -> Vec<Vec<u32>> {
         let (mut out, mut ends) = (vec![], vec![]);
-        self.write(&mut out, false, Some(&mut ends));
+        self.write(&mut out, Write::State, Some(&mut ends));
         ends.push(out.len());
         let mut start = 0;
         ends.iter().map(|&e| out[std::mem::replace(&mut start, e)..e].to_vec()).collect()
     }
     /// Equal keys have equal futures: totals are left out, and ages past their use are capped.
     pub fn key(&self, out: &mut Vec<u32>) {
-        self.write(out, true, None)
+        self.write(out, Write::Key, None)
+    }
+    /// `key` without the small change: crafts by their steps, unloader timers to 1/11 tick.
+    pub(crate) fn shape(&self, out: &mut Vec<u32>) {
+        self.write(out, Write::Shape, None)
     }
 
-    fn write(&self, out: &mut Vec<u32>, key: bool, mut ends: Option<&mut Vec<usize>>) {
+    /// Starts to watch how near the unloaders' timers come to acting at another tick.
+    pub(crate) fn probe(&mut self) {
+        for l in &mut self.lifters {
+            (l.short, l.over, l.cut) = (u32::MAX, u32::MAX, false);
+        }
+    }
+    /// Timer, short, over, cut of each unloader.
+    pub(crate) fn timers(&self) -> Vec<(u32, u32, u32, bool)> {
+        self.lifters.iter().map(|l| (l.timer, l.short, l.over, l.cut)).collect()
+    }
+    pub(crate) fn slips(&self) -> &[usize] {
+        &self.slips
+    }
+    pub(crate) fn roots(&self) -> Vec<f32> {
+        self.ovens.iter().map(|o| o.root).collect()
+    }
+    /// The same place in the pattern, with other fractions.
+    pub(crate) fn refit(&mut self, roots: &[f32], timers: &[u32]) {
+        for (o, &r) in self.ovens.iter_mut().zip(roots) {
+            (o.root, o.progress) = (r, r);
+            (0..o.adds).for_each(|_| o.progress += 1f32 / 40f32);
+        }
+        self.lifters.iter_mut().zip(timers).for_each(|(l, &t)| l.timer = t);
+    }
+
+    fn write(&self, out: &mut Vec<u32>, how: Write, mut ends: Option<&mut Vec<usize>>) {
         out.clear();
+        let (key, shape) = (how != Write::State, how == Write::Shape);
         let age = |t: i64, cap: i64| (self.clock - t).min(cap) as u32;
         let id = |i: usize| i as u32; // NO is -1
         for info in &self.info {
@@ -1423,7 +1590,7 @@ impl World {
                 }
                 Block::Smelter => {
                     let o = &self.ovens[s];
-                    out.extend([o.items[0], o.items[1], o.items[2], o.progress.to_bits(), o.cdump as u32, age(o.dumped, 5)]);
+                    out.extend([o.items[0], o.items[1], o.items[2], if shape { o.adds } else { o.progress.to_bits() }, o.cdump as u32, age(o.dumped, 5)]);
                 }
                 Block::Router | Block::Distributor => {
                     let h = &self.hubs[s];
@@ -1455,7 +1622,7 @@ impl World {
                 }
                 Block::Unloader => {
                     let l = &self.lifters[s];
-                    out.push(if key { l.timer } else { (l.timer as f32 / 2097152.0).to_bits() });
+                    out.push(if shape { (l.timer * 11 + (1 << 20)) >> 21 } else if key { l.timer } else { (l.timer as f32 / 2097152.0).to_bits() });
                     if l.item.is_none() {
                         out.push(l.last as u32);
                     }
@@ -1486,6 +1653,21 @@ impl World {
         out.push(self.order.len() as u32);
         out.extend(self.order.iter().map(|&i| id(i)));
         if key {
+            // Where the coarse clock stands between two of its steps.
+            let time = self.base + self.now;
+            if time >= 1 << 24 && self.timing == Timing::Float && !self.exact_clock {
+                let step = 1i64 << (time.ilog2() - 23);
+                out.push((time % (2 * step)) as u32);
+            }
+            for s in self.shadows.iter().flatten() {
+                for a in &s.alts {
+                    out.push(a.way as u32);
+                    out.extend(a.turns[..3].iter().map(|&t| t as u32));
+                    for p in &a.partners {
+                        out.extend([id(p.who), a.partners.iter().filter(|q| q.used < p.used).count() as u32]);
+                    }
+                }
+            }
             for b in self.bolts.iter().chain(&self.leaving) {
                 out.extend([(b.at - self.now) as u32, id(b.from), id(b.to), b.items[0], b.items[1], b.items[2]]);
             }
