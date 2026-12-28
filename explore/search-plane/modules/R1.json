@@ -1,0 +1,22 @@
+{
+  "name": "k1 2x12",
+  "tiles": [
+    {"block":"silicon-smelter","x":0,"y":7,"rot":0},
+    {"block":"phase-conveyor","x":0,"y":2,"rot":0,"to":[0,6]},
+    {"block":"phase-conveyor","x":1,"y":2,"rot":0},
+    {"block":"power-node","x":0,"y":3,"rot":0,"links":[]},
+    {"block":"phase-conveyor","x":1,"y":3,"rot":0,"to":[1,2]},
+    {"block":"power-node","x":0,"y":4,"rot":0,"links":[[0,3]]},
+    {"block":"phase-conveyor","x":1,"y":4,"rot":0,"to":[1,6]},
+    {"block":"power-node","x":1,"y":5,"rot":0,"links":[]},
+    {"block":"phase-conveyor","x":0,"y":6,"rot":0},
+    {"block":"phase-conveyor","x":1,"y":6,"rot":0},
+    {"block":"power-node","x":0,"y":9,"rot":0,"links":[[1,5]]},
+    {"block":"phase-conveyor","x":1,"y":9,"rot":0},
+    {"block":"power-node","x":1,"y":10,"rot":0,"links":[]}
+  ],
+  "inlets": [{"item":"coal","x":1,"y":3,"from":"east","rate":1.5}, {"item":"sand","x":1,"y":4,"from":"east","rate":3}],
+  "outlets": [{"x":1,"y":9,"side":"east"}],
+  "nodes": [[0,3]],
+  "want": 1.5
+}

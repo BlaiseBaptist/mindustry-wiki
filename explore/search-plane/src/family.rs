@@ -63,7 +63,8 @@ impl Pieces {
     fn piece(&self, k: usize, what: What) -> &Piece {
         match what { What::A => self.a.as_ref().unwrap(), What::B => &self.b, What::I => self.inner.as_ref().unwrap(), What::R => self.rest[k % 20].as_ref().unwrap() }
     }
-    pub fn build(&self, k: usize, plan: &Plan) -> Print {
+    /// None: the nodes of two neighbours have no free slot or are too far apart.
+    pub fn build(&self, k: usize, plan: &Plan) -> Option<Print> {
         // An I with its ports inside the print. The one in the third layer of three has them on the edge.
         let buried = |what: What, y: i32, my: bool| what == What::I && if my { y + self.piece(k, what).size.1 < plan.h } else { y > 0 };
         let parts: Vec<Print> = plan.put.iter().map(|&(what, x, y, mx, my)| {
@@ -81,7 +82,7 @@ impl Pieces {
             }
             q
         }).collect();
-        let mut p = join(&format!("k{k}"), &parts);
+        let mut p = try_join(&format!("k{k}"), &parts).ok()?;
         // Its silicon goes to A's outlets.
         for (q, &(what, x, y, mx, my)) in parts.iter().zip(&plan.put) { if buried(what, y, my) {
             let i = self.piece(k, what);
@@ -91,7 +92,7 @@ impl Pieces {
             }
         } }
         order_inlets(&mut p.inlets, k);
-        p
+        Some(p)
     }
     /// Which piece a tile belongs to.
     pub fn owner(&self, k: usize, plan: &Plan, x: i32, y: i32) -> usize {

@@ -1,0 +1,33 @@
+{
+  "name": "k4 3x12",
+  "tiles": [
+    {"block":"silicon-smelter","x":0,"y":3,"rot":0},
+    {"block":"silicon-smelter","x":1,"y":5,"rot":0},
+    {"block":"silicon-smelter","x":0,"y":7,"rot":0},
+    {"block":"silicon-smelter","x":0,"y":10,"rot":0},
+    {"block":"power-node","x":0,"y":0,"rot":0,"links":[[1,5]]},
+    {"block":"phase-conveyor","x":1,"y":0,"rot":0,"to":[1,9]},
+    {"block":"power-node","x":2,"y":0,"rot":0,"links":[]},
+    {"block":"power-node","x":0,"y":1,"rot":0,"links":[[0,0]]},
+    {"block":"phase-conveyor","x":1,"y":1,"rot":0,"to":[2,1]},
+    {"block":"phase-conveyor","x":2,"y":1,"rot":0},
+    {"block":"power-node","x":0,"y":2,"rot":0,"links":[[0,1]]},
+    {"block":"phase-conveyor","x":1,"y":2,"rot":0,"to":[1,1]},
+    {"block":"phase-conveyor","x":2,"y":2,"rot":0,"to":[2,4]},
+    {"block":"power-node","x":2,"y":3,"rot":0,"links":[[0,2],[2,0]]},
+    {"block":"phase-conveyor","x":2,"y":4,"rot":0},
+    {"block":"unloader","x":0,"y":5,"rot":0,"item":"coal"},
+    {"block":"unloader","x":0,"y":6,"rot":0},
+    {"block":"phase-conveyor","x":2,"y":7,"rot":0},
+    {"block":"power-node","x":2,"y":8,"rot":0,"links":[[2,3]]},
+    {"block":"unloader","x":0,"y":9,"rot":0},
+    {"block":"phase-conveyor","x":1,"y":9,"rot":0},
+    {"block":"unloader","x":2,"y":9,"rot":0},
+    {"block":"power-node","x":2,"y":10,"rot":0,"links":[[2,8]]},
+    {"block":"phase-conveyor","x":2,"y":11,"rot":0}
+  ],
+  "inlets": [{"item":"coal","x":1,"y":0,"from":"south","rate":6}, {"item":"sand","x":2,"y":2,"from":"east","rate":12}],
+  "outlets": [{"x":2,"y":1,"side":"east"}, {"x":2,"y":7,"side":"east"}, {"x":2,"y":11,"side":"east"}],
+  "nodes": [[0,0]],
+  "want": 6
+}
