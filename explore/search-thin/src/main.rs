@@ -33,7 +33,7 @@ fn cell(layer: &[Map], at: At, c: &Cfg, threads: usize, least: &[i32], gain: i32
                     let s = State::read(k, c.h);
                     place(&s, at, c, v < floor && v + (gain * ((c.h - at.r) / 2) as i32) >= floor, &mut |mut n, d, _| {
                         let ok = if at.r + 1 == c.h { finish(&mut n, c, at.last) } else { n.tidy() };
-                        if ok && v + gain * d as i32 >= least[n.class(c)] { let k = n.key(); let e = out[shard(&n.group())].entry(k).or_insert(0); *e = (*e).max(v + gain * d as i32); }
+                        if ok && v + gain * d as i32 >= least[n.class(c)] { if at.r + 1 == c.h { n.upright(); } let k = n.key(); let e = out[shard(&n.group())].entry(k).or_insert(0); *e = (*e).max(v + gain * d as i32); }
                     });
                 }
             }
@@ -244,7 +244,7 @@ fn main() {
         let mut wit = None;
         let mut peak = 0;
         let cp = |s: &State, r: usize| caps.iter().map(|x| x.cap[s.class(&x.c)][r]).min().unwrap();
-        let beams: &[usize] = &[300, 3000, usize::MAX];
+        let beams: &[usize] = &[300, 3000, 30000, usize::MAX];
         while let Some(w) = beams.iter().find_map(|&b| solve(&State::start(&c), true, len, best + 1, &cp, &c, threads, &mut peak, show, b)) { best += 1; wit = Some(w); }
         println!("length {len} area {} most smelters {best} cap {:?} states {p1} {peak} {:.1}s {:.1}s", len * h, caps.iter().map(|x| x.cap[0][len]).collect::<Vec<_>>(), t1, t0.elapsed().as_secs_f64());
         if let Some(w) = wit { if show { println!("{}", draw(&w, h)); } }
@@ -285,11 +285,11 @@ fn rate(c: &Cfg, p: i32, q: i32, threads: usize, limit: usize, out: Option<Strin
         if total > limit { println!("gave up"); return; }
     }
     let (h, pf, qf) = (c.h as f64, p as f64, q as f64);
-    println!("HOLDS height {} items {:?} laser {}: {q} k <= {p} L + {w}, area >= {:.4} k - {:.4}; {total} states", c.h, c.items, c.laser, h * qf / pf, h * w as f64 / pf);
+    println!("HOLDS height {} items {:?} laser {}: {q} k <= {p} (L - 1) + {w}, area >= {:.4} k - {:.4}; {total} states", c.h, c.items, c.laser, h * qf / pf, h * (w - p) as f64 / pf);
     if let Some(f) = out {
-        let mut l: Vec<String> = seen.values().flatten().map(|(v, k)| format!("{} {}", v.v, k.iter().map(|b| format!("{b:02x}")).collect::<String>())).collect();
+        let mut l: Vec<String> = seen.values().flatten().map(|(v, k)| format!("{}|{}", v.v, State::read(k, c.h).text())).collect();
         l.sort();
-        std::fs::write(f, format!("thin-certificate h {} p {p} q {q} w {w} range {} laser {} items {:?}\n{}\n", c.h, c.range, c.laser, c.items, l.join("\n"))).unwrap();
+        std::fs::write(f, format!("thin-certificate h {} p {p} q {q} w {w} range {} laser {} items {}\n{}\n", c.h, c.range, c.laser, (0..3).filter(|&i| c.items[i]).map(|i| ["c", "s", "i"][i]).collect::<String>(), l.join("\n"))).unwrap();
     }
 }
 
@@ -337,17 +337,30 @@ fn solve(start: &State, first: bool, len: usize, j: i32, cap: &dyn Fn(&State, us
         layers.push(next);
     }
     if !show { return Some(vec![]); }
-    let mut cols = vec![];
+    let mut cols: Vec<Vec<Step>> = vec![];
+    let mut turned = vec![];
     let mut goal: Option<(Box<[u8]>, i32)> = layers[len].iter().flat_map(|m| m.iter()).next().map(|(k, v)| (k.clone(), *v));
     for l in (0..len).rev() {
         let (gk, gv) = goal.take().unwrap();
         'found: for m in &layers[l] { for (sk, &v) in m {
             if v > gv || v + (c.h as i32) / 2 < gv { continue; }
-            trace(&State::read(sk, c.h), first && l == 0, l + 1 == len, c, &mut |s, d, cells| if goal.is_none() && v + d == gv && s.key() == gk { cols.push(cells.to_vec()); goal = Some((sk.clone(), v)); });
+            trace(&State::read(sk, c.h), first && l == 0, l + 1 == len, c, &mut |s, d, cells| if goal.is_none() && v + d == gv { let mut s = s.clone(); let f = s.upright(); if s.key() != gk { return; } turned.push(f); cols.push(cells.to_vec()); goal = Some((sk.clone(), v)); });
             if goal.is_some() { break 'found; }
         } }
         assert!(goal.is_some());
     }
     cols.reverse();
+    turned.reverse();
+    // a state that was turned over turns over everything after it
+    let mut over = false;
+    for (x, f) in cols.iter_mut().zip(turned) {
+        if over {
+            x.reverse();
+            for s in x.iter_mut() { s.cell = match s.cell { Cell::Start(d) if d % 2 == 1 => Cell::Start(4 - d), Cell::Out(d, a, b, q) if d % 2 == 1 => Cell::Out(4 - d, a, b, q), Cell::OutU(d) if d % 2 == 1 => Cell::OutU(4 - d), Cell::OutE(d) if d % 2 == 1 => Cell::OutE(4 - d), o => o }; }
+            for r in 1..x.len() { if x[r].cell == Cell::Smelter { x.swap(r - 1, r); } }
+        }
+        over ^= f;
+    }
+    if !takes(&cols, c, false) { println!("the walk back went wrong"); }
     Some(cols)
 }

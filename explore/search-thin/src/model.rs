@@ -293,6 +293,19 @@ impl State {
     fn lit(&mut self) { if self.near > REACH && self.dark == 0 { self.dark = 1; } }
 }
 
+impl State {
+    /// Between columns: the state or its reflection (rows upside down), whichever has the smaller key. True: reflected.
+    pub fn upright(&mut self) -> bool {
+        let mut m = self.clone();
+        let h = m.tok.len();
+        m.tok.reverse();
+        for t in m.tok.iter_mut() { t.class = match t.class { Sb => St, St => Sb, c => c }; }
+        for l in m.links.iter_mut() { l.row = h as u8 - 1 - l.row; }
+        m.tidy();
+        if m.key() < self.key() { *self = m; true } else { false }
+    }
+}
+
 /// Where the cell is.
 #[derive(Clone, Copy)]
 pub struct At { pub r: usize, pub first: bool, pub last: bool }
@@ -351,7 +364,7 @@ pub fn place(s: &State, at: At, c: &Cfg, more: bool, f: &mut dyn FnMut(State, u8
     let faces = outside.iter().filter(|x| **x).count();
     let ports = |phase: bool, may: [bool; 2]| -> Vec<(bool, bool)> {
         let mut v = vec![(false, false)];
-        let ok = |i: usize| s.left[i] > 0 && may[i] && (phase || !c.big[i]);
+        let ok = |i: usize| (c.endless || s.left[i] > 0) && may[i] && (phase || !c.big[i]);
         if ok(0) { v.push((true, false)); }
         if ok(1) { v.push((false, true)); }
         // an outside block pushes one item; two links may come from one side
@@ -526,7 +539,6 @@ impl State {
     pub fn group(&self) -> Box<[u8]> {
         let mut g: Vec<u8> = self.tok.iter().chain([&self.up]).map(|t| if matches!(t.class, Sb | St | Su) { t.class as u8 } else { 0 }).collect();
         g.extend([self.left[0], self.left[1], self.nodes, self.exit as u8]);
-        for l in self.links.iter() { g.push(l.row | (l.sends as u8) << 5 | ((l.tag == SKY) as u8) << 6); }
         g.into()
     }
     pub fn view(&self, v: i32) -> View {
@@ -548,17 +560,72 @@ impl State {
     }
 }
 impl View {
-    /// Whatever completes b completes self, with at least as many smelters.
+    /// Whatever completes b completes self, with at least as many smelters; perhaps with nodes for some tiles.
     pub fn beats(&self, b: &View) -> bool {
-        if self.v < b.v || self.near > b.near || self.dark > b.dark && b.dark == 0 || self.dark > b.dark { return false; }
-        for i in 0..3 {
-            for (x, y) in self.give[i].iter().zip(&b.give[i]) { if x >> 31 == 0 && (y & !x) != 0 { return false; } }
-        }
+        if self.v < b.v || self.near > b.near || self.dark > b.dark || self.links.len() > b.links.len() { return false; }
         for (x, y) in self.class.iter().zip(&b.class) { if x != y && *y != X && !(*x == P && matches!(y, N | S)) { return false; } }
-        for (x, y) in self.links.iter().zip(&b.links) { if x.age > y.age || !x.used && y.used || x.tag != y.tag && x.tag != 0 { return false; } }
+        let nt = self.class.len();
         for i in 0..3 {
-            for w in &self.want[i] { if !b.want[i].iter().any(|u| u & !w == 0) { return false; } }
+            if self.want[i].len() > 0 && b.want[i].is_empty() { return false; }
+            for p in 0..nt { let (x, y) = (self.give[i][p], b.give[i][p]); if x >> 31 == 0 && (y >> 31 == 1 || y != 0 && x == 0) { return false; } }
+        }
+        // links that offer nothing may be missing in self
+        let mut map = [GONE; 24];
+        self.pair(b, &mut map, 0, 0)
+    }
+    fn pair(&self, b: &View, map: &mut [u8; 24], n: usize, used: u32) -> bool {
+        let nt = self.class.len();
+        if n == b.links.len() { return self.links.len() == used.count_ones() as usize && self.with(b, map); }
+        let v = &b.links[n];
+        if self.links.len() - used.count_ones() as usize > b.links.len() - n { return false; }
+        let mut last: Option<&Link> = None;
+        for (j, u) in self.links.iter().enumerate() {
+            if used >> j & 1 == 1 || u.row != v.row || u.sends != v.sends || u.age > v.age || (u.tag == SKY) != (v.tag == SKY) || !u.used && v.used || u.tag != 0 && v.tag == 0 { continue; }
+            if last == Some(u) { continue; }
+            last = Some(u);
+            if (0..3).any(|i| { let (x, y) = (self.give[i][nt + j], b.give[i][nt + n]); x >> 31 == 0 && (y >> 31 == 1 || y != 0 && x == 0) }) { continue; }
+            map[n] = j as u8;
+            if self.pair(b, map, n + 1, used | 1 << j) { return true; }
+        }
+        map[n] = GONE;
+        v.tag != SKY && (0..3).all(|i| b.give[i][nt + n] == 0) && self.pair(b, map, n + 1, used)
+    }
+    fn with(&self, b: &View, map: &[u8; 24]) -> bool {
+        // two links of one tile in self must be two links of one tile in b
+        for (n, v) in b.links.iter().enumerate() { if map[n] == GONE { continue; } let u = &self.links[map[n] as usize]; if u.tag == 0 || u.tag == SKY { continue; }
+            for (m, w) in b.links.iter().enumerate() { if m != n && map[m] != GONE && self.links[map[m] as usize].tag == u.tag && w.tag != v.tag { return false; } } }
+        let nt = self.class.len();
+        let tr = |m: u32| -> u32 { if m >> nt == 0 || m >> 31 == 1 { return m; } let mut o = m & ((1 << nt) - 1); let mut k = m >> nt << nt; while k != 0 { let x = map[k.trailing_zeros() as usize - nt]; o |= if x == GONE { 1 << 30 } else { 1 << (nt + x as usize) }; k &= k - 1; } o };
+        for i in 0..3 {
+            for (p, &y) in b.give[i].iter().enumerate() {
+                if y == 0 { continue; }
+                let x = self.give[i][if p < nt { p } else { nt + map[p - nt] as usize }];
+                if x >> 31 == 0 && tr(y) & !x != 0 { return false; }
+            }
+            for w in &self.want[i] { if !b.want[i].iter().any(|&u| tr(u) & !w == 0) { return false; } }
         }
         true
+    }
+}
+const GONE: u8 = 99;
+
+impl State {
+    /// The text form of certificates: sides | links | per item needs, gives, wants | nodes.
+    pub fn text(&self) -> String {
+        let v = self.view(0);
+        let m = |x: &u32| if x >> 31 == 1 { "*".to_string() } else { x.to_string() };
+        let mut o = v.class.iter().take(self.tok.len()).map(|c| match c { X => '.', Sb => 'l', St => 't', S => 'S', U => 'U', P => 'P', _ => 'N' }).collect::<String>();
+        o += "|";
+        for l in self.links.iter() { o += &format!("{} {} {} {} {} ", l.row, l.sends as u8, l.age, l.used as u8, l.tag); }
+        // the port `up` is empty between columns: leave it out
+        let h = self.tok.len();
+        let cut = |x: u32| if x >> 31 == 1 { x } else { x & ((1 << h) - 1) | x >> (h + 1) << h };
+        for i in 0..3 {
+            let need = self.tok.iter().chain([&self.up]).map(|t| t.need).chain(self.links.iter().map(|l| l.t.need)).enumerate().fold(0u32, |a, (p, n)| a | ((n >> i & 1) as u32) << p);
+            let g: Vec<String> = v.give[i].iter().enumerate().filter(|x| x.0 != h).map(|x| m(&cut(*x.1))).collect();
+            let w: Vec<String> = v.want[i].iter().map(|x| m(&cut(*x))).collect();
+            o += &format!("|{}|{}|{}", cut(need), g.join(" "), w.join(" "));
+        }
+        o + &format!("|{} {}", self.near, self.dark)
     }
 }

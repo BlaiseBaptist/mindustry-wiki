@@ -14,7 +14,9 @@ Least length the conditions allow (a floor, not a print):
 | 3 | 3 | 4 | 6 | 8 or more | | | |
 | 4 | 2 | 3 | 5 | 6 | 7 | 8 | 9 or more |
 
-For every k: height 2: area >= 5.3333 k - 6 (5207 states). Height 3: area >= 5.25 k - 2.25. Height 4: area >= 4.6667 k - 6.6667.
+For every k, checked by the separate program explore/search-thin/check (it shares no code): height 2: area >= 16/3 k - 4;
+height 3: area >= 6k; height 4: area >= 14/3 k - 8/3. WITHDRAWN: the every-k bounds of commit 430abcc. That run had
+offered no inlets after the first cut; the checker found it. (5.3333 k at height 2 holds again after the fix, now with - 4.)
 
 All known exclusions agree (k=3: 8x2; k=4: 10x2, 7x3; k=5: 12x2, 13x2; k=6: 14x2 to 16x2, 7x4; k=7: 16x2 to 18x2, 8x4).
 11x2 for k=4 passes here, as expected: it needs timing.
