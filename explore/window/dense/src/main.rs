@@ -1,6 +1,7 @@
 //! Looks for dense prints with one coal inlet (up to 20 smelters) and ceil(k/10) sand inlets, by
 //! simulated annealing with explore/sim2 as the judge.
-//!   dense search W H K SECONDS [SEED] [--from FILE]   prints that run are written to out/
+//!   dense search W H K SECONDS [SEED] [SLOWER]   prints that run are written to out/
+//!   dense grow SECONDS SEED SLOWER FILE...            the same, starting from prints side by side
 //!   dense test FILE...                                every supply, neighbor order and feed style
 //!   dense show FILE...
 use sim2::print::{Inlet, Outlet, Print};
@@ -276,6 +277,44 @@ impl Plan {
         true
     }
 
+    /// Prints side by side, every second one turned by 180 degrees; coal inlets beyond the first of
+    /// every 20 smelters become plain tiles.
+    fn join(prints: &[Print]) -> Plan {
+        let h = prints[0].size().1;
+        let w = prints.iter().map(|p| p.size().0).sum();
+        let mut plan = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize] };
+        let mut left = 0;
+        let k: usize = prints.iter().map(|p| p.smelters()).sum();
+        let mut coals = k.div_ceil(20);
+        for (n, p) in prints.iter().enumerate() {
+            let turn = n % 2 == 1;
+            let wide = p.size().0;
+            let spot = |x: i32, y: i32, s: i32| if turn { (left + wide - x - s, h - y - s) } else { (left + x, y) };
+            for t in &p.tiles {
+                let (x, y) = spot(t.x, t.y, t.block.size());
+                if t.block == Block::Smelter {
+                    plan.put(plan.ovens.len(), x, y);
+                    continue;
+                }
+                let r = |d: usize| if turn { (d + 2) % 4 } else { d };
+                let mut c = Cell { block: t.block, rot: r(t.rot), item: t.item.unwrap_or(NO_ITEM), ..EMPTY };
+                if let Some((u, v)) = t.to {
+                    let (dx, dy) = (u - t.x, v - t.y);
+                    c.rot = r(if dx > 0 { 0 } else if dy > 0 { 1 } else if dx < 0 { 2 } else { 3 });
+                    c.hop = dx.abs() + dy.abs();
+                }
+                if let Some(i) = p.inlets.iter().find(|i| (i.x, i.y) == (t.x, t.y)) {
+                    if i.item == SAND { c.inlet = 1 + SAND } else if coals > 0 { c.inlet = 1 + COAL; coals -= 1; }
+                }
+                c.out = !t.block.is_belt() && p.outlets.iter().any(|o| (o.x, o.y) == (t.x, t.y));
+                let i = plan.at(x, y);
+                plan.cells[i] = c;
+            }
+            left += wide;
+        }
+        plan
+    }
+
     fn print(&self) -> Option<Print> {
         let k = self.ovens.len();
         let mut p = Print { name: format!("{}x{} k={k}", self.w, self.h), want: 1.5 * k as f64, ..Print::default() };
@@ -303,7 +342,7 @@ impl Plan {
                 let from = if c.block.is_belt() && outer.contains(&((c.rot + 2) % 4)) { (c.rot + 2) % 4 } else { *outer.iter().find(|&&d| !(c.block.is_belt() && c.rot == d))? };
                 let item = c.inlet - 1;
                 let need = k as f64 * if item == COAL { 1.5 } else { 3.0 };
-                let sands = if item == SAND { (k as f64 / 10.0).ceil() } else { 1.0 };
+                let sands = (k as f64 / if item == SAND { 10.0 } else { 20.0 }).ceil();
                 p.inlets.push(Inlet { item, x, y, from, rate: need / sands });
             } else if c.block.is_belt() && outer.contains(&c.rot) {
                 p.outlets.push(Outlet { x, y, side: c.rot });
@@ -311,7 +350,7 @@ impl Plan {
                 p.outlets.push(Outlet { x, y, side: outer[0] });
             }
         }
-        if nodes.is_empty() || p.outlets.is_empty() || p.inlets.iter().filter(|i| i.item == COAL).count() != 1 { return None; }
+        if nodes.is_empty() || p.outlets.is_empty() { return None; }
         // power: every node links the nearest users it doesn't touch, and the nodes form a chain
         let users: Vec<(i32, i32, i32)> = p.tiles.iter().filter(|t| t.block == Block::Smelter || t.block == Block::Phase && t.to.is_some()).map(|t| (t.x, t.y, t.block.size())).collect();
         let gap = |n: (i32, i32), u: (i32, i32, i32)| {
@@ -427,7 +466,8 @@ fn draw(p: &Print) -> String {
     g.iter().rev().map(|r| r.iter().map(|s| format!("{s:<4}")).collect::<String>() + "\n").collect()
 }
 
-fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64) {
+fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, start: Option<Plan>) {
+    let start = &start;
     if (((w / 2) * (h / 2)) as usize) < k { return println!("{w}x{h} can't hold {k} smelters"); }
     let stop = Instant::now() + Duration::from_secs(seconds);
     let best = Mutex::new(f64::INFINITY);
@@ -441,13 +481,14 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64) {
                 (0..20).for_each(|_| { rng.next(); });
                 let sands = k.div_ceil(10);
                 while Instant::now() < stop && !found.load(Ordering::Relaxed) {
-                    let mut p = Plan::random(w, h, k, sands, &mut rng);
+                    let mut p = start.clone().unwrap_or_else(|| Plan::random(w, h, k, sands, &mut rng));
+                    let hot = if start.is_some() { 0.12 } else { 0.35 };
                     let mut cost = judge(&p, 1600);
                     let (mut top, mut top_plan) = (cost, p.clone());
-                    let steps = 6000 * k as u64;
+                    let steps = 6000 * k as u64 * slow;
                     for n in 0..steps {
                         if n % 64 == 0 && (Instant::now() > stop || found.load(Ordering::Relaxed)) { break; }
-                        let heat = 0.35 * (0.02f64 / 0.35).powf(n as f64 / steps as f64);
+                        let heat = hot * (0.02f64 / hot).powf(n as f64 / steps as f64);
                         let mut q = p.clone();
                         if !q.change(&mut rng) { continue; }
                         let c = judge(&q, 1600);
@@ -490,7 +531,13 @@ fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let n = |i: usize| a.get(i).and_then(|s| s.parse::<u64>().ok());
     match a.first().map(String::as_str) {
-        Some("search") => search(n(1).unwrap() as i32, n(2).unwrap() as i32, n(3).unwrap() as usize, n(4).unwrap_or(60), n(5).unwrap_or(1)),
+        Some("search") => search(n(1).unwrap() as i32, n(2).unwrap() as i32, n(3).unwrap() as usize, n(4).unwrap_or(60), n(5).unwrap_or(1), n(6).unwrap_or(1), None),
+        Some("grow") => {
+            let ps: Vec<Print> = a[4..].iter().map(|f| Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap()).collect();
+            let p = Plan::join(&ps);
+            println!("start {:.3}\n{}", judge(&p, 1600), p.print().map(|p| draw(&p)).unwrap_or_default());
+            search(p.w, p.h, p.ovens.len(), n(1).unwrap(), n(2).unwrap(), n(3).unwrap(), Some(p));
+        }
         Some("test") => for f in &a[1..] {
             let p = Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap();
             println!("{f}: {:?}", test(&p, 600));

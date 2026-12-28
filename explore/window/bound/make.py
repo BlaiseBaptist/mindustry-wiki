@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the linear program behind the area bound for the new block list, solves it (needs scipy)
 and writes a certificate for check.py. BOUND.md explains every row.
-  python3 make.py > bound.cert        python3 make.py --table 40    (whole-number version, k = 1..40)
+  python3 make.py > bound.cert        python3 make.py --table 40    (least whole numbers for k = 1..40; no certificate)
   --drop NAME[,NAME]                  leave rows out, to see what each one is worth"""
 import re, sys
 from fractions import Fraction as Q
@@ -114,8 +114,11 @@ def main(arg):
     rows, names = program(drop)
     if '--table' in arg:
         for k in range(1, int(arg[arg.index('--table') + 1]) + 1):
-            s = solve(rows, names, k, True); print(k, round(s.fun), 'tiles, not counting box corners' if k == 1 else '')
-        sys.exit()
+            s = solve(rows, names, k, True); a = round(s.fun); assert s.status == 0, s.message
+            fits = lambda w, h: (w // 2) * (h // 2) >= k
+            box = next(n for n in range(a, 9 * k + 9) if any(n % w == 0 and fits(w, n // w) for w in range(2, n + 1)))
+            print(f'k={k}: at least {a} tiles, smallest box that can hold them {box}', flush=True)
+        return
     y, s = certificate(rows, names)
     if '--show' in arg:
         for v, x in zip(names, s.x):
