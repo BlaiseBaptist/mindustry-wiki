@@ -4851,3 +4851,370 @@ def lifter_update(few: Bool, wait: Bool, +parts: +List<B.Part>, +ms: +List<Mark>
     case False{} False{}:
       act_ok(B.choose(set_of(p), last, ps, parts, B.cells_of(w), i), parts, ms, t, i, p, m, w, now, full, last, ps, hw, z, h,
         choose_ok(set_of(p), last, ps, parts, ms, B.cells_of(w), i, main_of(m), h))
+
+# ---- One update of any block ----
+
+def flat_le(+p: B.Part, +m: Mark, +c: B.Cell) -> T.Le(Nat.mul(40n, silicons(m, c)), Nat.add(mass(p, m, c), pay(p, m))):
+  T.lin(T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}}, [], [Nat.mul(40n, silicons(m, c)), when(useful(p, m) && timed(p), progress_of(c)), pay(p, m)], Unit{}, {==})
+
+def update_ok(p: B.Part, +m: Mark, +c: B.Cell, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat, +w: B.Work, +hw: M.Yes(sane(parts, ms, w)),
+  +hc: M.Yes(hold(parts, ms, i, p, m, c)), +sd: M.Yes(sends(parts, ms, i, p, m)),
+  +z: {mass_at(parts, ms, B.cells_of(w), i) == mass(p, m, c) : Nat}) ->
+    Kept(parts, ms, i, p, m, w, Nat.add(mass(p, m, c), pay(p, m)), B.update(Some{p}, c, parts, t, i, w)):
+  match p:
+    case B.Track{+q0, +q1, +q2, +q3, +q4}:
+      match c:
+        case B.Belt{+z0, +z1, +z2}:
+          kept_more(parts, ms, i, B.Track{q0, q1, q2, q3, q4}, m, w, Nat.mul(40n, silicons(m, B.Belt{z0, z1, z2})), Nat.add(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Belt{z0, z1, z2}), pay(B.Track{q0, q1, q2, q3, q4}, m)), B.update(Some{B.Track{q0, q1, q2, q3, q4}}, B.Belt{z0, z1, z2}, parts, t, i, w), flat_le(B.Track{q0, q1, q2, q3, q4}, m, B.Belt{z0, z1, z2}),
+            roll_ok(z0, z2, q0, B.limit(q4, q3, B.cells_of(w)), parts, ms, t, i, q3, q2, B.Track{q0, q1, q2, q3, q4}, m, w, hw, {==}, hc, sd))
+        case B.Smelt{+z0, +z1, +z2, +z3, +z4}:
+          kept_same(parts, ms, i, B.Track{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Smelt{z0, z1, z2, z3, z4}), pay(B.Track{q0, q1, q2, q3, q4}, m)), B.Smelt{z0, z1, z2, z3, z4}, hw, hc, A.le_add_r(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Smelt{z0, z1, z2, z3, z4}), pay(B.Track{q0, q1, q2, q3, q4}, m)))
+        case B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}:
+          kept_same(parts, ms, i, B.Track{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}), pay(B.Track{q0, q1, q2, q3, q4}, m)), B.Held{z0, z1, z2, z3, z4, z5, z6}, hw, hc, A.le_add_r(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}), pay(B.Track{q0, q1, q2, q3, q4}, m)))
+        case B.Lanes{+z0, +z1, +z2, +z3, +z4}:
+          kept_same(parts, ms, i, B.Track{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Lanes{z0, z1, z2, z3, z4}), pay(B.Track{q0, q1, q2, q3, q4}, m)), B.Lanes{z0, z1, z2, z3, z4}, hw, hc, A.le_add_r(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Lanes{z0, z1, z2, z3, z4}), pay(B.Track{q0, q1, q2, q3, q4}, m)))
+        case B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}:
+          kept_same(parts, ms, i, B.Track{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}), pay(B.Track{q0, q1, q2, q3, q4}, m)), B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}, hw, hc, A.le_add_r(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}), pay(B.Track{q0, q1, q2, q3, q4}, m)))
+        case B.Flips{+z0, +z1, +z2, +z3}:
+          kept_same(parts, ms, i, B.Track{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Flips{z0, z1, z2, z3}), pay(B.Track{q0, q1, q2, q3, q4}, m)), B.Flips{z0, z1, z2, z3}, hw, hc, A.le_add_r(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Flips{z0, z1, z2, z3}), pay(B.Track{q0, q1, q2, q3, q4}, m)))
+        case B.Lift{+z0, +z1, +z2}:
+          kept_same(parts, ms, i, B.Track{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Lift{z0, z1, z2}), pay(B.Track{q0, q1, q2, q3, q4}, m)), B.Lift{z0, z1, z2}, hw, hc, A.le_add_r(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Lift{z0, z1, z2}), pay(B.Track{q0, q1, q2, q3, q4}, m)))
+        case B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}:
+          kept_same(parts, ms, i, B.Track{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Tray{z0, z1, z2, z3, z4, z5}), pay(B.Track{q0, q1, q2, q3, q4}, m)), B.Tray{z0, z1, z2, z3, z4, z5}, hw, hc, A.le_add_r(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Tray{z0, z1, z2, z3, z4, z5}), pay(B.Track{q0, q1, q2, q3, q4}, m)))
+        case B.Still{}:
+          kept_same(parts, ms, i, B.Track{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Still{}), pay(B.Track{q0, q1, q2, q3, q4}, m)), B.Still{}, hw, hc, A.le_add_r(mass(B.Track{q0, q1, q2, q3, q4}, m, B.Still{}), pay(B.Track{q0, q1, q2, q3, q4}, m)))
+    case B.Oven{+q0, +q1, +q2, +q3}:
+      match c:
+        case B.Belt{+z0, +z1, +z2}:
+          kept_same(parts, ms, i, B.Oven{q0, q1, q2, q3}, m, w, Nat.add(mass(B.Oven{q0, q1, q2, q3}, m, B.Belt{z0, z1, z2}), pay(B.Oven{q0, q1, q2, q3}, m)), B.Belt{z0, z1, z2}, hw, hc, A.le_add_r(mass(B.Oven{q0, q1, q2, q3}, m, B.Belt{z0, z1, z2}), pay(B.Oven{q0, q1, q2, q3}, m)))
+        case B.Smelt{+z0, +z1, +z2, +z3, +z4}:
+          oven_update(parts, ms, t, i, q0, q1, q2, q3, m, w, z0, z1, z2, z3, z4, hw, hc, sd)
+        case B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}:
+          kept_same(parts, ms, i, B.Oven{q0, q1, q2, q3}, m, w, Nat.add(mass(B.Oven{q0, q1, q2, q3}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}), pay(B.Oven{q0, q1, q2, q3}, m)), B.Held{z0, z1, z2, z3, z4, z5, z6}, hw, hc, A.le_add_r(mass(B.Oven{q0, q1, q2, q3}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}), pay(B.Oven{q0, q1, q2, q3}, m)))
+        case B.Lanes{+z0, +z1, +z2, +z3, +z4}:
+          kept_same(parts, ms, i, B.Oven{q0, q1, q2, q3}, m, w, Nat.add(mass(B.Oven{q0, q1, q2, q3}, m, B.Lanes{z0, z1, z2, z3, z4}), pay(B.Oven{q0, q1, q2, q3}, m)), B.Lanes{z0, z1, z2, z3, z4}, hw, hc, A.le_add_r(mass(B.Oven{q0, q1, q2, q3}, m, B.Lanes{z0, z1, z2, z3, z4}), pay(B.Oven{q0, q1, q2, q3}, m)))
+        case B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}:
+          kept_same(parts, ms, i, B.Oven{q0, q1, q2, q3}, m, w, Nat.add(mass(B.Oven{q0, q1, q2, q3}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}), pay(B.Oven{q0, q1, q2, q3}, m)), B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}, hw, hc, A.le_add_r(mass(B.Oven{q0, q1, q2, q3}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}), pay(B.Oven{q0, q1, q2, q3}, m)))
+        case B.Flips{+z0, +z1, +z2, +z3}:
+          kept_same(parts, ms, i, B.Oven{q0, q1, q2, q3}, m, w, Nat.add(mass(B.Oven{q0, q1, q2, q3}, m, B.Flips{z0, z1, z2, z3}), pay(B.Oven{q0, q1, q2, q3}, m)), B.Flips{z0, z1, z2, z3}, hw, hc, A.le_add_r(mass(B.Oven{q0, q1, q2, q3}, m, B.Flips{z0, z1, z2, z3}), pay(B.Oven{q0, q1, q2, q3}, m)))
+        case B.Lift{+z0, +z1, +z2}:
+          kept_same(parts, ms, i, B.Oven{q0, q1, q2, q3}, m, w, Nat.add(mass(B.Oven{q0, q1, q2, q3}, m, B.Lift{z0, z1, z2}), pay(B.Oven{q0, q1, q2, q3}, m)), B.Lift{z0, z1, z2}, hw, hc, A.le_add_r(mass(B.Oven{q0, q1, q2, q3}, m, B.Lift{z0, z1, z2}), pay(B.Oven{q0, q1, q2, q3}, m)))
+        case B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}:
+          kept_same(parts, ms, i, B.Oven{q0, q1, q2, q3}, m, w, Nat.add(mass(B.Oven{q0, q1, q2, q3}, m, B.Tray{z0, z1, z2, z3, z4, z5}), pay(B.Oven{q0, q1, q2, q3}, m)), B.Tray{z0, z1, z2, z3, z4, z5}, hw, hc, A.le_add_r(mass(B.Oven{q0, q1, q2, q3}, m, B.Tray{z0, z1, z2, z3, z4, z5}), pay(B.Oven{q0, q1, q2, q3}, m)))
+        case B.Still{}:
+          kept_same(parts, ms, i, B.Oven{q0, q1, q2, q3}, m, w, Nat.add(mass(B.Oven{q0, q1, q2, q3}, m, B.Still{}), pay(B.Oven{q0, q1, q2, q3}, m)), B.Still{}, hw, hc, A.le_add_r(mass(B.Oven{q0, q1, q2, q3}, m, B.Still{}), pay(B.Oven{q0, q1, q2, q3}, m)))
+    case B.Hub{+q0}:
+      match c:
+        case B.Belt{+z0, +z1, +z2}:
+          kept_same(parts, ms, i, B.Hub{q0}, m, w, Nat.add(mass(B.Hub{q0}, m, B.Belt{z0, z1, z2}), pay(B.Hub{q0}, m)), B.Belt{z0, z1, z2}, hw, hc, A.le_add_r(mass(B.Hub{q0}, m, B.Belt{z0, z1, z2}), pay(B.Hub{q0}, m)))
+        case B.Smelt{+z0, +z1, +z2, +z3, +z4}:
+          kept_same(parts, ms, i, B.Hub{q0}, m, w, Nat.add(mass(B.Hub{q0}, m, B.Smelt{z0, z1, z2, z3, z4}), pay(B.Hub{q0}, m)), B.Smelt{z0, z1, z2, z3, z4}, hw, hc, A.le_add_r(mass(B.Hub{q0}, m, B.Smelt{z0, z1, z2, z3, z4}), pay(B.Hub{q0}, m)))
+        case B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}:
+          kept_more(parts, ms, i, B.Hub{q0}, m, w, Nat.mul(40n, silicons(m, B.Held{z0, z1, z2, z3, z4, z5, z6})), Nat.add(mass(B.Hub{q0}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}), pay(B.Hub{q0}, m)), B.update(Some{B.Hub{q0}}, B.Held{z0, z1, z2, z3, z4, z5, z6}, parts, t, i, w), flat_le(B.Hub{q0}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}),
+            hub_update(z0, parts, ms, t, i, B.Hub{q0}, m, z1, z2, z3, z4, z5, z6, q0, w, hw, hc, sd))
+        case B.Lanes{+z0, +z1, +z2, +z3, +z4}:
+          kept_same(parts, ms, i, B.Hub{q0}, m, w, Nat.add(mass(B.Hub{q0}, m, B.Lanes{z0, z1, z2, z3, z4}), pay(B.Hub{q0}, m)), B.Lanes{z0, z1, z2, z3, z4}, hw, hc, A.le_add_r(mass(B.Hub{q0}, m, B.Lanes{z0, z1, z2, z3, z4}), pay(B.Hub{q0}, m)))
+        case B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}:
+          kept_same(parts, ms, i, B.Hub{q0}, m, w, Nat.add(mass(B.Hub{q0}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}), pay(B.Hub{q0}, m)), B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}, hw, hc, A.le_add_r(mass(B.Hub{q0}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}), pay(B.Hub{q0}, m)))
+        case B.Flips{+z0, +z1, +z2, +z3}:
+          kept_same(parts, ms, i, B.Hub{q0}, m, w, Nat.add(mass(B.Hub{q0}, m, B.Flips{z0, z1, z2, z3}), pay(B.Hub{q0}, m)), B.Flips{z0, z1, z2, z3}, hw, hc, A.le_add_r(mass(B.Hub{q0}, m, B.Flips{z0, z1, z2, z3}), pay(B.Hub{q0}, m)))
+        case B.Lift{+z0, +z1, +z2}:
+          kept_same(parts, ms, i, B.Hub{q0}, m, w, Nat.add(mass(B.Hub{q0}, m, B.Lift{z0, z1, z2}), pay(B.Hub{q0}, m)), B.Lift{z0, z1, z2}, hw, hc, A.le_add_r(mass(B.Hub{q0}, m, B.Lift{z0, z1, z2}), pay(B.Hub{q0}, m)))
+        case B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}:
+          kept_same(parts, ms, i, B.Hub{q0}, m, w, Nat.add(mass(B.Hub{q0}, m, B.Tray{z0, z1, z2, z3, z4, z5}), pay(B.Hub{q0}, m)), B.Tray{z0, z1, z2, z3, z4, z5}, hw, hc, A.le_add_r(mass(B.Hub{q0}, m, B.Tray{z0, z1, z2, z3, z4, z5}), pay(B.Hub{q0}, m)))
+        case B.Still{}:
+          kept_same(parts, ms, i, B.Hub{q0}, m, w, Nat.add(mass(B.Hub{q0}, m, B.Still{}), pay(B.Hub{q0}, m)), B.Still{}, hw, hc, A.le_add_r(mass(B.Hub{q0}, m, B.Still{}), pay(B.Hub{q0}, m)))
+    case B.Cross{+q0}:
+      match c:
+        case B.Belt{+z0, +z1, +z2}:
+          kept_same(parts, ms, i, B.Cross{q0}, m, w, Nat.add(mass(B.Cross{q0}, m, B.Belt{z0, z1, z2}), pay(B.Cross{q0}, m)), B.Belt{z0, z1, z2}, hw, hc, A.le_add_r(mass(B.Cross{q0}, m, B.Belt{z0, z1, z2}), pay(B.Cross{q0}, m)))
+        case B.Smelt{+z0, +z1, +z2, +z3, +z4}:
+          kept_same(parts, ms, i, B.Cross{q0}, m, w, Nat.add(mass(B.Cross{q0}, m, B.Smelt{z0, z1, z2, z3, z4}), pay(B.Cross{q0}, m)), B.Smelt{z0, z1, z2, z3, z4}, hw, hc, A.le_add_r(mass(B.Cross{q0}, m, B.Smelt{z0, z1, z2, z3, z4}), pay(B.Cross{q0}, m)))
+        case B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}:
+          kept_same(parts, ms, i, B.Cross{q0}, m, w, Nat.add(mass(B.Cross{q0}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}), pay(B.Cross{q0}, m)), B.Held{z0, z1, z2, z3, z4, z5, z6}, hw, hc, A.le_add_r(mass(B.Cross{q0}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}), pay(B.Cross{q0}, m)))
+        case B.Lanes{+z0, +z1, +z2, +z3, +z4}:
+          kept_more(parts, ms, i, B.Cross{q0}, m, w, Nat.mul(40n, silicons(m, B.Lanes{z0, z1, z2, z3, z4})), Nat.add(mass(B.Cross{q0}, m, B.Lanes{z0, z1, z2, z3, z4}), pay(B.Cross{q0}, m)), B.update(Some{B.Cross{q0}}, B.Lanes{z0, z1, z2, z3, z4}, parts, t, i, w), flat_le(B.Cross{q0}, m, B.Lanes{z0, z1, z2, z3, z4}),
+            cross_update(parts, ms, t, i, B.Cross{q0}, m, q0, w, hw, z1, z2, z3, z4, hc, sd))
+        case B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}:
+          kept_same(parts, ms, i, B.Cross{q0}, m, w, Nat.add(mass(B.Cross{q0}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}), pay(B.Cross{q0}, m)), B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}, hw, hc, A.le_add_r(mass(B.Cross{q0}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}), pay(B.Cross{q0}, m)))
+        case B.Flips{+z0, +z1, +z2, +z3}:
+          kept_same(parts, ms, i, B.Cross{q0}, m, w, Nat.add(mass(B.Cross{q0}, m, B.Flips{z0, z1, z2, z3}), pay(B.Cross{q0}, m)), B.Flips{z0, z1, z2, z3}, hw, hc, A.le_add_r(mass(B.Cross{q0}, m, B.Flips{z0, z1, z2, z3}), pay(B.Cross{q0}, m)))
+        case B.Lift{+z0, +z1, +z2}:
+          kept_same(parts, ms, i, B.Cross{q0}, m, w, Nat.add(mass(B.Cross{q0}, m, B.Lift{z0, z1, z2}), pay(B.Cross{q0}, m)), B.Lift{z0, z1, z2}, hw, hc, A.le_add_r(mass(B.Cross{q0}, m, B.Lift{z0, z1, z2}), pay(B.Cross{q0}, m)))
+        case B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}:
+          kept_same(parts, ms, i, B.Cross{q0}, m, w, Nat.add(mass(B.Cross{q0}, m, B.Tray{z0, z1, z2, z3, z4, z5}), pay(B.Cross{q0}, m)), B.Tray{z0, z1, z2, z3, z4, z5}, hw, hc, A.le_add_r(mass(B.Cross{q0}, m, B.Tray{z0, z1, z2, z3, z4, z5}), pay(B.Cross{q0}, m)))
+        case B.Still{}:
+          kept_same(parts, ms, i, B.Cross{q0}, m, w, Nat.add(mass(B.Cross{q0}, m, B.Still{}), pay(B.Cross{q0}, m)), B.Still{}, hw, hc, A.le_add_r(mass(B.Cross{q0}, m, B.Still{}), pay(B.Cross{q0}, m)))
+    case B.Span{+q0, +q1, +q2, +q3, +q4}:
+      match c:
+        case B.Belt{+z0, +z1, +z2}:
+          kept_same(parts, ms, i, B.Span{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Belt{z0, z1, z2}), pay(B.Span{q0, q1, q2, q3, q4}, m)), B.Belt{z0, z1, z2}, hw, hc, A.le_add_r(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Belt{z0, z1, z2}), pay(B.Span{q0, q1, q2, q3, q4}, m)))
+        case B.Smelt{+z0, +z1, +z2, +z3, +z4}:
+          kept_same(parts, ms, i, B.Span{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Smelt{z0, z1, z2, z3, z4}), pay(B.Span{q0, q1, q2, q3, q4}, m)), B.Smelt{z0, z1, z2, z3, z4}, hw, hc, A.le_add_r(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Smelt{z0, z1, z2, z3, z4}), pay(B.Span{q0, q1, q2, q3, q4}, m)))
+        case B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}:
+          kept_same(parts, ms, i, B.Span{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}), pay(B.Span{q0, q1, q2, q3, q4}, m)), B.Held{z0, z1, z2, z3, z4, z5, z6}, hw, hc, A.le_add_r(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}), pay(B.Span{q0, q1, q2, q3, q4}, m)))
+        case B.Lanes{+z0, +z1, +z2, +z3, +z4}:
+          kept_same(parts, ms, i, B.Span{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Lanes{z0, z1, z2, z3, z4}), pay(B.Span{q0, q1, q2, q3, q4}, m)), B.Lanes{z0, z1, z2, z3, z4}, hw, hc, A.le_add_r(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Lanes{z0, z1, z2, z3, z4}), pay(B.Span{q0, q1, q2, q3, q4}, m)))
+        case B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}:
+          kept_more(parts, ms, i, B.Span{q0, q1, q2, q3, q4}, m, w, Nat.mul(40n, silicons(m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7})), Nat.add(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}), pay(B.Span{q0, q1, q2, q3, q4}, m)), B.update(Some{B.Span{q0, q1, q2, q3, q4}}, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}, parts, t, i, w), flat_le(B.Span{q0, q1, q2, q3, q4}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}),
+            span_update(q2, q0, q1, q3, q4, parts, ms, t, i, B.Span{q0, q1, q2, q3, q4}, m, w, z0, z1, z2, z3, z4, z5, z6, z7, hw, M.left(store_ok(main_of(m), z1, z0, z2), queue_ok(main_of(m), z5), hc), M.right(store_ok(main_of(m), z1, z0, z2), queue_ok(main_of(m), z5), hc), sd))
+        case B.Flips{+z0, +z1, +z2, +z3}:
+          kept_same(parts, ms, i, B.Span{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Flips{z0, z1, z2, z3}), pay(B.Span{q0, q1, q2, q3, q4}, m)), B.Flips{z0, z1, z2, z3}, hw, hc, A.le_add_r(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Flips{z0, z1, z2, z3}), pay(B.Span{q0, q1, q2, q3, q4}, m)))
+        case B.Lift{+z0, +z1, +z2}:
+          kept_same(parts, ms, i, B.Span{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Lift{z0, z1, z2}), pay(B.Span{q0, q1, q2, q3, q4}, m)), B.Lift{z0, z1, z2}, hw, hc, A.le_add_r(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Lift{z0, z1, z2}), pay(B.Span{q0, q1, q2, q3, q4}, m)))
+        case B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}:
+          kept_same(parts, ms, i, B.Span{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Tray{z0, z1, z2, z3, z4, z5}), pay(B.Span{q0, q1, q2, q3, q4}, m)), B.Tray{z0, z1, z2, z3, z4, z5}, hw, hc, A.le_add_r(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Tray{z0, z1, z2, z3, z4, z5}), pay(B.Span{q0, q1, q2, q3, q4}, m)))
+        case B.Still{}:
+          kept_same(parts, ms, i, B.Span{q0, q1, q2, q3, q4}, m, w, Nat.add(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Still{}), pay(B.Span{q0, q1, q2, q3, q4}, m)), B.Still{}, hw, hc, A.le_add_r(mass(B.Span{q0, q1, q2, q3, q4}, m, B.Still{}), pay(B.Span{q0, q1, q2, q3, q4}, m)))
+    case B.Gate{+q0, +q1, +q2}:
+      kept_same(parts, ms, i, B.Gate{q0, q1, q2}, m, w, Nat.add(mass(B.Gate{q0, q1, q2}, m, c), pay(B.Gate{q0, q1, q2}, m)), c, hw, hc, A.le_add_r(mass(B.Gate{q0, q1, q2}, m, c), pay(B.Gate{q0, q1, q2}, m)))
+    case B.Lifter{+q0, +q1, +q2}:
+      match c:
+        case B.Belt{+z0, +z1, +z2}:
+          kept_same(parts, ms, i, B.Lifter{q0, q1, q2}, m, w, Nat.add(mass(B.Lifter{q0, q1, q2}, m, B.Belt{z0, z1, z2}), pay(B.Lifter{q0, q1, q2}, m)), B.Belt{z0, z1, z2}, hw, hc, A.le_add_r(mass(B.Lifter{q0, q1, q2}, m, B.Belt{z0, z1, z2}), pay(B.Lifter{q0, q1, q2}, m)))
+        case B.Smelt{+z0, +z1, +z2, +z3, +z4}:
+          kept_same(parts, ms, i, B.Lifter{q0, q1, q2}, m, w, Nat.add(mass(B.Lifter{q0, q1, q2}, m, B.Smelt{z0, z1, z2, z3, z4}), pay(B.Lifter{q0, q1, q2}, m)), B.Smelt{z0, z1, z2, z3, z4}, hw, hc, A.le_add_r(mass(B.Lifter{q0, q1, q2}, m, B.Smelt{z0, z1, z2, z3, z4}), pay(B.Lifter{q0, q1, q2}, m)))
+        case B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}:
+          kept_same(parts, ms, i, B.Lifter{q0, q1, q2}, m, w, Nat.add(mass(B.Lifter{q0, q1, q2}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}), pay(B.Lifter{q0, q1, q2}, m)), B.Held{z0, z1, z2, z3, z4, z5, z6}, hw, hc, A.le_add_r(mass(B.Lifter{q0, q1, q2}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}), pay(B.Lifter{q0, q1, q2}, m)))
+        case B.Lanes{+z0, +z1, +z2, +z3, +z4}:
+          kept_same(parts, ms, i, B.Lifter{q0, q1, q2}, m, w, Nat.add(mass(B.Lifter{q0, q1, q2}, m, B.Lanes{z0, z1, z2, z3, z4}), pay(B.Lifter{q0, q1, q2}, m)), B.Lanes{z0, z1, z2, z3, z4}, hw, hc, A.le_add_r(mass(B.Lifter{q0, q1, q2}, m, B.Lanes{z0, z1, z2, z3, z4}), pay(B.Lifter{q0, q1, q2}, m)))
+        case B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}:
+          kept_same(parts, ms, i, B.Lifter{q0, q1, q2}, m, w, Nat.add(mass(B.Lifter{q0, q1, q2}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}), pay(B.Lifter{q0, q1, q2}, m)), B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}, hw, hc, A.le_add_r(mass(B.Lifter{q0, q1, q2}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}), pay(B.Lifter{q0, q1, q2}, m)))
+        case B.Flips{+z0, +z1, +z2, +z3}:
+          kept_same(parts, ms, i, B.Lifter{q0, q1, q2}, m, w, Nat.add(mass(B.Lifter{q0, q1, q2}, m, B.Flips{z0, z1, z2, z3}), pay(B.Lifter{q0, q1, q2}, m)), B.Flips{z0, z1, z2, z3}, hw, hc, A.le_add_r(mass(B.Lifter{q0, q1, q2}, m, B.Flips{z0, z1, z2, z3}), pay(B.Lifter{q0, q1, q2}, m)))
+        case B.Lift{+z0, +z1, +z2}:
+          kept_more(parts, ms, i, B.Lifter{q0, q1, q2}, m, w, 0n, Nat.add(mass(B.Lifter{q0, q1, q2}, m, B.Lift{z0, z1, z2}), pay(B.Lifter{q0, q1, q2}, m)), B.update(Some{B.Lifter{q0, q1, q2}}, B.Lift{z0, z1, z2}, parts, t, i, w), A.zero_le(Nat.add(mass(B.Lifter{q0, q1, q2}, m, B.Lift{z0, z1, z2}), pay(B.Lifter{q0, q1, q2}, m))),
+            lifter_update(Nat.is_lt(List.length(&2, B.Partner, z2), 2n), U32.is_lt((z0 + q1 : U32), q2), parts, ms, t, i, B.Lifter{q0, q1, q2}, m, w, z0, (z0 + q1 : U32), q2, z1, z2, hw, Equal.trans(Nat, mass_at(parts, ms, B.cells_of(w), i), mass(B.Lifter{q0, q1, q2}, m, B.Lift{z0, z1, z2}), 0n, z, lift_mass(B.Lifter{q0, q1, q2}, m, z0, z1, z2)), hc))
+        case B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}:
+          kept_same(parts, ms, i, B.Lifter{q0, q1, q2}, m, w, Nat.add(mass(B.Lifter{q0, q1, q2}, m, B.Tray{z0, z1, z2, z3, z4, z5}), pay(B.Lifter{q0, q1, q2}, m)), B.Tray{z0, z1, z2, z3, z4, z5}, hw, hc, A.le_add_r(mass(B.Lifter{q0, q1, q2}, m, B.Tray{z0, z1, z2, z3, z4, z5}), pay(B.Lifter{q0, q1, q2}, m)))
+        case B.Still{}:
+          kept_same(parts, ms, i, B.Lifter{q0, q1, q2}, m, w, Nat.add(mass(B.Lifter{q0, q1, q2}, m, B.Still{}), pay(B.Lifter{q0, q1, q2}, m)), B.Still{}, hw, hc, A.le_add_r(mass(B.Lifter{q0, q1, q2}, m, B.Still{}), pay(B.Lifter{q0, q1, q2}, m)))
+    case B.Stack{+q0, +q1, +q2}:
+      match c:
+        case B.Belt{+z0, +z1, +z2}:
+          kept_same(parts, ms, i, B.Stack{q0, q1, q2}, m, w, Nat.add(mass(B.Stack{q0, q1, q2}, m, B.Belt{z0, z1, z2}), pay(B.Stack{q0, q1, q2}, m)), B.Belt{z0, z1, z2}, hw, hc, A.le_add_r(mass(B.Stack{q0, q1, q2}, m, B.Belt{z0, z1, z2}), pay(B.Stack{q0, q1, q2}, m)))
+        case B.Smelt{+z0, +z1, +z2, +z3, +z4}:
+          kept_same(parts, ms, i, B.Stack{q0, q1, q2}, m, w, Nat.add(mass(B.Stack{q0, q1, q2}, m, B.Smelt{z0, z1, z2, z3, z4}), pay(B.Stack{q0, q1, q2}, m)), B.Smelt{z0, z1, z2, z3, z4}, hw, hc, A.le_add_r(mass(B.Stack{q0, q1, q2}, m, B.Smelt{z0, z1, z2, z3, z4}), pay(B.Stack{q0, q1, q2}, m)))
+        case B.Held{+z0, +z1, +z2, +z3, +z4, +z5, +z6}:
+          kept_same(parts, ms, i, B.Stack{q0, q1, q2}, m, w, Nat.add(mass(B.Stack{q0, q1, q2}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}), pay(B.Stack{q0, q1, q2}, m)), B.Held{z0, z1, z2, z3, z4, z5, z6}, hw, hc, A.le_add_r(mass(B.Stack{q0, q1, q2}, m, B.Held{z0, z1, z2, z3, z4, z5, z6}), pay(B.Stack{q0, q1, q2}, m)))
+        case B.Lanes{+z0, +z1, +z2, +z3, +z4}:
+          kept_same(parts, ms, i, B.Stack{q0, q1, q2}, m, w, Nat.add(mass(B.Stack{q0, q1, q2}, m, B.Lanes{z0, z1, z2, z3, z4}), pay(B.Stack{q0, q1, q2}, m)), B.Lanes{z0, z1, z2, z3, z4}, hw, hc, A.le_add_r(mass(B.Stack{q0, q1, q2}, m, B.Lanes{z0, z1, z2, z3, z4}), pay(B.Stack{q0, q1, q2}, m)))
+        case B.Stock{+z0, +z1, +z2, +z3, +z4, +z5, +z6, +z7}:
+          kept_same(parts, ms, i, B.Stack{q0, q1, q2}, m, w, Nat.add(mass(B.Stack{q0, q1, q2}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}), pay(B.Stack{q0, q1, q2}, m)), B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}, hw, hc, A.le_add_r(mass(B.Stack{q0, q1, q2}, m, B.Stock{z0, z1, z2, z3, z4, z5, z6, z7}), pay(B.Stack{q0, q1, q2}, m)))
+        case B.Flips{+z0, +z1, +z2, +z3}:
+          kept_same(parts, ms, i, B.Stack{q0, q1, q2}, m, w, Nat.add(mass(B.Stack{q0, q1, q2}, m, B.Flips{z0, z1, z2, z3}), pay(B.Stack{q0, q1, q2}, m)), B.Flips{z0, z1, z2, z3}, hw, hc, A.le_add_r(mass(B.Stack{q0, q1, q2}, m, B.Flips{z0, z1, z2, z3}), pay(B.Stack{q0, q1, q2}, m)))
+        case B.Lift{+z0, +z1, +z2}:
+          kept_same(parts, ms, i, B.Stack{q0, q1, q2}, m, w, Nat.add(mass(B.Stack{q0, q1, q2}, m, B.Lift{z0, z1, z2}), pay(B.Stack{q0, q1, q2}, m)), B.Lift{z0, z1, z2}, hw, hc, A.le_add_r(mass(B.Stack{q0, q1, q2}, m, B.Lift{z0, z1, z2}), pay(B.Stack{q0, q1, q2}, m)))
+        case B.Tray{+z0, +z1, +z2, +z3, +z4, +z5}:
+          kept_more(parts, ms, i, B.Stack{q0, q1, q2}, m, w, Nat.mul(40n, silicons(m, B.Tray{z0, z1, z2, z3, z4, z5})), Nat.add(mass(B.Stack{q0, q1, q2}, m, B.Tray{z0, z1, z2, z3, z4, z5}), pay(B.Stack{q0, q1, q2}, m)), B.update(Some{B.Stack{q0, q1, q2}}, B.Tray{z0, z1, z2, z3, z4, z5}, parts, t, i, w), flat_le(B.Stack{q0, q1, q2}, m, B.Tray{z0, z1, z2, z3, z4, z5}),
+            stack_update(z2 && Nat.is_eq(Nat.sub(z3, 1n), 0n), q0, q1, q2, parts, ms, t, i, B.Stack{q0, q1, q2}, m, w, z0, z1, z2, Nat.sub(z3, 1n), Nat.sub(z4, 1n), z5, hw, hc, sd))
+        case B.Still{}:
+          kept_same(parts, ms, i, B.Stack{q0, q1, q2}, m, w, Nat.add(mass(B.Stack{q0, q1, q2}, m, B.Still{}), pay(B.Stack{q0, q1, q2}, m)), B.Still{}, hw, hc, A.le_add_r(mass(B.Stack{q0, q1, q2}, m, B.Still{}), pay(B.Stack{q0, q1, q2}, m)))
+    case B.Sink{}:
+      kept_same(parts, ms, i, B.Sink{}, m, w, Nat.add(mass(B.Sink{}, m, c), pay(B.Sink{}, m)), c, hw, hc, A.le_add_r(mass(B.Sink{}, m, c), pay(B.Sink{}, m)))
+    case B.Fixed{}:
+      kept_same(parts, ms, i, B.Fixed{}, m, w, Nat.add(mass(B.Fixed{}, m, c), pay(B.Fixed{}, m)), c, hw, hc, A.le_add_r(mass(B.Fixed{}, m, c), pay(B.Fixed{}, m)))
+
+# ---- One tick ----
+
+def due_at(+parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat) -> Nat:
+  due_of(List.get(&2, B.Part, parts, i), List.get(&2, Mark, ms, i))
+
+# From w to u, with one more update of b.
+def Turn(+parts: +List<B.Part>, +ms: +List<Mark>, +w: B.Work, +b: Nat, +u: B.Work) -> Data:
+  M.Both(M.Yes(sane(parts, ms, u)), M.Both(T.Le(energy(parts, ms, None{}, u), Nat.add(energy(parts, ms, None{}, w), b)),
+    T.Le(owing(parts, ms, u), Nat.add(owing(parts, ms, w), b))))
+
+def tally_rev(xs: +List<Nat>, +acc: +List<Nat>, +parts: +List<B.Part>, +ms: +List<Mark>) ->
+    {tally(List.reverse.go(&2, Nat, xs, acc), parts, ms) == Nat.add(tally(xs, parts, ms), tally(acc, parts, ms)) : Nat}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+x, +r}:
+      +a = due_at(parts, ms, x)
+      %Equal.sym(Nat, Nat.add(Nat.add(a, tally(r, parts, ms)), tally(acc, parts, ms)), Nat.add(tally(r, parts, ms), Nat.add(a, tally(acc, parts, ms))),
+        Equal.trans(Nat, Nat.add(Nat.add(a, tally(r, parts, ms)), tally(acc, parts, ms)), Nat.add(a, Nat.add(tally(r, parts, ms), tally(acc, parts, ms))),
+          Nat.add(tally(r, parts, ms), Nat.add(a, tally(acc, parts, ms))),
+          A.add_assoc(a, tally(r, parts, ms), tally(acc, parts, ms)), A.add_left_comm(a, tally(r, parts, ms), tally(acc, parts, ms)))) :
+        {tally(List.reverse.go(&2, Nat, r, x <> acc), parts, ms) == _ : Nat}
+      tally_rev(r, x <> acc, parts, ms)
+
+def swap_go_tally(ts: +List<Nat>, +h: Nat, +acc: +List<Nat>, +parts: +List<B.Part>, +ms: +List<Mark>) ->
+    T.Le(tally(M.swap.go(ts, h, acc), parts, ms), Nat.add(due_at(parts, ms, h), Nat.add(tally(ts, parts, ms), tally(acc, parts, ms)))):
+  match ts:
+    case Nil{}:
+      A.add_le_add_l(due_at(parts, ms, h), tally(List.reverse(&2, Nat, acc), parts, ms), tally(acc, parts, ms),
+        (%Equal.sym(Nat, tally(List.reverse(&2, Nat, acc), parts, ms), Nat.add(tally(acc, parts, ms), 0n), tally_rev(acc, Nil{}, parts, ms)) : T.Le(_, tally(acc, parts, ms))
+        A.le_of_eq(Nat.add(tally(acc, parts, ms), 0n), tally(acc, parts, ms), A.add_zero(tally(acc, parts, ms)))))
+    case Con{+x, +r}:
+      T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.Plus{T.V{2n}, T.V{3n}}, T.V{4n}}}}, [T.Claim{T.V{0n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.Plus{T.V{1n}, T.V{4n}}}}}],
+        [tally(M.swap.go(r, x, h <> acc), parts, ms), due_at(parts, ms, h), due_at(parts, ms, x), tally(r, parts, ms), tally(acc, parts, ms)],
+        (swap_go_tally(r, x, h <> acc, parts, ms), Unit{}), {==})
+
+def swap_tally(ts: +List<Nat>, +parts: +List<B.Part>, +ms: +List<Mark>) -> T.Le(tally(M.swap(ts), parts, ms), tally(ts, parts, ms)):
+  match ts:
+    case Nil{}:
+      {==}
+    case Con{+h, +r}:
+      T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, [T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.K{0n}}}}],
+        [tally(M.swap.go(r, h, Nil{}), parts, ms), due_at(parts, ms, h), tally(r, parts, ms)], (swap_go_tally(r, h, Nil{}, parts, ms), Unit{}), {==})
+
+def put_weight_at(+parts: +List<B.Part>, +ms: +List<Mark>, +cells: +List<B.Cell>, +i: Nat, +c: B.Cell, +p: B.Part, +m: Mark,
+  +ep: {List.get(&2, B.Part, parts, i) == Some{p} : Maybe<&2, B.Part>}, +em: {List.get(&2, Mark, ms, i) == Some{m} : Maybe<&2, Mark>}) ->
+    T.Le(weight(parts, ms, List.set(&2, B.Cell, cells, i, c), None{}), Nat.add(mass(p, m, c), weight(parts, ms, cells, Some{i}))):
+  %em : T.Le(weight(parts, ms, List.set(&2, B.Cell, cells, i, c), None{}), Nat.add(new_mass(Some{p}, _, c), weight(parts, ms, cells, Some{i})))
+  %ep : T.Le(weight(parts, ms, List.set(&2, B.Cell, cells, i, c), None{}), Nat.add(new_mass(_, List.get(&2, Mark, ms, i), c), weight(parts, ms, cells, Some{i})))
+  put_weight(parts, ms, cells, i, c)
+
+# The new cell is set and the block is queued for the next tick, unless it sleeps.
+def requeue_ok(gone: Bool, v: B.Work, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +c: B.Cell, +c0: Nat,
+  +ep: {List.get(&2, B.Part, parts, i) == Some{p} : Maybe<&2, B.Part>}, +em: {List.get(&2, Mark, ms, i) == Some{m} : Maybe<&2, Mark>},
+  +z: {mass_at(parts, ms, B.cells_of(w), i) == c0 : Nat}, +hc: M.Yes(hold(parts, ms, i, p, m, c)), +hv: M.Yes(sane(parts, ms, v)),
+  +e: T.Le(Nat.add(energy(parts, ms, Some{i}, v), mass(p, m, c)), Nat.add(energy(parts, ms, Some{i}, w), Nat.add(c0, pay(p, m)))),
+  +o: T.Le(owing(parts, ms, v), owing(parts, ms, w))) -> Turn(parts, ms, w, pay(p, m), B.requeue(gone, c, i, v)):
+  match gone v:
+    case True{} B.Work{+cells, +done, +todo, +sold, wrong, lost}:
+      +ts = M.swap(todo)
+      +sw = {swap_tally(todo, parts, ms) : T.Le(tally(ts, parts, ms), tally(todo, parts, ms))}
+      +set = List.set(&2, B.Cell, cells, i, c)
+      (put_fine(parts, ms, cells, i, 0n, parts, ms, c, hv,
+        (%Equal.sym(Nat, Nat.add(i, 0n), i, A.add_zero(i)) : M.Yes(suits(List.get(&2, B.Part, parts, i), List.get(&2, Mark, ms, i), _, parts, ms, c))
+        %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, parts, i), Some{p}, ep) : M.Yes(suits(_, List.get(&2, Mark, ms, i), i, parts, ms, c))
+        %Equal.sym(Maybe<&2, Mark>, List.get(&2, Mark, ms, i), Some{m}, em) : M.Yes(suits(Some{p}, _, i, parts, ms, c))
+        hc)),
+        ((%Equal.sym(Nat, energy(parts, ms, None{}, w), Nat.add(mass_at(parts, ms, B.cells_of(w), i), energy(parts, ms, Some{i}, w)), energy_split(parts, ms, w, i)) :
+            T.Le(Nat.add(Nat.mul(40n, sold), Nat.add(weight(parts, ms, set, None{}), tally(ts, parts, ms))), Nat.add(_, pay(p, m)))
+          %Equal.sym(Nat, mass_at(parts, ms, B.cells_of(w), i), c0, z) :
+            T.Le(Nat.add(Nat.mul(40n, sold), Nat.add(weight(parts, ms, set, None{}), tally(ts, parts, ms))), Nat.add(Nat.add(_, energy(parts, ms, Some{i}, w)), pay(p, m)))
+          T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{8n}}}, T.Plus{T.Plus{T.V{6n}, T.V{5n}}, T.V{7n}}},
+            [T.Claim{T.V{8n}, T.V{2n}}, T.Claim{T.V{1n}, T.Plus{T.V{4n}, T.V{3n}}},
+              T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{3n}, T.V{2n}}}, T.V{4n}}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}],
+            [Nat.mul(40n, sold), weight(parts, ms, set, None{}), tally(todo, parts, ms), weight(parts, ms, cells, Some{i}), mass(p, m, c), energy(parts, ms, Some{i}, w), c0, pay(p, m), tally(ts, parts, ms)],
+            (sw, (put_weight_at(parts, ms, cells, i, c, p, m, ep, em), (e, Unit{}))), {==})),
+        T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{3n}, T.V{4n}}}, [T.Claim{T.V{1n}, T.V{2n}}, T.Claim{T.Plus{T.V{0n}, T.V{2n}}, T.V{3n}}],
+          [tally(done, parts, ms), tally(ts, parts, ms), tally(todo, parts, ms), owing(parts, ms, w), pay(p, m)], (sw, (o, Unit{})), {==})))
+    case False{} B.Work{+cells, +done, +todo, +sold, wrong, lost}:
+      +ts = todo
+      +sw = {A.le_refl(tally(todo, parts, ms)) : T.Le(tally(ts, parts, ms), tally(todo, parts, ms))}
+      +set = List.set(&2, B.Cell, cells, i, c)
+      (put_fine(parts, ms, cells, i, 0n, parts, ms, c, hv,
+        (%Equal.sym(Nat, Nat.add(i, 0n), i, A.add_zero(i)) : M.Yes(suits(List.get(&2, B.Part, parts, i), List.get(&2, Mark, ms, i), _, parts, ms, c))
+        %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, parts, i), Some{p}, ep) : M.Yes(suits(_, List.get(&2, Mark, ms, i), i, parts, ms, c))
+        %Equal.sym(Maybe<&2, Mark>, List.get(&2, Mark, ms, i), Some{m}, em) : M.Yes(suits(Some{p}, _, i, parts, ms, c))
+        hc)),
+        ((%Equal.sym(Nat, energy(parts, ms, None{}, w), Nat.add(mass_at(parts, ms, B.cells_of(w), i), energy(parts, ms, Some{i}, w)), energy_split(parts, ms, w, i)) :
+            T.Le(Nat.add(Nat.mul(40n, sold), Nat.add(weight(parts, ms, set, None{}), tally(ts, parts, ms))), Nat.add(_, pay(p, m)))
+          %Equal.sym(Nat, mass_at(parts, ms, B.cells_of(w), i), c0, z) :
+            T.Le(Nat.add(Nat.mul(40n, sold), Nat.add(weight(parts, ms, set, None{}), tally(ts, parts, ms))), Nat.add(Nat.add(_, energy(parts, ms, Some{i}, w)), pay(p, m)))
+          T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{8n}}}, T.Plus{T.Plus{T.V{6n}, T.V{5n}}, T.V{7n}}},
+            [T.Claim{T.V{8n}, T.V{2n}}, T.Claim{T.V{1n}, T.Plus{T.V{4n}, T.V{3n}}},
+              T.Claim{T.Plus{T.Plus{T.V{0n}, T.Plus{T.V{3n}, T.V{2n}}}, T.V{4n}}, T.Plus{T.V{5n}, T.Plus{T.V{6n}, T.V{7n}}}}],
+            [Nat.mul(40n, sold), weight(parts, ms, set, None{}), tally(todo, parts, ms), weight(parts, ms, cells, Some{i}), mass(p, m, c), energy(parts, ms, Some{i}, w), c0, pay(p, m), tally(ts, parts, ms)],
+            (sw, (put_weight_at(parts, ms, cells, i, c, p, m, ep, em), (e, Unit{}))), {==})),
+        (%Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, parts, i), Some{p}, ep) : T.Le(Nat.add(Nat.add(due_of(_, List.get(&2, Mark, ms, i)), tally(done, parts, ms)), tally(todo, parts, ms)), Nat.add(owing(parts, ms, w), pay(p, m)))
+        %Equal.sym(Maybe<&2, Mark>, List.get(&2, Mark, ms, i), Some{m}, em) : T.Le(Nat.add(Nat.add(due_of(Some{p}, _), tally(done, parts, ms)), tally(todo, parts, ms)), Nat.add(owing(parts, ms, w), pay(p, m)))
+        T.lin(T.Claim{T.Plus{T.Plus{T.V{3n}, T.V{0n}}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}],
+          [tally(done, parts, ms), tally(todo, parts, ms), owing(parts, ms, w), pay(p, m)], (o, Unit{}), {==}))))
+
+def settle_ok(r: B.Moved, +parts: +List<B.Part>, +ms: +List<Mark>, +i: Nat, +p: B.Part, +m: Mark, +w: B.Work, +c0: Nat,
+  +ep: {List.get(&2, B.Part, parts, i) == Some{p} : Maybe<&2, B.Part>}, +em: {List.get(&2, Mark, ms, i) == Some{m} : Maybe<&2, Mark>},
+  +z: {mass_at(parts, ms, B.cells_of(w), i) == c0 : Nat}, k: Kept(parts, ms, i, p, m, w, Nat.add(c0, pay(p, m)), r)) ->
+    Turn(parts, ms, w, pay(p, m), B.settle(i, r)):
+  match r:
+    case B.Moved{+c, +v}:
+      (hc, k2) = k
+      (hv, k3) = k2
+      (e, o) = k3
+      requeue_ok(B.cell_asleep(c), v, parts, ms, i, p, m, w, c, c0, ep, em, z, hc, hv, e, o)
+
+def send1(p: Maybe<&2, B.Part>, m: Maybe<&2, Mark>, +i: Nat, +parts: +List<B.Part>, +ms: +List<Mark>) -> Bool:
+  match p m:
+    case Some{p} Some{+m}:
+      sends(parts, ms, i, p, m)
+    case _ _:
+      True{}
+
+def send_get(ps: +List<B.Part>, ks: +List<Mark>, i: Nat, +j: Nat, +parts: +List<B.Part>, +ms: +List<Mark>, +h: M.Yes(all_send(ps, ks, j, parts, ms))) ->
+    M.Yes(send1(List.get(&2, B.Part, ps, i), List.get(&2, Mark, ks, i), Nat.add(i, j), parts, ms)):
+  match ps ks i:
+    case Nil{} Nil{} i:
+      {==}
+    case Con{+p, +r} Con{+m, +s} 0n:
+      M.left(sends(parts, ms, j, p, m), all_send(r, s, 1n+j, parts, ms), h)
+    case Con{+p, +r} Con{+m, +s} 1n++n:
+      %A.add_succ(n, j) : M.Yes(send1(List.get(&2, B.Part, r, n), List.get(&2, Mark, s, n), _, parts, ms))
+      send_get(r, s, n, 1n+j, parts, ms, M.right(sends(parts, ms, j, p, m), all_send(r, s, 1n+j, parts, ms), h))
+    case Nil{} Con{m, s} i:
+      Empty.absurd(M.Yes(send1(None{}, List.get(&2, Mark, Con{m, s}, i), Nat.add(i, j), parts, ms)), M.clash(h))
+    case Con{p, r} Nil{} i:
+      Empty.absurd(M.Yes(send1(List.get(&2, B.Part, Con{p, r}, i), None{}, Nat.add(i, j), parts, ms)), M.clash(h))
+
+def turn_none(+parts: +List<B.Part>, +ms: +List<Mark>, +cells: +List<B.Cell>, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +i: Nat,
+  +hw: M.Yes(sane(parts, ms, B.Work{cells, done, todo, sold, wrong, lost}))) ->
+    Turn(parts, ms, B.Work{cells, done, todo, sold, wrong, lost}, due_at(parts, ms, i), B.Work{cells, i <> done, todo, sold, wrong, True{}}):
+  (hw, (A.le_add_r(energy(parts, ms, None{}, B.Work{cells, done, todo, sold, wrong, lost}), due_at(parts, ms, i)),
+    T.lin(T.Claim{T.Plus{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Plus{T.Plus{T.V{1n}, T.V{2n}}, T.V{0n}}}, [], [due_at(parts, ms, i), tally(done, parts, ms), tally(todo, parts, ms)], Unit{}, {==})))
+
+def visit_ok(cell: Maybe<&2, B.Cell>, part: Maybe<&2, B.Part>, mk: Maybe<&2, Mark>, w: B.Work, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +i: Nat,
+  +hw: M.Yes(sane(parts, ms, w)), +all: M.Yes(all_send(parts, ms, 0n, parts, ms)),
+  +ep: {List.get(&2, B.Part, parts, i) == part : Maybe<&2, B.Part>}, +em: {List.get(&2, Mark, ms, i) == mk : Maybe<&2, Mark>},
+  +ec: {List.get(&2, B.Cell, B.cells_of(w), i) == cell : Maybe<&2, B.Cell>}, +f: M.Yes(fits(part, mk, cell, i, parts, ms)), +sd: M.Yes(send1(part, mk, i, parts, ms))) ->
+    Turn(parts, ms, w, due_at(parts, ms, i), B.visit(cell, part, parts, t, i, w)):
+  match cell part mk w:
+    case None{} +part +mk B.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
+      turn_none(parts, ms, cells, done, todo, sold, wrong, lost, i, hw)
+    case Some{+c} Some{+p} Some{+m} +w:
+      %Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, parts, i), Some{p}, ep) : Turn(parts, ms, w, due_of(_, List.get(&2, Mark, ms, i)), B.visit(Some{c}, Some{p}, parts, t, i, w))
+      %Equal.sym(Maybe<&2, Mark>, List.get(&2, Mark, ms, i), Some{m}, em) : Turn(parts, ms, w, due_of(Some{p}, _), B.visit(Some{c}, Some{p}, parts, t, i, w))
+      +z = {(%Equal.sym(Maybe<&2, B.Part>, List.get(&2, B.Part, parts, i), Some{p}, ep) : {old_mass(_, List.get(&2, Mark, ms, i), List.get(&2, B.Cell, B.cells_of(w), i)) == mass(p, m, c) : Nat}
+        %Equal.sym(Maybe<&2, Mark>, List.get(&2, Mark, ms, i), Some{m}, em) : {old_mass(Some{p}, _, List.get(&2, B.Cell, B.cells_of(w), i)) == mass(p, m, c) : Nat}
+        %Equal.sym(Maybe<&2, B.Cell>, List.get(&2, B.Cell, B.cells_of(w), i), Some{c}, ec) : {old_mass(Some{p}, Some{m}, _) == mass(p, m, c) : Nat}
+        {==}) : {mass_at(parts, ms, B.cells_of(w), i) == mass(p, m, c) : Nat}}
+      settle_ok(B.update(Some{p}, c, parts, t, i, w), parts, ms, i, p, m, w, mass(p, m, c), ep, em, z, update_ok(p, m, c, parts, ms, t, i, w, hw, f, sd, z))
+    case Some{+c} None{} None{} +w:
+      no_yes(Turn(parts, ms, w, due_at(parts, ms, i), B.visit(Some{c}, None{}, parts, t, i, w)), f)
+    case Some{+c} None{} Some{+m} +w:
+      no_yes(Turn(parts, ms, w, due_at(parts, ms, i), B.visit(Some{c}, None{}, parts, t, i, w)), f)
+    case Some{+c} Some{+p} None{} +w:
+      no_yes(Turn(parts, ms, w, due_at(parts, ms, i), B.visit(Some{c}, Some{p}, parts, t, i, w)), f)
+
+# What a whole pass over the blocks does.
+def Pass(+parts: +List<B.Part>, +ms: +List<Mark>, +w: B.Work, +u: B.Work) -> Data:
+  M.Both(M.Yes(sane(parts, ms, u)), M.Both(T.Le(energy(parts, ms, None{}, u), energy(parts, ms, None{}, w)), T.Le(owing(parts, ms, u), owing(parts, ms, w))))
+
+def pass_none(+parts: +List<B.Part>, +ms: +List<Mark>, +w: B.Work, +hw: M.Yes(sane(parts, ms, w))) -> Pass(parts, ms, w, w):
+  (hw, (A.le_refl(energy(parts, ms, None{}, w)), A.le_refl(owing(parts, ms, w))))
+
+def pass_turn(+parts: +List<B.Part>, +ms: +List<Mark>, +cells: +List<B.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +i: Nat, +sold: Nat, +wrong: Bool, +lost: Bool, +v: B.Work, +u: B.Work,
+  a: Turn(parts, ms, B.Work{cells, done, rest, sold, wrong, lost}, due_at(parts, ms, i), v), b: Pass(parts, ms, v, u)) ->
+    Pass(parts, ms, B.Work{cells, done, Con{i, rest}, sold, wrong, lost}, u):
+  (sv, a2) = a
+  (+e1, o1) = a2
+  (su, b2) = b
+  (+e2, o2) = b2
+  (su, (T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}}}, [T.Claim{T.V{5n}, T.Plus{T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{4n}}}, T.V{3n}}}, T.Claim{T.V{0n}, T.V{5n}}],
+      [energy(parts, ms, None{}, u), Nat.mul(40n, sold), weight(parts, ms, cells, None{}), due_at(parts, ms, i), tally(rest, parts, ms), energy(parts, ms, None{}, v)], (e1, (e2, Unit{})), {==}),
+    T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}}, [T.Claim{T.V{4n}, T.Plus{T.Plus{T.V{1n}, T.V{3n}}, T.V{2n}}}, T.Claim{T.V{0n}, T.V{4n}}],
+      [owing(parts, ms, u), tally(done, parts, ms), due_at(parts, ms, i), tally(rest, parts, ms), owing(parts, ms, v)], (o1, (o2, Unit{})), {==})))
+
+def turn_sane(+parts: +List<B.Part>, +ms: +List<Mark>, +w: B.Work, +b: Nat, +u: B.Work, a: Turn(parts, ms, w, b, u)) -> M.Yes(sane(parts, ms, u)):
+  (s, r) = a
+  s
+
+def run_ok(fuel: Nat, w: B.Work, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +hw: M.Yes(sane(parts, ms, w)), +all: M.Yes(all_send(parts, ms, 0n, parts, ms))) ->
+    Pass(parts, ms, w, B.run(fuel, parts, t, w)):
+  match fuel w:
+    case 0n B.Work{+cells, +done, Nil{}, +sold, +wrong, +lost}:
+      pass_none(parts, ms, B.Work{cells, done, Nil{}, sold, wrong, lost}, hw)
+    case 0n B.Work{+cells, +done, Con{+i, +rest}, +sold, +wrong, +lost}:
+      (hw, (A.le_refl(energy(parts, ms, None{}, B.Work{cells, done, Con{i, rest}, sold, wrong, lost})), A.le_refl(owing(parts, ms, B.Work{cells, done, Con{i, rest}, sold, wrong, lost}))))
+    case 1n+f B.Work{+cells, +done, Nil{}, +sold, +wrong, +lost}:
+      pass_none(parts, ms, B.Work{cells, done, Nil{}, sold, wrong, lost}, hw)
+    case 1n++f B.Work{+cells, +done, Con{+i, +rest}, +sold, +wrong, +lost}:
+      +w1 = {B.Work{cells, done, rest, sold, wrong, lost} : B.Work}
+      +v = B.visit(List.get(&2, B.Cell, cells, i), List.get(&2, B.Part, parts, i), parts, t, i, w1)
+      +a = {visit_ok(List.get(&2, B.Cell, cells, i), List.get(&2, B.Part, parts, i), List.get(&2, Mark, ms, i), w1, parts, ms, t, i, hw, all, {==}, {==}, {==}, fine_in(parts, ms, w1, i, hw),
+        (%A.add_zero(i) : M.Yes(send1(List.get(&2, B.Part, parts, i), List.get(&2, Mark, ms, i), _, parts, ms))
+        send_get(parts, ms, i, 0n, parts, ms, all))) : Turn(parts, ms, w1, due_at(parts, ms, i), v)}
+      pass_turn(parts, ms, cells, done, rest, i, sold, wrong, lost, v, B.run(f, parts, t, v), a,
+        run_ok(f, v, parts, ms, t, turn_sane(parts, ms, w1, due_at(parts, ms, i), v, a), all))
