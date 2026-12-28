@@ -238,3 +238,6 @@ tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 50 runs, 0 left ope
   RETURN: still pauses in the second half: 366280704 in 48 runs; at most 78789356 ticks lost after tick 6000, 41439458 in the second half, last pause at 100000080; 100000080 ticks or more
   no pause in the second half: 15925248 in 2 runs; at most 6 ticks lost after tick 6000, 0 in the second half, last pause at 13981560; 100000080 ticks or more
   for example --order 0,0,0,0,2,0,0,2,0,0,1: (tick, smelter, ticks) [(6480, 1, 55), (6600, 1, 81), (6720, 3, 96), (6840, 1, 39), (6840, 3, 32), (6960, 1, 105), (6960, 3, 8), (7080, 3, 120)]
+tests/fixtures/banks/tricks/k7-8x5.json: 382205952 orders in 44 runs, 0 left open, supply 1.2 coal 1 sand 1 Direct, plain belts outside, clock from 536870912
+  RETURN: still pauses in the second half: 382205952 in 44 runs; at most 78273712 ticks lost after tick 6000, 40529123 in the second half, last pause at 100000080; 100000080 ticks or more
+  for example --order 0,0,0,0,2,0,0,2,0,0,0: (tick, smelter, ticks) [(6120, 3, 120), (6240, 3, 57), (6360, 3, 103), (6480, 3, 120), (6600, 3, 120), (6720, 3, 120), (6840, 3, 97), (6960, 3, 63)]
