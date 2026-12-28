@@ -869,8 +869,142 @@ def gated(ok: Bool, r: Row) -> Seen():
     case True{}:
       kept(r)
 
+# row_ok as a loop: Bytes.half recurses n / 2 deep when it runs, which a
+# position near 2^15 would overflow. See quick_same.
+
+def halve(n: Nat, a: Nat) -> Nat:
+  match n:
+    case 0n:
+      a
+    case 1n+p:
+      match p:
+        case 0n:
+          a
+        case 1n+q:
+          halve(q, 1n+a)
+
+def halve_same(n: Nat, +a: Nat) -> {halve(n, a) == Nat.add(Y.half(n), a) : Nat}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+p:
+      match p:
+        case 0n:
+          {==}
+        case 1n++q:
+          Equal.trans(Nat, halve(q, 1n+a), Nat.add(Y.half(q), 1n+a), 1n+Nat.add(Y.half(q), a),
+            halve_same(q, 1n+a), A.add_succ(Y.half(q), a))
+
+# n < 2^k, as Bytes.fit
+def below(k: Nat, n: Nat) -> Bool:
+  match k:
+    case 0n:
+      Y.is_zero(n)
+    case 1n+p:
+      below(p, halve(n, 0n))
+
+def halve_half(+n: Nat) -> {halve(n, 0n) == Y.half(n) : Nat}:
+  Equal.trans(Nat, halve(n, 0n), Nat.add(Y.half(n), 0n), Y.half(n), halve_same(n, 0n), A.add_zero(Y.half(n)))
+
+def below_same(k: Nat, +n: Nat) -> {below(k, n) == Y.fit(k, n) : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n++p:
+      %Equal.sym(Nat, halve(n, 0n), Y.half(n), halve_half(n)) : {below(p, _) == Y.fit(p, Y.half(n)) : Bool}
+      below_same(p, Y.half(n))
+
+def near(s: Y.Signed) -> Bool:
+  match s:
+    case Y.Plus{n}:
+      below(15n, n)
+    case Y.Minus{n}:
+      below(15n, n)
+
+def near2(p: Y.Two<Y.Signed>) -> Bool:
+  match p:
+    case Y.Two{x, y}:
+      Bool.and(near(x), near(y))
+
+def nears(ps: +List<Y.Two<Y.Signed>>) -> Bool:
+  match ps:
+    case Nil{}:
+      True{}
+    case p <> t:
+      Bool.and(near2(p), nears(t))
+
+def quick_set(w: Role, i: Maybe<&2, M.Item>, +at: Y.Two<Y.Signed>, +ls: +List<Y.Two<Y.Signed>>) -> Bool:
+  match w:
+    case Throws{}:
+      Bool.and(Bool.and(no_item(i), one(ls)), Bool.and(near2(up2(at)), nears(downs(ls))))
+    case o:
+      set_ok(o, i, at, ls)
+
+def quick(r: Row) -> Bool:
+  match r:
+    case Row{b, i, +at, rot, +ls}:
+      Bool.and(Bool.and(near2(at), Bool.and(Y.fit(8n, S.many(Y.Two<Y.Signed>, ls)), nears(ls))),
+        quick_set(role(b), i, at, ls))
+
 def gate(+r: Row) -> Seen():
-  gated(row_ok(r), r)
+  gated(quick(r), r)
+
+def near_same(s: Y.Signed) -> {near(s) == S.short_fits(s) : Bool}:
+  match s:
+    case Y.Plus{+n}:
+      below_same(15n, n)
+    case Y.Minus{+n}:
+      below_same(15n, n)
+
+def and_same(-a: Bool, -b: Bool, -c: Bool, -d: Bool, x: {a == c : Bool}, y: {b == d : Bool}) ->
+    {Bool.and(a, b) == Bool.and(c, d) : Bool}:
+  %Equal.sym(Bool, a, c, x) : {Bool.and(_, b) == Bool.and(c, d) : Bool}
+  %Equal.sym(Bool, b, d, y) : {Bool.and(c, _) == Bool.and(c, d) : Bool}
+  {==}
+
+def near2_same(p: Y.Two<Y.Signed>) -> {near2(p) == S.point_fits(p) : Bool}:
+  match p:
+    case Y.Two{+x, +y}:
+      and_same(near(x), near(y), S.short_fits(x), S.short_fits(y), near_same(x), near_same(y))
+
+def nears_same(ps: +List<Y.Two<Y.Signed>>) -> {nears(ps) == S.points_fit(ps) : Bool}:
+  match ps:
+    case Nil{}:
+      {==}
+    case +p <> +t:
+      and_same(near2(p), nears(t), S.point_fits(p), S.points_fit(t), near2_same(p), nears_same(t))
+
+def quick_set_same(w: Role, +i: Maybe<&2, M.Item>, +at: Y.Two<Y.Signed>, +ls: +List<Y.Two<Y.Signed>>) ->
+    {quick_set(w, i, at, ls) == set_ok(w, i, at, ls) : Bool}:
+  match w:
+    case Throws{}:
+      +e = Bool.and(no_item(i), one(ls))
+      and_same(e, Bool.and(near2(up2(at)), nears(downs(ls))), e,
+        Bool.and(S.point_fits(up2(at)), S.points_fit(downs(ls))), {==},
+        and_same(near2(up2(at)), nears(downs(ls)), S.point_fits(up2(at)), S.points_fit(downs(ls)),
+          near2_same(up2(at)), nears_same(downs(ls))))
+    case Idle{}:
+      {==}
+    case Sifts{}:
+      {==}
+    case Lifts{}:
+      {==}
+    case Jumps{}:
+      {==}
+    case Lasers{}:
+      {==}
+    case Never{}:
+      {==}
+
+def quick_same(r: Row) -> {quick(r) == row_ok(r) : Bool}:
+  match r:
+    case Row{+b, +i, +at, rot, +ls}:
+      +n = Y.fit(8n, S.many(Y.Two<Y.Signed>, ls))
+      and_same(Bool.and(near2(at), Bool.and(n, nears(ls))), quick_set(role(b), i, at, ls),
+        Bool.and(S.point_fits(at), Bool.and(n, S.points_fit(ls))), set_ok(role(b), i, at, ls),
+        and_same(near2(at), Bool.and(n, nears(ls)), S.point_fits(at), Bool.and(n, S.points_fit(ls)), near2_same(at),
+          and_same(n, nears(ls), n, S.points_fit(ls), {==}, nears_same(ls))),
+        quick_set_same(role(b), i, at, ls))
 
 def meant(ids: Ids, c: Config) -> Meant:
   match c:
@@ -1681,7 +1815,8 @@ def seen_of(b: B.Block, i: Maybe<&2, M.Item>, at: Y.Two<Y.Signed>, rot: Game.Rot
   kept(Row{b, i, at, rot, ls})
 
 def gate_open(+r: Row, ok: Yes(row_ok(r))) -> {gate(r) == kept(r) : Seen()}:
-  %Equal.sym(Bool, row_ok(r), True{}, ok) : {gated(_, r) == kept(r) : Seen()}
+  %Equal.sym(Bool, quick(r), True{}, Equal.trans(Bool, quick(r), row_ok(r), True{}, quick_same(r), ok)) :
+    {gated(_, r) == kept(r) : Seen()}
   {==}
 
 # A block with nothing but maybe an item.
@@ -2259,7 +2394,7 @@ def gated_ok(ok: Bool, +r: Row, e: {row_ok(r) == ok : Bool}) -> HeldOk(gated(ok,
       e
 
 def gate_ok(+r: Row) -> HeldOk(gate(r)):
-  gated_ok(row_ok(r), r, {==})
+  gated_ok(quick(r), r, Equal.sym(Bool, quick(r), row_ok(r), quick_same(r)))
 
 # Everything about a row but its block's role.
 def kept_ok(-w: Role, +b: B.Block, +i: Maybe<&2, M.Item>, +at: Y.Two<Y.Signed>, +rot: Game.Rot,
@@ -2718,3 +2853,25 @@ law canonical_encode:
 def canonical_encode(input, l, e, ok):
   Equal.trans(Print(), decode(encode(l)), Some{l}, decode(input), round(l, ok),
     Equal.sym(Print(), decode(input), Some{l}, e))
+
+# decode answers on every list of bytes: None, or a layout as in decode_range.
+def Answer(m: Print()) -> Type:
+  match m:
+    case None{}:
+      Unit
+    case Some{l}:
+      Sound(l)
+
+law total:
+  for +input: +List<U32>
+  Answer(decode(input))
+
+def answered(m: Print(), x: Traced(m)) -> Answer(m):
+  match m:
+    case None{}:
+      Unit{}
+    case Some{l}:
+      traced_sound(l, x)
+
+def total(input):
+  answered(decode(input), decode_traced(input))
