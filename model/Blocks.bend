@@ -1891,73 +1891,19 @@ def pour(feeds: +List<Feed>, +parts: +List<Part>, +t: Tick, +levels: +List<Nat>,
       pour(rest, parts, t, P.tail0(levels),
         absorb(fill(f, parts, t, P.head0(levels), work_of(acc)), acc, item_of(f)))
 
-def load_pure(l: M.Load, +item: M.Item) -> Bool:
-  match l:
-    case M.Empty{}:
-      True{}
-    case M.One{a, p}:
-      M.same_item(a, item)
-    case M.Two{a, p, b, q}:
-      M.same_item(a, item) && M.same_item(b, item)
-    case M.Three{a, p, b, q, c, r}:
-      M.same_item(a, item) && (M.same_item(b, item) && M.same_item(c, item))
-
-def all_are(q: +List<Parcel>, +item: M.Item) -> Bool:
-  match q:
-    case Nil{}:
-      True{}
-    case Con{Parcel{i, age}, rest}:
-      M.same_item(i, item) && all_are(rest, item)
-
-def none_but(item: M.Item, sand: Nat, coal: Nat, silicon: Nat) -> Bool:
-  match item:
-    case M.Sand{}:
-      Nat.is_eq(coal, 0n) && Nat.is_eq(silicon, 0n)
-    case M.Coal{}:
-      Nat.is_eq(sand, 0n) && Nat.is_eq(silicon, 0n)
-    case M.Silicon{}:
-      Nat.is_eq(sand, 0n) && Nat.is_eq(coal, 0n)
-
-def held_pure(held: Maybe<&2, M.Item>, item: M.Item) -> Bool:
-  match held:
-    case None{}:
-      True{}
-    case Some{i}:
-      M.same_item(i, item)
-
-# The block a feed hands to holds nothing but the feed's item.
-def pure(c: Maybe<&2, Cell>, +item: M.Item) -> Bool:
-  match c:
-    case Some{Belt{load, low, nap}}:
-      load_pure(load, item)
-    case Some{Held{held, from, gate, age, sand, coal, silicon}}:
-      held_pure(held, item)
-    case Some{Lanes{seen, e, n, w, s}}:
-      all_are(e, item) && (all_are(n, item) && (all_are(w, item) && all_are(s, item)))
-    case Some{Stock{sand, coal, silicon, take, turn, buffer, count, had}}:
-      none_but(item, sand, coal, silicon) && all_are(buffer, item)
-    case o:
-      True{}
-
-def pure_all(feeds: +List<Feed>, +cells: +List<Cell>) -> Bool:
-  match feeds:
-    case Nil{}:
-      True{}
-    case Con{Feed{entry, dir, back, item, rate}, rest}:
-      pure(cell_at(cells, entry), item) && pure_all(rest, cells)
-
 def finish(+fault: Bool, cells: +List<Cell>, order: +List<Nat>, levels: +List<Nat>, clock: Nat, sold: Nat,
   coal_in: Nat, sand_in: Nat) -> After:
   After{State{cells, order, levels, clock, True{}, fault}, M.Report{M.deliver(fault, sold), coal_in, sand_in}}
 
-# A fault: the update loop failed (never, see REPORT), something other than
-# silicon left, or another item reached a block that a feed hands to.
-def close(feeds: +List<Feed>, p: Pour, clock: Nat, fault: Bool) -> After:
+# A fault: the update loop failed, or something other than silicon left. What
+# comes in is pure because a feed holds one item; the print may let silicon
+# pass over the inlet block, whatever block that is.
+def close(p: Pour, clock: Nat, fault: Bool) -> After:
   match p:
     case Pour{levels, coal, sand, w}:
       match w:
-        case Work{+cells, done, todo, sold, wrong, lost}:
-          finish(fault || (lost || (wrong || Bool.not(pure_all(feeds, cells)))),
+        case Work{cells, done, todo, sold, wrong, lost}:
+          finish(fault || (lost || wrong),
             cells, List.reverse.go(&2, Nat, done, todo), levels, clock, sold, coal, sand)
 
 def ran(+parts: +List<Part>, +t: Tick, p: Pour) -> Pour:
@@ -2004,7 +1950,7 @@ def tick(+m: Plant, s: State) -> After:
         case State{cells, order, +levels, clock, warm, fault}:
           +now = later(clock)
           +t = tick_of(now, warm)
-          close(feeds, ran(parts, t, pour(feeds, parts, t, levels,
+          close(ran(parts, t, pour(feeds, parts, t, levels,
             Pour{Nil{}, 0n, 0n, Work{cells, Nil{}, order, 0n, False{}, False{}}})), now, fault)
 
 # ---- The design and what stands outside it ----
@@ -2141,12 +2087,14 @@ def outside(b: Block, at: Game.Link, rot: Game.Rot, to: Maybe<&2, Game.Link>) ->
 # How an inlet is supplied (the calculator's test, tests/model-banks.mjs):
 # a belt that points away from the supply takes it directly; any other block
 # from a belt just outside, of its own kind if it is a belt and titanium
-# otherwise; a phase conveyor asked for more than 11 items a second from an
-# outside phase conveyor two tiles away with power of its own.
+# otherwise. A bridge or phase conveyor without a link takes items only along
+# one (ItemBridge.checkAccept), so it gets them from an outside bridge of its
+# own kind two tiles away, and so does a phase conveyor asked for more than 11
+# items a second. An outside phase conveyor has power of its own.
 type Entry is Data:
   Direct{}
   Pushed{b: Block}
-  Beamed{}
+  Beamed{b: Block}
 
 def belt_entry(aligned: Bool, b: Block) -> Entry:
   match aligned:
@@ -2155,14 +2103,15 @@ def belt_entry(aligned: Bool, b: Block) -> Entry:
     case False{}:
       Pushed{b}
 
-def phase_entry(fast: Bool) -> Entry:
-  match fast:
+def bridge_entry(beam: Bool, b: Block) -> Entry:
+  match beam:
     case True{}:
-      Beamed{}
+      Beamed{b}
     case False{}:
       Pushed{Titanium{}}
 
-def entry_of(b: Block, aligned: Bool, fast: Bool) -> Entry:
+# bare: the block has no link of its own.
+def entry_of(b: Block, aligned: Bool, bare: Bool, fast: Bool) -> Entry:
   match b:
     case Conveyor{}:
       belt_entry(aligned, Conveyor{})
@@ -2171,7 +2120,9 @@ def entry_of(b: Block, aligned: Bool, fast: Bool) -> Entry:
     case Armored{}:
       belt_entry(aligned, Armored{})
     case Phase{}:
-      phase_entry(fast)
+      bridge_entry(bare || fast, Phase{})
+    case Bridge{}:
+      bridge_entry(bare, Bridge{})
     case o:
       Pushed{Titanium{}}
 
@@ -2181,12 +2132,19 @@ def fast(r: Rate.Rate) -> Bool:
     case Rate.Rate{n, p}:
       Nat.is_lt(Nat.mul(11n, 1n+p), n)
 
+def no_link(to: Maybe<&2, Game.Link>) -> Bool:
+  match to:
+    case None{}:
+      True{}
+    case Some{l}:
+      False{}
+
 def entry_kind(s: Maybe<&2, Spot>, from: Game.Rot, rate: Rate.Rate) -> Entry:
   match s:
     case None{}:
       Pushed{Titanium{}}
     case Some{Spot{k, Tile{b, x, y, rot, item, to, links}}}:
-      entry_of(b, P.same_rot(rot, back(from)), fast(rate))
+      entry_of(b, P.same_rot(rot, back(from)), no_link(to), fast(rate))
 
 def spot_index(s: Maybe<&2, Spot>) -> Maybe<&2, Nat>:
   match s:
@@ -2205,6 +2163,13 @@ type Lead is Data:
 type Led is Data:
   Led{extra: Maybe<&2, Tile>, lead: Lead, own: Bool}
 
+def is_phase(b: Block) -> Bool:
+  match b:
+    case Phase{}:
+      True{}
+    case o:
+      False{}
+
 def led(e: Entry, s: Maybe<&2, Spot>, +k: Nat, +x: Nat, +y: Nat, +from: Game.Rot, item: M.Item, rate: Rate.Rate) ->
     Led:
   match e:
@@ -2213,9 +2178,9 @@ def led(e: Entry, s: Maybe<&2, Spot>, +k: Nat, +x: Nat, +y: Nat, +from: Game.Rot
     case Pushed{b}:
       Led{Some{outside(b, ahead(x, y, from, 1n), back(from), None{})},
         Lead{item, Some{k}, ahead(x, y, from, 2n), back(from), rate}, False{}}
-    case Beamed{}:
-      Led{Some{outside(Phase{}, ahead(x, y, from, 2n), back(from), Some{Game.Link{x, y}})},
-        Lead{item, Some{k}, ahead(x, y, from, 3n), back(from), rate}, True{}}
+    case Beamed{+b}:
+      Led{Some{outside(b, ahead(x, y, from, 2n), back(from), Some{Game.Link{x, y}})},
+        Lead{item, Some{k}, ahead(x, y, from, 3n), back(from), rate}, is_phase(b)}
 
 type Leads is Data:
   Leads{extra: +List<Tile>, leads: +List<Lead>, grid: +List<Nat>}
