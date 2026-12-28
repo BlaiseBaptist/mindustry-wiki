@@ -3,7 +3,6 @@ import ./Arith.bend as A
 import ./Behind.bend as H
 import ./BlockFile.bend as File
 import ./Blocks.bend as B
-import ./Final.bend as F
 import ./Game.bend as Game
 import ./Law.bend as L
 import ./Machine.bend as M
@@ -12,6 +11,7 @@ import ./Rate.bend as R
 import ./Supply.bend as Supply
 import ./Table.bend as Tb
 import ./Timing.bend as T
+import ./Yield.bend as Y
 
 # From one claim about one print to the law for every request, for any print
 # with one coal inlet and then one sand inlet.
@@ -296,7 +296,7 @@ def at_offer(+p: Tb.Print, +top: R.Rate, claim: KeepUp(p, top), +r: R.Rate, +som
   claim(r, some, le, c, s, en, l)
 
 def run_copies(+p: Tb.Print, +top: R.Rate, one: KeepUp(p, top), all: KeepUp(p, top), two: TwoPorts(p), +caps: Caps(p, top),
-  +w: R.Rate, +cb: R.Rate, +sb: R.Rate, +j: Nat, +want: F.Wants(R.Request{w, cb, sb}), +afford: H.Affords(R.Request{w, cb, sb}), +le: R.Le(M.share(w, j), top)) ->
+  +w: R.Rate, +cb: R.Rate, +sb: R.Rate, +j: Nat, +want: Y.Wants(R.Request{w, cb, sb}), +afford: H.Affords(R.Request{w, cb, sb}), +le: R.Le(M.share(w, j), top)) ->
     L.runs(L.Filed{}, R.Request{w, cb, sb}, Tb.made(p, M.share(w, j), R.scale(2n, M.share(w, j))), 1n+j) &
       L.keeps(L.Filed{}, R.Request{w, cb, sb}, Tb.made(p, M.share(w, j), R.scale(2n, M.share(w, j))), 1n+j):
   (+ins, fed) = two
@@ -331,7 +331,7 @@ def no_copy(w: R.Rate, top: R.Rate, some: Tb.positive(w), h: R.Le(w, R.scale(0n,
       A.false_true(h)
 
 def run_many(+p: Tb.Print, +top: R.Rate, one: KeepUp(p, top), all: KeepUp(p, top), two: TwoPorts(p), +caps: Caps(p, top),
-  +w: R.Rate, +cb: R.Rate, +sb: R.Rate, n: Nat, +want: F.Wants(R.Request{w, cb, sb}), +afford: H.Affords(R.Request{w, cb, sb}),
+  +w: R.Rate, +cb: R.Rate, +sb: R.Rate, n: Nat, +want: Y.Wants(R.Request{w, cb, sb}), +afford: H.Affords(R.Request{w, cb, sb}),
   +shared: Shared(R.Request{w, cb, sb}, n, top)) ->
     L.runs(L.Filed{}, R.Request{w, cb, sb}, Tb.design_of(p, R.Request{w, cb, sb}, n), n) & L.keeps(L.Filed{}, R.Request{w, cb, sb}, Tb.design_of(p, R.Request{w, cb, sb}, n), n):
   match n:
@@ -354,7 +354,7 @@ law copies_run:
   for +caps: Caps(p, top)
   for +q: R.Request
   for +n: Nat
-  for +want: F.Wants(q)
+  for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   for +shared: Shared(q, n, top)
   L.runs(L.Filed{}, q, Tb.design_of(p, q, n), n) & L.keeps(L.Filed{}, q, Tb.design_of(p, q, n), n)
@@ -385,7 +385,7 @@ def top_share(w: R.Rate, top: R.Rate, +j: Nat, h: R.Le(M.share(w, j), top)) -> R
       h
 
 # Final.Enough, in Shared's words.
-def shared_enough(q: R.Request, n: Nat, +k: Nat, +want: F.Wants(q), +h: F.Enough(q, Nat.mul(n, k))) -> Shared(q, n, Tb.most(k)):
+def shared_enough(q: R.Request, n: Nat, +k: Nat, +want: Y.Wants(q), +h: Y.Enough(q, Nat.mul(n, k))) -> Shared(q, n, Tb.most(k)):
   match q n:
     case R.Request{+w, +c, +s} 0n:
       Empty.absurd(R.Le(w, R.scale(0n, Tb.most(k))), Tb.no_copies(w, c, s, want, h))
@@ -403,7 +403,7 @@ law good_run:
   for two: TwoPorts(p)
   for +q: R.Request
   for +ok: M.Yes(Tb.listed(k))
-  for +want: F.Wants(q)
+  for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   Tb.RunsOf(k, p, q)
 
@@ -421,7 +421,7 @@ law copies_keep_up:
   for +caps: Caps(p, top)
   for +q: R.Request
   for +n: Nat
-  for +want: F.Wants(q)
+  for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   for +shared: Shared(q, n, top)
   L.runs(L.Filed{}, q, Tb.design_of(p, q, n), n) & L.keeps(L.Filed{}, q, Tb.design_of(p, q, n), n)
@@ -437,7 +437,7 @@ law keep_up:
   for two: TwoPorts(p)
   for +q: R.Request
   for +ok: M.Yes(Tb.listed(k))
-  for +want: F.Wants(q)
+  for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   Tb.RunsOf(k, p, q)
 
@@ -510,7 +510,7 @@ law row_run:
   for all: KeepUp(Tb.chosen(k), Tb.most(k))
   for +q: R.Request
   for +ok: M.Yes(Tb.listed(k))
-  for +want: F.Wants(q)
+  for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   Tb.Runs(k, q)
 
@@ -546,10 +546,10 @@ def nowhere_keeps_most() -> KeepUp(nowhere(), Tb.most(0n)):
     Empty.absurd(H.Steady(begin(nowhere(), c, s, M.Nominal{}, l), begin(nowhere(), c, s, M.Float{}, l), r),
       none_here(r, some, c, s, h))
 
-def used_once(two: TwoPorts(nowhere()), +q: R.Request, +n: Nat, +want: F.Wants(q), fit: Supply.Fits(q), +shared: Shared(q, n, R.Rate{0n, 0n})) ->
+def used_once(two: TwoPorts(nowhere()), +q: R.Request, +n: Nat, +want: Y.Wants(q), fit: Supply.Fits(q), +shared: Shared(q, n, R.Rate{0n, 0n})) ->
     L.runs(L.Filed{}, q, Tb.design_of(nowhere(), q, n), n) & L.keeps(L.Filed{}, q, Tb.design_of(nowhere(), q, n), n):
   copies_keep_up(~nowhere(), ~R.Rate{0n, 0n}, ~nowhere_keeps(), two, ({==}, {==}), q, n, want, fit, shared)
 
-def used_row(g: Tb.Good(0n, nowhere()), two: TwoPorts(nowhere()), +q: R.Request, +ok: M.Yes(Tb.listed(0n)), +want: F.Wants(q), fit: Supply.Fits(q)) ->
+def used_row(g: Tb.Good(0n, nowhere()), two: TwoPorts(nowhere()), +q: R.Request, +ok: M.Yes(Tb.listed(0n)), +want: Y.Wants(q), fit: Supply.Fits(q)) ->
     Tb.RunsOf(0n, nowhere(), q):
   keep_up(~0n, ~nowhere(), ~nowhere_keeps_most(), g, two, q, ok, want, fit)

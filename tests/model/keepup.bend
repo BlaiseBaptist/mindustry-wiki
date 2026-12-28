@@ -2,7 +2,6 @@ import Base
 import ../../model/Arith.bend as A
 import ../../model/Behind.bend as H
 import ../../model/Blocks.bend as B
-import ../../model/Final.bend as F
 import ../../model/Game.bend as Game
 import ../../model/KeepUp.bend as K
 import ../../model/Law.bend as L
@@ -12,6 +11,7 @@ import ../../model/Rate.bend as R
 import ../../model/SevenRuns.bend as Z
 import ../../model/Supply.bend as Supply
 import ../../model/Table.bend as Tb
+import ../../model/Yield.bend as Y
 
 # ---- The 8x5 again: SevenRuns.seven_runs from the general law ----
 
@@ -32,7 +32,7 @@ def seven_claim(a: Z.AllKeepUp()) -> K.KeepUp(Tb.chosen(7n), Tb.most(7n)):
       K.begin(Tb.chosen(7n), c, s, M.Nominal{}, l), K.begin(Tb.chosen(7n), c, s, M.Float{}, l), r,
       same7(c, s, M.Nominal{}, l), same7(c, s, M.Float{}, l), a(r, le, c, s, enough7(r, c, s, h), l))
 
-def seven_runs(a: Z.AllKeepUp(), b: Z.AllKeepUp(), +q: R.Request, +want: F.Wants(q), fit: Supply.Fits(q)) -> Tb.Runs(7n, q):
+def seven_runs(a: Z.AllKeepUp(), b: Z.AllKeepUp(), +q: R.Request, +want: Y.Wants(q), fit: Supply.Fits(q)) -> Tb.Runs(7n, q):
   K.row_run(7n, seven_claim(a), seven_claim(b), q, {==}, want, fit)
 
 # ---- A smaller largest rate ----

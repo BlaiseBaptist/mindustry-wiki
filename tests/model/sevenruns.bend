@@ -2,7 +2,6 @@ import Base
 import ../../model/Arith.bend as A
 import ../../model/Behind.bend as H
 import ../../model/Blocks.bend as B
-import ../../model/Final.bend as F
 import ../../model/Game.bend as Game
 import ../../model/Machine.bend as M
 import ../../model/Rate.bend as R

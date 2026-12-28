@@ -1,13 +1,13 @@
 import Base
 import ./Behind.bend as H
 import ./Blocks.bend as B
-import ./Final.bend as F
 import ./KeepUp.bend as K
 import ./Machine.bend as M
 import ./Rate.bend as R
 import ./Supply.bend as Supply
 import ./Table.bend as Tb
 import ./TwoRuns.bend as Two
+import ./Yield.bend as Y
 
 # The rows of the table that run, for every request that wants something and
 # fits, every supply and every luck. No argument is left open.
@@ -41,7 +41,7 @@ def two_keeps() -> K.KeepUp(Tb.chosen(2n), Tb.most(2n)):
 
 law runs_two:
   for +q: R.Request
-  for +want: F.Wants(q)
+  for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   Tb.Runs(2n, q)
 

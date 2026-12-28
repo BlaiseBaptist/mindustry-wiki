@@ -3,7 +3,6 @@ import ./Arith.bend as A
 import ./Behind.bend as H
 import ./Blocks.bend as B
 import ./Cycle.bend as C
-import ./Final.bend as F
 import ./Game.bend as Game
 import ./Law.bend as L
 import ./Machine.bend as M
@@ -12,6 +11,7 @@ import ./Rate.bend as R
 import ./Supply.bend as Supply
 import ./Table.bend as Tb
 import ./Timing.bend as T
+import ./Yield.bend as Y
 
 # The 8x5 print of the table (k = 7): what its proof of Runs needs beyond
 # Behind.bend. The invariant and its reasons: explore/seven/INVARIANT.md.
@@ -574,7 +574,7 @@ law seven_runs:
   for own_rates: AllKeepUp()
   for all_rates: AllKeepUp()
   for +q: R.Request
-  for +want: F.Wants(q)
+  for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   Tb.Runs(7n, q)
 
@@ -598,7 +598,7 @@ def at_offer(steady: AllKeepUp(), +r: R.Rate, +top: R.Le(r, Tb.most(7n)), +rs: +
   steady(r, top, c, s, en, l)
 
 def run_copies(own_rates: AllKeepUp(), all_rates: AllKeepUp(), +w: R.Rate, +cb: R.Rate, +sb: R.Rate, +j: Nat,
-  +want: F.Wants(R.Request{w, cb, sb}), +afford: H.Affords(R.Request{w, cb, sb}), +top: R.Le(M.share(w, j), Tb.most(7n))) ->
+  +want: Y.Wants(R.Request{w, cb, sb}), +afford: H.Affords(R.Request{w, cb, sb}), +top: R.Le(M.share(w, j), Tb.most(7n))) ->
     L.runs(L.Filed{}, R.Request{w, cb, sb}, print7(M.share(w, j), R.scale(2n, M.share(w, j))), 1n+j) &
       L.keeps(L.Filed{}, R.Request{w, cb, sb}, print7(M.share(w, j), R.scale(2n, M.share(w, j))), 1n+j):
   +r = {M.share(w, j) : R.Rate}
@@ -609,7 +609,7 @@ def run_copies(own_rates: AllKeepUp(), all_rates: AllKeepUp(), +w: R.Rate, +cb: 
       offered7(r, M.share(cb, j), M.share(sb, j), rs, cap_coal(r, top), cap_sand(r, top), ok))))
 
 def run_many(own_rates: AllKeepUp(), all_rates: AllKeepUp(), +w: R.Rate, +cb: R.Rate, +sb: R.Rate, n: Nat,
-  +want: F.Wants(R.Request{w, cb, sb}), +afford: H.Affords(R.Request{w, cb, sb}), +enough: F.Enough(R.Request{w, cb, sb}, Nat.mul(n, 7n))) ->
+  +want: Y.Wants(R.Request{w, cb, sb}), +afford: H.Affords(R.Request{w, cb, sb}), +enough: Y.Enough(R.Request{w, cb, sb}, Nat.mul(n, 7n))) ->
     L.runs(L.Filed{}, R.Request{w, cb, sb}, Tb.design(7n, R.Request{w, cb, sb}, n), n) &
       L.keeps(L.Filed{}, R.Request{w, cb, sb}, Tb.design(7n, R.Request{w, cb, sb}, n), n):
   match n:

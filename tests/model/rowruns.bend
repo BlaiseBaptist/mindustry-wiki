@@ -1,11 +1,11 @@
 import Base
 import ../../model/Arith.bend as A
-import ../../model/Final.bend as F
 import ../../model/Law.bend as L
 import ../../model/Rate.bend as R
 import ../../model/RowRuns.bend as Rows
 import ../../model/Supply.bend as Supply
 import ../../model/Table.bend as Tb
+import ../../model/Yield.bend as Y
 
 # At the row's full rate, and at one that needs more copies.
 def full() -> R.Request:
@@ -40,7 +40,7 @@ def short_no_fit(h: Supply.Fits(short())) -> Empty:
   (a, b) = h
   A.false_true(b)
 
-def nothing_not_wanted(h: F.Wants(R.Request{R.Rate{0n, 0n}, R.Rate{3n, 0n}, R.Rate{5n, 0n}})) -> Empty:
+def nothing_not_wanted(h: Y.Wants(R.Request{R.Rate{0n, 0n}, R.Rate{3n, 0n}, R.Rate{5n, 0n}})) -> Empty:
   A.false_true(h)
 
 def main() -> Unit:
