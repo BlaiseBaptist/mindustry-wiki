@@ -24,7 +24,8 @@ import java.util.*;
  *  state after every tick: every item and its position, every buffer, timer and turn, and the
  *  update order. args: cases-file... Prints one line a case; on a difference also the game's state
  *  then and one tick before, for `sim2 show`. See run.sh.
- *  -Dpower=first updates power before buildings, as the running game does and Sim.java does not. */
+ *  A case says whether power updates before the buildings, as in the running game, or after them, as
+ *  in Sim.java, and what the clock and the unloaders' counters start with. */
 public class Compare implements ApplicationListener {
     static final int O = 45;
     static String[] args;
@@ -40,7 +41,9 @@ public class Compare implements ApplicationListener {
     final Map<Building, int[]> sunk = new IdentityHashMap<>();
     String name, hashes;
     int ticks, every;
-    boolean exactFeed;
+    boolean exactFeed, powerFirst;
+    long clock;
+    final Map<Integer, String[]> used = new HashMap<>();
 
     public static void main(String[] a) {
         args = a;
@@ -70,9 +73,11 @@ public class Compare implements ApplicationListener {
                     case "CASE" -> {
                         now = new Compare();
                         now.name = f[1]; now.ticks = Integer.parseInt(f[2]); now.every = Integer.parseInt(f[3]); now.exactFeed = f[4].equals("exact");
+                        now.clock = Long.parseLong(f[5]); now.powerFirst = f[6].equals("first");
                     }
                     case "B" -> now.specs.add(f);
                     case "N" -> now.near.add(f[1]);
+                    case "U" -> now.used.put(Integer.parseInt(f[1]), f[2].split(","));
                     case "G" -> now.grid.add(Integer.parseInt(f[1]));
                     case "F" -> now.feeds.add(f);
                     case "H" -> {
@@ -95,7 +100,8 @@ public class Compare implements ApplicationListener {
     boolean run() throws Exception {
         Groups.clear();
         Vars.state.teams = new Teams();
-        Time.clear(); Time.setInternalTime(0); Time.delta = 1f; Vars.state.tick = 0;
+        Groups.bullet.clear();
+        Time.clear(); Time.setInternalTime(clock); Time.delta = 1f; Vars.state.tick = 0;
         Vars.world.loadGenerator(160, 160, tiles -> tiles.each((x, y) -> tiles.set(x, y, new Tile(x, y, Blocks.stone, Blocks.air, Blocks.air))));
         Vars.state.rules = new Rules();
         Vars.state.rules.waves = false;
@@ -141,7 +147,11 @@ public class Compare implements ApplicationListener {
             }
             b.proximity.clear();
             for (Building o : want) b.proximity.add(o);
-            if (b instanceof Unloader.UnloaderBuild) b.onProximityUpdate();
+            if (b instanceof Unloader.UnloaderBuild u) {
+                b.onProximityUpdate();
+                String[] start = used.get(i);
+                for (int k = 0; k < u.possibleBlocks.size; k++) set(u.possibleBlocks.get(k), start == null ? 0 : Integer.parseInt(start[k]));
+            }
         }
         int n = feeds.size();
         Building[] entry = new Building[n], back = new Building[n];
@@ -156,14 +166,13 @@ public class Compare implements ApplicationListener {
             double rate = Double.parseDouble(f[4]);
             want[i] = (float)rate * 1f / 60f; micro[i] = Math.round(rate * 1e6);
         }
-        boolean powerFirst = "first".equals(System.getProperty("power"));
         var out = new IntSeq();
         var ends = new IntSeq();
         String before = "";
         int h = 0x811c9dc5;
         for (int t = 1, k = 0; t <= ticks; t++) {
             Time.update(); Vars.state.tick += 1;
-            if (Time.time != t || Time.delta != 1f) throw new IllegalStateException("time " + Time.time);
+            if (Time.time != (float)(double)(clock + t) || Time.delta != 1f) throw new IllegalStateException("time " + Time.time);
             for (int i = 0; i < n; i++) {
                 if (exactFeed) {
                     exact[i] += micro[i];
@@ -222,6 +231,10 @@ public class Compare implements ApplicationListener {
             return f.get(of);
         } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
     }
+    static void set(Unloader.ContainerStat stat, int lastUsed) {
+        get(Unloader.ContainerStat.class, "lastUsed", stat);
+        try { FIELDS.get(Unloader.ContainerStat.class.getName() + ".lastUsed").setInt(stat, lastUsed); } catch (IllegalAccessException e) { throw new RuntimeException(e); }
+    }
     static final Map<String, Field> FIELDS = new HashMap<>();
     static int bits(float f) { return Float.floatToRawIntBits(f); }
     static int age(float since, int cap) { return (int)Math.min(cap, Time.time - since); }
@@ -275,6 +288,11 @@ public class Compare implements ApplicationListener {
                 out.add(s.state, s.link == -1 ? 0 : 1, bits(s.cooldown), id(s.lastItem));
                 items(out, b);
                 out.add(b.cdump);
+            } else if (b instanceof MassDriver.MassDriverBuild d) {
+                items(out, b);
+                out.add(d.state.ordinal(), bits(d.rotation), bits(d.reloadCounter), b.cdump);
+                out.add(d.waitingShooters.size);
+                for (Building w : d.waitingShooters) out.add(id(w));
             } else if (b.block == counter) {
                 int[] c = sunk.getOrDefault(b, new int[4]);
                 out.add(c[0], c[1], c[2]);

@@ -8,7 +8,9 @@
 //! for _ in 0..72000 { world.tick(); }
 //! println!("{} silicon", world.delivered(sim2::SILICON));
 //! ```
+mod driver;
 pub mod json;
+pub mod orders;
 pub mod print;
 mod stack;
 mod world;
@@ -98,7 +100,7 @@ impl Block {
             Distributor => 8,
             Overflow | Underflow => 6,
             Unloader => 55,
-            MassDriver => 375,
+            MassDriver => 375, // 125 titanium, 75 silicon, 125 lead, 50 thorium
             Node => 8,
             Void => 0,
         }
@@ -163,6 +165,15 @@ pub enum Neighbors {
     Shuffled(u64),
 }
 
+/// What each unloader's "last used" counters start with. The game reuses pooled entries without
+/// clearing them, so a print should work with any.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Counters {
+    Zero,
+    /// Small, equal, large and nearly wrapping ones.
+    Random(u64),
+}
+
 /// How the test supplies an inlet.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Via {
@@ -180,10 +191,25 @@ pub struct Options {
     pub via: Via,
     /// Multiplies every inlet rate.
     pub supply: f64,
+    pub counters: Counters,
+    /// `Time.time` before the first tick. It is a 32-bit float: from 2^24 ticks (78 hours) on it only
+    /// counts in twos, from 2^25 in fours, and timers get coarser. `Nominal` has an exact clock.
+    pub clock: i64,
+    /// Power is on in the first tick already, as in the running game (Sim.java starts one tick later).
+    pub power_first: bool,
 }
 impl Default for Options {
     fn default() -> Self {
-        Options { timing: Timing::Float, feed: FeedCount::Exact, neighbors: Neighbors::Placed, via: Via::Direct, supply: 1.0 }
+        Options {
+            timing: Timing::Float,
+            feed: FeedCount::Exact,
+            neighbors: Neighbors::Placed,
+            via: Via::Direct,
+            supply: 1.0,
+            counters: Counters::Zero,
+            clock: 0,
+            power_first: false,
+        }
     }
 }
 
@@ -198,5 +224,13 @@ impl Rng {
     }
     pub fn below(&mut self, n: usize) -> usize {
         (self.next() % n as u64) as usize
+    }
+}
+
+pub(crate) fn shuffle<T>(v: &mut [T], order: Neighbors, rng: &mut Rng) {
+    match order {
+        Neighbors::Placed => {}
+        Neighbors::Reversed => v.reverse(),
+        Neighbors::Shuffled(_) => (1..v.len()).rev().for_each(|i| v.swap(i, rng.below(i + 1))),
     }
 }

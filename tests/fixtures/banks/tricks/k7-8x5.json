@@ -1,0 +1,319 @@
+{
+ "name": "k7 8x5",
+ "status": "in the simulator only: full speed at exact supply, both +50%, coal x3 and sand x1.8 for 4,000 random neighbour orders each; not yet in the game",
+ "print": {
+  "x": 9,
+  "y": 9,
+  "width": 8,
+  "height": 5,
+  "area": 40,
+  "cost": 722,
+  "drawing": [
+   "EEsFFiGG",
+   "EENFFUGG",
+   "31UsDD2P",
+   "AABBDDCC",
+   "AABB1VCC"
+  ],
+  "ports": [
+   {
+    "item": "coal",
+    "x": 14,
+    "y": 9,
+    "from": "south",
+    "rate": 10.5
+   },
+   {
+    "item": "sand",
+    "x": 16,
+    "y": 11,
+    "from": "east",
+    "rate": 21
+   }
+  ]
+ },
+ "tiles": [
+  {
+   "block": "silicon-smelter",
+   "x": 9,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 11,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "sorter",
+   "x": 13,
+   "y": 9,
+   "rot": 0,
+   "item": "coal"
+  },
+  {
+   "block": "underflow-gate",
+   "x": 14,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 15,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 13,
+   "y": 10,
+   "rot": 0
+  },
+  {
+   "block": "sorter",
+   "x": 9,
+   "y": 11,
+   "rot": 0,
+   "item": "silicon"
+  },
+  {
+   "block": "sorter",
+   "x": 10,
+   "y": 11,
+   "rot": 0,
+   "item": "coal"
+  },
+  {
+   "block": "unloader",
+   "x": 11,
+   "y": 11,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 12,
+   "y": 11,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "sorter",
+   "x": 15,
+   "y": 11,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 16,
+   "y": 11,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 9,
+   "y": 12,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 11,
+   "y": 12,
+   "rot": 0,
+   "links": [
+    [
+     9,
+     9
+    ],
+    [
+     11,
+     9
+    ],
+    [
+     15,
+     9
+    ],
+    [
+     13,
+     10
+    ],
+    [
+     15,
+     12
+    ],
+    [
+     16,
+     15
+    ]
+   ]
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 12,
+   "y": 12,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 14,
+   "y": 12,
+   "rot": 0
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 15,
+   "y": 12,
+   "rot": 0
+  },
+  {
+   "block": "unloader",
+   "x": 11,
+   "y": 13,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "unloader",
+   "x": 14,
+   "y": 13,
+   "rot": 0,
+   "item": "silicon"
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 14,
+   "y": 8,
+   "rot": 1,
+   "outside": true
+  },
+  {
+   "block": "phase-conveyor",
+   "x": 19,
+   "y": 11,
+   "rot": 0,
+   "outside": true,
+   "to": [
+    16,
+    11
+   ]
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 20,
+   "y": 11,
+   "rot": 2,
+   "outside": true
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 19,
+   "y": 12,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 19,
+   "y": 10,
+   "rot": 1,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 13,
+   "y": 8,
+   "rot": 3,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 8,
+   "y": 11,
+   "rot": 2,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 14,
+   "y": 14,
+   "rot": 1,
+   "outside": true
+  },
+  {
+   "block": "power-node",
+   "x": 16,
+   "y": 15,
+   "rot": 0,
+   "outside": true,
+   "links": [
+    [
+     11,
+     12
+    ],
+    [
+     19,
+     11
+    ]
+   ]
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 14,
+   "y": 8,
+   "from": "south",
+   "rate": 10.5
+  },
+  {
+   "item": "sand",
+   "x": 20,
+   "y": 11,
+   "from": "east",
+   "rate": 7.0
+  },
+  {
+   "item": "sand",
+   "x": 19,
+   "y": 12,
+   "from": "north",
+   "rate": 7.0
+  },
+  {
+   "item": "sand",
+   "x": 19,
+   "y": 10,
+   "from": "south",
+   "rate": 7.0
+  }
+ ],
+ "outlets": [
+  {
+   "x": 13,
+   "y": 8,
+   "side": "south"
+  },
+  {
+   "x": 8,
+   "y": 11,
+   "side": "west"
+  },
+  {
+   "x": 14,
+   "y": 14,
+   "side": "north"
+  }
+ ],
+ "nodes": [
+  [
+   16,
+   15
+  ],
+  [
+   11,
+   12
+  ]
+ ],
+ "want": 10.5
+}
