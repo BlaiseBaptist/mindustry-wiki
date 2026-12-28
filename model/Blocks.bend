@@ -6,6 +6,7 @@ import ./Ports.bend as P
 import ./Rate.bend as Rate
 import ./Repeat.bend as Rep
 import ./Service.bend as Service
+import ./Arith.bend as A
 
 # A tick model of silicon prints built from Serpulo's whole Distribution
 # category, restated from the v160.9 source (core/src/mindustry/...):
@@ -137,6 +138,12 @@ type Valve is Data:
   Over{}
   Under{}
 
+# What a plastanium conveyor does: carry stacks on, take items in, or hand them out.
+type Dock is Data:
+  Hauls{}
+  Loads{}
+  Unloads{}
+
 type Part is Data:
   # front is the block it faces; aligned: that is a belt facing the same way.
   Track{speed: U32, armored: Bool, rot: Game.Rot, front: Maybe<&2, Nat>, aligned: Bool}
@@ -149,6 +156,8 @@ type Part is Data:
   Gate{kind: Valve, item: Maybe<&2, M.Item>, near: Four}
   # unit is added each tick; a move costs full.
   Lifter{item: Maybe<&2, M.Item>, unit: U32, full: U32}
+  # Plastanium conveyor. front: the block it points at.
+  Stack{dock: Dock, front: Maybe<&2, Nat>, near: +List<Way>}
   Sink{}
   Fixed{}
 
@@ -170,6 +179,9 @@ type Cell is Data:
   Stock{sand: Nat, coal: Nat, silicon: Nat, take: M.Item, turn: Nat, buffer: +List<Parcel>, count: Nat, had: Bool}
   Flips{e: Bool, n: Bool, w: Bool, s: Bool}
   Lift{timer: U32, last: M.Item, partners: +List<Partner>}
+  # A stack of count items of the kind last. cool: updates until the cooldown is 0; warm: how many
+  # more looks find it above 1 (2 after sending a stack, 1 after getting one, 4/60 less each update).
+  Tray{last: Maybe<&2, M.Item>, count: Nat, full: Bool, cool: Nat, warm: Nat, turn: Nat}
   Still{}
 
 # Who hands an item over: its index, whether it is a conveyor, a sorter or
@@ -396,6 +408,48 @@ def span_take(to: Maybe<&2, Way>, +sand: Nat, +coal: Nat, +silicon: Nat, take: M
   guard(Nat.is_lt(Nat.add(sand, Nat.add(coal, silicon)), 10n) && (link_of(f) || not_ahead(to, dir)),
     stock_add(item, sand, coal, silicon, take, turn, buffer, count, had))
 
+def loads(d: Dock) -> Bool:
+  match d:
+    case Loads{}:
+      True{}
+    case o:
+      False{}
+
+def unloads(d: Dock) -> Bool:
+  match d:
+    case Unloads{}:
+      True{}
+    case o:
+      False{}
+
+def is_item(a: Maybe<&2, M.Item>, item: M.Item) -> Bool:
+  match a:
+    case None{}:
+      False{}
+    case Some{i}:
+      M.same_item(i, item)
+
+def is_place(a: Maybe<&2, Nat>, k: Nat) -> Bool:
+  match a:
+    case None{}:
+      False{}
+    case Some{x}:
+      Nat.is_eq(x, k)
+
+def tray_in(ok: Bool, item: M.Item, count: Nat, cool: Nat, warm: Nat, turn: Nat) -> Maybe<&2, Cell>:
+  match ok:
+    case True{}:
+      Some{Tray{Some{item}, 1n+count, True{}, cool, warm, turn}}
+    case False{}:
+      None{}
+
+# StackConveyor.acceptItem: only a loading one, cooled to 1, with room, holding nothing else, and
+# not from the block it points at.
+def tray_take(dock: Dock, front: Maybe<&2, Nat>, last: Maybe<&2, M.Item>, +count: Nat, cool: Nat, +warm: Nat,
+  turn: Nat, f: From, +item: M.Item) -> Maybe<&2, Cell>:
+  tray_in(loads(dock) && (Nat.is_eq(warm, 0n) && ((Nat.is_eq(count, 0n) || is_item(last, item)) &&
+    (Nat.is_lt(count, 10n) && Bool.not(is_place(front, index_of(f)))))), item, count, cool, warm, turn)
+
 # acceptItem and handleItem of a block that holds items: its cell with the item added.
 def take(part: Maybe<&2, Part>, cell: Maybe<&2, Cell>, +dir: Game.Rot, +f: From, item: M.Item, tock: Bool) ->
     Maybe<&2, Cell>:
@@ -428,6 +482,12 @@ def take(part: Maybe<&2, Part>, cell: Maybe<&2, Cell>, +dir: Game.Rot, +f: From,
       match cell:
         case Some{Stock{sand, coal, silicon, tk, turn, buffer, count, had}}:
           span_take(to, sand, coal, silicon, tk, turn, buffer, count, had, dir, f, item)
+        case o:
+          None{}
+    case Some{Stack{dock, front, near}}:
+      match cell:
+        case Some{Tray{last, count, full, cool, warm, turn}}:
+          tray_take(dock, front, last, count, cool, warm, turn, f, item)
         case o:
           None{}
     case o:
@@ -1218,6 +1278,427 @@ def span(to: Maybe<&2, Way>, phase: Bool, +powered: Bool, open: Sides, near: +Li
 
 # ---- One update ----
 
+# ---- Unloaders: UnloaderBuild.updateTile ----
+
+# A neighbour during one step: how full it is of the item (in thirtieths of
+# its capacity), whether it can give one, and whether it takes one.
+type Stat is Data:
+  Stat{to: Nat, dir: Game.Rot, used: Nat, load: Nat, gives: Bool, takes: Bool}
+
+type Chosen is Data:
+  Chosen{item: M.Item, stats: +List<Stat>}
+
+def pick3(item: M.Item, sand: Nat, coal: Nat, silicon: Nat) -> Nat:
+  match item:
+    case M.Sand{}:
+      sand
+    case M.Coal{}:
+      coal
+    case M.Silicon{}:
+      silicon
+
+# canUnload and items.has: of the blocks here only smelters can be unloaded.
+def gives(c: Maybe<&2, Cell>, item: M.Item) -> Bool:
+  match c:
+    case Some{Smelt{coal, sand, made, progress, turn}}:
+      Bool.not(Nat.is_eq(pick3(item, sand, coal, made), 0n))
+    case o:
+      False{}
+
+def count_if(yes: Bool, n: Nat) -> Nat:
+  match yes:
+    case True{}:
+      n
+    case False{}:
+      0n
+
+def tray_count(last: Maybe<&2, M.Item>, count: Nat, item: M.Item) -> Nat:
+  count_if(is_item(last, item), count)
+
+# The same with the block: a plastanium conveyor that does not load can be unloaded too.
+def gives_at(p: Maybe<&2, Part>, c: Maybe<&2, Cell>, +item: M.Item) -> Bool:
+  match p:
+    case Some{Stack{dock, front, near}}:
+      match c:
+        case Some{Tray{last, count, full, cool, warm, turn}}:
+          Bool.not(loads(dock)) && Bool.not(Nat.is_eq(tray_count(last, count, item), 0n))
+        case o:
+          False{}
+    case o:
+      gives(c, item)
+
+def belt_count(l: M.Load, +item: M.Item) -> Nat:
+  match l:
+    case M.Empty{}:
+      0n
+    case M.One{a, p}:
+      M.ones(M.same_item(a, item))
+    case M.Two{a, p, b, q}:
+      Nat.add(M.ones(M.same_item(a, item)), M.ones(M.same_item(b, item)))
+    case M.Three{a, p, b, q, c, r}:
+      Nat.add(M.ones(M.same_item(a, item)), Nat.add(M.ones(M.same_item(b, item)), M.ones(M.same_item(c, item))))
+
+def held_count(held: Maybe<&2, M.Item>, item: M.Item) -> Nat:
+  match held:
+    case None{}:
+      0n
+    case Some{i}:
+      M.ones(M.same_item(i, item))
+
+# items.get(item) / itemCapacity, times 30: a belt holds 3, a router 1, a
+# smelter or a bridge 10 of each item. Blocks without items count as empty.
+def load_of(c: Maybe<&2, Cell>, +item: M.Item) -> Nat:
+  match c:
+    case Some{Belt{load, low, nap}}:
+      Nat.mul(10n, belt_count(load, item))
+    case Some{Smelt{coal, sand, made, progress, turn}}:
+      Nat.mul(3n, pick3(item, sand, coal, made))
+    case Some{Held{held, from, gate, age, sand, coal, silicon}}:
+      Nat.mul(30n, held_count(held, item))
+    case Some{Stock{sand, coal, silicon, take, turn, buffer, count, had}}:
+      Nat.mul(3n, pick3(item, sand, coal, silicon))
+    case Some{Tray{last, count, full, cool, warm, turn}}:
+      Nat.mul(3n, tray_count(last, count, item))
+    case o:
+      0n
+
+def stats(ps: +List<Partner>, +parts: +List<Part>, +cells: +List<Cell>, +me: Nat, +item: M.Item) -> +List<Stat>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{Partner{+to, +dir, used}, rest}:
+      Stat{to, dir, used, load_of(List.get(&2, Cell, cells, to), item),
+        gives_at(List.get(&2, Part, parts, to), List.get(&2, Cell, cells, to), item),
+        accepts(3n, parts, cells, Some{to}, List.get(&2, Part, parts, to), List.get(&2, Cell, cells, to), dir,
+          plain(me), item)} <> stats(rest, parts, cells, me, item)
+
+# isPossibleItem: one neighbour gives and another takes.
+def distinct(ss: +List<Stat>, +giver: Bool, +taker: Bool) -> Bool:
+  match ss:
+    case Nil{}:
+      False{}
+    case Con{Stat{to, dir, used, load, +gives, +takes}, rest}:
+      ((giver && takes) || (taker && gives)) || distinct(rest, giver || gives, taker || takes)
+
+def chosen(yes: Bool, item: M.Item, ss: +List<Stat>) -> Maybe<&2, Chosen>:
+  match yes:
+    case True{}:
+      Some{Chosen{item, ss}}
+    case False{}:
+      None{}
+
+def try(+ps: +List<Partner>, +parts: +List<Part>, +cells: +List<Cell>, +me: Nat, +item: M.Item) -> Maybe<&2, Chosen>:
+  chosen(distinct(stats(ps, parts, cells, me, item), False{}, False{}), item, stats(ps, parts, cells, me, item))
+
+def or_try(a: Maybe<&2, Chosen>, b: Unit -> Maybe<&2, Chosen>) -> Maybe<&2, Chosen>:
+  match a:
+    case Some{c}:
+      Some{c}
+    case None{}:
+      b(Unit{})
+
+# The items in the order of their ids: sand, coal, silicon, and round.
+def after_item(i: M.Item) -> M.Item:
+  match i:
+    case M.Sand{}:
+      M.Coal{}
+    case M.Coal{}:
+      M.Silicon{}
+    case M.Silicon{}:
+      M.Sand{}
+
+# A set unloader moves its item; an unset one the first possible item after
+# the one it moved last.
+def choose(set: Maybe<&2, M.Item>, +last: M.Item, +ps: +List<Partner>, +parts: +List<Part>, +cells: +List<Cell>,
+  +me: Nat) -> Maybe<&2, Chosen>:
+  match set:
+    case Some{+item}:
+      try(ps, parts, cells, me, item)
+    case None{}:
+      or_try(try(ps, parts, cells, me, after_item(last)), u =>
+        or_try(try(ps, parts, cells, me, after_item(after_item(last))), v => try(ps, parts, cells, me, last)))
+
+def bump(ss: +List<Stat>) -> +List<Stat>:
+  match ss:
+    case Nil{}:
+      Nil{}
+    case Con{Stat{to, dir, used, load, gives, takes}, rest}:
+      Stat{to, dir, 1n+used, load, gives, takes} <> bump(rest)
+
+# The sort key but for the counters: those that can only give last, those
+# that can only take first, then the emptier first.
+def key(load: Nat, +gives: Bool, +takes: Bool) -> Nat:
+  Nat.add(Nat.mul(62n, M.ones(gives && Bool.not(takes))), Nat.add(Nat.mul(31n, M.ones(gives || Bool.not(takes))), load))
+
+# Whether a sorts before b: by the key, then the one unused for longer.
+def before(a: Stat, b: Stat) -> Bool:
+  match a:
+    case Stat{at, ad, au, al, +ag, +ak}:
+      match b:
+        case Stat{bt, bd, bu, bl, +bg, +bk}:
+          +x = key(al, ag, ak)
+          +y = key(bl, bg, bk)
+          Nat.is_lt(x, y) || (Nat.is_eq(x, y) && Nat.is_lt(bu, au))
+
+def ins(yes: Bool, x: Stat, e: Stat, rest: +List<Stat>, more: Unit -> +List<Stat>) -> +List<Stat>:
+  match yes:
+    case True{}:
+      x <> e <> rest
+    case False{}:
+      e <> more(Unit{})
+
+# After everything that does not sort after it: the sort is stable.
+def insert(+x: Stat, sorted: +List<Stat>) -> +List<Stat>:
+  match sorted:
+    case Nil{}:
+      [x]
+    case Con{+e, +rest}:
+      ins(before(x, e), x, e, rest, u => insert(x, rest))
+
+def sort(ss: +List<Stat>, acc: +List<Stat>) -> +List<Stat>:
+  match ss:
+    case Nil{}:
+      acc
+    case Con{+s, rest}:
+      sort(rest, insert(s, acc))
+
+def takes_of(s: Stat) -> Bool:
+  match s:
+    case Stat{to, dir, used, load, gives, takes}:
+      takes
+
+def gives_of(s: Stat) -> Bool:
+  match s:
+    case Stat{to, dir, used, load, gives, takes}:
+      gives
+
+def first_if(yes: Bool, s: Stat, rest: Unit -> Maybe<&2, Stat>) -> Maybe<&2, Stat>:
+  match yes:
+    case True{}:
+      Some{s}
+    case False{}:
+      rest(Unit{})
+
+def first_taker(ss: +List<Stat>) -> Maybe<&2, Stat>:
+  match ss:
+    case Nil{}:
+      None{}
+    case Con{+s, rest}:
+      first_if(takes_of(s), s, u => first_taker(rest))
+
+def last_if(later: Maybe<&2, Stat>, yes: Bool, s: Stat) -> Maybe<&2, Stat>:
+  match later yes:
+    case Some{x} _:
+      Some{x}
+    case None{} True{}:
+      Some{s}
+    case None{} False{}:
+      None{}
+
+def last_giver(ss: +List<Stat>) -> Maybe<&2, Stat>:
+  match ss:
+    case Nil{}:
+      None{}
+    case Con{+s, rest}:
+      last_if(last_giver(rest), gives_of(s), s)
+
+def zero_if(yes: Bool, used: Nat) -> Nat:
+  match yes:
+    case True{}:
+      0n
+    case False{}:
+      used
+
+def is_at(a: Maybe<&2, Nat>, k: Nat) -> Bool:
+  match a:
+    case None{}:
+      False{}
+    case Some{x}:
+      Nat.is_eq(x, k)
+
+# The neighbours as they are kept, the two that just moved an item unused for 0 steps.
+def kept(ss: +List<Stat>, +a: Maybe<&2, Nat>, +b: Maybe<&2, Nat>) -> +List<Partner>:
+  match ss:
+    case Nil{}:
+      Nil{}
+    case Con{Stat{+to, dir, used, load, gives, takes}, rest}:
+      Partner{to, dir, zero_if(is_at(a, to) || is_at(b, to), used)} <> kept(rest, a, b)
+
+def below(ps: +List<Partner>, +u: Nat) -> Nat:
+  match ps:
+    case Nil{}:
+      0n
+    case Con{Partner{to, dir, used}, rest}:
+      Nat.add(M.ones(Nat.is_lt(used, u)), below(rest, u))
+
+def ranks.go(ps: +List<Partner>, +all: +List<Partner>) -> +List<Partner>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{Partner{to, dir, used}, rest}:
+      Partner{to, dir, below(all, used)} <> ranks.go(rest, all)
+
+# Only the order of the counters matters, so each is kept as the number of
+# smaller ones. This keeps the states finite and changes no step.
+def ranks(+ps: +List<Partner>) -> +List<Partner>:
+  ranks.go(ps, ps)
+
+# removeStack(item, 1)
+def less_one(c: Maybe<&2, Cell>, item: M.Item) -> Maybe<&2, Cell>:
+  match c:
+    case Some{Smelt{coal, sand, made, progress, turn}}:
+      match item:
+        case M.Coal{}:
+          Some{Smelt{Nat.sub(coal, 1n), sand, made, progress, turn}}
+        case M.Sand{}:
+          Some{Smelt{coal, Nat.sub(sand, 1n), made, progress, turn}}
+        case M.Silicon{}:
+          Some{Smelt{coal, sand, Nat.sub(made, 1n), progress, turn}}
+    case Some{Tray{last, +count, full, cool, warm, turn}}:
+      Some{Tray{last, Nat.sub(count, 1n), Nat.is_lt(1n, count), cool, warm, turn}}
+    case o:
+      None{}
+
+def lifted(got: Maybe<&2, Work>, +from: Nat, to: Nat, +item: M.Item, +sorted: +List<Stat>, +now: U32, +full: U32,
+  w: Work) -> Moved:
+  match got:
+    case None{}:
+      Moved{Lift{M.lower(now, full), item, ranks(kept(sorted, None{}, None{}))}, lose(w)}
+    case Some{+v}:
+      Moved{Lift{(now - full : U32), item, ranks(kept(sorted, Some{from}, Some{to}))},
+        stored(less_one(cell_at(cells_of(v), Some{from}), item), False{}, Some{from}, v)}
+
+def moving(yes: Bool, +to: Nat, dir: Game.Rot, from: Nat, +item: M.Item, +sorted: +List<Stat>, +now: U32, +full: U32,
+  +parts: +List<Part>, +t: Tick, me: Nat, +w: Work) -> Moved:
+  match yes:
+    case True{}:
+      lifted(give(parts, t, Some{to}, dir, plain(me), item, w), from, to, item, sorted, now, full, w)
+    case False{}:
+      Moved{Lift{M.lower(now, full), item, ranks(kept(sorted, None{}, None{}))}, w}
+
+# To the first that takes from the last that gives, unless they are equally
+# full and the giver also takes.
+def move(to: Maybe<&2, Stat>, from: Maybe<&2, Stat>, +item: M.Item, +sorted: +List<Stat>, +now: U32, +full: U32,
+  +parts: +List<Part>, +t: Tick, me: Nat, w: Work) -> Moved:
+  match to from:
+    case Some{Stat{tk, td, tu, tl, tg, tt}} Some{Stat{fk, fd, fu, fl, fg, ft}}:
+      moving(Bool.not(Nat.is_eq(fl, tl)) || Bool.not(ft), tk, td, fk, item, sorted, now, full, parts, t, me, w)
+    case _ _:
+      Moved{Lift{M.lower(now, full), item, ranks(kept(sorted, None{}, None{}))}, w}
+
+def sorted_move(+item: M.Item, +sorted: +List<Stat>, now: U32, full: U32, parts: +List<Part>, t: Tick, me: Nat,
+  w: Work) -> Moved:
+  move(first_taker(sorted), last_giver(sorted), item, sorted, now, full, parts, t, me, w)
+
+def act(c: Maybe<&2, Chosen>, +now: U32, +full: U32, last: M.Item, ps: +List<Partner>, parts: +List<Part>, t: Tick,
+  me: Nat, w: Work) -> Moved:
+  match c:
+    case None{}:
+      Moved{Lift{M.lower(now, full), last, ps}, w}
+    case Some{Chosen{item, ss}}:
+      sorted_move(item, sort(bump(ss), Nil{}), now, full, parts, t, me, w)
+
+# With fewer than two neighbours nothing happens. A step is due each time
+# the timer reaches the full count.
+def lifting(few: Bool, wait: Bool, set: Maybe<&2, M.Item>, timer: U32, +now: U32, full: U32, +last: M.Item,
+  +ps: +List<Partner>, +parts: +List<Part>, t: Tick, +me: Nat, +w: Work) -> Moved:
+  match few wait:
+    case True{} _:
+      Moved{Lift{timer, last, ps}, w}
+    case False{} True{}:
+      Moved{Lift{now, last, ps}, w}
+    case False{} False{}:
+      act(choose(set, last, ps, parts, cells_of(w), me), now, full, last, ps, parts, t, me, w)
+
+def lifter(set: Maybe<&2, M.Item>, unit: U32, +full: U32, +timer: U32, last: M.Item, +ps: +List<Partner>,
+  parts: +List<Part>, t: Tick, me: Nat, w: Work) -> Moved:
+  +now = (timer + unit : U32)
+  lifting(Nat.is_lt(List.length(&2, Partner, ps), 2n), U32.is_lt(now, full), set, timer, now, full, last, ps, parts,
+    t, me, w)
+
+# ---- Plastanium conveyors: StackConveyorBuild.updateTile ----
+
+def tray_offer(last: Maybe<&2, M.Item>) -> Offer:
+  match last:
+    case None{}:
+      Offer{False{}, False{}, False{}, all_sides(), None{}}
+    case Some{i}:
+      only(i, None{})
+
+def tray_done(done: Bool, k: Nat, v: Work, more: Nat -> Work -> Moved) -> Moved:
+  match done:
+    case True{}:
+      Moved{Tray{None{}, 0n, False{}, 0n, 0n, k}, v}
+    case False{}:
+      more(k, v)
+
+def poured(out: Maybe<&2, Sent>, last: Maybe<&2, M.Item>, +count: Nat, turn: Nat, w: Work,
+  more: Nat -> Work -> Moved) -> Moved:
+  match out:
+    case None{}:
+      Moved{Tray{last, count, True{}, 0n, 0n, turn}, w}
+    case Some{Sent{k, item, v}}:
+      tray_done(Nat.is_eq(count, 1n), k, v, more)
+
+# An unloading one hands out item after item, as dump() does, until a round finds no taker.
+def pour_out(fuel: Nat, +last: Maybe<&2, M.Item>, +count: Nat, +turn: Nat, +parts: +List<Part>, +t: Tick, +i: Nat,
+  +near: +List<Way>, +w: Work) -> Moved:
+  match fuel:
+    case 0n:
+      Moved{Tray{last, count, True{}, 0n, 0n, turn}, w}
+    case 1n++p:
+      poured(unload(parts, t, i, near, turn, tray_offer(last), w), last, count, turn, w,
+        k => v => pour_out(p, last, Nat.sub(count, 1n), k, parts, t, i, near, v))
+
+# The whole stack moves to the next plastanium conveyor if that holds none.
+def pass_to(front: Maybe<&2, Nat>, part: Maybe<&2, Part>, cell: Maybe<&2, Cell>, +last: Maybe<&2, M.Item>,
+  +count: Nat, warm: Nat, turn: Nat, w: Work) -> Moved:
+  match front:
+    case None{}:
+      Moved{Tray{last, count, True{}, 0n, warm, turn}, w}
+    case Some{+k}:
+      match part:
+        case Some{Stack{d2, f2, n2}}:
+          match cell:
+            case Some{Tray{l2, c2, full2, cool2, warm2, t2}}:
+              match full2:
+                case True{}:
+                  Moved{Tray{last, count, True{}, 0n, warm, turn}, w}
+                case False{}:
+                  Moved{Tray{last, 0n, False{}, 30n, 15n, turn},
+                    put(k, Tray{last, Nat.add(c2, count), True{}, 16n, 0n, t2}, False{}, w)}
+            case o:
+              Moved{Tray{last, count, True{}, 0n, warm, turn}, w}
+        case o:
+          Moved{Tray{last, count, True{}, 0n, warm, turn}, w}
+
+def pass_on(go: Bool, +front: Maybe<&2, Nat>, last: Maybe<&2, M.Item>, count: Nat, warm: Nat, turn: Nat,
+  +parts: +List<Part>, +w: Work) -> Moved:
+  match go:
+    case False{}:
+      Moved{Tray{last, count, True{}, 0n, warm, turn}, w}
+    case True{}:
+      pass_to(front, part_at(parts, front), cell_at(cells_of(w), front), last, count, warm, turn, w)
+
+def hauling(go: Bool, dock: Dock, front: Maybe<&2, Nat>, near: +List<Way>, last: Maybe<&2, M.Item>, +count: Nat,
+  full: Bool, cool: Nat, warm: Nat, turn: Nat, parts: +List<Part>, t: Tick, i: Nat, w: Work) -> Moved:
+  match go:
+    case False{}:
+      Moved{Tray{last, count, full, cool, warm, turn}, w}
+    case True{}:
+      match dock:
+        case Unloads{}:
+          pour_out(count, last, count, turn, parts, t, i, near, w)
+        case Loads{}:
+          pass_on(Nat.is_lt(9n, count), front, last, count, warm, turn, parts, w)
+        case Hauls{}:
+          pass_on(True{}, front, last, count, warm, turn, parts, w)
+
+# cool and warm are already one update further.
+def haul(dock: Dock, front: Maybe<&2, Nat>, near: +List<Way>, last: Maybe<&2, M.Item>, count: Nat, +full: Bool,
+  +cool: Nat, warm: Nat, turn: Nat, parts: +List<Part>, t: Tick, i: Nat, w: Work) -> Moved:
+  hauling(full && Nat.is_eq(cool, 0n), dock, front, near, last, count, full, cool, warm, turn, parts, t, i, w)
+
 def update(part: Maybe<&2, Part>, c: Cell, +parts: +List<Part>, +t: Tick, +i: Nat, +w: Work) -> Moved:
   match part:
     case Some{Track{speed, armored, rot, +front, aligned}}:
@@ -1249,6 +1730,18 @@ def update(part: Maybe<&2, Part>, c: Cell, +parts: +List<Part>, +t: Tick, +i: Na
       match c:
         case Stock{sand, coal, silicon, take, turn, buffer, count, had}:
           span(to, phase, powered, open, near, sand, coal, silicon, take, turn, buffer, count, had, parts, t, i, w)
+        case o:
+          Moved{o, w}
+    case Some{Lifter{set, unit, full}}:
+      match c:
+        case Lift{timer, last, ps}:
+          lifter(set, unit, full, timer, last, ps, parts, t, i, w)
+        case o:
+          Moved{o, w}
+    case Some{Stack{dock, front, near}}:
+      match c:
+        case Tray{last, count, full, cool, warm, turn}:
+          haul(dock, front, near, last, count, full, Nat.sub(cool, 1n), Nat.sub(warm, 1n), turn, parts, t, i, w)
         case o:
           Moved{o, w}
     case o:
@@ -2119,8 +2612,15 @@ def without(xs: +List<Nat>, +b: Nat) -> +List<Nat>:
     case Con{+x, rest}:
       drop_if(Nat.is_eq(x, b), x, without(rest, b))
 
+def add_new(has: Bool, xs: +List<Nat>, b: Nat) -> +List<Nat>:
+  match has:
+    case True{}:
+      xs
+    case False{}:
+      List.append(&2, Nat, xs, [b])
+
 def with(+xs: +List<Nat>, +b: Nat) -> +List<Nat>:
-  drop_if(has_nat(xs, b), b, List.append(&2, Nat, xs, [b]))
+  add_new(has_nat(xs, b), xs, b)
 
 def set_row(rs: +List<Row>, i: Nat, xs: +List<Nat>) -> +List<Row>:
   List.set(&2, Row, rs, i, Row{xs})
@@ -2325,7 +2825,7 @@ def oven(t: M.Timing, on: Bool, ws: +List<Way>) -> Part:
       Oven{on, 1, 40, ws}
 
 # Float: a tick and 60f / 11f in units of 2^-21, both exact. Nominal: 11 moves in 60 ticks.
-def lifter(t: M.Timing, item: Maybe<&2, M.Item>) -> Part:
+def lifter_part(t: M.Timing, item: Maybe<&2, M.Item>) -> Part:
   match t:
     case M.Float{}:
       Lifter{item, 2097152, 11439011}
@@ -2362,7 +2862,7 @@ def part_of(b: Block, +rot: Game.Rot, item: Maybe<&2, M.Item>, +t: Tile, timing:
     case Distributor{}:
       Hub{ws}
     case Unloader{}:
-      lifter(timing, item)
+      lifter_part(timing, item)
     case Void{}:
       Sink{}
     case o:
@@ -2446,7 +2946,9 @@ def fresh(b: Block, rot: Game.Rot, ws: +List<Way>, used: +List<Nat>) -> Cell:
     case Distributor{}:
       Held{None{}, 0n, False{}, 0n, 0n, 0n, 0n}
     case Unloader{}:
-      Lift{0, M.Silicon{}, partners(ws, used)}
+      Lift{0, M.Silicon{}, ranks(partners(ws, used))}
+    case Plastanium{}:
+      Tray{None{}, 0n, False{}, 0n, 0n, 0n}
     case o:
       Still{}
 
@@ -2502,11 +3004,9 @@ def apart(ps: +List<Tile>) -> Bool:
     case Con{p, +rest}:
       clear_of(rest, p) && apart(rest)
 
-# Plastanium conveyors and mass drivers are not modelled yet.
+# Mass drivers that shoot are not modelled yet.
 def modelled(b: Block) -> Bool:
   match b:
-    case Plastanium{}:
-      False{}
     case Driver{}:
       False{}
     case Void{}:
@@ -2514,12 +3014,30 @@ def modelled(b: Block) -> Bool:
     case o:
       True{}
 
+def unlinked(b: Block, to: Maybe<&2, Game.Link>) -> Bool:
+  match b:
+    case Driver{}:
+      match to:
+        case None{}:
+          True{}
+        case Some{l}:
+          False{}
+    case o:
+      False{}
+
+# A mass driver without a link takes no items (MassDriverBuild.acceptItem needs a valid link) and
+# gets none, so it only stands there. No driver of a placed print has a link, so none is shot at.
+def idle_driver(t: Tile) -> Bool:
+  match t:
+    case Tile{b, x, y, rot, item, to, links}:
+      unlinked(b, to)
+
 def all_modelled(ts: +List<Tile>) -> Bool:
   match ts:
     case Nil{}:
       True{}
-    case Con{t, rest}:
-      modelled(block_of(t)) && all_modelled(rest)
+    case Con{+t, rest}:
+      (modelled(block_of(t)) || idle_driver(t)) && all_modelled(rest)
 
 def tiles_of(d: Design) -> +List<Tile>:
   match d:
@@ -2535,12 +3053,333 @@ def places_of(s: Site) -> +List<Tile>:
 def placed(+d: Design) -> Bool:
   all_modelled(tiles_of(d)) && apart(places_of(site(d)))
 
+# ---- Plastanium conveyors: which load, carry or unload ----
+# The game decides it whenever a neighbour is placed (StackConveyorBuild.onProximityUpdate), from
+# the neighbours' choices at that moment, so this replays the placements in order.
+
+type Ring is Data:
+  Ring{ways: +List<Way>}
+
+# busy: the ones in the middle of telling their neighbours. short: the fuel ran out.
+type Net is Data:
+  Net{docks: +List<Dock>, busy: +List<Bool>, short: Bool}
+
+# A block being refreshed and the neighbours it has still to tell.
+type Frame is Data:
+  Frame{at: Nat, todo: +List<Way>}
+
+type Walk is Data:
+  Walk{stack: +List<Frame>, net: Net}
+
+def rings(ps: +List<Tile>, +k: Nat, +places: +List<Tile>, +orders: +List<Row>) -> +List<Ring>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{+t, rest}:
+      Ring{permute(row_at(orders, k), near(places, 0n, t))} <> rings(rest, 1n+k, places, orders)
+
+def ring_get(r: Maybe<&2, Ring>) -> +List<Way>:
+  match r:
+    case None{}:
+      Nil{}
+    case Some{Ring{ws}}:
+      ws
+
+def ring_at(rs: +List<Ring>, i: Nat) -> +List<Way>:
+  ring_get(List.get(&2, Ring, rs, i))
+
+def stack_block(b: Block) -> Bool:
+  match b:
+    case Plastanium{}:
+      True{}
+    case o:
+      False{}
+
+def tray_tile(t: Maybe<&2, Tile>) -> Bool:
+  match t:
+    case None{}:
+      False{}
+    case Some{Tile{b, x, y, rot, item, to, links}}:
+      stack_block(b)
+
+def is_tray(places: +List<Tile>, k: Maybe<&2, Nat>) -> Bool:
+  tray_tile(tile_at(places, k))
+
+def rot_get(t: Maybe<&2, Tile>) -> Game.Rot:
+  match t:
+    case None{}:
+      Game.East{}
+    case Some{Tile{b, x, y, rot, item, to, links}}:
+      rot
+
+def rot_at(places: +List<Tile>, k: Maybe<&2, Nat>) -> Game.Rot:
+  rot_get(tile_at(places, k))
+
+def dock_get(d: Maybe<&2, Dock>) -> Dock:
+  match d:
+    case None{}:
+      Hauls{}
+    case Some{v}:
+      v
+
+def dock_at(ds: +List<Dock>, k: Maybe<&2, Nat>) -> Dock:
+  match k:
+    case None{}:
+      Hauls{}
+    case Some{i}:
+      dock_get(List.get(&2, Dock, ds, i))
+
+def docks_of(n: Net) -> +List<Dock>:
+  match n:
+    case Net{docks, busy, short}:
+      docks
+
+def busy_of(n: Net) -> +List<Bool>:
+  match n:
+    case Net{docks, busy, short}:
+      busy
+
+def short_of(n: Net) -> Bool:
+  match n:
+    case Net{docks, busy, short}:
+      short
+
+def set_busy(n: Net, i: Nat, b: Bool) -> Net:
+  match n:
+    case Net{docks, busy, short}:
+      Net{docks, List.set(&2, Bool, busy, i, b), short}
+
+def set_dock(n: Net, i: Nat, d: Dock) -> Net:
+  match n:
+    case Net{docks, busy, short}:
+      Net{List.set(&2, Dock, docks, i, d), busy, short}
+
+def ran_short(n: Net) -> Net:
+  match n:
+    case Net{docks, busy, short}:
+      Net{docks, busy, True{}}
+
+def keep_placed(yes: Bool, j: Nat) -> Maybe<&2, Nat>:
+  match yes:
+    case True{}:
+      Some{j}
+    case False{}:
+      None{}
+
+def earlier(k: Maybe<&2, Nat>, placed: Nat) -> Maybe<&2, Nat>:
+  match k:
+    case None{}:
+      None{}
+    case Some{+j}:
+      keep_placed(Nat.is_lt(j, placed), j)
+
+# The block already placed on side d of a 1x1 block.
+def beside(ws: +List<Way>, d: Game.Rot, placed: Nat) -> Maybe<&2, Nat>:
+  earlier(pick4(four(ws), d), placed)
+
+def turned(a: Game.Rot, b: Game.Rot) -> Bool:
+  P.same_rot(a, b)
+
+# blends(tile, rotation, 2): the plastanium conveyor behind unloads or points here.
+def blend_back(+places: +List<Tile>, docks: +List<Dock>, +o: Maybe<&2, Nat>, rot: Game.Rot) -> Bool:
+  is_tray(places, o) && (unloads(dock_at(docks, o)) || turned(rot_at(places, o), rot))
+
+# blends(tile, rotation, 1 or 3): the one at that side does not unload and points here.
+def blend_side(+places: +List<Tile>, docks: +List<Dock>, +o: Maybe<&2, Nat>, side: Game.Rot) -> Bool:
+  is_tray(places, o) && (Bool.not(unloads(dock_at(docks, o))) && turned(rot_at(places, o), back(side)))
+
+# Some placed plastanium conveyor points at this block.
+def faced(ws: +List<Way>, +places: +List<Tile>, +placed: Nat) -> Bool:
+  match ws:
+    case Nil{}:
+      False{}
+    case Con{Way{+to, dir}, rest}:
+      (Nat.is_lt(to, placed) && (is_tray(places, Some{to}) && turned(rot_at(places, Some{to}), back(dir)))) ||
+        faced(rest, places, placed)
+
+def dock_if(yes: Bool) -> Dock:
+  match yes:
+    case True{}:
+      Loads{}
+    case False{}:
+      Hauls{}
+
+# straight: nothing blends in from a side. front: a plastanium conveyor ahead. behind: one blends
+# in from behind. Loading needs nothing behind (or an unloading one) and nothing pointing here.
+def choose_dock(straight: Bool, front: Bool, behind: Bool, free: Bool) -> Dock:
+  match straight:
+    case False{}:
+      Hauls{}
+    case True{}:
+      match front:
+        case True{}:
+          dock_if(free)
+        case False{}:
+          match behind:
+            case True{}:
+              Unloads{}
+            case False{}:
+              Hauls{}
+
+def new_dock(+places: +List<Tile>, +ws: +List<Way>, +rot: Game.Rot, +placed: Nat, +docks: +List<Dock>) -> Dock:
+  +o = beside(ws, back(rot), placed)
+  +behind = blend_back(places, docks, o, rot)
+  choose_dock(
+    Bool.not(blend_side(places, docks, beside(ws, right(rot), placed), right(rot))) &&
+      Bool.not(blend_side(places, docks, beside(ws, left(rot), placed), left(rot))),
+    is_tray(places, beside(ws, rot, placed)), behind,
+    (Bool.not(behind) || (is_tray(places, o) && unloads(dock_at(docks, o)))) && Bool.not(faced(ws, places, placed)))
+
+def same_docks(a: Dock, +b: Dock) -> Bool:
+  match a:
+    case Hauls{}:
+      Bool.not(loads(b)) && Bool.not(unloads(b))
+    case Loads{}:
+      loads(b)
+    case Unloads{}:
+      unloads(b)
+
+# The block `to` works out its choice again; if it changed, it tells its own neighbours next.
+def entered(changed: Bool, +to: Nat, d: Dock, ws: +List<Way>, stack: +List<Frame>, net: Net) -> Walk:
+  match changed:
+    case False{}:
+      Walk{stack, net}
+    case True{}:
+      Walk{Frame{to, ws} <> stack, set_busy(set_dock(net, to, d), to, True{})}
+
+def enter(tray: Bool, +to: Nat, +places: +List<Tile>, +rings: +List<Ring>, placed: Nat, stack: +List<Frame>,
+  +net: Net) -> Walk:
+  match tray:
+    case False{}:
+      Walk{stack, net}
+    case True{}:
+      +d = new_dock(places, ring_at(rings, to), rot_at(places, Some{to}), placed, docks_of(net))
+      entered(Bool.not(same_docks(d, dock_at(docks_of(net), Some{to}))), to, d, ring_at(rings, to), stack, net)
+
+# A neighbour is told unless it is not placed yet, or is a busy plastanium conveyor that does not unload.
+def call_on(ok: Bool, to: Nat, places: +List<Tile>, rings: +List<Ring>, placed: Nat, stack: +List<Frame>, net: Net) ->
+    Walk:
+  match ok:
+    case False{}:
+      Walk{stack, net}
+    case True{}:
+      enter(True{}, to, places, rings, placed, stack, net)
+
+def stack_of(r: Walk) -> +List<Frame>:
+  match r:
+    case Walk{stack, net}:
+      stack
+
+def net_of(r: Walk) -> Net:
+  match r:
+    case Walk{stack, net}:
+      net
+
+def told(+to: Nat, +places: +List<Tile>, +placed: Nat, +net: Net) -> Bool:
+  Nat.is_lt(to, placed) && (is_tray(places, Some{to}) &&
+    Bool.not(bool_at(busy_of(net), to) && Bool.not(unloads(dock_at(docks_of(net), Some{to})))))
+
+def walk(fuel: Nat, stack: +List<Frame>, +places: +List<Tile>, +rings: +List<Ring>, +placed: Nat, +net: Net) -> Net:
+  match fuel:
+    case 0n:
+      match stack:
+        case Nil{}:
+          net
+        case Con{f, more}:
+          ran_short(net)
+    case 1n++p:
+      match stack:
+        case Nil{}:
+          net
+        case Con{Frame{+at, todo}, more}:
+          match todo:
+            case Nil{}:
+              walk(p, more, places, rings, placed, set_busy(net, at, False{}))
+            case Con{Way{+to, dir}, rest}:
+              +r = call_on(told(to, places, placed, net), to, places, rings, placed, Frame{at, rest} <> more, net)
+              walk(p, stack_of(r), places, rings, placed, net_of(r))
+
+# Each block in turn is placed: it and then its earlier neighbours work out their choice.
+def lay(ps: +List<Tile>, +i: Nat, +places: +List<Tile>, +rings: +List<Ring>, +fuel: Nat, net: Net) -> Net:
+  match ps:
+    case Nil{}:
+      net
+    case Con{t, rest}:
+      lay(rest, 1n+i, places, rings, fuel,
+        walk(fuel, [Frame{i, Way{i, Game.East{}} <> ring_at(rings, i)}], places, rings, 1n+i, net))
+
+def has_tray(ps: +List<Tile>) -> Bool:
+  match ps:
+    case Nil{}:
+      False{}
+    case Con{t, rest}:
+      tray_tile(Some{t}) || has_tray(rest)
+
+def hauls(ps: +List<Tile>) -> +List<Dock>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{t, rest}:
+      Hauls{} <> hauls(rest)
+
+def idle(ps: +List<Tile>) -> +List<Bool>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{t, rest}:
+      False{} <> idle(rest)
+
+def docked(any: Bool, +places: +List<Tile>, orders: +List<Row>) -> Net:
+  match any:
+    case False{}:
+      Net{Nil{}, Nil{}, False{}}
+    case True{}:
+      lay(places, 0n, places, rings(places, 0n, places, orders), Nat.mul(64n, 1n+tlen(places)),
+        Net{hauls(places), idle(places), False{}})
+
+def docks(+places: +List<Tile>, orders: +List<Row>) -> Net:
+  docked(has_tray(places), places, orders)
+
+def stacked(tray: Bool, p: Part, dock: Dock, front: Maybe<&2, Nat>, ws: +List<Way>) -> Part:
+  match tray:
+    case True{}:
+      Stack{dock, front, ws}
+    case False{}:
+      p
+
+def stacks(ps: +List<Part>, +k: Nat, +places: +List<Tile>, +rings: +List<Ring>, +ds: +List<Dock>) -> +List<Part>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{p, rest}:
+      stacked(is_tray(places, Some{k}), p, dock_at(ds, Some{k}),
+        pick4(four(ring_at(rings, k)), rot_at(places, Some{k})), ring_at(rings, k)) <>
+        stacks(rest, 1n+k, places, rings, ds)
+
+# The parts, with the plastanium conveyors put in.
+def trays(any: Bool, ps: +List<Part>, +places: +List<Tile>, +orders: +List<Row>) -> +List<Part>:
+  match any:
+    case False{}:
+      ps
+    case True{}:
+      stacks(ps, 0n, places, rings(places, 0n, places, orders), docks_of(docks(places, orders)))
+
 def plant_of(s: Site, timing: M.Timing, luck: Luck) -> Plant:
   match s:
     case Site{+places, feeds, nodes, own}:
       match luck:
-        case Luck{orders, used}:
-          Plant{parts(places, 0n, places, timing, power(places, nodes, own), orders), feeds}
+        case Luck{+orders, used}:
+          Plant{trays(has_tray(places), parts(places, 0n, places, timing, power(places, nodes, own), orders), places,
+            orders), feeds}
+
+def orders_of(l: Luck) -> +List<Row>:
+  match l:
+    case Luck{orders, used}:
+      orders
+
+# The replay of the plastanium conveyors ran out of fuel: such a print faults.
+def dock_short(s: Site, l: Luck) -> Bool:
+  short_of(docks(places_of(s), orders_of(l)))
 
 def compile(j: Job) -> Plant:
   match j:
@@ -2567,7 +3406,8 @@ def luck_of(j: Job) -> Luck:
 # A design that can't be placed faults from the start; every other rule is
 # legal's, checked apart from the ticks.
 def init(+j: Job) -> Live:
-  Live{compile(j), start(site(design_of(j)), luck_of(j), Bool.not(placed(design_of(j))))}
+  Live{compile(j), start(site(design_of(j)), luck_of(j),
+    Bool.not(placed(design_of(j))) || dock_short(site(design_of(j)), luck_of(j)))}
 
 def after(m: Plant, r: After) -> Live:
   match r:
@@ -2619,3 +3459,2511 @@ def beat(x: Live) -> Service.Tally<Live>:
   match x:
     case Live{+m, s}:
       tally(m, tick(m, s))
+
+# ---- Equality ----
+# Written by explore/fable-flow/eqgen.py, checked like everything else.
+# BEGIN eqgen
+def same_rot(x: Game.Rot, y: Game.Rot) -> Bool:
+  match x y:
+    case Game.East{} Game.East{}:
+      True{}
+    case Game.North{} Game.North{}:
+      True{}
+    case Game.West{} Game.West{}:
+      True{}
+    case Game.South{} Game.South{}:
+      True{}
+    case _ _:
+      False{}
+
+def rot_sound(x: Game.Rot, y: Game.Rot, +ok: M.Yes(same_rot(x, y))) -> {x == y : Game.Rot}:
+  match x y:
+    case Game.East{} Game.East{}:
+      {==}
+    case Game.East{} Game.North{}:
+      Empty.absurd({Game.East{} == Game.North{} : Game.Rot}, M.clash(ok))
+    case Game.East{} Game.West{}:
+      Empty.absurd({Game.East{} == Game.West{} : Game.Rot}, M.clash(ok))
+    case Game.East{} Game.South{}:
+      Empty.absurd({Game.East{} == Game.South{} : Game.Rot}, M.clash(ok))
+    case Game.North{} Game.East{}:
+      Empty.absurd({Game.North{} == Game.East{} : Game.Rot}, M.clash(ok))
+    case Game.North{} Game.North{}:
+      {==}
+    case Game.North{} Game.West{}:
+      Empty.absurd({Game.North{} == Game.West{} : Game.Rot}, M.clash(ok))
+    case Game.North{} Game.South{}:
+      Empty.absurd({Game.North{} == Game.South{} : Game.Rot}, M.clash(ok))
+    case Game.West{} Game.East{}:
+      Empty.absurd({Game.West{} == Game.East{} : Game.Rot}, M.clash(ok))
+    case Game.West{} Game.North{}:
+      Empty.absurd({Game.West{} == Game.North{} : Game.Rot}, M.clash(ok))
+    case Game.West{} Game.West{}:
+      {==}
+    case Game.West{} Game.South{}:
+      Empty.absurd({Game.West{} == Game.South{} : Game.Rot}, M.clash(ok))
+    case Game.South{} Game.East{}:
+      Empty.absurd({Game.South{} == Game.East{} : Game.Rot}, M.clash(ok))
+    case Game.South{} Game.North{}:
+      Empty.absurd({Game.South{} == Game.North{} : Game.Rot}, M.clash(ok))
+    case Game.South{} Game.West{}:
+      Empty.absurd({Game.South{} == Game.West{} : Game.Rot}, M.clash(ok))
+    case Game.South{} Game.South{}:
+      {==}
+
+def rot_same(x: Game.Rot) -> M.Yes(same_rot(x, x)):
+  match x:
+    case Game.East{}:
+      {==}
+    case Game.North{}:
+      {==}
+    case Game.West{}:
+      {==}
+    case Game.South{}:
+      {==}
+
+def same_held(x: Maybe<&2, M.Item>, y: Maybe<&2, M.Item>) -> Bool:
+  match x y:
+    case None{} None{}:
+      True{}
+    case Some{a0} Some{b0}:
+      M.same_item(a0, b0)
+    case _ _:
+      False{}
+
+def held_sound(x: Maybe<&2, M.Item>, y: Maybe<&2, M.Item>, +ok: M.Yes(same_held(x, y))) -> {x == y : Maybe<&2, M.Item>}:
+  match x y:
+    case None{} None{}:
+      {==}
+    case None{} Some{b0}:
+      Empty.absurd({None{} == Some{b0} : Maybe<&2, M.Item>}, M.clash(ok))
+    case Some{a0} None{}:
+      Empty.absurd({Some{a0} == None{} : Maybe<&2, M.Item>}, M.clash(ok))
+    case Some{+a0} Some{+b0}:
+      %M.item_sound(a0, b0, ok) : {Some{a0} == Some{_} : Maybe<&2, M.Item>}
+      {==}
+
+def held_same(x: Maybe<&2, M.Item>) -> M.Yes(same_held(x, x)):
+  match x:
+    case None{}:
+      {==}
+    case Some{+a0}:
+      M.item_same(a0)
+
+def same_parcel(x: Parcel, y: Parcel) -> Bool:
+  match x y:
+    case Parcel{a0, a1} Parcel{b0, b1}:
+      M.same_item(a0, b0) && (Nat.is_eq(a1, b1))
+
+def parcel_sound(x: Parcel, y: Parcel, +ok: M.Yes(same_parcel(x, y))) -> {x == y : Parcel}:
+  match x y:
+    case Parcel{+a0, +a1} Parcel{+b0, +b1}:
+      s0 = M.left(M.same_item(a0, b0), Nat.is_eq(a1, b1), ok)
+      r0 = M.right(M.same_item(a0, b0), Nat.is_eq(a1, b1), ok)
+      %M.item_sound(a0, b0, s0) : {Parcel{a0, a1} == Parcel{_, b1} : Parcel}
+      %M.nat_sound(a1, b1, r0) : {Parcel{a0, a1} == Parcel{a0, _} : Parcel}
+      {==}
+
+def parcel_same(x: Parcel) -> M.Yes(same_parcel(x, x)):
+  match x:
+    case Parcel{+a0, +a1}:
+      M.joined(M.same_item(a0, a0), Nat.is_eq(a1, a1), M.item_same(a0), M.nat_same(a1))
+
+def same_parcels(x: +List<Parcel>, y: +List<Parcel>) -> Bool:
+  match x y:
+    case Nil{} Nil{}:
+      True{}
+    case Con{a, b} Con{u, v}:
+      same_parcel(a, u) && same_parcels(b, v)
+    case _ _:
+      False{}
+
+def parcels_sound(x: +List<Parcel>, y: +List<Parcel>, +ok: M.Yes(same_parcels(x, y))) -> {x == y : +List<Parcel>}:
+  match x y:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{u, v}:
+      Empty.absurd({Nil{} == Con{u, v} : +List<Parcel>}, M.clash(ok))
+    case Con{a, b} Nil{}:
+      Empty.absurd({Con{a, b} == Nil{} : +List<Parcel>}, M.clash(ok))
+    case Con{+a, +b} Con{+u, +v}:
+      s0 = M.left(same_parcel(a, u), same_parcels(b, v), ok)
+      r0 = M.right(same_parcel(a, u), same_parcels(b, v), ok)
+      %parcel_sound(a, u, s0) : {Con{a, b} == Con{_, v} : +List<Parcel>}
+      %parcels_sound(b, v, r0) : {Con{a, b} == Con{a, _} : +List<Parcel>}
+      {==}
+
+def parcels_same(x: +List<Parcel>) -> M.Yes(same_parcels(x, x)):
+  match x:
+    case Nil{}:
+      {==}
+    case Con{+a, +b}:
+      M.joined(same_parcel(a, a), same_parcels(b, b), parcel_same(a), parcels_same(b))
+
+def same_partner(x: Partner, y: Partner) -> Bool:
+  match x y:
+    case Partner{a0, a1, a2} Partner{b0, b1, b2}:
+      Nat.is_eq(a0, b0) && (same_rot(a1, b1) && (Nat.is_eq(a2, b2)))
+
+def partner_sound(x: Partner, y: Partner, +ok: M.Yes(same_partner(x, y))) -> {x == y : Partner}:
+  match x y:
+    case Partner{+a0, +a1, +a2} Partner{+b0, +b1, +b2}:
+      s0 = M.left(Nat.is_eq(a0, b0), same_rot(a1, b1) && (Nat.is_eq(a2, b2)), ok)
+      +r0 = M.right(Nat.is_eq(a0, b0), same_rot(a1, b1) && (Nat.is_eq(a2, b2)), ok)
+      s1 = M.left(same_rot(a1, b1), Nat.is_eq(a2, b2), r0)
+      r1 = M.right(same_rot(a1, b1), Nat.is_eq(a2, b2), r0)
+      %M.nat_sound(a0, b0, s0) : {Partner{a0, a1, a2} == Partner{_, b1, b2} : Partner}
+      %rot_sound(a1, b1, s1) : {Partner{a0, a1, a2} == Partner{a0, _, b2} : Partner}
+      %M.nat_sound(a2, b2, r1) : {Partner{a0, a1, a2} == Partner{a0, a1, _} : Partner}
+      {==}
+
+def partner_same(x: Partner) -> M.Yes(same_partner(x, x)):
+  match x:
+    case Partner{+a0, +a1, +a2}:
+      M.joined(Nat.is_eq(a0, a0), same_rot(a1, a1) && (Nat.is_eq(a2, a2)), M.nat_same(a0), M.joined(same_rot(a1, a1), Nat.is_eq(a2, a2), rot_same(a1), M.nat_same(a2)))
+
+def same_partners(x: +List<Partner>, y: +List<Partner>) -> Bool:
+  match x y:
+    case Nil{} Nil{}:
+      True{}
+    case Con{a, b} Con{u, v}:
+      same_partner(a, u) && same_partners(b, v)
+    case _ _:
+      False{}
+
+def partners_sound(x: +List<Partner>, y: +List<Partner>, +ok: M.Yes(same_partners(x, y))) -> {x == y : +List<Partner>}:
+  match x y:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{u, v}:
+      Empty.absurd({Nil{} == Con{u, v} : +List<Partner>}, M.clash(ok))
+    case Con{a, b} Nil{}:
+      Empty.absurd({Con{a, b} == Nil{} : +List<Partner>}, M.clash(ok))
+    case Con{+a, +b} Con{+u, +v}:
+      s0 = M.left(same_partner(a, u), same_partners(b, v), ok)
+      r0 = M.right(same_partner(a, u), same_partners(b, v), ok)
+      %partner_sound(a, u, s0) : {Con{a, b} == Con{_, v} : +List<Partner>}
+      %partners_sound(b, v, r0) : {Con{a, b} == Con{a, _} : +List<Partner>}
+      {==}
+
+def partners_same(x: +List<Partner>) -> M.Yes(same_partners(x, x)):
+  match x:
+    case Nil{}:
+      {==}
+    case Con{+a, +b}:
+      M.joined(same_partner(a, a), same_partners(b, b), partner_same(a), partners_same(b))
+
+def same_cell(x: Cell, y: Cell) -> Bool:
+  match x y:
+    case Belt{a0, a1, a2} Belt{b0, b1, b2}:
+      M.same_load(a0, b0) && (U32.is_eq(a1, b1) && (Nat.is_eq(a2, b2)))
+    case Smelt{a0, a1, a2, a3, a4} Smelt{b0, b1, b2, b3, b4}:
+      Nat.is_eq(a0, b0) && (Nat.is_eq(a1, b1) && (Nat.is_eq(a2, b2) && (U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4)))))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Held{b0, b1, b2, b3, b4, b5, b6}:
+      same_held(a0, b0) && (Nat.is_eq(a1, b1) && (M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)))))))
+    case Lanes{a0, a1, a2, a3, a4} Lanes{b0, b1, b2, b3, b4}:
+      M.same_bool(a0, b0) && (same_parcels(a1, b1) && (same_parcels(a2, b2) && (same_parcels(a3, b3) && (same_parcels(a4, b4)))))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Nat.is_eq(a0, b0) && (Nat.is_eq(a1, b1) && (Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))))))))
+    case Flips{a0, a1, a2, a3} Flips{b0, b1, b2, b3}:
+      M.same_bool(a0, b0) && (M.same_bool(a1, b1) && (M.same_bool(a2, b2) && (M.same_bool(a3, b3))))
+    case Lift{a0, a1, a2} Lift{b0, b1, b2}:
+      U32.is_eq(a0, b0) && (M.same_item(a1, b1) && (same_partners(a2, b2)))
+    case Tray{a0, a1, a2, a3, a4, a5} Tray{b0, b1, b2, b3, b4, b5}:
+      same_held(a0, b0) && (Nat.is_eq(a1, b1) && (M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5))))))
+    case Still{} Still{}:
+      True{}
+    case _ _:
+      False{}
+
+def cell_sound(x: Cell, y: Cell, +ok: M.Yes(same_cell(x, y))) -> {x == y : Cell}:
+  match x y:
+    case Belt{+a0, +a1, +a2} Belt{+b0, +b1, +b2}:
+      s0 = M.left(M.same_load(a0, b0), U32.is_eq(a1, b1) && (Nat.is_eq(a2, b2)), ok)
+      +r0 = M.right(M.same_load(a0, b0), U32.is_eq(a1, b1) && (Nat.is_eq(a2, b2)), ok)
+      s1 = M.left(U32.is_eq(a1, b1), Nat.is_eq(a2, b2), r0)
+      r1 = M.right(U32.is_eq(a1, b1), Nat.is_eq(a2, b2), r0)
+      %M.load_sound(a0, b0, s0) : {Belt{a0, a1, a2} == Belt{_, b1, b2} : Cell}
+      %M.u32_sound(a1, b1, s1) : {Belt{a0, a1, a2} == Belt{a0, _, b2} : Cell}
+      %M.nat_sound(a2, b2, r1) : {Belt{a0, a1, a2} == Belt{a0, a1, _} : Cell}
+      {==}
+    case Belt{a0, a1, a2} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Belt{a0, a1, a2} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Belt{a0, a1, a2} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Belt{a0, a1, a2} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Belt{a0, a1, a2} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Belt{a0, a1, a2} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Lift{b0, b1, b2}:
+      Empty.absurd({Belt{a0, a1, a2} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Belt{a0, a1, a2} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
+    case Belt{a0, a1, a2} Still{}:
+      Empty.absurd({Belt{a0, a1, a2} == Still{} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Belt{b0, b1, b2}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Smelt{+a0, +a1, +a2, +a3, +a4} Smelt{+b0, +b1, +b2, +b3, +b4}:
+      s0 = M.left(Nat.is_eq(a0, b0), Nat.is_eq(a1, b1) && (Nat.is_eq(a2, b2) && (U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4)))), ok)
+      +r0 = M.right(Nat.is_eq(a0, b0), Nat.is_eq(a1, b1) && (Nat.is_eq(a2, b2) && (U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4)))), ok)
+      s1 = M.left(Nat.is_eq(a1, b1), Nat.is_eq(a2, b2) && (U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4))), r0)
+      +r1 = M.right(Nat.is_eq(a1, b1), Nat.is_eq(a2, b2) && (U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4))), r0)
+      s2 = M.left(Nat.is_eq(a2, b2), U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4)), r1)
+      +r2 = M.right(Nat.is_eq(a2, b2), U32.is_eq(a3, b3) && (Nat.is_eq(a4, b4)), r1)
+      s3 = M.left(U32.is_eq(a3, b3), Nat.is_eq(a4, b4), r2)
+      r3 = M.right(U32.is_eq(a3, b3), Nat.is_eq(a4, b4), r2)
+      %M.nat_sound(a0, b0, s0) : {Smelt{a0, a1, a2, a3, a4} == Smelt{_, b1, b2, b3, b4} : Cell}
+      %M.nat_sound(a1, b1, s1) : {Smelt{a0, a1, a2, a3, a4} == Smelt{a0, _, b2, b3, b4} : Cell}
+      %M.nat_sound(a2, b2, s2) : {Smelt{a0, a1, a2, a3, a4} == Smelt{a0, a1, _, b3, b4} : Cell}
+      %M.u32_sound(a3, b3, s3) : {Smelt{a0, a1, a2, a3, a4} == Smelt{a0, a1, a2, _, b4} : Cell}
+      %M.nat_sound(a4, b4, r3) : {Smelt{a0, a1, a2, a3, a4} == Smelt{a0, a1, a2, a3, _} : Cell}
+      {==}
+    case Smelt{a0, a1, a2, a3, a4} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Lift{b0, b1, b2}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
+    case Smelt{a0, a1, a2, a3, a4} Still{}:
+      Empty.absurd({Smelt{a0, a1, a2, a3, a4} == Still{} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Belt{b0, b1, b2}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6} Held{+b0, +b1, +b2, +b3, +b4, +b5, +b6}:
+      s0 = M.left(same_held(a0, b0), Nat.is_eq(a1, b1) && (M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)))))), ok)
+      +r0 = M.right(same_held(a0, b0), Nat.is_eq(a1, b1) && (M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)))))), ok)
+      s1 = M.left(Nat.is_eq(a1, b1), M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6))))), r0)
+      +r1 = M.right(Nat.is_eq(a1, b1), M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6))))), r0)
+      s2 = M.left(M.same_bool(a2, b2), Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)))), r1)
+      +r2 = M.right(M.same_bool(a2, b2), Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)))), r1)
+      s3 = M.left(Nat.is_eq(a3, b3), Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6))), r2)
+      +r3 = M.right(Nat.is_eq(a3, b3), Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6))), r2)
+      s4 = M.left(Nat.is_eq(a4, b4), Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)), r3)
+      +r4 = M.right(Nat.is_eq(a4, b4), Nat.is_eq(a5, b5) && (Nat.is_eq(a6, b6)), r3)
+      s5 = M.left(Nat.is_eq(a5, b5), Nat.is_eq(a6, b6), r4)
+      r5 = M.right(Nat.is_eq(a5, b5), Nat.is_eq(a6, b6), r4)
+      %held_sound(a0, b0, s0) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{_, b1, b2, b3, b4, b5, b6} : Cell}
+      %M.nat_sound(a1, b1, s1) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, _, b2, b3, b4, b5, b6} : Cell}
+      %M.bool_sound(a2, b2, s2) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, _, b3, b4, b5, b6} : Cell}
+      %M.nat_sound(a3, b3, s3) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, a2, _, b4, b5, b6} : Cell}
+      %M.nat_sound(a4, b4, s4) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, a2, a3, _, b5, b6} : Cell}
+      %M.nat_sound(a5, b5, s5) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, a2, a3, a4, _, b6} : Cell}
+      %M.nat_sound(a6, b6, r5) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, a2, a3, a4, a5, _} : Cell}
+      {==}
+    case Held{a0, a1, a2, a3, a4, a5, a6} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Lift{b0, b1, b2}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
+    case Held{a0, a1, a2, a3, a4, a5, a6} Still{}:
+      Empty.absurd({Held{a0, a1, a2, a3, a4, a5, a6} == Still{} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Belt{b0, b1, b2}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Lanes{+a0, +a1, +a2, +a3, +a4} Lanes{+b0, +b1, +b2, +b3, +b4}:
+      s0 = M.left(M.same_bool(a0, b0), same_parcels(a1, b1) && (same_parcels(a2, b2) && (same_parcels(a3, b3) && (same_parcels(a4, b4)))), ok)
+      +r0 = M.right(M.same_bool(a0, b0), same_parcels(a1, b1) && (same_parcels(a2, b2) && (same_parcels(a3, b3) && (same_parcels(a4, b4)))), ok)
+      s1 = M.left(same_parcels(a1, b1), same_parcels(a2, b2) && (same_parcels(a3, b3) && (same_parcels(a4, b4))), r0)
+      +r1 = M.right(same_parcels(a1, b1), same_parcels(a2, b2) && (same_parcels(a3, b3) && (same_parcels(a4, b4))), r0)
+      s2 = M.left(same_parcels(a2, b2), same_parcels(a3, b3) && (same_parcels(a4, b4)), r1)
+      +r2 = M.right(same_parcels(a2, b2), same_parcels(a3, b3) && (same_parcels(a4, b4)), r1)
+      s3 = M.left(same_parcels(a3, b3), same_parcels(a4, b4), r2)
+      r3 = M.right(same_parcels(a3, b3), same_parcels(a4, b4), r2)
+      %M.bool_sound(a0, b0, s0) : {Lanes{a0, a1, a2, a3, a4} == Lanes{_, b1, b2, b3, b4} : Cell}
+      %parcels_sound(a1, b1, s1) : {Lanes{a0, a1, a2, a3, a4} == Lanes{a0, _, b2, b3, b4} : Cell}
+      %parcels_sound(a2, b2, s2) : {Lanes{a0, a1, a2, a3, a4} == Lanes{a0, a1, _, b3, b4} : Cell}
+      %parcels_sound(a3, b3, s3) : {Lanes{a0, a1, a2, a3, a4} == Lanes{a0, a1, a2, _, b4} : Cell}
+      %parcels_sound(a4, b4, r3) : {Lanes{a0, a1, a2, a3, a4} == Lanes{a0, a1, a2, a3, _} : Cell}
+      {==}
+    case Lanes{a0, a1, a2, a3, a4} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Lift{b0, b1, b2}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
+    case Lanes{a0, a1, a2, a3, a4} Still{}:
+      Empty.absurd({Lanes{a0, a1, a2, a3, a4} == Still{} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Belt{b0, b1, b2}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7} Stock{+b0, +b1, +b2, +b3, +b4, +b5, +b6, +b7}:
+      s0 = M.left(Nat.is_eq(a0, b0), Nat.is_eq(a1, b1) && (Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))))))), ok)
+      +r0 = M.right(Nat.is_eq(a0, b0), Nat.is_eq(a1, b1) && (Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))))))), ok)
+      s1 = M.left(Nat.is_eq(a1, b1), Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7)))))), r0)
+      +r1 = M.right(Nat.is_eq(a1, b1), Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7)))))), r0)
+      s2 = M.left(Nat.is_eq(a2, b2), M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))))), r1)
+      +r2 = M.right(Nat.is_eq(a2, b2), M.same_item(a3, b3) && (Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))))), r1)
+      s3 = M.left(M.same_item(a3, b3), Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7)))), r2)
+      +r3 = M.right(M.same_item(a3, b3), Nat.is_eq(a4, b4) && (same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7)))), r2)
+      s4 = M.left(Nat.is_eq(a4, b4), same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))), r3)
+      +r4 = M.right(Nat.is_eq(a4, b4), same_parcels(a5, b5) && (Nat.is_eq(a6, b6) && (M.same_bool(a7, b7))), r3)
+      s5 = M.left(same_parcels(a5, b5), Nat.is_eq(a6, b6) && (M.same_bool(a7, b7)), r4)
+      +r5 = M.right(same_parcels(a5, b5), Nat.is_eq(a6, b6) && (M.same_bool(a7, b7)), r4)
+      s6 = M.left(Nat.is_eq(a6, b6), M.same_bool(a7, b7), r5)
+      r6 = M.right(Nat.is_eq(a6, b6), M.same_bool(a7, b7), r5)
+      %M.nat_sound(a0, b0, s0) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{_, b1, b2, b3, b4, b5, b6, b7} : Cell}
+      %M.nat_sound(a1, b1, s1) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, _, b2, b3, b4, b5, b6, b7} : Cell}
+      %M.nat_sound(a2, b2, s2) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, _, b3, b4, b5, b6, b7} : Cell}
+      %M.item_sound(a3, b3, s3) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, _, b4, b5, b6, b7} : Cell}
+      %M.nat_sound(a4, b4, s4) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, a3, _, b5, b6, b7} : Cell}
+      %parcels_sound(a5, b5, s5) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, a3, a4, _, b6, b7} : Cell}
+      %M.nat_sound(a6, b6, s6) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, a3, a4, a5, _, b7} : Cell}
+      %M.bool_sound(a7, b7, r6) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, a3, a4, a5, a6, _} : Cell}
+      {==}
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Lift{b0, b1, b2}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7} Still{}:
+      Empty.absurd({Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Still{} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Belt{b0, b1, b2}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Flips{+a0, +a1, +a2, +a3} Flips{+b0, +b1, +b2, +b3}:
+      s0 = M.left(M.same_bool(a0, b0), M.same_bool(a1, b1) && (M.same_bool(a2, b2) && (M.same_bool(a3, b3))), ok)
+      +r0 = M.right(M.same_bool(a0, b0), M.same_bool(a1, b1) && (M.same_bool(a2, b2) && (M.same_bool(a3, b3))), ok)
+      s1 = M.left(M.same_bool(a1, b1), M.same_bool(a2, b2) && (M.same_bool(a3, b3)), r0)
+      +r1 = M.right(M.same_bool(a1, b1), M.same_bool(a2, b2) && (M.same_bool(a3, b3)), r0)
+      s2 = M.left(M.same_bool(a2, b2), M.same_bool(a3, b3), r1)
+      r2 = M.right(M.same_bool(a2, b2), M.same_bool(a3, b3), r1)
+      %M.bool_sound(a0, b0, s0) : {Flips{a0, a1, a2, a3} == Flips{_, b1, b2, b3} : Cell}
+      %M.bool_sound(a1, b1, s1) : {Flips{a0, a1, a2, a3} == Flips{a0, _, b2, b3} : Cell}
+      %M.bool_sound(a2, b2, s2) : {Flips{a0, a1, a2, a3} == Flips{a0, a1, _, b3} : Cell}
+      %M.bool_sound(a3, b3, r2) : {Flips{a0, a1, a2, a3} == Flips{a0, a1, a2, _} : Cell}
+      {==}
+    case Flips{a0, a1, a2, a3} Lift{b0, b1, b2}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
+    case Flips{a0, a1, a2, a3} Still{}:
+      Empty.absurd({Flips{a0, a1, a2, a3} == Still{} : Cell}, M.clash(ok))
+    case Lift{a0, a1, a2} Belt{b0, b1, b2}:
+      Empty.absurd({Lift{a0, a1, a2} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Lift{a0, a1, a2} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Lift{a0, a1, a2} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Lift{a0, a1, a2} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Lift{a0, a1, a2} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Lift{a0, a1, a2} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Lift{a0, a1, a2} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Lift{a0, a1, a2} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Lift{a0, a1, a2} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Lift{a0, a1, a2} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Lift{a0, a1, a2} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Lift{+a0, +a1, +a2} Lift{+b0, +b1, +b2}:
+      s0 = M.left(U32.is_eq(a0, b0), M.same_item(a1, b1) && (same_partners(a2, b2)), ok)
+      +r0 = M.right(U32.is_eq(a0, b0), M.same_item(a1, b1) && (same_partners(a2, b2)), ok)
+      s1 = M.left(M.same_item(a1, b1), same_partners(a2, b2), r0)
+      r1 = M.right(M.same_item(a1, b1), same_partners(a2, b2), r0)
+      %M.u32_sound(a0, b0, s0) : {Lift{a0, a1, a2} == Lift{_, b1, b2} : Cell}
+      %M.item_sound(a1, b1, s1) : {Lift{a0, a1, a2} == Lift{a0, _, b2} : Cell}
+      %partners_sound(a2, b2, r1) : {Lift{a0, a1, a2} == Lift{a0, a1, _} : Cell}
+      {==}
+    case Lift{a0, a1, a2} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Lift{a0, a1, a2} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
+    case Lift{a0, a1, a2} Still{}:
+      Empty.absurd({Lift{a0, a1, a2} == Still{} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Belt{b0, b1, b2}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Tray{a0, a1, a2, a3, a4, a5} Lift{b0, b1, b2}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Tray{+a0, +a1, +a2, +a3, +a4, +a5} Tray{+b0, +b1, +b2, +b3, +b4, +b5}:
+      s0 = M.left(same_held(a0, b0), Nat.is_eq(a1, b1) && (M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5))))), ok)
+      +r0 = M.right(same_held(a0, b0), Nat.is_eq(a1, b1) && (M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5))))), ok)
+      s1 = M.left(Nat.is_eq(a1, b1), M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5)))), r0)
+      +r1 = M.right(Nat.is_eq(a1, b1), M.same_bool(a2, b2) && (Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5)))), r0)
+      s2 = M.left(M.same_bool(a2, b2), Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5))), r1)
+      +r2 = M.right(M.same_bool(a2, b2), Nat.is_eq(a3, b3) && (Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5))), r1)
+      s3 = M.left(Nat.is_eq(a3, b3), Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5)), r2)
+      +r3 = M.right(Nat.is_eq(a3, b3), Nat.is_eq(a4, b4) && (Nat.is_eq(a5, b5)), r2)
+      s4 = M.left(Nat.is_eq(a4, b4), Nat.is_eq(a5, b5), r3)
+      r4 = M.right(Nat.is_eq(a4, b4), Nat.is_eq(a5, b5), r3)
+      %held_sound(a0, b0, s0) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{_, b1, b2, b3, b4, b5} : Cell}
+      %M.nat_sound(a1, b1, s1) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, _, b2, b3, b4, b5} : Cell}
+      %M.bool_sound(a2, b2, s2) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, a1, _, b3, b4, b5} : Cell}
+      %M.nat_sound(a3, b3, s3) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, a1, a2, _, b4, b5} : Cell}
+      %M.nat_sound(a4, b4, s4) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, a1, a2, a3, _, b5} : Cell}
+      %M.nat_sound(a5, b5, r4) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, a1, a2, a3, a4, _} : Cell}
+      {==}
+    case Tray{a0, a1, a2, a3, a4, a5} Still{}:
+      Empty.absurd({Tray{a0, a1, a2, a3, a4, a5} == Still{} : Cell}, M.clash(ok))
+    case Still{} Belt{b0, b1, b2}:
+      Empty.absurd({Still{} == Belt{b0, b1, b2} : Cell}, M.clash(ok))
+    case Still{} Smelt{b0, b1, b2, b3, b4}:
+      Empty.absurd({Still{} == Smelt{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Still{} Held{b0, b1, b2, b3, b4, b5, b6}:
+      Empty.absurd({Still{} == Held{b0, b1, b2, b3, b4, b5, b6} : Cell}, M.clash(ok))
+    case Still{} Lanes{b0, b1, b2, b3, b4}:
+      Empty.absurd({Still{} == Lanes{b0, b1, b2, b3, b4} : Cell}, M.clash(ok))
+    case Still{} Stock{b0, b1, b2, b3, b4, b5, b6, b7}:
+      Empty.absurd({Still{} == Stock{b0, b1, b2, b3, b4, b5, b6, b7} : Cell}, M.clash(ok))
+    case Still{} Flips{b0, b1, b2, b3}:
+      Empty.absurd({Still{} == Flips{b0, b1, b2, b3} : Cell}, M.clash(ok))
+    case Still{} Lift{b0, b1, b2}:
+      Empty.absurd({Still{} == Lift{b0, b1, b2} : Cell}, M.clash(ok))
+    case Still{} Tray{b0, b1, b2, b3, b4, b5}:
+      Empty.absurd({Still{} == Tray{b0, b1, b2, b3, b4, b5} : Cell}, M.clash(ok))
+    case Still{} Still{}:
+      {==}
+
+def cell_same(x: Cell) -> M.Yes(same_cell(x, x)):
+  match x:
+    case Belt{+a0, +a1, +a2}:
+      M.joined(M.same_load(a0, a0), U32.is_eq(a1, a1) && (Nat.is_eq(a2, a2)), M.load_same(a0), M.joined(U32.is_eq(a1, a1), Nat.is_eq(a2, a2), M.u32_same(a1), M.nat_same(a2)))
+    case Smelt{+a0, +a1, +a2, +a3, +a4}:
+      M.joined(Nat.is_eq(a0, a0), Nat.is_eq(a1, a1) && (Nat.is_eq(a2, a2) && (U32.is_eq(a3, a3) && (Nat.is_eq(a4, a4)))), M.nat_same(a0), M.joined(Nat.is_eq(a1, a1), Nat.is_eq(a2, a2) && (U32.is_eq(a3, a3) && (Nat.is_eq(a4, a4))), M.nat_same(a1), M.joined(Nat.is_eq(a2, a2), U32.is_eq(a3, a3) && (Nat.is_eq(a4, a4)), M.nat_same(a2), M.joined(U32.is_eq(a3, a3), Nat.is_eq(a4, a4), M.u32_same(a3), M.nat_same(a4)))))
+    case Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6}:
+      M.joined(same_held(a0, a0), Nat.is_eq(a1, a1) && (M.same_bool(a2, a2) && (Nat.is_eq(a3, a3) && (Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5) && (Nat.is_eq(a6, a6)))))), held_same(a0), M.joined(Nat.is_eq(a1, a1), M.same_bool(a2, a2) && (Nat.is_eq(a3, a3) && (Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5) && (Nat.is_eq(a6, a6))))), M.nat_same(a1), M.joined(M.same_bool(a2, a2), Nat.is_eq(a3, a3) && (Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5) && (Nat.is_eq(a6, a6)))), M.bool_same(a2), M.joined(Nat.is_eq(a3, a3), Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5) && (Nat.is_eq(a6, a6))), M.nat_same(a3), M.joined(Nat.is_eq(a4, a4), Nat.is_eq(a5, a5) && (Nat.is_eq(a6, a6)), M.nat_same(a4), M.joined(Nat.is_eq(a5, a5), Nat.is_eq(a6, a6), M.nat_same(a5), M.nat_same(a6)))))))
+    case Lanes{+a0, +a1, +a2, +a3, +a4}:
+      M.joined(M.same_bool(a0, a0), same_parcels(a1, a1) && (same_parcels(a2, a2) && (same_parcels(a3, a3) && (same_parcels(a4, a4)))), M.bool_same(a0), M.joined(same_parcels(a1, a1), same_parcels(a2, a2) && (same_parcels(a3, a3) && (same_parcels(a4, a4))), parcels_same(a1), M.joined(same_parcels(a2, a2), same_parcels(a3, a3) && (same_parcels(a4, a4)), parcels_same(a2), M.joined(same_parcels(a3, a3), same_parcels(a4, a4), parcels_same(a3), parcels_same(a4)))))
+    case Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7}:
+      M.joined(Nat.is_eq(a0, a0), Nat.is_eq(a1, a1) && (Nat.is_eq(a2, a2) && (M.same_item(a3, a3) && (Nat.is_eq(a4, a4) && (same_parcels(a5, a5) && (Nat.is_eq(a6, a6) && (M.same_bool(a7, a7))))))), M.nat_same(a0), M.joined(Nat.is_eq(a1, a1), Nat.is_eq(a2, a2) && (M.same_item(a3, a3) && (Nat.is_eq(a4, a4) && (same_parcels(a5, a5) && (Nat.is_eq(a6, a6) && (M.same_bool(a7, a7)))))), M.nat_same(a1), M.joined(Nat.is_eq(a2, a2), M.same_item(a3, a3) && (Nat.is_eq(a4, a4) && (same_parcels(a5, a5) && (Nat.is_eq(a6, a6) && (M.same_bool(a7, a7))))), M.nat_same(a2), M.joined(M.same_item(a3, a3), Nat.is_eq(a4, a4) && (same_parcels(a5, a5) && (Nat.is_eq(a6, a6) && (M.same_bool(a7, a7)))), M.item_same(a3), M.joined(Nat.is_eq(a4, a4), same_parcels(a5, a5) && (Nat.is_eq(a6, a6) && (M.same_bool(a7, a7))), M.nat_same(a4), M.joined(same_parcels(a5, a5), Nat.is_eq(a6, a6) && (M.same_bool(a7, a7)), parcels_same(a5), M.joined(Nat.is_eq(a6, a6), M.same_bool(a7, a7), M.nat_same(a6), M.bool_same(a7))))))))
+    case Flips{+a0, +a1, +a2, +a3}:
+      M.joined(M.same_bool(a0, a0), M.same_bool(a1, a1) && (M.same_bool(a2, a2) && (M.same_bool(a3, a3))), M.bool_same(a0), M.joined(M.same_bool(a1, a1), M.same_bool(a2, a2) && (M.same_bool(a3, a3)), M.bool_same(a1), M.joined(M.same_bool(a2, a2), M.same_bool(a3, a3), M.bool_same(a2), M.bool_same(a3))))
+    case Lift{+a0, +a1, +a2}:
+      M.joined(U32.is_eq(a0, a0), M.same_item(a1, a1) && (same_partners(a2, a2)), M.u32_same(a0), M.joined(M.same_item(a1, a1), same_partners(a2, a2), M.item_same(a1), partners_same(a2)))
+    case Tray{+a0, +a1, +a2, +a3, +a4, +a5}:
+      M.joined(same_held(a0, a0), Nat.is_eq(a1, a1) && (M.same_bool(a2, a2) && (Nat.is_eq(a3, a3) && (Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5))))), held_same(a0), M.joined(Nat.is_eq(a1, a1), M.same_bool(a2, a2) && (Nat.is_eq(a3, a3) && (Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5)))), M.nat_same(a1), M.joined(M.same_bool(a2, a2), Nat.is_eq(a3, a3) && (Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5))), M.bool_same(a2), M.joined(Nat.is_eq(a3, a3), Nat.is_eq(a4, a4) && (Nat.is_eq(a5, a5)), M.nat_same(a3), M.joined(Nat.is_eq(a4, a4), Nat.is_eq(a5, a5), M.nat_same(a4), M.nat_same(a5))))))
+    case Still{}:
+      {==}
+
+def same_cells(x: +List<Cell>, y: +List<Cell>) -> Bool:
+  match x y:
+    case Nil{} Nil{}:
+      True{}
+    case Con{a, b} Con{u, v}:
+      same_cell(a, u) && same_cells(b, v)
+    case _ _:
+      False{}
+
+def cells_sound(x: +List<Cell>, y: +List<Cell>, +ok: M.Yes(same_cells(x, y))) -> {x == y : +List<Cell>}:
+  match x y:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{u, v}:
+      Empty.absurd({Nil{} == Con{u, v} : +List<Cell>}, M.clash(ok))
+    case Con{a, b} Nil{}:
+      Empty.absurd({Con{a, b} == Nil{} : +List<Cell>}, M.clash(ok))
+    case Con{+a, +b} Con{+u, +v}:
+      s0 = M.left(same_cell(a, u), same_cells(b, v), ok)
+      r0 = M.right(same_cell(a, u), same_cells(b, v), ok)
+      %cell_sound(a, u, s0) : {Con{a, b} == Con{_, v} : +List<Cell>}
+      %cells_sound(b, v, r0) : {Con{a, b} == Con{a, _} : +List<Cell>}
+      {==}
+
+def cells_same(x: +List<Cell>) -> M.Yes(same_cells(x, x)):
+  match x:
+    case Nil{}:
+      {==}
+    case Con{+a, +b}:
+      M.joined(same_cell(a, a), same_cells(b, b), cell_same(a), cells_same(b))
+
+def same_state(x: State, y: State) -> Bool:
+  match x y:
+    case State{a0, a1, a2, a3, a4, a5} State{b0, b1, b2, b3, b4, b5}:
+      same_cells(a0, b0) && (M.same_nats(a1, b1) && (M.same_nats(a2, b2) && (Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5))))))
+
+def state_sound(x: State, y: State, +ok: M.Yes(same_state(x, y))) -> {x == y : State}:
+  match x y:
+    case State{+a0, +a1, +a2, +a3, +a4, +a5} State{+b0, +b1, +b2, +b3, +b4, +b5}:
+      s0 = M.left(same_cells(a0, b0), M.same_nats(a1, b1) && (M.same_nats(a2, b2) && (Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5))))), ok)
+      +r0 = M.right(same_cells(a0, b0), M.same_nats(a1, b1) && (M.same_nats(a2, b2) && (Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5))))), ok)
+      s1 = M.left(M.same_nats(a1, b1), M.same_nats(a2, b2) && (Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5)))), r0)
+      +r1 = M.right(M.same_nats(a1, b1), M.same_nats(a2, b2) && (Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5)))), r0)
+      s2 = M.left(M.same_nats(a2, b2), Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5))), r1)
+      +r2 = M.right(M.same_nats(a2, b2), Nat.is_eq(a3, b3) && (M.same_bool(a4, b4) && (M.same_bool(a5, b5))), r1)
+      s3 = M.left(Nat.is_eq(a3, b3), M.same_bool(a4, b4) && (M.same_bool(a5, b5)), r2)
+      +r3 = M.right(Nat.is_eq(a3, b3), M.same_bool(a4, b4) && (M.same_bool(a5, b5)), r2)
+      s4 = M.left(M.same_bool(a4, b4), M.same_bool(a5, b5), r3)
+      r4 = M.right(M.same_bool(a4, b4), M.same_bool(a5, b5), r3)
+      %cells_sound(a0, b0, s0) : {State{a0, a1, a2, a3, a4, a5} == State{_, b1, b2, b3, b4, b5} : State}
+      %M.nats_sound(a1, b1, s1) : {State{a0, a1, a2, a3, a4, a5} == State{a0, _, b2, b3, b4, b5} : State}
+      %M.nats_sound(a2, b2, s2) : {State{a0, a1, a2, a3, a4, a5} == State{a0, a1, _, b3, b4, b5} : State}
+      %M.nat_sound(a3, b3, s3) : {State{a0, a1, a2, a3, a4, a5} == State{a0, a1, a2, _, b4, b5} : State}
+      %M.bool_sound(a4, b4, s4) : {State{a0, a1, a2, a3, a4, a5} == State{a0, a1, a2, a3, _, b5} : State}
+      %M.bool_sound(a5, b5, r4) : {State{a0, a1, a2, a3, a4, a5} == State{a0, a1, a2, a3, a4, _} : State}
+      {==}
+
+def state_same(x: State) -> M.Yes(same_state(x, x)):
+  match x:
+    case State{+a0, +a1, +a2, +a3, +a4, +a5}:
+      M.joined(same_cells(a0, a0), M.same_nats(a1, a1) && (M.same_nats(a2, a2) && (Nat.is_eq(a3, a3) && (M.same_bool(a4, a4) && (M.same_bool(a5, a5))))), cells_same(a0), M.joined(M.same_nats(a1, a1), M.same_nats(a2, a2) && (Nat.is_eq(a3, a3) && (M.same_bool(a4, a4) && (M.same_bool(a5, a5)))), M.nats_same(a1), M.joined(M.same_nats(a2, a2), Nat.is_eq(a3, a3) && (M.same_bool(a4, a4) && (M.same_bool(a5, a5))), M.nats_same(a2), M.joined(Nat.is_eq(a3, a3), M.same_bool(a4, a4) && (M.same_bool(a5, a5)), M.nat_same(a3), M.joined(M.same_bool(a4, a4), M.same_bool(a5, a5), M.bool_same(a4), M.bool_same(a5))))))
+
+def same_way(x: Way, y: Way) -> Bool:
+  match x y:
+    case Way{a0, a1} Way{b0, b1}:
+      Nat.is_eq(a0, b0) && (same_rot(a1, b1))
+
+def way_sound(x: Way, y: Way, +ok: M.Yes(same_way(x, y))) -> {x == y : Way}:
+  match x y:
+    case Way{+a0, +a1} Way{+b0, +b1}:
+      s0 = M.left(Nat.is_eq(a0, b0), same_rot(a1, b1), ok)
+      r0 = M.right(Nat.is_eq(a0, b0), same_rot(a1, b1), ok)
+      %M.nat_sound(a0, b0, s0) : {Way{a0, a1} == Way{_, b1} : Way}
+      %rot_sound(a1, b1, r0) : {Way{a0, a1} == Way{a0, _} : Way}
+      {==}
+
+def way_same(x: Way) -> M.Yes(same_way(x, x)):
+  match x:
+    case Way{+a0, +a1}:
+      M.joined(Nat.is_eq(a0, a0), same_rot(a1, a1), M.nat_same(a0), rot_same(a1))
+
+def same_ways(x: +List<Way>, y: +List<Way>) -> Bool:
+  match x y:
+    case Nil{} Nil{}:
+      True{}
+    case Con{a, b} Con{u, v}:
+      same_way(a, u) && same_ways(b, v)
+    case _ _:
+      False{}
+
+def ways_sound(x: +List<Way>, y: +List<Way>, +ok: M.Yes(same_ways(x, y))) -> {x == y : +List<Way>}:
+  match x y:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{u, v}:
+      Empty.absurd({Nil{} == Con{u, v} : +List<Way>}, M.clash(ok))
+    case Con{a, b} Nil{}:
+      Empty.absurd({Con{a, b} == Nil{} : +List<Way>}, M.clash(ok))
+    case Con{+a, +b} Con{+u, +v}:
+      s0 = M.left(same_way(a, u), same_ways(b, v), ok)
+      r0 = M.right(same_way(a, u), same_ways(b, v), ok)
+      %way_sound(a, u, s0) : {Con{a, b} == Con{_, v} : +List<Way>}
+      %ways_sound(b, v, r0) : {Con{a, b} == Con{a, _} : +List<Way>}
+      {==}
+
+def ways_same(x: +List<Way>) -> M.Yes(same_ways(x, x)):
+  match x:
+    case Nil{}:
+      {==}
+    case Con{+a, +b}:
+      M.joined(same_way(a, a), same_ways(b, b), way_same(a), ways_same(b))
+
+def same_link(x: Maybe<&2, Way>, y: Maybe<&2, Way>) -> Bool:
+  match x y:
+    case None{} None{}:
+      True{}
+    case Some{a0} Some{b0}:
+      same_way(a0, b0)
+    case _ _:
+      False{}
+
+def link_sound(x: Maybe<&2, Way>, y: Maybe<&2, Way>, +ok: M.Yes(same_link(x, y))) -> {x == y : Maybe<&2, Way>}:
+  match x y:
+    case None{} None{}:
+      {==}
+    case None{} Some{b0}:
+      Empty.absurd({None{} == Some{b0} : Maybe<&2, Way>}, M.clash(ok))
+    case Some{a0} None{}:
+      Empty.absurd({Some{a0} == None{} : Maybe<&2, Way>}, M.clash(ok))
+    case Some{+a0} Some{+b0}:
+      %way_sound(a0, b0, ok) : {Some{a0} == Some{_} : Maybe<&2, Way>}
+      {==}
+
+def link_same(x: Maybe<&2, Way>) -> M.Yes(same_link(x, x)):
+  match x:
+    case None{}:
+      {==}
+    case Some{+a0}:
+      way_same(a0)
+
+def same_four(x: Four, y: Four) -> Bool:
+  match x y:
+    case Four{a0, a1, a2, a3} Four{b0, b1, b2, b3}:
+      M.same_port(a0, b0) && (M.same_port(a1, b1) && (M.same_port(a2, b2) && (M.same_port(a3, b3))))
+
+def four_sound(x: Four, y: Four, +ok: M.Yes(same_four(x, y))) -> {x == y : Four}:
+  match x y:
+    case Four{+a0, +a1, +a2, +a3} Four{+b0, +b1, +b2, +b3}:
+      s0 = M.left(M.same_port(a0, b0), M.same_port(a1, b1) && (M.same_port(a2, b2) && (M.same_port(a3, b3))), ok)
+      +r0 = M.right(M.same_port(a0, b0), M.same_port(a1, b1) && (M.same_port(a2, b2) && (M.same_port(a3, b3))), ok)
+      s1 = M.left(M.same_port(a1, b1), M.same_port(a2, b2) && (M.same_port(a3, b3)), r0)
+      +r1 = M.right(M.same_port(a1, b1), M.same_port(a2, b2) && (M.same_port(a3, b3)), r0)
+      s2 = M.left(M.same_port(a2, b2), M.same_port(a3, b3), r1)
+      r2 = M.right(M.same_port(a2, b2), M.same_port(a3, b3), r1)
+      %M.port_sound(a0, b0, s0) : {Four{a0, a1, a2, a3} == Four{_, b1, b2, b3} : Four}
+      %M.port_sound(a1, b1, s1) : {Four{a0, a1, a2, a3} == Four{a0, _, b2, b3} : Four}
+      %M.port_sound(a2, b2, s2) : {Four{a0, a1, a2, a3} == Four{a0, a1, _, b3} : Four}
+      %M.port_sound(a3, b3, r2) : {Four{a0, a1, a2, a3} == Four{a0, a1, a2, _} : Four}
+      {==}
+
+def four_same(x: Four) -> M.Yes(same_four(x, x)):
+  match x:
+    case Four{+a0, +a1, +a2, +a3}:
+      M.joined(M.same_port(a0, a0), M.same_port(a1, a1) && (M.same_port(a2, a2) && (M.same_port(a3, a3))), M.port_same(a0), M.joined(M.same_port(a1, a1), M.same_port(a2, a2) && (M.same_port(a3, a3)), M.port_same(a1), M.joined(M.same_port(a2, a2), M.same_port(a3, a3), M.port_same(a2), M.port_same(a3))))
+
+def same_sides(x: Sides, y: Sides) -> Bool:
+  match x y:
+    case Sides{a0, a1, a2, a3} Sides{b0, b1, b2, b3}:
+      M.same_bool(a0, b0) && (M.same_bool(a1, b1) && (M.same_bool(a2, b2) && (M.same_bool(a3, b3))))
+
+def sides_sound(x: Sides, y: Sides, +ok: M.Yes(same_sides(x, y))) -> {x == y : Sides}:
+  match x y:
+    case Sides{+a0, +a1, +a2, +a3} Sides{+b0, +b1, +b2, +b3}:
+      s0 = M.left(M.same_bool(a0, b0), M.same_bool(a1, b1) && (M.same_bool(a2, b2) && (M.same_bool(a3, b3))), ok)
+      +r0 = M.right(M.same_bool(a0, b0), M.same_bool(a1, b1) && (M.same_bool(a2, b2) && (M.same_bool(a3, b3))), ok)
+      s1 = M.left(M.same_bool(a1, b1), M.same_bool(a2, b2) && (M.same_bool(a3, b3)), r0)
+      +r1 = M.right(M.same_bool(a1, b1), M.same_bool(a2, b2) && (M.same_bool(a3, b3)), r0)
+      s2 = M.left(M.same_bool(a2, b2), M.same_bool(a3, b3), r1)
+      r2 = M.right(M.same_bool(a2, b2), M.same_bool(a3, b3), r1)
+      %M.bool_sound(a0, b0, s0) : {Sides{a0, a1, a2, a3} == Sides{_, b1, b2, b3} : Sides}
+      %M.bool_sound(a1, b1, s1) : {Sides{a0, a1, a2, a3} == Sides{a0, _, b2, b3} : Sides}
+      %M.bool_sound(a2, b2, s2) : {Sides{a0, a1, a2, a3} == Sides{a0, a1, _, b3} : Sides}
+      %M.bool_sound(a3, b3, r2) : {Sides{a0, a1, a2, a3} == Sides{a0, a1, a2, _} : Sides}
+      {==}
+
+def sides_same(x: Sides) -> M.Yes(same_sides(x, x)):
+  match x:
+    case Sides{+a0, +a1, +a2, +a3}:
+      M.joined(M.same_bool(a0, a0), M.same_bool(a1, a1) && (M.same_bool(a2, a2) && (M.same_bool(a3, a3))), M.bool_same(a0), M.joined(M.same_bool(a1, a1), M.same_bool(a2, a2) && (M.same_bool(a3, a3)), M.bool_same(a1), M.joined(M.same_bool(a2, a2), M.same_bool(a3, a3), M.bool_same(a2), M.bool_same(a3))))
+
+def same_valve(x: Valve, y: Valve) -> Bool:
+  match x y:
+    case Sort{} Sort{}:
+      True{}
+    case Invert{} Invert{}:
+      True{}
+    case Over{} Over{}:
+      True{}
+    case Under{} Under{}:
+      True{}
+    case _ _:
+      False{}
+
+def valve_sound(x: Valve, y: Valve, +ok: M.Yes(same_valve(x, y))) -> {x == y : Valve}:
+  match x y:
+    case Sort{} Sort{}:
+      {==}
+    case Sort{} Invert{}:
+      Empty.absurd({Sort{} == Invert{} : Valve}, M.clash(ok))
+    case Sort{} Over{}:
+      Empty.absurd({Sort{} == Over{} : Valve}, M.clash(ok))
+    case Sort{} Under{}:
+      Empty.absurd({Sort{} == Under{} : Valve}, M.clash(ok))
+    case Invert{} Sort{}:
+      Empty.absurd({Invert{} == Sort{} : Valve}, M.clash(ok))
+    case Invert{} Invert{}:
+      {==}
+    case Invert{} Over{}:
+      Empty.absurd({Invert{} == Over{} : Valve}, M.clash(ok))
+    case Invert{} Under{}:
+      Empty.absurd({Invert{} == Under{} : Valve}, M.clash(ok))
+    case Over{} Sort{}:
+      Empty.absurd({Over{} == Sort{} : Valve}, M.clash(ok))
+    case Over{} Invert{}:
+      Empty.absurd({Over{} == Invert{} : Valve}, M.clash(ok))
+    case Over{} Over{}:
+      {==}
+    case Over{} Under{}:
+      Empty.absurd({Over{} == Under{} : Valve}, M.clash(ok))
+    case Under{} Sort{}:
+      Empty.absurd({Under{} == Sort{} : Valve}, M.clash(ok))
+    case Under{} Invert{}:
+      Empty.absurd({Under{} == Invert{} : Valve}, M.clash(ok))
+    case Under{} Over{}:
+      Empty.absurd({Under{} == Over{} : Valve}, M.clash(ok))
+    case Under{} Under{}:
+      {==}
+
+def valve_same(x: Valve) -> M.Yes(same_valve(x, x)):
+  match x:
+    case Sort{}:
+      {==}
+    case Invert{}:
+      {==}
+    case Over{}:
+      {==}
+    case Under{}:
+      {==}
+
+def same_dock(x: Dock, y: Dock) -> Bool:
+  match x y:
+    case Hauls{} Hauls{}:
+      True{}
+    case Loads{} Loads{}:
+      True{}
+    case Unloads{} Unloads{}:
+      True{}
+    case _ _:
+      False{}
+
+def dock_sound(x: Dock, y: Dock, +ok: M.Yes(same_dock(x, y))) -> {x == y : Dock}:
+  match x y:
+    case Hauls{} Hauls{}:
+      {==}
+    case Hauls{} Loads{}:
+      Empty.absurd({Hauls{} == Loads{} : Dock}, M.clash(ok))
+    case Hauls{} Unloads{}:
+      Empty.absurd({Hauls{} == Unloads{} : Dock}, M.clash(ok))
+    case Loads{} Hauls{}:
+      Empty.absurd({Loads{} == Hauls{} : Dock}, M.clash(ok))
+    case Loads{} Loads{}:
+      {==}
+    case Loads{} Unloads{}:
+      Empty.absurd({Loads{} == Unloads{} : Dock}, M.clash(ok))
+    case Unloads{} Hauls{}:
+      Empty.absurd({Unloads{} == Hauls{} : Dock}, M.clash(ok))
+    case Unloads{} Loads{}:
+      Empty.absurd({Unloads{} == Loads{} : Dock}, M.clash(ok))
+    case Unloads{} Unloads{}:
+      {==}
+
+def dock_same(x: Dock) -> M.Yes(same_dock(x, x)):
+  match x:
+    case Hauls{}:
+      {==}
+    case Loads{}:
+      {==}
+    case Unloads{}:
+      {==}
+
+def same_part(x: Part, y: Part) -> Bool:
+  match x y:
+    case Track{a0, a1, a2, a3, a4} Track{b0, b1, b2, b3, b4}:
+      U32.is_eq(a0, b0) && (M.same_bool(a1, b1) && (same_rot(a2, b2) && (M.same_port(a3, b3) && (M.same_bool(a4, b4)))))
+    case Oven{a0, a1, a2, a3} Oven{b0, b1, b2, b3}:
+      M.same_bool(a0, b0) && (U32.is_eq(a1, b1) && (U32.is_eq(a2, b2) && (same_ways(a3, b3))))
+    case Hub{a0} Hub{b0}:
+      same_ways(a0, b0)
+    case Cross{a0} Cross{b0}:
+      same_four(a0, b0)
+    case Span{a0, a1, a2, a3, a4} Span{b0, b1, b2, b3, b4}:
+      M.same_bool(a0, b0) && (M.same_bool(a1, b1) && (same_link(a2, b2) && (same_sides(a3, b3) && (same_ways(a4, b4)))))
+    case Gate{a0, a1, a2} Gate{b0, b1, b2}:
+      same_valve(a0, b0) && (same_held(a1, b1) && (same_four(a2, b2)))
+    case Lifter{a0, a1, a2} Lifter{b0, b1, b2}:
+      same_held(a0, b0) && (U32.is_eq(a1, b1) && (U32.is_eq(a2, b2)))
+    case Stack{a0, a1, a2} Stack{b0, b1, b2}:
+      same_dock(a0, b0) && (M.same_port(a1, b1) && (same_ways(a2, b2)))
+    case Sink{} Sink{}:
+      True{}
+    case Fixed{} Fixed{}:
+      True{}
+    case _ _:
+      False{}
+
+def part_sound(x: Part, y: Part, +ok: M.Yes(same_part(x, y))) -> {x == y : Part}:
+  match x y:
+    case Track{+a0, +a1, +a2, +a3, +a4} Track{+b0, +b1, +b2, +b3, +b4}:
+      s0 = M.left(U32.is_eq(a0, b0), M.same_bool(a1, b1) && (same_rot(a2, b2) && (M.same_port(a3, b3) && (M.same_bool(a4, b4)))), ok)
+      +r0 = M.right(U32.is_eq(a0, b0), M.same_bool(a1, b1) && (same_rot(a2, b2) && (M.same_port(a3, b3) && (M.same_bool(a4, b4)))), ok)
+      s1 = M.left(M.same_bool(a1, b1), same_rot(a2, b2) && (M.same_port(a3, b3) && (M.same_bool(a4, b4))), r0)
+      +r1 = M.right(M.same_bool(a1, b1), same_rot(a2, b2) && (M.same_port(a3, b3) && (M.same_bool(a4, b4))), r0)
+      s2 = M.left(same_rot(a2, b2), M.same_port(a3, b3) && (M.same_bool(a4, b4)), r1)
+      +r2 = M.right(same_rot(a2, b2), M.same_port(a3, b3) && (M.same_bool(a4, b4)), r1)
+      s3 = M.left(M.same_port(a3, b3), M.same_bool(a4, b4), r2)
+      r3 = M.right(M.same_port(a3, b3), M.same_bool(a4, b4), r2)
+      %M.u32_sound(a0, b0, s0) : {Track{a0, a1, a2, a3, a4} == Track{_, b1, b2, b3, b4} : Part}
+      %M.bool_sound(a1, b1, s1) : {Track{a0, a1, a2, a3, a4} == Track{a0, _, b2, b3, b4} : Part}
+      %rot_sound(a2, b2, s2) : {Track{a0, a1, a2, a3, a4} == Track{a0, a1, _, b3, b4} : Part}
+      %M.port_sound(a3, b3, s3) : {Track{a0, a1, a2, a3, a4} == Track{a0, a1, a2, _, b4} : Part}
+      %M.bool_sound(a4, b4, r3) : {Track{a0, a1, a2, a3, a4} == Track{a0, a1, a2, a3, _} : Part}
+      {==}
+    case Track{a0, a1, a2, a3, a4} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Hub{b0}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Hub{b0} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Cross{b0}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Cross{b0} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Gate{b0, b1, b2}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Lifter{b0, b1, b2}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Stack{b0, b1, b2}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Stack{b0, b1, b2} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Sink{}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Sink{} : Part}, M.clash(ok))
+    case Track{a0, a1, a2, a3, a4} Fixed{}:
+      Empty.absurd({Track{a0, a1, a2, a3, a4} == Fixed{} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Oven{+a0, +a1, +a2, +a3} Oven{+b0, +b1, +b2, +b3}:
+      s0 = M.left(M.same_bool(a0, b0), U32.is_eq(a1, b1) && (U32.is_eq(a2, b2) && (same_ways(a3, b3))), ok)
+      +r0 = M.right(M.same_bool(a0, b0), U32.is_eq(a1, b1) && (U32.is_eq(a2, b2) && (same_ways(a3, b3))), ok)
+      s1 = M.left(U32.is_eq(a1, b1), U32.is_eq(a2, b2) && (same_ways(a3, b3)), r0)
+      +r1 = M.right(U32.is_eq(a1, b1), U32.is_eq(a2, b2) && (same_ways(a3, b3)), r0)
+      s2 = M.left(U32.is_eq(a2, b2), same_ways(a3, b3), r1)
+      r2 = M.right(U32.is_eq(a2, b2), same_ways(a3, b3), r1)
+      %M.bool_sound(a0, b0, s0) : {Oven{a0, a1, a2, a3} == Oven{_, b1, b2, b3} : Part}
+      %M.u32_sound(a1, b1, s1) : {Oven{a0, a1, a2, a3} == Oven{a0, _, b2, b3} : Part}
+      %M.u32_sound(a2, b2, s2) : {Oven{a0, a1, a2, a3} == Oven{a0, a1, _, b3} : Part}
+      %ways_sound(a3, b3, r2) : {Oven{a0, a1, a2, a3} == Oven{a0, a1, a2, _} : Part}
+      {==}
+    case Oven{a0, a1, a2, a3} Hub{b0}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Hub{b0} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Cross{b0}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Cross{b0} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Gate{b0, b1, b2}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Lifter{b0, b1, b2}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Stack{b0, b1, b2}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Stack{b0, b1, b2} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Sink{}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Sink{} : Part}, M.clash(ok))
+    case Oven{a0, a1, a2, a3} Fixed{}:
+      Empty.absurd({Oven{a0, a1, a2, a3} == Fixed{} : Part}, M.clash(ok))
+    case Hub{a0} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Hub{a0} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Hub{a0} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Hub{a0} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Hub{+a0} Hub{+b0}:
+      %ways_sound(a0, b0, ok) : {Hub{a0} == Hub{_} : Part}
+      {==}
+    case Hub{a0} Cross{b0}:
+      Empty.absurd({Hub{a0} == Cross{b0} : Part}, M.clash(ok))
+    case Hub{a0} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Hub{a0} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Hub{a0} Gate{b0, b1, b2}:
+      Empty.absurd({Hub{a0} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Hub{a0} Lifter{b0, b1, b2}:
+      Empty.absurd({Hub{a0} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Hub{a0} Stack{b0, b1, b2}:
+      Empty.absurd({Hub{a0} == Stack{b0, b1, b2} : Part}, M.clash(ok))
+    case Hub{a0} Sink{}:
+      Empty.absurd({Hub{a0} == Sink{} : Part}, M.clash(ok))
+    case Hub{a0} Fixed{}:
+      Empty.absurd({Hub{a0} == Fixed{} : Part}, M.clash(ok))
+    case Cross{a0} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Cross{a0} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Cross{a0} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Cross{a0} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Cross{a0} Hub{b0}:
+      Empty.absurd({Cross{a0} == Hub{b0} : Part}, M.clash(ok))
+    case Cross{+a0} Cross{+b0}:
+      %four_sound(a0, b0, ok) : {Cross{a0} == Cross{_} : Part}
+      {==}
+    case Cross{a0} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Cross{a0} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Cross{a0} Gate{b0, b1, b2}:
+      Empty.absurd({Cross{a0} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Cross{a0} Lifter{b0, b1, b2}:
+      Empty.absurd({Cross{a0} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Cross{a0} Stack{b0, b1, b2}:
+      Empty.absurd({Cross{a0} == Stack{b0, b1, b2} : Part}, M.clash(ok))
+    case Cross{a0} Sink{}:
+      Empty.absurd({Cross{a0} == Sink{} : Part}, M.clash(ok))
+    case Cross{a0} Fixed{}:
+      Empty.absurd({Cross{a0} == Fixed{} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Hub{b0}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Hub{b0} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Cross{b0}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Cross{b0} : Part}, M.clash(ok))
+    case Span{+a0, +a1, +a2, +a3, +a4} Span{+b0, +b1, +b2, +b3, +b4}:
+      s0 = M.left(M.same_bool(a0, b0), M.same_bool(a1, b1) && (same_link(a2, b2) && (same_sides(a3, b3) && (same_ways(a4, b4)))), ok)
+      +r0 = M.right(M.same_bool(a0, b0), M.same_bool(a1, b1) && (same_link(a2, b2) && (same_sides(a3, b3) && (same_ways(a4, b4)))), ok)
+      s1 = M.left(M.same_bool(a1, b1), same_link(a2, b2) && (same_sides(a3, b3) && (same_ways(a4, b4))), r0)
+      +r1 = M.right(M.same_bool(a1, b1), same_link(a2, b2) && (same_sides(a3, b3) && (same_ways(a4, b4))), r0)
+      s2 = M.left(same_link(a2, b2), same_sides(a3, b3) && (same_ways(a4, b4)), r1)
+      +r2 = M.right(same_link(a2, b2), same_sides(a3, b3) && (same_ways(a4, b4)), r1)
+      s3 = M.left(same_sides(a3, b3), same_ways(a4, b4), r2)
+      r3 = M.right(same_sides(a3, b3), same_ways(a4, b4), r2)
+      %M.bool_sound(a0, b0, s0) : {Span{a0, a1, a2, a3, a4} == Span{_, b1, b2, b3, b4} : Part}
+      %M.bool_sound(a1, b1, s1) : {Span{a0, a1, a2, a3, a4} == Span{a0, _, b2, b3, b4} : Part}
+      %link_sound(a2, b2, s2) : {Span{a0, a1, a2, a3, a4} == Span{a0, a1, _, b3, b4} : Part}
+      %sides_sound(a3, b3, s3) : {Span{a0, a1, a2, a3, a4} == Span{a0, a1, a2, _, b4} : Part}
+      %ways_sound(a4, b4, r3) : {Span{a0, a1, a2, a3, a4} == Span{a0, a1, a2, a3, _} : Part}
+      {==}
+    case Span{a0, a1, a2, a3, a4} Gate{b0, b1, b2}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Lifter{b0, b1, b2}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Stack{b0, b1, b2}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Stack{b0, b1, b2} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Sink{}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Sink{} : Part}, M.clash(ok))
+    case Span{a0, a1, a2, a3, a4} Fixed{}:
+      Empty.absurd({Span{a0, a1, a2, a3, a4} == Fixed{} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Gate{a0, a1, a2} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Gate{a0, a1, a2} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Hub{b0}:
+      Empty.absurd({Gate{a0, a1, a2} == Hub{b0} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Cross{b0}:
+      Empty.absurd({Gate{a0, a1, a2} == Cross{b0} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Gate{a0, a1, a2} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Gate{+a0, +a1, +a2} Gate{+b0, +b1, +b2}:
+      s0 = M.left(same_valve(a0, b0), same_held(a1, b1) && (same_four(a2, b2)), ok)
+      +r0 = M.right(same_valve(a0, b0), same_held(a1, b1) && (same_four(a2, b2)), ok)
+      s1 = M.left(same_held(a1, b1), same_four(a2, b2), r0)
+      r1 = M.right(same_held(a1, b1), same_four(a2, b2), r0)
+      %valve_sound(a0, b0, s0) : {Gate{a0, a1, a2} == Gate{_, b1, b2} : Part}
+      %held_sound(a1, b1, s1) : {Gate{a0, a1, a2} == Gate{a0, _, b2} : Part}
+      %four_sound(a2, b2, r1) : {Gate{a0, a1, a2} == Gate{a0, a1, _} : Part}
+      {==}
+    case Gate{a0, a1, a2} Lifter{b0, b1, b2}:
+      Empty.absurd({Gate{a0, a1, a2} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Stack{b0, b1, b2}:
+      Empty.absurd({Gate{a0, a1, a2} == Stack{b0, b1, b2} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Sink{}:
+      Empty.absurd({Gate{a0, a1, a2} == Sink{} : Part}, M.clash(ok))
+    case Gate{a0, a1, a2} Fixed{}:
+      Empty.absurd({Gate{a0, a1, a2} == Fixed{} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Lifter{a0, a1, a2} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Lifter{a0, a1, a2} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Hub{b0}:
+      Empty.absurd({Lifter{a0, a1, a2} == Hub{b0} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Cross{b0}:
+      Empty.absurd({Lifter{a0, a1, a2} == Cross{b0} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Lifter{a0, a1, a2} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Gate{b0, b1, b2}:
+      Empty.absurd({Lifter{a0, a1, a2} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Lifter{+a0, +a1, +a2} Lifter{+b0, +b1, +b2}:
+      s0 = M.left(same_held(a0, b0), U32.is_eq(a1, b1) && (U32.is_eq(a2, b2)), ok)
+      +r0 = M.right(same_held(a0, b0), U32.is_eq(a1, b1) && (U32.is_eq(a2, b2)), ok)
+      s1 = M.left(U32.is_eq(a1, b1), U32.is_eq(a2, b2), r0)
+      r1 = M.right(U32.is_eq(a1, b1), U32.is_eq(a2, b2), r0)
+      %held_sound(a0, b0, s0) : {Lifter{a0, a1, a2} == Lifter{_, b1, b2} : Part}
+      %M.u32_sound(a1, b1, s1) : {Lifter{a0, a1, a2} == Lifter{a0, _, b2} : Part}
+      %M.u32_sound(a2, b2, r1) : {Lifter{a0, a1, a2} == Lifter{a0, a1, _} : Part}
+      {==}
+    case Lifter{a0, a1, a2} Stack{b0, b1, b2}:
+      Empty.absurd({Lifter{a0, a1, a2} == Stack{b0, b1, b2} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Sink{}:
+      Empty.absurd({Lifter{a0, a1, a2} == Sink{} : Part}, M.clash(ok))
+    case Lifter{a0, a1, a2} Fixed{}:
+      Empty.absurd({Lifter{a0, a1, a2} == Fixed{} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Stack{a0, a1, a2} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Stack{a0, a1, a2} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Hub{b0}:
+      Empty.absurd({Stack{a0, a1, a2} == Hub{b0} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Cross{b0}:
+      Empty.absurd({Stack{a0, a1, a2} == Cross{b0} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Stack{a0, a1, a2} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Gate{b0, b1, b2}:
+      Empty.absurd({Stack{a0, a1, a2} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Lifter{b0, b1, b2}:
+      Empty.absurd({Stack{a0, a1, a2} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Stack{+a0, +a1, +a2} Stack{+b0, +b1, +b2}:
+      s0 = M.left(same_dock(a0, b0), M.same_port(a1, b1) && (same_ways(a2, b2)), ok)
+      +r0 = M.right(same_dock(a0, b0), M.same_port(a1, b1) && (same_ways(a2, b2)), ok)
+      s1 = M.left(M.same_port(a1, b1), same_ways(a2, b2), r0)
+      r1 = M.right(M.same_port(a1, b1), same_ways(a2, b2), r0)
+      %dock_sound(a0, b0, s0) : {Stack{a0, a1, a2} == Stack{_, b1, b2} : Part}
+      %M.port_sound(a1, b1, s1) : {Stack{a0, a1, a2} == Stack{a0, _, b2} : Part}
+      %ways_sound(a2, b2, r1) : {Stack{a0, a1, a2} == Stack{a0, a1, _} : Part}
+      {==}
+    case Stack{a0, a1, a2} Sink{}:
+      Empty.absurd({Stack{a0, a1, a2} == Sink{} : Part}, M.clash(ok))
+    case Stack{a0, a1, a2} Fixed{}:
+      Empty.absurd({Stack{a0, a1, a2} == Fixed{} : Part}, M.clash(ok))
+    case Sink{} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Sink{} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Sink{} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Sink{} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Sink{} Hub{b0}:
+      Empty.absurd({Sink{} == Hub{b0} : Part}, M.clash(ok))
+    case Sink{} Cross{b0}:
+      Empty.absurd({Sink{} == Cross{b0} : Part}, M.clash(ok))
+    case Sink{} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Sink{} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Sink{} Gate{b0, b1, b2}:
+      Empty.absurd({Sink{} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Sink{} Lifter{b0, b1, b2}:
+      Empty.absurd({Sink{} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Sink{} Stack{b0, b1, b2}:
+      Empty.absurd({Sink{} == Stack{b0, b1, b2} : Part}, M.clash(ok))
+    case Sink{} Sink{}:
+      {==}
+    case Sink{} Fixed{}:
+      Empty.absurd({Sink{} == Fixed{} : Part}, M.clash(ok))
+    case Fixed{} Track{b0, b1, b2, b3, b4}:
+      Empty.absurd({Fixed{} == Track{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Fixed{} Oven{b0, b1, b2, b3}:
+      Empty.absurd({Fixed{} == Oven{b0, b1, b2, b3} : Part}, M.clash(ok))
+    case Fixed{} Hub{b0}:
+      Empty.absurd({Fixed{} == Hub{b0} : Part}, M.clash(ok))
+    case Fixed{} Cross{b0}:
+      Empty.absurd({Fixed{} == Cross{b0} : Part}, M.clash(ok))
+    case Fixed{} Span{b0, b1, b2, b3, b4}:
+      Empty.absurd({Fixed{} == Span{b0, b1, b2, b3, b4} : Part}, M.clash(ok))
+    case Fixed{} Gate{b0, b1, b2}:
+      Empty.absurd({Fixed{} == Gate{b0, b1, b2} : Part}, M.clash(ok))
+    case Fixed{} Lifter{b0, b1, b2}:
+      Empty.absurd({Fixed{} == Lifter{b0, b1, b2} : Part}, M.clash(ok))
+    case Fixed{} Stack{b0, b1, b2}:
+      Empty.absurd({Fixed{} == Stack{b0, b1, b2} : Part}, M.clash(ok))
+    case Fixed{} Sink{}:
+      Empty.absurd({Fixed{} == Sink{} : Part}, M.clash(ok))
+    case Fixed{} Fixed{}:
+      {==}
+
+def part_same(x: Part) -> M.Yes(same_part(x, x)):
+  match x:
+    case Track{+a0, +a1, +a2, +a3, +a4}:
+      M.joined(U32.is_eq(a0, a0), M.same_bool(a1, a1) && (same_rot(a2, a2) && (M.same_port(a3, a3) && (M.same_bool(a4, a4)))), M.u32_same(a0), M.joined(M.same_bool(a1, a1), same_rot(a2, a2) && (M.same_port(a3, a3) && (M.same_bool(a4, a4))), M.bool_same(a1), M.joined(same_rot(a2, a2), M.same_port(a3, a3) && (M.same_bool(a4, a4)), rot_same(a2), M.joined(M.same_port(a3, a3), M.same_bool(a4, a4), M.port_same(a3), M.bool_same(a4)))))
+    case Oven{+a0, +a1, +a2, +a3}:
+      M.joined(M.same_bool(a0, a0), U32.is_eq(a1, a1) && (U32.is_eq(a2, a2) && (same_ways(a3, a3))), M.bool_same(a0), M.joined(U32.is_eq(a1, a1), U32.is_eq(a2, a2) && (same_ways(a3, a3)), M.u32_same(a1), M.joined(U32.is_eq(a2, a2), same_ways(a3, a3), M.u32_same(a2), ways_same(a3))))
+    case Hub{+a0}:
+      ways_same(a0)
+    case Cross{+a0}:
+      four_same(a0)
+    case Span{+a0, +a1, +a2, +a3, +a4}:
+      M.joined(M.same_bool(a0, a0), M.same_bool(a1, a1) && (same_link(a2, a2) && (same_sides(a3, a3) && (same_ways(a4, a4)))), M.bool_same(a0), M.joined(M.same_bool(a1, a1), same_link(a2, a2) && (same_sides(a3, a3) && (same_ways(a4, a4))), M.bool_same(a1), M.joined(same_link(a2, a2), same_sides(a3, a3) && (same_ways(a4, a4)), link_same(a2), M.joined(same_sides(a3, a3), same_ways(a4, a4), sides_same(a3), ways_same(a4)))))
+    case Gate{+a0, +a1, +a2}:
+      M.joined(same_valve(a0, a0), same_held(a1, a1) && (same_four(a2, a2)), valve_same(a0), M.joined(same_held(a1, a1), same_four(a2, a2), held_same(a1), four_same(a2)))
+    case Lifter{+a0, +a1, +a2}:
+      M.joined(same_held(a0, a0), U32.is_eq(a1, a1) && (U32.is_eq(a2, a2)), held_same(a0), M.joined(U32.is_eq(a1, a1), U32.is_eq(a2, a2), M.u32_same(a1), M.u32_same(a2)))
+    case Stack{+a0, +a1, +a2}:
+      M.joined(same_dock(a0, a0), M.same_port(a1, a1) && (same_ways(a2, a2)), dock_same(a0), M.joined(M.same_port(a1, a1), same_ways(a2, a2), M.port_same(a1), ways_same(a2)))
+    case Sink{}:
+      {==}
+    case Fixed{}:
+      {==}
+
+def same_parts(x: +List<Part>, y: +List<Part>) -> Bool:
+  match x y:
+    case Nil{} Nil{}:
+      True{}
+    case Con{a, b} Con{u, v}:
+      same_part(a, u) && same_parts(b, v)
+    case _ _:
+      False{}
+
+def parts_sound(x: +List<Part>, y: +List<Part>, +ok: M.Yes(same_parts(x, y))) -> {x == y : +List<Part>}:
+  match x y:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{u, v}:
+      Empty.absurd({Nil{} == Con{u, v} : +List<Part>}, M.clash(ok))
+    case Con{a, b} Nil{}:
+      Empty.absurd({Con{a, b} == Nil{} : +List<Part>}, M.clash(ok))
+    case Con{+a, +b} Con{+u, +v}:
+      s0 = M.left(same_part(a, u), same_parts(b, v), ok)
+      r0 = M.right(same_part(a, u), same_parts(b, v), ok)
+      %part_sound(a, u, s0) : {Con{a, b} == Con{_, v} : +List<Part>}
+      %parts_sound(b, v, r0) : {Con{a, b} == Con{a, _} : +List<Part>}
+      {==}
+
+def parts_same(x: +List<Part>) -> M.Yes(same_parts(x, x)):
+  match x:
+    case Nil{}:
+      {==}
+    case Con{+a, +b}:
+      M.joined(same_part(a, a), same_parts(b, b), part_same(a), parts_same(b))
+
+def same_feed(x: Feed, y: Feed) -> Bool:
+  match x y:
+    case Feed{a0, a1, a2, a3, a4} Feed{b0, b1, b2, b3, b4}:
+      M.same_port(a0, b0) && (same_rot(a1, b1) && (Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (M.same_rate(a4, b4)))))
+
+def feed_sound(x: Feed, y: Feed, +ok: M.Yes(same_feed(x, y))) -> {x == y : Feed}:
+  match x y:
+    case Feed{+a0, +a1, +a2, +a3, +a4} Feed{+b0, +b1, +b2, +b3, +b4}:
+      s0 = M.left(M.same_port(a0, b0), same_rot(a1, b1) && (Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (M.same_rate(a4, b4)))), ok)
+      +r0 = M.right(M.same_port(a0, b0), same_rot(a1, b1) && (Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (M.same_rate(a4, b4)))), ok)
+      s1 = M.left(same_rot(a1, b1), Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (M.same_rate(a4, b4))), r0)
+      +r1 = M.right(same_rot(a1, b1), Nat.is_eq(a2, b2) && (M.same_item(a3, b3) && (M.same_rate(a4, b4))), r0)
+      s2 = M.left(Nat.is_eq(a2, b2), M.same_item(a3, b3) && (M.same_rate(a4, b4)), r1)
+      +r2 = M.right(Nat.is_eq(a2, b2), M.same_item(a3, b3) && (M.same_rate(a4, b4)), r1)
+      s3 = M.left(M.same_item(a3, b3), M.same_rate(a4, b4), r2)
+      r3 = M.right(M.same_item(a3, b3), M.same_rate(a4, b4), r2)
+      %M.port_sound(a0, b0, s0) : {Feed{a0, a1, a2, a3, a4} == Feed{_, b1, b2, b3, b4} : Feed}
+      %rot_sound(a1, b1, s1) : {Feed{a0, a1, a2, a3, a4} == Feed{a0, _, b2, b3, b4} : Feed}
+      %M.nat_sound(a2, b2, s2) : {Feed{a0, a1, a2, a3, a4} == Feed{a0, a1, _, b3, b4} : Feed}
+      %M.item_sound(a3, b3, s3) : {Feed{a0, a1, a2, a3, a4} == Feed{a0, a1, a2, _, b4} : Feed}
+      %M.rate_sound(a4, b4, r3) : {Feed{a0, a1, a2, a3, a4} == Feed{a0, a1, a2, a3, _} : Feed}
+      {==}
+
+def feed_same(x: Feed) -> M.Yes(same_feed(x, x)):
+  match x:
+    case Feed{+a0, +a1, +a2, +a3, +a4}:
+      M.joined(M.same_port(a0, a0), same_rot(a1, a1) && (Nat.is_eq(a2, a2) && (M.same_item(a3, a3) && (M.same_rate(a4, a4)))), M.port_same(a0), M.joined(same_rot(a1, a1), Nat.is_eq(a2, a2) && (M.same_item(a3, a3) && (M.same_rate(a4, a4))), rot_same(a1), M.joined(Nat.is_eq(a2, a2), M.same_item(a3, a3) && (M.same_rate(a4, a4)), M.nat_same(a2), M.joined(M.same_item(a3, a3), M.same_rate(a4, a4), M.item_same(a3), M.rate_same(a4)))))
+
+def same_feeds(x: +List<Feed>, y: +List<Feed>) -> Bool:
+  match x y:
+    case Nil{} Nil{}:
+      True{}
+    case Con{a, b} Con{u, v}:
+      same_feed(a, u) && same_feeds(b, v)
+    case _ _:
+      False{}
+
+def feeds_sound(x: +List<Feed>, y: +List<Feed>, +ok: M.Yes(same_feeds(x, y))) -> {x == y : +List<Feed>}:
+  match x y:
+    case Nil{} Nil{}:
+      {==}
+    case Nil{} Con{u, v}:
+      Empty.absurd({Nil{} == Con{u, v} : +List<Feed>}, M.clash(ok))
+    case Con{a, b} Nil{}:
+      Empty.absurd({Con{a, b} == Nil{} : +List<Feed>}, M.clash(ok))
+    case Con{+a, +b} Con{+u, +v}:
+      s0 = M.left(same_feed(a, u), same_feeds(b, v), ok)
+      r0 = M.right(same_feed(a, u), same_feeds(b, v), ok)
+      %feed_sound(a, u, s0) : {Con{a, b} == Con{_, v} : +List<Feed>}
+      %feeds_sound(b, v, r0) : {Con{a, b} == Con{a, _} : +List<Feed>}
+      {==}
+
+def feeds_same(x: +List<Feed>) -> M.Yes(same_feeds(x, x)):
+  match x:
+    case Nil{}:
+      {==}
+    case Con{+a, +b}:
+      M.joined(same_feed(a, a), same_feeds(b, b), feed_same(a), feeds_same(b))
+
+def same_plant(x: Plant, y: Plant) -> Bool:
+  match x y:
+    case Plant{a0, a1} Plant{b0, b1}:
+      same_parts(a0, b0) && (same_feeds(a1, b1))
+
+def plant_sound(x: Plant, y: Plant, +ok: M.Yes(same_plant(x, y))) -> {x == y : Plant}:
+  match x y:
+    case Plant{+a0, +a1} Plant{+b0, +b1}:
+      s0 = M.left(same_parts(a0, b0), same_feeds(a1, b1), ok)
+      r0 = M.right(same_parts(a0, b0), same_feeds(a1, b1), ok)
+      %parts_sound(a0, b0, s0) : {Plant{a0, a1} == Plant{_, b1} : Plant}
+      %feeds_sound(a1, b1, r0) : {Plant{a0, a1} == Plant{a0, _} : Plant}
+      {==}
+
+def plant_same(x: Plant) -> M.Yes(same_plant(x, x)):
+  match x:
+    case Plant{+a0, +a1}:
+      M.joined(same_parts(a0, a0), same_feeds(a1, a1), parts_same(a0), feeds_same(a1))
+
+def same_live(x: Live, y: Live) -> Bool:
+  match x y:
+    case Live{a0, a1} Live{b0, b1}:
+      same_plant(a0, b0) && (same_state(a1, b1))
+
+def live_sound(x: Live, y: Live, +ok: M.Yes(same_live(x, y))) -> {x == y : Live}:
+  match x y:
+    case Live{+a0, +a1} Live{+b0, +b1}:
+      s0 = M.left(same_plant(a0, b0), same_state(a1, b1), ok)
+      r0 = M.right(same_plant(a0, b0), same_state(a1, b1), ok)
+      %plant_sound(a0, b0, s0) : {Live{a0, a1} == Live{_, b1} : Live}
+      %state_sound(a1, b1, r0) : {Live{a0, a1} == Live{a0, _} : Live}
+      {==}
+
+def live_same(x: Live) -> M.Yes(same_live(x, x)):
+  match x:
+    case Live{+a0, +a1}:
+      M.joined(same_plant(a0, a0), same_state(a1, a1), plant_same(a0), state_same(a1))
+
+# END eqgen
+
+# ---- The counts of a tick ----
+
+def tally_ok(m: Plant, r: After) -> {tally(m, r) == Service.Tally{M.silicon_in(report_of(r)),
+    M.coal_in(report_of(r)), M.sand_in(report_of(r)), after(m, r)} : Service.Tally<Live>}:
+  match r:
+    case After{s, M.Report{a, b, c}}:
+      {==}
+
+# beat is step with the three counters.
+law beats:
+  for x: Live
+  {beat(x) == Service.Tally{silicon(x), coal(x), sand(x), step(x)} : Service.Tally<Live>}
+
+def beats(x):
+  match x:
+    case Live{+m, +s}:
+      tally_ok(m, tick(m, s))
+
+law live_complete:
+  for +x: Live
+  for y: Live
+  for e: {x == y : Live}
+  {same_live(x, y) == True{} : Bool}
+
+def live_complete(x, y, e):
+  %e : {same_live(x, _) == True{} : Bool}
+  live_same(x)
+
+# ---- Legality: the port rules ----
+
+# The tight box: right and top are one past the last tile.
+type Bounds is Data:
+  Bounds{left: Nat, bottom: Nat, right: Nat, top: Nat}
+
+def widen(b: Bounds, +x: Nat, +y: Nat, +s: Nat) -> Bounds:
+  match b:
+    case Bounds{left, bottom, right, top}:
+      Bounds{Nat.min(left, x), Nat.min(bottom, y), Nat.max(right, Nat.add(x, s)), Nat.max(top, Nat.add(y, s))}
+
+def bounds(ts: +List<Tile>) -> Bounds:
+  match ts:
+    case Nil{}:
+      Bounds{0n, 0n, 0n, 0n}
+    case Con{Tile{+b, +x, +y, rot, item, to, links}, Nil{}}:
+      Bounds{x, y, Nat.add(x, size(b)), Nat.add(y, size(b))}
+    case Con{Tile{+b, x, y, rot, item, to, links}, rest}:
+      widen(bounds(rest), x, y, size(b))
+
+def box_ok(b: Bounds) -> Bool:
+  match b:
+    case Bounds{left, bottom, right, top}:
+      Nat.is_le(Nat.sub(right, left), Game.max_side()) && Nat.is_le(Nat.sub(top, bottom), Game.max_side())
+
+# The tile next to x, y on the given side lies outside the box.
+def looks_out(b: Bounds, x: Nat, y: Nat, side: Game.Rot) -> Bool:
+  match b:
+    case Bounds{left, bottom, right, top}:
+      match side:
+        case Game.East{}:
+          Nat.is_le(right, 1n+x)
+        case Game.North{}:
+          Nat.is_le(top, 1n+y)
+        case Game.West{}:
+          Nat.is_le(x, left)
+        case Game.South{}:
+          Nat.is_le(y, bottom)
+
+# A port is a distribution block: not a smelter and not a node.
+def is_port(b: Block) -> Bool:
+  match b:
+    case Smelter{}:
+      False{}
+    case Node{}:
+      False{}
+    case Void{}:
+      False{}
+    case o:
+      True{}
+
+# Items a second an inlet may take: 30 on a phase conveyor, 4 on a plain
+# conveyor, 11 on anything else (rule P10).
+def carries(b: Block) -> Rate.Rate:
+  match b:
+    case Phase{}:
+      Rate.Rate{30n, 0n}
+    case Conveyor{}:
+      Rate.Rate{4n, 0n}
+    case o:
+      Rate.Rate{11n, 0n}
+
+def is_input(i: M.Item) -> Bool:
+  match i:
+    case M.Silicon{}:
+      False{}
+    case o:
+      True{}
+
+def inlet_at(s: Maybe<&2, Spot>, +b: Bounds, x: Nat, y: Nat, from: Game.Rot, item: M.Item, rate: Rate.Rate) -> Bool:
+  match s:
+    case None{}:
+      False{}
+    case Some{Spot{k, Tile{+blk, tx, ty, rot, set, to, links}}}:
+      is_port(blk) && (looks_out(b, x, y, from) && (is_input(item) && Rate.is_le(rate, carries(blk))))
+
+def inlets_ok(ins: +List<P.Inlet>, +tiles: +List<Tile>, +b: Bounds) -> Bool:
+  match ins:
+    case Nil{}:
+      True{}
+    case Con{P.Inlet{+x, +y, from, item, rate}, rest}:
+      inlet_at(find(tiles, 0n, x, y), b, x, y, from, item, rate) && inlets_ok(rest, tiles, b)
+
+# An outlet that is a belt points out.
+def outlet_at(s: Maybe<&2, Spot>, +b: Bounds, x: Nat, y: Nat, +dir: Game.Rot) -> Bool:
+  match s:
+    case None{}:
+      False{}
+    case Some{Spot{k, Tile{+blk, tx, ty, rot, set, to, links}}}:
+      is_port(blk) && (looks_out(b, x, y, dir) && (Bool.not(is_belt(blk)) || P.same_rot(rot, dir)))
+
+def outlets_ok(outs: +List<P.Outlet>, +tiles: +List<Tile>, +b: Bounds) -> Bool:
+  match outs:
+    case Nil{}:
+      True{}
+    case Con{P.Outlet{+x, +y, dir}, rest}:
+      outlet_at(find(tiles, 0n, x, y), b, x, y, dir) && outlets_ok(rest, tiles, b)
+
+def inlets_of(ins: +List<P.Inlet>, +item: M.Item) -> Nat:
+  match ins:
+    case Nil{}:
+      0n
+    case Con{P.Inlet{x, y, from, i, rate}, rest}:
+      Nat.add(M.ones(M.same_item(i, item)), inlets_of(rest, item))
+
+# At least one inlet, and no more than the budget needs at 30 items a
+# second each: count <= ceil(budget / 30).
+def minimal(count: Nat, +budget: Rate.Rate) -> Bool:
+  match count:
+    case 0n:
+      False{}
+    case 1n+c:
+      Nat.is_lt(Nat.mul(30n, Nat.mul(c, Rate.den(budget))), Rate.num(budget))
+
+def smelters(ts: +List<Tile>) -> Nat:
+  match ts:
+    case Nil{}:
+      0n
+    case Con{Tile{Smelter{}, x, y, rot, item, to, links}, rest}:
+      1n+smelters(rest)
+    case Con{t, rest}:
+      smelters(rest)
+
+def all_nodes(gs: +List<Game.Link>, +tiles: +List<Tile>) -> Bool:
+  match gs:
+    case Nil{}:
+      True{}
+    case Con{Game.Link{x, y}, rest}:
+      is_some(is_node_spot(find(tiles, 0n, x, y))) && all_nodes(rest, tiles)
+
+def some_link(gs: +List<Game.Link>) -> Bool:
+  match gs:
+    case Nil{}:
+      False{}
+    case Con{g, rest}:
+      True{}
+
+def some_outlet(os: +List<P.Outlet>) -> Bool:
+  match os:
+    case Nil{}:
+      False{}
+    case Con{o, rest}:
+      True{}
+
+# The port rules that can be read off the design, for the budget q of one
+# copy. What only a run shows (only silicon leaves, nothing but its own item
+# reaches an inlet block) is a fault of the model instead.
+def ports_ok(d: Design, q: Rate.Request) -> Bool:
+  match d:
+    case Design{Layout{w, h, +tiles}, +ins, +outs, +grid}:
+      match q:
+        case Rate.Request{wanted, +coal_budget, +sand_budget}:
+          +b = bounds(tiles)
+          box_ok(b) && (Nat.is_lt(0n, smelters(tiles)) && (some_outlet(outs) &&
+            (inlets_ok(ins, tiles, b) && (outlets_ok(outs, tiles, b) &&
+            (Rate.is_le(P.total(ins, M.Coal{}), coal_budget) && (Rate.is_le(P.total(ins, M.Sand{}), sand_budget) &&
+            (minimal(inlets_of(ins, M.Coal{}), coal_budget) && (minimal(inlets_of(ins, M.Sand{}), sand_budget) &&
+            (some_link(grid) && (P.distinct(grid) && all_nodes(grid, tiles)))))))))))
+
+def legal(+d: Design, q: Rate.Request) -> Bool:
+  placed(d) && ports_ok(d, q)
+
+# ---- Runs ----
+
+# n copies share the request equally. Nominal timing, the neighbours in
+# placement order, the unloaders' counters at zero.
+def runs(+q: Rate.Request, +d: Design, +n: Nat) -> Type:
+  M.Yes(legal(d, M.split(q, Nat.sub(n, 1n)))) & serves(job(d), q, n)
+
+# Rules P8 and P12: under either timing, for every order of every block's
+# neighbours and every start of the unloaders' counters.
+def runs_always(+q: Rate.Request, +d: Design, +n: Nat) -> Type:
+  M.Yes(legal(d, M.split(q, Nat.sub(n, 1n)))) & (@t:M.Timing -> @l:Luck -> serves(Job{d, t, l}, q, n))
+
+# A repeat that was found: the state after i ticks comes back p + 1 ticks later.
+def loop_at(+j: Job, +i: Nat, +p: Nat,
+  e: M.Yes(same_live(Rep.run(~Live, ~step, i, init(j)), Rep.run(~Live, ~step, Nat.add(i, 1n+p), init(j))))) ->
+    Rep.cycle(~Live, ~step, init(j)):
+  (i, 1n+p, Unit{}, live_sound(Rep.run(~Live, ~step, i, init(j)), Rep.run(~Live, ~step, Nat.add(i, 1n+p), init(j)), e))
+
+# Any repeat settles whether the job serves the request.
+def serves_from(+j: Job, q: Rate.Request, +n: Nat, loop: Rep.cycle(~Live, ~step, init(j))) ->
+    serves(j, q, n) | (serves(j, q, n) -> Empty):
+  Service.decide_from(~Live, ~step, ~silicon, ~coal, ~sand, ~beat, ~beats, q, init(j), n, loop)
+
+def fst_of(-A: Type, -B: Type, p: A & B) -> A:
+  (a, b) = p
+  a
+
+def snd_of(-A: Type, -B: Type, p: A & B) -> B:
+  (a, b) = p
+  b
+
+def gate(b: Bool, -P: Type, d: P | (P -> Empty)) -> (M.Yes(b) & P) | ((M.Yes(b) & P) -> Empty):
+  match b:
+    case True{}:
+      match d:
+        case Inl{p}:
+          Inl{({==}, p)}
+        case Inr{no}:
+          Inr{both => no(snd_of(M.Yes(True{}), P, both))}
+    case False{}:
+      Inr{both => M.clash(fst_of(M.Yes(False{}), P, both))}
+
+# With a repeat of the one copy, runs is decided.
+def decide_from(+q: Rate.Request, +d: Design, +n: Nat, loop: Rep.cycle(~Live, ~step, init(job(d)))) ->
+    runs(q, d, n) | (runs(q, d, n) -> Empty):
+  gate(legal(d, M.split(q, Nat.sub(n, 1n))), serves(job(d), q, n), serves_from(job(d), q, n, loop))
+
+def loop_if(b: Bool, +j: Job, +i: Nat, +p: Nat,
+  e: {same_live(Rep.run(~Live, ~step, i, init(j)), Rep.run(~Live, ~step, Nat.add(i, 1n+p), init(j))) == b : Bool}) ->
+    Rep.cycle(~Live, ~step, init(j)) | Unit:
+  match b:
+    case True{}:
+      Inl{loop_at(j, i, p, e)}
+    case False{}:
+      Inr{Unit{}}
+
+def loop_of(r: Maybe<(Nat & Nat)>, +j: Job) -> Rep.cycle(~Live, ~step, init(j)) | Unit:
+  match r:
+    case None{}:
+      Inr{Unit{}}
+    case Some{(+i, +p)}:
+      loop_if(same_live(Rep.run(~Live, ~step, i, init(j)), Rep.run(~Live, ~step, Nat.add(i, 1n+p), init(j))), j, i, p,
+        {==})
+
+# The first repeat within 2^k ticks, if there is one; checked again, so
+# nothing about the search is assumed.
+def repeat_within(+k: Nat, +j: Job) -> Rep.cycle(~Live, ~step, init(j)) | Unit:
+  loop_of(Rep.search(~Live, ~step, ~same_live, k, init(j)), j)
+
+def decided(+q: Rate.Request, +d: Design, +n: Nat, loop: Rep.cycle(~Live, ~step, init(job(d))) | Unit) ->
+    (runs(q, d, n) | (runs(q, d, n) -> Empty)) | Unit:
+  match loop:
+    case Inl{c}:
+      Inl{decide_from(q, d, n, c)}
+    case Inr{u}:
+      Inr{Unit{}}
+
+# Answers whenever the run repeats within 2^k ticks. That some k is enough
+# for every design is not proved here (see REPORT).
+def decide(+k: Nat, +q: Rate.Request, +d: Design, +n: Nat) -> (runs(q, d, n) | (runs(q, d, n) -> Empty)) | Unit:
+  decided(q, d, n, repeat_within(k, job(d)))
+
+# ---- Codes: a state as bits, read back without loss ----
+
+# BEGIN codegen
+def bits_rot(k: Game.Rot, r: M.Bits()) -> M.Bits():
+  match k:
+    case Game.East{}:
+      True{} <> r
+    case Game.North{}:
+      False{} <> True{} <> r
+    case Game.West{}:
+      False{} <> False{} <> True{} <> r
+    case Game.South{}:
+      False{} <> False{} <> False{} <> r
+
+def rot_bits_inj(k: Game.Rot, l: Game.Rot, +r: M.Bits(), +s: M.Bits(), +ok: {bits_rot(k, r) == bits_rot(l, s) : M.Bits()}) ->
+    M.Same(Game.Rot, k, l, r, s):
+  match k l:
+    case Game.East{} Game.East{}:
+      ({==}, M.tails(True{}, True{}, r, s, ok))
+    case Game.East{} Game.North{}:
+      Empty.absurd(M.Same(Game.Rot, Game.East{}, Game.North{}, r, s),
+        M.split_tf(r, True{} <> s, ok))
+    case Game.East{} Game.West{}:
+      Empty.absurd(M.Same(Game.Rot, Game.East{}, Game.West{}, r, s),
+        M.split_tf(r, False{} <> True{} <> s, ok))
+    case Game.East{} Game.South{}:
+      Empty.absurd(M.Same(Game.Rot, Game.East{}, Game.South{}, r, s),
+        M.split_tf(r, False{} <> False{} <> s, ok))
+    case Game.North{} Game.East{}:
+      Empty.absurd(M.Same(Game.Rot, Game.North{}, Game.East{}, r, s),
+        M.split_ft(True{} <> r, s, ok))
+    case Game.North{} Game.North{}:
+      ({==}, M.tails(True{}, True{}, r, s, M.tails(False{}, False{}, True{} <> r, True{} <> s, ok)))
+    case Game.North{} Game.West{}:
+      Empty.absurd(M.Same(Game.Rot, Game.North{}, Game.West{}, r, s),
+        M.split_tf(r, True{} <> s, M.tails(False{}, False{}, True{} <> r, False{} <> True{} <> s, ok)))
+    case Game.North{} Game.South{}:
+      Empty.absurd(M.Same(Game.Rot, Game.North{}, Game.South{}, r, s),
+        M.split_tf(r, False{} <> s, M.tails(False{}, False{}, True{} <> r, False{} <> False{} <> s, ok)))
+    case Game.West{} Game.East{}:
+      Empty.absurd(M.Same(Game.Rot, Game.West{}, Game.East{}, r, s),
+        M.split_ft(False{} <> True{} <> r, s, ok))
+    case Game.West{} Game.North{}:
+      Empty.absurd(M.Same(Game.Rot, Game.West{}, Game.North{}, r, s),
+        M.split_ft(True{} <> r, s, M.tails(False{}, False{}, False{} <> True{} <> r, True{} <> s, ok)))
+    case Game.West{} Game.West{}:
+      ({==}, M.tails(True{}, True{}, r, s, M.tails(False{}, False{}, True{} <> r, True{} <> s, M.tails(False{}, False{}, False{} <> True{} <> r, False{} <> True{} <> s, ok))))
+    case Game.West{} Game.South{}:
+      Empty.absurd(M.Same(Game.Rot, Game.West{}, Game.South{}, r, s),
+        M.split_tf(r, s, M.tails(False{}, False{}, True{} <> r, False{} <> s, M.tails(False{}, False{}, False{} <> True{} <> r, False{} <> False{} <> s, ok))))
+    case Game.South{} Game.East{}:
+      Empty.absurd(M.Same(Game.Rot, Game.South{}, Game.East{}, r, s),
+        M.split_ft(False{} <> False{} <> r, s, ok))
+    case Game.South{} Game.North{}:
+      Empty.absurd(M.Same(Game.Rot, Game.South{}, Game.North{}, r, s),
+        M.split_ft(False{} <> r, s, M.tails(False{}, False{}, False{} <> False{} <> r, True{} <> s, ok)))
+    case Game.South{} Game.West{}:
+      Empty.absurd(M.Same(Game.Rot, Game.South{}, Game.West{}, r, s),
+        M.split_ft(r, s, M.tails(False{}, False{}, False{} <> r, True{} <> s, M.tails(False{}, False{}, False{} <> False{} <> r, False{} <> True{} <> s, ok))))
+    case Game.South{} Game.South{}:
+      ({==}, M.tails(False{}, False{}, r, s, M.tails(False{}, False{}, False{} <> r, False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> r, False{} <> False{} <> s, ok))))
+
+def bits_held(k: Maybe<&2, M.Item>, r: M.Bits()) -> M.Bits():
+  match k:
+    case None{}:
+      True{} <> r
+    case Some{a0}:
+      False{} <> M.put_item(a0, r)
+
+def held_some_bits_inj(+a0: M.Item, +b0: M.Item,
+  +r: M.Bits(), +s: M.Bits(), +e0: {M.put_item(a0, r) == M.put_item(b0, s) : M.Bits()}) ->
+    M.Same(Maybe<&2, M.Item>, Some{a0}, Some{b0}, r, s):
+  +p0 = {M.item_inj(a0, b0, r, s, e0) :
+    M.Same(M.Item, a0, b0, r, s)}
+  +e1 = {M.snd({a0 == b0 : M.Item}, {r == s : M.Bits()}, p0) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a0 == b0 : M.Item}, {r == s : M.Bits()}, p0) : {Some{a0} == Some{_} : Maybe<&2, M.Item>};
+    {==}), e1)
+
+def held_bits_inj(k: Maybe<&2, M.Item>, l: Maybe<&2, M.Item>, +r: M.Bits(), +s: M.Bits(), +ok: {bits_held(k, r) == bits_held(l, s) : M.Bits()}) ->
+    M.Same(Maybe<&2, M.Item>, k, l, r, s):
+  match k l:
+    case None{} None{}:
+      ({==}, M.tails(True{}, True{}, r, s, ok))
+    case None{} Some{+b0}:
+      Empty.absurd(M.Same(Maybe<&2, M.Item>, None{}, Some{b0}, r, s),
+        M.split_tf(r, M.put_item(b0, s), ok))
+    case Some{+a0} None{}:
+      Empty.absurd(M.Same(Maybe<&2, M.Item>, Some{a0}, None{}, r, s),
+        M.split_ft(M.put_item(a0, r), s, ok))
+    case Some{+a0} Some{+b0}:
+      held_some_bits_inj(a0, b0, r, s, M.tails(False{}, False{}, M.put_item(a0, r), M.put_item(b0, s), ok))
+
+def bits_parcel(k: Parcel, r: M.Bits()) -> M.Bits():
+  match k:
+    case Parcel{a0, a1}:
+      M.put_item(a0, M.put_nat(a1, r))
+
+def parcel_parcel_bits_inj(+a0: M.Item, +a1: Nat, +b0: M.Item, +b1: Nat,
+  +r: M.Bits(), +s: M.Bits(), +e0: {M.put_item(a0, M.put_nat(a1, r)) == M.put_item(b0, M.put_nat(b1, s)) : M.Bits()}) ->
+    M.Same(Parcel, Parcel{a0, a1}, Parcel{b0, b1}, r, s):
+  +p0 = {M.item_inj(a0, b0, M.put_nat(a1, r), M.put_nat(b1, s), e0) :
+    M.Same(M.Item, a0, b0, M.put_nat(a1, r), M.put_nat(b1, s))}
+  +e1 = {M.snd({a0 == b0 : M.Item}, {M.put_nat(a1, r) == M.put_nat(b1, s) : M.Bits()}, p0) : {M.put_nat(a1, r) == M.put_nat(b1, s) : M.Bits()}}
+  +p1 = {M.nat_inj(a1, b1, r, s, e1) :
+    M.Same(Nat, a1, b1, r, s)}
+  +e2 = {M.snd({a1 == b1 : Nat}, {r == s : M.Bits()}, p1) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a0 == b0 : M.Item}, {M.put_nat(a1, r) == M.put_nat(b1, s) : M.Bits()}, p0) : {Parcel{a0, a1} == Parcel{_, b1} : Parcel};
+    %M.fst({a1 == b1 : Nat}, {r == s : M.Bits()}, p1) : {Parcel{a0, a1} == Parcel{a0, _} : Parcel};
+    {==}), e2)
+
+def parcel_bits_inj(k: Parcel, l: Parcel, +r: M.Bits(), +s: M.Bits(), +ok: {bits_parcel(k, r) == bits_parcel(l, s) : M.Bits()}) ->
+    M.Same(Parcel, k, l, r, s):
+  match k l:
+    case Parcel{+a0, +a1} Parcel{+b0, +b1}:
+      parcel_parcel_bits_inj(a0, a1, b0, b1, r, s, ok)
+
+def bits_parcels(k: +List<Parcel>, r: M.Bits()) -> M.Bits():
+  match k:
+    case Nil{}:
+      False{} <> r
+    case Con{a, b}:
+      True{} <> bits_parcel(a, bits_parcels(b, r))
+
+def parcels_con_bits_inj(+a: Parcel, +b: +List<Parcel>, +u: Parcel, +v: +List<Parcel>,
+  +r: M.Bits(), +s: M.Bits(), +e0: {bits_parcel(a, bits_parcels(b, r)) == bits_parcel(u, bits_parcels(v, s)) : M.Bits()},
+  last: {bits_parcels(b, r) == bits_parcels(v, s) : M.Bits()} -> M.Same(+List<Parcel>, b, v, r, s)) ->
+    M.Same(+List<Parcel>, Con{a, b}, Con{u, v}, r, s):
+  +p0 = {parcel_bits_inj(a, u, bits_parcels(b, r), bits_parcels(v, s), e0) :
+    M.Same(Parcel, a, u, bits_parcels(b, r), bits_parcels(v, s))}
+  +e1 = {M.snd({a == u : Parcel}, {bits_parcels(b, r) == bits_parcels(v, s) : M.Bits()}, p0) : {bits_parcels(b, r) == bits_parcels(v, s) : M.Bits()}}
+  +p1 = {last(e1) :
+    M.Same(+List<Parcel>, b, v, r, s)}
+  +e2 = {M.snd({b == v : +List<Parcel>}, {r == s : M.Bits()}, p1) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a == u : Parcel}, {bits_parcels(b, r) == bits_parcels(v, s) : M.Bits()}, p0) : {Con{a, b} == Con{_, v} : +List<Parcel>};
+    %M.fst({b == v : +List<Parcel>}, {r == s : M.Bits()}, p1) : {Con{a, b} == Con{a, _} : +List<Parcel>};
+    {==}), e2)
+
+def parcels_bits_inj(k: +List<Parcel>, l: +List<Parcel>, +r: M.Bits(), +s: M.Bits(), +ok: {bits_parcels(k, r) == bits_parcels(l, s) : M.Bits()}) ->
+    M.Same(+List<Parcel>, k, l, r, s):
+  match k l:
+    case Nil{} Nil{}:
+      ({==}, M.tails(False{}, False{}, r, s, ok))
+    case Nil{} Con{+u, +v}:
+      Empty.absurd(M.Same(+List<Parcel>, Nil{}, Con{u, v}, r, s),
+        M.split_ft(r, bits_parcel(u, bits_parcels(v, s)), ok))
+    case Con{+a, +b} Nil{}:
+      Empty.absurd(M.Same(+List<Parcel>, Con{a, b}, Nil{}, r, s),
+        M.split_tf(bits_parcel(a, bits_parcels(b, r)), s, ok))
+    case Con{+a, +b} Con{+u, +v}:
+      parcels_con_bits_inj(a, b, u, v, r, s, M.tails(True{}, True{}, bits_parcel(a, bits_parcels(b, r)), bits_parcel(u, bits_parcels(v, s)), ok), x => parcels_bits_inj(b, v, r, s, x))
+
+def bits_partner(k: Partner, r: M.Bits()) -> M.Bits():
+  match k:
+    case Partner{a0, a1, a2}:
+      M.put_nat(a0, bits_rot(a1, M.put_nat(a2, r)))
+
+def partner_partner_bits_inj(+a0: Nat, +a1: Game.Rot, +a2: Nat, +b0: Nat, +b1: Game.Rot, +b2: Nat,
+  +r: M.Bits(), +s: M.Bits(), +e0: {M.put_nat(a0, bits_rot(a1, M.put_nat(a2, r))) == M.put_nat(b0, bits_rot(b1, M.put_nat(b2, s))) : M.Bits()}) ->
+    M.Same(Partner, Partner{a0, a1, a2}, Partner{b0, b1, b2}, r, s):
+  +p0 = {M.nat_inj(a0, b0, bits_rot(a1, M.put_nat(a2, r)), bits_rot(b1, M.put_nat(b2, s)), e0) :
+    M.Same(Nat, a0, b0, bits_rot(a1, M.put_nat(a2, r)), bits_rot(b1, M.put_nat(b2, s)))}
+  +e1 = {M.snd({a0 == b0 : Nat}, {bits_rot(a1, M.put_nat(a2, r)) == bits_rot(b1, M.put_nat(b2, s)) : M.Bits()}, p0) : {bits_rot(a1, M.put_nat(a2, r)) == bits_rot(b1, M.put_nat(b2, s)) : M.Bits()}}
+  +p1 = {rot_bits_inj(a1, b1, M.put_nat(a2, r), M.put_nat(b2, s), e1) :
+    M.Same(Game.Rot, a1, b1, M.put_nat(a2, r), M.put_nat(b2, s))}
+  +e2 = {M.snd({a1 == b1 : Game.Rot}, {M.put_nat(a2, r) == M.put_nat(b2, s) : M.Bits()}, p1) : {M.put_nat(a2, r) == M.put_nat(b2, s) : M.Bits()}}
+  +p2 = {M.nat_inj(a2, b2, r, s, e2) :
+    M.Same(Nat, a2, b2, r, s)}
+  +e3 = {M.snd({a2 == b2 : Nat}, {r == s : M.Bits()}, p2) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a0 == b0 : Nat}, {bits_rot(a1, M.put_nat(a2, r)) == bits_rot(b1, M.put_nat(b2, s)) : M.Bits()}, p0) : {Partner{a0, a1, a2} == Partner{_, b1, b2} : Partner};
+    %M.fst({a1 == b1 : Game.Rot}, {M.put_nat(a2, r) == M.put_nat(b2, s) : M.Bits()}, p1) : {Partner{a0, a1, a2} == Partner{a0, _, b2} : Partner};
+    %M.fst({a2 == b2 : Nat}, {r == s : M.Bits()}, p2) : {Partner{a0, a1, a2} == Partner{a0, a1, _} : Partner};
+    {==}), e3)
+
+def partner_bits_inj(k: Partner, l: Partner, +r: M.Bits(), +s: M.Bits(), +ok: {bits_partner(k, r) == bits_partner(l, s) : M.Bits()}) ->
+    M.Same(Partner, k, l, r, s):
+  match k l:
+    case Partner{+a0, +a1, +a2} Partner{+b0, +b1, +b2}:
+      partner_partner_bits_inj(a0, a1, a2, b0, b1, b2, r, s, ok)
+
+def bits_partners(k: +List<Partner>, r: M.Bits()) -> M.Bits():
+  match k:
+    case Nil{}:
+      False{} <> r
+    case Con{a, b}:
+      True{} <> bits_partner(a, bits_partners(b, r))
+
+def partners_con_bits_inj(+a: Partner, +b: +List<Partner>, +u: Partner, +v: +List<Partner>,
+  +r: M.Bits(), +s: M.Bits(), +e0: {bits_partner(a, bits_partners(b, r)) == bits_partner(u, bits_partners(v, s)) : M.Bits()},
+  last: {bits_partners(b, r) == bits_partners(v, s) : M.Bits()} -> M.Same(+List<Partner>, b, v, r, s)) ->
+    M.Same(+List<Partner>, Con{a, b}, Con{u, v}, r, s):
+  +p0 = {partner_bits_inj(a, u, bits_partners(b, r), bits_partners(v, s), e0) :
+    M.Same(Partner, a, u, bits_partners(b, r), bits_partners(v, s))}
+  +e1 = {M.snd({a == u : Partner}, {bits_partners(b, r) == bits_partners(v, s) : M.Bits()}, p0) : {bits_partners(b, r) == bits_partners(v, s) : M.Bits()}}
+  +p1 = {last(e1) :
+    M.Same(+List<Partner>, b, v, r, s)}
+  +e2 = {M.snd({b == v : +List<Partner>}, {r == s : M.Bits()}, p1) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a == u : Partner}, {bits_partners(b, r) == bits_partners(v, s) : M.Bits()}, p0) : {Con{a, b} == Con{_, v} : +List<Partner>};
+    %M.fst({b == v : +List<Partner>}, {r == s : M.Bits()}, p1) : {Con{a, b} == Con{a, _} : +List<Partner>};
+    {==}), e2)
+
+def partners_bits_inj(k: +List<Partner>, l: +List<Partner>, +r: M.Bits(), +s: M.Bits(), +ok: {bits_partners(k, r) == bits_partners(l, s) : M.Bits()}) ->
+    M.Same(+List<Partner>, k, l, r, s):
+  match k l:
+    case Nil{} Nil{}:
+      ({==}, M.tails(False{}, False{}, r, s, ok))
+    case Nil{} Con{+u, +v}:
+      Empty.absurd(M.Same(+List<Partner>, Nil{}, Con{u, v}, r, s),
+        M.split_ft(r, bits_partner(u, bits_partners(v, s)), ok))
+    case Con{+a, +b} Nil{}:
+      Empty.absurd(M.Same(+List<Partner>, Con{a, b}, Nil{}, r, s),
+        M.split_tf(bits_partner(a, bits_partners(b, r)), s, ok))
+    case Con{+a, +b} Con{+u, +v}:
+      partners_con_bits_inj(a, b, u, v, r, s, M.tails(True{}, True{}, bits_partner(a, bits_partners(b, r)), bits_partner(u, bits_partners(v, s)), ok), x => partners_bits_inj(b, v, r, s, x))
+
+def bits_cell(k: Cell, r: M.Bits()) -> M.Bits():
+  match k:
+    case Belt{a0, a1, a2}:
+      True{} <> M.put_load(a0, M.put_u32(a1, M.put_nat(a2, r)))
+    case Smelt{a0, a1, a2, a3, a4}:
+      False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r)))))
+    case Held{a0, a1, a2, a3, a4, a5, a6}:
+      False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r)))))))
+    case Lanes{a0, a1, a2, a3, a4}:
+      False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r)))))
+    case Stock{a0, a1, a2, a3, a4, a5, a6, a7}:
+      False{} <> False{} <> False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))))))))
+    case Flips{a0, a1, a2, a3}:
+      False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r))))
+    case Lift{a0, a1, a2}:
+      False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r)))
+    case Tray{a0, a1, a2, a3, a4, a5}:
+      False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r))))))
+    case Still{}:
+      False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r
+
+def cell_belt_bits_inj(+a0: M.Load, +a1: U32, +a2: Nat, +b0: M.Load, +b1: U32, +b2: Nat,
+  +r: M.Bits(), +s: M.Bits(), +e0: {M.put_load(a0, M.put_u32(a1, M.put_nat(a2, r))) == M.put_load(b0, M.put_u32(b1, M.put_nat(b2, s))) : M.Bits()}) ->
+    M.Same(Cell, Belt{a0, a1, a2}, Belt{b0, b1, b2}, r, s):
+  +p0 = {M.load_inj(a0, b0, M.put_u32(a1, M.put_nat(a2, r)), M.put_u32(b1, M.put_nat(b2, s)), e0) :
+    M.Same(M.Load, a0, b0, M.put_u32(a1, M.put_nat(a2, r)), M.put_u32(b1, M.put_nat(b2, s)))}
+  +e1 = {M.snd({a0 == b0 : M.Load}, {M.put_u32(a1, M.put_nat(a2, r)) == M.put_u32(b1, M.put_nat(b2, s)) : M.Bits()}, p0) : {M.put_u32(a1, M.put_nat(a2, r)) == M.put_u32(b1, M.put_nat(b2, s)) : M.Bits()}}
+  +p1 = {M.u32_inj(a1, b1, M.put_nat(a2, r), M.put_nat(b2, s), e1) :
+    M.Same(U32, a1, b1, M.put_nat(a2, r), M.put_nat(b2, s))}
+  +e2 = {M.snd({a1 == b1 : U32}, {M.put_nat(a2, r) == M.put_nat(b2, s) : M.Bits()}, p1) : {M.put_nat(a2, r) == M.put_nat(b2, s) : M.Bits()}}
+  +p2 = {M.nat_inj(a2, b2, r, s, e2) :
+    M.Same(Nat, a2, b2, r, s)}
+  +e3 = {M.snd({a2 == b2 : Nat}, {r == s : M.Bits()}, p2) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a0 == b0 : M.Load}, {M.put_u32(a1, M.put_nat(a2, r)) == M.put_u32(b1, M.put_nat(b2, s)) : M.Bits()}, p0) : {Belt{a0, a1, a2} == Belt{_, b1, b2} : Cell};
+    %M.fst({a1 == b1 : U32}, {M.put_nat(a2, r) == M.put_nat(b2, s) : M.Bits()}, p1) : {Belt{a0, a1, a2} == Belt{a0, _, b2} : Cell};
+    %M.fst({a2 == b2 : Nat}, {r == s : M.Bits()}, p2) : {Belt{a0, a1, a2} == Belt{a0, a1, _} : Cell};
+    {==}), e3)
+
+def cell_smelt_bits_inj(+a0: Nat, +a1: Nat, +a2: Nat, +a3: U32, +a4: Nat, +b0: Nat, +b1: Nat, +b2: Nat, +b3: U32, +b4: Nat,
+  +r: M.Bits(), +s: M.Bits(), +e0: {M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))) == M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))) : M.Bits()}) ->
+    M.Same(Cell, Smelt{a0, a1, a2, a3, a4}, Smelt{b0, b1, b2, b3, b4}, r, s):
+  +p0 = {M.nat_inj(a0, b0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r)))), M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s)))), e0) :
+    M.Same(Nat, a0, b0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r)))), M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s)))))}
+  +e1 = {M.snd({a0 == b0 : Nat}, {M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r)))) == M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s)))) : M.Bits()}, p0) : {M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r)))) == M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s)))) : M.Bits()}}
+  +p1 = {M.nat_inj(a1, b1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))), M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))), e1) :
+    M.Same(Nat, a1, b1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))), M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))}
+  +e2 = {M.snd({a1 == b1 : Nat}, {M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))) == M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))) : M.Bits()}, p1) : {M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))) == M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))) : M.Bits()}}
+  +p2 = {M.nat_inj(a2, b2, M.put_u32(a3, M.put_nat(a4, r)), M.put_u32(b3, M.put_nat(b4, s)), e2) :
+    M.Same(Nat, a2, b2, M.put_u32(a3, M.put_nat(a4, r)), M.put_u32(b3, M.put_nat(b4, s)))}
+  +e3 = {M.snd({a2 == b2 : Nat}, {M.put_u32(a3, M.put_nat(a4, r)) == M.put_u32(b3, M.put_nat(b4, s)) : M.Bits()}, p2) : {M.put_u32(a3, M.put_nat(a4, r)) == M.put_u32(b3, M.put_nat(b4, s)) : M.Bits()}}
+  +p3 = {M.u32_inj(a3, b3, M.put_nat(a4, r), M.put_nat(b4, s), e3) :
+    M.Same(U32, a3, b3, M.put_nat(a4, r), M.put_nat(b4, s))}
+  +e4 = {M.snd({a3 == b3 : U32}, {M.put_nat(a4, r) == M.put_nat(b4, s) : M.Bits()}, p3) : {M.put_nat(a4, r) == M.put_nat(b4, s) : M.Bits()}}
+  +p4 = {M.nat_inj(a4, b4, r, s, e4) :
+    M.Same(Nat, a4, b4, r, s)}
+  +e5 = {M.snd({a4 == b4 : Nat}, {r == s : M.Bits()}, p4) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a0 == b0 : Nat}, {M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r)))) == M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s)))) : M.Bits()}, p0) : {Smelt{a0, a1, a2, a3, a4} == Smelt{_, b1, b2, b3, b4} : Cell};
+    %M.fst({a1 == b1 : Nat}, {M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))) == M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))) : M.Bits()}, p1) : {Smelt{a0, a1, a2, a3, a4} == Smelt{a0, _, b2, b3, b4} : Cell};
+    %M.fst({a2 == b2 : Nat}, {M.put_u32(a3, M.put_nat(a4, r)) == M.put_u32(b3, M.put_nat(b4, s)) : M.Bits()}, p2) : {Smelt{a0, a1, a2, a3, a4} == Smelt{a0, a1, _, b3, b4} : Cell};
+    %M.fst({a3 == b3 : U32}, {M.put_nat(a4, r) == M.put_nat(b4, s) : M.Bits()}, p3) : {Smelt{a0, a1, a2, a3, a4} == Smelt{a0, a1, a2, _, b4} : Cell};
+    %M.fst({a4 == b4 : Nat}, {r == s : M.Bits()}, p4) : {Smelt{a0, a1, a2, a3, a4} == Smelt{a0, a1, a2, a3, _} : Cell};
+    {==}), e5)
+
+def cell_held_bits_inj(+a0: Maybe<&2, M.Item>, +a1: Nat, +a2: Bool, +a3: Nat, +a4: Nat, +a5: Nat, +a6: Nat, +b0: Maybe<&2, M.Item>, +b1: Nat, +b2: Bool, +b3: Nat, +b4: Nat, +b5: Nat, +b6: Nat,
+  +r: M.Bits(), +s: M.Bits(), +e0: {bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))) == bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))) : M.Bits()}) ->
+    M.Same(Cell, Held{a0, a1, a2, a3, a4, a5, a6}, Held{b0, b1, b2, b3, b4, b5, b6}, r, s):
+  +p0 = {held_bits_inj(a0, b0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r)))))), M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s)))))), e0) :
+    M.Same(Maybe<&2, M.Item>, a0, b0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r)))))), M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s)))))))}
+  +e1 = {M.snd({a0 == b0 : Maybe<&2, M.Item>}, {M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r)))))) == M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s)))))) : M.Bits()}, p0) : {M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r)))))) == M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s)))))) : M.Bits()}}
+  +p1 = {M.nat_inj(a1, b1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))), M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))), e1) :
+    M.Same(Nat, a1, b1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))), M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))}
+  +e2 = {M.snd({a1 == b1 : Nat}, {M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))) == M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))) : M.Bits()}, p1) : {M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))) == M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))) : M.Bits()}}
+  +p2 = {M.bool_inj(a2, b2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r)))), M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s)))), e2) :
+    M.Same(Bool, a2, b2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r)))), M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s)))))}
+  +e3 = {M.snd({a2 == b2 : Bool}, {M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r)))) == M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s)))) : M.Bits()}, p2) : {M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r)))) == M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s)))) : M.Bits()}}
+  +p3 = {M.nat_inj(a3, b3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))), M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))), e3) :
+    M.Same(Nat, a3, b3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))), M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))}
+  +e4 = {M.snd({a3 == b3 : Nat}, {M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))) == M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))) : M.Bits()}, p3) : {M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))) == M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))) : M.Bits()}}
+  +p4 = {M.nat_inj(a4, b4, M.put_nat(a5, M.put_nat(a6, r)), M.put_nat(b5, M.put_nat(b6, s)), e4) :
+    M.Same(Nat, a4, b4, M.put_nat(a5, M.put_nat(a6, r)), M.put_nat(b5, M.put_nat(b6, s)))}
+  +e5 = {M.snd({a4 == b4 : Nat}, {M.put_nat(a5, M.put_nat(a6, r)) == M.put_nat(b5, M.put_nat(b6, s)) : M.Bits()}, p4) : {M.put_nat(a5, M.put_nat(a6, r)) == M.put_nat(b5, M.put_nat(b6, s)) : M.Bits()}}
+  +p5 = {M.nat_inj(a5, b5, M.put_nat(a6, r), M.put_nat(b6, s), e5) :
+    M.Same(Nat, a5, b5, M.put_nat(a6, r), M.put_nat(b6, s))}
+  +e6 = {M.snd({a5 == b5 : Nat}, {M.put_nat(a6, r) == M.put_nat(b6, s) : M.Bits()}, p5) : {M.put_nat(a6, r) == M.put_nat(b6, s) : M.Bits()}}
+  +p6 = {M.nat_inj(a6, b6, r, s, e6) :
+    M.Same(Nat, a6, b6, r, s)}
+  +e7 = {M.snd({a6 == b6 : Nat}, {r == s : M.Bits()}, p6) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a0 == b0 : Maybe<&2, M.Item>}, {M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r)))))) == M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s)))))) : M.Bits()}, p0) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{_, b1, b2, b3, b4, b5, b6} : Cell};
+    %M.fst({a1 == b1 : Nat}, {M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))) == M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))) : M.Bits()}, p1) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, _, b2, b3, b4, b5, b6} : Cell};
+    %M.fst({a2 == b2 : Bool}, {M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r)))) == M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s)))) : M.Bits()}, p2) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, _, b3, b4, b5, b6} : Cell};
+    %M.fst({a3 == b3 : Nat}, {M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))) == M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))) : M.Bits()}, p3) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, a2, _, b4, b5, b6} : Cell};
+    %M.fst({a4 == b4 : Nat}, {M.put_nat(a5, M.put_nat(a6, r)) == M.put_nat(b5, M.put_nat(b6, s)) : M.Bits()}, p4) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, a2, a3, _, b5, b6} : Cell};
+    %M.fst({a5 == b5 : Nat}, {M.put_nat(a6, r) == M.put_nat(b6, s) : M.Bits()}, p5) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, a2, a3, a4, _, b6} : Cell};
+    %M.fst({a6 == b6 : Nat}, {r == s : M.Bits()}, p6) : {Held{a0, a1, a2, a3, a4, a5, a6} == Held{a0, a1, a2, a3, a4, a5, _} : Cell};
+    {==}), e7)
+
+def cell_lanes_bits_inj(+a0: Bool, +a1: +List<Parcel>, +a2: +List<Parcel>, +a3: +List<Parcel>, +a4: +List<Parcel>, +b0: Bool, +b1: +List<Parcel>, +b2: +List<Parcel>, +b3: +List<Parcel>, +b4: +List<Parcel>,
+  +r: M.Bits(), +s: M.Bits(), +e0: {M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))) == M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))) : M.Bits()}) ->
+    M.Same(Cell, Lanes{a0, a1, a2, a3, a4}, Lanes{b0, b1, b2, b3, b4}, r, s):
+  +p0 = {M.bool_inj(a0, b0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r)))), bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s)))), e0) :
+    M.Same(Bool, a0, b0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r)))), bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s)))))}
+  +e1 = {M.snd({a0 == b0 : Bool}, {bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r)))) == bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s)))) : M.Bits()}, p0) : {bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r)))) == bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s)))) : M.Bits()}}
+  +p1 = {parcels_bits_inj(a1, b1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))), bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))), e1) :
+    M.Same(+List<Parcel>, a1, b1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))), bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))}
+  +e2 = {M.snd({a1 == b1 : +List<Parcel>}, {bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))) == bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))) : M.Bits()}, p1) : {bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))) == bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))) : M.Bits()}}
+  +p2 = {parcels_bits_inj(a2, b2, bits_parcels(a3, bits_parcels(a4, r)), bits_parcels(b3, bits_parcels(b4, s)), e2) :
+    M.Same(+List<Parcel>, a2, b2, bits_parcels(a3, bits_parcels(a4, r)), bits_parcels(b3, bits_parcels(b4, s)))}
+  +e3 = {M.snd({a2 == b2 : +List<Parcel>}, {bits_parcels(a3, bits_parcels(a4, r)) == bits_parcels(b3, bits_parcels(b4, s)) : M.Bits()}, p2) : {bits_parcels(a3, bits_parcels(a4, r)) == bits_parcels(b3, bits_parcels(b4, s)) : M.Bits()}}
+  +p3 = {parcels_bits_inj(a3, b3, bits_parcels(a4, r), bits_parcels(b4, s), e3) :
+    M.Same(+List<Parcel>, a3, b3, bits_parcels(a4, r), bits_parcels(b4, s))}
+  +e4 = {M.snd({a3 == b3 : +List<Parcel>}, {bits_parcels(a4, r) == bits_parcels(b4, s) : M.Bits()}, p3) : {bits_parcels(a4, r) == bits_parcels(b4, s) : M.Bits()}}
+  +p4 = {parcels_bits_inj(a4, b4, r, s, e4) :
+    M.Same(+List<Parcel>, a4, b4, r, s)}
+  +e5 = {M.snd({a4 == b4 : +List<Parcel>}, {r == s : M.Bits()}, p4) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a0 == b0 : Bool}, {bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r)))) == bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s)))) : M.Bits()}, p0) : {Lanes{a0, a1, a2, a3, a4} == Lanes{_, b1, b2, b3, b4} : Cell};
+    %M.fst({a1 == b1 : +List<Parcel>}, {bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))) == bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))) : M.Bits()}, p1) : {Lanes{a0, a1, a2, a3, a4} == Lanes{a0, _, b2, b3, b4} : Cell};
+    %M.fst({a2 == b2 : +List<Parcel>}, {bits_parcels(a3, bits_parcels(a4, r)) == bits_parcels(b3, bits_parcels(b4, s)) : M.Bits()}, p2) : {Lanes{a0, a1, a2, a3, a4} == Lanes{a0, a1, _, b3, b4} : Cell};
+    %M.fst({a3 == b3 : +List<Parcel>}, {bits_parcels(a4, r) == bits_parcels(b4, s) : M.Bits()}, p3) : {Lanes{a0, a1, a2, a3, a4} == Lanes{a0, a1, a2, _, b4} : Cell};
+    %M.fst({a4 == b4 : +List<Parcel>}, {r == s : M.Bits()}, p4) : {Lanes{a0, a1, a2, a3, a4} == Lanes{a0, a1, a2, a3, _} : Cell};
+    {==}), e5)
+
+def cell_stock_bits_inj(+a0: Nat, +a1: Nat, +a2: Nat, +a3: M.Item, +a4: Nat, +a5: +List<Parcel>, +a6: Nat, +a7: Bool, +b0: Nat, +b1: Nat, +b2: Nat, +b3: M.Item, +b4: Nat, +b5: +List<Parcel>, +b6: Nat, +b7: Bool,
+  +r: M.Bits(), +s: M.Bits(), +e0: {M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))) == M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))) : M.Bits()}) ->
+    M.Same(Cell, Stock{a0, a1, a2, a3, a4, a5, a6, a7}, Stock{b0, b1, b2, b3, b4, b5, b6, b7}, r, s):
+  +p0 = {M.nat_inj(a0, b0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))))))), M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))))))), e0) :
+    M.Same(Nat, a0, b0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))))))), M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))))))))}
+  +e1 = {M.snd({a0 == b0 : Nat}, {M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))))))) == M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))))))) : M.Bits()}, p0) : {M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))))))) == M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))))))) : M.Bits()}}
+  +p1 = {M.nat_inj(a1, b1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))), M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))), e1) :
+    M.Same(Nat, a1, b1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))), M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))}
+  +e2 = {M.snd({a1 == b1 : Nat}, {M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))) == M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))) : M.Bits()}, p1) : {M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))) == M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))) : M.Bits()}}
+  +p2 = {M.nat_inj(a2, b2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))))), M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))))), e2) :
+    M.Same(Nat, a2, b2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))))), M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))))))}
+  +e3 = {M.snd({a2 == b2 : Nat}, {M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))))) == M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))))) : M.Bits()}, p2) : {M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))))) == M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))))) : M.Bits()}}
+  +p3 = {M.item_inj(a3, b3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))), M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))), e3) :
+    M.Same(M.Item, a3, b3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))), M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))}
+  +e4 = {M.snd({a3 == b3 : M.Item}, {M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))) == M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))) : M.Bits()}, p3) : {M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))) == M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))) : M.Bits()}}
+  +p4 = {M.nat_inj(a4, b4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))), bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))), e4) :
+    M.Same(Nat, a4, b4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))), bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))))}
+  +e5 = {M.snd({a4 == b4 : Nat}, {bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))) == bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))) : M.Bits()}, p4) : {bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))) == bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))) : M.Bits()}}
+  +p5 = {parcels_bits_inj(a5, b5, M.put_nat(a6, M.put_bool(a7, r)), M.put_nat(b6, M.put_bool(b7, s)), e5) :
+    M.Same(+List<Parcel>, a5, b5, M.put_nat(a6, M.put_bool(a7, r)), M.put_nat(b6, M.put_bool(b7, s)))}
+  +e6 = {M.snd({a5 == b5 : +List<Parcel>}, {M.put_nat(a6, M.put_bool(a7, r)) == M.put_nat(b6, M.put_bool(b7, s)) : M.Bits()}, p5) : {M.put_nat(a6, M.put_bool(a7, r)) == M.put_nat(b6, M.put_bool(b7, s)) : M.Bits()}}
+  +p6 = {M.nat_inj(a6, b6, M.put_bool(a7, r), M.put_bool(b7, s), e6) :
+    M.Same(Nat, a6, b6, M.put_bool(a7, r), M.put_bool(b7, s))}
+  +e7 = {M.snd({a6 == b6 : Nat}, {M.put_bool(a7, r) == M.put_bool(b7, s) : M.Bits()}, p6) : {M.put_bool(a7, r) == M.put_bool(b7, s) : M.Bits()}}
+  +p7 = {M.bool_inj(a7, b7, r, s, e7) :
+    M.Same(Bool, a7, b7, r, s)}
+  +e8 = {M.snd({a7 == b7 : Bool}, {r == s : M.Bits()}, p7) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a0 == b0 : Nat}, {M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))))))) == M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))))))) : M.Bits()}, p0) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{_, b1, b2, b3, b4, b5, b6, b7} : Cell};
+    %M.fst({a1 == b1 : Nat}, {M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))) == M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))) : M.Bits()}, p1) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, _, b2, b3, b4, b5, b6, b7} : Cell};
+    %M.fst({a2 == b2 : Nat}, {M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))))) == M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))))) : M.Bits()}, p2) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, _, b3, b4, b5, b6, b7} : Cell};
+    %M.fst({a3 == b3 : M.Item}, {M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))) == M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))) : M.Bits()}, p3) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, _, b4, b5, b6, b7} : Cell};
+    %M.fst({a4 == b4 : Nat}, {bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r))) == bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s))) : M.Bits()}, p4) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, a3, _, b5, b6, b7} : Cell};
+    %M.fst({a5 == b5 : +List<Parcel>}, {M.put_nat(a6, M.put_bool(a7, r)) == M.put_nat(b6, M.put_bool(b7, s)) : M.Bits()}, p5) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, a3, a4, _, b6, b7} : Cell};
+    %M.fst({a6 == b6 : Nat}, {M.put_bool(a7, r) == M.put_bool(b7, s) : M.Bits()}, p6) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, a3, a4, a5, _, b7} : Cell};
+    %M.fst({a7 == b7 : Bool}, {r == s : M.Bits()}, p7) : {Stock{a0, a1, a2, a3, a4, a5, a6, a7} == Stock{a0, a1, a2, a3, a4, a5, a6, _} : Cell};
+    {==}), e8)
+
+def cell_flips_bits_inj(+a0: Bool, +a1: Bool, +a2: Bool, +a3: Bool, +b0: Bool, +b1: Bool, +b2: Bool, +b3: Bool,
+  +r: M.Bits(), +s: M.Bits(), +e0: {M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))) == M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))) : M.Bits()}) ->
+    M.Same(Cell, Flips{a0, a1, a2, a3}, Flips{b0, b1, b2, b3}, r, s):
+  +p0 = {M.bool_inj(a0, b0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r))), M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s))), e0) :
+    M.Same(Bool, a0, b0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r))), M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s))))}
+  +e1 = {M.snd({a0 == b0 : Bool}, {M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r))) == M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s))) : M.Bits()}, p0) : {M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r))) == M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s))) : M.Bits()}}
+  +p1 = {M.bool_inj(a1, b1, M.put_bool(a2, M.put_bool(a3, r)), M.put_bool(b2, M.put_bool(b3, s)), e1) :
+    M.Same(Bool, a1, b1, M.put_bool(a2, M.put_bool(a3, r)), M.put_bool(b2, M.put_bool(b3, s)))}
+  +e2 = {M.snd({a1 == b1 : Bool}, {M.put_bool(a2, M.put_bool(a3, r)) == M.put_bool(b2, M.put_bool(b3, s)) : M.Bits()}, p1) : {M.put_bool(a2, M.put_bool(a3, r)) == M.put_bool(b2, M.put_bool(b3, s)) : M.Bits()}}
+  +p2 = {M.bool_inj(a2, b2, M.put_bool(a3, r), M.put_bool(b3, s), e2) :
+    M.Same(Bool, a2, b2, M.put_bool(a3, r), M.put_bool(b3, s))}
+  +e3 = {M.snd({a2 == b2 : Bool}, {M.put_bool(a3, r) == M.put_bool(b3, s) : M.Bits()}, p2) : {M.put_bool(a3, r) == M.put_bool(b3, s) : M.Bits()}}
+  +p3 = {M.bool_inj(a3, b3, r, s, e3) :
+    M.Same(Bool, a3, b3, r, s)}
+  +e4 = {M.snd({a3 == b3 : Bool}, {r == s : M.Bits()}, p3) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a0 == b0 : Bool}, {M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r))) == M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s))) : M.Bits()}, p0) : {Flips{a0, a1, a2, a3} == Flips{_, b1, b2, b3} : Cell};
+    %M.fst({a1 == b1 : Bool}, {M.put_bool(a2, M.put_bool(a3, r)) == M.put_bool(b2, M.put_bool(b3, s)) : M.Bits()}, p1) : {Flips{a0, a1, a2, a3} == Flips{a0, _, b2, b3} : Cell};
+    %M.fst({a2 == b2 : Bool}, {M.put_bool(a3, r) == M.put_bool(b3, s) : M.Bits()}, p2) : {Flips{a0, a1, a2, a3} == Flips{a0, a1, _, b3} : Cell};
+    %M.fst({a3 == b3 : Bool}, {r == s : M.Bits()}, p3) : {Flips{a0, a1, a2, a3} == Flips{a0, a1, a2, _} : Cell};
+    {==}), e4)
+
+def cell_lift_bits_inj(+a0: U32, +a1: M.Item, +a2: +List<Partner>, +b0: U32, +b1: M.Item, +b2: +List<Partner>,
+  +r: M.Bits(), +s: M.Bits(), +e0: {M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))) == M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))) : M.Bits()}) ->
+    M.Same(Cell, Lift{a0, a1, a2}, Lift{b0, b1, b2}, r, s):
+  +p0 = {M.u32_inj(a0, b0, M.put_item(a1, bits_partners(a2, r)), M.put_item(b1, bits_partners(b2, s)), e0) :
+    M.Same(U32, a0, b0, M.put_item(a1, bits_partners(a2, r)), M.put_item(b1, bits_partners(b2, s)))}
+  +e1 = {M.snd({a0 == b0 : U32}, {M.put_item(a1, bits_partners(a2, r)) == M.put_item(b1, bits_partners(b2, s)) : M.Bits()}, p0) : {M.put_item(a1, bits_partners(a2, r)) == M.put_item(b1, bits_partners(b2, s)) : M.Bits()}}
+  +p1 = {M.item_inj(a1, b1, bits_partners(a2, r), bits_partners(b2, s), e1) :
+    M.Same(M.Item, a1, b1, bits_partners(a2, r), bits_partners(b2, s))}
+  +e2 = {M.snd({a1 == b1 : M.Item}, {bits_partners(a2, r) == bits_partners(b2, s) : M.Bits()}, p1) : {bits_partners(a2, r) == bits_partners(b2, s) : M.Bits()}}
+  +p2 = {partners_bits_inj(a2, b2, r, s, e2) :
+    M.Same(+List<Partner>, a2, b2, r, s)}
+  +e3 = {M.snd({a2 == b2 : +List<Partner>}, {r == s : M.Bits()}, p2) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a0 == b0 : U32}, {M.put_item(a1, bits_partners(a2, r)) == M.put_item(b1, bits_partners(b2, s)) : M.Bits()}, p0) : {Lift{a0, a1, a2} == Lift{_, b1, b2} : Cell};
+    %M.fst({a1 == b1 : M.Item}, {bits_partners(a2, r) == bits_partners(b2, s) : M.Bits()}, p1) : {Lift{a0, a1, a2} == Lift{a0, _, b2} : Cell};
+    %M.fst({a2 == b2 : +List<Partner>}, {r == s : M.Bits()}, p2) : {Lift{a0, a1, a2} == Lift{a0, a1, _} : Cell};
+    {==}), e3)
+
+def cell_tray_bits_inj(+a0: Maybe<&2, M.Item>, +a1: Nat, +a2: Bool, +a3: Nat, +a4: Nat, +a5: Nat, +b0: Maybe<&2, M.Item>, +b1: Nat, +b2: Bool, +b3: Nat, +b4: Nat, +b5: Nat,
+  +r: M.Bits(), +s: M.Bits(), +e0: {bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))) == bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))) : M.Bits()}) ->
+    M.Same(Cell, Tray{a0, a1, a2, a3, a4, a5}, Tray{b0, b1, b2, b3, b4, b5}, r, s):
+  +p0 = {held_bits_inj(a0, b0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r))))), M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s))))), e0) :
+    M.Same(Maybe<&2, M.Item>, a0, b0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r))))), M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s))))))}
+  +e1 = {M.snd({a0 == b0 : Maybe<&2, M.Item>}, {M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r))))) == M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s))))) : M.Bits()}, p0) : {M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r))))) == M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s))))) : M.Bits()}}
+  +p1 = {M.nat_inj(a1, b1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))), M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))), e1) :
+    M.Same(Nat, a1, b1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))), M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))}
+  +e2 = {M.snd({a1 == b1 : Nat}, {M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))) == M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))) : M.Bits()}, p1) : {M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))) == M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))) : M.Bits()}}
+  +p2 = {M.bool_inj(a2, b2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r))), M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s))), e2) :
+    M.Same(Bool, a2, b2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r))), M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s))))}
+  +e3 = {M.snd({a2 == b2 : Bool}, {M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r))) == M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s))) : M.Bits()}, p2) : {M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r))) == M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s))) : M.Bits()}}
+  +p3 = {M.nat_inj(a3, b3, M.put_nat(a4, M.put_nat(a5, r)), M.put_nat(b4, M.put_nat(b5, s)), e3) :
+    M.Same(Nat, a3, b3, M.put_nat(a4, M.put_nat(a5, r)), M.put_nat(b4, M.put_nat(b5, s)))}
+  +e4 = {M.snd({a3 == b3 : Nat}, {M.put_nat(a4, M.put_nat(a5, r)) == M.put_nat(b4, M.put_nat(b5, s)) : M.Bits()}, p3) : {M.put_nat(a4, M.put_nat(a5, r)) == M.put_nat(b4, M.put_nat(b5, s)) : M.Bits()}}
+  +p4 = {M.nat_inj(a4, b4, M.put_nat(a5, r), M.put_nat(b5, s), e4) :
+    M.Same(Nat, a4, b4, M.put_nat(a5, r), M.put_nat(b5, s))}
+  +e5 = {M.snd({a4 == b4 : Nat}, {M.put_nat(a5, r) == M.put_nat(b5, s) : M.Bits()}, p4) : {M.put_nat(a5, r) == M.put_nat(b5, s) : M.Bits()}}
+  +p5 = {M.nat_inj(a5, b5, r, s, e5) :
+    M.Same(Nat, a5, b5, r, s)}
+  +e6 = {M.snd({a5 == b5 : Nat}, {r == s : M.Bits()}, p5) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a0 == b0 : Maybe<&2, M.Item>}, {M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r))))) == M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s))))) : M.Bits()}, p0) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{_, b1, b2, b3, b4, b5} : Cell};
+    %M.fst({a1 == b1 : Nat}, {M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))) == M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))) : M.Bits()}, p1) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, _, b2, b3, b4, b5} : Cell};
+    %M.fst({a2 == b2 : Bool}, {M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r))) == M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s))) : M.Bits()}, p2) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, a1, _, b3, b4, b5} : Cell};
+    %M.fst({a3 == b3 : Nat}, {M.put_nat(a4, M.put_nat(a5, r)) == M.put_nat(b4, M.put_nat(b5, s)) : M.Bits()}, p3) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, a1, a2, _, b4, b5} : Cell};
+    %M.fst({a4 == b4 : Nat}, {M.put_nat(a5, r) == M.put_nat(b5, s) : M.Bits()}, p4) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, a1, a2, a3, _, b5} : Cell};
+    %M.fst({a5 == b5 : Nat}, {r == s : M.Bits()}, p5) : {Tray{a0, a1, a2, a3, a4, a5} == Tray{a0, a1, a2, a3, a4, _} : Cell};
+    {==}), e6)
+
+def cell_bits_inj(k: Cell, l: Cell, +r: M.Bits(), +s: M.Bits(), +ok: {bits_cell(k, r) == bits_cell(l, s) : M.Bits()}) ->
+    M.Same(Cell, k, l, r, s):
+  match k l:
+    case Belt{+a0, +a1, +a2} Belt{+b0, +b1, +b2}:
+      cell_belt_bits_inj(a0, a1, a2, b0, b1, b2, r, s, M.tails(True{}, True{}, M.put_load(a0, M.put_u32(a1, M.put_nat(a2, r))), M.put_load(b0, M.put_u32(b1, M.put_nat(b2, s))), ok))
+    case Belt{+a0, +a1, +a2} Smelt{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Belt{a0, a1, a2}, Smelt{b0, b1, b2, b3, b4}, r, s),
+        M.split_tf(M.put_load(a0, M.put_u32(a1, M.put_nat(a2, r))), True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), ok))
+    case Belt{+a0, +a1, +a2} Held{+b0, +b1, +b2, +b3, +b4, +b5, +b6}:
+      Empty.absurd(M.Same(Cell, Belt{a0, a1, a2}, Held{b0, b1, b2, b3, b4, b5, b6}, r, s),
+        M.split_tf(M.put_load(a0, M.put_u32(a1, M.put_nat(a2, r))), False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), ok))
+    case Belt{+a0, +a1, +a2} Lanes{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Belt{a0, a1, a2}, Lanes{b0, b1, b2, b3, b4}, r, s),
+        M.split_tf(M.put_load(a0, M.put_u32(a1, M.put_nat(a2, r))), False{} <> False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), ok))
+    case Belt{+a0, +a1, +a2} Stock{+b0, +b1, +b2, +b3, +b4, +b5, +b6, +b7}:
+      Empty.absurd(M.Same(Cell, Belt{a0, a1, a2}, Stock{b0, b1, b2, b3, b4, b5, b6, b7}, r, s),
+        M.split_tf(M.put_load(a0, M.put_u32(a1, M.put_nat(a2, r))), False{} <> False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), ok))
+    case Belt{+a0, +a1, +a2} Flips{+b0, +b1, +b2, +b3}:
+      Empty.absurd(M.Same(Cell, Belt{a0, a1, a2}, Flips{b0, b1, b2, b3}, r, s),
+        M.split_tf(M.put_load(a0, M.put_u32(a1, M.put_nat(a2, r))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), ok))
+    case Belt{+a0, +a1, +a2} Lift{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Belt{a0, a1, a2}, Lift{b0, b1, b2}, r, s),
+        M.split_tf(M.put_load(a0, M.put_u32(a1, M.put_nat(a2, r))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), ok))
+    case Belt{+a0, +a1, +a2} Tray{+b0, +b1, +b2, +b3, +b4, +b5}:
+      Empty.absurd(M.Same(Cell, Belt{a0, a1, a2}, Tray{b0, b1, b2, b3, b4, b5}, r, s),
+        M.split_tf(M.put_load(a0, M.put_u32(a1, M.put_nat(a2, r))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), ok))
+    case Belt{+a0, +a1, +a2} Still{}:
+      Empty.absurd(M.Same(Cell, Belt{a0, a1, a2}, Still{}, r, s),
+        M.split_tf(M.put_load(a0, M.put_u32(a1, M.put_nat(a2, r))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, ok))
+    case Smelt{+a0, +a1, +a2, +a3, +a4} Belt{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Smelt{a0, a1, a2, a3, a4}, Belt{b0, b1, b2}, r, s),
+        M.split_ft(True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), M.put_load(b0, M.put_u32(b1, M.put_nat(b2, s))), ok))
+    case Smelt{+a0, +a1, +a2, +a3, +a4} Smelt{+b0, +b1, +b2, +b3, +b4}:
+      cell_smelt_bits_inj(a0, a1, a2, a3, a4, b0, b1, b2, b3, b4, r, s, M.tails(True{}, True{}, M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), M.tails(False{}, False{}, True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), ok)))
+    case Smelt{+a0, +a1, +a2, +a3, +a4} Held{+b0, +b1, +b2, +b3, +b4, +b5, +b6}:
+      Empty.absurd(M.Same(Cell, Smelt{a0, a1, a2, a3, a4}, Held{b0, b1, b2, b3, b4, b5, b6}, r, s),
+        M.split_tf(M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), ok)))
+    case Smelt{+a0, +a1, +a2, +a3, +a4} Lanes{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Smelt{a0, a1, a2, a3, a4}, Lanes{b0, b1, b2, b3, b4}, r, s),
+        M.split_tf(M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), False{} <> False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), ok)))
+    case Smelt{+a0, +a1, +a2, +a3, +a4} Stock{+b0, +b1, +b2, +b3, +b4, +b5, +b6, +b7}:
+      Empty.absurd(M.Same(Cell, Smelt{a0, a1, a2, a3, a4}, Stock{b0, b1, b2, b3, b4, b5, b6, b7}, r, s),
+        M.split_tf(M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), False{} <> False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), ok)))
+    case Smelt{+a0, +a1, +a2, +a3, +a4} Flips{+b0, +b1, +b2, +b3}:
+      Empty.absurd(M.Same(Cell, Smelt{a0, a1, a2, a3, a4}, Flips{b0, b1, b2, b3}, r, s),
+        M.split_tf(M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), ok)))
+    case Smelt{+a0, +a1, +a2, +a3, +a4} Lift{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Smelt{a0, a1, a2, a3, a4}, Lift{b0, b1, b2}, r, s),
+        M.split_tf(M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), ok)))
+    case Smelt{+a0, +a1, +a2, +a3, +a4} Tray{+b0, +b1, +b2, +b3, +b4, +b5}:
+      Empty.absurd(M.Same(Cell, Smelt{a0, a1, a2, a3, a4}, Tray{b0, b1, b2, b3, b4, b5}, r, s),
+        M.split_tf(M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), ok)))
+    case Smelt{+a0, +a1, +a2, +a3, +a4} Still{}:
+      Empty.absurd(M.Same(Cell, Smelt{a0, a1, a2, a3, a4}, Still{}, r, s),
+        M.split_tf(M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_u32(a3, M.put_nat(a4, r))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, ok)))
+    case Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6} Belt{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Held{a0, a1, a2, a3, a4, a5, a6}, Belt{b0, b1, b2}, r, s),
+        M.split_ft(False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), M.put_load(b0, M.put_u32(b1, M.put_nat(b2, s))), ok))
+    case Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6} Smelt{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Held{a0, a1, a2, a3, a4, a5, a6}, Smelt{b0, b1, b2, b3, b4}, r, s),
+        M.split_ft(True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), M.tails(False{}, False{}, False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), ok)))
+    case Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6} Held{+b0, +b1, +b2, +b3, +b4, +b5, +b6}:
+      cell_held_bits_inj(a0, a1, a2, a3, a4, a5, a6, b0, b1, b2, b3, b4, b5, b6, r, s, M.tails(True{}, True{}, bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), ok))))
+    case Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6} Lanes{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Held{a0, a1, a2, a3, a4, a5, a6}, Lanes{b0, b1, b2, b3, b4}, r, s),
+        M.split_tf(bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), ok))))
+    case Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6} Stock{+b0, +b1, +b2, +b3, +b4, +b5, +b6, +b7}:
+      Empty.absurd(M.Same(Cell, Held{a0, a1, a2, a3, a4, a5, a6}, Stock{b0, b1, b2, b3, b4, b5, b6, b7}, r, s),
+        M.split_tf(bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), ok))))
+    case Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6} Flips{+b0, +b1, +b2, +b3}:
+      Empty.absurd(M.Same(Cell, Held{a0, a1, a2, a3, a4, a5, a6}, Flips{b0, b1, b2, b3}, r, s),
+        M.split_tf(bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), ok))))
+    case Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6} Lift{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Held{a0, a1, a2, a3, a4, a5, a6}, Lift{b0, b1, b2}, r, s),
+        M.split_tf(bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), ok))))
+    case Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6} Tray{+b0, +b1, +b2, +b3, +b4, +b5}:
+      Empty.absurd(M.Same(Cell, Held{a0, a1, a2, a3, a4, a5, a6}, Tray{b0, b1, b2, b3, b4, b5}, r, s),
+        M.split_tf(bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), ok))))
+    case Held{+a0, +a1, +a2, +a3, +a4, +a5, +a6} Still{}:
+      Empty.absurd(M.Same(Cell, Held{a0, a1, a2, a3, a4, a5, a6}, Still{}, r, s),
+        M.split_tf(bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, M.put_nat(a6, r))))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, ok))))
+    case Lanes{+a0, +a1, +a2, +a3, +a4} Belt{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Lanes{a0, a1, a2, a3, a4}, Belt{b0, b1, b2}, r, s),
+        M.split_ft(False{} <> False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), M.put_load(b0, M.put_u32(b1, M.put_nat(b2, s))), ok))
+    case Lanes{+a0, +a1, +a2, +a3, +a4} Smelt{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Lanes{a0, a1, a2, a3, a4}, Smelt{b0, b1, b2, b3, b4}, r, s),
+        M.split_ft(False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), ok)))
+    case Lanes{+a0, +a1, +a2, +a3, +a4} Held{+b0, +b1, +b2, +b3, +b4, +b5, +b6}:
+      Empty.absurd(M.Same(Cell, Lanes{a0, a1, a2, a3, a4}, Held{b0, b1, b2, b3, b4, b5, b6}, r, s),
+        M.split_ft(True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), ok))))
+    case Lanes{+a0, +a1, +a2, +a3, +a4} Lanes{+b0, +b1, +b2, +b3, +b4}:
+      cell_lanes_bits_inj(a0, a1, a2, a3, a4, b0, b1, b2, b3, b4, r, s, M.tails(True{}, True{}, M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), ok)))))
+    case Lanes{+a0, +a1, +a2, +a3, +a4} Stock{+b0, +b1, +b2, +b3, +b4, +b5, +b6, +b7}:
+      Empty.absurd(M.Same(Cell, Lanes{a0, a1, a2, a3, a4}, Stock{b0, b1, b2, b3, b4, b5, b6, b7}, r, s),
+        M.split_tf(M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), ok)))))
+    case Lanes{+a0, +a1, +a2, +a3, +a4} Flips{+b0, +b1, +b2, +b3}:
+      Empty.absurd(M.Same(Cell, Lanes{a0, a1, a2, a3, a4}, Flips{b0, b1, b2, b3}, r, s),
+        M.split_tf(M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), ok)))))
+    case Lanes{+a0, +a1, +a2, +a3, +a4} Lift{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Lanes{a0, a1, a2, a3, a4}, Lift{b0, b1, b2}, r, s),
+        M.split_tf(M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), ok)))))
+    case Lanes{+a0, +a1, +a2, +a3, +a4} Tray{+b0, +b1, +b2, +b3, +b4, +b5}:
+      Empty.absurd(M.Same(Cell, Lanes{a0, a1, a2, a3, a4}, Tray{b0, b1, b2, b3, b4, b5}, r, s),
+        M.split_tf(M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), ok)))))
+    case Lanes{+a0, +a1, +a2, +a3, +a4} Still{}:
+      Empty.absurd(M.Same(Cell, Lanes{a0, a1, a2, a3, a4}, Still{}, r, s),
+        M.split_tf(M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, bits_parcels(a1, bits_parcels(a2, bits_parcels(a3, bits_parcels(a4, r))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, ok)))))
+    case Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7} Belt{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Stock{a0, a1, a2, a3, a4, a5, a6, a7}, Belt{b0, b1, b2}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), M.put_load(b0, M.put_u32(b1, M.put_nat(b2, s))), ok))
+    case Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7} Smelt{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Stock{a0, a1, a2, a3, a4, a5, a6, a7}, Smelt{b0, b1, b2, b3, b4}, r, s),
+        M.split_ft(False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), ok)))
+    case Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7} Held{+b0, +b1, +b2, +b3, +b4, +b5, +b6}:
+      Empty.absurd(M.Same(Cell, Stock{a0, a1, a2, a3, a4, a5, a6, a7}, Held{b0, b1, b2, b3, b4, b5, b6}, r, s),
+        M.split_ft(False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), ok))))
+    case Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7} Lanes{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Stock{a0, a1, a2, a3, a4, a5, a6, a7}, Lanes{b0, b1, b2, b3, b4}, r, s),
+        M.split_ft(True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), ok)))))
+    case Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7} Stock{+b0, +b1, +b2, +b3, +b4, +b5, +b6, +b7}:
+      cell_stock_bits_inj(a0, a1, a2, a3, a4, a5, a6, a7, b0, b1, b2, b3, b4, b5, b6, b7, r, s, M.tails(True{}, True{}, M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), ok))))))
+    case Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7} Flips{+b0, +b1, +b2, +b3}:
+      Empty.absurd(M.Same(Cell, Stock{a0, a1, a2, a3, a4, a5, a6, a7}, Flips{b0, b1, b2, b3}, r, s),
+        M.split_tf(M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), ok))))))
+    case Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7} Lift{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Stock{a0, a1, a2, a3, a4, a5, a6, a7}, Lift{b0, b1, b2}, r, s),
+        M.split_tf(M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), ok))))))
+    case Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7} Tray{+b0, +b1, +b2, +b3, +b4, +b5}:
+      Empty.absurd(M.Same(Cell, Stock{a0, a1, a2, a3, a4, a5, a6, a7}, Tray{b0, b1, b2, b3, b4, b5}, r, s),
+        M.split_tf(M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), ok))))))
+    case Stock{+a0, +a1, +a2, +a3, +a4, +a5, +a6, +a7} Still{}:
+      Empty.absurd(M.Same(Cell, Stock{a0, a1, a2, a3, a4, a5, a6, a7}, Still{}, r, s),
+        M.split_tf(M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_nat(a0, M.put_nat(a1, M.put_nat(a2, M.put_item(a3, M.put_nat(a4, bits_parcels(a5, M.put_nat(a6, M.put_bool(a7, r)))))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, ok))))))
+    case Flips{+a0, +a1, +a2, +a3} Belt{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Flips{a0, a1, a2, a3}, Belt{b0, b1, b2}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), M.put_load(b0, M.put_u32(b1, M.put_nat(b2, s))), ok))
+    case Flips{+a0, +a1, +a2, +a3} Smelt{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Flips{a0, a1, a2, a3}, Smelt{b0, b1, b2, b3, b4}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), ok)))
+    case Flips{+a0, +a1, +a2, +a3} Held{+b0, +b1, +b2, +b3, +b4, +b5, +b6}:
+      Empty.absurd(M.Same(Cell, Flips{a0, a1, a2, a3}, Held{b0, b1, b2, b3, b4, b5, b6}, r, s),
+        M.split_ft(False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), ok))))
+    case Flips{+a0, +a1, +a2, +a3} Lanes{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Flips{a0, a1, a2, a3}, Lanes{b0, b1, b2, b3, b4}, r, s),
+        M.split_ft(False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), ok)))))
+    case Flips{+a0, +a1, +a2, +a3} Stock{+b0, +b1, +b2, +b3, +b4, +b5, +b6, +b7}:
+      Empty.absurd(M.Same(Cell, Flips{a0, a1, a2, a3}, Stock{b0, b1, b2, b3, b4, b5, b6, b7}, r, s),
+        M.split_ft(True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), ok))))))
+    case Flips{+a0, +a1, +a2, +a3} Flips{+b0, +b1, +b2, +b3}:
+      cell_flips_bits_inj(a0, a1, a2, a3, b0, b1, b2, b3, r, s, M.tails(True{}, True{}, M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), ok)))))))
+    case Flips{+a0, +a1, +a2, +a3} Lift{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Flips{a0, a1, a2, a3}, Lift{b0, b1, b2}, r, s),
+        M.split_tf(M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), ok)))))))
+    case Flips{+a0, +a1, +a2, +a3} Tray{+b0, +b1, +b2, +b3, +b4, +b5}:
+      Empty.absurd(M.Same(Cell, Flips{a0, a1, a2, a3}, Tray{b0, b1, b2, b3, b4, b5}, r, s),
+        M.split_tf(M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), ok)))))))
+    case Flips{+a0, +a1, +a2, +a3} Still{}:
+      Empty.absurd(M.Same(Cell, Flips{a0, a1, a2, a3}, Still{}, r, s),
+        M.split_tf(M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> s, M.tails(False{}, False{}, True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(a0, M.put_bool(a1, M.put_bool(a2, M.put_bool(a3, r)))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, ok)))))))
+    case Lift{+a0, +a1, +a2} Belt{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Lift{a0, a1, a2}, Belt{b0, b1, b2}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), M.put_load(b0, M.put_u32(b1, M.put_nat(b2, s))), ok))
+    case Lift{+a0, +a1, +a2} Smelt{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Lift{a0, a1, a2}, Smelt{b0, b1, b2, b3, b4}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), ok)))
+    case Lift{+a0, +a1, +a2} Held{+b0, +b1, +b2, +b3, +b4, +b5, +b6}:
+      Empty.absurd(M.Same(Cell, Lift{a0, a1, a2}, Held{b0, b1, b2, b3, b4, b5, b6}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), ok))))
+    case Lift{+a0, +a1, +a2} Lanes{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Lift{a0, a1, a2}, Lanes{b0, b1, b2, b3, b4}, r, s),
+        M.split_ft(False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), ok)))))
+    case Lift{+a0, +a1, +a2} Stock{+b0, +b1, +b2, +b3, +b4, +b5, +b6, +b7}:
+      Empty.absurd(M.Same(Cell, Lift{a0, a1, a2}, Stock{b0, b1, b2, b3, b4, b5, b6, b7}, r, s),
+        M.split_ft(False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), ok))))))
+    case Lift{+a0, +a1, +a2} Flips{+b0, +b1, +b2, +b3}:
+      Empty.absurd(M.Same(Cell, Lift{a0, a1, a2}, Flips{b0, b1, b2, b3}, r, s),
+        M.split_ft(True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), ok)))))))
+    case Lift{+a0, +a1, +a2} Lift{+b0, +b1, +b2}:
+      cell_lift_bits_inj(a0, a1, a2, b0, b1, b2, r, s, M.tails(True{}, True{}, M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), ok))))))))
+    case Lift{+a0, +a1, +a2} Tray{+b0, +b1, +b2, +b3, +b4, +b5}:
+      Empty.absurd(M.Same(Cell, Lift{a0, a1, a2}, Tray{b0, b1, b2, b3, b4, b5}, r, s),
+        M.split_tf(M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), ok))))))))
+    case Lift{+a0, +a1, +a2} Still{}:
+      Empty.absurd(M.Same(Cell, Lift{a0, a1, a2}, Still{}, r, s),
+        M.split_tf(M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> s, M.tails(False{}, False{}, True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(a0, M.put_item(a1, bits_partners(a2, r))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, ok))))))))
+    case Tray{+a0, +a1, +a2, +a3, +a4, +a5} Belt{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Tray{a0, a1, a2, a3, a4, a5}, Belt{b0, b1, b2}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), M.put_load(b0, M.put_u32(b1, M.put_nat(b2, s))), ok))
+    case Tray{+a0, +a1, +a2, +a3, +a4, +a5} Smelt{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Tray{a0, a1, a2, a3, a4, a5}, Smelt{b0, b1, b2, b3, b4}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), ok)))
+    case Tray{+a0, +a1, +a2, +a3, +a4, +a5} Held{+b0, +b1, +b2, +b3, +b4, +b5, +b6}:
+      Empty.absurd(M.Same(Cell, Tray{a0, a1, a2, a3, a4, a5}, Held{b0, b1, b2, b3, b4, b5, b6}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), ok))))
+    case Tray{+a0, +a1, +a2, +a3, +a4, +a5} Lanes{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Tray{a0, a1, a2, a3, a4, a5}, Lanes{b0, b1, b2, b3, b4}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), ok)))))
+    case Tray{+a0, +a1, +a2, +a3, +a4, +a5} Stock{+b0, +b1, +b2, +b3, +b4, +b5, +b6, +b7}:
+      Empty.absurd(M.Same(Cell, Tray{a0, a1, a2, a3, a4, a5}, Stock{b0, b1, b2, b3, b4, b5, b6, b7}, r, s),
+        M.split_ft(False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), ok))))))
+    case Tray{+a0, +a1, +a2, +a3, +a4, +a5} Flips{+b0, +b1, +b2, +b3}:
+      Empty.absurd(M.Same(Cell, Tray{a0, a1, a2, a3, a4, a5}, Flips{b0, b1, b2, b3}, r, s),
+        M.split_ft(False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), ok)))))))
+    case Tray{+a0, +a1, +a2, +a3, +a4, +a5} Lift{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Tray{a0, a1, a2, a3, a4, a5}, Lift{b0, b1, b2}, r, s),
+        M.split_ft(True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), ok))))))))
+    case Tray{+a0, +a1, +a2, +a3, +a4, +a5} Tray{+b0, +b1, +b2, +b3, +b4, +b5}:
+      cell_tray_bits_inj(a0, a1, a2, a3, a4, a5, b0, b1, b2, b3, b4, b5, r, s, M.tails(True{}, True{}, bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), ok)))))))))
+    case Tray{+a0, +a1, +a2, +a3, +a4, +a5} Still{}:
+      Empty.absurd(M.Same(Cell, Tray{a0, a1, a2, a3, a4, a5}, Still{}, r, s),
+        M.split_tf(bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), s, M.tails(False{}, False{}, True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> s, M.tails(False{}, False{}, False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(a0, M.put_nat(a1, M.put_bool(a2, M.put_nat(a3, M.put_nat(a4, M.put_nat(a5, r)))))), False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, ok)))))))))
+    case Still{} Belt{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Still{}, Belt{b0, b1, b2}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, M.put_load(b0, M.put_u32(b1, M.put_nat(b2, s))), ok))
+    case Still{} Smelt{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Still{}, Smelt{b0, b1, b2, b3, b4}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_u32(b3, M.put_nat(b4, s))))), ok)))
+    case Still{} Held{+b0, +b1, +b2, +b3, +b4, +b5, +b6}:
+      Empty.absurd(M.Same(Cell, Still{}, Held{b0, b1, b2, b3, b4, b5, b6}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> False{} <> False{} <> r, bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, M.put_nat(b6, s))))))), ok))))
+    case Still{} Lanes{+b0, +b1, +b2, +b3, +b4}:
+      Empty.absurd(M.Same(Cell, Still{}, Lanes{b0, b1, b2, b3, b4}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> False{} <> r, M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> r, True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> True{} <> M.put_bool(b0, bits_parcels(b1, bits_parcels(b2, bits_parcels(b3, bits_parcels(b4, s))))), ok)))))
+    case Still{} Stock{+b0, +b1, +b2, +b3, +b4, +b5, +b6, +b7}:
+      Empty.absurd(M.Same(Cell, Still{}, Stock{b0, b1, b2, b3, b4, b5, b6, b7}, r, s),
+        M.split_ft(False{} <> False{} <> False{} <> r, M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> r, True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> True{} <> M.put_nat(b0, M.put_nat(b1, M.put_nat(b2, M.put_item(b3, M.put_nat(b4, bits_parcels(b5, M.put_nat(b6, M.put_bool(b7, s)))))))), ok))))))
+    case Still{} Flips{+b0, +b1, +b2, +b3}:
+      Empty.absurd(M.Same(Cell, Still{}, Flips{b0, b1, b2, b3}, r, s),
+        M.split_ft(False{} <> False{} <> r, M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> r, True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> r, False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_bool(b0, M.put_bool(b1, M.put_bool(b2, M.put_bool(b3, s)))), ok)))))))
+    case Still{} Lift{+b0, +b1, +b2}:
+      Empty.absurd(M.Same(Cell, Still{}, Lift{b0, b1, b2}, r, s),
+        M.split_ft(False{} <> r, M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> r, True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> r, False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> M.put_u32(b0, M.put_item(b1, bits_partners(b2, s))), ok))))))))
+    case Still{} Tray{+b0, +b1, +b2, +b3, +b4, +b5}:
+      Empty.absurd(M.Same(Cell, Still{}, Tray{b0, b1, b2, b3, b4, b5}, r, s),
+        M.split_ft(r, bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> r, True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> r, False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> r, False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> True{} <> bits_held(b0, M.put_nat(b1, M.put_bool(b2, M.put_nat(b3, M.put_nat(b4, M.put_nat(b5, s)))))), ok)))))))))
+    case Still{} Still{}:
+      ({==}, M.tails(False{}, False{}, r, s, M.tails(False{}, False{}, False{} <> r, False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> r, False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, M.tails(False{}, False{}, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> r, False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> False{} <> s, ok)))))))))
+
+def bits_cells(k: +List<Cell>, r: M.Bits()) -> M.Bits():
+  match k:
+    case Nil{}:
+      False{} <> r
+    case Con{a, b}:
+      True{} <> bits_cell(a, bits_cells(b, r))
+
+def cells_con_bits_inj(+a: Cell, +b: +List<Cell>, +u: Cell, +v: +List<Cell>,
+  +r: M.Bits(), +s: M.Bits(), +e0: {bits_cell(a, bits_cells(b, r)) == bits_cell(u, bits_cells(v, s)) : M.Bits()},
+  last: {bits_cells(b, r) == bits_cells(v, s) : M.Bits()} -> M.Same(+List<Cell>, b, v, r, s)) ->
+    M.Same(+List<Cell>, Con{a, b}, Con{u, v}, r, s):
+  +p0 = {cell_bits_inj(a, u, bits_cells(b, r), bits_cells(v, s), e0) :
+    M.Same(Cell, a, u, bits_cells(b, r), bits_cells(v, s))}
+  +e1 = {M.snd({a == u : Cell}, {bits_cells(b, r) == bits_cells(v, s) : M.Bits()}, p0) : {bits_cells(b, r) == bits_cells(v, s) : M.Bits()}}
+  +p1 = {last(e1) :
+    M.Same(+List<Cell>, b, v, r, s)}
+  +e2 = {M.snd({b == v : +List<Cell>}, {r == s : M.Bits()}, p1) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a == u : Cell}, {bits_cells(b, r) == bits_cells(v, s) : M.Bits()}, p0) : {Con{a, b} == Con{_, v} : +List<Cell>};
+    %M.fst({b == v : +List<Cell>}, {r == s : M.Bits()}, p1) : {Con{a, b} == Con{a, _} : +List<Cell>};
+    {==}), e2)
+
+def cells_bits_inj(k: +List<Cell>, l: +List<Cell>, +r: M.Bits(), +s: M.Bits(), +ok: {bits_cells(k, r) == bits_cells(l, s) : M.Bits()}) ->
+    M.Same(+List<Cell>, k, l, r, s):
+  match k l:
+    case Nil{} Nil{}:
+      ({==}, M.tails(False{}, False{}, r, s, ok))
+    case Nil{} Con{+u, +v}:
+      Empty.absurd(M.Same(+List<Cell>, Nil{}, Con{u, v}, r, s),
+        M.split_ft(r, bits_cell(u, bits_cells(v, s)), ok))
+    case Con{+a, +b} Nil{}:
+      Empty.absurd(M.Same(+List<Cell>, Con{a, b}, Nil{}, r, s),
+        M.split_tf(bits_cell(a, bits_cells(b, r)), s, ok))
+    case Con{+a, +b} Con{+u, +v}:
+      cells_con_bits_inj(a, b, u, v, r, s, M.tails(True{}, True{}, bits_cell(a, bits_cells(b, r)), bits_cell(u, bits_cells(v, s)), ok), x => cells_bits_inj(b, v, r, s, x))
+
+def bits_state(k: State, r: M.Bits()) -> M.Bits():
+  match k:
+    case State{a0, a1, a2, a3, a4, a5}:
+      bits_cells(a0, M.put_nats(a1, M.put_nats(a2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r))))))
+
+def state_state_bits_inj(+a0: +List<Cell>, +a1: +List<Nat>, +a2: +List<Nat>, +a3: Nat, +a4: Bool, +a5: Bool, +b0: +List<Cell>, +b1: +List<Nat>, +b2: +List<Nat>, +b3: Nat, +b4: Bool, +b5: Bool,
+  +r: M.Bits(), +s: M.Bits(), +e0: {bits_cells(a0, M.put_nats(a1, M.put_nats(a2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r)))))) == bits_cells(b0, M.put_nats(b1, M.put_nats(b2, M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s)))))) : M.Bits()}) ->
+    M.Same(State, State{a0, a1, a2, a3, a4, a5}, State{b0, b1, b2, b3, b4, b5}, r, s):
+  +p0 = {cells_bits_inj(a0, b0, M.put_nats(a1, M.put_nats(a2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r))))), M.put_nats(b1, M.put_nats(b2, M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s))))), e0) :
+    M.Same(+List<Cell>, a0, b0, M.put_nats(a1, M.put_nats(a2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r))))), M.put_nats(b1, M.put_nats(b2, M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s))))))}
+  +e1 = {M.snd({a0 == b0 : +List<Cell>}, {M.put_nats(a1, M.put_nats(a2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r))))) == M.put_nats(b1, M.put_nats(b2, M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s))))) : M.Bits()}, p0) : {M.put_nats(a1, M.put_nats(a2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r))))) == M.put_nats(b1, M.put_nats(b2, M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s))))) : M.Bits()}}
+  +p1 = {M.nats_inj(a1, b1, M.put_nats(a2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r)))), M.put_nats(b2, M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s)))), e1) :
+    M.Same(+List<Nat>, a1, b1, M.put_nats(a2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r)))), M.put_nats(b2, M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s)))))}
+  +e2 = {M.snd({a1 == b1 : +List<Nat>}, {M.put_nats(a2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r)))) == M.put_nats(b2, M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s)))) : M.Bits()}, p1) : {M.put_nats(a2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r)))) == M.put_nats(b2, M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s)))) : M.Bits()}}
+  +p2 = {M.nats_inj(a2, b2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r))), M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s))), e2) :
+    M.Same(+List<Nat>, a2, b2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r))), M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s))))}
+  +e3 = {M.snd({a2 == b2 : +List<Nat>}, {M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r))) == M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s))) : M.Bits()}, p2) : {M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r))) == M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s))) : M.Bits()}}
+  +p3 = {M.nat_inj(a3, b3, M.put_bool(a4, M.put_bool(a5, r)), M.put_bool(b4, M.put_bool(b5, s)), e3) :
+    M.Same(Nat, a3, b3, M.put_bool(a4, M.put_bool(a5, r)), M.put_bool(b4, M.put_bool(b5, s)))}
+  +e4 = {M.snd({a3 == b3 : Nat}, {M.put_bool(a4, M.put_bool(a5, r)) == M.put_bool(b4, M.put_bool(b5, s)) : M.Bits()}, p3) : {M.put_bool(a4, M.put_bool(a5, r)) == M.put_bool(b4, M.put_bool(b5, s)) : M.Bits()}}
+  +p4 = {M.bool_inj(a4, b4, M.put_bool(a5, r), M.put_bool(b5, s), e4) :
+    M.Same(Bool, a4, b4, M.put_bool(a5, r), M.put_bool(b5, s))}
+  +e5 = {M.snd({a4 == b4 : Bool}, {M.put_bool(a5, r) == M.put_bool(b5, s) : M.Bits()}, p4) : {M.put_bool(a5, r) == M.put_bool(b5, s) : M.Bits()}}
+  +p5 = {M.bool_inj(a5, b5, r, s, e5) :
+    M.Same(Bool, a5, b5, r, s)}
+  +e6 = {M.snd({a5 == b5 : Bool}, {r == s : M.Bits()}, p5) : {r == s : M.Bits()}}
+  ((
+    %M.fst({a0 == b0 : +List<Cell>}, {M.put_nats(a1, M.put_nats(a2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r))))) == M.put_nats(b1, M.put_nats(b2, M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s))))) : M.Bits()}, p0) : {State{a0, a1, a2, a3, a4, a5} == State{_, b1, b2, b3, b4, b5} : State};
+    %M.fst({a1 == b1 : +List<Nat>}, {M.put_nats(a2, M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r)))) == M.put_nats(b2, M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s)))) : M.Bits()}, p1) : {State{a0, a1, a2, a3, a4, a5} == State{a0, _, b2, b3, b4, b5} : State};
+    %M.fst({a2 == b2 : +List<Nat>}, {M.put_nat(a3, M.put_bool(a4, M.put_bool(a5, r))) == M.put_nat(b3, M.put_bool(b4, M.put_bool(b5, s))) : M.Bits()}, p2) : {State{a0, a1, a2, a3, a4, a5} == State{a0, a1, _, b3, b4, b5} : State};
+    %M.fst({a3 == b3 : Nat}, {M.put_bool(a4, M.put_bool(a5, r)) == M.put_bool(b4, M.put_bool(b5, s)) : M.Bits()}, p3) : {State{a0, a1, a2, a3, a4, a5} == State{a0, a1, a2, _, b4, b5} : State};
+    %M.fst({a4 == b4 : Bool}, {M.put_bool(a5, r) == M.put_bool(b5, s) : M.Bits()}, p4) : {State{a0, a1, a2, a3, a4, a5} == State{a0, a1, a2, a3, _, b5} : State};
+    %M.fst({a5 == b5 : Bool}, {r == s : M.Bits()}, p5) : {State{a0, a1, a2, a3, a4, a5} == State{a0, a1, a2, a3, a4, _} : State};
+    {==}), e6)
+
+def state_bits_inj(k: State, l: State, +r: M.Bits(), +s: M.Bits(), +ok: {bits_state(k, r) == bits_state(l, s) : M.Bits()}) ->
+    M.Same(State, k, l, r, s):
+  match k l:
+    case State{+a0, +a1, +a2, +a3, +a4, +a5} State{+b0, +b1, +b2, +b3, +b4, +b5}:
+      state_state_bits_inj(a0, a1, a2, a3, a4, a5, b0, b1, b2, b3, b4, b5, r, s, ok)
+# END codegen
+
+# ---- Safety: a machine that cannot outgrow its bits ----
+# `step` is the game. `guarded` is the same machine with one more rule: a state whose bits do not
+# fit the plant's room becomes the broken state. Every state of the guarded machine fits, so there
+# are fewer than 2^bits of them and every run repeats (Rep.first_repeat). While the plain run fits,
+# the two runs are equal (calm_run), which carries a repeat back to `step`.
+
+def live_plant(x: Live) -> Plant:
+  match x:
+    case Live{m, s}:
+      m
+
+def live_state(x: Live) -> State:
+  match x:
+    case Live{m, s}:
+      s
+
+def state_bits(s: State) -> M.Bits():
+  bits_state(s, Nil{})
+
+def feed_room(fs: +List<Feed>) -> Nat:
+  match fs:
+    case Nil{}:
+      0n
+    case Con{Feed{entry, dir, back, item, rate}, rest}:
+      Nat.add(Nat.add(2n, Nat.mul(5n, Rate.den(rate))), feed_room(rest))
+
+def spare(m: Plant) -> Nat:
+  match m:
+    case Plant{+parts, feeds}:
+      Nat.add(Nat.mul(1n+List.length(&2, Part, parts), Nat.add(4096n, Nat.mul(32n, List.length(&2, Part, parts)))),
+        feed_room(feeds))
+
+# The bits a state may take: 6 for an empty one; 4096 + 32 n for each of the n blocks and once more
+# for the update order; 2 + 5 den for the backlog of a feed of num/den items a tick.
+def room(m: Plant) -> Nat:
+  Nat.add(6n, spare(m))
+
+def fits(x: Live) -> Bool:
+  match x:
+    case Live{m, s}:
+      Nat.is_le(M.blen(state_bits(s)), room(m))
+
+def broken(m: Plant) -> Live:
+  Live{m, State{Nil{}, Nil{}, Nil{}, 0n, False{}, True{}}}
+
+def tame_if(ok: Bool, x: Live) -> Live:
+  match ok:
+    case True{}:
+      x
+    case False{}:
+      broken(live_plant(x))
+
+def tame(+x: Live) -> Live:
+  tame_if(fits(x), x)
+
+def guarded(x: Live) -> Live:
+  tame(step(x))
+
+def guarded_init(+j: Job) -> Live:
+  tame(init(j))
+
+def zero_le(k: Nat) -> {Nat.is_le(0n, k) == True{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+p:
+      {==}
+
+def broken_fits(m: Plant) -> M.Yes(fits(broken(m))):
+  zero_le(spare(m))
+
+def tame_if_fits(ok: Bool, +x: Live, e: {fits(x) == ok : Bool}) -> M.Yes(fits(tame_if(ok, x))):
+  match ok:
+    case True{}:
+      e
+    case False{}:
+      broken_fits(live_plant(x))
+
+def tame_fits(+x: Live) -> M.Yes(fits(tame(x))):
+  tame_if_fits(fits(x), x, {==})
+
+def tame_if_plant(ok: Bool, x: Live) -> {live_plant(tame_if(ok, x)) == live_plant(x) : Plant}:
+  match ok:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def tame_plant(+x: Live) -> {live_plant(tame(x)) == live_plant(x) : Plant}:
+  tame_if_plant(fits(x), x)
+
+def after_plant(m: Plant, r: After) -> {live_plant(after(m, r)) == m : Plant}:
+  match r:
+    case After{s, report}:
+      {==}
+
+def step_plant(x: Live) -> {live_plant(step(x)) == live_plant(x) : Plant}:
+  match x:
+    case Live{+m, s}:
+      after_plant(m, tick(m, s))
+
+# Safe: the job's plant, and a state that fits.
+def Safe(j: Job, x: Live) -> Data:
+  M.Both({live_plant(x) == compile(j) : Plant}, M.Yes(fits(x)))
+
+def guarded_safe(+j: Job, +x: Live, ok: Safe(j, x)) -> Safe(j, guarded(x)):
+  (pe, fe) = ok
+  (Equal.trans(Plant, live_plant(tame(step(x))), live_plant(x), compile(j),
+    Equal.trans(Plant, live_plant(tame(step(x))), live_plant(step(x)), live_plant(x), tame_plant(step(x)),
+      step_plant(x)), pe), tame_fits(step(x)))
+
+def init_safe(+j: Job) -> Safe(j, guarded_init(j)):
+  (tame_plant(init(j)), tame_fits(init(j)))
+
+def code(j: Job, x: Live) -> Nat:
+  M.number(state_bits(live_state(x)))
+
+# Safe states of j are fewer than 2^bits(j).
+def bits(+j: Job) -> Nat:
+  1n+room(compile(j))
+
+def bound(+j: Job) -> Nat:
+  Rep.pow2(bits(j))
+
+def coded_at(+m: Plant, +s: State, fe: M.Yes(Nat.is_le(M.blen(state_bits(s)), room(m)))) ->
+    I.covers(1n+M.number(state_bits(s)), Rep.pow2(1n+room(m))):
+  Rep.le_trans(1n+M.number(state_bits(s)), Rep.pow2(1n+M.blen(state_bits(s))), Rep.pow2(1n+room(m)),
+    M.number_below(state_bits(s)),
+    M.pow2_mono(1n+M.blen(state_bits(s)), 1n+room(m), A.covers_of_le(M.blen(state_bits(s)), room(m), fe)))
+
+def coded(+j: Job, +x: Live, ok: Safe(j, x)) -> I.covers(1n+code(j, x), bound(j)):
+  match x:
+    case Live{+m, +s}:
+      (pe, fe) = ok
+      %pe : I.covers(1n+M.number(state_bits(s)), Rep.pow2(1n+room(_)))
+      coded_at(m, s, fe)
+
+def live_joined(-m: Plant, -k: Plant, -s: State, -t: State, a: {m == k : Plant}, b: {s == t : State}) ->
+    {Live{m, s} == Live{k, t} : Live}:
+  %a : {Live{m, s} == Live{_, t} : Live}
+  %b : {Live{m, s} == Live{m, _} : Live}
+  {==}
+
+def code_inj(+j: Job, +x: Live, +y: Live, a: Safe(j, x), b: Safe(j, y), e: {code(j, x) == code(j, y) : Nat}) ->
+    {x == y : Live}:
+  match x y:
+    case Live{+m, +s} Live{+k, +t}:
+      (ma, sa) = a
+      (mb, sb) = b
+      live_joined(m, k, s, t, Equal.trans(Plant, m, compile(j), k, ma, Equal.sym(Plant, k, compile(j), mb)),
+        M.fst({s == t : State}, {Nil{} == Nil{} : M.Bits()},
+          state_bits_inj(s, t, Nil{}, Nil{}, M.number_inj(state_bits(s), state_bits(t), e))))
+
+# The first tick a state of the guarded machine comes back, and the least period from there. Total.
+def guarded_repeat(+j: Job) -> Rep.cycle(~Live, ~guarded, guarded_init(j)):
+  Rep.first_repeat(~Live, ~guarded, ~same_live, ~(x => y => +e => live_sound(x, y, e)),
+    ~(+x => y => e => live_complete(x, y, e)), ~Job, ~code, ~Safe, ~(+j => bound(j)),
+    ~(+j => +x => ok => guarded_safe(j, x, ok)), ~(+j => +x => ok => coded(j, x, ok)),
+    ~(+j => +x => +y => a => b => e => code_inj(j, x, y, a, b, e)), ~(+j => bits(j)),
+    ~(+j => Rep.le_refl(bound(j))), j, guarded_init(j), init_safe(j))
+
+def tame_id(+x: Live, ok: M.Yes(fits(x))) -> {tame(x) == x : Live}:
+  %Equal.sym(Bool, fits(x), True{}, ok) : {tame_if(_, x) == x : Live}
+  {==}
+
+# Every state of the first n ticks of the plain run fits.
+def calm(n: Nat, +x: Live) -> Bool:
+  match n:
+    case 0n:
+      fits(x)
+    case 1n+p:
+      fits(x) && calm(p, step(x))
+
+def calm_run(n: Nat, +x: Live, +ok: M.Yes(calm(n, x))) ->
+    {Rep.run(~Live, ~guarded, n, tame(x)) == Rep.run(~Live, ~step, n, x) : Live}:
+  match n:
+    case 0n:
+      tame_id(x, ok)
+    case 1n+p:
+      %Equal.sym(Live, tame(x), x, tame_id(x, M.left(fits(x), calm(p, step(x)), ok))) :
+        {Rep.run(~Live, ~guarded, p, guarded(_)) == Rep.run(~Live, ~step, p, step(x)) : Live}
+      calm_run(p, step(x), M.right(fits(x), calm(p, step(x)), ok))
+
+# A repeat of the guarded machine is one of the game while the plain run fits.
+def plain_loop(+j: Job, +i: Nat, +p: Nat, pos: I.covers(1n, p),
+  rep: Rep.repeat_at(~Live, ~guarded, guarded_init(j), i, p), a: M.Yes(calm(i, init(j))),
+  b: M.Yes(calm(Nat.add(i, p), init(j)))) -> Rep.cycle(~Live, ~step, init(j)):
+  (i, p, pos, Equal.trans(Live, Rep.run(~Live, ~step, i, init(j)), Rep.run(~Live, ~guarded, i, guarded_init(j)),
+    Rep.run(~Live, ~step, Nat.add(i, p), init(j)),
+    Equal.sym(Live, Rep.run(~Live, ~guarded, i, guarded_init(j)), Rep.run(~Live, ~step, i, init(j)),
+      calm_run(i, init(j), a)),
+    Equal.trans(Live, Rep.run(~Live, ~guarded, i, guarded_init(j)),
+      Rep.run(~Live, ~guarded, Nat.add(i, p), guarded_init(j)), Rep.run(~Live, ~step, Nat.add(i, p), init(j)), rep,
+      calm_run(Nat.add(i, p), init(j), b))))
+
+# The third answer of decide_all: it is not true that the plain run always fits its room.
+def Wild(d: Design) -> Type:
+  (@n: Nat -> M.Yes(calm(n, init(job(d))))) -> Empty
+
+def wild_at(+n: Nat, +x: Live, e: {calm(n, x) == False{} : Bool}, all: @k: Nat -> M.Yes(calm(k, x))) -> Empty:
+  M.clash(Equal.trans(Bool, False{}, calm(n, x), True{}, Equal.sym(Bool, calm(n, x), False{}, e), all(n)))
+
+def settle_all(a: Bool, b: Bool, +q: Rate.Request, +d: Design, +n: Nat, +i: Nat, +p: Nat, pos: I.covers(1n, p),
+  rep: Rep.repeat_at(~Live, ~guarded, guarded_init(job(d)), i, p), ea: {calm(i, init(job(d))) == a : Bool},
+  eb: {calm(Nat.add(i, p), init(job(d))) == b : Bool}) -> (runs(q, d, n) | (runs(q, d, n) -> Empty)) | Wild(d):
+  match a:
+    case False{}:
+      Inr{all => wild_at(i, init(job(d)), ea, all)}
+    case True{}:
+      match b:
+        case False{}:
+          Inr{all => wild_at(Nat.add(i, p), init(job(d)), eb, all)}
+        case True{}:
+          Inl{decide_from(q, d, n, plain_loop(job(d), i, p, pos, rep, ea, eb))}
+
+def decide_at(+q: Rate.Request, +d: Design, +n: Nat, +i: Nat, +p: Nat, pos: I.covers(1n, p),
+  rep: Rep.repeat_at(~Live, ~guarded, guarded_init(job(d)), i, p)) ->
+    (runs(q, d, n) | (runs(q, d, n) -> Empty)) | Wild(d):
+  settle_all(calm(i, init(job(d))), calm(Nat.add(i, p), init(job(d))), q, d, n, i, p, pos, rep, {==}, {==})
+
+def decide_with(+q: Rate.Request, +d: Design, +n: Nat, c: Rep.cycle(~Live, ~guarded, guarded_init(job(d)))) ->
+    (runs(q, d, n) | (runs(q, d, n) -> Empty)) | Wild(d):
+  (i, p, pos, rep) = c
+  decide_at(q, d, n, i, p, pos, rep)
+
+# Total: the design runs the request, or it does not, or its state outgrows the room.
+def decide_all(+q: Rate.Request, +d: Design, +n: Nat) -> (runs(q, d, n) | (runs(q, d, n) -> Empty)) | Wild(d):
+  decide_with(q, d, n, guarded_repeat(job(d)))
