@@ -409,9 +409,9 @@ pub fn judge(p: &Print, seeds: std::ops::Range<u64>, ticks: u64, stop: bool) -> 
     bad
 }
 
-/// The acceptance test of the searches. A print that fails one order in 100 passes once in 2,000.
+/// The acceptance test of the searches.
 pub fn accept(p: &Print) -> bool {
-    judge(p, 0..3, 12_000, true).is_empty() && judge(p, 0..40, 24_000, true).is_empty() && judge(p, 100..250, 72_000, true).is_empty()
+    all_quiet(p, 60, 60_000).is_ok() && all_quiet(p, if p.k() > 12 { 30 } else { 60 }, 1_000_000).is_ok()
 }
 
 /// sim2's test bench with the outside phase conveyors three tiles further out, so that they do not
@@ -440,4 +440,42 @@ pub fn site(q: &sim2::print::Print, opt: &sim2::Options) -> Result<sim2::Site, S
         if into != 1 { return Err(format!("{into} blocks deliver into the sink at {},{}", v.x, v.y)) }
     }
     Ok(site)
+}
+
+/// No pause, leak or missing power in the second half of `budget` simulated ticks, nor in what repeats.
+pub fn quiet(w: sim2::World, budget: u64) -> Result<u64, String> {
+    let d = sim2::drift::drift(w, 1 << 40, budget, false);
+    let last = d.pauses.last().map_or(0, |p| p.0);
+    if let Some(t) = d.leak { return Err(format!("coal or sand left at tick {t}")) }
+    if let Some(r) = &d.repeat { return if r.idle.iter().sum::<u64>() > 0 { Err("pauses in every round".into()) } else { Ok(last) } }
+    if last * 2 > d.ticks { Err(format!("last pause at {last} of {}", d.ticks)) } else { Ok(last) }
+}
+/// `quiet` for `n` random orders of every different supply; the first failure.
+pub fn all_quiet(p: &Print, n: u64, budget: u64) -> Result<(), String> {
+    let opt = sim2::Options { via: sim2::Via::Belt, ..Default::default() };
+    let caps = p.caps();
+    let mut seen: Vec<Vec<f64>> = vec![];
+    for (name, r) in supplies(p) {
+        let c: Vec<f64> = r.iter().zip(&caps).map(|(a, b)| a.min(*b)).collect();
+        if seen.contains(&c) { continue }
+        seen.push(c);
+        let all = sim2::orders::Orders::new(&site(&to_sim2(p, &r), &opt)?, &opt)?;
+        for o in 0..n { quiet(all.sample(o + 5000), budget).map_err(|e| format!("{name}, order {o}: {e}"))?; }
+    }
+    Ok(())
+}
+
+/// Follows Float timing for `limit` ticks (skipping what repeats, `budget` ticks really simulated).
+/// Ok: when the last pause was. Err: pauses that come back, a leak, or not decided.
+pub fn drifts(w: sim2::World, limit: u64, budget: u64) -> Result<u64, String> {
+    let d = sim2::drift::drift(w, limit, budget, false);
+    if let Some(t) = d.leak { return Err(format!("coal or sand left at tick {t}")) }
+    let last = d.pauses.last().map_or(0, |p| p.0);
+    if let Some(r) = &d.repeat {
+        let idle: u64 = r.idle.iter().sum();
+        return if idle > 0 { Err(format!("{idle} smelter-ticks stood still in every round of {} ticks", r.ticks)) } else { Ok(last) };
+    }
+    if last * 2 > d.ticks { return Err(format!("{} smelter-ticks stood still in {} ticks, the last at {last}", d.idle.iter().sum::<u64>(), d.ticks)) }
+    if d.ticks < limit { return Err(format!("undecided at tick {}, last pause at {last}", d.ticks)) }
+    Ok(last)
 }

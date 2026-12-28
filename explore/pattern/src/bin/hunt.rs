@@ -264,18 +264,34 @@ fn valid(s: &mut St, needs: &[f64]) -> bool {
         && coal_at().map_or(true, |c| (s.ins[0].x, s.ins[0].y, s.ins[0].from) == c)
 }
 
-fn score(s: &St, k: usize) -> f64 {
+/// The supplies without those that differ only by what an inlet can't take anyway.
+fn distinct(p: &Print) -> Vec<(&'static str, Vec<f64>)> {
+    let c = p.caps();
+    let mut v: Vec<(&'static str, Vec<f64>)> = vec![];
+    for (n, r) in supplies(p).into_iter().take(4) {
+        let r: Vec<f64> = r.iter().zip(&c).map(|(a, b)| a.min(*b)).collect();
+        if !v.iter().any(|(_, q)| *q == r) { v.push((n, r)) }
+    }
+    v
+}
+/// LONG=1: judge by long runs, to polish a print that is nearly right.
+fn long() -> bool {
+    static S: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *S.get_or_init(|| std::env::var("LONG").is_ok())
+}
+/// Stops early once the score can't reach `floor`.
+fn score(s: &St, k: usize, floor: f64) -> f64 {
     let p = s.print();
     let pow = (0..k).filter(|&i| p.power[i]).count() as f64;
-    let (warm, n) = (1200, 1600);
+    let (warm, n) = if k > 12 { (3000, 2400) } else { (1200, 1600) };
     let mut worst = f64::MAX;
-    for (o, (_, q)) in supplies(&p).into_iter().take(4).enumerate() {
+    for (o, (_, q)) in distinct(&p).into_iter().enumerate() {
         let opt = sim2::Options { via: sim2::Via::Belt, ..Default::default() };
         let Ok(site) = site(&to_sim2(&p, &q), &opt) else { return 0.0 };
         let Ok(all) = sim2::orders::Orders::new(&site, &opt) else { return 0.0 };
         let mut m = all.sample(o as u64);
         for _ in 0..warm { m.tick() }
-        let (a, c, idle) = (m.delivered(SIL), m.crafts(), m.idle());
+        let (a, c, idle, fed) = (m.delivered(SIL), m.crafts(), m.idle(), m.fed());
         for _ in 0..n { m.tick() }
         let ideal = k as f64 * n as f64 / 40.0;
         let mut v = 0.6 * (m.delivered(SIL) - a) as f64 / ideal;
@@ -287,24 +303,71 @@ fn score(s: &St, k: usize) -> f64 {
         }
         let stood: u64 = m.idle().iter().zip(&idle).map(|(a, b)| a - b).sum();
         v = v.min(1.0) - 0.05 * (stood as f64 / (k as f64 * n as f64)).sqrt();
+        // A full inlet that refuses an item loses it for good.
+        let caps = p.caps();
+        for (i, f) in site.feeds.iter().enumerate() {
+            let cap = p.inlets.iter().zip(&caps).filter(|(q, _)| q.item == f.item).map(|(_, c)| *c).fold(0.0, f64::max);
+            let ask = q.iter().zip(&p.inlets).filter(|(_, q)| q.item == f.item).map(|(r, _)| *r).fold(0.0, f64::max);
+            if ask < cap { continue }
+            let n_of = site.feeds.iter().filter(|g| g.item == f.item).count() as f64;
+            let want = q.iter().zip(&p.inlets).filter(|(_, q)| q.item == f.item).map(|(r, _)| *r).sum::<f64>() / n_of * n as f64 / 60.0;
+            let lost = 1.0 - (m.fed()[i] - fed[i]) as f64 / want - 2.0 / want;
+            v -= 0.05 * lost.max(0.0).sqrt();
+        }
         v += 0.1 * pow / k as f64;
         if m.delivered(SAND) + m.delivered(COAL) > 0 { v *= 0.3 }
         worst = worst.min(v);
-        if v < 0.6 { break }
+        if v < 0.6 || worst < floor.min(0.9985) { break }
     }
     if worst < 0.9985 { return worst }
-    // Close to right: how many of 48 random orders run without a pause?
-    let mut good = 0;
-    for (n, (_, q)) in supplies(&p).into_iter().take(4).enumerate() {
+    // Closer: ten other orders for longer, graded by standstill and by what full inlets refuse.
+    let sets = distinct(&p);
+    let of = sets.len();
+    let (mut pen, mut slack, mut refused) = (0.0, 0.0, 0.0);
+    for j in 0..if long() { 6 } else { 10usize } {
+        let q = &sets[j % of].1;
         let opt = sim2::Options { via: sim2::Via::Belt, ..Default::default() };
-        let all = sim2::orders::Orders::new(&site(&to_sim2(&p, &q), &opt).unwrap(), &opt).unwrap();
-        for o in 0..if n == 0 { 24 } else { 8 } {
-            good += trial(&p, all.sample(50 + o), 8000).is_none() as usize;
+        let s = site(&to_sim2(&p, q), &opt).unwrap();
+        let mut m = sim2::orders::Orders::new(&s, &opt).unwrap().sample(20 + j as u64);
+        let (warm, n) = if long() { (40_000, 60_000) } else if k > 12 { (6000, 6000) } else { (2000, 4000) };
+        for _ in 0..warm { m.tick() }
+        let (idle, fed) = (m.idle(), m.fed().iter().sum::<u64>());
+        let mut low = 0;
+        for t in 0..n {
+            m.tick();
+            if t % 7 == 0 { for i in 0..k { let h = m.holds(i); low += (h[0] <= 3) as u64 + (h[1] <= 1) as u64; } }
         }
-        // hopeless: do not spend the time
-        if n == 0 && good < 4 { return 1.0 + good as f64 / 480.0 }
+        slack += (low as f64 * 7.0 / (k as f64 * n as f64)).sqrt() * if long() { 10.0 / 6.0 } else { 1.0 };
+        if m.delivered(SAND) + m.delivered(COAL) > 0 { return 0.9 }
+        let stood: u64 = m.idle().iter().zip(&idle).map(|(a, b)| a - b).sum();
+        pen += (stood as f64 / (k as f64 * n as f64)).sqrt() * 0.5;
+        let caps = p.caps();
+        if q.iter().zip(&caps).all(|(r, c)| r >= c) {
+            let want = q.iter().sum::<f64>() * n as f64 / 60.0;
+            let lost = (1.0 - (m.fed().iter().sum::<u64>() - fed + 3) as f64 / want).max(0.0).sqrt();
+            pen += 2.0 * lost;
+            refused += lost;
+        }
+        if pen > 2.0 { return 1.0 }
+        let top = 1.0 + 0.05 * (1.0 - pen / 2.0) + 0.05 * (1.0 - slack / 10.0) + if refused > 0.0 { 0.0 } else { 0.1 };
+        if top < floor { return top }
     }
-    1.0 + good as f64 / 480.0
+    // Smelters that come close to running dry (3 sand or 1 coal left) will do so in some order.
+    let base = 1.0 + 0.05 * (1.0 - pen / 2.0) + 0.05 * (1.0 - slack / 10.0);
+    if refused > 0.0 || pen > 0.3 { return base }
+    // Close to right: eight orders for longer, graded by the standstill in the second half.
+    let (mut good, mut left) = (0.0, 8.0);
+    for o in 0..8usize {
+        let opt = sim2::Options { via: sim2::Via::Belt, ..Default::default() };
+        let all = sim2::orders::Orders::new(&site(&to_sim2(&p, &sets[o % of].1), &opt).unwrap(), &opt).unwrap();
+        let ticks = if long() { 500_000 } else { 200_000 };
+        let d = sim2::drift::drift(all.sample(50 + o as u64), 1 << 40, ticks, false);
+        let stood = d.idle_after(d.ticks / 2) as f64 / (k as f64 * d.ticks as f64 / 2.0);
+        good += if d.leak.is_some() { 0.0 } else if stood == 0.0 { 1.0 } else { (0.9 - 5.0 * stood.sqrt()).max(0.1) };
+        left -= 1.0;
+        if base + (good + left) / 80.0 < floor { return base + good / 80.0 }
+    }
+    if good == 8.0 { 1.2 + base } else { base + good / 80.0 }
 }
 
 /// A start state from a design file (the format of `prints`), placed at (ox, oy) in the box.
@@ -402,13 +465,14 @@ fn main() {
                     assert!(s.sm.len() == k && s.ins.len() == needs.len(), "seed has {} smelters, {} inlets", s.sm.len(), s.ins.len());
                     free = s.free();
                 }
-                let mut cur = score(&s, k);
+                let mut cur = score(&s, k, 0.0);
                 let steps = 250 * free.len() * free.len().max(8) / 8;
                 let mut top = cur;
                 let mut since = 0;
-                for n in 0..steps {
+                for n in 0..if from.is_some() { usize::MAX } else { steps } {
                     if n % 64 == 0 && (done.load(Ordering::Relaxed) || t0.elapsed().as_secs() >= secs as u64) { return }
-                    let temp = heat * (1.0 - n as f64 / steps as f64) + 0.0005;
+                    let part = if from.is_some() { t0.elapsed().as_secs_f64() / secs as f64 } else { n as f64 / steps as f64 };
+                    let temp = heat * (1.0 - part).max(0.0).powi(2) + 0.0002;
                     let mut q = s.clone();
                     for _ in 0..1 + r.n(2) {
                         match r.n(12) {
@@ -425,15 +489,16 @@ fn main() {
                     }
                     tidy(&mut q);
                     if !valid(&mut q, &needs) { free = s.free(); continue }
-                    let v = score(&q, k);
+                    let floor = cur + temp * r.f().max(1e-12).ln();
+                    let v = score(&q, k, floor);
                     runs.fetch_add(1, Ordering::Relaxed);
-                    if v >= cur || r.f() < ((v - cur) / temp).exp() { s = q; cur = v; } else { free = s.free() }
+                    if v >= floor { s = q; cur = v; } else { free = s.free() }
                     if cur > top + 1e-9 { top = cur; since = 0 } else { since += 1 }
                     if cur > best.lock().unwrap().0 {
                         let mut b = best.lock().unwrap();
                         if cur > b.0 { *b = (cur, dump(&s)) }
                     }
-                    if cur > 1.0999 && v == cur && accept(&s.print()) {
+                    if cur > 2.0 && v == cur && accept(&s.print()) {
                         if !done.swap(true, Ordering::Relaxed) {
                             let p = s.print();
                             println!("# FOUND k={k} {w}x{h}={} cost {} after {:.0}s", w * h, p.cost(), t0.elapsed().as_secs_f64());
@@ -441,7 +506,7 @@ fn main() {
                         }
                         return;
                     }
-                    if since > steps / 3 { break }
+                    if since > steps / 3 && from.is_none() { break }
                 }
             }
         })
