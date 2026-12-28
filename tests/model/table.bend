@@ -20,7 +20,7 @@ def rated(d: B.Design, +q: R.Request, +n: Nat) -> B.Design:
 def filed_1(+q: R.Request, +n: Nat) -> {X.design(1n, q, n) == rated(Filed.p_4x2(), q, n) : B.Design}:
   {==}
 
-def filed_2(+q: R.Request, +n: Nat) -> {X.design(2n, q, n) == rated(Filed.p_k2_6x2(), q, n) : B.Design}:
+def filed_2(+q: R.Request, +n: Nat) -> {X.design(2n, q, n) == rated(Filed.p_k2_cost127(), q, n) : B.Design}:
   {==}
 
 def filed_3(+q: R.Request, +n: Nat) -> {X.design(3n, q, n) == rated(Filed.p_k3_6x3(), q, n) : B.Design}:

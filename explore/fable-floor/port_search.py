@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# This search assumes that an unloader takes only from smelters, that an inlet up to 11/s is never a bridge end, and that an inlet above 11/s is always a phase conveyor end. Law.works allows all three, so 'none' here does not cover every legal print.
 """Smallest boxes for k running smelters under the corrected port rule, by
 exhaustive search over where the smelters, the node and the tiles that move
 items ("helpers") stand. Only conditions that every working print must meet

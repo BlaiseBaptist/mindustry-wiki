@@ -76,10 +76,10 @@ def held_back(k: Nat, +a: Nat, ok: Yes(X.listed(k))) -> {F.holds(F.row(k, a)) ==
     case 1n+j:
       {==}
 
-def layout_same(k: Nat, +c: R.Rate, +s: R.Rate, +ok: Yes(X.listed(k))) -> {X.layout(k) == Pl.layout(X.fed(k, c, s)) : B.Layout}:
+def layout_same(k: Nat, +c: R.Rate, +s: R.Rate, +ok: Yes(X.listed(k))) -> {X.layout(k) == Pl.layout(X.made(X.chosen(k), c, s)) : B.Layout}:
   match k:
     case 0n:
-      Empty.absurd({X.layout(0n) == Pl.layout(X.fed(0n, c, s)) : B.Layout}, A.false_true(ok))
+      Empty.absurd({X.layout(0n) == Pl.layout(X.made(X.chosen(0n), c, s)) : B.Layout}, A.false_true(ok))
     case 1n:
       {==}
     case 2n:
@@ -101,7 +101,7 @@ def layout_same(k: Nat, +c: R.Rate, +s: R.Rate, +ok: Yes(X.listed(k))) -> {X.lay
     case 10n:
       {==}
     case 11n+r:
-      Empty.absurd({X.layout(11n+r) == Pl.layout(X.fed(11n+r, c, s)) : B.Layout}, A.false_true(ok))
+      Empty.absurd({X.layout(11n+r) == Pl.layout(X.made(X.chosen(11n+r), c, s)) : B.Layout}, A.false_true(ok))
 
 def both(a: Bool, -b: Bool, x: Yes(a), y: Yes(b)) -> Yes(Bool.and(a, b)):
   match a:
@@ -116,7 +116,7 @@ def filed(+k: Nat, +q: R.Request, +ok: Yes(X.listed(k)), +want: Y.Wants(q), fit:
   +n = {X.copies(k, q) : Nat}
   +c = {L.use(M.split(q, Nat.sub(n, 1n)), M.Coal{}) : R.Rate}
   +s = {L.use(M.split(q, Nat.sub(n, 1n)), M.Sand{}) : R.Rate}
-  (X.design(k, q, n), X.area_is(k, c, s, ok),
+  (X.design(k, q, n), X.area_good(k, X.chosen(k), X.good(k, ok), c, s),
     (X.legal(k, q, n, ok, want, fit, X.copies_enough(k, q, ok, want)), run),
     %layout_same(k, c, s, ok) : Yes(W.ready(_))
     both(Msch.in_range(X.layout(k)), Pl.clean(X.layout(k)), X.in_range(k, ok), X.clean(k, ok)))
