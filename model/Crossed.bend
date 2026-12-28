@@ -2,6 +2,7 @@ import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Chain.bend as C
+import ./Final.bend as F
 import ./Game.bend as Game
 import ./Handover.bend as H
 import ./Law.bend as L
@@ -1945,4 +1946,141 @@ def out_walk2(r: +List<C.Stop>, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +ou
       +h = {C.live_step(True{}, C.no_feeds(), C.ground(tiles, ins, outs), M.Silicon{}, a, b, r1, l) : M.Yes(C.step(C.ground(tiles, ins, outs), M.Silicon{}, a, b))}
       +lb = {C.live_rest(True{}, C.no_feeds(), C.ground(tiles, ins, outs), M.Silicon{}, a, b, r1, l) : C.Lives(True{}, C.no_feeds(), C.ground(tiles, ins, outs), M.Silicon{}, b, r1)}
       C.tile_do(List.get(&2, B.Tile, C.ground(tiles, ins, outs), j), C.ground(tiles, ins, outs), j, M.Silicon{}, {==}, C.step_into(C.ground(tiles, ins, outs), M.Silicon{}, a, b, h), Going(tiles, ins, outs, i, t), +q => +eq => out_step(tiles, ins, outs, w, i, d, n, t, e, j, b, {==}, q, eq, C.step_hop(C.ground(tiles, ins, outs), M.Silicon{}, a, b, t, q, e, eq, h), out_walk2(r1, tiles, ins, outs, w, j, d2, n2, q, eq, lb), kind(tiles, ins, outs, w, i, t, e)))
+
+# ---- For designs ----
+
+def short2(+d: B.Design, +on: Bool, +item: M.Item, +i: Nat, +ks: +List<Nat>) -> Bool:
+  C.heads(ks, i) && good2(ks, on, L.inlets(d), C.outlets(d), C.places(d), C.own(d), item)
+
+# The three lists of maker i: coal, sand, silicon.
+def Lists(+d: B.Design, +i: Nat) -> Type:
+  (&ks:+List<Nat> -> M.Yes(short2(d, False{}, M.Coal{}, i, ks))) & ((&ks:+List<Nat> -> M.Yes(short2(d, False{}, M.Sand{}, i, ks))) & (&ks:+List<Nat> -> M.Yes(short2(d, True{}, M.Silicon{}, i, ks))))
+
+def Few2(+d: B.Design, +on: Bool, +item: M.Item, +i: Nat) -> Type:
+  &ks:+List<Nat> -> M.Both(M.Yes(short2(d, on, item, i, ks)), M.Yes(C.one_of(C.word(C.tail(ks), C.own(d), C.places(d)), C.shapes())))
+
+def FewLists(+d: B.Design, +i: Nat) -> Type:
+  Few2(d, False{}, M.Coal{}, i) & (Few2(d, False{}, M.Sand{}, i) & Few2(d, True{}, M.Silicon{}, i))
+
+def Goods2(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +i: Nat) -> Type:
+  Good2(tiles, ins, outs, False{}, M.Coal{}, i) & (Good2(tiles, ins, outs, False{}, M.Sand{}, i) & Good2(tiles, ins, outs, True{}, M.Silicon{}, i))
+
+def come_good(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +item: M.Item, +i: Nat, +t: B.Tile, +e: C.At(B.shift(tiles), i, t), +ov: M.Yes(C.is_oven_block(B.block_of(t))), q: Coming(tiles, ins, outs, item, i, t)) -> Good2(tiles, ins, outs, False{}, item, i):
+  match q:
+    case Inl{z}:
+      (e0, la) = z
+      la((%Equal.sym(C.Letter, C.letter(i, B.tlen(B.shift(tiles)), C.ground(tiles, ins, outs)), C.block_letter(B.block_of(t)), C.own_letter(tiles, ins, outs, i, t, e)) : M.Yes(C.alive(_))
+        C.oven_alive(B.block_of(t), ov)))
+    case Inr{z}:
+      (+ge, y) = z
+      C.off(i, B.tlen(B.shift(tiles)), Good2(tiles, ins, outs, False{}, item, i), C.at_short(B.shift(tiles), i, t, e), ge)
+
+def go_good(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +i: Nat, +t: B.Tile, +e: C.At(B.shift(tiles), i, t), q: Going(tiles, ins, outs, i, t)) -> Good2(tiles, ins, outs, True{}, M.Silicon{}, i):
+  match q:
+    case Inl{z}:
+      (e0, g) = z
+      g
+    case Inr{z}:
+      (+ge, y) = z
+      C.off(i, B.tlen(B.shift(tiles)), Good2(tiles, ins, outs, True{}, M.Silicon{}, i), C.at_short(B.shift(tiles), i, t, e), ge)
+
+def goods2_of(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: C.World(tiles, ins, outs), +i: Nat, +t: B.Tile, +e: C.At(B.shift(tiles), i, t), +ov: M.Yes(C.is_oven_block(B.block_of(t))), +cs: +List<C.Stop>, +lc: C.Lives(False{}, C.feeds_here(tiles, ins, outs), C.ground(tiles, ins, outs), M.Coal{}, C.body(i), cs), +ss: +List<C.Stop>, +ls: C.Lives(False{}, C.feeds_here(tiles, ins, outs), C.ground(tiles, ins, outs), M.Sand{}, C.body(i), ss), +os: +List<C.Stop>, +lo: C.Lives(True{}, C.no_feeds(), C.ground(tiles, ins, outs), M.Silicon{}, C.body(i), os)) -> Goods2(tiles, ins, outs, i):
+  +eg = {C.in_site(tiles, ins, outs, i, t, e) : C.At(C.ground(tiles, ins, outs), i, t)}
+  (come_good(tiles, ins, outs, M.Coal{}, i, t, e, ov, in_walk(cs, tiles, ins, outs, w, M.Coal{}, i, Game.East{}, 0n, t, eg, lc)), (come_good(tiles, ins, outs, M.Sand{}, i, t, e, ov, in_walk(ss, tiles, ins, outs, w, M.Sand{}, i, Game.East{}, 0n, t, eg, ls)), go_good(tiles, ins, outs, i, t, e, out_walk2(os, tiles, ins, outs, w, i, Game.East{}, 0n, t, eg, lo))))
+
+def own_oven(+wd: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +w: C.World(tiles, ins, outs), +i: Nat, +t: B.Tile, +e: C.At(C.ground(tiles, ins, outs), i, t), +lt: M.Yes(C.lit(List.get(&2, B.Part, C.parts(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}), i)))) -> C.At(B.shift(tiles), i, t):
+  C.oven_own(tiles, ins, outs, i, t, C.maker_oven(wd, h, tiles, ins, outs, grid, i, t, e, lt), C.role(tiles, ins, outs, w, i, t, e))
+
+def goods2_at(+wd: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +w: C.World(tiles, ins, outs), +i: Nat, +lt: M.Yes(C.lit(List.get(&2, B.Part, C.parts(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}), i))), +cs: +List<C.Stop>, +lc: C.Lives(False{}, C.feeds_here(tiles, ins, outs), C.ground(tiles, ins, outs), M.Coal{}, C.body(i), cs), +ss: +List<C.Stop>, +ls: C.Lives(False{}, C.feeds_here(tiles, ins, outs), C.ground(tiles, ins, outs), M.Sand{}, C.body(i), ss),
+  +os: +List<C.Stop>, +lo: C.Lives(True{}, C.no_feeds(), C.ground(tiles, ins, outs), M.Silicon{}, C.body(i), os)) -> Goods2(tiles, ins, outs, i):
+  C.stands(cs, tiles, ins, outs, M.Coal{}, C.body(i), lc, Goods2(tiles, ins, outs, i), +t => +e => goods2_of(tiles, ins, outs, w, i, t, own_oven(wd, h, tiles, ins, outs, grid, w, i, t, e, lt), C.maker_oven(wd, h, tiles, ins, outs, grid, i, t, e, lt), cs, lc, ss, ls, os, lo))
+
+def goods2_go(+wd: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +w: C.World(tiles, ins, outs), +i: Nat, +lt: M.Yes(C.lit(List.get(&2, B.Part, C.parts(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}), i))), x: C.Trailed(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}, i)) -> Goods2(tiles, ins, outs, i):
+  (a, r) = x
+  (+cs, lc) = a
+  (b, c) = r
+  (+ss, ls) = b
+  (+os, lo) = c
+  goods2_at(wd, h, tiles, ins, outs, grid, w, i, lt, cs, lc, ss, ls, os, lo)
+
+def as_short2(+wd: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +on: Bool, +item: M.Item, +i: Nat, g: Good2(tiles, ins, outs, on, item, i)) -> (&ks:+List<Nat> -> M.Yes(short2(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}, on, item, i, ks))):
+  (+ks, x) = g
+  (i <> ks, M.joined(C.heads(i <> ks, i), good2(i <> ks, on, ins, outs, C.ground(tiles, ins, outs), C.own(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}), item), C.nat_same(i), (%C.shift_len(tiles) : M.Yes(good2(i <> ks, on, ins, outs, C.ground(tiles, ins, outs), _, item))
+    x)))
+
+def as_lists(+wd: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +i: Nat, g: Goods2(tiles, ins, outs, i)) -> Lists(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}, i):
+  (a, r) = g
+  (b, c) = r
+  (as_short2(wd, h, tiles, ins, outs, grid, False{}, M.Coal{}, i, a), (as_short2(wd, h, tiles, ins, outs, grid, False{}, M.Sand{}, i, b), as_short2(wd, h, tiles, ins, outs, grid, True{}, M.Silicon{}, i, c)))
+
+# Every maker of every legal design has its three lists.
+def lists_legal(d: B.Design, +q: Rate.Request, +i: Nat, +lg: M.Yes(B.legal(d, q)), +m: M.Yes(C.maker(d, i))) -> Lists(d, i):
+  match d:
+    case B.Design{B.Layout{+wd, +h, +tiles}, +ins, +outs, +grid}:
+      +d0 = {B.Design{B.Layout{wd, h, tiles}, ins, outs, grid} : B.Design}
+      as_lists(wd, h, tiles, ins, outs, grid, i, goods2_go(wd, h, tiles, ins, outs, grid, C.world_of(wd, h, tiles, ins, outs, grid, q, lg), i, C.maker_lit(d0, i, m), C.trailed(d0, i, m)))
+
+def few2_list(+wd: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +on: Bool, +item: M.Item, +i: Nat, +ov: {C.letter(i, B.tlen(B.shift(tiles)), C.ground(tiles, ins, outs)) == C.Oven{} : C.Letter}, +few: M.Yes(Nat.is_le(C.movers_to(B.tlen(B.shift(tiles)), B.tlen(B.shift(tiles)), C.ground(tiles, ins, outs)), 3n)), +ks: +List<Nat>, +x: M.Yes(good2(i <> ks, on, ins, outs, C.ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item))) -> Few2(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}, on, item, i):
+  (i <> ks, (M.joined(C.heads(i <> ks, i), good2(i <> ks, on, ins, outs, C.ground(tiles, ins, outs), C.own(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}), item), C.nat_same(i), (%C.shift_len(tiles) : M.Yes(good2(i <> ks, on, ins, outs, C.ground(tiles, ins, outs), _, item))
+    x)), (%C.shift_len(tiles) : M.Yes(C.one_of(C.word(ks, _, C.ground(tiles, ins, outs)), C.shapes()))
+    good_shaped2(i, ks, on, ins, outs, C.ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, x, ov, few))))
+
+def as_few2(+wd: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +on: Bool, +item: M.Item, +i: Nat, +ov: {C.letter(i, B.tlen(B.shift(tiles)), C.ground(tiles, ins, outs)) == C.Oven{} : C.Letter}, +few: M.Yes(Nat.is_le(C.movers_to(B.tlen(B.shift(tiles)), B.tlen(B.shift(tiles)), C.ground(tiles, ins, outs)), 3n)), g: Good2(tiles, ins, outs, on, item, i)) -> Few2(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}, on, item, i):
+  (+ks, x) = g
+  few2_list(wd, h, tiles, ins, outs, grid, on, item, i, ov, few, ks, x)
+
+def as_fewlists(+wd: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +i: Nat, +ov: {C.letter(i, B.tlen(B.shift(tiles)), C.ground(tiles, ins, outs)) == C.Oven{} : C.Letter}, +few: M.Yes(Nat.is_le(C.movers_to(B.tlen(B.shift(tiles)), B.tlen(B.shift(tiles)), C.ground(tiles, ins, outs)), 3n)), g: Goods2(tiles, ins, outs, i)) -> FewLists(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}, i):
+  (a, r) = g
+  (b, c) = r
+  (as_few2(wd, h, tiles, ins, outs, grid, False{}, M.Coal{}, i, ov, few, a), (as_few2(wd, h, tiles, ins, outs, grid, False{}, M.Sand{}, i, ov, few, b), as_few2(wd, h, tiles, ins, outs, grid, True{}, M.Silicon{}, i, ov, few, c)))
+
+def fewlists_at(+wd: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +w: C.World(tiles, ins, outs), +i: Nat, +lt: M.Yes(C.lit(List.get(&2, B.Part, C.parts(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}), i))), +few: M.Yes(Nat.is_le(C.movers_to(B.tlen(B.shift(tiles)), B.tlen(B.shift(tiles)), C.ground(tiles, ins, outs)), 3n)), +cs: +List<C.Stop>, +lc: C.Lives(False{}, C.feeds_here(tiles, ins, outs), C.ground(tiles, ins, outs), M.Coal{}, C.body(i), cs), g: Goods2(tiles, ins, outs, i)) -> FewLists(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}, i):
+  C.stands(cs, tiles, ins, outs, M.Coal{}, C.body(i), lc, FewLists(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}, i), +t => +e => as_fewlists(wd, h, tiles, ins, outs, grid, i, C.oven_at(tiles, ins, outs, i, t, own_oven(wd, h, tiles, ins, outs, grid, w, i, t, e, lt), C.maker_oven(wd, h, tiles, ins, outs, grid, i, t, e, lt)), few, g))
+
+def fewlists_go(+wd: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +w: C.World(tiles, ins, outs), +i: Nat, +lt: M.Yes(C.lit(List.get(&2, B.Part, C.parts(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}), i))), +few: M.Yes(Nat.is_le(C.movers_to(B.tlen(B.shift(tiles)), B.tlen(B.shift(tiles)), C.ground(tiles, ins, outs)), 3n)), x: C.Trailed(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}, i), g: Goods2(tiles, ins, outs, i)) -> FewLists(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}, i):
+  (a, r) = x
+  (+cs, lc) = a
+  fewlists_at(wd, h, tiles, ins, outs, grid, w, i, lt, few, cs, lc, g)
+
+# With at most three movers, each list has one of the thirteen shapes.
+def fewlists_legal(d: B.Design, +q: Rate.Request, +i: Nat, +lg: M.Yes(B.legal(d, q)), +few: M.Yes(Nat.is_le(C.movers(d), 3n)), +m: M.Yes(C.maker(d, i))) -> FewLists(d, i):
+  match d:
+    case B.Design{B.Layout{+wd, +h, +tiles}, +ins, +outs, +grid}:
+      +d0 = {B.Design{B.Layout{wd, h, tiles}, ins, outs, grid} : B.Design}
+      +w = {C.world_of(wd, h, tiles, ins, outs, grid, q, lg) : C.World(tiles, ins, outs)}
+      +lt = {C.maker_lit(d0, i, m) : M.Yes(C.lit(List.get(&2, B.Part, C.parts(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}), i)))}
+      fewlists_go(wd, h, tiles, ins, outs, grid, w, i, lt, (%Equal.sym(Nat, B.tlen(B.shift(tiles)), C.own(B.Design{B.Layout{wd, h, tiles}, ins, outs, grid}), C.shift_len(tiles)) : M.Yes(Nat.is_le(C.movers_to(_, _, C.ground(tiles, ins, outs)), 3n))
+        few), C.trailed(d0, i, m), goods2_go(wd, h, tiles, ins, outs, grid, w, i, lt, C.trailed(d0, i, m)))
+
+# ---- For the size laws ----
+
+def share_makers_at(+a: Nat, +p: Nat, +cb: Rate.Rate, +sb: Rate.Rate, +k: Nat, +m: Nat, +e: Yield.Enough(F.ask(a, p, cb, sb), Nat.mul(1n+k, m))) -> M.Yes(Nat.is_le(F.share_needs(F.ask(a, p, cb, sb), 1n+k), m)):
+  +K = {F.needed(F.ask(a, p, cb, sb)) : Nat}
+  %Equal.sym(Nat, F.share_needs(F.ask(a, p, cb, sb), 1n+k), F.ceil(K, k), F.share_exact(a, p, cb, sb, k)) : M.Yes(Nat.is_le(_, m))
+  F.ceil_least(K, k, m, F.hold_of(a, p, cb, sb, m, 1n+k, e))
+
+def share_makers_for(q: Rate.Request, n: Nat, +m: Nat, +want: Yield.Wants(q), +pn: M.Yes(Nat.is_lt(0n, n)), +e: Yield.Enough(q, Nat.mul(n, m))) -> M.Yes(Nat.is_le(F.share_needs(q, n), m)):
+  match q n:
+    case Rate.Request{Rate.Rate{0n, +p}, +cb, +sb} +n:
+      Empty.absurd(M.Yes(Nat.is_le(F.share_needs(Rate.Request{Rate.Rate{0n, p}, cb, sb}, n), m)), A.false_true(want))
+    case Rate.Request{Rate.Rate{1n++a, +p}, +cb, +sb} 0n:
+      Empty.absurd(M.Yes(Nat.is_le(F.share_needs(Rate.Request{Rate.Rate{1n+a, p}, cb, sb}, 0n), m)), A.false_true(pn))
+    case Rate.Request{Rate.Rate{1n++a, +p}, +cb, +sb} 1n++k:
+      share_makers_at(a, p, cb, sb, k, m, e)
+
+# A design that works has a maker for each smelter that one copy's share needs.
+def share_makers(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Yield.Wants(q), +pn: M.Yes(Nat.is_lt(0n, n)), w: L.works(q, d, n)) -> M.Yes(Nat.is_le(F.share_needs(q, n), C.makers(d))):
+  share_makers_for(q, n, C.makers(d), want, pn, C.yield()(q)(d)(n)(want)(pn)(w))
+
+def lists_open(+q: Rate.Request, +d: B.Design, +n: Nat, +w: C.Worked(q, d, n), +i: Nat, +m: M.Yes(C.maker(d, i))) -> Lists(d, i):
+  lists_legal(d, M.split(q, Nat.sub(n, 1n)), i, C.legal_of(q, d, n, w), m)
+
+def fewlists_open(+q: Rate.Request, +d: B.Design, +n: Nat, +few: M.Yes(Nat.is_le(C.movers(d), 3n)), +w: C.Worked(q, d, n), +i: Nat, +m: M.Yes(C.maker(d, i))) -> FewLists(d, i):
+  fewlists_legal(d, M.split(q, Nat.sub(n, 1n)), i, C.legal_of(q, d, n, w), few, m)
+
+def lists(+q: Rate.Request, +d: B.Design, +n: Nat, w: L.works(q, d, n), +i: Nat, +m: M.Yes(C.maker(d, i))) -> Lists(d, i):
+  lists_open(q, d, n, C.worked(q, d, n, w), i, m)
+
+def fewlists(+q: Rate.Request, +d: B.Design, +n: Nat, +few: M.Yes(Nat.is_le(C.movers(d), 3n)), w: L.works(q, d, n), +i: Nat, +m: M.Yes(C.maker(d, i))) -> FewLists(d, i):
+  fewlists_open(q, d, n, few, C.worked(q, d, n, w), i, m)
 
