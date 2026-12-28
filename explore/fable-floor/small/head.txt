@@ -1,11 +1,17 @@
-# Small prints: no box of 16 or 17 tiles holds a print with three running
-# smelters, so 18 is least (three_need_eighteen at the end of the file).
+# Small prints: the least area for three and four running smelters.
+#   three_need_eighteen     no print with three running smelters in 16 or 17 tiles
+#   four_need_twenty_two    none with four in 20 or 21 tiles
+#   four_not_twenty_three   and none in 23 (four smelters alone do not fit)
 #
-# The proof reduces the claim to corner coordinates in a box at the origin and
-# lets the kernel run loops over every placement of the smelters and the three
-# ports. This file is put together by explore/fable-floor/small/build.sh: the
-# lemmas up to `spot_port` are written by hand, the rest by the scripts there
-# (p3: three smelters alone, f3: three smelters and the ports).
+# Each proof reduces the claim to corner coordinates in a box at the origin
+# and lets the kernel run loops over every placement of the smelters and the
+# three ports. The kernel gives up on one long run, so the loops are run once
+# for each box and each corner of the first smelter (the defs named *_l_*)
+# and a table of case splits (*_tab) picks the run for a given print.
+#
+# This file is put together by explore/fable-floor/small/build.sh: the lemmas
+# up to `spot_port` are written by hand, the rest by the scripts there. Names:
+# p3, p4 are loops over smelters alone, f3, f4 over smelters and ports.
 #
 # The one fact about item flow is the argument `routed`: if the print has at
 # most three tiles that move items, then coal, sand and silicon pass between

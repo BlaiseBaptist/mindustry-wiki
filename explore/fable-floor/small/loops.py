@@ -24,7 +24,7 @@ class Nest:
         self.LITS = ', '.join(self.EXT[t] for t in self.T)
         self.VL = self.CO + ', ' + self.LITS
         self.n = len(self.T)
-        self.mirrors(); self.loops(); self.finite(); self.peels(); self.lits()
+        self.mirrors(); self.loops(); self.lits()
 
     def nov(self, i, j, lit=True):
         a, b = self.T[i], self.T[j]
@@ -107,22 +107,24 @@ class Nest:
         N = len(L)
         names = ['lo', 'hi'] + [l[0] for l in L]
         self.names = names
-        def nxt(i):
+        def nxt(i, nm):
             if i == N:
                 return 'False{}'
-            return '%s_lp_%d(%s, %s)' % (p, i + 1, L[i][1], ', '.join(names[:i + 2]))
-        def chain(i, start=0):
-            e = nxt(i)
+            return '%s_lp_%d(%s, %s)' % (p, i + 1, L[i][1], ', '.join(nm[:i + 2]))
+        def chain(i, start=0, nm=names):
+            e = nxt(i, nm)
             for _, g in reversed(L[i - 1][2][start:]):
                 e = 'imp(%s, %s)' % (g, e)
             return e
         self.chain = chain
         emit('# %s: the loops. lp_i(n, ...) says the rest holds for every value below n.\n' % p)
-        for i in range(N, 0, -1):
+        for i in range(N, 3, -1):
             prev, cur = names[:i + 1], names[:i + 2]
             pv = ''.join(q + ', ' for q in prev)
             pc = ''.join(', ' + q for q in prev)
             emit('def %s_body_%d(%s) -> Bool:\n  %s\n' % (p, i, plus(cur), chain(i)))
+            if i == 4:
+                break
             sig = ', '.join(['+n: Nat'] + ['+%s: Nat' % q for q in prev])
             emit('def %s_lp_%d(%s) -> Bool:\n  match n:\n    case 0n:\n      True{}\n    case 1n++m:\n      Bool.and(%s_body_%d(%sm), %s_lp_%d(m%s))\n'
                  % (p, i, sig, p, i, pv, p, i, pc))
@@ -151,75 +153,6 @@ class Nest:
         if self.ports:
             r += ['fd' + m for m in self.S]
         return r
-    AREA = 'P.Yes(Bool.and(Nat.is_le(lo, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), hi)))'
-
-    def finite(self):
-        p, T, L = self.pre, self.T, self.L
-        idx = dict((t, i) for i, t in enumerate(T))
-        RXT = '%s_rt_1(w, %s, %s)' % (p, ', '.join(self.XS), self.LITS)
-        RYT = '%s_rt_1(h, %s, %s)' % (p, ', '.join(self.YS), self.LITS)
-        self.RXT, self.RYT = RXT, RYT
-        MULL = 'P.and_r(Nat.is_le(lo, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), hi), mul)'
-        proofs = {'mul': 'mul'}
-        for t in T:
-            k = idx[t] + 1
-            proofs['rx' + t] = self.roof_proj(k, 'w', self.XS, 'rx')
-            proofs['ry' + t] = self.roof_proj(k, 'h', self.YS, 'ry')
-            proofs['eg' + t] = 'eg' + t
-            proofs['fd' + t] = 'fd' + t
-        for i in range(self.n):
-            for j in range(i + 1, self.n):
-                proofs['s%d_%d' % (i, j)] = self.sep_proj(i, j, 'sep')
-        f = T[0]
-        bound = {'w': 'lt_succ(w, hi, A.le_trans(w, Nat.mul(w, h), hi, A.le_mul_r(w, h, pos2(%sy, h, %s)), %s))' % (f, proofs['ry' + f], MULL),
-                 'h': 'lt_succ(h, hi, A.le_trans(h, Nat.mul(w, h), hi, A.le_mul_l(w, h, pos2(%sx, w, %s)), %s))' % (f, proofs['rx' + f], MULL)}
-        for t in T:
-            g = 'lt2' if t in self.S else 'lt1'
-            bound[t + 'x'] = '%s(%sx, w, %s)' % (g, t, proofs['rx' + t])
-            bound[t + 'y'] = '%s(%sy, h, %s)' % (g, t, proofs['ry' + t])
-        e = 'all'
-        for i in range(1, len(L) + 1):
-            v, b, gs = L[i - 1]
-            e = '%s_use_%d(%s, %s%s, %s,\n    %s)' % (p, i, b, ''.join(q + ', ' for q in self.names[:i + 1]), v, e, bound[v])
-            for k, (key, g) in enumerate(gs):
-                e = 'mp(%s, %s, %s,\n    %s)' % (g, self.chain(i, k + 1), e, proofs[key])
-        sig = ['+lo: Nat', '+hi: Nat', '+w: Nat', '+h: Nat', plus(self.COORDS), '+all: P.Yes(%s_lp_1(1n+hi, lo, hi))' % p,
-               '+rx: P.Yes(%s)' % RXT, '+ry: P.Yes(%s)' % RYT, '+sep: P.Yes(%s_st_0(%s))' % (p, self.VL)]
-        sig += self.facts_sig('0n', '0n') + ['+mul: ' + self.AREA]
-        emit('# %s: no placement in a box at the origin passes every test of the loops.' % p)
-        emit('def %s_finite(%s) -> Empty:\n  A.false_true(%s)\n' % (p, ',\n    '.join(sig), e))
-
-    def peels(self):
-        p, T = self.pre, self.T
-        XS, YS = self.XS, self.YS
-        ALL = '+all: P.Yes(%s_lp_1(1n+hi, lo, hi))' % p
-        SEP = '+sep: P.Yes(%s_st_0(%s))' % (p, self.VL)
-        MUL = '+mul: ' + self.AREA
-        def peel(lv, vs, fl, base, rec):
-            lines = ['  match %s %s:' % (lv, ' '.join(vs)), '    case 0n %s:' % ' '.join('_' for _ in vs), '      ' + base]
-            for k in range(1, self.n + 1):
-                pats = ['1n++l'] + ['1n++%s1' % v for v in vs[:k - 1]] + ['0n'] + ['_' for _ in vs[k:]]
-                xs = ['1n+%s1' % v for v in vs[:k - 1]] + ['0n'] + vs[k:]
-                lines += ['    case %s:' % ' '.join(pats), '      A.false_true(%s)' % self.floor_proj(k, '1n+l', xs, fl)]
-            lines += ['    case 1n++l %s:' % ' '.join('1n++%s1' % v for v in vs), '      ' + rec]
-            return '\n'.join(lines)
-        fty = '+fly: P.Yes(%s_ft_1(ly, %s))' % (p, ', '.join(YS))
-        rty = '+ry: P.Yes(%s_rt_1(Nat.add(ly, h), %s, %s))' % (p, ', '.join(YS), self.LITS)
-        ftx = '+flx: P.Yes(%s_ft_1(lx, %s))' % (p, ', '.join(XS))
-        rtx = '+rx: P.Yes(%s_rt_1(Nat.add(lx, w), %s, %s))' % (p, ', '.join(XS), self.LITS)
-        fa = ''.join(', ' + q for q in self.facts())
-        emit('# %s: the same in a box anywhere, by moving the box down and then left.' % p)
-        sig = ['+ly: Nat', plus(YS), '+lo: Nat', '+hi: Nat', '+w: Nat', '+h: Nat', plus(XS), ALL, fty, rty,
-               '+rx: P.Yes(%s)' % self.RXT, SEP] + self.facts_sig('0n', 'ly') + [MUL]
-        emit('def %s_peel_y(%s) -> Empty:' % (p, ',\n    '.join(sig)))
-        emit(peel('ly', YS, 'fly', '%s_finite(lo, hi, w, h, %s, all, rx, ry, sep%s, mul)' % (p, self.CO, fa),
-                  '%s_peel_y(l, %s, lo, hi, w, h, %s, all, fly, ry, rx, sep%s, mul)' % (p, ', '.join(v + '1' for v in YS), ', '.join(XS), fa)) + '\n')
-        sig = ['+lx: Nat', plus(XS), '+ly: Nat', plus(YS), '+lo: Nat', '+hi: Nat', '+w: Nat', '+h: Nat', ALL, ftx, rtx, fty, rty,
-               SEP] + self.facts_sig('lx', 'ly') + [MUL]
-        emit('def %s_peel_x(%s) -> Empty:' % (p, ',\n    '.join(sig)))
-        emit(peel('lx', XS, 'flx', '%s_peel_y(ly, %s, lo, hi, w, h, %s, all, fly, ry, rx, sep%s, mul)' % (p, ', '.join(YS), ', '.join(XS), fa),
-                  '%s_peel_x(l, %s, ly, %s, lo, hi, w, h, all, flx, rx, fly, ry, sep%s, mul)' % (p, ', '.join(v + '1' for v in XS), ', '.join(YS), fa)) + '\n')
-
     def lits(self):
         p, T = self.pre, self.T
         lst = '[%s]' % ', '.join(T)
@@ -243,6 +176,162 @@ class Nest:
         emit(rewrites('%s_st_0(%s' % (p, posxy)))
         emit('  clear\n')
 
+class Range:
+    """One nest with the area fixed to lo..hi: the table of its first four
+    loop levels (box, corner of the first smelter), the statement at the
+    origin and the two defs that move the box."""
+    def __init__(self, nest, lo, hi):
+        self.nest, self.lo, self.hi = nest, lo, hi
+        self.q = '%s_%d' % (nest.pre, hi)
+        self.G = '%s_body_4(%dn, %dn, w, h, ax, ay)' % (nest.pre, lo, hi)
+        self.A1 = 'Nat.is_le(%dn, Nat.mul(w, h))' % lo
+        self.A2 = 'Nat.is_le(Nat.mul(w, h), %dn)' % hi
+        self.AREA = 'P.Yes(Bool.and(%s, %s))' % (self.A1, self.A2)
+        self.table(); self.finite(); self.peels()
+
+    def dispatch(self, x, n, lt, k, ind):
+        G = self.G
+        e = 'Empty.absurd(P.Yes(%s), A.not_lt_zero(%s, lt))' % (G, x)
+        for m in range(n):
+            e = 'branch(%s, %s, %dn, pick(%s, %dn, %s),\n%s  e => %s,\n%s  lt => %s)' % (
+                G, x, m, x, m, lt if m == n - 1 else 'lt', ind, k(m), ind, e)
+        return e
+
+    def table(self):
+        q, G, lo, hi = self.q, self.G, self.lo, self.hi
+        absurd = lambda e: 'Empty.absurd(P.Yes(%s), A.false_true(%s))' % (G, e)
+        SIG = '+w: Nat, +h: Nat, +ax: Nat, +ay: Nat'
+        RXA = '+rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w))'
+        RYA = '+rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h))'
+        emit('# %s: the first four loop levels as a table. Each line with {==} is one run of the\n# remaining loops in the kernel, for one box and one corner of the first smelter.' % q)
+        leaves, xs, bs, ws = [], [], [], []
+        def kw(W):
+            if W < 2:
+                return absurd('(%e : P.Yes(Nat.is_le(2n, _))\n       two_le(ax, w, rxa))')
+            ws.append(W)
+            return '%s_w_%d(w, h, ax, ay, mul, rxa, rya, e)' % (q, W)
+        tab = 'def %s_tab(%s, +mul: %s,\n    %s, %s) ->\n    P.Yes(%s):\n  %s\n' % (
+            q, SIG, self.AREA, RXA, RYA, G,
+            self.dispatch('w', hi + 1, 'lt_succ(w, %dn, A.le_trans(w, Nat.mul(w, h), %dn, A.le_mul_r(w, h, pos2(ay, h, rya)),\n      P.and_r(%s, %s, mul)))' % (hi, hi, self.A1, self.A2), kw, '  '))
+        wdefs = []
+        for W in ws:
+            B = hi // W
+            def kh(H, W=W):
+                if W * H < lo:
+                    return absurd('(%%e : P.Yes(Nat.is_le(%dn, Nat.mul(%dn, _)))\n       %%ew : P.Yes(Nat.is_le(%dn, Nat.mul(_, h)))\n       P.and_l(%s, %s, mul))' % (lo, W, lo, self.A1, self.A2))
+                if H < 2:
+                    return absurd('(%e : P.Yes(Nat.is_le(2n, _))\n       two_le(ay, h, rya))')
+                bs.append((W, H))
+                return '%s_b_%d_%d(w, h, ax, ay, rxa, rya, ew, e)' % (q, W, H)
+            wdefs.append('def %s_w_%d(%s, +mul: %s,\n    %s, %s, +ew: {w == %dn : Nat}) ->\n    P.Yes(%s):\n  %s\n' % (
+                q, W, SIG, self.AREA, RXA, RYA, W, G,
+                self.dispatch('h', B + 1, 'div_bound(%dn, h, %dn, %dn,\n      (%%ew : P.Yes(Nat.is_le(Nat.mul(_, h), %dn))\n       P.and_r(%s, %s, mul)), {==})' % (W, hi, B, hi, self.A1, self.A2), kh, '  ')))
+        bdefs = []
+        for W, H in bs:
+            def ka(X, W=W, H=H):
+                if X + 2 > W:
+                    return absurd('(%%e : P.Yes(Nat.is_le(Nat.add(_, 2n), %dn))\n       %%ew : P.Yes(Nat.is_le(Nat.add(ax, 2n), _))\n       rxa)' % W)
+                xs.append((W, H, X))
+                return '%s_x_%d_%d_%d(w, h, ax, ay, rya, ew, eh, e)' % (q, W, H, X)
+            bdefs.append('def %s_b_%d_%d(%s, %s, %s,\n    +ew: {w == %dn : Nat}, +eh: {h == %dn : Nat}) ->\n    P.Yes(%s):\n  %s\n' % (
+                q, W, H, SIG, RXA, RYA, W, H, G,
+                self.dispatch('ax', W, '(%ew : P.Yes(Nat.is_lt(ax, _))\n      lt2(ax, w, rxa))', ka, '  ')))
+        xdefs = []
+        for W, H, X in xs:
+            def ky(Y, W=W, H=H, X=X):
+                leaves.append((W, H, X, Y))
+                return '%s_l_%d_%d_%d_%d(w, h, ax, ay, ew, eh, ea, e)' % (q, W, H, X, Y)
+            xdefs.append('def %s_x_%d_%d_%d(%s, %s,\n    +ew: {w == %dn : Nat}, +eh: {h == %dn : Nat}, +ea: {ax == %dn : Nat}) ->\n    P.Yes(%s):\n  %s\n' % (
+                q, W, H, X, SIG, RYA, W, H, X, G,
+                self.dispatch('ay', H, '(%eh : P.Yes(Nat.is_lt(ay, _))\n      lt2(ay, h, rya))', ky, '  ')))
+        B4 = '%s_body_4(%dn, %dn' % (self.nest.pre, lo, hi)
+        for W, H, X, Y in leaves:
+            emit('def %s_l_%d_%d_%d_%d(%s, ew: {w == %dn : Nat}, eh: {h == %dn : Nat},\n    ea: {ax == %dn : Nat}, ey: {ay == %dn : Nat}) -> P.Yes(%s):\n'
+                 '  %%Equal.sym(Nat, w, %dn, ew) : P.Yes(%s, _, h, ax, ay))\n  %%Equal.sym(Nat, h, %dn, eh) : P.Yes(%s, %dn, _, ax, ay))\n'
+                 '  %%Equal.sym(Nat, ax, %dn, ea) : P.Yes(%s, %dn, %dn, _, ay))\n  %%Equal.sym(Nat, ay, %dn, ey) : P.Yes(%s, %dn, %dn, %dn, _))\n  {==}\n'
+                 % (q, W, H, X, Y, SIG, W, H, X, Y, G, W, B4, H, B4, W, X, B4, W, H, Y, B4, W, H, X))
+        for d in xdefs + bdefs + wdefs + [tab]:
+            emit(d)
+
+    def facts_sig(self, lx, ly):
+        n = self.nest
+        r = []
+        if n.edge:
+            r += ['+eg%s: P.Yes(edge4(%s, w, %s, h, %sx, %sy))' % (t, lx, ly, t, t) for t in PORTS]
+        if n.ports:
+            r += ['+fd%s: P.Yes(%s)' % (m, n.feds(m)) for m in n.S]
+        return r
+    def facts(self):
+        n = self.nest
+        return (['eg' + t for t in PORTS] if n.edge else []) + (['fd' + m for m in n.S] if n.ports else [])
+
+    def finite(self):
+        n, q = self.nest, self.q
+        p, T, L = n.pre, n.T, n.L
+        idx = dict((t, i) for i, t in enumerate(T))
+        RXT = '%s_rt_1(w, %s, %s)' % (p, ', '.join(n.XS), n.LITS)
+        RYT = '%s_rt_1(h, %s, %s)' % (p, ', '.join(n.YS), n.LITS)
+        self.RXT, self.RYT = RXT, RYT
+        proofs = {}
+        for t in T:
+            k = idx[t] + 1
+            proofs['rx' + t] = n.roof_proj(k, 'w', n.XS, 'rx')
+            proofs['ry' + t] = n.roof_proj(k, 'h', n.YS, 'ry')
+            proofs['eg' + t] = 'eg' + t
+            proofs['fd' + t] = 'fd' + t
+        for i in range(n.n):
+            for j in range(i + 1, n.n):
+                proofs['s%d_%d' % (i, j)] = n.sep_proj(i, j, 'sep')
+        bound = {}
+        for t in T:
+            g = 'lt2' if t in n.S else 'lt1'
+            bound[t + 'x'] = '%s(%sx, w, %s)' % (g, t, proofs['rx' + t])
+            bound[t + 'y'] = '%s(%sy, h, %s)' % (g, t, proofs['ry' + t])
+        nm = ['%dn' % self.lo, '%dn' % self.hi] + n.names[2:]
+        f = T[0]
+        assert L[2][0] == f + 'x' and L[3][0] == f + 'y'
+        e = '%s_tab(w, h, %sx, %sy, mul,\n    %s,\n    %s)' % (q, f, f, proofs['rx' + f], proofs['ry' + f])
+        for i in range(4, len(L) + 1):
+            v, b, gs = L[i - 1]
+            if i > 4:
+                e = '%s_use_%d(%s, %s%s, %s,\n    %s)' % (p, i, b, ''.join(x + ', ' for x in nm[:i + 1]), v, e, bound[v])
+            for k, (key, g) in enumerate(gs):
+                e = 'mp(%s, %s, %s,\n    %s)' % (g, n.chain(i, k + 1, nm), e, proofs[key])
+        sig = ['+w: Nat', '+h: Nat', plus(n.COORDS), '+rx: P.Yes(%s)' % RXT, '+ry: P.Yes(%s)' % RYT,
+               '+sep: P.Yes(%s_st_0(%s))' % (p, n.VL)] + self.facts_sig('0n', '0n') + ['+mul: ' + self.AREA]
+        emit('# %s: no placement in a box at the origin passes every test of the loops.' % q)
+        emit('def %s_finite(%s) -> Empty:\n  A.false_true(%s)\n' % (q, ',\n    '.join(sig), e))
+
+    def peels(self):
+        n, q = self.nest, self.q
+        p, T, XS, YS = n.pre, n.T, n.XS, n.YS
+        SEP = '+sep: P.Yes(%s_st_0(%s))' % (p, n.VL)
+        MUL = '+mul: ' + self.AREA
+        def peel(lv, vs, fl, base, rec):
+            lines = ['  match %s %s:' % (lv, ' '.join(vs)), '    case 0n %s:' % ' '.join('_' for _ in vs), '      ' + base]
+            for k in range(1, n.n + 1):
+                pats = ['1n++l'] + ['1n++%s1' % v for v in vs[:k - 1]] + ['0n'] + ['_' for _ in vs[k:]]
+                xs = ['1n+%s1' % v for v in vs[:k - 1]] + ['0n'] + vs[k:]
+                lines += ['    case %s:' % ' '.join(pats), '      A.false_true(%s)' % n.floor_proj(k, '1n+l', xs, fl)]
+            lines += ['    case 1n++l %s:' % ' '.join('1n++%s1' % v for v in vs), '      ' + rec]
+            return '\n'.join(lines)
+        fty = '+fly: P.Yes(%s_ft_1(ly, %s))' % (p, ', '.join(YS))
+        rty = '+ry: P.Yes(%s_rt_1(Nat.add(ly, h), %s, %s))' % (p, ', '.join(YS), n.LITS)
+        ftx = '+flx: P.Yes(%s_ft_1(lx, %s))' % (p, ', '.join(XS))
+        rtx = '+rx: P.Yes(%s_rt_1(Nat.add(lx, w), %s, %s))' % (p, ', '.join(XS), n.LITS)
+        fa = ''.join(', ' + x for x in self.facts())
+        emit('# %s: the same in a box anywhere, by moving the box down and then left.' % q)
+        sig = ['+ly: Nat', plus(YS), '+w: Nat', '+h: Nat', plus(XS), fty, rty,
+               '+rx: P.Yes(%s)' % self.RXT, SEP] + self.facts_sig('0n', 'ly') + [MUL]
+        emit('def %s_peel_y(%s) -> Empty:' % (q, ',\n    '.join(sig)))
+        emit(peel('ly', YS, 'fly', '%s_finite(w, h, %s, rx, ry, sep%s, mul)' % (q, n.CO, fa),
+                  '%s_peel_y(l, %s, w, h, %s, fly, ry, rx, sep%s, mul)' % (q, ', '.join(v + '1' for v in YS), ', '.join(XS), fa)) + '\n')
+        sig = ['+lx: Nat', plus(XS), '+ly: Nat', plus(YS), '+w: Nat', '+h: Nat', ftx, rtx, fty, rty,
+               SEP] + self.facts_sig('lx', 'ly') + [MUL]
+        emit('def %s_peel_x(%s) -> Empty:' % (q, ',\n    '.join(sig)))
+        emit(peel('lx', XS, 'flx', '%s_peel_y(ly, %s, w, h, %s, fly, ry, rx, sep%s, mul)' % (q, ', '.join(YS), ', '.join(XS), fa),
+                  '%s_peel_x(l, %s, ly, %s, w, h, flx, rx, fly, ry, sep%s, mul)' % (q, ', '.join(v + '1' for v in XS), ', '.join(YS), fa)) + '\n')
+
 def conj(bs):
     return bs[0] if len(bs) == 1 else 'Bool.and(%s, %s)' % (bs[0], conj(bs[1:]))
 def proj(bs, i, e):
@@ -252,16 +341,17 @@ def proj(bs, i, e):
 def conj_i(bs, es):
     return es[0] if len(bs) == 1 else 'P.and_i(%s, %s, %s,\n      %s)' % (bs[0], conj(bs[1:]), es[0], conj_i(bs[1:], es[1:]))
 
-def peel_call(nest, lo, hi, top, ins, kinds, clear, facts):
+def peel_call(rg, ins, kinds, clear, facts):
     """The call that hands the tiles of the print to the loops. ins: proof of
     insides(list, ps); kinds: tile -> proof of its kind."""
+    nest = rg.nest
     T = nest.T
     lst = '[%s]' % ', '.join(T)
     ks = ', '.join(kinds[t] for t in T)
     tl = ', '.join(T)
-    return ('%s_peel_x(%s, %s, %s, %s, %sn, %sn, %s, %s, %s(),\n    floors_x(%s, ps, %s),\n    %s_roof(ps, P.X{}, %s, %s, roofs_x(%s, ps, %s)),\n'
+    return ('%s_peel_x(%s, %s, %s, %s, %s, %s,\n    floors_x(%s, ps, %s),\n    %s_roof(ps, P.X{}, %s, %s, roofs_x(%s, ps, %s)),\n'
             '    floors_y(%s, ps, %s),\n    %s_roof(ps, P.Y{}, %s, %s, roofs_y(%s, ps, %s)),\n    %s_sep(%s, %s, %s)%s,\n    rng)'
-            % (nest.pre, LOWX, ', '.join(PX(t) for t in T), LOWY, ', '.join(PY(t) for t in T), lo, hi, SPX, SPY, top,
+            % (rg.q, LOWX, ', '.join(PX(t) for t in T), LOWY, ', '.join(PY(t) for t in T), SPX, SPY,
                lst, ins, nest.pre, tl, ks, lst, ins, lst, ins, nest.pre, tl, ks, lst, ins, nest.pre, tl, ks, clear,
                ''.join(',\n    ' + f for f in facts)))
 
@@ -280,13 +370,13 @@ def theorems(k, flow, pack, extra):
     RNG = lambda lo, hi: 'P.Yes(Bool.and(Nat.is_le(%dn, F.area(ps)), Nat.is_le(F.area(ps), %dn)))' % (lo, hi)
     # packing
     for lo in [M + 1] + extra:
-        emit('def %s_top_%d() -> P.Yes(%s_lp_1(%dn, %dn, %dn)):\n  {==}\n' % (pack.pre, lo, pack.pre, lo + 1, lo, lo))
+        rg = Range(pack, lo, lo)
         ins = conj_i(['inside(ps, %s)' % t for t in S] + ['True{}'],
                      ['P.and_r(F.is_smelter(%s), inside(ps, %s), r%s)' % (t, t, t) for t in S] + ['{==}'])
         kinds = dict((t, 'P.and_l(F.is_smelter(%s), inside(ps, %s), r%s)' % (t, t, t)) for t in S)
         emit('def %s_in_%d(+ps: +List<Game.Tile>, %s, %s,\n    distinct: P.Yes(P.separate(%s)), +rng: %s) -> Empty:\n  %s\n'
              % (pack.pre, lo, tiles, rsig, runs, RNG(lo, lo),
-                peel_call(pack, lo, lo, '%s_top_%d' % (pack.pre, lo), ins, kinds, 'distinct', [])))
+                peel_call(rg, ins, kinds, 'distinct', [])))
         emit('# %d smelters that stand in a print do not fit into a box of %d tiles.' % (k, lo))
         emit('def %s_no_%d(+ps: +List<Game.Tile>, %s,\n    distinct: P.Yes(P.separate(%s)),\n    +placed: P.Yes(F.enough(%s, F.Here{}, ps, 1n, ps)), +rng: %s) -> Empty:\n  %s_in_%d(ps, %s, %s, distinct, rng)\n'
              % (pack.pre, lo, tiles, runs, runs, RNG(lo, lo), pack.pre, lo, ', '.join(S), runs_in))
@@ -316,7 +406,7 @@ def theorems(k, flow, pack, extra):
     BEL = ['F.is_belt(c)', 'F.is_belt(s)', 'F.is_belt(o)']
     kb = dict((t, proj(BEL, i, 'belts')) for i, t in enumerate(PORTS))
     ported_bs = ['Nat.is_le(1n, F.across(ps, F.Port{}, ps, %s))' % t for t in PORTS] + ['True{}']
-    emit('def %s_top() -> P.Yes(%s_lp_1(%dn, %dn, %dn)):\n  {==}\n' % (flow.pre, flow.pre, M + 1, M, M))
+    frg = Range(flow, M, M)
     # stage 3: everything in hand
     ins = conj_i(['inside(ps, %s)' % t for t in flow.T] + ['True{}'],
                  ['P.and_r(F.is_smelter(%s), inside(ps, %s), r%s)' % (t, t, t) for t in S] + ['n' + t for t in PORTS] + ['{==}'])
@@ -330,7 +420,7 @@ def theorems(k, flow, pack, extra):
     facts += ['feds_of(rs, ps, c, s, o, %s, %s, %s, apart_ports, ported, few3, %s,\n      %s)' % (kb['c'], kb['s'], kb['o'], t, proj(srv, i, 'routed'))
               for i, t in enumerate(S)]
     emit('def %s_in(%s,\n    +few3: P.Yes(Nat.is_le(F.sum(ps, F.Belts{}, ps), 3n)),\n    %s, +nc: P.Yes(inside(ps, c)), +ns: P.Yes(inside(ps, s)), +no: P.Yes(inside(ps, o)),\n    +rng: %s) -> Empty:\n  %s\n'
-         % (flow.pre, HEAD, rsig, RNG(M, M), peel_call(flow, M, M, flow.pre + '_top', ins, kinds, 'clear', facts)))
+         % (flow.pre, HEAD, rsig, RNG(M, M), peel_call(frg, ins, kinds, 'clear', facts)))
     # stage 2: the box facts
     emit('def %s_few(%s,\n    +few3: P.Yes(Nat.is_le(F.sum(ps, F.Belts{}, ps), 3n)), +rng: %s) -> Empty:\n  %s_in(%s, few3,\n    %s,\n    %s,\n    rng)\n'
          % (flow.pre, HEAD, RNG(M, M), flow.pre, ARGS, runs_in,

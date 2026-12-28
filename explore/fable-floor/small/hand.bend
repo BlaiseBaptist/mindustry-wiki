@@ -211,6 +211,33 @@ def fork(-x: Nat, -m: Nat, -q: Bool, -p: Bool, d: {x == m : Nat} | P.Yes(Nat.is_
     case Inr{y}:
       rec(y)
 
+def branch(-g: Bool, -x: Nat, -m: Nat, d: {x == m : Nat} | P.Yes(Nat.is_lt(x, m)),
+    here: {x == m : Nat} -> P.Yes(g), rec: P.Yes(Nat.is_lt(x, m)) -> P.Yes(g)) -> P.Yes(g):
+  match d:
+    case Inl{e}:
+      here(e)
+    case Inr{y}:
+      rec(y)
+
+def two_le(+x: Nat, +w: Nat, e: P.Yes(Nat.is_le(Nat.add(x, 2n), w))) -> P.Yes(Nat.is_le(2n, w)):
+  A.le_trans(2n, Nat.add(x, 2n), w, A.le_add_l(x, 2n), e)
+
+def div_pick(+w: Nat, +h: Nat, +hi: Nat, +b: Nat, e: P.Yes(Nat.is_le(Nat.mul(w, h), hi)),
+    g: P.Yes(Nat.is_lt(hi, Nat.mul(w, 1n+b))),
+    d: {Nat.is_lt(h, 1n+b) == True{} : Bool} | {Nat.is_le(1n+b, h) == True{} : Bool}) ->
+    P.Yes(Nat.is_lt(h, 1n+b)):
+  match d:
+    case Inl{y}:
+      y
+    case Inr{ge}:
+      Empty.absurd(P.Yes(Nat.is_lt(h, 1n+b)), A.lt_not_le(hi, Nat.mul(w, 1n+b), g,
+        A.le_trans(Nat.mul(w, 1n+b), Nat.mul(w, h), hi, A.mul_le_mul_l(w, 1n+b, h, ge), e)))
+
+# w h is at most hi and w (1 + b) is more, so h is at most b.
+def div_bound(+w: Nat, +h: Nat, +hi: Nat, +b: Nat, e: P.Yes(Nat.is_le(Nat.mul(w, h), hi)),
+    g: P.Yes(Nat.is_lt(hi, Nat.mul(w, 1n+b)))) -> P.Yes(Nat.is_lt(h, 1n+b)):
+  div_pick(w, h, hi, b, e, g, A.lt_or_ge(h, 1n+b))
+
 # x is n, so it is n or more and n or less.
 def range_eq(+x: Nat, +n: Nat, +e: P.Yes(Nat.is_eq(x, n))) ->
     P.Yes(Bool.and(Nat.is_le(n, x), Nat.is_le(x, n))):
