@@ -1,5 +1,6 @@
 import Base
 import ../../model/Game.bend as Game
+import ../../Objective.bend as O
 import ../../model/Arith.bend as A
 import ../../model/Finite.bend as F
 import ../../model/Machine.bend as M
@@ -113,3 +114,23 @@ def endless_rates(k):
   M.joined(a && True{}, b && True{},
     M.joined(a, True{}, A.zero_le(Nat.add(k, Nat.mul(10n, 1n+k))), {==}),
     M.joined(b, True{}, A.zero_le(Nat.add(Nat.mul(k, 1n), Nat.mul(2n, 1n+Nat.mul(k, 1n)))), {==}))
+
+# ---- The finite table of rates ----
+
+# For one copy: its use of coal and sand, its share of both, and 30. A new
+# rate is the use itself, or the supply (30 at most) where more than 11 came.
+def table_one() -> {E.rate_table(two(), 1n) == [per_second(3n), per_second(6n), per_second(3n), per_second(6n), per_second(30n)] : +List<R.Rate>}:
+  {==}
+
+def slow_inlet() -> {E.new_rate(R.is_le(per_second(12n), per_second(9n)), per_second(6n), per_second(40n)) == per_second(6n) : R.Rate}:
+  {==}
+
+def fast_inlet() -> {E.new_rate(B.fast(per_second(12n)), per_second(6n), per_second(40n)) == per_second(30n) : R.Rate}:
+  {==}
+
+# Whatever its rates, k2_4x3 loses to the best of the class with the table.
+def k2_loses(+d: B.Design, +n: Nat,
+  all: E.Unbeaten(q => x => k => L.works(q, x, k), two(), E.Class{0n, 12n, 0n, 1n, E.rate_table(two(), 12n)}, d, n),
+  +room: M.Yes(Nat.is_le(O.span(E.area(d), n), 12n)), one: L.works(two(), k2_4x3(), 1n), two_: L.works(two(), k2_4x3(), 1n)) ->
+    E.no_worse(d, n, k2_4x3(), 1n):
+  E.any_rates(two(), 0n, 12n, 0n, 1n, d, n, all, room, {==}, {==}, k2_4x3(), 1n, {==}, {==}, one, two_)
