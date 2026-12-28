@@ -390,7 +390,7 @@ impl Plan {
                     c.hop = dx.abs() + dy.abs();
                 }
                 if let Some(i) = p.inlets.iter().find(|i| (i.x, i.y) == (t.x, t.y)) {
-                    if i.item == SAND { if sand < 2 { c.inlet = 1 + 2 * sand; sand += 1; } } else if coals > 0 { c.inlet = 2; coals -= 1; }
+                    if i.item == SAND { if p.inlets.iter().filter(|j| j.item == SAND).count() == 2 { c.inlet = if i.rate >= 30.0 && !(sand & 1 != 0) { sand |= 1; 1 } else { 3 }; } else if sand < 2 { c.inlet = 1 + 2 * sand; sand += 1; } } else if coals > 0 { c.inlet = 2; coals -= 1; }
                 }
                 if !t.block.is_belt() { p.outlets.iter().filter(|o| (o.x, o.y) == (t.x, t.y)).for_each(|o| c.out |= 1 << r(o.side)); }
                 let i = plan.at(x, y);
@@ -521,16 +521,30 @@ fn judge_by(p: &Plan, ticks: u64, limit: f64, salt: u64, miss: &mut Vec<f64>) ->
     for &s in &SUPPLIES[2..] { all.extend(orders(&print, s, Via::Direct)); }
     let mut rng = Rng(0x9E3779B97F4A7C15 ^ (salt << 17));
     (0..9).for_each(|_| { rng.next(); });
-    let (mut bad, runs) = (0, 96);
+    let (mut bad, runs) = (0.0, 40);
     for n in 0..runs {
         let mut w = if n % 2 == 0 { all[n / 2 % all.len()].sample(salt * 1000 + n as u64) } else {
-            let Some(o) = orders(&print, some_supply(&mut rng), Via::Direct) else { bad += 1; continue };
+            let Some(o) = orders(&print, some_supply(&mut rng), Via::Direct) else { bad += 1.0; continue };
             o.sample(salt * 1000 + n as u64)
         };
-        if !steady(&mut w, 18_000, 24_000) { bad += 1; }
-        if 0.5 * bad as f64 / runs as f64 > limit { break; }
+        bad += pausing(&mut w, 14_000, 6_000);
+        if 0.5 * bad / runs as f64 > limit { break; }
     }
-    0.5 * bad as f64 / runs as f64
+    0.5 * bad / runs as f64
+}
+/// 0 for a run without pauses, else 0.2 to 1, more the more is missing.
+fn pausing(w: &mut World, settle: u64, ticks: u64) -> f64 {
+    // what is far from full speed needs no long look
+    for _ in 0..settle / 2 { w.tick(); }
+    let a: u64 = w.idle().iter().sum();
+    for _ in 0..1000 { w.tick(); }
+    if w.idle().iter().sum::<u64>() - a > 1000 { return 1.0; }
+    for _ in 0..settle / 2 - 1000 { w.tick(); }
+    let a: u64 = w.idle().iter().sum();
+    for _ in 0..ticks { w.tick(); }
+    let lost = (w.idle().iter().sum::<u64>() - a) as f64 / ticks as f64;
+    if w.delivered(SAND) + w.delivered(COAL) > 0 || !w.powered().iter().all(|&x| x) { return 1.0; }
+    if lost == 0.0 { 0.0 } else { 0.2 + 0.8 * lost.min(1.0).sqrt() }
 }
 fn steady(w: &mut World, settle: u64, ticks: u64) -> bool {
     for _ in 0..settle { w.tick(); }
@@ -701,14 +715,14 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: f64, threads:
     let stop = Instant::now() + Duration::from_secs(seconds);
     std::fs::create_dir_all("pool").unwrap();
     std::fs::create_dir_all("out").unwrap();
-    let file = format!("pool/k{k}-{w}x{h}.txt");
+    let file = format!("pool/k{k}-{w}x{h}.pool");
     // (cost, times taken without gain, plan)
     let mut start: Vec<(f64, u32, Plan)> = vec![];
-    for t in std::fs::read_to_string(&file).unwrap_or_default().split("====\n").filter(|t| t.contains("cost")) {
-        let (head, body) = t.split_once('\n').unwrap();
-        let p = read(body);
-        if p.ovens.len() == k && (p.w, p.h) == (w, h) { start.push((head[5..].trim().parse().unwrap(), 0, p)); }
+    for t in std::fs::read_to_string(&file).unwrap_or_default().split("====\n").filter(|t| t.starts_with("cost")) {
+        let p = Plan::join(&[load_text(t.split_once('\n').unwrap().1)]);
+        if p.ovens.len() == k && (p.w, p.h) == (w, h) { start.push((judge(&p, 1600, 99.0, 1), 0, p)); }
     }
+    start.sort_by(|a, b| a.0.total_cmp(&b.0));
     let pool = Mutex::new(start);
     let evals = std::sync::atomic::AtomicU64::new(0);
     let finds = std::sync::atomic::AtomicU64::new(0);
@@ -732,7 +746,7 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: f64, threads:
                     };
                     let from = old.as_ref().map(|o| o.0);
                     let (mut p, hot) = match old {
-                        Some((_, p)) => (p, [0.06, 0.15, 0.3][rng.below(3)]),
+                        Some((_, p)) => { let h = if from.unwrap() < 0.5 { [0.015, 0.04, 0.1][rng.below(3)] } else { [0.06, 0.15, 0.3][rng.below(3)] }; (p, h) },
                         None => {
                             let made = if fits.is_empty() || rng.below(6) == 0 { None } else { (0..60).find_map(|_| {
                                 let (a, b) = fits[rng.below(fits.len())];
@@ -746,7 +760,7 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: f64, threads:
                     let steps = (4000.0 * k as f64 * slow) as u64;
                     for n in 0..steps {
                         if n % 16 == 0 && Instant::now() > stop { break; }
-                        let heat = hot * (0.01f64 / hot).powf(n as f64 / steps as f64);
+                        let heat = hot * (0.004f64 / hot).powf(n as f64 / steps as f64);
                         let mut q = p.clone();
                         if !q.change(&mut rng) { continue; }
                         if rng.below(4) == 0 && !q.change(&mut rng) { continue; }
@@ -786,7 +800,7 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: f64, threads:
                         l.sort_by(|a, b| a.0.total_cmp(&b.0));
                         l.truncate(24);
                     }
-                    let text: String = l.iter().filter_map(|q| Some(format!("cost {}\n{}====\n", q.0, draw(&q.2.print()?)))).collect();
+                    let text: String = l.iter().filter_map(|q| Some(format!("cost {}\n{}====\n", q.0, q.2.print()?.json()))).collect();
                     std::fs::write(file, text).unwrap();
                 }
             });
@@ -985,7 +999,10 @@ fn main() {
 
 /// Reads a design and moves its corner to 0,0; what stands outside is dropped.
 fn load(f: &str) -> Print {
-    let mut p = Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap();
+    load_text(&std::fs::read_to_string(f).unwrap())
+}
+fn load_text(text: &str) -> Print {
+    let mut p = Print::parse(text).unwrap();
     let (x, y) = (p.tiles.iter().map(|t| t.x).min().unwrap(), p.tiles.iter().map(|t| t.y).min().unwrap());
     for t in &mut p.tiles {
         (t.x, t.y) = (t.x - x, t.y - y);

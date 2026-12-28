@@ -1,6 +1,7 @@
 INTERIM - search-mid16 (k = 16 to 20), branch claude/bend-search-mid16, folder explore/search-mid16
 
-No print accepted yet. The search is running (annealing with sim2 as judge, code grown from explore/search-mid11).
+No print accepted yet. Closest: 17 smelters in 11x9 = 99 and 16 in 12x8 = 96 run nearly or fully at a few orders but still
+pause or leak in many; 10x9 and 10x10 stop at 15 of 16. The search is running (annealing with sim2 as judge, code grown from explore/search-mid11).
 
 ## What spreads one full coal inlet (measured in sim2, results/capacities.txt; 24 random orders each)
 | Path | items/s |
