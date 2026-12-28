@@ -84,7 +84,7 @@ fn canon(w: i32, h: i32, s: &[(i32, i32)], d: &[(i32, i32)]) -> Vec<u8> {
     }).min().unwrap()
 }
 
-fn geo_of(w: i32, h: i32, s: &[(i32, i32)], dist: &[(i32, i32)]) -> Geo {
+pub fn geo_of(w: i32, h: i32, s: &[(i32, i32)], dist: &[(i32, i32)]) -> Geo {
     let covered = |x: i32, y: i32| s.iter().any(|&(a, b)| a <= x && x < a + 2 && b <= y && y < b + 2);
     let movers: Vec<(i32, i32)> = (0..w * h).map(|c| (c % w, c / w)).filter(|&(x, y)| !covered(x, y)).collect();
     let mut cell = vec![Cell::Inert; (w * h) as usize];

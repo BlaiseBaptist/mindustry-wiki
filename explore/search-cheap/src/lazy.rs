@@ -263,7 +263,10 @@ pub fn search(a: &[String]) {
     let mut out = a.get(4).map(|f| std::fs::OpenOptions::new().create(true).append(true).open(f).unwrap());
     let start = std::time::Instant::now();
     let fixed = 55 * k as i32 + 8;
-    let gs = geos(w, h, k, ((n(3) - fixed).max(0) / 8) as usize);
+    // NEAR=design.json, FREE=n: only prints that differ from that one in at most n tiles.
+    let near = std::env::var("NEAR").ok().map(|f| read(&Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap()).unwrap());
+    let free = number("FREE", 3) as u32;
+    let gs = if let Some(n) = &near { vec![n.0.clone()] } else { geos(w, h, k, ((n(3) - fixed).max(0) / 8) as usize) };
     let need = number("NEED", k as u64) as usize;
     let env = Env { gs: &gs, high: &high, rate: [1.5 * need as f64, 3.0 * need as f64], plain: on("PLAIN"), leaks: !on("NOLEAKS"), fixed, order: number("ORDER", 0), prop: !on("NOPROP"), strict: !on("LOOSE"), plainout: on("PLAINOUT"), need, stages: number("STAGES", 5) as usize };
     let mut jobs = vec![];
@@ -276,23 +279,39 @@ pub fn search(a: &[String]) {
         for &c in &sides { for &s in &sides { if c != s {
             for &dark in &darks {
             let p = Part { geo, ports: [c, s], bridged: false, dark, t: t.clone(), dom: dom.clone(), refuses: vec![0; g.movers.len()], had: vec![0; g.movers.len()], yes: 0, no: 0, fast: None, stage: 0, setting: 0 };
+            if let Some((_, known, ports)) = &near {
+                let n = p.t.len();
+                for m in (0u32..1 << n).filter(|m| m.count_ones() == free.min(n as u32)) {
+                    // a port may move only from and to an open tile
+                    if (0..2).any(|i| p.ports[i] != ports[i] && (m >> p.ports[i].0 & 1 == 0 || m >> ports[i].0 & 1 == 0)) { continue; }
+                    let mut q = p.clone();
+                    for j in 0..n { if m >> j & 1 == 0 { q.t[j] = known[j]; q.dom[j].clear(); } }
+                    if env.alive(&q) { jobs.push(q); }
+                }
+                continue;
+            }
             if env.alive(&p) { jobs.push(p); }
             }
         } } }
     }
     let total = jobs.len();
-    let mut r = 88172645463325252u64;
+    // RANDOM=seed: the order of the parts (a dive for a good print within SECONDS).
+    let dive = number("RANDOM", 0);
+    let mut r = 88172645463325252u64 ^ dive.wrapping_mul(0x9E3779B97F4A7C15);
     for i in (1..jobs.len()).rev() { r ^= r << 13; r ^= r >> 7; r ^= r << 17; jobs.swap(i, (r % (i as u64 + 1)) as usize); }
     let pool = Mutex::new((jobs, Vec::<Part>::new()));
     let (idle, begun, cut) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicBool::new(false));
     let (runs, parts) = (AtomicU64::new(0), AtomicU64::new(0));
     let why = Mutex::new(BTreeMap::<String, u64>::new());
     let found = Mutex::new((BTreeMap::<i32, [u64; 2]>::new(), &mut out));
-    std::thread::scope(|sc| { for _ in 0..threads { sc.spawn(|| {
+    std::thread::scope(|sc| { for me in 0..threads as u64 { let mut r = r.wrapping_add(me * 7919) | 1; let (env, gs, pool, idle, begun, cut, runs, parts, why, found, high, start) = (&env, &gs, &pool, &idle, &begun, &cut, &runs, &parts, &why, &found, &high, &start); sc.spawn(move || {
         let mut stack: Vec<Part> = vec![];
         let mut fails = BTreeMap::<String, u64>::new();
         let mut waits = false;
+        let mut told = 0;
         loop {
+            // Every half minute: where the search is.
+            if stack.len() > 1 && start.elapsed().as_secs() / 30 > told { told = start.elapsed().as_secs() / 30; let p = stack.last().unwrap(); eprintln!("{}s {} runs {} parts, {} of {total} begun, up to {}, stage {} setting {} {:?} {:?} {:?}: {}", told * 30, runs.load(Relaxed), parts.load(Relaxed), begun.load(Relaxed), high.load(Relaxed), p.stage, p.setting, p.ports, gs[p.geo].smelters, gs[p.geo].movers, text(&p.t)); }
             if start.elapsed().as_secs() > limit { cut.store(true, Relaxed); break; }
             let Some(mut p) = stack.pop().or_else(|| { let mut l = pool.lock().unwrap(); l.1.pop().or_else(|| { let q = l.0.pop(); if q.is_some() { let n = begun.fetch_add(1, Relaxed); if n % 100 == 0 { eprintln!("{n}/{total} {} runs {} parts up to {} {:.0}s", runs.load(Relaxed), parts.load(Relaxed), high.load(Relaxed), start.elapsed().as_secs_f64()); } } q }) }) else {
                 if !waits { idle.fetch_add(1, Relaxed); waits = true; }
@@ -312,7 +331,7 @@ pub fn search(a: &[String]) {
                     let t0 = std::time::Instant::now();
                     let v = env.step(&mut p, &mut new);
                     let g = &gs[p.geo];
-                    if t0.elapsed().as_secs_f64() > 20.0 { eprintln!("slow {:.1}s {v:?} {:?} {:?} {:?}: {}", t0.elapsed().as_secs_f64(), p.ports, g.smelters, g.movers, text(&p.t)); }
+                    if t0.elapsed().as_secs_f64() > 4.0 { eprintln!("slow {:.1}s {v:?} {:?} {:?} {:?}: {}", t0.elapsed().as_secs_f64(), p.ports, g.smelters, g.movers, text(&p.t)); }
                     match v {
                         Verdict::Touch(..) => {}
                         Verdict::Bad(e) => {
@@ -349,6 +368,7 @@ pub fn search(a: &[String]) {
                     }
                 }
             }
+            if dive > 0 { for i in (1..new.len()).rev() { r ^= r << 13; r ^= r >> 7; r ^= r << 17; new.swap(i, (r % (i as u64 + 1)) as usize); } }
             // Others without work take the biggest parts.
             if idle.load(Relaxed) > 0 && !new.is_empty() { let n = new.len().div_ceil(2); pool.lock().unwrap().1.extend(new.drain(..n)); }
             stack.append(&mut new);

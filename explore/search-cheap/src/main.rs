@@ -88,7 +88,7 @@ fn possible(g: &Geo, t: &[T], ports: [(u8, u8); 2], cap: i32, lifts: bool, no: u
         _ => false,
     }) { return None; }
     // A block that no item can enter costs more than the empty tile it is equal to.
-    if t.iter().enumerate().any(|(j, x)| match *x {
+    if !dear() && t.iter().enumerate().any(|(j, x)| match *x {
         Wild | Inert | Node => false,
         _ if used >> j & 1 == 0 => true,
         // A sorter set to an item that never comes is a sorter set to nothing.
@@ -105,6 +105,11 @@ fn possible(g: &Geo, t: &[T], ports: [(u8, u8); 2], cap: i32, lifts: bool, no: u
 }
 
 /// BRUTE=1: no static filter at all, to check it.
+/// KEEPDEAR=1: keep prints with a block that a cheaper one (or nothing) could replace without a difference.
+fn dear() -> bool {
+    static B: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *B.get_or_init(|| std::env::var("KEEPDEAR").is_ok())
+}
 fn brute() -> bool {
     static B: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *B.get_or_init(|| std::env::var("BRUTE").is_ok())
@@ -360,11 +365,67 @@ fn search(a: &[String]) {
     println!("  fails {:?}", why.into_inner().unwrap());
 }
 
+/// A finished print as the search sees it.
+fn read(p: &Print) -> Result<(Geo, Vec<T>, [(u8, u8); 2]), String> {
+    let (x0, y0) = (p.tiles.iter().map(|t| t.x).min().unwrap(), p.tiles.iter().map(|t| t.y).min().unwrap());
+    let (w, h) = (p.tiles.iter().map(|t| t.x + t.block.size()).max().unwrap() - x0, p.tiles.iter().map(|t| t.y + t.block.size()).max().unwrap() - y0);
+    let s: Vec<_> = p.tiles.iter().filter(|t| t.block == Block::Smelter).map(|t| (t.x - x0, t.y - y0)).collect();
+    let g = geo_of(w, h, &s, &[]);
+    let at = |x: i32, y: i32| g.movers.iter().position(|&m| m == (x - x0, y - y0));
+    let mut t = vec![T::Inert; g.movers.len()];
+    for q in p.tiles.iter().filter(|q| q.block != Block::Smelter) {
+        let (item, r) = (q.item.unwrap_or(3), q.rot as u8);
+        let to = q.to.and_then(|(x, y)| at(x, y)).unwrap_or(99) as u8;
+        t[at(q.x, q.y).unwrap()] = match q.block {
+            Block::Conveyor => T::Belt(0, r), Block::Titanium => T::Belt(1, r), Block::Armored => T::Belt(2, r), Block::Plastanium => T::Belt(3, r),
+            Block::Junction => T::Junction, Block::Router => T::Router, Block::Bridge => T::Span(0, to), Block::Phase => T::Span(1, to),
+            Block::Sorter => T::Sorter(item, false), Block::InvertedSorter => T::Sorter(item, true), Block::Overflow => T::Gate(false), Block::Underflow => T::Gate(true),
+            Block::Unloader => T::Unloader(item), Block::Node => T::Inert, _ => return Err("another block".into()),
+        };
+    }
+    let mut ports = [(99u8, 0u8); 2];
+    for i in &p.inlets {
+        let (mut c, mut from, mut port) = ((i.x, i.y), i.from, None);
+        // along the supply outside
+        for _ in 0..50 {
+            if let Some(j) = at(c.0, c.1) { port = Some((j as u8, from as u8)); break; }
+            let Some(o) = p.outside.iter().find(|o| (o.x, o.y) == c) else { break };
+            match o.to { Some(to) => { from = (0..4).find(|&d| (c.0 - to.0).signum() == D4[d].0 && (c.1 - to.1).signum() == D4[d].1).unwrap(); c = to; } None => { from = (o.rot + 2) % 4; c = (c.0 + D4[o.rot].0, c.1 + D4[o.rot].1); } }
+        }
+        if port.is_some() && ports[(i.item == SAND) as usize].0 != 99 && ports[(i.item == SAND) as usize] != port.unwrap() && !matches!(t[port.unwrap().0 as usize], T::Span(..)) { return Err("several inlets of one item".into()); }
+        if let Some(q) = port { ports[(i.item == SAND) as usize] = q; }
+    }
+    if ports.iter().any(|q| q.0 == 99) { return Err("an inlet of another kind".into()); }
+    Ok((g, t, ports))
+}
+
+/// The filter's own check: a print that works must pass it, and so must every version of it with some tiles still open.
+fn sound(p: &Print) -> String {
+    let (g, t, ports) = match read(p) { Ok(x) => x, Err(e) => return e };
+    let (w, h) = (g.w, g.h);
+    let total: i32 = t.iter().map(|x| x.cost()).sum();
+    let need = (p.want / 1.5).ceil() as usize;
+    let mut bad = vec![];
+    let n = t.len().min(16);
+    for m in 0u32..1 << n {
+        let open: Vec<T> = t.iter().enumerate().map(|(j, &x)| if m >> j & 1 == 1 { T::Wild } else { x }).collect();
+        let left = total - open.iter().map(|x| x.cost()).sum::<i32>();
+        if possible(&g, &open, ports, left, left >= 55, 0, &[], false, true, need).is_none() {
+            // Is it only one of the "costs more than its equal" rules?
+            let reach = possible(&g, &open, ports, left, left >= 55, 0, &[], false, false, need).is_some();
+            bad.push((m.count_ones(), reach, text(&open)));
+        }
+    }
+    bad.sort();
+    format!("{w}x{h} need {need}: {} of {} versions refused {}", bad.len(), 1u32 << n, bad.first().map(|b| format!("ports {ports:?} passes without the leak rule: {} {}", b.1, b.2)).unwrap_or_default())
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     match a.first().map(|s| s.as_str()) {
         Some("search") => search(&a[1..]),
         Some("lazy") => lazy::search(&a[1..]),
+        Some("sound") => for f in &a[1..] { println!("{f}: {}", Print::parse(&std::fs::read_to_string(f).unwrap()).map_or_else(|e| format!("{e:?}"), |p| sound(&p))); },
         Some("judge") => for f in &a[1..] {
             let p = Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap();
             println!("{f}: {:?} cost {} {:?}", p.size(), p.cost(), judge::judge(&p, 20000, &mut None, &mut 0));
