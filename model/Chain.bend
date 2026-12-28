@@ -2,6 +2,8 @@ import Base
 import ./Arith.bend as A
 import ./Blocks.bend as B
 import ./Cycle.bend as Cycle
+import ./Final.bend as Final
+import ./Yield.bend as Yield
 import ./Game.bend as Game
 import ./Handover.bend as H
 import ./Law.bend as L
@@ -11,7 +13,6 @@ import ./PortFacts.bend as PF
 import ./Ports.bend as P
 import ./Rate.bend as Rate
 import ./Timing.bend as T
-import ./Yield.bend as Yield
 
 # The ways items take through a print, as lists of blocks.
 #
@@ -4556,8 +4557,10 @@ def turn_enough(q: Rate.Request, +n: Nat, +u: Nat, +h: M.Yes(H.ample(Rate.per_ti
       %A.mul_assoc(dn, n, u) : M.Yes(Nat.is_le(Nat.mul(Rate.num(r), 40n), _))
       h
 
-# So a limit on the tiles of a design with m makers gives a limit for the table.
-def yield() -> @q:Rate.Request -> @d:B.Design -> @n:Nat -> Yield.Wants(q) -> M.Yes(Nat.is_lt(0n, n)) -> L.works(q, d, n) -> Yield.Enough(q, Nat.mul(n, makers(d))):
+# n copies of a design that works hold enough makers for q, so one copy holds at
+# least the smelters that its share needs (Final.share_needs).
+def yield() -> @q:Rate.Request -> @d:B.Design -> @n:Nat -> Yield.Wants(q) -> M.Yes(Nat.is_lt(0n, n)) -> L.works(q, d, n) ->
+    Yield.Enough(q, Nat.mul(n, makers(d))):
   +q => +d => +n => want => pos => w => turn_enough(q, n, makers(d), enough_of(q, d, n, worked(q, d, n, w)))
 
 # ---- Smelters that are no makers ----
