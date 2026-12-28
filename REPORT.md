@@ -1,4 +1,4 @@
-INTERIM (k=8 by belt still running): P8 for the best prints of k=1 to 8; 24 tiles hold for k=4, 22 don't.
+FINISHED: pauses stop in the best prints of k=1 to 7 (k=8: none seen late, not settled); 24 tiles hold for k=4, 22 don't.
 
 Causes tick by tick, scripts and all results: `explore/pauses/README.md`.
 
@@ -12,7 +12,7 @@ Causes tick by tick, scripts and all results: `explore/pauses/README.md`.
 | 5 | k5-7x4 | 110,592 | no, repeats exactly | 22.4 million, 75 |
 | 6 | k6-7x5 | 15,925,248 | no, repeats exactly; 3 of 356 runs only followed for 10 billion ticks | 14 million, 33 |
 | 7 | k7-8x5 | 382,205,952 | no, repeats exactly | 14 million, 45 |
-| 8 | k8-8x6 | 1.17 x 10^12 | none seen later in 150 million ticks; **not settled**: no exact repeat | @LAST@, @LOST@ |
+| 8 | k8-8x6 | 1.17 x 10^12 | none seen later within 150 million ticks (one case 400); **not settled**: no exact repeat | 53.2 million, 92 |
 
 1. **With an exact clock P8 holds for k=1 to 5 and 7**, and for k=6 but for those 3 runs. Late pauses (also those reported before for `chain2`
    and `chain3`) happen once: the smelters shift apart and stay apart. So k=4 at 24 and k=3 at 18 (6x3 and 9x2) need no other print.
@@ -45,7 +45,7 @@ Causes tick by tick, scripts and all results: `explore/pauses/README.md`.
 - The rules: 0 differences with the server jar over 4,900 random prints and 10 million ticks, plus runs up to 36.4 million ticks.
 
 **Gaps**
-- Placement order as in the file (22 tiles: also @PLACE@). A loaded save may change it (`--tiles`).
+- Placement order as in the file (22 tiles: also reversed and one shuffled order). A loaded save may change it (`--tiles`).
 - That the 136 candidates are all there are is the claim of explore/sat, not checked here.
 - From source only: which orders and counters really occur. Left out: counters that wrap (over a year), frame rates other than 60,
   short power, damage. Mass drivers were compared at one map position.
