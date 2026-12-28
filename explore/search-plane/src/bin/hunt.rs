@@ -1,10 +1,11 @@
 //! hunt w h mode seconds seed steps k: anneal pieces of k smelters (random ones left out), print what is found.
+//! mode 10, 11: as 0, 1, with ports only below and a mirror image above.
 //! mode 0: a middle piece, 1: right end, 2: middle without a seam (only to see what is possible).
 use search_plane::{mini::Rng, piece::*};
 fn main() {
     let v: Vec<i64> = std::env::args().skip(1).map(|x| x.parse().unwrap()).collect();
     let (w, h, mode, k) = (v[0] as i32, v[1] as i32, v[2], v[6] as usize);
-    let make = |gone: &[(i32, i32)]| Shape::with(w, h, mode == 1, gone, mode == 2);
+    let make = |gone: &[(i32, i32)]| Shape::with(w, h, mode % 10 == 1, gone, mode % 10 == 2, mode >= 10);
     let all = make(&[]).smelters;
     println!("{} smelters fit", all.len());
     let t = std::time::Instant::now();
@@ -23,7 +24,7 @@ fn main() {
                 while rest.len() > k {
                     let i = rng.below(rest.len());
                     // A smelter over the seam would leave a hole in the next piece.
-                    if mode == 1 || rest[i].0 < w - 1 { gone.push(rest.swap_remove(i)); }
+                    if mode % 10 == 1 || rest[i].0 < w - 1 { gone.push(rest.swap_remove(i)); }
                 }
                 let shape = make(&gone);
                 let mut s = Search { shape: &shape, fixed: vec![None; shape.cells.len()], rng: Rng(rng.next()) };

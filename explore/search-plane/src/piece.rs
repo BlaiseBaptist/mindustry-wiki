@@ -19,8 +19,23 @@ pub enum Kind {
     /// Unloader: 0 unset, 1 sand, 2 coal.
     Lift(u8),
     Node,
+    /// Phase start in the lowest row that hands sand or coal on to the piece above.
+    Pass(u8),
 }
 use Kind::*;
+
+/// The tile above the top row, in the lowest row of another piece.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Over {
+    Smelter,
+    /// A phase start of sand or coal.
+    Relay,
+    End,
+    /// A silicon start; true if it links down.
+    Out(bool),
+    Lift,
+    Inert,
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Near {
@@ -30,6 +45,9 @@ pub enum Near {
     Other,
     Cell(usize),
     Outside,
+    /// The piece's own mirror image: every tile faces one like itself.
+    Mirror,
+    Over(Over),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -48,15 +66,20 @@ pub struct Shape {
     /// Straight lines of at most RANGE tiles: for each cell, the others and the direction.
     pub sight: Vec<Vec<(usize, usize)>>,
     pub edge: Vec<usize>,
+    /// Smelters in the top row under something they must not touch.
+    pub clash: usize,
+    /// Silicon an outlet carries for the piece above, by column.
+    pub extra: Vec<(i32, f64)>,
+    pub outlets: usize,
 }
 
 impl Shape {
     /// `gone`: smelters left out.
     pub fn new(w: i32, h: i32, last: bool, gone: &[(i32, i32)]) -> Shape {
-        Shape::with(w, h, last, gone, false)
+        Shape::with(w, h, last, gone, false, false)
     }
     /// `wrap`: the piece is its own neighbor, without a seam.
-    pub fn with(w: i32, h: i32, last: bool, gone: &[(i32, i32)], wrap: bool) -> Shape {
+    pub fn with(w: i32, h: i32, last: bool, gone: &[(i32, i32)], wrap: bool, closed: bool) -> Shape {
         let starts = |x: i32, y: i32| (x + 3 * y - PHI - 3).rem_euclid(5) == 0;
         let mut smelters = vec![];
         for x in 0..w {
@@ -86,6 +109,7 @@ impl Shape {
                 } }
                 x = x.rem_euclid(w);
             }
+            if closed && y >= h { return Near::Mirror; }
             if y < 0 || y >= h || last && x > w {
                 return Near::Outside;
             }
@@ -104,7 +128,41 @@ impl Shape {
             ok.then(|| (j, if dx > 0 { 0 } else if dy > 0 { 1 } else if dx < 0 { 2 } else { 3 }))
         }).collect()).collect();
         let edge = (0..cells.len()).filter(|&i| cells[i].near.contains(&Near::Outside)).collect();
-        Shape { w, h, last, smelters, cells, sight, edge }
+        Shape { w, h, last, smelters, cells, sight, edge, clash: 0, extra: vec![], outlets: 99 }
+    }
+    /// A box with given smelters. `sides`: what lies east, north, west and south of it.
+    pub fn pack(w: i32, h: i32, smelters: Vec<(i32, i32)>, sides: [Near; 4], over: &[Over]) -> Shape {
+        let mut at = vec![Near::Outside; (w * h) as usize];
+        for (m, &(x, y)) in smelters.iter().enumerate() {
+            for (a, b) in [(0, 0), (1, 0), (0, 1), (1, 1)] { at[((y + b) * w + x + a) as usize] = Near::Smelter(m); }
+        }
+        let mut free = vec![];
+        for i in 0..w * h {
+            if at[i as usize] == Near::Outside {
+                at[i as usize] = Near::Cell(free.len());
+                free.push((i % w, i / w));
+            }
+        }
+        let look = |x: i32, y: i32| match () {
+            _ if x >= w => sides[0],
+            _ if y >= h => over.get(x as usize).map_or(sides[1], |&o| Near::Over(o)),
+            _ if x < 0 => sides[2],
+            _ if y < 0 => sides[3],
+            _ => at[(y * w + x) as usize],
+        };
+        let cells: Vec<Cell> = free.iter().map(|&(x, y)| Cell { x, y, near: D4.map(|(a, b)| look(x + a, y + b)) }).collect();
+        let mut sight: Vec<Vec<(usize, usize)>> = cells.iter().map(|_| Vec::with_capacity(12)).collect();
+        for i in 0..cells.len() { for j in 0..i {
+            let (dx, dy) = (cells[j].x - cells[i].x, cells[j].y - cells[i].y);
+            if dx.abs() > RANGE || dy.abs() > RANGE { continue; }
+            // j is before i: below, or left in the same row.
+            if dy == 0 { sight[i].push((j, 2)); sight[j].push((i, 0)); }
+            if dx == 0 { sight[i].push((j, 3)); sight[j].push((i, 1)); }
+        } }
+        let edge = (0..cells.len()).filter(|&i| cells[i].near.contains(&Near::Outside)).collect();
+        let clash = smelters.iter().filter(|q| q.1 == h - 2).flat_map(|q| [q.0, q.0 + 1])
+            .filter(|&x| over.get(x as usize).is_some_and(|o| matches!(o, Over::Relay | Over::End | Over::Lift))).count();
+        Shape { w: w - 1, h, last: true, smelters, cells, sight, edge, clash, extra: vec![], outlets: 99 }
     }
     /// Tiles that touch the piece on the left, or lie at the seam: every piece has the same there.
     pub fn seam(&self) -> Vec<usize> {
@@ -151,7 +209,9 @@ pub fn laser(ax: i32, ay: i32, bx: i32, by: i32, size: i32) -> bool {
 impl Piece {
     pub fn plan(&self, s: &Shape) -> Plan {
         let n = s.cells.len();
-        let mut faults = 0.0;
+        let mut faults = s.clash as f64;
+        let outlets = s.edge.iter().filter(|&&e| self.kind[e] == Out).count();
+        if outlets > s.outlets { faults += 0.4 * (outlets - s.outlets) as f64; }
         // Silicon: every start links to one that is nearer to an outlet.
         let mut level = vec![u32::MAX; n];
         let mut queue = std::collections::VecDeque::new();
@@ -202,6 +262,9 @@ impl Piece {
         }
         order.sort_by_key(|&i| std::cmp::Reverse(level[i]));
         for &i in &order {
+            if level[i] == 0 && s.cells[i].y == 0 {
+                if let Some(e) = s.extra.iter().find(|e| e.0 == s.cells[i].x) { load[i] += e.1; }
+            }
             if let Some((Some(j), _)) = out[i] { load[j] += load[i]; }
             if load[i] > 27.0 { faults += 0.2 + (load[i] - 27.0) / 10.0; }
         }
@@ -212,16 +275,29 @@ impl Piece {
                 let near = s.cells[i].near[d];
                 let other = match near { Near::Cell(j) => self.kind[j], _ => Empty };
                 let back = (d + 2) % 4;
+                if let Near::Over(o) = near {
+                    let bad = match self.kind[i] {
+                        End(_) | Lift(_) => matches!(o, Over::Smelter | Over::Relay | Over::Out(false)),
+                        Out => takes(i, d) && matches!(o, Over::Lift | Over::End),
+                        Relay(_) => lane.unwrap().to.unwrap().1 != d && matches!(o, Over::Smelter | Over::Lift | Over::End),
+                        _ => false,
+                    };
+                    if bad { faults += 1.0; }
+                    continue;
+                }
                 let bad = match self.kind[i] {
+                    Pass(_) => d != 1 && matches!(near, Near::Smelter(_) | Near::Other),
                     Relay(_) => lane.unwrap().to.unwrap().1 != d && matches!(near, Near::Smelter(_) | Near::Other),
                     End(item) => near == Near::Other || match (near, other) {
                         (Near::Cell(j), Out) => takes(j, back),
+                        (_, Pass(_)) => back != 1,
                         (Near::Cell(j), Relay(r)) => r != item && self.lanes.iter().find(|l| l.edge == j).unwrap().to.unwrap().1 != back,
                         _ => false,
                     },
                     Lift(_) => near == Near::Other || match (near, other) {
                         (Near::Cell(j), Out) => takes(j, back),
                         (_, Relay(_)) => true,
+                        (_, Pass(_)) => back != 1,
                         _ => false,
                     },
                     _ => false,
@@ -254,7 +330,10 @@ impl Piece {
             // The left piece's node links to the nearest: set at joining. Room for it, or for the grid.
             let l = *nodes.iter().min_by_key(|&&i| pos(i)).unwrap();
             ends = Some((l, l));
+            // Two links to neighboring pieces.
             room[l] -= 1;
+            let r = *nodes.iter().max_by_key(|&&i| pos(i)).unwrap();
+            room[r] -= 1;
         }
         let mut inside = vec![nodes[0]];
         while inside.len() < nodes.len() {
@@ -281,7 +360,7 @@ impl Piece {
         for &i in &nodes { for x in s.cells[i].near { if let Near::Smelter(m) = x { warm[m] = true; } } }
         for (m, &(x, y)) in s.smelters.iter().enumerate() { if !warm[m] { users.push((true, m, x, y, 2)); } }
         for i in 0..n {
-            if matches!(self.kind[i], Relay(_) | Out) && !touched(&s.cells[i].near) { users.push((false, i, pos(i).0, pos(i).1, 1)); }
+            if matches!(self.kind[i], Relay(_) | Out | Pass(_)) && !touched(&s.cells[i].near) { users.push((false, i, pos(i).0, pos(i).1, 1)); }
         }
         let reach: Vec<Vec<usize>> = users.iter().map(|u| (0..nodes.len()).filter(|&k| laser(pos(nodes[k]).0, pos(nodes[k]).1, u.2, u.3, u.4)).collect()).collect();
         let mut of: Vec<Vec<usize>> = vec![vec![]; nodes.len()];
@@ -545,7 +624,7 @@ impl Piece {
         for (i, c) in s.cells.iter().enumerate() {
             g[c.y as usize][c.x as usize] = match self.kind[i] {
                 Empty => '.', End(0) => 'S', End(_) => 'C', Relay(0) => 's', Relay(_) => 'c',
-                Out => plan.out[i].map_or('?', |(_, d)| ['>', '^', '<', 'v'][d]), Lift(i) => ['U', 'A', 'B'][i as usize], Node => 'N',
+                Out => plan.out[i].map_or('?', |(_, d)| ['>', '^', '<', 'v'][d]), Lift(i) => ['U', 'A', 'B'][i as usize], Node => 'N', Pass(i) => ['p', 'q'][i as usize],
             };
         }
         for (i, &(x, y)) in s.smelters.iter().enumerate() {
@@ -593,6 +672,7 @@ impl Search<'_> {
         self.random_kind(i)
     }
     fn place(&mut self, p: &mut Piece, item: u8) -> bool {
+        if self.shape.edge.is_empty() { return false; }
         for _ in 0..200 {
             let e = self.shape.edge[self.rng.below(self.shape.edge.len())];
             if self.fixed[e].is_some() || matches!(p.kind[e], End(_) | Relay(_)) || self.shape.cells[e].near.contains(&Near::Other) { continue; }
@@ -683,14 +763,14 @@ impl Search<'_> {
         let mut e = f64::MAX;
         let get = |k: &str, d: f64| std::env::var(k).ok().and_then(|x| x.parse().ok()).unwrap_or(d);
         let mul = get("MUL", 0.7);
-        let (hot, lift) = (get("HOT", 0.5), get("LIFT", 19.0) as i32);
+        let (hot, cold, lift) = (get("HOT", 0.5), get("COLD", 0.01), get("LIFT", 19.0) as i32);
         let mut best = p.clone();
         for k in 0..steps {
             if k % 64 == 0 && stop() { break; }
-            let heat = 1.0 - k as f64 / steps as f64;
+            let done = k as f64 / steps as f64;
             let Some(q) = self.step(&p) else { continue };
             let f = q.plan(s).faults;
-            let temp = hot * heat * heat + 0.01;
+            let temp = hot * (cold / hot).powf(done);
             let bar = e - temp * ((self.rng.next() % 1_000_000 + 1) as f64 / 1e6).ln();
             if f > bar { continue; }
             let g = f + mul * q.missing(s, lift);
@@ -706,4 +786,102 @@ impl Search<'_> {
         if speed > 0.0 { return (best, speed - 1.0); }
         (p, -e - 1.0)
     }
+}
+
+/// Anneals a closed box in which the smelters move too.
+/// `fixed`: tiles given in advance, `over` and `extra`: see `Shape`.
+#[allow(clippy::too_many_arguments)]
+pub fn pack(w: i32, h: i32, k: usize, sides: [Near; 4], over: &[Over], fixed: &[((i32, i32), Kind)], extra: &[(i32, f64)], outlets: usize, rng: &mut Rng, steps: usize, stop: &dyn Fn() -> bool) -> (Shape, Piece, f64) {
+    let get = |k: &str, d: f64| std::env::var(k).ok().and_then(|x| x.parse().ok()).unwrap_or(d);
+    let (hot, cold, lift, mul) = (get("HOT", 0.5), get("COLD", 0.02), get("LIFT", 19.0) as i32, get("MUL", 0.7));
+    let moves = get("MOVES", 0.25);
+    let mut at = vec![];
+    // Rows of smelters, the free rows spread at random.
+    let per = (w / 2) as usize;
+    let mut gaps = h - 2 * k.div_ceil(per) as i32;
+    let mut y = 1;
+    gaps -= 1;
+    while at.len() < k {
+        while gaps > 0 && rng.below(2) == 0 { y += 1; gaps -= 1; }
+        let shift = rng.below((w % 2) as usize + 1) as i32;
+        for i in 0..per { if at.len() < k { at.push((2 * i as i32 + shift, y)); } }
+        y += 2;
+    }
+    let make = |at: Vec<(i32, i32)>| {
+        let mut s = Shape::pack(w, h, at, sides, over);
+        s.extra = extra.to_vec();
+        s.outlets = outlets;
+        s
+    };
+    let fix = |s: &Shape| -> Vec<Option<Kind>> { s.cells.iter().map(|c| fixed.iter().find(|f| f.0 == (c.x, c.y)).map(|f| f.1)).collect() };
+    let mut s = make(at);
+    assert!(fixed.iter().all(|f| s.cells.iter().any(|c| (c.x, c.y) == f.0)));
+    let mut p = Search { shape: &s, fixed: fix(&s), rng: Rng(rng.next()) }.start();
+    let mut e = f64::MAX;
+    let mut best: Option<(Shape, Piece, f64)> = None;
+    for step in 0..steps {
+        if step % 64 == 0 && stop() { break; }
+        let temp = hot * (cold / hot).powf(step as f64 / steps as f64);
+        let bar = e - temp * ((rng.next() % 1_000_000 + 1) as f64 / 1e6).ln();
+        let (mut shape, piece): (Option<Shape>, Piece);
+        if (rng.next() % 1000) as f64 / 1000.0 < moves {
+            // A smelter moves by a tile or two, or a pair swaps sides; what stood there takes its old place.
+            let m = rng.below(k);
+            let (x, y) = s.smelters[m];
+            let d = D4[rng.below(4)];
+            let n = 1 + (rng.below(3) == 0) as i32;
+            let (u, v) = (x + d.0 * n, y + d.1 * n);
+            if u < 0 || v < 0 || u + 2 > w || v + 2 > h { continue; }
+            let inside = |a: i32, b: i32, x: i32, y: i32| a >= x && a < x + 2 && b >= y && b < y + 2;
+            let mut taken = vec![];
+            for (a, b) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                let (a, b) = (u + a, v + b);
+                if inside(a, b, x, y) { continue; }
+                if fixed.iter().any(|f| f.0 == (a, b)) { break; }
+                match s.cells.iter().position(|c| (c.x, c.y) == (a, b)) { Some(i) => taken.push(i), None => break }
+            }
+            if taken.len() != 2 * n as usize { continue; }
+            let mut at = s.smelters.clone();
+            at[m] = (u, v);
+            let t = make(at);
+            let mut old = taken.into_iter();
+            let source: Vec<usize> = t.cells.iter().map(|c| s.cells.iter().position(|q| (q.x, q.y) == (c.x, c.y)).unwrap_or_else(|| old.next().unwrap())).collect();
+            let mut to = vec![0; s.cells.len()];
+            for (i, &j) in source.iter().enumerate() { to[j] = i; }
+            let mut lanes = p.lanes.clone();
+            let mut ok = true;
+            for l in &mut lanes {
+                l.edge = to[l.edge];
+                if !l.inner && !t.edge.contains(&l.edge) { ok = false; }
+                if let Some((c, _)) = l.to { match t.sight[l.edge].iter().find(|q| q.0 == to[c]) { Some(&q) => l.to = Some(q), None => ok = false } }
+            }
+            if !ok { continue; }
+            piece = Piece { kind: source.iter().map(|&j| p.kind[j]).collect(), pick: source.iter().map(|&j| p.pick[j]).collect(), lanes };
+            shape = Some(t);
+        } else {
+            let mut q = Search { shape: &s, fixed: fix(&s), rng: Rng(rng.next()) };
+            let Some(x) = q.step(&p) else { continue };
+            piece = x;
+            shape = None;
+        }
+        let g = {
+            let t = shape.as_ref().unwrap_or(&s);
+            let f = piece.plan(t).faults;
+            if f > bar { continue; }
+            f + mul * piece.missing(t, lift)
+        };
+        if g > bar { continue; }
+        if let Some(t) = shape.take() { s = t; }
+        p = piece;
+        e = g;
+        if g == 0.0 {
+            let l = (0..4).map(|i| p.speed(&s, 16000, 6000, i + 77)).fold(1.0, f64::min);
+            if best.as_ref().is_none_or(|b| l - 1.0 > b.2) {
+                let t = make(s.smelters.clone());
+                best = Some((t, p.clone(), if l > 0.9995 { l } else { l - 1.0 }));
+            }
+            if l > 0.9995 { break; }
+        }
+    }
+    best.unwrap_or((s, p, -e - 1.0))
 }
