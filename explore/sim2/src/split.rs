@@ -7,15 +7,21 @@
 //!   Everything else shows only in when the smelters use an item.
 //! - A craft takes at least 40 ticks, so between 40 n and 40 n + 40 a smelter uses its coal (or sand) at most once.
 //!   Nothing else is asked of the smelters here: they may use it at any tick, before or after the belts move.
+//! - An unloader may move coal and sand between two smelters, if it is unset and has a silicon sorter to put things into
+//!   (`World::pull`). Its turns come at most 6 ticks apart and go round the at most 3 items that can move. So in any 18
+//!   ticks in which coal can move all the time it moves coal: from the fuller smelter, to one of the two that has room.
+//!   Here it may do so in any tick, and must between 20 n and 20 n + 20, unless it couldn't at some tick.
 //! - Belts may be updated in any order in each tick. (Sleeping changes the game's order.)
 //! So this follows more than what can happen, and a print that passes never falls behind for good. One that doesn't may
 //! still be fine.
-//! - Work is lost for want of the item only in a tick that begins with too little of it in a smelter.
-//! - If work is lost again and again, a loop loses some. In it less is used than the rate brings, so the backlog must be
-//!   full at some tick of the loop. The smelter that is starved there is starved on all of the loop, or it is fed again.
-//!   The first kind is looked for among the states in which it is starved. For the second it is enough to go from the
-//!   states with a full backlog to those that can follow in which it is starved, from those to the ones in which it isn't,
-//!   and from those to the ones with a full backlog, until none is left (`Verdict::rounds`) or nothing changes.
+//! - Work is lost for want of the item only in a tick that begins with too little of it in a smelter. (Such a tick need
+//!   not lose any: a belt may bring an item just before the smelter's turn.)
+//! - If work is lost again and again for want of the item, less is used than the rate brings, without end. So the backlog
+//!   is full again and again, and so is one smelter starved again and again. In the end that smelter begins every tick
+//!   starved, or it is fed again each time. The first is looked for among the states in which it is starved. For the
+//!   second it is enough to go from the states with a full backlog to those that can follow in which it is starved, from
+//!   those to the ones in which it isn't, and from those to the ones with a full backlog, until none is left
+//!   (`Verdict::rounds`) or nothing changes.
 use crate::*;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
@@ -164,51 +170,126 @@ impl Set {
 
 struct Graph<'a> {
     line: &'a Line,
-    /// 11^smelters, 2^smelters
+    /// The smelters with an unloader between them.
+    pull: Option<[usize; 2]>,
+    /// 11^smelters; 2^smelters, twice that with an unloader: whether it did its duty since the last 20 n
     counts: usize,
     used: usize,
 }
+
+/// A tick so far.
+#[derive(Clone, Copy)]
+struct Now {
+    have: [usize; 8],
+    used: usize,
+}
+
 impl Graph<'_> {
+    fn new(line: &Line, pull: Option<[usize; 2]>) -> Graph<'_> {
+        Graph { line, pull, counts: 11usize.pow(line.smelters as u32), used: 1 << (line.smelters + pull.is_some() as usize) }
+    }
     fn size(&self) -> usize {
         40 * self.used * self.counts * self.line.states()
     }
-    /// Calls `f` with every state one tick later; says whether the tick loses work.
-    fn next(&self, i: usize, mut f: impl FnMut(usize)) -> bool {
+    fn least(&self) -> usize {
+        if self.line.item == SAND { 2 } else { 1 }
+    }
+    /// Whether smelter `s` may stand still for want of the item in a tick that begins like this.
+    fn starved(&self, i: usize, s: usize) -> bool {
+        // The unloader may take one in the middle of the tick.
+        let more = self.pull.is_some_and(|p| p.contains(&s)) as usize;
+        i / self.line.states() / 11usize.pow(s as u32) % 11 < self.least() + more
+    }
+    fn index(&self, clock: usize, now: &Now, l: usize) -> usize {
+        (0..self.line.smelters).rev().fold(clock * self.used + now.used, |a, s| a * 11 + now.have[s]) * self.line.states() + l
+    }
+
+    /// Calls `f` with every state one tick later.
+    fn next(&self, i: usize, mut f: impl FnMut(usize)) {
         let line = self.line;
         let (k, l) = (line.smelters, i % line.states());
         let i = i / line.states();
-        let (mut c, bits, clock) = (i % self.counts, i / self.counts % self.used, i / self.counts / self.used);
-        let use_ = if line.item == SAND { 2 } else { 1 };
+        let (mut c, used, clock) = (i % self.counts, i / self.counts % self.used, i / self.counts / self.used);
         let mut have = [0usize; 8];
         for h in &mut have[..k] {
             *h = c % 11;
             c /= 11;
         }
-        // Each smelter: 0 nothing, 1 uses before the belts, 2 after them. That only differs for a full one.
-        let ways: [usize; 8] = std::array::from_fn(|s| if s >= k || bits >> s & 1 == 1 || have[s] < use_ { 1 } else if have[s] == 10 { 3 } else { 2 });
-        let all: usize = ways[..k].iter().product();
-        for mut way in 0..all {
-            let (mut room, mut used, mut left) = (0, bits, have);
-            for s in 0..k {
-                let w = way % ways[s];
-                way /= ways[s];
-                if w > 0 {
-                    used |= 1 << s;
-                    left[s] -= use_;
-                }
-                if have[s] < 10 || w == 1 {
-                    room |= 1 << s;
-                }
-            }
-            let (clock, used) = if clock == 39 { (0, 0) } else { (clock + 1, used) };
-            let base = (0..k).rev().fold(clock * self.used + used, |a, s| a * 11 + left[s]);
-            let at = (l << k) + room;
-            for &(to, got) in &line.next[line.first[at] as usize..line.first[at + 1] as usize] {
-                let up = if got == NONE { 0 } else { 11usize.pow(got as u32) };
-                f((base + up) * line.states() + to as usize);
+        let now = Now { have, used };
+        match self.pull {
+            None => self.uses(now, |s| now.have[s] == 10, &mut |now| self.belts(now, l, &mut |now, l| {
+                self.uses(now, |_| true, &mut |now| self.end(clock, now, l, &mut f));
+            })),
+            Some(p) => {
+                let near = |s: usize| p.contains(&s);
+                // Before the belts or after them.
+                self.uses(now, |s| near(s) || now.have[s] == 10, &mut |now| self.turn(now, p, &mut |now| self.uses(now, |s| near(s) && now.have[s] == 10, &mut |now| {
+                    self.belts(now, l, &mut |now, l| self.uses(now, |_| true, &mut |now| self.end(clock, now, l, &mut f)));
+                })));
+                self.uses(now, |s| now.have[s] == 10, &mut |now| self.belts(now, l, &mut |now, l| {
+                    self.uses(now, near, &mut |now| self.turn(now, p, &mut |now| {
+                        self.uses(now, |_| true, &mut |now| self.end(clock, now, l, &mut f));
+                    }));
+                }));
             }
         }
-        have[..k].iter().any(|&h| h < use_)
+    }
+    /// Any of the smelters for which `may` is true use the item, if they can. Elsewhere it makes no difference.
+    fn uses(&self, now: Now, may: impl Fn(usize) -> bool, f: &mut dyn FnMut(Now)) {
+        let can = (0..self.line.smelters).filter(|&s| may(s) && now.used >> s & 1 == 0 && now.have[s] >= self.least()).fold(0, |a, s| a | 1usize << s);
+        let mut some = can;
+        loop {
+            let mut now = now;
+            now.used |= some;
+            (0..self.line.smelters).filter(|s| some >> s & 1 == 1).for_each(|s| now.have[s] -= self.least());
+            f(now);
+            if some == 0 {
+                return;
+            }
+            some = (some - 1) & can;
+        }
+    }
+    fn belts(&self, now: Now, l: usize, f: &mut dyn FnMut(Now, usize)) {
+        let line = self.line;
+        let room = (0..line.smelters).filter(|&s| now.have[s] < 10).fold(0, |a, s| a | 1 << s);
+        let at = (l << line.smelters) + room;
+        for &(to, got) in &line.next[line.first[at] as usize..line.first[at + 1] as usize] {
+            let mut now = now;
+            if got != NONE {
+                now.have[got as usize] += 1;
+            }
+            f(now, to as usize);
+        }
+    }
+    /// The unloader between `p` moves an item or doesn't.
+    fn turn(&self, now: Now, p: [usize; 2], f: &mut dyn FnMut(Now)) {
+        let duty = self.used / 2;
+        let [a, b] = p.map(|s| now.have[s]);
+        if a + b == 0 || a == 10 && b == 10 {
+            return f(Now { used: now.used | duty, ..now });
+        }
+        f(now);
+        for (from, _) in p.iter().zip([a, b]).filter(|x| x.1 == a.max(b)) {
+            for &to in p.iter().filter(|&&s| now.have[s] < 10) {
+                let mut now = Now { used: now.used | duty, ..now };
+                now.have[to] += 1;
+                now.have[*from] -= 1;
+                f(now);
+            }
+        }
+    }
+    fn end(&self, clock: usize, mut now: Now, l: usize, f: &mut dyn FnMut(usize)) {
+        if self.pull.is_some() && clock % 20 == 19 {
+            let duty = self.used / 2;
+            if now.used & duty == 0 {
+                return;
+            }
+            now.used &= !duty;
+        }
+        if clock == 39 {
+            now.used = 0;
+        }
+        f(self.index((clock + 1) % 40, &now, l));
     }
 
     /// Adds everything that can be reached from its members to `seen`.
@@ -267,11 +348,11 @@ fn share(n: usize, step: usize, f: impl Fn(std::ops::Range<usize>, &mut Vec<usiz
     })
 }
 
-pub fn decide(line: &Line) -> Verdict {
+/// `pull` comes from `World::pull`.
+pub fn decide(line: &Line, pull: Option<[usize; 2]>) -> Verdict {
     let (k, states) = (line.smelters, line.states());
-    let g = Graph { line, counts: 11usize.pow(k as u32), used: 1 << k };
-    let least = if line.item == SAND { 2 } else { 1 };
-    let starved = |i: usize, s: usize| i / states / 11usize.pow(s as u32) % 11 < least;
+    let g = Graph::new(line, pull);
+    let starved = |i: usize, s: usize| g.starved(i, s);
     let full = |i: usize| line.full[i % states];
     let set = Set::new(g.size());
     set.add(0);
@@ -285,25 +366,32 @@ pub fn decide(line: &Line) -> Verdict {
     g.keep(&work, |i| (0..k).any(|s| starved(i, s)));
     v.losing = work.len();
     for s in 0..k {
-        // Loops on which s is always starved. They pass clock 0: go from there to there, among the starved, until nothing
-        // is left or changes.
+        // Loops on which s begins every tick starved. They pass clock 0 and a full backlog: go from one to the other, among
+        // the starved, until nothing is left or changes. (Without a full backlog each item comes just in time.)
         work.take(&begin);
         g.keep(&work, |i| starved(i, s));
-        let zero = |i: usize| i < g.used * g.counts * states;
         let seen = Set::new(g.size());
-        let mut front = share(work.0.len(), 1 << 14, |words, out| {
+        let list = |set: &Set, f: &(dyn Fn(usize) -> bool + Sync)| share(set.0.len(), 1 << 14, |words, out| {
             for w in words {
-                members(w, work.0[w].load(Relaxed), |i| if zero(i) { out.push(i) });
+                members(w, set.0[w].load(Relaxed), |i| if f(i) { out.push(i) });
             }
         });
+        let follow = |mut front: Vec<usize>| while !front.is_empty() {
+            front = share(front.len(), 1000, |part, new| front[part].iter().for_each(|&i| {
+                g.next(i, |j| if work.has(j) && seen.add(j) { new.push(j) });
+            }));
+        };
+        let zero = |i: usize| i < g.used * g.counts * states;
+        let mut front = list(&work, &zero);
         while !front.is_empty() {
             let n = front.len();
             seen.clear();
-            for _ in 0..40 {
-                front = share(front.len(), 1000, |part, new| front[part].iter().for_each(|&i| {
-                    g.next(i, |j| if work.has(j) && seen.add(j) { new.push(j) });
-                }));
-            }
+            follow(front);
+            front = list(&seen, &full);
+            seen.clear();
+            front.iter().for_each(|&i| { seen.add(i); });
+            follow(front);
+            front = list(&seen, &zero);
             if front.len() == n {
                 v.rounds = None;
                 return v;
@@ -368,7 +456,8 @@ pub fn vent(w: &World, flows: &[(usize, usize, u8)], limit: usize) -> Result<Vec
             let all: Vec<usize> = (0..near.len()).filter(|&i| flows.contains(&(near[i], smelters[s], SILICON))).collect();
             if all.is_empty() { vec![0] } else { all }
         }).collect();
-        let parts: Vec<usize> = (0..group.len()).filter(|&b| group[b] == g && (smelters.contains(&b) || w.movers().contains(&b))).collect();
+        let hauler = (0..group.len()).find(|&b| group[b] == g && w.block(b) == Block::Unloader);
+        let parts: Vec<usize> = (0..group.len()).filter(|&b| group[b] == g && (smelters.contains(&b) || w.movers().contains(&b) || Some(b) == hauler)).collect();
         let mut orders: Vec<Vec<usize>> = vec![vec![]];
         for i in 0..parts.len() {
             orders = orders.iter().flat_map(|o| (0..=i).map(|at| [&o[..at], &parts[i..=i], &o[at..]].concat()).collect::<Vec<_>>()).collect();
@@ -378,10 +467,10 @@ pub fn vent(w: &World, flows: &[(usize, usize, u8)], limit: usize) -> Result<Vec
         start.still();
         let mut seen: std::collections::HashSet<u128> = std::collections::HashSet::new();
         let mut key = vec![];
-        // The tick within 40, who has crafted, and the rest.
-        let mut stack = vec![(0i64, 0usize, start)];
+        // The tick within 40, who has crafted, whether the unloader did its duty since the last 20 n, and the rest.
+        let mut stack = vec![(0i64, 0usize, false, start)];
         let mut most = 0;
-        while let Some((clock, used, at)) = stack.pop() {
+        while let Some((clock, used, duty, at)) = stack.pop() {
             let ways: Vec<Vec<(bool, [usize; 2])>> = mine.iter().map(|&s| {
                 let made: &[bool] = if used >> s & 1 == 1 { &[false] } else { &[false, true] };
                 let waiting = at.holds(smelters[s])[SILICON as usize] > 0;
@@ -398,19 +487,26 @@ pub fn vent(w: &World, flows: &[(usize, usize, u8)], limit: usize) -> Result<Vec
                     now |= (vents[s].0 as usize) << s;
                 }
                 let (next, now) = if clock == 39 { (0, 0) } else { (clock + 1, now) };
-                for order in &orders {
+                let hauls: &[(bool, bool)] = if hauler.is_some() { &[(false, false), (true, false), (true, true)] } else { &[(false, false)] };
+                for (order, &(turn, second)) in orders.iter().flat_map(|o| hauls.iter().map(move |h| (o, h))) {
                     let mut v = at.clone();
                     v.vented(order, vents.clone(), clock + 39);
+                    v.haul(turn, second);
                     v.tick();
                     v.still_vented();
+                    let duty = duty || v.hauled();
+                    if clock % 20 == 19 && !duty {
+                        continue;
+                    }
+                    let duty = duty && clock % 20 != 19;
                     most = most.max(mine.iter().map(|&s| v.holds(smelters[s])[SILICON as usize]).max().unwrap());
                     v.key(&mut key);
-                    key.extend([next as u32, now as u32]);
+                    key.extend([next as u32, now as u32, duty as u32]);
                     if seen.insert(drift::hash(&key)) {
                         if seen.len() > limit {
                             return Err(format!("more than {limit} states of silicon"));
                         }
-                        stack.push((next, now, v));
+                        stack.push((next, now, duty, v));
                     }
                 }
             }
@@ -421,8 +517,8 @@ pub fn vent(w: &World, flows: &[(usize, usize, u8)], limit: usize) -> Result<Vec
 }
 
 /// Runs `w` with any arrivals and checks that each tick is a step `decide` knows of. Says after how many ticks it isn't.
-pub fn check(line: &Line, mut w: World, ticks: u64, seed: u64) -> Result<(), u64> {
-    let g = Graph { line, counts: 11usize.pow(line.smelters as u32), used: 1 << line.smelters };
+pub fn check(line: &Line, pull: Option<[usize; 2]>, mut w: World, ticks: u64, seed: u64) -> Result<(), u64> {
+    let g = Graph::new(line, pull);
     // Flip bits that never change here serve another item.
     let mine: Vec<u32> = (0..line.traces[0].1.len()).map(|k| line.traces.iter().fold(0, |a, t| a | t.1[k])).collect();
     let trace = |w: &World| {
@@ -431,7 +527,7 @@ pub fn check(line: &Line, mut w: World, ticks: u64, seed: u64) -> Result<(), u64
     };
     let ids: HashMap<&(Vec<u32>, Vec<u32>), usize> = line.traces.iter().enumerate().map(|(i, t)| (t, i)).collect();
     let mut rng = Rng(seed);
-    let (mut used, mut at, mut crafts) = (0, None, w.crafts());
+    let (mut used, mut at, mut crafts) = (0, vec![], w.crafts());
     let mut ways = vec![1; w.tabs().len()];
     for t in 0..ticks {
         if rng.below(300) == 0 {
@@ -446,16 +542,21 @@ pub fn check(line: &Line, mut w: World, ticks: u64, seed: u64) -> Result<(), u64
         if clock == 39 {
             used = 0;
         }
-        let counts = w.stores(line.item).iter().rev().fold(0, |a, &n| a * 11 + n as usize);
-        let i = ids.get(&trace(&w)).map(|l| ((((clock + 1) % 40) * g.used + used) * g.counts + counts) * line.states() + l).ok_or(t)?;
-        if let Some(from) = at {
-            let mut found = false;
-            g.next(from, |j| found |= i == j);
-            if !found {
-                return Err(t);
-            }
+        let mut have = [0; 8];
+        w.stores(line.item).iter().enumerate().for_each(|(s, &n)| have[s] = n as usize);
+        let &l = ids.get(&trace(&w)).ok_or(t)?;
+        // Whether the unloader did its duty can't be seen: all ways that fit what can.
+        let fit: Vec<usize> = [0, 1 << line.smelters].iter().take(1 + pull.is_some() as usize)
+            .map(|duty| g.index((clock + 1) % 40, &Now { have, used: used | duty }, l)).collect();
+        let mut now = vec![];
+        at.iter().for_each(|&from| { g.next(from, |j| if fit.contains(&j) && !now.contains(&j) { now.push(j) }); });
+        if at.is_empty() && t == 0 {
+            now = fit;
         }
-        at = Some(i);
+        if now.is_empty() {
+            return Err(t);
+        }
+        at = now;
     }
     Ok(())
 }

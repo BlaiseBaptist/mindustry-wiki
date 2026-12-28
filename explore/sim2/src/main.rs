@@ -320,12 +320,13 @@ fn splits(f: &str, p: &Print, o: &Options) -> Result<bool, String> {
     let (site, _) = p.site(&o)?;
     let w = World::new(&site, &o)?;
     let flows = w.apart()?;
+    let pull = w.pull(&flows)?;
     let mut good = true;
     for (item, name) in [(COAL, "coal"), (SAND, "sand")] {
         let mut s = site.clone();
         s.feeds.retain(|x| x.item == item);
         let line = split::Line::new(&World::new(&s, &o)?, item, 200_000)?;
-        let v = split::decide(&line);
+        let v = split::decide(&line, pull);
         good &= v.rounds.is_some();
         println!("{f}: {name}: {}: line {} states in {} belt orders, with smelters {}, after a full backlog {}, {} of them starved", match v.rounds {
             Some(n) => format!("never behind for good, at most {n} rounds"),

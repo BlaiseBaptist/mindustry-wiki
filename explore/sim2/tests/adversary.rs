@@ -70,8 +70,8 @@ fn search_finds_the_jam() {
 fn exact_check_tells_good_from_bad() {
     let p = load("tests/fixtures/banks/4x2.json");
     for item in [COAL, SAND] {
-        assert!(split::decide(&line(&p, item, 1.0)).rounds.is_some());
-        assert!(split::decide(&line(&p, item, 0.96)).rounds.is_none());
+        assert!(split::decide(&line(&p, item, 1.0), None).rounds.is_some());
+        assert!(split::decide(&line(&p, item, 0.96), None).rounds.is_none());
     }
     let o = options(Timing::Nominal, 1.0);
     let w = p.world(&o).unwrap();
@@ -81,8 +81,11 @@ fn exact_check_tells_good_from_bad() {
 /// The exact check leaves out most of the print: what really happens must be among what it follows.
 #[test]
 fn exact_check_allows_all_that_happens() {
-    for f in ["4x2.json", "tricks/k2-2x6-cost127.json", "tricks/k2-4x3.json", "tricks/k2-6x2.json", "tricks/k3-6x3.json"] {
+    for f in ["4x2.json", "tricks/k2-2x6-cost127.json", "tricks/k2-4x3.json", "tricks/k2-6x2.json", "tricks/k3-6x3.json", "tricks/k3-9x2.json"] {
         let p = load(&format!("tests/fixtures/banks/{f}"));
+        let w = p.world(&options(Timing::Nominal, 1.0)).unwrap();
+        let pull = w.pull(&w.apart().unwrap()).unwrap();
+        assert_eq!(pull.is_some(), f.contains("9x2"));
         for item in [COAL, SAND] {
             let line = line(&p, item, 1.0);
             for seed in 0..12 {
@@ -92,7 +95,7 @@ fn exact_check_allows_all_that_happens() {
                 let (site, _) = p.site(&o).unwrap();
                 let mut w = Orders::new(&site, &o).unwrap().sample(seed);
                 w.shuffle(seed);
-                split::check(&line, w, 60_000, seed).unwrap_or_else(|t| panic!("{f} item {item} seed {seed}: tick {t}"));
+                split::check(&line, pull, w, 60_000, seed).unwrap_or_else(|t| panic!("{f} item {item} seed {seed}: tick {t}"));
             }
         }
     }

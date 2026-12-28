@@ -296,6 +296,10 @@ pub struct World {
     /// Only for `split::vent`: the smelters that finish a craft now, whatever they hold, and with which neighbor each
     /// begins to look for one that takes the silicon.
     vents: Option<Vec<(bool, [usize; 2])>>,
+    /// Of the unloader there: whether it takes silicon now, and from the second of two with as much. Then whether it did or
+    /// couldn't.
+    haul: (bool, bool),
+    hauled: bool,
 }
 
 /// The side of `p` that touches `q`: 0 east, 1 north, 2 west, 3 south.
@@ -475,6 +479,8 @@ impl World {
             unit,
             unload,
             vents: None,
+            haul: (false, false),
+            hauled: false,
         };
         let mut info = vec![];
         for (i, p) in places.iter().enumerate() {
@@ -991,6 +997,7 @@ impl World {
                 Block::Junction => self.cross(me, slot),
                 Block::Bridge => self.bridge(me, slot),
                 Block::Phase => self.phase(me, slot),
+                Block::Unloader if self.vents.is_some() => self.vent_pull(me, slot),
                 Block::Unloader => self.lifter(me, slot),
                 Block::Plastanium => self.tray(me, slot),
                 Block::MassDriver => self.driver(me, slot),
@@ -1570,7 +1577,7 @@ impl World {
 
     /// Belts and other blocks that hold items and move, without smelters and sinks.
     pub(crate) fn movers(&self) -> Vec<usize> {
-        (0..self.info.len()).filter(|&b| self.info[b].block.updates() && !matches!(self.info[b].block, Block::Smelter | Block::Void)).collect()
+        (0..self.info.len()).filter(|&b| self.info[b].block.updates() && !matches!(self.info[b].block, Block::Smelter | Block::Void | Block::Unloader)).collect()
     }
     /// Empties the smelters, and forgets what only the update order would use.
     pub(crate) fn still(&mut self) {
@@ -1617,6 +1624,44 @@ impl World {
         self.ovens.iter_mut().for_each(|o| (o.cdump, o.dumped) = (0, self.clock));
         self.order.clear();
     }
+    /// An unloader that moves coal and sand between two smelters, straight or through a sorter that both touch, and nowhere
+    /// else: the numbers of the smelters. `flows` comes from `apart`.
+    pub fn pull(&self, flows: &[(usize, usize, u8)]) -> Result<Option<[usize; 2]>, String> {
+        let all: Vec<usize> = flows.iter().filter(|f| f.2 != SILICON && self.info[f.0].block == Block::Unloader).map(|f| f.0).collect();
+        let Some(&u) = all.first() else { return Ok(None) };
+        let l = &self.lifters[self.info[u].slot];
+        let (ends, ways): (Vec<usize>, Vec<usize>) = l.partners.iter().map(|p| p.who).partition(|&b| self.info[b].block == Block::Smelter);
+        let near = |g: usize| ends.iter().all(|b| self.near[g].contains(b));
+        // With a sorter for a taker, which holds nothing, each turn moves an item: it never finds equal loads.
+        let good = all.iter().all(|&b| b == u) && l.item.is_none() && ends.len() == 2 && ways.len() == 1
+            && self.info[ways[0]].block == Block::Sorter && self.gates[self.info[ways[0]].slot].item == SILICON && near(ways[0])
+            && flows.iter().filter(|f| f.1 == ways[0] && f.2 != SILICON).all(|f| ends.contains(&f.0));
+        if !good {
+            return Err(format!("the unloader {u} is not one between two smelters and a silicon sorter"));
+        }
+        let at = |b: usize| self.info[b].slot;
+        Ok(Some([at(ends[0]), at(ends[1])]))
+    }
+    /// The unloader's turn in `split::vent`.
+    fn vent_pull(&mut self, me: usize, s: usize) {
+        let (turn, second) = self.haul;
+        let ends: Vec<usize> = self.lifters[s].partners.iter().map(|p| p.who).filter(|&b| self.info[b].block == Block::Smelter).collect();
+        let has = |w: &World, b: usize| w.ovens[w.info[b].slot].items[SILICON as usize];
+        let most = ends.iter().map(|&b| has(self, b)).max().unwrap_or(0);
+        let from: Vec<usize> = ends.into_iter().filter(|&b| has(self, b) == most).collect();
+        let to = self.lifters[s].partners.iter().map(|p| p.who).find(|&b| self.info[b].block != Block::Smelter && self.accepts(b, me, SILICON));
+        self.hauled = turn || most == 0 || to.is_none();
+        if let (true, true, Some(to)) = (turn, most > 0, to) {
+            self.hand(to, me, SILICON);
+            self.lift(from[second as usize % from.len()], SILICON);
+        }
+    }
+    pub(crate) fn haul(&mut self, turn: bool, second: bool) {
+        (self.haul, self.hauled) = ((turn, second), true);
+    }
+    pub(crate) fn hauled(&self) -> bool {
+        self.hauled
+    }
     pub(crate) fn smelters(&self) -> Vec<usize> {
         (0..self.info.len()).filter(|&b| self.info[b].block == Block::Smelter).collect()
     }
@@ -1631,8 +1676,9 @@ impl World {
             flows.extend(self.near[b].iter().filter(|&&n| self.info[n].block != Block::Smelter && self.may_take(n, b)).map(|&n| (n, b, SILICON)));
         }
         for (b, info) in self.info.iter().enumerate().filter(|(_, i)| i.block == Block::Unloader) {
-            if self.lifters[info.slot].item != Some(SILICON) && self.lifters[info.slot].partners.iter().any(|p| self.info[p.who].block == Block::Smelter) {
-                return Err(format!("the unloader {b} takes coal and sand from smelters"));
+            let l = &self.lifters[info.slot];
+            for p in l.partners.iter().filter(|p| self.info[p.who].block == Block::Smelter) {
+                flows.extend((0..3).filter(|&i| l.item.is_none_or(|x| x == i)).map(|i| (b, p.who, i)));
             }
         }
         let mut on = vec![];
@@ -1644,6 +1690,7 @@ impl World {
             let to: Vec<usize> = match info.block {
                 Block::Smelter => vec![],
                 Block::Void if item == SILICON => vec![],
+                Block::Unloader => self.near[b].clone(),
                 Block::Conveyor | Block::Titanium | Block::Armored => vec![info.near[info.rot]],
                 Block::Sorter | Block::InvertedSorter | Block::Overflow | Block::Underflow => {
                     let side = self.side(b, src);
@@ -1681,7 +1728,7 @@ impl World {
         for &(b, src, item) in &flows {
             let block = self.info[b].block;
             for &(c, other, thing) in &flows {
-                if b == c && item != thing && (block.is_belt() || block.instant() && src == other && flips(b, item) && flips(b, thing)) {
+                if b == c && item != thing && (block.is_belt() || block.instant() && src == other && self.info[src].block != Block::Unloader && flips(b, item) && flips(b, thing)) {
                     return Err(format!("the {} {b} carries both item {item} and item {thing}", block.name()));
                 }
             }
