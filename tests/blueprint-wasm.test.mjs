@@ -304,6 +304,32 @@ test('T5 modules needing two copies still offer one tiled export',
     }
   });
 
+test('phase fabric keeps spare weavers where rows get unlike sand, with one part-full inlet per item', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  for (const rate of [5.95, 11.7, 11.9, 23.7, 35, 77.7]) {
+    const { lay, copies } = await generate(`phase-fabric=${rate}&p=serpulo`);
+    const weavers = lay.tiles.filter(t => t.block === 'phase-weaver').length;
+    const load = rate / copies / (weavers / 2);
+    assert.ok(load < 0.95 || load > 1 - 1e-9, `${rate}: weavers at ${load}`);
+    enterOnce(lay, `phase-fabric=${rate}`);
+  }
+  for (const hash of ['phase-fabric=20&silicon=20', 'phase-fabric=5&silicon=2', 'phase-fabric=45&graphite=60']) {
+    enterOnce((await generate(hash + '&p=serpulo')).lay, hash);
+  }
+});
+
+test('a domed T4 module is left to rates that fill its glass stock within an hour or so', {
+  skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
+}, async () => {
+  const generate = calculator(JSON.parse(readFileSync(gameData)), undefined, undefined, { backend: 'wasm' });
+  const glassVaults = async rate => (await generate(`scepter=${rate}&p=serpulo&u=min&od=overdrive-dome`)).lay
+    .tiles.filter(t => t.block === 'vault').length;
+  assert.equal(await glassVaults(0.05), 0);
+  assert.ok(await glassVaults(0.5) > 0);
+});
+
 test('joined T5 copies keep every node and powered block in one power grid', {
   skip: (!existsSync(wasm) || !existsSync(gameData)) && 'build the site and blueprint WASM first'
 }, async () => {

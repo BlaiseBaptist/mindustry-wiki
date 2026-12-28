@@ -244,11 +244,13 @@ fn machine_area(fed: &Fed) -> f64 {
         .sum()
 }
 
-/// A hub keeps one part-full inlet per item. Phase fabric has its own purpose-built banks and is
-/// left to them. Pulverizer copies join through their own tiled export, which needs the packed hub.
+/// A hub keeps one part-full inlet per item. Phase fabric alone has its own purpose-built banks and
+/// is left to them. Pulverizer copies join through their own tiled export, which needs the packed hub.
 fn one_inlet_hub(lay: Lay, fed: &Fed) -> Option<Lay> {
-    if fed.stages.iter().any(|s| s.block == "phase-weaver" || s.block == "pulverizer") {
-        return Some(lay);
+    if let [only] = fed.stages.as_slice() {
+        if only.block == "phase-weaver" || only.block == "pulverizer" {
+            return Some(lay);
+        }
     }
     single_inlets(lay)
 }
@@ -2929,9 +2931,9 @@ pub fn factory(plan: &Plan, opts: &FactoryOpts) -> Result<FactoryResult, String>
     STRICT.set(true);
     let again = factory_once(plan, opts);
     STRICT.set(false);
-    Ok(match again? {
-        Ok(res) => Ok(res),
-        Err(_) => first,
+    Ok(match again {
+        Ok(Ok(res)) => Ok(res),
+        _ => first,
     })
 }
 

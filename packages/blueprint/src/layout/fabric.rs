@@ -18,8 +18,10 @@ use crate::types::{Config, Fed, Lay, LayoutArgs};
 const DOWN: i32 = 3;
 const WEAVER: &str = "phase-weaver";
 const FABRIC: &str = "phase-fabric";
-/// Share of their full speed that the weavers are asked for.
-const LOAD: f64 = 1.;
+/// Share of their full speed that weavers reach in rows with unlike sand inlets.
+const UNLIKE_LOAD: f64 = 0.933;
+/// Sand that half of a larger copy can even out between two unlike rows.
+const UNLIKE_SAND: f64 = 52.5;
 
 #[derive(Clone, Debug)]
 pub(super) struct Fabric {
@@ -56,8 +58,9 @@ impl Half {
     /// One phase inlet of sand feeds six weavers, three to either side.
     fn new(sand: &[f64], thorium: f64) -> Option<Half> {
         let &[a, b] = sand else { return None };
+        let load = if (a - b).abs() > 1e-6 { UNLIKE_LOAD } else { 1. };
         // With fewer columns the leveller would have to pass on nearly all it can carry.
-        let n = (((a + b) / 10. / LOAD - 1e-9).ceil() as i32).max(5);
+        let n = (((a + b) / 10. / load - 1e-9).ceil() as i32).max(5);
         (a + b > BUS_MAX_PHASE + 4.).then_some(Half { n, sand: [a, b], thorium })
     }
 
@@ -132,7 +135,7 @@ impl Fabric {
         let (sand, thorium) = (split(sand), split(thorium));
         match (sand.len(), thorium.len()) {
             (2, 1) => Some(Fabric { right: Half::new(&sand, thorium[0])?, left: None }),
-            (4, 2) => Some(Fabric {
+            (4, 2) if sand[3] == BUS_MAX_PHASE || sand[2] + sand[3] < UNLIKE_SAND + 1e-6 => Some(Fabric {
                 right: Half::new(&sand[..2], thorium[0])?,
                 left: Some(Half::new(&sand[2..], thorium[1])?),
             }),

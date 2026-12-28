@@ -74,6 +74,8 @@ impl Core {
         {
             return winner;
         }
+        // Every inlet is connected by hand, so any bank beats a winner that breaks the inlet rule.
+        let packed = inlets_packed(&winner.lay);
         let mut banks: Vec<FactoryOut> = Vec::new();
         for n in 1..=(winner.copies as i32 + 6).min(64) {
             let copies = f64::from(n);
@@ -82,12 +84,15 @@ impl Core {
             };
             let Some(lay) = self.dense_lay(&fed) else { continue };
             let next = FactoryOut::new(fed, lay, copies);
-            if score(&next) <= score(&winner) && tiles(&next) < tiles(&winner) {
+            if !packed || score(&next) <= score(&winner) && tiles(&next) < tiles(&winner) {
                 banks.push(next);
             }
         }
         // Fewer copies first among equals.
         banks.sort_by(|a, b| tiles(a).total_cmp(&tiles(b)));
+        if !packed {
+            banks.sort_by(|a, b| score(a).total_cmp(&score(b)));
+        }
         if banks.is_empty() {
             return winner;
         }
@@ -95,7 +100,7 @@ impl Core {
         // The chosen layout is shrunk later, which can turn a close call around.
         let grown = |f: &FactoryOut| f.fed.stages.iter().any(|s| s.block == "cultivator");
         let alloy = winner.copies == 1.0 && winner.fed.stages.iter().any(|s| s.block == "surge-smelter");
-        if alloy || grown(&winner) && tiles(&bank) > 0.8 * tiles(&winner) {
+        if packed && (alloy || grown(&winner) && tiles(&bank) > 0.8 * tiles(&winner)) {
             let small = |f: &FactoryOut| {
                 let lay = shrink(&f.lay, &f.fed, opts.overdrive.as_ref(), SHRINK_EFFORT);
                 f64::from(area(lay.as_ref().unwrap_or(&f.lay))) * f.copies

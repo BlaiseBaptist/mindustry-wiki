@@ -13,6 +13,10 @@ const STOCK: [&str; 6] = [
     "water-extractor",
 ];
 
+/// A domed copy makes units only once its vault is full of metaglass. Below this rate (units/s)
+/// that takes more than an hour, so slower copies keep the general layout.
+const LEAST_DOMED: f64 = 0.3 / 60.0;
+
 fn can_tile(o: &FactoryOut) -> bool {
     let mut lay = o.lay.clone();
     minimize_phases(&mut lay, BUS_MAX / o.copies);
@@ -49,6 +53,9 @@ pub(super) fn prefer_module(core: &Core, winner: FactoryOut) -> FactoryOut {
     let least = (target / if dome.is_some() { MODULE_RATE } else { PLAIN_RATE } - 1e-9).ceil().max(1.0);
     let mut best: Option<FactoryOut> = None;
     for copies in [least, least + 1.0] {
+        if dome.is_some() && target / copies < LEAST_DOMED - 1e-9 {
+            continue;
+        }
         let Ok(fed) = core.sized(copies, 1.0, None) else { continue };
         let Some(lay) = t4_pack(&fed, dome).and_then(single_inlets) else { continue };
         let module = FactoryOut::new(fed, lay, copies);
