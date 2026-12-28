@@ -2,8 +2,8 @@
 # Compares the simulator with the real game.
 #   JAR=server-release.jar sh game/run.sh cases.txt...
 # JAR is Mindustry v160.9's server-release.jar from its GitHub releases (default: vendor/ of this
-# repository). JAVA_FLAGS can hold -Deach=true (name every matching case), -Dbefore=true (also show
-# the tick before a difference) or -Dpower=first.
+# repository). JAVA_FLAGS can hold -Deach=true (name every matching case) or -Dbefore=true (also
+# show the tick before a difference).
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 jar=${JAR:-$here/../../../vendor/server-release.jar}

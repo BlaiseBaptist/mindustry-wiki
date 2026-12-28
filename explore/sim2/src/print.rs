@@ -21,6 +21,9 @@ pub struct Outlet {
 pub struct Print {
     pub name: String,
     pub tiles: Vec<Place>,
+    /// Tiles with "outside": true, such as supply belts. They don't count for size and cost, and are
+    /// placed after the print's own.
+    pub outside: Vec<Place>,
     pub inlets: Vec<Inlet>,
     pub outlets: Vec<Outlet>,
     /// The grid connects to the first.
@@ -56,7 +59,8 @@ impl Print {
             let name = t.get("block").and_then(Json::str).ok_or("a tile without a block")?;
             let block = Block::parse(name).filter(|b| *b != Block::Void).ok_or(format!("unsupported block {name}"))?;
             let points = |k: &str| t.get(k).and_then(Json::arr).map(|a| a.iter().filter_map(Json::point).collect());
-            p.tiles.push(Place {
+            let outside = matches!(t.get("outside"), Some(Json::Bool(true)));
+            (if outside { &mut p.outside } else { &mut p.tiles }).push(Place {
                 block,
                 x: int(t, "x")?,
                 y: int(t, "y")?,
@@ -83,14 +87,14 @@ impl Print {
     }
 
     pub fn json(&self) -> String {
-        let tiles: Vec<String> = self.tiles.iter().map(|t| {
+        let tiles: Vec<String> = self.all().enumerate().map(|(i, t)| {
             let mut s = format!("{{\"block\":\"{}\",\"x\":{},\"y\":{},\"rot\":{}", t.block.name(), t.x, t.y, t.rot);
             if let Some(i) = t.item { s += &format!(",\"item\":\"{}\"", item_name(i)); }
             if let Some((x, y)) = t.to { s += &format!(",\"to\":[{x},{y}]"); }
             if let Some(l) = &t.links {
                 s += &format!(",\"links\":[{}]", l.iter().map(|(x, y)| format!("[{x},{y}]")).collect::<Vec<_>>().join(","));
             }
-            s + "}"
+            s + if i < self.tiles.len() { "}" } else { ",\"outside\":true}" }
         }).collect();
         let inlets: Vec<String> = self.inlets.iter().map(|i| format!(
             "{{\"item\":\"{}\",\"x\":{},\"y\":{},\"from\":\"{}\",\"rate\":{}}}", item_name(i.item), i.x, i.y, SIDES[i.from], i.rate)).collect();
@@ -113,8 +117,12 @@ impl Print {
     pub fn cost(&self) -> u32 {
         self.tiles.iter().map(|t| t.block.cost()).sum()
     }
+    /// The print's tiles, then those outside.
+    fn all(&self) -> impl Iterator<Item = &Place> {
+        self.tiles.iter().chain(&self.outside)
+    }
     fn at(&self, x: i32, y: i32) -> Option<usize> {
-        self.tiles.iter().position(|t| {
+        self.all().position(|t| {
             let s = t.block.size();
             (t.x..t.x + s).contains(&x) && (t.y..t.y + s).contains(&y)
         })
@@ -123,6 +131,9 @@ impl Print {
     /// A port is a distribution block of the print, and what it trades with stands outside the box.
     fn port(&self, what: &str, x: i32, y: i32, side: usize) -> Result<usize, String> {
         let t = self.at(x, y).ok_or(format!("no block at {what} {x},{y}"))?;
+        if t >= self.tiles.len() {
+            return Ok(t);
+        }
         if matches!(self.tiles[t].block, Block::Smelter | Block::Node) {
             return Err(format!("{what} {x},{y} is a {}, not a distribution block", self.tiles[t].block.name()));
         }
@@ -138,14 +149,22 @@ impl Print {
     /// The design with its supply and sinks, in the order tests/model-banks.mjs and Sim.java place
     /// them, and what could spoil the counts.
     pub fn site(&self, options: &Options) -> Result<(Site, Vec<String>), String> {
-        let mut site = Site { places: self.tiles.clone(), ..Site::default() };
+        let mut site = Site { places: self.all().cloned().collect(), ..Site::default() };
+        let (left, low) = (self.tiles.iter().map(|t| t.x).min().unwrap_or(0), self.tiles.iter().map(|t| t.y).min().unwrap_or(0));
+        let (w, h) = self.size();
+        for t in &self.outside {
+            let s = t.block.size();
+            if t.x < left + w && left < t.x + s && t.y < low + h && low < t.y + s {
+                return Err(format!("the {} at {},{} is marked outside but stands in the print", t.block.name(), t.x, t.y));
+            }
+        }
         let mut notes = vec![];
         let step = |(x, y): (i32, i32), d: usize, n: i32| (x + D4[d].0 * n, y + D4[d].1 * n);
         // The feeds come after all other blocks, grouped by item.
         let mut feeds: Vec<(u8, usize, (i32, i32), usize, f64)> = vec![];
         for i in &self.inlets {
             let t = self.port("inlet", i.x, i.y, i.from)?;
-            let (tile, back) = (&self.tiles[t], (i.from + 2) % 4);
+            let (tile, back) = (&site.places[t].clone(), (i.from + 2) % 4);
             let belt = tile.block.is_belt();
             if belt && tile.rot == i.from {
                 return Err(format!("inlet {},{} is fed head-on", i.x, i.y));
@@ -182,8 +201,9 @@ impl Print {
         for o in &self.outlets {
             let t = self.port("outlet", o.x, o.y, o.side)?;
             let (mut from, mut p) = (t, step((o.x, o.y), o.side, 1));
-            if !(self.tiles[t].block.is_belt() && self.tiles[t].rot == o.side) {
-                if self.tiles[t].block.is_belt() {
+            let block = site.places[t].block;
+            if !(block.is_belt() && site.places[t].rot == o.side) {
+                if block.is_belt() {
                     return Err(format!("outlet {},{} does not face {}", o.x, o.y, SIDES[o.side]));
                 }
                 site.places.push(Place::new(Block::Conveyor, p.0, p.1, o.side));
@@ -219,7 +239,7 @@ impl Print {
             site.places.push(Place::new(Block::Void, x, y, rot));
         }
         let node = match self.nodes.first() {
-            Some(&(x, y)) => self.at(x, y).filter(|&t| self.tiles[t].block == Block::Node),
+            Some(&(x, y)) => self.at(x, y).filter(|&t| site.places[t].block == Block::Node),
             None => self.tiles.iter().position(|t| t.block == Block::Node),
         };
         site.grid.insert(0, node.ok_or("no power node for the grid")?);
@@ -243,6 +263,11 @@ pub struct Report {
     pub inlets: Vec<(u8, f64, f64)>,
     /// Crafts a second of each smelter, in tile order, in the second half.
     pub smelters: Vec<f64>,
+    /// Ticks each smelter stood still in the second half. All 0 is full speed.
+    pub idle: Vec<u64>,
+    /// The first 20 pauses after tick 6000: the tick and which smelter stood still. The status
+    /// overlooks a few, but a print that runs at full speed for ever has none.
+    pub pauses: Vec<(i64, usize)>,
     pub problems: Vec<String>,
 }
 
@@ -250,14 +275,19 @@ impl Print {
     /// Runs `seconds`, measures the second half.
     pub fn measure(&self, options: &Options, seconds: u64) -> Result<Report, String> {
         let (site, notes) = self.site(options)?;
-        let mut w = World::new(&site, options)?;
+        let w = World::new(&site, options)?;
+        Ok(self.measure_world(&site, &notes, w, options, seconds))
+    }
+
+    /// `measure` with a world made from `site`, such as one of `Orders`.
+    pub fn measure_world(&self, site: &Site, notes: &[String], mut w: World, options: &Options, seconds: u64) -> Report {
         let (ticks, half) = (seconds * 60, seconds * 60 / 2);
         let window = (ticks - half) as f64 / 60.0;
-        let mut problems = notes.clone();
+        let mut problems = notes.to_vec();
         let (mut at, mut wrong) = (None, false);
         for t in 0..ticks {
             if t == half {
-                at = Some((w.voids().to_vec(), w.fed(), w.crafts()));
+                at = Some((w.voids().to_vec(), w.fed(), w.crafts(), w.idle()));
             }
             w.tick();
             if !wrong {
@@ -274,7 +304,8 @@ impl Print {
                 }
             }
         }
-        let (voids, fed, crafts) = at.unwrap();
+        let (voids, fed, crafts, idle) = at.unwrap();
+        let idle = w.idle().iter().zip(&idle).map(|(a, b)| a - b).collect();
         let outlets: Vec<f64> = w.voids().iter().zip(&voids).map(|(a, b)| (a[2] - b[2]) as f64 / window).collect();
         let rate: f64 = outlets.iter().sum();
         let inlets: Vec<_> = (0..fed.len())
@@ -295,43 +326,62 @@ impl Print {
             "unpowered"
         } else if jam {
             "jammed"
-        } else if rate < self.want - 2.0 / window {
+        } else if rate < self.want * (1.0 - 4e-7) - 2.0 / window {
+            // Even a smelter that never stops loses a tick in some 2.8 million to rounding.
             "short"
         } else {
             "ok"
         };
-        Ok(Report { status, rate, outlets, inlets, smelters, problems })
+        Report { status, rate, outlets, inlets, smelters, idle, pauses: w.pauses, problems }
     }
 
     /// Runs with Nominal timing and exact feeds until a state repeats.
     pub fn forever(&self, options: &Options, limit: u64) -> Result<Forever, String> {
         let options = Options { timing: Timing::Nominal, feed: FeedCount::Exact, ..options.clone() };
-        let mut w = self.world(&options)?;
-        // Brent: compare with a saved state, which moves on at powers of two.
-        let (mut saved, mut key, mut next) = (vec![], vec![], 1u64);
-        let mut totals = (0, w.crafts(), w.fed(), 0);
-        for t in 0..limit {
-            w.tick();
-            w.key(&mut key);
-            if key == saved {
-                let ticks = t + 1 - totals.0;
-                return Ok(Forever {
-                    start: totals.0,
-                    ticks,
-                    crafts: w.crafts().iter().zip(&totals.1).map(|(a, b)| a - b).collect(),
-                    fed: w.fed().iter().zip(&totals.2).map(|(a, b)| a - b).collect(),
-                    silicon: w.delivered(SILICON) - totals.3,
-                    foreign: w.delivered(SAND) + w.delivered(COAL) > 0,
-                });
-            }
-            if t + 1 == next {
-                std::mem::swap(&mut saved, &mut key);
-                totals = (t + 1, w.crafts(), w.fed(), w.delivered(SILICON));
-                next *= 2;
-            }
-        }
-        Err(format!("no state repeats within {limit} ticks"))
+        cycle(self.world(&options)?, limit)
     }
+
+    /// The same print placed in another order, which changes the update order.
+    pub fn reordered(&self, order: Neighbors) -> Print {
+        let mut p = self.clone();
+        // Without a named node the grid would join another one.
+        if p.nodes.is_empty() {
+            p.nodes = self.tiles.iter().filter(|t| t.block == Block::Node).map(|t| (t.x, t.y)).take(1).collect();
+        }
+        shuffle(&mut p.tiles, order, &mut Rng(match order {
+            Neighbors::Shuffled(seed) => seed,
+            _ => 0,
+        }));
+        p
+    }
+}
+
+/// Runs a world with `Nominal` timing and exact feeds until a state repeats.
+pub fn cycle(mut w: World, limit: u64) -> Result<Forever, String> {
+    // Brent: compare with a saved state, which moves on at powers of two.
+    let (mut saved, mut key, mut next) = (vec![], vec![], 1u64);
+    let mut totals = (0, w.crafts(), w.fed(), 0);
+    for t in 0..limit {
+        w.tick();
+        w.key(&mut key);
+        if key == saved {
+            let ticks = t + 1 - totals.0;
+            return Ok(Forever {
+                start: totals.0,
+                ticks,
+                crafts: w.crafts().iter().zip(&totals.1).map(|(a, b)| a - b).collect(),
+                fed: w.fed().iter().zip(&totals.2).map(|(a, b)| a - b).collect(),
+                silicon: w.delivered(SILICON) - totals.3,
+                foreign: w.delivered(SAND) + w.delivered(COAL) > 0,
+            });
+        }
+        if t + 1 == next {
+            std::mem::swap(&mut saved, &mut key);
+            totals = (t + 1, w.crafts(), w.fed(), w.delivered(SILICON));
+            next *= 2;
+        }
+    }
+    Err(format!("no state repeats within {limit} ticks"))
 }
 
 /// A cycle: from tick `start` on, every `ticks` ticks repeat with these totals.
