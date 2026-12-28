@@ -1,4 +1,4 @@
-INTERIM: P8 as a block-independent definition and a quick condition that implies it are proved (model/Timing.bend). Not yet shown: that the 4x2 and the 7x2 meet the condition.
+INTERIM: P8 as a block-independent definition and a quick condition that implies it are proved (model/Timing.bend), and the 4x2 and the 7x2 meet it (tests/model/timing.bend). Now being proved: the same condition for every block of model/Blocks.bend (model/TimingBlocks.bend).
 
 `$BEND model/Timing.bend --verdict` printed: ALL PROOFS CHECK
 
@@ -22,4 +22,8 @@ The quick condition (it replaces the belts-only proof pushed before):
 - `ports_swap`, `ports_read`, `ports_again`, `ports_whole`: Ports.bend is such a machine.
 - `quick_runs8(q, d, n, w, c)`: `P.runs`, `within_reach` and the computable `quick(d, w, c)` give `runs8(q, d, n)`.
 
-Next: covers for the 4x2 and the 7x2, then the same laws for model/Blocks.bend.
+- `single_5_runs8`, `pair_5_runs8` (tests/model/timing.bend): the 4x2 and the 7x2, with 5 coal and 5 sand per second on offer
+  at each inlet, meet `runs8` for 1.5 and 3 silicon per second. Each of the pieces printed ALL PROOFS CHECK with --verdict in a
+  file of its own; the whole test file is still being checked.
+- At the exact rates (1.5 and 3) the covers are too large for the kernel. Compiled Bend runs `quick` on them: it holds for the
+  4x2, 7x2 and 14x2, and it separates all the side fixtures as the game does. That is computed, not proved.
