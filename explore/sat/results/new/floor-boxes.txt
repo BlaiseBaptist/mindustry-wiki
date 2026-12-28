@@ -39,3 +39,11 @@ k=5 2x14 area 28: 92993 static solutions, complete, 0 work (3 placement orders s
 k=8 2x21 area 42 extra 10: 1308 geometries, 52158 of 52158 port choices, 0 static solutions, complete in 32s
 k=7 6x6 area 36 extra 8: 119 geometries, 1518 of 1518 port choices, 200 static solutions, 1320 runs, 0 work, complete in 1s; fails {"flood leak": 240, "flood starved": 1080}
 k=7 4x9 area 36 extra 8: 299 geometries, 2740 of 2740 port choices, 16570 static solutions, 130469 runs, 0 work, complete in 74s; fails {"flood leak": 45579, "flood slow": 317, "flood starved": 84573}
+k=9 2x20 area 40 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, 0 runs, 0 work (0 of them not with one node), complete in 0s; fails {}
+k=9 4x10 area 40 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, 0 runs, 0 work (0 of them not with one node), complete in 0s; fails {}
+k=9 2x21 area 42 extra 6: 0 geometries, 0 of 0 port choices, 0 static solutions, 0 runs, 0 work (0 of them not with one node), complete in 0s; fails {}
+k=9 6x7 area 42 extra 6: 0 geometries, 0 of 0 port choices, 0 static solutions, 0 runs, 0 work (0 of them not with one node), complete in 0s; fails {}
+k=10 2x22 area 44 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, 0 runs, 0 work (0 of them not with one node), complete in 0s; fails {}
+k=10 4x11 area 44 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, 0 runs, 0 work (0 of them not with one node), complete in 0s; fails {}
+k=7 2x19 area 38 extra 10: 3124 geometries, 126856 of 126856 port choices, 55814 static solutions, 706851 runs, 0 work (0 of them not with one node), complete in 497s; fails {"flood leak": 348209, "flood slow": 279, "flood starved": 358363}
+k=7 6x6, 4x9 and k=4 2x11 again under the sharper leak rule: 72, 5778 and 16 static solutions, 0 work

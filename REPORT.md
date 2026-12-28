@@ -9,7 +9,7 @@ INTERIM (branch claude/bend-sat2, work in explore/sat/ only; continues claude/be
 | 4 | 24 | 20 (10x2, 5x4), 21 (7x3) EXCLUDED STATICALLY; 22 (11x2) by static filter + simulation; 23 is prime; 6x4 in the real game |
 | 5 | 28 | 24 (12x2, 8x3, 6x4), 25 (5x5), 26 (13x2), 27 (9x3) EXCLUDED STATICALLY; NEW print 4x7, cost 492, SIMULATED ONLY |
 | 6 | at least 32 | 28 (14x2, 7x4), 30 (15x2, 6x5), 16x2 = 32 EXCLUDED STATICALLY, 11x3 = 33 holds five smelters; 8x4 = 32 and 17x2 = 34 running; best 35 |
-| 7 | at least 38 | 32 (16x2, 8x4), 34 (17x2), 18x2 = 36 EXCLUDED STATICALLY; 9x4 and 6x6 = 36 by filter + simulation; 11x3, 7x5, 12x3, 13x3 can't hold seven; 19x2 = 38 running; best 40 |
+| 7 | 40 | 32 (16x2, 8x4), 34 (17x2), 18x2 = 36 EXCLUDED STATICALLY; 9x4, 6x6 = 36 and 19x2 = 38 by filter + simulation (every static candidate fails in 3 placement orders); 11x3, 7x5, 12x3, 13x3 can't hold seven; 8x5 works (coordinator's print) |
 | 8 | at least 42 | 36 (18x2, 9x4, 6x6), 38 (19x2), 40 (20x2, 10x4, 8x5) and 21x2 = 42 EXCLUDED STATICALLY, 13x3 = 39 can't hold eight; 7x6 = 42 open; best 48 |
 
 - FIXED BUG in explore/sat/small, also in the copy on t3/bend-laws-snapshot: the filter forgot that an open tile may become a plastanium conveyor
@@ -21,8 +21,9 @@ INTERIM (branch claude/bend-sat2, work in explore/sat/ only; continues claude/be
 - "Excluded statically": a program went through every tiling, port choice, block type and setting, and in each case
   some smelter can't get coal or sand or can't get rid of its silicon. No timing, no placement or neighbour order,
   no unloader counters are involved, so P8, P11 and P12 play no part. 7x3, 5x5 and 9x3 can't hold the smelters at all.
-- 11x2 for k = 4: 136 static candidates, all with smelters at x = 0, 3, 6, 9, all fail with both inlets flooded (P11), each in
-  720 random placement orders with warm-ups up to 40000 ticks. Placement orders are SAMPLED, so this one is computed, not proved.
+- 11x2 for k = 4: 136 static candidates, all with smelters at x = 0, 3, 6, 9 (16 under the sharper leak rule), all fail with both inlets
+  flooded (P11), each in 720 random placement orders with warm-ups up to 40000 ticks. SAMPLED orders, so computed, not proved.
+- "Filter + simulation" for k = 7: a candidate counts as failing after 10000 ticks of warm-up with both inlets flooded, in 3 placement orders.
 - What each result assumes: explore/sat/README.md, "New blocks", 1 to 6. Main ones: one item type per inlet block, the
   sand inlet is a phase conveyor from k = 4, mass drivers don't fit. Distributors are now in the search.
 - Checks: the filter accepts all six real-game prints in tests/fixtures/banks/tricks (k = 6 without that bridge), and the search finds

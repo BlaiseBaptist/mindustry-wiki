@@ -224,14 +224,59 @@ impl<'a> Flood<'a> {
     }
 }
 
-/// Outlets that coal or sand surely gets to. `seen`: per item, the movers it can get to at most.
-/// "i surely comes to j" means: as long as j takes items, one more i comes some day. It holds for the
-/// inlet block. It goes on from j to a neighbour when nothing but i can get into j and j hands
-/// i to that neighbour whenever it takes one, in turn with the others: conveyor, junction, router,
-/// distributor, bridge, phase conveyor, sorter, and an overflow gate straight on. An outlet always
-/// takes, so a block that hands i to an outlet never fills up for i, whatever else comes to it.
-fn leaks(g: &Geo, t: &[T], ports: [(u8, u8); 2], seen: &[u32; 3]) -> u64 {
-    let mut out = 0u64;
+/// Does item i, moving in direction e, always get into the thing at that side of j in the end, when
+/// `o` is an outlet? `free`: movers that never stay full (bit 4), or for junctions the lanes that don't.
+fn goes(g: &Geo, t: &[T], o: (u8, u8), free: &[u32], j: u8, e: u8, i: u8, inst: bool, belt: bool) -> bool {
+    match g.side[j as usize][e as usize] {
+        None => (j, e) == o,
+        Some(Cell::Mover(m)) => {
+            let back = (e + 2) % 4;
+            let on = |d: u8| goes(g, t, o, free, m, d, i, true, false);
+            match t[m as usize] {
+                Belt(2, r) => r != back && (belt || r == e) && free[m as usize] >> 4 & 1 == 1,
+                Belt(0 | 1, r) => r != back && free[m as usize] >> 4 & 1 == 1,
+                Router | Dist => free[m as usize] >> 4 & 1 == 1,
+                Span(_, to) => to != 99 && toward(g, m as usize, to as usize) != back && free[m as usize] >> 4 & 1 == 1,
+                Junction => free[m as usize] >> e & 1 == 1,
+                Sorter(k, inv) => !inst && if (k == i) != inv { on(e) } else { on((e + 1) % 4) || on((e + 3) % 4) },
+                Gate(_) => !inst && (on(e) || on((e + 1) % 4) || on((e + 3) % 4)),
+                _ => false,
+            }
+        }
+        _ => false,
+    }
+}
+
+/// Sides on which an unlinked bridge or phase end hands items out: not towards a block linked to it.
+fn ends(g: &Geo, t: &[T], j: u8) -> Vec<u8> {
+    (0..4).filter(|&e| !t.iter().enumerate().any(|(m, y)| matches!(y, Span(_, to) if *to == j) && toward(g, j as usize, m) == e)).collect()
+}
+
+/// Would coal or sand surely come out if (j, d) = o were an outlet? `seen`: per item, the movers it can
+/// get to at most. "i surely comes to j" means: as long as j takes items, one more i comes some day. It holds for the
+/// inlet block. It goes on from j to a neighbour if j hands i to that neighbour whenever it takes
+/// one, in turn with the others, and j can't be stuck with another item: nothing but i gets into j,
+/// or everything that does always finds a way on (`free`), or j holds nothing (sorter, gate).
+fn leaks(g: &Geo, t: &[T], ports: [(u8, u8); 2], seen: &[u32; 3], o: (u8, u8)) -> bool {
+    let cells = |j: u8| if t[j as usize] == Dist { *g.dist.iter().find(|c| c.contains(&j)).unwrap() } else { [j; 4] };
+    let mut free = vec![0u32; t.len()];
+    loop {
+        let mut more = false;
+        for j in 0..t.len() as u8 {
+            let its = || (0..3u8).filter(|&i| seen[i as usize] >> j & 1 == 1);
+            let new = match t[j as usize] {
+                Belt(0..=2, r) => (its().all(|i| goes(g, t, o, &free, j, r, i, false, true)) as u32) << 4,
+                Router => (its().all(|i| (0..4).any(|e| goes(g, t, o, &free, j, e, i, false, false))) as u32) << 4,
+                Dist => (its().all(|i| cells(j).iter().any(|&c| (0..4).any(|e| goes(g, t, o, &free, c, e, i, false, false)))) as u32) << 4,
+                Span(_, 99) => { let v = ends(g, t, j); (its().all(|i| v.iter().any(|&e| goes(g, t, o, &free, j, e, i, false, false))) as u32) << 4 }
+                Span(_, to) => free[to as usize] & 16,
+                Junction => (0..4).filter(|&e| its().all(|i| goes(g, t, o, &free, j, e, i, false, false))).fold(0, |a, e| a | 1 << e),
+                _ => 0,
+            };
+            if new & !free[j as usize] != 0 { free[j as usize] |= new; more = true; }
+        }
+        if !more { break; }
+    }
     for (item, p) in [(COAL, ports[0]), (SAND, ports[1])] {
         let mixed = (0..3).filter(|&i| i != item as usize).fold(0, |a, i| a | seen[i]);
         let mut done = vec![0u32; t.len()];
@@ -239,11 +284,11 @@ fn leaks(g: &Geo, t: &[T], ports: [(u8, u8); 2], seen: &[u32; 3]) -> u64 {
         // An unset unloader (or one set to this item) beside a smelter takes the item out of it, since
         // it serves blocks that can't be unloaded before smelters (Unloader.comparator), then by
         // load, then by last use. A belt or bridge can lose to an emptier block, so those count
-        // only when no other mover is beside the unloader.
+        // only when no other mover is beside the unloader (an outlet can't be, see `pumps`).
         for (u, x) in t.iter().enumerate() {
             if !matches!(x, Unloader(3)) && *x != Unloader(item) { continue; }
             if !g.side[u].iter().any(|c| matches!(c, Some(Cell::Smelter(_)))) { continue; }
-            let alone = g.side[u].iter().filter(|c| matches!(c, Some(Cell::Mover(_)) | None)).count() == 1;
+            let alone = g.side[u].iter().filter(|c| matches!(c, Some(Cell::Mover(_)))).count() == 1;
             for e in 0..4u8 { if let Some(Cell::Mover(m)) = g.side[u][e as usize] {
                 if match t[m as usize] {
                     Router | Dist | Junction | Sorter(..) | Gate(_) => true,
@@ -261,21 +306,22 @@ fn leaks(g: &Geo, t: &[T], ports: [(u8, u8); 2], seen: &[u32; 3]) -> u64 {
             let d = if gate || x == Junction { d } else { 4 };
             if done[j as usize] >> d & 1 == 1 { continue; }
             done[j as usize] |= 1 << d;
-            let mut sides: Vec<u8> = vec![];
-            match x {
-                Belt(0..=2, r) => sides.push(r),
-                Junction | Gate(false) => sides.push(d),
-                Router | Dist => sides.extend(0..4),
-                Sorter(i, inv) => if (i == item) != inv { sides.push(d) } else { sides.extend([(d + 1) % 4, (d + 3) % 4]) },
-                Span(_, 99) => sides.extend((0..4).filter(|&e| !t.iter().enumerate().any(|(m, y)| matches!(y, Span(_, to) if *to == j) && toward(g, j as usize, m) == e))),
-                Span(_, to) => { if mixed >> j & 1 == 0 { todo.push((to, 4, false)); } continue }
+            let on = gate || mixed >> j & 1 == 0 || free[j as usize] >> d & 1 == 1;
+            let sides: Vec<u8> = match x {
+                Belt(0..=2, r) => vec![r],
+                Junction | Gate(false) => vec![d],
+                Router | Dist => vec![0, 1, 2, 3],
+                Sorter(i, inv) if (i == item) != inv => vec![d],
+                Sorter(..) | Gate(true) => vec![(d + 1) % 4, (d + 3) % 4],
+                Span(_, 99) => ends(g, t, j),
+                Span(_, to) => { if on { todo.push((to, 4, false)); } continue }
                 _ => continue,
-            }
-            let cells = if x == Dist { *g.dist.iter().find(|c| c.contains(&j)).unwrap() } else { [j; 4] };
-            for j in cells { for &e in &sides {
+            };
+            let cs = cells(j);
+            for j in cs { for &e in &sides {
                 match g.side[j as usize][e as usize] {
-                    None => out |= 1 << (j * 4 + e),
-                    Some(Cell::Mover(m)) if mixed >> j & 1 == 0 && !cells.contains(&m) => {
+                    None => if (j, e) == o { return true; },
+                    Some(Cell::Mover(m)) if on && (x != Dist || !cs.contains(&m)) => {
                         let belt = matches!(x, Belt(..));
                         let back = (e + 2) % 4;
                         if match t[m as usize] {
@@ -291,7 +337,7 @@ fn leaks(g: &Geo, t: &[T], ports: [(u8, u8); 2], seen: &[u32; 3]) -> u64 {
             } }
         }
     }
-    out
+    false
 }
 
 /// The direction from mover a to mover b in the same row or column.
@@ -335,7 +381,7 @@ fn feasible(g: &Geo, t: &[T], ports: [(u8, u8); 2]) -> Option<u64> {
         mark(&f, &mut used);
         mark(&f, &mut seen[SILICON as usize]);
     }
-    let l = leaks(g, t, ports, &seen);
+    let l = (0..64u32).filter(|&b| exits >> b & 1 == 1 && leaks(g, t, ports, &seen, ((b / 4) as u8, (b % 4) as u8))).fold(0u64, |a, b| a | 1 << b);
     if each.iter().any(|e| e & !l == 0) { return None; }
     exits &= !l;
     // A block that no item can enter is the same as a node or an empty tile: that print is
