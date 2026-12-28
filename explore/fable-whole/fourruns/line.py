@@ -141,10 +141,10 @@ def Sch{S}(+c: Nat, +x: Nat, +vs: Nat, +vb: Nat, +tu: Nat, b: Pos, dl: Dl) -> Da
       Empty
 
 # After the belt's visit: new deadlines for what is left on it.
-def Res{S}(+c: Nat, +vs: Nat, +tu: Nat, o: Out) -> Type:
+def Res{S}(+c: Nat, +vs: Nat, +tu: Nat, o: Out) -> Data:
   match o:
     case Out{{+x, +b, +lo}}:
-      &dl:Dl -> M.Both(Sch{S}(c, x, vs, 1n, tu, b, dl), LoF(b, dl, lo))
+      Sigma<&2, &2, Dl, dl => M.Both(Sch{S}(c, x, vs, 1n, tu, b, dl), LoF(b, dl, lo))>
 
 def core1_{S}.at(end: Bool, room: Bool, +c: Nat, +x: Nat, +vs: Nat, +tu: Nat, +p1: U32, +d: Nat,
   +ip1: {IN('p1')}, +pp1: pos({DP}, p1), +i1: {I(1, 'd', '0n')}, +ff: {F(1)}, +bd: Le(d, 53n),
