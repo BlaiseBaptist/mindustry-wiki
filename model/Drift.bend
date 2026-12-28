@@ -383,13 +383,23 @@ def jam(d: Due, +c: Nat, +j: Nat) -> Due:
 def Held(+x: Site, +c: Nat, +j: Nat, +d: Due, +w: B.Work) -> Data:
   M.Both({d == jam(d, c, j) : Due}, M.Both(T.Le(1n, many(d)), {Mo.any(doors(x), B.cells_of(w), item_of(x)) == False{} : Bool}))
 
+# The most a last deadline can be after a visit, by the number of items.
+def roof(n: Nat, +j: Nat, +c: Nat) -> Nat:
+  match n:
+    case 0n:
+      0n
+    case 1n:
+      j
+    case 2n+m:
+      Nat.add(roof(1n+m, j, c), c)
+
 # What a visit leaves: a row whose last deadline is at most last, or a jam.
 # P(e, n, w): what the print keeps while n items are on the belt.
 def Left(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site, +e: E, +o: U32, +v: Nat, +c: Nat, +j: Nat, +last: Nat, r: B.Moved) -> Type:
   match r:
     case B.Moved{B.Belt{+load, +low, +nap}, +w}:
       &d:Due -> (Row(o, v, c, item_of(at(e)), d, load) & ({low == lowest(load) : U32} & ({nap == 0n : Nat} &
-        (P(e, many(d), w) & (T.Le(rear(d), last) | Held(at(e), c, j, d, w))))))
+        (P(e, many(d), w) & (T.Le(rear(d), roof(many(d), j, c)) & (T.Le(rear(d), last) | Held(at(e), c, j, d, w)))))))
     case o2:
       Empty
 
@@ -442,46 +452,15 @@ def afar(+o: U32, +p: U32, +v: Nat, +c: Nat, +j: Nat, +w: Wide(o, v, c, j)) -> N
   A.le_trans(T.val(o), Nat.mul(1n+j, v), Nat.add(T.val(p), Nat.mul(1n+j, v)), fst(T.Le(T.val(o), Nat.mul(1n+j, v)), T.Le(c, j), w),
     A.le_add_l(T.val(p), Nat.mul(1n+j, v)))
 
-# ---- One item left ----
-
-def one_go(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
-  ~valves: @+e:E -> @+n:Nat -> @+w:B.Work -> @+h:P(e, n, w) -> Mo.Valves(parts_of(at(e)), B.cells_of(w)),
-  ~pass: @+e:E -> @+n:Nat -> @+w:B.Work -> @+v:B.Work -> @+h:P(e, 1n+n, w) -> @l:Passes(at(e), w, v) -> P(e, n, v),
-  +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +f: Nat, +last: Nat, +w: B.Work,
-  +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(f, v)), +fit: T.Le(f, last), +i: P(e, 1n, w),
-  +en: {U32.is_le(M.one(), p) == True{} : Bool}, +got: Maybe<&2, B.Work>, gv: Mo.Given(parts_of(at(e)), tick_of(at(e)), item_of(at(e)), doors(at(e)), w, got)) -> Left(~E, ~P, ~at, e, o, v, c, j, last, B.one.go(got, a, p, w)):
-  match gv:
-    case Inl{x}:
-      (none, dry) = x
-      %Equal.sym(Maybe<&2, B.Work>, got, None{}, none) : Left(~E, ~P, ~at, e, o, v, c, j, last, B.one.go(_, a, p, w))
-      (D1{0n}, ((it, (tp, ended(o, p, v, speed_one(o, g, s, v, c, ok), en))), ({==}, ({==}, (i, Inr{({==}, ({==}, dry))})))))
-    case Inr{x}:
-      (+u, y) = x
-      (some, l) = y
-      %Equal.sym(Maybe<&2, B.Work>, got, Some{u}, some) : Left(~E, ~P, ~at, e, o, v, c, j, last, B.one.go(_, a, p, w))
-      (D0{}, (Unit{}, ({==}, ({==}, (pass(e, 0n, w, u, i, l), Inl{A.zero_le(last)})))))
-
-def one_end(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
-  ~valves: @+e:E -> @+n:Nat -> @+w:B.Work -> @+h:P(e, n, w) -> Mo.Valves(parts_of(at(e)), B.cells_of(w)),
-  ~pass: @+e:E -> @+n:Nat -> @+w:B.Work -> @+v:B.Work -> @+h:P(e, 1n+n, w) -> @l:Passes(at(e), w, v) -> P(e, n, v),
-  +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +f: Nat, +last: Nat, +w: B.Work,
-  +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(f, v)), +fit: T.Le(f, last), +i: P(e, 1n, w),
-  b: Bool, +en: {U32.is_le(M.one(), p) == b : Bool}) -> Left(~E, ~P, ~at, e, o, v, c, j, last, B.one.go(B.exits(b, parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), a, w), a, p, w)):
+def least(b: Bool, x: Nat, y: Nat) -> Nat:
   match b:
-    case False{}:
-      (D1{f}, ((it, (tp, h)), ({==}, ({==}, (i, Inl{fit})))))
     case True{}:
-      %Equal.sym(M.Item, a, item_of(at(e)), it) : Left(~E, ~P, ~at, e, o, v, c, j, last, B.one.go(B.exits(True{}, parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), _, w), a, p, w))
-      one_go(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, f, last, w, it, tp, h, fit, i, en, B.give(parts_of(at(e)), tick_of(at(e)), front_of(at(e)), rot_of(at(e)), giver(at(e)), item_of(at(e)), w),
-        Mo.give_is(parts_of(at(e)), tick_of(at(e)), front_of(at(e)), rot_of(at(e)), giver(at(e)), item_of(at(e)), w, valves(e, 1n, w, i)))
+      x
+    case False{}:
+      y
 
-def one_is(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
-  ~valves: @+e:E -> @+n:Nat -> @+w:B.Work -> @+h:P(e, n, w) -> Mo.Valves(parts_of(at(e)), B.cells_of(w)),
-  ~pass: @+e:E -> @+n:Nat -> @+w:B.Work -> @+v:B.Work -> @+h:P(e, 1n+n, w) -> @l:Passes(at(e), w, v) -> P(e, n, v),
-  +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +f: Nat, +last: Nat, +w: B.Work,
-  +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(f, v)), +fit: T.Le(f, last), +i: P(e, 1n, w)) ->
-    Left(~E, ~P, ~at, e, o, v, c, j, last, B.move1(a, p, parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)):
-  one_end(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, f, last, w, it, tp, h, fit, i, U32.is_le(M.one(), p), {==})
+def lesser(+x: Nat, +y: Nat) -> Nat:
+  least(Nat.is_le(x, y), x, y)
 
 def item_kind(+o: U32, +v: Nat, +it: M.Item, +a: M.Item, +p: U32, +e: Nat, x: Item(o, v, it, a, p, e)) -> {a == it : M.Item}:
   (i, (t, n)) = x
@@ -494,6 +473,101 @@ def item_in(+o: U32, +v: Nat, +it: M.Item, +a: M.Item, +p: U32, +e: Nat, x: Item
 def item_near(+o: U32, +v: Nat, +it: M.Item, +a: M.Item, +p: U32, +e: Nat, x: Item(o, v, it, a, p, e)) -> Near(o, p, Nat.mul(e, v)):
   (i, (t, n)) = x
   n
+
+def min_le(b: Bool, +x: Nat, +y: Nat, +e: {Nat.is_le(x, y) == b : Bool}) -> M.Both(T.Le(least(b, x, y), x), T.Le(least(b, x, y), y)):
+  match b:
+    case True{}:
+      (A.le_refl(x), e)
+    case False{}:
+      (A.lt_le(y, x, A.lt_of_le_false(x, y, e)), A.le_refl(y))
+
+def low_x(+x: Nat, +y: Nat) -> T.Le(lesser(x, y), x):
+  fst(T.Le(lesser(x, y), x), T.Le(lesser(x, y), y), min_le(Nat.is_le(x, y), x, y, {==}))
+
+def low_y(+x: Nat, +y: Nat) -> T.Le(lesser(x, y), y):
+  snd(T.Le(lesser(x, y), x), T.Le(lesser(x, y), y), min_le(Nat.is_le(x, y), x, y, {==}))
+
+def least_near(b: Bool, +o: U32, +p: U32, +v: Nat, +x: Nat, +y: Nat, +h: Near(o, p, Nat.mul(x, v)), +k: Near(o, p, Nat.mul(y, v))) ->
+    Near(o, p, Nat.mul(least(b, x, y), v)):
+  match b:
+    case True{}:
+      h
+    case False{}:
+      k
+
+def longer(+o: U32, +p: U32, +v: Nat, +x: Nat, +y: Nat, +h: Near(o, p, Nat.mul(x, v)), +le: T.Le(x, y)) -> Near(o, p, Nat.mul(y, v)):
+  A.le_trans(T.val(o), Nat.add(T.val(p), Nat.mul(x, v)), Nat.add(T.val(p), Nat.mul(y, v)), h,
+    A.add_le_add_l(T.val(p), Nat.mul(x, v), Nat.mul(y, v), A.mul_le_mul_r(x, y, v, le)))
+
+# Any deadline of 1n+j or more is right for an item anywhere on the belt.
+def tidy(+o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +it: M.Item, +b: M.Item, +q: U32, +f: Nat, +top: Nat, +ib: Item(o, v, it, b, q, f), +far: T.Le(1n+j, top)) ->
+    Item(o, v, it, b, q, lesser(f, top)):
+  (item_kind(o, v, it, b, q, f, ib), (item_in(o, v, it, b, q, f, ib),
+    least_near(Nat.is_le(f, top), o, q, v, f, top, item_near(o, v, it, b, q, f, ib), longer(o, q, v, 1n+j, top, afar(o, q, v, c, j, wide), far))))
+
+def lesser_apart(b: Bool, +f: Nat, +n: Nat, +x: Nat, +c: Nat, +h: T.Le(Nat.add(f, c), n)) -> T.Le(Nat.add(lesser(f, x), c), least(b, n, Nat.add(x, c))):
+  match b:
+    case True{}:
+      A.le_trans(Nat.add(lesser(f, x), c), Nat.add(f, c), n, A.add_le_add_r(lesser(f, x), f, c, low_x(f, x)), h)
+    case False{}:
+      A.add_le_add_r(lesser(f, x), x, c, low_y(f, x))
+
+def pred_le(+a: Nat, b: Nat, h: T.Le(a, 1n+b)) -> T.Le(A.pred(a), b):
+  match a:
+    case 0n:
+      A.zero_le(b)
+    case 1n+x:
+      h
+
+def pred_mono(a: Nat, b: Nat, h: T.Le(a, b)) -> T.Le(A.pred(a), A.pred(b)):
+  match a b:
+    case 0n +b:
+      A.zero_le(A.pred(b))
+    case 1n++x 0n:
+      Empty.absurd(T.Le(x, 0n), A.false_true(h))
+    case 1n+x 1n+y:
+      h
+
+# ---- One item left ----
+
+def one_go(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
+  ~valves: @+e:E -> @+n:Nat -> @+w:B.Work -> @+h:P(e, n, w) -> Mo.Valves(parts_of(at(e)), B.cells_of(w)),
+  ~pass: @+e:E -> @+n:Nat -> @+w:B.Work -> @+v:B.Work -> @+h:P(e, 1n+n, w) -> @l:Passes(at(e), w, v) -> P(e, n, v),
+  +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +f: Nat, +last: Nat, +w: B.Work,
+  +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(f, v)), +fit: T.Le(f, last), +under: T.Le(f, j), +i: P(e, 1n, w),
+  +en: {U32.is_le(M.one(), p) == True{} : Bool}, +got: Maybe<&2, B.Work>, gv: Mo.Given(parts_of(at(e)), tick_of(at(e)), item_of(at(e)), doors(at(e)), w, got)) -> Left(~E, ~P, ~at, e, o, v, c, j, last, B.one.go(got, a, p, w)):
+  match gv:
+    case Inl{x}:
+      (none, dry) = x
+      %Equal.sym(Maybe<&2, B.Work>, got, None{}, none) : Left(~E, ~P, ~at, e, o, v, c, j, last, B.one.go(_, a, p, w))
+      (D1{0n}, ((it, (tp, ended(o, p, v, speed_one(o, g, s, v, c, ok), en))), ({==}, ({==}, (i, (A.zero_le(j), Inr{({==}, ({==}, dry))}))))))
+    case Inr{x}:
+      (+u, y) = x
+      (some, l) = y
+      %Equal.sym(Maybe<&2, B.Work>, got, Some{u}, some) : Left(~E, ~P, ~at, e, o, v, c, j, last, B.one.go(_, a, p, w))
+      (D0{}, (Unit{}, ({==}, ({==}, (pass(e, 0n, w, u, i, l), ({==}, Inl{A.zero_le(last)}))))))
+
+def one_end(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
+  ~valves: @+e:E -> @+n:Nat -> @+w:B.Work -> @+h:P(e, n, w) -> Mo.Valves(parts_of(at(e)), B.cells_of(w)),
+  ~pass: @+e:E -> @+n:Nat -> @+w:B.Work -> @+v:B.Work -> @+h:P(e, 1n+n, w) -> @l:Passes(at(e), w, v) -> P(e, n, v),
+  +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +f: Nat, +last: Nat, +w: B.Work,
+  +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(f, v)), +fit: T.Le(f, last), +under: T.Le(f, j), +i: P(e, 1n, w),
+  b: Bool, +en: {U32.is_le(M.one(), p) == b : Bool}) -> Left(~E, ~P, ~at, e, o, v, c, j, last, B.one.go(B.exits(b, parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), a, w), a, p, w)):
+  match b:
+    case False{}:
+      (D1{f}, ((it, (tp, h)), ({==}, ({==}, (i, (under, Inl{fit}))))))
+    case True{}:
+      %Equal.sym(M.Item, a, item_of(at(e)), it) : Left(~E, ~P, ~at, e, o, v, c, j, last, B.one.go(B.exits(True{}, parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), _, w), a, p, w))
+      one_go(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, f, last, w, it, tp, h, fit, under, i, en, B.give(parts_of(at(e)), tick_of(at(e)), front_of(at(e)), rot_of(at(e)), giver(at(e)), item_of(at(e)), w),
+        Mo.give_is(parts_of(at(e)), tick_of(at(e)), front_of(at(e)), rot_of(at(e)), giver(at(e)), item_of(at(e)), w, valves(e, 1n, w, i)))
+
+def one_is(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
+  ~valves: @+e:E -> @+n:Nat -> @+w:B.Work -> @+h:P(e, n, w) -> Mo.Valves(parts_of(at(e)), B.cells_of(w)),
+  ~pass: @+e:E -> @+n:Nat -> @+w:B.Work -> @+v:B.Work -> @+h:P(e, 1n+n, w) -> @l:Passes(at(e), w, v) -> P(e, n, v),
+  +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +f: Nat, +last: Nat, +w: B.Work,
+  +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(f, v)), +fit: T.Le(f, last), +under: T.Le(f, j), +i: P(e, 1n, w)) ->
+    Left(~E, ~P, ~at, e, o, v, c, j, last, B.move1(a, p, parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)):
+  one_end(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, f, last, w, it, tp, h, fit, under, i, U32.is_le(M.one(), p), {==})
 
 # A follower behind a lead that is stuck at the end.
 def behind_jam(+o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +it: M.Item, +b: M.Item, +q: U32, +p: U32, +f: Nat, +n: Nat, +ea: Nat, +ib: Item(o, v, it, b, q, f),
@@ -518,7 +592,7 @@ def two_go(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
   ~pass: @+e:E -> @+n:Nat -> @+w:B.Work -> @+v:B.Work -> @+h:P(e, 1n+n, w) -> @l:Passes(at(e), w, v) -> P(e, n, v),
   +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +ea: Nat, +f: Nat, +last: Nat, +w: B.Work,
   +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(A.pred(ea), v)),
-  +ib: Item(o, v, item_of(at(e)), b, q, f), +apart: T.Le(Nat.add(ea, c), f), +fit: T.Le(A.pred(f), last), +i: P(e, 2n, w),
+  +ib: Item(o, v, item_of(at(e)), b, q, f), +apart: T.Le(Nat.add(ea, c), f), +fit: T.Le(A.pred(f), last), +under: T.Le(A.pred(f), Nat.add(j, c)), +i: P(e, 2n, w),
   +en: {U32.is_le(M.one(), p) == True{} : Bool}, +got: Maybe<&2, B.Work>, gv: Mo.Given(parts_of(at(e)), tick_of(at(e)), item_of(at(e)), doors(at(e)), w, got)) ->
     Left(~E, ~P, ~at, e, o, v, c, j, last, B.two.go(got, a, p, b, q, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)):
   match gv:
@@ -529,14 +603,17 @@ def two_go(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
       (D2{0n, j}, (((it, (tp, hz)),
           (behind_jam(o, g, s, v, c, j, ok, wide, item_of(at(e)), b, q, p, f, j, 0n, ib, tp, hz, A.le_refl(j), snd(T.Le(T.val(o), Nat.mul(1n+j, v)), T.Le(c, j), wide)),
             snd(T.Le(T.val(o), Nat.mul(1n+j, v)), T.Le(c, j), wide))),
-        ({==}, ({==}, (i, Inr{({==}, ({==}, dry))})))))
+        ({==}, ({==}, (i, (A.le_add_r(j, c), Inr{({==}, ({==}, dry))}))))))
     case Inr{x}:
       (+u, y) = x
       (some, l) = y
       +tq = {item_in(o, v, item_of(at(e)), b, q, f, ib) : T.Below(q, M.one())}
+      +f2 = {lesser(f, 1n+j) : Nat}
+      +ib2 = {tidy(o, g, s, v, c, j, ok, wide, item_of(at(e)), b, q, f, 1n+j, ib, A.le_refl(1n+j)) : Item(o, v, item_of(at(e)), b, q, f2)}
       %Equal.sym(Maybe<&2, B.Work>, got, Some{u}, some) : Left(~E, ~P, ~at, e, o, v, c, j, last, B.two.go(_, a, p, b, q, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w))
-      one_is(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, b, M.lead(q, s, M.one()), A.pred(f), last, u, item_kind(o, v, item_of(at(e)), b, q, f, ib),
-        cut_in(M.lower(M.rounded((q + s : U32)), M.one())), fall_near(o, g, q, s, v, c, f, ok, tq, item_near(o, v, item_of(at(e)), b, q, f, ib)), fit,
+      one_is(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, b, M.lead(q, s, M.one()), A.pred(f2), last, u, item_kind(o, v, item_of(at(e)), b, q, f, ib),
+        cut_in(M.lower(M.rounded((q + s : U32)), M.one())), fall_near(o, g, q, s, v, c, f2, ok, tq, item_near(o, v, item_of(at(e)), b, q, f2, ib2)),
+        A.le_trans(A.pred(f2), A.pred(f), last, pred_mono(f2, f, low_x(f, 1n+j)), fit), pred_le(f2, j, low_y(f, 1n+j)),
         pass(e, 1n, w, u, i, l))
 
 def two_free(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
@@ -544,7 +621,7 @@ def two_free(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
   ~pass: @+e:E -> @+n:Nat -> @+w:B.Work -> @+v:B.Work -> @+h:P(e, 1n+n, w) -> @l:Passes(at(e), w, v) -> P(e, n, v),
   +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +b: M.Item, +q: U32, ea: Nat, f: Nat, +last: Nat, +w: B.Work,
   +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(A.pred(ea), v)),
-  +ib: Item(o, v, item_of(at(e)), b, q, f), +apart: T.Le(Nat.add(ea, c), f), +fit: T.Le(A.pred(f), last), +i: P(e, 2n, w),
+  +ib: Item(o, v, item_of(at(e)), b, q, f), +apart: T.Le(Nat.add(ea, c), f), +fit: T.Le(A.pred(f), last), +under: T.Le(A.pred(f), Nat.add(j, c)), +i: P(e, 2n, w),
   +en: {U32.is_le(M.one(), p) == False{} : Bool}) -> Left(~E, ~P, ~at, e, o, v, c, j, last, B.two.go(None{}, a, p, b, q, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)):
   match ea f:
     case 0n +f:
@@ -552,22 +629,22 @@ def two_free(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
     case 1n+k 0n:
       Empty.absurd(Left(~E, ~P, ~at, e, o, v, c, j, last, B.two.go(None{}, a, p, b, q, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)), A.false_true(apart))
     case 1n++k 1n++m:
-      (D2{k, m}, (((it, (tp, h)), (behind_free(o, g, s, v, c, j, ok, wide, item_of(at(e)), b, q, p, m, k, ib, tp, h, apart), apart)), ({==}, ({==}, (i, Inl{fit})))))
+      (D2{k, m}, (((it, (tp, h)), (behind_free(o, g, s, v, c, j, ok, wide, item_of(at(e)), b, q, p, m, k, ib, tp, h, apart), apart)), ({==}, ({==}, (i, (under, Inl{fit}))))))
 
 def two_end(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
   ~valves: @+e:E -> @+n:Nat -> @+w:B.Work -> @+h:P(e, n, w) -> Mo.Valves(parts_of(at(e)), B.cells_of(w)),
   ~pass: @+e:E -> @+n:Nat -> @+w:B.Work -> @+v:B.Work -> @+h:P(e, 1n+n, w) -> @l:Passes(at(e), w, v) -> P(e, n, v),
   +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +ea: Nat, +f: Nat, +last: Nat, +w: B.Work,
   +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(A.pred(ea), v)),
-  +ib: Item(o, v, item_of(at(e)), b, q, f), +apart: T.Le(Nat.add(ea, c), f), +fit: T.Le(A.pred(f), last), +i: P(e, 2n, w),
+  +ib: Item(o, v, item_of(at(e)), b, q, f), +apart: T.Le(Nat.add(ea, c), f), +fit: T.Le(A.pred(f), last), +under: T.Le(A.pred(f), Nat.add(j, c)), +i: P(e, 2n, w),
   b2: Bool, +en: {U32.is_le(M.one(), p) == b2 : Bool}) ->
     Left(~E, ~P, ~at, e, o, v, c, j, last, B.two.go(B.exits(b2, parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), a, w), a, p, b, q, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)):
   match b2:
     case False{}:
-      two_free(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, b, q, ea, f, last, w, it, tp, h, ib, apart, fit, i, en)
+      two_free(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, b, q, ea, f, last, w, it, tp, h, ib, apart, fit, under, i, en)
     case True{}:
       %Equal.sym(M.Item, a, item_of(at(e)), it) : Left(~E, ~P, ~at, e, o, v, c, j, last, B.two.go(B.exits(True{}, parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), _, w), a, p, b, q, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w))
-      two_go(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, b, q, ea, f, last, w, it, tp, h, ib, apart, fit, i, en, B.give(parts_of(at(e)), tick_of(at(e)), front_of(at(e)), rot_of(at(e)), giver(at(e)), item_of(at(e)), w),
+      two_go(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, b, q, ea, f, last, w, it, tp, h, ib, apart, fit, under, i, en, B.give(parts_of(at(e)), tick_of(at(e)), front_of(at(e)), rot_of(at(e)), giver(at(e)), item_of(at(e)), w),
         Mo.give_is(parts_of(at(e)), tick_of(at(e)), front_of(at(e)), rot_of(at(e)), giver(at(e)), item_of(at(e)), w, valves(e, 2n, w, i)))
 
 def two_is(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
@@ -575,8 +652,8 @@ def two_is(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
   ~pass: @+e:E -> @+n:Nat -> @+w:B.Work -> @+v:B.Work -> @+h:P(e, 1n+n, w) -> @l:Passes(at(e), w, v) -> P(e, n, v),
   +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +ea: Nat, +f: Nat, +last: Nat, +w: B.Work,
   +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(A.pred(ea), v)),
-  +ib: Item(o, v, item_of(at(e)), b, q, f), +apart: T.Le(Nat.add(ea, c), f), +fit: T.Le(A.pred(f), last), +i: P(e, 2n, w)) -> Left(~E, ~P, ~at, e, o, v, c, j, last, B.move2(a, p, b, q, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)):
-  two_end(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, b, q, ea, f, last, w, it, tp, h, ib, apart, fit, i, U32.is_le(M.one(), p), {==})
+  +ib: Item(o, v, item_of(at(e)), b, q, f), +apart: T.Le(Nat.add(ea, c), f), +fit: T.Le(A.pred(f), last), +under: T.Le(A.pred(f), Nat.add(j, c)), +i: P(e, 2n, w)) -> Left(~E, ~P, ~at, e, o, v, c, j, last, B.move2(a, p, b, q, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)):
+  two_end(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, b, q, ea, f, last, w, it, tp, h, ib, apart, fit, under, i, U32.is_le(M.one(), p), {==})
 
 # ---- Three items ----
 
@@ -586,7 +663,7 @@ def three_go(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
   +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +k: M.Item, +r: U32, +ea: Nat, +f: Nat, +n: Nat, +last: Nat, +w: B.Work,
   +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(A.pred(ea), v)),
   +ib: Item(o, v, item_of(at(e)), b, q, f), +ik: Item(o, v, item_of(at(e)), k, r, n), +apart: T.Le(Nat.add(ea, c), f), +apart2: T.Le(Nat.add(f, c), n),
-  +fit: T.Le(A.pred(n), last), +i: P(e, 3n, w),
+  +fit: T.Le(A.pred(n), last), +under: T.Le(A.pred(n), Nat.add(Nat.add(j, c), c)), +i: P(e, 3n, w),
   +en: {U32.is_le(M.one(), p) == True{} : Bool}, +got: Maybe<&2, B.Work>, gv: Mo.Given(parts_of(at(e)), tick_of(at(e)), item_of(at(e)), doors(at(e)), w, got)) ->
     Left(~E, ~P, ~at, e, o, v, c, j, last, B.three.go(got, a, p, b, q, k, r, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)):
   match gv:
@@ -600,14 +677,20 @@ def three_go(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
       (D3{0n, j, Nat.add(j, c)}, (((it, (tp, hz)), (second,
           (behind_jam(o, g, s, v, c, j, ok, wide, item_of(at(e)), k, r, q2, n, Nat.add(j, c), j, ik, item_in(o, v, item_of(at(e)), b, q2, j, second), item_near(o, v, item_of(at(e)), b, q2, j, second),
             A.le_add_r(j, c), A.le_refl(Nat.add(j, c))), (cj, A.le_refl(Nat.add(j, c)))))),
-        ({==}, ({==}, (i, Inr{({==}, ({==}, dry))})))))
+        ({==}, ({==}, (i, (A.le_add_r(Nat.add(j, c), c), Inr{({==}, ({==}, dry))}))))))
     case Inr{x}:
       (+u, y) = x
       (some, l) = y
       +tq = {item_in(o, v, item_of(at(e)), b, q, f, ib) : T.Below(q, M.one())}
+      +f2 = {lesser(f, 1n+j) : Nat}
+      +n2 = {lesser(n, 1n+Nat.add(j, c)) : Nat}
+      +ib2 = {tidy(o, g, s, v, c, j, ok, wide, item_of(at(e)), b, q, f, 1n+j, ib, A.le_refl(1n+j)) : Item(o, v, item_of(at(e)), b, q, f2)}
+      +ik2 = {tidy(o, g, s, v, c, j, ok, wide, item_of(at(e)), k, r, n, 1n+Nat.add(j, c), ik, A.le_add_r(j, c)) : Item(o, v, item_of(at(e)), k, r, n2)}
       %Equal.sym(Maybe<&2, B.Work>, got, Some{u}, some) : Left(~E, ~P, ~at, e, o, v, c, j, last, B.three.go(_, a, p, b, q, k, r, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w))
-      two_is(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, b, M.lead(q, s, M.one()), k, r, f, n, last, u, item_kind(o, v, item_of(at(e)), b, q, f, ib),
-        cut_in(M.lower(M.rounded((q + s : U32)), M.one())), fall_near(o, g, q, s, v, c, f, ok, tq, item_near(o, v, item_of(at(e)), b, q, f, ib)), ik, apart2, fit,
+      two_is(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, b, M.lead(q, s, M.one()), k, r, f2, n2, last, u, item_kind(o, v, item_of(at(e)), b, q, f, ib),
+        cut_in(M.lower(M.rounded((q + s : U32)), M.one())), fall_near(o, g, q, s, v, c, f2, ok, tq, item_near(o, v, item_of(at(e)), b, q, f2, ib2)), ik2,
+        lesser_apart(Nat.is_le(n, 1n+Nat.add(j, c)), f, n, 1n+j, c, apart2),
+        A.le_trans(A.pred(n2), A.pred(n), last, pred_mono(n2, n, low_x(n, 1n+Nat.add(j, c))), fit), pred_le(n2, Nat.add(j, c), low_y(n, 1n+Nat.add(j, c))),
         pass(e, 2n, w, u, i, l))
 
 def three_free(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
@@ -616,7 +699,7 @@ def three_free(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
   +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +k: M.Item, +r: U32, ea: Nat, f: Nat, n: Nat, +last: Nat, +w: B.Work,
   +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(A.pred(ea), v)),
   +ib: Item(o, v, item_of(at(e)), b, q, f), +ik: Item(o, v, item_of(at(e)), k, r, n), +apart: T.Le(Nat.add(ea, c), f), +apart2: T.Le(Nat.add(f, c), n),
-  +fit: T.Le(A.pred(n), last), +i: P(e, 3n, w),
+  +fit: T.Le(A.pred(n), last), +under: T.Le(A.pred(n), Nat.add(Nat.add(j, c), c)), +i: P(e, 3n, w),
   +en: {U32.is_le(M.one(), p) == False{} : Bool}) -> Left(~E, ~P, ~at, e, o, v, c, j, last, B.three.go(None{}, a, p, b, q, k, r, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)):
   match ea f n:
     case 0n +f +n:
@@ -630,7 +713,7 @@ def three_free(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
       +second = {behind_free(o, g, s, v, c, j, ok, wide, item_of(at(e)), b, q, p, m, z, ib, tp, h, apart) : Item(o, v, item_of(at(e)), b, q2, m)}
       (D3{z, m, x}, (((it, (tp, h)), (second,
           (behind_free(o, g, s, v, c, j, ok, wide, item_of(at(e)), k, r, q2, x, m, ik, item_in(o, v, item_of(at(e)), b, q2, m, second), item_near(o, v, item_of(at(e)), b, q2, m, second), apart2),
-            (apart, apart2)))), ({==}, ({==}, (i, Inl{fit})))))
+            (apart, apart2)))), ({==}, ({==}, (i, (under, Inl{fit}))))))
 
 def three_end(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
   ~valves: @+e:E -> @+n:Nat -> @+w:B.Work -> @+h:P(e, n, w) -> Mo.Valves(parts_of(at(e)), B.cells_of(w)),
@@ -638,15 +721,15 @@ def three_end(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
   +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +k: M.Item, +r: U32, +ea: Nat, +f: Nat, +n: Nat, +last: Nat, +w: B.Work,
   +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(A.pred(ea), v)),
   +ib: Item(o, v, item_of(at(e)), b, q, f), +ik: Item(o, v, item_of(at(e)), k, r, n), +apart: T.Le(Nat.add(ea, c), f), +apart2: T.Le(Nat.add(f, c), n),
-  +fit: T.Le(A.pred(n), last), +i: P(e, 3n, w),
+  +fit: T.Le(A.pred(n), last), +under: T.Le(A.pred(n), Nat.add(Nat.add(j, c), c)), +i: P(e, 3n, w),
   b2: Bool, +en: {U32.is_le(M.one(), p) == b2 : Bool}) ->
     Left(~E, ~P, ~at, e, o, v, c, j, last, B.three.go(B.exits(b2, parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), a, w), a, p, b, q, k, r, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)):
   match b2:
     case False{}:
-      three_free(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, b, q, k, r, ea, f, n, last, w, it, tp, h, ib, ik, apart, apart2, fit, i, en)
+      three_free(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, b, q, k, r, ea, f, n, last, w, it, tp, h, ib, ik, apart, apart2, fit, under, i, en)
     case True{}:
       %Equal.sym(M.Item, a, item_of(at(e)), it) : Left(~E, ~P, ~at, e, o, v, c, j, last, B.three.go(B.exits(True{}, parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), _, w), a, p, b, q, k, r, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w))
-      three_go(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, b, q, k, r, ea, f, n, last, w, it, tp, h, ib, ik, apart, apart2, fit, i, en, B.give(parts_of(at(e)), tick_of(at(e)), front_of(at(e)), rot_of(at(e)), giver(at(e)), item_of(at(e)), w),
+      three_go(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, b, q, k, r, ea, f, n, last, w, it, tp, h, ib, ik, apart, apart2, fit, under, i, en, B.give(parts_of(at(e)), tick_of(at(e)), front_of(at(e)), rot_of(at(e)), giver(at(e)), item_of(at(e)), w),
         Mo.give_is(parts_of(at(e)), tick_of(at(e)), front_of(at(e)), rot_of(at(e)), giver(at(e)), item_of(at(e)), w, valves(e, 3n, w, i)))
 
 def three_is(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
@@ -655,8 +738,8 @@ def three_is(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
   +o: U32, +g: U32, +s: U32, +v: Nat, +c: Nat, +j: Nat, +ok: Speed(o, g, s, v, c), +wide: Wide(o, v, c, j), +e: E, +a: M.Item, +p: U32, +b: M.Item, +q: U32, +k: M.Item, +r: U32, +ea: Nat, +f: Nat, +n: Nat, +last: Nat, +w: B.Work,
   +it: {a == item_of(at(e)) : M.Item}, +tp: T.Below(p, M.one()), +h: Near(o, p, Nat.mul(A.pred(ea), v)),
   +ib: Item(o, v, item_of(at(e)), b, q, f), +ik: Item(o, v, item_of(at(e)), k, r, n), +apart: T.Le(Nat.add(ea, c), f), +apart2: T.Le(Nat.add(f, c), n),
-  +fit: T.Le(A.pred(n), last), +i: P(e, 3n, w)) -> Left(~E, ~P, ~at, e, o, v, c, j, last, B.move3(a, p, b, q, k, r, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)):
-  three_end(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, b, q, k, r, ea, f, n, last, w, it, tp, h, ib, ik, apart, apart2, fit, i, U32.is_le(M.one(), p), {==})
+  +fit: T.Le(A.pred(n), last), +under: T.Le(A.pred(n), Nat.add(Nat.add(j, c), c)), +i: P(e, 3n, w)) -> Left(~E, ~P, ~at, e, o, v, c, j, last, B.move3(a, p, b, q, k, r, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)):
+  three_end(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, b, q, k, r, ea, f, n, last, w, it, tp, h, ib, ik, apart, apart2, fit, under, i, U32.is_le(M.one(), p), {==})
 
 # ---- B.roll ----
 
@@ -683,6 +766,7 @@ law roll_is:
   for +w: B.Work
   for +some: T.Le(1n, many(d))
   for +row: Row(o, v, c, item_of(at(e)), d, load)
+  for +tall: T.Le(rear(d), 1n+roof(many(d), j, c))
   for +i: P(e, many(d), w)
   Left(~E, ~P, ~at, e, o, v, c, j, A.pred(rear(d)), B.roll(load, nap, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w))
 
@@ -726,25 +810,25 @@ def gap3b(+o: U32, +v: Nat, +c: Nat, +it: M.Item, +a: M.Item, +p: U32, +b: M.Ite
   (i, (y, (z, (m, n)))) = x
   n
 
-def roll_is(E, P, at, valves, pass, load, d, o, g, s, v, c, j, ok, wide, e, nap, w, some, row, i):
+def roll_is(E, P, at, valves, pass, load, d, o, g, s, v, c, j, ok, wide, e, nap, w, some, row, tall, i):
   match load d:
     case M.Empty{} D0{}:
       Empty.absurd(Left(~E, ~P, ~at, e, o, v, c, j, 0n, B.roll(M.Empty{}, nap, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)), A.false_true(some))
     case M.One{+a, +p} D1{+ea}:
       +tp = {item_in(o, v, item_of(at(e)), a, p, ea, row) : T.Below(p, M.one())}
       one_is(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, M.lead(p, s, M.one()), A.pred(ea), A.pred(ea), w, item_kind(o, v, item_of(at(e)), a, p, ea, row),
-        cut_in(M.lower(M.rounded((p + s : U32)), M.one())), fall_near(o, g, p, s, v, c, ea, ok, tp, item_near(o, v, item_of(at(e)), a, p, ea, row)), A.le_refl(A.pred(ea)), i)
+        cut_in(M.lower(M.rounded((p + s : U32)), M.one())), fall_near(o, g, p, s, v, c, ea, ok, tp, item_near(o, v, item_of(at(e)), a, p, ea, row)), A.le_refl(A.pred(ea)), pred_le(ea, j, tall), i)
     case M.Two{+a, +p, +b, +q} D2{+ea, +f}:
       +ia = {item1(o, v, c, item_of(at(e)), a, p, b, q, ea, f, row) : Item(o, v, item_of(at(e)), a, p, ea)}
       two_is(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, M.lead(p, s, M.one()), b, q, ea, f, A.pred(f), w, item_kind(o, v, item_of(at(e)), a, p, ea, ia),
         cut_in(M.lower(M.rounded((p + s : U32)), M.one())), fall_near(o, g, p, s, v, c, ea, ok, item_in(o, v, item_of(at(e)), a, p, ea, ia), item_near(o, v, item_of(at(e)), a, p, ea, ia)),
-        item2(o, v, c, item_of(at(e)), a, p, b, q, ea, f, row), gap2(o, v, c, item_of(at(e)), a, p, b, q, ea, f, row), A.le_refl(A.pred(f)), i)
+        item2(o, v, c, item_of(at(e)), a, p, b, q, ea, f, row), gap2(o, v, c, item_of(at(e)), a, p, b, q, ea, f, row), A.le_refl(A.pred(f)), pred_le(f, Nat.add(j, c), tall), i)
     case M.Three{+a, +p, +b, +q, +k, +r} D3{+ea, +f, +n}:
       +ia = {first3(o, v, c, item_of(at(e)), a, p, b, q, k, r, ea, f, n, row) : Item(o, v, item_of(at(e)), a, p, ea)}
       three_is(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, M.lead(p, s, M.one()), b, q, k, r, ea, f, n, A.pred(n), w, item_kind(o, v, item_of(at(e)), a, p, ea, ia),
         cut_in(M.lower(M.rounded((p + s : U32)), M.one())), fall_near(o, g, p, s, v, c, ea, ok, item_in(o, v, item_of(at(e)), a, p, ea, ia), item_near(o, v, item_of(at(e)), a, p, ea, ia)),
         second3(o, v, c, item_of(at(e)), a, p, b, q, k, r, ea, f, n, row), third3(o, v, c, item_of(at(e)), a, p, b, q, k, r, ea, f, n, row),
-        gap3(o, v, c, item_of(at(e)), a, p, b, q, k, r, ea, f, n, row), gap3b(o, v, c, item_of(at(e)), a, p, b, q, k, r, ea, f, n, row), A.le_refl(A.pred(n)), i)
+        gap3(o, v, c, item_of(at(e)), a, p, b, q, k, r, ea, f, n, row), gap3b(o, v, c, item_of(at(e)), a, p, b, q, k, r, ea, f, n, row), A.le_refl(A.pred(n)), pred_le(n, Nat.add(Nat.add(j, c), c), tall), i)
     case M.Empty{} D1{+ea}:
       Empty.absurd(Left(~E, ~P, ~at, e, o, v, c, j, A.pred(rear(D1{ea})), B.roll(M.Empty{}, nap, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)), row)
     case M.Empty{} D2{+ea, +f}:
