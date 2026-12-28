@@ -4,6 +4,9 @@ import ./Machine.bend as M
 import ./Ports.bend as P
 import ./Blocks.bend as B
 import ./Rate.bend as R
+import ./Timing.bend as T
+import ./Cycle.bend as C
+import ../Inventory.bend as I
 
 # The 4x2 print for one smelter on the tick model of Blocks.bend, for every
 # neighbour order (Luck), every supply and both timings. See REPORT.md for
@@ -1887,3 +1890,397 @@ def tick_eq(u: U, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate
             {B.close(feeds2(r1, r2), B.ran(parts(g, fu, ways(ks)), t, B.pour([B.Feed{Some{2n}, Game.East{}, 6n, M.Sand{}, r2}], parts(g, fu, ways(ks)), t, [l2], B.absorb(_, B.Pour{Nil{}, 0n, 0n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, order, 0n, False{})}, M.Coal{}))), now, fault) ==
              after_of(mt1(mfill(1n, U32.is_le(M.gap(), lo1), R.num(r1), R.den(r1), l1, b1, n1, order), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, ks, g, fu, r2, l2, t, now, fault)) : B.After}
           tick1(mfill(1n, U32.is_le(M.gap(), lo1), R.num(r1), R.den(r1), l1, b1, n1, order), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, ks, g, fu, r1, r2, l2, t, now, fault, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, order, 0n, False{}))
+
+# ---- Every luck gives an order of the smelter's four neighbours ----
+
+def nth_w(ks: +List<Which>, n: Nat) -> Maybe<&2, Which>:
+  match ks:
+    case Nil{}:
+      None{}
+    case Con{h, Nil{}}:
+      Some{h}
+    case Con{h, t}:
+      match n:
+        case 0n:
+          Some{h}
+        case 1n+p:
+          nth_w(t, p)
+
+def drop_w(ks: +List<Which>, n: Nat) -> +List<Which>:
+  match ks:
+    case Nil{}:
+      Nil{}
+    case Con{h, Nil{}}:
+      Nil{}
+    case Con{h, t}:
+      match n:
+        case 0n:
+          t
+        case 1n+p:
+          h <> drop_w(t, p)
+
+def cons_w(w: Maybe<&2, Which>, ks: +List<Which>) -> +List<Which>:
+  match w:
+    case None{}:
+      ks
+    case Some{x}:
+      x <> ks
+
+def perm(codes: +List<Nat>, +ks: +List<Which>) -> +List<Which>:
+  match codes:
+    case Nil{}:
+      ks
+    case Con{+c, cs}:
+      cons_w(nth_w(ks, c), perm(cs, drop_w(ks, c)))
+
+def mway(w: Maybe<&2, Which>) -> Maybe<&2, B.Way>:
+  match w:
+    case None{}:
+      None{}
+    case Some{k}:
+      Some{wayk(k)}
+
+def nth_ways(r: +List<Which>, n: Nat, +k: Which) -> {B.nth(ways(k <> r), n) == mway(nth_w(k <> r, n)) : Maybe<&2, B.Way>}:
+  match r:
+    case Nil{}:
+      {==}
+    case Con{k2, r2}:
+      match n:
+        case 0n:
+          {==}
+        case 1n+p:
+          nth_ways(r2, p, k2)
+
+def drop_ways(r: +List<Which>, n: Nat, +k: Which) -> {B.drop(ways(k <> r), n) == ways(drop_w(k <> r, n)) : +List<B.Way>}:
+  match r:
+    case Nil{}:
+      {==}
+    case Con{+k2, +r2}:
+      match n:
+        case 0n:
+          {==}
+        case 1n+(+p):
+          %Equal.sym(+List<B.Way>, B.drop(ways(k2 <> r2), p), ways(drop_w(k2 <> r2, p)), drop_ways(r2, p, k2)) :
+            {wayk(k) <> _ == wayk(k) <> ways(drop_w(k2 <> r2, p)) : +List<B.Way>}
+          {==}
+
+def cons_ways(x: Maybe<&2, Which>, +ys: +List<Which>) -> {B.cons_way(mway(x), ways(ys)) == ways(cons_w(x, ys)) : +List<B.Way>}:
+  match x:
+    case None{}:
+      {==}
+    case Some{k}:
+      {==}
+
+# permute on the smelter's ways is perm on their names.
+def perm_ways(cs: +List<Nat>, ks: +List<Which>) -> {B.permute(cs, ways(ks)) == ways(perm(cs, ks)) : +List<B.Way>}:
+  match cs:
+    case Nil{}:
+      {==}
+    case Con{+c, +r}:
+      match ks:
+        case Nil{}:
+          perm_ways(r, Nil{})
+        case Con{+k, +t}:
+          %Equal.sym(Maybe<&2, B.Way>, B.nth(ways(k <> t), c), mway(nth_w(k <> t, c)), nth_ways(t, c, k)) :
+            {B.cons_way(_, B.permute(r, B.drop(ways(k <> t), c))) == ways(cons_w(nth_w(k <> t, c), perm(r, drop_w(k <> t, c)))) : +List<B.Way>}
+          %Equal.sym(+List<B.Way>, B.drop(ways(k <> t), c), ways(drop_w(k <> t, c)), drop_ways(t, c, k)) :
+            {B.cons_way(mway(nth_w(k <> t, c)), B.permute(r, _)) == ways(cons_w(nth_w(k <> t, c), perm(r, drop_w(k <> t, c)))) : +List<B.Way>}
+          %Equal.sym(+List<B.Way>, B.permute(r, ways(drop_w(k <> t, c))), ways(perm(r, drop_w(k <> t, c))), perm_ways(r, drop_w(k <> t, c))) :
+            {B.cons_way(mway(nth_w(k <> t, c)), _) == ways(cons_w(nth_w(k <> t, c), perm(r, drop_w(k <> t, c)))) : +List<B.Way>}
+          cons_ways(nth_w(k <> t, c), perm(r, drop_w(k <> t, c)))
+
+# The outlet belt stays among the neighbours.
+def is3(k: Which) -> Bool:
+  match k:
+    case N3{}:
+      True{}
+    case o:
+      False{}
+
+def has3(ks: +List<Which>) -> Bool:
+  match ks:
+    case Nil{}:
+      False{}
+    case Con{k, r}:
+      is3(k) || has3(r)
+
+def hit(x: Maybe<&2, Which>) -> Bool:
+  match x:
+    case None{}:
+      False{}
+    case Some{k}:
+      is3(k)
+
+def or_true(b: Bool) -> M.Yes(b || True{}):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def picked(r: +List<Which>, n: Nat, k: Which, h: M.Yes(has3(k <> r))) -> M.Yes(hit(nth_w(k <> r, n)) || has3(drop_w(k <> r, n))):
+  match r:
+    case Nil{}:
+      h
+    case Con{+k2, +r2}:
+      match n:
+        case 0n:
+          h
+        case 1n+(+p):
+          match k:
+            case N1{}:
+              picked(r2, p, k2, h)
+            case N2{}:
+              picked(r2, p, k2, h)
+            case N3{}:
+              or_true(hit(nth_w(k2 <> r2, p)))
+            case N4{}:
+              picked(r2, p, k2, h)
+
+def kept3(x: Maybe<&2, Which>, +ys: +List<Which>, +zs: +List<Which>, a: M.Yes(hit(x) || has3(ys)),
+  ih: M.Yes(has3(ys)) -> M.Yes(has3(zs))) -> M.Yes(has3(cons_w(x, zs))):
+  match x:
+    case None{}:
+      ih(a)
+    case Some{N1{}}:
+      ih(a)
+    case Some{N2{}}:
+      ih(a)
+    case Some{N3{}}:
+      {==}
+    case Some{N4{}}:
+      ih(a)
+
+def perm_has3(cs: +List<Nat>, ks: +List<Which>, h: M.Yes(has3(ks))) -> M.Yes(has3(perm(cs, ks))):
+  match cs:
+    case Nil{}:
+      h
+    case Con{+c, +r}:
+      match ks:
+        case Nil{}:
+          perm_has3(r, Nil{}, h)
+        case Con{+k, +t}:
+          kept3(nth_w(k <> t, c), drop_w(k <> t, c), perm(r, drop_w(k <> t, c)), picked(t, c, k, h),
+            h2 => perm_has3(r, drop_w(k <> t, c), h2))
+
+def is_some(x: Maybe<&2, Nat>) -> Bool:
+  match x:
+    case None{}:
+      False{}
+    case Some{k}:
+      True{}
+
+def pick_either(b: Bool, k: Nat, x: Maybe<&2, Nat>, y: Maybe<&2, Nat>) ->
+    M.Yes(is_some(mpick(Bool.not(Bool.xor(b, True{})) && True{}, k, x)) || is_some(mpick(Bool.not(Bool.xor(b, False{})) && True{}, k, y))):
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      or_true(is_some(x))
+
+def seek_some(ks: +List<Which>, +k: Nat, +turn: Nat, h: M.Yes(has3(ks))) ->
+    M.Yes(is_some(mseek(ks, k, turn, True{}, True{})) || is_some(mseek(ks, k, turn, False{}, True{}))):
+  match ks:
+    case Nil{}:
+      h
+    case Con{N1{}, r}:
+      seek_some(r, 1n+k, turn, h)
+    case Con{N2{}, r}:
+      seek_some(r, 1n+k, turn, h)
+    case Con{N3{}, +r}:
+      pick_either(Nat.is_le(turn, k), k, mseek(r, 1n+k, turn, True{}, True{}), mseek(r, 1n+k, turn, False{}, True{}))
+    case Con{N4{}, r}:
+      seek_some(r, 1n+k, turn, h)
+
+def mor_some(x: Maybe<&2, Nat>, y: Maybe<&2, Nat>, h: M.Yes(is_some(x) || is_some(y))) -> M.Yes(is_some(mor(x, y))):
+  match x:
+    case Some{k}:
+      {==}
+    case None{}:
+      h
+
+# With the outlet belt among the neighbours, an open belt is always found.
+def scan_some(+ks: +List<Which>, +turn: Nat, h: M.Yes(has3(ks))) -> M.Yes(is_some(mscan(ks, turn, True{}))):
+  mor_some(mseek(ks, 0n, turn, True{}, True{}), mseek(ks, 0n, turn, False{}, True{}), seek_some(ks, 0n, turn, h))
+
+# ---- The short machine and the model, side by side ----
+
+# What stays fixed: the neighbour order, the craft clock's gain and full mark,
+# the two supplies per tick.
+type Env is Data:
+  Env{ks: +List<Which>, g: U32, fu: U32, r1: R.Rate, r2: R.Rate}
+
+type Run is Data:
+  Run{e: Env, u: U}
+
+def u_of(k: Tk) -> U:
+  match k:
+    case Tk{u, sold, coal, sand}:
+      u
+
+def mstep(x: Run) -> Run:
+  match x:
+    case Run{Env{+ks, +g, +fu, +r1, +r2}, +u}:
+      Run{Env{ks, g, fu, r1, r2}, u_of(mtick(ks, g, fu, r1, r2, u))}
+
+# The model's state for a state of the short machine.
+def emb(x: Run) -> B.Live:
+  match x:
+    case Run{Env{ks, g, fu, r1, r2}, u}:
+      B.Live{B.Plant{parts(g, fu, ways(ks)), feeds2(r1, r2)}, state(u)}
+
+def after_tk(k: Tk, +m: B.Plant) -> {B.after(m, after_of(k)) == B.Live{m, state(u_of(k))} : B.Live}:
+  match k:
+    case Tk{u, sold, coal, sand}:
+      {==}
+
+# A step of the model is a step of the short machine.
+def step_eq(+x: Run) -> {B.step(emb(x)) == emb(mstep(x)) : B.Live}:
+  match x:
+    case Run{Env{+ks, +g, +fu, +r1, +r2}, +u}:
+      %Equal.sym(B.After, B.tick(B.Plant{parts(g, fu, ways(ks)), feeds2(r1, r2)}, state(u)), after_of(mtick(ks, g, fu, r1, r2, u)), tick_eq(u, ks, g, fu, r1, r2)) :
+        {B.after(B.Plant{parts(g, fu, ways(ks)), feeds2(r1, r2)}, _) == B.Live{B.Plant{parts(g, fu, ways(ks)), feeds2(r1, r2)}, state(u_of(mtick(ks, g, fu, r1, r2, u)))} : B.Live}
+      after_tk(mtick(ks, g, fu, r1, r2, u), B.Plant{parts(g, fu, ways(ks)), feeds2(r1, r2)})
+
+def all4() -> +List<Which>:
+  [N1{}, N2{}, N3{}, N4{}]
+
+# The order a luck gives the smelter's neighbours.
+def order_of(l: B.Luck) -> +List<Which>:
+  match l:
+    case B.Luck{o, u}:
+      perm(B.row_at(o, 0n), all4())
+
+def order_has3(l: B.Luck) -> M.Yes(has3(order_of(l))):
+  match l:
+    case B.Luck{o, u}:
+      perm_has3(B.row_at(o, 0n), all4(), {==})
+
+def gain_of(t: M.Timing) -> U32:
+  match t:
+    case M.Float{}:
+      13421773
+    case M.Nominal{}:
+      1
+
+def full_of(t: M.Timing) -> U32:
+  match t:
+    case M.Float{}:
+      M.one()
+    case M.Nominal{}:
+      40
+
+def z0() -> Z:
+  Z{0n, 0n, 0n, 0, 0n, P0{}, M.one(), 0n, P0{}, M.one(), 0n, P0{}, M.one(), 0n, 0n, 0n}
+
+def u0() -> U:
+  U{z0(), [0n, 1n, 2n, 3n, 5n, 6n, 7n], 0n, 0n, 0n, False{}, False{}}
+
+def run0(+t: M.Timing, l: B.Luck, cn: Nat, cd: Nat, sn: Nat, sd: Nat) -> Run:
+  Run{Env{order_of(l), gain_of(t), full_of(t), R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd})}, u0()}
+
+def plant_eq(t: M.Timing, l: B.Luck, +cn: Nat, +cd: Nat, +sn: Nat, +sd: Nat) ->
+    {plant(t, near_of(l), feeds(cn, cd, sn, sd)) ==
+     B.Plant{parts(gain_of(t), full_of(t), ways(order_of(l))), feeds2(R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}))} : B.Plant}:
+  match t:
+    case M.Float{}:
+      match l:
+        case B.Luck{+o, u}:
+          %Equal.sym(+List<B.Way>, B.permute(B.row_at(o, 0n), ways(all4())), ways(perm(B.row_at(o, 0n), all4())), perm_ways(B.row_at(o, 0n), all4())) :
+            {plant(M.Float{}, _, feeds(cn, cd, sn, sd)) ==
+             B.Plant{parts(13421773, M.one(), ways(perm(B.row_at(o, 0n), all4()))), feeds2(R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}))} : B.Plant}
+          {==}
+    case M.Nominal{}:
+      match l:
+        case B.Luck{+o, u}:
+          %Equal.sym(+List<B.Way>, B.permute(B.row_at(o, 0n), ways(all4())), ways(perm(B.row_at(o, 0n), all4())), perm_ways(B.row_at(o, 0n), all4())) :
+            {plant(M.Nominal{}, _, feeds(cn, cd, sn, sd)) ==
+             B.Plant{parts(1, 40, ways(perm(B.row_at(o, 0n), all4()))), feeds2(R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}))} : B.Plant}
+          {==}
+
+def started(l: B.Luck, cn: Nat, cd: Nat, sn: Nat, sd: Nat) ->
+    {B.start(B.site(p4x2(cn, cd, sn, sd)), l, Bool.not(B.placed(p4x2(cn, cd, sn, sd)))) == state(u0()) : B.State}:
+  match l:
+    case B.Luck{o, u}:
+      {==}
+
+# The model's start state for the 4x2, for every timing, luck and supply.
+def init_eq(+t: M.Timing, +l: B.Luck, +cn: Nat, +cd: Nat, +sn: Nat, +sd: Nat) ->
+    {B.init(B.Job{p4x2(cn, cd, sn, sd), t, l}) == emb(run0(t, l, cn, cd, sn, sd)) : B.Live}:
+  %Equal.sym(B.Plant, B.compile(B.Job{p4x2(cn, cd, sn, sd), t, l}), plant(t, near_of(l), feeds(cn, cd, sn, sd)), compiled(t, l, cn, cd, sn, sd)) :
+    {B.Live{_, B.start(B.site(p4x2(cn, cd, sn, sd)), l, Bool.not(B.placed(p4x2(cn, cd, sn, sd))))} == emb(run0(t, l, cn, cd, sn, sd)) : B.Live}
+  %Equal.sym(B.Plant, plant(t, near_of(l), feeds(cn, cd, sn, sd)),
+    B.Plant{parts(gain_of(t), full_of(t), ways(order_of(l))), feeds2(R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}))},
+    plant_eq(t, l, cn, cd, sn, sd)) :
+    {B.Live{_, B.start(B.site(p4x2(cn, cd, sn, sd)), l, Bool.not(B.placed(p4x2(cn, cd, sn, sd))))} == emb(run0(t, l, cn, cd, sn, sd)) : B.Live}
+  %Equal.sym(B.State, B.start(B.site(p4x2(cn, cd, sn, sd)), l, Bool.not(B.placed(p4x2(cn, cd, sn, sd)))), state(u0()), started(l, cn, cd, sn, sd)) :
+    {B.Live{B.Plant{parts(gain_of(t), full_of(t), ways(order_of(l))), feeds2(R.per_tick(R.Rate{cn, cd}), R.per_tick(R.Rate{sn, sd}))}, _} ==
+     emb(run0(t, l, cn, cd, sn, sd)) : B.Live}
+  {==}
+
+# ---- The dial of P8 for the tick model ----
+
+# The craft progress of every smelter, in the order of the site.
+def clocks(cells: +List<B.Cell>) -> +List<U32>:
+  match cells:
+    case Nil{}:
+      Nil{}
+    case Con{B.Smelt{coal, sand, made, progress, turn}, r}:
+      progress <> clocks(r)
+    case Con{o, r}:
+      clocks(r)
+
+def dial(x: B.Live) -> T.Dial:
+  match x:
+    case B.Live{m, B.State{cells, order, levels, clock, warm, fault}}:
+      T.Dial{fault, clocks(cells)}
+
+def mdial(x: Run) -> T.Dial:
+  match x:
+    case Run{e, U{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, order, l1, l2, clock, warm, fault}}:
+      T.Dial{fault, [pr]}
+
+def dial_emb(x: Run) -> {dial(emb(x)) == mdial(x) : T.Dial}:
+  match x:
+    case Run{Env{ks, g, fu, r1, r2}, U{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, order, l1, l2, clock, warm, fault}}:
+      {==}
+
+def work_same(+x: Run) -> {T.work_on(~B.Live, ~B.step, ~dial, emb(x)) == T.work_on(~Run, ~mstep, ~mdial, x) : Nat}:
+  %Equal.sym(B.Live, B.step(emb(x)), emb(mstep(x)), step_eq(x)) : {T.between(M.Float{}, dial(emb(x)), dial(_)) == T.work_on(~Run, ~mstep, ~mdial, x) : Nat}
+  %Equal.sym(T.Dial, dial(emb(mstep(x))), mdial(mstep(x)), dial_emb(mstep(x))) : {T.between(M.Float{}, dial(emb(x)), _) == T.work_on(~Run, ~mstep, ~mdial, x) : Nat}
+  %Equal.sym(T.Dial, dial(emb(x)), mdial(x), dial_emb(x)) : {T.between(M.Float{}, _, mdial(mstep(x))) == T.work_on(~Run, ~mstep, ~mdial, x) : Nat}
+  {==}
+
+def made_same(n: Nat, +x: Run) ->
+    {C.made(~B.Live, ~B.step, ~(y => T.work_on(~B.Live, ~B.step, ~dial, y)), n, emb(x)) ==
+     C.made(~Run, ~mstep, ~(y => T.work_on(~Run, ~mstep, ~mdial, y)), n, x) : Nat}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+(+p):
+      %Equal.sym(Nat, T.work_on(~B.Live, ~B.step, ~dial, emb(x)), T.work_on(~Run, ~mstep, ~mdial, x), work_same(x)) :
+        {Nat.add(_, C.made(~B.Live, ~B.step, ~(y => T.work_on(~B.Live, ~B.step, ~dial, y)), p, B.step(emb(x)))) ==
+         Nat.add(T.work_on(~Run, ~mstep, ~mdial, x), C.made(~Run, ~mstep, ~(y => T.work_on(~Run, ~mstep, ~mdial, y)), p, mstep(x))) : Nat}
+      %Equal.sym(B.Live, B.step(emb(x)), emb(mstep(x)), step_eq(x)) :
+        {Nat.add(T.work_on(~Run, ~mstep, ~mdial, x), C.made(~B.Live, ~B.step, ~(y => T.work_on(~B.Live, ~B.step, ~dial, y)), p, _)) ==
+         Nat.add(T.work_on(~Run, ~mstep, ~mdial, x), C.made(~Run, ~mstep, ~(y => T.work_on(~Run, ~mstep, ~mdial, y)), p, mstep(x))) : Nat}
+      %Equal.sym(Nat, C.made(~B.Live, ~B.step, ~(y => T.work_on(~B.Live, ~B.step, ~dial, y)), p, emb(mstep(x))),
+        C.made(~Run, ~mstep, ~(y => T.work_on(~Run, ~mstep, ~mdial, y)), p, mstep(x)), made_same(p, mstep(x))) :
+        {Nat.add(T.work_on(~Run, ~mstep, ~mdial, x), _) == Nat.add(T.work_on(~Run, ~mstep, ~mdial, x), C.made(~Run, ~mstep, ~(y => T.work_on(~Run, ~mstep, ~mdial, y)), p, mstep(x))) : Nat}
+      {==}
+
+# Lost smelter-ticks of the short machine are the model's.
+def tireless_emb(+x: Run, +k: Nat, claim: T.tireless(~Run, ~mstep, ~mdial, x, k)) -> T.tireless(~B.Live, ~B.step, ~dial, emb(x), k):
+  (+c, all) = claim
+  (c, +n => (%Equal.sym(Nat, C.made(~B.Live, ~B.step, ~(y => T.work_on(~B.Live, ~B.step, ~dial, y)), n, emb(x)),
+      C.made(~Run, ~mstep, ~(y => T.work_on(~Run, ~mstep, ~mdial, y)), n, x), made_same(n, x)) :
+      I.covers(Nat.mul(k, n), Nat.add(Nat.mul(1n, _), c))
+    all(n)))
+
+# P8 for the 4x2 on the tick model follows from P8 for the short machine.
+def tireless_4x2(+l: B.Luck, +cn: Nat, +cd: Nat, +sn: Nat, +sd: Nat,
+  claim: T.tireless(~Run, ~mstep, ~mdial, run0(M.Float{}, l, cn, cd, sn, sd), 1n)) ->
+    T.tireless(~B.Live, ~B.step, ~dial, B.init(B.Job{p4x2(cn, cd, sn, sd), M.Float{}, l}), 1n):
+  %Equal.sym(B.Live, B.init(B.Job{p4x2(cn, cd, sn, sd), M.Float{}, l}), emb(run0(M.Float{}, l, cn, cd, sn, sd)), init_eq(M.Float{}, l, cn, cd, sn, sd)) :
+    T.tireless(~B.Live, ~B.step, ~dial, _, 1n)
+  tireless_emb(run0(M.Float{}, l, cn, cd, sn, sd), 1n, claim)

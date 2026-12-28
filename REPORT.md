@@ -1,45 +1,51 @@
-INTERIM - branch claude/bend-fable-whole. The "3 silicon/s for ever" theorem for the 4x3 is NOT proved; see "Not proved".
-Files: model/Whole.bend, model/Four.bend, explore/fable-whole/ (NEWRULES.md is the full analysis), REPORT.md.
+INTERIM - branch claude/bend-fable-whole. The lost-tick bound (P8) for the 4x2 is NOT proved yet; proved so far:
+one tick of model/Blocks.bend on the 4x2 equals a short machine, and P8 on the model follows from P8 on that machine.
 (No "Model:" line: my standing rules forbid model identifiers in pushed files.)
 
 ## Verdicts seen
-`$BEND model/Four.bend --verdict` -> `ALL PROOFS CHECK`; `$BEND model/Whole.bend --verdict` -> `ALL PROOFS CHECK`;
-`$BEND model/Runs.bend --verdict` -> `ALL PROOFS CHECK`. A copy of each new file with one constant changed
-printed `SOME PROOFS FAIL`. No @unsafe, no holes, no assumed lemmas.
+`$BEND model/FourRuns.bend --verdict` -> `ALL PROOFS CHECK` (14 s); same for model/Four.bend, model/Whole.bend,
+model/Blocks.bend, model/Timing.bend. No @unsafe, no holes, no assumed lemmas.
+Copies of other agents' files, unchanged: model/Blocks.bend (claude/bend-fable-flow bbd60f6), model/Timing.bend
+(claude/bend-timing 5d17759), model/Ports.bend (same). FourRuns.bend is generated: explore/fable-whole/fourruns/gen.py.
 
-## Proved: model/Four.bend, the 4x3 print "AG22 / 1122 / 11ON" (two smelters, 12 tiles)
-For every state (flags c1 a1 c2 a2 = smelters have room for coal/sand, ra ro = belts have room), every flip
-bit of the gate and every order of a block's neighbours (the list `ns` is arbitrary):
-    def dump_s1(+ns: +List<Place>, +c1, +a1, +c2, +a2, +ra, +ro, +bit: Bool) ->
-        {dump(S1{}, Silicon{}, ns, c1, a1, c2, a2, ra, ro, bit) == seek_o(ns, ro) : Hit}        (dump_s2 alike)
-    def seek_good(+ns: +List<Place>, +ro: Bool) -> {good(seek_o(ns, ro)) == True{} : Bool}
-    def coal_way(...) -> {gate_way(PC{}, Coal{}, c1, a1, c2, a2, ra, ro, bit) == coal_plan(c1, c2) : Way}
-    def sand_way(...) -> {gate_way(A{}, Sand{}, c1, a1, c2, a2, ra, ro, bit) == sand_plan(a2, a1) : Way}
-    def silicon_way_s1(...) -> {gate_way(S1{}, Silicon{}, c1, a1, c2, a2, ra, ro, bit) == Stay{} : Way}   (s2 alike)
-    def armored_sources(+src: Place, +i: Item, ...) -> {takes(src, A{}, i, ...) == from_ps(src, ra) : Bool}
-    def outlet_sources(+src: Place, +i: Item, ...) -> {takes(src, O{}, i, ...) == from_smelter_or_node(src, ro) : Bool}
-In words: a smelter's silicon goes to the outlet or stays, in any neighbour order ("no choice", P12); the gate
-sends coal to smelter 1 else smelter 2 else leaves it outside, sand to smelter 2 else smelter 1 else leaves it
-on the armored belt, never reads its flip bit and refuses silicon; the armored belt takes items only from
-the sand pusher; the outlet takes items only from the smelters. So spare coal and sand wait on their own
-inlet path (the structural half of P11) and only silicon can leave.
-Assumptions: the block rules are my restatement of v160.9 (OverflowGate.getTileTarget, ArmoredConveyor.acceptItem,
-Conveyor.acceptItem, Building.acceptItem/dump). They were NOT replayed against tests/fixtures/traces/blocks.json.
+## Proved: model/FourRuns.bend (4x2, one smelter; every Luck, both timings, every supply, every state)
+    def compiled(+t: M.Timing, +l: B.Luck, +cn, +cd, +sn, +sd: Nat) ->
+        {B.compile(B.Job{p4x2(cn, cd, sn, sd), t, l}) == plant(t, near_of(l), feeds(cn, cd, sn, sd)) : B.Plant}
+    def tick_eq(u: U, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate) ->
+        {B.tick(B.Plant{parts(g, fu, ways(ks)), feeds2(r1, r2)}, state(u)) == after_of(mtick(ks, g, fu, r1, r2, u)) : B.After}
+    def step_eq(+x: Run) -> {B.step(emb(x)) == emb(mstep(x)) : B.Live}
+    def init_eq(+t: M.Timing, +l: B.Luck, +cn, +cd, +sn, +sd: Nat) ->
+        {B.init(B.Job{p4x2(cn, cd, sn, sd), t, l}) == emb(run0(t, l, cn, cd, sn, sd)) : B.Live}
+    def order_has3(l: B.Luck) -> M.Yes(has3(order_of(l)))
+    def scan_some(+ks: +List<Which>, +turn: Nat, h: M.Yes(has3(ks))) -> M.Yes(is_some(mscan(ks, turn, True{})))
+    def tireless_4x2(+l: B.Luck, +cn, +cd, +sn, +sd: Nat,
+        claim: T.tireless(~Run, ~mstep, ~mdial, run0(M.Float{}, l, cn, cd, sn, sd), 1n)) ->
+        T.tireless(~B.Live, ~B.step, ~dial, B.init(B.Job{p4x2(cn, cd, sn, sd), M.Float{}, l}), 1n)
+`Run` is the short machine: Z holds the smelter's coal, sand, silicon, progress and search start, the items and
+positions of the two inlet belts and the outlet belt, and idle counters; U adds the update order, the two feed
+backlogs, the clock and the fault flag. `mstep` is written without lists of blocks: feeds (mfill), the update loop
+(mrun, any order, with belts that fall asleep and wake), the belts (mv1..mv3, ev1..ev3) and the smelter (mcook,
+mdump, mscan over any neighbour order). `dial` (mine, for B.Live) reads the fault flag and every smelter's progress.
+So the model's 4x2 never does anything the short machine does not, tick for tick, for ever.
 
-## Not proved
-- That the 4x3 makes 3 silicon/s for ever under Float timing for every supply at or above its use. That needs
-  the tick model of gate, armored belt and feed (model/Blocks.bend was not there) and a "monotone supply"
-  lemma about buffer counts; Four.bend has no ticks at all. Evidence instead: sim2, 300 s, 5 orders, 4 supplies.
+## Not proved (what remains for the task)
+- `T.tireless(~Run, ~mstep, ~mdial, run0(M.Float{}, l, cn, cd, sn, sd), 1n)` for supplies at or above 1.5 coal/s and
+  3 sand/s: the bounded potential itself. tireless_4x2 turns it into the theorem asked for. It needs, on the short
+  machine: the outlet never fills the smelter (m < 10), and for each inlet line that the next item reaches the
+  smelter before the stock runs out (belt positions against craft progress), also once belts and backlog are full.
+- That the 4x2 never faults (lost update loop); the 4x3 on the tick model (gate, armored belt): not started.
 - No algorithm and no optimality proof for every request.
 
-## Proved: model/Whole.bend
-    def fewer_copies_win_f(+f: Nat, +c: Nat, +a: Nat, +t: Nat, +K: Nat, +k: Nat, +b: Nat,
-        +floor: {Nat.is_le(Nat.mul(f, k), b) == True{} : Bool},
-        +enough: {Nat.is_le(K, Nat.mul(Nat.add(c, 1n+t), k)) == True{} : Bool},
-        small: {Nat.is_le(Nat.mul(5n, Nat.mul(c, a)), Nat.mul(6n, Nat.mul(f, K))) == True{} : Bool}) ->
-        {Nat.is_le(Nat.mul(Nat.mul(c, a), pow5(1n+t)), Nat.mul(Nat.mul(Nat.add(c, 1n+t), b), pow6(1n+t))) == True{} : Bool}
-If every print needs f*k tiles and the answer's total area is at most 1.2*f*K, more copies never score lower.
-`floor` is a hypothesis. (`fewer_copies_win` is the case f = 6.)
+## Proved earlier: model/Four.bend (4x3 "AG22 / 1122 / 11ON", own block rules, no ticks)
+dump_s1, dump_s2, seek_good, coal_way, sand_way, silicon_way_s1/s2, armored_sources, outlet_sources: for every
+state, flip bit and neighbour order a smelter's silicon goes to the outlet or stays; the gate sends coal to
+smelter 1 else 2 else leaves it outside, sand to smelter 2 else 1 else leaves it on the armored belt, and refuses
+silicon; the armored belt takes items only from the sand pusher, the outlet only from the smelters.
+Assumption: the block rules there are my restatement of v160.9, not replayed against traces.
+
+## Proved earlier: model/Whole.bend
+`fewer_copies_win_f`: if every print needs f*k tiles (hypothesis `floor`) and the answer's total area is at most
+1.2*f*K, more copies never score lower.
 
 ## Exhaustively computed on explore/sim2 (new rules P9-P12; program blocksearch, results/blocks-*.txt)
 Every print of exactly 4k+4 tiles (one node, one coal inlet, one sand inlet, one outlet; any 1x1 block,
@@ -51,7 +57,3 @@ Best found: 9x2 = 18 for k = 3 (prints/new/k3-tight.json: an unset unloader unde
 600 s, 10 orders, 4 supplies, all ok). My 12x2 for k = 4 passes in sim2 but breaks P10 (sorter inlet at 12/s).
 Retraction: my earlier paper arguments (6x2 impossible; A(3) >= 18 by argument) were wrong or unsupported;
 NEWRULES.md now rests on the search. Counting floor (program newfloor): about 4.42k tiles for large k.
-
-## Old block list (P1-P8, superseded): simulator replays 17 of 18 silicon.json traces tick for tick (the 18th
-differs as MACHINE.md says). Clean prints, exhaustive SAT + simulation, k = 1..12: 8, 14, 22, 28, 36, 42, 48,
-56, 64, 70, 78, 84. Side belts allow 21 / 27 / 35 for k = 3 / 4 / 5 only with 4x to 6x supply. Details: git history.
