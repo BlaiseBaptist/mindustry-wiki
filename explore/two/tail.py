@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import belts
 from macro import fill
 from order import order
-PARTS = ['r', 'sp', 'v', 'l', 'd', 'm', 'u', 'w', 'x', 'y']
+PARTS = ['r', 'sp', 'v', 'l', 'd', 'm', 'u', 'w', 'x', 'y', 't', 'e', 'f']
 def tail():
     out = [belts.text('f'), belts.text('o')]
     with tempfile.TemporaryDirectory() as d:
