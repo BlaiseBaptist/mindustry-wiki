@@ -38,7 +38,7 @@ built). The limit proved for u can't be stated for `powered`: `idle_lit` is lega
 | `*-Mt`, `*-Mr`, `*-M` | no mass driver moves anything in the model |
 | `out-DB`, `ore-DB`, `silicon-DB`, `*-DO`, `*-DS`, `*-X` | as in BOUND.md |
 | `need-N`, `three-N`, `three-Us`, `uD` | sides of an unloader |
-| `rate-*`, `through-*` | rates read from the constants in Blocks.bend (unloader 11 moves in 60 ticks). **No bound on what a block passes in n ticks is proved.** The slope proved in Slope.bend uses none of these rows. |
+| `rate-*`, `through-*` | rates read from the constants in Blocks.bend (unloader 11 moves in 60 ticks). For the unloader Slope.bend proves it for any run of one unloader's updates (`pass_most`), not summed over a print. For the other blocks nothing is proved. The slope proved in Slope.bend uses none of these rows. |
 
 lanes.cert (4.7410) also needs one item per store. The law doesn't say that, so it isn't used.
 
@@ -57,3 +57,15 @@ Slope.bend proves 4.5159 without rates. That is more than the program gets witho
 the sides and the ways of each block and the program doesn't. The next step up is a Bend proof of `rate-U`. It also
 needs the coal and sand each smelter burns, so the count has to be of work done, not of usable smelters. At most
 0.126 tiles a smelter are left in this program.
+
+## What they are worth for small prints
+
+Least whole area for k smelters' work, with the number of smelters whole (computed):
+
+| k | 1 | 2 | 3 | 4 | 5 | 5.3 | 6 | 7 | 8 | 9 | 10 | 12 | 16 | 20 | 30 | 50 | 100 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| best_limit (proved) | 7 | 11 | 15 | 19 | 24 | 28 | 28 | 33 | 37 | 41 | 46 | 55 | 74 | 91 | 137 | 227 | 453 |
+| program, only rate-U | 6 | 11 | 15 | 19 | 24 | 28 | 28 | 33 | 37 | 42 | 46 | 56 | 75 | 93 | 139 | 231 | 463 |
+| program, all rows | 6 | 11 | 15 | 19 | 24 | 28 | 28 | 33 | 37 | 42 | 46 | 56 | 75 | 93 | 140 | 232 | 465 |
+
+So the rates raise nothing up to 8 smelters.

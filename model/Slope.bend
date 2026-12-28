@@ -9583,3 +9583,331 @@ def size_top() -> Fin.Size(Fin.loose, top_limit):
 # The final theorem with this limit, for Law.works itself. It takes the table of prints.
 def best_usable(+q: Rate.Request, +rows: +List<Fin.Row>, serve: Y.Wants(q) -> Supply.Fits(q) -> Fin.Serves(Fin.loose, q, rows)) -> Fin.Verdict(Fin.loose, q):
   Fin.answer(~top_limit, ~top_least, Fin.loose, Fin.loose_strict(), size_top(), q, rows, want => fit => Fin.chosen_of(Fin.loose, q, rows, serve(want, fit)))
+
+# ---- A limit by the rate one copy is asked for ----
+
+# x / (1 + t) at most y / (1 + v) gives as many whole parts at most.
+def ceil_ratio(+x: Nat, +t: Nat, +y: Nat, +v: Nat, h: Yes(Nat.is_le(Nat.mul(x, 1n+v), Nat.mul(y, 1n+t)))) -> Yes(Nat.is_le(Fin.ceil(x, t), Fin.ceil(y, v))):
+  +c = {Fin.ceil(y, v) : Nat}
+  Fin.ceil_least(x, t, c, Rate.le_mul_cancel(x, Nat.mul(c, 1n+t), v,
+    A.le_trans(Nat.mul(x, 1n+v), Nat.mul(y, 1n+t), Nat.mul(Nat.mul(c, 1n+t), 1n+v), h,
+      (%Rate.mul_right(c, 1n+v, 1n+t) : Yes(Nat.is_le(Nat.mul(y, 1n+t), _))
+       Rate.le_mul_right(1n+t, y, Nat.mul(c, 1n+v), Fin.ceil_enough(y, v))))))
+
+def sixty(+p: Nat) -> {1n+Fin.tick(p) == Nat.mul(60n, 1n+p) : Nat}:
+  {==}
+
+# (a 40) (60 r) = (a r) (40 60)
+def swapped(+a: Nat, +r: Nat) -> {Nat.mul(Nat.mul(a, r), Nat.mul(40n, 60n)) == Nat.mul(Nat.mul(a, 40n), Nat.mul(60n, r)) : Nat}:
+  %A.mul_comm(r, 60n) : {Nat.mul(Nat.mul(a, r), Nat.mul(40n, 60n)) == Nat.mul(Nat.mul(a, 40n), _) : Nat}
+  Rate.mul_mid(a, r, 40n, 60n)
+
+# a / (1 + p) <= b / (1 + r), both times 40 / 60.
+def scaled(+a: Nat, +p: Nat, +b: Nat, +r: Nat, +h: Yes(Nat.is_le(Nat.mul(a, 1n+r), Nat.mul(b, 1n+p)))) ->
+    Yes(Nat.is_le(Nat.mul(Nat.mul(a, 40n), 1n+Fin.tick(r)), Nat.mul(Nat.mul(b, 40n), 1n+Fin.tick(p)))):
+  %Equal.sym(Nat, 1n+Fin.tick(r), Nat.mul(60n, 1n+r), sixty(r)) : Yes(Nat.is_le(Nat.mul(Nat.mul(a, 40n), _), Nat.mul(Nat.mul(b, 40n), 1n+Fin.tick(p))))
+  %Equal.sym(Nat, 1n+Fin.tick(p), Nat.mul(60n, 1n+p), sixty(p)) : Yes(Nat.is_le(Nat.mul(Nat.mul(a, 40n), Nat.mul(60n, 1n+r)), Nat.mul(Nat.mul(b, 40n), _)))
+  %swapped(a, 1n+r) : Yes(Nat.is_le(_, Nat.mul(Nat.mul(b, 40n), Nat.mul(60n, 1n+p))))
+  %swapped(b, 1n+p) : Yes(Nat.is_le(Nat.mul(Nat.mul(a, 1n+r), Nat.mul(40n, 60n)), _))
+  Rate.le_mul_right(Nat.mul(40n, 60n), Nat.mul(a, 1n+r), Nat.mul(b, 1n+p), h)
+
+# The smelters that r silicon a second keeps busy: r / 1.5, rounded up.
+def work_of(r: Rate.Rate) -> Nat:
+  match r:
+    case Rate.Rate{0n, p}:
+      0n
+    case Rate.Rate{1n+a, +p}:
+      Fin.ceil(Nat.mul(1n+a, 40n), Fin.tick(p))
+
+def work_rises(r: Rate.Rate, s: Rate.Rate, h: Yes(Rate.is_le(r, s))) -> Yes(Nat.is_le(work_of(r), work_of(s))):
+  match r s:
+    case Rate.Rate{0n, p} Rate.Rate{0n, u}:
+      {==}
+    case Rate.Rate{0n, p} Rate.Rate{1n++b, +u}:
+      A.zero_le(Fin.ceil(Nat.mul(1n+b, 40n), Fin.tick(u)))
+    case Rate.Rate{1n++a, +p} Rate.Rate{0n, +u}:
+      Empty.absurd(Yes(Nat.is_le(work_of(Rate.Rate{1n+a, p}), 0n)), A.false_true(h))
+    case Rate.Rate{1n++a, +p} Rate.Rate{1n++b, +u}:
+      ceil_ratio(Nat.mul(1n+a, 40n), Fin.tick(p), Nat.mul(1n+b, 40n), Fin.tick(u), scaled(1n+a, p, 1n+b, u, h))
+
+# The least area of a print asked for r silicon a second.
+def rate_limit(r: Rate.Rate) -> Nat:
+  top_limit(work_of(r))
+
+def rate_rises(+r: Rate.Rate, +s: Rate.Rate, h: Yes(Rate.is_le(r, s))) -> Yes(Nat.is_le(rate_limit(r), rate_limit(s))):
+  Fin.rises_le(~top_limit, ~top_rises, work_of(r), work_of(s), work_rises(r, s, h))
+
+# What one of n copies is asked for.
+def share_rate(q: Rate.Request, +n: Nat) -> Rate.Rate:
+  Y.wanted(M.split(q, Nat.sub(n, 1n)))
+
+def work_share(q: Rate.Request, +n: Nat, want: Y.Wants(q)) -> {Fin.share_needs(q, n) == work_of(share_rate(q, n)) : Nat}:
+  match q:
+    case Rate.Request{Rate.Rate{0n, p}, cb, sb}:
+      Empty.absurd({Fin.share_needs(Rate.Request{Rate.Rate{0n, p}, cb, sb}, n) == work_of(share_rate(Rate.Request{Rate.Rate{0n, p}, cb, sb}, n)) : Nat}, A.false_true(want))
+    case Rate.Request{Rate.Rate{1n+a, p}, cb, sb}:
+      {==}
+
+# Law.works: a print that serves q in n copies covers rate_limit of its share.
+def rate_law(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), pn: Yes(Nat.is_lt(0n, n)), w: L.works(q, d, n)) -> Yes(Nat.is_le(rate_limit(share_rate(q, n)), Fin.area(d))):
+  %work_share(q, n, want) : Yes(Nat.is_le(top_limit(_), Fin.area(d)))
+  size_top()(q, d, n, want, pn, w)
+
+# ---- What an unloader passes in n ticks ----
+
+def timer_of(c: B.Cell) -> U32:
+  match c:
+    case B.Lift{timer, last, ps}:
+      timer
+    case o:
+      0
+
+def last_of(c: B.Cell) -> M.Item:
+  match c:
+    case B.Lift{timer, last, ps}:
+      last
+    case o:
+      M.Silicon{}
+
+def near_of(c: B.Cell) -> +List<B.Partner>:
+  match c:
+    case B.Lift{timer, last, ps}:
+      ps
+    case o:
+      Nil{}
+
+def cell_out(o: B.Moved) -> B.Cell:
+  match o:
+    case B.Moved{c, w}:
+      c
+
+def work_out(o: B.Moved) -> B.Work:
+  match o:
+    case B.Moved{c, w}:
+      w
+
+# Whether an update changed what stands in any block.
+def stirred(w: B.Work, o: B.Moved) -> Bool:
+  Bool.not(B.same_cells(B.cells_of(w), B.cells_of(work_out(o))))
+
+# full for a change, and the timer after it, are at most the timer after the tick.
+def Paid(+full: U32, +now: U32, +w: B.Work, +o: B.Moved) -> Data:
+  T.Le(Nat.add(Nat.mul(T.val(full), M.ones(stirred(w, o))), T.val(timer_of(cell_out(o)))), T.val(now))
+
+def Fair(+full: U32, +now: U32, +w: B.Work, +o: B.Moved) -> Type:
+  Paid(full, now, w, o) & T.Below(timer_of(cell_out(o)), full)
+
+def still_paid(+full: U32, +now: U32, +w: B.Work, +c: B.Cell, +v: B.Work, +e: {B.cells_of(w) == B.cells_of(v) : +List<B.Cell>}, +t: T.Below(timer_of(c), now), f: T.Below(timer_of(c), full)) ->
+    Fair(full, now, w, B.Moved{c, v}):
+  ((%e : T.Le(Nat.add(Nat.mul(T.val(full), M.ones(Bool.not(B.same_cells(B.cells_of(w), _)))), T.val(timer_of(c))), T.val(now))
+    %Equal.sym(Bool, B.same_cells(B.cells_of(w), B.cells_of(w)), True{}, B.cells_same(B.cells_of(w))) : T.Le(Nat.add(Nat.mul(T.val(full), M.ones(Bool.not(_))), T.val(timer_of(c))), T.val(now))
+    %Equal.sym(Nat, Nat.mul(T.val(full), 0n), 0n, Rate.mul_zero(T.val(full))) : T.Le(Nat.add(_, T.val(timer_of(c))), T.val(now))
+    T.le_val(timer_of(c), now, t)), f)
+
+def lost_same(w: B.Work) -> {B.cells_of(w) == B.cells_of(B.lose(w)) : +List<B.Cell>}:
+  match w:
+    case B.Work{cells, done, todo, sold, wrong, lost}:
+      {==}
+
+def lower_first(b: Bool, +full: U32, +now: U32, +e: {U32.is_lt(full, now) == b : Bool}) -> T.Below(M.pick(b, full, now), now):
+  match b:
+    case True{}:
+      T.lt_le(full, now, e)
+    case False{}:
+      T.val_le(now, now, A.le_refl(T.val(now)))
+
+def lower_last(b: Bool, +full: U32, +now: U32, +e: {U32.is_lt(full, now) == b : Bool}) -> T.Below(M.pick(b, full, now), full):
+  match b:
+    case True{}:
+      T.val_le(full, full, A.le_refl(T.val(full)))
+    case False{}:
+      T.val_le(now, full, T.nlt_val(full, now, e))
+
+def rests(+full: U32, +now: U32, +w: B.Work, +item: M.Item, +ps: +List<B.Partner>, +v: B.Work, +e: {B.cells_of(w) == B.cells_of(v) : +List<B.Cell>}) ->
+    Fair(full, now, w, B.Moved{B.Lift{M.lower(now, full), item, ps}, v}):
+  still_paid(full, now, w, B.Lift{M.lower(now, full), item, ps}, v, e, lower_first(U32.is_lt(full, now), full, now, {==}), lower_last(U32.is_lt(full, now), full, now, {==}))
+
+def one_most(b: Bool, +f: Nat, +t: Nat, +n: Nat, h: T.Le(Nat.add(t, f), n)) -> T.Le(Nat.add(Nat.mul(f, M.ones(b)), t), n):
+  match b:
+    case True{}:
+      %Equal.sym(Nat, Nat.mul(f, 1n), f, A.mul_one(f)) : T.Le(Nat.add(_, t), n)
+      %A.add_comm(t, f) : T.Le(_, n)
+      h
+    case False{}:
+      %Equal.sym(Nat, Nat.mul(f, 0n), 0n, Rate.mul_zero(f)) : T.Le(Nat.add(_, t), n)
+      A.le_trans(t, Nat.add(t, f), n, A.le_add_r(t, f), h)
+
+def lifted_fair(got: Maybe<&2, B.Work>, +from: Nat, +to: Nat, +item: M.Item, +ss: +List<B.Stat>, +now: U32, +full: U32, +w: B.Work,
+    +due: T.Below(full, now), +cap: T.Below((now - full : U32), full)) -> Fair(full, now, w, B.lifted(got, from, to, item, ss, now, full, w)):
+  match got:
+    case None{}:
+      rests(full, now, w, item, B.ranks(B.kept(ss, None{}, None{})), B.lose(w), lost_same(w))
+    case Some{+v}:
+      (one_most(stirred(w, B.lifted(Some{v}, from, to, item, ss, now, full, w)), T.val(full), T.val((now - full : U32)), T.val(now), T.sub_val(now, full, T.le_val(full, now, due))), cap)
+
+def moving_fair(yes: Bool, +to: Nat, +dir: Game.Rot, +from: Nat, +item: M.Item, +ss: +List<B.Stat>, +now: U32, +full: U32, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +w: B.Work,
+    +due: T.Below(full, now), +cap: T.Below((now - full : U32), full)) -> Fair(full, now, w, B.moving(yes, to, dir, from, item, ss, now, full, parts, t, me, w)):
+  match yes:
+    case True{}:
+      lifted_fair(B.give(parts, t, Some{to}, dir, B.plain(me), item, w), from, to, item, ss, now, full, w, due, cap)
+    case False{}:
+      rests(full, now, w, item, B.ranks(B.kept(ss, None{}, None{})), w, {==})
+
+def move_fair(to: Maybe<&2, B.Stat>, from: Maybe<&2, B.Stat>, +item: M.Item, +ss: +List<B.Stat>, +now: U32, +full: U32, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +w: B.Work,
+    +due: T.Below(full, now), +cap: T.Below((now - full : U32), full)) -> Fair(full, now, w, B.move(to, from, item, ss, now, full, parts, t, me, w)):
+  match to from:
+    case Some{B.Stat{+tk, +td, +tu, +tl, +tg, +tt}} Some{B.Stat{+fk, +fd, +fu, +fl, +fg, +ft}}:
+      moving_fair(Bool.not(Nat.is_eq(fl, tl)) || Bool.not(ft), tk, td, fk, item, ss, now, full, parts, t, me, w, due, cap)
+    case None{} from:
+      rests(full, now, w, item, B.ranks(B.kept(ss, None{}, None{})), w, {==})
+    case Some{B.Stat{+tk, +td, +tu, +tl, +tg, +tt}} None{}:
+      rests(full, now, w, item, B.ranks(B.kept(ss, None{}, None{})), w, {==})
+
+def act_fair(c: Maybe<&2, B.Chosen>, +now: U32, +full: U32, +last: M.Item, +ps: +List<B.Partner>, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +w: B.Work,
+    +due: T.Below(full, now), +cap: T.Below((now - full : U32), full)) -> Fair(full, now, w, B.act(c, now, full, last, ps, parts, t, me, w)):
+  match c:
+    case None{}:
+      rests(full, now, w, last, ps, w, {==})
+    case Some{B.Chosen{+item, +ss}}:
+      +so = {B.sort(B.bump(ss), Nil{}) : +List<B.Stat>}
+      move_fair(B.first_taker(so), B.last_giver(so), item, so, now, full, parts, t, me, w, due, cap)
+
+# What is asked of an unloader's constants: no sum overflows, and one tick is less than a turn.
+def sane_lift(+unit: U32, +full: U32) -> Bool:
+  Bool.not(T.tall32(unit)) && (Bool.not(T.tall32(full)) && U32.is_le(unit, full))
+
+def lifting_fair(few: Bool, wait: Bool, +set: Maybe<&2, M.Item>, +timer: U32, +now: U32, +full: U32, +last: M.Item, +ps: +List<B.Partner>, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +w: B.Work,
+    +e: {U32.is_lt(now, full) == wait : Bool}, +up: T.Below(timer, now), +old: T.Below(timer, full), cap: T.Below(full, now) -> T.Below((now - full : U32), full)) -> Fair(full, now, w, B.lifting(few, wait, set, timer, now, full, last, ps, parts, t, me, w)):
+  match few wait:
+    case True{} wait:
+      still_paid(full, now, w, B.Lift{timer, last, ps}, w, {==}, up, old)
+    case False{} True{}:
+      still_paid(full, now, w, B.Lift{now, last, ps}, w, {==}, T.val_le(now, now, A.le_refl(T.val(now))), T.lt_le(now, full, e))
+    case False{} False{}:
+      +due = {T.val_le(full, now, T.nlt_val(now, full, e)) : T.Below(full, now)}
+      act_fair(B.choose(set, last, ps, parts, B.cells_of(w), me), now, full, last, ps, parts, t, me, w, due, cap(due))
+
+def not_no(b: Bool, y: Yes(Bool.not(b))) -> M.No(b):
+  match b:
+    case True{}:
+      Empty.absurd(M.No(True{}), A.false_true(y))
+    case False{}:
+      {==}
+
+# One tick: a change costs full, a tick brings unit, and the timer never passes full.
+def Turned(+unit: U32, +full: U32, +timer: U32, +w: B.Work, +o: B.Moved) -> Type:
+  T.Le(Nat.add(Nat.mul(T.val(full), M.ones(stirred(w, o))), T.val(timer_of(cell_out(o)))), Nat.add(T.val(timer), T.val(unit))) & T.Below(timer_of(cell_out(o)), full)
+
+def turned_go(+unit: U32, +full: U32, +timer: U32, +now: U32, +w: B.Work, +o: B.Moved, +n: T.Le(T.val(now), Nat.add(T.val(timer), T.val(unit))), f: Fair(full, now, w, o)) -> Turned(unit, full, timer, w, o):
+  (p, b) = f
+  (A.le_trans(Nat.add(Nat.mul(T.val(full), M.ones(stirred(w, o))), T.val(timer_of(cell_out(o)))), T.val(now), Nat.add(T.val(timer), T.val(unit)), p, n), b)
+
+# now - full <= unit <= full
+def capped(+unit: U32, +full: U32, +timer: U32, +now: U32, +n: T.Le(T.val(now), Nat.add(T.val(timer), T.val(unit))), +old: T.Below(timer, full), +uf: T.Below(unit, full), +due: T.Below(full, now)) ->
+    T.Below((now - full : U32), full):
+  T.val_le((now - full : U32), full,
+    T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.V{2n}}, T.Claim{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}, T.Claim{T.V{3n}, T.V{1n}}, T.Claim{T.V{4n}, T.V{1n}}],
+      [T.val((now - full : U32)), T.val(full), T.val(now), T.val(timer), T.val(unit)],
+      (T.sub_val(now, full, T.le_val(full, now, due)), (n, (T.le_val(timer, full, old), (T.le_val(unit, full, uf), Unit{})))), {==}))
+
+# Every update of an unloader, set or not, whatever the plant and its state.
+def lifter_turned(+set: Maybe<&2, M.Item>, +unit: U32, +full: U32, +timer: U32, +last: M.Item, +ps: +List<B.Partner>, +parts: +List<B.Part>, +t: B.Tick, +me: Nat, +w: B.Work,
+    +s: Yes(sane_lift(unit, full)), +old: T.Below(timer, full)) -> Turned(unit, full, timer, w, B.lifter(set, unit, full, timer, last, ps, parts, t, me, w)):
+  +now = (timer + unit : U32)
+  +r = {Bool.not(T.tall32(full)) && U32.is_le(unit, full) : Bool}
+  +tu = {not_no(T.tall32(unit), Pl.and_l(Bool.not(T.tall32(unit)), r, s)) : M.No(T.tall32(unit))}
+  +tf = {not_no(T.tall32(full), Pl.and_l(Bool.not(T.tall32(full)), U32.is_le(unit, full), Pl.and_r(Bool.not(T.tall32(unit)), r, s))) : M.No(T.tall32(full))}
+  +uf = {Pl.and_r(Bool.not(T.tall32(full)), U32.is_le(unit, full), Pl.and_r(Bool.not(T.tall32(unit)), r, s)) : T.Below(unit, full)}
+  +tt = {T.small(timer, full, old, tf) : M.No(T.tall32(timer))}
+  +n = {T.add_most(timer, unit, tt, tu) : T.Le(T.val(now), Nat.add(T.val(timer), T.val(unit)))}
+  +g = {T.add_least(timer, unit, tt, tu) : T.Le(Nat.add(T.val(timer), T.val(unit)), T.val(now))}
+  turned_go(unit, full, timer, now, w, B.lifter(set, unit, full, timer, last, ps, parts, t, me, w), n,
+    lifting_fair(Nat.is_lt(List.length(&2, B.Partner, ps), 2n), U32.is_lt(now, full), set, timer, now, full, last, ps, parts, t, me, w, {==},
+      T.val_le(timer, now, A.le_trans(T.val(timer), Nat.add(T.val(timer), T.val(unit)), T.val(now), A.le_add_r(T.val(timer), T.val(unit)), g)), old,
+      due => capped(unit, full, timer, now, n, old, uf, due)))
+
+# What the unloader finds at one of its updates: the rest of the plant may have done anything.
+type Visit is Data:
+  Visit{t: B.Tick, w: B.Work}
+
+# The updates that moved something, of a run of them.
+def pass_count(vs: +List<Visit>, +set: Maybe<&2, M.Item>, +unit: U32, +full: U32, +parts: +List<B.Part>, +me: Nat, +c: B.Cell) -> Nat:
+  match vs:
+    case Nil{}:
+      0n
+    case Con{Visit{+t, +w}, r}:
+      +o = B.lifter(set, unit, full, timer_of(c), last_of(c), near_of(c), parts, t, me, w)
+      Nat.add(M.ones(stirred(w, o)), pass_count(r, set, unit, full, parts, me, cell_out(o)))
+
+def visits(vs: +List<Visit>) -> Nat:
+  match vs:
+    case Nil{}:
+      0n
+    case Con{v, r}:
+      1n+visits(r)
+
+def pass_step(+unit: U32, +full: U32, +timer: U32, +w: B.Work, +o: B.Moved, +m: Nat, +n: Nat, f: Turned(unit, full, timer, w, o),
+    ih: T.Below(timer_of(cell_out(o)), full) -> T.Le(Nat.mul(T.val(full), m), Nat.add(T.val(timer_of(cell_out(o))), Nat.mul(T.val(unit), n)))) ->
+    T.Le(Nat.mul(T.val(full), Nat.add(M.ones(stirred(w, o)), m)), Nat.add(T.val(timer), Nat.mul(T.val(unit), 1n+n))):
+  (p, b) = f
+  %Equal.sym(Nat, Nat.mul(T.val(full), Nat.add(M.ones(stirred(w, o)), m)), Nat.add(Nat.mul(T.val(full), M.ones(stirred(w, o))), Nat.mul(T.val(full), m)), A.mul_add(T.val(full), M.ones(stirred(w, o)), m)) :
+    T.Le(_, Nat.add(T.val(timer), Nat.mul(T.val(unit), 1n+n)))
+  %Equal.sym(Nat, Nat.mul(T.val(unit), 1n+n), Nat.add(T.val(unit), Nat.mul(T.val(unit), n)), A.mul_succ(T.val(unit), n)) :
+    T.Le(Nat.add(Nat.mul(T.val(full), M.ones(stirred(w, o))), Nat.mul(T.val(full), m)), Nat.add(T.val(timer), _))
+  T.lin(T.Claim{T.Plus{T.V{0n}, T.V{1n}}, T.Plus{T.V{2n}, T.Plus{T.V{3n}, T.V{4n}}}},
+    [T.Claim{T.Plus{T.V{0n}, T.V{5n}}, T.Plus{T.V{2n}, T.V{3n}}}, T.Claim{T.V{1n}, T.Plus{T.V{5n}, T.V{4n}}}],
+    [Nat.mul(T.val(full), M.ones(stirred(w, o))), Nat.mul(T.val(full), m), T.val(timer), T.val(unit), Nat.mul(T.val(unit), n), T.val(timer_of(cell_out(o)))],
+    (p, (ih(b), Unit{})), {==})
+
+# In n updates an unloader moves at most (unit n + timer) / full items.
+def pass_most(vs: +List<Visit>, +set: Maybe<&2, M.Item>, +unit: U32, +full: U32, +parts: +List<B.Part>, +me: Nat, +c: B.Cell, +s: Yes(sane_lift(unit, full)), +old: T.Below(timer_of(c), full)) ->
+    T.Le(Nat.mul(T.val(full), pass_count(vs, set, unit, full, parts, me, c)), Nat.add(T.val(timer_of(c)), Nat.mul(T.val(unit), visits(vs)))):
+  match vs:
+    case Nil{}:
+      %Equal.sym(Nat, Nat.mul(T.val(full), 0n), 0n, Rate.mul_zero(T.val(full))) : T.Le(_, Nat.add(T.val(timer_of(c)), Nat.mul(T.val(unit), 0n)))
+      A.zero_le(Nat.add(T.val(timer_of(c)), Nat.mul(T.val(unit), 0n)))
+    case Con{Visit{+t, +w}, +r}:
+      +o = {B.lifter(set, unit, full, timer_of(c), last_of(c), near_of(c), parts, t, me, w) : B.Moved}
+      pass_step(unit, full, timer_of(c), w, o, pass_count(r, set, unit, full, parts, me, cell_out(o)), visits(r),
+        lifter_turned(set, unit, full, timer_of(c), last_of(c), near_of(c), parts, t, me, w, s, old),
+        b => pass_most(r, set, unit, full, parts, me, cell_out(o), s, b))
+
+def zero_first(+z: Nat, +a: Nat, +b: Nat, ez: {z == 0n : Nat}, h: T.Le(a, Nat.add(z, b))) -> T.Le(a, b):
+  A.le_trans(a, Nat.add(z, b), b, h, A.le_of_eq(Nat.add(z, b), b, Equal.cong(Nat, Nat, x => Nat.add(x, b), z, 0n, ez)))
+
+def in_numbers(+f: Nat, +g: Nat, +u: Nat, +v: Nat, +z: Nat, +m: Nat, +n: Nat, ef: {f == g : Nat}, eu: {u == v : Nat}, ez: {z == 0n : Nat}, h: T.Le(Nat.mul(f, m), Nat.add(z, Nat.mul(u, n)))) ->
+    T.Le(Nat.mul(g, m), Nat.mul(v, n)):
+  %ef : T.Le(Nat.mul(_, m), Nat.mul(v, n))
+  %eu : T.Le(Nat.mul(f, m), Nat.mul(_, n))
+  zero_first(z, Nat.mul(f, m), Nat.mul(u, n), ez, h)
+
+def sixty_is() -> {T.val(60) == 60n : Nat}:
+  {==}
+
+def eleven_is() -> {T.val(11) == 11n : Nat}:
+  {==}
+
+def turn_in(+vs: +List<Visit>, +set: Maybe<&2, M.Item>, +unit: U32, +full: U32, +parts: +List<B.Part>, +me: Nat, +c: B.Cell, +g: Nat, +v: Nat, +s: Yes(sane_lift(unit, full)), +old: T.Below(timer_of(c), full),
+    ef: {T.val(full) == g : Nat}, eu: {T.val(unit) == v : Nat}, ez: {T.val(timer_of(c)) == 0n : Nat}) -> T.Le(Nat.mul(pass_count(vs, set, unit, full, parts, me, c), g), Nat.mul(visits(vs), v)):
+  %A.mul_comm(g, pass_count(vs, set, unit, full, parts, me, c)) : T.Le(_, Nat.mul(visits(vs), v))
+  %A.mul_comm(v, visits(vs)) : T.Le(Nat.mul(g, pass_count(vs, set, unit, full, parts, me, c)), _)
+  in_numbers(T.val(full), g, T.val(unit), v, T.val(timer_of(c)), pass_count(vs, set, unit, full, parts, me, c), visits(vs), ef, eu, ez,
+    pass_most(vs, set, unit, full, parts, me, c, s, old))
+
+def sane_nominal() -> Yes(sane_lift(11, 60)):
+  {==}
+
+def fresh_low(+x: U32, +f: U32, +e: {T.val(x) == 0n : Nat}) -> T.Below(x, f):
+  T.val_le(x, f, (%Equal.sym(Nat, T.val(x), 0n, e) : T.Le(_, T.val(f))
+    A.zero_le(T.val(f))))
+
+# Nominal timing, for an unloader whose timer is 0, as in the first state: 60 for each item, 11 for each tick.
+# So at most 11 items in 60 ticks, on average.
+def eleven(+vs: +List<Visit>, +set: Maybe<&2, M.Item>, +parts: +List<B.Part>, +me: Nat, +c: B.Cell, +e: {T.val(timer_of(c)) == 0n : Nat}) ->
+    T.Le(Nat.mul(pass_count(vs, set, 11, 60, parts, me, c), 60n), Nat.mul(visits(vs), 11n)):
+  turn_in(vs, set, 11, 60, parts, me, c, 60n, 11n, sane_nominal(), fresh_low(timer_of(c), 60, e), sixty_is(), eleven_is(), e)
+
+# The same with the constants of the Float timing.
+def eleven_float(+vs: +List<Visit>, +set: Maybe<&2, M.Item>, +parts: +List<B.Part>, +me: Nat, +c: B.Cell, +old: T.Below(timer_of(c), 11439011)) ->
+    T.Le(Nat.mul(T.val(11439011), pass_count(vs, set, 2097152, 11439011, parts, me, c)), Nat.add(T.val(timer_of(c)), Nat.mul(T.val(2097152), visits(vs)))):
+  pass_most(vs, set, 2097152, 11439011, parts, me, c, {==}, old)
