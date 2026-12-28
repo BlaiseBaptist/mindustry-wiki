@@ -41,6 +41,10 @@ def emit(s):
 
 exec(open(os.path.join(HERE, 'sections.py')).read())
 
+sys.path.insert(0, HERE)
+import belts
+emit(belts.text())
+
 text = open(os.path.join(HERE, 'part1.bend')).read().rstrip('\n') + '\n\n' + '\n'.join(out)
 open(os.path.join(ROOT, 'model', 'FourRuns.bend'), 'w').write(text)
 print(len(text.split('\n')), 'lines')

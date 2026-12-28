@@ -1,4 +1,5 @@
 import Base
+import ./Arith.bend as A
 import ./Game.bend as Game
 import ./Machine.bend as M
 import ./Ports.bend as P
