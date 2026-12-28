@@ -77,23 +77,8 @@ pub fn join(name: &str, parts: &[Print]) -> Print {
 
 pub struct Piece { pub print: Print, pub size: (i32, i32) }
 
-/// `rows` layers (1, or 2 mirrored) of pieces of equal height, with ports below (and above).
-pub fn plane(name: &str, full: &Piece, last: Option<&Piece>, n: usize, rows: usize) -> Print {
-    let (w, h) = full.size;
-    let mut parts = vec![];
-    for i in 0..n + last.is_some() as usize {
-        let (c, r) = ((i / rows) as i32, i % rows);
-        let p = if i < n { full } else { last.unwrap() };
-        assert_eq!(p.size.1, h);
-        parts.push(moved(&p.print, p.size, (c * w, r as i32 * h), c % 2 == 1, r == 1));
-    }
-    let mut p = join(name, &parts);
-    // The inlets of the last piece bring what the full ones leave: P10.
-    order_inlets(&mut p.inlets, p.tiles.iter().filter(|t| t.block == Block::Smelter).count());
-    p
-}
 /// All inlets of an item are full but the last.
-fn order_inlets(inlets: &mut [Inlet], k: usize) {
+pub fn order_inlets(inlets: &mut [Inlet], k: usize) {
     for item in [COAL, SAND] {
         let mut left = k as f64 * if item == COAL { 1.5 } else { 3.0 };
         for i in inlets.iter_mut().filter(|i| i.item == item) { i.rate = left.min(30.0); left -= i.rate; }
@@ -101,7 +86,7 @@ fn order_inlets(inlets: &mut [Inlet], k: usize) {
     }
 }
 /// Every tile next to a seam faces a tile of its own kind, or something that takes no part. Returns what does not.
-pub fn seams(p: &Print, owner: impl Fn(i32, i32) -> (i32, i32)) -> Vec<String> {
+pub fn seams(p: &Print, owner: impl Fn(i32, i32) -> usize) -> Vec<String> {
     let at = |x: i32, y: i32| p.tiles.iter().find(|t| (t.x..t.x + t.block.size()).contains(&x) && (t.y..t.y + t.block.size()).contains(&y));
     let inert = |t: Option<&Place>| t.is_none_or(|t| t.block == Block::Node);
     let mut bad = vec![];
@@ -111,6 +96,9 @@ pub fn seams(p: &Print, owner: impl Fn(i32, i32) -> (i32, i32)) -> Vec<String> {
         let (a, b) = (at(x, y), at(u, v));
         if inert(a) || inert(b) { continue; }
         let (a, b) = (a.unwrap(), b.unwrap());
+        // A start that links straight over the seam takes nothing from there, and hands nothing out there.
+        let over = |s: &Place, x: i32, y: i32, u: i32, v: i32| s.block == Block::Phase && s.to.is_some_and(|t| ((t.0 - x).signum(), (t.1 - y).signum()) == (u - x, v - y));
+        if over(a, x, y, u, v) || over(b, u, v, x, y) { continue; }
         if a.block != b.block || a.item != b.item || a.to.is_some() != b.to.is_some() { bad.push(format!("{} at {x},{y} faces {} at {u},{v}", a.block.name(), b.block.name())); }
     } } }
     bad

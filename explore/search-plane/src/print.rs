@@ -72,19 +72,26 @@ pub fn outside(p: &Print) -> Print {
     q.outlets.clear();
     let mut used: Vec<(i32, i32)> = vec![];
     let step = |(x, y): (i32, i32), d: usize, n: i32| (x + D4[d].0 * n, y + D4[d].1 * n);
-    for o in &p.outlets {
+    // Where the feeds will stand.
+    for i in &p.inlets { for n in 1..5 { used.push(step((i.x, i.y), i.from, n)); } }
+    let mut ends: Vec<(i32, i32)> = vec![];
+    let mut outlets: Vec<&Outlet> = p.outlets.iter().collect();
+    outlets.sort_by_key(|o| (o.x, o.y));
+    for o in outlets {
         let mut done = false;
-        // Three belts if they fit, else one below: enough for 11 items/s.
-        'level: for (wide, far) in [(true, 5), (true, 8), (true, 11), (false, 5), (false, 8), (false, 11)] {
+        // Three belts: 33 items/s, at different distances where the outlets stand close.
+        for far in [12, 9, 6, 3, 11, 8, 5, 10, 7, 4] {
             let end = step((o.x, o.y), o.side, far);
-            let dirs: Vec<usize> = if wide { vec![o.side, (o.side + 1) % 4, (o.side + 3) % 4] } else { vec![o.side] };
+            let dirs = [o.side, (o.side + 1) % 4, (o.side + 3) % 4];
             let mut need = vec![end];
-            for &d in &dirs { need.push(step(end, d, 1)); need.push(step(end, d, 2)); }
-            // Nothing else may touch these.
-            for n in &need { for d in 0..4 { let t = step(*n, d, 1); if used.contains(&t) || used.contains(n) { continue 'level; } } }
+            for d in dirs { need.push(step(end, d, 1)); need.push(step(end, d, 2)); }
+            // No tile twice, and nothing but its own belts beside the end, which hands out to all sides.
+            if need.iter().any(|n| used.contains(n)) || (0..4).any(|d| used.contains(&step(end, d, 1))) { continue; }
+            if ends.iter().any(|&e| (0..4).any(|d| need.contains(&step(e, d, 1)))) { continue; }
+            ends.push(end);
             q.tiles.iter_mut().find(|t| (t.x, t.y) == (o.x, o.y)).unwrap().to = Some(end);
             q.outside.push(Place::new(Block::Phase, end.0, end.1, 0));
-            for &d in &dirs {
+            for d in dirs {
                 let b = step(end, d, 1);
                 q.outside.push(Place::new(Block::Titanium, b.0, b.1, d));
                 q.outlets.push(Outlet { x: b.0, y: b.1, side: d });
@@ -96,6 +103,23 @@ pub fn outside(p: &Print) -> Print {
         assert!(done, "no room outside for the outlet at {},{}", o.x, o.y);
     }
     q
+}
+
+/// What a tile of a finished piece means for a neighbour.
+fn face(p: &Print, x: i32, y: i32) -> Over {
+    let Some(t) = p.tiles.iter().find(|t| (t.x..t.x + t.block.size()).contains(&x) && (t.y..t.y + t.block.size()).contains(&y)) else { return Over::Inert };
+    match t.block {
+        Block::Smelter => Over::Smelter,
+        Block::Unloader => Over::Lift,
+        // A start takes from a neighbour, whatever it carries; an end hands out.
+        Block::Phase => if t.to.is_some() || p.outlets.iter().any(|o| (o.x, o.y) == (x, y)) { Over::Relay } else { Over::End },
+        _ => Over::Inert,
+    }
+}
+/// For a rest of width w right of `p`, and under or over it: `p`'s last column lies west, its mirrored top row above.
+pub fn beside(p: &Print, w: i32) -> Vec<Over> {
+    let (a, h) = p.size();
+    (0..w).map(|x| if x < a { face(p, a - 1 - x, h - 1) } else { Over::Inert }).chain((0..h).map(|y| face(p, a - 1, y))).collect()
 }
 
 /// What a piece asks of the one below it: what stands over its top row, the tiles in the lowest row that pass its

@@ -130,7 +130,8 @@ impl Shape {
         let edge = (0..cells.len()).filter(|&i| cells[i].near.contains(&Near::Outside)).collect();
         Shape { w, h, last, smelters, cells, sight, edge, clash: 0, extra: vec![], outlets: 99 }
     }
-    /// A box with given smelters. `sides`: what lies east, north, west and south of it.
+    /// A box with given smelters. `sides`: what lies east, north, west and south of it. `over`: what stands on it, by
+    /// column, and after those w entries what lies west of it, by row.
     pub fn pack(w: i32, h: i32, smelters: Vec<(i32, i32)>, sides: [Near; 4], over: &[Over]) -> Shape {
         let mut at = vec![Near::Outside; (w * h) as usize];
         for (m, &(x, y)) in smelters.iter().enumerate() {
@@ -146,7 +147,7 @@ impl Shape {
         let look = |x: i32, y: i32| match () {
             _ if x >= w => sides[0],
             _ if y >= h => over.get(x as usize).map_or(sides[1], |&o| Near::Over(o)),
-            _ if x < 0 => sides[2],
+            _ if x < 0 => over.get((w + y) as usize).map_or(sides[2], |&o| Near::Over(o)),
             _ if y < 0 => sides[3],
             _ => at[(y * w + x) as usize],
         };
@@ -160,7 +161,8 @@ impl Shape {
             if dx == 0 { sight[i].push((j, 3)); sight[j].push((i, 1)); }
         } }
         let edge = (0..cells.len()).filter(|&i| cells[i].near.contains(&Near::Outside)).collect();
-        let clash = smelters.iter().filter(|q| q.1 == h - 2).flat_map(|q| [q.0, q.0 + 1])
+        let clash = smelters.iter().filter(|q| q.1 == h - 2)
+            .flat_map(|q| [q.0, q.0 + 1]).chain(smelters.iter().filter(|q| q.0 == 0).flat_map(|q| [w + q.1, w + q.1 + 1]))
             .filter(|&x| over.get(x as usize).is_some_and(|o| matches!(o, Over::Relay | Over::End | Over::Lift))).count();
         Shape { w: w - 1, h, last: true, smelters, cells, sight, edge, clash, extra: vec![], outlets: 99 }
     }

@@ -1,22 +1,20 @@
-//! plane OUT.json N ROWS full.json [last.json]: N full pieces in ROWS (1, 2) layers, and one more for the rest.
-use search_plane::{plane::*, print::outside};
-use sim2::print::Print;
+//! plane K [OUT.json]: the smallest print of the family for K smelters.
+//! plane all: exact area and cost for every k, and whether each builds without a fault at its seams.
+use search_plane::{family::*, plane::seams, print::outside};
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let load = |f: &String| { let print = Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap();
-        // The piece's box, which can be wider than its tiles: from its name.
-        let size = print.name.split_whitespace().find_map(|w| { let (a, b) = w.trim_end_matches(',').split_once('x')?; Some((a.parse().ok()?, b.parse().ok()?)) }).unwrap_or(print.size());
-        Piece { size, print } };
-    let (n, rows) = (a[1].parse().unwrap(), a[2].parse().unwrap());
-    let full = load(&a[3]);
-    let last = a.get(4).map(load);
-    let k = n * full.print.smelters() + last.as_ref().map_or(0, |l| l.print.smelters());
-    let p = plane(&format!("k{k}"), &full, last.as_ref(), n, rows);
-    let (w, h) = p.size();
-    let fw = full.size.0;
-    let bad = seams(&p, |x, y| (x / fw, y / full.size.1));
-    println!("k {k}: {w}x{h} = {}, {:.3} tiles a smelter, cost {}, {} inlets, {} outlets; faults at seams: {bad:?}", w * h, (w * h) as f64 / k as f64, p.cost(), p.inlets.len(), p.outlets.len());
-    let mut q = outside(&p);
-    q.name = format!("k{k} {w}x{h}");
-    std::fs::write(&a[0], q.json()).unwrap();
+    let ps = Pieces::load(&std::env::var("PIECES").unwrap_or("modules".into()));
+    let best = |k: usize| ps.plans(k).into_iter().map(|p| { let q = ps.build(k, &p); (p.w * p.h, q.cost() as i64, p, q) }).min_by_key(|t| (t.0, t.1));
+    let row = |k: usize| best(k).map(|(area, cost, p, q)| {
+        let bad = seams(&q, |x, y| ps.owner(k, &p, x, y));
+        (format!("{k}\t{}x{}\t{area}\t{:.3}\t{cost}\t{}\t{}\t{}", p.w, p.h, area as f64 / k as f64, q.inlets.len(), q.outlets.len(), bad.len()), q, bad)
+    });
+    println!("k\tbox\ttiles\tper smelter\tcost\tinlets\toutlets\tseam faults");
+    if a[0] == "all" { for k in 1..=2800 { if let Some((s, _, _)) = row(k) { println!("{s}"); } } return; }
+    let k = a[0].parse().unwrap();
+    let (s, mut q, bad) = row(k).expect("no print for this k");
+    println!("{s}");
+    bad.iter().for_each(|b| println!("{b}"));
+    q.name = format!("k{k}");
+    if let Some(f) = a.get(1) { std::fs::write(f, outside(&q).json()).unwrap(); }
 }

@@ -6,12 +6,15 @@ fn main() {
     let v: Vec<u64> = a[..6].iter().map(|x| x.parse().unwrap()).collect();
     let mut sides = [Near::Mirror, Near::Mirror, Near::Mirror, Near::Outside];
     if let Some(t) = a.get(6) { for (i, c) in t.chars().enumerate() { if c == 'O' { sides[i] = Near::Outside; } } }
+    static FOUND: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let outlets = std::env::var("OUTLETS").map_or(99, |x| x.parse().unwrap());
     // ABOVE=file.json: the piece that stands on this one, and whose supply passes through here.
     let (mut over, mut fixed, mut extra) = (vec![], vec![], vec![]);
     if let Ok(f) = std::env::var("ABOVE") {
         (over, fixed, extra) = search_plane::print::above(&sim2::print::Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap());
     }
+    // BESIDE=file.json: this is the rest right of that piece, with another one of them on it.
+    if let Ok(f) = std::env::var("BESIDE") { over = search_plane::print::beside(&sim2::print::Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap(), v[0] as i32); }
     let t = std::time::Instant::now();
     let best = std::sync::Mutex::new(-99.0);
     let threads = std::env::var("TH").map_or(4, |x| x.parse().unwrap());
@@ -25,6 +28,8 @@ fn main() {
                     let q = search_plane::print::export(&s, &p, &format!("k{} {}x{}", v[2], v[0], v[1]));
                     let dir = std::env::var("OUT").unwrap_or("/tmp".into());
                     std::fs::write(format!("{dir}/k{}-{}x{}-{}-{th}-{}.json", v[2], v[0], v[1], v[4], t.elapsed().as_millis()), q.json()).unwrap();
+                    // MAX: stop after so many.
+                    if FOUND.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1 >= std::env::var("MAX").map_or(4, |x| x.parse().unwrap()) { std::process::exit(0); }
                 }
                 let mut b = best.lock().unwrap();
                 if e > 0.0 || e > *b {
