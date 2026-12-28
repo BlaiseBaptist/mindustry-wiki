@@ -221,6 +221,7 @@ trick. It isn't always the smallest print for its k.
 | Mark | Block | Mark | Block |
 | --- | --- | --- | --- |
 | `N` | power node | `.` | empty |
+| `[` | armored conveyor facing west | `(` | titanium conveyor facing west |
 | `> ^ < v` | conveyor or titanium conveyor (the JSON says which) | `]` | armored conveyor facing east |
 | `1 2 3` | sorter: coal, sand, silicon | `4 5 6` | inverted sorter: coal, sand, silicon |
 | `Z` | sorter with no item (all turn) | `W` | inverted sorter with no item (all go straight) |
@@ -458,7 +459,7 @@ have run. JSON: `k<k>-<w>x<h>.json`.
 | 7 | 8x5 | 40 | 667 | 32 | 1, 2, 3, 4a, 4b, 6 |
 | 8 | 9x5 | 45 | 802 | 36 | 1, 2, 3, 4a, 6 |
 | 9 | 10x5 | 50 | 868 | 40 | 1, 2, 3, 4a, 6 |
-| 10 | none settled; 10x6 = 60 fails P8 | | | 44 | |
+| 10 | 10x6 | 60 | 994 | 44 | 1, 2, 3, 4a, 4c, 5, 6 |
 
 ```
 k = 1        k = 2          k = 3          k = 4          k = 5
@@ -475,12 +476,12 @@ A A B B C C N    A A B B D D C C    A A U B B D D C C    A A N B B Z C C D D
 A A B B 6 U .    A A B B 1 V C C    A A s B B 2 P C C    A A O B B P C C U 6
 
 k = 10
-I I R ^ J J P U 3 O
+I I 6 U J J P U 3 R
 I I F F J J G G H H
-> U F F U U G G H H
-C C V U D D N U E E
+4 3 F F N U G G H H
+C C U U D D [ U E E
 C C A A D D B B E E
-2 O A A W P B B 3 4
+1 ( A A X P B B 3 O
 ```
 
 Where the inputs enter (columns and rows count from 0, rows from the bottom):
@@ -509,19 +510,28 @@ Then a second pass that counts lost smelter ticks over neighbour orders and
 supplies, and drives them to zero. The second pass matters: the first 9x5 and
 9x6 prints ran at 99.9 % and kept losing a craft now and then.
 
-**What was checked.** Four supplies each: exact, both +50 %, coal x3, sand x1.8.
-"Orders" are the neighbour orders together with the starts of the unloaders'
-"last used" counters (`sim2 orders`).
+**What was checked.** Nothing here is proved in Bend. "Orders" are the neighbour orders
+together with the starts of the unloaders' "last used" counters. `sim2 drift`
+(`claude/bend-blocks`) follows the game's `Float` timing until the state repeats, and
+treats orders that behave alike as one run.
 
-| Check | k = 1 to 5 | k = 6 to 10 |
+| k | `sim2 drift`: do pauses keep coming back? | Orders covered |
 | --- | --- | --- |
-| Rounded timing (`Nominal`): the state repeats, every smelter at full speed | **all** orders (2, 2, 96, 288, 110,592) | 60 to 200 random orders |
-| Game timing (`Float`), 2 simulated hours | 6 random orders: no loss after 15 minutes | 6 to 40 random orders: no loss after 15 minutes, 30 for k = 10 |
-| Real game (server jar), 100 to 300 s | 48 to 96 runs with random orders | 32 to 48 runs with random orders |
+| 1, 2, 3, 5 | no; every run repeats exactly | all (2, 2, 576, 110,592), 5 supplies, both feeds |
+| 4 | no (run by `claude/bend-blocks`, not by me) | all |
+| 6 | no; a few cases at +20 % ran 10^10 ticks without an exact repeat | all 1,990,656, 5 supplies, both feeds |
+| 7 | no; a few cases at +50 % ran 10^9 ticks without an exact repeat | all 95,551,488, 4 supplies, direct feed |
+| 8 | none seen in 10^9 ticks | **sample**: 12 runs at each of 4 supplies |
+| 9 | no at +50 % and coal x3; none seen at exact and sand x1.8 | all 2.2 x 10^11 at the first two; **sample** of 12 runs at the others |
+| 10 | none seen in 2 x 10^8 ticks | **sample**: 6 to 8 runs at each of 4 supplies |
 
-A smelter does stand still now and then at the start, while buffers fill. For
-k = 10 that can take up to half an hour. "Never pauses again" under `Float` timing is
-measured, not proved. For k = 6 to 10 most orders are untried.
+Supplies: exact, both +20 %, both +50 %, coal x3, sand x1.8; "4 supplies" leaves out +20 %.
+In the real game every file ran at full rate in `tests/model-banks.mjs`, and passed 24 to
+96 runs with random orders. Smelters do stand still now and then while buffers fill.
+
+**Short tests are not enough.** An earlier 10x6 print and a k = 4 print of cost 332 passed
+the real game and long simulator runs, yet `drift` showed pauses that return for ever.
+Run `drift` on any new print.
 
 **Why order matters little (an argument, not a proof).** In k = 1 to 3 there are only
 sorters and gates. Each smelter is reached directly from the inlet, and an item

@@ -1,20 +1,20 @@
 {
  "name": "k10 10x6",
- "status": "fails P8: pauses keep coming back at exact supply and at coal x3 (sim2 drift, 1e9 ticks); full rate in shorter runs",
+ "status": "untested",
  "print": {
   "x": 9,
   "y": 9,
   "width": 10,
   "height": 6,
   "area": 60,
-  "cost": 999,
+  "cost": 994,
   "drawing": [
-   "IIR^JJPU3O",
+   "II6UJJPU3R",
    "IIFFJJGGHH",
-   ">UFFUUGGHH",
-   "CCVUDDNUEE",
+   "43FFNUGGHH",
+   "CCUUDD[UEE",
    "CCAADDBBEE",
-   "2OAAWPBB34"
+   "1(AAXPBB3O"
   ],
   "ports": [
    {
@@ -39,13 +39,13 @@
    "x": 9,
    "y": 9,
    "rot": 0,
-   "item": "sand"
+   "item": "coal"
   },
   {
-   "block": "overflow-gate",
+   "block": "titanium-conveyor",
    "x": 10,
    "y": 9,
-   "rot": 0
+   "rot": 2
   },
   {
    "block": "silicon-smelter",
@@ -54,7 +54,7 @@
    "rot": 0
   },
   {
-   "block": "inverted-sorter",
+   "block": "junction",
    "x": 13,
    "y": 9,
    "rot": 0
@@ -79,11 +79,10 @@
    "item": "silicon"
   },
   {
-   "block": "inverted-sorter",
+   "block": "overflow-gate",
    "x": 18,
    "y": 9,
-   "rot": 0,
-   "item": "coal"
+   "rot": 0
   },
   {
    "block": "silicon-smelter",
@@ -104,7 +103,7 @@
    "rot": 0
   },
   {
-   "block": "underflow-gate",
+   "block": "unloader",
    "x": 11,
    "y": 11,
    "rot": 0
@@ -116,13 +115,49 @@
    "rot": 0
   },
   {
-   "block": "power-node",
+   "block": "armored-conveyor",
    "x": 15,
    "y": 11,
+   "rot": 2
+  },
+  {
+   "block": "unloader",
+   "x": 16,
+   "y": 11,
+   "rot": 0
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 9,
+   "y": 12,
+   "rot": 0,
+   "item": "coal"
+  },
+  {
+   "block": "sorter",
+   "x": 10,
+   "y": 12,
+   "rot": 0,
+   "item": "silicon"
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 11,
+   "y": 12,
+   "rot": 0
+  },
+  {
+   "block": "power-node",
+   "x": 13,
+   "y": 12,
    "rot": 0,
    "links": [
     [
      11,
+     9
+    ],
+    [
+     15,
      9
     ],
     [
@@ -134,7 +169,7 @@
      10
     ],
     [
-     11,
+     15,
      12
     ],
     [
@@ -146,44 +181,10 @@
      13
     ],
     [
-     13,
-     13
-    ],
-    [
      17,
      16
     ]
    ]
-  },
-  {
-   "block": "unloader",
-   "x": 16,
-   "y": 11,
-   "rot": 0
-  },
-  {
-   "block": "titanium-conveyor",
-   "x": 9,
-   "y": 12,
-   "rot": 0
-  },
-  {
-   "block": "unloader",
-   "x": 10,
-   "y": 12,
-   "rot": 0
-  },
-  {
-   "block": "silicon-smelter",
-   "x": 11,
-   "y": 12,
-   "rot": 0
-  },
-  {
-   "block": "unloader",
-   "x": 13,
-   "y": 12,
-   "rot": 0
   },
   {
    "block": "unloader",
@@ -216,16 +217,17 @@
    "rot": 0
   },
   {
-   "block": "router",
+   "block": "inverted-sorter",
    "x": 11,
    "y": 14,
-   "rot": 0
+   "rot": 0,
+   "item": "silicon"
   },
   {
-   "block": "titanium-conveyor",
+   "block": "unloader",
    "x": 12,
    "y": 14,
-   "rot": 1
+   "rot": 0
   },
   {
    "block": "phase-conveyor",
@@ -247,7 +249,7 @@
    "item": "silicon"
   },
   {
-   "block": "overflow-gate",
+   "block": "router",
    "x": 18,
    "y": 14,
    "rot": 0
@@ -318,30 +320,16 @@
   },
   {
    "block": "conveyor",
-   "x": 19,
-   "y": 14,
-   "rot": 0,
-   "outside": true
-  },
-  {
-   "block": "conveyor",
-   "x": 12,
+   "x": 11,
    "y": 15,
    "rot": 1,
    "outside": true
   },
   {
    "block": "conveyor",
-   "x": 19,
-   "y": 9,
-   "rot": 0,
-   "outside": true
-  },
-  {
-   "block": "conveyor",
-   "x": 17,
-   "y": 8,
-   "rot": 3,
+   "x": 8,
+   "y": 12,
+   "rot": 2,
    "outside": true
   },
   {
@@ -353,9 +341,16 @@
   },
   {
    "block": "conveyor",
-   "x": 11,
-   "y": 15,
-   "rot": 1,
+   "x": 19,
+   "y": 14,
+   "rot": 0,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 19,
+   "y": 9,
+   "rot": 0,
    "outside": true
   },
   {
@@ -377,8 +372,8 @@
      17
     ],
     [
-     15,
-     11
+     13,
+     12
     ],
     [
      20,
@@ -398,15 +393,15 @@
      16
     ],
     [
-     18,
-     6
+     17,
+     7
     ]
    ]
   },
   {
    "block": "power-node",
-   "x": 18,
-   "y": 6,
+   "x": 17,
+   "y": 7,
    "rot": 0,
    "outside": true,
    "links": [
@@ -465,24 +460,14 @@
    "side": "south"
   },
   {
-   "x": 19,
-   "y": 14,
-   "side": "east"
-  },
-  {
-   "x": 12,
+   "x": 11,
    "y": 15,
    "side": "north"
   },
   {
-   "x": 19,
-   "y": 9,
-   "side": "east"
-  },
-  {
-   "x": 17,
-   "y": 8,
-   "side": "south"
+   "x": 8,
+   "y": 12,
+   "side": "west"
   },
   {
    "x": 9,
@@ -490,9 +475,14 @@
    "side": "south"
   },
   {
-   "x": 11,
-   "y": 15,
-   "side": "north"
+   "x": 19,
+   "y": 14,
+   "side": "east"
+  },
+  {
+   "x": 19,
+   "y": 9,
+   "side": "east"
   },
   {
    "x": 8,
@@ -510,12 +500,12 @@
    11
   ],
   [
-   18,
-   6
+   17,
+   7
   ],
   [
-   15,
-   11
+   13,
+   12
   ]
  ],
  "want": 15.0
