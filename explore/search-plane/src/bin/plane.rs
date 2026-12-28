@@ -1,5 +1,5 @@
 //! plane K [OUT.json]: the smallest print of the family for K smelters.
-//! plane stack AB.json A.json: the stack of B on A, and A alone, for the checks.
+//! plane stack AB.json A.json: the stack of I on A, and A alone, for the checks.
 //! plane all: exact area and cost for every k, and whether each builds without a fault at its seams.
 use search_plane::{family::*, plane::seams, print::outside};
 fn main() {
@@ -13,10 +13,10 @@ fn main() {
     println!("k\tbox\ttiles\tper smelter\tcost\tinlets\toutlets\tseam faults");
     if a[0] == "all" { for k in 1..=2800 { if let Some((s, _, _)) = row(k) { println!("{s}"); } } return; }
     if a[0] == "stack" {
-        // The piece A with a B on it, and A alone.
+        // The piece A with an I on it, and A alone.
         let w = ps.a.as_ref().unwrap().size.0;
-        for (k, put, f) in [(40, vec![(What::A, 0, 0, false, false), (What::B, 0, H, false, false)], &a[1]), (20, vec![(What::A, 0, 0, false, false)], &a[2])] {
-            let p = Plan { w, h: 2 * H + 1, put, deep: true };
+        for (k, put, f) in [(40, vec![(What::A, 0, 0, false, false), (What::I, 0, H, false, false)], &a[1]), (20, vec![(What::A, 0, 0, false, false)], &a[2])] {
+            let p = Plan { w, h: 99, put, deep: true };
             let mut q = ps.build(k, &p);
             q.name = format!("A {k}");
             std::fs::write(f, outside(&q).json()).unwrap();

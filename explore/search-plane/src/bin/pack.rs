@@ -29,7 +29,7 @@ fn main() {
                     // JUDGE=orders: only what passes a quick test in sim2 is kept.
                     if let Some(n) = std::env::var("JUDGE").ok().and_then(|x| x.parse().ok()) {
                         let o = search_plane::print::outside(&q);
-                        if let Some(why) = search_plane::judge::rates_for(q.smelters()).into_iter().rev().find_map(|w| search_plane::judge::serves(&o, w, n, 600, 8.0)) { println!("no: {why}"); continue; }
+                        if let Some(why) = search_plane::judge::rates_for(q.smelters()).into_iter().rev().find_map(|w| search_plane::judge::serves(&o, w, n, 1800, 8.0)) { println!("no: {why}"); continue; }
                         println!("passed, cost {}", q.cost());
                     }
                     let dir = std::env::var("OUT").unwrap_or("/tmp".into());

@@ -1,15 +1,15 @@
 //! The family: for every k the smallest print that the pieces give.
-//! k = 20 n + r. B is the closed piece of 20, A the piece of 20 that carries the lanes of a B standing on it, R the
-//! piece of r. `half` halves (1, or 2 with the upper one mirrored), each one (B) or two (A, B) layers of 12 rows.
+//! k = 20 n + r. B is the closed piece of 20, A the piece of 20 that carries the lanes of a piece I (also of 20) standing on it, R the
+//! piece of r. `half` halves (1, or 2 with the upper one mirrored), each one (B) or two (A, I) layers.
 use crate::plane::*;
 use sim2::print::Print;
 use sim2::Block;
 
 pub const H: i32 = 12;
-pub struct Pieces { pub b: Piece, pub a: Option<Piece>, pub rest: Vec<Option<Piece>> }
+pub struct Pieces { pub b: Piece, pub a: Option<Piece>, pub inner: Option<Piece>, pub rest: Vec<Option<Piece>> }
 /// One piece in the plan: what it is, where, and how it is turned.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum What { A, B, R }
+pub enum What { A, B, I, R }
 #[derive(Clone, Debug)]
 pub struct Plan { pub w: i32, pub h: i32, pub put: Vec<(What, i32, i32, bool, bool)>, pub deep: bool }
 
@@ -21,7 +21,7 @@ pub fn load(f: &str) -> Option<Piece> {
 }
 impl Pieces {
     pub fn load(dir: &str) -> Pieces {
-        Pieces { b: load(&format!("{dir}/B-10x12.json")).unwrap(), a: load(&format!("{dir}/A.json")), rest: (0..20).map(|r| load(&format!("{dir}/R{r}.json"))).collect() }
+        Pieces { b: load(&format!("{dir}/B-10x12.json")).unwrap(), a: load(&format!("{dir}/A.json")), inner: load(&format!("{dir}/I.json")), rest: (0..20).map(|r| load(&format!("{dir}/R{r}.json"))).collect() }
     }
     pub fn plans(&self, k: usize) -> Vec<Plan> {
         let (n, r) = (k / 20, k % 20);
@@ -45,13 +45,14 @@ impl Pieces {
             if r > 0 { put.push((What::R, x, 0, false, false)); }
             if n + r > 0 { all.push(Plan { w: width, h: half as i32 * H, put, deep: false }); }
         }
-        if let Some(a) = &self.a { for layers in [3, 4] { if n < 2 { break; }
+        if let (Some(a), Some(i)) = (&self.a, &self.inner) { for layers in [3, 4] { if n < 2 { break; }
             // What stands in a column, by row, in the order of filling; the last column can be part empty.
-            let column: &[(What, i32, bool)] = if layers == 3 { &[(What::A, 0, false), (What::B, 2, true), (What::B, 1, false)] }
-                else { &[(What::A, 0, false), (What::A, 3, true), (What::B, 1, false), (What::B, 2, true)] };
+            let (t, all_h) = (i.size.1, if layers == 3 { H + 2 * i.size.1 } else { 2 * (H + i.size.1) });
+            let column: &[(What, i32, bool)] = if layers == 3 { &[(What::A, 0, false), (What::I, H + t, true), (What::I, H, false)] }
+                else { &[(What::A, 0, false), (What::A, H + 2 * t, true), (What::I, H, false), (What::I, H + t, true)] };
             let w = a.size.0;
-            let put: Vec<_> = (0..n).map(|i| { let (c, q) = ((i / layers) as i32, column[i % layers]); (q.0, c * w, q.1 * H, c % 2 == 1, q.2) }).collect();
-            let mut plan = Plan { w: n.div_ceil(layers) as i32 * w, h: layers as i32 * H, put, deep: true };
+            let put: Vec<_> = (0..n).map(|i| { let (c, q) = ((i / layers) as i32, column[i % layers]); (q.0, c * w, q.1, c % 2 == 1, q.2) }).collect();
+            let mut plan = Plan { w: n.div_ceil(layers) as i32 * w, h: all_h, put, deep: true };
             // A free column keeps R apart from A.
             if r > 0 { plan.put.push((What::R, plan.w + 1, 0, false, false)); plan.w += 1 + rest; }
             all.push(plan);
@@ -59,42 +60,42 @@ impl Pieces {
         all.retain(|p| p.w <= 128 && p.h <= 128);
         all
     }
+    fn piece(&self, k: usize, what: What) -> &Piece {
+        match what { What::A => self.a.as_ref().unwrap(), What::B => &self.b, What::I => self.inner.as_ref().unwrap(), What::R => self.rest[k % 20].as_ref().unwrap() }
+    }
     pub fn build(&self, k: usize, plan: &Plan) -> Print {
+        // An I with its ports inside the print. The one in the third layer of three has them on the edge.
+        let buried = |what: What, y: i32, my: bool| what == What::I && if my { y + self.piece(k, what).size.1 < plan.h } else { y > 0 };
         let parts: Vec<Print> = plan.put.iter().map(|&(what, x, y, mx, my)| {
-            let p = match what { What::A => self.a.as_ref().unwrap(), What::B => &self.b, What::R => self.rest[k % 20].as_ref().unwrap() };
-            // Inside the 11 wide slice of A, B keeps its left edge at the slice's.
-            let slice = if plan.deep && what == What::B { self.a.as_ref().unwrap().size } else { p.size };
-            let mut q = moved(&p.print, slice, (x, y), mx, my);
-            let above = |s: i32, t: i32| plan.put.iter().any(|&(o, a, b, _, _)| o == What::B && a == s && b == t);
-            if what == What::A && !above(x, if my { y - H } else { y + H }) {
+            let p = self.piece(k, what);
+            let mut q = moved(&p.print, p.size, (x, y), mx, my);
+            let on = |s: i32, t: i32| plan.put.iter().any(|&(o, a, b, _, _)| o == What::I && a == s && b == t);
+            if what == What::A && !on(x, if my { y - self.piece(k, What::I).size.1 } else { y + H }) {
                 // No piece stands on it: its inlets for that piece are left out.
                 q = drop_lanes(q, if my { y - 1 } else { y + H });
             }
-            if what == What::B && plan.deep && !(my && y + H == plan.h) {
-                // Its ports lie inside the print: the lanes of A start and end there. So its inlets are 12 rows further out.
+            if buried(what, y, my) {
+                // The lanes of A start and end at its ports. So its inlets are 12 rows further out.
                 for i in &mut q.inlets { i.y += if my { H } else { -H }; }
                 q.outlets.clear();
             }
             q
         }).collect();
         let mut p = join(&format!("k{k}"), &parts);
-        // Silicon of B goes down to A's outlets.
-        if plan.deep { for (q, &(what, _, y, _, my)) in parts.iter().zip(&plan.put) { if what == What::B && !(my && y + H == plan.h) {
-            for t in &q.tiles { if t.block == Block::Phase && t.to.is_none() && t.y == if my { y + H - 1 } else { y } {
-                let me = (t.x, t.y);
-                let to = (t.x, if my { t.y + H } else { t.y - H });
-                if p.outlets.iter().any(|o| (o.x, o.y) == to) { p.tiles.iter_mut().find(|t| (t.x, t.y) == me).unwrap().to = Some(to); }
-            } }
-        } } }
+        // Its silicon goes to A's outlets.
+        for (q, &(what, x, y, mx, my)) in parts.iter().zip(&plan.put) { if buried(what, y, my) {
+            let i = self.piece(k, what);
+            for o in moved(&i.print, i.size, (x, y), mx, my).outlets {
+                assert!(q.tiles.iter().any(|t| (t.x, t.y) == (o.x, o.y)));
+                p.tiles.iter_mut().find(|t| (t.x, t.y) == (o.x, o.y)).unwrap().to = Some((o.x, if my { o.y + H } else { o.y - H }));
+            }
+        } }
         order_inlets(&mut p.inlets, k);
         p
     }
     /// Which piece a tile belongs to.
     pub fn owner(&self, k: usize, plan: &Plan, x: i32, y: i32) -> usize {
-        plan.put.iter().position(|&(what, a, b, _, _)| {
-            let w = match what { What::A => self.a.as_ref().unwrap().size.0, What::B => if plan.deep { self.a.as_ref().unwrap().size.0 } else { self.b.size.0 }, What::R => self.rest[k % 20].as_ref().unwrap().size.0 };
-            (a..a + w).contains(&x) && (b..b + H).contains(&y)
-        }).unwrap_or(usize::MAX)
+        plan.put.iter().position(|&(what, a, b, _, _)| { let (w, h) = self.piece(k, what).size; (a..a + w).contains(&x) && (b..b + h).contains(&y) }).unwrap_or(usize::MAX)
     }
 }
 /// Takes out the starts that link to row `y`, outside the piece, and their inlets.
