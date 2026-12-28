@@ -528,9 +528,10 @@ fn orders(p: &Print, supply: Supply, via: Via) -> Option<Orders> {
 /// 0.5 and more: smelters' worth of silicon missing, plus fines. Below: half the share of random neighbor
 /// orders, counters and supplies in which some smelter pauses or something but silicon leaves. Stops early
 /// when the result is sure to be above `limit`.
-fn judge(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 { judge_by(p, ticks, limit, salt, &mut vec![]) }
-/// Also says how much each smelter misses.
-fn judge_by(p: &Plan, ticks: u64, limit: f64, salt: u64, miss: &mut Vec<f64>) -> f64 {
+fn judge(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 { judge_by(p, ticks, limit, salt, &mut vec![], &[], &mut vec![]) }
+/// Also says how much each smelter misses, and what each case costs. `old` are the costs of the plan it came from:
+/// a plan that falls behind them in the first cases is given up.
+fn judge_by(p: &Plan, ticks: u64, limit: f64, salt: u64, miss: &mut Vec<f64>, old: &[f64], new: &mut Vec<f64>) -> f64 {
     let k = p.ovens.len() as f64;
     let least = cut_off(p) as f64;
     if 0.5 + least > limit { return 0.5 + least; }
@@ -548,18 +549,22 @@ fn judge_by(p: &Plan, ticks: u64, limit: f64, salt: u64, miss: &mut Vec<f64>) ->
     for &s in &SUPPLIES[2..] { all.extend(orders(&print, s, Via::Direct)); }
     let mut rng = Rng(0x9E3779B97F4A7C15 ^ (salt << 17));
     (0..9).for_each(|_| { rng.next(); });
-    let (mut bad, runs) = (0.0, 40);
+    let (mut bad, runs) = (0.0, CASES);
     for n in 0..runs {
         let mut w = if n % 2 == 0 { all[n / 2 % all.len()].sample(salt * 1000 + n as u64) } else {
             let Some(o) = orders(&print, some_supply(&mut rng), Via::Direct) else { bad += 1.0; continue };
             o.sample(salt * 1000 + n as u64)
         };
-        bad += pausing(&mut w, 14_000, 6_000);
+        let x = pausing(&mut w, 14_000, 6_000);
+        bad += x;
+        new.push(x);
+        if old.len() > n && bad > old[..=n].iter().sum::<f64>() + 1.7 { return 99.0; }
         if 0.5 * bad / runs as f64 > limit { break; }
     }
     0.5 * bad / runs as f64
 }
 /// 0 for a run without pauses, else 0.2 to 1, more the more is missing.
+const CASES: usize = 40;
 fn pausing(w: &mut World, settle: u64, ticks: u64) -> f64 {
     // what is far from full speed needs no long look
     for _ in 0..settle / 2 { w.tick(); }
@@ -782,21 +787,27 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: f64, threads:
                             (made.unwrap_or_else(|| Plan::random(w, h, k, k.div_ceil(10), &mut rng)), 0.35)
                         }
                     };
-                    let mut cost = judge(&p, 1600, 99.0, 1);
+                    let mut cases: Vec<f64> = vec![];
+                    let mut cost = judge_by(&p, 1600, 99.0, 1, &mut vec![], &[], &mut cases);
+                    if cases.len() < CASES { cases.clear(); }
                     let (mut top, mut top_plan) = (cost, p.clone());
+                    let (begun, span) = (Instant::now(), 300.0 * slow);
                     let steps = (4000.0 * k as f64 * slow) as u64;
                     for n in 0..steps {
-                        if n % 16 == 0 && Instant::now() > stop { break; }
-                        let heat = hot * (0.004f64 / hot).powf(n as f64 / steps as f64);
+                        let past = begun.elapsed().as_secs_f64() / span;
+                        if past > 1.0 || Instant::now() > stop { break; }
+                        let heat = hot * (0.004f64 / hot).powf((n as f64 / steps as f64).max(past));
                         let mut q = p.clone();
                         if !q.change(&mut rng) { continue; }
                         if rng.below(4) == 0 && !q.change(&mut rng) { continue; }
                         let limit = cost - heat * rng.unit().max(1e-9).ln();
                         let mut miss = vec![];
-                        let c = judge_by(&q, 1600, limit, 1, &mut miss);
+                        let mut new = vec![];
+                        let c = judge_by(&q, 1600, limit, 1, &mut miss, &cases, &mut new);
                         evals.fetch_add(1, Ordering::Relaxed);
                         if c <= limit {
                             (p, cost) = (q, c);
+                            cases = if new.len() == CASES { new } else { vec![] };
                             p.mark(&miss);
                             if cost < top { (top, top_plan) = (cost, p.clone()); }
                             if cost < 0.004 && judge(&p, 1600, 0.0, 2 + n) == 0.0 {
