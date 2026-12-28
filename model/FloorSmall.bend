@@ -1,7 +1,12 @@
-# Small prints: the least area for three and four running smelters.
+# Small prints: the least area for three, four and five running smelters.
 #   three_need_eighteen     no print with three running smelters in 16 or 17 tiles
 #   four_need_twenty_two    none with four in 20 or 21 tiles
 #   four_not_twenty_three   and none in 23 (four smelters alone do not fit)
+#   five_need_twenty_six    none with five in 24 or 25 tiles
+#   five_not_twenty_seven   and none in 27 (five smelters alone do not fit)
+# Not here: four in 22 tiles (11 by 2) and five in 26 (13 by 2). Those leave
+# room for more than three tiles that move items, so bridges and unloaders
+# come in, and this file has no rules for them.
 #
 # Each proof reduces the claim to corner coordinates in a box at the origin
 # and lets the kernel run loops over every placement of the smelters and the
@@ -11,7 +16,7 @@
 #
 # This file is put together by explore/fable-floor/small/build.sh: the lemmas
 # up to `spot_port` are written by hand, the rest by the scripts there. Names:
-# p3, p4 are loops over smelters alone, f3, f4 over smelters and ports.
+# p3, p4, p5 are loops over smelters alone, f3, f4, f5 over smelters and ports.
 #
 # The one fact about item flow is the argument `routed`: if the print has at
 # most three tiles that move items, then coal, sand and silicon pass between
@@ -6903,3 +6908,5328 @@ def four_need_twenty_two(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d
     P.Yes(Nat.is_le(22n, F.area(ps))):
   settle(Nat.is_le(22n, F.area(ps)), P.decide(Nat.is_le(22n, F.area(ps))),
     n => four_small(ps, a, b, d, e, c, s, o, rs, apart, distinct, apart_ports, placed, ported, lit, limited, grid, belts, clear, edged, routed, below(21n, F.area(ps), n)))
+
+# Five smelters
+
+# p5: the mirrors of P.separate, P.roof and P.floor on the listed tiles.
+
+def p5_apt_3_4(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(nov(ex, ey, ee, fx, fy, ef), True{})
+
+def p5_apt_2_4(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(nov(dx, dy, ed, fx, fy, ef), True{})
+
+def p5_apt_2_3(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(nov(dx, dy, ed, ex, ey, ee), p5_apt_2_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef))
+
+def p5_apt_1_4(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(nov(bx, by, eb, fx, fy, ef), True{})
+
+def p5_apt_1_3(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(nov(bx, by, eb, ex, ey, ee), p5_apt_1_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef))
+
+def p5_apt_1_2(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(nov(bx, by, eb, dx, dy, ed), p5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef))
+
+def p5_apt_0_4(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(nov(ax, ay, ea, fx, fy, ef), True{})
+
+def p5_apt_0_3(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(nov(ax, ay, ea, ex, ey, ee), p5_apt_0_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef))
+
+def p5_apt_0_2(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(nov(ax, ay, ea, dx, dy, ed), p5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef))
+
+def p5_apt_0_1(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(nov(ax, ay, ea, bx, by, eb), p5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef))
+
+def p5_st_4(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(True{}, True{})
+
+def p5_st_3(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(p5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef), p5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef))
+
+def p5_st_2(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(p5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef), p5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef))
+
+def p5_st_1(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(p5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef), p5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef))
+
+def p5_st_0(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat) -> Bool:
+  Bool.and(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, ea, eb, ed, ee, ef))
+
+def p5_rt_5(+r: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +e1: Nat, +e2: Nat, +e3: Nat, +e4: Nat, +e5: Nat) -> Bool:
+  Bool.and(Nat.is_le(Nat.add(x5, e5), r), True{})
+
+def p5_rt_4(+r: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +e1: Nat, +e2: Nat, +e3: Nat, +e4: Nat, +e5: Nat) -> Bool:
+  Bool.and(Nat.is_le(Nat.add(x4, e4), r), p5_rt_5(r, x1, x2, x3, x4, x5, e1, e2, e3, e4, e5))
+
+def p5_rt_3(+r: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +e1: Nat, +e2: Nat, +e3: Nat, +e4: Nat, +e5: Nat) -> Bool:
+  Bool.and(Nat.is_le(Nat.add(x3, e3), r), p5_rt_4(r, x1, x2, x3, x4, x5, e1, e2, e3, e4, e5))
+
+def p5_rt_2(+r: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +e1: Nat, +e2: Nat, +e3: Nat, +e4: Nat, +e5: Nat) -> Bool:
+  Bool.and(Nat.is_le(Nat.add(x2, e2), r), p5_rt_3(r, x1, x2, x3, x4, x5, e1, e2, e3, e4, e5))
+
+def p5_rt_1(+r: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +e1: Nat, +e2: Nat, +e3: Nat, +e4: Nat, +e5: Nat) -> Bool:
+  Bool.and(Nat.is_le(Nat.add(x1, e1), r), p5_rt_2(r, x1, x2, x3, x4, x5, e1, e2, e3, e4, e5))
+
+def p5_ft_5(+l: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat) -> Bool:
+  Bool.and(Nat.is_le(l, x5), True{})
+
+def p5_ft_4(+l: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat) -> Bool:
+  Bool.and(Nat.is_le(l, x4), p5_ft_5(l, x1, x2, x3, x4, x5))
+
+def p5_ft_3(+l: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat) -> Bool:
+  Bool.and(Nat.is_le(l, x3), p5_ft_4(l, x1, x2, x3, x4, x5))
+
+def p5_ft_2(+l: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat) -> Bool:
+  Bool.and(Nat.is_le(l, x2), p5_ft_3(l, x1, x2, x3, x4, x5))
+
+def p5_ft_1(+l: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat) -> Bool:
+  Bool.and(Nat.is_le(l, x1), p5_ft_2(l, x1, x2, x3, x4, x5))
+
+# p5: the loops. lp_i(n, ...) says the rest holds for every value below n.
+
+def p5_body_12(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(fy, 2n), h), imp(nov(ax, ay, 2n, fx, fy, 2n), imp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), False{})))))
+
+def p5_lp_12(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(p5_body_12(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, m), p5_lp_12(m, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx))
+
+def p5_same_12(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -bx: Nat, -by: Nat, -dx: Nat, -dy: Nat, -ex: Nat, -ey: Nat, -fx: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {p5_body_12(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, x) == p5_body_12(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, m) : Bool}:
+  %e : {p5_body_12(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, x) == p5_body_12(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, _) : Bool}
+  {==}
+
+def p5_use_12(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +x: Nat, +all: P.Yes(p5_lp_12(n, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(p5_body_12(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(p5_body_12(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, p5_body_12(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, x), p5_body_12(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, m), pick(x, m, lt),
+        P.and_l(p5_body_12(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, m), p5_lp_12(m, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx), all),
+        e => p5_same_12(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, x, m, e),
+        y => p5_use_12(m, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, x, P.and_r(p5_body_12(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, m), p5_lp_12(m, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx), all), y))
+
+def p5_body_11(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(fx, 2n), w), p5_lp_12(h, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx))
+
+def p5_lp_11(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(p5_body_11(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, m), p5_lp_11(m, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey))
+
+def p5_same_11(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -bx: Nat, -by: Nat, -dx: Nat, -dy: Nat, -ex: Nat, -ey: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {p5_body_11(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, x) == p5_body_11(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, m) : Bool}:
+  %e : {p5_body_11(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, x) == p5_body_11(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, _) : Bool}
+  {==}
+
+def p5_use_11(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +x: Nat, +all: P.Yes(p5_lp_11(n, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(p5_body_11(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(p5_body_11(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, p5_body_11(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, x), p5_body_11(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, m), pick(x, m, lt),
+        P.and_l(p5_body_11(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, m), p5_lp_11(m, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey), all),
+        e => p5_same_11(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, x, m, e),
+        y => p5_use_11(m, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, x, P.and_r(p5_body_11(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey, m), p5_lp_11(m, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey), all), y))
+
+def p5_body_10(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(ey, 2n), h), imp(nov(ax, ay, 2n, ex, ey, 2n), imp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), p5_lp_11(w, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, ey)))))
+
+def p5_lp_10(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(p5_body_10(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, m), p5_lp_10(m, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex))
+
+def p5_same_10(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -bx: Nat, -by: Nat, -dx: Nat, -dy: Nat, -ex: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {p5_body_10(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, x) == p5_body_10(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, m) : Bool}:
+  %e : {p5_body_10(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, x) == p5_body_10(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, _) : Bool}
+  {==}
+
+def p5_use_10(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +x: Nat, +all: P.Yes(p5_lp_10(n, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(p5_body_10(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(p5_body_10(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, p5_body_10(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, x), p5_body_10(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, m), pick(x, m, lt),
+        P.and_l(p5_body_10(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, m), p5_lp_10(m, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex), all),
+        e => p5_same_10(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, x, m, e),
+        y => p5_use_10(m, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, x, P.and_r(p5_body_10(lo, hi, w, h, ax, ay, bx, by, dx, dy, ex, m), p5_lp_10(m, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex), all), y))
+
+def p5_body_9(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(ex, 2n), w), p5_lp_10(h, lo, hi, w, h, ax, ay, bx, by, dx, dy, ex))
+
+def p5_lp_9(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(p5_body_9(lo, hi, w, h, ax, ay, bx, by, dx, dy, m), p5_lp_9(m, lo, hi, w, h, ax, ay, bx, by, dx, dy))
+
+def p5_same_9(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -bx: Nat, -by: Nat, -dx: Nat, -dy: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {p5_body_9(lo, hi, w, h, ax, ay, bx, by, dx, dy, x) == p5_body_9(lo, hi, w, h, ax, ay, bx, by, dx, dy, m) : Bool}:
+  %e : {p5_body_9(lo, hi, w, h, ax, ay, bx, by, dx, dy, x) == p5_body_9(lo, hi, w, h, ax, ay, bx, by, dx, dy, _) : Bool}
+  {==}
+
+def p5_use_9(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +x: Nat, +all: P.Yes(p5_lp_9(n, lo, hi, w, h, ax, ay, bx, by, dx, dy)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(p5_body_9(lo, hi, w, h, ax, ay, bx, by, dx, dy, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(p5_body_9(lo, hi, w, h, ax, ay, bx, by, dx, dy, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, p5_body_9(lo, hi, w, h, ax, ay, bx, by, dx, dy, x), p5_body_9(lo, hi, w, h, ax, ay, bx, by, dx, dy, m), pick(x, m, lt),
+        P.and_l(p5_body_9(lo, hi, w, h, ax, ay, bx, by, dx, dy, m), p5_lp_9(m, lo, hi, w, h, ax, ay, bx, by, dx, dy), all),
+        e => p5_same_9(lo, hi, w, h, ax, ay, bx, by, dx, dy, x, m, e),
+        y => p5_use_9(m, lo, hi, w, h, ax, ay, bx, by, dx, dy, x, P.and_r(p5_body_9(lo, hi, w, h, ax, ay, bx, by, dx, dy, m), p5_lp_9(m, lo, hi, w, h, ax, ay, bx, by, dx, dy), all), y))
+
+def p5_body_8(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(dy, 2n), h), imp(nov(ax, ay, 2n, dx, dy, 2n), imp(nov(bx, by, 2n, dx, dy, 2n), p5_lp_9(w, lo, hi, w, h, ax, ay, bx, by, dx, dy))))
+
+def p5_lp_8(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(p5_body_8(lo, hi, w, h, ax, ay, bx, by, dx, m), p5_lp_8(m, lo, hi, w, h, ax, ay, bx, by, dx))
+
+def p5_same_8(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -bx: Nat, -by: Nat, -dx: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {p5_body_8(lo, hi, w, h, ax, ay, bx, by, dx, x) == p5_body_8(lo, hi, w, h, ax, ay, bx, by, dx, m) : Bool}:
+  %e : {p5_body_8(lo, hi, w, h, ax, ay, bx, by, dx, x) == p5_body_8(lo, hi, w, h, ax, ay, bx, by, dx, _) : Bool}
+  {==}
+
+def p5_use_8(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +x: Nat, +all: P.Yes(p5_lp_8(n, lo, hi, w, h, ax, ay, bx, by, dx)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(p5_body_8(lo, hi, w, h, ax, ay, bx, by, dx, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(p5_body_8(lo, hi, w, h, ax, ay, bx, by, dx, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, p5_body_8(lo, hi, w, h, ax, ay, bx, by, dx, x), p5_body_8(lo, hi, w, h, ax, ay, bx, by, dx, m), pick(x, m, lt),
+        P.and_l(p5_body_8(lo, hi, w, h, ax, ay, bx, by, dx, m), p5_lp_8(m, lo, hi, w, h, ax, ay, bx, by, dx), all),
+        e => p5_same_8(lo, hi, w, h, ax, ay, bx, by, dx, x, m, e),
+        y => p5_use_8(m, lo, hi, w, h, ax, ay, bx, by, dx, x, P.and_r(p5_body_8(lo, hi, w, h, ax, ay, bx, by, dx, m), p5_lp_8(m, lo, hi, w, h, ax, ay, bx, by, dx), all), y))
+
+def p5_body_7(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(dx, 2n), w), p5_lp_8(h, lo, hi, w, h, ax, ay, bx, by, dx))
+
+def p5_lp_7(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(p5_body_7(lo, hi, w, h, ax, ay, bx, by, m), p5_lp_7(m, lo, hi, w, h, ax, ay, bx, by))
+
+def p5_same_7(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -bx: Nat, -by: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {p5_body_7(lo, hi, w, h, ax, ay, bx, by, x) == p5_body_7(lo, hi, w, h, ax, ay, bx, by, m) : Bool}:
+  %e : {p5_body_7(lo, hi, w, h, ax, ay, bx, by, x) == p5_body_7(lo, hi, w, h, ax, ay, bx, by, _) : Bool}
+  {==}
+
+def p5_use_7(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +x: Nat, +all: P.Yes(p5_lp_7(n, lo, hi, w, h, ax, ay, bx, by)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(p5_body_7(lo, hi, w, h, ax, ay, bx, by, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(p5_body_7(lo, hi, w, h, ax, ay, bx, by, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, p5_body_7(lo, hi, w, h, ax, ay, bx, by, x), p5_body_7(lo, hi, w, h, ax, ay, bx, by, m), pick(x, m, lt),
+        P.and_l(p5_body_7(lo, hi, w, h, ax, ay, bx, by, m), p5_lp_7(m, lo, hi, w, h, ax, ay, bx, by), all),
+        e => p5_same_7(lo, hi, w, h, ax, ay, bx, by, x, m, e),
+        y => p5_use_7(m, lo, hi, w, h, ax, ay, bx, by, x, P.and_r(p5_body_7(lo, hi, w, h, ax, ay, bx, by, m), p5_lp_7(m, lo, hi, w, h, ax, ay, bx, by), all), y))
+
+def p5_body_6(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(by, 2n), h), imp(nov(ax, ay, 2n, bx, by, 2n), p5_lp_7(w, lo, hi, w, h, ax, ay, bx, by)))
+
+def p5_lp_6(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(p5_body_6(lo, hi, w, h, ax, ay, bx, m), p5_lp_6(m, lo, hi, w, h, ax, ay, bx))
+
+def p5_same_6(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -bx: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {p5_body_6(lo, hi, w, h, ax, ay, bx, x) == p5_body_6(lo, hi, w, h, ax, ay, bx, m) : Bool}:
+  %e : {p5_body_6(lo, hi, w, h, ax, ay, bx, x) == p5_body_6(lo, hi, w, h, ax, ay, bx, _) : Bool}
+  {==}
+
+def p5_use_6(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat, +x: Nat, +all: P.Yes(p5_lp_6(n, lo, hi, w, h, ax, ay, bx)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(p5_body_6(lo, hi, w, h, ax, ay, bx, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(p5_body_6(lo, hi, w, h, ax, ay, bx, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, p5_body_6(lo, hi, w, h, ax, ay, bx, x), p5_body_6(lo, hi, w, h, ax, ay, bx, m), pick(x, m, lt),
+        P.and_l(p5_body_6(lo, hi, w, h, ax, ay, bx, m), p5_lp_6(m, lo, hi, w, h, ax, ay, bx), all),
+        e => p5_same_6(lo, hi, w, h, ax, ay, bx, x, m, e),
+        y => p5_use_6(m, lo, hi, w, h, ax, ay, bx, x, P.and_r(p5_body_6(lo, hi, w, h, ax, ay, bx, m), p5_lp_6(m, lo, hi, w, h, ax, ay, bx), all), y))
+
+def p5_body_5(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +bx: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(bx, 2n), w), p5_lp_6(h, lo, hi, w, h, ax, ay, bx))
+
+def p5_lp_5(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(p5_body_5(lo, hi, w, h, ax, ay, m), p5_lp_5(m, lo, hi, w, h, ax, ay))
+
+def p5_same_5(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {p5_body_5(lo, hi, w, h, ax, ay, x) == p5_body_5(lo, hi, w, h, ax, ay, m) : Bool}:
+  %e : {p5_body_5(lo, hi, w, h, ax, ay, x) == p5_body_5(lo, hi, w, h, ax, ay, _) : Bool}
+  {==}
+
+def p5_use_5(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +x: Nat, +all: P.Yes(p5_lp_5(n, lo, hi, w, h, ax, ay)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(p5_body_5(lo, hi, w, h, ax, ay, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(p5_body_5(lo, hi, w, h, ax, ay, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, p5_body_5(lo, hi, w, h, ax, ay, x), p5_body_5(lo, hi, w, h, ax, ay, m), pick(x, m, lt),
+        P.and_l(p5_body_5(lo, hi, w, h, ax, ay, m), p5_lp_5(m, lo, hi, w, h, ax, ay), all),
+        e => p5_same_5(lo, hi, w, h, ax, ay, x, m, e),
+        y => p5_use_5(m, lo, hi, w, h, ax, ay, x, P.and_r(p5_body_5(lo, hi, w, h, ax, ay, m), p5_lp_5(m, lo, hi, w, h, ax, ay), all), y))
+
+def p5_body_4(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(ay, 2n), h), p5_lp_5(w, lo, hi, w, h, ax, ay))
+
+# p5: P.roof and P.separate on the listed tiles, with their sizes written out.
+def p5_roof(+ps: +List<Game.Tile>, +ax: P.Axis, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile, +ka: P.Yes(F.is_smelter(a)), +kb: P.Yes(F.is_smelter(b)), +kd: P.Yes(F.is_smelter(d)), +ke: P.Yes(F.is_smelter(e)), +kf: P.Yes(F.is_smelter(f)),
+    hi: P.Yes(P.roof([a, b, d, e, f], ax, P.high(ps, ax)))) ->
+    P.Yes(p5_rt_1(Nat.add(P.low(ps, ax), P.span(ps, ax)), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), 2n, 2n, 2n, 2n, 2n)):
+  %Equal.sym(Nat, Nat.add(P.low(ps, ax), P.span(ps, ax)), P.high(ps, ax), P.box_end(ps, ax)) :
+    P.Yes(p5_rt_1(_, P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), 2n, 2n, 2n, 2n, 2n))
+  %F.smelter_extent(a, ka) : P.Yes(p5_rt_1(P.high(ps, ax), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), _, 2n, 2n, 2n, 2n))
+  %F.smelter_extent(b, kb) : P.Yes(p5_rt_1(P.high(ps, ax), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.extent(a), _, 2n, 2n, 2n))
+  %F.smelter_extent(d, kd) : P.Yes(p5_rt_1(P.high(ps, ax), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.extent(a), P.extent(b), _, 2n, 2n))
+  %F.smelter_extent(e, ke) : P.Yes(p5_rt_1(P.high(ps, ax), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.extent(a), P.extent(b), P.extent(d), _, 2n))
+  %F.smelter_extent(f, kf) : P.Yes(p5_rt_1(P.high(ps, ax), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.extent(a), P.extent(b), P.extent(d), P.extent(e), _))
+  hi
+
+def p5_sep(+a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile, +ka: P.Yes(F.is_smelter(a)), +kb: P.Yes(F.is_smelter(b)), +kd: P.Yes(F.is_smelter(d)), +ke: P.Yes(F.is_smelter(e)), +kf: P.Yes(F.is_smelter(f)),
+    clear: P.Yes(P.separate([a, b, d, e, f]))) -> P.Yes(p5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), 2n, 2n, 2n, 2n, 2n)):
+  %F.smelter_extent(a, ka) : P.Yes(p5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), _, 2n, 2n, 2n, 2n))
+  %F.smelter_extent(b, kb) : P.Yes(p5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), P.extent(a), _, 2n, 2n, 2n))
+  %F.smelter_extent(d, kd) : P.Yes(p5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), P.extent(a), P.extent(b), _, 2n, 2n))
+  %F.smelter_extent(e, ke) : P.Yes(p5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), P.extent(a), P.extent(b), P.extent(d), _, 2n))
+  %F.smelter_extent(f, kf) : P.Yes(p5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), P.extent(a), P.extent(b), P.extent(d), P.extent(e), _))
+  clear
+
+# f5: the mirrors of P.separate, P.roof and P.floor on the listed tiles.
+
+def f5_apt_6_7(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(sx, sy, es, ox, oy, eo), True{})
+
+def f5_apt_5_7(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(cx, cy, ec, ox, oy, eo), True{})
+
+def f5_apt_5_6(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(cx, cy, ec, sx, sy, es), f5_apt_5_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_4_7(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(fx, fy, ef, ox, oy, eo), True{})
+
+def f5_apt_4_6(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(fx, fy, ef, sx, sy, es), f5_apt_4_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_4_5(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(fx, fy, ef, cx, cy, ec), f5_apt_4_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_3_7(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(ex, ey, ee, ox, oy, eo), True{})
+
+def f5_apt_3_6(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(ex, ey, ee, sx, sy, es), f5_apt_3_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_3_5(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(ex, ey, ee, cx, cy, ec), f5_apt_3_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_3_4(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(ex, ey, ee, fx, fy, ef), f5_apt_3_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_2_7(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(dx, dy, ed, ox, oy, eo), True{})
+
+def f5_apt_2_6(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(dx, dy, ed, sx, sy, es), f5_apt_2_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_2_5(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(dx, dy, ed, cx, cy, ec), f5_apt_2_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_2_4(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(dx, dy, ed, fx, fy, ef), f5_apt_2_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_2_3(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(dx, dy, ed, ex, ey, ee), f5_apt_2_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_1_7(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(bx, by, eb, ox, oy, eo), True{})
+
+def f5_apt_1_6(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(bx, by, eb, sx, sy, es), f5_apt_1_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_1_5(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(bx, by, eb, cx, cy, ec), f5_apt_1_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_1_4(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(bx, by, eb, fx, fy, ef), f5_apt_1_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_1_3(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(bx, by, eb, ex, ey, ee), f5_apt_1_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_1_2(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(bx, by, eb, dx, dy, ed), f5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_0_7(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(ax, ay, ea, ox, oy, eo), True{})
+
+def f5_apt_0_6(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(ax, ay, ea, sx, sy, es), f5_apt_0_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_0_5(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(ax, ay, ea, cx, cy, ec), f5_apt_0_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_0_4(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(ax, ay, ea, fx, fy, ef), f5_apt_0_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_0_3(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(ax, ay, ea, ex, ey, ee), f5_apt_0_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_0_2(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(ax, ay, ea, dx, dy, ed), f5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_apt_0_1(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(nov(ax, ay, ea, bx, by, eb), f5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_st_7(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(True{}, True{})
+
+def f5_st_6(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(f5_apt_6_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo), f5_st_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_st_5(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(f5_apt_5_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo), f5_st_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_st_4(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(f5_apt_4_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo), f5_st_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_st_3(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(f5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo), f5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_st_2(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_st_1(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_st_0(+ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +ea: Nat, +eb: Nat, +ed: Nat, +ee: Nat, +ef: Nat, +ec: Nat, +es: Nat, +eo: Nat) -> Bool:
+  Bool.and(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, ea, eb, ed, ee, ef, ec, es, eo))
+
+def f5_rt_8(+r: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat, +e1: Nat, +e2: Nat, +e3: Nat, +e4: Nat, +e5: Nat, +e6: Nat, +e7: Nat, +e8: Nat) -> Bool:
+  Bool.and(Nat.is_le(Nat.add(x8, e8), r), True{})
+
+def f5_rt_7(+r: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat, +e1: Nat, +e2: Nat, +e3: Nat, +e4: Nat, +e5: Nat, +e6: Nat, +e7: Nat, +e8: Nat) -> Bool:
+  Bool.and(Nat.is_le(Nat.add(x7, e7), r), f5_rt_8(r, x1, x2, x3, x4, x5, x6, x7, x8, e1, e2, e3, e4, e5, e6, e7, e8))
+
+def f5_rt_6(+r: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat, +e1: Nat, +e2: Nat, +e3: Nat, +e4: Nat, +e5: Nat, +e6: Nat, +e7: Nat, +e8: Nat) -> Bool:
+  Bool.and(Nat.is_le(Nat.add(x6, e6), r), f5_rt_7(r, x1, x2, x3, x4, x5, x6, x7, x8, e1, e2, e3, e4, e5, e6, e7, e8))
+
+def f5_rt_5(+r: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat, +e1: Nat, +e2: Nat, +e3: Nat, +e4: Nat, +e5: Nat, +e6: Nat, +e7: Nat, +e8: Nat) -> Bool:
+  Bool.and(Nat.is_le(Nat.add(x5, e5), r), f5_rt_6(r, x1, x2, x3, x4, x5, x6, x7, x8, e1, e2, e3, e4, e5, e6, e7, e8))
+
+def f5_rt_4(+r: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat, +e1: Nat, +e2: Nat, +e3: Nat, +e4: Nat, +e5: Nat, +e6: Nat, +e7: Nat, +e8: Nat) -> Bool:
+  Bool.and(Nat.is_le(Nat.add(x4, e4), r), f5_rt_5(r, x1, x2, x3, x4, x5, x6, x7, x8, e1, e2, e3, e4, e5, e6, e7, e8))
+
+def f5_rt_3(+r: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat, +e1: Nat, +e2: Nat, +e3: Nat, +e4: Nat, +e5: Nat, +e6: Nat, +e7: Nat, +e8: Nat) -> Bool:
+  Bool.and(Nat.is_le(Nat.add(x3, e3), r), f5_rt_4(r, x1, x2, x3, x4, x5, x6, x7, x8, e1, e2, e3, e4, e5, e6, e7, e8))
+
+def f5_rt_2(+r: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat, +e1: Nat, +e2: Nat, +e3: Nat, +e4: Nat, +e5: Nat, +e6: Nat, +e7: Nat, +e8: Nat) -> Bool:
+  Bool.and(Nat.is_le(Nat.add(x2, e2), r), f5_rt_3(r, x1, x2, x3, x4, x5, x6, x7, x8, e1, e2, e3, e4, e5, e6, e7, e8))
+
+def f5_rt_1(+r: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat, +e1: Nat, +e2: Nat, +e3: Nat, +e4: Nat, +e5: Nat, +e6: Nat, +e7: Nat, +e8: Nat) -> Bool:
+  Bool.and(Nat.is_le(Nat.add(x1, e1), r), f5_rt_2(r, x1, x2, x3, x4, x5, x6, x7, x8, e1, e2, e3, e4, e5, e6, e7, e8))
+
+def f5_ft_8(+l: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat) -> Bool:
+  Bool.and(Nat.is_le(l, x8), True{})
+
+def f5_ft_7(+l: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat) -> Bool:
+  Bool.and(Nat.is_le(l, x7), f5_ft_8(l, x1, x2, x3, x4, x5, x6, x7, x8))
+
+def f5_ft_6(+l: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat) -> Bool:
+  Bool.and(Nat.is_le(l, x6), f5_ft_7(l, x1, x2, x3, x4, x5, x6, x7, x8))
+
+def f5_ft_5(+l: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat) -> Bool:
+  Bool.and(Nat.is_le(l, x5), f5_ft_6(l, x1, x2, x3, x4, x5, x6, x7, x8))
+
+def f5_ft_4(+l: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat) -> Bool:
+  Bool.and(Nat.is_le(l, x4), f5_ft_5(l, x1, x2, x3, x4, x5, x6, x7, x8))
+
+def f5_ft_3(+l: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat) -> Bool:
+  Bool.and(Nat.is_le(l, x3), f5_ft_4(l, x1, x2, x3, x4, x5, x6, x7, x8))
+
+def f5_ft_2(+l: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat) -> Bool:
+  Bool.and(Nat.is_le(l, x2), f5_ft_3(l, x1, x2, x3, x4, x5, x6, x7, x8))
+
+def f5_ft_1(+l: Nat, +x1: Nat, +x2: Nat, +x3: Nat, +x4: Nat, +x5: Nat, +x6: Nat, +x7: Nat, +x8: Nat) -> Bool:
+  Bool.and(Nat.is_le(l, x1), f5_ft_2(l, x1, x2, x3, x4, x5, x6, x7, x8))
+
+# f5: the loops. lp_i(n, ...) says the rest holds for every value below n.
+
+def f5_body_18(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(fy, 2n), h), imp(nov(ax, ay, 2n, fx, fy, 2n), imp(nov(fx, fy, 2n, cx, cy, 1n), imp(nov(fx, fy, 2n, sx, sy, 1n), imp(nov(fx, fy, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), imp(feds(fx, fy, cx, cy, sx, sy, ox, oy), False{})))))))))
+
+def f5_lp_18(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_18(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, m), f5_lp_18(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx))
+
+def f5_same_18(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -cx: Nat, -cy: Nat, -sx: Nat, -sy: Nat, -ox: Nat, -oy: Nat, -bx: Nat, -by: Nat, -dx: Nat, -dy: Nat, -ex: Nat, -ey: Nat, -fx: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_18(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, x) == f5_body_18(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, m) : Bool}:
+  %e : {f5_body_18(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, x) == f5_body_18(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, _) : Bool}
+  {==}
+
+def f5_use_18(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +x: Nat, +all: P.Yes(f5_lp_18(n, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_18(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_18(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_18(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, x), f5_body_18(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, m), pick(x, m, lt),
+        P.and_l(f5_body_18(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, m), f5_lp_18(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx), all),
+        e => f5_same_18(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, x, m, e),
+        y => f5_use_18(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, x, P.and_r(f5_body_18(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, m), f5_lp_18(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx), all), y))
+
+def f5_body_17(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(fx, 2n), w), f5_lp_18(h, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx))
+
+def f5_lp_17(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_17(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, m), f5_lp_17(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey))
+
+def f5_same_17(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -cx: Nat, -cy: Nat, -sx: Nat, -sy: Nat, -ox: Nat, -oy: Nat, -bx: Nat, -by: Nat, -dx: Nat, -dy: Nat, -ex: Nat, -ey: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_17(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, x) == f5_body_17(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, m) : Bool}:
+  %e : {f5_body_17(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, x) == f5_body_17(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, _) : Bool}
+  {==}
+
+def f5_use_17(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +x: Nat, +all: P.Yes(f5_lp_17(n, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_17(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_17(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_17(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, x), f5_body_17(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, m), pick(x, m, lt),
+        P.and_l(f5_body_17(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, m), f5_lp_17(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey), all),
+        e => f5_same_17(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, x, m, e),
+        y => f5_use_17(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, x, P.and_r(f5_body_17(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, m), f5_lp_17(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey), all), y))
+
+def f5_body_16(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(ey, 2n), h), imp(nov(ax, ay, 2n, ex, ey, 2n), imp(nov(ex, ey, 2n, cx, cy, 1n), imp(nov(ex, ey, 2n, sx, sy, 1n), imp(nov(ex, ey, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), imp(feds(ex, ey, cx, cy, sx, sy, ox, oy), f5_lp_17(w, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey)))))))))
+
+def f5_lp_16(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_16(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, m), f5_lp_16(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex))
+
+def f5_same_16(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -cx: Nat, -cy: Nat, -sx: Nat, -sy: Nat, -ox: Nat, -oy: Nat, -bx: Nat, -by: Nat, -dx: Nat, -dy: Nat, -ex: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_16(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, x) == f5_body_16(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, m) : Bool}:
+  %e : {f5_body_16(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, x) == f5_body_16(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, _) : Bool}
+  {==}
+
+def f5_use_16(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +x: Nat, +all: P.Yes(f5_lp_16(n, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_16(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_16(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_16(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, x), f5_body_16(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, m), pick(x, m, lt),
+        P.and_l(f5_body_16(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, m), f5_lp_16(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex), all),
+        e => f5_same_16(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, x, m, e),
+        y => f5_use_16(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, x, P.and_r(f5_body_16(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, m), f5_lp_16(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex), all), y))
+
+def f5_body_15(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(ex, 2n), w), f5_lp_16(h, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex))
+
+def f5_lp_15(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_15(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, m), f5_lp_15(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy))
+
+def f5_same_15(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -cx: Nat, -cy: Nat, -sx: Nat, -sy: Nat, -ox: Nat, -oy: Nat, -bx: Nat, -by: Nat, -dx: Nat, -dy: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_15(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, x) == f5_body_15(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, m) : Bool}:
+  %e : {f5_body_15(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, x) == f5_body_15(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, _) : Bool}
+  {==}
+
+def f5_use_15(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +x: Nat, +all: P.Yes(f5_lp_15(n, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_15(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_15(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_15(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, x), f5_body_15(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, m), pick(x, m, lt),
+        P.and_l(f5_body_15(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, m), f5_lp_15(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy), all),
+        e => f5_same_15(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, x, m, e),
+        y => f5_use_15(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, x, P.and_r(f5_body_15(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, m), f5_lp_15(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy), all), y))
+
+def f5_body_14(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(dy, 2n), h), imp(nov(ax, ay, 2n, dx, dy, 2n), imp(nov(dx, dy, 2n, cx, cy, 1n), imp(nov(dx, dy, 2n, sx, sy, 1n), imp(nov(dx, dy, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, dx, dy, 2n), imp(feds(dx, dy, cx, cy, sx, sy, ox, oy), f5_lp_15(w, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy))))))))
+
+def f5_lp_14(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_14(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, m), f5_lp_14(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx))
+
+def f5_same_14(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -cx: Nat, -cy: Nat, -sx: Nat, -sy: Nat, -ox: Nat, -oy: Nat, -bx: Nat, -by: Nat, -dx: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_14(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, x) == f5_body_14(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, m) : Bool}:
+  %e : {f5_body_14(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, x) == f5_body_14(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, _) : Bool}
+  {==}
+
+def f5_use_14(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat, +x: Nat, +all: P.Yes(f5_lp_14(n, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_14(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_14(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_14(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, x), f5_body_14(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, m), pick(x, m, lt),
+        P.and_l(f5_body_14(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, m), f5_lp_14(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx), all),
+        e => f5_same_14(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, x, m, e),
+        y => f5_use_14(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, x, P.and_r(f5_body_14(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, m), f5_lp_14(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx), all), y))
+
+def f5_body_13(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +dx: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(dx, 2n), w), f5_lp_14(h, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx))
+
+def f5_lp_13(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_13(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, m), f5_lp_13(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by))
+
+def f5_same_13(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -cx: Nat, -cy: Nat, -sx: Nat, -sy: Nat, -ox: Nat, -oy: Nat, -bx: Nat, -by: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_13(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, x) == f5_body_13(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, m) : Bool}:
+  %e : {f5_body_13(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, x) == f5_body_13(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, _) : Bool}
+  {==}
+
+def f5_use_13(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat, +x: Nat, +all: P.Yes(f5_lp_13(n, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_13(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_13(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_13(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, x), f5_body_13(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, m), pick(x, m, lt),
+        P.and_l(f5_body_13(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, m), f5_lp_13(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by), all),
+        e => f5_same_13(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, x, m, e),
+        y => f5_use_13(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, x, P.and_r(f5_body_13(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, m), f5_lp_13(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by), all), y))
+
+def f5_body_12(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +by: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(by, 2n), h), imp(nov(ax, ay, 2n, bx, by, 2n), imp(nov(bx, by, 2n, cx, cy, 1n), imp(nov(bx, by, 2n, sx, sy, 1n), imp(nov(bx, by, 2n, ox, oy, 1n), imp(feds(bx, by, cx, cy, sx, sy, ox, oy), f5_lp_13(w, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by)))))))
+
+def f5_lp_12(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_12(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, m), f5_lp_12(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx))
+
+def f5_same_12(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -cx: Nat, -cy: Nat, -sx: Nat, -sy: Nat, -ox: Nat, -oy: Nat, -bx: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_12(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, x) == f5_body_12(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, m) : Bool}:
+  %e : {f5_body_12(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, x) == f5_body_12(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, _) : Bool}
+  {==}
+
+def f5_use_12(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat, +x: Nat, +all: P.Yes(f5_lp_12(n, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_12(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_12(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_12(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, x), f5_body_12(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, m), pick(x, m, lt),
+        P.and_l(f5_body_12(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, m), f5_lp_12(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx), all),
+        e => f5_same_12(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, x, m, e),
+        y => f5_use_12(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, x, P.and_r(f5_body_12(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, m), f5_lp_12(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx), all), y))
+
+def f5_body_11(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +bx: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(bx, 2n), w), f5_lp_12(h, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx))
+
+def f5_lp_11(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_11(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, m), f5_lp_11(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy))
+
+def f5_same_11(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -cx: Nat, -cy: Nat, -sx: Nat, -sy: Nat, -ox: Nat, -oy: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_11(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, x) == f5_body_11(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, m) : Bool}:
+  %e : {f5_body_11(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, x) == f5_body_11(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, _) : Bool}
+  {==}
+
+def f5_use_11(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat, +x: Nat, +all: P.Yes(f5_lp_11(n, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_11(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_11(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_11(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, x), f5_body_11(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, m), pick(x, m, lt),
+        P.and_l(f5_body_11(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, m), f5_lp_11(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy), all),
+        e => f5_same_11(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, x, m, e),
+        y => f5_use_11(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, x, P.and_r(f5_body_11(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy, m), f5_lp_11(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy), all), y))
+
+def f5_body_10(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat) -> Bool:
+  imp(edge4(0n, w, 0n, h, ox, oy), imp(nov(ax, ay, 2n, ox, oy, 1n), imp(nov(cx, cy, 1n, ox, oy, 1n), imp(nov(sx, sy, 1n, ox, oy, 1n), imp(feds(ax, ay, cx, cy, sx, sy, ox, oy), f5_lp_11(w, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, oy))))))
+
+def f5_lp_10(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_10(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, m), f5_lp_10(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox))
+
+def f5_same_10(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -cx: Nat, -cy: Nat, -sx: Nat, -sy: Nat, -ox: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_10(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, x) == f5_body_10(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, m) : Bool}:
+  %e : {f5_body_10(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, x) == f5_body_10(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, _) : Bool}
+  {==}
+
+def f5_use_10(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +x: Nat, +all: P.Yes(f5_lp_10(n, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_10(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_10(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_10(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, x), f5_body_10(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, m), pick(x, m, lt),
+        P.and_l(f5_body_10(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, m), f5_lp_10(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox), all),
+        e => f5_same_10(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, x, m, e),
+        y => f5_use_10(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, x, P.and_r(f5_body_10(lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox, m), f5_lp_10(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox), all), y))
+
+def f5_body_9(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat) -> Bool:
+  f5_lp_10(h, lo, hi, w, h, ax, ay, cx, cy, sx, sy, ox)
+
+def f5_lp_9(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_9(lo, hi, w, h, ax, ay, cx, cy, sx, sy, m), f5_lp_9(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy))
+
+def f5_same_9(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -cx: Nat, -cy: Nat, -sx: Nat, -sy: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_9(lo, hi, w, h, ax, ay, cx, cy, sx, sy, x) == f5_body_9(lo, hi, w, h, ax, ay, cx, cy, sx, sy, m) : Bool}:
+  %e : {f5_body_9(lo, hi, w, h, ax, ay, cx, cy, sx, sy, x) == f5_body_9(lo, hi, w, h, ax, ay, cx, cy, sx, sy, _) : Bool}
+  {==}
+
+def f5_use_9(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +x: Nat, +all: P.Yes(f5_lp_9(n, lo, hi, w, h, ax, ay, cx, cy, sx, sy)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_9(lo, hi, w, h, ax, ay, cx, cy, sx, sy, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_9(lo, hi, w, h, ax, ay, cx, cy, sx, sy, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_9(lo, hi, w, h, ax, ay, cx, cy, sx, sy, x), f5_body_9(lo, hi, w, h, ax, ay, cx, cy, sx, sy, m), pick(x, m, lt),
+        P.and_l(f5_body_9(lo, hi, w, h, ax, ay, cx, cy, sx, sy, m), f5_lp_9(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy), all),
+        e => f5_same_9(lo, hi, w, h, ax, ay, cx, cy, sx, sy, x, m, e),
+        y => f5_use_9(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy, x, P.and_r(f5_body_9(lo, hi, w, h, ax, ay, cx, cy, sx, sy, m), f5_lp_9(m, lo, hi, w, h, ax, ay, cx, cy, sx, sy), all), y))
+
+def f5_body_8(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat) -> Bool:
+  imp(edge4(0n, w, 0n, h, sx, sy), imp(nov(ax, ay, 2n, sx, sy, 1n), imp(nov(cx, cy, 1n, sx, sy, 1n), f5_lp_9(w, lo, hi, w, h, ax, ay, cx, cy, sx, sy))))
+
+def f5_lp_8(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_8(lo, hi, w, h, ax, ay, cx, cy, sx, m), f5_lp_8(m, lo, hi, w, h, ax, ay, cx, cy, sx))
+
+def f5_same_8(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -cx: Nat, -cy: Nat, -sx: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_8(lo, hi, w, h, ax, ay, cx, cy, sx, x) == f5_body_8(lo, hi, w, h, ax, ay, cx, cy, sx, m) : Bool}:
+  %e : {f5_body_8(lo, hi, w, h, ax, ay, cx, cy, sx, x) == f5_body_8(lo, hi, w, h, ax, ay, cx, cy, sx, _) : Bool}
+  {==}
+
+def f5_use_8(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +x: Nat, +all: P.Yes(f5_lp_8(n, lo, hi, w, h, ax, ay, cx, cy, sx)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_8(lo, hi, w, h, ax, ay, cx, cy, sx, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_8(lo, hi, w, h, ax, ay, cx, cy, sx, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_8(lo, hi, w, h, ax, ay, cx, cy, sx, x), f5_body_8(lo, hi, w, h, ax, ay, cx, cy, sx, m), pick(x, m, lt),
+        P.and_l(f5_body_8(lo, hi, w, h, ax, ay, cx, cy, sx, m), f5_lp_8(m, lo, hi, w, h, ax, ay, cx, cy, sx), all),
+        e => f5_same_8(lo, hi, w, h, ax, ay, cx, cy, sx, x, m, e),
+        y => f5_use_8(m, lo, hi, w, h, ax, ay, cx, cy, sx, x, P.and_r(f5_body_8(lo, hi, w, h, ax, ay, cx, cy, sx, m), f5_lp_8(m, lo, hi, w, h, ax, ay, cx, cy, sx), all), y))
+
+def f5_body_7(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +sx: Nat) -> Bool:
+  f5_lp_8(h, lo, hi, w, h, ax, ay, cx, cy, sx)
+
+def f5_lp_7(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_7(lo, hi, w, h, ax, ay, cx, cy, m), f5_lp_7(m, lo, hi, w, h, ax, ay, cx, cy))
+
+def f5_same_7(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -cx: Nat, -cy: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_7(lo, hi, w, h, ax, ay, cx, cy, x) == f5_body_7(lo, hi, w, h, ax, ay, cx, cy, m) : Bool}:
+  %e : {f5_body_7(lo, hi, w, h, ax, ay, cx, cy, x) == f5_body_7(lo, hi, w, h, ax, ay, cx, cy, _) : Bool}
+  {==}
+
+def f5_use_7(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat, +x: Nat, +all: P.Yes(f5_lp_7(n, lo, hi, w, h, ax, ay, cx, cy)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_7(lo, hi, w, h, ax, ay, cx, cy, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_7(lo, hi, w, h, ax, ay, cx, cy, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_7(lo, hi, w, h, ax, ay, cx, cy, x), f5_body_7(lo, hi, w, h, ax, ay, cx, cy, m), pick(x, m, lt),
+        P.and_l(f5_body_7(lo, hi, w, h, ax, ay, cx, cy, m), f5_lp_7(m, lo, hi, w, h, ax, ay, cx, cy), all),
+        e => f5_same_7(lo, hi, w, h, ax, ay, cx, cy, x, m, e),
+        y => f5_use_7(m, lo, hi, w, h, ax, ay, cx, cy, x, P.and_r(f5_body_7(lo, hi, w, h, ax, ay, cx, cy, m), f5_lp_7(m, lo, hi, w, h, ax, ay, cx, cy), all), y))
+
+def f5_body_6(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +cy: Nat) -> Bool:
+  imp(edge4(0n, w, 0n, h, cx, cy), imp(nov(ax, ay, 2n, cx, cy, 1n), f5_lp_7(w, lo, hi, w, h, ax, ay, cx, cy)))
+
+def f5_lp_6(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_6(lo, hi, w, h, ax, ay, cx, m), f5_lp_6(m, lo, hi, w, h, ax, ay, cx))
+
+def f5_same_6(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -cx: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_6(lo, hi, w, h, ax, ay, cx, x) == f5_body_6(lo, hi, w, h, ax, ay, cx, m) : Bool}:
+  %e : {f5_body_6(lo, hi, w, h, ax, ay, cx, x) == f5_body_6(lo, hi, w, h, ax, ay, cx, _) : Bool}
+  {==}
+
+def f5_use_6(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat, +x: Nat, +all: P.Yes(f5_lp_6(n, lo, hi, w, h, ax, ay, cx)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_6(lo, hi, w, h, ax, ay, cx, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_6(lo, hi, w, h, ax, ay, cx, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_6(lo, hi, w, h, ax, ay, cx, x), f5_body_6(lo, hi, w, h, ax, ay, cx, m), pick(x, m, lt),
+        P.and_l(f5_body_6(lo, hi, w, h, ax, ay, cx, m), f5_lp_6(m, lo, hi, w, h, ax, ay, cx), all),
+        e => f5_same_6(lo, hi, w, h, ax, ay, cx, x, m, e),
+        y => f5_use_6(m, lo, hi, w, h, ax, ay, cx, x, P.and_r(f5_body_6(lo, hi, w, h, ax, ay, cx, m), f5_lp_6(m, lo, hi, w, h, ax, ay, cx), all), y))
+
+def f5_body_5(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +cx: Nat) -> Bool:
+  f5_lp_6(h, lo, hi, w, h, ax, ay, cx)
+
+def f5_lp_5(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat) -> Bool:
+  match n:
+    case 0n:
+      True{}
+    case 1n++m:
+      Bool.and(f5_body_5(lo, hi, w, h, ax, ay, m), f5_lp_5(m, lo, hi, w, h, ax, ay))
+
+def f5_same_5(-lo: Nat, -hi: Nat, -w: Nat, -h: Nat, -ax: Nat, -ay: Nat, -x: Nat, -m: Nat, e: {x == m : Nat}) -> {f5_body_5(lo, hi, w, h, ax, ay, x) == f5_body_5(lo, hi, w, h, ax, ay, m) : Bool}:
+  %e : {f5_body_5(lo, hi, w, h, ax, ay, x) == f5_body_5(lo, hi, w, h, ax, ay, _) : Bool}
+  {==}
+
+def f5_use_5(+n: Nat, +lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +x: Nat, +all: P.Yes(f5_lp_5(n, lo, hi, w, h, ax, ay)), lt: P.Yes(Nat.is_lt(x, n))) -> P.Yes(f5_body_5(lo, hi, w, h, ax, ay, x)):
+  match n:
+    case 0n:
+      Empty.absurd(P.Yes(f5_body_5(lo, hi, w, h, ax, ay, x)), A.not_lt_zero(x, lt))
+    case 1n++m:
+      fork(x, m, f5_body_5(lo, hi, w, h, ax, ay, x), f5_body_5(lo, hi, w, h, ax, ay, m), pick(x, m, lt),
+        P.and_l(f5_body_5(lo, hi, w, h, ax, ay, m), f5_lp_5(m, lo, hi, w, h, ax, ay), all),
+        e => f5_same_5(lo, hi, w, h, ax, ay, x, m, e),
+        y => f5_use_5(m, lo, hi, w, h, ax, ay, x, P.and_r(f5_body_5(lo, hi, w, h, ax, ay, m), f5_lp_5(m, lo, hi, w, h, ax, ay), all), y))
+
+def f5_body_4(+lo: Nat, +hi: Nat, +w: Nat, +h: Nat, +ax: Nat, +ay: Nat) -> Bool:
+  imp(Nat.is_le(Nat.add(ay, 2n), h), f5_lp_5(w, lo, hi, w, h, ax, ay))
+
+# f5: P.roof and P.separate on the listed tiles, with their sizes written out.
+def f5_roof(+ps: +List<Game.Tile>, +ax: P.Axis, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile, +c: Game.Tile, +s: Game.Tile, +o: Game.Tile, +ka: P.Yes(F.is_smelter(a)), +kb: P.Yes(F.is_smelter(b)), +kd: P.Yes(F.is_smelter(d)), +ke: P.Yes(F.is_smelter(e)), +kf: P.Yes(F.is_smelter(f)), +kc: P.Yes(F.is_belt(c)), +ks: P.Yes(F.is_belt(s)), +ko: P.Yes(F.is_belt(o)),
+    hi: P.Yes(P.roof([a, b, d, e, f, c, s, o], ax, P.high(ps, ax)))) ->
+    P.Yes(f5_rt_1(Nat.add(P.low(ps, ax), P.span(ps, ax)), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.pos(ax, c), P.pos(ax, s), P.pos(ax, o), 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n)):
+  %Equal.sym(Nat, Nat.add(P.low(ps, ax), P.span(ps, ax)), P.high(ps, ax), P.box_end(ps, ax)) :
+    P.Yes(f5_rt_1(_, P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.pos(ax, c), P.pos(ax, s), P.pos(ax, o), 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n))
+  %F.smelter_extent(a, ka) : P.Yes(f5_rt_1(P.high(ps, ax), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.pos(ax, c), P.pos(ax, s), P.pos(ax, o), _, 2n, 2n, 2n, 2n, 1n, 1n, 1n))
+  %F.smelter_extent(b, kb) : P.Yes(f5_rt_1(P.high(ps, ax), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.pos(ax, c), P.pos(ax, s), P.pos(ax, o), P.extent(a), _, 2n, 2n, 2n, 1n, 1n, 1n))
+  %F.smelter_extent(d, kd) : P.Yes(f5_rt_1(P.high(ps, ax), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.pos(ax, c), P.pos(ax, s), P.pos(ax, o), P.extent(a), P.extent(b), _, 2n, 2n, 1n, 1n, 1n))
+  %F.smelter_extent(e, ke) : P.Yes(f5_rt_1(P.high(ps, ax), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.pos(ax, c), P.pos(ax, s), P.pos(ax, o), P.extent(a), P.extent(b), P.extent(d), _, 2n, 1n, 1n, 1n))
+  %F.smelter_extent(f, kf) : P.Yes(f5_rt_1(P.high(ps, ax), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.pos(ax, c), P.pos(ax, s), P.pos(ax, o), P.extent(a), P.extent(b), P.extent(d), P.extent(e), _, 1n, 1n, 1n))
+  %F.belt_extent(c, kc) : P.Yes(f5_rt_1(P.high(ps, ax), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.pos(ax, c), P.pos(ax, s), P.pos(ax, o), P.extent(a), P.extent(b), P.extent(d), P.extent(e), P.extent(f), _, 1n, 1n))
+  %F.belt_extent(s, ks) : P.Yes(f5_rt_1(P.high(ps, ax), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.pos(ax, c), P.pos(ax, s), P.pos(ax, o), P.extent(a), P.extent(b), P.extent(d), P.extent(e), P.extent(f), P.extent(c), _, 1n))
+  %F.belt_extent(o, ko) : P.Yes(f5_rt_1(P.high(ps, ax), P.pos(ax, a), P.pos(ax, b), P.pos(ax, d), P.pos(ax, e), P.pos(ax, f), P.pos(ax, c), P.pos(ax, s), P.pos(ax, o), P.extent(a), P.extent(b), P.extent(d), P.extent(e), P.extent(f), P.extent(c), P.extent(s), _))
+  hi
+
+def f5_sep(+a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile, +c: Game.Tile, +s: Game.Tile, +o: Game.Tile, +ka: P.Yes(F.is_smelter(a)), +kb: P.Yes(F.is_smelter(b)), +kd: P.Yes(F.is_smelter(d)), +ke: P.Yes(F.is_smelter(e)), +kf: P.Yes(F.is_smelter(f)), +kc: P.Yes(F.is_belt(c)), +ks: P.Yes(F.is_belt(s)), +ko: P.Yes(F.is_belt(o)),
+    clear: P.Yes(P.separate([a, b, d, e, f, c, s, o]))) -> P.Yes(f5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), P.pos(P.X{}, c), P.pos(P.Y{}, c), P.pos(P.X{}, s), P.pos(P.Y{}, s), P.pos(P.X{}, o), P.pos(P.Y{}, o), 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n)):
+  %F.smelter_extent(a, ka) : P.Yes(f5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), P.pos(P.X{}, c), P.pos(P.Y{}, c), P.pos(P.X{}, s), P.pos(P.Y{}, s), P.pos(P.X{}, o), P.pos(P.Y{}, o), _, 2n, 2n, 2n, 2n, 1n, 1n, 1n))
+  %F.smelter_extent(b, kb) : P.Yes(f5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), P.pos(P.X{}, c), P.pos(P.Y{}, c), P.pos(P.X{}, s), P.pos(P.Y{}, s), P.pos(P.X{}, o), P.pos(P.Y{}, o), P.extent(a), _, 2n, 2n, 2n, 1n, 1n, 1n))
+  %F.smelter_extent(d, kd) : P.Yes(f5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), P.pos(P.X{}, c), P.pos(P.Y{}, c), P.pos(P.X{}, s), P.pos(P.Y{}, s), P.pos(P.X{}, o), P.pos(P.Y{}, o), P.extent(a), P.extent(b), _, 2n, 2n, 1n, 1n, 1n))
+  %F.smelter_extent(e, ke) : P.Yes(f5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), P.pos(P.X{}, c), P.pos(P.Y{}, c), P.pos(P.X{}, s), P.pos(P.Y{}, s), P.pos(P.X{}, o), P.pos(P.Y{}, o), P.extent(a), P.extent(b), P.extent(d), _, 2n, 1n, 1n, 1n))
+  %F.smelter_extent(f, kf) : P.Yes(f5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), P.pos(P.X{}, c), P.pos(P.Y{}, c), P.pos(P.X{}, s), P.pos(P.Y{}, s), P.pos(P.X{}, o), P.pos(P.Y{}, o), P.extent(a), P.extent(b), P.extent(d), P.extent(e), _, 1n, 1n, 1n))
+  %F.belt_extent(c, kc) : P.Yes(f5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), P.pos(P.X{}, c), P.pos(P.Y{}, c), P.pos(P.X{}, s), P.pos(P.Y{}, s), P.pos(P.X{}, o), P.pos(P.Y{}, o), P.extent(a), P.extent(b), P.extent(d), P.extent(e), P.extent(f), _, 1n, 1n))
+  %F.belt_extent(s, ks) : P.Yes(f5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), P.pos(P.X{}, c), P.pos(P.Y{}, c), P.pos(P.X{}, s), P.pos(P.Y{}, s), P.pos(P.X{}, o), P.pos(P.Y{}, o), P.extent(a), P.extent(b), P.extent(d), P.extent(e), P.extent(f), P.extent(c), _, 1n))
+  %F.belt_extent(o, ko) : P.Yes(f5_st_0(P.pos(P.X{}, a), P.pos(P.Y{}, a), P.pos(P.X{}, b), P.pos(P.Y{}, b), P.pos(P.X{}, d), P.pos(P.Y{}, d), P.pos(P.X{}, e), P.pos(P.Y{}, e), P.pos(P.X{}, f), P.pos(P.Y{}, f), P.pos(P.X{}, c), P.pos(P.Y{}, c), P.pos(P.X{}, s), P.pos(P.Y{}, s), P.pos(P.X{}, o), P.pos(P.Y{}, o), P.extent(a), P.extent(b), P.extent(d), P.extent(e), P.extent(f), P.extent(c), P.extent(s), _))
+  clear
+
+# p5_25: the first four loop levels as a table. Each line with {==} is one run of the
+# remaining loops in the kernel, for one box and one corner of the first smelter.
+def p5_25_l_5_5_0_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 0n, _))
+  {==}
+
+def p5_25_l_5_5_0_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 0n, _))
+  {==}
+
+def p5_25_l_5_5_0_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 0n, _))
+  {==}
+
+def p5_25_l_5_5_0_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 0n, _))
+  {==}
+
+def p5_25_l_5_5_0_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 4n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 4n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 0n, _))
+  {==}
+
+def p5_25_l_5_5_1_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 1n, _))
+  {==}
+
+def p5_25_l_5_5_1_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 1n, _))
+  {==}
+
+def p5_25_l_5_5_1_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 1n, _))
+  {==}
+
+def p5_25_l_5_5_1_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 1n, _))
+  {==}
+
+def p5_25_l_5_5_1_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 4n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 4n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 1n, _))
+  {==}
+
+def p5_25_l_5_5_2_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 2n, _))
+  {==}
+
+def p5_25_l_5_5_2_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 2n, _))
+  {==}
+
+def p5_25_l_5_5_2_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 2n, _))
+  {==}
+
+def p5_25_l_5_5_2_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 2n, _))
+  {==}
+
+def p5_25_l_5_5_2_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 4n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 4n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 2n, _))
+  {==}
+
+def p5_25_l_5_5_3_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 3n, _))
+  {==}
+
+def p5_25_l_5_5_3_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 3n, _))
+  {==}
+
+def p5_25_l_5_5_3_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 3n, _))
+  {==}
+
+def p5_25_l_5_5_3_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 3n, _))
+  {==}
+
+def p5_25_l_5_5_3_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 5n : Nat}, eh: {h == 5n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 4n : Nat}) -> P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 5n, ew) : P.Yes(p5_body_4(25n, 25n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 5n, eh) : P.Yes(p5_body_4(25n, 25n, 5n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, _, ay))
+  %Equal.sym(Nat, ay, 4n, ey) : P.Yes(p5_body_4(25n, 25n, 5n, 5n, 3n, _))
+  {==}
+
+def p5_25_x_5_5_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 5n : Nat}, +eh: {h == 5n : Nat}, +ea: {ax == 0n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 4n, pick(ay, 4n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_25_l_5_5_0_4(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 3n, pick(ay, 3n, lt),
+    e => p5_25_l_5_5_0_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => p5_25_l_5_5_0_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_25_l_5_5_0_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_25_l_5_5_0_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))))
+
+def p5_25_x_5_5_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 5n : Nat}, +eh: {h == 5n : Nat}, +ea: {ax == 1n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 4n, pick(ay, 4n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_25_l_5_5_1_4(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 3n, pick(ay, 3n, lt),
+    e => p5_25_l_5_5_1_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => p5_25_l_5_5_1_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_25_l_5_5_1_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_25_l_5_5_1_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))))
+
+def p5_25_x_5_5_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 5n : Nat}, +eh: {h == 5n : Nat}, +ea: {ax == 2n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 4n, pick(ay, 4n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_25_l_5_5_2_4(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 3n, pick(ay, 3n, lt),
+    e => p5_25_l_5_5_2_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => p5_25_l_5_5_2_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_25_l_5_5_2_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_25_l_5_5_2_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))))
+
+def p5_25_x_5_5_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 5n : Nat}, +eh: {h == 5n : Nat}, +ea: {ax == 3n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 4n, pick(ay, 4n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_25_l_5_5_3_4(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 3n, pick(ay, 3n, lt),
+    e => p5_25_l_5_5_3_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => p5_25_l_5_5_3_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_25_l_5_5_3_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_25_l_5_5_3_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))))
+
+def p5_25_b_5_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 5n : Nat}, +eh: {h == 5n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), ax, 4n, pick(ax, 4n, (%ew : P.Yes(Nat.is_lt(ax, _))
+      lt2(ax, w, rxa))),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(Nat.add(_, 2n), 5n))
+       %ew : P.Yes(Nat.is_le(Nat.add(ax, 2n), _))
+       rxa))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ax, 3n, pick(ax, 3n, lt),
+    e => p5_25_x_5_5_3(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ax, 2n, pick(ax, 2n, lt),
+    e => p5_25_x_5_5_2(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ax, 1n, pick(ax, 1n, lt),
+    e => p5_25_x_5_5_1(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), ax, 0n, pick(ax, 0n, lt),
+    e => p5_25_x_5_5_0(w, h, ax, ay, rya, ew, eh, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(ax, lt)))))))
+
+def p5_25_w_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 2n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 12n, pick(h, 12n, div_bound(2n, h, 25n, 12n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 11n, pick(h, 11n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 10n, pick(h, 10n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 9n, pick(h, 9n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 8n, pick(h, 8n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 7n, pick(h, 7n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 6n, pick(h, 6n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 5n, pick(h, 5n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 4n, pick(h, 4n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))))))))))))
+
+def p5_25_w_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 3n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 8n, pick(h, 8n, div_bound(3n, h, 25n, 8n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 7n, pick(h, 7n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 6n, pick(h, 6n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 5n, pick(h, 5n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 4n, pick(h, 4n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))))))))
+
+def p5_25_w_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 4n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 6n, pick(h, 6n, div_bound(4n, h, 25n, 6n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 5n, pick(h, 5n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 4n, pick(h, 4n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))))))
+
+def p5_25_w_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 5n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 5n, pick(h, 5n, div_bound(5n, h, 25n, 5n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => p5_25_b_5_5(w, h, ax, ay, rxa, rya, ew, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 4n, pick(h, 4n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))))))
+
+def p5_25_w_6(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 6n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 4n, pick(h, 4n, div_bound(6n, h, 25n, 4n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))))
+
+def p5_25_w_7(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 7n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 3n, pick(h, 3n, div_bound(7n, h, 25n, 3n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(7n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(7n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(7n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(7n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))))
+
+def p5_25_w_8(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 8n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 3n, pick(h, 3n, div_bound(8n, h, 25n, 3n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(8n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(8n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(8n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(8n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))))
+
+def p5_25_w_9(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 9n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 2n, pick(h, 2n, div_bound(9n, h, 25n, 2n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(9n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(9n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(9n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))
+
+def p5_25_w_10(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 10n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 2n, pick(h, 2n, div_bound(10n, h, 25n, 2n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(10n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(10n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(10n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))
+
+def p5_25_w_11(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 11n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 2n, pick(h, 2n, div_bound(11n, h, 25n, 2n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(11n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(11n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(11n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))
+
+def p5_25_w_12(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 12n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 2n, pick(h, 2n, div_bound(12n, h, 25n, 2n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(12n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(12n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(12n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))
+
+def p5_25_w_13(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 13n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(13n, h, 25n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(13n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(13n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_25_w_14(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 14n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(14n, h, 25n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(14n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(14n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_25_w_15(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 15n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(15n, h, 25n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(15n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(15n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_25_w_16(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 16n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(16n, h, 25n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(16n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(16n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_25_w_17(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 17n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(17n, h, 25n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(17n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(17n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_25_w_18(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 18n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(18n, h, 25n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(18n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(18n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_25_w_19(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 19n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(19n, h, 25n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(19n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(19n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_25_w_20(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 20n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(20n, h, 25n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(20n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(20n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_25_w_21(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 21n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(21n, h, 25n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(21n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(21n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_25_w_22(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 22n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(22n, h, 25n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(22n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(22n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_25_w_23(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 23n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(23n, h, 25n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(23n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(23n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_25_w_24(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 24n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(24n, h, 25n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(24n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(24n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_25_w_25(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 25n : Nat}) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(25n, h, 25n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 25n))
+       P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(2n, _))
+       two_le(ay, h, rya)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(25n, Nat.mul(25n, _)))
+       %ew : P.Yes(Nat.is_le(25n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_25_tab(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h))) ->
+    P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)):
+  branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 25n, pick(w, 25n, lt_succ(w, 25n, A.le_trans(w, Nat.mul(w, h), 25n, A.le_mul_r(w, h, pos2(ay, h, rya)),
+      P.and_r(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n), mul)))),
+    e => p5_25_w_25(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 24n, pick(w, 24n, lt),
+    e => p5_25_w_24(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 23n, pick(w, 23n, lt),
+    e => p5_25_w_23(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 22n, pick(w, 22n, lt),
+    e => p5_25_w_22(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 21n, pick(w, 21n, lt),
+    e => p5_25_w_21(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 20n, pick(w, 20n, lt),
+    e => p5_25_w_20(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 19n, pick(w, 19n, lt),
+    e => p5_25_w_19(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 18n, pick(w, 18n, lt),
+    e => p5_25_w_18(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 17n, pick(w, 17n, lt),
+    e => p5_25_w_17(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 16n, pick(w, 16n, lt),
+    e => p5_25_w_16(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 15n, pick(w, 15n, lt),
+    e => p5_25_w_15(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 14n, pick(w, 14n, lt),
+    e => p5_25_w_14(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 13n, pick(w, 13n, lt),
+    e => p5_25_w_13(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 12n, pick(w, 12n, lt),
+    e => p5_25_w_12(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 11n, pick(w, 11n, lt),
+    e => p5_25_w_11(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 10n, pick(w, 10n, lt),
+    e => p5_25_w_10(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 9n, pick(w, 9n, lt),
+    e => p5_25_w_9(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 8n, pick(w, 8n, lt),
+    e => p5_25_w_8(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 7n, pick(w, 7n, lt),
+    e => p5_25_w_7(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 6n, pick(w, 6n, lt),
+    e => p5_25_w_6(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 5n, pick(w, 5n, lt),
+    e => p5_25_w_5(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 4n, pick(w, 4n, lt),
+    e => p5_25_w_4(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 3n, pick(w, 3n, lt),
+    e => p5_25_w_3(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 2n, pick(w, 2n, lt),
+    e => p5_25_w_2(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 1n, pick(w, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(2n, _))
+       two_le(ax, w, rxa)))),
+    lt => branch(p5_body_4(25n, 25n, w, h, ax, ay), w, 0n, pick(w, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(2n, _))
+       two_le(ax, w, rxa)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(25n, 25n, w, h, ax, ay)), A.not_lt_zero(w, lt))))))))))))))))))))))))))))
+
+# p5_25: no placement in a box at the origin passes every test of the loops.
+def p5_25_finite(+w: Nat,
+    +h: Nat,
+    +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat,
+    +rx: P.Yes(p5_rt_1(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n)),
+    +ry: P.Yes(p5_rt_1(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n)),
+    +sep: P.Yes(p5_st_0(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n)),
+    +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n)))) -> Empty:
+  A.false_true(mp(nov(ex, ey, 2n, fx, fy, 2n), False{}, mp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), False{}), mp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), False{})), mp(nov(ax, ay, 2n, fx, fy, 2n), imp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), False{}))), mp(Nat.is_le(Nat.add(fy, 2n), h), imp(nov(ax, ay, 2n, fx, fy, 2n), imp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), False{})))), p5_use_12(h, 25n, 25n, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, fy, mp(Nat.is_le(Nat.add(fx, 2n), w), p5_lp_12(h, 25n, 25n, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx), p5_use_11(w, 25n, 25n, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, mp(nov(dx, dy, 2n, ex, ey, 2n), p5_lp_11(w, 25n, 25n, w, h, ax, ay, bx, by, dx, dy, ex, ey), mp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), p5_lp_11(w, 25n, 25n, w, h, ax, ay, bx, by, dx, dy, ex, ey)), mp(nov(ax, ay, 2n, ex, ey, 2n), imp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), p5_lp_11(w, 25n, 25n, w, h, ax, ay, bx, by, dx, dy, ex, ey))), mp(Nat.is_le(Nat.add(ey, 2n), h), imp(nov(ax, ay, 2n, ex, ey, 2n), imp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), p5_lp_11(w, 25n, 25n, w, h, ax, ay, bx, by, dx, dy, ex, ey)))), p5_use_10(h, 25n, 25n, w, h, ax, ay, bx, by, dx, dy, ex, ey, mp(Nat.is_le(Nat.add(ex, 2n), w), p5_lp_10(h, 25n, 25n, w, h, ax, ay, bx, by, dx, dy, ex), p5_use_9(w, 25n, 25n, w, h, ax, ay, bx, by, dx, dy, ex, mp(nov(bx, by, 2n, dx, dy, 2n), p5_lp_9(w, 25n, 25n, w, h, ax, ay, bx, by, dx, dy), mp(nov(ax, ay, 2n, dx, dy, 2n), imp(nov(bx, by, 2n, dx, dy, 2n), p5_lp_9(w, 25n, 25n, w, h, ax, ay, bx, by, dx, dy)), mp(Nat.is_le(Nat.add(dy, 2n), h), imp(nov(ax, ay, 2n, dx, dy, 2n), imp(nov(bx, by, 2n, dx, dy, 2n), p5_lp_9(w, 25n, 25n, w, h, ax, ay, bx, by, dx, dy))), p5_use_8(h, 25n, 25n, w, h, ax, ay, bx, by, dx, dy, mp(Nat.is_le(Nat.add(dx, 2n), w), p5_lp_8(h, 25n, 25n, w, h, ax, ay, bx, by, dx), p5_use_7(w, 25n, 25n, w, h, ax, ay, bx, by, dx, mp(nov(ax, ay, 2n, bx, by, 2n), p5_lp_7(w, 25n, 25n, w, h, ax, ay, bx, by), mp(Nat.is_le(Nat.add(by, 2n), h), imp(nov(ax, ay, 2n, bx, by, 2n), p5_lp_7(w, 25n, 25n, w, h, ax, ay, bx, by)), p5_use_6(h, 25n, 25n, w, h, ax, ay, bx, by, mp(Nat.is_le(Nat.add(bx, 2n), w), p5_lp_6(h, 25n, 25n, w, h, ax, ay, bx), p5_use_5(w, 25n, 25n, w, h, ax, ay, bx, mp(Nat.is_le(Nat.add(ay, 2n), h), p5_lp_5(w, 25n, 25n, w, h, ax, ay), p5_25_tab(w, h, ax, ay, mul,
+    P.and_l(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx),
+    P.and_l(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry)),
+    P.and_l(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry)),
+    lt2(bx, w, P.and_l(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx)))),
+    P.and_l(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx))),
+    lt2(by, h, P.and_l(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry)))),
+    P.and_l(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry))),
+    P.and_l(nov(ax, ay, 2n, bx, by, 2n), p5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep))),
+    lt2(dx, w, P.and_l(Nat.is_le(Nat.add(dx, 2n), w), p5_rt_4(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx))))),
+    P.and_l(Nat.is_le(Nat.add(dx, 2n), w), p5_rt_4(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx)))),
+    lt2(dy, h, P.and_l(Nat.is_le(Nat.add(dy, 2n), h), p5_rt_4(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry))))),
+    P.and_l(Nat.is_le(Nat.add(dy, 2n), h), p5_rt_4(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry)))),
+    P.and_l(nov(ax, ay, 2n, dx, dy, 2n), p5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(ax, ay, 2n, bx, by, 2n), p5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep)))),
+    P.and_l(nov(bx, by, 2n, dx, dy, 2n), p5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep)))),
+    lt2(ex, w, P.and_l(Nat.is_le(Nat.add(ex, 2n), w), p5_rt_5(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), p5_rt_4(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx)))))),
+    P.and_l(Nat.is_le(Nat.add(ex, 2n), w), p5_rt_5(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), p5_rt_4(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx))))),
+    lt2(ey, h, P.and_l(Nat.is_le(Nat.add(ey, 2n), h), p5_rt_5(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), p5_rt_4(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry)))))),
+    P.and_l(Nat.is_le(Nat.add(ey, 2n), h), p5_rt_5(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), p5_rt_4(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry))))),
+    P.and_l(nov(ax, ay, 2n, ex, ey, 2n), p5_apt_0_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(ax, ay, 2n, dx, dy, 2n), p5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(ax, ay, 2n, bx, by, 2n), p5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep))))),
+    P.and_l(nov(bx, by, 2n, ex, ey, 2n), p5_apt_1_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(bx, by, 2n, dx, dy, 2n), p5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep))))),
+    P.and_l(nov(dx, dy, 2n, ex, ey, 2n), p5_apt_2_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep))))),
+    lt2(fx, w, P.and_l(Nat.is_le(Nat.add(fx, 2n), w), True{}, P.and_r(Nat.is_le(Nat.add(ex, 2n), w), p5_rt_5(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), p5_rt_4(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx))))))),
+    P.and_l(Nat.is_le(Nat.add(fx, 2n), w), True{}, P.and_r(Nat.is_le(Nat.add(ex, 2n), w), p5_rt_5(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), p5_rt_4(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx)))))),
+    lt2(fy, h, P.and_l(Nat.is_le(Nat.add(fy, 2n), h), True{}, P.and_r(Nat.is_le(Nat.add(ey, 2n), h), p5_rt_5(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), p5_rt_4(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry))))))),
+    P.and_l(Nat.is_le(Nat.add(fy, 2n), h), True{}, P.and_r(Nat.is_le(Nat.add(ey, 2n), h), p5_rt_5(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), p5_rt_4(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry)))))),
+    P.and_l(nov(ax, ay, 2n, fx, fy, 2n), True{}, P.and_r(nov(ax, ay, 2n, ex, ey, 2n), p5_apt_0_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(ax, ay, 2n, dx, dy, 2n), p5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(ax, ay, 2n, bx, by, 2n), p5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep)))))),
+    P.and_l(nov(bx, by, 2n, fx, fy, 2n), True{}, P.and_r(nov(bx, by, 2n, ex, ey, 2n), p5_apt_1_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(bx, by, 2n, dx, dy, 2n), p5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep)))))),
+    P.and_l(nov(dx, dy, 2n, fx, fy, 2n), True{}, P.and_r(nov(dx, dy, 2n, ex, ey, 2n), p5_apt_2_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep)))))),
+    P.and_l(nov(ex, ey, 2n, fx, fy, 2n), True{}, P.and_l(p5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep)))))))
+
+# p5_25: the same in a box anywhere, by moving the box down and then left.
+def p5_25_peel_y(+ly: Nat,
+    +ay: Nat, +by: Nat, +dy: Nat, +ey: Nat, +fy: Nat,
+    +w: Nat,
+    +h: Nat,
+    +ax: Nat, +bx: Nat, +dx: Nat, +ex: Nat, +fx: Nat,
+    +fly: P.Yes(p5_ft_1(ly, ay, by, dy, ey, fy)),
+    +ry: P.Yes(p5_rt_1(Nat.add(ly, h), ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n)),
+    +rx: P.Yes(p5_rt_1(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n)),
+    +sep: P.Yes(p5_st_0(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n)),
+    +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n)))) -> Empty:
+  match ly ay by dy ey fy:
+    case 0n _ _ _ _ _:
+      p5_25_finite(w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, fy, rx, ry, sep, mul)
+    case 1n++l 0n _ _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_2(1n+l, 0n, by, dy, ey, fy), fly))
+    case 1n++l 1n++ay1 0n _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_3(1n+l, 1n+ay1, 0n, dy, ey, fy), P.and_r(Nat.is_le(1n+l, 1n+ay1), p5_ft_2(1n+l, 1n+ay1, 0n, dy, ey, fy), fly)))
+    case 1n++l 1n++ay1 1n++by1 0n _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_4(1n+l, 1n+ay1, 1n+by1, 0n, ey, fy), P.and_r(Nat.is_le(1n+l, 1n+by1), p5_ft_3(1n+l, 1n+ay1, 1n+by1, 0n, ey, fy), P.and_r(Nat.is_le(1n+l, 1n+ay1), p5_ft_2(1n+l, 1n+ay1, 1n+by1, 0n, ey, fy), fly))))
+    case 1n++l 1n++ay1 1n++by1 1n++dy1 0n _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_5(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 0n, fy), P.and_r(Nat.is_le(1n+l, 1n+dy1), p5_ft_4(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 0n, fy), P.and_r(Nat.is_le(1n+l, 1n+by1), p5_ft_3(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 0n, fy), P.and_r(Nat.is_le(1n+l, 1n+ay1), p5_ft_2(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 0n, fy), fly)))))
+    case 1n++l 1n++ay1 1n++by1 1n++dy1 1n++ey1 0n:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), True{}, P.and_r(Nat.is_le(1n+l, 1n+ey1), p5_ft_5(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 0n), P.and_r(Nat.is_le(1n+l, 1n+dy1), p5_ft_4(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 0n), P.and_r(Nat.is_le(1n+l, 1n+by1), p5_ft_3(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 0n), P.and_r(Nat.is_le(1n+l, 1n+ay1), p5_ft_2(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 0n), fly))))))
+    case 1n++l 1n++ay1 1n++by1 1n++dy1 1n++ey1 1n++fy1:
+      p5_25_peel_y(l, ay1, by1, dy1, ey1, fy1, w, h, ax, bx, dx, ex, fx, fly, ry, rx, sep, mul)
+
+def p5_25_peel_x(+lx: Nat,
+    +ax: Nat, +bx: Nat, +dx: Nat, +ex: Nat, +fx: Nat,
+    +ly: Nat,
+    +ay: Nat, +by: Nat, +dy: Nat, +ey: Nat, +fy: Nat,
+    +w: Nat,
+    +h: Nat,
+    +flx: P.Yes(p5_ft_1(lx, ax, bx, dx, ex, fx)),
+    +rx: P.Yes(p5_rt_1(Nat.add(lx, w), ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n)),
+    +fly: P.Yes(p5_ft_1(ly, ay, by, dy, ey, fy)),
+    +ry: P.Yes(p5_rt_1(Nat.add(ly, h), ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n)),
+    +sep: P.Yes(p5_st_0(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n)),
+    +mul: P.Yes(Bool.and(Nat.is_le(25n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 25n)))) -> Empty:
+  match lx ax bx dx ex fx:
+    case 0n _ _ _ _ _:
+      p5_25_peel_y(ly, ay, by, dy, ey, fy, w, h, ax, bx, dx, ex, fx, fly, ry, rx, sep, mul)
+    case 1n++l 0n _ _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_2(1n+l, 0n, bx, dx, ex, fx), flx))
+    case 1n++l 1n++ax1 0n _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_3(1n+l, 1n+ax1, 0n, dx, ex, fx), P.and_r(Nat.is_le(1n+l, 1n+ax1), p5_ft_2(1n+l, 1n+ax1, 0n, dx, ex, fx), flx)))
+    case 1n++l 1n++ax1 1n++bx1 0n _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_4(1n+l, 1n+ax1, 1n+bx1, 0n, ex, fx), P.and_r(Nat.is_le(1n+l, 1n+bx1), p5_ft_3(1n+l, 1n+ax1, 1n+bx1, 0n, ex, fx), P.and_r(Nat.is_le(1n+l, 1n+ax1), p5_ft_2(1n+l, 1n+ax1, 1n+bx1, 0n, ex, fx), flx))))
+    case 1n++l 1n++ax1 1n++bx1 1n++dx1 0n _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_5(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 0n, fx), P.and_r(Nat.is_le(1n+l, 1n+dx1), p5_ft_4(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 0n, fx), P.and_r(Nat.is_le(1n+l, 1n+bx1), p5_ft_3(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 0n, fx), P.and_r(Nat.is_le(1n+l, 1n+ax1), p5_ft_2(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 0n, fx), flx)))))
+    case 1n++l 1n++ax1 1n++bx1 1n++dx1 1n++ex1 0n:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), True{}, P.and_r(Nat.is_le(1n+l, 1n+ex1), p5_ft_5(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 0n), P.and_r(Nat.is_le(1n+l, 1n+dx1), p5_ft_4(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 0n), P.and_r(Nat.is_le(1n+l, 1n+bx1), p5_ft_3(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 0n), P.and_r(Nat.is_le(1n+l, 1n+ax1), p5_ft_2(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 0n), flx))))))
+    case 1n++l 1n++ax1 1n++bx1 1n++dx1 1n++ex1 1n++fx1:
+      p5_25_peel_x(l, ax1, bx1, dx1, ex1, fx1, ly, ay, by, dy, ey, fy, w, h, flx, rx, fly, ry, sep, mul)
+
+def p5_in_25(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile, +ra: P.Yes(Bool.and(F.is_smelter(a), inside(ps, a))), +rb: P.Yes(Bool.and(F.is_smelter(b), inside(ps, b))), +rd: P.Yes(Bool.and(F.is_smelter(d), inside(ps, d))), +re: P.Yes(Bool.and(F.is_smelter(e), inside(ps, e))), +rf: P.Yes(Bool.and(F.is_smelter(f), inside(ps, f))),
+    distinct: P.Yes(P.separate([a, b, d, e, f])), +rng: P.Yes(Bool.and(Nat.is_le(25n, F.area(ps)), Nat.is_le(F.area(ps), 25n)))) -> Empty:
+  p5_25_peel_x(P.low(ps, P.X{}), P.pos(P.X{}, a), P.pos(P.X{}, b), P.pos(P.X{}, d), P.pos(P.X{}, e), P.pos(P.X{}, f), P.low(ps, P.Y{}), P.pos(P.Y{}, a), P.pos(P.Y{}, b), P.pos(P.Y{}, d), P.pos(P.Y{}, e), P.pos(P.Y{}, f), P.span(ps, P.X{}), P.span(ps, P.Y{}),
+    floors_x([a, b, d, e, f], ps, P.and_i(inside(ps, a), Bool.and(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})))), P.and_r(F.is_smelter(a), inside(ps, a), ra),
+      P.and_i(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{}))), P.and_r(F.is_smelter(b), inside(ps, b), rb),
+      P.and_i(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})), P.and_r(F.is_smelter(d), inside(ps, d), rd),
+      P.and_i(inside(ps, e), Bool.and(inside(ps, f), True{}), P.and_r(F.is_smelter(e), inside(ps, e), re),
+      P.and_i(inside(ps, f), True{}, P.and_r(F.is_smelter(f), inside(ps, f), rf),
+      {==})))))),
+    p5_roof(ps, P.X{}, a, b, d, e, f, P.and_l(F.is_smelter(a), inside(ps, a), ra), P.and_l(F.is_smelter(b), inside(ps, b), rb), P.and_l(F.is_smelter(d), inside(ps, d), rd), P.and_l(F.is_smelter(e), inside(ps, e), re), P.and_l(F.is_smelter(f), inside(ps, f), rf), roofs_x([a, b, d, e, f], ps, P.and_i(inside(ps, a), Bool.and(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})))), P.and_r(F.is_smelter(a), inside(ps, a), ra),
+      P.and_i(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{}))), P.and_r(F.is_smelter(b), inside(ps, b), rb),
+      P.and_i(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})), P.and_r(F.is_smelter(d), inside(ps, d), rd),
+      P.and_i(inside(ps, e), Bool.and(inside(ps, f), True{}), P.and_r(F.is_smelter(e), inside(ps, e), re),
+      P.and_i(inside(ps, f), True{}, P.and_r(F.is_smelter(f), inside(ps, f), rf),
+      {==}))))))),
+    floors_y([a, b, d, e, f], ps, P.and_i(inside(ps, a), Bool.and(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})))), P.and_r(F.is_smelter(a), inside(ps, a), ra),
+      P.and_i(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{}))), P.and_r(F.is_smelter(b), inside(ps, b), rb),
+      P.and_i(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})), P.and_r(F.is_smelter(d), inside(ps, d), rd),
+      P.and_i(inside(ps, e), Bool.and(inside(ps, f), True{}), P.and_r(F.is_smelter(e), inside(ps, e), re),
+      P.and_i(inside(ps, f), True{}, P.and_r(F.is_smelter(f), inside(ps, f), rf),
+      {==})))))),
+    p5_roof(ps, P.Y{}, a, b, d, e, f, P.and_l(F.is_smelter(a), inside(ps, a), ra), P.and_l(F.is_smelter(b), inside(ps, b), rb), P.and_l(F.is_smelter(d), inside(ps, d), rd), P.and_l(F.is_smelter(e), inside(ps, e), re), P.and_l(F.is_smelter(f), inside(ps, f), rf), roofs_y([a, b, d, e, f], ps, P.and_i(inside(ps, a), Bool.and(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})))), P.and_r(F.is_smelter(a), inside(ps, a), ra),
+      P.and_i(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{}))), P.and_r(F.is_smelter(b), inside(ps, b), rb),
+      P.and_i(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})), P.and_r(F.is_smelter(d), inside(ps, d), rd),
+      P.and_i(inside(ps, e), Bool.and(inside(ps, f), True{}), P.and_r(F.is_smelter(e), inside(ps, e), re),
+      P.and_i(inside(ps, f), True{}, P.and_r(F.is_smelter(f), inside(ps, f), rf),
+      {==}))))))),
+    p5_sep(a, b, d, e, f, P.and_l(F.is_smelter(a), inside(ps, a), ra), P.and_l(F.is_smelter(b), inside(ps, b), rb), P.and_l(F.is_smelter(d), inside(ps, d), rd), P.and_l(F.is_smelter(e), inside(ps, e), re), P.and_l(F.is_smelter(f), inside(ps, f), rf), distinct),
+    rng)
+
+# 5 smelters that stand in a print do not fit into a box of 25 tiles.
+def p5_no_25(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile,
+    distinct: P.Yes(P.separate([a, b, d, e, f])),
+    +placed: P.Yes(F.enough([a, b, d, e, f], F.Here{}, ps, 1n, ps)), +rng: P.Yes(Bool.and(Nat.is_le(25n, F.area(ps)), Nat.is_le(F.area(ps), 25n)))) -> Empty:
+  p5_in_25(ps, a, b, d, e, f, run_inside(ps, a, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed)), run_inside(ps, b, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}))), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed))), run_inside(ps, d, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}))), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed)))), run_inside(ps, e, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}))), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed))))), run_inside(ps, f, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}, P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}))), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed)))))), distinct, rng)
+
+# p5_27: the first four loop levels as a table. Each line with {==} is one run of the
+# remaining loops in the kernel, for one box and one corner of the first smelter.
+def p5_27_l_3_9_0_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 0n, _))
+  {==}
+
+def p5_27_l_3_9_0_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 0n, _))
+  {==}
+
+def p5_27_l_3_9_0_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 0n, _))
+  {==}
+
+def p5_27_l_3_9_0_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 0n, _))
+  {==}
+
+def p5_27_l_3_9_0_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 4n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 4n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 0n, _))
+  {==}
+
+def p5_27_l_3_9_0_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 5n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 5n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 0n, _))
+  {==}
+
+def p5_27_l_3_9_0_6(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 6n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 6n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 0n, _))
+  {==}
+
+def p5_27_l_3_9_0_7(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 7n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 7n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 0n, _))
+  {==}
+
+def p5_27_l_3_9_0_8(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 8n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 8n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 0n, _))
+  {==}
+
+def p5_27_l_3_9_1_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 1n, _))
+  {==}
+
+def p5_27_l_3_9_1_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 1n, _))
+  {==}
+
+def p5_27_l_3_9_1_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 1n, _))
+  {==}
+
+def p5_27_l_3_9_1_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 1n, _))
+  {==}
+
+def p5_27_l_3_9_1_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 4n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 4n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 1n, _))
+  {==}
+
+def p5_27_l_3_9_1_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 5n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 5n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 1n, _))
+  {==}
+
+def p5_27_l_3_9_1_6(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 6n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 6n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 1n, _))
+  {==}
+
+def p5_27_l_3_9_1_7(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 7n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 7n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 1n, _))
+  {==}
+
+def p5_27_l_3_9_1_8(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 9n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 8n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 9n, eh) : P.Yes(p5_body_4(27n, 27n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, _, ay))
+  %Equal.sym(Nat, ay, 8n, ey) : P.Yes(p5_body_4(27n, 27n, 3n, 9n, 1n, _))
+  {==}
+
+def p5_27_l_9_3_0_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 0n, _))
+  {==}
+
+def p5_27_l_9_3_0_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 0n, _))
+  {==}
+
+def p5_27_l_9_3_0_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 0n, _))
+  {==}
+
+def p5_27_l_9_3_1_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 1n, _))
+  {==}
+
+def p5_27_l_9_3_1_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 1n, _))
+  {==}
+
+def p5_27_l_9_3_1_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 1n, _))
+  {==}
+
+def p5_27_l_9_3_2_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 2n, _))
+  {==}
+
+def p5_27_l_9_3_2_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 2n, _))
+  {==}
+
+def p5_27_l_9_3_2_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 2n, _))
+  {==}
+
+def p5_27_l_9_3_3_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 3n, _))
+  {==}
+
+def p5_27_l_9_3_3_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 3n, _))
+  {==}
+
+def p5_27_l_9_3_3_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 3n, _))
+  {==}
+
+def p5_27_l_9_3_4_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 4n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 4n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 4n, _))
+  {==}
+
+def p5_27_l_9_3_4_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 4n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 4n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 4n, _))
+  {==}
+
+def p5_27_l_9_3_4_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 4n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 4n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 4n, _))
+  {==}
+
+def p5_27_l_9_3_5_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 5n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 5n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 5n, _))
+  {==}
+
+def p5_27_l_9_3_5_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 5n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 5n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 5n, _))
+  {==}
+
+def p5_27_l_9_3_5_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 5n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 5n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 5n, _))
+  {==}
+
+def p5_27_l_9_3_6_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 6n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 6n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 6n, _))
+  {==}
+
+def p5_27_l_9_3_6_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 6n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 6n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 6n, _))
+  {==}
+
+def p5_27_l_9_3_6_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 6n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 6n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 6n, _))
+  {==}
+
+def p5_27_l_9_3_7_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 7n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 7n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 7n, _))
+  {==}
+
+def p5_27_l_9_3_7_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 7n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 7n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 7n, _))
+  {==}
+
+def p5_27_l_9_3_7_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 9n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 7n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 9n, ew) : P.Yes(p5_body_4(27n, 27n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(p5_body_4(27n, 27n, 9n, _, ax, ay))
+  %Equal.sym(Nat, ax, 7n, ea) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(p5_body_4(27n, 27n, 9n, 3n, 7n, _))
+  {==}
+
+def p5_27_x_3_9_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 3n : Nat}, +eh: {h == 9n : Nat}, +ea: {ax == 0n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 8n, pick(ay, 8n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_27_l_3_9_0_8(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 7n, pick(ay, 7n, lt),
+    e => p5_27_l_3_9_0_7(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 6n, pick(ay, 6n, lt),
+    e => p5_27_l_3_9_0_6(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 5n, pick(ay, 5n, lt),
+    e => p5_27_l_3_9_0_5(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 4n, pick(ay, 4n, lt),
+    e => p5_27_l_3_9_0_4(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 3n, pick(ay, 3n, lt),
+    e => p5_27_l_3_9_0_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => p5_27_l_3_9_0_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_27_l_3_9_0_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_27_l_3_9_0_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))))))))
+
+def p5_27_x_3_9_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 3n : Nat}, +eh: {h == 9n : Nat}, +ea: {ax == 1n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 8n, pick(ay, 8n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_27_l_3_9_1_8(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 7n, pick(ay, 7n, lt),
+    e => p5_27_l_3_9_1_7(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 6n, pick(ay, 6n, lt),
+    e => p5_27_l_3_9_1_6(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 5n, pick(ay, 5n, lt),
+    e => p5_27_l_3_9_1_5(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 4n, pick(ay, 4n, lt),
+    e => p5_27_l_3_9_1_4(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 3n, pick(ay, 3n, lt),
+    e => p5_27_l_3_9_1_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => p5_27_l_3_9_1_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_27_l_3_9_1_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_27_l_3_9_1_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))))))))
+
+def p5_27_x_9_3_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 9n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 0n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_27_l_9_3_0_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_27_l_9_3_0_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_27_l_9_3_0_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def p5_27_x_9_3_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 9n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 1n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_27_l_9_3_1_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_27_l_9_3_1_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_27_l_9_3_1_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def p5_27_x_9_3_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 9n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 2n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_27_l_9_3_2_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_27_l_9_3_2_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_27_l_9_3_2_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def p5_27_x_9_3_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 9n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 3n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_27_l_9_3_3_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_27_l_9_3_3_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_27_l_9_3_3_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def p5_27_x_9_3_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 9n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 4n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_27_l_9_3_4_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_27_l_9_3_4_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_27_l_9_3_4_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def p5_27_x_9_3_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 9n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 5n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_27_l_9_3_5_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_27_l_9_3_5_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_27_l_9_3_5_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def p5_27_x_9_3_6(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 9n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 6n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_27_l_9_3_6_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_27_l_9_3_6_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_27_l_9_3_6_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def p5_27_x_9_3_7(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 9n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 7n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => p5_27_l_9_3_7_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => p5_27_l_9_3_7_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => p5_27_l_9_3_7_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def p5_27_b_3_9(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 3n : Nat}, +eh: {h == 9n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), ax, 2n, pick(ax, 2n, (%ew : P.Yes(Nat.is_lt(ax, _))
+      lt2(ax, w, rxa))),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(Nat.add(_, 2n), 3n))
+       %ew : P.Yes(Nat.is_le(Nat.add(ax, 2n), _))
+       rxa))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ax, 1n, pick(ax, 1n, lt),
+    e => p5_27_x_3_9_1(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ax, 0n, pick(ax, 0n, lt),
+    e => p5_27_x_3_9_0(w, h, ax, ay, rya, ew, eh, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(ax, lt)))))
+
+def p5_27_b_9_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 9n : Nat}, +eh: {h == 3n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), ax, 8n, pick(ax, 8n, (%ew : P.Yes(Nat.is_lt(ax, _))
+      lt2(ax, w, rxa))),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(Nat.add(_, 2n), 9n))
+       %ew : P.Yes(Nat.is_le(Nat.add(ax, 2n), _))
+       rxa))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ax, 7n, pick(ax, 7n, lt),
+    e => p5_27_x_9_3_7(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ax, 6n, pick(ax, 6n, lt),
+    e => p5_27_x_9_3_6(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ax, 5n, pick(ax, 5n, lt),
+    e => p5_27_x_9_3_5(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ax, 4n, pick(ax, 4n, lt),
+    e => p5_27_x_9_3_4(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ax, 3n, pick(ax, 3n, lt),
+    e => p5_27_x_9_3_3(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ax, 2n, pick(ax, 2n, lt),
+    e => p5_27_x_9_3_2(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ax, 1n, pick(ax, 1n, lt),
+    e => p5_27_x_9_3_1(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), ax, 0n, pick(ax, 0n, lt),
+    e => p5_27_x_9_3_0(w, h, ax, ay, rya, ew, eh, e),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(ax, lt)))))))))))
+
+def p5_27_w_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 2n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 13n, pick(h, 13n, div_bound(2n, h, 27n, 13n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 12n, pick(h, 12n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 11n, pick(h, 11n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 10n, pick(h, 10n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 9n, pick(h, 9n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 8n, pick(h, 8n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 7n, pick(h, 7n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 6n, pick(h, 6n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 5n, pick(h, 5n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 4n, pick(h, 4n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))))))))))))))
+
+def p5_27_w_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 3n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 9n, pick(h, 9n, div_bound(3n, h, 27n, 9n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => p5_27_b_3_9(w, h, ax, ay, rxa, rya, ew, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 8n, pick(h, 8n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 7n, pick(h, 7n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 6n, pick(h, 6n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 5n, pick(h, 5n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 4n, pick(h, 4n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))))))))))
+
+def p5_27_w_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 4n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 6n, pick(h, 6n, div_bound(4n, h, 27n, 6n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 5n, pick(h, 5n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 4n, pick(h, 4n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))))))
+
+def p5_27_w_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 5n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 5n, pick(h, 5n, div_bound(5n, h, 27n, 5n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 4n, pick(h, 4n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))))))
+
+def p5_27_w_6(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 6n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 4n, pick(h, 4n, div_bound(6n, h, 27n, 4n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))))
+
+def p5_27_w_7(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 7n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 3n, pick(h, 3n, div_bound(7n, h, 27n, 3n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(7n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(7n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(7n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(7n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))))
+
+def p5_27_w_8(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 8n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 3n, pick(h, 3n, div_bound(8n, h, 27n, 3n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(8n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(8n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(8n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(8n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))))
+
+def p5_27_w_9(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 9n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 3n, pick(h, 3n, div_bound(9n, h, 27n, 3n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => p5_27_b_9_3(w, h, ax, ay, rxa, rya, ew, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(9n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(9n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(9n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))))
+
+def p5_27_w_10(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 10n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 2n, pick(h, 2n, div_bound(10n, h, 27n, 2n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(10n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(10n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(10n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))
+
+def p5_27_w_11(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 11n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 2n, pick(h, 2n, div_bound(11n, h, 27n, 2n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(11n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(11n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(11n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))
+
+def p5_27_w_12(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 12n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 2n, pick(h, 2n, div_bound(12n, h, 27n, 2n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(12n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(12n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(12n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))
+
+def p5_27_w_13(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 13n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 2n, pick(h, 2n, div_bound(13n, h, 27n, 2n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(13n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(13n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(13n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))
+
+def p5_27_w_14(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 14n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(14n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(14n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(14n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_w_15(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 15n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(15n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(15n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(15n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_w_16(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 16n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(16n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(16n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(16n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_w_17(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 17n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(17n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(17n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(17n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_w_18(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 18n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(18n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(18n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(18n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_w_19(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 19n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(19n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(19n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(19n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_w_20(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 20n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(20n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(20n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(20n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_w_21(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 21n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(21n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(21n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(21n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_w_22(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 22n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(22n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(22n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(22n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_w_23(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 23n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(23n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(23n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(23n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_w_24(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 24n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(24n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(24n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(24n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_w_25(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 25n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(25n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(25n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(25n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_w_26(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 26n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(26n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(26n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(26n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_w_27(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 27n : Nat}) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(27n, h, 27n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 27n))
+       P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)), {==})),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(2n, _))
+       two_le(ay, h, rya)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(27n, Nat.mul(27n, _)))
+       %ew : P.Yes(Nat.is_le(27n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def p5_27_tab(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h))) ->
+    P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)):
+  branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 27n, pick(w, 27n, lt_succ(w, 27n, A.le_trans(w, Nat.mul(w, h), 27n, A.le_mul_r(w, h, pos2(ay, h, rya)),
+      P.and_r(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n), mul)))),
+    e => p5_27_w_27(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 26n, pick(w, 26n, lt),
+    e => p5_27_w_26(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 25n, pick(w, 25n, lt),
+    e => p5_27_w_25(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 24n, pick(w, 24n, lt),
+    e => p5_27_w_24(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 23n, pick(w, 23n, lt),
+    e => p5_27_w_23(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 22n, pick(w, 22n, lt),
+    e => p5_27_w_22(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 21n, pick(w, 21n, lt),
+    e => p5_27_w_21(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 20n, pick(w, 20n, lt),
+    e => p5_27_w_20(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 19n, pick(w, 19n, lt),
+    e => p5_27_w_19(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 18n, pick(w, 18n, lt),
+    e => p5_27_w_18(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 17n, pick(w, 17n, lt),
+    e => p5_27_w_17(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 16n, pick(w, 16n, lt),
+    e => p5_27_w_16(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 15n, pick(w, 15n, lt),
+    e => p5_27_w_15(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 14n, pick(w, 14n, lt),
+    e => p5_27_w_14(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 13n, pick(w, 13n, lt),
+    e => p5_27_w_13(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 12n, pick(w, 12n, lt),
+    e => p5_27_w_12(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 11n, pick(w, 11n, lt),
+    e => p5_27_w_11(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 10n, pick(w, 10n, lt),
+    e => p5_27_w_10(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 9n, pick(w, 9n, lt),
+    e => p5_27_w_9(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 8n, pick(w, 8n, lt),
+    e => p5_27_w_8(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 7n, pick(w, 7n, lt),
+    e => p5_27_w_7(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 6n, pick(w, 6n, lt),
+    e => p5_27_w_6(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 5n, pick(w, 5n, lt),
+    e => p5_27_w_5(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 4n, pick(w, 4n, lt),
+    e => p5_27_w_4(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 3n, pick(w, 3n, lt),
+    e => p5_27_w_3(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 2n, pick(w, 2n, lt),
+    e => p5_27_w_2(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 1n, pick(w, 1n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(2n, _))
+       two_le(ax, w, rxa)))),
+    lt => branch(p5_body_4(27n, 27n, w, h, ax, ay), w, 0n, pick(w, 0n, lt),
+    e => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(2n, _))
+       two_le(ax, w, rxa)))),
+    lt => Empty.absurd(P.Yes(p5_body_4(27n, 27n, w, h, ax, ay)), A.not_lt_zero(w, lt))))))))))))))))))))))))))))))
+
+# p5_27: no placement in a box at the origin passes every test of the loops.
+def p5_27_finite(+w: Nat,
+    +h: Nat,
+    +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat,
+    +rx: P.Yes(p5_rt_1(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n)),
+    +ry: P.Yes(p5_rt_1(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n)),
+    +sep: P.Yes(p5_st_0(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n)),
+    +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n)))) -> Empty:
+  A.false_true(mp(nov(ex, ey, 2n, fx, fy, 2n), False{}, mp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), False{}), mp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), False{})), mp(nov(ax, ay, 2n, fx, fy, 2n), imp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), False{}))), mp(Nat.is_le(Nat.add(fy, 2n), h), imp(nov(ax, ay, 2n, fx, fy, 2n), imp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), False{})))), p5_use_12(h, 27n, 27n, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, fy, mp(Nat.is_le(Nat.add(fx, 2n), w), p5_lp_12(h, 27n, 27n, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx), p5_use_11(w, 27n, 27n, w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, mp(nov(dx, dy, 2n, ex, ey, 2n), p5_lp_11(w, 27n, 27n, w, h, ax, ay, bx, by, dx, dy, ex, ey), mp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), p5_lp_11(w, 27n, 27n, w, h, ax, ay, bx, by, dx, dy, ex, ey)), mp(nov(ax, ay, 2n, ex, ey, 2n), imp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), p5_lp_11(w, 27n, 27n, w, h, ax, ay, bx, by, dx, dy, ex, ey))), mp(Nat.is_le(Nat.add(ey, 2n), h), imp(nov(ax, ay, 2n, ex, ey, 2n), imp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), p5_lp_11(w, 27n, 27n, w, h, ax, ay, bx, by, dx, dy, ex, ey)))), p5_use_10(h, 27n, 27n, w, h, ax, ay, bx, by, dx, dy, ex, ey, mp(Nat.is_le(Nat.add(ex, 2n), w), p5_lp_10(h, 27n, 27n, w, h, ax, ay, bx, by, dx, dy, ex), p5_use_9(w, 27n, 27n, w, h, ax, ay, bx, by, dx, dy, ex, mp(nov(bx, by, 2n, dx, dy, 2n), p5_lp_9(w, 27n, 27n, w, h, ax, ay, bx, by, dx, dy), mp(nov(ax, ay, 2n, dx, dy, 2n), imp(nov(bx, by, 2n, dx, dy, 2n), p5_lp_9(w, 27n, 27n, w, h, ax, ay, bx, by, dx, dy)), mp(Nat.is_le(Nat.add(dy, 2n), h), imp(nov(ax, ay, 2n, dx, dy, 2n), imp(nov(bx, by, 2n, dx, dy, 2n), p5_lp_9(w, 27n, 27n, w, h, ax, ay, bx, by, dx, dy))), p5_use_8(h, 27n, 27n, w, h, ax, ay, bx, by, dx, dy, mp(Nat.is_le(Nat.add(dx, 2n), w), p5_lp_8(h, 27n, 27n, w, h, ax, ay, bx, by, dx), p5_use_7(w, 27n, 27n, w, h, ax, ay, bx, by, dx, mp(nov(ax, ay, 2n, bx, by, 2n), p5_lp_7(w, 27n, 27n, w, h, ax, ay, bx, by), mp(Nat.is_le(Nat.add(by, 2n), h), imp(nov(ax, ay, 2n, bx, by, 2n), p5_lp_7(w, 27n, 27n, w, h, ax, ay, bx, by)), p5_use_6(h, 27n, 27n, w, h, ax, ay, bx, by, mp(Nat.is_le(Nat.add(bx, 2n), w), p5_lp_6(h, 27n, 27n, w, h, ax, ay, bx), p5_use_5(w, 27n, 27n, w, h, ax, ay, bx, mp(Nat.is_le(Nat.add(ay, 2n), h), p5_lp_5(w, 27n, 27n, w, h, ax, ay), p5_27_tab(w, h, ax, ay, mul,
+    P.and_l(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx),
+    P.and_l(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry)),
+    P.and_l(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry)),
+    lt2(bx, w, P.and_l(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx)))),
+    P.and_l(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx))),
+    lt2(by, h, P.and_l(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry)))),
+    P.and_l(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry))),
+    P.and_l(nov(ax, ay, 2n, bx, by, 2n), p5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep))),
+    lt2(dx, w, P.and_l(Nat.is_le(Nat.add(dx, 2n), w), p5_rt_4(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx))))),
+    P.and_l(Nat.is_le(Nat.add(dx, 2n), w), p5_rt_4(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx)))),
+    lt2(dy, h, P.and_l(Nat.is_le(Nat.add(dy, 2n), h), p5_rt_4(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry))))),
+    P.and_l(Nat.is_le(Nat.add(dy, 2n), h), p5_rt_4(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry)))),
+    P.and_l(nov(ax, ay, 2n, dx, dy, 2n), p5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(ax, ay, 2n, bx, by, 2n), p5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep)))),
+    P.and_l(nov(bx, by, 2n, dx, dy, 2n), p5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep)))),
+    lt2(ex, w, P.and_l(Nat.is_le(Nat.add(ex, 2n), w), p5_rt_5(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), p5_rt_4(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx)))))),
+    P.and_l(Nat.is_le(Nat.add(ex, 2n), w), p5_rt_5(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), p5_rt_4(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx))))),
+    lt2(ey, h, P.and_l(Nat.is_le(Nat.add(ey, 2n), h), p5_rt_5(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), p5_rt_4(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry)))))),
+    P.and_l(Nat.is_le(Nat.add(ey, 2n), h), p5_rt_5(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), p5_rt_4(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry))))),
+    P.and_l(nov(ax, ay, 2n, ex, ey, 2n), p5_apt_0_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(ax, ay, 2n, dx, dy, 2n), p5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(ax, ay, 2n, bx, by, 2n), p5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep))))),
+    P.and_l(nov(bx, by, 2n, ex, ey, 2n), p5_apt_1_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(bx, by, 2n, dx, dy, 2n), p5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep))))),
+    P.and_l(nov(dx, dy, 2n, ex, ey, 2n), p5_apt_2_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep))))),
+    lt2(fx, w, P.and_l(Nat.is_le(Nat.add(fx, 2n), w), True{}, P.and_r(Nat.is_le(Nat.add(ex, 2n), w), p5_rt_5(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), p5_rt_4(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx))))))),
+    P.and_l(Nat.is_le(Nat.add(fx, 2n), w), True{}, P.and_r(Nat.is_le(Nat.add(ex, 2n), w), p5_rt_5(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), p5_rt_4(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), p5_rt_3(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), p5_rt_2(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n), rx)))))),
+    lt2(fy, h, P.and_l(Nat.is_le(Nat.add(fy, 2n), h), True{}, P.and_r(Nat.is_le(Nat.add(ey, 2n), h), p5_rt_5(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), p5_rt_4(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry))))))),
+    P.and_l(Nat.is_le(Nat.add(fy, 2n), h), True{}, P.and_r(Nat.is_le(Nat.add(ey, 2n), h), p5_rt_5(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), p5_rt_4(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), p5_rt_3(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), p5_rt_2(h, ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n), ry)))))),
+    P.and_l(nov(ax, ay, 2n, fx, fy, 2n), True{}, P.and_r(nov(ax, ay, 2n, ex, ey, 2n), p5_apt_0_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(ax, ay, 2n, dx, dy, 2n), p5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(ax, ay, 2n, bx, by, 2n), p5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep)))))),
+    P.and_l(nov(bx, by, 2n, fx, fy, 2n), True{}, P.and_r(nov(bx, by, 2n, ex, ey, 2n), p5_apt_1_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(nov(bx, by, 2n, dx, dy, 2n), p5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep)))))),
+    P.and_l(nov(dx, dy, 2n, fx, fy, 2n), True{}, P.and_r(nov(dx, dy, 2n, ex, ey, 2n), p5_apt_2_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_l(p5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep)))))),
+    P.and_l(nov(ex, ey, 2n, fx, fy, 2n), True{}, P.and_l(p5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), P.and_r(p5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), p5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n), sep)))))))
+
+# p5_27: the same in a box anywhere, by moving the box down and then left.
+def p5_27_peel_y(+ly: Nat,
+    +ay: Nat, +by: Nat, +dy: Nat, +ey: Nat, +fy: Nat,
+    +w: Nat,
+    +h: Nat,
+    +ax: Nat, +bx: Nat, +dx: Nat, +ex: Nat, +fx: Nat,
+    +fly: P.Yes(p5_ft_1(ly, ay, by, dy, ey, fy)),
+    +ry: P.Yes(p5_rt_1(Nat.add(ly, h), ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n)),
+    +rx: P.Yes(p5_rt_1(w, ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n)),
+    +sep: P.Yes(p5_st_0(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n)),
+    +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n)))) -> Empty:
+  match ly ay by dy ey fy:
+    case 0n _ _ _ _ _:
+      p5_27_finite(w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, fy, rx, ry, sep, mul)
+    case 1n++l 0n _ _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_2(1n+l, 0n, by, dy, ey, fy), fly))
+    case 1n++l 1n++ay1 0n _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_3(1n+l, 1n+ay1, 0n, dy, ey, fy), P.and_r(Nat.is_le(1n+l, 1n+ay1), p5_ft_2(1n+l, 1n+ay1, 0n, dy, ey, fy), fly)))
+    case 1n++l 1n++ay1 1n++by1 0n _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_4(1n+l, 1n+ay1, 1n+by1, 0n, ey, fy), P.and_r(Nat.is_le(1n+l, 1n+by1), p5_ft_3(1n+l, 1n+ay1, 1n+by1, 0n, ey, fy), P.and_r(Nat.is_le(1n+l, 1n+ay1), p5_ft_2(1n+l, 1n+ay1, 1n+by1, 0n, ey, fy), fly))))
+    case 1n++l 1n++ay1 1n++by1 1n++dy1 0n _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_5(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 0n, fy), P.and_r(Nat.is_le(1n+l, 1n+dy1), p5_ft_4(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 0n, fy), P.and_r(Nat.is_le(1n+l, 1n+by1), p5_ft_3(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 0n, fy), P.and_r(Nat.is_le(1n+l, 1n+ay1), p5_ft_2(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 0n, fy), fly)))))
+    case 1n++l 1n++ay1 1n++by1 1n++dy1 1n++ey1 0n:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), True{}, P.and_r(Nat.is_le(1n+l, 1n+ey1), p5_ft_5(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 0n), P.and_r(Nat.is_le(1n+l, 1n+dy1), p5_ft_4(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 0n), P.and_r(Nat.is_le(1n+l, 1n+by1), p5_ft_3(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 0n), P.and_r(Nat.is_le(1n+l, 1n+ay1), p5_ft_2(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 0n), fly))))))
+    case 1n++l 1n++ay1 1n++by1 1n++dy1 1n++ey1 1n++fy1:
+      p5_27_peel_y(l, ay1, by1, dy1, ey1, fy1, w, h, ax, bx, dx, ex, fx, fly, ry, rx, sep, mul)
+
+def p5_27_peel_x(+lx: Nat,
+    +ax: Nat, +bx: Nat, +dx: Nat, +ex: Nat, +fx: Nat,
+    +ly: Nat,
+    +ay: Nat, +by: Nat, +dy: Nat, +ey: Nat, +fy: Nat,
+    +w: Nat,
+    +h: Nat,
+    +flx: P.Yes(p5_ft_1(lx, ax, bx, dx, ex, fx)),
+    +rx: P.Yes(p5_rt_1(Nat.add(lx, w), ax, bx, dx, ex, fx, 2n, 2n, 2n, 2n, 2n)),
+    +fly: P.Yes(p5_ft_1(ly, ay, by, dy, ey, fy)),
+    +ry: P.Yes(p5_rt_1(Nat.add(ly, h), ay, by, dy, ey, fy, 2n, 2n, 2n, 2n, 2n)),
+    +sep: P.Yes(p5_st_0(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, 2n, 2n, 2n, 2n, 2n)),
+    +mul: P.Yes(Bool.and(Nat.is_le(27n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 27n)))) -> Empty:
+  match lx ax bx dx ex fx:
+    case 0n _ _ _ _ _:
+      p5_27_peel_y(ly, ay, by, dy, ey, fy, w, h, ax, bx, dx, ex, fx, fly, ry, rx, sep, mul)
+    case 1n++l 0n _ _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_2(1n+l, 0n, bx, dx, ex, fx), flx))
+    case 1n++l 1n++ax1 0n _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_3(1n+l, 1n+ax1, 0n, dx, ex, fx), P.and_r(Nat.is_le(1n+l, 1n+ax1), p5_ft_2(1n+l, 1n+ax1, 0n, dx, ex, fx), flx)))
+    case 1n++l 1n++ax1 1n++bx1 0n _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_4(1n+l, 1n+ax1, 1n+bx1, 0n, ex, fx), P.and_r(Nat.is_le(1n+l, 1n+bx1), p5_ft_3(1n+l, 1n+ax1, 1n+bx1, 0n, ex, fx), P.and_r(Nat.is_le(1n+l, 1n+ax1), p5_ft_2(1n+l, 1n+ax1, 1n+bx1, 0n, ex, fx), flx))))
+    case 1n++l 1n++ax1 1n++bx1 1n++dx1 0n _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), p5_ft_5(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 0n, fx), P.and_r(Nat.is_le(1n+l, 1n+dx1), p5_ft_4(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 0n, fx), P.and_r(Nat.is_le(1n+l, 1n+bx1), p5_ft_3(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 0n, fx), P.and_r(Nat.is_le(1n+l, 1n+ax1), p5_ft_2(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 0n, fx), flx)))))
+    case 1n++l 1n++ax1 1n++bx1 1n++dx1 1n++ex1 0n:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), True{}, P.and_r(Nat.is_le(1n+l, 1n+ex1), p5_ft_5(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 0n), P.and_r(Nat.is_le(1n+l, 1n+dx1), p5_ft_4(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 0n), P.and_r(Nat.is_le(1n+l, 1n+bx1), p5_ft_3(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 0n), P.and_r(Nat.is_le(1n+l, 1n+ax1), p5_ft_2(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 0n), flx))))))
+    case 1n++l 1n++ax1 1n++bx1 1n++dx1 1n++ex1 1n++fx1:
+      p5_27_peel_x(l, ax1, bx1, dx1, ex1, fx1, ly, ay, by, dy, ey, fy, w, h, flx, rx, fly, ry, sep, mul)
+
+def p5_in_27(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile, +ra: P.Yes(Bool.and(F.is_smelter(a), inside(ps, a))), +rb: P.Yes(Bool.and(F.is_smelter(b), inside(ps, b))), +rd: P.Yes(Bool.and(F.is_smelter(d), inside(ps, d))), +re: P.Yes(Bool.and(F.is_smelter(e), inside(ps, e))), +rf: P.Yes(Bool.and(F.is_smelter(f), inside(ps, f))),
+    distinct: P.Yes(P.separate([a, b, d, e, f])), +rng: P.Yes(Bool.and(Nat.is_le(27n, F.area(ps)), Nat.is_le(F.area(ps), 27n)))) -> Empty:
+  p5_27_peel_x(P.low(ps, P.X{}), P.pos(P.X{}, a), P.pos(P.X{}, b), P.pos(P.X{}, d), P.pos(P.X{}, e), P.pos(P.X{}, f), P.low(ps, P.Y{}), P.pos(P.Y{}, a), P.pos(P.Y{}, b), P.pos(P.Y{}, d), P.pos(P.Y{}, e), P.pos(P.Y{}, f), P.span(ps, P.X{}), P.span(ps, P.Y{}),
+    floors_x([a, b, d, e, f], ps, P.and_i(inside(ps, a), Bool.and(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})))), P.and_r(F.is_smelter(a), inside(ps, a), ra),
+      P.and_i(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{}))), P.and_r(F.is_smelter(b), inside(ps, b), rb),
+      P.and_i(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})), P.and_r(F.is_smelter(d), inside(ps, d), rd),
+      P.and_i(inside(ps, e), Bool.and(inside(ps, f), True{}), P.and_r(F.is_smelter(e), inside(ps, e), re),
+      P.and_i(inside(ps, f), True{}, P.and_r(F.is_smelter(f), inside(ps, f), rf),
+      {==})))))),
+    p5_roof(ps, P.X{}, a, b, d, e, f, P.and_l(F.is_smelter(a), inside(ps, a), ra), P.and_l(F.is_smelter(b), inside(ps, b), rb), P.and_l(F.is_smelter(d), inside(ps, d), rd), P.and_l(F.is_smelter(e), inside(ps, e), re), P.and_l(F.is_smelter(f), inside(ps, f), rf), roofs_x([a, b, d, e, f], ps, P.and_i(inside(ps, a), Bool.and(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})))), P.and_r(F.is_smelter(a), inside(ps, a), ra),
+      P.and_i(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{}))), P.and_r(F.is_smelter(b), inside(ps, b), rb),
+      P.and_i(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})), P.and_r(F.is_smelter(d), inside(ps, d), rd),
+      P.and_i(inside(ps, e), Bool.and(inside(ps, f), True{}), P.and_r(F.is_smelter(e), inside(ps, e), re),
+      P.and_i(inside(ps, f), True{}, P.and_r(F.is_smelter(f), inside(ps, f), rf),
+      {==}))))))),
+    floors_y([a, b, d, e, f], ps, P.and_i(inside(ps, a), Bool.and(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})))), P.and_r(F.is_smelter(a), inside(ps, a), ra),
+      P.and_i(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{}))), P.and_r(F.is_smelter(b), inside(ps, b), rb),
+      P.and_i(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})), P.and_r(F.is_smelter(d), inside(ps, d), rd),
+      P.and_i(inside(ps, e), Bool.and(inside(ps, f), True{}), P.and_r(F.is_smelter(e), inside(ps, e), re),
+      P.and_i(inside(ps, f), True{}, P.and_r(F.is_smelter(f), inside(ps, f), rf),
+      {==})))))),
+    p5_roof(ps, P.Y{}, a, b, d, e, f, P.and_l(F.is_smelter(a), inside(ps, a), ra), P.and_l(F.is_smelter(b), inside(ps, b), rb), P.and_l(F.is_smelter(d), inside(ps, d), rd), P.and_l(F.is_smelter(e), inside(ps, e), re), P.and_l(F.is_smelter(f), inside(ps, f), rf), roofs_y([a, b, d, e, f], ps, P.and_i(inside(ps, a), Bool.and(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})))), P.and_r(F.is_smelter(a), inside(ps, a), ra),
+      P.and_i(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{}))), P.and_r(F.is_smelter(b), inside(ps, b), rb),
+      P.and_i(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), True{})), P.and_r(F.is_smelter(d), inside(ps, d), rd),
+      P.and_i(inside(ps, e), Bool.and(inside(ps, f), True{}), P.and_r(F.is_smelter(e), inside(ps, e), re),
+      P.and_i(inside(ps, f), True{}, P.and_r(F.is_smelter(f), inside(ps, f), rf),
+      {==}))))))),
+    p5_sep(a, b, d, e, f, P.and_l(F.is_smelter(a), inside(ps, a), ra), P.and_l(F.is_smelter(b), inside(ps, b), rb), P.and_l(F.is_smelter(d), inside(ps, d), rd), P.and_l(F.is_smelter(e), inside(ps, e), re), P.and_l(F.is_smelter(f), inside(ps, f), rf), distinct),
+    rng)
+
+# 5 smelters that stand in a print do not fit into a box of 27 tiles.
+def p5_no_27(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile,
+    distinct: P.Yes(P.separate([a, b, d, e, f])),
+    +placed: P.Yes(F.enough([a, b, d, e, f], F.Here{}, ps, 1n, ps)), +rng: P.Yes(Bool.and(Nat.is_le(27n, F.area(ps)), Nat.is_le(F.area(ps), 27n)))) -> Empty:
+  p5_in_27(ps, a, b, d, e, f, run_inside(ps, a, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed)), run_inside(ps, b, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}))), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed))), run_inside(ps, d, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}))), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed)))), run_inside(ps, e, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}))), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed))))), run_inside(ps, f, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}, P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}))), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed)))))), distinct, rng)
+
+# The area of a print with five running smelters is not 27.
+def five_not_twenty_seven(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile,
+    +distinct: P.Yes(P.separate([a, b, d, e, f])),
+    +placed: P.Yes(F.enough([a, b, d, e, f], F.Here{}, ps, 1n, ps))) ->
+    P.Yes(Bool.not(Nat.is_eq(F.area(ps), 27n))):
+  P.not_i(Nat.is_eq(F.area(ps), 27n),
+    q => p5_no_27(ps, a, b, d, e, f, distinct, placed, range_eq(F.area(ps), 27n, q)))
+
+# f5_24: the first four loop levels as a table. Each line with {==} is one run of the
+# remaining loops in the kernel, for one box and one corner of the first smelter.
+def f5_24_l_2_12_0_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 2n : Nat}, eh: {h == 12n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 2n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 12n, eh) : P.Yes(f5_body_4(24n, 24n, 2n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, 0n, _))
+  {==}
+
+def f5_24_l_2_12_0_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 2n : Nat}, eh: {h == 12n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 2n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 12n, eh) : P.Yes(f5_body_4(24n, 24n, 2n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, 0n, _))
+  {==}
+
+def f5_24_l_2_12_0_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 2n : Nat}, eh: {h == 12n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 2n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 12n, eh) : P.Yes(f5_body_4(24n, 24n, 2n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, 0n, _))
+  {==}
+
+def f5_24_l_2_12_0_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 2n : Nat}, eh: {h == 12n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 2n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 12n, eh) : P.Yes(f5_body_4(24n, 24n, 2n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, 0n, _))
+  {==}
+
+def f5_24_l_2_12_0_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 2n : Nat}, eh: {h == 12n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 4n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 2n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 12n, eh) : P.Yes(f5_body_4(24n, 24n, 2n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, _, ay))
+  %Equal.sym(Nat, ay, 4n, ey) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, 0n, _))
+  {==}
+
+def f5_24_l_2_12_0_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 2n : Nat}, eh: {h == 12n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 5n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 2n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 12n, eh) : P.Yes(f5_body_4(24n, 24n, 2n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, _, ay))
+  %Equal.sym(Nat, ay, 5n, ey) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, 0n, _))
+  {==}
+
+def f5_24_l_2_12_0_6(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 2n : Nat}, eh: {h == 12n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 6n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 2n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 12n, eh) : P.Yes(f5_body_4(24n, 24n, 2n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, _, ay))
+  %Equal.sym(Nat, ay, 6n, ey) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, 0n, _))
+  {==}
+
+def f5_24_l_2_12_0_7(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 2n : Nat}, eh: {h == 12n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 7n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 2n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 12n, eh) : P.Yes(f5_body_4(24n, 24n, 2n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, _, ay))
+  %Equal.sym(Nat, ay, 7n, ey) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, 0n, _))
+  {==}
+
+def f5_24_l_2_12_0_8(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 2n : Nat}, eh: {h == 12n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 8n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 2n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 12n, eh) : P.Yes(f5_body_4(24n, 24n, 2n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, _, ay))
+  %Equal.sym(Nat, ay, 8n, ey) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, 0n, _))
+  {==}
+
+def f5_24_l_2_12_0_9(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 2n : Nat}, eh: {h == 12n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 9n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 2n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 12n, eh) : P.Yes(f5_body_4(24n, 24n, 2n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, _, ay))
+  %Equal.sym(Nat, ay, 9n, ey) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, 0n, _))
+  {==}
+
+def f5_24_l_2_12_0_10(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 2n : Nat}, eh: {h == 12n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 10n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 2n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 12n, eh) : P.Yes(f5_body_4(24n, 24n, 2n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, _, ay))
+  %Equal.sym(Nat, ay, 10n, ey) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, 0n, _))
+  {==}
+
+def f5_24_l_2_12_0_11(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 2n : Nat}, eh: {h == 12n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 11n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 2n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 12n, eh) : P.Yes(f5_body_4(24n, 24n, 2n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, _, ay))
+  %Equal.sym(Nat, ay, 11n, ey) : P.Yes(f5_body_4(24n, 24n, 2n, 12n, 0n, _))
+  {==}
+
+def f5_24_l_3_8_0_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 0n, _))
+  {==}
+
+def f5_24_l_3_8_0_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 0n, _))
+  {==}
+
+def f5_24_l_3_8_0_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 0n, _))
+  {==}
+
+def f5_24_l_3_8_0_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 0n, _))
+  {==}
+
+def f5_24_l_3_8_0_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 4n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 4n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 0n, _))
+  {==}
+
+def f5_24_l_3_8_0_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 5n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 5n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 0n, _))
+  {==}
+
+def f5_24_l_3_8_0_6(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 6n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 6n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 0n, _))
+  {==}
+
+def f5_24_l_3_8_0_7(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 7n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 7n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 0n, _))
+  {==}
+
+def f5_24_l_3_8_1_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 1n, _))
+  {==}
+
+def f5_24_l_3_8_1_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 1n, _))
+  {==}
+
+def f5_24_l_3_8_1_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 1n, _))
+  {==}
+
+def f5_24_l_3_8_1_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 1n, _))
+  {==}
+
+def f5_24_l_3_8_1_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 4n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 4n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 1n, _))
+  {==}
+
+def f5_24_l_3_8_1_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 5n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 5n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 1n, _))
+  {==}
+
+def f5_24_l_3_8_1_6(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 6n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 6n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 1n, _))
+  {==}
+
+def f5_24_l_3_8_1_7(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 3n : Nat}, eh: {h == 8n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 7n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 3n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 8n, eh) : P.Yes(f5_body_4(24n, 24n, 3n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, _, ay))
+  %Equal.sym(Nat, ay, 7n, ey) : P.Yes(f5_body_4(24n, 24n, 3n, 8n, 1n, _))
+  {==}
+
+def f5_24_l_4_6_0_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 0n, _))
+  {==}
+
+def f5_24_l_4_6_0_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 0n, _))
+  {==}
+
+def f5_24_l_4_6_0_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 0n, _))
+  {==}
+
+def f5_24_l_4_6_0_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 0n, _))
+  {==}
+
+def f5_24_l_4_6_0_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 4n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 4n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 0n, _))
+  {==}
+
+def f5_24_l_4_6_0_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 5n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 5n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 0n, _))
+  {==}
+
+def f5_24_l_4_6_1_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 1n, _))
+  {==}
+
+def f5_24_l_4_6_1_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 1n, _))
+  {==}
+
+def f5_24_l_4_6_1_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 1n, _))
+  {==}
+
+def f5_24_l_4_6_1_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 1n, _))
+  {==}
+
+def f5_24_l_4_6_1_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 4n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 4n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 1n, _))
+  {==}
+
+def f5_24_l_4_6_1_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 5n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 5n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 1n, _))
+  {==}
+
+def f5_24_l_4_6_2_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 2n, _))
+  {==}
+
+def f5_24_l_4_6_2_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 2n, _))
+  {==}
+
+def f5_24_l_4_6_2_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 2n, _))
+  {==}
+
+def f5_24_l_4_6_2_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 2n, _))
+  {==}
+
+def f5_24_l_4_6_2_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 4n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 4n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 2n, _))
+  {==}
+
+def f5_24_l_4_6_2_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 4n : Nat}, eh: {h == 6n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 5n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 4n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 6n, eh) : P.Yes(f5_body_4(24n, 24n, 4n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, _, ay))
+  %Equal.sym(Nat, ay, 5n, ey) : P.Yes(f5_body_4(24n, 24n, 4n, 6n, 2n, _))
+  {==}
+
+def f5_24_l_6_4_0_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 0n, _))
+  {==}
+
+def f5_24_l_6_4_0_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 0n, _))
+  {==}
+
+def f5_24_l_6_4_0_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 0n, _))
+  {==}
+
+def f5_24_l_6_4_0_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 0n, _))
+  {==}
+
+def f5_24_l_6_4_1_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 1n, _))
+  {==}
+
+def f5_24_l_6_4_1_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 1n, _))
+  {==}
+
+def f5_24_l_6_4_1_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 1n, _))
+  {==}
+
+def f5_24_l_6_4_1_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 1n, _))
+  {==}
+
+def f5_24_l_6_4_2_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 2n, _))
+  {==}
+
+def f5_24_l_6_4_2_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 2n, _))
+  {==}
+
+def f5_24_l_6_4_2_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 2n, _))
+  {==}
+
+def f5_24_l_6_4_2_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 2n, _))
+  {==}
+
+def f5_24_l_6_4_3_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 3n, _))
+  {==}
+
+def f5_24_l_6_4_3_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 3n, _))
+  {==}
+
+def f5_24_l_6_4_3_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 3n, _))
+  {==}
+
+def f5_24_l_6_4_3_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 3n, _))
+  {==}
+
+def f5_24_l_6_4_4_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 4n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 4n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 4n, _))
+  {==}
+
+def f5_24_l_6_4_4_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 4n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 4n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 4n, _))
+  {==}
+
+def f5_24_l_6_4_4_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 4n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 4n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 4n, _))
+  {==}
+
+def f5_24_l_6_4_4_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 6n : Nat}, eh: {h == 4n : Nat},
+    ea: {ax == 4n : Nat}, ey: {ay == 3n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 6n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 4n, eh) : P.Yes(f5_body_4(24n, 24n, 6n, _, ax, ay))
+  %Equal.sym(Nat, ax, 4n, ea) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, _, ay))
+  %Equal.sym(Nat, ay, 3n, ey) : P.Yes(f5_body_4(24n, 24n, 6n, 4n, 4n, _))
+  {==}
+
+def f5_24_l_8_3_0_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 0n, _))
+  {==}
+
+def f5_24_l_8_3_0_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 0n, _))
+  {==}
+
+def f5_24_l_8_3_0_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 0n, _))
+  {==}
+
+def f5_24_l_8_3_1_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 1n, _))
+  {==}
+
+def f5_24_l_8_3_1_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 1n, _))
+  {==}
+
+def f5_24_l_8_3_1_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 1n, _))
+  {==}
+
+def f5_24_l_8_3_2_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 2n, _))
+  {==}
+
+def f5_24_l_8_3_2_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 2n, _))
+  {==}
+
+def f5_24_l_8_3_2_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 2n, _))
+  {==}
+
+def f5_24_l_8_3_3_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 3n, _))
+  {==}
+
+def f5_24_l_8_3_3_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 3n, _))
+  {==}
+
+def f5_24_l_8_3_3_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 3n, _))
+  {==}
+
+def f5_24_l_8_3_4_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 4n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 4n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 4n, _))
+  {==}
+
+def f5_24_l_8_3_4_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 4n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 4n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 4n, _))
+  {==}
+
+def f5_24_l_8_3_4_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 4n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 4n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 4n, _))
+  {==}
+
+def f5_24_l_8_3_5_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 5n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 5n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 5n, _))
+  {==}
+
+def f5_24_l_8_3_5_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 5n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 5n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 5n, _))
+  {==}
+
+def f5_24_l_8_3_5_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 5n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 5n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 5n, _))
+  {==}
+
+def f5_24_l_8_3_6_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 6n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 6n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 6n, _))
+  {==}
+
+def f5_24_l_8_3_6_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 6n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 6n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 6n, _))
+  {==}
+
+def f5_24_l_8_3_6_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 8n : Nat}, eh: {h == 3n : Nat},
+    ea: {ax == 6n : Nat}, ey: {ay == 2n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 8n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 3n, eh) : P.Yes(f5_body_4(24n, 24n, 8n, _, ax, ay))
+  %Equal.sym(Nat, ax, 6n, ea) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, _, ay))
+  %Equal.sym(Nat, ay, 2n, ey) : P.Yes(f5_body_4(24n, 24n, 8n, 3n, 6n, _))
+  {==}
+
+def f5_24_l_12_2_0_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 0n, _))
+  {==}
+
+def f5_24_l_12_2_0_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 0n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 0n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 0n, _))
+  {==}
+
+def f5_24_l_12_2_1_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 1n, _))
+  {==}
+
+def f5_24_l_12_2_1_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 1n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 1n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 1n, _))
+  {==}
+
+def f5_24_l_12_2_2_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 2n, _))
+  {==}
+
+def f5_24_l_12_2_2_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 2n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 2n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 2n, _))
+  {==}
+
+def f5_24_l_12_2_3_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 3n, _))
+  {==}
+
+def f5_24_l_12_2_3_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 3n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 3n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 3n, _))
+  {==}
+
+def f5_24_l_12_2_4_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 4n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 4n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 4n, _))
+  {==}
+
+def f5_24_l_12_2_4_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 4n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 4n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 4n, _))
+  {==}
+
+def f5_24_l_12_2_5_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 5n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 5n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 5n, _))
+  {==}
+
+def f5_24_l_12_2_5_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 5n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 5n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 5n, _))
+  {==}
+
+def f5_24_l_12_2_6_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 6n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 6n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 6n, _))
+  {==}
+
+def f5_24_l_12_2_6_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 6n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 6n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 6n, _))
+  {==}
+
+def f5_24_l_12_2_7_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 7n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 7n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 7n, _))
+  {==}
+
+def f5_24_l_12_2_7_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 7n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 7n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 7n, _))
+  {==}
+
+def f5_24_l_12_2_8_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 8n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 8n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 8n, _))
+  {==}
+
+def f5_24_l_12_2_8_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 8n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 8n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 8n, _))
+  {==}
+
+def f5_24_l_12_2_9_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 9n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 9n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 9n, _))
+  {==}
+
+def f5_24_l_12_2_9_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 9n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 9n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 9n, _))
+  {==}
+
+def f5_24_l_12_2_10_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 10n : Nat}, ey: {ay == 0n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 10n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 0n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 10n, _))
+  {==}
+
+def f5_24_l_12_2_10_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, ew: {w == 12n : Nat}, eh: {h == 2n : Nat},
+    ea: {ax == 10n : Nat}, ey: {ay == 1n : Nat}) -> P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  %Equal.sym(Nat, w, 12n, ew) : P.Yes(f5_body_4(24n, 24n, _, h, ax, ay))
+  %Equal.sym(Nat, h, 2n, eh) : P.Yes(f5_body_4(24n, 24n, 12n, _, ax, ay))
+  %Equal.sym(Nat, ax, 10n, ea) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, _, ay))
+  %Equal.sym(Nat, ay, 1n, ey) : P.Yes(f5_body_4(24n, 24n, 12n, 2n, 10n, _))
+  {==}
+
+def f5_24_x_2_12_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 2n : Nat}, +eh: {h == 12n : Nat}, +ea: {ax == 0n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 11n, pick(ay, 11n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_2_12_0_11(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 10n, pick(ay, 10n, lt),
+    e => f5_24_l_2_12_0_10(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 9n, pick(ay, 9n, lt),
+    e => f5_24_l_2_12_0_9(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 8n, pick(ay, 8n, lt),
+    e => f5_24_l_2_12_0_8(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 7n, pick(ay, 7n, lt),
+    e => f5_24_l_2_12_0_7(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 6n, pick(ay, 6n, lt),
+    e => f5_24_l_2_12_0_6(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 5n, pick(ay, 5n, lt),
+    e => f5_24_l_2_12_0_5(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 4n, pick(ay, 4n, lt),
+    e => f5_24_l_2_12_0_4(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 3n, pick(ay, 3n, lt),
+    e => f5_24_l_2_12_0_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => f5_24_l_2_12_0_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_2_12_0_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_2_12_0_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))))))))))))
+
+def f5_24_x_3_8_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 3n : Nat}, +eh: {h == 8n : Nat}, +ea: {ax == 0n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 7n, pick(ay, 7n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_3_8_0_7(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 6n, pick(ay, 6n, lt),
+    e => f5_24_l_3_8_0_6(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 5n, pick(ay, 5n, lt),
+    e => f5_24_l_3_8_0_5(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 4n, pick(ay, 4n, lt),
+    e => f5_24_l_3_8_0_4(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 3n, pick(ay, 3n, lt),
+    e => f5_24_l_3_8_0_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => f5_24_l_3_8_0_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_3_8_0_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_3_8_0_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))))))))
+
+def f5_24_x_3_8_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 3n : Nat}, +eh: {h == 8n : Nat}, +ea: {ax == 1n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 7n, pick(ay, 7n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_3_8_1_7(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 6n, pick(ay, 6n, lt),
+    e => f5_24_l_3_8_1_6(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 5n, pick(ay, 5n, lt),
+    e => f5_24_l_3_8_1_5(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 4n, pick(ay, 4n, lt),
+    e => f5_24_l_3_8_1_4(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 3n, pick(ay, 3n, lt),
+    e => f5_24_l_3_8_1_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => f5_24_l_3_8_1_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_3_8_1_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_3_8_1_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))))))))
+
+def f5_24_x_4_6_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 4n : Nat}, +eh: {h == 6n : Nat}, +ea: {ax == 0n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 5n, pick(ay, 5n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_4_6_0_5(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 4n, pick(ay, 4n, lt),
+    e => f5_24_l_4_6_0_4(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 3n, pick(ay, 3n, lt),
+    e => f5_24_l_4_6_0_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => f5_24_l_4_6_0_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_4_6_0_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_4_6_0_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))))))
+
+def f5_24_x_4_6_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 4n : Nat}, +eh: {h == 6n : Nat}, +ea: {ax == 1n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 5n, pick(ay, 5n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_4_6_1_5(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 4n, pick(ay, 4n, lt),
+    e => f5_24_l_4_6_1_4(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 3n, pick(ay, 3n, lt),
+    e => f5_24_l_4_6_1_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => f5_24_l_4_6_1_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_4_6_1_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_4_6_1_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))))))
+
+def f5_24_x_4_6_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 4n : Nat}, +eh: {h == 6n : Nat}, +ea: {ax == 2n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 5n, pick(ay, 5n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_4_6_2_5(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 4n, pick(ay, 4n, lt),
+    e => f5_24_l_4_6_2_4(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 3n, pick(ay, 3n, lt),
+    e => f5_24_l_4_6_2_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => f5_24_l_4_6_2_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_4_6_2_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_4_6_2_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))))))
+
+def f5_24_x_6_4_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 6n : Nat}, +eh: {h == 4n : Nat}, +ea: {ax == 0n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 3n, pick(ay, 3n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_6_4_0_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => f5_24_l_6_4_0_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_6_4_0_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_6_4_0_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))))
+
+def f5_24_x_6_4_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 6n : Nat}, +eh: {h == 4n : Nat}, +ea: {ax == 1n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 3n, pick(ay, 3n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_6_4_1_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => f5_24_l_6_4_1_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_6_4_1_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_6_4_1_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))))
+
+def f5_24_x_6_4_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 6n : Nat}, +eh: {h == 4n : Nat}, +ea: {ax == 2n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 3n, pick(ay, 3n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_6_4_2_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => f5_24_l_6_4_2_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_6_4_2_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_6_4_2_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))))
+
+def f5_24_x_6_4_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 6n : Nat}, +eh: {h == 4n : Nat}, +ea: {ax == 3n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 3n, pick(ay, 3n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_6_4_3_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => f5_24_l_6_4_3_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_6_4_3_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_6_4_3_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))))
+
+def f5_24_x_6_4_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 6n : Nat}, +eh: {h == 4n : Nat}, +ea: {ax == 4n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 3n, pick(ay, 3n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_6_4_4_3(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, lt),
+    e => f5_24_l_6_4_4_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_6_4_4_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_6_4_4_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))))
+
+def f5_24_x_8_3_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 8n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 0n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_8_3_0_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_8_3_0_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_8_3_0_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def f5_24_x_8_3_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 8n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 1n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_8_3_1_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_8_3_1_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_8_3_1_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def f5_24_x_8_3_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 8n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 2n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_8_3_2_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_8_3_2_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_8_3_2_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def f5_24_x_8_3_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 8n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 3n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_8_3_3_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_8_3_3_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_8_3_3_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def f5_24_x_8_3_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 8n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 4n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_8_3_4_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_8_3_4_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_8_3_4_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def f5_24_x_8_3_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 8n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 5n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_8_3_5_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_8_3_5_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_8_3_5_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def f5_24_x_8_3_6(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 8n : Nat}, +eh: {h == 3n : Nat}, +ea: {ax == 6n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 2n, pick(ay, 2n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_8_3_6_2(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, lt),
+    e => f5_24_l_8_3_6_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_8_3_6_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt)))))
+
+def f5_24_x_12_2_0(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 12n : Nat}, +eh: {h == 2n : Nat}, +ea: {ax == 0n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_12_2_0_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_12_2_0_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))
+
+def f5_24_x_12_2_1(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 12n : Nat}, +eh: {h == 2n : Nat}, +ea: {ax == 1n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_12_2_1_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_12_2_1_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))
+
+def f5_24_x_12_2_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 12n : Nat}, +eh: {h == 2n : Nat}, +ea: {ax == 2n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_12_2_2_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_12_2_2_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))
+
+def f5_24_x_12_2_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 12n : Nat}, +eh: {h == 2n : Nat}, +ea: {ax == 3n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_12_2_3_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_12_2_3_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))
+
+def f5_24_x_12_2_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 12n : Nat}, +eh: {h == 2n : Nat}, +ea: {ax == 4n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_12_2_4_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_12_2_4_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))
+
+def f5_24_x_12_2_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 12n : Nat}, +eh: {h == 2n : Nat}, +ea: {ax == 5n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_12_2_5_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_12_2_5_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))
+
+def f5_24_x_12_2_6(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 12n : Nat}, +eh: {h == 2n : Nat}, +ea: {ax == 6n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_12_2_6_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_12_2_6_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))
+
+def f5_24_x_12_2_7(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 12n : Nat}, +eh: {h == 2n : Nat}, +ea: {ax == 7n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_12_2_7_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_12_2_7_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))
+
+def f5_24_x_12_2_8(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 12n : Nat}, +eh: {h == 2n : Nat}, +ea: {ax == 8n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_12_2_8_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_12_2_8_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))
+
+def f5_24_x_12_2_9(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 12n : Nat}, +eh: {h == 2n : Nat}, +ea: {ax == 9n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_12_2_9_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_12_2_9_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))
+
+def f5_24_x_12_2_10(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 12n : Nat}, +eh: {h == 2n : Nat}, +ea: {ax == 10n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 1n, pick(ay, 1n, (%eh : P.Yes(Nat.is_lt(ay, _))
+      lt2(ay, h, rya))),
+    e => f5_24_l_12_2_10_1(w, h, ax, ay, ew, eh, ea, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ay, 0n, pick(ay, 0n, lt),
+    e => f5_24_l_12_2_10_0(w, h, ax, ay, ew, eh, ea, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ay, lt))))
+
+def f5_24_b_2_12(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 2n : Nat}, +eh: {h == 12n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 1n, pick(ax, 1n, (%ew : P.Yes(Nat.is_lt(ax, _))
+      lt2(ax, w, rxa))),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(Nat.add(_, 2n), 2n))
+       %ew : P.Yes(Nat.is_le(Nat.add(ax, 2n), _))
+       rxa))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 0n, pick(ax, 0n, lt),
+    e => f5_24_x_2_12_0(w, h, ax, ay, rya, ew, eh, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ax, lt))))
+
+def f5_24_b_3_8(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 3n : Nat}, +eh: {h == 8n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 2n, pick(ax, 2n, (%ew : P.Yes(Nat.is_lt(ax, _))
+      lt2(ax, w, rxa))),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(Nat.add(_, 2n), 3n))
+       %ew : P.Yes(Nat.is_le(Nat.add(ax, 2n), _))
+       rxa))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 1n, pick(ax, 1n, lt),
+    e => f5_24_x_3_8_1(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 0n, pick(ax, 0n, lt),
+    e => f5_24_x_3_8_0(w, h, ax, ay, rya, ew, eh, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ax, lt)))))
+
+def f5_24_b_4_6(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 4n : Nat}, +eh: {h == 6n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 3n, pick(ax, 3n, (%ew : P.Yes(Nat.is_lt(ax, _))
+      lt2(ax, w, rxa))),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(Nat.add(_, 2n), 4n))
+       %ew : P.Yes(Nat.is_le(Nat.add(ax, 2n), _))
+       rxa))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 2n, pick(ax, 2n, lt),
+    e => f5_24_x_4_6_2(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 1n, pick(ax, 1n, lt),
+    e => f5_24_x_4_6_1(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 0n, pick(ax, 0n, lt),
+    e => f5_24_x_4_6_0(w, h, ax, ay, rya, ew, eh, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ax, lt))))))
+
+def f5_24_b_6_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 6n : Nat}, +eh: {h == 4n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 5n, pick(ax, 5n, (%ew : P.Yes(Nat.is_lt(ax, _))
+      lt2(ax, w, rxa))),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(Nat.add(_, 2n), 6n))
+       %ew : P.Yes(Nat.is_le(Nat.add(ax, 2n), _))
+       rxa))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 4n, pick(ax, 4n, lt),
+    e => f5_24_x_6_4_4(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 3n, pick(ax, 3n, lt),
+    e => f5_24_x_6_4_3(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 2n, pick(ax, 2n, lt),
+    e => f5_24_x_6_4_2(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 1n, pick(ax, 1n, lt),
+    e => f5_24_x_6_4_1(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 0n, pick(ax, 0n, lt),
+    e => f5_24_x_6_4_0(w, h, ax, ay, rya, ew, eh, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ax, lt))))))))
+
+def f5_24_b_8_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 8n : Nat}, +eh: {h == 3n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 7n, pick(ax, 7n, (%ew : P.Yes(Nat.is_lt(ax, _))
+      lt2(ax, w, rxa))),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(Nat.add(_, 2n), 8n))
+       %ew : P.Yes(Nat.is_le(Nat.add(ax, 2n), _))
+       rxa))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 6n, pick(ax, 6n, lt),
+    e => f5_24_x_8_3_6(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 5n, pick(ax, 5n, lt),
+    e => f5_24_x_8_3_5(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 4n, pick(ax, 4n, lt),
+    e => f5_24_x_8_3_4(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 3n, pick(ax, 3n, lt),
+    e => f5_24_x_8_3_3(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 2n, pick(ax, 2n, lt),
+    e => f5_24_x_8_3_2(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 1n, pick(ax, 1n, lt),
+    e => f5_24_x_8_3_1(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 0n, pick(ax, 0n, lt),
+    e => f5_24_x_8_3_0(w, h, ax, ay, rya, ew, eh, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ax, lt))))))))))
+
+def f5_24_b_12_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)),
+    +ew: {w == 12n : Nat}, +eh: {h == 2n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 11n, pick(ax, 11n, (%ew : P.Yes(Nat.is_lt(ax, _))
+      lt2(ax, w, rxa))),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(Nat.add(_, 2n), 12n))
+       %ew : P.Yes(Nat.is_le(Nat.add(ax, 2n), _))
+       rxa))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 10n, pick(ax, 10n, lt),
+    e => f5_24_x_12_2_10(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 9n, pick(ax, 9n, lt),
+    e => f5_24_x_12_2_9(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 8n, pick(ax, 8n, lt),
+    e => f5_24_x_12_2_8(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 7n, pick(ax, 7n, lt),
+    e => f5_24_x_12_2_7(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 6n, pick(ax, 6n, lt),
+    e => f5_24_x_12_2_6(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 5n, pick(ax, 5n, lt),
+    e => f5_24_x_12_2_5(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 4n, pick(ax, 4n, lt),
+    e => f5_24_x_12_2_4(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 3n, pick(ax, 3n, lt),
+    e => f5_24_x_12_2_3(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 2n, pick(ax, 2n, lt),
+    e => f5_24_x_12_2_2(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 1n, pick(ax, 1n, lt),
+    e => f5_24_x_12_2_1(w, h, ax, ay, rya, ew, eh, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), ax, 0n, pick(ax, 0n, lt),
+    e => f5_24_x_12_2_0(w, h, ax, ay, rya, ew, eh, e),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(ax, lt))))))))))))))
+
+def f5_24_w_2(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 2n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 12n, pick(h, 12n, div_bound(2n, h, 24n, 12n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => f5_24_b_2_12(w, h, ax, ay, rxa, rya, ew, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 11n, pick(h, 11n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 10n, pick(h, 10n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 9n, pick(h, 9n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 8n, pick(h, 8n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 7n, pick(h, 7n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 6n, pick(h, 6n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 5n, pick(h, 5n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 4n, pick(h, 4n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(2n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))))))))))))
+
+def f5_24_w_3(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 3n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 8n, pick(h, 8n, div_bound(3n, h, 24n, 8n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => f5_24_b_3_8(w, h, ax, ay, rxa, rya, ew, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 7n, pick(h, 7n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 6n, pick(h, 6n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 5n, pick(h, 5n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 4n, pick(h, 4n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(3n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))))))))
+
+def f5_24_w_4(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 4n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 6n, pick(h, 6n, div_bound(4n, h, 24n, 6n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => f5_24_b_4_6(w, h, ax, ay, rxa, rya, ew, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 5n, pick(h, 5n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 4n, pick(h, 4n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(4n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))))))
+
+def f5_24_w_5(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 5n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 4n, pick(h, 4n, div_bound(5n, h, 24n, 4n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(5n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))))
+
+def f5_24_w_6(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 6n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 4n, pick(h, 4n, div_bound(6n, h, 24n, 4n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => f5_24_b_6_4(w, h, ax, ay, rxa, rya, ew, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 3n, pick(h, 3n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(6n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))))
+
+def f5_24_w_7(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 7n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 3n, pick(h, 3n, div_bound(7n, h, 24n, 3n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(7n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(7n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(7n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(7n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))))
+
+def f5_24_w_8(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 8n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 3n, pick(h, 3n, div_bound(8n, h, 24n, 3n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => f5_24_b_8_3(w, h, ax, ay, rxa, rya, ew, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 2n, pick(h, 2n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(8n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(8n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(8n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))))
+
+def f5_24_w_9(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 9n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 2n, pick(h, 2n, div_bound(9n, h, 24n, 2n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(9n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(9n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(9n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))
+
+def f5_24_w_10(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 10n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 2n, pick(h, 2n, div_bound(10n, h, 24n, 2n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(10n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(10n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(10n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))
+
+def f5_24_w_11(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 11n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 2n, pick(h, 2n, div_bound(11n, h, 24n, 2n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(11n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(11n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(11n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))
+
+def f5_24_w_12(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 12n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 2n, pick(h, 2n, div_bound(12n, h, 24n, 2n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => f5_24_b_12_2(w, h, ax, ay, rxa, rya, ew, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(12n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(12n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt)))))
+
+def f5_24_w_13(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 13n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(13n, h, 24n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(13n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(13n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def f5_24_w_14(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 14n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(14n, h, 24n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(14n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(14n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def f5_24_w_15(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 15n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(15n, h, 24n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(15n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(15n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def f5_24_w_16(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 16n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(16n, h, 24n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(16n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(16n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def f5_24_w_17(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 17n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(17n, h, 24n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(17n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(17n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def f5_24_w_18(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 18n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(18n, h, 24n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(18n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(18n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def f5_24_w_19(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 19n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(19n, h, 24n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(19n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(19n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def f5_24_w_20(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 20n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(20n, h, 24n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(20n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(20n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def f5_24_w_21(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 21n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(21n, h, 24n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(21n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(21n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def f5_24_w_22(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 22n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(22n, h, 24n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(22n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(22n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def f5_24_w_23(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 23n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(23n, h, 24n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(23n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(23n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def f5_24_w_24(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h)), +ew: {w == 24n : Nat}) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 1n, pick(h, 1n, div_bound(24n, h, 24n, 1n,
+      (%ew : P.Yes(Nat.is_le(Nat.mul(_, h), 24n))
+       P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)), {==})),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(2n, _))
+       two_le(ay, h, rya)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), h, 0n, pick(h, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(24n, Nat.mul(24n, _)))
+       %ew : P.Yes(Nat.is_le(24n, Nat.mul(_, h)))
+       P.and_l(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(h, lt))))
+
+def f5_24_tab(+w: Nat, +h: Nat, +ax: Nat, +ay: Nat, +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n))),
+    +rxa: P.Yes(Nat.is_le(Nat.add(ax, 2n), w)), +rya: P.Yes(Nat.is_le(Nat.add(ay, 2n), h))) ->
+    P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)):
+  branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 24n, pick(w, 24n, lt_succ(w, 24n, A.le_trans(w, Nat.mul(w, h), 24n, A.le_mul_r(w, h, pos2(ay, h, rya)),
+      P.and_r(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n), mul)))),
+    e => f5_24_w_24(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 23n, pick(w, 23n, lt),
+    e => f5_24_w_23(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 22n, pick(w, 22n, lt),
+    e => f5_24_w_22(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 21n, pick(w, 21n, lt),
+    e => f5_24_w_21(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 20n, pick(w, 20n, lt),
+    e => f5_24_w_20(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 19n, pick(w, 19n, lt),
+    e => f5_24_w_19(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 18n, pick(w, 18n, lt),
+    e => f5_24_w_18(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 17n, pick(w, 17n, lt),
+    e => f5_24_w_17(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 16n, pick(w, 16n, lt),
+    e => f5_24_w_16(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 15n, pick(w, 15n, lt),
+    e => f5_24_w_15(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 14n, pick(w, 14n, lt),
+    e => f5_24_w_14(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 13n, pick(w, 13n, lt),
+    e => f5_24_w_13(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 12n, pick(w, 12n, lt),
+    e => f5_24_w_12(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 11n, pick(w, 11n, lt),
+    e => f5_24_w_11(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 10n, pick(w, 10n, lt),
+    e => f5_24_w_10(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 9n, pick(w, 9n, lt),
+    e => f5_24_w_9(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 8n, pick(w, 8n, lt),
+    e => f5_24_w_8(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 7n, pick(w, 7n, lt),
+    e => f5_24_w_7(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 6n, pick(w, 6n, lt),
+    e => f5_24_w_6(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 5n, pick(w, 5n, lt),
+    e => f5_24_w_5(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 4n, pick(w, 4n, lt),
+    e => f5_24_w_4(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 3n, pick(w, 3n, lt),
+    e => f5_24_w_3(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 2n, pick(w, 2n, lt),
+    e => f5_24_w_2(w, h, ax, ay, mul, rxa, rya, e),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 1n, pick(w, 1n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(2n, _))
+       two_le(ax, w, rxa)))),
+    lt => branch(f5_body_4(24n, 24n, w, h, ax, ay), w, 0n, pick(w, 0n, lt),
+    e => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.false_true((%e : P.Yes(Nat.is_le(2n, _))
+       two_le(ax, w, rxa)))),
+    lt => Empty.absurd(P.Yes(f5_body_4(24n, 24n, w, h, ax, ay)), A.not_lt_zero(w, lt)))))))))))))))))))))))))))
+
+# f5_24: no placement in a box at the origin passes every test of the loops.
+def f5_24_finite(+w: Nat,
+    +h: Nat,
+    +ax: Nat, +ay: Nat, +bx: Nat, +by: Nat, +dx: Nat, +dy: Nat, +ex: Nat, +ey: Nat, +fx: Nat, +fy: Nat, +cx: Nat, +cy: Nat, +sx: Nat, +sy: Nat, +ox: Nat, +oy: Nat,
+    +rx: P.Yes(f5_rt_1(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n)),
+    +ry: P.Yes(f5_rt_1(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n)),
+    +sep: P.Yes(f5_st_0(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n)),
+    +egc: P.Yes(edge4(0n, w, 0n, h, cx, cy)),
+    +egs: P.Yes(edge4(0n, w, 0n, h, sx, sy)),
+    +ego: P.Yes(edge4(0n, w, 0n, h, ox, oy)),
+    +fda: P.Yes(feds(ax, ay, cx, cy, sx, sy, ox, oy)),
+    +fdb: P.Yes(feds(bx, by, cx, cy, sx, sy, ox, oy)),
+    +fdd: P.Yes(feds(dx, dy, cx, cy, sx, sy, ox, oy)),
+    +fde: P.Yes(feds(ex, ey, cx, cy, sx, sy, ox, oy)),
+    +fdf: P.Yes(feds(fx, fy, cx, cy, sx, sy, ox, oy)),
+    +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n)))) -> Empty:
+  A.false_true(mp(feds(fx, fy, cx, cy, sx, sy, ox, oy), False{}, mp(nov(ex, ey, 2n, fx, fy, 2n), imp(feds(fx, fy, cx, cy, sx, sy, ox, oy), False{}), mp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), imp(feds(fx, fy, cx, cy, sx, sy, ox, oy), False{})), mp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), imp(feds(fx, fy, cx, cy, sx, sy, ox, oy), False{}))), mp(nov(fx, fy, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), imp(feds(fx, fy, cx, cy, sx, sy, ox, oy), False{})))), mp(nov(fx, fy, 2n, sx, sy, 1n), imp(nov(fx, fy, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), imp(feds(fx, fy, cx, cy, sx, sy, ox, oy), False{}))))), mp(nov(fx, fy, 2n, cx, cy, 1n), imp(nov(fx, fy, 2n, sx, sy, 1n), imp(nov(fx, fy, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), imp(feds(fx, fy, cx, cy, sx, sy, ox, oy), False{})))))), mp(nov(ax, ay, 2n, fx, fy, 2n), imp(nov(fx, fy, 2n, cx, cy, 1n), imp(nov(fx, fy, 2n, sx, sy, 1n), imp(nov(fx, fy, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), imp(feds(fx, fy, cx, cy, sx, sy, ox, oy), False{}))))))), mp(Nat.is_le(Nat.add(fy, 2n), h), imp(nov(ax, ay, 2n, fx, fy, 2n), imp(nov(fx, fy, 2n, cx, cy, 1n), imp(nov(fx, fy, 2n, sx, sy, 1n), imp(nov(fx, fy, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, fx, fy, 2n), imp(nov(dx, dy, 2n, fx, fy, 2n), imp(nov(ex, ey, 2n, fx, fy, 2n), imp(feds(fx, fy, cx, cy, sx, sy, ox, oy), False{})))))))), f5_use_18(h, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, fy, mp(Nat.is_le(Nat.add(fx, 2n), w), f5_lp_18(h, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx), f5_use_17(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, fx, mp(feds(ex, ey, cx, cy, sx, sy, ox, oy), f5_lp_17(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey), mp(nov(dx, dy, 2n, ex, ey, 2n), imp(feds(ex, ey, cx, cy, sx, sy, ox, oy), f5_lp_17(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey)), mp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), imp(feds(ex, ey, cx, cy, sx, sy, ox, oy), f5_lp_17(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey))), mp(nov(ex, ey, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), imp(feds(ex, ey, cx, cy, sx, sy, ox, oy), f5_lp_17(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey)))), mp(nov(ex, ey, 2n, sx, sy, 1n), imp(nov(ex, ey, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), imp(feds(ex, ey, cx, cy, sx, sy, ox, oy), f5_lp_17(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey))))), mp(nov(ex, ey, 2n, cx, cy, 1n), imp(nov(ex, ey, 2n, sx, sy, 1n), imp(nov(ex, ey, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), imp(feds(ex, ey, cx, cy, sx, sy, ox, oy), f5_lp_17(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey)))))), mp(nov(ax, ay, 2n, ex, ey, 2n), imp(nov(ex, ey, 2n, cx, cy, 1n), imp(nov(ex, ey, 2n, sx, sy, 1n), imp(nov(ex, ey, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), imp(feds(ex, ey, cx, cy, sx, sy, ox, oy), f5_lp_17(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey))))))), mp(Nat.is_le(Nat.add(ey, 2n), h), imp(nov(ax, ay, 2n, ex, ey, 2n), imp(nov(ex, ey, 2n, cx, cy, 1n), imp(nov(ex, ey, 2n, sx, sy, 1n), imp(nov(ex, ey, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, ex, ey, 2n), imp(nov(dx, dy, 2n, ex, ey, 2n), imp(feds(ex, ey, cx, cy, sx, sy, ox, oy), f5_lp_17(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey)))))))), f5_use_16(h, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, ey, mp(Nat.is_le(Nat.add(ex, 2n), w), f5_lp_16(h, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex), f5_use_15(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, ex, mp(feds(dx, dy, cx, cy, sx, sy, ox, oy), f5_lp_15(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy), mp(nov(bx, by, 2n, dx, dy, 2n), imp(feds(dx, dy, cx, cy, sx, sy, ox, oy), f5_lp_15(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy)), mp(nov(dx, dy, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, dx, dy, 2n), imp(feds(dx, dy, cx, cy, sx, sy, ox, oy), f5_lp_15(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy))), mp(nov(dx, dy, 2n, sx, sy, 1n), imp(nov(dx, dy, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, dx, dy, 2n), imp(feds(dx, dy, cx, cy, sx, sy, ox, oy), f5_lp_15(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy)))), mp(nov(dx, dy, 2n, cx, cy, 1n), imp(nov(dx, dy, 2n, sx, sy, 1n), imp(nov(dx, dy, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, dx, dy, 2n), imp(feds(dx, dy, cx, cy, sx, sy, ox, oy), f5_lp_15(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy))))), mp(nov(ax, ay, 2n, dx, dy, 2n), imp(nov(dx, dy, 2n, cx, cy, 1n), imp(nov(dx, dy, 2n, sx, sy, 1n), imp(nov(dx, dy, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, dx, dy, 2n), imp(feds(dx, dy, cx, cy, sx, sy, ox, oy), f5_lp_15(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy)))))), mp(Nat.is_le(Nat.add(dy, 2n), h), imp(nov(ax, ay, 2n, dx, dy, 2n), imp(nov(dx, dy, 2n, cx, cy, 1n), imp(nov(dx, dy, 2n, sx, sy, 1n), imp(nov(dx, dy, 2n, ox, oy, 1n), imp(nov(bx, by, 2n, dx, dy, 2n), imp(feds(dx, dy, cx, cy, sx, sy, ox, oy), f5_lp_15(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy))))))), f5_use_14(h, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, dy, mp(Nat.is_le(Nat.add(dx, 2n), w), f5_lp_14(h, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx), f5_use_13(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, dx, mp(feds(bx, by, cx, cy, sx, sy, ox, oy), f5_lp_13(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by), mp(nov(bx, by, 2n, ox, oy, 1n), imp(feds(bx, by, cx, cy, sx, sy, ox, oy), f5_lp_13(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by)), mp(nov(bx, by, 2n, sx, sy, 1n), imp(nov(bx, by, 2n, ox, oy, 1n), imp(feds(bx, by, cx, cy, sx, sy, ox, oy), f5_lp_13(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by))), mp(nov(bx, by, 2n, cx, cy, 1n), imp(nov(bx, by, 2n, sx, sy, 1n), imp(nov(bx, by, 2n, ox, oy, 1n), imp(feds(bx, by, cx, cy, sx, sy, ox, oy), f5_lp_13(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by)))), mp(nov(ax, ay, 2n, bx, by, 2n), imp(nov(bx, by, 2n, cx, cy, 1n), imp(nov(bx, by, 2n, sx, sy, 1n), imp(nov(bx, by, 2n, ox, oy, 1n), imp(feds(bx, by, cx, cy, sx, sy, ox, oy), f5_lp_13(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by))))), mp(Nat.is_le(Nat.add(by, 2n), h), imp(nov(ax, ay, 2n, bx, by, 2n), imp(nov(bx, by, 2n, cx, cy, 1n), imp(nov(bx, by, 2n, sx, sy, 1n), imp(nov(bx, by, 2n, ox, oy, 1n), imp(feds(bx, by, cx, cy, sx, sy, ox, oy), f5_lp_13(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by)))))), f5_use_12(h, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, by, mp(Nat.is_le(Nat.add(bx, 2n), w), f5_lp_12(h, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx), f5_use_11(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, bx, mp(feds(ax, ay, cx, cy, sx, sy, ox, oy), f5_lp_11(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy), mp(nov(sx, sy, 1n, ox, oy, 1n), imp(feds(ax, ay, cx, cy, sx, sy, ox, oy), f5_lp_11(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy)), mp(nov(cx, cy, 1n, ox, oy, 1n), imp(nov(sx, sy, 1n, ox, oy, 1n), imp(feds(ax, ay, cx, cy, sx, sy, ox, oy), f5_lp_11(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy))), mp(nov(ax, ay, 2n, ox, oy, 1n), imp(nov(cx, cy, 1n, ox, oy, 1n), imp(nov(sx, sy, 1n, ox, oy, 1n), imp(feds(ax, ay, cx, cy, sx, sy, ox, oy), f5_lp_11(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy)))), mp(edge4(0n, w, 0n, h, ox, oy), imp(nov(ax, ay, 2n, ox, oy, 1n), imp(nov(cx, cy, 1n, ox, oy, 1n), imp(nov(sx, sy, 1n, ox, oy, 1n), imp(feds(ax, ay, cx, cy, sx, sy, ox, oy), f5_lp_11(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy))))), f5_use_10(h, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, oy, f5_use_9(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, ox, mp(nov(cx, cy, 1n, sx, sy, 1n), f5_lp_9(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy), mp(nov(ax, ay, 2n, sx, sy, 1n), imp(nov(cx, cy, 1n, sx, sy, 1n), f5_lp_9(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy)), mp(edge4(0n, w, 0n, h, sx, sy), imp(nov(ax, ay, 2n, sx, sy, 1n), imp(nov(cx, cy, 1n, sx, sy, 1n), f5_lp_9(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy))), f5_use_8(h, 24n, 24n, w, h, ax, ay, cx, cy, sx, sy, f5_use_7(w, 24n, 24n, w, h, ax, ay, cx, cy, sx, mp(nov(ax, ay, 2n, cx, cy, 1n), f5_lp_7(w, 24n, 24n, w, h, ax, ay, cx, cy), mp(edge4(0n, w, 0n, h, cx, cy), imp(nov(ax, ay, 2n, cx, cy, 1n), f5_lp_7(w, 24n, 24n, w, h, ax, ay, cx, cy)), f5_use_6(h, 24n, 24n, w, h, ax, ay, cx, cy, f5_use_5(w, 24n, 24n, w, h, ax, ay, cx, mp(Nat.is_le(Nat.add(ay, 2n), h), f5_lp_5(w, 24n, 24n, w, h, ax, ay), f5_24_tab(w, h, ax, ay, mul,
+    P.and_l(Nat.is_le(Nat.add(ax, 2n), w), f5_rt_2(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), rx),
+    P.and_l(Nat.is_le(Nat.add(ay, 2n), h), f5_rt_2(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), ry)),
+    P.and_l(Nat.is_le(Nat.add(ay, 2n), h), f5_rt_2(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), ry)),
+    lt1(cx, w, P.and_l(Nat.is_le(Nat.add(cx, 1n), w), f5_rt_7(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(fx, 2n), w), f5_rt_6(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ex, 2n), w), f5_rt_5(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), f5_rt_4(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), f5_rt_3(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), f5_rt_2(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), rx)))))))),
+    lt1(cy, h, P.and_l(Nat.is_le(Nat.add(cy, 1n), h), f5_rt_7(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(fy, 2n), h), f5_rt_6(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ey, 2n), h), f5_rt_5(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), f5_rt_4(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), f5_rt_3(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), f5_rt_2(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), ry)))))))),
+    egc),
+    P.and_l(nov(ax, ay, 2n, cx, cy, 1n), f5_apt_0_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, fx, fy, 2n), f5_apt_0_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, ex, ey, 2n), f5_apt_0_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, dx, dy, 2n), f5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, bx, by, 2n), f5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))))),
+    lt1(sx, w, P.and_l(Nat.is_le(Nat.add(sx, 1n), w), f5_rt_8(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(cx, 1n), w), f5_rt_7(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(fx, 2n), w), f5_rt_6(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ex, 2n), w), f5_rt_5(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), f5_rt_4(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), f5_rt_3(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), f5_rt_2(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), rx))))))))),
+    lt1(sy, h, P.and_l(Nat.is_le(Nat.add(sy, 1n), h), f5_rt_8(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(cy, 1n), h), f5_rt_7(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(fy, 2n), h), f5_rt_6(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ey, 2n), h), f5_rt_5(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), f5_rt_4(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), f5_rt_3(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), f5_rt_2(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), ry))))))))),
+    egs),
+    P.and_l(nov(ax, ay, 2n, sx, sy, 1n), f5_apt_0_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, cx, cy, 1n), f5_apt_0_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, fx, fy, 2n), f5_apt_0_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, ex, ey, 2n), f5_apt_0_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, dx, dy, 2n), f5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, bx, by, 2n), f5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep)))))))),
+    P.and_l(nov(cx, cy, 1n, sx, sy, 1n), f5_apt_5_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_5_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_4_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep)))))))),
+    lt1(ox, w, P.and_l(Nat.is_le(Nat.add(ox, 1n), w), True{}, P.and_r(Nat.is_le(Nat.add(sx, 1n), w), f5_rt_8(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(cx, 1n), w), f5_rt_7(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(fx, 2n), w), f5_rt_6(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ex, 2n), w), f5_rt_5(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), f5_rt_4(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), f5_rt_3(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), f5_rt_2(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), rx)))))))))),
+    lt1(oy, h, P.and_l(Nat.is_le(Nat.add(oy, 1n), h), True{}, P.and_r(Nat.is_le(Nat.add(sy, 1n), h), f5_rt_8(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(cy, 1n), h), f5_rt_7(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(fy, 2n), h), f5_rt_6(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ey, 2n), h), f5_rt_5(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), f5_rt_4(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), f5_rt_3(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), f5_rt_2(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), ry)))))))))),
+    ego),
+    P.and_l(nov(ax, ay, 2n, ox, oy, 1n), True{}, P.and_r(nov(ax, ay, 2n, sx, sy, 1n), f5_apt_0_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, cx, cy, 1n), f5_apt_0_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, fx, fy, 2n), f5_apt_0_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, ex, ey, 2n), f5_apt_0_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, dx, dy, 2n), f5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, bx, by, 2n), f5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))))))),
+    P.and_l(nov(cx, cy, 1n, ox, oy, 1n), True{}, P.and_r(nov(cx, cy, 1n, sx, sy, 1n), f5_apt_5_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_5_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_4_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))))))),
+    P.and_l(nov(sx, sy, 1n, ox, oy, 1n), True{}, P.and_l(f5_apt_6_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_5_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_4_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))))))),
+    fda),
+    lt2(bx, w, P.and_l(Nat.is_le(Nat.add(bx, 2n), w), f5_rt_3(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), f5_rt_2(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), rx)))),
+    P.and_l(Nat.is_le(Nat.add(bx, 2n), w), f5_rt_3(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), f5_rt_2(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), rx))),
+    lt2(by, h, P.and_l(Nat.is_le(Nat.add(by, 2n), h), f5_rt_3(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), f5_rt_2(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), ry)))),
+    P.and_l(Nat.is_le(Nat.add(by, 2n), h), f5_rt_3(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), f5_rt_2(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), ry))),
+    P.and_l(nov(ax, ay, 2n, bx, by, 2n), f5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))),
+    P.and_l(nov(bx, by, 2n, cx, cy, 1n), f5_apt_1_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, fx, fy, 2n), f5_apt_1_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, ex, ey, 2n), f5_apt_1_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, dx, dy, 2n), f5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))))),
+    P.and_l(nov(bx, by, 2n, sx, sy, 1n), f5_apt_1_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, cx, cy, 1n), f5_apt_1_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, fx, fy, 2n), f5_apt_1_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, ex, ey, 2n), f5_apt_1_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, dx, dy, 2n), f5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep)))))))),
+    P.and_l(nov(bx, by, 2n, ox, oy, 1n), True{}, P.and_r(nov(bx, by, 2n, sx, sy, 1n), f5_apt_1_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, cx, cy, 1n), f5_apt_1_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, fx, fy, 2n), f5_apt_1_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, ex, ey, 2n), f5_apt_1_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, dx, dy, 2n), f5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))))))),
+    fdb),
+    lt2(dx, w, P.and_l(Nat.is_le(Nat.add(dx, 2n), w), f5_rt_4(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), f5_rt_3(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), f5_rt_2(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), rx))))),
+    P.and_l(Nat.is_le(Nat.add(dx, 2n), w), f5_rt_4(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), f5_rt_3(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), f5_rt_2(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), rx)))),
+    lt2(dy, h, P.and_l(Nat.is_le(Nat.add(dy, 2n), h), f5_rt_4(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), f5_rt_3(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), f5_rt_2(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), ry))))),
+    P.and_l(Nat.is_le(Nat.add(dy, 2n), h), f5_rt_4(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), f5_rt_3(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), f5_rt_2(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), ry)))),
+    P.and_l(nov(ax, ay, 2n, dx, dy, 2n), f5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, bx, by, 2n), f5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep)))),
+    P.and_l(nov(dx, dy, 2n, cx, cy, 1n), f5_apt_2_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(dx, dy, 2n, fx, fy, 2n), f5_apt_2_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(dx, dy, 2n, ex, ey, 2n), f5_apt_2_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))))),
+    P.and_l(nov(dx, dy, 2n, sx, sy, 1n), f5_apt_2_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(dx, dy, 2n, cx, cy, 1n), f5_apt_2_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(dx, dy, 2n, fx, fy, 2n), f5_apt_2_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(dx, dy, 2n, ex, ey, 2n), f5_apt_2_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep)))))))),
+    P.and_l(nov(dx, dy, 2n, ox, oy, 1n), True{}, P.and_r(nov(dx, dy, 2n, sx, sy, 1n), f5_apt_2_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(dx, dy, 2n, cx, cy, 1n), f5_apt_2_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(dx, dy, 2n, fx, fy, 2n), f5_apt_2_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(dx, dy, 2n, ex, ey, 2n), f5_apt_2_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))))))),
+    P.and_l(nov(bx, by, 2n, dx, dy, 2n), f5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep)))),
+    fdd),
+    lt2(ex, w, P.and_l(Nat.is_le(Nat.add(ex, 2n), w), f5_rt_5(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), f5_rt_4(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), f5_rt_3(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), f5_rt_2(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), rx)))))),
+    P.and_l(Nat.is_le(Nat.add(ex, 2n), w), f5_rt_5(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), f5_rt_4(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), f5_rt_3(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), f5_rt_2(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), rx))))),
+    lt2(ey, h, P.and_l(Nat.is_le(Nat.add(ey, 2n), h), f5_rt_5(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), f5_rt_4(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), f5_rt_3(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), f5_rt_2(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), ry)))))),
+    P.and_l(Nat.is_le(Nat.add(ey, 2n), h), f5_rt_5(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), f5_rt_4(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), f5_rt_3(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), f5_rt_2(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), ry))))),
+    P.and_l(nov(ax, ay, 2n, ex, ey, 2n), f5_apt_0_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, dx, dy, 2n), f5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, bx, by, 2n), f5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))),
+    P.and_l(nov(ex, ey, 2n, cx, cy, 1n), f5_apt_3_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ex, ey, 2n, fx, fy, 2n), f5_apt_3_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))))),
+    P.and_l(nov(ex, ey, 2n, sx, sy, 1n), f5_apt_3_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ex, ey, 2n, cx, cy, 1n), f5_apt_3_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ex, ey, 2n, fx, fy, 2n), f5_apt_3_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep)))))))),
+    P.and_l(nov(ex, ey, 2n, ox, oy, 1n), True{}, P.and_r(nov(ex, ey, 2n, sx, sy, 1n), f5_apt_3_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ex, ey, 2n, cx, cy, 1n), f5_apt_3_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ex, ey, 2n, fx, fy, 2n), f5_apt_3_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))))))),
+    P.and_l(nov(bx, by, 2n, ex, ey, 2n), f5_apt_1_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, dx, dy, 2n), f5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))),
+    P.and_l(nov(dx, dy, 2n, ex, ey, 2n), f5_apt_2_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))),
+    fde),
+    lt2(fx, w, P.and_l(Nat.is_le(Nat.add(fx, 2n), w), f5_rt_6(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ex, 2n), w), f5_rt_5(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), f5_rt_4(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), f5_rt_3(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), f5_rt_2(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), rx))))))),
+    P.and_l(Nat.is_le(Nat.add(fx, 2n), w), f5_rt_6(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ex, 2n), w), f5_rt_5(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dx, 2n), w), f5_rt_4(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(bx, 2n), w), f5_rt_3(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ax, 2n), w), f5_rt_2(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), rx)))))),
+    lt2(fy, h, P.and_l(Nat.is_le(Nat.add(fy, 2n), h), f5_rt_6(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ey, 2n), h), f5_rt_5(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), f5_rt_4(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), f5_rt_3(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), f5_rt_2(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), ry))))))),
+    P.and_l(Nat.is_le(Nat.add(fy, 2n), h), f5_rt_6(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ey, 2n), h), f5_rt_5(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(dy, 2n), h), f5_rt_4(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(by, 2n), h), f5_rt_3(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(Nat.is_le(Nat.add(ay, 2n), h), f5_rt_2(h, ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), ry)))))),
+    P.and_l(nov(ax, ay, 2n, fx, fy, 2n), f5_apt_0_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, ex, ey, 2n), f5_apt_0_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, dx, dy, 2n), f5_apt_0_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(ax, ay, 2n, bx, by, 2n), f5_apt_0_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep)))))),
+    P.and_l(nov(fx, fy, 2n, cx, cy, 1n), f5_apt_4_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_4_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))))),
+    P.and_l(nov(fx, fy, 2n, sx, sy, 1n), f5_apt_4_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(fx, fy, 2n, cx, cy, 1n), f5_apt_4_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_4_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep)))))))),
+    P.and_l(nov(fx, fy, 2n, ox, oy, 1n), True{}, P.and_r(nov(fx, fy, 2n, sx, sy, 1n), f5_apt_4_7(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(fx, fy, 2n, cx, cy, 1n), f5_apt_4_6(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_4_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep))))))))),
+    P.and_l(nov(bx, by, 2n, fx, fy, 2n), f5_apt_1_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, ex, ey, 2n), f5_apt_1_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(bx, by, 2n, dx, dy, 2n), f5_apt_1_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep)))))),
+    P.and_l(nov(dx, dy, 2n, fx, fy, 2n), f5_apt_2_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(nov(dx, dy, 2n, ex, ey, 2n), f5_apt_2_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep)))))),
+    P.and_l(nov(ex, ey, 2n, fx, fy, 2n), f5_apt_3_5(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_l(f5_apt_3_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_4(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_2_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_3(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_1_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_2(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), P.and_r(f5_apt_0_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), f5_st_1(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n), sep)))))),
+    fdf))
+
+# f5_24: the same in a box anywhere, by moving the box down and then left.
+def f5_24_peel_y(+ly: Nat,
+    +ay: Nat, +by: Nat, +dy: Nat, +ey: Nat, +fy: Nat, +cy: Nat, +sy: Nat, +oy: Nat,
+    +w: Nat,
+    +h: Nat,
+    +ax: Nat, +bx: Nat, +dx: Nat, +ex: Nat, +fx: Nat, +cx: Nat, +sx: Nat, +ox: Nat,
+    +fly: P.Yes(f5_ft_1(ly, ay, by, dy, ey, fy, cy, sy, oy)),
+    +ry: P.Yes(f5_rt_1(Nat.add(ly, h), ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n)),
+    +rx: P.Yes(f5_rt_1(w, ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n)),
+    +sep: P.Yes(f5_st_0(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n)),
+    +egc: P.Yes(edge4(0n, w, ly, h, cx, cy)),
+    +egs: P.Yes(edge4(0n, w, ly, h, sx, sy)),
+    +ego: P.Yes(edge4(0n, w, ly, h, ox, oy)),
+    +fda: P.Yes(feds(ax, ay, cx, cy, sx, sy, ox, oy)),
+    +fdb: P.Yes(feds(bx, by, cx, cy, sx, sy, ox, oy)),
+    +fdd: P.Yes(feds(dx, dy, cx, cy, sx, sy, ox, oy)),
+    +fde: P.Yes(feds(ex, ey, cx, cy, sx, sy, ox, oy)),
+    +fdf: P.Yes(feds(fx, fy, cx, cy, sx, sy, ox, oy)),
+    +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n)))) -> Empty:
+  match ly ay by dy ey fy cy sy oy:
+    case 0n _ _ _ _ _ _ _ _:
+      f5_24_finite(w, h, ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, rx, ry, sep, egc, egs, ego, fda, fdb, fdd, fde, fdf, mul)
+    case 1n++l 0n _ _ _ _ _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_2(1n+l, 0n, by, dy, ey, fy, cy, sy, oy), fly))
+    case 1n++l 1n++ay1 0n _ _ _ _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_3(1n+l, 1n+ay1, 0n, dy, ey, fy, cy, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+ay1), f5_ft_2(1n+l, 1n+ay1, 0n, dy, ey, fy, cy, sy, oy), fly)))
+    case 1n++l 1n++ay1 1n++by1 0n _ _ _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_4(1n+l, 1n+ay1, 1n+by1, 0n, ey, fy, cy, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+by1), f5_ft_3(1n+l, 1n+ay1, 1n+by1, 0n, ey, fy, cy, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+ay1), f5_ft_2(1n+l, 1n+ay1, 1n+by1, 0n, ey, fy, cy, sy, oy), fly))))
+    case 1n++l 1n++ay1 1n++by1 1n++dy1 0n _ _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_5(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 0n, fy, cy, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+dy1), f5_ft_4(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 0n, fy, cy, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+by1), f5_ft_3(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 0n, fy, cy, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+ay1), f5_ft_2(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 0n, fy, cy, sy, oy), fly)))))
+    case 1n++l 1n++ay1 1n++by1 1n++dy1 1n++ey1 0n _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_6(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 0n, cy, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+ey1), f5_ft_5(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 0n, cy, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+dy1), f5_ft_4(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 0n, cy, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+by1), f5_ft_3(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 0n, cy, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+ay1), f5_ft_2(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 0n, cy, sy, oy), fly))))))
+    case 1n++l 1n++ay1 1n++by1 1n++dy1 1n++ey1 1n++fy1 0n _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_7(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 0n, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+fy1), f5_ft_6(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 0n, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+ey1), f5_ft_5(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 0n, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+dy1), f5_ft_4(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 0n, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+by1), f5_ft_3(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 0n, sy, oy), P.and_r(Nat.is_le(1n+l, 1n+ay1), f5_ft_2(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 0n, sy, oy), fly)))))))
+    case 1n++l 1n++ay1 1n++by1 1n++dy1 1n++ey1 1n++fy1 1n++cy1 0n _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_8(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 0n, oy), P.and_r(Nat.is_le(1n+l, 1n+cy1), f5_ft_7(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 0n, oy), P.and_r(Nat.is_le(1n+l, 1n+fy1), f5_ft_6(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 0n, oy), P.and_r(Nat.is_le(1n+l, 1n+ey1), f5_ft_5(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 0n, oy), P.and_r(Nat.is_le(1n+l, 1n+dy1), f5_ft_4(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 0n, oy), P.and_r(Nat.is_le(1n+l, 1n+by1), f5_ft_3(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 0n, oy), P.and_r(Nat.is_le(1n+l, 1n+ay1), f5_ft_2(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 0n, oy), fly))))))))
+    case 1n++l 1n++ay1 1n++by1 1n++dy1 1n++ey1 1n++fy1 1n++cy1 1n++sy1 0n:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), True{}, P.and_r(Nat.is_le(1n+l, 1n+sy1), f5_ft_8(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 1n+sy1, 0n), P.and_r(Nat.is_le(1n+l, 1n+cy1), f5_ft_7(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 1n+sy1, 0n), P.and_r(Nat.is_le(1n+l, 1n+fy1), f5_ft_6(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 1n+sy1, 0n), P.and_r(Nat.is_le(1n+l, 1n+ey1), f5_ft_5(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 1n+sy1, 0n), P.and_r(Nat.is_le(1n+l, 1n+dy1), f5_ft_4(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 1n+sy1, 0n), P.and_r(Nat.is_le(1n+l, 1n+by1), f5_ft_3(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 1n+sy1, 0n), P.and_r(Nat.is_le(1n+l, 1n+ay1), f5_ft_2(1n+l, 1n+ay1, 1n+by1, 1n+dy1, 1n+ey1, 1n+fy1, 1n+cy1, 1n+sy1, 0n), fly)))))))))
+    case 1n++l 1n++ay1 1n++by1 1n++dy1 1n++ey1 1n++fy1 1n++cy1 1n++sy1 1n++oy1:
+      f5_24_peel_y(l, ay1, by1, dy1, ey1, fy1, cy1, sy1, oy1, w, h, ax, bx, dx, ex, fx, cx, sx, ox, fly, ry, rx, sep, egc, egs, ego, fda, fdb, fdd, fde, fdf, mul)
+
+def f5_24_peel_x(+lx: Nat,
+    +ax: Nat, +bx: Nat, +dx: Nat, +ex: Nat, +fx: Nat, +cx: Nat, +sx: Nat, +ox: Nat,
+    +ly: Nat,
+    +ay: Nat, +by: Nat, +dy: Nat, +ey: Nat, +fy: Nat, +cy: Nat, +sy: Nat, +oy: Nat,
+    +w: Nat,
+    +h: Nat,
+    +flx: P.Yes(f5_ft_1(lx, ax, bx, dx, ex, fx, cx, sx, ox)),
+    +rx: P.Yes(f5_rt_1(Nat.add(lx, w), ax, bx, dx, ex, fx, cx, sx, ox, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n)),
+    +fly: P.Yes(f5_ft_1(ly, ay, by, dy, ey, fy, cy, sy, oy)),
+    +ry: P.Yes(f5_rt_1(Nat.add(ly, h), ay, by, dy, ey, fy, cy, sy, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n)),
+    +sep: P.Yes(f5_st_0(ax, ay, bx, by, dx, dy, ex, ey, fx, fy, cx, cy, sx, sy, ox, oy, 2n, 2n, 2n, 2n, 2n, 1n, 1n, 1n)),
+    +egc: P.Yes(edge4(lx, w, ly, h, cx, cy)),
+    +egs: P.Yes(edge4(lx, w, ly, h, sx, sy)),
+    +ego: P.Yes(edge4(lx, w, ly, h, ox, oy)),
+    +fda: P.Yes(feds(ax, ay, cx, cy, sx, sy, ox, oy)),
+    +fdb: P.Yes(feds(bx, by, cx, cy, sx, sy, ox, oy)),
+    +fdd: P.Yes(feds(dx, dy, cx, cy, sx, sy, ox, oy)),
+    +fde: P.Yes(feds(ex, ey, cx, cy, sx, sy, ox, oy)),
+    +fdf: P.Yes(feds(fx, fy, cx, cy, sx, sy, ox, oy)),
+    +mul: P.Yes(Bool.and(Nat.is_le(24n, Nat.mul(w, h)), Nat.is_le(Nat.mul(w, h), 24n)))) -> Empty:
+  match lx ax bx dx ex fx cx sx ox:
+    case 0n _ _ _ _ _ _ _ _:
+      f5_24_peel_y(ly, ay, by, dy, ey, fy, cy, sy, oy, w, h, ax, bx, dx, ex, fx, cx, sx, ox, fly, ry, rx, sep, egc, egs, ego, fda, fdb, fdd, fde, fdf, mul)
+    case 1n++l 0n _ _ _ _ _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_2(1n+l, 0n, bx, dx, ex, fx, cx, sx, ox), flx))
+    case 1n++l 1n++ax1 0n _ _ _ _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_3(1n+l, 1n+ax1, 0n, dx, ex, fx, cx, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+ax1), f5_ft_2(1n+l, 1n+ax1, 0n, dx, ex, fx, cx, sx, ox), flx)))
+    case 1n++l 1n++ax1 1n++bx1 0n _ _ _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_4(1n+l, 1n+ax1, 1n+bx1, 0n, ex, fx, cx, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+bx1), f5_ft_3(1n+l, 1n+ax1, 1n+bx1, 0n, ex, fx, cx, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+ax1), f5_ft_2(1n+l, 1n+ax1, 1n+bx1, 0n, ex, fx, cx, sx, ox), flx))))
+    case 1n++l 1n++ax1 1n++bx1 1n++dx1 0n _ _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_5(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 0n, fx, cx, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+dx1), f5_ft_4(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 0n, fx, cx, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+bx1), f5_ft_3(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 0n, fx, cx, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+ax1), f5_ft_2(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 0n, fx, cx, sx, ox), flx)))))
+    case 1n++l 1n++ax1 1n++bx1 1n++dx1 1n++ex1 0n _ _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_6(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 0n, cx, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+ex1), f5_ft_5(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 0n, cx, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+dx1), f5_ft_4(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 0n, cx, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+bx1), f5_ft_3(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 0n, cx, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+ax1), f5_ft_2(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 0n, cx, sx, ox), flx))))))
+    case 1n++l 1n++ax1 1n++bx1 1n++dx1 1n++ex1 1n++fx1 0n _ _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_7(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 0n, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+fx1), f5_ft_6(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 0n, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+ex1), f5_ft_5(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 0n, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+dx1), f5_ft_4(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 0n, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+bx1), f5_ft_3(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 0n, sx, ox), P.and_r(Nat.is_le(1n+l, 1n+ax1), f5_ft_2(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 0n, sx, ox), flx)))))))
+    case 1n++l 1n++ax1 1n++bx1 1n++dx1 1n++ex1 1n++fx1 1n++cx1 0n _:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), f5_ft_8(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 0n, ox), P.and_r(Nat.is_le(1n+l, 1n+cx1), f5_ft_7(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 0n, ox), P.and_r(Nat.is_le(1n+l, 1n+fx1), f5_ft_6(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 0n, ox), P.and_r(Nat.is_le(1n+l, 1n+ex1), f5_ft_5(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 0n, ox), P.and_r(Nat.is_le(1n+l, 1n+dx1), f5_ft_4(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 0n, ox), P.and_r(Nat.is_le(1n+l, 1n+bx1), f5_ft_3(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 0n, ox), P.and_r(Nat.is_le(1n+l, 1n+ax1), f5_ft_2(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 0n, ox), flx))))))))
+    case 1n++l 1n++ax1 1n++bx1 1n++dx1 1n++ex1 1n++fx1 1n++cx1 1n++sx1 0n:
+      A.false_true(P.and_l(Nat.is_le(1n+l, 0n), True{}, P.and_r(Nat.is_le(1n+l, 1n+sx1), f5_ft_8(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 1n+sx1, 0n), P.and_r(Nat.is_le(1n+l, 1n+cx1), f5_ft_7(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 1n+sx1, 0n), P.and_r(Nat.is_le(1n+l, 1n+fx1), f5_ft_6(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 1n+sx1, 0n), P.and_r(Nat.is_le(1n+l, 1n+ex1), f5_ft_5(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 1n+sx1, 0n), P.and_r(Nat.is_le(1n+l, 1n+dx1), f5_ft_4(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 1n+sx1, 0n), P.and_r(Nat.is_le(1n+l, 1n+bx1), f5_ft_3(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 1n+sx1, 0n), P.and_r(Nat.is_le(1n+l, 1n+ax1), f5_ft_2(1n+l, 1n+ax1, 1n+bx1, 1n+dx1, 1n+ex1, 1n+fx1, 1n+cx1, 1n+sx1, 0n), flx)))))))))
+    case 1n++l 1n++ax1 1n++bx1 1n++dx1 1n++ex1 1n++fx1 1n++cx1 1n++sx1 1n++ox1:
+      f5_24_peel_x(l, ax1, bx1, dx1, ex1, fx1, cx1, sx1, ox1, ly, ay, by, dy, ey, fy, cy, sy, oy, w, h, flx, rx, fly, ry, sep, egc, egs, ego, fda, fdb, fdd, fde, fdf, mul)
+
+def f5_in(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile, +c: Game.Tile, +s: Game.Tile, +o: Game.Tile,
+    +rs: +List<+List<At>>,
+    +apart: P.Yes(P.separate(ps)),
+    +distinct: P.Yes(P.separate([a, b, d, e, f])),
+    +apart_ports: P.Yes(P.separate([c, s, o])),
+    +placed: P.Yes(F.enough([a, b, d, e, f], F.Here{}, ps, 1n, ps)),
+    +ported: P.Yes(F.enough([c, s, o], F.Port{}, ps, 1n, ps)),
+    +lit: P.Yes(F.enough([a, b, d, e, f], F.Power{}, ps, 1n, ps)),
+    +limited: P.Yes(F.capped(ps)),
+    +grid: P.Yes(Nat.is_le(1n, F.sum(ps, F.Spare{}, ps))),
+    +belts: P.Yes(Bool.and(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)))),
+    +clear: P.Yes(P.separate([a, b, d, e, f, c, s, o])),
+    +edged: P.Yes(Bool.and(on_edge(ps, c), Bool.and(on_edge(ps, s), on_edge(ps, o)))),
+    +routed: P.Yes(served([a, b, d, e, f], rs, ps, c, s, o)),
+    +few3: P.Yes(Nat.is_le(F.sum(ps, F.Belts{}, ps), 3n)),
+    +ra: P.Yes(Bool.and(F.is_smelter(a), inside(ps, a))), +rb: P.Yes(Bool.and(F.is_smelter(b), inside(ps, b))), +rd: P.Yes(Bool.and(F.is_smelter(d), inside(ps, d))), +re: P.Yes(Bool.and(F.is_smelter(e), inside(ps, e))), +rf: P.Yes(Bool.and(F.is_smelter(f), inside(ps, f))), +nc: P.Yes(inside(ps, c)), +ns: P.Yes(inside(ps, s)), +no: P.Yes(inside(ps, o)),
+    +rng: P.Yes(Bool.and(Nat.is_le(24n, F.area(ps)), Nat.is_le(F.area(ps), 24n)))) -> Empty:
+  f5_24_peel_x(P.low(ps, P.X{}), P.pos(P.X{}, a), P.pos(P.X{}, b), P.pos(P.X{}, d), P.pos(P.X{}, e), P.pos(P.X{}, f), P.pos(P.X{}, c), P.pos(P.X{}, s), P.pos(P.X{}, o), P.low(ps, P.Y{}), P.pos(P.Y{}, a), P.pos(P.Y{}, b), P.pos(P.Y{}, d), P.pos(P.Y{}, e), P.pos(P.Y{}, f), P.pos(P.Y{}, c), P.pos(P.Y{}, s), P.pos(P.Y{}, o), P.span(ps, P.X{}), P.span(ps, P.Y{}),
+    floors_x([a, b, d, e, f, c, s, o], ps, P.and_i(inside(ps, a), Bool.and(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{}))))))), P.and_r(F.is_smelter(a), inside(ps, a), ra),
+      P.and_i(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{})))))), P.and_r(F.is_smelter(b), inside(ps, b), rb),
+      P.and_i(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{}))))), P.and_r(F.is_smelter(d), inside(ps, d), rd),
+      P.and_i(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{})))), P.and_r(F.is_smelter(e), inside(ps, e), re),
+      P.and_i(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{}))), P.and_r(F.is_smelter(f), inside(ps, f), rf),
+      P.and_i(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{})), nc,
+      P.and_i(inside(ps, s), Bool.and(inside(ps, o), True{}), ns,
+      P.and_i(inside(ps, o), True{}, no,
+      {==}))))))))),
+    f5_roof(ps, P.X{}, a, b, d, e, f, c, s, o, P.and_l(F.is_smelter(a), inside(ps, a), ra), P.and_l(F.is_smelter(b), inside(ps, b), rb), P.and_l(F.is_smelter(d), inside(ps, d), rd), P.and_l(F.is_smelter(e), inside(ps, e), re), P.and_l(F.is_smelter(f), inside(ps, f), rf), P.and_l(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts), P.and_l(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), P.and_r(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), roofs_x([a, b, d, e, f, c, s, o], ps, P.and_i(inside(ps, a), Bool.and(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{}))))))), P.and_r(F.is_smelter(a), inside(ps, a), ra),
+      P.and_i(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{})))))), P.and_r(F.is_smelter(b), inside(ps, b), rb),
+      P.and_i(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{}))))), P.and_r(F.is_smelter(d), inside(ps, d), rd),
+      P.and_i(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{})))), P.and_r(F.is_smelter(e), inside(ps, e), re),
+      P.and_i(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{}))), P.and_r(F.is_smelter(f), inside(ps, f), rf),
+      P.and_i(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{})), nc,
+      P.and_i(inside(ps, s), Bool.and(inside(ps, o), True{}), ns,
+      P.and_i(inside(ps, o), True{}, no,
+      {==})))))))))),
+    floors_y([a, b, d, e, f, c, s, o], ps, P.and_i(inside(ps, a), Bool.and(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{}))))))), P.and_r(F.is_smelter(a), inside(ps, a), ra),
+      P.and_i(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{})))))), P.and_r(F.is_smelter(b), inside(ps, b), rb),
+      P.and_i(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{}))))), P.and_r(F.is_smelter(d), inside(ps, d), rd),
+      P.and_i(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{})))), P.and_r(F.is_smelter(e), inside(ps, e), re),
+      P.and_i(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{}))), P.and_r(F.is_smelter(f), inside(ps, f), rf),
+      P.and_i(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{})), nc,
+      P.and_i(inside(ps, s), Bool.and(inside(ps, o), True{}), ns,
+      P.and_i(inside(ps, o), True{}, no,
+      {==}))))))))),
+    f5_roof(ps, P.Y{}, a, b, d, e, f, c, s, o, P.and_l(F.is_smelter(a), inside(ps, a), ra), P.and_l(F.is_smelter(b), inside(ps, b), rb), P.and_l(F.is_smelter(d), inside(ps, d), rd), P.and_l(F.is_smelter(e), inside(ps, e), re), P.and_l(F.is_smelter(f), inside(ps, f), rf), P.and_l(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts), P.and_l(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), P.and_r(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), roofs_y([a, b, d, e, f, c, s, o], ps, P.and_i(inside(ps, a), Bool.and(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{}))))))), P.and_r(F.is_smelter(a), inside(ps, a), ra),
+      P.and_i(inside(ps, b), Bool.and(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{})))))), P.and_r(F.is_smelter(b), inside(ps, b), rb),
+      P.and_i(inside(ps, d), Bool.and(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{}))))), P.and_r(F.is_smelter(d), inside(ps, d), rd),
+      P.and_i(inside(ps, e), Bool.and(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{})))), P.and_r(F.is_smelter(e), inside(ps, e), re),
+      P.and_i(inside(ps, f), Bool.and(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{}))), P.and_r(F.is_smelter(f), inside(ps, f), rf),
+      P.and_i(inside(ps, c), Bool.and(inside(ps, s), Bool.and(inside(ps, o), True{})), nc,
+      P.and_i(inside(ps, s), Bool.and(inside(ps, o), True{}), ns,
+      P.and_i(inside(ps, o), True{}, no,
+      {==})))))))))),
+    f5_sep(a, b, d, e, f, c, s, o, P.and_l(F.is_smelter(a), inside(ps, a), ra), P.and_l(F.is_smelter(b), inside(ps, b), rb), P.and_l(F.is_smelter(d), inside(ps, d), rd), P.and_l(F.is_smelter(e), inside(ps, e), re), P.and_l(F.is_smelter(f), inside(ps, f), rf), P.and_l(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts), P.and_l(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), P.and_r(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), clear),
+    P.and_l(on_edge(ps, c), Bool.and(on_edge(ps, s), on_edge(ps, o)), edged),
+    P.and_l(on_edge(ps, s), on_edge(ps, o), P.and_r(on_edge(ps, c), Bool.and(on_edge(ps, s), on_edge(ps, o)), edged)),
+    P.and_r(on_edge(ps, s), on_edge(ps, o), P.and_r(on_edge(ps, c), Bool.and(on_edge(ps, s), on_edge(ps, o)), edged)),
+    feds_of(rs, ps, c, s, o, P.and_l(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts), P.and_l(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), P.and_r(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), apart_ports, ported, few3, a,
+      P.and_l(served1(rs, ps, a, c, s, o), Bool.and(served1(rs, ps, b, c, s, o), Bool.and(served1(rs, ps, d, c, s, o), Bool.and(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{})))), routed)),
+    feds_of(rs, ps, c, s, o, P.and_l(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts), P.and_l(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), P.and_r(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), apart_ports, ported, few3, b,
+      P.and_l(served1(rs, ps, b, c, s, o), Bool.and(served1(rs, ps, d, c, s, o), Bool.and(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{}))), P.and_r(served1(rs, ps, a, c, s, o), Bool.and(served1(rs, ps, b, c, s, o), Bool.and(served1(rs, ps, d, c, s, o), Bool.and(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{})))), routed))),
+    feds_of(rs, ps, c, s, o, P.and_l(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts), P.and_l(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), P.and_r(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), apart_ports, ported, few3, d,
+      P.and_l(served1(rs, ps, d, c, s, o), Bool.and(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{})), P.and_r(served1(rs, ps, b, c, s, o), Bool.and(served1(rs, ps, d, c, s, o), Bool.and(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{}))), P.and_r(served1(rs, ps, a, c, s, o), Bool.and(served1(rs, ps, b, c, s, o), Bool.and(served1(rs, ps, d, c, s, o), Bool.and(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{})))), routed)))),
+    feds_of(rs, ps, c, s, o, P.and_l(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts), P.and_l(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), P.and_r(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), apart_ports, ported, few3, e,
+      P.and_l(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{}), P.and_r(served1(rs, ps, d, c, s, o), Bool.and(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{})), P.and_r(served1(rs, ps, b, c, s, o), Bool.and(served1(rs, ps, d, c, s, o), Bool.and(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{}))), P.and_r(served1(rs, ps, a, c, s, o), Bool.and(served1(rs, ps, b, c, s, o), Bool.and(served1(rs, ps, d, c, s, o), Bool.and(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{})))), routed))))),
+    feds_of(rs, ps, c, s, o, P.and_l(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts), P.and_l(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), P.and_r(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), apart_ports, ported, few3, f,
+      P.and_l(served1(rs, ps, f, c, s, o), True{}, P.and_r(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{}), P.and_r(served1(rs, ps, d, c, s, o), Bool.and(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{})), P.and_r(served1(rs, ps, b, c, s, o), Bool.and(served1(rs, ps, d, c, s, o), Bool.and(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{}))), P.and_r(served1(rs, ps, a, c, s, o), Bool.and(served1(rs, ps, b, c, s, o), Bool.and(served1(rs, ps, d, c, s, o), Bool.and(served1(rs, ps, e, c, s, o), Bool.and(served1(rs, ps, f, c, s, o), True{})))), routed)))))),
+    rng)
+
+def f5_few(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile, +c: Game.Tile, +s: Game.Tile, +o: Game.Tile,
+    +rs: +List<+List<At>>,
+    +apart: P.Yes(P.separate(ps)),
+    +distinct: P.Yes(P.separate([a, b, d, e, f])),
+    +apart_ports: P.Yes(P.separate([c, s, o])),
+    +placed: P.Yes(F.enough([a, b, d, e, f], F.Here{}, ps, 1n, ps)),
+    +ported: P.Yes(F.enough([c, s, o], F.Port{}, ps, 1n, ps)),
+    +lit: P.Yes(F.enough([a, b, d, e, f], F.Power{}, ps, 1n, ps)),
+    +limited: P.Yes(F.capped(ps)),
+    +grid: P.Yes(Nat.is_le(1n, F.sum(ps, F.Spare{}, ps))),
+    +belts: P.Yes(Bool.and(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)))),
+    +clear: P.Yes(P.separate([a, b, d, e, f, c, s, o])),
+    +edged: P.Yes(Bool.and(on_edge(ps, c), Bool.and(on_edge(ps, s), on_edge(ps, o)))),
+    +routed: P.Yes(served([a, b, d, e, f], rs, ps, c, s, o)),
+    +few3: P.Yes(Nat.is_le(F.sum(ps, F.Belts{}, ps), 3n)), +rng: P.Yes(Bool.and(Nat.is_le(24n, F.area(ps)), Nat.is_le(F.area(ps), 24n)))) -> Empty:
+  f5_in(ps, a, b, d, e, f, c, s, o, rs, apart, distinct, apart_ports, placed, ported, lit, limited, grid, belts, clear, edged, routed, few3,
+    run_inside(ps, a, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed)), run_inside(ps, b, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}))), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed))), run_inside(ps, d, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}))), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed)))), run_inside(ps, e, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}))), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed))))), run_inside(ps, f, P.and_l(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}, P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{}))), P.and_r(Nat.is_le(1n, F.across(ps, F.Here{}, ps, a)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, b)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, d)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, e)), Bool.and(Nat.is_le(1n, F.across(ps, F.Here{}, ps, f)), True{})))), placed)))))),
+    port_inside(ps, c, P.and_l(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts), P.and_l(Nat.is_le(1n, F.across(ps, F.Port{}, ps, c)), Bool.and(Nat.is_le(1n, F.across(ps, F.Port{}, ps, s)), Bool.and(Nat.is_le(1n, F.across(ps, F.Port{}, ps, o)), True{})), ported)), port_inside(ps, s, P.and_l(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), P.and_l(Nat.is_le(1n, F.across(ps, F.Port{}, ps, s)), Bool.and(Nat.is_le(1n, F.across(ps, F.Port{}, ps, o)), True{}), P.and_r(Nat.is_le(1n, F.across(ps, F.Port{}, ps, c)), Bool.and(Nat.is_le(1n, F.across(ps, F.Port{}, ps, s)), Bool.and(Nat.is_le(1n, F.across(ps, F.Port{}, ps, o)), True{})), ported))), port_inside(ps, o, P.and_r(F.is_belt(s), F.is_belt(o), P.and_r(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)), belts)), P.and_l(Nat.is_le(1n, F.across(ps, F.Port{}, ps, o)), True{}, P.and_r(Nat.is_le(1n, F.across(ps, F.Port{}, ps, s)), Bool.and(Nat.is_le(1n, F.across(ps, F.Port{}, ps, o)), True{}), P.and_r(Nat.is_le(1n, F.across(ps, F.Port{}, ps, c)), Bool.and(Nat.is_le(1n, F.across(ps, F.Port{}, ps, s)), Bool.and(Nat.is_le(1n, F.across(ps, F.Port{}, ps, o)), True{})), ported)))),
+    rng)
+
+# 5 smelters, three ports and routes between them do not fit into 24 tiles.
+def f5_no(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile, +c: Game.Tile, +s: Game.Tile, +o: Game.Tile,
+    +rs: +List<+List<At>>,
+    +apart: P.Yes(P.separate(ps)),
+    +distinct: P.Yes(P.separate([a, b, d, e, f])),
+    +apart_ports: P.Yes(P.separate([c, s, o])),
+    +placed: P.Yes(F.enough([a, b, d, e, f], F.Here{}, ps, 1n, ps)),
+    +ported: P.Yes(F.enough([c, s, o], F.Port{}, ps, 1n, ps)),
+    +lit: P.Yes(F.enough([a, b, d, e, f], F.Power{}, ps, 1n, ps)),
+    +limited: P.Yes(F.capped(ps)),
+    +grid: P.Yes(Nat.is_le(1n, F.sum(ps, F.Spare{}, ps))),
+    +belts: P.Yes(Bool.and(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)))),
+    +clear: P.Yes(P.separate([a, b, d, e, f, c, s, o])),
+    +edged: P.Yes(Bool.and(on_edge(ps, c), Bool.and(on_edge(ps, s), on_edge(ps, o)))),
+    routed: P.Yes(Nat.is_le(F.sum(ps, F.Belts{}, ps), 3n)) ->
+      P.Yes(served([a, b, d, e, f], rs, ps, c, s, o)),
+    +le: P.Yes(Nat.is_le(F.area(ps), 24n))) -> Empty:
+  f5_few(ps, a, b, d, e, f, c, s, o, rs, apart, distinct, apart_ports, placed, ported, lit, limited, grid, belts, clear, edged,
+    routed((%A.add_comm(F.sum(ps, F.Belts{}, ps), 1n) : P.Yes(Nat.is_le(_, 4n))
+     few(ps, 5n, apart,
+       (%A.mul_one(F.number([a, b, d, e, f])) : {Nat.is_le(_, F.caps(ps, F.Here{}, ps)) == True{} : Bool}
+        F.tallied([a, b, d, e, f], F.Here{}, ps, 1n, ps, distinct, placed)),
+       F.poles_ge(F.number([a, b, d, e, f]), F.caps(ps, F.Power{}, ps), F.sum(ps, F.Spare{}, ps),
+         F.sum(ps, F.Nodes{}, ps),
+         (%A.mul_one(F.number([a, b, d, e, f])) : {Nat.is_le(_, F.caps(ps, F.Power{}, ps)) == True{} : Bool}
+          F.tallied([a, b, d, e, f], F.Power{}, ps, 1n, ps, distinct, lit)),
+         grid, F.power_sum(ps, ps, limited)),
+       le))),
+    (%A.add_comm(F.sum(ps, F.Belts{}, ps), 1n) : P.Yes(Nat.is_le(_, 4n))
+     few(ps, 5n, apart,
+       (%A.mul_one(F.number([a, b, d, e, f])) : {Nat.is_le(_, F.caps(ps, F.Here{}, ps)) == True{} : Bool}
+        F.tallied([a, b, d, e, f], F.Here{}, ps, 1n, ps, distinct, placed)),
+       F.poles_ge(F.number([a, b, d, e, f]), F.caps(ps, F.Power{}, ps), F.sum(ps, F.Spare{}, ps),
+         F.sum(ps, F.Nodes{}, ps),
+         (%A.mul_one(F.number([a, b, d, e, f])) : {Nat.is_le(_, F.caps(ps, F.Power{}, ps)) == True{} : Bool}
+          F.tallied([a, b, d, e, f], F.Power{}, ps, 1n, ps, distinct, lit)),
+         grid, F.power_sum(ps, ps, limited)),
+       le)),
+    P.and_i(Nat.is_le(24n, F.area(ps)), Nat.is_le(F.area(ps), 24n),
+      F.floor_ports(ps, [a, b, d, e, f], [c, s, o], apart, distinct, apart_ports, placed, ported, lit,
+        limited, grid),
+      le))
+
+def five_split(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile, +c: Game.Tile, +s: Game.Tile, +o: Game.Tile,
+    +rs: +List<+List<At>>,
+    +apart: P.Yes(P.separate(ps)),
+    +distinct: P.Yes(P.separate([a, b, d, e, f])),
+    +apart_ports: P.Yes(P.separate([c, s, o])),
+    +placed: P.Yes(F.enough([a, b, d, e, f], F.Here{}, ps, 1n, ps)),
+    +ported: P.Yes(F.enough([c, s, o], F.Port{}, ps, 1n, ps)),
+    +lit: P.Yes(F.enough([a, b, d, e, f], F.Power{}, ps, 1n, ps)),
+    +limited: P.Yes(F.capped(ps)),
+    +grid: P.Yes(Nat.is_le(1n, F.sum(ps, F.Spare{}, ps))),
+    +belts: P.Yes(Bool.and(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)))),
+    +clear: P.Yes(P.separate([a, b, d, e, f, c, s, o])),
+    +edged: P.Yes(Bool.and(on_edge(ps, c), Bool.and(on_edge(ps, s), on_edge(ps, o)))),
+    routed: P.Yes(Nat.is_le(F.sum(ps, F.Belts{}, ps), 3n)) ->
+      P.Yes(served([a, b, d, e, f], rs, ps, c, s, o)),
+    le: P.Yes(Nat.is_le(F.area(ps), 25n)),
+    dec: P.Yes(Nat.is_le(F.area(ps), 24n)) | P.Yes(Bool.not(Nat.is_le(F.area(ps), 24n)))) -> Empty:
+  match dec:
+    case Inl{+y}:
+      f5_no(ps, a, b, d, e, f, c, s, o, rs, apart, distinct, apart_ports, placed, ported, lit, limited, grid, belts, clear, edged, routed, y)
+    case Inr{n}:
+      p5_no_25(ps, a, b, d, e, f, distinct, placed,
+        P.and_i(Nat.is_le(25n, F.area(ps)), Nat.is_le(F.area(ps), 25n),
+          above(24n, F.area(ps), n), le))
+
+def five_small(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile, +c: Game.Tile, +s: Game.Tile, +o: Game.Tile,
+    +rs: +List<+List<At>>,
+    +apart: P.Yes(P.separate(ps)),
+    +distinct: P.Yes(P.separate([a, b, d, e, f])),
+    +apart_ports: P.Yes(P.separate([c, s, o])),
+    +placed: P.Yes(F.enough([a, b, d, e, f], F.Here{}, ps, 1n, ps)),
+    +ported: P.Yes(F.enough([c, s, o], F.Port{}, ps, 1n, ps)),
+    +lit: P.Yes(F.enough([a, b, d, e, f], F.Power{}, ps, 1n, ps)),
+    +limited: P.Yes(F.capped(ps)),
+    +grid: P.Yes(Nat.is_le(1n, F.sum(ps, F.Spare{}, ps))),
+    +belts: P.Yes(Bool.and(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)))),
+    +clear: P.Yes(P.separate([a, b, d, e, f, c, s, o])),
+    +edged: P.Yes(Bool.and(on_edge(ps, c), Bool.and(on_edge(ps, s), on_edge(ps, o)))),
+    routed: P.Yes(Nat.is_le(F.sum(ps, F.Belts{}, ps), 3n)) ->
+      P.Yes(served([a, b, d, e, f], rs, ps, c, s, o)),
+    le: P.Yes(Nat.is_le(F.area(ps), 25n))) -> Empty:
+  five_split(ps, a, b, d, e, f, c, s, o, rs, apart, distinct, apart_ports, placed, ported, lit, limited, grid, belts, clear, edged, routed, le, P.decide(Nat.is_le(F.area(ps), 24n)))
+
+# A print with five running smelters has an area of at least 26.
+def five_need_twenty_six(+ps: +List<Game.Tile>, +a: Game.Tile, +b: Game.Tile, +d: Game.Tile, +e: Game.Tile, +f: Game.Tile, +c: Game.Tile, +s: Game.Tile, +o: Game.Tile,
+    +rs: +List<+List<At>>,
+    +apart: P.Yes(P.separate(ps)),
+    +distinct: P.Yes(P.separate([a, b, d, e, f])),
+    +apart_ports: P.Yes(P.separate([c, s, o])),
+    +placed: P.Yes(F.enough([a, b, d, e, f], F.Here{}, ps, 1n, ps)),
+    +ported: P.Yes(F.enough([c, s, o], F.Port{}, ps, 1n, ps)),
+    +lit: P.Yes(F.enough([a, b, d, e, f], F.Power{}, ps, 1n, ps)),
+    +limited: P.Yes(F.capped(ps)),
+    +grid: P.Yes(Nat.is_le(1n, F.sum(ps, F.Spare{}, ps))),
+    +belts: P.Yes(Bool.and(F.is_belt(c), Bool.and(F.is_belt(s), F.is_belt(o)))),
+    +clear: P.Yes(P.separate([a, b, d, e, f, c, s, o])),
+    +edged: P.Yes(Bool.and(on_edge(ps, c), Bool.and(on_edge(ps, s), on_edge(ps, o)))),
+    routed: P.Yes(Nat.is_le(F.sum(ps, F.Belts{}, ps), 3n)) ->
+      P.Yes(served([a, b, d, e, f], rs, ps, c, s, o))) ->
+    P.Yes(Nat.is_le(26n, F.area(ps))):
+  settle(Nat.is_le(26n, F.area(ps)), P.decide(Nat.is_le(26n, F.area(ps))),
+    n => five_small(ps, a, b, d, e, f, c, s, o, rs, apart, distinct, apart_ports, placed, ported, lit, limited, grid, belts, clear, edged, routed, below(25n, F.area(ps), n)))
