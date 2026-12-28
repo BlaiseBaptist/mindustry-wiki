@@ -1,0 +1,937 @@
+//! Looks for dense prints with one coal inlet (up to 20 smelters) and ceil(k/10) sand inlets, by
+//! simulated annealing with explore/sim2 as the judge.
+//! Grown from explore/search-mid11 (itself from explore/window/dense).
+//!   mid16 search W H K SECONDS SEED SLOWER THREADS [SMALLER PRINT...]   prints that run go to out/, the pool to pool/
+//!   mid16 test RUNS SECONDS FILE...                 random neighbor orders, counters and rates
+//!   mid16 judge|show FILE...                        read FILE turns a drawing into JSON
+use sim2::print::{Inlet, Outlet, Print};
+use sim2::orders::Orders;
+use sim2::*;
+use std::sync::atomic::Ordering;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Cell {
+    block: Block,
+    rot: usize,
+    item: u8,
+    /// Bridges: length of the link in direction `rot`, 0 for none.
+    hop: i32,
+    /// Edge tiles that are not belts: the sides (a bit each) over which silicon may leave.
+    out: u8,
+    /// 1 sand (the full one), 2 coal, 3 sand (the rest, from 11 smelters on)
+    inlet: u8,
+}
+const EMPTY: Cell = Cell { block: Block::Void, rot: 0, item: NO_ITEM, hop: 0, out: 0, inlet: 0 };
+
+/// Item and rate of the inlet with this code: all sand inlets but one are full at 30/s (P10).
+fn feed(code: u8, k: usize) -> (u8, f64) {
+    let k = k as f64;
+    match code {
+        1 => (SAND, (3.0 * k).min(30.0)),
+        2 => (COAL, 1.5 * k),
+        _ => (SAND, 3.0 * k - 30.0),
+    }
+}
+
+struct Rng(u64);
+impl Rng {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+    fn below(&mut self, n: usize) -> usize {
+        ((self.next() >> 20) % n as u64) as usize
+    }
+    fn unit(&mut self) -> f64 {
+        (self.next() >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+#[derive(Clone)]
+struct Plan {
+    w: i32,
+    h: i32,
+    /// Lower left tiles.
+    ovens: Vec<(i32, i32)>,
+    /// -1 hole, else the smelter.
+    map: Vec<i16>,
+    cells: Vec<Cell>,
+}
+
+impl Plan {
+    fn at(&self, x: i32, y: i32) -> usize {
+        (y * self.w + x) as usize
+    }
+    fn inside(&self, x: i32, y: i32) -> bool {
+        x >= 0 && y >= 0 && x < self.w && y < self.h
+    }
+    fn holes(&self) -> Vec<usize> {
+        (0..self.map.len()).filter(|&i| self.map[i] < 0).collect()
+    }
+    /// Sides of a tile that face out of the box.
+    fn outer(&self, i: usize) -> Vec<usize> {
+        let (x, y) = (i as i32 % self.w, i as i32 / self.w);
+        (0..4).filter(|&d| !self.inside(x + D4[d].0, y + D4[d].1)).collect()
+    }
+    /// Some of the sides a tile has on the edge.
+    fn sides(&self, i: usize, rng: &mut Rng) -> u8 {
+        let o = self.outer(i);
+        match o.len() {
+            0 => 0,
+            1 => 1 << o[0],
+            _ => [1 << o[0], 1 << o[1], 1 << o[0] | 1 << o[1]][rng.below(3)],
+        }
+    }
+    fn random(w: i32, h: i32, k: usize, sands: usize, rng: &mut Rng) -> Plan {
+        loop {
+            let mut p = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize] };
+            // Fill with smelters: random spots, packed towards a random corner order.
+            let mut spots: Vec<(i32, i32)> = (0..(w - 1) * (h - 1)).map(|i| (i % (w - 1), i / (w - 1))).collect();
+            for i in (1..spots.len()).rev() {
+                spots.swap(i, rng.below(i + 1));
+            }
+            let free = |p: &Plan, x: i32, y: i32| p.inside(x, y) && p.inside(x + 1, y + 1) && [(0, 0), (1, 0), (0, 1), (1, 1)].iter().all(|d| p.map[p.at(x + d.0, y + d.1)] < 0);
+            while p.ovens.len() < k {
+                // prefer spots that touch many filled tiles or walls
+                let best = spots.iter().filter(|s| free(&p, s.0, s.1)).max_by_key(|s| {
+                    let mut n = 0;
+                    for (dx, dy) in [(-1, 0), (-1, 1), (2, 0), (2, 1), (0, -1), (1, -1), (0, 2), (1, 2)] {
+                        let (x, y) = (s.0 + dx, s.1 + dy);
+                        n += (!p.inside(x, y) || p.map[p.at(x, y)] >= 0) as usize;
+                    }
+                    n * 2 + (s.0 * 7 + s.1 * 13 + k as i32) as usize % 3
+                });
+                let Some(&(x, y)) = best else { break };
+                p.put(p.ovens.len(), x, y);
+            }
+            if p.ovens.len() < k {
+                continue;
+            }
+            for i in p.holes() {
+                p.cells[i] = p.role(i, rng);
+            }
+            let edge: Vec<usize> = p.holes().into_iter().filter(|&i| !p.outer(i).is_empty()).collect();
+            if edge.len() < sands + 1 || p.holes().len() < sands + 2 {
+                continue;
+            }
+            for code in [2u8, 1, 3].into_iter().take(1 + sands) {
+                loop {
+                    let i = edge[rng.below(edge.len())];
+                    if p.cells[i].inlet == 0 {
+                        p.cells[i] = p.port(i, code, rng);
+                        break;
+                    }
+                }
+            }
+            return p;
+        }
+    }
+    fn put(&mut self, o: usize, x: i32, y: i32) {
+        if o == self.ovens.len() {
+            self.ovens.push((x, y));
+        }
+        self.ovens[o] = (x, y);
+        for d in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+            let i = self.at(x + d.0, y + d.1);
+            self.map[i] = o as i16;
+            self.cells[i] = EMPTY;
+        }
+    }
+    /// The inlet tile: above 11/s it has to be a phase conveyor.
+    fn port(&self, i: usize, code: u8, rng: &mut Rng) -> Cell {
+        let need = feed(code, self.ovens.len()).1;
+        let mut c = if need > 11.0 || rng.below(3) == 0 { Cell { block: Block::Phase, ..EMPTY } } else { self.role(i, rng) };
+        while matches!(c.block, Block::Void | Block::Node | Block::Unloader) || c.block == Block::Conveyor && need > 4.0 {
+            c = self.role(i, rng);
+        }
+        if need > 11.0 && rng.below(4) == 0 {
+            c = self.link(i, c, rng);
+        }
+        let o = self.outer(i);
+        if c.block.is_belt() && o.contains(&c.rot) {
+            c.rot = (c.rot + 2) % 4;
+        }
+        c.inlet = code;
+        c.out = 0;
+        c
+    }
+    /// Links a bridge to a random hole in range.
+    fn link(&self, i: usize, mut c: Cell, rng: &mut Rng) -> Cell {
+        let (x, y) = (i as i32 % self.w, i as i32 / self.w);
+        let far = if c.block == Block::Phase { 12 } else { 4 };
+        let mut to = vec![];
+        for d in 0..4 {
+            for n in 1..=far {
+                let (u, v) = (x + D4[d].0 * n, y + D4[d].1 * n);
+                if self.inside(u, v) && self.map[self.at(u, v)] < 0 {
+                    // targets that are such a block already are three times as likely
+                    let same = self.cells[self.at(u, v)].block == c.block;
+                    (0..if same { 3 } else { 1 }).for_each(|_| to.push((d, n)));
+                }
+            }
+        }
+        if !to.is_empty() {
+            (c.rot, c.hop) = to[rng.below(to.len())];
+        }
+        c
+    }
+    fn role(&self, i: usize, rng: &mut Rng) -> Cell {
+        use Block::*;
+        let edge = self.outer(i);
+        let mut c = EMPTY;
+        c.rot = rng.below(4);
+        let r = rng.below(100);
+        c.block = match r {
+            0..=9 => Node,
+            10..=34 => Unloader,
+            35..=49 => Titanium,
+            50..=51 => Conveyor,
+            52..=53 => Armored,
+            54..=65 => Sorter,
+            66..=75 => InvertedSorter,
+            76..=81 => Overflow,
+            82..=85 => Underflow,
+            86..=91 => Bridge,
+            92..=95 => Phase,
+            96..=97 => Junction,
+            98 => Router,
+            _ => Void,
+        };
+        match c.block {
+            Unloader => c.item = [NO_ITEM, NO_ITEM, NO_ITEM, SAND, COAL, SILICON][rng.below(6)],
+            Sorter | InvertedSorter => c.item = [NO_ITEM, SAND, COAL, SILICON, SILICON][rng.below(5)],
+            Bridge | Phase if rng.below(3) > 0 => c = self.link(i, c, rng),
+            _ => {}
+        }
+        if !edge.is_empty() {
+            if c.block.is_belt() && rng.below(2) == 0 {
+                c.rot = edge[rng.below(edge.len())];
+            }
+            if !c.block.is_belt() && !matches!(c.block, Unloader | Node | Void) && rng.below(2) == 0 { c.out = self.sides(i, rng); }
+        }
+        c
+    }
+    /// One of the 8 positions: bit 2 mirrors left and right, then `t & 3` quarter turns counterclockwise.
+    fn turned(&self, t: usize) -> Plan {
+        let mut p = self.clone();
+        for step in 0..(t & 3) + (t >> 2) {
+            let mirror = t >> 2 == 1 && step == 0;
+            let (w, h) = if mirror { (p.w, p.h) } else { (p.h, p.w) };
+            let mut q = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize] };
+            let side = |d: usize| if mirror { [2, 1, 0, 3][d] } else { (d + 1) % 4 };
+            for i in p.holes() {
+                let (x, y) = (i as i32 % p.w, i as i32 / p.w);
+                let mut c = p.cells[i];
+                c.rot = side(c.rot);
+                c.out = (0..4).filter(|&d| p.cells[i].out >> d & 1 != 0).map(|d| 1 << side(d)).sum();
+                let j = if mirror { q.at(p.w - 1 - x, y) } else { q.at(p.h - 1 - y, x) };
+                q.cells[j] = c;
+            }
+            for &(x, y) in &p.ovens { let n = q.ovens.len(); if mirror { q.put(n, p.w - 2 - x, y) } else { q.put(n, p.h - 2 - y, x) } }
+            p = q;
+        }
+        p
+    }
+    /// A linked pair of phase conveyors (seldom bridges); an end that is one already keeps its own link.
+    fn pair(&mut self, holes: &[usize], rng: &mut Rng) -> bool {
+        let i = holes[rng.below(holes.len())];
+        let block = if rng.below(4) == 0 { Block::Bridge } else { Block::Phase };
+        let mut c = self.link(i, Cell { block, inlet: self.cells[i].inlet, ..EMPTY }, rng);
+        if c.hop == 0 { return false; }
+        if c.inlet > 0 && feed(c.inlet, self.ovens.len()).1 > 11.0 { c.block = Block::Phase; }
+        let (x, y) = (i as i32 % self.w + D4[c.rot].0 * c.hop, i as i32 / self.w + D4[c.rot].1 * c.hop);
+        let j = self.at(x, y);
+        self.cells[i] = c;
+        if self.cells[j].block != c.block {
+            if self.cells[j].inlet > 0 { return false; }
+            self.cells[j] = Cell { block: c.block, ..EMPTY };
+        }
+        true
+    }
+    fn change(&mut self, rng: &mut Rng) -> bool {
+        let holes = self.holes();
+        match rng.below(14) {
+            12 => return self.pair(&holes, rng),
+            13 => {
+                // an inlet moves to another tile of the edge
+                let from: Vec<usize> = holes.iter().copied().filter(|&i| self.cells[i].inlet > 0).collect();
+                let to: Vec<usize> = holes.iter().copied().filter(|&i| !self.outer(i).is_empty()).collect();
+                let (i, j) = (from[rng.below(from.len())], to[rng.below(to.len())]);
+                if i == j { return false; }
+                let (a, b) = (self.cells[i].inlet, self.cells[j].inlet);
+                self.cells[j] = self.port(j, a, rng);
+                if b > 0 { self.cells[i].inlet = b; } else if rng.below(2) == 0 { self.cells[i] = self.role(i, rng); } else { self.cells[i].inlet = 0; }
+            }
+            0..=5 => {
+                let i = holes[rng.below(holes.len())];
+                self.cells[i] = match self.cells[i].inlet {
+                    0 => self.role(i, rng),
+                    n => self.port(i, n, rng),
+                };
+            }
+            6 | 7 => {
+                let (i, j) = (holes[rng.below(holes.len())], holes[rng.below(holes.len())]);
+                if i == j { return false; }
+                self.cells.swap(i, j);
+                for q in [i, j] {
+                    if self.cells[q].hop > 0 {
+                        self.cells[q] = self.link(q, self.cells[q], rng);
+                    }
+                    if self.cells[q].inlet > 0 && self.outer(q).is_empty() { return false; }
+                    if self.cells[q].out > 0 { self.cells[q].out = self.sides(q, rng); }
+                }
+            }
+            8 => {
+                // small change of one block
+                let i = holes[rng.below(holes.len())];
+                let c = self.cells[i];
+                let mut n = c;
+                match c.block {
+                    b if b.is_belt() => n.rot = rng.below(4),
+                    Block::Unloader => n.item = [NO_ITEM, SAND, COAL, SILICON][rng.below(4)],
+                    Block::Sorter | Block::InvertedSorter => {
+                        n.item = [NO_ITEM, SAND, COAL, SILICON][rng.below(4)];
+                        if rng.below(2) == 0 { n.block = Block::InvertedSorter } else { n.block = Block::Sorter }
+                    }
+                    Block::Bridge | Block::Phase => {
+                        n.hop = 0;
+                        if rng.below(3) > 0 { n = self.link(i, n, rng); }
+                    }
+                    _ => n.out = if n.out > 0 && rng.below(3) > 0 || c.inlet > 0 || matches!(c.block, Block::Node | Block::Void) { 0 } else { self.sides(i, rng) },
+                }
+                if n.inlet > 0 && n.block.is_belt() && self.outer(i).contains(&n.rot) { return false; }
+                self.cells[i] = n;
+            }
+            _ => {
+                // slide one or two smelters
+                let o = rng.below(self.ovens.len());
+                let d = rng.below(4);
+                if !self.slide(o, d, rng) { return false; }
+                if rng.below(3) == 0 {
+                    let (a, b) = (rng.below(self.ovens.len()), rng.below(4));
+                    let mut q = self.clone();
+                    if q.slide(a, b, rng) { *self = q; }
+                }
+            }
+        }
+        true
+    }
+    fn slide(&mut self, o: usize, d: usize, rng: &mut Rng) -> bool {
+        let (x, y) = self.ovens[o];
+        let (dx, dy) = D4[d];
+        let (nx, ny) = (x + dx, y + dy);
+        if !self.inside(nx, ny) || !self.inside(nx + 1, ny + 1) { return false; }
+        let old: Vec<usize> = [(0, 0), (1, 0), (0, 1), (1, 1)].iter().map(|q| self.at(x + q.0, y + q.1)).collect();
+        let new: Vec<usize> = [(0, 0), (1, 0), (0, 1), (1, 1)].iter().map(|q| self.at(nx + q.0, ny + q.1)).collect();
+        // push a smelter in the way along too
+        for &i in &new {
+            let q = self.map[i];
+            if q >= 0 && q as usize != o && !self.slide(q as usize, d, rng) { return false; }
+        }
+        let moved: Vec<Cell> = new.iter().filter(|i| !old.contains(i)).map(|&i| self.cells[i]).collect();
+        let left: Vec<usize> = old.iter().copied().filter(|i| !new.contains(i)).collect();
+        for &i in &old { self.map[i] = -1; }
+        self.put(o, nx, ny);
+        for (n, &i) in left.iter().enumerate() {
+            let mut c = moved[n];
+            if c.inlet > 0 && self.outer(i).is_empty() { return false; }
+            if c.hop > 0 { c = self.link(i, c, rng); }
+            if c.out > 0 { c.out = self.sides(i, rng); }
+            self.cells[i] = c;
+        }
+        true
+    }
+
+    /// Prints side by side, every second one turned by 180 degrees; coal inlets beyond the first of
+    /// every 20 smelters become plain tiles.
+    fn join(prints: &[Print]) -> Plan {
+        let h = prints[0].size().1;
+        let w = prints.iter().map(|p| p.size().0).sum();
+        let mut plan = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize] };
+        let mut left = 0;
+        let k: usize = prints.iter().map(|p| p.smelters()).sum();
+        let (mut coals, mut sand) = (k.div_ceil(20), 0u8);
+        for (n, p) in prints.iter().enumerate() {
+            let turn = n % 2 == 1;
+            let wide = p.size().0;
+            let spot = |x: i32, y: i32, s: i32| if turn { (left + wide - x - s, h - y - s) } else { (left + x, y) };
+            for t in &p.tiles {
+                let (x, y) = spot(t.x, t.y, t.block.size());
+                if t.block == Block::Smelter {
+                    plan.put(plan.ovens.len(), x, y);
+                    continue;
+                }
+                let r = |d: usize| if turn { (d + 2) % 4 } else { d };
+                let mut c = Cell { block: t.block, rot: r(t.rot), item: t.item.unwrap_or(NO_ITEM), ..EMPTY };
+                if let Some((u, v)) = t.to {
+                    let (dx, dy) = (u - t.x, v - t.y);
+                    c.rot = r(if dx > 0 { 0 } else if dy > 0 { 1 } else if dx < 0 { 2 } else { 3 });
+                    c.hop = dx.abs() + dy.abs();
+                }
+                if let Some(i) = p.inlets.iter().find(|i| (i.x, i.y) == (t.x, t.y)) {
+                    if i.item == SAND { if sand < 2 { c.inlet = 1 + 2 * sand; sand += 1; } } else if coals > 0 { c.inlet = 2; coals -= 1; }
+                }
+                if !t.block.is_belt() { p.outlets.iter().filter(|o| (o.x, o.y) == (t.x, t.y)).for_each(|o| c.out |= 1 << r(o.side)); }
+                let i = plan.at(x, y);
+                plan.cells[i] = c;
+            }
+            left += wide;
+        }
+        plan
+    }
+
+    fn print(&self) -> Option<Print> {
+        let k = self.ovens.len();
+        let mut p = Print { name: format!("{}x{} k={k}", self.w, self.h), want: 1.5 * k as f64, ..Print::default() };
+        for &(x, y) in &self.ovens {
+            p.tiles.push(Place::new(Block::Smelter, x, y, 0));
+        }
+        let mut nodes = vec![];
+        for i in self.holes() {
+            let c = self.cells[i];
+            let (x, y) = (i as i32 % self.w, i as i32 / self.w);
+            if c.block == Block::Void { continue; }
+            if c.block == Block::Node { nodes.push((x, y)); continue; }
+            let mut t = Place::new(c.block, x, y, if c.block.is_belt() { c.rot } else { 0 });
+            if c.item != NO_ITEM { t.item = Some(c.item); }
+            if c.hop > 0 {
+                let (u, v) = (x + D4[c.rot].0 * c.hop, y + D4[c.rot].1 * c.hop);
+                if self.inside(u, v) {
+                    let q = self.cells[self.at(u, v)];
+                    if q.block == c.block && !(q.hop > 0 && q.rot == (c.rot + 2) % 4 && q.hop == c.hop) { t.to = Some((u, v)); }
+                }
+            }
+            p.tiles.push(t);
+            let outer = self.outer(i);
+            if c.inlet > 0 {
+                let from = if c.block.is_belt() && outer.contains(&((c.rot + 2) % 4)) { (c.rot + 2) % 4 } else { *outer.iter().find(|&&d| !(c.block.is_belt() && c.rot == d))? };
+                let (item, rate) = feed(c.inlet, k);
+                p.inlets.push(Inlet { item, x, y, from, rate });
+            } else if c.block.is_belt() && outer.contains(&c.rot) {
+                p.outlets.push(Outlet { x, y, side: c.rot });
+            } else {
+                p.outlets.extend(outer.iter().filter(|&&d| c.out >> d & 1 != 0).map(|&side| Outlet { x, y, side }));
+            }
+        }
+        if nodes.is_empty() || p.outlets.is_empty() { return None; }
+        // power: every node links the nearest users it doesn't touch, and the nodes form a chain
+        let users: Vec<(i32, i32, i32)> = p.tiles.iter().filter(|t| t.block == Block::Smelter || t.block == Block::Phase && t.to.is_some()).map(|t| (t.x, t.y, t.block.size())).collect();
+        let gap = |n: (i32, i32), u: (i32, i32, i32)| {
+            let g = |c: i32, lo: i32| (2 * lo - 2 * c - 1).max(2 * c + 1 - 2 * (lo + u.2)).max(0);
+            let (a, b) = (g(n.0, u.0), g(n.1, u.1));
+            (a * a + b * b, a <= 1 && b <= 1 && (a == 0 || b == 0))
+        };
+        let mut done = vec![false; users.len()];
+        for n in &nodes {
+            for (u, d) in users.iter().zip(&mut done) { *d |= gap(*n, *u).1; }
+        }
+        for (i, &n) in nodes.iter().enumerate() {
+            let mut links = vec![];
+            let mut room = 10 - (i == 0) as usize - (i > 0) as usize - (i + 1 < nodes.len()) as usize;
+            if i + 1 < nodes.len() { links.push(nodes[i + 1]); }
+            let mut near: Vec<usize> = (0..users.len()).filter(|&u| !done[u] && gap(n, users[u]).0 < 144).collect();
+            near.sort_by_key(|&u| -gap(n, users[u]).0);
+            for u in near {
+                if room == 0 { break; }
+                room -= 1;
+                done[u] = true;
+                links.push((users[u].0, users[u].1));
+            }
+            let mut t = Place::new(Block::Node, n.0, n.1, 0);
+            t.links = Some(links);
+            p.tiles.push(t);
+        }
+        p.nodes = vec![nodes[0]];
+        Some(p)
+    }
+}
+
+/// How far each inlet's rate lies between what the smelters use (0) and what its block carries (1).
+type Supply = [f64; 3];
+/// Exact and flooded first; the rest are the rates of rule R1 and each item alone.
+const SUPPLIES: [Supply; 4] = [[0.0; 3], [1.0; 3], [0.0, 1.0, 1.0], [1.0, 0.0, 0.0]];
+
+/// The print with its rates raised, up to what the inlet block can carry. Inlets: coal, full sand, other sand.
+fn supplied(p: &Print, s: Supply) -> Print {
+    let mut q = p.clone();
+    for i in &mut q.inlets {
+        let phase = p.tiles.iter().any(|t| (t.x, t.y) == (i.x, i.y) && t.block == Block::Phase);
+        let cap = if phase { 30.0 } else { 11.0 };
+        let more = if i.item == COAL { s[0] } else if p.inlets.iter().any(|j| j.item == SAND && j.rate > i.rate) { s[2] } else { s[1] };
+        i.rate = i.rate.min(cap) + more * (cap - i.rate).max(0.0);
+    }
+    q
+}
+/// A random point of the range; often at an end, and often close above exact, where jams hide.
+fn some_supply(rng: &mut Rng) -> Supply {
+    let mut one = || match rng.below(6) { 0 | 1 => 0.0, 2 => 1.0, 3 => rng.unit() * 0.1, 4 => rng.unit() * 0.4, _ => rng.unit() };
+    [one(), one(), one()]
+}
+
+fn orders(p: &Print, supply: Supply, via: Via) -> Option<Orders> {
+    let o = Options { via, ..Options::default() };
+    let q = supplied(p, supply);
+    let (site, notes) = q.site(&o).ok()?;
+    // sim2 also counts the linked phase conveyor of a supply beside a sink, which hands out nothing.
+    if notes.iter().any(|n| !n.starts_with("phase-conveyor")) { return None; }
+    Orders::new(&site, &o).ok()
+}
+
+/// 0.5 and more: smelters' worth of silicon missing, plus fines. Below: half the share of random neighbor
+/// orders, counters and supplies in which some smelter pauses or something but silicon leaves. Stops early
+/// when the result is sure to be above `limit`.
+fn judge(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
+    let k = p.ovens.len() as f64;
+    let least = cut_off(p) as f64;
+    if 0.5 + least > limit { return 0.5 + least; }
+    let Some(print) = p.print() else { return k + 3.0 };
+    // Flooded first: it fills fastest, and what fails there nearly always fails at the exact rates too.
+    let most = limit - 0.5;
+    let Some(flood) = orders(&print, SUPPLIES[1], Via::Direct) else { return k + 3.0 };
+    let x = look(flood.sample(7), ticks, k, most + 0.15);
+    if x > most + 0.15 || x > 1.6 { return 0.5 + x; }
+    let Some(exact) = orders(&print, SUPPLIES[0], Via::Direct) else { return k + 3.0 };
+    let y = look(exact.sample(0), ticks, k, 2.0 * most - x);
+    let sum = (x + y) / 2.0;
+    if sum > 0.03 { return 0.5 + sum; }
+    let mut all = vec![exact, flood];
+    for &s in &SUPPLIES[2..] { all.extend(orders(&print, s, Via::Direct)); }
+    let mut rng = Rng(0x9E3779B97F4A7C15 ^ (salt << 17));
+    (0..9).for_each(|_| { rng.next(); });
+    let (mut bad, runs) = (0, 96);
+    for n in 0..runs {
+        let mut w = if n % 2 == 0 { all[n / 2 % all.len()].sample(salt * 1000 + n as u64) } else {
+            let Some(o) = orders(&print, some_supply(&mut rng), Via::Direct) else { bad += 1; continue };
+            o.sample(salt * 1000 + n as u64)
+        };
+        if !steady(&mut w, 18_000, 24_000) { bad += 1; }
+        if 0.5 * bad as f64 / runs as f64 > limit { break; }
+    }
+    0.5 * bad as f64 / runs as f64
+}
+fn steady(w: &mut World, settle: u64, ticks: u64) -> bool {
+    for _ in 0..settle { w.tick(); }
+    let a: u64 = w.idle().iter().sum();
+    for n in settle..ticks {
+        w.tick();
+        if n % 500 == 0 && w.idle().iter().sum::<u64>() > a { return false; }
+    }
+    w.idle().iter().sum::<u64>() == a && w.powered().iter().all(|&x| x) && w.delivered(SAND) + w.delivered(COAL) == 0
+}
+/// Smelters' worth of silicon missing, looked at longer the closer it comes.
+fn look(mut w: World, ticks: u64, k: f64, most: f64) -> f64 {
+    for _ in 0..ticks / 4 { w.tick(); }
+    let s = short(&mut w, ticks / 4, k);
+    if s > most + 0.8 { return s; }
+    let s = short(&mut w, ticks / 2, k);
+    if s > most + 0.3 || s > 1.6 || s < 0.02 { return s; }
+    for _ in 0..ticks { w.tick(); }
+    short(&mut w, ticks, k)
+}
+fn short(w: &mut World, ticks: u64, k: f64) -> f64 {
+    let (a, sent) = (w.crafts(), w.delivered(SILICON));
+    for _ in 0..ticks { w.tick(); }
+    let most = ticks as f64 / 40.0;
+    let made: Vec<f64> = w.crafts().iter().zip(&a).map(|(b, a)| ((b - a) as f64 / most).min(1.0)).collect();
+    if made.iter().sum::<f64>() == 0.0 { return k + 1.0; }
+    let out = ((w.delivered(SILICON) - sent) as f64 / most).min(k);
+    let mut cost: f64 = made.iter().map(|m| 1.0 - m).sum();
+    // what is made has to leave
+    cost += 0.5 * (made.iter().sum::<f64>() - out - 0.05 * k).max(0.0);
+    let leak = w.delivered(SAND) + w.delivered(COAL);
+    if leak > 0 { cost += 0.6 + (leak as f64 / w.now as f64 * 4.0).min(1.0); }
+    cost
+}
+
+/// Random neighbor orders, counters and rates, straight in and through real belts, with the game's Float
+/// timing. Pauses in the first 1000 seconds are fine, any later one is a failure. Returns failures of runs.
+fn test(p: &Print, count: u64, seconds: u64, threads: u64, seed: u64) -> (u64, u64, Vec<String>) {
+    let (next, bad) = (std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0));
+    let notes = Mutex::new(vec![]);
+    std::thread::scope(|t| for _ in 0..threads {
+        t.spawn(|| loop {
+            let n = next.fetch_add(1, Ordering::Relaxed);
+            if n >= count || bad.load(Ordering::Relaxed) > count / 10 + 1 { break; }
+            let mut rng = Rng((seed * 1_000_003 + n + 1).wrapping_mul(0x9E3779B97F4A7C15) | 1);
+            (0..9).for_each(|_| { rng.next(); });
+            let s = if n % 3 == 0 { SUPPLIES[n as usize / 3 % 4] } else { some_supply(&mut rng) };
+            let via = if n % 4 == 3 { Via::Belt } else { Via::Direct };
+            let ok = orders(p, s, via).is_some_and(|o| steady(&mut o.sample(rng.next()), 60_000, 60_000 + seconds * 60));
+            if !ok { bad.fetch_add(1, Ordering::Relaxed); notes.lock().unwrap().push(format!("{s:.2?} {via:?}")); }
+        });
+    });
+    (bad.load(Ordering::Relaxed), next.load(Ordering::Relaxed).min(count), notes.into_inner().unwrap())
+}
+
+fn draw(p: &Print) -> String {
+    let (w, h) = p.size();
+    let mut g = vec![vec!["..".to_string(); w as usize]; h as usize];
+    for (n, t) in p.tiles.iter().enumerate() {
+        let item = |i: Option<u8>| match i { Some(SAND) => 's', Some(COAL) => 'c', Some(SILICON) => 'i', _ => '0' };
+        let arrow = ['>', '^', '<', 'v'];
+        let inlet = p.inlets.iter().find(|i| (i.x, i.y) == (t.x, t.y)).map(|i| if i.item == COAL { 'C' } else if p.inlets.iter().any(|j| j.item == SAND && j.rate > i.rate) { 'T' } else { 'S' });
+        let link = t.to.map_or('*', |(x, y)| arrow[if x > t.x { 0 } else if y > t.y { 1 } else if x < t.x { 2 } else { 3 }]);
+        let mut s: String = match t.block {
+            Block::Smelter => { let c = b"ABCDEFGHIJKLMOPQRSTUVWXYZ"[n % 25] as char; [c, c].iter().collect() }
+            Block::Conveyor => format!("{}-", arrow[t.rot]),
+            Block::Titanium => format!("{}=", arrow[t.rot]),
+            Block::Armored => format!("{}#", arrow[t.rot]),
+            Block::Unloader => format!("U{}", item(t.item)),
+            Block::Sorter => format!("+{}", item(t.item)),
+            Block::InvertedSorter => format!("!{}", item(t.item)),
+            Block::Overflow => "og".into(),
+            Block::Underflow => "ug".into(),
+            Block::Bridge => format!("b{link}"),
+            Block::Phase => format!("p{link}"),
+            Block::Node => "NN".into(),
+            Block::Junction => "jj".into(),
+            Block::Router => "rr".into(),
+            _ => "??".into(),
+        };
+        s.push(inlet.unwrap_or(if p.outlets.iter().any(|o| (o.x, o.y) == (t.x, t.y)) { 'o' } else { ' ' }));
+        for a in 0..t.block.size() { for b in 0..t.block.size() { g[(t.y + b) as usize][(t.x + a) as usize] = s.clone(); } }
+    }
+    g.iter().rev().map(|r| r.iter().map(|s| format!("{s:<4}")).collect::<String>() + "\n").collect()
+}
+
+/// The plan of a drawing as `draw` makes it: four characters a tile, top row first.
+fn read(text: &str) -> Plan {
+    let rows: Vec<Vec<char>> = text.lines().map(|l| format!("{l:<400}").chars().collect()).collect();
+    let (w, h) = (text.lines().map(|l| l.trim_end().len().div_ceil(4)).max().unwrap() as i32, rows.len() as i32);
+    let mut p = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize] };
+    let tok = |x: i32, y: i32| { let r = &rows[(h - 1 - y) as usize]; let i = x as usize * 4; (r[i], r[i + 1], r[i + 2]) };
+    let arrow = |c: char| "> ^ < v".split(' ').position(|a| a.starts_with(c));
+    for y in 0..h {
+        for x in 0..w {
+            let (a, b, c) = tok(x, y);
+            let i = p.at(x, y);
+            if a.is_ascii_uppercase() && a == b && a != 'N' {
+                if p.map[i] < 0 { p.put(p.ovens.len(), x, y); }
+                continue;
+            }
+            let item = match b { 's' => SAND, 'c' => COAL, 'i' => SILICON, _ => NO_ITEM };
+            let mut t = EMPTY;
+            t.block = match (a, b) {
+                ('N', _) => Block::Node, ('U', _) => Block::Unloader, ('+', _) => Block::Sorter, ('!', _) => Block::InvertedSorter,
+                ('o', _) => Block::Overflow, ('u', _) => Block::Underflow, ('b', _) => Block::Bridge, ('p', _) => Block::Phase,
+                ('j', _) => Block::Junction, ('r', _) => Block::Router, (_, '-') => Block::Conveyor, (_, '=') => Block::Titanium, (_, '#') => Block::Armored,
+                _ => Block::Void,
+            };
+            if "U+!".contains(a) { t.item = item; }
+            if t.block.is_belt() { t.rot = arrow(a).unwrap(); }
+            if let (Block::Bridge | Block::Phase, Some(d)) = (t.block, arrow(b)) {
+                t.rot = d;
+                t.hop = (1..=12).find(|n| p.inside(x + D4[d].0 * n, y + D4[d].1 * n) && tok(x + D4[d].0 * n, y + D4[d].1 * n).0 == a).unwrap_or(0);
+            }
+            t.inlet = match c { 'S' => 1, 'C' => 2, 'T' => 3, _ => 0 };
+            if c == 'o' && !t.block.is_belt() { p.outer(i).iter().for_each(|d| t.out |= 1 << d); }
+            p.cells[i] = t;
+        }
+    }
+    p
+}
+
+/// Tries boxes w x h with k smelters. Starts are random, or `seeds` (smaller prints) in random positions side by
+/// side; the best plans are kept in a pool on disk, taken up again and heated.
+fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: f64, threads: u64, seeds: &[Plan]) {
+    if (((w / 2) * (h / 2)) as usize) < k { return println!("{w}x{h} can't hold {k} smelters"); }
+    let stop = Instant::now() + Duration::from_secs(seconds);
+    std::fs::create_dir_all("pool").unwrap();
+    std::fs::create_dir_all("out").unwrap();
+    let file = format!("pool/k{k}-{w}x{h}.txt");
+    // (cost, times taken without gain, plan)
+    let mut start: Vec<(f64, u32, Plan)> = vec![];
+    for t in std::fs::read_to_string(&file).unwrap_or_default().split("====\n").filter(|t| t.contains("cost")) {
+        let (head, body) = t.split_once('\n').unwrap();
+        let p = read(body);
+        if p.ovens.len() == k && (p.w, p.h) == (w, h) { start.push((head[5..].trim().parse().unwrap(), 0, p)); }
+    }
+    let pool = Mutex::new(start);
+    let evals = std::sync::atomic::AtomicU64::new(0);
+    let finds = std::sync::atomic::AtomicU64::new(0);
+    let fits: Vec<(usize, usize)> = (0..seeds.len()).flat_map(|a| (0..seeds.len()).map(move |b| (a, b))).filter(|&(a, b)| {
+        let n = seeds[a].ovens.len() + seeds[b].ovens.len();
+        n <= k + 1 && n + 3 >= k
+    }).collect();
+    std::thread::scope(|s| {
+        for t in 0..threads {
+            let (pool, evals, finds, fits, file) = (&pool, &evals, &finds, &fits, &file);
+            s.spawn(move || {
+                let mut rng = Rng(0x9E3779B97F4A7C15u64.wrapping_mul(seed * 64 + t + 1) | 1);
+                (0..20).for_each(|_| { rng.next(); });
+                while Instant::now() < stop {
+                    let old = {
+                        let l = pool.lock().unwrap();
+                        if l.len() >= 6 && rng.below(3) > 0 || l.len() >= 14 && rng.below(5) > 0 {
+                            let i = rng.below(l.len()).min(rng.below(l.len()));
+                            Some((l[i].0, l[i].2.clone()))
+                        } else { None }
+                    };
+                    let from = old.as_ref().map(|o| o.0);
+                    let (mut p, hot) = match old {
+                        Some((_, p)) => (p, [0.06, 0.15, 0.3][rng.below(3)]),
+                        None => {
+                            let made = if fits.is_empty() || rng.below(6) == 0 { None } else { (0..60).find_map(|_| {
+                                let (a, b) = fits[rng.below(fits.len())];
+                                splice(&seeds[a], &seeds[b], w, h, k, &mut rng)
+                            }) };
+                            (made.unwrap_or_else(|| Plan::random(w, h, k, k.div_ceil(10), &mut rng)), 0.35)
+                        }
+                    };
+                    let mut cost = judge(&p, 1600, 99.0, 1);
+                    let (mut top, mut top_plan) = (cost, p.clone());
+                    let steps = (4000.0 * k as f64 * slow) as u64;
+                    for n in 0..steps {
+                        if n % 16 == 0 && Instant::now() > stop { break; }
+                        let heat = hot * (0.01f64 / hot).powf(n as f64 / steps as f64);
+                        let mut q = p.clone();
+                        if !q.change(&mut rng) { continue; }
+                        if rng.below(4) == 0 && !q.change(&mut rng) { continue; }
+                        let limit = cost - heat * rng.unit().max(1e-9).ln();
+                        let c = judge(&q, 1600, limit, 1);
+                        evals.fetch_add(1, Ordering::Relaxed);
+                        if c <= limit {
+                            (p, cost) = (q, c);
+                            if cost < top { (top, top_plan) = (cost, p.clone()); }
+                            if cost < 0.004 && judge(&p, 1600, 0.0, 2 + n) == 0.0 {
+                                let print = p.print().unwrap();
+                                let (bad, runs, notes) = test(&print, 200, 600, 1, n + 1);
+                                if bad == 0 {
+                                    let f = format!("out/r{k}-{w}x{h}-c{}-{seed}-{t}-{n}.json", print.cost());
+                                    std::fs::write(&f, print.json()).unwrap();
+                                    println!("FOUND {f}\n{}", draw(&print));
+                                    finds.fetch_add(1, Ordering::Relaxed);
+                                    top = 0.0; top_plan = p.clone();
+                                    break;
+                                }
+                                println!("near miss: {bad} of {runs} {}", notes.iter().take(5).cloned().collect::<Vec<_>>().join("; "));
+                                cost = 0.004 + 0.4 * bad as f64 / runs as f64;
+                            }
+                        }
+                    }
+                    let mut l = pool.lock().unwrap();
+                    if let Some(f) = from {
+                        if let Some(i) = l.iter().position(|q| q.0 == f) {
+                            if top < f { l.remove(i); } else { l[i].1 += 1; if l[i].1 > 12 { l.remove(i); } }
+                        }
+                    }
+                    if from.is_none_or(|f| top < f) && !l.iter().any(|q| (q.0 - top).abs() < 1e-9) {
+                        if l.iter().all(|q| top < q.0) { println!("cost {top:.3} ({} evals)\n{}", evals.load(Ordering::Relaxed), top_plan.print().map(|p| draw(&p)).unwrap_or_default()); }
+                        l.push((top, 0, top_plan));
+                        l.sort_by(|a, b| a.0.total_cmp(&b.0));
+                        l.truncate(24);
+                    }
+                    let text: String = l.iter().filter_map(|q| Some(format!("cost {}\n{}====\n", q.0, draw(&q.2.print()?)))).collect();
+                    std::fs::write(file, text).unwrap();
+                }
+            });
+        }
+    });
+    println!("{w}x{h} k={k}: {} evaluations, best {:.3}, finds {}", evals.load(Ordering::Relaxed), pool.lock().unwrap().first().map_or(99.0, |q| q.0), finds.load(Ordering::Relaxed));
+}
+
+/// Two plans in random positions (turned, mirrored) side by side or one above the other in a w x h box. Rows or
+/// columns that are left over go between or around them and get random blocks; smelters are added or taken away.
+fn splice(a: &Plan, b: &Plan, w: i32, h: i32, k: usize, rng: &mut Rng) -> Option<Plan> {
+    let (a, b) = (a.turned(rng.below(8)), b.turned(rng.below(8)));
+    let mut p = Plan { w, h, ovens: vec![], map: vec![-1; (w * h) as usize], cells: vec![EMPTY; (w * h) as usize] };
+    let up = rng.below(2) == 0;
+    let (sw, sh) = if up { (a.w.max(b.w), a.h + b.h) } else { (a.w + b.w, a.h.max(b.h)) };
+    if sw > w || sh > h || (w - sw) * h + (h - sh) * w > 45 { return None; }
+    for i in p.holes() { p.cells[i] = p.role(i, rng); if p.cells[i].block == Block::Phase || p.cells[i].block == Block::Bridge { p.cells[i].hop = 0; } }
+    let mut coal = rng.below(2) == 0;
+    let mut full = rng.below(2) == 0;
+    let (gx, gy) = ((w - sw) as usize, (h - sh) as usize);
+    let (cx, cy) = (rng.below(gx + 1) as i32, rng.below(gy + 1) as i32);
+    for (n, q) in [&a, &b].into_iter().enumerate() {
+        let (mut x0, mut y0) = (cx, cy);
+        if n == 1 { if up { y0 = cy + a.h + rng.below(gy - cy as usize + 1) as i32; } else { x0 = cx + a.w + rng.below(gx - cx as usize + 1) as i32; } }
+        for i in q.holes() {
+            let j = p.at(x0 + i as i32 % q.w, y0 + i as i32 / q.w);
+            let mut c = q.cells[i];
+            if c.inlet == 2 { if !coal { c.inlet = 0; } coal = !coal; } else if c.inlet > 0 { c.inlet = if full { 1 } else { 3 }; full = !full; }
+            p.cells[j] = c;
+        }
+        for &(x, y) in &q.ovens { p.put(p.ovens.len(), x0 + x, y0 + y); }
+    }
+    while p.ovens.len() > k {
+        let o = p.ovens.swap_remove(rng.below(p.ovens.len()));
+        for d in [(0, 0), (1, 0), (0, 1), (1, 1)] { let i = p.at(o.0 + d.0, o.1 + d.1); p.map[i] = -1; }
+        for m in 0..p.ovens.len() { let o = p.ovens[m]; p.put(m, o.0, o.1); }
+        for i in p.holes() { if p.cells[i].block == Block::Void && rng.below(2) == 0 { p.cells[i] = p.role(i, rng); } }
+    }
+    for _ in 0..1500 {
+        if p.ovens.len() == k { break; }
+        let (x, y) = (rng.below(w as usize - 1) as i32, rng.below(h as usize - 1) as i32);
+        if [(0, 0), (1, 0), (0, 1), (1, 1)].iter().all(|d| { let i = p.at(x + d.0, y + d.1); p.map[i] < 0 && p.cells[i].inlet == 0 }) { p.put(p.ovens.len(), x, y); continue; }
+        let mut q = p.clone();
+        if q.slide(rng.below(p.ovens.len()), rng.below(4), rng) { p = q; }
+    }
+    if p.ovens.len() < k { return None; }
+    for code in [2u8, 1, 3].into_iter().take(1 + k.div_ceil(10)) {
+        // an inlet that is no longer at the edge is an end inside now
+        for i in p.holes() { if p.cells[i].inlet == code && p.outer(i).is_empty() { p.cells[i].inlet = 0; } }
+        if !p.holes().iter().any(|&i| p.cells[i].inlet == code) {
+            let edge: Vec<usize> = p.holes().into_iter().filter(|&i| !p.outer(i).is_empty() && p.cells[i].inlet == 0).collect();
+            if edge.is_empty() { return None; }
+            let i = edge[rng.below(edge.len())];
+            p.cells[i] = p.port(i, code, rng);
+        }
+    }
+    for i in p.holes() {
+        for d in 0..4 { if !p.outer(i).contains(&d) { p.cells[i].out &= !(1 << d); } }
+        if p.cells[i].inlet > 0 && p.cells[i].block != Block::Phase { p.cells[i] = p.port(i, p.cells[i].inlet, rng); }
+    }
+    Some(p)
+}
+
+/// Which smelters get each item at best, and whose silicon can leave, by following items through the
+/// blocks without counting them. Every smelter that misses one of the three costs its whole output, so
+/// this is a lower limit for `short` that costs next to nothing.
+fn cut_off(p: &Plan) -> usize {
+    let n = p.map.len();
+    let mut ok = vec![3u8; p.ovens.len()];
+    let mut ends = vec![0u8; n]; // sides from which a link arrives
+    for i in 0..n {
+        let c = p.cells[i];
+        if c.hop > 0 {
+            let (x, y) = (i as i32 % p.w + D4[c.rot].0 * c.hop, i as i32 / p.w + D4[c.rot].1 * c.hop);
+            if p.inside(x, y) && p.cells[p.at(x, y)].block == c.block { ends[p.at(x, y)] |= 1 << ((c.rot + 2) % 4); }
+        }
+    }
+    let linked = |i: usize| {
+        let c = p.cells[i];
+        if c.hop == 0 { return None; }
+        let (x, y) = (i as i32 % p.w + D4[c.rot].0 * c.hop, i as i32 / p.w + D4[c.rot].1 * c.hop);
+        (p.inside(x, y) && p.cells[p.at(x, y)].block == c.block).then(|| p.at(x, y))
+    };
+    let mut seen = vec![0u8; n]; // by side of entry; bit 4: in the block
+    let mut todo: Vec<(usize, usize)> = vec![];
+    let walk = |item: u8, seen: &mut Vec<u8>, todo: &mut Vec<(usize, usize)>, got: &mut Vec<bool>| -> bool {
+        let mut left = false;
+        while let Some((i, from)) = todo.pop() {
+            // the item is in tile i, having come in over side `from` (4: no matter)
+            if seen[i] >> from & 1 != 0 { continue; }
+            seen[i] |= 1 << from;
+            let c = p.cells[i];
+            use Block::*;
+            if let Some(t) = linked(i) { todo.push((t, 4)); continue; }
+            let turn = |straight: bool| if from == 4 { 15u8 } else if straight { 1 << ((from + 2) % 4) } else { 15 & !(1 << from) & !(1 << ((from + 2) % 4)) };
+            let to = match c.block {
+                b if b.is_belt() => 1 << c.rot,
+                Sorter => turn(c.item == item),
+                InvertedSorter => turn(c.item != item),
+                Overflow | Underflow => 15 & !(if from < 4 { 1 << from } else { 0 }),
+                Junction => turn(true),
+                Bridge | Phase => 15 & !ends[i],
+                Unloader if c.item == NO_ITEM || c.item == item => 15,
+                Router => 15,
+                _ => 0,
+            };
+            if c.out & to != 0 || c.block.is_belt() && p.outer(i).contains(&c.rot) { left = true; }
+            let (x, y) = (i as i32 % p.w, i as i32 / p.w);
+            for d in 0..4 {
+                if to >> d & 1 == 0 || !p.inside(x + D4[d].0, y + D4[d].1) { continue; }
+                enter(p, p.at(x + D4[d].0, y + D4[d].1), d, item, todo, got, &linked);
+            }
+        }
+        left
+    };
+    for item in [SAND, COAL] {
+        seen.iter_mut().for_each(|s| *s = 0);
+        let mut got = vec![false; p.ovens.len()];
+        for i in 0..n {
+            let c = p.cells[i];
+            if c.inlet > 0 && (c.inlet == 2) == (item == COAL) {
+                let o = p.outer(i);
+                let from = if c.block.is_belt() { 4 } else { o[0] };
+                todo.push((i, from));
+            }
+        }
+        walk(item, &mut seen, &mut todo, &mut got);
+        for (o, g) in ok.iter_mut().zip(&got) { if !g { *o = 0; } }
+    }
+    let mut lost = 0;
+    for o in 0..p.ovens.len() {
+        if ok[o] == 0 { lost += 1; continue; }
+        seen.iter_mut().for_each(|s| *s = 0);
+        let mut got = vec![true; p.ovens.len()]; // silicon doesn't pass through others
+        around(p, o, SILICON, &mut todo, &mut got, &linked);
+        if !walk(SILICON, &mut seen, &mut todo, &mut got) { lost += 1; }
+        todo.clear();
+    }
+    lost
+}
+/// Where an item that a block pushes over its side `d` into tile `i` goes on.
+fn enter(p: &Plan, i: usize, d: usize, item: u8, todo: &mut Vec<(usize, usize)>, got: &mut Vec<bool>, linked: &dyn Fn(usize) -> Option<usize>) {
+    use Block::*;
+    let from = (d + 2) % 4;
+    if p.map[i] >= 0 {
+        let o = p.map[i] as usize;
+        if item != SILICON && !got[o] {
+            got[o] = true;
+            around(p, o, item, todo, got, linked);
+        }
+        return;
+    }
+    let c = p.cells[i];
+    match c.block {
+        Void | Node | Unloader => {}
+        b if b.is_belt() => if c.rot != from { todo.push((i, 4)) },
+        Bridge | Phase => if linked(i).is_some() && c.rot != from { todo.push((i, 4)) },
+        _ => todo.push((i, from)),
+    }
+}
+/// What leaves smelter `o` by itself (silicon) or through unloaders.
+fn around(p: &Plan, o: usize, item: u8, todo: &mut Vec<(usize, usize)>, got: &mut Vec<bool>, linked: &dyn Fn(usize) -> Option<usize>) {
+    let (x, y) = p.ovens[o];
+    for (u, v, d) in [(2, 0, 0), (2, 1, 0), (0, 2, 1), (1, 2, 1), (-1, 0, 2), (-1, 1, 2), (0, -1, 3), (1, -1, 3)] {
+        if !p.inside(x + u, y + v) { continue; }
+        let i = p.at(x + u, y + v);
+        let c = p.cells[i];
+        if c.block == Block::Unloader { if c.item == NO_ITEM || c.item == item { todo.push((i, 4)); } }
+        else if item == SILICON && p.map[i] < 0 { enter(p, i, d, item, todo, got, linked); }
+    }
+}
+
+fn main() {
+    let a: Vec<String> = std::env::args().skip(1).collect();
+    let n = |i: usize| a.get(i).and_then(|s| s.parse::<u64>().ok());
+    match a.first().map(String::as_str) {
+        Some("search") => {
+            let seeds: Vec<Plan> = a[8..].iter().map(|f| Plan::join(&[load(f)])).collect();
+            search(n(1).unwrap() as i32, n(2).unwrap() as i32, n(3).unwrap() as usize, n(4).unwrap(), n(5).unwrap(), a[6].parse().unwrap(), n(7).unwrap(), &seeds)
+        }
+        Some("read") => println!("{}", read(&std::fs::read_to_string(&a[1]).unwrap()).print().unwrap().json()),
+        Some("test") => for f in &a[3..] {
+            let (bad, runs, notes) = test(&load(f), n(1).unwrap(), n(2).unwrap(), 4, 7);
+            println!("{f}: {bad} of {runs} fail {}", notes.join("; "));
+        },
+        Some("judge") => for f in &a[1..] {
+            let p = Plan::join(&[load(f)]);
+            let t = Instant::now();
+            println!("{f}: cut off {} judge {:.4} in {:?}\n{}", cut_off(&p), judge(&p, 1600, 99.0, 1), t.elapsed(), draw(&p.print().unwrap()));
+        },
+        Some("show") => for f in &a[1..] { println!("{f}\n{}", draw(&load(f))); },
+        _ => println!("see the top of src/main.rs"),
+    }
+}
+
+/// Reads a design and moves its corner to 0,0; what stands outside is dropped.
+fn load(f: &str) -> Print {
+    let mut p = Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap();
+    let (x, y) = (p.tiles.iter().map(|t| t.x).min().unwrap(), p.tiles.iter().map(|t| t.y).min().unwrap());
+    for t in &mut p.tiles {
+        (t.x, t.y) = (t.x - x, t.y - y);
+        if let Some(q) = &mut t.to { *q = (q.0 - x, q.1 - y); }
+        t.links.iter_mut().flatten().for_each(|q| *q = (q.0 - x, q.1 - y));
+    }
+    p.inlets.iter_mut().for_each(|i| (i.x, i.y) = (i.x - x, i.y - y));
+    p.outlets.iter_mut().for_each(|i| (i.x, i.y) = (i.x - x, i.y - y));
+    p.nodes.iter_mut().for_each(|i| *i = (i.0 - x, i.1 - y));
+    p
+}

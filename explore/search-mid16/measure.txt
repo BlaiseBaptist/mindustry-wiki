@@ -1,0 +1,86 @@
+# phase link, one hop, into a sink
+    Pc> ..  p*  VV
+# phase links, three hops
+    Pc> ..  p>  ..  p>  ..  p*  VV
+# phase end, three sinks
+            VV
+    Pc> ..  p*  VV
+            VV
+# phase end, three starts beside it (coal spread three ways)
+            VV
+            p*
+            ..  ..  ..
+            p^  ..  ..  ..
+    Pc> ..  p*  p>  ..  p*  VV
+            pv  ..
+            ..  ..
+            p*
+            VV
+# phase end, two gates and a start
+            VV
+        VV  og  VV
+    Pc> ..  p*  p>  ..  p*  VV
+        VV  og  VV
+            VV
+# phase end into one titanium belt
+    Pc> ..  p*  >=  >=  VV
+# phase end into three titanium belts
+            ^=
+    Pc> ..  p*  >=  >=  VV
+            v=
+# phase end into one plastanium line
+    Pc> ..  p*  >T  >T  >T  VV
+# phase end into two bridges
+            b>  ..  b*  VV
+    Pc> ..  p*
+            b>  ..  b*  VV
+# one bridge line, titanium supply
+    Tc> b>  ..  ..  b*  VV
+# three titanium belts into one bridge
+            Tcv
+    Tc> b>  ..  ..  b*  VV
+# phase end into a bridge
+    Pc> ..  p*  b>  ..  ..  b*  VV
+# plastanium, one titanium belt
+    Tc> >T  >T  >T  VV
+# phase end through a router
+            VV
+    Pc> ..  p*  rr  VV
+            VV
+# phase end through a distributor
+                VV  VV
+    Pc> ..  p*  DD  DD  VV
+            ..  DD  DD  VV
+                VV  VV
+# phase end through a junction
+    Pc> ..  p*  jj  VV
+# phase end through a gate into three sinks
+                VV
+    Pc> ..  p*  og  VV
+                VV
+# unloader from a full smelter into a sink
+    Pc> ..  p*  AA  AA  uc  VV
+                AA  AA
+# chain of smelters, one plain unloader between two, coal and sand into the first
+Pc> ..  p*  AA  AA  u0  BB  BB  u0  CC  CC  u0  EE  EE  +i  VV
+Ps> ..  p*  AA  AA  ..  BB  BB  ..  CC  CC  ..  EE  EE
+                +i          +i          +i
+                VV          VV          VV
+# the same, two plain unloaders between two
+Pc> ..  p*  AA  AA  u0  BB  BB  u0  CC  CC  u0  EE  EE  +i  VV
+Ps> ..  p*  AA  AA  u0  BB  BB  u0  CC  CC  u0  EE  EE
+                +i          +i          +i
+                VV          VV          VV
+# the same, one for coal and one for sand
+Pc> ..  p*  AA  AA  uc  BB  BB  uc  CC  CC  uc  EE  EE  +i  VV
+Ps> ..  p*  AA  AA  us  BB  BB  us  CC  CC  us  EE  EE
+                +i          +i          +i
+                VV          VV          VV
+# one plain unloader amid three smelters, one fed
+                            VV
+                            +i
+                        BB  BB
+Pc> ..  p*  AA  AA  u0  BB  BB
+Ps> ..  p*  AA  AA  CC  CC
+                +i  CC  CC  +i  VV
+                VV
