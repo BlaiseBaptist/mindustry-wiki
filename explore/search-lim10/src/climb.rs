@@ -7,10 +7,11 @@ struct Cell { block: B, rot: usize, item: Option<u8>, to: usize }
 #[derive(Clone)]
 struct State { cells: Vec<Cell>, port: [(usize, usize); 2], outs: Vec<[bool; 4]> }
 
-pub struct Climb<'a> { g: &'a Geo, k: f64, rng: u64, pub tried: u64 }
+pub struct Climb<'a> { g: &'a Geo, /// the request, silicon a second
+    want: f64, rng: u64, pub tried: u64 }
 
 impl<'a> Climb<'a> {
-    pub fn new(g: &'a Geo, k: usize, seed: u64) -> Self { Climb { g, k: k as f64, rng: seed.wrapping_mul(0x9E3779B97F4A7C15) | 1, tried: 0 } }
+    pub fn new(g: &'a Geo, want: f64, seed: u64) -> Self { Climb { g, want, rng: seed.wrapping_mul(0x9E3779B97F4A7C15) | 1, tried: 0 } }
     fn next(&mut self, n: usize) -> usize {
         self.rng ^= self.rng << 13;
         self.rng ^= self.rng >> 7;
@@ -40,7 +41,7 @@ impl<'a> Climb<'a> {
     }
     fn print(&self, s: &State) -> Print {
         let g = self.g;
-        let mut p = Print { want: 1.5 * self.k, name: format!("k{} {}x{}", self.k, g.w, g.h), ..Print::default() };
+        let mut p = Print { want: self.want, name: format!("{} in {}x{}", self.want, g.w, g.h), ..Print::default() };
         let smelters: Vec<Place> = g.smelters.iter().map(|&(x, y)| Place::new(B::Smelter, x, y, 0)).collect();
         // each consumer once, by the first node that reaches it
         let mut done = vec![false; smelters.len() + g.free.len()];
@@ -73,7 +74,7 @@ impl<'a> Climb<'a> {
         p.tiles.extend(smelters);
         for i in 0..2 {
             let (c, d) = s.port[i];
-            p.inlets.push(Inlet { item: [sim2::COAL, sim2::SAND][i], x: g.free[c].0, y: g.free[c].1, from: d, rate: [1.5, 3.0][i] * self.k });
+            p.inlets.push(Inlet { item: [sim2::COAL, sim2::SAND][i], x: g.free[c].0, y: g.free[c].1, from: d, rate: [1.0, 2.0][i] * self.want });
         }
         for (c, o) in s.outs.iter().enumerate() { for d in 0..4 {
             if o[d] && !s.port.contains(&(c, d)) && s.cells[c].block != B::Node { p.outlets.push(Outlet { x: g.free[c].0, y: g.free[c].1, side: d }); }
@@ -83,7 +84,7 @@ impl<'a> Climb<'a> {
     fn rate(&mut self, p: &Print, o: &Options, seconds: u64) -> f64 {
         self.tried += 1;
         match p.measure(o, seconds) {
-            Ok(r) => r.rate / (1.5 * self.k) - match r.status { "wrong item" | "leak" => 0.3, "unpowered" => 0.2, _ => 0.0 },
+            Ok(r) => r.rate / self.want - match r.status { "wrong item" | "leak" => 0.3, "unpowered" => 0.2, _ => 0.0 },
             Err(_) => -1.0,
         }
     }
@@ -104,7 +105,7 @@ impl<'a> Climb<'a> {
             let c = self.next(n);
             s.cells[c].block = B::Node;
         }
-        for i in 0..2 { if [1.5, 3.0][i] * self.k > 11.0 { let c = s.port[i].0; if s.cells[c].block != B::Phase { s.cells[c] = Cell { block: B::Phase, rot: 0, item: None, to: usize::MAX }; } } }
+        for i in 0..2 { if [1.0, 2.0][i] * self.want > 11.0 { let c = s.port[i].0; if s.cells[c].block != B::Phase { s.cells[c] = Cell { block: B::Phase, rot: 0, item: None, to: usize::MAX }; } } }
         let clock = std::time::Instant::now();
         let ample = Options { supply: 1.2, ..Options::default() };
         let p = self.print(&s);
@@ -124,10 +125,10 @@ impl<'a> Climb<'a> {
                     _ => { let c = self.next(n); q.cells[c] = self.cell(c); }
                 }
             }
-            let k = self.k;
+            let k = self.want;
             for i in 0..2 {
                 let c = q.port[i].0;
-                if [1.5, 3.0][i] * k > 11.0 && q.cells[c].block != B::Phase { q.cells[c] = Cell { block: B::Phase, rot: 0, item: None, to: usize::MAX }; }
+                if [1.0, 2.0][i] * k > 11.0 && q.cells[c].block != B::Phase { q.cells[c] = Cell { block: B::Phase, rot: 0, item: None, to: usize::MAX }; }
             }
             let p = self.print(&q);
             let r = self.rate(&p, &Options::default(), 100);

@@ -120,7 +120,7 @@ impl<'a> Search<'a> {
             let cuts = graph.find(&self.s.x, 0.1);
             if cuts.is_empty() { break; }
             for (v, c) in cuts.into_iter().take(12) {
-                // the smelter's speed <= the sum
+                // whether the smelter runs <= the sum
                 let mut terms: Vec<(usize, i64)> = vec![(v, 1)];
                 terms.extend(c.into_iter().map(|c| (c, -1)));
                 let r = Row { terms, rhs: 0, eq: false };

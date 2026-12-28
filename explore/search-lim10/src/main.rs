@@ -106,9 +106,8 @@ fn simulated(smelters: &[(i32, i32)], movers: &[(i32, i32)], words: &[&str], por
 
 /// Prints for sim2 that do what a relaxed solution asks for: every sorter setting that agrees with its flows, or a gate.
 /// Tries up to `most` of them, in random choices, and says how the best did.
-fn realize(g: &Geo, m: &Model, x: &[f64], most: usize, seed: u64) -> (f64, String, sim2::print::Print) {
+fn realize(g: &Geo, m: &Model, want: f64, x: &[f64], most: usize, seed: u64) -> (f64, String, sim2::print::Print) {
     use sim2::{Block as B, print::*, Place};
-    let k = g.smelters.len() as f64;
     let some = |v: &Vec<usize>| v.iter().any(|&c| x[c] > 1.0);
     let ty: Vec<Ty> = m.ty.iter().map(|v| v.iter().fold((Ty::Node, -1.0), |b, &(t, z)| if x[z] > b.1 { (t, x[z]) } else { b }).0).collect();
     let mut rng = seed;
@@ -117,7 +116,7 @@ fn realize(g: &Geo, m: &Model, x: &[f64], most: usize, seed: u64) -> (f64, Strin
     let id = [sim2::COAL, sim2::SAND, sim2::SILICON];
     let mut best: Option<(f64, String, Print)> = None;
     for _ in 0..most {
-        let mut p = Print { want: 1.5 * k, name: format!("k{k} {}x{}", g.w, g.h), ..Print::default() };
+        let mut p = Print { want, name: format!("{want} in {}x{}", g.w, g.h), ..Print::default() };
         for &(x, y) in &g.smelters { p.tiles.push(Place::new(B::Smelter, x, y, 0)); }
         for (c, &(a, b)) in g.free.iter().enumerate() {
             let mut t = Place::new(B::Node, a, b, 0);
@@ -166,7 +165,7 @@ fn realize(g: &Geo, m: &Model, x: &[f64], most: usize, seed: u64) -> (f64, Strin
             // not the side on which silicon leaves, if there is another
             let mut sides: Vec<usize> = out.iter().copied().filter(|&d| !some(&m.outs[c][d])).collect();
             if sides.is_empty() { sides = out; }
-            p.inlets.push(Inlet { item: id[i], x: g.free[c].0, y: g.free[c].1, from: sides[next(sides.len())], rate: [1.5, 3.0][i] * k });
+            p.inlets.push(Inlet { item: id[i], x: g.free[c].0, y: g.free[c].1, from: sides[next(sides.len())], rate: [1.0, 2.0][i] * want });
         }
         for c in 0..g.free.len() { for d in 0..4 { if some(&m.outs[c][d]) && !p.inlets.iter().any(|l| (l.x, l.y) == g.free[c] && l.from == d) { p.outlets.push(Outlet { x: g.free[c].0, y: g.free[c].1, side: d }); } } }
         for i in (1..p.tiles.len()).rev() { p.tiles.swap(i, next(i + 1)); }
@@ -174,7 +173,7 @@ fn realize(g: &Geo, m: &Model, x: &[f64], most: usize, seed: u64) -> (f64, Strin
             Ok(r) => r,
             Err(e) => { if best.is_none() { best = Some((-9.0, format!("no print ({e})"), p)); } continue; }
         };
-        let score = r.rate / (1.5 * k) - if r.status == "wrong item" || r.status == "leak" { 0.5 } else { 0.0 };
+        let score = r.rate / want - if r.status == "wrong item" || r.status == "leak" { 0.5 } else { 0.0 };
         if best.as_ref().is_none_or(|b| score > b.0) { best = Some((score, format!("{} {:.3}", r.status, r.rate), p)); }
     }
     best.unwrap()
@@ -203,7 +202,11 @@ fn show(g: &Geo, m: &Model, x: &[f64]) -> String {
     s
 }
 
-fn pure() -> bool { std::env::var("PURE").is_ok() }
+/// The request in thousandths of silicon a second: W=..., or else the most that K - 1 smelters make, which stands for every
+/// request that needs K.
+fn rate(k: usize) -> i64 { std::env::var("W").map_or(1500 * (k as i64 - 1), |s| s.parse().unwrap()) }
+
+fn pure() -> u8 { std::env::var("PURE").map_or(0, |s| s.parse().unwrap()) }
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
@@ -212,9 +215,10 @@ fn main() {
         // lim10 fits print.json...: does the print satisfy every row?
         Some("fits") => for f in &a[1..] {
             let (g, ty, port) = fix(&std::fs::read_to_string(f).unwrap());
-            // LESS=1: ask for one smelter less than the print has
-            let k = g.smelters.len() - std::env::var("LESS").map_or(0, |s| s.parse().unwrap());
-            let m = build(&g, k, pure());
+            // its own request, unless W says otherwise
+            let want = sim2::print::Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap().want;
+            let w = std::env::var("W").map_or((want * 1000.0).round() as i64, |s| s.parse().unwrap());
+            let m = build(&g, ((w + 1499) / 1500) as usize, w, pure());
             let mut ub = m.lp.ub.clone();
             for (c, v) in m.ty.iter().enumerate() {
                 assert!(v.iter().any(|x| x.0 == ty[c]), "{f}: {:?} {:?}", g.free[c], ty[c]);
@@ -238,7 +242,7 @@ fn main() {
             // a tiling that takes more nodes is cut into parts, which any thread takes up
             let cut = num(5, 300);
             let most = std::env::var("MOST").ok().and_then(|s| s.parse().ok()).unwrap_or(u64::MAX);
-            eprintln!("k={k} of {all}, {w}x{h}: {} tilings", t.len());
+            eprintln!("k={k} of {all}, w={}, {w}x{h}: {} tilings", rate(k), t.len());
             struct Job { nodes: u64, open: usize, time: f64, dead: bool, closed: f64, stuck: u64 }
             struct Work { next: usize, parts: Vec<(usize, Vec<Vec<usize>>)>, busy: usize, jobs: std::collections::HashMap<usize, Job>, sum: [usize; 3] }
             let work = Mutex::new(Work { next: from, parts: vec![], busy: 0, jobs: Default::default(), sum: [0; 3] });
@@ -252,7 +256,7 @@ fn main() {
                     else { drop(q); std::thread::sleep(std::time::Duration::from_millis(50)); continue; }
                 };
                 let g = Geo::new(w, h, &t[i]);
-                let m = build(&g, k, pure());
+                let m = build(&g, k, rate(k), pure());
                 let mut s = tree::Search::new(&m, cut);
                 s = s.with_cuts(&g);
                 s.enter(path);
@@ -275,7 +279,7 @@ fn main() {
                 if nodes / 5000 > (nodes - s.nodes) / 5000 { eprintln!("  {i}: {nodes} nodes, {} parts open, {:.4} closed, {} stuck, {time:.0} s", job.open, job.closed, job.stuck); }
                 match &r {
                     tree::End::Found(x) => { job.dead = true; q.sum[1] += 1; q.busy += 1; drop(q);
-                        let (_, how, p) = realize(&g, &m, x, 200, i as u64);
+                        let (_, how, p) = realize(&g, &m, rate(k) as f64 / 1000.0, x, 200, i as u64);
                         if let Ok(d) = std::env::var("SAVE") { std::fs::write(format!("{d}/k{k}-{w}x{h}-{i}.json"), p.json()).unwrap(); }
                         q = work.lock().unwrap();
                         q.busy -= 1;
@@ -289,7 +293,7 @@ fn main() {
                 q.parts.extend(left.into_iter().map(|p| (i, p)));
             }); });
             let s = work.into_inner().unwrap().sum;
-            println!("k={k} of {all}, {w}x{h}: refuted {}, found {}, gave up {}, {:.0} s", s[0], s[1], s[2], start.elapsed().as_secs_f64());
+            println!("k={k} of {all}, w={}, {w}x{h}: refuted {}, found {}, gave up {}, {:.0} s", rate(k), s[0], s[1], s[2], start.elapsed().as_secs_f64());
         }
         // lim10 certify K W H [threads] [from] [to] [smelters in all]: the tilings, their rows and the search trees, for check.py
         Some("certify") => {
@@ -314,7 +318,7 @@ fn main() {
                 let i = { let mut n = next.lock().unwrap(); *n += 1; *n - 1 };
                 if i >= to { break; }
                 let g = Geo::new(w, h, &t[i]);
-                let m = build(&g, k, pure());
+                let m = build(&g, k, rate(k), pure());
                 let mut s = tree::Search::new(&m, u64::MAX).with_cuts(&g);
                 let tree::End::Refuted(tree) = s.run() else { eprintln!("tiling {i} isn't refuted"); continue };
                 let mut out = format!("tiling {}\ncolumns {}\n", g.smelters.iter().map(|p| format!("{},{}", p.0, p.1)).collect::<Vec<_>>().join(" "),
@@ -340,9 +344,9 @@ fn main() {
                 if j >= (to - from) * runs { break; }
                 let i = from + j % (to - from);
                 let g = Geo::new(w, h, &t[i]);
-                let mut c = climb::Climb::new(&g, k, seed * 1000003 + j as u64);
+                let mut c = climb::Climb::new(&g, rate(k) as f64 / 1000.0, seed * 1000003 + j as u64);
                 let (r, p) = c.run(num(4, 10) as f64, start.as_ref());
-                if let Ok(d) = std::env::var("SAVE") { if r > 0.9 { std::fs::write(format!("{d}/climb-k{k}-{w}x{h}-{i}-{j}.json"), p.json()).unwrap(); } }
+                if let Ok(d) = std::env::var("SAVE") { if r > std::env::var("ABOVE").map_or(0.9, |s| s.parse().unwrap()) { std::fs::write(format!("{d}/climb-k{k}-{w}x{h}-{i}-{j}.json"), p.json()).unwrap(); } }
                 println!("{i} {r:.4} ({} tried)", c.tried);
             }); });
         }
@@ -361,7 +365,7 @@ fn main() {
                 let (ports, smelters, movers) = (ints("ports [", "]"), ints("smelters [", "]"), ints("movers [", "]"));
                 if last.as_ref().is_none_or(|l| l.0 != smelters) {
                     let g = Geo::new(w, h, &smelters);
-                    let m = build(&g, smelters.len(), pure());
+                    let m = build(&g, smelters.len(), rate(smelters.len()), pure());
                     let s = lp::Solver::new(&m.lp);
                     last = Some((smelters.clone(), g, m, s));
                 }
@@ -372,7 +376,7 @@ fn main() {
                 let plast = |s: &str| s.starts_with("Belt(3");
                 let mut ub = m.lp.ub.clone();
                 for c in 0..g.free.len() {
-                    let ok: Vec<Ty> = match movers.iter().position(|&p| p == g.free[c]) {
+                    let mut ok: Vec<Ty> = match movers.iter().position(|&p| p == g.free[c]) {
                         None => vec![Ty::Node, Ty::Gate],
                         Some(j) => {
                             let v = args(words[j]);
@@ -392,19 +396,31 @@ fn main() {
                             }]
                         }
                     };
+                    // a plastanium tile that can't hand on to another one fills up and then does nothing
+                    if !m.ty[c].iter().any(|t| ok.contains(&t.0)) { ok = vec![Ty::Gate]; }
                     for &(t, z) in &m.ty[c] { if !ok.contains(&t) { ub[z] = 0; } }
                 }
                 for i in 0..2 { for (c, p) in m.port[i].iter().enumerate() { if let Some(p) = p { if c != at(ports[i].0 as usize) { ub[*p] = 0; } } } }
                 s.set(&(0..ub.len()).collect::<Vec<_>>(), &ub);
                 s.solve();
                 n += 1;
-                let cut = s.x[0] > 1.0 - 1e-7 && !cuts::Graph::new(g, m).find(&s.x, 0.001).is_empty();
-                if cut { s.x[0] = 0.0; by_cut += 1; }
+                // The assumption's own choices are still open in this solution, so a broken cut doesn't settle it: search.
+                if s.x[0] > 1.0 - 1e-7 && (!m.extra.is_empty() || !cuts::Graph::new(g, m).find(&s.x, 0.001).is_empty()) {
+                    let mut t = tree::Search::new(m, 2000).with_cuts(g);
+                    t.enter(vec![(0..ub.len()).filter(|&c| ub[c] == 0).collect()]);
+                    match t.run() {
+                        tree::End::Refuted(_) if t.open.is_empty() => { s.x[0] = 0.0; by_cut += 1; }
+                        tree::End::Found(_) => {}
+                        _ => println!("undecided {line}"),
+                    }
+                }
                 if s.x[0] < 1.0 - 1e-7 {
                     bad += 1;
                     let exits: Vec<(usize, usize)> = ints("exits [", "]").iter().map(|e| (e.0 as usize, e.1 as usize)).collect();
                     let runs = std::env::var("SIM").is_ok().then(|| {
-                        let p = simulated(&smelters, &movers, &words, &ports, &exits, &g.free);
+                        let mut p = simulated(&smelters, &movers, &words, &ports, &exits, &g.free);
+                        p.want = rate(smelters.len()) as f64 / 1000.0;
+                        for (i, l) in p.inlets.iter_mut().enumerate() { l.rate = [1.0, 2.0][i] * p.want; }
                         // exact supply, then more of both or of one item
                         let mut last = String::new();
                         for (a, extra) in [(1.0, [1.0, 1.0]), (1.02, [1.0, 1.0]), (1.05, [1.0, 1.0]), (1.2, [1.0, 1.0]), (1.0, [1.1, 1.0]), (1.0, [1.0, 1.1]), (10.0, [1.0, 1.0])] {
@@ -426,7 +442,7 @@ fn main() {
             let (k, w, h, i) = (num(1, 0) as usize, num(2, 0) as i32, num(3, 0) as i32, num(4, 0) as usize);
             let g = Geo::new(w, h, &tilings(w, h, k)[i]);
             println!("{}", g.draw().join("\n"));
-            let m = build(&g, k, pure());
+            let m = build(&g, k, rate(k), pure());
             let mut s = lp::Solver::new(&m.lp);
             s.solve();
             println!("theta {}", s.x[0]);

@@ -7,7 +7,7 @@ use crate::model::{toward, Model, Ty, Ty::*, SIL};
 /// A way from one place to another, with sets of columns: in each set one is 1 if the way is used.
 struct Way { from: usize, to: usize, by: Vec<Vec<usize>> }
 /// Places: free cells, then smelters, then the world outside.
-pub struct Graph { ways: Vec<Vec<Way>>, n: usize, k: usize, speed: Vec<usize> }
+pub struct Graph { ways: Vec<Vec<Way>>, n: usize, k: usize, on: Vec<usize> }
 
 fn offers(g: &Geo, c: usize, t: Ty, d: usize) -> bool {
     let _ = (g, c);
@@ -36,6 +36,7 @@ impl Graph {
             // with one item per store: a type that holds nothing, or the item is the store's own
             let own = |c: usize, f: &dyn Fn(Ty) -> bool| -> Option<Vec<usize>> {
                 let w = m.only[c]?[i];
+                if w == usize::MAX { return None; }
                 let mut v = cols(c, &|t| matches!(t, Junction | Gate | Unloader) && f(t));
                 v.push(w);
                 Some(v)
@@ -71,11 +72,11 @@ impl Graph {
             }
             v
         }).collect();
-        Graph { ways, n, k, speed: m.speed.clone() }
+        Graph { ways, n, k, on: m.on.clone() }
     }
 
-    /// Sets of columns of which at least one must be 1 if the smelter (its speed's column comes first) runs at all, but which
-    /// add up to less than its speed in x, by more than `gap`.
+    /// Sets of columns of which at least one must be 1 if the smelter (the column for that comes first) runs at all, but which
+    /// add up to less than that column in x, by more than `gap`.
     pub fn find(&self, x: &[f64], gap: f64) -> Vec<(usize, Vec<usize>)> {
         let places = self.n + self.k + 1;
         let world = places - 1;
@@ -85,7 +86,7 @@ impl Graph {
             // each way with its cheapest reason
             let best: Vec<(f64, usize)> = ways.iter().map(|w| w.by.iter().enumerate().map(|(j, v)| (v.iter().map(|&c| x[c].max(0.0)).sum::<f64>(), j)).min_by(|a, b| a.0.total_cmp(&b.0)).unwrap()).collect();
             for s in 0..self.k {
-                let v = self.speed[s];
+                let v = self.on[s];
                 let below = x[v] - gap;
                 if below <= 0.0 { continue; }
                 let (a, b) = if i == SIL { (self.n + s, world) } else { (world, self.n + s) };

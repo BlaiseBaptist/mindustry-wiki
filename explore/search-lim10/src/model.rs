@@ -50,8 +50,8 @@ pub struct Model {
     pub extra: Vec<Vec<usize>>,
     /// with `pure`: per cell, the columns "its store carries only this item"
     pub only: Vec<Option<[usize; 3]>>,
-    /// the speed of each smelter
-    pub speed: Vec<usize>,
+    /// the column that says that a smelter runs, for each
+    pub on: Vec<usize>,
 }
 
 /// Direction from a to b in one line, with the distance.
@@ -68,11 +68,13 @@ pub fn toward(a: (i32, i32), b: (i32, i32)) -> Option<(u8, i32)> {
 
 type V = Vec<(usize, i64)>;
 
-/// `k`: the request in smelters at full speed (1.5 silicon a second each). The box may hold more: then each has a speed
-/// from 0 to 1 and theta * k is their sum. An idle one still holds items, and unloaders may empty it.
+/// `w`: the request in thousandths of silicon a second. Each smelter has a speed from 0 to 1, together theta * w.
+/// `k`: how many smelters have to run at all, at any speed. An idle one still holds items, and unloaders may empty it.
+/// A print that serves more than w fits as well (all flows scaled down), so w = 1500 (k - 1) stands for every request above it.
 ///
-/// `pure`: assume that a block that holds items (and each direction of a junction) only ever carries one item.
-pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
+/// `pure`: 1: assume that a block that holds items (and each direction of a junction) only ever carries one item; false below
+/// full speed. 2: assume only that it doesn't carry both coal and sand. 0: neither.
+pub fn build(g: &Geo, k: usize, w: i64, pure: u8) -> Model {
     let n = g.free.len();
     let all_smelters = g.smelters.len();
     let mut lp = Lp::default();
@@ -80,7 +82,7 @@ pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
     let theta = lp.col(std::env::var("CAP").ok().and_then(|s| s.parse().ok()).unwrap_or(1), "theta".into());
     let back = |d: usize| (d + 2) % 4;
     // what the whole print takes in: no edge carries more of an item
-    let whole = [1500 * k as i64, 3000 * k as i64, 1500 * k as i64];
+    let whole = [w, 2 * w, w];
 
     // types
     let dist: Vec<usize> = (0..g.squares.len()).map(|q| lp.col(1, format!("dist{q}"))).collect();
@@ -165,7 +167,7 @@ pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
 
     // inlets
     let edge = |c: usize| g.side[c].contains(&Out);
-    let need = [1500 * k as i64, 3000 * k as i64];
+    let need = [w, 2 * w];
     let port: [Vec<Option<usize>>; 2] = std::array::from_fn(|i| (0..n).map(|c| edge(c).then(|| lp.col(1, format!("port{i} {c}")))).collect());
     let inj: [Vec<Option<usize>>; 2] = std::array::from_fn(|i| (0..n).map(|c| edge(c).then(|| lp.col(need[i], format!("inj{i} {c}")))).collect());
     let big = [need[0] > 11000, need[1] > 11000];
@@ -202,6 +204,7 @@ pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
         lp.le(cat(&tot, neg(others)), 0);
     }
 
+    let mut leaky: Vec<Vec<usize>> = vec![];
     let small = !(big[0] && big[1]);
     for c in 0..n {
         // the four sides
@@ -335,14 +338,65 @@ pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
         }
     }
 
+    // Each outer side of a tile serves one inlet or one outlet: the supply or the conveyor stands there (apart in Blocks.bend).
+    if std::env::var("FACES").map_or(true, |s| s != "0") {
+        for c in 0..n {
+            let sides = (0..4).filter(|&d| g.side[c][d] == Out).count() as i64;
+            if sides == 0 { continue; }
+            let ports: V = (0..2).filter_map(|i| port[i][c]).map(|p| (p, 1)).collect();
+            lp.le(ports.clone(), sides);
+            let mut v: V = ports.iter().map(|&(p, _)| (p, BELT)).collect();
+            for d in 0..4 { if g.side[c][d] == Out {
+                v.extend([so[SIL][c][d], ju[SIL][c][d]].into_iter().flatten().map(|x| (x, 1)));
+                v.extend(gout(SIL, c, d, 0));
+                v.extend(gout(SIL, c, d, 1));
+            } }
+            lp.le(v, sides * BELT);
+        }
+    }
+
+    // Assumption (LEAK=1): a block that holds coal or sand and has an outlet hands some of it to the outlet sooner or later.
+    if std::env::var("LEAK").is_ok_and(|s| s != "0") {
+        let exit: Vec<Option<usize>> = (0..n).map(|c| edge(c).then(|| lp.col(1, format!("exit {c}")))).collect();
+        for c in 0..n {
+            let Some(e) = exit[c] else { continue };
+            for d in 0..4 { if g.side[c][d] == Out { if let Some(x) = so[SIL][c][d] { lp.le(vec![(x, 1), (e, -BELT)], 0); } } }
+            // the blocks that share its store: a distributor's other tiles, if it is one
+            let mut same: Vec<(usize, Option<usize>)> = vec![(c, None)];
+            for (q, s) in g.squares.iter().enumerate() { if s.contains(&c) { same.extend(s.iter().filter(|&&b| b != c).map(|&b| (b, Some(q)))); } }
+            for (b, q) in same { for i in [COAL, SAND] {
+                let mut v: V = vec![];
+                for d in 0..4 { v.extend(one(si[i][b][d], 1)); v.extend(one(pu[i][b][d], 1)); }
+                for l in &li[b] { v.push((l.3[i], 1)); }
+                if let Some(x) = inj[i][b] { v.push((x, 1)); }
+                v.push((e, FAST));
+                let mut rhs = FAST;
+                // what a sorter, gate or junction that is an inlet passes on isn't held
+                if small { v.extend(neg(sum(b, &|t| if matches!(t, Junction | Gate) { FAST } else { 0 }))); }
+                if let Some(q) = q { v.push((dist[q], FAST)); rhs += FAST; }
+                lp.le(v, rhs);
+            } }
+            let no = lp.col(1, format!("no exit {c}"));
+            lp.eq(vec![(e, 1), (no, 1)], 1);
+            leaky.push(vec![e, no]);
+        }
+    }
+
     // smelters
     let mut lights: Vec<V> = vec![];
-    // the speed of each; theta if all have to run
-    let speed: Vec<usize> = (0..all_smelters).map(|s| if all_smelters == k { theta } else { lp.col(1, format!("speed {s}")) }).collect();
-    if all_smelters > k { let mut v: V = speed.iter().map(|&s| (s, 1)).collect(); v.push((theta, -(k as i64))); lp.eq(v, 0); }
+    // the speed of each, and whether it runs at all (theta if all have to)
+    let speed: Vec<usize> = (0..all_smelters).map(|s| if w == 1500 * all_smelters as i64 { theta } else { lp.col(1, format!("speed {s}")) }).collect();
+    let on: Vec<usize> = (0..all_smelters).map(|s| if all_smelters == k { theta } else { lp.col(1, format!("on {s}")) }).collect();
+    if w < 1500 * all_smelters as i64 {
+        let mut v: V = speed.iter().map(|&s| (s, 1500)).collect();
+        v.push((theta, -w));
+        lp.eq(v, 0);
+        for s in 0..all_smelters { lp.le(vec![(speed[s], 1), (on[s], -1)], 0); }
+    }
+    if all_smelters > k { let mut v: V = on.iter().map(|&s| (s, -1)).collect(); v.push((theta, k as i64)); lp.le(v, 0); }
     for s in 0..all_smelters {
         let mut bal: [V; 3] = std::array::from_fn(|i| vec![(speed[s], -[1500, 3000, 1500][i])]);
-        let mut lit: V = vec![(speed[s], -1)];
+        let mut lit: V = vec![(on[s], -1)];
         let mut used: [V; 2] = [vec![(speed[s], -1500)], vec![(speed[s], -3000)]];
         for c in 0..n {
             for d in 0..4 {
@@ -403,14 +457,15 @@ pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
         lp.le(cat(&lasers[c], vec![(ty[c][0].1, -10)]), 0);
     }
     lp.le(all, 0);
-    let mut extra: Vec<Vec<usize>> = vec![];
+    let mut extra: Vec<Vec<usize>> = leaky;
     let mut only = vec![None; n];
-    if pure {
+    if pure > 0 {
+        let kinds = if pure == 1 { 3 } else { 2 };
         let share = |lp: &mut Lp, name: String, flows: [Vec<V>; 3], extra: &mut Vec<Vec<usize>>| {
-            if flows.iter().filter(|f| f.iter().any(|v| !v.is_empty())).count() < 2 { return; }
-            let w: Vec<usize> = (0..3).map(|i| lp.col(1, format!("only{i} {name}"))).collect();
+            if flows.iter().take(kinds).filter(|f| f.iter().any(|v| !v.is_empty())).count() < 2 { return; }
+            let w: Vec<usize> = (0..kinds).map(|i| lp.col(1, format!("only{i} {name}"))).collect();
             lp.le(w.iter().map(|&x| (x, 1)).collect(), 1);
-            for (i, f) in flows.into_iter().enumerate() { for v in f { if !v.is_empty() {
+            for (i, f) in flows.into_iter().take(kinds).enumerate() { for v in f { if !v.is_empty() {
                 let most = v.iter().map(|x| lp.ub[x.0]).max().unwrap().max(1).min(whole[i]);
                 // several flows into one store: all of the item that the print takes in at most
                 let most = if v.len() > 1 { whole[i] } else { most };
@@ -428,7 +483,7 @@ pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
             }
             let before = extra.len();
             share(&mut lp, format!("{c}"), f, &mut extra);
-            if extra.len() > before { only[c] = Some([extra[before][0], extra[before][1], extra[before][2]]); }
+            if extra.len() > before { only[c] = Some([extra[before][0], extra[before][1], if kinds == 3 { extra[before][2] } else { usize::MAX }]); }
             for d in 0..4 { share(&mut lp, format!("{c} lane {d}"), std::array::from_fn(|i| vec![one(ju[i][c][d], 1)]), &mut extra); }
         }
     }
@@ -468,6 +523,6 @@ pub fn build(g: &Geo, k: usize, pure: bool) -> Model {
     let outs = (0..n).map(|c| std::array::from_fn(|d| if g.side[c][d] != Out { vec![] } else {
         [so[SIL][c][d], ju[SIL][c][d]].into_iter().flatten().chain(gout(SIL, c, d, 0).into_iter().chain(gout(SIL, c, d, 1)).map(|x| x.0)).collect()
     })).collect();
-    Model { lp, ty, port, count, extra, gate, pull, outs, only, speed }
+    Model { lp, ty, port, count, extra, gate, pull, outs, only, on }
 }
 
