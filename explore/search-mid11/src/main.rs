@@ -279,7 +279,7 @@ impl Plan {
                 if !self.slide(o, d, rng) { return false; }
                 if rng.below(3) == 0 {
                     let (a, b) = (rng.below(self.ovens.len()), rng.below(4));
-                    self.slide(a, b, rng);
+                    if !self.slide(a, b, rng) { return false; }
                 }
             }
         }
@@ -338,7 +338,8 @@ impl Plan {
                     c.hop = dx.abs() + dy.abs();
                 }
                 for i in p.inlets.iter().filter(|i| (i.x, i.y) == (t.x, t.y)) {
-                    if i.item == SAND { if sand < 2 { c.inlet |= 1 + 3 * sand; sand += 1; } } else if coals > 0 { c.inlet |= 2; coals -= 1; }
+                    let most = p.inlets.iter().all(|j| j.item != SAND || j.rate <= i.rate);
+                    if i.item == SAND { if prints.len() == 1 { c.inlet |= if most { 1 } else { 4 }; } else if sand < 2 { c.inlet |= 1 + 3 * sand; sand += 1; } } else if coals > 0 { c.inlet |= 2; coals -= 1; }
                 }
                 if !t.block.is_belt() { p.outlets.iter().filter(|o| (o.x, o.y) == (t.x, t.y)).for_each(|o| c.out |= 1 << r(o.side)); }
                 let i = plan.at(x, y);
@@ -486,9 +487,12 @@ fn supplied(p: &Print, (coal, sand): (f64, f64)) -> Print {
     q
 }
 
-fn orders(p: &Print, supply: (f64, f64), via: Via) -> Option<Orders> {
+/// With `turned` the supplies stand in the other update order. The game goes by the order of placement, and
+/// where two supplies share a block that decides whose item gets a free place in it.
+fn orders(p: &Print, supply: (f64, f64), via: Via, turned: bool) -> Option<Orders> {
     let o = Options { via, ..Options::default() };
-    let q = supplied(p, supply);
+    let mut q = supplied(p, supply);
+    if turned { q.inlets.reverse(); }
     let (site, notes) = q.site(&o).ok()?;
     // sim2 also counts the linked phase conveyor of a supply beside a sink, which hands out nothing.
     if notes.iter().any(|n| !n.starts_with("phase-conveyor")) { return None; }
@@ -506,7 +510,7 @@ fn judge(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
     let mut sum = 0.0;
     let mut all = vec![];
     for (n, &s) in SUPPLIES[..2].iter().enumerate() {
-        let Some(o) = orders(&print, s, Via::Direct) else { return k + 3.0 };
+        let Some(o) = orders(&print, s, Via::Direct, n == 1) else { return k + 3.0 };
         // A big print may take a while to fill: what comes close gets a second, longer look.
         let mut s = short(o.sample(n as u64 * 7), ticks / 2, ticks / 2, k);
         if s > 0.02 && s < 1.6 { s = s.min(short(o.sample(n as u64 * 7), 6000, ticks, k)); }
@@ -515,7 +519,7 @@ fn judge(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
         all.push(o);
     }
     if sum > 0.03 { return 0.5 + sum; }
-    for (n, &s) in SUPPLIES[2..].iter().enumerate() { all.extend(orders(&print, s, if n % 3 == 1 { Via::Belt } else { Via::Direct })); }
+    for (n, &s) in SUPPLIES[2..].iter().enumerate() { all.extend(orders(&print, s, if n % 3 == 1 { Via::Belt } else { Via::Direct }, n % 2 == 0)); }
     let (mut bad, runs) = (0.0, 60);
     for n in 0..runs {
         let mut w = all[n % all.len()].sample(salt * 1000 + n as u64);
@@ -566,9 +570,8 @@ fn short(mut w: World, half: u64, ticks: u64, k: f64) -> f64 {
 fn test(p: &Print, count: u64, seconds: u64) -> Result<(), String> {
     let mut lost = vec![];
     for s in SUPPLIES {
-        for via in [Via::Direct, Via::Belt] {
-            let count = if via == Via::Belt { count.min(100) } else { count };
-            let o = orders(p, s, via).ok_or("bad ports")?;
+        for (via, turned) in [(Via::Direct, false), (Via::Belt, true), (Via::Direct, true), (Via::Belt, false)] {
+            let o = orders(p, s, via, turned).ok_or("bad ports")?;
             let (next, bad) = (std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0));
             std::thread::scope(|t| for _ in 0..4 {
                 t.spawn(|| loop {
@@ -578,7 +581,7 @@ fn test(p: &Print, count: u64, seconds: u64) -> Result<(), String> {
                 });
             });
             let bad = bad.load(Ordering::Relaxed);
-            if bad > 0 { lost.push(format!("coal x{} sand x{} {via:?}: {bad} of {count}", s.0, s.1)); }
+            if bad > 0 { lost.push(format!("coal x{} sand x{} {via:?}{}: {bad} of {count}", s.0, s.1, if turned { " turned" } else { "" })); }
         }
     }
     if lost.is_empty() { Ok(()) } else { Err(lost.join("; ")) }
