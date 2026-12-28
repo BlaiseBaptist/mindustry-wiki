@@ -6,7 +6,7 @@ PAUSED, not final (branch claude/bend-search-cheap; all work is in explore/searc
 | 2 | 12 | 127 | 127 | none works |
 | 3 | 18 | **185** | 192 | none works |
 | 4 | 24 | **277** | 335 | none works |
-| 5 | 28 | **440** | 442 | none works up to 380 (7x4: 390); 391 to 439 open |
+| 5 | 28 | **440** | 442 | none works up to 380; 381 to 439 open (in 7x4: 391 to 439) |
 | 7 | 40 | 667 (the known print) | 667 | OPEN: no total excluded; candidates below |
 
 "None works" is an exhaustive computation under the assumptions below, not a formal proof. It holds for the full rate only.
