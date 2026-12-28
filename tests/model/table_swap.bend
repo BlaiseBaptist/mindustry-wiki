@@ -8,6 +8,7 @@ import ../../model/Machine.bend as M
 import ../../model/Rate.bend as R
 import ../../model/Supply.bend as Supply
 import ../../model/Table.bend as X
+import ../../model/Yield.bend as Y
 import ./law.bend as Filed
 
 # A second print for two smelters: k2_6x2, for 129. The table has the 2x6 for
@@ -33,7 +34,7 @@ def good() -> X.Good(2n, two()):
   (tiles(), (lit(), (sound(), apart())))
 
 # What follows from them.
-def legal(+q: R.Request, +n: Nat, +want: F.Wants(q), fit: Supply.Fits(q), +enough: F.Enough(q, Nat.mul(n, 2n))) ->
+def legal(+q: R.Request, +n: Nat, +want: Y.Wants(q), fit: Supply.Fits(q), +enough: Y.Enough(q, Nat.mul(n, 2n))) ->
     X.Yes(L.legal(X.design_of(two(), q, n), M.split(q, Nat.sub(n, 1n)))):
   X.legal_good(2n, two(), good(), q, n, want, fit, enough)
 
@@ -43,7 +44,7 @@ def area(+coal: R.Rate, +sand: R.Rate) -> {F.area(X.made(two(), coal, sand)) == 
 def cost(+coal: R.Rate, +sand: R.Rate) -> {F.cost(X.made(two(), coal, sand)) == 129n : Nat}:
   X.cost_good(2n, two(), good(), coal, sand)
 
-def powered(+coal: R.Rate, +sand: R.Rate) -> {F.powered(X.made(two(), coal, sand)) == 2n : Nat}:
+def powered(+coal: R.Rate, +sand: R.Rate) -> {Y.powered(X.made(two(), coal, sand)) == 2n : Nat}:
   X.powered_good(2n, two(), good(), coal, sand)
 
 def file() -> {File.decode(File.encode(X.layout_in(two()))) == Some{X.layout_in(two())} : File.Print()}:
@@ -56,28 +57,28 @@ def built() -> {Pl.built(X.layout_in(two())) == X.layout_in(two()) : B.Layout}:
 def Rest(+k: Nat, +q: R.Request) -> Type:
   X.Yes(X.listed(k)) -> X.Yes(Bool.not(Nat.is_eq(k, 2n))) -> X.Runs(k, q)
 
-def row(+k: Nat, +q: R.Request, +ok: X.Yes(X.listed(k)), +want: F.Wants(q), fit: Supply.Fits(q), mine: X.RunsOf(2n, two(), q),
-  rest: @k:Nat -> Rest(k, q)) -> F.Served(F.spread, q, F.row(k, X.area_at(k))):
+def row(+k: Nat, +q: R.Request, +ok: X.Yes(X.listed(k)), +want: Y.Wants(q), fit: Supply.Fits(q), mine: X.RunsOf(2n, two(), q),
+  rest: @k:Nat -> Rest(k, q)) -> F.Served(F.loose, q, F.row(k, X.area_at(k))):
   match k:
     case 0n:
-      X.served(F.spread, X.spread_milder(), 0n, q, ok, want, fit, rest(0n)(ok)({==}))
+      X.served(F.loose, X.loose_milder(), 0n, q, ok, want, fit, rest(0n)(ok)({==}))
     case 1n:
-      X.served(F.spread, X.spread_milder(), 1n, q, ok, want, fit, rest(1n)(ok)({==}))
+      X.served(F.loose, X.loose_milder(), 1n, q, ok, want, fit, rest(1n)(ok)({==}))
     case 2n:
-      X.served_good(F.spread, X.spread_milder(), 2n, two(), good(), q, ok, want, fit, mine)
+      X.served_good(F.loose, X.loose_milder(), 2n, two(), good(), q, ok, want, fit, mine)
     case 3n++r:
-      X.served(F.spread, X.spread_milder(), 3n+r, q, ok, want, fit, rest(3n+r)(ok)({==}))
+      X.served(F.loose, X.loose_milder(), 3n+r, q, ok, want, fit, rest(3n+r)(ok)({==}))
 
 law serves:
   for +q: R.Request
-  for +want: F.Wants(q)
+  for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   for mine: X.RunsOf(2n, two(), q)
   for rest: @k:Nat -> Rest(k, q)
-  F.Serves(F.spread, q, F.prints())
+  F.Serves(F.loose, q, F.prints())
 
 def serves(q, want, fit, mine, rest):
-  X.serves_each(F.spread, q, k => ok => row(k, q, ok, want, fit, mine, rest))
+  X.serves_each(F.loose, q, k => ok => row(k, q, ok, want, fit, mine, rest))
 
 # The earlier print for three smelters, for 192. If it is proved to run first,
 # X.served_good takes it with three_good.
