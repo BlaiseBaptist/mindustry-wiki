@@ -661,7 +661,7 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, heat: f6
     let start = &start;
     if (((w / 2) * (h / 2)) as usize) < k { return println!("{w}x{h} can't hold {k} smelters"); }
     let stop = Instant::now() + Duration::from_secs(seconds);
-    let best = Mutex::new(f64::INFINITY);
+    let best = Mutex::new((f64::INFINITY, None::<Plan>));
     let evals = std::sync::atomic::AtomicU64::new(0);
     let found = AtomicBool::new(false);
     std::thread::scope(|s| {
@@ -672,14 +672,17 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, heat: f6
                 (0..20).for_each(|_| { rng.next(); });
                 let sands = k.div_ceil(10);
                 while Instant::now() < stop && !found.load(Ordering::Relaxed) {
-                    let (mut p, hot) = match start {
+                    // Once something nearly runs, two chains in three start from it again, less hot.
+                    let near = best.lock().unwrap().clone();
+                    let again = near.0 < 1.3 && rng.below(3) > 0;
+                    let (mut p, hot) = if again { (near.1.unwrap(), [0.15, 0.08, 0.04][rng.below(3)]) } else { match start {
                         None => (Plan::random(w, h, k, sands, &mut rng), heat),
                         Some((p, 0, 0)) => (p.clone(), heat),
                         Some((p, dw, dk)) => (p.extend(*dw, *dk, &mut rng), heat),
-                    };
+                    } };
                     let mut cost = judge(&p, 1600, 99.0, 1);
                     let (mut top, mut top_plan) = (cost, p.clone());
-                    let steps = 6000 * k as u64 * slow;
+                    let steps = 6000 * k as u64 * slow / if again { 2 } else { 1 };
                     for n in 0..steps {
                         if n % 16 == 0 && (Instant::now() > stop || found.load(Ordering::Relaxed)) { break; }
                         let heat = hot * (0.002f64 / hot).powf(n as f64 / steps as f64);
@@ -708,8 +711,8 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, heat: f6
                         }
                     }
                     let mut b = best.lock().unwrap();
-                    if top < *b {
-                        *b = top;
+                    if top < b.0 {
+                        *b = (top, Some(top_plan.clone()));
                         if top < 0.5 {
                             if let Some(p) = top_plan.print() {
                                 std::fs::create_dir_all("out").unwrap();
@@ -722,7 +725,7 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, heat: f6
             });
         }
     });
-    println!("{w}x{h} k={k}: {} evaluations, best {:.3}, found {}", evals.load(Ordering::Relaxed), best.lock().unwrap(), found.load(Ordering::Relaxed));
+    println!("{w}x{h} k={k}: {} evaluations, best {:.3}, found {}", evals.load(Ordering::Relaxed), best.lock().unwrap().0, found.load(Ordering::Relaxed));
 }
 
 /// Which smelters get each item at best, and whose silicon can leave, by following items through the
