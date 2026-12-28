@@ -1,0 +1,2 @@
+# k=5 5x7 rules=rear,coal,sand complete, 1 solutions up to symmetry (4 models)
+ss<<</Ssss</<<Ss</>ssNv/>Ssss/>ssSs/>Ssv^

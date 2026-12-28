@@ -1,0 +1,76 @@
+[
+ {
+  "nominal": [
+   true,
+   "cycle",
+   {
+    "start": 99,
+    "period": 40,
+    "silicon": 5,
+    "first": 92
+   }
+  ],
+  "silicon_on_feeding_belt_ticks": 0,
+  "orders_working": "10 of 10",
+  "float": "4490 silicon in 36000 ticks; k*1.5/s would be 4500.0",
+  "drift": "10000 silicon in ticks 80040-160080; crafting rate gives 10000",
+  "drift_ok": true,
+  "grid": [
+   "ss",
+   "Ss",
+   "^>",
+   "^v",
+   "Nv",
+   "ss",
+   "Ss",
+   "<.",
+   "ss",
+   "Ss",
+   "^^",
+   "vv",
+   "ss",
+   "Ss",
+   "<N",
+   "ss",
+   "Ss",
+   "^^"
+  ]
+ },
+ {
+  "nominal": [
+   true,
+   "cycle",
+   {
+    "start": 125,
+    "period": 80,
+    "silicon": 10,
+    "first": 92
+   }
+  ],
+  "silicon_on_feeding_belt_ticks": 0,
+  "orders_working": "10 of 10",
+  "float": "4490 silicon in 36000 ticks; k*1.5/s would be 4500.0",
+  "drift": "10000 silicon in ticks 80040-160080; crafting rate gives 10000",
+  "drift_ok": true,
+  "grid": [
+   "ss",
+   "Ss",
+   "^>",
+   "^v",
+   "Nv",
+   "ss",
+   "Ss",
+   "<<",
+   "ss",
+   "Ss",
+   "^^",
+   "vv",
+   "ss",
+   "Ss",
+   "<N",
+   "ss",
+   "Ss",
+   "^^"
+  ]
+ }
+]

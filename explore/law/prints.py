@@ -57,7 +57,7 @@ import ../../model/Service.bend as V
 prints = []
 for f in ['tests/fixtures/banks/4x2.json'] + sorted(glob.glob('tests/fixtures/banks/tricks/*.json'),
                                                     key=lambda f: int(os.path.basename(f)[1:].split('-')[0])) \
-        + ['explore/law/k2-cost126.json', 'explore/law/k2-cost127.json', 'explore/law/bridge-end.json', 'explore/law/joined.json']:
+        + ['explore/law/k2-cost126.json', 'explore/law/k2-cost127.json', 'explore/law/k3-cost185.json', 'explore/law/k4-cost277.json', 'explore/law/bridge-end.json', 'explore/law/joined.json']:
     if not os.path.exists(f): continue
     d = json.load(open(f)); name = 'p_' + os.path.basename(f)[:-5].replace('-', '_')
     p = print_only(d); k = sum(t['block'] == 'silicon-smelter' for t in p['tiles'])

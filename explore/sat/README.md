@@ -135,11 +135,13 @@ can't get coal, can't get sand, or has no way for its silicon to an outlet. Bloc
 - `GenericCrafter`: accepts coal and sand, never silicon; `offload` and `dump` give silicon to any neighbour.
 - An outlet that coal or sand surely gets to is not an outlet (`leaks`, `pumps`, `supplied`). The belt outside always
   takes. `leaks` asks for each outlet alone: which movers never stay full because everything that can get into
-  them finds a way on to it (`free`)? "Item i surely comes to j" starts at the inlet and goes on from j to a neighbour
-  when j serves its neighbours in turn and can't be stuck with another item: only i can get into j, or j is free, or j
-  holds nothing (sorter, gate). It also starts at an unset unloader beside a smelter, or one set to coal or sand:
-  `Unloader.comparator` serves blocks that can't be unloaded before smelters. Check: 6x2 with k = 2 has the same 98 working
-  prints with and without this rule.
+  them finds a way on to it (`free`)? "One of S surely comes to j" starts with S = coal at the coal inlet and sand at the sand
+  inlet (a print whose inlet stops taking starves) and goes on from j to a neighbour when j serves its neighbours in turn,
+  hands it all of S, and can't be stuck with another item: only one item can get into j, or j is free, or j holds nothing
+  (sorter, gate). At the next block other givers may take the turns, so there S is all the coal and sand that can
+  come. It also starts at an unset unloader beside a smelter, or one set to coal or sand: `Unloader.comparator` serves
+  blocks that can't be unloaded before smelters. ASSUMED: silicon alone never keeps such a block full for ever. Check: k = 2 in
+  6x2 has the same 118 working prints with this rule and without it (`NOLEAK=1`).
 - Equal prints are counted once: a mover no item can enter is inert; a sorter set to an item that can't get to it is
   a sorter set to nothing; an armored conveyor with nothing at its sides that it would refuse is a titanium one.
 
@@ -150,16 +152,22 @@ plastanium, which an unloader beside it empties), so it could lose prints. Fixed
 `MONO=1` tests it: every 97th static solution with every set of its movers opened again.
 
 **Assumptions of an impossibility result.**
-1. The ports are blocks of the print (corrected P9), one item type is pushed into each inlet block, so coal and
-   sand inlets are different blocks, and at least one other block moves silicon out. One inlet per item (P10, k <= 10).
-2. Above 11/s the inlet block is a phase conveyor (P10): the sand inlet from k = 4 on.
+1. The ports are blocks of the print (corrected P9). Each inlet brings one item type, one inlet per item (P10, k <= 10). One
+   block may be coal inlet, sand inlet and outlet at once (from different sides), so a print needs 4k + 2 tiles at
+   least: one block and a node. Silicon may pass over an inlet block. Until 28 December the search wanted three different blocks;
+   that was wrong under model/Law.bend, and all boxes are redone (`SHARED=1` runs only what was left out).
+2. What an inlet may bring is `Blocks.carries`: 4/s a conveyor, 30/s a phase conveyor with or without a link, 11/s any other
+   block, bridge ends included. The outside is built as in Blocks.bend (`Print::site` of explore/sim2).
 3. Distributors (4 tiles, up to two) are in the search. Mass drivers (9 tiles) are left out by size: no box searched
    has 9 tiles besides the smelters. A mover that no item can enter counts as inert: it changes nothing.
 4. Exactly k smelters. k + 1 or more working smelters don't fit either: at every area excluded here that has room for
    them and 4 more tiles, no tiling lets all of them touch a mover (rows with k + 1 in floor-boxes.txt). NOT covered:
    a print with an extra smelter that never works and serves as a store for an unloader.
 5. Power is granted to every consumer, so no result rests on node placement.
-6. Only where the static list isn't empty: explore/sim2 decides (Float; supply 11/s, on a phase conveyor 30/s; warm-up up
+6. Rates. The static filter asks that each of the k smelters can get coal and sand and get rid of silicon, so it rules a box out for
+   every request above 1.5(k - 1)/s (`RATE=r` sets the inlet rules for r). The simulation asks for FULL SPEED of all k, which the law
+   does not: a box excluded that way may still serve a lower request. `MEASURE=1` measures the rate instead.
+7. Only where the static list isn't empty: explore/sim2 decides (Float; supply as much as the inlet block may bring; warm-up up
    to 40000 ticks). P12 asks for every neighbour order, so one failing order is enough. Placement orders are sampled.
    Unloader counters start at 0 in placement order; other start values are not tried, neither for failures nor for winners.
 
@@ -177,3 +185,31 @@ y=0  S1 S1 I  U
 
 `small/stress.py SECONDS ORDERS FILE...` runs a print in explore/sim2 with shuffled placement and neighbour orders at
 five supplies (exact, +2%, +50%, coal x3, sand x1.8). Results in `results/new/k5-4x7.txt`. This is simulation, not the real game.
+
+# Excluded boxes under model/Law.bend
+The law asks for the request's rate, not for full speed, and a request needs k smelters as soon as it is above 1.5(k - 1) silicon/s.
+STATIC, ANY RATE: the filter alone leaves no candidate for any request above 1.5(k - 1)/s; no simulation. Rerun with the inlet rules of the lowest such rate.
+FULL SPEED ONLY: static candidates remain, and each failed when ALL k smelters had to run at full speed. This does NOT exclude the box:
+nothing follows for requests above 1.5(k - 1) and below 1.5k. NO RATES WERE MEASURED there, so I have no highest rate to give.
+| k | static, any rate | full speed only (candidates) | not searched to the end | best at full speed |
+| --- | --- | --- | --- | --- |
+| 1 | 3x2 | | | 8 |
+| 2 | 5x2 | | | 12 |
+| 3 | 7x2, 8x2, 4x4 | | | 18 |
+| 4 | 9x2, 10x2, 5x4 | 11x2, but MEASURED: highest rate 0, see below | | 24 |
+| 5 | 11x2, 12x2, 6x4, 13x2 | | | 28 |
+| 6 | 13x2, 14x2, 7x4, 15x2, 6x5, 16x2 | 8x4 = 32 (582947 + 244550); a print there serves up to 7.95/s, 8.0/s in sim2 | 17x2 = 34 | 35 |
+| 7 | 15x2, 16x2, 8x4, 17x2, 18x2 | 9x4 (9390), 6x6 (9048), 19x2 (55814 + 408) | | 40 |
+| 8 | 17x2, 18x2, 9x4, 6x6, 19x2, 20x2, 10x4, 8x5, 21x2 | 7x6 = 42 (11262900; old port rule, one order, short warm-up: weak) | 22x2, 11x4 = 44 | 45 |
+
+- So as least areas for EVERY request that needs k smelters: 8, 12, 18, 24, 28 for k = 1..5 stand. k = 6: at least 32, reached up to 7.95/s.
+  k = 7: at least 36; 40 only at full speed. k = 8: at least 42. 
+- 11x2 for k = 4: all candidates (1680 for requests above 4.5/s, 172 at 6/s) with every choice of outlets, full inlets, 60000 ticks, 3 placement
+  orders: each lets coal or sand out or ends up making no silicon in at least one order. Highest rate for ever found: 0. Sampled orders.
+- "Full speed only" means full inlets, 3 placement orders. In 8x4 and 19x2 the first count is the old port rule with titanium belts behind the outlets, the
+  second is what that rule left out. Numbers: explore/sat/results/new/law-boxes.txt and floor-boxes.txt.
+- Boxes not listed can't hold k smelters, and none listed as static has room for k + 1 that all touch a moving block.
+- The filter did not assume the three false things (unloaders and plastanium, bridge ends as inlets, linked phase conveyors as inlets). It did assume
+  that coal inlet, sand inlet and outlet are different blocks; that was wrong and is fixed.
+- Assumptions: 1 to 7 above. NOT covered: a print with an extra smelter that never works but stores items for an unloader. All
+  static rows hold without the rule `leaks`. The program is not kernel-checked; its block rules were read from the source.

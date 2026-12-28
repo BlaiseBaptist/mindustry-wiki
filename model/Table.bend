@@ -21,6 +21,11 @@ import ./Yield.bend as Y
 # is `Good`, and the same four terms prove it for every print (tiles_1, lit_1,
 # sound_1, apart_1 and so on). All else follows for any print with Good, so to
 # change a print, change its row and nothing else.
+#
+# The places 1 to 10 are for full prints: k smelters that all work, 1.5 silicon
+# a second each. From 11 on a print has a largest rate of its own (units_at, in
+# units of 0.15 a second). It needs `Core`, which leaves out that its ports are
+# on different tiles.
 
 def Yes(b: Bool) -> Data:
   {b == True{} : Bool}
@@ -113,43 +118,42 @@ def two() -> Print:
     [P.Outlet{1n, 2n, Game.East{}}],
     [Game.Link{1n, 3n}]}}
 
-# p_k3_6x3
+# p_k3_cost185
 def three() -> Print:
-  Print{18n, 192n, B.Design{B.Layout{6n, 3n, [
+  Print{18n, 185n, B.Design{B.Layout{6n, 3n, [
       B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Underflow{}, 2n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Underflow{}, 3n, 0n, Game.East{}, None{}, None{}, []},
       B.Tile{B.Smelter{}, 4n, 0n, Game.East{}, None{}, None{}, []},
       B.Tile{B.Smelter{}, 2n, 1n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Node{}, 0n, 2n, Game.East{}, None{}, None{}, [Game.Link{4n, 0n}, Game.Link{2n, 1n}]},
-      B.Tile{B.Titanium{}, 1n, 2n, Game.North{}, None{}, None{}, []},
-      B.Tile{B.Inverted{}, 4n, 2n, Game.East{}, None{}, None{}, []}]},
+      B.Tile{B.Conveyor{}, 0n, 2n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 4n, 2n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Overflow{}, 2n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 3n, 0n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Node{}, 1n, 2n, Game.East{}, None{}, None{}, [Game.Link{4n, 0n}]}]},
+    [P.Inlet{3n, 0n, Game.South{}, M.Coal{}, R.Rate{0n, 0n}},
+     P.Inlet{2n, 0n, Game.South{}, M.Sand{}, R.Rate{0n, 0n}}],
+    [P.Outlet{0n, 2n, Game.North{}},
+     P.Outlet{4n, 2n, Game.North{}}],
+    [Game.Link{1n, 2n}]}}
+
+# p_k4_cost277
+def four() -> Print:
+  Print{24n, 277n, B.Design{B.Layout{6n, 4n, [
+      B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 4n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 1n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Armored{}, 2n, 0n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 3n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Underflow{}, 2n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Underflow{}, 3n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 0n, 2n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 5n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 0n, 3n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}, Game.Link{4n, 0n}, Game.Link{3n, 2n}]}]},
     [P.Inlet{2n, 0n, Game.South{}, M.Coal{}, R.Rate{0n, 0n}},
      P.Inlet{3n, 0n, Game.South{}, M.Sand{}, R.Rate{0n, 0n}}],
-    [P.Outlet{1n, 2n, Game.North{}},
-     P.Outlet{4n, 2n, Game.North{}}],
-    [Game.Link{0n, 2n}]}}
-
-# p_k4_6x4
-def four() -> Print:
-  Print{24n, 335n, B.Design{B.Layout{6n, 4n, [
-      B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Inverted{}, 2n, 0n, Game.East{}, Some{M.Silicon{}}, None{}, []},
-      B.Tile{B.Unloader{}, 3n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 4n, 0n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 2n, 1n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Smelter{}, 0n, 2n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Node{}, 4n, 2n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}, Game.Link{0n, 2n}]},
-      B.Tile{B.Titanium{}, 5n, 2n, Game.South{}, None{}, None{}, []},
-      B.Tile{B.Inverted{}, 2n, 3n, Game.East{}, Some{M.Silicon{}}, None{}, []},
-      B.Tile{B.Overflow{}, 3n, 3n, Game.East{}, None{}, None{}, []},
-      B.Tile{B.Titanium{}, 4n, 3n, Game.West{}, None{}, None{}, []},
-      B.Tile{B.Phase{}, 5n, 3n, Game.East{}, None{}, None{}, []}]},
-    [P.Inlet{3n, 3n, Game.North{}, M.Coal{}, R.Rate{0n, 0n}},
-     P.Inlet{5n, 3n, Game.East{}, M.Sand{}, R.Rate{0n, 0n}}],
-    [P.Outlet{2n, 0n, Game.South{}},
-     P.Outlet{2n, 3n, Game.North{}}],
-    [Game.Link{4n, 2n}]}}
+    [P.Outlet{0n, 2n, Game.West{}},
+     P.Outlet{5n, 2n, Game.East{}}],
+    [Game.Link{0n, 3n}]}}
 
 # p_k5_7x4
 def five() -> Print:
@@ -347,7 +351,32 @@ def ten() -> Print:
      P.Outlet{0n, 0n, Game.West{}}],
     [Game.Link{6n, 2n}]}}
 
-# The print for k smelters. Outside 1 to 10 there is none; the 4x2 stands in.
+# k6_8x4 of tests/model/top.bend, by session small: six smelters, of which some
+# wait, for at most 7.95 a second.
+def six_low() -> Print:
+  Print{32n, 497n, B.Design{B.Layout{8n, 4n, [
+      B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 5n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 0n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 6n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Titanium{}, 2n, 0n, Game.South{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 7n, 0n, Game.East{}, Some{M.Coal{}}, None{}, []},
+      B.Tile{B.Sorter{}, 2n, 1n, Game.East{}, Some{M.Silicon{}}, None{}, []},
+      B.Tile{B.Overflow{}, 7n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 2n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Unloader{}, 5n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 2n, 3n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 5n, 3n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}, Game.Link{3n, 0n}, Game.Link{5n, 0n}, Game.Link{0n, 2n}]}]},
+    [P.Inlet{7n, 0n, Game.South{}, M.Coal{}, R.Rate{0n, 0n}},
+     P.Inlet{2n, 3n, Game.North{}, M.Sand{}, R.Rate{0n, 0n}}],
+    [P.Outlet{2n, 0n, Game.South{}},
+     P.Outlet{7n, 0n, Game.East{}}],
+    [Game.Link{5n, 3n}]}}
+
+# The print at place k: for k smelters up to 10. Where there is none the 4x2
+# stands in.
 def chosen(k: Nat) -> Print:
   match k:
     case 0n:
@@ -372,10 +401,12 @@ def chosen(k: Nat) -> Print:
       nine()
     case 10n:
       ten()
-    case 11n++r:
+    case 11n:
+      six_low()
+    case 12n++r:
       one()
 
-# Is there a print for k smelters?
+# Is there a print at place k?
 def listed(k: Nat) -> Bool:
   match k:
     case 0n:
@@ -400,8 +431,29 @@ def listed(k: Nat) -> Bool:
       True{}
     case 10n:
       True{}
-    case 11n++r:
+    case 11n:
+      True{}
+    case 12n++r:
       False{}
+
+# The largest rate of the print at place k, in units of 0.15 silicon a second.
+def units_at(k: Nat) -> Nat:
+  match k:
+    case 11n:
+      53n
+    case +j:
+      Nat.mul(j, 10n)
+
+# Its smelters.
+def smelters_at(k: Nat) -> Nat:
+  match k:
+    case 11n:
+      6n
+    case j:
+      j
+
+def full(+k: Nat) -> Bool:
+  Nat.is_le(1n, k) && Nat.is_le(k, 10n)
 
 # What a print says
 # -----------------
@@ -1116,6 +1168,17 @@ def Apart(+p: Print) -> Type:
 def Good(+k: Nat, +p: Print) -> Type:
   Tiles(k, p) & (Lit(k, p) & (Sound(p) & Apart(p)))
 
+# u units of silicon a second.
+def rate(u: Nat) -> R.Rate:
+  R.Rate{Nat.mul(3n, u), 19n}
+
+# What a print with m powered smelters needs to serve requests of up to u units
+# a copy, but for its run.
+def Core(+u: Nat, +m: Nat, +p: Print) -> Type:
+  {F.area(base_of(p)) == area_in(p) : Nat} & ({F.cost(base_of(p)) == cost_in(p) : Nat} &
+    (Yes(File.in_range(layout_in(p))) & (Yes(Pl.clean(layout_in(p))) &
+      ((R.Le(rate(u), first_cap(base_of(p))) & R.Le(R.scale(2n, rate(u)), second_cap(base_of(p)))) & (Lit(m, p) & Sound(p))))))
+
 # The kernel's fuel is per def, so each check has its own.
 def tiles_1() -> Tiles(1n, chosen(1n)):
   ({==}, ({==}, ({==}, ({==}, ({==}, {==})))))
@@ -1237,7 +1300,7 @@ def sound_10() -> Sound(chosen(10n)):
 def apart_10() -> Apart(chosen(10n)):
   coal => sand => {==}
 
-def good(k: Nat, +ok: Yes(listed(k))) -> Good(k, chosen(k)):
+def good(k: Nat, +ok: Yes(full(k))) -> Good(k, chosen(k)):
   match k:
     case 0n:
       Empty.absurd(Good(0n, chosen(0n)), A.false_true(ok))
@@ -1264,7 +1327,66 @@ def good(k: Nat, +ok: Yes(listed(k))) -> Good(k, chosen(k)):
     case 11n++r:
       Empty.absurd(Good(11n+r, chosen(11n+r)), A.false_true(ok))
 
-# What follows for any print with Good
+# 15 k / 10 is 3 k / 2.
+def full_rate(+k: Nat) -> R.Le(rate(Nat.mul(k, 10n)), most(k)):
+  +t = {Nat.mul(3n, k) : Nat}
+  %A.mul_assoc(3n, k, 10n) : Yes(Nat.is_le(Nat.mul(_, 2n), Nat.mul(t, 20n)))
+  %Equal.sym(Nat, Nat.mul(Nat.mul(t, 10n), 2n), Nat.mul(t, 20n), A.mul_assoc(t, 10n, 2n)) : Yes(Nat.is_le(_, Nat.mul(t, 20n)))
+  A.le_refl(Nat.mul(t, 20n))
+
+def core_of(+k: Nat, +p: Print, g: Good(k, p)) -> Core(Nat.mul(k, 10n), k, p):
+  (t, more) = g
+  (a, t1) = t
+  (b, t2) = t1
+  (r, t3) = t2
+  (l, caps) = t3
+  (cc, cs) = caps
+  (lit, rest) = more
+  (sound, apart) = rest
+  +le = {full_rate(k) : R.Le(rate(Nat.mul(k, 10n)), most(k))}
+  (a, (b, (r, (l, ((R.trans(rate(Nat.mul(k, 10n)), most(k), first_cap(base_of(p)), le, cc),
+    R.trans(R.scale(2n, rate(Nat.mul(k, 10n))), R.scale(2n, most(k)), second_cap(base_of(p)), R.scale_mono(2n, rate(Nat.mul(k, 10n)), most(k), le), cs)),
+    (lit, sound))))))
+
+def lit_11() -> Lit(6n, chosen(11n)):
+  coal => sand => ({==}, {==})
+
+def sound_11() -> Sound(chosen(11n)):
+  w => c => s => e => e
+
+def core_11() -> Core(53n, 6n, chosen(11n)):
+  ({==}, ({==}, ({==}, ({==}, (({==}, {==}), (lit_11(), sound_11()))))))
+
+def core(k: Nat, +ok: Yes(listed(k))) -> Core(units_at(k), smelters_at(k), chosen(k)):
+  match k:
+    case 0n:
+      Empty.absurd(Core(units_at(0n), smelters_at(0n), chosen(0n)), A.false_true(ok))
+    case 1n:
+      core_of(1n, chosen(1n), good(1n, {==}))
+    case 2n:
+      core_of(2n, chosen(2n), good(2n, {==}))
+    case 3n:
+      core_of(3n, chosen(3n), good(3n, {==}))
+    case 4n:
+      core_of(4n, chosen(4n), good(4n, {==}))
+    case 5n:
+      core_of(5n, chosen(5n), good(5n, {==}))
+    case 6n:
+      core_of(6n, chosen(6n), good(6n, {==}))
+    case 7n:
+      core_of(7n, chosen(7n), good(7n, {==}))
+    case 8n:
+      core_of(8n, chosen(8n), good(8n, {==}))
+    case 9n:
+      core_of(9n, chosen(9n), good(9n, {==}))
+    case 10n:
+      core_of(10n, chosen(10n), good(10n, {==}))
+    case 11n:
+      core_11()
+    case 12n++r:
+      Empty.absurd(Core(units_at(12n+r), smelters_at(12n+r), chosen(12n+r)), A.false_true(ok))
+
+# What follows for any print with Core
 # ------------------------------------
 
 def tiles_free(p: Print, -coal: R.Rate, -sand: R.Rate) -> {B.tiles_of(made(p, coal, sand)) == B.tiles_of(base_of(p)) : +List<B.Tile>}:
@@ -1288,14 +1410,12 @@ def area_from(+p: Print, a: {F.area(base_of(p)) == area_in(p) : Nat}, +coal: R.R
   Equal.trans(Nat, F.area(made(p, coal, sand)), F.area(base_of(p)), area_in(p),
     area_same(made(p, coal, sand), base_of(p), tiles_free(p, coal, sand)), a)
 
-def area_good(+k: Nat, +p: Print, g: Good(k, p), +coal: R.Rate, +sand: R.Rate) -> {F.area(made(p, coal, sand)) == area_in(p) : Nat}:
-  (t, more) = g
-  (a, rest) = t
+def area_core(+u: Nat, +m: Nat, +p: Print, g: Core(u, m, p), +coal: R.Rate, +sand: R.Rate) -> {F.area(made(p, coal, sand)) == area_in(p) : Nat}:
+  (a, rest) = g
   area_from(p, a, coal, sand)
 
-def cost_good(+k: Nat, +p: Print, g: Good(k, p), +coal: R.Rate, +sand: R.Rate) -> {F.cost(made(p, coal, sand)) == cost_in(p) : Nat}:
-  (t, more) = g
-  (a, rest) = t
+def cost_core(+u: Nat, +m: Nat, +p: Print, g: Core(u, m, p), +coal: R.Rate, +sand: R.Rate) -> {F.cost(made(p, coal, sand)) == cost_in(p) : Nat}:
+  (a, rest) = g
   (c, end) = rest
   Equal.trans(Nat, F.cost(made(p, coal, sand)), F.cost(base_of(p)), cost_in(p),
     cost_same(made(p, coal, sand), base_of(p), tiles_free(p, coal, sand)), c)
@@ -1308,25 +1428,43 @@ def lit_powered(+k: Nat, +d: B.Design, r: {B.has_tray(B.places_of(B.site(d))) ==
   Equal.trans(Nat, Y.powered(d), mid, k, lit_site(s, M.Nominal{}, Nil{}, Nil{}, no),
     Equal.trans(Nat, mid, lit_of(s), k, Equal.sym(Nat, lit_of(s), mid, lit_of_is(s)), n))
 
-def powered_good(+k: Nat, +p: Print, g: Good(k, p), +coal: R.Rate, +sand: R.Rate) -> {Y.powered(made(p, coal, sand)) == k : Nat}:
-  (t, more) = g
-  (lit, rest) = more
-  lit_powered(k, made(p, coal, sand), lit(coal, sand))
+def powered_core(+u: Nat, +m: Nat, +p: Print, g: Core(u, m, p), +coal: R.Rate, +sand: R.Rate) -> {Y.powered(made(p, coal, sand)) == m : Nat}:
+  (a, t1) = g
+  (c, t2) = t1
+  (r, t3) = t2
+  (b, t4) = t3
+  (caps, t5) = t4
+  (lit, sound) = t5
+  lit_powered(m, made(p, coal, sand), lit(coal, sand))
 
-def in_range_good(+k: Nat, +p: Print, g: Good(k, p)) -> Yes(File.in_range(layout_in(p))):
-  (t, more) = g
-  (a, t1) = t
+def in_range_core(+u: Nat, +m: Nat, +p: Print, g: Core(u, m, p)) -> Yes(File.in_range(layout_in(p))):
+  (a, t1) = g
   (c, t2) = t1
   (r, t3) = t2
   r
 
-def clean_good(+k: Nat, +p: Print, g: Good(k, p)) -> Yes(Pl.clean(layout_in(p))):
-  (t, more) = g
-  (a, t1) = t
+def clean_core(+u: Nat, +m: Nat, +p: Print, g: Core(u, m, p)) -> Yes(Pl.clean(layout_in(p))):
+  (a, t1) = g
   (c, t2) = t1
   (r, t3) = t2
   (b, t4) = t3
   b
+
+# The same from Good, for a print that is not in the table.
+def area_good(+k: Nat, +p: Print, g: Good(k, p), +coal: R.Rate, +sand: R.Rate) -> {F.area(made(p, coal, sand)) == area_in(p) : Nat}:
+  area_core(Nat.mul(k, 10n), k, p, core_of(k, p, g), coal, sand)
+
+def cost_good(+k: Nat, +p: Print, g: Good(k, p), +coal: R.Rate, +sand: R.Rate) -> {F.cost(made(p, coal, sand)) == cost_in(p) : Nat}:
+  cost_core(Nat.mul(k, 10n), k, p, core_of(k, p, g), coal, sand)
+
+def powered_good(+k: Nat, +p: Print, g: Good(k, p), +coal: R.Rate, +sand: R.Rate) -> {Y.powered(made(p, coal, sand)) == k : Nat}:
+  powered_core(Nat.mul(k, 10n), k, p, core_of(k, p, g), coal, sand)
+
+def in_range_good(+k: Nat, +p: Print, g: Good(k, p)) -> Yes(File.in_range(layout_in(p))):
+  in_range_core(Nat.mul(k, 10n), k, p, core_of(k, p, g))
+
+def clean_good(+k: Nat, +p: Print, g: Good(k, p)) -> Yes(Pl.clean(layout_in(p))):
+  clean_core(Nat.mul(k, 10n), k, p, core_of(k, p, g))
 
 # The rates, for every request
 # ----------------------------
@@ -1442,30 +1580,43 @@ def rates_go(+cap_c: R.Rate, +cap_s: R.Rate, +w: R.Rate, +z: R.Rate, +c: R.Rate,
   %Equal.sym(Bool, own(w), True{}, own_ok(w, pw)) : Yes(Bool.and(_, own(z)))
   own_ok(z, pz)
 
-def sixty(+k: Nat, +n: Nat, +b: Nat) ->
-    {Nat.mul(Nat.mul(Nat.mul(3n, k), Nat.mul(n, b)), 20n) == Nat.mul(Nat.mul(n, k), Nat.mul(60n, b)) : Nat}:
-  +t = {Nat.mul(3n, k) : Nat}
-  %A.mul_comm(20n, Nat.mul(t, Nat.mul(n, b))) : {_ == Nat.mul(Nat.mul(n, k), Nat.mul(60n, b)) : Nat}
-  %A.mul_assoc(20n, t, Nat.mul(n, b)) : {_ == Nat.mul(Nat.mul(n, k), Nat.mul(60n, b)) : Nat}
-  %A.mul_assoc(20n, 3n, k) : {Nat.mul(_, Nat.mul(n, b)) == Nat.mul(Nat.mul(n, k), Nat.mul(60n, b)) : Nat}
-  %A.mul_comm(k, 60n) : {Nat.mul(_, Nat.mul(n, b)) == Nat.mul(Nat.mul(n, k), Nat.mul(60n, b)) : Nat}
-  %A.mul_comm(k, n) : {Nat.mul(Nat.mul(k, 60n), Nat.mul(n, b)) == Nat.mul(_, Nat.mul(60n, b)) : Nat}
-  R.mul_mid(k, 60n, n, b)
+# m copies' worth of units make what q wants: 20 a <= m 3 (1 + p).
+def Covers(+q: R.Request, +m: Nat) -> Data:
+  Yes(Nat.is_le(Nat.mul(R.num(Y.wanted(q)), 20n), Nat.mul(m, Nat.mul(3n, R.den(Y.wanted(q))))))
 
-# If 40 a <= n k 60 (1 + p), as Final.Enough has it, one of n copies makes at
-# most 1.5 a second per smelter.
-def capped(+a: Nat, +p: Nat, +m: Nat, +k: Nat,
-  h: Yes(Nat.is_le(Nat.mul(a, 40n), Nat.mul(Nat.mul(1n+m, k), Nat.mul(60n, 1n+p))))) ->
-    R.Le(M.share(R.Rate{a, p}, m), most(k)):
+# If n copies of u units make it, one of n copies makes at most u units.
+def capped(+a: Nat, +p: Nat, +m: Nat, +u: Nat,
+  h: Yes(Nat.is_le(Nat.mul(a, 20n), Nat.mul(Nat.mul(1n+m, u), Nat.mul(3n, 1n+p))))) -> R.Le(M.share(R.Rate{a, p}, m), rate(u)):
   +b = {1n+p : Nat}
   +n = {1n+m : Nat}
-  +t = {Nat.mul(3n, k) : Nat}
-  R.le_mul_cancel(Nat.mul(a, 2n), Nat.mul(t, Nat.mul(n, b)), 19n,
-    R.le_cast(Nat.mul(a, 40n), Nat.mul(Nat.mul(a, 2n), 20n),
-      Nat.mul(Nat.mul(n, k), Nat.mul(60n, b)), Nat.mul(Nat.mul(t, Nat.mul(n, b)), 20n),
-      Equal.sym(Nat, Nat.mul(Nat.mul(a, 2n), 20n), Nat.mul(a, 40n), A.mul_assoc(a, 2n, 20n)),
-      Equal.sym(Nat, Nat.mul(Nat.mul(t, Nat.mul(n, b)), 20n), Nat.mul(Nat.mul(n, k), Nat.mul(60n, b)),
-        sixty(k, n, b)), h))
+  +mid = {Nat.mul(Nat.mul(3n, n), Nat.mul(u, b)) : Nat}
+  R.le_cast(Nat.mul(a, 20n), Nat.mul(a, 20n), Nat.mul(Nat.mul(n, u), Nat.mul(3n, b)), Nat.mul(Nat.mul(3n, u), Nat.mul(n, b)), {==},
+    Equal.trans(Nat, Nat.mul(Nat.mul(n, u), Nat.mul(3n, b)), mid, Nat.mul(Nat.mul(3n, u), Nat.mul(n, b)),
+      (%A.mul_comm(n, 3n) : {Nat.mul(Nat.mul(n, u), Nat.mul(3n, b)) == Nat.mul(_, Nat.mul(u, b)) : Nat}
+       R.mul_mid(n, u, 3n, b)),
+      Equal.sym(Nat, Nat.mul(Nat.mul(3n, u), Nat.mul(n, b)), mid, R.mul_mid(3n, u, n, b))), h)
+
+# Smelters are ten units each: 40 a <= n k 60 b, as Yield.Enough has it.
+def tens(+n: Nat, +k: Nat, +b: Nat) -> {Nat.mul(Nat.mul(n, k), Nat.mul(60n, b)) == Nat.mul(Nat.mul(Nat.mul(n, Nat.mul(k, 10n)), Nat.mul(3n, b)), 2n) : Nat}:
+  +x = {Nat.mul(n, k) : Nat}
+  %A.mul_assoc(n, k, 10n) : {Nat.mul(x, Nat.mul(60n, b)) == Nat.mul(Nat.mul(_, Nat.mul(3n, b)), 2n) : Nat}
+  %Equal.sym(Nat, Nat.mul(Nat.mul(x, 10n), Nat.mul(3n, b)), Nat.mul(x, Nat.mul(10n, Nat.mul(3n, b))), A.mul_assoc(x, 10n, Nat.mul(3n, b))) :
+    {Nat.mul(x, Nat.mul(60n, b)) == Nat.mul(_, 2n) : Nat}
+  %A.mul_assoc(10n, 3n, b) : {Nat.mul(x, Nat.mul(60n, b)) == Nat.mul(Nat.mul(x, _), 2n) : Nat}
+  %Equal.sym(Nat, Nat.mul(Nat.mul(x, Nat.mul(30n, b)), 2n), Nat.mul(x, Nat.mul(Nat.mul(30n, b), 2n)), A.mul_assoc(x, Nat.mul(30n, b), 2n)) :
+    {Nat.mul(x, Nat.mul(60n, b)) == _ : Nat}
+  %A.mul_comm(2n, Nat.mul(30n, b)) : {Nat.mul(x, Nat.mul(60n, b)) == Nat.mul(x, _) : Nat}
+  %A.mul_assoc(2n, 30n, b) : {Nat.mul(x, Nat.mul(60n, b)) == Nat.mul(x, _) : Nat}
+  {==}
+
+def covers_of(q: R.Request, +n: Nat, +k: Nat, h: Y.Enough(q, Nat.mul(n, k))) -> Covers(q, Nat.mul(n, Nat.mul(k, 10n))):
+  match q:
+    case R.Request{R.Rate{+a, +p}, c, s}:
+      +b = {1n+p : Nat}
+      R.le_mul_cancel(Nat.mul(a, 20n), Nat.mul(Nat.mul(n, Nat.mul(k, 10n)), Nat.mul(3n, b)), 1n,
+        R.le_cast(Nat.mul(a, 40n), Nat.mul(Nat.mul(a, 20n), 2n), Nat.mul(Nat.mul(n, k), Nat.mul(60n, b)),
+          Nat.mul(Nat.mul(Nat.mul(n, Nat.mul(k, 10n)), Nat.mul(3n, b)), 2n),
+          Equal.sym(Nat, Nat.mul(Nat.mul(a, 20n), 2n), Nat.mul(a, 40n), A.mul_assoc(a, 20n, 2n)), tens(n, k, b), h))
 
 # The design for q
 # ----------------
@@ -1475,7 +1626,7 @@ def capped(+a: Nat, +p: Nat, +m: Nat, +k: Nat,
 def design_of(p: Print, +q: R.Request, +n: Nat) -> B.Design:
   made(p, L.use(M.split(q, Nat.sub(n, 1n)), M.Coal{}), L.use(M.split(q, Nat.sub(n, 1n)), M.Sand{}))
 
-# The table's print for k smelters.
+# The print at place k.
 def design(k: Nat, +q: R.Request, +n: Nat) -> B.Design:
   design_of(chosen(k), q, n)
 
@@ -1484,31 +1635,34 @@ def twice_share(w: R.Rate, -m: Nat) -> {R.scale(2n, M.share(w, m)) == M.share(R.
     case R.Rate{a, p}:
       {==}
 
-def capped_rate(w: R.Rate, +c: R.Rate, +s: R.Rate, +m: Nat, +k: Nat, h: Y.Enough(R.Request{w, c, s}, Nat.mul(1n+m, k))) ->
-    R.Le(M.share(w, m), most(k)):
+def capped_rate(w: R.Rate, +c: R.Rate, +s: R.Rate, +m: Nat, +u: Nat, h: Covers(R.Request{w, c, s}, Nat.mul(1n+m, u))) ->
+    R.Le(M.share(w, m), rate(u)):
   match w:
     case R.Rate{+a, +p}:
-      capped(a, p, m, k, h)
+      capped(a, p, m, u, h)
 
-def legal_at(+k: Nat, +p: Print, caps: Carried(k, p), sound: Sound(p), +w: R.Rate, +c: R.Rate, +s: R.Rate, +m: Nat, +pw: positive(w), +wc: R.Le(w, c),
-  +zs: R.Le(R.scale(2n, w), s), +h: Y.Enough(R.Request{w, c, s}, Nat.mul(1n+m, k))) ->
+def Carries(+u: Nat, +p: Print) -> Type:
+  R.Le(rate(u), first_cap(base_of(p))) & R.Le(R.scale(2n, rate(u)), second_cap(base_of(p)))
+
+def legal_at(+u: Nat, +p: Print, caps: Carries(u, p), sound: Sound(p), +w: R.Rate, +c: R.Rate, +s: R.Rate, +m: Nat, +pw: positive(w), +wc: R.Le(w, c),
+  +zs: R.Le(R.scale(2n, w), s), +h: Covers(R.Request{w, c, s}, Nat.mul(1n+m, u))) ->
     Yes(L.legal(made(p, M.share(w, m), R.scale(2n, M.share(w, m))), R.Request{M.share(w, m), M.share(c, m), M.share(s, m)})):
   (cc, cs) = caps
   +v = {M.share(w, m) : R.Rate}
-  +top = {capped_rate(w, c, s, m, k, h) : R.Le(M.share(w, m), most(k))}
+  +top = {capped_rate(w, c, s, m, u, h) : R.Le(M.share(w, m), rate(u))}
   +pv = {shared_pos(w, m, pw) : positive(M.share(w, m))}
   +c1 = {first_cap(base_of(p)) : R.Rate}
   +c2 = {second_cap(base_of(p)) : R.Rate}
   sound(v, M.share(c, m), M.share(s, m),
-    rates_go(c1, c2, v, R.scale(2n, v), M.share(c, m), M.share(s, m), {==}, R.trans(v, most(k), c1, top, cc),
-      R.trans(R.scale(2n, v), R.scale(2n, most(k)), c2, R.scale_mono(2n, v, most(k), top), cs),
+    rates_go(c1, c2, v, R.scale(2n, v), M.share(c, m), M.share(s, m), {==}, R.trans(v, rate(u), c1, top, cc),
+      R.trans(R.scale(2n, v), R.scale(2n, rate(u)), c2, R.scale_mono(2n, v, rate(u), top), cs),
       pv, doubled(v, pv), share_le(w, c, m, wc),
       %Equal.sym(R.Rate, R.scale(2n, M.share(w, m)), M.share(R.scale(2n, w), m), twice_share(w, m)) :
         R.Le(_, M.share(s, m))
       share_le(R.scale(2n, w), s, m, zs)))
 
-# No copies hold no smelters.
-def no_copies(w: R.Rate, -c: R.Rate, -s: R.Rate, pw: positive(w), h: Y.Enough(R.Request{w, c, s}, 0n)) -> Empty:
+# No copies make nothing.
+def no_copies(w: R.Rate, -c: R.Rate, -s: R.Rate, pw: positive(w), h: Covers(R.Request{w, c, s}, 0n)) -> Empty:
   match w:
     case R.Rate{0n, p}:
       A.false_true(pw)
@@ -1522,8 +1676,8 @@ def pred_of(+m: Nat) -> {Nat.sub(1n+m, 1n) == m : Nat}:
     case 1n+p:
       {==}
 
-def legal_from(+k: Nat, +p: Print, caps: Carried(k, p), sound: Sound(p), q: R.Request, n: Nat, +want: Y.Wants(q), fit: Supply.Fits(q),
-  +enough: Y.Enough(q, Nat.mul(n, k))) -> Yes(L.legal(design_of(p, q, n), M.split(q, Nat.sub(n, 1n)))):
+def legal_from(+u: Nat, +p: Print, caps: Carries(u, p), sound: Sound(p), q: R.Request, n: Nat, +want: Y.Wants(q), fit: Supply.Fits(q),
+  +enough: Covers(q, Nat.mul(n, u))) -> Yes(L.legal(design_of(p, q, n), M.split(q, Nat.sub(n, 1n)))):
   match q n:
     case R.Request{+w, +c, +s} 0n:
       Empty.absurd(Yes(L.legal(design_of(p, R.Request{w, c, s}, 0n), M.split(R.Request{w, c, s}, Nat.sub(0n, 1n)))),
@@ -1533,10 +1687,32 @@ def legal_from(+k: Nat, +p: Print, caps: Carried(k, p), sound: Sound(p), q: R.Re
       %Equal.sym(Nat, Nat.sub(1n+m, 1n), m, pred_of(m)) :
         Yes(L.legal(made(p, L.use(M.split(R.Request{w, c, s}, _), M.Coal{}), L.use(M.split(R.Request{w, c, s}, _), M.Sand{})),
           M.split(R.Request{w, c, s}, _)))
-      legal_at(k, p, caps, sound, w, c, s, m, want, wc, zs, enough)
+      legal_at(u, p, caps, sound, w, c, s, m, want, wc, zs, enough)
 
-# For any print with Good, every request that wants something and has the coal
-# and sand for it, and any number of copies that holds enough smelters.
+# For any print with Core, every request that wants something and has the coal
+# and sand for it, and any number of copies that makes enough.
+law legal_core:
+  for +u: Nat
+  for +m: Nat
+  for +p: Print
+  for g: Core(u, m, p)
+  for +q: R.Request
+  for +n: Nat
+  for +want: Y.Wants(q)
+  for fit: Supply.Fits(q)
+  for +enough: Covers(q, Nat.mul(n, u))
+  Yes(L.legal(design_of(p, q, n), M.split(q, Nat.sub(n, 1n))))
+
+def legal_core(u, m, p, g, q, n, want, fit, enough):
+  (a, t1) = g
+  (c, t2) = t1
+  (r, t3) = t2
+  (b, t4) = t3
+  (caps, t5) = t4
+  (lit, sound) = t5
+  legal_from(u, p, caps, sound, q, n, want, fit, enough)
+
+# With Good: any number of copies that holds enough smelters.
 law legal_good:
   for +k: Nat
   for +p: Print
@@ -1549,17 +1725,9 @@ law legal_good:
   Yes(L.legal(design_of(p, q, n), M.split(q, Nat.sub(n, 1n))))
 
 def legal_good(k, p, g, q, n, want, fit, enough):
-  (t, more) = g
-  (a, t1) = t
-  (b, t2) = t1
-  (r, t3) = t2
-  (l, caps) = t3
-  (lit, rest) = more
-  (sound, apart) = rest
-  legal_from(k, p, caps, sound, q, n, want, fit, enough)
+  legal_core(Nat.mul(k, 10n), k, p, core_of(k, p, g), q, n, want, fit, covers_of(q, n, k, enough))
 
-# For every request that wants something, has the coal and sand for it, and any
-# number of copies that holds enough smelters: the design is legal.
+# The same for the table.
 law legal:
   for +k: Nat
   for +q: R.Request
@@ -1567,11 +1735,11 @@ law legal:
   for +ok: Yes(listed(k))
   for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
-  for +enough: Y.Enough(q, Nat.mul(n, k))
+  for +enough: Covers(q, Nat.mul(n, units_at(k)))
   Yes(L.legal(design(k, q, n), M.split(q, Nat.sub(n, 1n))))
 
 def legal(k, q, n, ok, want, fit, enough):
-  legal_good(k, chosen(k), good(k, ok), q, n, want, fit, enough)
+  legal_core(units_at(k), smelters_at(k), chosen(k), core(k, ok), q, n, want, fit, enough)
 
 # A request for nothing has no legal design at all, whatever the copies, so
 # Wants can't be dropped above, and nothing meets Law.works for it.
@@ -1610,10 +1778,10 @@ def cost_at(k: Nat) -> Nat:
   cost_in(chosen(k))
 
 def in_range(+k: Nat, +ok: Yes(listed(k))) -> Yes(File.in_range(layout(k))):
-  in_range_good(k, chosen(k), good(k, ok))
+  in_range_core(units_at(k), smelters_at(k), chosen(k), core(k, ok))
 
 def clean(+k: Nat, +ok: Yes(listed(k))) -> Yes(Pl.clean(layout(k))):
-  clean_good(k, chosen(k), good(k, ok))
+  clean_core(units_at(k), smelters_at(k), chosen(k), core(k, ok))
 
 # The file holds the print's tiles exactly, and pasting it on clear ground
 # builds them, with no link added, dropped or turned (BlockPlace.clean).
@@ -1645,117 +1813,213 @@ law numbers:
   for +n: Nat
   for +ok: Yes(listed(k))
   {F.area(design(k, q, n)) == area_at(k) : Nat} & ({F.cost(design(k, q, n)) == cost_at(k) : Nat} &
-    {Y.powered(design(k, q, n)) == k : Nat})
+    {Y.powered(design(k, q, n)) == smelters_at(k) : Nat})
 
 def numbers(k, q, n, ok):
   +c = {L.use(M.split(q, Nat.sub(n, 1n)), M.Coal{}) : R.Rate}
   +s = {L.use(M.split(q, Nat.sub(n, 1n)), M.Sand{}) : R.Rate}
-  (area_good(k, chosen(k), good(k, ok), c, s), (cost_good(k, chosen(k), good(k, ok), c, s), powered_good(k, chosen(k), good(k, ok), c, s)))
+  (area_core(units_at(k), smelters_at(k), chosen(k), core(k, ok), c, s), (cost_core(units_at(k), smelters_at(k), chosen(k), core(k, ok), c, s),
+    powered_core(units_at(k), smelters_at(k), chosen(k), core(k, ok), c, s)))
 
 # Serves
 # ------
 
-# The least number of copies of the print for k that holds the smelters q needs.
+# The row of place k. For k up to 10 it is F.row(k, area_at(k)).
+def row_at(k: Nat) -> F.Row:
+  +j = k
+  F.part(units_at(j), area_at(j))
+
+# The table in use. At equal score and copies the earlier row is taken.
+def more_prints() -> +List<F.Row>:
+  [F.row(2n, area_at(2n)), F.row(3n, area_at(3n)), F.row(4n, area_at(4n)), F.row(5n, area_at(5n)),
+    F.row(6n, area_at(6n)), F.row(7n, area_at(7n)), F.row(8n, area_at(8n)), F.row(9n, area_at(9n)), F.row(10n, area_at(10n)),
+    F.part(53n, area_at(11n))]
+
+def prints() -> +List<F.Row>:
+  F.row(1n, area_at(1n)) <> more_prints()
+
+# The place of the print with u units: no two have the same.
+def place_go(n: Nat, +k: Nat, +u: Nat) -> Nat:
+  match n:
+    case 0n:
+      0n
+    case 1n+m:
+      either(Nat.is_eq(u, units_at(k)), k, place_go(m, 1n+k, u))
+
+def place(r: F.Row) -> Nat:
+  place_go(11n, 1n, F.holds(r))
+
+def place_back(k: Nat, ok: Yes(listed(k))) -> {place(row_at(k)) == k : Nat}:
+  match k:
+    case 0n:
+      Empty.absurd({place(row_at(0n)) == 0n : Nat}, A.false_true(ok))
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n:
+      {==}
+    case 5n:
+      {==}
+    case 6n:
+      {==}
+    case 7n:
+      {==}
+    case 8n:
+      {==}
+    case 9n:
+      {==}
+    case 10n:
+      {==}
+    case 11n:
+      {==}
+    case 12n+r:
+      Empty.absurd({place(row_at(12n+r)) == 12n+r : Nat}, A.false_true(ok))
+
+# The least number of copies of a print of u units that makes what q wants.
+def times(+u: Nat, +q: R.Request) -> Nat:
+  F.ceil(F.units(q), A.pred(u))
+
 def copies(+k: Nat, +q: R.Request) -> Nat:
-  F.times_used(F.row(k, area_at(k)), F.needed(q))
+  times(units_at(k), q)
 
 def held(w: R.Rate, -c: R.Rate, -s: R.Rate, +j: Nat, pw: positive(w)) ->
-    Y.Enough(R.Request{w, c, s}, Nat.mul(F.ceil(F.needed(R.Request{w, c, s}), j), 1n+j)):
+    Covers(R.Request{w, c, s}, Nat.mul(F.ceil(F.units(R.Request{w, c, s}), j), 1n+j)):
   match w:
     case R.Rate{0n, p}:
-      Empty.absurd(Y.Enough(R.Request{R.Rate{0n, p}, c, s},
-        Nat.mul(F.ceil(F.needed(R.Request{R.Rate{0n, p}, c, s}), j), 1n+j)), A.false_true(pw))
+      Empty.absurd(Covers(R.Request{R.Rate{0n, p}, c, s},
+        Nat.mul(F.ceil(F.units(R.Request{R.Rate{0n, p}, c, s}), j), 1n+j)), A.false_true(pw))
     case R.Rate{1n++a, +p}:
-      +x = {Nat.mul(1n+a, 40n) : Nat}
-      +K = {F.ceil(x, F.tick(p)) : Nat}
-      A.le_trans(x, Nat.mul(K, 1n+F.tick(p)), Nat.mul(Nat.mul(F.ceil(K, j), 1n+j), 1n+F.tick(p)),
-        F.ceil_enough(x, F.tick(p)),
-        A.mul_le_mul_r(K, Nat.mul(F.ceil(K, j), 1n+j), 1n+F.tick(p), F.ceil_enough(K, j)))
+      +x = {Nat.mul(1n+a, 20n) : Nat}
+      +K = {F.ceil(x, F.thrice(p)) : Nat}
+      A.le_trans(x, Nat.mul(K, 1n+F.thrice(p)), Nat.mul(Nat.mul(F.ceil(K, j), 1n+j), 1n+F.thrice(p)),
+        F.ceil_enough(x, F.thrice(p)),
+        A.mul_le_mul_r(K, Nat.mul(F.ceil(K, j), 1n+j), 1n+F.thrice(p), F.ceil_enough(K, j)))
 
-law copies_enough:
-  for k: Nat
-  for q: R.Request
-  for ok: Yes(listed(k))
-  for want: Y.Wants(q)
-  Y.Enough(q, Nat.mul(copies(k, q), k))
-
-def copies_enough(k, q, ok, want):
-  match k q:
+def times_enough(u: Nat, q: R.Request, pu: Yes(Nat.is_lt(0n, u)), want: Y.Wants(q)) -> Covers(q, Nat.mul(times(u, q), u)):
+  match u q:
     case 0n _:
-      Empty.absurd(Y.Enough(q, Nat.mul(copies(0n, q), 0n)), A.false_true(ok))
+      Empty.absurd(Covers(q, Nat.mul(times(0n, q), 0n)), A.false_true(pu))
     case 1n++j R.Request{w, c, s}:
       held(w, c, s, j, want)
 
-# What is left to prove of the print for k: it runs, and it goes on at every
+def units_pos(k: Nat, ok: Yes(listed(k))) -> Yes(Nat.is_lt(0n, units_at(k))):
+  match k:
+    case 0n:
+      ok
+    case 1n:
+      {==}
+    case 2n:
+      {==}
+    case 3n:
+      {==}
+    case 4n:
+      {==}
+    case 5n:
+      {==}
+    case 6n:
+      {==}
+    case 7n:
+      {==}
+    case 8n:
+      {==}
+    case 9n:
+      {==}
+    case 10n:
+      {==}
+    case 11n:
+      {==}
+    case 12n+r:
+      {==}
+
+law copies_enough:
+  for +k: Nat
+  for q: R.Request
+  for ok: Yes(listed(k))
+  for want: Y.Wants(q)
+  Covers(q, Nat.mul(copies(k, q), units_at(k)))
+
+def copies_enough(k, q, ok, want):
+  times_enough(units_at(k), q, units_pos(k, ok), want)
+
+# What is left to prove of a print of u units: it runs, and it goes on at every
 # supply the outside may offer.
+def RunsAt(+u: Nat, +p: Print, +q: R.Request) -> Type:
+  L.runs(L.Filed{}, q, design_of(p, q, times(u, q)), times(u, q)) &
+    L.keeps(L.Filed{}, q, design_of(p, q, times(u, q)), times(u, q))
+
+# For the print at place k.
 def Runs(+k: Nat, +q: R.Request) -> Type:
-  L.runs(L.Filed{}, q, design(k, q, copies(k, q)), copies(k, q)) &
-    L.keeps(L.Filed{}, q, design(k, q, copies(k, q)), copies(k, q))
+  RunsAt(units_at(k), chosen(k), q)
 
-# A rule that asks at most Law.works and separate port tiles. Final.loose and
-# Final.spread are two.
-def Milder(-Works: F.Rule()) -> Type:
-  @q:R.Request -> @d:B.Design -> @n:Nat -> L.works(q, d, n) -> Yes(ports_apart(d)) -> Works(q, d, n)
-
-def loose_milder() -> Milder(F.loose):
-  q => d => n => w => apart => w
-
-# The same for any print.
+# For any full print of k smelters.
 def RunsOf(+k: Nat, +p: Print, +q: R.Request) -> Type:
-  L.runs(L.Filed{}, q, design_of(p, q, copies(k, q)), copies(k, q)) &
-    L.keeps(L.Filed{}, q, design_of(p, q, copies(k, q)), copies(k, q))
+  RunsAt(Nat.mul(k, 10n), p, q)
 
-# Any print with Good serves q as the row for its area, once it runs. It need
-# not be the table's.
+# Any print with Core serves q as the row for its rate and area, once it runs.
+# It need not be the table's.
+law served_core:
+  for +u: Nat
+  for +m: Nat
+  for +p: Print
+  for g: Core(u, m, p)
+  for +pu: Yes(Nat.is_lt(0n, u))
+  for +q: R.Request
+  for +want: Y.Wants(q)
+  for fit: Supply.Fits(q)
+  for run: RunsAt(u, p, q)
+  F.Served(F.loose, q, F.part(u, area_in(p)))
+
+def served_core(u, m, p, g, pu, q, want, fit, run):
+  (a, t1) = g
+  (c, t2) = t1
+  (r, t3) = t2
+  (b, t4) = t3
+  (caps, t5) = t4
+  (lit, sound) = t5
+  +n = {times(u, q) : Nat}
+  +coal = {L.use(M.split(q, Nat.sub(n, 1n)), M.Coal{}) : R.Rate}
+  +sand = {L.use(M.split(q, Nat.sub(n, 1n)), M.Sand{}) : R.Rate}
+  (design_of(p, q, n), (area_from(p, a, coal, sand),
+    (legal_from(u, p, caps, sound, q, n, want, fit, times_enough(u, q, pu, want)), run)))
+
+# The same for a full print with Good.
 law served_good:
-  for -Works: F.Rule()
-  for mild: Milder(Works)
   for +k: Nat
   for +p: Print
   for g: Good(k, p)
+  for +pk: Yes(Nat.is_lt(0n, k))
   for +q: R.Request
-  for +ok: Yes(listed(k))
   for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   for run: RunsOf(k, p, q)
-  F.Served(Works, q, F.row(k, area_in(p)))
+  F.Served(F.loose, q, F.row(k, area_in(p)))
 
-def served_good(Works, mild, k, p, g, q, ok, want, fit, run):
-  (t, more) = g
-  (a, t1) = t
-  (b, t2) = t1
-  (r, t3) = t2
-  (l, caps) = t3
-  (lit, rest) = more
-  (sound, apart) = rest
-  +n = {copies(k, q) : Nat}
-  +c = {L.use(M.split(q, Nat.sub(n, 1n)), M.Coal{}) : R.Rate}
-  +s = {L.use(M.split(q, Nat.sub(n, 1n)), M.Sand{}) : R.Rate}
-  (design_of(p, q, n), (area_from(p, a, c, s),
-    mild(q, design_of(p, q, n), n, (legal_from(k, p, caps, sound, q, n, want, fit, copies_enough(k, q, ok, want)), run), apart(c, s))))
+def served_good(k, p, g, pk, q, want, fit, run):
+  served_core(Nat.mul(k, 10n), k, p, core_of(k, p, g), A.mul_pos(k, 10n, pk, {==}), q, want, fit, run)
 
 law served:
-  for -Works: F.Rule()
-  for mild: Milder(Works)
   for +k: Nat
   for +q: R.Request
   for +ok: Yes(listed(k))
   for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   for run: Runs(k, q)
-  F.Served(Works, q, F.row(k, area_at(k)))
+  F.Served(F.loose, q, row_at(k))
 
-def served(Works, mild, k, q, ok, want, fit, run):
-  served_good(Works, mild, k, chosen(k), good(k, ok), q, ok, want, fit, run)
+def served(k, q, ok, want, fit, run):
+  served_core(units_at(k), smelters_at(k), chosen(k), core(k, ok), units_pos(k, ok), q, want, fit, run)
 
 def Found(-r: F.Row) -> Type:
-  &k:Nat -> Yes(listed(k)) & {F.row(k, area_at(k)) == r : F.Row}
+  &k:Nat -> Yes(listed(k)) & {row_at(k) == r : F.Row}
 
-def back(+k: Nat, ok: Yes(listed(k)), -r: F.Row, e: {r == F.row(k, area_at(k)) : F.Row}) -> Found(r):
-  (k, ok, Equal.sym(F.Row, r, F.row(k, area_at(k)), e))
+def back(+k: Nat, ok: Yes(listed(k)), -r: F.Row, e: {r == row_at(k) : F.Row}) -> Found(r):
+  (k, ok, Equal.sym(F.Row, r, row_at(k), e))
 
-# Every row of Final.prints is one of ours.
-def find(-r: F.Row, i: F.Member(r, F.prints())) -> Found(r):
+# Every row of the table is one of the places.
+def find(-r: F.Row, i: F.Member(r, prints())) -> Found(r):
   match i:
     case Inl{e}:
       back(1n, {==}, r, e)
@@ -1777,10 +2041,12 @@ def find(-r: F.Row, i: F.Member(r, F.prints())) -> Found(r):
       back(9n, {==}, r, e)
     case Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inl{e}}}}}}}}}}:
       back(10n, {==}, r, e)
-    case Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{no}}}}}}}}}}:
+    case Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inl{e}}}}}}}}}}}:
+      back(11n, {==}, r, e)
+    case Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{Inr{no}}}}}}}}}}}:
       Empty.absurd(Found(r), no)
 
-def serve_row(-Works: F.Rule(), +q: R.Request, each: @k:Nat -> Yes(listed(k)) -> F.Served(Works, q, F.row(k, area_at(k))),
+def serve_row(-Works: F.Rule(), +q: R.Request, each: @k:Nat -> Yes(listed(k)) -> F.Served(Works, q, row_at(k)),
   -r: F.Row, found: Found(r)) -> F.Served(Works, q, r):
   (+k, good) = found
   (+ok, same) = good
@@ -1788,29 +2054,27 @@ def serve_row(-Works: F.Rule(), +q: R.Request, each: @k:Nat -> Yes(listed(k)) ->
   each(k, ok)
 
 # Final.Serves from each row by itself, so a row may be served by a print that
-# is not the table's (served_good) if its area is the same.
+# is not the table's (served_core) if its rate and area are the same.
 law serves_each:
   for -Works: F.Rule()
   for +q: R.Request
-  for each: @k:Nat -> Yes(listed(k)) -> F.Served(Works, q, F.row(k, area_at(k)))
-  F.Serves(Works, q, F.prints())
+  for each: @k:Nat -> Yes(listed(k)) -> F.Served(Works, q, row_at(k))
+  F.Serves(Works, q, prints())
 
 def serves_each(Works, q, each):
   r => i => serve_row(Works, q, each, r, find(r, i))
 
-def row_run(-Works: F.Rule(), mild: Milder(Works), +q: R.Request, +want: Y.Wants(q), fit: Supply.Fits(q),
-  runs: @k:Nat -> Yes(listed(k)) -> Runs(k, q), +k: Nat, +ok: Yes(listed(k))) -> F.Served(Works, q, F.row(k, area_at(k))):
-  served(Works, mild, k, q, ok, want, fit, runs(k, ok))
-
 # Final.Serves for the table, from Runs of each print alone.
 law serves:
-  for -Works: F.Rule()
-  for mild: Milder(Works)
   for +q: R.Request
   for +want: Y.Wants(q)
   for fit: Supply.Fits(q)
   for runs: @k:Nat -> Yes(listed(k)) -> Runs(k, q)
-  F.Serves(Works, q, F.prints())
+  F.Serves(F.loose, q, prints())
 
-def serves(Works, mild, q, want, fit, runs):
-  serves_each(Works, q, k => ok => row_run(Works, mild, q, want, fit, runs, k, ok))
+def row_run(+q: R.Request, +want: Y.Wants(q), fit: Supply.Fits(q), runs: @k:Nat -> Yes(listed(k)) -> Runs(k, q),
+  +k: Nat, +ok: Yes(listed(k))) -> F.Served(F.loose, q, row_at(k)):
+  served(k, q, ok, want, fit, runs(k, ok))
+
+def serves(q, want, fit, runs):
+  serves_each(F.loose, q, k => ok => row_run(q, want, fit, runs, k, ok))
