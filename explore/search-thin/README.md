@@ -17,8 +17,11 @@ unloader, is no port and no node; `M` does all of that, and no condition speaks 
 - Coal and sand: each of the k is reached from an inlet by both. Silicon of each of them reaches an outlet.
 - Inlets: exactly as many as R4 allows, each on the edge; one block may be several ports (R2), silicon may pass over an inlet
   block (R3). An outside side of a tile brings one item, except to a phase conveyor (two outside links in line). An inlet
-  above 11/s is a phase conveyor, linked or not.
-- No smelter is fed from outside; no coal or sand reaches a tile that surely passes it out.
+  above 11/s is a phase conveyor, linked or not; asked only where every rate above (k-1) x 1.5 needs it: sand k >= 5, coal k >= 9.
+- No smelter is fed from outside.
+- Outlets carry coal and sand only where the block keeps them in (`O` modes, read from the source): junction, sorter,
+  inverted sorter and overflow gate let some items go straight along the edge or turn aside; an underflow gate fed from behind gives to its sides
+  first. Blocks that hand out in turn: see "assumed".
 - Power: at least one node (`--nodes 2` from k = 14), each of the k within reach by column distance only.
 
 ## Cells
@@ -34,6 +37,7 @@ distributor tile, sorters, gates, plastanium, unlinked mass driver), `U` unloade
 - Power: no connection between nodes, no count of a node's links, no rows in the reach.
 ## What is assumed, not relaxed
 - A tile that keeps items, serves its neighbours in turn and is an outlet can't also carry coal or sand (it would leak).
+  `OPEN=1` drops this and every other rule about leaks; that is weaker (3x2 passes for k = 1), and needs no assumption.
 - Linked mass driver pairs are not covered. Smelters beyond k are (see above).
 
 ## Speed-ups, each keeping a print of the best length
@@ -49,7 +53,7 @@ rules, and shares no code with `thin`. Inlets are unlimited there, and of any ki
 
 ## Commands
     cargo build --release
-    target/release/thin exact 2 20 --cfg mid          # table; --cfg small k<=3, mid 4-7, big 8-10, two 11-20 (with --nodes 2 from 14)
+    target/release/thin exact 2 20 --cfg mid          # table; --cfg small k<=4, mid 5-8, big 9-10, two 11-20 (with --nodes 2 from 14)
     target/release/thin find 2 10 --beam 3000         # witnesses by beam search: upper ends for the relaxation only
     target/release/thin rate 4 5 6 --items csi --out FILE
     target/release/thin brute 8 4 7 4                 # every drawing of one box by brute.rs, no automaton
