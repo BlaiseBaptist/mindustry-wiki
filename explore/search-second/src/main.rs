@@ -171,7 +171,7 @@ type Known = std::collections::HashSet<Sets>;
 /// Goes through a whole family around a layout that passes the cuts: other blocks in some of its cells, outlets
 /// more or less, as long as the rules without flow aren't touched. Each member either fails a cut or is judged.
 /// Returns the family, for one clause.
-fn family(m: &Model, one: &Sets, n: &mut Count, rates: [f64; 2], known: &mut Known, alive: u32) -> Sets {
+fn family(m: &Model, one: &Sets, n: &mut Count, known: &mut Known, alive: u32) -> Sets {
     const MOST: usize = 4000;
     let plain = |t: Type| !matches!(t, Type::Inert | Type::LinkOut(..) | Type::Link(..) | Type::Quarter(..) | Type::End(_));
     let cells = one.cells.len();
@@ -219,8 +219,8 @@ fn family(m: &Model, one: &Sets, n: &mut Count, rates: [f64; 2], known: &mut Kno
         // With smelters to spare the same layout comes back for other choices of the ones that never stop.
         if m.k > m.need && known.contains(&s) { continue }
         n.judged += 1;
-        if !judge(&m.t, &m.faces, &l, rates, &mut n.runs) {
-            n.left.push(text(m, &l));
+        if let Some((o, w)) = judge(&m.t, &m.faces, &l, m.need, &mut n.runs) {
+            n.left.push(format!("{w:.2?} in {o:?}: {}", text(m, &l)));
         }
         if m.k > m.need { known.insert(s); }
         n.time[2] += t0.elapsed().as_secs_f64();
@@ -233,7 +233,7 @@ fn family(m: &Model, one: &Sets, n: &mut Count, rates: [f64; 2], known: &mut Kno
 }
 
 /// `inlets`: the faces where coal and sand come in.
-fn solve(m: Model, rates: [f64; 2], inlets: (usize, usize), first: Option<&AtomicUsize>, keep: Option<&str>) -> Count {
+fn solve(m: Model, inlets: (usize, usize), first: Option<&AtomicUsize>, keep: Option<&str>) -> Count {
     let mut sat = Sat { s: CaDiCal::new(), clauses: vec![] };
     let p = rules(m, &mut sat);
     for (item, f) in [(COAL, inlets.0), (SAND, inlets.1)] {
@@ -280,7 +280,7 @@ fn solve(m: Model, rates: [f64; 2], inlets: (usize, usize), first: Option<&Atomi
                     return n;
                 }
                 of = alive;
-                let sets = family(&p.m, &one, &mut n, rates, &mut known, alive);
+                let sets = family(&p.m, &one, &mut n, &mut known, alive);
                 n.time[1] += t0.elapsed().as_secs_f64();
                 sets
             }
@@ -325,6 +325,10 @@ fn main() {
         check::SPARE.store(args[i + 1].parse().unwrap(), Relaxed);
         args.drain(i..i + 2);
     }
+    if let Some(i) = args.iter().position(|a| a == "--low") {
+        check::LOW.store(true, Relaxed);
+        args.remove(i);
+    }
     let args = args;
     let num = |i: usize| args[i].parse::<i32>().unwrap();
     let opt = |k: &str| args.iter().position(|a| a == k).map(|i| args[i + 1].clone());
@@ -332,14 +336,15 @@ fn main() {
         Some("tilings") => println!("{}", tiling::all(num(1), num(2), num(3) as usize).len()),
         Some("box") => {
             let (w, h, k) = (num(1), num(2), num(3) as usize);
-            let rates = [3.0 * k as f64, 1.5 * k as f64];
+            // The least request that needs k smelters. What the cuts rule out then is ruled out for all greater ones.
+            let rates = [2.0 * least(k), least(k)];
             // Smelters in the box, if more than the request needs.
             let count = opt("--smelters").map_or(k, |v| v.parse().unwrap());
             let all: Vec<_> = tiling::all(w, h, count);
             let (from, to) = (opt("--from").map_or(0, |v| v.parse().unwrap()), opt("--to").map_or(all.len(), |v| v.parse().unwrap()).min(all.len()));
             let link_out = args.iter().any(|a| a == "--link-out");
             let off = |k: &str| !args.iter().any(|a| a == k);
-            let use_ = Rules { leak: off("--no-leak"), last: true, idle: off("--no-idle"), flow: off("--no-flow") };
+            let use_ = Rules { leak: off("--no-leak"), last: off("--no-last"), idle: off("--no-idle"), useless: !off("--useless"), flow: off("--no-flow") };
             NO_RUNS.store(args.iter().any(|a| a == "--no-runs"), Relaxed);
             let first = args.iter().any(|a| a == "--first");
             let found = AtomicUsize::new(0);
@@ -387,7 +392,7 @@ fn main() {
                     let Some(&(i, a, b)) = pieces.get(next.fetch_add(1, Relaxed)) else { break };
                     if first && found.load(Relaxed) > 0 { break }
                     let start = std::time::Instant::now();
-                    let n = solve(Model::new(all[i].clone(), rates, link_out, use_), rates, (a, b), first.then_some(&found), Some(&format!("{dir}/cnf/{name}-{i}-{a}-{b}.cnf")));
+                    let n = solve(Model::new(all[i].clone(), rates, link_out, use_), (a, b), first.then_some(&found), Some(&format!("{dir}/cnf/{name}-{i}-{a}-{b}.cnf")));
                     let time = start.elapsed().as_secs_f64();
                     let mut o = open.lock().unwrap();
                     n.left.iter().for_each(|l| writeln!(log.lock().unwrap(), "left {i}: {l}").unwrap());
@@ -408,7 +413,10 @@ fn main() {
         Some("random") => std::thread::scope(|s| (0..4).for_each(|i| { let (w, h, k, n) = (num(1), num(2), num(3) as usize, num(4) as u64); let c = args.get(5).map_or(k, |v| v.parse().unwrap()); s.spawn(move || println!("{w}x{h} k={k} of {c}: {:?} tried, excluded, wrongly", check::random(w, h, k, c, 11 + i, n))); })),
         Some("mutate") => std::thread::scope(|s| args[2..].iter().enumerate().for_each(|(i, f)| { let n = num(1) as u64; s.spawn(move || println!("{f}: {:?} still run, of these pass, useless block, wrongly excluded, stop without it", check::mutate(f, 5 + i as u64, n))); })),
         Some("members") => std::thread::scope(|s| args[2..].iter().enumerate().for_each(|(i, f)| { let n = num(1) as u64; s.spawn(move || println!("{f}: {:?} layouts from widened reasons, that don't fail", check::members(f, 5 + i as u64, n))); })),
-        Some("proof") => args[1..].iter().for_each(|f| println!("{f}: {}", proof::check(f))),
+        Some("proof") => {
+            let next = AtomicUsize::new(1);
+            std::thread::scope(|s| (0..4).for_each(|_| { s.spawn(|| while let Some(f) = args.get(next.fetch_add(1, Relaxed)) { println!("{f}: {}", proof::check(f)) }); }));
+        }
         _ => eprintln!("{}", include_str!("main.rs").lines().take_while(|l| l.starts_with("//!")).map(|l| &l[3..]).collect::<Vec<_>>().join("\n")),
     }
 }

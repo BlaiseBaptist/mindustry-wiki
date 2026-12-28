@@ -1,16 +1,15 @@
-INTERIM: search-second, a second exclusion of prints for k = 6 (area 26 to 34) and k = 7 (area 30 to 39)
+INTERIM: search-second, small prints for k = 6 (area 26 to 34) and k = 7 (area 30 to 39), by a second program
 
 Program: explore/search-second (Rust). A SAT solver proposes blocks for each tiling, long-run flow cuts reject
 whole sets of layouts, and what passes the cuts runs in explore/sim2. The final report will list every assumption.
-"Excluded" means: no print of this box makes k x 1.5 silicon a second for ever, however many smelters it holds.
+A box is asked for any request just above (k - 1) x 1.5 silicon a second, with k or more smelters in it.
 
-So far (computed, not proved in Bend):
-- k = 7: every box of area 30 to 39 is excluded by the cuts alone.
-- k = 6: every box of area 26 to 34 except 8x4 is excluded by the cuts alone. 8x4: 54 of 54 tilings done, 856234
-  layouts passed the cuts and every one fails in sim2 (in each of 4 placement orders at some supply).
-- k = 1 to 5: nothing below 8, 12, 18, 24 and 28; prints of size 8, 12 and 24 found again without help.
-- More smelters than k: my first version was wrong here (it dropped a print when one smelter stood still). Redone:
-  the 13 boxes that hold more than k smelters and a free cell are excluded too, by reach alone.
-- F1, F2, F3: none is assumed. A print that breaks each one passes the cuts and runs in sim2 (cargo test).
-- Known weak spot: a block that carries nothing useful is replaced by an empty cell (A1). A changed print was found
-  that needs such a block. All boxes are being repeated without A1; 8x4 for k = 6 may stay open on this point.
+- FOUND by the search itself: k = 6 in 8x4 = 32 tiles, for requests from 7.55 to at least 7.65/s in one placement
+  order of sim2. Its full range in all orders is still to be measured. 8x4 is still being searched.
+- k = 6: 13x2, 14x2, 15x2, 16x2, 7x4, 6x5: nothing above 7.5/s, for every rate, by the cuts. 17x2 is running.
+- k = 7: 15x2, 16x2, 17x2, 18x2, 8x4, 6x6: nothing above 9/s. 9x4 is done too: 1699 layouts pass the cuts and all fail
+  in sim2. 19x2 is running.
+- k = 1 to 5: nothing below 8, 12, 18, 24 and 28, also not for the lowest rates that need k smelters.
+- Boxes with more than k smelters and a free cell are included and hold nothing.
+- F1, F2, F3 are not assumed. A print that breaks each one passes the cuts and runs in sim2 (cargo test).
+- My earlier interim reports asked for full speed of all smelters. That excluded too much; this one replaces them.

@@ -117,84 +117,94 @@ pub const SUPPLIES: [(f64, f64); 16] = [(F, F), (1.0, 1.0), (1.02, 1.02), (1.1, 
 pub enum Verdict {
     /// Coal or sand got out.
     Leak,
-    /// Fewer smelters than needed made anything for 100 seconds, or none did for 50.
+    /// Fewer smelters than needed made anything for 100 seconds.
     Jam,
-    /// Not as much silicon as asked: with no smelter to spare, one went on losing ticks.
+    /// Not as much silicon as asked.
     Slow,
     Fine,
 }
 
-pub fn run(s: &Site, most: &[f64], supply: (f64, f64), ticks: u64, need: usize) -> Verdict {
+/// Runs for `ticks` and asks for `goal` silicon a second on average over the second half. Also gives what was made,
+/// with two crafts a smelter on top that may be under way or held up at the ends of the count.
+pub fn run(s: &Site, most: &[f64], supply: (f64, f64), ticks: u64, goal: f64) -> (Verdict, f64) {
+    let need = need(goal);
     let mut s = s.clone();
     for (f, &m) in s.feeds.iter_mut().zip(most) {
         let x = if f.item == 1 { supply.0 } else { supply.1 };
-        // Never less than asked: rounding of the most must not starve a print.
-        f.rate = (f.rate * x).min(m.max(f.rate));
+        f.rate = (f.rate * x).min(m);
     }
     let o = Options { exact_clock: true, power_first: true, ..Options::default() };
     let mut w = World::new(&s, &o).unwrap_or_else(|e| panic!("{e} {s:?}"));
-    let mut at = (vec![], vec![]);
+    let mut half = vec![];
     let mut past: Vec<Vec<u64>> = vec![];
     for t in 0..ticks {
-        if t == ticks / 2 { at = (w.idle(), w.crafts()) }
+        if t == ticks / 2 { half = w.crafts() }
         w.tick();
-        if t % 16 == 15 && w.delivered(0) + w.delivered(1) > 0 { return Verdict::Leak }
-        // Every 50 seconds: too few that made anything in the last 100, or none that did in the last 50.
+        if t % 16 == 15 && w.delivered(0) + w.delivered(1) > 0 { return (Verdict::Leak, 0.0) }
+        // Every 50 seconds: too few smelters that made anything in the last 100.
         if t % 3000 == 2999 {
             let now = w.crafts();
-            let same = |old: &[u64]| now.iter().zip(old).filter(|(a, b)| a == b).count();
-            if past.len() > 0 && same(&past[past.len() - 1]) == now.len() || past.len() > 1 && now.len() - same(&past[past.len() - 2]) < need {
-                return Verdict::Jam;
+            if past.len() > 1 && now.iter().zip(&past[past.len() - 2]).filter(|(a, b)| a > b).count() < need {
+                return (Verdict::Jam, 0.0);
             }
             past.push(now);
         }
     }
-    let made: Vec<u64> = w.crafts().iter().zip(&at.1).map(|(a, b)| a - b).collect();
-    if made.iter().filter(|&&n| n > 0).count() < need { return Verdict::Jam }
-    if made.len() > need {
-        // 40 ticks each. Two for every smelter may be under way or held up at the ends of the count.
-        let asked = need as u64 * (ticks - ticks / 2) / 40;
-        return if made.iter().sum::<u64>() + 2 * (made.len() as u64) < asked { Verdict::Slow } else { Verdict::Fine };
-    }
-    if w.idle().iter().zip(&at.0).any(|(a, b)| a > b) { return Verdict::Slow }
-    Verdict::Fine
+    let made = w.crafts().iter().sum::<u64>() - half.iter().sum::<u64>() + 2 * half.len() as u64;
+    let rate = made as f64 * 60.0 / (ticks - ticks / 2) as f64;
+    (if rate < goal { Verdict::Slow } else { Verdict::Fine }, rate)
 }
+
+/// Smelters needed for so much silicon a second.
+pub fn need(w: f64) -> usize { (w / 1.5 - 1e-9).ceil() as usize }
+
+/// The least request looked at that needs this many smelters: just above what one less makes.
+pub fn least(k: usize) -> f64 { 1.5 * (k - 1) as f64 + 0.05 }
 
 pub const ORDERS: [Neighbors; 4] = [Neighbors::Placed, Neighbors::Reversed, Neighbors::Shuffled(7), Neighbors::Shuffled(12345)];
 
-/// Whether every placement order tried fails at some supply, with power for all smelters and also with
-/// any of the spare ones left without.
-pub fn judge(t: &Tiling, faces: &[(usize, usize)], l: &Layout, rates: [f64; 2], tally: &mut [u64; 4]) -> bool {
-    let need = (rates[1] / 1.5).round() as usize;
+/// Requests tried above (k - 1) x 1.5.
+pub const ABOVE: [f64; 10] = [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.1, 1.3, 1.5];
+
+/// The site for a request, with power only for the smelters in `on`.
+pub fn site_for(t: &Tiling, faces: &[(usize, usize)], l: &Layout, w: f64, o: Neighbors, on: u32) -> (Site, Vec<f64>) {
+    let (mut s, most) = site(t, faces, l, [2.0 * w, w], o);
+    let places = &s.places;
+    s.grid.retain(|&i| places[i].block != Block::Smelter || on >> t.smelters.iter().position(|&p| p == (places[i].x, places[i].y)).unwrap() & 1 == 1);
+    (s, most)
+}
+
+/// Which of the requests `ABOVE` a layout serves at every supply tried, in this placement order.
+pub fn serves(t: &Tiling, faces: &[(usize, usize)], l: &Layout, k: usize, o: Neighbors, on: u32, ticks: u64) -> Vec<f64> {
+    ABOVE.iter().map(|a| 1.5 * (k - 1) as f64 + a).filter(|&w| {
+        let (s, most) = site_for(t, faces, l, w, o, on);
+        SUPPLIES.iter().all(|&x| run(&s, &most, x, ticks, w).0 == Verdict::Fine)
+    }).collect()
+}
+
+/// None if every placement order tried fails for every request that needs k smelters, with power for all smelters
+/// and also with any of the spare ones left without. Else the requests that the first order that doesn't serves.
+pub fn judge(t: &Tiling, faces: &[(usize, usize)], l: &Layout, k: usize, tally: &mut [u64; 4]) -> Option<(Neighbors, Vec<f64>)> {
     // The supply that failed last comes first for the next order.
     let mut supplies = SUPPLIES;
-    for (o, on) in ORDERS.into_iter().flat_map(|o| (0..1u32 << t.smelters.len()).rev().filter(|on| on.count_ones() as usize >= need).map(move |on| (o, on))) {
-        let (mut s, most) = site(t, faces, l, rates, o);
-        let places = &s.places;
-        s.grid.retain(|&i| places[i].block != Block::Smelter || on >> t.smelters.iter().position(|&p| p == (places[i].x, places[i].y)).unwrap() & 1 == 1);
+    for (o, on) in ORDERS.into_iter().flat_map(|o| (0..1u32 << t.smelters.len()).rev().filter(|on| on.count_ones() as usize >= k).map(move |on| (o, on))) {
+        // Supplies from the greatest request on are in the range of all of them. What leaks, or makes less than
+        // the least request there, serves none.
+        let (s, most) = site_for(t, faces, l, 1.5 * k as f64, o, on);
         let mut bad = None;
-        // Short runs first; what is only slow there gets a long one.
-        let mut slow = vec![];
         for i in 0..supplies.len() {
-            let x = supplies[i];
-            match run(&s, &most, x, 24000, need) {
-                Verdict::Fine => {}
-                Verdict::Slow => slow.push(x),
-                v => { bad = Some(v); supplies.swap(0, i); break }
-            }
+            let mut v = run(&s, &most, supplies[i], 24000, least(k)).0;
+            if v == Verdict::Slow { v = run(&s, &most, supplies[i], 200_000, least(k)).0 }
+            if v != Verdict::Fine { bad = Some(v); supplies.swap(0, i); break }
         }
         if bad.is_none() {
-            if std::env::var("TALK").is_ok() { eprintln!("long {o:?} slow at {slow:?}: {:?} {:?}", l.cells, l.faces) }
-            bad = slow.into_iter().map(|x| run(&s, &most, x, 1_000_000, need)).find(|&v| v != Verdict::Fine);
+            // Else each request by itself.
+            let mut ok = serves(t, faces, l, k, o, on, 24000);
+            if !ok.is_empty() { ok = serves(t, faces, l, k, o, on, 200_000) }
+            if !ok.is_empty() { return Some((o, ok)) }
+            bad = Some(Verdict::Fine);
         }
-        match bad {
-            Some(v) => {
-                tally[v as usize] += 1;
-                // Rare, so worth a look: neither a leak nor a standstill.
-                if v == Verdict::Slow { eprintln!("slow {o:?} at {:?}: {:?} {l:?}", supplies[0], t.smelters) }
-            }
-            None => return false,
-        }
+        tally[bad.unwrap() as usize] += 1;
     }
-    true
+    None
 }

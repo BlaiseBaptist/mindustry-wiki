@@ -127,7 +127,7 @@ pub struct Model {
     pub rules: Rules,
 }
 
-pub const ALL_RULES: Rules = Rules { leak: true, last: true, idle: true, flow: true };
+pub const ALL_RULES: Rules = Rules { leak: true, last: true, idle: true, useless: false, flow: true };
 /// Which reasons beyond "can't get there at all" count.
 #[derive(Clone, Copy, Debug)]
 pub struct Rules {
@@ -136,8 +136,11 @@ pub struct Rules {
     /// The same for a gate's last choice behind fast flow. Not with more smelters than needed: what the needed
     /// ones leave may all go into the others.
     pub last: bool,
-    /// Layouts with a block or outlet that carries nothing are left to the layout without it.
+    /// Layouts with a block that nothing ever enters, or an outlet that no silicon gets to, are left to the layout
+    /// without it.
     pub idle: bool,
+    /// So are blocks that only hold what gets nowhere. Not always right: such a block can matter for the timing.
+    pub useless: bool,
     /// Average flows must fit through.
     pub flow: bool,
 }
@@ -191,7 +194,7 @@ pub fn bits(mut m: u128) -> impl Iterator<Item = usize> {
 impl Model {
     /// `rates`: sand and coal a second. Above 11 only a phase link may bring it.
     pub fn new(t: Tiling, rates: [f64; 2], link_out: bool, mut rules: Rules) -> Model {
-        let need = (rates[1] / 1.5).round() as usize;
+        let need = crate::trial::need(rates[1]);
         rules.last &= t.smelters.len() == need;
         let (n, k) = (t.cells.len(), t.smelters.len());
         let step = |c: usize, d: usize, m: i32| t.at(t.cells[c].0 + D4[d].0 * m, t.cells[c].1 + D4[d].1 * m);
@@ -372,6 +375,11 @@ impl Model {
         Model { linked, beside, t, k, need, types, faces, uses, to, ins, outs, local, table, from, outer, of, allowed, crossings, origin, rules }
     }
 
+    /// Whether full supply is more than all smelters take, so that fast flow is sure to back up.
+    fn excess(&self, item: usize) -> bool {
+        self.rules.last && item != SI && (if self.allowed[item][0] { 10.9 } else { 29.9 }) > [3.0, 1.5][item] * self.k as f64
+    }
+
     /// Whether a bridge is enough to bring this item.
     pub fn link_ok(&self, item: usize) -> bool {
         self.allowed[item][1]
@@ -393,7 +401,7 @@ impl Model {
     }
 
     /// Outs of each cell that coal or sand can't take without getting out of the print in the end, whichever
-    /// layout is picked: an outlet, or a block that gives a doomed way its share of all that comes by. With
+    /// layout is picked: an outlet, or a sorter or gate that gives a doomed way its share of all that comes by. With
     /// `last` a gate's last choice counts too: ways that never refuse, as in the end they lead out.
     fn doomed(&self, s: &Sets, faces: &[u16], last: bool) -> Vec<[u64; 2]> {
         let n = self.types.len();
@@ -416,7 +424,8 @@ impl Model {
                     let from = state / NC;
                     if from >= 4 * n && from < 8 * n { continue }
                     for item in [SAND, COAL] {
-                        let all = bits(s.cells[c]).all(|t| {
+                        // Only on through blocks that hold nothing: what another item keeps full may never take this one.
+                        let all = bits(s.cells[c]).all(|t| matches!(self.types[c][t], Sorter(..) | Gate(_))) && bits(s.cells[c]).all(|t| {
                             let (m, sure) = row[3 * t + item];
                             let sure = if last && matches!(self.types[c][t], Gate(_)) { m } else { sure } & if matches!(self.types[c][t], End(_)) { open[c] } else { !0 };
                             sure & doom[c][item] != 0
@@ -466,7 +475,7 @@ impl Model {
                 if sure & bad != 0 { continue }
                 w.slow |= m;
                 // Fast flow also reaches a gate's last choice.
-                if !matches!(ty, Gate(_)) || m & bad == 0 || !self.rules.last {
+                if !matches!(ty, Gate(_)) || m & bad == 0 || !self.excess(item) {
                     let holds = match ty {
                         Sorter(..) | Gate(_) | Unloader(_) | Inert => false,
                         End(_) => both,
@@ -624,7 +633,24 @@ impl Model {
                 }
             }
         }
+        // Cells that anything gets to, by whatever way.
+        let mut busy = vec![self.rules.useless; self.types.len()];
+        if !self.rules.useless && self.rules.idle && matches!(want, None | Some(Reason::Idle(_))) {
+            let none = vec![[0u64; 2]; self.types.len()];
+            for i in 0..3 {
+                let ways = self.table_of(s, &faces, &none, &none, i);
+                let start = if i == SI { (0..self.k).flat_map(|m| self.silicon(m)).collect() } else { self.sources(&faces, i) };
+                for x in self.walk(&ways, &faces, i, start).list {
+                    let x = x % (self.crossings * NC);
+                    if let To::Cell(c, _) = self.to[x / NC] {
+                        let w = ways[c][self.local[x]];
+                        busy[c] |= x % NC != PULL || w.fast | w.slow | w.slowed != 0;
+                    }
+                }
+            }
+        }
         for c in 0..self.types.len() {
+            if !self.rules.useless && busy[c] { continue }
             if s.cells[c] & 1 == 0 && any(Reason::Idle(c)) && good.iter().all(|g| !g.is_empty() && g[c].iter().all(|&m| m == 0)) {
                 return Some(Reason::Idle(c));
             }
@@ -662,8 +688,8 @@ impl Model {
         }
     }
 
-    /// Average flows: in units of 1.5 items a second each smelter takes 1 coal and 2 sand and gives 1 silicon. With more
-    /// smelters than needed each may fall short of that by a share, all together by the number of spare ones.
+    /// Average flows: in units of 1.5 items a second each smelter takes 1 coal and 2 sand and gives 1 silicon. Each may
+    /// fall short of that by a share, all together by less than one more than are spare.
     fn program(&self, s: &Sets, good: &[Vec<Vec<u64>>]) -> Lp {
         let mut lp = Lp { n: 0, rows: vec![] };
         // Balance of a crossing and item, in minus out.
@@ -711,11 +737,9 @@ impl Model {
         }
         // Smelters.
         let short = lp.n;
-        if self.k > self.need {
-            lp.n += self.k;
-            (0..self.k).for_each(|m| lp.rows.push((vec![(short + m, 1.0)], 1.0, true)));
-            lp.rows.push(((0..self.k).map(|m| (short + m, 1.0)).collect(), (self.k - self.need) as f64, true));
-        }
+        lp.n += self.k;
+        (0..self.k).for_each(|m| lp.rows.push((vec![(short + m, 1.0)], 1.0, true)));
+        lp.rows.push(((0..self.k).map(|m| (short + m, 1.0)).collect(), (self.k - self.need + 1) as f64, true));
         for m in 0..self.k {
             for item in 0..3 {
                 let mut row = vec![];
@@ -727,7 +751,7 @@ impl Model {
                     }
                 }
                 let full = [2.0, 1.0, 1.0][item];
-                if self.k > self.need { row.push((short + m, full)) }
+                row.push((short + m, full));
                 lp.rows.push((row, full, false));
             }
         }

@@ -5,14 +5,29 @@ use crate::tiling::Tiling;
 use crate::trial::*;
 use sim2::{print::Print, Block};
 
+/// Set: requests just above what one smelter less makes, instead of full speed.
+pub static LOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+fn asked(k: usize) -> [f64; 2] {
+    let w = if LOW.load(std::sync::atomic::Ordering::Relaxed) { least(k) } else { 1.5 * k as f64 };
+    [2.0 * w, w]
+}
+
 /// How many smelters of each print read count as not needed.
 pub static SPARE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// A print of the JSON format as a layout of this program.
 pub fn read(path: &str) -> Result<(Model, Sets, Layout, [f64; 2]), String> {
-    let p = Print::parse(&std::fs::read_to_string(path).map_err(|e| e.to_string())?)?;
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let json = sim2::json::Json::parse(&text)?;
+    let mut p = Print::parse(&text)?;
+    // Belts drawn outside only show where a port is.
+    let drawn: Vec<(i32, i32)> = json.get("tiles").and_then(|t| t.arr()).unwrap_or(&[]).iter()
+        .filter(|t| t.get("outside").is_some())
+        .map(|t| ["x", "y"].map(|k| t.get(k).and_then(|v| v.num()).unwrap() as i32).into()).collect();
+    p.tiles.retain(|t| !drawn.contains(&(t.x, t.y)));
     let (x0, y0) = (p.tiles.iter().map(|t| t.x).min().unwrap(), p.tiles.iter().map(|t| t.y).min().unwrap());
-    let (w, h) = p.size();
+    let size = |b: Block| if b == Block::Smelter { 2 } else { 1 };
+    let (w, h) = (p.tiles.iter().map(|t| t.x + size(t.block)).max().unwrap() - x0, p.tiles.iter().map(|t| t.y + size(t.block)).max().unwrap() - y0);
     let mut sm: Vec<_> = p.tiles.iter().filter(|t| t.block == Block::Smelter).map(|t| (t.x - x0, t.y - y0)).collect();
     sm.sort();
     let mut cells = vec![];
@@ -24,7 +39,7 @@ pub fn read(path: &str) -> Result<(Model, Sets, Layout, [f64; 2]), String> {
     // Fewer than are there: how the print serves a smaller request.
     let k = sm.len() - SPARE.load(std::sync::atomic::Ordering::Relaxed);
     let t = Tiling { w, h, smelters: sm, cells };
-    let rates = [3.0 * k as f64, 1.5 * k as f64];
+    let rates = asked(k);
     let m = Model::new(t, rates, false, ALL_RULES);
     let cell = |x: i32, y: i32| m.t.cells.iter().position(|&c| c == (x - x0, y - y0));
     let mut l = Layout { cells: vec![Type::Inert; m.t.cells.len()], faces: vec![Face::None; m.faces.len()] };
@@ -55,14 +70,12 @@ pub fn read(path: &str) -> Result<(Model, Sets, Layout, [f64; 2]), String> {
     let face = |x: i32, y: i32, d: usize| cell(x, y).and_then(|c| m.faces.iter().position(|&f| f == (c, d)));
     let sides = ["east", "north", "west", "south"];
     // The ports as drawn: from print.ports if there, else the inlets, which then stand on the edge.
-    let text = std::fs::read_to_string(path).unwrap();
-    let json = sim2::json::Json::parse(&text)?;
     let ports = json.get("print").and_then(|p| p.get("ports")).and_then(|p| p.arr()).or(json.get("inlets").and_then(|p| p.arr())).unwrap_or(&[]);
     for q in ports {
         let g = |k: &str| q.get(k).and_then(|v| v.num()).unwrap() as i32;
         let item = if q.get("item").and_then(|v| v.str()) == Some("coal") { COAL } else { SAND };
         let d = sides.iter().position(|s| Some(*s) == q.get("from").and_then(|v| v.str())).unwrap();
-        let f = face(g("x"), g("y"), d).ok_or("an inlet that isn't on the edge")?;
+        let f = face(g("x"), g("y"), d).or(face(g("x") - D4[d].0, g("y") - D4[d].1, d)).ok_or("an inlet that isn't on the edge")?;
         let ends = matches!(l.cells[m.faces[f].0], Type::End(_));
         l.faces[f] = if ends { Face::Link(item) } else { Face::Push(item) };
     }
@@ -85,7 +98,7 @@ pub fn print(path: &str) -> String {
             let mut runs = vec![];
             for o in ORDERS {
                 let (site, most) = site(&m.t, &m.faces, &l, rates, o);
-                let bad: Vec<String> = SUPPLIES.iter().map(|&x| (x, run(&site, &most, x, 200_000, m.need))).filter(|(_, v)| *v != Verdict::Fine).map(|(x, v)| format!("{x:?} {v:?}")).collect();
+                let bad: Vec<String> = SUPPLIES.iter().map(|&x| (x, run(&site, &most, x, 200_000, rates[1]).0)).filter(|(_, v)| *v != Verdict::Fine).map(|(x, v)| format!("{x:?} {v:?}")).collect();
                 runs.push(if bad.is_empty() { "fine".into() } else { bad.join(" ") });
             }
             format!("cuts: {:?}; runs by placement order: {}", m.excludes(&s), runs.join(" | "))
@@ -96,7 +109,7 @@ pub fn print(path: &str) -> String {
 /// Random layouts near a print or in a box: those the cuts exclude (other than for a useless block) must
 /// not run. Returns how many were tried, excluded, and wrongly excluded.
 pub fn random(w: i32, h: i32, k: usize, count: usize, seed: u64, secs: u64) -> (u64, u64, u64) {
-    let all: Vec<_> = crate::tiling::all(w, h, count).into_iter().map(|t| Model::new(t, [3.0 * k as f64, 1.5 * k as f64], false, ALL_RULES)).collect();
+    let all: Vec<_> = crate::tiling::all(w, h, count).into_iter().map(|t| Model::new(t, asked(k), false, ALL_RULES)).collect();
     let start = std::time::Instant::now();
     let mut s = seed;
     let mut rnd = |n: usize| { s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (s >> 33) as usize % n };
@@ -127,9 +140,9 @@ pub fn random(w: i32, h: i32, k: usize, count: usize, seed: u64, secs: u64) -> (
         let Some(why) = m.excludes(&sets) else { continue };
         if matches!(why, Reason::Idle(_) | Reason::Dry(_)) { continue }
         out.1 += 1;
-        let (site, most) = site(&m.t, &m.faces, &l, [3.0 * k as f64, 1.5 * k as f64], sim2::Neighbors::Placed);
+        let (site, most) = site(&m.t, &m.faces, &l, asked(k), sim2::Neighbors::Placed);
         // Running at any one supply would do for a counterexample of starved, stuck and flow.
-        if [(1.0, 1.0), (f64::INFINITY, f64::INFINITY)].iter().all(|&x| run(&site, &most, x, 24000, m.need) == Verdict::Fine) {
+        if [(1.0, 1.0), (f64::INFINITY, f64::INFINITY)].iter().all(|&x| run(&site, &most, x, 24000, asked(k)[1]).0 == Verdict::Fine) {
             out.2 += 1;
             println!("WRONG {why:?}: {:?} {l:?}", m.t);
         }
@@ -178,7 +191,7 @@ pub fn mutate(path: &str, seed: u64, secs: u64) -> (u64, usize, u64, u64, u64) {
         if !ok || !seen.insert(format!("{n:?}")) { continue }
         let (site, most) = site(&m.t, &m.faces, &n, rates, sim2::Neighbors::Placed);
         // Full supply is part of the range every print must pass, and what the rule on leaks speaks of.
-        if [(f64::INFINITY, f64::INFINITY), (1.0, 1.0)].iter().any(|&x| run(&site, &most, x, 24000, m.need) != Verdict::Fine) { continue }
+        if [(f64::INFINITY, f64::INFINITY), (1.0, 1.0)].iter().any(|&x| run(&site, &most, x, 24000, rates[1]).0 != Verdict::Fine) { continue }
         out.0 += 1;
         l = n.clone();
         let sets = Sets {
@@ -207,7 +220,7 @@ pub fn mutate(path: &str, seed: u64, secs: u64) -> (u64, usize, u64, u64, u64) {
                         Some(why) => { out.3 += 1; println!("WRONG without useless blocks {why:?}: {:?} {n:?}", m.t); break }
                         None => {
                             let (site, most) = trial_site(&m, &n, rates);
-                            if [(f64::INFINITY, f64::INFINITY), (1.0, 1.0)].iter().any(|&x| run(&site, &most, x, 24000, m.need) != Verdict::Fine) {
+                            if [(f64::INFINITY, f64::INFINITY), (1.0, 1.0)].iter().any(|&x| run(&site, &most, x, 24000, rates[1]).0 != Verdict::Fine) {
                                 out.4 += 1;
                                 if out.4 < 3 { println!("stops without its useless blocks: {:?} {:?} now {n:?}", m.t, l) }
                             }
@@ -290,7 +303,7 @@ mod tests {
         assert_eq!(m.excludes(&s), None);
         let (site, most) = site(&m.t, &m.faces, &l, [3.0, 1.5], sim2::Neighbors::Placed);
         for x in [(1.0, 1.0), (f64::INFINITY, f64::INFINITY)] {
-            assert_eq!(run(&site, &most, x, 200_000, m.need), Verdict::Fine, "{x:?}");
+            assert_eq!(run(&site, &most, x, 200_000, 1.5).0, Verdict::Fine, "{x:?}");
         }
     }
     #[test]
@@ -315,6 +328,23 @@ mod tests {
             cells: l.cells.iter().enumerate().map(|(c, t)| 1u128 << m.types[c].iter().position(|u| u == t).unwrap()).collect(),
             faces: l.faces.iter().enumerate().map(|(f, t)| 1u16 << m.uses[f].iter().position(|u| u == t).unwrap()).collect(),
         };
+        assert_eq!(m.excludes(&s), None);
+    }
+    /// The belt at 3,1 is always full of sand, so the gate at 3,0 never gets to put coal on it, which would leak.
+    #[test]
+    fn full_belt_keeps_coal_out() {
+        let t = crate::tiling::Tiling { w: 9, h: 2, smelters: vec![(0, 0), (4, 0), (7, 0)], cells: vec![(2, 0), (2, 1), (3, 0), (3, 1), (6, 0), (6, 1)] };
+        let m = Model::new(t, [9.0, 4.5], false, ALL_RULES);
+        let l = Layout { cells: vec![Type::Sorter(false, 0), Type::Sorter(true, 1), Type::Gate(false), Type::Belt(1, 2), Type::Unloader(3), Type::Sorter(false, 2)], faces: vec![Face::Push(1), Face::Out, Face::Push(0), Face::None, Face::None, Face::Out] };
+        let s = Sets {
+            cells: l.cells.iter().enumerate().map(|(c, t)| 1u128 << m.types[c].iter().position(|u| u == t).unwrap()).collect(),
+            faces: l.faces.iter().enumerate().map(|(f, t)| 1u16 << m.uses[f].iter().position(|u| u == t).unwrap()).collect(),
+        };
+        for o in ORDERS {
+            let (site, most) = site(&m.t, &m.faces, &l, [9.0, 4.5], o);
+            let v: Vec<Verdict> = SUPPLIES.iter().map(|&x| run(&site, &most, x, 24000, 4.5).0).collect();
+            println!("{o:?} {v:?}");
+        }
         assert_eq!(m.excludes(&s), None);
     }
 }
