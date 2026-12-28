@@ -97,3 +97,12 @@ floor(w/2) floor(h/2) >= k:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `make.py`, no assumption | 6 | 12 | 16 | 20 | 24 | 28 | 34 | 38 | 42 | 46 |
 | `lanes.py`, one item per store | 6 | 12 | 16 | 20 | 26 | 30 | 34 | 40 | 44 | 48 |
+
+## The upper side for large k
+
+P10 decides the unit. ceil(k/20) coal inlets, all but one full, means about 20 smelters have to live on one coal
+inlet and two sand inlets. Good small prints (9 smelters in 10x5, 10 in 10x6, from claude/bend-tricks) have one coal
+inlet each, so putting them side by side in one print breaks P10. Joining two needs one coal inlet to feed both
+halves. What stands in the way: a linked phase or bridge tile takes items from every side but the one its link
+leaves by, so a smelter beside it pushes silicon in, and an unset unloader anything. Only an armored conveyor refuses
+its sides, and it carries 11/s, less than the 13.5 to 15/s the second half needs.
