@@ -11203,3 +11203,57 @@ def shorts(d: B.Design, +q: Rate.Request, +i: Nat, +lg: M.Yes(B.legal(d, q)), +t
       +d0 = {B.Design{B.Layout{w, h, tiles}, ins, outs, grid} : B.Design}
       +al = {all_of(w, h, tiles, ins, outs, grid, q, lg, td) : All(tiles, ins, outs)}
       as_shorts(w, h, tiles, ins, outs, grid, i, goods_go(w, h, tiles, ins, outs, grid, al, i, maker_lit(d0, i, m), trailed(d0, i, m), lists_go(w, h, tiles, ins, outs, grid, al, i, maker_lit(d0, i, m), trailed(d0, i, m))))
+
+def few_list(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +on: Bool, +item: M.Item, +i: Nat, +ov: {letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)) == Oven{} : Letter}, +few: M.Yes(Nat.is_le(movers_to(B.tlen(B.shift(tiles)), B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), 3n)), +ks: +List<Nat>, +x: M.Yes(good(i <> ks, on, ins, outs, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item))) -> Few(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, on, item, i):
+  (i <> ks, (M.joined(heads(i <> ks, i), good(i <> ks, on, ins, outs, ground(tiles, ins, outs), own(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), item), nat_same(i), (%shift_len(tiles) : M.Yes(good(i <> ks, on, ins, outs, ground(tiles, ins, outs), _, item))
+    x)), (%shift_len(tiles) : M.Yes(one_of(word(ks, _, ground(tiles, ins, outs)), shapes()))
+    good_shaped(i, ks, on, ins, outs, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, x, ov, few))))
+
+def as_few(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +on: Bool, +item: M.Item, +i: Nat, +ov: {letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)) == Oven{} : Letter}, +few: M.Yes(Nat.is_le(movers_to(B.tlen(B.shift(tiles)), B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), 3n)), g: Good(tiles, ins, outs, on, item, i)) -> Few(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, on, item, i):
+  (+ks, x) = g
+  few_list(w, h, tiles, ins, outs, grid, on, item, i, ov, few, ks, x)
+
+def Fews(+d: B.Design, +i: Nat) -> Type:
+  Few(d, False{}, M.Coal{}, i) & (Few(d, False{}, M.Sand{}, i) & Few(d, True{}, M.Silicon{}, i))
+
+def as_fews(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +i: Nat, +ov: {letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)) == Oven{} : Letter}, +few: M.Yes(Nat.is_le(movers_to(B.tlen(B.shift(tiles)), B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), 3n)), g: Goods(tiles, ins, outs, i)) -> Fews(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i):
+  (a, r) = g
+  (b, c) = r
+  (as_few(w, h, tiles, ins, outs, grid, False{}, M.Coal{}, i, ov, few, a), (as_few(w, h, tiles, ins, outs, grid, False{}, M.Sand{}, i, ov, few, b), as_few(w, h, tiles, ins, outs, grid, True{}, M.Silicon{}, i, ov, few, c)))
+
+def oven_at(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +i: Nat, +t: B.Tile, +e: At(B.shift(tiles), i, t), +ov: M.Yes(is_oven_block(B.block_of(t)))) -> {letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)) == Oven{} : Letter}:
+  Equal.trans(Letter, letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), block_letter(B.block_of(t)), Oven{}, own_letter(tiles, ins, outs, i, t, e), oven_letter(B.block_of(t), ov))
+
+def fews_at(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +al: All(tiles, ins, outs), +i: Nat, +lt: M.Yes(lit(List.get(&2, B.Part, parts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), i))), +few: M.Yes(Nat.is_le(movers_to(B.tlen(B.shift(tiles)), B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), 3n)), +cs: +List<Stop>, +lc: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), M.Coal{}, body(i), cs), g: Goods(tiles, ins, outs, i)) -> Fews(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i):
+  stands(cs, tiles, ins, outs, M.Coal{}, body(i), lc, Fews(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i), +t => +e => as_fews(w, h, tiles, ins, outs, grid, i, oven_at(tiles, ins, outs, i, t, own_tile(w, h, tiles, ins, outs, grid, al, i, t, e, lt), maker_oven(w, h, tiles, ins, outs, grid, i, t, e, lt)), few, g))
+
+def fews_go(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +al: All(tiles, ins, outs), +i: Nat, +lt: M.Yes(lit(List.get(&2, B.Part, parts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), i))), +few: M.Yes(Nat.is_le(movers_to(B.tlen(B.shift(tiles)), B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), 3n)), x: Trailed(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i), g: Goods(tiles, ins, outs, i)) -> Fews(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i):
+  (a, r) = x
+  (+cs, lc) = a
+  fews_at(w, h, tiles, ins, outs, grid, al, i, lt, few, cs, lc, g)
+
+# With at most three movers, every list of a maker has one of the thirteen shapes.
+def fews(d: B.Design, +q: Rate.Request, +i: Nat, +lg: M.Yes(B.legal(d, q)), +td: M.Yes(tidy(d)), +few: M.Yes(Nat.is_le(movers(d), 3n)), +m: M.Yes(maker(d, i))) -> Fews(d, i):
+  match d:
+    case B.Design{B.Layout{+w, +h, +tiles}, +ins, +outs, +grid}:
+      +d0 = {B.Design{B.Layout{w, h, tiles}, ins, outs, grid} : B.Design}
+      +al = {all_of(w, h, tiles, ins, outs, grid, q, lg, td) : All(tiles, ins, outs)}
+      +lt = {maker_lit(d0, i, m) : M.Yes(lit(List.get(&2, B.Part, parts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), i)))}
+      fews_go(w, h, tiles, ins, outs, grid, al, i, lt, (%Equal.sym(Nat, B.tlen(B.shift(tiles)), own(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), shift_len(tiles)) : M.Yes(Nat.is_le(movers_to(_, _, ground(tiles, ins, outs)), 3n))
+        few), trailed(d0, i, m), goods_go(w, h, tiles, ins, outs, grid, al, i, lt, trailed(d0, i, m), lists_go(w, h, tiles, ins, outs, grid, al, i, lt, trailed(d0, i, m))))
+
+# The same from the law, for every design without a crossed inlet.
+def legal_of(+q: Rate.Request, +d: B.Design, +n: Nat, +w: Worked(q, d, n)) -> M.Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))):
+  both_a(M.Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))), M.Yes(H.ample(Rate.per_tick(T.wanted_of(q)), n, makers(d))), w)
+
+def shorts_open(+q: Rate.Request, +d: B.Design, +n: Nat, +nc: M.Yes(Bool.not(crossed(d))), +w: Worked(q, d, n), +i: Nat, +m: M.Yes(maker(d, i))) -> Shorts(d, i):
+  shorts(d, M.split(q, Nat.sub(n, 1n)), i, legal_of(q, d, n, w), tidy_uncrossed(d, M.split(q, Nat.sub(n, 1n)), legal_of(q, d, n, w), nc), m)
+
+def shorts_uncrossed(+q: Rate.Request, +d: B.Design, +n: Nat, +nc: M.Yes(Bool.not(crossed(d))), w: L.works(q, d, n), +i: Nat, +m: M.Yes(maker(d, i))) -> Shorts(d, i):
+  shorts_open(q, d, n, nc, worked(q, d, n, w), i, m)
+
+def fews_open(+q: Rate.Request, +d: B.Design, +n: Nat, +nc: M.Yes(Bool.not(crossed(d))), +few: M.Yes(Nat.is_le(movers(d), 3n)), +w: Worked(q, d, n), +i: Nat, +m: M.Yes(maker(d, i))) -> Fews(d, i):
+  fews(d, M.split(q, Nat.sub(n, 1n)), i, legal_of(q, d, n, w), tidy_uncrossed(d, M.split(q, Nat.sub(n, 1n)), legal_of(q, d, n, w), nc), few, m)
+
+def fews_uncrossed(+q: Rate.Request, +d: B.Design, +n: Nat, +nc: M.Yes(Bool.not(crossed(d))), +few: M.Yes(Nat.is_le(movers(d), 3n)), w: L.works(q, d, n), +i: Nat, +m: M.Yes(maker(d, i))) -> Fews(d, i):
+  fews_open(q, d, n, nc, few, worked(q, d, n, w), i, m)
