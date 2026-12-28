@@ -238,7 +238,7 @@ fn study(f: &Foot, t: &[T], u: &Uses, rots: usize) {
     if COUNT.fetch_add(1, Ordering::Relaxed) % SHARDS.load(Ordering::Relaxed) != SHARD.load(Ordering::Relaxed) { return }
     let p = print_of(f, t, u, rots);
     let (mut worst, mut dry, mut made) = (0, 0, 0);
-    let tiles = 4;
+    let tiles: u64 = std::env::var("ORDERS").map_or(4, |x| x.parse().unwrap());
     for s in 0..tiles {
         let q = p.reordered(Neighbors::Shuffled(100 + s));
         let mut soon = 0;
