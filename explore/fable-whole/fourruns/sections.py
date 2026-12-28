@@ -985,3 +985,388 @@ def visit0({zp()}, +ks: +List<Which>, +g: U32, +fu: U32, +t: B.Tick, {WP}) ->
   settled0(mdump(B.fire_of(t), mcook(ready(t, m), a, s, m, pr, tn, g, fu, ks, {OPEN}, b3, n3, todo), ks, {OPEN}), a, s, m, pr, tn,
     {OTHA}, done, sold, lost)
 ''')
+
+# ---- the feeds ----
+def Wp(K):
+    B_, LO, N = 'b%d' % K, 'lo%d' % K, 'n%d' % K
+    return W(Z(**{B_: 'pushed(%s)' % B_, N: '0n'}), todo='M.wake(Nat.is_eq(%s, 60n), %dn, todo)' % (N, K))
+for (K, ITEM, BACK) in [(1, 'M.Coal{}', 5), (2, 'M.Sand{}', 6)]:
+    B_, LO, N = 'b%d' % K, 'lo%d' % K, 'n%d' % K
+    OPENK = f'U32.is_le(M.gap(), {LO})'
+    def SENT(b):
+        return f'B.sent(B.taken(B.belt_in(_ && True{{}}, load({ITEM}, {b}), {ITEM}, 0, {LO})), {PARTS}, t, Some{{{K}n}}, Game.East{{}}, B.supply({BACK}n), {ITEM}, {W(Z(**{B_: b}))})'
+    def ok(b):
+        wp = W(Z(**{B_: 'pushed(%s)' % b, N: '0n'}), todo='M.wake(Nat.is_eq(%s, 60n), %dn, todo)' % (N, K))
+        return f"""%Equal.sym(Bool, {OPENK}, True{{}}, e) : {{{SENT(b)} == Some{{{wp}}} : Maybe<&2, B.Work>}}
+          %Equal.sym(Bool, {OPENK}, True{{}}, e) :
+            {{Some{{B.stored(B.belt_in(_ && True{{}}, load({ITEM}, {b}), {ITEM}, 0, {LO}), Nat.is_eq({N}, 60n), Some{{{K}n}}, {W(Z(**{B_: b}))})}} == Some{{{wp}}} : Maybe<&2, B.Work>}}
+          {{==}}"""
+    emit(f"""
+# The feed hands an item to belt {K} when the belt's entrance is open and it holds fewer than three.
+def feed_in{K}.at(open: Bool, +{B_}: Pos, {zp(skip=(B_,))}, +e: {{{OPENK} == open : Bool}}, {ENV}, {WP}) ->
+    {{B.give({PARTS}, t, Some{{{K}n}}, Game.East{{}}, B.supply({BACK}n), {ITEM}, {W()}) == gave(can3(open, {B_}), {Wp(K)}) : Maybe<&2, B.Work>}}:
+  match open:
+    case False{{}}:
+      %Equal.sym(Bool, {OPENK}, False{{}}, e) : {{{SENT(B_)} == None{{}} : Maybe<&2, B.Work>}}
+      {{==}}
+    case True{{}}:
+      match {B_}:
+        case P0{{}}:
+          {ok('P0{}')}
+        case P1{{+p}}:
+          {ok('P1{p}')}
+        case P2{{+p, +q}}:
+          {ok('P2{p, q}')}
+        case P3{{+p, +q, +r}}:
+          %Equal.sym(Bool, {OPENK}, True{{}}, e) : {{{SENT('P3{p, q, r}')} == None{{}} : Maybe<&2, B.Work>}}
+          {{==}}
+
+def feed_in{K}({zp()}, {ENV}, {WP}) ->
+    {{B.give({PARTS}, t, Some{{{K}n}}, Game.East{{}}, B.supply({BACK}n), {ITEM}, {W()}) == gave(can3({OPENK}, {B_}), {Wp(K)}) : Maybe<&2, B.Work>}}:
+  feed_in{K}.at({OPENK}, {B_}, {za_skip((B_,))}, {{==}}, {ENVA}, {WA})
+""")
+
+emit('''
+# ---- A feed's six rounds, in short ----
+
+# Backlog, items placed, the belt's items and idle ticks, the update order.
+type Fd is Data:
+  Fd{level: Nat, count: Nat, b: Pos, n: Nat, todo: +List<Nat>}
+
+def mfed(ok: Bool, k: Nat, level: Nat, unit: Nat, count: Nat, b: Pos, +n: Nat, todo: +List<Nat>) -> Fd:
+  match ok:
+    case True{}:
+      Fd{Nat.sub(level, unit), 1n+count, pushed(b), 0n, M.wake(Nat.is_eq(n, 60n), k, todo)}
+    case False{}:
+      Fd{level, count, b, n, todo}
+
+def mfill.go(rounds: Nat, +k: Nat, +open: Bool, +unit: Nat, f: Fd) -> Fd:
+  match rounds:
+    case 0n:
+      f
+    case 1n+p:
+      match f:
+        case Fd{+level, count, +b, n, todo}:
+          mfill.go(p, k, open, unit, mfed(Nat.is_le(unit, level) && can3(open, b), k, level, unit, count, b, n, todo))
+
+def mcap(unit: Nat, f: Fd) -> Fd:
+  match f:
+    case Fd{level, count, b, n, todo}:
+      Fd{Nat.min(level, Nat.mul(5n, unit)), count, b, n, todo}
+
+def mfill(+k: Nat, +open: Bool, +num: Nat, +unit: Nat, level: Nat, b: Pos, n: Nat, todo: +List<Nat>) -> Fd:
+  mcap(unit, mfill.go(6n, k, open, unit, Fd{Nat.add(num, level), 0n, b, n, todo}))
+''')
+for (K, ITEM, BACK) in [(1, 'M.Coal{}', 5), (2, 'M.Sand{}', 6)]:
+    B_, LO, N = 'b%d' % K, 'lo%d' % K, 'n%d' % K
+    OPENK = f'U32.is_le(M.gap(), {LO})'
+    OTHP = zp(skip=(B_, N)); OTHA_ = za_skip((B_, N))
+    GIVE = f'B.give({PARTS}, t, Some{{{K}n}}, Game.East{{}}, B.supply({BACK}n), {ITEM}, {W()})'
+    MF = f'mfed(Nat.is_le(unit, level) && can3({OPENK}, {B_}), {K}n, level, unit, count, {B_}, {N}, todo)'
+    GO = f'{PARTS}, t, Some{{{K}n}}, Game.East{{}}, {BACK}n, unit, {ITEM}'
+    emit(f'''
+def fill_of{K}(f: Fd, {OTHP}, +done: +List<Nat>, +sold: Nat, +lost: Bool) -> B.Fill:
+  match f:
+    case Fd{{level, count, b, n, todo}}:
+      B.Fill{{level, count, {W(Z(**{B_: 'b', N: 'n'}))}}}
+
+def fed_gave{K}(c: Bool, +level: Nat, +unit: Nat, +count: Nat, {zp()}, {WP}) ->
+    {{B.fed(gave(c, {Wp(K)}), level, unit, count, {W()}) ==
+     fill_of{K}(mfed(c, {K}n, level, unit, count, {B_}, {N}, todo), {OTHA_}, done, sold, lost) : B.Fill}}:
+  match c:
+    case True{{}}:
+      {{==}}
+    case False{{}}:
+      {{==}}
+
+def fed{K}(ripe: Bool, +level: Nat, +unit: Nat, +count: Nat, {zp()}, {ENV}, {WP}) ->
+    {{B.fed(B.ripe_give(ripe, {PARTS}, t, Some{{{K}n}}, Game.East{{}}, B.supply({BACK}n), {ITEM}, {W()}), level, unit, count, {W()}) ==
+     fill_of{K}(mfed(ripe && can3({OPENK}, {B_}), {K}n, level, unit, count, {B_}, {N}, todo), {OTHA_}, done, sold, lost) : B.Fill}}:
+  match ripe:
+    case False{{}}:
+      {{==}}
+    case True{{}}:
+      %Equal.sym(Maybe<&2, B.Work>, {GIVE}, gave(can3({OPENK}, {B_}), {Wp(K)}), feed_in{K}({za()}, {ENVA}, {WA})) :
+        {{B.fed(_, level, unit, count, {W()}) ==
+         fill_of{K}(mfed(can3({OPENK}, {B_}), {K}n, level, unit, count, {B_}, {N}, todo), {OTHA_}, done, sold, lost) : B.Fill}}
+      fed_gave{K}(can3({OPENK}, {B_}), level, unit, count, {za()}, {WA})
+
+def fillgo{K}(n: Nat, f: Fd, {OTHP}, {ENV}, +unit: Nat, +done: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {{B.fill.go(n, {GO}, fill_of{K}(f, {OTHA_}, done, sold, lost)) ==
+     fill_of{K}(mfill.go(n, {K}n, {OPENK}, unit, f), {OTHA_}, done, sold, lost) : B.Fill}}:
+  match n:
+    case 0n:
+      {{==}}
+    case 1n+p:
+      match f:
+        case Fd{{+level, +count, +{B_}, +{N}, +todo}}:
+          %Equal.sym(B.Fill, B.fed(B.ripe_give(Nat.is_le(unit, level), {PARTS}, t, Some{{{K}n}}, Game.East{{}}, B.supply({BACK}n), {ITEM}, {W()}), level, unit, count, {W()}),
+            fill_of{K}({MF}, {OTHA_}, done, sold, lost),
+            fed{K}(Nat.is_le(unit, level), level, unit, count, {za()}, {ENVA}, {WA})) :
+            {{B.fill.go(p, {GO}, _) == fill_of{K}(mfill.go(p, {K}n, {OPENK}, unit, {MF}), {OTHA_}, done, sold, lost) : B.Fill}}
+          fillgo{K}(p, {MF}, {OTHA_}, {ENVA}, unit, done, sold, lost)
+
+def capped{K}(f: Fd, +unit: Nat, {OTHP}, +done: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {{B.capped(unit, fill_of{K}(f, {OTHA_}, done, sold, lost)) == fill_of{K}(mcap(unit, f), {OTHA_}, done, sold, lost) : B.Fill}}:
+  match f:
+    case Fd{{level, count, b, n, todo}}:
+      {{==}}
+
+# The whole feed: the backlog grows by the rate, up to six items go in, the backlog is capped.
+def fill{K}(+rate: R.Rate, +level: Nat, {zp()}, {ENV}, {WP}) ->
+    {{B.fill(B.Feed{{Some{{{K}n}}, Game.East{{}}, {BACK}n, {ITEM}, rate}}, {PARTS}, t, level, {W()}) ==
+     fill_of{K}(mfill({K}n, {OPENK}, R.num(rate), R.den(rate), level, {B_}, {N}, todo), {OTHA_}, done, sold, lost) : B.Fill}}:
+  +unit = {{R.den(rate) : Nat}}
+  %Equal.sym(B.Fill, B.fill.go(6n, {GO}, fill_of{K}(Fd{{Nat.add(R.num(rate), level), 0n, {B_}, {N}, todo}}, {OTHA_}, done, sold, lost)),
+    fill_of{K}(mfill.go(6n, {K}n, {OPENK}, unit, Fd{{Nat.add(R.num(rate), level), 0n, {B_}, {N}, todo}}), {OTHA_}, done, sold, lost),
+    fillgo{K}(6n, Fd{{Nat.add(R.num(rate), level), 0n, {B_}, {N}, todo}}, {OTHA_}, {ENVA}, unit, done, sold, lost)) :
+    {{B.capped(unit, _) == fill_of{K}(mfill({K}n, {OPENK}, R.num(rate), unit, level, {B_}, {N}, todo), {OTHA_}, done, sold, lost) : B.Fill}}
+  capped{K}(mfill.go(6n, {K}n, {OPENK}, unit, Fd{{Nat.add(R.num(rate), level), 0n, {B_}, {N}, todo}}), unit, {OTHA_}, done, sold, lost)
+''')
+
+# ---- the update loop ----
+PKS = 'parts(g, fu, ways(ks))'
+WR = W(todo='rest')
+WRA = 'done, rest, sold, lost'
+VIS = {
+  0: (f'vis0({Z()}, ks, g, fu, t, {WRA})', f'B.visit(Some{{B.Smelt{{a, s, m, pr, tn}}}}, Some{{B.Oven{{True{{}}, g, fu, ways(ks)}}}}, {PKS}, t, 0n, {WR})',
+      f'visit0({za()}, ks, g, fu, t, {WRA})'),
+  1: (f'vis1({Z()}, {WRA})', f'B.visit(Some{{B.Belt{{load(M.Coal{{}}, b1), lo1, n1}}}}, Some{{belt(Some{{0n}})}}, {PKS}, t, 1n, {WR})',
+      f'visit1(b1, {za_skip(("b1",))}, g, fu, ways(ks), t, {WRA})'),
+  2: (f'vis2({Z()}, {WRA})', f'B.visit(Some{{B.Belt{{load(M.Sand{{}}, b2), lo2, n2}}}}, Some{{belt(Some{{0n}})}}, {PKS}, t, 2n, {WR})',
+      f'visit2(b2, {za_skip(("b2",))}, g, fu, ways(ks), t, {WRA})'),
+  3: (f'vis3({Z()}, {WRA})', f'B.visit(Some{{B.Belt{{load(M.Silicon{{}}, b3), lo3, n3}}}}, Some{{belt(Some{{7n}})}}, {PKS}, t, 3n, {WR})',
+      f'visit3(b3, {za_skip(("b3",))}, g, fu, ways(ks), t, {WRA})'),
+  4: (f'St{{{Z()}, 4n <> done, rest, sold, lost}}', f'B.visit(Some{{B.Still{{}}}}, Some{{B.Fixed{{}}}}, {PKS}, t, 4n, {WR})',
+      f'visit4({za()}, g, fu, ways(ks), t, {WRA})'),
+  5: (f'vis5({Z()}, {WRA})', f'B.visit(Some{{B.Belt{{M.Empty{{}}, M.one(), n5}}}}, Some{{belt(Some{{1n}})}}, {PKS}, t, 5n, {WR})',
+      f'visit5({za()}, g, fu, ways(ks), t, {WRA})'),
+  6: (f'vis6({Z()}, {WRA})', f'B.visit(Some{{B.Belt{{M.Empty{{}}, M.one(), n6}}}}, Some{{belt(Some{{2n}})}}, {PKS}, t, 6n, {WR})',
+      f'visit6({za()}, g, fu, ways(ks), t, {WRA})'),
+  7: (f'St{{{Z()}, 7n <> done, rest, sold, lost}}', f'B.visit(Some{{B.Still{{}}}}, Some{{B.Sink{{}}}}, {PKS}, t, 7n, {WR})',
+      f'visit7({za()}, g, fu, ways(ks), t, {WRA})'),
+  8: (f'St{{{Z()}, (8n+j) <> done, rest, sold, True{{}}}}', f'B.visit(None{{}}, None{{}}, {PKS}, t, (8n+j), {WR})',
+      f'visit8(j, {za()}, g, fu, ways(ks), t, {WRA})'),
+}
+def run_case(i):
+    v, lhs, lem = VIS[i]
+    pat = '8n+(+j)' if i == 8 else '%dn' % i
+    return f'''                case {pat}:
+                  %Equal.sym(B.Work, {lhs}, wk({v}), {lem}) :
+                    {{B.run(f, {PKS}, t, _) == wk(mrun(f, ks, g, fu, t, {v})) : B.Work}}
+                  run_eq(f, {v}, ks, g, fu, t)'''
+def mvis_case(i):
+    v = VIS[i][0].replace('rest', 'todo')
+    pat = '8n+(+j)' if i == 8 else '%dn' % i
+    return f'    case {pat}:\n      match z:\n        case Z{{{zpat()}}}:\n          {v}'
+emit(f'''
+# ---- The update loop, in short ----
+
+def mvis(i: Nat, z: Z, +ks: +List<Which>, +g: U32, +fu: U32, +t: B.Tick, {WP}) -> St:
+  match i:
+{chr(10).join(mvis_case(i) for i in range(9))}
+
+def mrun(fuel: Nat, +ks: +List<Which>, +g: U32, +fu: U32, +t: B.Tick, st: St) -> St:
+  match fuel:
+    case 0n:
+      match st:
+        case St{{z, done, Nil{{}}, sold, lost}}:
+          St{{z, done, Nil{{}}, sold, lost}}
+        case St{{z, done, todo, sold, lost}}:
+          St{{z, done, todo, sold, True{{}}}}
+    case 1n+f:
+      match st:
+        case St{{z, done, Nil{{}}, sold, lost}}:
+          St{{z, done, Nil{{}}, sold, lost}}
+        case St{{z, done, Con{{i, rest}}, sold, lost}}:
+          mrun(f, ks, g, fu, t, mvis(i, z, ks, g, fu, t, done, rest, sold, lost))
+
+# The model's update loop on the 4x2 is the short loop, for every order and fuel.
+def run_eq(fuel: Nat, st: St, +ks: +List<Which>, +g: U32, +fu: U32, +t: B.Tick) ->
+    {{B.run(fuel, {PKS}, t, wk(st)) == wk(mrun(fuel, ks, g, fu, t, st)) : B.Work}}:
+  match fuel:
+    case 0n:
+      match st:
+        case St{{z, done, todo, sold, lost}}:
+          match todo:
+            case Nil{{}}:
+              {{==}}
+            case Con{{i, rest}}:
+              {{==}}
+    case 1n+(+f):
+      match st:
+        case St{{z, +done, todo, +sold, +lost}}:
+          match z:
+            case Z{{{zpat()}}}:
+              match todo:
+                case Nil{{}}:
+                  {{==}}
+                case Con{{i, +rest}}:
+                  match i:
+{chr(10).join(run_case(i).replace(chr(10), chr(10) + '    ') .replace('                case', '                    case', 1) for i in range(9))}
+''')
+
+# ---- the whole tick ----
+O1 = zp(skip=('b1', 'n1')); O1A = za_skip(('b1', 'n1'))
+O2 = zp(skip=('b2', 'n2')); O2A = za_skip(('b2', 'n2'))
+OPEN1 = 'U32.is_le(M.gap(), lo1)'; OPEN2 = 'U32.is_le(M.gap(), lo2)'
+FEED1 = 'B.Feed{Some{1n}, Game.East{}, 5n, M.Coal{}, r1}'
+FEED2 = 'B.Feed{Some{2n}, Game.East{}, 6n, M.Sand{}, r2}'
+FS = 'feeds2(r1, r2)'
+MF1 = f'mfill(1n, {OPEN1}, R.num(r1), R.den(r1), l1, b1, n1, order)'
+MF2 = f'mfill(2n, {OPEN2}, R.num(r2), R.den(r2), l2, b2, n2, todo)'
+WN = W(done='Nil{}', sold='0n', lost='False{}')
+W0_ = W(done='Nil{}', todo='order', sold='0n', lost='False{}')
+ST0 = f'St{{{Z()}, Nil{{}}, todo, 0n, False{{}}}}'
+MR = f'mrun(32n, ks, g, fu, t, {ST0})'
+REV = 'List.reverse.go(&2, Nat, done, todo)'
+emit(f'''
+# ---- One tick of the 4x2, in short ----
+
+# The whole state: the short cells, the update order, the two backlogs, the
+# clock, whether power is on yet, and the fault flag.
+type U is Data:
+  U{{z: Z, order: +List<Nat>, l1: Nat, l2: Nat, clock: Nat, warm: Bool, fault: Bool}}
+
+def state(u: U) -> B.State:
+  match u:
+    case U{{z, order, l1, l2, clock, warm, fault}}:
+      B.State{{cells(z), order, [l1, l2], clock, warm, fault}}
+
+# A tick's result: the new state, silicon sold, coal and sand taken in.
+type Tk is Data:
+  Tk{{u: U, sold: Nat, coal: Nat, sand: Nat}}
+
+def fault_of(u: U) -> Bool:
+  match u:
+    case U{{z, order, l1, l2, clock, warm, fault}}:
+      fault
+
+def after_of(k: Tk) -> B.After:
+  match k:
+    case Tk{{+u, sold, coal, sand}}:
+      B.After{{state(u), M.Report{{M.deliver(fault_of(u), sold), coal, sand}}}}
+
+def feeds2(r1: R.Rate, r2: R.Rate) -> +List<B.Feed>:
+  [{FEED1}, {FEED2}]
+
+def mt3(st: St, lv1: Nat, lv2: Nat, c1: Nat, c2: Nat, now: Nat, fault: Bool) -> Tk:
+  match st:
+    case St{{z, done, todo, sold, lost}}:
+      Tk{{U{{z, {REV}, lv1, lv2, now, True{{}}, fault || lost}}, sold, c1, c2}}
+
+def mt2(f2: Fd, lv1: Nat, c1: Nat, {O2}, +ks: +List<Which>, +g: U32, +fu: U32, +t: B.Tick, now: Nat, fault: Bool) -> Tk:
+  match f2:
+    case Fd{{level, count, b2, n2, todo}}:
+      mt3({MR}, lv1, level, c1, count, now, fault)
+
+def mt1(f1: Fd, {O1}, +ks: +List<Which>, +g: U32, +fu: U32, +r2: R.Rate, l2: Nat, +t: B.Tick, now: Nat, fault: Bool) -> Tk:
+  match f1:
+    case Fd{{level, count, b1, n1, todo}}:
+      mt2({MF2}, level, count, {O2A}, ks, g, fu, t, now, fault)
+
+def mtick(+ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate, u: U) -> Tk:
+  match u:
+    case U{{z, order, l1, l2, +clock, warm, fault}}:
+      match z:
+        case Z{{{zpat()}}}:
+          mt1({MF1}, {O1A}, ks, g, fu, r2, l2, B.tick_of(B.later(clock), warm), B.later(clock), fault)
+
+def or_false(b: Bool) -> {{b || False{{}} == b : Bool}}:
+  match b:
+    case True{{}}:
+      {{==}}
+    case False{{}}:
+      {{==}}
+
+def pure_load(+i: M.Item, b: Pos) -> {{B.load_pure(load(i, b), i) == True{{}} : Bool}}:
+  match i:
+    case M.Coal{{}}:
+      match b:
+        case P0{{}}:
+          {{==}}
+        case P1{{p}}:
+          {{==}}
+        case P2{{p, q}}:
+          {{==}}
+        case P3{{p, q, r}}:
+          {{==}}
+    case M.Sand{{}}:
+      match b:
+        case P0{{}}:
+          {{==}}
+        case P1{{p}}:
+          {{==}}
+        case P2{{p, q}}:
+          {{==}}
+        case P3{{p, q, r}}:
+          {{==}}
+    case M.Silicon{{}}:
+      match b:
+        case P0{{}}:
+          {{==}}
+        case P1{{p}}:
+          {{==}}
+        case P2{{p, q}}:
+          {{==}}
+        case P3{{p, q, r}}:
+          {{==}}
+
+def tick3(st: St, +lv1: Nat, +lv2: Nat, +c1: Nat, +c2: Nat, +r1: R.Rate, +r2: R.Rate, +now: Nat, +fault: Bool) ->
+    {{B.close({FS}, B.Pour{{[lv1, lv2], c1, c2, wk(st)}}, now, fault) == after_of(mt3(st, lv1, lv2, c1, c2, now, fault)) : B.After}}:
+  match st:
+    case St{{z, +done, +todo, +sold, +lost}}:
+      match z:
+        case Z{{{zpat()}}}:
+          %Equal.sym(Bool, B.load_pure(load(M.Coal{{}}, b1), M.Coal{{}}), True{{}}, pure_load(M.Coal{{}}, b1)) :
+            {{B.finish(fault || (lost || (False{{}} || Bool.not(_ && (B.load_pure(load(M.Sand{{}}, b2), M.Sand{{}}) && True{{}})))),
+               cells({Z()}), {REV}, [lv1, lv2], now, sold, c1, c2) ==
+             after_of(Tk{{U{{{Z()}, {REV}, lv1, lv2, now, True{{}}, fault || lost}}, sold, c1, c2}}) : B.After}}
+          %Equal.sym(Bool, B.load_pure(load(M.Sand{{}}, b2), M.Sand{{}}), True{{}}, pure_load(M.Sand{{}}, b2)) :
+            {{B.finish(fault || (lost || (False{{}} || Bool.not(_ && True{{}}))),
+               cells({Z()}), {REV}, [lv1, lv2], now, sold, c1, c2) ==
+             after_of(Tk{{U{{{Z()}, {REV}, lv1, lv2, now, True{{}}, fault || lost}}, sold, c1, c2}}) : B.After}}
+          %Equal.sym(Bool, lost || False{{}}, lost, or_false(lost)) :
+            {{B.finish(fault || _, cells({Z()}), {REV}, [lv1, lv2], now, sold, c1, c2) ==
+             after_of(Tk{{U{{{Z()}, {REV}, lv1, lv2, now, True{{}}, fault || lost}}, sold, c1, c2}}) : B.After}}
+          {{==}}
+
+def tick2(f2: Fd, +lv1: Nat, +c1: Nat, {O2}, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate, +t: B.Tick, +now: Nat,
+  +fault: Bool, +wold: B.Work) ->
+    {{B.close({FS}, B.ran({PKS}, t, B.absorb(fill_of2(f2, {O2A}, Nil{{}}, 0n, False{{}}), B.Pour{{[lv1], c1, 0n, wold}}, M.Sand{{}})), now, fault) ==
+     after_of(mt2(f2, lv1, c1, {O2A}, ks, g, fu, t, now, fault)) : B.After}}:
+  match f2:
+    case Fd{{+level, +count, +b2, +n2, +todo}}:
+      %Equal.sym(B.Work, B.run(32n, {PKS}, t, wk({ST0})), wk({MR}), run_eq(32n, {ST0}, ks, g, fu, t)) :
+        {{B.close({FS}, B.Pour{{[lv1, level], c1, count, _}}, now, fault) == after_of(mt3({MR}, lv1, level, c1, count, now, fault)) : B.After}}
+      tick3({MR}, lv1, level, c1, count, r1, r2, now, fault)
+
+def tick1(f1: Fd, {O1}, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate, +l2: Nat, +t: B.Tick, +now: Nat,
+  +fault: Bool, +wold: B.Work) ->
+    {{B.close({FS}, B.ran({PKS}, t, B.pour([{FEED2}], {PKS}, t, [l2],
+       B.absorb(fill_of1(f1, {O1A}, Nil{{}}, 0n, False{{}}), B.Pour{{Nil{{}}, 0n, 0n, wold}}, M.Coal{{}}))), now, fault) ==
+     after_of(mt1(f1, {O1A}, ks, g, fu, r2, l2, t, now, fault)) : B.After}}:
+  match f1:
+    case Fd{{+level, +count, +b1, +n1, +todo}}:
+      %Equal.sym(B.Fill, B.fill({FEED2}, {PKS}, t, l2, {WN}), fill_of2({MF2}, {O2A}, Nil{{}}, 0n, False{{}}),
+        fill2(r2, l2, {za()}, g, fu, ways(ks), t, Nil{{}}, todo, 0n, False{{}})) :
+        {{B.close({FS}, B.ran({PKS}, t, B.absorb(_, B.Pour{{[level], count, 0n, {WN}}}, M.Sand{{}})), now, fault) ==
+         after_of(mt2({MF2}, level, count, {O2A}, ks, g, fu, t, now, fault)) : B.After}}
+      tick2({MF2}, level, count, {O2A}, ks, g, fu, r1, r2, t, now, fault, {WN})
+
+# One tick of the model on the 4x2 is one tick of the short machine: for every
+# neighbour order ks, craft clock (g, fu), supply (r1, r2) and state.
+def tick_eq(u: U, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate) ->
+    {{B.tick(B.Plant{{{PKS}, {FS}}}, state(u)) == after_of(mtick(ks, g, fu, r1, r2, u)) : B.After}}:
+  match u:
+    case U{{z, +order, +l1, +l2, +clock, +warm, +fault}}:
+      match z:
+        case Z{{{zpat()}}}:
+          +now = {{B.later(clock) : Nat}}
+          +t = {{B.tick_of(now, warm) : B.Tick}}
+          %Equal.sym(B.Fill, B.fill({FEED1}, {PKS}, t, l1, {W0_}), fill_of1({MF1}, {O1A}, Nil{{}}, 0n, False{{}}),
+            fill1(r1, l1, {za()}, g, fu, ways(ks), t, Nil{{}}, order, 0n, False{{}})) :
+            {{B.close({FS}, B.ran({PKS}, t, B.pour([{FEED2}], {PKS}, t, [l2], B.absorb(_, B.Pour{{Nil{{}}, 0n, 0n, {W0_}}}, M.Coal{{}}))), now, fault) ==
+             after_of(mt1({MF1}, {O1A}, ks, g, fu, r2, l2, t, now, fault)) : B.After}}
+          tick1({MF1}, {O1A}, ks, g, fu, r1, r2, l2, t, now, fault, {W0_})
+''')

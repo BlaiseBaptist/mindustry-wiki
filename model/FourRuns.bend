@@ -1413,3 +1413,477 @@ def visit0(+a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +
     {B.settle(0n, _) == wk(vis0(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, ks, g, fu, t, done, todo, sold, lost)) : B.Work}
   settled0(mdump(B.fire_of(t), mcook(ready(t, m), a, s, m, pr, tn, g, fu, ks, U32.is_le(M.gap(), lo3), b3, n3, todo), ks, U32.is_le(M.gap(), lo3)), a, s, m, pr, tn,
     b1, lo1, n1, b2, lo2, n2, lo3, n5, n6, done, sold, lost)
+
+# The feed hands an item to belt 1 when the belt's entrance is open and it holds fewer than three.
+def feed_in1.at(open: Bool, +b1: Pos, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +e: {U32.is_le(M.gap(), lo1) == open : Bool}, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.give(parts(g, fu, near), t, Some{1n}, Game.East{}, B.supply(5n), M.Coal{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == gave(can3(open, b1), work(Z{a, s, m, pr, tn, pushed(b1), lo1, 0n, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n1, 60n), 1n, todo), sold, lost)) : Maybe<&2, B.Work>}:
+  match open:
+    case False{}:
+      %Equal.sym(Bool, U32.is_le(M.gap(), lo1), False{}, e) : {B.sent(B.taken(B.belt_in(_ && True{}, load(M.Coal{}, b1), M.Coal{}, 0, lo1)), parts(g, fu, near), t, Some{1n}, Game.East{}, B.supply(5n), M.Coal{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == None{} : Maybe<&2, B.Work>}
+      {==}
+    case True{}:
+      match b1:
+        case P0{}:
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo1), True{}, e) : {B.sent(B.taken(B.belt_in(_ && True{}, load(M.Coal{}, P0{}), M.Coal{}, 0, lo1)), parts(g, fu, near), t, Some{1n}, Game.East{}, B.supply(5n), M.Coal{}, work(Z{a, s, m, pr, tn, P0{}, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == Some{work(Z{a, s, m, pr, tn, pushed(P0{}), lo1, 0n, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n1, 60n), 1n, todo), sold, lost)} : Maybe<&2, B.Work>}
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo1), True{}, e) :
+            {Some{B.stored(B.belt_in(_ && True{}, load(M.Coal{}, P0{}), M.Coal{}, 0, lo1), Nat.is_eq(n1, 60n), Some{1n}, work(Z{a, s, m, pr, tn, P0{}, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost))} == Some{work(Z{a, s, m, pr, tn, pushed(P0{}), lo1, 0n, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n1, 60n), 1n, todo), sold, lost)} : Maybe<&2, B.Work>}
+          {==}
+        case P1{+p}:
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo1), True{}, e) : {B.sent(B.taken(B.belt_in(_ && True{}, load(M.Coal{}, P1{p}), M.Coal{}, 0, lo1)), parts(g, fu, near), t, Some{1n}, Game.East{}, B.supply(5n), M.Coal{}, work(Z{a, s, m, pr, tn, P1{p}, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == Some{work(Z{a, s, m, pr, tn, pushed(P1{p}), lo1, 0n, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n1, 60n), 1n, todo), sold, lost)} : Maybe<&2, B.Work>}
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo1), True{}, e) :
+            {Some{B.stored(B.belt_in(_ && True{}, load(M.Coal{}, P1{p}), M.Coal{}, 0, lo1), Nat.is_eq(n1, 60n), Some{1n}, work(Z{a, s, m, pr, tn, P1{p}, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost))} == Some{work(Z{a, s, m, pr, tn, pushed(P1{p}), lo1, 0n, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n1, 60n), 1n, todo), sold, lost)} : Maybe<&2, B.Work>}
+          {==}
+        case P2{+p, +q}:
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo1), True{}, e) : {B.sent(B.taken(B.belt_in(_ && True{}, load(M.Coal{}, P2{p, q}), M.Coal{}, 0, lo1)), parts(g, fu, near), t, Some{1n}, Game.East{}, B.supply(5n), M.Coal{}, work(Z{a, s, m, pr, tn, P2{p, q}, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == Some{work(Z{a, s, m, pr, tn, pushed(P2{p, q}), lo1, 0n, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n1, 60n), 1n, todo), sold, lost)} : Maybe<&2, B.Work>}
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo1), True{}, e) :
+            {Some{B.stored(B.belt_in(_ && True{}, load(M.Coal{}, P2{p, q}), M.Coal{}, 0, lo1), Nat.is_eq(n1, 60n), Some{1n}, work(Z{a, s, m, pr, tn, P2{p, q}, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost))} == Some{work(Z{a, s, m, pr, tn, pushed(P2{p, q}), lo1, 0n, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n1, 60n), 1n, todo), sold, lost)} : Maybe<&2, B.Work>}
+          {==}
+        case P3{+p, +q, +r}:
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo1), True{}, e) : {B.sent(B.taken(B.belt_in(_ && True{}, load(M.Coal{}, P3{p, q, r}), M.Coal{}, 0, lo1)), parts(g, fu, near), t, Some{1n}, Game.East{}, B.supply(5n), M.Coal{}, work(Z{a, s, m, pr, tn, P3{p, q, r}, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == None{} : Maybe<&2, B.Work>}
+          {==}
+
+def feed_in1(+a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.give(parts(g, fu, near), t, Some{1n}, Game.East{}, B.supply(5n), M.Coal{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == gave(can3(U32.is_le(M.gap(), lo1), b1), work(Z{a, s, m, pr, tn, pushed(b1), lo1, 0n, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n1, 60n), 1n, todo), sold, lost)) : Maybe<&2, B.Work>}:
+  feed_in1.at(U32.is_le(M.gap(), lo1), b1, a, s, m, pr, tn, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, {==}, g, fu, near, t, done, todo, sold, lost)
+
+# The feed hands an item to belt 2 when the belt's entrance is open and it holds fewer than three.
+def feed_in2.at(open: Bool, +b2: Pos, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +e: {U32.is_le(M.gap(), lo2) == open : Bool}, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.give(parts(g, fu, near), t, Some{2n}, Game.East{}, B.supply(6n), M.Sand{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == gave(can3(open, b2), work(Z{a, s, m, pr, tn, b1, lo1, n1, pushed(b2), lo2, 0n, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n2, 60n), 2n, todo), sold, lost)) : Maybe<&2, B.Work>}:
+  match open:
+    case False{}:
+      %Equal.sym(Bool, U32.is_le(M.gap(), lo2), False{}, e) : {B.sent(B.taken(B.belt_in(_ && True{}, load(M.Sand{}, b2), M.Sand{}, 0, lo2)), parts(g, fu, near), t, Some{2n}, Game.East{}, B.supply(6n), M.Sand{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == None{} : Maybe<&2, B.Work>}
+      {==}
+    case True{}:
+      match b2:
+        case P0{}:
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo2), True{}, e) : {B.sent(B.taken(B.belt_in(_ && True{}, load(M.Sand{}, P0{}), M.Sand{}, 0, lo2)), parts(g, fu, near), t, Some{2n}, Game.East{}, B.supply(6n), M.Sand{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, P0{}, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == Some{work(Z{a, s, m, pr, tn, b1, lo1, n1, pushed(P0{}), lo2, 0n, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n2, 60n), 2n, todo), sold, lost)} : Maybe<&2, B.Work>}
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo2), True{}, e) :
+            {Some{B.stored(B.belt_in(_ && True{}, load(M.Sand{}, P0{}), M.Sand{}, 0, lo2), Nat.is_eq(n2, 60n), Some{2n}, work(Z{a, s, m, pr, tn, b1, lo1, n1, P0{}, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost))} == Some{work(Z{a, s, m, pr, tn, b1, lo1, n1, pushed(P0{}), lo2, 0n, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n2, 60n), 2n, todo), sold, lost)} : Maybe<&2, B.Work>}
+          {==}
+        case P1{+p}:
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo2), True{}, e) : {B.sent(B.taken(B.belt_in(_ && True{}, load(M.Sand{}, P1{p}), M.Sand{}, 0, lo2)), parts(g, fu, near), t, Some{2n}, Game.East{}, B.supply(6n), M.Sand{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, P1{p}, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == Some{work(Z{a, s, m, pr, tn, b1, lo1, n1, pushed(P1{p}), lo2, 0n, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n2, 60n), 2n, todo), sold, lost)} : Maybe<&2, B.Work>}
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo2), True{}, e) :
+            {Some{B.stored(B.belt_in(_ && True{}, load(M.Sand{}, P1{p}), M.Sand{}, 0, lo2), Nat.is_eq(n2, 60n), Some{2n}, work(Z{a, s, m, pr, tn, b1, lo1, n1, P1{p}, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost))} == Some{work(Z{a, s, m, pr, tn, b1, lo1, n1, pushed(P1{p}), lo2, 0n, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n2, 60n), 2n, todo), sold, lost)} : Maybe<&2, B.Work>}
+          {==}
+        case P2{+p, +q}:
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo2), True{}, e) : {B.sent(B.taken(B.belt_in(_ && True{}, load(M.Sand{}, P2{p, q}), M.Sand{}, 0, lo2)), parts(g, fu, near), t, Some{2n}, Game.East{}, B.supply(6n), M.Sand{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, P2{p, q}, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == Some{work(Z{a, s, m, pr, tn, b1, lo1, n1, pushed(P2{p, q}), lo2, 0n, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n2, 60n), 2n, todo), sold, lost)} : Maybe<&2, B.Work>}
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo2), True{}, e) :
+            {Some{B.stored(B.belt_in(_ && True{}, load(M.Sand{}, P2{p, q}), M.Sand{}, 0, lo2), Nat.is_eq(n2, 60n), Some{2n}, work(Z{a, s, m, pr, tn, b1, lo1, n1, P2{p, q}, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost))} == Some{work(Z{a, s, m, pr, tn, b1, lo1, n1, pushed(P2{p, q}), lo2, 0n, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n2, 60n), 2n, todo), sold, lost)} : Maybe<&2, B.Work>}
+          {==}
+        case P3{+p, +q, +r}:
+          %Equal.sym(Bool, U32.is_le(M.gap(), lo2), True{}, e) : {B.sent(B.taken(B.belt_in(_ && True{}, load(M.Sand{}, P3{p, q, r}), M.Sand{}, 0, lo2)), parts(g, fu, near), t, Some{2n}, Game.East{}, B.supply(6n), M.Sand{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, P3{p, q, r}, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == None{} : Maybe<&2, B.Work>}
+          {==}
+
+def feed_in2(+a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.give(parts(g, fu, near), t, Some{2n}, Game.East{}, B.supply(6n), M.Sand{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) == gave(can3(U32.is_le(M.gap(), lo2), b2), work(Z{a, s, m, pr, tn, b1, lo1, n1, pushed(b2), lo2, 0n, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n2, 60n), 2n, todo), sold, lost)) : Maybe<&2, B.Work>}:
+  feed_in2.at(U32.is_le(M.gap(), lo2), b2, a, s, m, pr, tn, b1, lo1, n1, lo2, n2, b3, lo3, n3, n5, n6, {==}, g, fu, near, t, done, todo, sold, lost)
+
+# ---- A feed's six rounds, in short ----
+
+# Backlog, items placed, the belt's items and idle ticks, the update order.
+type Fd is Data:
+  Fd{level: Nat, count: Nat, b: Pos, n: Nat, todo: +List<Nat>}
+
+def mfed(ok: Bool, k: Nat, level: Nat, unit: Nat, count: Nat, b: Pos, +n: Nat, todo: +List<Nat>) -> Fd:
+  match ok:
+    case True{}:
+      Fd{Nat.sub(level, unit), 1n+count, pushed(b), 0n, M.wake(Nat.is_eq(n, 60n), k, todo)}
+    case False{}:
+      Fd{level, count, b, n, todo}
+
+def mfill.go(rounds: Nat, +k: Nat, +open: Bool, +unit: Nat, f: Fd) -> Fd:
+  match rounds:
+    case 0n:
+      f
+    case 1n+p:
+      match f:
+        case Fd{+level, count, +b, n, todo}:
+          mfill.go(p, k, open, unit, mfed(Nat.is_le(unit, level) && can3(open, b), k, level, unit, count, b, n, todo))
+
+def mcap(unit: Nat, f: Fd) -> Fd:
+  match f:
+    case Fd{level, count, b, n, todo}:
+      Fd{Nat.min(level, Nat.mul(5n, unit)), count, b, n, todo}
+
+def mfill(+k: Nat, +open: Bool, +num: Nat, +unit: Nat, level: Nat, b: Pos, n: Nat, todo: +List<Nat>) -> Fd:
+  mcap(unit, mfill.go(6n, k, open, unit, Fd{Nat.add(num, level), 0n, b, n, todo}))
+
+def fill_of1(f: Fd, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +lo1: U32, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +done: +List<Nat>, +sold: Nat, +lost: Bool) -> B.Fill:
+  match f:
+    case Fd{level, count, b, n, todo}:
+      B.Fill{level, count, work(Z{a, s, m, pr, tn, b, lo1, n, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)}
+
+def fed_gave1(c: Bool, +level: Nat, +unit: Nat, +count: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.fed(gave(c, work(Z{a, s, m, pr, tn, pushed(b1), lo1, 0n, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n1, 60n), 1n, todo), sold, lost)), level, unit, count, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     fill_of1(mfed(c, 1n, level, unit, count, b1, n1, todo), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def fed1(ripe: Bool, +level: Nat, +unit: Nat, +count: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.fed(B.ripe_give(ripe, parts(g, fu, near), t, Some{1n}, Game.East{}, B.supply(5n), M.Coal{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)), level, unit, count, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     fill_of1(mfed(ripe && can3(U32.is_le(M.gap(), lo1), b1), 1n, level, unit, count, b1, n1, todo), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}:
+  match ripe:
+    case False{}:
+      {==}
+    case True{}:
+      %Equal.sym(Maybe<&2, B.Work>, B.give(parts(g, fu, near), t, Some{1n}, Game.East{}, B.supply(5n), M.Coal{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)), gave(can3(U32.is_le(M.gap(), lo1), b1), work(Z{a, s, m, pr, tn, pushed(b1), lo1, 0n, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n1, 60n), 1n, todo), sold, lost)), feed_in1(a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, t, done, todo, sold, lost)) :
+        {B.fed(_, level, unit, count, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+         fill_of1(mfed(can3(U32.is_le(M.gap(), lo1), b1), 1n, level, unit, count, b1, n1, todo), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}
+      fed_gave1(can3(U32.is_le(M.gap(), lo1), b1), level, unit, count, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, todo, sold, lost)
+
+def fillgo1(n: Nat, f: Fd, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +lo1: U32, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +unit: Nat, +done: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.fill.go(n, parts(g, fu, near), t, Some{1n}, Game.East{}, 5n, unit, M.Coal{}, fill_of1(f, a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost)) ==
+     fill_of1(mfill.go(n, 1n, U32.is_le(M.gap(), lo1), unit, f), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+p:
+      match f:
+        case Fd{+level, +count, +b1, +n1, +todo}:
+          %Equal.sym(B.Fill, B.fed(B.ripe_give(Nat.is_le(unit, level), parts(g, fu, near), t, Some{1n}, Game.East{}, B.supply(5n), M.Coal{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)), level, unit, count, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)),
+            fill_of1(mfed(Nat.is_le(unit, level) && can3(U32.is_le(M.gap(), lo1), b1), 1n, level, unit, count, b1, n1, todo), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost),
+            fed1(Nat.is_le(unit, level), level, unit, count, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, t, done, todo, sold, lost)) :
+            {B.fill.go(p, parts(g, fu, near), t, Some{1n}, Game.East{}, 5n, unit, M.Coal{}, _) == fill_of1(mfill.go(p, 1n, U32.is_le(M.gap(), lo1), unit, mfed(Nat.is_le(unit, level) && can3(U32.is_le(M.gap(), lo1), b1), 1n, level, unit, count, b1, n1, todo)), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}
+          fillgo1(p, mfed(Nat.is_le(unit, level) && can3(U32.is_le(M.gap(), lo1), b1), 1n, level, unit, count, b1, n1, todo), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, t, unit, done, sold, lost)
+
+def capped1(f: Fd, +unit: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +lo1: U32, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +done: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.capped(unit, fill_of1(f, a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost)) == fill_of1(mcap(unit, f), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}:
+  match f:
+    case Fd{level, count, b, n, todo}:
+      {==}
+
+# The whole feed: the backlog grows by the rate, up to six items go in, the backlog is capped.
+def fill1(+rate: R.Rate, +level: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.fill(B.Feed{Some{1n}, Game.East{}, 5n, M.Coal{}, rate}, parts(g, fu, near), t, level, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     fill_of1(mfill(1n, U32.is_le(M.gap(), lo1), R.num(rate), R.den(rate), level, b1, n1, todo), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}:
+  +unit = {R.den(rate) : Nat}
+  %Equal.sym(B.Fill, B.fill.go(6n, parts(g, fu, near), t, Some{1n}, Game.East{}, 5n, unit, M.Coal{}, fill_of1(Fd{Nat.add(R.num(rate), level), 0n, b1, n1, todo}, a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost)),
+    fill_of1(mfill.go(6n, 1n, U32.is_le(M.gap(), lo1), unit, Fd{Nat.add(R.num(rate), level), 0n, b1, n1, todo}), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost),
+    fillgo1(6n, Fd{Nat.add(R.num(rate), level), 0n, b1, n1, todo}, a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, t, unit, done, sold, lost)) :
+    {B.capped(unit, _) == fill_of1(mfill(1n, U32.is_le(M.gap(), lo1), R.num(rate), unit, level, b1, n1, todo), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}
+  capped1(mfill.go(6n, 1n, U32.is_le(M.gap(), lo1), unit, Fd{Nat.add(R.num(rate), level), 0n, b1, n1, todo}), unit, a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, sold, lost)
+
+def fill_of2(f: Fd, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +lo2: U32, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +done: +List<Nat>, +sold: Nat, +lost: Bool) -> B.Fill:
+  match f:
+    case Fd{level, count, b, n, todo}:
+      B.Fill{level, count, work(Z{a, s, m, pr, tn, b1, lo1, n1, b, lo2, n, b3, lo3, n3, n5, n6}, done, todo, sold, lost)}
+
+def fed_gave2(c: Bool, +level: Nat, +unit: Nat, +count: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.fed(gave(c, work(Z{a, s, m, pr, tn, b1, lo1, n1, pushed(b2), lo2, 0n, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n2, 60n), 2n, todo), sold, lost)), level, unit, count, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     fill_of2(mfed(c, 2n, level, unit, count, b2, n2, todo), a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def fed2(ripe: Bool, +level: Nat, +unit: Nat, +count: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.fed(B.ripe_give(ripe, parts(g, fu, near), t, Some{2n}, Game.East{}, B.supply(6n), M.Sand{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)), level, unit, count, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     fill_of2(mfed(ripe && can3(U32.is_le(M.gap(), lo2), b2), 2n, level, unit, count, b2, n2, todo), a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}:
+  match ripe:
+    case False{}:
+      {==}
+    case True{}:
+      %Equal.sym(Maybe<&2, B.Work>, B.give(parts(g, fu, near), t, Some{2n}, Game.East{}, B.supply(6n), M.Sand{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)), gave(can3(U32.is_le(M.gap(), lo2), b2), work(Z{a, s, m, pr, tn, b1, lo1, n1, pushed(b2), lo2, 0n, b3, lo3, n3, n5, n6}, done, M.wake(Nat.is_eq(n2, 60n), 2n, todo), sold, lost)), feed_in2(a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, t, done, todo, sold, lost)) :
+        {B.fed(_, level, unit, count, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+         fill_of2(mfed(can3(U32.is_le(M.gap(), lo2), b2), 2n, level, unit, count, b2, n2, todo), a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}
+      fed_gave2(can3(U32.is_le(M.gap(), lo2), b2), level, unit, count, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, done, todo, sold, lost)
+
+def fillgo2(n: Nat, f: Fd, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +lo2: U32, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +unit: Nat, +done: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.fill.go(n, parts(g, fu, near), t, Some{2n}, Game.East{}, 6n, unit, M.Sand{}, fill_of2(f, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost)) ==
+     fill_of2(mfill.go(n, 2n, U32.is_le(M.gap(), lo2), unit, f), a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+p:
+      match f:
+        case Fd{+level, +count, +b2, +n2, +todo}:
+          %Equal.sym(B.Fill, B.fed(B.ripe_give(Nat.is_le(unit, level), parts(g, fu, near), t, Some{2n}, Game.East{}, B.supply(6n), M.Sand{}, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)), level, unit, count, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)),
+            fill_of2(mfed(Nat.is_le(unit, level) && can3(U32.is_le(M.gap(), lo2), b2), 2n, level, unit, count, b2, n2, todo), a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost),
+            fed2(Nat.is_le(unit, level), level, unit, count, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, near, t, done, todo, sold, lost)) :
+            {B.fill.go(p, parts(g, fu, near), t, Some{2n}, Game.East{}, 6n, unit, M.Sand{}, _) == fill_of2(mfill.go(p, 2n, U32.is_le(M.gap(), lo2), unit, mfed(Nat.is_le(unit, level) && can3(U32.is_le(M.gap(), lo2), b2), 2n, level, unit, count, b2, n2, todo)), a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}
+          fillgo2(p, mfed(Nat.is_le(unit, level) && can3(U32.is_le(M.gap(), lo2), b2), 2n, level, unit, count, b2, n2, todo), a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, g, fu, near, t, unit, done, sold, lost)
+
+def capped2(f: Fd, +unit: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +lo2: U32, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +done: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.capped(unit, fill_of2(f, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost)) == fill_of2(mcap(unit, f), a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}:
+  match f:
+    case Fd{level, count, b, n, todo}:
+      {==}
+
+# The whole feed: the backlog grows by the rate, up to six items go in, the backlog is capped.
+def fill2(+rate: R.Rate, +level: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +g: U32, +fu: U32, +near: +List<B.Way>, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) ->
+    {B.fill(B.Feed{Some{2n}, Game.East{}, 6n, M.Sand{}, rate}, parts(g, fu, near), t, level, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)) ==
+     fill_of2(mfill(2n, U32.is_le(M.gap(), lo2), R.num(rate), R.den(rate), level, b2, n2, todo), a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}:
+  +unit = {R.den(rate) : Nat}
+  %Equal.sym(B.Fill, B.fill.go(6n, parts(g, fu, near), t, Some{2n}, Game.East{}, 6n, unit, M.Sand{}, fill_of2(Fd{Nat.add(R.num(rate), level), 0n, b2, n2, todo}, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost)),
+    fill_of2(mfill.go(6n, 2n, U32.is_le(M.gap(), lo2), unit, Fd{Nat.add(R.num(rate), level), 0n, b2, n2, todo}), a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost),
+    fillgo2(6n, Fd{Nat.add(R.num(rate), level), 0n, b2, n2, todo}, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, g, fu, near, t, unit, done, sold, lost)) :
+    {B.capped(unit, _) == fill_of2(mfill(2n, U32.is_le(M.gap(), lo2), R.num(rate), unit, level, b2, n2, todo), a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost) : B.Fill}
+  capped2(mfill.go(6n, 2n, U32.is_le(M.gap(), lo2), unit, Fd{Nat.add(R.num(rate), level), 0n, b2, n2, todo}), unit, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, done, sold, lost)
+
+# ---- The update loop, in short ----
+
+def mvis(i: Nat, z: Z, +ks: +List<Which>, +g: U32, +fu: U32, +t: B.Tick, +done: +List<Nat>, +todo: +List<Nat>, +sold: Nat, +lost: Bool) -> St:
+  match i:
+    case 0n:
+      match z:
+        case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+          vis0(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, ks, g, fu, t, done, todo, sold, lost)
+    case 1n:
+      match z:
+        case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+          vis1(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)
+    case 2n:
+      match z:
+        case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+          vis2(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)
+    case 3n:
+      match z:
+        case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+          vis3(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)
+    case 4n:
+      match z:
+        case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+          St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, 4n <> done, todo, sold, lost}
+    case 5n:
+      match z:
+        case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+          vis5(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)
+    case 6n:
+      match z:
+        case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+          vis6(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, todo, sold, lost)
+    case 7n:
+      match z:
+        case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+          St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, 7n <> done, todo, sold, lost}
+    case 8n+(+j):
+      match z:
+        case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+          St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, (8n+j) <> done, todo, sold, True{}}
+
+def mrun(fuel: Nat, +ks: +List<Which>, +g: U32, +fu: U32, +t: B.Tick, st: St) -> St:
+  match fuel:
+    case 0n:
+      match st:
+        case St{z, done, Nil{}, sold, lost}:
+          St{z, done, Nil{}, sold, lost}
+        case St{z, done, todo, sold, lost}:
+          St{z, done, todo, sold, True{}}
+    case 1n+f:
+      match st:
+        case St{z, done, Nil{}, sold, lost}:
+          St{z, done, Nil{}, sold, lost}
+        case St{z, done, Con{i, rest}, sold, lost}:
+          mrun(f, ks, g, fu, t, mvis(i, z, ks, g, fu, t, done, rest, sold, lost))
+
+# The model's update loop on the 4x2 is the short loop, for every order and fuel.
+def run_eq(fuel: Nat, st: St, +ks: +List<Which>, +g: U32, +fu: U32, +t: B.Tick) ->
+    {B.run(fuel, parts(g, fu, ways(ks)), t, wk(st)) == wk(mrun(fuel, ks, g, fu, t, st)) : B.Work}:
+  match fuel:
+    case 0n:
+      match st:
+        case St{z, done, todo, sold, lost}:
+          match todo:
+            case Nil{}:
+              {==}
+            case Con{i, rest}:
+              {==}
+    case 1n+(+f):
+      match st:
+        case St{z, +done, todo, +sold, +lost}:
+          match z:
+            case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+              match todo:
+                case Nil{}:
+                  {==}
+                case Con{i, +rest}:
+                  match i:
+                    case 0n:
+                      %Equal.sym(B.Work, B.visit(Some{B.Smelt{a, s, m, pr, tn}}, Some{B.Oven{True{}, g, fu, ways(ks)}}, parts(g, fu, ways(ks)), t, 0n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), wk(vis0(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, ks, g, fu, t, done, rest, sold, lost)), visit0(a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, ks, g, fu, t, done, rest, sold, lost)) :
+                        {B.run(f, parts(g, fu, ways(ks)), t, _) == wk(mrun(f, ks, g, fu, t, vis0(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, ks, g, fu, t, done, rest, sold, lost))) : B.Work}
+                      run_eq(f, vis0(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, ks, g, fu, t, done, rest, sold, lost), ks, g, fu, t)
+                    case 1n:
+                      %Equal.sym(B.Work, B.visit(Some{B.Belt{load(M.Coal{}, b1), lo1, n1}}, Some{belt(Some{0n})}, parts(g, fu, ways(ks)), t, 1n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), wk(vis1(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), visit1(b1, a, s, m, pr, tn, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, ways(ks), t, done, rest, sold, lost)) :
+                        {B.run(f, parts(g, fu, ways(ks)), t, _) == wk(mrun(f, ks, g, fu, t, vis1(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost))) : B.Work}
+                      run_eq(f, vis1(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost), ks, g, fu, t)
+                    case 2n:
+                      %Equal.sym(B.Work, B.visit(Some{B.Belt{load(M.Sand{}, b2), lo2, n2}}, Some{belt(Some{0n})}, parts(g, fu, ways(ks)), t, 2n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), wk(vis2(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), visit2(b2, a, s, m, pr, tn, b1, lo1, n1, lo2, n2, b3, lo3, n3, n5, n6, g, fu, ways(ks), t, done, rest, sold, lost)) :
+                        {B.run(f, parts(g, fu, ways(ks)), t, _) == wk(mrun(f, ks, g, fu, t, vis2(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost))) : B.Work}
+                      run_eq(f, vis2(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost), ks, g, fu, t)
+                    case 3n:
+                      %Equal.sym(B.Work, B.visit(Some{B.Belt{load(M.Silicon{}, b3), lo3, n3}}, Some{belt(Some{7n})}, parts(g, fu, ways(ks)), t, 3n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), wk(vis3(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), visit3(b3, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, lo3, n3, n5, n6, g, fu, ways(ks), t, done, rest, sold, lost)) :
+                        {B.run(f, parts(g, fu, ways(ks)), t, _) == wk(mrun(f, ks, g, fu, t, vis3(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost))) : B.Work}
+                      run_eq(f, vis3(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost), ks, g, fu, t)
+                    case 4n:
+                      %Equal.sym(B.Work, B.visit(Some{B.Still{}}, Some{B.Fixed{}}, parts(g, fu, ways(ks)), t, 4n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), wk(St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, 4n <> done, rest, sold, lost}), visit4(a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, ways(ks), t, done, rest, sold, lost)) :
+                        {B.run(f, parts(g, fu, ways(ks)), t, _) == wk(mrun(f, ks, g, fu, t, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, 4n <> done, rest, sold, lost})) : B.Work}
+                      run_eq(f, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, 4n <> done, rest, sold, lost}, ks, g, fu, t)
+                    case 5n:
+                      %Equal.sym(B.Work, B.visit(Some{B.Belt{M.Empty{}, M.one(), n5}}, Some{belt(Some{1n})}, parts(g, fu, ways(ks)), t, 5n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), wk(vis5(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), visit5(a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, ways(ks), t, done, rest, sold, lost)) :
+                        {B.run(f, parts(g, fu, ways(ks)), t, _) == wk(mrun(f, ks, g, fu, t, vis5(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost))) : B.Work}
+                      run_eq(f, vis5(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost), ks, g, fu, t)
+                    case 6n:
+                      %Equal.sym(B.Work, B.visit(Some{B.Belt{M.Empty{}, M.one(), n6}}, Some{belt(Some{2n})}, parts(g, fu, ways(ks)), t, 6n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), wk(vis6(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), visit6(a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, ways(ks), t, done, rest, sold, lost)) :
+                        {B.run(f, parts(g, fu, ways(ks)), t, _) == wk(mrun(f, ks, g, fu, t, vis6(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost))) : B.Work}
+                      run_eq(f, vis6(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost), ks, g, fu, t)
+                    case 7n:
+                      %Equal.sym(B.Work, B.visit(Some{B.Still{}}, Some{B.Sink{}}, parts(g, fu, ways(ks)), t, 7n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), wk(St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, 7n <> done, rest, sold, lost}), visit7(a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, ways(ks), t, done, rest, sold, lost)) :
+                        {B.run(f, parts(g, fu, ways(ks)), t, _) == wk(mrun(f, ks, g, fu, t, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, 7n <> done, rest, sold, lost})) : B.Work}
+                      run_eq(f, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, 7n <> done, rest, sold, lost}, ks, g, fu, t)
+                    case 8n+(+j):
+                      %Equal.sym(B.Work, B.visit(None{}, None{}, parts(g, fu, ways(ks)), t, (8n+j), work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, done, rest, sold, lost)), wk(St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, (8n+j) <> done, rest, sold, True{}}), visit8(j, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, ways(ks), t, done, rest, sold, lost)) :
+                        {B.run(f, parts(g, fu, ways(ks)), t, _) == wk(mrun(f, ks, g, fu, t, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, (8n+j) <> done, rest, sold, True{}})) : B.Work}
+                      run_eq(f, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, (8n+j) <> done, rest, sold, True{}}, ks, g, fu, t)
+
+# ---- One tick of the 4x2, in short ----
+
+# The whole state: the short cells, the update order, the two backlogs, the
+# clock, whether power is on yet, and the fault flag.
+type U is Data:
+  U{z: Z, order: +List<Nat>, l1: Nat, l2: Nat, clock: Nat, warm: Bool, fault: Bool}
+
+def state(u: U) -> B.State:
+  match u:
+    case U{z, order, l1, l2, clock, warm, fault}:
+      B.State{cells(z), order, [l1, l2], clock, warm, fault}
+
+# A tick's result: the new state, silicon sold, coal and sand taken in.
+type Tk is Data:
+  Tk{u: U, sold: Nat, coal: Nat, sand: Nat}
+
+def fault_of(u: U) -> Bool:
+  match u:
+    case U{z, order, l1, l2, clock, warm, fault}:
+      fault
+
+def after_of(k: Tk) -> B.After:
+  match k:
+    case Tk{+u, sold, coal, sand}:
+      B.After{state(u), M.Report{M.deliver(fault_of(u), sold), coal, sand}}
+
+def feeds2(r1: R.Rate, r2: R.Rate) -> +List<B.Feed>:
+  [B.Feed{Some{1n}, Game.East{}, 5n, M.Coal{}, r1}, B.Feed{Some{2n}, Game.East{}, 6n, M.Sand{}, r2}]
+
+def mt3(st: St, lv1: Nat, lv2: Nat, c1: Nat, c2: Nat, now: Nat, fault: Bool) -> Tk:
+  match st:
+    case St{z, done, todo, sold, lost}:
+      Tk{U{z, List.reverse.go(&2, Nat, done, todo), lv1, lv2, now, True{}, fault || lost}, sold, c1, c2}
+
+def mt2(f2: Fd, lv1: Nat, c1: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +lo2: U32, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +ks: +List<Which>, +g: U32, +fu: U32, +t: B.Tick, now: Nat, fault: Bool) -> Tk:
+  match f2:
+    case Fd{level, count, b2, n2, todo}:
+      mt3(mrun(32n, ks, g, fu, t, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}}), lv1, level, c1, count, now, fault)
+
+def mt1(f1: Fd, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +lo1: U32, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +ks: +List<Which>, +g: U32, +fu: U32, +r2: R.Rate, l2: Nat, +t: B.Tick, now: Nat, fault: Bool) -> Tk:
+  match f1:
+    case Fd{level, count, b1, n1, todo}:
+      mt2(mfill(2n, U32.is_le(M.gap(), lo2), R.num(r2), R.den(r2), l2, b2, n2, todo), level, count, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, ks, g, fu, t, now, fault)
+
+def mtick(+ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate, u: U) -> Tk:
+  match u:
+    case U{z, order, l1, l2, +clock, warm, fault}:
+      match z:
+        case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+          mt1(mfill(1n, U32.is_le(M.gap(), lo1), R.num(r1), R.den(r1), l1, b1, n1, order), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, ks, g, fu, r2, l2, B.tick_of(B.later(clock), warm), B.later(clock), fault)
+
+def or_false(b: Bool) -> {b || False{} == b : Bool}:
+  match b:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def pure_load(+i: M.Item, b: Pos) -> {B.load_pure(load(i, b), i) == True{} : Bool}:
+  match i:
+    case M.Coal{}:
+      match b:
+        case P0{}:
+          {==}
+        case P1{p}:
+          {==}
+        case P2{p, q}:
+          {==}
+        case P3{p, q, r}:
+          {==}
+    case M.Sand{}:
+      match b:
+        case P0{}:
+          {==}
+        case P1{p}:
+          {==}
+        case P2{p, q}:
+          {==}
+        case P3{p, q, r}:
+          {==}
+    case M.Silicon{}:
+      match b:
+        case P0{}:
+          {==}
+        case P1{p}:
+          {==}
+        case P2{p, q}:
+          {==}
+        case P3{p, q, r}:
+          {==}
+
+def tick3(st: St, +lv1: Nat, +lv2: Nat, +c1: Nat, +c2: Nat, +r1: R.Rate, +r2: R.Rate, +now: Nat, +fault: Bool) ->
+    {B.close(feeds2(r1, r2), B.Pour{[lv1, lv2], c1, c2, wk(st)}, now, fault) == after_of(mt3(st, lv1, lv2, c1, c2, now, fault)) : B.After}:
+  match st:
+    case St{z, +done, +todo, +sold, +lost}:
+      match z:
+        case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+          %Equal.sym(Bool, B.load_pure(load(M.Coal{}, b1), M.Coal{}), True{}, pure_load(M.Coal{}, b1)) :
+            {B.finish(fault || (lost || (False{} || Bool.not(_ && (B.load_pure(load(M.Sand{}, b2), M.Sand{}) && True{})))),
+               cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), List.reverse.go(&2, Nat, done, todo), [lv1, lv2], now, sold, c1, c2) ==
+             after_of(Tk{U{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, List.reverse.go(&2, Nat, done, todo), lv1, lv2, now, True{}, fault || lost}, sold, c1, c2}) : B.After}
+          %Equal.sym(Bool, B.load_pure(load(M.Sand{}, b2), M.Sand{}), True{}, pure_load(M.Sand{}, b2)) :
+            {B.finish(fault || (lost || (False{} || Bool.not(_ && True{}))),
+               cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), List.reverse.go(&2, Nat, done, todo), [lv1, lv2], now, sold, c1, c2) ==
+             after_of(Tk{U{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, List.reverse.go(&2, Nat, done, todo), lv1, lv2, now, True{}, fault || lost}, sold, c1, c2}) : B.After}
+          %Equal.sym(Bool, lost || False{}, lost, or_false(lost)) :
+            {B.finish(fault || _, cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), List.reverse.go(&2, Nat, done, todo), [lv1, lv2], now, sold, c1, c2) ==
+             after_of(Tk{U{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, List.reverse.go(&2, Nat, done, todo), lv1, lv2, now, True{}, fault || lost}, sold, c1, c2}) : B.After}
+          {==}
+
+def tick2(f2: Fd, +lv1: Nat, +c1: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +lo2: U32, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate, +t: B.Tick, +now: Nat,
+  +fault: Bool, +wold: B.Work) ->
+    {B.close(feeds2(r1, r2), B.ran(parts(g, fu, ways(ks)), t, B.absorb(fill_of2(f2, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, Nil{}, 0n, False{}), B.Pour{[lv1], c1, 0n, wold}, M.Sand{})), now, fault) ==
+     after_of(mt2(f2, lv1, c1, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, ks, g, fu, t, now, fault)) : B.After}:
+  match f2:
+    case Fd{+level, +count, +b2, +n2, +todo}:
+      %Equal.sym(B.Work, B.run(32n, parts(g, fu, ways(ks)), t, wk(St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}})), wk(mrun(32n, ks, g, fu, t, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}})), run_eq(32n, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}}, ks, g, fu, t)) :
+        {B.close(feeds2(r1, r2), B.Pour{[lv1, level], c1, count, _}, now, fault) == after_of(mt3(mrun(32n, ks, g, fu, t, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}}), lv1, level, c1, count, now, fault)) : B.After}
+      tick3(mrun(32n, ks, g, fu, t, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}}), lv1, level, c1, count, r1, r2, now, fault)
+
+def tick1(f1: Fd, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +lo1: U32, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate, +l2: Nat, +t: B.Tick, +now: Nat,
+  +fault: Bool, +wold: B.Work) ->
+    {B.close(feeds2(r1, r2), B.ran(parts(g, fu, ways(ks)), t, B.pour([B.Feed{Some{2n}, Game.East{}, 6n, M.Sand{}, r2}], parts(g, fu, ways(ks)), t, [l2],
+       B.absorb(fill_of1(f1, a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, Nil{}, 0n, False{}), B.Pour{Nil{}, 0n, 0n, wold}, M.Coal{}))), now, fault) ==
+     after_of(mt1(f1, a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, ks, g, fu, r2, l2, t, now, fault)) : B.After}:
+  match f1:
+    case Fd{+level, +count, +b1, +n1, +todo}:
+      %Equal.sym(B.Fill, B.fill(B.Feed{Some{2n}, Game.East{}, 6n, M.Sand{}, r2}, parts(g, fu, ways(ks)), t, l2, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{})), fill_of2(mfill(2n, U32.is_le(M.gap(), lo2), R.num(r2), R.den(r2), l2, b2, n2, todo), a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, Nil{}, 0n, False{}),
+        fill2(r2, l2, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, ways(ks), t, Nil{}, todo, 0n, False{})) :
+        {B.close(feeds2(r1, r2), B.ran(parts(g, fu, ways(ks)), t, B.absorb(_, B.Pour{[level], count, 0n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{})}, M.Sand{})), now, fault) ==
+         after_of(mt2(mfill(2n, U32.is_le(M.gap(), lo2), R.num(r2), R.den(r2), l2, b2, n2, todo), level, count, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, ks, g, fu, t, now, fault)) : B.After}
+      tick2(mfill(2n, U32.is_le(M.gap(), lo2), R.num(r2), R.den(r2), l2, b2, n2, todo), level, count, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, ks, g, fu, r1, r2, t, now, fault, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}))
+
+# One tick of the model on the 4x2 is one tick of the short machine: for every
+# neighbour order ks, craft clock (g, fu), supply (r1, r2) and state.
+def tick_eq(u: U, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate) ->
+    {B.tick(B.Plant{parts(g, fu, ways(ks)), feeds2(r1, r2)}, state(u)) == after_of(mtick(ks, g, fu, r1, r2, u)) : B.After}:
+  match u:
+    case U{z, +order, +l1, +l2, +clock, +warm, +fault}:
+      match z:
+        case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
+          +now = {B.later(clock) : Nat}
+          +t = {B.tick_of(now, warm) : B.Tick}
+          %Equal.sym(B.Fill, B.fill(B.Feed{Some{1n}, Game.East{}, 5n, M.Coal{}, r1}, parts(g, fu, ways(ks)), t, l1, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, order, 0n, False{})), fill_of1(mfill(1n, U32.is_le(M.gap(), lo1), R.num(r1), R.den(r1), l1, b1, n1, order), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, Nil{}, 0n, False{}),
+            fill1(r1, l1, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, ways(ks), t, Nil{}, order, 0n, False{})) :
+            {B.close(feeds2(r1, r2), B.ran(parts(g, fu, ways(ks)), t, B.pour([B.Feed{Some{2n}, Game.East{}, 6n, M.Sand{}, r2}], parts(g, fu, ways(ks)), t, [l2], B.absorb(_, B.Pour{Nil{}, 0n, 0n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, order, 0n, False{})}, M.Coal{}))), now, fault) ==
+             after_of(mt1(mfill(1n, U32.is_le(M.gap(), lo1), R.num(r1), R.den(r1), l1, b1, n1, order), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, ks, g, fu, r2, l2, t, now, fault)) : B.After}
+          tick1(mfill(1n, U32.is_le(M.gap(), lo1), R.num(r1), R.den(r1), l1, b1, n1, order), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, ks, g, fu, r1, r2, l2, t, now, fault, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, order, 0n, False{}))
