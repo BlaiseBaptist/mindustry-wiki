@@ -8904,10 +8904,18 @@ def all_of(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs:
         (%Equal.sym(Nat, B.tlen(B.shift(tiles)), List.length(&2, B.Tile, tiles), shift_len(tiles)) : M.Yes(tidied(ground(tiles, ins, outs), 0n, _, ground(tiles, ins, outs)))
           td))
 
-def lists_of(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +al: All(tiles, ins, outs), +i: Nat, +t: B.Tile, +e: At(B.shift(tiles), i, t), +cs: +List<Stop>, +lc: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), M.Coal{}, body(i), cs), +ss: +List<Stop>, +ls: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), M.Sand{}, body(i), ss), +os: +List<Stop>,
-  +lo: Lives(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, body(i), os)) -> Chained(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i):
-  (as_brought(w, h, tiles, ins, outs, grid, M.Coal{}, i, back_walk(cs, tiles, ins, outs, al, M.Coal{}, body(i), t, e, lc)), (as_brought(w, h, tiles, ins, outs, grid, M.Sand{}, i, back_walk(ss, tiles, ins, outs, al, M.Sand{}, body(i), t, e, ls)),
-    as_carried(w, h, tiles, ins, outs, grid, i, out_walk(os, tiles, ins, outs, al, i, Game.East{}, 0n, t, e, calm_body(t, i, body(i), stop_same(body(i))), lo))))
+# The three lists of block i, from the walks.
+def Founds(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +i: Nat) -> Type:
+  Found(tiles, ins, outs, False{}, M.Coal{}, body(i)) & (Found(tiles, ins, outs, False{}, M.Sand{}, body(i)) & Found(tiles, ins, outs, True{}, M.Silicon{}, body(i)))
+
+def lists_of(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +i: Nat, +t: B.Tile, +e: At(B.shift(tiles), i, t), +cs: +List<Stop>, +lc: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), M.Coal{}, body(i), cs), +ss: +List<Stop>, +ls: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), M.Sand{}, body(i), ss), +os: +List<Stop>,
+  +lo: Lives(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, body(i), os)) -> Founds(tiles, ins, outs, i):
+  (back_walk(cs, tiles, ins, outs, al, M.Coal{}, body(i), t, e, lc), (back_walk(ss, tiles, ins, outs, al, M.Sand{}, body(i), t, e, ls), out_walk(os, tiles, ins, outs, al, i, Game.East{}, 0n, t, e, calm_body(t, i, body(i), stop_same(body(i))), lo)))
+
+def as_chained(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +i: Nat, f: Founds(tiles, ins, outs, i)) -> Chained(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i):
+  (a, r) = f
+  (b, c) = r
+  (as_brought(w, h, tiles, ins, outs, grid, M.Coal{}, i, a), (as_brought(w, h, tiles, ins, outs, grid, M.Sand{}, i, b), as_carried(w, h, tiles, ins, outs, grid, i, c)))
 
 def own_tile(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +al: All(tiles, ins, outs), +i: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +lt: M.Yes(lit(List.get(&2, B.Part, parts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), i)))) -> At(B.shift(tiles), i, t):
   +on = B.power(ground(tiles, ins, outs), B.grid_nodes(grid, B.shift(tiles)), B.grid_of(B.leads(ins, B.shift(tiles), B.tlen(B.shift(tiles)))))
@@ -8915,10 +8923,10 @@ def own_tile(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +out
     lt)), role(tiles, ins, outs, world(tiles, ins, outs, al), i, t, e))
 
 def lists_at(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +al: All(tiles, ins, outs), +i: Nat, +lt: M.Yes(lit(List.get(&2, B.Part, parts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), i))), +cs: +List<Stop>, +lc: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), M.Coal{}, body(i), cs), +ss: +List<Stop>, +ls: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), M.Sand{}, body(i), ss),
-  +os: +List<Stop>, +lo: Lives(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, body(i), os)) -> Chained(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i):
-  stands(cs, tiles, ins, outs, M.Coal{}, body(i), lc, Chained(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i), +t => +e => lists_of(w, h, tiles, ins, outs, grid, al, i, t, own_tile(w, h, tiles, ins, outs, grid, al, i, t, e, lt), cs, lc, ss, ls, os, lo))
+  +os: +List<Stop>, +lo: Lives(True{}, no_feeds(), ground(tiles, ins, outs), M.Silicon{}, body(i), os)) -> Founds(tiles, ins, outs, i):
+  stands(cs, tiles, ins, outs, M.Coal{}, body(i), lc, Founds(tiles, ins, outs, i), +t => +e => lists_of(tiles, ins, outs, al, i, t, own_tile(w, h, tiles, ins, outs, grid, al, i, t, e, lt), cs, lc, ss, ls, os, lo))
 
-def lists_go(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +al: All(tiles, ins, outs), +i: Nat, +lt: M.Yes(lit(List.get(&2, B.Part, parts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), i))), x: Trailed(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i)) -> Chained(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i):
+def lists_go(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +al: All(tiles, ins, outs), +i: Nat, +lt: M.Yes(lit(List.get(&2, B.Part, parts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), i))), x: Trailed(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i)) -> Founds(tiles, ins, outs, i):
   (a, r) = x
   (+cs, lc) = a
   (b, c) = r
@@ -8931,7 +8939,7 @@ def chained(d: B.Design, +q: Rate.Request, +i: Nat, +lg: M.Yes(B.legal(d, q)), +
   match d:
     case B.Design{B.Layout{+w, +h, +tiles}, +ins, +outs, +grid}:
       +d0 = {B.Design{B.Layout{w, h, tiles}, ins, outs, grid} : B.Design}
-      lists_go(w, h, tiles, ins, outs, grid, all_of(w, h, tiles, ins, outs, grid, q, lg, td), i, maker_lit(d0, i, m), trailed(d0, i, m))
+      as_chained(w, h, tiles, ins, outs, grid, i, lists_go(w, h, tiles, ins, outs, grid, all_of(w, h, tiles, ins, outs, grid, q, lg, td), i, maker_lit(d0, i, m), trailed(d0, i, m)))
 
 # The statement, for every tidy design.
 def chains_go(+q: Rate.Request, +d: B.Design, +n: Nat, +td: M.Yes(tidy(d)), w: Worked(q, d, n)) -> Chains(q, d, n):
@@ -9322,3 +9330,1876 @@ def chains_open(+q: Rate.Request, +d: B.Design, +n: Nat, +nc: M.Yes(Bool.not(cro
 # The statement, for every design without a crossed inlet.
 def chains_uncrossed(+q: Rate.Request, +d: B.Design, +n: Nat, +nc: M.Yes(Bool.not(crossed(d))), w: L.works(q, d, n)) -> Chains(q, d, n):
   chains_open(q, d, n, nc, worked(q, d, n, w))
+
+
+# ---- Lists of distinct blocks ----
+# What a limit for small prints needs: a list of block numbers without repeats. Where an item
+# passes a block twice, the blocks between are left out, so directions are no longer followed.
+
+# Mover: a block of the print that is no smelter and no node. Oven: a smelter. Far: the bridge or
+# phase conveyor outside an inlet. Idle: never on a list.
+type Letter is Data:
+  Mover{}
+  Oven{}
+  Far{}
+  Idle{}
+
+def block_letter(b: B.Block) -> Letter:
+  match b:
+    case B.Smelter{}:
+      Oven{}
+    case B.Node{}:
+      Idle{}
+    case o:
+      Mover{}
+
+def letter_in(mine: Bool, m: Maybe<&2, B.Tile>) -> Letter:
+  match mine m:
+    case True{} Some{t}:
+      block_letter(B.block_of(t))
+    case False{} Some{t}:
+      Far{}
+    case mine None{}:
+      Idle{}
+
+# n: how many of the places ts are the print's own.
+def letter(+k: Nat, +n: Nat, +ts: +List<B.Tile>) -> Letter:
+  letter_in(Nat.is_lt(k, n), List.get(&2, B.Tile, ts, k))
+
+def gives_some(+p: B.Tile, +ts: +List<B.Tile>, +i: Nat, +out: Game.Rot, +item: M.Item) -> Bool:
+  gives(p, ts, i, Game.East{}, out, item) || (gives(p, ts, i, Game.North{}, out, item) || (gives(p, ts, i, Game.West{}, out, item) || gives(p, ts, i, Game.South{}, out, item)))
+
+def meets(m: Maybe<&2, Game.Rot>, +p: B.Tile, +q: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +i: Nat) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{+out}:
+      (gives_some(p, ts, i, out, item) && takes(q, ts, out, B.is_belt(B.block_of(p)), item)) || draws(B.block_of(p), q, item)
+
+def linked_to(w: Maybe<&2, B.Way>, j: Nat) -> Bool:
+  match w:
+    case None{}:
+      False{}
+    case Some{B.Way{k, d}}:
+      Nat.is_eq(k, j)
+
+# Block i hands the item to block j: through a side, along its link, or as a stack.
+def joins(+p: B.Tile, +q: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +i: Nat, +j: Nat) -> Bool:
+  meets(B.touching(p, q), p, q, ts, item, i) || (linked_to(B.link_way(ts, p), j) || (B.stack_block(B.block_of(p)) && B.is_place(ahead_of(ts, p), j)))
+
+def joined_at(p: Maybe<&2, B.Tile>, q: Maybe<&2, B.Tile>, +ts: +List<B.Tile>, +item: M.Item, +i: Nat, +j: Nat) -> Bool:
+  match p q:
+    case Some{+p} Some{+q}:
+      joins(p, q, ts, item, i, j)
+    case _ _:
+      False{}
+
+# Which kinds of blocks can hand on to which.
+def suits(a: Letter, b: Letter) -> Bool:
+  match a b:
+    case Mover{} b:
+      True{}
+    case Oven{} Mover{}:
+      True{}
+    case Oven{} Idle{}:
+      True{}
+    case Oven{} Oven{}:
+      False{}
+    case Oven{} Far{}:
+      False{}
+    case Far{} Mover{}:
+      True{}
+    case Far{} Idle{}:
+      True{}
+    case Far{} Oven{}:
+      False{}
+    case Far{} Far{}:
+      False{}
+    case Idle{} b:
+      False{}
+
+def hands(+ts: +List<B.Tile>, +n: Nat, +item: M.Item, +i: Nat, +j: Nat) -> Bool:
+  joined_at(List.get(&2, B.Tile, ts, i), List.get(&2, B.Tile, ts, j), ts, item, i, j) && suits(letter(i, n, ts), letter(j, n, ts))
+
+def hands_on(on: Bool, +ts: +List<B.Tile>, +n: Nat, +item: M.Item, +i: Nat, +j: Nat) -> Bool:
+  match on:
+    case True{}:
+      hands(ts, n, item, i, j)
+    case False{}:
+      hands(ts, n, item, j, i)
+
+# Block k stands on an inlet for the item and takes from it.
+def in_here(m: Maybe<&2, B.Spot>, +ts: +List<B.Tile>, +dir: Game.Rot, +item: M.Item, +k: Nat) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{B.Spot{i, +t}}:
+      Nat.is_eq(i, k) && (is_span(B.block_of(t)) || takes(t, ts, dir, True{}, item))
+
+def in_block_at(ins: +List<P.Inlet>, +ts: +List<B.Tile>, +item: M.Item, +k: Nat) -> Bool:
+  match ins:
+    case Nil{}:
+      False{}
+    case Con{P.Inlet{+x, +y, +s, i, rate}, r}:
+      (M.same_item(i, item) && in_here(find_at(ts, port_cell(x, y), 0n), ts, B.back(s), item, k)) || in_block_at(r, ts, item, k)
+
+# Block k stands on an outlet and gives silicon to it.
+def out_here(m: Maybe<&2, B.Spot>, +ts: +List<B.Tile>, +dir: Game.Rot, +k: Nat) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{B.Spot{+i, +t}}:
+      Nat.is_eq(i, k) && gives_some(t, ts, i, dir, M.Silicon{})
+
+def out_block_at(outs: +List<P.Outlet>, +ts: +List<B.Tile>, +k: Nat) -> Bool:
+  match outs:
+    case Nil{}:
+      False{}
+    case Con{P.Outlet{+x, +y, +s}, r}:
+      out_here(find_at(ts, port_cell(x, y), 0n), ts, s, k) || out_block_at(r, ts, k)
+
+def is_mover(a: Letter) -> Bool:
+  match a:
+    case Mover{}:
+      True{}
+    case Oven{}:
+      False{}
+    case Far{}:
+      False{}
+    case Idle{}:
+      False{}
+
+def alive(a: Letter) -> Bool:
+  match a:
+    case Mover{}:
+      True{}
+    case Oven{}:
+      True{}
+    case Far{}:
+      True{}
+    case Idle{}:
+      False{}
+
+def port_here(on: Bool, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +ts: +List<B.Tile>, +item: M.Item, +k: Nat) -> Bool:
+  match on:
+    case True{}:
+      out_block_at(outs, ts, k)
+    case False{}:
+      in_block_at(ins, ts, item, k)
+
+def among(ks: +List<Nat>, +k: Nat) -> Bool:
+  match ks:
+    case Nil{}:
+      False{}
+    case Con{j, r}:
+      Nat.is_eq(j, k) || among(r, k)
+
+# No repeats; each hands on to the next (on: the way the item goes; else the next to it); the last is
+# a mover on a port.
+def good(ks: +List<Nat>, +on: Bool, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +ts: +List<B.Tile>, +n: Nat, +item: M.Item) -> Bool:
+  match ks:
+    case Nil{}:
+      False{}
+    case Con{+a, r}:
+      match r:
+        case Nil{}:
+          port_here(on, ins, outs, ts, item, a) && is_mover(letter(a, n, ts))
+        case Con{+b, +s}:
+          (hands_on(on, ts, n, item, a, b) && alive(letter(a, n, ts))) && (Bool.not(among(b <> s, a)) && good(b <> s, on, ins, outs, ts, n, item))
+
+def heads(ks: +List<Nat>, i: Nat) -> Bool:
+  match ks:
+    case Nil{}:
+      False{}
+    case Con{j, r}:
+      Nat.is_eq(j, i)
+
+# ks leads from smelter i to a port: coal or sand read backwards, silicon read forwards.
+def short(+d: B.Design, +on: Bool, +item: M.Item, +i: Nat, +ks: +List<Nat>) -> Bool:
+  heads(ks, i) && good(ks, on, L.inlets(d), outlets(d), places(d), own(d), item)
+
+def Shorts(+d: B.Design, +i: Nat) -> Type:
+  (&ks:+List<Nat> -> M.Yes(short(d, False{}, M.Coal{}, i, ks))) & ((&ks:+List<Nat> -> M.Yes(short(d, False{}, M.Sand{}, i, ks))) & (&ks:+List<Nat> -> M.Yes(short(d, True{}, M.Silicon{}, i, ks))))
+
+# ---- Leaving out what lies between two visits ----
+
+def Good(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +on: Bool, +item: M.Item, +a: Nat) -> Type:
+  &ks:+List<Nat> -> M.Yes(good(a <> ks, on, ins, outs, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item))
+
+def good_from(ks: +List<Nat>, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +on: Bool, +item: M.Item, +a: Nat, +h: M.Yes(good(ks, on, ins, outs, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item)), +m: M.Yes(among(ks, a))) -> Good(tiles, ins, outs, on, item, a):
+  match ks:
+    case Nil{}:
+      Empty.absurd(Good(tiles, ins, outs, on, item, a), M.clash(h))
+    case Con{+b, r}:
+      match r:
+        case Nil{}:
+          (Nil{}, (%nat_true(b, a, PF.or_false(Nat.is_eq(b, a), m)) : M.Yes(good(_ <> Nil{}, on, ins, outs, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item))
+            h))
+        case Con{+c, +s}:
+          +x = hands_on(on, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, b, c) && alive(letter(b, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)))
+          +y = Bool.not(among(c <> s, b)) && good(c <> s, on, ins, outs, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item)
+          or_do(Nat.is_eq(b, a), among(c <> s, a), Good(tiles, ins, outs, on, item, a), m, +e => (c <> s, (%nat_true(b, a, e) : M.Yes(good(_ <> (c <> s), on, ins, outs, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item))
+            h)), +e => good_from(c <> s, tiles, ins, outs, on, item, a, M.right(Bool.not(among(c <> s, b)), good(c <> s, on, ins, outs, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item), M.right(x, y, h)), e))
+
+def good_new(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +on: Bool, +item: M.Item, +a: Nat, +b: Nat, +ks: +List<Nat>, seen: Bool, +e: {among(b <> ks, a) == seen : Bool}, +p: M.Yes(hands_on(on, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, a, b)), +l: M.Yes(alive(letter(a, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)))), +h: M.Yes(good(b <> ks, on, ins, outs, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item))) -> Good(tiles, ins, outs, on, item, a):
+  match seen:
+    case True{}:
+      good_from(b <> ks, tiles, ins, outs, on, item, a, h, e)
+    case False{}:
+      (b <> ks, M.joined(hands_on(on, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, a, b) && alive(letter(a, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))), Bool.not(among(b <> ks, a)) && good(b <> ks, on, ins, outs, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item), M.joined(hands_on(on, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, a, b), alive(letter(a, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))), p, l),
+        M.joined(Bool.not(among(b <> ks, a)), good(b <> ks, on, ins, outs, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item), (%Equal.sym(Bool, among(b <> ks, a), False{}, e) : M.Yes(Bool.not(_))
+          {==}), h)))
+
+def good_cons(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +on: Bool, +item: M.Item, +a: Nat, +b: Nat, +p: M.Yes(hands_on(on, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, a, b)), +l: M.Yes(alive(letter(a, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)))), f: Good(tiles, ins, outs, on, item, b)) -> Good(tiles, ins, outs, on, item, a):
+  (+ks, h) = f
+  good_new(tiles, ins, outs, on, item, a, b, ks, among(b <> ks, a), {==}, p, l, h)
+
+# ---- From steps to hand-overs ----
+
+def some_dir(d: Game.Rot, +p: B.Tile, +ts: +List<B.Tile>, +i: Nat, +out: Game.Rot, +item: M.Item, +h: M.Yes(gives(p, ts, i, d, out, item))) -> M.Yes(gives_some(p, ts, i, out, item)):
+  match d:
+    case Game.East{}:
+      or_l(gives(p, ts, i, Game.East{}, out, item), gives(p, ts, i, Game.North{}, out, item) || (gives(p, ts, i, Game.West{}, out, item) || gives(p, ts, i, Game.South{}, out, item)), h)
+    case Game.North{}:
+      or_r(gives(p, ts, i, Game.East{}, out, item), gives(p, ts, i, Game.North{}, out, item) || (gives(p, ts, i, Game.West{}, out, item) || gives(p, ts, i, Game.South{}, out, item)), or_l(gives(p, ts, i, Game.North{}, out, item), gives(p, ts, i, Game.West{}, out, item) || gives(p, ts, i, Game.South{}, out, item), h))
+    case Game.West{}:
+      or_r(gives(p, ts, i, Game.East{}, out, item), gives(p, ts, i, Game.North{}, out, item) || (gives(p, ts, i, Game.West{}, out, item) || gives(p, ts, i, Game.South{}, out, item)), or_r(gives(p, ts, i, Game.North{}, out, item), gives(p, ts, i, Game.West{}, out, item) || gives(p, ts, i, Game.South{}, out, item), or_l(gives(p, ts, i, Game.West{}, out, item), gives(p, ts, i, Game.South{}, out, item), h)))
+    case Game.South{}:
+      or_r(gives(p, ts, i, Game.East{}, out, item), gives(p, ts, i, Game.North{}, out, item) || (gives(p, ts, i, Game.West{}, out, item) || gives(p, ts, i, Game.South{}, out, item)), or_r(gives(p, ts, i, Game.North{}, out, item), gives(p, ts, i, Game.West{}, out, item) || gives(p, ts, i, Game.South{}, out, item), or_r(gives(p, ts, i, Game.West{}, out, item), gives(p, ts, i, Game.South{}, out, item), h)))
+
+def side_meets(m: Maybe<&2, Game.Rot>, +p: B.Tile, +q: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +h: M.Yes(by_side(m, p, q, ts, item, Stop{i, d, n}, j, v))) -> M.Yes(meets(m, p, q, ts, item, i)):
+  match m:
+    case None{}:
+      h
+    case Some{+o}:
+      +t = takes(q, ts, o, B.is_belt(B.block_of(p)), item)
+      +g = gives(p, ts, i, d, o, item)
+      +dr = draws(B.block_of(p), q, item)
+      or_do(g && t, dr, M.Yes((gives_some(p, ts, i, o, item) && t) || dr), M.right(same_stop(arrive(B.block_of(q), j, o, n), v) && shallow(v), (g && t) || dr, h),
+        +x => or_l(gives_some(p, ts, i, o, item) && t, dr, M.joined(gives_some(p, ts, i, o, item), t, some_dir(d, p, ts, i, o, item, M.left(g, t, x)), M.right(g, t, x))), +x => or_r(gives_some(p, ts, i, o, item) && t, dr, x))
+
+def link_meets(m: Maybe<&2, B.Way>, +v: Stop, +j: Nat, +ev: {at_of(v) == j : Nat}, +h: M.Yes(by_link(m, v))) -> M.Yes(linked_to(m, j)):
+  match m:
+    case None{}:
+      h
+    case Some{B.Way{+k, d}}:
+      (%ev : M.Yes(Nat.is_eq(k, _))
+        (%stop_true(body(k), v, h) : M.Yes(Nat.is_eq(k, at_of(_)))
+          nat_same(k)))
+
+def hop_joins(+p: B.Tile, +q: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +ev: {at_of(v) == j : Nat}, +h: M.Yes(hopped(p, q, ts, item, Stop{i, d, n}, j, v))) -> M.Yes(joins(p, q, ts, item, i, j)):
+  +a = meets(B.touching(p, q), p, q, ts, item, i)
+  +b = linked_to(B.link_way(ts, p), j)
+  +c = B.stack_block(B.block_of(p)) && B.is_place(ahead_of(ts, p), j)
+  or_do(by_side(B.touching(p, q), p, q, ts, item, Stop{i, d, n}, j, v), by_link(B.link_way(ts, p), v) || by_stack(p, ts, j, v), M.Yes(a || (b || c)), h, +x => or_l(a, b || c, side_meets(B.touching(p, q), p, q, ts, item, i, d, n, j, v, x)),
+    +y => or_do(by_link(B.link_way(ts, p), v), by_stack(p, ts, j, v), M.Yes(a || (b || c)), y, +x => or_r(a, b || c, or_l(b, c, link_meets(B.link_way(ts, p), v, j, ev, x))), +x => or_r(a, b || c, or_r(b, c, M.left(c, same_stop(Stop{j, Game.East{}, 0n}, v), x)))))
+
+# Only a bridge or phase conveyor has a link.
+def from_way(same: Bool, more: Bool, +k: Nat, +d: Game.Rot, +v: Stop, +b: B.Block, f: M.Yes(same) -> M.Yes(is_span(b)), h: M.Yes(by_link(B.way_or(same && more, B.Way{k, d}), v))) -> M.Yes(is_span(b)):
+  match same more:
+    case True{} True{}:
+      f({==})
+    case True{} False{}:
+      Empty.absurd(M.Yes(is_span(b)), M.clash(h))
+    case False{} more:
+      Empty.absurd(M.Yes(is_span(b)), M.clash(h))
+
+def span_from(a: B.Block, b: B.Block, h: M.Yes(B.same_span(a, b))) -> M.Yes(is_span(a)):
+  match a:
+    case B.Smelter{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Node{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Conveyor{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Titanium{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Armored{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Plastanium{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Junction{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Sorter{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Inverted{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Router{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Distributor{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Overflow{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Underflow{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Unloader{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Driver{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Void{}:
+      Empty.absurd(M.Yes(False{}), M.clash(h))
+    case B.Bridge{}:
+      {==}
+    case B.Phase{}:
+      {==}
+
+def from_hit(m: Maybe<&2, B.Spot>, +b: B.Block, +x: Nat, +y: Nat, +tx: Nat, +ty: Nat, +v: Stop, h: M.Yes(by_link(B.link_hit(m, b, x, y, tx, ty), v))) -> M.Yes(is_span(b)):
+  match m:
+    case None{}:
+      Empty.absurd(M.Yes(is_span(b)), M.clash(h))
+    case Some{B.Spot{+k, B.Tile{+qb, +qx, +qy, qr, qi, +qt, ql}}}:
+      from_way(B.same_span(b, qb), Nat.is_eq(qx, tx) && (Nat.is_eq(qy, ty) && ((Nat.is_eq(x, tx) || Nat.is_eq(y, ty)) && (Nat.is_le(B.dist(x, tx), B.reach(b)) && (Nat.is_le(B.dist(y, ty), B.reach(b)) && Bool.not(B.points_at(qt, x, y)))))), k, B.link_dir(x, y, tx, ty), v, b, e => span_from(b, qb, e), h)
+
+def link_owner(p: B.Tile, +ts: +List<B.Tile>, +v: Stop, +h: M.Yes(by_link(B.link_way(ts, p), v))) -> M.Yes(is_span(B.block_of(p))):
+  match p:
+    case B.Tile{+b, +x, +y, r, i, to, ls}:
+      match to:
+        case None{}:
+          Empty.absurd(M.Yes(is_span(b)), M.clash(h))
+        case Some{Game.Link{+tx, +ty}}:
+          from_hit(B.find(ts, 0n, tx, ty), b, x, y, tx, ty, v, h)
+
+# A block without a link and that is no plastanium conveyor hands on through a side only.
+def only_side(+p: B.Tile, +q: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, +j: Nat, +v: Stop, +ns: {is_span(B.block_of(p)) == False{} : Bool}, +nt: {B.stack_block(B.block_of(p)) == False{} : Bool}, +h: M.Yes(hopped(p, q, ts, item, a, j, v))) -> M.Yes(by_side(B.touching(p, q), p, q, ts, item, a, j, v)):
+  or_do(by_side(B.touching(p, q), p, q, ts, item, a, j, v), by_link(B.link_way(ts, p), v) || by_stack(p, ts, j, v), M.Yes(by_side(B.touching(p, q), p, q, ts, item, a, j, v)), h, x => x,
+    +y => Empty.absurd(M.Yes(by_side(B.touching(p, q), p, q, ts, item, a, j, v)), or_do(by_link(B.link_way(ts, p), v), by_stack(p, ts, j, v), Empty, y, +x => not_void(is_span(B.block_of(p)), ns, link_owner(p, ts, v, x)),
+      +x => not_void(B.stack_block(B.block_of(p)), nt, M.left(B.stack_block(B.block_of(p)), B.is_place(ahead_of(ts, p), j), M.left(B.stack_block(B.block_of(p)) && B.is_place(ahead_of(ts, p), j), same_stop(Stop{j, Game.East{}, 0n}, v), x))))))
+
+def raw_or(item: M.Item, +a: M.Yes(M.same_item(item, M.Silicon{})), +b: M.Yes(H.raw(item))) -> Empty:
+  match item:
+    case M.Coal{}:
+      M.clash(a)
+    case M.Sand{}:
+      M.clash(a)
+    case M.Silicon{}:
+      M.clash(b)
+
+def ovens_side(m: Maybe<&2, Game.Rot>, +x: Nat, +y: Nat, +r: Game.Rot, +set: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +x2: Nat, +y2: Nat, +r2: Game.Rot, +set2: Maybe<&2, M.Item>, +to2: Maybe<&2, Game.Link>, +ls2: +List<Game.Link>, +ts: +List<B.Tile>, +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop,
+  +h: M.Yes(by_side(m, B.Tile{B.Smelter{}, x, y, r, set, to, ls}, B.Tile{B.Smelter{}, x2, y2, r2, set2, to2, ls2}, ts, item, Stop{i, d, n}, j, v))) -> Empty:
+  match m:
+    case None{}:
+      M.clash(h)
+    case Some{+o}:
+      +g = M.same_item(item, M.Silicon{}) && H.raw(item)
+      +k = {PF.or_false(g, M.right(same_stop(Stop{j, Game.East{}, 0n}, v) && shallow(v), g || False{}, h)) : M.Yes(g)}
+      raw_or(item, M.left(M.same_item(item, M.Silicon{}), H.raw(item), k), M.right(M.same_item(item, M.Silicon{}), H.raw(item), k))
+
+# A smelter hands nothing to a smelter.
+def oven_oven(+x: Nat, +y: Nat, +r: Game.Rot, +set: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, q: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +h: M.Yes(hopped(B.Tile{B.Smelter{}, x, y, r, set, to, ls}, q, ts, item, Stop{i, d, n}, j, v))) ->
+    M.Yes(suits(Oven{}, block_letter(B.block_of(q)))):
+  match q:
+    case B.Tile{b, +x2, +y2, +r2, +set2, +to2, +ls2}:
+      match b:
+        case B.Node{}:
+          {==}
+        case B.Conveyor{}:
+          {==}
+        case B.Titanium{}:
+          {==}
+        case B.Armored{}:
+          {==}
+        case B.Plastanium{}:
+          {==}
+        case B.Junction{}:
+          {==}
+        case B.Bridge{}:
+          {==}
+        case B.Phase{}:
+          {==}
+        case B.Sorter{}:
+          {==}
+        case B.Inverted{}:
+          {==}
+        case B.Router{}:
+          {==}
+        case B.Distributor{}:
+          {==}
+        case B.Overflow{}:
+          {==}
+        case B.Underflow{}:
+          {==}
+        case B.Unloader{}:
+          {==}
+        case B.Driver{}:
+          {==}
+        case B.Void{}:
+          {==}
+        case B.Smelter{}:
+          Empty.absurd(M.Yes(False{}), ovens_side(B.touching(B.Tile{B.Smelter{}, x, y, r, set, to, ls}, B.Tile{B.Smelter{}, x2, y2, r2, set2, to2, ls2}), x, y, r, set, to, ls, x2, y2, r2, set2, to2, ls2, ts, item, i, d, n, j, v, only_side(B.Tile{B.Smelter{}, x, y, r, set, to, ls}, B.Tile{B.Smelter{}, x2, y2, r2, set2, to2, ls2}, ts, item, Stop{i, d, n}, j, v, {==}, {==}, h)))
+
+# A node hands on nothing.
+def node_none(+x: Nat, +y: Nat, +r: Game.Rot, +set: Maybe<&2, M.Item>, +to: Maybe<&2, Game.Link>, +ls: +List<Game.Link>, +q: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +h: M.Yes(hopped(B.Tile{B.Node{}, x, y, r, set, to, ls}, q, ts, item, Stop{i, d, n}, j, v))) -> Empty:
+  +p = {B.Tile{B.Node{}, x, y, r, set, to, ls} : B.Tile}
+  dead_side(B.touching(p, q), p, q, ts, item, i, d, n, j, v, o => {==}, no_draw(B.Node{}, q, item, {==}), only_side(p, q, ts, item, Stop{i, d, n}, j, v, {==}, {==}, h))
+
+def own_suits(p: B.Tile, +q: B.Tile, +ts: +List<B.Tile>, +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +h: M.Yes(hopped(p, q, ts, item, Stop{i, d, n}, j, v))) -> M.Yes(suits(block_letter(B.block_of(p)), block_letter(B.block_of(q)))):
+  match p:
+    case B.Tile{b, +x, +y, +r, +set, +to, +ls}:
+      match b:
+        case B.Conveyor{}:
+          {==}
+        case B.Titanium{}:
+          {==}
+        case B.Armored{}:
+          {==}
+        case B.Plastanium{}:
+          {==}
+        case B.Junction{}:
+          {==}
+        case B.Bridge{}:
+          {==}
+        case B.Phase{}:
+          {==}
+        case B.Sorter{}:
+          {==}
+        case B.Inverted{}:
+          {==}
+        case B.Router{}:
+          {==}
+        case B.Distributor{}:
+          {==}
+        case B.Overflow{}:
+          {==}
+        case B.Underflow{}:
+          {==}
+        case B.Unloader{}:
+          {==}
+        case B.Driver{}:
+          {==}
+        case B.Void{}:
+          {==}
+        case B.Smelter{}:
+          oven_oven(x, y, r, set, to, ls, q, ts, item, i, d, n, j, v, h)
+        case B.Node{}:
+          Empty.absurd(M.Yes(False{}), node_none(x, y, r, set, to, ls, q, ts, item, i, d, n, j, v, h))
+
+# No block of the print touches the bridge or phase conveyor outside an inlet.
+def no_far_side(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +i: Nat, +p: B.Tile, +e: At(B.shift(tiles), i, p), +n0: Nat, +pi: P.Inlet, +ep: InAt(ins, n0, pi), +b: B.Block, +k: M.Yes(is_span(b)), +o: Game.Rot, +h: M.Yes(H.on_side(B.touching(p, far_tile(b, in_x(pi), in_y(pi), in_side(pi))), o))) -> Empty:
+  +x = in_x(pi)
+  +y = in_y(pi)
+  +s = in_side(pi)
+  +c = {rears(s, G2{}, x, y, o, p, b, B.back(s), Some{port_cell(x, y)}, span_one(b, k), h) : M.Yes(over_link(p, step_link(spot_out(x, y, s, G2{}), B.back(o))))}
+  M.clash(M.right(P.same_rot(o, s), False{}, rim(B.bounds(tiles), s, G2{}, o, x, y, looks(tiles, ins, outs, x, y, s, stand_in(tiles, ins, outs, w, n0, pi, ep)), boxed(tiles, i, p, step_link(spot_out(x, y, s, G2{}), B.back(o)), e, c))))
+
+def far_side_no(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), m: Maybe<&2, Game.Rot>, +i: Nat, +p: B.Tile, +e: At(B.shift(tiles), i, p), +n0: Nat, +pi: P.Inlet, +ep: InAt(ins, n0, pi), +b: B.Block, +k: M.Yes(is_span(b)), +em: {B.touching(p, far_tile(b, in_x(pi), in_y(pi), in_side(pi))) == m : Maybe<&2, Game.Rot>}, +q: B.Tile, +item: M.Item, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop,
+  +h: M.Yes(by_side(m, p, q, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))) -> Empty:
+  match m:
+    case None{}:
+      M.clash(h)
+    case Some{+o}:
+      no_far_side(tiles, ins, outs, w, i, p, e, n0, pi, ep, b, k, o, (%Equal.sym(Maybe<&2, Game.Rot>, B.touching(p, far_tile(b, in_x(pi), in_y(pi), in_side(pi))), Some{o}, em) : M.Yes(H.on_side(_, o))
+        H.same_rot_self(o)))
+
+def far_kind(b: B.Block, f: {is_span(b) == False{} : Bool} -> {B.stack_block(b) == False{} : Bool} -> Empty) -> M.Yes(suits(block_letter(b), Far{})):
+  match b:
+    case B.Conveyor{}:
+      {==}
+    case B.Titanium{}:
+      {==}
+    case B.Armored{}:
+      {==}
+    case B.Plastanium{}:
+      {==}
+    case B.Junction{}:
+      {==}
+    case B.Bridge{}:
+      {==}
+    case B.Phase{}:
+      {==}
+    case B.Sorter{}:
+      {==}
+    case B.Inverted{}:
+      {==}
+    case B.Router{}:
+      {==}
+    case B.Distributor{}:
+      {==}
+    case B.Overflow{}:
+      {==}
+    case B.Underflow{}:
+      {==}
+    case B.Unloader{}:
+      {==}
+    case B.Driver{}:
+      {==}
+    case B.Void{}:
+      {==}
+    case B.Smelter{}:
+      Empty.absurd(M.Yes(False{}), f({==})({==}))
+    case B.Node{}:
+      Empty.absurd(M.Yes(False{}), f({==})({==}))
+
+def far_suits(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +p: B.Tile, +i: Nat, +e: At(B.shift(tiles), i, p), +n0: Nat, +pi: P.Inlet, +ep: InAt(ins, n0, pi), +b: B.Block, +k: M.Yes(is_span(b)), +item: M.Item, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop,
+  +h: M.Yes(hopped(p, far_tile(b, in_x(pi), in_y(pi), in_side(pi)), ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))) -> M.Yes(suits(block_letter(B.block_of(p)), Far{})):
+  far_kind(B.block_of(p), +ns => +nt => far_side_no(tiles, ins, outs, w, B.touching(p, far_tile(b, in_x(pi), in_y(pi), in_side(pi))), i, p, e, n0, pi, ep, b, k, {==}, far_tile(b, in_x(pi), in_y(pi), in_side(pi)), item, d, n, j, v,
+    only_side(p, far_tile(b, in_x(pi), in_y(pi), in_side(pi)), ground(tiles, ins, outs), item, Stop{i, d, n}, j, v, ns, nt, h)))
+
+# ---- Where the stops of a found list stand ----
+
+# On a block of the print; or on the bridge or phase conveyor outside an inlet.
+def Place(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +k: Nat, +t: B.Tile) -> Type:
+  At(B.shift(tiles), k, t) | (M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), k)) & SpanIn(ins, t))
+
+def own_letter(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +k: Nat, +t: B.Tile, +e: At(B.shift(tiles), k, t)) -> {letter(k, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)) == block_letter(B.block_of(t)) : Letter}:
+  %Equal.sym(Maybe<&2, B.Tile>, List.get(&2, B.Tile, ground(tiles, ins, outs), k), Some{t}, in_site(tiles, ins, outs, k, t, e)) : {letter_in(Nat.is_lt(k, B.tlen(B.shift(tiles))), _) == block_letter(B.block_of(t)) : Letter}
+  %Equal.sym(Bool, Nat.is_lt(k, B.tlen(B.shift(tiles))), True{}, at_short(B.shift(tiles), k, t, e)) : {letter_in(_, Some{t}) == block_letter(B.block_of(t)) : Letter}
+  {==}
+
+def far_letter(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +k: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), k, t), +ge: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), k))) -> {letter(k, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)) == Far{} : Letter}:
+  %Equal.sym(Maybe<&2, B.Tile>, List.get(&2, B.Tile, ground(tiles, ins, outs), k), Some{t}, e) : {letter_in(Nat.is_lt(k, B.tlen(B.shift(tiles))), _) == Far{} : Letter}
+  %Equal.sym(Bool, Nat.is_lt(k, B.tlen(B.shift(tiles))), False{}, Pl.refute(Nat.is_lt(k, B.tlen(B.shift(tiles))), +x => A.lt_not_le(k, B.tlen(B.shift(tiles)), x, ge))) : {letter_in(_, Some{t}) == Far{} : Letter}
+  {==}
+
+def span_mover(b: B.Block, +h: M.Yes(is_span(b))) -> {block_letter(b) == Mover{} : Letter}:
+  match b:
+    case B.Smelter{}:
+      Empty.absurd({block_letter(B.Smelter{}) == Mover{} : Letter}, M.clash(h))
+    case B.Node{}:
+      Empty.absurd({block_letter(B.Node{}) == Mover{} : Letter}, M.clash(h))
+    case B.Conveyor{}:
+      Empty.absurd({block_letter(B.Conveyor{}) == Mover{} : Letter}, M.clash(h))
+    case B.Titanium{}:
+      Empty.absurd({block_letter(B.Titanium{}) == Mover{} : Letter}, M.clash(h))
+    case B.Armored{}:
+      Empty.absurd({block_letter(B.Armored{}) == Mover{} : Letter}, M.clash(h))
+    case B.Plastanium{}:
+      Empty.absurd({block_letter(B.Plastanium{}) == Mover{} : Letter}, M.clash(h))
+    case B.Junction{}:
+      Empty.absurd({block_letter(B.Junction{}) == Mover{} : Letter}, M.clash(h))
+    case B.Sorter{}:
+      Empty.absurd({block_letter(B.Sorter{}) == Mover{} : Letter}, M.clash(h))
+    case B.Inverted{}:
+      Empty.absurd({block_letter(B.Inverted{}) == Mover{} : Letter}, M.clash(h))
+    case B.Router{}:
+      Empty.absurd({block_letter(B.Router{}) == Mover{} : Letter}, M.clash(h))
+    case B.Distributor{}:
+      Empty.absurd({block_letter(B.Distributor{}) == Mover{} : Letter}, M.clash(h))
+    case B.Overflow{}:
+      Empty.absurd({block_letter(B.Overflow{}) == Mover{} : Letter}, M.clash(h))
+    case B.Underflow{}:
+      Empty.absurd({block_letter(B.Underflow{}) == Mover{} : Letter}, M.clash(h))
+    case B.Unloader{}:
+      Empty.absurd({block_letter(B.Unloader{}) == Mover{} : Letter}, M.clash(h))
+    case B.Driver{}:
+      Empty.absurd({block_letter(B.Driver{}) == Mover{} : Letter}, M.clash(h))
+    case B.Void{}:
+      Empty.absurd({block_letter(B.Void{}) == Mover{} : Letter}, M.clash(h))
+    case B.Bridge{}:
+      {==}
+    case B.Phase{}:
+      {==}
+
+def lands_span(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, -t: B.Tile, -j: Nat, -v: Stop, -x: Nat, -y: Nat, h: FromSpan(tiles, ins, outs, t, j, v, x, y)) -> M.Both(M.Yes(is_span(B.block_of(t))), M.Yes(Nat.is_lt(j, B.tlen(B.shift(tiles))))):
+  (a, r) = h
+  (b, r2) = r
+  (c, lt) = r2
+  (a, lt)
+
+def far_lands_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +c: B.Tile, +n0: Nat, +p: P.Inlet, +ep: InAt(ins, n0, p), +b: B.Block, +k: M.Yes(is_span(b)), +eq: {far_tile(b, in_x(p), in_y(p), in_side(p)) == c : B.Tile}, +item: M.Item, +i: Nat, +ei: At(ground(tiles, ins, outs), i, c), +ge: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +t: B.Tile, +ej: At(ground(tiles, ins, outs), j, t), +ev: {at_of(v) == j : Nat}, +h: M.Yes(hopped(c, t, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))) ->
+    M.Both(M.Yes(is_span(B.block_of(t))), M.Yes(Nat.is_lt(j, B.tlen(B.shift(tiles))))):
+  +qe = {Equal.sym(B.Tile, far_tile(b, in_x(p), in_y(p), in_side(p)), c, eq) : {c == far_tile(b, in_x(p), in_y(p), in_side(p)) : B.Tile}}
+  lands_span(tiles, ins, outs, t, j, v, in_x(p), in_y(p), from_span(tiles, ins, outs, al, b, k, in_x(p), in_y(p), in_side(p), i, (%qe : At(ground(tiles, ins, outs), i, _)
+    ei), ge, t, item, d, n, j, v, ej, ev, (%qe : M.Yes(hopped(_, t, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))
+    h), stand_in(tiles, ins, outs, world(tiles, ins, outs, al), n0, p, ep)))
+
+def far_suits_in(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +p: B.Tile, +i: Nat, +e: At(B.shift(tiles), i, p), +q: B.Tile, x: SpanIn(ins, q), +item: M.Item, +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +h: M.Yes(hopped(p, q, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))) -> M.Yes(suits(block_letter(B.block_of(p)), Far{})):
+  (+n0, a) = x
+  (+pi, a1) = a
+  (+ep, a2) = a1
+  (+b, a3) = a2
+  (+k, eq) = a3
+  far_suits(tiles, ins, outs, w, p, i, e, n0, pi, ep, b, k, item, d, n, j, v, (%Equal.sym(B.Tile, far_tile(b, in_x(pi), in_y(pi), in_side(pi)), q, eq) : M.Yes(hopped(p, _, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))
+    h))
+
+def far_lands(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +c: B.Tile, x: SpanIn(ins, c), +item: M.Item, +i: Nat, +ei: At(ground(tiles, ins, outs), i, c), +ge: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)), +d: Game.Rot, +n: Nat, +j: Nat, +v: Stop, +t: B.Tile, +ej: At(ground(tiles, ins, outs), j, t), +ev: {at_of(v) == j : Nat}, +h: M.Yes(hopped(c, t, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v))) ->
+    M.Both(M.Yes(is_span(B.block_of(t))), M.Yes(Nat.is_lt(j, B.tlen(B.shift(tiles))))):
+  (+n0, a) = x
+  (+p, a1) = a
+  (+ep, a2) = a1
+  (+b, a3) = a2
+  (+k, eq) = a3
+  far_lands_go(tiles, ins, outs, al, c, n0, p, ep, b, k, eq, item, i, ei, ge, d, n, j, v, t, ej, ev, h)
+
+def far_first(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +p: B.Tile, +ei: At(ground(tiles, ins, outs), i, p), +j: Nat, +v: Stop, +ev: {at_of(v) == j : Nat}, +q: B.Tile, +ej: At(ground(tiles, ins, outs), j, q), +h: M.Yes(hopped(p, q, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v)), z: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), i)) & SpanIn(ins, p), b: Place(tiles, ins, outs, j, q)) -> M.Yes(suits(letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), letter(j, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)))):
+  (+ge, x) = z
+  match b:
+    case Inl{+f}:
+      %Equal.sym(Letter, letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), Far{}, far_letter(tiles, ins, outs, i, p, ei, ge)) : M.Yes(suits(_, letter(j, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))))
+      %Equal.sym(Letter, letter(j, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), block_letter(B.block_of(q)), own_letter(tiles, ins, outs, j, q, f)) : M.Yes(suits(Far{}, _))
+      %Equal.sym(Letter, block_letter(B.block_of(q)), Mover{}, span_mover(B.block_of(q), both_a(M.Yes(is_span(B.block_of(q))), M.Yes(Nat.is_lt(j, B.tlen(B.shift(tiles)))), far_lands(tiles, ins, outs, al, p, x, item, i, ei, ge, d, n, j, v, q, ej, ev, h)))) : M.Yes(suits(Far{}, _))
+      {==}
+    case Inr{z2}:
+      (+gf, x2) = z2
+      off(j, B.tlen(B.shift(tiles)), M.Yes(suits(letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), letter(j, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)))), both_b(M.Yes(is_span(B.block_of(q))), M.Yes(Nat.is_lt(j, B.tlen(B.shift(tiles)))), far_lands(tiles, ins, outs, al, p, x, item, i, ei, ge, d, n, j, v, q, ej, ev, h)), gf)
+
+
+# The kinds of the two blocks of a step suit each other.
+def step_suits(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +p: B.Tile, +ei: At(ground(tiles, ins, outs), i, p), +j: Nat, +v: Stop, +ev: {at_of(v) == j : Nat}, +q: B.Tile, +ej: At(ground(tiles, ins, outs), j, q), +h: M.Yes(hopped(p, q, ground(tiles, ins, outs), item, Stop{i, d, n}, j, v)), a: Place(tiles, ins, outs, i, p), b: Place(tiles, ins, outs, j, q)) -> M.Yes(suits(letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), letter(j, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)))):
+  match a b:
+    case Inl{+e} Inl{+f}:
+      %Equal.sym(Letter, letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), block_letter(B.block_of(p)), own_letter(tiles, ins, outs, i, p, e)) : M.Yes(suits(_, letter(j, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))))
+      %Equal.sym(Letter, letter(j, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), block_letter(B.block_of(q)), own_letter(tiles, ins, outs, j, q, f)) : M.Yes(suits(block_letter(B.block_of(p)), _))
+      own_suits(p, q, ground(tiles, ins, outs), item, i, d, n, j, v, h)
+    case Inl{+e} Inr{z}:
+      (+ge, x) = z
+      %Equal.sym(Letter, letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), block_letter(B.block_of(p)), own_letter(tiles, ins, outs, i, p, e)) : M.Yes(suits(_, letter(j, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))))
+      %Equal.sym(Letter, letter(j, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), Far{}, far_letter(tiles, ins, outs, j, q, ej, ge)) : M.Yes(suits(block_letter(B.block_of(p)), _))
+      far_suits_in(tiles, ins, outs, world(tiles, ins, outs, al), p, i, e, q, x, item, d, n, j, v, h)
+    case Inr{z} b:
+      far_first(tiles, ins, outs, al, item, i, d, n, p, ei, j, v, ev, q, ej, h, z, b)
+
+def giver_alive(a: Letter, -b: Letter, +h: M.Yes(suits(a, b))) -> M.Yes(alive(a)):
+  match a:
+    case Mover{}:
+      {==}
+    case Oven{}:
+      {==}
+    case Far{}:
+      {==}
+    case Idle{}:
+      h
+
+# ---- From the found lists to lists of distinct blocks ----
+
+def plain_no_span(+l: Game.Link, +b: B.Block, +r: Game.Rot, -q: B.Tile, eq: {B.outside(b, l, r, None{}) == q : B.Tile}, +n: {is_span(b) == False{} : Bool}) -> {is_span(B.block_of(q)) == False{} : Bool}:
+  (%eq : {is_span(B.block_of(_)) == False{} : Bool}
+    (%Equal.sym(B.Block, B.block_of(B.outside(b, l, r, None{})), b, outside_block(l, b, r, None{})) : {is_span(_) == False{} : Bool}
+      n))
+
+def place_side(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +k: Nat, +t: B.Tile, +ge: M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), k)), +sp: M.Yes(is_span(B.block_of(t))), x: BeltIn(ins, t) | (SpanIn(ins, t) | BeltOut(outs, ground(tiles, ins, outs), t))) -> Place(tiles, ins, outs, k, t):
+  match x:
+    case Inl{z}:
+      (n0, z1) = z
+      (+p, z2) = z1
+      (ep, z3) = z2
+      (+b, z4) = z3
+      (+kb, eq) = z4
+      Empty.absurd(Place(tiles, ins, outs, k, t), not_void(is_span(B.block_of(t)), plain_no_span(spot_out(in_x(p), in_y(p), in_side(p), G1{}), b, B.back(in_side(p)), t, eq, belt_no_span(b, kb)), sp))
+    case Inr{Inl{z}}:
+      Inr{(ge, z)}
+    case Inr{Inr{z}}:
+      (n0, z1) = z
+      (+o, z2) = z1
+      (eo, z3) = z2
+      (eq, z4) = z3
+      Empty.absurd(Place(tiles, ins, outs, k, t), not_void(is_span(B.block_of(t)), plain_no_span(spot_out(out_x(o), out_y(o), out_side(o), G1{}), B.Conveyor{}, out_side(o), t, Equal.trans(B.Tile, B.outside(B.Conveyor{}, spot_out(out_x(o), out_y(o), out_side(o), G1{}), out_side(o), None{}), out_tile(o), t, Equal.sym(B.Tile, out_tile(o), B.outside(B.Conveyor{}, spot_out(out_x(o), out_y(o), out_side(o), G1{}), out_side(o), None{}), out_same(o)), eq), {==}), sp))
+
+def place_role(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +k: Nat, +t: B.Tile, +sp: M.Yes(is_span(B.block_of(t))), x: Role(tiles, ins, outs, k, t)) -> Place(tiles, ins, outs, k, t):
+  match x:
+    case Inl{z}:
+      (e, lt) = z
+      Inl{e}
+    case Inr{Inl{z}}:
+      (lo, y) = z
+      place_side(tiles, ins, outs, k, t, both_a(M.Yes(Nat.is_le(B.tlen(B.shift(tiles)), k)), M.Yes(Nat.is_lt(k, low(tiles, ins, outs))), lo), sp, y)
+    case Inr{Inr{Inl{z}}}:
+      (hj, z0) = z
+      (n0, z1) = z0
+      (+p, z2) = z1
+      (ep, z3) = z2
+      (eq, z4) = z3
+      Empty.absurd(Place(tiles, ins, outs, k, t), not_void(is_span(B.block_of(t)), plain_no_span(spot_out(in_x(p), in_y(p), in_side(p), gap_of(entry_in(B.shift(tiles), p))), B.Conveyor{}, B.back(in_side(p)), t, eq, {==}), sp))
+    case Inr{Inr{Inr{z}}}:
+      (n0, z1) = z
+      (+o, z2) = z1
+      (+g, z3) = z2
+      (eo, eq) = z3
+      Empty.absurd(Place(tiles, ins, outs, k, t), not_void(is_span(B.block_of(t)), plain_no_span(spot_out(out_x(o), out_y(o), out_side(o), g), B.Void{}, out_side(o), t, Equal.trans(B.Tile, B.outside(B.Void{}, spot_out(out_x(o), out_y(o), out_side(o), g), out_side(o), None{}), void_tile(o, g), t, Equal.sym(B.Tile, void_tile(o, g), B.outside(B.Void{}, spot_out(out_x(o), out_y(o), out_side(o), g), out_side(o), None{}), void_same(o, g)), eq), {==}), sp))
+
+def place_of(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +k: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), k, t), +h: M.Yes(Nat.is_lt(k, B.tlen(B.shift(tiles))) || span_at(List.get(&2, B.Tile, ground(tiles, ins, outs), k)))) -> Place(tiles, ins, outs, k, t):
+  or_do(Nat.is_lt(k, B.tlen(B.shift(tiles))), span_at(List.get(&2, B.Tile, ground(tiles, ins, outs), k)), Place(tiles, ins, outs, k, t), h, +x => Inl{low_at(B.shift(tiles), k, rim_of(tiles, ins, outs), t, e, x)}, +x => place_role(tiles, ins, outs, k, t, (%e : M.Yes(span_at(_))
+    x), role(tiles, ins, outs, world(tiles, ins, outs, al), k, t, e)))
+
+# What a step of a found list gives: the hand-over, and that the giver is alive.
+def Passed(+on: Bool, +ts: +List<B.Tile>, +n: Nat, +item: M.Item, +i: Nat, +j: Nat) -> Data:
+  M.Both(M.Yes(hands_on(on, ts, n, item, i, j)), M.Both(M.Yes(alive(letter(i, n, ts))), M.Yes(on || alive(letter(j, n, ts)))))
+
+def hand_step(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +p: B.Tile, +ei: At(ground(tiles, ins, outs), i, p), +j: Nat, +d2: Game.Rot, +n2: Nat, +q: B.Tile, +ej: At(ground(tiles, ins, outs), j, q), +h: M.Yes(step(ground(tiles, ins, outs), item, Stop{i, d, n}, Stop{j, d2, n2})), a: Place(tiles, ins, outs, i, p), b: Place(tiles, ins, outs, j, q)) -> M.Yes(hands(ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, i, j)):
+  +hp = {step_hop(ground(tiles, ins, outs), item, Stop{i, d, n}, Stop{j, d2, n2}, p, q, ei, ej, h) : M.Yes(hopped(p, q, ground(tiles, ins, outs), item, Stop{i, d, n}, j, Stop{j, d2, n2}))}
+  M.joined(joined_at(List.get(&2, B.Tile, ground(tiles, ins, outs), i), List.get(&2, B.Tile, ground(tiles, ins, outs), j), ground(tiles, ins, outs), item, i, j), suits(letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), letter(j, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))),
+    (%Equal.sym(Maybe<&2, B.Tile>, List.get(&2, B.Tile, ground(tiles, ins, outs), i), Some{p}, ei) : M.Yes(joined_at(_, List.get(&2, B.Tile, ground(tiles, ins, outs), j), ground(tiles, ins, outs), item, i, j))
+      (%Equal.sym(Maybe<&2, B.Tile>, List.get(&2, B.Tile, ground(tiles, ins, outs), j), Some{q}, ej) : M.Yes(joined_at(Some{p}, _, ground(tiles, ins, outs), item, i, j))
+        hop_joins(p, q, ground(tiles, ins, outs), item, i, d, n, j, Stop{j, d2, n2}, {==}, hp))), step_suits(tiles, ins, outs, al, item, i, d, n, p, ei, j, Stop{j, d2, n2}, {==}, q, ej, hp, a, b))
+
+def giver_of(+ts: +List<B.Tile>, +n: Nat, +item: M.Item, +i: Nat, +j: Nat, +h: M.Yes(hands(ts, n, item, i, j))) -> M.Yes(alive(letter(i, n, ts))):
+  giver_alive(letter(i, n, ts), letter(j, n, ts), M.right(joined_at(List.get(&2, B.Tile, ts, i), List.get(&2, B.Tile, ts, j), ts, item, i, j), suits(letter(i, n, ts), letter(j, n, ts)), h))
+
+def passes(on: Bool, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +p: B.Tile, +ei: At(ground(tiles, ins, outs), i, p), +j: Nat, +d2: Game.Rot, +n2: Nat, +q: B.Tile, +ej: At(ground(tiles, ins, outs), j, q), +h: M.Yes(along(on, ground(tiles, ins, outs), item, Stop{i, d, n}, Stop{j, d2, n2})), a: Place(tiles, ins, outs, i, p), b: Place(tiles, ins, outs, j, q),
+  +la: M.Yes(on || alive(letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))))) -> Passed(on, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, i, j):
+  match on:
+    case True{}:
+      +x = {hand_step(tiles, ins, outs, al, item, i, d, n, p, ei, j, d2, n2, q, ej, h, a, b) : M.Yes(hands(ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, i, j))}
+      (x, (giver_of(ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, i, j, x), {==}))
+    case False{}:
+      +x = {hand_step(tiles, ins, outs, al, item, j, d2, n2, q, ej, i, d, n, p, ei, h, b, a) : M.Yes(hands(ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, j, i))}
+      (x, (la, giver_of(ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, j, i, x)))
+
+# ---- The end of a list ----
+
+def EntersBy(+ins: +List<P.Inlet>, +ts: +List<B.Tile>, +item: M.Item, +a: Stop) -> Type:
+  &n:Nat -> (&p:P.Inlet -> (InAt(ins, n, p) & M.Yes(let_in(find_at(ts, port_cell(in_x(p), in_y(p)), 0n), ts, B.back(in_side(p)), item, a))))
+
+def enters_later(+p0: P.Inlet, +r: +List<P.Inlet>, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, h: EntersBy(r, ts, item, a)) -> EntersBy(p0 <> r, ts, item, a):
+  (+n, b) = h
+  (+p, c) = b
+  (1n+n, (p, c))
+
+def enters_by(ins: +List<P.Inlet>, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, +h: M.Yes(enters(ins, ts, item, a))) -> EntersBy(ins, ts, item, a):
+  match ins:
+    case Nil{}:
+      Empty.absurd(EntersBy(Nil{}, ts, item, a), M.clash(h))
+    case Con{P.Inlet{+x, +y, +s, +i, +q}, +r}:
+      +l = let_in(B.find(ts, 0n, 4n+x, 4n+y), ts, B.back(s), item, a)
+      or_do(M.same_item(i, item) && l, enters(r, ts, item, a), EntersBy(P.Inlet{x, y, s, i, q} <> r, ts, item, a), h, +z => (0n, (P.Inlet{x, y, s, i, q}, ({==}, M.right(M.same_item(i, item), l, z)))),
+        +z => enters_later(P.Inlet{x, y, s, i, q}, r, ts, item, a, enters_by(r, ts, item, a, z)))
+
+def LeavesBy(+outs: +List<P.Outlet>, +ts: +List<B.Tile>, +a: Stop) -> Type:
+  &n:Nat -> (&o:P.Outlet -> (OutAt(outs, n, o) & M.Yes(let_out(find_at(ts, port_cell(out_x(o), out_y(o)), 0n), ts, out_side(o), a))))
+
+def leaves_later(+p0: P.Outlet, +r: +List<P.Outlet>, +ts: +List<B.Tile>, +a: Stop, h: LeavesBy(r, ts, a)) -> LeavesBy(p0 <> r, ts, a):
+  (+n, b) = h
+  (+p, c) = b
+  (1n+n, (p, c))
+
+def leaves_by(outs: +List<P.Outlet>, +ts: +List<B.Tile>, +a: Stop, +h: M.Yes(leaves(outs, ts, a))) -> LeavesBy(outs, ts, a):
+  match outs:
+    case Nil{}:
+      Empty.absurd(LeavesBy(Nil{}, ts, a), M.clash(h))
+    case Con{P.Outlet{+x, +y, +s}, +r}:
+      or_do(let_out(B.find(ts, 0n, 4n+x, 4n+y), ts, s, a), leaves(r, ts, a), LeavesBy(P.Outlet{x, y, s} <> r, ts, a), h, +z => (0n, (P.Outlet{x, y, s}, ({==}, z))), +z => leaves_later(P.Outlet{x, y, s}, r, ts, a, leaves_by(r, ts, a, z)))
+
+def port_mover(b: B.Block, +h: M.Yes(B.is_port(b))) -> {block_letter(b) == Mover{} : Letter}:
+  match b:
+    case B.Conveyor{}:
+      {==}
+    case B.Titanium{}:
+      {==}
+    case B.Armored{}:
+      {==}
+    case B.Plastanium{}:
+      {==}
+    case B.Junction{}:
+      {==}
+    case B.Bridge{}:
+      {==}
+    case B.Phase{}:
+      {==}
+    case B.Sorter{}:
+      {==}
+    case B.Inverted{}:
+      {==}
+    case B.Router{}:
+      {==}
+    case B.Distributor{}:
+      {==}
+    case B.Overflow{}:
+      {==}
+    case B.Underflow{}:
+      {==}
+    case B.Unloader{}:
+      {==}
+    case B.Driver{}:
+      {==}
+    case B.Void{}:
+      {==}
+    case B.Smelter{}:
+      Empty.absurd({Oven{} == Mover{} : Letter}, M.clash(h))
+    case B.Node{}:
+      Empty.absurd({Idle{} == Mover{} : Letter}, M.clash(h))
+
+def in_at(+i: Nat, +t: B.Tile, +ts: +List<B.Tile>, +dir: Game.Rot, +item: M.Item, +a: Stop, +h: M.Yes(let_in(Some{B.Spot{i, t}}, ts, dir, item, a))) -> {at_of(a) == i : Nat}:
+  stop_at(B.block_of(t), i, dir, 0n, a, M.left(same_stop(arrive(B.block_of(t), i, dir, 0n), a), is_span(B.block_of(t)) || takes(t, ts, dir, True{}, item), h))
+
+def out_at_is(+i: Nat, +t: B.Tile, +ts: +List<B.Tile>, +dir: Game.Rot, a: Stop, +h: M.Yes(let_out(Some{B.Spot{i, t}}, ts, dir, a))) -> {at_of(a) == i : Nat}:
+  match a:
+    case Stop{+k, +d, n}:
+      Equal.sym(Nat, i, k, nat_true(i, k, M.left(Nat.is_eq(i, k), gives(t, ts, i, d, dir, M.Silicon{}), h)))
+
+# The block on the port cell is a mover of the print.
+def port_letter(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), -b: B.Bounds, +x: Nat, +y: Nat, -s: Game.Rot, +a: Stop, P_: Port(B.shift(tiles), b, x, y, s), f: @i:Nat -> @t:B.Tile -> {find_at(ground(tiles, ins, outs), port_cell(x, y), 0n) == Some{B.Spot{i, t}} : Maybe<&2, B.Spot>} -> {at_of(a) == i : Nat}) -> {letter(at_of(a), B.tlen(B.shift(tiles)), ground(tiles, ins, outs)) == Mover{} : Letter}:
+  (+i, h1) = P_
+  (+t, h2) = h1
+  (+e, h3) = h2
+  (+c, h4) = h3
+  (+ip, lo) = h4
+  %Equal.sym(Nat, at_of(a), i, f(i)(t)(found_at(ground(tiles, ins, outs), i, t, port_cell(x, y), in_site(tiles, ins, outs, i, t, e), c, world_apart(tiles, ins, outs, w)))) : {letter(_, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)) == Mover{} : Letter}
+  Equal.trans(Letter, letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), block_letter(B.block_of(t)), Mover{}, own_letter(tiles, ins, outs, i, t, e), port_mover(B.block_of(t), ip))
+
+def in_letter_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +a: Stop, +n: Nat, +p: P.Inlet, +e: InAt(ins, n, p), +l: M.Yes(let_in(find_at(ground(tiles, ins, outs), port_cell(in_x(p), in_y(p)), 0n), ground(tiles, ins, outs), B.back(in_side(p)), item, a))) -> {letter(at_of(a), B.tlen(B.shift(tiles)), ground(tiles, ins, outs)) == Mover{} : Letter}:
+  port_letter(tiles, ins, outs, w, B.bounds(tiles), in_x(p), in_y(p), in_side(p), a, in_port(ins, n, tiles, B.bounds(tiles), p, e, world_ins(tiles, ins, outs, w)), +i => +t => f => in_at(i, t, ground(tiles, ins, outs), B.back(in_side(p)), item, a, (%f : M.Yes(let_in(_, ground(tiles, ins, outs), B.back(in_side(p)), item, a))
+    l)))
+
+def in_letter(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +a: Stop, h: EntersBy(ins, ground(tiles, ins, outs), item, a)) -> {letter(at_of(a), B.tlen(B.shift(tiles)), ground(tiles, ins, outs)) == Mover{} : Letter}:
+  (+n, b) = h
+  (+p, c) = b
+  (+e, l) = c
+  in_letter_go(tiles, ins, outs, w, item, a, n, p, e, l)
+
+def out_letter_go(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +a: Stop, +n: Nat, +o: P.Outlet, +e: OutAt(outs, n, o), +l: M.Yes(let_out(find_at(ground(tiles, ins, outs), port_cell(out_x(o), out_y(o)), 0n), ground(tiles, ins, outs), out_side(o), a))) -> {letter(at_of(a), B.tlen(B.shift(tiles)), ground(tiles, ins, outs)) == Mover{} : Letter}:
+  port_letter(tiles, ins, outs, w, B.bounds(tiles), out_x(o), out_y(o), out_side(o), a, out_port(outs, n, tiles, B.bounds(tiles), o, e, world_outs(tiles, ins, outs, w)), +i => +t => f => out_at_is(i, t, ground(tiles, ins, outs), out_side(o), a, (%f : M.Yes(let_out(_, ground(tiles, ins, outs), out_side(o), a))
+    l)))
+
+def out_letter(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +a: Stop, h: LeavesBy(outs, ground(tiles, ins, outs), a)) -> {letter(at_of(a), B.tlen(B.shift(tiles)), ground(tiles, ins, outs)) == Mover{} : Letter}:
+  (+n, b) = h
+  (+o, c) = b
+  (+e, l) = c
+  out_letter_go(tiles, ins, outs, w, a, n, o, e, l)
+
+def in_here_of(m: Maybe<&2, B.Spot>, +ts: +List<B.Tile>, +dir: Game.Rot, +item: M.Item, +a: Stop, +h: M.Yes(let_in(m, ts, dir, item, a))) -> M.Yes(in_here(m, ts, dir, item, at_of(a))):
+  match m:
+    case None{}:
+      h
+    case Some{B.Spot{+i, +t}}:
+      M.joined(Nat.is_eq(i, at_of(a)), is_span(B.block_of(t)) || takes(t, ts, dir, True{}, item), (%Equal.sym(Nat, at_of(a), i, in_at(i, t, ts, dir, item, a, h)) : M.Yes(Nat.is_eq(i, _))
+        nat_same(i)), M.right(same_stop(arrive(B.block_of(t), i, dir, 0n), a), is_span(B.block_of(t)) || takes(t, ts, dir, True{}, item), h))
+
+def in_block_of(ins: +List<P.Inlet>, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, +h: M.Yes(enters(ins, ts, item, a))) -> M.Yes(in_block_at(ins, ts, item, at_of(a))):
+  match ins:
+    case Nil{}:
+      h
+    case Con{P.Inlet{+x, +y, +s, +i, q}, +r}:
+      +si = M.same_item(i, item)
+      +l = let_in(B.find(ts, 0n, 4n+x, 4n+y), ts, B.back(s), item, a)
+      +k = in_here(B.find(ts, 0n, 4n+x, 4n+y), ts, B.back(s), item, at_of(a))
+      or_do(si && l, enters(r, ts, item, a), M.Yes((si && k) || in_block_at(r, ts, item, at_of(a))), h, +z => or_l(si && k, in_block_at(r, ts, item, at_of(a)), M.joined(si, k, M.left(si, l, z), in_here_of(B.find(ts, 0n, 4n+x, 4n+y), ts, B.back(s), item, a, M.right(si, l, z)))),
+        +z => or_r(si && k, in_block_at(r, ts, item, at_of(a)), in_block_of(r, ts, item, a, z)))
+
+def out_here_of(m: Maybe<&2, B.Spot>, +ts: +List<B.Tile>, +dir: Game.Rot, a: Stop, +h: M.Yes(let_out(m, ts, dir, a))) -> M.Yes(out_here(m, ts, dir, at_of(a))):
+  match m a:
+    case None{} a:
+      h
+    case Some{B.Spot{+i, +t}} Stop{+k, +d, n}:
+      +g = gives(t, ts, i, d, dir, M.Silicon{})
+      M.joined(Nat.is_eq(i, k), gives_some(t, ts, i, dir, M.Silicon{}), M.left(Nat.is_eq(i, k), g, h), some_dir(d, t, ts, i, dir, M.Silicon{}, M.right(Nat.is_eq(i, k), g, h)))
+
+def out_block_of(outs: +List<P.Outlet>, +ts: +List<B.Tile>, +a: Stop, +h: M.Yes(leaves(outs, ts, a))) -> M.Yes(out_block_at(outs, ts, at_of(a))):
+  match outs:
+    case Nil{}:
+      h
+    case Con{P.Outlet{+x, +y, +s}, +r}:
+      +l = let_out(B.find(ts, 0n, 4n+x, 4n+y), ts, s, a)
+      +k = out_here(B.find(ts, 0n, 4n+x, 4n+y), ts, s, at_of(a))
+      or_do(l, leaves(r, ts, a), M.Yes(k || out_block_at(r, ts, at_of(a))), h, +z => or_l(k, out_block_at(r, ts, at_of(a)), out_here_of(B.find(ts, 0n, 4n+x, 4n+y), ts, s, a, z)), +z => or_r(k, out_block_at(r, ts, at_of(a)), out_block_of(r, ts, a, z)))
+
+def good_end(on: Bool, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +w: World(tiles, ins, outs), +item: M.Item, +a: Stop, +g: M.Yes(gone(Some{a}, on, ins, outs, ground(tiles, ins, outs), item))) -> M.Yes(port_here(on, ins, outs, ground(tiles, ins, outs), item, at_of(a)) && is_mover(letter(at_of(a), B.tlen(B.shift(tiles)), ground(tiles, ins, outs)))):
+  match on:
+    case True{}:
+      M.joined(out_block_at(outs, ground(tiles, ins, outs), at_of(a)), is_mover(letter(at_of(a), B.tlen(B.shift(tiles)), ground(tiles, ins, outs))), out_block_of(outs, ground(tiles, ins, outs), a, g), (%Equal.sym(Letter, letter(at_of(a), B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), Mover{}, out_letter(tiles, ins, outs, w, a, leaves_by(outs, ground(tiles, ins, outs), a, g))) : M.Yes(is_mover(_))
+        {==}))
+    case False{}:
+      M.joined(in_block_at(ins, ground(tiles, ins, outs), item, at_of(a)), is_mover(letter(at_of(a), B.tlen(B.shift(tiles)), ground(tiles, ins, outs))), in_block_of(ins, ground(tiles, ins, outs), item, a, g), (%Equal.sym(Letter, letter(at_of(a), B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), Mover{}, in_letter(tiles, ins, outs, w, item, a, enters_by(ins, ground(tiles, ins, outs), item, a, g))) : M.Yes(is_mover(_))
+        {==}))
+
+def other_carries(on: Bool, +ts: +List<B.Tile>, +item: M.Item, +a: Stop, +b: Stop, +h: M.Yes(along(on, ts, item, a, b))) -> M.Yes(carries(ts, item, b)):
+  match on:
+    case True{}:
+      step_into(ts, item, a, b, h)
+    case False{}:
+      step_from(ts, item, b, a, h)
+
+def good_pass(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +on: Bool, +item: M.Item, +i: Nat, +j: Nat, p: Passed(on, ground(tiles, ins, outs), B.tlen(B.shift(tiles)), item, i, j), f: M.Yes(on || alive(letter(j, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)))) -> Good(tiles, ins, outs, on, item, j)) -> Good(tiles, ins, outs, on, item, i):
+  (x, r) = p
+  (y, z) = r
+  good_cons(tiles, ins, outs, on, item, i, j, x, y, f(z))
+
+# A found list, without its repeats.
+def good_of(ys: +List<Stop>, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +on: Bool, +item: M.Item, +i: Nat, +d: Game.Rot, +n: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +la: M.Yes(on || alive(letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)))), +h: M.Yes(route(Stop{i, d, n} <> ys, on, ground(tiles, ins, outs), item)), +s: M.Yes(stays(Stop{i, d, n} <> ys, ground(tiles, ins, outs), B.tlen(B.shift(tiles)))),
+  +g: M.Yes(gone(last(Stop{i, d, n} <> ys), on, ins, outs, ground(tiles, ins, outs), item))) -> Good(tiles, ins, outs, on, item, i):
+  match ys:
+    case Nil{}:
+      (Nil{}, good_end(on, tiles, ins, outs, world(tiles, ins, outs, al), item, Stop{i, d, n}, g))
+    case Con{Stop{+j, +d2, +n2}, +r}:
+      +a = {Stop{i, d, n} : Stop}
+      +b = {Stop{j, d2, n2} : Stop}
+      +st = {M.left(along(on, ground(tiles, ins, outs), item, a, b), route(b <> r, on, ground(tiles, ins, outs), item), h) : M.Yes(along(on, ground(tiles, ins, outs), item, a, b))}
+      +rs = {M.right(along(on, ground(tiles, ins, outs), item, a, b), route(b <> r, on, ground(tiles, ins, outs), item), h) : M.Yes(route(b <> r, on, ground(tiles, ins, outs), item))}
+      +sa = Nat.is_lt(i, B.tlen(B.shift(tiles))) || span_at(List.get(&2, B.Tile, ground(tiles, ins, outs), i))
+      +sr = {M.right(sa, stays(b <> r, ground(tiles, ins, outs), B.tlen(B.shift(tiles))), s) : M.Yes(stays(b <> r, ground(tiles, ins, outs), B.tlen(B.shift(tiles))))}
+      tile_do(List.get(&2, B.Tile, ground(tiles, ins, outs), j), ground(tiles, ins, outs), j, item, {==}, other_carries(on, ground(tiles, ins, outs), item, a, b, st), Good(tiles, ins, outs, on, item, i), +q => +eq => good_pass(tiles, ins, outs, on, item, i, j, passes(on, tiles, ins, outs, al, item, i, d, n, t, e, j, d2, n2, q, eq, st, place_of(tiles, ins, outs, al, i, t, e, M.left(sa, stays(b <> r, ground(tiles, ins, outs), B.tlen(B.shift(tiles))), s)),
+        place_of(tiles, ins, outs, al, j, q, eq, M.left(Nat.is_lt(j, B.tlen(B.shift(tiles))) || span_at(List.get(&2, B.Tile, ground(tiles, ins, outs), j)), stays(r, ground(tiles, ins, outs), B.tlen(B.shift(tiles))), sr)), la), +lb => good_of(r, tiles, ins, outs, al, on, item, j, d2, n2, q, eq, lb, rs, sr, g)))
+
+def good_found(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +on: Bool, +item: M.Item, +i: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +la: M.Yes(on || alive(letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)))), f: Found(tiles, ins, outs, on, item, body(i))) -> Good(tiles, ins, outs, on, item, i):
+  (+ys, z) = f
+  (+rs, g) = z
+  good_of(ys, tiles, ins, outs, al, on, item, i, Game.East{}, 0n, t, e, la, M.left(route(body(i) <> ys, on, ground(tiles, ins, outs), item), stays(body(i) <> ys, ground(tiles, ins, outs), B.tlen(B.shift(tiles))), rs), M.right(route(body(i) <> ys, on, ground(tiles, ins, outs), item), stays(body(i) <> ys, ground(tiles, ins, outs), B.tlen(B.shift(tiles))), rs), g)
+
+def Goods(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +i: Nat) -> Type:
+  Good(tiles, ins, outs, False{}, M.Coal{}, i) & (Good(tiles, ins, outs, False{}, M.Sand{}, i) & Good(tiles, ins, outs, True{}, M.Silicon{}, i))
+
+def oven_alive(b: B.Block, +h: M.Yes(is_oven_block(b))) -> M.Yes(alive(block_letter(b))):
+  match b:
+    case B.Conveyor{}:
+      {==}
+    case B.Titanium{}:
+      {==}
+    case B.Armored{}:
+      {==}
+    case B.Plastanium{}:
+      {==}
+    case B.Junction{}:
+      {==}
+    case B.Bridge{}:
+      {==}
+    case B.Phase{}:
+      {==}
+    case B.Sorter{}:
+      {==}
+    case B.Inverted{}:
+      {==}
+    case B.Router{}:
+      {==}
+    case B.Distributor{}:
+      {==}
+    case B.Overflow{}:
+      {==}
+    case B.Underflow{}:
+      {==}
+    case B.Unloader{}:
+      {==}
+    case B.Driver{}:
+      {==}
+    case B.Void{}:
+      {==}
+    case B.Smelter{}:
+      {==}
+    case B.Node{}:
+      h
+
+def oven_letter(b: B.Block, +h: M.Yes(is_oven_block(b))) -> {block_letter(b) == Oven{} : Letter}:
+  match b:
+    case B.Node{}:
+      Empty.absurd({block_letter(B.Node{}) == Oven{} : Letter}, M.clash(h))
+    case B.Conveyor{}:
+      Empty.absurd({block_letter(B.Conveyor{}) == Oven{} : Letter}, M.clash(h))
+    case B.Titanium{}:
+      Empty.absurd({block_letter(B.Titanium{}) == Oven{} : Letter}, M.clash(h))
+    case B.Armored{}:
+      Empty.absurd({block_letter(B.Armored{}) == Oven{} : Letter}, M.clash(h))
+    case B.Plastanium{}:
+      Empty.absurd({block_letter(B.Plastanium{}) == Oven{} : Letter}, M.clash(h))
+    case B.Junction{}:
+      Empty.absurd({block_letter(B.Junction{}) == Oven{} : Letter}, M.clash(h))
+    case B.Bridge{}:
+      Empty.absurd({block_letter(B.Bridge{}) == Oven{} : Letter}, M.clash(h))
+    case B.Phase{}:
+      Empty.absurd({block_letter(B.Phase{}) == Oven{} : Letter}, M.clash(h))
+    case B.Sorter{}:
+      Empty.absurd({block_letter(B.Sorter{}) == Oven{} : Letter}, M.clash(h))
+    case B.Inverted{}:
+      Empty.absurd({block_letter(B.Inverted{}) == Oven{} : Letter}, M.clash(h))
+    case B.Router{}:
+      Empty.absurd({block_letter(B.Router{}) == Oven{} : Letter}, M.clash(h))
+    case B.Distributor{}:
+      Empty.absurd({block_letter(B.Distributor{}) == Oven{} : Letter}, M.clash(h))
+    case B.Overflow{}:
+      Empty.absurd({block_letter(B.Overflow{}) == Oven{} : Letter}, M.clash(h))
+    case B.Underflow{}:
+      Empty.absurd({block_letter(B.Underflow{}) == Oven{} : Letter}, M.clash(h))
+    case B.Unloader{}:
+      Empty.absurd({block_letter(B.Unloader{}) == Oven{} : Letter}, M.clash(h))
+    case B.Driver{}:
+      Empty.absurd({block_letter(B.Driver{}) == Oven{} : Letter}, M.clash(h))
+    case B.Void{}:
+      Empty.absurd({block_letter(B.Void{}) == Oven{} : Letter}, M.clash(h))
+    case B.Smelter{}:
+      {==}
+
+def goods_of(+tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +al: All(tiles, ins, outs), +i: Nat, +t: B.Tile, +e: At(B.shift(tiles), i, t), +ov: M.Yes(is_oven_block(B.block_of(t))), f: Founds(tiles, ins, outs, i)) -> Goods(tiles, ins, outs, i):
+  (a, r) = f
+  (b, c) = r
+  +eg = {in_site(tiles, ins, outs, i, t, e) : At(ground(tiles, ins, outs), i, t)}
+  +la = {(%Equal.sym(Letter, letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs)), block_letter(B.block_of(t)), own_letter(tiles, ins, outs, i, t, e)) : M.Yes(alive(_))
+    oven_alive(B.block_of(t), ov)) : M.Yes(alive(letter(i, B.tlen(B.shift(tiles)), ground(tiles, ins, outs))))}
+  (good_found(tiles, ins, outs, al, False{}, M.Coal{}, i, t, eg, la, a), (good_found(tiles, ins, outs, al, False{}, M.Sand{}, i, t, eg, la, b), good_found(tiles, ins, outs, al, True{}, M.Silicon{}, i, t, eg, {==}, c)))
+
+# ---- At most so many movers ----
+
+def tally(ks: +List<Nat>, +n: Nat, +ts: +List<B.Tile>) -> Nat:
+  match ks:
+    case Nil{}:
+      0n
+    case Con{k, r}:
+      Nat.add(M.ones(is_mover(letter(k, n, ts))), tally(r, n, ts))
+
+def below(ks: +List<Nat>, +m: Nat, +n: Nat, +ts: +List<B.Tile>) -> Nat:
+  match ks:
+    case Nil{}:
+      0n
+    case Con{+k, r}:
+      Nat.add(M.ones(Nat.is_lt(k, m) && is_mover(letter(k, n, ts))), below(r, m, n, ts))
+
+def movers_to(m: Nat, +n: Nat, +ts: +List<B.Tile>) -> Nat:
+  match m:
+    case 0n:
+      0n
+    case 1n++k:
+      Nat.add(M.ones(is_mover(letter(k, n, ts))), movers_to(k, n, ts))
+
+# How many of the print's blocks are neither smelter nor node.
+def movers(+d: B.Design) -> Nat:
+  movers_to(own(d), own(d), places(d))
+
+def apart_all(ks: +List<Nat>) -> Bool:
+  match ks:
+    case Nil{}:
+      True{}
+    case Con{+k, +r}:
+      Bool.not(among(r, k)) && apart_all(r)
+
+def good_apart(ks: +List<Nat>, +on: Bool, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +ts: +List<B.Tile>, +n: Nat, +item: M.Item, +h: M.Yes(good(ks, on, ins, outs, ts, n, item))) -> M.Yes(apart_all(ks)):
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+a, r}:
+      match r:
+        case Nil{}:
+          {==}
+        case Con{+b, +s}:
+          +x = hands_on(on, ts, n, item, a, b) && alive(letter(a, n, ts))
+          +y = {M.right(x, Bool.not(among(b <> s, a)) && good(b <> s, on, ins, outs, ts, n, item), h) : M.Yes(Bool.not(among(b <> s, a)) && good(b <> s, on, ins, outs, ts, n, item))}
+          M.joined(Bool.not(among(b <> s, a)), apart_all(b <> s), M.left(Bool.not(among(b <> s, a)), good(b <> s, on, ins, outs, ts, n, item), y), good_apart(b <> s, on, ins, outs, ts, n, item, M.right(Bool.not(among(b <> s, a)), good(b <> s, on, ins, outs, ts, n, item), y)))
+
+def lt_nothing(k: Nat) -> {Nat.is_lt(k, 0n) == False{} : Bool}:
+  match k:
+    case 0n:
+      {==}
+    case 1n+j:
+      {==}
+
+def lt_other(k: Nat, m: Nat, +h: M.Yes(Bool.not(Nat.is_eq(k, m)))) -> {Nat.is_lt(k, 1n+m) == Nat.is_lt(k, m) : Bool}:
+  match k m:
+    case 0n 0n:
+      Empty.absurd({True{} == False{} : Bool}, M.clash(h))
+    case 0n 1n+m:
+      {==}
+    case 1n++k 0n:
+      lt_nothing(k)
+    case 1n+k 1n+m:
+      lt_other(k, m, h)
+
+def below_none(ks: +List<Nat>, +m: Nat, +n: Nat, +ts: +List<B.Tile>, +h: M.Yes(Bool.not(among(ks, m)))) -> {below(ks, 1n+m, n, ts) == below(ks, m, n, ts) : Nat}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      +q = M.ones(Nat.is_lt(k, m) && is_mover(letter(k, n, ts)))
+      %Equal.sym(Bool, Nat.is_lt(k, 1n+m), Nat.is_lt(k, m), lt_other(k, m, not_l(Nat.is_eq(k, m), among(r, m), h))) : {Nat.add(M.ones(_ && is_mover(letter(k, n, ts))), below(r, 1n+m, n, ts)) == Nat.add(q, below(r, m, n, ts)) : Nat}
+      Equal.cong(Nat, Nat, z => Nat.add(q, z), below(r, 1n+m, n, ts), below(r, m, n, ts), below_none(r, m, n, ts, not_r(Nat.is_eq(k, m), among(r, m), h)))
+
+def ones_and(a: Bool, +b: Bool) -> M.Yes(Nat.is_le(M.ones(a && b), M.ones(b))):
+  match a:
+    case True{}:
+      A.le_refl(M.ones(b))
+    case False{}:
+      A.zero_le(M.ones(b))
+
+def below_head(+k: Nat, +r: +List<Nat>, +m: Nat, +n: Nat, +ts: +List<B.Tile>, x: M.Yes(Nat.is_eq(k, m)) | {Nat.is_eq(k, m) == False{} : Bool}, +h: M.Yes(Bool.not(among(r, k))), +ih: M.Yes(Nat.is_le(below(r, 1n+m, n, ts), Nat.add(M.ones(is_mover(letter(m, n, ts))), below(r, m, n, ts))))) ->
+    M.Yes(Nat.is_le(below(k <> r, 1n+m, n, ts), Nat.add(M.ones(is_mover(letter(m, n, ts))), below(k <> r, m, n, ts)))):
+  match x:
+    case Inl{e}:
+      %nat_true(k, m, e) : M.Yes(Nat.is_le(below(k <> r, 1n+_, n, ts), Nat.add(M.ones(is_mover(letter(_, n, ts))), below(k <> r, _, n, ts))))
+      +a = M.ones(Nat.is_lt(k, 1n+k) && is_mover(letter(k, n, ts)))
+      +b = M.ones(is_mover(letter(k, n, ts)))
+      +c = M.ones(Nat.is_lt(k, k) && is_mover(letter(k, n, ts)))
+      %Equal.sym(Nat, below(r, 1n+k, n, ts), below(r, k, n, ts), below_none(r, k, n, ts, h)) : M.Yes(Nat.is_le(Nat.add(a, _), Nat.add(b, Nat.add(c, below(r, k, n, ts)))))
+      A.add_le_add(a, b, below(r, k, n, ts), Nat.add(c, below(r, k, n, ts)), ones_and(Nat.is_lt(k, 1n+k), is_mover(letter(k, n, ts))), A.le_add_l(c, below(r, k, n, ts)))
+    case Inr{e}:
+      +v = is_mover(letter(k, n, ts))
+      +a = M.ones(Nat.is_lt(k, m) && v)
+      +b = M.ones(is_mover(letter(m, n, ts)))
+      %Equal.sym(Bool, Nat.is_lt(k, 1n+m), Nat.is_lt(k, m), lt_other(k, m, (%Equal.sym(Bool, Nat.is_eq(k, m), False{}, e) : M.Yes(Bool.not(_))
+        {==}))) : M.Yes(Nat.is_le(Nat.add(M.ones(_ && v), below(r, 1n+m, n, ts)), Nat.add(b, Nat.add(a, below(r, m, n, ts)))))
+      %A.add_left_comm(a, b, below(r, m, n, ts)) : M.Yes(Nat.is_le(Nat.add(a, below(r, 1n+m, n, ts)), _))
+      A.add_le_add_l(a, below(r, 1n+m, n, ts), Nat.add(b, below(r, m, n, ts)), ih)
+
+def below_step(ks: +List<Nat>, +m: Nat, +n: Nat, +ts: +List<B.Tile>, +h: M.Yes(apart_all(ks))) -> M.Yes(Nat.is_le(below(ks, 1n+m, n, ts), Nat.add(M.ones(is_mover(letter(m, n, ts))), below(ks, m, n, ts)))):
+  match ks:
+    case Nil{}:
+      A.zero_le(Nat.add(M.ones(is_mover(letter(m, n, ts))), 0n))
+    case Con{+k, +r}:
+      below_head(k, r, m, n, ts, bool_or(Nat.is_eq(k, m)), M.left(Bool.not(among(r, k)), apart_all(r), h), below_step(r, m, n, ts, M.right(Bool.not(among(r, k)), apart_all(r), h)))
+
+def below_zero_go(+k: Nat, +r: +List<Nat>, +n: Nat, +ts: +List<B.Tile>, +h: {below(r, 0n, n, ts) == 0n : Nat}) -> {below(k <> r, 0n, n, ts) == 0n : Nat}:
+  %Equal.sym(Bool, Nat.is_lt(k, 0n), False{}, lt_nothing(k)) : {Nat.add(M.ones(_ && is_mover(letter(k, n, ts))), below(r, 0n, n, ts)) == 0n : Nat}
+  h
+
+def below_zero(ks: +List<Nat>, +n: Nat, +ts: +List<B.Tile>) -> {below(ks, 0n, n, ts) == 0n : Nat}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      below_zero_go(k, r, n, ts, below_zero(r, n, ts))
+
+def below_all(m: Nat, +ks: +List<Nat>, +n: Nat, +ts: +List<B.Tile>, +h: M.Yes(apart_all(ks))) -> M.Yes(Nat.is_le(below(ks, m, n, ts), movers_to(m, n, ts))):
+  match m:
+    case 0n:
+      %Equal.sym(Nat, below(ks, 0n, n, ts), 0n, below_zero(ks, n, ts)) : M.Yes(Nat.is_le(_, 0n))
+      {==}
+    case 1n++k:
+      +o = M.ones(is_mover(letter(k, n, ts)))
+      A.le_trans(below(ks, 1n+k, n, ts), Nat.add(o, below(ks, k, n, ts)), Nat.add(o, movers_to(k, n, ts)), below_step(ks, k, n, ts, h), A.add_le_add_l(o, below(ks, k, n, ts), movers_to(k, n, ts), below_all(k, ks, n, ts, h)))
+
+def mover_own(b: Bool, m: Maybe<&2, B.Tile>) -> {M.ones(is_mover(letter_in(b, m))) == M.ones(b && is_mover(letter_in(b, m))) : Nat}:
+  match b m:
+    case True{} m:
+      {==}
+    case False{} Some{t}:
+      {==}
+    case False{} None{}:
+      {==}
+
+def tally_below(ks: +List<Nat>, +n: Nat, +ts: +List<B.Tile>) -> {tally(ks, n, ts) == below(ks, n, n, ts) : Nat}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      +a = M.ones(is_mover(letter(k, n, ts)))
+      %mover_own(Nat.is_lt(k, n), List.get(&2, B.Tile, ts, k)) : {Nat.add(a, tally(r, n, ts)) == Nat.add(_, below(r, n, n, ts)) : Nat}
+      Equal.cong(Nat, Nat, z => Nat.add(a, z), tally(r, n, ts), below(r, n, n, ts), tally_below(r, n, ts))
+
+# A good list has at most as many movers as the print.
+def good_tally(+ks: +List<Nat>, +on: Bool, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +ts: +List<B.Tile>, +n: Nat, +item: M.Item, +h: M.Yes(good(ks, on, ins, outs, ts, n, item))) -> M.Yes(Nat.is_le(tally(ks, n, ts), movers_to(n, n, ts))):
+  %Equal.sym(Nat, tally(ks, n, ts), below(ks, n, n, ts), tally_below(ks, n, ts)) : M.Yes(Nat.is_le(_, movers_to(n, n, ts)))
+  below_all(n, ks, n, ts, good_apart(ks, on, ins, outs, ts, n, item, h))
+
+# ---- The shapes ----
+
+# The kinds of the blocks of a list.
+def word(ks: +List<Nat>, +n: Nat, +ts: +List<B.Tile>) -> +List<Letter>:
+  match ks:
+    case Nil{}:
+      Nil{}
+    case Con{k, r}:
+      letter(k, n, ts) <> word(r, n, ts)
+
+# Of two blocks in a row at least one is a mover; the last is a mover.
+def wordy(ls: +List<Letter>) -> Bool:
+  match ls:
+    case Nil{}:
+      False{}
+    case Con{+a, r}:
+      match r:
+        case Nil{}:
+          is_mover(a)
+        case Con{+b, s}:
+          (alive(a) && (is_mover(a) || is_mover(b))) && wordy(b <> s)
+
+def moving(ls: +List<Letter>) -> Nat:
+  match ls:
+    case Nil{}:
+      0n
+    case Con{a, r}:
+      Nat.add(M.ones(is_mover(a)), moving(r))
+
+def same_letter(a: Letter, b: Letter) -> Bool:
+  match a b:
+    case Mover{} Mover{}:
+      True{}
+    case Oven{} Oven{}:
+      True{}
+    case Far{} Far{}:
+      True{}
+    case Idle{} Idle{}:
+      True{}
+    case _ _:
+      False{}
+
+def same_word(a: +List<Letter>, b: +List<Letter>) -> Bool:
+  match a b:
+    case Nil{} Nil{}:
+      True{}
+    case Con{x, r} Con{y, s}:
+      same_letter(x, y) && same_word(r, s)
+    case _ _:
+      False{}
+
+def one_of(+a: +List<Letter>, bs: +List<+List<Letter>>) -> Bool:
+  match bs:
+    case Nil{}:
+      False{}
+    case Con{b, r}:
+      same_word(a, b) || one_of(a, r)
+
+# With at most three movers, what follows the smelter on a list: the thirteen shapes.
+def shapes() -> +List<+List<Letter>>:
+  (Mover{} <> Nil{}) <> ((Mover{} <> (Mover{} <> Nil{})) <> ((Mover{} <> (Oven{} <> (Mover{} <> Nil{}))) <> ((Mover{} <> (Far{} <> (Mover{} <> Nil{}))) <> ((Mover{} <> (Mover{} <> (Mover{} <> Nil{}))) <> ((Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> Nil{})))) <> ((Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> Nil{})))) <> ((Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> Nil{})))) <> ((Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> Nil{}))))) <> ((Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> Nil{}))))) <> ((Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> Nil{})))) <> ((Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> Nil{}))))) <> ((Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> Nil{}))))) <> Nil{}))))))))))))
+
+def shaped(ls: +List<Letter>, +h: M.Yes(wordy(Oven{} <> ls)), +t: M.Yes(Nat.is_le(moving(ls), 3n))) -> M.Yes(one_of(ls, shapes())):
+  match ls:
+    case Nil{}:
+      Empty.absurd(M.Yes(one_of(Nil{}, shapes())), M.clash(h))
+    case Con{a0, r0}:
+      match a0:
+        case Mover{}:
+          match r0:
+            case Nil{}:
+              {==}
+            case Con{a1, r1}:
+              match a1:
+                case Mover{}:
+                  match r1:
+                    case Nil{}:
+                      {==}
+                    case Con{a2, r2}:
+                      match a2:
+                        case Mover{}:
+                          match r2:
+                            case Nil{}:
+                              {==}
+                            case Con{a3, r3}:
+                              match a3:
+                                case Mover{}:
+                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Mover{} <> (Mover{} <> r3))), shapes())), M.clash(t))
+                                case Oven{}:
+                                  match r3:
+                                    case Nil{}:
+                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Mover{} <> (Oven{} <> Nil{}))), shapes())), M.clash(h))
+                                    case Con{a4, r4}:
+                                      match a4:
+                                        case Mover{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> r4)))), shapes())), M.clash(t))
+                                        case Oven{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Mover{} <> (Oven{} <> (Oven{} <> r4)))), shapes())), M.clash(h))
+                                        case Far{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Mover{} <> (Oven{} <> (Far{} <> r4)))), shapes())), M.clash(h))
+                                        case Idle{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Mover{} <> (Oven{} <> (Idle{} <> r4)))), shapes())), M.clash(h))
+                                case Far{}:
+                                  match r3:
+                                    case Nil{}:
+                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Mover{} <> (Far{} <> Nil{}))), shapes())), M.clash(h))
+                                    case Con{a4, r4}:
+                                      match a4:
+                                        case Mover{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> r4)))), shapes())), M.clash(t))
+                                        case Oven{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Mover{} <> (Far{} <> (Oven{} <> r4)))), shapes())), M.clash(h))
+                                        case Far{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Mover{} <> (Far{} <> (Far{} <> r4)))), shapes())), M.clash(h))
+                                        case Idle{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Mover{} <> (Far{} <> (Idle{} <> r4)))), shapes())), M.clash(h))
+                                case Idle{}:
+                                  match r3:
+                                    case Nil{}:
+                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Mover{} <> (Idle{} <> Nil{}))), shapes())), M.clash(h))
+                                    case Con{b, s}:
+                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Mover{} <> (Idle{} <> (b <> s)))), shapes())), M.clash(h))
+                        case Oven{}:
+                          match r2:
+                            case Nil{}:
+                              Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> Nil{})), shapes())), M.clash(h))
+                            case Con{a3, r3}:
+                              match a3:
+                                case Mover{}:
+                                  match r3:
+                                    case Nil{}:
+                                      {==}
+                                    case Con{a4, r4}:
+                                      match a4:
+                                        case Mover{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> r4)))), shapes())), M.clash(t))
+                                        case Oven{}:
+                                          match r4:
+                                            case Nil{}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> Nil{})))), shapes())), M.clash(h))
+                                            case Con{a5, r5}:
+                                              match a5:
+                                                case Mover{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> r5))))), shapes())), M.clash(t))
+                                                case Oven{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Oven{} <> r5))))), shapes())), M.clash(h))
+                                                case Far{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Far{} <> r5))))), shapes())), M.clash(h))
+                                                case Idle{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Idle{} <> r5))))), shapes())), M.clash(h))
+                                        case Far{}:
+                                          match r4:
+                                            case Nil{}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> Nil{})))), shapes())), M.clash(h))
+                                            case Con{a5, r5}:
+                                              match a5:
+                                                case Mover{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> r5))))), shapes())), M.clash(t))
+                                                case Oven{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Oven{} <> r5))))), shapes())), M.clash(h))
+                                                case Far{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Far{} <> r5))))), shapes())), M.clash(h))
+                                                case Idle{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Idle{} <> r5))))), shapes())), M.clash(h))
+                                        case Idle{}:
+                                          match r4:
+                                            case Nil{}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Idle{} <> Nil{})))), shapes())), M.clash(h))
+                                            case Con{b, s}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Idle{} <> (b <> s))))), shapes())), M.clash(h))
+                                case Oven{}:
+                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Oven{} <> r3))), shapes())), M.clash(h))
+                                case Far{}:
+                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Far{} <> r3))), shapes())), M.clash(h))
+                                case Idle{}:
+                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Oven{} <> (Idle{} <> r3))), shapes())), M.clash(h))
+                        case Far{}:
+                          match r2:
+                            case Nil{}:
+                              Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> Nil{})), shapes())), M.clash(h))
+                            case Con{a3, r3}:
+                              match a3:
+                                case Mover{}:
+                                  match r3:
+                                    case Nil{}:
+                                      {==}
+                                    case Con{a4, r4}:
+                                      match a4:
+                                        case Mover{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> r4)))), shapes())), M.clash(t))
+                                        case Oven{}:
+                                          match r4:
+                                            case Nil{}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> Nil{})))), shapes())), M.clash(h))
+                                            case Con{a5, r5}:
+                                              match a5:
+                                                case Mover{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> r5))))), shapes())), M.clash(t))
+                                                case Oven{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Oven{} <> r5))))), shapes())), M.clash(h))
+                                                case Far{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Far{} <> r5))))), shapes())), M.clash(h))
+                                                case Idle{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Idle{} <> r5))))), shapes())), M.clash(h))
+                                        case Far{}:
+                                          match r4:
+                                            case Nil{}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> Nil{})))), shapes())), M.clash(h))
+                                            case Con{a5, r5}:
+                                              match a5:
+                                                case Mover{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> r5))))), shapes())), M.clash(t))
+                                                case Oven{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Oven{} <> r5))))), shapes())), M.clash(h))
+                                                case Far{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Far{} <> r5))))), shapes())), M.clash(h))
+                                                case Idle{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Idle{} <> r5))))), shapes())), M.clash(h))
+                                        case Idle{}:
+                                          match r4:
+                                            case Nil{}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> (Idle{} <> Nil{})))), shapes())), M.clash(h))
+                                            case Con{b, s}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> (Idle{} <> (b <> s))))), shapes())), M.clash(h))
+                                case Oven{}:
+                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Oven{} <> r3))), shapes())), M.clash(h))
+                                case Far{}:
+                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Far{} <> r3))), shapes())), M.clash(h))
+                                case Idle{}:
+                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Far{} <> (Idle{} <> r3))), shapes())), M.clash(h))
+                        case Idle{}:
+                          match r2:
+                            case Nil{}:
+                              Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Idle{} <> Nil{})), shapes())), M.clash(h))
+                            case Con{b, s}:
+                              Empty.absurd(M.Yes(one_of(Mover{} <> (Mover{} <> (Idle{} <> (b <> s))), shapes())), M.clash(h))
+                case Oven{}:
+                  match r1:
+                    case Nil{}:
+                      Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> Nil{}), shapes())), M.clash(h))
+                    case Con{a2, r2}:
+                      match a2:
+                        case Mover{}:
+                          match r2:
+                            case Nil{}:
+                              {==}
+                            case Con{a3, r3}:
+                              match a3:
+                                case Mover{}:
+                                  match r3:
+                                    case Nil{}:
+                                      {==}
+                                    case Con{a4, r4}:
+                                      match a4:
+                                        case Mover{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> (Mover{} <> r4)))), shapes())), M.clash(t))
+                                        case Oven{}:
+                                          match r4:
+                                            case Nil{}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> (Oven{} <> Nil{})))), shapes())), M.clash(h))
+                                            case Con{a5, r5}:
+                                              match a5:
+                                                case Mover{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> r5))))), shapes())), M.clash(t))
+                                                case Oven{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> (Oven{} <> (Oven{} <> r5))))), shapes())), M.clash(h))
+                                                case Far{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> (Oven{} <> (Far{} <> r5))))), shapes())), M.clash(h))
+                                                case Idle{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> (Oven{} <> (Idle{} <> r5))))), shapes())), M.clash(h))
+                                        case Far{}:
+                                          match r4:
+                                            case Nil{}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> (Far{} <> Nil{})))), shapes())), M.clash(h))
+                                            case Con{a5, r5}:
+                                              match a5:
+                                                case Mover{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> r5))))), shapes())), M.clash(t))
+                                                case Oven{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> (Far{} <> (Oven{} <> r5))))), shapes())), M.clash(h))
+                                                case Far{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> (Far{} <> (Far{} <> r5))))), shapes())), M.clash(h))
+                                                case Idle{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> (Far{} <> (Idle{} <> r5))))), shapes())), M.clash(h))
+                                        case Idle{}:
+                                          match r4:
+                                            case Nil{}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> (Idle{} <> Nil{})))), shapes())), M.clash(h))
+                                            case Con{b, s}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> (Idle{} <> (b <> s))))), shapes())), M.clash(h))
+                                case Oven{}:
+                                  match r3:
+                                    case Nil{}:
+                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> Nil{}))), shapes())), M.clash(h))
+                                    case Con{a4, r4}:
+                                      match a4:
+                                        case Mover{}:
+                                          match r4:
+                                            case Nil{}:
+                                              {==}
+                                            case Con{a5, r5}:
+                                              match a5:
+                                                case Mover{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> r5))))), shapes())), M.clash(t))
+                                                case Oven{}:
+                                                  match r5:
+                                                    case Nil{}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> Nil{}))))), shapes())), M.clash(h))
+                                                    case Con{a6, r6}:
+                                                      match a6:
+                                                        case Mover{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> r6)))))), shapes())), M.clash(t))
+                                                        case Oven{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Oven{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Far{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Far{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Idle{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Idle{} <> r6)))))), shapes())), M.clash(h))
+                                                case Far{}:
+                                                  match r5:
+                                                    case Nil{}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> Nil{}))))), shapes())), M.clash(h))
+                                                    case Con{a6, r6}:
+                                                      match a6:
+                                                        case Mover{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> r6)))))), shapes())), M.clash(t))
+                                                        case Oven{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Oven{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Far{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Far{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Idle{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Idle{} <> r6)))))), shapes())), M.clash(h))
+                                                case Idle{}:
+                                                  match r5:
+                                                    case Nil{}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Idle{} <> Nil{}))))), shapes())), M.clash(h))
+                                                    case Con{b, s}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Idle{} <> (b <> s)))))), shapes())), M.clash(h))
+                                        case Oven{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Oven{} <> r4)))), shapes())), M.clash(h))
+                                        case Far{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Far{} <> r4)))), shapes())), M.clash(h))
+                                        case Idle{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Idle{} <> r4)))), shapes())), M.clash(h))
+                                case Far{}:
+                                  match r3:
+                                    case Nil{}:
+                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> Nil{}))), shapes())), M.clash(h))
+                                    case Con{a4, r4}:
+                                      match a4:
+                                        case Mover{}:
+                                          match r4:
+                                            case Nil{}:
+                                              {==}
+                                            case Con{a5, r5}:
+                                              match a5:
+                                                case Mover{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> r5))))), shapes())), M.clash(t))
+                                                case Oven{}:
+                                                  match r5:
+                                                    case Nil{}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> Nil{}))))), shapes())), M.clash(h))
+                                                    case Con{a6, r6}:
+                                                      match a6:
+                                                        case Mover{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> r6)))))), shapes())), M.clash(t))
+                                                        case Oven{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Oven{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Far{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Far{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Idle{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Idle{} <> r6)))))), shapes())), M.clash(h))
+                                                case Far{}:
+                                                  match r5:
+                                                    case Nil{}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> Nil{}))))), shapes())), M.clash(h))
+                                                    case Con{a6, r6}:
+                                                      match a6:
+                                                        case Mover{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> r6)))))), shapes())), M.clash(t))
+                                                        case Oven{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Oven{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Far{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Far{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Idle{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Idle{} <> r6)))))), shapes())), M.clash(h))
+                                                case Idle{}:
+                                                  match r5:
+                                                    case Nil{}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> (Idle{} <> Nil{}))))), shapes())), M.clash(h))
+                                                    case Con{b, s}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> (Idle{} <> (b <> s)))))), shapes())), M.clash(h))
+                                        case Oven{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Oven{} <> r4)))), shapes())), M.clash(h))
+                                        case Far{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Far{} <> r4)))), shapes())), M.clash(h))
+                                        case Idle{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Idle{} <> r4)))), shapes())), M.clash(h))
+                                case Idle{}:
+                                  match r3:
+                                    case Nil{}:
+                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Idle{} <> Nil{}))), shapes())), M.clash(h))
+                                    case Con{b, s}:
+                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Mover{} <> (Idle{} <> (b <> s)))), shapes())), M.clash(h))
+                        case Oven{}:
+                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Oven{} <> r2)), shapes())), M.clash(h))
+                        case Far{}:
+                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Far{} <> r2)), shapes())), M.clash(h))
+                        case Idle{}:
+                          Empty.absurd(M.Yes(one_of(Mover{} <> (Oven{} <> (Idle{} <> r2)), shapes())), M.clash(h))
+                case Far{}:
+                  match r1:
+                    case Nil{}:
+                      Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> Nil{}), shapes())), M.clash(h))
+                    case Con{a2, r2}:
+                      match a2:
+                        case Mover{}:
+                          match r2:
+                            case Nil{}:
+                              {==}
+                            case Con{a3, r3}:
+                              match a3:
+                                case Mover{}:
+                                  match r3:
+                                    case Nil{}:
+                                      {==}
+                                    case Con{a4, r4}:
+                                      match a4:
+                                        case Mover{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> (Mover{} <> r4)))), shapes())), M.clash(t))
+                                        case Oven{}:
+                                          match r4:
+                                            case Nil{}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> (Oven{} <> Nil{})))), shapes())), M.clash(h))
+                                            case Con{a5, r5}:
+                                              match a5:
+                                                case Mover{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> (Oven{} <> (Mover{} <> r5))))), shapes())), M.clash(t))
+                                                case Oven{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> (Oven{} <> (Oven{} <> r5))))), shapes())), M.clash(h))
+                                                case Far{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> (Oven{} <> (Far{} <> r5))))), shapes())), M.clash(h))
+                                                case Idle{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> (Oven{} <> (Idle{} <> r5))))), shapes())), M.clash(h))
+                                        case Far{}:
+                                          match r4:
+                                            case Nil{}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> (Far{} <> Nil{})))), shapes())), M.clash(h))
+                                            case Con{a5, r5}:
+                                              match a5:
+                                                case Mover{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> (Far{} <> (Mover{} <> r5))))), shapes())), M.clash(t))
+                                                case Oven{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> (Far{} <> (Oven{} <> r5))))), shapes())), M.clash(h))
+                                                case Far{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> (Far{} <> (Far{} <> r5))))), shapes())), M.clash(h))
+                                                case Idle{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> (Far{} <> (Idle{} <> r5))))), shapes())), M.clash(h))
+                                        case Idle{}:
+                                          match r4:
+                                            case Nil{}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> (Idle{} <> Nil{})))), shapes())), M.clash(h))
+                                            case Con{b, s}:
+                                              Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> (Idle{} <> (b <> s))))), shapes())), M.clash(h))
+                                case Oven{}:
+                                  match r3:
+                                    case Nil{}:
+                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> Nil{}))), shapes())), M.clash(h))
+                                    case Con{a4, r4}:
+                                      match a4:
+                                        case Mover{}:
+                                          match r4:
+                                            case Nil{}:
+                                              {==}
+                                            case Con{a5, r5}:
+                                              match a5:
+                                                case Mover{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Mover{} <> r5))))), shapes())), M.clash(t))
+                                                case Oven{}:
+                                                  match r5:
+                                                    case Nil{}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> Nil{}))))), shapes())), M.clash(h))
+                                                    case Con{a6, r6}:
+                                                      match a6:
+                                                        case Mover{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Mover{} <> r6)))))), shapes())), M.clash(t))
+                                                        case Oven{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Oven{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Far{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Far{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Idle{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Oven{} <> (Idle{} <> r6)))))), shapes())), M.clash(h))
+                                                case Far{}:
+                                                  match r5:
+                                                    case Nil{}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> Nil{}))))), shapes())), M.clash(h))
+                                                    case Con{a6, r6}:
+                                                      match a6:
+                                                        case Mover{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Mover{} <> r6)))))), shapes())), M.clash(t))
+                                                        case Oven{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Oven{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Far{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Far{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Idle{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Far{} <> (Idle{} <> r6)))))), shapes())), M.clash(h))
+                                                case Idle{}:
+                                                  match r5:
+                                                    case Nil{}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Idle{} <> Nil{}))))), shapes())), M.clash(h))
+                                                    case Con{b, s}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> (Idle{} <> (b <> s)))))), shapes())), M.clash(h))
+                                        case Oven{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Oven{} <> r4)))), shapes())), M.clash(h))
+                                        case Far{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Far{} <> r4)))), shapes())), M.clash(h))
+                                        case Idle{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Idle{} <> r4)))), shapes())), M.clash(h))
+                                case Far{}:
+                                  match r3:
+                                    case Nil{}:
+                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> Nil{}))), shapes())), M.clash(h))
+                                    case Con{a4, r4}:
+                                      match a4:
+                                        case Mover{}:
+                                          match r4:
+                                            case Nil{}:
+                                              {==}
+                                            case Con{a5, r5}:
+                                              match a5:
+                                                case Mover{}:
+                                                  Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> (Mover{} <> r5))))), shapes())), M.clash(t))
+                                                case Oven{}:
+                                                  match r5:
+                                                    case Nil{}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> Nil{}))))), shapes())), M.clash(h))
+                                                    case Con{a6, r6}:
+                                                      match a6:
+                                                        case Mover{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Mover{} <> r6)))))), shapes())), M.clash(t))
+                                                        case Oven{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Oven{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Far{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Far{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Idle{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> (Oven{} <> (Idle{} <> r6)))))), shapes())), M.clash(h))
+                                                case Far{}:
+                                                  match r5:
+                                                    case Nil{}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> Nil{}))))), shapes())), M.clash(h))
+                                                    case Con{a6, r6}:
+                                                      match a6:
+                                                        case Mover{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> r6)))))), shapes())), M.clash(t))
+                                                        case Oven{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Oven{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Far{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Far{} <> r6)))))), shapes())), M.clash(h))
+                                                        case Idle{}:
+                                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Idle{} <> r6)))))), shapes())), M.clash(h))
+                                                case Idle{}:
+                                                  match r5:
+                                                    case Nil{}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> (Idle{} <> Nil{}))))), shapes())), M.clash(h))
+                                                    case Con{b, s}:
+                                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Mover{} <> (Idle{} <> (b <> s)))))), shapes())), M.clash(h))
+                                        case Oven{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Oven{} <> r4)))), shapes())), M.clash(h))
+                                        case Far{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Far{} <> r4)))), shapes())), M.clash(h))
+                                        case Idle{}:
+                                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Far{} <> (Idle{} <> r4)))), shapes())), M.clash(h))
+                                case Idle{}:
+                                  match r3:
+                                    case Nil{}:
+                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Idle{} <> Nil{}))), shapes())), M.clash(h))
+                                    case Con{b, s}:
+                                      Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Mover{} <> (Idle{} <> (b <> s)))), shapes())), M.clash(h))
+                        case Oven{}:
+                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Oven{} <> r2)), shapes())), M.clash(h))
+                        case Far{}:
+                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Far{} <> r2)), shapes())), M.clash(h))
+                        case Idle{}:
+                          Empty.absurd(M.Yes(one_of(Mover{} <> (Far{} <> (Idle{} <> r2)), shapes())), M.clash(h))
+                case Idle{}:
+                  match r1:
+                    case Nil{}:
+                      Empty.absurd(M.Yes(one_of(Mover{} <> (Idle{} <> Nil{}), shapes())), M.clash(h))
+                    case Con{b, s}:
+                      Empty.absurd(M.Yes(one_of(Mover{} <> (Idle{} <> (b <> s)), shapes())), M.clash(h))
+        case Oven{}:
+          Empty.absurd(M.Yes(one_of(Oven{} <> r0, shapes())), M.clash(h))
+        case Far{}:
+          Empty.absurd(M.Yes(one_of(Far{} <> r0, shapes())), M.clash(h))
+        case Idle{}:
+          Empty.absurd(M.Yes(one_of(Idle{} <> r0, shapes())), M.clash(h))
+
+def suits_mover(a: Letter, b: Letter, +h: M.Yes(suits(a, b)), +l: M.Yes(alive(b))) -> M.Yes(is_mover(a) || is_mover(b)):
+  match a b:
+    case Mover{} Mover{}:
+      {==}
+    case Mover{} Oven{}:
+      {==}
+    case Mover{} Far{}:
+      {==}
+    case Mover{} Idle{}:
+      {==}
+    case Oven{} Mover{}:
+      {==}
+    case Oven{} Oven{}:
+      h
+    case Oven{} Far{}:
+      h
+    case Oven{} Idle{}:
+      l
+    case Far{} Mover{}:
+      {==}
+    case Far{} Oven{}:
+      h
+    case Far{} Far{}:
+      h
+    case Far{} Idle{}:
+      l
+    case Idle{} Mover{}:
+      {==}
+    case Idle{} Oven{}:
+      h
+    case Idle{} Far{}:
+      h
+    case Idle{} Idle{}:
+      l
+
+def swap_or(a: Bool, b: Bool, +h: M.Yes(a || b)) -> M.Yes(b || a):
+  match a b:
+    case True{} True{}:
+      {==}
+    case True{} False{}:
+      {==}
+    case False{} True{}:
+      {==}
+    case False{} False{}:
+      h
+
+def mover_alive(a: Letter, +h: M.Yes(is_mover(a))) -> M.Yes(alive(a)):
+  match a:
+    case Mover{}:
+      {==}
+    case Oven{}:
+      {==}
+    case Far{}:
+      {==}
+    case Idle{}:
+      h
+
+def on_mover(on: Bool, +ts: +List<B.Tile>, +n: Nat, +item: M.Item, +a: Nat, +b: Nat, +h: M.Yes(hands_on(on, ts, n, item, a, b)), +la: M.Yes(alive(letter(a, n, ts))), +lb: M.Yes(alive(letter(b, n, ts)))) -> M.Yes(is_mover(letter(a, n, ts)) || is_mover(letter(b, n, ts))):
+  match on:
+    case True{}:
+      suits_mover(letter(a, n, ts), letter(b, n, ts), M.right(joined_at(List.get(&2, B.Tile, ts, a), List.get(&2, B.Tile, ts, b), ts, item, a, b), suits(letter(a, n, ts), letter(b, n, ts)), h), lb)
+    case False{}:
+      swap_or(is_mover(letter(b, n, ts)), is_mover(letter(a, n, ts)), suits_mover(letter(b, n, ts), letter(a, n, ts), M.right(joined_at(List.get(&2, B.Tile, ts, b), List.get(&2, B.Tile, ts, a), ts, item, b, a), suits(letter(b, n, ts), letter(a, n, ts)), h), la))
+
+def good_head(+b: Nat, s: +List<Nat>, +on: Bool, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +ts: +List<B.Tile>, +n: Nat, +item: M.Item, +h: M.Yes(good(b <> s, on, ins, outs, ts, n, item))) -> M.Yes(alive(letter(b, n, ts))):
+  match s:
+    case Nil{}:
+      mover_alive(letter(b, n, ts), M.right(port_here(on, ins, outs, ts, item, b), is_mover(letter(b, n, ts)), h))
+    case Con{+c, +r}:
+      M.right(hands_on(on, ts, n, item, b, c), alive(letter(b, n, ts)), M.left(hands_on(on, ts, n, item, b, c) && alive(letter(b, n, ts)), Bool.not(among(c <> r, b)) && good(c <> r, on, ins, outs, ts, n, item), h))
+
+def good_wordy(ks: +List<Nat>, +on: Bool, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +ts: +List<B.Tile>, +n: Nat, +item: M.Item, +h: M.Yes(good(ks, on, ins, outs, ts, n, item))) -> M.Yes(wordy(word(ks, n, ts))):
+  match ks:
+    case Nil{}:
+      h
+    case Con{+a, r}:
+      match r:
+        case Nil{}:
+          M.right(port_here(on, ins, outs, ts, item, a), is_mover(letter(a, n, ts)), h)
+        case Con{+b, +s}:
+          +g = good(b <> s, on, ins, outs, ts, n, item)
+          +x = hands_on(on, ts, n, item, a, b) && alive(letter(a, n, ts))
+          +hx = {M.left(x, Bool.not(among(b <> s, a)) && g, h) : M.Yes(x)}
+          +hg = {M.right(Bool.not(among(b <> s, a)), g, M.right(x, Bool.not(among(b <> s, a)) && g, h)) : M.Yes(g)}
+          +la = {M.right(hands_on(on, ts, n, item, a, b), alive(letter(a, n, ts)), hx) : M.Yes(alive(letter(a, n, ts)))}
+          M.joined(alive(letter(a, n, ts)) && (is_mover(letter(a, n, ts)) || is_mover(letter(b, n, ts))), wordy(word(b <> s, n, ts)), M.joined(alive(letter(a, n, ts)), is_mover(letter(a, n, ts)) || is_mover(letter(b, n, ts)), la,
+            on_mover(on, ts, n, item, a, b, M.left(hands_on(on, ts, n, item, a, b), alive(letter(a, n, ts)), hx), la, good_head(b, s, on, ins, outs, ts, n, item, hg))), good_wordy(b <> s, on, ins, outs, ts, n, item, hg))
+
+def moving_word(ks: +List<Nat>, +n: Nat, +ts: +List<B.Tile>) -> {moving(word(ks, n, ts)) == tally(ks, n, ts) : Nat}:
+  match ks:
+    case Nil{}:
+      {==}
+    case Con{+k, +r}:
+      Equal.cong(Nat, Nat, z => Nat.add(M.ones(is_mover(letter(k, n, ts))), z), moving(word(r, n, ts)), tally(r, n, ts), moving_word(r, n, ts))
+
+def tail(ks: +List<Nat>) -> +List<Nat>:
+  match ks:
+    case Nil{}:
+      Nil{}
+    case Con{k, r}:
+      r
+
+# A list of a print with at most three movers has one of the thirteen shapes.
+def good_shaped(+i: Nat, +ks: +List<Nat>, +on: Bool, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +ts: +List<B.Tile>, +n: Nat, +item: M.Item, +h: M.Yes(good(i <> ks, on, ins, outs, ts, n, item)), +ov: {letter(i, n, ts) == Oven{} : Letter}, +few: M.Yes(Nat.is_le(movers_to(n, n, ts), 3n))) -> M.Yes(one_of(word(ks, n, ts), shapes())):
+  shaped(word(ks, n, ts), (%ov : M.Yes(wordy(_ <> word(ks, n, ts)))
+    good_wordy(i <> ks, on, ins, outs, ts, n, item, h)), (%Equal.sym(Nat, moving(word(ks, n, ts)), tally(ks, n, ts), moving_word(ks, n, ts)) : M.Yes(Nat.is_le(_, 3n))
+      (%ov : M.Yes(Nat.is_le(Nat.add(M.ones(is_mover(_)), tally(ks, n, ts)), 3n))
+        A.le_trans(tally(i <> ks, n, ts), movers_to(n, n, ts), 3n, good_tally(i <> ks, on, ins, outs, ts, n, item, h), few))))
+
+# ---- For designs ----
+
+def Few(+d: B.Design, +on: Bool, +item: M.Item, +i: Nat) -> Type:
+  &ks:+List<Nat> -> M.Both(M.Yes(short(d, on, item, i, ks)), M.Yes(one_of(word(tail(ks), own(d), places(d)), shapes())))
+
+def as_short(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +on: Bool, +item: M.Item, +i: Nat, g: Good(tiles, ins, outs, on, item, i)) -> (&ks:+List<Nat> -> M.Yes(short(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, on, item, i, ks))):
+  (+ks, x) = g
+  (i <> ks, M.joined(heads(i <> ks, i), good(i <> ks, on, ins, outs, ground(tiles, ins, outs), own(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), item), nat_same(i), (%shift_len(tiles) : M.Yes(good(i <> ks, on, ins, outs, ground(tiles, ins, outs), _, item))
+    x)))
+
+def as_shorts(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +i: Nat, g: Goods(tiles, ins, outs, i)) -> Shorts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i):
+  (a, r) = g
+  (b, c) = r
+  (as_short(w, h, tiles, ins, outs, grid, False{}, M.Coal{}, i, a), (as_short(w, h, tiles, ins, outs, grid, False{}, M.Sand{}, i, b), as_short(w, h, tiles, ins, outs, grid, True{}, M.Silicon{}, i, c)))
+
+def maker_oven(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +i: Nat, +t: B.Tile, +e: At(ground(tiles, ins, outs), i, t), +lt: M.Yes(lit(List.get(&2, B.Part, parts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), i)))) -> M.Yes(is_oven_block(B.block_of(t))):
+  +on = B.power(ground(tiles, ins, outs), B.grid_nodes(grid, B.shift(tiles)), B.grid_of(B.leads(ins, B.shift(tiles), B.tlen(B.shift(tiles)))))
+  lit_smelter(t, ground(tiles, ins, outs), on, i, (%part_here(ground(tiles, ins, outs), on, i, t, e) : M.Yes(lit(_))
+    lt))
+
+def goods_at(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +al: All(tiles, ins, outs), +i: Nat, +lt: M.Yes(lit(List.get(&2, B.Part, parts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), i))), +cs: +List<Stop>, +lc: Lives(False{}, feeds_here(tiles, ins, outs), ground(tiles, ins, outs), M.Coal{}, body(i), cs), f: Founds(tiles, ins, outs, i)) -> Goods(tiles, ins, outs, i):
+  stands(cs, tiles, ins, outs, M.Coal{}, body(i), lc, Goods(tiles, ins, outs, i), +t => +e => goods_of(tiles, ins, outs, al, i, t, own_tile(w, h, tiles, ins, outs, grid, al, i, t, e, lt), maker_oven(w, h, tiles, ins, outs, grid, i, t, e, lt), f))
+
+def goods_go(+w: Nat, +h: Nat, +tiles: +List<B.Tile>, +ins: +List<P.Inlet>, +outs: +List<P.Outlet>, +grid: +List<Game.Link>, +al: All(tiles, ins, outs), +i: Nat, +lt: M.Yes(lit(List.get(&2, B.Part, parts(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}), i))), x: Trailed(B.Design{B.Layout{w, h, tiles}, ins, outs, grid}, i), f: Founds(tiles, ins, outs, i)) -> Goods(tiles, ins, outs, i):
+  (a, r) = x
+  (+cs, lc) = a
+  goods_at(w, h, tiles, ins, outs, grid, al, i, lt, cs, lc, f)
+
+# Every maker of a legal, tidy design has its three lists of distinct blocks.
+def shorts(d: B.Design, +q: Rate.Request, +i: Nat, +lg: M.Yes(B.legal(d, q)), +td: M.Yes(tidy(d)), +m: M.Yes(maker(d, i))) -> Shorts(d, i):
+  match d:
+    case B.Design{B.Layout{+w, +h, +tiles}, +ins, +outs, +grid}:
+      +d0 = {B.Design{B.Layout{w, h, tiles}, ins, outs, grid} : B.Design}
+      +al = {all_of(w, h, tiles, ins, outs, grid, q, lg, td) : All(tiles, ins, outs)}
+      as_shorts(w, h, tiles, ins, outs, grid, i, goods_go(w, h, tiles, ins, outs, grid, al, i, maker_lit(d0, i, m), trailed(d0, i, m), lists_go(w, h, tiles, ins, outs, grid, al, i, maker_lit(d0, i, m), trailed(d0, i, m))))
