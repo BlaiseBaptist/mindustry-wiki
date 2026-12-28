@@ -13,17 +13,33 @@ say `untested`. Nothing here is proved in Bend.
 
 ## The three facts that matter most
 
-1. **An edge machine is a port.** P9 lets an outside belt push into "any edge
-   block that accepts it", and a smelter accepts coal and sand. So a belt outside
-   can feed a smelter directly, and an outside belt pointing away takes its
-   silicon. No inlet or outlet tile is needed inside the print.
+Ports follow the corrected P9: every inlet and outlet is a distribution block of
+the print, on its edge. (An earlier version of this file fed smelters directly
+from outside. That is not allowed.) So a print needs 4k tiles of smelters, a coal
+inlet, a sand inlet, an outlet and a node: **at least 4k + 4 tiles**.
+
+1. **Sorters and gates are pipes for several items at once.** They hold nothing,
+   so coal, sand and silicon can all cross the same tile and never block each
+   other. Choose each sorter's item so that every item turns or goes straight as
+   needed. They can be the inlet and outlet blocks too.
 2. **A smelter is the best junction box.** It keeps coal and sand in separate
    buffers of 10, so a rich supply of one can't block the other. An unloader
    passes both on to the next smelter.
 3. **An unloader with no item set (a "nulloader") moves coal and sand with one
    tile**, about 11 items/s in all, between every smelter it touches (up to 4).
 
-Together: k = 1 in 3x2, k = 2 in 5x2, k = 3 in 8x2 (all *ran*).
+Fact 1 alone gives k = 2 in 6x2, which is the floor of 12 tiles, cost 127 (*ran*):
+
+```
+A A ^ N B B      2 = sorter set to sand (sand straight on, coal and silicon turn)
+A A 2 5 B B      5 = inverted sorter set to sand (sand turns, the rest straight on)
+    c s          coal comes in from below at 2, sand from below at 5
+```
+
+- Coal enters 2, isn't sand, so it turns: left into A, or right through 5 into B.
+- Sand enters 5 and turns: right into B, or left, straight through 2, into A.
+- B's silicon enters 5, goes straight to 2, turns up into the belt. It can't
+  go down, because the coal belt outside faces it. A's goes straight to the belt.
 
 ## 1. The blocks
 

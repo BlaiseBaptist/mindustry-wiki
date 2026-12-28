@@ -1,0 +1,129 @@
+{
+ "name": "k2 6x2 sorters",
+ "status": "untested",
+ "print": {
+  "x": 9,
+  "y": 9,
+  "width": 6,
+  "height": 2,
+  "area": 12,
+  "cost": 129,
+  "drawing": [
+   "AA^NBB",
+   "AA25BB"
+  ],
+  "ports": [
+   {
+    "item": "coal",
+    "x": 11,
+    "y": 9,
+    "from": "south",
+    "rate": 3
+   },
+   {
+    "item": "sand",
+    "x": 12,
+    "y": 9,
+    "from": "south",
+    "rate": 6
+   }
+  ]
+ },
+ "tiles": [
+  {
+   "block": "silicon-smelter",
+   "x": 9,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "sorter",
+   "x": 11,
+   "y": 9,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "inverted-sorter",
+   "x": 12,
+   "y": 9,
+   "rot": 0,
+   "item": "sand"
+  },
+  {
+   "block": "silicon-smelter",
+   "x": 13,
+   "y": 9,
+   "rot": 0
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 11,
+   "y": 10,
+   "rot": 1
+  },
+  {
+   "block": "power-node",
+   "x": 12,
+   "y": 10,
+   "rot": 0,
+   "links": [
+    [
+     9,
+     9
+    ]
+   ]
+  },
+  {
+   "block": "conveyor",
+   "x": 11,
+   "y": 8,
+   "rot": 1,
+   "outside": true
+  },
+  {
+   "block": "titanium-conveyor",
+   "x": 12,
+   "y": 8,
+   "rot": 1,
+   "outside": true
+  },
+  {
+   "block": "conveyor",
+   "x": 11,
+   "y": 11,
+   "rot": 1,
+   "outside": true
+  }
+ ],
+ "inlets": [
+  {
+   "item": "coal",
+   "x": 11,
+   "y": 8,
+   "from": "south",
+   "rate": 3
+  },
+  {
+   "item": "sand",
+   "x": 12,
+   "y": 8,
+   "from": "south",
+   "rate": 6
+  }
+ ],
+ "outlets": [
+  {
+   "x": 11,
+   "y": 11,
+   "side": "north"
+  }
+ ],
+ "nodes": [
+  [
+   12,
+   10
+  ]
+ ],
+ "want": 3
+}
