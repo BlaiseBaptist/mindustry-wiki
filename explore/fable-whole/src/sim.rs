@@ -394,11 +394,14 @@ pub fn judge(l: &Layout, limit: u64) -> Result<Option<Verdict>, Reject> {
 /// its smelter uses, so the feed belts fill and stay full; otherwise the exact nominal rates.
 /// Runs until the whole state repeats (Brent) and then requires every smelter to craft at full
 /// Float speed over one period: 69905 crafts every 2796201 ticks. None: no repeat within `limit`.
-pub fn judge_float(l: &Layout, rich: bool, limit: u64) -> Result<Option<Verdict>, Reject> {
+pub fn judge_float(l: &Layout, rich: bool, limit: u64) -> Result<Option<Verdict>, Reject> { judge_float_x(l, if rich { (5, 4) } else { (1, 1) }, limit) }
+
+/// As judge_float, with every inlet offered `mult` times what its smelter uses.
+pub fn judge_float_x(l: &Layout, mult: (u32, u32), limit: u64) -> Result<Option<Verdict>, Reject> {
     let mut l2 = l.clone();
     for i in l2.inlets.iter_mut() { i.num = 0; i.den = 1; }
     let (mut m, order) = compile_ports(&l2, Timing::Float)?;
-    if rich { for f in m.feeds.iter_mut() { f.num *= 5; f.den *= 4; } }
+    for f in m.feeds.iter_mut() { f.num *= mult.0 as u64; f.den *= mult.1 as u64; }
     let mut st = m.start(order);
     let (mut power, mut lam) = (1u64, 0u64);
     let mut saved = st.clone();
@@ -418,4 +421,17 @@ pub fn judge_float(l: &Layout, rich: bool, limit: u64) -> Result<Option<Verdict>
     let k = l.smelters() as u64;
     let full = !st.fault && (silicon as u128) * 2796201 == (k as u128) * 69905 * (lam as u128);
     Ok(Some(Verdict { smelters: k as usize, start: t - lam, period: lam, silicon, coal, sand, fault: st.fault, full }))
+}
+
+/// Float timing from an empty start with every inlet offered `mult` times its smelter's use:
+/// silicon delivered during the last `window` of `ticks` ticks, and whether anything faulted.
+pub fn probe_float(l: &Layout, mult: (u32, u32), ticks: u64, window: u64) -> Result<(u64, bool), Reject> {
+    let mut l2 = l.clone();
+    for i in l2.inlets.iter_mut() { i.num = 0; i.den = 1; }
+    let (mut m, order) = compile_ports(&l2, Timing::Float)?;
+    for f in m.feeds.iter_mut() { f.num *= mult.0 as u64; f.den *= mult.1 as u64; }
+    let mut st = m.start(order);
+    let mut sold = 0u64;
+    for t in 0..ticks { let r = m.tick(&mut st); if t >= ticks - window { sold += r.silicon as u64; } }
+    Ok((sold, st.fault))
 }

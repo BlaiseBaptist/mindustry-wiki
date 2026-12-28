@@ -1,0 +1,45 @@
+== k=4 9x3
+ a   caa   
+ v^ss<v>ss 
+ ssSsNssSs 
+ Ss<^>Ssv^ 
+   cac   c 
+PROBE PASSES k=4 9x3 area 27 types 0 order 0 supply x6: checking for ever ...
+  Verdict { smelters: 4, start: 33554431, period: 27962010, silicon: 2796200, coal: 2796200, sand: 5592400, fault: false, full: true }
+SIDE-BELT PRINT RUNS FOR EVER k=4 9x3 area 27 supply x6
+== k=5 11x3
+EXHAUSTED k=5 11x3: 0 static candidates (0 unwirable), 0 variants, 0 passed the short probe, none runs for ever
+== k=5 17x2
+EXHAUSTED k=5 17x2: 0 static candidates (0 unwirable), 0 variants, 0 passed the short probe, none runs for ever
+== k=5 7x5
+arsslsslc
+ lSsNSsla
+ ssssrrr 
+ SsSsssla
+ uuuuSslc
+ caac    
+PROBE PASSES k=5 7x5 area 35 types 1 order 0 supply x6: checking for ever ...
+  Verdict { smelters: 5, start: 33554431, period: 27962010, silicon: 3495250, coal: 3495250, sand: 6990500, fault: false, full: true }
+SIDE-BELT PRINT RUNS FOR EVER k=5 7x5 area 35 supply x6
+== k=6 13x3
+EXHAUSTED k=6 13x3: 0 static candidates (0 unwirable), 0 variants, 0 passed the short probe, none runs for ever
+== k=6 20x2
+EXHAUSTED k=6 20x2: 0 static candidates (0 unwirable), 0 variants, 0 passed the short probe, none runs for ever
+== k=6 10x4
+EXHAUSTED k=6 10x4: 0 static candidates (0 unwirable), 0 variants, 0 passed the short probe, none runs for ever
+== k=6 8x5
+EXHAUSTED k=6 8x5: 0 static candidates (0 unwirable), 0 variants, 0 passed the short probe, none runs for ever
+== k=7 23x2
+EXHAUSTED k=7 23x2: 0 static candidates (0 unwirable), 0 variants, 0 passed the short probe, none runs for ever
+== k=8 26x2
+EXHAUSTED k=8 26x2: 0 static candidates (0 unwirable), 0 variants, 0 passed the short probe, none runs for ever
+== k=8 13x4
+EXHAUSTED k=8 13x4: 0 static candidates (0 unwirable), 0 variants, 0 passed the short probe, none runs for ever
+== k=8 27x2
+EXHAUSTED k=8 27x2: 4 static candidates (4 unwirable), 0 variants, 0 passed the short probe, none runs for ever
+== k=8 18x3
+EXHAUSTED k=8 18x3: 4 static candidates (4 unwirable), 0 variants, 0 passed the short probe, none runs for ever
+== k=8 9x6
+EXHAUSTED k=8 9x6: 0 static candidates (0 unwirable), 0 variants, 0 passed the short probe, none runs for ever
+== k=8 11x5
+EXHAUSTED k=8 11x5: 0 static candidates (0 unwirable), 0 variants, 0 passed the short probe, none runs for ever

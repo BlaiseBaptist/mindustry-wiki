@@ -1,0 +1,48 @@
+tile smelter 1 0 0
+tile smelter 9 0 0
+tile smelter 3 1 0
+tile smelter 5 1 0
+tile smelter 7 1 0
+tile smelter 1 2 0
+tile smelter 9 2 0
+tile conveyor 0 0 0
+tile titanium 3 0 3
+tile conveyor 4 0 1
+tile conveyor 5 0 1
+tile conveyor 7 0 1
+tile titanium 8 0 3
+tile conveyor 11 0 2
+tile conveyor 0 1 0
+tile conveyor 11 1 2
+tile conveyor 0 2 0
+tile conveyor 11 2 2
+tile conveyor 0 3 0
+tile titanium 3 3 1
+tile conveyor 4 3 3
+tile titanium 5 3 1
+tile conveyor 6 3 3
+tile conveyor 7 3 3
+tile titanium 8 3 1
+tile conveyor 11 3 2
+tile node 6 0 0
+inlet 7 sand 2 0 1
+inlet 9 coal 3 0 1
+inlet 10 sand 3 0 1
+inlet 11 coal 3 0 1
+inlet 13 coal 0 0 1
+inlet 14 coal 2 0 1
+inlet 15 sand 0 0 1
+inlet 16 sand 2 0 1
+inlet 17 sand 0 0 1
+inlet 18 coal 2 0 1
+inlet 20 sand 1 0 1
+inlet 22 coal 1 0 1
+inlet 23 sand 1 0 1
+inlet 25 coal 0 0 1
+link 26 0
+link 26 6
+link 26 5
+link 26 4
+link 26 2
+link 26 1
+grid 26

@@ -1,0 +1,25 @@
+OK   prints/pure/k1-4x2.txt: 4x2 k=1 area 8 cost 68 wired true nominal true float repeats from 16777215 every 13981005 silicon 349525 full true
+OK   prints/pure/k10-10x7.txt: 10x7 k=10 area 70 cost 602 wired true nominal true float repeats from 33554431 every 27962010 silicon 6990500 full true
+OK   prints/pure/k10-35x2.txt: 35x2 k=10 area 70 cost 625 wired true nominal true float repeats from 33554431 every 27962010 silicon 6990500 full true
+OK   prints/pure/k11-39x2.txt: 39x2 k=11 area 78 cost 693 wired true nominal true float repeats from 33554431 every 27962010 silicon 7689550 full true
+OK   prints/pure/k12-12x7.txt: 12x7 k=12 area 84 cost 730 wired true nominal true float repeats from 33554431 every 27962010 silicon 8388600 full true
+OK   prints/pure/k12-42x2.txt: 42x2 k=12 area 84 cost 750 wired true nominal true float repeats from 33554431 every 27962010 silicon 8388600 full true
+OK   prints/pure/k2-7x2.txt: 7x2 k=2 area 14 cost 125 wired true nominal true float repeats from 16777215 every 13981005 silicon 699050 full true
+OK   prints/pure/k3-11x2.txt: 11x2 k=3 area 22 cost 193 wired true nominal true float repeats from 33554431 every 27962010 silicon 2097150 full true
+OK   prints/pure/k4-14x2.txt: 14x2 k=4 area 28 cost 250 wired true nominal true float repeats from 33554431 every 27962010 silicon 2796200 full true
+OK   prints/pure/k4-7x4.txt: 7x4 k=4 area 28 cost 245 wired true nominal true float repeats from 33554431 every 27962010 silicon 2796200 full true
+OK   prints/pure/k5-18x2.txt: 18x2 k=5 area 36 cost 310 wired true nominal true float repeats from 33554431 every 27962010 silicon 3495250 full true
+OK   prints/pure/k5-6x6.txt: 6x6 k=5 area 36 cost 308 wired true nominal true float repeats from 33554431 every 27962010 silicon 3495250 full true
+OK   prints/pure/k5-9x4.txt: 9x4 k=5 area 36 cost 313 wired true nominal true float repeats from 33554431 every 27962010 silicon 3495250 full true
+OK   prints/pure/k6-21x2.txt: 21x2 k=6 area 42 cost 375 wired true nominal true float repeats from 33554431 every 27962010 silicon 4194300 full true
+OK   prints/pure/k6-7x6.txt: 7x6 k=6 area 42 cost 370 wired true nominal true float repeats from 33554431 every 27962010 silicon 4194300 full true
+OK   prints/pure/k7-12x4.txt: 12x4 k=7 area 48 cost 422 wired true nominal true float repeats from 33554431 every 27962010 silicon 4893350 full true
+OK   prints/pure/k8-14x4.txt: 14x4 k=8 area 56 cost 482 wired true nominal true float repeats from 33554431 every 27962010 silicon 5592400 full true
+OK   prints/pure/k8-28x2.txt: 28x2 k=8 area 56 cost 500 wired true nominal true float repeats from 33554431 every 27962010 silicon 5592400 full true
+OK   prints/pure/k8-8x7.txt: 8x7 k=8 area 56 cost 490 wired true nominal true float repeats from 33554431 every 27962010 silicon 5592400 full true
+FAIL prints/pure/k9-16x4.txt: 16x4 k=9 area 64 cost 551 wired true nominal true float no repeat
+OK   prints/pure/k9-32x2.txt: 32x2 k=9 area 64 cost 568 wired true nominal true float repeats from 33554431 every 27962010 silicon 6291450 full true
+
+real	9m15.641s
+user	18m57.056s
+sys	0m0.028s

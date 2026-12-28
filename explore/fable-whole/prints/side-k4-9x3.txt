@@ -1,0 +1,26 @@
+tile smelter 0 0 0
+tile smelter 5 0 0
+tile smelter 2 1 0
+tile smelter 7 1 0
+tile conveyor 2 0 2
+tile conveyor 3 0 1
+tile conveyor 4 0 0
+tile conveyor 7 0 3
+tile conveyor 8 0 1
+tile conveyor 0 2 3
+tile conveyor 1 2 1
+tile conveyor 4 2 2
+tile conveyor 5 2 3
+tile conveyor 6 2 0
+tile node 4 1 0
+inlet 4 coal 3 0 1
+inlet 5 sand 3 0 1
+inlet 6 coal 3 0 1
+inlet 8 coal 3 0 1
+inlet 9 sand 1 0 1
+inlet 11 coal 1 0 1
+inlet 12 sand 1 0 1
+inlet 13 sand 1 0 1
+link 14 0
+link 14 3
+grid 14

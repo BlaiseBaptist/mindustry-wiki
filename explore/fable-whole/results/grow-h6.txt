@@ -1,0 +1,86 @@
+period 12x6 with 10 smelters:
+     ac caacca ac 
+     vvuvvvvvvuvv 
+     ssussssssuss 
+     SsuSsSsSsuSs 
+     sssssDssssNs 
+     sSsSsDSsSsDS 
+     ^^^^^D^^^^D^ 
+     aacac acac c 
+  w=30 k=24: candidates failed
+  w=30 k=23: candidates failed
+  w=30 k=22: candidates failed
+  w=30 k=21: candidates failed
+  w=30 k=20: candidates failed
+  w=30 k=19: candidates failed
+  w=30 k=18: candidates failed
+  w=30 k=17: candidates failed
+  w=30 k=16: candidates failed
+  w=30 k=15: candidates failed
+  w=30 k=14: candidates failed
+  w=30 k=13: candidates failed
+  w=30 k=12: candidates failed
+  w=30 k=11: candidates failed
+  w=30 k=10: candidates failed
+  w=30 k=9: candidates failed
+  w=30 k=8: candidates failed
+  w=30 k=7: candidates failed
+  w=30 k=6: candidates failed
+  w=30 k=5: candidates failed
+  w=30 k=4: candidates failed
+  w=30 k=3: candidates failed
+  w=30 k=2: candidates failed
+  w=30 k=1: candidates failed
+base w=30: nothing
+  w=31 k=25: candidates failed
+  w=31 k=24: candidates failed
+  w=31 k=23: candidates failed
+  w=31 k=22: candidates failed
+  w=31 k=21: candidates failed
+  w=31 k=20: candidates failed
+  w=31 k=19: candidates failed
+  w=31 k=18: candidates failed
+  w=31 k=17: candidates failed
+  w=31 k=16: candidates failed
+  w=31 k=15: candidates failed
+  w=31 k=14: candidates failed
+  w=31 k=13: candidates failed
+  w=31 k=12: candidates failed
+  w=31 k=11: candidates failed
+  w=31 k=10: candidates failed
+  w=31 k=9: candidates failed
+  w=31 k=8: candidates failed
+  w=31 k=7: candidates failed
+  w=31 k=6: candidates failed
+  w=31 k=5: candidates failed
+  w=31 k=4: candidates failed
+  w=31 k=3: candidates failed
+  w=31 k=2: candidates failed
+  w=31 k=1: candidates failed
+base w=31: nothing
+  w=32 k=25: candidates failed
+  w=32 k=24: candidates failed
+  w=32 k=23: candidates failed
+  w=32 k=22: candidates failed
+  w=32 k=21: candidates failed
+  w=32 k=20: candidates failed
+  w=32 k=19: candidates failed
+  w=32 k=18: candidates failed
+  w=32 k=17: candidates failed
+  w=32 k=16: candidates failed
+  w=32 k=15: candidates failed
+  w=32 k=14: candidates failed
+  w=32 k=13: candidates failed
+  w=32 k=12: candidates failed
+  w=32 k=11: candidates failed
+  w=32 k=10: candidates failed
+  w=32 k=9: candidates failed
+  w=32 k=8: candidates failed
+  w=32 k=7: candidates failed
+  w=32 k=6: candidates failed
+  w=32 k=5: candidates failed
+  w=32 k=4: candidates failed
+  w=32 k=3: candidates failed
+  w=32 k=2: candidates failed
+  w=32 k=1: candidates failed
+base w=32: nothing
