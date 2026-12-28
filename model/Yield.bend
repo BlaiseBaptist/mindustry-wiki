@@ -9,6 +9,7 @@ import ./Machine.bend as M
 import ./Ports.bend as P
 import ./Rate.bend as Rate
 import ./Service.bend as Service
+import ./Supply.bend as Supply
 import ./Timing.bend as T
 
 # How much silicon a print can hand out, for every block, timing and luck.
@@ -58,16 +59,20 @@ def rest_of(t: M.Timing) -> U32:
     case M.Nominal{}:
       0
 
-def climb(n: Nat, +g: U32, +p: U32) -> +List<U32>:
-  match n:
-    case 0n:
-      Nil{}
-    case 1n+k:
-      p <> climb(k, g, M.rounded((p + g : U32)))
-
-# The most progress a smelter can have 0, 1, .. 38 updates after a craft.
-def marks(+t: M.Timing) -> +List<U32>:
-  climb(39n, unit_of(t), rest_of(t))
+# The most progress a smelter can have 0, 1, .. 38 updates after a craft. Each
+# is the one before, an update later, rounded as the game's floats are; leaps
+# checks that they are at least that. Written out, because the kernel would
+# compute the nested roundings many times over.
+def marks(t: M.Timing) -> +List<U32>:
+  match t:
+    case M.Float{}:
+      [13421773, 26843546, 40265320, 53687092, 67108864, 80530640, 93952416, 107374192, 120795968, 134217744,
+        147639520, 161061296, 174483072, 187904848, 201326624, 214748400, 228170176, 241591952, 255013728, 268435488,
+        281857248, 295279008, 308700768, 322122528, 335544288, 348966048, 362387808, 375809568, 389231328, 402653088,
+        416074848, 429496608, 442918368, 456340128, 469761888, 483183648, 496605408, 510027168, 523448928]
+    case M.Nominal{}:
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
+        30, 31, 32, 33, 34, 35, 36, 37, 38]
 
 # How many marks p is past.
 def past(ms: +List<U32>, +p: U32) -> Nat:
@@ -3997,12 +4002,12 @@ def turns_done(+t: M.Timing, +k: Weight, +ps: +List<B.Part>, xs: +List<Nat>) -> 
         turns(done_w(Side{t, k}), ps, r), turns(todo_w(Side{t, k}), ps, r), done_le(t, k, oven_on(List.get(&2, B.Part, ps, x))), turns_done(t, k, ps, r))
 
 def close_ok(+t: M.Timing, +k: Weight, +ps: +List<B.Part>, +feeds: +List<B.Feed>, p: B.Pour, +clock: Nat, +fault: Bool, +x: Nat, +ok: PourOk(Side{t, k}, ps, p, x)) ->
-    AfterOk(Side{t, k}, ps, B.close(feeds, p, clock, fault), x):
+    AfterOk(Side{t, k}, ps, B.close(p, clock, fault), x):
   match p:
     case B.Pour{levels, +coal, +sand, w}:
       match w:
         case B.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
-          +f = {fault || (lost || (wrong || Bool.not(B.pure_all(feeds, cells)))) : Bool}
+          +f = {fault || (lost || wrong) : Bool}
           T.lin(T.Claim{T.Plus{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}}, T.Plus{T.V{3n}, T.V{4n}}},
     [T.Claim{T.V{0n}, T.V{5n}},
      T.Claim{T.V{2n}, T.Plus{T.V{6n}, T.V{7n}}},
@@ -4240,9 +4245,59 @@ def feeds_in(m: B.Plant) -> +List<B.Feed>:
     case B.Plant{ps, feeds}:
       feeds
 
-# The smelters of d that the model gives power, the only ones that can craft.
-def powered(+d: B.Design) -> Nat:
+def ovens_of(+d: B.Design) -> Nat:
   ovens(parts_in(B.compile(B.job(d))))
+
+# Smelters of a design that have power: the only ones that can craft.
+def lit_ovens(ps: +List<B.Part>) -> Nat:
+  match ps:
+    case Nil{}:
+      0n
+    case Con{B.Oven{True{}, gain, full, near}, r}:
+      1n+lit_ovens(r)
+    case Con{p, r}:
+      lit_ovens(r)
+
+def lit_plant(p: B.Plant) -> Nat:
+  match p:
+    case B.Plant{parts, feeds}:
+      lit_ovens(parts)
+
+def powered(d: B.Design) -> Nat:
+  +e = d
+  lit_plant(B.compile(B.job(e)))
+
+def lit_same(ps: +List<B.Part>) -> {ovens(ps) == lit_ovens(ps) : Nat}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{B.Track{speed, armored, rot, front, aligned}, r}:
+      lit_same(r)
+    case Con{B.Oven{True{}, gain, full, near}, r}:
+      Equal.cong(Nat, Nat, x => 1n+x, ovens(r), lit_ovens(r), lit_same(r))
+    case Con{B.Oven{False{}, gain, full, near}, r}:
+      lit_same(r)
+    case Con{B.Hub{near}, r}:
+      lit_same(r)
+    case Con{B.Cross{near}, r}:
+      lit_same(r)
+    case Con{B.Span{phase, powered, to, open, ways}, r}:
+      lit_same(r)
+    case Con{B.Gate{kind, set, near}, r}:
+      lit_same(r)
+    case Con{B.Lifter{set, unit, full}, r}:
+      lit_same(r)
+    case Con{B.Stack{dock, front, near}, r}:
+      lit_same(r)
+    case Con{B.Sink{}, r}:
+      lit_same(r)
+    case Con{B.Fixed{}, r}:
+      lit_same(r)
+
+def plant_same(m: B.Plant) -> {ovens(parts_in(m)) == lit_plant(m) : Nat}:
+  match m:
+    case B.Plant{ps, feeds}:
+      lit_same(ps)
 
 def is_smelter(b: B.Block) -> Bool:
   match b:
@@ -4428,9 +4483,11 @@ law powered_always:
   {ovens(parts_in(B.compile(B.Job{d, t, l}))) == powered(d) : Nat}
 
 def powered_always(d, t, l):
-  Equal.trans(Nat, ovens(parts_in(B.plant_of(B.site(d), t, l))), lit_site(B.site(d)), ovens(parts_in(B.plant_of(B.site(d), M.Nominal{}, B.no_luck()))),
-    plant_lit(B.site(d), t, l),
-    Equal.sym(Nat, ovens(parts_in(B.plant_of(B.site(d), M.Nominal{}, B.no_luck()))), lit_site(B.site(d)), plant_lit(B.site(d), M.Nominal{}, B.no_luck())))
+  Equal.trans(Nat, ovens(parts_in(B.plant_of(B.site(d), t, l))), ovens_of(d), powered(d),
+    Equal.trans(Nat, ovens(parts_in(B.plant_of(B.site(d), t, l))), lit_site(B.site(d)), ovens(parts_in(B.plant_of(B.site(d), M.Nominal{}, B.no_luck()))),
+      plant_lit(B.site(d), t, l),
+      Equal.sym(Nat, ovens(parts_in(B.plant_of(B.site(d), M.Nominal{}, B.no_luck()))), lit_site(B.site(d)), plant_lit(B.site(d), M.Nominal{}, B.no_luck()))),
+    plant_same(B.compile(B.job(d))))
 
 # ---- The start ----
 
@@ -4698,7 +4755,7 @@ def led_item(e: B.Entry, -s: Maybe<&2, B.Spot>, -k: Nat, -x: Nat, -y: Nat, -from
       {==}
     case B.Pushed{b}:
       {==}
-    case B.Beamed{}:
+    case B.Beamed{b}:
       {==}
 
 def join_clean(l: B.Led, -k: Nat, rest: B.Leads, a: M.Yes(B.is_input(B.lead_item(lead_in(l)))), b: CleanLeads(B.leads_of(rest))) ->
@@ -4816,3 +4873,326 @@ def start_none(s: B.Site, +t: M.Timing, +k: Weight, l: B.Luck, -fault: Bool, ok:
           +os = {B.order(places, 0n) : +List<Nat>}
           %Equal.sym(Nat, done_w(Side{t, k}), 0n, ok) : T.Le(Nat.add(tot(Side{t, k}, cs), turns(_, ps, os)), 0n)
           A.add_le_add(tot(Side{t, k}, cs), 0n, turns(0n, ps, os), 0n, cells_none(t, k, places, 0n, places, orders, used), turns_none(ps, os))
+
+# ---- What no design can do ----
+
+# What n ticks from the start deliver, take in and allow.
+def from_start_ok(+d: B.Design, +t: M.Timing, +l: B.Luck, +k: Weight, +n: Nat, clean: CleanInlets(inlets_in(d)), +ok: {done_w(Side{t, k}) == 0n : Nat}) ->
+    T.Le(Nat.mul(made_s(n, B.init(B.Job{d, t, l})), iw(Side{t, k}, M.Silicon{})),
+      Nat.add(inputs(Side{t, k}, made_c(n, B.init(B.Job{d, t, l})), made_a(n, B.init(B.Job{d, t, l}))), Nat.mul(n, Nat.mul(gain_w(Side{t, k}), powered(d))))):
+  +x = {B.init(B.Job{d, t, l}) : B.Live}
+  +f = {Bool.not(B.placed(d)) || B.dock_short(B.site(d), l) : Bool}
+  +good = {(%powered_always(d, t, l) : Good(t, _, x)
+    start_good(B.site(d), t, l, f, site_clean(d, clean))) : Good(t, powered(d), x)}
+  T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}},
+    [T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.Plus{T.V{2n}, T.V{3n}}}},
+     T.Claim{T.V{3n}, T.K{0n}}],
+    [Nat.mul(made_s(n, x), iw(Side{t, k}, M.Silicon{})),
+     inputs(Side{t, k}, made_c(n, x), made_a(n, x)),
+     Nat.mul(n, Nat.mul(gain_w(Side{t, k}), powered(d))),
+     held(Side{t, k}, x)],
+    (ledger(n, t, k, powered(d), x, good), (start_none(B.site(d), t, k, l, f, ok), Unit{})), {==})
+
+# Under either timing, with any luck: 40 ticks of a powered smelter for each
+# silicon handed out. Nothing is lost to a constant.
+law throughput:
+  for +d: B.Design
+  for +t: M.Timing
+  for +l: B.Luck
+  for +n: Nat
+  for clean: CleanInlets(inlets_in(d))
+  T.Le(Nat.mul(made_s(n, B.init(B.Job{d, t, l})), 40n), Nat.mul(n, powered(d)))
+
+def throughput(d, t, l, n, clean):
+  +x = {B.init(B.Job{d, t, l}) : B.Live}
+  T.lin(T.Claim{T.V{0n}, T.V{1n}},
+    [T.Claim{T.V{0n}, T.Plus{T.Plus{T.V{3n}, T.V{4n}}, T.V{2n}}},
+     T.Claim{T.V{3n}, T.K{0n}},
+     T.Claim{T.V{4n}, T.K{0n}},
+     T.Claim{T.V{2n}, T.V{1n}}],
+    [Nat.mul(made_s(n, x), 40n),
+     Nat.mul(n, powered(d)),
+     Nat.mul(n, Nat.mul(1n, powered(d))),
+     Nat.mul(made_c(n, x), 0n),
+     Nat.mul(made_a(n, x), 0n)],
+    (from_start_ok(d, t, l, OfSilicon{}, n, clean, {==}), (A.le_of_eq(Nat.mul(made_c(n, x), 0n), 0n, A.mul_zero(made_c(n, x))), (A.le_of_eq(Nat.mul(made_a(n, x), 0n), 0n, A.mul_zero(made_a(n, x))), (A.mul_le_mul_l(n, Nat.mul(1n, powered(d)), powered(d), A.le_of_eq(Nat.mul(1n, powered(d)), powered(d), A.one_mul(powered(d)))), Unit{})))), {==})
+
+# The same for a legal design.
+law throughput_legal:
+  for +d: B.Design
+  for +q: Rate.Request
+  for legal: M.Yes(B.legal(d, q))
+  for +t: M.Timing
+  for +l: B.Luck
+  for +n: Nat
+  T.Le(Nat.mul(made_s(n, B.init(B.Job{d, t, l})), 40n), Nat.mul(n, powered(d)))
+
+def throughput_legal(d, q, legal, t, l, n):
+  throughput(d, t, l, n, legal_clean(d, q, legal))
+
+# Each silicon handed out took a coal in.
+law coal_used:
+  for +d: B.Design
+  for +t: M.Timing
+  for +l: B.Luck
+  for +n: Nat
+  for clean: CleanInlets(inlets_in(d))
+  T.Le(made_s(n, B.init(B.Job{d, t, l})), made_c(n, B.init(B.Job{d, t, l})))
+
+def coal_used(d, t, l, n, clean):
+  +x = {B.init(B.Job{d, t, l}) : B.Live}
+  T.lin(T.Claim{T.V{0n}, T.V{1n}},
+    [T.Claim{T.V{2n}, T.Plus{T.Plus{T.V{3n}, T.V{4n}}, T.V{5n}}},
+     T.Claim{T.V{0n}, T.V{2n}},
+     T.Claim{T.V{3n}, T.V{1n}},
+     T.Claim{T.V{4n}, T.K{0n}},
+     T.Claim{T.V{5n}, T.K{0n}}],
+    [made_s(n, x),
+     made_c(n, x),
+     Nat.mul(made_s(n, x), 1n),
+     Nat.mul(made_c(n, x), 1n),
+     Nat.mul(made_a(n, x), 0n),
+     Nat.mul(n, 0n)],
+    (from_start_ok(d, t, l, OfCoal{}, n, clean, {==}), (A.le_of_eq(made_s(n, x), Nat.mul(made_s(n, x), 1n), Equal.sym(Nat, Nat.mul(made_s(n, x), 1n), made_s(n, x), A.mul_one(made_s(n, x)))), (A.le_of_eq(Nat.mul(made_c(n, x), 1n), made_c(n, x), A.mul_one(made_c(n, x))), (A.le_of_eq(Nat.mul(made_a(n, x), 0n), 0n, A.mul_zero(made_a(n, x))), (A.le_of_eq(Nat.mul(n, 0n), 0n, A.mul_zero(n)), Unit{}))))), {==})
+
+# And two sand.
+law sand_used:
+  for +d: B.Design
+  for +t: M.Timing
+  for +l: B.Luck
+  for +n: Nat
+  for clean: CleanInlets(inlets_in(d))
+  T.Le(Nat.mul(2n, made_s(n, B.init(B.Job{d, t, l}))), made_a(n, B.init(B.Job{d, t, l})))
+
+def sand_used(d, t, l, n, clean):
+  +x = {B.init(B.Job{d, t, l}) : B.Live}
+  T.lin(T.Claim{T.V{0n}, T.V{1n}},
+    [T.Claim{T.V{2n}, T.Plus{T.Plus{T.V{3n}, T.V{4n}}, T.V{5n}}},
+     T.Claim{T.V{0n}, T.V{2n}},
+     T.Claim{T.V{4n}, T.V{1n}},
+     T.Claim{T.V{3n}, T.K{0n}},
+     T.Claim{T.V{5n}, T.K{0n}}],
+    [Nat.mul(2n, made_s(n, x)),
+     made_a(n, x),
+     Nat.mul(made_s(n, x), 2n),
+     Nat.mul(made_c(n, x), 0n),
+     Nat.mul(made_a(n, x), 1n),
+     Nat.mul(n, 0n)],
+    (from_start_ok(d, t, l, OfSand{}, n, clean, {==}), (A.le_of_eq(Nat.mul(2n, made_s(n, x)), Nat.mul(made_s(n, x), 2n), A.mul_comm(2n, made_s(n, x))), (A.le_of_eq(Nat.mul(made_a(n, x), 1n), made_a(n, x), A.mul_one(made_a(n, x))), (A.le_of_eq(Nat.mul(made_c(n, x), 0n), 0n, A.mul_zero(made_c(n, x))), (A.le_of_eq(Nat.mul(n, 0n), 0n, A.mul_zero(n)), Unit{}))))), {==})
+
+# ---- From runs to requests ----
+
+# The text of model/Best.bend and model/Final.bend.
+def wanted(q: Rate.Request) -> Rate.Rate:
+  match q:
+    case Rate.Request{w, c, s}:
+      w
+
+def Wants(q: Rate.Request) -> Data:
+  M.Yes(Nat.is_lt(0n, Rate.num(wanted(q))))
+
+# n smelters, each crafting once per 40 ticks, can make what q wants per tick:
+# num * 40 <= n * den, with num / den = Rate.per_tick(wanted).
+def Enough(+q: Rate.Request, n: Nat) -> Data:
+  M.Yes(Nat.is_le(Nat.mul(Rate.num(Rate.per_tick(wanted(q))), 40n), Nat.mul(n, Rate.den(Rate.per_tick(wanted(q))))))
+
+def swap_last(+a: Nat, +b: Nat, +c: Nat) -> {Nat.mul(Nat.mul(a, b), c) == Nat.mul(Nat.mul(a, c), b) : Nat}:
+  Equal.trans(Nat, Nat.mul(Nat.mul(a, b), c), Nat.mul(a, Nat.mul(b, c)), Nat.mul(Nat.mul(a, c), b), A.mul_assoc(a, b, c),
+    Equal.trans(Nat, Nat.mul(a, Nat.mul(b, c)), Nat.mul(a, Nat.mul(c, b)), Nat.mul(Nat.mul(a, c), b),
+      Equal.cong(Nat, Nat, x => Nat.mul(a, x), Nat.mul(b, c), Nat.mul(c, b), A.mul_comm(b, c)),
+      Equal.sym(Nat, Nat.mul(Nat.mul(a, c), b), Nat.mul(a, Nat.mul(c, b)), A.mul_assoc(a, c, b))))
+
+# num t <= e made + c and made z <= t p give (num z) t <= (e p) t + c z.
+def keeps_up(+num: Nat, +e: Nat, +made: Nat, +c: Nat, +t: Nat, +p: Nat, +z: Nat, +h: T.Le(Nat.mul(num, t), Nat.add(Nat.mul(e, made), c)),
+  +g: T.Le(Nat.mul(made, z), Nat.mul(t, p))) -> T.Le(Nat.mul(Nat.mul(num, z), t), Nat.add(Nat.mul(Nat.mul(e, p), t), Nat.mul(c, z))):
+  T.lin(T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.V{2n}}},
+    [T.Claim{T.V{0n}, T.V{3n}},
+     T.Claim{T.V{3n}, T.V{4n}},
+     T.Claim{T.V{4n}, T.Plus{T.V{5n}, T.V{2n}}},
+     T.Claim{T.V{5n}, T.V{6n}},
+     T.Claim{T.V{6n}, T.V{7n}},
+     T.Claim{T.V{7n}, T.V{8n}},
+     T.Claim{T.V{8n}, T.V{1n}}],
+    [Nat.mul(Nat.mul(num, z), t),
+     Nat.mul(Nat.mul(e, p), t),
+     Nat.mul(c, z),
+     Nat.mul(Nat.mul(num, t), z),
+     Nat.mul(Nat.add(Nat.mul(e, made), c), z),
+     Nat.mul(Nat.mul(e, made), z),
+     Nat.mul(e, Nat.mul(made, z)),
+     Nat.mul(e, Nat.mul(t, p)),
+     Nat.mul(Nat.mul(e, t), p)],
+    (A.le_of_eq(Nat.mul(Nat.mul(num, z), t), Nat.mul(Nat.mul(num, t), z), swap_last(num, z, t)), (A.mul_le_mul_r(Nat.mul(num, t), Nat.add(Nat.mul(e, made), c), z, h), (split_le(Nat.mul(e, made), c, z), (A.le_of_eq(Nat.mul(Nat.mul(e, made), z), Nat.mul(e, Nat.mul(made, z)), A.mul_assoc(e, made, z)), (A.mul_le_mul_l(e, Nat.mul(made, z), Nat.mul(t, p), g), (A.le_of_eq(Nat.mul(e, Nat.mul(t, p)), Nat.mul(Nat.mul(e, t), p), Equal.sym(Nat, Nat.mul(Nat.mul(e, t), p), Nat.mul(e, Nat.mul(t, p)), A.mul_assoc(e, t, p))), (A.le_of_eq(Nat.mul(Nat.mul(e, t), p), Nat.mul(Nat.mul(e, p), t), swap_last(e, t, p)), Unit{}))))))), {==})
+
+# (den n) p = (n p) den.
+def copies_first(+den: Nat, +n: Nat, +p: Nat) -> {Nat.mul(Nat.mul(den, n), p) == Nat.mul(Nat.mul(n, p), den) : Nat}:
+  Equal.trans(Nat, Nat.mul(Nat.mul(den, n), p), Nat.mul(den, Nat.mul(n, p)), Nat.mul(Nat.mul(n, p), den), A.mul_assoc(den, n, p), A.mul_comm(den, Nat.mul(n, p)))
+
+def enough_at(+num: Nat, +den: Nat, +n: Nat, +d: B.Design, +t: M.Timing, +l: B.Luck, clean: CleanInlets(inlets_in(d)),
+  runs: C.sustained(~B.Live, ~B.step, ~B.silicon, num, Nat.mul(den, n), B.init(B.Job{d, t, l}))) ->
+    T.Le(Nat.mul(num, 40n), Nat.mul(Nat.mul(n, powered(d)), den)):
+  (+c, all) = runs
+  +s = {1n+Nat.mul(c, 40n) : Nat}
+  +e = {Nat.mul(den, n) : Nat}
+  +m = {made_s(s, B.init(B.Job{d, t, l})) : Nat}
+  %copies_first(den, n, powered(d)) : T.Le(Nat.mul(num, 40n), _)
+  Supply.slope(Nat.mul(num, 40n), Nat.mul(e, powered(d)), Nat.mul(c, 40n), s, A.le_refl(s),
+    keeps_up(num, e, m, c, s, powered(d), 40n, A.le_of_covers(Nat.mul(num, s), Nat.add(Nat.mul(e, m), c), all(s)), throughput(d, t, l, s, clean)))
+
+def yield_serves(q: Rate.Request, +d: B.Design, +n: Nat, legal: M.Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))), serves: B.serves(B.job(d), q, n)) ->
+    Enough(q, Nat.mul(n, powered(d))):
+  match q:
+    case Rate.Request{+w, +c, +s}:
+      (del, rest) = serves
+      enough_at(Rate.num(Rate.per_tick(w)), Rate.den(Rate.per_tick(w)), n, d, M.Nominal{}, B.no_luck(),
+        legal_clean(d, M.split(Rate.Request{w, c, s}, Nat.sub(n, 1n)), legal),
+        Service.one_delivers(~B.Live, ~B.step, ~B.silicon, Rate.per_tick(w), B.init(B.job(d)), n, del))
+
+def ran_nominal(+q: Rate.Request, +d: B.Design, +n: Nat, both: B.serves(B.job(d), q, n) &
+  T.busy_on(~B.Live, ~B.step, ~L.dial, B.init(B.Job{d, M.Float{}, B.no_luck()}), q, n)) -> B.serves(B.job(d), q, n):
+  (serves, busy) = both
+  serves
+
+def yield_first(+q: Rate.Request, +d: B.Design, +n: Nat, w: L.works1(q, d, n)) -> Enough(q, Nat.mul(n, powered(d))):
+  (legal, runs) = w
+  yield_serves(q, d, n, legal, ran_nominal(q, d, n, runs(B.no_luck())))
+
+# Model/Final.bend's Yield. It also holds for q that want nothing and for n = 0.
+law yield:
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  for wants: Wants(q)
+  for some: M.Yes(Nat.is_lt(0n, n))
+  for works: L.works(q, d, n)
+  Enough(q, Nat.mul(n, powered(d)))
+
+def yield(q, d, n, wants, some, works):
+  yield_first(q, d, n, L.works_works1(q, d, n, works))
+
+# ---- Coal and sand ----
+
+def rates_at(+a: Nat, +p: Nat, +b: Nat, +q: Nat, +d: Nat, +r: Nat, +n: Nat, +e: B.Design, +w: M.Timing, +l: B.Luck, +clean: CleanInlets(inlets_in(e)),
+  del: C.sustained(~B.Live, ~B.step, ~B.silicon, a, Nat.mul(1n+Nat.add(p, Nat.mul(59n, 1n+p)), n), B.init(B.Job{e, w, l})),
+  dc: C.bounded(~B.Live, ~B.step, ~B.coal, b, Nat.mul(1n+Nat.add(q, Nat.mul(59n, 1n+q)), n), B.init(B.Job{e, w, l})),
+  ds: C.bounded(~B.Live, ~B.step, ~B.sand, d, Nat.mul(1n+Nat.add(r, Nat.mul(59n, 1n+r)), n), B.init(B.Job{e, w, l}))) ->
+    Supply.Fits(Rate.Request{Rate.Rate{a, p}, Rate.Rate{b, q}, Rate.Rate{d, r}}):
+  (+c1, all1) = del
+  (+c2, all2) = dc
+  (+c3, all3) = ds
+  +x = {B.init(B.Job{e, w, l}) : B.Live}
+  +e1 = {Nat.add(p, Nat.mul(59n, 1n+p)) : Nat}
+  +e2 = {Nat.add(q, Nat.mul(59n, 1n+q)) : Nat}
+  +e3 = {Nat.add(r, Nat.mul(59n, 1n+r)) : Nat}
+  +kc = {Nat.add(Nat.mul(1n+e2, c1), Nat.mul(1n+e1, c2)) : Nat}
+  +ks = {Nat.add(Nat.mul(1n+e3, Nat.mul(2n, c1)), Nat.mul(1n+e1, c3)) : Nat}
+  +t = {1n+Nat.add(kc, ks) : Nat}
+  +si = {made_s(t, x) : Nat}
+  +co = {made_c(t, x) : Nat}
+  +sa = {made_a(t, x) : Nat}
+  +h1 = {A.le_of_covers(Nat.mul(a, t), Nat.add(Nat.mul(Nat.mul(1n+e1, n), si), c1), all1(t)) :
+    T.Le(Nat.mul(a, t), Nat.add(Nat.mul(Nat.mul(1n+e1, n), si), c1))}
+  (Supply.per_tick_back(Rate.Rate{a, p}, Rate.Rate{b, q},
+     Supply.slope(Nat.mul(a, 1n+e2), Nat.mul(b, 1n+e1), kc, t, A.le_add_r(kc, ks),
+       Supply.outpaces(a, 1n+e1, b, 1n+e2, n, si, co, c1, c2, t, h1,
+         A.le_of_covers(Nat.mul(Nat.mul(1n+e2, n), co), Nat.add(Nat.mul(b, t), c2), all2(t)),
+         coal_used(e, w, l, t, clean)))),
+   Supply.per_tick_back(Rate.Rate{Nat.mul(2n, a), p}, Rate.Rate{d, r},
+     Supply.slope(Nat.mul(Nat.mul(2n, a), 1n+e3), Nat.mul(d, 1n+e1), ks, t, A.le_add_l(kc, ks),
+       Supply.outpaces(Nat.mul(2n, a), 1n+e1, d, 1n+e3, n, Nat.mul(2n, si), sa, Nat.mul(2n, c1), c3, t,
+         Supply.doubled(a, Nat.mul(1n+e1, n), si, c1, t, h1),
+         A.le_of_covers(Nat.mul(Nat.mul(1n+e3, n), sa), Nat.add(Nat.mul(d, t), c3), all3(t)),
+         sand_used(e, w, l, t, clean)))))
+
+def fits_serves(q: Rate.Request, +d: B.Design, +n: Nat, clean: CleanInlets(inlets_in(d)), serves: B.serves(B.job(d), q, n)) -> Supply.Fits(q):
+  match q:
+    case Rate.Request{Rate.Rate{+a, +p}, Rate.Rate{+b, +c}, Rate.Rate{+e, +r}}:
+      (del, rest) = serves
+      (dc, ds) = rest
+      +x = {B.init(B.job(d)) : B.Live}
+      rates_at(a, p, b, c, e, r, n, d, M.Nominal{}, B.no_luck(), clean,
+        Service.one_delivers(~B.Live, ~B.step, ~B.silicon, Rate.per_tick(Rate.Rate{a, p}), x, n, del),
+        Service.one_draws(~B.Live, ~B.step, ~B.coal, Rate.per_tick(Rate.Rate{b, c}), x, n, dc),
+        Service.one_draws(~B.Live, ~B.step, ~B.sand, Rate.per_tick(Rate.Rate{e, r}), x, n, ds))
+
+def thrift_first(+q: Rate.Request, +d: B.Design, +n: Nat, w: L.works1(q, d, n)) -> Supply.Fits(q):
+  (legal, runs) = w
+  fits_serves(q, d, n, legal_clean(d, M.split(q, Nat.sub(n, 1n)), legal), ran_nominal(q, d, n, runs(B.no_luck())))
+
+# Model/Final.bend's Thrift: the wanted rate is at most the coal budget, and
+# twice it at most the sand budget.
+law thrift:
+  for +q: Rate.Request
+  for +d: B.Design
+  for +n: Nat
+  for works: L.works(q, d, n)
+  Supply.Fits(q)
+
+def thrift(q, d, n, works):
+  thrift_first(q, d, n, L.works_works1(q, d, n, works))
+
+# No design in any number of copies serves q.
+def Refuted(+q: Rate.Request) -> Type:
+  @d:B.Design -> @n:Nat -> L.works(q, d, n) -> Empty
+
+law starved:
+  for +q: Rate.Request
+  for short: Supply.Short(q)
+  Refuted(q)
+
+def starved(q, short):
+  +d => +n => works => Supply.clash(q, short, thrift(q, d, n, works))
+
+def pick(b1: Bool, b2: Bool, +w: Rate.Rate, +c: Rate.Rate, +s: Rate.Rate, e1: {Rate.is_le(w, c) == b1 : Bool},
+  e2: {Rate.is_le(Rate.scale(2n, w), s) == b2 : Bool}) -> Supply.Fits(Rate.Request{w, c, s}) | Refuted(Rate.Request{w, c, s}):
+  match b1 b2:
+    case True{} True{}:
+      Inl{(e1, e2)}
+    case False{} _:
+      Inr{starved(Rate.Request{w, c, s}, Inl{e1})}
+    case True{} False{}:
+      Inr{starved(Rate.Request{w, c, s}, Inr{e2})}
+
+# Computed: the budgets are big enough, or no design serves q.
+def possible(+q: Rate.Request) -> Supply.Fits(q) | Refuted(q):
+  match q:
+    case Rate.Request{+w, +c, +s}:
+      pick(Rate.is_le(w, c), Rate.is_le(Rate.scale(2n, w), s), w, c, s, {==}, {==})
+
+# ---- A smelter without power ----
+
+# It neither crafts nor uses anything.
+law unlit:
+  for coal: Nat
+  for sand: Nat
+  for made: Nat
+  for +p: U32
+  for turn: Nat
+  for gain: U32
+  for full: U32
+  for ps: +List<B.Part>
+  for t: B.Tick
+  for i: Nat
+  for near: +List<B.Way>
+  for w: B.Work
+  {B.cook(False{}, coal, sand, made, p, turn, gain, full, ps, t, i, near, w) == B.Moved{B.Smelt{coal, sand, made, p, turn}, w} : B.Moved}
+
+def unlit(coal, sand, made, p, turn, gain, full, ps, t, i, near, w):
+  {==}
+
+# Other supply rates leave the items as they are, so throughput holds for
+# what the outside may offer too (Law.supplied).
+def refit_clean(ins: +List<P.Inlet>, rs: +List<Rate.Rate>, e: CleanInlets(ins)) -> CleanInlets(L.refit(ins, rs)):
+  match ins rs:
+    case Nil{} _:
+      Unit{}
+    case Con{i, rest} Nil{}:
+      e
+    case Con{P.Inlet{x, y, from, item, old}, rest} Con{r, more}:
+      (a, b) = e
+      (a, refit_clean(rest, more, b))
+
+def supplied_clean(d: B.Design, rs: +List<Rate.Rate>, e: CleanInlets(inlets_in(d))) -> CleanInlets(inlets_in(L.supplied(d, rs))):
+  match d:
+    case B.Design{layout, ins, outs, grid}:
+      refit_clean(ins, rs, e)
