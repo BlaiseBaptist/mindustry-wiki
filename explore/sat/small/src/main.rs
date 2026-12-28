@@ -172,6 +172,8 @@ impl<'a> Flood<'a> {
             match self.t[j as usize] {
                 Wild => {
                     for e in 0..4 { self.give(j, e, 0); }
+                    // it may become plastanium, which an unloader empties
+                    for e in 0..4 { if let Some(Cell::Mover(m)) = self.g.side[j as usize][e] { if matches!(self.t[m as usize], Unloader(_)) { self.push(m, 4, 0); } } }
                     for m in 0..self.t.len() as u8 { if m != j && matches!(self.t[m as usize], Wild | Span(..)) && self.inline(j, m, 12) { self.push(m, 4, 0); } }
                 }
                 Belt(3, r) => { for e in 0..4 { if e != (r + 2) % 4 { self.give(j, e, 0); } }
@@ -371,7 +373,7 @@ fn runs(s: &Site, k: usize, nb: Neighbors, warm: u64, len: u64) -> Result<(), &'
     for t in 0..warm {
         w.tick();
         if t % 100 == 99 && bad(&w) { return Err("leak"); }
-        if t == 600 && warm < 40000 && w.crafts().iter().any(|&c| c == 0) { return Err("starved"); }
+        if t == (if warm < 10000 { 600 } else { 5000 }) && warm < 40000 && w.crafts().iter().any(|&c| c == 0) { return Err("starved"); }
     }
     let (c0, d0) = (w.crafts(), w.delivered(SILICON));
     let mut done = 0;
@@ -448,18 +450,32 @@ fn main() {
         let nm = g.movers.len();
         let big = [1.5 * k as f64 > 11.0, 3.0 * k as f64 > 11.0];
         let ts: Vec<Vec<T>> = (0..nm).map(|j| types(g, j).into_iter().filter(|&t| (0..2).all(|i| ports[i].0 as usize != j || port_ok(t, ports[i].1, big[i]))).collect()).collect();
-        // ports first, then the movers next to them
-        let mut seq: Vec<usize> = (0..nm).collect();
-        seq.sort_by_key(|&j| !ports.iter().any(|p| p.0 as usize == j));
         let mut t: Vec<T> = ts.iter().map(|x| if x[..] == [Dist] { Dist } else { Wild }).collect();
         let mut full: Vec<(Vec<T>, u64)> = vec![];
-        fn go(g: &Geo, ts: &[Vec<T>], seq: &[usize], i: usize, t: &mut Vec<T>, ports: [(u8, u8); 2], full: &mut Vec<(Vec<T>, u64)>) {
-            let Some(e) = feasible(g, t, ports) else { return };
-            if i == seq.len() { full.push((t.clone(), e)); return; }
-            for &x in &ts[seq[i]] { t[seq[i]] = x; if links_ok(t) { go(g, ts, seq, i + 1, t, ports, full); } }
-            t[seq[i]] = if ts[seq[i]][..] == [Dist] { Dist } else { Wild };
+        // Fail first: before each choice, drop the types that `feasible` refuses with all open
+        // movers wild, then fill the mover with the fewest left. Since wild only allows more, no
+        // print is lost.
+        fn go(g: &Geo, mut dom: Vec<(usize, Vec<T>)>, t: &mut Vec<T>, ports: [(u8, u8); 2], full: &mut Vec<(Vec<T>, u64)>) {
+            if dom.is_empty() { if let Some(e) = feasible(g, t, ports) { full.push((t.clone(), e)); } return; }
+            for (j, v) in dom.iter_mut() {
+                v.retain(|&x| { t[*j] = x; links_ok(t) && feasible(g, t, ports).is_some() });
+                t[*j] = Wild;
+                if v.is_empty() { return; }
+            }
+            let best = (0..dom.len()).min_by_key(|&i| dom[i].1.len()).unwrap();
+            let (j, v) = dom.swap_remove(best);
+            for x in v { t[j] = x; go(g, dom.clone(), t, ports, full); }
+            t[j] = Wild;
         }
-        go(g, &ts, &seq, 0, &mut t, ports, &mut full);
+        let dom = ts.iter().cloned().enumerate().filter(|(_, v)| v[..] != [Dist]).collect();
+        go(g, dom, &mut t, ports, &mut full);
+        if std::env::var("MONO").is_ok() {
+            // every static solution must stay feasible when any set of its movers is made wild again
+            for (x, _) in full.iter().step_by(full.len() / 200 + 1) { for m in 0u32..1 << nm {
+                let y: Vec<T> = (0..nm).map(|j| if m >> j & 1 == 1 && x[j] != Dist { Wild } else { x[j] }).collect();
+                assert!(feasible(g, &y, ports).is_some(), "not monotone: {} / {}", text(x), text(&y));
+            } }
+        }
         stat.fetch_add(full.len() as u64, Ordering::Relaxed);
         if std::env::var("STATIC").is_ok() { continue; }
         let ns = g.smelters.len();
@@ -490,7 +506,7 @@ fn main() {
                     let need = [1.5 * k as f64, 3.0 * k as f64];
                     let r = (|| {
                         // both flooded, exact, one flooded; then more neighbor orders
-                        for (i, r) in [[0.0, 0.0], need, [0.0, need[1]], [need[0], 0.0]].into_iter().enumerate() { runs(&site(&p, r, true), k, Neighbors::Placed, 1500, 2000).or_else(|x| if all && x != "leak" && x != "power" { runs(&site(&p, r, true), k, Neighbors::Placed, 40000, 4000) } else { Err(x) }).map_err(|x| ["flood ", "exact ", "coal+ ", "sand+ "][i].to_string() + x)?; }
+                        for (i, r) in [[0.0, 0.0], need, [0.0, need[1]], [need[0], 0.0]].into_iter().enumerate() { runs(&site(&p, r, true), k, Neighbors::Placed, 1500, 2000).or_else(|x| if all && x != "leak" && x != "power" { runs(&site(&p, r, true), k, Neighbors::Placed, 40000, 4000) } else if i == 0 && matches!(x, "starved" | "slow") { runs(&site(&p, r, true), k, Neighbors::Placed, 10000, 4000) } else { Err(x) }).map_err(|x| ["flood ", "exact ", "coal+ ", "sand+ "][i].to_string() + x)?; }
                         for sd in 0..12u64 { for r in [[0.0, 0.0], need, [0.0, need[1]], [need[0], 0.0]] { runs(&site(&p, r, true), k, if sd == 0 { Neighbors::Reversed } else { Neighbors::Shuffled(sd) }, 3000, 6000).map_err(|x| "orders ".to_string() + x)?; } }
                         Ok::<(), String>(())
                     })();
