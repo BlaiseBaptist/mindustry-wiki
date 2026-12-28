@@ -1,0 +1,96 @@
+import Base
+import ../../model/BlockFile.bend as File
+import ../../model/BlockPlace.bend as Pl
+import ../../model/Blocks.bend as B
+import ../../model/Final.bend as F
+import ../../model/Game.bend as Game
+import ../../model/Law.bend as L
+import ../../model/Machine.bend as M
+import ../../model/Rate.bend as R
+import ../../model/Supply.bend as Supply
+import ../../model/Table.bend as X
+import ./law.bend as Filed
+
+# The designs are the filed ones of law.bend with the request's rates: q is any
+# request and n any number of copies.
+def rated(d: B.Design, +q: R.Request, +n: Nat) -> B.Design:
+  L.supplied(d, [L.use(M.split(q, Nat.sub(n, 1n)), M.Coal{}), L.use(M.split(q, Nat.sub(n, 1n)), M.Sand{})])
+
+def filed_1(+q: R.Request, +n: Nat) -> {X.design(1n, q, n) == rated(Filed.p_4x2(), q, n) : B.Design}:
+  {==}
+
+def filed_2(+q: R.Request, +n: Nat) -> {X.design(2n, q, n) == rated(Filed.p_k2_6x2(), q, n) : B.Design}:
+  {==}
+
+def filed_3(+q: R.Request, +n: Nat) -> {X.design(3n, q, n) == rated(Filed.p_k3_6x3(), q, n) : B.Design}:
+  {==}
+
+def filed_4(+q: R.Request, +n: Nat) -> {X.design(4n, q, n) == rated(Filed.p_k4_6x4(), q, n) : B.Design}:
+  {==}
+
+def filed_5(+q: R.Request, +n: Nat) -> {X.design(5n, q, n) == rated(Filed.p_k5_7x4(), q, n) : B.Design}:
+  {==}
+
+def filed_6(+q: R.Request, +n: Nat) -> {X.design(6n, q, n) == rated(Filed.p_k6_7x5(), q, n) : B.Design}:
+  {==}
+
+def filed_7(+q: R.Request, +n: Nat) -> {X.design(7n, q, n) == rated(Filed.p_k7_8x5(), q, n) : B.Design}:
+  {==}
+
+def filed_8(+q: R.Request, +n: Nat) -> {X.design(8n, q, n) == rated(Filed.p_k8_9x5(), q, n) : B.Design}:
+  {==}
+
+def filed_9(+q: R.Request, +n: Nat) -> {X.design(9n, q, n) == rated(Filed.p_k9_9x6(), q, n) : B.Design}:
+  {==}
+
+def filed_10(+q: R.Request, +n: Nat) -> {X.design(10n, q, n) == rated(Filed.p_k10_10x6(), q, n) : B.Design}:
+  {==}
+
+# 7 silicon a second with 8 coal and 14 sand: two copies of the print for 3.
+def seven() -> R.Request:
+  R.Request{R.Rate{7n, 0n}, R.Rate{8n, 0n}, R.Rate{14n, 0n}}
+
+def two_copies() -> {X.copies(3n, seven()) == 2n : Nat}:
+  {==}
+
+# Computed, not through the law.
+def seven_legal() -> X.Yes(L.legal(X.design(3n, seven(), 2n), M.split(seven(), 1n))):
+  {==}
+
+def seven_law() -> X.Yes(L.legal(X.design(3n, seven(), 2n), M.split(seven(), 1n))):
+  X.legal(3n, seven(), 2n, {==}, {==}, ({==}, {==}), {==})
+
+# One copy is too few: its sand would be 14 a second on a block that carries 11.
+def one_copy_not() -> {L.legal(X.design(3n, seven(), 1n), M.split(seven(), 0n)) == False{} : Bool}:
+  {==}
+
+# 13 sand is less than the use.
+def dry_not() -> {L.legal(X.design(3n, seven(), 2n),
+    M.split(R.Request{R.Rate{7n, 0n}, R.Rate{8n, 0n}, R.Rate{13n, 0n}}, 1n)) == False{} : Bool}:
+  {==}
+
+# The full 15 a second on the print for 10.
+def ten_full() -> X.Yes(L.legal(X.design(10n, R.Request{R.Rate{15n, 0n}, R.Rate{15n, 0n}, R.Rate{30n, 0n}}, 1n),
+    M.split(R.Request{R.Rate{15n, 0n}, R.Rate{15n, 0n}, R.Rate{30n, 0n}}, 0n))):
+  {==}
+
+# Nothing wanted: this design, like any other, is not legal.
+def idle_not() -> {L.legal(X.design(1n, R.Request{R.Rate{0n, 0n}, R.Rate{1n, 0n}, R.Rate{2n, 0n}}, 1n),
+    R.Request{R.Rate{0n, 0n}, R.Rate{1n, 0n}, R.Rate{2n, 0n}}) == False{} : Bool}:
+  {==}
+
+# A sorter that is stored turned is built at East, so its file is not clean.
+def turned() -> B.Layout:
+  B.Layout{1n, 1n, [B.Tile{B.Sorter{}, 0n, 0n, Game.North{}, None{}, None{}, []}]}
+
+def turned_not() -> {Pl.clean(turned()) == False{} : Bool}:
+  {==}
+
+# In the shape Final's theorems take.
+def for_loose(+q: R.Request, +want: F.Wants(q), runs: @k:Nat -> X.Yes(X.listed(k)) -> X.Runs(k, q)) ->
+    Supply.Fits(q) -> F.Serves(F.loose, q, F.prints()):
+  fit => X.serves(F.loose, X.loose_milder(), q, want, fit, runs)
+
+def for_spread(+q: R.Request, +want: F.Wants(q), runs: @k:Nat -> X.Yes(X.listed(k)) -> X.Runs(k, q)) ->
+    Supply.Fits(q) -> F.Serves(F.spread, q, F.prints()):
+  fit => X.serves(F.spread, X.spread_milder(), q, want, fit, runs)
