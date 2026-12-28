@@ -92,11 +92,11 @@ fn main() {
             // periodic maxdensity*100 iters restarts: every (h, p, s) with h*p/s below the target.
             let a: Vec<u64> = args[2..].iter().map(|s| s.parse().unwrap()).collect();
             let mut jobs = vec![];
-            for h in 2..=8i32 {
+            for h in 3..=6i32 {
                 for p in 2..=14i32 {
                     for s in 1..=12usize {
                         let d = (h * p) as f64 / s as f64;
-                        if d * 100.0 < a[0] as f64 && d >= 6.4 && (s as i32) * 4 <= h * p && h * p <= 64 {
+                        if d * 100.0 < a[0] as f64 && d >= 6.9 && (s as i32) * 4 <= h * p && h * p <= 64 {
                             jobs.push((h, p, s));
                         }
                     }
@@ -223,6 +223,22 @@ fn main() {
                     println!("LONG {name} order {sh}: {n} ticks, silicon {si}, nominal {need}, behind {}, last 40000 ticks {} (nominal {}), fault {}",
                         need as i64 - si as i64, si - last, k * 1000, st.fault);
                 }
+            }
+        }
+        Some("patterns") => {
+            println!("Legend, left: > ^ < v conveyor, r u l d titanium, S/s smelter, N node. Right: C coal inlet, A sand inlet, O outlet, - other belt, # smelter.");
+            println!("Inlets are fed from outside across the edge they sit on: from behind where the belt's back faces out, else from the side.\n");
+            for (name, l) in [
+                ("column k=4 (2 x 7k/2; one period = 7 rows, 2 smelters)", families::column(4)),
+                ("column k=5 (odd tail)", families::column(5)),
+                ("slabs k=6 (7 x k)", families::slabs(3, false)),
+                ("band3 k=4 (3 x 2.5k)", families::band3(4)),
+                ("band6 k=8 (6 x 1.25k)", families::band6(8)),
+                ("edge band, 6 smelters per outlet", families::edgeband(27, 6)),
+                ("frame 24x24 (same construction as 128x128)", families::frame(24, 24, 6)),
+            ] {
+                show(name, &l);
+                println!();
             }
         }
         Some("anneal") => {
