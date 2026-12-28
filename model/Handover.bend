@@ -5218,3 +5218,144 @@ def run_ok(fuel: Nat, w: B.Work, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.
         send_get(parts, ms, i, 0n, parts, ms, all))) : Turn(parts, ms, w1, due_at(parts, ms, i), v)}
       pass_turn(parts, ms, cells, done, rest, i, sold, wrong, lost, v, B.run(f, parts, t, v), a,
         run_ok(f, v, parts, ms, t, turn_sane(parts, ms, w1, due_at(parts, ms, i), v, a), all))
+
+# ---- Feeding ----
+
+def pass_then(+parts: +List<B.Part>, +ms: +List<Mark>, +w: B.Work, +v: B.Work, +u: B.Work, a: Pass(parts, ms, w, v), b: Pass(parts, ms, v, u)) -> Pass(parts, ms, w, u):
+  (sv, a2) = a
+  (e1, o1) = a2
+  (su, b2) = b
+  (e2, o2) = b2
+  (su, (A.le_trans(energy(parts, ms, None{}, u), energy(parts, ms, None{}, v), energy(parts, ms, None{}, w), e2, e1),
+    A.le_trans(owing(parts, ms, u), owing(parts, ms, v), owing(parts, ms, w), o2, o1)))
+
+def pass_step(+parts: +List<B.Part>, +ms: +List<Mark>, +w: B.Work, +v: B.Work, a: Step(parts, ms, None{}, w, 0n, v)) -> Pass(parts, ms, w, v):
+  (s, r) = a
+  (e, o) = r
+  (s, (T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.K{0n}}}], [energy(parts, ms, None{}, v), energy(parts, ms, None{}, w)], (e, Unit{}), {==}), o))
+
+def pass_sane(+parts: +List<B.Part>, +ms: +List<Mark>, +w: B.Work, +u: B.Work, a: Pass(parts, ms, w, u)) -> M.Yes(sane(parts, ms, u)):
+  (s, r) = a
+  s
+
+def Filled(+parts: +List<B.Part>, +ms: +List<Mark>, +w: B.Work, f: B.Fill) -> Data:
+  match f:
+    case B.Fill{level, count, +v}:
+      Pass(parts, ms, w, v)
+
+def fed_ok(got: Maybe<&2, B.Work>, +parts: +List<B.Part>, +ms: +List<Mark>, +w0: B.Work, +w: B.Work, +level: Nat, +unit: Nat, +count: Nat,
+  +a: Pass(parts, ms, w0, w), g: Maybe_step(parts, ms, None{}, w, 0n, got)) -> Filled(parts, ms, w0, B.fed(got, level, unit, count, w)):
+  match got:
+    case None{}:
+      a
+    case Some{+v}:
+      pass_then(parts, ms, w0, w, v, a, pass_step(parts, ms, w, v, g))
+
+def fill_go_ok(n: Nat, f: B.Fill, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +entry: Maybe<&2, Nat>, +dir: Game.Rot, +back: Nat, +unit: Nat, +item: M.Item, +w0: B.Work,
+  +sp: M.Yes(spill(3n, parts, ms, entry, B.part_at(parts, entry), dir, B.supply(back), item, 0n)), +a: Filled(parts, ms, w0, f)) ->
+    Filled(parts, ms, w0, B.fill.go(n, parts, t, entry, dir, back, unit, item, f)):
+  match n:
+    case 0n:
+      a
+    case 1n++p:
+      match f:
+        case B.Fill{+level, +count, +w}:
+          +got = B.ripe_give(Nat.is_le(unit, level), parts, t, entry, dir, B.supply(back), item, w)
+          fill_go_ok(p, B.fed(got, level, unit, count, w), parts, ms, t, entry, dir, back, unit, item, w0, sp,
+            fed_ok(got, parts, ms, w0, w, level, unit, count, a,
+              ripe_ok(Nat.is_le(unit, level), parts, ms, None{}, t, entry, dir, B.supply(back), item, w, 0n, pass_sane(parts, ms, w0, w, a), sp)))
+
+def capped_ok(f: B.Fill, +unit: Nat, +parts: +List<B.Part>, +ms: +List<Mark>, +w0: B.Work, a: Filled(parts, ms, w0, f)) -> Filled(parts, ms, w0, B.capped(unit, f)):
+  match f:
+    case B.Fill{level, count, w}:
+      a
+
+def absorb_ok(f: B.Fill, acc: B.Pour, item: M.Item, +parts: +List<B.Part>, +ms: +List<Mark>, +w0: B.Work, a: Filled(parts, ms, w0, f)) ->
+    Pass(parts, ms, w0, B.work_of(B.absorb(f, acc, item))):
+  match f acc item:
+    case B.Fill{level, count, w} B.Pour{levels, coal, sand, old} M.Coal{}:
+      a
+    case B.Fill{level, count, w} B.Pour{levels, coal, sand, old} M.Sand{}:
+      a
+    case B.Fill{level, count, w} B.Pour{levels, coal, sand, old} M.Silicon{}:
+      a
+
+def pour_ok(fs: +List<B.Feed>, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +levels: +List<Nat>, +acc: B.Pour, +w0: B.Work,
+  +fd: M.Yes(feeds_in(fs, parts, ms)), +a: Pass(parts, ms, w0, B.work_of(acc))) -> Pass(parts, ms, w0, B.work_of(B.pour(fs, parts, t, levels, acc))):
+  match fs:
+    case Nil{}:
+      a
+    case Con{B.Feed{+entry, +dir, +back, +item, +rate}, +rest}:
+      +sp = spill(3n, parts, ms, entry, B.part_at(parts, entry), dir, B.supply(back), item, 0n)
+      +f = {B.Feed{entry, dir, back, item, rate} : B.Feed}
+      +w = B.work_of(acc)
+      +start = {B.Fill{Nat.add(Rate.num(rate), P.head0(levels)), 0n, w} : B.Fill}
+      pour_ok(rest, parts, ms, t, P.tail0(levels), B.absorb(B.fill(f, parts, t, P.head0(levels), w), acc, item), w0, M.right(sp, feeds_in(rest, parts, ms), fd),
+        absorb_ok(B.fill(f, parts, t, P.head0(levels), w), acc, item, parts, ms, w0,
+          capped_ok(B.fill.go(6n, parts, t, entry, dir, back, Rate.den(rate), item, start), Rate.den(rate), parts, ms, w0,
+            fill_go_ok(6n, start, parts, ms, t, entry, dir, back, Rate.den(rate), item, w0, M.left(sp, feeds_in(rest, parts, ms), fd), a))))
+
+# ---- Through time ----
+
+# After a tick the cells are marked, and the silicon that left came out of their weight and
+# the crafts of the smelters in the order.
+def Ticked(+parts: +List<B.Part>, +ms: +List<Mark>, +have: Nat, +makers: Nat, r: B.After) -> Data:
+  match r:
+    case B.After{B.State{+cells, +order, levels, clock, warm, fault}, M.Report{+silicon, coal, sand}}:
+      M.Both(M.Yes(holds(parts, ms, cells, 0n, parts, ms)),
+        M.Both(T.Le(Nat.add(Nat.mul(40n, silicon), weight(parts, ms, cells, None{})), Nat.add(have, makers)), T.Le(tally(order, parts, ms), makers)))
+
+def deliver_le(fault: Bool, +sold: Nat) -> T.Le(M.deliver(fault, sold), sold):
+  match fault:
+    case True{}:
+      A.zero_le(sold)
+    case False{}:
+      A.le_refl(sold)
+
+def close_ok(p: B.Pour, +parts: +List<B.Part>, +ms: +List<Mark>, +cells: +List<B.Cell>, +order: +List<Nat>, +clock: Nat, +fault: Bool,
+  a: Pass(parts, ms, B.Work{cells, Nil{}, order, 0n, False{}, False{}}, B.work_of(p))) ->
+    Ticked(parts, ms, weight(parts, ms, cells, None{}), tally(order, parts, ms), B.close(p, clock, fault)):
+  match p:
+    case B.Pour{+levels, +coal, +sand, +w}:
+      match w:
+        case B.Work{+new, +done, +todo, +sold, +wrong, +lost}:
+          (h, a2) = a
+          (e, o) = a2
+          +bad = fault || (lost || wrong)
+          (h, (T.lin(T.Claim{T.Plus{T.Times{40n, T.V{0n}}, T.V{1n}}, T.Plus{T.V{2n}, T.V{3n}}},
+              T.Claim{T.Plus{T.Times{40n, T.V{4n}}, T.Plus{T.V{1n}, T.V{5n}}}, T.Plus{T.K{0n}, T.Plus{T.V{2n}, T.V{3n}}}} <> forty(T.Claim{T.V{0n}, T.V{4n}}),
+              [M.deliver(bad, sold), weight(parts, ms, new, None{}), weight(parts, ms, cells, None{}), tally(order, parts, ms), sold, tally(todo, parts, ms)],
+              (e, forty_facts(T.Claim{T.V{0n}, T.V{4n}},
+                [M.deliver(bad, sold), weight(parts, ms, new, None{}), weight(parts, ms, cells, None{}), tally(order, parts, ms), sold, tally(todo, parts, ms)], deliver_le(bad, sold))), {==}),
+            (%Equal.sym(Nat, tally(List.reverse.go(&2, Nat, done, todo), parts, ms), Nat.add(tally(done, parts, ms), tally(todo, parts, ms)), tally_rev(done, todo, parts, ms)) :
+              T.Le(_, tally(order, parts, ms))
+            o)))
+
+def ran_ok(p: B.Pour, +parts: +List<B.Part>, +ms: +List<Mark>, +t: B.Tick, +w0: B.Work, +all: M.Yes(all_send(parts, ms, 0n, parts, ms)), +a: Pass(parts, ms, w0, B.work_of(p))) ->
+    Pass(parts, ms, w0, B.work_of(B.ran(parts, t, p))):
+  match p:
+    case B.Pour{levels, coal, sand, +w}:
+      +n = Nat.mul(4n, List.length(&2, B.Part, parts))
+      pass_then(parts, ms, w0, w, B.run(n, parts, t, w), a, run_ok(n, w, parts, ms, t, pass_sane(parts, ms, w0, w, a), all))
+
+def cells_in(s: B.State) -> +List<B.Cell>:
+  match s:
+    case B.State{cells, order, levels, clock, warm, fault}:
+      cells
+
+def order_in(s: B.State) -> +List<Nat>:
+  match s:
+    case B.State{cells, order, levels, clock, warm, fault}:
+      order
+
+def tick_ok(s: B.State, +parts: +List<B.Part>, +feeds: +List<B.Feed>, +ms: +List<Mark>, +all: M.Yes(all_send(parts, ms, 0n, parts, ms)), +fd: M.Yes(feeds_in(feeds, parts, ms)),
+  +h: M.Yes(holds(parts, ms, cells_in(s), 0n, parts, ms))) ->
+    Ticked(parts, ms, weight(parts, ms, cells_in(s), None{}), tally(order_in(s), parts, ms), B.tick(B.Plant{parts, feeds}, s)):
+  match s:
+    case B.State{+cells, +order, +levels, +clock, +warm, +fault}:
+      +now = B.later(clock)
+      +t = B.tick_of(now, warm)
+      +w0 = {B.Work{cells, Nil{}, order, 0n, False{}, False{}} : B.Work}
+      +p0 = {B.Pour{Nil{}, 0n, 0n, w0} : B.Pour}
+      close_ok(B.ran(parts, t, B.pour(feeds, parts, t, levels, p0)), parts, ms, cells, order, now, fault,
+        ran_ok(B.pour(feeds, parts, t, levels, p0), parts, ms, t, w0, all, pour_ok(feeds, parts, ms, t, levels, p0, w0, fd, pass_none(parts, ms, w0, h))))
