@@ -1,12 +1,13 @@
-INTERIM - branch claude/bend-fable-whole. The lost-tick bound (P8) for the 4x2 is NOT proved yet; proved so far:
-one tick of model/Blocks.bend on the 4x2 equals a short machine, and P8 on the model follows from P8 on that machine.
+INTERIM - branch claude/bend-fable-whole. Law.works is NOT proved for any print yet (neither legal, runs nor keeps).
+Proved so far: one tick of model/Blocks.bend on the 4x2 equals a short machine, and P8 on the model follows from P8
+on that machine. Law snapshot 4020251 is merged; FourRuns.bend is adapted to its Blocks.bend and checks.
 (No "Model:" line: my standing rules forbid model identifiers in pushed files.)
 
 ## Verdicts seen
-`$BEND model/FourRuns.bend --verdict` -> `ALL PROOFS CHECK` (14 s); same for model/Four.bend, model/Whole.bend,
-model/Blocks.bend, model/Timing.bend. No @unsafe, no holes, no assumed lemmas.
-Copies of other agents' files, unchanged: model/Blocks.bend (claude/bend-fable-flow bbd60f6), model/Timing.bend
-(claude/bend-timing 5d17759), model/Ports.bend (same). FourRuns.bend is generated: explore/fable-whole/fourruns/gen.py.
+`$BEND model/FourRuns.bend --verdict` -> `ALL PROOFS CHECK` (12 s); same for model/Four.bend, model/Whole.bend,
+model/Blocks.bend, model/Law.bend, model/Timing.bend. No @unsafe, no holes, no assumed lemmas.
+Blocks.bend, Law.bend, Timing.bend, Ports.bend are the snapshot's, unchanged. FourRuns.bend is generated:
+explore/fable-whole/fourruns/gen.py.
 
 ## Proved: model/FourRuns.bend (4x2, one smelter; every Luck, both timings, every supply, every state)
     def compiled(+t: M.Timing, +l: B.Luck, +cn, +cd, +sn, +sd: Nat) ->
@@ -28,13 +29,13 @@ backlogs, the clock and the fault flag. `mstep` is written without lists of bloc
 mdump, mscan over any neighbour order). `dial` (mine, for B.Live) reads the fault flag and every smelter's progress.
 So the model's 4x2 never does anything the short machine does not, tick for tick, for ever.
 
-## Not proved (what remains for the task)
-- `T.tireless(~Run, ~mstep, ~mdial, run0(M.Float{}, l, cn, cd, sn, sd), 1n)` for supplies at or above 1.5 coal/s and
-  3 sand/s: the bounded potential itself. tireless_4x2 turns it into the theorem asked for. It needs, on the short
-  machine: explore/fable-whole/fourruns/INVARIANT.md states the invariant I intend to prove (deadlines per belt item
-  against craft progress; bound 68 lost ticks). Tested, not proved: sim/ghost.py, 60 random supplies, no violation.
-- That the 4x2 never faults (lost update loop); the 4x3 on the tick model (gate, armored belt): not started.
-- No algorithm and no optimality proof for every request.
+## Not proved (what remains), for Law.works(q, p4x2(..), n) and then the 4x3
+- legal: not proved (expected to be a computation). runs and keeps: not proved. Both need the lost-tick bound
+  `T.tireless(~Run, ~mstep, ~mdial, run0(t, l, cn, cd, sn, sd), 1n)` for every supply at or above the use, plus, under
+  Nominal, the silicon and budget counts. explore/fable-whole/fourruns/INVARIANT.md states the invariant (deadlines
+  per belt item against craft progress, at most 68 lost ticks). Tested, not proved: sim/ghost.py on runs, and
+  sim/induct.py, which checks on 2.6 million abstract states that one tick keeps it.
+- The 4x3 on the tick model (gate, armored belt): not started. No algorithm, no optimality proof for every request.
 
 ## Proved earlier: model/Four.bend (4x3 "AG22 / 1122 / 11ON", own block rules, no ticks)
 dump_s1, dump_s2, seek_good, coal_way, sand_way, silicon_way_s1/s2, armored_sources, outlet_sources: for every

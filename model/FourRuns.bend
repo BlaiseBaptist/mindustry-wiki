@@ -1800,53 +1800,12 @@ def or_false(b: Bool) -> {b || False{} == b : Bool}:
     case False{}:
       {==}
 
-def pure_load(+i: M.Item, b: Pos) -> {B.load_pure(load(i, b), i) == True{} : Bool}:
-  match i:
-    case M.Coal{}:
-      match b:
-        case P0{}:
-          {==}
-        case P1{p}:
-          {==}
-        case P2{p, q}:
-          {==}
-        case P3{p, q, r}:
-          {==}
-    case M.Sand{}:
-      match b:
-        case P0{}:
-          {==}
-        case P1{p}:
-          {==}
-        case P2{p, q}:
-          {==}
-        case P3{p, q, r}:
-          {==}
-    case M.Silicon{}:
-      match b:
-        case P0{}:
-          {==}
-        case P1{p}:
-          {==}
-        case P2{p, q}:
-          {==}
-        case P3{p, q, r}:
-          {==}
-
 def tick3(st: St, +lv1: Nat, +lv2: Nat, +c1: Nat, +c2: Nat, +r1: R.Rate, +r2: R.Rate, +now: Nat, +fault: Bool) ->
-    {B.close(feeds2(r1, r2), B.Pour{[lv1, lv2], c1, c2, wk(st)}, now, fault) == after_of(mt3(st, lv1, lv2, c1, c2, now, fault)) : B.After}:
+    {B.close(B.Pour{[lv1, lv2], c1, c2, wk(st)}, now, fault) == after_of(mt3(st, lv1, lv2, c1, c2, now, fault)) : B.After}:
   match st:
     case St{z, +done, +todo, +sold, +lost}:
       match z:
         case Z{+a, +s, +m, +pr, +tn, +b1, +lo1, +n1, +b2, +lo2, +n2, +b3, +lo3, +n3, +n5, +n6}:
-          %Equal.sym(Bool, B.load_pure(load(M.Coal{}, b1), M.Coal{}), True{}, pure_load(M.Coal{}, b1)) :
-            {B.finish(fault || (lost || (False{} || Bool.not(_ && (B.load_pure(load(M.Sand{}, b2), M.Sand{}) && True{})))),
-               cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), List.reverse.go(&2, Nat, done, todo), [lv1, lv2], now, sold, c1, c2) ==
-             after_of(Tk{U{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, List.reverse.go(&2, Nat, done, todo), lv1, lv2, now, True{}, fault || lost}, sold, c1, c2}) : B.After}
-          %Equal.sym(Bool, B.load_pure(load(M.Sand{}, b2), M.Sand{}), True{}, pure_load(M.Sand{}, b2)) :
-            {B.finish(fault || (lost || (False{} || Bool.not(_ && True{}))),
-               cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), List.reverse.go(&2, Nat, done, todo), [lv1, lv2], now, sold, c1, c2) ==
-             after_of(Tk{U{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, List.reverse.go(&2, Nat, done, todo), lv1, lv2, now, True{}, fault || lost}, sold, c1, c2}) : B.After}
           %Equal.sym(Bool, lost || False{}, lost, or_false(lost)) :
             {B.finish(fault || _, cells(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}), List.reverse.go(&2, Nat, done, todo), [lv1, lv2], now, sold, c1, c2) ==
              after_of(Tk{U{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, List.reverse.go(&2, Nat, done, todo), lv1, lv2, now, True{}, fault || lost}, sold, c1, c2}) : B.After}
@@ -1854,24 +1813,24 @@ def tick3(st: St, +lv1: Nat, +lv2: Nat, +c1: Nat, +c2: Nat, +r1: R.Rate, +r2: R.
 
 def tick2(f2: Fd, +lv1: Nat, +c1: Nat, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +b1: Pos, +lo1: U32, +n1: Nat, +lo2: U32, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate, +t: B.Tick, +now: Nat,
   +fault: Bool, +wold: B.Work) ->
-    {B.close(feeds2(r1, r2), B.ran(parts(g, fu, ways(ks)), t, B.absorb(fill_of2(f2, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, Nil{}, 0n, False{}), B.Pour{[lv1], c1, 0n, wold}, M.Sand{})), now, fault) ==
+    {B.close(B.ran(parts(g, fu, ways(ks)), t, B.absorb(fill_of2(f2, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, Nil{}, 0n, False{}), B.Pour{[lv1], c1, 0n, wold}, M.Sand{})), now, fault) ==
      after_of(mt2(f2, lv1, c1, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, ks, g, fu, t, now, fault)) : B.After}:
   match f2:
     case Fd{+level, +count, +b2, +n2, +todo}:
       %Equal.sym(B.Work, B.run(32n, parts(g, fu, ways(ks)), t, wk(St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}})), wk(mrun(32n, ks, g, fu, t, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}})), run_eq(32n, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}}, ks, g, fu, t)) :
-        {B.close(feeds2(r1, r2), B.Pour{[lv1, level], c1, count, _}, now, fault) == after_of(mt3(mrun(32n, ks, g, fu, t, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}}), lv1, level, c1, count, now, fault)) : B.After}
+        {B.close(B.Pour{[lv1, level], c1, count, _}, now, fault) == after_of(mt3(mrun(32n, ks, g, fu, t, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}}), lv1, level, c1, count, now, fault)) : B.After}
       tick3(mrun(32n, ks, g, fu, t, St{Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}}), lv1, level, c1, count, r1, r2, now, fault)
 
 def tick1(f1: Fd, +a: Nat, +s: Nat, +m: Nat, +pr: U32, +tn: Nat, +lo1: U32, +b2: Pos, +lo2: U32, +n2: Nat, +b3: Pos, +lo3: U32, +n3: Nat, +n5: Nat, +n6: Nat, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate, +l2: Nat, +t: B.Tick, +now: Nat,
   +fault: Bool, +wold: B.Work) ->
-    {B.close(feeds2(r1, r2), B.ran(parts(g, fu, ways(ks)), t, B.pour([B.Feed{Some{2n}, Game.East{}, 6n, M.Sand{}, r2}], parts(g, fu, ways(ks)), t, [l2],
+    {B.close(B.ran(parts(g, fu, ways(ks)), t, B.pour([B.Feed{Some{2n}, Game.East{}, 6n, M.Sand{}, r2}], parts(g, fu, ways(ks)), t, [l2],
        B.absorb(fill_of1(f1, a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, Nil{}, 0n, False{}), B.Pour{Nil{}, 0n, 0n, wold}, M.Coal{}))), now, fault) ==
      after_of(mt1(f1, a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, ks, g, fu, r2, l2, t, now, fault)) : B.After}:
   match f1:
     case Fd{+level, +count, +b1, +n1, +todo}:
       %Equal.sym(B.Fill, B.fill(B.Feed{Some{2n}, Game.East{}, 6n, M.Sand{}, r2}, parts(g, fu, ways(ks)), t, l2, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{})), fill_of2(mfill(2n, U32.is_le(M.gap(), lo2), R.num(r2), R.den(r2), l2, b2, n2, todo), a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, Nil{}, 0n, False{}),
         fill2(r2, l2, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, ways(ks), t, Nil{}, todo, 0n, False{})) :
-        {B.close(feeds2(r1, r2), B.ran(parts(g, fu, ways(ks)), t, B.absorb(_, B.Pour{[level], count, 0n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{})}, M.Sand{})), now, fault) ==
+        {B.close(B.ran(parts(g, fu, ways(ks)), t, B.absorb(_, B.Pour{[level], count, 0n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{})}, M.Sand{})), now, fault) ==
          after_of(mt2(mfill(2n, U32.is_le(M.gap(), lo2), R.num(r2), R.den(r2), l2, b2, n2, todo), level, count, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, ks, g, fu, t, now, fault)) : B.After}
       tick2(mfill(2n, U32.is_le(M.gap(), lo2), R.num(r2), R.den(r2), l2, b2, n2, todo), level, count, a, s, m, pr, tn, b1, lo1, n1, lo2, b3, lo3, n3, n5, n6, ks, g, fu, r1, r2, t, now, fault, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, todo, 0n, False{}))
 
@@ -1887,7 +1846,7 @@ def tick_eq(u: U, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate
           +t = {B.tick_of(now, warm) : B.Tick}
           %Equal.sym(B.Fill, B.fill(B.Feed{Some{1n}, Game.East{}, 5n, M.Coal{}, r1}, parts(g, fu, ways(ks)), t, l1, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, order, 0n, False{})), fill_of1(mfill(1n, U32.is_le(M.gap(), lo1), R.num(r1), R.den(r1), l1, b1, n1, order), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, Nil{}, 0n, False{}),
             fill1(r1, l1, a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6, g, fu, ways(ks), t, Nil{}, order, 0n, False{})) :
-            {B.close(feeds2(r1, r2), B.ran(parts(g, fu, ways(ks)), t, B.pour([B.Feed{Some{2n}, Game.East{}, 6n, M.Sand{}, r2}], parts(g, fu, ways(ks)), t, [l2], B.absorb(_, B.Pour{Nil{}, 0n, 0n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, order, 0n, False{})}, M.Coal{}))), now, fault) ==
+            {B.close(B.ran(parts(g, fu, ways(ks)), t, B.pour([B.Feed{Some{2n}, Game.East{}, 6n, M.Sand{}, r2}], parts(g, fu, ways(ks)), t, [l2], B.absorb(_, B.Pour{Nil{}, 0n, 0n, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, order, 0n, False{})}, M.Coal{}))), now, fault) ==
              after_of(mt1(mfill(1n, U32.is_le(M.gap(), lo1), R.num(r1), R.den(r1), l1, b1, n1, order), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, ks, g, fu, r2, l2, t, now, fault)) : B.After}
           tick1(mfill(1n, U32.is_le(M.gap(), lo1), R.num(r1), R.den(r1), l1, b1, n1, order), a, s, m, pr, tn, lo1, b2, lo2, n2, b3, lo3, n3, n5, n6, ks, g, fu, r1, r2, l2, t, now, fault, work(Z{a, s, m, pr, tn, b1, lo1, n1, b2, lo2, n2, b3, lo3, n3, n5, n6}, Nil{}, order, 0n, False{}))
 

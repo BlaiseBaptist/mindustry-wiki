@@ -1279,53 +1279,12 @@ def or_false(b: Bool) -> {{b || False{{}} == b : Bool}}:
     case False{{}}:
       {{==}}
 
-def pure_load(+i: M.Item, b: Pos) -> {{B.load_pure(load(i, b), i) == True{{}} : Bool}}:
-  match i:
-    case M.Coal{{}}:
-      match b:
-        case P0{{}}:
-          {{==}}
-        case P1{{p}}:
-          {{==}}
-        case P2{{p, q}}:
-          {{==}}
-        case P3{{p, q, r}}:
-          {{==}}
-    case M.Sand{{}}:
-      match b:
-        case P0{{}}:
-          {{==}}
-        case P1{{p}}:
-          {{==}}
-        case P2{{p, q}}:
-          {{==}}
-        case P3{{p, q, r}}:
-          {{==}}
-    case M.Silicon{{}}:
-      match b:
-        case P0{{}}:
-          {{==}}
-        case P1{{p}}:
-          {{==}}
-        case P2{{p, q}}:
-          {{==}}
-        case P3{{p, q, r}}:
-          {{==}}
-
 def tick3(st: St, +lv1: Nat, +lv2: Nat, +c1: Nat, +c2: Nat, +r1: R.Rate, +r2: R.Rate, +now: Nat, +fault: Bool) ->
-    {{B.close({FS}, B.Pour{{[lv1, lv2], c1, c2, wk(st)}}, now, fault) == after_of(mt3(st, lv1, lv2, c1, c2, now, fault)) : B.After}}:
+    {{B.close(B.Pour{{[lv1, lv2], c1, c2, wk(st)}}, now, fault) == after_of(mt3(st, lv1, lv2, c1, c2, now, fault)) : B.After}}:
   match st:
     case St{{z, +done, +todo, +sold, +lost}}:
       match z:
         case Z{{{zpat()}}}:
-          %Equal.sym(Bool, B.load_pure(load(M.Coal{{}}, b1), M.Coal{{}}), True{{}}, pure_load(M.Coal{{}}, b1)) :
-            {{B.finish(fault || (lost || (False{{}} || Bool.not(_ && (B.load_pure(load(M.Sand{{}}, b2), M.Sand{{}}) && True{{}})))),
-               cells({Z()}), {REV}, [lv1, lv2], now, sold, c1, c2) ==
-             after_of(Tk{{U{{{Z()}, {REV}, lv1, lv2, now, True{{}}, fault || lost}}, sold, c1, c2}}) : B.After}}
-          %Equal.sym(Bool, B.load_pure(load(M.Sand{{}}, b2), M.Sand{{}}), True{{}}, pure_load(M.Sand{{}}, b2)) :
-            {{B.finish(fault || (lost || (False{{}} || Bool.not(_ && True{{}}))),
-               cells({Z()}), {REV}, [lv1, lv2], now, sold, c1, c2) ==
-             after_of(Tk{{U{{{Z()}, {REV}, lv1, lv2, now, True{{}}, fault || lost}}, sold, c1, c2}}) : B.After}}
           %Equal.sym(Bool, lost || False{{}}, lost, or_false(lost)) :
             {{B.finish(fault || _, cells({Z()}), {REV}, [lv1, lv2], now, sold, c1, c2) ==
              after_of(Tk{{U{{{Z()}, {REV}, lv1, lv2, now, True{{}}, fault || lost}}, sold, c1, c2}}) : B.After}}
@@ -1333,24 +1292,24 @@ def tick3(st: St, +lv1: Nat, +lv2: Nat, +c1: Nat, +c2: Nat, +r1: R.Rate, +r2: R.
 
 def tick2(f2: Fd, +lv1: Nat, +c1: Nat, {O2}, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate, +t: B.Tick, +now: Nat,
   +fault: Bool, +wold: B.Work) ->
-    {{B.close({FS}, B.ran({PKS}, t, B.absorb(fill_of2(f2, {O2A}, Nil{{}}, 0n, False{{}}), B.Pour{{[lv1], c1, 0n, wold}}, M.Sand{{}})), now, fault) ==
+    {{B.close(B.ran({PKS}, t, B.absorb(fill_of2(f2, {O2A}, Nil{{}}, 0n, False{{}}), B.Pour{{[lv1], c1, 0n, wold}}, M.Sand{{}})), now, fault) ==
      after_of(mt2(f2, lv1, c1, {O2A}, ks, g, fu, t, now, fault)) : B.After}}:
   match f2:
     case Fd{{+level, +count, +b2, +n2, +todo}}:
       %Equal.sym(B.Work, B.run(32n, {PKS}, t, wk({ST0})), wk({MR}), run_eq(32n, {ST0}, ks, g, fu, t)) :
-        {{B.close({FS}, B.Pour{{[lv1, level], c1, count, _}}, now, fault) == after_of(mt3({MR}, lv1, level, c1, count, now, fault)) : B.After}}
+        {{B.close(B.Pour{{[lv1, level], c1, count, _}}, now, fault) == after_of(mt3({MR}, lv1, level, c1, count, now, fault)) : B.After}}
       tick3({MR}, lv1, level, c1, count, r1, r2, now, fault)
 
 def tick1(f1: Fd, {O1}, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate, +l2: Nat, +t: B.Tick, +now: Nat,
   +fault: Bool, +wold: B.Work) ->
-    {{B.close({FS}, B.ran({PKS}, t, B.pour([{FEED2}], {PKS}, t, [l2],
+    {{B.close(B.ran({PKS}, t, B.pour([{FEED2}], {PKS}, t, [l2],
        B.absorb(fill_of1(f1, {O1A}, Nil{{}}, 0n, False{{}}), B.Pour{{Nil{{}}, 0n, 0n, wold}}, M.Coal{{}}))), now, fault) ==
      after_of(mt1(f1, {O1A}, ks, g, fu, r2, l2, t, now, fault)) : B.After}}:
   match f1:
     case Fd{{+level, +count, +b1, +n1, +todo}}:
       %Equal.sym(B.Fill, B.fill({FEED2}, {PKS}, t, l2, {WN}), fill_of2({MF2}, {O2A}, Nil{{}}, 0n, False{{}}),
         fill2(r2, l2, {za()}, g, fu, ways(ks), t, Nil{{}}, todo, 0n, False{{}})) :
-        {{B.close({FS}, B.ran({PKS}, t, B.absorb(_, B.Pour{{[level], count, 0n, {WN}}}, M.Sand{{}})), now, fault) ==
+        {{B.close(B.ran({PKS}, t, B.absorb(_, B.Pour{{[level], count, 0n, {WN}}}, M.Sand{{}})), now, fault) ==
          after_of(mt2({MF2}, level, count, {O2A}, ks, g, fu, t, now, fault)) : B.After}}
       tick2({MF2}, level, count, {O2A}, ks, g, fu, r1, r2, t, now, fault, {WN})
 
@@ -1366,7 +1325,7 @@ def tick_eq(u: U, +ks: +List<Which>, +g: U32, +fu: U32, +r1: R.Rate, +r2: R.Rate
           +t = {{B.tick_of(now, warm) : B.Tick}}
           %Equal.sym(B.Fill, B.fill({FEED1}, {PKS}, t, l1, {W0_}), fill_of1({MF1}, {O1A}, Nil{{}}, 0n, False{{}}),
             fill1(r1, l1, {za()}, g, fu, ways(ks), t, Nil{{}}, order, 0n, False{{}})) :
-            {{B.close({FS}, B.ran({PKS}, t, B.pour([{FEED2}], {PKS}, t, [l2], B.absorb(_, B.Pour{{Nil{{}}, 0n, 0n, {W0_}}}, M.Coal{{}}))), now, fault) ==
+            {{B.close(B.ran({PKS}, t, B.pour([{FEED2}], {PKS}, t, [l2], B.absorb(_, B.Pour{{Nil{{}}, 0n, 0n, {W0_}}}, M.Coal{{}}))), now, fault) ==
              after_of(mt1({MF1}, {O1A}, ks, g, fu, r2, l2, t, now, fault)) : B.After}}
           tick1({MF1}, {O1A}, ks, g, fu, r1, r2, l2, t, now, fault, {W0_})
 ''')

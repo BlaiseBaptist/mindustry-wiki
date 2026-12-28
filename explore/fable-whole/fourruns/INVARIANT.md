@@ -19,21 +19,19 @@ tight: 68 ticks are lost and the bound below is 68.
 - For the outlet belt one deadline d3, with d3 + 10 <= cc: the belt is empty whenever a craft ends, so the
   smelter's buffer stays empty (m = 0) and it never waits for room.
 
-## The invariant, at the end of every tick
+## The invariant, at the end of every tick (simplified; this is the one sim/induct.py tests)
 Order of updates is [0, 1, 2] followed by [3, 5, 6, 7], [3, 7], [7] or [7, 3] (belts 5 and 6 fall asleep at
 tick 60, belt 3 sleeps and wakes; belts 1 and 2 never sleep: an empty inlet belt has n + tu <= P).
-For a line with stock x (a or s), q items per craft (1 or 2), deadlines d_1..d_n, up(h) = ceil(h / q):
-    I_j  (j = 1..n):  d_j + 79 <= cc + sigma + 40 up(x + j)
-    F1:               28 + K + 79 <= cc + sigma + 40 up(x + n + 1)
-    F2:               28 + K + P + 79 <= cc + sigma + 40 up(x + n + 2)
-      where K = max(1, tu, d_n - 16 if n >= 1, d_1 + 1 if n = 3)   (feeds until the next release)
-    Z0:               d_1 = 0 implies x >= 10      (an item at the end stays only if the smelter is full)
-    bounds:           d_j <= 53, tu <= P, cc <= 39
-In words: the j-th item still to come arrives no later than the smelter visit that needs it, up to sigma
-visits. The left sides fall by one each tick; the right side falls by one on a working tick (cc - 1, or
-cc 0 -> 39 with x - q) and by one on a lost tick (sigma - 1), and not at all on the 41st step of a late craft.
-If x >= 8 after a tick every line holds by the bounds alone, which covers a full smelter and blocked belts.
-sigma = 0 forces a >= 1 and s >= 2 (I_1 or F1 with Z0), so no tick is lost once rho = 68.
+For a line with stock x (a or s), period P (40 coal, 20 sand), n items with deadlines d_1..d_n, c = cc + sigma:
+    I_j (j = 1..n):  d_j + 79 <= c + P (x + j)
+    F:               108 <= c + P (x + n + 1)   and   107 + tu <= c + P (x + n + 1)
+    Z:               d_1 >= 1 or x >= 10        (an item at the end stays only if the smelter is full)
+    bounds:          d_j + 12 (n - j) <= 53, d_j >= 12 for j >= 2, tu <= P, cc <= 39
+A release needs an open entrance, so every item then has d <= 18 (re-picked); the new item gets d = 29.
+A visit: lead d' = d - 1; follower d' = max(d - 1, d'(ahead) + 12). A craft that ends gives c + 39 and x - 40 / P,
+so c + P x falls by at most one a tick, like the left sides. If the lead is blocked then x >= 10 after the tick
+and every line follows from the bounds alone. sigma = 0 forces a >= 1 and s >= 2 (I_1 or F with Z), so no tick is
+lost once 68 are lost. Supply at or above the use enters only as P * num >= unit (tu = P after a release).
 
 ## Proof plan
 1. Belt lemmas on U32 (lead, follow, entrance open when the rear deadline is <= 17) with T.round_loses, T.add_val.
