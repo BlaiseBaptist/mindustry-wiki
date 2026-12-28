@@ -458,6 +458,7 @@ have run. JSON: `k<k>-<w>x<h>.json`.
 | 7 | 8x5 | 40 | 667 | 32 | 1, 2, 3, 4a, 4b, 6 |
 | 8 | 9x5 | 45 | 804 | 36 | 1, 2, 3, 4a, 6 |
 | 9 | 9x6 | 54 | 990 | 40 | 1, 2, 3, 4a, 4b, 6 |
+| 10 | 10x6 | 60 | 999 | 44 | 1, 2, 3, 4a, 6 |
 
 ```
 k = 1        k = 2          k = 3          k = 4          k = 5
@@ -473,6 +474,14 @@ E E D D V F F    E E N F F U G G    F F E E G G N H H    F F G G H H I I O
 A A B B C C N    A A B B D D C C    A A U B B D D C C    c U C C D D U E E
 A A B B 6 U .    A A B B 1 V C C    A A s B B 2 P C C    A A C C D D U B B
                                                          A A 6 V P N 3 B B
+
+k = 10
+I I R ^ J J P U 3 O
+I I F F J J G G H H
+> U F F U U G G H H
+C C V U D D N U E E
+C C A A D D B B E E
+2 O A A W P B B 3 4
 ```
 
 Where the inputs enter (columns and rows count from 0, rows from the bottom):
@@ -488,6 +497,7 @@ Where the inputs enter (columns and rows count from 0, rows from the bottom):
 | 7 | south at 5 | east at row 2 |
 | 8 | north at 3 | south at 6 |
 | 9 | south at 4 | north at 1 |
+| 10 | north at 6 | south at 5 |
 
 **How the bigger ones work.** The sand end P sits between smelters and feeds two or
 three directions at once: smelters it touches, and gates or sorters. Unloaders
@@ -499,3 +509,23 @@ gate at the rim, mostly beside an unloader, which can't take silicon through it.
 Then a second pass that counts lost smelter ticks over neighbour orders and
 supplies, and drives them to zero. The second pass matters: the first 9x5 and
 9x6 prints ran at 99.9 % and kept losing a craft now and then.
+
+**What was checked.** Four supplies each: exact, both +50 %, coal x3, sand x1.8.
+"Orders" are the neighbour orders together with the starts of the unloaders'
+"last used" counters (`sim2 orders`).
+
+| Check | k = 1 to 5 | k = 6 to 10 |
+| --- | --- | --- |
+| Rounded timing (`Nominal`): the state repeats, every smelter at full speed | **all** orders (2, 2, 96, 288, 110,592) | 60 to 200 random orders |
+| Game timing (`Float`), 2 simulated hours | 6 random orders, k = 4 and 5: no loss after 15 minutes | 6 to 40 random orders, k = 7 to 10: no loss after 30 minutes |
+| Real game (server jar), 100 to 300 s | 48 to 96 runs with random orders | 32 to 48 runs with random orders |
+
+A smelter does stand still now and then at the start, while buffers fill. For
+k = 10 that can take up to half an hour. "Never pauses again" under `Float` timing is
+measured, not proved. For k = 6 to 10 most orders are untried.
+
+**Why order matters little (an argument, not a proof).** In k = 1 to 3 there are only
+sorters and gates. Each smelter is reached directly from the inlet, and an item
+waits outside until someone wants it. So a smelter with room gets the next item that
+no other takes, and the order only decides who goes first. Unloaders weaken this: they
+share 11 moves/s and their counters decide ties. There I rely on the runs.
