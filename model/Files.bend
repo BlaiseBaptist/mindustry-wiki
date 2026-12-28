@@ -5,9 +5,11 @@ import ./BlockPlace.bend as S
 import ./Blocks.bend as B
 import ./Final.bend as F
 import ./Game.bend as Game
+import ./Law.bend as L
 import ./Ports.bend as P
 import ./Rate.bend as R
 import ./Supply.bend as Supply
+import ./Yield.bend as Y
 import ./Zlib.bend as Z
 import ../Objective.bend as Obj
 
@@ -103,11 +105,13 @@ def Unknown(+m: Measure, -Works: F.Rule(), +q: R.Request) -> Type:
 def Unserved(-Works: F.Rule(), +q: R.Request) -> Type:
   @e:Entry -> @l:B.Layout -> Counts(Works, q, e, l) -> Empty
 
-# The cases of Final.Verdict. The last two are about the request alone: too
-# little coal or sand, and nothing wanted.
+# q wants nothing: no file and no copies, and no file scores lower than that 0.
+def Blank(+m: Measure, -Works: F.Rule(), +q: R.Request) -> Type:
+  L.answers(q, L.Blank{}) & Floor(m, Works, q, F.Plan{0n, 0n})
+
+# The cases of Final.Verdict.
 def Verdict(+m: Measure, -Works: F.Rule(), +q: R.Request) -> Type:
-  Certain(m, Works, q) | (Gap(m, Works, q) | (Unknown(m, Works, q) |
-    (Unserved(Works, q) | (Supply.Short(q) | F.Idle(q)))))
+  Certain(m, Works, q) | (Gap(m, Works, q) | (Unknown(m, Works, q) | (Unserved(Works, q) | Blank(m, Works, q))))
 
 # The two texts for area and cost agree
 # -------------------------------------
@@ -361,8 +365,8 @@ def from_final(m, Works, q, v):
       Inr{Inr{Inl{(low, floor_files(m, Works, q, low, floor))}}}
     case Inr{Inr{Inr{Inl{none}}}}:
       Inr{Inr{Inr{Inl{unserved_files(Works, q, none)}}}}
-    case Inr{Inr{Inr{Inr{short}}}}:
-      Inr{Inr{Inr{Inr{short}}}}
+    case Inr{Inr{Inr{Inr{(none, floor)}}}}:
+      Inr{Inr{Inr{Inr{(none, floor_files(m, Works, q, F.Plan{0n, 0n}, floor))}}}}
 
 # From Final's arguments
 # ----------------------
@@ -397,83 +401,62 @@ def with_print(+m: Measure, -Works: F.Rule(), +q: R.Request, +r: F.Row, +low: F.
   judged(m, Works, F.wins(F.Plan{F.area(d), n}, low), q, d, n, low, ok, F.used_pos(r, F.needed(q), pk), works, floor, {==})
 
 def with_table(+m: Measure, -Works: F.Rule(), +q: R.Request, rows: +List<F.Row>, +low: F.Plan,
-    pk: Yes(Nat.is_lt(0n, F.needed(q))), serve: F.Serves(Filing(Works), q, rows), floor: F.Floor(Works, q, low)) ->
+    pk: Yes(Nat.is_lt(0n, F.needed(q))), serve: F.Chosen(Filing(Works), q, rows), floor: F.Floor(Works, q, low)) ->
     Verdict(m, Works, q):
   match rows:
     case Nil{}:
       Inr{Inr{Inl{(low, floor_files(m, Works, q, low, floor))}}}
     case Con{+r, +t}:
       +got = F.choose(t, F.needed(q), r)
-      with_print(m, Works, q, got, low, pk, serve(got, F.choose_in(t, F.needed(q), r)), floor)
+      with_print(m, Works, q, got, low, pk, serve, floor)
 
-def supplied(~powered: B.Design -> Nat, ~limit: Nat -> Nat,
-    ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))), +m: Measure, -Works: F.Rule(), b1: Bool, b2: Bool, +a: Nat, +p: Nat,
-    +c: R.Rate, +s: R.Rate, rows: +List<F.Row>, strict: F.Stricter(Works), yield: F.Yield(powered),
-    size: F.Size(Works, powered, limit),
-    serve: Supply.Fits(F.ask(a, p, c, s)) -> F.Serves(Filing(Works), F.ask(a, p, c, s), rows),
+def supplied(~limit: Nat -> Nat,
+    ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m))), +m: Measure, -Works: F.Rule(), b1: Bool, b2: Bool, +a: Nat, +p: Nat,
+    +c: R.Rate, +s: R.Rate, rows: +List<F.Row>, strict: F.Stricter(Works), size: F.Size(Works, limit),
+    serve: Y.Wants(F.ask(a, p, c, s)) -> Supply.Fits(F.ask(a, p, c, s)) -> F.Chosen(Filing(Works), F.ask(a, p, c, s), rows),
     e1: {R.is_le(R.Rate{1n+a, p}, c) == b1 : Bool}, e2: {R.is_le(R.scale(2n, R.Rate{1n+a, p}), s) == b2 : Bool}) ->
     Verdict(m, Works, F.ask(a, p, c, s)):
   match b1 b2:
     case True{} True{}:
       with_table(m, Works, F.ask(a, p, c, s), rows, F.lowest(~limit, F.needed(F.ask(a, p, c, s))),
-        F.ceil_pos(Nat.mul(1n+a, 40n), F.tick(p), {==}), serve((e1, e2)),
-        F.floor_holds(~powered, ~limit, ~rises, Works, a, p, c, s, strict, yield, size))
+        F.ceil_pos(Nat.mul(1n+a, 40n), F.tick(p), {==}), serve({==}, (e1, e2)),
+        F.floor_holds(~limit, ~least, Works, a, p, c, s, size))
     case False{} _:
-      Inr{Inr{Inr{Inr{Inl{Inl{e1}}}}}}
+      Inr{Inr{Inr{Inl{unserved_files(Works, F.ask(a, p, c, s), F.starved(Works, strict, F.ask(a, p, c, s), Inl{e1}))}}}}
     case True{} False{}:
-      Inr{Inr{Inr{Inr{Inl{Inr{e2}}}}}}
-
-def wetted(~powered: B.Design -> Nat, ~limit: Nat -> Nat,
-    ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m))), +m: Measure, -Works: F.Rule(), b1: Bool, b2: Bool, +w: R.Rate, +c: R.Rate,
-    +s: R.Rate, rows: +List<F.Row>, strict: F.Stricter(Works), yield: F.Yield(powered), size: F.Size(Works, powered, limit),
-    serve: Supply.Fits(R.Request{w, c, s}) -> F.Serves(Filing(Works), R.Request{w, c, s}, rows),
-    e1: {Nat.is_eq(R.num(c), 0n) == b1 : Bool}, e2: {Nat.is_eq(R.num(s), 0n) == b2 : Bool}) ->
-    Verdict(m, Works, R.Request{w, c, s}):
-  match b1 b2 w:
-    case True{} _ _:
-      +q = {R.Request{w, c, s} : R.Request}
-      Inr{Inr{Inr{Inl{unserved_files(Works, q, F.dry(Works, q, strict, Inl{e1}))}}}}
-    case False{} True{} _:
-      +q = {R.Request{w, c, s} : R.Request}
-      Inr{Inr{Inr{Inl{unserved_files(Works, q, F.dry(Works, q, strict, Inr{e2}))}}}}
-    case False{} False{} R.Rate{0n, +p}:
-      Inr{Inr{Inr{Inr{Inr{{==}}}}}}
-    case False{} False{} R.Rate{1n++a, +p}:
-      supplied(~powered, ~limit, ~rises, m, Works, R.is_le(R.Rate{1n+a, p}, c), R.is_le(R.scale(2n, R.Rate{1n+a, p}), s),
-        a, p, c, s, rows, strict, yield, size, serve, {==}, {==})
+      Inr{Inr{Inr{Inl{unserved_files(Works, F.ask(a, p, c, s), F.starved(Works, strict, F.ask(a, p, c, s), Inr{e2}))}}}}
 
 # For every request: the verdict about files. Certain and Gap hand over bytes.
 law answer:
-  for ~powered: B.Design -> Nat
   for ~limit: Nat -> Nat
-  for ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m)))
+  for ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m)))
   for +m: Measure
   for -Works: F.Rule()
   for strict: F.Stricter(Works)
-  for yield: F.Yield(powered)
-  for size: F.Size(Works, powered, limit)
+  for size: F.Size(Works, limit)
   for +q: R.Request
   for rows: +List<F.Row>
-  for serve: Supply.Fits(q) -> F.Serves(Filing(Works), q, rows)
+  for serve: Y.Wants(q) -> Supply.Fits(q) -> F.Chosen(Filing(Works), q, rows)
   Verdict(m, Works, q)
 
-def answer(powered, limit, rises, m, Works, strict, yield, size, q, rows, serve):
+def answer(limit, least, m, Works, strict, size, q, rows, serve):
   match q:
-    case R.Request{+w, +c, +s}:
-      wetted(~powered, ~limit, ~rises, m, Works, Nat.is_eq(R.num(c), 0n), Nat.is_eq(R.num(s), 0n), w, c, s, rows, strict,
-        yield, size, serve, {==}, {==})
+    case R.Request{R.Rate{0n, +p}, +c, +s}:
+      +q = {R.Request{R.Rate{0n, p}, c, s} : R.Request}
+      from_final(m, Works, q, Inr{Inr{Inr{Inr{F.blank(Works, q, {==})}}}})
+    case R.Request{R.Rate{1n++a, +p}, +c, +s}:
+      supplied(~limit, ~least, m, Works, R.is_le(R.Rate{1n+a, p}, c), R.is_le(R.scale(2n, R.Rate{1n+a, p}), s),
+        a, p, c, s, rows, strict, size, serve, {==}, {==})
 
 # Final.certain_for: if q needs K smelters and the chosen print is known to be
 # best at K, its file is certain for q.
 law certain_for:
-  for ~powered: B.Design -> Nat
   for ~limit: Nat -> Nat
-  for ~rises: @m:Nat -> Yes(Nat.is_le(limit(m), limit(1n+m)))
+  for ~least: @m:Nat -> Yes(Nat.is_le(limit(1n), limit(1n+m)))
   for +m: Measure
   for -Works: F.Rule()
   for strict: F.Stricter(Works)
-  for yield: F.Yield(powered)
-  for size: F.Size(Works, powered, limit)
+  for size: F.Size(Works, limit)
   for +a: Nat
   for +p: Nat
   for +c: R.Rate
@@ -498,13 +481,56 @@ def certain_go(+m: Measure, -Works: F.Rule(), +q: R.Request, +r: F.Row, +low: F.
       (%Equal.sym(Nat, F.area(d), F.tiles(r), same) : F.Beats(F.Plan{_, n}, low)
        F.wins_true(F.offer(r, F.needed(q)), low, e)), floor(x, c, pc, y)))
 
-def certain_for(powered, limit, rises, m, Works, strict, yield, size, a, p, c, s, best, rows, K, need, e, serve):
+def certain_for(limit, least, m, Works, strict, size, a, p, c, s, best, rows, K, need, e, serve):
   certain_go(m, Works, F.ask(a, p, c, s), F.choose(rows, K, best), F.lowest(~limit, F.needed(F.ask(a, p, c, s))),
     F.ceil_pos(Nat.mul(1n+a, 40n), F.tick(p), {==}), serve,
-    F.floor_holds(~powered, ~limit, ~rises, Works, a, p, c, s, strict, yield, size),
+    F.floor_holds(~limit, ~least, Works, a, p, c, s, size),
     (%Equal.sym(Nat, F.needed(F.ask(a, p, c, s)), K, need) :
         Yes(F.wins(F.offer(F.choose(rows, K, best), _), F.lowest(~limit, _)))
      e))
+
+# THE MAIN THEOREM, for files. For every request, against every file with any
+# ports, grid links and copies whose paste meets Law.works. The one argument:
+# each print of the table meets Law.works, for a request whose coal and sand
+# suffice, and passes the check above.
+law best:
+  for +m: Measure
+  for +q: R.Request
+  for serve: Y.Wants(q) -> Supply.Fits(q) -> F.Serves(Filing(F.loose), q, F.prints())
+  Verdict(m, F.loose, q)
+
+def best(m, q, serve):
+  answer(~F.tight, ~F.tight_least, m, F.loose, F.loose_strict(), F.tight_size(), q, F.prints(),
+    want => fit => F.chosen_of(Filing(F.loose), q, F.prints(), serve(want, fit)))
+
+# One smelter and two are certain.
+law best_one:
+  for +m: Measure
+  for +a: Nat
+  for +p: Nat
+  for +c: R.Rate
+  for +s: R.Rate
+  for +need: {F.needed(F.ask(a, p, c, s)) == 1n : Nat}
+  for serve: F.Served(Filing(F.loose), F.ask(a, p, c, s), F.row(1n, 8n))
+  Certain(m, F.loose, F.ask(a, p, c, s))
+
+def best_one(m, a, p, c, s, need, serve):
+  certain_for(~F.tight, ~F.tight_least, m, F.loose, F.loose_strict(), F.tight_size(), a, p, c, s, F.row(1n, 8n), Nil{}, 1n, need,
+    {==}, serve)
+
+law best_two:
+  for +m: Measure
+  for +a: Nat
+  for +p: Nat
+  for +c: R.Rate
+  for +s: R.Rate
+  for +need: {F.needed(F.ask(a, p, c, s)) == 2n : Nat}
+  for serve: F.Served(Filing(F.loose), F.ask(a, p, c, s), F.row(2n, 12n))
+  Certain(m, F.loose, F.ask(a, p, c, s))
+
+def best_two(m, a, p, c, s, need, serve):
+  certain_for(~F.tight, ~F.tight_least, m, F.loose, F.loose_strict(), F.tight_size(), a, p, c, s, F.row(2n, 12n), Nil{}, 2n, need,
+    {==}, serve)
 
 # Cost
 # ----
