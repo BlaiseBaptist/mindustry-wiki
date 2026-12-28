@@ -4,14 +4,22 @@ A box of height h is read column by column. What a set of finished columns still
 are the letters. Prints that pass necessary conditions are then the words of an automaton, and the least length for k
 smelters is a shortest path. Only necessary conditions are used, so "no word" excludes a box and "a word" proves nothing.
 
+## What k is
+k is the silicon a print makes for ever, over 1.5/s, rounded up; not the smelters in it. "No word" reads: no print of this
+box makes k x 1.5 silicon/s. A print that does has at least k smelters that are fed, have power and whose silicon leaves, since
+none makes more than 1.5/s. Any k of them are the `S` of a word; every other smelter, idle, unpowered or running, is
+four `M`. That is a relaxation: a smelter takes coal and sand only, gives silicon to neighbours and anything it holds to an
+unloader, is no port and no node; `M` does all of that, and no condition speaks against a print for what an `M` does.
+`thin compare W H N SEED SECONDS spare` tests this on drawings in which some smelters can't be served.
+
 ## Conditions (all necessary)
-- Tiling: k smelters of 2x2, all other tiles one block of the Distribution set, a node or empty.
-- Coal and sand: every smelter is reached from an inlet by both. Silicon of every smelter reaches an outlet.
+- Tiling: k served smelters of 2x2, all other tiles one block of the Distribution set, a node or empty.
+- Coal and sand: each of the k is reached from an inlet by both. Silicon of each of them reaches an outlet.
 - Inlets: exactly as many as R4 allows, each on the edge; one block may be several ports (R2), silicon may pass over an inlet
   block (R3). An outside side of a tile brings one item, except to a phase conveyor (two outside links in line). An inlet
   above 11/s is a phase conveyor, linked or not.
 - No smelter is fed from outside; no coal or sand reaches a tile that surely passes it out.
-- Power: at least one node (`--nodes 2` from k = 14), each smelter within reach by column distance only.
+- Power: at least one node (`--nodes 2` from k = 14), each of the k within reach by column distance only.
 
 ## Cells
 `n` node or empty, `S s` smelter, `M` mover (every block that hands items on to neighbours: belts, junction, router,
@@ -26,7 +34,7 @@ distributor tile, sorters, gates, plastanium, unlinked mass driver), `U` unloade
 - Power: no connection between nodes, no count of a node's links, no rows in the reach.
 ## What is assumed, not relaxed
 - A tile that keeps items, serves its neighbours in turn and is an outlet can't also carry coal or sand (it would leak).
-- Linked mass driver pairs are not covered. Idle smelters are (they are weaker than `M`).
+- Linked mass driver pairs are not covered. Smelters beyond k are (see above).
 
 ## Speed-ups, each keeping a print of the best length
 States keep only what still matters. A state is dropped if another completes with everything it completes with

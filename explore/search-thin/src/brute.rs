@@ -11,6 +11,16 @@ impl Box_<'_> {
     fn id(&self, x: i32, y: i32) -> usize { x as usize * self.h + y as usize }
 }
 
+/// Which smelters can be fed and can deliver, for the first choice of links that serves the most; power is left out.
+pub fn served(b: &Box_, c: &Cfg) -> Option<Vec<bool>> {
+    let c = Cfg { laser: false, ..c.clone() };
+    MASK.with(|m| m.borrow_mut().clear());
+    score(b, &c)?;
+    MASK.with(|m| m.borrow().iter().max_by_key(|v| v.iter().filter(|x| **x).count()).cloned())
+}
+thread_local! { static MASK: std::cell::RefCell<Vec<Vec<bool>>> = const { std::cell::RefCell::new(vec![]) }; static KEEP: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+pub fn keep(on: bool) { KEEP.with(|k| k.set(on)); }
+
 /// Is there a choice of link targets with which every condition holds?
 pub fn works(b: &Box_, c: &Cfg) -> bool { score(b, c).is_some_and(|(s, k)| s == 3 * k) }
 
@@ -112,6 +122,7 @@ fn flows(b: &Box_, pos: &[(i32, i32)], own: &[usize], ns: usize, starts: &[((i32
         v
     };
     let mut met = 0;
+    let mut each = vec![0; ns];
     for i in 0..2 {
         let mut got = vec![false; pos.len()];
         let mut todo: Vec<(i32, i32)> = pos.iter().copied().filter(|&(x, y)| { let s = b.cells[x as usize][y as usize]; [s.coal, s.sand][i] }).collect();
@@ -121,9 +132,9 @@ fn flows(b: &Box_, pos: &[(i32, i32)], own: &[usize], ns: usize, starts: &[((i32
             let body: Vec<(i32, i32)> = if o == 99 { vec![p] } else { pos.iter().copied().filter(|&(x, y)| own[b.id(x, y)] == o).collect() };
             for p in body { got[b.id(p.0, p.1)] = true; todo.extend(nx(p, i)); }
         }
-        met += (0..ns).filter(|&s| (0..pos.len()).any(|j| own[j] == s && got[j])).count();
+        for s in 0..ns { if (0..pos.len()).any(|j| own[j] == s && got[j]) { met += 1; each[s] += 1; } }
     }
-    Some(met + (0..ns).filter(|&s| {
+    let out: Vec<usize> = (0..ns).filter(|&s| {
         let mut seen = vec![false; pos.len()];
         let mut todo: Vec<(i32, i32)> = pos.iter().copied().filter(|&(x, y)| own[b.id(x, y)] == s).collect();
         while let Some(p) = todo.pop() {
@@ -132,5 +143,8 @@ fn flows(b: &Box_, pos: &[(i32, i32)], own: &[usize], ns: usize, starts: &[((i32
             todo.extend(nx(p, 2));
         }
         false
-    }).count())
+    }).collect();
+    for &s in &out { each[s] += 1; }
+    if KEEP.with(|k| k.get()) { MASK.with(|m| m.borrow_mut().push(each.iter().map(|&n| n == 3).collect())); }
+    Some(met + out.len())
 }

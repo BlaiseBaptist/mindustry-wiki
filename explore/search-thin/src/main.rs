@@ -162,10 +162,12 @@ struct Rng(u64);
 impl Rng { fn n(&mut self, n: usize) -> usize { self.0 ^= self.0 << 13; self.0 ^= self.0 >> 7; self.0 ^= self.0 << 17; (self.0 % n as u64) as usize } }
 
 /// Random drawings, changed step by step so that many of them pass; both readings must agree on each.
-fn compare(w: usize, h: usize, k: usize, seed: u64, secs: u64) {
+fn compare(w: usize, h: usize, k: usize, seed: u64, secs: u64, spare: bool) {
     let mut g = Rng(seed * 7919 + 1);
     let t = std::time::Instant::now();
     let (mut n, mut yes, mut near, mut less) = (0u64, 0u64, 0u64, 0u64);
+    let mut idle = [0u64; 9];
+    brute::keep(spare);
     while t.elapsed().as_secs() < secs {
         // a tiling
         let mut own = vec![vec![false; h]; w];
@@ -191,6 +193,20 @@ fn compare(w: usize, h: usize, k: usize, seed: u64, secs: u64) {
             for _ in 0..1 + g.n(2) { let &(x, y) = &free[g.n(free.len())]; base[x][y] = roll(&mut g); }
             // a bridge end hands out on every side; the automaton names the first one that is outside
             for x in 0..w { for y in 0..h { if let Cell::OutE(d) = &mut base[x][y].cell { if let Some(e) = [x + 1 == w, y + 1 == h, x == 0, y == 0].iter().position(|&o| o) { *d = e as u8; } } } }
+            if spare {
+                // k is what is served; a smelter that isn't becomes four movers, and all conditions must hold for the rest
+                let c = Cfg { laser: false, ..c.clone() };
+                let Some(on) = brute::served(&brute::Box_ { w, h, cells: &base }, &c) else { base = old; continue; };
+                let s = on.iter().filter(|x| **x).count();
+                n += 1;
+                if s == 0 || s == k { if g.n(4) > 0 { base = old; } continue; }
+                let mut v = base.clone();
+                let mut i = 0;
+                for x in 0..w { for y in 0..h { if base[x][y].cell == Cell::Smelter { if !on[i] { for (p, q) in [(0, 0), (1, 0), (0, 1), (1, 1)] { v[x + p][y + q].cell = Cell::Mover; } } i += 1; } } }
+                idle[k - s] += 1;
+                if !brute::works(&brute::Box_ { w, h, cells: &v }, &c) || !takes(&v, &c, false) && !takes_or_less(&v, &c) { println!("NOT COVERED {c:?}\n{}\n{}", draw(&base, h), draw(&v, h)); std::process::exit(1); }
+                continue;
+            }
             let b = brute::works(&brute::Box_ { w, h, cells: &base }, &c);
             let a = takes(&base, &c, false);
             n += 1;
@@ -199,6 +215,7 @@ fn compare(w: usize, h: usize, k: usize, seed: u64, secs: u64) {
             if b { yes += 1; } else { near += 1; if g.n(20) > 0 { base = old; } }
         }
     }
+    if spare { println!("{w}x{h}: {n} drawings of {k} smelters; with 1, 2, ... of them not served: {:?}; all still taken with movers in their place", &idle[1..]); return; }
     println!("{w}x{h} k={k}: {n} drawings, {yes} pass ({less} only after a useless link tile became a node), {near} fail in both readings, no disagreement");
 }
 
@@ -251,7 +268,7 @@ fn brute_box(w: usize, h: usize, k: usize, c: &Cfg, threads: usize) {
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    if a[0] == "compare" { let n = |i: usize| a[i].parse::<usize>().unwrap(); return compare(n(1), n(2), n(3), n(4) as u64, n(5) as u64); }
+    if a[0] == "compare" { let n = |i: usize| a[i].parse::<usize>().unwrap(); return compare(n(1), n(2), n(3), n(4) as u64, n(5) as u64, a.get(6).is_some()); }
     if a[0] == "brute" {
         let n = |i: usize| a[i].parse::<usize>().unwrap();
         let k = n(3);
@@ -318,13 +335,19 @@ fn main() {
     }).collect();
     let mut caps: Vec<Caps> = relax.iter().map(Caps::new).collect();
     let mut best = 0;
+    // the bound of a checked certificate, Q k <= P (L - 1) + W, holds behind any cut
+    let cert: Option<Vec<i32>> = opt("--cert").map(|x| x.split(',').map(|n| n.parse().unwrap()).collect());
+    // --from N --have K: K is known to be the most at length N - 1
+    let from: usize = opt("--from").map_or(1, |x| x.parse().unwrap());
+    if let Some(x) = opt("--have") { best = x.parse().unwrap(); }
     for len in 1..=maxlen {
         let mut p1 = 0;
         for x in &mut caps { x.more(threads, &mut p1); }
         let t1 = t0.elapsed().as_secs_f64();
+        if len < from { continue; }
         let mut wit = None;
         let mut peak = 0;
-        let cp = |s: &State, r: usize| caps.iter().map(|x| x.cap[s.class(&x.c)][r]).min().unwrap();
+        let cp = |s: &State, r: usize| caps.iter().map(|x| x.cap[s.class(&x.c)][r]).chain(cert.iter().filter(|_| r > 0).map(|c| (c[0] * (r as i32 - 1) + c[2]).div_euclid(c[1]))).min().unwrap();
         let beams: &[usize] = &[300, 3000, 30000, usize::MAX];
         while let Some(w) = beams.iter().find_map(|&b| solve(&State::start(&c), true, len, best + 1, &cp, &c, threads, &mut peak, show, b)) { best += 1; wit = Some(w); }
         println!("length {len} area {} most smelters {best} cap {:?} states {p1} {peak} {:.1}s {:.1}s", len * h, caps.iter().map(|x| x.cap[0][len]).collect::<Vec<_>>(), t1, t0.elapsed().as_secs_f64());
