@@ -30,26 +30,26 @@ Verdict output seen, each file alone:
 
 ## What is tested, and how (evidence, not proof)
 
-`tests/model/blocks.bend` main, and `explore/fable-flow/trace.bend` for the tick-by-tick lists. Against
-explore/sim2 of t3/bend-laws-snapshot (which equals the game on 2,000 random prints), Nominal timing, exact feed:
-- the 4x3 for two smelters with ports on its own blocks: running totals of silicon out, coal in, sand in are
-  EQUAL AT EVERY ONE of 2400 ticks (7 silicon at 400, 107 at 2400);
-- the same print as the fixture k2-4x3.json has it (three outside belts placed): equal at every one of 2400 ticks.
-Blocks exercised by that: smelter, armored, titanium and plain conveyor, overflow gate, node, sink.
-Written from the source but NOT yet run against anything: junction, router, distributor, sorter, inverted
-sorter, underflow gate, bridge, phase conveyor, Float timing, the power cases beyond one node.
+`tests/model/blocks.bend` main (run it: `$BEND tests/model/blocks.bend`) and, tick by tick,
+`explore/fable-flow/fixture.py --trace`. Reference: explore/sim2 of t3/bend-laws-snapshot (equal to the game
+on 2,000 random prints), exact feed. The running totals of silicon out, coal in and sand in are EQUAL AT EVERY
+ONE of 2400 ticks, under Nominal and under Float timing, for: the 4x3 for two smelters (ports on its own
+blocks, and as the fixture has it), 4x2, k2-6x2, k3-6x3, k3-9x2, k4-6x4, unloader chain2, chain3, chain3-extra.
+Blocks exercised: smelter, plain, titanium and armored conveyor, sorter, inverted sorter, overflow and
+underflow gate, unloader, phase conveyor, node, sink. Written from the source but NOT yet run against
+anything: junction, router, distributor, bridge. k6-7x5.json: sim2 itself refuses the file, not compared.
 
 ## Gaps and assumptions (every one)
 
-- Not modelled: plastanium conveyor, mass driver (a print with one faults from tick 0, `placed`). Unloader: its
-  cell and part exist, its update does not (it stands still).
+- Not modelled: plastanium conveyor, mass driver (a print with one faults from tick 0, `placed`).
 - No `legal`, `runs`, `decide`, codes, equality or safety proofs yet; they come after the definitions.
-- P12 (every neighbour order, every starting counter): `Luck` carries, per building, a code for the order of
-  its neighbours (any code gives an order, every order has a code) and the unloaders' starting counters. The
-  model is a function of it; `job` uses placement order and zeros. The intended theorem quantifies over Luck;
-  nothing is proved for it yet, and testing a few values would be evidence only.
+- P12: `Luck` carries, per building, a code for the order of its neighbours (any code gives an order, every
+  order has a code) and the unloaders' starting counters; the model is a function of it, `job` uses placement
+  order and zeros. Unloader counters are kept as ranks (only their order matters), so states stay finite.
+  The intended theorem quantifies over Luck; nothing is proved for it yet. Other orders are untested.
 - The update loop takes fuel 4 * (number of buildings); running out sets the fault flag. Not yet proved enough.
 - Mass driver cost: the source gives 125+75+125+50 = 375, the rule text says 425. `cost` uses 375.
+- A sorter set to an item other than sand, coal, silicon cannot be written (items are Machine's three).
 - Distributor is modelled as a router with 2x2 footprint (same class in the source); untested.
 
 ## Flow (the first task), as it stands

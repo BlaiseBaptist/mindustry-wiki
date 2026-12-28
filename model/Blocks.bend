@@ -1218,6 +1218,317 @@ def span(to: Maybe<&2, Way>, phase: Bool, +powered: Bool, open: Sides, near: +Li
 
 # ---- One update ----
 
+# ---- Unloaders: UnloaderBuild.updateTile ----
+
+# A neighbour during one step: how full it is of the item (in thirtieths of
+# its capacity), whether it can give one, and whether it takes one.
+type Stat is Data:
+  Stat{to: Nat, dir: Game.Rot, used: Nat, load: Nat, gives: Bool, takes: Bool}
+
+type Chosen is Data:
+  Chosen{item: M.Item, stats: +List<Stat>}
+
+def pick3(item: M.Item, sand: Nat, coal: Nat, silicon: Nat) -> Nat:
+  match item:
+    case M.Sand{}:
+      sand
+    case M.Coal{}:
+      coal
+    case M.Silicon{}:
+      silicon
+
+# canUnload and items.has: of the blocks here only smelters can be unloaded.
+def gives(c: Maybe<&2, Cell>, item: M.Item) -> Bool:
+  match c:
+    case Some{Smelt{coal, sand, made, progress, turn}}:
+      Bool.not(Nat.is_eq(pick3(item, sand, coal, made), 0n))
+    case o:
+      False{}
+
+def belt_count(l: M.Load, +item: M.Item) -> Nat:
+  match l:
+    case M.Empty{}:
+      0n
+    case M.One{a, p}:
+      M.ones(M.same_item(a, item))
+    case M.Two{a, p, b, q}:
+      Nat.add(M.ones(M.same_item(a, item)), M.ones(M.same_item(b, item)))
+    case M.Three{a, p, b, q, c, r}:
+      Nat.add(M.ones(M.same_item(a, item)), Nat.add(M.ones(M.same_item(b, item)), M.ones(M.same_item(c, item))))
+
+def held_count(held: Maybe<&2, M.Item>, item: M.Item) -> Nat:
+  match held:
+    case None{}:
+      0n
+    case Some{i}:
+      M.ones(M.same_item(i, item))
+
+# items.get(item) / itemCapacity, times 30: a belt holds 3, a router 1, a
+# smelter or a bridge 10 of each item. Blocks without items count as empty.
+def load_of(c: Maybe<&2, Cell>, +item: M.Item) -> Nat:
+  match c:
+    case Some{Belt{load, low, nap}}:
+      Nat.mul(10n, belt_count(load, item))
+    case Some{Smelt{coal, sand, made, progress, turn}}:
+      Nat.mul(3n, pick3(item, sand, coal, made))
+    case Some{Held{held, from, gate, age, sand, coal, silicon}}:
+      Nat.mul(30n, held_count(held, item))
+    case Some{Stock{sand, coal, silicon, take, turn, buffer, count, had}}:
+      Nat.mul(3n, pick3(item, sand, coal, silicon))
+    case o:
+      0n
+
+def stats(ps: +List<Partner>, +parts: +List<Part>, +cells: +List<Cell>, +me: Nat, +item: M.Item) -> +List<Stat>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{Partner{+to, +dir, used}, rest}:
+      Stat{to, dir, used, load_of(List.get(&2, Cell, cells, to), item), gives(List.get(&2, Cell, cells, to), item),
+        accepts(3n, parts, cells, Some{to}, List.get(&2, Part, parts, to), List.get(&2, Cell, cells, to), dir,
+          plain(me), item)} <> stats(rest, parts, cells, me, item)
+
+# isPossibleItem: one neighbour gives and another takes.
+def distinct(ss: +List<Stat>, +giver: Bool, +taker: Bool) -> Bool:
+  match ss:
+    case Nil{}:
+      False{}
+    case Con{Stat{to, dir, used, load, +gives, +takes}, rest}:
+      ((giver && takes) || (taker && gives)) || distinct(rest, giver || gives, taker || takes)
+
+def chosen(yes: Bool, item: M.Item, ss: +List<Stat>) -> Maybe<&2, Chosen>:
+  match yes:
+    case True{}:
+      Some{Chosen{item, ss}}
+    case False{}:
+      None{}
+
+def try(+ps: +List<Partner>, +parts: +List<Part>, +cells: +List<Cell>, +me: Nat, +item: M.Item) -> Maybe<&2, Chosen>:
+  chosen(distinct(stats(ps, parts, cells, me, item), False{}, False{}), item, stats(ps, parts, cells, me, item))
+
+def or_try(a: Maybe<&2, Chosen>, b: Unit -> Maybe<&2, Chosen>) -> Maybe<&2, Chosen>:
+  match a:
+    case Some{c}:
+      Some{c}
+    case None{}:
+      b(Unit{})
+
+# The items in the order of their ids: sand, coal, silicon, and round.
+def after_item(i: M.Item) -> M.Item:
+  match i:
+    case M.Sand{}:
+      M.Coal{}
+    case M.Coal{}:
+      M.Silicon{}
+    case M.Silicon{}:
+      M.Sand{}
+
+# A set unloader moves its item; an unset one the first possible item after
+# the one it moved last.
+def choose(set: Maybe<&2, M.Item>, +last: M.Item, +ps: +List<Partner>, +parts: +List<Part>, +cells: +List<Cell>,
+  +me: Nat) -> Maybe<&2, Chosen>:
+  match set:
+    case Some{+item}:
+      try(ps, parts, cells, me, item)
+    case None{}:
+      or_try(try(ps, parts, cells, me, after_item(last)), u =>
+        or_try(try(ps, parts, cells, me, after_item(after_item(last))), v => try(ps, parts, cells, me, last)))
+
+def bump(ss: +List<Stat>) -> +List<Stat>:
+  match ss:
+    case Nil{}:
+      Nil{}
+    case Con{Stat{to, dir, used, load, gives, takes}, rest}:
+      Stat{to, dir, 1n+used, load, gives, takes} <> bump(rest)
+
+# The sort key but for the counters: those that can only give last, those
+# that can only take first, then the emptier first.
+def key(load: Nat, +gives: Bool, +takes: Bool) -> Nat:
+  Nat.add(Nat.mul(62n, M.ones(gives && Bool.not(takes))), Nat.add(Nat.mul(31n, M.ones(gives || Bool.not(takes))), load))
+
+# Whether a sorts before b: by the key, then the one unused for longer.
+def before(a: Stat, b: Stat) -> Bool:
+  match a:
+    case Stat{at, ad, au, al, +ag, +ak}:
+      match b:
+        case Stat{bt, bd, bu, bl, +bg, +bk}:
+          +x = key(al, ag, ak)
+          +y = key(bl, bg, bk)
+          Nat.is_lt(x, y) || (Nat.is_eq(x, y) && Nat.is_lt(bu, au))
+
+def ins(yes: Bool, x: Stat, e: Stat, rest: +List<Stat>, more: Unit -> +List<Stat>) -> +List<Stat>:
+  match yes:
+    case True{}:
+      x <> e <> rest
+    case False{}:
+      e <> more(Unit{})
+
+# After everything that does not sort after it: the sort is stable.
+def insert(+x: Stat, sorted: +List<Stat>) -> +List<Stat>:
+  match sorted:
+    case Nil{}:
+      [x]
+    case Con{+e, +rest}:
+      ins(before(x, e), x, e, rest, u => insert(x, rest))
+
+def sort(ss: +List<Stat>, acc: +List<Stat>) -> +List<Stat>:
+  match ss:
+    case Nil{}:
+      acc
+    case Con{+s, rest}:
+      sort(rest, insert(s, acc))
+
+def takes_of(s: Stat) -> Bool:
+  match s:
+    case Stat{to, dir, used, load, gives, takes}:
+      takes
+
+def gives_of(s: Stat) -> Bool:
+  match s:
+    case Stat{to, dir, used, load, gives, takes}:
+      gives
+
+def first_if(yes: Bool, s: Stat, rest: Unit -> Maybe<&2, Stat>) -> Maybe<&2, Stat>:
+  match yes:
+    case True{}:
+      Some{s}
+    case False{}:
+      rest(Unit{})
+
+def first_taker(ss: +List<Stat>) -> Maybe<&2, Stat>:
+  match ss:
+    case Nil{}:
+      None{}
+    case Con{+s, rest}:
+      first_if(takes_of(s), s, u => first_taker(rest))
+
+def last_if(later: Maybe<&2, Stat>, yes: Bool, s: Stat) -> Maybe<&2, Stat>:
+  match later yes:
+    case Some{x} _:
+      Some{x}
+    case None{} True{}:
+      Some{s}
+    case None{} False{}:
+      None{}
+
+def last_giver(ss: +List<Stat>) -> Maybe<&2, Stat>:
+  match ss:
+    case Nil{}:
+      None{}
+    case Con{+s, rest}:
+      last_if(last_giver(rest), gives_of(s), s)
+
+def zero_if(yes: Bool, used: Nat) -> Nat:
+  match yes:
+    case True{}:
+      0n
+    case False{}:
+      used
+
+def is_at(a: Maybe<&2, Nat>, k: Nat) -> Bool:
+  match a:
+    case None{}:
+      False{}
+    case Some{x}:
+      Nat.is_eq(x, k)
+
+# The neighbours as they are kept, the two that just moved an item unused for 0 steps.
+def kept(ss: +List<Stat>, +a: Maybe<&2, Nat>, +b: Maybe<&2, Nat>) -> +List<Partner>:
+  match ss:
+    case Nil{}:
+      Nil{}
+    case Con{Stat{+to, dir, used, load, gives, takes}, rest}:
+      Partner{to, dir, zero_if(is_at(a, to) || is_at(b, to), used)} <> kept(rest, a, b)
+
+def below(ps: +List<Partner>, +u: Nat) -> Nat:
+  match ps:
+    case Nil{}:
+      0n
+    case Con{Partner{to, dir, used}, rest}:
+      Nat.add(M.ones(Nat.is_lt(used, u)), below(rest, u))
+
+def ranks.go(ps: +List<Partner>, +all: +List<Partner>) -> +List<Partner>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{Partner{to, dir, used}, rest}:
+      Partner{to, dir, below(all, used)} <> ranks.go(rest, all)
+
+# Only the order of the counters matters, so each is kept as the number of
+# smaller ones. This keeps the states finite and changes no step.
+def ranks(+ps: +List<Partner>) -> +List<Partner>:
+  ranks.go(ps, ps)
+
+# removeStack(item, 1)
+def less_one(c: Maybe<&2, Cell>, item: M.Item) -> Maybe<&2, Cell>:
+  match c:
+    case Some{Smelt{coal, sand, made, progress, turn}}:
+      match item:
+        case M.Coal{}:
+          Some{Smelt{Nat.sub(coal, 1n), sand, made, progress, turn}}
+        case M.Sand{}:
+          Some{Smelt{coal, Nat.sub(sand, 1n), made, progress, turn}}
+        case M.Silicon{}:
+          Some{Smelt{coal, sand, Nat.sub(made, 1n), progress, turn}}
+    case o:
+      None{}
+
+def lifted(got: Maybe<&2, Work>, +from: Nat, to: Nat, +item: M.Item, +sorted: +List<Stat>, +now: U32, +full: U32,
+  w: Work) -> Moved:
+  match got:
+    case None{}:
+      Moved{Lift{M.lower(now, full), item, ranks(kept(sorted, None{}, None{}))}, lose(w)}
+    case Some{+v}:
+      Moved{Lift{(now - full : U32), item, ranks(kept(sorted, Some{from}, Some{to}))},
+        stored(less_one(cell_at(cells_of(v), Some{from}), item), False{}, Some{from}, v)}
+
+def moving(yes: Bool, +to: Nat, dir: Game.Rot, from: Nat, +item: M.Item, +sorted: +List<Stat>, +now: U32, +full: U32,
+  +parts: +List<Part>, +t: Tick, me: Nat, +w: Work) -> Moved:
+  match yes:
+    case True{}:
+      lifted(give(parts, t, Some{to}, dir, plain(me), item, w), from, to, item, sorted, now, full, w)
+    case False{}:
+      Moved{Lift{M.lower(now, full), item, ranks(kept(sorted, None{}, None{}))}, w}
+
+# To the first that takes from the last that gives, unless they are equally
+# full and the giver also takes.
+def move(to: Maybe<&2, Stat>, from: Maybe<&2, Stat>, +item: M.Item, +sorted: +List<Stat>, +now: U32, +full: U32,
+  +parts: +List<Part>, +t: Tick, me: Nat, w: Work) -> Moved:
+  match to from:
+    case Some{Stat{tk, td, tu, tl, tg, tt}} Some{Stat{fk, fd, fu, fl, fg, ft}}:
+      moving(Bool.not(Nat.is_eq(fl, tl)) || Bool.not(ft), tk, td, fk, item, sorted, now, full, parts, t, me, w)
+    case _ _:
+      Moved{Lift{M.lower(now, full), item, ranks(kept(sorted, None{}, None{}))}, w}
+
+def sorted_move(+item: M.Item, +sorted: +List<Stat>, now: U32, full: U32, parts: +List<Part>, t: Tick, me: Nat,
+  w: Work) -> Moved:
+  move(first_taker(sorted), last_giver(sorted), item, sorted, now, full, parts, t, me, w)
+
+def act(c: Maybe<&2, Chosen>, +now: U32, +full: U32, last: M.Item, ps: +List<Partner>, parts: +List<Part>, t: Tick,
+  me: Nat, w: Work) -> Moved:
+  match c:
+    case None{}:
+      Moved{Lift{M.lower(now, full), last, ps}, w}
+    case Some{Chosen{item, ss}}:
+      sorted_move(item, sort(bump(ss), Nil{}), now, full, parts, t, me, w)
+
+# With fewer than two neighbours nothing happens. A step is due each time
+# the timer reaches the full count.
+def lifting(few: Bool, wait: Bool, set: Maybe<&2, M.Item>, timer: U32, +now: U32, full: U32, +last: M.Item,
+  +ps: +List<Partner>, +parts: +List<Part>, t: Tick, +me: Nat, +w: Work) -> Moved:
+  match few wait:
+    case True{} _:
+      Moved{Lift{timer, last, ps}, w}
+    case False{} True{}:
+      Moved{Lift{now, last, ps}, w}
+    case False{} False{}:
+      act(choose(set, last, ps, parts, cells_of(w), me), now, full, last, ps, parts, t, me, w)
+
+def lifter(set: Maybe<&2, M.Item>, unit: U32, +full: U32, +timer: U32, last: M.Item, +ps: +List<Partner>,
+  parts: +List<Part>, t: Tick, me: Nat, w: Work) -> Moved:
+  +now = (timer + unit : U32)
+  lifting(Nat.is_lt(List.length(&2, Partner, ps), 2n), U32.is_lt(now, full), set, timer, now, full, last, ps, parts,
+    t, me, w)
+
 def update(part: Maybe<&2, Part>, c: Cell, +parts: +List<Part>, +t: Tick, +i: Nat, +w: Work) -> Moved:
   match part:
     case Some{Track{speed, armored, rot, +front, aligned}}:
@@ -1249,6 +1560,12 @@ def update(part: Maybe<&2, Part>, c: Cell, +parts: +List<Part>, +t: Tick, +i: Na
       match c:
         case Stock{sand, coal, silicon, take, turn, buffer, count, had}:
           span(to, phase, powered, open, near, sand, coal, silicon, take, turn, buffer, count, had, parts, t, i, w)
+        case o:
+          Moved{o, w}
+    case Some{Lifter{set, unit, full}}:
+      match c:
+        case Lift{timer, last, ps}:
+          lifter(set, unit, full, timer, last, ps, parts, t, i, w)
         case o:
           Moved{o, w}
     case o:
@@ -2325,7 +2642,7 @@ def oven(t: M.Timing, on: Bool, ws: +List<Way>) -> Part:
       Oven{on, 1, 40, ws}
 
 # Float: a tick and 60f / 11f in units of 2^-21, both exact. Nominal: 11 moves in 60 ticks.
-def lifter(t: M.Timing, item: Maybe<&2, M.Item>) -> Part:
+def lifter_part(t: M.Timing, item: Maybe<&2, M.Item>) -> Part:
   match t:
     case M.Float{}:
       Lifter{item, 2097152, 11439011}
@@ -2362,7 +2679,7 @@ def part_of(b: Block, +rot: Game.Rot, item: Maybe<&2, M.Item>, +t: Tile, timing:
     case Distributor{}:
       Hub{ws}
     case Unloader{}:
-      lifter(timing, item)
+      lifter_part(timing, item)
     case Void{}:
       Sink{}
     case o:
@@ -2446,7 +2763,7 @@ def fresh(b: Block, rot: Game.Rot, ws: +List<Way>, used: +List<Nat>) -> Cell:
     case Distributor{}:
       Held{None{}, 0n, False{}, 0n, 0n, 0n, 0n}
     case Unloader{}:
-      Lift{0, M.Silicon{}, partners(ws, used)}
+      Lift{0, M.Silicon{}, ranks(partners(ws, used))}
     case o:
       Still{}
 
