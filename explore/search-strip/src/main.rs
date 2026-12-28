@@ -236,18 +236,18 @@ impl Plan {
         c.rot = rng.below(4);
         let r = rng.below(100);
         c.block = match r {
-            0..=9 => Node,
-            10..=34 => Unloader,
-            35..=49 => Titanium,
-            50..=51 => Conveyor,
-            52..=53 => Armored,
-            54..=65 => Sorter,
-            66..=75 => InvertedSorter,
-            76..=81 => Overflow,
-            82..=85 => Underflow,
-            86..=91 => Bridge,
-            92..=95 => Phase,
-            96..=97 => Junction,
+            0..=7 => Node,
+            8..=45 => Unloader,
+            46..=53 => Titanium,
+            54 => Conveyor,
+            55 => Armored,
+            56..=68 => Sorter,
+            69..=79 => InvertedSorter,
+            80..=84 => Overflow,
+            85..=88 => Underflow,
+            89..=90 => Bridge,
+            91..=96 => Phase,
+            97 => Junction,
             98 => Router,
             _ => Void,
         };
@@ -536,7 +536,10 @@ fn run(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
     let mut all = vec![];
     for (n, &s) in list[..first].iter().enumerate() {
         let Some(o) = orders(&print, s, Via::Direct) else { return k + 3.0 };
-        sum += short(o.sample(n as u64 * 7), ticks, k) / first as f64;
+        let mut w = o.sample(n as u64 * 7);
+        // Half full from the start, to see what lasts sooner.
+        for b in 0..print.tiles.len() { if print.tiles[b].block == Block::Smelter { for i in [SAND, COAL] { w.put(b, i, 5); } } }
+        sum += short(w, ticks / 4, ticks, k, (limit - 0.5).max(0.0) * first as f64 + 0.5) / first as f64;
         if sum > 1.5 || 0.5 + sum > limit { return 0.5 + sum * first as f64 / (n + 1) as f64; }
         all.push(o);
     }
@@ -561,22 +564,25 @@ fn steady(w: &mut World, settle: u64, ticks: u64) -> bool {
     }
     w.idle().iter().sum::<u64>() == a && w.powered().iter().all(|&x| x) && w.delivered(SAND) + w.delivered(COAL) == 0
 }
-fn short(mut w: World, ticks: u64, k: f64) -> f64 {
-    let half = ticks / 2;
-    for _ in 0..half { w.tick(); }
+/// Smelters' worth of silicon missing between `from` and the end. Gives up halfway if that is far above `limit`.
+fn short(mut w: World, from: u64, ticks: u64, k: f64, limit: f64) -> f64 {
+    for _ in 0..from { w.tick(); }
     let a = w.crafts();
     let sent = w.delivered(SILICON);
-    if a.iter().sum::<u64>() == 0 { return k + 1.0; }
-    for _ in half..ticks { w.tick(); }
-    let most = (ticks - half) as f64 / 40.0;
-    let made: Vec<f64> = w.crafts().iter().zip(&a).map(|(b, a)| ((b - a) as f64 / most).min(1.0)).collect();
-    let out = ((w.delivered(SILICON) - sent) as f64 / most).min(k);
     let mut cost = 0.0;
-    for m in &made { cost += 1.0 - m; }
-    // what is made has to leave
-    cost += 0.5 * (made.iter().sum::<f64>() - out - 0.02 * k).max(0.0);
-    let leak = w.delivered(SAND) + w.delivered(COAL);
-    if leak > 0 { cost += 0.6 + (leak as f64 / ticks as f64 * 4.0).min(1.0); }
+    for part in 1..=2 {
+        let till = from + (ticks - from) * part / 2;
+        while (w.now as u64) < till { w.tick(); }
+        let most = (till - from) as f64 / 40.0;
+        let made: Vec<f64> = w.crafts().iter().zip(&a).map(|(b, a)| ((b - a) as f64 / most).min(1.0)).collect();
+        let out = ((w.delivered(SILICON) - sent) as f64 / most).min(k);
+        cost = made.iter().map(|m| 1.0 - m).sum();
+        // what is made has to leave
+        cost += 0.5 * (made.iter().sum::<f64>() - out - 0.04 * k / part as f64).max(0.0);
+        let leak = w.delivered(SAND) + w.delivered(COAL);
+        if leak > 0 { cost += 0.6 + (leak as f64 / w.now as f64 * 4.0).min(1.0); }
+        if part == 1 && cost > 1.3 * limit + 0.6 { break; }
+    }
     cost
 }
 
@@ -694,7 +700,7 @@ fn search(mode: Mode, w: i32, h: i32, k: usize, sides: u8, seconds: u64, seed: u
                         None => (Plan::random(w, h, k, mode, sides, &mut rng), 0.35),
                         Some(p) => (p.clone(), 0.12),
                     };
-                    let mut cost = judge(&p, 1600, 99.0, 1);
+                    let mut cost = judge(&p, 1100, 99.0, 1);
                     let (mut top, mut top_plan) = (cost, p.clone());
                     let steps = 6000 * k as u64 * slow;
                     let mut tests = 0;
@@ -704,12 +710,12 @@ fn search(mode: Mode, w: i32, h: i32, k: usize, sides: u8, seconds: u64, seed: u
                         let mut q = p.clone();
                         if !q.change(&mut rng) { continue; }
                         let limit = cost - heat * rng.unit().max(1e-9).ln();
-                        let c = judge(&q, 1600, limit, 1);
+                        let c = judge(&q, 1100, limit, 1);
                         evals.fetch_add(1, Ordering::Relaxed);
                         if c <= limit {
                             (p, cost) = (q, c);
                             if cost < top { (top, top_plan) = (cost, p.clone()); }
-                            if cost < 0.004 && tests < 60 && judge(&p, 1600, 0.0, 2 + n) == 0.0 {
+                            if cost < 0.004 && tests < 60 && judge(&p, 1100, 0.0, 2 + n) == 0.0 {
                                 tests += 1;
                                 let whole = if mode == Mode::Half { p.pair() } else { p.clone() };
                                 let print = whole.print().unwrap();
