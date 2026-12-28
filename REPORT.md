@@ -56,5 +56,4 @@ and silicon mixed. I could not exclude it with certain rules and found no print 
 - The rate term has no honest tile rate (sorters and gates pass items in the same tick), so
   throughput gives no proved term. P12: the laws are about where tiles stand, so they hold for
   every neighbour order and counter state.
-- The search leaves out mass drivers (a linked pair is 18 tiles) and does not test bridge range,
-  power for phase conveyors, or mixed items; a footprint that passes may still fail.
+- The search skips mass drivers (18 tiles a pair), bridge range, phase power and mixed items.
