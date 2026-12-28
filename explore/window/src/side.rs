@@ -170,6 +170,12 @@ pub struct Live {
     watch: Vec<(usize, i32, i32)>,
 }
 
+impl Live {
+    pub fn parts(self) -> (Machine, State) {
+        (self.m, self.s)
+    }
+}
+
 impl Design {
     pub fn start(&self) -> Live {
         let (mut m, mut order) = self.l.compile(Timing::Float, self.order);
@@ -375,7 +381,7 @@ pub fn hunt_periodic(secs: f64, seed: u64) {
                             for (i, coal) in [(a, coal_a), (b, !coal_a)] {
                                 let ti = g.below(2) == 1;
                                 let lo = if ti { 6 } else { 12 };
-                                let hi = if coal { 40 } else { 20 };
+                                let hi = if coal { 38 } else { 19 };
                                 c[i] = (coal, ti, (lo + g.below(hi - lo + 1)) as u64);
                             }
                         }
@@ -401,6 +407,10 @@ pub fn hunt_periodic(secs: f64, seed: u64) {
     for (c, u) in &found {
         let long = [Outside::Burst, Outside::Belt].iter().all(|&o| periodic(14, c, o, 0).map_or(false, |d| d.works(40000)));
         if long {
+            for o in [Outside::Burst, Outside::Belt] {
+                let v: Vec<_> = [1usize, 2, 14].iter().map(|&n| crate::forever::forever(&periodic(n, c, o, 0).unwrap(), 3_000_000)).collect();
+                println!("    for ever, {:?}, 1/2/14 periods: {:?}", o, v);
+            }
             println!("  supply/use {:.3}, 14 periods ok: {:?}", u, c);
             shown += 1;
             if shown == 5 {

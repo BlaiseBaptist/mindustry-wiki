@@ -1,4 +1,5 @@
 mod cell;
+mod forever;
 mod game;
 mod side;
 mod model;
