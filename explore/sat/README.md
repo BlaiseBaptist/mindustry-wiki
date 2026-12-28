@@ -118,7 +118,8 @@ blocks and sides, and every type and setting of each moving block: conveyor, tit
 conveyor (4 rotations each), junction, bridge and phase conveyor (unlinked or linked to any tile in range),
 sorter and inverted sorter (sand, coal, silicon, none), router, overflow and underflow gate, unloader (sand,
 coal, silicon, none). Plain blocks: `T` in `small/src/main.rs`. `check.py` turns real-game prints into the
-text that `small check` reads; all six prints of tests/fixtures/banks/tricks pass the filter (`results/new/check.txt`).
+text that `small check` reads; all six prints of tests/fixtures/banks/tricks pass the filter (`results/new/check.txt`),
+the k = 6 one after its unlinked bridge is taken out, which nothing can enter: it runs the same without it (cost 505, not 517).
 
 **Static filter (`feasible`).** For each item it floods the places the item can get to, a superset of what the
 source allows; blocks not chosen yet pass everything everywhere. A print is dropped only when some smelter
@@ -138,9 +139,25 @@ can't get coal, can't get sand, or has no way for its silicon to an outlet. Bloc
 1. The ports are blocks of the print (corrected P9), one item type is pushed into each inlet block, so coal and
    sand inlets are different blocks, and at least one other block moves silicon out. One inlet per item (P10, k <= 10).
 2. Above 11/s the inlet block is a phase conveyor (P10): the sand inlet from k = 4 on.
-3. Distributors (4 tiles) and mass drivers (9 tiles) are left out. With at most 6 tiles besides the smelters no
-   mass driver fits, and a distributor fits only as inlet and outlet at once, where it hands its coal or sand out.
+3. Distributors (4 tiles, up to two) are in the search. Mass drivers (9 tiles) are left out by size: no box searched
+   has 9 tiles besides the smelters. A mover that no item can enter counts as inert: it changes nothing.
 4. Exactly k smelters. No box excluded here has room for k + 1 smelters and the 4 tiles every print needs.
 5. Power is granted to every consumer, so no result rests on node placement.
 6. Only where the static list isn't empty: explore/sim2 decides (Float; supply 11/s, on a phase conveyor 30/s; warm-up up
    to 40000 ticks). P12 asks for every neighbour order, so one failing order is enough. Placement orders are sampled.
+   Unloader counters start at 0 in placement order; other start values are not tried, neither for failures nor for winners.
+
+**Witness for k = 5 at 28**, `prints/new-k5-4x7.json` (4 wide, 7 high, cost 492), found by `small 5 4 7`:
+
+```
+y=6  S5 S5 P  C     S smelter, P phase conveyor (sand inlet, from north), C sorter(coal): coal inlet from north, silicon out east
+y=5  S5 S5 S4 S4    U unloader(silicon), O outlet sorter(silicon) west, I inverted sorter(silicon), outlet south
+y=4  O  U  S4 S4    N power node
+y=3  S3 S3 N  U
+y=2  S3 S3 S2 S2
+y=1  S1 S1 S2 S2
+y=0  S1 S1 I  U
+```
+
+`small/stress.py SECONDS ORDERS FILE...` runs a print in explore/sim2 with shuffled placement and neighbour orders at
+five supplies (exact, +2%, +50%, coal x3, sand x1.8). Results in `results/new/k5-4x7.txt`. This is simulation, not the real game.

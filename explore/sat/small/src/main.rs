@@ -21,6 +21,8 @@ enum T {
     Router,
     Gate(bool),
     Unloader(u8),
+    /// one of the four tiles of a distributor
+    Dist,
 }
 use T::*;
 
@@ -29,7 +31,8 @@ enum Cell { Smelter(u8), Mover(u8), Inert }
 
 /// A tiling with its inert cells.
 #[derive(Clone)]
-struct Geo { canon: Vec<u8>, smelters: Vec<(i32, i32)>, movers: Vec<(i32, i32)>, inert: Vec<(i32, i32)>,
+struct Geo { canon: Vec<u8>, /// the four tiles of each distributor
+    dist: Vec<[u8; 4]>, smelters: Vec<(i32, i32)>, movers: Vec<(i32, i32)>, inert: Vec<(i32, i32)>,
     /// per mover and side: what is there (None: outside the box)
     side: Vec<[Option<Cell>; 4]>, touch: Vec<Vec<(u8, u8)>> }
 
@@ -64,7 +67,7 @@ fn canon(w: i32, h: i32, s: &[(i32, i32)], movers: &[(i32, i32)]) -> Vec<u8> {
     }).min().unwrap()
 }
 
-fn geo_of(w: i32, h: i32, s: &[(i32, i32)], movers: &[(i32, i32)]) -> Geo {
+fn geo_of(w: i32, h: i32, s: &[(i32, i32)], movers: &[(i32, i32)], dist: &[(i32, i32)]) -> Geo {
     let mut cell = vec![Cell::Inert; (w * h) as usize];
     for (i, &(a, b)) in s.iter().enumerate() { for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] { cell[((b + dy) * w + a + dx) as usize] = Cell::Smelter(i as u8); } }
     for (i, p) in movers.iter().enumerate() { cell[(p.1 * w + p.0) as usize] = Cell::Mover(i as u8); }
@@ -75,7 +78,9 @@ fn geo_of(w: i32, h: i32, s: &[(i32, i32)], movers: &[(i32, i32)]) -> Geo {
     })).collect();
     // per smelter: (mover, side of the mover on which the smelter is)
     let touch = (0..s.len()).map(|i| (0..movers.len()).flat_map(|j| (0..4).filter(|&d| side[j][d] == Some(Cell::Smelter(i as u8))).map(|d| (j as u8, d as u8)).collect::<Vec<_>>()).collect()).collect();
-    Geo { canon: canon(w, h, s, movers), smelters: s.to_vec(), movers: movers.to_vec(), inert, side, touch }
+    let at = |x: i32, y: i32| movers.iter().position(|&m| m == (x, y)).unwrap() as u8;
+    let dist = dist.iter().map(|&(x, y)| [at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1)]).collect();
+    Geo { dist, canon: canon(w, h, s, movers), smelters: s.to_vec(), movers: movers.to_vec(), inert, side, touch }
 }
 
 fn geos(w: i32, h: i32, k: usize) -> Vec<Geo> {
@@ -90,8 +95,18 @@ fn geos(w: i32, h: i32, k: usize) -> Vec<Geo> {
             if !seen.insert(canon(w, h, &s, &free.iter().enumerate().filter(|(i, _)| m >> i & 1 == 1).map(|(_, &p)| p).collect::<Vec<_>>())) { continue; }
             let mut mv = vec![];
             for (i, &p) in free.iter().enumerate() { if m >> i & 1 == 1 { mv.push(p); } }
-            let g = geo_of(w, h, &s, &mv);
+            let g = geo_of(w, h, &s, &mv, &[]);
             if g.touch.iter().any(|t| t.is_empty()) { continue; }
+            // With distributors: one, or two that don't overlap, then the other movers single. A
+            // box with room for more than two would need 13 free tiles.
+            if mv.len() >= 6 {
+                assert!(free.len() < 13);
+                let sq: Vec<(i32, i32)> = mv.iter().copied().filter(|&(x, y)| [(1, 0), (0, 1), (1, 1)].iter().all(|&(a, b)| mv.contains(&(x + a, y + b)))).collect();
+                for (i, &a) in sq.iter().enumerate() {
+                    out.push(geo_of(w, h, &s, &mv, &[a]));
+                    for &b in &sq[i + 1..] { if (a.0 - b.0).abs() > 1 || (a.1 - b.1).abs() > 1 { out.push(geo_of(w, h, &s, &mv, &[a, b])); } }
+                }
+            }
             out.push(g);
         }
     }
@@ -115,12 +130,16 @@ impl<'a> Flood<'a> {
             Span(_, 99) => false,
             Span(_, to) => { let (a, b) = (self.g.movers[j as usize], self.g.movers[to as usize]); let l = if b.0 > a.0 { 0 } else if b.1 > a.1 { 1 } else if b.0 < a.0 { 2 } else { 3 }; l != back }
             Sorter(..) | Gate(_) => n < 2,
-            Router => true,
+            Router | Dist => true,
             Unloader(_) => false,
         };
         if ok { self.push(j, d, n); }
     }
     fn push(&mut self, j: u8, d: u8, n: u8) {
+        if self.t[j as usize] == Dist {
+            for i in 0..self.g.dist.len() { if self.g.dist[i].contains(&j) { for m in self.g.dist[i] { if self.seen[m as usize] == 0 { self.seen[m as usize] = 1; self.stack.push((m, 4, 0)); } } } }
+            return;
+        }
         // state: direction (4 = held), gates passed
         let instant = matches!(self.t[j as usize], Sorter(..) | Gate(_));
         let (d, n) = if instant { (d, n) } else if self.t[j as usize] == Junction { (d, 0) } else { (4, 0) };
@@ -164,7 +183,7 @@ impl<'a> Flood<'a> {
                 Span(_, to) => self.push(to, 4, 0),
                 Sorter(i, inv) => if (i == self.item) != inv { self.give(j, d, n + 1); } else { self.give(j, (d + 1) % 4, n + 1); self.give(j, (d + 3) % 4, n + 1); },
                 Gate(_) => for e in [0, 1, 3] { self.give(j, (d + e) % 4, n + 1); },
-                Router => for e in 0..4 { self.give(j, e, 0); },
+                Router | Dist => for e in 0..4 { self.give(j, e, 0); },
                 Unloader(_) => for e in 0..4 { self.give(j, e, 0); },
             }
         }
@@ -174,12 +193,26 @@ impl<'a> Flood<'a> {
     fn pumps(&self, j: u8) -> bool {
         match self.t[j as usize] { Unloader(0 | 1) => true, Unloader(3) => self.g.side[j as usize].iter().any(|c| matches!(c, Some(Cell::Smelter(_)))), _ => false }
     }
-    /// j is a bridge or phase end, and the block an inlet feeds is j or a chain of links to j: coal or
-    /// sand surely comes to j. It hands it to every side but the link's, so also into an outlet there.
+    /// Coal or sand surely comes to j, and j hands it to every side that takes it: j is a router,
+    /// distributor, or bridge or phase end, and the way from an inlet to j has no other branch. (If
+    /// an item could stay on that way for ever, the only inlet for it would be blocked.) So
+    /// an outlet beside j leaks.
     fn supplied(&self, j: u8) -> bool {
-        matches!(self.t[j as usize], Span(_, 99)) && self.ports.iter().any(|p| {
-            let mut m = p.0;
-            for _ in 0..self.t.len() { match self.t[m as usize] { Span(_, 99) => return m == j, Span(_, to) => m = to, _ => return false } }
+        matches!(self.t[j as usize], Span(_, 99) | Router | Dist) && self.ports.iter().any(|p| {
+            let (mut m, mut d) = (p.0, (p.1 + 2) % 4);
+            for _ in 0..2 * self.t.len() {
+                let ahead = match self.t[m as usize] {
+                    Span(_, 99) | Router => return m == j,
+                    Dist => return self.g.dist.iter().any(|g| g.contains(&m) && g.contains(&j)),
+                    Span(_, to) => { m = to; continue }
+                    Belt(0..=2, r) => r,
+                    Junction => d,
+                    _ => return false,
+                };
+                match self.g.side[m as usize][ahead as usize] { Some(Cell::Mover(n)) => { m = n; d = ahead; } _ => return false }
+                // entering a linked or unlinked bridge from a block, or a belt head-on, is refused
+                match self.t[m as usize] { Span(_, 99) | Wild => return false, Belt(_, r) if r == (d + 2) % 4 => return false, _ => {} }
+            }
             false
         })
     }
@@ -192,13 +225,15 @@ impl<'a> Flood<'a> {
 /// Can the supply outside put an item into port block t from side s?
 fn port_ok(t: T, s: u8, big: bool) -> bool {
     if big { return matches!(t, Wild | Span(1, _)); }
-    match t { Wild | Junction | Router | Sorter(..) | Gate(_) | Span(..) => true, Belt(_, r) => r != s, Unloader(_) => false }
+    match t { Wild | Junction | Router | Dist | Sorter(..) | Gate(_) | Span(..) => true, Belt(_, r) => r != s, Unloader(_) => false }
 }
 
 /// The optimistic check. Some(exits silicon can use) if every smelter can get both items and get
 /// rid of its silicon.
 fn feasible(g: &Geo, t: &[T], ports: [(u8, u8); 2]) -> Option<u64> {
     let all = (1u32 << g.smelters.len()) - 1;
+    let mut used = 0u32;
+    let mark = |f: &Flood, used: &mut u32| for (j, x) in f.seen.iter().enumerate() { if *x != 0 { *used |= 1 << j; } };
     for (item, p) in [(COAL, ports[0]), (SAND, ports[1])] {
         let mut f = Flood::new(g, t, item, ports);
         let j = p.0 as usize;
@@ -206,6 +241,7 @@ fn feasible(g: &Geo, t: &[T], ports: [(u8, u8); 2]) -> Option<u64> {
         if matches!(t[j], Span(..)) { f.push(p.0, 4, 0) } else { f.enter(p.0, (p.1 + 2) % 4, 0, true) }
         f.run();
         if f.smelters != all { return None; }
+        mark(&f, &mut used);
     }
     let mut exits = 0;
     for s in 0..g.smelters.len() {
@@ -215,17 +251,23 @@ fn feasible(g: &Geo, t: &[T], ports: [(u8, u8); 2]) -> Option<u64> {
         f.run();
         if f.exits == 0 { return None; }
         exits |= f.exits;
+        mark(&f, &mut used);
     }
+    // A block that no item can enter is the same as a node or an empty tile: that print is
+    // counted with the tile inert.
+    if used.count_ones() as usize != t.len() { return None; }
     Some(exits)
 }
 
 fn types(g: &Geo, j: usize) -> Vec<T> {
+    if g.dist.iter().any(|d| d.contains(&(j as u8))) { return vec![Dist]; }
+    let single = |m: usize| !g.dist.iter().any(|d| d.contains(&(m as u8)));
     let mut v = vec![Junction, Router, Gate(false), Gate(true)];
     for i in 0..4 { v.push(Sorter(i, false)); v.push(Sorter(i, true)); v.push(Unloader(i)); }
     for b in 0..4 { for r in 0..4 { v.push(Belt(b, r)); } }
     for kd in 0..2 {
         v.push(Span(kd, 99));
-        for m in 0..g.movers.len() { if m != j {
+        for m in 0..g.movers.len() { if m != j && single(m) {
             let (p, q) = (g.movers[j], g.movers[m]);
             let d = if p.0 == q.0 { (p.1 - q.1).abs() } else if p.1 == q.1 { (p.0 - q.0).abs() } else { 99 };
             if d <= RANGE[kd as usize] { v.push(Span(kd, m as u8)); }
@@ -247,7 +289,8 @@ fn design(g: &Geo, t: &[T], ports: [(u8, u8); 2], exits: u64, order: &[usize]) -
     let mut p = Print { want: 1.5 * ns as f64, ..Print::default() };
     let node = *g.inert.iter().min_by_key(|n| g.smelters.iter().map(|s| (s.0 - n.0).abs().max((s.1 - n.1).abs())).max()).unwrap();
     for &i in order {
-        p.tiles.push(if i < ns { Place::new(Block::Smelter, g.smelters[i].0, g.smelters[i].1, 0) }
+        let mut return_to = false;
+        let tile = if i < ns { Place::new(Block::Smelter, g.smelters[i].0, g.smelters[i].1, 0) }
         else if i == ns + nm {
             let mut q = Place::new(Block::Node, node.0, node.1, 0);
             let near = |x: i32, y: i32, s: i32| (node.0 >= x - 1 && node.0 <= x + s && node.1 >= y && node.1 < y + s) || (node.1 >= y - 1 && node.1 <= y + s && node.0 >= x && node.0 < x + s);
@@ -264,6 +307,7 @@ fn design(g: &Geo, t: &[T], ports: [(u8, u8); 2], exits: u64, order: &[usize]) -
                 Span(k, to) => (if k == 0 { Block::Bridge } else { Block::Phase }, 0, 3, to),
                 Sorter(i, inv) => (if inv { Block::InvertedSorter } else { Block::Sorter }, 0, i, 99),
                 Router => (Block::Router, 0, 3, 99),
+                Dist => { if g.dist.iter().any(|d| d[0] == j as u8) { p.tiles.push(Place::new(Block::Distributor, x, y, 0)); } return_to = true; (Block::Router, 0, 3, 99) }
                 Gate(u) => (if u { Block::Underflow } else { Block::Overflow }, 0, 3, 99),
                 Unloader(i) => (Block::Unloader, 0, i, 99),
                 Wild => unreachable!(),
@@ -272,7 +316,8 @@ fn design(g: &Geo, t: &[T], ports: [(u8, u8); 2], exits: u64, order: &[usize]) -
             if item < 3 { q.item = Some(item); }
             if to != 99 { q.to = Some(g.movers[to as usize]); }
             q
-        });
+        };
+        if !return_to { p.tiles.push(tile); }
     }
     for (i, &(j, d)) in ports.iter().enumerate() {
         let (x, y) = g.movers[j as usize];
@@ -292,7 +337,7 @@ fn site(p: &Print, rate: [f64; 2], ideal: bool) -> Site {
     let at = |x: i32, y: i32, d: usize, n: i32| (x + D4[d].0 * n, y + D4[d].1 * n);
     let mut backs = vec![];
     for i in &p.inlets {
-        let t = p.tiles.iter().position(|t| (t.x, t.y) == (i.x, i.y)).unwrap();
+        let t = p.tiles.iter().position(|t| { let z = t.block.size(); (t.x..t.x + z).contains(&i.x) && (t.y..t.y + z).contains(&i.y) }).unwrap();
         let (b, linked) = (p.tiles[t].block, p.tiles[t].to.is_some());
         let back = (i.from + 2) % 4;
         let span = matches!(b, Block::Bridge | Block::Phase) && (!linked || i.rate > 11.0);
@@ -357,7 +402,7 @@ fn check(path: &str) {
             ty.push(match v[2] { "belt" => Belt(u(3), u(4)), "junction" => Junction, "span" => Span(u(3), u(4)), "sorter" => Sorter(u(3), u(4) == 1), "router" => Router, "gate" => Gate(u(3) == 1), "unloader" => Unloader(u(3)), x => panic!("{x}") });
         }
         // the geometry may come out mirrored or turned: build it directly from the print
-        let g = geo_of(box_[0], box_[1], &sm, &at);
+        let g = geo_of(box_[0], box_[1], &sm, &at, &[]);
         let big = [1.5 * sm.len() as f64 > 11.0, 3.0 * sm.len() as f64 > 11.0];
         let ports = [(ports[0] as u8, ports[1] as u8), (ports[2] as u8, ports[3] as u8)];
         let listed = geos(box_[0], box_[1], sm.len()).iter().any(|h| h.canon == g.canon);
@@ -383,8 +428,11 @@ fn main() {
     let mut jobs = vec![];
     for (i, g) in gs.iter().enumerate() {
         let ports: Vec<(u8, u8)> = (0..g.movers.len()).flat_map(|j| (0..4).filter(|&d| g.side[j][d].is_none()).map(|d| (j as u8, d as u8)).collect::<Vec<_>>()).collect();
-        for &c in &ports { for &s in &ports { if c.0 != s.0 { let t = vec![Wild; g.movers.len()]; if feasible(g, &t, [c, s]).is_some() { jobs.push((i, [c, s])); } } } }
+        for &c in &ports { for &s in &ports { if c.0 != s.0 && !g.dist.iter().any(|d| d.contains(&c.0) && d.contains(&s.0)) { let t: Vec<T> = (0..g.movers.len()).map(|j| if types(g, j) == [Dist] { Dist } else { Wild }).collect(); if feasible(g, &t, [c, s]).is_some() { jobs.push((i, [c, s])); } } } }
     }
+    // in random order, so that an unfinished run is a fair sample
+    let mut r = 88172645463325252u64;
+    for i in (1..jobs.len()).rev() { r ^= r << 13; r ^= r >> 7; r ^= r << 17; jobs.swap(i, (r % (i as u64 + 1)) as usize); }
     let (n, total) = (AtomicUsize::new(0), jobs.len());
     let (stat, simmed, good, nopower, cut) = (AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicBool::new(false));
     let why = Mutex::new(std::collections::BTreeMap::<&'static str, u64>::new());
@@ -394,6 +442,7 @@ fn main() {
         if q >= total { break; }
         if q % parts != part { continue; }
         if start.elapsed().as_secs() > limit { cut.store(true, Ordering::Relaxed); break; }
+        if q % 500 == 0 { eprintln!("{q} of {total} port choices, {} static, {} runs, {} work, {:.0}s", stat.load(Ordering::Relaxed), simmed.load(Ordering::Relaxed), good.load(Ordering::Relaxed), start.elapsed().as_secs_f64()); }
         let (gi, ports) = jobs[q];
         let g = &gs[gi];
         let nm = g.movers.len();
@@ -402,16 +451,17 @@ fn main() {
         // ports first, then the movers next to them
         let mut seq: Vec<usize> = (0..nm).collect();
         seq.sort_by_key(|&j| !ports.iter().any(|p| p.0 as usize == j));
-        let mut t = vec![Wild; nm];
+        let mut t: Vec<T> = ts.iter().map(|x| if x[..] == [Dist] { Dist } else { Wild }).collect();
         let mut full: Vec<(Vec<T>, u64)> = vec![];
         fn go(g: &Geo, ts: &[Vec<T>], seq: &[usize], i: usize, t: &mut Vec<T>, ports: [(u8, u8); 2], full: &mut Vec<(Vec<T>, u64)>) {
             let Some(e) = feasible(g, t, ports) else { return };
             if i == seq.len() { full.push((t.clone(), e)); return; }
             for &x in &ts[seq[i]] { t[seq[i]] = x; if links_ok(t) { go(g, ts, seq, i + 1, t, ports, full); } }
-            t[seq[i]] = Wild;
+            t[seq[i]] = if ts[seq[i]][..] == [Dist] { Dist } else { Wild };
         }
         go(g, &ts, &seq, 0, &mut t, ports, &mut full);
         stat.fetch_add(full.len() as u64, Ordering::Relaxed);
+        if std::env::var("STATIC").is_ok() { continue; }
         let ns = g.smelters.len();
         let base: Vec<usize> = (0..=ns + nm).collect();
         let mut orders = vec![base.clone(), base.iter().rev().copied().collect::<Vec<_>>()];
@@ -428,6 +478,7 @@ fn main() {
         }
         let mut tally = std::collections::BTreeMap::<&'static str, u64>::new();
         for (t, exits) in full {
+            if start.elapsed().as_secs() > limit { cut.store(true, Ordering::Relaxed); break; }
             if list { let _l = shown.lock().unwrap(); println!("STATIC ports {:?} exits {:?} smelters {:?} movers {:?} inert {:?}: {}", ports, (0..64u32).filter(|&b| exits >> b & 1 == 1).map(|b| (b / 4, b % 4)).collect::<Vec<_>>(), g.smelters, g.movers, g.inert, text(&t)); }
             let bits: Vec<u32> = (0..64).filter(|&b| exits >> b & 1 == 1).collect();
             for m in 1u32..1 << bits.len() {
@@ -443,7 +494,7 @@ fn main() {
                         for sd in 0..12u64 { for r in [[0.0, 0.0], need, [0.0, need[1]], [need[0], 0.0]] { runs(&site(&p, r, true), k, if sd == 0 { Neighbors::Reversed } else { Neighbors::Shuffled(sd) }, 3000, 6000).map_err(|x| "orders ".to_string() + x)?; } }
                         Ok::<(), String>(())
                     })();
-                    match r { Ok(()) => { hit = Some(p); break; } Err(x) => *tally.entry(Box::leak(x.into_boxed_str())).or_default() += 1 }
+                    match r { Ok(()) => { hit = Some(p); break; } Err(x) => { let leak = x == "flood leak"; *tally.entry(Box::leak(x.into_boxed_str())).or_default() += 1; if leak && !all { break; } } }
                 }
                 if let Some(mut p) = hit {
                     // the print's own node, with its links
@@ -461,6 +512,6 @@ fn main() {
         let mut wm = why.lock().unwrap();
         for (a, b) in tally { *wm.entry(a).or_default() += b; }
     }); } });
-    println!("k={k} {w}x{h} area {} extra {}: {} geometries, {} port choices, {} static solutions, {} runs, {} work ({} of them not with one node), {} in {:.0}s; fails {:?}", w * h, w * h - 4 * k as i32, gs.len(), total,
+    println!("k={k} {w}x{h} area {} extra {}: {} geometries, {} of {} port choices, {} static solutions, {} runs, {} work ({} of them not with one node), {} in {:.0}s; fails {:?}", w * h, w * h - 4 * k as i32, gs.len(), n.load(Ordering::Relaxed).min(total), total,
         stat.load(Ordering::Relaxed), simmed.load(Ordering::Relaxed), good.load(Ordering::Relaxed), nopower.load(Ordering::Relaxed), if cut.load(Ordering::Relaxed) { "STOPPED EARLY" } else { "complete" }, start.elapsed().as_secs_f64(), why.lock().unwrap());
 }
