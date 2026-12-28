@@ -5,6 +5,7 @@ import ./Blocks.bend as B
 import ./Calm.bend as Calm
 import ./Cycle.bend as C
 import ./Every.bend as E
+import ./Finite.bend as Fin
 import ./Game.bend as Game
 import ./Law.bend as L
 import ./Machine.bend as M
@@ -13,6 +14,7 @@ import ./Rate.bend as Rate
 import ./Repeat.bend as Rep
 import ./Service.bend as Service
 import ./Timing.bend as T
+import ./TimingBlocks.bend as TB
 
 # A second law next to Law.keeps: a print keeps its request whatever the
 # arrivals. Law.keeps lets the outside choose any rate it may offer, but each
@@ -2316,3 +2318,1744 @@ def any_runs(o, q, d, n, ok, h):
   +l => goes_runs(o, q, d, n, l, ok,
     (%none_supplied(d) : L.delivers(L.start(o, B.Job{_, M.Nominal{}, l}), q, n) & L.busy(L.start(o, B.Job{_, M.Float{}, l}), q, n);
       any_keeps(o, q, d, n, ok, h, Nil{}, none_offered(d, M.split(q, Nat.sub(n, 1n))), l)))
+
+# ==== Deciding it ====
+#
+# A machine that reads letters: in state x the letter a leads to step(q, a, x)
+# and makes gain(q, a, x); q is what doesn't change. A word may be read if every
+# letter is okay with the state it leads to. The machine keeps num a letter, up to one constant
+# for all words, unless some loop it can reach makes too little: that is
+# loop_fails and sure_or_loop below, for any machine with finitely many states.
+
+def over(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, +q: Q, w: +List<A>, +x: S) -> S:
+  match w:
+    case Nil{}:
+      x
+    case Con{a, r}:
+      over(~Q, ~S, ~A, ~step, q, r, step(q, a, x))
+
+def valid(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, +q: Q, w: +List<A>, +x: S) -> Bool:
+  match w:
+    case Nil{}:
+      True{}
+    case Con{+a, r}:
+      okay(q, a, step(q, a, x)) && valid(~Q, ~S, ~A, ~step, ~okay, q, r, step(q, a, x))
+
+def yields(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~gain: Q -> A -> S -> Nat, +q: Q, w: +List<A>, +x: S) -> Nat:
+  match w:
+    case Nil{}:
+      0n
+    case Con{+a, r}:
+      Nat.add(gain(q, a, x), yields(~Q, ~S, ~A, ~step, ~gain, q, r, step(q, a, x)))
+
+def size(~A: Data, w: +List<A>) -> Nat:
+  match w:
+    case Nil{}:
+      0n
+    case Con{a, r}:
+      1n+size(~A, r)
+
+def join(~A: Data, u: +List<A>, +v: +List<A>) -> +List<A>:
+  match u:
+    case Nil{}:
+      v
+    case Con{a, r}:
+      a <> join(~A, r, v)
+
+# num a letter is made, d for each thing made, up to one constant.
+def Keeps(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat,
+  +q: Q, +x: S, +num: Nat, +d: Nat) -> Type:
+  &c:Nat -> @+w:+List<A> -> M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, w, x)) ->
+    I.covers(Nat.mul(num, size(~A, w)), Nat.add(Nat.mul(d, yields(~Q, ~S, ~A, ~step, ~gain, q, w, x)), c))
+
+# u leads to a state that v leads back to, and v makes too little.
+def LoopBy(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat,
+  +q: Q, +x: S, +num: Nat, +d: Nat, +u: +List<A>, +v: +List<A>) -> Data:
+  M.Both(M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, v), x)), M.Both(
+    {over(~Q, ~S, ~A, ~step, q, v, over(~Q, ~S, ~A, ~step, q, u, x)) == over(~Q, ~S, ~A, ~step, q, u, x) : S},
+    M.Yes(Nat.is_lt(Nat.mul(d, yields(~Q, ~S, ~A, ~step, ~gain, q, v, over(~Q, ~S, ~A, ~step, q, u, x))), Nat.mul(num, size(~A, v))))))
+
+def Loop(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat,
+  +q: Q, +x: S, +num: Nat, +d: Nat) -> Type:
+  &u:+List<A> -> &v:+List<A> -> LoopBy(~Q, ~S, ~A, ~step, ~okay, ~gain, q, x, num, d, u, v)
+
+# ---- Words in two parts ----
+
+def size_join(~A: Data, u: +List<A>, +v: +List<A>) -> {size(~A, join(~A, u, v)) == Nat.add(size(~A, u), size(~A, v)) : Nat}:
+  match u:
+    case Nil{}:
+      {==}
+    case Con{a, r}:
+      Equal.cong(Nat, Nat, z => 1n+z, size(~A, join(~A, r, v)), Nat.add(size(~A, r), size(~A, v)), size_join(~A, r, v))
+
+def over_join(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, +q: Q, u: +List<A>, +v: +List<A>, +x: S) ->
+    {over(~Q, ~S, ~A, ~step, q, join(~A, u, v), x) == over(~Q, ~S, ~A, ~step, q, v, over(~Q, ~S, ~A, ~step, q, u, x)) : S}:
+  match u:
+    case Nil{}:
+      {==}
+    case Con{a, r}:
+      over_join(~Q, ~S, ~A, ~step, q, r, v, step(q, a, x))
+
+def yields_join(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~gain: Q -> A -> S -> Nat, +q: Q, u: +List<A>, +v: +List<A>, +x: S) ->
+    {yields(~Q, ~S, ~A, ~step, ~gain, q, join(~A, u, v), x) ==
+      Nat.add(yields(~Q, ~S, ~A, ~step, ~gain, q, u, x), yields(~Q, ~S, ~A, ~step, ~gain, q, v, over(~Q, ~S, ~A, ~step, q, u, x))) : Nat}:
+  match u:
+    case Nil{}:
+      {==}
+    case Con{+a, +r}:
+      +g = gain(q, a, x)
+      +b = yields(~Q, ~S, ~A, ~step, ~gain, q, r, step(q, a, x))
+      +c = yields(~Q, ~S, ~A, ~step, ~gain, q, v, over(~Q, ~S, ~A, ~step, q, r, step(q, a, x)))
+      %Equal.sym(Nat, Nat.add(Nat.add(g, b), c), Nat.add(g, Nat.add(b, c)), A.add_assoc(g, b, c)) :
+        {Nat.add(g, yields(~Q, ~S, ~A, ~step, ~gain, q, join(~A, r, v), step(q, a, x))) == _ : Nat}
+      Equal.cong(Nat, Nat, z => Nat.add(g, z), yields(~Q, ~S, ~A, ~step, ~gain, q, join(~A, r, v), step(q, a, x)), Nat.add(b, c),
+        yields_join(~Q, ~S, ~A, ~step, ~gain, q, r, v, step(q, a, x)))
+
+def valid_join(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, +q: Q, u: +List<A>, +v: +List<A>, +x: S,
+  +a: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, u, x)), +b: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, v, over(~Q, ~S, ~A, ~step, q, u, x)))) ->
+    M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, v), x)):
+  match u:
+    case Nil{}:
+      b
+    case Con{+l, +r}:
+      +y = step(q, l, x)
+      +o = okay(q, l, y)
+      +more = valid(~Q, ~S, ~A, ~step, ~okay, q, r, y)
+      M.joined(o, valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, r, v), y), M.left(o, more, a),
+        valid_join(~Q, ~S, ~A, ~step, ~okay, q, r, v, y, M.right(o, more, a), b))
+
+def valid_first(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, +q: Q, u: +List<A>, +v: +List<A>, +x: S,
+  +a: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, v), x))) -> M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, u, x)):
+  match u:
+    case Nil{}:
+      {==}
+    case Con{+l, +r}:
+      +y = step(q, l, x)
+      +o = okay(q, l, y)
+      +more = valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, r, v), y)
+      M.joined(o, valid(~Q, ~S, ~A, ~step, ~okay, q, r, y), M.left(o, more, a), valid_first(~Q, ~S, ~A, ~step, ~okay, q, r, v, y, M.right(o, more, a)))
+
+def valid_last(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, +q: Q, u: +List<A>, +v: +List<A>, +x: S,
+  +a: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, v), x))) -> M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, v, over(~Q, ~S, ~A, ~step, q, u, x))):
+  match u:
+    case Nil{}:
+      a
+    case Con{+l, +r}:
+      +y = step(q, l, x)
+      valid_last(~Q, ~S, ~A, ~step, ~okay, q, r, v, y, M.right(okay(q, l, y), valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, r, v), y), a))
+
+# ---- A loop that makes too little ----
+
+def again(~A: Data, k: Nat, +v: +List<A>) -> +List<A>:
+  match k:
+    case 0n:
+      Nil{}
+    case 1n+j:
+      join(~A, v, again(~A, j, v))
+
+def again_size(~A: Data, k: Nat, +v: +List<A>) -> {size(~A, again(~A, k, v)) == Nat.mul(k, size(~A, v)) : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n++j:
+      Equal.trans(Nat, size(~A, join(~A, v, again(~A, j, v))), Nat.add(size(~A, v), size(~A, again(~A, j, v))), Nat.add(size(~A, v), Nat.mul(j, size(~A, v))),
+        size_join(~A, v, again(~A, j, v)),
+        Equal.cong(Nat, Nat, z => Nat.add(size(~A, v), z), size(~A, again(~A, j, v)), Nat.mul(j, size(~A, v)), again_size(~A, j, v)))
+
+def again_over(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, +q: Q, k: Nat, +v: +List<A>, +y: S, +e: {over(~Q, ~S, ~A, ~step, q, v, y) == y : S}) ->
+    {over(~Q, ~S, ~A, ~step, q, again(~A, k, v), y) == y : S}:
+  match k:
+    case 0n:
+      {==}
+    case 1n++j:
+      %Equal.sym(S, over(~Q, ~S, ~A, ~step, q, join(~A, v, again(~A, j, v)), y), over(~Q, ~S, ~A, ~step, q, again(~A, j, v), over(~Q, ~S, ~A, ~step, q, v, y)),
+          over_join(~Q, ~S, ~A, ~step, q, v, again(~A, j, v), y)) : {_ == y : S}
+      %Equal.sym(S, over(~Q, ~S, ~A, ~step, q, v, y), y, e) : {over(~Q, ~S, ~A, ~step, q, again(~A, j, v), _) == y : S}
+      again_over(~Q, ~S, ~A, ~step, q, j, v, y, e)
+
+def again_valid(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, +q: Q, k: Nat, +v: +List<A>, +y: S,
+  +e: {over(~Q, ~S, ~A, ~step, q, v, y) == y : S}, +o: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, v, y))) ->
+    M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, again(~A, k, v), y)):
+  match k:
+    case 0n:
+      {==}
+    case 1n++j:
+      valid_join(~Q, ~S, ~A, ~step, ~okay, q, v, again(~A, j, v), y, o,
+        (%Equal.sym(S, over(~Q, ~S, ~A, ~step, q, v, y), y, e) : M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, again(~A, j, v), _));
+          again_valid(~Q, ~S, ~A, ~step, ~okay, q, j, v, y, e, o)))
+
+def again_yields(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~gain: Q -> A -> S -> Nat, +q: Q, k: Nat, +v: +List<A>, +y: S,
+  +e: {over(~Q, ~S, ~A, ~step, q, v, y) == y : S}) ->
+    {yields(~Q, ~S, ~A, ~step, ~gain, q, again(~A, k, v), y) == Nat.mul(k, yields(~Q, ~S, ~A, ~step, ~gain, q, v, y)) : Nat}:
+  match k:
+    case 0n:
+      {==}
+    case 1n++j:
+      +g = yields(~Q, ~S, ~A, ~step, ~gain, q, v, y)
+      %Equal.sym(Nat, yields(~Q, ~S, ~A, ~step, ~gain, q, join(~A, v, again(~A, j, v)), y),
+          Nat.add(g, yields(~Q, ~S, ~A, ~step, ~gain, q, again(~A, j, v), over(~Q, ~S, ~A, ~step, q, v, y))),
+          yields_join(~Q, ~S, ~A, ~step, ~gain, q, v, again(~A, j, v), y)) : {_ == Nat.add(g, Nat.mul(j, g)) : Nat}
+      %Equal.sym(S, over(~Q, ~S, ~A, ~step, q, v, y), y, e) :
+        {Nat.add(g, yields(~Q, ~S, ~A, ~step, ~gain, q, again(~A, j, v), _)) == Nat.add(g, Nat.mul(j, g)) : Nat}
+      Equal.cong(Nat, Nat, z => Nat.add(g, z), yields(~Q, ~S, ~A, ~step, ~gain, q, again(~A, j, v), y), Nat.mul(j, g), again_yields(~Q, ~S, ~A, ~step, ~gain, q, j, v, y, e))
+
+# k rounds of a loop that is short by one each, after a start: a letters and
+# b made in the start, l and g in a round.
+def outrun(+num: Nat, +d: Nat, +a: Nat, +b: Nat, +l: Nat, +g: Nat, +c: Nat, +short: M.Yes(Nat.is_lt(Nat.mul(d, g), Nat.mul(num, l))),
+  h: I.covers(Nat.mul(num, Nat.add(a, Nat.mul(1n+Nat.add(Nat.mul(d, b), c), l))), Nat.add(Nat.mul(d, Nat.add(b, Nat.mul(1n+Nat.add(Nat.mul(d, b), c), g))), c))) -> Empty:
+  +k = {1n+Nat.add(Nat.mul(d, b), c) : Nat}
+  +dg = Nat.mul(d, g)
+  +nl = Nat.mul(num, l)
+  +low = {A.covers_of_le(Nat.mul(k, 1n+dg), Nat.mul(k, nl), A.mul_le_mul_l(k, 1n+dg, nl, A.succ_le_of_lt(dg, nl, short))) : I.covers(Nat.mul(k, 1n+dg), Nat.mul(k, nl))}
+  +low2 = {(%A.mul_succ(k, dg) : I.covers(_, Nat.mul(k, nl)); low) : I.covers(Nat.add(k, Nat.mul(k, dg)), Nat.mul(k, nl))}
+  +e1 = {Equal.trans(Nat, Nat.mul(num, Nat.add(a, Nat.mul(k, l))), Nat.add(Nat.mul(num, a), Nat.mul(num, Nat.mul(k, l))), Nat.add(Nat.mul(num, a), Nat.mul(k, nl)),
+    A.mul_add(num, a, Nat.mul(k, l)), Equal.cong(Nat, Nat, z => Nat.add(Nat.mul(num, a), z), Nat.mul(num, Nat.mul(k, l)), Nat.mul(k, nl), Rate.mul_left(num, k, l))) :
+      {Nat.mul(num, Nat.add(a, Nat.mul(k, l))) == Nat.add(Nat.mul(num, a), Nat.mul(k, nl)) : Nat}}
+  +e2 = {Equal.trans(Nat, Nat.mul(d, Nat.add(b, Nat.mul(k, g))), Nat.add(Nat.mul(d, b), Nat.mul(d, Nat.mul(k, g))), Nat.add(Nat.mul(d, b), Nat.mul(k, dg)),
+    A.mul_add(d, b, Nat.mul(k, g)), Equal.cong(Nat, Nat, z => Nat.add(Nat.mul(d, b), z), Nat.mul(d, Nat.mul(k, g)), Nat.mul(k, dg), Rate.mul_left(d, k, g))) :
+      {Nat.mul(d, Nat.add(b, Nat.mul(k, g))) == Nat.add(Nat.mul(d, b), Nat.mul(k, dg)) : Nat}}
+  too_far(Nat.add(Nat.add(Nat.mul(d, b), Nat.mul(k, dg)), c), Nat.add(Nat.mul(num, a), Nat.mul(k, nl)),
+    Calm.lin1([Nat.mul(d, b), c, Nat.mul(k, dg), Nat.mul(k, nl), Nat.mul(num, a)],
+      Calm.P{Calm.P{Calm.K{1n}, Calm.P{Calm.V{0n}, Calm.V{1n}}}, Calm.V{2n}}, Calm.V{3n},
+      Calm.P{Calm.K{1n}, Calm.P{Calm.P{Calm.V{0n}, Calm.V{2n}}, Calm.V{1n}}}, Calm.P{Calm.V{4n}, Calm.V{3n}}, {==}, low2),
+    (%e1 : I.covers(_, Nat.add(Nat.add(Nat.mul(d, b), Nat.mul(k, dg)), c));
+      %e2 : I.covers(Nat.mul(num, Nat.add(a, Nat.mul(k, l))), Nat.add(_, c)); h))
+
+# The start and then k rounds.
+def rounds_say(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~gain: Q -> A -> S -> Nat, +q: Q, +x: S, +num: Nat, +d: Nat, +u: +List<A>, +v: +List<A>, +c: Nat, +k: Nat,
+  +e: {over(~Q, ~S, ~A, ~step, q, v, over(~Q, ~S, ~A, ~step, q, u, x)) == over(~Q, ~S, ~A, ~step, q, u, x) : S},
+  h: I.covers(Nat.mul(num, size(~A, join(~A, u, again(~A, k, v)))), Nat.add(Nat.mul(d, yields(~Q, ~S, ~A, ~step, ~gain, q, join(~A, u, again(~A, k, v)), x)), c))) ->
+    I.covers(Nat.mul(num, Nat.add(size(~A, u), Nat.mul(k, size(~A, v)))),
+      Nat.add(Nat.mul(d, Nat.add(yields(~Q, ~S, ~A, ~step, ~gain, q, u, x), Nat.mul(k, yields(~Q, ~S, ~A, ~step, ~gain, q, v, over(~Q, ~S, ~A, ~step, q, u, x))))), c)):
+  +y = over(~Q, ~S, ~A, ~step, q, u, x)
+  +w = again(~A, k, v)
+  +b = yields(~Q, ~S, ~A, ~step, ~gain, q, u, x)
+  +g = yields(~Q, ~S, ~A, ~step, ~gain, q, v, y)
+  %again_size(~A, k, v) : I.covers(Nat.mul(num, Nat.add(size(~A, u), _)), Nat.add(Nat.mul(d, Nat.add(b, Nat.mul(k, g))), c))
+  %size_join(~A, u, w) : I.covers(Nat.mul(num, _), Nat.add(Nat.mul(d, Nat.add(b, Nat.mul(k, g))), c))
+  %again_yields(~Q, ~S, ~A, ~step, ~gain, q, k, v, y, e) : I.covers(Nat.mul(num, size(~A, join(~A, u, w))), Nat.add(Nat.mul(d, Nat.add(b, _)), c))
+  %yields_join(~Q, ~S, ~A, ~step, ~gain, q, u, w, x) : I.covers(Nat.mul(num, size(~A, join(~A, u, w))), Nat.add(Nat.mul(d, _), c))
+  h
+
+def loop_against(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat,
+  +q: Q, +x: S, +num: Nat, +d: Nat, +u: +List<A>, +v: +List<A>, +by: LoopBy(~Q, ~S, ~A, ~step, ~okay, ~gain, q, x, num, d, u, v),
+  h: Keeps(~Q, ~S, ~A, ~step, ~okay, ~gain, q, x, num, d)) -> Empty:
+  (+a, more) = by
+  (+e, +short) = more
+  (+c, all) = h
+  +y = over(~Q, ~S, ~A, ~step, q, u, x)
+  +b = yields(~Q, ~S, ~A, ~step, ~gain, q, u, x)
+  +k = {1n+Nat.add(Nat.mul(d, b), c) : Nat}
+  outrun(num, d, size(~A, u), b, size(~A, v), yields(~Q, ~S, ~A, ~step, ~gain, q, v, y), c, short,
+    rounds_say(~Q, ~S, ~A, ~step, ~gain, q, x, num, d, u, v, c, k, e, all(join(~A, u, again(~A, k, v)),
+      valid_join(~Q, ~S, ~A, ~step, ~okay, q, u, again(~A, k, v), x, valid_first(~Q, ~S, ~A, ~step, ~okay, q, u, v, x, a),
+        again_valid(~Q, ~S, ~A, ~step, ~okay, q, k, v, y, e, valid_last(~Q, ~S, ~A, ~step, ~okay, q, u, v, x, a))))))
+
+# A loop that makes too little refutes every constant.
+def loop_fails(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat,
+  +q: Q, +x: S, +num: Nat, +d: Nat, loop: Loop(~Q, ~S, ~A, ~step, ~okay, ~gain, q, x, num, d),
+  h: Keeps(~Q, ~S, ~A, ~step, ~okay, ~gain, q, x, num, d)) -> Empty:
+  (u, v, by) = loop
+  loop_against(~Q, ~S, ~A, ~step, ~okay, ~gain, q, x, num, d, u, v, by, h)
+
+# ---- A long word goes round a loop ----
+
+def CutBy(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, +q: Q, +x: S, +w: +List<A>, +u: +List<A>, +v: +List<A>, +t: +List<A>) -> Data:
+  M.Both({w == join(~A, u, join(~A, v, t)) : +List<A>}, M.Both(M.Yes(Nat.is_lt(0n, size(~A, v))),
+    {over(~Q, ~S, ~A, ~step, q, v, over(~Q, ~S, ~A, ~step, q, u, x)) == over(~Q, ~S, ~A, ~step, q, u, x) : S}))
+
+def Cut(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, +q: Q, +x: S, +w: +List<A>) -> Type:
+  &u:+List<A> -> &v:+List<A> -> &t:+List<A> -> CutBy(~Q, ~S, ~A, ~step, q, x, w, u, v, t)
+
+def BackBy(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, +q: Q, +x: S, +y: S, +w: +List<A>, +v: +List<A>, +t: +List<A>) -> Data:
+  M.Both({w == join(~A, v, t) : +List<A>}, {over(~Q, ~S, ~A, ~step, q, v, y) == x : S})
+
+# Some start of w leads from y to x.
+def Back(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, +q: Q, +x: S, +y: S, +w: +List<A>) -> Type:
+  &v:+List<A> -> &t:+List<A> -> BackBy(~Q, ~S, ~A, ~step, q, x, y, w, v, t)
+
+def cons_same(~A: Data, +a: A, -v: +List<A>, -w: +List<A>, e: {v == w : +List<A>}) -> {a <> v == a <> w : +List<A>}:
+  Equal.cong(+List<A>, +List<A>, z => a <> z, v, w, e)
+
+# The numbers of the states a word passes, the first and the last too.
+def codes(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~code: Q -> S -> Nat, +q: Q, w: +List<A>, +x: S) -> +List<Nat>:
+  match w:
+    case Nil{}:
+      [code(q, x)]
+    case Con{a, r}:
+      code(q, x) <> codes(~Q, ~S, ~A, ~step, ~code, q, r, step(q, a, x))
+
+def codes_len(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~code: Q -> S -> Nat, +q: Q, w: +List<A>, +x: S) ->
+    I.covers(1n+size(~A, w), Rep.len(codes(~Q, ~S, ~A, ~step, ~code, q, w, x))):
+  match w:
+    case Nil{}:
+      Unit{}
+    case Con{a, r}:
+      codes_len(~Q, ~S, ~A, ~step, ~code, q, r, step(q, a, x))
+
+def codes_below(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~code: Q -> S -> Nat, ~bound: Q -> Nat, ~Safe: Q -> S -> Data,
+  ~keep: @+q:Q -> @+a:A -> @+x:S -> Safe(q, x) -> M.Yes(okay(q, a, step(q, a, x))) -> Safe(q, step(q, a, x)),
+  ~coded: @+q:Q -> @+x:S -> Safe(q, x) -> I.covers(1n+code(q, x), bound(q)),
+  +q: Q, w: +List<A>, +x: S, +ok: Safe(q, x), +o: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, w, x))) ->
+    Rep.all_below(bound(q), codes(~Q, ~S, ~A, ~step, ~code, q, w, x)):
+  match w:
+    case Nil{}:
+      (coded(q, x, ok), Unit{})
+    case Con{+a, +r}:
+      +y = step(q, a, x)
+      +b = okay(q, a, y)
+      +more = valid(~Q, ~S, ~A, ~step, ~okay, q, r, y)
+      (coded(q, x, ok), codes_below(~Q, ~S, ~A, ~step, ~okay, ~code, ~bound, ~Safe, ~keep, ~coded, q, r, y, keep(q, a, x, ok, M.left(b, more, o)), M.right(b, more, o)))
+
+def back_later(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, +q: Q, +x: S, +y: S, +a: A, +r: +List<A>, h: Back(~Q, ~S, ~A, ~step, q, x, step(q, a, y), r)) ->
+    Back(~Q, ~S, ~A, ~step, q, x, y, a <> r):
+  (+v, +t, by) = h
+  (e, f) = by
+  (a <> v, t, (cons_same(~A, a, r, join(~A, v, t), e), f))
+
+def back_to(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~code: Q -> S -> Nat, ~Safe: Q -> S -> Data,
+  ~keep: @+q:Q -> @+a:A -> @+x:S -> Safe(q, x) -> M.Yes(okay(q, a, step(q, a, x))) -> Safe(q, step(q, a, x)),
+  ~inj: @+q:Q -> @+x:S -> @+y:S -> Safe(q, x) -> Safe(q, y) -> {code(q, x) == code(q, y) : Nat} -> {x == y : S},
+  +q: Q, w: +List<A>, +x: S, +y: S, +okx: Safe(q, x), +oky: Safe(q, y), +o: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, w, y)),
+  found: Rep.member(code(q, x), codes(~Q, ~S, ~A, ~step, ~code, q, w, y))) -> Back(~Q, ~S, ~A, ~step, q, x, y, w):
+  match w:
+    case Nil{}:
+      match found:
+        case Inl{e}:
+          (Nil{}, Nil{}, ({==}, Equal.sym(S, x, y, inj(q, x, y, okx, oky, e))))
+        case Inr{no}:
+          Empty.absurd(Back(~Q, ~S, ~A, ~step, q, x, y, Nil{}), no)
+    case Con{+a, +r}:
+      match found:
+        case Inl{e}:
+          (Nil{}, a <> r, ({==}, Equal.sym(S, x, y, inj(q, x, y, okx, oky, e))))
+        case Inr{later}:
+          +z = step(q, a, y)
+          +b = okay(q, a, z)
+          +more = valid(~Q, ~S, ~A, ~step, ~okay, q, r, z)
+          back_later(~Q, ~S, ~A, ~step, q, x, y, a, r,
+            back_to(~Q, ~S, ~A, ~step, ~okay, ~code, ~Safe, ~keep, ~inj, q, r, x, z, okx, keep(q, a, y, oky, M.left(b, more, o)), M.right(b, more, o), later))
+
+def cut_here(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, +q: Q, +x: S, +a: A, +r: +List<A>, h: Back(~Q, ~S, ~A, ~step, q, x, step(q, a, x), r)) ->
+    Cut(~Q, ~S, ~A, ~step, q, x, a <> r):
+  (+v, +t, by) = h
+  (e, f) = by
+  (Nil{}, a <> v, t, (cons_same(~A, a, r, join(~A, v, t), e), ({==}, f)))
+
+def cut_later(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, +q: Q, +x: S, +a: A, +r: +List<A>, h: Cut(~Q, ~S, ~A, ~step, q, step(q, a, x), r)) ->
+    Cut(~Q, ~S, ~A, ~step, q, x, a <> r):
+  (+u, +v, +t, by) = h
+  (e, f) = by
+  (a <> u, v, t, (cons_same(~A, a, r, join(~A, u, join(~A, v, t)), e), f))
+
+def cut_from(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~code: Q -> S -> Nat, ~Safe: Q -> S -> Data,
+  ~keep: @+q:Q -> @+a:A -> @+x:S -> Safe(q, x) -> M.Yes(okay(q, a, step(q, a, x))) -> Safe(q, step(q, a, x)),
+  ~inj: @+q:Q -> @+x:S -> @+y:S -> Safe(q, x) -> Safe(q, y) -> {code(q, x) == code(q, y) : Nat} -> {x == y : S},
+  +q: Q, w: +List<A>, +x: S, +ok: Safe(q, x), +o: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, w, x)),
+  found: Rep.repeats(codes(~Q, ~S, ~A, ~step, ~code, q, w, x))) -> Cut(~Q, ~S, ~A, ~step, q, x, w):
+  match w:
+    case Nil{}:
+      match found:
+        case Inl{no}:
+          Empty.absurd(Cut(~Q, ~S, ~A, ~step, q, x, Nil{}), no)
+        case Inr{no}:
+          Empty.absurd(Cut(~Q, ~S, ~A, ~step, q, x, Nil{}), no)
+    case Con{+a, +r}:
+      match found:
+        case Inl{here}:
+          cut_here(~Q, ~S, ~A, ~step, q, x, a, r,
+            back_to(~Q, ~S, ~A, ~step, ~okay, ~code, ~Safe, ~keep, ~inj, q, r, x, step(q, a, x), ok, keep(q, a, x, ok, M.left(okay(q, a, step(q, a, x)), valid(~Q, ~S, ~A, ~step, ~okay, q, r, step(q, a, x)), o)),
+              M.right(okay(q, a, step(q, a, x)), valid(~Q, ~S, ~A, ~step, ~okay, q, r, step(q, a, x)), o), here))
+        case Inr{later}:
+          cut_later(~Q, ~S, ~A, ~step, q, x, a, r,
+            cut_from(~Q, ~S, ~A, ~step, ~okay, ~code, ~Safe, ~keep, ~inj, q, r, step(q, a, x), keep(q, a, x, ok, M.left(okay(q, a, step(q, a, x)), valid(~Q, ~S, ~A, ~step, ~okay, q, r, step(q, a, x)), o)),
+              M.right(okay(q, a, step(q, a, x)), valid(~Q, ~S, ~A, ~step, ~okay, q, r, step(q, a, x)), o), later))
+
+def cut_long(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~code: Q -> S -> Nat, ~bound: Q -> Nat, ~Safe: Q -> S -> Data,
+  ~keep: @+q:Q -> @+a:A -> @+x:S -> Safe(q, x) -> M.Yes(okay(q, a, step(q, a, x))) -> Safe(q, step(q, a, x)),
+  ~coded: @+q:Q -> @+x:S -> Safe(q, x) -> I.covers(1n+code(q, x), bound(q)),
+  ~inj: @+q:Q -> @+x:S -> @+y:S -> Safe(q, x) -> Safe(q, y) -> {code(q, x) == code(q, y) : Nat} -> {x == y : S},
+  +q: Q, +w: +List<A>, +x: S, +ok: Safe(q, x), +o: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, w, x)), +long: I.covers(bound(q), size(~A, w))) ->
+    Cut(~Q, ~S, ~A, ~step, q, x, w):
+  +cs = codes(~Q, ~S, ~A, ~step, ~code, q, w, x)
+  cut_from(~Q, ~S, ~A, ~step, ~okay, ~code, ~Safe, ~keep, ~inj, q, w, x, ok, o,
+    Rep.pigeonhole(bound(q), cs, codes_below(~Q, ~S, ~A, ~step, ~okay, ~code, ~bound, ~Safe, ~keep, ~coded, q, w, x, ok, o),
+      Rep.le_trans(1n+bound(q), 1n+size(~A, w), Rep.len(cs), long, codes_len(~Q, ~S, ~A, ~step, ~code, q, w, x))))
+
+# ---- The search ----
+
+type Ask<-Q: Data, -S: Data> is Data:
+  Ask{env: Q, from: S, num: Nat, den: Nat}
+
+def bad_words(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat, ~same: S -> S -> Bool,
+  +q: Q, +x: S, +num: Nat, +d: Nat, +u: +List<A>, +v: +List<A>) -> Bool:
+  +y = over(~Q, ~S, ~A, ~step, q, u, x)
+  valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, v), x) && (same(over(~Q, ~S, ~A, ~step, q, v, y), y) &&
+    Nat.is_lt(Nat.mul(d, yields(~Q, ~S, ~A, ~step, ~gain, q, v, y)), Nat.mul(num, size(~A, v))))
+
+def bad_pair(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat, ~same: S -> S -> Bool,
+  k: Ask<Q, S>, p: Fin.Both(+List<A>, +List<A>)) -> Bool:
+  match k:
+    case Ask{+q, +x, +num, +d}:
+      (+u, +v) = p
+      bad_words(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, q, x, num, d, u, v)
+
+def none_of(~K: Data, ~P: Data, ~f: K -> P -> Bool, +k: K, ps: +List<P>) -> Bool:
+  match ps:
+    case Nil{}:
+      True{}
+    case Con{+p, r}:
+      Bool.not(f(k, p)) && none_of(~K, ~P, ~f, k, r)
+
+def none_in(~K: Data, ~P: Data, ~f: K -> P -> Bool, +k: K, ps: +List<P>, +p: P, m: Fin.In(P, p, ps), +no: M.Yes(none_of(~K, ~P, ~f, k, ps))) ->
+    M.Yes(Bool.not(f(k, p))):
+  match ps:
+    case Nil{}:
+      Empty.absurd(M.Yes(Bool.not(f(k, p))), m)
+    case Con{+h, +r}:
+      match m:
+        case Inl{e}:
+          %e : M.Yes(Bool.not(f(k, _)))
+          M.left(Bool.not(f(k, h)), none_of(~K, ~P, ~f, k, r), no)
+        case Inr{later}:
+          none_in(~K, ~P, ~f, k, r, p, later, M.right(Bool.not(f(k, h)), none_of(~K, ~P, ~f, k, r), no))
+
+def Hit(~K: Data, ~P: Data, ~f: K -> P -> Bool, +k: K) -> Type:
+  &p:P -> M.Yes(f(k, p))
+
+def hit_at(~K: Data, ~P: Data, ~f: K -> P -> Bool, +k: K, +p: P, b: Bool, +e: {f(k, p) == b : Bool}, +rest: Bool, +no: M.No(Bool.not(b) && rest),
+  more: M.No(rest) -> Hit(~K, ~P, ~f, k)) -> Hit(~K, ~P, ~f, k):
+  match b:
+    case True{}:
+      (p, e)
+    case False{}:
+      more(no)
+
+def some_of(~K: Data, ~P: Data, ~f: K -> P -> Bool, +k: K, ps: +List<P>, +no: M.No(none_of(~K, ~P, ~f, k, ps))) -> Hit(~K, ~P, ~f, k):
+  match ps:
+    case Nil{}:
+      Empty.absurd(Hit(~K, ~P, ~f, k), A.true_false(no))
+    case Con{+p, +r}:
+      hit_at(~K, ~P, ~f, k, p, f(k, p), {==}, none_of(~K, ~P, ~f, k, r), no, e => some_of(~K, ~P, ~f, k, r, e))
+
+# ---- No short loop makes too little, so no word falls behind ----
+
+def join_group(~A: Data, u: +List<A>, +v: +List<A>, +w: +List<A>) -> {join(~A, join(~A, u, v), w) == join(~A, u, join(~A, v, w)) : +List<A>}:
+  match u:
+    case Nil{}:
+      {==}
+    case Con{+a, +r}:
+      cons_same(~A, a, join(~A, join(~A, r, v), w), join(~A, r, join(~A, v, w)), join_group(~A, r, v, w))
+
+def front(~A: Data, n: Nat, w: +List<A>) -> +List<A>:
+  match n w:
+    case 1n+k Con{a, r}:
+      a <> front(~A, k, r)
+    case _ _:
+      Nil{}
+
+def back_of(~A: Data, n: Nat, w: +List<A>) -> +List<A>:
+  match n w:
+    case 0n w:
+      w
+    case 1n+k Nil{}:
+      Nil{}
+    case 1n+k Con{a, r}:
+      back_of(~A, k, r)
+
+def front_back(~A: Data, n: Nat, w: +List<A>) -> {w == join(~A, front(~A, n, w), back_of(~A, n, w)) : +List<A>}:
+  match n w:
+    case 0n w:
+      {==}
+    case 1n+k Nil{}:
+      {==}
+    case 1n++k Con{+a, +r}:
+      cons_same(~A, a, r, join(~A, front(~A, k, r), back_of(~A, k, r)), front_back(~A, k, r))
+
+def front_size(~A: Data, n: Nat, w: +List<A>, e: I.covers(n, size(~A, w))) -> {size(~A, front(~A, n, w)) == n : Nat}:
+  match n w:
+    case 0n w:
+      {==}
+    case 1n++k Nil{}:
+      Empty.absurd({0n == 1n+k : Nat}, e)
+    case 1n++k Con{+a, +r}:
+      Equal.cong(Nat, Nat, z => 1n+z, size(~A, front(~A, k, r)), k, front_size(~A, k, r, e))
+
+def letters_in(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~letters: Q -> +List<A>,
+  ~listed: @+q:Q -> @+a:A -> @+y:S -> M.Yes(okay(q, a, y)) -> Fin.In(A, a, letters(q)),
+  +q: Q, w: +List<A>, +x: S, n: Nat, +o: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, w, x)), e: I.covers(size(~A, w), n)) -> Fin.Within(A, w, n, letters(q)):
+  match w n:
+    case Nil{} n:
+      Unit{}
+    case Con{+a, +r} 0n:
+      e
+    case Con{+a, +r} 1n++k:
+      +y = step(q, a, x)
+      +b = okay(q, a, y)
+      +more = valid(~Q, ~S, ~A, ~step, ~okay, q, r, y)
+      (listed(q, a, y, M.left(b, more, o)), letters_in(~Q, ~S, ~A, ~step, ~okay, ~letters, ~listed, q, r, y, k, M.right(b, more, o), e))
+
+# The pairs of words that need a look.
+def pairs_of(~A: Data, +n: Nat, +us: +List<A>) -> +List<Fin.Both(+List<A>, +List<A>)>:
+  Fin.pairs(+List<A>, +List<A>, Fin.lists(~A, n, us), Fin.lists(~A, n, us))
+
+def left_out(a: Bool, b: Bool, c: Bool, no: M.Yes(Bool.not(a && (b && c))), x: M.Yes(a), y: M.Yes(b)) -> {c == False{} : Bool}:
+  match a b c:
+    case True{} True{} True{}:
+      Empty.absurd({True{} == False{} : Bool}, M.clash(no))
+    case True{} True{} False{}:
+      {==}
+    case False{} b c:
+      Empty.absurd({c == False{} : Bool}, M.clash(x))
+    case True{} False{} c:
+      Empty.absurd({c == False{} : Bool}, M.clash(y))
+
+def Fits(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~gain: Q -> A -> S -> Nat, +q: Q, +x: S, +num: Nat, +d: Nat, +c: Nat, +w: +List<A>) -> Data:
+  I.covers(Nat.mul(num, size(~A, w)), Nat.add(Nat.mul(d, yields(~Q, ~S, ~A, ~step, ~gain, q, w, x)), c))
+
+# Without the loop v the word is shorter; with it as well as before.
+def with_loop(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~gain: Q -> A -> S -> Nat, +q: Q, +x: S, +num: Nat, +d: Nat, +c: Nat,
+  +w: +List<A>, +u: +List<A>, +v: +List<A>, +t: +List<A>, +e: {w == join(~A, u, join(~A, v, t)) : +List<A>},
+  +f: {over(~Q, ~S, ~A, ~step, q, v, over(~Q, ~S, ~A, ~step, q, u, x)) == over(~Q, ~S, ~A, ~step, q, u, x) : S},
+  +loop: I.covers(Nat.mul(num, size(~A, v)), Nat.mul(d, yields(~Q, ~S, ~A, ~step, ~gain, q, v, over(~Q, ~S, ~A, ~step, q, u, x)))),
+  +rest: Fits(~Q, ~S, ~A, ~step, ~gain, q, x, num, d, c, join(~A, u, t))) -> Fits(~Q, ~S, ~A, ~step, ~gain, q, x, num, d, c, w):
+  +y = over(~Q, ~S, ~A, ~step, q, u, x)
+  +a = size(~A, u)
+  +b = size(~A, v)
+  +m = size(~A, t)
+  +ga = yields(~Q, ~S, ~A, ~step, ~gain, q, u, x)
+  +gb = yields(~Q, ~S, ~A, ~step, ~gain, q, v, y)
+  +gm = yields(~Q, ~S, ~A, ~step, ~gain, q, t, y)
+  +es = {Equal.trans(Nat, size(~A, join(~A, u, join(~A, v, t))), Nat.add(a, size(~A, join(~A, v, t))), Nat.add(a, Nat.add(b, m)), size_join(~A, u, join(~A, v, t)),
+    Equal.cong(Nat, Nat, z => Nat.add(a, z), size(~A, join(~A, v, t)), Nat.add(b, m), size_join(~A, v, t))) :
+      {size(~A, join(~A, u, join(~A, v, t))) == Nat.add(a, Nat.add(b, m)) : Nat}}
+  +ey = {(%Equal.sym(Nat, yields(~Q, ~S, ~A, ~step, ~gain, q, join(~A, u, join(~A, v, t)), x), Nat.add(ga, yields(~Q, ~S, ~A, ~step, ~gain, q, join(~A, v, t), y)),
+        yields_join(~Q, ~S, ~A, ~step, ~gain, q, u, join(~A, v, t), x)) : {_ == Nat.add(ga, Nat.add(gb, gm)) : Nat};
+      %Equal.sym(Nat, yields(~Q, ~S, ~A, ~step, ~gain, q, join(~A, v, t), y), Nat.add(gb, yields(~Q, ~S, ~A, ~step, ~gain, q, t, over(~Q, ~S, ~A, ~step, q, v, y))),
+        yields_join(~Q, ~S, ~A, ~step, ~gain, q, v, t, y)) : {Nat.add(ga, _) == Nat.add(ga, Nat.add(gb, gm)) : Nat};
+      %Equal.sym(S, over(~Q, ~S, ~A, ~step, q, v, y), y, f) : {Nat.add(ga, Nat.add(gb, yields(~Q, ~S, ~A, ~step, ~gain, q, t, _))) == Nat.add(ga, Nat.add(gb, gm)) : Nat};
+      {==}) : {yields(~Q, ~S, ~A, ~step, ~gain, q, join(~A, u, join(~A, v, t)), x) == Nat.add(ga, Nat.add(gb, gm)) : Nat}}
+  +r = {(%size_join(~A, u, t) : I.covers(Nat.mul(num, _), Nat.add(Nat.mul(d, Nat.add(ga, gm)), c));
+      %yields_join(~Q, ~S, ~A, ~step, ~gain, q, u, t, x) : I.covers(Nat.mul(num, size(~A, join(~A, u, t))), Nat.add(Nat.mul(d, _), c));
+      rest) : I.covers(Nat.mul(num, Nat.add(a, m)), Nat.add(Nat.mul(d, Nat.add(ga, gm)), c))}
+  +r2 = {(%A.mul_add(num, a, m) : I.covers(_, Nat.add(Nat.add(Nat.mul(d, ga), Nat.mul(d, gm)), c));
+      %A.mul_add(d, ga, gm) : I.covers(Nat.mul(num, Nat.add(a, m)), Nat.add(_, c));
+      r) : I.covers(Nat.add(Nat.mul(num, a), Nat.mul(num, m)), Nat.add(Nat.add(Nat.mul(d, ga), Nat.mul(d, gm)), c))}
+  %Equal.sym(+List<A>, w, join(~A, u, join(~A, v, t)), e) : Fits(~Q, ~S, ~A, ~step, ~gain, q, x, num, d, c, _)
+  %Equal.sym(Nat, size(~A, join(~A, u, join(~A, v, t))), Nat.add(a, Nat.add(b, m)), es) :
+    I.covers(Nat.mul(num, _), Nat.add(Nat.mul(d, yields(~Q, ~S, ~A, ~step, ~gain, q, join(~A, u, join(~A, v, t)), x)), c))
+  %Equal.sym(Nat, yields(~Q, ~S, ~A, ~step, ~gain, q, join(~A, u, join(~A, v, t)), x), Nat.add(ga, Nat.add(gb, gm)), ey) :
+    I.covers(Nat.mul(num, Nat.add(a, Nat.add(b, m))), Nat.add(Nat.mul(d, _), c))
+  %Equal.sym(Nat, Nat.mul(num, Nat.add(a, Nat.add(b, m))), Nat.add(Nat.mul(num, a), Nat.mul(num, Nat.add(b, m))), A.mul_add(num, a, Nat.add(b, m))) :
+    I.covers(_, Nat.add(Nat.mul(d, Nat.add(ga, Nat.add(gb, gm))), c))
+  %Equal.sym(Nat, Nat.mul(num, Nat.add(b, m)), Nat.add(Nat.mul(num, b), Nat.mul(num, m)), A.mul_add(num, b, m)) :
+    I.covers(Nat.add(Nat.mul(num, a), _), Nat.add(Nat.mul(d, Nat.add(ga, Nat.add(gb, gm))), c))
+  %Equal.sym(Nat, Nat.mul(d, Nat.add(ga, Nat.add(gb, gm))), Nat.add(Nat.mul(d, ga), Nat.mul(d, Nat.add(gb, gm))), A.mul_add(d, ga, Nat.add(gb, gm))) :
+    I.covers(Nat.add(Nat.mul(num, a), Nat.add(Nat.mul(num, b), Nat.mul(num, m))), Nat.add(_, c))
+  %Equal.sym(Nat, Nat.mul(d, Nat.add(gb, gm)), Nat.add(Nat.mul(d, gb), Nat.mul(d, gm)), A.mul_add(d, gb, gm)) :
+    I.covers(Nat.add(Nat.mul(num, a), Nat.add(Nat.mul(num, b), Nat.mul(num, m))), Nat.add(Nat.add(Nat.mul(d, ga), _), c))
+  Calm.lin1([Nat.mul(num, a), Nat.mul(num, m), Nat.mul(d, ga), Nat.mul(d, gm), c, Nat.mul(num, b), Nat.mul(d, gb)],
+    Calm.P{Calm.P{Calm.V{0n}, Calm.V{1n}}, Calm.V{5n}}, Calm.P{Calm.P{Calm.P{Calm.V{2n}, Calm.V{3n}}, Calm.V{4n}}, Calm.V{6n}},
+    Calm.P{Calm.V{0n}, Calm.P{Calm.V{5n}, Calm.V{1n}}}, Calm.P{Calm.P{Calm.V{2n}, Calm.P{Calm.V{6n}, Calm.V{3n}}}, Calm.V{4n}}, {==},
+    I.combine(Nat.add(Nat.mul(num, a), Nat.mul(num, m)), Nat.add(Nat.add(Nat.mul(d, ga), Nat.mul(d, gm)), c), Nat.mul(num, b), Nat.mul(d, gb), r2, loop))
+
+# What the front of w is made of, for all of w.
+def front_parts(~A: Data, +n: Nat, +w: +List<A>, +u: +List<A>, +v: +List<A>, +t: +List<A>, +e: {front(~A, n, w) == join(~A, u, join(~A, v, t)) : +List<A>}) ->
+    {w == join(~A, u, join(~A, v, join(~A, t, back_of(~A, n, w)))) : +List<A>}:
+  +b = back_of(~A, n, w)
+  Equal.trans(+List<A>, w, join(~A, front(~A, n, w), b), join(~A, u, join(~A, v, join(~A, t, b))), front_back(~A, n, w),
+    (%Equal.sym(+List<A>, front(~A, n, w), join(~A, u, join(~A, v, t)), e) : {join(~A, _, b) == join(~A, u, join(~A, v, join(~A, t, b))) : +List<A>};
+      %join_group(~A, v, t, b) : {join(~A, join(~A, u, join(~A, v, t)), b) == join(~A, u, _) : +List<A>};
+      join_group(~A, u, join(~A, v, t), b)))
+
+def two_fit(~A: Data, +n: Nat, +w: +List<A>, +u: +List<A>, +v: +List<A>, +t: +List<A>, +e: {front(~A, n, w) == join(~A, u, join(~A, v, t)) : +List<A>},
+  +long: I.covers(n, size(~A, w))) -> M.Both(I.covers(size(~A, u), n), I.covers(size(~A, v), n)):
+  +s = {(%front_size(~A, n, w, long) : {Nat.add(size(~A, u), Nat.add(size(~A, v), size(~A, t))) == _ : Nat};
+    %Equal.sym(+List<A>, front(~A, n, w), join(~A, u, join(~A, v, t)), e) : {Nat.add(size(~A, u), Nat.add(size(~A, v), size(~A, t))) == size(~A, _) : Nat};
+    %size_join(~A, v, t) : {Nat.add(size(~A, u), _) == size(~A, join(~A, u, join(~A, v, t))) : Nat};
+    Equal.sym(Nat, size(~A, join(~A, u, join(~A, v, t))), Nat.add(size(~A, u), size(~A, join(~A, v, t))), size_join(~A, u, join(~A, v, t)))) :
+      {Nat.add(size(~A, u), Nat.add(size(~A, v), size(~A, t))) == n : Nat}}
+  +env = {[size(~A, u), size(~A, v), size(~A, t)] : +List<Nat>}
+  ((%s : I.covers(size(~A, u), _); Calm.lin(env, Calm.V{0n}, Calm.P{Calm.V{0n}, Calm.P{Calm.V{1n}, Calm.V{2n}}}, {==})),
+   (%s : I.covers(size(~A, v), _); Calm.lin(env, Calm.V{1n}, Calm.P{Calm.V{0n}, Calm.P{Calm.V{1n}, Calm.V{2n}}}, {==})))
+
+def shorter(~A: Data, +w: +List<A>, +u: +List<A>, +v: +List<A>, +t: +List<A>, +f: Nat, +e: {w == join(~A, u, join(~A, v, t)) : +List<A>}, +some: M.Yes(Nat.is_lt(0n, size(~A, v))),
+  +le: I.covers(size(~A, w), 1n+f)) -> I.covers(size(~A, join(~A, u, t)), f):
+  %Equal.sym(Nat, size(~A, join(~A, u, t)), Nat.add(size(~A, u), size(~A, t)), size_join(~A, u, t)) : I.covers(_, f)
+  +le2 = {(%size_join(~A, v, t) : I.covers(Nat.add(size(~A, u), _), 1n+f);
+    %size_join(~A, u, join(~A, v, t)) : I.covers(_, 1n+f);
+    %e : I.covers(size(~A, _), 1n+f); le) : I.covers(Nat.add(size(~A, u), Nat.add(size(~A, v), size(~A, t))), 1n+f)}
+  Calm.lin1([size(~A, u), size(~A, v), size(~A, t), f],
+    Calm.P{Calm.P{Calm.V{0n}, Calm.P{Calm.V{1n}, Calm.V{2n}}}, Calm.K{1n}}, Calm.P{Calm.P{Calm.K{1n}, Calm.V{3n}}, Calm.V{1n}},
+    Calm.P{Calm.V{0n}, Calm.V{2n}}, Calm.V{3n}, {==},
+    I.combine(Nat.add(size(~A, u), Nat.add(size(~A, v), size(~A, t))), 1n+f, 1n, size(~A, v), le2, A.covers_of_le(1n, size(~A, v), A.succ_le_of_lt(0n, size(~A, v), some))))
+
+def valid_apart(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, +q: Q, +x: S, +w: +List<A>, +u: +List<A>, +v: +List<A>, +t: +List<A>,
+  +e: {w == join(~A, u, join(~A, v, t)) : +List<A>}, +f: {over(~Q, ~S, ~A, ~step, q, v, over(~Q, ~S, ~A, ~step, q, u, x)) == over(~Q, ~S, ~A, ~step, q, u, x) : S},
+  +o: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, w, x))) ->
+    M.Both(M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, v), x)), M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, t), x))):
+  +y = over(~Q, ~S, ~A, ~step, q, u, x)
+  +o2 = {(%e : M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, _, x)); o) : M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, join(~A, v, t)), x))}
+  +ou = valid_first(~Q, ~S, ~A, ~step, ~okay, q, u, join(~A, v, t), x, o2)
+  +ol = valid_last(~Q, ~S, ~A, ~step, ~okay, q, u, join(~A, v, t), x, o2)
+  (valid_join(~Q, ~S, ~A, ~step, ~okay, q, u, v, x, ou, valid_first(~Q, ~S, ~A, ~step, ~okay, q, v, t, y, ol)),
+   valid_join(~Q, ~S, ~A, ~step, ~okay, q, u, t, x, ou,
+     (%f : M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, t, _)); valid_last(~Q, ~S, ~A, ~step, ~okay, q, v, t, y, ol))))
+
+def short_fits(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~gain: Q -> A -> S -> Nat, +q: Q, +x: S, +num: Nat, +d: Nat, +n: Nat, +w: +List<A>,
+  +le: M.Yes(Nat.is_le(size(~A, w), n))) -> Fits(~Q, ~S, ~A, ~step, ~gain, q, x, num, d, Nat.mul(num, n), w):
+  +g = Nat.mul(d, yields(~Q, ~S, ~A, ~step, ~gain, q, w, x))
+  Rep.le_trans(Nat.mul(num, size(~A, w)), Nat.mul(num, n), Nat.add(g, Nat.mul(num, n)),
+    A.covers_of_le(Nat.mul(num, size(~A, w)), Nat.mul(num, n), A.mul_le_mul_l(num, size(~A, w), n, le)),
+    A.covers_of_le(Nat.mul(num, n), Nat.add(g, Nat.mul(num, n)), A.le_add_l(g, Nat.mul(num, n))))
+
+def loop_enough(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat, ~same: S -> S -> Bool,
+  ~refl: @+x:S -> M.Yes(same(x, x)), ~letters: Q -> +List<A>, ~listed: @+q:Q -> @+a:A -> @+y:S -> M.Yes(okay(q, a, y)) -> Fin.In(A, a, letters(q)),
+  +q: Q, +x: S, +num: Nat, +d: Nat, +n: Nat, +u: +List<A>, +v: +List<A>,
+  +no: M.Yes(none_of(~Ask<Q, S>, ~(Fin.Both(+List<A>, +List<A>)), ~(k => p => bad_pair(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, k, p)), Ask{q, x, num, d}, pairs_of(~A, n, letters(q)))),
+  +o: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, v), x)),
+  +f: {over(~Q, ~S, ~A, ~step, q, v, over(~Q, ~S, ~A, ~step, q, u, x)) == over(~Q, ~S, ~A, ~step, q, u, x) : S}, +fit: M.Both(I.covers(size(~A, u), n), I.covers(size(~A, v), n))) ->
+    I.covers(Nat.mul(num, size(~A, v)), Nat.mul(d, yields(~Q, ~S, ~A, ~step, ~gain, q, v, over(~Q, ~S, ~A, ~step, q, u, x)))):
+  (+fu, +fv) = fit
+  +y = over(~Q, ~S, ~A, ~step, q, u, x)
+  +ls = Fin.lists(~A, n, letters(q))
+  +g = Nat.mul(d, yields(~Q, ~S, ~A, ~step, ~gain, q, v, y))
+  +quiet = {none_in(~Ask<Q, S>, ~(Fin.Both(+List<A>, +List<A>)), ~(k => p => bad_pair(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, k, p)), Ask{q, x, num, d}, pairs_of(~A, n, letters(q)), (u, v),
+    Fin.in_pairs(+List<A>, +List<A>, u, v, ls, ls,
+      Fin.in_lists(~A, u, n, letters(q), letters_in(~Q, ~S, ~A, ~step, ~okay, ~letters, ~listed, q, u, x, n, valid_first(~Q, ~S, ~A, ~step, ~okay, q, u, v, x, o), fu)),
+      Fin.in_lists(~A, v, n, letters(q), letters_in(~Q, ~S, ~A, ~step, ~okay, ~letters, ~listed, q, v, y, n, valid_last(~Q, ~S, ~A, ~step, ~okay, q, u, v, x, o), fv))), no) :
+        M.Yes(Bool.not(bad_words(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, q, x, num, d, u, v)))}
+  A.covers_of_le(Nat.mul(num, size(~A, v)), g, A.le_of_lt_false(g, Nat.mul(num, size(~A, v)),
+    left_out(valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, v), x), same(over(~Q, ~S, ~A, ~step, q, v, y), y), Nat.is_lt(g, Nat.mul(num, size(~A, v))), quiet, o,
+      (%Equal.sym(S, over(~Q, ~S, ~A, ~step, q, v, y), y, f) : M.Yes(same(_, y)); refl(y)))))
+
+def Shorts(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat, +q: Q, +x: S, +num: Nat, +d: Nat, +c: Nat, +f: Nat) -> Type:
+  @+w:+List<A> -> M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, w, x)) -> I.covers(size(~A, w), f) -> Fits(~Q, ~S, ~A, ~step, ~gain, q, x, num, d, c, w)
+
+def cut_fits(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat, ~same: S -> S -> Bool,
+  ~refl: @+x:S -> M.Yes(same(x, x)), ~letters: Q -> +List<A>, ~listed: @+q:Q -> @+a:A -> @+y:S -> M.Yes(okay(q, a, y)) -> Fin.In(A, a, letters(q)),
+  +q: Q, +x: S, +num: Nat, +d: Nat, +n: Nat, +f: Nat, +w: +List<A>,
+  +no: M.Yes(none_of(~Ask<Q, S>, ~(Fin.Both(+List<A>, +List<A>)), ~(k => p => bad_pair(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, k, p)), Ask{q, x, num, d}, pairs_of(~A, n, letters(q)))),
+  +o: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, w, x)), +long: I.covers(n, size(~A, w)), +le: I.covers(size(~A, w), 1n+f),
+  +u: +List<A>, +v: +List<A>, +t: +List<A>, +by: CutBy(~Q, ~S, ~A, ~step, q, x, front(~A, n, w), u, v, t),
+  next: Shorts(~Q, ~S, ~A, ~step, ~okay, ~gain, q, x, num, d, Nat.mul(num, n), f)) -> Fits(~Q, ~S, ~A, ~step, ~gain, q, x, num, d, Nat.mul(num, n), w):
+  (+e, +more) = by
+  (+some, +g) = more
+  +b = join(~A, t, back_of(~A, n, w))
+  +ew = front_parts(~A, n, w, u, v, t, e)
+  +va = valid_apart(~Q, ~S, ~A, ~step, ~okay, q, x, w, u, v, b, ew, g, o)
+  with_loop(~Q, ~S, ~A, ~step, ~gain, q, x, num, d, Nat.mul(num, n), w, u, v, b, ew, g,
+    loop_enough(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, ~refl, ~letters, ~listed, q, x, num, d, n, u, v, no, M.fst(M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, v), x)), M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, b), x)), va), g, two_fit(~A, n, w, u, v, t, e, long)),
+    next(join(~A, u, b), M.snd(M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, v), x)), M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, b), x)), va), shorter(~A, w, u, v, b, f, ew, some, le)))
+
+def cut_all(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat, ~same: S -> S -> Bool,
+  ~refl: @+x:S -> M.Yes(same(x, x)), ~letters: Q -> +List<A>, ~listed: @+q:Q -> @+a:A -> @+y:S -> M.Yes(okay(q, a, y)) -> Fin.In(A, a, letters(q)),
+  +q: Q, +x: S, +num: Nat, +d: Nat, +n: Nat, +f: Nat, +w: +List<A>,
+  +no: M.Yes(none_of(~Ask<Q, S>, ~(Fin.Both(+List<A>, +List<A>)), ~(k => p => bad_pair(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, k, p)), Ask{q, x, num, d}, pairs_of(~A, n, letters(q)))),
+  +o: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, w, x)), +long: I.covers(n, size(~A, w)), +le: I.covers(size(~A, w), 1n+f),
+  cut: Cut(~Q, ~S, ~A, ~step, q, x, front(~A, n, w)),
+  next: Shorts(~Q, ~S, ~A, ~step, ~okay, ~gain, q, x, num, d, Nat.mul(num, n), f)) -> Fits(~Q, ~S, ~A, ~step, ~gain, q, x, num, d, Nat.mul(num, n), w):
+  (+u, +v, +t, by) = cut
+  cut_fits(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, ~refl, ~letters, ~listed, q, x, num, d, n, f, w, no, o, long, le, u, v, t, by, next)
+
+def fits_at(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat, ~same: S -> S -> Bool,
+  ~refl: @+x:S -> M.Yes(same(x, x)), ~letters: Q -> +List<A>, ~listed: @+q:Q -> @+a:A -> @+y:S -> M.Yes(okay(q, a, y)) -> Fin.In(A, a, letters(q)),
+  ~code: Q -> S -> Nat, ~bound: Q -> Nat, ~Safe: Q -> S -> Data,
+  ~keep: @+q:Q -> @+a:A -> @+x:S -> Safe(q, x) -> M.Yes(okay(q, a, step(q, a, x))) -> Safe(q, step(q, a, x)),
+  ~coded: @+q:Q -> @+x:S -> Safe(q, x) -> I.covers(1n+code(q, x), bound(q)),
+  ~inj: @+q:Q -> @+x:S -> @+y:S -> Safe(q, x) -> Safe(q, y) -> {code(q, x) == code(q, y) : Nat} -> {x == y : S},
+  +q: Q, +x: S, +num: Nat, +d: Nat, +f: Nat, +w: +List<A>,
+  +no: M.Yes(none_of(~Ask<Q, S>, ~(Fin.Both(+List<A>, +List<A>)), ~(k => p => bad_pair(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, k, p)), Ask{q, x, num, d}, pairs_of(~A, bound(q), letters(q)))),
+  +ok: Safe(q, x), +o: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, w, x)), +le: I.covers(size(~A, w), 1n+f), b: Bool, +eb: {Nat.is_le(bound(q), size(~A, w)) == b : Bool},
+  next: Shorts(~Q, ~S, ~A, ~step, ~okay, ~gain, q, x, num, d, Nat.mul(num, bound(q)), f)) -> Fits(~Q, ~S, ~A, ~step, ~gain, q, x, num, d, Nat.mul(num, bound(q)), w):
+  match b:
+    case False{}:
+      short_fits(~Q, ~S, ~A, ~step, ~gain, q, x, num, d, bound(q), w, A.lt_le(size(~A, w), bound(q), A.lt_of_le_false(bound(q), size(~A, w), eb)))
+    case True{}:
+      +n = bound(q)
+      +long = A.covers_of_le(n, size(~A, w), eb)
+      cut_all(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, ~refl, ~letters, ~listed, q, x, num, d, n, f, w, no, o, long, le,
+        cut_long(~Q, ~S, ~A, ~step, ~okay, ~code, ~bound, ~Safe, ~keep, ~coded, ~inj, q, front(~A, n, w), x, ok,
+          valid_first(~Q, ~S, ~A, ~step, ~okay, q, front(~A, n, w), back_of(~A, n, w), x, (%front_back(~A, n, w) : M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, _, x)); o)),
+          (%Equal.sym(Nat, size(~A, front(~A, n, w)), n, front_size(~A, n, w, long)) : I.covers(n, _); Rep.le_refl(n))), next)
+
+def all_fit(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat, ~same: S -> S -> Bool,
+  ~refl: @+x:S -> M.Yes(same(x, x)), ~letters: Q -> +List<A>, ~listed: @+q:Q -> @+a:A -> @+y:S -> M.Yes(okay(q, a, y)) -> Fin.In(A, a, letters(q)),
+  ~code: Q -> S -> Nat, ~bound: Q -> Nat, ~Safe: Q -> S -> Data,
+  ~keep: @+q:Q -> @+a:A -> @+x:S -> Safe(q, x) -> M.Yes(okay(q, a, step(q, a, x))) -> Safe(q, step(q, a, x)),
+  ~coded: @+q:Q -> @+x:S -> Safe(q, x) -> I.covers(1n+code(q, x), bound(q)),
+  ~inj: @+q:Q -> @+x:S -> @+y:S -> Safe(q, x) -> Safe(q, y) -> {code(q, x) == code(q, y) : Nat} -> {x == y : S},
+  f: Nat, +q: Q, +x: S, +num: Nat, +d: Nat,
+  +no: M.Yes(none_of(~Ask<Q, S>, ~(Fin.Both(+List<A>, +List<A>)), ~(k => p => bad_pair(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, k, p)), Ask{q, x, num, d}, pairs_of(~A, bound(q), letters(q)))),
+  +ok: Safe(q, x), +w: +List<A>, +o: M.Yes(valid(~Q, ~S, ~A, ~step, ~okay, q, w, x)), +le: I.covers(size(~A, w), f)) -> Fits(~Q, ~S, ~A, ~step, ~gain, q, x, num, d, Nat.mul(num, bound(q)), w):
+  match f:
+    case 0n:
+      short_fits(~Q, ~S, ~A, ~step, ~gain, q, x, num, d, bound(q), w, A.le_trans(size(~A, w), 0n, bound(q), A.le_of_covers(size(~A, w), 0n, le), A.zero_le(bound(q))))
+    case 1n++g:
+      fits_at(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, ~refl, ~letters, ~listed, ~code, ~bound, ~Safe, ~keep, ~coded, ~inj, q, x, num, d, g, w, no, ok, o, le,
+        Nat.is_le(bound(q), size(~A, w)), {==},
+        +w2 => +o2 => +le2 => all_fit(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, ~refl, ~letters, ~listed, ~code, ~bound, ~Safe, ~keep, ~coded, ~inj, g, q, x, num, d, no, ok, w2, o2, le2))
+
+def loop_pair(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat, ~same: S -> S -> Bool,
+  ~exact: @+x:S -> @+y:S -> M.Yes(same(x, y)) -> {x == y : S}, +q: Q, +x: S, +num: Nat, +d: Nat, p: Fin.Both(+List<A>, +List<A>),
+  +e: M.Yes(bad_pair(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, Ask{q, x, num, d}, p))) -> Loop(~Q, ~S, ~A, ~step, ~okay, ~gain, q, x, num, d):
+  (+u, +v) = p
+  +y = over(~Q, ~S, ~A, ~step, q, u, x)
+  +a = valid(~Q, ~S, ~A, ~step, ~okay, q, join(~A, u, v), x)
+  +b = same(over(~Q, ~S, ~A, ~step, q, v, y), y)
+  +c = Nat.is_lt(Nat.mul(d, yields(~Q, ~S, ~A, ~step, ~gain, q, v, y)), Nat.mul(num, size(~A, v)))
+  (u, v, (M.left(a, b && c, e), (exact(over(~Q, ~S, ~A, ~step, q, v, y), y, M.left(b, c, M.right(a, b && c, e))), M.right(b, c, M.right(a, b && c, e)))))
+
+def loop_of(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat, ~same: S -> S -> Bool,
+  ~exact: @+x:S -> @+y:S -> M.Yes(same(x, y)) -> {x == y : S}, +q: Q, +x: S, +num: Nat, +d: Nat,
+  h: Hit(~Ask<Q, S>, ~(Fin.Both(+List<A>, +List<A>)), ~(k => p => bad_pair(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, k, p)), Ask{q, x, num, d})) ->
+    Loop(~Q, ~S, ~A, ~step, ~okay, ~gain, q, x, num, d):
+  (p, e) = h
+  loop_pair(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, ~exact, q, x, num, d, p, e)
+
+# It keeps its rate or some loop it can reach makes too little.
+def keeps_or_loop(~Q: Data, ~S: Data, ~A: Data, ~step: Q -> A -> S -> S, ~okay: Q -> A -> S -> Bool, ~gain: Q -> A -> S -> Nat, ~same: S -> S -> Bool,
+  ~exact: @+x:S -> @+y:S -> M.Yes(same(x, y)) -> {x == y : S},
+  ~refl: @+x:S -> M.Yes(same(x, x)), ~letters: Q -> +List<A>, ~listed: @+q:Q -> @+a:A -> @+y:S -> M.Yes(okay(q, a, y)) -> Fin.In(A, a, letters(q)),
+  ~code: Q -> S -> Nat, ~bound: Q -> Nat, ~Safe: Q -> S -> Data,
+  ~keep: @+q:Q -> @+a:A -> @+x:S -> Safe(q, x) -> M.Yes(okay(q, a, step(q, a, x))) -> Safe(q, step(q, a, x)),
+  ~coded: @+q:Q -> @+x:S -> Safe(q, x) -> I.covers(1n+code(q, x), bound(q)),
+  ~inj: @+q:Q -> @+x:S -> @+y:S -> Safe(q, x) -> Safe(q, y) -> {code(q, x) == code(q, y) : Nat} -> {x == y : S},
+  +q: Q, +x: S, +num: Nat, +d: Nat, +ok: Safe(q, x), b: Bool,
+  +eb: {none_of(~Ask<Q, S>, ~(Fin.Both(+List<A>, +List<A>)), ~(k => p => bad_pair(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, k, p)), Ask{q, x, num, d}, pairs_of(~A, bound(q), letters(q))) == b : Bool}) ->
+    Keeps(~Q, ~S, ~A, ~step, ~okay, ~gain, q, x, num, d) | Loop(~Q, ~S, ~A, ~step, ~okay, ~gain, q, x, num, d):
+  match b:
+    case True{}:
+      Inl{(Nat.mul(num, bound(q)), +w => +o =>
+        all_fit(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, ~refl, ~letters, ~listed, ~code, ~bound, ~Safe, ~keep, ~coded, ~inj, size(~A, w), q, x, num, d, eb, ok, w, o, Rep.le_refl(size(~A, w))))}
+    case False{}:
+      Inr{loop_of(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, ~exact, q, x, num, d,
+        some_of(~Ask<Q, S>, ~(Fin.Both(+List<A>, +List<A>)), ~(k => p => bad_pair(~Q, ~S, ~A, ~step, ~okay, ~gain, ~same, k, p)), Ask{q, x, num, d}, pairs_of(~A, bound(q), letters(q)), eb))}
+
+# ---- The blocks and what the inlets owe ----
+# The machine's letters are the hauls of a tick. A state is the plant's state
+# and what each inlet owes; it is okay while no inlet owes an item.
+
+# width: at least as many as there are feeds and rates. size: Calm's bound on neighbours.
+type Run is Data:
+  Run{plant: B.Plant, rates: +List<Rate.Rate>, width: Nat, size: Nat}
+
+type Track is Data:
+  Track{state: B.State, owes: +List<Nat>}
+
+def owing(gs: +List<Rate.Rate>, +bs: +List<Bool>, +ls: +List<Nat>, +ds: +List<Nat>) -> +List<Nat>:
+  match gs:
+    case Nil{}:
+      Nil{}
+    case Con{g, rest}:
+      owed(is_five(P.head0(ls)), g, head_bool(bs), P.head0(ds)) <> owing(rest, tail_bool(bs), P.tail0(ls), P.tail0(ds))
+
+def none_late(gs: +List<Rate.Rate>, +ds: +List<Nat>) -> Bool:
+  match gs:
+    case Nil{}:
+      True{}
+    case Con{g, rest}:
+      Nat.is_le(P.head0(ds), part_max(g)) && none_late(rest, P.tail0(ds))
+
+def moved(q: Run, h: Haul, x: Track) -> Track:
+  match q x:
+    case Run{+m, +gs, k, l} Track{+s, +ds}:
+      +g = h
+      +n = after(m, g, s)
+      Track{n, owing(gs, brings_of(g), levels_of(n), ds)}
+
+def bool_len(bs: +List<Bool>) -> Nat:
+  match bs:
+    case Nil{}:
+      0n
+    case Con{b, r}:
+      1n+bool_len(r)
+
+def on_time(q: Run, h: Haul, x: Track) -> Bool:
+  match q h x:
+    case Run{m, gs, k, l} Haul{bs} Track{s, ds}:
+      Nat.is_eq(bool_len(bs), k) && none_late(gs, ds)
+
+def makes(~out: B.Live -> Nat, q: Run, h: Haul, x: Track) -> Nat:
+  match q x:
+    case Run{m, gs, k, l} Track{s, ds}:
+      out(fed(m, h, s))
+
+def same_track(x: Track, y: Track) -> Bool:
+  match x y:
+    case Track{s, ds} Track{t, es}:
+      B.same_state(s, t) && M.same_nats(ds, es)
+
+def track_exact(+x: Track, +y: Track, +e: M.Yes(same_track(x, y))) -> {x == y : Track}:
+  match x y:
+    case Track{+s, +ds} Track{+t, +es}:
+      %B.state_sound(s, t, M.left(B.same_state(s, t), M.same_nats(ds, es), e)) : {Track{s, ds} == Track{_, es} : Track}
+      %M.nats_sound(ds, es, M.right(B.same_state(s, t), M.same_nats(ds, es), e)) : {Track{s, ds} == Track{s, _} : Track}
+      {==}
+
+def track_same(+x: Track) -> M.Yes(same_track(x, x)):
+  match x:
+    case Track{+s, +ds}:
+      M.joined(B.same_state(s, s), M.same_nats(ds, ds), B.state_same(s), M.nats_same(ds))
+
+# ---- The letters ----
+
+def wrap(u: Unit, bs: +List<Bool>) -> Haul:
+  Haul{bs}
+
+def hauls(q: Run) -> +List<Haul>:
+  match q:
+    case Run{m, gs, k, l}:
+      Fin.map(~Unit, ~(+List<Bool>), ~Haul, ~wrap, Unit{}, Fin.lists(~Bool, k, [True{}, False{}]))
+
+def bool_in(b: Bool) -> Fin.In(Bool, b, [True{}, False{}]):
+  match b:
+    case True{}:
+      Inl{{==}}
+    case False{}:
+      Inr{Inl{{==}}}
+
+def bools_in(bs: +List<Bool>, k: Nat, e: {Nat.is_eq(bool_len(bs), k) == True{} : Bool}) -> Fin.Within(Bool, bs, k, [True{}, False{}]):
+  match bs k:
+    case Nil{} k:
+      Unit{}
+    case Con{b, r} 0n:
+      M.clash(e)
+    case Con{+b, r} 1n+j:
+      (bool_in(b), bools_in(r, j, e))
+
+def hauls_listed(+q: Run, +h: Haul, +y: Track, +e: M.Yes(on_time(q, h, y))) -> Fin.In(Haul, h, hauls(q)):
+  match q h y:
+    case Run{+m, +gs, +k, +l} Haul{+bs} Track{+s, +ds}:
+      Fin.in_map(~Unit, ~(+List<Bool>), ~Haul, ~wrap, Unit{}, bs, Fin.lists(~Bool, k, [True{}, False{}]),
+        Fin.in_lists(~Bool, bs, k, [True{}, False{}], bools_in(bs, k, M.left(Nat.is_eq(bool_len(bs), k), none_late(gs, ds), e))))
+
+# ---- Finitely many states ----
+
+# What an inlet may owe takes this much room.
+def debt_room(gs: +List<Rate.Rate>) -> Nat:
+  match gs:
+    case Nil{}:
+      0n
+    case Con{g, rest}:
+      Nat.add(2n+part_max(g), debt_room(rest))
+
+def Small(gs: +List<Rate.Rate>, ds: +List<Nat>) -> Data:
+  match gs ds:
+    case Nil{} Nil{}:
+      Unit
+    case Con{g, rest} Con{d, more}:
+      M.Both(I.covers(d, part_max(g)), Small(rest, more))
+    case _ _:
+      Empty
+
+def small_cost(gs: +List<Rate.Rate>, ds: +List<Nat>, ok: Small(gs, ds)) -> I.covers(Calm.cost(ds), debt_room(gs)):
+  match gs ds:
+    case Nil{} Nil{}:
+      Unit{}
+    case Con{+g, +rest} Con{+d, +more}:
+      (a, b) = ok
+      I.combine(d, part_max(g), Calm.cost(more), debt_room(rest), a, small_cost(rest, more, b))
+    case Nil{} Con{d, more}:
+      ok
+    case Con{g, rest} Nil{}:
+      Unit{}
+
+def owing_small(gs: +List<Rate.Rate>, +bs: +List<Bool>, +ls: +List<Nat>, +ds: +List<Nat>, +e: M.Yes(none_late(gs, owing(gs, bs, ls, ds)))) ->
+    Small(gs, owing(gs, bs, ls, ds)):
+  match gs:
+    case Nil{}:
+      Unit{}
+    case Con{+g, +rest}:
+      +d = owed(is_five(P.head0(ls)), g, head_bool(bs), P.head0(ds))
+      +a = Nat.is_le(d, part_max(g))
+      +b = none_late(rest, owing(rest, tail_bool(bs), P.tail0(ls), P.tail0(ds)))
+      (A.covers_of_le(d, part_max(g), M.left(a, b, e)), owing_small(rest, tail_bool(bs), P.tail0(ls), P.tail0(ds), M.right(a, b, e)))
+
+def track_code(q: Run, x: Track) -> Nat:
+  match x:
+    case Track{s, ds}:
+      M.number(M.put_nats(ds, B.state_bits(s)))
+
+# The plant with nothing in the hands of its feeds.
+def idle(m: B.Plant, s: B.State) -> B.Live:
+  fed(m, Haul{Nil{}}, s)
+
+def track_room(q: Run) -> Nat:
+  match q:
+    case Run{+m, gs, k, l}:
+      1n+Nat.add(debt_room(gs), Calm.plant_need(B.live_plant(idle(m, B.State{Nil{}, Nil{}, Nil{}, 0n, False{}, False{}})), l))
+
+def track_bound(q: Run) -> Nat:
+  Rep.pow2(1n+track_room(q))
+
+def Tracked(q: Run, x: Track) -> Data:
+  match q x:
+    case Run{m, gs, k, +l} Track{s, ds}:
+      M.Both(Calm.Kept(l, idle(m, s)), Small(gs, ds))
+
+def room_same(fs: +List<B.Feed>, bs: +List<Bool>, cs: +List<Bool>) -> {B.feed_room(loaded(fs, bs)) == B.feed_room(loaded(fs, cs)) : Nat}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{B.Feed{entry, dir, back, item, rate}, +rest}:
+      +b = tail_bool(bs)
+      +c = tail_bool(cs)
+      Equal.cong(Nat, Nat, z => 7n+z, B.feed_room(loaded(rest, b)), B.feed_room(loaded(rest, c)), room_same(rest, b, c))
+
+def feeds_same(fs: +List<B.Feed>, bs: +List<Bool>, cs: +List<Bool>, -n: Nat, ok: Calm.Feeds(n, loaded(fs, bs))) -> Calm.Feeds(n, loaded(fs, cs)):
+  match fs:
+    case Nil{}:
+      Unit{}
+    case Con{B.Feed{entry, dir, back, item, rate}, rest}:
+      (a, b) = ok
+      (a, feeds_same(rest, tail_bool(bs), tail_bool(cs), n, b))
+
+# Calm's bounds don't see what the feeds bring.
+def kept_fed(m: B.Plant, +bs: +List<Bool>, +cs: +List<Bool>, +s: B.State, +l: Nat, k: Calm.Kept(l, fed(m, Haul{bs}, s))) -> Calm.Kept(l, fed(m, Haul{cs}, s)):
+  match m:
+    case B.Plant{+parts, +fs}:
+      (p, o) = k
+      (a, b) = p
+      ((a, feeds_same(fs, bs, cs, List.length(&2, B.Part, parts), b)),
+        (%room_same(fs, bs, cs) : Calm.StateOk(List.length(&2, B.Part, parts), l, _, s); o))
+
+def kept_after(+k: B.Plant, r: B.After, +l: Nat, h: Calm.Kept(l, B.after(k, r))) -> Calm.Kept(l, B.Live{k, B.live_state(B.after(k, r))}):
+  match r:
+    case B.After{s, report}:
+      h
+
+def kept_next(m: B.Plant, h: Haul, +s: B.State, +l: Nat, k: Calm.Kept(l, idle(m, s))) -> Calm.Kept(l, idle(m, after(m, h, s))):
+  match m h:
+    case B.Plant{+parts, +fs} Haul{+bs}:
+      +n = {B.Plant{parts, loaded(fs, bs)} : B.Plant}
+      kept_fed(B.Plant{parts, fs}, bs, Nil{}, after(B.Plant{parts, fs}, Haul{bs}, s), l,
+        kept_after(n, B.tick(n, s), l, Calm.step_ok(B.Live{n, s}, l, kept_fed(B.Plant{parts, fs}, Nil{}, bs, s, l, k))))
+
+def track_keep(+q: Run, +h: Haul, +x: Track, ok: Tracked(q, x), +e: M.Yes(on_time(q, h, moved(q, h, x)))) -> Tracked(q, moved(q, h, x)):
+  match q h x:
+    case Run{+m, +gs, +k, +l} Haul{+bs} Track{+s, +ds}:
+      (a, b) = ok
+      +n = after(m, Haul{bs}, s)
+      (kept_next(m, Haul{bs}, s, l, a), owing_small(gs, bs, levels_of(n), ds, M.right(Nat.is_eq(bool_len(bs), k), none_late(gs, owing(gs, bs, levels_of(n), ds)), e)))
+
+def idle_need(m: B.Plant, s: B.State, t: B.State, +l: Nat) -> {Calm.plant_need(B.live_plant(idle(m, s)), l) == Calm.plant_need(B.live_plant(idle(m, t)), l) : Nat}:
+  match m:
+    case B.Plant{parts, fs}:
+      {==}
+
+def idle_state(m: B.Plant, s: B.State) -> {B.live_state(idle(m, s)) == s : B.State}:
+  match m:
+    case B.Plant{parts, fs}:
+      {==}
+
+def track_coded(+q: Run, +x: Track, ok: Tracked(q, x)) -> I.covers(1n+track_code(q, x), track_bound(q)):
+  match q x:
+    case Run{+m, +gs, +k, +l} Track{+s, +ds}:
+      (a, b) = ok
+      +t = {B.State{Nil{}, Nil{}, Nil{}, 0n, False{}, False{}} : B.State}
+      +need = Calm.plant_need(B.live_plant(idle(m, t)), l)
+      +bits = M.put_nats(ds, B.state_bits(s))
+      +fit = {(%idle_state(m, s) : I.covers(M.blen(B.state_bits(_)), need);
+          %idle_need(m, s, t, l) : I.covers(M.blen(B.state_bits(B.live_state(idle(m, s)))), _); Calm.kept_fits(idle(m, s), l, a)) :
+        I.covers(M.blen(B.state_bits(s)), need)}
+      +all = {Rep.le_trans(M.blen(bits), 1n+Nat.add(Calm.cost(ds), need), 1n+Nat.add(debt_room(gs), need), Calm.fit_nats(ds, B.state_bits(s), need, fit),
+        I.combine(Calm.cost(ds), debt_room(gs), need, need, small_cost(gs, ds, b), Rep.le_refl(need))) : I.covers(M.blen(bits), 1n+Nat.add(debt_room(gs), need))}
+      Rep.le_trans(1n+M.number(bits), Rep.pow2(1n+M.blen(bits)), Rep.pow2(2n+Nat.add(debt_room(gs), need)), M.number_below(bits),
+        M.pow2_mono(1n+M.blen(bits), 2n+Nat.add(debt_room(gs), need), all))
+
+def track_inj(+q: Run, +x: Track, +y: Track, a: Tracked(q, x), b: Tracked(q, y), +e: {track_code(q, x) == track_code(q, y) : Nat}) -> {x == y : Track}:
+  match x y:
+    case Track{+s, +ds} Track{+t, +es}:
+      +n = {M.nats_inj(ds, es, B.state_bits(s), B.state_bits(t), M.number_inj(M.put_nats(ds, B.state_bits(s)), M.put_nats(es, B.state_bits(t)), e)) :
+        M.Same(+List<Nat>, ds, es, B.state_bits(s), B.state_bits(t))}
+      %M.fst({ds == es : +List<Nat>}, {B.state_bits(s) == B.state_bits(t) : M.Bits()}, n) : {Track{s, ds} == Track{t, _} : Track}
+      %M.fst({s == t : B.State}, {Nil{} == Nil{} : M.Bits()}, B.state_bits_inj(s, t, Nil{}, Nil{}, M.snd({ds == es : +List<Nat>}, {B.state_bits(s) == B.state_bits(t) : M.Bits()}, n))) :
+        {Track{s, ds} == Track{_, ds} : Track}
+      {==}
+
+# The rate num / d kept by all words, or a loop that makes too little.
+def TrackKeeps(~out: B.Live -> Nat, +q: Run, +x: Track, +num: Nat, +d: Nat) -> Type:
+  Keeps(~Run, ~Track, ~Haul, ~moved, ~on_time, ~(k => h => y => makes(~out, k, h, y)), q, x, num, d)
+
+def TrackLoop(~out: B.Live -> Nat, +q: Run, +x: Track, +num: Nat, +d: Nat) -> Type:
+  Loop(~Run, ~Track, ~Haul, ~moved, ~on_time, ~(k => h => y => makes(~out, k, h, y)), q, x, num, d)
+
+def track_either(~out: B.Live -> Nat, +q: Run, +x: Track, +num: Nat, +d: Nat, +ok: Tracked(q, x)) -> TrackKeeps(~out, q, x, num, d) | TrackLoop(~out, q, x, num, d):
+  keeps_or_loop(~Run, ~Track, ~Haul, ~moved, ~on_time, ~(k => h => y => makes(~out, k, h, y)), ~same_track, ~(+a => +b => +e => track_exact(a, b, e)), ~(+a => track_same(a)),
+    ~hauls, ~(+k => +a => +y => e => hauls_listed(k, a, y, e)), ~track_code, ~track_bound, ~Tracked,
+    ~(+k => +a => +y => o => e => track_keep(k, a, y, o, e)), ~(+k => +y => o => track_coded(k, y, o)), ~(+k => +a => +b => o => p => e => track_inj(k, a, b, o, p, e)),
+    q, x, num, d, ok,
+    none_of(~Ask<Run, Track>, ~(Fin.Both(+List<Haul>, +List<Haul>)), ~(k => p => bad_pair(~Run, ~Track, ~Haul, ~moved, ~on_time, ~(k => h => y => makes(~out, k, h, y)), ~same_track, k, p)),
+      Ask{q, x, num, d}, pairs_of(~Haul, track_bound(q), hauls(q))), {==})
+
+# ---- The machine says what the statement says ----
+
+def feed_count(fs: +List<B.Feed>) -> Nat:
+  match fs:
+    case Nil{}:
+      0n
+    case Con{f, rest}:
+      1n+feed_count(rest)
+
+def rate_count(gs: +List<Rate.Rate>) -> Nat:
+  match gs:
+    case Nil{}:
+      0n
+    case Con{g, rest}:
+      1n+rate_count(rest)
+
+# The first k of bs, filled up with False.
+def fitted(k: Nat, +bs: +List<Bool>) -> +List<Bool>:
+  match k:
+    case 0n:
+      Nil{}
+    case 1n+j:
+      head_bool(bs) <> fitted(j, tail_bool(bs))
+
+def fitted_len(k: Nat, +bs: +List<Bool>) -> M.Yes(Nat.is_eq(bool_len(fitted(k, bs)), k)):
+  match k:
+    case 0n:
+      {==}
+    case 1n+j:
+      fitted_len(j, tail_bool(bs))
+
+def loaded_fitted(fs: +List<B.Feed>, k: Nat, +bs: +List<Bool>, e: I.covers(feed_count(fs), k)) -> {loaded(fs, fitted(k, bs)) == loaded(fs, bs) : +List<B.Feed>}:
+  match fs k:
+    case Nil{} k:
+      {==}
+    case Con{f, rest} 0n:
+      Empty.absurd({loaded(f <> rest, fitted(0n, bs)) == loaded(f <> rest, bs) : +List<B.Feed>}, e)
+    case Con{B.Feed{+entry, +dir, +back, +item, rate}, +rest} 1n++j:
+      Equal.cong(+List<B.Feed>, +List<B.Feed>, z => B.Feed{entry, dir, back, item, Rate.Rate{M.ones(head_bool(bs)), 0n}} <> z,
+        loaded(rest, fitted(j, tail_bool(bs))), loaded(rest, tail_bool(bs)), loaded_fitted(rest, j, tail_bool(bs), e))
+
+def owing_fitted(gs: +List<Rate.Rate>, k: Nat, +bs: +List<Bool>, +ls: +List<Nat>, +ds: +List<Nat>, e: I.covers(rate_count(gs), k)) ->
+    {owing(gs, fitted(k, bs), ls, ds) == owing(gs, bs, ls, ds) : +List<Nat>}:
+  match gs k:
+    case Nil{} k:
+      {==}
+    case Con{g, rest} 0n:
+      Empty.absurd({owing(g <> rest, fitted(0n, bs), ls, ds) == owing(g <> rest, bs, ls, ds) : +List<Nat>}, e)
+    case Con{+g, +rest} 1n++j:
+      Equal.cong(+List<Nat>, +List<Nat>, z => owed(is_five(P.head0(ls)), g, head_bool(bs), P.head0(ds)) <> z,
+        owing(rest, fitted(j, tail_bool(bs)), P.tail0(ls), P.tail0(ds)), owing(rest, tail_bool(bs), P.tail0(ls), P.tail0(ds)),
+        owing_fitted(rest, j, tail_bool(bs), P.tail0(ls), P.tail0(ds), e))
+
+def Wide(m: B.Plant, +gs: +List<Rate.Rate>, +k: Nat) -> Data:
+  match m:
+    case B.Plant{parts, fs}:
+      M.Both(I.covers(feed_count(fs), k), I.covers(rate_count(gs), k))
+
+def wide_rates(m: B.Plant, +gs: +List<Rate.Rate>, +k: Nat, ok: Wide(m, gs, k)) -> I.covers(rate_count(gs), k):
+  match m:
+    case B.Plant{parts, fs}:
+      (a, b) = ok
+      b
+
+def fed_fitted(m: B.Plant, +gs: +List<Rate.Rate>, +k: Nat, +bs: +List<Bool>, +s: B.State, ok: Wide(m, gs, k)) ->
+    {fed(m, Haul{fitted(k, bs)}, s) == fed(m, Haul{bs}, s) : B.Live}:
+  match m:
+    case B.Plant{+parts, +fs}:
+      (a, b) = ok
+      Equal.cong(+List<B.Feed>, B.Live, z => B.Live{B.Plant{parts, z}, s}, loaded(fs, fitted(k, bs)), loaded(fs, bs), loaded_fitted(fs, k, bs, a))
+
+def fitted_haul(+k: Nat, h: Haul) -> Haul:
+  match h:
+    case Haul{bs}:
+      Haul{fitted(k, bs)}
+
+def fitted_word(+k: Nat, w: +List<Haul>) -> +List<Haul>:
+  match w:
+    case Nil{}:
+      Nil{}
+    case Con{h, r}:
+      fitted_haul(k, h) <> fitted_word(k, r)
+
+def fitted_size(+k: Nat, w: +List<Haul>) -> {size(~Haul, fitted_word(k, w)) == ticks(w) : Nat}:
+  match w:
+    case Nil{}:
+      {==}
+    case Con{h, r}:
+      Equal.cong(Nat, Nat, z => 1n+z, size(~Haul, fitted_word(k, r)), ticks(r), fitted_size(k, r))
+
+def word_size(w: +List<Haul>) -> {size(~Haul, w) == ticks(w) : Nat}:
+  match w:
+    case Nil{}:
+      {==}
+    case Con{h, r}:
+      Equal.cong(Nat, Nat, z => 1n+z, size(~Haul, r), ticks(r), word_size(r))
+
+def moved_fitted(+m: B.Plant, +gs: +List<Rate.Rate>, +k: Nat, +l: Nat, +bs: +List<Bool>, +s: B.State, +ds: +List<Nat>, +ok: Wide(m, gs, k)) ->
+    {moved(Run{m, gs, k, l}, Haul{fitted(k, bs)}, Track{s, ds}) == moved(Run{m, gs, k, l}, Haul{bs}, Track{s, ds}) : Track}:
+  +n = after(m, Haul{bs}, s)
+  %Equal.sym(B.Live, fed(m, Haul{fitted(k, bs)}, s), fed(m, Haul{bs}, s), fed_fitted(m, gs, k, bs, s, ok)) :
+    {Track{B.live_state(B.step(_)), owing(gs, fitted(k, bs), levels_of(B.live_state(B.step(_))), ds)} == Track{n, owing(gs, bs, levels_of(n), ds)} : Track}
+  Equal.cong(+List<Nat>, Track, z => Track{n, z}, owing(gs, fitted(k, bs), levels_of(n), ds), owing(gs, bs, levels_of(n), ds),
+    owing_fitted(gs, k, bs, levels_of(n), ds, wide_rates(m, gs, k, ok)))
+
+# ---- What a word makes ----
+
+def yields_fitted(~out: B.Live -> Nat, w: +List<Haul>, +m: B.Plant, +gs: +List<Rate.Rate>, +k: Nat, +l: Nat, +s: B.State, +ds: +List<Nat>, +ok: Wide(m, gs, k)) ->
+    {yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), Run{m, gs, k, l}, fitted_word(k, w), Track{s, ds}) == gained(~out, w, m, s) : Nat}:
+  match w:
+    case Nil{}:
+      {==}
+    case Con{Haul{+bs}, +r}:
+      +q = {Run{m, gs, k, l} : Run}
+      +h = {Haul{bs} : Haul}
+      +n = after(m, h, s)
+      +es = owing(gs, bs, levels_of(n), ds)
+      %Equal.sym(Track, moved(q, Haul{fitted(k, bs)}, Track{s, ds}), Track{n, es}, moved_fitted(m, gs, k, l, bs, s, ds, ok)) :
+        {Nat.add(out(fed(m, Haul{fitted(k, bs)}, s)), yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), q, fitted_word(k, r), _)) ==
+          Nat.add(out(fed(m, h, s)), gained(~out, r, m, n)) : Nat}
+      %Equal.sym(B.Live, fed(m, Haul{fitted(k, bs)}, s), fed(m, h, s), fed_fitted(m, gs, k, bs, s, ok)) :
+        {Nat.add(out(_), yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), q, fitted_word(k, r), Track{n, es})) ==
+          Nat.add(out(fed(m, h, s)), gained(~out, r, m, n)) : Nat}
+      Equal.cong(Nat, Nat, z => Nat.add(out(fed(m, h, s)), z), yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), q, fitted_word(k, r), Track{n, es}),
+        gained(~out, r, m, n), yields_fitted(~out, r, m, gs, k, l, n, es, ok))
+
+def yields_gained(~out: B.Live -> Nat, w: +List<Haul>, +m: B.Plant, +gs: +List<Rate.Rate>, +k: Nat, +l: Nat, +s: B.State, +ds: +List<Nat>) ->
+    {yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), Run{m, gs, k, l}, w, Track{s, ds}) == gained(~out, w, m, s) : Nat}:
+  match w:
+    case Nil{}:
+      {==}
+    case Con{+h, +r}:
+      +n = after(m, h, s)
+      +es = owing(gs, brings_of(h), levels_of(n), ds)
+      Equal.cong(Nat, Nat, z => Nat.add(out(fed(m, h, s)), z), yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), Run{m, gs, k, l}, r, Track{n, es}),
+        gained(~out, r, m, n), yields_gained(~out, r, m, gs, k, l, n, es))
+
+# ---- One inlet of all ----
+
+def head_nth(ls: +List<Nat>) -> {P.head0(ls) == nth_nat(ls, 0n) : Nat}:
+  match ls:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      {==}
+
+def tail_nth(ls: +List<Nat>, k: Nat) -> {nth_nat(P.tail0(ls), k) == nth_nat(ls, 1n+k) : Nat}:
+  match ls:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      {==}
+
+def head_bool_nth(bs: +List<Bool>) -> {head_bool(bs) == nth_bool(bs, 0n) : Bool}:
+  match bs:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      {==}
+
+def tail_bool_nth(bs: +List<Bool>, k: Nat) -> {nth_bool(tail_bool(bs), k) == nth_bool(bs, 1n+k) : Bool}:
+  match bs:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      {==}
+
+# What inlet i owes after the tick.
+def due_at(+gs: +List<Rate.Rate>, +bs: +List<Bool>, +ls: +List<Nat>, +ds: +List<Nat>, +i: Nat) -> Nat:
+  owed(is_five(nth_nat(ls, i)), nth_rate(gs, i), nth_bool(bs, i), nth_nat(ds, i))
+
+def due_tail(+g: Rate.Rate, +rest: +List<Rate.Rate>, +bs: +List<Bool>, +ls: +List<Nat>, +ds: +List<Nat>, +k: Nat) ->
+    {due_at(rest, tail_bool(bs), P.tail0(ls), P.tail0(ds), k) == due_at(g <> rest, bs, ls, ds, 1n+k) : Nat}:
+  +r = nth_rate(rest, k)
+  %tail_nth(ls, k) : {due_at(rest, tail_bool(bs), P.tail0(ls), P.tail0(ds), k) == owed(is_five(_), r, nth_bool(bs, 1n+k), nth_nat(ds, 1n+k)) : Nat}
+  %tail_nth(ds, k) : {due_at(rest, tail_bool(bs), P.tail0(ls), P.tail0(ds), k) == owed(is_five(nth_nat(P.tail0(ls), k)), r, nth_bool(bs, 1n+k), _) : Nat}
+  %tail_bool_nth(bs, k) : {due_at(rest, tail_bool(bs), P.tail0(ls), P.tail0(ds), k) == owed(is_five(nth_nat(P.tail0(ls), k)), r, _, nth_nat(P.tail0(ds), k)) : Nat}
+  {==}
+
+def due_head(+g: Rate.Rate, +rest: +List<Rate.Rate>, +bs: +List<Bool>, +ls: +List<Nat>, +ds: +List<Nat>) ->
+    {owed(is_five(P.head0(ls)), g, head_bool(bs), P.head0(ds)) == due_at(g <> rest, bs, ls, ds, 0n) : Nat}:
+  +x = owed(is_five(P.head0(ls)), g, head_bool(bs), P.head0(ds))
+  %head_nth(ls) : {x == owed(is_five(_), g, nth_bool(bs, 0n), nth_nat(ds, 0n)) : Nat}
+  %head_nth(ds) : {x == owed(is_five(P.head0(ls)), g, nth_bool(bs, 0n), _) : Nat}
+  %head_bool_nth(bs) : {x == owed(is_five(P.head0(ls)), g, _, P.head0(ds)) : Nat}
+  {==}
+
+def owing_at(gs: +List<Rate.Rate>, +bs: +List<Bool>, +ls: +List<Nat>, +ds: +List<Nat>, i: Nat, e: M.Yes(Nat.is_lt(i, rate_count(gs)))) ->
+    {nth_nat(owing(gs, bs, ls, ds), i) == due_at(gs, bs, ls, ds, i) : Nat}:
+  match gs i:
+    case Nil{} +i:
+      Empty.absurd({0n == due_at(Nil{}, bs, ls, ds, i) : Nat}, A.not_lt_zero(i, e))
+    case Con{+g, +rest} 0n:
+      due_head(g, rest, bs, ls, ds)
+    case Con{+g, +rest} 1n++k:
+      Equal.trans(Nat, nth_nat(owing(rest, tail_bool(bs), P.tail0(ls), P.tail0(ds)), k), due_at(rest, tail_bool(bs), P.tail0(ls), P.tail0(ds), k), due_at(g <> rest, bs, ls, ds, 1n+k),
+        owing_at(rest, tail_bool(bs), P.tail0(ls), P.tail0(ds), k, e), due_tail(g, rest, bs, ls, ds, k))
+
+def late_at_all(gs: +List<Rate.Rate>, +ds: +List<Nat>, i: Nat, e: M.Yes(Nat.is_lt(i, rate_count(gs))), +ok: M.Yes(none_late(gs, ds))) ->
+    M.Yes(Nat.is_le(nth_nat(ds, i), part_max(nth_rate(gs, i)))):
+  match gs i:
+    case Nil{} +i:
+      Empty.absurd(M.Yes(Nat.is_le(nth_nat(ds, i), 0n)), A.not_lt_zero(i, e))
+    case Con{+g, +rest} 0n:
+      %head_nth(ds) : M.Yes(Nat.is_le(_, part_max(g)))
+      M.left(Nat.is_le(P.head0(ds), part_max(g)), none_late(rest, P.tail0(ds)), ok)
+    case Con{+g, +rest} 1n++k:
+      %tail_nth(ds, k) : M.Yes(Nat.is_le(_, part_max(nth_rate(rest, k))))
+      late_at_all(rest, P.tail0(ds), k, e, M.right(Nat.is_le(P.head0(ds), part_max(g)), none_late(rest, P.tail0(ds)), ok))
+
+def LateOne(+gs: +List<Rate.Rate>, +ds: +List<Nat>, +i: Nat) -> Data:
+  M.Both(M.Yes(Nat.is_lt(i, rate_count(gs))), {Nat.is_le(nth_nat(ds, i), part_max(nth_rate(gs, i))) == False{} : Bool})
+
+def late_next(+g: Rate.Rate, +rest: +List<Rate.Rate>, +ds: +List<Nat>, h: &i:Nat -> LateOne(rest, P.tail0(ds), i)) -> &i:Nat -> LateOne(g <> rest, ds, i):
+  (+k, by) = h
+  (a, b) = by
+  (1n+k, (a, (%tail_nth(ds, k) : {Nat.is_le(_, part_max(nth_rate(rest, k))) == False{} : Bool}; b)))
+
+def late_pick(b: Bool, +g: Rate.Rate, +rest: +List<Rate.Rate>, +ds: +List<Nat>, +e: {Nat.is_le(P.head0(ds), part_max(g)) == b : Bool}, +no: {b && none_late(rest, P.tail0(ds)) == False{} : Bool},
+  next: {none_late(rest, P.tail0(ds)) == False{} : Bool} -> &i:Nat -> LateOne(rest, P.tail0(ds), i)) -> &i:Nat -> LateOne(g <> rest, ds, i):
+  match b:
+    case True{}:
+      late_next(g, rest, ds, next(no))
+    case False{}:
+      (0n, ({==}, (%head_nth(ds) : {Nat.is_le(_, part_max(g)) == False{} : Bool}; e)))
+
+# If some inlet owes an item, here is one.
+def late_one(gs: +List<Rate.Rate>, +ds: +List<Nat>, +no: {none_late(gs, ds) == False{} : Bool}) -> &i:Nat -> LateOne(gs, ds, i):
+  match gs:
+    case Nil{}:
+      Empty.absurd(&i:Nat -> LateOne(Nil{}, ds, i), A.true_false(no))
+    case Con{+g, +rest}:
+      late_pick(Nat.is_le(P.head0(ds), part_max(g)), g, rest, ds, {==}, no, e => late_one(rest, P.tail0(ds), e))
+
+# ---- A word is okay as long as every inlet keeps its guarantee ----
+
+def Broke(+gs: +List<Rate.Rate>, +w: +List<Haul>, +m: B.Plant, +s: B.State, +ds: +List<Nat>, +i: Nat) -> Data:
+  M.Both(M.Yes(Nat.is_lt(i, rate_count(gs))), {settles(seen(w, i, m, s), nth_rate(gs, i), nth_nat(ds, i)) == False{} : Bool})
+
+def and_no(a: Bool, -b: Bool, e: {b == False{} : Bool}) -> {a && b == False{} : Bool}:
+  match a:
+    case True{}:
+      e
+    case False{}:
+      {==}
+
+def no_and(a: Bool, -b: Bool, e: {a == False{} : Bool}) -> {a && b == False{} : Bool}:
+  match a:
+    case True{}:
+      Empty.absurd({b == False{} : Bool}, A.true_false(e))
+    case False{}:
+      {==}
+
+def broke_now(+gs: +List<Rate.Rate>, +h: Haul, +r: +List<Haul>, +m: B.Plant, +s: B.State, +ds: +List<Nat>,
+  x: &i:Nat -> LateOne(gs, owing(gs, brings_of(h), levels_of(after(m, h, s)), ds), i)) -> &i:Nat -> Broke(gs, h <> r, m, s, ds, i):
+  (+i, by) = x
+  (+a, b) = by
+  +n = after(m, h, s)
+  +g = nth_rate(gs, i)
+  +d = due_at(gs, brings_of(h), levels_of(n), ds, i)
+  (i, (a, no_and(Nat.is_le(d, part_max(g)), settles(seen(r, i, m, n), g, d),
+    (%owing_at(gs, brings_of(h), levels_of(n), ds, i, a) : {Nat.is_le(_, part_max(g)) == False{} : Bool}; b))))
+
+def broke_later(+gs: +List<Rate.Rate>, +h: Haul, +r: +List<Haul>, +m: B.Plant, +s: B.State, +ds: +List<Nat>,
+  x: &i:Nat -> Broke(gs, r, m, after(m, h, s), owing(gs, brings_of(h), levels_of(after(m, h, s)), ds), i)) -> &i:Nat -> Broke(gs, h <> r, m, s, ds, i):
+  (+i, by) = x
+  (+a, b) = by
+  +n = after(m, h, s)
+  +g = nth_rate(gs, i)
+  +d = due_at(gs, brings_of(h), levels_of(n), ds, i)
+  (i, (a, and_no(Nat.is_le(d, part_max(g)), settles(seen(r, i, m, n), g, d),
+    (%owing_at(gs, brings_of(h), levels_of(n), ds, i, a) : {settles(seen(r, i, m, n), g, _) == False{} : Bool}; b))))
+
+def broke_at(b: Bool, +gs: +List<Rate.Rate>, +h: Haul, +r: +List<Haul>, +m: B.Plant, +s: B.State, +ds: +List<Nat>, +v: Bool,
+  +e: {none_late(gs, owing(gs, brings_of(h), levels_of(after(m, h, s)), ds)) == b : Bool}, +no: {b && v == False{} : Bool},
+  next: {v == False{} : Bool} -> &i:Nat -> Broke(gs, r, m, after(m, h, s), owing(gs, brings_of(h), levels_of(after(m, h, s)), ds), i)) ->
+    &i:Nat -> Broke(gs, h <> r, m, s, ds, i):
+  match b:
+    case True{}:
+      broke_later(gs, h, r, m, s, ds, next(no))
+    case False{}:
+      broke_now(gs, h, r, m, s, ds, late_one(gs, owing(gs, brings_of(h), levels_of(after(m, h, s)), ds), e))
+
+def drop_true(a: Bool, -b: Bool, +t: M.Yes(a), e: {a && b == False{} : Bool}) -> {b == False{} : Bool}:
+  match a:
+    case True{}:
+      e
+    case False{}:
+      Empty.absurd({b == False{} : Bool}, M.clash(t))
+
+def group_and(a: Bool, b: Bool, -c: Bool, e: {(a && b) && c == False{} : Bool}) -> {a && (b && c) == False{} : Bool}:
+  match a b:
+    case True{} True{}:
+      e
+    case True{} False{}:
+      e
+    case False{} b:
+      e
+
+def not_valid(w: +List<Haul>, +m: B.Plant, +gs: +List<Rate.Rate>, +k: Nat, +l: Nat, +s: B.State, +ds: +List<Nat>, +ok: Wide(m, gs, k),
+  +no: {valid(~Run, ~Track, ~Haul, ~moved, ~on_time, Run{m, gs, k, l}, fitted_word(k, w), Track{s, ds}) == False{} : Bool}) -> &i:Nat -> Broke(gs, w, m, s, ds, i):
+  match w:
+    case Nil{}:
+      Empty.absurd(&i:Nat -> Broke(gs, Nil{}, m, s, ds, i), A.true_false(no))
+    case Con{Haul{+bs}, +r}:
+      +q = {Run{m, gs, k, l} : Run}
+      +h = {Haul{bs} : Haul}
+      +n = after(m, h, s)
+      +es = owing(gs, bs, levels_of(n), ds)
+      +fine = none_late(gs, es)
+      +v = valid(~Run, ~Track, ~Haul, ~moved, ~on_time, q, fitted_word(k, r), Track{n, es})
+      +c = Nat.is_eq(bool_len(fitted(k, bs)), k)
+      +no2 = {(%moved_fitted(m, gs, k, l, bs, s, ds, ok) :
+          {on_time(q, Haul{fitted(k, bs)}, _) && valid(~Run, ~Track, ~Haul, ~moved, ~on_time, q, fitted_word(k, r), _) == False{} : Bool}; no) : {(c && fine) && v == False{} : Bool}}
+      broke_at(fine, gs, h, r, m, s, ds, v, {==}, drop_true(c, fine && v, fitted_len(k, bs), group_and(c, fine, v, no2)),
+        e => not_valid(r, m, gs, k, l, n, es, ok, e))
+
+def valid_at(w: +List<Haul>, +m: B.Plant, +gs: +List<Rate.Rate>, +k: Nat, +l: Nat, +s: B.State, +ds: +List<Nat>, +i: Nat, +lt: M.Yes(Nat.is_lt(i, rate_count(gs))),
+  +o: M.Yes(valid(~Run, ~Track, ~Haul, ~moved, ~on_time, Run{m, gs, k, l}, w, Track{s, ds}))) -> M.Yes(settles(seen(w, i, m, s), nth_rate(gs, i), nth_nat(ds, i))):
+  match w:
+    case Nil{}:
+      {==}
+    case Con{Haul{+bs}, +r}:
+      +h = {Haul{bs} : Haul}
+      +n = after(m, h, s)
+      +es = owing(gs, bs, levels_of(n), ds)
+      +fine = none_late(gs, es)
+      +c = Nat.is_eq(bool_len(bs), k)
+      +v = valid(~Run, ~Track, ~Haul, ~moved, ~on_time, Run{m, gs, k, l}, r, Track{n, es})
+      +g = nth_rate(gs, i)
+      +d = due_at(gs, bs, levels_of(n), ds, i)
+      +e = {owing_at(gs, bs, levels_of(n), ds, i, lt) : {nth_nat(es, i) == d : Nat}}
+      M.joined(Nat.is_le(d, part_max(g)), settles(seen(r, i, m, n), g, d),
+        (%e : M.Yes(Nat.is_le(_, part_max(g))); late_at_all(gs, es, i, lt, M.right(c, fine, M.left(c && fine, v, o)))),
+        (%e : M.Yes(settles(seen(r, i, m, n), g, _)); valid_at(r, m, gs, k, l, n, es, i, lt, M.right(c && fine, v, o))))
+
+def nothing(gs: +List<Rate.Rate>) -> +List<Nat>:
+  match gs:
+    case Nil{}:
+      Nil{}
+    case Con{g, rest}:
+      0n <> nothing(rest)
+
+def nothing_at(gs: +List<Rate.Rate>, i: Nat) -> {nth_nat(nothing(gs), i) == 0n : Nat}:
+  match gs i:
+    case Nil{} i:
+      {==}
+    case Con{g, rest} 0n:
+      {==}
+    case Con{g, rest} 1n+k:
+      nothing_at(rest, k)
+
+def nothing_small(gs: +List<Rate.Rate>) -> Small(gs, nothing(gs)):
+  match gs:
+    case Nil{}:
+      Unit{}
+    case Con{g, rest}:
+      (Unit{}, nothing_small(rest))
+
+# Past the last inlet nothing is guaranteed.
+def free_settles(log: +List<Seen>) -> M.Yes(settles(log, Rate.Rate{0n, 0n}, 0n)):
+  match log:
+    case Nil{}:
+      {==}
+    case Con{Seen{True{}, True{}}, r}:
+      free_settles(r)
+    case Con{Seen{True{}, False{}}, r}:
+      free_settles(r)
+    case Con{Seen{False{}, True{}}, r}:
+      free_settles(r)
+    case Con{Seen{False{}, False{}}, r}:
+      free_settles(r)
+
+def past_rate(gs: +List<Rate.Rate>, i: Nat, e: {Nat.is_lt(i, rate_count(gs)) == False{} : Bool}) -> {nth_rate(gs, i) == Rate.Rate{0n, 0n} : Rate.Rate}:
+  match gs i:
+    case Nil{} i:
+      {==}
+    case Con{g, rest} 0n:
+      Empty.absurd({g == Rate.Rate{0n, 0n} : Rate.Rate}, A.true_false(e))
+    case Con{g, rest} 1n+k:
+      past_rate(rest, k, e)
+
+def valid_settles(b: Bool, +w: +List<Haul>, +m: B.Plant, +gs: +List<Rate.Rate>, +k: Nat, +l: Nat, +s: B.State, +i: Nat, +lt: {Nat.is_lt(i, rate_count(gs)) == b : Bool},
+  +o: M.Yes(valid(~Run, ~Track, ~Haul, ~moved, ~on_time, Run{m, gs, k, l}, w, Track{s, nothing(gs)}))) -> M.Yes(settles(seen(w, i, m, s), nth_rate(gs, i), 0n)):
+  match b:
+    case True{}:
+      %nothing_at(gs, i) : M.Yes(settles(seen(w, i, m, s), nth_rate(gs, i), _))
+      valid_at(w, m, gs, k, l, s, nothing(gs), i, lt, o)
+    case False{}:
+      %Equal.sym(Rate.Rate, nth_rate(gs, i), Rate.Rate{0n, 0n}, past_rate(gs, i, lt)) : M.Yes(settles(seen(w, i, m, s), _, 0n))
+      free_settles(seen(w, i, m, s))
+
+def valid_fair(+w: +List<Haul>, +m: B.Plant, +gs: +List<Rate.Rate>, +k: Nat, +l: Nat, +s: B.State,
+  +o: M.Yes(valid(~Run, ~Track, ~Haul, ~moved, ~on_time, Run{m, gs, k, l}, w, Track{s, nothing(gs)}))) -> Fair(gs, w, m, s):
+  +i => settled_enough(nth_rate(gs, i), seen(w, i, m, s), valid_settles(Nat.is_lt(i, rate_count(gs)), w, m, gs, k, l, s, i, {==}, o))
+
+def broke_never(r: Rate.Rate, +log: +List<Seen>, +no: {settles(log, r, 0n) == False{} : Bool}, h: Enough(r, log)) -> Empty:
+  match r:
+    case Rate.Rate{+n, +p}:
+      A.true_false(Equal.trans(Bool, True{}, settles(log, Rate.Rate{n, p}, 0n), False{},
+        Equal.sym(Bool, settles(log, Rate.Rate{n, p}, 0n), True{}, enough_settled(Rate.Rate{n, p}, log, settles(log, Rate.Rate{n, p}, 0n), {==}, h)), no))
+
+def fair_broke(+gs: +List<Rate.Rate>, +w: +List<Haul>, +m: B.Plant, +s: B.State, x: &i:Nat -> Broke(gs, w, m, s, nothing(gs), i), h: Fair(gs, w, m, s)) -> Empty:
+  (+i, by) = x
+  (a, b) = by
+  broke_never(nth_rate(gs, i), seen(w, i, m, s), (%nothing_at(gs, i) : {settles(seen(w, i, m, s), nth_rate(gs, i), _) == False{} : Bool}; b), h(i))
+
+# ---- Both ways ----
+
+def runs_say(~out: B.Live -> Nat, b: Bool, +num: Nat, +d: Nat, +n: Nat, +gs: +List<Rate.Rate>, +m: B.Plant, +s: B.State, +k: Nat, +l: Nat, +ok: Wide(m, gs, k), +c: Nat, +w: +List<Haul>,
+  +e: {valid(~Run, ~Track, ~Haul, ~moved, ~on_time, Run{m, gs, k, l}, fitted_word(k, w), Track{s, nothing(gs)}) == b : Bool},
+  all: M.Yes(valid(~Run, ~Track, ~Haul, ~moved, ~on_time, Run{m, gs, k, l}, fitted_word(k, w), Track{s, nothing(gs)})) ->
+    I.covers(Nat.mul(num, size(~Haul, fitted_word(k, w))),
+      Nat.add(Nat.mul(Nat.mul(d, n), yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), Run{m, gs, k, l}, fitted_word(k, w), Track{s, nothing(gs)})), c)),
+  h: Fair(gs, w, m, s)) -> I.covers(Nat.mul(num, ticks(w)), Nat.add(Nat.mul(d, Nat.mul(n, gained(~out, w, m, s))), c)):
+  match b:
+    case True{}:
+      %A.mul_assoc(d, n, gained(~out, w, m, s)) : I.covers(Nat.mul(num, ticks(w)), Nat.add(_, c))
+      %fitted_size(k, w) : I.covers(Nat.mul(num, _), Nat.add(Nat.mul(Nat.mul(d, n), gained(~out, w, m, s)), c))
+      %yields_fitted(~out, w, m, gs, k, l, s, nothing(gs), ok) : I.covers(Nat.mul(num, size(~Haul, fitted_word(k, w))), Nat.add(Nat.mul(Nat.mul(d, n), _), c))
+      all(e)
+    case False{}:
+      Empty.absurd(I.covers(Nat.mul(num, ticks(w)), Nat.add(Nat.mul(d, Nat.mul(n, gained(~out, w, m, s))), c)),
+        fair_broke(gs, w, m, s, not_valid(w, m, gs, k, l, s, nothing(gs), ok, e), h))
+
+def track_sure(~out: B.Live -> Nat, +r: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +m: B.Plant, +s: B.State, +k: Nat, +l: Nat, +ok: Wide(m, gs, k),
+  h: TrackKeeps(~out, Run{m, gs, k, l}, Track{s, nothing(gs)}, Rate.num(r), Nat.mul(Rate.den(r), n))) -> sure(~out, r, n, gs, m, s):
+  (+c, all) = h
+  (c, +w => f => runs_say(~out, valid(~Run, ~Track, ~Haul, ~moved, ~on_time, Run{m, gs, k, l}, fitted_word(k, w), Track{s, nothing(gs)}), Rate.num(r), Rate.den(r), n, gs, m, s, k, l, ok, c, w,
+    {==}, all(fitted_word(k, w)), f))
+
+def sure_track(~out: B.Live -> Nat, +r: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +m: B.Plant, +s: B.State, +k: Nat, +l: Nat,
+  h: sure(~out, r, n, gs, m, s)) -> TrackKeeps(~out, Run{m, gs, k, l}, Track{s, nothing(gs)}, Rate.num(r), Nat.mul(Rate.den(r), n)):
+  (+c, all) = h
+  (c, +w => +o =>
+    (%Equal.sym(Nat, Nat.mul(Nat.mul(Rate.den(r), n), yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), Run{m, gs, k, l}, w, Track{s, nothing(gs)})),
+        Nat.mul(Rate.den(r), Nat.mul(n, yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), Run{m, gs, k, l}, w, Track{s, nothing(gs)}))),
+        A.mul_assoc(Rate.den(r), n, yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), Run{m, gs, k, l}, w, Track{s, nothing(gs)}))) :
+        I.covers(Nat.mul(Rate.num(r), size(~Haul, w)), Nat.add(_, c));
+     %Equal.sym(Nat, size(~Haul, w), ticks(w), word_size(w)) : I.covers(Nat.mul(Rate.num(r), _),
+        Nat.add(Nat.mul(Rate.den(r), Nat.mul(n, yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), Run{m, gs, k, l}, w, Track{s, nothing(gs)}))), c));
+     %Equal.sym(Nat, yields(~Run, ~Track, ~Haul, ~moved, ~(k => h => y => makes(~out, k, h, y)), Run{m, gs, k, l}, w, Track{s, nothing(gs)}), gained(~out, w, m, s),
+        yields_gained(~out, w, m, gs, k, l, s, nothing(gs))) : I.covers(Nat.mul(Rate.num(r), ticks(w)), Nat.add(Nat.mul(Rate.den(r), Nat.mul(n, _)), c));
+     all(w, valid_fair(w, m, gs, k, l, s, o))))
+
+# ---- One connection, one guarantee, one luck: decided ----
+
+# A loop that makes less than r / n a tick while every inlet brings what gs guarantees.
+def slow_loop(~out: B.Live -> Nat, +r: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +l: Nat, x: B.Live) -> Type:
+  match x:
+    case B.Live{B.Plant{+parts, +fs}, +s}:
+      TrackLoop(~out, Run{B.Plant{parts, fs}, gs, Nat.add(feed_count(fs), rate_count(gs)), l}, Track{s, nothing(gs)}, Rate.num(r), Nat.mul(Rate.den(r), n))
+
+def Ready(+l: Nat, x: B.Live) -> Data:
+  match x:
+    case B.Live{m, s}:
+      Calm.Kept(l, idle(m, s))
+
+def wide_run(+parts: +List<B.Part>, +fs: +List<B.Feed>, +gs: +List<Rate.Rate>) -> Wide(B.Plant{parts, fs}, gs, Nat.add(feed_count(fs), rate_count(gs))):
+  (Calm.lin([feed_count(fs), rate_count(gs)], Calm.V{0n}, Calm.P{Calm.V{0n}, Calm.V{1n}}, {==}),
+    Calm.lin([feed_count(fs), rate_count(gs)], Calm.V{1n}, Calm.P{Calm.V{0n}, Calm.V{1n}}, {==}))
+
+def from_either(~out: B.Live -> Nat, +r: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +m: B.Plant, +s: B.State, +k: Nat, +l: Nat, +ok: Wide(m, gs, k),
+  h: TrackKeeps(~out, Run{m, gs, k, l}, Track{s, nothing(gs)}, Rate.num(r), Nat.mul(Rate.den(r), n)) |
+    TrackLoop(~out, Run{m, gs, k, l}, Track{s, nothing(gs)}, Rate.num(r), Nat.mul(Rate.den(r), n))) ->
+      sure(~out, r, n, gs, m, s) | TrackLoop(~out, Run{m, gs, k, l}, Track{s, nothing(gs)}, Rate.num(r), Nat.mul(Rate.den(r), n)):
+  match h:
+    case Inl{a}:
+      Inl{track_sure(~out, r, n, gs, m, s, k, l, ok, a)}
+    case Inr{b}:
+      Inr{b}
+
+def sure_or_slow(~out: B.Live -> Nat, +r: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +l: Nat, x: B.Live, ok: Ready(l, x)) ->
+    sure_from(~out, r, n, gs, x) | slow_loop(~out, r, n, gs, l, x):
+  match x:
+    case B.Live{B.Plant{+parts, +fs}, +s}:
+      +k = Nat.add(feed_count(fs), rate_count(gs))
+      from_either(~out, r, n, gs, B.Plant{parts, fs}, s, k, l, wide_run(parts, fs, gs),
+        track_either(~out, Run{B.Plant{parts, fs}, gs, k, l}, Track{s, nothing(gs)}, Rate.num(r), Nat.mul(Rate.den(r), n), (ok, nothing_small(gs))))
+
+def slow_not_sure(~out: B.Live -> Nat, +r: Rate.Rate, +n: Nat, +gs: +List<Rate.Rate>, +l: Nat, x: B.Live, w: slow_loop(~out, r, n, gs, l, x), h: sure_from(~out, r, n, gs, x)) -> Empty:
+  match x:
+    case B.Live{B.Plant{+parts, +fs}, +s}:
+      +k = Nat.add(feed_count(fs), rate_count(gs))
+      loop_fails(~Run, ~Track, ~Haul, ~moved, ~on_time, ~(k => h => y => makes(~out, k, h, y)), Run{B.Plant{parts, fs}, gs, k, l}, Track{s, nothing(gs)}, Rate.num(r), Nat.mul(Rate.den(r), n),
+        w, sure_track(~out, r, n, gs, B.Plant{parts, fs}, s, k, l, h))
+
+# ---- A design's start fits ----
+
+def feeds_loaded(fs: +List<B.Feed>, +bs: +List<Bool>, -n: Nat, ok: Calm.Feeds(n, fs)) -> Calm.Feeds(n, loaded(fs, bs)):
+  match fs:
+    case Nil{}:
+      Unit{}
+    case Con{B.Feed{entry, dir, back, item, rate}, rest}:
+      (a, b) = ok
+      (a, feeds_loaded(rest, tail_bool(bs), n, b))
+
+def zeros_loaded(fs: +List<B.Feed>, +bs: +List<Bool>) -> {B.zeros(loaded(fs, bs)) == B.zeros(fs) : +List<Nat>}:
+  match fs:
+    case Nil{}:
+      {==}
+    case Con{B.Feed{entry, dir, back, item, rate}, rest}:
+      Equal.cong(+List<Nat>, +List<Nat>, z => 0n <> z, B.zeros(loaded(rest, tail_bool(bs))), B.zeros(rest), zeros_loaded(rest, tail_bool(bs)))
+
+def site_ready(s: B.Site, l: B.Luck, +tm: M.Timing, +fault: Bool, +w: Nat, ok: Calm.SiteOk(s), t: Calm.TightSite(w, s)) ->
+    Ready(w, B.Live{B.plant_of(s, tm, l), B.start(s, l, fault)}):
+  match s l:
+    case B.Site{+places, +feeds, +nodes, +own} B.Luck{+orders, +used}:
+      +fs = {loaded(feeds, Nil{}) : +List<B.Feed>}
+      %zeros_loaded(feeds, Nil{}) :
+        Calm.Kept(w, B.Live{B.Plant{B.trays(B.has_tray(places), B.parts(places, 0n, places, tm, B.power(places, nodes, own), orders), places, orders), fs},
+          B.State{B.cells(places, 0n, places, orders, used), B.order(places, 0n), _, 0n, False{}, fault}})
+      Calm.start_ok(B.Site{places, fs, nodes, own}, B.Luck{orders, used}, tm, fault, w, feeds_loaded(feeds, Nil{}, B.tlen(places), ok), t)
+
+def init_ready(+j: B.Job) -> Ready(Calm.wide(j), B.init(j)):
+  match j:
+    case B.Job{+d, +tm, +l}:
+      site_ready(B.site(d), l, tm, Bool.not(B.placed(d)) || B.dock_short(B.site(d), l), Calm.size_of(B.site(d)), Calm.site_ok(d), Calm.tight_site(B.site(d)))
+
+# ---- The two halves of the law ----
+
+# d in the connection it has: a loop with too little silicon under Nominal
+# timing, or with too little work under Float.
+def Slow(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>, +l: B.Luck) -> Type:
+  slow_loop(~B.silicon, Rate.per_tick(T.wanted_of(q)), n, gs, Calm.wide(B.Job{d, M.Nominal{}, l}), B.init(B.Job{d, M.Nominal{}, l})) |
+    slow_loop(~(x => T.work_on(~B.Live, ~B.step, ~L.dial, x)), Rate.per_tick(T.labour(T.wanted_of(q))), n, gs, Calm.wide(B.Job{d, M.Float{}, l}), B.init(B.Job{d, M.Float{}, l}))
+
+def both_or(-A: Type, -B: Type, -X: Type, -Y: Type, a: A | X, b: B | Y) -> (A & B) | (X | Y):
+  match a:
+    case Inr{x}:
+      Inr{Inl{x}}
+    case Inl{u}:
+      match b:
+        case Inr{y}:
+          Inr{Inr{y}}
+        case Inl{v}:
+          Inl{(u, v)}
+
+def holds_or_slow(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>, +l: B.Luck) -> holds(L.Filed{}, q, n, d, gs, l) | Slow(q, n, d, gs, l):
+  +j = {B.Job{d, M.Nominal{}, l} : B.Job}
+  +k = {B.Job{d, M.Float{}, l} : B.Job}
+  +r = Rate.per_tick(T.wanted_of(q))
+  +t = Rate.per_tick(T.labour(T.wanted_of(q)))
+  both_or(sure_from(~B.silicon, r, n, gs, B.init(j)), sure_from(~(x => T.work_on(~B.Live, ~B.step, ~L.dial, x)), t, n, gs, B.init(k)),
+    slow_loop(~B.silicon, r, n, gs, Calm.wide(j), B.init(j)), slow_loop(~(x => T.work_on(~B.Live, ~B.step, ~L.dial, x)), t, n, gs, Calm.wide(k), B.init(k)),
+    sure_or_slow(~B.silicon, r, n, gs, Calm.wide(j), B.init(j), init_ready(j)),
+    sure_or_slow(~(x => T.work_on(~B.Live, ~B.step, ~L.dial, x)), t, n, gs, Calm.wide(k), B.init(k), init_ready(k)))
+
+def slow_not_holds(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>, +l: B.Luck, w: Slow(q, n, d, gs, l), h: holds(L.Filed{}, q, n, d, gs, l)) -> Empty:
+  match w:
+    case Inl{x}:
+      (a, b) = h
+      slow_not_sure(~B.silicon, Rate.per_tick(T.wanted_of(q)), n, gs, Calm.wide(B.Job{d, M.Nominal{}, l}), B.init(B.Job{d, M.Nominal{}, l}), x, a)
+    case Inr{y}:
+      (a, b) = h
+      slow_not_sure(~(x => T.work_on(~B.Live, ~B.step, ~L.dial, x)), Rate.per_tick(T.labour(T.wanted_of(q))), n, gs, Calm.wide(B.Job{d, M.Float{}, l}), B.init(B.Job{d, M.Float{}, l}), y, b)
+
+# ---- Finitely many lucks ----
+# TimingBlocks compares two lucks block by block. Here every order and every
+# start of every block stands for itself, so the list below misses no luck.
+
+def starts_with(+cs: +List<Nat>, rows: +List<B.Row>, +tail: +List<TB.Choice>) -> +List<TB.Choice>:
+  match rows:
+    case Nil{}:
+      tail
+    case Con{B.Row{us}, r}:
+      TB.Choice{cs, us} <> starts_with(cs, r, tail)
+
+def choices(+t: B.Tile, +places: +List<B.Tile>, rows: +List<B.Row>) -> +List<TB.Choice>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case Con{B.Row{+cs}, r}:
+      starts_with(cs, TB.starts_if(TB.counts(B.block_of(t)), TB.len_ways(B.permute(cs, TB.near_of(t, places)))), choices(t, places, r))
+
+def if_self(tray: Bool, +ws: +List<B.Way>) -> M.Yes(TB.same_if(tray, ws, ws)):
+  match tray:
+    case True{}:
+      B.ways_same(ws)
+    case False{}:
+      {==}
+
+def alike_self(+t: B.Tile, +k: Nat, +places: +List<B.Tile>, +on: +List<Bool>, +tray: Bool, +ws: +List<B.Way>, +us: +List<Nat>) -> M.Yes(TB.alike(t, k, places, on, tray, ws, us, ws, us)):
+  +a = TB.tile_part(t, k, places, on, tray, M.Nominal{}, ws)
+  +b = TB.tile_part(t, k, places, on, tray, M.Float{}, ws)
+  +c = TB.tile_cell(t, ws, us)
+  +d = TB.same_if(tray, ws, ws)
+  M.joined(B.same_part(a, a), B.same_part(b, b) && (B.same_cell(c, c) && d), B.part_same(a),
+    M.joined(B.same_part(b, b), B.same_cell(c, c) && d, B.part_same(b), M.joined(B.same_cell(c, c), d, B.cell_same(c), if_self(tray, ws))))
+
+def or_left(a: Bool, -b: Bool, e: M.Yes(a)) -> M.Yes(a || b):
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      Empty.absurd(M.Yes(b), M.clash(e))
+
+def or_right(a: Bool, -b: Bool, e: M.Yes(b)) -> M.Yes(a || b):
+  match a:
+    case True{}:
+      {==}
+    case False{}:
+      e
+
+# One more choice at the front, or many, hide nothing.
+def hit_after(+t: B.Tile, +k: Nat, +places: +List<B.Tile>, +on: +List<Bool>, +tray: Bool, +ws: +List<B.Way>, +us: +List<Nat>, +cs: +List<Nat>, rows: +List<B.Row>, +tail: +List<TB.Choice>,
+  ok: M.Yes(TB.hit(t, k, places, on, tray, ws, us, tail))) -> M.Yes(TB.hit(t, k, places, on, tray, ws, us, starts_with(cs, rows, tail))):
+  match rows:
+    case Nil{}:
+      ok
+    case Con{B.Row{+vs}, +r}:
+      or_right(TB.like(t, k, places, on, tray, ws, us, TB.Choice{cs, vs}), TB.hit(t, k, places, on, tray, ws, us, starts_with(cs, r, tail)),
+        hit_after(t, k, places, on, tray, ws, us, cs, r, tail, ok))
+
+def starts_after(+t: B.Tile, +k: Nat, +places: +List<B.Tile>, +on: +List<Bool>, +tray: Bool, +ws: +List<B.Way>, all: +List<B.Row>, +cs: +List<Nat>, +rows: +List<B.Row>, +tail: +List<TB.Choice>,
+  +ok: M.Yes(TB.starts_hit(t, k, places, on, tray, ws, all, tail))) -> M.Yes(TB.starts_hit(t, k, places, on, tray, ws, all, starts_with(cs, rows, tail))):
+  match all:
+    case Nil{}:
+      {==}
+    case Con{B.Row{+us}, +r}:
+      +a = TB.hit(t, k, places, on, tray, ws, us, tail)
+      +b = TB.starts_hit(t, k, places, on, tray, ws, r, tail)
+      M.joined(TB.hit(t, k, places, on, tray, ws, us, starts_with(cs, rows, tail)), TB.starts_hit(t, k, places, on, tray, ws, r, starts_with(cs, rows, tail)),
+        hit_after(t, k, places, on, tray, ws, us, cs, rows, tail, M.left(a, b, ok)), starts_after(t, k, places, on, tray, ws, r, cs, rows, tail, M.right(a, b, ok)))
+
+def orders_after(+t: B.Tile, +k: Nat, +places: +List<B.Tile>, +on: +List<Bool>, +tray: Bool, all: +List<B.Row>, +cs: +List<Nat>, +rows: +List<B.Row>, +tail: +List<TB.Choice>,
+  +ok: M.Yes(TB.orders_hit(t, k, places, on, tray, all, tail))) -> M.Yes(TB.orders_hit(t, k, places, on, tray, all, starts_with(cs, rows, tail))):
+  match all:
+    case Nil{}:
+      {==}
+    case Con{B.Row{+ds}, +r}:
+      +ws = B.permute(ds, TB.near_of(t, places))
+      +ss = TB.starts_if(TB.counts(B.block_of(t)), TB.len_ways(ws))
+      +a = TB.starts_hit(t, k, places, on, tray, ws, ss, tail)
+      +b = TB.orders_hit(t, k, places, on, tray, r, tail)
+      M.joined(TB.starts_hit(t, k, places, on, tray, ws, ss, starts_with(cs, rows, tail)), TB.orders_hit(t, k, places, on, tray, r, starts_with(cs, rows, tail)),
+        starts_after(t, k, places, on, tray, ws, ss, cs, rows, tail, M.left(a, b, ok)), orders_after(t, k, places, on, tray, r, cs, rows, tail, M.right(a, b, ok)))
+
+def one_more(+t: B.Tile, +k: Nat, +places: +List<B.Tile>, +on: +List<Bool>, +tray: Bool, +ws: +List<B.Way>, all: +List<B.Row>, +c: TB.Choice, +tail: +List<TB.Choice>,
+  +ok: M.Yes(TB.starts_hit(t, k, places, on, tray, ws, all, tail))) -> M.Yes(TB.starts_hit(t, k, places, on, tray, ws, all, c <> tail)):
+  match all:
+    case Nil{}:
+      {==}
+    case Con{B.Row{+us}, +r}:
+      +a = TB.hit(t, k, places, on, tray, ws, us, tail)
+      +b = TB.starts_hit(t, k, places, on, tray, ws, r, tail)
+      M.joined(TB.like(t, k, places, on, tray, ws, us, c) || a, TB.starts_hit(t, k, places, on, tray, ws, r, c <> tail),
+        or_right(TB.like(t, k, places, on, tray, ws, us, c), a, M.left(a, b, ok)), one_more(t, k, places, on, tray, ws, r, c, tail, M.right(a, b, ok)))
+
+# Every start of rows is there.
+def starts_self(+t: B.Tile, +k: Nat, +places: +List<B.Tile>, +on: +List<Bool>, +tray: Bool, +cs: +List<Nat>, rows: +List<B.Row>, +tail: +List<TB.Choice>) ->
+    M.Yes(TB.starts_hit(t, k, places, on, tray, B.permute(cs, TB.near_of(t, places)), rows, starts_with(cs, rows, tail))):
+  match rows:
+    case Nil{}:
+      {==}
+    case Con{B.Row{+us}, +r}:
+      +ws = B.permute(cs, TB.near_of(t, places))
+      +c = {TB.Choice{cs, us} : TB.Choice}
+      +more = starts_with(cs, r, tail)
+      M.joined(TB.like(t, k, places, on, tray, ws, us, c) || TB.hit(t, k, places, on, tray, ws, us, more), TB.starts_hit(t, k, places, on, tray, ws, r, c <> more),
+        or_left(TB.like(t, k, places, on, tray, ws, us, c), TB.hit(t, k, places, on, tray, ws, us, more), alike_self(t, k, places, on, tray, ws, us)),
+        one_more(t, k, places, on, tray, ws, r, c, more, starts_self(t, k, places, on, tray, cs, r, tail)))
+
+def choices_hit(+t: B.Tile, +k: Nat, +places: +List<B.Tile>, +on: +List<Bool>, +tray: Bool, rows: +List<B.Row>) -> M.Yes(TB.orders_hit(t, k, places, on, tray, rows, choices(t, places, rows))):
+  match rows:
+    case Nil{}:
+      {==}
+    case Con{B.Row{+cs}, +r}:
+      +ws = B.permute(cs, TB.near_of(t, places))
+      +ss = TB.starts_if(TB.counts(B.block_of(t)), TB.len_ways(ws))
+      +tail = choices(t, places, r)
+      M.joined(TB.starts_hit(t, k, places, on, tray, ws, ss, starts_with(cs, ss, tail)), TB.orders_hit(t, k, places, on, tray, r, starts_with(cs, ss, tail)),
+        starts_self(t, k, places, on, tray, cs, ss, tail), orders_after(t, k, places, on, tray, r, cs, ss, tail, choices_hit(t, k, places, on, tray, r)))
+
+def all_reps(ps: +List<B.Tile>, +places: +List<B.Tile>) -> +List<TB.Reps>:
+  match ps:
+    case Nil{}:
+      Nil{}
+    case Con{+t, rest}:
+      TB.Reps{choices(t, places, TB.codes_of(TB.len_ways(TB.near_of(t, places))))} <> all_reps(rest, places)
+
+def all_reps_ok(ps: +List<B.Tile>, +k: Nat, +places: +List<B.Tile>, +on: +List<Bool>, +tray: Bool) -> M.Yes(TB.tiles_ok(ps, k, places, on, tray, all_reps(ps, places))):
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{+t, +rest}:
+      +rows = TB.codes_of(TB.len_ways(TB.near_of(t, places)))
+      M.joined(TB.orders_hit(t, k, places, on, tray, rows, choices(t, places, rows)), TB.tiles_ok(rest, 1n+k, places, on, tray, all_reps(rest, places)),
+        choices_hit(t, k, places, on, tray, rows), all_reps_ok(rest, 1n+k, places, on, tray))
+
+def site_reps(s: B.Site) -> +List<TB.Reps>:
+  match s:
+    case B.Site{+places, feeds, nodes, own}:
+      all_reps(places, places)
+
+def site_reps_ok(s: B.Site) -> M.Yes(TB.site_ok(s, site_reps(s))):
+  match s:
+    case B.Site{+places, feeds, nodes, own}:
+      all_reps_ok(places, 0n, places, B.power(places, nodes, own), B.has_tray(places))
+
+def reps_luck(r: TB.Reps) -> B.Luck:
+  match r:
+    case TB.Reps{cs}:
+      TB.luck_from(cs)
+
+def holds_as(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>, +l: B.Luck, +m: B.Luck,
+  +a: {B.init(B.Job{d, M.Nominal{}, l}) == B.init(B.Job{d, M.Nominal{}, m}) : B.Live}, +b: {B.init(B.Job{d, M.Float{}, l}) == B.init(B.Job{d, M.Float{}, m}) : B.Live},
+  h: holds(L.Filed{}, q, n, d, gs, m)) -> holds(L.Filed{}, q, n, d, gs, l):
+  (x, y) = h
+  ((%Equal.sym(B.Live, B.init(B.Job{d, M.Nominal{}, l}), B.init(B.Job{d, M.Nominal{}, m}), a) : sure_from(~B.silicon, Rate.per_tick(T.wanted_of(q)), n, gs, _); x),
+   (%Equal.sym(B.Live, B.init(B.Job{d, M.Float{}, l}), B.init(B.Job{d, M.Float{}, m}), b) :
+      sure_from(~(x => T.work_on(~B.Live, ~B.step, ~L.dial, x)), Rate.per_tick(T.labour(T.wanted_of(q))), n, gs, _); y))
+
+# A slow loop at one of the lucks of this list.
+def SlowBy(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>) -> Type:
+  &l:B.Luck -> Slow(q, n, d, gs, l)
+
+def luck_pick(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>, +r: TB.Reps, +rest: +List<TB.Reps>, +z: TB.Reps, i: T.In(TB.Reps, z, r <> rest),
+  h: holds(L.Filed{}, q, n, d, gs, reps_luck(r)), f: @+z:TB.Reps -> T.In(TB.Reps, z, rest) -> holds(L.Filed{}, q, n, d, gs, reps_luck(z))) -> holds(L.Filed{}, q, n, d, gs, reps_luck(z)):
+  (b, g) = i
+  match b:
+    case True{}:
+      %Equal.sym(TB.Reps, z, r, g) : holds(L.Filed{}, q, n, d, gs, reps_luck(_))
+      h
+    case False{}:
+      f(z, g)
+
+def luck_step(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>, +r: TB.Reps, +rest: +List<TB.Reps>, a: holds(L.Filed{}, q, n, d, gs, reps_luck(r)) | Slow(q, n, d, gs, reps_luck(r)),
+  b: (@+z:TB.Reps -> T.In(TB.Reps, z, rest) -> holds(L.Filed{}, q, n, d, gs, reps_luck(z))) | SlowBy(q, n, d, gs)) ->
+    (@+z:TB.Reps -> T.In(TB.Reps, z, r <> rest) -> holds(L.Filed{}, q, n, d, gs, reps_luck(z))) | SlowBy(q, n, d, gs):
+  match a:
+    case Inr{x}:
+      Inr{(reps_luck(r), x)}
+    case Inl{h}:
+      match b:
+        case Inr{y}:
+          Inr{y}
+        case Inl{f}:
+          Inl{+z => i => luck_pick(q, n, d, gs, r, rest, z, i, h, f)}
+
+def lucks(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>, rows: +List<TB.Reps>) ->
+    (@+z:TB.Reps -> T.In(TB.Reps, z, rows) -> holds(L.Filed{}, q, n, d, gs, reps_luck(z))) | SlowBy(q, n, d, gs):
+  match rows:
+    case Nil{}:
+      Inl{+z => i => Empty.absurd(holds(L.Filed{}, q, n, d, gs, reps_luck(z)), i)}
+    case Con{+r, +rest}:
+      luck_step(q, n, d, gs, r, rest, holds_or_slow(q, n, d, gs, reps_luck(r)), lucks(q, n, d, gs, rest))
+
+def any_luck(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>,
+  f: @+z:TB.Reps -> T.In(TB.Reps, z, TB.combos(site_reps(B.site(d)))) -> holds(L.Filed{}, q, n, d, gs, reps_luck(z)), +l: B.Luck) -> holds(L.Filed{}, q, n, d, gs, l):
+  +s = B.site(d)
+  +reps = site_reps(s)
+  +ok = {site_reps_ok(s) : M.Yes(TB.site_ok(s, reps))}
+  +cs = TB.site_stands(s, l, reps)
+  +bad = Bool.not(B.placed(d))
+  holds_as(q, n, d, gs, l, TB.luck_from(cs), TB.start_same(s, bad, M.Nominal{}, l, reps, ok), TB.start_same(s, bad, M.Float{}, l, reps, ok),
+    f(TB.Reps{cs}, TB.site_in(s, l, reps, ok)))
+
+def lucks_done(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>,
+  h: (@+z:TB.Reps -> T.In(TB.Reps, z, TB.combos(site_reps(B.site(d)))) -> holds(L.Filed{}, q, n, d, gs, reps_luck(z))) | SlowBy(q, n, d, gs)) ->
+    (@+l:B.Luck -> holds(L.Filed{}, q, n, d, gs, l)) | SlowBy(q, n, d, gs):
+  match h:
+    case Inl{f}:
+      Inl{+l => any_luck(q, n, d, gs, f, l)}
+    case Inr{x}:
+      Inr{x}
+
+# One connection and one guarantee, every luck.
+def all_lucks(+q: Rate.Request, +n: Nat, +d: B.Design, +gs: +List<Rate.Rate>) -> (@+l:B.Luck -> holds(L.Filed{}, q, n, d, gs, l)) | SlowBy(q, n, d, gs):
+  lucks_done(q, n, d, gs, lucks(q, n, d, gs, TB.combos(site_reps(B.site(d)))))
