@@ -393,13 +393,22 @@ def roof(n: Nat, +j: Nat, +c: Nat) -> Nat:
     case 2n+m:
       Nat.add(roof(1n+m, j, c), c)
 
+# A lone item that stays on a belt that isn't stuck has a step to go. (With more
+# items the row says so for the last.)
+def Alive(d: Due) -> Data:
+  match d:
+    case D1{e}:
+      T.Le(1n, e)
+    case o:
+      Unit
+
 # What a visit leaves: a row whose last deadline is at most last, or a jam.
 # P(e, n, w): what the print keeps while n items are on the belt.
 def Left(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site, +e: E, +o: U32, +v: Nat, +c: Nat, +j: Nat, +last: Nat, r: B.Moved) -> Type:
   match r:
     case B.Moved{B.Belt{+load, +low, +nap}, +w}:
       &d:Due -> (Row(o, v, c, item_of(at(e)), d, load) & ({low == lowest(load) : U32} & ({nap == 0n : Nat} &
-        (P(e, many(d), w) & (T.Le(rear(d), roof(many(d), j, c)) & (T.Le(rear(d), last) | Held(at(e), c, j, d, w)))))))
+        (P(e, many(d), w) & (T.Le(rear(d), roof(many(d), j, c)) & (M.Both(T.Le(rear(d), last), Alive(d)) | Held(at(e), c, j, d, w)))))))
     case o2:
       Empty
 
@@ -441,6 +450,13 @@ def at_end(+o: U32, +p: U32, +i: {M.one() == o : U32}, +h: Near(o, p, 0n), +e: {
   A.false_true(Equal.trans(Bool, False{}, U32.is_le(M.one(), p), True{}, Equal.sym(Bool, U32.is_le(M.one(), p), False{}, e),
     (%Equal.sym(U32, M.one(), o, i) : T.Below(_, p)
       T.val_le(o, p, T.lin(T.Claim{T.V{0n}, T.V{1n}}, [T.Claim{T.V{0n}, T.Plus{T.V{1n}, T.K{0n}}}], [T.val(o), T.val(p)], (h, Unit{}), {==})))))
+
+def still_to_go(f: Nat, +o: U32, +p: U32, +v: Nat, +i: {M.one() == o : U32}, +h: Near(o, p, Nat.mul(f, v)), +e: {U32.is_le(M.one(), p) == False{} : Bool}) -> T.Le(1n, f):
+  match f:
+    case 0n:
+      Empty.absurd(T.Le(1n, 0n), at_end(o, p, i, h, e))
+    case 1n+x:
+      A.zero_le(x)
 
 # An item at its end has deadline 0.
 def ended(+o: U32, +p: U32, +v: Nat, +i: {M.one() == o : U32}, +e: {U32.is_le(M.one(), p) == True{} : Bool}) -> Near(o, p, Nat.mul(0n, v)):
@@ -545,7 +561,7 @@ def one_go(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
       (+u, y) = x
       (some, l) = y
       %Equal.sym(Maybe<&2, B.Work>, got, Some{u}, some) : Left(~E, ~P, ~at, e, o, v, c, j, last, B.one.go(_, a, p, w))
-      (D0{}, (Unit{}, ({==}, ({==}, (pass(e, 0n, w, u, i, l), ({==}, Inl{A.zero_le(last)}))))))
+      (D0{}, (Unit{}, ({==}, ({==}, (pass(e, 0n, w, u, i, l), ({==}, Inl{(A.zero_le(last), Unit{})}))))))
 
 def one_end(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
   ~valves: @+e:E -> @+n:Nat -> @+w:B.Work -> @+h:P(e, n, w) -> Mo.Valves(parts_of(at(e)), B.cells_of(w)),
@@ -555,7 +571,7 @@ def one_end(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
   b: Bool, +en: {U32.is_le(M.one(), p) == b : Bool}) -> Left(~E, ~P, ~at, e, o, v, c, j, last, B.one.go(B.exits(b, parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), a, w), a, p, w)):
   match b:
     case False{}:
-      (D1{f}, ((it, (tp, h)), ({==}, ({==}, (i, (under, Inl{fit}))))))
+      (D1{f}, ((it, (tp, h)), ({==}, ({==}, (i, (under, Inl{(fit, still_to_go(f, o, p, v, speed_one(o, g, s, v, c, ok), h, en))}))))))
     case True{}:
       %Equal.sym(M.Item, a, item_of(at(e)), it) : Left(~E, ~P, ~at, e, o, v, c, j, last, B.one.go(B.exits(True{}, parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), _, w), a, p, w))
       one_go(~E, ~P, ~at, ~valves, ~pass, o, g, s, v, c, j, ok, wide, e, a, p, f, last, w, it, tp, h, fit, under, i, en, B.give(parts_of(at(e)), tick_of(at(e)), front_of(at(e)), rot_of(at(e)), giver(at(e)), item_of(at(e)), w),
@@ -629,7 +645,7 @@ def two_free(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
     case 1n+k 0n:
       Empty.absurd(Left(~E, ~P, ~at, e, o, v, c, j, last, B.two.go(None{}, a, p, b, q, s, M.one(), parts_of(at(e)), tick_of(at(e)), lane_of(at(e)), w)), A.false_true(apart))
     case 1n++k 1n++m:
-      (D2{k, m}, (((it, (tp, h)), (behind_free(o, g, s, v, c, j, ok, wide, item_of(at(e)), b, q, p, m, k, ib, tp, h, apart), apart)), ({==}, ({==}, (i, (under, Inl{fit}))))))
+      (D2{k, m}, (((it, (tp, h)), (behind_free(o, g, s, v, c, j, ok, wide, item_of(at(e)), b, q, p, m, k, ib, tp, h, apart), apart)), ({==}, ({==}, (i, (under, Inl{(fit, Unit{})}))))))
 
 def two_end(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
   ~valves: @+e:E -> @+n:Nat -> @+w:B.Work -> @+h:P(e, n, w) -> Mo.Valves(parts_of(at(e)), B.cells_of(w)),
@@ -713,7 +729,7 @@ def three_free(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
       +second = {behind_free(o, g, s, v, c, j, ok, wide, item_of(at(e)), b, q, p, m, z, ib, tp, h, apart) : Item(o, v, item_of(at(e)), b, q2, m)}
       (D3{z, m, x}, (((it, (tp, h)), (second,
           (behind_free(o, g, s, v, c, j, ok, wide, item_of(at(e)), k, r, q2, x, m, ik, item_in(o, v, item_of(at(e)), b, q2, m, second), item_near(o, v, item_of(at(e)), b, q2, m, second), apart2),
-            (apart, apart2)))), ({==}, ({==}, (i, (under, Inl{fit}))))))
+            (apart, apart2)))), ({==}, ({==}, (i, (under, Inl{(fit, Unit{})}))))))
 
 def three_end(~E: Data, ~P: E -> Nat -> B.Work -> Data, ~at: E -> Site,
   ~valves: @+e:E -> @+n:Nat -> @+w:B.Work -> @+h:P(e, n, w) -> Mo.Valves(parts_of(at(e)), B.cells_of(w)),
