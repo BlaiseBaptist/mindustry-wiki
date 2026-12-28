@@ -1,4 +1,4 @@
-FINISHED: session "final", branch claude/bend-rate (on top of claude/bend-final, with the snapshot at b1cb308 merged)
+INTERIM: session "final", branch claude/bend-rooms. The text below is still that of claude/bend-rate.
 
 One top theorem for every silicon request, for designs and blueprint files. Table rows now have a largest rate, copies follow from the
 rate, and the open size limits are about the request itself. Changed: model/Top, Final, Files, Table and their tests; tests/model/idle.bend is new.

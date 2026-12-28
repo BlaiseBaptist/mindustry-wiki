@@ -8,6 +8,7 @@ import ./Final.bend as F
 import ./Law.bend as L
 import ./Machine.bend as M
 import ./Rate.bend as R
+import ./Slope.bend as Sl
 import ./Supply.bend as Supply
 import ./Table.bend as X
 import ./Yield.bend as Y
@@ -165,13 +166,13 @@ def plan(q: R.Request) -> F.Plan:
   +p = q
   F.offer(best_row(X.prints(), F.units(p)), F.units(p))
 
-# Final.Rooms at Law.works and the proved limit `tight`: for each k where
+# Final.Rooms at Law.works and the proved limit Slope.top_limit: for each k where
 # open(q, k), nothing that serves q in 1 + k copies beats plan(q).
 def open(+q: R.Request, +k: Nat) -> Bool:
-  F.open(~F.tight, plan(q), F.needed(q), k)
+  F.open(~Sl.top_limit, plan(q), F.needed(q), k)
 
 def Rooms(+q: R.Request) -> Type:
-  F.Rooms(~F.tight, F.loose, q, plan(q))
+  F.Rooms(~Sl.top_limit, F.loose, q, plan(q))
 
 # How to give one: a tiles are enough for a Room in n copies if plan(q) wins
 # against them, which is computed.
@@ -211,7 +212,7 @@ law sure:
 
 def sure(q, want, fit, run, rooms):
   F.certain_row(F.loose, q, best_row(X.prints(), F.units(q)), F.units_pos(q, want), picked(q, want, fit, run),
-    F.floor_rooms(~F.tight, F.loose, q, want, F.tight_size(), plan(q), rooms))
+    F.floor_rooms(~Sl.top_limit, F.loose, q, want, Sl.size_top(), plan(q), rooms))
 
 # THE TOP THEOREM. For every request q: a design and a number of copies that
 # meet Law.works and that no design in any number of copies beats (Certain), or a
@@ -234,7 +235,7 @@ law plain:
   F.Verdict(F.loose, q)
 
 def plain(q, run):
-  F.answer(~F.tight, ~F.tight_least, F.loose, F.loose_strict(), F.tight_size(), q, X.prints(),
+  F.answer(~Sl.top_limit, ~Sl.top_least, F.loose, F.loose_strict(), Sl.size_top(), q, X.prints(),
     +want => fit => best_chosen(F.loose, q, X.prints(), picked(q, want, fit, run)))
 
 # The same about blueprint files: the answer is the bytes of a file with its
@@ -250,7 +251,7 @@ law sure_files:
 
 def sure_files(m, q, want, fit, run, rooms):
   W.certain_row(m, F.loose, q, best_row(X.prints(), F.units(q)), F.units_pos(q, want), picked_file(q, want, fit, run),
-    F.floor_rooms(~F.tight, F.loose, q, want, F.tight_size(), plan(q), rooms))
+    F.floor_rooms(~Sl.top_limit, F.loose, q, want, Sl.size_top(), plan(q), rooms))
 
 law top_files:
   for +m: W.Measure
@@ -269,7 +270,7 @@ law plain_files:
   W.Verdict(m, F.loose, q)
 
 def plain_files(m, q, run):
-  W.answer(~F.tight, ~F.tight_least, m, F.loose, F.loose_strict(), F.tight_size(), q, X.prints(),
+  W.answer(~Sl.top_limit, ~Sl.top_least, m, F.loose, F.loose_strict(), Sl.size_top(), q, X.prints(),
     +want => fit => best_chosen(W.Filing(F.loose), q, X.prints(), picked_file(q, want, fit, run)))
 
 # One smelter and two
@@ -289,7 +290,7 @@ law rooms_one:
   Rooms(F.ask(a, p, c, s))
 
 def rooms_one(a, p, c, s, need):
-  rooms_of(F.ask(a, p, c, s), F.reaches(~F.tight, ~F.tight_least, F.loose, F.tight_size(), a, p, c, s, F.row(1n, X.area_at(1n)), X.more_prints(),
+  rooms_of(F.ask(a, p, c, s), F.reaches(~Sl.top_limit, ~Sl.top_least, F.loose, Sl.size_top(), a, p, c, s, F.row(1n, X.area_at(1n)), X.more_prints(),
     0n, X.area_at(1n), Inl{{==}}, 1n, need, {==}))
 
 law rooms_two:
@@ -301,5 +302,5 @@ law rooms_two:
   Rooms(F.ask(a, p, c, s))
 
 def rooms_two(a, p, c, s, need):
-  rooms_of(F.ask(a, p, c, s), F.reaches(~F.tight, ~F.tight_least, F.loose, F.tight_size(), a, p, c, s, F.row(1n, X.area_at(1n)), X.more_prints(),
+  rooms_of(F.ask(a, p, c, s), F.reaches(~Sl.top_limit, ~Sl.top_least, F.loose, Sl.size_top(), a, p, c, s, F.row(1n, X.area_at(1n)), X.more_prints(),
     1n, X.area_at(2n), Inr{Inl{{==}}}, 2n, need, {==}))
