@@ -1,0 +1,6 @@
+k9-10x5.json: 220150628352 orders in 518 runs, 171610472448 left open, supply 1 coal 1 sand 1 Belt, 900s
+k9-10x5.json: 220150628352 orders in 1839 runs, 97218330624 left open, supply 1 coal 1 sand 1 Direct, 900s
+k9-10x5.json: 220150628352 orders in 868 runs, 151056285696 left open, supply 1.2 coal 1 sand 1 Direct, 920s
+k9-10x5.json: 220150628352 orders in 4704 runs, 0 left open, supply 1.5 coal 1 sand 1 Direct, 237s
+k9-10x5.json: 220150628352 orders in 3400 runs, 0 left open, supply 1 coal 3 sand 1 Direct, 416s
+k9-10x5.json: 220150628352 orders in 979 runs, 114884739072 left open, supply 1 coal 1 sand 1.8 Direct, 900s

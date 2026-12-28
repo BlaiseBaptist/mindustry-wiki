@@ -1,58 +1,62 @@
-INTERIM (branch claude/bend-search-lim9, work in explore/search-lim9/): limits for k = 8 and 9 by the rate asked for
+PAUSED (branch claude/bend-search-lim9, work in explore/search-lim9/): limits and a print for k = 8 and 9, by the rate asked for
 
-# Result so far
-**k = 9: no print of 47 tiles or less serves any rate above 12 silicon/s for ever, however many smelters it holds.** At 48 only 4x12 and
-6x8 with exactly nine smelters are left, at 49 only 7x7 with nine.
-**k = 8: no print of 41 tiles or less serves any rate above 10.5/s**, nor does 2x21 = 42. Left: 6x7 with eight smelters (42), 2x22 and
-4x11 with eight (44). All of this holds for EVERY rate above (k - 1) x 1.5, not from some rate on. No box has a print yet (largest R:
-nothing above (k - 1) x 1.5).
+Marks: PROVED (Bend), COMPUTED (a Rust program went through everything, assumptions at the end), TESTED (samples), UNFINISHED.
+Nothing here is PROVED. No print here is "accepted".
 
-## Proved
-Nothing (no Bend code).
+# Result
+- TESTED: **a k = 8 print in 7x6 = 42 tiles for 10.5 to 11 silicon/s** (45 was known). COMPUTED: above 11/s no print of this box works.
+- COMPUTED: k = 8, every rate above 10.5/s: nothing in 41 tiles or less, nor in 21x2 (42), 22x2 (44). UNFINISHED: 11x4 with eight smelters (44).
+- COMPUTED: k = 9, every rate above 12/s: nothing in 47 tiles or less, nor in 24x2 (48). UNFINISHED: 12x4, 8x6 (48), 7x7 (49), nine smelters.
 
-## Exhaustively computed (assumptions below)
-**By touch alone (no rates, no port rules).** Smelters hand out only silicon and take none, so one gets coal and sand only from a tile it
-touches that is neither smelter nor the node. A rate above (k - 1) x 1.5 needs k such smelters. small/touch.py goes through every
-packing of 8 or more smelters with 2 or more tiles left (results/touch.txt); in brackets smelters: most that touch such a tile.
-- fewer than 8 can: 34 (8: 2), 36 (8: 6), 38 (8: 6, 9: 2), 40 with 9 (6), 42 2x21 with 9 or 10 (6, 2), 44 with 10 (6). 35, 37, 39 hold none.
-- fewer than 9 can: 38 to 43, 45, 47; 2x22 (9: 8, 10: 4); 4x11 with 10 (6); 2x23 with 10, 11 (6, 2); 2x24 with 10, 11 (8, 4);
-  4x12 and 6x8 with 11 (6).
+# The print: prints/k8-7x6-6.json and k8-7x6-1.json, 42 tiles, cost 769 each (survivors 4, 9, ... cost 715)
+      F F G G u H H    A to H smelters, N node, P unlinked phase conveyor: sand inlet from east
+      F F G G N H H    o overflow gate: coal inlet from east (so 11/s at most)
+      i D D U E E o    U unloader, no item set; in row 3 from below the one between D and E takes sand
+      U D D U E E P    u unloader(silicon), outlet north; s sorter(silicon), outlet south
+      A A B B U C C    i inverted sorter(silicon), outlet west
+      A A B B s C C    Number 1 is the same with i and the U above or below it swapped.
+- Found by the search as 40 survivors, all one tiling (results/above/k8-7x6-survivors.txt). Eight smelters, all powered by the print's own node.
+- TESTED in sim2 (Float), 60 minutes, 16 random neighbour orders, counters and placement orders for each supply, coal from w and sand from
+  2w up to 11 and 30/s, each apart: 960 runs for each print, over w = 10.51, 10.6, 10.75, 10.9 and 11. Nothing leaks. The backlog against w x t
+  grew by more than 5 items in 10 runs of number 6 (by 21 at most) and 5 of number 1, none at w = 11. Not looked into: one-time
+  slips or a slow loss (results/above/k8-7x6-rates.txt). Fed directly only. NOT done: all orders, drift, by belt, real game.
 
-**By the search** (results/above/quick.txt; port choices tried, survivors):
-| rate | box: smelters | port choices | how | left |
-| --- | --- | --- | --- | --- |
-| > 10.5 | 2x20: 8 | 512 | static filter | 0 |
-| > 10.5 | 4x10: 8; 5x8: 8 | 2299; 2641 | 337 and 930 runs of sets, all stop or leak | 0 |
-| > 10.5 | 2x21: 8; 6x7: 9; 2x22: 9 | 44245; 82; 2144 | static filter | 0 |
-| > 10.5 | 4x11: 9 | 8933 | 262 runs; again with each smelter in turn unpowered (above/dark.txt) | 0 |
-| > 12 | 4x11: 9; 2x23: 9; 2x24: 9 | 349; 11376; 650485 | static filter | 0 |
-| > 12 | 4x12: 10; 6x8: 10 | 2378; 2497 | static filter | 0 |
-Each took under a second, 2x24 69 core seconds. A run excludes only if the supply is one that P11 allows for every rate the print
-could be asked for (from 1.5 x smelters up to what the block carries) and the output is at most (k - 1) x 1.5.
+# Limits (rates: every rate above (k - 1) x 1.5)
+A smelter gets coal and sand only from a tile it touches that is neither smelter nor the node; k are needed (small/touch.py, results/touch.txt).
+| area | k = 9, above 12/s | k = 8, above 10.5/s |
+| --- | --- | --- |
+| up to 39 | COMPUTED, touch alone (38: at most 6) | COMPUTED, touch alone (at most 6) |
+| 40 | touch alone: 20x2, 10x4 at most 8, 8x5 at most 8 | 20x2 static; 10x4, 8x5 by simulation; with 9 smelters touch alone |
+| 41 | no box | no box |
+| 42 | touch alone | 21x2 static; 7x6 with 8: 40 survivors; with 9 static |
+| 43, 45, 47 | touch alone or no box | 45, 47 not asked |
+| 44 | 22x2 touch alone; 11x4 static | 22x2 static and simulation; 11x4 with 9 by simulation; **11x4 with 8 UNFINISHED** |
+| 46 | 23x2 static | not asked |
+| 48, 49 | 24x2 static; 12x4, 8x6 with 10 static, with 11 touch; **12x4, 8x6, 7x7 with 9 UNFINISHED** | not asked |
+"Static": the filter leaves nothing, no timing used. Every number of smelters that fits is covered, an unpowered spare one too. Numbers: results/above/.
+claude/bend-search-thin (07f3c89) agrees on 20x2, 21x2 (k = 8) and 24x2 (k = 9). Its assumption about outlets is not made here.
 
-**Compared with claude/bend-search-thin (07f3c89).** Its limits rest on one more assumption, argued there and not proved: an outlet that hands
-items out in turn can't also carry coal or sand. Mine doesn't assume it: the filter refuses such an outlet only where coal or sand surely
-comes to it, all others are simulated. Both exclude 2x20 and 2x21 for k = 8 and 2x24 for k = 9; nothing contradicts. Its limits leave
-4x10 for k = 8 and 4x10, 4x11 for k = 9 open, which are out here.
+# A fault in the filter others use
+`ends` in explore/sat/small/src/main.rs (also at 9428f18) forgets that an open tile may become a bridge linked to an end, so it can drop good
+prints. Fixed here, all rows above run after that. Static exclusions of claude/bend-sat2 need a new run; 20x2, 10x4, 8x5, 21x2 I have redone.
 
-## A fault in the filter that others use
-`ends` in explore/sat/small/src/main.rs (also at 9428f18) says an unlinked bridge end hands items to every side no CHOSEN bridge links from.
-An open tile in line may still become that bridge, so the filter can drop a set that holds a good print. Found with MONO=1, fixed here
-(small/src/bin/lim.rs), all rows above run after the fix. Exclusions of claude/bend-sat2 by its fail-first filter should be run again; its
-boxes of 40 tiles and 2x21 for k = 8 I have redone: still out.
+# Checks (TESTED)
+- The search finds k6-8x4-partial of claude/bend-small. The filter refuses none of 13,875 working prints among 7.5 million random ones.
+- Search against every single print of the uncut filter on small boxes: none lost on 4x3, 6x2, 11x2, 9x4 and 1194 of 1588 port choices of 9x2.
+  6x3 UNFINISHED: an older version reported four; one of them, looked at, fails in the present program.
+- 10x5 of claude/bend-tricks at 13.5/s: drift finished 2 of 10 settings, all orders good (results/drift-k9-10x5.txt). UNFINISHED.
 
-## R1 to R4, F1 to F3
-- R2: both inlets may share a block in every row. R3: silicon was never kept off an inlet block.
-- F1, F2, F3: none assumed. At k = 8 the coal inlet may be any block for rates up to 11/s, a bridge end included. Nothing rests on port_search.py.
+# F1 to F3, R1 to R4: none of F1, F2, F3 assumed. Both inlets may share a block, silicon may pass over an inlet block. No use of port_search.py.
 
-## Only tested or sampled
-- Control: asked for more than 7.5/s in 8x4 the search finds the print k6-8x4-partial of claude/bend-small.
-- The filter: millions of random whole prints of 1 to 3 smelters simulated without it; it refuses none that works (results/random-prints.txt).
-- The search against each print of the uncut filter alone, on small boxes (results/compare): being run again with the present program. An
-  older one, which let runs without a verdict pass, reported five prints on 6x3 that a cut drops though they seemed to work; not settled yet.
-- The 10x5 of claude/bend-tricks: `drift` finished two of ten settings, all orders good. The 13x4 is left to claude/bend-window2.
+# Assumptions
+1. The node is a tile of the print (all that the touch rows use). 2. P10: one inlet an item, a phase conveyor above 11/s; block rules as in
+explore/sat/README.md of claude/bend-sat2. 3. Simulated rows: out if it fails in ONE neighbour order and ONE placement order; some runs have no
+exact repeat and are judged by 300,000 ticks or more (README.md). Mass drivers are left out by argument (README.md).
 
-## Assumptions of an exclusion
-1. The node takes a tile of the print. Rows by touch use only this.
-2. P10: one inlet for each item, a phase conveyor above 11/s. Block rules as in explore/sat/README.md on claude/bend-sat2, "New blocks".
-3. Where runs decide: a print is out if it fails in ONE neighbour order and ONE placement order (sim2, Float).
+# RULE QUESTIONS
+- May one placement order rule a print out? Taken as yes. If a print needs to work in only one, the simulated rows are open and the static stay.
+- May the grid's node stand beside the print's node and use no link? Taken as yes. If no, fewer prints are left, and no limit falls.
+
+# Stopped, next step
+Running: the rate test of the 7x6 and the 6x3 comparison. Next: `sim2 drift` on k8-7x6-6 and why the backlog grows; then
+`FEW=4 EVERY=1 ABOVE=1 lim 9 12 4 4 1e9 DIR`, the same for 9 8 6, 8 11 4, 9 7 7 (12x4 perhaps 3 to 10 core hours, 11x4 over 100, from small samples; 8x6 and 7x7 not measured).

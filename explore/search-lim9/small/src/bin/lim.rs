@@ -748,6 +748,7 @@ fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     for (v, n, d) in [(&SPARE, "SPARE", 0), (&ABOVE, "ABOVE", 0), (&DARK, "DARK", 99)] { v.store(std::env::var(n).map_or(d, |x| x.parse().unwrap()), Ordering::Relaxed); }
     if a[0] == "check" { return check(&a[1]); }
+    if a[0] == "rate" { return rate(&a[1..]); }
     if a[0] == "one" {
         // one ROW/ROW/... CJ CS SJ SS: one drawing (top row first; capitals smelters, small letters open tiles in reading order from
         // the bottom, dots nodes or empty) with its coal and sand inlets (mover, side)
@@ -1037,6 +1038,51 @@ fn bigs(n: usize) -> [bool; 2] {
 }
 /// It makes less silicon than asked, for ever.
 fn short(d: &sim2::drift::Drift) -> bool { d.repeat.as_ref().is_some_and(|r| { let i = r.idle.iter().sum::<u64>(); i > slack() * r.ticks || above() && i == slack() * r.ticks }) }
+
+/// rate FILE RUNS MINUTES w w ...: what the print makes when asked for w silicon/s, at coal from w and sand from 2 w to what the inlet
+/// block carries, each apart, in random neighbour orders, counters and placement orders. Powered only as the print itself links.
+/// Prints per w and supply the least rate over the runs (second half of the time) and how many leaked.
+fn rate(a: &[String]) {
+    let p = Print::parse(&std::fs::read_to_string(&a[0]).unwrap()).unwrap();
+    let (runs, minutes): (u64, u64) = (a[1].parse().unwrap(), a[2].parse().unwrap());
+    let ks = p.tiles.iter().filter(|t| t.block == Block::Smelter).count();
+    let cap = |i: usize| { let q = &p.inlets[i]; if p.tiles.iter().any(|t| t.block == Block::Phase && t.x == q.x && t.y == q.y) { 30.0 } else { 11.0 } };
+    let (c, n) = (p.inlets.iter().position(|i| i.item == COAL).unwrap(), p.inlets.iter().position(|i| i.item == SAND).unwrap());
+    let ticks = minutes * 3600;
+    for w in &a[3..] {
+        let w: f64 = w.parse().unwrap();
+        let steps = |lo: f64, hi: f64| -> Vec<f64> { let mut v = vec![lo]; for f in [1.02, 1.1, 1.3] { if lo * f < hi { v.push(lo * f); } } if hi > lo { v.push(hi); } v };
+        let mut jobs = vec![];
+        for &x in &steps(w, cap(c)) { for &y in &steps(2.0 * w, cap(n)) { for r in 0..runs { jobs.push((x, y, r)); } } }
+        let (next, out) = (AtomicUsize::new(0), Mutex::new(vec![]));
+        std::thread::scope(|sc| { for _ in 0..4 { sc.spawn(|| loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            let Some(&(x, y, r)) = jobs.get(i) else { break };
+            let mut q = Print { tiles: p.tiles.clone(), inlets: p.inlets.clone(), outlets: p.outlets.clone(), nodes: p.nodes.clone(), ..Print::default() };
+            let mut z = 88172645463325252u64 ^ (r + 1) << 24;
+            for i in (1..q.tiles.len()).rev() { z ^= z << 13; z ^= z >> 7; z ^= z << 17; if r > 0 { q.tiles.swap(i, (z % (i as u64 + 1)) as usize); } }
+            let st = site(&q, [x, y], false);
+            let nb = match r { 0 => Neighbors::Placed, 1 => Neighbors::Reversed, _ => Neighbors::Shuffled(r) };
+            let mut e = World::new(&st, &Options { neighbors: nb, exact_clock: true, counters: if r < 2 { Counters::Zero } else { Counters::Random(r) }, ..Options::default() }).unwrap();
+            if r == 0 && i == 0 { println!("{}: {ks} smelters, powered {:?}", a[0].rsplit('/').next().unwrap(), e.powered()); }
+            // P4: silicon keeps up with w within a constant. Largest backlog w * t - delivered in the first and in the second half.
+            let mut late = [0f64; 2];
+            let mut half = 0;
+            for t in 1..=ticks { e.tick(); let h = (t > ticks / 2) as usize; if t == ticks / 2 { half = e.delivered(SILICON); } if t % 60 == 0 { late[h] = late[h].max(w * t as f64 / 60.0 - e.delivered(SILICON) as f64); } }
+            let v = (e.delivered(SILICON) - half) as f64 / (ticks / 2) as f64 * 60.0;
+            let grows = late[1] - late[0];
+            out.lock().unwrap().push((x, y, r, v, e.delivered(COAL) + e.delivered(SAND), grows, late[1]));
+        }); } });
+        let out = out.into_inner().unwrap();
+        let mut keys: Vec<(u64, u64)> = out.iter().map(|o| (o.0.to_bits(), o.1.to_bits())).collect();
+        keys.sort(); keys.dedup();
+        // the backlog grew by more than 5 items
+        let short = |v: f64| v > 5.0;
+        println!("asked {w}: {} runs of {minutes} min, {} short, {} leak; least rate {:.4}, largest backlog {:.0} items, grew by at most {:.1}", out.len(), out.iter().filter(|o| short(o.5)).count(), out.iter().filter(|o| o.4 > 0).count(), out.iter().map(|o| o.3).fold(99.0, f64::min), out.iter().map(|o| o.6).fold(0.0, f64::max), out.iter().map(|o| o.5).fold(-99.0, f64::max));
+        if std::env::var("SHORT").is_err() { for (x, y) in keys { let v: Vec<_> = out.iter().filter(|o| (o.0.to_bits(), o.1.to_bits()) == (x, y)).collect();
+            println!("   coal {:5.2} sand {:5.2}: least {:.4}, most {:.4}, short {}, leak {}", f64::from_bits(x), f64::from_bits(y), v.iter().map(|o| o.3).fold(99.0, f64::min), v.iter().map(|o| o.3).fold(0.0, f64::max), v.iter().filter(|o| short(o.5)).count(), v.iter().filter(|o| o.4 > 0).count()); } }
+    }
+}
 
 /// The lazy search against every single print of the uncut filter, simulated alone.
 fn compare(g: &Geo, ports: [(u8, u8); 2], big: [bool; 2], few: usize, every: usize, n: &mut [u64; 8]) {
