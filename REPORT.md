@@ -1,5 +1,4 @@
 # Compose (claude/bend-compose) - handed over, not final
-
 Files: model/Compose.bend, tests/model/compose.bend (merged 8e0130c for Ports.bend).
 `$BEND model/Compose.bend --verdict` printed `ALL PROOFS CHECK` (5 s).
 No @unsafe, no holes, no assumed lemmas.
