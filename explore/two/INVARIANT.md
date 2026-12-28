@@ -46,3 +46,11 @@ For p_k2_6x2 the outlet has 13, 5 and 7 instead of 29, 12 and 17; then `out` rea
 ## Tests, not proofs
 - compare.sh: mini.py against model/Blocks.bend, all of the state after each of 3,000 ticks, 24 runs, equal.
 - ghost.py: the invariant after every block update. See REPORT.md for the runs.
+
+## The form that is proved (model/TwoRuns.bend, State and Loop)
+The proof keeps one count for the whole print in place of A, B and K per smelter. With l / m of a tick owed:
+- Kept_c: m (40 coal + ticks to go) + the feed's credit grows by l less m times the work, or is over 799 m
+  (sand: 20 a piece, 459 m). K_c ties the credit to how far the last item is, so a full belt means full stock.
+- Lack: in a tick with less than two ticks of work, coal is at most 598 or sand at most 358.
+- Outlet (Far, Room, Wait) is `out` and `wait`. The distance is counted by itself when the belt is empty.
+- Ord: each block is listed once at most, by counts, so the order never matters.
