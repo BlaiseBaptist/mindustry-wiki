@@ -2900,3 +2900,496 @@ def sum_join(t: Nat, +a: P.Plant, +b: P.Plant, +s: P.State, +sa: P.State, +sb: P
     case 1n+p:
       (c0, rest) = calm
       sum_join(p, a, b, P.state_after(P.tick(join(a, b), s)), P.state_after(P.tick(a, sa)), P.state_after(P.tick(b, sb)), seal_a, seal_b, tick_inv(a, b, s, sa, sb, seal_a, seal_b, inv, c0), rest)
+
+# ---- A condition on the groups alone: no belt falls asleep ----
+
+def QuietMoved(r: M.Moved) -> Data:
+  match r:
+    case M.Moved{c, w}:
+      M.No(M.asleep(c))
+
+def QuietCell(cell: Maybe<&2, M.Cell>, part: Maybe<&2, M.Part>, fire: Bool, w: M.Work) -> Data:
+  match cell:
+    case None{}:
+      Unit
+    case Some{c}:
+      QuietMoved(M.update(part, c, fire, w))
+
+# The next update does not put its cell to sleep.
+def QuietNow(parts: +List<M.Part>, fire: Bool, w: M.Work) -> Data:
+  match w:
+    case M.Work{cells, done, Nil{}, sold, wrong, lost}:
+      Unit
+    case M.Work{+cells, done, Con{+i, rest}, sold, wrong, lost}:
+      QuietCell(M.look(cells, i), List.get(&2, M.Part, parts, i), fire, M.Work{cells, done, rest, sold, wrong, lost})
+
+# None of the next fuel updates puts a cell to sleep.
+def Quiet(fuel: Nat, +parts: +List<M.Part>, +fire: Bool, +w: M.Work) -> Data:
+  match fuel:
+    case 0n:
+      Unit
+    case 1n+f:
+      M.Both(QuietNow(parts, fire, w), Quiet(f, parts, fire, one(parts, fire, w)))
+
+def quiet_less(f: Nat, +parts: +List<M.Part>, +fire: Bool, +w: M.Work, q: Quiet(1n+f, parts, fire, w)) ->
+    Quiet(f, parts, fire, w):
+  match f:
+    case 0n:
+      Unit{}
+    case 1n+g:
+      (now, more) = q
+      (now, quiet_less(g, parts, fire, one(parts, fire, w), more))
+
+# Calm and quiet together.
+def Still(fuel: Nat, +n: Nat, +parts: +List<M.Part>, +fire: Bool, +w: M.Work) -> Data:
+  match fuel:
+    case 0n:
+      Unit
+    case 1n+f:
+      M.Both(HomeNow(n, parts, fire, w), M.Both(QuietNow(parts, fire, w), Still(f, n, parts, fire, one(parts, fire, w))))
+
+def still_calm(fuel: Nat, +n: Nat, +parts: +List<M.Part>, +fire: Bool, +w: M.Work, st: Still(fuel, n, parts, fire, w)) ->
+    Calm(fuel, n, parts, fire, w):
+  match fuel:
+    case 0n:
+      Unit{}
+    case 1n+f:
+      (home, r) = st
+      (now, more) = r
+      (home, still_calm(f, n, parts, fire, one(parts, fire, w), more))
+
+def still_quiet(fuel: Nat, +n: Nat, +parts: +List<M.Part>, +fire: Bool, +w: M.Work,
+  st: Still(fuel, n, parts, fire, w)) -> Quiet(fuel, parts, fire, w):
+  match fuel:
+    case 0n:
+      Unit{}
+    case 1n+f:
+      (home, r) = st
+      (now, more) = r
+      (now, still_quiet(f, n, parts, fire, one(parts, fire, w), more))
+
+def home_quiet(o: Maybe<&2, Nat>, +n: Nat, +f1: Frame, f2: Frame, r: M.Moved, q: QuietMoved(embed_moved(f2, r))) ->
+    HomeMoved(o, n, embed_moved(f1, r)):
+  match r:
+    case M.Moved{+c, w}:
+      %Equal.sym(Bool, M.asleep(c), False{}, q) : Home(_, o, n, queue_of(embed(f1, w)))
+      Unit{}
+
+def quiet_moved(-f1: Frame, -f2: Frame, r: M.Moved, q: QuietMoved(embed_moved(f2, r))) ->
+    QuietMoved(embed_moved(f1, r)):
+  match r:
+    case M.Moved{c, w}:
+      q
+
+def a_home_cell(cell: Maybe<&2, M.Cell>, +part: Maybe<&2, M.Part>, +fire: Bool, +i: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +n: Nat,
+  e: {M.look(a, i) == cell : Maybe<&2, M.Cell>}, +good: M.Good(n, a), +shut: Shut(n, part),
+  quiet: QuietCell(cell, part, fire, M.Work{a, below(n, done), below(n, rest), sa, xa, False{}})) -> HomeCell(None{}, n, cell, part, fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})):
+  match cell:
+    case None{}:
+      Unit{}
+    case Some{+c}:
+      +fine = {(%e : M.MaybeFine(_); M.good_look(n, a, i, good)) : M.Fine(c)}
+      +held = {probe_held(n, a, good) : M.Held(n, 0n, M.triple(Nat.add(M.naps(a), 0n)), probe(a))}
+      %update_low(Frame{Before{b}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, Unit{}, {==}, part, c, fire, n, 0n, M.triple(Nat.add(M.naps(a), 0n)), probe(a), fine, held, shut) : HomeMoved(None{}, n, _)
+      home_quiet(None{}, n, Frame{Before{b}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, Frame{Alone{}, below(n, done), below(n, rest), sa, xa, False{}}, M.update(part, c, fire, probe(a)),
+        (%Equal.sym(M.Moved, embed_moved(Frame{Alone{}, below(n, done), below(n, rest), sa, xa, False{}}, M.update(part, c, fire, probe(a))), M.update(part, c, fire, M.Work{a, below(n, done), below(n, rest), sa, xa, False{}}),
+            update_low(Frame{Alone{}, below(n, done), below(n, rest), sa, xa, False{}}, Unit{}, {==}, part, c, fire, n, 0n, M.triple(Nat.add(M.naps(a), 0n)), probe(a), fine, held, shut)) : QuietMoved(_);
+          quiet))
+
+def a_still_cell(cell: Maybe<&2, M.Cell>, +part: Maybe<&2, M.Part>, +fire: Bool, +i: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +n: Nat,
+  e: {M.look(a, i) == cell : Maybe<&2, M.Cell>}, +good: M.Good(n, a), +shut: Shut(n, part),
+  quiet: QuietCell(cell, part, fire, M.Work{a, below(n, done), below(n, rest), sa, xa, False{}})) -> QuietCell(cell, part, fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})):
+  match cell:
+    case None{}:
+      Unit{}
+    case Some{+c}:
+      +fine = {(%e : M.MaybeFine(_); M.good_look(n, a, i, good)) : M.Fine(c)}
+      +held = {probe_held(n, a, good) : M.Held(n, 0n, M.triple(Nat.add(M.naps(a), 0n)), probe(a))}
+      %update_low(Frame{Before{b}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, Unit{}, {==}, part, c, fire, n, 0n, M.triple(Nat.add(M.naps(a), 0n)), probe(a), fine, held, shut) : QuietMoved(_)
+      quiet_moved(Frame{Before{b}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, Frame{Alone{}, below(n, done), below(n, rest), sa, xa, False{}}, M.update(part, c, fire, probe(a)),
+        (%Equal.sym(M.Moved, embed_moved(Frame{Alone{}, below(n, done), below(n, rest), sa, xa, False{}}, M.update(part, c, fire, probe(a))), M.update(part, c, fire, M.Work{a, below(n, done), below(n, rest), sa, xa, False{}}),
+            update_low(Frame{Alone{}, below(n, done), below(n, rest), sa, xa, False{}}, Unit{}, {==}, part, c, fire, n, 0n, M.triple(Nat.add(M.naps(a), 0n)), probe(a), fine, held, shut)) : QuietMoved(_);
+          quiet))
+
+# A quiet update of the first group alone is a calm, quiet update of the whole.
+def a_home(+pa: +List<M.Part>, -pb: +List<M.Part>, +fire: Bool, +i: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +n: Nat,
+  len: {List.length(&2, M.Part, pa) == n : Nat}, closed: Closed(n, pa), +good: M.Good(n, a), +lt: I.covers(1n+i, n),
+  quiet: QuietCell(M.look(a, i), List.get(&2, M.Part, pa, i), fire, low(n, Yard{a, b, done, rest, sa, sb, xa, xb}))) ->
+    HomeCell(None{}, n, M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})):
+  %look_before(n, a, b, i, good, lt) : HomeCell(None{}, n, _, List.get(&2, M.Part, join_parts(pa, pb), i), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))
+  %part_before(pa, pb, i, n, len, lt) : HomeCell(None{}, n, M.look(a, i), _, fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))
+  a_home_cell(M.look(a, i), List.get(&2, M.Part, pa, i), fire, i, a, b, done, rest, sa, sb, xa, xb, n, {==}, good, closed_get(n, pa, i, closed),
+    quiet)
+
+def a_still(+pa: +List<M.Part>, -pb: +List<M.Part>, +fire: Bool, +i: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +n: Nat,
+  len: {List.length(&2, M.Part, pa) == n : Nat}, closed: Closed(n, pa), +good: M.Good(n, a), +lt: I.covers(1n+i, n),
+  quiet: QuietCell(M.look(a, i), List.get(&2, M.Part, pa, i), fire, low(n, Yard{a, b, done, rest, sa, sb, xa, xb}))) ->
+    QuietCell(M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})):
+  %look_before(n, a, b, i, good, lt) : QuietCell(_, List.get(&2, M.Part, join_parts(pa, pb), i), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))
+  %part_before(pa, pb, i, n, len, lt) : QuietCell(M.look(a, i), _, fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))
+  a_still_cell(M.look(a, i), List.get(&2, M.Part, pa, i), fire, i, a, b, done, rest, sa, sb, xa, xb, n, {==}, good, closed_get(n, pa, i, closed),
+    quiet)
+
+def b_home_cell(cell: Maybe<&2, M.Cell>, +part: Maybe<&2, M.Part>, +fire: Bool, +n: Nat, +j: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +nb: Nat,
+  e: {M.look(b, j) == cell : Maybe<&2, M.Cell>}, +good: M.Good(nb, b), +shut: Shut(nb, part),
+  +fit: {List.length(&2, M.Cell, a) == n : Nat}, quiet: QuietCell(cell, part, fire, M.Work{b, above(n, done), above(n, rest), sb, xb, False{}})) ->
+    HomeCell(Some{j}, n, cell, lift_maybe(n, part), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})):
+  match cell:
+    case None{}:
+      Unit{}
+    case Some{+c}:
+      +fine = {(%e : M.MaybeFine(_); M.good_look(nb, b, j, good)) : M.Fine(c)}
+      +held = {probe_held(nb, b, good) : M.Held(nb, 0n, M.triple(Nat.add(M.naps(b), 0n)), probe(b))}
+      %update_in(Frame{After{n, a}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, fit, part, c, fire, nb, 0n, M.triple(Nat.add(M.naps(b), 0n)), probe(b), fine, held, shut) : HomeMoved(Some{j}, n, _)
+      home_quiet(Some{j}, n, Frame{After{n, a}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, Frame{Alone{}, above(n, done), above(n, rest), sb, xb, False{}}, M.update(part, c, fire, probe(b)),
+        (%Equal.sym(M.Moved, embed_moved(Frame{Alone{}, above(n, done), above(n, rest), sb, xb, False{}}, M.update(part, c, fire, probe(b))), M.update(part, c, fire, M.Work{b, above(n, done), above(n, rest), sb, xb, False{}}),
+            update_low(Frame{Alone{}, above(n, done), above(n, rest), sb, xb, False{}}, Unit{}, {==}, part, c, fire, nb, 0n, M.triple(Nat.add(M.naps(b), 0n)), probe(b), fine, held, shut)) : QuietMoved(_);
+          quiet))
+
+def b_still_cell(cell: Maybe<&2, M.Cell>, +part: Maybe<&2, M.Part>, +fire: Bool, +n: Nat, +j: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +nb: Nat,
+  e: {M.look(b, j) == cell : Maybe<&2, M.Cell>}, +good: M.Good(nb, b), +shut: Shut(nb, part),
+  +fit: {List.length(&2, M.Cell, a) == n : Nat}, quiet: QuietCell(cell, part, fire, M.Work{b, above(n, done), above(n, rest), sb, xb, False{}})) ->
+    QuietCell(cell, lift_maybe(n, part), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})):
+  match cell:
+    case None{}:
+      Unit{}
+    case Some{+c}:
+      +fine = {(%e : M.MaybeFine(_); M.good_look(nb, b, j, good)) : M.Fine(c)}
+      +held = {probe_held(nb, b, good) : M.Held(nb, 0n, M.triple(Nat.add(M.naps(b), 0n)), probe(b))}
+      %update_in(Frame{After{n, a}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, fit, part, c, fire, nb, 0n, M.triple(Nat.add(M.naps(b), 0n)), probe(b), fine, held, shut) : QuietMoved(_)
+      quiet_moved(Frame{After{n, a}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, Frame{Alone{}, above(n, done), above(n, rest), sb, xb, False{}}, M.update(part, c, fire, probe(b)),
+        (%Equal.sym(M.Moved, embed_moved(Frame{Alone{}, above(n, done), above(n, rest), sb, xb, False{}}, M.update(part, c, fire, probe(b))), M.update(part, c, fire, M.Work{b, above(n, done), above(n, rest), sb, xb, False{}}),
+            update_low(Frame{Alone{}, above(n, done), above(n, rest), sb, xb, False{}}, Unit{}, {==}, part, c, fire, nb, 0n, M.triple(Nat.add(M.naps(b), 0n)), probe(b), fine, held, shut)) : QuietMoved(_);
+          quiet))
+
+def b_home(+pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +j: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +nb: Nat, len: {List.length(&2, M.Part, pa) == n : Nat},
+  closed: Closed(nb, pb), +good: M.Good(nb, b), +lt: I.covers(1n+j, nb),
+  +fit: {List.length(&2, M.Cell, a) == n : Nat},
+  quiet: QuietCell(M.look(b, j), List.get(&2, M.Part, pb, j), fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb}))) ->
+    HomeCell(Some{j}, n, M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)), List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})):
+  +el = {(%fit : {M.look(b, j) == M.look(List.append(&2, M.Cell, a, b), Nat.add(_, j)) : Maybe<&2, M.Cell>}; look_after(a, b, j)) :
+    {M.look(b, j) == M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)) : Maybe<&2, M.Cell>}}
+  %el : HomeCell(Some{j}, n, _, List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))
+  %part_after(pa, pb, j, n, len) : HomeCell(Some{j}, n, M.look(b, j), _, fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))
+  b_home_cell(M.look(b, j), List.get(&2, M.Part, pb, j), fire, n, j, a, b, done, rest, sa, sb, xa, xb, nb, {==}, good,
+    closed_get(nb, pb, j, closed), fit, quiet)
+
+def b_still(+pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +j: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +nb: Nat, len: {List.length(&2, M.Part, pa) == n : Nat},
+  closed: Closed(nb, pb), +good: M.Good(nb, b), +lt: I.covers(1n+j, nb),
+  +fit: {List.length(&2, M.Cell, a) == n : Nat},
+  quiet: QuietCell(M.look(b, j), List.get(&2, M.Part, pb, j), fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb}))) ->
+    QuietCell(M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)), List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})):
+  +el = {(%fit : {M.look(b, j) == M.look(List.append(&2, M.Cell, a, b), Nat.add(_, j)) : Maybe<&2, M.Cell>}; look_after(a, b, j)) :
+    {M.look(b, j) == M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)) : Maybe<&2, M.Cell>}}
+  %el : QuietCell(_, List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))
+  %part_after(pa, pb, j, n, len) : QuietCell(M.look(b, j), _, fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))
+  b_still_cell(M.look(b, j), List.get(&2, M.Part, pb, j), fire, n, j, a, b, done, rest, sa, sb, xa, xb, nb, {==}, good,
+    closed_get(nb, pb, j, closed), fit, quiet)
+
+def trio2(+n: Nat, +y: Yard, -vw: M.Work, -va: M.Work, -vb: M.Work, t: Trio(n, y, vw, va, vb)) ->
+    {low(n, y) == va : M.Work}:
+  (ew, r) = t
+  (ea, eb) = r
+  ea
+
+def trio3(+n: Nat, +y: Yard, -vw: M.Work, -va: M.Work, -vb: M.Work, t: Trio(n, y, vw, va, vb)) ->
+    {high(n, y) == vb : M.Work}:
+  (ew, r) = t
+  (ea, eb) = r
+  eb
+
+# One quiet update: calm and quiet in the whole, stepped, and both groups
+# quiet for f more updates.
+def QStep(+o: Maybe<&2, Nat>, +f: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +fa: Nat, +fb: Nat) -> Data:
+  M.Both(HomeCell(o, n, M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})),
+    M.Both(QuietCell(M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})),
+      M.Both(Stepped(o, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb),
+        M.Both(Quiet(f, pa, fire, low(n, next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb))),
+          Quiet(f, pb, fire, high(n, next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)))))))
+
+def qstep_a(fa: Nat, +f: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +fb: Nat,
+  +eo: {past(n, i) == None{} : Maybe<&2, Nat>}, +len: {List.length(&2, M.Part, pa) == n : Nat}, +ca: Closed(n, pa),
+  +ha: M.Held(n, 0n, fa, M.Work{a, below(n, done), i <> below(n, rest), sa, xa, False{}}), hb: M.Held(nb, 0n, fb, M.Work{b, above(n, done), above(n, rest), sb, xb, False{}}), qa: Quiet(1n+f, pa, fire, M.Work{a, below(n, done), i <> below(n, rest), sa, xa, False{}}),
+  qb: Quiet(1n+f, pb, fire, M.Work{b, above(n, done), above(n, rest), sb, xb, False{}})) -> QStep(None{}, f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb):
+  match fa:
+    case 0n:
+      (good, r1) = ha
+      (ld, r2) = r1
+      (lt, r3) = r2
+      (room, r4) = r3
+      (fuel, kept) = r4
+      match fuel:
+    case 1n++g:
+      (+good, r1) = ha
+      (ld, r2) = r1
+      (l2, r3) = r2
+      (+lt, lr) = l2
+      (+qnow, qtail) = qa
+      +home = {a_home(pa, pb, fire, i, a, b, done, rest, sa, sb, xa, xb, n, len, ca, good, lt, qnow) :
+        HomeCell(None{}, n, M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))}
+      +trio = {a_step(pa, pb, fire, i, a, b, done, rest, sa, sb, xa, xb, n, len, ca, good, lt, eo, home) : Trio(n, next(None{}, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb), M.visit(M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), i, fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})), M.visit(M.look(a, i), List.get(&2, M.Part, pa, i), i, fire, low(n, Yard{a, b, done, rest, sa, sb, xa, xb})), high(n, Yard{a, b, done, rest, sa, sb, xa, xb}))}
+      (home, (a_still(pa, pb, fire, i, a, b, done, rest, sa, sb, xa, xb, n, len, ca, good, lt, qnow),
+        (stepped_a(1n+g, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fb, eo, len, ca, ha, hb, home),
+          ((%Equal.sym(M.Work, low(n, next(None{}, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)), M.visit(M.look(a, i), List.get(&2, M.Part, pa, i), i, fire, low(n, Yard{a, b, done, rest, sa, sb, xa, xb})), trio2(n, next(None{}, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb), M.visit(M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), i, fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})), M.visit(M.look(a, i), List.get(&2, M.Part, pa, i), i, fire, low(n, Yard{a, b, done, rest, sa, sb, xa, xb})), high(n, Yard{a, b, done, rest, sa, sb, xa, xb}), trio)) :
+              Quiet(f, pa, fire, _); qtail),
+            (%Equal.sym(M.Work, high(n, next(None{}, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)), high(n, Yard{a, b, done, rest, sa, sb, xa, xb}), trio3(n, next(None{}, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb), M.visit(M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), i, fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})), M.visit(M.look(a, i), List.get(&2, M.Part, pa, i), i, fire, low(n, Yard{a, b, done, rest, sa, sb, xa, xb})), high(n, Yard{a, b, done, rest, sa, sb, xa, xb}), trio)) :
+              Quiet(f, pb, fire, _); quiet_less(f, pb, fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb}), qb))))))
+
+def qstep_b(fb: Nat, +f: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +j: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +fa: Nat,
+  +len: {List.length(&2, M.Part, pa) == n : Nat}, +cb: Closed(nb, pb), +ha: M.Held(n, 0n, fa, M.Work{a, below(n, done), below(n, rest), sa, xa, False{}}),
+  +hb: M.Held(nb, 0n, fb, M.Work{b, above(n, done), j <> above(n, rest), sb, xb, False{}}), qa: Quiet(1n+f, pa, fire, M.Work{a, below(n, done), below(n, rest), sa, xa, False{}}), qb: Quiet(1n+f, pb, fire, M.Work{b, above(n, done), j <> above(n, rest), sb, xb, False{}})) ->
+    QStep(Some{j}, f, pa, pb, fire, n, nb, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb, fa, fb):
+  match fb:
+    case 0n:
+      (good, r1) = hb
+      (ld, r2) = r1
+      (lt, r3) = r2
+      (room, r4) = r3
+      (fuel, kept) = r4
+      match fuel:
+    case 1n++g:
+      (+ga, ra) = ha
+      (+good, r1) = hb
+      (ld, r2) = r1
+      (l2, r3) = r2
+      (+lt, lr) = l2
+      (+qnow, qtail) = qb
+      +home = {b_home(pa, pb, fire, n, j, a, b, done, rest, sa, sb, xa, xb, nb, len, cb, good, lt, good_len(n, a, ga), qnow) :
+        HomeCell(Some{j}, n, M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)), List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))}
+      +trio = {b_step(pa, pb, fire, n, j, a, b, done, rest, sa, sb, xa, xb, nb, len, cb, good, lt, good_len(n, a, ga), home) :
+        Trio(n, next(Some{j}, pa, pb, fire, n, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb), M.visit(M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)), List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), Nat.add(n, j), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})), low(n, Yard{a, b, done, rest, sa, sb, xa, xb}), M.visit(M.look(b, j), List.get(&2, M.Part, pb, j), j, fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb})))}
+      (home, (b_still(pa, pb, fire, n, j, a, b, done, rest, sa, sb, xa, xb, nb, len, cb, good, lt, good_len(n, a, ga), qnow),
+        (stepped_b(1n+g, pa, pb, fire, n, nb, j, a, b, done, rest, sa, sb, xa, xb, fa, len, cb, ha, hb, home),
+          ((%Equal.sym(M.Work, low(n, next(Some{j}, pa, pb, fire, n, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb)), low(n, Yard{a, b, done, rest, sa, sb, xa, xb}), trio2(n, next(Some{j}, pa, pb, fire, n, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb), M.visit(M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)), List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), Nat.add(n, j), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})), low(n, Yard{a, b, done, rest, sa, sb, xa, xb}), M.visit(M.look(b, j), List.get(&2, M.Part, pb, j), j, fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb})), trio)) :
+              Quiet(f, pa, fire, _); quiet_less(f, pa, fire, low(n, Yard{a, b, done, rest, sa, sb, xa, xb}), qa)),
+            (%Equal.sym(M.Work, high(n, next(Some{j}, pa, pb, fire, n, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb)), M.visit(M.look(b, j), List.get(&2, M.Part, pb, j), j, fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb})), trio3(n, next(Some{j}, pa, pb, fire, n, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb), M.visit(M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)), List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), Nat.add(n, j), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})), low(n, Yard{a, b, done, rest, sa, sb, xa, xb}), M.visit(M.look(b, j), List.get(&2, M.Part, pb, j), j, fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb})), trio)) :
+              Quiet(f, pb, fire, _); qtail)))))
+
+def qstep(o: Maybe<&2, Nat>, +f: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +fa: Nat, +fb: Nat,
+  eo: {past(n, i) == o : Maybe<&2, Nat>}, +len: {List.length(&2, M.Part, pa) == n : Nat}, +ca: Closed(n, pa),
+  +cb: Closed(nb, pb), +ha: M.Held(n, 0n, fa, M.Work{a, below(n, done), keep_low(o, i, below(n, rest)), sa, xa, False{}}),
+  +hb: M.Held(nb, 0n, fb, M.Work{b, above(n, done), keep_high(o, above(n, rest)), sb, xb, False{}}),
+  qa: Quiet(1n+f, pa, fire, M.Work{a, below(n, done), keep_low(o, i, below(n, rest)), sa, xa, False{}}),
+  qb: Quiet(1n+f, pb, fire, M.Work{b, above(n, done), keep_high(o, above(n, rest)), sb, xb, False{}})) ->
+    QStep(o, f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb):
+  match o:
+    case None{}:
+      qstep_a(fa, f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fb, eo, len, ca, ha, hb, qa, qb)
+    case Some{+j}:
+      +ei = {past_some(n, i, j, eo) : {Nat.add(n, j) == i : Nat}}
+      %ei : QStep(Some{j}, f, pa, pb, fire, n, nb, _, a, b, done, rest, sa, sb, xa, xb, fa, fb)
+      qstep_b(fb, f, pa, pb, fire, n, nb, j, a, b, done, rest, sa, sb, xa, xb, fa, len, cb, ha, hb, qa, qb)
+
+def q1(+o: Maybe<&2, Nat>, +f: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +fa: Nat, +fb: Nat, qs: QStep(o, f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb)) ->
+    HomeCell(o, n, M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})):
+  (h, r) = qs
+  h
+
+def q2(+o: Maybe<&2, Nat>, +f: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +fa: Nat, +fb: Nat, qs: QStep(o, f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb)) -> QuietCell(M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})):
+  (h, r1) = qs
+  (q, r2) = r1
+  q
+
+def q3(+o: Maybe<&2, Nat>, +f: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +fa: Nat, +fb: Nat, qs: QStep(o, f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb)) -> Stepped(o, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb):
+  (h, r1) = qs
+  (q, r2) = r1
+  (st, r3) = r2
+  st
+
+def q4(+o: Maybe<&2, Nat>, +f: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +fa: Nat, +fb: Nat, qs: QStep(o, f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb)) -> Quiet(f, pa, fire, low(n, next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb))):
+  (h, r1) = qs
+  (q, r2) = r1
+  (st, r3) = r2
+  (ua, ub) = r3
+  ua
+
+def q5(+o: Maybe<&2, Nat>, +f: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +fa: Nat, +fb: Nat, qs: QStep(o, f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb)) -> Quiet(f, pb, fire, high(n, next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb))):
+  (h, r1) = qs
+  (q, r2) = r1
+  (st, r3) = r2
+  (ua, ub) = r3
+  ub
+
+# If neither group alone puts a cell to sleep, the whole is calm and quiet.
+def calm_quiet(fuel: Nat, y: Yard, +fa: Nat, +fb: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat,
+  +len: {List.length(&2, M.Part, pa) == n : Nat}, +ca: Closed(n, pa), +cb: Closed(nb, pb),
+  ha: M.Held(n, 0n, fa, low(n, y)), hb: M.Held(nb, 0n, fb, high(n, y)), qa: Quiet(fuel, pa, fire, low(n, y)),
+  qb: Quiet(fuel, pb, fire, high(n, y))) -> Still(fuel, n, join_parts(pa, pb), fire, whole(y)):
+  match fuel:
+    case 0n:
+      Unit{}
+    case 1n++f:
+      match y:
+        case Yard{+a, +b, +done, Nil{}, +sa, +sb, +xa, +xb}:
+          (Unit{}, (Unit{}, calm_quiet(f, Yard{a, b, done, Nil{}, sa, sb, xa, xb}, fa, fb, pa, pb, fire, n, nb, len, ca, cb, ha, hb,
+            quiet_less(f, pa, fire, low(n, Yard{a, b, done, Nil{}, sa, sb, xa, xb}), qa), quiet_less(f, pb, fire, high(n, Yard{a, b, done, Nil{}, sa, sb, xa, xb}), qb))))
+        case Yard{+a, +b, +done, Con{+i, +rest}, +sa, +sb, +xa, +xb}:
+          +qs = {qstep(past(n, i), f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, {==}, len, ca, cb, ha, hb, qa, qb) : QStep(past(n, i), f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb)}
+          +st = {q3(past(n, i), f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, qs) : Stepped(past(n, i), pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb)}
+          (q1(past(n, i), f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, qs), (q2(past(n, i), f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, qs),
+            (%st1(past(n, i), pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, st) : Still(f, n, join_parts(pa, pb), fire, _);
+              calm_quiet(f, next(past(n, i), pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb), spend_a(past(n, i), fa), spend_b(past(n, i), fb), pa, pb, fire, n, nb, len, ca, cb,
+                st4(past(n, i), pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, st), st5(past(n, i), pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, st), q4(past(n, i), f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, qs), q5(past(n, i), f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, qs)))))
+
+def still3(+pA: P.Pour, +pB: P.Pour, +n: Nat, +nb: Nat, +o: +List<Nat>, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +fw: Nat, +fa: Nat,
+  +fb: Nat, +len: {List.length(&2, M.Part, pa) == n : Nat}, +ca: Closed(n, pa), +cb: Closed(nb, pb),
+  ha: M.Held(n, 0n, fa, P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA))), hb: M.Held(nb, 0n, fb, P.work_of(embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB))),
+  ua: Quiet(fw, pa, fire, P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA))), ub: Quiet(fw, pb, fire, P.work_of(embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB))),
+  +listed: M.Listed(n, queue_of(P.work_of(pA)))) -> Still(fw, n, join_parts(pa, pb), fire, P.work_of(wpour(n, o, pA, pB))):
+  %yard_w(pA, pB, n, o) : Still(fw, n, join_parts(pa, pb), fire, _)
+  calm_quiet(fw, yard1(n, o, pA, pB), fa, fb, pa, pb, fire, n, nb, len, ca, cb,
+    (%Equal.sym(M.Work, low(n, yard1(n, o, pA, pB)), P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA)), yard_a(pA, pB, n, o, listed)) : M.Held(n, 0n, fa, _); ha),
+    (%Equal.sym(M.Work, high(n, yard1(n, o, pA, pB)), P.work_of(embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB)), yard_b(pA, pB, n, o, listed)) : M.Held(nb, 0n, fb, _); hb),
+    (%Equal.sym(M.Work, low(n, yard1(n, o, pA, pB)), P.work_of(embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA)), yard_a(pA, pB, n, o, listed)) : Quiet(fw, pa, fire, _); ua),
+    (%Equal.sym(M.Work, high(n, yard1(n, o, pA, pB)), P.work_of(embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB)), yard_b(pA, pB, n, o, listed)) : Quiet(fw, pb, fire, _); ub))
+
+def still_by(+pA: P.Pour, +pB: P.Pour, +pw: P.Pour, +p1: P.Pour, +p2: P.Pour, +n: Nat, +nb: Nat, +o: +List<Nat>, +pa: +List<M.Part>, +pb: +List<M.Part>,
+  +fire: Bool, +fw: Nat, +fa: Nat, +fb: Nat, ew: {wpour(n, o, pA, pB) == pw : P.Pour}, +ea: {embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA) == p1 : P.Pour},
+  +eb: {embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB) == p2 : P.Pour}, +len: {List.length(&2, M.Part, pa) == n : Nat}, +ca: Closed(n, pa), +cb: Closed(nb, pb),
+  ha: M.Held(n, 0n, fa, P.work_of(p1)), hb: M.Held(nb, 0n, fb, P.work_of(p2)),
+  ua: Quiet(fw, pa, fire, P.work_of(p1)), ub: Quiet(fw, pb, fire, P.work_of(p2)),
+  +listed: M.Listed(n, queue_of(P.work_of(pA)))) -> Still(fw, n, join_parts(pa, pb), fire, P.work_of(pw)):
+  %ew : Still(fw, n, join_parts(pa, pb), fire, P.work_of(_))
+  still3(pA, pB, n, nb, o, pa, pb, fire, fw, fa, fb, len, ca, cb,
+    (%Equal.sym(P.Pour, embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA), p1, ea) : M.Held(n, 0n, fa, P.work_of(_)); ha),
+    (%Equal.sym(P.Pour, embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB), p2, eb) : M.Held(nb, 0n, fb, P.work_of(_)); hb),
+    (%Equal.sym(P.Pour, embed_pour(fal(below(n, o)), Nil{}, 0n, 0n, pA), p1, ea) : Quiet(fw, pa, fire, P.work_of(_)); ua),
+    (%Equal.sym(P.Pour, embed_pour(fal(above(n, o)), Nil{}, 0n, 0n, pB), p2, eb) : Quiet(fw, pb, fire, P.work_of(_)); ub), listed)
+
+def still_core(+pa: +List<M.Part>, +pb: +List<M.Part>, +qa: +List<P.Feed>, +qb: +List<P.Feed>, +ca: +List<M.Cell>, +cb: +List<M.Cell>,
+  +o: +List<Nat>, +la: +List<Nat>, +lb: +List<Nat>, +fire: Bool, +fw: Nat, +sa: Closed(List.length(&2, M.Part, pa), pa), +sb: Closed(List.length(&2, M.Part, pb), pb),
+  +pta: Ported(List.length(&2, M.Part, pa), qa), +ptb: Ported(List.length(&2, M.Part, pb), qb), paired: Paired(qa, la), +ra: Fresh(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o)),
+  +rb: Fresh(List.length(&2, M.Part, pb), cb, above(List.length(&2, M.Part, pa), o)),
+  ua: Quiet(fw, pa, fire, P.work_of(P.pour(qa, la, pour0(start(ca, below(List.length(&2, M.Part, pa), o)))))),
+  ub: Quiet(fw, pb, fire, P.work_of(P.pour(qb, lb, pour0(start(cb, above(List.length(&2, M.Part, pa), o))))))) ->
+    Still(fw, List.length(&2, M.Part, pa), join_parts(pa, pb), fire, P.work_of(P.pour(List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb)), List.append(&2, Nat, la, lb), pour0(start(List.append(&2, M.Cell, ca, cb), o))))):
+  still_by(P.pour(qa, la, pour0(probe(ca))), P.pour(qb, lb, pour0(probe(cb))), P.pour(List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb)), List.append(&2, Nat, la, lb), pour0(start(List.append(&2, M.Cell, ca, cb), o))),
+    P.pour(qa, la, pour0(start(ca, below(List.length(&2, M.Part, pa), o)))), P.pour(qb, lb, pour0(start(cb, above(List.length(&2, M.Part, pa), o)))), List.length(&2, M.Part, pa), List.length(&2, M.Part, pb), o, pa, pb,
+    fire, fw, M.tank(List.length(&2, M.Part, pa)), M.tank(List.length(&2, M.Part, pb)),
+    fed_w(qa, qb, la, lb, ca, cb, o, List.length(&2, M.Part, pa), List.length(&2, M.Part, pb), paired, pta, ptb, fresh_good(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o), ra),
+      fresh_good(List.length(&2, M.Part, pb), cb, above(List.length(&2, M.Part, pa), o), rb)),
+    fed_a(qa, la, ca, below(List.length(&2, M.Part, pa), o), List.length(&2, M.Part, pa), pta, fresh_good(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o), ra)),
+    fed_a(qb, lb, cb, above(List.length(&2, M.Part, pa), o), List.length(&2, M.Part, pb), ptb, fresh_good(List.length(&2, M.Part, pb), cb, above(List.length(&2, M.Part, pa), o), rb)), {==}, sa, sb,
+    pour_held(qa, la, pour0(start(ca, below(List.length(&2, M.Part, pa), o))), List.length(&2, M.Part, pa), start_held(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o), ra)),
+    pour_held(qb, lb, pour0(start(cb, above(List.length(&2, M.Part, pa), o))), List.length(&2, M.Part, pb), start_held(List.length(&2, M.Part, pb), cb, above(List.length(&2, M.Part, pa), o), rb)), ua, ub,
+    fed_listed(qa, la, ca, List.length(&2, M.Part, pa), fresh_good(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o), ra)))
+
+# ---- The quiet condition on Ports plants and states ----
+
+# In this tick of m from s, none of the first fuel updates puts a cell to sleep.
+def QuietTick(+fuel: Nat, m: P.Plant, s: P.State) -> Data:
+  match m s:
+    case P.Plant{+parts, +feeds} P.State{+cells, +order, +levels, +clock, fault}:
+      Quiet(fuel, parts, Nat.is_eq(M.later(clock), 0n), P.work_of(P.pour(feeds, levels, pour0(start(cells, order)))))
+
+def StillTick(+fuel: Nat, +n: Nat, m: P.Plant, s: P.State) -> Data:
+  match m s:
+    case P.Plant{+parts, +feeds} P.State{+cells, +order, +levels, +clock, fault}:
+      Still(fuel, n, parts, Nat.is_eq(M.later(clock), 0n),
+        P.work_of(P.pour(feeds, levels, pour0(start(cells, order)))))
+
+def still_calm_tick(+n: Nat, m: P.Plant, s: P.State, st: StillTick(M.tank(P.size(m)), n, m, s)) -> CalmTick(n, m, s):
+  match m s:
+    case P.Plant{+parts, +feeds} P.State{+cells, +order, +levels, +clock, fault}:
+      still_calm(M.tank(List.length(&2, M.Part, parts)), n, parts, Nat.is_eq(M.later(clock), 0n),
+        P.work_of(P.pour(feeds, levels, pour0(start(cells, order)))), st)
+
+def still_quiet_tick(+fuel: Nat, +n: Nat, m: P.Plant, s: P.State, st: StillTick(fuel, n, m, s)) ->
+    QuietTick(fuel, m, s):
+  match m s:
+    case P.Plant{+parts, +feeds} P.State{+cells, +order, +levels, +clock, fault}:
+      still_quiet(fuel, n, parts, Nat.is_eq(M.later(clock), 0n),
+        P.work_of(P.pour(feeds, levels, pour0(start(cells, order)))), st)
+
+# If a and b alone put no cell to sleep in this tick, neither does join(a, b),
+# and its tick is calm: whatever the interleaving of the update order.
+def still_tick(a: P.Plant, b: P.Plant, s: P.State, sa: P.State, sb: P.State, +fuel: Nat, seal_a: Sealed(a),
+  seal_b: Sealed(b), joined: Joined(P.size(a), s, sa, sb), oka: P.Steady(P.size(a), P.fcount(a), P.ftop(a), sa),
+  okb: P.Steady(P.size(b), P.fcount(b), P.ftop(b), sb), fed: Fed(a, sa), ua: QuietTick(fuel, a, sa),
+  ub: QuietTick(fuel, b, sb)) -> StillTick(fuel, P.size(a), join(a, b), s):
+  match a b:
+    case P.Plant{+pa, +qa} P.Plant{+pb, +qb}:
+      match s sa sb:
+        case P.State{+c, +o, +l, +k, +f} P.State{+ca, +oa, +la, +ka, +fa} P.State{+cb, +ob, +lb, +kb, +fb}:
+          (+sla, pta0) = seal_a
+          (+slb, ptb0) = seal_b
+          (ec, j1) = joined
+          (+eda, j2) = j1
+          (+edb, j3) = j2
+          (el, j4) = j3
+          (eka, j5) = j4
+          (ekb, ef) = j5
+          (ga, q1) = oka
+          (loa, q2) = q1
+          (rooma, q3) = q2
+          (gb, p1) = okb
+          (lob, p2) = p1
+          (roomb, p3) = p2
+          +pta = {pta0 : Ported(List.length(&2, M.Part, pa), qa)}
+          +ptb = {ptb0 : Ported(List.length(&2, M.Part, pb), qb)}
+          +ra = {(ga, ((%Equal.sym(+List<Nat>, below(List.length(&2, M.Part, pa), o), oa, eda) : M.Listed(List.length(&2, M.Part, pa), _); loa),
+              (%Equal.sym(+List<Nat>, below(List.length(&2, M.Part, pa), o), oa, eda) : I.covers(Nat.add(M.naps(ca), M.len(_)), List.length(&2, M.Part, pa)); rooma))) :
+            Fresh(List.length(&2, M.Part, pa), ca, below(List.length(&2, M.Part, pa), o))}
+          +rb = {(gb, ((%Equal.sym(+List<Nat>, above(List.length(&2, M.Part, pa), o), ob, edb) : M.Listed(List.length(&2, M.Part, pb), _); lob),
+              (%Equal.sym(+List<Nat>, above(List.length(&2, M.Part, pa), o), ob, edb) : I.covers(Nat.add(M.naps(cb), M.len(_)), List.length(&2, M.Part, pb)); roomb))) :
+            Fresh(List.length(&2, M.Part, pb), cb, above(List.length(&2, M.Part, pa), o))}
+          %Equal.sym(+List<M.Cell>, c, List.append(&2, M.Cell, ca, cb), ec) :
+            Still(fuel, List.length(&2, M.Part, pa), join_parts(pa, pb), Nat.is_eq(M.later(k), 0n), P.work_of(P.pour(List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb)), l, pour0(start(_, o)))))
+          %Equal.sym(+List<Nat>, l, List.append(&2, Nat, la, lb), el) :
+            Still(fuel, List.length(&2, M.Part, pa), join_parts(pa, pb), Nat.is_eq(M.later(k), 0n), P.work_of(P.pour(List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb)), _, pour0(start(List.append(&2, M.Cell, ca, cb), o)))))
+          still_core(pa, pb, qa, qb, ca, cb, o, la, lb, Nat.is_eq(M.later(k), 0n), fuel, sla, slb, pta, ptb, fed, ra, rb,
+            (%Equal.sym(Nat, k, ka, eka) :
+              Quiet(fuel, pa, Nat.is_eq(M.later(_), 0n), P.work_of(P.pour(qa, la, pour0(start(ca, below(List.length(&2, M.Part, pa), o))))));
+              (%Equal.sym(+List<Nat>, below(List.length(&2, M.Part, pa), o), oa, eda) :
+                Quiet(fuel, pa, Nat.is_eq(M.later(ka), 0n), P.work_of(P.pour(qa, la, pour0(start(ca, _)))));
+                ua)),
+            (%Equal.sym(Nat, k, kb, ekb) :
+              Quiet(fuel, pb, Nat.is_eq(M.later(_), 0n), P.work_of(P.pour(qb, lb, pour0(start(cb, above(List.length(&2, M.Part, pa), o))))));
+              (%Equal.sym(+List<Nat>, above(List.length(&2, M.Part, pa), o), ob, edb) :
+                Quiet(fuel, pb, Nat.is_eq(M.later(kb), 0n), P.work_of(P.pour(qb, lb, pour0(start(cb, _)))));
+                ub)))
+
+def calm_inv(+a: P.Plant, +b: P.Plant, +s: P.State, +sa: P.State, +sb: P.State, +seal_a: Sealed(a), +seal_b: Sealed(b), inv: Inv(a, b, s, sa, sb), ua: QuietTick(M.tank(P.size(join(a, b))), a, sa), ub: QuietTick(M.tank(P.size(join(a, b))), b, sb)) ->
+    CalmTick(P.size(a), join(a, b), s):
+  (j, r1) = inv
+  (ok, r2) = r1
+  (oka, r3) = r2
+  (okb, fed) = r3
+  still_calm_tick(P.size(a), join(a, b), s,
+    still_tick(a, b, s, sa, sb, M.tank(P.size(join(a, b))), seal_a, seal_b, j, oka, okb, fed, ua, ub))
+
+# Each of the first t ticks of m from s is quiet for fuel updates.
+def QuietRun(t: Nat, +fuel: Nat, +m: P.Plant, +s: P.State) -> Data:
+  match t:
+    case 0n:
+      Unit
+    case 1n+p:
+      M.Both(QuietTick(fuel, m, s), QuietRun(p, fuel, m, P.state_after(P.tick(m, s))))
+
+# If the groups run alone never put a cell to sleep, the whole stays the two
+# groups side by side, and at every tick its counters are the sums of theirs.
+def quiet_run(t: Nat, +a: P.Plant, +b: P.Plant, +s: P.State, +sa: P.State, +sb: P.State, +seal_a: Sealed(a), +seal_b: Sealed(b), +inv: Inv(a, b, s, sa, sb), ua: QuietRun(t, M.tank(P.size(join(a, b))), a, sa), ub: QuietRun(t, M.tank(P.size(join(a, b))), b, sb)) ->
+    Inv(a, b, ticks(t, join(a, b), s), ticks(t, a, sa), ticks(t, b, sb)):
+  match t:
+    case 0n:
+      inv
+    case 1n+p:
+      (u0, ur) = ua
+      (v0, vr) = ub
+      quiet_run(p, a, b, P.state_after(P.tick(join(a, b), s)), P.state_after(P.tick(a, sa)), P.state_after(P.tick(b, sb)), seal_a, seal_b,
+        tick_inv(a, b, s, sa, sb, seal_a, seal_b, inv, calm_inv(a, b, s, sa, sb, seal_a, seal_b, inv, u0, v0)), ur, vr)
+
+def quiet_join(t: Nat, +a: P.Plant, +b: P.Plant, +s: P.State, +sa: P.State, +sb: P.State, +seal_a: Sealed(a), +seal_b: Sealed(b), +inv: Inv(a, b, s, sa, sb), ua: QuietRun(1n+t, M.tank(P.size(join(a, b))), a, sa),
+  ub: QuietRun(1n+t, M.tank(P.size(join(a, b))), b, sb)) ->
+    Tocked(P.size(a), P.tick(join(a, b), ticks(t, join(a, b), s)), P.tick(a, ticks(t, a, sa)),
+      P.tick(b, ticks(t, b, sb))):
+  match t:
+    case 0n:
+      (u0, ur) = ua
+      (v0, vr) = ub
+      tick_sum(a, b, s, sa, sb, seal_a, seal_b, inv, calm_inv(a, b, s, sa, sb, seal_a, seal_b, inv, u0, v0))
+    case 1n+p:
+      (u0, ur) = ua
+      (v0, vr) = ub
+      quiet_join(p, a, b, P.state_after(P.tick(join(a, b), s)), P.state_after(P.tick(a, sa)), P.state_after(P.tick(b, sb)), seal_a, seal_b,
+        tick_inv(a, b, s, sa, sb, seal_a, seal_b, inv, calm_inv(a, b, s, sa, sb, seal_a, seal_b, inv, u0, v0)), ur, vr)

@@ -86,6 +86,42 @@ def b_second() -> {silicon(P.tick(plant_b(), C.ticks(1n, plant_b(), state_b())))
 def calm_second() -> {silicon(P.tick(C.join(plant_a(), plant_b()), C.ticks(1n, C.join(plant_a(), plant_b()), state_calm()))) == 1n : Nat}:
   {==}
 
+# ---- No belt falls asleep: the tile order no longer matters ----
+
+# A's belt has just been placed (nap 0) and stays awake; placement order.
+def cells_q() -> +List<M.Cell>:
+  [M.Belt{M.Empty{}, 536870912, 0n}]
+
+def state_qa() -> P.State:
+  P.State{cells_q(), [0n], Nil{}, 0n, False{}}
+
+def state_q() -> P.State:
+  P.State{List.append(&2, M.Cell, cells_q(), cells_b()), [0n, 1n, 2n], Nil{}, 0n, False{}}
+
+def inv_q() -> C.Inv(plant_a(), plant_b(), state_q(), state_qa(), state_b()):
+  (({==}, ({==}, ({==}, ({==}, ({==}, ({==}, {==})))))),
+    ((((Unit{}, ({==}, Unit{})), ((Unit{}, (Unit{}, (Unit{}, ({==}, Unit{})))), (({==}, ({==}, Unit{})), Unit{}))), ((Unit{}, (Unit{}, (Unit{}, Unit{}))), (Unit{}, (Unit{}, (Unit{}, Unit{}))))),
+      ((((Unit{}, ({==}, Unit{})), Unit{}), ((Unit{}, Unit{}), (Unit{}, (Unit{}, (Unit{}, Unit{}))))),
+        ((((Unit{}, (Unit{}, (Unit{}, ({==}, Unit{})))), (({==}, ({==}, Unit{})), Unit{})), ((Unit{}, (Unit{}, Unit{})), (Unit{}, (Unit{}, (Unit{}, Unit{}))))), Unit{}))))
+
+# Each group alone, two ticks of twelve updates: no cell falls asleep.
+def quiet_a() -> C.QuietRun(2n, 12n, plant_a(), state_qa()):
+  (({==}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, Unit{})))))))))))),
+    (({==}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, Unit{})))))))))))), Unit{}))
+
+def quiet_b() -> C.QuietRun(2n, 12n, plant_b(), state_b()):
+  (({==}, ({==}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, Unit{})))))))))))),
+    (({==}, ({==}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, (Unit{}, Unit{})))))))))))), Unit{}))
+
+# So the whole's second tick is the sum of the groups' (C.quiet_join).
+def quiet_second() -> C.Tocked(1n, P.tick(C.join(plant_a(), plant_b()), C.ticks(1n, C.join(plant_a(), plant_b()), state_q())),
+    P.tick(plant_a(), C.ticks(1n, plant_a(), state_qa())), P.tick(plant_b(), C.ticks(1n, plant_b(), state_b()))):
+  C.quiet_join(1n, plant_a(), plant_b(), state_q(), state_qa(), state_b(), sealed_a(), sealed_b(), inv_q(), quiet_a(),
+    quiet_b())
+
+def quiet_value() -> {silicon(P.tick(C.join(plant_a(), plant_b()), C.ticks(1n, C.join(plant_a(), plant_b()), state_q()))) == 1n : Nat}:
+  {==}
+
 def main() -> IO(Unit):
   do IO<Unit>:
     IO.print("A alone: " ++ Nat.show(silicon(P.tick(plant_a(), state_a()))))
@@ -93,3 +129,4 @@ def main() -> IO(Unit):
     IO.print("A and B: " ++ Nat.show(silicon(P.tick(C.join(plant_a(), plant_b()), state_ab()))))
     IO.print("calm order, tick 1: " ++ Nat.show(silicon(P.tick(C.join(plant_a(), plant_b()), state_calm()))))
     IO.print("calm order, tick 2: " ++ Nat.show(silicon(P.tick(C.join(plant_a(), plant_b()), C.ticks(1n, C.join(plant_a(), plant_b()), state_calm())))))
+    IO.print("quiet, placement order, tick 2: " ++ Nat.show(silicon(P.tick(C.join(plant_a(), plant_b()), C.ticks(1n, C.join(plant_a(), plant_b()), state_q())))))
