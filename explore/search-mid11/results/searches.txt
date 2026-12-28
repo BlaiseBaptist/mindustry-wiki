@@ -1,0 +1,20 @@
+RATE=15.1_search_12_5_11_420_5_1.log:12x5 k=11 rate 15.10: 1540689 evaluations, best 0.37265, found false
+extend_240_1_1_3_2_seeds-k9-10x5.json.log:13x5 k=11: 758986 evaluations, best 0.189, found false
+first-polish_60_1_1_20_out-best-k11-11x6-1.json.log:11x6 k=11: 13386559 evaluations, best 0.076, found false
+first-search_11_6_11_300_1_2.log:11x6 k=11: 538957 evaluations, best 0.087, found false
+grow_480_1_1_seeds-k6-7x5.json_seeds-k6-7x5.json.log:14x5 k=12 rate 18.00: 1785636 evaluations, best 0.00425, found false
+polish_240_4_1_15_out-best-k11-13x5-16.50-3.json.log:13x5 k=11 rate 16.50: 5627495 evaluations, best 0.00000, found false
+polish_300_4_1_60_out-best-k12-14x5-2.json.log:14x5 k=12 rate 18.00: 6363792 evaluations, best 0.05880, found false
+polish_420_1_1_60_out-best-k11-13x5-1.json.log:13x5 k=11: 16268514 evaluations, best 0.000, found false
+polish_420_2_1_20_out-best-k11-13x5-1.json.log:13x5 k=11: 14729761 evaluations, best 0.000, found false
+search_11_6_11_180_1_1.log:11x6 k=11: 345168 evaluations, best 0.108, found false
+search_11_6_11_200_1_1.log:11x6 k=11: 585516 evaluations, best 0.118, found false
+search_12_5_11_240_1_1.log:12x5 k=11: 2141907 evaluations, best 2.433, found false
+search_12_5_11_420_5_1.log:12x5 k=11 rate 16.50: 1596676 evaluations, best 1.12500, found false
+search_13_5_11_240_1_1.log:13x5 k=11: 827728 evaluations, best 0.064, found false
+search_14_5_12_600_1_2.log:14x5 k=12: 1882561 evaluations, best 0.072, found false
+search_15_5_13_420_5_1.log:15x5 k=13 rate 19.50: 2317383 evaluations, best 1.32000, found false
+search_16_4_11_240_1_1.log:16x4 k=11: 1564218 evaluations, best 1.500, found false
+search_16_5_14_420_5_1.log:16x5 k=14 rate 21.00: 2255949 evaluations, best 1.50000, found false
+search_16_5_14_600_1_2.log:16x5 k=14: 2222572 evaluations, best 0.550, found false
+search_9_7_11_240_1_1.log:9x7 k=11: 758954 evaluations, best 0.500, found false
