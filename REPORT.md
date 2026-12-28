@@ -38,7 +38,7 @@ ASSUMPTIONS
 - F1, F2, F3: none assumed; a print that breaks each one passes the cuts and runs in sim2 (cargo test).
 
 TESTED: fixture prints up to k = 9 pass cuts and runs; k10-10x6 is cut for a useless gate and is slow in one order at
-exact coal. Changed prints that run: about 6200 at full speed or low rates with the last leak rule, 0 excluded wrongly.
+exact coal. Changed prints that run: about 8400 at full speed or low rates with the last leak rule, 0 excluded wrongly.
 
 FAILED, and corrected: a cut that dropped a print when one smelter stood still; full speed asked of all; a leak rule that
 ignored belts kept full by another item; "a useless block can be left out" (18 changed prints stop without it).
