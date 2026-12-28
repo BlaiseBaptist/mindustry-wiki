@@ -64,9 +64,14 @@ pub fn check(p: &Print, s: &Setting, end: u64, budget: u64, orders: usize, used:
     if !notes.is_empty() { return Verdict::Open(format!("site: {}", notes[0])); }
     // An unfinished print: the grid reaches everything.
     if q.frame.is_some() { for (i, t) in q.tiles.iter().enumerate() { if t.block.uses_power() && t.refuses == 0 { site.grid.push(i); } } }
+    let spare = (p.smelters() as f64 - p.want / 1.5).round() as u64;
+    // A first look at an unfinished print: the order as placed, all counters 0. One order that fails is enough to refuse.
+    if orders == 0 && q.frame.is_some() {
+        let w = match touch::World::new(&site, &touch::Options { neighbors: touch::Neighbors::Placed, counters: touch::Counters::Zero, ..o.clone() }) { Ok(w) => w, Err(e) => return Verdict::Bad(format!("world: {e}")) };
+        return verdict(&drift(w, end, budget, false), end, spare);
+    }
     let all = match Orders::new(&site, &o) { Ok(x) => x, Err(e) => return Verdict::Bad(format!("world: {e}")) };
     // A smelter marked with `refuses` stands there without power, as a store.
-    let spare = (p.smelters() as f64 - p.want / 1.5).round() as u64;
     if all.world(0).powered().iter().zip(site.places.iter().filter(|t| t.block == Block::Smelter)).any(|(&on, t)| on != (t.refuses == 0)) { return Verdict::Bad("no power".into()); }
     let whole = match all.whole() {
         Ok(w) => w,

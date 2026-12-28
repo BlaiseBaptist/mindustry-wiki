@@ -426,6 +426,19 @@ fn main() {
         Some("search") => search(&a[1..]),
         Some("lazy") => lazy::search(&a[1..]),
         Some("sound") => for f in &a[1..] { println!("{f}: {}", Print::parse(&std::fs::read_to_string(f).unwrap()).map_or_else(|e| format!("{e:?}"), |p| sound(&p))); },
+        Some("bench") => {
+            let p = Print::parse(&std::fs::read_to_string(&a[1]).unwrap()).unwrap();
+            let o = touch::Options { exact_clock: true, ..Default::default() };
+            let time = |what: &str, f: &mut dyn FnMut()| { let t = std::time::Instant::now(); for _ in 0..300 { f(); } println!("{what}: {:.1} us", t.elapsed().as_secs_f64() * 1e6 / 300.); };
+            time("site", &mut || { p.site(&o).unwrap(); });
+            let site = p.site(&o).unwrap().0;
+            time("orders", &mut || { touch::orders::Orders::new(&site, &o).unwrap(); });
+            let all = touch::orders::Orders::new(&site, &o).unwrap();
+            time("world 0", &mut || { all.world(0); });
+            let w = all.whole().unwrap();
+            time("first", &mut || { all.first(&w); });
+            for n in [1, 120, 1000, 5000] { time(&format!("drift {n}"), &mut || { touch::drift::drift(all.first(&w), n, n, false); }); }
+        }
         Some("judge") => for f in &a[1..] {
             let p = Print::parse(&std::fs::read_to_string(f).unwrap()).unwrap();
             println!("{f}: {:?} cost {} {:?}", p.size(), p.cost(), judge::judge(&p, 20000, &mut None, &mut 0));
