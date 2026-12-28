@@ -4,7 +4,7 @@
 //! more PLANTS jams K SEED SECONDS TICKS [wild]   what is held when supply is refused or a smelter is idle
 //! more PLANTS hunt K SEED SECONDS GOAL           the same by hill climbing on supply, luck and order
 //! more PLANTS jump 4 SEED SECONDS TICKS N [weak]  is the 6x4's candidate kept from made-up states that satisfy it?
-//! K = 14: the 6x4 of model/Quad.bend, without an unloader.
+//! K = 14: the 6x4 of model/SixByFour.bend, without an unloader.
 //! PLANTS: folder with plant files K-0 (Nominal) and K-1 (Float) from trace.mjs.
 mod machine;
 use machine::*;
@@ -233,7 +233,7 @@ fn jump(a: &[String], base: [&Plant; 2]) {
     for i in 0..4 { println!("   {:7} {} {}", bad[i], ["D >= 2 -> A >= 9", "D <= 1 -> rest <= 2 A + N", "refused -> at the mark", "idle -> one under the mark"][i], first[i].clone().unwrap_or_default()); }
 }
 
-/// Ghosts of the invariant in explore/more/QUAD.md, in 1 / m of a tick's work where they are credits.
+/// Ghosts of the invariant in explore/more/SIXBYFOUR.md, in 1 / m of a tick's work where they are credits.
 #[derive(Clone, Debug)]
 struct Ghost { a: [i64; 4], g: [i64; 2], coal: Vec<i64>, half: [(Vec<i64>, bool); 2] }
 const OVEN: [usize; 4] = [0, 3, 7, 8]; // A, D (from the side), C, E (from behind); A, C on belt 6, D, E on belt 9

@@ -1,4 +1,4 @@
-INTERIM: Runs for a 6x4 for four smelters without an unloader (cost 277, model/Quad.bend).
+INTERIM: Runs for a 6x4 for four smelters without an unloader (cost 277, model/SixByFour.bend).
 - Proved in Bend: its row checks, `good() -> X.Good(4n, four())` (--verdict prints ALL PROOFS CHECK). Runs is not proved yet.
 - Tested, not proved: it keeps up in 13,986 runs (any request, close rates above the use, both timings, all orders), at most
   1,225 smelter-ticks behind; the machine equals the compiled B.step on it for 72,000 ticks.

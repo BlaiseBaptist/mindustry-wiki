@@ -1,4 +1,4 @@
-# Why the 6x4 without an unloader keeps up with every request (model/Quad.bend)
+# Why the 6x4 without an unloader keeps up with every request (model/SixByFour.bend)
 
 Four smelters: A (part 0) and D (3) put silicon on belts 6 and 9 from the side, C (7) and E (8) from behind. Coal comes up
 armored belt 1 into gate 4. Sand goes over the link 11 -> 2 and from end 2 into D or gate 5. Every waiting coal and every sand

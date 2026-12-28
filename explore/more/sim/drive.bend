@@ -1,6 +1,6 @@
 import Base
 import ../../../model/Blocks.bend as B
-import ../../../model/Quad.bend as Four
+import ../../../model/SixByFour.bend as Four
 import ../../../model/Machine.bend as M
 import ../../../model/Rate.bend as R
 import ../../../model/Table.bend as X
