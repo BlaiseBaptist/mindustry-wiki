@@ -15,6 +15,7 @@ import sys
 from fractions import Fraction
 
 import sim
+from sim import in_range
 from search import Print, make_tiles, tile_orders, grid_of, show, compositions
 import random
 
@@ -39,6 +40,68 @@ def feeders(p):
     return set(b for b in p.belts if p.chain[b][0][0] == 'smelter')
 
 
+def node_range(nx, ny, tx, ty):
+    """Laser range from a node to a 1x1 block (centre to edge < 6 tiles)."""
+    def reach(n, t):
+        return max(0, 2 * t - (2 * n + 1)) + max(0, (2 * n + 1) - (2 * t + 2))
+    return reach(nx, tx) ** 2 + reach(ny, ty) ** 2 < 144
+
+
+def power_plan(p):
+    """Can ONE grid connection power every smelter? Edges: touching (free;
+    node-node and node-smelter), laser node-node and node-smelter in range
+    (each uses a slot on every node it joins). 0-1 BFS from each node as the
+    grid node, touching first; returns the best plan's laser links per node
+    (with the grid's link), or None if some smelter can't be reached."""
+    import collections
+    S, N = p.smelters, p.nodes
+    def adj(a, b):
+        ka, xa, ya, _ = p.blocks[a]
+        kb, xb, yb, _ = p.blocks[b]
+        cells = lambda k, x, y: [(x + i, y + j) for i in range(2 if k == 'S' else 1) for j in range(2 if k == 'S' else 1)]
+        A, B = cells(ka, xa, ya), cells(kb, xb, yb)
+        return any(abs(c[0] - d[0]) + abs(c[1] - d[1]) == 1 for c in A for d in B)
+    edges = collections.defaultdict(list)
+    for n in N:
+        _, nx, ny, _ = p.blocks[n]
+        for m in N + S:
+            if m == n:
+                continue
+            if adj(n, m):
+                edges[n].append((m, 0)); edges[m].append((n, 0))
+            else:
+                _, mx, my, _ = p.blocks[m]
+                ok = node_range(nx, ny, mx, my) if m in N else in_range(nx, ny, mx, my)
+                if ok:
+                    edges[n].append((m, 1)); edges[m].append((n, 1))
+    best = None
+    for g in N:
+        dist = {g: 0}
+        parent = {}
+        dq = collections.deque([g])
+        while dq:
+            u = dq.popleft()
+            for v, c in edges[u]:
+                if v not in dist or dist[u] + c < dist[v]:
+                    dist[v] = dist[u] + c
+                    parent[v] = (u, c)
+                    (dq.appendleft if c == 0 else dq.append)(v)
+        if any(s not in dist for s in S):
+            continue
+        slots = collections.Counter({g: 1})
+        for v, (u, c) in parent.items():
+            if c:
+                for x in (u, v):
+                    if x in N:
+                        slots[x] += 1
+        worst = max(slots[n] for n in N)
+        if best is None or worst < best[0]:
+            best = (worst, g, dict(slots))
+    if best is None:
+        return None
+    return dict(max_slots=best[0], ok=best[0] <= 10, grid_node=p.blocks[best[1]][1:3])
+
+
 def check(p, wit, k, float_ticks):
     m, index = machine(p, wit, wit['order'])
     ok, why, info = m.run(k)
@@ -58,7 +121,7 @@ def check(p, wit, k, float_ticks):
     for o in orders:
         mm, _ = machine(p, wit, o)
         good += mm.run(k)[0]
-    res = dict(nominal=[ok, why, info], silicon_on_feeding_belt_ticks=dirty,
+    res = dict(power=power_plan(p), nominal=[ok, why, info], silicon_on_feeding_belt_ticks=dirty,
                orders_working='%d of %d' % (good, len(orders)))
     if float_ticks:
         mf, _ = machine(p, wit, wit['order'], timing='float')
@@ -92,8 +155,9 @@ def main():
     ap.add_argument('k', type=int)
     ap.add_argument('--float-ticks', type=int, default=36000)
     ap.add_argument('--limit', type=int, default=1000)
+    ap.add_argument('--tag', default='')
     a = ap.parse_args()
-    path = os.path.join(HERE, 'results', 'k%d.json' % a.k)
+    path = os.path.join(HERE, 'results', 'k%d%s.json' % (a.k, a.tag))
     d = json.load(open(path))
     out = []
     n = 0
@@ -120,7 +184,7 @@ def main():
             res['grid'] = pr['grid']
             out.append(res)
             print(' / '.join(pr['grid']), json.dumps({x: res[x] for x in res if x != 'grid'}), flush=True)
-    with open(os.path.join(HERE, 'results', 'replay_k%d.json' % a.k), 'w') as f:
+    with open(os.path.join(HERE, 'results', 'replay_k%d%s.json' % (a.k, a.tag)), 'w') as f:
         json.dump(out, f, indent=1)
 
 

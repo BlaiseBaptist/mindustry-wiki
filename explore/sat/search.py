@@ -238,8 +238,13 @@ def compositions(n, parts):
             yield (first,) + rest
 
 
-def balanced(n, parts):
-    """compositions, the most even first"""
+def balanced(n, parts, keep=2000):
+    """compositions, the most even first (only the `keep` most even when
+    there are more than 50000)"""
+    from math import comb
+    if comb(n - 1, parts - 1) > 50000:
+        import heapq
+        return heapq.nsmallest(keep, compositions(n, parts), key=lambda c: (max(c) - min(c), c))
     return sorted(compositions(n, parts), key=lambda c: (max(c) - min(c), c))
 
 
@@ -286,6 +291,9 @@ def simulate(p, k, budget):
         sides = list(product(*[p.feed_sides(b) for b in coal + sand]))
         crs = balanced(k, len(coal))
         srs = balanced(2 * k, len(sand))
+        ms = budget.get('max_splits')
+        if ms and (len(crs) > ms or len(srs) > ms):
+            crs, srs, complete = crs[:ms], srs[:ms], False
         for si, side in enumerate(sides):
             for ci, cr in enumerate(crs):
                 for ri, sr in enumerate(srs):
@@ -381,10 +389,11 @@ def main():
     ap.add_argument('--start-area', type=int, default=None)
     ap.add_argument('--safe', action='store_true', help='witness hunting only: see Enc')
     ap.add_argument('--tag', default='')
+    ap.add_argument('--max-splits', type=int, default=None, help='cap on rate splits per item')
     ap.add_argument('--max-assign', type=int, default=None, help='cap on inlet choices per print')
     a = ap.parse_args()
     k = a.k
-    budget = dict(max_assign=a.max_assign, max_tries=a.max_tries, random_orders=a.random_orders, speed_bits=a.speed_bits)
+    budget = dict(max_splits=a.max_splits, max_assign=a.max_assign, max_tries=a.max_tries, random_orders=a.random_orders, speed_bits=a.speed_bits)
     os.makedirs(a.out, exist_ok=True)
     log = []
     found_area = None

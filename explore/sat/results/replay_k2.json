@@ -1,5 +1,13 @@
 [
  {
+  "power": {
+   "max_slots": 1,
+   "ok": true,
+   "grid_node": [
+    1,
+    3
+   ]
+  },
   "nominal": [
    true,
    "cycle",
