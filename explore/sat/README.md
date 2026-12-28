@@ -164,7 +164,10 @@ plastanium, which an unloader beside it empties), so it could lose prints. Fixed
    them and 4 more tiles, no tiling lets all of them touch a mover (rows with k + 1 in floor-boxes.txt). NOT covered:
    a print with an extra smelter that never works and serves as a store for an unloader.
 5. Power is granted to every consumer, so no result rests on node placement.
-6. Only where the static list isn't empty: explore/sim2 decides (Float; supply as much as the inlet block may bring; warm-up up
+6. Rates. The static filter asks that each of the k smelters can get coal and sand and get rid of silicon, so it rules a box out for
+   every request above 1.5(k - 1)/s (`RATE=r` sets the inlet rules for r). The simulation asks for FULL SPEED of all k, which the law
+   does not: a box excluded that way may still serve a lower request. `MEASURE=1` measures the rate instead.
+7. Only where the static list isn't empty: explore/sim2 decides (Float; supply as much as the inlet block may bring; warm-up up
    to 40000 ticks). P12 asks for every neighbour order, so one failing order is enough. Placement orders are sampled.
    Unloader counters start at 0 in placement order; other start values are not tried, neither for failures nor for winners.
 

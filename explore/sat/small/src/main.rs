@@ -528,6 +528,18 @@ fn runs(s: &Site, k: usize, nb: Neighbors, warm: u64, len: u64) -> Result<(), &'
     Ok(())
 }
 
+/// Silicon a second in the long run; -1 if coal or sand gets out.
+fn rate(s: &Site) -> f64 {
+    let Ok(mut w) = World::new(s, &Options::default()) else { return -1.0 };
+    let mut from = 0;
+    for t in 0..60000 {
+        if t == 30000 { from = w.delivered(SILICON); }
+        w.tick();
+        if t % 100 == 99 && w.delivered(SAND) + w.delivered(COAL) > 0 { return -1.0; }
+    }
+    (w.delivered(SILICON) - from) as f64 / 500.0
+}
+
 fn text(t: &[T]) -> String { t.iter().map(|x| format!("{x:?}")).collect::<Vec<_>>().join(" ").replace(", ", ",") }
 
 /// check: reads prints in the text form of check.py and says whether the static filter keeps them.
@@ -567,6 +579,11 @@ fn main() {
     let (fixed, mono, quick) = (std::env::var("STATIC").is_ok(), std::env::var("MONO").is_ok(), std::env::var("QUICK").is_ok());
     // only the port choices that the search left out before: both inlets on one block, or fewer than three movers
     let shared = std::env::var("SHARED").is_ok();
+    // RATE=r: a request of r silicon/s instead of full speed. MEASURE=1: how much silicon each candidate makes
+    // with full inlets, the least of three placement orders; needs no full speed. Prints the best.
+    let ask: f64 = std::env::var("RATE").map_or(1.5 * k as f64, |x| x.parse().unwrap());
+    let measure = std::env::var("MEASURE").is_ok();
+    let best = Mutex::new((0.0f64, 0u64, 0u64, 0u64));
     let start = std::time::Instant::now();
     let gs = geos(w, h, k);
     // jobs: geometry x coal port x sand port
@@ -591,7 +608,7 @@ fn main() {
         let (gi, ports) = jobs[q];
         let g = &gs[gi];
         let nm = g.movers.len();
-        let big = [1.5 * k as f64, 3.0 * k as f64];
+        let big = [ask, 2.0 * ask];
         let ts: Vec<Vec<T>> = (0..nm).map(|j| types(g, j).into_iter().filter(|&t| (0..2).all(|i| ports[i].0 as usize != j || port_ok(t, ports[i].1, big[i]))).collect()).collect();
         let mut t: Vec<T> = ts.iter().map(|x| if x[..] == [Dist] { Dist } else { Wild }).collect();
         // Fail first: before each choice, drop the types that `feasible` refuses with all open
@@ -642,6 +659,17 @@ fn main() {
             let bits: Vec<u32> = (0..64).filter(|&b| exits >> b & 1 == 1).collect();
             for m in 1u32..1 << bits.len() {
                 let e: u64 = bits.iter().enumerate().filter(|(i, _)| m >> i & 1 == 1).map(|(_, &b)| 1u64 << b).sum();
+                if measure {
+                    let r = orders.iter().map(|o| rate(&site(&design(g, t, ports, e, o), [0.0, 0.0], true))).fold(f64::MAX, f64::min);
+                    let mut b = best.lock().unwrap();
+                    if r > 0.0 { b.1 += 1; } else if r == 0.0 { b.2 += 1; } else { b.3 += 1; }
+                    if r > b.0 + 0.001 {
+                        b.0 = r;
+                        println!("RATE {r:.4} ports {ports:?} smelters {:?} movers {:?} inert {:?}: {}", g.smelters, g.movers, g.inert, text(t));
+                        if let Some(dir) = &out { let mut p = design(g, t, ports, e, &orders[0]); p.want = ask; for i in &mut p.inlets { i.rate = if i.item == SAND { 2.0 * ask } else { ask }; } std::fs::write(format!("{dir}/rate-{r:.3}.json"), p.json()).unwrap(); }
+                    }
+                    continue;
+                }
                 let mut hit = None;
                 for o in &orders {
                     simmed.fetch_add(1, Ordering::Relaxed);
@@ -672,6 +700,7 @@ fn main() {
         let mut wm = why.lock().unwrap();
         for (a, b) in tally { *wm.entry(a).or_default() += b; }
     }); } });
+    if measure { let b = best.lock().unwrap(); println!("best rate {:.4} silicon/s; {} prints with their outlets make some, {} stall, {} leak", b.0, b.1, b.2, b.3); }
     println!("k={k} {w}x{h} area {} extra {}: {} geometries, {} of {} port choices, {} static solutions, {} runs, {} work ({} of them not with one node), {} in {:.0}s; fails {:?}", w * h, w * h - 4 * k as i32, gs.len(), n.load(Ordering::Relaxed).min(total), total,
         stat.load(Ordering::Relaxed), simmed.load(Ordering::Relaxed), good.load(Ordering::Relaxed), nopower.load(Ordering::Relaxed), if cut.load(Ordering::Relaxed) { "STOPPED EARLY" } else { "complete" }, start.elapsed().as_secs_f64(), why.lock().unwrap());
 }

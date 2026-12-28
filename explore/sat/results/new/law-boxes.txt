@@ -52,3 +52,55 @@ k=8 4x10 area 40 extra 8: 156 geometries, 1562 of 1562 port choices, 0 static so
 k=7 6x6 area 36 extra 8: 119 geometries, 1656 of 1656 port choices, 22280 static solutions, complete in 2s; fails {}
 k=6 2x16 area 32 extra 8: 307 geometries, 8490 of 8490 port choices, 0 static solutions, complete in 4s; fails {}
 k=4 2x11 area 22 extra 6: 66 geometries, 1130 of 1130 port choices, 172 static solutions, 16160 runs, 0 work (0 of them not with one node), complete in 23s; fails {"flood leak": 12480, "flood slow": 3680}
+
+RATE=r: the static filter for any request above r silicon/s (just above k - 1 smelters), with NOLEAK=1
+rate > 0.01: k=1 2x3 area 6 extra 2: 1 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 1.51: k=2 2x5 area 10 extra 2: 1 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 3.01: k=3 2x7 area 14 extra 2: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 3.01: k=3 2x8 area 16 extra 4: 7 geometries, 44 of 44 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 3.01: k=3 4x4 area 16 extra 4: 2 geometries, 12 of 12 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 4.51: k=4 2x9 area 18 extra 2: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 4.51: k=4 2x10 area 20 extra 4: 3 geometries, 6 of 6 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 4.51: k=4 4x5 area 20 extra 4: 7 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 6.01: k=5 2x11 area 22 extra 2: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 6.01: k=5 2x12 area 24 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 6.01: k=5 2x13 area 26 extra 6: 26 geometries, 404 of 404 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 6.01: k=5 4x6 area 24 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 7.51: k=6 2x13 area 26 extra 2: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 7.51: k=6 2x14 area 28 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 7.51: k=6 2x15 area 30 extra 6: 9 geometries, 94 of 94 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 7.51: k=6 2x16 area 32 extra 8: 307 geometries, 8490 of 8490 port choices, 0 static solutions, complete in 3s; fails {}
+rate > 7.51: k=6 4x7 area 28 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 7.51: k=6 5x6 area 30 extra 6: 29 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 9.01: k=7 2x15 area 30 extra 2: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 9.01: k=7 2x16 area 32 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 9.01: k=7 2x17 area 34 extra 6: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 9.01: k=7 2x18 area 36 extra 8: 104 geometries, 2686 of 2686 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 9.01: k=7 4x8 area 32 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 10.51: k=8 2x17 area 34 extra 2: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 10.51: k=8 2x18 area 36 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 10.51: k=8 2x19 area 38 extra 6: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 10.51: k=8 2x20 area 40 extra 8: 24 geometries, 476 of 476 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 10.51: k=8 4x9 area 36 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 10.51: k=8 4x10 area 40 extra 8: 156 geometries, 1562 of 1562 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 10.51: k=8 5x8 area 40 extra 8: 149 geometries, 80 of 80 port choices, 0 static solutions, complete in 0s; fails {}
+rate > 10.51: k=8 6x6 area 36 extra 4: 0 geometries, 0 of 0 port choices, 0 static solutions, complete in 0s; fails {}
+k=8 2x21 above 10.51: 0 static solutions, with and without the leak rule
+
+k=4 2x11, MEASURE=1 NOLEAK=1: silicon in ticks 30000 to 60000, full inlets, least of 3 placement orders
+RATE=4.51
+best rate 0.0000 silicon/s; 0 prints with their outlets make some, 1484 stall, 2980 leak
+k=4 2x11 area 22 extra 6: 66 geometries, 1130 of 1130 port choices, 1680 static solutions, complete in 10s; fails {}
+RATE=6
+best rate 0.0000 silicon/s; 0 prints with their outlets make some, 92 stall, 312 leak
+k=4 2x11 area 22 extra 6: 66 geometries, 1130 of 1130 port choices, 172 static solutions, complete in 1s; fails {}
+
+Simulated at FULL SPEED ONLY, under the law's ports
+k=7 6x6 area 36 extra 8: 119 geometries, 1656 of 1656 port choices, 9048 static solutions, 87368 runs, 0 work (0 of them not with one node), complete in 73s; fails {"flood leak": 12632, "flood starved": 74736}
+k=7 4x9 area 36 extra 8: 299 geometries, 2940 of 2940 port choices, 9390 static solutions, 104638 runs, 0 work (0 of them not with one node), complete in 86s; fails {"flood leak": 18466, "flood slow": 486, "flood starved": 85686}
+SHARED=1 (only both inlets on one block or fewer than three movers; the rest was run under the old port rule, floor-boxes.txt)
+k=6 4x8 area 32 extra 8: 680 geometries, 792 of 792 port choices, 244550 static solutions, 2618826 runs, 0 work (0 of them not with one node), complete in 1802s; fails {"flood leak": 415318, "flood slow": 61580, "flood starved": 2141928}
+k=7 2x19 area 38 extra 10: 3124 geometries, 4374 of 4374 port choices, 408 static solutions, 2272 runs, 0 work (0 of them not with one node), complete in 23s; fails {"flood leak": 484, "flood starved": 1788}
+
+k=8 6x7 old port rule, QUICK=1, full speed only
+k=8 6x7 area 42 extra 10: 5925 geometries, 50652 of 50652 port choices, 11262900 static solutions, 45859196 runs, 0 work (0 of them not with one node), complete in 2725s; fails {"flood leak": 10705259, "flood slow": 775913, "flood starved": 34378024}
