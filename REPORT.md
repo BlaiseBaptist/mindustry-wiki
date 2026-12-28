@@ -39,7 +39,7 @@ backlog (at most 5) isn't full; r is the use. Method, its reasons and its tests:
 
 **Unfinished, and where to pick it up**
 - k3-9x2 exact: the check is written (an unloader moves coal and sand between two smelters) and its steps are tested against real runs. The
-  coal part didn't end in 25 minutes on 4 cores. Pick up: `sh explore/sim2/irregular/run.sh exact tests/fixtures/banks/tricks/k3-9x2.json`.
+  coal part didn't end in 70 processor minutes, when I stopped it; sand hasn't been started. Pick up: `sh explore/sim2/irregular/run.sh exact tests/fixtures/banks/tricks/k3-9x2.json`.
 - k=4 and 5 exact: `World::apart` refuses their phase conveyors, and the counts of 4 smelters (11^4) times a line's states are too many for
   the bit sets of `src/split.rs`. Missing: a bridge as part of a supply line, and a way to leave a smelter out. A counting law as in
   `model/Behind.bend` (branch claude/bend-three) for this supply would do without.
