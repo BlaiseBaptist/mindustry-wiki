@@ -1,0 +1,11 @@
+# k | L(k) | where it comes from. All computed or counted by others, none proved for every print in Bend
+# except k = 1, 2 (law floor_ports of claude/bend-fable-floor, whose facts about flow are arguments).
+# Used only where it is above the formulas of src/limit.rs.
+1 | 8 | counted
+2 | 12 | counted
+3 | 18 | search (bend-sat2, bend-fable-floor)
+4 | 24 | search (bend-sat2), 22 by every order of 136 candidates (bend-blocks)
+5 | 28 | search (bend-sat2, bend-fable-floor)
+6 | 32 | search (bend-sat2)
+7 | 40 | search (bend-sat2), 36 and 38 by filter and simulation
+8 | 42 | search (bend-sat2)

@@ -1,0 +1,19 @@
+# git blob (first 12 digits) | accepted, sampled or rejected | why
+# accepted: sim2 drift, 10^10 ticks, every neighbour order and counter start, five supplies, direct and by belt.
+# sampled: full speed in the real game or in random orders only. A file that isn't listed is not used.
+e9508518d8e2 | accepted | k=1, drift run here
+c5cba1c758ca | accepted | k=2, drift run here and on bend-blocks
+9559a21fa7a9 | accepted | k=2, drift on bend-blocks
+d04201ad6dd7 | accepted | k=3, drift run here
+c85905cece8e | accepted | k=3, drift on bend-blocks
+425110d69088 | accepted | k=3, drift on bend-blocks
+add47f9c6fa7 | accepted | k=4, drift on bend-blocks
+42a57dfef165 | accepted | k=5, drift on bend-blocks
+f1e78ce42997 | accepted | k=5, drift on bend-sat2, not in the game
+8476d4a3c7e3 | accepted | k=6, drift, by the note in the file
+d6da6624a3c7 | accepted | k=7, drift on bend-blocks
+61ad7aeed8f8 | sampled | k=8, game, 4000 random orders a supply
+4eaf9a302a5f | sampled | k=9, game, random orders
+8deffa167b73 | sampled | k=9, game, 1000 random orders a supply
+6da1e7c8f7f0 | sampled | k=9, game, 4000 random orders a supply, every order at exact supply
+d94f0bb27e33 | sampled | k=10, game

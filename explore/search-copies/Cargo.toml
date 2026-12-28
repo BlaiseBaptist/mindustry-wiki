@@ -1,0 +1,19 @@
+[package]
+name = "search-copies"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Copies against size: which number of equal prints wins, in exact arithmetic"
+
+[lib]
+name = "copies"
+path = "src/lib.rs"
+
+[[bin]]
+name = "copies"
+path = "src/main.rs"
+
+[dependencies]
+sim2 = { path = "../sim2" }
+
+[workspace]
