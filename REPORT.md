@@ -3,8 +3,7 @@ Model: line omitted on purpose (this session may not put model identifiers in pu
 
 # Floors on area for a print with k running smelters (paper proof: explore/fable-floor/FLOOR.md)
 
-1. OLD BLOCK LIST ONLY (P1-P8), law `floor`: area >= 4k + 2k + ceil(k/2) + ceil((k+1)/14).
-2. New block list, first port rule, law `floor_shared`: area >= 4k + ceil(h/4) + ceil((k+1)/14).
+1. OLD BLOCK LIST ONLY (P1-P8): `floor`. 2. First port rule: `floor_shared`. Both as reported before.
 3. NEW BLOCK LIST, PORTS INSIDE THE PRINT (corrected P9, P10-P12). USE THIS ONE. Law `floor_ports`:
    area >= 4k + p + ceil((k+1)/14), p = port tiles = ceil(k/20) + ceil(k/10) + 1
    k = 1..6: 8, 12, 16, 20, 24, 28.   `floor_ported`: p replaced by max(p, ceil(k/3), rate term).
@@ -20,14 +19,10 @@ Model: line omitted on purpose (this session may not put model identifiers in pu
 | 6 | 28             | 29 (four helpers needed)        | 7x5 = 35       | 29 to 35   |
 
 ## Public signatures
-model/Floor.bend (unchanged since the last report; `floor`, `floor_tap`, `floor_shared` as before):
-    def floor_ports(+ps: +List<Game.Tile>, +runs: +List<Game.Tile>, +ports: +List<Game.Tile>,
-        +apart: Yes(P.separate(ps)), +distinct: Yes(P.separate(runs)),
-        +apart_ports: Yes(P.separate(ports)), +placed: Yes(enough(runs, Here{}, ps, 1n, ps)),
-        +ported: Yes(enough(ports, Port{}, ps, 1n, ps)), +lit: Yes(enough(runs, Power{}, ps, 1n, ps)),
-        +limited: Yes(capped(ps)), +grid: Yes(Nat.is_le(1n, sum(ps, Spare{}, ps)))) ->
-        Yes(Nat.is_le(ports_with(number(runs), number(ports)), area(ps)))
-    floor_ported (adds +load, +d, +served, +rated), two_need_twelve, three_need_sixteen, four_need_twenty
+model/Floor.bend (unchanged, full signatures in the last report and in the file): floor, floor_tap,
+    floor_shared, floor_ports, floor_ported, two_need_twelve, three_need_sixteen, four_need_twenty.
+    floor_ports(+ps, +runs, +ports, +apart, +distinct, +apart_ports, +placed, +ported, +lit, +limited,
+        +grid) -> Yes(Nat.is_le(ports_with(number(runs), number(ports)), area(ps)))
 model/FloorSmall.bend:
     def three_need_eighteen(+ps: +List<Game.Tile>, +a, +b, +d, +c, +s, +o: Game.Tile,
         +rs: +List<+List<At>>, the eight arguments of F.three_need_sixteen (apart ... grid),
@@ -42,12 +37,11 @@ reaches each running smelter from c, sand from s, and its silicon reaches o, eac
 tile to touching tile (`path`: every tile on the way is a tile of ps that moves items and touches
 the one before; the last one touches the smelter). `belts` and `clear` are geometry: the ports are
 1x1 and the six listed tiles do not overlap.
-How it is proved: an area of 16 or less leaves three tiles that move items (counting, as in
-floor_ports), so every tile of a route stands on a port (else it would be a fourth port). Then the
-kernel runs loops over every box of 16 tiles and every placement of three smelters and three
-ports in it, and finds none where each smelter touches a port joined to each port; and none of
-three smelters in a box of 17. Lemmas `*_use_*` read one placement out of the loops, `*_peel_*`
-move the box to the origin. explore/fable-floor/small/ holds the scripts that write these lemmas.
+Proof: an area of 16 or less leaves three tiles that move items (counting), so every tile of a
+route stands on a port (else it would be a fourth port for floor_ports). Then the kernel runs loops
+over every placement of three smelters and three ports in every box of 16 tiles and finds none
+where each smelter touches a port joined to each port; and none of three smelters in a box of 17.
+explore/fable-floor/small/ holds the scripts that write the loop lemmas.
 
 ## Verdicts seen (bend 2.0.41, lean 4.34.0, both sha256 as given). No @unsafe, holes or assumed lemmas.
     $BEND model/Floor.bend --verdict                 -> ALL PROOFS CHECK
@@ -64,6 +58,5 @@ tiles that move items, so `routed` asks nothing) and checks `served` and `path` 
   port; an unloader or an unlinked bridge end takes nothing from a belt outside, so it could only
   be the outlet, and coal or sand in it would leave the print. So no link and no unloader carries
   an ingredient, and items pass only between tiles that touch.
-- The kernel stops a single evaluation after a while ("out of fuel"): the loops for k = 4 need to
-  be cut into pieces that are checked one by one. That is what I am doing now.
+- The kernel stops one evaluation after a while ("out of fuel"); for k = 4 I am cutting the loops up.
 - Port tiles are taken to be different tiles. The rate term of floor_ported has no honest value.
