@@ -1,0 +1,425 @@
+//! Designs in the format of tests/fixtures/banks, and the blocks a test puts around them.
+use crate::json::Json;
+use crate::*;
+
+#[derive(Clone, Debug)]
+pub struct Inlet {
+    pub item: u8,
+    pub x: i32,
+    pub y: i32,
+    /// The side the supply stands on.
+    pub from: usize,
+    pub rate: f64,
+}
+#[derive(Clone, Debug)]
+pub struct Outlet {
+    pub x: i32,
+    pub y: i32,
+    pub side: usize,
+}
+#[derive(Clone, Debug, Default)]
+pub struct Print {
+    pub name: String,
+    pub tiles: Vec<Place>,
+    /// Tiles with "outside": true, such as supply belts. They don't count for size and cost, and are
+    /// placed after the print's own.
+    pub outside: Vec<Place>,
+    pub inlets: Vec<Inlet>,
+    pub outlets: Vec<Outlet>,
+    /// The grid connects to the first.
+    pub nodes: Vec<(i32, i32)>,
+    pub want: f64,
+    /// Width and height of the box if the tiles don't fill it yet; it starts at 0, 0.
+    pub frame: Option<(i32, i32)>,
+}
+
+const SIDES: [&str; 4] = ["east", "north", "west", "south"];
+
+pub fn item_id(name: &str) -> u8 {
+    match name {
+        "sand" => SAND,
+        "coal" => COAL,
+        "silicon" => SILICON,
+        _ => OTHER,
+    }
+}
+pub fn item_name(item: u8) -> &'static str {
+    ["sand", "coal", "silicon", "copper"][item as usize]
+}
+
+impl Print {
+    pub fn parse(text: &str) -> Result<Print, String> {
+        let json = Json::parse(text)?;
+        let list = |key: &str| json.get(key).and_then(Json::arr).unwrap_or(&[]);
+        let int = |j: &Json, k: &str| j.get(k).and_then(Json::num).map(|n| n as i32).ok_or(format!("{k} is missing in {j:?}"));
+        let side = |j: &Json, k: &str| {
+            let name = j.get(k).and_then(Json::str).ok_or(format!("{k} is missing in {j:?}"))?;
+            SIDES.iter().position(|s| *s == name).ok_or(format!("unknown side {name}"))
+        };
+        let mut p = Print { name: json.get("name").and_then(Json::str).unwrap_or("").into(), ..Print::default() };
+        for t in list("tiles") {
+            let name = t.get("block").and_then(Json::str).ok_or("a tile without a block")?;
+            let block = Block::parse(name).filter(|b| *b != Block::Void).ok_or(format!("unsupported block {name}"))?;
+            let points = |k: &str| t.get(k).and_then(Json::arr).map(|a| a.iter().filter_map(Json::point).collect());
+            let outside = matches!(t.get("outside"), Some(Json::Bool(true)));
+            (if outside { &mut p.outside } else { &mut p.tiles }).push(Place {
+                block,
+                x: int(t, "x")?,
+                y: int(t, "y")?,
+                rot: int(t, "rot").unwrap_or(0).rem_euclid(4) as usize,
+                item: t.get("item").and_then(Json::str).map(item_id),
+                to: t.get("to").and_then(Json::point),
+                links: points("links"),
+                unknown: false,
+                refuses: 0,
+            });
+        }
+        for i in list("inlets") {
+            let item = item_id(i.get("item").and_then(Json::str).ok_or("an inlet without an item")?);
+            let rate = i.get("rate").and_then(Json::num).ok_or("an inlet without a rate")?;
+            if item > COAL {
+                return Err("an inlet must bring coal or sand".into());
+            }
+            p.inlets.push(Inlet { item, x: int(i, "x")?, y: int(i, "y")?, from: side(i, "from")?, rate });
+        }
+        for o in list("outlets") {
+            p.outlets.push(Outlet { x: int(o, "x")?, y: int(o, "y")?, side: side(o, "side")? });
+        }
+        p.nodes = list("nodes").iter().filter_map(Json::point).collect();
+        p.want = json.get("want").and_then(Json::num).unwrap_or(1.5 * p.smelters() as f64);
+        Ok(p)
+    }
+
+    pub fn json(&self) -> String {
+        let tiles: Vec<String> = self.all().enumerate().map(|(i, t)| {
+            let mut s = format!("{{\"block\":\"{}\",\"x\":{},\"y\":{},\"rot\":{}", t.block.name(), t.x, t.y, t.rot);
+            if let Some(i) = t.item { s += &format!(",\"item\":\"{}\"", item_name(i)); }
+            if let Some((x, y)) = t.to { s += &format!(",\"to\":[{x},{y}]"); }
+            if let Some(l) = &t.links {
+                s += &format!(",\"links\":[{}]", l.iter().map(|(x, y)| format!("[{x},{y}]")).collect::<Vec<_>>().join(","));
+            }
+            s + if i < self.tiles.len() { "}" } else { ",\"outside\":true}" }
+        }).collect();
+        let inlets: Vec<String> = self.inlets.iter().map(|i| format!(
+            "{{\"item\":\"{}\",\"x\":{},\"y\":{},\"from\":\"{}\",\"rate\":{}}}", item_name(i.item), i.x, i.y, SIDES[i.from], i.rate)).collect();
+        let outlets: Vec<String> = self.outlets.iter().map(|o| format!("{{\"x\":{},\"y\":{},\"side\":\"{}\"}}", o.x, o.y, SIDES[o.side])).collect();
+        let nodes: Vec<String> = self.nodes.iter().map(|(x, y)| format!("[{x},{y}]")).collect();
+        format!("{{\n  \"name\": \"{}\",\n  \"tiles\": [\n    {}\n  ],\n  \"inlets\": [{}],\n  \"outlets\": [{}],\n  \"nodes\": [{}],\n  \"want\": {}\n}}\n",
+            self.name, tiles.join(",\n    "), inlets.join(", "), outlets.join(", "), nodes.join(", "), self.want)
+    }
+
+    pub fn smelters(&self) -> usize {
+        self.tiles.iter().filter(|t| t.block == Block::Smelter).count()
+    }
+    /// Width and height of the tight box.
+    pub fn size(&self) -> (i32, i32) {
+        let t = &self.tiles;
+        let w = t.iter().map(|t| t.x + t.block.size()).max().unwrap_or(0) - t.iter().map(|t| t.x).min().unwrap_or(0);
+        let h = t.iter().map(|t| t.y + t.block.size()).max().unwrap_or(0) - t.iter().map(|t| t.y).min().unwrap_or(0);
+        (w, h)
+    }
+    pub fn cost(&self) -> u32 {
+        self.tiles.iter().map(|t| t.block.cost()).sum()
+    }
+    /// The print's tiles, then those outside.
+    fn all(&self) -> impl Iterator<Item = &Place> {
+        self.tiles.iter().chain(&self.outside)
+    }
+    fn at(&self, x: i32, y: i32) -> Option<usize> {
+        self.all().position(|t| {
+            let s = t.block.size();
+            (t.x..t.x + s).contains(&x) && (t.y..t.y + s).contains(&y)
+        })
+    }
+
+    /// A port is a distribution block of the print, and what it trades with stands outside the box.
+    fn port(&self, what: &str, x: i32, y: i32, side: usize) -> Result<usize, String> {
+        let t = self.at(x, y).ok_or(format!("no block at {what} {x},{y}"))?;
+        if t >= self.tiles.len() {
+            return Ok(t);
+        }
+        if matches!(self.tiles[t].block, Block::Smelter | Block::Node) {
+            return Err(format!("{what} {x},{y} is a {}, not a distribution block", self.tiles[t].block.name()));
+        }
+        let (left, low) = (self.tiles.iter().map(|t| t.x).min().unwrap(), self.tiles.iter().map(|t| t.y).min().unwrap());
+        let (w, h) = self.frame.unwrap_or(self.size());
+        let (left, low) = if self.frame.is_some() { (0, 0) } else { (left, low) };
+        let (u, v) = (x + D4[side].0, y + D4[side].1);
+        if (left..left + w).contains(&u) && (low..low + h).contains(&v) {
+            return Err(format!("{what} {x},{y} does not face out of the print to the {}", SIDES[side]));
+        }
+        Ok(t)
+    }
+
+    /// The design with its supply and sinks, in the order tests/model-banks.mjs and Sim.java place
+    /// them, and what could spoil the counts.
+    pub fn site(&self, options: &Options) -> Result<(Site, Vec<String>), String> {
+        let mut site = Site { places: self.all().cloned().collect(), ..Site::default() };
+        let (left, low) = (self.tiles.iter().map(|t| t.x).min().unwrap_or(0), self.tiles.iter().map(|t| t.y).min().unwrap_or(0));
+        let (w, h) = self.frame.unwrap_or(self.size());
+        let (left, low) = if self.frame.is_some() { (0, 0) } else { (left, low) };
+        for t in &self.outside {
+            let s = t.block.size();
+            if t.x < left + w && left < t.x + s && t.y < low + h && low < t.y + s {
+                return Err(format!("the {} at {},{} is marked outside but stands in the print", t.block.name(), t.x, t.y));
+            }
+        }
+        let mut notes = vec![];
+        let step = |(x, y): (i32, i32), d: usize, n: i32| (x + D4[d].0 * n, y + D4[d].1 * n);
+        // The feeds come after all other blocks, grouped by item.
+        let mut feeds: Vec<(u8, usize, (i32, i32), usize, f64)> = vec![];
+        for i in &self.inlets {
+            let t = self.port("inlet", i.x, i.y, i.from)?;
+            let (tile, back) = (&site.places[t].clone(), (i.from + 2) % 4);
+            let belt = tile.block.is_belt();
+            if belt && tile.rot == i.from {
+                return Err(format!("inlet {},{} is fed head-on", i.x, i.y));
+            }
+            let mut end = (i.x, i.y);
+            let mut entry = t;
+            let push = |site: &mut Site, p: Place| {
+                site.places.push(p);
+                site.places.len() - 1
+            };
+            if tile.block == Block::Phase && (options.via == Via::Belt || options.rate(i.item, i.rate) > 11.0) {
+                // An outside phase conveyor two tiles away, with power of its own.
+                end = step(end, i.from, 2);
+                let mut p = Place::new(Block::Phase, end.0, end.1, back);
+                p.to = Some((i.x, i.y));
+                entry = push(&mut site, p);
+                site.grid.push(entry);
+            } else {
+                if !belt || tile.rot != back {
+                    end = step(end, i.from, 1);
+                    let block = if belt && options.via == Via::Direct { tile.block } else { Block::Titanium };
+                    entry = push(&mut site, Place::new(block, end.0, end.1, back));
+                }
+                if options.via == Via::Belt {
+                    // Two more, as far as there is room for them and the feed behind.
+                    let free = |site: &Site, (x, y): (i32, i32)| !site.places.iter().any(|q| {
+                        let s = q.block.size();
+                        (q.x..q.x + s).contains(&x) && (q.y..q.y + s).contains(&y)
+                    });
+                    for _ in 0..2 {
+                        if !free(&site, step(end, i.from, 1)) || !free(&site, step(end, i.from, 2)) {
+                            break;
+                        }
+                        end = step(end, i.from, 1);
+                        entry = push(&mut site, Place::new(Block::Titanium, end.0, end.1, back));
+                    }
+                }
+            }
+            feeds.push((i.item, entry, step(end, i.from, 1), back, i.rate));
+        }
+        let mut voids = vec![];
+        for o in &self.outlets {
+            let t = self.port("outlet", o.x, o.y, o.side)?;
+            let (mut from, mut p) = (t, step((o.x, o.y), o.side, 1));
+            let block = site.places[t].block;
+            if !(block.is_belt() && site.places[t].rot == o.side) {
+                if block.is_belt() {
+                    return Err(format!("outlet {},{} does not face {}", o.x, o.y, SIDES[o.side]));
+                }
+                site.places.push(Place::new(Block::Conveyor, p.0, p.1, o.side));
+                from = site.places.len() - 1;
+                p = step(p, o.side, 1);
+            }
+            voids.push((from, p, o.side));
+        }
+        let mut items: Vec<u8> = vec![];
+        for f in &feeds {
+            if !items.contains(&f.0) {
+                items.push(f.0);
+            }
+        }
+        for &item in &items {
+            for &(_, entry, (x, y), rot, rate) in feeds.iter().filter(|f| f.0 == item) {
+                site.places.push(Place::new(Block::Conveyor, x, y, rot));
+                site.feeds.push(Feed { entry, back: site.places.len() - 1, item, rate });
+            }
+        }
+        for &(from, (x, y), rot) in &voids {
+            for (i, q) in site.places.iter().enumerate() {
+                let near = (0..4).any(|d| {
+                    let (u, v) = step((x, y), d, 1);
+                    let s = q.block.size();
+                    (q.x..q.x + s).contains(&u) && (q.y..q.y + s).contains(&v)
+                });
+                let faces = step((q.x, q.y), q.rot, 1) == (x, y);
+                if near && i != from && q.block != Block::Node && q.block != Block::Void && (faces || !q.block.is_belt()) {
+                    notes.push(format!("{} at {},{} also delivers into the outlet sink at {x},{y}", q.block.name(), q.x, q.y));
+                }
+            }
+            site.places.push(Place::new(Block::Void, x, y, rot));
+        }
+        if self.frame.is_some() {
+            return Ok((site, notes));
+        }
+        let node = match self.nodes.first() {
+            Some(&(x, y)) => self.at(x, y).filter(|&t| site.places[t].block == Block::Node),
+            None => self.tiles.iter().position(|t| t.block == Block::Node),
+        };
+        site.grid.insert(0, node.ok_or("no power node for the grid")?);
+        Ok((site, notes))
+    }
+
+    pub fn world(&self, options: &Options) -> Result<World, String> {
+        World::new(&self.site(options)?.0, options)
+    }
+}
+
+/// What tests/model-banks.mjs reports, plus the crafts of each smelter.
+#[derive(Clone, Debug)]
+pub struct Report {
+    /// ok, short, jammed, unpowered, leak or wrong item
+    pub status: &'static str,
+    /// Silicon a second in the second half.
+    pub rate: f64,
+    pub outlets: Vec<f64>,
+    /// Per inlet in the feeds' order (grouped by item): item, asked, taken a second.
+    pub inlets: Vec<(u8, f64, f64)>,
+    /// Crafts a second of each smelter, in tile order, in the second half.
+    pub smelters: Vec<f64>,
+    /// Ticks each smelter stood still in the second half. All 0 is full speed.
+    pub idle: Vec<u64>,
+    /// The first 20 pauses after tick 6000: the tick and which smelter stood still. The status
+    /// overlooks a few, but a print that runs at full speed for ever has none.
+    pub pauses: Vec<(i64, usize)>,
+    pub problems: Vec<String>,
+}
+
+impl Print {
+    /// Runs `seconds`, measures the second half.
+    pub fn measure(&self, options: &Options, seconds: u64) -> Result<Report, String> {
+        let (site, notes) = self.site(options)?;
+        let w = World::new(&site, options)?;
+        Ok(self.measure_world(&site, &notes, w, options, seconds))
+    }
+
+    /// `measure` with a world made from `site`, such as one of `Orders`.
+    pub fn measure_world(&self, site: &Site, notes: &[String], mut w: World, options: &Options, seconds: u64) -> Report {
+        let (ticks, half) = (seconds * 60, seconds * 60 / 2);
+        let window = (ticks - half) as f64 / 60.0;
+        let mut problems = notes.to_vec();
+        let (mut at, mut wrong) = (None, false);
+        for t in 0..ticks {
+            if t == half {
+                at = Some((w.voids().to_vec(), w.fed(), w.crafts(), w.idle()));
+            }
+            w.tick();
+            if !wrong {
+                for (f, feed) in site.feeds.iter().enumerate() {
+                    let held = w.holds(feed.entry);
+                    if (0..4).any(|i| i != feed.item as usize && held[i] > 0) {
+                        problems.push(format!("another item on the belt of feed {f} at tick {}", w.now));
+                        wrong = true;
+                    }
+                }
+                if w.delivered(SAND) + w.delivered(COAL) > 0 {
+                    problems.push(format!("an outlet carried coal or sand at tick {}", w.now));
+                    wrong = true;
+                }
+            }
+        }
+        let (voids, fed, crafts, idle) = at.unwrap();
+        let idle = w.idle().iter().zip(&idle).map(|(a, b)| a - b).collect();
+        let outlets: Vec<f64> = w.voids().iter().zip(&voids).map(|(a, b)| (a[2] - b[2]) as f64 / window).collect();
+        let rate: f64 = outlets.iter().sum();
+        let inlets: Vec<_> = (0..fed.len())
+            .map(|i| (site.feeds[i].item, options.rate(site.feeds[i].item, site.feeds[i].rate), (w.fed()[i] - fed[i]) as f64 / window))
+            .collect();
+        let smelters = w.crafts().iter().zip(&crafts).map(|(a, b)| (a - b) as f64 / window).collect();
+        for (i, on) in w.powered().iter().enumerate() {
+            if !on {
+                problems.push(format!("smelter {i} has no power"));
+            }
+        }
+        let jam = outlets.iter().any(|&o| o == 0.0) || inlets.iter().any(|i| i.2 == 0.0);
+        let status = if wrong {
+            "wrong item"
+        } else if !notes.is_empty() {
+            "leak"
+        } else if !w.powered().iter().all(|&x| x) {
+            "unpowered"
+        } else if jam {
+            "jammed"
+        } else if rate < self.want * (1.0 - 4e-7) - 2.0 / window {
+            // Even a smelter that never stops loses a tick in some 2.8 million to rounding.
+            "short"
+        } else {
+            "ok"
+        };
+        Report { status, rate, outlets, inlets, smelters, idle, pauses: w.pauses, problems }
+    }
+
+    /// Runs with Nominal timing and exact feeds until a state repeats.
+    pub fn forever(&self, options: &Options, limit: u64) -> Result<Forever, String> {
+        let options = Options { timing: Timing::Nominal, feed: FeedCount::Exact, ..options.clone() };
+        cycle(self.world(&options)?, limit)
+    }
+
+    /// Titanium conveyors for the plain ones outside.
+    pub fn fast_outlets(&mut self) {
+        self.outside.iter_mut().filter(|t| t.block == Block::Conveyor).for_each(|t| t.block = Block::Titanium);
+    }
+
+    /// The same print placed in another order, which changes the update order.
+    pub fn reordered(&self, order: Neighbors) -> Print {
+        let mut p = self.clone();
+        // Without a named node the grid would join another one.
+        if p.nodes.is_empty() {
+            p.nodes = self.tiles.iter().filter(|t| t.block == Block::Node).map(|t| (t.x, t.y)).take(1).collect();
+        }
+        shuffle(&mut p.tiles, order, &mut Rng(match order {
+            Neighbors::Shuffled(seed) => seed,
+            _ => 0,
+        }));
+        p
+    }
+}
+
+/// Runs a world with `Nominal` timing and exact feeds until a state repeats.
+pub fn cycle(mut w: World, limit: u64) -> Result<Forever, String> {
+    // Brent: compare with a saved state, which moves on at powers of two.
+    let (mut saved, mut key, mut next) = (vec![], vec![], 1u64);
+    let mut totals = (0, w.crafts(), w.fed(), 0);
+    for t in 0..limit {
+        w.tick();
+        w.key(&mut key);
+        if key == saved {
+            let ticks = t + 1 - totals.0;
+            return Ok(Forever {
+                start: totals.0,
+                ticks,
+                crafts: w.crafts().iter().zip(&totals.1).map(|(a, b)| a - b).collect(),
+                fed: w.fed().iter().zip(&totals.2).map(|(a, b)| a - b).collect(),
+                silicon: w.delivered(SILICON) - totals.3,
+                foreign: w.delivered(SAND) + w.delivered(COAL) > 0,
+            });
+        }
+        if t + 1 == next {
+            std::mem::swap(&mut saved, &mut key);
+            totals = (t + 1, w.crafts(), w.fed(), w.delivered(SILICON));
+            next *= 2;
+        }
+    }
+    Err(format!("no state repeats within {limit} ticks"))
+}
+
+/// A cycle: from tick `start` on, every `ticks` ticks repeat with these totals.
+#[derive(Clone, Debug)]
+pub struct Forever {
+    pub start: u64,
+    pub ticks: u64,
+    pub crafts: Vec<u64>,
+    pub fed: Vec<u64>,
+    pub silicon: u64,
+    /// Coal or sand reached a sink at some time.
+    pub foreign: bool,
+}
+impl Forever {
+    /// Every smelter crafts without a pause for ever, all its silicon leaves, and nothing else does.
+    pub fn full(&self) -> bool {
+        !self.foreign && self.crafts.iter().all(|c| c * 40 == self.ticks) && self.silicon == self.crafts.iter().sum::<u64>()
+    }
+}
