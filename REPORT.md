@@ -5,37 +5,44 @@ rules forbid writing a model identifier into any pushed file; ask in the session
 
 # Compose: independent parts of a print don't affect each other
 
-Task: model/Compose.bend and tests/model/compose.bend.
+Task: model/Compose.bend and tests/model/compose.bend. Base merged: t3/bend-laws-snapshot 8e0130c
+(for model/Ports.bend). The join and the proofs are stated on Ports' Plant/Feed and Machine's loop.
 
-## Status
+## Verdicts seen
 
-- Toolchain: bend 2.0.41 and lean 4.34.0, both checksums matched.
-- Baseline: `$BEND model/Runs.bend --verdict` printed `ALL PROOFS CHECK`.
-- model/Compose.bend so far holds definitions only: a tick with any number of
-  ports (`Plant`, `Stock`, `tick`) on top of Machine.run, and `join` of two
-  plants. No theorem is checked yet.
+- `$BEND model/Runs.bend --verdict` -> `ALL PROOFS CHECK` (baseline).
+- `$BEND model/Compose.bend --verdict` -> `ALL PROOFS CHECK` (this commit).
 
-## Finding so far (only computed by running the model, not yet kernel-checked)
+## Proved so far (kernel-checked, no @unsafe, no holes)
 
-The claim as stated is FALSE because of the shared update order.
+`join(a, b)`: b's parts and feeds after a's, b's indices moved by a's number of parts.
 
-- When a belt falls asleep, Machine.requeue puts the LAST entry of the rest of
-  the update order in its place. That entry can belong to another group, so
-  one group's sleeping belt reorders another group's updates.
-- Counterexample: two copies of the repo's 4x2 print (Nominal, 1.5/1.5/3 each),
-  cells and order placed one after the other. Alone, a copy delivers its first
-  silicon on tick 136. Together they deliver 1 on tick 135 and 1 on tick 136,
-  and stay one tick apart for ever (seen for 2000 ticks). At tick 60 the first
-  copy's output belt sleeps and pulls the second copy's entries forward, so
-  the second copy's smelter then updates before its inlet belts.
-- The long-run rate was not affected in that run. Only the per-tick sum fails.
+    def sim(fuel: Nat, y: Yard, +fa: Nat, +fb: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool,
+      +n: Nat, +nb: Nat, +len: {List.length(&2, M.Part, pa) == n : Nat}, +ca: Closed(n, pa), +cb: Closed(nb, pb),
+      hw: M.Held(Nat.add(n, nb), 0n, fuel, whole(y)), ha: M.Held(n, 0n, fa, low(n, y)),
+      hb: M.Held(nb, 0n, fb, high(n, y)), calm: Calm(fuel, n, join_parts(pa, pb), fire, whole(y))) ->
+        Split(n, M.run(fuel, join_parts(pa, pb), fire, whole(y)), M.run(fa, pa, fire, low(n, y)),
+          M.run(fb, pb, fire, high(n, y)))
 
-## Plan
+In words: one run of Machine's update loop on the joined parts ends in the two groups' own
+loops side by side (cells appended, each group's update order the whole's order restricted
+to it, silicon counts added, wrong-item flags or-ed), provided
+- `Closed`: no belt or smelter exit of a group points outside it,
+- `Held`: the three works are within Machine's bounds (as Ports' `Steady` gives), and
+- `Calm`: the exact condition on the shared order. Whenever a belt falls asleep in the
+  whole loop, the swap Machine.requeue does (last queued entry to the front) must be the
+  swap the sleeper's group does alone and must not reorder the other group's entries (`Home`).
 
-Prove the strongest true version: the whole machine is the two groups run
-alone at every tick exactly when every such swap stays inside its own group
-(in particular when no belt falls asleep), and kernel-check the counterexample.
+## Finding (computed by running the model; kernel-checked version is still to come)
 
-## Gaps
+The claim as stated is FALSE because of the shared update order. Two copies of the repo's
+4x2 print joined one after the other: alone a copy delivers its first silicon on tick 136,
+together they deliver on ticks 135 and 136 and stay one tick apart (seen for 2000 ticks).
+At tick 60 the first copy's sleeping output belt pulls the second copy's entries forward.
+The long-run rate was the same in that run.
 
-Everything above the definitions: no theorem is stated or checked yet.
+## Still missing
+
+- The tick-level theorem for Ports.tick (feeds, faults, reports add) and many ticks.
+- The simple sufficient condition (no belt of either group falls asleep in the tick).
+- The kernel-checked counterexample and tests/model/compose.bend.

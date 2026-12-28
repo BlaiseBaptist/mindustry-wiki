@@ -1445,3 +1445,348 @@ def b_step(+pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +j: Nat
         HomeCell(Some{j}, n, M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)), _, fire,
           whole(Yard{a, b, done, rest, sa, sb, xa, xb}));
       home))
+
+# ---- The whole loop ----
+
+def spend_a(o: Maybe<&2, Nat>, fa: Nat) -> Nat:
+  match o:
+    case None{}:
+      A.pred(fa)
+    case Some{j}:
+      fa
+
+def spend_b(o: Maybe<&2, Nat>, fb: Nat) -> Nat:
+  match o:
+    case None{}:
+      fb
+    case Some{j}:
+      A.pred(fb)
+
+# One update of the whole (entry i, with o = past(n, i)) is one update of the
+# group that owns the entry and none of the other, with each group's fuel.
+def Stepped(+o: Maybe<&2, Nat>, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat,
+  +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool,
+  +xb: Bool, +fa: Nat, +fb: Nat) -> Data:
+  M.Both({whole(next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)) ==
+      M.visit(M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), i, fire,
+        whole(Yard{a, b, done, rest, sa, sb, xa, xb})) : M.Work},
+    M.Both({M.run(spend_a(o, fa), pa, fire, low(n, next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb))) ==
+        M.run(fa, pa, fire, M.Work{a, below(n, done), keep_low(o, i, below(n, rest)), sa, xa, False{}}) : M.Work},
+      M.Both({M.run(spend_b(o, fb), pb, fire,
+            high(n, next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb))) ==
+          M.run(fb, pb, fire, M.Work{b, above(n, done), keep_high(o, above(n, rest)), sb, xb, False{}}) : M.Work},
+        M.Both(M.Held(n, 0n, spend_a(o, fa), low(n, next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb))),
+          M.Held(nb, 0n, spend_b(o, fb), high(n, next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)))))))
+
+def run_cong(-f: Nat, -parts: +List<M.Part>, -fire: Bool, -v: M.Work, -w: M.Work, e: {v == w : M.Work}) ->
+    {M.run(f, parts, fire, v) == M.run(f, parts, fire, w) : M.Work}:
+  %e : {M.run(f, parts, fire, v) == M.run(f, parts, fire, _) : M.Work}
+  {==}
+
+def fin_a(+f: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat,
+  +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool,
+  +xb: Bool, +fb: Nat,
+  trio: Trio(n, next(None{}, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb),
+    M.visit(M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), i, fire,
+      whole(Yard{a, b, done, rest, sa, sb, xa, xb})),
+    M.visit(M.look(a, i), List.get(&2, M.Part, pa, i), i, fire, low(n, Yard{a, b, done, rest, sa, sb, xa, xb})),
+    high(n, Yard{a, b, done, rest, sa, sb, xa, xb})),
+  ha: M.Held(n, 0n, 1n+f, M.Work{a, below(n, done), i <> below(n, rest), sa, xa, False{}}),
+  hb: M.Held(nb, 0n, fb, M.Work{b, above(n, done), above(n, rest), sb, xb, False{}})) ->
+    Stepped(None{}, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, 1n+f, fb):
+  (ew, r) = trio
+  (+ea, eb0) = r
+  +eb = {eb0 : {high(n, next(None{}, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)) ==
+    high(n, Yard{a, b, done, rest, sa, sb, xa, xb}) : M.Work}}
+  (ew, (run_cong(f, pa, fire, low(n, next(None{}, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)),
+        M.visit(M.look(a, i), List.get(&2, M.Part, pa, i), i, fire, low(n, Yard{a, b, done, rest, sa, sb, xa, xb})),
+        ea),
+      (run_cong(fb, pb, fire, high(n, next(None{}, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)),
+          high(n, Yard{a, b, done, rest, sa, sb, xa, xb}), eb),
+        ((%Equal.sym(M.Work, low(n, next(None{}, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)),
+              M.visit(M.look(a, i), List.get(&2, M.Part, pa, i), i, fire,
+                low(n, Yard{a, b, done, rest, sa, sb, xa, xb})), ea) : M.Held(n, 0n, f, _);
+            M.visited(pa, fire, n, f, a, below(n, done), i, below(n, rest), sa, xa, False{}, ha)),
+          (%Equal.sym(M.Work, high(n, next(None{}, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)),
+              high(n, Yard{a, b, done, rest, sa, sb, xa, xb}), eb) : M.Held(nb, 0n, fb, _);
+            hb)))))
+
+def stepped_a(fa: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat,
+  +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool,
+  +xb: Bool, +fb: Nat, +eo: {past(n, i) == None{} : Maybe<&2, Nat>}, len: {List.length(&2, M.Part, pa) == n : Nat},
+  ca: Closed(n, pa), +ha: M.Held(n, 0n, fa, M.Work{a, below(n, done), i <> below(n, rest), sa, xa, False{}}),
+  hb: M.Held(nb, 0n, fb, M.Work{b, above(n, done), above(n, rest), sb, xb, False{}}),
+  home: HomeCell(None{}, n, M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i),
+    fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))) ->
+    Stepped(None{}, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb):
+  match fa:
+    case 0n:
+      (good, r1) = ha
+      (ld, r2) = r1
+      (lt, r3) = r2
+      (room, r4) = r3
+      (fuel, kept) = r4
+      match fuel:
+    case 1n++f:
+      (+good, r1) = ha
+      (ld, r2) = r1
+      (l2, r3) = r2
+      (+lt, lr) = l2
+      fin_a(f, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fb,
+        a_step(pa, pb, fire, i, a, b, done, rest, sa, sb, xa, xb, n, len, ca, good, lt, eo, home), ha, hb)
+
+def good_len(n: Nat, cells: +List<M.Cell>, good: M.Good(n, cells)) -> {List.length(&2, M.Cell, cells) == n : Nat}:
+  match n cells:
+    case 0n Nil{}:
+      {==}
+    case 0n Con{c, t}:
+      match good:
+    case 1n+p Nil{}:
+      match good:
+    case 1n+p Con{c, t}:
+      (fine, rest) = good
+      A.succ_cong(List.length(&2, M.Cell, t), p, good_len(p, t, rest))
+
+def fin_b(+f: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +j: Nat,
+  +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool,
+  +xb: Bool, +fa: Nat,
+  trio: Trio(n, next(Some{j}, pa, pb, fire, n, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb),
+    M.visit(M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)),
+      List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), Nat.add(n, j), fire,
+      whole(Yard{a, b, done, rest, sa, sb, xa, xb})),
+    low(n, Yard{a, b, done, rest, sa, sb, xa, xb}),
+    M.visit(M.look(b, j), List.get(&2, M.Part, pb, j), j, fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb}))),
+  ha: M.Held(n, 0n, fa, M.Work{a, below(n, done), below(n, rest), sa, xa, False{}}),
+  hb: M.Held(nb, 0n, 1n+f, M.Work{b, above(n, done), j <> above(n, rest), sb, xb, False{}})) ->
+    Stepped(Some{j}, pa, pb, fire, n, nb, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb, fa, 1n+f):
+  (ew, r) = trio
+  (+ea, eb0) = r
+  +eb = {eb0 : {high(n, next(Some{j}, pa, pb, fire, n, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb)) ==
+    M.visit(M.look(b, j), List.get(&2, M.Part, pb, j), j, fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb})) :
+    M.Work}}
+  (ew, (run_cong(fa, pa, fire, low(n, next(Some{j}, pa, pb, fire, n, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb)),
+        low(n, Yard{a, b, done, rest, sa, sb, xa, xb}), ea),
+      (run_cong(f, pb, fire, high(n, next(Some{j}, pa, pb, fire, n, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb)),
+          M.visit(M.look(b, j), List.get(&2, M.Part, pb, j), j, fire,
+            high(n, Yard{a, b, done, rest, sa, sb, xa, xb})), eb),
+        ((%Equal.sym(M.Work, low(n, next(Some{j}, pa, pb, fire, n, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb)),
+              low(n, Yard{a, b, done, rest, sa, sb, xa, xb}), ea) : M.Held(n, 0n, fa, _);
+            ha),
+          (%Equal.sym(M.Work, high(n, next(Some{j}, pa, pb, fire, n, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb)),
+              M.visit(M.look(b, j), List.get(&2, M.Part, pb, j), j, fire,
+                high(n, Yard{a, b, done, rest, sa, sb, xa, xb})), eb) : M.Held(nb, 0n, f, _);
+            M.visited(pb, fire, nb, f, b, above(n, done), j, above(n, rest), sb, xb, False{}, hb))))))
+
+def stepped_b(fb: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +j: Nat,
+  +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool,
+  +xb: Bool, +fa: Nat, len: {List.length(&2, M.Part, pa) == n : Nat}, cb: Closed(nb, pb),
+  +ha: M.Held(n, 0n, fa, M.Work{a, below(n, done), below(n, rest), sa, xa, False{}}),
+  +hb: M.Held(nb, 0n, fb, M.Work{b, above(n, done), j <> above(n, rest), sb, xb, False{}}),
+  home: HomeCell(Some{j}, n, M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)),
+    List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))) ->
+    Stepped(Some{j}, pa, pb, fire, n, nb, Nat.add(n, j), a, b, done, rest, sa, sb, xa, xb, fa, fb):
+  match fb:
+    case 0n:
+      (good, r1) = hb
+      (ld, r2) = r1
+      (lt, r3) = r2
+      (room, r4) = r3
+      (fuel, kept) = r4
+      match fuel:
+    case 1n++f:
+      (ga, ra) = ha
+      (+good, r1) = hb
+      (ld, r2) = r1
+      (l2, r3) = r2
+      (+lt, lr) = l2
+      fin_b(f, pa, pb, fire, n, nb, j, a, b, done, rest, sa, sb, xa, xb, fa,
+        b_step(pa, pb, fire, n, j, a, b, done, rest, sa, sb, xa, xb, nb, len, cb, good, lt, good_len(n, a, ga), home),
+        ha, hb)
+
+def stepped(o: Maybe<&2, Nat>, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat,
+  +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool,
+  +xb: Bool, +fa: Nat, +fb: Nat, eo: {past(n, i) == o : Maybe<&2, Nat>},
+  len: {List.length(&2, M.Part, pa) == n : Nat}, ca: Closed(n, pa), cb: Closed(nb, pb),
+  ha: M.Held(n, 0n, fa, M.Work{a, below(n, done), keep_low(o, i, below(n, rest)), sa, xa, False{}}),
+  hb: M.Held(nb, 0n, fb, M.Work{b, above(n, done), keep_high(o, above(n, rest)), sb, xb, False{}}),
+  home: HomeCell(o, n, M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), fire,
+    whole(Yard{a, b, done, rest, sa, sb, xa, xb}))) ->
+    Stepped(o, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb):
+  match o:
+    case None{}:
+      stepped_a(fa, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fb, eo, len, ca, ha, hb, home)
+    case Some{+j}:
+      +ei = {past_some(n, i, j, eo) : {Nat.add(n, j) == i : Nat}}
+      %ei : Stepped(Some{j}, pa, pb, fire, n, nb, _, a, b, done, rest, sa, sb, xa, xb, fa, fb)
+      stepped_b(fb, pa, pb, fire, n, nb, j, a, b, done, rest, sa, sb, xa, xb, fa, len, cb, ha, hb,
+        (%Equal.sym(Nat, Nat.add(n, j), i, ei) :
+          HomeCell(Some{j}, n, M.look(List.append(&2, M.Cell, a, b), _), List.get(&2, M.Part, join_parts(pa, pb), _),
+            fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}));
+          home))
+
+def st1(+o: Maybe<&2, Nat>, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat,
+  +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool,
+  +xb: Bool, +fa: Nat, +fb: Nat, st: Stepped(o, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb)) ->
+    {whole(next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)) ==
+      M.visit(M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), i, fire,
+        whole(Yard{a, b, done, rest, sa, sb, xa, xb})) : M.Work}:
+  (x, r) = st
+  x
+
+def st2(+o: Maybe<&2, Nat>, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat,
+  +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool,
+  +xb: Bool, +fa: Nat, +fb: Nat, st: Stepped(o, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb)) ->
+    {M.run(spend_a(o, fa), pa, fire, low(n, next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb))) ==
+      M.run(fa, pa, fire, M.Work{a, below(n, done), keep_low(o, i, below(n, rest)), sa, xa, False{}}) : M.Work}:
+  (x, r) = st
+  (y, r2) = r
+  y
+
+def st3(+o: Maybe<&2, Nat>, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat,
+  +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool,
+  +xb: Bool, +fa: Nat, +fb: Nat, st: Stepped(o, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb)) ->
+    {M.run(spend_b(o, fb), pb, fire, high(n, next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb))) ==
+      M.run(fb, pb, fire, M.Work{b, above(n, done), keep_high(o, above(n, rest)), sb, xb, False{}}) : M.Work}:
+  (x, r) = st
+  (y, r2) = r
+  (z, r3) = r2
+  z
+
+def st4(+o: Maybe<&2, Nat>, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat,
+  +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool,
+  +xb: Bool, +fa: Nat, +fb: Nat, st: Stepped(o, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb)) ->
+    M.Held(n, 0n, spend_a(o, fa), low(n, next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb))):
+  (x, r) = st
+  (y, r2) = r
+  (z, r3) = r2
+  (u, v) = r3
+  u
+
+def st5(+o: Maybe<&2, Nat>, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +nb: Nat, +i: Nat,
+  +a: +List<M.Cell>, +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool,
+  +xb: Bool, +fa: Nat, +fb: Nat, st: Stepped(o, pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb)) ->
+    M.Held(nb, 0n, spend_b(o, fb), high(n, next(o, pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb))):
+  (x, r) = st
+  (y, r2) = r
+  (z, r3) = r2
+  (u, v) = r3
+  v
+
+# The loop's next state: one update, if any is queued.
+def one(+parts: +List<M.Part>, +fire: Bool, w: M.Work) -> M.Work:
+  match w:
+    case M.Work{cells, done, Nil{}, sold, wrong, lost}:
+      M.Work{cells, done, Nil{}, sold, wrong, lost}
+    case M.Work{+cells, done, Con{+i, rest}, sold, wrong, lost}:
+      M.visit(M.look(cells, i), List.get(&2, M.Part, parts, i), i, fire, M.Work{cells, done, rest, sold, wrong, lost})
+
+# If the next update puts a belt to sleep, the queue at that moment is Home.
+def HomeNow(+n: Nat, parts: +List<M.Part>, fire: Bool, w: M.Work) -> Data:
+  match w:
+    case M.Work{cells, done, Nil{}, sold, wrong, lost}:
+      Unit
+    case M.Work{+cells, done, Con{+i, rest}, sold, wrong, lost}:
+      HomeCell(past(n, i), n, M.look(cells, i), List.get(&2, M.Part, parts, i), fire,
+        M.Work{cells, done, rest, sold, wrong, lost})
+
+# The condition: every belt that falls asleep in the next fuel updates of the
+# whole machine does so with a queue that is Home.
+def Calm(fuel: Nat, +n: Nat, +parts: +List<M.Part>, +fire: Bool, +w: M.Work) -> Data:
+  match fuel:
+    case 0n:
+      Unit
+    case 1n+f:
+      M.Both(HomeNow(n, parts, fire, w), Calm(f, n, parts, fire, one(parts, fire, w)))
+
+# w is the two finished works side by side: cells, done lists, counts.
+def Split(+n: Nat, w: M.Work, wa: M.Work, wb: M.Work) -> Data:
+  match w wa wb:
+    case M.Work{c, d, t, s, x, l} M.Work{ca, da, ta, sa, xa, la} M.Work{cb, db, tb, sb, xb, lb}:
+      M.Both({c == List.append(&2, M.Cell, ca, cb) : +List<M.Cell>}, M.Both({below(n, d) == da : +List<Nat>},
+        M.Both({above(n, d) == db : +List<Nat>}, M.Both({t == Nil{} : +List<Nat>}, M.Both({ta == Nil{} : +List<Nat>},
+          M.Both({tb == Nil{} : +List<Nat>}, M.Both({s == Nat.add(sa, sb) : Nat}, M.Both({x == xa || xb : Bool},
+            M.Both(M.No(l), M.Both(M.No(la), M.No(lb)))))))))))
+
+def run_nil(fuel: Nat, -parts: +List<M.Part>, -fire: Bool, -cells: +List<M.Cell>, -done: +List<Nat>, -sold: Nat,
+  -wrong: Bool, -lost: Bool) ->
+    {M.Work{cells, done, Nil{}, sold, wrong, lost} ==
+      M.run(fuel, parts, fire, M.Work{cells, done, Nil{}, sold, wrong, lost}) : M.Work}:
+  match fuel:
+    case 0n:
+      {==}
+    case 1n+f:
+      {==}
+
+def sim_end(+fa: Nat, +fb: Nat, -pa: +List<M.Part>, -pb: +List<M.Part>, -fire: Bool, +n: Nat, -a: +List<M.Cell>,
+  -b: +List<M.Cell>, -done: +List<Nat>, -sa: Nat, -sb: Nat, -xa: Bool, -xb: Bool) ->
+    Split(n, M.Work{List.append(&2, M.Cell, a, b), done, Nil{}, Nat.add(sa, sb), xa || xb, False{}},
+      M.run(fa, pa, fire, M.Work{a, below(n, done), Nil{}, sa, xa, False{}}),
+      M.run(fb, pb, fire, M.Work{b, above(n, done), Nil{}, sb, xb, False{}})):
+  %run_nil(fa, pa, fire, a, below(n, done), sa, xa, False{}) :
+    Split(n, M.Work{List.append(&2, M.Cell, a, b), done, Nil{}, Nat.add(sa, sb), xa || xb, False{}}, _,
+      M.run(fb, pb, fire, M.Work{b, above(n, done), Nil{}, sb, xb, False{}}))
+  %run_nil(fb, pb, fire, b, above(n, done), sb, xb, False{}) :
+    Split(n, M.Work{List.append(&2, M.Cell, a, b), done, Nil{}, Nat.add(sa, sb), xa || xb, False{}},
+      M.Work{a, below(n, done), Nil{}, sa, xa, False{}}, _)
+  ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, ({==}, {==}))))))))))
+
+# The whole loop is the two groups' loops: given the three works held with
+# enough fuel, no part passing an item out of its group, and Calm.
+def sim(fuel: Nat, y: Yard, +fa: Nat, +fb: Nat, +pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat,
+  +nb: Nat, +len: {List.length(&2, M.Part, pa) == n : Nat}, +ca: Closed(n, pa), +cb: Closed(nb, pb),
+  hw: M.Held(Nat.add(n, nb), 0n, fuel, whole(y)), ha: M.Held(n, 0n, fa, low(n, y)),
+  hb: M.Held(nb, 0n, fb, high(n, y)), calm: Calm(fuel, n, join_parts(pa, pb), fire, whole(y))) ->
+    Split(n, M.run(fuel, join_parts(pa, pb), fire, whole(y)), M.run(fa, pa, fire, low(n, y)),
+      M.run(fb, pb, fire, high(n, y))):
+  match fuel:
+    case 0n:
+      match y:
+        case Yard{a, b, done, Nil{}, sa, sb, xa, xb}:
+          sim_end(fa, fb, pa, pb, fire, n, a, b, done, sa, sb, xa, xb)
+        case Yard{a, b, done, Con{i, rest}, sa, sb, xa, xb}:
+          (good, r1) = hw
+          (ld, r2) = r1
+          (lt, r3) = r2
+          (room, r4) = r3
+          (out, kept) = r4
+          match out:
+    case 1n++f:
+      match y:
+        case Yard{a, b, done, Nil{}, sa, sb, xa, xb}:
+          sim_end(fa, fb, pa, pb, fire, n, a, b, done, sa, sb, xa, xb)
+        case Yard{+a, +b, +done, Con{+i, +rest}, +sa, +sb, +xa, +xb}:
+          (home, more) = calm
+          +st = {stepped(past(n, i), pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, {==}, len, ca,
+              cb, ha, hb, home) :
+            Stepped(past(n, i), pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb)}
+          +ew = {st1(past(n, i), pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, st) :
+            {whole(next(past(n, i), pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)) ==
+              M.visit(M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), i, fire,
+                whole(Yard{a, b, done, rest, sa, sb, xa, xb})) : M.Work}}
+          %ew : Split(n, M.run(f, join_parts(pa, pb), fire, _),
+            M.run(fa, pa, fire, low(n, Yard{a, b, done, i <> rest, sa, sb, xa, xb})),
+            M.run(fb, pb, fire, high(n, Yard{a, b, done, i <> rest, sa, sb, xa, xb})))
+          %st2(past(n, i), pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, st) :
+            Split(n, M.run(f, join_parts(pa, pb), fire,
+                whole(next(past(n, i), pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb))), _,
+              M.run(fb, pb, fire, high(n, Yard{a, b, done, i <> rest, sa, sb, xa, xb})))
+          %st3(past(n, i), pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, st) :
+            Split(n, M.run(f, join_parts(pa, pb), fire,
+                whole(next(past(n, i), pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb))),
+              M.run(spend_a(past(n, i), fa), pa, fire,
+                low(n, next(past(n, i), pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb))), _)
+          sim(f, next(past(n, i), pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb), spend_a(past(n, i), fa),
+            spend_b(past(n, i), fb), pa, pb, fire, n, nb, len, ca, cb,
+            (%Equal.sym(M.Work, whole(next(past(n, i), pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)),
+                M.visit(M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), i,
+                  fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})), ew) :
+              M.Held(Nat.add(n, nb), 0n, f, _);
+              M.visited(join_parts(pa, pb), fire, Nat.add(n, nb), f, List.append(&2, M.Cell, a, b), done, i, rest,
+                Nat.add(sa, sb), xa || xb, False{}, hw)),
+            st4(past(n, i), pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, st),
+            st5(past(n, i), pa, pb, fire, n, nb, i, a, b, done, rest, sa, sb, xa, xb, fa, fb, st),
+            (%Equal.sym(M.Work, whole(next(past(n, i), pa, pb, fire, n, i, a, b, done, rest, sa, sb, xa, xb)),
+                M.visit(M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), i,
+                  fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})), ew) :
+              Calm(f, n, join_parts(pa, pb), fire, _);
+              more))
