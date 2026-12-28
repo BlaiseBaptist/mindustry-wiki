@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brute-force check of the geometric step of model/Floor.bend.
+"""Brute-force check of the geometric step of model/FloorTight.bend.
 
 Claim (Tap => Slot). In a print whose blocks do not overlap, let s be a
 smelter of the print and t a belt of the print that leads out of the tight
@@ -7,9 +7,9 @@ box (sink(t) = Out) with s behind or beside it. Then some belt T of the
 print leads out of the box and s covers one of the two cells diagonally
 behind T.
 
-The definitions repeat those of Floor.bend (sink, exits, taps, slots). The
+The definitions repeat those of FloorTight.bend (sink, exits, taps, slots). The
 script tries random prints on small grids and reports any counterexample.
-It is evidence, not proof; the proof is `slotted` in Floor.bend.
+It is evidence, not proof; the proof is `slotted` in FloorTight.bend.
 """
 import random
 import sys
