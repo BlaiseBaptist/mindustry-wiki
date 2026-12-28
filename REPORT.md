@@ -3,8 +3,7 @@ of the full block list, `model/Blocks.bend`. Game source: v160.9 tarball by plai
 
 ## model/Blocks.bend
 ```
-type Block   Smelter Node Conveyor Titanium Armored Plastanium Junction Bridge Phase Sorter Inverted Router
-             Distributor Overflow Underflow Unloader Driver Void
+type Block   Smelter Node Conveyor Titanium Armored Plastanium Junction Bridge Phase Sorter Inverted Router Distributor Overflow Underflow Unloader Driver Void
 type Tile    Tile{block, x, y, rot: Game.Rot, item: Maybe<&2, M.Item>, to: Maybe<&2, Game.Link>, links}
 type Design  Design{layout: Layout{width, height, tiles}, inlets: +List<P.Inlet>, outlets: +List<P.Outlet>, grid}
 type Luck    Luck{orders: +List<Row>, used: +List<Row>}        type Job  Job{design, timing: M.Timing, luck}
@@ -32,7 +31,6 @@ on nodes of the print. Verdict output seen, each file alone: `$BEND model/Blocks
 `$BEND tests/model/blocks.bend --verdict` -> `ALL PROOFS CHECK`.
 
 ## What is tested (evidence, not proof)
-
 Reference: explore/sim2 of t3/bend-laws-snapshot at 9ee9d02, exact feed. Tools: explore/fable-flow/fixture.py
 (a fixture as a Bend design; lists totals or what every building holds each tick), fuzz.py, eqgen.py.
 - Running totals of silicon out, coal in, sand in equal at EVERY tick of 2400: the 4x3 with ports on its own
@@ -49,7 +47,6 @@ not 3.5/s, two copies run 6/s. `loop_at(job(k2_4x3()), 352n, 39n, {==})` passes 
 `--verdict` says "out of fuel"; 40 ticks in one `{==}` pass it. A kernel proof must cut the run into pieces.
 
 ## Gaps and assumptions (every one)
-
 - Not modelled: plastanium conveyor, mass driver (a print with one faults from tick 0, `placed`).
 - No safety invariant, no codes, so no total `decide`; nothing proved about `runs_always`. P12 is stated only:
   Luck gives every building's neighbour order and the unloaders' starting counters. Counters are kept as
