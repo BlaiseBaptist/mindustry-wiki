@@ -520,16 +520,27 @@ fn judge(p: &Plan, ticks: u64, limit: f64, salt: u64) -> f64 {
     }
     if sum > 0.03 { return 0.5 + sum; }
     for (n, &s) in SUPPLIES[2..].iter().enumerate() { all.extend(orders(&print, s, if n % 3 == 1 { Via::Belt } else { Via::Direct }, n % 2 == 0)); }
-    let (mut bad, runs) = (0.0, 60);
-    for n in 0..runs {
-        let mut w = all[n % all.len()].sample(salt * 1000 + n as u64);
-        // A run with pauses counts half, and up to twice that if they are long.
-        let lost = pauses(&mut w, 12_000, 18_000);
-        if lost > 0 { bad += 0.5 + 0.5 * (lost as f64 / (k * 100.0)).min(1.0); }
-        if 0.5 * bad / runs as f64 > limit { break; }
+    // The first 60 runs count most; only what passes them all gets the other 240. The ones that failed
+    // lately come first: the sum is the same, but it passes the limit sooner.
+    let mut cost = 0.0;
+    for (from, to, weight) in [(0, 60, 0.5 / 60.0), (60, 300, 0.02 / 240.0)] {
+        let mut order: Vec<usize> = (from..to).collect();
+        LATELY.with_borrow(|l| order.sort_by_key(|n| l.iter().rev().position(|m| m == n).unwrap_or(999)));
+        for n in order {
+            let mut w = all[n % all.len()].sample(salt * 1000 + n as u64);
+            // A run with pauses counts half, and up to twice that if they are long.
+            let lost = pauses(&mut w, 12_000, if from == 0 { 18_000 } else { 24_000 });
+            if lost > 0 {
+                cost += weight * (0.5 + 0.5 * (lost as f64 / (k * 100.0)).min(1.0));
+                LATELY.with_borrow_mut(|l| { l.retain(|&m| m != n); l.push(n); if l.len() > 20 { l.remove(0); } });
+            }
+            if cost > limit { return cost; }
+        }
+        if cost > 0.0 && from == 0 { return cost + 0.02; }
     }
-    0.5 * bad / runs as f64
+    cost
 }
+thread_local!(static LATELY: std::cell::RefCell<Vec<usize>> = const { std::cell::RefCell::new(vec![]) });
 fn pauses(w: &mut World, settle: u64, ticks: u64) -> u64 {
     for _ in 0..settle { w.tick(); }
     let a: u64 = w.idle().iter().sum();
@@ -680,21 +691,22 @@ fn search(w: i32, h: i32, k: usize, seconds: u64, seed: u64, slow: u64, heat: f6
                         Some((p, 0, 0)) => (p.clone(), heat),
                         Some((p, dw, dk)) => (p.extend(*dw, *dk, &mut rng), heat),
                     } };
-                    let mut cost = judge(&p, 1600, 99.0, 1);
+                    let salt = 1 + rng.below(1_000_000) as u64;
+                    let mut cost = judge(&p, 1600, 99.0, salt);
                     let (mut top, mut top_plan) = (cost, p.clone());
                     let steps = 6000 * k as u64 * slow / if again { 2 } else { 1 };
                     for n in 0..steps {
                         if n % 16 == 0 && (Instant::now() > stop || found.load(Ordering::Relaxed)) { break; }
-                        let heat = hot * (0.002f64 / hot).powf(n as f64 / steps as f64);
+                        let heat = hot * (0.0003f64 / hot).powf(n as f64 / steps as f64);
                         let mut q = p.clone();
                         if !q.change(&mut rng) { continue; }
                         let limit = cost - heat * rng.unit().max(1e-9).ln();
-                        let c = judge(&q, 1600, limit, 1);
+                        let c = judge(&q, 1600, limit, salt);
                         evals.fetch_add(1, Ordering::Relaxed);
                         if c <= limit {
                             (p, cost) = (q, c);
                             if cost < top { (top, top_plan) = (cost, p.clone()); }
-                            if cost < 0.004 && judge(&p, 1600, 0.0, 2 + n) == 0.0 {
+                            if cost == 0.0 {
                                 let print = p.print().unwrap();
                                 match test(&print, 24, 700).and_then(|_| test(&print, 100, 500)) {
                                     Ok(()) => {
