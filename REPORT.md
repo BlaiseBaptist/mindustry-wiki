@@ -1,6 +1,5 @@
 FINISHED (branch claude/bend-fable-compose; files: model/Compose.bend, tests/model/compose.bend, REPORT.md)
-Model: not recorded here. A `Model: <id>` line was requested, but this session's rules forbid writing a model
-identifier into any pushed file; ask in the session.
+Model: not recorded here (a `Model: <id>` line was requested; this session may not write one into a pushed file).
 # Compose: independent groups of a print (old blocks: smelter, conveyors, node; on model/Ports.bend)
 Base merged: t3/bend-laws-snapshot 8e0130c. Verdicts seen at the last commit, each exactly `ALL PROOFS CHECK`:
 `$BEND <f> --verdict` for model/Compose.bend, tests/model/compose.bend, model/Runs.bend, model/Ports.bend.
