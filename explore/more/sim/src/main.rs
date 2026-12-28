@@ -4,6 +4,7 @@
 //! more PLANTS jams K SEED SECONDS TICKS [wild]   what is held when supply is refused or a smelter is idle
 //! more PLANTS hunt K SEED SECONDS GOAL           the same by hill climbing on supply, luck and order
 //! more PLANTS jump 4 SEED SECONDS TICKS N [weak]  is the 6x4's candidate kept from made-up states that satisfy it?
+//! K = 14: the 6x4 of model/FourRuns.bend, without an unloader.
 //! PLANTS: folder with plant files K-0 (Nominal) and K-1 (Float) from trace.mjs.
 mod machine;
 use machine::*;
@@ -28,12 +29,13 @@ fn rate(r: &mut Rng, lo: (u64, u64), hi: u64) -> (u64, u64) {
     }
 }
 fn case(r: &mut Rng, k: usize, m: &Plant, full: bool, built: bool) -> Case {
+    let (name, k) = (k, k % 10);
     let top = (3 * k as u64, 1);
     let ask = if full || r.below(10) < 3 { top } else { let d = r.pick(&[1, 2, 3, 7, 10, 60, 100]); (1 + r.below((3 * k as u64 * d / 2).max(1)), d - 1) };
     let ask = if ask.0 * 2 > top.0 * (ask.1 + 1) { top } else { ask };
     let n = m.parts.len(); let mut order = vec![];
     if built { order = m.order.clone(); for i in (1..order.len()).rev() { order.swap(i, r.below(i as u64 + 1) as usize); } }
-    Case { k, float: r.below(2) == 1, ask, coal: rate(r, ask, 11), sand: rate(r, (2 * ask.0, ask.1), 30),
+    Case { k: name, float: r.below(2) == 1, ask, coal: rate(r, ask, 11), sand: rate(r, (2 * ask.0, ask.1), 30),
         orders: (0..n).map(|_| (0..6).map(|_| r.below(7) as u8).collect()).collect(),
         used: (0..n).map(|_| (0..6).map(|_| r.below(5) as u8).collect()).collect(), order }
 }
@@ -112,7 +114,7 @@ fn jams(a: &[String], base: [&Plant; 2]) {
             // wild: the supply changes now and then, to anything from nothing to the most the block carries
             if wild && t == turn { turn = t + 1 + r.pick(&[10, 50, 200, 1000, 3000]) * (1 + r.below(10)) / 5;
                 for (j, f) in m.feeds.iter_mut().enumerate() { let top = if f.item == COAL { 11 } else { 30 }; let lv = x.levels[j] * 6000 / f.den; f.den = 6000; x.levels[j] = lv;
-                    f.num = match r.below(4) { 0 => 0, 1 => top * 100, 2 => (k as u64 * 150 * if f.item == COAL { 1 } else { 2 }).min(top * 100), _ => r.below(top * 100 + 1) }; } }
+                    f.num = match r.below(4) { 0 => 0, 1 => top * 100, 2 => (k as u64 % 10 * 150 * if f.item == COAL { 1 } else { 2 }).min(top * 100), _ => r.below(top * 100 + 1) }; } }
             x.step(&m); let e = held(&m, &x, c.float);
             for (j, f) in m.feeds.iter().enumerate() { let i = if f.item == COAL { 0 } else { 1 }; if x.levels[j] == 5 * f.den {
                 if e[i] < least[i] { least[i] = e[i]; at[i] = format!("tick {t} {:?}", ovens(&x)); } if t > 5000 { late[i] = late[i].min(e[i]); } } }
@@ -140,8 +142,8 @@ fn hunt(a: &[String], base: [&Plant; 2]) {
             for f in m.feeds.iter_mut() { f.num = p[if f.item == COAL { 0 } else { 1 }]; }
             for t in 0..step { x.step(&m); let e = held(&m, &x, c.float);
                 let v = if goal == 4 { // a smelter idle while both totals are at their marks: 0 or more breaks the counting
-                        let full = match k { 4 => [1400.0, 1080.0], 5 => [1870.0, 1120.0], _ => [2660.0, 1300.0] };
-                        if x.worked < k as u32 && (b as u64 * step + t > 0) { (e[0] - full[0]).min(e[1] - full[1]) } else { f64::MIN } }
+                        let full = match k { 14 => [1500.0, 1300.0], 4 => [1400.0, 1080.0], 5 => [1870.0, 1120.0], _ => [2660.0, 1300.0] };
+                        if x.worked < k as u32 % 10 && (b as u64 * step + t > 0) { (e[0] - full[0]).min(e[1] - full[1]) } else { f64::MIN } }
                     else if goal < 2 { let j = m.feeds.iter().position(|f| f.item == [COAL, SAND][goal]).unwrap(); if x.levels[j] == 30000 { -e[goal] } else { f64::MIN } }
                     else { let z = goal - 2; if (b as u64 * step + t > 0) && m.parts.iter().enumerate().any(|(i, p)| matches!(p, Part::Oven { .. }) && x.busy >> i & 1 == 0 && matches!(x.cells[i], Cell::Smelt { have, .. } if if z == 0 { have[COAL] == 0 } else { have[SAND] < 2 })) { e[z] } else { f64::MIN } };
                 if v > best { best = v; at = format!("tick {} coal,sand,silicon {:?}", b as u64 * step + t, ovens(&x).iter().map(|h| [h[1], h[0], h[2]]).collect::<Vec<_>>()); } }

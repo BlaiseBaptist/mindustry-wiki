@@ -1,4 +1,11 @@
-FINISHED, but Runs(k, q) is NOT proved for k = 4 (6x4) nor k = 5 (7x4). Proved: what an unloader does, for every plant.
+INTERIM: Runs for a 6x4 for four smelters without an unloader (cost 277, model/FourRuns.bend).
+- Proved in Bend: its row checks, `good() -> X.Good(4n, four())` (--verdict prints ALL PROOFS CHECK). Runs is not proved yet.
+- Tested, not proved: it keeps up in 13,986 runs (any request, close rates above the use, both timings, all orders), at most
+  1,225 smelter-ticks behind; the machine equals the compiled B.step on it for 72,000 ticks.
+
+# Report of the task before
+
+Runs(k, q) is NOT proved for k = 4 (6x4) nor k = 5 (7x4). Proved: what an unloader does, for every plant.
 No failing luck, supply or request was found for either print.
 
 Branch claude/bend-more: t3/bend-laws-snapshot 79cf0ec with claude/bend-swap and claude/bend-three (fe25914).

@@ -11,7 +11,7 @@ const NO: usize = usize::MAX;
 
 #[derive(Clone, Debug)]
 pub enum Part {
-    Track { speed: u32, rot: u8, front: usize, aligned: bool },
+    Track { speed: u32, armored: bool, rot: u8, front: usize, aligned: bool },
     Oven { on: bool, gain: u32, full: u32, near: Vec<(usize, u8)> },
     Gate { kind: u8, item: usize, near: [usize; 4] },
     Lifter { item: usize, unit: u32, full: u32 },
@@ -61,8 +61,8 @@ fn right(d: u8) -> u8 { (d + 3) % 4 }
 fn back(d: u8) -> u8 { (d + 2) % 4 }
 
 #[derive(Clone, Copy)]
-struct From { inst: bool, third: bool, link: bool }
-const PLAIN: From = From { inst: false, third: false, link: false };
+struct From { inst: bool, third: bool, link: bool, belt: bool }
+const PLAIN: From = From { inst: false, third: false, link: false, belt: false };
 
 impl Plant {
     pub fn parse(text: &str) -> Plant {
@@ -75,7 +75,7 @@ impl Plant {
             let at = |i: usize| if v[i] < 0 { NO } else { v[i] as usize };
             let ways = |i: usize| -> Vec<(usize, u8)> { (0..v[i] as usize).map(|j| (v[i + 1 + 2 * j] as usize, v[i + 2 + 2 * j] as u8)).collect() };
             match kind {
-                "T" => { assert!(v[1] == 0); parts.push(Part::Track { speed: v[0] as u32, rot: v[2] as u8, front: at(3), aligned: v[4] == 1 });
+                "T" => { parts.push(Part::Track { speed: v[0] as u32, armored: v[1] == 1, rot: v[2] as u8, front: at(3), aligned: v[4] == 1 });
                     start.push(Cell::Belt { n: 0, item: [0; 3], y: [0; 3], low: ONE, nap: 0 }); }
                 "O" => { parts.push(Part::Oven { on: v[0] == 1, gain: v[1] as u32, full: v[2] as u32, near: ways(3) });
                     start.push(Cell::Smelt { have: [0; 3], p: 0, turn: 0 }); }
@@ -125,7 +125,7 @@ impl Live {
     fn plan(&self, m: &Plant, me: usize, dir: u8, f: From, item: usize, fuel: u8) -> Option<(u8, Option<u8>)> {
         let Part::Gate { kind, item: set, near } = &m.parts[me] else { unreachable!() };
         let Cell::Flips(fl) = &self.cells[me] else { unreachable!() };
-        let f = From { inst: true, third: f.inst, link: false };
+        let f = From { inst: true, third: f.inst, link: false, belt: false };
         let ok = |d: u8| near[d as usize] != NO && self.accepts(m, near[d as usize], d, f, item, fuel - 1);
         let split = |a: u8, b: u8, at: u8| match (ok(a), ok(b)) {
             (true, true) => Some((if fl[at as usize] { b } else { a }, Some(at))),
@@ -141,7 +141,7 @@ impl Live {
         match (&m.parts[me], &self.cells[me]) {
             (Part::Gate { .. }, _) => !f.third && self.plan(m, me, dir, f, item, fuel).is_some(),
             (Part::Sink, _) => true,
-            (Part::Track { rot, .. }, Cell::Belt { n, low, .. }) => *n < 3 && if *rot == dir { *low >= GAP } else { *rot != back(dir) && *low > SIDE },
+            (Part::Track { rot, armored, .. }, Cell::Belt { n, low, .. }) => *n < 3 && if *rot == dir { *low >= GAP } else { *rot != back(dir) && *low > SIDE && (!armored || f.belt) },
             (Part::Oven { .. }, Cell::Smelt { have, .. }) => item != SI && have[item] < 10,
             (Part::Phase { to, dir: d, .. }, Cell::Stock { have, .. }) => have[0] + have[1] + have[2] < 10 && (f.link || (*to != NO && back(dir) != *d)),
             _ => false,
@@ -152,7 +152,7 @@ impl Live {
         if let Part::Gate { near, .. } = &m.parts[me] {
             let Some((d, flip)) = self.plan(m, me, dir, f, item, fuel) else { self.fault = true; return };
             if let (Some(at), Cell::Flips(fl)) = (flip, &mut self.cells[me]) { fl[at as usize] ^= true; }
-            return self.hand(m, near[d as usize], d, From { inst: true, third: f.inst, link: false }, item, fuel - 1);
+            return self.hand(m, near[d as usize], d, From { inst: true, third: f.inst, link: false, belt: false }, item, fuel - 1);
         }
         match (&m.parts[me], &mut self.cells[me]) {
             (Part::Sink, _) => if item == SI { self.sold += 1 } else { self.fault = true },
@@ -170,13 +170,13 @@ impl Live {
         self.hand(m, to, dir, f, item, 3); true
     }
     fn roll(&mut self, m: &Plant, i: usize) {
-        let (Part::Track { speed, rot, front, aligned }, Cell::Belt { n, mut item, mut y, nap, .. }) = (&m.parts[i], self.cells[i]) else { unreachable!() };
+        let (Part::Track { speed, rot, front, aligned, .. }, Cell::Belt { n, mut item, mut y, nap, .. }) = (&m.parts[i], self.cells[i]) else { unreachable!() };
         let mut n = n as usize; let v = *speed;
         if n == 0 { self.cells[i] = Cell::Belt { n: 0, item: [0; 3], y: [0; 3], low: ONE, nap: (nap + 1).min(60) }; return; }
         let lim = if *aligned { if let Cell::Belt { low, .. } = self.cells[*front] { rounded(ONE - above(GAP, low)) } else { ONE } } else { ONE };
         loop {
             y[0] = lead(y[0], v, lim);
-            if y[0] >= ONE && self.give(m, *front, *rot, PLAIN, item[0] as usize) {
+            if y[0] >= ONE && self.give(m, *front, *rot, From { belt: true, ..PLAIN }, item[0] as usize) {
                 item = [item[1], item[2], 0]; y = [y[1], y[2], 0]; n -= 1;
                 if n == 0 { self.cells[i] = Cell::Belt { n: 0, item: [0; 3], y: [0; 3], low: ONE, nap: 0 }; return; }
             } else { break; }
@@ -259,7 +259,7 @@ impl Live {
             count -= 2;
             if let Some(item) = (0..3).map(|j| (take as usize + j) % 3).find(|x| have[*x] > 0) {
                 take = ((item + 1) % 3) as u8;
-                if self.give(m, *to, *dir, From { inst: false, third: false, link: true }, item) { have[item] -= 1; }
+                if self.give(m, *to, *dir, From { inst: false, third: false, link: true, belt: false }, item) { have[item] -= 1; }
             }
         }
         self.cells[i] = Cell::Stock { have, take, turn, count, had: true };
