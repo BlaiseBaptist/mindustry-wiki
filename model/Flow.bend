@@ -5,6 +5,7 @@ import ./Cycle.bend as C
 import ./Game.bend as Game
 import ./Machine.bend as M
 import ./Ports.bend as P
+import ./Rate.bend as Rate
 import ./Repeat.bend as Rep
 
 # Item flow under the port rules, from the tick model in Ports.bend.
@@ -1502,3 +1503,344 @@ def update_ok(part: Maybe<&2, M.Part>, f: Maybe<&2, Info>, +c: M.Cell, +fire: Bo
       mid_no(infos, None{}, i, e, b1, b2, M.update(Some{q}, c, fire, w), M.clash(st))
     case Some{q} Some{g}:
       part_upd(g, q, c, fire, w, infos, i, e, b1, b2, st, ok, h)
+
+# ---- The update loop ----
+
+def total_close(+ps: Nat, +pxs: Nat, +pxn: Nat, +sold: Nat, +c: Nat, +b: Nat,
+  p1: I.covers(total(ps, pxs, sold, c), b), cl: I.covers(pxn, Nat.add(ps, pxs))) ->
+    I.covers(total(0n, pxn, sold, c), b):
+  Rep.le_trans(total(0n, pxn, sold, c), total(ps, pxs, sold, c), b,
+    (%A.add_assoc(ps, pxs, rest(sold, c)) : I.covers(total(0n, pxn, sold, c), _)
+     I.combine(pxn, Nat.add(ps, pxs), rest(sold, c), rest(sold, c), cl, Rep.le_refl(rest(sold, c)))), p1)
+
+def total_open(+kap: Nat, +ps: Nat, +pxs: Nat, +pxn: Nat, +sold: Nat, +cr: Nat, +b: Nat,
+  p1: I.covers(total(0n, pxn, sold, Nat.add(kap, cr)), b), op: I.covers(Nat.add(ps, pxs), pxn)) ->
+    I.covers(total(Nat.add(kap, ps), pxs, sold, cr), b):
+  Rep.le_trans(total(Nat.add(kap, ps), pxs, sold, cr), total(0n, pxn, sold, Nat.add(kap, cr)), b,
+    (%assoc_r(kap, ps, Nat.add(pxs, rest(sold, cr))) : I.covers(_, total(0n, pxn, sold, Nat.add(kap, cr)))
+     %A.add_assoc(ps, pxs, rest(sold, cr)) : I.covers(Nat.add(kap, _), total(0n, pxn, sold, Nat.add(kap, cr)))
+     %A.add_left_comm(Nat.add(ps, pxs), kap, rest(sold, cr)) : I.covers(_, total(0n, pxn, sold, Nat.add(kap, cr)))
+     %A.add_left_comm(Nat.mul(sold, 40n), kap, cr) :
+       I.covers(Nat.add(Nat.add(ps, pxs), _), total(0n, pxn, sold, Nat.add(kap, cr)))
+     I.combine(Nat.add(ps, pxs), pxn, rest(sold, Nat.add(kap, cr)), rest(sold, Nat.add(kap, cr)), op,
+       Rep.le_refl(rest(sold, Nat.add(kap, cr))))), p1)
+
+def total_less(+px: Nat, +sold: Nat, +kap: Nat, +cr: Nat, +b: Nat,
+  p1: I.covers(total(0n, px, sold, Nat.add(kap, cr)), b)) -> I.covers(total(0n, px, sold, cr), b):
+  Rep.le_trans(total(0n, px, sold, cr), total(0n, px, sold, Nat.add(kap, cr)), b,
+    I.combine(px, px, rest(sold, cr), rest(sold, Nat.add(kap, cr)), Rep.le_refl(px),
+      I.combine(Nat.mul(sold, 40n), Nat.mul(sold, 40n), cr, Nat.add(kap, cr), Rep.le_refl(Nat.mul(sold, 40n)),
+        I.prepend(cr, kap, cr, Rep.le_refl(cr)))), p1)
+
+# Storing the updated cell and filing it under done (or dropping a sleeper).
+def requeue_ok(gone: Bool, +c: M.Cell, +i: Nat, w: M.Work, +infos: +List<Info>, +b1: Nat, +b2: Nat,
+  +ok: InfoOk(info_at(infos, i), c),
+  +h: Hole(infos, Some{i}, psi_of(info_at(infos, i), c), kappa_of(info_at(infos, i)), b1, b2, w)) ->
+    Hole(infos, None{}, 0n, 0n, b1, b2, M.requeue(gone, c, i, w)):
+  match gone w:
+    case True{} M.Work{+cells, +done, +todo, +sold, wrong, lost}:
+      (cl, r) = h
+      (p1, p2) = r
+      (clean_set(infos, cells, i, c, cl, ok),
+        ((%Equal.sym(Nat, cnt(infos, M.swap(todo)), cnt(infos, todo), cnt_swap(infos, todo)) :
+            I.covers(total(0n, pex(infos, M.put(cells, i, c), None{}), sold, _), b1)
+          total_close(psi_of(info_at(infos, i), c), pex(infos, cells, Some{i}), pex(infos, M.put(cells, i, c), None{}),
+            sold, cnt(infos, todo), b1, p1, close_hole(infos, cells, i, c))),
+         (%Equal.sym(Nat, cnt(infos, M.swap(todo)), cnt(infos, todo), cnt_swap(infos, todo)) :
+            I.covers(Nat.add(cnt(infos, done), _), b2)
+          Rep.le_trans(Nat.add(cnt(infos, done), cnt(infos, todo)),
+            Nat.add(kappa_of(info_at(infos, i)), Nat.add(cnt(infos, done), cnt(infos, todo))), b2,
+            I.prepend(Nat.add(cnt(infos, done), cnt(infos, todo)), kappa_of(info_at(infos, i)),
+              Nat.add(cnt(infos, done), cnt(infos, todo)), Rep.le_refl(Nat.add(cnt(infos, done), cnt(infos, todo)))),
+            p2))))
+    case False{} M.Work{+cells, +done, +todo, +sold, wrong, lost}:
+      (cl, r) = h
+      (p1, p2) = r
+      (clean_set(infos, cells, i, c, cl, ok),
+        (total_close(psi_of(info_at(infos, i), c), pex(infos, cells, Some{i}), pex(infos, M.put(cells, i, c), None{}),
+            sold, cnt(infos, todo), b1, p1, close_hole(infos, cells, i, c)),
+         (%assoc_r(kappa_of(info_at(infos, i)), cnt(infos, done), cnt(infos, todo)) : I.covers(_, b2)
+          p2)))
+
+def settle_ok(+i: Nat, r: M.Moved, +infos: +List<Info>, +b1: Nat, +b2: Nat,
+  m: Mid(infos, info_at(infos, i), i, kappa_of(info_at(infos, i)), b1, b2, r)) ->
+    Hole(infos, None{}, 0n, 0n, b1, b2, M.settle(i, r)):
+  match r:
+    case M.Moved{+c, +w}:
+      (ok, h) = m
+      requeue_ok(M.asleep(c), c, i, w, infos, b1, b2, ok, h)
+
+def visit_ok(cell: Maybe<&2, M.Cell>, +part: Maybe<&2, M.Part>, +i: Nat, +fire: Bool, +cells: +List<M.Cell>,
+  +done: +List<Nat>, +more: +List<Nat>, +sold: Nat, +wrong: Bool, +lost: Bool, +infos: +List<Info>, +b1: Nat, +b2: Nat,
+  at: {M.look(cells, i) == cell : Maybe<&2, M.Cell>}, +mo: MaybeOk(info_at(infos, i), cell),
+  +st: M.Yes(site_ok(infos, info_at(infos, i), part)),
+  +h: Hole(infos, None{}, 0n, 0n, b1, b2, M.Work{cells, done, i <> more, sold, wrong, lost})) ->
+    Hole(infos, None{}, 0n, 0n, b1, b2,
+      M.visit(cell, part, i, fire, M.Work{cells, done, more, sold, wrong, lost})):
+  match cell:
+    case None{}:
+      (cl, r) = h
+      (p1, p2) = r
+      (cl, (total_less(pex(infos, cells, None{}), sold, kappa_of(info_at(infos, i)), cnt(infos, more), b1, p1),
+        (%assoc_r(kappa_of(info_at(infos, i)), cnt(infos, done), cnt(infos, more)) : I.covers(_, b2)
+         %A.add_left_comm(cnt(infos, done), kappa_of(info_at(infos, i)), cnt(infos, more)) : I.covers(_, b2)
+         p2)))
+    case Some{+c}:
+      (cl, r) = h
+      (p1, p2) = r
+      settle_ok(i, M.update(part, c, fire, M.Work{cells, done, more, sold, wrong, lost}), infos, b1, b2,
+        update_ok(part, info_at(infos, i), c, fire, M.Work{cells, done, more, sold, wrong, lost}, infos, i,
+          kappa_of(info_at(infos, i)), b1, b2, st, mo,
+          (cl, (total_open(kappa_of(info_at(infos, i)), psi_of(info_at(infos, i), c), pex(infos, cells, Some{i}),
+              pex(infos, cells, None{}), sold, cnt(infos, more), b1, p1, open_hole(infos, cells, i, c, at)),
+            (%A.add_left_comm(cnt(infos, done), kappa_of(info_at(infos, i)), cnt(infos, more)) : I.covers(_, b2)
+             p2)))))
+
+def sites_ok(+all: +List<Info>, infos: +List<Info>, parts: +List<M.Part>) -> Bool:
+  match infos parts:
+    case Nil{} Nil{}:
+      True{}
+    case Con{g, gs} Con{q, qs}:
+      part_ok(all, g, q) && sites_ok(all, gs, qs)
+    case _ _:
+      False{}
+
+def site_at(+all: +List<Info>, infos: +List<Info>, parts: +List<M.Part>, i: Nat,
+  s: M.Yes(sites_ok(all, infos, parts))) ->
+    M.Yes(site_ok(all, List.get(&2, Info, infos, i), List.get(&2, M.Part, parts, i))):
+  match infos parts i:
+    case Nil{} Nil{} i:
+      {==}
+    case Nil{} Con{+q, +qs} i:
+      Empty.absurd(M.Yes(site_ok(all, None{}, List.get(&2, M.Part, q <> qs, i))), M.clash(s))
+    case Con{+g, +gs} Nil{} i:
+      Empty.absurd(M.Yes(site_ok(all, List.get(&2, Info, g <> gs, i), None{})), M.clash(s))
+    case Con{g, gs} Con{q, qs} 0n:
+      M.left(part_ok(all, g, q), sites_ok(all, gs, qs), s)
+    case Con{g, gs} Con{q, qs} 1n+j:
+      site_at(all, gs, qs, j, M.right(part_ok(all, g, q), sites_ok(all, gs, qs), s))
+
+# The whole update loop keeps the bounds.
+def run_ok(fuel: Nat, +parts: +List<M.Part>, +fire: Bool, w: M.Work, +infos: +List<Info>, +b1: Nat, +b2: Nat,
+  +snd: M.Yes(sites_ok(infos, infos, parts)), +h: Hole(infos, None{}, 0n, 0n, b1, b2, w)) ->
+    Hole(infos, None{}, 0n, 0n, b1, b2, M.run(fuel, parts, fire, w)):
+  match fuel:
+    case 0n:
+      match w:
+        case M.Work{cells, done, todo, sold, wrong, lost}:
+          match todo:
+            case Nil{}:
+              h
+            case Con{i, more}:
+              h
+    case 1n+f:
+      match w:
+        case M.Work{+cells, +done, todo, +sold, +wrong, +lost}:
+          match todo:
+            case Nil{}:
+              h
+            case Con{+i, +more}:
+              (cl, r) = h
+              run_ok(f, parts, fire, M.visit(M.look(cells, i), List.get(&2, M.Part, parts, i), i, fire,
+                  M.Work{cells, done, more, sold, wrong, lost}), infos, b1, b2, snd,
+                visit_ok(M.look(cells, i), List.get(&2, M.Part, parts, i), i, fire, cells, done, more, sold, wrong,
+                  lost, infos, b1, b2, {==}, clean_get(infos, cells, i, cl), site_at(infos, infos, parts, i, snd), h))
+
+# ---- Feeds ----
+
+# A feed's belt takes its item, which counts for nothing there.
+def feed_ok(+infos: +List<Info>, f: P.Feed) -> Bool:
+  match f:
+    case P.Feed{port, side, item, rate}:
+      match port:
+        case None{}:
+          True{}
+        case Some{i}:
+          takes(info_at(infos, i), item, 0n)
+
+def feeds_ok(+infos: +List<Info>, fs: +List<P.Feed>) -> Bool:
+  match fs:
+    case Nil{}:
+      True{}
+    case Con{f, rest}:
+      feed_ok(infos, f) && feeds_ok(infos, rest)
+
+def FillOk(+infos: +List<Info>, +b1: Nat, +b2: Nat, f: M.Fill) -> Data:
+  match f:
+    case M.Fill{level, count, w}:
+      Hole(infos, None{}, 0n, 0n, b1, b2, w)
+
+def PourOk(+infos: +List<Info>, +b1: Nat, +b2: Nat, p: P.Pour) -> Data:
+  match p:
+    case P.Pour{levels, coal, sand, w}:
+      Hole(infos, None{}, 0n, 0n, b1, b2, w)
+
+def fed_hole(took: Maybe<&2, M.Work>, +level: Nat, +unit: Nat, +count: Nat, +w: M.Work, +infos: +List<Info>, +b1: Nat,
+  +b2: Nat, +mh: MaybeHole(infos, None{}, 0n, 0n, b1, b2, took), +h: Hole(infos, None{}, 0n, 0n, b1, b2, w)) ->
+    FillOk(infos, b1, b2, M.fed(took, level, unit, count, w)):
+  match took:
+    case Some{v}:
+      mh
+    case None{}:
+      h
+
+def fill_go_hole(n: Nat, +port: Nat, +side: Bool, +unit: Nat, +item: M.Item, f: M.Fill, +infos: +List<Info>, +b1: Nat,
+  +b2: Nat, +tk: M.Yes(takes(info_at(infos, port), item, 0n)), +fo: FillOk(infos, b1, b2, f)) ->
+    FillOk(infos, b1, b2, P.fill.go(n, port, side, unit, item, f)):
+  match n:
+    case 0n:
+      fo
+    case 1n+p:
+      match f:
+        case M.Fill{+level, +count, +w}:
+          fill_go_hole(p, port, side, unit, item,
+            M.fed(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, w), level, unit, count, w), infos, b1, b2,
+            tk, fed_hole(M.exits(Nat.is_le(unit, level), M.Into{port, side}, item, w), level, unit, count, w, infos,
+              b1, b2, exits_hole(Nat.is_le(unit, level), infos, None{}, M.Into{port, side}, item, 0n, 0n, 0n, b1, b2,
+                w, tk, fo), fo))
+
+def capped_hole(+unit: Nat, f: M.Fill, +infos: +List<Info>, +b1: Nat, +b2: Nat, fo: FillOk(infos, b1, b2, f)) ->
+    FillOk(infos, b1, b2, M.capped(unit, f)):
+  match f:
+    case M.Fill{level, count, w}:
+      fo
+
+def fill_hole(f: P.Feed, +level: Nat, +w: M.Work, +infos: +List<Info>, +b1: Nat, +b2: Nat,
+  +fk: M.Yes(feed_ok(infos, f)), +h: Hole(infos, None{}, 0n, 0n, b1, b2, w)) ->
+    FillOk(infos, b1, b2, P.fill(f, level, w)):
+  match f:
+    case P.Feed{port, +side, +item, +rate}:
+      match port:
+        case None{}:
+          h
+        case Some{+i}:
+          capped_hole(Rate.den(rate), P.fill.go(3n, i, side, Rate.den(rate), item,
+              M.Fill{Nat.add(Rate.num(rate), level), 0n, w}), infos, b1, b2,
+            fill_go_hole(3n, i, side, Rate.den(rate), item, M.Fill{Nat.add(Rate.num(rate), level), 0n, w}, infos, b1,
+              b2, fk, h))
+
+def absorb_hole(f: M.Fill, acc: P.Pour, item: M.Item, +infos: +List<Info>, +b1: Nat, +b2: Nat,
+  +fo: FillOk(infos, b1, b2, f)) -> PourOk(infos, b1, b2, P.absorb(f, acc, item)):
+  match f:
+    case M.Fill{level, count, w}:
+      match acc:
+        case P.Pour{levels, coal, sand, old}:
+          match item:
+            case M.Coal{}:
+              fo
+            case M.Sand{}:
+              fo
+            case M.Silicon{}:
+              fo
+
+def work_hole(acc: P.Pour, +infos: +List<Info>, +b1: Nat, +b2: Nat, po: PourOk(infos, b1, b2, acc)) ->
+    Hole(infos, None{}, 0n, 0n, b1, b2, P.work_of(acc)):
+  match acc:
+    case P.Pour{levels, coal, sand, w}:
+      po
+
+def pour_hole(feeds: +List<P.Feed>, +levels: +List<Nat>, +acc: P.Pour, +infos: +List<Info>, +b1: Nat, +b2: Nat,
+  +fs: M.Yes(feeds_ok(infos, feeds)), +po: PourOk(infos, b1, b2, acc)) ->
+    PourOk(infos, b1, b2, P.pour(feeds, levels, acc)):
+  match feeds:
+    case Nil{}:
+      po
+    case Con{+f, more}:
+      pour_hole(more, P.tail0(levels), P.absorb(P.fill(f, P.head0(levels), P.work_of(acc)), acc, P.item_of(f)), infos,
+        b1, b2, M.right(feed_ok(infos, f), feeds_ok(infos, more), fs),
+        absorb_hole(P.fill(f, P.head0(levels), P.work_of(acc)), acc, P.item_of(f), infos, b1, b2,
+          fill_hole(f, P.head0(levels), P.work_of(acc), infos, b1, b2,
+            M.left(feed_ok(infos, f), feeds_ok(infos, more), fs), work_hole(acc, infos, b1, b2, po))))
+
+def ran_hole(+parts: +List<M.Part>, +clock: Nat, p: P.Pour, +infos: +List<Info>, +b1: Nat, +b2: Nat,
+  +snd: M.Yes(sites_ok(infos, infos, parts)), +po: PourOk(infos, b1, b2, p)) ->
+    PourOk(infos, b1, b2, P.ran(parts, clock, p)):
+  match p:
+    case P.Pour{levels, coal, sand, +w}:
+      run_ok(Nat.mul(4n, List.length(&2, M.Part, parts)), parts, Nat.is_eq(clock, 0n), w, infos, b1, b2, snd, po)
+
+# ---- One tick ----
+
+# The infos fit the plant.
+def sound(+infos: +List<Info>, m: P.Plant) -> Bool:
+  match m:
+    case P.Plant{parts, feeds}:
+      sites_ok(infos, infos, parts) && feeds_ok(infos, feeds)
+
+def cells_of(s: P.State) -> +List<M.Cell>:
+  match s:
+    case P.State{cells, order, levels, clock, fault}:
+      cells
+
+def order_of(s: P.State) -> +List<Nat>:
+  match s:
+    case P.State{cells, order, levels, clock, fault}:
+      order
+
+# The potential of a state, and its counted smelters still awake in the order.
+def pot(+infos: +List<Info>, s: P.State) -> Nat:
+  pex(infos, cells_of(s), None{})
+
+def awake(+infos: +List<Info>, s: P.State) -> Nat:
+  cnt(infos, order_of(s))
+
+def sold_of(r: P.After) -> Nat:
+  M.silicon_in(P.report_of(r))
+
+# After a tick: clean, the delivered silicon is paid for, no more smelters.
+def Paid(+infos: +List<Info>, +p0: Nat, +a0: Nat, +r: P.After) -> Data:
+  M.Both(Clean(infos, cells_of(P.state_after(r))),
+    M.Both(I.covers(Nat.add(pot(infos, P.state_after(r)), Nat.mul(sold_of(r), 40n)), Nat.add(p0, a0)),
+      I.covers(awake(infos, P.state_after(r)), a0)))
+
+def deliver_le(fault: Bool, +sold: Nat) -> I.covers(Nat.mul(M.deliver(fault, sold), 40n), Nat.mul(sold, 40n)):
+  match fault:
+    case True{}:
+      Unit{}
+    case False{}:
+      Rep.le_refl(Nat.mul(sold, 40n))
+
+def close_paid(+feeds: +List<P.Feed>, p: P.Pour, +clock: Nat, +fault: Bool, +infos: +List<Info>, +p0: Nat, +a0: Nat,
+  +po: PourOk(infos, Nat.add(p0, a0), a0, p)) -> Paid(infos, p0, a0, P.close(feeds, p, clock, fault)):
+  match p:
+    case P.Pour{levels, coal, sand, w}:
+      match w:
+        case M.Work{+cells, +done, +todo, +sold, +wrong, +lost}:
+          (cl, r) = po
+          (p1, p2) = r
+          (cl,
+            (Rep.le_trans(
+                Nat.add(pex(infos, cells, None{}),
+                  Nat.mul(M.deliver(fault || (lost || (wrong || Bool.not(P.pure_all(feeds, cells)))), sold), 40n)),
+                total(0n, pex(infos, cells, None{}), sold, cnt(infos, todo)), Nat.add(p0, a0),
+                I.combine(pex(infos, cells, None{}), pex(infos, cells, None{}),
+                  Nat.mul(M.deliver(fault || (lost || (wrong || Bool.not(P.pure_all(feeds, cells)))), sold), 40n),
+                  rest(sold, cnt(infos, todo)), Rep.le_refl(pex(infos, cells, None{})),
+                  Rep.le_trans(
+                    Nat.mul(M.deliver(fault || (lost || (wrong || Bool.not(P.pure_all(feeds, cells)))), sold), 40n),
+                    Nat.mul(sold, 40n), rest(sold, cnt(infos, todo)),
+                    deliver_le(fault || (lost || (wrong || Bool.not(P.pure_all(feeds, cells)))), sold),
+                    I.base(Nat.mul(sold, 40n), cnt(infos, todo)))), p1),
+             (%Equal.sym(Nat, cnt(infos, List.reverse.go(&2, Nat, done, todo)),
+                  Nat.add(cnt(infos, done), cnt(infos, todo)), cnt_rev(infos, done, todo)) : I.covers(_, a0)
+              p2)))
+
+# One tick of a plant with sound infos, from a clean state.
+def tick_paid(+m: P.Plant, s: P.State, +infos: +List<Info>, +snd: M.Yes(sound(infos, m)),
+  cl: Clean(infos, cells_of(s))) -> Paid(infos, pot(infos, s), awake(infos, s), P.tick(m, s)):
+  match m:
+    case P.Plant{+parts, +feeds}:
+      match s:
+        case P.State{+cells, +order, +levels, +clock, +fault}:
+          close_paid(feeds, P.ran(parts, M.later(clock), P.pour(feeds, levels,
+              P.Pour{Nil{}, 0n, 0n, M.Work{cells, Nil{}, order, 0n, False{}, False{}}})), M.later(clock), fault, infos,
+            pex(infos, cells, None{}), cnt(infos, order),
+            ran_hole(parts, M.later(clock), P.pour(feeds, levels,
+                P.Pour{Nil{}, 0n, 0n, M.Work{cells, Nil{}, order, 0n, False{}, False{}}}), infos,
+              Nat.add(pex(infos, cells, None{}), cnt(infos, order)), cnt(infos, order),
+              M.left(sites_ok(infos, infos, parts), feeds_ok(infos, feeds), snd),
+              pour_hole(feeds, levels, P.Pour{Nil{}, 0n, 0n, M.Work{cells, Nil{}, order, 0n, False{}, False{}}}, infos,
+                Nat.add(pex(infos, cells, None{}), cnt(infos, order)), cnt(infos, order),
+                M.right(sites_ok(infos, infos, parts), feeds_ok(infos, feeds), snd),
+                (cl, (Rep.le_refl(Nat.add(pex(infos, cells, None{}), cnt(infos, order))),
+                  Rep.le_refl(cnt(infos, order)))))))
