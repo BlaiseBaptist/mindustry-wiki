@@ -2,110 +2,9 @@ import Base
 import ../Inventory.bend as I
 import ./Arith.bend as A
 import ./Machine.bend as M
+import ./Ports.bend as P
 import ./Rate.bend as Rate
-
-# ---- Any number of ports ----
-
-# One inlet: the item it carries and the belt it fills at its own rate.
-type Port is Data:
-  Port{item: M.Item, feed: M.Feed}
-
-# Machine.Machine with a list of inlets in place of one coal and one sand feed.
-type Plant is Data:
-  Plant{parts: +List<M.Part>, ports: +List<Port>}
-
-# Machine.State with one backlog per inlet, in the order of the ports.
-type Stock is Data:
-  Stock{cells: +List<M.Cell>, order: +List<Nat>, levels: +List<Nat>, clock: Nat, fault: Bool}
-
-# The backlogs after this tick's feeding, what the coal and the sand inlets
-# placed, and the work so far.
-type Fed is Data:
-  Fed{levels: +List<Nat>, coal: Nat, sand: Nat, work: M.Work}
-
-type Beat is Data:
-  Beat{stock: Stock, report: M.Report}
-
-def level_of(f: M.Fill) -> Nat:
-  match f:
-    case M.Fill{level, count, w}:
-      level
-
-def count_of(f: M.Fill) -> Nat:
-  match f:
-    case M.Fill{level, count, w}:
-      count
-
-def work_of(f: M.Fill) -> M.Work:
-  match f:
-    case M.Fill{level, count, w}:
-      w
-
-def first(levels: +List<Nat>) -> Nat:
-  match levels:
-    case Nil{}:
-      0n
-    case Con{l, t}:
-      l
-
-def rest(levels: +List<Nat>) -> +List<Nat>:
-  match levels:
-    case Nil{}:
-      Nil{}
-    case Con{l, t}:
-      t
-
-def note(item: M.Item, level: Nat, count: Nat, f: Fed) -> Fed:
-  match item f:
-    case M.Coal{} Fed{levels, coal, sand, w}:
-      Fed{level <> levels, Nat.add(count, coal), sand, w}
-    case M.Sand{} Fed{levels, coal, sand, w}:
-      Fed{level <> levels, coal, Nat.add(count, sand), w}
-    case M.Silicon{} Fed{levels, coal, sand, w}:
-      Fed{level <> levels, coal, sand, w}
-
-# Every inlet feeds its belt, in the order of the ports.
-def feed(ports: +List<Port>, +levels: +List<Nat>, +w: M.Work) -> Fed:
-  match ports:
-    case Nil{}:
-      Fed{Nil{}, 0n, 0n, w}
-    case Con{Port{+item, f}, more}:
-      +g = M.fill(f, item, first(levels), w)
-      note(item, level_of(g), count_of(g), feed(more, rest(levels), work_of(g)))
-
-# No inlet belt holds a foreign item.
-def clean(ports: +List<Port>, +cells: +List<M.Cell>) -> Bool:
-  match ports:
-    case Nil{}:
-      True{}
-    case Con{Port{item, f}, more}:
-      M.port_pure(f, item, cells) && clean(more, cells)
-
-def seal(+fault: Bool, cells: +List<M.Cell>, order: +List<Nat>, levels: +List<Nat>, clock: Nat, sold: Nat,
-  coal: Nat, sand: Nat) -> Beat:
-  Beat{Stock{cells, order, levels, clock, fault}, M.Report{M.deliver(fault, sold), coal, sand}}
-
-def shut(ports: +List<Port>, w: M.Work, levels: +List<Nat>, coal: Nat, sand: Nat, clock: Nat, fault: Bool) -> Beat:
-  match w:
-    case M.Work{+cells, done, todo, sold, wrong, lost}:
-      seal(fault || (lost || (wrong || Bool.not(clean(ports, cells)))), cells,
-        List.reverse.go(&2, Nat, done, todo), levels, clock, sold, coal, sand)
-
-# Four updates per part, as in Machine.with_sand.
-def fuel(parts: +List<M.Part>) -> Nat:
-  Nat.mul(4n, List.length(&2, M.Part, parts))
-
-def wind(+parts: +List<M.Part>, ports: +List<Port>, f: Fed, +clock: Nat, fault: Bool) -> Beat:
-  match f:
-    case Fed{levels, coal, sand, w}:
-      shut(ports, M.run(fuel(parts), parts, Nat.is_eq(clock, 0n), w), levels, coal, sand, clock, fault)
-
-# One tick: Machine.tick with every port fed in turn.
-def tick(p: Plant, s: Stock) -> Beat:
-  match p s:
-    case Plant{parts, +ports} Stock{cells, order, levels, clock, fault}:
-      wind(parts, ports, feed(ports, levels, M.Work{cells, Nil{}, order, 0n, False{}, False{}}),
-        M.later(clock), fault)
+import ./Repeat.bend as Rep
 
 # ---- Two plants side by side ----
 
@@ -147,17 +46,17 @@ def lift_cell(n: Nat, c: Maybe<&2, Nat>) -> Maybe<&2, Nat>:
     case Some{i}:
       Some{Nat.add(n, i)}
 
-def lift_port(n: Nat, p: Port) -> Port:
-  match p:
-    case Port{item, M.Feed{cell, rate}}:
-      Port{item, M.Feed{lift_cell(n, cell), rate}}
+def lift_feed(n: Nat, f: P.Feed) -> P.Feed:
+  match f:
+    case P.Feed{port, side, item, rate}:
+      P.Feed{lift_cell(n, port), side, item, rate}
 
-def lift_ports(+n: Nat, ps: +List<Port>) -> +List<Port>:
-  match ps:
+def lift_feeds(+n: Nat, fs: +List<P.Feed>) -> +List<P.Feed>:
+  match fs:
     case Nil{}:
       Nil{}
-    case Con{p, t}:
-      lift_port(n, p) <> lift_ports(n, t)
+    case Con{f, t}:
+      lift_feed(n, f) <> lift_feeds(n, t)
 
 def lift_all(+n: Nat, xs: +List<Nat>) -> +List<Nat>:
   match xs:
@@ -166,16 +65,14 @@ def lift_all(+n: Nat, xs: +List<Nat>) -> +List<Nat>:
     case Con{i, t}:
       Nat.add(n, i) <> lift_all(n, t)
 
-def size(p: Plant) -> Nat:
-  match p:
-    case Plant{parts, ports}:
-      List.length(&2, M.Part, parts)
+def join_parts(+pa: +List<M.Part>, pb: +List<M.Part>) -> +List<M.Part>:
+  List.append(&2, M.Part, pa, lift_parts(List.length(&2, M.Part, pa), pb))
 
-def join(a: Plant, b: Plant) -> Plant:
+# The second plant after the first: its parts and feeds point n cells further.
+def join(a: P.Plant, b: P.Plant) -> P.Plant:
   match a b:
-    case Plant{+pa, qa} Plant{pb, qb}:
-      Plant{List.append(&2, M.Part, pa, lift_parts(List.length(&2, M.Part, pa), pb)),
-        List.append(&2, Port, qa, lift_ports(List.length(&2, M.Part, pa), qb))}
+    case P.Plant{+pa, qa} P.Plant{pb, qb}:
+      P.Plant{join_parts(pa, pb), List.append(&2, P.Feed, qa, lift_feeds(List.length(&2, M.Part, pa), qb))}
 
 # ---- A group inside a larger machine ----
 
@@ -777,3 +674,774 @@ def update_in(+f: Frame, +fit: Fit(side_of(f)), part: Maybe<&2, M.Part>, c: M.Ce
           {==}
         case M.Still{}:
           {==}
+
+# ---- The whole update order, seen by each group ----
+
+# Whole index i in the second group: its index there. None: in the first.
+def past(n: Nat, i: Nat) -> Maybe<&2, Nat>:
+  match n:
+    case 0n:
+      Some{i}
+    case 1n+p:
+      match i:
+        case 0n:
+          None{}
+        case 1n+q:
+          past(p, q)
+
+def keep_low(o: Maybe<&2, Nat>, i: Nat, t: +List<Nat>) -> +List<Nat>:
+  match o:
+    case None{}:
+      i <> t
+    case Some{j}:
+      t
+
+def keep_high(o: Maybe<&2, Nat>, t: +List<Nat>) -> +List<Nat>:
+  match o:
+    case None{}:
+      t
+    case Some{j}:
+      j <> t
+
+# The entries of the first group, in their order.
+def below(+n: Nat, xs: +List<Nat>) -> +List<Nat>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+i, t}:
+      keep_low(past(n, i), i, below(n, t))
+
+# The entries of the second group, in their order, as its own indices.
+def above(+n: Nat, xs: +List<Nat>) -> +List<Nat>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{i, t}:
+      keep_high(past(n, i), above(n, t))
+
+def past_low(n: Nat, i: Nat, lt: I.covers(1n+i, n)) -> {past(n, i) == None{} : Maybe<&2, Nat>}:
+  match n:
+    case 0n:
+      Empty.absurd({past(0n, i) == None{} : Maybe<&2, Nat>}, lt)
+    case 1n+p:
+      match i:
+        case 0n:
+          {==}
+        case 1n+q:
+          past_low(p, q, lt)
+
+def past_high(n: Nat, -j: Nat) -> {past(n, Nat.add(n, j)) == Some{j} : Maybe<&2, Nat>}:
+  match n:
+    case 0n:
+      {==}
+    case 1n+p:
+      past_high(p, j)
+
+def or_zero(o: Maybe<&2, Nat>) -> Nat:
+  match o:
+    case None{}:
+      0n
+    case Some{j}:
+      j
+
+def is_none(o: Maybe<&2, Nat>) -> Bool:
+  match o:
+    case None{}:
+      True{}
+    case Some{j}:
+      False{}
+
+def past_some(n: Nat, i: Nat, -j: Nat, e: {past(n, i) == Some{j} : Maybe<&2, Nat>}) -> {Nat.add(n, j) == i : Nat}:
+  match n:
+    case 0n:
+      Equal.sym(Nat, i, j, Equal.cong(Maybe<&2, Nat>, Nat, o => or_zero(o), Some{i}, Some{j}, e))
+    case 1n+p:
+      match i:
+        case 0n:
+          Empty.absurd({1n+Nat.add(p, j) == 0n : Nat},
+            A.true_false(Equal.cong(Maybe<&2, Nat>, Bool, o => is_none(o), None{}, Some{j}, e)))
+        case 1n+q:
+          A.succ_cong(Nat.add(p, j), q, past_some(p, q, j, e))
+
+def keep_low_app(o: Maybe<&2, Nat>, -i: Nat, -t: +List<Nat>, -u: +List<Nat>) ->
+    {keep_low(o, i, List.append(&2, Nat, t, u)) == List.append(&2, Nat, keep_low(o, i, t), u) : +List<Nat>}:
+  match o:
+    case None{}:
+      {==}
+    case Some{j}:
+      {==}
+
+def keep_high_app(o: Maybe<&2, Nat>, -t: +List<Nat>, -u: +List<Nat>) ->
+    {keep_high(o, List.append(&2, Nat, t, u)) == List.append(&2, Nat, keep_high(o, t), u) : +List<Nat>}:
+  match o:
+    case None{}:
+      {==}
+    case Some{j}:
+      {==}
+
+def below_snoc(+n: Nat, acc: +List<Nat>, +x: Nat) ->
+    {below(n, List.append(&2, Nat, acc, [x])) ==
+      List.append(&2, Nat, below(n, acc), keep_low(past(n, x), x, Nil{})) : +List<Nat>}:
+  match acc:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      %Equal.sym(+List<Nat>, below(n, List.append(&2, Nat, t, [x])),
+          List.append(&2, Nat, below(n, t), keep_low(past(n, x), x, Nil{})), below_snoc(n, t, x)) :
+        {keep_low(past(n, h), h, _) ==
+          List.append(&2, Nat, keep_low(past(n, h), h, below(n, t)), keep_low(past(n, x), x, Nil{})) : +List<Nat>}
+      keep_low_app(past(n, h), h, below(n, t), keep_low(past(n, x), x, Nil{}))
+
+def above_snoc(+n: Nat, acc: +List<Nat>, +x: Nat) ->
+    {above(n, List.append(&2, Nat, acc, [x])) ==
+      List.append(&2, Nat, above(n, acc), keep_high(past(n, x), Nil{})) : +List<Nat>}:
+  match acc:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      %Equal.sym(+List<Nat>, above(n, List.append(&2, Nat, t, [x])),
+          List.append(&2, Nat, above(n, t), keep_high(past(n, x), Nil{})), above_snoc(n, t, x)) :
+        {keep_high(past(n, h), _) ==
+          List.append(&2, Nat, keep_high(past(n, h), above(n, t)), keep_high(past(n, x), Nil{})) : +List<Nat>}
+      keep_high_app(past(n, h), above(n, t), keep_high(past(n, x), Nil{}))
+
+def below_snoc_low(+n: Nat, +acc: +List<Nat>, +j: Nat, lt: I.covers(1n+j, n)) ->
+    {below(n, List.append(&2, Nat, acc, [j])) == List.append(&2, Nat, below(n, acc), [j]) : +List<Nat>}:
+  %past_low(n, j, lt) :
+    {below(n, List.append(&2, Nat, acc, [j])) == List.append(&2, Nat, below(n, acc), keep_low(_, j, Nil{})) :
+      +List<Nat>}
+  below_snoc(n, acc, j)
+
+def above_snoc_high(+n: Nat, +acc: +List<Nat>, +j: Nat) ->
+    {above(n, List.append(&2, Nat, acc, [Nat.add(n, j)])) == List.append(&2, Nat, above(n, acc), [j]) : +List<Nat>}:
+  %past_high(n, j) :
+    {above(n, List.append(&2, Nat, acc, [Nat.add(n, j)])) ==
+      List.append(&2, Nat, above(n, acc), keep_high(_, Nil{})) : +List<Nat>}
+  above_snoc(n, acc, Nat.add(n, j))
+
+def above_snoc_low(+n: Nat, acc: +List<Nat>, +j: Nat, +lt: I.covers(1n+j, n)) ->
+    {above(n, List.append(&2, Nat, acc, [j])) == above(n, acc) : +List<Nat>}:
+  match acc:
+    case Nil{}:
+      %Equal.sym(Maybe<&2, Nat>, past(n, j), None{}, past_low(n, j, lt)) : {keep_high(_, Nil{}) == Nil{} : +List<Nat>}
+      {==}
+    case Con{+h, +t}:
+      Equal.cong(+List<Nat>, +List<Nat>, x => keep_high(past(n, h), x), above(n, List.append(&2, Nat, t, [j])),
+        above(n, t), above_snoc_low(n, t, j, lt))
+
+def below_snoc_high(+n: Nat, acc: +List<Nat>, +j: Nat) ->
+    {below(n, List.append(&2, Nat, acc, [Nat.add(n, j)])) == below(n, acc) : +List<Nat>}:
+  match acc:
+    case Nil{}:
+      %Equal.sym(Maybe<&2, Nat>, past(n, Nat.add(n, j)), Some{j}, past_high(n, j)) :
+        {keep_low(_, Nat.add(n, j), Nil{}) == Nil{} : +List<Nat>}
+      {==}
+    case Con{+h, +t}:
+      Equal.cong(+List<Nat>, +List<Nat>, x => keep_low(past(n, h), h, x),
+        below(n, List.append(&2, Nat, t, [Nat.add(n, j)])), below(n, t), below_snoc_high(n, t, j))
+
+# Wakes inside the first group pass to its own queue and not to the other's.
+def below_glue_low(+n: Nat, t: +List<Nat>, +acc: +List<Nat>, ok: M.Listed(n, t)) ->
+    {below(n, glue(0n, t, acc)) == glue(0n, t, below(n, acc)) : +List<Nat>}:
+  match t:
+    case Nil{}:
+      {==}
+    case Con{+j, +r}:
+      (lt, rest) = ok
+      %below_snoc_low(n, acc, j, lt) :
+        {below(n, glue(0n, r, List.append(&2, Nat, acc, [j]))) == glue(0n, r, _) : +List<Nat>}
+      below_glue_low(n, r, List.append(&2, Nat, acc, [j]), rest)
+
+def above_glue_low(+n: Nat, t: +List<Nat>, +acc: +List<Nat>, ok: M.Listed(n, t)) ->
+    {above(n, glue(0n, t, acc)) == above(n, acc) : +List<Nat>}:
+  match t:
+    case Nil{}:
+      {==}
+    case Con{+j, +r}:
+      (lt, rest) = ok
+      %above_snoc_low(n, acc, j, lt) : {above(n, glue(0n, r, List.append(&2, Nat, acc, [j]))) == _ : +List<Nat>}
+      above_glue_low(n, r, List.append(&2, Nat, acc, [j]), rest)
+
+def above_glue_high(+n: Nat, t: +List<Nat>, +acc: +List<Nat>) ->
+    {above(n, glue(n, t, acc)) == glue(0n, t, above(n, acc)) : +List<Nat>}:
+  match t:
+    case Nil{}:
+      {==}
+    case Con{+j, +r}:
+      %above_snoc_high(n, acc, j) :
+        {above(n, glue(n, r, List.append(&2, Nat, acc, [Nat.add(n, j)]))) == glue(0n, r, _) : +List<Nat>}
+      above_glue_high(n, r, List.append(&2, Nat, acc, [Nat.add(n, j)]))
+
+def below_glue_high(+n: Nat, t: +List<Nat>, +acc: +List<Nat>) ->
+    {below(n, glue(n, t, acc)) == below(n, acc) : +List<Nat>}:
+  match t:
+    case Nil{}:
+      {==}
+    case Con{+j, +r}:
+      %below_snoc_high(n, acc, j) :
+        {below(n, glue(n, r, List.append(&2, Nat, acc, [Nat.add(n, j)]))) == _ : +List<Nat>}
+      below_glue_high(n, r, List.append(&2, Nat, acc, [Nat.add(n, j)]))
+
+# ---- One update of the whole, seen by each group ----
+
+# The whole loop's state as two groups: their cells, the shared lists, and
+# each group's own count of silicon and wrong items.
+type Yard is Data:
+  Yard{a: +List<M.Cell>, b: +List<M.Cell>, done: +List<Nat>, todo: +List<Nat>, sa: Nat, sb: Nat, xa: Bool, xb: Bool}
+
+def whole(y: Yard) -> M.Work:
+  match y:
+    case Yard{a, b, done, todo, sa, sb, xa, xb}:
+      M.Work{List.append(&2, M.Cell, a, b), done, todo, Nat.add(sa, sb), xa || xb, False{}}
+
+# The first group alone: its cells and its part of the lists.
+def low(+n: Nat, y: Yard) -> M.Work:
+  match y:
+    case Yard{a, b, done, todo, sa, sb, xa, xb}:
+      M.Work{a, below(n, done), below(n, todo), sa, xa, False{}}
+
+def high(+n: Nat, y: Yard) -> M.Work:
+  match y:
+    case Yard{a, b, done, todo, sa, sb, xa, xb}:
+      M.Work{b, above(n, done), above(n, todo), sb, xb, False{}}
+
+# A group's cells with nothing queued or counted: both the whole and the
+# group alone are this work inside a frame.
+def probe(cells: +List<M.Cell>) -> M.Work:
+  M.Work{cells, Nil{}, Nil{}, 0n, False{}, False{}}
+
+def turn_a(gone: Bool, c: M.Cell, +i: Nat, a: +List<M.Cell>, t: +List<Nat>, s: Nat, x: Bool, b: +List<M.Cell>,
+  done: +List<Nat>, rest: +List<Nat>, sa: Nat, sb: Nat, xa: Bool, xb: Bool) -> Yard:
+  match gone:
+    case True{}:
+      Yard{M.put(a, i, c), b, done, M.swap(glue(0n, t, rest)), Nat.add(s, sa), sb, x || xa, xb}
+    case False{}:
+      Yard{M.put(a, i, c), b, i <> done, glue(0n, t, rest), Nat.add(s, sa), sb, x || xa, xb}
+
+def after_a(+i: Nat, r: M.Moved, b: +List<M.Cell>, done: +List<Nat>, rest: +List<Nat>, sa: Nat, sb: Nat, xa: Bool,
+  xb: Bool) -> Yard:
+  match r:
+    case M.Moved{+c, M.Work{a, d, t, s, x, l}}:
+      turn_a(M.asleep(c), c, i, a, t, s, x, b, done, rest, sa, sb, xa, xb)
+
+# The yard after entry i of the first group is updated.
+def next_a(cell: Maybe<&2, M.Cell>, part: Maybe<&2, M.Part>, fire: Bool, +i: Nat, +a: +List<M.Cell>,
+  b: +List<M.Cell>, done: +List<Nat>, rest: +List<Nat>, sa: Nat, sb: Nat, xa: Bool, xb: Bool) -> Yard:
+  match cell:
+    case None{}:
+      Yard{a, b, done, rest, sa, sb, xa, xb}
+    case Some{c}:
+      after_a(i, M.update(part, c, fire, probe(a)), b, done, rest, sa, sb, xa, xb)
+
+def turn_b(gone: Bool, c: M.Cell, +n: Nat, +j: Nat, b: +List<M.Cell>, t: +List<Nat>, s: Nat, x: Bool,
+  a: +List<M.Cell>, done: +List<Nat>, rest: +List<Nat>, sa: Nat, sb: Nat, xa: Bool, xb: Bool) -> Yard:
+  match gone:
+    case True{}:
+      Yard{a, M.put(b, j, c), done, M.swap(glue(n, t, rest)), sa, Nat.add(s, sb), xa, x || xb}
+    case False{}:
+      Yard{a, M.put(b, j, c), Nat.add(n, j) <> done, glue(n, t, rest), sa, Nat.add(s, sb), xa, x || xb}
+
+def after_b(+n: Nat, +j: Nat, r: M.Moved, a: +List<M.Cell>, done: +List<Nat>, rest: +List<Nat>, sa: Nat, sb: Nat,
+  xa: Bool, xb: Bool) -> Yard:
+  match r:
+    case M.Moved{+c, M.Work{b, d, t, s, x, l}}:
+      turn_b(M.asleep(c), c, n, j, b, t, s, x, a, done, rest, sa, sb, xa, xb)
+
+# The yard after entry n + j, the second group's j, is updated.
+def next_b(cell: Maybe<&2, M.Cell>, part: Maybe<&2, M.Part>, fire: Bool, +n: Nat, +j: Nat, a: +List<M.Cell>,
+  +b: +List<M.Cell>, done: +List<Nat>, rest: +List<Nat>, sa: Nat, sb: Nat, xa: Bool, xb: Bool) -> Yard:
+  match cell:
+    case None{}:
+      Yard{a, b, done, rest, sa, sb, xa, xb}
+    case Some{c}:
+      after_b(n, j, M.update(part, c, fire, probe(b)), a, done, rest, sa, sb, xa, xb)
+
+# The yard after the whole updates entry i; o is past(n, i).
+def next(o: Maybe<&2, Nat>, pa: +List<M.Part>, pb: +List<M.Part>, fire: Bool, +n: Nat, +i: Nat, +a: +List<M.Cell>,
+  +b: +List<M.Cell>, done: +List<Nat>, rest: +List<Nat>, sa: Nat, sb: Nat, xa: Bool, xb: Bool) -> Yard:
+  match o:
+    case None{}:
+      next_a(M.look(a, i), List.get(&2, M.Part, pa, i), fire, i, a, b, done, rest, sa, sb, xa, xb)
+    case Some{+j}:
+      next_b(M.look(b, j), List.get(&2, M.Part, pb, j), fire, n, j, a, b, done, rest, sa, sb, xa, xb)
+
+# A yard y whose whole and two groups are the given works.
+def Trio(+n: Nat, +y: Yard, vw: M.Work, va: M.Work, vb: M.Work) -> Data:
+  M.Both({whole(y) == vw : M.Work}, M.Both({low(n, y) == va : M.Work}, {high(n, y) == vb : M.Work}))
+
+# What a belt falling asleep with queue t must leave alone (o: its group).
+# The whole then moves the last entry of t to the front. The sleeper's group
+# alone moves the last of its own entries, the other group moves nothing.
+def Home(gone: Bool, o: Maybe<&2, Nat>, +n: Nat, +t: +List<Nat>) -> Data:
+  match gone:
+    case False{}:
+      Unit
+    case True{}:
+      match o:
+        case None{}:
+          M.Both({below(n, M.swap(t)) == M.swap(below(n, t)) : +List<Nat>},
+            {above(n, M.swap(t)) == above(n, t) : +List<Nat>})
+        case Some{j}:
+          M.Both({below(n, M.swap(t)) == below(n, t) : +List<Nat>},
+            {above(n, M.swap(t)) == M.swap(above(n, t)) : +List<Nat>})
+
+def queue_of(w: M.Work) -> +List<Nat>:
+  match w:
+    case M.Work{cells, done, todo, sold, wrong, lost}:
+      todo
+
+def HomeMoved(o: Maybe<&2, Nat>, +n: Nat, r: M.Moved) -> Data:
+  match r:
+    case M.Moved{c, w}:
+      Home(M.asleep(c), o, n, queue_of(w))
+
+def HomeCell(o: Maybe<&2, Nat>, +n: Nat, cell: Maybe<&2, M.Cell>, part: Maybe<&2, M.Part>, fire: Bool, w: M.Work) ->
+    Data:
+  match cell:
+    case None{}:
+      Unit
+    case Some{c}:
+      HomeMoved(o, n, M.update(part, c, fire, w))
+
+def work_eq(-c1: +List<M.Cell>, -c2: +List<M.Cell>, -d1: +List<Nat>, -d2: +List<Nat>, -t1: +List<Nat>,
+  -t2: +List<Nat>, -s1: Nat, -s2: Nat, -x1: Bool, -x2: Bool, -l: Bool, ec: {c1 == c2 : +List<M.Cell>},
+  ed: {d1 == d2 : +List<Nat>}, et: {t1 == t2 : +List<Nat>}, es: {s1 == s2 : Nat}, ex: {x1 == x2 : Bool}) ->
+    {M.Work{c1, d1, t1, s1, x1, l} == M.Work{c2, d2, t2, s2, x2, l} : M.Work}:
+  %ec : {M.Work{c1, d1, t1, s1, x1, l} == M.Work{_, d2, t2, s2, x2, l} : M.Work}
+  %ed : {M.Work{c1, d1, t1, s1, x1, l} == M.Work{c1, _, t2, s2, x2, l} : M.Work}
+  %et : {M.Work{c1, d1, t1, s1, x1, l} == M.Work{c1, d1, _, s2, x2, l} : M.Work}
+  %es : {M.Work{c1, d1, t1, s1, x1, l} == M.Work{c1, d1, t1, _, x2, l} : M.Work}
+  %ex : {M.Work{c1, d1, t1, s1, x1, l} == M.Work{c1, d1, t1, s1, _, l} : M.Work}
+  {==}
+
+def lists_eq(-c: +List<M.Cell>, -d1: +List<Nat>, -d2: +List<Nat>, -t1: +List<Nat>, -t2: +List<Nat>, -s: Nat,
+  -x: Bool, -l: Bool, ed: {d1 == d2 : +List<Nat>}, et: {t1 == t2 : +List<Nat>}) ->
+    {M.Work{c, d1, t1, s, x, l} == M.Work{c, d2, t2, s, x, l} : M.Work}:
+  work_eq(c, c, d1, d2, t1, t2, s, s, x, x, l, {==}, ed, et, {==}, {==})
+
+def or_assoc(x: Bool, -a: Bool, -b: Bool) -> {(x || a) || b == x || (a || b) : Bool}:
+  match x:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+def or_left_comm(a: Bool, x: Bool, -b: Bool) -> {a || (x || b) == x || (a || b) : Bool}:
+  match a:
+    case False{}:
+      {==}
+    case True{}:
+      match x:
+        case True{}:
+          {==}
+        case False{}:
+          {==}
+
+def swap_cong(-t: +List<Nat>, -u: +List<Nat>, e: {t == u : +List<Nat>}) -> {M.swap(t) == M.swap(u) : +List<Nat>}:
+  Equal.cong(+List<Nat>, +List<Nat>, x => M.swap(x), t, u, e)
+
+def a_gone(gone: Bool, -c: M.Cell, +i: Nat, +a: +List<M.Cell>, +t: +List<Nat>, +s: Nat, +x: Bool,
+  -b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, -sb: Nat, +xa: Bool, -xb: Bool, +n: Nat,
+  good: M.Good(n, a), lt: I.covers(1n+i, n), +listed: M.Listed(n, t), +eo: {past(n, i) == None{} : Maybe<&2, Nat>},
+  home: Home(gone, None{}, n, glue(0n, t, rest))) ->
+    Trio(n, turn_a(gone, c, i, a, t, s, x, b, done, rest, sa, sb, xa, xb),
+      M.requeue(gone, c, i, M.Work{List.append(&2, M.Cell, a, b), done, glue(0n, t, rest),
+        Nat.add(s, Nat.add(sa, sb)), x || (xa || xb), False{}}),
+      M.requeue(gone, c, i, M.Work{a, below(n, done), glue(0n, t, below(n, rest)), Nat.add(s, sa), x || xa,
+        False{}}),
+      M.Work{b, above(n, done), above(n, rest), sb, xb, False{}}):
+  match gone:
+    case True{}:
+      (hl, hh) = home
+      (work_eq(List.append(&2, M.Cell, M.put(a, i, c), b), M.put(List.append(&2, M.Cell, a, b), i, c), done, done,
+          M.swap(glue(0n, t, rest)), M.swap(glue(0n, t, rest)), Nat.add(Nat.add(s, sa), sb),
+          Nat.add(s, Nat.add(sa, sb)), (x || xa) || xb, x || (xa || xb), False{},
+          put_before(n, a, b, i, c, good, lt), {==}, {==}, A.add_assoc(s, sa, sb), or_assoc(x, xa, xb)),
+        (lists_eq(M.put(a, i, c), below(n, done), below(n, done), below(n, M.swap(glue(0n, t, rest))),
+            M.swap(glue(0n, t, below(n, rest))), Nat.add(s, sa), x || xa, False{}, {==},
+            Equal.trans(+List<Nat>, below(n, M.swap(glue(0n, t, rest))), M.swap(below(n, glue(0n, t, rest))),
+              M.swap(glue(0n, t, below(n, rest))), hl,
+              swap_cong(below(n, glue(0n, t, rest)), glue(0n, t, below(n, rest)),
+                below_glue_low(n, t, rest, listed)))),
+          lists_eq(b, above(n, done), above(n, done), above(n, M.swap(glue(0n, t, rest))), above(n, rest), sb, xb,
+            False{}, {==},
+            Equal.trans(+List<Nat>, above(n, M.swap(glue(0n, t, rest))), above(n, glue(0n, t, rest)),
+              above(n, rest), hh, above_glue_low(n, t, rest, listed)))))
+    case False{}:
+      (work_eq(List.append(&2, M.Cell, M.put(a, i, c), b), M.put(List.append(&2, M.Cell, a, b), i, c), i <> done,
+          i <> done, glue(0n, t, rest), glue(0n, t, rest), Nat.add(Nat.add(s, sa), sb),
+          Nat.add(s, Nat.add(sa, sb)), (x || xa) || xb, x || (xa || xb), False{},
+          put_before(n, a, b, i, c, good, lt), {==}, {==}, A.add_assoc(s, sa, sb), or_assoc(x, xa, xb)),
+        (lists_eq(M.put(a, i, c), below(n, i <> done), i <> below(n, done), below(n, glue(0n, t, rest)),
+            glue(0n, t, below(n, rest)), Nat.add(s, sa), x || xa, False{},
+            (%Equal.sym(Maybe<&2, Nat>, past(n, i), None{}, eo) :
+              {keep_low(_, i, below(n, done)) == i <> below(n, done) : +List<Nat>}; {==}),
+            below_glue_low(n, t, rest, listed)),
+          lists_eq(b, above(n, i <> done), above(n, done), above(n, glue(0n, t, rest)), above(n, rest), sb, xb,
+            False{},
+            (%Equal.sym(Maybe<&2, Nat>, past(n, i), None{}, eo) :
+              {keep_high(_, above(n, done)) == above(n, done) : +List<Nat>}; {==}),
+            above_glue_low(n, t, rest, listed))))
+
+def a_moved(r: M.Moved, +i: Nat, -b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, -sb: Nat,
+  +xa: Bool, -xb: Bool, +n: Nat, -m: Nat, upd: M.Updated(n, 0n, m, r), lt: I.covers(1n+i, n),
+  +eo: {past(n, i) == None{} : Maybe<&2, Nat>},
+  home: HomeMoved(None{}, n, embed_moved(Frame{Before{b}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, r))) ->
+    Trio(n, after_a(i, r, b, done, rest, sa, sb, xa, xb),
+      M.settle(i, embed_moved(Frame{Before{b}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, r)),
+      M.settle(i, embed_moved(Frame{Alone{}, below(n, done), below(n, rest), sa, xa, False{}}, r)),
+      M.Work{b, above(n, done), above(n, rest), sb, xb, False{}}):
+  match r:
+    case M.Moved{+c, M.Work{+a, d, +t, +s, +x, l}}:
+      (fine, held) = upd
+      (good, h1) = held
+      (ld, h2) = h1
+      (listed, h3) = h2
+      a_gone(M.asleep(c), c, i, a, t, s, x, b, done, rest, sa, sb, xa, xb, n, good, lt, listed, eo, home)
+
+def one_more(b: Bool, +x: Nat, +p: Nat, ok: I.covers(Nat.add(x, 0n), p)) ->
+    I.covers(Nat.add(Nat.add(M.ones(b), x), 0n), 1n+p):
+  match b:
+    case True{}:
+      ok
+    case False{}:
+      I.grow(Nat.add(x, 0n), p, ok)
+
+def naps_room(n: Nat, cells: +List<M.Cell>, good: M.Good(n, cells)) -> I.covers(Nat.add(M.naps(cells), 0n), n):
+  match n cells:
+    case 0n Nil{}:
+      Unit{}
+    case 0n Con{c, t}:
+      match good:
+    case 1n+p Nil{}:
+      match good:
+    case 1n++p Con{+c, +t}:
+      (fine, rest) = good
+      one_more(M.asleep(c), M.naps(t), p, naps_room(p, t, rest))
+
+# A group's cells with nothing queued are a held work.
+def probe_held(+n: Nat, +a: +List<M.Cell>, +good: M.Good(n, a)) ->
+    M.Held(n, 0n, M.triple(Nat.add(M.naps(a), 0n)), probe(a)):
+  (good, (Unit{}, (Unit{}, (naps_room(n, a, good), (Rep.le_refl(M.triple(Nat.add(M.naps(a), 0n))), {==})))))
+
+def lift_exit_zero(e: M.Exit) -> {lift_exit(0n, e) == e : M.Exit}:
+  match e:
+    case M.Into{i, side}:
+      {==}
+    case M.Wall{}:
+      {==}
+    case M.Sink{}:
+      {==}
+
+def lift_exits_zero(es: +List<M.Exit>) -> {lift_exits(0n, es) == es : +List<M.Exit>}:
+  match es:
+    case Nil{}:
+      {==}
+    case Con{+e, +t}:
+      %Equal.sym(+List<M.Exit>, lift_exits(0n, t), t, lift_exits_zero(t)) :
+        {lift_exit(0n, e) <> _ == e <> t : +List<M.Exit>}
+      Equal.cong(M.Exit, +List<M.Exit>, x => x <> t, lift_exit(0n, e), e, lift_exit_zero(e))
+
+def lift_part_zero(p: M.Part) -> {lift_part(0n, p) == p : M.Part}:
+  match p:
+    case M.Track{+speed, +exit, +aligned}:
+      Equal.cong(M.Exit, M.Part, x => M.Track{speed, x, aligned}, lift_exit(0n, exit), exit, lift_exit_zero(exit))
+    case M.Oven{+on, +gain, +full, +outs}:
+      Equal.cong(+List<M.Exit>, M.Part, x => M.Oven{on, gain, full, x}, lift_exits(0n, outs), outs,
+        lift_exits_zero(outs))
+    case M.Fixed{}:
+      {==}
+
+def lift_zero(part: Maybe<&2, M.Part>) -> {lift_maybe(0n, part) == part : Maybe<&2, M.Part>}:
+  match part:
+    case None{}:
+      {==}
+    case Some{+q}:
+      Equal.cong(M.Part, Maybe<&2, M.Part>, x => Some{x}, lift_part(0n, q), q, lift_part_zero(q))
+
+# update_in for a frame that does not move the group's indices.
+def update_low(+f: Frame, +fit: Fit(side_of(f)), z: {base(f) == 0n : Nat}, +part: Maybe<&2, M.Part>, +c: M.Cell,
+  +fire: Bool, +n: Nat, +k: Nat, +m: Nat, +w: M.Work, fine: M.Fine(c), +ok: M.Held(n, k, m, w), +shut: Shut(n, part)) ->
+    {embed_moved(f, M.update(part, c, fire, w)) == M.update(part, c, fire, embed(f, w)) : M.Moved}:
+  %lift_zero(part) : {embed_moved(f, M.update(part, c, fire, w)) == M.update(_, c, fire, embed(f, w)) : M.Moved}
+  %z : {embed_moved(f, M.update(part, c, fire, w)) == M.update(lift_maybe(_, part), c, fire, embed(f, w)) : M.Moved}
+  update_in(f, fit, part, c, fire, n, k, m, w, fine, ok, shut)
+
+def closed_get(+n: Nat, parts: +List<M.Part>, i: Nat, closed: Closed(n, parts)) ->
+    Shut(n, List.get(&2, M.Part, parts, i)):
+  match parts:
+    case Nil{}:
+      Unit{}
+    case Con{p, t}:
+      match i:
+        case 0n:
+          (s, r) = closed
+          s
+        case 1n+j:
+          (s, r) = closed
+          closed_get(n, t, j, r)
+
+def get_before(pa: +List<M.Part>, -post: +List<M.Part>, i: Nat, lt: I.covers(1n+i, List.length(&2, M.Part, pa))) ->
+    {List.get(&2, M.Part, pa, i) == List.get(&2, M.Part, List.append(&2, M.Part, pa, post), i) : Maybe<&2, M.Part>}:
+  match pa:
+    case Nil{}:
+      match lt:
+    case Con{h, t}:
+      match i:
+        case 0n:
+          {==}
+        case 1n+j:
+          get_before(t, post, j, lt)
+
+def get_after(pa: +List<M.Part>, -ps: +List<M.Part>, -j: Nat) ->
+    {List.get(&2, M.Part, ps, j) ==
+      List.get(&2, M.Part, List.append(&2, M.Part, pa, ps), Nat.add(List.length(&2, M.Part, pa), j)) :
+      Maybe<&2, M.Part>}:
+  match pa:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      get_after(t, ps, j)
+
+def get_lift(+n: Nat, ps: +List<M.Part>, j: Nat) ->
+    {lift_maybe(n, List.get(&2, M.Part, ps, j)) == List.get(&2, M.Part, lift_parts(n, ps), j) : Maybe<&2, M.Part>}:
+  match ps:
+    case Nil{}:
+      {==}
+    case Con{p, t}:
+      match j:
+        case 0n:
+          {==}
+        case 1n+q:
+          get_lift(n, t, q)
+
+def part_before(+pa: +List<M.Part>, -pb: +List<M.Part>, +i: Nat, +n: Nat,
+  len: {List.length(&2, M.Part, pa) == n : Nat}, lt: I.covers(1n+i, n)) ->
+    {List.get(&2, M.Part, pa, i) == List.get(&2, M.Part, join_parts(pa, pb), i) : Maybe<&2, M.Part>}:
+  get_before(pa, lift_parts(List.length(&2, M.Part, pa), pb), i,
+    (%Equal.sym(Nat, List.length(&2, M.Part, pa), n, len) : I.covers(1n+i, _); lt))
+
+def part_after(+pa: +List<M.Part>, +pb: +List<M.Part>, +j: Nat, -n: Nat,
+  len: {List.length(&2, M.Part, pa) == n : Nat}) ->
+    {lift_maybe(n, List.get(&2, M.Part, pb, j)) == List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)) :
+      Maybe<&2, M.Part>}:
+  %len : {lift_maybe(_, List.get(&2, M.Part, pb, j)) == List.get(&2, M.Part, join_parts(pa, pb), Nat.add(_, j)) :
+    Maybe<&2, M.Part>}
+  Equal.trans(Maybe<&2, M.Part>, lift_maybe(List.length(&2, M.Part, pa), List.get(&2, M.Part, pb, j)),
+    List.get(&2, M.Part, lift_parts(List.length(&2, M.Part, pa), pb), j),
+    List.get(&2, M.Part, join_parts(pa, pb), Nat.add(List.length(&2, M.Part, pa), j)),
+    get_lift(List.length(&2, M.Part, pa), pb, j),
+    get_after(pa, lift_parts(List.length(&2, M.Part, pa), pb), j))
+
+def a_cell(cell: Maybe<&2, M.Cell>, +part: Maybe<&2, M.Part>, +fire: Bool, +i: Nat, +a: +List<M.Cell>,
+  +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +n: Nat,
+  e: {M.look(a, i) == cell : Maybe<&2, M.Cell>}, +good: M.Good(n, a), +lt: I.covers(1n+i, n), +shut: Shut(n, part),
+  +eo: {past(n, i) == None{} : Maybe<&2, Nat>},
+  home: HomeCell(None{}, n, cell, part, fire,
+    M.Work{List.append(&2, M.Cell, a, b), done, rest, Nat.add(sa, sb), xa || xb, False{}})) ->
+    Trio(n, next_a(cell, part, fire, i, a, b, done, rest, sa, sb, xa, xb),
+      M.visit(cell, part, i, fire, M.Work{List.append(&2, M.Cell, a, b), done, rest, Nat.add(sa, sb), xa || xb, False{}}),
+      M.visit(cell, part, i, fire, M.Work{a, below(n, done), below(n, rest), sa, xa, False{}}),
+      M.Work{b, above(n, done), above(n, rest), sb, xb, False{}}):
+  match cell:
+    case None{}:
+      Empty.absurd(Trio(n, next_a(None{}, part, fire, i, a, b, done, rest, sa, sb, xa, xb),
+          M.visit(None{}, part, i, fire,
+            M.Work{List.append(&2, M.Cell, a, b), done, rest, Nat.add(sa, sb), xa || xb, False{}}),
+          M.visit(None{}, part, i, fire, M.Work{a, below(n, done), below(n, rest), sa, xa, False{}}),
+          M.Work{b, above(n, done), above(n, rest), sb, xb, False{}}),
+        M.look_some(n, a, i, good, lt, e))
+    case Some{+c}:
+      +fine = {(%e : M.MaybeFine(_); M.good_look(n, a, i, good)) : M.Fine(c)}
+      +held = {probe_held(n, a, good) : M.Held(n, 0n, M.triple(Nat.add(M.naps(a), 0n)), probe(a))}
+      +uw = {update_low(Frame{Before{b}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, Unit{}, {==}, part, c, fire,
+          n, 0n, M.triple(Nat.add(M.naps(a), 0n)), probe(a), fine, held, shut) :
+        {embed_moved(Frame{Before{b}, done, rest, Nat.add(sa, sb), xa || xb, False{}},
+            M.update(part, c, fire, probe(a))) ==
+          M.update(part, c, fire, M.Work{List.append(&2, M.Cell, a, b), done, rest, Nat.add(sa, sb), xa || xb, False{}}) :
+          M.Moved}}
+      %uw : Trio(n, after_a(i, M.update(part, c, fire, probe(a)), b, done, rest, sa, sb, xa, xb), M.settle(i, _),
+        M.settle(i, M.update(part, c, fire, M.Work{a, below(n, done), below(n, rest), sa, xa, False{}})),
+        M.Work{b, above(n, done), above(n, rest), sb, xb, False{}})
+      %update_low(Frame{Alone{}, below(n, done), below(n, rest), sa, xa, False{}}, Unit{}, {==}, part, c, fire, n,
+          0n, M.triple(Nat.add(M.naps(a), 0n)), probe(a), fine, held, shut) :
+        Trio(n, after_a(i, M.update(part, c, fire, probe(a)), b, done, rest, sa, sb, xa, xb),
+          M.settle(i, embed_moved(Frame{Before{b}, done, rest, Nat.add(sa, sb), xa || xb, False{}},
+            M.update(part, c, fire, probe(a)))),
+          M.settle(i, _), M.Work{b, above(n, done), above(n, rest), sb, xb, False{}})
+      a_moved(M.update(part, c, fire, probe(a)), i, b, done, rest, sa, sb, xa, xb, n,
+        M.triple(Nat.add(M.naps(a), 0n)),
+        M.update_ok(part, c, fire, n, 0n, M.triple(Nat.add(M.naps(a), 0n)), probe(a), fine, held), lt, eo,
+        (%Equal.sym(M.Moved, embed_moved(Frame{Before{b}, done, rest, Nat.add(sa, sb), xa || xb, False{}},
+              M.update(part, c, fire, probe(a))),
+            M.update(part, c, fire,
+              M.Work{List.append(&2, M.Cell, a, b), done, rest, Nat.add(sa, sb), xa || xb, False{}}), uw) :
+          HomeMoved(None{}, n, _); home))
+
+# The whole updates entry i of the first group: the first group alone makes
+# the same update and the second group is untouched.
+def a_step(+pa: +List<M.Part>, -pb: +List<M.Part>, +fire: Bool, +i: Nat, +a: +List<M.Cell>, +b: +List<M.Cell>,
+  +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +n: Nat,
+  len: {List.length(&2, M.Part, pa) == n : Nat}, closed: Closed(n, pa), +good: M.Good(n, a), +lt: I.covers(1n+i, n),
+  +eo: {past(n, i) == None{} : Maybe<&2, Nat>},
+  home: HomeCell(None{}, n, M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i),
+    fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))) ->
+    Trio(n, next_a(M.look(a, i), List.get(&2, M.Part, pa, i), fire, i, a, b, done, rest, sa, sb, xa, xb),
+      M.visit(M.look(List.append(&2, M.Cell, a, b), i), List.get(&2, M.Part, join_parts(pa, pb), i), i, fire,
+        whole(Yard{a, b, done, rest, sa, sb, xa, xb})),
+      M.visit(M.look(a, i), List.get(&2, M.Part, pa, i), i, fire, low(n, Yard{a, b, done, rest, sa, sb, xa, xb})),
+      high(n, Yard{a, b, done, rest, sa, sb, xa, xb})):
+  +el = {look_before(n, a, b, i, good, lt) :
+    {M.look(a, i) == M.look(List.append(&2, M.Cell, a, b), i) : Maybe<&2, M.Cell>}}
+  +ep = {part_before(pa, pb, i, n, len, lt) :
+    {List.get(&2, M.Part, pa, i) == List.get(&2, M.Part, join_parts(pa, pb), i) : Maybe<&2, M.Part>}}
+  %el : Trio(n, next_a(M.look(a, i), List.get(&2, M.Part, pa, i), fire, i, a, b, done, rest, sa, sb, xa, xb),
+    M.visit(_, List.get(&2, M.Part, join_parts(pa, pb), i), i, fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})),
+    M.visit(M.look(a, i), List.get(&2, M.Part, pa, i), i, fire, low(n, Yard{a, b, done, rest, sa, sb, xa, xb})),
+    high(n, Yard{a, b, done, rest, sa, sb, xa, xb}))
+  %ep : Trio(n, next_a(M.look(a, i), List.get(&2, M.Part, pa, i), fire, i, a, b, done, rest, sa, sb, xa, xb),
+    M.visit(M.look(a, i), _, i, fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})),
+    M.visit(M.look(a, i), List.get(&2, M.Part, pa, i), i, fire, low(n, Yard{a, b, done, rest, sa, sb, xa, xb})),
+    high(n, Yard{a, b, done, rest, sa, sb, xa, xb}))
+  a_cell(M.look(a, i), List.get(&2, M.Part, pa, i), fire, i, a, b, done, rest, sa, sb, xa, xb, n, {==}, good, lt,
+    closed_get(n, pa, i, closed), eo,
+    (%Equal.sym(Maybe<&2, M.Cell>, M.look(a, i), M.look(List.append(&2, M.Cell, a, b), i), el) :
+        HomeCell(None{}, n, _, List.get(&2, M.Part, pa, i), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}));
+      %Equal.sym(Maybe<&2, M.Part>, List.get(&2, M.Part, pa, i), List.get(&2, M.Part, join_parts(pa, pb), i), ep) :
+        HomeCell(None{}, n, M.look(List.append(&2, M.Cell, a, b), i), _, fire,
+          whole(Yard{a, b, done, rest, sa, sb, xa, xb}));
+      home))
+
+def b_gone(gone: Bool, -c: M.Cell, +n: Nat, +j: Nat, +b: +List<M.Cell>, +t: +List<Nat>, +s: Nat, +x: Bool,
+  +a: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool,
+  fit: {List.length(&2, M.Cell, a) == n : Nat}, home: Home(gone, Some{j}, n, glue(n, t, rest))) ->
+    Trio(n, turn_b(gone, c, n, j, b, t, s, x, a, done, rest, sa, sb, xa, xb),
+      M.requeue(gone, c, Nat.add(n, j), M.Work{List.append(&2, M.Cell, a, b), done, glue(n, t, rest),
+        Nat.add(s, Nat.add(sa, sb)), x || (xa || xb), False{}}),
+      M.Work{a, below(n, done), below(n, rest), sa, xa, False{}},
+      M.requeue(gone, c, j, M.Work{b, above(n, done), glue(0n, t, above(n, rest)), Nat.add(s, sb), x || xb,
+        False{}})):
+  match gone:
+    case True{}:
+      (hl, hh) = home
+      (work_eq(List.append(&2, M.Cell, a, M.put(b, j, c)), M.put(List.append(&2, M.Cell, a, b), Nat.add(n, j), c),
+          done, done, M.swap(glue(n, t, rest)), M.swap(glue(n, t, rest)), Nat.add(sa, Nat.add(s, sb)),
+          Nat.add(s, Nat.add(sa, sb)), xa || (x || xb), x || (xa || xb), False{},
+          (%fit : {List.append(&2, M.Cell, a, M.put(b, j, c)) ==
+              M.put(List.append(&2, M.Cell, a, b), Nat.add(_, j), c) : +List<M.Cell>}; put_after(a, b, j, c)),
+          {==}, {==}, A.add_left_comm(sa, s, sb), or_left_comm(xa, x, xb)),
+        (lists_eq(a, below(n, done), below(n, done), below(n, M.swap(glue(n, t, rest))), below(n, rest), sa, xa,
+            False{}, {==},
+            Equal.trans(+List<Nat>, below(n, M.swap(glue(n, t, rest))), below(n, glue(n, t, rest)), below(n, rest),
+              hl, below_glue_high(n, t, rest))),
+          lists_eq(M.put(b, j, c), above(n, done), above(n, done), above(n, M.swap(glue(n, t, rest))),
+            M.swap(glue(0n, t, above(n, rest))), Nat.add(s, sb), x || xb, False{}, {==},
+            Equal.trans(+List<Nat>, above(n, M.swap(glue(n, t, rest))), M.swap(above(n, glue(n, t, rest))),
+              M.swap(glue(0n, t, above(n, rest))), hh,
+              swap_cong(above(n, glue(n, t, rest)), glue(0n, t, above(n, rest)), above_glue_high(n, t, rest))))))
+    case False{}:
+      (work_eq(List.append(&2, M.Cell, a, M.put(b, j, c)), M.put(List.append(&2, M.Cell, a, b), Nat.add(n, j), c),
+          Nat.add(n, j) <> done, Nat.add(n, j) <> done, glue(n, t, rest), glue(n, t, rest),
+          Nat.add(sa, Nat.add(s, sb)), Nat.add(s, Nat.add(sa, sb)), xa || (x || xb), x || (xa || xb), False{},
+          (%fit : {List.append(&2, M.Cell, a, M.put(b, j, c)) ==
+              M.put(List.append(&2, M.Cell, a, b), Nat.add(_, j), c) : +List<M.Cell>}; put_after(a, b, j, c)),
+          {==}, {==}, A.add_left_comm(sa, s, sb), or_left_comm(xa, x, xb)),
+        (lists_eq(a, below(n, Nat.add(n, j) <> done), below(n, done), below(n, glue(n, t, rest)), below(n, rest), sa,
+            xa, False{},
+            (%Equal.sym(Maybe<&2, Nat>, past(n, Nat.add(n, j)), Some{j}, past_high(n, j)) :
+              {keep_low(_, Nat.add(n, j), below(n, done)) == below(n, done) : +List<Nat>}; {==}),
+            below_glue_high(n, t, rest)),
+          lists_eq(M.put(b, j, c), above(n, Nat.add(n, j) <> done), j <> above(n, done), above(n, glue(n, t, rest)),
+            glue(0n, t, above(n, rest)), Nat.add(s, sb), x || xb, False{},
+            (%Equal.sym(Maybe<&2, Nat>, past(n, Nat.add(n, j)), Some{j}, past_high(n, j)) :
+              {keep_high(_, above(n, done)) == j <> above(n, done) : +List<Nat>}; {==}),
+            above_glue_high(n, t, rest))))
+
+def b_moved(r: M.Moved, +n: Nat, +j: Nat, +a: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat,
+  +sb: Nat, +xa: Bool, +xb: Bool, fit: {List.length(&2, M.Cell, a) == n : Nat},
+  home: HomeMoved(Some{j}, n, embed_moved(Frame{After{n, a}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, r))) ->
+    Trio(n, after_b(n, j, r, a, done, rest, sa, sb, xa, xb),
+      M.settle(Nat.add(n, j), embed_moved(Frame{After{n, a}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, r)),
+      M.Work{a, below(n, done), below(n, rest), sa, xa, False{}},
+      M.settle(j, embed_moved(Frame{Alone{}, above(n, done), above(n, rest), sb, xb, False{}}, r))):
+  match r:
+    case M.Moved{+c, M.Work{+b, d, +t, +s, +x, l}}:
+      b_gone(M.asleep(c), c, n, j, b, t, s, x, a, done, rest, sa, sb, xa, xb, fit, home)
+
+def b_cell(cell: Maybe<&2, M.Cell>, +part: Maybe<&2, M.Part>, +fire: Bool, +n: Nat, +j: Nat, +a: +List<M.Cell>,
+  +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +nb: Nat,
+  e: {M.look(b, j) == cell : Maybe<&2, M.Cell>}, +good: M.Good(nb, b), +lt: I.covers(1n+j, nb),
+  +shut: Shut(nb, part), +fit: {List.length(&2, M.Cell, a) == n : Nat},
+  home: HomeCell(Some{j}, n, cell, lift_maybe(n, part), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))) ->
+    Trio(n, next_b(cell, part, fire, n, j, a, b, done, rest, sa, sb, xa, xb),
+      M.visit(cell, lift_maybe(n, part), Nat.add(n, j), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})),
+      low(n, Yard{a, b, done, rest, sa, sb, xa, xb}),
+      M.visit(cell, part, j, fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb}))):
+  match cell:
+    case None{}:
+      Empty.absurd(Trio(n, next_b(None{}, part, fire, n, j, a, b, done, rest, sa, sb, xa, xb),
+          M.visit(None{}, lift_maybe(n, part), Nat.add(n, j), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})),
+          low(n, Yard{a, b, done, rest, sa, sb, xa, xb}),
+          M.visit(None{}, part, j, fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb}))),
+        M.look_some(nb, b, j, good, lt, e))
+    case Some{+c}:
+      +fine = {(%e : M.MaybeFine(_); M.good_look(nb, b, j, good)) : M.Fine(c)}
+      +held = {probe_held(nb, b, good) : M.Held(nb, 0n, M.triple(Nat.add(M.naps(b), 0n)), probe(b))}
+      +uw = {update_in(Frame{After{n, a}, done, rest, Nat.add(sa, sb), xa || xb, False{}}, fit, part, c, fire, nb,
+          0n, M.triple(Nat.add(M.naps(b), 0n)), probe(b), fine, held, shut) :
+        {embed_moved(Frame{After{n, a}, done, rest, Nat.add(sa, sb), xa || xb, False{}},
+            M.update(part, c, fire, probe(b))) ==
+          M.update(lift_maybe(n, part), c, fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})) : M.Moved}}
+      %uw : Trio(n, after_b(n, j, M.update(part, c, fire, probe(b)), a, done, rest, sa, sb, xa, xb),
+        M.settle(Nat.add(n, j), _), low(n, Yard{a, b, done, rest, sa, sb, xa, xb}),
+        M.settle(j, M.update(part, c, fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb}))))
+      %update_low(Frame{Alone{}, above(n, done), above(n, rest), sb, xb, False{}}, Unit{}, {==}, part, c, fire, nb,
+          0n, M.triple(Nat.add(M.naps(b), 0n)), probe(b), fine, held, shut) :
+        Trio(n, after_b(n, j, M.update(part, c, fire, probe(b)), a, done, rest, sa, sb, xa, xb),
+          M.settle(Nat.add(n, j), embed_moved(Frame{After{n, a}, done, rest, Nat.add(sa, sb), xa || xb, False{}},
+            M.update(part, c, fire, probe(b)))),
+          low(n, Yard{a, b, done, rest, sa, sb, xa, xb}), M.settle(j, _))
+      b_moved(M.update(part, c, fire, probe(b)), n, j, a, done, rest, sa, sb, xa, xb, fit,
+        (%Equal.sym(M.Moved, embed_moved(Frame{After{n, a}, done, rest, Nat.add(sa, sb), xa || xb, False{}},
+              M.update(part, c, fire, probe(b))),
+            M.update(lift_maybe(n, part), c, fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})), uw) :
+          HomeMoved(Some{j}, n, _); home))
+
+# The whole updates entry n + j: the second group alone updates its j.
+def b_step(+pa: +List<M.Part>, +pb: +List<M.Part>, +fire: Bool, +n: Nat, +j: Nat, +a: +List<M.Cell>,
+  +b: +List<M.Cell>, +done: +List<Nat>, +rest: +List<Nat>, +sa: Nat, +sb: Nat, +xa: Bool, +xb: Bool, +nb: Nat,
+  len: {List.length(&2, M.Part, pa) == n : Nat}, closed: Closed(nb, pb), +good: M.Good(nb, b),
+  +lt: I.covers(1n+j, nb), +fit: {List.length(&2, M.Cell, a) == n : Nat},
+  home: HomeCell(Some{j}, n, M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)),
+    List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb}))) ->
+    Trio(n, next_b(M.look(b, j), List.get(&2, M.Part, pb, j), fire, n, j, a, b, done, rest, sa, sb, xa, xb),
+      M.visit(M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)),
+        List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), Nat.add(n, j), fire,
+        whole(Yard{a, b, done, rest, sa, sb, xa, xb})),
+      low(n, Yard{a, b, done, rest, sa, sb, xa, xb}),
+      M.visit(M.look(b, j), List.get(&2, M.Part, pb, j), j, fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb}))):
+  +el = {(%fit : {M.look(b, j) == M.look(List.append(&2, M.Cell, a, b), Nat.add(_, j)) : Maybe<&2, M.Cell>};
+      look_after(a, b, j)) :
+    {M.look(b, j) == M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)) : Maybe<&2, M.Cell>}}
+  +ep = {part_after(pa, pb, j, n, len) :
+    {lift_maybe(n, List.get(&2, M.Part, pb, j)) == List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)) :
+      Maybe<&2, M.Part>}}
+  %el : Trio(n, next_b(M.look(b, j), List.get(&2, M.Part, pb, j), fire, n, j, a, b, done, rest, sa, sb, xa, xb),
+    M.visit(_, List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), Nat.add(n, j), fire,
+      whole(Yard{a, b, done, rest, sa, sb, xa, xb})),
+    low(n, Yard{a, b, done, rest, sa, sb, xa, xb}),
+    M.visit(M.look(b, j), List.get(&2, M.Part, pb, j), j, fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb})))
+  %ep : Trio(n, next_b(M.look(b, j), List.get(&2, M.Part, pb, j), fire, n, j, a, b, done, rest, sa, sb, xa, xb),
+    M.visit(M.look(b, j), _, Nat.add(n, j), fire, whole(Yard{a, b, done, rest, sa, sb, xa, xb})),
+    low(n, Yard{a, b, done, rest, sa, sb, xa, xb}),
+    M.visit(M.look(b, j), List.get(&2, M.Part, pb, j), j, fire, high(n, Yard{a, b, done, rest, sa, sb, xa, xb})))
+  b_cell(M.look(b, j), List.get(&2, M.Part, pb, j), fire, n, j, a, b, done, rest, sa, sb, xa, xb, nb, {==}, good, lt,
+    closed_get(nb, pb, j, closed), fit,
+    (%Equal.sym(Maybe<&2, M.Cell>, M.look(b, j), M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)), el) :
+        HomeCell(Some{j}, n, _, lift_maybe(n, List.get(&2, M.Part, pb, j)), fire,
+          whole(Yard{a, b, done, rest, sa, sb, xa, xb}));
+      %Equal.sym(Maybe<&2, M.Part>, lift_maybe(n, List.get(&2, M.Part, pb, j)),
+          List.get(&2, M.Part, join_parts(pa, pb), Nat.add(n, j)), ep) :
+        HomeCell(Some{j}, n, M.look(List.append(&2, M.Cell, a, b), Nat.add(n, j)), _, fire,
+          whole(Yard{a, b, done, rest, sa, sb, xa, xb}));
+      home))
