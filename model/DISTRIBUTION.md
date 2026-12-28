@@ -292,7 +292,7 @@ P A A > >
   sister print failed 1 of 48 order runs.
 - **Saves.** Up to three separate connections for one tile. The pinwheel's box is
   5x5 with 8 tiles left over at its rim. Three smelters around one unloader fit
-  better: every print from k = 4 up uses that.
+  better: every print from k = 5 up uses that.
 
 ### 2.4 Silicon out without a belt
 
@@ -446,7 +446,8 @@ this repo's docs added nothing.
 
 Floor: 4k smelter tiles, two inlets, one outlet, one node. "Best" is the smallest I
 have run. JSON: `k<k>-<w>x<h>.json` in `tests/fixtures/banks/tricks`, except
-`../4x2.json` for k = 1 and `k2-2x6-cost127.json` for k = 2. The 10x5 for k = 9 is
+`../4x2.json` for k = 1, `k2-2x6-cost127.json` for k = 2, `k3-6x3-cost185.json` for
+k = 3 and `k4-6x4-cost277.json` for k = 4. The 10x5 for k = 9 is
 not filed there yet, as its drift runs are unfinished; the filed print is
 `k9-9x6.json` (54 tiles, cost 990).
 
@@ -454,8 +455,8 @@ not filed there yet, as its drift runs are unfinished; the filed print is
 | ---: | --- | ---: | ---: | ---: | --- |
 | 1 | 4x2 | 8 | 73 | 8 | 1 |
 | 2 | 2x6 | 12 | 127 | 12 | 1 |
-| 3 | 6x3 | 18 | 192 | 16 | 1 (gates) |
-| 4 | 6x4 | 24 | 335 | 20 | 1, 2, 6 |
+| 3 | 6x3 | 18 | 185 | 16 | 1 (gates) |
+| 4 | 6x4 | 24 | 277 | 20 | 1 (gates), 5, 6 |
 | 5 | 7x4 | 28 | 442 | 24 | 1, 2, 3, 4a, 6 |
 | 6 | 7x5 | 35 | 504 | 28 | 1, 2, 3, 4a, 6 |
 | 7 | 8x5 | 40 | 667 | 32 | 1, 2, 3, 4a, 4b, 6 |
@@ -465,10 +466,10 @@ not filed there yet, as its drift runs are unfinished; the filed print is
 
 ```
 k = 1        k = 2    k = 3          k = 4          k = 5
-A A 4 <      B B      N ^ C C W .    D D 6 O < P    D D P 6 O E E
-A A v N      B B      A A C C B B    D D C C N v    D D U C C E E
-             5 N      A A V V B B    A A C C B B    < A A C C B B
-             2 >                     A A 6 U B B    N A A U 6 B B
+A A 4 <      B B      ^ N C C ^ .    N C C D D .    D D P 6 O E E
+A A v N      B B      A A C C B B    < C C D D >    D D U C C E E
+             5 N      A A O 2 B B    A A V V B B    < A A C C B B
+             2 >                     A A ^ P B B    N A A U 6 B B
              A A
              A A
 
@@ -488,7 +489,8 @@ C C A A D D B B E E
 2 O A A W P B B 3 4
 ```
 
-In the k = 2 drawing `>` is a plain conveyor.
+In the k = 2, 3 and 4 drawings the arrows are plain conveyors, except the `^` in the
+bottom row of k = 4, which is an armored conveyor.
 
 Where the inputs enter (columns and rows count from 0, rows from the bottom):
 
@@ -496,8 +498,8 @@ Where the inputs enter (columns and rows count from 0, rows from the bottom):
 | ---: | --- | --- |
 | 1 | north at 2 | north at 3 |
 | 2 | west at row 2 | west at row 3 |
-| 3 | south at 2 | south at 3 |
-| 4 | north at 3 | east at row 3 |
+| 3 | south at 3 | south at 2 |
+| 4 | south at 2 | south at 3 |
 | 5 | north at 4 | north at 2 |
 | 6 | north at 4 | north at 3 |
 | 7 | south at 5 | east at row 2 |
@@ -525,6 +527,12 @@ supplies, and drives them to zero. The second pass matters: the first 9x5 and
 | Rounded timing (`Nominal`): the state repeats, every smelter at full speed | **all** orders (2, 2, 96, 288, 110,592) | 60 to 200 random orders |
 | Game timing (`Float`), 2 simulated hours | 6 random orders: no loss after 15 minutes | 6 to 40 random orders: no loss after 15 minutes, 30 for k = 10 |
 | Real game (server jar), 100 to 300 s | 48 to 96 runs with random orders | 32 to 48 runs with random orders |
+
+The k = 3 and k = 4 prints above are newer than this table, whose k = 3 and 4 counts
+are of the earlier prints. They ran at full speed in the real game at exact supply,
+both +50 %, coal x3, sand x1.8 and +2 %, each with both tile orders. In `sim2 drift`
+(game timing) every neighbour order (24 and 96) repeats exactly without pauses at
+exact supply, +2 %, +5 %, +20 %, +50 %, coal x3 and sand x1.8, direct and by belt.
 
 A smelter does stand still now and then at the start, while buffers fill. For
 k = 10 that can take up to half an hour. "Never pauses again" under `Float` timing is

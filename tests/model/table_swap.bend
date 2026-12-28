@@ -78,3 +78,43 @@ law serves:
 
 def serves(q, want, fit, mine, rest):
   X.serves_each(F.spread, q, k => ok => row(k, q, ok, want, fit, mine, rest))
+
+# The earlier print for three smelters, for 192. If it is proved to run first,
+# X.served_good takes it with three_good.
+def three() -> X.Print:
+  X.Print{18n, 192n, Filed.p_k3_6x3()}
+
+def three_tiles() -> X.Tiles(3n, three()):
+  ({==}, ({==}, ({==}, ({==}, ({==}, {==})))))
+
+def three_lit() -> X.Lit(3n, three()):
+  coal => sand => ({==}, {==})
+
+def three_sound() -> X.Sound(three()):
+  w => c => s => e => e
+
+def three_apart() -> X.Apart(three()):
+  coal => sand => {==}
+
+def three_good() -> X.Good(3n, three()):
+  (three_tiles(), (three_lit(), (three_sound(), three_apart())))
+
+# The earlier print for four smelters, for 335. If it is proved to run first,
+# X.served_good takes it with four_good.
+def four() -> X.Print:
+  X.Print{24n, 335n, Filed.p_k4_6x4()}
+
+def four_tiles() -> X.Tiles(4n, four()):
+  ({==}, ({==}, ({==}, ({==}, ({==}, {==})))))
+
+def four_lit() -> X.Lit(4n, four()):
+  coal => sand => ({==}, {==})
+
+def four_sound() -> X.Sound(four()):
+  w => c => s => e => e
+
+def four_apart() -> X.Apart(four()):
+  coal => sand => {==}
+
+def four_good() -> X.Good(4n, four()):
+  (four_tiles(), (four_lit(), (four_sound(), four_apart())))

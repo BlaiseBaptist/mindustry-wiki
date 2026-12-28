@@ -383,6 +383,53 @@ def p_k2_cost126_ask() -> R.Request:
 def p_k2_cost126_legal() -> {L.legal(p_k2_cost126(), p_k2_cost126_ask()) == True{} : Bool}:
   {==}
 
+def p_k3_cost185() -> B.Design:
+  B.Design{B.Layout{6n, 3n, [
+      B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 4n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 2n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 0n, 2n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 4n, 2n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Overflow{}, 2n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Sorter{}, 3n, 0n, Game.East{}, Some{M.Sand{}}, None{}, []},
+      B.Tile{B.Node{}, 1n, 2n, Game.East{}, None{}, None{}, [Game.Link{4n, 0n}]}]},
+    [P.Inlet{3n, 0n, Game.South{}, M.Coal{}, R.Rate{9n, 1n}},
+     P.Inlet{2n, 0n, Game.South{}, M.Sand{}, R.Rate{9n, 0n}}],
+    [P.Outlet{0n, 2n, Game.North{}},
+     P.Outlet{4n, 2n, Game.North{}}],
+    [Game.Link{1n, 2n}]}
+
+def p_k3_cost185_ask() -> R.Request:
+  R.Request{R.Rate{9n, 1n}, R.Rate{9n, 1n}, R.Rate{9n, 0n}}
+
+def p_k3_cost185_legal() -> {L.legal(p_k3_cost185(), p_k3_cost185_ask()) == True{} : Bool}:
+  {==}
+
+def p_k4_cost277() -> B.Design:
+  B.Design{B.Layout{6n, 4n, [
+      B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 4n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 1n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Smelter{}, 3n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Armored{}, 2n, 0n, Game.North{}, None{}, None{}, []},
+      B.Tile{B.Phase{}, 3n, 0n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Underflow{}, 2n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Underflow{}, 3n, 1n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 0n, 2n, Game.West{}, None{}, None{}, []},
+      B.Tile{B.Conveyor{}, 5n, 2n, Game.East{}, None{}, None{}, []},
+      B.Tile{B.Node{}, 0n, 3n, Game.East{}, None{}, None{}, [Game.Link{0n, 0n}, Game.Link{4n, 0n}, Game.Link{3n, 2n}]}]},
+    [P.Inlet{2n, 0n, Game.South{}, M.Coal{}, R.Rate{6n, 0n}},
+     P.Inlet{3n, 0n, Game.South{}, M.Sand{}, R.Rate{12n, 0n}}],
+    [P.Outlet{0n, 2n, Game.West{}},
+     P.Outlet{5n, 2n, Game.East{}}],
+    [Game.Link{0n, 3n}]}
+
+def p_k4_cost277_ask() -> R.Request:
+  R.Request{R.Rate{6n, 0n}, R.Rate{6n, 0n}, R.Rate{12n, 0n}}
+
+def p_k4_cost277_legal() -> {L.legal(p_k4_cost277(), p_k4_cost277_ask()) == True{} : Bool}:
+  {==}
+
 def p_k2_cost127() -> B.Design:
   B.Design{B.Layout{2n, 6n, [
       B.Tile{B.Smelter{}, 0n, 0n, Game.East{}, None{}, None{}, []},

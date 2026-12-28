@@ -22,10 +22,10 @@ def filed_1(+q: R.Request, +n: Nat) -> {X.design(1n, q, n) == rated(Filed.p_4x2(
 def filed_2(+q: R.Request, +n: Nat) -> {X.design(2n, q, n) == rated(Filed.p_k2_cost127(), q, n) : B.Design}:
   {==}
 
-def filed_3(+q: R.Request, +n: Nat) -> {X.design(3n, q, n) == rated(Filed.p_k3_6x3(), q, n) : B.Design}:
+def filed_3(+q: R.Request, +n: Nat) -> {X.design(3n, q, n) == rated(Filed.p_k3_cost185(), q, n) : B.Design}:
   {==}
 
-def filed_4(+q: R.Request, +n: Nat) -> {X.design(4n, q, n) == rated(Filed.p_k4_6x4(), q, n) : B.Design}:
+def filed_4(+q: R.Request, +n: Nat) -> {X.design(4n, q, n) == rated(Filed.p_k4_cost277(), q, n) : B.Design}:
   {==}
 
 def filed_5(+q: R.Request, +n: Nat) -> {X.design(5n, q, n) == rated(Filed.p_k5_7x4(), q, n) : B.Design}:
