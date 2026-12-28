@@ -1,0 +1,27 @@
+# `routed` is an open assumption for Law.works. The reason given for it says that an unlinked bridge end cannot be an inlet.
+# Under Law.works it can (an outside bridge feeds it), so items may reach a smelter over a link instead of over touching tiles.
+# `clear` also assumes that the coal, sand and outlet tiles are different, which Law.works does not ask.
+# Until both are settled, 18, 22 and 26 are not proved for Law.works.
+# Small prints: the least area for three, four and five running smelters.
+#   three_need_eighteen     no print with three running smelters in 16 or 17 tiles
+#   four_need_twenty_two    none with four in 20 or 21 tiles
+#   four_not_twenty_three   and none in 23 (four smelters alone do not fit)
+#   five_need_twenty_six    none with five in 24 or 25 tiles
+#   five_not_twenty_seven   and none in 27 (five smelters alone do not fit)
+# Not here: four in 22 tiles (11 by 2) and five in 26 (13 by 2). Those leave
+# room for more than three tiles that move items, so bridges and unloaders
+# come in, and this file has no rules for them.
+#
+# Each proof reduces the claim to corner coordinates in a box at the origin
+# and lets the kernel run loops over every placement of the smelters and the
+# three ports. The kernel gives up on one long run, so the loops are run once
+# for each box and each corner of the first smelter (the defs named *_l_*)
+# and a table of case splits (*_tab) picks the run for a given print.
+#
+# This file is put together by explore/fable-floor/small/build.sh: the lemmas
+# up to `spot_port` are written by hand, the rest by the scripts there. Names:
+# p3, p4, p5 are loops over smelters alone, f3, f4, f5 over smelters and ports.
+#
+# The one fact about item flow is the argument `routed`: if the print has at
+# most three tiles that move items, then coal, sand and silicon pass between
+# each running smelter and the ports from tile to touching tile.
