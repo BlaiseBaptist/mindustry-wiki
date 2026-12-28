@@ -14,6 +14,7 @@ import ./PortFacts.bend as O
 import ./Final.bend as Fin
 import ./Service.bend as Service
 import ./Supply.bend as Supply
+import ./Yield.bend as Y
 
 # A limit on the area of a print that grows by 4 + 1/14 + 4/9 tiles a smelter.
 #
@@ -9416,15 +9417,11 @@ def turned(+a: Nat, +n: Nat, +u: Nat, +b: Nat, y: Yes(Nat.is_le(a, Nat.mul(Nat.m
   %A.mul_assoc(b, n, u) : Yes(Nat.is_le(a, _))
   y
 
-def enough_go(q: Rate.Request, +n: Nat, +u: Nat, y: Yes(H.ample(Rate.per_tick(T.wanted_of(q)), n, u))) -> Fin.Enough(q, Nat.mul(n, u)):
+def enough_go(q: Rate.Request, +n: Nat, +u: Nat, y: Yes(H.ample(Rate.per_tick(T.wanted_of(q)), n, u))) -> Y.Enough(q, Nat.mul(n, u)):
   match q:
     case Rate.Request{+w, +c, +s}:
       +r = {Rate.per_tick(w) : Rate.Rate}
       turned(Nat.mul(Rate.num(r), 40n), n, u, Rate.den(r), y)
-
-# Final.Yield, for the usable smelters.
-def yield_usable() -> Fin.Yield(usable):
-  +q => +d => +n => want => pn => w => enough_go(q, n, usable(d), usable_ample(q, d, n, w))
 
 def area_box(b: B.Bounds) -> {O.area_of(b) == Fin.area_of(b) : Nat}:
   match b:
@@ -9436,13 +9433,7 @@ def area_same(d: B.Design) -> {O.area(d) == Fin.area(d) : Nat}:
     case B.Design{B.Layout{w, h, tiles}, ins, os, grid}:
       area_box(B.bounds(tiles))
 
-# Final.Size, for the law itself.
-def size_usable() -> Fin.Size(Fin.loose, usable, best_limit):
-  +q => +d => +n => want => pn => pm => w =>
-    (%area_same(d) : Yes(Nat.is_le(best_limit(usable(d)), _))
-     best_law(q, d, n, w, pm))
-
-# Final.Rises.
+# best_limit rises.
 def two_most(b: Nat) -> Yes(Nat.is_le(2n, most(Nat.is_le(b, 2n), b, 2n))):
   match b:
     case 0n:
@@ -9477,7 +9468,118 @@ def limit_rises(m: Nat) -> Yes(Nat.is_le(best_limit(m), best_limit(1n+m))):
   A.add_le_add(Nat.mul(4n, k), Nat.mul(4n, 1n+k), Nat.add(spare(k), F.poles(k)), Nat.add(spare(1n+k), F.poles(1n+k)), h,
     A.add_le_add(spare(k), spare(1n+k), F.poles(k), F.poles(1n+k), two_up(ninths(k), ninths(1n+k), groups_up(Nat.mul(4n, k), Nat.mul(4n, 1n+k), 8n, h)), groups_up(1n+k, 2n+k, 13n, A.le_succ(k))))
 
-# The final theorem with this limit: no condition on the rivals, no open argument
-# but the table of prints.
-def best_usable(+q: Rate.Request, rows: +List<Fin.Row>, serve: Supply.Fits(q) -> Fin.Serves(Fin.loose, q, rows)) -> Fin.Verdict(Fin.loose, q):
-  Fin.answer(~usable, ~best_limit, ~limit_rises, Fin.loose, Fin.loose_strict(), yield_usable(), size_usable(), q, rows, serve)
+# ---- The limit for one copy's share ----
+
+# What one use of L.works gives: the print is legal, and n copies hold enough usable smelters.
+def both_go(+q: Rate.Request, +d: B.Design, +n: Nat, w: L.works1(q, d, n)) -> Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))) & Y.Enough(q, Nat.mul(n, usable(d))):
+  (+ok, all) = w
+  (ok, enough_go(q, n, usable(d), ample_go(q, d, n, (ok, all))))
+
+def share_go(+a: Nat, +p: Nat, +cb: Rate.Rate, +sb: Rate.Rate, +k: Nat, +u: Nat, e: Y.Enough(Fin.ask(a, p, cb, sb), Nat.mul(1n+k, u))) -> Yes(Nat.is_le(Fin.share_needs(Fin.ask(a, p, cb, sb), 1n+k), u)):
+  +K = {Fin.needed(Fin.ask(a, p, cb, sb)) : Nat}
+  %Equal.sym(Nat, Fin.share_needs(Fin.ask(a, p, cb, sb), 1n+k), Fin.ceil(K, k), Fin.share_exact(a, p, cb, sb, k)) : Yes(Nat.is_le(_, u))
+  Fin.ceil_least(K, k, u, Fin.hold_of(a, p, cb, sb, u, 1n+k, e))
+
+def share_most(q: Rate.Request, n: Nat, +u: Nat, want: Y.Wants(q), pn: Yes(Nat.is_lt(0n, n)), e: Y.Enough(q, Nat.mul(n, u))) -> Yes(Nat.is_le(Fin.share_needs(q, n), u)):
+  match q n:
+    case Rate.Request{Rate.Rate{0n, +p}, +cb, +sb} +n:
+      Empty.absurd(Yes(Nat.is_le(Fin.share_needs(Rate.Request{Rate.Rate{0n, p}, cb, sb}, n), u)), A.false_true(want))
+    case Rate.Request{Rate.Rate{1n++a, +p}, +cb, +sb} 0n:
+      Empty.absurd(Yes(Nat.is_le(Fin.share_needs(Fin.ask(a, p, cb, sb), 0n), u)), A.false_true(pn))
+    case Rate.Request{Rate.Rate{1n++a, +p}, +cb, +sb} 1n++k:
+      share_go(a, p, cb, sb, k, u, e)
+
+# A print that serves q in n copies has at least the usable smelters one copy's share needs.
+def share_usable(+q: Rate.Request, +d: B.Design, +n: Nat, want: Y.Wants(q), pn: Yes(Nat.is_lt(0n, n)), w: L.works(q, d, n)) -> Yes(Nat.is_le(Fin.share_needs(q, n), usable(d))):
+  share_most(q, n, usable(d), want, pn, enough_go(q, n, usable(d), usable_ample(q, d, n, w)))
+
+def needed_pos(q: Rate.Request, want: Y.Wants(q)) -> Yes(Nat.is_lt(0n, Fin.needed(q))):
+  match q:
+    case Rate.Request{Rate.Rate{0n, +p}, +cb, +sb}:
+      {==}
+    case Rate.Request{Rate.Rate{1n++a, +p}, +cb, +sb}:
+      Fin.ceil_pos(Nat.mul(1n+a, 40n), Fin.tick(p), {==})
+
+def split_wants(q: Rate.Request, -k: Nat, want: Y.Wants(q)) -> Y.Wants(M.split(q, k)):
+  match q:
+    case Rate.Request{Rate.Rate{a, p}, cb, sb}:
+      want
+
+def size_go(+q: Rate.Request, +d: B.Design, +n: Nat, +want: Y.Wants(q), pn: Yes(Nat.is_lt(0n, n)), f: Yes(B.legal(d, M.split(q, Nat.sub(n, 1n)))) & Y.Enough(q, Nat.mul(n, usable(d)))) ->
+    Yes(Nat.is_le(best_limit(Fin.share_needs(q, n)), Fin.area(d))):
+  (+ok, +e) = f
+  +r = {M.split(q, Nat.sub(n, 1n)) : Rate.Request}
+  +u = {usable(d) : Nat}
+  +h = {share_most(q, n, u, want, pn, e) : Yes(Nat.is_le(Fin.share_needs(q, n), u))}
+  A.le_trans(best_limit(Fin.share_needs(q, n)), best_limit(u), Fin.area(d), Fin.rises_le(~best_limit, ~limit_rises, Fin.share_needs(q, n), u, h),
+    (%area_same(d) : Yes(Nat.is_le(best_limit(u), _))
+     best_legal(d, r, A.lt_le_trans(0n, Fin.share_needs(q, n), u, needed_pos(r, split_wants(q, Nat.sub(n, 1n), want)), h), ok)))
+
+# Final.Size, for the law itself.
+def size_share() -> Fin.Size(Fin.loose, best_limit):
+  +q => +d => +n => want => pn => w => size_go(q, d, n, want, pn, both_go(q, d, n, L.works_works1(q, d, n, w)))
+
+# ---- The larger of this limit and Final.tight ----
+
+def larger(+a: Nat, +b: Nat) -> Nat:
+  most(Nat.is_le(a, b), a, b)
+
+def larger_le(b: Bool, -x: Nat, -y: Nat, -c: Nat, f: Yes(Nat.is_le(x, c)), g: Yes(Nat.is_le(y, c))) -> Yes(Nat.is_le(most(b, x, y), c)):
+  match b:
+    case True{}:
+      g
+    case False{}:
+      f
+
+def larger_l(b: Bool, +x: Nat, +y: Nat, e: {Nat.is_le(x, y) == b : Bool}) -> Yes(Nat.is_le(x, most(b, x, y))):
+  match b:
+    case True{}:
+      e
+    case False{}:
+      A.le_refl(x)
+
+def not_le(+x: Nat, +y: Nat, e: {Nat.is_le(x, y) == False{} : Bool}, o: Yes(Nat.is_le(x, y)) | Yes(Nat.is_lt(y, x))) -> Yes(Nat.is_lt(y, x)):
+  match o:
+    case Inl{h}:
+      Empty.absurd(Yes(Nat.is_lt(y, x)), A.true_false(Equal.trans(Bool, True{}, Nat.is_le(x, y), False{}, Equal.sym(Bool, Nat.is_le(x, y), True{}, h), e)))
+    case Inr{g}:
+      g
+
+def larger_r(b: Bool, +x: Nat, +y: Nat, e: {Nat.is_le(x, y) == b : Bool}) -> Yes(Nat.is_le(y, most(b, x, y))):
+  match b:
+    case True{}:
+      A.le_refl(y)
+    case False{}:
+      A.lt_le(y, x, not_le(x, y, e, A.le_or_gt(x, y)))
+
+# 8, 12, 15, 19, 24, 28, 33, 37, 41, 46 tiles for 1 to 10 smelters' work.
+def top_limit(m: Nat) -> Nat:
+  +k = m
+  larger(best_limit(k), Fin.tight(k))
+
+def top_rises(m: Nat) -> Yes(Nat.is_le(top_limit(m), top_limit(1n+m))):
+  +k = m
+  +a = {best_limit(1n+k) : Nat}
+  +b = {Fin.tight(1n+k) : Nat}
+  larger_le(Nat.is_le(best_limit(k), Fin.tight(k)), best_limit(k), Fin.tight(k), larger(a, b),
+    A.le_trans(best_limit(k), a, larger(a, b), limit_rises(k), larger_l(Nat.is_le(a, b), a, b, {==})),
+    A.le_trans(Fin.tight(k), b, larger(a, b), Fin.tight_rises(k), larger_r(Nat.is_le(a, b), a, b, {==})))
+
+def top_least(m: Nat) -> Yes(Nat.is_le(top_limit(1n), top_limit(1n+m))):
+  +k = m
+  Fin.rises_le(~top_limit, ~top_rises, 1n, 1n+k, A.zero_le(k))
+
+def pick_size(b: Bool, +q: Rate.Request, +d: B.Design, +n: Nat, want: Y.Wants(q), pn: Yes(Nat.is_lt(0n, n)), w: L.works(q, d, n)) ->
+    Yes(Nat.is_le(most(b, best_limit(Fin.share_needs(q, n)), Fin.tight(Fin.share_needs(q, n))), Fin.area(d))):
+  match b:
+    case True{}:
+      Fin.tight_size()(q, d, n, want, pn, w)
+    case False{}:
+      size_share()(q, d, n, want, pn, w)
+
+def size_top() -> Fin.Size(Fin.loose, top_limit):
+  +q => +d => +n => want => pn => w => pick_size(Nat.is_le(best_limit(Fin.share_needs(q, n)), Fin.tight(Fin.share_needs(q, n))), q, d, n, want, pn, w)
+
+# The final theorem with this limit, for Law.works itself. It takes the table of prints.
+def best_usable(+q: Rate.Request, +rows: +List<Fin.Row>, serve: Y.Wants(q) -> Supply.Fits(q) -> Fin.Serves(Fin.loose, q, rows)) -> Fin.Verdict(Fin.loose, q):
+  Fin.answer(~top_limit, ~top_least, Fin.loose, Fin.loose_strict(), size_top(), q, rows, want => fit => Fin.chosen_of(Fin.loose, q, rows, serve(want, fit)))

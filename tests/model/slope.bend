@@ -113,6 +113,10 @@ def two_certified() -> {H.certifies(B.init(B.job(two_4x3())), S.marks(two_4x3())
 def limits() -> {[S.best_limit(1n), S.best_limit(2n), S.best_limit(3n), S.best_limit(4n), S.best_limit(5n), S.best_limit(6n), S.best_limit(7n), S.best_limit(8n), S.best_limit(9n), S.best_limit(10n), S.best_limit(11n), S.best_limit(12n), S.best_limit(13n), S.best_limit(14n)] == [7n, 11n, 15n, 19n, 24n, 28n, 33n, 37n, 41n, 46n, 50n, 55n, 59n, 65n] : +List<Nat>}:
   {==}
 
+# The larger of it and Final.tight, for 1 to 10.
+def top_limits() -> {[S.top_limit(1n), S.top_limit(2n), S.top_limit(3n), S.top_limit(4n), S.top_limit(5n), S.top_limit(6n), S.top_limit(7n), S.top_limit(8n), S.top_limit(9n), S.top_limit(10n)] == [8n, 12n, 15n, 19n, 24n, 28n, 33n, 37n, 41n, 46n] : +List<Nat>}:
+  {==}
+
 # ---- Running ----
 
 def upto(n: Nat, t: V.Tally<B.Live>) -> V.Tally<B.Live>:

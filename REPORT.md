@@ -1,8 +1,8 @@
-FINISHED
+INTERIM: the end is restated for the new Final.answer (below) and checks. Next: a limit by the rate, and the unloader's rate.
 
 # A better slope than 4 1/14 (claude/bend-slope)
 
-Base: t3/bend-laws-snapshot at 5e0e27d. Files: model/Slope.bend, tests/model/slope.bend, explore/slope/.
+Base: t3/bend-laws-snapshot at 5e0e27d, with claude/bend-final at 59d4425 merged. Files: model/Slope.bend, tests/model/slope.bend, explore/slope/.
 
 ## Result: slope 569/126 = 4.5159, with no open argument
 
@@ -18,14 +18,15 @@ area 36; the limit at 8 is 37. No rates are used.
     best_legal(+d, +q, +m: Yes(Nat.is_lt(0n, usable(d))), +y: Yes(B.legal(d, q))) -> Yes(Nat.is_le(best_limit(usable(d)), O.area(d)))
     certified(+d, +q, +y: Yes(B.legal(d, q))) -> Yes(H.certifies(B.init(B.job(d)), marks(d)))
     usable_ample(+q, +d, +n, w: L.works(q, d, n)) -> Yes(H.ample(Rate.per_tick(T.wanted_of(q)), n, usable(d)))
-    yield_usable() -> Fin.Yield(usable)
-    size_usable() -> Fin.Size(Fin.loose, usable, best_limit)
+    share_usable(+q, +d, +n, want: Y.Wants(q), pn: Yes(Nat.is_lt(0n, n)), w: L.works(q, d, n)) -> Yes(Nat.is_le(Fin.share_needs(q, n), usable(d)))
     limit_rises(m: Nat) -> Yes(Nat.is_le(best_limit(m), best_limit(1n+m)))
-    best_usable(+q, rows: +List<Fin.Row>, serve: Supply.Fits(q) -> Fin.Serves(Fin.loose, q, rows)) -> Fin.Verdict(Fin.loose, q)
+    size_share() -> Fin.Size(Fin.loose, best_limit)
+    top_rises(m: Nat) -> Yes(Nat.is_le(top_limit(m), top_limit(1n+m)))
+    size_top() -> Fin.Size(Fin.loose, top_limit)
+    best_usable(+q, +rows: +List<Fin.Row>, serve: Y.Wants(q) -> Supply.Fits(q) -> Fin.Serves(Fin.loose, q, rows)) -> Fin.Verdict(Fin.loose, q)
 
-`best_usable` is Final.answer with yield, size and rises filled in, for Law.works itself. What it still takes is
-the table of prints (`serve`). It says nothing about whether the table reaches the limit: at 2 smelters the limit
-is 11 tiles and the known print has 12.
+`top_limit` is the larger of `best_limit` and `Fin.tight`: 8 12 15 19 24 28 33 37 41 46 for 1 to 10 smelters.
+`best_usable` is Final.answer with size_top, for Law.works itself. What it still takes is the table of prints.
 
 ## The points of the task
 
