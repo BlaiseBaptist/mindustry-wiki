@@ -1,0 +1,1 @@
+k=2 4x3: 84 of 84 port choices, uncut prints 9222, in a surviving set 1272, not in one or cut 7950, surviving sets without cuts 1260, with cuts 1031, prints not in one that pass in the fixed placement order 0 (all but 0 fail in another), VIOLATIONS 0; 20s

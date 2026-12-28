@@ -457,7 +457,10 @@ impl World {
             slips: vec![],
             shadows: vec![],
             exact_clock: options.exact_clock,
-            order: (0..n).filter(|&i| places[i].block.updates()).collect(),
+            // `Unknown` tiles first, so that none is ever moved into the place of a belt that falls asleep. For every choice of blocks this
+            // run is that of some placement order: untouched blocks that never sleep first, untouched belts last. Those are all empty since
+            // the start, so they fall asleep in the same tick, one after the other as each is moved into the first free place.
+            order: (0..n).filter(|&i| places[i].block == Block::Unknown).chain((0..n).filter(|&i| places[i].block != Block::Unknown && places[i].block.updates())).collect(),
             cursor: -1,
             power_on: options.power_first,
             unit,

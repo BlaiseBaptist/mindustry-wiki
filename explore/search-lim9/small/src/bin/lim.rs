@@ -740,7 +740,7 @@ fn main() {
         let env = |n: &str, d: usize| std::env::var(n).map_or(d, |x| x.parse().unwrap());
         let big = [1.5 * sm.len() as f64 > 11.0, 3.0 * sm.len() as f64 > 11.0];
         let t = std::time::Instant::now();
-        Lazy { g: &g, ports: [(n[0], n[1]), (n[2], n[3])], cuts: env("CUTS", 15) as u32, place: env("PLACE", 0), few: env("FEW", 4), every: env("EVERY", 1), again: env("AGAIN", 0) == 1, c: &mut c, good: &mut |p, x| println!("SURVIVES {x}\n{}", p.json()) }.start(big);
+        Lazy { g: &g, ports: [(n[0], n[1]), (n[2], n[3])], cuts: env("CUTS", 15) as u32, place: env("PLACE", 0), few: env("FEW", 4), every: env("EVERY", 1), again: env("AGAIN", 0) == 1, c: &mut c, good: &mut |p, x| println!("SURVIVES {x}\n{}", p.json()), found: vec![] }.start(big);
         println!("{}; {:.1} s", LAZY.iter().zip(c).skip(1).map(|(a, b)| format!("{a} {b}")).collect::<Vec<_>>().join(", "), t.elapsed().as_secs_f64());
         return;
     }
@@ -782,7 +782,9 @@ fn main() {
     let mut jobs = raw;
     let mut r = 88172645463325252u64;
     for i in (1..jobs.len()).rev() { r ^= r << 13; r ^= r >> 7; r ^= r << 17; jobs.swap(i, (r % (i as u64 + 1)) as usize); }
-    const BLOCK: usize = 8;
+    let comp = std::env::var("COMPARE").is_ok();
+    #[allow(non_snake_case)]
+    let BLOCK: usize = if comp { 1 } else { 8 };
     let blocks = jobs.len().div_ceil(BLOCK);
     let mut done = vec![false; blocks];
     let mut sum = [0u64; 12];
@@ -804,6 +806,7 @@ fn main() {
     eprintln!("k={k} {w}x{h}: {} geometries, {} port choices, {} of {blocks} blocks to do, set up in {:.0}s", gs.len(), jobs.len(), todo.len(), start.elapsed().as_secs_f64());
     start = std::time::Instant::now();
     let start = start;
+    let tally = Mutex::new([0u64; 8]);
     let (n, sh) = (AtomicUsize::new(0), Mutex::new((sum, spent, log, 0usize)));
     std::thread::scope(|sc| { for _ in 0..threads { sc.spawn(|| loop {
         let q = n.fetch_add(1, Ordering::Relaxed);
@@ -813,13 +816,14 @@ fn main() {
         let mut c = [0u64; 12];
         for &(gi, ports) in &jobs[b * BLOCK..((b + 1) * BLOCK).min(jobs.len())] {
             c[0] += 1;
+            if comp { let mut m = [0; 8]; compare(&gs[gi], ports, big, few, every, &mut m); let mut l = tally.lock().unwrap(); for i in 0..8 { l[i] += m[i]; } continue; }
             if lazy {
                 let mut z = Lazy { g: &gs[gi], ports, cuts, place, few, every, again, c: &mut c, good: &mut |p, x| {
                     let mut l = sh.lock().unwrap();
                     l.3 += 1;
                     println!("SURVIVES {}: {x}", l.3);
                     if let Some(d) = &dir { let id = std::fs::read_dir(d).unwrap().count(); p.name = format!("k{k}-{w}x{h}-{id}"); std::fs::write(format!("{d}/open-{id}.json"), p.json()).unwrap(); }
-                } };
+                }, found: vec![] };
                 z.start(big);
                 continue;
             }
@@ -839,6 +843,12 @@ fn main() {
         l.1 += s;
         if let Some(f) = &mut l.2 { use std::io::Write; writeln!(f, "{b} {} {s:.2} .", c.map(|x| x.to_string()).join(" ")).unwrap(); }
     }); } });
+    if comp {
+        let v = *tally.lock().unwrap();
+        println!("k={k} {w}x{h}: {} of {} port choices, uncut prints {}, in a surviving set {}, not in one or cut {}, surviving sets without cuts {}, with cuts {}, prints not in one that pass in the fixed placement order {} (all but {} fail in another), VIOLATIONS {}; {:.0}s",
+            n.load(Ordering::Relaxed).min(jobs.len()), jobs.len(), v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], start.elapsed().as_secs_f64());
+        return;
+    }
     let l = sh.into_inner().unwrap();
     println!("k={k} {w}x{h} area {} free {}: {} geometries, {} of {} port choices, {}: {}; {:.0} core s, this run {:.0}s", w * h, w * h - 4 * k as i32, gs.len(), l.0[0], jobs.len(),
         if l.0[0] as usize == jobs.len() { "complete" } else { "NOT COMPLETE" }, (if lazy { LAZY } else { COUNTS }).iter().zip(l.0).skip(1).map(|(a, b)| format!("{a} {b}")).collect::<Vec<_>>().join(", "), l.1, start.elapsed().as_secs_f64());
@@ -930,11 +940,62 @@ fn judge(g: &Geo, t: &[T], ports: [(u8, u8); 2], exits: u64, places: usize, c: &
     }
 }
 
+/// Does the finished print fail in one of the lazy search's scenes, by simulation alone?
+fn fails(g: &Geo, t: &[T], ports: [(u8, u8); 2], open: u64, order: &[usize]) -> bool {
+    let need = [1.5 * g.smelters.len() as f64, 3.0 * g.smelters.len() as f64];
+    let p = design(g, t, ports, open, order);
+    SCENES.iter().any(|&(nb, f)| {
+        let st = site(&p, [f[0] * need[0], f[1] * need[1]], true);
+        let o = Options { neighbors: nb, exact_clock: true, ..Options::default() };
+        let mut d = sim2::drift::drift_to(World::new(&st, &o).unwrap(), 100_000_000, 12_000, true, true);
+        if !late(&d) && d.leak.is_none() && d.repeat.is_none() && d.idle_after(d.ticks / 2) > 0 { d = sim2::drift::drift_to(World::new(&st, &o).unwrap(), 100_000_000, 400_000, true, true); }
+        late(&d) || d.leak.is_some() || d.repeat.as_ref().is_some_and(|r| r.idle.iter().any(|&i| i > 0))
+    })
+}
+/// Long enough, no exact repeat (an unloader's timer drifts on), but smelters stand still for 1 % or more of the second half.
+fn late(d: &sim2::drift::Drift) -> bool { d.repeat.is_none() && d.leak.is_none() && d.ticks >= 1_000_000 && d.idle_after(d.ticks / 2) * 100 >= d.ticks / 2 }
+
+/// The lazy search against every single print of the uncut filter, simulated alone.
+fn compare(g: &Geo, ports: [(u8, u8); 2], big: [bool; 2], few: usize, every: usize, n: &mut [u64; 8]) {
+    let lazy = |cuts: u32| { let mut c = [0; 12]; let mut z = Lazy { g, ports, cuts, place: 0, few, every, again: false, c: &mut c, good: &mut |_, _| {}, found: vec![] }; z.start(big); z.found };
+    let (plain, cut) = (lazy(0), lazy(15));
+    n[3] += plain.len() as u64;
+    n[4] += cut.len() as u64;
+    let base: Vec<usize> = (0..=g.smelters.len() + g.movers.len()).collect();
+    let mut kept = false;
+    job(g, ports, big, 0, false, &mut [0; 12], &mut |g, t, exits, _| {
+        // a plastanium conveyor with none in front or behind neither loads nor accepts (StackConveyor.java 226, 382): the print with an inert tile there
+        let alone = |j: usize| matches!(t[j], Belt(3, r) if !(0..4u8).any(|e| matches!(g.side[j][e as usize], Some(Cell::Mover(m)) if matches!(t[m as usize], Belt(3, q) if e == r && q != (r + 2) % 4 || q == (e + 2) % 4 && e != r))));
+        if (0..t.len()).any(alone) { return; }
+        let bits: Vec<u32> = (0..64).filter(|&b| exits >> b & 1 == 1).collect();
+        for m in 1..1u32 << bits.len() {
+            let e: u64 = bits.iter().enumerate().filter(|(i, _)| m >> i & 1 == 1).map(|(_, &b)| 1u64 << b).sum();
+            n[0] += 1;
+            let some = |v: &[(u64, u64, Vec<T>)]| v.iter().any(|(o, c, u)| o & !e == 0 && c & e == 0 && u == t);
+            let power = World::new(&site(&design(g, t, ports, e, &base), [0.0, 0.0], false), &Options::default()).is_ok_and(|w| w.powered().iter().all(|&x| x));
+            let had = some(&plain);
+            // cut E keeps one of several that act alike, and cut N asks for power
+            let lost = !had || power && (!lit(g) || feasible(g, t, ports, 5, exits & !e).is_none());
+            n[1] += had as u64;
+            if had && !lost { kept |= power; continue; }
+            // the new search lacks it: it must fail
+            n[2] += 1;
+            if fails(g, t, ports, e, &base) { continue; }
+            n[5] += 1;
+            let mut r = 88172645463325252u64;
+            let bad = (0..200).any(|_| { let mut v = base.clone(); for i in (1..v.len()).rev() { r ^= r << 13; r ^= r >> 7; r ^= r << 17; v.swap(i, (r % (i as u64 + 1)) as usize); } fails(g, t, ports, e, &v) });
+            if !bad { n[6] += 1; n[7] += 1; println!("VIOLATION lazy has it {had}, powered {power}: ports {ports:?} open {e:x} smelters {:?} movers {:?}: {}", g.smelters, g.movers, text(t)); }
+        }
+    });
+    if kept && cut.is_empty() { n[7] += 1; println!("VIOLATION no survivor with cuts: ports {ports:?} smelters {:?} movers {:?}", g.smelters, g.movers); }
+}
+
 /// The search that picks a block only when the simulation asks for it. A node is a set of prints: for every mover the types it may
 /// still have, for every outer side of a mover whether an outlet stands there (or not decided). It runs the print with `Unknown` tiles in
 /// one neighbour order and supply. Coal or sand that gets out, or an exact repeat in which a smelter stands still, happens in the same way in
 /// every print of the set (nothing asked an open tile): all are out. If the run asks an open tile, the set is split by the answer.
-struct Lazy<'a> { g: &'a Geo, ports: [(u8, u8); 2], cuts: u32, place: usize, few: usize, every: usize, again: bool, c: &'a mut [u64; 12], good: &'a mut dyn FnMut(&mut Print, String) }
+struct Lazy<'a> { g: &'a Geo, ports: [(u8, u8); 2], cuts: u32, place: usize, few: usize, every: usize, again: bool, c: &'a mut [u64; 12], good: &'a mut dyn FnMut(&mut Print, String), /// survivors: outlets, closed sides, blocks
+    found: Vec<(u64, u64, Vec<T>)> }
 #[derive(Clone)]
 struct Set { dom: Vec<Vec<T>>, open: u64, closed: u64, scene: usize, /// what the filter last saw: it only has to run again if this changed
     seen: Vec<T>, sides: u64 }
@@ -1083,8 +1144,6 @@ impl Lazy<'_> {
             let w = match World::new(&st, &o) { Ok(w) => w, Err(e) => panic!("{e}: {}", text(&t)) };
             self.c[3] += 1;
             let mut d = sim2::drift::drift_to(w, 100_000_000, 12_000, true, true);
-            // long enough, no exact repeat (an unloader's timer drifts on), but smelters stand still for 1 % or more of the second half
-            let late = |d: &sim2::drift::Drift| d.repeat.is_none() && d.leak.is_none() && d.ticks >= 1_000_000 && d.idle_after(d.ticks / 2) * 100 >= d.ticks / 2;
             if !late(&d) && d.leak.is_none() && d.repeat.is_none() && d.end.as_ref().unwrap().trap().is_none() && d.idle_after(d.ticks / 2) > 0 { self.c[3] += 1; d = sim2::drift::drift_to(World::new(&st, &o).unwrap(), 100_000_000, 400_000, true, true); }
             if let Some((b, dir, item)) = d.end.as_ref().unwrap().trap() {
                 self.c[2] += 1;
@@ -1116,6 +1175,7 @@ impl Lazy<'_> {
         // it passed with open tiles that nothing asked: fill them in
         if let Some(j) = (0..nm).filter(|&j| t[j] == Wild).min_by_key(|&j| s.dom[j].len()) { return self.split(&Set { scene: SCENES.len(), ..s.clone() }, j, &|_| true); }
         self.c[9] += 1;
+        self.found.push((s.open, s.closed, t.clone()));
         let mut p = design(g, &t, self.ports, s.open, &order);
         p.tiles.retain(|q| q.block != Block::Unknown);
         let x = format!("ports {:?} open {:?} smelters {:?} movers {:?}: {}{}", self.ports, (0..64u32).filter(|&b| s.open >> b & 1 == 1).map(|b| (b / 4, b % 4)).collect::<Vec<_>>(), g.smelters, g.movers, text(&t), if t.contains(&Wild) { "; the Wild tiles were never asked" } else { "" });
