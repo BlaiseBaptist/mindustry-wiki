@@ -1,6 +1,5 @@
 INTERIM (model/FloorSmall.bend: k = 3 is proved and pushed; k = 4 and k = 5 under way) (branch claude/bend-fable-floor; files: model/Floor.bend, model/FloorSmall.bend, explore/fable-floor/, REPORT.md)
 Model: line omitted on purpose (this session may not put model identifiers in pushed files).
-
 # Floors on area for a print with k running smelters (paper proof: explore/fable-floor/FLOOR.md)
 
 1. OLD BLOCK LIST ONLY (P1-P8): `floor`. 2. First port rule: `floor_shared`. Both as reported before.
