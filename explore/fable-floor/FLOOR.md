@@ -1,0 +1,232 @@
+# A floor on the area of a print with k running smelters
+
+This is the proof on paper. `model/Floor.bend` proves the counting and the
+geometry in Bend; the facts about item flow and power are arguments of its
+laws, and this file says where each comes from in the rules.
+
+There are two bounds, because the rules changed while this was written:
+
+- Sections 1 to 6: **the old block list** (smelters, plain and titanium
+  conveyors, nodes; rules P1 to P8). Bend: `floor`. With routers, unloaders,
+  bridges and the other blocks of P9 this bound is false, because its facts
+  `fed` and `tapped` no longer hold.
+- Section 7: **the new block list** (P9, P10, P11). Bend: `floor_shared`.
+
+## 1. The bound (old block list)
+
+For every print allowed by the port rules in which k smelters run,
+
+    width * height >= f(k) = 4k + 2k + ceil(k / 2) + ceil((k + 1) / 14)
+
+where width and height are those of the tight box. The four terms are the
+tiles of the smelters, their inlet belts, the belts that carry silicon out,
+and the power nodes. These four kinds of tile are disjoint and no two blocks
+overlap, so their tiles add up to at most the area of the box.
+
+| k    | 1 | 2  | 3  | 4  | 5  | 6  | 8  | 13 | 14  |
+|------|---|----|----|----|----|----|----|----|-----|
+| f(k) | 8 | 14 | 21 | 27 | 34 | 40 | 53 | 86 | 93  |
+
+## 2. The facts used, and why the port rules give them
+
+A belt pushes only into the tile it faces (P6). So the items on a belt t
+have one destination, `sink(t)`: follow the belts from t until one stands on
+the edge of the box and points out of it (Out), or faces a smelter (Into that
+smelter), or faces nothing, a node, or a belt pointing back at it (Stuck). A
+chain still going after as many steps as the print has tiles is a cycle
+(Stuck).
+
+- **placed.** Each running smelter is a smelter of the print.
+- **fed.** Each running smelter s has two belts t with sink(t) = s. A smelter
+  needs coal and sand. Both enter only on inlet belts (P1, P2) and an inlet
+  carries one item (P3), so some coal inlet and some other, sand, inlet
+  deliver to s. An inlet delivers only to its sink. Merging the two on one
+  belt does not break this: both inlet belts still have sink s.
+- **tapped.** Each running smelter s is behind or beside a belt t with
+  sink(t) = Out. By P4 the silicon of a running smelter must leave the box,
+  or it fills up and stops. It leaves s only into an adjacent belt (P6), a
+  belt takes items from behind and from its sides but not from the tile it
+  faces, and what a belt takes goes to its sink.
+- **lit.** Each running smelter touches a node or is in a node's link list
+  (P5; two smelters side by side do not pass power to each other).
+- **limited, grid.** A node lists at most 10 links, and the node the grid
+  attaches to lists at most 9, because the grid's link counts (P5, and the
+  measurement: with 10 listed links the grid does not attach).
+- **apart, distinct.** Blocks do not overlap and the running smelters are
+  different blocks.
+
+P8 (the print must also run under Float timing) only removes prints, so a
+bound for all prints that meet the facts above still holds. None of the facts
+excludes a belt that runs beside a smelter without facing it.
+
+## 3. The counting
+
+Each count pairs running smelters with tiles of the print. Summed by smelter
+it is at least (smelters) * (what each needs); summed by tile it is at most
+the sum of what each tile can serve (`swap`, `tallied`). A tile serves a
+smelter through a cell that the smelter covers, and since smelters do not
+overlap, a cell serves at most one of them (`strike_le`).
+
+- Smelters: k of them stand in the print, 4 tiles each.
+- Inlet belts: a belt has one sink, so it serves one smelter. Each of the k
+  needs 2, so at least 2k belts have a smelter as sink.
+- Outgoing belts: section 4 shows a belt with sink Out serves at most 2
+  smelters, so there are at least ceil(k / 2). They are not inlet belts,
+  because a sink is Out or a smelter, not both.
+- Nodes: a node has 4 sides and at most 10 links, each reaching at most one
+  smelter. With n nodes, k <= (4 sides + listed links) summed, and the
+  listed links are at most 10n - 1 because the grid takes one slot. So
+  k + 1 <= 14n.
+
+## 4. Two smelters per outgoing belt
+
+A belt has three cells it can take silicon from: behind it and on both
+sides. That alone gives ceil(k / 3) (`floor_tap`). The stronger claim:
+
+> If a smelter s of the print is behind or beside a belt t of the print with
+> sink(t) = Out, then s covers one of the two cells diagonally behind some
+> belt u of the print with sink(u) = Out.
+
+A belt has two such cells and a cell is covered by one smelter, so each
+outgoing belt is charged for at most two smelters.
+
+Proof. A smelter is 2 by 2, so along each axis it covers a cell together
+with the cell before it or the cell after it.
+
+1. s covers the cell behind t. Across t's direction, s also covers the cell
+   to the left or to the right of that one. Both are diagonally behind t.
+   Take u = t.
+2. s covers the cell beside t, say on side L. Along t's direction, s also
+   covers the cell behind that one or the cell in front of it. The first is
+   diagonally behind t: take u = t.
+3. Otherwise s covers the cell beside t and the cell F diagonally in front
+   of t on side L. Then t does not point out of the box: F lies as far
+   forward as the cell t faces, which would be outside the box, and s is
+   inside. So t pushes into a tile, and since sink(t) = Out that tile is a
+   belt u that does not point back at t, and sink(u) = Out. Look at where u
+   points:
+   - the same way as t, or away from side L: the cell beside t is diagonally
+     behind u, and s covers it. This u is the belt wanted.
+   - towards side L: u faces F, which s covers. Either u points out of the
+     box, which is impossible as before, or u feeds s and sink(u) is s, not
+     Out. Contradiction.
+
+In Bend this is `slot_back` (1), `slot_side` (2 or the hypothesis of 3),
+`no_exit_diag`, `ahead`, `turn_b` and `turn` (the three ways u can point, for
+each of the 4 directions of t and both sides), `no_exit_near` and `eats` (the
+contradiction), and `slotted` puts them together. `slot_check.py` tests the
+claim on random prints (about 300,000, no counterexample); it was written
+before the proof.
+
+## 5. How close the bound is
+
+`Prints.bend` checks every argument of `floor` on five prints and compares
+their area with f(k). `fill_search.py` looks for prints that meet the
+arguments at a given size.
+
+| k | f(k) | smallest print meeting the facts | smallest print known to run |
+|---|------|----------------------------------|-----------------------------|
+| 1 | 8    | 4x2 = 8                          | 4x2 = 8                     |
+| 2 | 14   | 7x2 = 14                         | 7x2 = 14                    |
+| 3 | 21   | 7x3 = 21                         | 11x2 = 22 (not simulated)   |
+| 4 | 27   | not found (search unfinished)    | 14x2 = 28                   |
+
+So the bound is exact for k = 1 and 2. For k = 3 the counting cannot give
+more than 21, because a 7x3 print meets every fact used; but in that print a
+coal belt runs under another smelter, which hands it silicon, and a 7x3 print
+of another agent jammed in the game. Raising the bound to 22 needs a fact
+about silicon landing on side belts, which depends on timing (P8) and is not
+a counting fact: a side belt that is kept full works.
+
+In general the 2-row strip (the 7x2 repeated) gives 7k, or 7k + 1 for odd k,
+against f(k) of about 6.57k. For k = 3 and 4 a 2-row print cannot do better
+than 22 and 28, because f(k) is odd there and a 2-row box has even area.
+
+Under P10 (one coal inlet up to k = 20) the old block list allows only k = 1:
+`fed` needs a coal inlet per smelter. So with the old blocks and P10 the only
+prints are copies of a one-smelter print, and 4x2 = f(1) = 8 is exact.
+
+For a request that needs k smelters split over c equal copies, each copy runs
+at least ceil(k / c) smelters, so the score is at least
+c * 1.2^(c - 1) * f(ceil(k / c)). This corollary is not in Bend.
+
+## 6. What the bound does not use
+
+- Inlets must stand on the edge of the box, and so must the last belt of an
+  outgoing chain. The bound counts tiles only, not where they are.
+- Laser range, belt capacity (a plain belt carries less than 2 smelters need
+  of sand), and timing.
+- Titanium or plain belts: both count as one tile.
+
+## 7. The new block list (P9, P10, P11)
+
+With the whole Distribution category, almost nothing of section 2 is left:
+
+- An inlet may push straight into a smelter on the edge of the box, and a
+  belt outside may take silicon straight from one (P9 ports). So one smelter
+  needs no belt at all.
+- Unloaders move coal and sand from smelter to smelter, routers and
+  distributors split a line, bridges and mass drivers jump over blocks. So
+  smelters share inlets, and by P10 they must: ceil(k / 20) coal inlets and
+  ceil(k / 10) sand inlets.
+- A smelter hands silicon to any neighbour that takes it, and an unloader
+  can lift it out, so no fact like `tapped` is forced.
+
+What is still forced:
+
+1. **Smelter bodies**: 4k tiles (`placed`, as before).
+2. **Nodes**: ceil((k + 1) / 14) tiles (`lit`, `limited`, `grid`, as
+   before). None of the new blocks carries power to a smelter.
+3. **Helpers.** Coal enters a smelter only from a neighbouring block that
+   holds items and hands them on, or straight from a coal inlet. Smelters
+   hand on only silicon and nodes hold nothing, so that neighbour is a tile
+   of a block that moves items (a "helper": belt, router, sorter, gate,
+   junction, bridge end, unloader, distributor, mass driver). An inlet pushes
+   into one block. So the running smelters with no helper next to them
+   number at most the coal inlets, ceil(k / 20). Every other running smelter
+   touches a helper tile (`helped`), and a tile has four sides, each covered
+   by at most one smelter. With h smelters touching helpers there are at
+   least ceil(h / 4) helper tiles.
+
+Smelters, helper tiles and nodes are different tiles, so (`floor_shared`)
+
+    width * height >= 4k + ceil(h / 4) + ceil((k + 1) / 14),
+
+and with h >= k - ceil(k / 20) from P10 (this last step is on paper only):
+
+    g(k) = 4k + ceil((k - ceil(k / 20)) / 4) + ceil((k + 1) / 14)
+
+| k    | 1 | 2  | 3  | 4  | 5  | 6  | 8  | 10 | 20 |
+|------|---|----|----|----|----|----|----|----|----|
+| g(k) | 5 | 10 | 14 | 18 | 22 | 27 | 35 | 44 | 87 |
+
+`floor_shared` is stated for the footprint of a print: smelters and nodes as
+themselves, and each tile of any other block drawn as a conveyor. A 2x2
+distributor is four such tiles and a mass driver nine; each of their tiles
+still has at most four sides.
+
+Throughput, on paper only. An unloader moves about 11 items/s and a smelter
+uses 3 sand/s, so one unloader set to sand passes sand on for at most 3
+smelters; a chain fed at one end with one coal and one sand unloader per gap
+has at most 4 smelters. Port capacity (30/s on a phase conveyor) fixes the
+number of inlets (P10) but not a number of tiles: the inlets are outside the
+box. These limits shape the layouts but give no extra term in g.
+
+### How close g is
+
+Footprints checked in `Prints.bend` (none run in the game by me):
+
+| k | g(k) | candidate           | notes |
+|---|------|---------------------|-------|
+| 1 | 5    | 3x2 = 6             | smelter and node; ports straight into the smelter. A box that holds a 2x2 block and one more tile has area 6 at least, so 6 is exact for the facts used. |
+| 2 | 10   | 5x2 = 10            | A, then a column with an unloader and the node, then B. Both inlets enter A. |
+| 3 | 14   | 8x2 = 16            | the same chain, A u B u C. 7x2 = 14 fails: one smelter would touch no helper that has a supply. |
+
+The measured unloader chain (three smelters from one coal and one sand inlet)
+shows the idea works in the game; I did not have that print and do not know
+its size. For large k the chain needs 6k - 2 tiles against g(k) of about
+4.3k. The slack is the unused half of each helper column and the fact that a
+helper in a chain touches two smelters, not four. Two things g does not see:
+a helper must itself be supplied (from an inlet, another helper, a link, or
+a smelter it unloads), and four smelters around one tile leave gaps
+elsewhere.
