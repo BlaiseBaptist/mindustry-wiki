@@ -1,51 +1,55 @@
-INTERIM: irregular supply (new task). k=1, 2 (cost 127) and k2-4x3 never fall behind for good, exact; k2-cost126 jams, also in the server jar. Below: the task before.
+FINISHED: irregular supply. No filed print of k=1 to 5 was found to fall behind for good; for 4x2, all three of k=2 and k3-6x3 that is exact.
 
-Causes tick by tick, scripts and all results: `explore/pauses/README.md`.
+Rule: per tick an inlet brings 0 or 1 item, each inlet on its own, but at least floor(r t) in every stretch of t ticks in which its
+backlog (at most 5) isn't full; r is the use. Method, its reasons and its tests: `explore/sim2/irregular/README.md`.
+**Nothing here is proved in Bend.** "Exact" is exhaustive computing with the rules of model/BLOCKS.md; "searched" is no proof.
 
-**Do pauses keep coming back?** Every neighbor order and counter start; exact supply, +20%, +50%, coal x3, sand x1.8; direct and by belt.
-
-| k | print | orders | with an exact clock | last pause (tick), most ticks lost after 100 s |
+| k | print | falls behind for good? | kind | size |
 |---|---|---|---|---|
-| 1, 2, 2, 3 | 4x2, k2-4x3, k2-6x2, k3-6x3 | 1, 4, 2, 96 | no: state repeats exactly, no pauses | 720, 0 |
-| 3 | k3-9x2 | 96 | no, repeats exactly | 22.9 million, 24 |
-| 4 | k4-6x4 (24 tiles) | 288 | no, repeats exactly | 5.6 million, 20 |
-| 5 | k5-7x4 | 110,592 | no, repeats exactly | 22.4 million, 75 |
-| 6 | k6-7x5 | 15,925,248 | no, repeats exactly; 3 of 356 runs only followed for 10 billion ticks | 14 million, 33 |
-| 7 | k7-8x5 | 382,205,952 | no, repeats exactly | 14 million, 45 |
-| 8 | k8-8x6 | 1.17 x 10^12 | none seen later within 150 million ticks (one case 400); **not settled**: no exact repeat | 53.2 million, 92 |
+| 1 | 4x2 | never | exact | 8.9 million states for coal, 5.1 for sand |
+| 2 | k2-2x6-cost127 | never | exact | 45 and 21 million |
+| 2 | k2-4x3 | never | exact | 23 and 108 million |
+| 2 | k2-6x2 | never | exact | 193 and 21 million |
+| 3 | k3-6x3 | never | exact | 122 and 42 million |
+| 3 | k3-9x2 | no failure found | searched | 600 beams in each timing, 2.2 billion ticks, all 96 orders |
+| 4 | k4-6x4 | no failure found | searched | 600 beams in each timing, 2.9 billion ticks, all 288 orders |
+| 5 | k5-7x4 | no failure found | searched | 300 beams in each timing, 1.5 billion ticks, 300 random ones of 110,592 orders |
+| 6 to 10 | k6-7x5, k7-8x5, k8-9x5, k9-9x6, k10-10x6 | **not run** | | |
+| 2 | explore/law/k2-cost126 | **FAILS**, both timings | exact repeat | and in the server jar, 20,000 of 20,000 ticks equal |
 
-1. **With an exact clock P8 holds for k=1 to 5 and 7**, and for k=6 but for those 3 runs. Late pauses (also those reported before for `chain2`
-   and `chain3`) happen once: the smelters shift apart and stay apart. So k=4 at 24 and k=3 at 18 (6x3 and 9x2) need no other print.
-2. **With the game's 32-bit clock pauses return in long sessions**: `k7-8x5` from 12.9 days (2^26 ticks), `k4-6x4` from 25.9 days (at +20%
-   72 of 288 orders). One plain outlet belt must take 4.4 to 4.5 silicon/s, but a smelter offers stored silicon only when the clock moves,
-   then every 8 or 16 ticks, and misses the gaps: 3.75/s get out. Both seen in the server jar with the clock from 2^27. **Titanium conveyors for the silicon outside
-   cure it**: k=1 to 7 then have no returning pause up to 51.8 days. After that `k7-8x5` loses about a tick in a million in 1/8 of its orders.
-3. **None of the 136 candidates for k=4 in 22 tiles works**: every order of every choice of outlets (312 prints) fails. Each has a state that
-   repeats exactly: in 216 coal or sand leaves for ever, 96 jam. `explore/pauses/results/k4-2x11.txt` names order, supply and state.
-4. Server jar: k=5 to 8 match on every tick (16 cases, 3.2 million ticks; the first time for k=7), and all 312 prints of 3 for 6,000 ticks.
-5. A bridge carries 7.5/s after 12.9 days in one session and 3.75/s after 26. "For ever" with bridges or junctions needs an ideal clock.
-6. P11: `side/` prints `conveyor-1.5` and `titanium-conveyor-4.5` let silicon onto the belt with supply 1.2. Armored ones never do.
-7. A mass driver costs 375, not 425 as in DISTRIBUTION.md.
-
-**Use** (`cd explore/sim2 && cargo build --release`; without arguments `target/release/sim2` lists every option)
-- `run p.json` measures, `drift p.json` settles P8 for all orders at once, `orders` tries them one by one, `forever` uses Nominal timing.
-  `cases` or `fuzz` with `game/run.sh` compare with the server jar. `--order N,N,..` replays an order that `drift` names.
-- `Print::parse(&str) -> Result<Print, String>`; `Print::measure(&self, &Options, seconds: u64) -> Result<Report, String>`
-- `Print::forever(&self, &Options, limit: u64) -> Result<Forever, String>`; `Print::site(&self, &Options) -> Result<(Site, Vec<String>), String>`
-- `World::new(&Site, &Options) -> Result<World, String>`; `World::tick(&mut self)`; `World::key(&self, &mut Vec<u32>)`
-- `Orders::new(&Site, &Options) -> Result<Orders, String>`; `count(&self) -> u128`; `world(u128) -> World`; `sample(u64) -> World`
-- `drift(World, limit: u64, budget: u64, past_leaks: bool) -> Drift`
-- `sweep(&Orders, limit: u64, budget: u64, runs: usize, past_leaks: bool) -> Result<(Vec<(Part, Drift)>, Vec<Part>), String>` (done, left open)
+1. **"Exact" covers** both timings, every placement order, every neighbor order and every start of the counters, from an empty print on, with
+   supply r. Only a bounded number of smelter-ticks is lost and nothing but silicon leaves. It follows coal, sand and silicon one at a time and
+   allows more than can happen, so a pass holds for the real print. A larger supply is a special case of r.
+2. **k2-cost126 fails**: coal in each of the first 13 ticks, then both inlets bring the least they may (3 and 6 a second). Smelter A's
+   silicon gets onto the coal belt where coal is thin and stands before the gate, which nobody can take it from. No silicon from tick 1037 on.
+   Pattern: `explore/sim2/irregular/k2-cost126.case.txt`. It still fails with 5.25% more than r; from 5.5% on none was found (300 beams, `Nominal`).
+3. **Searches**: each beam plays 20 legs of up to 4,000 ticks and repeats what hurt most; then new searches start from the state that lost the most.
+   They lose work at the start, then at most 19 more smelter-ticks, then nothing. In k=4 and 5 up to 85 smelter-ticks were lost after tick 6,000, but no loss
+   could be repeated. The placement order was the file's. All output: `explore/sim2/irregular/search.txt`, `exact.txt`.
+4. **For the rule**: these results give no reason against it for k=1 to 5, and it tells k2-cost126 from the others, which random arrivals did not.
+   For k=4 and 5 that rests on search, and k=6 to 10 are open.
 
 **What kind of claim**
-- Proved in Bend: nothing here. `$BEND model/Runs.bend --verdict` printed `ALL PROOFS CHECK` when I ran it; it isn't my work.
-- Exhaustively computed: "repeats exactly", and 3; for ever and for every order, given the rules in model/BLOCKS.md. That skipping rounds
-  and covering orders change nothing is argued in the code and tested against plain simulation (`tests/drift.rs`), not proved.
-- Only seen: k=8, the 3 runs of k=6, and most runs with a coarse clock (100 million ticks; for k=8 only 12 runs a case).
-- The rules: 0 differences with the server jar over 4,900 random prints and 10 million ticks, plus runs up to 36.4 million ticks.
+- Proved in Bend: nothing.
+- Computed only: the table. That following one item at a time is enough is argued at the top of `src/split.rs`, not proved. Tested: every tick of 144
+  random runs (6 prints, 60,000 ticks, shuffled orders, both timings) is a step it allows; with 4% less than r it finds 4x2 failing.
+- Computed only, earlier task: pauses (P8 for k=1 to 7) stop with a constant supply, and no 22-tile print for k=4 among 136
+  candidates works. `explore/pauses/README.md`; k=8 (the old 8x6) isn't settled there.
+- The rules: 0 differences with the server jar over 4,900 random prints and 10 million ticks, and the failing pattern above.
 
-**Gaps**
-- Placement order as in the file (22 tiles: also reversed and one shuffled order). A loaded save may change it (`--tiles`).
-- That the 136 candidates are all there are is the claim of explore/sat, not checked here.
-- From source only: which orders and counters really occur. Left out: counters that wrap (over a year), frame rates other than 60,
-  short power, damage. Mass drivers were compared at one map position.
+**Unfinished, and where to pick it up**
+- k3-9x2 exact: the check is written (an unloader moves coal and sand between two smelters) and its steps are tested against real runs. The
+  coal part didn't end in 25 minutes on 4 cores. Pick up: `sh explore/sim2/irregular/run.sh exact tests/fixtures/banks/tricks/k3-9x2.json`.
+- k=4 and 5 exact: `World::apart` refuses their phase conveyors, and the counts of 4 smelters (11^4) times a line's states are too many for
+  the bit sets of `src/split.rs`. Missing: a bridge as part of a supply line, and a way to leave a smelter out. A counting law as in
+  `model/Behind.bend` (branch claude/bend-three) for this supply would do without.
+- k=6 to 10: `sh explore/sim2/irregular/run.sh search PRINT...` (minutes each, `BEAMS=200` for less).
+- A Bend proof for the supply rule itself: not started here.
+
+**Use** (`cd explore/sim2 && cargo build --release`; `target/release/sim2` lists every option)
+- `sim2 split p.json`: exact. `sim2 adversary [--count N] [--stages N] [--supply F] p.json`: search; `--ticks N` writes a failure for `game/run.sh`.
+- `adversary::search(impl Fn(u64) -> World + Sync, Effort, seed: u64) -> Found`; `shorten(&World, &Failure) -> Failure`
+- `adversary::chase(&World, Effort, stages: usize, seed: u64) -> (Vec<u64>, Option<Failure>, u64)`
+- `split::Line::new(&World, item: u8, limit: usize) -> Result<Line, String>`; `split::decide(&Line, Option<[usize; 2]>) -> Verdict`
+- `split::vent(&World, &[(usize, usize, u8)], limit: usize) -> Result<Vec<Vent>, String>`
+- `World::apart(&self) -> Result<Vec<(usize, usize, u8)>, String>`; `World::bring(&mut self, feed: usize, item: bool)`
